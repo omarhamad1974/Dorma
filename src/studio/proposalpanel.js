@@ -6,9 +6,11 @@
    The list shows each proposal's state and how often the client opened it. */
 import './proposals.css';
 import { h, esc, plain, clone, mediaItem, mediaUrl, mediaNode, fmtDate, inlineMd } from './core';
-import { Store, scheduleSave, Proposals, loadProposals, scheduleProposalSave, saveProposal, deleteProposal, proposalOpens, clearProposalOpens, markOpensSeen, loadBadges } from './store';
+import { Store, scheduleSave, Proposals, loadProposals, scheduleProposalSave, saveProposal, deleteProposal, proposalOpens, clearProposalOpens, markOpensSeen, loadBadges, media } from './store';
 import { Site } from './site';
-import { IC, card, toast, openPanel, F, confirmInline, masterDetail, Admin, libBrowser } from './admin';
+import { IC, card, toast, openPanel, F, confirmInline, masterDetail, Admin, libBrowser, docThumb, isDoc, uploadPdfFile } from './admin';
+import { parseMediaLink, embedPoster } from './libtools';
+import { refKind, pdfMeta, addMedia, newGroup, normalizeGroup, normalizeBlock, blockFromGroup, blockDiffers, refreshBlock, groupFromBlock, proposalsWithGroup, refreshCopies, financialFileName, httpsOk } from './proposalrefs';
 import { SECTION_TYPES } from './data';
 import { PR_WORDS, STATUS_NAME, proposalDefaults, normalizeProposal, newCode, codeOk, proposalState, proposalPages, pageSummary, freezeSnapshot, notInFrozen, snapshotBytes,
   PLACEHOLDERS, normalizeKit, placeholderValues, fillPlaceholders, unknownPlaceholders, applyKit, word } from './proposals';
@@ -56,10 +58,11 @@ function drawPanel(body) {
   const bar = h("div", { class: "pr-tools" },
     h("button", { class: "btn primary sm", type: "button", html: IC.plus + "New proposal", onclick: add }),
     h("div", { class: "pr-view", role: "group", "aria-label": "Show" },
-      ...[["active", "Active", active.length], ["archived", "Archived", archived.length], ["kit", "Templates and signature"]].map(([k, l, n]) =>
+      ...[["active", "Active", active.length], ["archived", "Archived", archived.length], ["groups", "Reference groups"], ["kit", "Templates and signature"]].map(([k, l, n]) =>
         h("button", { type: "button", class: "btn sm" + (VIEW.show === k ? " on" : ""), "aria-pressed": String(VIEW.show === k), text: l + (n == null ? "" : " (" + n + ")"), onclick: () => { VIEW.show = k; openPanel("proposals"); } }))));
   body.append(bar);
   if (VIEW.show === "kit") { kitPanel(body); return; }
+  if (VIEW.show === "groups") { groupsPanel(body); return; }
   const list = VIEW.show === "archived" ? archived : active;
   if (!list.length) {
     body.append(card(VIEW.show === "archived" ? "No archived proposals" : "No proposals yet",
@@ -82,7 +85,9 @@ function detail(r, redrawList) {
   const K = kit();
   if (!d.sign.name.en && !d.sign.name.ar && (K.sender.en || K.sender.ar)) { d.sign.name = { ...K.sender }; if (!hadSign) { d.sign.company = K.company; d.sign.place = K.place; } save(r); }
   if (st && st.fresh) setTimeout(async () => { if (await markOpensSeen(r.id)) { redrawList(); void loadBadges(); } }, 1500); // seen once the editor has looked
-  return [linkCard(r, changed, redrawList), versionCard(r, d, changed), clientCard(r, d, changed), briefCard(r, d, changed), servicesCard(r, d, changed), signCard(r, d, changed), wordsCard(d, changed), workCard(d, changed), moreCard(r, d, changed)];
+  /* references keep small copies of their library items: refresh them when the Library changed */
+  if (d.refs.length || d.lib.length) { const lib = refreshCopies(Store.draft.media, d.refs, d.lib); if (JSON.stringify(lib) !== JSON.stringify(d.lib)) { d.lib = lib; save(r); } }
+  return [linkCard(r, changed, redrawList), versionCard(r, d, changed), clientCard(r, d, changed), briefCard(r, d, changed), servicesCard(r, d, changed), refsCard(r, d, changed), financialCard(r, d, changed), signCard(r, d, changed), wordsCard(d, changed), workCard(d, changed), moreCard(r, d, changed)];
 }
 
 function linkCard(r, changed, redrawList) {
@@ -256,7 +261,7 @@ function workCard(d, changed) {
 
 function moreCard(r, d, changed) {
   const dup = () => {
-    const nd = clone(d); nd.client = { name: { en: "", ar: "" }, logo: "", logoSrc: "", logoBg: d.client.logoBg }; nd.title = { en: "", ar: "" }; nd.date = today(); nd.internal = ""; nd.frozen = null;
+    const nd = clone(d); nd.client = { name: { en: "", ar: "" }, logo: "", logoSrc: "", logoBg: d.client.logoBg }; nd.title = { en: "", ar: "" }; nd.date = today(); nd.internal = ""; nd.frozen = null; nd.financial = { ...nd.financial, url: "", path: "", name: "", bytes: 0, pages: 0 };
     const n = newRow(nd, { searchable: r.searchable }); Proposals.rows.unshift(n); Admin.sel.proposal = n.id; VIEW.show = "active"; void saveProposal(n);
     toast("Copy made, switched off. Enter the new client's name and logo."); openPanel("proposals");
   };
@@ -271,7 +276,7 @@ function moreCard(r, d, changed) {
       h("button", { class: "btn sm", type: "button", html: IC.copy + "Duplicate for another client", onclick: dup }),
       h("button", { class: "btn sm", type: "button", text: r.status === "archived" ? "Restore from archive" : "Archive", onclick: arch }),
       h("button", { class: "btn sm danger", type: "button", text: "Delete", onclick: e => confirmInline(e.currentTarget.parentNode, "Delete this proposal and its open count? The link stops working.", async () => {
-        if (await deleteProposal(r)) { toast("Proposal deleted"); openPanel("proposals"); } else toast("Couldn't delete. Try again."); }, "Delete") })));
+        if (await deleteProposal(r)) { const fp = d.financial && d.financial.path, api = media(); if (fp && api) { try { await api.delete(fp); } catch { /* already gone */ } } toast("Proposal deleted"); openPanel("proposals"); } else toast("Couldn't delete. Try again."); }, "Delete") })));
 }
 
 /* ---------- brief (letter after the header), templates and signature ---------- */
@@ -423,3 +428,170 @@ function kitPanel(body) {
 }
 
 export { panelProposals, esc };
+
+/* ================= REFERENCES AND FINANCIAL PDF =================
+   Saved reference groups live in the studio settings (proposalKit.refGroups) and are made once in
+   Content → Proposals → Reference groups. A proposal adds as many as it needs; each one is copied into the proposal,
+   so later edits to the saved group don't change what a client already has (Update from the saved group brings
+   them in when wanted). */
+const REF_PICK_KINDS = ["image", "video", "pdf", "article"];
+const GVIEW = { show: "active" };
+const groups = () => kit().refGroups;
+const entryLabel = e => { if (e.link) return plain(e.title) || e.link.replace(/^https:\/\/(www\.)?/, ""); const m = mediaItem(Store.draft, e.media); return m ? plain(m.title) || plain(m.label) : "Removed from the Library"; };
+const entryKind = e => { if (e.link) { const r = parseMediaLink(e.link); return r.provider === "youtube" ? "YouTube link" : r.provider === "vimeo" ? "Vimeo link" : "Video link"; }
+  const m = mediaItem(Store.draft, e.media); if (!m) return "Missing"; const k = refKind(m);
+  return k === "pdf" ? pdfMeta(m) : k === "embed" ? (m.embed.provider === "youtube" ? "YouTube video" : "Vimeo video") : k === "video" ? "Video" : k === "image" ? "Image" : k === "link" ? "Article" : "Can't be shown"; };
+function entryThumb(e) {
+  if (e.link) { const r = parseMediaLink(e.link), p = r.provider === "youtube" ? embedPoster({ embed: { provider: "youtube", id: r.id } }) : "";
+    return p ? h("img", { src: p, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : h("span", { class: "doc-thumb pr-play", text: "▶" }); }
+  const m = mediaItem(Store.draft, e.media); if (!m) return h("span", { class: "doc-thumb", text: "?" });
+  return isDoc(m) ? docThumb(m) : (mediaNode(Store.draft, m.id, { w: 240, hh: 180, thumb: true }) || h("span", { text: "Missing" }));
+}
+/** The pictures, videos, PDFs and video links of a group: reorder, remove, add from the Library or by link. */
+function itemsEditor(list, changed) {
+  const box = h("div", { class: "pr-refs-ed" });
+  const draw = () => {
+    box.textContent = "";
+    const thumbs = h("div", { class: "pr-thumbs pr-ref-thumbs" });
+    list.forEach((e, i) => {
+      const move = k => { const j = i + k; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; changed(); draw(); };
+      thumbs.append(h("div", { class: "pr-rthumb" },
+        h("div", { class: "pr-thumb" }, entryThumb(e), h("button", { class: "pr-x-btn", type: "button", "aria-label": "Remove " + entryLabel(e), html: IC.x, onclick: () => { list.splice(i, 1); changed(); draw(); } })),
+        h("b", { text: entryLabel(e) }), h("small", { text: entryKind(e) }),
+        e.link ? F(e, "title", "text", "Title", { noAi: true }, changed) : null,
+        h("span", { class: "pr-item-btns" },
+          h("button", { class: "btn sm icon", type: "button", "aria-label": "Move earlier", title: "Move earlier", disabled: i === 0, text: "←", onclick: () => move(-1) }),
+          h("button", { class: "btn sm icon", type: "button", "aria-label": "Move later", title: "Move later", disabled: i === list.length - 1, text: "→", onclick: () => move(1) }))));
+    });
+    if (!list.length) thumbs.append(h("p", { class: "pr-empty", text: "Nothing in this group yet. Add pictures, videos or PDFs from the Library, or a video link." }));
+    const drawer = h("div", { class: "mp-drawer", hidden: true });
+    const add = h("button", { class: "btn sm primary", type: "button", html: IC.plus + "Add from Library", onclick: () => {
+      drawer.hidden = false; drawer.textContent = "";
+      drawer.append(libBrowser({ multi: true, addLabel: "Add", kinds: REF_PICK_KINDS, noun: "items", onAdd: ids => { const n = addMedia(list, ids); changed(); draw(); toast(n ? "Added " + n + (n === 1 ? " item" : " items") : "Those are already in the group"); }, onClose: () => { drawer.hidden = true; drawer.textContent = ""; } })); } });
+    const linkIn = h("input", { type: "url", placeholder: "https://… YouTube, Vimeo or any video page", "aria-label": "Video link", style: "flex:1;min-width:200px" });
+    const addLink = h("button", { class: "btn sm", type: "button", html: IC.link + "Add video link", onclick: () => {
+      const r = parseMediaLink(linkIn.value); if (r.error) { toast(linkIn.value.trim() ? r.error : "Paste a video link first."); linkIn.focus(); return; }
+      if (list.some(x => x.link === r.url)) { toast("That link is already in the group."); return; }
+      list.push({ link: r.url, title: { en: "", ar: "" } }); linkIn.value = ""; changed(); draw(); toast("Link added. Give it a title under its picture."); } });
+    box.append(thumbs, h("div", { class: "pr-actions" }, add, h("span", { class: "pr-linkadd" }, linkIn, addLink)), drawer,
+      h("p", { class: "hint", text: "To add a PDF: Library → Quick upload (up to 25 MB a PDF), or Add by link. Pictures and videos open in a viewer on the proposal; PDFs open in the client's own PDF reader." }));
+  };
+  draw(); return box;
+}
+
+/* ---------- Content → Proposals → Reference groups ---------- */
+function groupsPanel(body) {
+  const touchKit = () => { scheduleSave(); };
+  const all = groups(), act = all.filter(g => !g.archived), arc = all.filter(g => g.archived);
+  body.append(h("p", { class: "adm-intro" }, "Make a group once (for example Digital Printing References, Digital Media References or Signage References) with pictures, videos, PDFs and video links, then add it to any proposal under References. ",
+    "A proposal keeps its own copy, so changing a group here doesn't change proposals you already sent. Archive groups you rarely use: they stay ready to add."));
+  const add = () => { const g = newGroup("New reference group"); all.unshift(g); Admin.sel.refGroup = g.id; GVIEW.show = "active"; touchKit(); openPanel("proposals"); };
+  body.append(h("div", { class: "pr-tools" },
+    h("button", { class: "btn primary sm", type: "button", html: IC.plus + "New reference group", onclick: add }),
+    h("div", { class: "pr-view", role: "group", "aria-label": "Show groups" },
+      ...[["active", "In use", act.length], ["archived", "Archived", arc.length]].map(([k, l, n]) =>
+        h("button", { type: "button", class: "btn sm" + (GVIEW.show === k ? " on" : ""), "aria-pressed": String(GVIEW.show === k), text: l + " (" + n + ")", onclick: () => { GVIEW.show = k; openPanel("proposals"); } })))));
+  const list = () => groups().filter(g => GVIEW.show === "archived" ? g.archived : !g.archived);
+  if (!list().length) { body.append(card(GVIEW.show === "archived" ? "No archived groups" : "No reference groups yet", h("p", { class: "adm-intro", style: "margin:0", text: GVIEW.show === "archived" ? "Archived groups are kept here, ready to add to a proposal or restore." : "Press New reference group, name it, and add pictures, videos or PDFs from the Library." }))); return; }
+  const used = g => proposalsWithGroup(Proposals.rows, g.id).length;
+  masterDetail(body, { items: list, selKey: "refGroup", label: g => g.name || plain(g.title) || "Untitled group",
+    kind: g => g.items.length + (g.items.length === 1 ? " item" : " items") + (used(g) ? " · in " + used(g) + (used(g) === 1 ? " proposal" : " proposals") : ""),
+    detail: (g, redrawList) => {
+      const ch = () => { g.updated = new Date().toISOString(); touchKit(); redrawList(); };
+      const where = proposalsWithGroup(Proposals.rows, g.id);
+      return [card(h("span", { class: "grow" }, "Group"),
+          h("div", { class: "fields" },
+            F(g, "name", "text", "Name in the studio (for example Signage References)", { wide: true, noAi: true }, ch),
+            F(g, "title", "text", "Title the client sees (empty = the proposal's general title, “References”)", { wide: true }, ch),
+            F(g, "intro", "area", "Short line under the title (optional)", { wide: true, rows: 2 }, ch))),
+        card("Pictures, videos and PDFs", itemsEditor(g.items, ch)),
+        card("Used in", where.length ? h("ul", { class: "pr-opens" }, ...where.map(r => h("li", {}, h("button", { class: "linkish", type: "button", text: nameOf(r), onclick: () => { Admin.sel.proposal = r.id; VIEW.show = "active"; openPanel("proposals"); } }), h("small", { text: STATUS_NAME[proposalState(r, today())] })))) : h("p", { class: "hint", style: "margin:0", text: "Not in any proposal yet." }),
+          h("div", { class: "pr-actions" },
+            h("button", { class: "btn sm", type: "button", html: IC.copy + "Duplicate", onclick: () => { const c = normalizeGroup({ ...clone(g), id: "", name: (g.name || "Group") + " (copy)", archived: false }); groups().splice(groups().indexOf(g) + 1, 0, c); Admin.sel.refGroup = c.id; GVIEW.show = "active"; touchKit(); openPanel("proposals"); } }),
+            h("button", { class: "btn sm", type: "button", text: g.archived ? "Restore" : "Archive", onclick: () => { g.archived = !g.archived; touchKit(); toast(g.archived ? "Archived. It's under Archived, still ready to add to proposals." : "Back in use"); openPanel("proposals"); } }),
+            h("button", { class: "btn sm danger", type: "button", text: "Delete", onclick: e => confirmInline(e.currentTarget.parentNode, "Delete this group? Proposals that show it keep their copy. The Library keeps the files.", () => { const a = groups(); a.splice(a.indexOf(g), 1); touchKit(); toast("Group deleted"); openPanel("proposals"); }, "Delete") })))];
+    } });
+}
+
+/* ---------- a proposal's references ---------- */
+function refsCard(r, d, changed) {
+  const box = h("div", {});
+  const ch = () => { d.lib = refreshCopies(Store.draft.media, d.refs, d.lib); changed(); };
+  const draw = () => {
+    box.textContent = "";
+    const ol = h("ol", { class: "pr-chosen" });
+    d.refs.forEach((b, i) => {
+      const src = b.from ? groups().find(g => g.id === b.from) : null;
+      const move = k => { const j = i + k; if (j < 0 || j >= d.refs.length) return; [d.refs[i], d.refs[j]] = [d.refs[j], d.refs[i]]; ch(); draw(); };
+      const head = plain(b.title) || (src && src.name) || "Group " + (i + 1);
+      const edit = h("details", { class: "pr-fold" }, h("summary", { text: "Pictures, videos and PDFs (" + b.items.length + ")" }), itemsEditor(b.items, () => { ch(); }));
+      ol.append(h("li", { class: "pr-item" },
+        h("div", { class: "pr-item-head" }, h("b", { text: head }),
+          h("span", { class: "pr-item-btns" },
+            h("button", { class: "btn sm icon", type: "button", "aria-label": "Move up", title: "Move up", disabled: i === 0, text: "↑", onclick: () => move(-1) }),
+            h("button", { class: "btn sm icon", type: "button", "aria-label": "Move down", title: "Move down", disabled: i === d.refs.length - 1, text: "↓", onclick: () => move(1) }),
+            h("button", { class: "btn sm", type: "button", text: "Remove", onclick: () => { d.refs.splice(i, 1); ch(); draw(); } }))),
+        h("div", { class: "pr-thumbs" }, ...b.items.slice(0, 8).map(e => h("div", { class: "pr-thumb sm" }, entryThumb(e))), b.items.length > 8 ? h("span", { class: "hint", text: "+" + (b.items.length - 8) + " more" }) : null),
+        h("div", { class: "fields" },
+          F(b, "titleMode", "select", "Heading", { options: [["own", "Its own title"], ["general", "The general title (" + plain(word(d, "refs")) + ")"]] }, () => { ch(); draw(); }),
+          b.titleMode === "own" ? F(b, "title", "text", "Title", { wide: true }, ch) : null,
+          F(b, "intro", "area", "Short line under the heading (optional)", { wide: true, rows: 2 }, ch)),
+        src && blockDiffers(b, src) ? h("p", { class: "pr-warn" }, "The saved group “" + (src.name || "Untitled") + "” has changed since you added it. ",
+          h("button", { class: "btn sm", type: "button", text: "Update from the saved group", onclick: () => { d.refs[i] = refreshBlock(b, src); ch(); draw(); toast("Updated from the saved group"); } })) : null,
+        b.from && !src ? h("p", { class: "hint", text: "Its saved group was deleted. This proposal keeps its copy." }) : null,
+        edit,
+        h("div", { class: "pr-actions" }, h("button", { class: "btn sm", type: "button", text: src ? "Save changes to the saved group" : "Save as a reference group", title: "Keep this group to reuse in other proposals",
+          onclick: () => { if (src) { src.title = b.titleMode === "own" ? { ...b.title } : { en: "", ar: "" }; src.intro = { ...b.intro }; src.items = clone(b.items); src.updated = new Date().toISOString(); toast("Saved group “" + (src.name || "Untitled") + "” updated. Other proposals keep their own copy."); }
+            else { const g = groupFromBlock(b, plain(b.title) || "References"); groups().unshift(g); b.from = g.id; ch(); toast("Saved under Reference groups"); }
+            scheduleSave(); draw(); } }))));
+    });
+    if (!d.refs.length) ol.append(h("li", { class: "pr-empty", text: "No references yet. Add a saved group below, or start an empty one." }));
+    const live = groups().filter(g => !g.archived), old = groups().filter(g => g.archived);
+    const sel = h("select", { "aria-label": "Saved reference group" }, h("option", { value: "", text: groups().length ? "Choose a saved group…" : "No saved groups yet" }),
+      live.length ? h("optgroup", { label: "In use" }, ...live.map(g => h("option", { value: g.id, text: (g.name || "Untitled") + " (" + g.items.length + ")" + (d.refs.some(b => b.from === g.id) ? " · added" : "") }))) : null,
+      old.length ? h("optgroup", { label: "Archived" }, ...old.map(g => h("option", { value: g.id, text: (g.name || "Untitled") + " (" + g.items.length + ")" }))) : null);
+    const addG = () => { const g = groups().find(x => x.id === sel.value); if (!g) { toast("Choose a saved group first."); return; } d.refs.push(blockFromGroup(g)); ch(); draw(); toast("Added “" + (g.name || "Untitled") + "”"); };
+    box.append(ol, h("div", { class: "pr-tpl-row" }, sel,
+      h("button", { class: "btn sm primary", type: "button", html: IC.plus + "Add group", onclick: addG }),
+      h("button", { class: "btn sm", type: "button", html: IC.plus + "Empty group", onclick: () => { d.refs.push(normalizeBlock({ titleMode: "general" })); ch(); draw(); } }),
+      h("button", { class: "btn sm", type: "button", text: "Manage saved groups", onclick: () => { VIEW.show = "groups"; openPanel("proposals"); } })),
+      h("div", { class: "fields" }, wordField(d, "refs", "General title (for groups without their own)", () => { changed(); draw(); })));
+  };
+  draw();
+  return card("References", h("p", { class: "adm-intro", style: "margin:0", text: "Groups of past work for this client: pictures, videos, PDFs and video links. Add as many groups as you like. Each shows its own title, or the general title; groups in a row with the general title share one heading." }), box);
+}
+
+/* ---------- the financial proposal PDF ---------- */
+function financialCard(r, d, changed) {
+  const f = d.financial, box = h("div", {});
+  const file = h("input", { type: "file", accept: "application/pdf,.pdf", hidden: true });
+  const dropOld = async () => { const api = media(); if (f.path && api) { try { await api.delete(f.path); } catch { /* already gone */ } } };
+  file.addEventListener("change", async () => {
+    const x = file.files && file.files[0]; file.value = ""; if (!x) return;
+    const up = await uploadPdfFile(x, financialFileName(r.slug)); if (!up) return;
+    await dropOld();
+    Object.assign(f, { url: up.url, path: up.id, name: x.name, bytes: x.size, pages: up.pages }); changed(); draw();
+  });
+  const draw = () => {
+    box.textContent = "";
+    if (f.url) {
+      box.append(h("div", { class: "pr-fin" }, docThumb({ kind: "pdf" }),
+        h("div", {}, h("b", { text: f.name || f.url.split("/").pop() }), h("small", { text: pdfMeta(f) + (f.path ? " · uploaded, private name" : " · linked") })),
+        h("span", { class: "pr-item-btns" },
+          h("a", { class: "btn sm", href: f.url, target: "_blank", rel: "noopener", html: IC.eye + "Open" }),
+          f.path || media() ? h("button", { class: "btn sm", type: "button", text: "Replace", onclick: () => file.click() }) : null,
+          h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: e => confirmInline(e.currentTarget.parentNode, f.path ? "Remove the financial PDF? The uploaded file is deleted too." : "Remove the financial PDF link?", async () => { await dropOld(); Object.assign(f, { url: "", path: "", name: "", bytes: 0, pages: 0 }); changed(); draw(); toast("Financial PDF removed"); }, "Remove") }))));
+    } else {
+      const linkIn = h("input", { type: "url", placeholder: "or paste a link to the PDF (https://…)", "aria-label": "Link to the financial PDF", style: "flex:1;min-width:200px" });
+      box.append(h("div", { class: "pr-tpl-row" },
+        media() ? h("button", { class: "btn sm primary", type: "button", html: IC.up + "Upload PDF", onclick: () => file.click() }) : h("span", { class: "hint", text: "Sign in online to upload." }),
+        linkIn, h("button", { class: "btn sm", type: "button", html: IC.link + "Use link", onclick: () => { const u = httpsOk(linkIn.value.trim()); if (!u) { toast("Paste a full https:// link."); linkIn.focus(); return; } Object.assign(f, { url: u, path: "", name: decodeURIComponent(u.split("/").pop().split("?")[0]) || "Financial proposal", bytes: 0, pages: 0 }); changed(); draw(); } })));
+    }
+    box.append(h("div", { class: "fields" },
+      F(f, "title", "text", "Title (empty = “" + plain(PR_WORDS.financial) + "”)", { wide: true }, changed),
+      F(f, "note", "area", "Note next to it (optional, for example “Prices valid for 30 days”)", { wide: true, rows: 2 }, changed),
+      F(f, "header", "toggle", "Also link it in the proposal's top band", {}, changed)), file);
+  };
+  draw();
+  return card("Financial proposal", h("p", { class: "adm-intro", style: "margin:0", text: "Optional: one PDF with your prices. The client sees it as a clear band near the end of the overview with an Open button, and it's listed in the printable version. Uploaded files get a hard-to-guess address and stay out of the Library. Up to 25 MB; under 5 MB opens fastest on phones." }), box);
+}

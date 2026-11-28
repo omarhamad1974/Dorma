@@ -28,7 +28,7 @@ function targets(cfg){
   (cfg.pages || []).forEach(p => p && put("page", p.id, P(p.title), { panel: "pages", sel: p.id }, { nav: !!p.nav, home: p.id === (cfg.site || {}).homePage }));
   (cfg.modals || []).forEach(m => m && put("modal", m.id, P(m.name) || P(m.title), { panel: "modals", sel: m.id }));
   (cfg.posts || []).forEach(p => p && put("post", p.id, P(p.title) || p.slug, { panel: "blog", sel: p.id }, { published: !!p.published }));
-  (cfg.media || []).filter(m => m && m.kind === "article").forEach(m => put("doc", m.id, P(m.label), { panel: "media", sel: m.id }));
+  (cfg.media || []).filter(m => m && (m.kind === "article" || m.kind === "pdf")).forEach(m => put("doc", m.id, P(m.label), { panel: "media", sel: m.id }));
   (cfg.flows || []).forEach(f => f && put("flow", f.id, P(f.name), { panel: "flows", sel: f.id }));
   return t;
 }

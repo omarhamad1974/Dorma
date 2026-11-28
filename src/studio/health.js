@@ -86,7 +86,7 @@ const SITE_PARTS = ["pages", "modals", "flows", "posts", "site", "menu"];
 /* ---------- the checks ---------- */
 function checkLinks(cfg, add) {
   const pages = new Map((cfg.pages || []).map(p => [p && p.id, p])), modals = new Map((cfg.modals || []).map(m => [m && m.id, m]));
-  const posts = new Map((cfg.posts || []).map(p => [p && p.id, p])), docs = new Set((cfg.media || []).filter(m => m && m.kind === "article").map(m => m.id));
+  const posts = new Map((cfg.posts || []).map(p => [p && p.id, p])), docs = new Set((cfg.media || []).filter(m => m && (m.kind === "article" || m.kind === "pdf")).map(m => m.id));
   const flows = new Set((cfg.flows || []).map(f => f && f.id));
   const pageLabels = p => new Set((p.sections || []).map(s => labelKey(s.anchor) || s.id));
   const modalLabels = m => new Set(m.type === 5 ? (m.sections || []).map(s => labelKey(s.anchor) || s.id) : m.type === 4 ? (m.services || []).map(s => labelKey(s.anchor || s.title)) : []);

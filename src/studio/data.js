@@ -209,7 +209,7 @@ const OPT = {
   scrollReveal: [["rise","Rise"],["fade","Fade"],["none","None"]],
   presets: [["rise","Rise"],["fade","Fade"],["scale","Scale"],["blur","Blur"],["slideLeft","Slide from left"],["slideRight","Slide from right"],["flip","Flip"],["pop","Pop"],["none","None"]],
   separators: [["dots3","Three dots"],["dot","Single dot"],["line","Line"],["chevron","Chevron"],["none","None"]],
-  libKinds: [["","All"],["image","Images"],["video","Videos"],["article","Articles"],["scene","Scenes"]],
+  libKinds: [["","All"],["image","Images"],["video","Videos"],["article","Articles"],["pdf","PDFs"],["scene","Scenes"]],
   kinds: [["button","Button"],["text","Text (optional icon before it)"],["icon","Icon only"],["note","Animated note (icon and handwriting)"],["svg","Custom SVG"]],
   sizes: [["s","Small"],["m","Medium"],["l","Large"]],
   actions: [["none","Nothing"],["modal","Open modal"],["page","Go to page"],["post","Open blog post"],["doc","Open library article"],["slide","Go to slide"],["url","Open link"]],
@@ -341,7 +341,7 @@ function migrateLogos(cfg,saved){
    Every image, video, scene and article belongs to a category the admin manages (Library › Categories).
    An item without one goes to its GitHub folder, or a sensible default for its kind; a category an item names
    but the list lacks is added back, so nothing is ever lost or left uncategorised. */
-const KIND_CATEGORY={ image:"content", video:"content", scene:"backgrounds", article:"articles" };
+const KIND_CATEGORY={ image:"content", video:"content", scene:"backgrounds", article:"articles", pdf:"documents" };
 const prettyCat=id=>String(id).replace(/[-_]+/g," ").trim().replace(/^./,c=>c.toUpperCase());
 function defaultCategory(m){
   if (m && typeof m.path==="string" && m.path.includes("/")) return m.path.split("/")[0];
@@ -386,7 +386,7 @@ function mediaSlots(cfg,{all=false}={}){
     else { const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } } });
   (cfg.flows||[]).forEach(f=>{ if (!f||typeof f!=="object") return; (f.items||[]).forEach((it,i)=>{ if (it&&typeof it==="object"&&it.media) add(it,"media",["Flow: "+(f.name||f.id),P(it.label)||"Item "+(i+1),"Panel image"],{panel:"flows",sel:f.id},{optional:true}); }); });
   (cfg.posts||[]).forEach(p=>{ if (!p||typeof p!=="object") return; add(p,"cover",["Blog: "+(P(p.title)||p.slug||p.id),"Cover image"],{panel:"blog",sel:p.id},{optional:!p.published,hidden:!p.published}); });
-  (cfg.media||[]).forEach(m=>{ if (m&&m.kind==="article"&&m.cover) add(m,"cover",["Library article: "+P(m.label),"Cover image"],{panel:"media",sel:m.id},{optional:true}); });
+  (cfg.media||[]).forEach(m=>{ if (m&&(m.kind==="article"||m.kind==="pdf")&&m.cover) add(m,"cover",[(m.kind==="pdf"?"Library PDF: ":"Library article: ")+P(m.label),"Cover image"],{panel:"media",sel:m.id},{optional:true}); });
   if (cfg.site&&cfg.site.logo) add(cfg.site,"logo",["Site header","Logo image"],{panel:"site"},{optional:true});
   return out;
 }
@@ -395,7 +395,7 @@ function mediaSlots(cfg,{all=false}={}){
    Starts from the image slots above (named places), then sweeps the rest of the site settings for any field that holds a
    library id (menu logo, loader, backgrounds…) and for [[id|caption]] written in text, so nothing that shows a picture is missed.
    Returns Map id → list of places (words). Hidden sections and draft posts count as used: the picture is still assigned there. */
-const USE_TOP={ site:"Site and titles", theme:"Colours and type", motion:"Animation", style:"Global style", loader:"Loader", colorMode:"Colours and type", ai:"AI writing", stock:"Find photos" };
+const USE_TOP={ site:"Site and titles", theme:"Colours and type", motion:"Animation", style:"Global style", loader:"Loader", colorMode:"Colours and type", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups" };
 function mediaUsage(cfg){
   const ids=new Set((cfg.media||[]).map(m=>m&&m.id).filter(Boolean)), use=new Map(), seen=new WeakMap();
   const P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");

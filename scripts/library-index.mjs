@@ -8,7 +8,7 @@ const ROOT = 'public/library';
 const KIND = {
   image: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.svg'],
   video: ['.mp4', '.webm'],
-  article: ['.pdf'],
+  pdf: ['.pdf'],
 };
 const kindOf = (f) => Object.keys(KIND).find((k) => KIND[k].includes(extname(f).toLowerCase()));
 
