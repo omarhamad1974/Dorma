@@ -2,6 +2,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { $, $$, h, esc, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, mediaBox, mediaItem, mediaUrl, overlayEl } from './core';
 import { SHAPES } from './motionfx';
+import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone } from './itemlook';
 
 /* ================= SECTION EXTRAS =================
    Things the admin can add to any section without code (studio: Pages → section → "Icon, text, logo and button"):
@@ -13,7 +14,7 @@ import { SHAPES } from './motionfx';
    Two section types live here too: "Photo only" (mask shapes, opacity, filters) and "Logo".
    Every choice left empty follows Design → Global style → Headings, icons and cards (cfg.motion.deco). */
 
-const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", iconAnim:"pop", iconSize:.9 };
+const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", iconAnim:"pop", iconSize:.9, ...ITEM_LOOK_DEFAULTS };
 const decoFor=cfg=>({...DECO_DEFAULTS,...((cfg&&cfg.motion&&cfg.motion.deco)||{})});
 const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?glob:own;
 
@@ -51,11 +52,14 @@ const arrive=(el,delay=0)=>{ if (delay) el.style.setProperty("--fx-delay",(+dela
 /* ---------- icons by a title ----------
    The title is wrapped with its icon (the title element itself is untouched, so letter reveals keep working).
    The icon is sized from the title's own font size, measured as it changes with the window. */
-function iconSpec(cfg,o,base={}){
+/* Items (cards, rows, chapters, linked items) take their size from the item, then the section's "Icons on the items",
+   then the global item icon size; section titles and carousel slides from the slide, the section, then the global icon size. */
+function iconSpec(cfg,o,base={},asItem=false){
   const D=decoFor(cfg), id=o&&o.headIcon; if (!id) return null;
   const svg=iconSvg(cfg,id); if (!svg) return null;
+  const sz=asItem?itemIconSize(D,base,o):{ size:Math.max(.2,Math.min(8,+pick(o.headIconSize,pick(base.headIconSize,D.iconSize))||.9)), phone:titleIconPhone(o,base) };
   return { svg, pos:["before","after","above"].includes(o.headIconPos)?o.headIconPos:(base.headIconPos||"before"),
-    size:Math.max(.2,Math.min(4,+pick(o.headIconSize,pick(base.headIconSize,D.iconSize))||.9)),
+    size:sz.size, phone:sz.phone,
     color:hexOk(o.headIconColor)?o.headIconColor:(hexOk(base.headIconColor)?base.headIconColor:""),
     anim:pick(o.headIconAnim,pick(base.headIconAnim,D.iconAnim)) };
 }
@@ -76,7 +80,7 @@ function iconHolder(head){
   return { set(spec){
     if (!spec){ if (wrap) wrap.classList.add("hi-off"); return; }
     ensure(); wrap.classList.remove("hi-off","hi-before","hi-after","hi-above"); wrap.classList.add("hi-"+spec.pos);
-    wrap.style.setProperty("--hi-s",String(spec.size)); if (spec.color) wrap.style.setProperty("--hi-c",spec.color); else wrap.style.removeProperty("--hi-c");
+    wrap.style.setProperty("--hi-s",String(spec.size)); if (spec.phone) wrap.style.setProperty("--hi-sp",String(spec.phone)); else wrap.style.removeProperty("--hi-sp"); if (spec.color) wrap.style.setProperty("--hi-c",spec.color); else wrap.style.removeProperty("--hi-c");
     const fresh=ic.cloneNode(false); fresh.innerHTML=spec.svg; ic.replaceWith(fresh); ic=fresh;
     if (spec.anim==="draw") $$("path,circle,line,polyline,polygon,rect,ellipse",ic).forEach(n=>n.setAttribute("pathLength","1"));
     ic.className="hi-ic hi-a-"+(spec.anim||"none"); arrive(ic);
@@ -167,7 +171,7 @@ function sectionExtras(cfg,sec,el){
       if (sec.type!=="heroCarousel") styleHeading(cfg,sec,head); else if (pick(sec.headStyle,decoFor(cfg).headStyle)!=="none") head.classList.add("hst","hst-"+pick(sec.headStyle,decoFor(cfg).headStyle)); }
     const IH=ITEM_HEADS[sec.type];
     if (IH){ const items=(sec.items||[]).filter(it=>it&&(!IH[1]||!it.hidden)), heads=$$(IH[0],el);
-      heads.forEach((hd,i)=>{ const spec=iconSpec(cfg,items[i],sec); if (spec) iconHolder(hd).set(spec); }); }
+      heads.forEach((hd,i)=>{ const spec=iconSpec(cfg,items[i],sec,true); if (spec) iconHolder(hd).set(spec); }); }
     placeBlocks(cfg,sec,el);
     cardHover(cfg,sec,el);
   } catch(e){ console.error("section extras",sec.type,e); }
