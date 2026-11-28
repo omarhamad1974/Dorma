@@ -49,6 +49,7 @@ function parseMediaLink(raw){
   const ext=extOf(u.pathname);
   if (IMG_EXT.includes(ext)) return { kind:"image", provider:"file", url:u.href };
   if (VID_EXT.includes(ext)) return { kind:"video", provider:"file", url:u.href };
+  if (ext==="pdf") return { kind:"pdf", provider:"file", url:u.href };
   return { kind:"image", provider:"file", url:u.href, unsure:true };
 }
 /** A safe https address for a linked file, or "". */

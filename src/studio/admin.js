@@ -10,6 +10,7 @@ import Sortable from 'sortablejs';
 import { loaderLogo, markHtml, previewLoader } from '../loader';
 import { optimizeImage, uploadSettings, fmtBytes, UPLOAD_FORMATS, MAX_UPLOAD_BYTES } from './optimize';
 import { labelKey } from './jump';
+import { PDF_MAX_BYTES, PDF_BIG_BYTES, pdfPages } from './proposalrefs';
 import { SORTS, sortMedia, findDuplicates, bytesOf, fileNameOf, extOf, seoSlug, renamedAssetPath, parseMediaLink, linkOk, planFill } from './libtools';
 import { FX, FX_OPTIONS, FX_DEFAULTS, fxPreview } from './fx';
 import { previewImage, previewSection, previewModal } from './motionfx';
@@ -166,7 +167,7 @@ function watchBadges(){
 /* Bilingual entry: when the site has Arabic, every text box shows English and Arabic side by side.
    Settings that are not shown to visitors as text (ids, slugs, links, studio names, library files, the loader) stay single. */
 const MONO_KEYS=new Set(["id","slug","name","path","url","target","code","homePage","logo","logoLight","image","anchor","quoteEmail","section"]);
-const MEDIA_KINDS=new Set(["image","video","scene","article"]);
+const MEDIA_KINDS=new Set(["image","video","scene","article","pdf"]);
 function bilingual(obj,key,kind){
   const D=Store.draft; if (!D || D.site.languages==="en" || !D.site.languages) return false;
   if (!["text","area","strings","prose"].includes(kind) || MONO_KEYS.has(key) || Array.isArray(obj)) return false;
@@ -343,7 +344,7 @@ function actionEditor(a,onChange){
     s.addEventListener("change",()=>{ if (s.value) a.section=s.value; else delete a.section; onChange(); }); secSel.append(s); styleIn(secSel); };
   const styleIn=el=>$$("select,input",el).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)");
   const drawTarget=()=>{ tgt.textContent="";
-    if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages,post:D.posts,doc:D.media.filter(m=>m.kind==="article")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:plain(x.name)||plain(x.title)||plain(x.label)||x.id}); if (a.target===x.id) o.selected=true; s.append(o); });
+    if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages,post:D.posts,doc:D.media.filter(m=>m.kind==="article"||m.kind==="pdf")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:plain(x.name)||plain(x.title)||plain(x.label)||x.id}); if (a.target===x.id) o.selected=true; s.append(o); });
       if (!a.target && s.options[0]){ a.target=s.options[0].value; } s.addEventListener("change",()=>{ a.target=s.value; delete a.section; drawSec(); onChange(); }); tgt.append(s);
       if (a.type==="modal"||a.type==="page") tgt.append(h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new "+a.type+" and open it from here",onclick:()=>{
         const n=a.type==="modal"?makeModal(D,1):makePage(D,"blank"); a.target=n.id; delete a.section; drawTarget(); onChange(); touch(); toast("New "+a.type+" made: "+(plain(n.name)||plain(n.title))+". Edit it under "+(a.type==="modal"?"Modals":"Pages")+"."); }}));
@@ -366,18 +367,18 @@ const usedText=places=>"Used in "+places.length+(places.length===1?" place":" pl
 const PICK_SIZES=[["s","Small",56],["m","Medium",84],["l","Large",130]];
 const pickSize=()=>{ try { const v=localStorage.getItem("dorma.pickSize"); return PICK_SIZES.some(z=>z[0]===v)?v:"m"; } catch { return "m"; } };
 function setPickSize(v){ try { localStorage.setItem("dorma.pickSize",v); } catch { /* storage blocked */ } }
-const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", article:"Article" };
+const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", article:"Article", pdf:"PDF" };
 /** What is wrong with the image a field points at, in words ("" when it is fine). */
 function mediaState(id){ const D=Store.draft; if (!id) return "empty"; const m=D.media.find(x=>x.id===id); if (!m) return "missing"; if (m.kind==="scene") return "placeholder"; if (libMissing(m)) return "file"; return ""; }
 const STATE_TEXT={ empty:"No image yet", missing:"Picked image was removed from the library", placeholder:"Placeholder: replace with a real photo", file:"File not found on GitHub" };
 /** Library browser: filters, thumbnails, and either one pick (onPick) or several (multi, onAdd). */
-function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add" }={}){
+function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add", kinds=["image","video","scene"], noun="images" }={}){
   const D=Store.draft, outer=h("div",{class:"media-pick-wrap"}), g=h("div",{class:"media-pick"}), countEl=h("span",{class:"media-pick-count"}), chosen=[];
   let usage=mediaUsage(D);
   const byUse=list=>PICK.use==="all"?list:list.filter(m=>(PICK.use==="used")===usage.has(m.id)||(multi?false:m.id===current)); // the current picture always stays in view
-  const pool=()=>byUse(libFilter(D.media,{kinds:["image","video","scene"]}));
+  const pool=()=>byUse(libFilter(D.media,{kinds}));
   const use=h("div",{class:"media-pick-use",role:"group","aria-label":"Show"});
-  const drawUse=()=>{ use.textContent=""; const all=libFilter(D.media,{kinds:["image","video","scene"]}), nUsed=all.filter(m=>usage.has(m.id)).length;
+  const drawUse=()=>{ use.textContent=""; const all=libFilter(D.media,{kinds}), nUsed=all.filter(m=>usage.has(m.id)).length;
     const n={unused:all.length-nUsed,used:nUsed,all:all.length};
     PICK_USE.forEach(([v,l])=>use.append(h("button",{type:"button",class:PICK.use===v?"on":"","aria-pressed":String(PICK.use===v),title:{unused:"Pictures not on any page, section, carousel, flow, modal or post yet",used:"Pictures already placed somewhere on the site",all:"Everything in the library"}[v],onclick:()=>{ PICK.use=v; draw(); }},l+" ",h("b",{text:String(n[v])})))); };
   const applySize=v=>{ const z=PICK_SIZES.find(x=>x[0]===v)||PICK_SIZES[0]; g.style.setProperty("--pick",z[2]+"px"); g.dataset.size=z[0]; };
@@ -390,13 +391,13 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
   const sizes=h("div",{class:"media-pick-size",role:"group","aria-label":"Thumbnail size"});
   const drawSizes=()=>{ sizes.textContent=""; const cur=pickSize(); PICK_SIZES.forEach(([v,l])=>sizes.append(h("button",{type:"button",class:cur===v?"on":"",text:v.toUpperCase(),title:l+" thumbnails","aria-label":l+" thumbnails","aria-pressed":String(cur===v),onclick:()=>{ setPickSize(v); applySize(v); drawSizes(); }}))); };
   const addBtn=multi?h("button",{class:"btn sm primary",type:"button",disabled:true,onclick:()=>{ if (chosen.length) onAdd(chosen.slice()); }}):null;
-  const syncAdd=()=>{ if (!addBtn) return; addBtn.disabled=!chosen.length; addBtn.innerHTML=IC.plus+(chosen.length?addLabel+" ("+chosen.length+")":"Pick one or more images"); };
+  const syncAdd=()=>{ if (!addBtn) return; addBtn.disabled=!chosen.length; addBtn.innerHTML=IC.plus+(chosen.length?addLabel+" ("+chosen.length+")":"Pick one or more "+noun); };
   outer.append(use,h("div",{class:"media-pick-filters"},cats,q,sizes,countEl));
   const draw=()=>{ g.textContent=""; usage=mediaUsage(D); drawUse(); fillCats();
     const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q}),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
     countEl.textContent=list.length===all.length?all.length+" items":list.length+" of "+all.length;
     list.forEach(m=>{ const n=chosen.indexOf(m.id), on=multi?n>=0:current===m.id, places=usage.get(m.id)||[];
-      const b=h("button",{type:"button",class:(on?"on":"")+(m.kind==="scene"?" is-ph":"")+(places.length?" is-used":" is-free"),title:plain(m.label)+(m.kind==="scene"?" (placeholder)":"")+"\n"+(places.length?usedText(places):"Not used anywhere yet"),"aria-label":plain(m.label)+(places.length?", used in "+places.length+(places.length===1?" place":" places"):", not used yet"),"aria-pressed":String(on)},mediaThumb(m.id),h("span",{text:plain(m.label)}),
+      const b=h("button",{type:"button",class:(on?"on":"")+(m.kind==="scene"?" is-ph":"")+(places.length?" is-used":" is-free"),title:plain(m.label)+(m.kind==="scene"?" (placeholder)":"")+"\n"+(places.length?usedText(places):"Not used anywhere yet"),"aria-label":plain(m.label)+(places.length?", used in "+places.length+(places.length===1?" place":" places"):", not used yet"),"aria-pressed":String(on)},isDoc(m)?docThumb(m):mediaThumb(m.id),h("span",{text:plain(m.label)}),
         places.length?h("em",{class:"pick-used",text:places.length>1?"Used ×"+places.length:"Used"}):h("em",{class:"pick-free",text:"New"}),multi&&on?h("i",{class:"pick-n",text:String(n+1)}):null);
       b.addEventListener("click",()=>{ if (!multi){ onPick(m); return; } const k=chosen.indexOf(m.id); if (k>=0) chosen.splice(k,1); else chosen.push(m.id); syncAdd(); draw(); }); g.append(b); });
     if (!list.filter(m=>m.id!==current).length) g.append(h("p",{class:"media-pick-empty"},PICK.use==="unused"?"Every picture here is already used somewhere. ":"Nothing matches. Try another category or clear the search. ",
@@ -1379,20 +1380,38 @@ function categorySelect(value,onChange,{allLabel="All categories",style="",requi
   s.addEventListener("change",()=>onChange(s.value)); return s;
 }
 const DOC_ICON='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';
-function docThumb(m){ const D=Store.draft; if (m.cover){ const n=mediaNode(D,m.cover,{w:240,hh:180}); if (n) return n; } return h("span",{class:"doc-thumb",html:DOC_ICON}); }
+function docThumb(m){ const D=Store.draft; if (m.cover){ const n=mediaNode(D,m.cover,{w:240,hh:180}); if (n) return n; } return h("span",{class:"doc-thumb"+(m.kind==="pdf"?" is-pdf":""),html:DOC_ICON},m.kind==="pdf"?h("b",{text:"PDF"}):null); }
+const isDoc=m=>!!m&&(m.kind==="article"||m.kind==="pdf");
+/** Uploads a PDF as it is (PDFs are not optimized) to Supabase Storage. Returns {id,url,pages} or null after a toast.
+    name is the readable part of its address; Library PDFs use their title, financial PDFs a hard-to-guess name. */
+async function uploadPdfFile(f,name){
+  const api=assetsApi||media(); if (!api){ toast("Sign in online to upload PDFs."); return null; }
+  if (f.size>PDF_MAX_BYTES){ toast(f.name+" is "+fmtBytes(f.size)+", over the 25 MB limit. Make it smaller first (in Acrobat or Preview: Export as a reduced-size PDF), or link to it instead."); return null; }
+  let pages=0; try { pages=pdfPages(await f.arrayBuffer()); } catch { /* unreadable: no page count */ }
+  if (!pages && !/\.pdf$/i.test(f.name)){ toast(f.name+" doesn't look like a PDF."); return null; }
+  toast("Uploading "+f.name+" ("+fmtBytes(f.size)+")"+(f.size>PDF_BIG_BYTES?". It's large: clients on phones wait for it, so a smaller copy is better.":""));
+  const file=f.type==="application/pdf"&&/\.pdf$/i.test(f.name)?f:new File([f],(f.name.replace(/\.pdf$/i,"")||"document")+".pdf",{type:"application/pdf"});
+  try { const r=await api.upload(file,name); toast("Uploaded "+f.name+(pages?" · "+pages+(pages===1?" page":" pages"):"")); return {...r,pages}; }
+  catch(e){ const msg=e&&e.message||"";
+    toast(/mime|type.*not.*(allowed|supported)/i.test(msg)?"PDF uploads aren't switched on in storage yet. They start working once this update is live (it adds PDFs to the storage settings).":"Upload failed: "+(msg||"try again")); return null; }
+}
 
+const PDF_READ=new Set(); // PDFs whose page count was looked up this visit
 function panelMedia(body){
   const D=Store.draft; D.libIgnore=Array.isArray(D.libIgnore)?D.libIgnore:[];
+  /* PDFs added on GitHub before PDFs had their own type came in as articles: they are PDFs */
+  let moved=0; D.media.forEach(m=>{ if (m&&m.kind==="article"&&m.path&&/\.pdf$/i.test(m.path)){ m.kind="pdf"; moved++; } }); if (moved) scheduleSave();
   LIB.sort="newest"; LIB.dupes=false; // every open starts newest first; other sorts stay one click away
   body.append(h("p",{class:"adm-intro",text:"Every image, video, background and article in one place, sorted into categories. Drag pictures onto a category to move them, tick several to move, hide or delete them together, and sort by size to find duplicates. Anything here can be picked wherever the studio asks for an image."}));
   /* Every new item needs a category: uploads, links, articles and scenes go into the one chosen here (the GitHub folder decides for GitHub files). */
   const newCat=h("span",{class:"cat-new"});
   const drawNewCat=()=>{ newCat.textContent=""; const sel=categorySelect(NEWCAT.id,v=>{ NEWCAT.id=v; },{required:true}); sel.setAttribute("aria-label","Category for new items"); newCat.append(h("span",{class:"mono",text:"New items go into"}),sel); };
   const needCat=()=>{ if (NEWCAT.id && D.categories.some(c=>c.id===NEWCAT.id)) return NEWCAT.id; toast("Choose a category for the new item first."); const s=$("select",newCat); if (s){ s.focus(); s.classList.add("need"); setTimeout(()=>s.classList.toggle("need",false),1600); } return ""; };
-  const up=h("input",{type:"file",accept:"image/*,video/mp4,video/webm",multiple:true,hidden:true});
+  const up=h("input",{type:"file",accept:"image/*,video/mp4,video/webm,application/pdf,.pdf",multiple:true,hidden:true});
   up.addEventListener("change",async()=>{ const cat=needCat(); if (!cat){ up.value=""; return; }
     const files=[...up.files]; up.value=""; const keep=UPL.original; UPL.original=false; const results=[];
     for (const f of files){ try {
+      if (/\.pdf$/i.test(f.name)||f.type==="application/pdf"){ const m=await uploadPdf(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
       toast((keep?"Uploading ":"Optimizing ")+f.name);
       const o=await optimizeImage(f,D.uploads,{keepOriginal:keep});
       if (o.file.size>MAX_UPLOAD_BYTES){ toast(f.name+" is "+fmtBytes(o.file.size)+", over the 25 MB limit."+(f.type.startsWith("video")?" Compress the video first (HandBrake is free).":"")); results.push({name:f.name,o,error:"over 25 MB"}); continue; }
@@ -1405,24 +1424,30 @@ function panelMedia(body){
     } catch(e){ results.push({name:f.name,error:e&&e.message||"failed"}); toast("Upload failed: "+(e&&e.message||"try a smaller file")); } }
     UPL.last=results; draw(); });
   const linkSlot=h("div");
+  /* PDFs upload as they are (no optimizing): the page count is read from the file for its label */
+  async function uploadPdf(f,cat){
+    const r=await uploadPdfFile(f,prettyName(f.name)); if (!r) return null;
+    return {id:uid("m"),label:prettyName(f.name),kind:"pdf",assetId:r.id,url:r.url,category:cat,tags:[],bytes:f.size,pages:r.pages,cover:"",added:new Date().toISOString()};
+  }
   const bar=h("div",{style:"display:flex;gap:10px;flex-wrap:wrap;align-items:center"},
     h("button",{class:"btn primary",type:"button",html:IC.up+"Check GitHub for new files",onclick:async()=>{ await syncLibrary(false); touch(); draw(); }}),
-    assetsApi?h("button",{class:"btn",type:"button",html:IC.up+"Quick upload (Supabase)",title:"Stored in Supabase Storage instead of GitHub, under a readable file name. Pictures are optimized first (see Picture optimizing below).",onclick:()=>{ if (needCat()) up.click(); }}):null,
+    assetsApi?h("button",{class:"btn",type:"button",html:IC.up+"Quick upload (Supabase)",title:"Pictures, videos and PDFs, stored in Supabase Storage instead of GitHub under a readable file name. Pictures are optimized first (see Picture optimizing below). Up to 25 MB a file.",onclick:()=>{ if (needCat()) up.click(); }}):null,
     assetsApi?h("label",{class:"toggle",title:"Skip optimizing for the next upload only"},h("input",{type:"checkbox",checked:UPL.original,onchange:e=>{ UPL.original=e.target.checked; }}),"Keep originals"):null,
-    h("button",{class:"btn",type:"button",html:IC.link+"Add by link",title:"Use a picture or video that lives on another site (a direct image or video link, YouTube or Vimeo) without uploading it",onclick:()=>{ if (linkSlot.firstChild){ linkSlot.textContent=""; return; } if (needCat()) linkSlot.append(linkForm()); }}),
+    h("button",{class:"btn",type:"button",html:IC.link+"Add by link",title:"Use a picture, video or PDF that lives on another site (a direct image, video or PDF link, YouTube or Vimeo) without uploading it",onclick:()=>{ if (linkSlot.firstChild){ linkSlot.textContent=""; return; } if (needCat()) linkSlot.append(linkForm()); }}),
     h("button",{class:"btn",type:"button",html:IC.plus+"Add article",onclick:()=>{ const cat=needCat(); if (!cat) return; const m={id:uid("m"),label:"New article",kind:"article",category:cat,tags:[],summary:"",link:"",cover:"",added:new Date().toISOString()}; D.media.push(m); Admin.sel.media=m.id; LIB.kind=""; touch(); draw(); }}),
     importLink("library","Import names and tags from a file"),h("button",{class:"btn",type:"button",html:IC.plus+"Add generated scene",onclick:()=>{ const cat=needCat(); if (!cat) return; const m={id:uid("m"),label:"New scene",kind:"scene",scene:"nebula",fx:.5,fy:.5,zoom:1,category:cat,tags:[]}; D.media.push(m); Admin.sel.media=m.id; touch(); draw(); }}),up,newCat);
   /* ---------- add by link ---------- */
   function linkForm(){
-    const url=h("input",{type:"url",placeholder:"https://… (image or video file, YouTube or Vimeo)","aria-label":"Link to the picture or video",style:"flex:2;min-width:220px"});
+    const url=h("input",{type:"url",placeholder:"https://… (image, video or PDF file, YouTube or Vimeo)","aria-label":"Link to the picture or video",style:"flex:2;min-width:220px"});
     const name=h("input",{type:"text",placeholder:"Name (optional)","aria-label":"Name",style:"flex:1;min-width:140px"});
-    const kind=h("select",{"aria-label":"Type"},h("option",{value:"image",text:"Image"}),h("option",{value:"video",text:"Video"}));
+    const kind=h("select",{"aria-label":"Type"},h("option",{value:"image",text:"Image"}),h("option",{value:"video",text:"Video"}),h("option",{value:"pdf",text:"PDF"}));
     const note=h("p",{class:"hint",style:"margin:0",text:"The file stays where it is: if that site removes it, the picture disappears here too. Upload important pictures instead."});
     const pv=h("div",{class:"ph link-pv",hidden:true});
     const read=()=>{ const r=parseMediaLink(url.value); pv.hidden=true; pv.textContent="";
       if (r.error){ note.textContent=url.value.trim()?r.error:""; note.style.color=url.value.trim()?"var(--bad)":""; return null; }
-      note.style.color=""; note.textContent=r.provider==="file"?(r.unsure?"Couldn't tell from the link whether it's an image or a video: pick the type.":"A direct "+r.kind+" link."):(r.provider==="youtube"?"YouTube":"Vimeo")+" video: it plays muted and looping, like the site's own videos.";
+      note.style.color=""; note.textContent=r.provider==="file"?(r.unsure?"Couldn't tell from the link whether it's an image, a video or a PDF: pick the type.":"A direct "+(r.kind==="pdf"?"PDF":r.kind)+" link."):(r.provider==="youtube"?"YouTube":"Vimeo")+" video: it plays muted and looping, like the site's own videos.";
       if (r.provider==="file") kind.value=r.kind; else kind.value="video"; kind.disabled=r.provider!=="file";
+      if (kind.value==="pdf"&&r.provider==="file"){ pv.append(docThumb({kind:"pdf"})); pv.hidden=false; return r; }
       const tmp={id:"__pv",kind:r.provider==="file"?kind.value:"video",ext:r.provider==="file"?r.url:"",embed:r.provider==="file"?null:{provider:r.provider,id:r.id}};
       const n=mediaNode({media:[tmp]},"__pv",{thumb:true}); if (n){ pv.append(n); pv.hidden=false; if (n.tagName==="IMG") n.addEventListener("error",()=>{ note.textContent="The picture didn't load from that link. Check that it opens on its own in a browser tab."; note.style.color="var(--bad)"; }); }
       return r; };
@@ -1492,7 +1517,7 @@ function panelMedia(body){
     selBtn.className="chip"+(LIB.selecting?" on":""); selBtn.textContent=LIB.selecting?"Done selecting":"Select several";
     drawStrip(); drawBulk();
     const list=shownList();
-    const free=D.media.filter(m=>m.kind!=="article"&&!m.hidden&&!usage.has(m.id)).length;
+    const free=D.media.filter(m=>!isDoc(m)&&!m.hidden&&!usage.has(m.id)).length;
     countEl.textContent=list.length+" of "+D.media.length+" items · "+free+" pictures not used on the site yet";
     if (!list.length) grid.append(h("p",{class:"adm-intro",text:LIB.dupes?"No duplicates found here.":"Nothing matches. Add files on GitHub (below), or change the filters."}));
     /* Pages of 48: a new filter starts at page 1; picking an item keeps its page */
@@ -1504,8 +1529,8 @@ function panelMedia(body){
       const c=h("button",{class:"lib-card"+(on?" on":"")+(m.hidden?" is-hidden":"")+(dg?" is-dupe":""),type:"button",draggable:"true","aria-pressed":LIB.selecting?String(on):null,onclick:()=>{
           if (LIB.selecting){ if (LIB.sel.has(m.id)) LIB.sel.delete(m.id); else LIB.sel.add(m.id); drawGrid(); return; }
           Admin.sel.media=m.id; drawGrid(); drawDetail(); det.scrollIntoView({behavior:"smooth",block:"nearest"}); }},
-        h("div",{class:"thumb"},m.kind==="article"?docThumb(m):mediaThumb(m.id),m.kind==="article"?null:overlayEl(D,m.id),LIB.selecting?h("i",{class:"lib-tick"+(on?" on":""),"aria-hidden":"true"}):null,dg?h("em",{class:"dupe-tag",title:"Possible duplicate: "+dg.reason+" as "+(dg.ids.length-1)+" other"+(dg.ids.length>2?"s":""),text:"Twin ×"+dg.ids.length}):null),
-        h("div",{class:"meta"},h("span",{text:plain(m.label)}),h("small",{text:[{scene:"Scene",image:"Image",video:"Video",article:"Article"}[m.kind]||m.kind,categoryLabel(D,m.category)||"No category",m.path?"GitHub":m.embed?(m.embed.provider==="youtube"?"YouTube":"Vimeo"):m.ext?"Link":m.url?"Supabase":"",b?fmtBytes(b):""].filter(Boolean).join(" · ")+(libMissing(m)?" · file missing":"")+(m.kind==="article"?"":usage.has(m.id)?" · used"+(usage.get(m.id).length>1?" ×"+usage.get(m.id).length:""):" · not used yet")})));
+        h("div",{class:"thumb"},isDoc(m)?docThumb(m):mediaThumb(m.id),isDoc(m)?null:overlayEl(D,m.id),LIB.selecting?h("i",{class:"lib-tick"+(on?" on":""),"aria-hidden":"true"}):null,dg?h("em",{class:"dupe-tag",title:"Possible duplicate: "+dg.reason+" as "+(dg.ids.length-1)+" other"+(dg.ids.length>2?"s":""),text:"Twin ×"+dg.ids.length}):null),
+        h("div",{class:"meta"},h("span",{text:plain(m.label)}),h("small",{text:[{scene:"Scene",image:"Image",video:"Video",article:"Article",pdf:"PDF"+(m.pages?" · "+m.pages+(m.pages===1?" page":" pages"):"")}[m.kind]||m.kind,categoryLabel(D,m.category)||"No category",m.path?"GitHub":m.embed?(m.embed.provider==="youtube"?"YouTube":"Vimeo"):m.ext?"Link":m.url?"Supabase":"",b?fmtBytes(b):""].filter(Boolean).join(" · ")+(libMissing(m)?" · file missing":"")+(m.kind==="article"?"":usage.has(m.id)?" · used"+(usage.get(m.id).length>1?" ×"+usage.get(m.id).length:""):" · not used yet")})));
       c.addEventListener("dragstart",e=>{ const ids=LIB.selecting&&LIB.sel.has(m.id)?[...LIB.sel]:[m.id]; e.dataTransfer.setData("application/x-dorma-media",JSON.stringify(ids)); e.dataTransfer.effectAllowed="move"; strip.classList.add("dragging"); });
       c.addEventListener("dragend",()=>strip.classList.remove("dragging"));
       grid.append(c); });
@@ -1562,14 +1587,16 @@ function panelMedia(body){
       h("p",{class:"adm-intro",style:"margin:0",text:"These words go into the page for search engines and screen readers: the alt text and title on the picture itself, and the caption and description in the page's structured data. Tags are its keywords."}),f);
   }
   const drawDetail=()=>{ det.textContent=""; const m=D.media.find(x=>x.id===Admin.sel.media); if (!m) return;
-    const pv=h("div",{class:"ph",style:"aspect-ratio:16/9;max-width:560px"}); const redraw=()=>{ pv.textContent=""; const n=m.kind==="article"?docThumb(m):mediaNode(D,m.id,{w:960,hh:540}); if (n) pv.append(n); const ov=m.kind==="article"?null:overlayEl(D,m.id); if (ov) pv.append(ov); };
+    const pv=h("div",{class:"ph",style:"aspect-ratio:16/9;max-width:560px"}); const redraw=()=>{ pv.textContent=""; const n=isDoc(m)?docThumb(m):mediaNode(D,m.id,{w:960,hh:540}); if (n) pv.append(n); const ov=isDoc(m)?null:overlayEl(D,m.id); if (ov) pv.append(ov); };
     const common=[["label","text",m.kind==="article"?"Title":"Name"],["category","category","Category (required)",{required:true}],["tags","strings","Tags (one per line)"]];
     let schema=common;
     if (m.kind==="scene") schema=common.concat([["scene","select","Scene",{options:OPT.scenes}],["fx","range","Focus left–right",{min:0,max:1,step:.01}],["fy","range","Focus top–bottom",{min:0,max:1,step:.01}],["zoom","range","Crop zoom",{min:1,max:3,step:.05}],["animate","toggle","Plays as a video (slow motion loop)"]]);
+    else if (m.kind==="pdf") schema=common.concat([["pages","number","Pages (read from the file; correct it if it's wrong)",{optional:true}],["cover","media","Cover picture (optional: shown on its tile in proposals instead of the PDF icon)",{wide:true,allowNone:true}]]);
     else if (m.kind==="article") schema=common.concat([["summary","area","Summary",{wide:true}],["link","text","Link (https://…), if it lives on another site",{wide:true}],["cover","media","Cover image",{wide:true,allowNone:true}]]);
     const b=bytesOf(m,libIndex), dg=dupes.get(m.id);
     const src=m.path?h("p",{class:"mono",style:"overflow-wrap:anywhere"},"GitHub: public/library/"+m.path+(b?" · "+fmtBytes(b):"")+" · ",h("a",{href:ghFile(m.path),target:"_blank",rel:"noopener",text:"open on GitHub"}),libMissing(m)?h("b",{style:"color:var(--bad)",text:" · not found in the latest site build"}):null)
       :m.embed?h("p",{class:"mono",style:"overflow-wrap:anywhere"},(m.embed.provider==="youtube"?"YouTube":"Vimeo")+" video · ",h("a",{href:m.embed.provider==="youtube"?"https://www.youtube.com/watch?v="+m.embed.id:"https://vimeo.com/"+m.embed.id,target:"_blank",rel:"noopener",text:"open it"}))
+      :m.kind==="pdf"&&mediaUrl(m)?h("p",{class:"mono",style:"overflow-wrap:anywhere"},(m.ext?"Linked PDF":"Supabase Storage: "+(m.assetId||""))+sizeNote(m)+" · ",h("a",{href:mediaUrl(m),target:"_blank",rel:"noopener",text:"open the PDF"}))
       :m.ext?h("p",{class:"mono",style:"overflow-wrap:anywhere"},"Linked file"+sizeNote(m)+" · ",h("a",{href:linkOk(m.ext),target:"_blank",rel:"noopener noreferrer",text:linkOk(m.ext)}))
       :m.url?h("p",{class:"mono",style:"overflow-wrap:anywhere",text:"Supabase Storage: "+(m.assetId||"")+sizeNote(m)}):null;
     const twin=dg?h("div",{class:"lib-used dupe"},h("b",{text:"Possible duplicate ("+dg.reason+")"}),h("ul",{},...dg.ids.filter(i=>i!==m.id).map(i=>{ const o=D.media.find(x=>x.id===i); return o?h("li",{},h("button",{class:"linkish",type:"button",text:plain(o.label)+" · "+categoryLabel(D,o.category)+(bytesOf(o,libIndex)?" · "+fmtBytes(bytesOf(o,libIndex)):"")+(usage.has(o.id)?" · used":" · not used"),onclick:()=>{ Admin.sel.media=o.id; drawGrid(); drawDetail(); }})):null; })),
@@ -1579,7 +1606,7 @@ function panelMedia(body){
       h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:e=>deleteItems(e.currentTarget,[m.id])}));
     const cr=m.credit&&typeof m.credit==="object"?m.credit:null; // stock photo (Library › Find photos)
     const credit=cr?h("p",{class:"hint",style:"margin:0;overflow-wrap:anywhere"},(cr.line||"Stock photo")+" · "+(cr.licence||"")+" · ",cr.pageUrl?h("a",{href:linkOk(cr.pageUrl),target:"_blank",rel:"noopener noreferrer",text:"original page"}):null):null;
-    det.append(card(h("span",{class:"grow"},"Edit "+({article:"article",scene:"scene",video:"video"}[m.kind]||"image")),pv,src,credit,
+    det.append(card(h("span",{class:"grow"},"Edit "+({article:"article",scene:"scene",video:"video",pdf:"PDF"}[m.kind]||"image")),pv,src,credit,
       fieldsFor(m,schema,(v,k)=>{ redraw(); drawGrid(); if (k==="category") toast("Moved to "+categoryLabel(D,m.category)+"."); }),
       h("p",{class:"hint",text:"Use it in a blog post by writing [["+m.id+"|caption]] on its own line."}),
       twin,
@@ -1587,7 +1614,11 @@ function panelMedia(body){
         :h("p",{class:"lib-used is-free",text:"Not used anywhere on the site yet. Image pickers show it first."}),
       actions));
     if (m.kind==="image"||m.kind==="video") det.append(seoCard(m));
-    if (m.kind!=="article") det.append(card("Colour overlay",h("p",{class:"adm-intro",text:"Lay a colour or gradient over this "+(m.kind==="video"?"video":"image")+" wherever it appears. The preview above updates as you change it."}),
+    if (m.kind==="pdf"&&!+m.pages&&mediaUrl(m)&&!PDF_READ.has(m.id)){ PDF_READ.add(m.id); // GitHub and linked PDFs: read the page count once
+      fetch(mediaUrl(m)).then(r=>r.ok?r.arrayBuffer():null).then(buf=>{ if (!buf) return; const n=pdfPages(buf); if (n){ m.pages=n; if (!m.bytes) m.bytes=buf.byteLength; touch(); if (Admin.sel.media===m.id) drawDetail(); drawGrid(); } }).catch(()=>{ /* the other site doesn't allow it */ }); }
+    if (m.kind==="pdf") det.append(card("Words clients see",h("p",{class:"adm-intro",style:"margin:0",text:"Shown on the PDF's tile in proposal references. Empty title = the name above."}),
+      h("div",{class:"fields"},seoF(m,"title","text","Title on the tile",{wide:true}),seoF(m,"caption","text","Short line under it (optional)",{wide:true}))));
+    if (!isDoc(m)) det.append(card("Colour overlay",h("p",{class:"adm-intro",text:"Lay a colour or gradient over this "+(m.kind==="video"?"video":"image")+" wherever it appears. The preview above updates as you change it."}),
       overlayEditor(m,"overlay",{allowDefault:true,onChange:()=>{ redraw(); drawGrid(); }})));
     redraw();
   };
@@ -1857,4 +1888,4 @@ function sectionExtras(s){
   return box;
 }
 export { panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
-export { PAGE_TEMPLATES, secTitle };
+export { PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile };

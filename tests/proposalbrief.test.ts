@@ -53,7 +53,7 @@ describe('proposal brief templates and signature', () => {
     expect(d.briefTemplate).toBe('tpl-standard');
     expect(d.sign).toMatchObject({ show: true, name: { en: 'Omar', ar: 'عمر' }, company: 'production' });
     expect(normalizeKit({ templates: [{ id: 'a', name: 'A', body: 'Hi' }, { name: 'no id' }], company: 'x' }))
-      .toEqual({ templates: [{ id: 'a', name: 'A', body: { en: 'Hi', ar: '' } }], defaultTemplate: 'tpl-standard', sender: { en: '', ar: '' }, company: 'advertising', place: 'end' });
+      .toEqual({ templates: [{ id: 'a', name: 'A', body: { en: 'Hi', ar: '' } }], defaultTemplate: 'tpl-standard', sender: { en: '', ar: '' }, company: 'advertising', place: 'end', refGroups: [] });
     expect(normalize(null).proposalKit.templates.length).toBeGreaterThan(0);
   });
 

@@ -4,10 +4,12 @@
    and a link to the full website. An unknown, switched-off or expired proposal shows a short note instead.
    The first open in a visit is counted (editors' own opens never are). */
 import './proposals.css';
-import { $, h, mediaItem, mediaUrl, logoNode, ui, fmtDate, LANG, setDocLang, applyTheme, renderProse } from './core';
+import { $, h, mediaItem, mediaUrl, mediaNode, mediaBox, logoNode, ui, fmtDate, LANG, setDocLang, applyTheme, renderProse } from './core';
 import { Store, openProposal } from './store';
 import { Site, renderSite, SECTIONS, disposePage, closeModal } from './site';
 import { buildProposalSite, deviceOf, PR_WORDS, proposalPrint, inLang } from './proposals';
+import { refKind, pdfMeta, httpsOk, withCopies } from './proposalrefs';
+import { parseMediaLink, embedPoster, linkOk } from './libtools';
 
 /* Light Markdown in the brief, made plain for print: **bold**, *italic*, [text](link) and ## headings. */
 const stripLinks = t => String(t || "").replace(/\r/g, "").replace(/^#{1,6}\s*/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
@@ -113,6 +115,98 @@ function forSign(cfg, sec) {
   return h("section", { class: "sec pr-brief pr-end" }, h("div", { class: "wrap" }, h("div", { class: "pr-letter" }, sg)));
 }
 
+/* ---------- references ----------
+   Each reference group is a section: its heading (or none when it continues the general "References"), an intro line
+   and a grid of tiles. Pictures and videos open in a viewer on the page (swipe or arrows for the next one); PDFs open
+   in a new tab, where phones and computers show them with their own PDF reader. */
+const PDF_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><text x="12.5" y="17.5" text-anchor="middle">PDF</text></svg>';
+const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M10 8l6 4-6 4z"/></svg>';
+/** A video link as something the viewer can play: YouTube or Vimeo with controls and sound, else null (opens in a tab). */
+function playerUrl(link, embed) {
+  const e = embed || (() => { const r = parseMediaLink(link); return r && !r.error && r.provider !== "file" ? { provider: r.provider, id: r.id } : null; })();
+  if (!e || !/^[\w-]{5,20}$/.test(String(e.id || ""))) return "";
+  return e.provider === "youtube" ? "https://www.youtube-nocookie.com/embed/" + e.id + "?autoplay=1&rel=0&playsinline=1&modestbranding=1"
+    : e.provider === "vimeo" ? "https://player.vimeo.com/video/" + e.id + "?autoplay=1" : "";
+}
+/** One reference as the site shows it: { kind, title, sub, href (PDFs and plain links), play (viewer), thumb() }. */
+function refView(cfg, e, words) {
+  if (e.link) {
+    const play = playerUrl(e.link), yt = parseMediaLink(e.link);
+    const poster = yt && yt.provider === "youtube" ? embedPoster({ embed: { provider: "youtube", id: yt.id } }) : "";
+    return { kind: "link", title: e.title || "", sub: words.watch || "", href: linkOk(e.link), play: play ? { type: "frame", src: play } : null,
+      thumb: () => poster ? h("img", { src: poster, alt: e.title || "", loading: "lazy", referrerpolicy: "no-referrer" }) : null };
+  }
+  const m = mediaItem(cfg, e.media), kind = refKind(m); if (!kind) return null;
+  const title = m.title || m.label || "", lang = cfg.__lang || "en";
+  if (kind === "pdf") {
+    const href = mediaUrl(m) || httpsOk(m.link);
+    return href ? { kind, title, sub: pdfMeta(m, lang), href, play: null, thumb: () => m.cover ? mediaNode(cfg, m.cover, { w: 600, hh: 800 }) : null } : null;
+  }
+  if (kind === "link") { const href = httpsOk(m.link) || mediaUrl(m); return href ? { kind, title, sub: m.summary || "", href, play: null, thumb: () => m.cover ? mediaNode(cfg, m.cover, { w: 800, hh: 600 }) : null } : null; }
+  if (kind === "embed") { const src = playerUrl("", m.embed); return { kind: "video", title, sub: m.caption || "", play: src ? { type: "frame", src } : null, href: "", thumb: () => mediaNode(cfg, m.id, { thumb: true }) }; }
+  const url = mediaUrl(m); if (!url) return null;
+  return { kind, title, sub: m.caption || "", play: { type: kind, src: url, alt: m.alt || title }, href: "", thumb: () => kind === "image" ? mediaBox(cfg, m.id, { ratio: 4 / 3, res: 800 }) : mediaNode(cfg, m.id, {}) };
+}
+function forRefs(cfg, sec) {
+  const W = sec.words || {}, w = h("div", { class: "wrap" });
+  if (sec.title) w.append(h("div", { class: "head-row", "data-rv": "" }, h("h2", { class: "h2", text: sec.title })));
+  if (sec.intro) w.append(h("p", { class: "lede pr-refs-intro", "data-rv": "" , text: sec.intro }));
+  const views = (sec.items || []).map(e => refView(cfg, e, W)).filter(Boolean);
+  const playable = views.filter(v => v.play);
+  const grid = h("div", { class: "pr-refs-grid" });
+  views.forEach(v => {
+    const th = v.thumb && v.thumb();
+    const pic = h("span", { class: "pr-ref-pic k-" + v.kind }, th || h("span", { class: "pr-ref-icon", html: v.kind === "pdf" ? PDF_SVG : PLAY_SVG }),
+      v.kind === "video" || (v.kind === "link" && v.play) ? h("span", { class: "pr-ref-play", html: PLAY_SVG }) : null,
+      v.kind === "pdf" && th ? h("span", { class: "pr-ref-badge", text: "PDF" }) : null);
+    const txt = h("span", { class: "pr-ref-txt" }, v.title ? h("b", { text: v.title }) : null,
+      h("small", { text: v.kind === "pdf" ? v.sub + " · " + (W.openPdf || "") + " ↗" : v.sub || "" }));
+    const tile = v.play
+      ? h("button", { type: "button", class: "pr-ref", "data-rv": "", "aria-label": v.title || ui("Media"), onclick: e => openViewer(playable, playable.indexOf(v), e.currentTarget) }, pic, txt)
+      : h("a", { class: "pr-ref", "data-rv": "", href: v.href, target: "_blank", rel: "noopener", "aria-label": [v.title, v.sub].filter(Boolean).join(", ") }, pic, txt);
+    grid.append(tile);
+  });
+  w.append(grid);
+  return h("section", { class: "sec pr-refs" }, w);
+}
+/* The viewer: one picture or video at a time over the page, with previous and next. Esc, the arrow keys and a swipe work. */
+function openViewer(list, start, opener) {
+  let i = Math.max(0, start), x0 = null;
+  const stage = h("div", { class: "pr-lbox-stage" }), cap = h("p", { class: "pr-lbox-cap" }), count = h("span", { class: "mono pr-lbox-n", dir: "ltr" });
+  const prev = h("button", { type: "button", class: "pr-lbox-nav prev", "aria-label": ui("Previous"), text: "‹" });
+  const next = h("button", { type: "button", class: "pr-lbox-nav next", "aria-label": ui("Next"), text: "›" });
+  const close = h("button", { type: "button", class: "pr-lbox-x", "aria-label": ui("Close"), text: "×" });
+  const box = h("div", { class: "pr-lbox", role: "dialog", "aria-modal": "true", "aria-label": ui("Gallery") }, close, prev, stage, next, h("div", { class: "pr-lbox-foot" }, cap, count));
+  const show = () => {
+    const v = list[i]; stage.textContent = "";
+    const p = v.play;
+    if (p.type === "image") stage.append(h("img", { src: p.src, alt: p.alt || "" }));
+    else if (p.type === "video") { const vid = h("video", { src: p.src, controls: true, playsinline: true, autoplay: true, preload: "metadata" }); stage.append(vid); }
+    else stage.append(h("span", { class: "pr-lbox-frame" }, h("iframe", { src: p.src, title: v.title || "Video", allow: "autoplay; fullscreen; picture-in-picture", allowfullscreen: true, referrerpolicy: "strict-origin-when-cross-origin" })));
+    cap.textContent = [v.title, v.sub].filter(Boolean).join(" · ");
+    count.textContent = list.length > 1 ? (i + 1) + " / " + list.length : "";
+    prev.hidden = next.hidden = list.length < 2;
+  };
+  const go = d => { i = (i + d + list.length) % list.length; show(); };
+  const done = () => { box.remove(); document.removeEventListener("keydown", key, true); document.documentElement.classList.remove("pr-lbox-on"); if (opener && opener.focus) opener.focus(); };
+  const rtl = () => document.documentElement.dir === "rtl";
+  const key = e => { if (e.key === "Escape") { e.preventDefault(); done(); } else if (e.key === "ArrowRight") go(rtl() ? -1 : 1); else if (e.key === "ArrowLeft") go(rtl() ? 1 : -1); };
+  prev.addEventListener("click", () => go(-1)); next.addEventListener("click", () => go(1)); close.addEventListener("click", done);
+  box.addEventListener("click", e => { if (e.target === box || e.target === stage) done(); });
+  box.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) go((dx < 0) !== rtl() ? 1 : -1); });
+  document.addEventListener("keydown", key, true);
+  document.body.append(box); document.documentElement.classList.add("pr-lbox-on"); show(); close.focus();
+}
+/* The financial proposal: a clear band with its title, an optional note and a large button that opens the PDF. */
+function forMoney(cfg, sec) {
+  if (!sec.url) return h("section", { hidden: true });
+  return h("section", { class: "sec pr-money" }, h("div", { class: "wrap" }, h("div", { class: "pr-money-card", "data-rv": "" },
+    h("span", { class: "pr-money-icon", html: PDF_SVG }),
+    h("div", { class: "pr-money-txt" }, h("h2", { class: "h2", text: sec.title || "" }), sec.note ? h("p", { text: sec.note }) : null, sec.meta ? h("small", { class: "mono", text: sec.meta }) : null),
+    h("a", { class: "btn primary pr-money-btn", href: sec.url, target: "_blank", rel: "noopener", text: (sec.open || "") + " ↗" }))));
+}
+
 /* Header band and footer line on every proposal page (called by renderSite). */
 function decorate(cfg, app) {
   const P = cfg.__proposal; if (!P) return;
@@ -125,6 +219,7 @@ function decorate(cfg, app) {
         P.client.name ? h("span", { class: "pr-for" }, h("small", { text: P.forWord || "" }), h("b", { class: "pr-nm", text: P.client.name })) : h("span", { text: P.preparedFor }),
         date ? h("span", { class: "mono pr-when", text: date }) : null),
       h("span", { class: "pr-links" },
+        P.financial ? h("a", { class: "pr-full pr-finlink", href: P.financial.url, target: "_blank", rel: "noopener", text: P.financial.label + " ↗" }) : null,
         P.pdf ? h("a", { class: "pr-full pr-pdf", href: "#" + P.base + "/pdf/" + (cfg.__lang || "en"), text: P.pdf }) : null,
         h("a", { class: "pr-full", href: fullSiteHref(), target: "_blank", rel: "noopener", text: P.fullSite + " ↗" })));
     head.prepend(bar); head.classList.add("has-pr");
@@ -135,7 +230,7 @@ function decorate(cfg, app) {
 /** Pages and posts that are not part of the proposal open on the full website in a new tab. */
 function openOnSite(hash) { const a = h("a", { href: fullSiteHref(hash), target: "_blank", rel: "noopener" }); document.body.append(a); a.click(); a.remove(); }
 /* Hooked into the site renderer on first use (not at load: the modules import each other). */
-function install() { if (SECTIONS.forCover) return; SECTIONS.forCover = forCover; SECTIONS.forBrief = forBrief; SECTIONS.forSign = forSign; Site.forDecorate = decorate; Site.forOpen = openOnSite; }
+function install() { if (SECTIONS.forCover) return; SECTIONS.forCover = forCover; SECTIONS.forBrief = forBrief; SECTIONS.forSign = forSign; SECTIONS.forRefs = forRefs; SECTIONS.forMoney = forMoney; Site.forDecorate = decorate; Site.forOpen = openOnSite; }
 
 /* ---------- printable version (Save as PDF) ----------
    #for/<code>/pdf/en or /ar: a clean, white, A4 document made for the browser's Print → Save as PDF. A bar at the top
@@ -144,8 +239,9 @@ function langsOf(cfg, data) {
   const l = data && data.langs && data.langs !== "site" ? data.langs : (cfg.site && cfg.site.languages) || "en";
   return l === "both" ? ["en", "ar"] : [l === "ar" ? "ar" : "en"];
 }
-function renderPrint(cfg, res, slug, want) {
+function renderPrint(cfg0, res, slug, want) {
   disposePage(); closeModal(true);
+  const cfg = { ...cfg0, media: withCopies(cfg0.media, res.data && Array.isArray(res.data.lib) ? res.data.lib : []) }; // references' own copies
   const langs = langsOf(cfg, res.data || {});
   const lang = langs.includes(want) ? want : (langs.includes(LANG.cur) ? LANG.cur : langs[0]);
   LANG.cur = lang; setDocLang(lang);
@@ -200,6 +296,17 @@ function renderPrint(cfg, res, slug, want) {
     doc.append(h("section", { class: "pp-work" }, h("h2", { text: P.workTitle }),
       h("div", { class: "pp-work-grid" }, ...P.work.map(w => h("figure", {}, img(w.media, "", w.title), w.title || w.text ? h("figcaption", {}, w.title ? h("b", { text: w.title }) : null, w.text ? h("span", { text: w.text }) : null) : null)))));
   }
+  P.refs.forEach(r => {
+    const sec = h("section", { class: "pp-refs" + (r.heading ? "" : " pp-cont") }, r.heading ? h("h2", { text: r.heading }) : null, r.intro ? h("p", { class: "pp-lede", text: r.intro }) : null);
+    const pics = r.items.filter(x => x.kind === "image" || x.kind === "video"), files = r.items.filter(x => x.kind !== "image" && x.kind !== "video");
+    if (pics.length) sec.append(h("div", { class: "pp-work-grid" }, ...pics.map(x => h("figure", {}, x.kind === "image" ? img(x.media, "", x.title) : h("div", { class: "pp-vid", text: "▶" }),
+      x.title || x.text ? h("figcaption", {}, x.title ? h("b", { text: x.title }) : null, x.text ? h("span", { text: x.text }) : null) : null))));
+    if (files.length) sec.append(h("ul", { class: "pp-files" }, ...files.map(x => { const href = refHref(cfg, x);
+      return h("li", {}, h("b", { text: x.title || (x.kind === "pdf" ? "PDF" : "") }), x.meta ? h("span", { text: x.meta }) : null, href ? h("a", { href, dir: "ltr", text: href.replace(/^https?:\/\//, "") }) : null); })));
+    doc.append(sec);
+  });
+  if (P.financial) doc.append(h("section", { class: "pp-money" }, h("h2", { text: P.financial.title }), P.financial.note ? h("p", { text: P.financial.note }) : null,
+    h("p", { class: "pp-meta", text: P.financial.meta }), h("p", {}, h("a", { href: P.financial.url, dir: "ltr", text: P.financial.url.replace(/^https?:\/\//, "") }))));
   if (P.sign && (P.sign.place === "end" || !P.brief)) { const sg = signEl(); if (sg) doc.append(h("section", { class: "pp-end" }, sg)); }
   const site = location.origin + location.pathname;
   doc.append(h("section", { class: "pp-close" }, h("h2", { text: P.closing }),
@@ -207,6 +314,15 @@ function renderPrint(cfg, res, slug, want) {
     P.email ? h("p", {}, h("a", { href: "mailto:" + P.email, text: P.email })) : null,
     h("p", {}, h("a", { href: site + "#for/" + slug, text: (site + "#for/" + slug).replace(/^https?:\/\//, "") }))));
   app.append(h("div", { class: "pp" }, bar, doc));
+}
+
+/** The address a printed reference points to (PDFs, articles, linked videos). */
+function refHref(cfg, x) {
+  if (x.link) return linkOk(x.link);
+  const m = mediaItem(cfg, x.media); if (!m) return "";
+  if (m.embed) return m.embed.provider === "youtube" ? "https://www.youtube.com/watch?v=" + m.embed.id : "https://vimeo.com/" + m.embed.id;
+  const u = mediaUrl(m) || httpsOk(m.link); if (!u) return "";
+  try { return new URL(u, location.href).href; } catch { return u; } // full address on paper
 }
 
 export { renderProposal, robots, ui };

@@ -166,3 +166,88 @@
 .adm .pr-ph{border-collapse:collapse;font-size:.86rem;width:100%}
 .adm .pr-ph td{padding:6px 8px;border-bottom:1px solid var(--faint);vertical-align:top}
 .adm .pr-ph code{font-family:var(--mono);font-size:.8rem}
+
+/* --- references (site) --- */
+.pr-refs{padding-block:clamp(40px,7vw,88px)}
+.pr-refs + .pr-refs{padding-top:0}
+.pr-refs .head-row{margin-bottom:14px}
+.pr-refs-intro{margin:0 0 24px}
+.pr-refs .head-row + .pr-refs-grid{margin-top:8px}
+.pr-refs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,calc(50% - 8px)),1fr));gap:clamp(12px,2vw,20px)}
+.pr-ref{display:flex;flex-direction:column;gap:10px;padding:0;border:0;background:none;color:inherit;text-align:start;font:inherit;cursor:pointer;text-decoration:none;min-width:0}
+.pr-ref-pic{position:relative;display:block;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--fg) 6%,transparent);border:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+.pr-ref-pic > img,.pr-ref-pic > video,.pr-ref-pic > canvas,.pr-ref-pic > .ph,.pr-ref-pic > .embed-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.pr-ref:hover .pr-ref-pic > :first-child,.pr-ref:focus-visible .pr-ref-pic > :first-child{transform:scale(1.04)}
+.pr-ref-icon{position:absolute;inset:0;display:grid;place-items:center;color:var(--accent)}
+.pr-ref-icon svg,.pr-money-icon svg{width:38%;height:38%;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
+.pr-ref-icon text,.pr-money-icon text{fill:currentColor;stroke:none;font:700 4.6px/1 var(--mono,monospace);letter-spacing:.2px}
+.pr-ref-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;pointer-events:none}
+.pr-ref-play svg{width:56px;height:56px;fill:rgba(4,9,21,.45);stroke:#fff;stroke-width:1;filter:drop-shadow(0 4px 14px rgba(0,0,0,.4))}
+.pr-ref-play svg path{fill:#fff;stroke:none}
+.pr-ref-badge{position:absolute;top:10px;inset-inline-start:10px;padding:3px 8px;border-radius:6px;background:var(--accent);color:#0b1630;font:700 .66rem/1.2 var(--mono);letter-spacing:.1em}
+.pr-ref-txt{display:grid;gap:3px}
+.pr-ref-txt b{font-family:var(--display);font-weight:600;font-size:1.02rem;line-height:1.3}
+.pr-ref-txt small{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+a.pr-ref .pr-ref-txt small{color:var(--accent)}
+[dir="rtl"] .pr-ref-txt small,[dir="rtl"] .pr-money-txt small{letter-spacing:0;text-transform:none;font-family:inherit;font-size:.78rem}
+@media (max-width:640px){ .pr-ref-txt b{font-size:.92rem} .pr-ref-play svg{width:44px;height:44px} }
+/* the viewer */
+html.pr-lbox-on{overflow:hidden}
+.pr-lbox{position:fixed;inset:0;z-index:200;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr auto;align-items:center;background:rgba(3,6,14,.985);color:#eef1f6;padding:max(12px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.pr-lbox-stage{grid-column:2;grid-row:1;display:grid;place-items:center;height:100%;min-height:0;min-width:0}
+.pr-lbox-stage img,.pr-lbox-stage video{max-width:100%;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);object-fit:contain;border-radius:8px}
+.pr-lbox-frame{position:relative;width:min(100%,calc((100dvh - 120px) * 16 / 9));aspect-ratio:16/9}
+.pr-lbox-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px}
+.pr-lbox-nav{grid-row:1;width:48px;height:64px;border:0;border-radius:10px;background:rgba(238,241,246,.08);color:inherit;font-size:2rem;cursor:pointer}
+.pr-lbox-nav:hover{background:rgba(238,241,246,.16)}
+.pr-lbox-nav.prev{grid-column:1}.pr-lbox-nav.next{grid-column:3}
+[dir="rtl"] .pr-lbox-nav{transform:scaleX(-1)}
+.pr-lbox-x{position:absolute;top:max(10px,env(safe-area-inset-top,0px));inset-inline-end:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(238,241,246,.3);background:rgba(4,9,21,.6);color:inherit;font-size:1.6rem;line-height:1;cursor:pointer}
+.pr-lbox-foot{grid-column:1/-1;grid-row:2;display:flex;justify-content:space-between;gap:12px;padding:10px 8px 0}
+.pr-lbox-cap{margin:0;font-size:.92rem;opacity:.9}
+.pr-lbox-n{color:inherit;opacity:.7}
+@media (max-width:640px){ .pr-lbox{grid-template-columns:1fr} .pr-lbox-stage{grid-column:1} .pr-lbox-nav{display:none} }
+/* the financial proposal band */
+.pr-money{padding-block:clamp(32px,6vw,72px)}
+.pr-money-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:clamp(14px,3vw,28px);padding:clamp(18px,3vw,32px);border-radius:16px;border:1px solid var(--accent-line,rgba(255,201,60,.5));background:linear-gradient(135deg,var(--accent-soft,rgba(255,201,60,.1)),transparent 70%);box-shadow:0 0 0 1px rgba(255,255,255,.03),0 18px 50px rgba(0,0,0,.18)}
+.pr-money-icon{width:64px;height:64px;display:grid;place-items:center;color:var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pr-money-icon svg{width:70%;height:70%}
+.pr-money-txt .h2{margin:0 0 6px;font-size:clamp(1.4rem,2.6vw,2rem)}
+.pr-money-txt p{margin:0 0 6px;color:var(--muted)}
+.pr-money-btn{font-size:1rem;padding:13px 22px;border-radius:999px;text-decoration:none;box-shadow:0 0 0 0 var(--accent-glow,rgba(255,201,60,.5));animation:prGlow 2.6s ease-in-out infinite}
+@keyframes prGlow{50%{box-shadow:0 0 22px 3px var(--accent-glow,rgba(255,201,60,.45))}}
+@media (prefers-reduced-motion:reduce){ .pr-money-btn{animation:none} }
+@media (max-width:640px){ .pr-money-card{grid-template-columns:auto 1fr} .pr-money-btn{grid-column:1/-1;justify-content:center} .pr-money-icon{width:48px;height:48px} .pr-links .pr-finlink{display:inline;max-width:40vw;overflow:hidden;text-overflow:ellipsis} }
+.pr-finlink{color:var(--accent) !important;opacity:1 !important}
+/* printable */
+.pp-refs.pp-cont{border-top:0 !important;padding-top:0 !important}
+.pp-files{margin:12px 0 0;padding-inline-start:18px;display:grid;gap:10px}
+.pp-files li{break-inside:avoid}
+.pp-files b,.pp-files span,.pp-files a{display:block}
+.pp-files span{color:#4a5670;font-size:9.5pt}
+.pp-files a{font-size:9.5pt;overflow-wrap:anywhere;text-align:start;unicode-bidi:plaintext}
+.pp-meta{color:#4a5670;font-size:10pt}
+.pp-money a{overflow-wrap:anywhere;unicode-bidi:plaintext}
+.pp-vid{display:grid;place-items:center;aspect-ratio:4/3;border-radius:5px;background:#0b1630;color:#fff;font-size:22pt}
+.pp-money{background:#fff8e1;border-inline-start:4px solid #ffcb08}
+@media print{ .pp-refs:not(.pp-cont),.pp-money{break-before:page} .pp-money{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+/* studio: reference groups and the financial PDF */
+.adm .pr-ref-thumbs{gap:12px}
+.adm .pr-rthumb{display:grid;gap:4px;width:150px;align-content:start}
+.adm .pr-rthumb .pr-thumb{width:150px}
+.adm .pr-rthumb b{font-size:.8rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .pr-rthumb small{font-size:.7rem;color:var(--muted)}
+.adm .pr-rthumb .field{margin:0}.adm .pr-rthumb .field label{font-size:.7rem}
+.adm .pr-rthumb .bi-row{grid-template-columns:1fr}
+.adm .pr-thumb.sm{width:72px}
+.adm .pr-thumb .doc-thumb{background:var(--field-bg)}
+.adm .pr-play{font-size:1.4rem}
+.adm .pr-linkadd{display:inline-flex;gap:8px;flex:1 1 320px;flex-wrap:wrap}
+.adm .pr-linkadd input{padding:8px 10px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)}
+.adm .pr-fin{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;border:1px solid var(--faint);border-radius:10px;padding:10px;margin-bottom:10px}
+.adm .pr-fin > .doc-thumb{width:100%;height:auto;aspect-ratio:1;border-radius:8px;background:var(--field-bg)}
+.adm .pr-fin > div{display:grid;gap:2px;min-width:0}.adm .pr-fin b{overflow-wrap:anywhere}.adm .pr-fin small{color:var(--muted);font-size:.76rem}
+@media (max-width:640px){ .adm .pr-fin{grid-template-columns:48px 1fr} .adm .pr-fin .pr-item-btns{grid-column:1/-1;flex-wrap:wrap} .adm .pr-rthumb,.adm .pr-rthumb .pr-thumb{width:calc(50vw - 40px)} }
+.doc-thumb.is-pdf{position:relative}
+.doc-thumb.is-pdf b{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);font:700 .62rem/1 var(--mono);letter-spacing:.12em;color:var(--accent)}
+.pp-doc[dir="rtl"] .pp-files a,.pp-doc[dir="rtl"] .pp-money a{text-align:right}
