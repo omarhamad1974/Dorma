@@ -73,14 +73,16 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 
 ### Icons, hiding parts, logo and button (Content → Pages → section → Icon, text, logo and button)
 Every section has a folding box **Icon, text, logo and button**, right under its own settings:
-- **Icon by the title**: pick any icon (icons are added under Flows and modals → Icons), then **Before the title**, **After the title** or **Above the title**, its size (1 = as tall as the title), colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.
-- **Cards, accordion rows, chapters, linked items, catalog items and slides** each have their own **Icon by the title** and **Icon position** (open the item).
+- **Icon by the title**: pick any icon (icons are added under Flows and modals → Icons), then **Before the title**, **After the title** or **Above the title**, its size (1 = as tall as the title, up to 8), a separate **Size on phones**, colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.
+- **Cards, accordion rows, chapters, linked items, catalog items and slides** each have their own **Icon by the title**, **Icon position**, **Icon size**, **Icon size on phones** and **Icon colour** (open the item). Empty size follows the section, then Global style.
+- **Icons and pictures on the items** (sections with cards, rows, chapters or linked items): **Item icon size** and **Item icon size on phones** for every item in the section at once. Division sections (the service lists) also set the default **Picture place**, **Picture size**, **Picture size on phones** and **Dark shade over background pictures** for their linked items.
+- **A picture on each linked item** (Division sections, e.g. each service): open the item → **Picture (optional)** → Choose from library. **Picture place**: After the text (beside it), Before the text, Under the text, or Behind the whole item (background). **Picture size in px** is the width, or the item's height when the picture is behind it; there is a phone size too. Behind the item, a **dark shade** keeps the text readable (0 = none, 0.95 = almost black) and the text turns white. **Colour filter over the picture** uses the Dorma presets or your own colour or gradient; "As set in the Library" keeps the picture's own filter. **Hide on the site** keeps the picture chosen but hides it; **Remove image** takes it off. On Arabic pages the picture and the shade mirror to the other side.
 - **Hide parts**: Hide the subtitle (eyebrow and small labels), Hide the title, Hide the text. Cards and rows have **Hide the subtitle** (code and tag, tags, caption, type and price line, role) and **Hide the text**. Slides have Hide the eyebrow and Hide the short paragraph. Hidden text stays saved, so switching it off brings it back.
 - **Logo in this section**: show any logo version (automatic, white, colour, silver or an added version) above or below the section's content, with its height (and a phone height), alignment, entrance (Fade, Rise, Pop, Blur, Spin, Drop, Wipe, Flip), a movement that keeps going (Float, Pulse, Glow, Light sweeps across, Breathe, Nudge), a delay, and an optional click action.
 - **Button (call to action)**: a button with an optional line above it, size (Small to Extra large), style (Site button, Solid accent, Outline, Glowing ring, Text with an arrow), place, alignment, entrance, movement and delay.
 - **Heading style and cards**: the heading's style (Gradient, Shimmer, Glow, Outline letters, Marker highlight, Underline draws in, CMYK print offset), how it arrives (Letter by letter, Word by word, Blur, Typewriter, Fade up) and what cards do under the pointer (Lift, Glow, 3D tilt, Picture zooms, Accent border, Light sweeps across).
 - Carousels have the same icon, logo, button and title style under **Content → Carousels → Icon, logo, button and title style**.
-- The defaults for the whole site are under **Design → Global style → Headings, icons and cards**.
+- The defaults for the whole site are under **Design → Global style → Headings, icons and cards**, including the icon size on cards, rows and linked items (and on phones) and the place, size and shade of linked item pictures.
 
 ### Photo only and Logo sections
 - **Photo only**: one picture from the Library with a **mask** (Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob, Frame, Fade out at the bottom/top/sides, Soft oval, Wave at the bottom, Diagonal stripes, Halftone dots, or **Inside a word**, where the photo shows through big letters such as DORMA), **opacity** (1 = solid, lower = see-through, with an optional colour behind it), height (21:9 to portrait, or full screen), width (edge to edge, page, narrow, small) and alignment, Fill or Show the whole photo, blur, black and white, slow zoom as you scroll, movement with the scroll, its own colour filter (or as set in the Library) and an optional caption.
@@ -281,7 +283,7 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 
 ### Colour filters on pictures
 - **Design → Global style → Image filter**: a colour or gradient over every picture, its strength, dark shade on heroes, brightness and film grain.
-- Override per Library item (**Colour overlay**), per carousel or per slide.
+- Override per Library item (**Colour overlay**), per carousel or per slide, or per linked item picture (**Colour filter over the picture**).
 
 ### Background effects (animated, behind a section)
 - Global: **Design → Global style → Every section → Background effect**. One section: **More options → Background effect**.

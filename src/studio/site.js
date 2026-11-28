@@ -9,7 +9,8 @@ import { JUMP, arrive, jumpTo, labelKey } from './jump';
 import { sectionFx } from './fx';
 import { imageFx, sectionMotion, modalIn, modalOut } from './motionfx';
 import { fxPreview } from './fx';
-import { hideParts, sectionExtras, photoSection, logoSection, ctaSection } from './extras';
+import { hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor } from './extras';
+import { itemImage } from './itemlook';
 
 /* ================= SITE RENDERER ================= */
 const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
@@ -188,6 +189,18 @@ function decorateSection(cfg,sec,el){
     el._motion=(opts)=>{ try { imageFx(cfg,sec,el,opts); sectionMotion(cfg,sec,el,opts); } catch(e){ console.error("section animation",sec.type,e); } }; }
   sectionExtras(cfg,sec,el); // heading icons, logo and button blocks, heading style and entrance, card hover (extras.js)
   if (sec.previewOnly) el.prepend(h("p",{class:"preview-only mono",text:ui("Preview only: fictional sample, not shown to visitors")}));
+}
+
+/* A linked item's picture (Pages → Division → Linked items → Picture): beside the text, under it or behind the whole row.
+   Its own colour filter replaces the one set in the Library; behind the row a shade keeps the text readable. */
+function itemPicture(cfg,im){
+  const bg=im.pos==="bg", ph=mediaBox(cfg,im.id,{ratio:bg?3:im.pos==="below"?16/9:4/3,res:bg?1400:Math.min(1600,Math.round(im.size*2))});
+  if (im.overlay){ $$(".img-ov",ph).forEach(n=>n.remove()); const ov=im.overlay.mode==="none"?null:overlayEl(cfg,im.id,im.overlay); if (ov) ph.append(ov); }
+  return bg?h("span",{class:"dv-bg","aria-hidden":"true"},ph,h("span",{class:"dv-shade"})):h("span",{class:"dv-img","aria-hidden":"true"},ph);
+}
+function itemPictureVars(row,im){
+  row.style.setProperty("--dv-w",im.size+"px"); if (im.phone) row.style.setProperty("--dv-wp",im.phone+"px");
+  if (im.pos==="bg") row.style.setProperty("--dv-shade",String(im.shade));
 }
 const SECTIONS={
   heroCarousel(cfg,sec){
@@ -458,9 +471,14 @@ const SECTIONS={
     let list=null;
     if (items.length){
       const ul=h("ul",{class:"dv-items"});
-      items.forEach((it,i)=>{ const act=it.action&&it.action.type&&it.action.type!=="none";
-        const inner=[NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,h("span",{class:"dv-t"},h("b",{text:it.title||""}),it.text?h("small",{text:it.text}):null),act?h("span",{class:"dv-go",html:ARROW_SVG}):null];
-        ul.append(h("li",{},act?h("button",{type:"button",class:"dv-row",onclick:()=>runAction(cfg,it.action)},...inner):h("div",{class:"dv-row"},...inner))); });
+      const G=decoFor(cfg);
+      items.forEach((it,i)=>{ const act=it.action&&it.action.type&&it.action.type!=="none", im=itemImage(G,sec,it), pic=im?itemPicture(cfg,im):null, at=p=>im&&im.pos===p?pic:null;
+        const inner=[NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,at("before"),h("span",{class:"dv-t"},h("b",{text:it.title||""}),it.text?h("small",{text:it.text}):null,at("below")),at("after"),act?h("span",{class:"dv-go",html:ARROW_SVG}):null];
+        const cls="dv-row"+(im?" has-img img-"+im.pos:"");
+        const row=act?h("button",{type:"button",class:cls,onclick:()=>runAction(cfg,it.action)},...inner):h("div",{class:cls},...inner);
+        if (im) itemPictureVars(row,im);
+        if (at("bg")) row.prepend(pic);
+        ul.append(h("li",{},row)); });
       txt.append(ul);
       list={el:ul,play:(_,at)=>{ const st=cue(sec.timing,"stagger",.08); gsap.fromTo(ul.children,{y:18,autoAlpha:0},{y:0,autoAlpha:1,duration:.8,ease:ease(cfg),delay:at,stagger:st}); }};
     }

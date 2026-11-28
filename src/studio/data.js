@@ -221,6 +221,7 @@ const OPT = {
   scenes: [["nebula","Nebula"],["ridges","Ridges"],["city","City"],["ocean","Ocean"]],
   /* ---- section extras (extras.js): heading icons, logo and button blocks, photo sections, heading styles ---- */
   iconPos: [["before","Before the title"],["after","After the title"],["above","Above the title"]],
+  itemImagePos: [["after","After the text (beside it)"],["before","Before the text (beside it)"],["below","Under the text"],["bg","Behind the whole item (background)"]],
   iconAnim: [["none","None (just shows)"],["pop","Pop in"],["spin","Spin in"],["draw","Draw its lines"],["rise","Rise"],["float","Float (keeps moving)"],["pulse","Pulse (keeps moving)"],["glow","Glow (keeps glowing)"],["swing","Swing (keeps moving)"]],
   blockIn: [["none","None (just shows)"],["fade","Fade"],["rise","Rise"],["pop","Pop (grow with a bounce)"],["blur","Blur into focus"],["spin","Spin in"],["drop","Drop and bounce"],["wipe","Wipe across"],["flip","Flip in (3D)"]],
   blockLoop: [["none","None"],["float","Float"],["pulse","Pulse"],["glow","Glow"],["shine","Light sweeps across"],["breathe","Breathe (slow grow)"],["nudge","Nudge now and then"]],
@@ -237,7 +238,17 @@ const OPT = {
   photoWidths: [["full","Edge to edge"],["page","Page width"],["narrow","Narrow (about two thirds)"],["small","Small (about a third)"]]
 };
 /* Settings every list item that has a title can use (cards, accordion rows, chapters, linked items, catalog items, slides). */
-const ITEM_ICON=[["headIcon","icon","Icon by the title (optional)",{wide:true}],["headIconPos","select","Icon position",{options:OPT.iconPos}]];
+const ITEM_ICON=[["headIcon","icon","Icon by the title (optional)",{wide:true}],["headIconPos","select","Icon position",{options:OPT.iconPos}],
+  ["headIconSize","number","Icon size (1 = as tall as the title, up to 8; empty = section default)",{optional:true,min:.2,step:.1,placeholder:"Default"}],
+  ["headIconPhone","number","Icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same"}],
+  ["headIconColor","color","Icon colour",{optional:true,placeholder:"Default",globalLabel:"Use default"}]];
+/* A picture from the Library on a linked item (Division sections): beside the text, under it or behind the item. Empty settings follow the section, then Global style. */
+const ITEM_IMAGE=[["image","media","Picture (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],
+  ["imagePos","select","Picture place",{options:[["","Section default"],...OPT.itemImagePos]}],
+  ["imageSize","number","Picture size in px (width; behind the item: its height)",{optional:true,min:40,step:10,placeholder:"Section default"}],
+  ["imagePhone","number","Picture size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same"}],
+  ["imageShade","number","Dark shade over a background picture (0 = none, 0.95 = almost black)",{optional:true,min:0,step:.05,placeholder:"Section default"}],
+  ["imageOverlay","overlay","Colour filter over the picture"]];
 const ITEM_HIDE=(sub="Hide the subtitle")=>[["hideSub","toggle",sub],["hideText","toggle","Hide the text"]];
 const ACTION_FIELDS = [["action","action","Action"]];
 const SECTION_TYPES = {
@@ -261,7 +272,7 @@ const SECTION_TYPES = {
   flowStrip: { label:"Flow strip", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["flowId","flow","Flow"],["timing","timing","Timing",{parts:[["eyebrow",0],["title",.1],["flow",.2]]}]] },
   banner: { label:"Wide banner", fields:[["caption","strings","Caption items (one per line)",{wide:true}],["media","media","Image",{wide:true}]] },
   division: { label:"Division (image, text, button and linked items)", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["button","button","Button (e.g. open a modal; empty label hides it)"],["flip","toggle","Image on the right"],
-    ["items","list","Linked items (each opens a page, modal or link)",{ title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Brief",{wide:true}],["action","action","On click"],...ITEM_ICON,["hideText","toggle","Hide the brief"]], blank:()=>({title:"New item",text:"",action:A()}) }],
+    ["items","list","Linked items (each opens a page, modal or link)",{ title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Brief",{wide:true}],["action","action","On click"],...ITEM_ICON,["hideText","toggle","Hide the brief"],...ITEM_IMAGE], blank:()=>({title:"New item",text:"",action:A()}) }],
     ["media","media","Image",{wide:true}],["timing","timing","Timing",{parts:[["eyebrow",0],["title",.1],["text",.2],["more",.3],["flow",.4],["stagger",.08]],hint:"Seconds from when the section comes into view. \"Flow\" is the linked items, \"Gap between flow items\" the time between them."}]] },
   cta: { label:"Call to action (heading and button)", fields:[["title","text","Heading",{wide:true}],["text","area","Short line under the heading (optional)",{wide:true}],["button","button","Button"],
     ["size","select","Button size",{options:OPT.ctaSizes}],["style","select","Button style",{options:OPT.ctaStyles}],["align","select","Align",{options:OPT.blockAlign}],["in","select","Button entrance",{options:OPT.blockIn}],["loop","select","Button keeps moving",{options:OPT.blockLoop}],["delay","number","Button starts after (seconds)",{min:0,step:.1}]] },
