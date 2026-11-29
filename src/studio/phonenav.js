@@ -162,7 +162,8 @@ export function mountWayfinding(root, api) {
     if (st === 'saving' || st === 'pending') { cls = 'saving'; text = st === 'saving' ? 'Saving…' : 'Unsaved changes'; }
     else if (st === 'error') { cls = 'err'; text = api.store.Store.statusMsg || "Couldn't save"; }
     else if (diff) { cls = 'diff'; text = n ? n + (n === 1 ? ' change' : ' changes') + ' not live' : 'Not live yet'; }
-    status.className = 'wf-status ' + cls; status.innerHTML = '<i></i><span>' + esc(text) + '</span>' + (diff && st !== 'error' ? '<b>Publish</b>' : '');
+    const send = diff && api.cantPublish && api.cantPublish().length > 0;
+    status.className = 'wf-status ' + cls; status.innerHTML = '<i></i><span>' + esc(text) + '</span>' + (diff && st !== 'error' ? '<b>' + (send ? 'Send' : 'Publish') + '</b>' : '');
     status.title = diff ? 'See what changed and publish' : 'Everything is live';
   }
   function countChanges() { clearTimeout(countTimer); countTimer = setTimeout(() => { const S = api.store.Store; changes = api.store.draftDiffers() ? changeList(S.draft, S.live) : []; drawStatus(); }, 500); }
@@ -321,9 +322,12 @@ export function mountWayfinding(root, api) {
     openSheet('What changed', [
       h('p', { class: 'wf-note', text: diff ? 'These edits are saved in your draft. Visitors see them after you publish. Tap one to go to it.' : '' }),
       list,
+      diff && api.cantPublish && api.cantPublish().length ? h('p', { class: 'wf-note', text: 'Your role can\'t publish these yet. Send them for approval: the owner is told and publishes them.' }) : null,
       diff ? h('div', { class: 'wf-pub' },
         h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }),
-        h('button', { class: 'btn primary', type: 'button', disabled: st ? true : null, html: I.publish + (st ? 'Saving…' : 'Publish'), onclick: async e => { e.currentTarget.disabled = true; await api.publish(); closeSheet(); countChanges(); } })) : null
+        api.cantPublish && api.cantPublish().length
+          ? h('button', { class: 'btn primary', type: 'button', html: I.publish + 'Send for approval', onclick: async () => { closeSheet(); await api.requestApproval(); } })
+          : h('button', { class: 'btn primary', type: 'button', disabled: st ? true : null, html: I.publish + (st ? 'Saving…' : 'Publish'), onclick: async e => { e.currentTarget.disabled = true; await api.publish(); closeSheet(); countChanges(); } })) : null
     ], 'is-changes');
   }
 
@@ -345,6 +349,8 @@ export function mountWayfinding(root, api) {
     later();
   });
   root.addEventListener('focusin', e => { const b = body(); if (b && b.contains(e.target)) { lastEl = e.target; later(); } });
+  const onChangesAsked = () => { if (root.isConnected) openChanges(); else document.removeEventListener('studio:changes', onChangesAsked); };
+  document.addEventListener('studio:changes', onChangesAsked);
   phoneMq().addEventListener('change', () => { if (!root.isConnected) return; if (!phoneMq().matches) setFocus(null); });
 
   /* The trail lives in the studio head; on a phone it is the only thing left of the top bar. */
@@ -359,6 +365,6 @@ export function mountWayfinding(root, api) {
     go, goPick, openStart, openChanges,
     /** The first time the studio opens on a phone: the Start screen, if wanted. */
     firstOpen() { if (opened) return; opened = true; let seen = false; try { seen = sessionStorage.getItem('dorma.startShown') === '1'; sessionStorage.setItem('dorma.startShown', '1'); } catch { /* storage blocked */ } if (!seen && phoneMq().matches && phoneSettings().start) openStart(); },
-    stop() { closeSheet(); dock.remove(); crumbs.remove(); }
+    stop() { closeSheet(); dock.remove(); crumbs.remove(); document.removeEventListener('studio:changes', onChangesAsked); }
   };
 }

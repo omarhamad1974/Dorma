@@ -13,6 +13,7 @@ import { Site, renderSite } from './site';
 import { renderAdmin } from './admin';
 import { leaveStudioText } from './comfort';
 import { renderProposal } from './proposalsite';
+import { OWNER_PERMS, cleanPerms, configAreas, missing, refusalText } from './roles';
 
 // The settings object is free-form JSON shaped like STARTER.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -23,6 +24,13 @@ export const Store = {
   mode: 'local' as 'db' | 'local',
   session: null as Session | null,
   canEdit: false,
+  /** Levels per area for the signed-in account (roles.js). The owner has everything; offline counts as owner. */
+  perms: null as Record<string, string> | null,
+  isOwner: false,
+  /** The draft as last saved, to tell which areas an unsaved change touches. */
+  savedDraft: null as Config,
+  /** Called when the database refused a save (role not allowed): the studio reloads the draft. */
+  onRefused: null as null | ((msg: string) => void),
   live: null as Config,
   draft: null as Config,
   liveAt: 0,
@@ -57,15 +65,21 @@ function setStatus(s: Status, msg = ''): void {
 }
 
 async function checkEditor(): Promise<void> {
-  if (!Store.session) { Store.canEdit = false; return; }
-  const { data, error } = await db().rpc('is_editor');
-  Store.canEdit = !error && data === true;
+  if (!Store.session) { Store.canEdit = false; Store.perms = null; Store.isOwner = false; return; }
+  const [ed, pm] = await Promise.all([db().rpc('is_editor'), db().rpc('my_perms')]);
+  Store.canEdit = !ed.error && ed.data === true;
+  if (pm.error) { Store.perms = Store.canEdit ? { ...OWNER_PERMS } : null; Store.isOwner = Store.canEdit; return; } // before migration 0010: every editor is an owner
+  const p = pm.data as Record<string, string> | null;
+  Store.isOwner = !!p && p.team === 'publish';
+  Store.perms = p ? (Store.isOwner ? { ...OWNER_PERMS } : cleanPerms(p)) : null;
 }
+/** May the signed-in account do this? (offline: yes) */
+export const allowed = (area: string, need: string): boolean => Store.mode === 'local' || (!!Store.perms && ['none', 'view', 'edit', 'publish'].indexOf(Store.perms[area] || 'none') >= ['none', 'view', 'edit', 'publish'].indexOf(need) && need !== 'none');
 
 /** Loads the live config. Returns once the first version is known (or the starter template on failure). */
 export async function initStore(): Promise<void> {
   if (!online()) {
-    Store.mode = 'local'; Store.canEdit = true;
+    Store.mode = 'local'; Store.canEdit = true; Store.perms = { ...OWNER_PERMS }; Store.isOwner = true;
     Store.live = normalize(LS.get('dorma.live'));
     return;
   }
@@ -94,6 +108,7 @@ export async function loadDraft(): Promise<Config> {
     const { data, error } = await db().from('site_config').select('config, updated_at').eq('id', 'draft').maybeSingle();
     Store.draft = !error && data ? normalize(data.config) : clone(Store.live);
     Store.draftAt = data ? Date.parse(data.updated_at) : 0;
+    Store.savedDraft = !error && data ? clone(data.config) : null;
   } else {
     Store.draft = normalize(LS.get('dorma.draft') || Store.live);
   }
@@ -106,6 +121,7 @@ export function scheduleSave(): void {
 
 function saveError(e: { code?: string; message?: string } | null): string {
   if (!e) return "Couldn't save. Check your connection and try again.";
+  const r = refusalText(e.message); if (r) return r;
   if (e.code === '42501' || /row-level security|permission/i.test(e.message || '')) return 'Your account can view the studio but not save changes.';
   if (e.code === 'PGRST301' || /jwt/i.test(e.message || '')) return 'Your sign-in expired. Sign in again to keep saving.';
   return "Couldn't save. Check your connection and try again.";
@@ -115,16 +131,27 @@ export async function saveDraft(): Promise<void> {
   clearTimeout(Store.timer);
   if (Store.saving) { Store.queued = true; return; }
   Store.saving = true; setStatus('saving');
+  let refused = '';
   try {
     if (Store.mode === 'db') {
-      const { error } = await db().from('site_config').upsert({ id: 'draft', config: clone(Store.draft) });
+      const cfg = clone(Store.draft);
+      /* Not the owner: check the role before sending, so a refusal can be explained (the database checks again). */
+      if (!Store.isOwner && Store.savedDraft) {
+        const bad = missing(Store.perms, configAreas(Store.savedDraft, cfg), 'edit');
+        if (bad.length) throw { code: '42501', message: 'not allowed: ' + bad.join(', ') };
+      }
+      const { error } = await db().from('site_config').upsert({ id: 'draft', config: cfg });
       if (error) throw error;
+      Store.savedDraft = cfg;
     } else LS.set('dorma.draft', Store.draft);
     Store.draftAt = Date.now(); setStatus('saved');
   } catch (e) {
-    setStatus('error', saveError(e as { code?: string; message?: string }));
+    const msg = saveError(e as { code?: string; message?: string });
+    setStatus('error', msg);
+    if (/not allowed/.test((e as Error)?.message || '')) refused = msg;
   }
   Store.saving = false;
+  if (refused) { Store.queued = false; Store.draft = null; if (Store.onRefused) Store.onRefused(refused); return; }
   if (Store.queued) { Store.queued = false; void saveDraft(); }
 }
 
@@ -138,8 +165,63 @@ export async function publishDraft(): Promise<boolean> {
     } else LS.set('dorma.live', Store.draft);
     Store.live = clone(Store.draft); Store.liveAt = Date.now(); setStatus('published'); return true;
   } catch (e) {
-    setStatus('error', "Couldn't publish. " + ((e as Error)?.message || '')); return false;
+    const m = (e as Error)?.message || '';
+    setStatus('error', refusalText(m) || "Couldn't publish. " + m); return false;
   }
+}
+/** Areas changed since the last Publish that this account may not publish (empty: Publish is allowed). */
+export const cantPublish = (): string[] => Store.mode === 'local' || Store.isOwner ? [] : missing(Store.perms, configAreas(Store.live, Store.draft), 'publish');
+/** Tells the owner the draft is ready to go live (change log + badge). */
+export async function requestApproval(note: string): Promise<boolean> {
+  await saveDraft(); if (Store.status === 'error') return false;
+  if (Store.mode !== 'db') return true;
+  const { error } = await db().rpc('request_approval', { p_note: note || '' });
+  return !error;
+}
+
+/* ---------- team: members, roles, change log (studio → Team, owner only) ----------
+   Accounts are made by the edge function "team" (it holds the service key); roles and the log are plain tables
+   guarded by row level security (migration 0010). */
+export interface Member { user_id: string; email: string; name: string; role: string; disabled: boolean; last_sign_in_at?: string | null; created_at?: string | null; me?: boolean }
+export interface Role { id: string; name: string; note: string; perms: Record<string, string>; builtin: boolean }
+export interface LogRow { id: number; at: string; started_at: string; email: string; kind: 'edit' | 'publish' | 'request' | 'restore'; areas: string[]; saves: number; note: string; version_id: number | null; done: boolean }
+export async function teamCall(action: string, body: Record<string, unknown> = {}): Promise<FnReply> {
+  if (Store.mode !== 'db') return { ok: false, code: 'offline', message: 'The team is managed in the online studio.' };
+  try {
+    const { data, error } = await db().functions.invoke('team', { body: { action, ...body } });
+    if (!error) return (data as FnReply) || { ok: false, code: 'empty', message: 'No answer came back. Try again.' };
+    const status = (error as { context?: Response }).context?.status;
+    if (status === 404) return { ok: false, code: 'not_deployed', message: 'The team service is not on Supabase yet. It is set up automatically when this update is merged.' };
+    return { ok: false, code: 'unreachable', message: "Couldn't reach the team service. Check your connection and try again." };
+  } catch { return { ok: false, code: 'unreachable', message: "Couldn't reach the team service. Check your connection and try again." }; }
+}
+export async function listRoles(): Promise<Role[]> {
+  if (Store.mode !== 'db') return [];
+  const { data, error } = await db().from('studio_roles').select('id, name, note, perms, builtin').order('builtin', { ascending: false }).order('name');
+  return error ? [] : (data as Role[]);
+}
+export async function saveRole(r: Role, isNew: boolean): Promise<string | null> {
+  const row = { id: r.id, name: r.name, note: r.note || '', perms: cleanPerms(r.perms) };
+  const { error } = isNew ? await db().from('studio_roles').insert(row) : await db().from('studio_roles').update(row).eq('id', r.id);
+  return error ? error.message : null;
+}
+export async function deleteRole(id: string): Promise<string | null> {
+  const { error } = await db().from('studio_roles').delete().eq('id', id);
+  return error ? (/foreign key|violates/i.test(error.message) ? 'Someone still has this role. Give them another role first.' : error.message) : null;
+}
+export async function changeLog(limit = 200): Promise<LogRow[]> {
+  if (Store.mode !== 'db') return [];
+  const { data, error } = await db().from('change_log').select('*').order('id', { ascending: false }).limit(limit);
+  return error ? [] : (data as LogRow[]);
+}
+export async function undoChange(id: number): Promise<boolean> {
+  const { data, error } = await db().rpc('undo_change', { p_id: id });
+  if (error || !data) return false;
+  Store.draft = null; await loadDraft(); return true;
+}
+export async function markRequestDone(id: number): Promise<boolean> {
+  const { error } = await db().from('change_log').update({ done: true }).eq('id', id);
+  return !error;
 }
 
 export const draftDiffers = (): boolean => JSON.stringify(Store.draft) !== JSON.stringify(Store.live);
@@ -364,11 +446,11 @@ export async function markOpensSeen(id: string): Promise<boolean> {
 
 /* ---------- studio badges ----------
    Unread messages (Inbox) and proposal opens nobody has looked at yet (Content → Proposals). */
-export const Badges = { unread: 0, newOpens: 0, at: 0, listeners: [] as Array<() => void> };
+export const Badges = { unread: 0, newOpens: 0, requests: 0, at: 0, listeners: [] as Array<() => void> };
 export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
     const { data, error } = await db().rpc('studio_badges');
-    if (!error && data) { const d = data as { unread?: number; new_opens?: number }; Badges.unread = Number(d.unread) || 0; Badges.newOpens = Number(d.new_opens) || 0; }
+    if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number }; Badges.unread = Number(d.unread) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
   } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; }
   Badges.at = Date.now(); Badges.listeners.forEach((f) => f());
   return Badges;
@@ -486,7 +568,7 @@ export async function signIn(email: string, password: string): Promise<string | 
   return null;
 }
 export async function signOut(): Promise<void> {
-  await db().auth.signOut(); Store.session = null; Store.canEdit = false; Store.draft = null; Social.data = null; Proposals.rows = null;
+  await db().auth.signOut(); Store.session = null; Store.canEdit = false; Store.perms = null; Store.isOwner = false; Store.draft = null; Social.data = null; Proposals.rows = null;
 }
 export const signedInEmail = (): string => Store.session?.user?.email || '';
 
