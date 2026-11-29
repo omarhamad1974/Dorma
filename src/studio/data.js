@@ -241,7 +241,7 @@ const OPT = {
 const ITEM_ICON=[["headIcon","icon","Icon by the title (optional)",{wide:true}],["headIconPos","select","Icon position",{options:OPT.iconPos}],
   ["headIconSize","number","Icon size (1 = as tall as the title, up to 8; empty = section default)",{optional:true,min:.2,step:.1,placeholder:"Default"}],
   ["headIconPhone","number","Icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same"}],
-  ["headIconColor","color","Icon colour",{optional:true,placeholder:"Default",globalLabel:"Use default"}]];
+  ["headIconColor","color","Icon colour",{optional:true,placeholder:"Section",globalLabel:"Use section"}]];
 /* A picture from the Library on a linked item (Division sections): beside the text, under it or behind the item. Empty settings follow the section, then Global style. */
 const ITEM_IMAGE=[["image","media","Picture (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],
   ["imagePos","select","Picture place",{options:[["","Section default"],...OPT.itemImagePos]}],
@@ -472,7 +472,7 @@ function migrateFlow(f,g={}){
 /* ================= SAVED STYLES =================
    A saved style is a snapshot of the global layer (colours, type, header, image filter, flow and slide defaults, animation).
    Per-item custom settings are not part of it, so applying a style never wipes a flow or slide that has its own look. */
-const STYLE_THEME=["accent","ink","panel","fg","heading","mutedOpacity","lineOpacity","display","body","mono","radius","grain","overlay","imageBrightness","imageOverlay","overlayIntensity","header","flow","slide","type","sections","modals","light","menu"];
+const STYLE_THEME=["iconColor","accent","ink","panel","fg","heading","mutedOpacity","lineOpacity","display","body","mono","radius","grain","overlay","imageBrightness","imageOverlay","overlayIntensity","header","flow","slide","type","sections","modals","light","menu"];
 const STYLE_MOTION=["speed","ease","titleReveal","scrollReveal","modalOpen","buttonGlow","transition","slideDuration","kenBurns","kbZoom","kbDuration","parallax","counters","flow","slideTiming","imageFx","sectionFx","modalClose","deco"];
 const pickKeys=(o,ks)=>JSON.parse(JSON.stringify(Object.fromEntries(ks.filter(k=>o&&o[k]!==undefined).map(k=>[k,o[k]]))));
 function snapshotStyle(cfg,name){ return { id:"st-"+Math.random().toString(36).slice(2,8), name:name||"My style", savedAt:new Date().toISOString(), theme:pickKeys(cfg.theme,STYLE_THEME), motion:pickKeys(cfg.motion,STYLE_MOTION) }; }

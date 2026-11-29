@@ -34,11 +34,11 @@ function itemLookFields(s,G,carousel,upd){
   const out=[h("p",{class:"deco-h",text:"Icons"+(PICTURE_ITEMS.has(s.type)?" and pictures":"")+" on the items"}),
     h("p",{class:"hint",text:"For every item in this section that has an icon"+(PICTURE_ITEMS.has(s.type)?" or a picture":"")+". Open an item to give it its own. Empty follows Global style."}),
     fieldsFor(s,[["itemIconSize","number","Item icon size (1 = as tall as the item's title, up to 8)",{optional:true,min:.2,step:.1,placeholder:"Global "+G.itemIconSize}],
-      ["itemIconPhone","number","Item icon size on phones",{optional:true,min:.2,step:.1,placeholder:"Global "+sizeTxt(G.itemIconPhone)}]],()=>upd())];
+      ["itemIconPhone","number","Item icon size on phones",{optional:true,min:.2,step:.1,placeholder:"Global "+sizeTxt(G.itemIconPhone),adv:true}]],()=>upd())];
   if (PICTURE_ITEMS.has(s.type)) out.push(fieldsFor(s,[["itemImagePos","select","Picture place",{options:globalOpt(OPT.itemImagePos,G.itemImagePos)}],
     ["itemImageSize","number","Picture size in px (width; behind the item: its height)",{optional:true,min:40,step:10,placeholder:"Global "+G.itemImageSize}],
-    ["itemImagePhone","number","Picture size on phones in px",{optional:true,min:40,step:10,placeholder:"Global "+sizeTxt(G.itemImagePhone)}],
-    ["itemImageShade","number","Dark shade over background pictures (0 to 0.95)",{optional:true,min:0,step:.05,placeholder:"Global "+G.itemImageShade}]],()=>upd()));
+    ["itemImagePhone","number","Picture size on phones in px",{optional:true,min:40,step:10,placeholder:"Global "+sizeTxt(G.itemImagePhone),adv:true}],
+    ["itemImageShade","number","Dark shade over background pictures (0 to 0.95)",{optional:true,min:0,step:.05,placeholder:"Global "+G.itemImageShade,adv:true}]],()=>upd()));
   return out;
 }
 /** The editor for one section or carousel. */
@@ -57,24 +57,24 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
       h("p",{class:"hint",text:carousel?"Shows by every slide's title. A slide can use its own icon (Slides → Icon by the title). Icons are added under Design → Icons.":"Pick an icon to show before, after or above this section's title. Cards, rows and items can have their own (open each one). Icons are added under Design → Icons."}),
       fieldsFor(s,[["headIcon","icon","Icon",{wide:true}],["headIconPos","select","Position",{options:OPT.iconPos}],
         ["headIconSize","number","Size (1 = as tall as the title, up to 8)",{optional:true,min:.2,step:.05,placeholder:"Global "+G.iconSize}],
-        ["headIconPhone","number","Size on phones (empty = same)",{optional:true,min:.2,step:.05,placeholder:"Same"}],
-        ["headIconColor","color","Colour",{optional:true,placeholder:"Accent",globalLabel:"Use accent"}],["headIconAnim","select","Animation",{options:globalOpt(OPT.iconAnim,G.iconAnim)}]],()=>upd()),
+        ["headIconColor","color","Colour (this "+(carousel?"carousel":"section")+"'s icons: title, items and flows)",{optional:true,placeholder:"Global",globalLabel:"Use global"}],
+        ["headIconPhone","number","Size on phones (empty = same)",{optional:true,min:.2,step:.05,placeholder:"Same",adv:true}],["headIconAnim","select","Animation",{options:globalOpt(OPT.iconAnim,G.iconAnim),adv:true}]],()=>upd()),
       ...itemLookFields(s,G,carousel,upd),
       carousel?h("p",{class:"hint",text:"Hide a slide's eyebrow or paragraph on that slide (Slides → Hide the eyebrow, Hide the short paragraph)."}):h("p",{class:"deco-h",text:"Hide parts (they stay saved, so you can bring them back)"}),
       carousel?null:fieldsFor(s,[["hideSub","toggle","Hide the subtitle (eyebrow and small labels)"],["hideTitle","toggle","Hide the title"],["hideText","toggle","Hide the text (paragraph)"]],()=>upd()),
       carousel?null:h("p",{class:"hint",text:"Each card, accordion row, chapter or item has its own Hide the subtitle and Hide the text switches."}),
       h("p",{class:"deco-h",text:"Logo in this "+(carousel?"carousel":"section")}),
       F(L,"show","toggle","Show the logo here",{},()=>{ upd(); draw(); }),
-      L.show?fieldsFor(L,[["version","logoVersion","Version"],["size","number","Height in px",{min:12,step:2}],["phone","number","Height on phones (empty = same)",{optional:true,min:12,step:2}],
-        ["pos","select","Place",{options:OPT.blockPos}],["align","select","Align",{options:OPT.blockAlign}],["in","select","Entrance",{options:OPT.blockIn}],["loop","select","Keeps moving",{options:OPT.blockLoop}],["delay","number","Starts after (seconds)",{min:0,step:.1}],["action","action","On click (optional)"]]):null,
+      L.show?fieldsFor(L,[["version","logoVersion","Version"],["size","number","Height in px",{min:12,step:2}],["pos","select","Place",{options:OPT.blockPos}],["align","select","Align",{options:OPT.blockAlign}],
+        ["phone","number","Height on phones (empty = same)",{optional:true,min:12,step:2,adv:true}],["in","select","Entrance",{options:OPT.blockIn,adv:true}],["loop","select","Keeps moving",{options:OPT.blockLoop,adv:true}],["delay","number","Starts after (seconds)",{min:0,step:.1,adv:true}],["action","action","On click (optional)",{adv:true}]]):null,
       h("p",{class:"deco-h",text:"Button (call to action)"}),
       F(C,"show","toggle","Show a button here",{},()=>{ upd(); draw(); }),
       C.show?fieldsFor(C,[["button","button","Button"],["text","text","Short line above it (optional)",{wide:true}],["size","select","Size",{options:OPT.ctaSizes}],["style","select","Style",{options:OPT.ctaStyles}],
-        ["pos","select","Place",{options:OPT.blockPos}],["align","select","Align",{options:OPT.blockAlign}],["in","select","Entrance",{options:OPT.blockIn}],["loop","select","Keeps moving",{options:OPT.blockLoop}],["delay","number","Starts after (seconds)",{min:0,step:.1}]],()=>upd()):null,
+        ["pos","select","Place",{options:OPT.blockPos}],["align","select","Align",{options:OPT.blockAlign}],["in","select","Entrance",{options:OPT.blockIn,adv:true}],["loop","select","Keeps moving",{options:OPT.blockLoop,adv:true}],["delay","number","Starts after (seconds)",{min:0,step:.1,adv:true}]],()=>upd()):null,
       h("p",{class:"deco-h",text:"Heading style and cards"}),
       fieldsFor(s,carousel?[["headStyle","select","Title style",{options:globalOpt(OPT.headStyles,G.headStyle)}]]:
-        [["headStyle","select","Heading style",{options:globalOpt(OPT.headStyles,G.headStyle)}],["headIn","select","Heading entrance",{options:[["","Global ("+(nameOf(OPT.headIn,G.headIn)||"site default")+")"],...OPT.headIn.filter(o=>o[0]!=="").concat([["keep","Site default (the block rises)"]])]}],
-         ["cardHover","select","Card hover (cards, rows, items, chapters)",{options:globalOpt(OPT.cardHover,G.cardHover)}]],()=>upd()),
+        [["headStyle","select","Heading style",{options:globalOpt(OPT.headStyles,G.headStyle)}],["headIn","select","Heading entrance",{options:[["","Global ("+(nameOf(OPT.headIn,G.headIn)||"site default")+")"],...OPT.headIn.filter(o=>o[0]!=="").concat([["keep","Site default (the block rises)"]])],adv:true}],
+         ["cardHover","select","Card hover (cards, rows, items, chapters)",{options:globalOpt(OPT.cardHover,G.cardHover),adv:true}]],()=>upd()),
       h("p",{class:"hint",text:"Global means Design → Global style → Headings, icons and cards."})
     );
   };
@@ -84,13 +84,13 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
 /** Design → Global style → Headings, icons and cards. */
 function decoGlobal(M){
   M.deco={...DECO_DEFAULTS,...(M.deco||{})};
-  return fieldsFor(M.deco,[["headStyle","select","Heading style",{options:OPT.headStyles}],["headIn","select","Heading entrance",{options:OPT.headIn}],["cardHover","select","Card hover",{options:OPT.cardHover}],
+  return fieldsFor(M.deco,[["headStyle","select","Heading style",{options:OPT.headStyles}],["headIn","select","Heading entrance",{options:OPT.headIn,adv:true}],["cardHover","select","Card hover",{options:OPT.cardHover}],
     ["iconAnim","select","Icon animation",{options:OPT.iconAnim}],["iconSize","range","Icon size by section titles (1 = as tall as the title)",{min:.3,max:8,step:.05}],
     ["itemIconSize","range","Icon size on cards, rows and linked items (1 = as tall as the item's title)",{min:.3,max:8,step:.05}],
-    ["itemIconPhone","number","Item icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same"}],
+    ["itemIconPhone","number","Item icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same",adv:true}],
     ["itemImagePos","select","Linked item pictures: place",{options:OPT.itemImagePos}],
     ["itemImageSize","number","Linked item pictures: size in px (width; behind the item: its height)",{min:40,step:10}],
-    ["itemImagePhone","number","Linked item pictures: size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same"}],
-    ["itemImageShade","range","Linked item pictures: dark shade when behind the item",{min:0,max:.95,step:.05}]]);
+    ["itemImagePhone","number","Linked item pictures: size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],
+    ["itemImageShade","range","Linked item pictures: dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]]);
 }
 export { decoEditor, decoGlobal, decoSummary };

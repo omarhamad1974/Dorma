@@ -1,3 +1,4 @@
+import { textVarsFor, textClasses, globalText } from './textlook';
 import { scenes } from './scenes';
 import { gsap } from 'gsap';
 import { openModal, Site } from './site';
@@ -137,6 +138,8 @@ function applyTheme(cfg,{mode="dark"}={}){
   r.setProperty("--hand",`"${ty.hand||"Caveat"}","${ty.handAr||"Aref Ruqaa"}",cursive`);
   loadFonts([t.display,t.body,t.mono,ty.subFont,ty.labelFont,ty.arabic,ty.hand||"Caveat",ty.handAr||"Aref Ruqaa"]);
   sectionVars(r,t.sections||{}); modalVars(r,t.modals||{});
+  /* text and icon colours (Global style → Text and icons); light mode uses its own so a light text colour never lands on a light page */
+  { const gv=textVarsFor(globalText(dark,light)); ["--sub-c","--text-c","--icon-c"].forEach(k=>setVar(r,k,gv[k])); Object.entries(textClasses(gv)).forEach(([c,on])=>root.classList.toggle(c,on)); }
   document.body.style.background=t.ink;
 }
 /* ---------- global style helpers ----------
@@ -152,7 +155,9 @@ function sectionVars(st,o,{own=false}={}){
   if (own){ setVar(st,"--ts-h",num(o.titleSize,null)==null?null:String(+o.titleSize)); setVar(st,"--ts-title",num(o.titleSize,null)==null?null:String(+o.titleSize));
     setVar(st,"--ts-sub",num(o.subSize,null)==null?null:String(+o.subSize)); setVar(st,"--display",o.titleFont?fontStack(o.titleFont,'"IBM Plex Sans Arabic",system-ui,sans-serif'):null);
     if (o.titleFont) loadFonts([o.titleFont]); setVar(st,"--heading",hexOk(o.title)?o.title:null);
-    setVar(st,"--fg",hexOk(o.text)?o.text:null); setVar(st,"--muted",hexOk(o.text)?rgba(o.text,.72):null); setVar(st,"--accent",hexOk(o.accent)?o.accent:null); }
+    setVar(st,"--fg",hexOk(o.text)?o.text:null); setVar(st,"--muted",hexOk(o.text)?rgba(o.text,.72):null); setVar(st,"--accent",hexOk(o.accent)?o.accent:null);
+    setVar(st,"--text-c",hexOk(o.text)?o.text:null); setVar(st,"--sub-c",hexOk(o.sub)?o.sub:null); setVar(st,"--icon-c",hexOk(o.icon)?o.icon:null);
+    setVar(st,"--ts-body",num(o.bodySize,null)==null?null:String(+o.bodySize)); }
 }
 /** Modal look: width, panel colour and strength, blur and dim behind it, title size. */
 function modalVars(st,o){
@@ -182,7 +187,7 @@ function headerVars(st,hd){
 function flowColors(cfg,flow){
   const g=(cfg.theme&&cfg.theme.flow)||{}, own=flow&&flow.custom&&flow.custom.colors?(flow.colors||{}):{};
   const pick=k=>hexOk(own[k])?own[k]:hexOk(g[k])?g[k]:"";
-  return { text:pick("text"), accent:pick("accent"), sep:pick("sep") };
+  return { text:pick("text"), accent:pick("accent"), sep:pick("sep"), on:pick("on"), bg:pick("bg"), bgOn:pick("bgOn"), border:pick("border"), borderOn:pick("borderOn"), icon:pick("icon") };
 }
 /** The animation a flow uses: its own when set to custom (or a flow made outside the studio), else the global one. */
 function flowAnim(cfg,flow){
@@ -390,6 +395,7 @@ function renderFlow(cfg,flowId,opts={}){
   if (!flow) return null;
   const el=h("div",{class:"flow sz-"+(flow.size||"m"),role:"group","aria-label":flow.name||"Flow"});
   const fc=flowColors(cfg,flow); setVar(el.style,"--flow-fg",fc.text||null); setVar(el.style,"--flow-sep",fc.sep||null); accentVars(el.style,fc.accent);
+  [["--flow-on",fc.on],["--flow-bg",fc.bg],["--flow-bg-on",fc.bgOn],["--flow-bd",fc.border],["--flow-bd-on",fc.borderOn],["--flow-ic",fc.icon]].forEach(([k,v])=>setVar(el.style,k,v||null));
   const pairs=[], btns=[], seps=[];
   flow.items.forEach((it,i)=>{
     const pr=h("span",{class:"pair"}), b=flowItemEl(cfg,flow,it,i);
