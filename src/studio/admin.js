@@ -30,6 +30,7 @@ import { DESCRIBE_KEYS } from './aitext';
 import { panelProposals } from './proposalpanel';
 import { panelClients } from './clientpanel';
 import { panelHealth, panelBackups } from './carepanel';
+import { panelSeo } from './seopanel';
 import { panelStock } from './stock';
 import { categoryEditor } from './catpanel';
 import { folderCategory, folderWanted, shownCategories } from './libcats';
@@ -68,9 +69,9 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Global style"],["site","Site and titles"],["theme","Colours and type"],["logo","Logo"],["motion","Animation"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["icons","Icons"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["social","Create posts"],["socialCal","Calendar"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
+const PANELS=[["style","Global style"],["site","Site and titles"],["theme","Colours and type"],["logo","Logo"],["motion","Animation"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["icons","Icons"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["social","Create posts"],["socialCal","Calendar"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Content","pages",["pages","carousels","blog","import","ai","aiArchive"]],["clients","Clients","clients",["clients","proposals"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","logo","motion","site"]],["blocks","Flows and modals","flows",["flows","modals","icons"]],["media","Library","media",["media","missing","stock"]],["social","Social","social",["social","socialCal","socialVideo","socialImage","socialSaved","socialSet"]],["care","Site care","care",["health","backups"]]];
+const GROUPS=[["content","Content","pages",["pages","carousels","blog","import","ai","aiArchive"]],["clients","Clients","clients",["clients","proposals"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","logo","motion","site"]],["blocks","Flows and modals","flows",["flows","modals","icons"]],["media","Library","media",["media","missing","stock"]],["social","Social","social",["social","socialCal","socialVideo","socialImage","socialSaved","socialSet"]],["care","Site care","care",["health","seo","backups"]]];
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site outline"],["connections","Connections"]); GROUPS.unshift(["outline","Outline","outline",["outline","connections"]]); IC.outline=OIC.outline;
 PANELS.push(["team","People"],["roles","Roles"],["changelog","Change log"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
@@ -184,7 +185,7 @@ function openPanel(k){
   if (Admin.readOnly) body.append(h("p",{class:"role-note",html:IC.eye+"<span>Your role can look at this but not change it.</span>"}));
   else if (wo) body.append(h("p",{class:"role-note",html:IC.pages+"<span>You can change the words and pictures here. Adding, removing, moving or restyling sections is for the owner.</span>"}));
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
-  ({style:panelStyle,logo:panelLogo,site:panelSite,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,icons:panelIcons,flows:panelFlows,modals:panelModals,pages:panelPages,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
+  ({style:panelStyle,logo:panelLogo,site:panelSite,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,icons:panelIcons,flows:panelFlows,modals:panelModals,pages:panelPages,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.
@@ -206,7 +207,7 @@ function watchBadges(){
 /* ---------- generic field engine ---------- */
 /* Bilingual entry: when the site has Arabic, every text box shows English and Arabic side by side.
    Settings that are not shown to visitors as text (ids, slugs, links, studio names, library files, the loader) stay single. */
-const MONO_KEYS=new Set(["id","slug","name","path","url","target","code","homePage","logo","logoLight","image","anchor","quoteEmail","section"]);
+const MONO_KEYS=new Set(["siteUrl","id","slug","name","path","url","target","code","homePage","logo","logoLight","image","anchor","quoteEmail","section"]);
 const MEDIA_KINDS=new Set(["image","video","scene","article","pdf"]);
 function bilingual(obj,key,kind){
   const D=Store.draft; if (!D || D.site.languages==="en" || !D.site.languages) return false;

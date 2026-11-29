@@ -4,11 +4,34 @@ import './styles.css';
 import { initLoader, finishLoader } from './loader';
 import { Store, initStore, normalize, route } from './studio/store';
 import { bootEmbed, isEmbed } from './studio/embed';
+import { setLang } from './studio/core';
 
 gsap.registerPlugin(ScrollTrigger);
 
+/* A pre-rendered page (scripts/prerender.mjs) lives at its own address (about/, ar/about/) and has <base href> pointing
+   at the site's root, so "#…" links resolve to the root page. Follow them here without reloading: the address becomes
+   the root one with its "#…", like everywhere else on the site. */
+function staticPageLinks(): void {
+  const root = document.documentElement;
+  if (root.dataset.route == null) return;
+  if (root.dataset.lang) setLang(root.dataset.lang); // ar/about/ opens in Arabic
+  const base = new URL(document.baseURI);
+  let path = location.pathname;
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank') return;
+    if (location.pathname === base.pathname) return; // already on the root page: the browser handles "#…"
+    e.preventDefault();
+    history.pushState(null, '', base.pathname + a.getAttribute('href'));
+    path = location.pathname; route();
+  });
+  // Back and forward between the pre-rendered address and the root one (same-address "#…" changes are hashchange's job).
+  addEventListener('popstate', () => { if (location.pathname !== path) { path = location.pathname; route(); } });
+}
+
 async function boot(): Promise<void> {
   initLoader();
+  staticPageLinks();
   // Never leave visitors on the loader: after 6 s show the starter site and keep loading.
   const fallback = setTimeout(() => { if (!Store.live) { Store.live = normalize(null); route(); finishLoader(Store.live); } }, 6000);
   try { await initStore(); } catch (e) { console.error('Could not load the site settings', e); Store.live = Store.live || normalize(null); }
@@ -18,5 +41,17 @@ async function boot(): Promise<void> {
   finishLoader(Store.live);
 }
 
+/* The pre-render step opens the built site in a browser with the published settings and asks for each page in turn. */
+async function bootPrerender(cfg: unknown): Promise<void> {
+  document.getElementById('loader')?.remove();
+  const { renderSite } = await import('./studio/site');
+  Store.live = normalize(cfg);
+  const w = window as unknown as Record<string, unknown>;
+  w.__dormaRender = (id: string, lang: string) => { setLang(lang); renderSite(Store.live, id); };
+  w.__dormaReady = true;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const PRERENDER = (window as any).__DORMA_PRERENDER__;
 // The studio's live preview window loads this page in a frame and sends it the draft.
-if (isEmbed()) bootEmbed(); else void boot();
+if (PRERENDER) void bootPrerender(PRERENDER.config); else if (isEmbed()) bootEmbed(); else void boot();
