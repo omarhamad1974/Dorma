@@ -866,6 +866,15 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .m-title{color:var(--heading,var(--fg))}
 .sub-c .eyebrow:not(.hc *):not(.hs *),.sub-c .eyebrow:not(.hc *):not(.hs *) .txt{color:var(--sub-c)}
 .tx-c :is(.lede,.prose,.prose strong,.prose h2,.prose h3,.detail p,.dv-t small,.card p,.acc-panel p,.fb-txt p,.ft-item p,.qt blockquote,.about p,.cta p):not(.hc *):not(.hs *){color:var(--text-c)}
+/* Items look (Pages → section → Icon, text, logo and button → Items look; each item can set its own under Advanced).
+   Sizes multiply the designed size of the item's title and text; colours only apply when set (classes it-tc / it-xc on the item). */
+.dv-t b{font-size:calc(clamp(1.05rem,1.6vw,1.3rem) * var(--it-ts,1))}
+:is(.card,.acc-btn) .h3{font-size:calc(clamp(1.3rem,2vw,1.7rem) * var(--ts-h,1) * var(--it-ts,1))}
+.chapter:not(.division *) .h2{font-size:calc(clamp(2rem,4.4vw,3.8rem) * var(--ts-h,1) * var(--it-ts,1))}
+:is(.dv-t small,.card p,.acc-panel p){font-size:calc(1em * var(--ts-body,1) * var(--it-xs,1))}
+.chapter:not(.division *) .lede{font-size:calc(clamp(1rem,1.2vw,1.1rem) * var(--ts-sub,1) * var(--it-xs,1))}
+.it-tc :is(.dv-t b,.card .h3,.acc-btn .h3,.h2):not(.hc *):not(.hs *),.it-tc.card .h3{color:var(--it-tc)}
+.it-xc :is(.dv-t small,.card p,.acc-panel p,.lede):not(.hc *):not(.hs *){color:var(--it-xc)}
 .wrap{max-width:var(--wrap-w,1320px)}
 .sec{padding-block:calc(clamp(64px,10vw,140px) * var(--sec-pad,1));background:var(--sec-bg,transparent)}
 .panel{width:min(var(--md-w,980px),100%)}

@@ -243,13 +243,24 @@ fig("12-extras", "Icon, text, logo and button: the extras every section has.", [
 bullets([
   "<b>Icon by the title</b>: pick an icon, then Before, After or Above the title, its size (1 = as tall as the title), colour and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages \"before\" is on the right.",
   "Cards, accordion rows, chapters, linked items, catalog items and slides each have their own <b>Icon by the title</b>, <b>Icon position</b>, <b>Icon size</b>, <b>Icon size on phones</b> and <b>Icon colour</b> (open the item). Empty follows the section, then Global style.",
-  "<b>Icons and pictures on the items</b>: <b>Item icon size</b> (and on phones) for every item in the section at once.",
   "<b>Hide parts</b>: Hide the subtitle, Hide the title, Hide the text. Hidden text stays saved, so switching it off brings it back.",
   "<b>Logo in this section</b>: any logo version above or below the content, with height, phone height, alignment, entrance, a movement that keeps going, a delay and an optional click action.",
   "<b>Button (call to action)</b>: optional line above it, size (Small to Extra large), style (Site button, Solid accent, Outline, Glowing ring, Text with an arrow), place, alignment, entrance, movement and delay.",
   "<b>Heading style and cards</b>: Gradient, Shimmer, Glow, Outline letters, Marker highlight, Underline draws in, CMYK print offset; how the heading arrives; and what cards do under the pointer (Lift, Glow, 3D tilt, Picture zooms, Accent border, Light sweeps across).",
 ])
 tip("The defaults for the whole site are under <b>Design → Global style → Headings, icons and cards</b>. Carousels have the same options under <b>Content → Carousels → Icon, logo, button and title style</b>.")
+sec("Items look: style every item at once")
+where("Content → Pages → a section with cards, rows, chapters or linked items (e.g. the service lists) → Items look")
+p("You do not have to style the services one by one. <b>Items look</b> sits right under the section's own settings and changes every card, row, chapter or linked item in that section together.")
+fig("p-items-look", "Items look: one icon, colour and size for every item in the section.", w=85)
+bullets([
+  "<b>Icons</b>: <i>Each item's own icon</i> (as before), <i>Same icon on every item</i> (pick it once; an item with its own icon keeps it) or <i>No icons on the items</i>. Then the <b>Position</b>, <b>Colour</b>, <b>Size</b> and, under Advanced, <b>Size on phones</b>.",
+  "<b>Title and text of the items</b>: <b>Title colour</b>, <b>Title size</b>, <b>Text colour</b> and <b>Text size</b> (1 = as designed, 0.7 = smaller, 1.3 = bigger). This is where to make the brief under each service smaller when it looks bigger than the service name.",
+  "Division sections also set the <b>Pictures on the items</b> here (place, size, phone size, shade).",
+  "To change just one item, open it: under <b>Advanced</b> it has <b>Hide this item's icon</b>, <b>Title colour</b>, <b>Title size</b>, <b>Text colour</b> and <b>Text size</b>.",
+  "Order: the item, then the section's Items look, then <b>Design → Global style → Headings, icons and cards</b>, then the page's and the global text and icon colours. Empty always means \"follow the next one\".",
+])
+fig("p-items-site", "The same service list before and after one Items look change (same icon on all, yellow, smaller text).", w=90)
 sec("A picture on each service")
 where("Content → Pages → a Division section (the service lists) → open an item")
 fig("p-svc-item", "A linked item (one service) with its picture, place, size and colour filter.", w=80)

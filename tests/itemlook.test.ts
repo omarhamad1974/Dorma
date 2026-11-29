@@ -59,3 +59,46 @@ describe('studio fields', () => {
     expect(slots.some((x: Any) => x.obj === sec.items[0] && x.key === 'image')).toBe(true);
   });
 });
+
+describe('items look for a whole section', () => {
+  it('picks the item icon: own, the same for all, or none', async () => {
+    const { itemIconChoice } = await import('../src/studio/itemlook');
+    expect(itemIconChoice({}, {})).toBeNull();
+    expect(itemIconChoice({}, { headIcon: 'pen' })).toEqual({ id: 'pen', pos: 'before' });
+    expect(itemIconChoice({ itemIcons: 'all', itemIcon: 'star' }, {})).toEqual({ id: 'star', pos: 'before' });
+    expect(itemIconChoice({ itemIcons: 'all', itemIcon: 'star' }, { headIcon: 'pen' })!.id).toBe('pen');
+    expect(itemIconChoice({ itemIcons: 'all', itemIcon: 'star' }, { headIconHidden: true })).toBeNull();
+    expect(itemIconChoice({ itemIcons: 'off' }, { headIcon: 'pen' })).toBeNull();
+    expect(itemIconChoice({ itemIcon: 'star' }, {})).toBeNull();
+    expect(itemIconChoice({ itemIcons: 'all', itemIcon: 'star', itemIconPos: 'above' }, {})!.pos).toBe('above');
+    expect(itemIconChoice({ itemIcons: 'all', itemIcon: 'star', itemIconPos: 'above' }, { headIconPos: 'after' })!.pos).toBe('after');
+    expect(itemIconChoice({ itemIcons: 'all', itemIcon: 'star', headIconPos: 'after' }, {})!.pos).toBe('after');
+  });
+  it('colours the icon from the item, the section, then global', async () => {
+    const { itemIconColor } = await import('../src/studio/itemlook');
+    expect(itemIconColor({}, {}, {})).toBe('');
+    expect(itemIconColor({ itemIconColor: '#111111' }, {}, {})).toBe('#111111');
+    expect(itemIconColor({ itemIconColor: '#111111' }, { headIconColor: '#222222' }, {})).toBe('#222222');
+    expect(itemIconColor({}, { headIconColor: '#222222', itemIconColor: '#333333' }, {})).toBe('#333333');
+    expect(itemIconColor({}, { itemIconColor: '#333333' }, { headIconColor: '#444444' })).toBe('#444444');
+  });
+  it('sets title and text colour and size with the same chain', async () => {
+    const { itemTextLook } = await import('../src/studio/itemlook');
+    expect(itemTextLook({}, {}, {})).toEqual({ titleColor: '', titleSize: null, textColor: '', textSize: null });
+    const G = { itemTextSize: 0.8 };
+    expect(itemTextLook(G, {}, {}).textSize).toBe(0.8);
+    expect(itemTextLook(G, { itemTextSize: 0.6, itemTitleColor: '#ffcc00' }, {})).toEqual({ titleColor: '#ffcc00', titleSize: null, textColor: '', textSize: 0.6 });
+    expect(itemTextLook(G, { itemTextSize: 0.6 }, { textSize: 1.2, titleColor: '#000000' })).toMatchObject({ textSize: 1.2, titleColor: '#000000' });
+    expect(itemTextLook({}, {}, { textSize: 99 }).textSize).toBe(4);
+    expect(itemTextLook({}, { itemTitleColor: 'red; x' }, {}).titleColor).toBe('');
+  });
+  it('offers the item look settings on every item list but not on slides', () => {
+    for (const t of ['chapters', 'grid', 'accordion', 'division', 'catalog']) {
+      const list = (SECTION_TYPES as Any)[t].fields.find((f: Any) => f[1] === 'list');
+      const keys = list[3].fields.map((f: Any) => f[0]);
+      expect(keys).toEqual(expect.arrayContaining(['headIconHidden', 'titleColor', 'titleSize', 'textColor', 'textSize']));
+    }
+    const slides = (SECTION_TYPES as Any).heroCarousel.fields.find((f: Any) => f[0] === 'slides');
+    expect(slides[3].fields.map((f: Any) => f[0])).not.toContain('titleColor');
+  });
+});

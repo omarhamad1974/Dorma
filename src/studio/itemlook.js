@@ -6,7 +6,10 @@
    Pure functions only (no page or library code), so they can be tested on their own. */
 
 /** The global defaults, kept in cfg.motion.deco next to the other icon settings. "" = not set. */
-const ITEM_LOOK_DEFAULTS={ itemIconSize:.9, itemIconPhone:"", itemImagePos:"after", itemImageSize:120, itemImagePhone:"", itemImageShade:.55 };
+const ITEM_LOOK_DEFAULTS={ itemIconSize:.9, itemIconPhone:"", itemImagePos:"after", itemImageSize:120, itemImagePhone:"", itemImageShade:.55,
+  itemIconColor:"", itemTitleColor:"", itemTitleSize:"", itemTextColor:"", itemTextSize:"" };
+const SIZE_MIN=.3, SIZE_MAX=4, ICON_MODES=["","all","off"], ICON_POS=["before","after","above"];
+const hex=v=>typeof v==="string"&&/^#[0-9a-f]{3,8}$/i.test(v.trim());
 const ICON_MIN=.2, ICON_MAX=8, IMG_MIN=40, IMG_MAX=1200;
 const IMG_POS=["after","before","below","bg"];
 
@@ -38,4 +41,30 @@ function itemImage(G,sec,it){
     overlay:own };
 }
 
-export { ITEM_LOOK_DEFAULTS, ICON_MIN, ICON_MAX, IMG_MIN, IMG_MAX, IMG_POS, itemIconSize, titleIconPhone, itemImage };
+/** Which icon an item shows, set once for the whole section ("Items look" → Icons on the items):
+    "" each item's own icon · "all" one icon on every item (an item's own icon still wins) · "off" no icons on the items.
+    An item can also hide its own icon. Returns {id,pos} or null. */
+function itemIconChoice(sec,it){
+  sec=sec||{}; it=it||{};
+  const mode=ICON_MODES.includes(sec.itemIcons)?sec.itemIcons:"";
+  if (mode==="off" || it.headIconHidden) return null;
+  const id=it.headIcon || (mode==="all"?sec.itemIcon:"");
+  if (!id) return null;
+  const pos=first(it.headIconPos,sec.itemIconPos,sec.headIconPos);
+  return { id, pos:ICON_POS.includes(pos)?pos:"before" };
+}
+/** Icon colour on an item: the item → the section's item icon colour → the section's icon colour → Global style (items) → "" (page, then global icon colour). */
+function itemIconColor(G,sec,it){
+  G=G||{}; sec=sec||{}; it=it||{};
+  return [it.headIconColor,sec.itemIconColor,sec.headIconColor,G.itemIconColor].find(hex)||"";
+}
+/** Title and text of an item: colour ("" = page, then global) and size as a multiple of the designed size (null = as designed).
+    Chain: the item → the section ("Items look") → Design → Global style → Headings, icons and cards. */
+function itemTextLook(G,sec,it){
+  G={...ITEM_LOOK_DEFAULTS,...(G||{})}; sec=sec||{}; it=it||{};
+  const col=k=>[it[k],sec["item"+k[0].toUpperCase()+k.slice(1)],G["item"+k[0].toUpperCase()+k.slice(1)]].find(hex)||"";
+  const size=k=>num(first(it[k],sec["item"+k[0].toUpperCase()+k.slice(1)],G["item"+k[0].toUpperCase()+k.slice(1)]),SIZE_MIN,SIZE_MAX);
+  return { titleColor:col("titleColor"), titleSize:size("titleSize"), textColor:col("textColor"), textSize:size("textSize") };
+}
+
+export { ITEM_LOOK_DEFAULTS, ICON_MIN, ICON_MAX, IMG_MIN, IMG_MAX, IMG_POS, SIZE_MIN, SIZE_MAX, itemIconSize, titleIconPhone, itemImage, itemIconChoice, itemIconColor, itemTextLook };
