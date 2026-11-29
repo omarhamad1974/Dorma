@@ -23,9 +23,9 @@ const PR_WORDS = {
   fullSite: T("View the full website", "تصفّح الموقع الكامل"),
   closing: T("Let's talk about your project", "لنتحدث عن مشروعك"),
   quote: T("Request a Quote", "اطلب عرض سعر"),
-  unavailable: T("This proposal is no longer available", "هذا العرض لم يعد متاحاً"),
-  unavailableText: T("Contact Dorma Advertising for an updated proposal, or browse the full website.", "تواصل مع دورما للإعلان للحصول على عرض محدّث، أو تصفّح الموقع الكامل."),
-  missing: T("This proposal link isn't valid", "رابط العرض غير صحيح"),
+  unavailable: T("This presentation is no longer available", "هذا العرض لم يعد متاحاً"),
+  unavailableText: T("Contact Dorma Advertising for an updated version, or browse the full website.", "تواصل مع دورما للإعلان للحصول على عرض محدّث، أو تصفّح الموقع الكامل."),
+  missing: T("This link isn't valid", "رابط العرض غير صحيح"),
   pdf: T("Save as PDF", "حفظ كملف PDF"),
   missingText: T("Check the link you received, or browse the full website.", "تحقّق من الرابط الذي وصلك، أو تصفّح الموقع الكامل."),
   signOff: T("Kind regards,", "مع أطيب التحيات،"),
@@ -132,6 +132,7 @@ const STATUS_NAME = { live: "Live", off: "Off", expired: "Expired", archived: "A
 
 function proposalDefaults(today = "") {
   return {
+    kind: "proposal",    // proposal | offer | showcase | other (what the client's list calls it)
     client: { name: T(), logo: "", logoSrc: "", logoBg: "white" },
     title: T(),          // headline on the overview; empty = "A proposal for <client>"
     date: today,         // shown in the header and on the overview
@@ -163,6 +164,7 @@ function normalizeProposal(d, today = "") {
   out.client = { name: txOf(c.name), logo: typeof c.logo === "string" ? c.logo : "", logoSrc: typeof c.logoSrc === "string" ? c.logoSrc : "", logoBg: c.logoBg === "none" ? "none" : "white" };
   ["title", "welcome", "closing"].forEach(k => { out[k] = txOf(src[k]); });
   out.date = typeof src.date === "string" ? src.date : today;
+  out.kind = ["proposal", "offer", "showcase", "other"].includes(src.kind) ? src.kind : "proposal";
   out.cover = typeof src.cover === "string" ? src.cover : "";
   out.services = (Array.isArray(src.services) ? src.services : [])
     .map(s => typeof s === "string" ? { page: s } : s)

@@ -1,0 +1,146 @@
+/* ================= TEAM ROLES · MODEL =================
+   Pure helpers for studio roles (no DOM, tested in tests/roles.test.ts). The database enforces the same rules
+   (supabase/migrations/0010_team_roles.sql); this copy decides what the studio shows, and explains a refusal
+   before a save is even sent. Keep the two in step: AREAS, WORD_KEYS, keyArea and configAreas mirror
+   dorma_areas, dorma_word_keys, dorma_key_area and config_areas. */
+
+/** Areas a role can have a level in, in the order the studio shows them. */
+export const AREAS = [
+  ['words', 'Text and pictures', 'The words and picture choices on pages, sections, modals, flows and site titles'],
+  ['pages', 'Pages and outline', 'Add, remove and reorder pages and sections, the menu, carousels and section settings'],
+  ['blocks', 'Flows, modals and icons', 'The building blocks buttons open'],
+  ['blog', 'Blog', 'Blog posts'],
+  ['design', 'Design', 'Colours, fonts, logo, animation, global style and site settings'],
+  ['library', 'Library', 'Upload, sort and remove pictures, videos and PDFs'],
+  ['proposals', 'Presentations', 'Presentations, proposals and offers for clients, and their templates'],
+  ['clients', 'Clients and leads', 'Client and lead details, logins for clients'],
+  ['social', 'Social', 'Social posts, calendar and video maker'],
+  ['inbox', 'Inbox', 'Messages from the site forms'],
+  ['ai', 'AI writing', 'Write with AI and its archive'],
+  ['care', 'Site care', 'Health check and backups']
+];
+export const AREA_IDS = AREAS.map(a => a[0]);
+export const LEVELS = [['none', 'None'], ['view', 'View'], ['edit', 'Edit'], ['publish', 'Publish']];
+/* Areas whose changes go live with Publish. In the others, Edit already takes effect (they are not part of the site settings). */
+export const PUBLISHED_AREAS = new Set(['words', 'pages', 'blocks', 'blog', 'design', 'library']);
+const RANK = { none: 0, view: 1, edit: 2, publish: 3 };
+export const rank = l => RANK[l] || 0;
+export const areaName = id => (AREAS.find(a => a[0] === id) || [id, id])[1];
+
+/** The owner's levels: everything, plus the team. */
+export const OWNER_PERMS = Object.fromEntries([...AREA_IDS.map(a => [a, 'publish']), ['team', 'publish']]);
+/** A role's levels with anything unknown dropped. */
+export function cleanPerms(p) {
+  const out = {};
+  for (const a of AREA_IDS) { const v = p && p[a]; if (v && RANK[v]) out[a] = v; }
+  return out;
+}
+export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(need) && rank(need) > 0;
+
+/** Which area each studio tab belongs to. A tab is shown when the account can at least view its area. */
+export const PANEL_AREA = {
+  outline: 'pages', connections: 'pages', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients',
+  import: 'pages', ai: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', logo: 'design',
+  motion: 'design', site: 'design', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
+  social: 'social', socialCal: 'social', socialVideo: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social',
+  health: 'care', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
+};
+/** On these tabs, an account with only "Text and pictures" sees the words and pictures but not the structure. */
+export const WORDS_TABS = new Set(['pages', 'carousels', 'modals', 'flows']);
+export const panelArea = k => PANEL_AREA[k] || 'design';
+export function panelLevel(perms, k) {
+  const a = panelArea(k);
+  if (WORDS_TABS.has(k)) { const other = k === 'pages' || k === 'carousels' ? 'pages' : 'blocks'; return rank(perms && perms[other]) > rank(perms && perms.words) ? perms[other] : (perms && perms.words) || 'none'; }
+  return (perms && perms[a]) || 'none';
+}
+/** True when, on this tab, the account may change words and pictures but not the structure around them. */
+export function wordsOnly(perms, k) {
+  if (!WORDS_TABS.has(k)) return false;
+  const other = k === 'pages' || k === 'carousels' ? 'pages' : 'blocks';
+  return can(perms, 'words', 'edit') && !can(perms, other, 'edit');
+}
+
+/* ---------- which areas a change touches (mirrors config_areas in SQL) ---------- */
+export const WORD_KEYS = new Set(['title', 'eyebrow', 'lede', 'text', 'label', 'detail', 'excerpt', 'body', 'caption', 'bullets', 'quote', 'role', 'footer',
+  'hint', 'summary', 'sub', 'subtitle', 'brief', 'kicker', 'alt', 'intro', 'note', 'name', 'en', 'ar',
+  'image', 'media', 'cover', 'poster', 'images', 'photo', 'gallery', 'video']);
+const empty = c => c == null || c === '' || c === false || (Array.isArray(c) && !c.length) || (typeof c === 'object' && !Array.isArray(c) && !Object.keys(c).length);
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** The value without visitor text and picture choices, and without empty defaults. */
+export function stripWords(j, words = true) {
+  if (j == null) return null;
+  if (Array.isArray(j)) return j.map(x => stripWords(x, words));
+  if (typeof j !== 'object') return j;
+  const out = {};
+  for (const k of Object.keys(j).sort()) {
+    if (words && WORD_KEYS.has(k)) continue;
+    const c = stripWords(j[k], words);
+    if (empty(c)) continue;
+    if (k === 'bgfx' && sameJson(c, { type: 'default' })) continue;
+    if (k === 'flowUnder' && !c.flowId) continue;
+    if (sameJson(c, { align: 'start' }) || sameJson(c, { mode: 'default' })) continue;
+    out[k] = c;
+  }
+  return out;
+}
+const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
+const sameDeep = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+export function keyArea(k) {
+  if (k === 'pages') return 'pages';
+  if (k === 'modals' || k === 'flows' || k === 'icons') return 'blocks';
+  if (k === 'posts') return 'blog';
+  if (['media', 'categories', 'uploads', 'libIgnore', 'catMoved', 'stock'].includes(k)) return 'library';
+  if (k === 'ai') return 'ai';
+  if (k === 'proposalKit') return 'proposals';
+  if (k === 'backups' || k === 'health') return 'care';
+  return 'design';
+}
+/** The areas that differ between two versions of the settings. */
+export function configAreas(a, b) {
+  const out = [], A = a || {}, B = b || {};
+  for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) {
+    if (k === 'version' || k === 'contentVersion') continue;
+    if (sameDeep(A[k], B[k]) || sameDeep(stripWords(A[k], false), stripWords(B[k], false))) continue;
+    let area;
+    if (sameDeep(stripWords(A[k]), stripWords(B[k]))) {
+      area = ['pages', 'modals', 'flows', 'site'].includes(k) ? 'words' : keyArea(k);
+    } else area = keyArea(k);
+    if (!out.includes(area)) out.push(area);
+  }
+  return out;
+}
+/** Areas in the list this account can't do at the level asked. */
+export const missing = (perms, areas, need) => areas.filter(a => !can(perms, a, need));
+
+/** "not allowed: design, pages" from the database, in words. */
+export function refusalText(msg) {
+  const m = /not allowed( to publish)?: ([a-z, ]+)/i.exec(String(msg || ''));
+  if (!m) return '';
+  const names = m[2].split(',').map(s => areaName(s.trim())).join(', ');
+  return m[1] ? 'Your role can\'t publish changes to ' + names + '. Send them for approval instead.' : 'Your role can\'t change ' + names + '. That change was not saved.';
+}
+
+/* ---------- people ---------- */
+/** A password people can read out and type: three short words of letters and digits, 14+ characters. */
+export function makePassword(rand = Math.random) {
+  const a = 'abcdefghjkmnpqrstuvwxyz', d = '23456789';
+  const part = n => Array.from({ length: n }, () => a[Math.floor(rand() * a.length)]).join('');
+  return part(4) + '-' + Array.from({ length: 4 }, () => d[Math.floor(rand() * d.length)]).join('') + '-' + part(4);
+}
+export const passwordOk = p => typeof p === 'string' && p.length >= 10 && p.length <= 72;
+export const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
+/** A role id from its name: "Sales team" → "sales-team" (unique against the list). */
+export function roleId(name, list = []) {
+  let b = String(name || 'role').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'role';
+  if (!/^[a-z]/.test(b)) b = 'r-' + b;
+  if (b.length < 2) b += '-1';
+  let id = b, n = 2; while (list.some(r => r.id === id)) id = b + '-' + n++;
+  return id;
+}
+/** One line about a role: "Text and pictures: Publish · Library: Edit · 3 more to view". */
+export function roleSummary(perms) {
+  const p = cleanPerms(perms), parts = [], views = [];
+  for (const [id, name] of AREAS) { const v = p[id]; if (v === 'publish' || v === 'edit') parts.push(name + ': ' + (v === 'publish' ? 'Publish' : 'Edit')); else if (v === 'view') views.push(name); }
+  if (views.length) parts.push(views.length === 1 ? views[0] + ': View' : views.length + ' more to view');
+  return parts.join(' · ') || 'No access';
+}

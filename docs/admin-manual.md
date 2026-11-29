@@ -15,13 +15,17 @@ The studio is at **/#admin** on the site (for example `https://omarhamad1974.git
 | Tab | Sub-tabs |
 |---|---|
 | **Outline** | Site outline, Connections (also the **Outline** button just before Live preview) |
-| **Content** | Pages, Carousels, Blog, Proposals, Import, AI writing, AI archive |
+| **Content** | Pages, Carousels, Blog, Import, AI writing, AI archive |
+| **Clients** | Clients and leads, Presentations |
 | **Inbox** | Messages, Form settings |
 | **Design** | Global style, Colours and type, Logo, Animation, Site and titles |
 | **Flows and modals** | Flows, Modals, Icons |
 | **Library** | Library, Missing images, Find photos |
 | **Social** | Create posts, Calendar, Social settings |
 | **Site care** | Health check, Backups |
+| **Team** (owner only) | People, Roles, Change log |
+
+Someone with a limited role sees only the tabs their role allows (see *Team, roles and change log*).
 
 Most settings follow a simple chain: **Global style → the item → one slide or one item**. Leave a field empty (or set it to *Global*) to follow the level above. Pick *Custom* to give one thing its own look.
 
@@ -125,8 +129,20 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 - **Plan a social post for that day** adds the post to Social → Calendar on the day it goes live, for each switched-on platform.
 - Good to know: a scheduled post is already in the published site data, so a technical person could find it early. Don't schedule anything secret. **Preview draft** shows scheduled posts as if their time had come.
 
-### Client proposals (Content → Proposals)
-A proposal is a small website made for one client, showing only the services they need, in the site's look. The client gets a link like `…/#for/acme-k7p2`.
+### Clients and leads (Clients → Clients and leads)
+One list of the people you work with (**clients**) and the people you may work with (**leads**). Nothing here is ever on the public site.
+- **New client** or **New lead**, then the **name in English and Arabic**, **status** (Active, In talks, Paused, Past), the **logo** from the Library with its background, and how they found you.
+- **Contact details:** contact person and job title, email, phone, WhatsApp, website, address. Buttons under them email, call or open WhatsApp.
+- **Services:** tick what they **use** now and what they **may want**. A new presentation for them starts with the *may want* services.
+- **Notes:** for the team only.
+- **Presentations:** every presentation linked to them, and **New presentation for them**: it starts switched off, with their name, logo and services filled in, and set so only their sign-ins can open it.
+- **Sign-ins:** give a client or lead a **username and password**. The studio suggests a username from their name and a password; **Add sign-in** shows a ready-to-send message (English and Arabic, following the site's languages) with the link `…/#client`, the username and the password. **Copy the message** and send it by email or WhatsApp. The password is shown only then: it is stored scrambled (hashed), so nobody, not even you, can read it later. If they lose it, press **New password** (they are signed out everywhere and you get a new message to send). **Turn off** stops a sign-in at once; **Remove** deletes it. After five wrong passwords a sign-in pauses for 15 minutes.
+- **What the client sees:** at `…/#client` they sign in and get a page with their name and logo and the **live** presentations linked to them. Each opens like any presentation. They never see other clients or anything else in the studio. Opens made while signed in are counted as theirs.
+
+### Presentations (Clients → Presentations)
+A presentation is a small website made for one client or lead: a **proposal**, a specific **offer** (with or without prices), a **showcase** of work, or anything else you want to show them, in the site's look. (They used to be called proposals; old links keep working.)
+- **Client or lead:** pick one from Clients and their name and logo fill in, and the presentation appears on their page and in their signed-in list. **What it is** (Proposal, Offer, Showcase, Other) is the label in their list.
+- **Who can open it:** **Anyone with the link** (as before: a link like `…/#for/acme-k7p2`) or **Only the client's sign-ins**. With the second, someone opening the link without signing in gets a sign-in form first, and only a sign-in of that client opens it (the studio always can). Search engines never list these.
 - **New proposal**, then enter the client's name (English and Arabic) and pick their **logo** from the Library (upload it first under Library, Brand & Identity). Choose a white tile behind colour or dark logos, or none for white logos. Without a logo, the name is shown.
 - **Services:** tick the pages to include. Each one becomes a page of the proposal with the same sections, modals and flows as the main site. Reorder with the arrows, write a **note for this client** to replace the card text on the overview, and untick **sections** the client doesn't need.
 - **Brief:** the short letter the client reads right after the header. Pick a template under **Brief → Use template**, then change the text for this client; changing it here never changes the template. Words in square brackets are filled in for you in each language: `[client name]` (or `[customer name]`), `[date]`, `[services]` (the proposal's service pages, "Packaging and Signage"), `[sender name]` and `[company]` (Dorma Advertising or Dorma Production). In Arabic you can also type `[اسم العميل]`, `[التاريخ]`, `[الخدمات]`, `[اسم المرسل]`, `[الشركة]`. Use the **Insert** buttons to put one where the cursor is. The preview under the box shows the brief with this client's real name; a bracket the studio doesn't know is shown as typed and flagged in yellow. Simple formatting works (`**bold**`, `- list`, an empty line between paragraphs). Older proposals keep their welcome message as their brief.
@@ -139,7 +155,7 @@ A proposal is a small website made for one client, showing only the services the
 - **Header:** a band with the client's logo, "Prepared for" and the client's name in bold, the date and **View the full website**; a menu with only the proposal's pages; the language switch. Buttons to pages outside the proposal open the full website in a new tab.
 - **Link and status:** **Copy link**, **Open**, or **Preview with draft** (shows unpublished studio changes). **Live** = the link works; **Off** = the client sees "This proposal is no longer available"; **Archived** = off and moved to the Archived list to reuse later. **Expires on** stops the link the day after that date. **Search engines may list it**: untick to add a noindex tag (links with `#` are rarely listed anyway).
 - **Opens:** how many times the client opened it and when (phone or computer, English or Arabic). Your own opens while signed in are not counted. **Reset count** clears them.
-- **New opens:** when a client opens a proposal, a yellow number appears on **Content** and on the **Proposals** sub-tab, and the list shows "· 2 new". Open that proposal in the studio and the new opens count as seen. The studio checks every two minutes while it's open. (No email alert: that would need a paid or extra email service.)
+- **New opens:** when a client opens a proposal, a yellow number appears on **Clients** and on the **Presentations** sub-tab, and the list shows "· 2 new". Open that proposal in the studio and the new opens count as seen. The studio checks every two minutes while it's open. (No email alert: that would need a paid or extra email service.)
 - **Version: Live or Frozen.** **Live** (the default) follows the published site: improve a service page, publish, and the proposal shows it. **Freeze this version** keeps a copy of the service pages, pictures, modals and flows the proposal uses, as they are published now, so later site edits don't change what the client agreed to. The badge next to **Version** (and "frozen" in the list) shows which mode each proposal is in. **Update the frozen copy** takes a fresh copy; **Go back to live** follows the site again. The brief, signature, client details and words stay editable while frozen; colours, fonts and the logo always follow the site. A service ticked after freezing shows live until you update the copy (the studio warns you).
 - **PDF:** **PDF (English)** / **PDF (Arabic)** open a clean white, A4 version with both logos, "Prepared for" and the client's name in large blue type, the date, the brief on its own page, the signature, a list of the services, each service's picture and text, the reference groups (pictures, plus PDFs and videos as links), the financial proposal with its link, related work and how to reach Dorma (the email under Site and titles). Press **Save as PDF** and choose *Save as PDF* in the print window. Forms, buttons and animations are left out. The client also gets a **Save as PDF** link in the proposal's header (switch it off under *Languages, notes and copies*). The PDF link is `…/#for/<code>/pdf/en` or `/pdf/ar`.
 - **Request a Quote** on a proposal sends the message to **Inbox**, marked *Proposal* with the client's name and a link back to the proposal.
@@ -269,10 +285,18 @@ At the top, **Site connection and backups** shows:
 - **Backup file**: when a backup file was last downloaded on this computer.
 
 **Backups**
-- **Download backup**: one file with the draft, the live site, the Social plan and the client proposals. Pictures and videos are not in the file; they stay in the Library and the file keeps their names.
+- **Download backup**: one file with the draft, the live site, the Social plan and the presentations (clients and their sign-ins are not in the file). Pictures and videos are not in the file; they stay in the Library and the file keeps their names.
 - **Bring back from a file**: choose a backup file (or a downloaded version). The studio shows what's in it, then **Put it in the draft** replaces the draft, after saving a safety copy of the current draft. You can also replace the Social plan, and add back proposals that were deleted (existing proposals are never changed). Check with Preview draft, then Publish.
 - **Version history**: every Publish, every **Save a snapshot now** (give it a name, for example *Before the new home page*) and every safety copy. For each version: a name, **Pin** (a pinned version is never removed), **Compare with the draft** (what changed since), **Download**, **Put in draft** and **Delete**. The version visitors see now can't be deleted.
 - **Versions to keep**: 5 to 100 (30 by default). Older unpinned versions are removed when a new one is saved.
+
+### Team, roles and change log (Team, owner only)
+Hand parts of the studio to other people, each with exactly the rights they need. The database checks every change, so a person can never do more than their role allows, even outside the studio.
+- **People:** everyone who can use the studio, with their role. **Add a person**: their email, a name, a role, then either **set a password** (you get a ready-to-send message) or **email an invite** (Supabase sends a few invites per hour on the free plan). Change a role any time; **Turn off** stops someone at once; **New password**; **Remove**. You can't remove or demote yourself, and there is always at least one owner.
+- **Roles:** each role is a list of areas, each at **None**, **View**, **Edit** or **Publish**. Areas: Text and pictures, Pages and outline, Flows, modals and icons, Blog, Design, Library, Presentations, Clients and leads, Social, Inbox, AI writing, Site care. Built-in roles to start from: *Content editor* (text, pictures and blog, publishes; no design or outline), *Library helper*, *Social and presentations*, *Viewer*. Change them, **Duplicate** one, or make a **New role**. *Owner* is fixed.
+- **What a role does in the studio:** tabs a role can't view are hidden. With **Text and pictures** but not **Pages and outline**, the Pages tab shows only words and pictures (no adding, removing, moving or section settings). With **View**, everything is visible but greyed. A change outside the role is refused and the draft goes back to how it was.
+- **Send for approval:** someone who can edit but not publish sees **Send for approval** instead of Publish. You get a number on **Team → Change log**, look at the changes (Preview draft, What changed) and Publish them yourself.
+- **Change log:** who changed which areas and when (one line per person per 15 minutes of editing), publishes, and requests. Before each round of edits by someone else, a copy of the draft is saved, so **Undo** on their line puts the draft back to just before (a safety copy of the current draft is kept first, in Site care → Backups).
 
 ---
 

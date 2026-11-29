@@ -1,0 +1,58 @@
+/* ================= STUDIO › TEAM, and limited-role views ================= */
+.adm .tm-note{margin:0;color:var(--muted);font-size:.88rem;line-height:1.5}
+.adm .tm-list,.adm .tm-rows,.adm .tm-log{display:flex;flex-direction:column;gap:8px}
+.adm .tm-row,.adm .tm-req{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border-radius:12px;border:1px solid var(--faint);background:var(--glass)}
+.adm .tm-row.is-off{opacity:.65}
+.adm .tm-who{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0}
+.adm .tm-who b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.adm .tm-who small{color:var(--muted);font-size:.8rem}
+.adm .tm-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.adm .tm-role{padding:8px 10px;border-radius:8px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font:inherit;min-height:38px}
+.adm .tm-sum{flex-basis:100%;margin:0;color:var(--muted);font-size:.8rem;line-height:1.45}
+.adm .tm-pw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex-basis:100%}
+.adm .tm-pw[hidden]{display:none}
+.adm .tm-pw input{flex:1 1 200px;min-width:0;padding:9px 12px;border-radius:8px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font-family:var(--mono);font-size:.95rem}
+.adm .tm-add{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.adm .tm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;width:100%}
+.adm .tm-grid label{display:flex;flex-direction:column;gap:6px}
+.adm .tm-grid label > span{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.adm .tm-grid input{padding:9px 12px;border-radius:8px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font:inherit;min-height:40px}
+.adm .tm-hows{display:flex;flex-direction:column;gap:8px;width:100%}
+.adm .tm-how{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.adm .tm-how input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);flex:none}
+.adm .tm-how span{display:flex;flex-direction:column;gap:2px}
+.adm .tm-how small{color:var(--muted);font-size:.8rem}
+.adm .tm-role-det{display:flex;flex-direction:column;gap:20px;min-width:0}
+.adm .tm-perms{display:flex;flex-direction:column;border:1px solid var(--faint);border-radius:12px;overflow:hidden}
+.adm .tm-ph,.adm .tm-pr{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,64px);align-items:center}
+.adm .tm-ph{padding:8px 12px;background:var(--glass);font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.adm .tm-ph span+span{text-align:center}
+.adm .tm-pr{padding:10px 12px;border-top:1px solid var(--faint)}
+.adm .tm-pr:nth-child(odd){background:color-mix(in srgb,var(--glass) 60%,transparent)}
+.adm .tm-pa{display:flex;flex-direction:column;gap:2px;min-width:0;padding-right:8px}
+.adm .tm-pa small{color:var(--muted);font-size:.76rem;line-height:1.35}
+.adm .tm-pc{display:grid;place-items:center;min-height:40px;cursor:pointer}
+.adm .tm-pc input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
+.adm .tm-pc input:disabled{opacity:.25}
+.adm .tm-danger{display:flex;gap:10px;flex-wrap:wrap}
+.adm .tm-lr{display:grid;grid-template-columns:150px minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid var(--faint)}
+.adm .tm-lr.is-open{border-color:#ffcb08}
+.adm .tm-when{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.adm .tm-areas{display:flex;flex-wrap:wrap;gap:4px}
+.adm .tm-areas i{font-style:normal;font-size:.72rem;padding:3px 8px;border-radius:100px;background:var(--accent-soft)}
+.adm .tm-lr.k-publish .tm-who b::after{content:" · live";color:var(--ok);font-weight:500}
+@media (max-width:700px){
+  .adm .tm-ph,.adm .tm-pr{grid-template-columns:minmax(0,1fr) repeat(4,46px)}
+  .adm .tm-pa small{display:none}
+  .adm .tm-lr{grid-template-columns:1fr auto}
+  .adm .tm-lr .tm-when{grid-column:1/-1}
+}
+.adm .role-tag{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:100px;background:var(--accent-soft);color:var(--fg);letter-spacing:.08em}
+.adm .role-note{display:flex;gap:10px;align-items:center;margin:0 0 16px;padding:12px 14px;border-radius:12px;border:1px dashed var(--accent);background:var(--accent-soft);font-size:.9rem;line-height:1.45}
+.adm .role-note svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+/* View only: everything can be read and opened, nothing can be changed */
+.adm.ro #admBody :is(input,textarea,select,.tp,button,.handle,[contenteditable]){pointer-events:none;opacity:.5}
+.adm.ro #admBody :is(.md-list button,.md-list input,.card-a > h2 button,.ol-fold,.ol-jump,.adv > summary,.pager button){pointer-events:auto;opacity:1}
+/* Words and pictures only: the structure controls are hidden */
+.adm.words-only #admBody :is(.imp-link,.sub-head .handle,.sub-head .x,.sub-head .vis-pill,.sec-add,.sec-more,.md-add,.imp-links,.btn.danger,.go-style,.vis-bar .btn,.adv-groups){display:none !important}
+.adm.words-only #admBody .sub-head [aria-label="Duplicate"]{display:none !important}

@@ -13,6 +13,8 @@ import { Site, renderSite } from './site';
 import { renderAdmin } from './admin';
 import { leaveStudioText } from './comfort';
 import { renderProposal } from './proposalsite';
+import { renderClientPortal } from './clientsite';
+import { OWNER_PERMS, cleanPerms, configAreas, missing, refusalText } from './roles';
 
 // The settings object is free-form JSON shaped like STARTER.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -23,6 +25,13 @@ export const Store = {
   mode: 'local' as 'db' | 'local',
   session: null as Session | null,
   canEdit: false,
+  /** Levels per area for the signed-in account (roles.js). The owner has everything; offline counts as owner. */
+  perms: null as Record<string, string> | null,
+  isOwner: false,
+  /** The draft as last saved, to tell which areas an unsaved change touches. */
+  savedDraft: null as Config,
+  /** Called when the database refused a save (role not allowed): the studio reloads the draft. */
+  onRefused: null as null | ((msg: string) => void),
   live: null as Config,
   draft: null as Config,
   liveAt: 0,
@@ -57,15 +66,21 @@ function setStatus(s: Status, msg = ''): void {
 }
 
 async function checkEditor(): Promise<void> {
-  if (!Store.session) { Store.canEdit = false; return; }
-  const { data, error } = await db().rpc('is_editor');
-  Store.canEdit = !error && data === true;
+  if (!Store.session) { Store.canEdit = false; Store.perms = null; Store.isOwner = false; return; }
+  const [ed, pm] = await Promise.all([db().rpc('is_editor'), db().rpc('my_perms')]);
+  Store.canEdit = !ed.error && ed.data === true;
+  if (pm.error) { Store.perms = Store.canEdit ? { ...OWNER_PERMS } : null; Store.isOwner = Store.canEdit; return; } // before migration 0010: every editor is an owner
+  const p = pm.data as Record<string, string> | null;
+  Store.isOwner = !!p && p.team === 'publish';
+  Store.perms = p ? (Store.isOwner ? { ...OWNER_PERMS } : cleanPerms(p)) : null;
 }
+/** May the signed-in account do this? (offline: yes) */
+export const allowed = (area: string, need: string): boolean => Store.mode === 'local' || (!!Store.perms && ['none', 'view', 'edit', 'publish'].indexOf(Store.perms[area] || 'none') >= ['none', 'view', 'edit', 'publish'].indexOf(need) && need !== 'none');
 
 /** Loads the live config. Returns once the first version is known (or the starter template on failure). */
 export async function initStore(): Promise<void> {
   if (!online()) {
-    Store.mode = 'local'; Store.canEdit = true;
+    Store.mode = 'local'; Store.canEdit = true; Store.perms = { ...OWNER_PERMS }; Store.isOwner = true;
     Store.live = normalize(LS.get('dorma.live'));
     return;
   }
@@ -94,6 +109,7 @@ export async function loadDraft(): Promise<Config> {
     const { data, error } = await db().from('site_config').select('config, updated_at').eq('id', 'draft').maybeSingle();
     Store.draft = !error && data ? normalize(data.config) : clone(Store.live);
     Store.draftAt = data ? Date.parse(data.updated_at) : 0;
+    Store.savedDraft = !error && data ? clone(data.config) : null;
   } else {
     Store.draft = normalize(LS.get('dorma.draft') || Store.live);
   }
@@ -106,6 +122,7 @@ export function scheduleSave(): void {
 
 function saveError(e: { code?: string; message?: string } | null): string {
   if (!e) return "Couldn't save. Check your connection and try again.";
+  const r = refusalText(e.message); if (r) return r;
   if (e.code === '42501' || /row-level security|permission/i.test(e.message || '')) return 'Your account can view the studio but not save changes.';
   if (e.code === 'PGRST301' || /jwt/i.test(e.message || '')) return 'Your sign-in expired. Sign in again to keep saving.';
   return "Couldn't save. Check your connection and try again.";
@@ -115,16 +132,27 @@ export async function saveDraft(): Promise<void> {
   clearTimeout(Store.timer);
   if (Store.saving) { Store.queued = true; return; }
   Store.saving = true; setStatus('saving');
+  let refused = '';
   try {
     if (Store.mode === 'db') {
-      const { error } = await db().from('site_config').upsert({ id: 'draft', config: clone(Store.draft) });
+      const cfg = clone(Store.draft);
+      /* Not the owner: check the role before sending, so a refusal can be explained (the database checks again). */
+      if (!Store.isOwner && Store.savedDraft) {
+        const bad = missing(Store.perms, configAreas(Store.savedDraft, cfg), 'edit');
+        if (bad.length) throw { code: '42501', message: 'not allowed: ' + bad.join(', ') };
+      }
+      const { error } = await db().from('site_config').upsert({ id: 'draft', config: cfg });
       if (error) throw error;
+      Store.savedDraft = cfg;
     } else LS.set('dorma.draft', Store.draft);
     Store.draftAt = Date.now(); setStatus('saved');
   } catch (e) {
-    setStatus('error', saveError(e as { code?: string; message?: string }));
+    const msg = saveError(e as { code?: string; message?: string });
+    setStatus('error', msg);
+    if (/not allowed/.test((e as Error)?.message || '')) refused = msg;
   }
   Store.saving = false;
+  if (refused) { Store.queued = false; Store.draft = null; if (Store.onRefused) Store.onRefused(refused); return; }
   if (Store.queued) { Store.queued = false; void saveDraft(); }
 }
 
@@ -138,8 +166,63 @@ export async function publishDraft(): Promise<boolean> {
     } else LS.set('dorma.live', Store.draft);
     Store.live = clone(Store.draft); Store.liveAt = Date.now(); setStatus('published'); return true;
   } catch (e) {
-    setStatus('error', "Couldn't publish. " + ((e as Error)?.message || '')); return false;
+    const m = (e as Error)?.message || '';
+    setStatus('error', refusalText(m) || "Couldn't publish. " + m); return false;
   }
+}
+/** Areas changed since the last Publish that this account may not publish (empty: Publish is allowed). */
+export const cantPublish = (): string[] => Store.mode === 'local' || Store.isOwner ? [] : missing(Store.perms, configAreas(Store.live, Store.draft), 'publish');
+/** Tells the owner the draft is ready to go live (change log + badge). */
+export async function requestApproval(note: string): Promise<boolean> {
+  await saveDraft(); if (Store.status === 'error') return false;
+  if (Store.mode !== 'db') return true;
+  const { error } = await db().rpc('request_approval', { p_note: note || '' });
+  return !error;
+}
+
+/* ---------- team: members, roles, change log (studio → Team, owner only) ----------
+   Accounts are made by the edge function "team" (it holds the service key); roles and the log are plain tables
+   guarded by row level security (migration 0010). */
+export interface Member { user_id: string; email: string; name: string; role: string; disabled: boolean; last_sign_in_at?: string | null; created_at?: string | null; me?: boolean }
+export interface Role { id: string; name: string; note: string; perms: Record<string, string>; builtin: boolean }
+export interface LogRow { id: number; at: string; started_at: string; email: string; kind: 'edit' | 'publish' | 'request' | 'restore'; areas: string[]; saves: number; note: string; version_id: number | null; done: boolean }
+export async function teamCall(action: string, body: Record<string, unknown> = {}): Promise<FnReply> {
+  if (Store.mode !== 'db') return { ok: false, code: 'offline', message: 'The team is managed in the online studio.' };
+  try {
+    const { data, error } = await db().functions.invoke('team', { body: { action, ...body } });
+    if (!error) return (data as FnReply) || { ok: false, code: 'empty', message: 'No answer came back. Try again.' };
+    const status = (error as { context?: Response }).context?.status;
+    if (status === 404) return { ok: false, code: 'not_deployed', message: 'The team service is not on Supabase yet. It is set up automatically when this update is merged.' };
+    return { ok: false, code: 'unreachable', message: "Couldn't reach the team service. Check your connection and try again." };
+  } catch { return { ok: false, code: 'unreachable', message: "Couldn't reach the team service. Check your connection and try again." }; }
+}
+export async function listRoles(): Promise<Role[]> {
+  if (Store.mode !== 'db') return [];
+  const { data, error } = await db().from('studio_roles').select('id, name, note, perms, builtin').order('builtin', { ascending: false }).order('name');
+  return error ? [] : (data as Role[]);
+}
+export async function saveRole(r: Role, isNew: boolean): Promise<string | null> {
+  const row = { id: r.id, name: r.name, note: r.note || '', perms: cleanPerms(r.perms) };
+  const { error } = isNew ? await db().from('studio_roles').insert(row) : await db().from('studio_roles').update(row).eq('id', r.id);
+  return error ? error.message : null;
+}
+export async function deleteRole(id: string): Promise<string | null> {
+  const { error } = await db().from('studio_roles').delete().eq('id', id);
+  return error ? (/foreign key|violates/i.test(error.message) ? 'Someone still has this role. Give them another role first.' : error.message) : null;
+}
+export async function changeLog(limit = 200): Promise<LogRow[]> {
+  if (Store.mode !== 'db') return [];
+  const { data, error } = await db().from('change_log').select('*').order('id', { ascending: false }).limit(limit);
+  return error ? [] : (data as LogRow[]);
+}
+export async function undoChange(id: number): Promise<boolean> {
+  const { data, error } = await db().rpc('undo_change', { p_id: id });
+  if (error || !data) return false;
+  Store.draft = null; await loadDraft(); return true;
+}
+export async function markRequestDone(id: number): Promise<boolean> {
+  const { error } = await db().from('change_log').update({ done: true }).eq('id', id);
+  return !error;
 }
 
 export const draftDiffers = (): boolean => JSON.stringify(Store.draft) !== JSON.stringify(Store.live);
@@ -268,7 +351,7 @@ export async function saveSocial(): Promise<void> {
    Each proposal is a row in its own table (0005_proposals.sql), saved as soon as it changes, like the social plan.
    Visitors never read the table: openProposal() asks the database for one proposal by its code, which also counts
    the open. Offline (or before the table exists) proposals stay in this browser. */
-export interface ProposalRow { id: string; slug: string; data: Config; status: 'live' | 'off' | 'archived'; expires_on: string | null; searchable: boolean; created_at?: string; updated_at?: string }
+export interface ProposalRow { id: string; slug: string; data: Config; status: 'live' | 'off' | 'archived'; expires_on: string | null; searchable: boolean; client_id?: string | null; access?: 'link' | 'account'; created_at?: string; updated_at?: string }
 export interface ProposalStat { opens: number; last: string | null; fresh: number }
 export interface ProposalOpen { opened_at: string; lang: string | null; device: string | null }
 export const Proposals = {
@@ -280,15 +363,18 @@ export const Proposals = {
   timers: {} as Record<string, ReturnType<typeof setTimeout>>,
   listeners: [] as Array<() => void>,
 };
-const PROPOSAL_COLS = 'id, slug, data, status, expires_on, searchable, created_at, updated_at';
+const PROPOSAL_COLS = 'id, slug, data, status, expires_on, searchable, client_id, access, created_at, updated_at';
+const PROPOSAL_COLS_OLD = 'id, slug, data, status, expires_on, searchable, created_at, updated_at'; // before 0011_clients.sql
+let proposalCols = PROPOSAL_COLS;
 function proposalStatus(s: Status, msg = ''): void { Proposals.status = s; Proposals.message = msg; Proposals.listeners.forEach((f) => f()); }
 const localProposals = (): ProposalRow[] => (LS.get('dorma.proposals') as ProposalRow[]) || [];
 export async function loadProposals(force = false): Promise<ProposalRow[]> {
   if (Proposals.rows && !force) return Proposals.rows;
   if (Store.mode === 'db') {
-    const { data, error } = await db().from('proposals').select(PROPOSAL_COLS).order('created_at', { ascending: false });
+    let { data, error } = await db().from('proposals').select(proposalCols).order('created_at', { ascending: false });
+    if (error && proposalCols === PROPOSAL_COLS) { proposalCols = PROPOSAL_COLS_OLD; ({ data, error } = await db().from('proposals').select(proposalCols).order('created_at', { ascending: false })); }
     if (!error) {
-      Proposals.where = 'db'; Proposals.rows = (data as ProposalRow[]) || [];
+      Proposals.where = 'db'; Proposals.rows = (data as unknown as ProposalRow[]) || [];
       const st = await db().rpc('proposal_stats');
       Proposals.stats = {};
       ((st.data as Array<{ proposal_id: string; opens: number; last_opened: string; new_opens?: number }>) || []).forEach((r) => {
@@ -309,7 +395,9 @@ export async function saveProposal(row: ProposalRow): Promise<boolean> {
   clearTimeout(Proposals.timers[row.id]); proposalStatus('saving');
   try {
     if (Proposals.where === 'db') {
-      const { error } = await db().from('proposals').upsert({ id: row.id, slug: row.slug, data: clone(row.data), status: row.status, expires_on: row.expires_on || null, searchable: row.searchable });
+      const rec: Record<string, unknown> = { id: row.id, slug: row.slug, data: clone(row.data), status: row.status, expires_on: row.expires_on || null, searchable: row.searchable };
+      if (proposalCols === PROPOSAL_COLS) { rec.client_id = row.client_id || null; rec.access = row.access === 'account' ? 'account' : 'link'; }
+      const { error } = await db().from('proposals').upsert(rec);
       if (error) throw error;
     } else LS.set('dorma.proposals', Proposals.rows);
     proposalStatus('saved'); return true;
@@ -337,9 +425,9 @@ export async function clearProposalOpens(id: string): Promise<boolean> {
   if (!error) delete Proposals.stats[id];
   return !error;
 }
-export interface OpenedProposal { ok: boolean; code?: string; slug?: string; data?: Config; searchable?: boolean; status?: string; expires_on?: string | null }
+export interface OpenedProposal { ok: boolean; code?: string; slug?: string; data?: Config; searchable?: boolean; status?: string; expires_on?: string | null; access?: string; signed_in?: boolean }
 /** What the site shows at #for/<code>. count = record one open (sent once per visit). */
-export async function openProposal(slug: string, opts: { count?: boolean; lang?: string; device?: string } = {}): Promise<OpenedProposal> {
+export async function openProposal(slug: string, opts: { count?: boolean; lang?: string; device?: string; token?: string } = {}): Promise<OpenedProposal> {
   if (Store.mode !== 'db') {
     const r = localProposals().find((x) => x.slug === slug);
     if (!r) return { ok: false, code: 'missing' };
@@ -348,9 +436,112 @@ export async function openProposal(slug: string, opts: { count?: boolean; lang?:
     if (r.expires_on && r.expires_on < today && !Store.canEdit) return { ok: false, code: 'expired' };
     return { ok: true, slug: r.slug, data: r.data, searchable: r.searchable, status: r.status, expires_on: r.expires_on };
   }
-  const { data, error } = await db().rpc('open_proposal', { p_slug: slug, p_count: !!opts.count, p_lang: opts.lang || null, p_device: opts.device || null });
+  const args: Record<string, unknown> = { p_slug: slug, p_count: !!opts.count, p_lang: opts.lang || null, p_device: opts.device || null };
+  if (opts.token) args.p_token = opts.token;
+  let { data, error } = await db().rpc('open_proposal', args);
+  if (error && opts.token) ({ data, error } = await db().rpc('open_proposal', { ...args, p_token: undefined })); // before 0011_clients.sql
   if (error) return { ok: false, code: 'unreachable' };
   return (data as OpenedProposal) || { ok: false, code: 'missing' };
+}
+
+/* ---------- clients and leads (studio → Clients; 0011_clients.sql) ----------
+   Rows are saved shortly after each change, like presentations. Logins (username and password for a client or lead)
+   are made, reset and turned off through database functions: the password is hashed there and can't be read back. */
+export interface ClientRow { id: string; kind: 'client' | 'lead'; status: 'active' | 'talking' | 'paused' | 'past'; name: string; data: Config; created_at?: string; updated_at?: string }
+export interface ClientLogin { id: string; client_id: string; username: string; disabled: boolean; failed: number; locked_until: string | null; last_login: string | null; created_at: string }
+export const Clients = {
+  rows: null as ClientRow[] | null,
+  where: 'local' as 'db' | 'local',
+  missing: false, // the table isn't there yet (migration not applied)
+  status: 'saved' as Status,
+  message: '',
+  timers: {} as Record<string, ReturnType<typeof setTimeout>>,
+  listeners: [] as Array<() => void>,
+};
+function clientStatus(s: Status, msg = ''): void { Clients.status = s; Clients.message = msg; Clients.listeners.forEach((f) => f()); }
+const localClients = (): ClientRow[] => (LS.get('dorma.clients') as ClientRow[]) || [];
+export async function loadClients(force = false): Promise<ClientRow[]> {
+  if (Clients.rows && !force) return Clients.rows;
+  if (Store.mode === 'db' && Store.canEdit) {
+    const { data, error } = await db().from('clients').select('id, kind, status, name, data, created_at, updated_at').order('name');
+    if (!error) { Clients.where = 'db'; Clients.missing = false; Clients.rows = (data as ClientRow[]) || []; return Clients.rows; }
+    Clients.missing = true;
+  }
+  Clients.where = 'local'; Clients.rows = localClients();
+  return Clients.rows;
+}
+export function scheduleClientSave(row: ClientRow): void {
+  clientStatus('pending'); clearTimeout(Clients.timers[row.id]);
+  Clients.timers[row.id] = setTimeout(() => { void saveClient(row); }, 700);
+}
+export async function saveClient(row: ClientRow): Promise<boolean> {
+  clearTimeout(Clients.timers[row.id]); clientStatus('saving');
+  try {
+    if (Clients.where === 'db') {
+      const { error } = await db().from('clients').upsert({ id: row.id, kind: row.kind, status: row.status, name: (row.name || '').trim().slice(0, 120) || 'Unnamed', data: clone(row.data) });
+      if (error) throw error;
+    } else LS.set('dorma.clients', Clients.rows);
+    clientStatus('saved'); return true;
+  } catch (e) { clientStatus('error', saveError(e as { code?: string; message?: string })); return false; }
+}
+export async function deleteClient(row: ClientRow): Promise<boolean> {
+  clearTimeout(Clients.timers[row.id]);
+  if (Clients.where === 'db') { const { error } = await db().from('clients').delete().eq('id', row.id); if (error) return false; }
+  Clients.rows = (Clients.rows || []).filter((r) => r.id !== row.id);
+  if (Clients.where === 'local') LS.set('dorma.clients', Clients.rows);
+  (Proposals.rows || []).forEach((p) => { if (p.client_id === row.id) p.client_id = null; });
+  return true;
+}
+const rpcErr = (e: { code?: string; message?: string } | null): string => (e && e.code === '42501' ? refusalText(e.message) || 'Your role can\'t do that.' : (e && e.message) || 'Couldn\'t reach the database.');
+export async function clientLogins(clientId: string): Promise<ClientLogin[]> {
+  if (Clients.where !== 'db') return [];
+  const { data } = await db().from('client_accounts').select('id, client_id, username, disabled, failed, locked_until, last_login, created_at').eq('client_id', clientId).order('created_at');
+  return (data as ClientLogin[]) || [];
+}
+export async function addClientLogin(clientId: string, username: string, password: string): Promise<{ ok: boolean; error?: string }> {
+  if (Clients.where !== 'db') return { ok: false, error: 'Logins need the database (they can\'t be made offline).' };
+  const { error } = await db().rpc('client_account_create', { p_client: clientId, p_username: username, p_password: password });
+  return error ? { ok: false, error: rpcErr(error) } : { ok: true };
+}
+export async function setClientPassword(id: string, password: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await db().rpc('client_account_password', { p_id: id, p_password: password });
+  return error ? { ok: false, error: rpcErr(error) } : { ok: true };
+}
+export async function setClientLoginOff(id: string, off: boolean): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await db().rpc('client_account_set', { p_id: id, p_disabled: off });
+  return error ? { ok: false, error: rpcErr(error) } : { ok: true };
+}
+export async function removeClientLogin(id: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await db().rpc('client_account_delete', { p_id: id });
+  return error ? { ok: false, error: rpcErr(error) } : { ok: true };
+}
+/** Opens per presentation by each login (who opened what), for a client's detail. */
+export async function clientOpens(ids: string[]): Promise<Array<{ proposal_id: string; account_id: string | null; opened_at: string }>> {
+  if (Proposals.where !== 'db' || !ids.length) return [];
+  const { data } = await db().from('proposal_opens').select('proposal_id, account_id, opened_at').in('proposal_id', ids).order('opened_at', { ascending: false }).limit(100);
+  return (data as Array<{ proposal_id: string; account_id: string | null; opened_at: string }>) || [];
+}
+
+/* ---------- client sign-in on the site (#client) ----------
+   The token lives in this browser only; the database keeps just its hash. */
+export interface ClientReply { ok: boolean; code?: string; token?: string; expires_at?: string; name?: string; name_ar?: string | null; username?: string;
+  client?: { name: string; name_ar: string | null; logo: string | null; logoBg: string | null };
+  items?: Array<{ slug: string; title: unknown; kind: string; date: string | null; updated_at: string; expires_on: string | null }> }
+export async function clientLogin(username: string, password: string): Promise<ClientReply> {
+  if (Store.mode !== 'db') return { ok: false, code: 'unreachable' };
+  const { data, error } = await db().rpc('client_login', { p_username: username, p_password: password });
+  if (error) return { ok: false, code: 'unreachable' };
+  return data as ClientReply;
+}
+export async function clientHome(token: string): Promise<ClientReply> {
+  if (Store.mode !== 'db') return { ok: false, code: 'unreachable' };
+  const { data, error } = await db().rpc('client_home', { p_token: token });
+  if (error) return { ok: false, code: 'unreachable' };
+  return data as ClientReply;
+}
+export async function clientLogout(token: string): Promise<void> {
+  if (Store.mode !== 'db') return;
+  await db().rpc('client_logout', { p_token: token });
 }
 
 /** Marks a proposal's opens as seen (the studio's "new opens" badge). */
@@ -364,11 +555,11 @@ export async function markOpensSeen(id: string): Promise<boolean> {
 
 /* ---------- studio badges ----------
    Unread messages (Inbox) and proposal opens nobody has looked at yet (Content → Proposals). */
-export const Badges = { unread: 0, newOpens: 0, at: 0, listeners: [] as Array<() => void> };
+export const Badges = { unread: 0, newOpens: 0, requests: 0, at: 0, listeners: [] as Array<() => void> };
 export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
     const { data, error } = await db().rpc('studio_badges');
-    if (!error && data) { const d = data as { unread?: number; new_opens?: number }; Badges.unread = Number(d.unread) || 0; Badges.newOpens = Number(d.new_opens) || 0; }
+    if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number }; Badges.unread = Number(d.unread) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
   } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; }
   Badges.at = Date.now(); Badges.listeners.forEach((f) => f());
   return Badges;
@@ -486,7 +677,7 @@ export async function signIn(email: string, password: string): Promise<string | 
   return null;
 }
 export async function signOut(): Promise<void> {
-  await db().auth.signOut(); Store.session = null; Store.canEdit = false; Store.draft = null; Social.data = null; Proposals.rows = null;
+  await db().auth.signOut(); Store.session = null; Store.canEdit = false; Store.perms = null; Store.isOwner = false; Store.draft = null; Social.data = null; Proposals.rows = null;
 }
 export const signedInEmail = (): string => Store.session?.user?.email || '';
 
@@ -544,6 +735,7 @@ export function route(): void {
   const id = (location.hash || '').slice(1);
   if (id === 'admin') { Site.preview = false; void renderAdmin(); return; }
   if (/^for\//.test(id)) { leaveStudioText(); void renderProposal(id); return; }
+  if (id === 'client' || /^client\//.test(id)) { leaveStudioText(); renderClientPortal(id); return; }
   leaveStudioText(); // the studio's text size is for the studio only
   // Remember the page the editor was on, so the studio's "View site" brings them back to it.
   try { sessionStorage.setItem('dorma.lastPage', id); } catch { /* storage blocked */ }

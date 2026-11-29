@@ -15,3 +15,8 @@ verify_jwt = false
 # Studio Library → Find photos (free stock photos). Same sign-in check as ai-write.
 [functions.stock-search]
 verify_jwt = false
+
+# Studio → Team: adds members, sets passwords, turns accounts off. Checks the caller is the owner itself
+# (public.is_owner()); uses the service key Supabase gives every function.
+[functions.team]
+verify_jwt = false
