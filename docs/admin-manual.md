@@ -2,6 +2,27 @@
 
 The studio is at **/#admin** on the site (for example `https://omarhamad1974.github.io/Dorma/#admin`). Sign in with your editor account.
 
+An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 29 November 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
+
+## Signing in and getting around
+
+- Open the site with `#admin` at the end, type your editor **email** and **password** and press **Sign in**. Only people on the studio's team can open it (the owner adds them under **Team → People**); other accounts see *This account isn't an editor*. Each person sees only the tabs their role allows.
+- The side menu shows **Signed in as …** and **Sign out** at the bottom, and **Dark mode / Light mode** for the studio (this browser only).
+- **View site** (top bar) goes back to the public site, on the page you came from. When you are signed in, the site header can show a small **Studio** button that only you see: switch it on under **Design → Site and titles → Brand and header** and Publish.
+- **＋ New…** (top bar) adds a page, section, flow, modal or post from any tab.
+
+## Live preview while you edit
+
+**Live preview** (top bar, next to Preview draft) opens a small window with the **draft** site that updates by itself about half a second after each change. Visitors never see it, and nothing is published.
+
+- **It follows what you edit.** In Pages it shows the selected page, and jumps to a section when you click on that section's editor. In Carousels it shows the carousel's page, in Blog the selected post, in Modals it opens the selected modal. The target icon (**Follow what I edit**) turns this off, so the window stays where you are, and you can click around the preview like a visitor.
+- **Move and size it:** drag the bar to move it, drag the bottom-right corner to resize, double-click the bar (or the line button) to minimise it to just its bar.
+- **Computer or phone width:** the screen and phone icons lay the site out at computer width (shrunk to fit) or at phone width.
+- **Beside the studio:** on wide screens (1200 px and up) the split icon docks the preview on the right and the studio makes room for it; drag its left edge to change the width. Press it again to float it.
+- **Reload:** the round arrow loads the preview again from scratch (for example after adding pictures to the library on GitHub).
+- **On a phone:** a **Preview** button at the bottom right opens it as a sheet from the bottom, at phone width. The cross closes it.
+- Where the window sits, its size, docked or floating, and its settings are remembered on this browser only. While it is closed or minimised it does nothing, so editing stays as fast as before.
+
 ## The golden rule: Draft, Preview, Publish
 
 - Every change saves to the **draft** on its own ("Draft saved" at the top).
@@ -161,7 +182,7 @@ A presentation is a small website made for one client or lead: a **proposal**, a
 - **Request a Quote** on a proposal sends the message to **Inbox**, marked *Proposal* with the client's name and a link back to the proposal.
 - **Languages:** same as the site, English only, Arabic only, or both with a switch, and which language it opens in.
 - **Duplicate for another client** copies the services, texts and work, clears the client and switches the copy off so you can tune it first.
-- Proposals save as soon as you change them (no Publish needed) and are kept in their own database table, never in the public site settings, so nobody can list your clients. The **service pages they show follow the published site**: improve a service page and publish, and every proposal shows the update.
+- Presentations save as soon as you change them (no Publish needed) and are kept in their own database table, never in the public site settings, so nobody can list your clients. The **service pages they show follow the published site**: improve a service page and publish, and every presentation shows the update.
 
 ### Inbox (Inbox)
 Messages people send from the site's forms: the **Contact form** section, the **Quote request form** on service pages and catalogs, the **Request a Quote** modal, and Request a Quote on client proposals.
@@ -229,11 +250,15 @@ Messages people send from the site's forms: the **Contact form** section, the **
   - **Remove**: an empty category goes after you confirm. One with pictures, posts or settings in it asks where they should go, moves them, then removes it. **Undo remove …** at the top of the editor puts it back with everything that was in it (until you reload the studio; after that, Site care → Backups has your earlier versions). Files still in its old GitHub folder keep showing, and new files found there go to the category you moved things to.
   - Changes are part of the draft like everything else: press **Publish** to make them live.
 - The Library always opens **newest first** (most recently uploaded, linked or added from Find photos at the top). Other orders (Library order, oldest, name, size, category, duplicates) are in the **Sort** menu for that visit.
-- Per item: name, tags, alt text, focus point, colour overlay, hide from library.
+- Per item: name, category, tags, focus point and crop zoom, colour overlay, **Used in** (every place that shows it), hide from library or delete.
+- **SEO** per item: a readable file name (**Rename file**; GitHub files are copied to Supabase under the new name with **Rename (copy to Supabase)**), and alt text, title, caption and description in English and Arabic. The AI button can **describe the picture**.
+- **Move:** drag pictures onto a category, or **Select several** and press Move, Hide or Delete.
+- **Possible duplicates** lists pictures with the same size, name or link (keep the one that's used, delete the other). **Read missing sizes** fills in sizes for older uploads and links.
+- **Add by link** uses a picture or video that lives elsewhere (a direct https image or video link, YouTube or Vimeo) without uploading it.
 - **PDFs:** upload them with **Quick upload** (PDFs aren't changed or compressed), add one with **Add by link** (type *PDF*), or put them in a GitHub library folder. The **PDFs** filter shows them; each tile shows *PDF · pages · size*. A PDF can have an optional **cover picture** (shown on its tile in proposals instead of the PDF icon) and a **title and short line** clients see. The page count is read from the file. Use PDFs in proposal **References** and in buttons (*Open a document*).
 - **Size limits (free plan):** up to **25 MB per file** (pictures, videos and PDFs). All uploads share the free plan's **1 GB** of storage, so keep PDFs small: under 5 MB opens quickly on phones; export a "reduced size" or "smallest file" PDF from Acrobat, Preview or InDesign before uploading. For a very large brochure, upload it to Google Drive or similar and use **Add by link**.
-- **Quick upload** stores files in Supabase. **Picture optimizing** shrinks photos first (resized, saved as WebP, PNG kept for transparent logos). Tick **Keep originals** to skip it once.
-- **Missing images** lists every empty slot, placeholder or broken picture on the site with a **Go there** button.
+- **Quick upload** stores files in Supabase. **Picture optimizing** shrinks photos first (longest side, quality and format; saved as WebP, PNG kept for transparent logos; GIFs, SVGs and videos never changed). Tick **Keep originals** to skip it once. **Optimize files for GitHub** does the same for files you upload on GitHub yourself.
+- **Missing images** lists every empty slot, placeholder or broken picture on the site with a **Go there** button. **Fill missing from category** fills empty slots with unused pictures from the right category, with a preview, per-row untick and Undo.
 - Image pickers show **pictures not used on the site yet** first, newest first.
 - **Music:** upload MP3, M4A, WAV or OGG files with **Quick upload** (or from Social → Video maker → Upload music). They go in the **Music** filter and play in the Library. Only music you have the right to use: networks mute or remove videos with music they can't clear.
 
@@ -306,14 +331,14 @@ These need a code change or a change in GitHub or Supabase. Ask for them as a ne
 
 - **New kinds of things**: new section types, new background effects, new animations, new modal types, new flow behaviours, new fonts beyond the lists offered.
 - **The studio itself**: its tabs, fields and layout.
-- **Who can edit**: editor accounts are added in Supabase, not in the studio.
+- **Areas of a role**: people and roles are managed in the studio (Team), but the list of areas a role can have is fixed; a new area needs a code change.
 - **Library files on GitHub**: adding files to the `public/library/` folders, creating a folder for files you upload on GitHub, and deleting files is done on GitHub (categories themselves are edited in the studio: Library → Edit categories) (the studio opens the right GitHub page for you). The site redeploys in about two minutes, then press **Check GitHub for new files**. GitHub takes up to 25 MB per file.
-- **Email alerts** for new messages or proposal opens: they need an email service (for example a free Resend account) and a small server function. Until then, check the Inbox and Proposals badges in the studio.
+- **Email alerts** for new messages or presentation opens: they need an email service (for example a free Resend account) and a small server function. Until then, check the Inbox and Clients badges in the studio.
 - **Translation**: the studio's **AI** button can draft the Arabic (or the English) for you, but it is a suggestion: read it, fix it, and press **Use this** only when it's right.
 - **The Gemini key and AI limits**: the key is a secret in Supabase (Edge Functions → Secrets), and the daily limit per editor is a Supabase setting (`AI_DAILY_LIMIT`), not a studio field.
 - **The real logo SVG**: upload it under Design → Logo once you have it. Until then the PNG is used, and the loader's **Draw** animation needs an SVG.
 - **Hosting, domain and Supabase plan**: the site runs on GitHub Pages and the free Supabase plan. The daily keep-alive stops Supabase from pausing; if it ever does pause (for example the GitHub job was off for a week), restore it in the Supabase dashboard.
-- **Posting to social media**: the Social tab writes posts and pictures for you, but it does not post them. You copy the text, save the picture and post it yourself on LinkedIn, Facebook or Instagram.
+- **Posting to social media**: the Social tab writes posts and makes pictures and videos for you, but it does not post them. You copy the text, save the picture and post it yourself on LinkedIn, Facebook or Instagram.
 
 ---
 

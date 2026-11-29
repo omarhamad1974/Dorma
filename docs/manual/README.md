@@ -1,0 +1,25 @@
+# Illustrated admin manual (PDF)
+
+The large-print, illustrated studio manual is built from these files. The finished PDF is
+`docs/admin-manual.pdf`, next to `docs/admin-manual.md` (the plain-text version of the same content).
+Both are also copied to the project files as `dorma/admin-manual.pdf` and `dorma/admin-manual.md`.
+**Whenever the manual changes, update both and keep them in step.**
+
+## Rebuild
+
+1. Install and start the studio: `npm ci`, `node scripts/library-index.mjs`, then `npx vite --port 5174`.
+2. Take the screenshots: from `docs/manual/screenshots/`, run `node c1.cjs`, `node c1b.cjs`, … `node c14.cjs`
+   (they can run side by side). `mock.cjs` answers every Supabase call with sample data (a signed-in owner
+   with every right, sample team members, roles and change log, two sample Inbox messages, sample versions
+   and keep-alive pings, the AI and Find photos services as "ready"), so no real data is read or changed.
+   Pictures go to `screenshots/shots/` (not kept in the repository).
+   - `c12.cjs`: Team, Clients, Video maker, Post pictures, news scheduling, Library categories,
+     Main and Advanced, the trail, Start and What changed. `c13.cjs`: the phone screens. `c14.cjs`: sign-in,
+     top bar and one Library picture.
+3. From `docs/manual/`, run `python3 prep.py`: it turns the screenshots into `img/*.jpg`, copies the pictures in
+   `extra/` (taken during feature work: service pictures, text and icon colours, the client's site) and the
+   logo, and makes the phone trio.
+4. Edit the text in `content.py` (helpers: `ch`, `sec`, `sub`, `p`, `steps`, `bullets`, `tip`, `warn`, `fig`, `table`, `gloss`).
+   Update the edition date in `build.py`.
+5. Build: `python3 build.py && node pdf.cjs && python3 pages.py && python3 build.py final && node pdf.cjs`.
+   The second pass fills the page numbers in the contents. Copy `manual.pdf` to `docs/admin-manual.pdf`.

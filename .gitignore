@@ -4,3 +4,10 @@ dist
 .env.local
 .wrangler/
 public/library/index.json
+docs/manual/img/
+docs/manual/screenshots/shots/
+docs/manual/manual.html
+docs/manual/manual.pdf
+docs/manual/pages.json
+docs/manual/__pycache__/
+docs/manual/screenshots/tour/
