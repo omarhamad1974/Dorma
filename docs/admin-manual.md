@@ -2,11 +2,11 @@
 
 The studio is at **/#admin** on the site (for example `https://omarhamad1974.github.io/Dorma/#admin`). Sign in with your editor account.
 
-An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is kept as `admin-manual.pdf` in the project files; its sources are in `docs/manual/`.
+An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 29 November 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
 
 ## Signing in and getting around
 
-- Open the site with `#admin` at the end, type your editor **email** and **password** and press **Sign in**. Only editor accounts (added in Supabase) can open the studio; other accounts see *This account isn't an editor*.
+- Open the site with `#admin` at the end, type your editor **email** and **password** and press **Sign in**. Only people on the studio's team can open it (the owner adds them under **Team → People**); other accounts see *This account isn't an editor*. Each person sees only the tabs their role allows.
 - The side menu shows **Signed in as …** and **Sign out** at the bottom, and **Dark mode / Light mode** for the studio (this browser only).
 - **View site** (top bar) goes back to the public site, on the page you came from. When you are signed in, the site header can show a small **Studio** button that only you see: switch it on under **Design → Site and titles → Brand and header** and Publish.
 - **＋ New…** (top bar) adds a page, section, flow, modal or post from any tab.
@@ -182,7 +182,7 @@ A presentation is a small website made for one client or lead: a **proposal**, a
 - **Request a Quote** on a proposal sends the message to **Inbox**, marked *Proposal* with the client's name and a link back to the proposal.
 - **Languages:** same as the site, English only, Arabic only, or both with a switch, and which language it opens in.
 - **Duplicate for another client** copies the services, texts and work, clears the client and switches the copy off so you can tune it first.
-- Proposals save as soon as you change them (no Publish needed) and are kept in their own database table, never in the public site settings, so nobody can list your clients. The **service pages they show follow the published site**: improve a service page and publish, and every proposal shows the update.
+- Presentations save as soon as you change them (no Publish needed) and are kept in their own database table, never in the public site settings, so nobody can list your clients. The **service pages they show follow the published site**: improve a service page and publish, and every presentation shows the update.
 
 ### Inbox (Inbox)
 Messages people send from the site's forms: the **Contact form** section, the **Quote request form** on service pages and catalogs, the **Request a Quote** modal, and Request a Quote on client proposals.
@@ -331,14 +331,14 @@ These need a code change or a change in GitHub or Supabase. Ask for them as a ne
 
 - **New kinds of things**: new section types, new background effects, new animations, new modal types, new flow behaviours, new fonts beyond the lists offered.
 - **The studio itself**: its tabs, fields and layout.
-- **Who can edit**: editor accounts are added in Supabase, not in the studio.
+- **Areas of a role**: people and roles are managed in the studio (Team), but the list of areas a role can have is fixed; a new area needs a code change.
 - **Library files on GitHub**: adding files to the `public/library/` folders, creating a folder for files you upload on GitHub, and deleting files is done on GitHub (categories themselves are edited in the studio: Library → Edit categories) (the studio opens the right GitHub page for you). The site redeploys in about two minutes, then press **Check GitHub for new files**. GitHub takes up to 25 MB per file.
-- **Email alerts** for new messages or proposal opens: they need an email service (for example a free Resend account) and a small server function. Until then, check the Inbox and Proposals badges in the studio.
+- **Email alerts** for new messages or presentation opens: they need an email service (for example a free Resend account) and a small server function. Until then, check the Inbox and Clients badges in the studio.
 - **Translation**: the studio's **AI** button can draft the Arabic (or the English) for you, but it is a suggestion: read it, fix it, and press **Use this** only when it's right.
 - **The Gemini key and AI limits**: the key is a secret in Supabase (Edge Functions → Secrets), and the daily limit per editor is a Supabase setting (`AI_DAILY_LIMIT`), not a studio field.
 - **The real logo SVG**: upload it under Design → Logo once you have it. Until then the PNG is used, and the loader's **Draw** animation needs an SVG.
 - **Hosting, domain and Supabase plan**: the site runs on GitHub Pages and the free Supabase plan. The daily keep-alive stops Supabase from pausing; if it ever does pause (for example the GitHub job was off for a week), restore it in the Supabase dashboard.
-- **Posting to social media**: the Social tab writes posts and pictures for you, but it does not post them. You copy the text, save the picture and post it yourself on LinkedIn, Facebook or Instagram.
+- **Posting to social media**: the Social tab writes posts and makes pictures and videos for you, but it does not post them. You copy the text, save the picture and post it yourself on LinkedIn, Facebook or Instagram.
 
 ---
 
