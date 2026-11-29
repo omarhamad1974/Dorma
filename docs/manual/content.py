@@ -74,7 +74,7 @@ table([
   ["Flows and modals", "Flows, Modals, Icons"],
   ["Library", "Library, Missing images, Find photos"],
   ["Social", "Create posts, Calendar, Video maker, Post pictures, Saved, Social settings"],
-  ["Site care", "Health check, Backups"],
+  ["Site care", "Health check, Search and sharing, Backups"],
   ["Team (owner only)", "People, Roles, Change log"],
 ], head=["Tab", "Sub-tabs"])
 tip("Most settings follow one chain: <b>Global style → the item → one slide or one item</b>. Leave a field empty (or set it to <i>Global</i>) to follow the level above. Pick <i>Custom</i> to give one thing its own look.")
@@ -806,7 +806,7 @@ fig("47-socialsettings", "Tone, template, hashtags and call to action per platfo
 p("Platforms on or off, tone and template per platform, call to action, hashtags, carousel slides, the weekly rhythm, and the site address posts link back to (change it when the site gets its own domain). The plan is saved for editors only and never published.")
 
 # ------------------------------------------------------------------ 14 SITE CARE
-ch("Site care", "Keeping the site healthy, backed up and awake.")
+ch("Site care", "Keeping the site healthy, findable, backed up and awake.")
 sec("Health check")
 where("Site care → Health check")
 fig("48-health", "Site connection and backups, at the top of the Health check.")
@@ -820,6 +820,28 @@ bullets([
   "The tiles count <b>Broken</b> (visitors hit a problem), <b>To fix</b> and <b>Good to know</b>; tap one to see only that level. <b>Show ignored</b> brings hidden rows back.",
   "Checks: broken links and buttons, missing pictures, alt text, Arabic text, pages nobody can reach, large files (over 1.5 MB), settings, hidden things, unused library items, and <b>Check outside links</b>.",
 ])
+sec("Search and sharing (static pages)")
+where("Site care → Search and sharing")
+p("After every Publish the site is also saved as <b>ready-made static pages</b>: one per page, per published blog post and per language (Arabic pages are at <code>…/Dorma/ar/…</code>), plus a <b>sitemap</b> for search engines and a <b>copy of the content</b>. Visitors still see each Publish straight away; the static pages follow a few minutes later. They give each page its own address, title, text and picture in Google and in shared links (WhatsApp, LinkedIn, X), open even without JavaScript, and keep the site showing its real content if the database is slow or paused.")
+fig("p-seo-status", "Whether the static pages show your last Publish.", ["<b>Update now</b>: start a build straight away.", "<b>Builds on GitHub</b>: every build and its result."])
+bullets([
+  "<b>Up to date</b> means the static pages show your last Publish. <b>Waiting for the next build</b> means a newer Publish is on its way: a check runs every 15 minutes and builds when there is something new, or when a blog post's <b>Show from</b> or <b>Hide after</b> time has passed.",
+  "<b>Update now</b> starts a build at once (about 3 minutes). It needs a one-time setup, shown when you press it the first time: a GitHub token saved in Supabase as <code>DORMA_GITHUB_TOKEN</code>. Without it nothing is missing, it just waits for the 15-minute check.",
+  "If a build ever fails, the site goes out without static pages and works exactly as before. GitHub emails the owner.",
+])
+fig("p-seo-settings", "Settings for the whole site.", w=90)
+bullets([
+  "<b>Build static pages after every Publish</b> and <b>Keep a copy of the content with the site</b>: both on by default.",
+  "<b>Site address</b>: change it only if the site moves to its own domain.",
+  "<b>Site description</b> and <b>Share picture</b>: used for the home page and for any page without its own.",
+])
+fig("p-seo-pages", "One page: how it looks in a search result, and its own settings.", w=90)
+bullets([
+  "Every page and published blog post, with <b>In search</b> or <b>Not in search</b> and why. Pages nothing on the site opens (old versions, for example) are left out automatically.",
+  "<b>Search engines</b>: Automatic, Always include or Leave out. <b>Description</b> (empty: the page's first paragraph) and <b>Share picture</b> (empty: its first picture), in English and Arabic.",
+  "Client presentations and client sign-ins are never built or listed: they stay private.",
+])
+tip("Changes here go live with <b>Publish</b>, like everything else, and reach the static pages with the next build.")
 sec("Backups and versions")
 where("Site care → Backups")
 fig("49-backups", "Backup file and version history.", [
@@ -890,7 +912,7 @@ bullets([
   "<b>Library files on GitHub</b>: adding files to <code>public/library/</code>, new category folders and deleting files is done on GitHub (the studio opens the right page). GitHub takes up to 25 MB per file.",
   "<b>Email alerts</b> for new messages or presentation opens: they need an email service and a small server function. Until then, watch the Inbox and Clients badges.",
   "<b>The Gemini key and AI limits</b>: the key is a Supabase secret; the daily limit per editor is a Supabase setting (<code>AI_DAILY_LIMIT</code>).",
-  "<b>Hosting, domain and Supabase plan</b>: the site runs on GitHub Pages and the free Supabase plan. If Supabase ever pauses, restore it in the Supabase dashboard.",
+  "<b>Hosting, domain and Supabase plan</b>: the site runs on GitHub Pages and the free Supabase plan. If Supabase ever pauses, restore it in the Supabase dashboard. GitHub turns scheduled jobs (the keep-alive and the 15-minute static-pages check) off after 60 days without changes to the repository: open Actions on GitHub and press <b>Enable workflow</b>.",
   "<b>Posting to social media</b>: the Social tab prepares posts, pictures and videos; you post them yourself.",
 ])
 

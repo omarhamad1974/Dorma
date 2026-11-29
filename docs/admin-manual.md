@@ -43,7 +43,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 | **Flows and modals** | Flows, Modals, Icons |
 | **Library** | Library, Missing images, Find photos |
 | **Social** | Create posts, Calendar, Social settings |
-| **Site care** | Health check, Backups |
+| **Site care** | Health check, Search and sharing, Backups |
 | **Team** (owner only) | People, Roles, Change log |
 
 Someone with a limited role sees only the tabs their role allows (see *Team, roles and change log*).
@@ -328,6 +328,14 @@ Hand parts of the studio to other people, each with exactly the rights they need
 - **Send for approval:** someone who can edit but not publish sees **Send for approval** instead of Publish. You get a number on **Team → Change log**, look at the changes (Preview draft, What changed) and Publish them yourself.
 - **Change log:** who changed which areas and when (one line per person per 15 minutes of editing), publishes, and requests. Before each round of edits by someone else, a copy of the draft is saved, so **Undo** on their line puts the draft back to just before (a safety copy of the current draft is kept first, in Site care → Backups).
 
+**Search and sharing** (Site care → Search and sharing) looks after the **static pages**. After every Publish the site is also saved as ready-made pages: one per page, per published blog post and per language (Arabic pages are at `…/Dorma/ar/…`), plus `sitemap.xml`, `robots.txt` and a copy of the content. Visitors still see each Publish straight away; the static pages follow a few minutes later. They give each page its own address, title, text and picture in Google and in shared links (WhatsApp, LinkedIn, X), open without JavaScript, and keep the site showing its real content if the database is slow or paused.
+- **Static pages**: **Up to date** (they show your last Publish) or **Waiting for the next build**, when they were last built, how many pages and how many in search, and the latest GitHub build. A check runs every 15 minutes and builds when there was a Publish, or when a blog post's **Show from** or **Hide after** time has passed. **Update now** starts a build at once (about 3 minutes); it needs a one-time setup shown the first time you press it: a fine-grained GitHub token (only the Dorma repository, Actions: Read and write) saved in Supabase → Edge Functions → Secrets as `DORMA_GITHUB_TOKEN`. Without it nothing is missing, it waits for the 15-minute check. **Builds on GitHub** and **Sitemap** open those.
+- If a build fails, the site goes out without static pages and works exactly as before.
+- **Settings**: **Build static pages after every Publish** and **Keep a copy of the content with the site** (both on), the **Site address** (change it only if the site moves to its own domain), and the **Site description** and **Share picture** used for the home page and any page without its own.
+- **Pages in search and sharing**: every page and published blog post with **In search** or **Not in search** and why, and a preview of its search result. Pages nothing on the site opens (old versions, for example) are left out automatically. Per page: **Search engines** (Automatic, Always include, Leave out), **Description** (empty: the first paragraph) and **Share picture** (empty: its first picture), in English and Arabic.
+- Client presentations (`#for/…`) and client sign-ins (`#client`) are never built or listed.
+- Changes here go live with **Publish** and reach the static pages with the next build.
+
 ---
 
 ## 2. What you cannot edit in the studio
@@ -342,7 +350,7 @@ These need a code change or a change in GitHub or Supabase. Ask for them as a ne
 - **Translation**: the studio's **AI** button can draft the Arabic (or the English) for you, but it is a suggestion: read it, fix it, and press **Use this** only when it's right.
 - **The Gemini key and AI limits**: the key is a secret in Supabase (Edge Functions → Secrets), and the daily limit per editor is a Supabase setting (`AI_DAILY_LIMIT`), not a studio field.
 - **The real logo SVG**: upload it under Design → Logo once you have it. Until then the PNG is used, and the loader's **Draw** animation needs an SVG.
-- **Hosting, domain and Supabase plan**: the site runs on GitHub Pages and the free Supabase plan. The daily keep-alive stops Supabase from pausing; if it ever does pause (for example the GitHub job was off for a week), restore it in the Supabase dashboard.
+- **Hosting, domain and Supabase plan**: the site runs on GitHub Pages and the free Supabase plan. GitHub turns scheduled jobs (the keep-alive and the 15-minute static-pages check) off after 60 days without changes to the repository; if Search and sharing says builds have stopped, open Actions on GitHub and press **Enable workflow**. The daily keep-alive stops Supabase from pausing; if it ever does pause (for example the GitHub job was off for a week), restore it in the Supabase dashboard.
 - **Posting to social media**: the Social tab writes posts and makes pictures and videos for you, but it does not post them. You copy the text, save the picture and post it yourself on LinkedIn, Facebook or Instagram.
 
 ---

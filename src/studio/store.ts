@@ -35,6 +35,10 @@ export const Store = {
   live: null as Config,
   draft: null as Config,
   liveAt: 0,
+  /** True while visitors see the copy shipped with the site (Supabase was slow or unreachable). */
+  fromCopy: false,
+  /** The last rebuild request after a Publish (studio → Site care → Search and sharing). */
+  rebuild: null as null | { at: number; reply: { ok: boolean; code?: string; message?: string } },
   draftAt: 0,
   saving: false,
   queued: false,
@@ -77,6 +81,46 @@ async function checkEditor(): Promise<void> {
 /** May the signed-in account do this? (offline: yes) */
 export const allowed = (area: string, need: string): boolean => Store.mode === 'local' || (!!Store.perms && ['none', 'view', 'edit', 'publish'].indexOf(Store.perms[area] || 'none') >= ['none', 'view', 'edit', 'publish'].indexOf(need) && need !== 'none');
 
+/* ---------- the copy of the published site that ships with it (site-data.json) ----------
+   Written by the pre-render step after every Publish (scripts/prerender.mjs). Visitors start from it when Supabase is
+   slow or unreachable, so the site still opens with its real content if the database is paused or down.
+   Studio → Site care → Search and sharing → "Keep a copy of the content with the site". */
+interface Baked { config: Config; updated_at: string }
+async function bakedCopy(): Promise<Baked | null> {
+  try {
+    const r = await fetch(new URL('site-data.json', document.baseURI).href, { cache: 'no-cache' });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return d && d.config && typeof d.config === 'object' ? d : null;
+  } catch { return null; }
+}
+const LIVE_WAIT = 1500; // ms to wait for Supabase once the copy is here
+type LiveRow = { config: Config; updated_at: string } | null;
+async function loadLive(sb: SupabaseClient, signedIn: boolean): Promise<void> {
+  const liveP: Promise<LiveRow> = Promise.resolve(sb.from('site_config').select('config, updated_at').eq('id', 'live').maybeSingle())
+    .then(({ data, error }) => (error || !data ? null : (data as LiveRow)), () => null);
+  const use = (row: { config: Config; updated_at: string }) => { Store.live = normalize(row.config); Store.liveAt = Date.parse(row.updated_at) || 0; };
+  if (signedIn) { // the studio compares against the database itself
+    const row = await liveP;
+    if (row) { use(row); return; }
+    const b = await bakedCopy(); Store.live = normalize(b ? b.config : null); Store.liveAt = b ? Date.parse(b.updated_at) || 0 : 0; return;
+  }
+  const bakedP = bakedCopy();
+  const first = await Promise.race([liveP.then((r) => ({ k: 'live' as const, r })), bakedP.then((b) => ({ k: 'baked' as const, b }))]);
+  if (first.k === 'live' && first.r) { use(first.r); return; }
+  const baked = first.k === 'baked' ? first.b : await bakedP;
+  if (!baked) { const r = first.k === 'live' ? null : await liveP; Store.live = normalize(r ? r.config : null); Store.liveAt = r ? Date.parse(r.updated_at) || 0 : 0; return; }
+  const soon = await Promise.race([liveP, new Promise<'late'>((res) => setTimeout(() => res('late'), LIVE_WAIT))]);
+  if (soon && soon !== 'late') { use(soon); return; }
+  use(baked); Store.fromCopy = true;
+  if (soon === 'late') void liveP.then((row) => { // Supabase answered late: take a newer Publish, and show it if the visitor hasn't started reading
+    if (!row || Date.parse(row.updated_at) === Store.liveAt) return;
+    use(row); Store.fromCopy = false;
+    const h = location.hash.slice(1);
+    if (scrollY < 40 && !document.querySelector('#modalRoot .panel') && h !== 'admin' && !/^(for|client)(\/|$)/.test(h)) route();
+  });
+}
+
 /** Loads the live config. Returns once the first version is known (or the starter template on failure). */
 export async function initStore(): Promise<void> {
   if (!online()) {
@@ -86,13 +130,9 @@ export async function initStore(): Promise<void> {
   }
   Store.mode = 'db';
   const sb = db();
-  const [{ data: s }, live] = await Promise.all([
-    sb.auth.getSession(),
-    sb.from('site_config').select('config, updated_at').eq('id', 'live').maybeSingle(),
-  ]);
+  const { data: s } = await sb.auth.getSession();
   Store.session = s.session;
-  Store.live = normalize(live.data?.config);
-  Store.liveAt = live.data ? Date.parse(live.data.updated_at) : 0;
+  await loadLive(sb, !!s.session);
   await checkEditor();
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') { Store.session = session; return; }
@@ -164,7 +204,9 @@ export async function publishDraft(): Promise<boolean> {
       const { error } = await db().rpc('publish_draft');
       if (error) throw error;
     } else LS.set('dorma.live', Store.draft);
-    Store.live = clone(Store.draft); Store.liveAt = Date.now(); setStatus('published'); return true;
+    Store.live = clone(Store.draft); Store.liveAt = Date.now(); setStatus('published');
+    if (Store.mode === 'db') void requestRebuild().then((r) => { Store.rebuild = { at: Date.now(), reply: r }; });
+    return true;
   } catch (e) {
     const m = (e as Error)?.message || '';
     setStatus('error', refusalText(m) || "Couldn't publish. " + m); return false;
@@ -612,6 +654,19 @@ export async function deleteEnquiries(ids: string[], where: 'db' | 'local'): Pro
 /* ---------- edge functions (studio → Write with AI) ----------
    Calls a Supabase edge function as the signed-in editor. Always resolves: app-level problems come back as
    { ok: false, code, message } so the studio can explain them in plain words. */
+/* ---------- static pages (studio → Site care → Search and sharing) ----------
+   After a Publish the studio asks the "rebuild" edge function to start the GitHub build that pre-renders the pages.
+   Without its GitHub token that call says "setup", and the scheduled check picks the Publish up within 15 minutes. */
+export async function requestRebuild(action: 'run' | 'status' = 'run'): Promise<FnReply> {
+  if (Store.mode !== 'db' || !Store.session) return { ok: false, code: 'offline', message: 'Static pages are built for the online site only.' };
+  try {
+    const { data, error } = await db().functions.invoke('rebuild', { body: { action } });
+    if (!error) return (data as FnReply) || { ok: false, code: 'empty', message: 'No answer came back.' };
+    const status = (error as { context?: Response }).context?.status;
+    if (status === 404) return { ok: false, code: 'not_deployed', message: 'The rebuild service is not on Supabase yet. It is added by the next merge to main.' };
+    return { ok: false, code: 'unreachable', message: "Couldn't reach the rebuild service." };
+  } catch { return { ok: false, code: 'unreachable', message: "Couldn't reach the rebuild service." }; }
+}
 export interface FnReply { ok: boolean; code?: string; message?: string; [k: string]: unknown }
 export async function callFunction(name: string, body: Record<string, unknown>): Promise<FnReply> {
   if (Store.mode !== 'db') return { ok: false, code: 'offline', message: 'AI writing needs the online studio (this copy saves in the browser only).' };
@@ -731,8 +786,12 @@ export const isMediaUrl = (u: unknown): u is string =>
   typeof u === 'string' && online() && u.startsWith(`${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/`);
 
 /* ================= ROUTER ================= */
+/* A pre-rendered page (about/index.html, ar/about/index.html…) says which page it is on <html data-route>.
+   Without a "#…" in the address, that is the page to show; links inside the site keep using "#…". */
+const START_PATH = typeof location !== 'undefined' ? location.pathname : '';
+export const staticRoute = (): string => (location.pathname === START_PATH && document.documentElement.dataset.route) || '';
 export function route(): void {
-  const id = (location.hash || '').slice(1);
+  const id = (location.hash || '').slice(1) || staticRoute();
   if (id === 'admin') { Site.preview = false; void renderAdmin(); return; }
   if (/^for\//.test(id)) { leaveStudioText(); void renderProposal(id); return; }
   if (id === 'client' || /^client\//.test(id)) { leaveStudioText(); renderClientPortal(id); return; }
