@@ -48,6 +48,24 @@ export function leaveStudioText() {
   delete r.dataset.studioText; r.classList.remove('studio-big'); r.style.removeProperty('font-size');
 }
 
+/* ---------- Main and Advanced ----------
+   Settings most editors seldom change sit in a closed "Advanced" box at the end of their group (and rarely used groups in an
+   "Advanced groups" box at the end of a tab). The toolbar's Advanced switch opens them everywhere; the choice is kept in this browser. */
+export const ADV_KEY = 'dorma.adv';
+export const advOn = () => read(ADV_KEY, false) === true;
+/** Short summary for an Advanced box: how many settings and the first few names. */
+export function advSummary(labels, max = 3) {
+  const l = labels.map(x => String(x || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if (!l.length) return 'Advanced';
+  const shown = l.slice(0, max).join(', ');
+  return 'Advanced · ' + l.length + (l.length === 1 ? ' setting: ' : ' settings: ') + shown + (l.length > max ? '…' : '');
+}
+export function setAdv(on) {
+  write(ADV_KEY, !!on);
+  document.querySelectorAll('details.adv,details.adv-groups').forEach(d => { d.open = !!on; });
+  document.dispatchEvent(new CustomEvent('studio-adv', { detail: !!on }));
+}
+
 /* ---------- folding groups ---------- */
 export const FOLD_KEY = 'dorma.fold';
 /** Groups most editors seldom open: they start folded until opened once. */
@@ -152,6 +170,7 @@ const IC = {
   find: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg>',
   open: '<svg viewBox="0 0 24 24"><path d="M7 9l5 5 5-5M7 4h10M7 20h10"/></svg>',
   close: '<svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5M7 4h10M7 20h10"/></svg>',
+  adv: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
 };
 
 function flash(el) { el.classList.remove('find-hit'); void el.offsetWidth; el.classList.add('find-hit'); setTimeout(() => el.classList.remove('find-hit'), 1800); }
@@ -220,7 +239,11 @@ export function comfortTools({ body, panel }) {
   findBtn.addEventListener('click', () => { const b = findBox(body(), panel(), all); if (openPop(findBtn, b.el, 'pop-find')) b.input.focus(); });
   sizeBtn.addEventListener('click', () => openPop(sizeBtn, textBox(syncSize), 'pop-text'));
   syncSize();
-  wrap.append(findBtn,
+  const advBtn = h('button', { type: 'button', class: 'tl tl-adv', role: 'switch', title: 'Show or hide the advanced settings in every group' });
+  const syncAdv = () => { const on = advOn(); advBtn.setAttribute('aria-checked', on ? 'true' : 'false'); advBtn.classList.toggle('on', on); advBtn.innerHTML = IC.adv + '<span>' + (on ? 'Advanced shown' : 'Advanced') + '</span>'; };
+  advBtn.addEventListener('click', () => { setAdv(!advOn()); syncAdv(); });
+  syncAdv();
+  wrap.append(findBtn, advBtn,
     h('button', { type: 'button', class: 'tl tl-wide', title: 'Open every group on this tab', html: IC.open + '<span>Open all</span>', onclick: () => all(false) }),
     h('button', { type: 'button', class: 'tl tl-wide', title: 'Close every group and item on this tab', html: IC.close + '<span>Close all</span>', onclick: () => all(true) }),
     h('span', { class: 'tl-sizes', role: 'group', 'aria-label': 'Studio text size' },
