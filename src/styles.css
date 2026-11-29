@@ -1038,6 +1038,27 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .cat-new select.need{border-color:var(--bad);box-shadow:0 0 0 2px rgba(255,107,107,.3)}
 .cat-row{flex-direction:row!important;align-items:flex-end;gap:10px;flex-wrap:wrap}
 .cat-row > .mono{padding-bottom:9px;font-size:.7rem;color:var(--muted)}
+.cat-strip .chip.is-hidden{opacity:.5;border-style:dashed}
+.cat-strip .cat-edit{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--fg)}
+.cat-strip .cat-edit svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
+/* Library › Edit categories */
+.cat-ed-slot:empty{display:none}
+.cat-ed{display:flex;flex-direction:column;gap:12px}
+.cat-ed-top:empty{display:none}
+.cat-ed-list{display:flex;flex-direction:column;gap:8px}
+.cat-ed-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--faint);border-radius:10px;background:var(--glass)}
+.cat-ed-row.is-hidden .cat-ed-name{opacity:.55}
+.cat-ed-row .handle{align-self:center;cursor:grab;width:16px;height:16px;color:var(--muted)}
+.cat-ed-row .handle svg{width:16px;height:16px;fill:currentColor}
+.cat-ed-name{flex:1 1 220px;min-width:0}
+.cat-ed-meta{display:flex;flex-direction:column;gap:2px;font-size:.72rem;color:var(--muted);padding-bottom:6px;min-width:110px}
+.cat-ed-meta code{font-size:.72rem;opacity:.8}
+.cat-ed-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cat-ed-btns .btn.icon{padding:6px 8px}
+.cat-ed-btns .btn svg{width:14px;height:14px}
+.cat-ed-add{display:flex;gap:10px;flex-wrap:wrap}
+.cat-ed-add input{flex:1 1 220px;padding:8px 11px;border-radius:7px;border:1px solid var(--faint);background:rgba(0,0,0,.25);color:var(--fg);font:inherit;font-size:.86rem}
+@media (max-width:640px){ .cat-ed-row{align-items:stretch} .cat-ed-meta{padding-bottom:0} }
 /* missing images dashboard */
 .miss-list{display:flex;flex-direction:column;gap:18px}
 .miss-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px;padding:14px 0;border-top:1px solid var(--faint)}

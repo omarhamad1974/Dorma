@@ -155,6 +155,9 @@ const STARTER = {
   uploads: { optimize:true, maxSide:2400, quality:0.85, format:"webp", keepPng:true },
   /* GitHub files deleted from the Library (or copied to Supabase under a new name), so Check GitHub doesn't add them back. */
   libIgnore: [],
+  /* Library categories removed in the studio: { oldId: id its things moved to, or "" }, so Check GitHub doesn't bring
+     a removed category back from its folder and puts new files from that folder in the right place (libcats.js). */
+  catMoved: {},
   /* Studio › Site care › Backups: how many versions (publishes and snapshots) the database keeps; pinned ones are extra. */
   backups: { keep: 30 },
   /* Studio › Site care › Health check: problems the editor chose to ignore (by id), and the big-file warning size. */
@@ -349,7 +352,7 @@ function migrateLogos(cfg,saved){
   const LD=cfg.loader; if (LD&&LD.image){ adopt(LD.image,"Loader logo","loader"); LD.image=""; }
 }
 /* ================= LIBRARY CATEGORIES =================
-   Every image, video, scene and article belongs to a category the admin manages (Library › Categories).
+   Every image, video, scene and article belongs to a category the admin manages (Library › Edit categories, catpanel.js).
    An item without one goes to its GitHub folder, or a sensible default for its kind; a category an item names
    but the list lacks is added back, so nothing is ever lost or left uncategorised. */
 const KIND_CATEGORY={ image:"content", video:"content", scene:"backgrounds", article:"articles", pdf:"documents", audio:"music" };

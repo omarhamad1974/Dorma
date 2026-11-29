@@ -184,6 +184,13 @@ Messages people send from the site's forms: the **Contact form** section, the **
 
 ### Library (Library)
 - All pictures, videos, articles and generated scenes, sorted into **categories** (a category is required).
+- **Edit categories** (the last button on the category strip, at the top of the Library) opens the category editor right there. No GitHub step is needed for any of it:
+  - **Add**: type a name and press **Add category** (or Enter). It works straight away for uploads, links, Find photos and moving pictures. A GitHub folder is only needed if you add files to it on GitHub (Add files on GitHub → Create folder).
+  - **Rename**: change the English name, and the Arabic beside it when the site has Arabic. Only the name people see changes. The grey id under the name (also its GitHub folder) never changes, so every picture already on the site keeps working.
+  - **Reorder**: drag the dots on the left, or use the up and down arrows. The strip, menus and pickers follow this order.
+  - **Hide**: **Shown / Hidden** tucks a category away from the strip, the category menus and the image pickers. Its pictures stay where they are used on the site. Tick **Show hidden** to see hidden categories on the strip again.
+  - **Remove**: an empty category goes after you confirm. One with pictures, posts or settings in it asks where they should go, moves them, then removes it. **Undo remove …** at the top of the editor puts it back with everything that was in it (until you reload the studio; after that, Site care → Backups has your earlier versions). Files still in its old GitHub folder keep showing, and new files found there go to the category you moved things to.
+  - Changes are part of the draft like everything else: press **Publish** to make them live.
 - The Library always opens **newest first** (most recently uploaded, linked or added from Find photos at the top). Other orders (Library order, oldest, name, size, category, duplicates) are in the **Sort** menu for that visit.
 - Per item: name, tags, alt text, focus point, colour overlay, hide from library.
 - **PDFs:** upload them with **Quick upload** (PDFs aren't changed or compressed), add one with **Add by link** (type *PDF*), or put them in a GitHub library folder. The **PDFs** filter shows them; each tile shows *PDF · pages · size*. A PDF can have an optional **cover picture** (shown on its tile in proposals instead of the PDF icon) and a **title and short line** clients see. The page count is read from the file. Use PDFs in proposal **References** and in buttons (*Open a document*).
@@ -255,7 +262,7 @@ These need a code change or a change in GitHub or Supabase. Ask for them as a ne
 - **New kinds of things**: new section types, new background effects, new animations, new modal types, new flow behaviours, new fonts beyond the lists offered.
 - **The studio itself**: its tabs, fields and layout.
 - **Who can edit**: editor accounts are added in Supabase, not in the studio.
-- **Library files on GitHub**: adding files to the `public/library/` folders, creating a new category folder, and deleting files is done on GitHub (the studio opens the right GitHub page for you). The site redeploys in about two minutes, then press **Check GitHub for new files**. GitHub takes up to 25 MB per file.
+- **Library files on GitHub**: adding files to the `public/library/` folders, creating a folder for files you upload on GitHub, and deleting files is done on GitHub (categories themselves are edited in the studio: Library → Edit categories) (the studio opens the right GitHub page for you). The site redeploys in about two minutes, then press **Check GitHub for new files**. GitHub takes up to 25 MB per file.
 - **Email alerts** for new messages or proposal opens: they need an email service (for example a free Resend account) and a small server function. Until then, check the Inbox and Proposals badges in the studio.
 - **Translation**: the studio's **AI** button can draft the Arabic (or the English) for you, but it is a suggestion: read it, fix it, and press **Use this** only when it's right.
 - **The Gemini key and AI limits**: the key is a secret in Supabase (Edge Functions → Secrets), and the daily limit per editor is a Supabase setting (`AI_DAILY_LIMIT`), not a studio field.
