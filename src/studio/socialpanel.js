@@ -398,4 +398,4 @@ function panelSocialSet(body){
   });
 }
 
-export { panelSocial, panelSocialCal, panelSocialSet, PLAT_IC };
+export { panelSocial, panelSocialCal, panelSocialSet, PLAT_IC, sField, sBi, copyText, saveNote, withSocial, langs, LANG_NAME, dayName };

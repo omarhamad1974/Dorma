@@ -1,0 +1,449 @@
+/* ================= STUDIO › SOCIAL › VIDEO MAKER, POST PICTURES, SAVED =================
+   Video maker: a short video from a few services (one slide each), the logo opening, a closing message and music
+   uploaded to the Library, drawn and recorded in this browser and saved to the Library.
+   Post pictures: one design turned into a picture for each network at its size, with a template and logo spot per
+   network, the site's or other colours, and captions written from the site or with AI.
+   Saved: every finished video and picture, to open again, download, copy its caption or plan in the calendar.
+   The settings and the archive are kept in the social plan (editors only, never published). */
+import { h, esc, plain, mediaItem, mediaUrl } from './core';
+import { Store, Social, scheduleSocialSave } from './store';
+import { ensureCategory } from './data';
+import { IC, card, toast, openPanel, mediaPicker, confirmInline, assetsApi, touch, mediaThumb } from './admin';
+import { copyText, saveNote, withSocial, LANG_NAME, PLAT_IC } from './socialpanel';
+import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, socialSources, buildCaption, newEntry, nextRhythmDate } from './social';
+import { aiButton } from './ai';
+import { VIDEO_SIZES, VIDEO_LAYOUTS, LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, LIMITS, styleColors, makerSources,
+  normalizeMaker, normalizeVideo, normalizePost, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
+import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, canvasBlob, drawCard } from './makerart';
+import './maker.css';
+
+const MAX_BYTES = 25*1024*1024;
+const save = () => scheduleSocialSave();
+const SS = () => Social.data;
+const MK = () => { const S=SS(); if (!S.maker||!S.maker._ok){ S.maker=normalizeMaker(S.maker); Object.defineProperty(S.maker,"_ok",{value:true,enumerable:false}); } return S.maker; };
+const siteLangs = () => { const l=Store.draft&&Store.draft.site.languages; return l==="ar"?["ar"]:l==="both"?["en","ar"]:["en"]; };
+const fmtS = s => (Math.round(s*10)/10).toFixed(1).replace(/\.0$/,"")+" s";
+const debounce = (fn,ms) => { let t=0; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
+const audioItems = D => (D.media||[]).filter(m=>m&&m.kind==="audio"&&!m.hidden&&mediaUrl(m));
+
+/* ---------- small fields ---------- */
+let fid=0;
+function choice(obj,key,label,options,{onChange=()=>{},hint=""}={}){
+  const id="mk-"+(++fid), s=h("select",{id});
+  options.forEach(([v,l])=>s.append(h("option",{value:String(v),text:l,selected:String(obj[key])===String(v)})));
+  s.addEventListener("change",()=>{ const o=options.find(x=>String(x[0])===s.value); obj[key]=o?o[0]:s.value; save(); onChange(obj[key]); });
+  return h("div",{class:"field"},h("label",{for:id,text:label}),s,hint?h("span",{class:"hint",text:hint}):null);
+}
+function chips(obj,key,options,onChange=()=>{}){
+  const box=h("div",{class:"chips"}), draw=()=>{ box.textContent=""; options.forEach(([v,l,title])=>box.append(h("button",{type:"button",class:"chip"+(obj[key]===v?" on":""),"aria-pressed":String(obj[key]===v),title:title||null,text:l,onclick:()=>{ obj[key]=v; save(); draw(); onChange(v); }}))); };
+  draw(); return box;
+}
+function slider(obj,key,label,{min,max,step=.1,unit="",onChange=()=>{},hint="",fmt=v=>v+unit}){
+  const id="mk-"+(++fid), out=h("output",{class:"mono",for:id,text:fmt(+obj[key])});
+  const r=h("input",{id,type:"range",min,max,step,value:obj[key]});
+  r.addEventListener("input",()=>{ obj[key]=+r.value; out.textContent=fmt(+r.value); save(); onChange(+r.value); });
+  return h("div",{class:"field"},h("label",{for:id},label+" ",out),r,hint?h("span",{class:"hint",text:hint}):null);
+}
+/** A text box for one language of an {en,ar} value, with the AI button. */
+function line(obj,key,lang,label,{area=false,rows=2,placeholder="",onChange=()=>{},wide=true,ai=true,group=""}={}){
+  if (!obj[key]||typeof obj[key]!=="object") obj[key]={en:"",ar:""};
+  const id="mk-"+(++fid), el=area?h("textarea",{id,rows}):h("input",{id,type:"text"});
+  el.value=obj[key][lang]||""; if (placeholder) el.placeholder=placeholder; if (lang==="ar"){ el.dir="rtl"; el.lang="ar"; }
+  el.addEventListener("input",()=>{ obj[key][lang]=el.value; save(); onChange(); });
+  const wrap=h("div",{class:"field"+(wide?" wide":"")});
+  const lab=h("div",{class:"lab-row"},h("label",{for:id,text:label}));
+  if (ai) lab.append(aiButton({ label, group:group||"Social", kind:area?"area":"text", key, langs:[lang], root:wrap,
+    get:()=>({...obj[key]}), set:v=>{ if (v[lang]!=null){ obj[key][lang]=v[lang]; el.value=v[lang]; save(); onChange(); } }, image:()=>null }));
+  wrap.append(lab,el); return wrap;
+}
+function colourRow(obj,onChange){
+  const row=h("div",{class:"mk-colours"});
+  [["bg","Background"],["bg2","Second background"],["text","Words"],["accent","Accent"]].forEach(([k,l])=>{
+    const i=h("input",{type:"color",value:obj[k]||"#000000","aria-label":l}); i.addEventListener("input",()=>{ obj[k]=i.value; save(); onChange(); });
+    row.append(h("label",{class:"mk-col"},i,h("span",{text:l}))); });
+  return row;
+}
+function logoOptions(D){
+  const L=(D.site&&D.site.logos)||{}, opts=[["auto","Automatic: white on dark, colour on light"],["white","White logo"],["colour","Colour logo"]];
+  (L.versions||[]).forEach(v=>{ if (v&&v.id) opts.push([v.id,(v.name||"Added logo")+(v.svg?" (SVG)":"")]); });
+  return opts;
+}
+const hasSvgLogo = (D,choice) => { const L=(D.site&&D.site.logos)||{}, vs=L.versions||[];
+  const ids=choice==="auto"?[L.white,L.colour]:[choice==="white"?L.white:choice==="colour"?L.colour:choice];
+  return ids.some(id=>{ const v=vs.find(x=>x&&x.id===id); return v&&typeof v.svg==="string"&&v.svg.trim().startsWith("<"); }); };
+
+/* ---------- the Library: music and finished files ---------- */
+/** Uploads a file to the Library (Supabase Storage) and adds it as an item. Returns the item, or null. */
+async function addToLibrary(file,{kind,label,category}){
+  const api=assetsApi; if (!api){ toast("Sign in to the studio online to save to the Library."); return null; }
+  if (file.size>MAX_BYTES){ toast("The file is "+(file.size/1048576).toFixed(1)+" MB, over the Library's 25 MB limit. Make it shorter."); return null; }
+  const D=Store.draft, cat=ensureCategory(D,category||"social-media");
+  const r=await api.upload(file,label);
+  const m={ id:"m-"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), label, kind, assetId:r.id, url:r.url, category:cat, tags:["social"], alt:"", bytes:file.size, added:new Date().toISOString() };
+  D.media.push(m); touch(); return m;
+}
+function musicUpload(onDone){
+  const up=h("input",{type:"file",accept:"audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/webm,.mp3,.m4a,.aac,.wav,.ogg",hidden:true});
+  up.addEventListener("change",async()=>{ const f=up.files&&up.files[0]; up.value=""; if (!f) return;
+    try { toast("Uploading "+f.name+"…"); const label=f.name.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ").trim()||"Music";
+      const type=f.type||({mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg"})[(f.name.split(".").pop()||"").toLowerCase()]||"audio/mpeg";
+      const m=await addToLibrary(new File([f],f.name,{type}),{kind:"audio",label,category:MK().categories.music});
+      if (m){ toast("Added "+label+" to the Library (Music)."); onDone(m); } }
+    catch(e){ toast("Upload failed: "+(e&&e.message||"try again")+(/mime|type/i.test(e&&e.message||"")?". The music file types arrive with this update's database change.":"")); } });
+  return [up,h("button",{class:"btn sm",type:"button",html:IC.up+"Upload music",title:"MP3, M4A, WAV or OGG, up to 25 MB. Only music you have the right to use.",onclick:()=>up.click()})];
+}
+function download(blob,name){ const a=h("a",{href:URL.createObjectURL(blob),download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+
+/* ================= VIDEO MAKER ================= */
+const VS = { player:null, rendering:null, result:null, adding:false, q:"", cache:new Map(), audio:{ id:"", buf:null } };
+async function cachedDrawable(D,id,W,H){
+  if (!id) return null; const k=id+"@"+W+"x"+H; if (VS.cache.has(k)) return VS.cache.get(k);
+  const p=drawableFor(D,id,W,H); VS.cache.set(k,p); const r=await p; if (!r) VS.cache.delete(k); return r;
+}
+/** Everything the drawing needs for this video: sizes, timing, look, logos, pictures and words. */
+async function buildVideo(D,v,sources){
+  const [,,W,H]=VIDEO_SIZES.find(s=>s[0]===v.size)||VIDEO_SIZES[0], lang=v.lang, rtl=lang==="ar";
+  const colors=styleColors(D,v.style,v.custom);
+  await loadFontsFor(colors);
+  const logos=await loadLogos(D,v.logo,{frames:v.logoAnim==="draw",accent:colors.accent});
+  const look=lookFrom(colors,logos,v.logoSize);
+  const byKey=new Map(sources.map(s=>[s.key,s]));
+  const cards=await Promise.all(v.slides.map(async s=>{ const src=byKey.get(s.key)||{}, id=s.image||src.image||"";
+    const img=await cachedDrawable(D,id,W,H), f=focusOf(D,id);
+    return { layout:v.layout, img, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"", cta:"", rtl, logoSpot:v.logoSpot }; }));
+  const oImg=v.outro.image?await cachedDrawable(D,v.outro.image,W,H):null, of=focusOf(D,v.outro.image);
+  return { w:W, h:H, tl:videoTimeline(v), look, cards, rtl, anim:v.anim, logoAnim:v.logoAnim, intro:{ line:(v.intro.line[lang]||"").trim() },
+    outro:{ title:(v.outro.title[lang]||"").trim(), line:(v.outro.line[lang]||"").trim(), img:oImg, fx:of.fx, fy:of.fy, showLogo:v.outro.showLogo } };
+}
+async function musicBuffer(D,id){
+  if (!id) return null; if (VS.audio.id===id&&VS.audio.buf) return VS.audio.buf;
+  const m=mediaItem(D,id); if (!m||m.kind!=="audio") return null;
+  const buf=await loadAudio(mediaUrl(m)); VS.audio={ id, buf }; return buf;
+}
+
+function panelVideo(body){
+  withSocial(body,()=>{
+    const D=Store.draft, v=MK().video, sources=makerSources(D), langs=siteLangs();
+    if (!langs.includes(v.lang)) v.lang=langs[0];
+    body.append(h("p",{class:"adm-intro",text:"Make a short video from a few services: the logo opens it, each service gets a slide with its picture and title, and a closing message ends it. Music comes only from files you upload to the Library. The video is drawn in this browser and saved to the Library, ready to post."}),saveNote());
+    const left=h("div",{class:"mk-left"}), right=h("div",{class:"mk-right"});
+    body.append(h("div",{class:"mk-cols"},left,right));
+    const refresh=debounce(()=>preview(),300), redraw=()=>{ drawLeft(); refresh(); };
+
+    /* ---- the preview ---- */
+    const stage=h("div",{class:"mk-stage"}), cv=h("canvas",{class:"mk-canvas","aria-label":"Video preview"}), status=h("p",{class:"mk-status mono",role:"status"});
+    const playB=h("button",{class:"btn sm primary",type:"button",text:"▶ Play"}), scrub=h("input",{type:"range",min:0,max:1,step:.01,value:0,"aria-label":"Time"}), time=h("span",{class:"mono mk-time"});
+    stage.append(cv); right.append(card(h("span",{class:"grow"},"Preview"),stage,h("div",{class:"mk-transport"},playB,scrub,time),status));
+    playB.addEventListener("click",()=>{ const p=VS.player; if (!p) return; if (p.playing()) p.pause(); else p.play(); });
+    scrub.addEventListener("input",()=>{ VS.player&&VS.player.seek(+scrub.value); });
+    let tok=0;
+    async function preview(){
+      const my=++tok; status.textContent="Getting the pictures ready…";
+      try {
+        const R=await buildVideo(D,normalizeVideo(v),sources); if (my!==tok) return;
+        const scale=Math.min(1,720/Math.max(R.w,R.h)); cv.width=Math.round(R.w*scale); cv.height=Math.round(R.h*scale);
+        if (VS.player){ VS.player.destroy(); VS.player=null; }
+        let audio=null; if (v.music){ try { audio=await musicBuffer(D,v.music); } catch { status.textContent="The music file didn't load, so the preview is silent."; } }
+        if (my!==tok) return;
+        const off=document.createElement("canvas"); off.width=R.w; off.height=R.h;   // drawn full size, copied smaller
+        VS.player=scaledPlayer(cv,off,R,{ audio, volume:v.volume, musicStart:v.musicStart, fadeOut:v.fadeOut, onTime:t=>{ scrub.max=String(R.tl.total); scrub.value=String(t); time.textContent=fmtS(t)+" / "+fmtS(R.tl.total); playB.textContent=VS.player&&VS.player.playing()?"❚❚ Pause":"▶ Play"; } });
+        const miss=R.cards.filter(c=>!c.img).length;
+        status.textContent=[VIDEO_SIZES.find(s=>s[0]===v.size)[1].split(" · ")[0]+" · "+R.w+"×"+R.h, fmtS(R.tl.total), miss?miss+(miss===1?" slide has":" slides have")+" no picture that can go in a video (big words instead)":""].filter(Boolean).join(" · ");
+      } catch(e){ status.textContent="Couldn't draw the preview: "+(e&&e.message||"try again"); }
+    }
+
+    /* ---- the settings ---- */
+    function drawLeft(){
+      left.textContent="";
+      const lang=v.lang, tl=videoTimeline(v);
+      /* 1. services */
+      const list=h("div",{class:"mk-slides"});
+      v.slides.forEach((s,i)=>{ const src=sources.find(x=>x.key===s.key);
+        const row=h("div",{class:"mk-slide"});
+        const head=h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),h("b",{class:"grow",text:src?(src.title[lang]||src.title.en||src.title.ar):"(no longer on the site)"}),
+          h("button",{class:"x",type:"button",title:"Earlier","aria-label":"Move earlier",disabled:i===0,text:"↑",onclick:()=>{ v.slides.splice(i-1,0,v.slides.splice(i,1)[0]); save(); redraw(); }}),
+          h("button",{class:"x",type:"button",title:"Later","aria-label":"Move later",disabled:i===v.slides.length-1,text:"↓",onclick:()=>{ v.slides.splice(i+1,0,v.slides.splice(i,1)[0]); save(); redraw(); }}),
+          h("button",{class:"x",type:"button",title:"Remove","aria-label":"Remove this slide",html:IC.x,onclick:()=>{ v.slides.splice(i,1); save(); redraw(); }}));
+        const pic={ image:s.image||(src&&src.image)||"" };
+        row.append(head,h("div",{class:"fields"},
+          line(s,"title",lang,"Slide title (empty: no title)",{onChange:refresh,placeholder:src?(src.title[lang]||""):"",group:"Video slide"}),
+          h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:s.showText,onchange:e=>{ s.showText=e.target.checked; save(); redraw(); }}),"Show a line of text")),
+          s.showText?line(s,"text",lang,"Text",{area:true,rows:2,onChange:refresh,group:"Video slide"}):null,
+          h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{},()=>{ s.image=pic.image; save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Starts with the service's own picture. Pictures and generated scenes can go in a video; video clips can't yet."})),
+          v.auto?h("div",{class:"field"},h("label",{text:"Seconds for this slide"}),(()=>{ const n=h("input",{type:"number",min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,value:s.seconds,placeholder:String(v.perSlide)}); n.addEventListener("input",()=>{ s.seconds=n.value===""?"":+n.value; save(); refresh(); drawLength(); }); return n; })(),h("span",{class:"hint",text:"Empty: the same as the others."})):null));
+        list.append(row); });
+      if (!v.slides.length) list.append(h("p",{class:"hint",text:"No services yet. Add a few below (three to six read well)."}));
+      const adder=h("div",{class:"mk-add"});
+      const drawAdder=()=>{ adder.textContent=""; if (!VS.adding){ adder.append(h("button",{class:"btn primary sm",type:"button",html:IC.plus+"Add services",onclick:()=>{ VS.adding=true; drawAdder(); }})); return; }
+        const q=h("input",{type:"search",placeholder:"Search services, pages and posts",value:VS.q,"aria-label":"Search"}), box=h("div",{class:"mk-src"});
+        const fill=()=>{ box.textContent=""; const qq=VS.q.trim().toLowerCase(); let grp="";
+          sources.filter(s=>!qq||(s.title.en+" "+s.title.ar+" "+s.group).toLowerCase().includes(qq)).forEach(s=>{
+            if (s.group!==grp){ grp=s.group; box.append(h("p",{class:"soc-grp mono",text:grp})); }
+            const on=v.slides.some(x=>x.key===s.key);
+            box.append(h("label",{class:"mk-src-row"},h("input",{type:"checkbox",checked:on,onchange:e=>{ if (e.target.checked) v.slides.push(slideFrom(s)); else v.slides=v.slides.filter(x=>x.key!==s.key); save(); drawLeft(); refresh(); }}),
+              h("span",{class:"mk-src-t"},h("b",{text:s.title[lang]||s.title.en||s.title.ar}),s.text[lang]?h("small",{text:s.text[lang].slice(0,90)}):null))); }); };
+        q.addEventListener("input",()=>{ VS.q=q.value; fill(); });
+        adder.append(h("div",{class:"mk-add-bar"},q,h("button",{class:"btn sm",type:"button",text:"Done",onclick:()=>{ VS.adding=false; drawAdder(); }})),box); fill(); };
+      drawAdder();
+      left.append(card(h("span",{class:"grow"},"1. Services"),h("span",{class:"mono",text:v.slides.length+(v.slides.length===1?" slide":" slides")}),list,adder));
+
+      /* 2. look */
+      const look=h("div",{class:"fields"},
+        h("div",{class:"field wide"},h("label",{text:"Size"}),chips(v,"size",VIDEO_SIZES.map(([k,l,w,hh])=>[k,l.split(" · ")[0],l+" · "+w+"×"+hh]),redraw)),
+        langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(v,"lang",langs.map(l=>[l,LANG_NAME[l]]),redraw)):null,
+        choice(v,"layout","Slide layout",VIDEO_LAYOUTS,{onChange:refresh}),
+        choice(v,"anim","How slides arrive",SLIDE_ANIMS,{onChange:refresh}),
+        choice(v,"style","Colours",STYLE_LIST,{onChange:()=>redraw(),hint:v.style==="site"?"From Design › Colours and type.":""}),
+        v.style==="custom"?h("div",{class:"field wide"},colourRow(v.custom,refresh)):null,
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.overlays,onchange:e=>{ v.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlays on pictures")));
+      left.append(card("2. Look",look));
+
+      /* 3. logo */
+      const svgOk=hasSvgLogo(D,v.logo);
+      left.append(card("3. Logo and opening",h("div",{class:"fields"},
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.intro.on,onchange:e=>{ v.intro.on=e.target.checked; save(); redraw(); }}),"Open with the logo")),
+        choice(v,"logo","Logo",logoOptions(D),{onChange:()=>redraw(),hint:"Versions come from Design › Logo. Add your SVG logo there."}),
+        v.intro.on?choice(v,"logoAnim","Logo animation",LOGO_ANIMS,{onChange:()=>redraw(),hint:v.logoAnim==="draw"&&!svgOk?"This needs an SVG logo version (Design › Logo); the logo just appears until then.":""}):null,
+        v.intro.on?slider(v.intro,"seconds","Opening length",{min:LIMITS.introMin,max:LIMITS.introMax,step:.5,unit:" s",onChange:()=>{ refresh(); drawLength(); }}):null,
+        v.intro.on?line(v.intro,"line",lang,"Line under the logo (optional)",{placeholder:lang==="ar"?"وكالة إعلانية | طباعة وإنتاج":"Agency | Printing & Production",onChange:refresh,group:"Video opening"}):null,
+        choice(v,"logoSpot","Small logo on the slides",LOGO_SPOTS,{onChange:refresh}),
+        slider(v,"logoSize","Logo size",{min:.4,max:2.5,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}))));
+
+      /* 4. length */
+      const lenBox=h("div");
+      function drawLength(){ lenBox.textContent=""; const t=videoTimeline(v), n=t.parts.filter(p=>p.type==="slide");
+        const parts=[t.parts.find(p=>p.type==="intro")?"Opening "+fmtS(t.parts.find(p=>p.type==="intro").dur):"", n.length?n.length+(n.length===1?" slide":" slides")+(new Set(n.map(p=>p.dur)).size===1?" × "+fmtS(n[0].dur):" ("+n.map(p=>fmtS(p.dur)).join(", ")+")"):"", t.parts.find(p=>p.type==="outro")?"Closing "+fmtS(t.parts.find(p=>p.type==="outro").dur):""].filter(Boolean);
+        lenBox.append(h("p",{class:"mk-sum"},h("b",{text:fmtS(t.total)}),h("span",{text:" · "+parts.join(" · ")}))); }
+      drawLength();
+      left.append(card("4. Length",h("div",{class:"fields"},
+        h("div",{class:"field wide"},h("label",{text:"How long"}),chips(v,"auto",[[true,"From the slides"],[false,"Set the length"]],redraw)),
+        v.auto?slider(v,"perSlide","Seconds per slide",{min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,unit:" s",onChange:()=>{ refresh(); drawLength(); }})
+          :slider(v,"length","Video length",{min:LIMITS.min,max:LIMITS.max,step:1,unit:" s",onChange:()=>{ refresh(); drawLength(); },hint:"The slides share the time the opening and closing leave. Instagram Reels and Stories: up to 90 s and 60 s; LinkedIn and Facebook take longer."})),lenBox));
+
+      /* 5. closing */
+      const o=v.outro;
+      left.append(card("5. Closing message",h("div",{class:"fields"},
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:o.on,onchange:e=>{ o.on=e.target.checked; save(); redraw(); }}),"End with a closing message")),
+        o.on?line(o,"title",lang,"Message",{onChange:refresh,group:"Video closing"}):null,
+        o.on?line(o,"line",lang,"Second line (website, phone or call to action)",{onChange:refresh,group:"Video closing",placeholder:lang==="ar"?"اطلب عرض سعر":"Request a quote"}):null,
+        o.on?h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:o.showLogo,onchange:e=>{ o.showLogo=e.target.checked; save(); refresh(); }}),"Show the logo")):null,
+        o.on?slider(o,"seconds","Closing length",{min:LIMITS.outroMin,max:LIMITS.outroMax,step:.5,unit:" s",onChange:()=>{ refresh(); drawLength(); }}):null,
+        o.on?h("div",{class:"field wide"},h("label",{text:"Picture behind it (optional)"}),mediaPicker(o,"image",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),o.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ o.image=""; save(); redraw(); }}):null):null)));
+
+      /* 6. music */
+      const tracks=audioItems(D);
+      const [up,upBtn]=musicUpload(m=>{ v.music=m.id; save(); redraw(); });
+      const listen=h("audio",{controls:true,preload:"none",class:"mk-audio",src:v.music&&mediaItem(D,v.music)?mediaUrl(mediaItem(D,v.music)):null});
+      left.append(card("6. Music",h("p",{class:"adm-intro",style:"margin:0",text:"Only music you upload to the Library (Music). Use tracks you have the right to use: social networks mute or remove videos with music they can't clear."}),
+        h("div",{class:"fields"},
+          choice(v,"music","Track",[["","No music"],...tracks.map(m=>[m.id,plain(m.label)])],{onChange:()=>{ VS.audio={id:"",buf:null}; redraw(); },hint:tracks.length?"":"No music in the Library yet: upload a track."}),
+          h("div",{class:"field"},h("label",{text:"Add a track"}),h("div",{class:"mk-row"},upBtn,up)),
+          v.music?slider(v,"volume","Volume",{min:0,max:1,step:.05,fmt:x=>Math.round(x*100)+"%",onChange:refresh}):null,
+          v.music?h("div",{class:"field"},h("label",{text:"Start the music at (seconds into the track)"}),(()=>{ const n=h("input",{type:"number",min:0,step:.5,value:v.musicStart}); n.addEventListener("input",()=>{ v.musicStart=Math.max(0,+n.value||0); save(); refresh(); }); return n; })()):null,
+          v.music?h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.fadeOut,onchange:e=>{ v.fadeOut=e.target.checked; save(); refresh(); }}),"Fade out at the end")):null,
+          v.music?h("div",{class:"field wide"},listen):null)));
+
+      /* 7. make it */
+      left.append(makeCard());
+    }
+
+    function makeCard(){
+      const box=card("7. Make the video");
+      const name=h("input",{type:"text",value:v.name,placeholder:"Name (for the Library and the archive)","aria-label":"Video name"}); name.addEventListener("input",()=>{ v.name=name.value; save(); });
+      const type=typeof MediaRecorder!=="undefined"?pickVideoType(t=>MediaRecorder.isTypeSupported(t)):null;
+      const prog=h("div",{class:"mk-prog",hidden:true},h("i")), msg=h("p",{class:"hint",role:"status"}), out=h("div",{class:"mk-out"});
+      const go=h("button",{class:"btn primary",type:"button",html:"● Make the video",disabled:!type});
+      const stop=h("button",{class:"btn sm",type:"button",text:"Stop",hidden:true});
+      box.append(h("div",{class:"mk-row"},name),h("div",{class:"mk-row"},go,stop),prog,msg,out);
+      if (!type){ msg.textContent="This browser can't record video. Use Chrome, Edge or Safari on a computer."; return box; }
+      msg.textContent="It plays through once in real time while it records ("+fmtS(videoTimeline(v).total)+"). Keep this tab open and in front. Saved as "+type.ext.toUpperCase()+(type.ext==="webm"?": Instagram doesn't take WebM, so make Instagram videos in Chrome 126+ or Safari, which save MP4.":".");
+      if (VS.result) showResult(out,VS.result);
+      const signal={aborted:false};
+      stop.addEventListener("click",()=>{ signal.aborted=true; });
+      go.addEventListener("click",async()=>{
+        if (!v.slides.length&&!v.intro.on&&!v.outro.on){ toast("Add a service, the opening or the closing first."); return; }
+        if (VS.player) VS.player.pause();
+        go.disabled=true; stop.hidden=false; prog.hidden=false; signal.aborted=false; out.textContent="";
+        try {
+          msg.textContent="Getting everything ready…";
+          const nv=normalizeVideo(v), R=await buildVideo(D,nv,sources);
+          let audio=null; if (nv.music){ try { audio=await musicBuffer(D,nv.music); } catch { toast("The music didn't load, so the video is silent."); } }
+          const bitrate=videoBitrate(R.tl.total,{audio:!!audio});
+          msg.textContent="Recording…";
+          const r=await recordVideo(R,{ audio, volume:nv.volume, musicStart:nv.musicStart, fadeOut:nv.fadeOut, type, bitrate, signal,
+            onProgress:t=>{ prog.firstChild.style.width=(t/R.tl.total*100).toFixed(1)+"%"; msg.textContent="Recording… "+fmtS(t)+" of "+fmtS(R.tl.total); } });
+          if (!r){ msg.textContent="Stopped."; return; }
+          VS.result={ ...r, w:R.w, h:R.h, seconds:R.tl.total, lang:nv.lang, settings:nv, name:v.name||defaultName(nv,sources) };
+          msg.textContent="Done: "+(r.blob.size/1048576).toFixed(1)+" MB. Watch it below, then save it to the Library or download it.";
+          showResult(out,VS.result);
+        } catch(e){ msg.textContent="Couldn't make the video: "+(e&&e.message||"try again"); }
+        finally { go.disabled=false; stop.hidden=true; prog.hidden=true; prog.firstChild.style.width="0"; }
+      });
+      return box;
+    }
+    function showResult(out,r){
+      out.textContent="";
+      const url=URL.createObjectURL(r.blob), vid=h("video",{src:url,controls:true,playsinline:true,class:"mk-video"});
+      const file=makerFileName(["dorma",r.name,r.lang==="ar"?"ar":"",new Date().toISOString().slice(0,10)])+"."+r.ext;
+      const saveB=h("button",{class:"btn primary",type:"button",html:IC.up+"Save to the Library and archive"});
+      saveB.addEventListener("click",async()=>{ saveB.disabled=true;
+        try { const m=await addToLibrary(new File([r.blob],file,{type:r.blob.type}),{kind:"video",label:r.name,category:MK().categories.video});
+          if (!m){ saveB.disabled=false; return; }
+          MK().archive.unshift(archiveItem({ kind:"video", name:r.name, media:m.id, format:r.settings.size, w:r.w, h:r.h, seconds:r.seconds, lang:r.lang, settings:r.settings }));
+          save(); saveB.textContent="Saved ✓"; toast("Saved to the Library (Social media) and to Social › Saved.");
+        } catch(e){ saveB.disabled=false; toast("Couldn't save: "+(e&&e.message||"try again")); } });
+      out.append(vid,h("div",{class:"mk-row"},saveB,h("button",{class:"btn",type:"button",html:IC.down+"Download "+r.ext.toUpperCase(),onclick:()=>download(r.blob,file)}),h("span",{class:"hint",text:(r.blob.size/1048576).toFixed(1)+" MB · "+r.w+"×"+r.h+" · "+fmtS(r.seconds)})));
+    }
+    drawLeft(); preview();
+  });
+}
+const defaultName = (v,sources) => { const first=v.slides.map(s=>(sources.find(x=>x.key===s.key)||{}).title).filter(Boolean)[0]; return "Video"+(first?" · "+(first[v.lang]||first.en||first.ar):""); };
+/** The player draws full size off-screen and copies to the smaller preview canvas. */
+function scaledPlayer(cv,off,R,opts){
+  const g=cv.getContext("2d");
+  const p=player(off,R,{...opts,onTime:t=>{ g.clearRect(0,0,cv.width,cv.height); g.drawImage(off,0,0,cv.width,cv.height); opts.onTime(t); }});
+  return p;
+}
+
+/* ================= POST PICTURES ================= */
+const PS = { q:"", picking:false, cache:new Map() };
+function panelPostImages(body){
+  withSocial(body,()=>{
+    const D=Store.draft, P=MK().post, sources=makerSources(D), langs=siteLangs(), plan=SS();
+    if (!langs.includes(P.lang)) P.lang=langs[0];
+    body.append(h("p",{class:"adm-intro",text:"One design, a picture for each network at its own size. Pick something on the site to start from (or write your own words), choose the template, logo spot and size per network, and the colours. Captions are written from the site's text, or with AI. Save the pictures to the Library and they're kept in Social › Saved."}),saveNote());
+    const left=h("div",{class:"mk-left"}), right=h("div",{class:"mk-right mk-posts"});
+    body.append(h("div",{class:"mk-cols"},left,right));
+    const refresh=debounce(()=>drawPreviews(),250);
+
+    function fillFrom(src){ const L=["en","ar"]; P.source=src.key; L.forEach(l=>{ P.title[l]=src.title[l]||""; P.text[l]=src.text[l]||""; }); P.image=src.image||""; P.name=src.title.en||src.title.ar||"";
+      writeCaptions(src); save(); }
+    /** Captions from the site's words (the same writer as Create posts), for each network and language. */
+    function writeCaptions(src){
+      const soc=src&&socialSources(D).find(x=>x.key===src.key)||captionSource(src); const L=["en","ar"];
+      PLATFORMS.forEach(([n])=>{ L.forEach(l=>{ P.captions[n][l]=buildCaption(D,plan,soc,n,l).text; }); }); }
+    /* a service item, or your own words, written as a post source */
+    function captionSource(src){ const k=src?src.key:"", page=/^it:([^:]+):/.exec(k);
+      return { key:k||"own", type:"section", topic:"service", title:{...P.title}, summary:{...P.text}, points:[], slides:[], link:page?page[1]:"", draft:false, label:P.title.en||P.title.ar||"Post" }; }
+
+    function drawLeft(){
+      left.textContent=""; const lang=P.lang, src=sources.find(s=>s.key===P.source);
+      /* start from */
+      const picker=h("div");
+      const drawPicker=()=>{ picker.textContent="";
+        if (!PS.picking){ picker.append(h("div",{class:"mk-row"},h("span",{class:"grow",text:src?"From: "+(src.title[lang]||src.title.en||src.title.ar):"Your own words (nothing picked from the site)"}),h("button",{class:"btn sm",type:"button",text:src?"Pick something else":"Pick from the site",onclick:()=>{ PS.picking=true; drawPicker(); }}))); return; }
+        const q=h("input",{type:"search",placeholder:"Search services, pages and posts",value:PS.q,"aria-label":"Search"}), box=h("div",{class:"mk-src"});
+        const fill=()=>{ box.textContent=""; const qq=PS.q.trim().toLowerCase(); let grp="";
+          sources.filter(s=>!qq||(s.title.en+" "+s.title.ar+" "+s.group).toLowerCase().includes(qq)).forEach(s=>{ if (s.group!==grp){ grp=s.group; box.append(h("p",{class:"soc-grp mono",text:grp})); }
+            box.append(h("button",{class:"mk-src-row li"+(s.key===P.source?" on":""),type:"button",onclick:()=>{ fillFrom(s); PS.picking=false; drawLeft(); refresh(); }},h("span",{class:"mk-src-t"},h("b",{text:s.title[lang]||s.title.en||s.title.ar}),s.text[lang]?h("small",{text:s.text[lang].slice(0,90)}):null))); }); };
+        q.addEventListener("input",()=>{ PS.q=q.value; fill(); });
+        picker.append(h("div",{class:"mk-add-bar"},q,h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>{ PS.picking=false; drawPicker(); }})),box); fill(); };
+      drawPicker();
+      left.append(card("1. Start from",picker));
+      /* words */
+      const pic={ image:P.image };
+      left.append(card("2. Words and picture",h("div",{class:"fields"},
+        langs.length>1?h("div",{class:"field wide"},h("label",{text:"Language on the picture"}),chips(P,"lang",langs.map(l=>[l,LANG_NAME[l]]),()=>{ drawLeft(); refresh(); })):null,
+        line(P,"eyebrow",lang,"Small line above (optional)",{onChange:refresh,group:"Post picture",ai:false}),
+        line(P,"title",lang,"Title",{onChange:refresh,group:"Post picture"}),
+        line(P,"text",lang,"Text (optional)",{area:true,rows:3,onChange:refresh,group:"Post picture"}),
+        line(P,"cta",lang,"Button text (optional)",{onChange:refresh,group:"Post picture",placeholder:lang==="ar"?"اطلب عرض سعر":"Request a quote"}),
+        h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{allowNone:true},()=>{ P.image=pic.image; save(); refresh(); drawLeft(); }),P.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ P.image=""; save(); drawLeft(); refresh(); }}):null))));
+      /* look */
+      left.append(card("3. Colours and logo",h("div",{class:"fields"},
+        choice(P,"style","Colours",STYLE_LIST,{onChange:()=>{ drawLeft(); refresh(); },hint:P.style==="site"?"From Design › Colours and type.":""}),
+        P.style==="custom"?h("div",{class:"field wide"},colourRow(P.custom,refresh)):null,
+        choice(P,"logo","Logo",logoOptions(D),{onChange:refresh}),
+        slider(P,"logoSize","Logo size",{min:.4,max:2.5,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:P.overlays,onchange:e=>{ P.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlay")))));
+      /* networks */
+      const nets=h("div",{class:"chips"}); const drawNets=()=>{ nets.textContent=""; PLATFORMS.forEach(([n,l])=>{ const on=P.nets.includes(n); nets.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),html:PLAT_IC[n]+esc(l),onclick:()=>{ P.nets=on?P.nets.filter(x=>x!==n):[...P.nets,n]; save(); drawNets(); refresh(); }})); }); };
+      drawNets();
+      left.append(card("4. Networks",nets,h("div",{class:"mk-row",style:"margin-top:8px"},h("button",{class:"btn sm",type:"button",text:"Write the captions from these words",title:"Fills every caption from the title and text above, with each network's tone, hashtags and link (Social settings). Replaces what's in the caption boxes.",onclick:ev=>confirmInline(ev.currentTarget,"Replace the captions with new ones from the words above?",()=>{ writeCaptions(sources.find(x=>x.key===P.source)); save(); drawPreviews(); },"Replace")})),h("p",{class:"hint",text:"Each network gets its own picture on the right: change its template, size and logo spot there. These choices are remembered for next time."})));
+    }
+
+    let tok=0;
+    async function drawPreviews(){
+      const my=++tok; right.textContent="";
+      if (!P.nets.length){ right.append(h("p",{class:"hint",text:"Pick at least one network."})); return; }
+      const colors=styleColors(D,P.style,P.custom); await loadFontsFor(colors);
+      const logos=await loadLogos(D,P.logo,{accent:colors.accent}); if (my!==tok) return;
+      const look=lookFrom(colors,logos,P.logoSize);
+      const img=P.image?await (PS.cache.get(P.image)||(PS.cache.set(P.image,drawableFor(D,P.image,2000,2000)),PS.cache.get(P.image))):null; if (my!==tok) return;
+      const f=focusOf(D,P.image), lang=P.lang, rtl=lang==="ar";
+      P.nets.forEach(n=>{
+        const per=P.per[n], [,fl,W,H]=formatOf(n,per.format);
+        const c={ layout:per.layout, img, fx:f.fx, fy:f.fy, overlay:overlayOf(D,P.image,P.overlays), eyebrow:(P.eyebrow[lang]||"").trim(), title:(P.title[lang]||"").trim(), text:(P.text[lang]||"").trim(), cta:(P.cta[lang]||"").trim(), rtl, logoSpot:per.logoSpot };
+        const cv=h("canvas",{class:"mk-post-cv",width:W,height:H,"aria-label":PLATFORM_NAME[n]+" picture"}); drawCard(cv.getContext("2d"),W,H,c,look);
+        const caps=h("div",{class:"soc-caps"+(langs.length>1?" two":"")});
+        langs.forEach(l=>{ const wrap=line(P.captions,n,l,"Caption · "+LANG_NAME[l],{area:true,rows:6,group:PLATFORM_NAME[n]+" caption"}); wrap.append(h("div",{class:"mk-row"},h("button",{class:"btn sm",type:"button",html:IC.copy+"Copy",onclick:()=>copyText(P.captions[n][l]||"","Caption copied")}))); caps.append(wrap); });
+        const fileName=ext=>makerFileName(["dorma",P.name||P.title.en||"post",n,W+"x"+H])+"."+ext;
+        const saveB=h("button",{class:"btn primary sm",type:"button",html:IC.up+"Save to the Library and archive"});
+        saveB.addEventListener("click",async()=>{ saveB.disabled=true;
+          try { const blob=await canvasBlob(cv,"image/jpeg",.92); const m=await addToLibrary(new File([blob],fileName("jpg"),{type:"image/jpeg"}),{kind:"image",label:(P.name||P.title[lang]||"Post")+" · "+PLATFORM_NAME[n],category:MK().categories.image});
+            if (!m){ saveB.disabled=false; return; } m.w=W; m.h=H;
+            MK().archive.unshift(archiveItem({ kind:"image", name:P.name||P.title[lang]||"Post", media:m.id, net:n, format:per.format, w:W, h:H, lang, settings:JSON.parse(JSON.stringify(P)), caption:P.captions[n] }));
+            save(); saveB.textContent="Saved ✓"; toast("Saved to the Library and Social › Saved."); }
+          catch(e){ saveB.disabled=false; toast("Couldn't save: "+(e&&e.message||"try again")); } });
+        right.append(card(h("span",{class:"grow soc-plat",html:PLAT_IC[n]+esc(PLATFORM_NAME[n])}),h("span",{class:"mono",text:fl+" · "+W+"×"+H}),
+          h("div",{class:"mk-post"},h("div",{class:"mk-post-pv"},cv),
+            h("div",{class:"fields mk-post-set"},
+              choice(per,"layout","Template",LAYOUTS,{onChange:refresh}),
+              choice(per,"format","Size",FORMATS[n].map(([k,l,w,hh])=>[k,l+" "+w+"×"+hh]),{onChange:refresh}),
+              choice(per,"logoSpot","Logo spot",LOGO_SPOTS,{onChange:refresh}),
+              h("div",{class:"field wide mk-row"},saveB,
+                h("button",{class:"btn sm",type:"button",html:IC.down+"JPG",onclick:async()=>download(await canvasBlob(cv,"image/jpeg",.92),fileName("jpg"))}),
+                h("button",{class:"btn sm",type:"button",html:IC.down+"PNG",title:"Sharpest text, bigger file",onclick:async()=>download(await canvasBlob(cv,"image/png"),fileName("png"))})))),
+          caps));
+      });
+    }
+    drawLeft(); drawPreviews();
+  });
+}
+
+/* ================= SAVED ================= */
+const AR = { kind:"", q:"" };
+function panelSaved(body){
+  withSocial(body,()=>{
+    const D=Store.draft, M=MK(), plan=SS();
+    body.append(h("p",{class:"adm-intro",text:"Every video and post picture you saved, newest first. Open one again to change it and make a new version, download it, copy its caption or plan it in the calendar. The files themselves are in the Library (Social media)."}),saveNote());
+    const bar=h("div",{class:"soc-bar"}), grid=h("div",{class:"mk-arch"});
+    body.append(bar,grid);
+    const draw=()=>{ bar.textContent=""; grid.textContent="";
+      const k=h("div",{class:"chips"}); [["","All",M.archive.length],["video","Videos",M.archive.filter(a=>a.kind==="video").length],["image","Pictures",M.archive.filter(a=>a.kind==="image").length]].forEach(([v,l,n])=>k.append(h("button",{type:"button",class:"chip"+(AR.kind===v?" on":""),onclick:()=>{ AR.kind=v; draw(); }},l+" ",h("b",{text:String(n)}))));
+      const q=h("input",{type:"search",placeholder:"Search",value:AR.q,"aria-label":"Search saved"}); q.addEventListener("input",()=>{ AR.q=q.value; drawGrid(); });
+      bar.append(k,q); drawGrid(); };
+    const drawGrid=()=>{ grid.textContent=""; const qq=AR.q.trim().toLowerCase();
+      const list=M.archive.filter(a=>(!AR.kind||a.kind===AR.kind)&&(!qq||(a.name+" "+(a.net||"")).toLowerCase().includes(qq)));
+      if (!list.length){ grid.append(h("p",{class:"hint",text:M.archive.length?"Nothing matches.":"Nothing saved yet. Make a video in Video maker or pictures in Post pictures, then press Save to the Library."})); return; }
+      list.forEach(a=>grid.append(savedCard(D,M,plan,a,draw))); };
+    draw();
+  });
+}
+function savedCard(D,M,plan,a,redraw){
+  const m=a.media?mediaItem(D,a.media):null, url=m?mediaUrl(m):"";
+  const thumb=h("div",{class:"mk-arch-th",style:`aspect-ratio:${a.w||1}/${a.h||1}`});
+  if (m&&a.kind==="video"&&url) thumb.append(h("video",{src:url+"#t=0.5",preload:"metadata",muted:true,playsinline:true,controls:true}));
+  else if (m) thumb.append(mediaThumb(m.id)); else thumb.append(h("span",{class:"hint",text:"File no longer in the Library"}));
+  const when=new Date(a.created), meta=[a.kind==="video"?"Video · "+fmtS(a.seconds||0):"Picture"+(a.net?" · "+PLATFORM_NAME[a.net]:""),a.w&&a.h?a.w+"×"+a.h:"",a.lang==="ar"?"العربية":"",when.toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
+  const cap=a.caption&&(a.caption.en||a.caption.ar)?a.caption:null;
+  const open=()=>{ if (!a.settings){ toast("This one was saved without its settings."); return; }
+    if (a.kind==="video"){ M.video=normalizeVideo(a.settings); VS.result=null; save(); openPanel("socialVideo"); }
+    else { M.post=normalizePost(a.settings); save(); openPanel("socialImage"); } };
+  const plan2=()=>{ const net=a.net||"instagram", date=nextRhythmDate(plan,a.kind==="video"?"service":"service");
+    plan.posts.push(newEntry({ date, platform:net, label:a.name, topic:"service", en:cap?cap.en:"", ar:cap?cap.ar:"", image:a.media||"", format:a.format&&FORMATS[net]&&FORMATS[net].some(f=>f[0]===a.format)?a.format:"" }));
+    save(); toast("Planned for "+date+" on "+PLATFORM_NAME[net]+". Open the calendar to change it."); };
+  return h("div",{class:"mk-arch-card"},thumb,
+    h("div",{class:"mk-arch-b"},
+      (()=>{ const i=h("input",{type:"text",value:a.name,"aria-label":"Name"}); i.addEventListener("change",()=>{ a.name=i.value; save(); }); return i; })(),
+      h("small",{class:"mono",text:meta}),
+      cap?h("p",{class:"mk-arch-cap",text:(cap.en||cap.ar).slice(0,160)+((cap.en||cap.ar).length>160?"…":"")}):null,
+      h("div",{class:"mk-row"},
+        h("button",{class:"btn sm primary",type:"button",text:"Open again",onclick:open}),
+        url?h("a",{class:"btn sm",href:url,target:"_blank",rel:"noopener",download:"",html:IC.down+"Download"}):null,
+        cap?h("button",{class:"btn sm",type:"button",html:IC.copy+"Caption",onclick:()=>copyText(cap.en||cap.ar,"Caption copied")}):null,
+        h("button",{class:"btn sm",type:"button",html:IC.plus+"Plan it",title:"Adds it to the calendar on the next rhythm day",onclick:plan2}),
+        h("button",{class:"btn sm danger",type:"button",text:"Remove",onclick:ev=>confirmInline(ev.currentTarget,"Remove from Saved? The file stays in the Library.",()=>{ M.archive.splice(M.archive.indexOf(a),1); save(); redraw(); },"Remove")}))));
+}
+
+export { panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo };

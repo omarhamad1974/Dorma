@@ -3,7 +3,8 @@
    client's logo, the date, a welcome message, a card per service, related work and a contact button) and one page
    per chosen service. Service pages are the main site's own pages (by id), so editing and publishing a service page
    updates every proposal that shows it. Proposals are stored in their own table (see 0005_proposals.sql), never in
-   the public site settings. Nothing here touches the page; the site and the studio import these helpers. */
+   the public site settings. Nothing here touches the page; the site and the studio import { postLive } from './schedule';
+import these helpers. */
 
 import { normalizeBlocks, normalizeGroups, normalizeFinancial, refSections, withCopies, refKind, pdfMeta, isPdf } from './proposalrefs';
 
@@ -266,7 +267,7 @@ function buildProposalSite(liveCfg, rawData, slug) {
   const items = chosen.map(({ s, page }) => ({ title: page.title, text: (s.note.en || s.note.ar) ? s.note : pageSummary(page), action: { type: "page", target: page.id } }));
   const workItems = [
     ...data.work.media.map(media).filter(Boolean).map(m => ({ media: m.id, title: m.title || "", text: m.caption || "", tag: "", action: m.kind === "article" ? { type: "doc", target: m.id } : { type: "none", target: "" } })),
-    ...data.work.posts.map(id => (cfg.posts || []).find(p => p.id === id && p.published)).filter(Boolean)
+    ...data.work.posts.map(id => (cfg.posts || []).find(p => p.id === id && postLive(p))).filter(Boolean)
       .map(p => ({ media: p.cover || "", title: p.title || "", text: p.excerpt || "", tag: "", action: { type: "post", target: p.id } }))
   ];
   const hasName = !!(data.client.name.en || data.client.name.ar);
@@ -380,7 +381,7 @@ function proposalPrint(liveCfg, rawData, lang = "en") {
   const media = id => (cfg.media || []).find(m => m.id === id);
   const work = [
     ...data.work.media.map(media).filter(Boolean).map(m => ({ media: m.id, title: L(m.title) || "", text: L(m.caption) || "" })),
-    ...data.work.posts.map(id => (cfg.posts || []).find(p => p.id === id && p.published)).filter(Boolean).map(p => ({ media: p.cover || "", title: L(p.title), text: L(p.excerpt) }))
+    ...data.work.posts.map(id => (cfg.posts || []).find(p => p.id === id && postLive(p))).filter(Boolean).map(p => ({ media: p.cover || "", title: L(p.title), text: L(p.excerpt) }))
   ];
   const cover = (data.cover && media(data.cover) ? data.cover : "") || services.map(x => x.media).find(Boolean) || "";
   const site = cfg.site || {};

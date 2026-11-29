@@ -4,6 +4,7 @@
    on/off, an expiry date and whether search engines may list it. Proposals save as soon as they change (no Publish:
    they are not part of the site settings); the service pages they show follow the published site.
    The list shows each proposal's state and how often the client opened it. */
+import { postLive } from './schedule';
 import './proposals.css';
 import { h, esc, plain, clone, mediaItem, mediaUrl, mediaNode, fmtDate, inlineMd } from './core';
 import { Store, scheduleSave, Proposals, loadProposals, scheduleProposalSave, saveProposal, deleteProposal, proposalOpens, clearProposalOpens, markOpensSeen, loadBadges, media } from './store';
@@ -248,7 +249,7 @@ function workCard(d, changed) {
     const addBtn = h("button", { class: "btn sm", type: "button", html: IC.plus + "Add pictures", onclick: () => {
       drawer.hidden = false; drawer.textContent = "";
       drawer.append(libBrowser({ multi: true, addLabel: "Add", onAdd: ids => { ids.forEach(id => { if (!d.work.media.includes(id)) d.work.media.push(id); }); changed(); draw(); }, onClose: () => { drawer.hidden = true; drawer.textContent = ""; } })); } });
-    const posts = (D.posts || []).filter(p => p.published).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const posts = (D.posts || []).filter(p => postLive(p)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     const plist = h("div", { class: "pr-pick-group" });
     posts.forEach(p => { const id = "prw-" + p.id, i = h("input", { type: "checkbox", id }); i.checked = d.work.posts.includes(p.id);
       i.addEventListener("change", () => { d.work.posts = i.checked ? [...d.work.posts, p.id] : d.work.posts.filter(x => x !== p.id); changed(); });
