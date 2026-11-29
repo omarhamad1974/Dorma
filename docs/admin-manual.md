@@ -27,6 +27,27 @@ Most settings follow a simple chain: **Global style → the item → one slide o
 
 Every "pick a type" choice (section type, ＋ New, background effect, animation, modal type and so on) opens a **visual picker** with a small drawing or a moving preview of each option.
 
+## Always knowing where you are
+
+The studio has many settings, so it always shows where you are and how to get back.
+
+- **The trail at the top** (on every screen) reads like *⌂ › Content › Pages › Services › Sections › Our work*. Each step is a button: tap **Pages** to go back to the top of the tab, tap the page name to choose another page, tap a section to go back to it. The last step, highlighted, is where you are now.
+- **The house** at the start of the trail opens **Start**: one big search, your pinned places, your recent places and every area of the studio. Search finds tabs (try *font*, *email*, *backup*), pages, sections by any word in them (English or Arabic), modals, flows and flow items, blog posts and library pictures. Tap a result to go straight there.
+- **Pin a place** you edit often with the **star** at the end of the trail. Pinned and recent places are kept on that browser only.
+- **What changed:** on a computer, click *Draft differs from live · What changed?* in the top bar. On a phone, tap the status at the bottom. It lists every edit not yet live (for example *Changed · Section “Our work” · Page Services*); tap one to go to it, or tap **Publish**.
+
+### On a phone
+
+- **Bottom bar, in thumb reach:** **Outline, Content, Design, Library** and **More** (Inbox, Flows and modals, Social, Site care, ＋ New, View site, Preview draft, light or dark studio, Sign out). The area you are in is lit.
+- **Up to …** (bottom left) goes up one level: from an item back to its list, from a section back to the page. Its label tells you where it will take you.
+- **One editor at a time:** when you open a section, slide or item, it fills the screen and everything else hides, so you only see what you are editing. Tap **Done** (bottom left) when you finish; you go back to where you were. Switch this off in **More → On this phone** if you prefer to see the whole list.
+- **Save and publish status** is always at the bottom: *Saving…*, *Live is up to date* or *3 changes not live · Publish*.
+- **Start screen first:** when you open the studio on a phone, Start opens so you can search or pick a recent place. Switch it off in **More → On this phone**.
+
+### Edit this, from the live preview
+
+Open the **Live preview** (the *Preview* button on a phone) and tap **Edit this** in its bar. A yellow line shows: *Tap any text, picture or button to edit it*. Tap a title, a paragraph, a picture or a flow button on the page and the studio opens its editor, with the matching box blinking yellow. On a phone the preview closes so you can type. Start also has **Edit this on the page**.
+
 ## Finding your way on long screens
 
 Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It only changes how the studio looks for you, in this browser. Visitors never see it, and the public site is not affected.

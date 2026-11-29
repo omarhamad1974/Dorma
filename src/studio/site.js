@@ -666,7 +666,7 @@ function openModal(cfg,id,ctx={}){
   } else { const panel=$(".panel",root); fillModal(md,panel); if (ctx.section) setTimeout(()=>jumpTo(ctx.section,{root:panel,scroller:panel}),reduce?0:350); }
 }
 function fillModal(md,panel){
-  const cfg=MS.cfg; MS.md=md; MS.tweens.forEach(t=>t.kill()); MS.tweens=[];
+  const cfg=MS.cfg; MS.md=md; panel.dataset.modal=md.id; MS.tweens.forEach(t=>t.kill()); MS.tweens=[];
   const LK=modalLook(cfg,md); MS.look=LK;
   panel.className="panel t"+md.type+(LK.corners===false?" no-corners":"")+(LK.scan===false?" no-scan":""); panel.textContent=""; panel.setAttribute("aria-label",(md.kicker?md.kicker+": ":"")+(md.title||""));
   panel.style.cssText=""; if (md.look&&md.look.custom){ const n=x=>x===""||x==null||isNaN(+x)?null:+x;

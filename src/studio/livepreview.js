@@ -94,6 +94,7 @@ const IC = {
   min: '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',
   max: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
   x: '<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',
+  pick: '<svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>',
 };
 
 function load() { try { return lpState(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return lpState(null); } }
@@ -119,9 +120,13 @@ export function mountLivePreview(root, api) {
   const bFollow = btn('fol', 'Follow what I edit', IC.follow, () => { set({ follow: !S.follow }); if (S.follow) schedule(0); });
   const bDock = btn('dock', '', IC.dock, () => set({ mode: S.mode === 'split' ? 'float' : 'split', min: false }));
   const bMin = btn('min', '', IC.min, () => set({ min: !S.min }));
+  /* Edit this: the next tap in the preview opens the editor for that text, picture or button. */
+  let picking = false;
+  const bPick = h('button', { class: 'lp-b pick', type: 'button', 'aria-pressed': 'false', title: 'Edit this: tap any text, picture or button in the preview to open its editor', html: IC.pick + '<span>Edit this</span>', onclick: () => setPicking(!picking) });
+  function setPicking(on) { picking = !!on; bPick.setAttribute('aria-pressed', String(picking)); win.classList.toggle('is-picking', picking); send({ type: 'dorma:pickmode', on: picking }); }
   const title = h('span', { class: 'lp-t' }, h('i'), 'Live preview', h('small', { text: 'Draft' }));
   const bar = h('div', { class: 'lp-bar' }, title,
-    h('span', { class: 'lp-tools' }, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => set({ open: false }))));
+    h('span', { class: 'lp-tools' }, bPick, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => set({ open: false }))));
   const grip = h('span', { class: 'lp-resize', title: 'Drag to resize', 'aria-hidden': 'true' });
   const edge = h('span', { class: 'lp-edge', title: 'Drag to change the width', 'aria-hidden': 'true' });
   const win = h('section', { class: 'lp', 'aria-label': 'Live preview' }, bar, stage, grip, edge);
@@ -144,8 +149,15 @@ export function mountLivePreview(root, api) {
   function reload() { ready = false; sentCfg = ''; sentGo = ''; frame.src = location.origin + location.pathname + '?dpreview=1#' + ((api.draft() || {}).site?.homePage || ''); }
   const onMsg = (e) => {
     if (!win.isConnected) { removeEventListener('message', onMsg); return; }
-    if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data || e.data.type !== 'dorma:ready') return;
-    ready = true; sentCfg = ''; sentGo = ''; push(true);
+    if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.type === 'dorma:pick') {
+      setPicking(false);
+      if (layout() === 'sheet') set({ open: false }); // on a phone the editor needs the whole screen
+      if (api.onPick) api.onPick(e.data);
+      return;
+    }
+    if (e.data.type !== 'dorma:ready') return;
+    ready = true; sentCfg = ''; sentGo = ''; if (picking) send({ type: 'dorma:pickmode', on: true }); push(true);
   };
   addEventListener('message', onMsg);
 
@@ -206,6 +218,8 @@ export function mountLivePreview(root, api) {
 
   return {
     toggle() { set({ open: !S.open, min: false }); },
+    /** Opens the preview with "Edit this" switched on. */
+    pick() { set({ open: true, min: false }); setPicking(true); },
     changed() { schedule(); },
     panelChanged() { focusSec = ''; schedule(150); },
     isOpen: () => S.open,

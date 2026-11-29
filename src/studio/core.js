@@ -393,7 +393,7 @@ function flowItemEl(cfg,flow,it,i){
 function renderFlow(cfg,flowId,opts={}){
   const flow=(cfg.flows||[]).find(f=>f.id===flowId);
   if (!flow) return null;
-  const el=h("div",{class:"flow sz-"+(flow.size||"m"),role:"group","aria-label":flow.name||"Flow"});
+  const el=h("div",{class:"flow sz-"+(flow.size||"m"),role:"group","aria-label":flow.name||"Flow","data-flow":flow.id});
   const fc=flowColors(cfg,flow); setVar(el.style,"--flow-fg",fc.text||null); setVar(el.style,"--flow-sep",fc.sep||null); accentVars(el.style,fc.accent);
   [["--flow-on",fc.on],["--flow-bg",fc.bg],["--flow-bg-on",fc.bgOn],["--flow-bd",fc.border],["--flow-bd-on",fc.borderOn],["--flow-ic",fc.icon]].forEach(([k,v])=>setVar(el.style,k,v||null));
   const pairs=[], btns=[], seps=[];
@@ -456,7 +456,7 @@ function flowBlock(cfg,flowId,{display="",onAction=null}={}){
   const flow=(cfg.flows||[]).find(f=>f.id===flowId); if (!flow) return null;
   const mode=display||flow.display||"row";
   if (mode!=="tabs"&&mode!=="reveal") return renderFlow(cfg,flowId);
-  const box=h("div",{class:"fblock fb-"+mode}), stage=h("div",{class:"fb-panels"+(mode==="reveal"?" n"+Math.min(4,flow.items.length):""),"aria-live":"polite"});
+  const box=h("div",{class:"fblock fb-"+mode,"data-flow":flow.id}), stage=h("div",{class:"fb-panels"+(mode==="reveal"?" n"+Math.min(4,flow.items.length):""),"aria-live":"polite"});
   const act=(it)=>{ if (onAction) onAction(it); else runAction(cfg,it.action); };
   const panel=(it,i)=>{ const go=it.action&&it.action.type&&it.action.type!=="none";
     const p=h("div",{class:"fb-panel"+(it.media?" has-media":""),"data-i":String(i),role:mode==="tabs"?"tabpanel":"region","aria-label":it.label||""});
