@@ -119,7 +119,7 @@ function panelRoles(body) {
     TM.roles.forEach(r => list.append(h('button', { class: 'li' + (r.id === RL.sel ? ' on' : ''), type: 'button', onclick: () => { RL.sel = r.id; draw(); } }, r.name, h('small', { text: r.builtin ? 'Fixed' : '' }))));
     list.append(h('button', { class: 'btn sm', type: 'button', style: 'margin-top:6px', html: IC.plus + 'New role', onclick: async () => { const r = { id: roleId('New role', TM.roles), name: 'New role', note: '', perms: { words: 'view' } }; const e = await saveRole(r, true); if (e) toast(e); else { RL.sel = r.id; draw(); } } }));
     const cur = TM.roles.find(r => r.id === RL.sel);
-    if (cur) det.append(roleEditor(cur, draw));
+    if (cur) det.append(...[].concat(roleEditor(cur, draw)));
     wrap.append(list, det);
   };
   draw();
