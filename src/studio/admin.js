@@ -31,6 +31,7 @@ import { panelStock } from './stock';
 import { categoryEditor } from './catpanel';
 import { folderCategory, folderWanted, shownCategories } from './libcats';
 import { panelInbox, panelInboxSettings } from './inboxpanel';
+import { mountWayfinding } from './phonenav';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -77,6 +78,7 @@ const Admin={ panel:"pages", sel:{}, refresh:null, liveChanged(){ updateTop(); }
 let assetsApi=null;
 let LP=null; // the floating live preview (livepreview.js)
 let CF=null; // reading comfort: folding groups, Find, text size (comfort.js)
+let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What changed (phonenav.js)
 
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
 function touch(opts={}){ scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); }
@@ -108,9 +110,16 @@ async function renderAdmin(){
   app.append(h("div",{class:"adm"},side,h("div",{class:"adm-main"},h("div",{class:"adm-head"},top,mnav,sub),body)));
   setStudioMode(studioMode());
   if (CF) CF.stop(); CF=mountComfort($(".adm"),{body:()=>$("#admBody"),panel:()=>Admin.panel});
-  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop()});
+  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>WF&&WF.goPick(d)});
+  if (WF) WF.stop();
+  WF=mountWayfinding($(".adm"),{panels:PANELS,groups:GROUPS,admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu,
+    publish:async()=>{ if (await publishDraft()) toast("Published. Visitors now see this version."); updateTop(); },
+    preview:()=>LP&&LP.pick(),badges:()=>Badges,
+    toggleMode:()=>setStudioMode(studioMode()==="light"?"dark":"light"),modeLabel:()=>studioMode()==="light"?"Dark studio":"Light studio",
+    signOut:Store.mode==="db"?async()=>{ await signOut(); route(); }:null});
   Store.listeners=[updateTop,()=>LP&&LP.changed()];
   openPanel(Admin.panel);
+  WF.firstOpen();
   watchBadges();
 }
 function updateTop(){
@@ -120,13 +129,14 @@ function updateTop(){
   top.textContent="";
   top.append(h("h1",{},h("span",{class:"crumb",text:groupOf(Admin.panel)[1]}),(PANELS.find(p=>p[0]===Admin.panel)||[])[1]||"Studio"),
     h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"?"err":Store.mode==="local"?"local":""),role:"status"},h("i"),label),
-    diff?h("span",{class:"mono",style:"color:var(--warn)",text:"Draft differs from live"}):h("span",{class:"mono",text:"Live is up to date"}),
+    diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"See what changed since the last Publish",text:"Draft differs from live · What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
     newMenu(),
     h("button",{class:"btn view-site",type:"button",title:"Back to the live site, on the page you came from",html:IC.site+"View site",onclick:viewSite}),
     h("button",{class:"btn"+(Admin.panel==="outline"?" on":""),type:"button",html:IC.outline+"Outline",title:"See the whole site as pages and sections",onclick:()=>openPanel("outline")}),
     h("button",{class:"btn lp-toggle"+(LP&&LP.isOpen()?" on":""),type:"button","aria-pressed":LP&&LP.isOpen()?"true":"false",title:"A small window with the draft site that updates as you edit",html:IC.pv+"Live preview",onclick:()=>{ if (LP) LP.toggle(); }}),
     h("button",{class:"btn",type:"button",html:IC.eye+"Preview draft",onclick:previewDraft}),
     h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:async()=>{ if (await publishDraft()) toast("Published. Visitors now see this version."); updateTop(); }}));
+  if (WF) WF.statusChanged();
 }
 /** Back to the live site, on the page the editor came from (or the home page). */
 function viewSite(){
@@ -149,9 +159,9 @@ function openPanel(k){
     G[3].forEach(s=>tabs.append(h("button",{type:"button",role:"tab","data-k":s,"aria-selected":s===k?"true":"false",class:s===k?"on":"",text:(PANELS.find(p=>p[0]===s)||[])[1],onclick:()=>openPanel(s)})));
     sub.append(comfortTools({body:()=>$("#admBody"),panel:()=>Admin.panel})); }
   const body=$("#admBody"); if (!body) return; body.textContent=""; body.className="adm-body p-"+k; disposePage();
-  if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); return; }
+  if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
   ({style:panelStyle,logo:panelLogo,site:panelSite,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,icons:panelIcons,flows:panelFlows,modals:panelModals,pages:panelPages,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,aiArchive:panelArchive,proposals:panelProposals,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,health:panelHealth,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
-  updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges();
+  updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.
    Checked when the studio opens, every two minutes while it is open and visible, and after each change. */

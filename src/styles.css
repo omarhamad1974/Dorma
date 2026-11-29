@@ -1742,3 +1742,7 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 .adm details.adv-groups>summary b{color:var(--fg);font-weight:500}
 .adm .adv-groups-body{display:flex;flex-direction:column;gap:18px;margin-top:14px}
 .adm-subtabs .tl-adv.on{color:var(--fg);border-color:var(--accent-line);background:var(--accent-soft)}
+/* Live preview "Edit this": what the finger is over gets a yellow outline (embed.js) */
+.dp-picking body, .dp-picking body *{cursor:pointer !important}
+.dp-picking .dp-lit{outline:3px solid #ffcb08 !important;outline-offset:3px;border-radius:4px}
+.dp-pick-hint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;padding:12px 20px;border-radius:100px;background:#ffcb08;color:#040915;font:600 15px/1.2 system-ui,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
