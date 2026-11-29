@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { $, $$, h, esc, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, mediaBox, mediaItem, mediaUrl, overlayEl } from './core';
 import { SHAPES } from './motionfx';
-import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone } from './itemlook';
+import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemIconChoice, itemIconColor, itemTextLook } from './itemlook';
 
 /* ================= SECTION EXTRAS =================
    Things the admin can add to any section without code (studio: Pages → section → "Icon, text, logo and button"):
@@ -62,6 +62,23 @@ function iconSpec(cfg,o,base={},asItem=false){
     size:sz.size, phone:sz.phone,
     color:hexOk(o.headIconColor)?o.headIconColor:(hexOk(base.headIconColor)?base.headIconColor:""),
     anim:pick(o.headIconAnim,pick(base.headIconAnim,D.iconAnim)) };
+}
+/* Items: the icon can be set once for the whole section ("Items look": same icon on every item, or none), and its colour, size
+   and the item's title and text colour and size follow the item, then the section, then Global style, then the page and global text settings. */
+function itemIconSpec(cfg,it,sec){
+  const D=decoFor(cfg), ch=itemIconChoice(sec,it); if (!ch) return null;
+  const svg=iconSvg(cfg,ch.id); if (!svg) return null;
+  const sz=itemIconSize(D,sec,it);
+  return { svg, pos:ch.pos, size:sz.size, phone:sz.phone, color:itemIconColor(D,sec,it), anim:pick(it.headIconAnim,pick(sec.headIconAnim,D.iconAnim)) };
+}
+const ITEM_ROW=".dv-row,.card,.acc-row,.chapter";
+function itemLook(cfg,sec,it,row){
+  if (!row) return;
+  const L=itemTextLook(decoFor(cfg),sec,it);
+  if (L.titleColor){ row.style.setProperty("--it-tc",L.titleColor); row.classList.add("it-tc"); }
+  if (L.textColor){ row.style.setProperty("--it-xc",L.textColor); row.classList.add("it-xc"); }
+  if (L.titleSize) row.style.setProperty("--it-ts",String(L.titleSize));
+  if (L.textSize) row.style.setProperty("--it-xs",String(L.textSize));
 }
 let RO=null;
 const sizeOf=head=>{ const fs=parseFloat(getComputedStyle(head).fontSize)||32; return fs+"px"; };
@@ -171,7 +188,7 @@ function sectionExtras(cfg,sec,el){
       if (sec.type!=="heroCarousel") styleHeading(cfg,sec,head); else if (pick(sec.headStyle,decoFor(cfg).headStyle)!=="none") head.classList.add("hst","hst-"+pick(sec.headStyle,decoFor(cfg).headStyle)); }
     const IH=ITEM_HEADS[sec.type];
     if (IH){ const items=(sec.items||[]).filter(it=>it&&(!IH[1]||!it.hidden)), heads=$$(IH[0],el);
-      heads.forEach((hd,i)=>{ const spec=iconSpec(cfg,items[i],sec,true); if (spec) iconHolder(hd).set(spec); }); }
+      heads.forEach((hd,i)=>{ const it=items[i]||{}; itemLook(cfg,sec,it,hd.closest(ITEM_ROW)); const spec=itemIconSpec(cfg,it,sec); if (spec) iconHolder(hd).set(spec); }); }
     placeBlocks(cfg,sec,el);
     cardHover(cfg,sec,el);
   } catch(e){ console.error("section extras",sec.type,e); }

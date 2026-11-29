@@ -7,7 +7,7 @@ import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
 import { IMPORTERS, buildIcons } from './mdimport';
 import { A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
-import { decoEditor, decoGlobal } from './decoeditor';
+import { decoEditor, decoGlobal, itemsLookEditor } from './decoeditor';
 import { countTextOwn } from './textlook';
 import Sortable from 'sortablejs';
 import { loaderLogo, markHtml, previewLoader } from '../loader';
@@ -1981,7 +1981,7 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{}}={}){
       secs.append(subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+secTitle(s),kind:T.label+(s.anchor?" · #"+plain(s.anchor):""),open:false,
         body:()=>s.type==="heroCarousel"?h("div",{class:"fields"},h("p",{class:"adm-intro",style:"margin:0",text:"Carousel and slide settings have their own tab."}),
             h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.carousels+"Edit in Carousels",onclick:()=>{ Admin.sel.carousels=s.id; openPanel("carousels"); }})):
-          h("div",{class:"sec-body"},fieldsFor(s,T.fields),decoEditor(s,{G:Store.draft.motion.deco}),sectionExtras(s)),
+          h("div",{class:"sec-body"},fieldsFor(s,T.fields),itemsLookEditor(s,{G:Store.draft.motion.deco}),decoEditor(s,{G:Store.draft.motion.deco}),sectionExtras(s)),
         onRemove:()=>{ list.splice(i,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
         onDuplicate:()=>{ const c=clone(s); c.id=uid("s"); c.hidden=!!s.hidden; if (c.anchor) c.anchor=plain(c.anchor)+"-copy"; list.splice(i+1,0,c); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }})); secs.lastElementChild.dataset.sec=s.id; });
