@@ -34,6 +34,7 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **Groups fold open and closed.** Every box with a title (Page, Sections, Look, Animation…) is a group. Tap its title or the arrow to close or open it. The studio remembers each choice on this browser. Groups most people seldom use (for example *Header on this page*, *Look*, *More button*, *Backup*, *Import…*) start closed.
 - **Open all / Close all** open or close every group on the tab (Close all also closes open items such as sections and slides).
 - **Find** (or press **/**) lists the groups on the tab so you can jump to one, and searches setting names, items and groups as you type. Pick a result and the studio opens its group, scrolls to it and makes it blink once. Closed items (a section or slide you have not opened yet) are found by their name.
+- **Main and Advanced settings.** In each group the settings you change most often are shown first. Settings most people seldom touch (phone sizes, delays, fonts, blur, strengths and so on) sit in a closed line at the end of the group called **Advanced · N settings: …**. Tap it to open it. Rarely used groups of a tab (on Global style: Menu, Section entrance and exit, Pictures) sit in a closed **Advanced groups** box at the bottom. The **Advanced** button in the toolbar opens every Advanced box on every tab and is remembered on this browser; tap it again to close them. **Find** also finds settings inside closed Advanced boxes and opens them for you.
 - **Text size:** **A−** and **A+** make all studio text smaller or bigger, from 90% up to 200%. Tap **Aa** to pick a size from the list. It is saved on this browser only.
 - **Colour bands:** groups alternate in tone and have a coloured edge (Dorma blue, yellow, magenta, cyan) so you can tell where one ends. Items inside a group alternate too, and the item you have open has a highlighted border.
 - **Titles stay in view:** while you scroll through a long group, its title stays at the top of the screen (on computers).
@@ -165,8 +166,18 @@ Messages people send from the site's forms: the **Contact form** section, the **
 - **Icons**: add icons and edit their SVG.
 
 ### Design (Design)
-- **Global style**: the look for everything at once: text and accent colours, header, menu, image filter, every flow, every carousel and slide, every section, every modal, light and dark mode. Save it as a named **saved style** and switch between styles later.
-- **Colours and type**: palettes, My colours, background colours, fonts and sizes for titles, subtitles, body, labels, Arabic and handwriting.
+- **Global style**: the look for everything at once: **Text and icons** (colours and sizes of headings, subtitles and paragraph text, and one colour for every icon), accent, header, menu, image filter, every flow, every carousel and slide, every section, every modal, light and dark mode. Save it as a named **saved style** and switch between styles later.
+- **Colours and type**: palettes, My colours, background colours, and the fonts for titles, body, labels, Arabic and handwriting. (Sizes and colours of text are in Global style → Text and icons.)
+
+### Text and icon colours: global, then a page, section or modal
+- **Design → Global style → Text and icons** sets, for the whole site: **Headings and titles**, **Subtitles** (the small line above titles), **Paragraph text** and **Icons** (title icons, card and service icons, and the icons on flow buttons), plus the sizes of headings, short paragraphs and body text. Empty colours keep the designed look. Under Advanced: base text colour, secondary text strength, hero title size, heading weight, subtitle size and fonts.
+- **A page** can use its own: **Pages → page → Text and icons on this page → Custom**. Empty values follow the global ones.
+- **A modal** can use its own: **Modals → Look → Custom** (text and icons at the top, the panel below).
+- **A section** can use its own: **More options → Look → Custom** (title, subtitle, text colour and sizes). Its icon colour is **Icon, text, logo and button → Colour**, which now colours every icon in that section (title, items and flow buttons). Each card, row or service can still set its own icon colour.
+- The nearest one wins: item, then section, then page or modal, then global.
+- **Light mode** has its own subtitle, paragraph and icon colours (Global style → Light and dark mode → Advanced), so a light colour chosen for dark pages never ends up on a white page.
+- Carousels and heroes keep the slide colours (Global style → Every carousel and slide, or the carousel's own look).
+- **Make every page use the global text and icons** (in the Text and icons group, when some pages use their own) switches them all back without losing their values.
 - **Logo**: white, colour and silver logo, your own SVG versions, and the size of the logo in the header, menu, footer and loader.
 - **Animation**: overall speed, easing, title reveal, sections on scroll, number count-up, mouse parallax, button glow, modal opening and closing.
 - **Site and titles**: brand name, footer, home page, header button, forms and enquiries (where form messages go, the thank-you message and Dorma's email), languages (English, Arabic or both) and numbering, the page loader, page titles, and copying or pasting all settings as text (backup files and versions are under Site care).
@@ -275,7 +286,8 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - **Design → Animation → Title reveal**: Letter by letter, Word by word, Fade up, Blur in.
 
 ### Flows (rows of buttons and items)
-- **Design → Global style → Every flow**: animation for all flows.
+- **Design → Global style → Every flow**: **button colours** and animation for all flows. Button colours: text, fill, outline and accent (active button and glow); under Advanced: text when active or under the pointer, fill when active, outline when active, icons on the buttons, and the separators.
+- **Flows and modals → Flows → Button colours → Custom** gives one flow its own button colours. Empty values follow the global flow colours.
 - **Flows and modals → Flows → Animation and timing**: animate the whole flow at once or each item in turn, animation (Rise, Fade, Scale, Blur, Slide, Flip, Pop, None), duration, gap between items, start delay.
 - Each flow item can **Animate this item on its own** with its own animation, duration and extra delay.
 - Buttons glow to invite clicks: **Design → Animation → Button glow** (0 turns it off).

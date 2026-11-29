@@ -5,7 +5,8 @@ import { $, $$, ARROW_SVG, applyTheme, buttonEl, captionEl, categoryLabel, ease,
 import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
 import { A } from './data';
-import { flowBlock, sectionVars, modalLook } from './core';
+import { flowBlock, sectionVars, modalLook, loadFonts } from './core';
+import { applyTextVars, pageText, modalText } from './textlook';
 import { JUMP, arrive, jumpTo, labelKey } from './jump';
 import { sectionFx } from './fx';
 import { imageFx, sectionMotion, modalIn, modalOut } from './motionfx';
@@ -41,6 +42,7 @@ function renderSite(cfg,pageId){
   const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="forCover");
   app.append(siteHeader(cfg,page,{overHero:!!heroFirst}));
   const main=h("main",{id:"main"});
+  { const pt=pageText(page); if (pt) loadFonts(applyTextVars(main,pt)); } // Pages → page → Text and icons on this page
   if (page.layout==="console"){
     const wrap=h("div",{class:"wrap console"}), rail=h("aside",{class:"rail","aria-label":ui("On this page")}), ol=h("ol"), body=h("div",{class:"console-main"});
     let n=0;
@@ -180,7 +182,8 @@ function buildSection(cfg,sec,page){
 /* Things every section can have, whatever its type (Pages → section → Label, Flow under this section, Look, Background effect). */
 function decorateSection(cfg,sec,el){
   el.dataset.label=labelKey(sec.anchor)||sec.id; el.dataset.type=sec.type;
-  if (sec.style&&sec.style.custom){ sectionVars(el.style,sec.style,{own:true}); el.classList.add("sec-own"); }
+  if (hexOk(sec.headIconColor)) el.style.setProperty("--icon-c",sec.headIconColor); // section icon colour: its title icon, items and flow icons
+  if (sec.style&&sec.style.custom){ sectionVars(el.style,sec.style,{own:true}); el.classList.add("sec-own"); el.classList.toggle("sub-c",hexOk(sec.style.sub)); el.classList.toggle("tx-c",hexOk(sec.style.text)); }
   const fu=sec.flowUnder;
   if (fu&&fu.flowId&&sec.type!=="heroCarousel"){
     const fl=flowBlock(cfg,fu.flowId,{display:fu.display||""});
@@ -670,6 +673,7 @@ function fillModal(md,panel){
     if (n(md.look.width)!=null) panel.style.setProperty("--md-w",Math.max(420,Math.min(1600,n(md.look.width)))+"px");
     if (hexOk(md.look.bg)) panel.style.setProperty("--md-bg",rgba(md.look.bg,Math.max(0,Math.min(1,n(md.look.bgAlpha)??.88))));
     if (n(md.look.titleSize)!=null) panel.style.setProperty("--md-ts",String(n(md.look.titleSize))); }
+  { const mt=modalText(md); if (mt) loadFonts(applyTextVars(panel,mt)); else panel.classList.remove("sub-c","tx-c"); } // Modals → Look: text and icon colours, sizes, fonts
   panel.append(h("span",{class:"scan"}),...["a","b","c","d"].map(c=>h("span",{class:"corner "+c})));
   const multi=MS.seq.length>1;
   panel.append(h("header",{class:"m-head","data-anim":""},h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`}),

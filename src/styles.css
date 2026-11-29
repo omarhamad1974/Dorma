@@ -696,7 +696,13 @@ a.btn{text-decoration:none}
 .site-head .mark{border-color:currentColor}
 .site-head .mark::after{background:var(--head-accent,var(--accent))}
 .flow .fi{color:var(--flow-fg,var(--muted))}
-.flow .fi:hover,.flow .fi.is-active{color:var(--flow-fg,var(--fg))}
+.flow .fi:hover,.flow .fi.is-active{color:var(--flow-on,var(--flow-fg,var(--fg)))}
+/* Flow button colours (Design → Global style → Every flow; a flow can use its own): fill, outline, active fill, icons */
+.flow .fi:is(.k-button,.k-icon,.k-svg){background:var(--flow-bg,var(--glass));border-color:var(--flow-bd,var(--faint))}
+.flow .fi:is(.k-button,.k-icon,.k-svg):hover{border-color:var(--flow-bd-on,var(--flow-bd,rgba(238,241,246,.4)))}
+.flow .fi:is(.k-button,.k-icon,.k-svg).is-active{background:var(--flow-bg-on,var(--accent-soft));border-color:var(--flow-bd-on,var(--accent-line))}
+.flow .fi .ic{color:var(--flow-ic,var(--icon-c))}
+.flow .fi.k-note .note-ic{color:var(--flow-ic,var(--icon-c,var(--accent)))}
 .flow .sep{color:var(--flow-sep,var(--flow-fg,var(--muted)))}
 .flow .sep.lit{color:var(--accent)}
 
@@ -855,6 +861,11 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .lede{font-family:var(--sub-font,var(--body));font-size:calc(clamp(1rem,1.2vw,1.1rem) * var(--ts-sub,1))}
 .eyebrow{font-family:var(--label-font,var(--mono));font-size:calc(.72rem * var(--ts-label,1))}
 .prose,.detail p,.dv-t small,.card p,.acc-panel p,.fb-txt p,.ft-item p,.qt blockquote{font-size:calc(1em * var(--ts-body,1))}
+/* Text and icon colours (Design → Global style → Text and icons; a page, section or modal can use its own).
+   Subtitle and text colours only change when one is set (class sub-c / tx-c on the level that sets it); heroes keep their slide colours. */
+.m-title{color:var(--heading,var(--fg))}
+.sub-c .eyebrow:not(.hc *):not(.hs *),.sub-c .eyebrow:not(.hc *):not(.hs *) .txt{color:var(--sub-c)}
+.tx-c :is(.lede,.prose,.prose strong,.prose h2,.prose h3,.detail p,.dv-t small,.card p,.acc-panel p,.fb-txt p,.ft-item p,.qt blockquote,.about p,.cta p):not(.hc *):not(.hs *){color:var(--text-c)}
 .wrap{max-width:var(--wrap-w,1320px)}
 .sec{padding-block:calc(clamp(64px,10vw,140px) * var(--sec-pad,1));background:var(--sec-bg,transparent)}
 .panel{width:min(var(--md-w,980px),100%)}
@@ -1577,7 +1588,7 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 .cta-al-center .hi,.al-center .hi,.lb-sec .hi{justify-content:center}
 .cta-al-center .hi.hi-above{align-items:center}
 @media (max-width:640px){.hi{--hi-size:calc(var(--hfs,2rem) * var(--hi-sp,var(--hi-s,.9)))}}
-.hi-ic{flex:none;display:inline-flex;width:var(--hi-size);height:var(--hi-size);color:var(--hi-c,var(--accent))}
+.hi-ic{flex:none;display:inline-flex;width:var(--hi-size);height:var(--hi-size);color:var(--hi-c,var(--icon-c,var(--accent)))}
 .hi-ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .acc-btn .hi,.dv-t .hi{display:inline-flex}
 .dv-t .hi{--hfs:1.05rem}
@@ -1693,3 +1704,20 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 .acc-btn:not(:has(>.mono)){grid-template-columns:minmax(0,1fr) auto 40px}
 @media (max-width:560px){.acc-btn:not(:has(>.mono)){grid-template-columns:minmax(0,1fr) 40px}}
 .adm .deco-body > .hint{margin:0;font-size:.76rem;color:var(--muted)}
+
+/* ================= STUDIO: MAIN AND ADVANCED =================
+   Seldom-changed settings sit in a closed "Advanced" box at the end of their group; rarely used groups in "Advanced groups"
+   at the end of a tab. The toolbar's Advanced switch opens them all (kept in this browser). */
+.adm details.adv{grid-column:1/-1;border-top:1px dashed var(--faint);padding-top:8px;margin-top:2px}
+.adm details.adv>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--muted);padding:4px 0;user-select:none}
+.adm details.adv>summary::-webkit-details-marker{display:none}
+.adm details.adv>summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s;flex:none;margin-inline:2px 4px}
+.adm details.adv[open]>summary::before{transform:rotate(45deg)}
+.adm details.adv>summary:hover{color:var(--fg)}
+.adm details.adv>summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.adm details.adv>.fields,.adm details.adv>*:not(summary){margin-top:10px}
+.adm details.adv-groups{border:1px dashed var(--faint);border-radius:12px;padding:12px 14px}
+.adm details.adv-groups>summary{cursor:pointer;font-size:.86rem;color:var(--muted)}
+.adm details.adv-groups>summary b{color:var(--fg);font-weight:500}
+.adm .adv-groups-body{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+.adm-subtabs .tl-adv.on{color:var(--fg);border-color:var(--accent-line);background:var(--accent-soft)}
