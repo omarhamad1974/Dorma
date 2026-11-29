@@ -9,6 +9,7 @@ const KIND = {
   image: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.svg'],
   video: ['.mp4', '.webm'],
   pdf: ['.pdf'],
+  audio: ['.mp3', '.m4a', '.aac', '.wav', '.ogg'],
 };
 const kindOf = (f) => Object.keys(KIND).find((k) => KIND[k].includes(extname(f).toLowerCase()));
 

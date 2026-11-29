@@ -291,7 +291,7 @@ function mediaUrl(m){ if (m.path) return libraryUrl(m.path); if (m.ext) return l
 const SHOWN=new Set();
 /** thumb: in the studio, a linked YouTube video shows its still picture instead of a player. */
 function mediaNode(cfg,id,{w=1280,hh=800,thumb=false}={}){
-  const m=mediaItem(cfg,id); if (!m || m.kind==="article" || m.kind==="pdf") return null; // documents have no picture of their own
+  const m=mediaItem(cfg,id); if (!m || m.kind==="article" || m.kind==="pdf" || m.kind==="audio") return null; // documents and music have no picture of their own
   const seo=mediaSeo(m);
   if (m.kind==="image"){ const u=mediaUrl(m); if(!u) return null; SHOWN.add(m.id); return h("img",{src:u,alt:plain(seo.alt),title:plain(seo.title)||null,loading:"lazy",decoding:"async",referrerpolicy:m.ext?"no-referrer":null}); }
   if (m.kind==="video" && m.embed){
@@ -313,7 +313,7 @@ const OV_BLENDS=new Set(["normal","multiply","screen","overlay","soft-light","ha
 const clamp01=v=>{ const n=+v; return isNaN(n)?1:Math.max(0,Math.min(1,n)); };
 /** The overlay that applies to a library item, or null when there is none. */
 function overlayFor(cfg,id){
-  const m=mediaItem(cfg,id); if (!m || m.kind==="article" || m.kind==="pdf") return null;
+  const m=mediaItem(cfg,id); if (!m || m.kind==="article" || m.kind==="pdf" || m.kind==="audio") return null;
   const own=m.overlay&&typeof m.overlay==="object"&&m.overlay.mode&&m.overlay.mode!=="default"?m.overlay:null;
   const o=own||(cfg.theme&&cfg.theme.imageOverlay);
   return o&&OV_MODES.has(o.mode)?o:null;

@@ -81,6 +81,7 @@ function normalizeSocial(s){
   ["hashtags","rhythm","posts"].forEach(k=>{ if (Array.isArray(s[k])) out[k]=s[k].filter(isObj); });
   out.posts.forEach(e=>{ if (!STATUSES.some(x=>x[0]===e.status)) e.status="planned"; });
   out.weeks=Math.min(12,Math.max(1,Math.round(+out.weeks)||4));
+  if (isObj(s.maker)) out.maker=s.maker;   // Video maker and Post images (maker.js normalizes it)
   return out;
 }
 

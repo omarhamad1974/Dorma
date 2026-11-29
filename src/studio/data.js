@@ -209,7 +209,7 @@ const OPT = {
   scrollReveal: [["rise","Rise"],["fade","Fade"],["none","None"]],
   presets: [["rise","Rise"],["fade","Fade"],["scale","Scale"],["blur","Blur"],["slideLeft","Slide from left"],["slideRight","Slide from right"],["flip","Flip"],["pop","Pop"],["none","None"]],
   separators: [["dots3","Three dots"],["dot","Single dot"],["line","Line"],["chevron","Chevron"],["none","None"]],
-  libKinds: [["","All"],["image","Images"],["video","Videos"],["article","Articles"],["pdf","PDFs"],["scene","Scenes"]],
+  libKinds: [["","All"],["image","Images"],["video","Videos"],["audio","Music"],["article","Articles"],["pdf","PDFs"],["scene","Scenes"]],
   kinds: [["button","Button"],["text","Text (optional icon before it)"],["icon","Icon only"],["note","Animated note (icon and handwriting)"],["svg","Custom SVG"]],
   sizes: [["s","Small"],["m","Medium"],["l","Large"]],
   actions: [["none","Nothing"],["modal","Open modal"],["page","Go to page"],["post","Open blog post"],["doc","Open library article"],["slide","Go to slide"],["url","Open link"]],
@@ -290,7 +290,7 @@ const SECTION_TYPES = {
   contact: { label:"Contact form (messages go to Studio → Inbox)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],["hint","area","Note under the form (optional)",{wide:true}]] },
   catalog: { label:"Catalog (items with filters and quote requests)", fields:[["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],["filters","strings","Filter names, one per line (1: item type, 2: package type, 3: price range)",{wide:true}],
     ["items","list","Catalog items",{ itemName:"catalog item", title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Description",{wide:true}],["itemType","text","Item type"],["packageType","text","Package type"],["price","text","Price range"],["media","media","Image",{wide:true}],...ITEM_ICON,...ITEM_HIDE("Hide the type and price line")], blank:()=>({title:"New item",text:"",itemType:"",packageType:"",price:"",media:"m-nebula"}) }]] },
-  blog: { label:"Blog posts", fields:[["title","text","Heading",{wide:true}],["category","category","Only this category",{allowAll:true}],["limit","number","Most posts to show"],["filters","toggle","Show category filters as a flow"],["style","select","Style",{options:[["grid","Cards"],["list","List"]]}]] },
+  blog: { label:"Blog posts", fields:[["title","text","Heading",{wide:true}],["category","category","Only this category",{allowAll:true}],["show","select","Show",{options:[["all","News and articles"],["news","News only"],["article","Articles only"]]}],["limit","number","Most posts to show"],["filters","toggle","Show category filters as a flow"],["style","select","Style",{options:[["grid","Cards"],["list","List"]]}]] },
   article: { label:"Text article", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["body","prose","Text",{wide:true}]] }
 };
 const SECTION_BLANK = {
@@ -310,7 +310,7 @@ const SECTION_BLANK = {
   quote:()=>({anchor:"quote",form:"quote",eyebrow:"Request a Quote",title:"Request a Quote",text:"",service:"",hint:""}),
   contact:()=>({anchor:"contact",eyebrow:T2("Contact","تواصل معنا"),title:T2("Send us a message","أرسل لنا رسالة"),text:T2("",""),hint:T2("","")}),
   catalog:()=>({anchor:"catalog",title:"Catalog",text:"",filters:["Item Type","Package Type","Price Range"],items:[]}),
-  blog:()=>({title:"Latest posts",category:"",limit:12,filters:true,style:"grid"}),
+  blog:()=>({title:"Latest posts",category:"",show:"all",limit:12,filters:true,style:"grid"}),
   article:()=>({num:"",eyebrow:"",title:"",body:"Write here. Leave an empty line between paragraphs."})
 };
 
@@ -352,7 +352,7 @@ function migrateLogos(cfg,saved){
    Every image, video, scene and article belongs to a category the admin manages (Library › Categories).
    An item without one goes to its GitHub folder, or a sensible default for its kind; a category an item names
    but the list lacks is added back, so nothing is ever lost or left uncategorised. */
-const KIND_CATEGORY={ image:"content", video:"content", scene:"backgrounds", article:"articles", pdf:"documents" };
+const KIND_CATEGORY={ image:"content", video:"content", scene:"backgrounds", article:"articles", pdf:"documents", audio:"music" };
 const prettyCat=id=>String(id).replace(/[-_]+/g," ").trim().replace(/^./,c=>c.toUpperCase());
 function defaultCategory(m){
   if (m && typeof m.path==="string" && m.path.includes("/")) return m.path.split("/")[0];

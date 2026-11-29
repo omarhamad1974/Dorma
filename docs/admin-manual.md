@@ -98,6 +98,11 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 
 ### Blog (Content → Blog)
 - Write posts with simple formatting (`## Heading`, `- list`, `**bold**`, links), insert pictures from the Library, add a cover, tags and summary. Untick **Published** to keep a post as a draft.
+- **Kind:** each post is a **Blog article** or **News**. A Blog posts section can show **News and articles**, **News only** or **Articles only** (Pages → the section → Show), so a "News" section and a "Blog" section can sit on different pages.
+- **Scheduling news (When it shows):** set **Show from** to a future date and time, switch on **Published** and press **Publish** once. The post stays hidden until that time and then appears on the site by itself: the site checks the time every time a page opens, so nothing has to run and nobody has to be online. **Hide after** (optional) takes it down by itself, for news that goes out of date. Times are in your computer's time zone.
+- **Coming up** at the top of the Blog tab lists the scheduled posts, soonest first. The post list shows *Scheduled 3 Dec 09:00*, *Draft* or *Taken down*.
+- **Plan a social post for that day** adds the post to Social → Calendar on the day it goes live, for each switched-on platform.
+- Good to know: a scheduled post is already in the published site data, so a technical person could find it early. Don't schedule anything secret. **Preview draft** shows scheduled posts as if their time had come.
 
 ### Client proposals (Content → Proposals)
 A proposal is a small website made for one client, showing only the services they need, in the site's look. The client gets a link like `…/#for/acme-k7p2`.
@@ -186,6 +191,7 @@ Messages people send from the site's forms: the **Contact form** section, the **
 - **Quick upload** stores files in Supabase. **Picture optimizing** shrinks photos first (resized, saved as WebP, PNG kept for transparent logos). Tick **Keep originals** to skip it once.
 - **Missing images** lists every empty slot, placeholder or broken picture on the site with a **Go there** button.
 - Image pickers show **pictures not used on the site yet** first, newest first.
+- **Music:** upload MP3, M4A, WAV or OGG files with **Quick upload** (or from Social → Video maker → Upload music). They go in the **Music** filter and play in the Library. Only music you have the right to use: networks mute or remove videos with music they can't clear.
 
 ### Find photos (Library → Find photos)
 Free photos from **Pexels**, **Pixabay** and **Unsplash**, found and added without leaving the studio.
@@ -201,6 +207,17 @@ Free photos from **Pexels**, **Pixabay** and **Unsplash**, found and added witho
 - **Create posts**: pick any text from the site (pages, sections, blog posts, catalog items, flows) and the studio writes ready-to-copy posts for **LinkedIn, Facebook Page and Instagram**, in English and Arabic when the site has Arabic. It suggests a picture, crops it to each platform's size and saves it as a JPG, and can make carousel slides. Press **Add to calendar** to plan it.
 - **Calendar**: your posting plan. **Fill empty rhythm days** adds suggestions from the site, or **Suggest a post**. Mark each post drafted, scheduled or posted, and add the link to the live post.
 - **Social settings**: platforms on or off, tone and template per platform, call to action, hashtags, carousel slides, the weekly rhythm, and the site address that posts link back to (change it when the site gets its own domain). Optional tracking on links.
+- **Video maker**: a short video made in your browser from a few services.
+  1. **Services**: press **Add services** and tick three to six (services, pages, sections or posts). Each becomes a slide with its picture and title. Change any slide's title (empty = no title), show or hide its line of text, change its picture, reorder with the arrows.
+  2. **Look**: size (**Vertical 9:16** for Reels, Stories and TikTok, **Portrait 4:5**, **Square**, **Landscape 16:9** for LinkedIn, Facebook, YouTube), language (one video per language; Arabic reads right to left), slide layout (full picture, colour band, split, framed, big words), how slides arrive (slow zoom, slide in, soft fade, CMYK stripes, rise up) and colours (the website's, Dorma blue, Night, Light, Yellow pop, CMYK or your own).
+  3. **Logo and opening**: which logo (Design → Logo versions, including your SVG), the opening animation (**fade and grow**, **wipe across**, **CMYK stripes then the logo**, **drop and bounce**, **draw the lines then fill** for an SVG logo, or just appear), opening length, a line under the logo, and the small logo spot on the slides.
+  4. **Length**: **From the slides** (seconds per slide, or a slide's own seconds) or **Set the length** (5 to 180 seconds: the slides share what the opening and closing leave).
+  5. **Closing message**: the message, a second line (website, phone or call to action), the logo, an optional picture behind it, and its length.
+  6. **Music**: only tracks you uploaded to the Library. Volume, where in the track to start, fade out at the end. Listen to it right there.
+  7. **Make the video**: it plays once in real time while it records, so keep the tab open and in front. Then watch it, **Save to the Library and archive** (category *Social media*) or **Download**. Chrome 126+, Edge and Safari save **MP4**, which every network takes; older browsers save WebM (not accepted by Instagram). The file stays under the Library's 25 MB limit.
+  The preview on the right plays with the music; drag the bar to any moment.
+- **Post pictures**: one design, a picture per network at its own size. **Start from** something on the site (it fills the title, text, picture and captions) or write your own words. Choose colours, logo and logo size, and the networks. Each network has its own **template** (full picture, colour band, split, framed, big words, quote card), **size** and **logo spot**, remembered for next time. Captions for each network and language are written from the site's text (**Write the captions from these words**) or with the **AI** button, and can be edited and copied. **Save to the Library and archive**, or download a JPG or PNG.
+- **Saved**: every video and picture you saved, newest first. **Open again** loads its settings to change it and make a new version; **Download**, copy the **Caption**, **Plan it** (adds it to the calendar on the next rhythm day) or **Remove** (the file stays in the Library).
 - The plan is saved in the studio database for editors only. It is never published on the site.
 
 ### Site care (Site care)

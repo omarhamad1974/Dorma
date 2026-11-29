@@ -1,3 +1,4 @@
+import { postLive, byNewest, sectionShows } from './schedule';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { gsap } from 'gsap';
 import { $, $$, ARROW_SVG, applyTheme, buttonEl, captionEl, categoryLabel, ease, emphasize, esc, eyebrowEl, fmtDate, h, ioEase, isMoving, mediaBox, mediaNode, overlayEl, pad, reduce, renderFlow, renderProse, revealTitle, runAction, cue, NUM, accentVars, headerVars, setVar, slideLook, hexOk, pn, LANGS, siteLangs, setLang, localize, ui, iconSvg, rgba, siteMode, setSiteMode, logoNode, SHOWN, mediaUrl } from './core';
@@ -350,7 +351,7 @@ const SECTIONS={
     w.append(grid); return h("section",{class:"sec"},w);
   },
   blog(cfg,sec){
-    const all=visiblePosts(cfg).filter(p=>!sec.category||p.category===sec.category).slice(0,Math.max(1,+sec.limit||12));
+    const all=visiblePosts(cfg).filter(p=>sectionShows(sec,p)).slice(0,Math.max(1,+sec.limit||12));
     const w=h("div",{class:"wrap"}), head=h("div",{class:"head-row","data-rv":""},h("h2",{class:"h2",text:sec.title||""}));
     const count=h("span",{class:"mono"}); head.append(count); w.append(head);
     if (!all.length){ w.append(h("p",{class:"lede",text:ui("New posts are on the way.")})); return h("section",{class:"sec"},w); }
@@ -629,7 +630,8 @@ function afterRender(cfg,page){
 
 /* ================= MODALS ================= */
 /* ---------- blog routes: #post/<slug> ---------- */
-function visiblePosts(cfg){ return (cfg.posts||[]).filter(p=>p.published||Site.preview).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))); }
+/* Preview draft shows every post; visitors see published posts whose time has come (and not passed: schedule.js). */
+function visiblePosts(cfg){ return (cfg.posts||[]).filter(p=>p&&(Site.preview||postLive(p))).slice().sort(byNewest); }
 function blogHome(cfg){ const pg=(cfg.pages||[]).find(p=>p.sections.some(s=>s.type==="blog")); return pg?pg.id:(cfg.site.homePage||"home"); }
 function postPage(cfg,pageId){
   const m=/^post\/(.+)$/.exec(pageId||""); if (!m) return null;

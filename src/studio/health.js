@@ -5,6 +5,7 @@
 
    Levels: "error" = something is broken for visitors, "warn" = worth fixing, "info" = good to know.
    Every issue has a stable id, so the editor can ignore it (cfg.health.ignore) and it stays ignored. */
+import { postLive } from './schedule';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
@@ -166,7 +167,7 @@ function checkArabic(cfg, add, langs) {
     if (Array.isArray(v)) return v.some(s => typeof s === "string" && s.trim()) && !v.some(s => typeof s === "string" && AR.test(s));
     return false;
   };
-  const parts = { pages: cfg.pages, modals: cfg.modals, flows: cfg.flows, posts: (cfg.posts || []).filter(p => p && p.published), menu: null };
+  const parts = { pages: cfg.pages, modals: cfg.modals, flows: cfg.flows, posts: (cfg.posts || []).filter(p => p && postLive(p)), menu: null };
   const visit = (root, part) => walk(root, [{ k: part, v: root }], (o, path) => {
     if (Array.isArray(o)) return;
     if (o.hidden && path.length > 1) return false;
