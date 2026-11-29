@@ -20,5 +20,6 @@ Images: jpg, png, webp, gif, avif, svg. Video: mp4, webm. Articles: pdf.
 GitHub's web upload takes files up to 25 MB; compress videos first (under 10 MB is a good target).
 
 To add files: open a folder on GitHub → **Add file → Upload files** → drop them in → **Commit changes**.
-Titles, descriptions, tags and categories are then edited in the studio. Renaming or moving a file on
+Titles, descriptions, tags and categories are then edited in the studio. Categories themselves (add, rename, reorder, hide, remove) are edited in the studio under
+Library → Edit categories; renaming a category there never renames its folder, so files keep working. Renaming or moving a file on
 GitHub makes it a new file, so do that before using it on pages.

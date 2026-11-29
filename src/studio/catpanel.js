@@ -1,0 +1,69 @@
+/* ================= LIBRARY › CATEGORIES EDITOR =================
+   Add, rename (English and Arabic), reorder, hide and remove Library categories in the studio, with no GitHub step.
+   The rules (ids never change, removals move everything first and can be undone) live in libcats.js. */
+import { h, plain, categoryLabel } from './core';
+import { Store } from './store';
+import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT } from './admin';
+import { catUse, addCategory, moveCategory, setCategoryHidden, removeCategory } from './libcats';
+import Sortable from 'sortablejs';
+
+let lastRemoval = null; // { label, undo } for the Undo button
+
+const useText = u => [u.media ? u.media + " item" + (u.media === 1 ? "" : "s") : "", u.posts ? u.posts + " post" + (u.posts === 1 ? "" : "s") : "",
+  u.other ? u.other + " other setting" + (u.other === 1 ? "" : "s") : ""].filter(Boolean).join(" · ") || "Empty";
+
+/** The editor. onChange redraws whatever shows categories (the Library strip, filters and grid). */
+function categoryEditor(onChange = () => {}) {
+  const D = Store.draft, box = h("div", { class: "cat-ed" }), list = h("div", { class: "cat-ed-list", role: "list" }), top = h("div", { class: "cat-ed-top" });
+  const changed = () => { touch(); draw(); onChange(); };
+  const draw = () => {
+    top.textContent = ""; list.textContent = "";
+    if (lastRemoval) top.append(h("button", { class: "btn sm", type: "button", text: "Undo remove " + lastRemoval.label, onclick: () => {
+      lastRemoval.undo(); const l = lastRemoval.label; lastRemoval = null; changed(); toast("Put back " + l + ", with everything that was in it."); } }));
+    D.categories.forEach((c, i) => {
+      const u = catUse(D, c.id);
+      const name = F(c, "label", "text", "Name", { noAi: true }, () => onChange()); name.classList.add("cat-ed-name");
+      const row = h("div", { class: "cat-ed-row" + (c.hidden ? " is-hidden" : ""), role: "listitem", "data-id": c.id });
+      const up = h("button", { class: "btn sm icon", type: "button", title: "Move up", "aria-label": "Move " + plain(c.label) + " up", disabled: i === 0, html: IC.up,
+        onclick: () => { if (moveCategory(D, c.id, -1)) changed(); } });
+      const dn = h("button", { class: "btn sm icon", type: "button", title: "Move down", "aria-label": "Move " + plain(c.label) + " down", disabled: i === D.categories.length - 1,
+        html: IC.up, style: "transform:rotate(180deg)", onclick: () => { if (moveCategory(D, c.id, 1)) changed(); } });
+      const hide = h("button", { class: "btn sm", type: "button", "aria-pressed": String(!!c.hidden),
+        title: c.hidden ? "Hidden from the studio's category lists and pickers. Its items still show on the site." : "Hide it from the studio's category lists and pickers. Its items stay on the site.",
+        html: (c.hidden ? IC.eyeOff : IC.eye) + "<span>" + (c.hidden ? "Hidden" : "Shown") + "</span>",
+        onclick: () => { setCategoryHidden(D, c.id, !c.hidden); if (c.hidden && LIB.cat === c.id) LIB.cat = ""; changed(); } });
+      const rm = h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: e => removeFlow(e.currentTarget, row, c, u) });
+      row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), name,
+        h("span", { class: "cat-ed-meta" }, h("code", { title: "Its id and GitHub folder (public/library/" + c.id + "). It never changes, so pictures already on the site keep working.", text: c.id }), h("span", { text: useText(u) })),
+        h("span", { class: "cat-ed-btns" }, up, dn, hide, rm));
+      list.append(row);
+    });
+    const nm = h("input", { type: "text", placeholder: "New category name", "aria-label": "New category name" });
+    const add = () => { const id = addCategory(D, nm.value); if (!id) { toast(nm.value.trim() ? "There's already a category with that name." : "Type a name first."); nm.focus(); return; }
+      NEWCAT.id = id; changed(); toast("Added " + categoryLabel(D, id) + ". It's ready for uploads, links and moves now."); };
+    nm.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+    list.append(h("div", { class: "cat-ed-add" }, nm, h("button", { class: "btn sm primary", type: "button", html: IC.plus + "Add category", onclick: add })));
+  };
+  /* Remove: an empty category goes after a confirm; one in use first moves its items, posts and settings to another. */
+  const removeFlow = (btn, row, c, u) => {
+    row.parentNode.querySelectorAll(".confirm").forEach(x => x.remove());
+    const done = (r, to) => { lastRemoval = { label: plain(c.label), undo: r.undo };
+      if (NEWCAT.id === c.id) NEWCAT.id = to || ""; if (LIB.cat === c.id) LIB.cat = ""; if (PICK.cat === c.id) PICK.cat = to || "";
+      changed(); toast(to ? "Moved " + r.moved + " to " + categoryLabel(D, to) + " and removed " + plain(c.label) + ". Undo is at the top." : "Removed " + plain(c.label) + ". Undo is at the top."); };
+    if (!u.total) { confirmInline(row, "Remove the empty category " + plain(c.label) + "?", () => done(removeCategory(D, c.id), "")); return; }
+    const others = D.categories.filter(x => x !== c).sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0)); // shown ones first
+    if (!others.length) { toast("Add another category first, so its items have somewhere to go."); return; }
+    const to = h("select", { "aria-label": "Move them to" }); others.forEach(x => to.append(h("option", { value: x.id, text: plain(x.label) + (x.hidden ? " (hidden)" : "") })));
+    const conf = h("div", { class: "confirm" }, h("span", { text: "Move its " + useText(u).replace(/ · /g, ", ") + " to" }), to,
+      h("button", { class: "btn sm danger", type: "button", text: "Move and remove", onclick: () => { const r = removeCategory(D, c.id, to.value); if (!r.ok) { toast("Pick where they go."); return; } done(r, to.value); } }),
+      h("button", { class: "btn sm", type: "button", text: "Keep", onclick: () => conf.remove() }));
+    row.after(conf); to.focus();
+  };
+  draw();
+  Sortable.create(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
+    onEnd(e) { const a = e.oldDraggableIndex, b = e.newDraggableIndex; if (a === b) return; const c = D.categories[a]; if (c && moveCategory(D, c.id, 0, { to: b })) changed(); else draw(); } });
+  box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }), top, list);
+  return box;
+}
+
+export { categoryEditor };

@@ -28,6 +28,8 @@ import { DESCRIBE_KEYS } from './aitext';
 import { panelProposals } from './proposalpanel';
 import { panelHealth, panelBackups } from './carepanel';
 import { panelStock } from './stock';
+import { categoryEditor } from './catpanel';
+import { folderCategory, folderWanted, shownCategories } from './libcats';
 import { panelInbox, panelInboxSettings } from './inboxpanel';
 
 /* ================= ADMIN STUDIO ================= */
@@ -397,7 +399,7 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
   const applySize=v=>{ const z=PICK_SIZES.find(x=>x[0]===v)||PICK_SIZES[0]; g.style.setProperty("--pick",z[2]+"px"); g.dataset.size=z[0]; };
   const cats=h("select",{"aria-label":"Category"});
   const fillCats=()=>{ cats.textContent=""; const all=pool(); cats.append(h("option",{value:"",text:"All categories ("+all.length+")"}));
-    D.categories.forEach(c=>{ const n=all.filter(m=>m.category===c.id).length; if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
+    shownCategories(D,PICK.cat).forEach(c=>{ const n=all.filter(m=>m.category===c.id).length; if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
     if (cats.value!==PICK.cat) PICK.cat=cats.value; };
   cats.addEventListener("change",()=>{ PICK.cat=cats.value; draw(); });
   const q=h("input",{type:"search",placeholder:"Search name or tag","aria-label":"Search images",value:PICK.q}); q.addEventListener("input",()=>{ PICK.q=q.value; draw(); });
@@ -1396,8 +1398,9 @@ function panelPages(body){
    - files committed to public/library/<category>/ on GitHub (item.path), found through library/index.json
    - quick uploads to Supabase Storage (item.url)
    - generated scenes and articles written in the studio */
+IC.edit='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 IC.link='<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
-const LIB={ cat:"", kind:"", q:"", hidden:false, use:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
+const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, use:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
 const LIB_PAGE=48; // library cards per page
 const NEWCAT={ id:"" }; // category for new uploads, articles and scenes, chosen in the Library
 let libIndex=null;
@@ -1414,10 +1417,11 @@ async function syncLibrary(quiet){
   try { const r=await fetch(LIBRARY_BASE+"index.json",{cache:"no-store"}); if (!r.ok) throw new Error(String(r.status)); libIndex=await r.json(); }
   catch(e){ if (!quiet) toast("Couldn't read the library list from the site."); return 0; }
   let files=0;
-  (libIndex.folders||[]).forEach(f=>{ if (/^[a-z0-9][a-z0-9-]{0,40}$/.test(f) && !D.categories.some(c=>c.id===f)) D.categories.push({id:f,label:prettyName(f)}); });
+  // A folder removed as a category in the studio stays removed; its new files go where its items were moved
+  (libIndex.folders||[]).forEach(f=>{ if (/^[a-z0-9][a-z0-9-]{0,40}$/.test(f) && folderWanted(D,f) && !D.categories.some(c=>c.id===f)) D.categories.push({id:f,label:prettyName(f)}); });
   const ignore=new Set(Array.isArray(D.libIgnore)?D.libIgnore:[]);
   (libIndex.files||[]).forEach(f=>{ if (!libPathOk(f.path) || ignore.has(f.path) || D.media.some(m=>m.path===f.path||m.fromPath===f.path)) return;
-    D.media.push({id:uid("m"),label:prettyName(f.path),kind:f.kind,path:f.path,category:ensureCategory(D,f.category||defaultCategory({kind:f.kind})),tags:[],alt:"",summary:"",link:"",cover:"",bytes:+f.size||undefined,added:f.modified||undefined}); files++; });
+    D.media.push({id:uid("m"),label:prettyName(f.path),kind:f.kind,path:f.path,category:ensureCategory(D,f.category?folderCategory(D,f.category,f.kind):defaultCategory({kind:f.kind})),tags:[],alt:"",summary:"",link:"",cover:"",bytes:+f.size||undefined,added:f.modified||undefined}); files++; });
   if (files){ scheduleSave(); toast(files===1?"1 new file from GitHub added to the library":files+" new files from GitHub added to the library"); }
   else if (!quiet) toast("The library is up to date with GitHub.");
   return files;
@@ -1431,7 +1435,7 @@ function categorySelect(value,onChange,{allLabel="All categories",style="",requi
   const s=h("select",{"aria-label":"Category",style});
   if (!required) s.append(h("option",{value:"",text:allLabel}));
   else if (!value) s.append(h("option",{value:"",text:placeholder,disabled:true,selected:true}));
-  Store.draft.categories.forEach(c=>{ const o=h("option",{value:c.id,text:plain(c.label)}); if (c.id===value) o.selected=true; s.append(o); });
+  shownCategories(Store.draft,value).forEach(c=>{ const o=h("option",{value:c.id,text:plain(c.label)+(c.hidden?" (hidden)":"")}); if (c.id===value) o.selected=true; s.append(o); });
   s.addEventListener("change",()=>onChange(s.value)); return s;
 }
 const DOC_ICON='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';
@@ -1530,7 +1534,7 @@ function panelMedia(body){
   const kinds=h("div",{class:"lib-kinds",role:"group","aria-label":"Type"});
   const search=h("input",{type:"search",placeholder:"Search titles, tags, files","aria-label":"Search the library",value:LIB.q});
   search.addEventListener("input",()=>{ LIB.q=search.value; drawGrid(); });
-  const hiddenT=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:LIB.hidden,onchange:e=>{ LIB.hidden=e.target.checked; drawGrid(); }}),"Show hidden");
+  const hiddenT=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:LIB.hidden,onchange:e=>{ LIB.hidden=e.target.checked; drawStrip(); drawGrid(); }}),"Show hidden");
   const useSel=h("select",{"aria-label":"Used on the site"},...[["","Used or not"],["unused","Not used yet"],["used","Already used"]].map(([v,l])=>h("option",{value:v,text:l,selected:LIB.use===v})));
   useSel.addEventListener("change",()=>{ LIB.use=useSel.value; drawGrid(); });
   const sortSel=h("select",{"aria-label":"Sort by",title:"Sort by"},...SORTS.map(([v,l])=>h("option",{value:v,text:"Sort: "+l,selected:LIB.sort===v})));
@@ -1563,7 +1567,15 @@ function panelMedia(body){
         b.addEventListener("drop",e=>{ e.preventDefault(); b.classList.remove("drop"); const ids=dragIds(e), n=moveTo(ids,id);
           toast(n?"Moved "+(n===1?"1 item":n+" items")+" to "+categoryLabel(D,id)+".":"Already in "+categoryLabel(D,id)+"."); LIB.sel.clear(); drawGrid(); drawDetail(); }); }
       return b; };
-    strip.append(chip("","All",D.media.length)); D.categories.forEach(c=>strip.append(chip(c.id,plain(c.label),D.media.filter(m=>m.category===c.id).length))); };
+    strip.append(chip("","All",D.media.length));
+    D.categories.forEach(c=>{ if (c.hidden && !LIB.hidden && LIB.cat!==c.id) return; const b=chip(c.id,plain(c.label),D.media.filter(m=>m.category===c.id).length); if (c.hidden) b.classList.add("is-hidden"); strip.append(b); });
+    const nHid=D.categories.filter(c=>c.hidden).length;
+    strip.append(h("button",{type:"button",class:"chip cat-edit"+(LIB.editCats?" on":""),"aria-expanded":String(!!LIB.editCats),title:"Add, rename, reorder, hide or remove categories"+(nHid?" ("+nHid+" hidden; tick Show hidden to see them here)":""),html:IC.edit+"<span>"+(LIB.editCats?"Done editing":"Edit categories")+"</span>",onclick:()=>{ LIB.editCats=!LIB.editCats; drawCatEd(); drawStrip(); }})); };
+  /* Category editor, opened from the strip, right under it */
+  const catEd=h("div",{class:"cat-ed-slot"});
+  const drawCatEd=()=>{ catEd.textContent=""; if (!LIB.editCats) return;
+    const c=card(h("span",{class:"grow"},"Edit categories"),h("button",{class:"btn sm",type:"button",text:"Done",onclick:()=>{ LIB.editCats=false; drawCatEd(); drawStrip(); }}),categoryEditor(()=>{ drawStrip(); drawFilters(); drawGrid(); drawDetail(); }));
+    c.classList.add("fold","cat-ed-card"); catEd.append(c); }; // opened on purpose, so never folded
   let usage=mediaUsage(D), dupes=new Map();
   const shownList=()=>{ let list=libFilter(D.media,{kinds:LIB.kind?[LIB.kind]:null,cat:LIB.cat,q:LIB.q,hidden:LIB.hidden}).filter(m=>!LIB.use||(LIB.use==="used")===usage.has(m.id));
     if (LIB.dupes) list=list.filter(m=>dupes.has(m.id));
@@ -1693,7 +1705,8 @@ function panelMedia(body){
   let draw=()=>{ if (LIB.cat && !NEWCAT.id) NEWCAT.id=LIB.cat; drawNewCat(); drawFilters(); drawGrid(); drawDetail(); };
   const optSlot=h("div"); const drawOpt=()=>optSlot.replaceChildren(optimizeCard(drawOpt));
   const draw0=draw; draw=()=>{ draw0(); drawOpt(); };
-  body.append(bar,linkSlot,strip,filters,tools,bulk,countEl,grid,libPager,det,optSlot,githubCard(),categoriesCard(()=>draw()));
+  drawCatEd();
+  body.append(bar,linkSlot,strip,catEd,filters,tools,bulk,countEl,grid,libPager,det,optSlot,githubCard());
   draw();
   syncLibrary(true).then(n=>{ if (n){ touch(); } draw(); });
 }
@@ -1797,32 +1810,8 @@ function githubCard(){
     h("p",{class:"adm-intro",text:"Pick a category, drop your files on the GitHub page that opens, and press Commit changes. The site redeploys in about two minutes; then press Check GitHub for new files (or reopen the studio) and they appear above with the right category."}),
     h("p",{class:"hint",text:"Images: jpg, png, webp, gif, avif, svg. Video: mp4 or webm. Articles: pdf. GitHub takes up to 25 MB per file, so compress videos first."}),rows);
 }
-function categoriesCard(onChange){
-  const D=Store.draft, rows=h("div",{class:"fields"});
-  const count=id=>D.media.filter(m=>m.category===id).length, posts=id=>D.posts.filter(p=>p.category===id).length;
-  const draw=()=>{ rows.textContent="";
-    D.categories.forEach(c=>{ const inp=F(c,"label","text","Name",{},()=>onChange()); inp.style.flex="1";
-      const n=count(c.id), np=posts(c.id), row=h("div",{class:"field wide cat-row"},inp,h("code",{class:"mono",text:c.id}),h("span",{class:"mono",text:n+" item"+(n===1?"":"s")+(np?" · "+np+" post"+(np===1?"":"s"):"")}));
-      const others=D.categories.filter(x=>x!==c);
-      row.append(h("button",{class:"btn sm danger",type:"button",text:"Remove",onclick:e=>{
-        if (!n && !np){ confirmInline(e.currentTarget,"Remove the category "+plain(c.label)+"?",()=>{ D.categories.splice(D.categories.indexOf(c),1); touch(); draw(); onChange(); }); return; }
-        if (!others.length){ toast("Add another category first, so its items have somewhere to go."); return; }
-        // In use: every item keeps a category, so its items move to another one first
-        const to=h("select",{"aria-label":"Move to"}); others.forEach(x=>to.append(h("option",{value:x.id,text:plain(x.label)})));
-        const box=h("div",{class:"confirm"},h("span",{text:"Move its "+(n?n+" library item"+(n===1?"":"s"):"")+(n&&np?" and ":"")+(np?np+" post"+(np===1?"":"s"):"")+" to"}),to,
-          h("button",{class:"btn sm danger",type:"button",text:"Move and remove",onclick:()=>{ const t=to.value; if (!t) return;
-            D.media.forEach(m=>{ if (m.category===c.id) m.category=t; }); D.posts.forEach(p=>{ if (p.category===c.id) p.category=t; });
-            D.categories.splice(D.categories.indexOf(c),1); if (NEWCAT.id===c.id) NEWCAT.id=t; if (LIB.cat===c.id) LIB.cat=""; if (PICK.cat===c.id) PICK.cat="";
-            touch(); draw(); onChange(); toast("Moved to "+categoryLabel(D,t)+" and removed "+plain(c.label)+"."); }}),
-          h("button",{class:"btn sm",type:"button",text:"Keep",onclick:()=>box.replaceWith()}));
-        row.after(box); }}));
-      rows.append(row); });
-    const name=h("input",{type:"text",placeholder:"New category name","aria-label":"New category name"});
-    rows.append(h("div",{class:"field wide",style:"flex-direction:row;gap:10px"},name,h("button",{class:"btn sm",type:"button",html:IC.plus+"Add category",onclick:()=>{ const id=slugify(name.value); if (!id||D.categories.some(c=>c.id===id)){ toast("Pick a new, different name."); return; } D.categories.push({id,label:name.value.trim()}); NEWCAT.id=id; touch(); draw(); onChange(); toast("Added. Create its folder on GitHub from the list above."); }})));
-  };
-  draw();
-  return card("Categories",h("p",{class:"adm-intro",text:"Every image, video and article belongs to one of these, and the image pickers open on the category of the picture you're replacing. Add or rename categories here (with Arabic when the site has it). Each one matches a folder on GitHub, shown in grey; renaming changes only the label. A category in use can be removed after moving its items to another."}),rows);
-}
+/* Library › Categories (the editor lives in catpanel.js; the Library opens it from its category strip). */
+function categoriesCard(onChange){ return card("Categories",categoryEditor(onChange)); }
 
 /* ================= BLOG ================= */
 const todayIso=()=>new Date().toISOString().slice(0,10);
@@ -1998,5 +1987,5 @@ function sectionExtras(s){
       h("p",{class:"hint",style:"margin:0",text:"The icon colour for this section is under Icon, text, logo and button → Colour."})]}));
   return box;
 }
-export { advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
+export { PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
 export { PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile };
