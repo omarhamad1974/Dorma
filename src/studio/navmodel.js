@@ -127,7 +127,7 @@ const PANEL_WORDS = {
   modals: "modals popup popups window", pages: "pages sections", carousels: "carousel slides hero", blog: "blog posts news articles",
   import: "import markdown file", ai: "ai write writing gemini", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", clients: "clients leads customers contacts logins sign-in companies",
   social: "social posts linkedin facebook instagram captions", socialCal: "calendar plan", socialVideo: "video reel maker", socialImage: "post pictures",
-  socialSaved: "saved", socialSet: "social settings hashtags", health: "health check broken links problems", backups: "backups versions restore history",
+  socialSaved: "saved", socialSet: "social settings hashtags", health: "health check broken links problems", seo: "seo search google sharing static pages pre-render sitemap description share picture", backups: "backups versions restore history",
   inbox: "inbox messages enquiries contact", inboxSet: "form settings email thanks", outline: "outline tree structure", connections: "connections links buttons what opens"
 };
 const clip = (s, n = 400) => { s = String(s || ""); return s.length > n ? s.slice(0, n) : s; };

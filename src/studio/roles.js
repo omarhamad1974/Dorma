@@ -43,7 +43,7 @@ export const PANEL_AREA = {
   import: 'pages', ai: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', logo: 'design',
   motion: 'design', site: 'design', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social',
-  health: 'care', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
+  health: 'care', seo: 'design', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
 };
 /** On these tabs, an account with only "Text and pictures" sees the words and pictures but not the structure. */
 export const WORDS_TABS = new Set(['pages', 'carousels', 'modals', 'flows']);

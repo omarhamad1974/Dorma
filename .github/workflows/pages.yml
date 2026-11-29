@@ -1,10 +1,19 @@
 name: Test and deploy to GitHub Pages
 
+# Every build also pre-renders the static pages from the published site (scripts/prerender.mjs): one ready-made
+# HTML page per page, blog post and language, plus sitemap.xml, robots.txt and the content copy site-data.json.
+# If that step fails for any reason, the normal site is deployed without them (it works exactly as before).
+#
+# Rebuilds after a Publish: the studio asks for one straight away when the "rebuild" edge function has its
+# GitHub token (Supabase secret DORMA_GITHUB_TOKEN, optional). Without it, the check below runs every 15 minutes and
+# rebuilds when there was a Publish since the last build, or a blog post's Show from / Hide after time has passed.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
 
 permissions:
   contents: read
@@ -13,10 +22,35 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requests: a newer push replaces the run. Main: runs wait their turn, so a check never stops a deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://uhytsroauemdkuanwdoh.supabase.co' }}
+  SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || 'sb_publishable_16UMrxNPt2ZofQxJ0Z-zvw_7pdzdwWs' }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://omarhamad1974.github.io/Dorma/' }}
 
 jobs:
+  check:
+    # Scheduled runs only: is there anything new to build?
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: check
+        run: npx vite-node scripts/check-rebuild.mjs
+
   build:
+    needs: check
+    if: always() && (github.event_name != 'schedule' || needs.check.outputs.build == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,13 +66,24 @@ jobs:
           # Both are public values; leave them unset to use the Dorma project in src/config.ts.
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      - name: Pre-render static pages
+        id: prerender
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npx vite-node scripts/prerender.mjs
+      - name: Report pre-render
+        if: steps.prerender.outcome != 'success'
+        run: echo "::warning::Static pages were not built this time. The site deploys without them and works as before (content loads from Supabase)."
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: always() && needs.build.result == 'success' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:

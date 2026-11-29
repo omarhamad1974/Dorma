@@ -20,3 +20,8 @@ verify_jwt = false
 # (public.is_owner()); uses the service key Supabase gives every function.
 [functions.team]
 verify_jwt = false
+
+# Studio → Site care → Search and sharing → Update now: asks GitHub to rebuild the static pages.
+# Checks the caller is a studio editor (public.is_editor()); the GitHub token is the secret DORMA_GITHUB_TOKEN.
+[functions.rebuild]
+verify_jwt = false
