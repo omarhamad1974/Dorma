@@ -1,0 +1,13 @@
+/* ================= STUDIO › CLIENTS ================= */
+.adm .cs-grid{display:flex;flex-direction:column;border:1px solid var(--faint);border-radius:12px;overflow:hidden}
+.adm .cs-row{display:grid;grid-template-columns:minmax(0,1fr) 80px 80px;align-items:center;padding:6px 12px;border-top:1px solid var(--faint)}
+.adm .cs-row:first-child{border-top:0}
+.adm .cs-head{background:var(--glass);font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:8px 12px}
+.adm .cs-head span+span{text-align:center}
+.adm .cs-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .cs-tick{display:grid;place-items:center;min-height:40px;cursor:pointer}
+.adm .cs-tick input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
+.adm .cs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.adm .cl-sent{display:flex;flex-direction:column;gap:10px;padding:14px;margin-bottom:10px;border-radius:12px;border:1px dashed var(--accent);background:var(--accent-soft)}
+.adm .cl-msgbox{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font-family:var(--mono);font-size:.82rem;line-height:1.5;resize:vertical}
+@media (max-width:700px){.adm .cs-row{grid-template-columns:minmax(0,1fr) 60px 60px}}

@@ -13,6 +13,7 @@ import { Site, renderSite } from './site';
 import { renderAdmin } from './admin';
 import { leaveStudioText } from './comfort';
 import { renderProposal } from './proposalsite';
+import { renderClientPortal } from './clientsite';
 import { OWNER_PERMS, cleanPerms, configAreas, missing, refusalText } from './roles';
 
 // The settings object is free-form JSON shaped like STARTER.
@@ -350,7 +351,7 @@ export async function saveSocial(): Promise<void> {
    Each proposal is a row in its own table (0005_proposals.sql), saved as soon as it changes, like the social plan.
    Visitors never read the table: openProposal() asks the database for one proposal by its code, which also counts
    the open. Offline (or before the table exists) proposals stay in this browser. */
-export interface ProposalRow { id: string; slug: string; data: Config; status: 'live' | 'off' | 'archived'; expires_on: string | null; searchable: boolean; created_at?: string; updated_at?: string }
+export interface ProposalRow { id: string; slug: string; data: Config; status: 'live' | 'off' | 'archived'; expires_on: string | null; searchable: boolean; client_id?: string | null; access?: 'link' | 'account'; created_at?: string; updated_at?: string }
 export interface ProposalStat { opens: number; last: string | null; fresh: number }
 export interface ProposalOpen { opened_at: string; lang: string | null; device: string | null }
 export const Proposals = {
@@ -362,15 +363,18 @@ export const Proposals = {
   timers: {} as Record<string, ReturnType<typeof setTimeout>>,
   listeners: [] as Array<() => void>,
 };
-const PROPOSAL_COLS = 'id, slug, data, status, expires_on, searchable, created_at, updated_at';
+const PROPOSAL_COLS = 'id, slug, data, status, expires_on, searchable, client_id, access, created_at, updated_at';
+const PROPOSAL_COLS_OLD = 'id, slug, data, status, expires_on, searchable, created_at, updated_at'; // before 0011_clients.sql
+let proposalCols = PROPOSAL_COLS;
 function proposalStatus(s: Status, msg = ''): void { Proposals.status = s; Proposals.message = msg; Proposals.listeners.forEach((f) => f()); }
 const localProposals = (): ProposalRow[] => (LS.get('dorma.proposals') as ProposalRow[]) || [];
 export async function loadProposals(force = false): Promise<ProposalRow[]> {
   if (Proposals.rows && !force) return Proposals.rows;
   if (Store.mode === 'db') {
-    const { data, error } = await db().from('proposals').select(PROPOSAL_COLS).order('created_at', { ascending: false });
+    let { data, error } = await db().from('proposals').select(proposalCols).order('created_at', { ascending: false });
+    if (error && proposalCols === PROPOSAL_COLS) { proposalCols = PROPOSAL_COLS_OLD; ({ data, error } = await db().from('proposals').select(proposalCols).order('created_at', { ascending: false })); }
     if (!error) {
-      Proposals.where = 'db'; Proposals.rows = (data as ProposalRow[]) || [];
+      Proposals.where = 'db'; Proposals.rows = (data as unknown as ProposalRow[]) || [];
       const st = await db().rpc('proposal_stats');
       Proposals.stats = {};
       ((st.data as Array<{ proposal_id: string; opens: number; last_opened: string; new_opens?: number }>) || []).forEach((r) => {
@@ -391,7 +395,9 @@ export async function saveProposal(row: ProposalRow): Promise<boolean> {
   clearTimeout(Proposals.timers[row.id]); proposalStatus('saving');
   try {
     if (Proposals.where === 'db') {
-      const { error } = await db().from('proposals').upsert({ id: row.id, slug: row.slug, data: clone(row.data), status: row.status, expires_on: row.expires_on || null, searchable: row.searchable });
+      const rec: Record<string, unknown> = { id: row.id, slug: row.slug, data: clone(row.data), status: row.status, expires_on: row.expires_on || null, searchable: row.searchable };
+      if (proposalCols === PROPOSAL_COLS) { rec.client_id = row.client_id || null; rec.access = row.access === 'account' ? 'account' : 'link'; }
+      const { error } = await db().from('proposals').upsert(rec);
       if (error) throw error;
     } else LS.set('dorma.proposals', Proposals.rows);
     proposalStatus('saved'); return true;
@@ -419,9 +425,9 @@ export async function clearProposalOpens(id: string): Promise<boolean> {
   if (!error) delete Proposals.stats[id];
   return !error;
 }
-export interface OpenedProposal { ok: boolean; code?: string; slug?: string; data?: Config; searchable?: boolean; status?: string; expires_on?: string | null }
+export interface OpenedProposal { ok: boolean; code?: string; slug?: string; data?: Config; searchable?: boolean; status?: string; expires_on?: string | null; access?: string; signed_in?: boolean }
 /** What the site shows at #for/<code>. count = record one open (sent once per visit). */
-export async function openProposal(slug: string, opts: { count?: boolean; lang?: string; device?: string } = {}): Promise<OpenedProposal> {
+export async function openProposal(slug: string, opts: { count?: boolean; lang?: string; device?: string; token?: string } = {}): Promise<OpenedProposal> {
   if (Store.mode !== 'db') {
     const r = localProposals().find((x) => x.slug === slug);
     if (!r) return { ok: false, code: 'missing' };
@@ -430,9 +436,112 @@ export async function openProposal(slug: string, opts: { count?: boolean; lang?:
     if (r.expires_on && r.expires_on < today && !Store.canEdit) return { ok: false, code: 'expired' };
     return { ok: true, slug: r.slug, data: r.data, searchable: r.searchable, status: r.status, expires_on: r.expires_on };
   }
-  const { data, error } = await db().rpc('open_proposal', { p_slug: slug, p_count: !!opts.count, p_lang: opts.lang || null, p_device: opts.device || null });
+  const args: Record<string, unknown> = { p_slug: slug, p_count: !!opts.count, p_lang: opts.lang || null, p_device: opts.device || null };
+  if (opts.token) args.p_token = opts.token;
+  let { data, error } = await db().rpc('open_proposal', args);
+  if (error && opts.token) ({ data, error } = await db().rpc('open_proposal', { ...args, p_token: undefined })); // before 0011_clients.sql
   if (error) return { ok: false, code: 'unreachable' };
   return (data as OpenedProposal) || { ok: false, code: 'missing' };
+}
+
+/* ---------- clients and leads (studio → Clients; 0011_clients.sql) ----------
+   Rows are saved shortly after each change, like presentations. Logins (username and password for a client or lead)
+   are made, reset and turned off through database functions: the password is hashed there and can't be read back. */
+export interface ClientRow { id: string; kind: 'client' | 'lead'; status: 'active' | 'talking' | 'paused' | 'past'; name: string; data: Config; created_at?: string; updated_at?: string }
+export interface ClientLogin { id: string; client_id: string; username: string; disabled: boolean; failed: number; locked_until: string | null; last_login: string | null; created_at: string }
+export const Clients = {
+  rows: null as ClientRow[] | null,
+  where: 'local' as 'db' | 'local',
+  missing: false, // the table isn't there yet (migration not applied)
+  status: 'saved' as Status,
+  message: '',
+  timers: {} as Record<string, ReturnType<typeof setTimeout>>,
+  listeners: [] as Array<() => void>,
+};
+function clientStatus(s: Status, msg = ''): void { Clients.status = s; Clients.message = msg; Clients.listeners.forEach((f) => f()); }
+const localClients = (): ClientRow[] => (LS.get('dorma.clients') as ClientRow[]) || [];
+export async function loadClients(force = false): Promise<ClientRow[]> {
+  if (Clients.rows && !force) return Clients.rows;
+  if (Store.mode === 'db' && Store.canEdit) {
+    const { data, error } = await db().from('clients').select('id, kind, status, name, data, created_at, updated_at').order('name');
+    if (!error) { Clients.where = 'db'; Clients.missing = false; Clients.rows = (data as ClientRow[]) || []; return Clients.rows; }
+    Clients.missing = true;
+  }
+  Clients.where = 'local'; Clients.rows = localClients();
+  return Clients.rows;
+}
+export function scheduleClientSave(row: ClientRow): void {
+  clientStatus('pending'); clearTimeout(Clients.timers[row.id]);
+  Clients.timers[row.id] = setTimeout(() => { void saveClient(row); }, 700);
+}
+export async function saveClient(row: ClientRow): Promise<boolean> {
+  clearTimeout(Clients.timers[row.id]); clientStatus('saving');
+  try {
+    if (Clients.where === 'db') {
+      const { error } = await db().from('clients').upsert({ id: row.id, kind: row.kind, status: row.status, name: (row.name || '').trim().slice(0, 120) || 'Unnamed', data: clone(row.data) });
+      if (error) throw error;
+    } else LS.set('dorma.clients', Clients.rows);
+    clientStatus('saved'); return true;
+  } catch (e) { clientStatus('error', saveError(e as { code?: string; message?: string })); return false; }
+}
+export async function deleteClient(row: ClientRow): Promise<boolean> {
+  clearTimeout(Clients.timers[row.id]);
+  if (Clients.where === 'db') { const { error } = await db().from('clients').delete().eq('id', row.id); if (error) return false; }
+  Clients.rows = (Clients.rows || []).filter((r) => r.id !== row.id);
+  if (Clients.where === 'local') LS.set('dorma.clients', Clients.rows);
+  (Proposals.rows || []).forEach((p) => { if (p.client_id === row.id) p.client_id = null; });
+  return true;
+}
+const rpcErr = (e: { code?: string; message?: string } | null): string => (e && e.code === '42501' ? refusalText(e.message) || 'Your role can\'t do that.' : (e && e.message) || 'Couldn\'t reach the database.');
+export async function clientLogins(clientId: string): Promise<ClientLogin[]> {
+  if (Clients.where !== 'db') return [];
+  const { data } = await db().from('client_accounts').select('id, client_id, username, disabled, failed, locked_until, last_login, created_at').eq('client_id', clientId).order('created_at');
+  return (data as ClientLogin[]) || [];
+}
+export async function addClientLogin(clientId: string, username: string, password: string): Promise<{ ok: boolean; error?: string }> {
+  if (Clients.where !== 'db') return { ok: false, error: 'Logins need the database (they can\'t be made offline).' };
+  const { error } = await db().rpc('client_account_create', { p_client: clientId, p_username: username, p_password: password });
+  return error ? { ok: false, error: rpcErr(error) } : { ok: true };
+}
+export async function setClientPassword(id: string, password: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await db().rpc('client_account_password', { p_id: id, p_password: password });
+  return error ? { ok: false, error: rpcErr(error) } : { ok: true };
+}
+export async function setClientLoginOff(id: string, off: boolean): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await db().rpc('client_account_set', { p_id: id, p_disabled: off });
+  return error ? { ok: false, error: rpcErr(error) } : { ok: true };
+}
+export async function removeClientLogin(id: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await db().rpc('client_account_delete', { p_id: id });
+  return error ? { ok: false, error: rpcErr(error) } : { ok: true };
+}
+/** Opens per presentation by each login (who opened what), for a client's detail. */
+export async function clientOpens(ids: string[]): Promise<Array<{ proposal_id: string; account_id: string | null; opened_at: string }>> {
+  if (Proposals.where !== 'db' || !ids.length) return [];
+  const { data } = await db().from('proposal_opens').select('proposal_id, account_id, opened_at').in('proposal_id', ids).order('opened_at', { ascending: false }).limit(100);
+  return (data as Array<{ proposal_id: string; account_id: string | null; opened_at: string }>) || [];
+}
+
+/* ---------- client sign-in on the site (#client) ----------
+   The token lives in this browser only; the database keeps just its hash. */
+export interface ClientReply { ok: boolean; code?: string; token?: string; expires_at?: string; name?: string; name_ar?: string | null; username?: string;
+  client?: { name: string; name_ar: string | null; logo: string | null; logoBg: string | null };
+  items?: Array<{ slug: string; title: unknown; kind: string; date: string | null; updated_at: string; expires_on: string | null }> }
+export async function clientLogin(username: string, password: string): Promise<ClientReply> {
+  if (Store.mode !== 'db') return { ok: false, code: 'unreachable' };
+  const { data, error } = await db().rpc('client_login', { p_username: username, p_password: password });
+  if (error) return { ok: false, code: 'unreachable' };
+  return data as ClientReply;
+}
+export async function clientHome(token: string): Promise<ClientReply> {
+  if (Store.mode !== 'db') return { ok: false, code: 'unreachable' };
+  const { data, error } = await db().rpc('client_home', { p_token: token });
+  if (error) return { ok: false, code: 'unreachable' };
+  return data as ClientReply;
+}
+export async function clientLogout(token: string): Promise<void> {
+  if (Store.mode !== 'db') return;
+  await db().rpc('client_logout', { p_token: token });
 }
 
 /** Marks a proposal's opens as seen (the studio's "new opens" badge). */
@@ -626,6 +735,7 @@ export function route(): void {
   const id = (location.hash || '').slice(1);
   if (id === 'admin') { Site.preview = false; void renderAdmin(); return; }
   if (/^for\//.test(id)) { leaveStudioText(); void renderProposal(id); return; }
+  if (id === 'client' || /^client\//.test(id)) { leaveStudioText(); renderClientPortal(id); return; }
   leaveStudioText(); // the studio's text size is for the studio only
   // Remember the page the editor was on, so the studio's "View site" brings them back to it.
   try { sessionStorage.setItem('dorma.lastPage', id); } catch { /* storage blocked */ }

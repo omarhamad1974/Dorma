@@ -125,7 +125,7 @@ const PANEL_WORDS = {
   style: "global style look sizes spacing text icon colours font fonts title sizes", media: "library pictures images photos videos upload pdf music categories",
   missing: "missing images placeholders", stock: "find photos stock unsplash pexels", icons: "icons svg", flows: "flows steps strip items",
   modals: "modals popup popups window", pages: "pages sections", carousels: "carousel slides hero", blog: "blog posts news articles",
-  import: "import markdown file", ai: "ai write writing gemini", aiArchive: "ai archive", proposals: "proposals clients offers presentations",
+  import: "import markdown file", ai: "ai write writing gemini", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", clients: "clients leads customers contacts logins sign-in companies",
   social: "social posts linkedin facebook instagram captions", socialCal: "calendar plan", socialVideo: "video reel maker", socialImage: "post pictures",
   socialSaved: "saved", socialSet: "social settings hashtags", health: "health check broken links problems", backups: "backups versions restore history",
   inbox: "inbox messages enquiries contact", inboxSet: "form settings email thanks", outline: "outline tree structure", connections: "connections links buttons what opens"

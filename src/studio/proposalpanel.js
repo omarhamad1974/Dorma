@@ -7,18 +7,20 @@
 import { postLive } from './schedule';
 import './proposals.css';
 import { h, esc, plain, clone, mediaItem, mediaUrl, mediaNode, fmtDate, inlineMd } from './core';
-import { Store, scheduleSave, Proposals, loadProposals, scheduleProposalSave, saveProposal, deleteProposal, proposalOpens, clearProposalOpens, markOpensSeen, loadBadges, media } from './store';
+import { Store, scheduleSave, Proposals, loadProposals, Clients, loadClients, scheduleProposalSave, saveProposal, deleteProposal, proposalOpens, clearProposalOpens, markOpensSeen, loadBadges, media } from './store';
 import { Site } from './site';
 import { IC, card, toast, openPanel, F, confirmInline, masterDetail, Admin, libBrowser, docThumb, isDoc, uploadPdfFile } from './admin';
 import { parseMediaLink, embedPoster } from './libtools';
 import { refKind, pdfMeta, addMedia, newGroup, normalizeGroup, normalizeBlock, blockFromGroup, blockDiffers, refreshBlock, groupFromBlock, proposalsWithGroup, refreshCopies, financialFileName, httpsOk } from './proposalrefs';
 import { SECTION_TYPES } from './data';
+import { PRESENTATION_KINDS, normalizeClient, clientName } from './clients';
 import { PR_WORDS, STATUS_NAME, proposalDefaults, normalizeProposal, newCode, codeOk, proposalState, proposalPages, pageSummary, freezeSnapshot, notInFrozen, snapshotBytes,
   PLACEHOLDERS, normalizeKit, placeholderValues, fillPlaceholders, unknownPlaceholders, applyKit, word } from './proposals';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const VIEW = { show: "active" };
 const linkOf = slug => location.origin + location.pathname + location.search + "#for/" + slug;
+const KIND_SHORT = { proposal: "Proposal", offer: "Offer", showcase: "Showcase", other: "Presentation" };
 const nameOf = r => plain(r.data && r.data.client && r.data.client.name) || "Unnamed client";
 const save = r => { scheduleProposalSave(r); };
 const when = t => { const d = Date.parse(t || ""); return isNaN(d) ? "" : new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
@@ -38,8 +40,9 @@ function saveNote() {
 }
 
 async function panelProposals(body) {
-  body.append(h("p", { class: "adm-intro", text: "Loading proposals…" }));
-  await loadProposals(); if (!body.isConnected) return;
+  body.append(h("p", { class: "adm-intro", text: "Loading presentations…" }));
+  await Promise.all([loadProposals(), loadClients().catch(() => [])]); if (!body.isConnected) return;
+  Clients.rows = (Clients.rows || []).map(normalizeClient);
   body.textContent = ""; drawPanel(body);
 }
 
@@ -52,12 +55,12 @@ function drawPanel(body) {
   const rows = Proposals.rows, T0 = today();
   const archived = rows.filter(r => r.status === "archived"), active = rows.filter(r => r.status !== "archived");
   body.append(h("p", { class: "adm-intro" },
-    "A proposal is a small website made for one client, with only the services they need. It shows their name and logo, the date, your brief (a short letter to them), the service pages you pick and your signature, in the site's look. ",
-    "Send the client its link. Changes save straight away, and service pages follow what you publish on the main site."));
+    "A presentation is a small website made for one client or lead: a proposal, a specific offer, a showcase of work, or anything you want to show them. It has their name and logo, the date, your brief (a short letter to them), the service pages you pick and your signature, in the site's look. ",
+    "Send them its link, or link it to a client in Clients and only their sign-ins can open it. Changes save straight away, and service pages follow what you publish on the main site."));
   body.append(saveNote());
   const add = () => { const r = newRow(applyKit(proposalDefaults(T0), Store.draft.proposalKit)); rows.unshift(r); Admin.sel.proposal = r.id; VIEW.show = "active"; void saveProposal(r); openPanel("proposals"); };
   const bar = h("div", { class: "pr-tools" },
-    h("button", { class: "btn primary sm", type: "button", html: IC.plus + "New proposal", onclick: add }),
+    h("button", { class: "btn primary sm", type: "button", html: IC.plus + "New presentation", onclick: add }),
     h("div", { class: "pr-view", role: "group", "aria-label": "Show" },
       ...[["active", "Active", active.length], ["archived", "Archived", archived.length], ["groups", "Reference groups"], ["kit", "Templates and signature"]].map(([k, l, n]) =>
         h("button", { type: "button", class: "btn sm" + (VIEW.show === k ? " on" : ""), "aria-pressed": String(VIEW.show === k), text: l + (n == null ? "" : " (" + n + ")"), onclick: () => { VIEW.show = k; openPanel("proposals"); } }))));
@@ -66,12 +69,12 @@ function drawPanel(body) {
   if (VIEW.show === "groups") { groupsPanel(body); return; }
   const list = VIEW.show === "archived" ? archived : active;
   if (!list.length) {
-    body.append(card(VIEW.show === "archived" ? "No archived proposals" : "No proposals yet",
-      h("p", { class: "adm-intro", style: "margin:0", text: VIEW.show === "archived" ? "Archived proposals are switched off and kept here to reuse later." : "Make one with New proposal: enter the client's name, pick their logo and tick the services they're interested in." })));
+    body.append(card(VIEW.show === "archived" ? "No archived presentations" : "No presentations yet",
+      h("p", { class: "adm-intro", style: "margin:0", text: VIEW.show === "archived" ? "Archived presentations are switched off and kept here to reuse later." : "Make one with New presentation: pick the client (or type a name), their logo and the services to show." })));
     return;
   }
   const stateText = r => { const s = proposalState(r, T0), st = Proposals.stats[r.id];
-    return STATUS_NAME[s] + (r.data && r.data.frozen ? " · frozen" : "") + (st && st.opens ? " · opened " + st.opens + "×" : "") + (st && st.fresh ? " · " + st.fresh + " new" : ""); };
+    return KIND_SHORT[(r.data && r.data.kind) || "proposal"] + " · " + STATUS_NAME[s] + (r.access === "account" ? " · sign-in only" : "") + (r.data && r.data.frozen ? " · frozen" : "") + (st && st.opens ? " · opened " + st.opens + "×" : "") + (st && st.fresh ? " · " + st.fresh + " new" : ""); };
   masterDetail(body, { items: () => (VIEW.show === "archived" ? Proposals.rows.filter(r => r.status === "archived") : Proposals.rows.filter(r => r.status !== "archived")),
     selKey: "proposal", label: nameOf, kind: stateText, detail: (r, redrawList) => detail(r, redrawList) });
 }
@@ -109,17 +112,21 @@ function linkCard(r, changed, redrawList) {
         h("button", { class: "btn sm", type: "button", text: "Reset count", onclick: e => confirmInline(e.currentTarget, "Clear this proposal's opens?", async () => { if (await clearProposalOpens(r.id)) { drawStats(); redrawList(); } }, "Clear") }));
     } };
   drawStats();
-  const statusOpts = [["live", "Live: the link works"], ["off", "Off: the link shows that the proposal isn't available"], ["archived", "Archived: off, kept in the archive to reuse"]];
+  const statusOpts = [["live", "Live: the link works"], ["off", "Off: the link shows that it isn't available"], ["archived", "Archived: off, kept in the archive to reuse"]];
+  const accessOpts = [["link", "Anyone with the link"], ["account", "Only the client's sign-ins (and the studio)"]];
+  const accessHint = () => r.access === "account" ? (r.client_id ? "They sign in at " + location.pathname.replace(/\/$/, "") + "/#client with a sign-in from Clients → their page → Sign-ins." : "Link a client first (in Client below), or nobody outside the studio can open it.") : "Old links keep working this way.";
+  const ah = h("span", { class: "hint", text: accessHint() });
   return card(h("span", { class: "grow" }, "Link and status"),
     h("div", { class: "pr-linkrow" }, link,
       h("button", { class: "btn sm", type: "button", html: IC.copy + "Copy link", onclick: () => copyText(linkOf(r.slug), "Link copied") }),
       h("a", { class: "btn sm", href: "#for/" + r.slug, target: "_blank", rel: "noopener", html: IC.eye + "Open" }),
       h("button", { class: "btn sm", type: "button", text: "Preview with draft", title: "See it with the studio's unpublished changes", onclick: () => { Site.preview = true; location.hash = "for/" + r.slug; } }),
       ...pdfLangs(r).map(l => h("a", { class: "btn sm", href: "#for/" + r.slug + "/pdf/" + l, target: "_blank", rel: "noopener", title: "A clean printable version: use Save as PDF in the print window", html: IC.down + (l === "ar" ? "PDF (Arabic)" : "PDF (English)") }))),
-    proposalState(r, today()) === "live" ? null : h("p", { class: "pr-warn", text: proposalState(r, today()) === "expired" ? "Expired: the link shows that the proposal isn't available. Clear or move the expiry date to open it again." : "This proposal is off: the client sees a short \"not available\" note. Set it to Live when it's ready." }),
+    proposalState(r, today()) === "live" ? null : h("p", { class: "pr-warn", text: proposalState(r, today()) === "expired" ? "Expired: the link shows that it isn't available. Clear or move the expiry date to open it again." : "This presentation is off: the client sees a short \"not available\" note. Set it to Live when it's ready." }),
     h("div", { class: "fields" },
       h("div", { class: "field" }, h("label", { for: "pr-code", text: "Link code" }), codeIn, hint),
       F(r, "status", "select", "Status", { options: statusOpts }, () => { changed(); openPanel("proposals"); }),
+      (() => { if (!r.access) r.access = "link"; const f = F(r, "access", "select", "Who can open it", { options: accessOpts }, () => { if (r.access === "account") r.searchable = false; ah.textContent = accessHint(); changed(); }); f.append(ah); return f; })(),
       F(r, "expires_on", "date", "Expires on (empty = never)", { hint: "The link stops working the day after this date." }, v => { if (!v) r.expires_on = null; changed(); }),
       F(r, "searchable", "toggle", "Search engines may list it", { hint: "Off adds a noindex tag. Links with # are rarely listed anyway." }, changed)),
     stats);
@@ -163,8 +170,20 @@ function nameField(c, onName) {
 function clientCard(r, d, changed) {
   const c = d.client;
   const onName = () => { if (/^client-[a-z0-9]{4}$/.test(r.slug) && plain(c.name)) { const n = newCode(plain(c.name), Proposals.rows.map(x => x.slug)); r.slug = n; const ci = document.getElementById("pr-code"); if (ci) ci.value = n; const l = document.querySelector(".pr-link"); if (l) l.textContent = linkOf(n); } changed(); };
+  const pick = h("select", { "aria-label": "Client or lead", id: "pr-client" }, h("option", { value: "", text: "None: type the name below" }),
+    ...(Clients.rows || []).map(x => h("option", { value: x.id, selected: x.id === r.client_id || null, text: clientName(x) + (x.kind === "lead" ? " (lead)" : "") })));
+  pick.addEventListener("change", () => {
+    const x = (Clients.rows || []).find(y => y.id === pick.value);
+    r.client_id = x ? x.id : null;
+    if (x) { c.name = { en: x.name || "", ar: x.data.name.ar || "" }; if (x.data.logo.id || x.data.logo.src) { c.logo = x.data.logo.id; c.logoSrc = x.data.logo.src; c.logoBg = x.data.logo.bg; } onName(); }
+    else { r.access = "link"; changed(); }
+    openPanel("proposals");
+  });
   return card("Client",
     h("div", { class: "fields" },
+      h("div", { class: "field wide" }, h("label", { for: "pr-client", text: "Client or lead (from Clients)" }), pick,
+        h("span", { class: "hint", text: (Clients.rows || []).length ? "Picking one fills in their name and logo, lists this presentation on their page and lets their sign-ins open it." : "Add clients and leads in Clients → Clients and leads, then pick one here." })),
+      F(d, "kind", "select", "What it is", { options: PRESENTATION_KINDS }, () => { changed(); }),
       nameField(c, onName),
       F(c, "logo", "media", "Client logo (from the Library)", { wide: true, cat: "brand" }, () => { const m = c.logo ? mediaItem(Store.draft, c.logo) : null; c.logoSrc = (m && mediaUrl(m)) || ""; changed(); }),
       F(c, "logoBg", "select", "Logo background", { options: [["white", "White tile (for colour or dark logos)"], ["none", "None (for white or light logos)"]] }, changed),

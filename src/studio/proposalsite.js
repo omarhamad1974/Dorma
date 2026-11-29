@@ -10,10 +10,11 @@ import { Site, renderSite, SECTIONS, disposePage, closeModal } from './site';
 import { buildProposalSite, deviceOf, PR_WORDS, proposalPrint, inLang } from './proposals';
 import { refKind, pdfMeta, httpsOk, withCopies } from './proposalrefs';
 import { parseMediaLink, embedPoster, linkOk } from './libtools';
+import { clientToken, portalSite } from './clientsite';
 
 /* Light Markdown in the brief, made plain for print: **bold**, *italic*, [text](link) and ## headings. */
 const stripLinks = t => String(t || "").replace(/\r/g, "").replace(/^#{1,6}\s*/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
-const CACHE = { slug: "", res: null, at: 0, draft: false };
+const CACHE = { slug: "", res: null, at: 0, draft: false, token: "" };
 const fullSiteHref = (hash = "") => location.pathname + location.search + (hash ? "#" + hash : "");
 
 /** Search engines: a proposal set to "hide from search engines", and every unavailable proposal, get noindex. */
@@ -31,13 +32,16 @@ function loading() {
 
 async function fetchProposal(slug) {
   const preview = !!(Site.preview && Store.draft);
-  if (CACHE.slug === slug && CACHE.res && CACHE.draft === preview && Date.now() - CACHE.at < 5 * 60e3) return CACHE.res;
+  if (CACHE.slug === slug && CACHE.res && CACHE.draft === preview && CACHE.token === clientToken() && Date.now() - CACHE.at < 5 * 60e3) return CACHE.res;
   loading();
   let first = true; const key = "dorma.opened." + slug;
   try { first = !sessionStorage.getItem(key); sessionStorage.setItem(key, "1"); } catch { /* storage blocked: count it */ }
   let lang = null; try { lang = localStorage.getItem("dorma.lang"); } catch { /* blocked */ }
   const coarse = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
-  const res = await openProposal(slug, { count: first && !preview, lang, device: deviceOf(innerWidth, coarse) });
+  const token = clientToken();
+  const res = await openProposal(slug, { count: first && !preview, lang, device: deviceOf(innerWidth, coarse), token });
+  if (!res.ok && res.code === "signin") try { sessionStorage.removeItem(key); } catch { /* blocked */ } // count it once they sign in
+  if (res.ok) Object.assign(CACHE, { token });
   if (res.ok) Object.assign(CACHE, { slug, res, at: Date.now(), draft: preview });
   return res;
 }
@@ -49,6 +53,7 @@ async function renderProposal(hash) {
   const res = await fetchProposal(slug);
   if (location.hash.slice(1) !== hash) return; // the visitor moved on while it loaded
   const base = (Site.preview && Store.draft) || Store.live;
+  if (!res.ok && res.code === "signin") { renderSite(portalSite(base, "for/" + slug, "for/" + slug), "for/" + slug); robots(false); return; }
   if (!res.ok) { robots(false); renderSite(unavailableSite(base, slug, res.code), "for/" + slug); return; }
   if (parts[2] === "pdf") { robots(false); renderPrint(base, res, slug, parts[3]); return; }
   robots(res.searchable !== false);

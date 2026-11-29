@@ -1,0 +1,13 @@
+# Database checks (local, by hand)
+
+Plain SQL scripts that walk through the role and client rules on a throwaway Postgres 16 database.
+They are not run by CI (the Supabase workflow already applies every migration on a fresh database).
+
+```sh
+createdb t && psql -d t -f supabase/tests/stub.sql      # stand-ins for Supabase's auth and storage schemas
+for f in supabase/migrations/*.sql; do psql -d t -f "$f"; done
+psql -d t -f supabase/tests/roles.sql                    # editors, library helper, viewer, owner, disabled account
+psql -d t -f supabase/tests/clients.sql                  # client sign-ins, private presentations, lockout
+```
+
+Each step prints its label and the result; the expected refusals show as `ERROR: not allowed: …`.

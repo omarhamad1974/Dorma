@@ -115,7 +115,7 @@ export function mountWayfinding(root, api) {
     remember(p, steps);
   }
   function remember(p, steps) {
-    if (steps.length < 4 && !['proposals', 'inbox', 'health', 'backups', 'theme', 'logo', 'site', 'motion', 'style'].includes(A.panel)) return; // tabs with a list are remembered once something is chosen
+    if (steps.length < 4 && !['proposals', 'clients', 'inbox', 'health', 'backups', 'theme', 'logo', 'site', 'motion', 'style'].includes(A.panel)) return; // tabs with a list are remembered once something is chosen
     const k = goKey(p.go); if (k === lastPlace) return; lastPlace = k;
     write(RECENT_KEY, pushRecent(read(RECENT_KEY, []), p));
   }
