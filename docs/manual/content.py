@@ -102,8 +102,9 @@ bullets([
   "Pinned and recent places are kept on this browser only.",
 ])
 fig("64-whatchanged", "What changed: every edit that is not live yet. Tap one to go to it, or press Publish.", w=80)
-sub("Edit this, from the live preview")
-p("Open the <b>Live preview</b> (the <b>Preview</b> button on a phone) and tap <b>Edit this</b> in its bar. A yellow line says <i>Tap any text, picture or button to edit it</i>. Tap a title, a paragraph, a picture or a flow button on the page and the studio opens its editor, with the matching box blinking yellow. Start also has <b>Edit this on the page</b>.")
+sub("Edit on page, from the live preview")
+p("Open the <b>Live preview</b> (the <b>Preview</b> button on a phone) and tap <b>Edit on page</b> in its bar, then tap any text or picture on the page. A side panel opens with exactly that box (see the chapter <b>Building pages faster</b>). <b>Full editor</b> in the panel opens the usual editor instead.")
+p("<b>Full editor</b> (and the header, menu and footer, which have no side panel) opens the editor for what you tapped, with the matching box blinking yellow. Start also has <b>Edit on page</b>.")
 
 sec("On a phone")
 fig("p-phone-trio", "On a phone: one editor at a time with Done (left), More (middle) and Start (right).", w=100)
@@ -206,18 +207,19 @@ steps([
 ])
 sec("Sections")
 fig("09-sections", "The section list of a page.", [
-  "<b>Drag the dots</b> to reorder.",
+  "<b>Drag the dots</b> to reorder (or tap the dots and press the arrow keys).",
   "<b>Shown / Hidden</b>: hidden sections stay saved but visitors don't see them.",
   "<b>Duplicate</b> the section.",
+  "<b>Move</b>: up, down, to the top or bottom, or to another page or modal.",
   "<b>Remove</b> the section.",
   "Click the <b>name</b> to open the section and edit it.",
 ])
 steps([
-  "At the bottom of the list, pick a <b>section type</b> from the visual picker.",
-  "Press <b>Add section</b>. It is added at the end; drag it into place.",
-  "Click its name to open it and fill in the text, pictures and buttons.",
+  "Point between two sections (on a phone, tap the small <b>＋</b>) and press <b>＋ Add here</b>. At the end of the list, press <b>＋ Add a section or block</b>.",
+  "Pick a ready-made template, one of your saved blocks or a plain section type. It goes in at exactly that spot and opens.",
+  "Fill in the text, pictures and buttons. The live preview jumps to the new section.",
 ])
-fig("11-typepicker", "The visual picker for section types: each type shows a small drawing.")
+fig("11-typepicker", "The gallery behind every ＋: saved blocks, ready-made templates and plain sections, each with a small drawing.")
 p("<b>Section types:</b> Hero, Hero carousel, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Contact form, Catalog, Blog posts, Text article, Photo only, Logo.")
 sec("Inside a section")
 fig("10-section-open", "An open section: English on the left, Arabic on the right.", [
@@ -332,10 +334,10 @@ fig("83-linked", "A linked place on a page.", [
   "<b>Edit the block</b> opens it in the Blocks tab.", "<b>Unlink: make it a copy here</b> turns this place into an ordinary section.",
 ])
 sec("Add a block to a page")
-fig("84-addrow", "Under the section list of a page.", [
-  "<b>＋ From a template…</b> adds a new section from any template, right here.",
-  "<b>＋ Saved block…</b>: pick one of your blocks,", "then <b>Linked</b>,", "or <b>Copy</b>.",
+fig("84-addrow", "Press ＋ between two sections (or ＋ Add a section or block at the end). Your saved blocks are at the top of the gallery.", [
+  "<b>My saved blocks</b> shows only your blocks.", "<b>Linked</b> places the block itself,", "<b>Copy</b> gives this page its own copy.",
 ])
+p("Ready-made templates are in the same gallery: a pick adds a new section from that template, right there.")
 tip("Starting a whole page? <b>＋ New… → Page</b> has <b>page starters</b>: Portfolio, About, Services, Questions and Landing page. Each comes with a hero and ready blocks to fill in.")
 sec("What the new sections can do")
 bullets([
@@ -350,6 +352,65 @@ fig("p-blocks-grid", "A photo grid on the site, filtered to one Library category
 fig("p-blocks-lightbox", "Click a photo to enlarge it. Arrows, swipe or the keyboard move between photos.", w=90)
 fig("p-blocks-phone-ar", "The same grid on a phone, in Arabic: filters and columns follow the right-to-left layout.", w=40)
 warn("Team roles: blocks belong to the area <b>Blocks, flows, modals and icons</b>. Someone with only <b>Text and pictures</b> rights can still change the words and pictures inside a block.")
+
+ch("Building pages faster", "Add any section or block exactly where you want it, reorder in one tap, and change words and pictures right on the page.")
+where("Content → Pages → Sections, and Blocks, flows and modals → Modals (Type 5 modals)")
+sec("Add a section exactly where you want it")
+fig("90-plus-line", "The section list, folded to one line per section.", [
+  "<b>＋ Add here</b> appears on the line between two sections when you point at it (on a phone the small ＋ is always there).",
+  "<b>Move</b>: up, down, to the top or bottom, or to another page or modal.",
+  "<b>Drag the dots</b> to reorder. Tap the dots and press the up or down arrow key to move one place at a time.",
+])
+steps([
+  "Press <b>Fold all</b> above the list to see every section as one line.",
+  "Point at the gap where the new section should go and press <b>＋ Add here</b>. Above the first section adds at the top; <b>＋ Add a section or block</b> under the list adds at the end.",
+  "The gallery opens. The line under its title says where the pick will go, for example <i>Between “About us” and “Services”</i>.",
+  "Pick something. It goes in at that spot, opens for editing, and the live preview jumps to it.",
+])
+fig("91-gallery", "The gallery: one place for everything you can add.", [
+  "<b>Search</b>: type a word (photos, cards, questions, team, form…).",
+  "<b>Show</b>: All, Ready-made, My saved blocks, Plain sections.",
+  "<b>Where</b> the pick will go.",
+])
+bullets([
+  "<b>Used lately</b> (at the top) keeps your last six picks on this browser.",
+  "<b>My saved blocks</b>: each has <b>Linked</b> (shows the block; edit it once, every place changes) and <b>Copy</b> (this page gets its own).",
+  "<b>Ready-made</b>: the block templates (photo grids, cards, picture and text, questions, team, logos, steps, calls to action) with sample words to replace.",
+  "<b>Plain sections</b>: every section type with its usual settings.",
+  "In a Type 5 modal the gallery leaves out the Hero carousel, which can only go on a page.",
+])
+fig("92-gallery-search", "Searching: every word must match; names first.", w=90)
+sec("Reorder in one tap")
+fig("93-move-menu", "The Move menu of a section.")
+bullets([
+  "<b>Move up</b>, <b>Move down</b>, <b>To the top</b>, <b>To the bottom</b>.",
+  "<b>Move to another page or modal…</b> takes the section off this page and adds it at the end of the one you pick (Type 5 modals can't take a carousel). Open that page to put it in place.",
+  "The moved section flashes, and the live preview shows it.",
+  "Dragging still works. While you drag, the ＋ lines hide.",
+])
+sec("Edit on page")
+p("Change words and pictures by tapping them on the page itself, in the live preview.")
+fig("94-edit-on-page", "Edit on page: tap a heading in the preview and its box opens beside it.", [
+  "<b>Edit on page</b> in the live preview bar.",
+  "The box you tapped, already selected, in English and Arabic.",
+  "<b>All words and pictures in this section</b>: every other box of that section.",
+  "Section tools: move up or down, <b>Add below</b>, <b>Hide</b>, <b>Full editor</b>.",
+])
+steps([
+  "Open the <b>Live preview</b> and press <b>Edit on page</b>. A yellow line says <i>Tap any text or picture to change it</i>.",
+  "Tap a heading, a paragraph, a button or a picture. A panel opens beside the preview with that box, ready to type in. A picture opens its picture box: <b>Change from library</b> picks another.",
+  "Type. The preview updates a moment later.",
+  "Tap something else on the page and the panel switches to it. Close the panel (✕ or Esc) to stop.",
+])
+bullets([
+  "If the tap was near but not on the box you wanted, open <b>All words and pictures in this section</b>.",
+  "<b>Add below</b> opens the same gallery and puts the new section right under this one.",
+  "A <b>linked saved block</b> says so in the panel: changes go to the block, on every page that shows it.",
+  "Flow buttons open the flow item. The header, menu and footer open their own editor in Design.",
+  "On a phone the panel is a sheet over the lower half of the preview.",
+])
+fig("p-quick-phone", "On a phone: ＋ between sections (left), the gallery (middle) and Edit on page (right).", w=100)
+warn("Team roles: someone with <b>Text and pictures</b> rights only sees the words and pictures in the panel; adding, moving and hiding need the Pages (or Modals) area. Someone with View only gets the full editor, read only.")
 
 ch("Flows, modals and icons", "The rows of buttons under titles, the pop-up panels, and the icon set.")
 sec("Flows")
@@ -990,6 +1051,8 @@ ch("Glossary", "Words used in the studio and in this manual.")
 gloss([
   ("Draft", "Your working copy of the site. Every change saves here by itself. Visitors don't see it."),
   ("Live site", "What visitors see. It changes only when you press Publish."),
+  ("＋ Add here", "The line between two sections. It opens the gallery of saved blocks, ready-made templates and section types, and adds your pick exactly there."),
+  ("Edit on page", "A button in the live preview bar. Tap text or a picture on the page and its box opens in a panel beside the preview."),
   ("Publish", "Copies the draft to the live site. Every publish is kept as a version."),
   ("Preview draft", "Shows the whole draft site in the browser, without publishing."),
   ("Live preview", "A small window beside the studio that shows the draft and updates as you edit."),

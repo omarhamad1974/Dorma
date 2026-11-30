@@ -1,4 +1,4 @@
-/* Reusable blocks: the Blocks tab, the template picker, one block, a linked place on a page, the add row, logo position. */
+/* Reusable blocks: the Blocks tab, the template picker, one block, a linked place on a page, the ＋ gallery with saved blocks, logo position. */
 const {mark,snap,base,open,top,T}=require('./shot.cjs');
 (async()=>{
  const r=await base(); const p=r.p; p.setDefaultTimeout(8000);
@@ -19,8 +19,10 @@ const {mark,snap,base,open,top,T}=require('./shot.cjs');
   if(await it2.evaluate(e=>e.classList.contains('closed'))) await it2.locator('.sub-head').click();
   await p.waitForTimeout(500); await top(p,it2,250); await p.evaluate(()=>document.querySelectorAll('.toast,.adm-toast').forEach(e=>e.remove()));
   await snap(p,'83-linked',{main:true,marks:[{t:'Edit the block',n:1,tag:'button',exact:false},{t:'Unlink: make it a copy here',n:2,tag:'button',exact:false}]});
-  const add=p.locator('#admBody .blk-tools').first(); await top(p,add,500);
-  await snap(p,'84-addrow',{main:true,marks:[{t:'＋ From a template…',n:1,exact:false,tag:'button'},{sel:'#admBody .blk-tools select',n:2},{t:'Linked',n:3,tag:'button',within:'#admBody .blk-tools'},{t:'Copy',n:4,tag:'button',within:'#admBody .blk-tools'}]});
+  const add=p.locator('#admBody .qa-gap .qa-plus').nth(2); await top(p,p.locator('#admBody .qa-gap').nth(2),400); await p.locator('#admBody .qa-gap').nth(2).hover(); await add.click(); await p.waitForTimeout(700);
+  await p.locator('.qa-chip',{hasText:'My saved blocks'}).click(); await p.waitForTimeout(400);
+  await snap(p,'84-addrow',{clip:{x:0,y:0,width:1280,height:640},marks:[{sel:'.qa-chip.on',n:1,pos:'l'},{sel:'.qa-two .btn',n:2,pos:'l'},{sel:'.qa-two .btn',nth:1,n:3,pos:'tr'}]});
+  await p.keyboard.press('Escape');
  });
  await r.b.close();
 })();

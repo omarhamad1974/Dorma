@@ -435,8 +435,9 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .sub-head{display:flex;align-items:center;gap:10px;padding:9px 10px;cursor:pointer}
 .sub-head .handle{cursor:grab;color:var(--muted);display:grid;place-items:center;width:22px;height:22px}
 .sub-head .handle svg{width:14px;height:14px;fill:currentColor}
-.sub-head .t{flex:1;min-width:0;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub-head .k{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.sub-head .t{flex:1 1 8em;min-width:5em;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the type label gives way first, so the section's own name always shows */
+.sub-head .k{flex:0 1 auto;min-width:0;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 .sub-head .x{width:26px;height:26px;border-radius:6px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
 .sub-head .x:hover{color:var(--bad);background:var(--glass)}
 .sub-head .x svg{width:13px;height:13px;stroke:currentColor;stroke-width:1.6;fill:none}
@@ -1745,4 +1746,5 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 /* Live preview "Edit this": what the finger is over gets a yellow outline (embed.js) */
 .dp-picking body, .dp-picking body *{cursor:pointer !important}
 .dp-picking .dp-lit{outline:3px solid #ffcb08 !important;outline-offset:3px;border-radius:4px}
+.dp-picking .dp-sel{outline:3px solid #00a6e8 !important;outline-offset:3px;border-radius:4px}
 .dp-pick-hint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;padding:12px 20px;border-radius:100px;background:#ffcb08;color:#040915;font:600 15px/1.2 system-ui,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}

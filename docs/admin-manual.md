@@ -69,9 +69,9 @@ The studio has many settings, so it always shows where you are and how to get ba
 - **Save and publish status** is always at the bottom: *Saving…*, *Live is up to date* or *3 changes not live · Publish*.
 - **Start screen first:** when you open the studio on a phone, Start opens so you can search or pick a recent place. Switch it off in **More → On this phone**.
 
-### Edit this, from the live preview
+### Edit on page, from the live preview
 
-Open the **Live preview** (the *Preview* button on a phone) and tap **Edit this** in its bar. A yellow line shows: *Tap any text, picture or button to edit it*. Tap a title, a paragraph, a picture or a flow button on the page and the studio opens its editor, with the matching box blinking yellow. On a phone the preview closes so you can type. Start also has **Edit this on the page**.
+Open the **Live preview** (the *Preview* button on a phone) and tap **Edit on page** in its bar, then tap any text or picture on the page. A panel opens beside the preview with exactly that box, ready to type in (see *Building pages faster* below). **Full editor** in the panel opens the usual editor for it, with the matching box blinking yellow; the header, menu and footer always open their own editor in Design. Start also has **Edit on page**.
 
 ## Finding your way on long screens
 
@@ -112,11 +112,24 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 
 ### Pages and sections (Content → Pages)
 - Add, delete and rename pages, change their address, choose a layout (Cinematic, Index, Console) and show or hide them in the menu.
-- Each page is a stack of **sections**. Add a section from the visual picker, drag to reorder, **hide** (stays saved, not shown), or **duplicate**.
+- Each page is a stack of **sections**. Add a section or block anywhere with the **＋** between two sections, drag or **Move** to reorder, **hide** (stays saved, not shown), or **duplicate**. See *Building pages faster* below.
 - Section types: Hero, Hero carousel, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Catalog, Blog posts, Text article, Photo only, Logo, Photo grid, Cards, Picture and text, Questions and answers, Team, Logo wall, Steps, and Saved block (a linked block).
 - Inside each section: all text, images, buttons and what buttons do (open a modal, go to a page, open a post or article, go to a slide, open a link).
 - **More options** on a section: a label (so any button can jump to it), a flow under the section, a background effect, its animation, and its own look (spacing, width, background, title font and colours).
 - **Header on this page** lets one page have its own header colours.
+
+### Building pages faster (Content → Pages, and Type 5 modals)
+
+- **＋ Add here:** point at the line between two sections (on a phone, tap the small ＋ that is always there) and press **＋ Add here**. Above the first section adds at the top; **＋ Add a section or block** under the list adds at the end.
+- **The gallery** says where the pick will go (*Between "About us" and "Services"*). It has a search box, and buttons to show **All**, **Ready-made** (the block templates with sample words), **My saved blocks** (each with **Linked** or **Copy**) and **Plain sections** (every section type). **Used lately** keeps your last six picks on this browser. The pick goes in at exactly that spot, opens, and the live preview jumps to it. In a Type 5 modal the Hero carousel is left out.
+- **Fold all** (above the list) closes every section to one line, so you can see and reorder the whole page.
+- **Move** (the up-down arrow on each section): **Move up**, **Move down**, **To the top**, **To the bottom**, or **Move to another page or modal…** (it goes to the end there; a carousel can't go into a modal). Dragging the dots still works, and a focused dots handle moves with the arrow keys.
+- **Edit on page:** in the live preview press **Edit on page**, then tap a heading, a paragraph, a button or a picture. A panel opens beside the preview with that box already selected, in English and Arabic. Type and the preview updates a moment later. Tap something else and the panel switches to it; close it (✕ or Esc) to stop.
+  - **All words and pictures in this section** lists every other box of that section, in case the tap was near but not on the one you wanted.
+  - Section tools in the panel: move up or down, **Add below** (the same gallery, right under this section), **Hide**, and **Full editor**.
+  - A linked saved block says so: changes go to the block, on every page that shows it. Flow buttons open the flow item.
+  - On a phone the panel is a sheet over the lower half of the preview.
+- **Team roles:** with *Text and pictures* rights only, the panel shows the words and pictures but no add, move or hide. With View only, a tap opens the full editor, read only.
 
 ### Icons, hiding parts, logo and button (Content → Pages → section → Icon, text, logo and button)
 Every section has a folding box **Icon, text, logo and button**, right under its own settings:
@@ -224,7 +237,7 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Templates**: Photos (Photo grid with filters, Masonry photo wall, Mosaic). Cards and lists (Three cards, Four cards with icons, Picture cards, Cards with filter buttons, Feature list). Picture and text (Picture left, Text left, Large picture with a short text, Text article, One photo). Questions (Questions and answers, Questions in two columns with search, Accordion with pictures). People and logos (Team, Logo wall, Scrolling logos, Testimonials). Numbers and steps (Steps, Steps as cards, Numbers band). Calls to action (Heading and button, Logo, Contact form).
 - **Linked or copy**: **Place linked** shows the saved block; edit it once and every linked place changes. Each place keeps its own Shown / Hidden switch and label. **Place a copy** gives the page its own copy to change separately. **Used on** lists every place, with **Open**.
 - **Save any section as a block**: open a section on a page → **Save as block** (keeps the section, saves a copy as a block) or **Save and link here** (the place now shows the block, linked). A linked place has **Edit the block** and **Unlink: make it a copy here**.
-- **Add to a page**: under a page's sections, **＋ From a template…** adds a new section from any template, and **＋ Saved block…** with **Linked** or **Copy** adds one of your blocks.
+- **Add to a page**: press the **＋** between two sections (or **＋ Add a section or block** at the end). The gallery has your saved blocks at the top, each with **Linked** or **Copy**, then every ready-made template and every plain section type.
 - **Duplicate** makes a second block. **Delete** asks first and turns every linked place into a copy, so no page loses content.
 - **Photo grid**: fills itself from Library categories (new uploads appear on their own, newest first) or from photos you pick; filter buttons by Library category or tag with **All**; Grid, Masonry or Mosaic; columns for computers and phones; gap, picture shape, captions; **click to enlarge** with arrows, swipe and Esc.
 - **Cards**: 2 to 6 columns; Plain, Boxed, Picture behind or Outline; picture or icon; a button per card or the whole card clickable; optional filter buttons from each card's tag.

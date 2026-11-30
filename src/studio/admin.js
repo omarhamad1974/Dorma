@@ -36,8 +36,11 @@ import { categoryEditor } from './catpanel';
 import { folderCategory, folderWanted, shownCategories } from './libcats';
 import { panelInbox, panelInboxSettings } from './inboxpanel';
 import { mountWayfinding } from './phonenav';
-import { panelBlocks, blockTools, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
+import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
 import { addBlock, PAGE_STARTERS, starterSections, TEMPLATES } from './blocks';
+import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
+import { insertAt } from './pagetools';
+import { mountPageEdit } from './pageedit';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -92,6 +95,7 @@ const Admin={ panel:"pages", sel:{}, refresh:null, liveChanged(){ updateTop(); }
 let assetsApi=null;
 let LP=null; // the floating live preview (livepreview.js)
 let CF=null; // reading comfort: folding groups, Find, text size (comfort.js)
+let PE=null; // Edit on page: the side panel for what was tapped in the live preview (pageedit.js)
 let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What changed (phonenav.js)
 
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
@@ -126,7 +130,11 @@ async function renderAdmin(){
   app.append(h("div",{class:"adm"},side,h("div",{class:"adm-main"},h("div",{class:"adm-head"},top,mnav,sub),body)));
   setStudioMode(studioMode());
   if (CF) CF.stop(); CF=mountComfort($(".adm"),{body:()=>$("#admBody"),panel:()=>Admin.panel});
-  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>WF&&WF.goPick(d)});
+  if (PE) PE.close(true);
+  /* Edit on page: a tap in the live preview opens a side panel with that text or picture (pageedit.js); "Open full editor" there uses Wayfinding's goPick */
+  PE=mountPageEdit($(".adm"),{lp:()=>LP,goPick:d=>WF&&WF.goPick(d),flowFields:flowItemSchema});
+  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close()});
+  Admin.focusSec=id=>LP&&LP.focus(id);
   if (WF) WF.stop();
   WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
     publish:async()=>{ if (await publishDraft()) toast("Published. Visitors now see this version."); updateTop(); },
@@ -1315,7 +1323,7 @@ function panelModals(body){
         ["corners","select","Corner marks",{options:[["","Global"],[true,"Show"],[false,"Hide"]],adv:true}],["scan","select","Scan lines",{options:[["","Global"],[true,"Show"],[false,"Hide"]],adv:true}]])];
       return [
         card(h("span",{class:"grow"},"Content"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview modal",onclick:()=>openModal(D,m.id)}),fieldsFor(m,base,(v,k)=>{ if (k==="type"){ openPanel("modals"); } else redrawList(); })),
-        m.type===5?card(h("span",{class:"grow"},"Sections inside this modal · drag to reorder"),h("p",{class:"adm-intro",style:"margin:0",text:"Any page section can go in a modal. Give a section a label (More options) and any button can open this modal straight at it."}),sectionsEditor(m.sections,{inModal:true})):card("Media",mediaBoxEl),
+        m.type===5?card(h("span",{class:"grow"},"Sections inside this modal · ＋ to add anywhere, drag or Move to reorder"),h("p",{class:"adm-intro",style:"margin:0",text:"Any page section can go in a modal. Give a section a label (More options) and any button can open this modal straight at it."}),...(sx=>[sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))):card("Media",mediaBoxEl),
         card("Look",globalOrCustom(m,"look",{flag:"custom",what:"global modal look (Design → Global style → Every modal)",body:lookFields})),
         card("Animation",h("p",{class:"adm-intro",style:"margin:0",text:"How this modal opens and closes. Global follows Design → Global style → Every modal."}),modalAnimEditor(m.anim=m.anim&&typeof m.anim==="object"?m.anim:{open:"",close:""})),
         card("More button",h("div",{class:"fields"},F(m,"more","button","More button"))),
@@ -1431,12 +1439,12 @@ function panelPages(body){
         Admin.sel.pages=v; slugHint.style.color=""; slugHint.textContent="Address updated."; touch(); redrawList(); });
       const meta=fieldsFor(p,[["title","text","Title"],["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"]],()=>redrawList());
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
-      const sx=sectionsEditor(p.sections,{onVis:()=>redrawList()}), visBar=sx.visBar, secs=sx.el;
+      const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
       return [
         card(h("span",{class:"grow"},"Page"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
         card("Text and icons on this page",globalOrCustom(p,"text",{what:"global text and icons (Design → Global style → Text and icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
         card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
-        card(h("span",{class:"grow"},"Sections · drag to reorder, hide or duplicate"),importLink("pages","Import sections"),visBar,secs),
+        card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
         p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Site and titles first."}):
           h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete page",onclick:e=>confirmInline(e.currentTarget,"Delete this page?",()=>{ D.pages.splice(D.pages.indexOf(p),1); touch(); openPanel("pages"); })}))
       ];
@@ -1989,31 +1997,53 @@ function sectionLabels(D,type,id){
 /* ================= SECTION LIST =================
    Pages and Type 5 modals share one editor: sections in order, each with Shown / Hidden, duplicate and remove,
    its own settings, and "More options" for what every section can have. */
-function sectionsEditor(list,{inModal=false,onVis=()=>{}}={}){
-  const D=Store.draft, secs=h("div",{class:"sub-list"}), visBar=h("div",{class:"vis-bar",role:"status"});
+function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
+  const D=Store.draft, secs=h("div",{class:"sub-list qa-list"}), visBar=h("div",{class:"vis-bar",role:"status"});
   const drawVis=()=>{ visBar.textContent=""; onVis(); const hid=list.filter(s=>s.hidden).length, all=list.length;
     visBar.append(...[h("span",{class:"vis-count"},h("b",{text:String(all-hid)})," shown",hid?h("span",{class:"warn"}," · ",h("b",{text:String(hid)})," hidden"):" · none hidden"),
       hid?h("button",{class:"btn sm",type:"button",html:IC.eye+"Show all",onclick:()=>{ list.forEach(s=>{ s.hidden=false; }); drawSecs(); touch(); toast("Every section is shown."); }}):null,
-      h("span",{class:"hint",text:"Tap Shown or Hidden on a section to switch it. Hidden sections stay here and are not shown to visitors."})].filter(Boolean)); };
+      list.length>1?h("button",{class:"btn sm",type:"button",text:"Fold all",title:"Close every section to one line, to see the whole page and reorder it",onclick:()=>secs.querySelectorAll(":scope > .sub-item:not(.closed) > .sub-head").forEach(x=>x.click())}):null,
+      h("span",{class:"hint",text:"Tap Shown or Hidden on a section to switch it. Hidden sections stay here and are not shown to visitors. Use ＋ between two sections to add one exactly there."})].filter(Boolean)); };
+  /* the card for one section, its place in the list read when needed (the list changes under it) */
+  const idx=s=>list.indexOf(s);
+  const where=i=>{ const a=list[i-1], b=list[i]; return a&&b?"Between “"+shortName(a,secTitle)+"” and “"+shortName(b,secTitle)+"”":b?"At the top, above “"+shortName(b,secTitle)+"”":a?"At the end, after “"+shortName(a,secTitle)+"”":"The first section"; };
+  /* Something new goes in at position i: open it, bring it into view and show it in the live preview */
+  const addAt=i=>openQuickAdd({inModal,where:where(i),onAdd:(ns,entry,mode)=>{ const at=insertAt(list,i,ns); drawSecs(); touch();
+    const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(ns.id)+'"]'); if (el){ el._open?.(); setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60); }
+    Admin.focusSec&&Admin.focusSec(ns.id);
+    toast(entry.kind==="block"?(mode==="copy"?"A copy of the block was added as section "+(at+1)+". Edit it here.":"Saved block placed as section "+(at+1)+", linked. Edit it under Blocks."):"Added “"+entry.label+"” as section "+(at+1)+". Change its words and pictures."); }});
+  const moved=(s,t,info)=>{ drawSecs(); touch();
+    if (t<0){ toast("Moved to "+(info.label||"the other place")+", at the end. Open it there to put it in place."); return; }
+    const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (!el) return;
+    if (info.keyboard){ const hd=el.querySelector(".handle"); if (hd) hd.focus({preventScroll:true}); }
+    el.scrollIntoView({behavior:"smooth",block:"nearest"}); el.classList.add("qa-moved"); setTimeout(()=>el.classList.remove("qa-moved"),900);
+    Admin.focusSec&&Admin.focusSec(s.id); };
   const drawSecs=()=>{ secs.textContent=""; drawVis();
     list.forEach((s,i)=>{ const T=SECTION_TYPES[s.type]; if (!T) return;
-      secs.append(subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?"Linked block":T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
+      secs.append(gapButton("Add a section here: "+where(i).toLowerCase(),()=>addAt(idx(s))));
+      const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?"Linked block":T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
         body:()=>s.type==="block"?placementBody(s,list,()=>{ drawSecs(); touch(); }):s.type==="heroCarousel"?h("div",{class:"fields"},h("p",{class:"adm-intro",style:"margin:0",text:"Carousel and slide settings have their own tab."}),
             h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.carousels+"Edit in Carousels",onclick:()=>{ Admin.sel.carousels=s.id; openPanel("carousels"); }})):
           h("div",{class:"sec-body"},saveAsBlockBar(s,list,drawSecs),fieldsFor(s,T.fields),decoEditor(s,{G:Store.draft.motion.deco}),sectionExtras(s)),
-        onRemove:()=>{ list.splice(i,1); drawSecs(); touch(); },
+        onRemove:()=>{ const j=idx(s); if (j>=0) list.splice(j,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
-        onDuplicate:()=>{ const c=clone(s); c.id=uid("s"); c.hidden=!!s.hidden; if (c.anchor) c.anchor=plain(c.anchor)+"-copy"; list.splice(i+1,0,c); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }})); secs.lastElementChild.dataset.sec=s.id; });
-    const sel=h("select",{"aria-label":"Section type",style:"padding:8px 10px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)"});
-    Object.entries(SECTION_TYPES).filter(([k])=>k!=="block"&&!(inModal&&k==="heroCarousel")).forEach(([k,v])=>sel.append(h("option",{value:k,text:v.label})));
-    secs.append(h("div",{class:"sec-add",style:"display:flex;gap:8px;flex-wrap:wrap;align-items:center"},typePicker(sel,{kind:"section"}),h("button",{class:"btn sm",type:"button",html:IC.plus+"Add section",onclick:()=>{ list.push({id:uid("s"),type:sel.value,...SECTION_BLANK[sel.value]()}); drawSecs(); secs.children[secs.children.length-2]?._open?.(); touch(); }}),
-      /* reusable blocks: a ready-made section from a template, or a saved block (linked or copied) */
-      blockTools(list,ns=>{ list.push(ns); drawSecs(); secs.children[secs.children.length-2]?._open?.(); touch(); })));
-    sortable(secs,list,()=>{ drawSecs(); touch(); });
+        onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});
+      c.dataset.sec=s.id;
+      /* Move menu (up, down, top, bottom, another page or modal) and arrow keys on the handle */
+      const hd=c.querySelector(".sub-head"), rm=hd&&hd.querySelector(".x:last-of-type");
+      if (hd) hd.insertBefore(moveButton({list,index:()=>idx(s),here:host,onMoved:(t,info)=>moved(s,t,info)}),rm||null);
+      const handle=c.querySelector(".handle"); if (handle) keyboardMoves(handle,{list,index:()=>idx(s),onMoved:(t,info)=>moved(s,t,info)});
+      secs.append(c); });
+    secs.append(h("div",{class:"sec-add qa-end"},
+      h("button",{class:"btn primary",type:"button",html:IC.plus+"Add a section or block",title:"Pick from saved blocks, ready-made templates and every section type",onclick:()=>addAt(list.length)}),
+      h("span",{class:"hint",text:list.length?"Goes in at the end. To add between two sections, use the ＋ line between them.":"Pick a ready-made template, a saved block or a plain section."})));
+    /* drag and drop: count only the section cards (the ＋ lines between them don't move) */
+    if (Sortable) Sortable.create(secs,{handle:".handle",draggable:".sub-item",animation:180,ghostClass:"sortable-ghost",
+      onStart(){ secs.classList.add("qa-dragging"); }, onEnd(e){ secs.classList.remove("qa-dragging"); const a=e.oldDraggableIndex, b=e.newDraggableIndex; if (a==null||b==null||a===b) return; const [m]=list.splice(a,1); list.splice(b,0,m); drawSecs(); touch(); Admin.focusSec&&Admin.focusSec(m.id); }});
   };
   drawSecs();
   /* Arriving from Missing images: open that section and bring it into view */
-  if (Admin.openSec){ const i=list.findIndex(s=>s.id===Admin.openSec); Admin.openSec=""; const el=i>=0?[...secs.querySelectorAll(":scope > .sub-item")][i]:null;
+  if (Admin.openSec){ const i=list.findIndex(s=>s.id===Admin.openSec); Admin.openSec=""; const el=i>=0?secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(list[i].id)+'"]'):null;
     if (el){ el._open?.(); setTimeout(()=>{ revealEl(el,Admin.panel); el.scrollIntoView({behavior:"smooth",block:"start"}); },60); } }
   return {el:secs,visBar,draw:drawSecs};
 }

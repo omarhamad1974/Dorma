@@ -279,7 +279,7 @@ export function mountWayfinding(root, api) {
     const sec = (title, icon, list, empty) => h('section', { class: 'wf-sec' }, h('h3', { html: icon + '<span>' + esc(title) + '</span>' }),
       list.length ? h('div', { class: 'wf-list' }, list.map(p => row(p.label, p.where, () => go(p.go)))) : h('p', { class: 'wf-none', text: empty }));
     const quick = h('div', { class: 'wf-quick' },
-      api.preview ? h('button', { class: 'btn', type: 'button', html: I.pick + 'Edit this on the page', title: 'Open the live preview and tap what you want to change', onclick: () => { closeSheet(); api.preview(); } }) : null,
+      api.preview ? h('button', { class: 'btn', type: 'button', html: I.pick + 'Edit on page', title: 'Open the live preview and tap what you want to change', onclick: () => { closeSheet(); api.preview(); } }) : null,
       h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
       h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }));
     const areas = h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>All areas</span>' }), h('div', { class: 'wf-areas' },
