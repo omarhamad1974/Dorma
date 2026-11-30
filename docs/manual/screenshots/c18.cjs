@@ -1,0 +1,40 @@
+/* Modal builder: sections and blocks in every modal type, a new modal from blocks, attach a modal to a button from its dropdown. */
+const {snap,base,open,top,T}=require('./shot.cjs');
+const clean=p=>p.evaluate(()=>document.querySelectorAll('.toast').forEach(e=>e.remove()));
+(async()=>{
+ const r=await base(); const p=r.p; p.setDefaultTimeout(8000);
+ const errs=[]; p.on('pageerror',e=>errs.push(e.stack));
+ await T('modal sections',async()=>{ await open(p,'blocks','Modals'); await p.waitForTimeout(800);
+  // pick a Type 1 modal from the list
+  const t1=p.locator('#admBody').getByText(/^Type 1/).first(); await t1.click(); await p.waitForTimeout(700);
+  const card=p.locator('#admBody .card-a',{hasText:'Sections below the'}); await top(p,card,160);
+  await card.locator('.qa-end button').click(); await p.waitForTimeout(600);
+  await p.locator('.qa-q').fill('questions'); await p.waitForTimeout(400);
+  await p.locator('.qa-tile[role=button]').first().click(); await p.waitForTimeout(800); await clean(p);
+  const nsec=card.locator('.qa-list > .sub-item').first(); if (!(await nsec.evaluate(e=>e.classList.contains('closed')))) await nsec.locator('.sub-head .t').first().click(); await p.waitForTimeout(400);
+  await top(p,card,220); await snap(p,'103-modal-sections',{main:true,y0:120,marks:[{t:'Sections below the',exact:false,tag:'span',n:1,pos:'l'},{sel:'#admBody .card-a .qa-end button',n:2,pos:'l',nth:0}]});
+  await p.locator('#admBody button',{hasText:'Preview modal'}).first().click(); await p.waitForTimeout(2500);
+  console.log('extra sections in modal:', await p.locator('#modalRoot .m-extra .m-sec').count());
+  await p.locator('#modalRoot .panel').evaluate(e=>e.scrollTop=e.scrollHeight); await p.waitForTimeout(600);
+  await snap(p,'104-modal-preview',{clip:{x:0,y:0,width:1280,height:900}});
+  await p.keyboard.press('Escape'); await p.locator('#modalRoot .m-close').click().catch(()=>{}); await p.waitForTimeout(900);
+ });
+ await T('button dropdown',async()=>{ await open(p,'content','Pages'); await p.waitForTimeout(800);
+  const c=p.locator('#admBody .qa-list > .sub-item').nth(1); await c.locator('.sub-head').first().click(); await p.waitForTimeout(600);
+  const act=c.locator('select[aria-label=Action]').first(); await top(p,act,380);
+  await act.selectOption('modal'); await p.waitForTimeout(500);
+  const row=act.locator('xpath=..');
+  await row.locator('.tp-btn[aria-label="Make a new modal"]').click(); await p.waitForTimeout(500);
+  await snap(p,'105-button-new-modal',{main:true,marks:[{sel:'#admBody select[aria-label=Target]',n:1,pos:'l',nth:0},{t:'From a block, ready-made part or recipe…',exact:false,tag:'span,div,button',n:2,pos:'l'}]});
+  const before=await p.evaluate(()=>window.Admin?Admin.hist&&Store.draft.modals.length:null).catch(()=>null);
+  await p.locator('.tp-pop [role=option], .tp-pop button',{hasText:'From a block'}).first().click(); await p.waitForTimeout(600);
+  await p.locator('.qa-chip',{hasText:'Recipes'}).click(); await p.waitForTimeout(300);
+  await p.locator('.qa-tile',{hasText:'Contact run'}).click(); await p.waitForTimeout(800); await clean(p);
+  const sel=row.locator('select[aria-label=Target]'); console.log('attached:', await sel.evaluate(s=>s.options[s.selectedIndex].text));
+  await snap(p,'106-button-attached',{main:true,marks:[{sel:'#admBody select[aria-label=Target]',n:1,pos:'l',nth:0},{sel:'#admBody button[aria-label="Edit this modal"]',n:2,pos:'tr'}]});
+  await row.locator('button[aria-label="Edit this modal"]').click(); await p.waitForTimeout(900);
+  console.log('opened modal:', await p.locator('#admBody .card-a',{hasText:'Sections inside this modal'}).count());
+ });
+ console.log('page errors:',errs.length?errs:'none');
+ await r.b.close();
+})();

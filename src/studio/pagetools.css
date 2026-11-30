@@ -117,3 +117,7 @@
 .adm .qa-ver-row .grow{flex:1 1 220px;min-width:0}
 .adm .qa-ver-row small{display:block;color:var(--muted)}
 @media (max-width:900px){ .adm .qa-bulk{bottom:calc(84px + env(safe-area-inset-bottom,0px));padding:8px;gap:5px} .adm .qa-bulk .btn svg{display:none} .adm .qa-bulk select{max-width:150px} }
+
+/* Modal builder: "＋ New" modal menu beside a button's modal list, and in the Modals tab */
+.tp.new-modal{flex:none;width:auto}
+.imp-links .tp.new-modal .tp-btn{max-width:none}

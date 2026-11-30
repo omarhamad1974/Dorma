@@ -702,7 +702,7 @@ function fillModal(md,panel){
   if (md.type===5){
     // Sections: any page sections stacked inside the modal, each with its own label for buttons that travel to it
     const intro=h("div",{class:"m-main m-intro5"},...head.filter(Boolean),text); if (md.kicker||md.title||md.text) body.append(intro);
-    (md.sections||[]).filter(x=>x&&!x.hidden&&x.type!=="heroCarousel"&&(!x.previewOnly||Site.preview)).forEach(x=>{ const el=buildSection(cfg,x,{id:"modal-"+md.id,sections:md.sections}); if (el){ el.classList.add("m-sec"); body.append(el); } });
+    modalSections(cfg,md,body);
     if (more) body.append(more);
     MS.subflow=null;
   } else if (md.type===2){
@@ -732,6 +732,8 @@ function fillModal(md,panel){
     if (md.type===3||md.type===4){ body.append(main,fig); } else body.append(fig,main);
   }
   panel.append(body);
+  /* Types 1 to 4 can also carry sections built from the same blocks as pages: they show below the modal's own content */
+  if (md.type!==5){ const extra=h("div",{class:"m-body m-extra"}); modalSections(cfg,md,extra); if (extra.childElementCount) panel.append(extra); }
   if (multi){
     const track=h("div",{class:"m-track","aria-hidden":"true"}); MS.seq.forEach((_,k)=>track.append(h("i",{class:k<=MS.idx?"on":""})));
     panel.append(h("footer",{class:"m-foot","data-anim":""},
@@ -739,6 +741,10 @@ function fillModal(md,panel){
       h("button",{class:"m-nav",type:"button","aria-label":ui("Next"),html:'<span class="lbl">'+esc(ui("Next"))+'</span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>',onclick:()=>stepModal(1)})));
   }
   setTimeout(()=>{ const c=$(".m-close",panel); c&&c.focus({preventScroll:true}); },reduce?30:700);
+}
+/** A modal's own sections (any page section or block), stacked in order. */
+function modalSections(cfg,md,into){
+  (Array.isArray(md.sections)?md.sections:[]).filter(x=>x&&!x.hidden&&x.type!=="heroCarousel"&&(!x.previewOnly||Site.preview)).forEach(x=>{ const el=buildSection(cfg,x,{id:"modal-"+md.id,sections:md.sections}); if (el){ el.classList.add("m-sec"); into.append(el); } });
 }
 function modalFigure(cfg,mid,caption,{ratio,res,badge}){
   const fig=h("figure",{class:"m-fig","data-anim":"","data-part":"media"});

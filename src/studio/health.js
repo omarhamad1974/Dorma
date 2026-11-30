@@ -95,7 +95,7 @@ function checkLinks(cfg, add) {
   const flows = new Set((cfg.flows || []).map(f => f && f.id));
   const secs = l => (l || []).map(s => resolvePlacement(cfg, s) || s); // a linked block's label is its placement's, else the block's
   const pageLabels = p => new Set(secs(p.sections).map(s => labelKey(s.anchor) || s.id));
-  const modalLabels = m => new Set(m.type === 5 ? secs(m.sections).map(s => labelKey(s.anchor) || s.id) : m.type === 4 ? (m.services || []).map(s => labelKey(s.anchor || s.title)) : []);
+  const modalLabels = m => new Set([...secs(m.sections).map(s => labelKey(s.anchor) || s.id), ...(m.type === 4 ? (m.services || []).map(s => labelKey(s.anchor || s.title)) : [])]);
   SITE_PARTS.forEach(part => walk(cfg[part], [{ k: part, v: cfg[part] }], (o, path) => {
     if (Array.isArray(o)) return;
     if (o.hidden && path.length > 1) return false; // hidden sections, slides and items are not shown

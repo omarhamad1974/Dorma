@@ -1,5 +1,5 @@
 /* ================= PAGE TOOLS · MODEL =================
-   Pure helpers (no DOM, no studio imports) behind three faster ways to build pages and Type 5 modals:
+   Pure helpers (no DOM, no studio imports) behind three faster ways to build pages and modals:
    - Quick add: the "+" between two sections opens one gallery of section types, ready-made templates and saved blocks.
    - Reorder: move a section up, down, to the top or bottom, or to another page or modal.
    - Edit on page: a tap on text or a picture in the live preview finds the matching box in the settings.
@@ -100,18 +100,18 @@ export function moveWithin(list, from, to) {
   if (t === from) return from;
   const [s] = list.splice(from, 1); list.splice(t, 0, s); return t;
 }
-/** Places a section can be moved to: every page, and every Type 5 modal (which can't take a carousel). */
+/** Places a section can be moved to: every page, and every modal (which can't take a carousel). */
 export function moveTargets(cfg, sec) {
   const out = [];
   ((cfg && cfg.pages) || []).forEach((p) => { if (p && typeof p === 'object') out.push({ key: 'page:' + p.id, kind: 'page', id: p.id, label: 'Page · ' + (P(p.title) || p.id) }); });
   if (!(sec && sec.type === 'heroCarousel'))
-    ((cfg && cfg.modals) || []).forEach((m) => { if (m && m.type === 5) out.push({ key: 'modal:' + m.id, kind: 'modal', id: m.id, label: 'Modal · ' + (m.name || P(m.title) || m.id) }); });
+    ((cfg && cfg.modals) || []).forEach((m) => { if (m && typeof m === 'object') out.push({ key: 'modal:' + m.id, kind: 'modal', id: m.id, label: 'Modal · ' + (m.name || P(m.title) || m.id) }); });
   return out;
 }
-/** The section list of a page or Type 5 modal ("page:<id>" / "modal:<id>"), made if missing. */
+/** The section list of a page or modal ("page:<id>" / "modal:<id>"), made if missing. */
 export function hostList(cfg, key) {
   const [k, ...rest] = String(key || '').split(':'), id = rest.join(':');
-  const host = k === 'page' ? ((cfg && cfg.pages) || []).find((p) => p && p.id === id) : k === 'modal' ? ((cfg && cfg.modals) || []).find((m) => m && m.id === id && m.type === 5) : null;
+  const host = k === 'page' ? ((cfg && cfg.pages) || []).find((p) => p && p.id === id) : k === 'modal' ? ((cfg && cfg.modals) || []).find((m) => m && m.id === id) : null;
   if (!host) return null;
   host.sections = Array.isArray(host.sections) ? host.sections : [];
   return host.sections;
@@ -207,7 +207,7 @@ export function locatePick(cfg, d) {
   };
   if (d.modal) {
     const m = (cfg.modals || []).find((x) => x && x.id === d.modal);
-    if (m && m.type === 5 && d.sec) return found('modal', m.id, m.sections);
+    if (m && d.sec) { const r = found('modal', m.id, m.sections); if (r) return r; }
     return m ? { kind: 'modal', modal: m } : null;
   }
   if (d.sec) for (const p of cfg.pages || []) { const r = p && found('page', p.id, p.sections); if (r) return r; }
@@ -261,7 +261,7 @@ export function bulkDuplicate(list, ids) {
 }
 /** Removes the picked sections. Returns them, in order. */
 export function bulkRemove(list, ids) { const gone = picked(list, ids); gone.forEach((s) => list.splice(list.indexOf(s), 1)); return gone; }
-/** Moves the picked sections, in order, to the end of another page or Type 5 modal. Carousels stay when the target is a modal. */
+/** Moves the picked sections, in order, to the end of another page or modal. Carousels stay when the target is a modal. */
 export function bulkMove(cfg, list, ids, key) {
   const to = hostList(cfg, key); if (!to || to === list) return [];
   const go = picked(list, ids).filter((s) => !(s.type === 'heroCarousel' && String(key).startsWith('modal:')));

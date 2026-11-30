@@ -464,8 +464,8 @@ function mediaSlots(cfg,{all=false}={}){
     walkFields(s,T.fields,[...where,name],g,hidden||!!s.hidden); });
   (cfg.pages||[]).forEach(p=>{ if (!p||typeof p!=="object") return; walkSections(p.sections,["Page: "+(P(p.title)||p.id)],{panel:"pages",sel:p.id},p.nav===false&&/-previous/.test(p.id)); });
   (cfg.modals||[]).forEach(m=>{ if (!m||typeof m!=="object") return; const w=["Modal: "+(m.name||P(m.title)||m.id)], go={panel:"modals",sel:m.id};
-    if (m.type===4){ /* service list: no picture */ } else if (m.type===5) walkSections(m.sections,w,go,false);
-    else { const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } } });
+    if (m.type===4){ /* service list: no picture */ } else if (m.type!==5){ const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } }
+    walkSections(m.sections,w,go,false); });
   (cfg.blocks||[]).forEach(b=>{ if (b&&typeof b==="object"&&b.section&&typeof b.section==="object") walkSections([b.section],["Block: "+(P(b.name)||b.id)],{panel:"blockLib",sel:b.id},false); });
   (cfg.flows||[]).forEach(f=>{ if (!f||typeof f!=="object") return; (f.items||[]).forEach((it,i)=>{ if (it&&typeof it==="object"&&it.media) add(it,"media",["Flow: "+(f.name||f.id),P(it.label)||"Item "+(i+1),"Panel image"],{panel:"flows",sel:f.id},{optional:true}); }); });
   (cfg.posts||[]).forEach(p=>{ if (!p||typeof p!=="object") return; add(p,"cover",["Blog: "+(P(p.title)||p.slug||p.id),"Cover image"],{panel:"blog",sel:p.id},{optional:!p.published,hidden:!p.published}); });
