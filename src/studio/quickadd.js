@@ -9,7 +9,7 @@ import { h, plain } from './core';
 import { Store } from './store';
 import { SECTION_BLANK, SECTION_TYPES } from './data';
 import { previewHtml } from './typepick';
-import { galleryEntries, searchGallery, groupGallery, pushRecentKey, sectionForEntry, GALLERY_FILTERS, moveWithin, moveTargets, moveToHost } from './pagetools';
+import { galleryEntries, searchGallery, groupGallery, pushRecentKey, sectionForEntry, GALLERY_FILTERS, RECIPES, moveWithin, moveTargets, moveToHost } from './pagetools';
 import './pagetools.css';
 
 const RECENT_KEY = 'dorma.quickAddRecent';
@@ -42,9 +42,9 @@ export function openQuickAdd({ inModal = false, where = '', onAdd, root = null }
     close(); onAdd(sec, entry, mode);
   };
   const tile = (e) => {
-    const pv = previewHtml(e.kind === 'template' ? 'template' : 'section', e.kind === 'template' ? e.id : e.type);
+    const pv = e.kind === 'recipe' ? recipeThumb(e.id) : previewHtml(e.kind === 'template' ? 'template' : 'section', e.kind === 'template' ? e.id : e.type);
     const t = h('div', { class: 'qa-tile k-' + e.kind },
-      h('span', { class: 'qa-th', html: pv || '<span class="tp-sc tp-plain"><b>' + (e.label || '?').charAt(0) + '</b></span>' }),
+      h('span', { class: 'qa-th' + (e.kind === 'recipe' ? ' qa-stack' : ''), html: pv || '<span class="tp-sc tp-plain"><b>' + (e.label || '?').charAt(0) + '</b></span>' }),
       h('span', { class: 'qa-lab', text: e.label }),
       e.hint ? h('span', { class: 'qa-hint', text: e.hint }) : null);
     if (e.kind === 'block') {
@@ -88,6 +88,11 @@ export function openQuickAdd({ inModal = false, where = '', onAdd, root = null }
   return close;
 }
 
+/** A recipe's picture: the drawings of its first parts, stacked like a page. */
+function recipeThumb(id) {
+  const r = RECIPES.find((x) => x.id === id); if (!r) return '';
+  return r.parts.slice(0, 3).map((p) => '<span class="qa-st">' + (p[0] === '@' ? previewHtml('section', p.slice(1)) : previewHtml('template', p)) + '</span>').join('');
+}
 /** The thin "+" line between two sections. */
 export function gapButton(label, onclick) {
   return h('div', { class: 'qa-gap' }, h('button', { type: 'button', class: 'qa-plus', title: label, 'aria-label': label, html: PLUS + '<span>Add here</span>', onclick }));
@@ -98,20 +103,22 @@ let MENU = null;
 const closeMenu = () => { if (MENU) { MENU.remove(); MENU = null; document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', escMenu, true); } };
 const outside = (e) => { if (MENU && !MENU.contains(e.target) && !e.target.closest('.qa-move')) closeMenu(); };
 const escMenu = (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } };
-const MOVE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 3l-4 4M12 3l4 4M12 21l-4-4M12 21l4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MOVE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/></svg>';
 /**
  * The Move button for a section's head row.
- * @param {{ list: object[], index: () => number, here: string, onMoved: (newIndex: number, info: { to?: string, label?: string }) => void }} o
+ * @param {{ list: object[], index: () => number, here: string, onMoved: (newIndex: number, info: { to?: string, label?: string }) => void,
+ *   extra?: () => Array<{ label: string, disabled?: boolean, hint?: string, run: () => void } | 'line'> }} o
  *   here: "page:<id>" or "modal:<id>" (left out of "Move to"); onMoved gets -1 when the section left this list.
+ *   extra: more items under a line (copy and paste look, earlier versions).
  */
-export function moveButton({ list, index, here, onMoved }) {
-  const b = h('button', { type: 'button', class: 'x qa-move', title: 'Move this section', 'aria-label': 'Move this section', 'aria-haspopup': 'menu', html: MOVE_IC });
+export function moveButton({ list, index, here, onMoved, extra = null }) {
+  const b = h('button', { type: 'button', class: 'x qa-move', title: 'Move, copy look, earlier versions', 'aria-label': 'Section menu: move, copy look, earlier versions', 'aria-haspopup': 'menu', html: MOVE_IC });
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     if (MENU && MENU._for === b) { closeMenu(); return; }
     closeMenu();
     const i = index(), n = list.length, s = list[i];
-    const item = (label, dis, fn) => h('button', { type: 'button', role: 'menuitem', disabled: dis || null, text: label, onclick: () => { closeMenu(); fn(); } });
+    const item = (label, dis, fn, hint) => h('button', { type: 'button', role: 'menuitem', disabled: dis || null, title: hint || null, text: label, onclick: () => { closeMenu(); fn(); } });
     const go = (to) => { const t = moveWithin(list, index(), to); if (t >= 0) onMoved(t, {}); };
     const targets = moveTargets(Store.draft, s).filter((t) => t.key !== here);
     const sel = h('select', { 'aria-label': 'Move to another page or modal' }, h('option', { value: '', text: 'Move to another page or modal…' }), ...targets.map((t) => h('option', { value: t.key, text: t.label })));
@@ -119,12 +126,13 @@ export function moveButton({ list, index, here, onMoved }) {
     MENU = h('div', { class: 'qa-menu', role: 'menu' },
       item('Move up', i <= 0, () => go('up')), item('Move down', i >= n - 1, () => go('down')),
       item('To the top', i <= 0, () => go('top')), item('To the bottom', i >= n - 1, () => go('bottom')),
-      targets.length ? sel : null);
+      targets.length ? sel : null,
+      ...(extra ? extra().map((x) => (x === 'line' ? h('hr') : item(x.label, x.disabled, x.run, x.hint))) : []));
     MENU._for = b;
     (b.closest('.adm') || document.body).append(MENU);
     const r = b.getBoundingClientRect(), w = 250, vw = innerWidth, vh = innerHeight;
     MENU.style.left = Math.max(8, Math.min(r.right - w, vw - w - 8)) + 'px';
-    const below = vh - r.bottom; MENU.style.top = (below < 240 ? Math.max(8, r.top - 230) : r.bottom + 6) + 'px';
+    const mh = MENU.offsetHeight || 240, below = vh - r.bottom; MENU.style.top = (below < mh + 12 ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + 'px';
     document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', escMenu, true);
     const first = MENU.querySelector('button:not([disabled])'); if (first) first.focus();
   });

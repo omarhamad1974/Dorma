@@ -122,13 +122,18 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 
 - **＋ Add here:** point at the line between two sections (on a phone, tap the small ＋ that is always there) and press **＋ Add here**. Above the first section adds at the top; **＋ Add a section or block** under the list adds at the end.
 - **The gallery** says where the pick will go (*Between "About us" and "Services"*). It has a search box, and buttons to show **All**, **Ready-made** (the block templates with sample words), **My saved blocks** (each with **Linked** or **Copy**) and **Plain sections** (every section type). **Used lately** keeps your last six picks on this browser. The pick goes in at exactly that spot, opens, and the live preview jumps to it. In a Type 5 modal the Hero carousel is left out.
+- **Recipes** in the same gallery add several sections in one go, in order (Services run, About run, Story run, Work run, Event run, Contact run, Quote run).
 - **Fold all** (above the list) closes every section to one line, so you can see and reorder the whole page.
-- **Move** (the up-down arrow on each section): **Move up**, **Move down**, **To the top**, **To the bottom**, or **Move to another page or modal…** (it goes to the end there; a carousel can't go into a modal). Dragging the dots still works, and a focused dots handle moves with the arrow keys.
+- **Section menu** (the three dots on each section): **Move up**, **Move down**, **To the top**, **To the bottom**, or **Move to another page or modal…** (it goes to the end there; a carousel can't go into a modal). Dragging the dots still works, and a focused dots handle moves with the arrow keys.
 - **Edit on page:** in the live preview press **Edit on page**, then tap a heading, a paragraph, a button or a picture. A panel opens beside the preview with that box already selected, in English and Arabic. Type and the preview updates a moment later. Tap something else and the panel switches to it; close it (✕ or Esc) to stop.
   - **All words and pictures in this section** lists every other box of that section, in case the tap was near but not on the one you wanted.
   - Section tools in the panel: move up or down, **Add below** (the same gallery, right under this section), **Hide**, and **Full editor**.
   - A linked saved block says so: changes go to the block, on every page that shows it. Flow buttons open the flow item.
   - On a phone the panel is a sheet over the lower half of the preview.
+- **Copy look / Paste look** (section menu): a look is the section's own colours and sizes, animation, picture effects, background effect, heading style, icon placement and timing; words, pictures and buttons are never copied. **Paste look on every section here** does the whole page or modal (not linked blocks or carousels). The copied look stays on this browser, so it works across pages and tabs. Pages have **Copy page look / Paste page look** in the Page box (layout, own text colours, own header).
+- **Select several** (above the list): tick sections (or tap their bars), then **Hide**, **Show**, **Duplicate**, **To the top**, **To the bottom**, **Move to…** another page or modal, **Paste look**, **Save as blocks** or **Remove** (asks first). **Done** goes back to the normal list.
+- **Undo and Redo** (right of the toolbar under the tabs, and Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y outside text boxes) step through every change since you opened the studio. Typing groups into one step after a short pause; each click is a step. The history ends when you reload; older work is in Site care → Backups.
+- **Earlier versions…** (section menu): how this one section looked earlier in this visit, with the time, and as published. **Restore this version** changes only that section; Undo brings the newer one back.
 - **Team roles:** with *Text and pictures* rights only, the panel shows the words and pictures but no add, move or hide. With View only, a tap opens the full editor, read only.
 
 ### Icons, hiding parts, logo and button (Content → Pages → section → Icon, text, logo and button)
@@ -244,7 +249,7 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Picture and text**: picture side (mirrored on Arabic pages), sizes, picture shape, bullet points, button, and which comes first on phones.
 - **Questions and answers**: one or two columns, first open or all closed, one or several open, optional search box, and FAQ data for search engines (can be switched off).
 - **Team**, **Logo wall** (grid or scrolling, grey until hovered), **Steps** (line or cards) and **Numbers band**. Every item has Hide and Duplicate, and every block section has the usual look, animation and timing settings and follows Global style.
-- **Page starters** (＋ New… → Page): Portfolio, About, Services, Questions and Landing page, each a hero plus ready blocks.
+- **Page starters** (＋ New… → Page): Portfolio, About, Services, Questions, Landing, Event, Contact and Team page, each a hero plus ready blocks.
 - **Team roles**: blocks belong to the area **Blocks, flows, modals and icons**. Someone with only **Text and pictures** rights can still change the words and pictures inside a block.
 
 ### Flows, modals and icons (Blocks, flows and modals)
