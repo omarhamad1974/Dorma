@@ -7,6 +7,7 @@
    Every issue has a stable id, so the editor can ignore it (cfg.health.ignore) and it stays ignored. */
 import { postLive } from './schedule';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
+import { resolvePlacement, brokenPlacements } from './blocks';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const blank = x => x == null || (typeof x === "string" && !x.trim()) || (Array.isArray(x) && !x.filter(s => typeof s === "string" ? s.trim() : s).length);
@@ -59,6 +60,9 @@ function locate(cfg, path) {
     const m = rest[0].v || {}; words.push("Modal: " + (m.name || P(m.title) || m.id)); go = { panel: "modals", sel: m.id };
     if (rest[1] && rest[1].k === "sections" && rest[2]) { const s = rest[2].v || {}; words.push(sectionName(s)); hidden = hidden || !!s.hidden; rest.splice(0, 3); }
     else rest.splice(0, 1);
+  } else if (k === "blocks" && rest[0]) {
+    const b = rest[0].v || {}; words.push("Block: " + (P(b.name) || b.id)); go = { panel: "blockLib", sel: b.id }; rest.splice(0, 1);
+    if (rest[0] && rest[0].k === "section") rest.splice(0, 1);
   } else if (k === "flows" && rest[0]) {
     const f = rest[0].v || {}; words.push("Flow: " + (f.name || f.id)); go = { panel: "flows", sel: f.id }; rest.splice(0, 1);
   } else if (k === "posts" && rest[0]) {
@@ -82,15 +86,16 @@ function walk(v, path, fn) {
   else Object.keys(v).forEach(k => walk(v[k], [...path, { k, v: v[k] }], fn));
 }
 /* Only the parts of the settings visitors see (not the studio's own settings). */
-const SITE_PARTS = ["pages", "modals", "flows", "posts", "site", "menu"];
+const SITE_PARTS = ["pages", "modals", "flows", "posts", "site", "menu", "blocks"];
 
 /* ---------- the checks ---------- */
 function checkLinks(cfg, add) {
   const pages = new Map((cfg.pages || []).map(p => [p && p.id, p])), modals = new Map((cfg.modals || []).map(m => [m && m.id, m]));
   const posts = new Map((cfg.posts || []).map(p => [p && p.id, p])), docs = new Set((cfg.media || []).filter(m => m && (m.kind === "article" || m.kind === "pdf")).map(m => m.id));
   const flows = new Set((cfg.flows || []).map(f => f && f.id));
-  const pageLabels = p => new Set((p.sections || []).map(s => labelKey(s.anchor) || s.id));
-  const modalLabels = m => new Set(m.type === 5 ? (m.sections || []).map(s => labelKey(s.anchor) || s.id) : m.type === 4 ? (m.services || []).map(s => labelKey(s.anchor || s.title)) : []);
+  const secs = l => (l || []).map(s => resolvePlacement(cfg, s) || s); // a linked block's label is its placement's, else the block's
+  const pageLabels = p => new Set(secs(p.sections).map(s => labelKey(s.anchor) || s.id));
+  const modalLabels = m => new Set(m.type === 5 ? secs(m.sections).map(s => labelKey(s.anchor) || s.id) : m.type === 4 ? (m.services || []).map(s => labelKey(s.anchor || s.title)) : []);
   SITE_PARTS.forEach(part => walk(cfg[part], [{ k: part, v: cfg[part] }], (o, path) => {
     if (Array.isArray(o)) return;
     if (o.hidden && path.length > 1) return false; // hidden sections, slides and items are not shown
@@ -204,6 +209,11 @@ function checkPages(cfg, add) {
   });
 }
 
+/* A page or modal that shows a saved block which was deleted */
+function checkBlocks(cfg, add) {
+  brokenPlacements(cfg).forEach(x => { if (!x.section.hidden) add({ id: "block-missing:" + x.section.id, check: "links", level: "error", title: "Shows a saved block that no longer exists", detail: "Pick another block for this place, or remove it.", go: x.go, where: x.where }); });
+}
+
 function checkHidden(cfg, add) {
   (cfg.pages || []).forEach((p, i) => (p && p.sections || []).forEach((s, j) => {
     if (!s) return;
@@ -229,7 +239,7 @@ function runHealth(cfg) {
   const l = cfg && cfg.site && cfg.site.languages, langs = l === "ar" ? ["ar"] : l === "both" ? ["en", "ar"] : ["en"];
   if (!cfg || typeof cfg !== "object") return { issues: [], ignored: [], counts: { error: 0, warn: 0, info: 0 } };
   checkLinks(cfg, add); checkImages(cfg, add); checkMedia(cfg, add, mediaUsage(cfg), langs); checkArabic(cfg, add, langs);
-  checkPages(cfg, add); checkSettings(cfg, add); checkHidden(cfg, add);
+  checkPages(cfg, add); checkSettings(cfg, add); checkHidden(cfg, add); checkBlocks(cfg, add);
   const ign = new Set(cfg.health && Array.isArray(cfg.health.ignore) ? cfg.health.ignore : []);
   const visible = all.filter(x => !x.hidden);
   const issues = visible.filter(x => !ign.has(x.id)), ignored = visible.filter(x => ign.has(x.id));

@@ -80,6 +80,10 @@ export function previewTarget(D, panel, sel = {}, focusSec = '') {
     return { page: post ? 'post/' + (post.slug || post.id) : null, sec: null, modal: null };
   }
   if (panel === 'modals') return { page: null, sec: null, modal: sel.modals || null };
+  if (panel === 'blockLib') { // a saved block, shown on its own (site.js: #_blk/<id>)
+    const b = ((D && D.blocks) || []).find((x) => x && x.id === sel.blockLib) || ((D && D.blocks) || [])[0];
+    return { page: b ? '_blk/' + b.id : null, sec: null, modal: null };
+  }
   return { page: null, sec: null, modal: null };
 }
 

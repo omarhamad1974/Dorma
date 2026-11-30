@@ -48,7 +48,32 @@ const SECTION={
   photo:svg(`<defs><clipPath id="tpPhA"><path d="M20 70 V34 A40 30 0 0 1 100 34 V70Z"/></clipPath></defs><g clip-path="url(#tpPhA)" opacity=".75">`+P(20,4,80,66,0)+`</g>`+`<path d="M20 70 V34 A40 30 0 0 1 100 34 V70Z" fill="none" stroke="${C.ac}" stroke-width="1" stroke-dasharray="2 2"/>`),
   logo:svg(`<g transform="translate(36 26)"><path d="M0 0h14c11 0 18 7 18 14s-7 14-18 14H0Z" fill="${C.bl}"/><path d="M5 5h9c6 0 10 4 10 9s-4 9-10 9H5Z" fill="#0b1528"/><path d="M5 9 L14 9 M5 14 L18 14 M5 19 L14 19" stroke="${C.mg}" stroke-width="1.6"/>`+`<text x="36" y="20" font-size="11" font-weight="700" fill="${C.fg}" font-family="sans-serif">DORMA</text></g>`+L(46,62,28)),
   article:svg(T(22,10,62,6)+L(22,20,30,C.ac)+[28,33,38,43,51,56,61,66].map((y,i)=>L(22,y,i%4===3?50:76)).join("")),
+  /* reusable block types (blocksite.js) */
+  gallery:svg([0,1,2].map(i=>r(10+i*20,8,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2,3].map(c=>[0,1].map(rw=>P(10+c*25.5,18+rw*28,22.5,25)).join("")).join("")),
+  cards:svg(T(10,8,40,4)+[0,1,2].map(i=>r(10+i*35,18,31,56,"rgba(238,242,251,.07)",3)+P(12+i*35,20,27,20)+L(13+i*35,45,22,C.fg)+L(13+i*35,51,24)+L(13+i*35,56,18)+B(13+i*35,63,16)).join("")),
+  imageText:svg(P(8,12,50,56)+T(66,18,40,5)+L(66,29,44)+L(66,34,40)+cir(68,43,1.4,C.ac)+L(72,42,30)+cir(68,49,1.4,C.ac)+L(72,48,26)+B(66,57)),
+  faq:svg(T(10,8,50,4)+[0,1,2,3].map(i=>{ const y=18+i*14+(i>0?8:0); return r(10,y+(i===0?20:10),100,.8,C.fa,0)+`<text x="12" y="${y+7}" font-size="7" fill="${C.ac}" font-family="sans-serif" font-weight="700">?</text>`+L(20,y+3,i===0?60:50,C.fg)+cir(105,y+4.5,3.2,"none")+`<text x="102.6" y="${y+7}" font-size="7" fill="${i===0?C.ac:C.mu}" font-family="sans-serif">${i===0?"×":"+"}</text>`+(i===0?L(20,y+11,70)+L(20,y+15,50):""); }).join("")),
+  team:svg(T(10,8,36,4)+[0,1,2,3].map(i=>P(10+i*26,18,22,28)+L(10+i*26,51,18,C.fg)+L(10+i*26,57,14,C.ac)).join("")),
+  logoWall:svg(T(36,10,48,4)+[0,1,2,3,4].map(i=>[0,1].map(rw=>r(10+i*21,28+rw*22,16,9,"rgba(238,242,251,.3)",2)).join("")).join("")),
+  steps:svg(T(10,10,44,4)+r(18,36,84,1,C.fa,0)+[0,1,2,3].map(i=>cir(18+i*28,36.5,6,"#0b1528")+`<circle cx="${18+i*28}" cy="36.5" r="6" fill="none" stroke="${C.ac}" stroke-width="1.2"/><text x="${15.6+i*28}" y="39" font-size="6" fill="${C.ac}" font-family="monospace">${i+1}</text>`+L(10+i*28,50,18,C.fg)+L(10+i*28,56,14)).join("")),
+  block:svg(`<path d="M30 28 l30 -14 l30 14 l-30 14 z" fill="rgba(255,203,8,.25)" stroke="${C.ac}" stroke-width="1.2"/><path d="M30 40 l30 14 l30 -14 M30 52 l30 14 l30 -14" fill="none" stroke="${C.mu}" stroke-width="1.2"/>`),
 };
+/* Block templates (blocks.js): a few get their own drawing; the rest use their section type's. */
+const TEMPLATE={
+  "gallery-masonry":svg([0,1,2].map(c=>[[0,30],[34,18],[56,20]].map(([y,hh],k)=>P(10+c*34,6+((y+c*9)%60),30,Math.min(hh+((c+k)%2)*8,74-((y+c*9)%60)))).join("")).join("")),
+  "gallery-mosaic":svg(P(10,8,48,64)+[0,1].map(c=>[0,1].map(rw=>P(62+c*25,8+rw*33,22,31)).join("")).join("")),
+  "cards-4-icons":svg(T(40,8,40,4)+[0,1,2,3].map(i=>`<rect x="${10+i*26}" y="18" width="22" height="54" rx="3" fill="none" stroke="${C.mu}" stroke-width="1"/>`+cir(21+i*26,30,5,i===0?C.ac:C.bl)+L(13+i*26,42,16,C.fg)+L(13+i*26,48,16)+L(15+i*26,53,12)).join("")),
+  "cards-overlay":svg(T(10,8,30,4)+[0,1,2].map(i=>P(10+i*35,16,31,58)+`<rect x="${10+i*35}" y="52" width="31" height="22" fill="rgba(4,9,21,.6)"/>`+L(13+i*35,58,20,C.fg)+L(13+i*35,64,14)).join("")),
+  "cards-filter":svg([0,1,2].map(i=>r(10+i*20,8,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2].map(i=>P(10+i*35,20,31,24)+L(10+i*35,49,24,C.fg)+L(10+i*35,55,20)).join("")),
+  "image-right":svg(P(62,12,50,56)+T(8,18,40,5)+L(8,29,44)+L(8,34,40)+L(8,39,36)+B(8,50)),
+  "image-big":svg(P(8,10,68,60)+T(82,22,30,5)+L(82,33,30)+L(82,38,26)+B(82,48,22)),
+  "faq-2col":svg(T(10,6,44,4)+r(10,14,46,6,C.fa,3)+[0,1].map(c=>[0,1,2,3].map(rw=>r(10+c*52,26+rw*13,48,.8,C.fa,0)+L(10+c*52,30+rw*13,32,C.fg)+`<text x="${54+c*52}" y="${33+rw*13}" font-size="6" fill="${C.mu}">+</text>`).join("")).join("")),
+  "logo-marquee":svg(T(40,14,40,4)+[0,1,2,3,4,5].map(i=>r(4+i*21,36,16,9,"rgba(238,242,251,.3)",2)).join("")+`<path d="M50 58h20 l-4 -3 M70 58 l-4 3" stroke="${C.ac}" stroke-width="1.2" fill="none"/>`),
+  "steps-cards":svg(T(10,8,44,4)+[0,1,2].map(i=>r(10+i*35,18,31,54,"rgba(238,242,251,.07)",3)+`<circle cx="${20+i*35}" cy="29" r="6" fill="none" stroke="${C.ac}" stroke-width="1.2"/><text x="${17.6+i*35}" y="31.5" font-size="6" fill="${C.ac}" font-family="monospace">${i+1}</text>`+L(14+i*35,42,22,C.fg)+L(14+i*35,48,22)+L(14+i*35,53,16)).join("")),
+};
+let TPL_TYPES={};
+/** Tells the pickers which section type each block template makes (blocks.js TEMPLATE_TYPES). */
+function registerTemplates(map){ TPL_TYPES=map||{}; }
 const MODAL={
   1:svg(pageBack+dim+r(14,8,92,64,"#0d1830",3)+P(18,12,54,56)+T(77,16,24,4)+L(77,24,24)+L(77,29,20)+B(77,56,20)),
   2:svg(pageBack+dim+r(10,10,100,60,"#0d1830",3)+T(16,15,36,4)+P(16,24,28,30)+P(46,24,28,30)+P(76,24,28,30)+L(16,59,40)),
@@ -66,6 +91,11 @@ const PAGE={
   service:svg(P(0,0,120,30,0)+nav()+T(12,15,44,5)+[0,1,2].map(i=>r(10,36+i*8,64,6,C.fa,2)+cir(14,39+i*8,1.6,C.ac)).join("")+O(80,36,30,8)+O(80,47,30,8)+B(80,58,30)),
   catalog:svg(P(0,0,120,30,0)+nav()+T(12,15,44,5)+[0,1,2].map(i=>r(10+i*16,35,13,4,i===0?C.ac:C.fa,2)).join("")+[0,1,2,3].map(c=>P(10+c*19,43,16,14,1.5)).join("")+O(88,35,24,8)+O(88,46,24,8)+B(88,58,24)),
   article:svg(P(0,0,120,30,0)+nav()+T(12,15,50,5)+[38,43,48,53,61,66,71].map((y,i)=>L(24,y,i%3===2?44:72)).join("")),
+  portfolio:svg(P(0,0,120,26,0)+nav()+T(12,13,40,5)+[0,1,2].map(i=>r(10+i*16,31,13,4,i===0?C.ac:C.fa,2)).join("")+[0,1,2,3].map(c=>[0,1].map(rw=>P(10+c*25.5,39+rw*19,22.5,16,1.5)).join("")).join("")),
+  about:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+P(10,30,40,22)+L(56,32,50,C.fg)+L(56,38,44)+L(56,43,48)+[0,1,2,3].map(i=>P(10+i*26,58,22,16,1.5)).join("")),
+  services2:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+[0,1,2].map(i=>r(10+i*35,30,31,20,"rgba(238,242,251,.08)",2)+L(13+i*35,34,20,C.fg)).join("")+r(10,58,100,.8,C.fa,0)+L(10,62,60,C.fg)+r(10,68,100,.8,C.fa,0)+L(10,72,50,C.fg)),
+  faqpage:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+[0,1].map(c=>[0,1,2].map(rw=>r(10+c*52,32+rw*10,48,.8,C.fa,0)+L(10+c*52,35+rw*10,32,C.fg)).join("")).join("")+O(10,64,48,10)+B(62,66,26)),
+  landing:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+P(10,30,34,18)+L(50,33,50,C.fg)+L(50,39,40)+L(10,56,50,C.fg)+L(10,62,40)+P(76,53,34,18)),
 };
 const FLOWDISP={
   row:svg(T(10,14,44,4)+[0,1,2].map(i=>B(10+i*36,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(38+i*36,39.3):"")).join("")+`<path d="M22 46 v10 h12" stroke="${C.ac}" fill="none" stroke-width="1.1"/>`+O(36,52,30,12)+L(40,57,18)),
@@ -336,7 +366,9 @@ const KINDS={
   iconPos:st(ICONPOS), iconAnim, blockIn, blockLoop, headStyle, headIn, cardHover:cardHoverPrev, photoMask, ctaStyle,
   imageReveal, imageShape, imageHover, preset:presetAnim, menuOpen, menuItems, menuHover, transition, titleReveal, scrollReveal, ease:easeAnim, bgfx:fxGlyph,
   /* the studio's "New" menu: page templates, modal types and flows in one list */
-  create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?KINDS.flowDisplay(x):null; },
+  create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?KINDS.flowDisplay(x):k==="block"?KINDS.template(x):null; },
+  /* block templates (Blocks, flows and modals → Blocks, Pages → Add from a template) */
+  template:v=>TEMPLATE[v]?thumb(TEMPLATE[v]):TPL_TYPES[v]&&SECTION[TPL_TYPES[v]]?thumb(SECTION[TPL_TYPES[v]]):null,
 };
 /** The preview for one choice, as HTML (empty string when that choice has none). */
 function previewHtml(kind,value){
@@ -460,4 +492,4 @@ function typePicker(sel,{kind,fx=null,action=false}={}){
   return wrap;
 }
 
-export { typePicker, previewHtml, kindOf, registerLists, KINDS };
+export { typePicker, previewHtml, kindOf, registerLists, registerTemplates, KINDS };

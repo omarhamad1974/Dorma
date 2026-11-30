@@ -144,7 +144,7 @@ function panelOutline(body){
   /* Adding a section: the visual section picker, and the choice is added straight away at the end of the page. */
   function addSectionRow(p){
     const sel = h("select", { "aria-label": "Add a section to " + (plain(p.title) || p.id) }, h("option", { value: "", text: "＋ Add section…" }),
-      ...Object.entries(SECTION_TYPES).map(([k, v]) => h("option", { value: k, text: v.label })));
+      ...Object.entries(SECTION_TYPES).filter(([k]) => k !== "block").map(([k, v]) => h("option", { value: k, text: v.label })));
     sel.addEventListener("change", () => { const t = sel.value; sel.value = ""; sel._tpSync?.(); if (!t || !SECTION_BLANK[t]) return;
       change("added a " + SECTION_TYPES[t].label + " section to " + (plain(p.title) || p.id), () => { p.sections = p.sections || []; p.sections.push({ id: uid("s"), type: t, ...SECTION_BLANK[t]() }); },
         SECTION_TYPES[t].label + " added at the end of " + (plain(p.title) || p.id) + ". Drag it into place or press Jump to design to fill it in."); });

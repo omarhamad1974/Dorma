@@ -21,7 +21,10 @@ Section lines:
 
 - Section: the section type. One of: Hero carousel, Hero, Division, Chapters, Numbers, About, Clients,
   Card grid, Accordion, Timeline, Flow strip, Wide banner, Call to action, Blog posts, Text article,
-  Feature list, Testimonials, Quote request form, Contact form, Catalog, Photo only, Logo.
+  Feature list, Testimonials, Quote request form, Contact form, Catalog, Photo only, Logo, Photo grid, Cards,
+  Image and text, Questions and answers, Team, Logo wall, Steps, Saved block.
+- Saved block: the name of a block made in the studio (Blocks, flows and modals → Blocks). It is placed linked:
+  edit it once under Blocks and every page that shows it changes.
 - Hidden: yes adds the section hidden (you can show it later with one tap in Pages).
 - Any text line can have an Arabic twin on its own line: "Title (Arabic): …".
 - Images: a file path (exhibitions/booth-01.jpg), a name as shown in the Library, or an https:// link.
@@ -270,3 +273,77 @@ Height in px: 140
 Align: Centre
 Entrance: Pop
 Keeps moving: Light sweeps across
+
+---
+Section: Photo grid
+Heading: Our work
+Photos: Fills itself from Library categories
+Library categories:
+- Exhibitions
+Filter buttons: By Library category
+Layout: Even grid
+Columns: 4
+Columns on phones: 2
+Click a photo to enlarge it: yes
+
+---
+Section: Cards
+Eyebrow: Services
+Heading: What we offer
+Columns: 3
+Card style: Boxed
+Cards:
+- Heading: Booth design
+  Text: Concepts and 3D visuals before anything is built.
+  Button: [See booths](page:booths)
+- Heading: Printing
+  Text: Digital, offset and large format.
+
+---
+Section: Image and text
+Eyebrow: How we work
+Heading: One team from idea to installation
+Text: We plan, design, print and build, so *nothing is lost* between steps.
+Bullet points:
+- Concept and design
+- Production and printing
+Button: [Talk to us](modal:md-quote)
+Image: Placeholder · Ridges
+Picture side: Picture on the right
+
+---
+Section: Questions and answers
+Heading: Questions and answers
+Questions:
+- Question: How early should we start planning a booth?
+  Answer: Write the answer here.
+- Question: Can you deliver outside the city?
+  Answer: Write the answer here.
+Allow several answers open at once: no
+
+---
+Section: Team
+Heading: Our team
+Shape: Portrait
+People:
+- Name: [Name]
+  Role: [Role]
+
+---
+Section: Logo wall
+Heading: Trusted by
+Style: Grid
+Logo height in px: 48
+Grey until the pointer is on it: yes
+
+---
+Section: Steps
+Heading: How it works
+Style: Numbered line
+Steps:
+- Title: Brief
+  Text: Tell us what you need.
+- Title: Design
+  Text: We share ideas and samples.
+- Title: Deliver
+  Text: On site, on time.
