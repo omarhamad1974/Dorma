@@ -2,7 +2,7 @@
 
 The studio is at **/#admin** on the site (for example `https://omarhamad1974.github.io/Dorma/#admin`). Sign in with your editor account.
 
-An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 29 November 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
+An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 30 November 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
 
 ## Signing in and getting around
 
@@ -40,7 +40,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 | **Clients** | Clients and leads, Presentations |
 | **Inbox** | Messages, Form settings |
 | **Design** | Global style, Colours and type, Logo, Animation, Site and titles |
-| **Flows and modals** | Flows, Modals, Icons |
+| **Blocks, flows and modals** | Blocks, Flows, Modals, Icons |
 | **Library** | Library, Missing images, Find photos |
 | **Social** | Create posts, Calendar, Social settings |
 | **Site care** | Health check, Search and sharing, Backups |
@@ -63,7 +63,7 @@ The studio has many settings, so it always shows where you are and how to get ba
 
 ### On a phone
 
-- **Bottom bar, in thumb reach:** **Outline, Content, Design, Library** and **More** (Inbox, Flows and modals, Social, Site care, ＋ New, View site, Preview draft, light or dark studio, Sign out). The area you are in is lit.
+- **Bottom bar, in thumb reach:** **Outline, Content, Design, Library** and **More** (Inbox, Blocks, flows and modals, Social, Site care, ＋ New, View site, Preview draft, light or dark studio, Sign out). The area you are in is lit.
 - **Up to …** (bottom left) goes up one level: from an item back to its list, from a section back to the page. Its label tells you where it will take you.
 - **One editor at a time:** when you open a section, slide or item, it fills the screen and everything else hides, so you only see what you are editing. Tap **Done** (bottom left) when you finish; you go back to where you were. Switch this off in **More → On this phone** if you prefer to see the whole list.
 - **Save and publish status** is always at the bottom: *Saving…*, *Live is up to date* or *3 changes not live · Publish*.
@@ -97,7 +97,7 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - Tap a page to open or close it. **Open all** and **Close all** in the toolbar at the top open or close every page at once.
 - **Pages:** drag the dots (or use the up and down arrows) to change the order, which is also the menu order. **In menu / Not in menu** switches whether a page shows in the menu. The eye previews the page, the two squares duplicate it (the copy gets its own address and stays out of the menu until you add it), the cross removes it. The home page can't be removed.
 - **Sections:** drag to reorder, or drag onto another open page to move it there. **Shown / Hidden** switches it for visitors. Duplicate puts a copy right below. **＋ Add section** under a page opens the visual picker and adds the section at the end of that page.
-- **＋ Add page** at the bottom adds a page from a template (Page, Service page, Catalog page, Article page).
+- **＋ Add page** at the bottom adds a page from a template (Page, Service page, Catalog page, Article page) or a **page starter** made of ready blocks (Portfolio, About, Services, Questions, Landing page).
 - **Jump to design** (or tap a section's name) opens that page in Content → Pages with the section open and in view. Hero carousels open in Content → Carousels.
 - Removing asks first, and says if any buttons link to that page or section. After any change in Outline, an **Undo** button appears at the top. Undo goes back one step at a time, and only while you haven't changed the same pages somewhere else in the studio.
 - **Not live yet** marks pages and sections that are in the draft but not published.
@@ -113,19 +113,19 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 ### Pages and sections (Content → Pages)
 - Add, delete and rename pages, change their address, choose a layout (Cinematic, Index, Console) and show or hide them in the menu.
 - Each page is a stack of **sections**. Add a section from the visual picker, drag to reorder, **hide** (stays saved, not shown), or **duplicate**.
-- Section types: Hero, Hero carousel, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Catalog, Blog posts, Text article, Photo only, Logo.
+- Section types: Hero, Hero carousel, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Catalog, Blog posts, Text article, Photo only, Logo, Photo grid, Cards, Picture and text, Questions and answers, Team, Logo wall, Steps, and Saved block (a linked block).
 - Inside each section: all text, images, buttons and what buttons do (open a modal, go to a page, open a post or article, go to a slide, open a link).
 - **More options** on a section: a label (so any button can jump to it), a flow under the section, a background effect, its animation, and its own look (spacing, width, background, title font and colours).
 - **Header on this page** lets one page have its own header colours.
 
 ### Icons, hiding parts, logo and button (Content → Pages → section → Icon, text, logo and button)
 Every section has a folding box **Icon, text, logo and button**, right under its own settings:
-- **Icon by the title**: pick any icon (icons are added under Flows and modals → Icons), then **Before the title**, **After the title** or **Above the title**, its size (1 = as tall as the title, up to 8), a separate **Size on phones**, colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.
+- **Icon by the title**: pick any icon (icons are added under Blocks, flows and modals → Icons), then **Before the title**, **After the title** or **Above the title**, its size (1 = as tall as the title, up to 8), a separate **Size on phones**, colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.
 - **Cards, accordion rows, chapters, linked items, catalog items and slides** each have their own **Icon by the title**, **Icon position**, **Icon size**, **Icon size on phones** and **Icon colour** (open the item). Empty size follows the section, then Global style.
 - **Icons and pictures on the items** (sections with cards, rows, chapters or linked items): **Item icon size** and **Item icon size on phones** for every item in the section at once. Division sections (the service lists) also set the default **Picture place**, **Picture size**, **Picture size on phones** and **Dark shade over background pictures** for their linked items.
 - **A picture on each linked item** (Division sections, e.g. each service): open the item → **Picture (optional)** → Choose from library. **Picture place**: After the text (beside it), Before the text, Under the text, or Behind the whole item (background). **Picture size in px** is the width, or the item's height when the picture is behind it; there is a phone size too. Behind the item, a **dark shade** keeps the text readable (0 = none, 0.95 = almost black) and the text turns white. **Colour filter over the picture** uses the Dorma presets or your own colour or gradient; "As set in the Library" keeps the picture's own filter. **Hide on the site** keeps the picture chosen but hides it; **Remove image** takes it off. On Arabic pages the picture and the shade mirror to the other side.
 - **Hide parts**: Hide the subtitle (eyebrow and small labels), Hide the title, Hide the text. Cards and rows have **Hide the subtitle** (code and tag, tags, caption, type and price line, role) and **Hide the text**. Slides have Hide the eyebrow and Hide the short paragraph. Hidden text stays saved, so switching it off brings it back.
-- **Logo in this section**: show any logo version (automatic, white, colour, silver or an added version) above or below the section's content, with its height (and a phone height), alignment, entrance (Fade, Rise, Pop, Blur, Spin, Drop, Wipe, Flip), a movement that keeps going (Float, Pulse, Glow, Light sweeps across, Breathe, Nudge), a delay, and an optional click action.
+- **Logo in this section**: show any logo version (automatic, white, colour, silver or an added version) with its height (and a phone height), its **Place** (above or below the section's content, or pinned to the top-left, top-right, bottom-left or bottom-right corner of the section), alignment (start, centre or end), **Move sideways** and **Move up or down** in px for fine tuning, the distance from the corner when pinned (Advanced), entrance (Fade, Rise, Pop, Blur, Spin, Drop, Wipe, Flip), a movement that keeps going (Float, Pulse, Glow, Light sweeps across, Breathe, Nudge), a delay, and an optional click action.
 - **Button (call to action)**: a button with an optional line above it, size (Small to Extra large), style (Site button, Solid accent, Outline, Glowing ring, Text with an arrow), place, alignment, entrance, movement and delay.
 - **Heading style and cards**: the heading's style (Gradient, Shimmer, Glow, Outline letters, Marker highlight, Underline draws in, CMYK print offset), how it arrives (Letter by letter, Word by word, Blur, Typewriter, Fade up) and what cards do under the pointer (Lift, Glow, 3D tilt, Picture zooms, Accent border, Light sweeps across).
 - Carousels have the same icon, logo, button and title style under **Content → Carousels → Icon, logo, button and title style**.
@@ -133,7 +133,7 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 
 ### Photo only and Logo sections
 - **Photo only**: one picture from the Library with a **mask** (Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob, Frame, Fade out at the bottom/top/sides, Soft oval, Wave at the bottom, Diagonal stripes, Halftone dots, or **Inside a word**, where the photo shows through big letters such as DORMA), **opacity** (1 = solid, lower = see-through, with an optional colour behind it), height (21:9 to portrait, or full screen), width (edge to edge, page, narrow, small) and alignment, Fill or Show the whole photo, blur, black and white, slow zoom as you scroll, movement with the scroll, its own colour filter (or as set in the Library) and an optional caption.
-- **Logo**: the logo on its own, any version, any height, aligned start, centre or end, with an entrance, a movement that keeps going and an optional click action.
+- **Logo**: the logo on its own, any version, any height (and a phone height), aligned start, centre or end, nudged sideways or up and down in px, with an entrance, a movement that keeps going and an optional click action.
 - **Call to action** now also has a short line under the heading, button size, style, alignment, entrance and movement.
 
 ### Carousels and slides (Content → Carousels)
@@ -218,7 +218,23 @@ Messages people send from the site's forms: the **Contact form** section, the **
   3. In the studio, press **Check again** under Content → AI writing. It should say **Ready**.
 - On Google's free tier, Google may use what you send to improve its services, so don't paste private or confidential information into the AI window.
 
-### Flows, modals and icons (Flows and modals)
+### Blocks: reusable parts of a page (Blocks, flows and modals → Blocks)
+A **block** is a ready-made part of a page that you make once and use on any page or Type 5 modal. You never start from an empty box: every block starts from a **template** with sample words and a sensible look.
+- **Start a block**: **＋ New block from a template…** (or **＋ New… → Block** in the top bar), pick a template from the visual picker, give it a name, a group and an optional note, then change the words (English and Arabic), pictures and look under **Content and look**. **Show in Live preview** shows the block on its own, at computer or phone width.
+- **Templates**: Photos (Photo grid with filters, Masonry photo wall, Mosaic). Cards and lists (Three cards, Four cards with icons, Picture cards, Cards with filter buttons, Feature list). Picture and text (Picture left, Text left, Large picture with a short text, Text article, One photo). Questions (Questions and answers, Questions in two columns with search, Accordion with pictures). People and logos (Team, Logo wall, Scrolling logos, Testimonials). Numbers and steps (Steps, Steps as cards, Numbers band). Calls to action (Heading and button, Logo, Contact form).
+- **Linked or copy**: **Place linked** shows the saved block; edit it once and every linked place changes. Each place keeps its own Shown / Hidden switch and label. **Place a copy** gives the page its own copy to change separately. **Used on** lists every place, with **Open**.
+- **Save any section as a block**: open a section on a page → **Save as block** (keeps the section, saves a copy as a block) or **Save and link here** (the place now shows the block, linked). A linked place has **Edit the block** and **Unlink: make it a copy here**.
+- **Add to a page**: under a page's sections, **＋ From a template…** adds a new section from any template, and **＋ Saved block…** with **Linked** or **Copy** adds one of your blocks.
+- **Duplicate** makes a second block. **Delete** asks first and turns every linked place into a copy, so no page loses content.
+- **Photo grid**: fills itself from Library categories (new uploads appear on their own, newest first) or from photos you pick; filter buttons by Library category or tag with **All**; Grid, Masonry or Mosaic; columns for computers and phones; gap, picture shape, captions; **click to enlarge** with arrows, swipe and Esc.
+- **Cards**: 2 to 6 columns; Plain, Boxed, Picture behind or Outline; picture or icon; a button per card or the whole card clickable; optional filter buttons from each card's tag.
+- **Picture and text**: picture side (mirrored on Arabic pages), sizes, picture shape, bullet points, button, and which comes first on phones.
+- **Questions and answers**: one or two columns, first open or all closed, one or several open, optional search box, and FAQ data for search engines (can be switched off).
+- **Team**, **Logo wall** (grid or scrolling, grey until hovered), **Steps** (line or cards) and **Numbers band**. Every item has Hide and Duplicate, and every block section has the usual look, animation and timing settings and follows Global style.
+- **Page starters** (＋ New… → Page): Portfolio, About, Services, Questions and Landing page, each a hero plus ready blocks.
+- **Team roles**: blocks belong to the area **Blocks, flows, modals and icons**. Someone with only **Text and pictures** rights can still change the words and pictures inside a block.
+
+### Flows, modals and icons (Blocks, flows and modals)
 - **Flows**: the row of buttons or items under a title. Add items (Button, Text, Icon, Animated note, Custom SVG), give each an action, and choose how the flow behaves: **Row**, **Tabs** or **Reveal**.
 - **Modals**: the pop-up panels. Five types: Media, Gallery, Flow, Service list, and Sections (any page sections inside a modal). Edit text, pictures, flow, look, animation and the More button.
 - **Icons**: add icons and edit their SVG.
@@ -372,8 +388,8 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 
 ### Flows (rows of buttons and items)
 - **Design → Global style → Every flow**: **button colours** and animation for all flows. Button colours: text, fill, outline and accent (active button and glow); under Advanced: text when active or under the pointer, fill when active, outline when active, icons on the buttons, and the separators.
-- **Flows and modals → Flows → Button colours → Custom** gives one flow its own button colours. Empty values follow the global flow colours.
-- **Flows and modals → Flows → Animation and timing**: animate the whole flow at once or each item in turn, animation (Rise, Fade, Scale, Blur, Slide, Flip, Pop, None), duration, gap between items, start delay.
+- **Blocks, flows and modals → Flows → Button colours → Custom** gives one flow its own button colours. Empty values follow the global flow colours.
+- **Blocks, flows and modals → Flows → Animation and timing**: animate the whole flow at once or each item in turn, animation (Rise, Fade, Scale, Blur, Slide, Flip, Pop, None), duration, gap between items, start delay.
 - Each flow item can **Animate this item on its own** with its own animation, duration and extra delay.
 - Buttons glow to invite clicks: **Design → Animation → Button glow** (0 turns it off).
 
@@ -412,7 +428,7 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 
 ### Modals (pop-ups)
 - **Design → Global style → Every modal**, or **Design → Animation → Modals**: opening and closing for all modals.
-- One modal: **Flows and modals → Modals → Animation**.
+- One modal: **Blocks, flows and modals → Modals → Animation**.
 - **Opening**: Scan line, Fade, Scale up, Slide up, Circle from the click, Grow from the click, Wipe, Curtain, Unfold, Diagonal, Flip down, Drop and bounce, Blur, Colour bars, CMYK print pass.
 - **Closing**: Match the opening, or Fade, Shrink, Slide down, Circle into the click, and more.
 - Look: width, panel colour and strength, blur and page brightness behind, corner marks, scan lines. Modals also have their own **timing**.

@@ -76,7 +76,7 @@ const STARTER = {
     type: { titleSize: 1, headingSize: 1, headingWeight: 500, subFont: "", subSize: 1, bodySize: 1, labelFont: "", labelSize: 1, arabic: "IBM Plex Sans Arabic", hand: "Caveat", handAr: "Aref Ruqaa" },
     /* Every section unless a section is set to Custom (Pages → section → Look). */
     sections: { pad: 1, width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 } },
-    /* Every modal unless a modal is set to Custom (Flows and modals → Modals → Look). */
+    /* Every modal unless a modal is set to Custom (Blocks, flows and modals → Modals → Look). */
     modals: { width: 980, bg: "", bgAlpha: 0.88, corners: true, scan: true, blur: 4, dim: 0.3, titleSize: 1 },
     /* Light mode colours (the colours above are the dark mode). Empty heading/accent follow text/Dorma blue. */
     /* Header links and the full-screen menu (Design → Global style → Menu). */

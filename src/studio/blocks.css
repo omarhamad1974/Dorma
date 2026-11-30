@@ -195,3 +195,6 @@ button.bk-logo{cursor:pointer}
 .blk-ph > .field{display:flex;flex-direction:column;gap:6px}
 .blk-tools{width:100%}
 .blk-saved select{max-width:min(100%,320px)}
+/* the template pickers say what they do in full */
+.blk-start .tp-action .tp-btn,.blk-tools .tp-action .tp-btn{max-width:none;width:auto}
+.blk-start .tp-action .tp-btn .tp-name,.blk-tools .tp-action .tp-btn .tp-name{overflow:visible}
