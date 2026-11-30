@@ -13,6 +13,8 @@ import { imageFx, sectionMotion, modalIn, modalOut } from './motionfx';
 import { fxPreview } from './fx';
 import { hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor } from './extras';
 import { itemImage } from './itemlook';
+import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
+import { expandBlocks, resolvePlacement } from './blocks';
 
 /* ================= SITE RENDERER ================= */
 const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
@@ -25,10 +27,13 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); SHOWN.clear();
-  cfg=localize(cfg); NUM.on=cfg.site.showNumbers===true;
+  cfg=localize(expandBlocks(cfg)); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Blocks, flows and modals → Blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   // "#page/label" opens the page and travels to the section with that label
   // (page ids can hold "/" themselves, e.g. a proposal's "for/acme-k7p2/packaging": the longest matching page id wins)
+  /* Studio → Blocks: the live preview shows one saved block on its own (#_blk/<block id>, draft preview only) */
+  const bm=Site.preview&&/^_blk\/(.+)$/.exec(pageId||"");
+  if (bm){ const b=(cfg.blocks||[]).find(x=>x&&x.id===bm[1]); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:b?b.name:"",nav:false,layout:"cinematic",sections:b?[resolvePlacement(cfg,{id:"_bp",type:"block",blockId:b.id})].filter(Boolean):[]}]}; Site.cfg=cfg; }
   const pages=cfg.pages||[];
   if (pageId && !/^post\//.test(pageId) && pageId.includes("/") && !pages.some(p=>p.id===pageId)){
     const base=pages.map(p=>p.id).filter(id=>pageId.startsWith(id+"/")).sort((a,b)=>b.length-a.length)[0];
@@ -578,7 +583,9 @@ const SECTIONS={
   cta(cfg,sec){ return ctaSection(cfg,sec); },
   /* Photo only: one picture with a mask, opacity and filters. Logo: the logo at any size with an animation. */
   photo(cfg,sec){ return photoSection(cfg,sec); },
-  logo(cfg,sec){ return logoSection(cfg,sec); }
+  logo(cfg,sec){ return logoSection(cfg,sec); },
+  /* Reusable block types: photo grid, cards, image and text, questions, team, logo wall, steps (blocksite.js) */
+  ...BLOCK_SECTIONS
 };
 function fmtNum(v,dec){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):Math.round(v).toLocaleString("en-US"); }
 
@@ -602,9 +609,17 @@ function pictureData(cfg){
   if (!el){ el=document.createElement("script"); el.type="application/ld+json"; el.id="media-ld"; document.head.append(el); }
   el.textContent=JSON.stringify({"@context":"https://schema.org","@graph":list}).replace(/</g,"\\u003c");
 }
+/* Questions and answers on this page as schema.org FAQPage, for rich results in search (Questions section → "Tell search engines…"). */
+function faqData(page){
+  let el=document.getElementById("faq-ld"); const ld=faqJsonLd((page.sections||[]).filter(s=>!s.hidden));
+  if (!ld){ if (el) el.remove(); return; }
+  if (!el){ el=document.createElement("script"); el.type="application/ld+json"; el.id="faq-ld"; document.head.append(el); }
+  el.textContent=JSON.stringify(ld).replace(/</g,"\\u003c");
+}
 function afterRender(cfg,page){
   const main=$("#main"); if (!main) return;
   pictureData(cfg);
+  faqData(page);
   $$("section",main).forEach(s=>{ if (s._after) s._after(); });
   $$("section",main).forEach(s=>{ if (s._fx) s._fx(); });
   $$("section",main).forEach(s=>{ if (s._motion) s._motion(); });
@@ -647,7 +662,7 @@ function postPage(cfg,pageId){
 const MS={ open:false, tl:null, tweens:[], seq:[], idx:0, opener:null, cfg:null };
 const modalIsOpen=()=>MS.open;
 function openModal(cfg,id,ctx={}){
-  cfg=localize(cfg); NUM.on=cfg.site.showNumbers===true;
+  cfg=localize(expandBlocks(cfg)); NUM.on=cfg.site.showNumbers===true;
   const md=(cfg.modals||[]).find(m=>m.id===id); if (!md) return;
   MS.cfg=cfg; MS.opener=document.activeElement;
   MS.seq = ctx.flow ? ctx.flow.items.filter(it=>it.action&&it.action.type==="modal"&&(cfg.modals||[]).some(m=>m.id===it.action.target)).map(it=>it.action.target) : [id];

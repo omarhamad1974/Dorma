@@ -58,7 +58,7 @@ bullets([
 
 sec("The studio at a glance")
 fig("02-overview", "The studio screen.", [
-  "<b>Side menu</b>: the main tabs (Outline, Content, Clients, Inbox, Design, Flows and modals, Library, Social, Site care, Team). A yellow number shows unread messages, new presentation opens or edits waiting for approval.",
+  "<b>Side menu</b>: the main tabs (Outline, Content, Clients, Inbox, Design, Blocks, flows and modals, Library, Social, Site care, Team). A yellow number shows unread messages, new presentation opens or edits waiting for approval.",
   "<b>Sub-tabs</b> of the tab you are in.",
   "<b>Status</b>: Draft saved, Saving…, and whether the live site is up to date.",
   "<b>Reading tools</b>: Find, Open all, Close all and text size.",
@@ -71,7 +71,7 @@ table([
   ["Clients", "Clients and leads, Presentations"],
   ["Inbox", "Messages, Form settings"],
   ["Design", "Global style, Colours and type, Logo, Animation, Site and titles"],
-  ["Flows and modals", "Flows, Modals, Icons"],
+  ["Blocks, flows and modals", "Blocks, Flows, Modals, Icons"],
   ["Library", "Library, Missing images, Find photos"],
   ["Social", "Create posts, Calendar, Video maker, Post pictures, Saved, Social settings"],
   ["Site care", "Health check, Search and sharing, Backups"],
@@ -108,7 +108,7 @@ p("Open the <b>Live preview</b> (the <b>Preview</b> button on a phone) and tap <
 sec("On a phone")
 fig("p-phone-trio", "On a phone: one editor at a time with Done (left), More (middle) and Start (right).", w=100)
 bullets([
-  "<b>Bottom bar, in thumb reach:</b> <b>Outline, Content, Design, Library</b> and <b>More</b>. More holds Clients, Inbox, Flows and modals, Social, Site care, Team, ＋ New, Start and search, View site, Preview draft, the light or dark studio and Sign out.",
+  "<b>Bottom bar, in thumb reach:</b> <b>Outline, Content, Design, Library</b> and <b>More</b>. More holds Clients, Inbox, Blocks, flows and modals, Social, Site care, Team, ＋ New, Start and search, View site, Preview draft, the light or dark studio and Sign out.",
   "<b>One editor at a time:</b> when you open a section, slide or item, it fills the screen and everything else hides. Tap <b>Done</b> (bottom left) when you finish and you go back to where you were.",
   "<b>Up to …</b> (bottom left, when no editor is open) goes up one level: from an item back to its list, from a section back to the page.",
   "<b>Save and publish status</b> is always at the bottom: <i>Saving…</i>, <i>Live is up to date</i> or <i>3 changes not live · Publish</i>. Tap it to see what changed.",
@@ -175,7 +175,7 @@ bullets([
   "The line at the top counts pages, pages in the menu, sections and hidden sections.",
   "The <b>eye</b> previews a page, the <b>two squares</b> duplicate it (the copy gets its own address and stays out of the menu), the <b>cross</b> removes it. The home page can't be removed.",
   "Drag a section onto another open page to move it there. Duplicate puts a copy right below.",
-  "<b>＋ Add page</b> at the bottom adds a page from a template (Page, Service page, Catalog page, Article page).",
+  "<b>＋ Add page</b> at the bottom adds a page from a template (Page, Service page, Catalog page, Article page) or a <b>page starter</b> made of ready blocks (Portfolio, About, Services, Questions, Landing page).",
   "<b>Not live yet</b> marks pages and sections that are in the draft but not published.",
 ])
 tip("Removing asks first, and tells you if any buttons link to that page or section. After any change in Outline, an <b>Undo</b> button appears at the top.")
@@ -245,7 +245,7 @@ bullets([
   "Cards, accordion rows, chapters, linked items, catalog items and slides each have their own <b>Icon by the title</b>, <b>Icon position</b>, <b>Icon size</b>, <b>Icon size on phones</b> and <b>Icon colour</b> (open the item). Empty follows the section, then Global style.",
   "<b>Icons and pictures on the items</b>: <b>Item icon size</b> (and on phones) for every item in the section at once.",
   "<b>Hide parts</b>: Hide the subtitle, Hide the title, Hide the text. Hidden text stays saved, so switching it off brings it back.",
-  "<b>Logo in this section</b>: any logo version above or below the content, with height, phone height, alignment, entrance, a movement that keeps going, a delay and an optional click action.",
+  "<b>Logo in this section</b>: any logo version, its <b>height</b> and <b>height on phones</b>, its <b>Place</b> (above or below the content, or pinned to the top-left, top-right, bottom-left or bottom-right corner of the section), its alignment (start, centre or end), <b>Move sideways</b> and <b>Move up or down</b> in px for fine tuning, the distance from the corner when pinned (Advanced), an entrance, a movement that keeps going, a delay and an optional click action. On Arabic pages left and right mirror.",
   "<b>Button (call to action)</b>: optional line above it, size (Small to Extra large), style (Site button, Solid accent, Outline, Glowing ring, Text with an arrow), place, alignment, entrance, movement and delay.",
   "<b>Heading style and cards</b>: Gradient, Shimmer, Glow, Outline letters, Marker highlight, Underline draws in, CMYK print offset; how the heading arrives; and what cards do under the pointer (Lift, Glow, 3D tilt, Picture zooms, Accent border, Light sweeps across).",
 ])
@@ -268,7 +268,7 @@ fig("p-svc-site", "Service pictures on the site.", w=90)
 sec("Photo only and Logo sections")
 bullets([
   "<b>Photo only</b>: one Library picture with a <b>mask</b> (Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob, Frame, fades, Soft oval, Wave, Diagonal stripes, Halftone dots, or <b>Inside a word</b>, where the photo shows through big letters), opacity, height, width, alignment, Fill or Show the whole photo, blur, black and white, slow zoom, movement with the scroll, its own colour filter and an optional caption.",
-  "<b>Logo</b>: the logo on its own, any version and height, aligned start, centre or end, with an entrance, a movement and an optional click action.",
+  "<b>Logo</b>: the logo on its own, any version and height (and height on phones), aligned start, centre or end, nudged sideways or up and down in px, with an entrance, a movement and an optional click action.",
 ])
 
 # ------------------------------------------------------------------ 4 CAROUSELS
@@ -292,9 +292,68 @@ fig("14-carousels", "Image filter for every carousel, with Dorma presets.")
 tip("Flows never move slides. Each slide tells its own story. <b>Replay the flow animation on every slide</b> replays it even when slides share a flow.")
 
 # ------------------------------------------------------------------ 5 FLOWS MODALS ICONS
+ch("Blocks", "Parts of a page you make once from a template and use on any page: photo grids, cards, picture and text, questions and more.")
+where("Blocks, flows and modals → Blocks")
+p("A <b>block</b> is a ready-made part of a page. You never start from an empty box: every block starts from a <b>template</b> with sample words and a sensible look, and you change the words and pictures. Save it once, then place it on as many pages (or Type 5 modals) as you like.")
+fig("80-blocks-templates", "The Blocks tab and the template picker, with a drawing of each template.")
+sec("Start a block from a template")
+steps([
+  "Open <b>Blocks, flows and modals → Blocks</b> and press <b>＋ New block from a template…</b> (or use <b>＋ New… → Block</b> in the top bar).",
+  "Pick a template. Search the list if you know the name.",
+  "Give the block a <b>name</b> (only the team sees it), a <b>group</b> and an optional <b>note</b>.",
+  "Under <b>Content and look</b>, change the words in English and Arabic, the pictures and the look. <b>Icon, text, logo and button</b> and the heading styles work as on any section.",
+  "Press <b>Show in Live preview</b> to see the block on its own, exactly as visitors will. Switch the preview to phone width to check phones.",
+])
+table([
+  ["Photos", "Photo grid with filters, Masonry photo wall, Mosaic (one big photo)"],
+  ["Cards and lists", "Three cards, Four cards with icons, Picture cards (text over the picture), Cards with filter buttons, Feature list"],
+  ["Picture and text", "Picture left, text right; Text left, picture right; Large picture with a short text; Text article; One photo (mask and filter)"],
+  ["Questions", "Questions and answers; Questions in two columns, with search; Accordion with pictures"],
+  ["People and logos", "Team, Logo wall, Scrolling logos, Testimonials"],
+  ["Numbers and steps", "Steps (how it works), Steps as cards, Numbers band"],
+  ["Calls to action", "Heading and button, Logo (size and position), Contact form"],
+], head=["Group", "Templates"])
+fig("81-block", "One block: preview, where it is used, and placing it.", [
+  "<b>Show in Live preview</b>.", "<b>Place linked</b> on the page or modal chosen beside it.", "<b>Place a copy</b> instead.",
+])
+sec("Linked or copy")
+bullets([
+  "<b>Linked</b>: the page shows the saved block. Edit the block once and every linked place changes. Each place keeps its own <b>Shown / Hidden</b> switch and its own label (anchor).",
+  "<b>Copy</b>: the page gets its own copy. Changing it later does not change the block or other pages.",
+  "<b>Used on</b> lists every page and modal that shows the block, with an <b>Open</b> button for each.",
+  "<b>Duplicate</b> makes a second block to change on its own. <b>Delete</b> asks first; every linked place is turned into a copy, so no page loses its content.",
+])
+sec("Save any section as a block")
+fig("82-saveblock", "Any section on a page can become a block.", [
+  "<b>Save as block</b>: keeps the section here and saves a copy as a new block.",
+  "<b>Save and link here</b>: saves it as a block and this place now shows the block, linked.",
+])
+fig("83-linked", "A linked place on a page.", [
+  "<b>Edit the block</b> opens it in the Blocks tab.", "<b>Unlink: make it a copy here</b> turns this place into an ordinary section.",
+])
+sec("Add a block to a page")
+fig("84-addrow", "Under the section list of a page.", [
+  "<b>＋ From a template…</b> adds a new section from any template, right here.",
+  "<b>＋ Saved block…</b>: pick one of your blocks,", "then <b>Linked</b>,", "or <b>Copy</b>.",
+])
+tip("Starting a whole page? <b>＋ New… → Page</b> has <b>page starters</b>: Portfolio, About, Services, Questions and Landing page. Each comes with a hero and ready blocks to fill in.")
+sec("What the new sections can do")
+bullets([
+  "<b>Photo grid</b>: fills itself from Library categories (new uploads appear on their own, newest first) or from photos you pick. <b>Filter buttons</b> by Library category or tag, with an <b>All</b> button. Grid, Masonry or Mosaic, columns on computers and phones, gap, picture shape, captions, and <b>click to enlarge</b> with arrows, swipe and the Esc key.",
+  "<b>Cards</b>: 2 to 6 columns, Plain, Boxed, Picture behind or Outline, picture or icon on top, a button per card or the whole card clickable, optional filter buttons from each card's tag.",
+  "<b>Picture and text</b>: picture left or right (mirrored on Arabic pages), how much space the picture takes, bullet points and a button.",
+  "<b>Questions and answers</b>: one or two columns, first open or all closed, one or many open at a time, an optional search box. Answers are written for search engines too (FAQ data) unless you switch it off.",
+  "<b>Team</b>, <b>Logo wall</b> (grid or scrolling, grey until hovered), <b>Steps</b> (line or cards) and <b>Numbers band</b>.",
+  "Every item has <b>Hide</b> and <b>Duplicate</b>; every section has the usual look, animation and timing settings, and follows <b>Global style</b>.",
+])
+fig("p-blocks-grid", "A photo grid on the site, filtered to one Library category.", w=90)
+fig("p-blocks-lightbox", "Click a photo to enlarge it. Arrows, swipe or the keyboard move between photos.", w=90)
+fig("p-blocks-phone-ar", "The same grid on a phone, in Arabic: filters and columns follow the right-to-left layout.", w=40)
+warn("Team roles: blocks belong to the area <b>Blocks, flows, modals and icons</b>. Someone with only <b>Text and pictures</b> rights can still change the words and pictures inside a block.")
+
 ch("Flows, modals and icons", "The rows of buttons under titles, the pop-up panels, and the icon set.")
 sec("Flows")
-where("Flows and modals → Flows")
+where("Blocks, flows and modals → Flows")
 fig("15-flows", "A flow with its live preview.", [
   "<b>New flow</b>.", "<b>Replay animation</b> in the preview.",
 ])
@@ -307,7 +366,7 @@ bullets([
 fig("p-flow-colours", "Flow button colours: the button, its text and its icon.", w=85)
 p("<b>Button colours</b> for a flow (or for every flow in Global style → Every flow): the button's fill and border, its text and its icon. One item can still have its own colours when you open it. Empty follows the level above.")
 sec("Modals")
-where("Flows and modals → Modals")
+where("Blocks, flows and modals → Modals")
 fig("16-modals", "A modal: its content, type and preview.", ["<b>Preview modal</b>.", "<b>Type</b>, from a visual picker."])
 bullets([
   "Five types: <b>1 Media</b> (one picture or video with a caption), <b>2 Gallery</b>, <b>3 Flow</b>, <b>4 Service list</b>, and <b>5 Sections</b> (any page sections inside a modal).",
@@ -315,7 +374,7 @@ bullets([
   "Open a modal from any flow item, card or button with the action <b>Open modal</b>.",
 ])
 sec("Icons")
-where("Flows and modals → Icons")
+where("Blocks, flows and modals → Icons")
 fig("17-icons", "The icon set.", ["<b>New icon</b>: paste SVG code."])
 p("Icons are used in flows, buttons, titles and text items. Paste any SVG code; scripts, links and styles are removed automatically. Icons draw in the current text colour.")
 

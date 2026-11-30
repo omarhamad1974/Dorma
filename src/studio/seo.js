@@ -8,6 +8,7 @@
    their own tables, not in the site settings, and are private. */
 import { connections } from './connections';
 import { postLive } from './schedule';
+import { resolvePlacement } from './blocks';
 
 export const DEFAULT_SITE_URL = 'https://omarhamad1974.github.io/Dorma/';
 export const SEO_DEFAULTS = { prerender: true, offline: true, siteUrl: '', description: '', image: '', pages: {} };
@@ -91,16 +92,18 @@ export function pathFor(cfg, entry, lang) {
   return pre + (entry.route ? entry.route + '/' : '');
 }
 
-function firstText(page, lang) {
-  for (const s of page.sections || []) {
+/* Linked blocks count with their saved content (page.sections may hold { type:"block" } places). */
+const secsOf = (cfg, page) => (page.sections || []).map(s => resolvePlacement(cfg, s)).filter(Boolean);
+function firstText(cfg, page, lang) {
+  for (const s of secsOf(cfg, page)) {
     if (!s || s.hidden || s.previewOnly) continue;
     for (const k of ['lede', 'text', 'body', 'intro', 'subtitle']) { const t = plainText(tx(s[k], lang)); if (t.length > 30) return t; }
     if (Array.isArray(s.slides)) for (const sl of s.slides) { const t = sl && !sl.hidden && plainText(tx(sl.lede, lang)); if (t && t.length > 30) return t; }
   }
   return '';
 }
-function firstMedia(page) {
-  for (const s of page.sections || []) {
+function firstMedia(cfg, page) {
+  for (const s of secsOf(cfg, page)) {
     if (!s || s.hidden || s.previewOnly) continue;
     if (s.media) return s.media;
     if (Array.isArray(s.slides)) { const sl = s.slides.find(x => x && !x.hidden && x.media); if (sl) return sl.media; }
@@ -113,9 +116,9 @@ export function pageMeta(cfg, entry, lang) {
   const S = seoOf(cfg), base = siteUrl(cfg), o = S.pages[entry.id] || {}, brand = tx(cfg.site && cfg.site.brand, lang) || 'Site';
   const own = (entry.kind === 'post' ? tx(entry.post.title, lang) : tx(entry.page.title, lang)).trim();
   const title = entry.isHome ? (own && own.toLowerCase() !== 'home' && own !== 'الرئيسية' ? brand + ' · ' + own : brand) : (own ? own + ' · ' + brand : brand);
-  const auto = entry.kind === 'post' ? plainText(tx(entry.post.excerpt, lang)) || plainText(tx(entry.post.body, lang)) : firstText(entry.page, lang);
+  const auto = entry.kind === 'post' ? plainText(tx(entry.post.excerpt, lang)) || plainText(tx(entry.post.body, lang)) : firstText(cfg, entry.page, lang);
   const description = clip(tx(o.description, lang) || (entry.isHome ? tx(S.description, lang) : '') || auto || tx(S.description, lang), 160);
-  const imgId = o.image || (entry.kind === 'post' ? entry.post.cover : firstMedia(entry.page)) || S.image;
+  const imgId = o.image || (entry.kind === 'post' ? entry.post.cover : firstMedia(cfg, entry.page)) || S.image;
   const image = mediaAbs(cfg, imgId, base) || mediaAbs(cfg, S.image, base) || base + 'brand/dorma-logo.png';
   const url = base + pathFor(cfg, entry, lang);
   const alternates = siteLangs(cfg).length > 1 ? siteLangs(cfg).map(l => ({ lang: l, url: base + pathFor(cfg, entry, l) })).concat([{ lang: 'x-default', url: base + pathFor(cfg, entry, defaultLang(cfg)) }]) : [];

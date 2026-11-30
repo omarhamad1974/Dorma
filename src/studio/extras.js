@@ -127,7 +127,7 @@ function cardHover(cfg,sec,el){
 }
 
 /* ---------- logo and button blocks ---------- */
-const ALIGNS=new Set(["start","center","end"]);
+const ALIGNS=new Set(["start","center","end"]), PINS=new Set(["tl","tr","bl","br"]);
 const toneOf=(cfg,host)=>host&&host.closest&&host.closest(".hc,.hs")?"hero":(siteMode(cfg)==="light"?"light":"dark");
 /** A logo of any version at any size, with an entrance and an optional movement that keeps going. */
 function logoBlock(cfg,o,{tone="dark",cls="lb"}={}){
@@ -139,6 +139,8 @@ function logoBlock(cfg,o,{tone="dark",cls="lb"}={}){
   const act=o.action&&o.action.type&&o.action.type!=="none";
   const inner=act?h("button",{type:"button",class:"lb-mk lb-go","aria-label":(cfg.site&&cfg.site.brand)||"Logo",onclick:()=>runAction(cfg,o.action)},mk):h("span",{class:"lb-mk"},mk);
   const box=h("div",{class:cls+" al-"+(ALIGNS.has(o.align)?o.align:"center")},h("span",{class:"fx-b fx-in-"+(o.in||"pop")+" fx-loop-"+(o.loop||"none")},inner));
+  /* fine position: move it sideways or up and down by a few pixels (Omar 2026-11-30) */
+  const dx=Math.max(-800,Math.min(800,+o.dx||0)), dy=Math.max(-800,Math.min(800,+o.dy||0)); if (dx||dy) box.style.translate=dx+"px "+dy+"px";
   arrive(box.firstElementChild,o.delay);
   return box;
 }
@@ -157,7 +159,10 @@ const hostOf=el=>$(".hc .content",el)||$(".inner",el)||$(".wrap",el)||el;
 function placeBlocks(cfg,sec,el){
   const host=hostOf(el), put=(node,pos)=>{ if (!node) return; if (pos==="top") host.prepend(node); else if (sec.type==="heroCarousel") host.append(node); else host.append(node); };
   const LB=sec.logoBlock, CB=sec.ctaBlock;
-  if (LB&&LB.show) put(logoBlock(cfg,LB,{tone:toneOf(cfg,el.matches(".hc,.hs")?el:host)}),LB.pos||"top");
+  if (LB&&LB.show){ const lb=logoBlock(cfg,LB,{tone:toneOf(cfg,el.matches(".hc,.hs")?el:host)});
+    /* pinned to a corner of the section (top-left, top-right, bottom-left, bottom-right) */
+    if (PINS.has(LB.pos)){ lb.classList.add("lb-pin","pin-"+LB.pos); if (LB.inset!==""&&LB.inset!=null&&!isNaN(+LB.inset)) lb.style.setProperty("--lb-inset",Math.max(0,Math.min(400,+LB.inset))+"px"); el.classList.add("lb-host-pin"); el.append(lb); }
+    else put(lb,LB.pos||"top"); }
   if (CB&&CB.show) put(ctaBlock(cfg,CB),CB.pos||"bottom");
 }
 

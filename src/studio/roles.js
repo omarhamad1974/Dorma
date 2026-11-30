@@ -8,7 +8,7 @@
 export const AREAS = [
   ['words', 'Text and pictures', 'The words and picture choices on pages, sections, modals, flows and site titles'],
   ['pages', 'Pages and outline', 'Add, remove and reorder pages and sections, the menu, carousels and section settings'],
-  ['blocks', 'Flows, modals and icons', 'The building blocks buttons open'],
+  ['blocks', 'Blocks, flows, modals and icons', 'Reusable blocks and the building blocks buttons open'],
   ['blog', 'Blog', 'Blog posts'],
   ['design', 'Design', 'Colours, fonts, logo, animation, global style and site settings'],
   ['library', 'Library', 'Upload, sort and remove pictures, videos and PDFs'],
@@ -41,12 +41,12 @@ export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(n
 export const PANEL_AREA = {
   outline: 'pages', connections: 'pages', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients',
   import: 'pages', ai: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', logo: 'design',
-  motion: 'design', site: 'design', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
+  motion: 'design', site: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social',
   health: 'care', seo: 'design', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
 };
 /** On these tabs, an account with only "Text and pictures" sees the words and pictures but not the structure. */
-export const WORDS_TABS = new Set(['pages', 'carousels', 'modals', 'flows']);
+export const WORDS_TABS = new Set(['pages', 'carousels', 'modals', 'flows', 'blockLib']);
 export const panelArea = k => PANEL_AREA[k] || 'design';
 export function panelLevel(perms, k) {
   const a = panelArea(k);
@@ -87,7 +87,7 @@ const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object
 const sameDeep = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 export function keyArea(k) {
   if (k === 'pages') return 'pages';
-  if (k === 'modals' || k === 'flows' || k === 'icons') return 'blocks';
+  if (k === 'modals' || k === 'flows' || k === 'icons' || k === 'blocks') return 'blocks';
   if (k === 'posts') return 'blog';
   if (['media', 'categories', 'uploads', 'libIgnore', 'catMoved', 'stock'].includes(k)) return 'library';
   if (k === 'ai') return 'ai';
@@ -103,7 +103,7 @@ export function configAreas(a, b) {
     if (sameDeep(A[k], B[k]) || sameDeep(stripWords(A[k], false), stripWords(B[k], false))) continue;
     let area;
     if (sameDeep(stripWords(A[k]), stripWords(B[k]))) {
-      area = ['pages', 'modals', 'flows', 'site'].includes(k) ? 'words' : keyArea(k);
+      area = ['pages', 'modals', 'flows', 'blocks', 'site'].includes(k) ? 'words' : keyArea(k);
     } else area = keyArea(k);
     if (!out.includes(area)) out.push(area);
   }

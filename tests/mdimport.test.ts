@@ -90,7 +90,8 @@ describe('content import templates', () => {
     expect(cfg.pages.length).toBe(before + 1);
     const p = cfg.pages[cfg.pages.length - 1];
     expect(p).toMatchObject({ id: 'exhibitions', title: 'Exhibitions', layout: 'cinematic', nav: true });
-    expect(new Set(p.sections.map((s: Any) => s.type))).toEqual(new Set(Object.keys(SECTION_TYPES)));
+    // every type except a linked saved block (it points at a block made in the studio)
+    expect(new Set(p.sections.map((s: Any) => s.type))).toEqual(new Set(Object.keys(SECTION_TYPES).filter(k => k !== 'block')));
     const hc = p.sections.find((s: Any) => s.type === 'heroCarousel');
     expect(hc.slides.length).toBe(2);
     expect(hc.slides[0]).toMatchObject({ title: 'Put your brand where people experience it', hold: false });

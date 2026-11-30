@@ -8,12 +8,12 @@ Both are also copied to the project files as `dorma/admin-manual.pdf` and `dorma
 ## Rebuild
 
 1. Install and start the studio: `npm ci`, `node scripts/library-index.mjs`, then `npx vite --port 5174`.
-2. Take the screenshots: from `docs/manual/screenshots/`, run `node c1.cjs`, `node c1b.cjs`, … `node c14.cjs`
+2. Take the screenshots: from `docs/manual/screenshots/`, run `node c1.cjs`, `node c1b.cjs`, … `node c15.cjs`
    (they can run side by side). `mock.cjs` answers every Supabase call with sample data (a signed-in owner
    with every right, sample team members, roles and change log, two sample Inbox messages, sample versions
    and keep-alive pings, the AI and Find photos services as "ready"), so no real data is read or changed.
    Pictures go to `screenshots/shots/` (not kept in the repository).
-   - `c12.cjs`: Team, Clients, Video maker, Post pictures, news scheduling, Library categories,
+   - `c15.cjs`: Blocks (tab, template picker, one block, save as block, linked place, add row). `c12.cjs`: Team, Clients, Video maker, Post pictures, news scheduling, Library categories,
      Main and Advanced, the trail, Start and What changed. `c13.cjs`: the phone screens. `c14.cjs`: sign-in,
      top bar and one Library picture.
 3. From `docs/manual/`, run `python3 prep.py`: it turns the screenshots into `img/*.jpg`, copies the pictures in

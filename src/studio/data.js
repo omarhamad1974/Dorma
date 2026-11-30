@@ -1,6 +1,7 @@
 import { FLOWS, MODALS, PAGES, POSTS, SITE_MAP } from './content';
 import { LOGO_DEFAULTS } from './logos';
 import { kitDefaults } from './proposals';
+import { setSectionBlanks } from './blocks';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
    template the studio falls back to before anything has been saved. */
@@ -75,7 +76,7 @@ const STARTER = {
     type: { titleSize: 1, headingSize: 1, headingWeight: 500, subFont: "", subSize: 1, bodySize: 1, labelFont: "", labelSize: 1, arabic: "IBM Plex Sans Arabic", hand: "Caveat", handAr: "Aref Ruqaa" },
     /* Every section unless a section is set to Custom (Pages → section → Look). */
     sections: { pad: 1, width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 } },
-    /* Every modal unless a modal is set to Custom (Flows and modals → Modals → Look). */
+    /* Every modal unless a modal is set to Custom (Blocks, flows and modals → Modals → Look). */
     modals: { width: 980, bg: "", bgAlpha: 0.88, corners: true, scan: true, blur: 4, dim: 0.3, titleSize: 1 },
     /* Light mode colours (the colours above are the dark mode). Empty heading/accent follow text/Dorma blue. */
     /* Header links and the full-screen menu (Design → Global style → Menu). */
@@ -135,6 +136,9 @@ const STARTER = {
   ],
   flows: FLOWS,
   modals: MODALS,
+  /* Blocks, flows and modals → Blocks: saved sections (photo grid, cards, questions…) placed on any page or modal. A page holds
+     {type:"block",blockId} for a linked block (edited in one place) or a plain copy of the section. See blocks.js. */
+  blocks: [],
   /* Library and blog categories. Each one matches a folder in public/library/ on GitHub. */
   categories: [
     { id:"brand", label:"Brand & Identity" },
@@ -239,7 +243,22 @@ const OPT = {
   photoMasks: [["none","None (rectangle)"],["rounded","Rounded corners"],["pill","Pill"],["arch","Arch"],["circle","Circle or oval"],["hexagon","Hexagon"],["diamond","Diamond"],["slant","Slanted bottom"],["notch","Cut corners"],["leaf","Leaf"],["blob","Soft blob"],["frame","Frame (hole in the middle)"],
     ["fadeBottom","Fade out at the bottom"],["fadeTop","Fade out at the top"],["fadeSides","Fade out at the sides"],["soft","Soft oval (fades at every edge)"],["wave","Wave at the bottom"],["stripes","Diagonal stripes"],["halftone","Halftone dots (print)"],["word","Inside a word"]],
   photoRatios: [["21/9","Cinema 21:9"],["16/9","Wide 16:9"],["3/2","Photo 3:2"],["4/3","Classic 4:3"],["1/1","Square"],["4/5","Portrait 4:5"],["screen","Full screen height"]],
-  photoWidths: [["full","Edge to edge"],["page","Page width"],["narrow","Narrow (about two thirds)"],["small","Small (about a third)"]]
+  photoWidths: [["full","Edge to edge"],["page","Page width"],["narrow","Narrow (about two thirds)"],["small","Small (about a third)"]],
+  /* ---- reusable blocks (blocks.js, blocksite.js): photo grid, cards, image and text, questions, team, logo wall, steps ---- */
+  galleryLayouts: [["grid","Even grid"],["masonry","Masonry (natural heights)"],["mosaic","Mosaic (first photo large)"]],
+  gallerySources: [["pick","Photos I pick"],["library","Fills itself from Library categories"]],
+  galleryFilters: [["category","By Library category"],["tag","By tag"],["none","No filter buttons"]],
+  galleryCaptions: [["hover","On hover"],["below","Under each photo"],["none","None"]],
+  cardStyles: [["plain","Plain"],["boxed","Boxed (panel behind)"],["overlay","Text over the picture"],["outline","Outline"]],
+  mediaSides: [["left","Picture on the left"],["right","Picture on the right"]],
+  splits: [["50","Half and half"],["40","Picture smaller"],["60","Picture larger"]],
+  faqOpen: [["first","First one open"],["none","All closed"],["all","All open"]],
+  teamShapes: [["circle","Round"],["square","Square"],["portrait","Portrait"]],
+  logoWallStyles: [["grid","Grid"],["marquee","Scrolling row"]],
+  stepStyles: [["line","Numbered line"],["cards","Numbered cards"]],
+  cols26: [[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6"]],
+  phoneCols: [[1,"1"],[2,"2"]],
+  logoPos: [["top","Above the section's content"],["bottom","Below the section's content"],["tl","Pinned to the top-left corner"],["tr","Pinned to the top-right corner"],["bl","Pinned to the bottom-left corner"],["br","Pinned to the bottom-right corner"]]
 };
 /* Settings every list item that has a title can use (cards, accordion rows, chapters, linked items, catalog items, slides). */
 const ITEM_ICON=[["headIcon","icon","Icon by the title (optional)",{wide:true}],["headIconPos","select","Icon position",{options:OPT.iconPos}],
@@ -286,7 +305,9 @@ const SECTION_TYPES = {
     ["blur","range","Blur (px)",{min:0,max:20,step:1}],["gray","toggle","Black and white"],["zoom","toggle","Slow zoom as you scroll"],["parallax","range","Moves with the scroll (0 = off)",{min:0,max:30,step:1}],
     ["overlay","overlay","Colour filter over the photo"],["caption","strings","Caption (optional, one item per line)",{wide:true}]] },
   logo: { label:"Logo (size and animation)", fields:[["version","logoVersion","Logo version"],["size","number","Height in px",{min:12,step:2}],["phone","number","Height on phones in px (empty = same)",{optional:true,min:12,step:2}],
-    ["align","select","Align",{options:OPT.blockAlign}],["in","select","Entrance",{options:OPT.blockIn}],["loop","select","Keeps moving",{options:OPT.blockLoop}],["delay","number","Starts after (seconds)",{min:0,step:.1}],["action","action","On click (optional)"]] },
+    ["align","select","Align",{options:OPT.blockAlign}],
+    ["dx","number","Move sideways in px (minus = left, plus = right)",{optional:true,step:2,placeholder:"0"}],["dy","number","Move up or down in px (minus = up, plus = down)",{optional:true,step:2,placeholder:"0"}],
+    ["in","select","Entrance",{options:OPT.blockIn}],["loop","select","Keeps moving",{options:OPT.blockLoop}],["delay","number","Starts after (seconds)",{min:0,step:.1}],["action","action","On click (optional)"]] },
   features: { label:"Feature list (grid of items with icons)", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],["cols","select","Columns",{options:[[2,"2"],[3,"3"],[4,"4"]]}],
     ["items","list","Items",{ title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Text (optional)",{wide:true}],["icon","icon","Icon (optional)",{wide:true}],["hideText","toggle","Hide the text"]], blank:()=>({title:"New item",text:"",icon:""}) }]] },
   quotes: { label:"Testimonials", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["items","list","Quotes",{ title:"name", hideable:true, fields:[["quote","area","Quote",{wide:true}],["name","text","Name"],["role","text","Role or company"],["hideSub","toggle","Hide the role or company"]], blank:()=>({quote:"",name:"",role:""}) }]] },
@@ -295,7 +316,43 @@ const SECTION_TYPES = {
   catalog: { label:"Catalog (items with filters and quote requests)", fields:[["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],["filters","strings","Filter names, one per line (1: item type, 2: package type, 3: price range)",{wide:true}],
     ["items","list","Catalog items",{ itemName:"catalog item", title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Description",{wide:true}],["itemType","text","Item type"],["packageType","text","Package type"],["price","text","Price range"],["media","media","Image",{wide:true}],...ITEM_ICON,...ITEM_HIDE("Hide the type and price line")], blank:()=>({title:"New item",text:"",itemType:"",packageType:"",price:"",media:"m-nebula"}) }]] },
   blog: { label:"Blog posts", fields:[["title","text","Heading",{wide:true}],["category","category","Only this category",{allowAll:true}],["show","select","Show",{options:[["all","News and articles"],["news","News only"],["article","Articles only"]]}],["limit","number","Most posts to show"],["filters","toggle","Show category filters as a flow"],["style","select","Style",{options:[["grid","Cards"],["list","List"]]}]] },
-  article: { label:"Text article", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["body","prose","Text",{wide:true}]] }
+  article: { label:"Text article", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["body","prose","Text",{wide:true}]] },
+  /* ---- reusable block types (rendered by blocksite.js) ---- */
+  gallery: { label:"Photo grid (filters, click to enlarge)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["source","select","Photos",{options:OPT.gallerySources,hint:"Fills itself: every picture in the categories you tick shows here, newest first, so new uploads appear without editing the grid."}],
+    ["categories","categories","Library categories (for \"Fills itself\")"],["onlyTag","text","Only pictures with this tag (optional)"],["limit","number","Most photos to show (0 = all)",{min:0,step:1}],
+    ["photos","list","Photos I pick",{ itemName:"photo", title:"caption", hideable:true, fields:[["media","media","Photo",{wide:true}],["caption","text","Caption (optional)"],["tag","text","Filter word (optional; empty uses its Library category)"]], blank:()=>({media:"",caption:"",tag:""}) }],
+    ["filterBy","select","Filter buttons",{options:OPT.galleryFilters}],["allLabel","text","Label of the \"show everything\" button"],
+    ["layout","select","Layout",{options:OPT.galleryLayouts}],["cols","select","Columns",{options:OPT.cols26}],["phoneCols","select","Columns on phones",{options:OPT.phoneCols}],
+    ["ratio","select","Photo shape (even grid)",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],["gap","number","Gap between photos in px",{min:0,step:2}],
+    ["captions","select","Captions",{options:OPT.galleryCaptions}],["lightbox","toggle","Click a photo to enlarge it (with next and previous)"],["count","toggle","Show how many photos"]] },
+  cards: { label:"Cards (picture, heading, text, button)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["cols","select","Columns",{options:[[2,"2"],[3,"3"],[4,"4"]]}],["style","select","Card style",{options:OPT.cardStyles}],["ratio","select","Picture shape",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],
+    ["align","select","Text align",{options:OPT.blockAlign.filter(a=>a[0]!=="end")}],["filters","toggle","Filter buttons from the cards' tags"],
+    ["items","list","Cards",{ itemName:"card", title:"title", hideable:true, fields:[["media","media","Picture (optional)",{wide:true,allowNone:true}],["icon","icon","Icon (optional, when there is no picture)",{wide:true}],
+      ["kicker","text","Small label above the heading"],["title","text","Heading"],["text","area","Text",{wide:true}],["tag","text","Tag (for the filter buttons)"],["button","button","Button (empty label hides it)"],["whole","toggle","The whole card opens the button's action"]],
+      blank:()=>({media:"",icon:"",kicker:"",title:"New card",text:"",tag:"",button:{label:"",action:A()},whole:false}) }]] },
+  imageText: { label:"Image and text", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Text (wrap words in *stars* to highlight)",{wide:true}],["bullets","strings","Bullet points (one per line, optional)",{wide:true}],
+    ["button","button","Button (empty label hides it)"],["button2","button","Second button (optional)"],["media","media","Picture or video",{wide:true}],["side","select","Picture side",{options:OPT.mediaSides}],
+    ["split","select","Sizes",{options:OPT.splits}],["ratio","select","Picture shape",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],["valign","select","Text sits",{options:[["center","In the middle"],["start","At the top"]]}],
+    ["phoneFirst","select","On phones show first",{options:[["media","The picture"],["text","The text"]]}],["caption","strings","Caption under the picture (optional)",{wide:true}]] },
+  faq: { label:"Questions and answers (FAQ)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["items","list","Questions",{ itemName:"question", title:"title", hideable:true, fields:[["title","text","Question",{wide:true}],["text","area","Answer",{wide:true}]], blank:()=>({title:"New question?",text:""}) }],
+    ["open","select","When the page opens",{options:OPT.faqOpen}],["multi","toggle","Allow several answers open at once"],["cols","select","Columns",{options:[[1,"One column"],[2,"Two columns"]]}],
+    ["search","toggle","Search box above the questions"],["schema","toggle","Tell search engines these are questions and answers (rich results)"]] },
+  team: { label:"Team (photos, names, roles)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["cols","select","Columns",{options:[[2,"2"],[3,"3"],[4,"4"],[5,"5"]]}],["shape","select","Photo shape",{options:OPT.teamShapes}],
+    ["items","list","People",{ itemName:"person", title:"name", hideable:true, fields:[["media","media","Photo",{wide:true}],["name","text","Name"],["role","text","Role"],["text","area","Short line (optional)",{wide:true}],["link","button","Link (optional, e.g. LinkedIn)"]],
+      blank:()=>({media:"",name:"New person",role:"",text:"",link:{label:"",action:A()}}) }]] },
+  logoWall: { label:"Logo wall (client or partner logos)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],
+    ["style","select","Style",{options:OPT.logoWallStyles}],["cols","select","Columns (grid)",{options:OPT.cols26}],["height","number","Logo height in px",{min:16,step:2}],["phone","number","Logo height on phones in px (empty = same)",{optional:true,min:12,step:2}],
+    ["align","select","Align",{options:OPT.blockAlign}],["gray","toggle","Grey until the pointer is on it"],
+    ["items","list","Logos",{ itemName:"logo", title:"name", hideable:true, fields:[["media","media","Logo picture",{wide:true}],["name","text","Name (for screen readers)"],["action","action","On click (optional)"]], blank:()=>({media:"",name:"",action:A()}) }]] },
+  steps: { label:"Steps (how it works)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["style","select","Style",{options:OPT.stepStyles}],["cols","select","Columns",{options:[[2,"2"],[3,"3"],[4,"4"],[5,"5"]]}],
+    ["items","list","Steps",{ itemName:"step", title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Text",{wide:true}],["icon","icon","Icon (optional, replaces the number)",{wide:true}]], blank:()=>({title:"New step",text:"",icon:""}) }]] },
+  /* A saved block placed here: it shows the block as saved under Blocks, flows and modals → Blocks. Edit it there and every place changes. */
+  block: { label:"Saved block (linked)", fields:[["blockId","block","Saved block"]] }
 };
 const SECTION_BLANK = {
   heroCarousel:()=>({flowId:"",autoplay:true,hud:true,timing:{},replayFlow:false,slides:[{eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}]}),
@@ -315,8 +372,18 @@ const SECTION_BLANK = {
   contact:()=>({anchor:"contact",eyebrow:T2("Contact","تواصل معنا"),title:T2("Send us a message","أرسل لنا رسالة"),text:T2("",""),hint:T2("","")}),
   catalog:()=>({anchor:"catalog",title:"Catalog",text:"",filters:["Item Type","Package Type","Price Range"],items:[]}),
   blog:()=>({title:"Latest posts",category:"",show:"all",limit:12,filters:true,style:"grid"}),
-  article:()=>({num:"",eyebrow:"",title:"",body:"Write here. Leave an empty line between paragraphs."})
+  article:()=>({num:"",eyebrow:"",title:"",body:"Write here. Leave an empty line between paragraphs."}),
+  gallery:()=>({eyebrow:"",title:"Our work",text:"",source:"library",categories:[],onlyTag:"",limit:0,photos:[],filterBy:"category",allLabel:T2("All","الكل"),layout:"grid",cols:4,phoneCols:2,ratio:"1/1",gap:12,captions:"hover",lightbox:true,count:false}),
+  cards:()=>({eyebrow:"",title:"What we offer",text:"",cols:3,style:"boxed",ratio:"4/3",align:"start",filters:false,items:[]}),
+  imageText:()=>({eyebrow:"",title:"A heading for this part",text:"A few lines about it.",bullets:[],button:{label:"",action:A()},button2:{label:"",action:A()},media:"",side:"left",split:"50",ratio:"4/3",valign:"center",phoneFirst:"media",caption:[]}),
+  faq:()=>({eyebrow:T2("Questions","أسئلة"),title:"Questions and answers",text:"",items:[],open:"first",multi:false,cols:1,search:false,schema:true}),
+  team:()=>({eyebrow:"",title:"Our team",text:"",cols:4,shape:"portrait",items:[]}),
+  logoWall:()=>({eyebrow:"",title:"",style:"grid",cols:5,height:48,phone:"",align:"center",gray:true,items:[]}),
+  steps:()=>({eyebrow:"",title:"How it works",text:"",style:"line",cols:4,items:[]}),
+  block:()=>({blockId:""})
 };
+
+setSectionBlanks(SECTION_BLANK); // block templates start from these (blocks.js)
 
 /* Fills in anything missing from a saved config with the starter template, so older saves keep working. */
 function normalize(c){
@@ -399,6 +466,7 @@ function mediaSlots(cfg,{all=false}={}){
   (cfg.modals||[]).forEach(m=>{ if (!m||typeof m!=="object") return; const w=["Modal: "+(m.name||P(m.title)||m.id)], go={panel:"modals",sel:m.id};
     if (m.type===4){ /* service list: no picture */ } else if (m.type===5) walkSections(m.sections,w,go,false);
     else { const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } } });
+  (cfg.blocks||[]).forEach(b=>{ if (b&&typeof b==="object"&&b.section&&typeof b.section==="object") walkSections([b.section],["Block: "+(P(b.name)||b.id)],{panel:"blockLib",sel:b.id},false); });
   (cfg.flows||[]).forEach(f=>{ if (!f||typeof f!=="object") return; (f.items||[]).forEach((it,i)=>{ if (it&&typeof it==="object"&&it.media) add(it,"media",["Flow: "+(f.name||f.id),P(it.label)||"Item "+(i+1),"Panel image"],{panel:"flows",sel:f.id},{optional:true}); }); });
   (cfg.posts||[]).forEach(p=>{ if (!p||typeof p!=="object") return; add(p,"cover",["Blog: "+(P(p.title)||p.slug||p.id),"Cover image"],{panel:"blog",sel:p.id},{optional:!p.published,hidden:!p.published}); });
   (cfg.media||[]).forEach(m=>{ if (m&&(m.kind==="article"||m.kind==="pdf")&&m.cover) add(m,"cover",[(m.kind==="pdf"?"Library PDF: ":"Library article: ")+P(m.label),"Cover image"],{panel:"media",sel:m.id},{optional:true}); });
@@ -419,8 +487,8 @@ function mediaUsage(cfg){
     let k=seen.get(x.obj); if (!k) seen.set(x.obj,k=new Set()); k.add(String(x.key)); });
   const pretty=k=>String(k).replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
   const label=path=>{ const [top,...rest]=path; let head;
-    if (["pages","modals","flows","posts"].includes(top.k) && rest.length){ const it=rest[0].v||{}, t=P(it.title)||it.name||it.slug||it.id||"";
-      head={pages:"Page: ",modals:"Modal: ",flows:"Flow: ",posts:"Blog: "}[top.k]+t; rest.shift(); }
+    if (["pages","modals","flows","posts","blocks"].includes(top.k) && rest.length){ const it=rest[0].v||{}, t=P(it.title)||P(it.name)||it.slug||it.id||"";
+      head={pages:"Page: ",modals:"Modal: ",flows:"Flow: ",posts:"Blog: ",blocks:"Block: "}[top.k]+t; rest.shift(); }
     else head=USE_TOP[top.k]||pretty(top.k);
     return [head,...rest.filter(x=>!/^\d+$/.test(String(x.k))).map(x=>pretty(x.k))].join(" › "); };
   const walk=(v,path,parent,key)=>{
