@@ -11,12 +11,12 @@ const T=async(name,fn)=>{try{await fn()}catch(e){console.log('FAIL',name,e.messa
   await snap(p,'08b-problems',{clip:{x:208,y:200,width:1072,height:700}});
  });
  await T('pages',async()=>{ await open(p,'content','Pages');
-  const card=p.locator('section.card-a',{hasText:'Sections · drag'}).first(); await card.scrollIntoViewIfNeeded(); await p.evaluate(()=>scrollBy(0,-120)); await p.waitForTimeout(400);
-  await snap(p,'09-sections',{marks:[{sel:'.sub-head .handle',n:1,pos:'l'},{sel:'.sub-head .vis-pill',n:2,pos:'tl'},{sel:'.sub-head button.x',n:3,pos:'tr'},{sel:'.sub-head button.x',nth:1,n:4,pos:'tr'},{sel:'.sub-head .t',n:5,pos:'tl'}]});
+  const card=p.locator('section.card-a',{hasText:'Sections ·'}).first(); await card.scrollIntoViewIfNeeded(); await p.evaluate(()=>scrollBy(0,-120)); await p.waitForTimeout(400);
+  await snap(p,'09-sections',{marks:[{sel:'.sub-head .handle',n:1,pos:'l'},{sel:'.sub-head .vis-pill',n:2,pos:'tl'},{sel:'.sub-head button.x',n:3,pos:'tr'},{sel:'.sub-head .qa-move',n:4,pos:'tr'},{sel:'.sub-head button.x',nth:2,n:5,pos:'tr'},{sel:'.sub-head .t',n:6,pos:'tl'}]});
   // open second section
   await p.locator('.sub-head .t').nth(1).click(); await p.waitForTimeout(800);
   await p.locator('.sub-item').nth(1).scrollIntoViewIfNeeded(); await p.evaluate(()=>{const e=document.querySelectorAll('.sub-item')[1]; scrollTo(0,e.getBoundingClientRect().top+scrollY-20)}); await p.waitForTimeout(500);
-  await snap(p,'10-section-open',{marks:[{t:'AI',n:1,tag:'button',nth:0},{sel:'.sub-item:nth-child(2) .media-slot, .sub-item:nth-child(2) [class*=thumb]',n:2}]});
+  await snap(p,'10-section-open',{marks:[{t:'AI',n:1,tag:'button',nth:0},{sel:'.qa-list > .sub-item:nth-child(4) .media-slot, .qa-list > .sub-item:nth-child(4) [class*=thumb]',n:2}]});
   await p.screenshot({path:'tour/sec-full.png',fullPage:true});
  });
  await r.b.close();

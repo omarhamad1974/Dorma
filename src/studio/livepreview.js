@@ -124,10 +124,13 @@ export function mountLivePreview(root, api) {
   const bFollow = btn('fol', 'Follow what I edit', IC.follow, () => { set({ follow: !S.follow }); if (S.follow) schedule(0); });
   const bDock = btn('dock', '', IC.dock, () => set({ mode: S.mode === 'split' ? 'float' : 'split', min: false }));
   const bMin = btn('min', '', IC.min, () => set({ min: !S.min }));
-  /* Edit this: the next tap in the preview opens the editor for that text, picture or button. */
+  /* Edit on page: a tap in the preview opens that text or picture in the side panel (pageedit.js). */
   let picking = false;
-  const bPick = h('button', { class: 'lp-b pick', type: 'button', 'aria-pressed': 'false', title: 'Edit this: tap any text, picture or button in the preview to open its editor', html: IC.pick + '<span>Edit this</span>', onclick: () => setPicking(!picking) });
-  function setPicking(on) { picking = !!on; bPick.setAttribute('aria-pressed', String(picking)); win.classList.toggle('is-picking', picking); send({ type: 'dorma:pickmode', on: picking }); }
+  const bPick = h('button', { class: 'lp-b pick', type: 'button', 'aria-pressed': 'false', title: 'Edit on page: tap any text or picture in the preview to change it', html: IC.pick + '<span>Edit on page</span>', onclick: () => setPicking(!picking) });
+  function setPicking(on) {
+    const was = picking; picking = !!on; bPick.setAttribute('aria-pressed', String(picking)); win.classList.toggle('is-picking', picking); send({ type: 'dorma:pickmode', on: picking });
+    if (was && !picking && api.onPickEnd) api.onPickEnd();
+  }
   const title = h('span', { class: 'lp-t' }, h('i'), 'Live preview', h('small', { text: 'Draft' }));
   const bar = h('div', { class: 'lp-bar' }, title,
     h('span', { class: 'lp-tools' }, bPick, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => set({ open: false }))));
@@ -155,9 +158,12 @@ export function mountLivePreview(root, api) {
     if (!win.isConnected) { removeEventListener('message', onMsg); return; }
     if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
     if (e.data.type === 'dorma:pick') {
-      setPicking(false);
-      if (layout() === 'sheet') set({ open: false }); // on a phone the editor needs the whole screen
-      if (api.onPick) api.onPick(e.data);
+      /* Edit on page answers true: the change is made in a side panel, so the preview stays open and keeps listening for taps. */
+      const keep = api.onPick ? api.onPick(e.data) === true : false;
+      if (!keep) {
+        setPicking(false);
+        if (layout() === 'sheet') set({ open: false }); // on a phone the full editor needs the whole screen
+      }
       return;
     }
     if (e.data.type !== 'dorma:ready') return;
@@ -222,10 +228,18 @@ export function mountLivePreview(root, api) {
 
   return {
     toggle() { set({ open: !S.open, min: false }); },
-    /** Opens the preview with "Edit this" switched on. */
+    /** Opens the preview with "Edit on page" switched on. */
     pick() { set({ open: true, min: false }); setPicking(true); },
+    /** Switches Edit on page off (the side panel was closed). */
+    stopPick() { if (picking) setPicking(false); },
+    isPicking: () => picking,
+    /** The preview window on screen, so the side panel can sit beside it. */
+    box: () => (S.open && win.isConnected ? win.getBoundingClientRect() : null),
+    layout,
     changed() { schedule(); },
     panelChanged() { focusSec = ''; schedule(150); },
+    /** Points the preview at one section (just added or moved). */
+    focus(secId) { focusSec = secId || ''; sentGo = ''; schedule(200); },
     isOpen: () => S.open,
   };
 }

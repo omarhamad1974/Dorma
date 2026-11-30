@@ -33,11 +33,18 @@ export function bootEmbed() {
     if (go && go.sec) toSection(go.sec);
     if (go && go.modal && Site.cfg) { try { openModal(Site.cfg, go.modal); } catch { /* modal not found */ } }
   });
-  /* "Edit this": while the studio asks for it, a tap on text, a picture or a button is not followed.
+  /* "Edit on page": while the studio asks for it, a tap on text, a picture or a button is not followed.
      It is sent to the studio instead, which opens the editor for that part. */
   let picking = false;
-  const hint = document.createElement('div'); hint.className = 'dp-pick-hint'; hint.textContent = 'Tap any text, picture or button to edit it';
-  const setPick = (on) => { picking = !!on; document.documentElement.classList.toggle('dp-picking', picking); if (picking) document.body.append(hint); else hint.remove(); };
+  const hint = document.createElement('div'); hint.className = 'dp-pick-hint'; hint.textContent = 'Tap any text or picture to change it';
+  let hintTimer = 0, sel = null;
+  const mark = (el) => { if (sel) sel.classList.remove('dp-sel'); sel = el; if (el) el.classList.add('dp-sel'); };
+  const setPick = (on) => {
+    const was = picking; picking = !!on; document.documentElement.classList.toggle('dp-picking', picking);
+    clearTimeout(hintTimer);
+    if (picking && !was) { document.body.append(hint); hintTimer = setTimeout(() => hint.remove(), 3500); } // the hint gets out of the way; the yellow outline stays
+    if (!picking) { hint.remove(); mark(null); }
+  };
   let lit = null;
   const light = (el) => { if (lit === el) return; if (lit) lit.classList.remove('dp-lit'); lit = el; if (el) el.classList.add('dp-lit'); };
   addEventListener('pointerover', (e) => { if (picking) light(pickTarget(e.target)); }, true);
@@ -45,7 +52,7 @@ export function bootEmbed() {
   addEventListener('submit', swallow, true);
   addEventListener('click', (e) => {
     if (!picking) return; e.preventDefault(); e.stopPropagation();
-    const el = pickTarget(e.target); light(null);
+    const el = pickTarget(e.target); light(null); mark(el);
     window.parent.postMessage({ type: 'dorma:pick', ...describePick(el || e.target, page()) }, location.origin);
   }, true);
   addEventListener('message', (e) => {
@@ -56,23 +63,30 @@ export function bootEmbed() {
 }
 
 /* ---------- what was tapped ---------- */
-const PICKABLE = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,img,video,picture,figure,button,a,.fi,.btn,[data-media],.media,.ph';
+const INNER = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,img,video,canvas,picture,figure,[data-media],[data-mid],.media,.ph';
 /** The smallest sensible thing under the finger: a heading, a paragraph, a picture or a button. */
 export function pickTarget(t) {
   if (!t || !t.closest) return null;
-  return t.closest('.fi') || t.closest('button,a,.btn') || t.closest(PICKABLE) || t.closest('[id^="sec-"]');
+  const fi = t.closest('.fi'); if (fi) return fi;
+  const btn = t.closest('button,a,.btn'), inner = t.closest(INNER);
+  if (inner && btn && btn.contains(inner) && inner !== btn) return inner; // a whole card that is a link: the heading or picture tapped, not the card
+  return btn || inner || t.closest('[id^="sec-"]');
 }
 const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 120);
 /** Where the tapped element is in the settings: page, section, modal or flow, and what kind of part it is. */
 export function describePick(el, pageId) {
-  const out = { page: pageId || '', sec: '', modal: '', flow: '', item: -1, part: 'section', text: '' };
+  const out = { page: pageId || '', sec: '', modal: '', flow: '', item: -1, part: 'section', text: '', mid: '' };
   if (!el || !el.closest) return out;
   const modal = el.closest('[data-modal]'); if (modal) out.modal = modal.dataset.modal;
   const sec = el.closest('[id^="sec-"]'); if (sec) out.sec = sec.id.slice(4);
   const fi = el.closest('.fi'), flow = el.closest('[data-flow]');
   if (fi && flow) { out.flow = flow.dataset.flow; out.item = [...flow.querySelectorAll('.fi')].indexOf(fi); out.part = 'flow'; out.text = clean(fi.textContent); return out; }
   const tag = el.tagName ? el.tagName.toLowerCase() : '';
-  if (/^(img|video|picture|figure)$/.test(tag) || el.matches('[data-media],.media,.ph')) out.part = 'image';
+  if (/^(img|video|picture|figure|canvas)$/.test(tag) || el.matches('[data-media],[data-mid],.media,.ph')) {
+    out.part = 'image';
+    const m = el.matches('[data-mid]') ? el : el.querySelector('[data-mid]') || el.closest('[data-mid]');
+    if (m) out.mid = m.getAttribute('data-mid') || '';
+  }
   else if (tag === 'button' || tag === 'a' || el.matches('.btn')) out.part = 'button';
   else if (/^h[1-6]$/.test(tag)) out.part = 'title';
   else if (/^(p|li|blockquote|figcaption)$/.test(tag)) out.part = 'text';
