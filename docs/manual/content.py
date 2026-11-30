@@ -210,7 +210,7 @@ fig("09-sections", "The section list of a page.", [
   "<b>Drag the dots</b> to reorder (or tap the dots and press the arrow keys).",
   "<b>Shown / Hidden</b>: hidden sections stay saved but visitors don't see them.",
   "<b>Duplicate</b> the section.",
-  "<b>Move</b>: up, down, to the top or bottom, or to another page or modal.",
+  "<b>Section menu</b> (three dots): move up, down, to the top or bottom, or to another page or modal; copy and paste a look; earlier versions.",
   "<b>Remove</b> the section.",
   "Click the <b>name</b> to open the section and edit it.",
 ])
@@ -338,7 +338,7 @@ fig("84-addrow", "Press ＋ between two sections (or ＋ Add a section or block 
   "<b>My saved blocks</b> shows only your blocks.", "<b>Linked</b> places the block itself,", "<b>Copy</b> gives this page its own copy.",
 ])
 p("Ready-made templates are in the same gallery: a pick adds a new section from that template, right there.")
-tip("Starting a whole page? <b>＋ New… → Page</b> has <b>page starters</b>: Portfolio, About, Services, Questions and Landing page. Each comes with a hero and ready blocks to fill in.")
+tip("Starting a whole page? <b>＋ New… → Page</b> has <b>page starters</b>: Portfolio, About, Services, Questions, Landing, Event, Contact and Team page. Each comes with a hero and ready blocks to fill in.")
 sec("What the new sections can do")
 bullets([
   "<b>Photo grid</b>: fills itself from Library categories (new uploads appear on their own, newest first) or from photos you pick. <b>Filter buttons</b> by Library category or tag, with an <b>All</b> button. Grid, Masonry or Mosaic, columns on computers and phones, gap, picture shape, captions, and <b>click to enlarge</b> with arrows, swipe and the Esc key.",
@@ -358,7 +358,7 @@ where("Content → Pages → Sections, and Blocks, flows and modals → Modals (
 sec("Add a section exactly where you want it")
 fig("90-plus-line", "The section list, folded to one line per section.", [
   "<b>＋ Add here</b> appears on the line between two sections when you point at it (on a phone the small ＋ is always there).",
-  "<b>Move</b>: up, down, to the top or bottom, or to another page or modal.",
+  "<b>Section menu</b> (three dots): move up, down, to the top or bottom, or to another page or modal; copy and paste a look; earlier versions.",
   "<b>Drag the dots</b> to reorder. Tap the dots and press the up or down arrow key to move one place at a time.",
 ])
 steps([
@@ -376,18 +376,59 @@ bullets([
   "<b>Used lately</b> (at the top) keeps your last six picks on this browser.",
   "<b>My saved blocks</b>: each has <b>Linked</b> (shows the block; edit it once, every place changes) and <b>Copy</b> (this page gets its own).",
   "<b>Ready-made</b>: the block templates (photo grids, cards, picture and text, questions, team, logos, steps, calls to action) with sample words to replace.",
+  "<b>Recipes</b>: several sections in one go, for example <i>Services run: cards, steps, questions</i> or <i>Quote run: steps, quote request form</i>. They go in together, in order, at the spot you chose.",
   "<b>Plain sections</b>: every section type with its usual settings.",
   "In a Type 5 modal the gallery leaves out the Hero carousel, which can only go on a page.",
 ])
 fig("92-gallery-search", "Searching: every word must match; names first.", w=90)
+fig("101-recipes", "Recipes: a run of sections added together. Each tile shows its first parts.", w=90)
 sec("Reorder in one tap")
-fig("93-move-menu", "The Move menu of a section.")
+fig("93-move-menu", "The section menu (the three dots on each section).")
 bullets([
   "<b>Move up</b>, <b>Move down</b>, <b>To the top</b>, <b>To the bottom</b>.",
   "<b>Move to another page or modal…</b> takes the section off this page and adds it at the end of the one you pick (Type 5 modals can't take a carousel). Open that page to put it in place.",
   "The moved section flashes, and the live preview shows it.",
   "Dragging still works. While you drag, the ＋ lines hide.",
 ])
+sec("Copy and paste a look")
+p("Make one section look right, then give the same look to others. A <b>look</b> is the section's own colours and sizes, its animation and picture effects, background effect, heading style, icon placement and timing. Words, pictures and buttons are never copied.")
+fig("97-section-menu", "The section menu: Copy look, Paste look and Earlier versions.", [
+  "<b>Copy look</b> from this section.", "<b>Paste look from “…”</b> on this section.", "<b>Earlier versions…</b> of this section.",
+])
+bullets([
+  "<b>Paste look on every section here</b> gives the whole page (or modal) that look at once. Linked blocks and carousels are left as they are.",
+  "The copied look stays on this browser, so you can paste it on another page, or in another tab.",
+  "Parts the copied section left on <b>Use global</b> go back to the global style on the section you paste to.",
+  "Pages: <b>Copy page look</b> and <b>Paste page look</b> in the <b>Page</b> box copy the layout, the page's own text and icon colours and its own header.",
+])
+fig("102-page-look", "Copy page look and Paste page look.", w=90)
+sec("Select several sections")
+fig("99-select-several", "Select several: tick sections, then act on all of them.", [
+  "Tick a section (or tap its bar).", "The bar for the picked sections.",
+])
+bullets([
+  "Press <b>Select several</b> above the list. Each section gets a tick box; tapping a section's bar ticks it instead of opening it.",
+  "<b>All</b> / <b>None</b>, <b>Hide</b>, <b>Show</b>, <b>Duplicate</b> (each copy right below its original), <b>To the top</b>, <b>To the bottom</b> (they stay in their order).",
+  "<b>Move to…</b> another page or Type 5 modal (they go to its end).",
+  "<b>Paste look</b> (when you copied one), <b>Save as blocks</b> (the sections stay here; the blocks appear under My saved blocks in the ＋ gallery), <b>Remove</b> (asks first).",
+  "Press <b>Done</b> to go back to the normal list.",
+])
+fig("p103-phone-select", "Select several on a phone.", w=40)
+sec("Undo, Redo and earlier versions")
+fig("100-undo", "Undo and Redo, on the right of the toolbar under the tabs.", w=30)
+bullets([
+  "<b>Undo</b> steps back through every change in the studio since you opened it: words, pictures, adding, moving, hiding, pasting a look, anything. <b>Redo</b> steps forward again.",
+  "Keyboard: <b>Ctrl+Z</b> (Mac: Cmd+Z) to undo, <b>Ctrl+Shift+Z</b> or <b>Ctrl+Y</b> to redo. Inside a text box these keys undo your typing instead, as usual.",
+  "Typing is grouped: a pause of about a second makes one step. Each click (add, move, hide…) is a step of its own.",
+  "The history lasts until you reload or leave the studio. Older work is in <b>Site care → Backups</b>.",
+])
+fig("98-versions", "Earlier versions of one section.", w=90)
+steps([
+  "Open the section menu (three dots) and press <b>Earlier versions…</b>.",
+  "The list shows how the section looked earlier in this visit (with the time), and <b>As published</b> (what visitors see now), with what is different from now.",
+  "Press <b>Restore this version</b>. Only this section changes; the rest of the page stays as it is. Undo brings the newer one back.",
+])
+
 sec("Edit on page")
 p("Change words and pictures by tapping them on the page itself, in the live preview.")
 fig("94-edit-on-page", "Edit on page: tap a heading in the preview and its box opens beside it.", [
@@ -1052,6 +1093,8 @@ gloss([
   ("Draft", "Your working copy of the site. Every change saves here by itself. Visitors don't see it."),
   ("Live site", "What visitors see. It changes only when you press Publish."),
   ("＋ Add here", "The line between two sections. It opens the gallery of saved blocks, ready-made templates and section types, and adds your pick exactly there."),
+  ("Look (copy and paste)", "A section's own colours, sizes, animation, effects, heading style, icon placement and timing, without its words or pictures."),
+  ("Recipe", "Several sections added together from the ＋ gallery, in order."),
   ("Edit on page", "A button in the live preview bar. Tap text or a picture on the page and its box opens in a panel beside the preview."),
   ("Publish", "Copies the draft to the live site. Every publish is kept as a version."),
   ("Preview draft", "Shows the whole draft site in the browser, without publishing."),

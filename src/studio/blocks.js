@@ -170,7 +170,10 @@ export const PAGE_STARTERS = [
   { id: "about", label: "About page (hero, image and text, numbers, team, logos)", parts: ["image-left", "stats", "team", "logo-wall"] },
   { id: "services2", label: "Services page (hero, cards, steps, questions, quote form)", parts: ["cards-3", "steps", "faq", "@quote"] },
   { id: "faqpage", label: "Questions page (hero, questions, contact form)", parts: ["faq-2col", "contact"] },
-  { id: "landing", label: "Landing page (hero, image and text twice, testimonials, call to action)", parts: ["image-left", "image-right", "quotes", "cta"] }
+  { id: "landing", label: "Landing page (hero, image and text twice, testimonials, call to action)", parts: ["image-left", "image-right", "quotes", "cta"] },
+  { id: "eventpage", label: "Event page (hero, picture and text, steps, photo mosaic, call to action)", parts: ["image-big", "steps-cards", "gallery-mosaic", "cta"] },
+  { id: "contactpage", label: "Contact page (hero, picture and text, questions, contact form)", parts: ["image-right", "faq", "contact"] },
+  { id: "teampage", label: "Team page (hero, team, numbers, testimonials)", parts: ["team", "stats", "quotes"] }
 ];
 /** The sections of a page starter, after its hero. "@quote" is the quote request form. */
 export function starterSections(id) {

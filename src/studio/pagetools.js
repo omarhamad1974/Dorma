@@ -5,6 +5,7 @@
    - Edit on page: a tap on text or a picture in the live preview finds the matching box in the settings.
    Only blocks.js is imported (it imports nothing itself). Section types come in as a parameter. */
 import { TEMPLATES, BLOCK_GROUPS, sectionFromTemplate, placement, copyOf, blockById } from './blocks';
+import { canon } from './navmodel';
 
 const P = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.en || v.ar || '' : String(v ?? ''));
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
@@ -30,6 +31,9 @@ export function galleryEntries(cfg, types, { inModal = false } = {}) {
     if (!types[t.type] || skipType(t.type, inModal)) return;
     out.push({ key: 't:' + t.id, kind: 'template', id: t.id, group: t.group, label: t.label, type: t.type, hint: t.hint || '', words: (types[t.type] || {}).label || '' });
   });
+  RECIPES.forEach((r) => {
+    out.push({ key: 'r:' + r.id, kind: 'recipe', id: r.id, group: 'recipes', label: r.label, type: (TEMPLATES.find((t) => t.id === r.parts[0]) || {}).type || 'cards', hint: r.hint, words: 'several sections recipe run ' + r.parts.join(' ') });
+  });
   Object.entries(types).forEach(([k, T]) => {
     if (skipType(k, inModal)) return;
     out.push({ key: 's:' + k, kind: 'section', id: k, group: 'plain', label: T.label, type: k, hint: 'Empty ' + T.label.toLowerCase() + ' section with its usual settings', words: k });
@@ -37,9 +41,9 @@ export function galleryEntries(cfg, types, { inModal = false } = {}) {
   return out;
 }
 /** Group names, in the order the gallery shows them. */
-export const GALLERY_GROUPS = [['recent', 'Used lately'], ['mine', 'My saved blocks'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['plain', 'Plain sections']];
+export const GALLERY_GROUPS = [['recent', 'Used lately'], ['mine', 'My saved blocks'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
 /** The filter chips over the gallery. */
-export const GALLERY_FILTERS = [['all', 'All'], ['template', 'Ready-made'], ['block', 'My saved blocks'], ['section', 'Plain sections']];
+export const GALLERY_FILTERS = [['all', 'All'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved blocks'], ['section', 'Plain sections']];
 
 const words = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** Entries that match every typed word (in the name first, then the hint), in a stable order. */
@@ -69,20 +73,21 @@ export function pushRecentKey(list, key, max = 6) {
   return [key, ...l].slice(0, max);
 }
 /**
- * The section to insert for a gallery entry. blanks = SECTION_BLANK (data.js).
+ * The section to insert for a gallery entry (an array of sections for a recipe). blanks = SECTION_BLANK (data.js).
  * mode "linked" (default for saved blocks) shows the saved block; "copy" adds its own copy.
  */
 export function sectionForEntry(cfg, entry, blanks, mode = 'linked') {
   if (!entry) return null;
   if (entry.kind === 'template') return sectionFromTemplate(entry.id);
+  if (entry.kind === 'recipe') { const l = recipeSections(entry.id, blanks); return l.length ? l : null; }
   if (entry.kind === 'block') { const b = blockById(cfg, entry.id); if (!b) return null; return mode === 'copy' ? copyOf(b) : placement(b.id); }
   if (entry.kind === 'section') { const mk = blanks && blanks[entry.id]; return { id: rid('s'), type: entry.id, ...(mk ? mk() : {}) }; }
   return null;
 }
-/** Puts a section at a position (clamped to the list). Returns its index. */
+/** Puts a section (or several, from a recipe) at a position (clamped to the list). Returns the index of the first. */
 export function insertAt(list, index, sec) {
   const i = Math.max(0, Math.min(Number.isFinite(index) ? index : list.length, list.length));
-  list.splice(i, 0, sec); return i;
+  list.splice(i, 0, ...(Array.isArray(sec) ? sec : [sec])); return i;
 }
 
 /* ---------- reorder ---------- */
@@ -207,4 +212,122 @@ export function locatePick(cfg, d) {
   }
   if (d.sec) for (const p of cfg.pages || []) { const r = p && found('page', p.id, p.sections); if (r) return r; }
   return null;
+}
+
+/* ---------- copy and paste the look of a section or a page ---------- */
+/** What "look" means for a section: its own colours, sizes and fonts, animation, picture effects, background effect,
+    heading style, icon placement and timing. Words, pictures, buttons and the flow under it are never copied. */
+export const LOOK_KEYS = ['style', 'anim', 'imgfx', 'bgfx', 'headStyle', 'headIn', 'cardHover', 'headIconPos', 'headIconSize', 'headIconPhone', 'headIconColor', 'headIconAnim', 'timing'];
+/** A page's look: layout, its own text and icon colours, its own header. */
+export const PAGE_LOOK_KEYS = ['layout', 'text', 'header'];
+const copyJson = (v) => JSON.parse(JSON.stringify(v));
+/** The look of a section (or page) to keep on the clipboard: { kind, from, type, look }. */
+export function copyLook(obj, { kind = 'section', from = '' } = {}) {
+  const keys = kind === 'page' ? PAGE_LOOK_KEYS : LOOK_KEYS, look = {};
+  keys.forEach((k) => { if (obj && obj[k] !== undefined) look[k] = copyJson(obj[k]); });
+  return { kind, from: String(from || ''), type: (obj && obj.type) || '', look };
+}
+/** Puts a copied look on a section or page. Keys the copy doesn't have go back to following the global style. Returns true when something changed. */
+export function pasteLook(obj, clip) {
+  if (!obj || !clip || !clip.look) return false;
+  const keys = clip.kind === 'page' ? PAGE_LOOK_KEYS : LOOK_KEYS, before = JSON.stringify(keys.map((k) => obj[k]));
+  keys.forEach((k) => { if (k in clip.look) obj[k] = copyJson(clip.look[k]); else delete obj[k]; });
+  return JSON.stringify(keys.map((k) => obj[k])) !== before;
+}
+/** A readable list of what a copied look holds ("own colours, animation, timing"). */
+export function lookSummary(clip) {
+  if (!clip || !clip.look) return '';
+  const L = clip.look, out = [];
+  if (clip.kind === 'page') { if (L.layout) out.push('layout'); if (L.text && L.text.custom) out.push('own text colours'); if (L.header && L.header.custom) out.push('own header'); return out.join(', ') || 'global look'; }
+  if (L.style && L.style.custom) out.push('own colours and sizes');
+  if (L.anim && Object.keys(L.anim).length || L.imgfx && Object.keys(L.imgfx).length) out.push('animation');
+  if (L.bgfx && L.bgfx.type && L.bgfx.type !== 'default') out.push('background effect');
+  if (L.headStyle || L.headIn) out.push('heading style');
+  if (L.headIconPos || L.headIconSize || L.headIconColor || L.headIconAnim) out.push('icon placement');
+  if (L.timing && Object.keys(L.timing).length) out.push('timing');
+  return out.join(', ') || 'global look';
+}
+
+/* ---------- several sections at once ---------- */
+/** The sections picked, in list order. */
+const picked = (list, ids) => list.filter((s) => s && ids.has(s.id));
+/** Hides or shows the picked sections. Returns how many changed. */
+export function bulkHide(list, ids, hidden = true) { let n = 0; picked(list, ids).forEach((s) => { if (!!s.hidden !== hidden) { s.hidden = hidden; n++; } }); return n; }
+/** A copy right below each picked section (new ids, labels get "-copy"). Returns the new ids. */
+export function bulkDuplicate(list, ids) {
+  const out = [];
+  picked(list, ids).forEach((s) => { const c = copyJson(s); c.id = rid('s'); if (c.anchor) c.anchor = P(c.anchor) + '-copy'; list.splice(list.indexOf(s) + 1, 0, c); out.push(c.id); });
+  return out;
+}
+/** Removes the picked sections. Returns them, in order. */
+export function bulkRemove(list, ids) { const gone = picked(list, ids); gone.forEach((s) => list.splice(list.indexOf(s), 1)); return gone; }
+/** Moves the picked sections, in order, to the end of another page or Type 5 modal. Carousels stay when the target is a modal. */
+export function bulkMove(cfg, list, ids, key) {
+  const to = hostList(cfg, key); if (!to || to === list) return [];
+  const go = picked(list, ids).filter((s) => !(s.type === 'heroCarousel' && String(key).startsWith('modal:')));
+  go.forEach((s) => { list.splice(list.indexOf(s), 1); to.push(s); });
+  return go;
+}
+/** Moves the picked sections together to one spot ("top" | "bottom" | before index), keeping their order. */
+export function bulkGather(list, ids, where = 'top') {
+  const go = picked(list, ids); if (!go.length) return 0;
+  const rest = list.filter((s) => !ids.has(s.id));
+  const at = where === 'bottom' ? rest.length : where === 'top' ? 0 : Math.max(0, Math.min(+where, rest.length));
+  list.splice(0, list.length, ...rest.slice(0, at), ...go, ...rest.slice(at));
+  return go.length;
+}
+
+/* ---------- recipes: several sections in one go ---------- */
+/** Ready-made runs of sections for the ＋ gallery. Parts are template ids, or "@type" for a plain section. */
+export const RECIPES = [
+  { id: 'r-services', label: 'Services run: cards, steps, questions', hint: 'What you offer, how it works, and the usual questions.', parts: ['cards-3', 'steps', 'faq'] },
+  { id: 'r-about', label: 'About run: picture and text, numbers, team, logos', hint: 'Who you are, in four parts.', parts: ['image-left', 'stats', 'team', 'logo-wall'] },
+  { id: 'r-story', label: 'Story run: picture and text twice, testimonials', hint: 'Two alternating picture-and-text parts, then what clients say.', parts: ['image-left', 'image-right', 'quotes'] },
+  { id: 'r-work', label: 'Work run: photo grid with filters, logos, call to action', hint: 'Show projects, who you worked with, then invite a message.', parts: ['gallery-filter', 'logo-wall', 'cta'] },
+  { id: 'r-event', label: 'Event run: picture and text, steps, mosaic, call to action', hint: 'For an event or activation: the idea, the plan, the photos, the ask.', parts: ['image-big', 'steps-cards', 'gallery-mosaic', 'cta'] },
+  { id: 'r-contact', label: 'Contact run: questions, contact form', hint: 'Answer the common questions before the form.', parts: ['faq', 'contact'] },
+  { id: 'r-quote', label: 'Quote run: steps, quote request form', hint: 'How ordering works, then the quote form.', parts: ['steps', '@quote'] }
+];
+/** The sections of a recipe (fresh ids). blanks = SECTION_BLANK. */
+export function recipeSections(id, blanks) {
+  const r = RECIPES.find((x) => x.id === id); if (!r) return [];
+  return r.parts.map((p) => {
+    if (p[0] === '@') { const t = p.slice(1), mk = blanks && blanks[t]; return mk ? { id: rid('s'), type: t, ...mk() } : null; }
+    return sectionFromTemplate(p);
+  }).filter(Boolean);
+}
+
+/* ---------- earlier versions of one section ---------- */
+/** Where a section with this id is in a settings object: the list and index (or the block holding it). */
+export function findSection(cfg, id) {
+  if (!cfg || !id) return null;
+  for (const p of cfg.pages || []) { const l = p && p.sections, i = Array.isArray(l) ? l.findIndex((s) => s && s.id === id) : -1; if (i >= 0) return { list: l, index: i, sec: l[i], where: 'page:' + p.id }; }
+  for (const m of cfg.modals || []) { const l = m && m.sections, i = Array.isArray(l) ? l.findIndex((s) => s && s.id === id) : -1; if (i >= 0) return { list: l, index: i, sec: l[i], where: 'modal:' + m.id }; }
+  for (const b of cfg.blocks || []) if (b && b.section && b.section.id === id) return { block: b, sec: b.section, where: 'block:' + b.id };
+  return null;
+}
+/**
+ * The different versions of one section: from the published site and from earlier moments of this editing session.
+ * snaps: [{ at: time in ms, json: the whole draft as text }], oldest first. Newest first out, each { at, label, sec },
+ * leaving out versions equal to the section as it is now, and repeats.
+ */
+export function sectionVersions(cur, id, snaps = [], live = null) {
+  const key = (x) => JSON.stringify(canon(x)); // defaults an editor fills in when opened don't count as a change
+  const now = cur ? findSection(cur, id) : null, seen = new Set(now ? [key(now.sec)] : []), out = [];
+  for (let i = snaps.length - 1; i >= 0; i--) {
+    let cfg = null; try { cfg = JSON.parse(snaps[i].json); } catch { continue; }
+    const f = findSection(cfg, id); if (!f) continue;
+    const j = key(f.sec); if (seen.has(j)) continue; seen.add(j);
+    out.push({ at: snaps[i].at, label: 'Earlier today', sec: f.sec });
+  }
+  const lf = live ? findSection(live, id) : null;
+  if (lf) { const j = key(lf.sec); if (!seen.has(j)) out.push({ at: 0, label: 'As published (what visitors see)', sec: lf.sec }); }
+  return out;
+}
+/** Puts an earlier version back in place of the section with the same id. Returns true when it was found. */
+export function restoreSection(cfg, version) {
+  const f = version && findSection(cfg, version.id); if (!f) return false;
+  const v = copyJson(version);
+  if (f.block) f.block.section = v; else f.list[f.index] = v;
+  return true;
 }

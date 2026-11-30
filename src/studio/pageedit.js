@@ -132,7 +132,7 @@ export function mountPageEdit(root, api) {
         h('button', { type: 'button', class: 'btn sm', title: 'Move this section down', 'aria-label': 'Move this section down', html: DOWN, disabled: i >= list.length - 1 || null, onclick: () => mv('down') }),
         h('button', { type: 'button', class: 'btn sm primary', html: IC.plus + 'Add below', title: 'Add a section or block right below this one',
           onclick: () => openQuickAdd({ inModal: loc.host === 'modal', where: 'Below “' + shortName(sec, secTitle) + '”', onAdd: (ns, entry) => {
-            const at = insertAt(list, list.indexOf(sec) + 1, ns); touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id);
+            const at = insertAt(list, list.indexOf(sec) + 1, ns); ns = Array.isArray(ns) ? ns[0] : ns; touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id);
             toast('Added “' + entry.label + '” below. Its words are open in the panel.');
             const nl = locatePick(Store.draft, { page: d.page, modal: d.modal, sec: ns.id, part: 'section' });
             if (nl) { last = { ...d, sec: ns.id, part: 'section', text: '' }; render(last, nl); } else render(d, { ...loc, index: at - 1 });

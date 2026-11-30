@@ -40,6 +40,8 @@ import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './bl
 import { addBlock, PAGE_STARTERS, starterSections, TEMPLATES } from './blocks';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
 import { insertAt } from './pagetools';
+import { makeDraftHistory, replaceInPlace } from './history';
+import { sectionMenuItems, bulkBar, pageLookButtons, undoTools } from './sectiontools';
 import { mountPageEdit } from './pageedit';
 
 /* ================= ADMIN STUDIO ================= */
@@ -99,7 +101,28 @@ let PE=null; // Edit on page: the side panel for what was tapped in the live pre
 let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What changed (phonenav.js)
 
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
-function touch(opts={}){ scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); }
+function touch(opts={}){ scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); }
+/* ---------- Undo and Redo (history.js): a step is taken a moment after the last change ---------- */
+let HIST=null, histT=0, UT=null;
+function noteChange(){ clearTimeout(histT);
+  const step=()=>{ if (HIST) HIST.commit(); if (UT) UT._sync(); };
+  if (typing(document.activeElement)) histT=setTimeout(step,700); else step(); } // typing groups into one step; a click is a step of its own
+function stepHistory(dir){
+  if (!HIST) return; clearTimeout(histT);
+  const moved=dir<0?HIST.undo():HIST.redo();
+  if (!moved){ toast(dir<0?"Nothing to undo.":"Nothing to redo."); if (UT) UT._sync(); return; }
+  if (PE) PE.close(true);
+  applyTheme(Store.draft); scheduleSave();
+  const y=scrollY; openPanel(Admin.panel); requestAnimationFrame(()=>scrollTo(0,y));
+  clearTimeout(histT); HIST.settle(); if (UT) UT._sync();
+  updateTop(); toast(dir<0?"Undone.":"Redone.");
+}
+const typing=el=>!!el&&(el.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+let undoKeys=false;
+function watchUndoKeys(){ if (undoKeys) return; undoKeys=true;
+  document.addEventListener("keydown",e=>{ if (!document.querySelector(".adm")||!(e.ctrlKey||e.metaKey)||e.altKey) return; const k=e.key.toLowerCase();
+    if (k!=="z"&&k!=="y") return; if (typing(document.activeElement)) return; // in a text box the browser's own undo works on the words
+    e.preventDefault(); stepHistory(k==="y"||e.shiftKey?1:-1); }); }
 
 let renderTok=0;
 async function renderAdmin(){
@@ -109,6 +132,8 @@ async function renderAdmin(){
   applyStudioText();
   if (!Store.canEdit){ app.textContent=""; app.append(Store.session?notEditor():signInForm()); return; }
   await loadDraft();
+  if (!HIST||HIST._for!==Store.draft){ HIST=makeDraftHistory({read:()=>Store.draft,write:v=>replaceInPlace(Store.draft,v)}); HIST._for=Store.draft; HIST.reset(); Admin.hist=HIST; }
+  watchUndoKeys();
   if (tok!==renderTok) return; // a newer render started while the draft was loading
   app.textContent="";
   assetsApi=media();
@@ -188,7 +213,8 @@ function openPanel(k){
   const sub=$("#admSub"); if (sub){ sub.textContent="";
     const tabs=h("span",{class:"tabs",role:"tablist"}); sub.append(tabs);
     G[3].filter(tabOk).forEach(s=>tabs.append(h("button",{type:"button",role:"tab","data-k":s,"aria-selected":s===k?"true":"false",class:s===k?"on":"",text:(PANELS.find(p=>p[0]===s)||[])[1],onclick:()=>openPanel(s)})));
-    sub.append(comfortTools({body:()=>$("#admBody"),panel:()=>Admin.panel})); }
+    sub.append(comfortTools({body:()=>$("#admBody"),panel:()=>Admin.panel}));
+    UT=undoTools({undo:()=>stepHistory(-1),redo:()=>stepHistory(1),can:()=>({undo:!!HIST&&(HIST.canUndo()||false),redo:!!HIST&&HIST.canRedo()})}); sub.append(UT); }
   const body=$("#admBody"); if (!body) return; body.textContent=""; body.className="adm-body p-"+k; disposePage();
   /* Limited roles: View only, or words and pictures only, on this tab. The database refuses anything else anyway. */
   const lv=panelLevel(Store.perms,k), wo=wordsOnly(Store.perms,k); Admin.wordsOnly=wo; Admin.readOnly=lv==="view";
@@ -1441,7 +1467,7 @@ function panelPages(body){
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
       const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
       return [
-        card(h("span",{class:"grow"},"Page"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
+        card(h("span",{class:"grow"},"Page"),pageLookButtons(p,()=>openPanel("pages")),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
         card("Text and icons on this page",globalOrCustom(p,"text",{what:"global text and icons (Design → Global style → Text and icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
         card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
@@ -1459,6 +1485,7 @@ function panelPages(body){
 IC.blocks='<svg viewBox="0 0 24 24"><path d="M12 3 3 7.5 12 12l9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg>';
 IC.edit='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 IC.link='<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
+IC.check='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>';
 const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, use:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
 const LIB_PAGE=48; // library cards per page
 const NEWCAT={ id:"" }; // category for new uploads, articles and scenes, chosen in the Library
@@ -1999,26 +2026,28 @@ function sectionLabels(D,type,id){
    its own settings, and "More options" for what every section can have. */
 function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   const D=Store.draft, secs=h("div",{class:"sub-list qa-list"}), visBar=h("div",{class:"vis-bar",role:"status"});
+  let selecting=false; const picked=new Set(); // Select several
   const drawVis=()=>{ visBar.textContent=""; onVis(); const hid=list.filter(s=>s.hidden).length, all=list.length;
     visBar.append(...[h("span",{class:"vis-count"},h("b",{text:String(all-hid)})," shown",hid?h("span",{class:"warn"}," · ",h("b",{text:String(hid)})," hidden"):" · none hidden"),
       hid?h("button",{class:"btn sm",type:"button",html:IC.eye+"Show all",onclick:()=>{ list.forEach(s=>{ s.hidden=false; }); drawSecs(); touch(); toast("Every section is shown."); }}):null,
+      list.length>1?h("button",{class:"btn sm"+(selecting?" primary":""),type:"button",html:IC.check+(selecting?"Selecting…":"Select several"),"aria-pressed":String(selecting),title:"Tick several sections to hide, move, duplicate, restyle, save or remove them together",onclick:()=>{ selecting=!selecting; if (!selecting) picked.clear(); drawSecs(); }}):null,
       list.length>1?h("button",{class:"btn sm",type:"button",text:"Fold all",title:"Close every section to one line, to see the whole page and reorder it",onclick:()=>secs.querySelectorAll(":scope > .sub-item:not(.closed) > .sub-head").forEach(x=>x.click())}):null,
       h("span",{class:"hint",text:"Tap Shown or Hidden on a section to switch it. Hidden sections stay here and are not shown to visitors. Use ＋ between two sections to add one exactly there."})].filter(Boolean)); };
   /* the card for one section, its place in the list read when needed (the list changes under it) */
   const idx=s=>list.indexOf(s);
   const where=i=>{ const a=list[i-1], b=list[i]; return a&&b?"Between “"+shortName(a,secTitle)+"” and “"+shortName(b,secTitle)+"”":b?"At the top, above “"+shortName(b,secTitle)+"”":a?"At the end, after “"+shortName(a,secTitle)+"”":"The first section"; };
   /* Something new goes in at position i: open it, bring it into view and show it in the live preview */
-  const addAt=i=>openQuickAdd({inModal,where:where(i),onAdd:(ns,entry,mode)=>{ const at=insertAt(list,i,ns); drawSecs(); touch();
+  const addAt=i=>openQuickAdd({inModal,where:where(i),onAdd:(ns,entry,mode)=>{ const many=Array.isArray(ns)?ns.length:1; const at=insertAt(list,i,ns); ns=Array.isArray(ns)?ns[0]:ns; drawSecs(); touch();
     const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(ns.id)+'"]'); if (el){ el._open?.(); setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60); }
     Admin.focusSec&&Admin.focusSec(ns.id);
-    toast(entry.kind==="block"?(mode==="copy"?"A copy of the block was added as section "+(at+1)+". Edit it here.":"Saved block placed as section "+(at+1)+", linked. Edit it under Blocks."):"Added “"+entry.label+"” as section "+(at+1)+". Change its words and pictures."); }});
+    toast(many>1?"Added “"+entry.label.split(":")[0]+"”: "+many+" sections, from section "+(at+1)+". Change their words and pictures.":entry.kind==="block"?(mode==="copy"?"A copy of the block was added as section "+(at+1)+". Edit it here.":"Saved block placed as section "+(at+1)+", linked. Edit it under Blocks."):"Added “"+entry.label+"” as section "+(at+1)+". Change its words and pictures."); }});
   const moved=(s,t,info)=>{ drawSecs(); touch();
     if (t<0){ toast("Moved to "+(info.label||"the other place")+", at the end. Open it there to put it in place."); return; }
     const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (!el) return;
     if (info.keyboard){ const hd=el.querySelector(".handle"); if (hd) hd.focus({preventScroll:true}); }
     el.scrollIntoView({behavior:"smooth",block:"nearest"}); el.classList.add("qa-moved"); setTimeout(()=>el.classList.remove("qa-moved"),900);
     Admin.focusSec&&Admin.focusSec(s.id); };
-  const drawSecs=()=>{ secs.textContent=""; drawVis();
+  const drawSecs=()=>{ secs.textContent=""; secs.classList.toggle("qa-selecting",selecting); drawVis();
     list.forEach((s,i)=>{ const T=SECTION_TYPES[s.type]; if (!T) return;
       secs.append(gapButton("Add a section here: "+where(i).toLowerCase(),()=>addAt(idx(s))));
       const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?"Linked block":T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
@@ -2031,9 +2060,15 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       c.dataset.sec=s.id;
       /* Move menu (up, down, top, bottom, another page or modal) and arrow keys on the handle */
       const hd=c.querySelector(".sub-head"), rm=hd&&hd.querySelector(".x:last-of-type");
-      if (hd) hd.insertBefore(moveButton({list,index:()=>idx(s),here:host,onMoved:(t,info)=>moved(s,t,info)}),rm||null);
+      if (hd) hd.insertBefore(moveButton({list,index:()=>idx(s),here:host,onMoved:(t,info)=>moved(s,t,info),extra:()=>sectionMenuItems(s,list,drawSecs)}),rm||null);
+      if (selecting&&hd){ /* Select several: a tick box first, and a tap on the bar ticks instead of opening */
+        const cb=h("input",{type:"checkbox",class:"qa-pick","aria-label":"Pick “"+secTitle(s)+"”"}); cb.checked=picked.has(s.id); c.classList.toggle("qa-on",cb.checked);
+        const flip=()=>{ if (picked.has(s.id)) picked.delete(s.id); else picked.add(s.id); drawSecs(); };
+        cb.addEventListener("click",e=>{ e.stopPropagation(); flip(); }); hd.prepend(cb);
+        hd.addEventListener("click",e=>{ if (e.target.closest("button,input,.handle")) return; e.stopImmediatePropagation(); flip(); },true); }
       const handle=c.querySelector(".handle"); if (handle) keyboardMoves(handle,{list,index:()=>idx(s),onMoved:(t,info)=>moved(s,t,info)});
       secs.append(c); });
+    if (selecting) secs.append(bulkBar(list,picked,{host,redraw:drawSecs,done:()=>{ selecting=false; picked.clear(); drawSecs(); }}));
     secs.append(h("div",{class:"sec-add qa-end"},
       h("button",{class:"btn primary",type:"button",html:IC.plus+"Add a section or block",title:"Pick from saved blocks, ready-made templates and every section type",onclick:()=>addAt(list.length)}),
       h("span",{class:"hint",text:list.length?"Goes in at the end. To add between two sections, use the ＋ line between them.":"Pick a ready-made template, a saved block or a plain section."})));
