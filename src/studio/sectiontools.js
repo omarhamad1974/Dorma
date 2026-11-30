@@ -1,5 +1,5 @@
 /* ================= STUDIO › SECTION TOOLS =================
-   Pages → Sections and Type 5 modals:
+   Pages → Sections and modals:
    - Copy look / Paste look: a section's own colours, sizes, animation, picture effects, background effect, heading
      style, icon placement and timing onto another section (any page, any tab of this browser). Pages: Copy page look.
    - Select several: tick sections, then hide, show, duplicate, gather at the top or bottom, move to another page or

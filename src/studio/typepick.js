@@ -79,6 +79,8 @@ const MODAL={
   2:svg(pageBack+dim+r(10,10,100,60,"#0d1830",3)+T(16,15,36,4)+P(16,24,28,30)+P(46,24,28,30)+P(76,24,28,30)+L(16,59,40)),
   3:svg(pageBack+dim+r(10,10,100,60,"#0d1830",3)+T(16,15,40,4)+[0,1,2].map(i=>`<text x="${17+i*31}" y="34" font-size="6" fill="${i===0?C.ac:C.mu}" font-family="monospace">0${i+1}</text>`+L(17+i*31,38,22,C.fg)+L(17+i*31,43,18)+(i<2?dots3(40+i*31,36):"")).join("")+B(16,58,22)),
   4:svg(pageBack+dim+r(10,8,100,64,"#0d1830",3)+T(16,13,40,4)+[0,1,2,3].map(i=>r(16,22+i*12,88,9,C.fa,2)+cir(21,26.5+i*12,2,C.ac)+L(26,25+i*12,40,C.fg)+`<path d="M98 ${24.5+i*12} l2 2 -2 2" stroke="${C.mu}" fill="none"/>`).join("")),
+  /* a modal built from blocks: a picture-and-text part, a row of cards and a ＋ */
+  gallery:svg(pageBack+dim+r(10,6,100,68,"#0d1830",3)+P(16,12,30,22)+T(52,14,40,4)+L(52,22,46)+L(52,27,38)+[0,1,2].map(i=>r(16+i*30,40,26,20,C.fa,2)+L(19+i*30,52,18,C.fg)).join("")+cir(60,66,4,C.ac)+`<path d="M58 66h4M60 64v4" stroke="#0d1830" stroke-width="1.2"/>`),
   5:svg(pageBack+dim+r(10,6,100,68,"#0d1830",3)+[0,1,2].map(i=>`<text x="16" y="${16+i*21}" font-size="4.5" fill="${C.ac}" font-family="monospace">#PART-${i+1}</text>`+T(16,19+i*21,40,3.6)+L(16,25+i*21,70)+(i<2?r(16,30+i*21,88,.8,C.fa,0):"")).join("")+r(104,10,2,22,C.mu,1)),
 };
 const LAYOUT={

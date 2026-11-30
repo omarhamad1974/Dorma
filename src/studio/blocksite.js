@@ -1,7 +1,7 @@
 /* ================= REUSABLE BLOCK SECTIONS · SITE =================
    How the block section types look on the site: Photo grid (filters, click to enlarge), Cards, Image and text,
    Questions and answers, Team, Logo wall and Steps. Their settings are in data.js (SECTION_TYPES); templates and
-   linked blocks are in blocks.js. Everything here works the same on a page, in a Type 5 modal and in a saved block. */
+   linked blocks are in blocks.js. Everything here works the same on a page, in a modal and in a saved block. */
 import './blocks.css';
 import { gsap } from 'gsap';
 import { galleryPhotos, photoKey, faqJsonLd } from './blocks';

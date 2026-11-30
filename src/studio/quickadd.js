@@ -1,5 +1,5 @@
 /* ================= STUDIO › QUICK ADD AND REORDER =================
-   Pages → Sections and Type 5 modals → Sections:
+   Pages → Sections and modals → Sections:
    - A "+" line between any two sections (and above the first) opens one gallery: my saved blocks, ready-made
      templates and plain section types, each with a drawing, searchable. A pick goes in at exactly that spot.
    - Each section gets a Move menu (up, down, top, bottom, to another page or modal) and keyboard moves on its handle

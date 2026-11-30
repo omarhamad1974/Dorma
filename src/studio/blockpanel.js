@@ -3,7 +3,7 @@
    - Start a block from a template (photo grid with filters, cards, image and text, questions, team, logo wall, steps…),
      or save any section of a page as a block ("Save as block" on the section).
    - Edit a block here once. Every page or modal that shows it linked changes with it.
-   - Place it on any page or Type 5 modal: linked (edited here) or as a copy (edited on that page only).
+   - Place it on any page or modal: linked (edited here) or as a copy (edited on that page only).
    Pages → Sections also gets "＋ From a template" and "＋ Saved block" next to "Add section" (blockTools below).
    The model (templates, placements, expandBlocks) is in blocks.js; the site drawing is in blocksite.js. */
 import { h, plain } from './core';
@@ -56,10 +56,10 @@ function blockDetail(D, b, redrawList) {
     u.forEach((x) => uses.append(h("div", { class: "blk-use" }, h("span", { class: "k", text: x.kind === "page" ? "Page" : "Modal" }), h("b", { text: x.title }), x.hidden ? h("span", { class: "warn", text: " · hidden there" }) : null,
       h("button", { class: "btn sm", type: "button", text: "Open", onclick: () => { Admin.sel[x.kind === "page" ? "pages" : "modals"] = x.id; Admin.openSec = x.section; openPanel(x.kind === "page" ? "pages" : "modals"); } })))); };
   drawUses();
-  /* place it on a page or a Type 5 modal */
+  /* place it on a page or a modal */
   const where = h("select", { "aria-label": "Page or modal" });
   D.pages.forEach((p) => where.append(h("option", { value: "page:" + p.id, text: "Page · " + (P(p.title) || p.id) })));
-  D.modals.filter((m) => m.type === 5).forEach((m) => where.append(h("option", { value: "modal:" + m.id, text: "Modal · " + (m.name || P(m.title) || m.id) })));
+  D.modals.forEach((m) => where.append(h("option", { value: "modal:" + m.id, text: "Modal · " + (m.name || P(m.title) || m.id) })));
   const placeIt = (linked) => { const [k, id] = where.value.split(":"); const host = k === "page" ? D.pages.find((p) => p.id === id) : D.modals.find((m) => m.id === id); if (!host) return;
     host.sections = Array.isArray(host.sections) ? host.sections : []; host.sections.push(linked ? placement(b.id) : copyOf(b)); touch(); drawUses(); redrawList();
     toast(linked ? "Placed at the end of " + (P(host.title) || host.name || id) + ", linked. Drag it into place under Pages." : "A copy was added at the end of " + (P(host.title) || host.name || id) + "."); };
@@ -71,7 +71,7 @@ function blockDetail(D, b, redrawList) {
     card(h("span", { class: "grow" }, "Block"), fieldsFor(b, [["name", "text", "Name in the studio"], ["group", "select", "Group", { options: groups, preview: false }], ["note", "text", "Note for the team (optional)", { wide: true }]], () => redrawList())),
     card("Preview", h("div", { class: "blk-place" }, h("p", { class: "hint", style: "margin:0;flex:1 1 260px", text: "Live preview shows this block on its own, exactly as visitors will see it, and updates while you edit. Switch it to phone width to check phones." }),
       h("button", { class: "btn sm primary", type: "button", html: IC.pv + "Show in Live preview", onclick: () => Admin.openLive && Admin.openLive() }))),
-    card("Used on", uses, h("p", { class: "hint", style: "margin:6px 0 0", text: "Place it on another page or a Type 5 modal:" }), place),
+    card("Used on", uses, h("p", { class: "hint", style: "margin:6px 0 0", text: "Place it on another page or a modal:" }), place),
     card(h("span", { class: "grow" }, "Content and look · " + T.label),
       h("div", { class: "sec-body" }, fieldsFor(s, T.fields), decoEditor(s, { G: D.motion.deco }), sectionExtras(s))),
     h("div", { class: "blk-danger" },
@@ -80,7 +80,7 @@ function blockDetail(D, b, redrawList) {
   ];
 }
 
-/* ---------- on Pages and Type 5 modals ---------- */
+/* ---------- on Pages and modals ---------- */
 /** "＋ From a template" and "＋ Saved block" next to Add section. onAdd(section) puts it on the list. */
 export function blockTools(list, onAdd) {
   const D = Store.draft, wrap = h("div", { class: "blk-tools" });

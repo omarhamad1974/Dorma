@@ -408,7 +408,10 @@ function rangeRow(i,o,label){
   return row;
 }
 function biField(obj,key,kind,label,opts,onChange){
-  const v=obj[key], cur={en:isTx(v)?(v.en??(kind==="strings"?[]:"")):(v??(kind==="strings"?[]:"")), ar:isTx(v)?(v.ar??(kind==="strings"?[]:"")):(kind==="strings"?[]:"")};
+  let v=obj[key];
+  /* a list of words where each line has both languages ([{en,ar},…], e.g. modal captions made from the portfolio) shows as two lists */
+  if (kind==="strings" && Array.isArray(v) && v.some(isTx)) v={en:v.map(x=>isTx(x)?x.en||"":String(x??"")),ar:v.map(x=>isTx(x)?x.ar||"":"")};
+  const cur={en:isTx(v)?(v.en??(kind==="strings"?[]:"")):(v??(kind==="strings"?[]:"")), ar:isTx(v)?(v.ar??(kind==="strings"?[]:"")):(kind==="strings"?[]:"")};
   const wrap=h("div",{class:"field bi wide"},h("span",{class:"bi-label",text:label}));
   const row=h("div",{class:"bi-row"});
   ["en","ar"].forEach(l=>{ const tmp={x:cur[l]};
@@ -432,7 +435,7 @@ function advGroup(...cards){ cards=cards.filter(Boolean); if (!cards.length) ret
 function actionEditor(a,onChange){
   const D=Store.draft, row=h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"});
   const type=h("select",{"aria-label":"Action"}); OPT.actions.forEach(([v,l])=>{ const o=h("option",{value:v,text:l}); if (a.type===v) o.selected=true; type.append(o); });
-  const tgt=h("span",{style:"flex:1;min-width:140px;display:flex"});
+  const tgt=h("span",{style:"flex:1;min-width:140px;display:flex;gap:6px;align-items:center"});
   const secSel=h("span",{class:"act-sec"});
   /* "Go to section": a labelled section inside the page or modal; the button travels to it with an animation */
   const drawSec=()=>{ secSel.textContent=""; if (a.type!=="page"&&a.type!=="modal"){ delete a.section; return; }
@@ -443,10 +446,15 @@ function actionEditor(a,onChange){
     s.addEventListener("change",()=>{ if (s.value) a.section=s.value; else delete a.section; onChange(); }); secSel.append(s); styleIn(secSel); };
   const styleIn=el=>$$("select,input",el).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)");
   const drawTarget=()=>{ tgt.textContent="";
-    if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages,post:D.posts,doc:D.media.filter(m=>m.kind==="article"||m.kind==="pdf")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:plain(x.name)||plain(x.title)||plain(x.label)||x.id}); if (a.target===x.id) o.selected=true; s.append(o); });
+    if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages,post:D.posts,doc:D.media.filter(m=>m.kind==="article"||m.kind==="pdf")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:(plain(x.name)||plain(x.title)||plain(x.label)||x.id)+(a.type==="modal"?" · Type "+x.type+((x.sections||[]).length?" · "+x.sections.length+" sections":""):"")}); if (a.target===x.id) o.selected=true; s.append(o); });
       if (!a.target && s.options[0]){ a.target=s.options[0].value; } s.addEventListener("change",()=>{ a.target=s.value; delete a.section; drawSec(); onChange(); }); tgt.append(s);
-      if (a.type==="modal"||a.type==="page") tgt.append(h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new "+a.type+" and open it from here",onclick:()=>{
-        const n=a.type==="modal"?makeModal(D,1):makePage(D,"blank"); a.target=n.id; delete a.section; drawTarget(); onChange(); touch(); toast("New "+a.type+" made: "+(plain(n.name)||plain(n.title))+". Edit it under "+(a.type==="modal"?"Modals":"Pages")+"."); }}));
+      const made=n=>{ a.target=n.id; delete a.section; drawTarget(); onChange(); touch(); };
+      if (a.type==="modal"){
+        /* a new modal for this button, of any type or built from the ＋ gallery of blocks, attached right away */
+        tgt.append(newModalMenu(D,m=>{ made(m); toast("New modal made and attached: "+(plain(m.name)||plain(m.title))+". Edit it with ✎ or under Modals."); }));
+        if (a.target && D.modals.some(m=>m.id===a.target)) tgt.append(h("button",{class:"btn sm",type:"button",html:IC.edit,"aria-label":"Edit this modal",title:"Edit this modal (under Modals)",onclick:()=>{ Admin.sel.modals=a.target; openPanel("modals"); }}));
+      } else if (a.type==="page") tgt.append(h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new page and open it from here",onclick:()=>{
+        const n=makePage(D,"blank"); made(n); toast("New page made: "+plain(n.title)+". Edit it under Pages."); }}));
       drawSec(); }
     else if (a.type==="slide"||a.type==="url"){ const i=h("input",{type:a.type==="slide"?"number":"text",value:a.target||"",placeholder:a.type==="url"?"https://…":"Slide number","aria-label":"Target",style:"width:100%"}); i.addEventListener("input",()=>{ a.target=i.value; onChange(); }); tgt.append(i); }
   };
@@ -616,7 +624,7 @@ function masterDetail(body,{items,selKey,label,kind,onAdd,addLabel,detail}){
   const draw=()=>{
     if (!items().some(x=>x.id===Admin.sel[selKey])) Admin.sel[selKey]=items()[0]?.id;
     const i=shown().findIndex(x=>x.id===Admin.sel[selKey]); if (i>=0) st.page=Math.floor(i/LIST_PAGE); // keep the item being edited in view
-    drawList(); det.textContent=""; const cur=items().find(x=>x.id===Admin.sel[selKey]); if (cur) det.append(...[].concat(detail(cur,drawList)));
+    drawList(); det.textContent=""; const cur=items().find(x=>x.id===Admin.sel[selKey]); if (cur) det.append(...[].concat(detail(cur,drawList)).filter(Boolean));
   };
   body.append(h("div",{class:"cols"},list,det)); draw(); return draw;
 }
@@ -1328,8 +1336,9 @@ function panelFlows(body){
 }
 function panelModals(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"Type 1 shows one image or video with a caption. Type 2 shows a gallery of three. Type 3 adds a flow whose items reveal detail text. Type 4 lists services, each with a short brief and a link to its page. Every type has a More button. Open a modal from any flow item, card or button with the action \"Open modal\"."}),h("div",{class:"imp-links"},importLink("modals","Import modals from a file")));
-  masterDetail(body,{items:()=>D.modals,selKey:"modals",label:m=>m.name||m.title,kind:m=>"Type "+m.type,addLabel:"New modal",
+  body.append(h("p",{class:"adm-intro",text:"Type 1 shows one image or video with a caption. Type 2 shows a gallery of three. Type 3 adds a flow whose items reveal detail text. Type 4 lists services, each with a short brief and a link to its page. Type 5 is made only of sections. Every type can also hold sections and blocks below its own content (＋ adds them), and every type has a More button. Open a modal from any flow item, card or button with the action \"Open modal\", where you can also make a new one."}),
+    h("div",{class:"imp-links"},newModalMenu(D,m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made. Attach it to any button: action Open modal."); },{label:"＋ New modal from blocks or a type…"}),importLink("modals","Import modals from a file")));
+  masterDetail(body,{items:()=>D.modals,selKey:"modals",label:m=>m.name||m.title,kind:m=>"Type "+m.type+(m.type!==5&&(m.sections||[]).length?" + "+m.sections.length+" sections":""),addLabel:"New modal",
     onAdd:()=>makeModal(D,1),
     detail:(m,redrawList)=>{
       const mediaBoxEl=h("div");
@@ -1341,7 +1350,6 @@ function panelModals(body){
       if (m.type===4) base.push(["services","list","Services (each with a short brief and a link)",{ title:"title", hideable:true, fields:[["title","text","Title"],["anchor","text","Label (buttons can open this modal at this service; empty uses the title)"],["text","area","Brief",{wide:true}],["link","button","Link (e.g. go to the service page)"]], blank:()=>({title:"New service",text:"",link:{label:"Learn more",action:A()}}) }]);
       if (m.type===5){ const i=base.findIndex(x=>x[0]==="caption"); if (i>=0) base.splice(i,1); }
       base.push(["timing","timing","Timing",{parts:m.type===3?[["eyebrow",.75],["title",.81],["text",.87],["flow",1],["detail",.93],["media",.99],["more",1.05]]:[["eyebrow",.75],["title",.81],["text",.87],["media",.93],["more",.99]],hint:"Seconds from when the modal starts opening. Empty uses the default shown. Lower numbers come first."}]);
-      if (m.type===5) m.sections=Array.isArray(m.sections)?m.sections:[];
       const lookFields=()=>[h("p",{class:"hint",style:"margin:0",text:"Text and icons in this modal (empty follows Global style → Text and icons)"}),textLookFields(m.look,{modal:true}),
         h("p",{class:"hint",style:"margin:0",text:"Panel"}),
         fieldsFor(m.look,[["width","number","Width in px (empty follows global)",{optional:true,min:420,step:20,placeholder:String((D.theme.modals||{}).width??980)}],["bg","color","Panel colour",{optional:true,placeholder:"Global"}],["bgAlpha","range","Panel strength",{min:0,max:1,step:.02,adv:true}],
@@ -1349,7 +1357,10 @@ function panelModals(body){
         ["corners","select","Corner marks",{options:[["","Global"],[true,"Show"],[false,"Hide"]],adv:true}],["scan","select","Scan lines",{options:[["","Global"],[true,"Show"],[false,"Hide"]],adv:true}]])];
       return [
         card(h("span",{class:"grow"},"Content"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview modal",onclick:()=>openModal(D,m.id)}),fieldsFor(m,base,(v,k)=>{ if (k==="type"){ openPanel("modals"); } else redrawList(); })),
-        m.type===5?card(h("span",{class:"grow"},"Sections inside this modal · ＋ to add anywhere, drag or Move to reorder"),h("p",{class:"adm-intro",style:"margin:0",text:"Any page section can go in a modal. Give a section a label (More options) and any button can open this modal straight at it."}),...(sx=>[sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))):card("Media",mediaBoxEl),
+        m.type!==5?card("Media",mediaBoxEl):null,
+        card(h("span",{class:"grow"},m.type===5?"Sections inside this modal · ＋ to add anywhere, drag or Move to reorder":"Sections below the "+(["","picture","gallery","flow","services"][m.type]||"content")+" · ＋ to add blocks, drag or Move to reorder"),
+          h("p",{class:"adm-intro",style:"margin:0",text:m.type===5?"Any page section or saved block can go in a modal. Give a section a label (More options) and any button can open this modal straight at it.":"Optional. Any page section or saved block can follow this modal's own content: a form, questions, logos, a call to action. Give one a label (More options) and a button can open the modal straight at it."}),
+          ...(sx=>[sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))),
         card("Look",globalOrCustom(m,"look",{flag:"custom",what:"global modal look (Design → Global style → Every modal)",body:lookFields})),
         card("Animation",h("p",{class:"adm-intro",style:"margin:0",text:"How this modal opens and closes. Global follows Design → Global style → Every modal."}),modalAnimEditor(m.anim=m.anim&&typeof m.anim==="object"?m.anim:{open:"",close:""})),
         card("More button",h("div",{class:"fields"},F(m,"more","button","More button"))),
@@ -1985,6 +1996,22 @@ function makeModal(D,type=1){
   if (type===5) m.sections=[{id:uid("s"),type:"article",anchor:"start",...SECTION_BLANK.article()}];
   D.modals.push(m); return m;
 }
+/** A new modal holding what is picked in the ＋ gallery (a saved block, a ready-made part, a recipe or a plain section). */
+function modalFromGallery(D,done){
+  openQuickAdd({inModal:true,where:"Starts a new modal with what you pick. Add more to it later under Modals, with ＋.",onAdd:(sec,entry)=>{
+    const m=makeModal(D,5); m.sections=Array.isArray(sec)?sec:[sec]; m.name=(entry&&entry.label?String(entry.label).split(":")[0]:"New modal")+" (modal)"; m.title="";
+    if (m.sections[0] && !m.sections[0].anchor) m.sections[0].anchor="start";
+    done(m); }});
+}
+/** "＋ New modal" menu: one of the five types, or built from blocks. done(modal) runs after it is made. */
+function newModalMenu(D,done,{label="＋ New"}={}){
+  const s=h("select",{"aria-label":"Make a new modal",title:"Make a new modal"},h("option",{value:"",text:label}),
+    h("optgroup",{label:"Build from blocks"},h("option",{value:"modal:gallery",text:"From a block, ready-made part or recipe…"})),
+    h("optgroup",{label:"Start from a type"},...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))));
+  s.addEventListener("change",()=>{ const v=s.value.split(":")[1]; s.value=""; s._tpSync?.(); if (!v) return;
+    if (v==="gallery") modalFromGallery(D,done); else done(makeModal(D,+v)); });
+  const w=typePicker(s,{kind:"create",action:true}); w.classList.add("new-modal"); return w;
+}
 const PAGE_TEMPLATES=[["blank","Page (hero)"],["service","Service page (hero, services list, quote form)"],["catalog","Catalog page (hero, catalog, quote form)"],["article","Article page (hero and text)"],...PAGE_STARTERS.map(p=>[p.id,p.label])];
 function makePage(D,kind="blank"){
   let n=1; while (D.pages.some(p=>p.id==="page-"+n)) n++; const id="page-"+n;
@@ -2003,26 +2030,24 @@ function newMenu(){
   const s=h("select",{class:"new-menu","aria-label":"Make something new"},h("option",{value:"",text:"＋ New…"}),
     h("optgroup",{label:"Page"},...PAGE_TEMPLATES.map(([v,l])=>h("option",{value:"page:"+v,text:l}))),
     h("optgroup",{label:"Block (reusable part of a page)"},...TEMPLATES_NEW()),
-    h("optgroup",{label:"Modal"},...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
+    h("optgroup",{label:"Modal"},h("option",{value:"modal:gallery",text:"Modal built from blocks…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
     h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"})));
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="page"){ const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top."); }
     else if (k==="block"){ const b=addBlock(D,{template:v}); if (!b) return; Admin.sel.blockLib=b.id; touch(); openPanel("blockLib"); toast("New block made. Change its words and pictures, then place it on any page."); }
-    else if (k==="modal"){ const m=makeModal(D,+v); Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made."); }
+    else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made. Attach it to any button: action Open modal."); }; if (v==="gallery") modalFromGallery(D,go); else go(makeModal(D,+v)); }
     else { const f=makeFlow(D,v==="tabs"?"New tabs":v==="reveal"?"New reveal flow":"New flow"); f.display=v; Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (More options → Flow under this section)."); } });
   return typePicker(s,{kind:"create",action:true});
 }
-/** Labelled sections a button can travel to: a page's sections, a modal's sections (Type 5) or services (Type 4). */
+/** Labelled sections a button can travel to: a page's sections, a modal's sections or its services (Type 4). */
 function sectionLabels(D,type,id){
   const sec=x=>[labelKey(x.anchor)||x.id,(plain(x.anchor)?plain(x.anchor)+" · ":"")+secTitle(x)];
   if (type==="page"){ const p=D.pages.find(x=>x.id===id); return p?(p.sections||[]).filter(x=>x.type!=="heroCarousel").map(sec):[]; }
   const m=D.modals.find(x=>x.id===id); if (!m) return [];
-  if (m.type===5) return (m.sections||[]).map(sec);
-  if (m.type===4) return (m.services||[]).map(x=>[labelKey(x.anchor||x.title),plain(x.title)||"Service"]);
-  return [];
+  return [...(m.type===4?(m.services||[]).map(x=>[labelKey(x.anchor||x.title),plain(x.title)||"Service"]):[]),...(m.sections||[]).map(sec)];
 }
 /* ================= SECTION LIST =================
-   Pages and Type 5 modals share one editor: sections in order, each with Shown / Hidden, duplicate and remove,
+   Pages and modals share one editor: sections in order, each with Shown / Hidden, duplicate and remove,
    its own settings, and "More options" for what every section can have. */
 function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   const D=Store.draft, secs=h("div",{class:"sub-list qa-list"}), visBar=h("div",{class:"vis-bar",role:"status"});

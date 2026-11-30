@@ -5,7 +5,7 @@
    Blocks live in cfg.blocks and are made from a template (TEMPLATES below: photo grid, cards, image and text, questions…),
    or saved from any section on a page ("Save as block").
 
-   A block goes on a page or a Type 5 modal in one of two ways:
+   A block goes on a page or a modal in one of two ways:
    - Linked: the page holds { id, type:"block", blockId, anchor?, hidden? }. The site shows the saved block, so editing it
      under Blocks, flows and modals → Blocks changes every page that uses it. The placement keeps its own label and Shown / Hidden.
    - Copy: the block's section is copied onto the page and edited there, on its own.

@@ -118,10 +118,10 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **More options** on a section: a label (so any button can jump to it), a flow under the section, a background effect, its animation, and its own look (spacing, width, background, title font and colours).
 - **Header on this page** lets one page have its own header colours.
 
-### Building pages faster (Content → Pages, and Type 5 modals)
+### Building pages faster (Content → Pages, and every modal)
 
 - **＋ Add here:** point at the line between two sections (on a phone, tap the small ＋ that is always there) and press **＋ Add here**. Above the first section adds at the top; **＋ Add a section or block** under the list adds at the end.
-- **The gallery** says where the pick will go (*Between "About us" and "Services"*). It has a search box, and buttons to show **All**, **Ready-made** (the block templates with sample words), **My saved blocks** (each with **Linked** or **Copy**) and **Plain sections** (every section type). **Used lately** keeps your last six picks on this browser. The pick goes in at exactly that spot, opens, and the live preview jumps to it. In a Type 5 modal the Hero carousel is left out.
+- **The gallery** says where the pick will go (*Between "About us" and "Services"*). It has a search box, and buttons to show **All**, **Ready-made** (the block templates with sample words), **My saved blocks** (each with **Linked** or **Copy**) and **Plain sections** (every section type). **Used lately** keeps your last six picks on this browser. The pick goes in at exactly that spot, opens, and the live preview jumps to it. In a modal the Hero carousel is left out.
 - **Recipes** in the same gallery add several sections in one go, in order (Services run, About run, Story run, Work run, Event run, Contact run, Quote run).
 - **Fold all** (above the list) closes every section to one line, so you can see and reorder the whole page.
 - **Section menu** (the three dots on each section): **Move up**, **Move down**, **To the top**, **To the bottom**, or **Move to another page or modal…** (it goes to the end there; a carousel can't go into a modal). Dragging the dots still works, and a focused dots handle moves with the arrow keys.
@@ -237,7 +237,7 @@ Messages people send from the site's forms: the **Contact form** section, the **
 - On Google's free tier, Google may use what you send to improve its services, so don't paste private or confidential information into the AI window.
 
 ### Blocks: reusable parts of a page (Blocks, flows and modals → Blocks)
-A **block** is a ready-made part of a page that you make once and use on any page or Type 5 modal. You never start from an empty box: every block starts from a **template** with sample words and a sensible look.
+A **block** is a ready-made part of a page that you make once and use on any page or modal. You never start from an empty box: every block starts from a **template** with sample words and a sensible look.
 - **Start a block**: **＋ New block from a template…** (or **＋ New… → Block** in the top bar), pick a template from the visual picker, give it a name, a group and an optional note, then change the words (English and Arabic), pictures and look under **Content and look**. **Show in Live preview** shows the block on its own, at computer or phone width.
 - **Templates**: Photos (Photo grid with filters, Masonry photo wall, Mosaic). Cards and lists (Three cards, Four cards with icons, Picture cards, Cards with filter buttons, Feature list). Picture and text (Picture left, Text left, Large picture with a short text, Text article, One photo). Questions (Questions and answers, Questions in two columns with search, Accordion with pictures). People and logos (Team, Logo wall, Scrolling logos, Testimonials). Numbers and steps (Steps, Steps as cards, Numbers band). Calls to action (Heading and button, Logo, Contact form).
 - **Linked or copy**: **Place linked** shows the saved block; edit it once and every linked place changes. Each place keeps its own Shown / Hidden switch and label. **Place a copy** gives the page its own copy to change separately. **Used on** lists every place, with **Open**.
@@ -254,7 +254,9 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 
 ### Flows, modals and icons (Blocks, flows and modals)
 - **Flows**: the row of buttons or items under a title. Add items (Button, Text, Icon, Animated note, Custom SVG), give each an action, and choose how the flow behaves: **Row**, **Tabs** or **Reveal**.
-- **Modals**: the pop-up panels. Five types: Media, Gallery, Flow, Service list, and Sections (any page sections inside a modal). Edit text, pictures, flow, look, animation and the More button.
+- **Modals**: the pop-up panels. Five types: Media, Gallery, Flow, Service list, and Sections (made only of sections). Edit text, pictures, flow, look, animation and the More button.
+- **Building a modal from blocks**: every modal type can hold sections and saved blocks, the same ones as pages (a form, questions, logos, cards, a call to action). In Types 1 to 4 they show below the modal's own picture, gallery, flow or services. Use **＋** between sections or **＋ Add a section or block**; drag, the section menu, Select several, Copy look and Earlier versions work as on a page. A section with a **label** can be opened straight from a button (**Go to**). **＋ New modal from blocks or a type…** (top of the Modals tab) and **Modal built from blocks…** (top bar **＋ New**) start a modal from one gallery pick. The list shows *Type 1 + 2 sections* when a modal holds sections.
+- **Attaching a modal to a button**: set any button, card, flow item or menu link to **Open modal**. Next to the modal list (each with its type and number of sections) are **＋ New** and a pencil. **＋ New → From a block, ready-made part or recipe…** opens the ＋ gallery and the pick becomes a new modal, attached at once (named after the pick, with *(modal)*); or start from one of the five types. The pencil (**Edit this modal**) opens it under Modals. Tip: a **Contact run** or **Quote run** recipe makes a pop-up form in one tap.
 - **Icons**: add icons and edit their SVG.
 
 ### Design (Design)

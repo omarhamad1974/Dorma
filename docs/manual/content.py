@@ -296,7 +296,7 @@ tip("Flows never move slides. Each slide tells its own story. <b>Replay the flow
 # ------------------------------------------------------------------ 5 FLOWS MODALS ICONS
 ch("Blocks", "Parts of a page you make once from a template and use on any page: photo grids, cards, picture and text, questions and more.")
 where("Blocks, flows and modals → Blocks")
-p("A <b>block</b> is a ready-made part of a page. You never start from an empty box: every block starts from a <b>template</b> with sample words and a sensible look, and you change the words and pictures. Save it once, then place it on as many pages (or Type 5 modals) as you like.")
+p("A <b>block</b> is a ready-made part of a page. You never start from an empty box: every block starts from a <b>template</b> with sample words and a sensible look, and you change the words and pictures. Save it once, then place it on as many pages (or modals) as you like.")
 fig("80-blocks-templates", "The Blocks tab and the template picker, with a drawing of each template.")
 sec("Start a block from a template")
 steps([
@@ -354,7 +354,7 @@ fig("p-blocks-phone-ar", "The same grid on a phone, in Arabic: filters and colum
 warn("Team roles: blocks belong to the area <b>Blocks, flows, modals and icons</b>. Someone with only <b>Text and pictures</b> rights can still change the words and pictures inside a block.")
 
 ch("Building pages faster", "Add any section or block exactly where you want it, reorder in one tap, and change words and pictures right on the page.")
-where("Content → Pages → Sections, and Blocks, flows and modals → Modals (Type 5 modals)")
+where("Content → Pages → Sections, and Blocks, flows and modals → Modals (every modal type)")
 sec("Add a section exactly where you want it")
 fig("90-plus-line", "The section list, folded to one line per section.", [
   "<b>＋ Add here</b> appears on the line between two sections when you point at it (on a phone the small ＋ is always there).",
@@ -378,7 +378,7 @@ bullets([
   "<b>Ready-made</b>: the block templates (photo grids, cards, picture and text, questions, team, logos, steps, calls to action) with sample words to replace.",
   "<b>Recipes</b>: several sections in one go, for example <i>Services run: cards, steps, questions</i> or <i>Quote run: steps, quote request form</i>. They go in together, in order, at the spot you chose.",
   "<b>Plain sections</b>: every section type with its usual settings.",
-  "In a Type 5 modal the gallery leaves out the Hero carousel, which can only go on a page.",
+  "In a modal the gallery leaves out the Hero carousel, which can only go on a page.",
 ])
 fig("92-gallery-search", "Searching: every word must match; names first.", w=90)
 fig("101-recipes", "Recipes: a run of sections added together. Each tile shows its first parts.", w=90)
@@ -386,7 +386,7 @@ sec("Reorder in one tap")
 fig("93-move-menu", "The section menu (the three dots on each section).")
 bullets([
   "<b>Move up</b>, <b>Move down</b>, <b>To the top</b>, <b>To the bottom</b>.",
-  "<b>Move to another page or modal…</b> takes the section off this page and adds it at the end of the one you pick (Type 5 modals can't take a carousel). Open that page to put it in place.",
+  "<b>Move to another page or modal…</b> takes the section off this page and adds it at the end of the one you pick (modals can't take a carousel). Open that page to put it in place.",
   "The moved section flashes, and the live preview shows it.",
   "Dragging still works. While you drag, the ＋ lines hide.",
 ])
@@ -409,7 +409,7 @@ fig("99-select-several", "Select several: tick sections, then act on all of them
 bullets([
   "Press <b>Select several</b> above the list. Each section gets a tick box; tapping a section's bar ticks it instead of opening it.",
   "<b>All</b> / <b>None</b>, <b>Hide</b>, <b>Show</b>, <b>Duplicate</b> (each copy right below its original), <b>To the top</b>, <b>To the bottom</b> (they stay in their order).",
-  "<b>Move to…</b> another page or Type 5 modal (they go to its end).",
+  "<b>Move to…</b> another page or modal (they go to its end).",
   "<b>Paste look</b> (when you copied one), <b>Save as blocks</b> (the sections stay here; the blocks appear under My saved blocks in the ＋ gallery), <b>Remove</b> (asks first).",
   "Press <b>Done</b> to go back to the normal list.",
 ])
@@ -471,10 +471,40 @@ sec("Modals")
 where("Blocks, flows and modals → Modals")
 fig("16-modals", "A modal: its content, type and preview.", ["<b>Preview modal</b>.", "<b>Type</b>, from a visual picker."])
 bullets([
-  "Five types: <b>1 Media</b> (one picture or video with a caption), <b>2 Gallery</b>, <b>3 Flow</b>, <b>4 Service list</b>, and <b>5 Sections</b> (any page sections inside a modal).",
+  "Five types: <b>1 Media</b> (one picture or video with a caption), <b>2 Gallery</b>, <b>3 Flow</b>, <b>4 Service list</b>, and <b>5 Sections</b> (made only of sections).",
   "Edit the text, pictures, flow, look, animation, timing and the <b>More</b> button.",
   "Open a modal from any flow item, card or button with the action <b>Open modal</b>.",
 ])
+sub("Building a modal from blocks")
+p("Every modal type can hold sections and saved blocks, the same ones you use on pages: a form, questions and answers, logos, cards, a call to action. In Types 1 to 4 they come below the modal's own picture, gallery, flow or services; a Type 5 modal is made only of them.")
+fig("103-modal-sections", "A Type 1 modal with a Questions section added below its picture.", [
+  "<b>Sections below the picture</b> (the card is named after the type).",
+  "<b>＋ Add a section or block</b>: the same gallery as on pages.",
+])
+bullets([
+  "Use <b>＋</b> between sections or <b>＋ Add a section or block</b> at the end. Ready-made parts, recipes, plain sections and <b>My saved blocks</b> (linked or a copy) are all there. Only the Hero carousel is left out.",
+  "Drag, the section menu (three dots), <b>Select several</b>, <b>Copy look</b> and <b>Earlier versions</b> work exactly as on a page.",
+  "Give a section a <b>label</b> (More options) and a button can open the modal straight at it (<b>Go to</b> under the button's modal).",
+  "<b>＋ New modal from blocks or a type…</b> at the top of the Modals tab, and <b>Modal built from blocks…</b> in the top bar's <b>＋ New</b> menu, start a modal from a gallery pick in one step.",
+  "The list of modals shows <i>Type 1 + 2 sections</i> when a modal holds sections.",
+])
+fig("104-modal-preview", "The same modal on the site: its picture and text, then the questions below.", w=80)
+sub("Attaching a modal to a button")
+p("Any button, card, flow item or menu link with the action <b>Open modal</b> gets a modal list, a <b>＋ New</b> menu and an edit button, so you can make and attach a modal without leaving the page you are on.")
+fig("105-button-new-modal", "A button set to Open modal, with its ＋ New menu open.", [
+  "The modal list: each modal with its type and how many sections it holds.",
+  "<b>From a block, ready-made part or recipe…</b>: opens the gallery; the pick becomes a new modal.",
+])
+steps([
+  "Set the button's action to <b>Open modal</b>.",
+  "Pick a modal from the list, or press <b>＋ New</b>: <b>From a block, ready-made part or recipe…</b> opens the ＋ gallery, or pick one of the five types to start empty.",
+  "The new modal is made and attached to the button straight away. Its name is the pick's name with <i>(modal)</i>; rename it under Modals.",
+  "Press the pencil (<b>Edit this modal</b>) to open it under Modals and add more.",
+])
+fig("106-button-attached", "The new modal is attached; the pencil opens it.", [
+  "The new modal, already chosen.", "<b>Edit this modal</b>.",
+])
+tip("A <b>Contact run</b> or <b>Quote run</b> recipe makes a ready pop-up form in one tap: questions, then the form.")
 sec("Icons")
 where("Blocks, flows and modals → Icons")
 fig("17-icons", "The icon set.", ["<b>New icon</b>: paste SVG code."])

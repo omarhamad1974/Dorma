@@ -84,6 +84,18 @@ describe('reorder', () => {
     expect(moveToHost(D, other.sections, other.sections.length - 1, 'modal:' + m.id)).toBe(null);
     expect(hostList(D, 'page:nope')).toBe(null);
   });
+  it('lets every modal type hold sections: move to it, find a tapped section in it', () => {
+    const D = fresh();
+    D.modals.push({ id: 'md-t1', type: 1, name: 'Picture modal', media: ['m-1'] });
+    const home = D.pages[0], s = home.sections[home.sections.length - 1];
+    expect(moveTargets(D, s).some((t) => t.key === 'modal:md-t1')).toBe(true);
+    expect(moveToHost(D, home.sections, home.sections.length - 1, 'modal:md-t1')).toBe(s);
+    const m = D.modals.find((x: Any) => x.id === 'md-t1');
+    expect(m.sections).toEqual([s]);
+    const loc = locatePick(D, { modal: 'md-t1', sec: s.id, part: 'title' }) as Any;
+    expect(loc.kind).toBe('section'); expect(loc.host).toBe('modal'); expect(loc.sec).toBe(s);
+    expect((locatePick(D, { modal: 'md-t1', sec: 'nope' }) as Any).kind).toBe('modal');
+  });
 });
 
 describe('edit on page', () => {
