@@ -1755,3 +1755,15 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 .dp-picking .dp-lit{outline:3px solid #ffcb08 !important;outline-offset:3px;border-radius:4px}
 .dp-picking .dp-sel{outline:3px solid #00a6e8 !important;outline-offset:3px;border-radius:4px}
 .dp-pick-hint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;padding:12px 20px;border-radius:100px;background:#ffcb08;color:#040915;font:600 15px/1.2 system-ui,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
+
+/* Service lists and item titles (Global style → Headings, icons and cards → Service lists; or the section/modal's own).
+   extras.js itemTextVars adds .it-ts/.it-xs/.it-tc/.it-ic/.it-above with --it-ts, --it-xs, --it-tc, --it-ic only for what is set. */
+.it-ts .dv-t b{font-size:calc(clamp(1.05rem,1.6vw,1.3rem) * var(--it-ts))}
+.it-ts .ft-item h3{font-size:calc(clamp(1.02rem,1.4vw,1.2rem) * var(--it-ts))}
+.it-ts :is(.acc-btn,.card,.cat-card) .h3,.m-services.it-ts .h3{font-size:calc(clamp(1.1rem,1.8vw,1.45rem) * var(--it-ts))}
+.it-xs :is(.dv-t small,.ft-item p,.acc-panel p,.card p,.cat-card p),.m-services.it-xs p{font-size:calc(.92rem * var(--it-xs))}
+.it-tc :is(.dv-t b,.ft-item h3,.acc-btn .h3,.card .h3,.cat-card .h3,.chapter .h2),.m-services.it-tc .h3{color:var(--it-tc)}
+.it-ic .hi-ic{color:var(--hi-c,var(--it-ic))}
+.it-ic .ft-mark{color:var(--it-ic)}
+.it-above .ft-item{flex-direction:column;gap:10px}
+.dv-t .hi.hi-above,.m-services .hi.hi-above{align-items:flex-start}

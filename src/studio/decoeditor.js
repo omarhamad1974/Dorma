@@ -16,6 +16,7 @@ function decoSummary(s){
   const on=[];
   if (s.headIcon) on.push("icon "+(s.headIconPos||"global place"));
   if (s.itemIconSize||s.itemIconPhone) on.push("item icon size");
+  if (s.itemTitleSize||s.itemTextSize||s.itemTitleColor||s.itemIconColor||s.itemIconPos) on.push("service list look");
   if (s.itemImagePos||s.itemImageSize||s.itemImagePhone||s.itemImageShade!=null&&s.itemImageShade!=="") on.push("item pictures");
   const hid=[s.hideSub&&"subtitle",s.hideTitle&&"title",s.hideText&&"text"].filter(Boolean); if (hid.length) on.push(hid.join(", ")+" hidden");
   if (s.logoBlock&&s.logoBlock.show) on.push("logo");
@@ -41,6 +42,19 @@ function itemLookFields(s,G,carousel,upd){
     ["itemImageShade","number","Dark shade over background pictures (0 to 0.95)",{optional:true,min:0,step:.05,placeholder:"Global "+G.itemImageShade,adv:true}]],()=>upd()));
   return out;
 }
+/* Service lists and item titles: title size, text size, colours and icon place (site side: itemlook.js itemTextLook, extras.js itemTextVars). */
+const LIST_TYPES=new Set(["division","features","accordion","grid","catalog","chapters"]);
+const ITEM_POS=[["before","Before the title"],["after","After the title"],["above","Above the title"],["below","Below the title"]];
+/** Field specs for a section or modal (each empty value follows Global style). */
+function itemTextFields(G){
+  G={...DECO_DEFAULTS,...(G||{})};
+  const gl=v=>v===""||v==null?"Global (usual size)":"Global "+v;
+  return [["itemTitleSize","number","Item title size (1 = usual, 1.5 = half again bigger)",{optional:true,min:.5,step:.05,placeholder:gl(G.itemTitleSize)}],
+    ["itemTextSize","number","Item description size (1 = usual, 0.8 = smaller)",{optional:true,min:.4,step:.05,placeholder:gl(G.itemTextSize)}],
+    ["itemTitleColor","color","Item title colour",{optional:true,placeholder:"Global",globalLabel:"Use global"}],
+    ["itemIconColor","color","Item icon colour",{optional:true,placeholder:"Global",globalLabel:"Use global"}],
+    ["itemIconPos","select","Item icon place",{options:[["","Global ("+((ITEM_POS.find(o=>o[0]===G.itemIconPos)||[])[1]||"as set on each item")+")"],...ITEM_POS],preview:false}]];
+}
 /** The editor for one section or carousel. */
 function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
   G={...DECO_DEFAULTS,...G};
@@ -60,6 +74,9 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
         ["headIconColor","color","Colour (this "+(carousel?"carousel":"section")+"'s icons: title, items and flows)",{optional:true,placeholder:"Global",globalLabel:"Use global"}],
         ["headIconPhone","number","Size on phones (empty = same)",{optional:true,min:.2,step:.05,placeholder:G.iconPhone!==""&&G.iconPhone!=null?"Global "+G.iconPhone:"Same",adv:true}],["headIconAnim","select","Animation",{options:globalOpt(OPT.iconAnim,G.iconAnim),adv:true}]],()=>upd()),
       ...itemLookFields(s,G,carousel,upd),
+      ...(!carousel&&LIST_TYPES.has(s.type)?[h("p",{class:"deco-h",text:"Service list: item titles and descriptions"}),
+        h("p",{class:"hint",text:"Make the item names bigger, the descriptions smaller, and give titles and icons their own colour. Empty follows Global style → Headings, icons and cards."}),
+        fieldsFor(s,itemTextFields(G),()=>upd())]:[]),
       carousel?h("p",{class:"hint",text:"Hide a slide's eyebrow or paragraph on that slide (Slides → Hide the eyebrow, Hide the short paragraph)."}):h("p",{class:"deco-h",text:"Hide parts (they stay saved, so you can bring them back)"}),
       carousel?null:fieldsFor(s,[["hideSub","toggle","Hide the subtitle (eyebrow and small labels)"],["hideTitle","toggle","Hide the title"],["hideText","toggle","Hide the text (paragraph)"]],()=>upd()),
       carousel?null:h("p",{class:"hint",text:"Each card, accordion row, chapter or item has its own Hide the subtitle and Hide the text switches."}),
@@ -87,6 +104,11 @@ function decoGlobal(M){
   M.deco={...DECO_DEFAULTS,...(M.deco||{})};
   return fieldsFor(M.deco,[["headStyle","select","Heading style",{options:OPT.headStyles}],["headIn","select","Heading entrance",{options:OPT.headIn,adv:true}],["cardHover","select","Card hover",{options:OPT.cardHover}],
     ["iconAnim","select","Icon animation",{options:OPT.iconAnim}],
+    ["itemTitleSize","number","Service lists: item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],
+    ["itemTextSize","number","Service lists: item description size (1 = usual; empty = usual)",{optional:true,min:.4,step:.05,placeholder:"1"}],
+    ["itemTitleColor","color","Service lists: item title colour",{optional:true,placeholder:"Site default",globalLabel:"Site default"}],
+    ["itemIconColor","color","Service lists: item icon colour",{optional:true,placeholder:"Site default",globalLabel:"Site default"}],
+    ["itemIconPos","select","Service lists: item icon place",{options:[["","As set on each item (before the title)"],...ITEM_POS],preview:false}],
     ["itemIconSize","range","Icon size on cards, rows and linked items (1 = as tall as the item's title)",{min:.3,max:8,step:.05}],
     ["itemIconPhone","number","Item icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same",adv:true}],
     ["itemImagePos","select","Linked item pictures: place",{options:OPT.itemImagePos}],
@@ -94,4 +116,4 @@ function decoGlobal(M){
     ["itemImagePhone","number","Linked item pictures: size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],
     ["itemImageShade","range","Linked item pictures: dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]]);
 }
-export { decoEditor, decoGlobal, decoSummary };
+export { decoEditor, decoGlobal, decoSummary, itemTextFields };

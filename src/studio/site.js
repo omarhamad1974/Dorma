@@ -11,8 +11,8 @@ import { JUMP, arrive, jumpTo, labelKey } from './jump';
 import { sectionFx } from './fx';
 import { imageFx, sectionMotion, modalIn, modalOut } from './motionfx';
 import { fxPreview } from './fx';
-import { hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor } from './extras';
-import { itemImage } from './itemlook';
+import { hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor, itemTextVars, iconSpec, iconHolder } from './extras';
+import { itemImage, itemTextLook } from './itemlook';
 import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
 import { expandBlocks, resolvePlacement } from './blocks';
 
@@ -728,6 +728,9 @@ function fillModal(md,panel){
         ul.append(h("li",{"data-anim":"","data-label":labelKey(sv.anchor||sv.title)},NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,h("div",{},h("h3",{class:"h3",text:sv.title||""}),sv.text?h("p",{text:sv.text}):null,
           go&&L.label?h("button",{class:"arrow-link",type:"button",html:esc(L.label)+ARROW_SVG,onclick:()=>{ closeModal(); setTimeout(()=>runAction(cfg,L.action),reduce?0:500); }}):null))); });
       main.append(ul);
+      itemTextVars(ul,itemTextLook(decoFor(cfg),md)); ul.classList.add("it-look");
+      const svs=(md.services||[]).filter(sv=>sv&&!sv.hidden);
+      $$(".h3",ul).forEach((hd,i)=>{ const spec=iconSpec(cfg,svs[i],md,true); if (spec) iconHolder(hd).set(spec); });
     }
     if (more) main.append(more);
     if (md.type===3||md.type===4){ body.append(main,fig); } else body.append(fig,main);
