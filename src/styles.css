@@ -852,6 +852,10 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
    Sizes multiply the designed sizes: --ts-title (hero and slide titles), --ts-h (headings), --ts-sub (subtitles and short
    paragraphs), --ts-body (body text), --ts-label (eyebrows and labels). A section or modal set to Custom overrides them. */
 .display,.h2,.h3,.m-title,.hc .title{font-weight:var(--fw-h,500)}
+/* Titles (Global style → Titles and title icons): carousel and hero titles and section titles can have their own font and weight.
+   --title-font / --fw-title (heroes, carousels) and --head-font (section titles) are only set when chosen, so the Headings font stays otherwise. */
+.hc .title,.hs .display{font-family:var(--title-font,var(--display));font-weight:var(--fw-title,var(--fw-h,500))}
+.h2,.cta .display,.about .big{font-family:var(--head-font,var(--display))}
 .h2{font-size:calc(clamp(2rem,4.4vw,3.8rem) * var(--ts-h,1))}
 .h3{font-size:calc(clamp(1.3rem,2vw,1.7rem) * var(--ts-h,1))}
 .hs .display{font-size:calc(clamp(2.8rem,8.5vw,8.2rem) * var(--ts-title,1))}
@@ -1607,10 +1611,11 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 .hi{display:flex;align-items:center;gap:calc(var(--hfs,2rem) * .32);--hi-size:calc(var(--hfs,2rem) * var(--hi-s,.9))}
 .hi.hi-after{flex-direction:row-reverse;justify-content:flex-end}
 .hi.hi-above{flex-direction:column;align-items:flex-start;gap:calc(var(--hfs,2rem) * .22)}
+.hi.hi-below{flex-direction:column-reverse;align-items:flex-start;gap:calc(var(--hfs,2rem) * .22)}
 .hi.hi-off>.hi-ic{display:none}
 .hi>:not(.hi-ic){min-width:0}
 .cta-al-center .hi,.al-center .hi,.lb-sec .hi{justify-content:center}
-.cta-al-center .hi.hi-above{align-items:center}
+.cta-al-center .hi.hi-above,.cta-al-center .hi.hi-below{align-items:center}
 @media (max-width:640px){.hi{--hi-size:calc(var(--hfs,2rem) * var(--hi-sp,var(--hi-s,.9)))}}
 .hi-ic{flex:none;display:inline-flex;width:var(--hi-size);height:var(--hi-size);color:var(--hi-c,var(--icon-c,var(--accent)))}
 .hi-ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}

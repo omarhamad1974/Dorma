@@ -68,12 +68,13 @@ const STARTER = {
     imageOverlay: { mode: "none", c1: "#0072bc", a1: 0.55, c2: "#ffcb08", a2: 0.35, angle: 135, blend: "normal" },
     /* Global style (Design → Global style). An empty colour ("") follows the site colours above. */
     heading: "",                  // headings and titles; empty = Text colour
+    captions: "show",             // captions with pictures and videos: "show" or "hide" (each Library item can choose its own)
     overlayIntensity: 1,          // multiplies every colour overlay on images (0 = off)
     header: { bg: "#040915", bgAlpha: 0, text: "", link: "", accent: "" },
     flow: { text: "", accent: "", sep: "" },        // every flow unless the flow has its own colours
     slide: { title: "", text: "", accent: "", headerText: "" }, // every carousel slide unless the carousel or slide has its own
     /* Type: sizes are multipliers of the built-in sizes (1 = as designed). Empty fonts follow Headings / Body above. */
-    type: { titleSize: 1, headingSize: 1, headingWeight: 500, subFont: "", subSize: 1, bodySize: 1, labelFont: "", labelSize: 1, arabic: "IBM Plex Sans Arabic", hand: "Caveat", handAr: "Aref Ruqaa" },
+    type: { titleSize: 1, titleFont: "", titleWeight: "", headingSize: 1, headingFont: "", headingWeight: 500, subFont: "", subSize: 1, bodySize: 1, labelFont: "", labelSize: 1, arabic: "IBM Plex Sans Arabic", hand: "Caveat", handAr: "Aref Ruqaa" },
     /* Every section unless a section is set to Custom (Pages → section → Look). */
     sections: { pad: 1, width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 } },
     /* Every modal unless a modal is set to Custom (Blocks, flows and modals → Modals → Look). */
@@ -228,7 +229,9 @@ const OPT = {
   modalTypes: [[1,"Type 1 · Media"],[2,"Type 2 · Gallery"],[3,"Type 3 · Flow"],[4,"Type 4 · Service list"],[5,"Type 5 · Sections (any page sections, each with a label)"]],
   scenes: [["nebula","Nebula"],["ridges","Ridges"],["city","City"],["ocean","Ocean"]],
   /* ---- section extras (extras.js): heading icons, logo and button blocks, photo sections, heading styles ---- */
-  iconPos: [["before","Before the title"],["after","After the title"],["above","Above the title"]],
+  iconPos: [["before","Before the title (left in English)"],["after","After the title (right in English)"],["above","Above the title"],["below","Below the title"]],
+  weights: [[300,"Light"],[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"],[800,"Extra bold"]],
+  captionModes: [["","Site default"],["show","Always show"],["hide","Always hide"]],
   itemImagePos: [["after","After the text (beside it)"],["before","Before the text (beside it)"],["below","Under the text"],["bg","Behind the whole item (background)"]],
   iconAnim: [["none","None (just shows)"],["pop","Pop in"],["spin","Spin in"],["draw","Draw its lines"],["rise","Rise"],["float","Float (keeps moving)"],["pulse","Pulse (keeps moving)"],["glow","Glow (keeps glowing)"],["swing","Swing (keeps moving)"]],
   blockIn: [["none","None (just shows)"],["fade","Fade"],["rise","Rise"],["pop","Pop (grow with a bounce)"],["blur","Blur into focus"],["spin","Spin in"],["drop","Drop and bounce"],["wipe","Wipe across"],["flip","Flip in (3D)"]],
@@ -261,7 +264,7 @@ const OPT = {
   logoPos: [["top","Above the section's content"],["bottom","Below the section's content"],["tl","Pinned to the top-left corner"],["tr","Pinned to the top-right corner"],["bl","Pinned to the bottom-left corner"],["br","Pinned to the bottom-right corner"]]
 };
 /* Settings every list item that has a title can use (cards, accordion rows, chapters, linked items, catalog items, slides). */
-const ITEM_ICON=[["headIcon","icon","Icon by the title (optional)",{wide:true}],["headIconPos","select","Icon position",{options:OPT.iconPos}],
+const ITEM_ICON=[["headIcon","icon","Icon by the title (optional)",{wide:true}],["headIconPos","select","Icon position",{options:[["","Default (follows the section or carousel)"],...OPT.iconPos]}],
   ["headIconSize","number","Icon size (1 = as tall as the title, up to 8; empty = section default)",{optional:true,min:.2,step:.1,placeholder:"Default"}],
   ["headIconPhone","number","Icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same"}],
   ["headIconColor","color","Icon colour",{optional:true,placeholder:"Section",globalLabel:"Use section"}]];
@@ -280,9 +283,9 @@ const SECTION_TYPES = {
     ["autoplay","toggle","Move to next slide automatically",{hint:"Off: each slide stays until the visitor uses the arrows, dots or swipe."}],
     ["hud","toggle","Show counter and timecode"],
     ["timing","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. Empty follows the global slide timing (Design → Global style), shown in grey. Each slide can override these below."}],
-    ["look","look","Colours and filter for this carousel",{level:"carousel"}],
+    ["look","look","Colours, title and filter for this carousel",{level:"carousel"}],
     ["replayFlow","toggle","Replay the flow animation on every slide, even when it is the same flow"],
-    ["slides","list","Slides",{ itemName:"slide", title:"title", hideable:true, fields:[["media","media","Background image",{wide:true}],["eyebrow","text","Eyebrow"],["title","text","Title"],["lede","area","Short paragraph",{wide:true}],["flowId","flow","This slide's flow (buttons under the text; empty uses the default)"],["hold","toggle","Stay on this slide until the visitor moves on",{aka:["stay on this slide"]}],["timing","timing","This slide's timing",{parts:[["duration",null],["eyebrow",null],["title",null],["text",null],["flow",null],["stagger",null]],hint:"Seconds on screen (any length, no limit), and when each piece starts. Empty follows the carousel timing, then the global slide timing."}],["look","look","This slide's colours and filter",{level:"slide"}],...ITEM_ICON,["hideSub","toggle","Hide the eyebrow"],["hideText","toggle","Hide the short paragraph"]], blank:()=>({eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}) }]
+    ["slides","list","Slides",{ itemName:"slide", title:"title", hideable:true, fields:[["media","media","Background image",{wide:true}],["eyebrow","text","Eyebrow"],["title","text","Title"],["lede","area","Short paragraph",{wide:true}],["flowId","flow","This slide's flow (buttons under the text; empty uses the default)"],["hold","toggle","Stay on this slide until the visitor moves on",{aka:["stay on this slide"]}],["timing","timing","This slide's timing",{parts:[["duration",null],["eyebrow",null],["title",null],["text",null],["flow",null],["stagger",null]],hint:"Seconds on screen (any length, no limit), and when each piece starts. Empty follows the carousel timing, then the global slide timing."}],["look","look","This slide's colours, title and filter",{level:"slide"}],...ITEM_ICON,["hideSub","toggle","Hide the eyebrow"],["hideText","toggle","Hide the short paragraph"]], blank:()=>({eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}) }]
   ]},
   hero: { label:"Hero", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["title","text","Title",{wide:true}],["lede","area","Short paragraph",{wide:true}],["button","button","Button (empty label hides it)"],["height","select","Height",{options:OPT.heights}],["flowId","flow","Flow"],["media","media","Background image",{wide:true}],["timing","timing","Timing",{parts:[["eyebrow",.1],["title",.15],["text",.2],["flow",.4]],hint:"Seconds from when the page opens. Empty uses the default shown. Lower numbers come first."}]] },
   chapters: { label:"Chapters", fields:[["items","list","Chapters",{ itemName:"chapter", title:"title", fields:[["title","text","Title"],["text","area","Text",{wide:true}],["bullets","strings","Bullet points (one per line)",{wide:true}],["caption","strings","Caption items (one per line)",{wide:true}],["more","button","More button"],["media","media","Image",{wide:true}],...ITEM_ICON,...ITEM_HIDE("Hide the caption")], blank:()=>({title:"New chapter",text:"",bullets:[],caption:[],media:"m-ridges",more:{label:"More",action:A()}}) }]] },

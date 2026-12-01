@@ -5,7 +5,7 @@
 import './blocks.css';
 import { gsap } from 'gsap';
 import { galleryPhotos, photoKey, faqJsonLd } from './blocks';
-import { $, $$, h, esc, ui, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
+import { $, $$, h, esc, ui, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, captionFor, captionShown, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
 
 const ratioCss = (r) => (/^\d+\/\d+$/.test(String(r || "")) ? String(r) : "4/3");
 const ratioNum = (r) => { const [a, b] = ratioCss(r).split("/"); return +a / +b || 4 / 3; };
@@ -47,11 +47,11 @@ function gallerySection(cfg, sec) {
   grid.style.setProperty("--gap", clampN(sec.gap, 0, 60, 12) + "px"); grid.style.setProperty("--ratio", ratioCss(sec.ratio));
   if (!photos.length) { w.append(h("p", { class: "lede bk-empty", text: ui("Photos are on the way.") })); return h("section", { class: "sec bk-sec gal-sec" }, w); }
   const items = photos.map((p, i) => {
-    const cap = words(plain(p.caption));
+    const cap = captionShown(cfg, p.media) ? words(plain(p.caption)) : ""; // Library → Caption on the site, or Global style → Captions
     let ph;
     if (layout === "masonry") { ph = h("div", { class: "ph nat" }); const n = mediaNode(cfg, p.media, { w: 900, hh: 700 }); if (n) { ph.append(n); const ov = overlayEl(cfg, p.media); if (ov) ph.append(ov); } }
     else ph = mediaBox(cfg, p.media, { ratio: layout === "mosaic" && i === 0 ? 1 : ratioNum(sec.ratio), res: layout === "mosaic" && i === 0 ? 1400 : 800 });
-    const fig = h(sec.lightbox !== false ? "button" : "figure", { class: "bk-ph" + (layout === "mosaic" && i === 0 ? " big" : ""), "data-rv": "", type: sec.lightbox !== false ? "button" : null, "aria-label": sec.lightbox !== false ? (cap || ui("Photo")) + " · " + ui("Enlarge") : null },
+    const fig = h(sec.lightbox !== false ? "button" : "figure", { class: "bk-ph" + (layout === "mosaic" && i === 0 ? " big" : ""), "data-rv": "", type: sec.lightbox !== false ? "button" : null, "aria-label": sec.lightbox !== false ? (cap || plain(p.caption) || ui("Photo")) + " · " + ui("Enlarge") : null },
       ph, cap && sec.captions !== "none" ? h("span", { class: "bk-cap", text: cap }) : null);
     fig._key = by === "none" ? "" : photoKey(p, by); fig._i = i;
     if (sec.lightbox !== false) fig.addEventListener("click", () => openLightbox(cfg, photos, items.filter((x) => !x.hidden).map((x) => x._i), i));
@@ -73,7 +73,7 @@ function openLightbox(cfg, photos, order, start) {
   const show = (d = 0) => { k = (k + d + order.length) % order.length; const p = photos[order[k]]; stage.textContent = "";
     const m = mediaItem(cfg, p.media), n = m && m.kind === "image" ? h("img", { src: mediaUrl(m), alt: plain(m.alt) || plain(p.caption) || "" }) : mediaNode(cfg, p.media, { w: 1800, hh: 1200 });
     if (n) stage.append(n);
-    cap.textContent = [words(plain(p.caption)), order.length > 1 ? pad(k + 1) + " / " + pad(order.length) : ""].filter(Boolean).join("  ·  ");
+    cap.textContent = [captionShown(cfg, p.media) ? words(plain(p.caption)) : "", order.length > 1 ? pad(k + 1) + " / " + pad(order.length) : ""].filter(Boolean).join("  ·  ");
     if (!reduce && n) gsap.fromTo(n, { autoAlpha: 0, x: d * 30 }, { autoAlpha: 1, x: 0, duration: .45, ease: "power3.out" }); };
   const btn = (cls, label, svg, fn) => h("button", { type: "button", class: "lb-b " + cls, "aria-label": ui(label), html: svg, onclick: fn });
   const many = order.length > 1;
@@ -120,7 +120,7 @@ function imageTextSection(cfg, sec) {
   if ((sec.bullets || []).length) txt.append(h("ul", { class: "bk-bul" }, ...sec.bullets.map((b) => h("li", { text: b }))));
   const btns = [buttonEl(cfg, sec.button), buttonEl(cfg, sec.button2, "arrow-link")].filter(Boolean); if (btns.length) txt.append(h("div", { class: "bk-btns" }, ...btns));
   const pic = sec.media ? mediaBox(cfg, sec.media, { ratio: ratioNum(sec.ratio), res: 1400, cls: "kb-scrub" }) : null; if (pic) pic.style.aspectRatio = ratioCss(sec.ratio);
-  const fig = pic ? h("figure", { class: "bk-it-pic" }, pic, (sec.caption || []).length ? captionEl(sec.caption) : null) : null;
+  const fig = pic ? h("figure", { class: "bk-it-pic" }, pic, (sec.caption || []).length ? captionFor(cfg, sec.media, sec.caption) : null) : null;
   const split = ["40", "50", "60"].includes(String(sec.split)) ? String(sec.split) : "50";
   const row = h("div", { class: "bk-it side-" + (sec.side === "right" ? "right" : "left") + " sp-" + split + " va-" + (sec.valign === "start" ? "start" : "center") + " ph-" + (sec.phoneFirst === "text" ? "text" : "media") + (fig ? "" : " no-pic") }, fig, txt);
   const s = h("section", { class: "sec bk-sec it-sec" }, h("div", { class: "wrap" }, row));

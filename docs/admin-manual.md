@@ -2,7 +2,7 @@
 
 The studio is at **/#admin** on the site (for example `https://omarhamad1974.github.io/Dorma/#admin`). Sign in with your editor account.
 
-An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 30 November 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
+An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 1 December 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
 
 ## Signing in and getting around
 
@@ -138,7 +138,7 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 
 ### Icons, hiding parts, logo and button (Content → Pages → section → Icon, text, logo and button)
 Every section has a folding box **Icon, text, logo and button**, right under its own settings:
-- **Icon by the title**: pick any icon (icons are added under Blocks, flows and modals → Icons), then **Before the title**, **After the title** or **Above the title**, its size (1 = as tall as the title, up to 8), a separate **Size on phones**, colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.
+- **Icon by the title**: pick any icon (icons are added under Blocks, flows and modals → Icons), then **Before the title**, **After the title**, **Above the title** or **Below the title** (or **Global**, which follows Design → Global style → Titles and title icons), its size (1 = as tall as the title, up to 8; empty follows the global size), a separate **Size on phones**, colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.
 - **Cards, accordion rows, chapters, linked items, catalog items and slides** each have their own **Icon by the title**, **Icon position**, **Icon size**, **Icon size on phones** and **Icon colour** (open the item). Empty size follows the section, then Global style.
 - **Icons and pictures on the items** (sections with cards, rows, chapters or linked items): **Item icon size** and **Item icon size on phones** for every item in the section at once. Division sections (the service lists) also set the default **Picture place**, **Picture size**, **Picture size on phones** and **Dark shade over background pictures** for their linked items.
 - **A picture on each linked item** (Division sections, e.g. each service): open the item → **Picture (optional)** → Choose from library. **Picture place**: After the text (beside it), Before the text, Under the text, or Behind the whole item (background). **Picture size in px** is the width, or the item's height when the picture is behind it; there is a phone size too. Behind the item, a **dark shade** keeps the text readable (0 = none, 0.95 = almost black) and the text turns white. **Colour filter over the picture** uses the Dorma presets or your own colour or gradient; "As set in the Library" keeps the picture's own filter. **Hide on the site** keeps the picture chosen but hides it; **Remove image** takes it off. On Arabic pages the picture and the shade mirror to the other side.
@@ -156,7 +156,7 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 
 ### Carousels and slides (Content → Carousels)
 - All hero carousels in one place. Add, reorder, duplicate, hide slides.
-- Each slide: picture, eyebrow, title, paragraph, its own flow, its own colours and filter, and its own timing.
+- Each slide: picture, eyebrow, title, paragraph, its own flow, its own colours, title font, size and weight and filter (This slide's colours, title and filter), and its own timing. The carousel has the same under Colours, title and filter for this carousel; the global ones are in Design → Global style → Titles and title icons.
 - **Seconds on screen has no maximum**, so a slide can act like a page. Or turn on **Stay on this slide until the visitor moves on**.
 - **Move to next slide automatically** can be turned off per carousel.
 
@@ -260,11 +260,11 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Icons**: add icons and edit their SVG.
 
 ### Design (Design)
-- **Global style**: the look for everything at once: **Text and icons** (colours and sizes of headings, subtitles and paragraph text, and one colour for every icon), accent, header, menu, image filter, every flow, every carousel and slide, every section, every modal, light and dark mode. Save it as a named **saved style** and switch between styles later.
+- **Global style**: the look for everything at once: **Titles and title icons**, **Captions**, **Text and icons** (colours and sizes of headings, subtitles and paragraph text, and one colour for every icon), accent, header, menu, image filter, every flow, every carousel and slide, every section, every modal, light and dark mode. Save it as a named **saved style** and switch between styles later.
 - **Colours and type**: palettes, My colours, background colours, and the fonts for titles, body, labels, Arabic and handwriting. (Sizes and colours of text are in Global style → Text and icons.)
 
 ### Text and icon colours: global, then a page, section or modal
-- **Design → Global style → Text and icons** sets, for the whole site: **Headings and titles**, **Subtitles** (the small line above titles), **Paragraph text** and **Icons** (title icons, card and service icons, and the icons on flow buttons), plus the sizes of headings, short paragraphs and body text. Empty colours keep the designed look. Under Advanced: base text colour, secondary text strength, hero title size, heading weight, subtitle size and fonts.
+- **Design → Global style → Text and icons** sets, for the whole site: **Subtitles** (the small line above titles), **Paragraph text** and **Icons** (title icons, card and service icons, and the icons on flow buttons), plus the sizes of short paragraphs and body text. Empty colours keep the designed look. Under Advanced: base text colour, secondary text strength, subtitle size and fonts. Title fonts, sizes, weights and colours are in **Titles and title icons** (below).
 - **A page** can use its own: **Pages → page → Text and icons on this page → Custom**. Empty values follow the global ones.
 - **A modal** can use its own: **Modals → Look → Custom** (text and icons at the top, the panel below).
 - **A section** can use its own: **More options → Look → Custom** (title, subtitle, text colour and sizes). Its icon colour is **Icon, text, logo and button → Colour**, which now colours every icon in that section (title, items and flow buttons). Each card, row or service can still set its own icon colour.
@@ -275,6 +275,18 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Logo**: white, colour and silver logo, your own SVG versions, and the size of the logo in the header, menu, footer and loader.
 - **Animation**: overall speed, easing, title reveal, sections on scroll, number count-up, mouse parallax, button glow, modal opening and closing.
 - **Site and titles**: brand name, footer, home page, header button, forms and enquiries (where form messages go, the thank-you message and Dorma's email), languages (English, Arabic or both) and numbering, the page loader, page titles, and copying or pasting all settings as text (backup files and versions are under Site care).
+
+### Titles and title icons (Design → Global style → Titles and title icons)
+- **Carousel and hero titles**: **Font** (empty = the Headings font from Colours and type), **Size** (1 = as designed), **Weight** (Light to Extra bold; empty = same as section titles) and **Colour**.
+- **Section titles**: **Font**, **Size**, **Weight** and **Colour** for the title of every other section. The weight and colour also apply to card and modal titles.
+- **Icon by a title** (the icon a section or a carousel slide shows by its title): **Size compared with the title** (1 = as tall as the title), **Position** (Before, After, Above or Below the title), **Colour** (empty = the Icons colour), and under Advanced **Size on phones**.
+- **A carousel or one slide** can use its own title font, size and weight: Content → Carousels → **Colours, title and filter for this carousel** → Custom (a slide: **This slide's colours, title and filter**). Order: slide → carousel → global.
+- **A section** can use its own title font, weight, size and colour (More options → Look → Custom) and its own icon size, position and colour (Icon, text, logo and button). Empty follows the global settings.
+
+### Captions (Design → Global style → Captions)
+- **Captions with pictures and videos**: **Show** or **Hide** the short line under pictures and videos everywhere: chapters, wide banners, Photo only, Image and text, photo grids, the enlarged photo, modals and pictures in blog posts. The words stay saved.
+- **One picture or video** can choose its own: Library → the item → **Caption on the site**: **Site default**, **Always show** or **Always hide**.
+- A section's **Hide the subtitle** and a photo grid's own **Captions** setting (On hover, Under each photo, None) still apply.
 
 ### Library (Library)
 - All pictures, videos, articles and generated scenes, sorted into **categories** (a category is required).
@@ -287,6 +299,7 @@ A **block** is a ready-made part of a page that you make once and use on any pag
   - Changes are part of the draft like everything else: press **Publish** to make them live.
 - The Library always opens **newest first** (most recently uploaded, linked or added from Find photos at the top). Other orders (Library order, oldest, name, size, category, duplicates) are in the **Sort** menu for that visit.
 - Per item: name, category, tags, focus point and crop zoom, colour overlay, **Used in** (every place that shows it), hide from library or delete.
+- **Caption on the site** per picture or video: Site default, Always show or Always hide (the default is in Design → Global style → Captions).
 - **SEO** per item: a readable file name (**Rename file**; GitHub files are copied to Supabase under the new name with **Rename (copy to Supabase)**), and alt text, title, caption and description in English and Arabic. The AI button can **describe the picture**.
 - **Move:** drag pictures onto a category, or **Select several** and press Move, Hide or Delete.
 - **Possible duplicates** lists pictures with the same size, name or link (keep the one that's used, delete the other). **Read missing sizes** fills in sizes for older uploads and links.
@@ -405,6 +418,7 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 
 ### Titles
 - **Design → Animation → Title reveal**: Letter by letter, Word by word, Fade up, Blur in.
+- **Design → Global style → Titles and title icons**: the font, size, weight and colour of carousel titles and section titles, and the icon by a title (size compared with the title, position, colour).
 
 ### Flows (rows of buttons and items)
 - **Design → Global style → Every flow**: **button colours** and animation for all flows. Button colours: text, fill, outline and accent (active button and glow); under Advanced: text when active or under the pointer, fill when active, outline when active, icons on the buttons, and the separators.

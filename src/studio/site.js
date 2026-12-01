@@ -1,7 +1,7 @@
 import { postLive, byNewest, sectionShows } from './schedule';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { gsap } from 'gsap';
-import { $, $$, ARROW_SVG, applyTheme, buttonEl, captionEl, categoryLabel, ease, emphasize, esc, eyebrowEl, fmtDate, h, ioEase, isMoving, mediaBox, mediaNode, overlayEl, pad, reduce, renderFlow, renderProse, revealTitle, runAction, cue, NUM, accentVars, headerVars, setVar, slideLook, hexOk, pn, LANGS, siteLangs, setLang, localize, ui, iconSvg, rgba, siteMode, setSiteMode, logoNode, SHOWN, mediaUrl } from './core';
+import { $, $$, ARROW_SVG, applyTheme, buttonEl, captionEl, captionFor, categoryLabel, ease, emphasize, esc, eyebrowEl, fmtDate, h, ioEase, isMoving, mediaBox, mediaNode, overlayEl, pad, reduce, renderFlow, renderProse, revealTitle, runAction, cue, NUM, accentVars, headerVars, setVar, slideLook, hexOk, pn, LANGS, siteLangs, setLang, localize, ui, iconSvg, rgba, siteMode, setSiteMode, logoNode, SHOWN, mediaUrl } from './core';
 import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
 import { A } from './data';
@@ -219,13 +219,14 @@ const SECTIONS={
     root.append(stage,wipe,h("div",{class:"shade-hero"}));
     if (cfg.theme.grain) root.append(h("div",{class:"grain"}));
     // Colours and filter: slide → carousel → global slide style.
-    const LK=slides.map(s=>slideLook(cfg,sec,s));
+    const LK=slides.map(s=>slideLook(cfg,sec,s)); loadFonts(LK.map(L=>L.titleFont).filter(Boolean));
     const S=slides.map((s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||""; const node=mediaNode(cfg,mid,{w:1920,hh:1080}); if (node) par.append(node); el.append(par);
       const L=LK[i]; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
       if (node){ const ov=L.overlay?(L.overlay.mode==="none"?null:overlayEl(cfg,mid,L.overlay)):overlayEl(cfg,mid); if (ov) el.append(ov); } stage.append(el); return {el,par,node}; });
     const head=()=>$(".site-head");
     const applyLook=i=>{ const L=LK[i], st=root.style;
       setVar(st,"--heading",L.title||null); setVar(st,"--slide-text",L.text||null); accentVars(st,L.accent); setVar(st,"--ov",L.shade!=null?String(L.shade):null);
+      setVar(st,"--title-font",L.titleFont?`"${L.titleFont}","IBM Plex Sans Arabic",system-ui,sans-serif`:null); setVar(st,"--ts-title",L.titleSize!=null?String(L.titleSize):null); setVar(st,"--fw-title",L.titleWeight!=null?String(L.titleWeight):null);
       const hd=head(); if (hd){ setVar(hd.style,"--head-fg",L.headerText||hd._base||null); setVar(hd.style,"--head-link",L.headerText?L.headerText:(hd._baseLink||null)); } };
     const eyeIdx=h("span",{text:"01",style:"color:var(--accent)"}), eyeTxt=h("span",{class:"txt"}), rule=h("span",{style:"width:56px;height:1px;background:var(--faint);transform-origin:left;display:inline-block"});
     const eyebrow=h("p",{class:"eyebrow",style:"--x:0"},eyeIdx,rule,eyeTxt); eyebrow.classList.add("no-after"); eyebrow.style.setProperty("gap","14px");
@@ -334,7 +335,7 @@ const SECTIONS={
   chapters(cfg,sec){
     const w=h("div",{class:"wrap"});
     (sec.items||[]).forEach((c,i)=>{
-      const fig=h("figure",{"data-rv":""},mediaBox(cfg,c.media,{ratio:1.6,badge:pad(i+1),cls:"kb-scrub"}),captionEl(c.caption));
+      const fig=h("figure",{"data-rv":""},mediaBox(cfg,c.media,{ratio:1.6,badge:pad(i+1),cls:"kb-scrub"}),captionFor(cfg,c.media,c.caption));
       const txt=h("div",{class:"txt","data-rv":""},NUM.on?h("p",{class:"mono",html:`<b>${pad(i+1)}</b> / ${pad(sec.items.length)}`}):null,h("h2",{class:"h2",text:c.title||""}),h("p",{class:"lede",text:c.text||""}));
       if ((c.bullets||[]).length) txt.append(h("ul",{class:"blist"},c.bullets.map((b,j)=>h("li",{},NUM.on?h("span",{text:pad(j+1)}):h("span",{class:"dot","aria-hidden":"true"}),b))));
       const mb=buttonEl(cfg,c.more); if (mb) txt.append(mb);
@@ -469,7 +470,7 @@ const SECTIONS={
     const s=h("section",{class:"sec"},w); s._seq={timing:sec.timing,parts:[["eyebrow",eb,0],["title",t,.1],["flow",fl,.2]]}; return s;
   },
   banner(cfg,sec){
-    return h("section",{class:"sec",style:"padding-block:0"},h("div",{class:"wrap banner","data-rv":""},mediaBox(cfg,sec.media,{ratio:2.39,res:1920,cls:"kb-scrub"}),captionEl(sec.caption)));
+    return h("section",{class:"sec",style:"padding-block:0"},h("div",{class:"wrap banner","data-rv":""},mediaBox(cfg,sec.media,{ratio:2.39,res:1920,cls:"kb-scrub"}),captionFor(cfg,sec.media,sec.caption)));
   },
   /* Division: image, short paragraph, an optional button (e.g. open the Agency services modal) and linked items (e.g. service pages). */
   division(cfg,sec){
@@ -748,7 +749,7 @@ function modalSections(cfg,md,into){
 }
 function modalFigure(cfg,mid,caption,{ratio,res,badge}){
   const fig=h("figure",{class:"m-fig","data-anim":"","data-part":"media"});
-  const box=mediaBox(cfg,mid,{ratio,res,badge,cls:"m-media"}); fig.append(box,captionEl(caption));
+  const box=mediaBox(cfg,mid,{ratio,res,badge,cls:"m-media"}); { const cap=captionFor(cfg,mid,caption); fig.append(box); if (cap) fig.append(cap); }
   const n=box.firstElementChild;
   if (n && isMoving(cfg,mid)){
     const PLAY='<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>', PAUSE='<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>';

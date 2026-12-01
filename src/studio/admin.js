@@ -9,6 +9,7 @@ import { IMPORTERS, buildIcons } from './mdimport';
 import { A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
 import { decoEditor, decoGlobal } from './decoeditor';
 import { countTextOwn } from './textlook';
+import { DECO_DEFAULTS } from './extras';
 import Sortable from 'sortablejs';
 import { loaderLogo, markHtml, previewLoader } from '../loader';
 import { optimizeImage, uploadSettings, fmtBytes, UPLOAD_FORMATS, MAX_UPLOAD_BYTES } from './optimize';
@@ -1119,7 +1120,10 @@ function lookEditor(obj,key,opts={},onChange=()=>{}){
     const colours=fieldsFor(L,[["title","color","Title",{optional:true,placeholder:ph,fallback:fb("title",()=>hexOk(T.heading)?T.heading:T.fg)}],["text","color","Paragraph and eyebrow",{optional:true,placeholder:ph,fallback:fb("text",()=>T.fg)}],
       ["accent","color","Accent (flow and glow)",{optional:true,placeholder:ph,fallback:fb("accent",()=>T.accent)}],["headerText","color","Header text while this shows",{optional:true,placeholder:ph,fallback:fb("headerText",()=>(T.header&&T.header.text)||T.fg)}],
       ["intensity","number","Colour filter strength (0 to 1.5, empty follows global)",{min:0,step:.05,optional:true,placeholder:String(T.overlayIntensity??1)}],
-      ["shade","number","Dark shade (0 to 1.4, empty follows global)",{min:0,step:.05,optional:true,placeholder:String(T.overlay??1)}]],onChange);
+      ["shade","number","Dark shade (0 to 1.4, empty follows global)",{min:0,step:.05,optional:true,placeholder:String(T.overlay??1)}],
+      ["titleFont","select","Title font",{options:[["",slide?"Carousel, then global":"Global"],...OPT.fonts]}],
+      ["titleSize","number","Title size (1 = as designed)",{optional:true,min:.3,step:.05,placeholder:slide?"Carousel":"Global "+((T.type||{}).titleSize??1)}],
+      ["titleWeight","select","Title weight",{options:[["",slide?"Carousel, then global":"Global"],...OPT.weights]}]],onChange);
     return [colours,h("p",{class:"hint",style:"margin:4px 0 0",text:"Image filter for this "+(slide?"slide":"carousel")+". Pick a preset or your own colours; \"Use the carousel filter\" follows "+(slide?"the carousel, then ":"")+"the filter for every carousel."}),
       overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Global style or the top of Carousels)."})];
   }});
@@ -1162,15 +1166,12 @@ function textIconsCard(D){
   const col=(o,k,label,fb,more={})=>F(o,k,"color",label,{optional:true,globalLabel:"Use designed",placeholder:"Designed",fallback:fb,...more});
   const rng=(k,label,min,max)=>F(ty,k,"range",label,{min,max,step:.05,theme:true});
   const main=h("div",{class:"fields"},
-    col(T,"heading","Headings and titles",()=>T.fg,{globalLabel:"Same as text",placeholder:"Text"}),
     col(ty,"subColor","Subtitles (the small line above titles)",()=>T.fg),
     col(ty,"textColor","Paragraph text",()=>T.fg),
     col(T,"iconColor","Icons (titles, cards, services and flows)",()=>T.accent,{globalLabel:"Use accent",placeholder:"Accent"}),
     F(T,"accent","color","Accent (buttons, glow, highlights)"),
-    rng("headingSize","Section headings: size",.5,1.6),rng("subSize","Short paragraphs under titles: size",.7,1.6),rng("bodySize","Body text: size",.7,1.5));
+    rng("subSize","Short paragraphs under titles: size",.7,1.6),rng("bodySize","Body text: size",.7,1.5));
   const adv=[["Base text (menus, buttons, labels)",F(T,"fg","color","Base text (menus, buttons, labels)")],["Secondary text strength",F(T,"mutedOpacity","range","Secondary text strength",{min:.3,max:1,step:.01,theme:true})],
-    ["Hero and slide titles: size",rng("titleSize","Hero and slide titles: size",.5,1.6)],
-    ["Titles and headings: weight",F(ty,"headingWeight","select","Titles and headings: weight",{options:[[300,"Light"],[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"]],theme:true})],
     ["Subtitles and labels: size",rng("labelSize","Subtitles and labels: size",.7,1.6)],
     ["Subtitles and labels: font",F(ty,"labelFont","select","Subtitles and labels: font",{options:[["","Same as labels font"],...OPT.fonts,...OPT.monos],theme:true})],
     ["Short paragraphs: font",F(ty,"subFont","select","Short paragraphs: font",{options:[["","Same as body"],...OPT.fonts],theme:true})]];
@@ -1178,8 +1179,45 @@ function textIconsCard(D){
   const n=own.pages+own.modals;
   return card("Text and icons",h("p",{class:"adm-intro",style:"margin:0",text:"Colours and sizes for headings, subtitles and paragraph text, and one colour for every icon on the site. Empty colours keep the designed look. "+
       (n?`${own.pages} pages and ${own.modals} modals use their own (Pages → Text and icons on this page, Modals → Look).`:"Any page (Pages → Text and icons on this page), modal (Modals → Look) or section (More options → Look) can use its own.")}),
-    main,h("p",{class:"hint",style:"margin:0"},"Fonts for the whole site are under ",h("button",{type:"button",class:"linkish",text:"Colours and type",onclick:()=>openPanel("theme")}),". Light mode has its own text and icon colours (Light and dark mode, below). Carousels and heroes use the slide colours."),
+    main,h("p",{class:"hint",style:"margin:0"},"Title fonts, sizes, weights and colours are in Titles and title icons, below. Fonts for the whole site are under ",h("button",{type:"button",class:"linkish",text:"Colours and type",onclick:()=>openPanel("theme")}),". Light mode has its own text and icon colours (Light and dark mode, below). Carousels and heroes use the slide colours."),
     own.pages?h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",text:"Make every page use the global text and icons",onclick:e=>confirmInline(e.currentTarget,"Switch every page to Use global? Their own values are kept, so you can switch one back.",()=>{ (D.pages||[]).forEach(p=>{ if (p.text&&p.text.custom) p.text.custom=false; }); touch({theme:true}); openPanel("style"); toast("Every page follows the global text and icons."); },"Switch")}):null);
+}
+/** Design → Global style → Titles and title icons: one place for carousel and hero titles, section titles and the icon by a title.
+    Every section, carousel and slide can still use its own (Look, Colours and titles, Icon by the title). */
+function titlesCard(D){
+  const T=D.theme, ty=T.type=T.type||{}, M=D.motion; T.slide=T.slide||{}; M.deco={...DECO_DEFAULTS,...(M.deco||{})}; const G=M.deco;
+  const fonts=lbl=>[["",lbl],...OPT.fonts];
+  const rng=(o,k,label,min,max)=>F(o,k,"range",label,{min,max,step:.05,theme:true});
+  const sel=(o,k,label,options)=>F(o,k,"select",label,{options,theme:true});
+  const sub=t=>h("p",{class:"deco-h",style:"margin:6px 0 0",text:t});
+  return card("Titles and title icons",
+    h("p",{class:"adm-intro",style:"margin:0",text:"The look of every carousel title and every section title, and of the icon by a title. A carousel or slide can use its own (Colours, title and filter, where you edit it), and so can a section (Pages → section → More options → Look, and Icon, text, logo and button). Empty follows the setting above it."}),
+    sub("Carousel and hero titles"),
+    h("div",{class:"fields"},
+      sel(ty,"titleFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),
+      rng(ty,"titleSize","Size (1 = as designed)",.5,1.6),
+      sel(ty,"titleWeight","Weight",[["","Same as section titles"],...OPT.weights]),
+      F(T.slide,"title","color","Colour",{optional:true,placeholder:"Headings",globalLabel:"Same as section titles",fallback:()=>hexOk(T.heading)?T.heading:T.fg})),
+    sub("Section titles"),
+    h("div",{class:"fields"},
+      sel(ty,"headingFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),
+      rng(ty,"headingSize","Size (1 = as designed)",.5,1.6),
+      sel(ty,"headingWeight","Weight (also cards and modals)",OPT.weights),
+      F(T,"heading","color","Colour (also cards and modals)",{optional:true,globalLabel:"Same as text",placeholder:"Text",fallback:()=>T.fg})),
+    sub("Icon by a title"),
+    h("p",{class:"hint",style:"margin:0",text:"For the icon a section title or a carousel slide shows (pick the icon under Icon, text, logo and button). Icons on cards, rows and linked items have their own size there."}),
+    fieldsFor(G,[["iconSize","range","Size compared with the title (1 = as tall as the title)",{min:.3,max:4,step:.05}],
+      ["iconPos","select","Position",{options:OPT.iconPos}],
+      ["iconColor","color","Colour",{optional:true,placeholder:"Icons",globalLabel:"Same as all icons",fallback:()=>hexOk(T.iconColor)?T.iconColor:T.accent}],
+      ["iconPhone","number","Size on phones (empty = same)",{optional:true,min:.2,step:.05,placeholder:"Same",adv:true}]],()=>touch({theme:true})));
+}
+/** Design → Global style → Captions: show or hide the caption with every picture and video. Each Library item can choose its own. */
+function captionsCard(D){
+  const T=D.theme; if (T.captions!=="hide") T.captions="show";
+  const own=(D.media||[]).filter(m=>m&&(m.captionMode==="show"||m.captionMode==="hide")).length;
+  return card("Captions",h("p",{class:"adm-intro",style:"margin:0",text:"The short line under a picture or video (chapters, banners, Photo only, Image and text, photo grids, the enlarged photo, modals and blog posts). Hiding keeps the words saved, so you can show them again. "+
+      (own?own+" Library items use their own choice.":"Any picture or video can use its own choice (Library → the item → Caption on the site).")}),
+    fieldsFor(T,[["captions","select","Captions with pictures and videos",{options:[["show","Show"],["hide","Hide"]],theme:true}]],()=>touch({theme:true})));
 }
 function panelStyle(body){
   const D=Store.draft, T=D.theme, M=D.motion;
@@ -1214,7 +1252,9 @@ function panelStyle(body){
     h("p",{class:"adm-intro",text:"One place for the look of the whole site. Every flow, carousel, slide and page header follows these settings unless it is set to Custom where you edit it. Save the whole set as a style to switch back to it later."}),
     card("Preview",pv.el),
     card("Saved styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style keeps every setting on this page plus the fonts, background colours and animation. Applying one never changes items set to Custom."}),list,saveRow),
+    titlesCard(D),
     textIconsCard(D),
+    captionsCard(D),
     card("Header",h("p",{class:"adm-intro",style:"margin:0",text:"The bar with the logo and menu. Each page can use its own colours (Pages → Header on this page), and each carousel slide can change the header text while it shows."}),headerFields(T.header)),
     card("Image filter",h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over every image and video. Any Library item, carousel or slide can turn it off or use its own."}),
       overlayEditor(T,"imageOverlay",{preview:true}),
@@ -1228,7 +1268,8 @@ function panelStyle(body){
       timingF,
       h("p",{class:"hint",style:"margin:0",text:"Carousel image filter (the home carousel and any other)"}),carouselFilterFields(),
       h("p",{class:"hint",style:"margin:0",text:"Slide colours"}),
-      fieldsFor(T.slide,[["title","color","Title",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>hexOk(T.heading)?T.heading:T.fg}],["text","color","Paragraph and eyebrow",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
+      h("p",{class:"hint",style:"margin:0",text:"The title's font, size, weight and colour are in Titles and title icons, above."}),
+      fieldsFor(T.slide,[["text","color","Paragraph and eyebrow",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
         ["accent","color","Accent (flow and glow)",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.accent}],["headerText","color","Header text over slides",{optional:true,placeholder:"Header",globalLabel:"Use header",fallback:()=>hexOk(T.header.text)?T.header.text:T.fg,adv:true}]],()=>touch({theme:true})),
       cnt.slides?resetBtn("Make every carousel and slide use the global style",{flows:false,slides:true}):null),
     card("Every section",h("p",{class:"adm-intro",style:"margin:0",text:`Spacing, width, background, title sizes and the background effect for every section. ${countOwn(D).sections} sections use their own look (Pages → section → More options → Look), ${countOwn(D).fx} their own background effect.`}),
@@ -1770,6 +1811,7 @@ function panelMedia(body){
     else if (m.kind==="pdf") schema=common.concat([["pages","number","Pages (read from the file; correct it if it's wrong)",{optional:true}],["cover","media","Cover picture (optional: shown on its tile in proposals instead of the PDF icon)",{wide:true,allowNone:true}]]);
     else if (m.kind==="audio") schema=common;
     else if (m.kind==="article") schema=common.concat([["summary","area","Summary",{wide:true}],["link","text","Link (https://…), if it lives on another site",{wide:true}],["cover","media","Cover image",{wide:true,allowNone:true}]]);
+    if (m.kind==="image"||m.kind==="video"||m.kind==="scene") schema=schema.concat([["captionMode","select","Caption on the site (site default: "+(D.theme.captions==="hide"?"hide":"show")+")",{options:OPT.captionModes}]]);
     const b=bytesOf(m,libIndex), dg=dupes.get(m.id);
     const src=m.path?h("p",{class:"mono",style:"overflow-wrap:anywhere"},"GitHub: public/library/"+m.path+(b?" · "+fmtBytes(b):"")+" · ",h("a",{href:ghFile(m.path),target:"_blank",rel:"noopener",text:"open on GitHub"}),libMissing(m)?h("b",{style:"color:var(--bad)",text:" · not found in the latest site build"}):null)
       :m.embed?h("p",{class:"mono",style:"overflow-wrap:anywhere"},(m.embed.provider==="youtube"?"YouTube":"Vimeo")+" video · ",h("a",{href:m.embed.provider==="youtube"?"https://www.youtube.com/watch?v="+m.embed.id:"https://vimeo.com/"+m.embed.id,target:"_blank",rel:"noopener",text:"open it"}))
@@ -2130,8 +2172,8 @@ function sectionExtras(s){
       ["bg","color","Background colour",{optional:true,placeholder:"None"}],["titleSize","number","Title size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1"}],
       ["pad","select","Spacing above and below",{options:[["","Global"],...OPT.pads],adv:true}],["width","number","Content width in px (empty follows global)",{optional:true,min:640,step:20,placeholder:String(G.width??1320),adv:true}],
       ["bgAlpha","range","Background strength",{min:0,max:1,step:.05,adv:true}],["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
-      ["bodySize","number","Body text size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],["titleFont","select","Title font",{options:[["","Global"],...OPT.fonts],adv:true}]]),
-      h("p",{class:"hint",style:"margin:0",text:"The icon colour for this section is under Icon, text, logo and button → Colour."})]}));
+      ["bodySize","number","Body text size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],["titleFont","select","Title font",{options:[["","Global"],...OPT.fonts],adv:true}],["titleWeight","select","Title weight",{options:[["","Global"],...OPT.weights],adv:true}]]),
+      h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Global style → Titles and title icons."})]}));
   return box;
 }
 export { PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
