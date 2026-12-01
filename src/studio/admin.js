@@ -11,6 +11,7 @@ import { decoEditor, decoGlobal, itemTextFields } from './decoeditor';
 import { countTextOwn } from './textlook';
 import { DECO_DEFAULTS } from './extras';
 import Sortable from 'sortablejs';
+import { armedSortable } from './dragarm.js';
 import { loaderLogo, markHtml, previewLoader } from '../loader';
 import { optimizeImage, uploadSettings, fmtBytes, UPLOAD_FORMATS, MAX_UPLOAD_BYTES } from './optimize';
 import { labelKey } from './jump';
@@ -594,7 +595,7 @@ function confirmInline(anchor,msg,yes,yesLabel="Remove"){
 }
 function sortable(box,arr,onMove){
   if (!Sortable) return;
-  Sortable.create(box,{handle:".handle",draggable:".sub-item",animation:180,ghostClass:"sortable-ghost",onEnd(e){ if (e.oldIndex===e.newIndex) return; const [m]=arr.splice(e.oldIndex,1); arr.splice(e.newIndex,0,m); onMove(); }});
+  armedSortable(box,{handle:".handle",draggable:".sub-item",animation:180,ghostClass:"sortable-ghost",onEnd(e){ if (e.oldIndex===e.newIndex) return; const [m]=arr.splice(e.oldIndex,1); arr.splice(e.newIndex,0,m); onMove(); }});
 }
 function card(title,...kids){ return h("section",{class:"card-a"},h("h2",{},title),...kids); }
 /* Long lists on the left page in 12s, with a filter box once there are more than 8.
@@ -2157,7 +2158,7 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       h("button",{class:"btn primary",type:"button",html:IC.plus+"Add a section or block",title:"Pick from saved blocks, ready-made templates and every section type",onclick:()=>addAt(list.length)}),
       h("span",{class:"hint",text:list.length?"Goes in at the end. To add between two sections, use the ＋ line between them.":"Pick a ready-made template, a saved block or a plain section."})));
     /* drag and drop: count only the section cards (the ＋ lines between them don't move) */
-    if (Sortable) Sortable.create(secs,{handle:".handle",draggable:".sub-item",animation:180,ghostClass:"sortable-ghost",
+    if (Sortable) armedSortable(secs,{handle:".handle",draggable:".sub-item",animation:180,ghostClass:"sortable-ghost",
       onStart(){ secs.classList.add("qa-dragging"); }, onEnd(e){ secs.classList.remove("qa-dragging"); const a=e.oldDraggableIndex, b=e.newDraggableIndex; if (a==null||b==null||a===b) return; const [m]=list.splice(a,1); list.splice(b,0,m); drawSecs(); touch(); Admin.focusSec&&Admin.focusSec(m.id); }});
   };
   drawSecs();

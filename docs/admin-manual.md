@@ -66,6 +66,7 @@ The studio has many settings, so it always shows where you are and how to get ba
 - **Bottom bar, in thumb reach:** **Outline, Content, Design, Library** and **More** (Inbox, Blocks, flows and modals, Social, Site care, ＋ New, View site, Preview draft, light or dark studio, Sign out). The area you are in is lit.
 - **Up to …** (bottom left) goes up one level: from an item back to its list, from a section back to the page. Its label tells you where it will take you.
 - **One editor at a time:** when you open a section, slide or item, it fills the screen and everything else hides, so you only see what you are editing. Tap **Done** (bottom left) when you finish; you go back to where you were. Switch this off in **More → On this phone** if you prefer to see the whole list.
+- **Tap the dots, then drag:** on a phone or tablet, sections, slides, items, pages and Library categories never move while you scroll. Tap the dots on the left of the one you want to move first: it lights up with *Ready to move*, and only then can you drag it by the dots. Tap anywhere else (or the dots again) to stop; it also stops by itself after a short while. With a mouse you can drag straight away. The section menu (three dots on the right) and the arrows still move things without dragging.
 - **Save and publish status** is always at the bottom: *Saving…*, *Live is up to date* or *3 changes not live · Publish*.
 - **Start screen first:** when you open the studio on a phone, Start opens so you can search or pick a recent place. Switch it off in **More → On this phone**.
 

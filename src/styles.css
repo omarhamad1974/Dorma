@@ -783,6 +783,14 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
   .range-row.on output{color:var(--fg)}
 }
 
+/* drag lists: on touch screens a card moves only after its grip is tapped (src/studio/dragarm.js) */
+@media (pointer:coarse){
+  .adm :is(.sub-head .handle,.ol-grip,.cat-ed-row .handle){width:30px;height:30px;border-radius:8px;border:1px dashed var(--faint);touch-action:auto;flex:none}
+  .adm .drag-on{box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft)}
+  .adm .drag-on > :is(.sub-head,.ol-phead) > .handle,.adm .drag-on > .handle{touch-action:none;background:var(--accent);border:1px solid var(--accent);color:var(--ink);cursor:grab}
+  .adm .drag-on::before{content:"Ready to move: drag the grip. Tap anywhere else to stop.";display:block;flex-basis:100%;order:-1;padding:6px 10px 0;font-family:var(--mono);font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+}
+
 /* show / hide: a labelled switch on every section and slide */
 .vis-pill{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 7px;border-radius:100px;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 10%,transparent);color:var(--ok);font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
 .vis-pill svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7}

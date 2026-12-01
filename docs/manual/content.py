@@ -112,9 +112,11 @@ bullets([
   "<b>Bottom bar, in thumb reach:</b> <b>Outline, Content, Design, Library</b> and <b>More</b>. More holds Clients, Inbox, Blocks, flows and modals, Social, Site care, Team, ＋ New, Start and search, View site, Preview draft, the light or dark studio and Sign out.",
   "<b>One editor at a time:</b> when you open a section, slide or item, it fills the screen and everything else hides. Tap <b>Done</b> (bottom left) when you finish and you go back to where you were.",
   "<b>Up to …</b> (bottom left, when no editor is open) goes up one level: from an item back to its list, from a section back to the page.",
+  "<b>Tap the dots, then drag:</b> on a phone or tablet nothing moves while you scroll. Tap the dots on the left of the section, slide, item, page or category you want to move: it lights up with <i>Ready to move</i>, and only then can you drag it by the dots. Tap anywhere else (or the dots again) to stop. With a mouse you can drag straight away.",
   "<b>Save and publish status</b> is always at the bottom: <i>Saving…</i>, <i>Live is up to date</i> or <i>3 changes not live · Publish</i>. Tap it to see what changed.",
   "<b>Start opens first</b> when you open the studio on a phone, so you can search or pick a recent place.",
 ])
+fig("p-drag-ready", "On a phone: the first section was tapped, so it is ready to move; the others stay put while you scroll.", w=45)
 tip("Prefer to see the whole list, or skip Start? Switch <b>One editor at a time</b> or <b>Open the Start screen first</b> off under <b>More → On this phone</b>.")
 
 sec("Live preview while you edit")

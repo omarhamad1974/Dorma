@@ -5,7 +5,7 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT } from './admin';
 import { catUse, addCategory, moveCategory, setCategoryHidden, removeCategory } from './libcats';
-import Sortable from 'sortablejs';
+import { armedSortable } from './dragarm.js';
 
 let lastRemoval = null; // { label, undo } for the Undo button
 
@@ -60,7 +60,7 @@ function categoryEditor(onChange = () => {}) {
     row.after(conf); to.focus();
   };
   draw();
-  Sortable.create(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
+  armedSortable(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
     onEnd(e) { const a = e.oldDraggableIndex, b = e.newDraggableIndex; if (a === b) return; const c = D.categories[a]; if (c && moveCategory(D, c.id, 0, { to: b })) changed(); else draw(); } });
   box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }), top, list);
   return box;
