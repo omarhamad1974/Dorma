@@ -12,6 +12,7 @@ import { IC, card, toast, openPanel, F, confirmInline, masterDetail, Admin } fro
 import { CLIENT_KINDS, CLIENT_STATUSES, CONTACT_FIELDS, normalizeClient, newClient, clientName, kindName, statusName, usernameFrom, usernameOk, clientLoginMessage, loginState } from './clients';
 import { proposalPages, proposalState, STATUS_NAME, proposalDefaults, applyKit, newCode } from './proposals';
 import { can, makePassword, passwordOk } from './roles';
+import { offerData } from './offerpanel';
 
 const VIEW = { show: 'all' };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -124,11 +125,12 @@ function presentationsCard(r) {
       h('small', { text: STATUS_NAME[proposalState(p, T0)] + ' · ' + (p.access === 'account' ? 'Only their sign-ins' : 'Anyone with the link') + ' · #for/' + p.slug })),
     h('div', { class: 'tm-ctrl' }, h('button', { class: 'btn sm', type: 'button', text: 'Open in Presentations', onclick: () => { Admin.sel.proposal = p.id; openPanel('proposals'); } })))));
   if (!list.length) box.append(h('p', { class: 'tm-note', text: 'No presentations for them yet.' }));
-  const make = async () => {
+  const make = async (offer = false) => {
     const data = applyKit(proposalDefaults(T0), Store.draft.proposalKit);
+    if (offer) offerData(data);
     data.client.name = { en: r.name || '', ar: r.data.name.ar || '' };
     data.client.logo = r.data.logo.id; data.client.logoSrc = r.data.logo.src; data.client.logoBg = r.data.logo.bg;
-    data.services = r.data.interests.filter(id => proposalPages(Store.draft).some(p => p.id === id)).map(page => ({ page, hide: [], note: { en: '', ar: '' } }));
+    if (!offer) data.services = r.data.interests.filter(id => proposalPages(Store.draft).some(p => p.id === id)).map(page => ({ page, hide: [], note: { en: '', ar: '' } }));
     const row = { id: uuid(), slug: newCode(r.name || 'client', (Proposals.rows || []).map(x => x.slug)), data, status: 'off', expires_on: null, searchable: false, client_id: r.id, access: 'account', created_at: new Date().toISOString() };
     (Proposals.rows || (Proposals.rows = [])).unshift(row);
     if (!(await saveProposal(row))) { toast(Proposals.message || 'Couldn\'t save the presentation.'); return; }
@@ -141,7 +143,7 @@ function presentationsCard(r) {
   });
   const can_ = can(Store.perms, 'proposals', 'edit');
   return card(h('span', { class: 'grow' }, 'Presentations'), box, opens,
-    can_ ? h('div', { class: 'pr-actions' }, h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'New presentation for them', onclick: make })) : null,
+    can_ ? h('div', { class: 'pr-actions' }, h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'New price offer for them', onclick: () => make(true) }), h('button', { class: 'btn sm', type: 'button', html: IC.plus + 'New presentation for them', onclick: () => make(false) })) : null,
     h('p', { class: 'hint', text: 'A new one starts switched off, with their name, logo and the services they may want, and opens only for their sign-ins. Change that in Presentations.' }));
 }
 
