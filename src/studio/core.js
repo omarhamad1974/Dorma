@@ -1,4 +1,4 @@
-import { textVarsFor, textClasses, globalText } from './textlook';
+import { textVarsFor, textClasses, globalText, captionShown, slideTitleLook } from './textlook';
 import { scenes } from './scenes';
 import { gsap } from 'gsap';
 import { openModal, Site } from './site';
@@ -133,10 +133,12 @@ function applyTheme(cfg,{mode="dark"}={}){
   headerVars(r,t.header||{});
   /* type: sizes multiply the built-in sizes; fonts for subtitles and labels follow Body and Labels when empty */
   r.setProperty("--ts-title",String(num(ty.titleSize,1))); r.setProperty("--ts-h",String(num(ty.headingSize,1))); r.setProperty("--fw-h",String(num(ty.headingWeight,500)));
+  /* titles (Design → Global style → Titles and title icons): carousel and hero titles and section titles can each have their own font and weight */
+  setVar(r,"--fw-title",num(ty.titleWeight,null)==null?null:String(+ty.titleWeight)); setVar(r,"--title-font",fontStack(ty.titleFont,fb)); setVar(r,"--head-font",fontStack(ty.headingFont,fb));
   r.setProperty("--ts-sub",String(num(ty.subSize,1))); r.setProperty("--ts-body",String(num(ty.bodySize,1))); r.setProperty("--ts-label",String(num(ty.labelSize,1)));
   setVar(r,"--sub-font",fontStack(ty.subFont,fb)); setVar(r,"--label-font",fontStack(ty.labelFont,fb));
   r.setProperty("--hand",`"${ty.hand||"Caveat"}","${ty.handAr||"Aref Ruqaa"}",cursive`);
-  loadFonts([t.display,t.body,t.mono,ty.subFont,ty.labelFont,ty.arabic,ty.hand||"Caveat",ty.handAr||"Aref Ruqaa"]);
+  loadFonts([t.display,t.body,t.mono,ty.subFont,ty.labelFont,ty.titleFont,ty.headingFont,ty.arabic,ty.hand||"Caveat",ty.handAr||"Aref Ruqaa"]);
   sectionVars(r,t.sections||{}); modalVars(r,t.modals||{});
   /* text and icon colours (Global style → Text and icons); light mode uses its own so a light text colour never lands on a light page */
   { const gv=textVarsFor(globalText(dark,light)); ["--sub-c","--text-c","--icon-c"].forEach(k=>setVar(r,k,gv[k])); Object.entries(textClasses(gv)).forEach(([c,on])=>root.classList.toggle(c,on)); }
@@ -154,6 +156,8 @@ function sectionVars(st,o,{own=false}={}){
   setVar(st,"--sec-bg",hexOk(o.bg)&&a>0?rgba(o.bg,a):null);
   if (own){ setVar(st,"--ts-h",num(o.titleSize,null)==null?null:String(+o.titleSize)); setVar(st,"--ts-title",num(o.titleSize,null)==null?null:String(+o.titleSize));
     setVar(st,"--ts-sub",num(o.subSize,null)==null?null:String(+o.subSize)); setVar(st,"--display",o.titleFont?fontStack(o.titleFont,'"IBM Plex Sans Arabic",system-ui,sans-serif'):null);
+    ["--head-font","--title-font"].forEach(k=>setVar(st,k,o.titleFont?fontStack(o.titleFont,'"IBM Plex Sans Arabic",system-ui,sans-serif'):null));
+    ["--fw-h","--fw-title"].forEach(k=>setVar(st,k,num(o.titleWeight,null)==null?null:String(+o.titleWeight)));
     if (o.titleFont) loadFonts([o.titleFont]); setVar(st,"--heading",hexOk(o.title)?o.title:null);
     setVar(st,"--fg",hexOk(o.text)?o.text:null); setVar(st,"--muted",hexOk(o.text)?rgba(o.text,.72):null); setVar(st,"--accent",hexOk(o.accent)?o.accent:null);
     setVar(st,"--text-c",hexOk(o.text)?o.text:null); setVar(st,"--sub-c",hexOk(o.sub)?o.sub:null); setVar(st,"--icon-c",hexOk(o.icon)?o.icon:null);
@@ -204,7 +208,8 @@ function slideLook(cfg,sec,slide){
   const col=k=>[s,c,g].map(o=>o&&o[k]).find(hexOk)||"";
   const n=k=>[s,c,g].map(o=>o&&o[k]).find(v=>v!==""&&v!=null&&!isNaN(+v));
   const ov=[s,c,g].map(o=>o&&o.overlay).find(o=>o&&typeof o==="object"&&o.mode&&o.mode!=="default");
-  return { title:col("title"), text:col("text"), accent:col("accent"), headerText:col("headerText"), overlay:ov||null, intensity:n("intensity"), shade:n("shade") };
+  /* title font, size and weight: slide, then carousel; empty follows the global title settings (set on the page root) */
+  return { title:col("title"), text:col("text"), accent:col("accent"), headerText:col("headerText"), overlay:ov||null, intensity:n("intensity"), shade:n("shade"), ...slideTitleLook(s,c) };
 }
 const EASES={expo:"expo",power3:"power3",sine:"sine",back:"back",elastic:"elastic"};
 function ease(cfg,dir="out"){ const e=EASES[cfg.motion.ease]||"expo"; if (e==="back") return `back.${dir}(1.6)`; if (e==="elastic") return dir==="out"?"elastic.out(1,.55)":"power3.in"; return `${e}.${dir}`; }
@@ -349,6 +354,8 @@ function sepEl(style){
   else s.innerHTML="<i></i>";
   return s;
 }
+/** A caption for a picture or video, or null when captions are hidden for it. */
+const captionFor=(cfg,mid,items,style)=>captionShown(cfg,mid)?captionEl(items,style):null;
 function captionEl(items,style="dots3"){
   const f=h("figcaption",{class:"cap"});
   (items||[]).filter(Boolean).forEach((t,i)=>{ if (i){ const s=sepEl(style==="none"?"dots3":style); if (s) f.append(s); } f.append(h("span",{text:t})); });
@@ -557,7 +564,7 @@ function renderProse(cfg,text){
   String(text||"").replace(/\r/g,"").split(/\n{2,}/).forEach(block=>{
     const b=block.trim(); if (!b) return;
     const media=/^\[\[([\w-]+)(?:\|([^\]]*))?\]\]$/.exec(b);
-    if (media){ const fig=h("figure",{},mediaBox(cfg,media[1],{ratio:16/9,res:1280})); if (media[2]) fig.append(h("figcaption",{class:"mono",text:media[2]})); out.append(fig); return; }
+    if (media){ const fig=h("figure",{},mediaBox(cfg,media[1],{ratio:16/9,res:1280})); if (media[2]&&captionShown(cfg,media[1])) fig.append(h("figcaption",{class:"mono",text:media[2]})); out.append(fig); return; }
     const head=/^(#{2,3}) (.+)$/.exec(b);
     if (head){ out.append(h(head[1].length===2?"h2":"h3",{html:inlineMd(head[2])})); return; }
     const lines=b.split("\n");
@@ -570,4 +577,4 @@ function renderProse(cfg,text){
 const fmtDate=d=>{ const t=Date.parse(d); return isNaN(t)?"":new Date(t).toLocaleDateString(LANG.cur==="ar"?"ar-u-nu-latn":"en-GB",{day:"numeric",month:"short",year:"numeric"}); };
 const categoryLabel=(cfg,id)=>plain(((cfg.categories||[]).find(c=>c.id===id)||{}).label)||"";
 
-export { LOGO_PLACES, SILVER_PRESETS, LOGO_DEFAULTS, cleanLogoSvg, svgDataUrl, versionUrl, logoVersionUrl, silverCss, logoFor, logoHtml, logoNode, siteMode, setSiteMode, storedMode, deviceMode, lightLogoUrl, BUILTIN_LOGO_COLOUR, loadFonts, sectionVars, modalVars, modalLook, flowBlock, noteIn, hexOk, accentVars, headerVars, flowColors, flowAnim, slideLook, setVar, ui, LANGS, LANG, isTx, txt, plain, siteLangs, pickLang, setLang, setDocLang, localize, NUM, pn, TIMING_PARTS, cue, BUILTIN_LOGO_WHITE, brandLogoUrl, libPathOk, libraryUrl, inlineMd, renderProse, fmtDate, categoryLabel, $, $$, pad, clone, uid, esc, reduce, h, ARROW_SVG, svgEl, SVG_TAGS, SVG_ATTRS, sanitizeSvg, iconSvg, hexRgb, rgba, applyTheme, EASES, ease, ioEase, sceneCache, sceneCanvas, mediaItem, mediaUrl, mediaNode, SHOWN, isMoving, mediaBox, OV_BLENDS, overlayFor, overlayCss, overlayEl, sepEl, captionEl, PRESETS, TO, presetTween, flowItemEl, renderFlow, animateFlow, runAction, buttonEl, eyebrowEl, emphasize, splitTitle, revealTitle };
+export { LOGO_PLACES, SILVER_PRESETS, LOGO_DEFAULTS, cleanLogoSvg, svgDataUrl, versionUrl, logoVersionUrl, silverCss, logoFor, logoHtml, logoNode, siteMode, setSiteMode, storedMode, deviceMode, lightLogoUrl, BUILTIN_LOGO_COLOUR, loadFonts, sectionVars, modalVars, modalLook, flowBlock, noteIn, hexOk, accentVars, headerVars, flowColors, flowAnim, slideLook, setVar, ui, LANGS, LANG, isTx, txt, plain, siteLangs, pickLang, setLang, setDocLang, localize, NUM, pn, TIMING_PARTS, cue, BUILTIN_LOGO_WHITE, brandLogoUrl, libPathOk, libraryUrl, inlineMd, renderProse, fmtDate, categoryLabel, $, $$, pad, clone, uid, esc, reduce, h, ARROW_SVG, svgEl, SVG_TAGS, SVG_ATTRS, sanitizeSvg, iconSvg, hexRgb, rgba, applyTheme, EASES, ease, ioEase, sceneCache, sceneCanvas, mediaItem, mediaUrl, mediaNode, SHOWN, isMoving, mediaBox, OV_BLENDS, overlayFor, overlayCss, overlayEl, sepEl, captionEl, captionShown, captionFor, PRESETS, TO, presetTween, flowItemEl, renderFlow, animateFlow, runAction, buttonEl, eyebrowEl, emphasize, splitTitle, revealTitle };

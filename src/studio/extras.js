@@ -1,6 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { $, $$, h, esc, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, mediaBox, mediaItem, mediaUrl, overlayEl } from './core';
+import { $, $$, h, esc, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, captionFor, mediaBox, mediaItem, mediaUrl, overlayEl } from './core';
 import { SHAPES } from './motionfx';
 import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone } from './itemlook';
 
@@ -14,7 +14,8 @@ import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone } from './itemlook';
    Two section types live here too: "Photo only" (mask shapes, opacity, filters) and "Logo".
    Every choice left empty follows Design → Global style → Headings, icons and cards (cfg.motion.deco). */
 
-const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", iconAnim:"pop", iconSize:.9, ...ITEM_LOOK_DEFAULTS };
+const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
+const ICON_POS=["before","after","above","below"];
 const decoFor=cfg=>({...DECO_DEFAULTS,...((cfg&&cfg.motion&&cfg.motion.deco)||{})});
 const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?glob:own;
 
@@ -57,10 +58,12 @@ const arrive=(el,delay=0)=>{ if (delay) el.style.setProperty("--fx-delay",(+dela
 function iconSpec(cfg,o,base={},asItem=false){
   const D=decoFor(cfg), id=o&&o.headIcon; if (!id) return null;
   const svg=iconSvg(cfg,id); if (!svg) return null;
-  const sz=asItem?itemIconSize(D,base,o):{ size:Math.max(.2,Math.min(8,+pick(o.headIconSize,pick(base.headIconSize,D.iconSize))||.9)), phone:titleIconPhone(o,base) };
-  return { svg, pos:["before","after","above"].includes(o.headIconPos)?o.headIconPos:(base.headIconPos||"before"),
+  /* section titles and carousel slides end at the global title icon settings (Global style → Titles and title icons: iconSize, iconPhone, iconPos, iconColor) */
+  const sz=asItem?itemIconSize(D,base,o):{ size:Math.max(.2,Math.min(8,+pick(o.headIconSize,pick(base.headIconSize,D.iconSize))||.9)), phone:titleIconPhone(o,base)??titleIconPhone(D.iconPhone!==""&&D.iconPhone!=null?{headIconPhone:D.iconPhone}:null,null) };
+  const pos=[o.headIconPos,base.headIconPos,asItem?"before":D.iconPos].find(p=>ICON_POS.includes(p))||"before";
+  return { svg, pos,
     size:sz.size, phone:sz.phone,
-    color:hexOk(o.headIconColor)?o.headIconColor:(hexOk(base.headIconColor)?base.headIconColor:""),
+    color:hexOk(o.headIconColor)?o.headIconColor:(hexOk(base.headIconColor)?base.headIconColor:(!asItem&&hexOk(D.iconColor)?D.iconColor:"")),
     anim:pick(o.headIconAnim,pick(base.headIconAnim,D.iconAnim)) };
 }
 let RO=null;
@@ -79,7 +82,7 @@ function iconHolder(head){
     head.replaceWith(wrap); wrap.append(ic,head); measure(wrap,head); };
   return { set(spec){
     if (!spec){ if (wrap) wrap.classList.add("hi-off"); return; }
-    ensure(); wrap.classList.remove("hi-off","hi-before","hi-after","hi-above"); wrap.classList.add("hi-"+spec.pos);
+    ensure(); wrap.classList.remove("hi-off","hi-before","hi-after","hi-above","hi-below"); wrap.classList.add("hi-"+spec.pos);
     wrap.style.setProperty("--hi-s",String(spec.size)); if (spec.phone) wrap.style.setProperty("--hi-sp",String(spec.phone)); else wrap.style.removeProperty("--hi-sp"); if (spec.color) wrap.style.setProperty("--hi-c",spec.color); else wrap.style.removeProperty("--hi-c");
     const fresh=ic.cloneNode(false); fresh.innerHTML=spec.svg; ic.replaceWith(fresh); ic=fresh;
     if (spec.anim==="draw") $$("path,circle,line,polyline,polygon,rect,ellipse",ic).forEach(n=>n.setAttribute("pathLength","1"));
@@ -219,7 +222,7 @@ function photoSection(cfg,sec){
   if (filt) frame.style.setProperty("--ph-filter",filt);
   frame.style.opacity=String(op);
   box.append(frame);
-  const cap=(sec.caption||[]).length?captionEl(sec.caption):null;
+  const cap=(sec.caption||[]).length?captionFor(cfg,id,sec.caption):null;
   const s=h("section",{class:"sec photo-sec"+(width==="full"?" photo-full":"")},width==="full"?h("div",{class:"photo-bleed"},box,cap?h("div",{class:"wrap"},cap):null):h("div",{class:"wrap"},box,cap));
   if (+sec.parallax>0 && !reduce) s._after=()=>{ const n=frame.querySelector(".ph > img,.ph > canvas,.ph > video,.photo-word span"); if (!n||!ScrollTrigger) return; const amt=Math.min(30,+sec.parallax);
     gsap.set(n,{scale:1+amt/60}); gsap.fromTo(n,{yPercent:-amt/2},{yPercent:amt/2,ease:"none",scrollTrigger:{trigger:s,start:"top bottom",end:"bottom top",scrub:true}}); };

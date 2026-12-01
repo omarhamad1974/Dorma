@@ -243,7 +243,7 @@ bullets([
 sec("Icon, text, logo and button")
 fig("12-extras", "Icon, text, logo and button: the extras every section has.", ["Open <b>Icon, text, logo and button</b>."])
 bullets([
-  "<b>Icon by the title</b>: pick an icon, then Before, After or Above the title, its size (1 = as tall as the title), colour and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages \"before\" is on the right.",
+  "<b>Icon by the title</b>: pick an icon, then Before, After, Above or Below the title, its size (1 = as tall as the title), colour and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages \"before\" is on the right.",
   "Cards, accordion rows, chapters, linked items, catalog items and slides each have their own <b>Icon by the title</b>, <b>Icon position</b>, <b>Icon size</b>, <b>Icon size on phones</b> and <b>Icon colour</b> (open the item). Empty follows the section, then Global style.",
   "<b>Icons and pictures on the items</b>: <b>Item icon size</b> (and on phones) for every item in the section at once.",
   "<b>Hide parts</b>: Hide the subtitle, Hide the title, Hide the text. Hidden text stays saved, so switching it off brings it back.",
@@ -251,7 +251,10 @@ bullets([
   "<b>Button (call to action)</b>: optional line above it, size (Small to Extra large), style (Site button, Solid accent, Outline, Glowing ring, Text with an arrow), place, alignment, entrance, movement and delay.",
   "<b>Heading style and cards</b>: Gradient, Shimmer, Glow, Outline letters, Marker highlight, Underline draws in, CMYK print offset; how the heading arrives; and what cards do under the pointer (Lift, Glow, 3D tilt, Picture zooms, Accent border, Light sweeps across).",
 ])
-tip("The defaults for the whole site are under <b>Design → Global style → Headings, icons and cards</b>. Carousels have the same options under <b>Content → Carousels → Icon, logo, button and title style</b>.")
+fig("113-section-icon", "A section's icon: position and size. <b>Global (…)</b> follows Design → Global style → Titles and title icons.", [
+  "<b>Position</b>: Global, Before, After, Above or Below the title.",
+  "<b>Size compared with the title</b>: empty follows the global size."], w=85)
+tip("The icon's size, position and colour for the whole site are under <b>Design → Global style → Titles and title icons</b>; heading styles, icon animation and card hover under <b>Headings, icons and cards</b>. Carousels have the same options under <b>Content → Carousels → Icon, logo, button and title style</b>.")
 sec("A picture on each service")
 where("Content → Pages → a Division section (the service lists) → open an item")
 fig("p-svc-item", "A linked item (one service) with its picture, place, size and colour filter.", w=80)
@@ -286,10 +289,11 @@ steps([
 bullets([
   "<b>Seconds on screen has no maximum</b>, so a slide can act like a page. Or turn on <b>Stay on this slide until the visitor moves on</b>.",
   "<b>Move to next slide automatically</b> can be turned off per carousel.",
-  "Each slide can have its own colours and image filter (set <i>This slide's colours and filter</i> to Custom), and its own timing.",
+  "Each slide can have its own colours, title font, size and weight, and image filter (set <i>This slide's colours, title and filter</i> to Custom), and its own timing. The carousel has the same under <i>Colours, title and filter for this carousel</i>.",
   "Default timing: title at 0 s, paragraph at 0.5 s, flow at 1.5 s, flow items 0.2 s apart (<b>Gap between flow items</b>).",
-  "Transition, seconds per slide, slow zoom and slide colours for every carousel are under <b>Design → Global style → Every carousel and slide</b>.",
+  "Transition, seconds per slide, slow zoom and slide colours for every carousel are under <b>Design → Global style → Every carousel and slide</b>. The title's font, size, weight and colour for every carousel are in <b>Titles and title icons</b>.",
 ])
+fig("114-carousel-title", "A carousel's own title font and weight (Colours, title and filter → Custom).", ["<b>Title font</b>", "<b>Title weight</b>"], w=85)
 fig("14-carousels", "Image filter for every carousel, with Dorma presets.")
 tip("Flows never move slides. Each slide tells its own story. <b>Replay the flow animation on every slide</b> replays it even when slides share a flow.")
 
@@ -568,7 +572,7 @@ sec("Text and icon colours")
 where("Design → Global style → Text and icons")
 fig("p-text-icons", "Text and icons for the whole site.", w=90)
 bullets([
-  "For the whole site: <b>Headings and titles</b>, <b>Subtitles</b> (the small line above titles), <b>Paragraph text</b> and <b>Icons</b> (title icons, card and service icons, and the icons on flow buttons), plus the sizes of headings, short paragraphs and body text. Empty colours keep the designed look.",
+  "For the whole site: <b>Subtitles</b> (the small line above titles), <b>Paragraph text</b> and <b>Icons</b> (title icons, card and service icons, and the icons on flow buttons), plus the sizes of short paragraphs and body text. Empty colours keep the designed look. Title fonts, sizes, weights and colours are in <b>Titles and title icons</b> (next).",
   "<b>A page</b> can use its own: <b>Pages → the page → Text and icons on this page → Custom</b>.",
   "<b>A modal</b> can use its own: <b>Modals → Look → Custom</b>.",
   "<b>A section</b> can use its own: <b>More options → Look → Custom</b>. Its icon colour is <b>Icon, text, logo and button → Colour</b>, which colours every icon in that section.",
@@ -576,6 +580,29 @@ bullets([
 ])
 tip("The nearest one wins: <b>item → section → page or modal → global</b>. <b>Make every page use the global text and icons</b> switches all pages back without losing their values.")
 fig("p-modal-look", "A modal's own text and icon colours (Modals → Look → Custom).", w=70)
+sec("Titles and title icons")
+where("Design → Global style → Titles and title icons")
+fig("110-titles-card", "One place for carousel titles, section titles and the icon by a title.", [
+  "<b>Carousel and hero titles</b>: font, size, weight and colour.",
+  "<b>Section titles</b>: font, size, weight and colour.",
+  "<b>Icon by a title</b>: size compared with the title, position and colour."], w=90)
+bullets([
+  "<b>Carousel and hero titles</b>: the big titles on carousel slides and heroes. <b>Font</b> (empty = the Headings font from Colours and type), <b>Size</b> (1 = as designed), <b>Weight</b> (Light to Extra bold; empty = same as section titles) and <b>Colour</b>.",
+  "<b>Section titles</b>: the title of every other section. <b>Font</b>, <b>Size</b>, <b>Weight</b> and <b>Colour</b>. The weight and colour also apply to card and modal titles.",
+  "<b>Icon by a title</b>: for the icon a section or carousel slide shows by its title. <b>Size compared with the title</b> (1 = as tall as the title, 0.5 = half), <b>Position</b> (Before, After, Above or Below the title), <b>Colour</b> (empty = the Icons colour), and under Advanced the <b>Size on phones</b>.",
+  "<b>A carousel or one slide</b> can use its own title font, size and weight: <b>Content → Carousels → Colours, title and filter for this carousel → Custom</b> (a slide: <b>This slide's colours, title and filter</b>).",
+  "<b>A section</b> can use its own title font, weight, size and colour: <b>More options → Look → Custom</b>. Its icon's size, position and colour are under <b>Icon, text, logo and button</b>; left empty, they follow these global settings.",
+])
+fig("116-site-icon-below", "On the site: a section title with its icon below it, in Semibold.", w=80)
+tip("The nearest one wins: <b>slide → carousel → global</b> for carousel titles, and <b>section → global</b> for section titles and their icons.")
+sec("Captions")
+where("Design → Global style → Captions")
+fig("111-captions-card", "Show or hide the caption with every picture and video.", ["<b>Captions with pictures and videos</b>: Show or Hide."], w=80)
+bullets([
+  "Hides (or shows) the short line under pictures and videos everywhere: chapters, wide banners, Photo only, Image and text, photo grids, the enlarged photo, modals and pictures in blog posts. The words stay saved, so you can show them again.",
+  "<b>One picture or video</b> can choose its own: <b>Library → the item → Caption on the site</b>: <b>Site default</b>, <b>Always show</b> or <b>Always hide</b>.",
+  "A section's <b>Hide the subtitle</b> still hides a banner's or Photo only's caption, and a photo grid's own <b>Captions</b> setting (On hover, Under each photo, None) still applies.",
+])
 sec("Image colour overlays")
 fig("25-imagefilter", "Image filter: a colour or gradient over every picture, with Dorma presets.")
 bullets([
@@ -678,9 +705,11 @@ bullets([
 ])
 sec("Editing one picture")
 fig("27-libitem", "Click a picture to edit it.")
+fig("112-library-caption", "Caption on the site: this item's own choice.", ["<b>Caption on the site</b>"], w=80)
 bullets([
   "<b>Name</b>, <b>category</b> (required), <b>tags</b>, and the <b>focus point</b> and crop zoom (what stays in view when the picture is cropped).",
   "<b>SEO</b>: a readable file name (<b>Rename file</b>; GitHub files are copied to Supabase under the new name), and alt text, title, caption and description in English and Arabic. The AI can <b>describe the picture</b> for you.",
+  "<b>Caption on the site</b>: Site default, Always show or Always hide, for this picture or video only (the site default is in Design → Global style → Captions).",
   "<b>Colour overlay</b> for this picture only.",
   "<b>Used in</b> lists every place on the site that shows it. <b>Hide from library</b> or <b>Delete</b>.",
 ])
@@ -1105,6 +1134,7 @@ table([
   ["Flows", "Global style → Every flow, or Flows → Animation and timing: Rise, Fade, Scale, Blur, Slide, Flip, Pop, None; duration, gap, start delay. Each item can animate on its own."],
   ["Buttons", "Animation → Button glow (0 = off)."],
   ["Sections on scroll", "Global style → Section entrance and exit, or a section's More options → Animation. Entrance: Rise, Fade, Scale up, Zoom in, Blur, Slide, Tilt, Skew, Wipe, Circle opens, Open from the centre, Each part in turn. Exit: Fade, Shrink, Blur, Parallax, Darken, Fold back, Slide away."],
+  ["Titles and title icons", "Global style → Titles and title icons (font, size, weight, colour; icon size, position, colour), or a carousel's, slide's or section's own."],
   ["Headings, icons, logo, buttons", "Global style → Headings, icons and cards, or a section's Icon, text, logo and button. Heading styles and entrances, icon animations, logo and button entrances and movements, card hover."],
   ["Pictures", "Global style → Pictures: masks, reveals and hover. Reveal as it scrolls in (Wipe, Circle, Curtain, Blinds, Tiles, CMYK print pass…), a shape kept on the picture, and pointer effects."],
   ["Colour filters", "Global style → Image filter; override per Library item, carousel or slide."],

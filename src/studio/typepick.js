@@ -324,7 +324,8 @@ const ICON_G=`<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 3
 const icoPart=(style="",x=46,y=24,s=28)=>part("tp-ico",`left:${x/1.2}%;top:${y/.8}%;width:${s/1.2}%;height:${s/.8}%;${style}`,ICON_G);
 const ICONPOS={ before:svg(`<g transform="translate(12 28) scale(1)">${ICON_G.replace('width="100%" height="100%"','width="22" height="22"')}</g>`+T(40,34,64,9)+L(40,52,48)),
   after:svg(T(12,34,64,9)+`<g transform="translate(82 28)">${ICON_G.replace('width="100%" height="100%"','width="22" height="22"')}</g>`+L(12,52,48)),
-  above:svg(`<g transform="translate(12 10)">${ICON_G.replace('width="100%" height="100%"','width="22" height="22"')}</g>`+T(12,40,70,9)+L(12,58,50)) };
+  above:svg(`<g transform="translate(12 10)">${ICON_G.replace('width="100%" height="100%"','width="22" height="22"')}</g>`+T(12,40,70,9)+L(12,58,50)),
+  below:svg(T(12,14,70,9)+`<g transform="translate(12 30)">${ICON_G.replace('width="100%" height="100%"','width="22" height="22"')}</g>`+L(12,64,50)) };
 const ICONANIM={ pop:"pop", spin:"spinIn", rise:"rise", float:"~lFloat", pulse:"~lPulse", glow:"~lGlow", swing:"~lSwing" };
 function iconAnim(v){ if (v==="draw") return thumb(part("tp-ico tp-ico-draw","left:38%;top:24%;width:24%;height:40%",ICON_G.replace('stroke-width="1.8"',`stroke-width="1.8" stroke-dasharray="120" style="${anim("draw")}"`)));
   const p=ICONANIM[v]; if (!p) return null; return thumb(part("tp-ico","left:38%;top:24%;width:24%;height:40%;"+(p[0]==="~"?anim(p.slice(1),"loop"):anim(p)),ICON_G)); }

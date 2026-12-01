@@ -28,7 +28,7 @@ export function textVarsFor(o) {
     '--icon-c': hexOk(o.icon) ? o.icon : null,
     '--ts-h': clamp(hs), '--ts-title': clamp(hs), '--md-ts': clamp(hs),
     '--ts-sub': clamp(ss), '--ts-body': clamp(bs), '--ts-label': clamp(ls),
-    '--display': fontStack(o.headingFont), '--body': fontStack(o.bodyFont),
+    '--display': fontStack(o.headingFont), '--head-font': fontStack(o.headingFont), '--body': fontStack(o.bodyFont),
   };
 }
 /** Classes that switch on the colour rules for subtitles and text (their designed colours differ by element, so they only change when set). */
@@ -59,4 +59,23 @@ export function countTextOwn(cfg) {
   const pages = ((cfg && cfg.pages) || []).filter(p => pageText(p)).length;
   const modals = ((cfg && cfg.modals) || []).filter(m => m && m.look && m.look.custom && ['heading', 'sub', 'text', 'icon', 'titleSize', 'subSize', 'bodySize', 'labelSize', 'titleFont', 'bodyFont'].some(k => m.look[k] !== '' && m.look[k] != null)).length;
   return { pages, modals };
+}
+
+/* ================= CAPTIONS AND TITLES =================
+   Pure helpers for the caption switch and the carousel title look (the site uses them through core.js). */
+
+/** Whether the caption shows with one Library picture or video: its own choice (Library → Caption on the site: "show" or "hide"),
+    else the site default (Design → Global style → Captions: cfg.theme.captions "hide" hides them all). */
+export function captionShown(cfg, mid) {
+  const m = mid && cfg && Array.isArray(cfg.media) ? cfg.media.find(x => x && x.id === mid) : null, own = m && m.captionMode;
+  if (own === 'show') return true;
+  if (own === 'hide') return false;
+  return !(cfg && cfg.theme && cfg.theme.captions === 'hide');
+}
+/** A carousel title's own font, size and weight: the slide's (when its look is Custom), then the carousel's.
+    Empty values come back as "" / null, so the global title settings (Global style → Titles and title icons) show. */
+export function slideTitleLook(slideLook, carouselLook) {
+  const own = k => [slideLook, carouselLook].map(o => o && o[k]).find(v => v !== '' && v != null);
+  const f = own('titleFont'), s = num(own('titleSize')), w = num(own('titleWeight'));
+  return { titleFont: f && FONT_OK.test(f) ? f : '', titleSize: s == null ? null : Math.max(0.3, Math.min(3, s)), titleWeight: w == null ? null : Math.max(100, Math.min(900, w)) };
 }
