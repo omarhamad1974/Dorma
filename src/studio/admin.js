@@ -1596,6 +1596,23 @@ async function uploadPdfFile(f,name){
     toast(/mime|type.*not.*(allowed|supported)/i.test(msg)?"PDF uploads aren't switched on in storage yet. They start working once this update is live (it adds PDFs to the storage settings).":"Upload failed: "+(msg||"try again")); return null; }
 }
 
+/** Optimizes and uploads pictures straight into the Library (draft) from another tool, e.g. a price offer's items.
+    New items go into the Library's "new items" category, else the first category. Returns the new library items. */
+async function uploadImagesToLibrary(files){
+  const D=Store.draft, api=assetsApi||media(); if (!api){ toast("Sign in online to upload pictures."); return []; }
+  const cat=(NEWCAT.id&&D.categories.some(c=>c.id===NEWCAT.id))?NEWCAT.id:((D.categories||[])[0]||{}).id||"";
+  const out=[];
+  for (const f of files){ if (!/^image\//.test(f.type)){ toast(f.name+" isn't a picture."); continue; }
+    try { toast("Optimizing "+f.name); const o=await optimizeImage(f,D.uploads,{});
+      if (o.file.size>MAX_UPLOAD_BYTES){ toast(f.name+" is over the 25 MB limit."); continue; }
+      const label=prettyName(f.name), r=await api.upload(o.file,label);
+      const m={id:uid("m"),label,kind:"image",assetId:r.id,url:r.url,category:cat,tags:[],alt:"",bytes:o.file.size,added:new Date().toISOString()};
+      if (o.changed) m.origBytes=o.before; if (o.width){ m.w=o.width; m.h=o.height; }
+      D.media.push(m); out.push(m); scheduleSave(); updateTop(); toast("Uploaded "+f.name+" to the Library");
+    } catch(e){ toast("Upload failed: "+(e&&e.message||"try a smaller file")); } }
+  return out;
+}
+
 const PDF_READ=new Set(); // PDFs whose page count was looked up this visit
 function panelMedia(body){
   const D=Store.draft; D.libIgnore=Array.isArray(D.libIgnore)?D.libIgnore:[];
@@ -2177,4 +2194,4 @@ function sectionExtras(s){
   return box;
 }
 export { PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
-export { PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile };
+export { PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

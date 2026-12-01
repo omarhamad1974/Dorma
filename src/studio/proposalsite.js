@@ -7,7 +7,8 @@ import './proposals.css';
 import { $, h, mediaItem, mediaUrl, mediaNode, mediaBox, logoNode, ui, fmtDate, LANG, setDocLang, applyTheme, renderProse } from './core';
 import { Store, openProposal } from './store';
 import { Site, renderSite, SECTIONS, disposePage, closeModal } from './site';
-import { buildProposalSite, deviceOf, PR_WORDS, proposalPrint, inLang } from './proposals';
+import { buildProposalSite, deviceOf, PR_WORDS, proposalPrint, inLang, longDate } from './proposals';
+import { offerView } from './offer';
 import { refKind, pdfMeta, httpsOk, withCopies } from './proposalrefs';
 import { parseMediaLink, embedPoster, linkOk } from './libtools';
 import { clientToken, portalSite } from './clientsite';
@@ -212,6 +213,54 @@ function forMoney(cfg, sec) {
     h("a", { class: "btn primary pr-money-btn", href: sec.url, target: "_blank", rel: "noopener", text: (sec.open || "") + " ↗" }))));
 }
 
+/* ---------- price offer ----------
+   The items table: number, pictures (tap to see them large), description, quantity, unit price and total, in
+   alternating row colours; then the totals (before VAT, VAT, including VAT), the date and validity, payment terms and
+   notes. On phones each item becomes a card with its numbers in two short rows. */
+function priceTable(v, pics) {
+  const head = v.head, table = h("table", { class: "pr-ptable" + (v.hasPics ? " has-pics" : "") });
+  table.append(h("thead", {}, h("tr", {},
+    h("th", { class: "c-n", scope: "col", text: head.n }), v.hasPics ? h("th", { class: "c-pic", scope: "col", text: head.pic }) : null,
+    h("th", { class: "c-desc", scope: "col", text: head.desc }), h("th", { class: "c-qty num", scope: "col", text: head.qty }),
+    h("th", { class: "c-unit num", scope: "col", text: head.unit }), h("th", { class: "c-tot num", scope: "col", text: head.total }))));
+  const tb = h("tbody", {});
+  v.rows.forEach(r => tb.append(h("tr", {},
+    h("td", { class: "c-n", text: String(r.n) }),
+    v.hasPics ? h("td", { class: "c-pic" }, pics(r)) : null,
+    h("td", { class: "c-desc" }, ...String(r.desc || "").split(/\n+/).filter(Boolean).map((x, i) => h(i ? "span" : "b", { text: x }))),
+    h("td", { class: "c-qty num", "data-l": head.qty, text: r.qty }),
+    h("td", { class: "c-unit num", "data-l": head.unit, text: r.unit }),
+    h("td", { class: "c-tot num", "data-l": head.total, text: r.total }))));
+  table.append(tb);
+  return table;
+}
+function totalsBox(v) {
+  return h("dl", { class: "pr-ptotals" }, ...v.totals.map(t => h("div", { class: "t-" + t.key + (t.big ? " big" : "") }, h("dt", { text: t.label }), h("dd", { text: t.value }))));
+}
+function forPrice(cfg, sec) {
+  const lang = cfg.__lang || "en";
+  const v = offerView(sec.price, { date: sec.date, words: sec.words, lang, longDate });
+  if (!v) return h("section", { hidden: true });
+  const views = [];
+  const pics = r => { const box = h("span", { class: "pr-ppics" });
+    r.media.forEach((id, k) => { const m = mediaItem(cfg, id); if (!m || m.kind === "article" || m.kind === "pdf" || m.kind === "audio") return;
+      const url = mediaUrl(m), pv = url ? { title: r.desc.split("\n")[0] || "", sub: "", play: { type: m.kind === "video" ? "video" : "image", src: url, alt: m.alt || r.desc } } : null;
+      if (pv) views.push(pv);
+      box.append(h(pv ? "button" : "span", { type: pv ? "button" : null, class: "pr-ppic" + (k ? " more" : ""), "aria-label": pv ? (r.desc.split("\n")[0] || ui("Media")) + " " + (k + 1) : null, onclick: pv ? e => openViewer(views, views.indexOf(pv), e.currentTarget) : null },
+        m.kind === "video" ? h("span", { class: "pr-ref-icon", html: PLAY_SVG }) : mediaBox(cfg, m.id, { ratio: 1, res: 400 }))); });
+    return box; };
+  const w = h("div", { class: "wrap" });
+  w.append(h("div", { class: "head-row", "data-rv": "" }, h("h2", { class: "h2", text: v.title })));
+  if (v.intro) w.append(h("p", { class: "lede pr-refs-intro", "data-rv": "", text: v.intro }));
+  if (v.meta.length) w.append(h("ul", { class: "pr-pmeta", "data-rv": "" }, ...v.meta.map(m => h("li", { class: "m-" + m.key }, h("small", { text: m.label }), h("b", { text: m.value })))));
+  const card = h("div", { class: "pr-pcard", "data-rv": "" }, priceTable(v, pics),
+    h("div", { class: "pr-pfoot" }, v.pricesIn ? h("small", { class: "mono", text: v.pricesIn }) : h("span"), totalsBox(v)));
+  w.append(card);
+  const extra = [[v.termsTitle, v.terms, "terms"], [v.notesTitle, v.notes, "notes"]].filter(x => x[1]);
+  if (extra.length) w.append(h("div", { class: "pr-pextra", "data-rv": "" }, ...extra.map(([t, body, k]) => h("div", { class: "pr-pnote n-" + k }, h("h3", { text: t }), renderProse(cfg, body)))));
+  return h("section", { class: "sec pr-price" }, w);
+}
+
 /* Header band and footer line on every proposal page (called by renderSite). */
 function decorate(cfg, app) {
   const P = cfg.__proposal; if (!P) return;
@@ -235,7 +284,7 @@ function decorate(cfg, app) {
 /** Pages and posts that are not part of the proposal open on the full website in a new tab. */
 function openOnSite(hash) { const a = h("a", { href: fullSiteHref(hash), target: "_blank", rel: "noopener" }); document.body.append(a); a.click(); a.remove(); }
 /* Hooked into the site renderer on first use (not at load: the modules import each other). */
-function install() { if (SECTIONS.forCover) return; SECTIONS.forCover = forCover; SECTIONS.forBrief = forBrief; SECTIONS.forSign = forSign; SECTIONS.forRefs = forRefs; SECTIONS.forMoney = forMoney; Site.forDecorate = decorate; Site.forOpen = openOnSite; }
+function install() { if (SECTIONS.forCover) return; SECTIONS.forCover = forCover; SECTIONS.forBrief = forBrief; SECTIONS.forSign = forSign; SECTIONS.forRefs = forRefs; SECTIONS.forMoney = forMoney; SECTIONS.forPrice = forPrice; Site.forDecorate = decorate; Site.forOpen = openOnSite; }
 
 /* ---------- printable version (Save as PDF) ----------
    #for/<code>/pdf/en or /ar: a clean, white, A4 document made for the browser's Print → Save as PDF. A bar at the top
@@ -263,8 +312,9 @@ function renderPrint(cfg0, res, slug, want) {
       langs.length > 1 ? h("span", { class: "pp-langs", role: "group", "aria-label": "Language" }, ...langs.map(l => h("a", { href: "#for/" + slug + "/pdf/" + l, class: l === lang ? "on" : "", "aria-current": l === lang ? "true" : null, text: l === "ar" ? "العربية" : "English" }))) : null,
       h("button", { class: "pp-print", type: "button", text: W("pdf"), onclick: () => print() })),
     h("p", { class: "pp-tip", text: ar ? "في نافذة الطباعة اختر «حفظ كملف PDF» كوجهة." : "In the print window, choose “Save as PDF” as the destination." }));
-  const doc = h("article", { class: "pp-doc", lang, dir: P.dir });
-  const coverImg = img(P.cover, "pp-cover-img");
+  const compact = !!(P.price && !P.services.length); // a quick price offer: one flowing document, no full-page cover
+  const doc = h("article", { class: "pp-doc" + (compact ? " pp-compact" : ""), lang, dir: P.dir });
+  const coverImg = compact ? null : img(P.cover, "pp-cover-img");
   doc.append(h("section", { class: "pp-cover" },
     h("div", { class: "pr-lockup pp-lockup" }, logoNode(cfg, "header", "light", { alt: P.brand, cls: "pr-dorma" }), h("span", { class: "pr-x", "aria-hidden": "true", text: "×" }), clientLogo(cfg, P.client, "pr-client")),
     P.client.name ? h("p", { class: "pp-eyebrow", text: P.forWord }) : h("p", { class: "pp-eyebrow", text: P.preparedFor }),
@@ -279,6 +329,7 @@ function renderPrint(cfg0, res, slug, want) {
     if (P.sign && P.sign.place === "brief") { const sg = signEl(); if (sg) b.append(sg); }
     doc.append(b);
   }
+  if (P.price && compact) doc.append(printPrice(cfg, P.price, img));
   if (P.services.length) {
     doc.append(h("section", { class: "pp-toc" }, h("h2", { text: P.servicesTitle }),
       h("ol", {}, ...P.services.map(s => h("li", {}, h("b", { text: s.title }), s.summary ? h("span", { text: s.summary }) : null)))));
@@ -301,6 +352,7 @@ function renderPrint(cfg0, res, slug, want) {
     doc.append(h("section", { class: "pp-work" }, h("h2", { text: P.workTitle }),
       h("div", { class: "pp-work-grid" }, ...P.work.map(w => h("figure", {}, img(w.media, "", w.title), w.title || w.text ? h("figcaption", {}, w.title ? h("b", { text: w.title }) : null, w.text ? h("span", { text: w.text }) : null) : null)))));
   }
+  if (P.price && !compact) doc.append(printPrice(cfg, P.price, img));
   P.refs.forEach(r => {
     const sec = h("section", { class: "pp-refs" + (r.heading ? "" : " pp-cont") }, r.heading ? h("h2", { text: r.heading }) : null, r.intro ? h("p", { class: "pp-lede", text: r.intro }) : null);
     const pics = r.items.filter(x => x.kind === "image" || x.kind === "video"), files = r.items.filter(x => x.kind !== "image" && x.kind !== "video");
@@ -319,6 +371,18 @@ function renderPrint(cfg0, res, slug, want) {
     P.email ? h("p", {}, h("a", { href: "mailto:" + P.email, text: P.email })) : null,
     h("p", {}, h("a", { href: site + "#for/" + slug, text: (site + "#for/" + slug).replace(/^https?:\/\//, "") }))));
   app.append(h("div", { class: "pp" }, bar, doc));
+}
+
+/** The price table on paper: striped rows that print in colour, a header row repeated on each page, rows never cut in two. */
+function printPrice(cfg, v, img) {
+  const sec = h("section", { class: "pp-price" }, h("h2", { text: v.title }));
+  if (v.intro) sec.append(h("p", { class: "pp-lede", text: v.intro }));
+  if (v.meta.length) sec.append(h("ul", { class: "pp-pmeta" }, ...v.meta.map(m => h("li", {}, h("small", { text: m.label }), h("b", { text: m.value })))));
+  sec.append(priceTable(v, r => h("span", { class: "pr-ppics" }, ...r.media.slice(0, 3).map(id => img(id, "pp-ppic")).filter(Boolean))));
+  sec.append(h("div", { class: "pr-pfoot" }, v.pricesIn ? h("small", { class: "pp-meta", text: v.pricesIn }) : h("span"), totalsBox(v)));
+  [[v.termsTitle, v.terms], [v.notesTitle, v.notes]].filter(x => x[1]).forEach(([t, body]) =>
+    sec.append(h("div", { class: "pp-pnote" }, h("h3", { text: t }), ...String(stripLinks(body)).split(/\n{2,}/).filter(Boolean).map(x => h("p", { text: x })))));
+  return sec;
 }
 
 /** The address a printed reference points to (PDFs, articles, linked videos). */

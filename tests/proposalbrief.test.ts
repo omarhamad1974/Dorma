@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { offerKitDefaults } from '../src/studio/offer';
 import { normalize } from '../src/studio/data';
 import { buildProposalSite, normalizeProposal, normalizeKit, kitDefaults, fillPlaceholders, placeholderValues, briefText, unknownPlaceholders, signature, applyKit, longDate, joinList, proposalDefaults, proposalPrint } from '../src/studio/proposals';
 
@@ -53,7 +54,7 @@ describe('proposal brief templates and signature', () => {
     expect(d.briefTemplate).toBe('tpl-standard');
     expect(d.sign).toMatchObject({ show: true, name: { en: 'Omar', ar: 'عمر' }, company: 'production' });
     expect(normalizeKit({ templates: [{ id: 'a', name: 'A', body: 'Hi' }, { name: 'no id' }], company: 'x' }))
-      .toEqual({ templates: [{ id: 'a', name: 'A', body: { en: 'Hi', ar: '' } }], defaultTemplate: 'tpl-standard', sender: { en: '', ar: '' }, company: 'advertising', place: 'end', refGroups: [] });
+      .toEqual({ templates: [{ id: 'a', name: 'A', body: { en: 'Hi', ar: '' } }], defaultTemplate: 'tpl-standard', sender: { en: '', ar: '' }, company: 'advertising', place: 'end', refGroups: [], offer: offerKitDefaults() });
     expect(normalize(null).proposalKit.templates.length).toBeGreaterThan(0);
   });
 

@@ -8,6 +8,7 @@ import these helpers. */
 
 import { expandBlocks } from './blocks';
 import { normalizeBlocks, normalizeGroups, normalizeFinancial, refSections, withCopies, refKind, pdfMeta, isPdf } from './proposalrefs';
+import { OFFER_WORDS, offerDefaults, normalizeOffer, offerView, offerMedia, normalizeOfferKit, offerKitDefaults } from './offer';
 
 const T = (en = "", ar = "") => ({ en, ar });
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -62,7 +63,7 @@ const STARTER_TEMPLATES = [
       "عزيزنا [اسم العميل]،\n\nكما وعدناكم، هذا عرضنا لـ[الخدمات]، أُعدّ بتاريخ [التاريخ]. نتطلع إلى التواصل معكم.") }
 ];
 function kitDefaults() {
-  return { templates: JSON.parse(JSON.stringify(STARTER_TEMPLATES)), defaultTemplate: "tpl-standard", sender: T(), company: "advertising", place: "end", refGroups: [] };
+  return { templates: JSON.parse(JSON.stringify(STARTER_TEMPLATES)), defaultTemplate: "tpl-standard", sender: T(), company: "advertising", place: "end", refGroups: [], offer: offerKitDefaults() };
 }
 /** The studio's saved templates and signature defaults, with anything missing filled in. */
 function normalizeKit(k) {
@@ -71,7 +72,7 @@ function normalizeKit(k) {
     .map(t => ({ id: t.id, name: typeof t.name === "string" ? t.name : "", body: txOf(t.body) })) : base.templates;
   return { templates, defaultTemplate: typeof src.defaultTemplate === "string" ? src.defaultTemplate : base.defaultTemplate,
     sender: src.sender == null ? base.sender : txOf(src.sender), company: COMPANY_KEYS.includes(src.company) ? src.company : base.company,
-    place: src.place === "brief" ? "brief" : "end", refGroups: normalizeGroups(src.refGroups) };
+    place: src.place === "brief" ? "brief" : "end", refGroups: normalizeGroups(src.refGroups), offer: normalizeOfferKit(src.offer) };
 }
 
 const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -146,6 +147,7 @@ function proposalDefaults(today = "") {
     refs: [],            // reference groups shown to this client: [{ id, from, titleMode own|general, title, intro, items }]
     lib: [],             // small copies of the library items the references use (see libCopies)
     financial: normalizeFinancial(null), // optional financial proposal PDF { url, path, name, bytes, pages, title, note, header }
+    price: offerDefaults(), // optional price table (quotation): items, VAT, validity, terms and notes (see offer.js)
     contact: { label: { ...PR_WORDS.quote }, action: { type: "modal", target: "md-quote" } },
     closing: T(),        // title of the last band; empty = "Let's talk about your project"
     words: {},           // per-proposal changes to PR_WORDS (e.g. a different "Prepared for")
@@ -176,10 +178,11 @@ function normalizeProposal(d, today = "") {
   out.refs = normalizeBlocks(src.refs);
   out.lib = (Array.isArray(src.lib) ? src.lib : []).filter(m => isObj(m) && typeof m.id === "string" && m.id);
   out.financial = normalizeFinancial(src.financial);
+  out.price = normalizeOffer(src.price);
   const ct = isObj(src.contact) ? src.contact : {};
   out.contact = { label: ct.label == null ? { ...PR_WORDS.quote } : txOf(ct.label), action: isObj(ct.action) ? { type: String(ct.action.type || "none"), target: String(ct.action.target || ""), ...(ct.action.section ? { section: String(ct.action.section) } : {}) } : { type: "modal", target: "md-quote" } };
   const wd = isObj(src.words) ? src.words : {};
-  out.words = Object.fromEntries(Object.keys(PR_WORDS).filter(k => wd[k] != null).map(k => [k, txOf(wd[k])]));
+  out.words = Object.fromEntries([...Object.keys(PR_WORDS), ...Object.keys(OFFER_WORDS)].filter(k => wd[k] != null).map(k => [k, txOf(wd[k])]));
   out.langs = ["site", "en", "ar", "both"].includes(src.langs) ? src.langs : "site";
   out.defaultLang = ["site", "en", "ar"].includes(src.defaultLang) ? src.defaultLang : "site";
   out.internal = typeof src.internal === "string" ? src.internal : "";
@@ -248,6 +251,7 @@ function preparedFor(data) {
 function proposalTitle(data) {
   const t = data.title;
   if (t.en || t.ar) return t;
+  if (data.kind === "offer") return T("Our price offer for you", "عرض السعر المقدَّم لكم");
   return T("Our proposal for you", "عرضنا المقدَّم لكم"); // the client's name is shown large just above it
 }
 
@@ -279,13 +283,17 @@ function buildProposalSite(liveCfg, rawData, slug) {
   const refSecs = refSections(data.refs, word(data, "refs"), media).map((r, i) => ({ id: "pr-refs-" + (i + 1), type: "forRefs", anchor: i ? "" : "references",
     title: r.heading || "", intro: r.intro, items: r.items, words: { openPdf: word(data, "openPdf"), watch: word(data, "watch") } }));
   const money = financialOf(data);
+  const priceSec = data.price.on ? [{ id: "pr-price", type: "forPrice", anchor: "price", price: data.price, date: data.date, words: data.words }] : [];
+  const priceFirst = data.kind === "offer";
   const overview = { id: base, title: word(data, "overview"), nav: true, layout: "cinematic", isProposal: true, sections: [
     { id: "pr-cover", type: "forCover", num: "", eyebrow: hasName ? word(data, "preparedFor") : "", clientName: data.client.name, title: proposalTitle(data), lede: "", media: cover, height: "tall", flowId: "",
       button: contact || { label: "", action: { type: "none", target: "" } }, client: data.client, date: data.date },
     ...((brief.en || brief.ar) ? [{ id: "pr-brief", type: "forBrief", anchor: "brief", text: brief, sign: sign && sign.place === "brief" ? signSec : null }] : []),
+    ...(priceFirst ? priceSec : []),
     ...(items.length ? [{ id: "pr-services", type: "division", anchor: "services", num: "", eyebrow: word(data, "services"), title: "", text: "", media: "", items }] : []),
     ...refSecs,
     ...(workItems.length ? [{ id: "pr-work", type: "grid", anchor: "work", title: word(data, "work"), filters: false, items: workItems }] : []),
+    ...(priceFirst ? [] : priceSec),
     ...(money ? [{ id: "pr-money", type: "forMoney", anchor: "financial", ...money, open: word(data, "openPdf") }] : []),
     ...(sign && (sign.place === "end" || !(brief.en || brief.ar)) ? [{ id: "pr-sign", type: "forSign", sign: signSec }] : []),
     ...(contact ? [{ id: "pr-cta", type: "cta", title: (data.closing.en || data.closing.ar) ? data.closing : word(data, "closing"), button: contact, bgfx: { type: "goo" } }] : [])
@@ -328,7 +336,7 @@ function idsIn(v, out = new Set()) {
 function freezeSnapshot(cfg, rawData, at = new Date().toISOString()) {
   const data = normalizeProposal(rawData);
   const pages = data.services.map(s => (cfg.pages || []).find(p => p.id === s.page)).filter(Boolean);
-  const want = idsIn([pages, data.cover, data.client.logo, data.work, data.contact, data.refs]);
+  const want = idsIn([pages, data.cover, data.client.logo, data.work, data.contact, data.refs, offerMedia(data.price)]);
   const pick = list => (list || []).filter(x => x && want.has(x.id));
   let modals = [], flows = [], n = -1;
   while (n !== modals.length + flows.length) { // modals can open flows and flows can open modals
@@ -396,12 +404,13 @@ function proposalPrint(liveCfg, rawData, lang = "en") {
       return { kind, media: m.id, title: L(m.title) || L(m.label) || "", text: L(m.caption) || "", meta: kind === "pdf" ? pdfMeta(m, lang) : "" };
     }).filter(x => x.kind) }));
   const money = financialOf(data);
+  const price = offerView(data.price, { date: data.date, words: data.words, lang, longDate });
   return {
     lang, dir: lang === "ar" ? "rtl" : "ltr",
     brand: L(site.brand), preparedFor: L(preparedFor(data)), forWord: L(word(data, "preparedFor")), title: L(proposalTitle(data)), welcome: L(brief), brief: L(brief),
     sign: sg ? { off: L(sg.off), name: L(sg.name), company: L(sg.company), place: sg.place } : null,
     date: data.date, client: { name: L(data.client.name), logo: data.client.logo, logoSrc: data.client.logoSrc, logoBg: data.client.logoBg },
-    cover, services, refs, financial: money ? { title: L(money.title), note: L(money.note), url: money.url, meta: L(money.meta) } : null, work, workTitle: L(word(data, "work")), servicesTitle: L(word(data, "services")),
+    cover, services, refs, price, kind: data.kind, financial: money ? { title: L(money.title), note: L(money.note), url: money.url, meta: L(money.meta) } : null, work, workTitle: L(word(data, "work")), servicesTitle: L(word(data, "services")),
     closing: L(data.closing) || L(word(data, "closing")), email: String(site.quoteEmail || "").trim(), frozen: data.frozen ? data.frozen.at : ""
   };
 }
@@ -409,7 +418,7 @@ function proposalPrint(liveCfg, rawData, lang = "en") {
 /** Which proposals show a page or a library item (the studio warns before such a page is deleted). */
 function proposalsUsing(rows, { page = "", media = "" } = {}) {
   return (rows || []).filter(r => { const d = normalizeProposal(r.data);
-    return (page && d.services.some(s => s.page === page)) || (media && (d.client.logo === media || d.cover === media || d.work.media.includes(media) || d.refs.some(b => b.items.some(e => e.media === media)))); });
+    return (page && d.services.some(s => s.page === page)) || (media && (d.client.logo === media || d.cover === media || d.work.media.includes(media) || d.refs.some(b => b.items.some(e => e.media === media)) || offerMedia(d.price).includes(media))); });
 }
 
 /** Device type for the open counter: phone, tablet or computer (from the screen width only). */

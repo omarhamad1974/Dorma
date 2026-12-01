@@ -839,7 +839,7 @@ steps([
   "Under <b>Client</b>, pick the client or lead (their name and logo fill in), or type a name and pick a logo. Choose <b>What it is</b>: Proposal, Offer, Showcase or Other.",
   "Under <b>Services</b>, tick the pages to include. Reorder with the arrows, write a <b>note for this client</b>, and untick sections they don't need.",
   "Under <b>Brief</b>, pick a template and adjust the letter for this client. Check the <b>Signature</b>.",
-  "Add <b>References</b> and, if you like, a <b>Financial proposal</b> PDF.",
+  "Add <b>References</b> and, if you like, a <b>Price offer</b> table or a <b>Financial proposal</b> PDF.",
   "Under <b>Link and status</b>, set the status to <b>Live</b> and send the link.",
 ])
 fig("36-prop-link", "Link and status.", [
@@ -909,6 +909,65 @@ bullets([
   "<b>Replace</b> swaps the file; <b>Remove</b> deletes it. Duplicating a presentation leaves the financial PDF out of the copy.",
 ])
 fig("p-site-financial", "The financial proposal band on the client's site.", w=90)
+sec("Price offers (quotations)")
+where("Clients → Presentations → New price offer")
+p("A <b>price offer</b> is a presentation with a table of items and prices: pictures, a description, the quantity and the unit price before tax. The studio works out each line, the total before VAT, the VAT (14% unless you change it) and the total including VAT, and shows the offer date and how long it is valid. You send it as a <b>private link</b>, as a <b>PDF</b>, or both.")
+fig("120-offer-new", "New price offer: choose who it is for.", [
+  "<b>New price offer</b> (top of Presentations).",
+  "<b>An existing client or lead</b>: their name and logo fill in, and the offer is listed on their page.",
+  "<b>A new client</b>: type the name in English and Arabic. They are added to Clients and leads.",
+  "<b>General</b>: no client name, for a price list you send to several people.",
+  "<b>Create the offer</b>. It starts switched off, so you can check it first.",
+])
+steps([
+  "Press <b>New price offer</b>, choose who it is for and press <b>Create the offer</b>.",
+  "Check the <b>Offer date</b> and <b>Valid for</b> (days). The studio shows the <b>valid until</b> date.",
+  "Fill in item 1: pictures, description, quantity, unit price before VAT. Press <b>Add item</b> for each further item.",
+  "Write or choose the <b>Payment terms</b> and any <b>Notes</b>.",
+  "Press <b>Make it live and copy the link</b>, and/or open <b>PDF (English)</b> / <b>PDF (Arabic)</b> and save it.",
+])
+fig("121-offer-settings", "The offer's settings.", [
+  "<b>Offer date</b>: shown on the offer and used for the validity.",
+  "<b>Valid for</b> (days): the client sees <i>Valid until 31 December 2026 (Valid for 30 days)</i>. 0 hides it. Tick <b>Switch the link off after the validity date</b> to stop the link the day after.",
+  "<b>VAT rate</b>: 14% by default. Untick <b>Add VAT</b> for an offer without VAT.",
+])
+bullets([
+  "<b>Offer number</b> (optional), for example <i>Q-2026-014</i>. With a start set in <b>Offer settings</b>, new offers are numbered by themselves.",
+  "<b>Currency</b> (EGP / ج.م by default) is shown after every amount. <b>Heading</b> (empty = \"Price offer\") and a short line under it are optional.",
+])
+fig("122-offer-items", "Items: as many as you need.", [
+  "<b>Add pictures from the Library</b>: one or more per item.",
+  "<b>Upload pictures</b>: from your computer or phone. They are made smaller and added to the Library for you.",
+  "<b>Line total</b>: quantity × unit price, worked out as you type.",
+])
+bullets([
+  "The <b>first line</b> of a description is shown in bold, the next lines under it (for example sizes and materials). Write it in English and Arabic.",
+  "Quantities can have decimals (2.5 m²). Each item has ↑ ↓ to reorder, <b>Duplicate</b> and <b>Remove</b>.",
+])
+fig("123-offer-totals", "Totals, payment terms and notes.", [
+  "<b>Total before VAT</b>, <b>VAT</b> and <b>Total including VAT</b>, updated as you type. A yellow note warns about items without a price.",
+  "<b>Save as a preset</b> keeps your payment terms or notes to reuse. Pick a saved one and press <b>Use</b>.",
+])
+fig("124-offer-send", "Send it: private link, PDF or both.", [
+  "<b>Make it live and copy the link</b>: the link (like <code>…/#for/acme-k7p2</code>) is copied, ready for email or WhatsApp. It is hard to guess. For more privacy set <b>Who can open it</b> to <b>Only the client's sign-ins</b>.",
+  "<b>PDF (English)</b> / <b>PDF (Arabic)</b>: opens the printable offer. Press <b>Save as PDF</b>.",
+])
+fig("125-offer-kit", "Offer settings: defaults and saved payment terms and notes.", [
+  "<b>Offer numbers start with</b> (for example Q-) and the <b>Next number</b>.",
+  "<b>New preset</b>: payment terms or notes to reuse. <b>Make default</b> puts one on every new offer.",
+])
+bullets([
+  "Defaults for new offers: currency, VAT rate and how many days they are valid. Changing them never changes offers you already made.",
+  "Any presentation (a proposal too) can have a price table: open its <b>Price offer</b> card and press <b>Add a price table</b>. <b>Hide the price table</b> keeps the items for later.",
+  "On a client's page (Clients and leads) there is also <b>New price offer for them</b>.",
+  "The presentations list shows each offer's number of items and total, for example <i>3 items · 64,296.00 EGP incl. VAT</i>.",
+])
+fig("126-offer-site", "The online offer: date, validity, the items in alternating colours, the totals, payment terms and notes.", w=95)
+fig("127-offer-phone", "On a phone each item becomes a card.", w=45)
+fig("128-offer-site-ar", "In Arabic, right to left.", w=95)
+fig("129-offer-pdf", "The printable offer (A4): a short header, then the table with a blue header row and striped rows.", w=75)
+tip("Pictures in the table open large when the client taps them. In the PDF the table's header row repeats on every page and an item is never cut in two.")
+
 sec("What the client sees")
 fig("41-prop-site", "The presentation site: the client's name in large type, and a menu with only their services.")
 fig("42-prop-pdf", "The printable PDF version (A4, white).", w=80)

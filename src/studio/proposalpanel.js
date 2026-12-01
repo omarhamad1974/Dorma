@@ -16,12 +16,14 @@ import { SECTION_TYPES } from './data';
 import { PRESENTATION_KINDS, normalizeClient, clientName } from './clients';
 import { PR_WORDS, STATUS_NAME, proposalDefaults, normalizeProposal, newCode, codeOk, proposalState, proposalPages, pageSummary, freezeSnapshot, notInFrozen, snapshotBytes,
   PLACEHOLDERS, normalizeKit, placeholderValues, fillPlaceholders, unknownPlaceholders, applyKit, word } from './proposals';
+import { quickOfferCard, offerData, priceCard, offerKitPanel, offerSummary } from './offerpanel';
+import { offerMedia } from './offer';
 
 const today = () => new Date().toISOString().slice(0, 10);
-const VIEW = { show: "active" };
+const VIEW = { show: "active", quick: false };
 const linkOf = slug => location.origin + location.pathname + location.search + "#for/" + slug;
 const KIND_SHORT = { proposal: "Proposal", offer: "Offer", showcase: "Showcase", other: "Presentation" };
-const nameOf = r => plain(r.data && r.data.client && r.data.client.name) || "Unnamed client";
+const nameOf = r => plain(r.data && r.data.client && r.data.client.name) || (r.data && r.data.kind === "offer" ? "General price offer" : "Unnamed client");
 const save = r => { scheduleProposalSave(r); };
 const when = t => { const d = Date.parse(t || ""); return isNaN(d) ? "" : new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
 
@@ -59,13 +61,26 @@ function drawPanel(body) {
     "Send them its link, or link it to a client in Clients and only their sign-ins can open it. Changes save straight away, and service pages follow what you publish on the main site."));
   body.append(saveNote());
   const add = () => { const r = newRow(applyKit(proposalDefaults(T0), Store.draft.proposalKit)); rows.unshift(r); Admin.sel.proposal = r.id; VIEW.show = "active"; void saveProposal(r); openPanel("proposals"); };
+  /* New price offer: who it's for, then a presentation of kind Offer with its price table open */
+  const addOffer = ({ client }) => {
+    const d = offerData(applyKit(proposalDefaults(T0), Store.draft.proposalKit));
+    if (client) { d.client = { ...d.client, name: { en: client.name || "", ar: (client.data && client.data.name && client.data.name.ar) || "" } };
+      const lg = client.data && client.data.logo; if (lg && (lg.id || lg.src)) { d.client.logo = lg.id; d.client.logoSrc = lg.src; d.client.logoBg = lg.bg; } }
+    const r = newRow(d, { client_id: client ? client.id : null, access: "link" });
+    if (!client) r.slug = newCode("offer", rows.map(x => x.slug));
+    rows.unshift(r); Admin.sel.proposal = r.id; VIEW.show = "active"; VIEW.quick = false; void saveProposal(r);
+    toast("Offer created, switched off. Add the items, then Make it live."); openPanel("proposals");
+  };
   const bar = h("div", { class: "pr-tools" },
-    h("button", { class: "btn primary sm", type: "button", html: IC.plus + "New presentation", onclick: add }),
+    h("button", { class: "btn primary sm", type: "button", html: IC.plus + "New price offer", onclick: () => { VIEW.quick = !VIEW.quick; if (VIEW.show !== "active" && VIEW.show !== "archived") VIEW.show = "active"; openPanel("proposals"); } }),
+    h("button", { class: "btn sm", type: "button", html: IC.plus + "New presentation", onclick: add }),
     h("div", { class: "pr-view", role: "group", "aria-label": "Show" },
-      ...[["active", "Active", active.length], ["archived", "Archived", archived.length], ["groups", "Reference groups"], ["kit", "Templates and signature"]].map(([k, l, n]) =>
+      ...[["active", "Active", active.length], ["archived", "Archived", archived.length], ["groups", "Reference groups"], ["kit", "Templates and signature"], ["offer", "Offer settings"]].map(([k, l, n]) =>
         h("button", { type: "button", class: "btn sm" + (VIEW.show === k ? " on" : ""), "aria-pressed": String(VIEW.show === k), text: l + (n == null ? "" : " (" + n + ")"), onclick: () => { VIEW.show = k; openPanel("proposals"); } }))));
   body.append(bar);
+  if (VIEW.quick) body.append(quickOfferCard(addOffer, () => { VIEW.quick = false; openPanel("proposals"); }));
   if (VIEW.show === "kit") { kitPanel(body); return; }
+  if (VIEW.show === "offer") { offerKitPanel(body); return; }
   if (VIEW.show === "groups") { groupsPanel(body); return; }
   const list = VIEW.show === "archived" ? archived : active;
   if (!list.length) {
@@ -74,7 +89,7 @@ function drawPanel(body) {
     return;
   }
   const stateText = r => { const s = proposalState(r, T0), st = Proposals.stats[r.id];
-    return KIND_SHORT[(r.data && r.data.kind) || "proposal"] + " · " + STATUS_NAME[s] + (r.access === "account" ? " · sign-in only" : "") + (r.data && r.data.frozen ? " · frozen" : "") + (st && st.opens ? " · opened " + st.opens + "×" : "") + (st && st.fresh ? " · " + st.fresh + " new" : ""); };
+    return KIND_SHORT[(r.data && r.data.kind) || "proposal"] + " · " + STATUS_NAME[s] + (r.access === "account" ? " · sign-in only" : "") + (r.data && r.data.frozen ? " · frozen" : "") + (st && st.opens ? " · opened " + st.opens + "×" : "") + (st && st.fresh ? " · " + st.fresh + " new" : "") + (offerSummary(r.data) ? " · " + offerSummary(r.data) : ""); };
   masterDetail(body, { items: () => (VIEW.show === "archived" ? Proposals.rows.filter(r => r.status === "archived") : Proposals.rows.filter(r => r.status !== "archived")),
     selKey: "proposal", label: nameOf, kind: stateText, detail: (r, redrawList) => detail(r, redrawList) });
 }
@@ -83,15 +98,22 @@ function drawPanel(body) {
 function detail(r, redrawList) {
   const hadSign = !!(r.data && r.data.sign);
   const d = r.data = normalizeProposal(r.data, today());
-  const changed = () => { save(r); redrawList(); };
+  /* references and offer pictures keep small copies of their library items, so unpublished uploads show too */
+  const copies = () => { const pics = offerMedia(d.price);
+    if (!(d.refs.length || d.lib.length || pics.length)) return false;
+    const lib = refreshCopies(Store.draft.media, [...d.refs, { id: "offer", items: pics.map(m => ({ media: m })) }], d.lib);
+    if (JSON.stringify(lib) === JSON.stringify(d.lib)) return false; d.lib = lib; return true; };
+  const changed = () => { copies(); save(r); redrawList(); };
   const st = Proposals.stats[r.id];
   /* proposals made before signatures existed get the saved default sender */
   const K = kit();
   if (!d.sign.name.en && !d.sign.name.ar && (K.sender.en || K.sender.ar)) { d.sign.name = { ...K.sender }; if (!hadSign) { d.sign.company = K.company; d.sign.place = K.place; } save(r); }
   if (st && st.fresh) setTimeout(async () => { if (await markOpensSeen(r.id)) { redrawList(); void loadBadges(); } }, 1500); // seen once the editor has looked
   /* references keep small copies of their library items: refresh them when the Library changed */
-  if (d.refs.length || d.lib.length) { const lib = refreshCopies(Store.draft.media, d.refs, d.lib); if (JSON.stringify(lib) !== JSON.stringify(d.lib)) { d.lib = lib; save(r); } }
-  return [linkCard(r, changed, redrawList), versionCard(r, d, changed), clientCard(r, d, changed), briefCard(r, d, changed), servicesCard(r, d, changed), refsCard(r, d, changed), financialCard(r, d, changed), signCard(r, d, changed), wordsCard(d, changed), workCard(d, changed), moreCard(r, d, changed)];
+  if (copies()) save(r);
+  const price = priceCard(r, d, changed, { redraw: () => openPanel("proposals"), linkOf, copy: copyText, pdfLangs });
+  if (d.kind === "offer") return [linkCard(r, changed, redrawList), clientCard(r, d, changed), price, signCard(r, d, changed), briefCard(r, d, changed), wordsCard(d, changed), servicesCard(r, d, changed), refsCard(r, d, changed), financialCard(r, d, changed), workCard(d, changed), versionCard(r, d, changed), moreCard(r, d, changed)];
+  return [linkCard(r, changed, redrawList), versionCard(r, d, changed), clientCard(r, d, changed), briefCard(r, d, changed), servicesCard(r, d, changed), refsCard(r, d, changed), price, financialCard(r, d, changed), signCard(r, d, changed), wordsCard(d, changed), workCard(d, changed), moreCard(r, d, changed)];
 }
 
 function linkCard(r, changed, redrawList) {
@@ -281,7 +303,7 @@ function workCard(d, changed) {
 
 function moreCard(r, d, changed) {
   const dup = () => {
-    const nd = clone(d); nd.client = { name: { en: "", ar: "" }, logo: "", logoSrc: "", logoBg: d.client.logoBg }; nd.title = { en: "", ar: "" }; nd.date = today(); nd.internal = ""; nd.frozen = null; nd.financial = { ...nd.financial, url: "", path: "", name: "", bytes: 0, pages: 0 };
+    const nd = clone(d); nd.client = { name: { en: "", ar: "" }, logo: "", logoSrc: "", logoBg: d.client.logoBg }; nd.title = { en: "", ar: "" }; nd.date = today(); nd.internal = ""; nd.frozen = null; nd.financial = { ...nd.financial, url: "", path: "", name: "", bytes: 0, pages: 0 }; if (nd.price) nd.price.number = "";
     const n = newRow(nd, { searchable: r.searchable }); Proposals.rows.unshift(n); Admin.sel.proposal = n.id; VIEW.show = "active"; void saveProposal(n);
     toast("Copy made, switched off. Enter the new client's name and logo."); openPanel("proposals");
   };
