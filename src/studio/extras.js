@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { $, $$, h, esc, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, captionFor, mediaBox, mediaItem, mediaUrl, overlayEl } from './core';
 import { SHAPES } from './motionfx';
-import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone } from './itemlook';
+import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from './itemlook';
 
 /* ================= SECTION EXTRAS =================
    Things the admin can add to any section without code (studio: Pages → section → "Icon, text, logo and button"):
@@ -60,7 +60,7 @@ function iconSpec(cfg,o,base={},asItem=false){
   const svg=iconSvg(cfg,id); if (!svg) return null;
   /* section titles and carousel slides end at the global title icon settings (Global style → Titles and title icons: iconSize, iconPhone, iconPos, iconColor) */
   const sz=asItem?itemIconSize(D,base,o):{ size:Math.max(.2,Math.min(8,+pick(o.headIconSize,pick(base.headIconSize,D.iconSize))||.9)), phone:titleIconPhone(o,base)??titleIconPhone(D.iconPhone!==""&&D.iconPhone!=null?{headIconPhone:D.iconPhone}:null,null) };
-  const pos=[o.headIconPos,base.headIconPos,asItem?"before":D.iconPos].find(p=>ICON_POS.includes(p))||"before";
+  const pos=(asItem?[o.headIconPos,base.itemIconPos,D.itemIconPos,base.headIconPos,"before"]:[o.headIconPos,base.headIconPos,D.iconPos]).find(p=>ICON_POS.includes(p))||"before";
   return { svg, pos,
     size:sz.size, phone:sz.phone,
     color:hexOk(o.headIconColor)?o.headIconColor:(hexOk(base.headIconColor)?base.headIconColor:(!asItem&&hexOk(D.iconColor)?D.iconColor:"")),
@@ -169,6 +169,16 @@ function placeBlocks(cfg,sec,el){
   if (CB&&CB.show) put(ctaBlock(cfg,CB),CB.pos||"bottom");
 }
 
+/* ---------- service lists and item titles ----------
+   Title size, text size and the colour of item titles and icons (Global style → Service lists and item titles, or the
+   section's own). Only what is set is applied, through CSS variables on the section (styles.css: .it-look). */
+const LIST_TYPES=new Set(["division","features","accordion","grid","catalog","chapters"]);
+function itemTextVars(el,L){
+  const v=(k,val)=>{ if (val!=null&&val!=="") el.style.setProperty(k,String(val)); else el.style.removeProperty(k); };
+  v("--it-ts",L.title); v("--it-xs",L.text); v("--it-tc",L.titleColor); v("--it-ic",L.iconColor);
+  el.classList.toggle("it-ts",L.title!=null); el.classList.toggle("it-xs",L.text!=null); el.classList.toggle("it-tc",!!L.titleColor); el.classList.toggle("it-ic",!!L.iconColor);
+  el.classList.toggle("it-above",L.iconPos==="above");
+}
 /** Everything above, for one rendered section (called from site.js decorateSection). */
 function sectionExtras(cfg,sec,el){
   try {
@@ -180,6 +190,7 @@ function sectionExtras(cfg,sec,el){
     const IH=ITEM_HEADS[sec.type];
     if (IH){ const items=(sec.items||[]).filter(it=>it&&(!IH[1]||!it.hidden)), heads=$$(IH[0],el);
       heads.forEach((hd,i)=>{ const spec=iconSpec(cfg,items[i],sec,true); if (spec) iconHolder(hd).set(spec); }); }
+    if (LIST_TYPES.has(sec.type)) itemTextVars(el,itemTextLook(decoFor(cfg),sec));
     placeBlocks(cfg,sec,el);
     cardHover(cfg,sec,el);
   } catch(e){ console.error("section extras",sec.type,e); }
@@ -244,4 +255,4 @@ function ctaSection(cfg,sec){
   return h("section",{class:"sec"},w);
 }
 
-export { DECO_DEFAULTS, decoFor, hideParts, iconSpec, iconHolder, sectionExtras, logoBlock, ctaBlock, photoSection, logoSection, ctaSection, FADES, whenSeen };
+export { itemTextVars, DECO_DEFAULTS, decoFor, hideParts, iconSpec, iconHolder, sectionExtras, logoBlock, ctaBlock, photoSection, logoSection, ctaSection, FADES, whenSeen };
