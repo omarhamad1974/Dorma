@@ -47,7 +47,8 @@ export function partLevels(loc, slot = null) {
   if (slot) { const f = fieldLevel(slot, { sectionType: type }); if (f) out.push(f); }
   if (slot && slot.owners) [...slot.owners].reverse().forEach((o) => {
     if (!o || !Array.isArray(o.list) || !o.item) return;
-    out.push({ kind: 'item', list: o.list, item: o.item, label: o.label, name: (o.opts && o.opts.itemName) || 'item', opts: o.opts || {}, hideable: !!(o.opts && o.opts.hideable) });
+    const t = P(o.opts && o.opts.title ? o.item[o.opts.title] : '').trim();
+    out.push({ kind: 'item', list: o.list, item: o.item, label: t ? (t.length > 24 ? t.slice(0, 23) + '…' : t) : o.label, name: (o.opts && o.opts.itemName) || 'item', opts: o.opts || {}, hideable: !!(o.opts && o.opts.hideable) });
   });
   if (loc.kind === 'flow' && loc.item && loc.flow && Array.isArray(loc.flow.items))
     out.push({ kind: 'item', list: loc.flow.items, item: loc.item, label: 'Flow item ' + (loc.index + 1), name: 'flow item', opts: {}, hideable: false, flow: true });

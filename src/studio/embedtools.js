@@ -45,7 +45,8 @@ export function repeatedChain(el) {
 export function mountEmbedTools({ post, page, selected, mark }) {
   const layer = document.createElement('div'); layer.className = 'dp-layer';
   const bar = document.createElement('div'); bar.className = 'dp-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Change this part');
-  let on = false, gaps = { page: false, modal: false }, spec = null, target = null, raf = 0, armed = null, armT = 0;
+  let on = false, gaps = { page: false, modal: false }, spec = null, target = null, raf = 0, armed = null, armT = 0, cover = 0, bring = false;
+  const viewH = () => Math.max(120, innerHeight - cover); // on a phone the studio's panel covers the lower part of the preview
 
   const modalId = () => { const m = [...document.querySelectorAll('#modalRoot [data-modal]')].find((x) => x.getClientRects().length); return m ? m.dataset.modal : ''; };
   const button = (cls, html, label, fn) => {
@@ -59,7 +60,7 @@ export function mountEmbedTools({ post, page, selected, mark }) {
     layer.querySelectorAll('.dp-gap').forEach((g) => g.remove());
     const m = modalId();
     if (!on || !(m ? gaps.modal : gaps.page)) return;
-    const secs = topSections(), vh = innerHeight;
+    const secs = topSections(), vh = viewH();
     const spots = secs.map((s, i) => ({ y: s.getBoundingClientRect().top, before: s.id.slice(4), after: i ? secs[i - 1].id.slice(4) : '' }));
     if (secs.length) { const last = secs[secs.length - 1]; spots.push({ y: last.getBoundingClientRect().bottom, before: '', after: last.id.slice(4) }); }
     else spots.push({ y: Math.min(vh / 2, 200), before: '', after: '' });
@@ -105,9 +106,13 @@ export function mountEmbedTools({ post, page, selected, mark }) {
     const t = findTarget();
     if (t !== target) { target = t; if (spec) mark(t); }
     if (!t) { bar.style.visibility = 'hidden'; return; }
-    const r = t.getBoundingClientRect(), bh = bar.offsetHeight || 40, bw = bar.offsetWidth || 200, vw = document.documentElement.clientWidth, vh = innerHeight;
+    let r = t.getBoundingClientRect(); const bh = bar.offsetHeight || 40, bw = bar.offsetWidth || 200, vw = document.documentElement.clientWidth, vh = viewH();
+    if (bring) { bring = false; if (r.top < bh + 12 || r.top > vh * 0.6) { scrollBy(0, r.top - Math.min(vh * 0.3, bh + 24)); r = t.getBoundingClientRect(); } } // the picked part comes into the part of the preview that shows
     if (r.bottom < 0 || r.top > vh) { bar.style.visibility = 'hidden'; return; }
-    let y = r.top - bh - 8; if (y < 6) y = Math.min(r.bottom + 8, vh - bh - 6); if (y < 6) y = 6;
+    let y;
+    if (spec.kind === 'section') { const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dp-k')) || 1; y = Math.max(r.top, 6) + 36 * k; } // inside the section, clear of its "+ Add section here" line
+    else { y = r.top - bh - 8; if (y < 6) y = Math.min(r.bottom + 8, vh - bh - 6); }
+    if (y < 6) y = 6;
     const x = Math.max(6, Math.min(r.left, vw - bw - 6));
     Object.assign(bar.style, { top: y + 'px', left: x + 'px', visibility: '' });
   }
@@ -120,7 +125,9 @@ export function mountEmbedTools({ post, page, selected, mark }) {
     /** Edit on page switched on or off. g: may the page / the modal's sections be changed. */
     mode(isOn, g) { on = !!isOn; gaps = { page: !!(g && g.page), modal: !!(g && g.modal) }; if (on) { document.body.append(layer); later(); } else { spec = null; target = null; layer.remove(); bar.remove(); disarm(); } },
     /** The studio says which level of the tapped part is picked and what can be done to it. */
-    level(s) { spec = s && s.acts ? s : null; target = null; drawBar(); later(); },
+    level(s) { spec = s && s.acts ? s : null; target = null; bring = !!spec; drawBar(); later(); },
+    /** How much of the preview the studio's panel covers at the bottom (in this page's pixels). */
+    cover(px) { const c = Math.max(0, +px || 0); if (Math.abs(c - cover) > 2) { cover = c; bring = !!spec; } later(); },
     /** The page was drawn again. */
     redrawn() { target = null; later(); setTimeout(later, 400); },
     /** A new part was tapped: the old bar goes until the studio answers. */

@@ -242,6 +242,8 @@ export function mountLivePreview(root, api) {
     isPicking: () => picking,
     /** Tells the preview which level of the tapped part is picked and what can be done to it (null clears the bar). */
     level(spec) { if (ready) send({ type: 'dorma:level', level: spec || null }); },
+    /** The Edit on page sheet covers this many screen pixels of the preview's bottom (phones); the bar on the page stays above it. */
+    cover(px) { if (ready) send({ type: 'dorma:cover', px: (px || 0) / (scaleNow || 1) }); },
     /** Who may add sections changed (or a modal opened): the "+ Add section here" lines are drawn again. */
     pickAgain() { if (picking) sendPick(); },
     /** The preview window on screen, so the side panel can sit beside it. */

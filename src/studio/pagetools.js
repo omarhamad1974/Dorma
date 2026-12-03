@@ -142,13 +142,15 @@ export function editSlots(obj, fields, path = [], hidden = false, owners = []) {
   (fields || []).forEach((f) => {
     if (!Array.isArray(f)) return;
     const [key, kind, label, o = {}] = f;
-    const base = { label, path: [...path, label], hidden, owners, fields };
+    const o1 = owners[owners.length - 1]; // the list entry right around this box: { list, index, entry, name, blank }
+    const item = o1 ? { list: o1.list, index: o1.index, entry: o1.item, name: (o1.opts && o1.opts.itemName) || 'item', blank: (o1.opts && o1.opts.blank) || null } : null;
+    const base = { label, path: [...path, label], hidden, owners, fields, item };
     if (TEXT_KINDS.has(kind)) out.push({ ...base, obj, key, kind, opts: o, media: false });
     else if (kind === 'media') out.push({ ...base, obj, key, kind, opts: o, media: true });
     else if (kind === 'button' && obj[key] && typeof obj[key] === 'object') out.push({ ...base, obj: obj[key], key: 'label', kind: 'text', label: label + ' · words', opts: {}, media: false, parent: obj, pkey: key });
     else if (kind === 'list' && Array.isArray(obj[key])) obj[key].forEach((it, i) => {
-      const name = (o.itemName ? o.itemName[0].toUpperCase() + o.itemName.slice(1) : label) + ' ' + (i + 1);
-      if (it && typeof it === 'object') out.push(...editSlots(it, o.fields, [...path, P(it[o.title]) || name], hidden || !!it.hidden, [...owners, { list: obj[key], index: i, item: it, opts: o, label: name }]));
+      const name = (o.itemName ? o.itemName[0].toUpperCase() + o.itemName.slice(1) : 'Item') + ' ' + (i + 1);
+      if (it && typeof it === 'object') out.push(...editSlots(it, o.fields, [...path, P(it[o.title]) || (o.itemName ? name : label + ' ' + (i + 1))], hidden || !!it.hidden, [...owners, { list: obj[key], index: i, item: it, opts: o, label: name }]));
     });
   });
   return out;

@@ -62,7 +62,7 @@ export function mountPageEdit(root, api) {
 
   function close(silent = false) {
     if (!panel || closing) return;
-    closing = true; act = null; lpLevel(null);
+    closing = true; act = null; lpLevel(null); { const lp = api.lp(); if (lp && lp.cover) lp.cover(0); }
     panel.remove(); panel = null; removeEventListener('resize', place);
     const lp = api.lp(); if (lp && lp.isPicking && lp.isPicking()) lp.stopPick();
     /* the studio screen behind may show the same boxes: draw it again so it has the new words */
@@ -79,6 +79,10 @@ export function mountPageEdit(root, api) {
     const lp = api.lp(), box = lp && lp.box ? lp.box() : null, L = lp && lp.layout ? lp.layout() : 'float';
     Object.assign(panel.style, { left: '', right: '', top: '', bottom: '', width: '', maxHeight: '' });
     panel.classList.toggle('pe-sheet', phone());
+    if (lp && lp.cover) { // on a phone the sheet covers the bottom of the preview: the bar on the page keeps above it
+      const fr = root.querySelector('.lp-frame'), pr = panel.getBoundingClientRect(), r = fr ? fr.getBoundingClientRect() : null;
+      lp.cover(phone() && r ? Math.max(0, Math.min(r.bottom, innerHeight) - pr.top) : 0);
+    }
     if (phone()) return;
     const W = Math.min(400, innerWidth - 32);
     panel.style.width = W + 'px';

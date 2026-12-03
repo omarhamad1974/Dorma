@@ -25,7 +25,7 @@ describe('what a tap can act on', () => {
     const hit: Any = matchText(slots, 'Signs');
     const L = partLevels(loc, hit);
     expect(L.map((l: Any) => l.kind)).toEqual(['field', 'item', 'section']);
-    expect(L[1].label).toBe('Card 2');
+    expect(L[1].label).toBe('Signs');
     expect(startLevel(L, 'title')).toBe(1);
     expect(startLevel(L, 'section')).toBe(2);
     expect(itemDepth(L, 1)).toBe(0);

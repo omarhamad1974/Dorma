@@ -16,10 +16,19 @@ export function bootEmbed() {
   const page = () => { const id = (location.hash || '').slice(1); return id === 'admin' ? '' : id; };
   const draw = (keep) => {
     if (!Store.draft) return;
-    const y = scrollY;
+    /* Keep what is being edited where it is on screen: note where its section sits, draw again, then move the page
+       by however far that section moved, so adding or deleting above it never pushes it out of view. */
+    const y = scrollY, a = tapPath ? document.getElementById(tapPath.sec) : null, top0 = a ? a.getBoundingClientRect().top : 0;
     renderSite(Store.draft, page());
-    if (tools) tools.redrawn();
-    if (keep && y) requestAnimationFrame(() => requestAnimationFrame(() => { scrollTo(0, y); try { ScrollTrigger.refresh(); } catch { /* not ready */ } }));
+    if (!keep) { tapEl = null; tapPath = null; mark(null); }
+    if (keep) requestAnimationFrame(() => requestAnimationFrame(() => {
+      const b = tapPath ? document.getElementById(tapPath.sec) : null;
+      if (a && b) { const dy = b.getBoundingClientRect().top - top0; if (Math.abs(dy) > 1) scrollBy(0, dy); } else if (y) scrollTo(0, y);
+      try { ScrollTrigger.refresh(); } catch { /* not ready */ }
+      if (tapPath) { tapEl = resolvePath(tapPath); if (!tapEl) tapPath = null; mark(tapEl); }
+      if (tools) tools.redrawn();
+    }));
+    else if (tools) tools.redrawn();
   };
   const toSection = (id) => requestAnimationFrame(() => requestAnimationFrame(() => {
     const el = document.getElementById('sec-' + id); if (el) el.scrollIntoView({ block: 'start' });
@@ -39,16 +48,19 @@ export function bootEmbed() {
      It is sent to the studio instead, which opens the editor for that part. */
   let picking = false, tools = null;
   const hint = document.createElement('div'); hint.className = 'dp-pick-hint'; hint.textContent = 'Tap any text or picture to change it';
-  let hintTimer = 0, sel = null;
+  let hintTimer = 0, sel = null, tapEl = null, tapPath = null;
+  /* The tapped part is remembered by where it sits inside its section, so it is found again after the page is drawn again */
+  function pathOf(el) { const sec = el && el.closest ? el.closest('[id^="sec-"]') : null; if (!sec) return null; const path = []; for (let n = el; n && n !== sec && n.parentElement; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n)); return { sec: sec.id, path }; }
+  function resolvePath(sp) { let n = document.getElementById(sp.sec); for (let i = 0; n && i < sp.path.length; i++) n = n.children[sp.path[i]]; return n || null; }
   const mark = (el) => { if (sel) sel.classList.remove('dp-sel'); sel = el; if (el) el.classList.add('dp-sel'); };
   /* Add and delete on the page (embedtools.js): "+ Add section here" lines and a bar on the picked part */
-  tools = mountEmbedTools({ post: (m) => window.parent.postMessage(m, location.origin), page, selected: () => sel, mark: (el) => mark(el) });
+  tools = mountEmbedTools({ post: (m) => window.parent.postMessage(m, location.origin), page, selected: () => tapEl, mark: (el) => mark(el) });
   const setPick = (on, gaps) => {
     const was = picking; picking = !!on; document.documentElement.classList.toggle('dp-picking', picking);
     tools.mode(picking, gaps);
     clearTimeout(hintTimer);
     if (picking && !was) { document.body.append(hint); hintTimer = setTimeout(() => hint.remove(), 3500); } // the hint gets out of the way; the yellow outline stays
-    if (!picking) { hint.remove(); mark(null); }
+    if (!picking) { hint.remove(); mark(null); tapEl = null; tapPath = null; }
   };
   let lit = null;
   const light = (el) => { if (lit === el) return; if (lit) lit.classList.remove('dp-lit'); lit = el; if (el) el.classList.add('dp-lit'); };
@@ -58,7 +70,7 @@ export function bootEmbed() {
   addEventListener('submit', swallow, true);
   addEventListener('click', (e) => {
     if (!picking || ours(e)) return; e.preventDefault(); e.stopPropagation();
-    const el = pickTarget(e.target); light(null); mark(el); tools.tapped();
+    const el = pickTarget(e.target); light(null); mark(el); tapEl = el; tapPath = pathOf(el); tools.tapped();
     window.parent.postMessage({ type: 'dorma:pick', ...describePick(el || e.target, page()) }, location.origin);
   }, true);
   addEventListener('message', (e) => {
@@ -67,6 +79,7 @@ export function bootEmbed() {
     if (m.type === 'dorma:pickmode') setPick(m.on, m.gaps);
     if (m.type === 'dorma:level') tools.level(m.level);
     if (m.type === 'dorma:ui') tools.scale(m.scale);
+    if (m.type === 'dorma:cover') tools.cover(m.px);
   });
   window.parent.postMessage({ type: 'dorma:ready' }, location.origin);
 }
