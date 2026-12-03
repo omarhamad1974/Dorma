@@ -3,6 +3,7 @@ import { LOGO_DEFAULTS } from './logos';
 import { kitDefaults } from './proposals';
 import { setSectionBlanks } from './blocks';
 import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
+import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
    template the studio falls back to before anything has been saved. */
@@ -145,6 +146,9 @@ const STARTER = {
   /* Blocks, flows and modals → Blocks: saved sections (photo grid, cards, questions…) placed on any page or modal. A page holds
      {type:"block",blockId} for a linked block (edited in one place) or a plain copy of the section. See blocks.js. */
   blocks: [],
+  /* Shop: one product catalogue for the whole site and its settings (Content → Shop, shop.js) */
+  products: [],
+  shop: SHOP_DEFAULTS(),
   /* Library and blog categories. Each one matches a folder in public/library/ on GitHub. */
   categories: [
     { id:"brand", label:"Brand & Identity" },
@@ -381,6 +385,12 @@ const SECTION_TYPES = {
     ["style","select","Style",{options:OPT.stepStyles}],["cols","select","Columns",{options:[[2,"2"],[3,"3"],[4,"4"],[5,"5"]]}],
     ["items","list","Steps",{ itemName:"step", title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Text",{wide:true}],["icon","icon","Icon (optional, replaces the number)",{wide:true}]], blank:()=>({title:"New step",text:"",icon:""}) }]] },
   /* A saved block placed here: it shows the block as saved under Blocks, flows and modals → Blocks. Edit it there and every place changes. */
+  shop: { label:"Shop (products with filters and a wish list)", aka:["Shop","Products","Store"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Content → Shop, and can show in any number of shop sections."}],["types","productTypes","Product types (for \"Only some product types\")"],["picks","products","Products I pick (in the order you tick them)"],
+    ["layout","select","Layout",{options:SHOP_LAYOUTS}],["filters","select","Filters",{options:FILTER_PLACES}],["search","toggle","Search box"],["cols","select","Columns (grid)",{options:[["2","2"],["3","3"],["4","4"],["5","5"]]}],
+    ["ratio","select","Picture shape",{options:[["1/1","Square"],["4/3","4:3"],["3/4","Portrait 3:4"],["16/9","Wide 16:9"]]}],
+    ["prices","select","Prices",{options:PRICE_MODES,hint:"A product can also hide its own price (Content → Shop → the product)."}],["showType","toggle","Show each product's type"],["showMoq","toggle","Show the minimum order (MOQ)"],["showText","toggle","Show the short line"],
+    ["sort","select","Order",{options:SHOP_SORTS}],["limit","number","Most products to show (0 = all)",{min:0,step:1}],["wish","toggle","Visitors can add products to their wish list"]] },
   block: { label:"Saved block (linked)", fields:[["blockId","block","Saved block"]] }
 };
 const SECTION_BLANK = {
@@ -394,6 +404,7 @@ const SECTION_BLANK = {
   division:()=>({num:"",eyebrow:"Division",title:"New division",text:"",media:"m-ridges",flip:false,button:{label:"",action:A()},items:[]}),
   cta:()=>({title:"Have a project in mind?",text:"",button:{label:"Get in touch",action:A()},size:"l",style:"site",align:"start",in:"rise",loop:"none",delay:0}),
   photo:()=>({media:"",mask:"none",maskWord:"DORMA",opacity:1,ratio:"16/9",width:"page",phoneFull:true,align:"center",fit:"cover",bg:"",blur:0,gray:false,zoom:false,parallax:0,overlay:{mode:"default"},caption:[],action:A()}),
+  shop:SHOP_SECTION_BLANK,
   video:()=>({url:"",eyebrow:"",title:"",text:"",width:"page",align:"center",ratio:"16/9",cover:"",playLabel:"",start:"",muted:false,loop:false,round:true,phoneFull:true,caption:[]}),
   services:()=>({eyebrow:T2("Services","خدماتنا"),title:T2("What we do","ماذا نقدّم"),text:"",layout:"columns",showText:true,showIcons:true,showPics:false,groups:[]}),
   logo:()=>({version:"auto",size:120,phone:"",align:"center",in:"pop",loop:"none",delay:0,action:A()}),
@@ -433,6 +444,7 @@ function normalize(c){
   migrateMedia(out);
   migrateLogos(out,c);
   migrateNews(out);
+  normalizeShop(out);
   return out;
 }
 /* Blog posts sections saved before the slider and News page styles get their settings (news.js NEWS_BLANK). */

@@ -23,7 +23,7 @@ const P = (v) => (v && typeof v === "object" ? v.en || v.ar || "" : String(v ?? 
 /** Groups shown in the template gallery and the Blocks list. */
 export const BLOCK_GROUPS = [
   ["intro", "Intros and headers"], ["photos", "Photos"], ["services", "Services"], ["news", "News"], ["video", "Video"], ["cards", "Cards and lists"], ["text", "Text and pictures"], ["questions", "Questions"],
-  ["people", "People and clients"], ["numbers", "Numbers and steps"], ["offers", "Offers and packages"], ["action", "Calls to action and forms"], ["mine", "Saved from pages"]
+  ["people", "People and clients"], ["numbers", "Numbers and steps"], ["offers", "Offers and packages"], ["shop", "Shop and products"], ["action", "Calls to action and forms"], ["mine", "Saved from pages"]
 ];
 export const groupName = (id) => (BLOCK_GROUPS.find((g) => g[0] === id) || [id, "Other"])[1];
 
@@ -198,6 +198,17 @@ export const TEMPLATES = [
     make: () => ({ eyebrow: T2("Offers", "العروض"), title: T2("Current offers", "العروض الحالية"), cols: 3, style: "boxed", filters: true,
       items: [["Print offer", "عرض طباعة", "Print", "طباعة"], ["Giveaways offer", "عرض الهدايا", "Giveaways", "هدايا"], ["Design offer", "عرض تصميم", "Design", "تصميم"]]
         .map(([en, ar, ten, tar]) => card(T2(en, ar), T2("What is included and until when.", "ما يشمله العرض وحتى متى."), { tag: T2(ten, tar), button: QUOTE_BTN("Ask about it", "اسأل عنه") })) }) },
+  /* ---- shop (products come from Content → Shop; sample products show only in the draft preview) ---- */
+  { id: "shop-grid", group: "shop", type: "shop", label: "Shop: grid with filters on top", hint: "Product cards in a grid, with type and price filters and a search box above. Visitors add products to their wish list.",
+    make: () => ({ eyebrow: T2("Shop", "المتجر"), title: T2("Our products", "منتجاتنا"), layout: "grid", filters: "top", cols: 3 }) },
+  { id: "shop-side", group: "shop", type: "shop", label: "Shop: list with filters on the side", hint: "One product per row, picture beside the text, filters in a column on the side (the right in Arabic).",
+    make: () => ({ eyebrow: T2("Shop", "المتجر"), title: T2("Browse the products", "تصفّح المنتجات"), layout: "list", filters: "side", ratio: "4/3" }) },
+  { id: "shop-cards", group: "shop", type: "shop", label: "Shop: large cards", hint: "Two big cards across with the short line, price and minimum order. Good for a few products.",
+    make: () => ({ title: T2("Featured products", "منتجات مختارة"), layout: "cards", filters: "top", search: false, ratio: "4/3" }) },
+  { id: "shop-compact", group: "shop", type: "shop", label: "Shop: compact catalogue (rows)", hint: "A tidy list like a price list: small picture, name, type, price, MOQ and quantity on one row. Good for many products.",
+    make: () => ({ eyebrow: T2("Catalogue", "الكتالوج"), title: T2("All products", "كل المنتجات"), layout: "compact", filters: "top", showText: false }) },
+  { id: "shop-strip", group: "shop", type: "shop", label: "Shop: featured strip (one row)", hint: "One row of products that slides sideways, no filters. Pick the products, e.g. for the Home page.",
+    make: () => ({ title: T2("Popular products", "منتجات رائجة"), layout: "strip", filters: "none", search: false, source: "all", limit: 8 }) },
   /* ---- calls to action ---- */
   { id: "cta", group: "action", type: "cta", label: "Heading and button", hint: "A short invitation with one big button.",
     make: () => ({ title: T2("Have a project in mind?", "لديك مشروع في بالك؟"), button: { label: T2("Get in touch", "تواصل معنا"), action: A() } }) },
@@ -222,6 +233,7 @@ export const MODAL_TEMPLATES = [
   { id: "mt-offer", label: "Offer pop-up", hint: "The offer band, the packages and the quote form.", name: "Offer", parts: ["offer-band", "packages-3", "quote-form"] },
   { id: "mt-faq", label: "Questions pop-up", hint: "Printing questions, then a Request a quote band.", name: "Questions", parts: ["faq-print", "cta-quote"] },
   { id: "mt-before-after", label: "Before and after pop-up", hint: "Before and after pictures, a short write-up and a quote button.", name: "Before and after", parts: ["before-after", "image-third", "cta-quote"] },
+  { id: "mt-shop", label: "Shop pop-up", hint: "A product grid with filters, then a short invitation to ask about anything else.", name: "Shop", parts: ["shop-grid", "cta-talk"] },
   { id: "mt-about", label: "About us pop-up", hint: "The short statement, milestones and the team.", name: "About us", parts: ["about-statement", "story", "team-round"] }
 ];
 /** The sections of a ready-made modal (fresh ids; the first is the modal's start). */
@@ -323,6 +335,7 @@ export const PAGE_STARTERS = [
   { id: "eventpage", label: "Event page (hero, picture and text, steps, photo mosaic, call to action)", parts: ["image-big", "steps-cards", "gallery-mosaic", "cta"] },
   { id: "contactpage", label: "Contact page (hero, picture and text, questions, contact form)", parts: ["image-right", "faq", "contact"] },
   { id: "newspage", label: "News page (hero, news page layout, call to action)", parts: ["news-page", "cta"] },
+  { id: "shoppage", label: "Shop page (hero, products with filters, questions, call to action)", parts: ["shop-grid", "faq", "cta"] },
   { id: "teampage", label: "Team page (hero, team, numbers, testimonials)", parts: ["team", "stats", "quotes"] }
 ];
 /** The sections of a page starter, after its hero. "@quote" is the quote request form. */

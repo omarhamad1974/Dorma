@@ -36,8 +36,8 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 | Tab | Sub-tabs |
 |---|---|
 | **Outline** | Site outline, Connections (also the **Outline** button just before Live preview) |
-| **Content** | Pages, Carousels, Blog, Import, AI writing, AI archive |
-| **Clients** | Clients and leads, Presentations |
+| **Content** | Pages, Carousels, Blog, Shop, Import, AI writing, AI archive |
+| **Clients** | Clients and leads, Wish lists, Presentations |
 | **Inbox** | Messages, Form settings |
 | **Design** | Global style, Colours and type, Logo, Animation, Site and titles |
 | **Blocks, flows and modals** | Blocks, Flows, Modals, Icons |
@@ -213,6 +213,22 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 - **News page settings (Advanced):** stories in the Latest column (4), a row per category (on), stories in each category row (3). Every post shows once. Most posts to show empty or 0 shows every post. On phones the Latest column goes under the featured story and the category rows slide sideways.
 - **Article pages:** every post ends with related posts (same category first, then shared tags) and the previous and next story. **Article pages: related posts at the end** (Advanced, on the News page's section) sets how many; 0 hides them.
 - **＋ gallery → News:** News slider, Featured stories slider, News page layout, Latest three posts as cards; and a **News page** page starter.
+
+### Shop and products (Content → Shop, Pages → Shop section)
+Products added once and shown by any **Shop** section. Visitors filter them, open a product, choose a quantity and send a **wish list** (a request for a quote, no payment).
+- **Products:** **New product**, then the **name**, a **short line** for the card and the **full description** for its pop-up (English and Arabic side by side; `## Heading` and `- list` work), the **type**, an optional **code**, **price from / up to** (the same or empty for one price; empty for *Price on request*), **unit**, **price words** (On request, incl. printing), optional **minimum order (MOQ)**, **Hide this product's price everywhere**. **Add photos and videos from the Library** (the first is the card picture; reorder with ‹ ›) and **YouTube links** (shown after the photos). **Hidden** takes it off the site; **Sample** shows it only in Preview draft (never sent in a wish list); **Duplicate**, **Earlier**, **Later**, **Delete**. **Add 4 sample products** makes four marked samples to try the layouts. Publish to put product changes live.
+- **Where products show:** every Shop section on pages, in modals and in blocks, each a link.
+- **Product types:** the names visitors filter by (English and Arabic), in order.
+- **Prices:** **currency** (before every price), **Show prices on the site** (each Shop section and product can override it), and **price ranges** for the filter (none: the site makes up to four in round numbers).
+- **Wish list:** on or off, whether visitors without a client sign-in may send one, its name, the line at the top, the thank-you message; and **Tell search engines about the products** (name, picture, type, and the price range when prices show and a currency is set).
+- **Shop section** (＋ → Shop and products, or a **Shop page** page starter): five templates: **grid with filters on top**, **list with filters on the side**, **large cards**, **compact catalogue** (rows like a price list), **featured strip** (one sliding row). Settings: **Products** (every product, some types, or the ones you tick, in that order), **Layout**, **Filters** (above, on the side, none), **Search box**, columns, picture shape, **Prices** (site setting, show, hide), show type / minimum order / short line, order (as in Content → Shop, by name, by price), most to show, and **Visitors can add products to their wish list**.
+- **On the site:** filters by type, price range and words; each card has its picture, type, name, short line, price, minimum order, a quantity box and **Add to wish list**. A product opens a pop-up with all its photos and videos (YouTube plays only when pressed), price, minimum order, type, code, quantity and the full description. A heart button with a count stays in the corner and opens the **wish list** panel: change quantities, remove, add a note, **Send wish list** with a name and an email or phone. Clients signed in at `#client` send it straight under their name, and their list is kept in their account while they choose. The quantity is never below the MOQ (checked again by the database), and names and prices in a sent list come from the published products. Arabic mirrors everything; phones get one or two columns and a full-width panel.
+
+### Wish lists (Clients → Wish lists)
+- Every wish list sent from the site, newest first, with a number on the Clients tab for new ones. Views: **To answer**, **New**, **Still choosing** (a signed-in client's list not sent yet), **Quoted or closed**, **All**.
+- One list: who sent it (client or lead, or name, email, phone, company), when, the language and page, the products with quantity, MOQ and the price shown then, and their note. **Status**: New, Seen (set when you open it), Quoted, Closed.
+- **Make a lead from this** (adds them to Clients and leads and links the list), or link it to an existing client or lead. **Print** (or save as PDF), **Export CSV** (Excel), **Export these as CSV** for the whole view, a **Studio note** only the team sees, **Delete**.
+- Each client's page (Clients and leads) lists their wish lists. Seeing wish lists needs the **Clients and leads** area of a role; changing products needs the new **Shop** area.
 
 ### Clients and leads (Clients → Clients and leads)
 One list of the people you work with (**clients**) and the people you may work with (**leads**). Nothing here is ever on the public site.
@@ -438,7 +454,7 @@ At the top, **Site connection and backups** shows:
 ### Team, roles and change log (Team, owner only)
 Hand parts of the studio to other people, each with exactly the rights they need. The database checks every change, so a person can never do more than their role allows, even outside the studio.
 - **People:** everyone who can use the studio, with their role. **Add a person**: their email, a name, a role, then either **set a password** (you get a ready-to-send message) or **email an invite** (Supabase sends a few invites per hour on the free plan). Change a role any time; **Turn off** stops someone at once; **New password**; **Remove**. You can't remove or demote yourself, and there is always at least one owner.
-- **Roles:** each role is a list of areas, each at **None**, **View**, **Edit** or **Publish**. Areas: Text and pictures, Pages and outline, Flows, modals and icons, Blog, Design, Library, Presentations, Clients and leads, Social, Inbox, AI writing, Site care. Built-in roles to start from: *Content editor* (text, pictures and blog, publishes; no design or outline), *Library helper*, *Social and presentations*, *Viewer*. Change them, **Duplicate** one, or make a **New role**. *Owner* is fixed.
+- **Roles:** each role is a list of areas, each at **None**, **View**, **Edit** or **Publish**. Areas: Text and pictures, Pages and outline, Flows, modals and icons, Blog, Shop, Design, Library, Presentations, Clients and leads, Social, Inbox, AI writing, Site care. Built-in roles to start from: *Content editor* (text, pictures and blog, publishes; no design or outline), *Library helper*, *Social and presentations*, *Viewer*. Change them, **Duplicate** one, or make a **New role**. *Owner* is fixed.
 - **What a role does in the studio:** tabs a role can't view are hidden. With **Text and pictures** but not **Pages and outline**, the Pages tab shows only words and pictures (no adding, removing, moving or section settings). With **View**, everything is visible but greyed. A change outside the role is refused and the draft goes back to how it was.
 - **Send for approval:** someone who can edit but not publish sees **Send for approval** instead of Publish. You get a number on **Team → Change log**, look at the changes (Preview draft, What changed) and Publish them yourself.
 - **Change log:** who changed which areas and when (one line per person per 15 minutes of editing), publishes, and requests. Before each round of edits by someone else, a copy of the draft is saved, so **Undo** on their line puts the draft back to just before (a safety copy of the current draft is kept first, in Site care → Backups).

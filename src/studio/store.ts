@@ -597,12 +597,12 @@ export async function markOpensSeen(id: string): Promise<boolean> {
 
 /* ---------- studio badges ----------
    Unread messages (Inbox) and proposal opens nobody has looked at yet (Content → Proposals). */
-export const Badges = { unread: 0, newOpens: 0, requests: 0, at: 0, listeners: [] as Array<() => void> };
+export const Badges = { unread: 0, newOpens: 0, requests: 0, wishes: 0, at: 0, listeners: [] as Array<() => void> };
 export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
     const { data, error } = await db().rpc('studio_badges');
-    if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number }; Badges.unread = Number(d.unread) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
-  } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; }
+    if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number; wishes?: number }; Badges.unread = Number(d.unread) || 0; Badges.wishes = Number(d.wishes) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
+  } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; Badges.wishes = localWishlists().filter((w) => w.status === 'new').length; }
   Badges.at = Date.now(); Badges.listeners.forEach((f) => f());
   return Badges;
 }
@@ -648,6 +648,61 @@ export async function deleteEnquiries(ids: string[], where: 'db' | 'local'): Pro
   if (!ids.length) return true;
   if (where === 'db') { const { error } = await db().from('enquiries').delete().in('id', ids); if (error) return false; }
   else LS.set('dorma.enquiries', localEnquiries().filter((e) => !ids.includes(e.id)));
+  void loadBadges(); return true;
+}
+
+/* ---------- wish lists (site shop → studio → Clients → Wish lists) ----------
+   Visitors send through wishlist_send(); a signed-in client also keeps the list they are choosing with wishlist_save()
+   (0013_shop_wishlists.sql). The database copies names and prices from the published products. Only the studio
+   ("clients" area) reads them. Offline, sent lists stay in this browser so the studio tab can be tried out. */
+export interface WishLine { id: string; qty: number; moq?: number; title?: unknown; type?: string; unit?: unknown; sku?: string; priceFrom?: unknown; priceTo?: unknown; priceNote?: unknown; media?: string }
+export interface Wishlist { id: string; created_at: string; updated_at: string; sent_at: string | null; status: 'draft' | 'new' | 'seen' | 'quoted' | 'closed'; client_id: string | null; account_id: string | null;
+  name: string; email: string; phone: string; company: string; note: string; items: WishLine[]; lang: string | null; page: string; staff_note: string }
+export interface WishSend { token?: string; items: Array<{ id: string; qty: number }>; name?: string; email?: string; phone?: string; company?: string; note?: string; lang?: string; page?: string; website?: string; elapsed?: number }
+const WISH_COLS = 'id, created_at, updated_at, sent_at, status, client_id, account_id, name, email, phone, company, note, items, lang, page, staff_note';
+const localWishlists = (): Wishlist[] => (LS.get('dorma.wishlists') as Wishlist[]) || [];
+/** ok = saved (or quietly dropped as a bot); code: missing | email | empty | busy | unreachable. */
+export async function wishSend(f: WishSend, lines?: WishLine[]): Promise<{ ok: boolean; code?: string; signed_in?: boolean }> {
+  if (Store.mode !== 'db') {
+    if (f.website || (f.elapsed || 0) < 2500) return { ok: true };
+    if (!f.items.length) return { ok: false, code: 'empty' };
+    const t = new Date().toISOString();
+    const row: Wishlist = { id: String(Date.now()) + Math.random().toString(16).slice(2), created_at: t, updated_at: t, sent_at: t, status: 'new', client_id: null, account_id: null,
+      name: f.name || '', email: f.email || '', phone: f.phone || '', company: f.company || '', note: f.note || '', items: lines || f.items, lang: f.lang || null, page: f.page || '', staff_note: '' };
+    LS.set('dorma.wishlists', [row, ...localWishlists()].slice(0, 500));
+    return { ok: true, code: 'offline' };
+  }
+  try {
+    const { data, error } = await db().rpc('wishlist_send', { p: f });
+    if (error) return { ok: false, code: 'unreachable' };
+    return (data as { ok: boolean; code?: string }) || { ok: false, code: 'unreachable' };
+  } catch { return { ok: false, code: 'unreachable' }; }
+}
+/** A signed-in client's list in progress and their sent lists. code 'signin' when the sign-in has run out. */
+export async function wishGet(token: string): Promise<{ ok: boolean; code?: string; items?: WishLine[]; note?: string; sent?: Array<{ id: string; sent_at: string; status: string; lines: number }> }> {
+  if (Store.mode !== 'db' || !token) return { ok: false, code: 'offline' };
+  try { const { data, error } = await db().rpc('wishlist_get', { p_token: token }); return error ? { ok: false, code: 'unreachable' } : data; } catch { return { ok: false, code: 'unreachable' }; }
+}
+export async function wishSave(token: string, items: Array<{ id: string; qty: number }>, note = ''): Promise<{ ok: boolean; code?: string }> {
+  if (Store.mode !== 'db' || !token) return { ok: false, code: 'offline' };
+  try { const { data, error } = await db().rpc('wishlist_save', { p_token: token, p_items: items, p_note: note }); return error ? { ok: false, code: 'unreachable' } : data; } catch { return { ok: false, code: 'unreachable' }; }
+}
+export async function listWishlists(): Promise<{ rows: Wishlist[]; where: 'db' | 'local'; missing?: boolean }> {
+  if (Store.mode === 'db') {
+    const { data, error } = await db().from('wishlists').select(WISH_COLS).order('updated_at', { ascending: false }).limit(1000);
+    if (!error) return { rows: (data as Wishlist[]) || [], where: 'db' };
+    if (/wishlists/.test(error.message || '') && /exist|schema cache/.test(error.message || '')) return { rows: [], where: 'db', missing: true };
+  }
+  return { rows: localWishlists(), where: 'local' };
+}
+export async function updateWishlist(id: string, patch: Partial<Pick<Wishlist, 'status' | 'staff_note' | 'client_id'>>, where: 'db' | 'local'): Promise<boolean> {
+  if (where === 'db') { const { error } = await db().from('wishlists').update(patch).eq('id', id); if (error) return false; }
+  else LS.set('dorma.wishlists', localWishlists().map((w) => (w.id === id ? { ...w, ...patch } : w)));
+  void loadBadges(); return true;
+}
+export async function deleteWishlist(id: string, where: 'db' | 'local'): Promise<boolean> {
+  if (where === 'db') { const { error } = await db().from('wishlists').delete().eq('id', id); if (error) return false; }
+  else LS.set('dorma.wishlists', localWishlists().filter((w) => w.id !== id));
   void loadBadges(); return true;
 }
 

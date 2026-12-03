@@ -1,0 +1,229 @@
+/* ================= SHOP · MODEL =================
+   Pure helpers (no DOM, imports nothing; tested in tests/shop.test.ts).
+
+   Products are one catalogue for the whole site: cfg.products = [{ id:"p-xxxxxx", title, text, body, type, priceFrom, priceTo,
+   priceNote, unit, moq, hidePrice, media:[library ids, photos and videos], videos:[YouTube links], sku, hidden, sample }].
+   Shop settings: cfg.shop = { types:[{ id, label }], currency, showPrices, bands:[{ id, min, max }], wish:{…}, ld }.
+   A Shop section (type "shop") shows some of them: all, some types, or picked ones, in one of five layouts.
+   Sample products show only in the studio's draft preview, never to visitors (and the database refuses them in a wish list).
+   Visitors keep a wish list of { id, qty } lines; the database copies names and prices from the published products
+   (supabase/migrations/0013_shop_wishlists.sql), so this file only decides what the site shows. */
+
+const P = (v) => (v && typeof v === 'object' ? v.en || v.ar || '' : String(v ?? ''));
+const T2 = (en, ar) => ({ en, ar });
+const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+/** A number from a studio field, or null when it is empty or not a number. */
+export const num = (v) => (v === '' || v == null || typeof v === 'boolean' || isNaN(+v) ? null : +v);
+
+export const LAYOUTS = [
+  ['grid', 'Grid of cards'], ['list', 'List (picture beside the text)'], ['cards', 'Large cards (two across)'],
+  ['compact', 'Compact catalogue (rows, like a price list)'], ['strip', 'Featured strip (one row, slides on phones)']
+];
+export const FILTER_PLACES = [['top', 'Above the products'], ['side', 'On the side (left, right in Arabic)'], ['none', 'No filters']];
+export const SOURCES = [['all', 'Every product'], ['types', 'Only some product types'], ['pick', 'Products I pick']];
+export const SORTS = [['manual', 'As ordered in Content → Shop'], ['name', 'By name'], ['low', 'Price, lowest first'], ['high', 'Price, highest first']];
+export const PRICE_MODES = [['', 'Site setting (Content → Shop)'], ['show', 'Show prices'], ['hide', 'Hide prices']];
+
+export const WISH_DEFAULTS = () => ({
+  on: true, guests: true,
+  title: T2('Wish list', 'قائمة الرغبات'),
+  intro: T2('Choose quantities and send the list. We reply with prices and availability.', 'اختر الكميات وأرسل القائمة. سنرد عليك بالأسعار والتوفر.'),
+  thanks: T2('Thank you. Your wish list has reached us and we\'ll get back to you soon.', 'شكراً لك. وصلتنا قائمتك وسنعود إليك قريباً.')
+});
+export const SHOP_DEFAULTS = () => ({ types: [], currency: '', showPrices: true, bands: [], ld: true, wish: WISH_DEFAULTS() });
+export const PRODUCT_BLANK = () => ({
+  id: rid('p'), title: T2('New product', 'منتج جديد'), text: '', body: '', type: '', priceFrom: '', priceTo: '', priceNote: '', unit: '', moq: '',
+  hidePrice: false, media: [], videos: [], sku: '', hidden: false, sample: false
+});
+/** The section's own defaults (data.js SECTION_BLANK.shop). */
+export const SHOP_SECTION_BLANK = () => ({
+  eyebrow: '', title: T2('Products', 'المنتجات'), text: '', source: 'all', types: [], picks: [], layout: 'grid', filters: 'top', search: true,
+  cols: 3, ratio: '1/1', prices: '', showType: true, showMoq: true, showText: true, sort: 'manual', limit: 0, wish: true
+});
+
+/** Fills gaps in older saves: the shop settings and every product's fields. Changes cfg in place. */
+export function normalizeShop(cfg) {
+  const d = SHOP_DEFAULTS(), s = isObj(cfg.shop) ? cfg.shop : {};
+  cfg.shop = { ...d, ...s, wish: { ...d.wish, ...(isObj(s.wish) ? s.wish : {}) } };
+  cfg.shop.types = (Array.isArray(cfg.shop.types) ? cfg.shop.types : []).filter((t) => isObj(t) && typeof t.id === 'string');
+  cfg.shop.bands = (Array.isArray(cfg.shop.bands) ? cfg.shop.bands : []).filter(isObj);
+  cfg.products = (Array.isArray(cfg.products) ? cfg.products : []).filter((p) => isObj(p) && typeof p.id === 'string')
+    .map((p) => ({ ...PRODUCT_BLANK(), ...p, media: Array.isArray(p.media) ? p.media.filter(Boolean) : [], videos: Array.isArray(p.videos) ? p.videos.filter(Boolean) : [] }));
+  return cfg;
+}
+
+export const typeById = (cfg, id) => ((cfg.shop && cfg.shop.types) || []).find((t) => t && t.id === id) || null;
+export const typeName = (cfg, id) => { const t = typeById(cfg, id); return t ? t.label : ''; };
+export const productById = (cfg, id) => (cfg.products || []).find((p) => p && p.id === id) || null;
+
+/* ---------- prices ---------- */
+/** The product's price as numbers: { lo, hi } (either can be null), or null when it has none. */
+export function priceRange(p) {
+  let lo = num(p && p.priceFrom), hi = num(p && p.priceTo);
+  if (lo == null && hi == null) return null;
+  if (lo != null && hi != null && hi < lo) [lo, hi] = [hi, lo];
+  return { lo, hi };
+}
+/** Whether this product's price shows here: the product can hide its own; else the section's choice; else the site's. */
+export function priceShown(cfg, sec, p) {
+  if (p && p.hidePrice) return false;
+  const m = sec && sec.prices;
+  if (m === 'show') return true;
+  if (m === 'hide') return false;
+  return !cfg.shop || cfg.shop.showPrices !== false;
+}
+/** Prices are shown somewhere in this section (so the price filter makes sense). */
+export const sectionShowsPrices = (cfg, sec, list) => (list || []).some((p) => priceShown(cfg, sec, p) && priceRange(p));
+export const fmtMoney = (v) => (v == null ? '' : (+v).toLocaleString('en-US', { maximumFractionDigits: 2 }));
+const withCur = (cur, v) => (cur ? cur + ' ' + fmtMoney(v) : fmtMoney(v));
+/** "AED 10 – 20 / piece", "From AED 10", "Up to AED 20", or the price note (or "Price on request"). ui translates words. */
+export function priceText(p, cur, ui = (s) => s) {
+  const r = priceRange(p), note = P(p && p.priceNote).trim(), unit = P(p && p.unit).trim();
+  if (!r) return note || ui('Price on request');
+  let s;
+  if (r.lo != null && r.hi != null) s = r.lo === r.hi ? withCur(cur, r.lo) : withCur(cur, r.lo) + ' – ' + fmtMoney(r.hi);
+  else if (r.lo != null) s = ui('From') + ' ' + withCur(cur, r.lo);
+  else s = ui('Up to') + ' ' + withCur(cur, r.hi);
+  if (unit) s += ' / ' + unit;
+  if (note) s += ' · ' + note;
+  return s;
+}
+
+/* ---------- price ranges for the filter ---------- */
+const nice = (v) => { if (v <= 0) return 0; const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
+/** Up to four ranges made from the products' prices (round numbers), when the studio has none of its own. */
+export function autoBands(list) {
+  const lows = (list || []).map(priceRange).filter(Boolean).map((r) => (r.lo != null ? r.lo : r.hi)).sort((a, b) => a - b);
+  if (lows.length < 2 || lows[0] === lows[lows.length - 1]) return [];
+  const cuts = [];
+  [0.25, 0.5, 0.75].forEach((q) => { const v = nice(lows[Math.min(lows.length - 1, Math.floor(q * lows.length))]); if (v > lows[0] && v <= lows[lows.length - 1] && !cuts.includes(v)) cuts.push(v); });
+  if (!cuts.length) return [];
+  const out = []; let lo = 0;
+  cuts.forEach((c, i) => { out.push({ id: 'a' + i, min: lo, max: c }); lo = c; });
+  out.push({ id: 'a' + cuts.length, min: lo, max: null });
+  return out;
+}
+/** The ranges the filter offers: the studio's own (Content → Shop → Price ranges), else automatic ones. */
+export function bandsFor(cfg, list) {
+  const own = ((cfg.shop && cfg.shop.bands) || []).map((b, i) => ({ id: b.id || 'b' + i, min: num(b.min) ?? 0, max: num(b.max), label: b.label || '' }))
+    .filter((b) => b.max == null || b.max > b.min);
+  return own.length ? own : autoBands(list);
+}
+/** A product is in a range when its price range touches it. Products without a price match only "on request" (band id "none"). */
+export function inBand(p, b) {
+  const r = priceRange(p);
+  if (b && b.id === 'none') return !r;
+  if (!r || !b) return false;
+  const lo = r.lo != null ? r.lo : r.hi, hi = r.hi != null ? r.hi : r.lo;
+  return hi >= b.min && (b.max == null || lo < b.max);
+}
+export function bandLabel(b, cur, ui = (s) => s) {
+  if (P(b.label)) return P(b.label);
+  if (b.max == null) return withCur(cur, b.min) + '+';
+  if (!b.min) return ui('Under') + ' ' + withCur(cur, b.max);
+  return withCur(cur, b.min) + ' – ' + fmtMoney(b.max);
+}
+
+/* ---------- which products a section shows ---------- */
+/** The products a Shop section shows, in order. Hidden ones never; samples only in the draft preview. */
+export function shopProducts(cfg, sec, { preview = false } = {}) {
+  const all = (cfg.products || []).filter((p) => p && !p.hidden && (preview || !p.sample));
+  let list;
+  if (sec.source === 'pick') { const by = new Map(all.map((p) => [p.id, p])); list = (sec.picks || []).map((id) => by.get(id)).filter(Boolean); }
+  else if (sec.source === 'types' && (sec.types || []).length) list = all.filter((p) => sec.types.includes(p.type));
+  else list = all.slice();
+  const low = (p) => { const r = priceRange(p); return r ? (r.lo != null ? r.lo : r.hi) : null; };
+  if (sec.sort === 'name') list.sort((a, b) => P(a.title).localeCompare(P(b.title)));
+  else if (sec.sort === 'low' || sec.sort === 'high') {
+    const dir = sec.sort === 'low' ? 1 : -1;
+    list.sort((a, b) => { const x = low(a), y = low(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x - y) * dir; });
+  }
+  const lim = +sec.limit || 0; if (lim > 0) list = list.slice(0, lim);
+  return list;
+}
+/** The product types used by these products, in the order of Content → Shop → Product types. */
+export function typesIn(cfg, list) {
+  const used = new Set((list || []).map((p) => p.type).filter(Boolean));
+  return ((cfg.shop && cfg.shop.types) || []).filter((t) => used.has(t.id));
+}
+/** Visitor filters: { type, band, q }. Search looks in the name, short line, code and type name. */
+export function filterProducts(cfg, list, f = {}, bands = []) {
+  const q = String(f.q || '').trim().toLowerCase(), band = f.band ? (f.band === 'none' ? { id: 'none' } : bands.find((b) => b.id === f.band)) : null;
+  return (list || []).filter((p) => (!f.type || p.type === f.type) && (!band || inBand(p, band))
+    && (!q || [p.title, p.text, p.sku, typeName(cfg, p.type)].map((x) => P(x).toLowerCase()).some((s) => s.includes(q))));
+}
+
+/* ---------- quantities and the wish list ---------- */
+export const MAX_QTY = 1000000;
+/** The smallest quantity a visitor can ask for: the product's MOQ, at least 1. */
+export const minQty = (p) => Math.max(1, Math.min(MAX_QTY, Math.round(num(p && p.moq) || 1)));
+/** A quantity the database will keep: a whole number from the MOQ up to a million. */
+export const cleanQty = (p, q) => { const n = Math.round(num(q) ?? minQty(p)); return Math.max(minQty(p), Math.min(MAX_QTY, n)); };
+/** Wish list lines with this product added (or its quantity raised). Lines: [{ id, qty }]. Returns a new list. */
+export function wishAdd(lines, p, qty, { replace = false } = {}) {
+  const out = (lines || []).map((l) => ({ ...l })), i = out.findIndex((l) => l.id === p.id);
+  if (i < 0) out.push({ id: p.id, qty: cleanQty(p, qty) });
+  else out[i].qty = cleanQty(p, replace ? qty : out[i].qty + (num(qty) || 0));
+  return out.slice(0, 100);
+}
+/** Lines whose product is still on the site, with quantities checked against today's MOQ. */
+export function wishClean(cfg, lines, { preview = false } = {}) {
+  const seen = new Set();
+  return (Array.isArray(lines) ? lines : []).filter((l) => l && typeof l.id === 'string').map((l) => {
+    const p = productById(cfg, l.id); if (!p || p.hidden || (p.sample && !preview) || seen.has(l.id)) return null;
+    seen.add(l.id); return { id: l.id, qty: cleanQty(p, l.qty) };
+  }).filter(Boolean).slice(0, 100);
+}
+export const wishCount = (lines) => (lines || []).length;
+
+/* ---------- search engines ---------- */
+/** schema.org ItemList of Products for the shop sections on a page. Prices only where they show and a currency is set. */
+export function productJsonLd(cfg, sections, { url = (id) => '', img = () => '', preview = false } = {}) {
+  const items = [], seen = new Set(), cur = String((cfg.shop && cfg.shop.currency) || '').trim().toUpperCase();
+  if (cfg.shop && cfg.shop.ld === false) return null;
+  (sections || []).filter((s) => s && s.type === 'shop' && !s.hidden).forEach((sec) => shopProducts(cfg, sec, { preview }).forEach((p) => {
+    if (seen.has(p.id) || p.sample) return; seen.add(p.id);
+    const o = { '@type': 'Product', name: P(p.title) };
+    if (P(p.text)) o.description = P(p.text);
+    const im = img(p.media && p.media[0]); if (im) o.image = im;
+    if (P(p.sku)) o.sku = P(p.sku);
+    const tn = P(typeName(cfg, p.type)); if (tn) o.category = tn;
+    const r = priceRange(p);
+    if (r && /^[A-Z]{3}$/.test(cur) && priceShown(cfg, sec, p)) {
+      const lo = r.lo != null ? r.lo : r.hi, hi = r.hi != null ? r.hi : r.lo;
+      o.offers = { '@type': 'AggregateOffer', priceCurrency: cur, lowPrice: lo, highPrice: hi };
+      if (num(p.moq)) o.offers.eligibleQuantity = { '@type': 'QuantitativeValue', minValue: num(p.moq) };
+    }
+    const u = url(p.id); if (u) o.url = u;
+    items.push({ '@type': 'ListItem', position: items.length + 1, item: o });
+  }));
+  return items.length ? { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: items } : null;
+}
+
+/* ---------- studio ---------- */
+/** Four neutral sample products, marked as samples: they show only in the draft preview and have no prices. */
+export function sampleProducts(cfg) {
+  cfg.shop = cfg.shop || SHOP_DEFAULTS();
+  const types = cfg.shop.types;
+  const ensure = (en, ar) => { let t = types.find((x) => P(x.label) === en); if (!t) { t = { id: rid('t'), label: T2(en, ar) }; types.push(t); } return t.id; };
+  const a = ensure('Sample type A', 'نوع تجريبي أ'), b = ensure('Sample type B', 'نوع تجريبي ب');
+  const mk = (n, type) => ({ ...PRODUCT_BLANK(), title: T2('Sample product ' + n, 'منتج تجريبي ' + n), text: T2('One line about the product. Replace it.', 'سطر واحد عن المنتج. استبدله.'),
+    body: T2('Write the full description here: material, sizes, colours, printing options and delivery.', 'اكتب الوصف الكامل هنا: الخامة والمقاسات والألوان وخيارات الطباعة والتسليم.'), type, sample: true });
+  const list = [mk(1, a), mk(2, a), mk(3, b), mk(4, b)];
+  cfg.products = [...(cfg.products || []), ...list];
+  return list;
+}
+/** "12 Dec 2026, 14:05" style dates for the wish list table. */
+export const STATUS = [['draft', 'Still choosing (not sent)'], ['new', 'New'], ['seen', 'Seen'], ['quoted', 'Quoted'], ['closed', 'Closed']];
+export const statusName = (s) => (STATUS.find((x) => x[0] === s) || [s, s])[1];
+/** One wish list as CSV rows (for Export). */
+export function wishCsv(rows, { name = (r) => r.name || '' } = {}) {
+  const q = (v) => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = ['Sent', 'Status', 'From', 'Email', 'Phone', 'Company', 'Product', 'Code', 'Quantity', 'MOQ', 'Unit', 'Price from', 'Price to', 'Note'];
+  const out = [head.map(q).join(',')];
+  (rows || []).forEach((r) => (r.items || []).forEach((it, i) => out.push([
+    (r.sent_at || r.updated_at || '').slice(0, 16).replace('T', ' '), statusName(r.status), name(r), r.email, r.phone, r.company,
+    P(it.title), it.sku || '', it.qty, it.moq || '', P(it.unit), it.priceFrom ?? '', it.priceTo ?? '', i === 0 ? r.note : ''].map(q).join(','))));
+  return out.join('\r\n');
+}

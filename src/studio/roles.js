@@ -10,6 +10,7 @@ export const AREAS = [
   ['pages', 'Pages and outline', 'Add, remove and reorder pages and sections, the menu, carousels and section settings'],
   ['blocks', 'Blocks, flows, modals and icons', 'Reusable blocks and the building blocks buttons open'],
   ['blog', 'Blog', 'Blog posts'],
+  ['shop', 'Shop', 'Products, product types, prices and the wish list settings'],
   ['design', 'Design', 'Colours, fonts, logo, animation, global style and site settings'],
   ['library', 'Library', 'Upload, sort and remove pictures, videos and PDFs'],
   ['proposals', 'Presentations', 'Presentations, proposals and offers for clients, and their templates'],
@@ -22,7 +23,7 @@ export const AREAS = [
 export const AREA_IDS = AREAS.map(a => a[0]);
 export const LEVELS = [['none', 'None'], ['view', 'View'], ['edit', 'Edit'], ['publish', 'Publish']];
 /* Areas whose changes go live with Publish. In the others, Edit already takes effect (they are not part of the site settings). */
-export const PUBLISHED_AREAS = new Set(['words', 'pages', 'blocks', 'blog', 'design', 'library']);
+export const PUBLISHED_AREAS = new Set(['words', 'pages', 'blocks', 'blog', 'shop', 'design', 'library']);
 const RANK = { none: 0, view: 1, edit: 2, publish: 3 };
 export const rank = l => RANK[l] || 0;
 export const areaName = id => (AREAS.find(a => a[0] === id) || [id, id])[1];
@@ -39,7 +40,7 @@ export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(n
 
 /** Which area each studio tab belongs to. A tab is shown when the account can at least view its area. */
 export const PANEL_AREA = {
-  outline: 'pages', connections: 'pages', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients',
+  outline: 'pages', connections: 'pages', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', wishlists: 'clients', shop: 'shop',
   import: 'pages', ai: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', logo: 'design',
   motion: 'design', site: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social',
@@ -89,6 +90,7 @@ export function keyArea(k) {
   if (k === 'pages') return 'pages';
   if (k === 'modals' || k === 'flows' || k === 'icons' || k === 'blocks') return 'blocks';
   if (k === 'posts') return 'blog';
+  if (k === 'products' || k === 'shop') return 'shop';
   if (['media', 'categories', 'uploads', 'libIgnore', 'catMoved', 'stock'].includes(k)) return 'library';
   if (k === 'ai') return 'ai';
   if (k === 'proposalKit') return 'proposals';

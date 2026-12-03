@@ -13,6 +13,7 @@ import { CLIENT_KINDS, CLIENT_STATUSES, CONTACT_FIELDS, normalizeClient, newClie
 import { proposalPages, proposalState, STATUS_NAME, proposalDefaults, applyKit, newCode } from './proposals';
 import { can, makePassword, passwordOk } from './roles';
 import { offerData } from './offerpanel';
+import { clientWishCard } from './wishpanel';
 
 const VIEW = { show: 'all' };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -63,7 +64,7 @@ const presCount = r => { const n = linked(r).length; return n ? ' · ' + n + (n 
 /* ---------- one client ---------- */
 function detail(r, redrawList) {
   const changed = () => { scheduleClientSave(r); redrawList(); };
-  const cards = [aboutCard(r, changed), contactCard(r, changed), servicesCard(r, changed), presentationsCard(r), loginsCard(r), notesCard(r, changed)];
+  const cards = [aboutCard(r, changed), contactCard(r, changed), servicesCard(r, changed), presentationsCard(r), clientWishCard(r.id), loginsCard(r), notesCard(r, changed)];
   if (editable()) cards.push(card('Remove', h('p', { class: 'hint', text: 'Removes this ' + kindName(r.kind).toLowerCase() + ' and their sign-ins. Their presentations stay, without a client.' }),
     h('div', { class: 'pr-actions' }, h('button', { class: 'btn sm danger', type: 'button', text: 'Remove this ' + kindName(r.kind).toLowerCase(), onclick: e => confirmInline(e.currentTarget.parentNode, 'Remove ' + clientName(r) + ' and their sign-ins?', async () => { if (await deleteClient(r)) { toast('Removed'); openPanel('clients'); } else toast('Couldn\'t remove it. Try again.'); }, 'Remove') }))));
   return cards;
