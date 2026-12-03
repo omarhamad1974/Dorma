@@ -5,6 +5,7 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Store, normalize } from './store';
 import { Site, renderSite, openModal } from './site';
+import { mountEmbedTools } from './embedtools';
 
 export const isEmbed = () => { try { return new URLSearchParams(location.search).has('dpreview') && window.parent !== window; } catch { return false; } };
 
@@ -17,6 +18,7 @@ export function bootEmbed() {
     if (!Store.draft) return;
     const y = scrollY;
     renderSite(Store.draft, page());
+    if (tools) tools.redrawn();
     if (keep && y) requestAnimationFrame(() => requestAnimationFrame(() => { scrollTo(0, y); try { ScrollTrigger.refresh(); } catch { /* not ready */ } }));
   };
   const toSection = (id) => requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -35,29 +37,36 @@ export function bootEmbed() {
   });
   /* "Edit on page": while the studio asks for it, a tap on text, a picture or a button is not followed.
      It is sent to the studio instead, which opens the editor for that part. */
-  let picking = false;
+  let picking = false, tools = null;
   const hint = document.createElement('div'); hint.className = 'dp-pick-hint'; hint.textContent = 'Tap any text or picture to change it';
   let hintTimer = 0, sel = null;
   const mark = (el) => { if (sel) sel.classList.remove('dp-sel'); sel = el; if (el) el.classList.add('dp-sel'); };
-  const setPick = (on) => {
+  /* Add and delete on the page (embedtools.js): "+ Add section here" lines and a bar on the picked part */
+  tools = mountEmbedTools({ post: (m) => window.parent.postMessage(m, location.origin), page, selected: () => sel, mark: (el) => mark(el) });
+  const setPick = (on, gaps) => {
     const was = picking; picking = !!on; document.documentElement.classList.toggle('dp-picking', picking);
+    tools.mode(picking, gaps);
     clearTimeout(hintTimer);
     if (picking && !was) { document.body.append(hint); hintTimer = setTimeout(() => hint.remove(), 3500); } // the hint gets out of the way; the yellow outline stays
     if (!picking) { hint.remove(); mark(null); }
   };
   let lit = null;
   const light = (el) => { if (lit === el) return; if (lit) lit.classList.remove('dp-lit'); lit = el; if (el) el.classList.add('dp-lit'); };
-  addEventListener('pointerover', (e) => { if (picking) light(pickTarget(e.target)); }, true);
+  const ours = (e) => !!(e.target && e.target.closest && e.target.closest('.dp-layer'));
+  addEventListener('pointerover', (e) => { if (picking) light(ours(e) ? null : pickTarget(e.target)); }, true);
   const swallow = (e) => { if (!picking) return; e.preventDefault(); e.stopPropagation(); };
   addEventListener('submit', swallow, true);
   addEventListener('click', (e) => {
-    if (!picking) return; e.preventDefault(); e.stopPropagation();
-    const el = pickTarget(e.target); light(null); mark(el);
+    if (!picking || ours(e)) return; e.preventDefault(); e.stopPropagation();
+    const el = pickTarget(e.target); light(null); mark(el); tools.tapped();
     window.parent.postMessage({ type: 'dorma:pick', ...describePick(el || e.target, page()) }, location.origin);
   }, true);
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
-    if (e.data && e.data.type === 'dorma:pickmode') setPick(e.data.on);
+    const m = e.data || {};
+    if (m.type === 'dorma:pickmode') setPick(m.on, m.gaps);
+    if (m.type === 'dorma:level') tools.level(m.level);
+    if (m.type === 'dorma:ui') tools.scale(m.scale);
   });
   window.parent.postMessage({ type: 'dorma:ready' }, location.origin);
 }

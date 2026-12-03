@@ -133,18 +133,22 @@ const TEXT_KINDS = new Set(['text', 'area', 'strings', 'prose']);
  * Every place for words or a picture in an object, from its field list (the same lists the studio editors use).
  * Each slot: { obj, key, kind, label, opts, path: [labels], media: bool }. A button gives a slot for its label.
  * Lists (cards, slides, people…) are walked; hidden items are still listed (marked hidden).
+ * Each slot also knows the list items it sits in (owners, outermost first: { list, index, item, opts, label }),
+ * the field list of its own object (fields), and for a button's words the button's holder (parent, pkey).
  */
-export function editSlots(obj, fields, path = [], hidden = false) {
+export function editSlots(obj, fields, path = [], hidden = false, owners = []) {
   const out = [];
   if (!obj || typeof obj !== 'object') return out;
   (fields || []).forEach((f) => {
     if (!Array.isArray(f)) return;
     const [key, kind, label, o = {}] = f;
-    if (TEXT_KINDS.has(kind)) out.push({ obj, key, kind, label, opts: o, path: [...path, label], media: false, hidden });
-    else if (kind === 'media') out.push({ obj, key, kind, label, opts: o, path: [...path, label], media: true, hidden });
-    else if (kind === 'button' && obj[key] && typeof obj[key] === 'object') out.push({ obj: obj[key], key: 'label', kind: 'text', label: label + ' · words', opts: {}, path: [...path, label], media: false, hidden });
+    const base = { label, path: [...path, label], hidden, owners, fields };
+    if (TEXT_KINDS.has(kind)) out.push({ ...base, obj, key, kind, opts: o, media: false });
+    else if (kind === 'media') out.push({ ...base, obj, key, kind, opts: o, media: true });
+    else if (kind === 'button' && obj[key] && typeof obj[key] === 'object') out.push({ ...base, obj: obj[key], key: 'label', kind: 'text', label: label + ' · words', opts: {}, media: false, parent: obj, pkey: key });
     else if (kind === 'list' && Array.isArray(obj[key])) obj[key].forEach((it, i) => {
-      if (it && typeof it === 'object') out.push(...editSlots(it, o.fields, [...path, P(it[o.title]) || (o.itemName ? o.itemName[0].toUpperCase() + o.itemName.slice(1) : label) + ' ' + (i + 1)], hidden || !!it.hidden));
+      const name = (o.itemName ? o.itemName[0].toUpperCase() + o.itemName.slice(1) : label) + ' ' + (i + 1);
+      if (it && typeof it === 'object') out.push(...editSlots(it, o.fields, [...path, P(it[o.title]) || name], hidden || !!it.hidden, [...owners, { list: obj[key], index: i, item: it, opts: o, label: name }]));
     });
   });
   return out;
