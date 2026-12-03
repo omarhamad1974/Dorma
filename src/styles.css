@@ -433,8 +433,10 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .sub-list{display:flex;flex-direction:column;gap:10px}
 .sub-item{border:1px solid var(--faint);border-radius:9px;background:rgba(0,0,0,.18)}
 .sub-head{display:flex;align-items:center;gap:10px;padding:9px 10px;cursor:pointer}
-.sub-head .handle{cursor:grab;color:var(--muted);display:grid;place-items:center;width:22px;height:22px}
-.sub-head .handle svg{width:14px;height:14px;fill:currentColor}
+/* touch-action:none lets a finger drag the handle straight away; without it the browser starts scrolling and the drag is lost until the row is tapped first */
+.sub-head .handle{cursor:grab;color:var(--muted);display:grid;place-items:center;width:22px;height:22px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sub-head .handle svg{width:14px;height:14px;fill:currentColor;pointer-events:none}
+@media (hover:none){ .sub-head .handle{width:34px;height:34px;margin:-6px -4px} .sub-head .handle svg{width:16px;height:16px} }
 .sub-head .t{flex:1 1 8em;min-width:5em;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the type label gives way first, so the section's own name always shows */
 .sub-head .k{flex:0 1 auto;min-width:0;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
@@ -1063,7 +1065,7 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .cat-ed-list{display:flex;flex-direction:column;gap:8px}
 .cat-ed-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--faint);border-radius:10px;background:var(--glass)}
 .cat-ed-row.is-hidden .cat-ed-name{opacity:.55}
-.cat-ed-row .handle{align-self:center;cursor:grab;width:16px;height:16px;color:var(--muted)}
+.cat-ed-row .handle{align-self:center;cursor:grab;width:16px;height:16px;color:var(--muted);touch-action:none;-webkit-user-select:none;user-select:none}
 .cat-ed-row .handle svg{width:16px;height:16px;fill:currentColor}
 .cat-ed-name{flex:1 1 220px;min-width:0}
 .cat-ed-meta{display:flex;flex-direction:column;gap:2px;font-size:.72rem;color:var(--muted);padding-bottom:6px;min-width:110px}
@@ -1762,6 +1764,11 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 .dp-picking body, .dp-picking body *{cursor:pointer !important}
 .dp-picking .dp-lit{outline:3px solid #ffcb08 !important;outline-offset:3px;border-radius:4px}
 .dp-picking .dp-sel{outline:3px solid #00a6e8 !important;outline-offset:3px;border-radius:4px}
+.dp-secbar{position:fixed;right:8px;z-index:99998;display:flex;gap:4px;padding:4px;border-radius:10px;background:#040915;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.dp-secbar[hidden]{display:none}
+.dp-sb{font:600 12px/1 system-ui,sans-serif;padding:9px 11px;min-height:32px;border-radius:7px;border:0;cursor:pointer;background:#00a6e8;color:#040915;touch-action:manipulation}
+.dp-sb.remove{background:#2a1218;color:#ff8d8d}
+.dp-sb:active{filter:brightness(1.2)}
 .dp-pick-hint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;padding:12px 20px;border-radius:100px;background:#ffcb08;color:#040915;font:600 15px/1.2 system-ui,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
 
 /* Service lists and item titles (Global style → Headings, icons and cards → Service lists; or the section/modal's own).

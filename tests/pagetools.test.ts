@@ -143,3 +143,18 @@ describe('edit on page', () => {
     expect(locatePick(D, { page: '', sec: '' })).toBe(null);
   });
 });
+
+describe('edit slots know their list', () => {
+  it('each box inside a list entry points at that entry, so it can be added, copied or removed from the preview', () => {
+    const card = { title: 'A' }, other = { title: 'B' };
+    const obj: Any = { head: 'x', cards: [card, other] };
+    const fields: Any = [['head', 'text', 'Heading'], ['cards', 'list', 'Cards', { itemName: 'card', title: 'title', blank: () => ({ title: '' }), fields: [['title', 'text', 'Title']] }]];
+    const slots = editSlots(obj, fields);
+    expect(slots[0].item).toBeNull();
+    expect(slots[1].item.list).toBe(obj.cards);
+    expect(slots[1].item.entry).toBe(card);
+    expect(slots[2].item.entry).toBe(other);
+    expect(slots[1].item.name).toBe('card');
+    expect(typeof slots[1].item.blank).toBe('function');
+  });
+});
