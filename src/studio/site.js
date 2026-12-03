@@ -17,6 +17,7 @@ import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
 import { expandBlocks, resolvePlacement } from './blocks';
 import { picSplit, videoSection, servicesSection } from './mediasections';
 import { newsSlider, newsMagazine, articleExtras } from './newsviews';
+import { SHOP_SECTIONS, shopHooks, wishMount, shopData, closeDrawer } from './shopsite';
 
 /* ================= SITE RENDERER ================= */
 const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
@@ -28,7 +29,7 @@ function disposePage(){
 function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.push(()=>removeEventListener(type,fn,opts)); }
 
 function renderSite(cfg,pageId){
-  disposePage(); closeModal(true); SHOWN.clear();
+  disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   cfg=localize(expandBlocks(cfg)); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Blocks, flows and modals → Blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   // "#page/label" opens the page and travels to the section with that label
@@ -591,7 +592,9 @@ const SECTIONS={
   services(cfg,sec){ return servicesSection(cfg,sec); },
   logo(cfg,sec){ return logoSection(cfg,sec); },
   /* Reusable block types: photo grid, cards, image and text, questions, team, logo wall, steps (blocksite.js) */
-  ...BLOCK_SECTIONS
+  ...BLOCK_SECTIONS,
+  /* Shop: products with filters and a wish list, and the product pop-up (shopsite.js) */
+  ...SHOP_SECTIONS
 };
 function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 
@@ -626,6 +629,7 @@ function afterRender(cfg,page){
   const main=$("#main"); if (!main) return;
   pictureData(cfg);
   faqData(page);
+  try { shopData(cfg,page,id=>{ const m=id&&(cfg.media||[]).find(x=>x&&x.id===id); const u=m&&m.kind==="image"?mediaUrl(m):""; try { return u?new URL(u,location.href).href:""; } catch { return ""; } }); wishMount(cfg,page); } catch(e){ console.error("shop",e); }
   $$("section",main).forEach(s=>{ if (s._after) s._after(); });
   $$("section",main).forEach(s=>{ if (s._fx) s._fx(); });
   $$("section",main).forEach(s=>{ if (s._motion) s._motion(); });
@@ -844,4 +848,5 @@ addEventListener("keydown",e=>{
     if (e.shiftKey && document.activeElement===a){ e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement===z){ e.preventDefault(); a.focus(); } }
 });
 
+shopHooks({ openModal, closeModal, Site });
 export { visiblePosts, blogHome, postPage, Site, disposePage, onWin, renderSite, siteHeader, studioPill, buildSection, SECTIONS, fmtNum, afterRender, MS, modalIsOpen, openModal, fillModal, modalFigure, animateModalIn, stepModal, closeModal };
