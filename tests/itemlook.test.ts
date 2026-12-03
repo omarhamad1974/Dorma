@@ -32,11 +32,12 @@ describe('linked item pictures', () => {
   });
   it('follows item, section and global settings', () => {
     const it0 = { image: 'm-x' };
-    expect(itemImage({}, {}, it0)).toMatchObject({ id: 'm-x', pos: 'after', size: 120, phone: null, shade: 0.55, overlay: null });
+    expect(itemImage({}, {}, it0)).toMatchObject({ id: 'm-x', pos: 'title', size: 120, phone: null, shade: 0.55, overlay: null });
     expect(itemImage({ itemImagePos: 'bg', itemImageSize: 200 }, {}, it0)).toMatchObject({ pos: 'bg', size: 200 });
     expect(itemImage({ itemImagePos: 'bg' }, { itemImagePos: 'below', itemImagePhone: 90 }, it0)).toMatchObject({ pos: 'below', phone: 90 });
     expect(itemImage({}, { itemImagePos: 'below' }, { ...it0, imagePos: 'before', imageSize: 5000, imageShade: 0 })).toMatchObject({ pos: 'before', size: 1200, shade: 0 });
-    expect((itemImage({}, {}, { ...it0, imagePos: 'nowhere' }) as Any).pos).toBe('after');
+    expect((itemImage({}, {}, { ...it0, imagePos: 'nowhere' }) as Any).pos).toBe('title');
+    expect((itemImage({ itemImagePos: 'bg' }, { itemImagePos: 'title' }, it0) as Any).pos).toBe('title');
   });
   it('uses its own colour filter only when one is chosen', () => {
     expect((itemImage({}, {}, { image: 'm-x', imageOverlay: { mode: 'default' } }) as Any).overlay).toBeNull();

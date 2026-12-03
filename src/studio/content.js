@@ -139,7 +139,11 @@ const catalogPage = (id,title,text,media) => ({ id, title, nav:false, layout:"ci
   { id:id+"-cat", type:"catalog", anchor:"catalog", title, text:T("",""), filters:[T("Item Type","نوع المنتج"),T("Package Type","نوع الباقة"),T("Price Range","نطاق السعر")], items:[] },
   quoteSection(id+"-quote",title,text)
 ] });
-const svcItems = div => SV.filter(s=>s.div===div).map(s=>({ title:s.name, text:s.summary, action:A("modal","md-"+s.id) }));
+/* The icon by each service in the service lists (Pages → Division → Linked items → Icon), and each service opens its own page. */
+const SVC_ICON = { "creative-design":"i-idea", "photo-video-music":"i-camera", "digital-marketing":"i-megaphone", "websites-apps":"i-screen", "event-logistics":"i-calendar",
+  "printing-finishing":"i-print", "giveaways":"i-gift", "packaging":"i-box", "signage-displays":"i-sign", "in-store-branding":"i-store", "booth-production":"i-booth",
+  "custom-fabrication":"i-gear", "event-accessories":"i-rollup" };
+const svcItems = div => SV.filter(s=>s.div===div).map(s=>({ title:s.name, text:s.summary, headIcon:SVC_ICON[s.id]||s.icon||"", image:s.media||"", action:A("page",s.id) }));
 
 const PAGES = [
   { id:"home", title:L.home, nav:true, layout:"cinematic", sections:[
@@ -152,9 +156,9 @@ const PAGES = [
     { id:"h-about", type:"division", anchor:"about", num:"01", eyebrow:L.about, title:T("An agency and in-house production house, with 20 years of experience.","وكالة ودار إنتاج داخلي بخبرة تمتد إلى 20 عاماً."), text:T("",""),
       media:"m-nebula-2", flip:false, button:{ label:L.about, action:A("page","about") }, items:[], bgfx:{type:"contours"} },
     { id:"h-agency", type:"division", anchor:"agency", num:"02", eyebrow:DIV.agency, title:T("Strategy, design, digital content, and event logistics.","الاستراتيجية والتصميم والمحتوى الرقمي ولوجستيات الفعاليات."), text:T("",""),
-      media:"m-ridges", flip:true, button:{ label:DIV.agency, action:A("page","agency") }, items:svcItems("agency"), bgfx:{type:"orbits"} },
+      media:"m-ridges", flip:true, button:{ label:DIV.agency, action:A("page","agency") }, items:svcItems("agency"), itemImagePos:"title", itemImageSize:360, bgfx:{type:"orbits"} },
     { id:"h-print", type:"division", anchor:"print", num:"03", eyebrow:DIV.print, title:T("Printing, packaging, signage, giveaways, booths, and custom fabrication.","الطباعة والتغليف واللافتات والهدايا وأجنحة المعارض والتصنيع حسب الطلب."), text:T("",""),
-      media:"m-city", flip:false, button:{ label:DIV.print, action:A("page","print") }, items:svcItems("print"), bgfx:{type:"stripes"} },
+      media:"m-city", flip:false, button:{ label:DIV.print, action:A("page","print") }, items:svcItems("print"), itemImagePos:"title", itemImageSize:360, bgfx:{type:"stripes"} },
     { id:"h-news", type:"division", anchor:"news", num:"04", eyebrow:L.news, title:T("Explore recent work and practical guides for your next project.","اطّلع على أحدث الأعمال والأدلة العملية لمشروعك المقبل."), text:T("",""),
       media:"m-ocean-2", flip:true, button:{ label:L.news, action:A("page","news") }, items:[], bgfx:{type:"grid"} },
     { id:"h-cta", type:"cta", title:T("From idea to installation","من الفكرة إلى التركيب"), button:{ label:L.quote, action:A("modal","md-quote") }, bgfx:{type:"goo"} }
@@ -182,7 +186,7 @@ const PAGES = [
       button:{ label:L.services, action:A("page","agency","services") } },
     { id:"ag-tabs", type:"flowStrip", anchor:"tabs", num:"", eyebrow:DIV.agency, title:T("",""), flowId:"f-agency-tabs", bgfx:{type:"contours"} },
     { id:"ag-services", type:"division", anchor:"services", num:"", eyebrow:L.services, title:T("Strategy, design, digital content, and event logistics.","الاستراتيجية والتصميم والمحتوى الرقمي ولوجستيات الفعاليات."), text:T("",""),
-      media:"m-ridges", flip:false, button:{label:T("",""),action:A()}, items:svcItems("agency"), bgfx:{type:"orbits"} },
+      media:"m-ridges", flip:false, button:{label:T("",""),action:A()}, items:svcItems("agency"), itemImagePos:"title", itemImageSize:360, bgfx:{type:"orbits"} },
     { id:"ag-cta", type:"cta", title:T("Give your brand a clear direction.","امنح علامتك اتجاهاً واضحاً."), button:{ label:L.quote, action:A("modal","md-quote") }, bgfx:{type:"goo"} }
   ] },
   { id:"print", title:DIV.print, nav:true, layout:"cinematic", sections:[
@@ -190,7 +194,7 @@ const PAGES = [
       lede:T("In-house printing, finishing, and production, with delivery and installation when needed.","طباعة وتشطيبات وإنتاج داخلي، مع التسليم والتركيب عند الحاجة."), media:"m-city", height:"tall", flowId:"f-services",
       button:{ label:L.services, action:A("page","print","services") } },
     { id:"pp-services", type:"division", anchor:"services", num:"", eyebrow:L.services, title:T("Printing, packaging, signage, giveaways, booths, and custom fabrication.","الطباعة والتغليف واللافتات والهدايا وأجنحة المعارض والتصنيع حسب الطلب."), text:T("",""),
-      media:"m-city-2", flip:true, button:{label:T("",""),action:A()}, items:svcItems("print"), bgfx:{type:"stripes"} },
+      media:"m-city-2", flip:true, button:{label:T("",""),action:A()}, items:svcItems("print"), itemImagePos:"title", itemImageSize:360, bgfx:{type:"stripes"} },
     { id:"pp-cta", type:"cta", title:T("From artwork to finished pieces.","من التصميم إلى القطعة الجاهزة."), button:{ label:L.quote, action:A("modal","md-quote") }, bgfx:{type:"goo"} }
   ] },
   { id:"news", title:L.news, nav:true, layout:"cinematic", sections:[
