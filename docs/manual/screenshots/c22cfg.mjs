@@ -16,5 +16,5 @@ c.pages.push({ id:'media-demo', title:{en:'Media demo',ar:'عرض'}, nav:false, 
   T('services-tiles', { groups: T('services-tiles').groups.map((g,i)=>({...g, media:i?'m-ocean':'m-nebula'})) }),
   { id:'s-div', type:'division', ...SECTION_BLANK.division(), title:'Division with picture 1/3', text:'Division sections get the same setting.', split:'33', items:[{title:'Linked item',text:'',action:{type:'none',target:''}}] },
 ]});
-writeFileSync('process.env.CFG || 'media-demo.json'', JSON.stringify(c));
+writeFileSync(process.env.CFG || 'media-demo.json', JSON.stringify(c));
 console.log(c.pages.map(p=>p.id).join(','), c.media.slice(0,8).map(m=>m.id).join(','));
