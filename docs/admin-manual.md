@@ -2,7 +2,7 @@
 
 The studio is at **/#admin** on the site (for example `https://omarhamad1974.github.io/Dorma/#admin`). Sign in with your editor account.
 
-An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 1 December 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
+An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 3 December 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
 
 ## Signing in and getting around
 
@@ -127,14 +127,18 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **Section menu** (the three dots on each section): **Move up**, **Move down**, **To the top**, **To the bottom**, or **Move to another page or modal…** (it goes to the end there; a carousel can't go into a modal). Dragging the dots still works, and a focused dots handle moves with the arrow keys.
 - **Edit on page:** in the live preview press **Edit on page**, then tap a heading, a paragraph, a button or a picture. A panel opens beside the preview with that box already selected, in English and Arabic. Type and the preview updates a moment later. Tap something else and the panel switches to it; close it (✕ or Esc) to stop.
   - **All words and pictures in this section** lists every other box of that section, in case the tap was near but not on the one you wanted.
-  - Section tools in the panel: move up or down, **Add below** (the same gallery, right under this section), **Hide**, and **Full editor**.
+  - Move the section up or down, or open the **Full editor**, from the bottom of the panel.
+- **Add and delete while you preview:** with Edit on page on, tap something and choose under **Change:** how much to act on: the part itself (a heading, paragraph, button or optional picture), the card, row, slide or flow item it sits in, or the whole **Section** (the preview outlines it in blue; it starts on the card or row). Then press **Add** (a new empty card or row right after it; for a section **Add above** or **Add below** from the gallery), **Duplicate**, **Hide** or **Delete**, in the panel or on the small dark bar on the page itself. **Delete** asks for a second tap (*Tap again to delete*). A note at the bottom says what changed, with **Undo** (Ctrl+Z and the studio's Undo arrow work too).
+  - **+ Add section here** sits on every line between two sections in the preview (and after the last one, also inside an open modal): tap it, pick from the gallery, and the new section goes in at that spot and opens in the panel.
+  - Hiding a heading, subtitle or paragraph keeps its words: it switches on *Hide the title / subtitle / text* in the section's Icon, text, logo and button settings. Removing a button empties its words (which hides it). A picture a section needs can't be removed, only changed.
+  - In a linked saved block, changing a card or part changes the block on every page; deleting the section only takes the block off this page. On a phone the preview moves the picked part above the panel sheet.
   - A linked saved block says so: changes go to the block, on every page that shows it. Flow buttons open the flow item.
   - On a phone the panel is a sheet over the lower half of the preview.
 - **Copy look / Paste look** (section menu): a look is the section's own colours and sizes, animation, picture effects, background effect, heading style, icon placement and timing; words, pictures and buttons are never copied. **Paste look on every section here** does the whole page or modal (not linked blocks or carousels). The copied look stays on this browser, so it works across pages and tabs. Pages have **Copy page look / Paste page look** in the Page box (layout, own text colours, own header).
 - **Select several** (above the list): tick sections (or tap their bars), then **Hide**, **Show**, **Duplicate**, **To the top**, **To the bottom**, **Move to…** another page or modal, **Paste look**, **Save as blocks** or **Remove** (asks first). **Done** goes back to the normal list.
 - **Undo and Redo** (right of the toolbar under the tabs, and Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y outside text boxes) step through every change since you opened the studio. Typing groups into one step after a short pause; each click is a step. The history ends when you reload; older work is in Site care → Backups.
 - **Earlier versions…** (section menu): how this one section looked earlier in this visit, with the time, and as published. **Restore this version** changes only that section; Undo brings the newer one back.
-- **Team roles:** with *Text and pictures* rights only, the panel shows the words and pictures but no add, move or hide. With View only, a tap opens the full editor, read only.
+- **Team roles:** with *Text and pictures* rights only, the panel shows the words and pictures but no add, move, hide or delete, and no + Add section here lines. With View only, a tap opens the full editor, read only.
 
 ### Icons, hiding parts, logo and button (Content → Pages → section → Icon, text, logo and button)
 Every section has a folding box **Icon, text, logo and button**, right under its own settings:

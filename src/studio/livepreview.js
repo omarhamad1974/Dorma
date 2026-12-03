@@ -128,9 +128,12 @@ export function mountLivePreview(root, api) {
   let picking = false;
   const bPick = h('button', { class: 'lp-b pick', type: 'button', 'aria-pressed': 'false', title: 'Edit on page: tap any text or picture in the preview to change it', html: IC.pick + '<span>Edit on page</span>', onclick: () => setPicking(!picking) });
   function setPicking(on) {
-    const was = picking; picking = !!on; bPick.setAttribute('aria-pressed', String(picking)); win.classList.toggle('is-picking', picking); send({ type: 'dorma:pickmode', on: picking });
+    const was = picking; picking = !!on; bPick.setAttribute('aria-pressed', String(picking)); win.classList.toggle('is-picking', picking); sendPick();
     if (was && !picking && api.onPickEnd) api.onPickEnd();
   }
+  /* gaps: may this person add sections on the page / in a modal ("+ Add section here" lines in the preview) */
+  const sendPick = () => send({ type: 'dorma:pickmode', on: picking, gaps: picking && api.pickGaps ? api.pickGaps() : null });
+  let scaleNow = 1;
   const title = h('span', { class: 'lp-t' }, h('i'), 'Live preview', h('small', { text: 'Draft' }));
   const bar = h('div', { class: 'lp-bar' }, title,
     h('span', { class: 'lp-tools' }, bPick, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => set({ open: false }))));
@@ -166,8 +169,11 @@ export function mountLivePreview(root, api) {
       }
       return;
     }
+    /* Add, duplicate, hide or delete from the bar on the picked part, or "+ Add section here" between sections (embedtools.js) */
+    if (e.data.type === 'dorma:act') { if (picking && api.onAct) api.onAct(String(e.data.act || '')); return; }
+    if (e.data.type === 'dorma:addat') { if (picking && api.onAddAt) api.onAddAt(e.data); return; }
     if (e.data.type !== 'dorma:ready') return;
-    ready = true; sentCfg = ''; sentGo = ''; if (picking) send({ type: 'dorma:pickmode', on: true }); push(true);
+    ready = true; sentCfg = ''; sentGo = ''; send({ type: 'dorma:ui', scale: scaleNow }); if (picking) sendPick(); push(true);
   };
   addEventListener('message', onMsg);
 
@@ -175,6 +181,7 @@ export function mountLivePreview(root, api) {
     const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return;
     const f = fitFrame(r.width, r.height, dev());
     Object.assign(frame.style, { width: f.width + 'px', height: f.height + 'px', transform: `scale(${f.scale})`, left: f.left + 'px' });
+    if (f.scale !== scaleNow) { scaleNow = f.scale; if (ready) send({ type: 'dorma:ui', scale: scaleNow }); }
   }
   new ResizeObserver(() => fit()).observe(stage);
 
@@ -233,6 +240,12 @@ export function mountLivePreview(root, api) {
     /** Switches Edit on page off (the side panel was closed). */
     stopPick() { if (picking) setPicking(false); },
     isPicking: () => picking,
+    /** Tells the preview which level of the tapped part is picked and what can be done to it (null clears the bar). */
+    level(spec) { if (ready) send({ type: 'dorma:level', level: spec || null }); },
+    /** The Edit on page sheet covers this many screen pixels of the preview's bottom (phones); the bar on the page stays above it. */
+    cover(px) { if (ready) send({ type: 'dorma:cover', px: (px || 0) / (scaleNow || 1) }); },
+    /** Who may add sections changed (or a modal opened): the "+ Add section here" lines are drawn again. */
+    pickAgain() { if (picking) sendPick(); },
     /** The preview window on screen, so the side panel can sit beside it. */
     box: () => (S.open && win.isConnected ? win.getBoundingClientRect() : null),
     layout,

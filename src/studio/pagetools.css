@@ -121,3 +121,19 @@
 /* Modal builder: "＋ New" modal menu beside a button's modal list, and in the Modals tab */
 .tp.new-modal{flex:none;width:auto}
 .imp-links .tp.new-modal .tp-btn{max-width:none}
+/* Edit on page: add, duplicate, hide and delete at every level (pageedit.js partsBar, previewparts.js) */
+.adm .pe-parts{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--faint);background:var(--glass)}
+.adm .pe-lv{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.adm .pe-lv-k{font-size:.78rem;color:var(--muted);font-weight:600;margin-inline-end:2px}
+.adm .pe-chip{min-height:32px;padding:4px 12px;border-radius:100px;border:1px solid var(--faint);background:none;color:var(--fg);font:inherit;font-size:.84rem;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .pe-chip.on{background:#00a6e8;border-color:#00a6e8;color:#fff;font-weight:600}
+.adm .pe-acts{display:flex;flex-wrap:wrap;gap:6px}
+.adm .pe-acts .btn{min-height:34px}
+.adm .pe-acts .btn svg{width:14px;height:14px}
+.adm .pe-acts .btn.danger{color:var(--bad,#e5484d)}
+.adm .pe-acts .btn.danger.armed{background:var(--bad,#e5484d);border-color:var(--bad,#e5484d);color:#fff}
+.adm .pe-parts .pe-note{margin:0}
+.adm .pe-gone{margin:0;font-weight:600}
+.pe-undo{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10050;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:12px;background:#0b1424;color:#fff;border:1px solid rgba(255,255,255,.16);font-size:.88rem;box-shadow:0 20px 50px -10px rgba(0,0,0,.7);max-width:calc(100vw - 24px)}
+.pe-undo .btn{background:#ffcb08;color:#040915;border-color:#ffcb08;font-weight:700}
+@media (max-width:900px){.pe-undo{bottom:calc(50vh + 12px)}}
