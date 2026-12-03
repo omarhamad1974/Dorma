@@ -15,6 +15,7 @@ import { hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFo
 import { itemImage, itemTextLook } from './itemlook';
 import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
 import { expandBlocks, resolvePlacement } from './blocks';
+import { picSplit, videoSection, servicesSection } from './mediasections';
 
 /* ================= SITE RENDERER ================= */
 const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
@@ -339,7 +340,7 @@ const SECTIONS={
       const txt=h("div",{class:"txt","data-rv":""},NUM.on?h("p",{class:"mono",html:`<b>${pad(i+1)}</b> / ${pad(sec.items.length)}`}):null,h("h2",{class:"h2",text:c.title||""}),h("p",{class:"lede",text:c.text||""}));
       if ((c.bullets||[]).length) txt.append(h("ul",{class:"blist"},c.bullets.map((b,j)=>h("li",{},NUM.on?h("span",{text:pad(j+1)}):h("span",{class:"dot","aria-hidden":"true"}),b))));
       const mb=buttonEl(cfg,c.more); if (mb) txt.append(mb);
-      w.append(h("article",{class:"chapter"+(i%2?" flip":"")},fig,txt));
+      w.append(h("article",{class:"chapter"+(i%2?" flip":"")+picSplit(sec.split)},fig,txt));
     });
     return h("section",{class:"sec"},w);
   },
@@ -398,7 +399,7 @@ const SECTIONS={
     const left=h("div",{class:"txt","data-rv":""}); const eb=eyebrowEl(sec.num,sec.eyebrow); if (eb) left.append(eb);
     left.append(h("p",{class:"big",html:emphasize(sec.text||"")}));
     if (sec.link&&sec.link.label){ left.append(h("button",{class:"arrow-link",type:"button",html:esc(sec.link.label)+ARROW_SVG,onclick:()=>runAction(cfg,sec.link.action)})); }
-    const g=h("div",{class:"wrap about"+(sec.media?"":" no-media")},left);
+    const g=h("div",{class:"wrap about"+(sec.media?picSplit(sec.split):" no-media")},left);
     if (sec.media){ const b=mediaBox(cfg,sec.media,{ratio:.75,cls:"kb-scrub",res:900}); b.dataset.rv=""; g.append(b); }
     return h("section",{class:"sec"},g);
   },
@@ -493,7 +494,7 @@ const SECTIONS={
       list={el:ul,play:(_,at)=>{ const st=cue(sec.timing,"stagger",.08); gsap.fromTo(ul.children,{y:18,autoAlpha:0},{y:0,autoAlpha:1,duration:.8,ease:ease(cfg),delay:at,stagger:st}); }};
     }
     const fig=h("figure",{"data-rv":""},mediaBox(cfg,sec.media,{ratio:1.6,res:1200,cls:"kb-scrub"}));
-    const s=h("section",{class:"sec division"},h("div",{class:"wrap"},h("article",{class:"chapter"+(sec.flip?" flip":"")},sec.media?fig:null,txt)));
+    const s=h("section",{class:"sec division"},h("div",{class:"wrap"},h("article",{class:"chapter"+(sec.flip?" flip":"")+picSplit(sec.split)},sec.media?fig:null,txt)));
     if (!sec.media) s.querySelector(".chapter").classList.add("no-media");
     s._seq={timing:sec.timing,parts:[["eyebrow",eb,0],["title",t,.1],["text",p,.2],["more",b,.3],["flow",list,.4]]};
     return s;
@@ -584,6 +585,8 @@ const SECTIONS={
   cta(cfg,sec){ return ctaSection(cfg,sec); },
   /* Photo only: one picture with a mask, opacity and filters. Logo: the logo at any size with an animation. */
   photo(cfg,sec){ return photoSection(cfg,sec); },
+  video(cfg,sec){ return videoSection(cfg,sec,{preview:Site.preview}); },
+  services(cfg,sec){ return servicesSection(cfg,sec); },
   logo(cfg,sec){ return logoSection(cfg,sec); },
   /* Reusable block types: photo grid, cards, image and text, questions, team, logo wall, steps (blocksite.js) */
   ...BLOCK_SECTIONS

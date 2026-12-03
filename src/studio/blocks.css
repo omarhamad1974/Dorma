@@ -80,6 +80,8 @@ button.bk-card{cursor:pointer}
 .bk-it.va-start{align-items:start}
 .bk-it.sp-40{--a:2fr;--b:3fr}.bk-it.sp-60{--a:3fr;--b:2fr}
 .bk-it.side-right.sp-40{--a:3fr;--b:2fr}.bk-it.side-right.sp-60{--a:2fr;--b:3fr}
+.bk-it.sp-33{--a:1fr;--b:2fr}.bk-it.sp-67{--a:2fr;--b:1fr}
+.bk-it.side-right.sp-33{--a:2fr;--b:1fr}.bk-it.side-right.sp-67{--a:1fr;--b:2fr}
 .bk-it.side-right .bk-it-pic{order:2}
 .bk-it.no-pic{grid-template-columns:1fr}
 .bk-it-pic{margin:0;display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -155,7 +157,7 @@ button.bk-logo{cursor:pointer}
   .bk-gal.g-masonry{columns:var(--pcols,2)}
   .bk-gal.g-mosaic .bk-ph.big{grid-column:1/-1;grid-row:auto}
   .bk-gal.g-mosaic .bk-ph.big .ph{aspect-ratio:var(--ratio,1/1);height:auto}
-  .bk-it,.bk-it.sp-40,.bk-it.sp-60{grid-template-columns:1fr}
+  .bk-it,.bk-it[class*="sp-"]{grid-template-columns:1fr}
   .bk-it.side-right .bk-it-pic{order:0}
   .bk-it.ph-text .bk-it-pic{order:2}
   .bk-faq.c2{grid-template-columns:1fr}

@@ -21,8 +21,8 @@ Section lines:
 
 - Section: the section type. One of: Hero carousel, Hero, Division, Chapters, Numbers, About, Clients,
   Card grid, Accordion, Timeline, Flow strip, Wide banner, Call to action, Blog posts, Text article,
-  Feature list, Testimonials, Quote request form, Contact form, Catalog, Photo only, Logo, Photo grid, Cards,
-  Image and text, Questions and answers, Team, Logo wall, Steps, Saved block.
+  Feature list, Testimonials, Quote request form, Contact form, Catalog, Image (Photo only), Video, Services, Logo, Photo grid,
+  Cards, Image and text, Questions and answers, Team, Logo wall, Steps, Saved block.
 - Saved block: the name of a block made in the studio (Blocks, flows and modals → Blocks). It is placed linked:
   edit it once under Blocks and every page that shows it changes.
 - Hidden: yes adds the section hidden (you can show it later with one tap in Pages).
@@ -257,15 +257,35 @@ Button style: Site button
 Align: Start
 
 ---
-Section: Photo only
+Section: Image
 Photo: Placeholder · Ocean motion
 Mask shape: Arch
 Opacity: 0.85
 Height: Wide 16:9
-Width: Narrow
+Size: Medium
 Align: Centre
 Black and white: no
 Moves with the scroll: 12
+
+---
+Section: Video
+YouTube link: https://www.youtube.com/watch?v=aqz-KE-bpKQ
+Heading: See how we work
+Size: Large
+Shape: Wide 16:9
+Caption under the video:
+- Behind the scenes
+
+---
+Section: Services
+Eyebrow: Services
+Heading: What we do
+Layout: Columns
+Groups:
+- Group name: Dorma Agency
+  Group button, e.g. More: [More](modal:md-agency-services)
+- Group name: Print & Production
+  Group button, e.g. More: [More](modal:md-nbqje7)
 
 ---
 Section: Logo
@@ -308,8 +328,9 @@ Bullet points:
 - Concept and design
 - Production and printing
 Button: [Talk to us](modal:md-quote)
-Image: Placeholder · Ridges
+Picture or video: Placeholder · Ridges
 Picture side: Picture on the right
+Picture and text widths: Picture 1/3
 
 ---
 Section: Questions and answers

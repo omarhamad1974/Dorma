@@ -121,7 +121,7 @@ function imageTextSection(cfg, sec) {
   const btns = [buttonEl(cfg, sec.button), buttonEl(cfg, sec.button2, "arrow-link")].filter(Boolean); if (btns.length) txt.append(h("div", { class: "bk-btns" }, ...btns));
   const pic = sec.media ? mediaBox(cfg, sec.media, { ratio: ratioNum(sec.ratio), res: 1400, cls: "kb-scrub" }) : null; if (pic) pic.style.aspectRatio = ratioCss(sec.ratio);
   const fig = pic ? h("figure", { class: "bk-it-pic" }, pic, (sec.caption || []).length ? captionFor(cfg, sec.media, sec.caption) : null) : null;
-  const split = ["40", "50", "60"].includes(String(sec.split)) ? String(sec.split) : "50";
+  const split = ["33", "40", "50", "60", "67"].includes(String(sec.split)) ? String(sec.split) : "50";
   const row = h("div", { class: "bk-it side-" + (sec.side === "right" ? "right" : "left") + " sp-" + split + " va-" + (sec.valign === "start" ? "start" : "center") + " ph-" + (sec.phoneFirst === "text" ? "text" : "media") + (fig ? "" : " no-pic") }, fig, txt);
   const s = h("section", { class: "sec bk-sec it-sec" }, h("div", { class: "wrap" }, row));
   s._seq = { timing: sec.timing, parts: [["eyebrow", eb, 0], ["title", $(".h2", txt), .1], ["text", $(".lede", txt), .2], ["more", $(".bk-btns", txt), .35], ["media", fig, .05]] };

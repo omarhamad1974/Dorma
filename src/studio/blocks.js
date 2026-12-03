@@ -22,13 +22,25 @@ const P = (v) => (v && typeof v === "object" ? v.en || v.ar || "" : String(v ?? 
 
 /** Groups shown in the template gallery and the Blocks list. */
 export const BLOCK_GROUPS = [
-  ["photos", "Photos"], ["cards", "Cards and lists"], ["text", "Text and pictures"], ["questions", "Questions"],
+  ["photos", "Photos"], ["services", "Services"], ["video", "Video"], ["cards", "Cards and lists"], ["text", "Text and pictures"], ["questions", "Questions"],
   ["people", "People and clients"], ["numbers", "Numbers and steps"], ["action", "Calls to action"], ["mine", "Saved from pages"]
 ];
 export const groupName = (id) => (BLOCK_GROUPS.find((g) => g[0] === id) || [id, "Other"])[1];
 
 const card = (title, text, extra = {}) => ({ media: "", icon: "", kicker: "", title, text, tag: "", button: { label: "", action: A() }, whole: false, ...extra });
 const q = (title, text) => ({ title, text });
+const T2 = (en, ar) => ({ en, ar });
+/* The services list (Agency and Print & Production), as agreed in the services restructure of 3 Dec 2026.
+   Each service opens its page; each group's More opens the group's modal. Change any of it in the studio. */
+const svc = (en, ar, page, sub = false) => ({ title: T2(en, ar), text: "", action: A("page", page), icon: "", media: "", sub });
+export const DORMA_SERVICES = () => [
+  { title: T2("Dorma Agency", "دورما للدعاية"), text: "", icon: "", media: "", button: { label: T2("More", "المزيد"), action: A("modal", "md-agency-services") },
+    items: [svc("Creative & Design", "الإبداع والتصميم", "creative-design"), svc("Digital Marketing", "التسويق الرقمي", "digital-marketing"), svc("Events Management", "إدارة الفعاليات", "event-logistics")] },
+  { title: T2("Print & Production", "الطباعة والتصنيع"), text: "", icon: "", media: "", button: { label: T2("More", "المزيد"), action: A("modal", "md-nbqje7") },
+    items: [svc("Printing & Finishing", "الطباعة والتشطيبات", "printing-finishing"), svc("Production", "الإنتاج", "production-services"),
+      svc("Signage & Display Units", "اللافتات ووحدات العرض", "signage-displays", true), svc("Booth Design & Production", "تصميم وتنفيذ أجنحة المعارض", "booth-production", true),
+      svc("Giveaways", "الهدايا والمنتجات الدعائية", "giveaways", true)] }
+];
 
 /* Every template starts from the section's own defaults (SECTION_BLANK) and adds sample words to replace.
    No invented clients, numbers or results: samples say what goes where. */
@@ -53,10 +65,24 @@ export const TEMPLATES = [
     make: () => ({ side: "left", bullets: ["First point", "Second point"], button: { label: "Learn more", action: A() } }) },
   { id: "image-right", group: "text", type: "imageText", label: "Text left, picture right", hint: "The same, mirrored. Alternate the two down a page.",
     make: () => ({ side: "right", button: { label: "Get in touch", action: A("modal", "md-quote") } }) },
+  { id: "image-third", group: "text", type: "imageText", label: "Small picture (1/3) beside the text", hint: "The picture takes a third of the row, the text two thirds.",
+    make: () => ({ side: "left", split: "33", ratio: "1/1" }) },
   { id: "image-big", group: "text", type: "imageText", label: "Large picture with a short text", hint: "Picture takes most of the width.",
     make: () => ({ side: "left", split: "60", ratio: "16/9" }) },
   { id: "article", group: "text", type: "article", label: "Text article", hint: "Paragraphs with headings, links and pictures.", make: () => ({}) },
-  { id: "photo", group: "text", type: "photo", label: "One photo (mask and filter)", hint: "A single photo with a shape, fade or colour filter.", make: () => ({}) },
+  { id: "photo", group: "photos", type: "photo", label: "Image, page width", hint: "One picture on its own. Choose its size (small, medium, large, page or full), shape and filter.", make: () => ({}) },
+  { id: "photo-medium", group: "photos", type: "photo", label: "Image, medium (half the page)", hint: "One picture, half the page wide, centred. Full width on phones.", make: () => ({ width: "medium", ratio: "4/3", mask: "rounded" }) },
+  { id: "photo-small", group: "photos", type: "photo", label: "Image, small (a third)", hint: "A small picture, a third of the page, e.g. a badge or a product shot.", make: () => ({ width: "small", ratio: "1/1", mask: "rounded", fit: "contain" }) },
+  { id: "photo-full", group: "photos", type: "photo", label: "Image, full width (edge to edge)", hint: "One wide picture from edge to edge of the screen.", make: () => ({ width: "full", ratio: "21/9" }) },
+  { id: "video", group: "video", type: "video", label: "YouTube video", hint: "Paste a YouTube link. Shows a cover and a play button; YouTube loads only when pressed.", make: () => ({ width: "narrow" }) },
+  { id: "video-head", group: "video", type: "video", label: "YouTube video with a heading", hint: "Heading and a short line above the video, page width.", make: () => ({ eyebrow: T2("Video", "فيديو"), title: T2("See how we work", "شاهد كيف نعمل"), width: "page" }) },
+  { id: "video-short", group: "video", type: "video", label: "YouTube Short (tall)", hint: "A tall 9:16 video, small and centred. Full width on phones.", make: () => ({ width: "small", ratio: "9/16" }) },
+  { id: "services-columns", group: "services", type: "services", label: "Services: two columns (Agency, Print & Production)", hint: "Both groups side by side, each service a row that opens its page. Filled with Dorma's services.",
+    make: () => ({ layout: "columns", groups: DORMA_SERVICES() }) },
+  { id: "services-cards", group: "services", type: "services", label: "Services as cards", hint: "A heading per group and a card per service; sub-services as small links on their card.",
+    make: () => ({ layout: "cards", groups: DORMA_SERVICES() }) },
+  { id: "services-tiles", group: "services", type: "services", label: "Services: one big tile per group", hint: "A tall picture tile per group with its services listed; the tile opens the group's More.",
+    make: () => ({ layout: "tiles", showPics: true, showText: false, groups: DORMA_SERVICES() }) },
   { id: "faq", group: "questions", type: "faq", label: "Questions and answers", hint: "Click a question to open its answer. Search engines can show them as rich results.",
     make: () => ({ items: [q("What do you offer?", "Write the answer here."), q("How long does it take?", "Write the answer here."), q("How do I ask for a quote?", "Write the answer here.")] }) },
   { id: "faq-2col", group: "questions", type: "faq", label: "Questions in two columns, with search", hint: "For a longer list.",
