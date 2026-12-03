@@ -1,6 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { $, $$, h, esc, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, captionFor, mediaBox, mediaItem, mediaUrl, overlayEl } from './core';
+import { $, $$, h, esc, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, captionFor, mediaBox, mediaItem, mediaUrl, overlayEl, LOGO_SIZES } from './core';
 import { SHAPES } from './motionfx';
 import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from './itemlook';
 
@@ -134,7 +134,7 @@ const ALIGNS=new Set(["start","center","end"]), PINS=new Set(["tl","tr","bl","br
 const toneOf=(cfg,host)=>host&&host.closest&&host.closest(".hc,.hs")?"hero":(siteMode(cfg)==="light"?"light":"dark");
 /** A logo of any version at any size, with an entrance and an optional movement that keeps going. */
 function logoBlock(cfg,o,{tone="dark",cls="lb"}={}){
-  o=o||{}; const v=o.version||"auto", size=Math.max(12,Math.min(800,+o.size||120)), phone=Math.max(0,Math.min(800,+o.phone||0));
+  o=o||{}; const v=o.version||"auto", size=LOGO_SIZES.block[o.sizeName]||Math.max(12,Math.min(800,+o.size||120)), phone=Math.max(0,Math.min(800,+o.phone||0));
   const L=(cfg.site&&cfg.site.logos)||{}, places={...(L.places||{}),header:{dark:v,light:v,hero:v,height:size,phone}};
   const spec=logoFor({...cfg,site:{...cfg.site,logos:{...L,places}}},"header",tone);
   const t=document.createElement("template"); t.innerHTML=logoHtml(spec,{alt:(cfg.site&&cfg.site.brand)||""}); const mk=t.content.firstElementChild;

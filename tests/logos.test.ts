@@ -24,3 +24,20 @@ describe('logo versions and places', () => {
     expect(normalize(out).site.logos.places.menu.dark).toBe('silver');
   });
 });
+
+describe('modal header logo, all-white version and named sizes', () => {
+  it('adds the modal place, shown by default, and the all-white source', () => {
+    const out = normalize({ site: { brand: 'X' } });
+    expect(out.site.logos.places.modal.show).toBe(true);
+    expect(out.site.logos.mono.from).toBe('white');
+  });
+
+  it('uses small, medium and large sizes, or the exact size', async () => {
+    const { logoSize } = await import('../src/studio/logos');
+    expect(logoSize('modal', { sizeName: 'l', height: 30 })).toBe(42);
+    expect(logoSize('header', { sizeName: 's', height: 50 })).toBe(26);
+    expect(logoSize('header', { sizeName: '', height: 50 })).toBe(50);
+    expect(logoSize('loader', { sizeName: 'm' })).toBe(238);
+    expect(logoSize('footer', {})).toBe(28);
+  });
+});

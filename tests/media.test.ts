@@ -68,6 +68,21 @@ describe('mediaSlots (Missing images)', () => {
   });
 });
 
+describe('mediaSlots: service pictures in a Type 4 modal', () => {
+  it('lists the picture under each service title and skips the modal picture in columns', () => {
+    const c: Any = normalize({
+      media: [{ id: 'real', kind: 'image', path: 'print/a.jpg', category: 'print' }],
+      modals: [{ id: 'md-x', name: 'Print', type: 4, servicesLayout: 'columns', media: ['gone'], services: [
+        { title: 'Printing', image: 'real' }, { title: 'Production', image: 'gone' }, { title: 'No picture' }] }],
+      contentVersion: 3,
+    });
+    const all = mediaSlots(c, { all: true }).filter((x: Any) => x.where[0] === 'Modal: Print');
+    expect(all.map((x: Any) => x.where[1])).toEqual(['Printing', 'Production']);
+    expect(all.map((x: Any) => x.state)).toEqual(['', 'missing']);
+    expect(mediaUsage(c).get('real')?.[0]).toContain('Modal: Print');
+  });
+});
+
 describe('mediaUsage (unused filter in the image pickers)', () => {
   const cfg = (): Any => {
     const c: Any = normalize(JSON.parse(JSON.stringify(STARTER)));

@@ -228,13 +228,13 @@ function brandLogoUrl(cfg){ const L=cfg&&cfg.site&&cfg.site.logos; if (L&&L.whit
 const BUILTIN_LOGO_COLOUR = `${import.meta.env.BASE_URL}brand/dorma-logo.png`;
 /** The logo on a light header: the light-mode logo chosen in the studio, or the built-in blue Dorma logo. */
 function lightLogoUrl(cfg){ const L=cfg&&cfg.site&&cfg.site.logos; if (L&&L.colour){ const u=versionUrl(cfg,(L.versions||[]).find(v=>v&&v.id===L.colour)); if (u) return u; } const m=cfg&&cfg.site&&cfg.site.logoLight?mediaItem(cfg,cfg.site.logoLight):null; return (m&&m.kind==="image"&&mediaUrl(m))||BUILTIN_LOGO_COLOUR; }
-import { SILVER_PRESETS, LOGO_DEFAULTS } from './logos';
+import { SILVER_PRESETS, LOGO_DEFAULTS, LOGO_SIZES, logoSize } from './logos';
 /* ================= LOGO VERSIONS AND PLACES =================
    Design → Logo (cfg.site.logos). Versions: the white logo (dark backgrounds), the colour logo (light backgrounds),
    a silver one made from another version with a gradient mask (works with PNG and SVG alike), and any SVG or library
    image added in the studio. Each place (header, header over a hero, full-screen menu, footer, loader) picks a version
    for dark and light backgrounds and has its own size on computers and on phones. "auto" = white on dark, colour on light. */
-const LOGO_PLACES=["header","menu","footer","loader"];
+const LOGO_PLACES=["header","menu","footer","loader","modal"];
 const logosOf=cfg=>(cfg&&cfg.site&&cfg.site.logos)||LOGO_DEFAULTS;
 /** Cleans an uploaded SVG logo for use as an image: no scripts, event handlers or embedded objects. Returns "" if it isn't an SVG. */
 function cleanLogoSvg(src){
@@ -275,10 +275,12 @@ function logoFor(cfg,place,tone="dark"){
   let id=P[tone]||"auto";
   if (tone==="hero" && id==="auto") id=P.dark||"auto";
   if (id==="auto") id=tone==="light"?"colour":"white";
-  const size=+(place==="loader"?P.width:P.height)||LOGO_DEFAULTS.places[place][place==="loader"?"width":"height"];
+  const size=logoSize(place,P);
   const out={ src:"", silver:"", shine:"none", shineTime:4, size, phone:+P.phone||0 };
   if (id==="silver"){ const S={...LOGO_DEFAULTS.silver,...(L.silver||{})};
     out.src=logoVersionUrl(cfg,S.from==="silver"?"white":S.from); out.silver=silverCss(cfg); out.shine=["once","loop"].includes(S.shine)?S.shine:"none"; out.shineTime=Math.max(1,Math.min(20,+S.shineTime||4)); }
+  else if (id==="allwhite"){ const M={...LOGO_DEFAULTS.mono,...(L.mono||{})}; // every part of the logo in plain white, painted through its shape like the silver one
+    out.src=logoVersionUrl(cfg,["silver","allwhite"].includes(M.from)?"white":M.from); out.silver="#fff"; }
   else out.src=logoVersionUrl(cfg,id);
   return out;
 }
@@ -577,4 +579,4 @@ function renderProse(cfg,text){
 const fmtDate=d=>{ const t=Date.parse(d); return isNaN(t)?"":new Date(t).toLocaleDateString(LANG.cur==="ar"?"ar-u-nu-latn":"en-GB",{day:"numeric",month:"short",year:"numeric"}); };
 const categoryLabel=(cfg,id)=>plain(((cfg.categories||[]).find(c=>c.id===id)||{}).label)||"";
 
-export { LOGO_PLACES, SILVER_PRESETS, LOGO_DEFAULTS, cleanLogoSvg, svgDataUrl, versionUrl, logoVersionUrl, silverCss, logoFor, logoHtml, logoNode, siteMode, setSiteMode, storedMode, deviceMode, lightLogoUrl, BUILTIN_LOGO_COLOUR, loadFonts, sectionVars, modalVars, modalLook, flowBlock, noteIn, hexOk, accentVars, headerVars, flowColors, flowAnim, slideLook, setVar, ui, LANGS, LANG, isTx, txt, plain, siteLangs, pickLang, setLang, setDocLang, localize, NUM, pn, TIMING_PARTS, cue, BUILTIN_LOGO_WHITE, brandLogoUrl, libPathOk, libraryUrl, inlineMd, renderProse, fmtDate, categoryLabel, $, $$, pad, clone, uid, esc, reduce, h, ARROW_SVG, svgEl, SVG_TAGS, SVG_ATTRS, sanitizeSvg, iconSvg, hexRgb, rgba, applyTheme, EASES, ease, ioEase, sceneCache, sceneCanvas, mediaItem, mediaUrl, mediaNode, SHOWN, isMoving, mediaBox, OV_BLENDS, overlayFor, overlayCss, overlayEl, sepEl, captionEl, captionShown, captionFor, PRESETS, TO, presetTween, flowItemEl, renderFlow, animateFlow, runAction, buttonEl, eyebrowEl, emphasize, splitTitle, revealTitle };
+export { LOGO_PLACES, SILVER_PRESETS, LOGO_DEFAULTS, LOGO_SIZES, cleanLogoSvg, svgDataUrl, versionUrl, logoVersionUrl, silverCss, logoFor, logoHtml, logoNode, siteMode, setSiteMode, storedMode, deviceMode, lightLogoUrl, BUILTIN_LOGO_COLOUR, loadFonts, sectionVars, modalVars, modalLook, flowBlock, noteIn, hexOk, accentVars, headerVars, flowColors, flowAnim, slideLook, setVar, ui, LANGS, LANG, isTx, txt, plain, siteLangs, pickLang, setLang, setDocLang, localize, NUM, pn, TIMING_PARTS, cue, BUILTIN_LOGO_WHITE, brandLogoUrl, libPathOk, libraryUrl, inlineMd, renderProse, fmtDate, categoryLabel, $, $$, pad, clone, uid, esc, reduce, h, ARROW_SVG, svgEl, SVG_TAGS, SVG_ATTRS, sanitizeSvg, iconSvg, hexRgb, rgba, applyTheme, EASES, ease, ioEase, sceneCache, sceneCanvas, mediaItem, mediaUrl, mediaNode, SHOWN, isMoving, mediaBox, OV_BLENDS, overlayFor, overlayCss, overlayEl, sepEl, captionEl, captionShown, captionFor, PRESETS, TO, presetTween, flowItemEl, renderFlow, animateFlow, runAction, buttonEl, eyebrowEl, emphasize, splitTitle, revealTitle };

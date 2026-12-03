@@ -673,11 +673,13 @@ const LOGO_PLACE_INFO={
   header:{title:"Header",intro:"The logo at the top of every page.",tones:[["dark","On dark pages"],["light","On light pages (light mode)"],["hero","Over a hero image or carousel"]],size:["height","Height (px)",16,120]},
   menu:{title:"Full-screen menu",intro:"At the bottom of the menu that opens from the menu button. It follows the header: dark or light.",tones:[["dark","On the dark menu"],["light","On the light menu"]],size:["height","Height (px)",16,140]},
   footer:{title:"Footer",intro:"An optional logo at the bottom of every page, above the footer text.",tones:[["dark","On dark pages"],["light","On light pages"]],size:["height","Height (px)",16,160]},
-  loader:{title:"Page loader",intro:"Shown while the site loads, when Loader → Show is set to Logo image. Its background and animation are under Site and titles → Loader.",tones:[["dark","On the dark background"],["light","On the white background"]],size:["width","Width (px)",80,480]}
+  loader:{title:"Page loader",intro:"Shown while the site loads, when Loader → Show is set to Logo image. Its background and animation are under Site and titles → Loader.",tones:[["dark","On the dark background"],["light","On the white background"]],size:["width","Width (px)",80,480]},
+  modal:{title:"Modal header",intro:"At the top of every modal (pop-up), before its small label.",tones:[["dark","On dark modals"],["light","On light modals (light mode)"]],size:["height","Height (px)",14,80]}
 };
+const LOGO_SIZE_OPTS=[["","Exact size (below)"],["s","Small"],["m","Medium"],["l","Large"]];
 function logoVersionOptions(D,{auto=true,silver=true}={}){
   const L=D.site.logos;
-  return [...(auto?[["auto","Automatic (white on dark, colour on light)"]]:[]),["white","White logo"],["colour","Colour logo"],...(silver?[["silver","Silver logo"]]:[]),
+  return [...(auto?[["auto","Automatic (white on dark, colour on light)"]]:[]),["white","White logo"],["colour","Colour logo"],...(silver?[["silver","Silver logo"],["allwhite","All-white logo"]]:[]),
     ...L.versions.map(v=>[v.id,(v.name||"Added version")+(v.svg?" (SVG)":"")])];
 }
 const LOGO_BG={dark:"Dark",light:"Light",hero:"Over a picture"};
@@ -705,9 +707,9 @@ function panelLogo(body){
     const I=LOGO_PLACE_INFO[k], P=L.places[k], prev=h("div");
     const draw=()=>prev.replaceChildren(logoPreview(D,k,I.tones));
     const opts=logoVersionOptions(D);
-    const schema=[...(k==="footer"?[["show","toggle","Show a logo in the footer"]]:[]),
+    const schema=[...(k==="footer"?[["show","toggle","Show a logo in the footer"]]:k==="modal"?[["show","toggle","Show the logo in every modal header"]]:[]),
       ...I.tones.map(([t,l])=>[t,"select",l,{options:t==="hero"?[["auto","Same as on dark pages"],...opts.slice(1)]:opts}]),
-      [I.size[0],"range",I.size[1],{min:I.size[2],max:I.size[3],step:1}],["phone","range",(I.size[0]==="width"?"Width":"Height")+" on phones (0 = same)",{min:0,max:I.size[3],step:1}]];
+      ["sizeName","select","Size",{options:LOGO_SIZE_OPTS}],[I.size[0],"range",I.size[1]+(P.sizeName?" (used when Size is Exact)":""),{min:I.size[2],max:I.size[3],step:1}],["phone","range",(I.size[0]==="width"?"Width":"Height")+" on phones (0 = same)",{min:0,max:I.size[3],step:1}]];
     const extra=k==="header"?fieldsFor(D.site,[["logoMode","select","Header shows",{options:[["image","Logo image"],["text","Brand name as text"]]}]]):k==="menu"?fieldsFor(D.theme.menu,[["logoBottom","toggle","Logo at the bottom of the menu"]]):null;
     draw();
     places.append(card(I.title,h("p",{class:"adm-intro",style:"margin:0",text:I.intro}),prev,extra,fieldsFor(P,schema,draw),
@@ -731,6 +733,11 @@ function panelLogo(body){
     fieldsFor(S,[["from","select","Made from",{options:logoVersionOptions(D,{auto:false,silver:false})}],["preset","select","Finish",{options:[["classic","Classic silver"],["bright","Bright platinum"],["steel","Dark steel"],["custom","My colours"]]}],
       ["angle","range","Gradient angle (°)",{min:0,max:180,step:1}],["shine","select","Shine",{options:[["none","None"],["once","One sweep when it appears"],["loop","Sweeps now and then"]]}],["shineTime","range","Time between sweeps (seconds)",{min:2,max:12,step:.5}]],
       (v,k)=>{ if (k==="preset") custom.hidden=S.preset!=="custom"; sDraw(); }),custom));
+  L.mono=L.mono||{from:"white"};
+  const wPrev=h("div"), wDraw=()=>wPrev.replaceChildren(versionPreview(D,"allwhite"));
+  wDraw();
+  body.append(card("All-white logo",h("p",{class:"adm-intro",style:"margin:0",text:"Every part of the logo in plain white, the coloured stripes too, for photos and strong colours. It is painted through the shape of another version, so it works with the PNG logo now and stays sharp once you add the SVG. Pick it in any place above or in a logo block."}),wPrev,
+    fieldsFor(L.mono,[["from","select","Made from",{options:logoVersionOptions(D,{auto:false,silver:false})}]],wDraw)));
 
   /* --- added versions --- */
   const file=h("input",{type:"file",accept:".svg,image/svg+xml",multiple:true,hidden:true});
@@ -1388,9 +1395,9 @@ function panelModals(body){
       const drawMedia=()=>{ mediaBoxEl.textContent=""; const n=m.type===2?3:1; m.media=m.media||[]; while (m.media.length<n) m.media.push(D.media[m.media.length%D.media.length]?.id||"");
         const f=h("div",{class:"fields"}); for (let k=0;k<n;k++) f.append(F(m.media,k,"media",n>1?"Gallery item "+(k+1):"Image or video",{wide:true})); mediaBoxEl.append(f); };
       drawMedia();
-      const base=[["name","text","Name in the studio"],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
+      const base=[["name","text","Name in the studio"],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["hideLogo","toggle","Hide the Dorma logo in this modal's header (Design → Logo → Modal header sets it for all)"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
       if (m.type===3) base.push(["flowId","flow","Flow inside the modal"]);
-      if (m.type===4) base.push(...itemTextFields({...DECO_DEFAULTS,...((Store.draft.motion||{}).deco||{})})); if (m.type===4) base.push(["services","list","Services (each with a short brief and a link)",{ title:"title", hideable:true, fields:[["title","text","Title"],["anchor","text","Label (buttons can open this modal at this service; empty uses the title)"],["text","area","Brief",{wide:true}],["link","button","Link (e.g. go to the service page)"],...ITEM_ICON.filter(f=>f[0]==="headIcon"||f[0]==="headIconPos")], blank:()=>({title:"New service",text:"",link:{label:"Learn more",action:A()}}) }]);
+      if (m.type===4) base.push(...itemTextFields({...DECO_DEFAULTS,...((Store.draft.motion||{}).deco||{})})); if (m.type===4) base.push(["servicesLayout","select","Layout",{options:[["","List beside the modal picture"],["columns","Categories side by side (each with its own picture, no modal picture)"]]}],["services","list","Services or categories (each with a short brief and a link)",{ title:"title", hideable:true, fields:[["title","text","Title (a link when the link below has an action)"],["anchor","text","Label (buttons can open this modal at this service; empty uses the title)"],["image","media","Picture under the title (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],["text","area","Brief",{wide:true}],["subs","list","Services under it (optional, each a link)",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Title"],["action","action","On click (e.g. go to its page)"]], blank:()=>({title:"New service",action:A()}) }],["link","button","Link (the title and picture open it too; empty button text hides the button)"],...ITEM_ICON.filter(f=>f[0]==="headIcon"||f[0]==="headIconPos")], blank:()=>({title:"New service",text:"",link:{label:"Learn more",action:A()}}) }]);
       if (m.type===5){ const i=base.findIndex(x=>x[0]==="caption"); if (i>=0) base.splice(i,1); }
       base.push(["timing","timing","Timing",{parts:m.type===3?[["eyebrow",.75],["title",.81],["text",.87],["flow",1],["detail",.93],["media",.99],["more",1.05]]:[["eyebrow",.75],["title",.81],["text",.87],["media",.93],["more",.99]],hint:"Seconds from when the modal starts opening. Empty uses the default shown. Lower numbers come first."}]);
       const lookFields=()=>[h("p",{class:"hint",style:"margin:0",text:"Text and icons in this modal (empty follows Global style → Text and icons)"}),textLookFields(m.look,{modal:true}),
