@@ -2,7 +2,7 @@
    The whole site at a glance: every page in menu order with its sections in order.
    From here the admin can add, remove (with undo), hide or show, duplicate and reorder pages and sections,
    drag a section to another page, and jump to the place in the studio where that part is designed. */
-import Sortable from 'sortablejs';
+import { armedSortable } from './dragarm.js';
 import { h, esc, plain, uid } from './core';
 import { Store } from './store';
 import { Site } from './site';
@@ -161,7 +161,7 @@ function panelOutline(body){
   /* Dragging: pages reorder among themselves; sections reorder on a page or move to another open page. */
   const sorts = [];
   function makeSortable(list){
-    sorts.push(Sortable.create(list, { group: "ol-secs", handle: ".ol-grip", draggable: ".ol-sec", animation: 160, ghostClass: "sortable-ghost",
+    sorts.push(armedSortable(list, { group: "ol-secs", handle: ".ol-grip", draggable: ".ol-sec", animation: 160, ghostClass: "sortable-ghost",
       onEnd(e){ const from = e.from.dataset.page, to = e.to.dataset.page;
         if (from === to && e.oldIndex === e.newIndex) return;
         const fromP = D.pages.find(x => x.id === from), s = fromP && fromP.sections[e.oldIndex]; if (!s) return draw();
@@ -173,7 +173,7 @@ function panelOutline(body){
     sorts.splice(0).forEach(s => { try { s.destroy(); } catch (e){ /* already gone */ } });
     tree.textContent = "";
     D.pages.forEach((p, i) => tree.append(pageRow(p, i)));
-    sorts.push(Sortable.create(tree, { handle: ".ol-phead > .ol-grip", draggable: ".ol-page", animation: 160, ghostClass: "sortable-ghost",
+    sorts.push(armedSortable(tree, { handle: ".ol-phead > .ol-grip", draggable: ".ol-page", animation: 160, ghostClass: "sortable-ghost",
       onEnd(e){ if (e.oldIndex === e.newIndex) return; const p = D.pages[e.oldIndex];
         change("moved " + (plain(p.title) || p.id), () => { D.pages.splice(e.oldIndex, 1); D.pages.splice(e.newIndex, 0, p); }); } }));
     drawSummary(); drawUndo();
