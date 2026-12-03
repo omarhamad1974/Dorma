@@ -336,3 +336,96 @@ export function tidy(s: string, kind: Kind): string {
   if (kind === 'strings') t = t.split('\n').map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()).filter(Boolean).join('\n');
   return t;
 }
+
+/* ---------- one-click Arabic for a whole page or modal ----------
+   The studio sends the filled English boxes of one page or modal in small batches (one request = one use of the
+   daily allowance). Links, picture tokens and similar are swapped for ⟦1⟧ markers by the studio before sending
+   (src/studio/translate.js) and put back after, so they can't be changed. */
+export interface BatchItem { id: string; kind: Kind; label: string; text: string }
+export interface BatchRequest { action: 'translateBatch'; items: BatchItem[]; context: string; brand: string; arabic: string; avoid: string }
+export const BATCH_LIMITS = { items: 30, chars: 9000 };
+
+/** Checks and trims a batch. Returns an error message, or the cleaned batch. */
+export function cleanBatch(body: unknown): BatchRequest | string {
+  const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  if (b.action !== 'translateBatch') return 'Unknown action.';
+  const raw = Array.isArray(b.items) ? b.items : [];
+  if (!raw.length) return 'There is nothing to translate.';
+  if (raw.length > BATCH_LIMITS.items) return `Send at most ${BATCH_LIMITS.items} boxes at a time.`;
+  const items: BatchItem[] = []; let total = 0;
+  for (const x of raw) {
+    const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+    const id = cut(o.id, 40), text = cut(o.text, LIMITS.text);
+    if (!id || !text.trim()) continue;
+    total += text.length;
+    items.push({ id, kind: KINDS.includes(o.kind as Kind) ? (o.kind as Kind) : 'area', label: cut(o.label, 200) || 'Text', text });
+  }
+  if (!items.length) return 'There is nothing to translate.';
+  if (total > BATCH_LIMITS.chars) return 'That batch is too long. Send fewer boxes at a time.';
+  return { action: 'translateBatch', items, context: cut(b.context, 300), brand: cut(b.brand, LIMITS.brand), arabic: cut(b.arabic, LIMITS.short), avoid: cut(b.avoid, LIMITS.short) };
+}
+
+const KIND_RULE: Record<Kind, string> = {
+  text: 'one line (a title, label or button)',
+  area: 'plain paragraphs; keep the same paragraph breaks',
+  prose: 'Markdown; keep every "## ", "- ", **bold** and *italic* marker in the same place',
+  strings: 'a list; keep exactly the same number of lines, one item per line',
+};
+
+export function batchSystem(r: BatchRequest): string {
+  const rules = [
+    'You translate website copy for Dorma Advertising (an advertising agency with in-house printing and production) from English into Arabic.',
+    'Each box is translated on its own, as a native Arabic copywriter would write it: Modern Standard Arabic that reads naturally to Gulf business readers, never word for word.',
+    'KEEP EXACTLY AS THEY ARE:',
+    '- every marker like ⟦1⟧ (it stands for a link or picture), in the same place;',
+    '- every number, year, percentage, price, phone number, measurement and date, written with Western digits 0-9;',
+    '- every brand, client, product, company and person name, in Latin letters as written. The one exception is Dorma itself, written دورما;',
+    '- web addresses, email addresses and hashtags;',
+    '- *stars* and **double stars** around words (they highlight words on the site): put them around the matching Arabic words.',
+    'NEVER add, drop or change facts, clients, results or claims. Do not explain, do not add notes, do not answer questions in the text: only translate.',
+    'A box that is only a name or a code is returned unchanged.',
+  ];
+  if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
+  if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
+  if (r.brand) rules.push('', 'BRAND NOTES (for names and terms only):', r.brand);
+  rules.push('', 'Answer with JSON only: {"items":[{"id":"…","ar":"…"}]}, one entry for every box, with the same ids.');
+  return rules.join('\n');
+}
+
+export function batchUser(r: BatchRequest): string {
+  const out: string[] = [];
+  if (r.context) out.push(`WHERE: ${r.context}`, '');
+  out.push(`BOXES (${r.items.length}):`);
+  r.items.forEach((it) => out.push('', `[id ${it.id}] ${it.label} — ${KIND_RULE[it.kind]}`, it.text));
+  return out.join('\n');
+}
+
+export function batchBody(r: BatchRequest, model: string): Record<string, unknown> {
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.2,
+    maxOutputTokens: 8192,
+    responseMimeType: 'application/json',
+    responseSchema: { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { id: { type: 'STRING' }, ar: { type: 'STRING' } }, required: ['id', 'ar'] } } }, required: ['items'] },
+  };
+  if (/^gemini-2\.5-flash(?!-lite)/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  return { systemInstruction: { parts: [{ text: batchSystem(r) }] }, contents: [{ role: 'user', parts: [{ text: batchUser(r) }] }], generationConfig };
+}
+
+/** Reads Gemini's answer to a batch: the Arabic per id (ids the studio didn't send are dropped). */
+export function readBatch(r: BatchRequest, json: unknown): { items: Record<string, string> } | { error: 'blocked' | 'empty' } {
+  const j = json as { candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string }> } }>; promptFeedback?: { blockReason?: string } };
+  if (j?.promptFeedback?.blockReason) return { error: 'blocked' };
+  const c = j?.candidates?.[0];
+  if (!c) return { error: 'empty' };
+  if (c.finishReason === 'SAFETY' || c.finishReason === 'PROHIBITED_CONTENT') return { error: 'blocked' };
+  const raw = (c.content?.parts || []).map((p) => p.text || '').join('').trim();
+  let parsed: { items?: Array<{ id?: unknown; ar?: unknown }> } | null = null;
+  try { parsed = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { /* not JSON */ }
+  const kinds = new Map(r.items.map((it) => [it.id, it.kind]));
+  const items: Record<string, string> = {};
+  (parsed?.items || []).forEach((x) => {
+    const id = String(x?.id ?? ''), ar = typeof x?.ar === 'string' ? x.ar : '';
+    if (kinds.has(id) && ar.trim()) items[id] = tidy(ar, kinds.get(id)!);
+  });
+  return Object.keys(items).length ? { items } : { error: 'empty' };
+}

@@ -8,7 +8,7 @@
      AI_MINUTE_LIMIT    optional, uses per editor per minute (default 8)
    Deployed by the "Supabase" GitHub workflow on merge to main. */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { MODELS, cleanRequest, geminiBody, readReply } from './prompt.ts';
+import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, readBatch } from './prompt.ts';
 import { readRefs } from './fetchref.ts';
 
 const CORS = {
@@ -48,7 +48,10 @@ Deno.serve(async (req) => {
     return reply({ ok: true, ready: !!key, used: t.used || 0, limit: dayLimit });
   }
 
-  const r = cleanRequest(body);
+  /* translateBatch: many boxes of one page or modal into Arabic at once (studio → Translate this page); one use per batch */
+  const batch = body?.action === 'translateBatch' ? cleanBatch(body) : null;
+  if (typeof batch === 'string') return fail('bad_request', batch);
+  const r = batch ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* who is asking, and are they within the limits? (counts one use) */
@@ -64,7 +67,7 @@ Deno.serve(async (req) => {
 
   /* reference websites: read them now (public pages only); a page that can't be read is reported, not fatal */
   let notes: string[] = [];
-  if (r.refUrls?.length) { const got = await readRefs(r.refUrls); r.refs = got.pages; notes = got.notes; }
+  if (r?.refUrls?.length) { const got = await readRefs(r.refUrls); r.refs = got.pages; notes = got.notes; }
 
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';
   const models = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : MODELS[choice];
@@ -75,7 +78,7 @@ Deno.serve(async (req) => {
       res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify(geminiBody(r, model)),
+        body: JSON.stringify(batch ? batchBody(batch, model) : geminiBody(r!, model)),
         signal: AbortSignal.timeout(45_000),
       });
     } catch {
@@ -87,9 +90,14 @@ Deno.serve(async (req) => {
     if (res.status === 400 && /api key/i.test(json?.error?.message || '') || res.status === 401 || res.status === 403)
       return fail('bad_key', 'Gemini did not accept the key. Check GEMINI_API_KEY in Supabase (Edge Functions → Secrets).');
     if (!res.ok) return fail('gemini_error', 'Gemini could not write this one: ' + (json?.error?.message || res.statusText));
-    const out = readReply(r, json);
+    if (batch) {
+      const got = readBatch(batch, json);
+      if ('error' in got) return fail(got.error, got.error === 'blocked' ? 'Gemini declined to translate this batch.' : 'Gemini sent back an empty answer. Try again.');
+      return reply({ ok: true, items: got.items, model, used: t.used, limit: dayLimit });
+    }
+    const out = readReply(r!, json);
     if ('error' in out) return fail(out.error, out.error === 'blocked' ? 'Gemini declined to write this. Try rewording the brief.' : 'Gemini sent back an empty answer. Try again.');
-    return reply({ ok: true, text: out.text, model, used: t.used, limit: dayLimit, refs: (r.refs || []).map((p) => ({ url: p.url, title: p.title })), notes });
+    return reply({ ok: true, text: out.text, model, used: t.used, limit: dayLimit, refs: (r!.refs || []).map((p) => ({ url: p.url, title: p.title })), notes });
   }
   return fail('gemini_error', 'No Gemini model was available. Set GEMINI_MODEL in the Supabase secrets to a current model name.');
 });
