@@ -179,7 +179,7 @@ function studioPill(cfg){
 function buildSection(cfg,sec,page){
   const f=SECTIONS[sec.type]; if (!f) return null;
   if (sec.mediaHidden) sec={...sec,media:""}; // Pages → section → image → Hide on the site
-  sec=hideParts(sec); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide)
+  sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
   let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
   if (el) try { decorateSection(cfg,sec,el); } catch(e){ console.error("section extras",sec.type,e); }
   return el;
@@ -682,6 +682,7 @@ function openModal(cfg,id,ctx={}){
   } else { const panel=$(".panel",root); fillModal(md,panel); if (ctx.section) setTimeout(()=>jumpTo(ctx.section,{root:panel,scroller:panel}),reduce?0:350); }
 }
 function fillModal(md,panel){
+  if (md.hideEyebrows) md={...md,kicker:""}; // Modals → a modal → "Hide all eyebrows in this modal" (the words stay saved)
   const cfg=MS.cfg; MS.md=md; panel.dataset.modal=md.id; MS.tweens.forEach(t=>t.kill()); MS.tweens=[];
   const LK=modalLook(cfg,md); MS.look=LK;
   panel.className="panel t"+md.type+(LK.corners===false?" no-corners":"")+(LK.scan===false?" no-scan":""); panel.textContent=""; panel.setAttribute("aria-label",(md.kicker?md.kicker+": ":"")+(md.title||""));
@@ -762,7 +763,7 @@ function fillModal(md,panel){
 }
 /** A modal's own sections (any page section or block), stacked in order. */
 function modalSections(cfg,md,into){
-  (Array.isArray(md.sections)?md.sections:[]).filter(x=>x&&!x.hidden&&x.type!=="heroCarousel"&&(!x.previewOnly||Site.preview)).forEach(x=>{ const el=buildSection(cfg,x,{id:"modal-"+md.id,sections:md.sections}); if (el){ el.classList.add("m-sec"); into.append(el); } });
+  (Array.isArray(md.sections)?md.sections:[]).filter(x=>x&&!x.hidden&&x.type!=="heroCarousel"&&(!x.previewOnly||Site.preview)).forEach(x=>{ const el=buildSection(cfg,x,{id:"modal-"+md.id,sections:md.sections,hideEyebrows:!!md.hideEyebrows}); if (el){ el.classList.add("m-sec"); into.append(el); } });
 }
 function modalFigure(cfg,mid,caption,{ratio,res,badge}){
   const fig=h("figure",{class:"m-fig","data-anim":"","data-part":"media"});

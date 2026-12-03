@@ -45,6 +45,7 @@ import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
 import { sectionMenuItems, bulkBar, pageLookButtons, undoTools } from './sectiontools';
 import { mountPageEdit } from './pageedit';
+import { pageWideCard } from './pagewide';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -1407,6 +1408,7 @@ function panelModals(body){
         ["corners","select","Corner marks",{options:[["","Global"],[true,"Show"],[false,"Hide"]],adv:true}],["scan","select","Scan lines",{options:[["","Global"],[true,"Show"],[false,"Hide"]],adv:true}]])];
       return [
         card(h("span",{class:"grow"},"Content"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview modal",onclick:()=>openModal(D,m.id)}),fieldsFor(m,base,(v,k)=>{ if (k==="type"){ openPanel("modals"); } else redrawList(); })),
+        pageWideCard("modal",m,()=>openPanel("modals")),
         m.type!==5?card("Media",mediaBoxEl):null,
         card(h("span",{class:"grow"},m.type===5?"Sections inside this modal · ＋ to add anywhere, drag or Move to reorder":"Sections below the "+(["","picture","gallery","flow","services"][m.type]||"content")+" · ＋ to add blocks, drag or Move to reorder"),
           h("p",{class:"adm-intro",style:"margin:0",text:m.type===5?"Any page section or saved block can go in a modal. Give a section a label (More options) and any button can open this modal straight at it.":"Optional. Any page section or saved block can follow this modal's own content: a form, questions, logos, a call to action. Give one a label (More options) and a button can open the modal straight at it."}),
@@ -1529,6 +1531,7 @@ function panelPages(body){
       const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
       return [
         card(h("span",{class:"grow"},"Page"),pageLookButtons(p,()=>openPanel("pages")),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
+        pageWideCard("page",p,()=>openPanel("pages")),
         card("Text and icons on this page",globalOrCustom(p,"text",{what:"global text and icons (Design → Global style → Text and icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
         card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),

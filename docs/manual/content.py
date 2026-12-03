@@ -703,6 +703,41 @@ bullets([
 ])
 tip("The AI button can draft the Arabic (or the English) for you. It is a suggestion: read it and fix it before you press <b>Use this</b>.")
 
+sec("Eyebrows and Arabic for the whole page")
+where("Content → Pages → a page (and Blocks, flows and modals → Modals → a modal) → Eyebrows and Arabic for the whole page")
+p("One card, right under the page's own settings, works on everything on the page at once. Modals have the same card.")
+fig("140-pagewide-card", "Eyebrows and Arabic for the whole page.", [
+  "<b>Hide all eyebrows on this page</b>: one switch for every eyebrow on the page.",
+  "<b>Fill the Arabic from the English</b>: translates every filled English box on the page with Write with AI.",
+  "<b>Also replace Arabic that is already filled</b>: off, Arabic you already have is kept.",
+])
+sub("Hide all eyebrows")
+p("The switch hides every eyebrow on the page or modal, with its number: each section's eyebrow, each carousel slide's eyebrow, each card's small label and, in a modal, its small label. The words stay saved, so switching it off shows them all again.")
+fig("141-eyebrows-preview", "With the switch on, Live preview shows the page without its eyebrows at once.", w=100)
+bullets([
+  "Live preview and the static pages made on Publish follow it.",
+  "<b>Outline</b> shows <b>Eyebrows</b> or <b>Eyebrows hidden</b> on each page. Tap it to switch.",
+  "One section or slide can still hide its own eyebrow (Icon, text, logo and button → Hide the subtitle).",
+])
+fig("144-outline-eyebrows", "Outline: Eyebrows hidden on the Agency page.", ["Tap to show or hide every eyebrow on that page."], w=100)
+sub("Fill the Arabic from the English")
+steps([
+  "Check the line above the button: how many English boxes will get Arabic, how many already in Arabic are kept, and how many AI requests it uses (a page of about 20 boxes is one).",
+  "Leave <b>Also replace Arabic that is already filled</b> off to keep the Arabic you have. Turn it on only to write all the Arabic again.",
+  "Press <b>Fill the Arabic from the English</b>. A safety copy of the draft goes to Site care → Backups first. A bar shows the batches; <b>Stop after this batch</b> stops part way.",
+  "Read the result: how many boxes were filled, <b>What was filled</b> (English and Arabic side by side), and anything left for you.",
+  "Not happy? Press <b>Undo: put the page back as it was</b>. Happy? Press <b>Done</b>, check the Arabic in Live preview, then Publish.",
+])
+fig("143-arabic-filled", "After filling: the summary, Undo and what was filled.", ["Undo puts every box of the page back exactly as it was."])
+bullets([
+  "Names of clients, brands and people, numbers, links, email addresses and pictures in the text stay as they are. The AI only translates: it never adds clients, results or claims.",
+  "A box whose link or picture would change, or whose answer isn't Arabic, is left alone and listed. A box whose numbers look different is filled and listed under <b>Check the numbers</b>.",
+  "Linked saved blocks are shared with other pages, so they are skipped: translate them under Blocks. Flows have their own words under Flows.",
+  "It uses the same free Gemini service and daily allowance as the AI button (Content → AI writing must say Ready).",
+])
+fig("145-modal-card", "The same card on a modal: Hide all eyebrows on this modal, and its Arabic.", w=80)
+tip("Turning Arabic on for the site (Design → Site and titles → Languages) is what shows the Arabic side; on an English-only site the card says so instead of offering the button.")
+
 # ------------------------------------------------------------------ 9 LIBRARY
 ch("Library", "Every picture, video, background and article in one place, sorted into categories.")
 where("Library → Library")

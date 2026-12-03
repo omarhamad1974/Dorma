@@ -1,0 +1,22 @@
+/* ================= STUDIO › EYEBROWS AND ARABIC FOR THE WHOLE PAGE OR MODAL (pagewide.js) ================= */
+.pw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;align-items:start}
+.pw-eye,.pw-tr{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pw-eye .field{margin:0}
+.pw-sub{font-size:.86rem;font-weight:600}
+.pw-hint{margin:0}
+.pw-sum{margin:0;font-size:.9rem}
+.pw-over{font-size:.82rem}
+.pw-acts{display:flex;flex-wrap:wrap;gap:8px}
+.pw-bar{height:6px;border-radius:99px;background:var(--faint);overflow:hidden}
+.pw-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .6s}
+.pw-wait{opacity:.45;transition:opacity .3s}
+.pw-list{border:1px solid var(--faint);border-radius:8px;padding:6px 10px}
+.pw-list summary{cursor:pointer;font-size:.84rem;padding:4px 0}
+.pw-list ul{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto}
+.pw-list li{display:flex;flex-direction:column;gap:3px;font-size:.82rem;min-width:0}
+.pw-where{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pw-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pw-pair span{overflow-wrap:anywhere}
+.pw-en{color:var(--muted)}
+.pw-ar{text-align:right}
+@media (max-width:640px){ .pw-pair{grid-template-columns:1fr} }

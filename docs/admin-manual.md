@@ -141,6 +141,17 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **Earlier versions…** (section menu): how this one section looked earlier in this visit, with the time, and as published. **Restore this version** changes only that section; Undo brings the newer one back.
 - **Team roles:** with *Text and pictures* rights only, the panel shows the words and pictures but no add, move, hide or delete, and no + Add section here lines. With View only, a tap opens the full editor, read only.
 
+### Eyebrows and Arabic for the whole page or modal (Content → Pages → a page, and Blocks, flows and modals → Modals → a modal)
+A card **Eyebrows and Arabic for the whole page** (or **whole modal**) sits right under the page's or modal's own settings.
+- **Hide all eyebrows on this page** (or modal): one switch hides every eyebrow on it, with its number: each section's eyebrow, each carousel slide's eyebrow, each card's small label, and in a modal its small label too. The words stay saved, so switching it off shows them all again. It shows straight away in Live preview and on the static pages made on Publish. **Outline** shows **Eyebrows** or **Eyebrows hidden** on each page; tap it to switch. A single section or slide can still hide its own (Icon, text, logo and button → Hide the subtitle).
+- **Fill the Arabic from the English** (when the site has Arabic): translates every filled English box on the page or modal (page title, eyebrows, titles, paragraphs, buttons, cards, rows, slides, lists, the modal's own texts and its sections) with Write with AI, in small batches so it stays inside the free allowance (a page of about 20 boxes is one AI request; there is a short pause between requests).
+  - Boxes that already have Arabic are **kept**. Turn on **Also replace Arabic that is already filled** to write them again.
+  - Names (clients, brands, people), numbers, links, email addresses and pictures in the text stay exactly as they are. A box whose link or picture would change, or whose answer isn't Arabic, is left alone and listed. A box whose numbers look different is filled but listed under **Check the numbers**.
+  - The AI only translates: it never adds clients, results or claims.
+  - Before it starts, a safety copy of the draft goes to **Site care → Backups** (Version history). When it ends you see how many boxes were filled, **What was filled** (English and Arabic side by side), anything left for you, and **Undo: put the page back as it was**. **Stop after this batch** stops part way.
+  - Linked saved blocks are shared with other pages, so they are skipped here; translate them under Blocks. Flows have their own words under Flows.
+  - It needs the AI writing setup (Content → AI writing shows Ready). Read the Arabic before you **Publish**.
+
 ### Icons, hiding parts, logo and button (Content → Pages → section → Icon, text, logo and button)
 Every section has a folding box **Icon, text, logo and button**, right under its own settings:
 - **Icon by the title**: pick any icon (icons are added under Blocks, flows and modals → Icons), then **Before the title**, **After the title**, **Above the title** or **Below the title** (or **Global**, which follows Design → Global style → Titles and title icons), its size (1 = as tall as the title, up to 8; empty follows the global size), a separate **Size on phones**, colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.
