@@ -48,6 +48,8 @@ const SECTION={
   photo:svg(`<defs><clipPath id="tpPhA"><path d="M20 70 V34 A40 30 0 0 1 100 34 V70Z"/></clipPath></defs><g clip-path="url(#tpPhA)" opacity=".75">`+P(20,4,80,66,0)+`</g>`+`<path d="M20 70 V34 A40 30 0 0 1 100 34 V70Z" fill="none" stroke="${C.ac}" stroke-width="1" stroke-dasharray="2 2"/>`),
   logo:svg(`<g transform="translate(36 26)"><path d="M0 0h14c11 0 18 7 18 14s-7 14-18 14H0Z" fill="${C.bl}"/><path d="M5 5h9c6 0 10 4 10 9s-4 9-10 9H5Z" fill="#0b1528"/><path d="M5 9 L14 9 M5 14 L18 14 M5 19 L14 19" stroke="${C.mg}" stroke-width="1.6"/>`+`<text x="36" y="20" font-size="11" font-weight="700" fill="${C.fg}" font-family="sans-serif">DORMA</text></g>`+L(46,62,28)),
   article:svg(T(22,10,62,6)+L(22,20,30,C.ac)+[28,33,38,43,51,56,61,66].map((y,i)=>L(22,y,i%4===3?50:76)).join("")),
+  video:svg(P(14,10,92,52)+`<rect x="14" y="10" width="92" height="52" rx="2" fill="rgba(4,9,21,.35)"/>`+cir(60,36,10,"#ed1c24")+`<path d="M56.5 30.5 L66 36 L56.5 41.5Z" fill="#fff"/>`+L(14,68,50)),
+  services:svg(T(10,7,40,4)+[0,1].map(c=>T(10+c*52,18,30,4.4)+[0,1,2,3].map(rw=>r(10+c*52,27+rw*11,48,.8,C.fa,0)+cir(13+c*52,32+rw*11,1.6,c?C.mg:C.ac)+L(18+c*52,31+rw*11,26,C.fg)+`<path d="M${53+c*52} ${30+rw*11} l3 2 -3 2" stroke="${C.mu}" stroke-width="1" fill="none"/>`).join("")+B(10+c*52,72,18)).join("")),
   /* reusable block types (blocksite.js) */
   gallery:svg([0,1,2].map(i=>r(10+i*20,8,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2,3].map(c=>[0,1].map(rw=>P(10+c*25.5,18+rw*28,22.5,25)).join("")).join("")),
   cards:svg(T(10,8,40,4)+[0,1,2].map(i=>r(10+i*35,18,31,56,"rgba(238,242,251,.07)",3)+P(12+i*35,20,27,20)+L(13+i*35,45,22,C.fg)+L(13+i*35,51,24)+L(13+i*35,56,18)+B(13+i*35,63,16)).join("")),

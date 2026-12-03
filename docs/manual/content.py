@@ -222,7 +222,7 @@ steps([
   "Fill in the text, pictures and buttons. The live preview jumps to the new section.",
 ])
 fig("11-typepicker", "The gallery behind every ＋: saved blocks, ready-made templates and plain sections, each with a small drawing.")
-p("<b>Section types:</b> Hero, Hero carousel, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Contact form, Catalog, Blog posts, Text article, Photo only, Logo.")
+p("<b>Section types:</b> Hero, Hero carousel, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Contact form, Catalog, Blog posts, Text article, Image (one picture), Video (YouTube), Services, Logo.")
 sec("Inside a section")
 fig("10-section-open", "An open section: English on the left, Arabic on the right.", [
   "The <b>open section</b>. Click its bar again to close it.",
@@ -272,7 +272,7 @@ bullets([
   "The Division section sets the default place, size, phone size and shade for all its items; the site-wide defaults are in <b>Design → Global style → Headings, icons and cards</b>.",
 ])
 fig("p-svc-site", "Service pictures on the site.", w=90)
-sec("Photo only and Logo sections")
+sec("Image and Logo sections")
 bullets([
   "<b>Photo only</b>: one Library picture with a <b>mask</b> (Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob, Frame, fades, Soft oval, Wave, Diagonal stripes, Halftone dots, or <b>Inside a word</b>, where the photo shows through big letters), opacity, height, width, alignment, Fill or Show the whole photo, blur, black and white, slow zoom, movement with the scroll, its own colour filter and an optional caption.",
   "<b>Logo</b>: the logo on its own, any version and height (and height on phones), aligned start, centre or end, nudged sideways or up and down in px, with an entrance, a movement and an optional click action.",
@@ -358,6 +358,59 @@ fig("p-blocks-grid", "A photo grid on the site, filtered to one Library category
 fig("p-blocks-lightbox", "Click a photo to enlarge it. Arrows, swipe or the keyboard move between photos.", w=90)
 fig("p-blocks-phone-ar", "The same grid on a phone, in Arabic: filters and columns follow the right-to-left layout.", w=40)
 warn("Team roles: blocks belong to the area <b>Blocks, flows, modals and icons</b>. Someone with only <b>Text and pictures</b> rights can still change the words and pictures inside a block.")
+
+ch("Images, videos and services", "Picture and text widths, an Image section with sizes, YouTube videos and a Services block you can place anywhere.")
+where("Content → Pages → a page → Sections, or ＋ between two sections")
+sec("How wide the picture is next to the text")
+p("Sections with a picture beside the text (<b>Image and text</b>, <b>Chapters</b>, <b>Division</b> and <b>About</b>) have <b>Picture and text widths</b>. Pick how much of the row the picture takes: <b>1/3</b>, <b>2/5</b>, <b>half</b>, <b>3/5</b> or <b>2/3</b>. Chapters, Division and About also have <b>As designed</b>, the look they had before.")
+bullets([
+  "On phones the picture and the text always stack, one above the other, whatever you pick.",
+  "On tablets a 1/3 picture becomes 2/5 so it does not get too thin.",
+  "On Arabic pages the row mirrors on its own: the picture side follows the reading direction.",
+])
+fig("154-split-setting", "Image and text: Picture and text widths, under Picture side.")
+fig("p-media-third", "On the site: the picture takes a third of the row, the text two thirds.", w=90)
+sec("Image section (one picture, any size)")
+p("The section called <b>Image</b> (it was called Photo only) shows one Library picture on its own. Add it anywhere with ＋ and pick <b>Image, medium</b>, <b>Image, small</b>, <b>Image, full width</b> or <b>Image, page width</b>.")
+bullets([
+  "<b>Size</b>: Small (a third of the page), Medium (half), Large (two thirds), Page width, or Full (edge to edge of the screen).",
+  "<b>Full width on phones</b> (on by default): small and medium pictures fill the phone's width, so they stay easy to see.",
+  "<b>On click</b> (optional): the picture opens a page, a modal or a link.",
+  "Everything it had before still works: height and shape, masks, align, fit, opacity, blur, black and white, slow zoom, parallax, colour filter and caption.",
+])
+fig("156-image-size", "An Image section's settings: Size, Full width on phones and On click.")
+sec("Video section, from YouTube")
+p("Press ＋ where you want it and pick <b>YouTube video</b>, <b>YouTube video with a heading</b> or <b>YouTube Short (tall)</b>. Then paste the video's address from YouTube into <b>YouTube link</b>: the address bar, the Share link (youtu.be/…), a Shorts link or even the whole Embed code all work. A time in the link (…?t=90) becomes the start time.")
+bullets([
+  "<b>Size</b> and <b>Align</b> as for pictures: small, medium, large, page width or full. The video never gets taller than the screen.",
+  "<b>Shape</b>: Wide 16:9 (most videos), Classic 4:3, Square, Tall 9:16 for Shorts, or Cinema 21:9.",
+  "<b>Cover picture</b>: what shows before it plays. Leave it empty to use YouTube's own picture, or pick one from the Library.",
+  "<b>Words on the play button</b>, <b>Start at (seconds)</b>, <b>Start with the sound off</b>, <b>Play again when it ends</b>, <b>Rounded corners</b>, an optional heading, short paragraph and caption, in English and Arabic.",
+  "Fast and private: the page shows only the cover and a play button. YouTube's player loads when the visitor presses play, from youtube-nocookie.com (YouTube's privacy mode, no tracking cookies before playing). It is free, with no account or key.",
+  "A section with no link, or with a link that is not a YouTube video, shows a note in the studio preview and nothing to visitors.",
+])
+fig("150-gallery-video", "The ＋ gallery: type video to find the three video starts.")
+fig("153-video-settings", "A Video section: YouTube link, heading in English and Arabic, Size, Align and Shape.")
+fig("p-media-video", "On the site: the cover and play button. Pressing play starts the video in place.", w=90)
+sec("Services block")
+p("<b>Services</b> shows your service groups (Dorma Agency, Print & Production) with their services. Each service opens its own page; each group has a <b>More</b> button that opens the group's modal. The ready-made starts are already filled with Dorma's services in English and Arabic.")
+steps([
+  "Press ＋ where you want it and type <b>services</b>. Pick <b>Services: two columns</b>, <b>Services as cards</b> or <b>Services: one big tile per group</b>.",
+  "To use the same list on many pages, save it once as a block (<b>Save and link here</b>), then add it from <b>My saved blocks</b> anywhere else. Change a service once and every page changes.",
+  "Under <b>Groups</b>, change a group's name, short line, icon, picture and button. Under each group's <b>Services</b>, change the names, short lines, icons, pictures and what each one opens.",
+  "Tick <b>Sub-service</b> on a service to show it under the one above it (for example Signage, Booths and Giveaways under Production).",
+])
+bullets([
+  "<b>Layout</b>: <b>Columns</b> (one panel per group, services as rows with arrows), <b>Cards</b> (a heading per group, a card per service, sub-services as small links on their card) or <b>Group tiles</b> (one tall picture tile per group with its services; the tile opens the group's More).",
+  "<b>Show each service's short line</b>, <b>Show icons</b>, <b>Show pictures</b> switch those parts on or off for the whole section.",
+  "Hide a group or a service with its eye button. Arabic pages mirror the layout and the arrows.",
+])
+fig("151-gallery-services", "The three ready-made Services starts in the ＋ gallery.")
+fig("155-services-settings", "A Services section: layout, what to show, and the groups with their services.")
+fig("p-media-services", "Services in columns on the site.", w=90)
+fig("p-media-services-ar", "The same block on a phone, in Arabic.", w=40)
+fig("p-media-tiles", "Group tiles with pictures.", w=90)
+tip("All of these show in <b>Live preview</b> and in the <b>Outline</b> like any other section, and can be saved as blocks.")
 
 ch("Building pages faster", "Add any section or block exactly where you want it, reorder in one tap, and change words and pictures right on the page.")
 where("Content → Pages → Sections, and Blocks, flows and modals → Modals (every modal type)")
