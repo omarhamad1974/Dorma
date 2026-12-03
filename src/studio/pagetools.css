@@ -137,3 +137,9 @@
 .pe-undo{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10050;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:12px;background:#0b1424;color:#fff;border:1px solid rgba(255,255,255,.16);font-size:.88rem;box-shadow:0 20px 50px -10px rgba(0,0,0,.7);max-width:calc(100vw - 24px)}
 .pe-undo .btn{background:#ffcb08;color:#040915;border-color:#ffcb08;font-weight:700}
 @media (max-width:900px){.pe-undo{bottom:calc(50vh + 12px)}}
+/* topic chips (Intros, Photos, Services…) under the kind chips */
+.adm .qa-topics{margin-top:2px}
+.adm .qa-topics .qa-chip{padding:4px 10px;font-size:.78rem}
+/* ready-made modal tiles: the parts inside a pop-up frame over a dimmed page */
+.adm .qa-th.qa-modal{padding:8px 14px;background:linear-gradient(#0a1222,#0a1222) padding-box,repeating-linear-gradient(135deg,#0d1830 0 6px,#0b1528 6px 12px);box-shadow:inset 0 0 0 999px rgba(4,9,21,.35)}
+.adm .qa-th.qa-modal .qa-st{border-radius:3px;outline:1px solid rgba(238,242,251,.18)}

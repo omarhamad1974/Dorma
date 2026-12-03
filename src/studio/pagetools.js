@@ -4,7 +4,7 @@
    - Reorder: move a section up, down, to the top or bottom, or to another page or modal.
    - Edit on page: a tap on text or a picture in the live preview finds the matching box in the settings.
    Only blocks.js is imported (it imports nothing itself). Section types come in as a parameter. */
-import { TEMPLATES, BLOCK_GROUPS, sectionFromTemplate, placement, copyOf, blockById } from './blocks';
+import { TEMPLATES, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
 import { canon } from './navmodel';
 
 const P = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.en || v.ar || '' : String(v ?? ''));
@@ -17,10 +17,14 @@ const skipType = (k, inModal) => k === 'block' || (inModal && k === 'heroCarouse
 /**
  * Everything the "+" gallery offers, as flat entries.
  * key: "b:<block id>" (saved block), "t:<template id>" (ready-made), "s:<section type>" (plain section).
- * group: "mine" | a BLOCK_GROUPS id | "plain".
+ * group: "mine" | a BLOCK_GROUPS id | "plain" | "modals".
+ * newModal: also offers ready-made modals ("m:<id>"), for making a new modal.
  */
-export function galleryEntries(cfg, types, { inModal = false } = {}) {
+export function galleryEntries(cfg, types, { inModal = false, newModal = false } = {}) {
   const out = [];
+  if (newModal) MODAL_TEMPLATES.forEach((m) => {
+    out.push({ key: 'm:' + m.id, kind: 'modal', id: m.id, group: 'modals', label: m.label, type: (TEMPLATES.find((t) => t.id === m.parts[0]) || {}).type || 'cards', hint: m.hint, words: 'modal popup pop-up ' + m.name + ' ' + m.parts.join(' ') });
+  });
   ((cfg && cfg.blocks) || []).forEach((b) => {
     if (!b || !b.section || b.section.type === 'block' || !types[b.section.type]) return;
     if (inModal && b.section.type === 'heroCarousel') return;
@@ -41,14 +45,21 @@ export function galleryEntries(cfg, types, { inModal = false } = {}) {
   return out;
 }
 /** Group names, in the order the gallery shows them. */
-export const GALLERY_GROUPS = [['recent', 'Used lately'], ['mine', 'My saved blocks'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
+export const GALLERY_GROUPS = [['recent', 'Used lately'], ['modals', 'Ready-made modals (a whole pop-up)'], ['mine', 'My saved blocks'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
 /** The filter chips over the gallery. */
-export const GALLERY_FILTERS = [['all', 'All'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved blocks'], ['section', 'Plain sections']];
+export const GALLERY_FILTERS = [['all', 'All'], ['modal', 'Ready-made modals'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved blocks'], ['section', 'Plain sections']];
 
 const words = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-/** Entries that match every typed word (in the name first, then the hint), in a stable order. */
-export function searchGallery(entries, q = '', filter = 'all') {
-  const list = filter && filter !== 'all' ? entries.filter((e) => e.kind === filter) : entries.slice();
+/** The topic chips (Intros, Photos, Services…): only topics that have entries among those given, in gallery order. */
+export function galleryTopics(entries) {
+  const has = new Set((entries || []).map((e) => e.group));
+  const kinds = new Set(['recent', 'modals', 'mine', 'recipes', 'plain']); // these already have a chip of their own
+  return GALLERY_GROUPS.filter(([g]) => !kinds.has(g) && has.has(g)).map(([g, l]) => [g, l.replace(/ \(.*\)$/, '').replace(/:.*$/, '')]);
+}
+/** Entries that match every typed word (in the name first, then the hint), in a stable order. topic: a group id, or "all". */
+export function searchGallery(entries, q = '', filter = 'all', topic = 'all') {
+  let list = filter && filter !== 'all' ? entries.filter((e) => e.kind === filter) : entries.slice();
+  if (topic && topic !== 'all') list = list.filter((e) => e.group === topic);
   const want = words(q); if (!want.length) return list;
   const score = (e) => {
     const name = words(e.label), rest = words(e.hint + ' ' + e.words + ' ' + e.type);
@@ -80,6 +91,7 @@ export function sectionForEntry(cfg, entry, blanks, mode = 'linked') {
   if (!entry) return null;
   if (entry.kind === 'template') return sectionFromTemplate(entry.id);
   if (entry.kind === 'recipe') { const l = recipeSections(entry.id, blanks); return l.length ? l : null; }
+  if (entry.kind === 'modal') { const l = modalTemplateSections(entry.id); return l.length ? l : null; }
   if (entry.kind === 'block') { const b = blockById(cfg, entry.id); if (!b) return null; return mode === 'copy' ? copyOf(b) : placement(b.id); }
   if (entry.kind === 'section') { const mk = blanks && blanks[entry.id]; return { id: rid('s'), type: entry.id, ...(mk ? mk() : {}) }; }
   return null;
