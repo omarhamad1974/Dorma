@@ -692,7 +692,9 @@ function fillModal(md,panel){
   { const mt=modalText(md); if (mt) loadFonts(applyTextVars(panel,mt)); else panel.classList.remove("sub-c","tx-c"); } // Modals → Look: text and icon colours, sizes, fonts
   panel.append(h("span",{class:"scan"}),...["a","b","c","d"].map(c=>h("span",{class:"corner "+c})));
   const multi=MS.seq.length>1;
-  panel.append(h("header",{class:"m-head","data-anim":""},h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`}),
+  /* The Dorma logo in every modal header (Design → Logo → Modal header); a modal can switch it off for itself */
+  const mlp=((cfg.site.logos||{}).places||{}).modal, mLogo=(!mlp||mlp.show!==false)&&!md.hideLogo?logoNode(cfg,"modal",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"m-logo"}):null;
+  panel.append(h("header",{class:"m-head","data-anim":""},h("span",{class:"m-brand"},mLogo,h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`})),
     h("span",{class:"m-kind",text:ui(["","Media","Gallery","Flow","Services"][md.type]||"")}),
     h("button",{class:"m-close",type:"button","aria-label":ui("Close"),html:'<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',onclick:()=>closeModal()})));
   const body=h("div",{class:"m-body"});
@@ -712,7 +714,8 @@ function fillModal(md,panel){
     media.slice(0,3).forEach((mid,k)=>g.append(modalFigure(cfg,mid,[pn(k+1),(md.caption||[])[k]].filter(Boolean),{ratio:.8,res:640,badge:pad(k+1)})));
     body.append(g);
   } else {
-    const fig=modalFigure(cfg,media[0],md.caption,{ratio:1.6,res:1280,badge:pad(MS.idx+1)});
+    const cols=md.type===4&&md.servicesLayout==="columns";
+    const fig=cols?null:modalFigure(cfg,media[0],md.caption,{ratio:1.6,res:1280,badge:pad(MS.idx+1)});
     const main=h("div",{class:"m-main"},...head,text);
     if (md.type===3 && md.flowId){
       const det=h("div",{class:"detail","data-anim":"","data-part":"detail","aria-live":"polite"});
@@ -722,18 +725,29 @@ function fillModal(md,panel){
       if (fl){ fl.el.dataset.anim=""; fl.el.dataset.part="flow"; main.append(fl.el,det); show(0,false); MS.subflow=fl; }
     } else MS.subflow=null;
     if (md.type===4){
-      // Service list: each service has a brief and a link that closes the modal and opens its page.
-      const ul=h("ul",{class:"m-services"});
-      (md.services||[]).filter(sv=>sv&&!sv.hidden).forEach((sv,i)=>{ const L=sv.link||{}, go=L.action&&L.action.type&&L.action.type!=="none";
-        ul.append(h("li",{"data-anim":"","data-label":labelKey(sv.anchor||sv.title)},NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,h("div",{},h("h3",{class:"h3",text:sv.title||""}),sv.text?h("p",{text:sv.text}):null,
-          go&&L.label?h("button",{class:"arrow-link",type:"button",html:esc(L.label)+ARROW_SVG,onclick:()=>{ closeModal(); setTimeout(()=>runAction(cfg,L.action),reduce?0:500); }}):null))); });
-      main.append(ul);
-      itemTextVars(ul,itemTextLook(decoFor(cfg),md)); ul.classList.add("it-look");
+      // Service list: each service (or category) has a brief and a link that closes the modal and opens its page.
+      // A service can also carry a picture under its title and a list of services under it, each a link of its own.
+      // "Columns" puts the categories side by side, each with its picture, instead of a list beside the modal's picture.
+      const go=a=>a&&a.type&&a.type!=="none"?()=>{ closeModal(); setTimeout(()=>runAction(cfg,a),reduce?0:500); }:null;
+      const ul=h("ul",{class:"m-services"+(cols?" m-svc-cols":"")});
       const svs=(md.services||[]).filter(sv=>sv&&!sv.hidden);
-      $$(".h3",ul).forEach((hd,i)=>{ const spec=iconSpec(cfg,svs[i],md,true); if (spec) iconHolder(hd).set(spec); });
+      if (cols) ul.style.setProperty("--svc-n",String(Math.max(1,Math.min(4,svs.length))));
+      svs.forEach((sv,i)=>{ const L=sv.link||{}, open=go(L.action);
+        const title=open?h("button",{class:"svc-link",type:"button",text:sv.title||"",onclick:open}):(sv.title||"");
+        const img=sv.image&&!sv.imageHidden?mediaBox(cfg,sv.image,{ratio:16/10,res:900,cls:"svc-img"}):null;
+        if (img&&open){ img.classList.add("svc-img-go"); img.setAttribute("role","link"); img.tabIndex=-1; img.addEventListener("click",open); }
+        const subs=(sv.subs||[]).filter(x=>x&&!x.hidden&&(x.title||"")!=="");
+        const subList=subs.length?h("ul",{class:"svc-subs"},...subs.map(x=>{ const o=go(x.action);
+          return h("li",{},o?h("button",{class:"arrow-link",type:"button",html:esc(x.title)+ARROW_SVG,onclick:o}):h("span",{text:x.title})); })):null;
+        ul.append(h("li",{"data-anim":"","data-label":labelKey(sv.anchor||sv.title)},NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,h("div",{},h("h3",{class:"h3"},title),img,sv.text?h("p",{text:sv.text}):null,subList,
+          open&&L.label?h("button",{class:"arrow-link",type:"button",html:esc(L.label)+ARROW_SVG,onclick:open}):null))); });
+      (cols?body:main).append(ul);
+      itemTextVars(ul,itemTextLook(decoFor(cfg),md)); ul.classList.add("it-look");
+      $$(":scope > li .h3",ul).forEach((hd,i)=>{ const spec=iconSpec(cfg,svs[i],md,true); if (spec) iconHolder(hd).set(spec); });
+      if (cols){ panel.classList.add("svc-cols"); if (more) main.append(more); body.prepend(main); }
     }
-    if (more) main.append(more);
-    if (md.type===3||md.type===4){ body.append(main,fig); } else body.append(fig,main);
+    if (!cols){ if (more) main.append(more);
+    if (md.type===3||md.type===4){ body.append(main,fig); } else body.append(fig,main); }
   }
   panel.append(body);
   /* Types 1 to 4 can also carry sections built from the same blocks as pages: they show below the modal's own content */

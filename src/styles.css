@@ -322,6 +322,8 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .m-head{border-bottom:1px solid var(--faint)}
 .m-foot{border-top:1px solid var(--faint);margin-top:auto}
 .m-head b{color:var(--accent);font-weight:500}
+.m-brand{display:inline-flex;align-items:center;gap:14px;min-width:0}
+.m-brand .m-logo{flex:none}
 .m-close{width:36px;height:36px;border-radius:50%;border:1px solid var(--faint);background:var(--glass);display:grid;place-items:center;cursor:pointer;transition:border-color .3s,transform .4s}
 .m-close:hover{border-color:var(--accent);transform:rotate(90deg)}
 .m-close svg,.m-nav svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
@@ -335,6 +337,21 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .m-services .h3{margin:0}
 .m-services p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.55;font-weight:300}
 .m-services .arrow-link{align-self:flex-start;color:var(--accent)}
+.m-services .svc-link{all:unset;cursor:pointer;color:inherit;transition:color .25s}
+.m-services .svc-link:hover,.m-services .svc-link:focus-visible{color:var(--accent)}
+.m-services .svc-link:focus-visible{outline:1px solid var(--accent);outline-offset:4px}
+.m-services .svc-img{aspect-ratio:16/10;width:100%;border-radius:var(--radius,6px);overflow:hidden;margin:4px 0 2px}
+.m-services .svc-img-go{cursor:pointer}
+.m-services .svc-img-go:hover{filter:brightness(1.08)}
+.svc-subs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.svc-subs li{padding:4px 0}
+.svc-subs .arrow-link{color:var(--text,inherit)}
+.svc-subs .arrow-link:hover{color:var(--accent)}
+.svc-cols .m-body{grid-template-columns:1fr}
+.m-svc-cols{display:grid;grid-template-columns:repeat(var(--svc-n,2),minmax(0,1fr));gap:clamp(16px,2.6vw,32px);border-top:0}
+.m-svc-cols > li{border:1px solid var(--faint);border-radius:var(--radius,6px);padding:clamp(14px,2vw,22px)}
+.m-svc-cols > li > div{gap:10px;width:100%}
+@media (max-width:760px){.m-svc-cols{grid-template-columns:1fr}}
 .m-intro{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:end}
 .m-main{display:flex;flex-direction:column;gap:16px;min-width:0}
 .m-title{margin:0;font-family:var(--display);font-weight:500;font-size:clamp(1.9rem,4vw,3.3rem);line-height:1;letter-spacing:-.035em;text-wrap:balance}

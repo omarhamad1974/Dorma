@@ -413,7 +413,7 @@ function migrateLogos(cfg,saved){
   const places={}; Object.keys(D.places).forEach(k=>{ places[k]={...D.places[k],...(isObj(L.places)&&isObj(L.places[k])?L.places[k]:{})}; });
   cfg.site.logos={ white:typeof L.white==="string"?L.white:"", colour:typeof L.colour==="string"?L.colour:"",
     versions:Array.isArray(L.versions)?L.versions.filter(v=>isObj(v)&&typeof v.id==="string"):[],
-    silver:{...D.silver,...(isObj(L.silver)?L.silver:{})}, places };
+    silver:{...D.silver,...(isObj(L.silver)?L.silver:{})}, mono:{...D.mono,...(isObj(L.mono)?L.mono:{})}, places };
   if (had || !saved || typeof saved!=="object") return;
   const lg=cfg.site.logos;
   if (+cfg.site.logoHeight) lg.places.header.height=+cfg.site.logoHeight;
@@ -467,7 +467,9 @@ function mediaSlots(cfg,{all=false}={}){
     walkFields(s,T.fields,[...where,name],g,hidden||!!s.hidden); });
   (cfg.pages||[]).forEach(p=>{ if (!p||typeof p!=="object") return; walkSections(p.sections,["Page: "+(P(p.title)||p.id)],{panel:"pages",sel:p.id},p.nav===false&&/-previous/.test(p.id)); });
   (cfg.modals||[]).forEach(m=>{ if (!m||typeof m!=="object") return; const w=["Modal: "+(m.name||P(m.title)||m.id)], go={panel:"modals",sel:m.id};
-    if (m.type===4){ /* service list: no picture */ } else if (m.type!==5){ const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } }
+    if (m.type===4){ /* service list: a picture beside it (list layout) and an optional picture per service */
+      if (m.servicesLayout!=="columns"){ m.media=Array.isArray(m.media)?m.media:[]; add(m.media,0,[...w,"Image or video"],go,{optional:true}); }
+      (m.services||[]).forEach((sv,i)=>{ if (sv&&typeof sv==="object"&&sv.image) add(sv,"image",[...w,P(sv.title)||"Service "+(i+1),"Picture under the title"],go,{optional:true,hidden:!!sv.hidden||!!sv.imageHidden}); }); } else if (m.type!==5){ const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } }
     walkSections(m.sections,w,go,false); });
   (cfg.blocks||[]).forEach(b=>{ if (b&&typeof b==="object"&&b.section&&typeof b.section==="object") walkSections([b.section],["Block: "+(P(b.name)||b.id)],{panel:"blockLib",sel:b.id},false); });
   (cfg.flows||[]).forEach(f=>{ if (!f||typeof f!=="object") return; (f.items||[]).forEach((it,i)=>{ if (it&&typeof it==="object"&&it.media) add(it,"media",["Flow: "+(f.name||f.id),P(it.label)||"Item "+(i+1),"Panel image"],{panel:"flows",sel:f.id},{optional:true}); }); });

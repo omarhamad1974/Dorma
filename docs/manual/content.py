@@ -507,6 +507,19 @@ bullets([
   "Edit the text, pictures, flow, look, animation, timing and the <b>More</b> button.",
   "Open a modal from any flow item, card or button with the action <b>Open modal</b>.",
 ])
+sub("Service pop-ups: categories with a picture and links")
+fig("p-svc-modal", "The Print & Production pop-up: two categories side by side, each with its picture, brief and links.", w=90)
+bullets([
+  "A <b>Type 4 Service list</b> modal has a <b>Layout</b>: <b>List beside the modal picture</b> (as before) or <b>Categories side by side</b> (each category with its own picture, no modal picture).",
+  "Each service or category has a <b>Title</b>, an optional <b>Picture under the title</b> (from the Library, with Hide on the site), a <b>Brief</b>, <b>Services under it</b> (each with its own title and On click, usually Go to page) and a <b>Link</b>.",
+  "The title and the picture open the Link too, so the whole category is clickable. Leave the Link's button text empty to hide the button and keep the title as the link.",
+  "On phones the categories stack. In Arabic the columns and arrows mirror.",
+])
+fig("p-svc-modal-ar", "The same pop-up in Arabic.", w=90)
+tip("The site uses two of these: <b>Printing &amp; Production</b> (Printing &amp; Finishing, and Production with Signage &amp; Display Units, Booth Design &amp; Production and Giveaways) and <b>Dorma Agency</b> (Creative &amp; Design, Digital Marketing, Events Management). The Home flow opens them. Production has its own page, <b>Production</b>.")
+fig("p-svc-modal-agency", "The Dorma Agency pop-up.", w=90)
+sub("The Dorma logo in every modal")
+p("Every modal shows the Dorma logo at the left of its header (right in Arabic). Its version and size are set once under <b>Design → Logo → Modal header</b>; a modal can switch it off for itself with <b>Hide the Dorma logo in this modal's header</b>.")
 sub("Building a modal from blocks")
 p("Every modal type can hold sections and saved blocks, the same ones you use on pages: a form, questions and answers, logos, cards, a call to action. In Types 1 to 4 they come below the modal's own picture, gallery, flow or services; a Type 5 modal is made only of them.")
 fig("103-modal-sections", "A Type 1 modal with a Questions section added below its picture.", [
@@ -649,8 +662,9 @@ sec("Logo")
 where("Design → Logo")
 fig("22-logo", "Which logo version shows where, and how big.")
 bullets([
-  "White, colour and <b>silver</b> logo, plus your own SVG versions (silver: finish, gradient angle and Shine).",
-  "For each place (header, full-screen menu, footer, page loader): the version on dark and light backgrounds, and the height on computers and phones.",
+  "White, colour, <b>silver</b> and <b>all-white</b> logo, plus your own SVG versions (silver: finish, gradient angle and Shine). The all-white logo paints every part white, the stripes too, through the shape of another version (Made from).",
+  "For each place (header, full-screen menu, footer, page loader, <b>modal header</b>): the version on dark and light backgrounds, the <b>Size</b> (Small, Medium, Large, or Exact for your own height in px) and the height on phones.",
+  "A logo block in any section (Icon, text, logo and button → Logo in this section) and the Logo section have the same <b>Size</b>: Small, Medium, Large or an exact height.",
   "When you have the real SVG logo, add it here and use it as the white or colour logo; it then shows everywhere, and the loader's Draw animation works.",
 ])
 sec("Animation")

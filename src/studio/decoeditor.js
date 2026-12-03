@@ -82,7 +82,7 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
       carousel?null:h("p",{class:"hint",text:"Each card, accordion row, chapter or item has its own Hide the subtitle and Hide the text switches."}),
       h("p",{class:"deco-h",text:"Logo in this "+(carousel?"carousel":"section")}),
       F(L,"show","toggle","Show the logo here",{},()=>{ upd(); draw(); }),
-      L.show?fieldsFor(L,[["version","logoVersion","Version"],["size","number","Height in px",{min:12,step:2}],["pos","select","Place",{options:OPT.logoPos,preview:false}],["align","select","Align",{options:OPT.blockAlign}],
+      L.show?fieldsFor(L,[["version","logoVersion","Version"],["sizeName","select","Size",{options:[["","Exact height (below)"],["s","Small"],["m","Medium"],["l","Large"]]}],["size","number","Height in px (when Size is Exact)",{min:12,step:2}],["pos","select","Place",{options:OPT.logoPos,preview:false}],["align","select","Align",{options:OPT.blockAlign}],
         ["phone","number","Height on phones (empty = same)",{optional:true,min:12,step:2}],["dx","number","Move sideways in px (minus = left, plus = right)",{optional:true,step:2,placeholder:"0"}],["dy","number","Move up or down in px (minus = up, plus = down)",{optional:true,step:2,placeholder:"0"}],
         ["inset","number","Distance from the corner in px (pinned to a corner)",{optional:true,min:0,step:2,placeholder:"24",adv:true}],["in","select","Entrance",{options:OPT.blockIn,adv:true}],["loop","select","Keeps moving",{options:OPT.blockLoop,adv:true}],["delay","number","Starts after (seconds)",{min:0,step:.1,adv:true}],["action","action","On click (optional)",{adv:true}]]):null,
       h("p",{class:"deco-h",text:"Button (call to action)"}),
