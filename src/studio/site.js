@@ -204,7 +204,7 @@ function decorateSection(cfg,sec,el){
 /* A linked item's picture (Pages → Division → Linked items → Picture): beside the text, under it or behind the whole row.
    Its own colour filter replaces the one set in the Library; behind the row a shade keeps the text readable. */
 function itemPicture(cfg,im){
-  const bg=im.pos==="bg", ph=mediaBox(cfg,im.id,{ratio:bg?3:im.pos==="below"?16/9:4/3,res:bg?1400:Math.min(1600,Math.round(im.size*2))});
+  const bg=im.pos==="bg", ph=mediaBox(cfg,im.id,{ratio:bg?3:im.pos==="below"||im.pos==="title"?16/9:4/3,res:bg?1400:Math.min(1600,Math.round(im.size*2))});
   if (im.overlay){ $$(".img-ov",ph).forEach(n=>n.remove()); const ov=im.overlay.mode==="none"?null:overlayEl(cfg,im.id,im.overlay); if (ov) ph.append(ov); }
   return bg?h("span",{class:"dv-bg","aria-hidden":"true"},ph,h("span",{class:"dv-shade"})):h("span",{class:"dv-img","aria-hidden":"true"},ph);
 }
@@ -484,7 +484,7 @@ const SECTIONS={
       const ul=h("ul",{class:"dv-items"});
       const G=decoFor(cfg);
       items.forEach((it,i)=>{ const act=it.action&&it.action.type&&it.action.type!=="none", im=itemImage(G,sec,it), pic=im?itemPicture(cfg,im):null, at=p=>im&&im.pos===p?pic:null;
-        const inner=[NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,at("before"),h("span",{class:"dv-t"},h("b",{text:it.title||""}),it.text?h("small",{text:it.text}):null,at("below")),at("after"),act?h("span",{class:"dv-go",html:ARROW_SVG}):null];
+        const inner=[NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,at("before"),h("span",{class:"dv-t"},h("b",{text:it.title||""}),at("title"),it.text?h("small",{text:it.text}):null,at("below")),at("after"),act?h("span",{class:"dv-go",html:ARROW_SVG}):null];
         const cls="dv-row"+(im?" has-img img-"+im.pos:"");
         const row=act?h("button",{type:"button",class:cls,onclick:()=>runAction(cfg,it.action)},...inner):h("div",{class:cls},...inner);
         if (im) itemPictureVars(row,im);

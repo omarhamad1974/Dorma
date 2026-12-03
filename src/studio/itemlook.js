@@ -6,9 +6,9 @@
    Pure functions only (no page or library code), so they can be tested on their own. */
 
 /** The global defaults, kept in cfg.motion.deco next to the other icon settings. "" = not set. */
-const ITEM_LOOK_DEFAULTS={ itemTitleSize:"", itemTextSize:"", itemTitleColor:"", itemIconColor:"", itemIconPos:"", itemIconSize:.9, itemIconPhone:"", itemImagePos:"after", itemImageSize:120, itemImagePhone:"", itemImageShade:.55 };
+const ITEM_LOOK_DEFAULTS={ itemTitleSize:"", itemTextSize:"", itemTitleColor:"", itemIconColor:"", itemIconPos:"", itemIconSize:.9, itemIconPhone:"", itemImagePos:"title", itemImageSize:120, itemImagePhone:"", itemImageShade:.55 };
 const ICON_MIN=.2, ICON_MAX=8, IMG_MIN=40, IMG_MAX=1200;
-const IMG_POS=["after","before","below","bg"];
+const IMG_POS=["title","after","before","below","bg"];
 
 const set=v=>v!==undefined&&v!==null&&v!==""&&v!=="default";
 const first=(...vs)=>vs.find(set);
@@ -36,14 +36,14 @@ function itemTextLook(G,sec){
 function titleIconPhone(o,base){ return num(first(o&&o.headIconPhone,base&&base.headIconPhone),ICON_MIN,ICON_MAX); }
 
 /** The picture on a linked item, or null when it has none or it is hidden.
-    pos: after (beside the text, at the end) · before (beside, at the start) · below (under the text) · bg (behind the whole row).
+    pos: title (under the title, before the short line; the default) · after (beside the text, at the end) · before (beside, at the start) · below (under the text) · bg (behind the whole row).
     size/phone: width in px, or the row's height when the picture is behind it. shade: how dark the layer over a background picture is (0–0.95). */
 function itemImage(G,sec,it){
   if (!it || !it.image || it.imageHidden) return null;
   G={...ITEM_LOOK_DEFAULTS,...(G||{})}; sec=sec||{};
   const p=first(it.imagePos,sec.itemImagePos,G.itemImagePos);
   const own=it.imageOverlay&&typeof it.imageOverlay==="object"&&it.imageOverlay.mode&&it.imageOverlay.mode!=="default"?it.imageOverlay:null;
-  return { id:it.image, pos:IMG_POS.includes(p)?p:"after",
+  return { id:it.image, pos:IMG_POS.includes(p)?p:"title",
     size:num(first(it.imageSize,sec.itemImageSize,G.itemImageSize),IMG_MIN,IMG_MAX)??120,
     phone:num(first(it.imagePhone,sec.itemImagePhone,G.itemImagePhone),IMG_MIN,IMG_MAX),
     shade:num(first(it.imageShade,sec.itemImageShade,G.itemImageShade),0,.95)??.55,
