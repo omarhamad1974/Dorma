@@ -75,6 +75,27 @@ const TEMPLATE={
   "faq-2col":svg(T(10,6,44,4)+r(10,14,46,6,C.fa,3)+[0,1].map(c=>[0,1,2,3].map(rw=>r(10+c*52,26+rw*13,48,.8,C.fa,0)+L(10+c*52,30+rw*13,32,C.fg)+`<text x="${54+c*52}" y="${33+rw*13}" font-size="6" fill="${C.mu}">+</text>`).join("")).join("")),
   "logo-marquee":svg(T(40,14,40,4)+[0,1,2,3,4,5].map(i=>r(4+i*21,36,16,9,"rgba(238,242,251,.3)",2)).join("")+`<path d="M50 58h20 l-4 -3 M70 58 l-4 3" stroke="${C.ac}" stroke-width="1.2" fill="none"/>`),
   "steps-cards":svg(T(10,8,44,4)+[0,1,2].map(i=>r(10+i*35,18,31,54,"rgba(238,242,251,.07)",3)+`<circle cx="${20+i*35}" cy="29" r="6" fill="none" stroke="${C.ac}" stroke-width="1.2"/><text x="${17.6+i*35}" y="31.5" font-size="6" fill="${C.ac}" font-family="monospace">${i+1}</text>`+L(14+i*35,42,22,C.fg)+L(14+i*35,48,22)+L(14+i*35,53,16)).join("")),
+  /* added with the bigger template set (Dec 2026) */
+  "before-after":svg(T(40,6,40,4)+P(10,16,48,40)+P(62,16,48,40)+`<rect x="10" y="16" width="48" height="40" rx="2" fill="rgba(80,80,80,.55)"/>`+r(13,19,16,5,C.mu,2.5)+r(65,19,14,5,C.ac,2.5)+L(22,62,24,C.fg)+L(74,62,24,C.fg)),
+  "packages-3":svg(T(42,6,36,4)+[0,1,2].map(i=>`<rect x="${10+i*35}" y="${i===1?13:16}" width="31" height="${i===1?60:56}" rx="3" fill="rgba(238,242,251,.07)" stroke="${i===1?C.ac:"none"}" stroke-width="1"/>`+L(15+i*35,22,20,C.ac)+T(15+i*35,29,21,4)+L(15+i*35,38,22)+L(15+i*35,43,18)+L(15+i*35,48,20)+B(15+i*35,60,21)).join("")),
+  "offer-cards":svg(T(10,6,40,4)+[0,1,2].map(i=>r(10+i*20,13,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2].map(i=>r(10+i*35,22,31,52,"rgba(238,242,251,.07)",3)+P(10+i*35,22,31,20)+L(13+i*35,47,22,C.fg)+L(13+i*35,53,24)+B(13+i*35,63,18)).join("")),
+  "logo-strip":svg(L(34,26,52,C.mu)+[0,1,2,3,4,5].map(i=>r(8+i*18,38,14,7,"rgba(238,242,251,.3)",2)).join("")),
+  "offer-band":svg(r(4,16,112,48,"rgba(255,203,8,.1)",4)+T(24,26,72,5)+L(34,36,52)+`<rect x="44" y="45" width="32" height="10" rx="5" fill="none" stroke="${C.ac}" stroke-width="1.4"/>`+r(47,48,26,4,C.ac,2)),
+  "cta-quote":svg(T(28,22,64,6)+L(36,34,48)+B(38,46,44)),
+  "cta-talk":svg(T(10,26,62,5)+L(10,37,52)+L(10,50,26,C.ac)+`<path d="M39 51.3h7 l-2.5 -2.2 M46 51.3 l-2.5 2.2" stroke="${C.ac}" stroke-width="1.2" fill="none"/>`),
+  "story":svg(T(10,8,40,4)+r(14,36,92,1,C.fa,0)+[0,1,2].map(i=>cir(20+i*40,36.5,4,i===0?C.ac:C.bl)+`<text x="${12+i*40}" y="27" font-size="6.5" fill="${C.fg}" font-family="monospace">${["2000","····","TODAY"][i]}</text>`+L(10+i*40,48,24)+L(10+i*40,54,18)).join("")),
+  "team-round":svg(T(42,8,36,4)+[0,1,2].map(i=>cir(26+i*34,32,10,C.pic)+L(16+i*34,48,20,C.fg)+L(18+i*34,54,16,C.ac)+L(14+i*34,61,24)).join("")),
+  "quotes-3":svg([0,1,2].map(i=>r(8+i*36,14,32,52,"rgba(238,242,251,.07)",3)+`<text x="${11+i*36}" y="30" font-size="16" fill="${C.ac}" font-family="serif">“</text>`+L(12+i*36,34,24)+L(12+i*36,39,22)+L(12+i*36,44,18)+cir(16+i*36,56,4,C.bl)+L(22+i*36,54,14,C.fg)).join("")),
+  "steps-print":svg(T(10,10,52,4)+r(14,36,92,1,C.fa,0)+[0,1,2,3,4].map(i=>cir(14+i*23,36.5,5,"#0b1528")+`<circle cx="${14+i*23}" cy="36.5" r="5" fill="none" stroke="${C.ac}" stroke-width="1.1"/><text x="${12+i*23}" y="38.6" font-size="5.5" fill="${C.ac}" font-family="monospace">${i+1}</text>`+L(7+i*23,48,15,C.fg)+L(7+i*23,54,12)).join("")),
+  "steps-agency":svg(T(10,8,44,4)+[0,1,2,3].map(i=>r(10+i*26,18,23,54,"rgba(238,242,251,.07)",3)+`<text x="${14+i*26}" y="31" font-size="7" fill="${C.ac}" font-family="monospace">0${i+1}</text>`+L(14+i*26,40,15,C.fg)+L(14+i*26,46,16)+L(14+i*26,51,12)).join("")),
+  "service-detail":svg(P(8,12,50,56)+L(66,14,18,C.ac)+T(66,20,40,5)+L(66,30,44)+[0,1,2].map(i=>cir(68,40+i*6,1.4,C.ac)+L(72,39+i*6,30)).join("")+B(66,60,30)),
+  "service-features":svg(T(10,8,44,4)+[0,1,2].map(c=>[0,1].map(rw=>`<rect x="${11+c*35}" y="${23+rw*24}" width="9" height="9" rx="2" fill="none" stroke="${C.ac}" stroke-width="1.1"/>`+L(24+c*35,25+rw*24,18,C.fg)+L(24+c*35,30+rw*24,14)).join("")).join("")),
+  "faq-print":svg(T(10,6,40,4)+[0,1,2,3,4].map(i=>r(10,16+i*12,100,.8,C.fa,0)+`<text x="12" y="${24+i*12}" font-size="6" fill="${C.ac}" font-family="sans-serif" font-weight="700">?</text>`+L(19,20+i*12,40+((i*13)%30),C.fg)+`<text x="104" y="${24+i*12}" font-size="6" fill="${C.mu}">+</text>`).join("")),
+  "hero-page":svg(P(0,0,120,54,0)+`<rect x="0" y="0" width="120" height="54" fill="rgba(4,9,21,.5)"/>`+L(12,16,24,C.ac)+T(12,23,64,6)+L(12,34,50)+B(12,41,24)+L(10,62,80)+L(10,68,60)),
+  "about-statement":svg(L(10,16,22,C.ac)+T(10,26,90,5)+r(10,35,40,5,C.ac,1.5)+T(53,35,50,5)+T(10,44,70,5)+L(10,58,26,C.fg)),
+  "division-intro":svg(P(8,10,50,60)+L(66,12,18,C.ac)+T(66,18,40,5)+L(66,28,44)+L(66,33,38)+[0,1,2].map(i=>r(66,40+i*8,46,6,C.fa,2)+cir(70,43+i*8,1.6,C.ac)+L(74,41.8+i*8,26,C.fg)).join("")),
+  "gallery-latest":svg(T(10,6,40,4)+[0,1,2].map(c=>[0,1].map(rw=>P(10+c*34,16+rw*28,30,24)).join("")).join("")),
+  "news-latest":svg(T(10,6,40,4)+[0,1,2].map(i=>P(10+i*35,16,31,24)+L(10+i*35,45,14,C.ac)+L(10+i*35,51,28,C.fg)+L(10+i*35,57,24)+L(10+i*35,62,20)).join("")),
 };
 let TPL_TYPES={};
 /** Tells the pickers which section type each block template makes (blocks.js TEMPLATE_TYPES). */
@@ -84,6 +105,8 @@ const MODAL={
   2:svg(pageBack+dim+r(10,10,100,60,"#0d1830",3)+T(16,15,36,4)+P(16,24,28,30)+P(46,24,28,30)+P(76,24,28,30)+L(16,59,40)),
   3:svg(pageBack+dim+r(10,10,100,60,"#0d1830",3)+T(16,15,40,4)+[0,1,2].map(i=>`<text x="${17+i*31}" y="34" font-size="6" fill="${i===0?C.ac:C.mu}" font-family="monospace">0${i+1}</text>`+L(17+i*31,38,22,C.fg)+L(17+i*31,43,18)+(i<2?dots3(40+i*31,36):"")).join("")+B(16,58,22)),
   4:svg(pageBack+dim+r(10,8,100,64,"#0d1830",3)+T(16,13,40,4)+[0,1,2,3].map(i=>r(16,22+i*12,88,9,C.fa,2)+cir(21,26.5+i*12,2,C.ac)+L(26,25+i*12,40,C.fg)+`<path d="M98 ${24.5+i*12} l2 2 -2 2" stroke="${C.mu}" fill="none"/>`).join("")),
+  /* a ready-made modal: a full pop-up of parts (picture and text, icons, a button) with a star */
+  ready:svg(pageBack+dim+r(10,6,100,68,"#0d1830",3)+P(16,12,34,24)+T(56,14,36,4)+L(56,22,42)+cir(57,29,1.3,C.ac)+L(60,28.4,30)+cir(57,34,1.3,C.ac)+L(60,33.4,26)+[0,1,2].map(i=>cir(26+i*34,48,4,i===1?C.ac:C.bl)+L(18+i*34,56,16)).join("")+B(46,63,28)+`<path d="M100 8 l1.6 3.4 3.6.4-2.7 2.5.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.7-2.5 3.6-.4z" fill="${C.ac}"/>`),
   /* a modal built from blocks: a picture-and-text part, a row of cards and a ＋ */
   gallery:svg(pageBack+dim+r(10,6,100,68,"#0d1830",3)+P(16,12,30,22)+T(52,14,40,4)+L(52,22,46)+L(52,27,38)+[0,1,2].map(i=>r(16+i*30,40,26,20,C.fa,2)+L(19+i*30,52,18,C.fg)).join("")+cir(60,66,4,C.ac)+`<path d="M58 66h4M60 64v4" stroke="#0d1830" stroke-width="1.2"/>`),
   5:svg(pageBack+dim+r(10,6,100,68,"#0d1830",3)+[0,1,2].map(i=>`<text x="16" y="${16+i*21}" font-size="4.5" fill="${C.ac}" font-family="monospace">#PART-${i+1}</text>`+T(16,19+i*21,40,3.6)+L(16,25+i*21,70)+(i<2?r(16,30+i*21,88,.8,C.fa,0):"")).join("")+r(104,10,2,22,C.mu,1)),

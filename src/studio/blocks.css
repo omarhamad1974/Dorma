@@ -73,6 +73,7 @@ button.bk-card{cursor:pointer}
 .cs-overlay .bk-card.has-pic :is(.h3,.arrow-link){color:#fff}
 .al-center.bk-cards .bk-card{align-items:center;text-align:center}
 .al-center.bk-cards .bk-card .arrow-link{align-self:center}
+.al-center.bk-cards .bk-card > .ph{align-self:stretch} /* centred cards keep their picture full width */
 .bk-cards .bk-card[hidden]{display:none}
 
 /* ---------- image and text ---------- */

@@ -1,31 +1,35 @@
-/* News slider (Home), News page layout and an article page with related posts: computer, phone, Arabic. */
-const {start,DB}=require('./mock.cjs');
-const fs=require('fs');
-const OUT=process.env.OUT||'shots';
-const c=JSON.parse(fs.readFileSync(process.env.CFG||'news-demo.json','utf8')); const at=new Date().toISOString(); DB.site_config.push({id:'live',config:c,updated_at:at},{id:'draft',config:c,updated_at:at});
-const T=async(n,f)=>{try{await f()}catch(e){console.log('FAIL',n,e.message.split('\n')[0])}};
-const settle=async(p)=>{ for(let y=0;y<9000;y+=500){ await p.evaluate(y=>scrollTo(0,y),y); await p.waitForTimeout(120);} await p.evaluate(()=>scrollTo(0,0)); await p.waitForTimeout(600); };
-const shot=async(p,sel,name,wait=1800)=>{ const l=p.locator(sel).first(); await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(wait); await l.screenshot({path:`${OUT}/${name}.png`}); console.log('shot',name); };
+/* More templates, studio side: the ＋ gallery with topic chips (Offers and packages), the New modal menu with
+   Ready-made modal, the ready-made modals gallery and the new modal's sections. Run: CFG=templates-demo.json node c25.cjs */
+const {snap,base,open,top,T}=require('./shot.cjs');
+const {DB}=require('./mock.cjs'); const fs=require('fs');
+{ const c=JSON.parse(fs.readFileSync(process.env.CFG||'templates-demo.json','utf8')); const at=new Date().toISOString(); DB.site_config.push({id:'live',config:c,updated_at:at},{id:'draft',config:c,updated_at:at}); }
+const clean=p=>p.evaluate(()=>document.querySelectorAll('.toast').forEach(e=>e.remove()));
 (async()=>{
- const errs=[];
- const only=process.env.ONLY||'';
- for (const [lang,vp,tag] of [['en',{width:1280,height:900},'desk'],['ar',{width:390,height:844},'phone-ar'],['en',{width:390,height:844},'phone'],['ar',{width:1280,height:900},'desk-ar']]){
-  if (only && !only.split(',').includes(tag)) continue;
-  const r=await start({viewport:vp,dsf:2,hash:'#home',noAuth:false}); const p=r.p; p.on('pageerror',e=>errs.push(e.message));
-  await p.evaluate(l=>{localStorage.setItem('dorma.lang',l)},lang); await p.reload(); await p.waitForTimeout(2500);
-  await T(tag+' slider',async()=>{ await shot(p,'.nw-slider',`160-${tag}-slider`,2600);
-    if(tag==='desk'){ await p.locator('.nw-arrow.next').click(); await p.waitForTimeout(500); await p.locator('.nw-slider').screenshot({path:`${OUT}/160-${tag}-slider-mid.png`}); await p.waitForTimeout(2200); await p.locator('.nw-slider').screenshot({path:`${OUT}/160-${tag}-slider-2.png`}); console.log('shot slider 2'); } });
-  await T(tag+' news',async()=>{ await p.evaluate(()=>{location.hash='news'}); await p.waitForTimeout(2200); await settle(p);
-    await shot(p,'.nw-mag',`161-${tag}-newspage`,1200);
-    if(tag==='desk'){ await shot(p,'.nw-top',`161-${tag}-newspage-top`,600); await shot(p,'.nw-groups',`161-${tag}-newspage-rows`,600); } });
-  await T(tag+' article',async()=>{ await p.evaluate(()=>{location.hash='post/print-finishing'}); await p.waitForTimeout(2200); await settle(p);
-    const l=p.locator('.article'); await l.scrollIntoViewIfNeeded(); const box=await l.boundingBox();
-    await p.locator('.more-posts').scrollIntoViewIfNeeded(); await p.waitForTimeout(1200);
-    const sec=p.locator('section:has(.article)'); await sec.screenshot({path:`${OUT}/162-${tag}-article-end.png`,clip:undefined}).catch(()=>{});
-    await shot(p,'.nw-pn',`162-${tag}-article-pn`,600);
-    const g=await p.locator('.more-posts').boundingBox(); const pn=await p.locator('.nw-pn').boundingBox(); const sy=await p.evaluate(()=>scrollY);
-    await p.evaluate(y=>scrollTo(0,y),g.y+sy-40); await p.waitForTimeout(900); await p.screenshot({path:`${OUT}/162-${tag}-article-related.png`}); console.log('shot related'); });
-  await r.b.close();
- }
+ const r=await base(); const p=r.p; p.setDefaultTimeout(8000);
+ const errs=[]; p.on('pageerror',e=>errs.push(e.stack));
+ await T('gallery topics',async()=>{ await open(p,'content','Pages'); await p.waitForTimeout(800);
+  const gap=p.locator('#admBody .qa-gap').first(); await top(p,gap,300); await gap.hover(); await gap.locator('.qa-plus').click(); await p.waitForTimeout(700);
+  await snap(p,'180-gallery-topics',{clip:{x:0,y:0,width:1280,height:900},marks:[{sel:'.qa-topics',n:1,pos:'l'}]});
+  await p.locator('.qa-topics .qa-chip',{hasText:'Offers and packages'}).click(); await p.waitForTimeout(500);
+  await snap(p,'181-gallery-offers',{clip:{x:0,y:0,width:1280,height:900}});
+  await p.locator('.qa-topics .qa-chip',{hasText:'Intros and headers'}).click(); await p.waitForTimeout(500);
+  await snap(p,'182-gallery-intros',{clip:{x:0,y:0,width:1280,height:900}});
+  await p.locator('.qa-topics .qa-chip',{hasText:'Every topic'}).click(); await p.fill('.qa-q','arabic printing'); await p.waitForTimeout(400);
+  await p.fill('.qa-q','questions'); await p.waitForTimeout(400);
+  await snap(p,'183-gallery-questions',{clip:{x:0,y:0,width:1280,height:900}});
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+ });
+ await T('ready-made modals',async()=>{ await open(p,'blocks','Modals'); await p.waitForTimeout(800);
+  await p.locator('.tp-btn[aria-label="Make a new modal"]').first().click(); await p.waitForTimeout(500);
+  await snap(p,'184-new-modal-menu',{main:true,y0:60,h:840,marks:[{t:'Ready-made modal (service, gallery, video, quote…)…',exact:false,tag:'span,div,button',n:1,pos:'l'}]});
+  await p.locator('.tp-pop [role=option], .tp-pop button',{hasText:'Ready-made modal'}).first().click(); await p.waitForTimeout(700);
+  console.log('modal tiles:', await p.locator('.qa-tile.k-modal').count());
+  await snap(p,'185-ready-modals',{clip:{x:0,y:0,width:1280,height:900}});
+  await p.locator('.qa-tile.k-modal',{hasText:'Service detail pop-up'}).click(); await p.waitForTimeout(1000); await clean(p);
+  console.log('sections:',(await p.locator('#admBody .qa-list > .sub-item .sub-head .k').allInnerTexts()).join(' | '));
+  const card=p.locator('#admBody .card-a',{hasText:'Sections inside this modal'}).first(); await top(p,card,160);
+  await snap(p,'186-modal-made',{main:true,y0:60,h:840});
+ });
  console.log('page errors:',errs.length?errs:'none');
+ await r.b.close();
 })();

@@ -41,7 +41,7 @@ import { folderCategory, folderWanted, shownCategories } from './libcats';
 import { panelInbox, panelInboxSettings } from './inboxpanel';
 import { mountWayfinding } from './phonenav';
 import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
-import { addBlock, PAGE_STARTERS, starterSections, TEMPLATES } from './blocks';
+import { addBlock, PAGE_STARTERS, starterSections, TEMPLATES, MODAL_TEMPLATES } from './blocks';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
 import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
@@ -2102,19 +2102,21 @@ function makeModal(D,type=1){
   D.modals.push(m); return m;
 }
 /** A new modal holding what is picked in the ＋ gallery (a saved block, a ready-made part, a recipe or a plain section). */
-function modalFromGallery(D,done){
-  openQuickAdd({inModal:true,where:"Starts a new modal with what you pick. Add more to it later under Modals, with ＋.",onAdd:(sec,entry)=>{
-    const m=makeModal(D,5); m.sections=Array.isArray(sec)?sec:[sec]; m.name=(entry&&entry.label?String(entry.label).split(":")[0]:"New modal")+" (modal)"; m.title="";
+function modalFromGallery(D,done,filter="all"){
+  openQuickAdd({inModal:true,newModal:true,filter,where:"Starts a new modal with what you pick: a ready-made modal (a whole pop-up), or any part. Add more to it later under Modals, with ＋.",onAdd:(sec,entry)=>{
+    const m=makeModal(D,5); m.sections=Array.isArray(sec)?sec:[sec];
+    const mt=entry&&entry.kind==="modal"?MODAL_TEMPLATES.find(x=>x.id===entry.id):null;
+    m.name=mt?mt.name+" (modal)":(entry&&entry.label?String(entry.label).split(":")[0]:"New modal")+" (modal)"; m.title="";
     if (m.sections[0] && !m.sections[0].anchor) m.sections[0].anchor="start";
     done(m); }});
 }
 /** "＋ New modal" menu: one of the five types, or built from blocks. done(modal) runs after it is made. */
 function newModalMenu(D,done,{label="＋ New"}={}){
   const s=h("select",{"aria-label":"Make a new modal",title:"Make a new modal"},h("option",{value:"",text:label}),
-    h("optgroup",{label:"Build from blocks"},h("option",{value:"modal:gallery",text:"From a block, ready-made part or recipe…"})),
+    h("optgroup",{label:"Build from blocks"},h("option",{value:"modal:ready",text:"Ready-made modal (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"From a block, ready-made part or recipe…"})),
     h("optgroup",{label:"Start from a type"},...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))));
   s.addEventListener("change",()=>{ const v=s.value.split(":")[1]; s.value=""; s._tpSync?.(); if (!v) return;
-    if (v==="gallery") modalFromGallery(D,done); else done(makeModal(D,+v)); });
+    if (v==="gallery") modalFromGallery(D,done); else if (v==="ready") modalFromGallery(D,done,"modal"); else done(makeModal(D,+v)); });
   const w=typePicker(s,{kind:"create",action:true}); w.classList.add("new-modal"); return w;
 }
 const PAGE_TEMPLATES=[["blank","Page (hero)"],["service","Service page (hero, services list, quote form)"],["catalog","Catalog page (hero, catalog, quote form)"],["article","Article page (hero and text)"],...PAGE_STARTERS.map(p=>[p.id,p.label])];
@@ -2135,12 +2137,12 @@ function newMenu(){
   const s=h("select",{class:"new-menu","aria-label":"Make something new"},h("option",{value:"",text:"＋ New…"}),
     h("optgroup",{label:"Page"},...PAGE_TEMPLATES.map(([v,l])=>h("option",{value:"page:"+v,text:l}))),
     h("optgroup",{label:"Block (reusable part of a page)"},...TEMPLATES_NEW()),
-    h("optgroup",{label:"Modal"},h("option",{value:"modal:gallery",text:"Modal built from blocks…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
+    h("optgroup",{label:"Modal"},h("option",{value:"modal:ready",text:"Ready-made modal (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Modal built from blocks…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
     h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"})));
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="page"){ const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top."); }
     else if (k==="block"){ const b=addBlock(D,{template:v}); if (!b) return; Admin.sel.blockLib=b.id; touch(); openPanel("blockLib"); toast("New block made. Change its words and pictures, then place it on any page."); }
-    else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made. Attach it to any button: action Open modal."); }; if (v==="gallery") modalFromGallery(D,go); else go(makeModal(D,+v)); }
+    else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made. Attach it to any button: action Open modal."); }; if (v==="gallery") modalFromGallery(D,go); else if (v==="ready") modalFromGallery(D,go,"modal"); else go(makeModal(D,+v)); }
     else { const f=makeFlow(D,v==="tabs"?"New tabs":v==="reveal"?"New reveal flow":"New flow"); f.display=v; Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (More options → Flow under this section)."); } });
   return typePicker(s,{kind:"create",action:true});
 }

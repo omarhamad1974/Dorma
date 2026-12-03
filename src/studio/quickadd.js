@@ -9,7 +9,8 @@ import { h, plain } from './core';
 import { Store } from './store';
 import { SECTION_BLANK, SECTION_TYPES } from './data';
 import { previewHtml } from './typepick';
-import { galleryEntries, searchGallery, groupGallery, pushRecentKey, sectionForEntry, GALLERY_FILTERS, RECIPES, moveWithin, moveTargets, moveToHost } from './pagetools';
+import { galleryEntries, galleryTopics, searchGallery, groupGallery, pushRecentKey, sectionForEntry, GALLERY_FILTERS, RECIPES, moveWithin, moveTargets, moveToHost } from './pagetools';
+import { MODAL_TEMPLATES } from './blocks';
 import './pagetools.css';
 
 const RECENT_KEY = 'dorma.quickAddRecent';
@@ -23,13 +24,14 @@ const COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" widt
 let OPEN = null;
 /**
  * Opens the gallery.
- * @param {{ inModal?: boolean, where?: string, onAdd: (section: object, entry: object) => void, root?: HTMLElement }} o
+ * @param {{ inModal?: boolean, newModal?: boolean, filter?: string, where?: string, onAdd: (section: object, entry: object) => void, root?: HTMLElement }} o
  *   where: a short line saying where the pick goes ("Between Hero and Services").
+ *   newModal: also offers ready-made modals (a whole pop-up); filter: the chip to start on ("modal", "template"…).
  */
-export function openQuickAdd({ inModal = false, where = '', onAdd, root = null }) {
+export function openQuickAdd({ inModal = false, newModal = false, filter: startFilter = 'all', where = '', onAdd, root = null }) {
   if (OPEN) OPEN();
-  const D = Store.draft, all = galleryEntries(D, SECTION_TYPES, { inModal });
-  let filter = 'all', q = '';
+  const D = Store.draft, all = galleryEntries(D, SECTION_TYPES, { inModal, newModal });
+  let filter = startFilter, q = '', topic = 'all';
   const back = document.activeElement;
   const search = h('input', { type: 'search', class: 'qa-q', placeholder: 'Search ' + all.length + ' sections and blocks (e.g. photos, cards, questions)', 'aria-label': 'Search sections and blocks' });
   const chips = h('div', { class: 'qa-chips', role: 'tablist', 'aria-label': 'Show' });
@@ -42,9 +44,9 @@ export function openQuickAdd({ inModal = false, where = '', onAdd, root = null }
     close(); onAdd(sec, entry, mode);
   };
   const tile = (e) => {
-    const pv = e.kind === 'recipe' ? recipeThumb(e.id) : previewHtml(e.kind === 'template' ? 'template' : 'section', e.kind === 'template' ? e.id : e.type);
+    const pv = e.kind === 'recipe' ? recipeThumb(e.id) : e.kind === 'modal' ? modalThumb(e.id) : previewHtml(e.kind === 'template' ? 'template' : 'section', e.kind === 'template' ? e.id : e.type);
     const t = h('div', { class: 'qa-tile k-' + e.kind },
-      h('span', { class: 'qa-th' + (e.kind === 'recipe' ? ' qa-stack' : ''), html: pv || '<span class="tp-sc tp-plain"><b>' + (e.label || '?').charAt(0) + '</b></span>' }),
+      h('span', { class: 'qa-th' + (e.kind === 'recipe' ? ' qa-stack' : e.kind === 'modal' ? ' qa-stack qa-modal' : ''), html: pv || '<span class="tp-sc tp-plain"><b>' + (e.label || '?').charAt(0) + '</b></span>' }),
       h('span', { class: 'qa-lab', text: e.label }),
       e.hint ? h('span', { class: 'qa-hint', text: e.hint }) : null);
     if (e.kind === 'block') {
@@ -60,9 +62,9 @@ export function openQuickAdd({ inModal = false, where = '', onAdd, root = null }
   };
   const draw = () => {
     grid.textContent = '';
-    const found = searchGallery(all, q, filter);
+    const found = searchGallery(all, q, filter, topic);
     if (!found.length) { grid.append(h('p', { class: 'qa-empty', text: 'Nothing matches. Try another word, or show All.' })); return; }
-    const groups = q ? [['found', found.length + (found.length === 1 ? ' match' : ' matches'), found]] : groupGallery(found, filter === 'all' ? readRecent() : []);
+    const groups = q || topic !== 'all' ? [['found', found.length + (found.length === 1 ? ' match' : ' matches'), found]] : groupGallery(found, filter === 'all' ? readRecent() : []);
     groups.forEach(([g, l, list]) => grid.append(h('h3', { class: 'qa-g', text: l }), h('div', { class: 'qa-row' + (g === 'recent' ? ' recent' : '') }, ...list.map(tile))));
   };
   GALLERY_FILTERS.forEach(([v, l]) => {
@@ -71,13 +73,28 @@ export function openQuickAdd({ inModal = false, where = '', onAdd, root = null }
       onclick: () => { filter = v; chips.querySelectorAll('.qa-chip').forEach((c) => { c.classList.toggle('on', c === b); c.setAttribute('aria-selected', String(c === b)); }); draw(); } });
     chips.append(b);
   });
+  /* topic chips: Intros, Photos, Services… (only topics with something under the chosen filter) */
+  const topics = h('div', { class: 'qa-chips qa-topics', role: 'tablist', 'aria-label': 'Topic' });
+  const drawTopics = () => {
+    topics.textContent = '';
+    const pool = filter === 'all' ? all : all.filter((e) => e.kind === filter), list = galleryTopics(pool);
+    if (topic !== 'all' && !list.some((t) => t[0] === topic)) topic = 'all';
+    if (list.length < 2) return;
+    [['all', 'Every topic'], ...list].forEach(([v, l]) => {
+      const b = h('button', { type: 'button', role: 'tab', class: 'qa-chip sm' + (v === topic ? ' on' : ''), 'aria-selected': String(v === topic), text: l,
+        onclick: () => { topic = v; drawTopics(); draw(); } });
+      topics.append(b);
+    });
+  };
+  chips.addEventListener('click', () => { drawTopics(); draw(); });
+  drawTopics();
   search.addEventListener('input', () => { q = search.value; draw(); });
   search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const f = grid.querySelector('.qa-tile[role=button]'); if (f) f.click(); } if (e.key === 'ArrowDown') { e.preventDefault(); const f = grid.querySelector('.qa-tile[tabindex], .qa-tile button'); if (f) f.focus(); } });
   const panel = h('div', { class: 'qa-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Add a section or block' },
     h('div', { class: 'qa-head' },
       h('div', { class: 'qa-ttl' }, h('h2', { text: 'Add a section or block' }), where ? h('p', { class: 'qa-where', text: where }) : null),
       h('button', { type: 'button', class: 'qa-x', 'aria-label': 'Close', title: 'Close (Esc)', html: X, onclick: close })),
-    h('div', { class: 'qa-tools' }, search, chips), grid,
+    h('div', { class: 'qa-tools' }, search, chips, topics), grid,
     h('p', { class: 'qa-foot', text: (Store.draft.blocks || []).length ? 'Saved blocks: Linked shows the block (edit it once, every place changes). Copy gives this page its own.' : 'Tip: any section can be saved as a block (open it → Save as block) and then added from here on other pages.' }));
   const scrim = h('div', { class: 'qa-scrim', onclick: (e) => { if (e.target === scrim) close(); } }, panel);
   (root || document.querySelector('.adm') || document.body).append(scrim);
@@ -92,6 +109,11 @@ export function openQuickAdd({ inModal = false, where = '', onAdd, root = null }
 function recipeThumb(id) {
   const r = RECIPES.find((x) => x.id === id); if (!r) return '';
   return r.parts.slice(0, 3).map((p) => '<span class="qa-st">' + (p[0] === '@' ? previewHtml('section', p.slice(1)) : previewHtml('template', p)) + '</span>').join('');
+}
+/** A ready-made modal's picture: its first parts stacked inside a pop-up frame. */
+function modalThumb(id) {
+  const m = MODAL_TEMPLATES.find((x) => x.id === id); if (!m) return '';
+  return m.parts.slice(0, 3).map((p) => '<span class="qa-st">' + previewHtml('template', p) + '</span>').join('');
 }
 /** The thin "+" line between two sections. */
 export function gapButton(label, onclick) {

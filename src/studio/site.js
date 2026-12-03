@@ -349,7 +349,7 @@ const SECTIONS={
     const w=h("div",{class:"wrap"}), eb=eyebrowEl(sec.num,sec.eyebrow); if (eb){ eb.style.marginBottom="28px"; w.append(eb); }
     const style=sec.style||"band", grid=h("div",{class:"st-"+style});
     (sec.items||[]).forEach(it=>{
-      const num=h("span",{class:"count","data-to":it.value,"data-dec":it.decimals||0,text:fmtNum(it.value,it.decimals)});
+      const num=h("span",{class:"count","data-to":it.value,"data-dec":it.decimals||0,"data-year":it.year?"1":null,text:fmtNum(it.value,it.decimals,it.year)});
       const strong=h("strong",{},num, style==="band"&&it.suffix?h("sup",{text:it.suffix}):(it.suffix||""));
       const cell=h("div",{class:style==="hud"?"hud":"","data-rv":""},h("span",{class:"mono",text:it.label||""}),strong);
       if (style==="hud") cell.append(h("div",{class:"meter"},h("i",{style:`width:${Math.max(0,Math.min(100,+it.meter||0))}%`})));
@@ -593,7 +593,7 @@ const SECTIONS={
   /* Reusable block types: photo grid, cards, image and text, questions, team, logo wall, steps (blocksite.js) */
   ...BLOCK_SECTIONS
 };
-function fmtNum(v,dec){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):Math.round(v).toLocaleString("en-US"); }
+function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 
 /** Plays a section's pieces at their timing (seconds from when the section comes into view). */
 function playSequence(cfg,sec,seq,ST){
@@ -639,8 +639,8 @@ function afterRender(cfg,page){
   if (!reduce && M.kenBurns && ST) $$(".kb-scrub > canvas,.kb-scrub > img,.kb-scrub > video",main).forEach(n=>gsap.fromTo(n,{scale:1.2},{scale:1,ease:"none",scrollTrigger:{trigger:n.parentNode,start:"top bottom",end:"bottom top",scrub:true}}));
   $$("section",main).forEach(s=>{ if (s._seq) playSequence(cfg,s,s._seq,ST); });
   $$("section",main).forEach(s=>{ if (s._flow && ST){ const fl=s._flow; if (s.getBoundingClientRect().top<innerHeight*.9) fl.play(.2); else { gsap.set(fl.el,{autoAlpha:0}); ST.create({trigger:fl.el,start:"top 92%",once:true,onEnter:()=>{ gsap.set(fl.el,{autoAlpha:1}); fl.play(0); }}); } } });
-  $$(".count",main).forEach(el=>{ if (reduce || !M.counters || !ST) return; const to=+el.dataset.to, dec=+el.dataset.dec;
-    ST.create({trigger:el,start:"top 92%",once:true,onEnter:()=>{ const o={v:0}; gsap.to(o,{v:to,duration:1.8,ease:"expo.out",onUpdate:()=>el.textContent=fmtNum(o.v,dec)}); }}); });
+  $$(".count",main).forEach(el=>{ if (reduce || !M.counters || !ST) return; const to=+el.dataset.to, dec=+el.dataset.dec, yr=!!el.dataset.year;
+    ST.create({trigger:el,start:"top 92%",once:true,onEnter:()=>{ const o={v:yr?Math.max(0,to-25):0}; gsap.to(o,{v:to,duration:1.8,ease:"expo.out",onUpdate:()=>el.textContent=fmtNum(o.v,dec,yr)}); }}); });
   $$(".meter i",main).forEach(el=>{ if (reduce||!ST) return; ST.create({trigger:el,start:"top 95%",once:true,onEnter:()=>gsap.fromTo(el,{scaleX:0},{scaleX:1,duration:1.6,ease:"expo.out"})}); });
   $$(".track",main).forEach(t=>{ if (reduce) return; gsap.fromTo(t,{xPercent:t._dir<0?0:-50},{xPercent:t._dir<0?-50:0,duration:36,ease:"none",repeat:-1}); });
   if (page.layout==="console" && ST) $$(".rail a[data-sec]").forEach((a,i)=>{ const s=$("#sec-"+a.dataset.sec); if (!s) return; if (i===0) a.classList.add("on");

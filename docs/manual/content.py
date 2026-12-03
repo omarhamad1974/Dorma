@@ -445,6 +445,46 @@ fig("p-media-services-ar", "The same block on a phone, in Arabic.", w=40)
 fig("p-media-tiles", "Group tiles with pictures.", w=90)
 tip("All of these show in <b>Live preview</b> and in the <b>Outline</b> like any other section, and can be saved as blocks.")
 
+ch("More templates and ready-made modals", "Sixty-one ready-made sections in English and Arabic, sorted by topic, and nine whole pop-ups you make in one tap.")
+where("＋ between two sections (pages and modals), Blocks, flows and modals → Blocks and Modals, and ＋ New in the top bar")
+sec("Find a template by topic")
+p("The ＋ gallery now has a second row of small buttons under <b>All</b>, <b>Ready-made</b>, <b>Recipes</b> and <b>Plain sections</b>. Each is a topic: press <b>Offers and packages</b> and only those show; press <b>Every topic</b> to see them all again. Typing in the search box still works on top of the topic.")
+fig("180-gallery-topics", "The ＋ gallery with the topic buttons (1). Every template has its own small drawing.")
+fig("181-gallery-offers", "The topic Offers and packages: Packages, Offer band and Offers as picture cards.")
+sec("What is new")
+p("Every template comes filled with sample words in <b>English and Arabic</b>, so an Arabic page never shows English placeholders. The words say what goes where. None of them invents a client, a figure or a result: replace them with real ones, or hide the parts you don't use.")
+table([
+  ["Intros and headers", "Page header with a picture · Full-screen opening · Short statement with highlighted words · Division intro (picture, text, linked services)"],
+  ["Photos", "Latest work (six newest photos) · Before and after"],
+  ["Services", "Service detail (picture, what's included, quote button) · What's included (icons) · Service write-up (headings ready)"],
+  ["Cards and lists", "Latest news (three newest)"],
+  ["Questions", "Printing questions · Agency questions"],
+  ["People and clients", "Team, round photos · Client logo strip · Testimonials (three, to fill in)"],
+  ["Numbers and steps", "Print job steps · Project steps · Our story (milestones) · Numbers band (since 2000)"],
+  ["Offers and packages", "Packages (three options) · Offer band · Offers as picture cards"],
+  ["Calls to action and forms", "Request a quote band · Talk to us (text link) · Quote request form"],
+], head=["Topic", "New templates"])
+p("The older templates (Three cards, Steps, Questions and answers, Team and the rest) now have Arabic sample words too.")
+fig("p-tpl-service", "Service detail: picture, a short text, what's included and Request a quote.", w=90)
+fig("p-tpl-before-after", "Before and after: two pictures side by side with a label each.", w=90)
+fig("p-tpl-packages", "Packages: three boxed options, each with Ask for this (opens the quote form).", w=90)
+fig("p-tpl-steps-print", "Print job steps: artwork, proof, print, finishing, delivery.", w=90)
+fig("p-tpl-phone-ar", "On a phone in Arabic: page header, service detail, packages and printing questions, all right to left.")
+sec("Numbers that are years")
+p("The <b>Numbers band (since 2000)</b> starts with the year Dorma was founded. The other three figures start at 0 on purpose: put in real numbers, or hide them with their eye button. Each figure now has <b>It's a year</b>, so 2000 shows as 2000 (not 2,000) and counts up from a few years before.")
+fig("p-tpl-stats", "Numbers band (since 2000), before the real figures are filled in.", w=90)
+sec("Ready-made modals: a whole pop-up in one tap")
+steps([
+  "Open <b>Blocks, flows and modals → Modals</b> and press <b>＋ New</b> (or use <b>＋ New</b> in the top bar, or the <b>＋ New</b> next to any button set to <b>Open modal</b>).",
+  "Pick <b>Ready-made modal (service, gallery, video, quote…)…</b>.",
+  "Pick one of the nine: Service detail, Project gallery, Video, Quote request, Contact, Offer, Questions, Before and after, About us.",
+  "The modal is made with all its sections, named after it (for example <i>Service detail (modal)</i>). Change the words and pictures, and add or remove parts with ＋. From a button, it is attached at once.",
+])
+fig("184-new-modal-menu", "＋ New: Ready-made modal (1).")
+fig("185-ready-modals", "The nine ready-made modals, each drawn as the parts it holds.")
+fig("p-tpl-modal", "The Service detail pop-up on the site.", w=90)
+tip("Templates are also block starts: <b>Blocks → ＋ New block from a template</b> lists the same 61, sorted by the same topics. Make a block once (for example a Request a quote band) and place it linked on every page.")
+
 ch("Building pages faster", "Add any section or block exactly where you want it, reorder in one tap, and change words and pictures right on the page.")
 where("Content → Pages → Sections, and Blocks, flows and modals → Modals (every modal type)")
 sec("Add a section exactly where you want it")

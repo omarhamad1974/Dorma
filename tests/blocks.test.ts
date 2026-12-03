@@ -141,3 +141,39 @@ describe('photo grid and questions', () => {
     expect(faqJsonLd([{ type: 'faq', items: [] }])).toBeNull();
   });
 });
+
+describe('bigger template set and ready-made modals', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  it('sample words come in English and Arabic', async () => {
+    const { BLOCK_GROUPS } = await import('../src/studio/blocks');
+    const groups = new Set(BLOCK_GROUPS.map((g: Any) => g[0]));
+    for (const t of TEMPLATES) {
+      expect(groups.has(t.group), t.id).toBe(true);
+      const s: Any = sectionFromTemplate(t.id);
+      const strings: string[] = [];
+      const walk = (v: Any, k = ''): void => {
+        if (typeof v === 'string' && v && /title|text|lede|eyebrow|label|name|role|quote|kicker|body/.test(k)) strings.push(k + '=' + v);
+        else if (v && typeof v === 'object' && !Array.isArray(v) && !('en' in v)) Object.entries(v).forEach(([kk, vv]) => walk(vv, kk));
+        else if (Array.isArray(v)) v.forEach((x) => walk(x, k));
+      };
+      walk(s);
+      expect(strings, t.id + ' has English-only words').toEqual([]);
+    }
+  });
+  it('makes every ready-made modal from real templates, the first part marked start', async () => {
+    const { MODAL_TEMPLATES, modalTemplateSections } = await import('../src/studio/blocks');
+    expect(MODAL_TEMPLATES.length).toBeGreaterThanOrEqual(8);
+    for (const m of MODAL_TEMPLATES) {
+      const secs: Any[] = modalTemplateSections(m.id);
+      expect(secs.length, m.id).toBe(m.parts.length);
+      expect(secs[0].anchor).toBe('start');
+      secs.forEach((s) => expect((SECTION_TYPES as Any)[s.type], m.id).toBeTruthy());
+      expect(secs.some((s) => s.type === 'heroCarousel')).toBe(false);
+    }
+  });
+  it('never invents figures: the numbers band starts at the founding year, the rest at zero', () => {
+    const s: Any = sectionFromTemplate('stats-since');
+    expect(s.items[0]).toMatchObject({ value: 2000, year: true });
+    s.items.slice(1).forEach((it: Any) => expect(it.value).toBe(0));
+  });
+});

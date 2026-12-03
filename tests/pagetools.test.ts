@@ -158,3 +158,22 @@ describe('edit slots know their list', () => {
     expect(typeof slots[1].item.blank).toBe('function');
   });
 });
+
+describe('ready-made modals and topics in the gallery', () => {
+  it('offers ready-made modals only when making a new modal, and builds them', async () => {
+    const { galleryEntries, sectionForEntry, galleryTopics, searchGallery } = await import('../src/studio/pagetools');
+    const { SECTION_TYPES, SECTION_BLANK, normalize } = await import('../src/studio/data');
+    const cfg = normalize(null);
+    expect(galleryEntries(cfg, SECTION_TYPES, { inModal: true }).some((e) => e.kind === 'modal')).toBe(false);
+    const all = galleryEntries(cfg, SECTION_TYPES, { inModal: true, newModal: true });
+    const m = all.find((e) => e.key === 'm:mt-service');
+    expect(m).toBeTruthy();
+    const secs = sectionForEntry(cfg, m, SECTION_BLANK);
+    expect(Array.isArray(secs) && secs.length).toBe(4);
+    const topics = galleryTopics(all).map((t) => t[0]);
+    expect(topics).toContain('intro'); expect(topics).toContain('offers'); expect(topics).not.toContain('modals'); expect(topics).not.toContain('plain');
+    const offers = searchGallery(all, '', 'all', 'offers');
+    expect(offers.length).toBeGreaterThan(0); expect(offers.every((e: Any) => e.group === 'offers')).toBe(true);
+    expect(searchGallery(all, '', 'modal', 'offers')).toEqual([]);
+  });
+});

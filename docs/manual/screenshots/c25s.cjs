@@ -1,31 +1,28 @@
-/* Studio side of c25: Blog tab (news slider and News page buttons, Featured), the Blog posts section settings. */
-const {snap,base,open,top}=require('./shot.cjs');
-const {DB}=require('./mock.cjs'); const fs=require('fs');
-const c=JSON.parse(fs.readFileSync(process.env.CFG||'news-demo.json','utf8'));
-const home=c.pages.find(p=>p.id===c.site.homePage); home.sections=home.sections.filter(s=>s.type!=='blog'); // before: no slider yet
-c.pages.find(p=>p.id==='news').sections.find(s=>s.type==='blog').style='grid';
-const at=new Date().toISOString(); DB.site_config.push({id:'live',config:c,updated_at:at},{id:'draft',config:JSON.parse(JSON.stringify(c)),updated_at:at});
+/* More templates: the new ready-made sections on the site (computer in English, phone in Arabic) and a ready-made modal.
+   Run after c25cfg.mjs: CFG=templates-demo.json node c25s.cjs */
+const {start,DB}=require('./mock.cjs');
+const fs=require('fs');
+const OUT=process.env.OUT||'shots';
+const cfgFile=process.env.CFG||'templates-demo.json';
+{ const c=JSON.parse(fs.readFileSync(cfgFile,'utf8')); const at=new Date().toISOString(); DB.site_config.push({id:'live',config:c,updated_at:at},{id:'draft',config:c,updated_at:at}); }
+const T=async(n,f)=>{try{await f()}catch(e){console.log('FAIL',n,e.message.split('\n')[0])}};
+const settle=async(p)=>{ for(let y=0;y<16000;y+=500){ await p.evaluate(y=>scrollTo(0,y),y); await p.waitForTimeout(110);} await p.evaluate(()=>scrollTo(0,0)); await p.waitForTimeout(600); };
+const sec=async(p,id,name)=>{ const l=p.locator('#sec-s-'+id).first(); await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(1100); await l.screenshot({path:`${OUT}/${name}.png`}); console.log('shot',name); };
 (async()=>{
- const r=await base(); const p=r.p; p.setDefaultTimeout(8000); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
- try{
-  await open(p,'content','Blog'); await p.waitForTimeout(900);
-  await snap(p,'163-blog-buttons',{main:true,y0:60,h:520,marks:[{t:'Add a news slider to Home',n:1,pos:'l',exact:false,tag:'button'},{t:'Use the News page layout on News',n:2,pos:'r',exact:false,tag:'button'}]});
-  const pick=async(q)=>{ await p.locator('#admBody .md-head').first().click(); await p.waitForTimeout(300); await p.locator('#admBody .md-find').first().fill(q); await p.waitForTimeout(400); await p.locator('#admBody .md-rows .li').first().click(); await p.waitForTimeout(900); };
-  await pick('Technical principles');
-  const f=p.locator('label',{hasText:/^Featured$/}).first(); await top(p,f,300); await p.waitForTimeout(300);
-  await snap(p,'164-post-featured',{main:true,y0:60,h:700,marks:[{t:'Featured',n:1,pos:'l',tag:'label'}]});
-  await p.locator('#admBody button',{hasText:'Add a news slider to Home'}).first().click(); await p.waitForTimeout(800);
-  await p.locator('#admBody button',{hasText:'Use the News page layout'}).first().click(); await p.waitForTimeout(800);
-  await snap(p,'165-blog-after',{main:true,y0:60,h:420});
-  await open(p,'content','Pages'); await p.waitForTimeout(800);
-  await pick('News');
-  const card=p.locator('#admBody .qa-list > .sub-item').filter({has:p.locator('.sub-head .k',{hasText:'Blog posts'})}).first();
-  await card.locator('.sub-head').first().click(); await p.waitForTimeout(700);
-  await p.locator('#admBody details.adv').evaluateAll(ds=>ds.forEach(d=>d.open=true));
-  const st=card.locator('label',{hasText:'Style'}).first(); await top(p,st,380); await p.waitForTimeout(400);
-  await snap(p,'166-slider-settings',{main:true,y0:60,h:840,marks:[{t:'Style',n:1,pos:'tl',tag:'label'},{t:'Slider: effect between stories',n:2,pos:'tl',tag:'label'},{t:'Slider: seconds on each story',n:3,pos:'tl',tag:'label'}]});
-  const ad=card.locator('label',{hasText:'News page: stories in the Latest column'}).first(); await top(p,ad,380); await p.waitForTimeout(400);
-  await snap(p,'167-newspage-settings',{main:true,y0:60,h:700});
- }catch(e){ console.log('FAIL',e.message.split('\n')[0]); }
- console.log('page errors:',errs.length?errs:'none'); await r.b.close();
+ const errs=[];
+ for (const [lang,vp,tag] of [['en',{width:1280,height:900},'desk'],['ar',{width:390,height:844},'phone-ar']]){
+  const r=await start({viewport:vp,dsf:2,hash:'#templates-demo'}); const p=r.p; p.on('pageerror',e=>errs.push(e.message));
+  await p.evaluate(l=>{localStorage.setItem('dorma.lang',l)},lang); await p.reload(); await p.waitForTimeout(2500); await settle(p);
+  await T(tag,async()=>{
+   for (const id of ['hero-page','about-statement','service-detail','service-features','steps-print','before-after','packages-3','offer-band','story','team-round','quotes-3','stats-since','faq-print','cta-quote'])
+     await sec(p,id,`160-${tag}-${id}`);
+   await p.evaluate(()=>scrollTo(0,0)); await p.waitForTimeout(500);
+   await p.locator('#sec-s-hero-page a, #sec-s-hero-page button').filter({hasText:/pop-up|نافذة/}).first().click(); await p.waitForTimeout(2600);
+   await p.screenshot({path:`${OUT}/161-${tag}-modal-service.png`}); console.log('shot modal');
+   await p.locator('#modalRoot .panel').evaluate(e=>e.scrollTop=e.scrollHeight*0.45).catch(()=>{}); await p.waitForTimeout(1200);
+   await p.screenshot({path:`${OUT}/161-${tag}-modal-service-2.png`});
+  });
+  await r.b.close();
+ }
+ console.log('page errors:',errs.length?errs:'none');
 })();
