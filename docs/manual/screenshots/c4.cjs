@@ -8,10 +8,10 @@ const {mark,snap,base,open,top,T}=require('./shot.cjs');
    await snap(p,'14b-slide',{main:true});
    const sec=p.locator('text=Seconds on screen').first(); if(await sec.count()){ await top(p,sec,420); await snap(p,'14c-slide-timing',{main:true,marks:[{t:'Seconds on screen',exact:false,n:1,tag:'label,span,div'}]}); }
  });
- await T('flows',async()=>{ await open(p,'blocks','Flows'); await snap(p,'15-flows',{main:true,marks:[{t:'New flow',n:1,tag:'button',exact:false},{t:'Replay animation',n:2,tag:'button',exact:false},{t:'Row: each ite…',n:3,exact:false,tag:'button,select,div,span'}]}); });
+ await T('flows',async()=>{ await open(p,'blocks','Flows'); await snap(p,'15-flows',{main:true,marks:[{sel:'.md-dd .md-head',n:1,pos:'l'},{t:'Replay animation',n:2,tag:'button',exact:false},{t:'Row: each ite…',n:3,exact:false,tag:'button,select,div,span'}]}); });
  await T('modals',async()=>{ await open(p,'blocks','Modals'); await snap(p,'16-modals',{main:true,marks:[{t:'Preview modal',n:1,tag:'button',exact:false},{t:'Type 1 · Media',n:2,exact:false,tag:'button,div,span'}]}); });
  await T('icons',async()=>{ await open(p,'blocks','Icons'); await snap(p,'17-icons',{main:true,marks:[{t:'New icon',n:1,exact:false,tag:'button'}]}); });
- await T('blog',async()=>{ await open(p,'content','Blog'); await snap(p,'18-blog',{main:true,marks:[{t:'New post',n:1,exact:false,tag:'button'},{t:'Preview post',n:2,exact:false,tag:'button'},{t:'Published (visible to visitors)',exact:false,n:3,tag:'label,span,div'}]}); });
+ await T('blog',async()=>{ await open(p,'content','Blog'); await snap(p,'18-blog',{main:true,marks:[{sel:'.md-dd .md-head',n:1,pos:'l'},{t:'Preview post',n:2,exact:false,tag:'button'},{t:'Published (visible to visitors)',exact:false,n:3,tag:'label,span,div'}]}); });
  await T('import',async()=>{ await open(p,'content','Import'); await p.locator('#admBody .fold-btn').first().click().catch(()=>{}); await p.waitForTimeout(600); await snap(p,'19-import',{main:true}); });
  await T('style',async()=>{ await open(p,'design','Global style'); await snap(p,'20-globalstyle',{main:true});
    const ss=p.locator('section.card-a',{hasText:'Saved styles'}).first(); await ss.locator('.fold-btn').first().click(); await p.waitForTimeout(500); await top(p,ss,260); await snap(p,'20b-savedstyles',{main:true});

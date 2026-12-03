@@ -62,7 +62,7 @@ fig("02-overview", "The studio screen.", [
   "<b>Sub-tabs</b> of the tab you are in.",
   "<b>Status</b>: Draft saved, Saving…, and whether the live site is up to date.",
   "<b>Reading tools</b>: Find, Open all, Close all and text size.",
-  "<b>List</b> of items (pages, carousels, posts…). Click one to edit it.",
+  "<b>List</b> of items (pages, carousels, posts…): a dropdown row above the editor. Click it to choose another one, or use ‹ › to step through them.",
   "<b>Editor</b> for the selected item, in folding groups.",
 ])
 table([
@@ -148,8 +148,7 @@ bullets([
   "<b>Main and Advanced settings:</b> the settings you change most are shown first. The ones most people seldom touch (phone sizes, delays, fonts, blur, strengths…) sit in a closed line at the end of the group called <b>Advanced · N settings</b>. Rarely used groups of a tab sit in a closed <b>Advanced groups</b> box at the bottom.",
   "<b>Find</b> (or press <b>/</b>) lists the groups so you can jump to one, and searches setting names, items and groups as you type. Pick a result and the studio opens it, scrolls to it and makes it blink once.",
   "<b>Colour bands:</b> groups alternate in tone with a coloured edge (blue, yellow, magenta, cyan), and the item you have open has a highlighted border.",
-  "<b>Long lists page:</b> lists on the left show 12 at a time, with a filter box once there are more than 8. The Library shows 48 pictures per page. <b>Show all</b> shows everything.",
-  "<b>On a phone</b> the list on the left folds into one row; tap it to choose another item.",
+  "<b>Long lists page:</b> the lists of pages, modals, flows, posts… show 12 at a time when opened, with a filter box once there are more than 8. The Library shows 48 pictures per page. <b>Show all</b> shows everything.",
 ])
 fig("62-advanced", "Main settings first, the rest in a closed Advanced line.", [
   "<b>Advanced · 7 settings: …</b> Tap it to open the rarer settings of this group.",
@@ -162,6 +161,35 @@ steps([
   "Or tap <b>Aa</b> and pick a size from the list (Small 90% to Huge 200%).",
 ])
 tip("Text size and <b>Dark mode / Light mode</b> (bottom of the side menu) are saved on this browser only. They never change the public site.")
+
+sec("Dropdown lists and area colours")
+p("The lists of pages, carousels, posts, blocks, flows, modals, clients and presentations open as a <b>dropdown</b> above the editor, so the editor uses the full width and you never scroll past a long list.")
+fig("140-list-dropdown", "Pages, with the page list closed into one row.", [
+  "<b>The row</b> shows the page you are editing, its kind and where it is in the list (<i>1 of 20</i>). Click it to open the list.",
+  "<b>‹ ›</b> step to the previous or next page without opening the list.",
+  "<b>The coloured stripe</b> along the top of the studio, the tab and the group edges show which area you are in: here Content, in blue.",
+])
+fig("141-list-open", "The list open, with its filter box.", [
+  "<b>Type to filter.</b> Press Enter to open the first match, or the arrow keys to move down the list. Esc or a click anywhere else closes it.",
+])
+bullets([
+  "<b>＋ New page</b> (New flow, New modal…) is at the bottom of the open list.",
+  "Everything else works as before: reorder, hide, duplicate and delete sections, Find, folding groups and the drag dots.",
+  "On a phone the list is the same row; it opens over the editor.",
+])
+fig("142-area-blocks", "Each area has its own colour: Blocks, flows and modals in green.", w=90)
+table([
+  ["Outline", "Slate"], ["Content", "Blue"], ["Clients", "Teal"], ["Inbox", "Orange"], ["Design", "Violet"],
+  ["Blocks, flows and modals", "Green"], ["Library", "Yellow"], ["Social", "Pink"], ["Site care", "Cyan"], ["Team", "Bronze"],
+], head=["Area", "Colour"])
+fig("144-look-switches", "Tap Aa in the toolbar: how lists show, and the area colours.", w=62)
+steps([
+  "Tap <b>Aa</b> in the small toolbar next to the sub-tabs.",
+  "Under <b>Lists of pages, modals, flows, blocks…</b> pick <b>Dropdown</b> or <b>List on the left</b> (the old list beside the editor, on computer screens; phones always use the dropdown).",
+  "Under <b>Colour for each studio area</b> pick <b>On</b> or <b>Off</b> (one accent colour everywhere).",
+])
+fig("146-side-list", "List on the left, if you prefer it.", w=90)
+tip("Both choices are saved on this browser only, like the text size. The colours work in the light and the dark studio.")
 
 # ------------------------------------------------------------------ 2 OUTLINE
 ch("Outline and Connections", "The whole site on one screen, and a map of what opens what.")
@@ -202,7 +230,7 @@ ch("Pages and sections", "Each page is a stack of sections. Add, reorder, hide, 
 where("Content → Pages")
 sec("Pages")
 steps([
-  "Pick a page in the list on the left (or press <b>New page</b> under the list).",
+  "Pick a page in the dropdown above the editor (or press <b>New page</b> at the bottom of the open list).",
   "In <b>Page</b>, set its <b>address</b> (lowercase letters, numbers and hyphens), its <b>title</b> in English and Arabic, its <b>layout</b> (Cinematic, Index, Console) and <b>Show in menu</b>.",
   "<b>Header on this page</b> lets one page have its own header colours.",
   "Press <b>Preview page</b> to see it.",
@@ -283,7 +311,7 @@ ch("Carousels and slides", "The big picture carousels at the top of pages. Each 
 where("Content → Carousels")
 fig("14b-slide", "A carousel's slides. Open a slide to edit its picture, texts, flow and timing.")
 steps([
-  "Pick the carousel in the list on the left (it shows the page it is on).",
+  "Pick the carousel in the dropdown above the editor (it shows the page it is on).",
   "Open a slide by clicking its name. Drag to reorder, or use the duplicate and hide buttons on its bar.",
   "Set the <b>background image</b>, <b>eyebrow</b>, <b>title</b> and <b>short paragraph</b> in English and Arabic.",
   "Choose <b>this slide's flow</b> (the buttons under the text). Empty uses the carousel's default.",
@@ -489,7 +517,7 @@ ch("Flows, modals and icons", "The rows of buttons under titles, the pop-up pane
 sec("Flows")
 where("Blocks, flows and modals → Flows")
 fig("15-flows", "A flow with its live preview.", [
-  "<b>New flow</b>.", "<b>Replay animation</b> in the preview.",
+  "<b>The list of flows</b>: open it to pick another flow, or press <b>New flow</b> at its bottom.", "<b>Replay animation</b> in the preview.",
 ])
 bullets([
   "A flow is a row of items: <b>Button</b>, <b>Text</b>, <b>Icon</b>, <b>Animated note</b> or <b>Custom SVG</b>. Each item can have an action.",
@@ -542,7 +570,7 @@ fig("105-button-new-modal", "A button set to Open modal, with its ＋ New menu o
 ])
 steps([
   "Set the button's action to <b>Open modal</b>.",
-  "Pick a modal from the list, or press <b>＋ New</b>: <b>From a block, ready-made part or recipe…</b> opens the ＋ gallery, or pick one of the five types to start empty.",
+  "Pick a modal from the dropdown above the editor, or press <b>＋ New</b>: <b>From a block, ready-made part or recipe…</b> opens the ＋ gallery, or pick one of the five types to start empty.",
   "The new modal is made and attached to the button straight away. Its name is the pick's name with <i>(modal)</i>; rename it under Modals.",
   "Press the pencil (<b>Edit this modal</b>) to open it under Modals and add more.",
 ])
@@ -559,9 +587,9 @@ p("Icons are used in flows, buttons, titles and text items. Paste any SVG code; 
 ch("Blog and Import", "Writing posts, and bringing lots of content in at once from a file.")
 sec("Blog")
 where("Content → Blog")
-fig("18-blog", "A blog post.", ["<b>New post</b>.", "<b>Preview post</b>."])
+fig("18-blog", "A blog post.", ["<b>The list of posts</b>: open it to pick another post, or press <b>New post</b> at its bottom.", "<b>Preview post</b>."])
 steps([
-  "Press <b>New post</b>, or pick a post in the list.",
+  "Press <b>New post</b> at the bottom of the open list, or pick a post in the dropdown.",
   "Fill in the <b>address</b>, <b>title</b>, <b>date</b>, <b>category</b>, author, tags, a short summary for the list and a cover picture.",
   "Write the body with simple formatting: <code>## Heading</code>, <code>- list</code>, <code>**bold**</code>, links, and pictures from the Library.",
   "Tick <b>Published (visible to visitors)</b> when it is ready, then Publish the site.",
@@ -706,20 +734,20 @@ tip("The AI button can draft the Arabic (or the English) for you. It is a sugges
 sec("Eyebrows and Arabic for the whole page")
 where("Content → Pages → a page (and Blocks, flows and modals → Modals → a modal) → Eyebrows and Arabic for the whole page")
 p("One card, right under the page's own settings, works on everything on the page at once. Modals have the same card.")
-fig("140-pagewide-card", "Eyebrows and Arabic for the whole page.", [
+fig("150-pagewide-card", "Eyebrows and Arabic for the whole page.", [
   "<b>Hide all eyebrows on this page</b>: one switch for every eyebrow on the page.",
   "<b>Fill the Arabic from the English</b>: translates every filled English box on the page with Write with AI.",
   "<b>Also replace Arabic that is already filled</b>: off, Arabic you already have is kept.",
 ])
 sub("Hide all eyebrows")
 p("The switch hides every eyebrow on the page or modal, with its number: each section's eyebrow, each carousel slide's eyebrow, each card's small label and, in a modal, its small label. The words stay saved, so switching it off shows them all again.")
-fig("141-eyebrows-preview", "With the switch on, Live preview shows the page without its eyebrows at once.", w=100)
+fig("151-eyebrows-preview", "With the switch on, Live preview shows the page without its eyebrows at once.", w=100)
 bullets([
   "Live preview and the static pages made on Publish follow it.",
   "<b>Outline</b> shows <b>Eyebrows</b> or <b>Eyebrows hidden</b> on each page. Tap it to switch.",
   "One section or slide can still hide its own eyebrow (Icon, text, logo and button → Hide the subtitle).",
 ])
-fig("144-outline-eyebrows", "Outline: Eyebrows hidden on the Agency page.", ["Tap to show or hide every eyebrow on that page."], w=100)
+fig("154-outline-eyebrows", "Outline: Eyebrows hidden on the Agency page.", ["Tap to show or hide every eyebrow on that page."], w=100)
 sub("Fill the Arabic from the English")
 steps([
   "Check the line above the button: how many English boxes will get Arabic, how many already in Arabic are kept, and how many AI requests it uses (a page of about 20 boxes is one).",
@@ -728,14 +756,14 @@ steps([
   "Read the result: how many boxes were filled, <b>What was filled</b> (English and Arabic side by side), and anything left for you.",
   "Not happy? Press <b>Undo: put the page back as it was</b>. Happy? Press <b>Done</b>, check the Arabic in Live preview, then Publish.",
 ])
-fig("143-arabic-filled", "After filling: the summary, Undo and what was filled.", ["Undo puts every box of the page back exactly as it was."])
+fig("153-arabic-filled", "After filling: the summary, Undo and what was filled.", ["Undo puts every box of the page back exactly as it was."])
 bullets([
   "Names of clients, brands and people, numbers, links, email addresses and pictures in the text stay as they are. The AI only translates: it never adds clients, results or claims.",
   "A box whose link or picture would change, or whose answer isn't Arabic, is left alone and listed. A box whose numbers look different is filled and listed under <b>Check the numbers</b>.",
   "Linked saved blocks are shared with other pages, so they are skipped: translate them under Blocks. Flows have their own words under Flows.",
   "It uses the same free Gemini service and daily allowance as the AI button (Content → AI writing must say Ready).",
 ])
-fig("145-modal-card", "The same card on a modal: Hide all eyebrows on this modal, and its Arabic.", w=80)
+fig("155-modal-card", "The same card on a modal: Hide all eyebrows on this modal, and its Arabic.", w=80)
 tip("Turning Arabic on for the site (Design → Site and titles → Languages) is what shows the Arabic side; on an English-only site the card says so instead of offering the button.")
 
 # ------------------------------------------------------------------ 9 LIBRARY
