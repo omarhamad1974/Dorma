@@ -16,6 +16,7 @@ import { itemImage, itemTextLook } from './itemlook';
 import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
 import { expandBlocks, resolvePlacement } from './blocks';
 import { picSplit, videoSection, servicesSection } from './mediasections';
+import { newsSlider, newsMagazine, articleExtras } from './newsviews';
 
 /* ================= SITE RENDERER ================= */
 const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
@@ -358,6 +359,8 @@ const SECTIONS={
     w.append(grid); return h("section",{class:"sec"},w);
   },
   blog(cfg,sec){
+    if (sec.style==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page)});
+    if (sec.style==="magazine"){ const posts=visiblePosts(cfg).filter(p=>sectionShows(sec,p)); const lim=+sec.limit||0; return newsMagazine(cfg,sec,lim>0?posts.slice(0,lim):posts,{flowFilter:sec.category?null:box=>magazineFilter(cfg,box)}); }
     const all=visiblePosts(cfg).filter(p=>sectionShows(sec,p)).slice(0,Math.max(1,+sec.limit||12));
     const w=h("div",{class:"wrap"}), head=h("div",{class:"head-row","data-rv":""},h("h2",{class:"h2",text:sec.title||""}));
     const count=h("span",{class:"mono"}); head.append(count); w.append(head);
@@ -389,9 +392,8 @@ const SECTIONS={
       const back=blogHome(cfg); nav.append(h("a",{class:"more",href:"#"+back,html:ui("All posts")+ARROW_SVG}));
       if (p.tags&&p.tags.length) nav.append(captionEl(p.tags));
       w.append(nav);
-      const more=visiblePosts(cfg).filter(x=>x!==p).slice(0,3);
-      if (more.length){ const g=h("div",{class:"grid-cards post-grid"}); more.forEach(x=>g.append(h("a",{class:"card post-card",href:"#post/"+encodeURIComponent(x.slug||x.id),"data-rv":""},mediaBox(cfg,x.cover,{ratio:16/10,res:800}),captionEl([fmtDate(x.date),categoryLabel(cfg,x.category)].filter(Boolean)),h("h3",{class:"h3",text:x.title||""}))));
-        w.append(h("h3",{class:"eyebrow more-posts","data-rv":"",text:ui("More posts")}),g); }
+      const home=blogSection(cfg), n=home&&home.related!=null&&home.related!==""?+home.related:3; // Pages → News page's Blog posts section → Related posts on each article
+      w.append(...articleExtras(cfg,p,visiblePosts(cfg),{related:n}));
     }
     return h("section",{class:"sec"},w);
   },
@@ -651,7 +653,21 @@ function afterRender(cfg,page){
 /* ---------- blog routes: #post/<slug> ---------- */
 /* Preview draft shows every post; visitors see published posts whose time has come (and not passed: schedule.js). */
 function visiblePosts(cfg){ return (cfg.posts||[]).filter(p=>p&&(Site.preview||postLive(p))).slice().sort(byNewest); }
-function blogHome(cfg){ const pg=(cfg.pages||[]).find(p=>p.sections.some(s=>s.type==="blog")); return pg?pg.id:(cfg.site.homePage||"home"); }
+/** The Blog posts section of the news page (the one a visitor goes back to), for its article settings. */
+function blogSection(cfg){ const pg=(cfg.pages||[]).find(p=>p.id===blogHome(cfg)); return pg?pg.sections.find(s=>s.type==="blog"&&!s.hidden&&s.style!=="slider")||pg.sections.find(s=>s.type==="blog"):null; }
+/** Where a slider's "See all" goes: the page with a full Blog posts list (not this one). */
+function newsPage(cfg,here){ const pg=(cfg.pages||[]).find(p=>p!==here&&p.sections.some(s=>s.type==="blog"&&!s.hidden&&s.style!=="slider")); return pg?pg.id:""; }
+/** The category buttons above a news page: they narrow its category rows. */
+function magazineFilter(cfg,box){
+  const rows=[...box.querySelectorAll(".nw-group")], cats=rows.map(r=>r.dataset.cat).filter(c=>c&&c!=="*");
+  if (cats.length<2) return null;
+  const labels=[ui("All"),...cats.map(c=>categoryLabel(cfg,c)||c)];
+  const fake={id:"_nf",name:"Filter",separator:"dots3",size:"s",anim:{mode:"items",preset:"rise",duration:.6,stagger:.05,delay:0},items:labels.map((t,i)=>({id:"c"+i,kind:i?"text":"button",label:t,showIndex:false,action:A()}))};
+  const fc=renderFlow({...cfg,flows:[fake]},"_nf",{onItem:i=>{ fc.setActive(i,{fill:true}); const show=rows.filter(r=>i===0||r.dataset.cat===cats[i-1]);
+    gsap.to(rows,{autoAlpha:0,y:10,duration:.25,ease:"power2.in",onComplete(){ rows.forEach(r=>r.hidden=!show.includes(r)); gsap.fromTo(show,{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.6,ease:"power3.out",stagger:.08}); }}); }});
+  fc.setActive(0,{fill:true}); fc.el.style.marginTop="40px"; return fc.el;
+}
+function blogHome(cfg){ const has=f=>(cfg.pages||[]).find(p=>p.sections.some(s=>s.type==="blog"&&f(s))); const pg=has(s=>!s.hidden&&s.style!=="slider")||has(()=>true); return pg?pg.id:(cfg.site.homePage||"home"); }
 function postPage(cfg,pageId){
   const m=/^post\/(.+)$/.exec(pageId||""); if (!m) return null;
   let slug=m[1]; try { slug=decodeURIComponent(slug); } catch(e){}

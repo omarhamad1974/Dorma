@@ -2005,9 +2005,9 @@ function categoriesCard(onChange){ return card("Categories",categoryEditor(onCha
 const todayIso=()=>new Date().toISOString().slice(0,10);
 function panelBlog(body){
   const D=Store.draft;
-  const onPage=D.pages.find(p=>p.sections.some(s=>s.type==="blog"));
+  const onPage=D.pages.find(p=>p.sections.some(s=>s.type==="blog"&&!s.hidden&&s.style!=="slider"))||D.pages.find(p=>p.sections.some(s=>s.type==="blog"));
   body.append(h("p",{class:"adm-intro",text:"Write posts here. Published posts appear on every page that has a Blog posts section"+(onPage?" (now: "+plain(onPage.title)+")":"; add one under Pages")+", newest first, each at its own address. Drafts are only visible in Preview draft."}),h("div",{class:"imp-links"},importLink("posts","Import posts from a file")));
-  body.append(comingUp(D));
+  body.append(comingUp(D),newsSetup(D));
   const sorted=()=>D.posts.slice().sort(byNewest);
   const stateWord=p=>{ const st=postState(p); return st==="draft"?"Draft · ":st==="scheduled"?"Scheduled "+fmtWhen(p.publishAt)+" · ":st==="ended"?"Taken down · ":""; };
   masterDetail(body,{items:sorted,selKey:"blog",label:p=>(postKind(p)==="news"?"News: ":"")+(plain(p.title)||"Untitled"),kind:p=>stateWord(p)+(fmtDate(p.date)||"No date"),addLabel:"New post",
@@ -2015,7 +2015,7 @@ function panelBlog(body){
     detail:(p,redrawList)=>{
       const slug=h("input",{type:"text",value:p.slug||"",id:uid("f")}), hint=h("span",{class:"hint",text:"The post's address: #post/"+(p.slug||"")});
       slug.addEventListener("change",()=>{ const v=slugify(slug.value); if (!v||D.posts.some(x=>x!==p&&x.slug===v)){ hint.textContent="That address is taken or empty."; hint.style.color="var(--bad)"; slug.value=p.slug; return; } p.slug=v; slug.value=v; hint.style.color=""; hint.textContent="The post's address: #post/"+v; touch(); });
-      const meta=fieldsFor(p,[["title","text","Title",{wide:true}],["kind","select","Kind",{options:POST_KINDS}],["published","toggle","Published (visible to visitors)"],["date","date","Date"],["category","category","Category"],["author","text","Author"],["tags","strings","Tags (one per line)"],["excerpt","area","Short summary for the list",{wide:true}],["cover","media","Cover image",{wide:true,allowNone:true}]],
+      const meta=fieldsFor(p,[["title","text","Title",{wide:true}],["kind","select","Kind",{options:POST_KINDS}],["published","toggle","Published (visible to visitors)"],["featured","toggle","Featured",{hint:"The big story at the top of the News page, and first in a news slider set to show Featured posts."}],["date","date","Date"],["category","category","Category"],["author","text","Author"],["tags","strings","Tags (one per line)"],["excerpt","area","Short summary for the list",{wide:true}],["cover","media","Cover image",{wide:true,allowNone:true}]],
         (v,k)=>{ if (k==="title"&&/^new-post-\d+$/.test(p.slug||"")){ const s=slugify(p.title); if (s&&!D.posts.some(x=>x!==p&&x.slug===s)){ p.slug=s; slug.value=s; hint.textContent="The post's address: #post/"+s; } } redrawList(); });
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,hint));
       return [
@@ -2025,6 +2025,20 @@ function panelBlog(body){
         h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete post",onclick:e=>confirmInline(e.currentTarget,"Delete this post? This can't be undone after publishing.",()=>{ D.posts.splice(D.posts.indexOf(p),1); touch(); openPanel("blog"); })}))
       ];
     }});
+}
+/* ---------- news slider on Home and the News page layout (newsviews.js) in one press each ---------- */
+function newsSetup(D){
+  const home=D.pages.find(p=>p.id===D.site.homePage)||D.pages[0], blogs=D.pages.flatMap(p=>p.sections.filter(s=>s.type==="blog").map(s=>[p,s]));
+  const slider=home&&home.sections.find(s=>s.type==="blog"&&s.style==="slider"), list=blogs.find(([p,s])=>s.style!=="slider");
+  const box=h("div",{class:"imp-links",style:"display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px"});
+  if (home&&!slider) box.append(h("button",{class:"btn sm",type:"button",text:"Add a news slider to "+plain(home.title),title:"Puts a Blog posts section in Slider style on the home page. A section there labelled \"news\" is hidden (not deleted) and the slider takes its place, heading and label.",onclick:()=>{
+    const old=home.sections.find(s=>s.anchor==="news"&&s.type!=="blog"&&!s.hidden), at=old?home.sections.indexOf(old)+1:home.sections.length;
+    const sec={id:uid("s"),type:"blog",...SECTION_BLANK.blog(),style:"slider",limit:5,filters:false,title:old&&(old.eyebrow||old.title)?(old.eyebrow||old.title):"Latest news",anchor:old?"news":"news-slider"};
+    if (old){ old.hidden=true; old.anchor="news-old"; }
+    home.sections.splice(at,0,sec); touch(); toast("Added a news slider to "+plain(home.title)+(old?" in place of its news section (hidden, not deleted).":".")+" Settings: Pages → "+plain(home.title)+"."); openPanel("blog"); }}));
+  else if (slider) box.append(h("span",{class:"hint",text:"Home has a news slider: Pages → "+plain(home.title)+" → Blog posts."}));
+  if (list&&list[1].style!=="magazine") box.append(h("button",{class:"btn sm",type:"button",text:"Use the News page layout on "+plain(list[0].title),title:"The featured story with the latest beside it, then a row per category and the earlier posts.",onclick:()=>{ list[1].style="magazine"; list[1].limit=0; touch(); toast("The "+plain(list[0].title)+" page now uses the News page layout. Style can be changed back under Pages."); openPanel("blog"); }}));
+  return box;
 }
 /* ---------- scheduling (schedule.js): "Show from" and "Hide after" ---------- */
 const fmtWhen=iso=>{ const t=Date.parse(iso||""); if (!isFinite(t)) return ""; const d=new Date(t); return d.toLocaleDateString("en",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("en",{hour:"2-digit",minute:"2-digit"}); };
