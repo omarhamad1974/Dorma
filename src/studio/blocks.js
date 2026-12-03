@@ -22,8 +22,8 @@ const P = (v) => (v && typeof v === "object" ? v.en || v.ar || "" : String(v ?? 
 
 /** Groups shown in the template gallery and the Blocks list. */
 export const BLOCK_GROUPS = [
-  ["photos", "Photos"], ["services", "Services"], ["video", "Video"], ["cards", "Cards and lists"], ["text", "Text and pictures"], ["questions", "Questions"],
-  ["people", "People and clients"], ["numbers", "Numbers and steps"], ["action", "Calls to action"], ["mine", "Saved from pages"]
+  ["intro", "Intros and headers"], ["photos", "Photos"], ["services", "Services"], ["video", "Video"], ["cards", "Cards and lists"], ["text", "Text and pictures"], ["questions", "Questions"],
+  ["people", "People and clients"], ["numbers", "Numbers and steps"], ["offers", "Offers and packages"], ["action", "Calls to action and forms"], ["mine", "Saved from pages"]
 ];
 export const groupName = (id) => (BLOCK_GROUPS.find((g) => g[0] === id) || [id, "Other"])[1];
 
@@ -42,72 +42,186 @@ export const DORMA_SERVICES = () => [
       svc("Giveaways", "الهدايا والمنتجات الدعائية", "giveaways", true)] }
 ];
 
-/* Every template starts from the section's own defaults (SECTION_BLANK) and adds sample words to replace.
-   No invented clients, numbers or results: samples say what goes where. */
+/* Every template starts from the section's own defaults (SECTION_BLANK) and adds sample words, in English and Arabic, to replace.
+   No invented clients, numbers or results: samples say what goes where. Icons are ids from Design → Icons (missing ones just don't show). */
+const W = T2("Write the answer here.", "اكتب الإجابة هنا.");
+const LINE = T2("One or two lines about it.", "سطر أو سطران عنه.");
+const QUOTE_BTN = (en = "Request a quote", ar = "اطلب عرض سعر") => ({ label: T2(en, ar), action: A("modal", "md-quote") });
 export const TEMPLATES = [
+  /* ---- intros and headers ---- */
+  { id: "hero-page", group: "intro", type: "hero", label: "Page header with a picture", hint: "A compact opening for an inner page: eyebrow, heading, a short line and one button over a picture.",
+    make: () => ({ eyebrow: T2("Our services", "خدماتنا"), title: T2("A clear heading for this page", "عنوان واضح لهذه الصفحة"), lede: T2("One sentence that says what the visitor will find here.", "جملة واحدة تقول للزائر ما سيجده هنا."), height: "compact", button: QUOTE_BTN() }) },
+  { id: "hero-full", group: "intro", type: "hero", label: "Full-screen opening", hint: "A big first screen with one strong line. For the home page or a campaign page.",
+    make: () => ({ eyebrow: T2("Dorma Advertising", "دورما للدعاية"), title: T2("Ideas, design, print and production", "أفكار وتصميم وطباعة وإنتاج"), lede: T2("Write one line about what you do best.", "اكتب سطرًا واحدًا عن أفضل ما تقدّمه."), height: "full", button: { label: T2("See our work", "شاهد أعمالنا"), action: A() } }) },
+  { id: "about-statement", group: "intro", type: "about", label: "Short statement with highlighted words", hint: "One or two sentences, with the key words in colour. Wrap words in *stars* to highlight them.",
+    make: () => ({ eyebrow: T2("About us", "من نحن"), text: T2("Since *2000*, Dorma Advertising brings creative work and *printing and production* together.", "منذ عام *2000*، تجمع دورما للدعاية بين العمل الإبداعي و*الطباعة والإنتاج*."), link: { label: T2("More about us", "المزيد عنّا"), action: A() } }) },
+  { id: "division-intro", group: "intro", type: "division", label: "Division intro (picture, text, linked services)", hint: "Introduce a division with a picture, a short paragraph and its services as links. Filled with the Agency services.",
+    make: () => ({ eyebrow: T2("Division", "قسم"), title: T2("Dorma Agency", "دورما للدعاية"), text: T2("A short paragraph about this division and who it helps.", "فقرة قصيرة عن هذا القسم ومن يخدم."), media: "",
+      button: { label: T2("More", "المزيد"), action: A("modal", "md-agency-services") },
+      items: [["Creative & Design", "الإبداع والتصميم", "creative-design", "i-pen"], ["Digital Marketing", "التسويق الرقمي", "digital-marketing", "i-screen"], ["Events Management", "إدارة الفعاليات", "event-logistics", "i-people"]]
+        .map(([en, ar, page, icon]) => ({ title: T2(en, ar), text: "", action: A("page", page), icon })) }) },
+  /* ---- photos ---- */
   { id: "gallery-filter", group: "photos", type: "gallery", label: "Photo grid with filters", hint: "Fills itself from Library categories, with a filter button per category. Click a photo to enlarge it.",
-    make: () => ({ title: "Our work", source: "library", filterBy: "category", layout: "grid", cols: 4, ratio: "1/1", lightbox: true }) },
+    make: () => ({ eyebrow: T2("Portfolio", "أعمالنا"), title: T2("Our work", "من أعمالنا"), source: "library", filterBy: "category", layout: "grid", cols: 4, ratio: "1/1", lightbox: true }) },
+  { id: "gallery-latest", group: "photos", type: "gallery", label: "Latest work (six newest photos)", hint: "The six newest pictures from the Library categories you tick, no filters. New uploads appear by themselves.",
+    make: () => ({ eyebrow: T2("Recent", "أحدث الأعمال"), title: T2("Latest work", "أحدث أعمالنا"), source: "library", filterBy: "none", layout: "grid", cols: 3, phoneCols: 2, ratio: "4/3", limit: 6, captions: "hover", lightbox: true }) },
   { id: "gallery-masonry", group: "photos", type: "gallery", label: "Masonry photo wall", hint: "Natural photo heights, three columns, captions under each photo. You pick the photos.",
-    make: () => ({ title: "Gallery", source: "pick", filterBy: "tag", layout: "masonry", cols: 3, captions: "below", lightbox: true }) },
+    make: () => ({ title: T2("Gallery", "معرض الصور"), source: "pick", filterBy: "tag", layout: "masonry", cols: 3, captions: "below", lightbox: true }) },
   { id: "gallery-mosaic", group: "photos", type: "gallery", label: "Mosaic (one big photo)", hint: "The first photo is large, the rest fill around it. Good for a featured project.",
-    make: () => ({ title: "Featured project", source: "pick", filterBy: "none", layout: "mosaic", cols: 4, ratio: "1/1", lightbox: true }) },
-  { id: "cards-3", group: "cards", type: "cards", label: "Three cards", hint: "Picture, heading, text and a button on each card.",
-    make: () => ({ title: "What we offer", cols: 3, style: "boxed", items: [card("First card", "One or two lines about it."), card("Second card", "One or two lines about it."), card("Third card", "One or two lines about it.")] }) },
-  { id: "cards-4-icons", group: "cards", type: "cards", label: "Four cards with icons", hint: "Small icon on top instead of a picture. Good for services or values.",
-    make: () => ({ title: "Why work with us", cols: 4, style: "outline", align: "center", items: [1, 2, 3, 4].map((n) => card("Point " + n, "A short line.")) }) },
-  { id: "cards-overlay", group: "cards", type: "cards", label: "Picture cards (text over the picture)", hint: "Big pictures with the heading on top. Each card can open a page or modal.",
-    make: () => ({ title: "Explore", cols: 3, style: "overlay", ratio: "4/5", items: [card("First", "", { whole: true }), card("Second", "", { whole: true }), card("Third", "", { whole: true })] }) },
-  { id: "cards-filter", group: "cards", type: "cards", label: "Cards with filter buttons", hint: "Give each card a tag; buttons above filter the cards.",
-    make: () => ({ title: "Projects", cols: 3, style: "plain", filters: true, items: [card("Project one", "", { tag: "Print" }), card("Project two", "", { tag: "Events" }), card("Project three", "", { tag: "Print" })] }) },
-  { id: "features", group: "cards", type: "features", label: "Feature list (icons and short lines)", hint: "A tidy grid of short items with icons.",
-    make: () => ({ title: "What's included", cols: 3, items: [1, 2, 3].map((n) => ({ title: "Item " + n, text: "", icon: "" })) }) },
-  { id: "image-left", group: "text", type: "imageText", label: "Picture left, text right", hint: "Heading, text, bullet points and a button beside a picture.",
-    make: () => ({ side: "left", bullets: ["First point", "Second point"], button: { label: "Learn more", action: A() } }) },
-  { id: "image-right", group: "text", type: "imageText", label: "Text left, picture right", hint: "The same, mirrored. Alternate the two down a page.",
-    make: () => ({ side: "right", button: { label: "Get in touch", action: A("modal", "md-quote") } }) },
-  { id: "image-third", group: "text", type: "imageText", label: "Small picture (1/3) beside the text", hint: "The picture takes a third of the row, the text two thirds.",
-    make: () => ({ side: "left", split: "33", ratio: "1/1" }) },
-  { id: "image-big", group: "text", type: "imageText", label: "Large picture with a short text", hint: "Picture takes most of the width.",
-    make: () => ({ side: "left", split: "60", ratio: "16/9" }) },
-  { id: "article", group: "text", type: "article", label: "Text article", hint: "Paragraphs with headings, links and pictures.", make: () => ({}) },
+    make: () => ({ title: T2("Featured project", "مشروع مميّز"), source: "pick", filterBy: "none", layout: "mosaic", cols: 4, ratio: "1/1", lightbox: true }) },
+  { id: "before-after", group: "photos", type: "cards", label: "Before and after", hint: "Two pictures side by side, labelled Before and After. For a shop front, a booth or a rebrand.",
+    make: () => ({ eyebrow: T2("Before and after", "قبل وبعد"), title: T2("What changed", "ما الذي تغيّر"), cols: 2, style: "plain", ratio: "4/3", align: "center",
+      items: [card(T2("Before", "قبل"), T2("How it looked.", "كيف كان.")), card(T2("After", "بعد"), T2("How it looks now.", "كيف أصبح."))] }) },
   { id: "photo", group: "photos", type: "photo", label: "Image, page width", hint: "One picture on its own. Choose its size (small, medium, large, page or full), shape and filter.", make: () => ({}) },
   { id: "photo-medium", group: "photos", type: "photo", label: "Image, medium (half the page)", hint: "One picture, half the page wide, centred. Full width on phones.", make: () => ({ width: "medium", ratio: "4/3", mask: "rounded" }) },
   { id: "photo-small", group: "photos", type: "photo", label: "Image, small (a third)", hint: "A small picture, a third of the page, e.g. a badge or a product shot.", make: () => ({ width: "small", ratio: "1/1", mask: "rounded", fit: "contain" }) },
   { id: "photo-full", group: "photos", type: "photo", label: "Image, full width (edge to edge)", hint: "One wide picture from edge to edge of the screen.", make: () => ({ width: "full", ratio: "21/9" }) },
-  { id: "video", group: "video", type: "video", label: "YouTube video", hint: "Paste a YouTube link. Shows a cover and a play button; YouTube loads only when pressed.", make: () => ({ width: "narrow" }) },
-  { id: "video-head", group: "video", type: "video", label: "YouTube video with a heading", hint: "Heading and a short line above the video, page width.", make: () => ({ eyebrow: T2("Video", "فيديو"), title: T2("See how we work", "شاهد كيف نعمل"), width: "page" }) },
-  { id: "video-short", group: "video", type: "video", label: "YouTube Short (tall)", hint: "A tall 9:16 video, small and centred. Full width on phones.", make: () => ({ width: "small", ratio: "9/16" }) },
+  /* ---- services ---- */
   { id: "services-columns", group: "services", type: "services", label: "Services: two columns (Agency, Print & Production)", hint: "Both groups side by side, each service a row that opens its page. Filled with Dorma's services.",
     make: () => ({ layout: "columns", groups: DORMA_SERVICES() }) },
   { id: "services-cards", group: "services", type: "services", label: "Services as cards", hint: "A heading per group and a card per service; sub-services as small links on their card.",
     make: () => ({ layout: "cards", groups: DORMA_SERVICES() }) },
   { id: "services-tiles", group: "services", type: "services", label: "Services: one big tile per group", hint: "A tall picture tile per group with its services listed; the tile opens the group's More.",
     make: () => ({ layout: "tiles", showPics: true, showText: false, groups: DORMA_SERVICES() }) },
+  { id: "service-detail", group: "services", type: "imageText", label: "Service detail: picture, what's included, quote button", hint: "For a service page or pop-up: what the service is, a short list of what's included, and a Request a quote button.",
+    make: () => ({ eyebrow: T2("Service", "الخدمة"), title: T2("The service name", "اسم الخدمة"), text: T2("Two or three lines: what it is and who it is for.", "سطران أو ثلاثة: ما هي الخدمة ولمن هي."),
+      bullets: [T2("What's included, first point", "ما تشمله الخدمة، النقطة الأولى"), T2("Second point", "النقطة الثانية"), T2("Third point", "النقطة الثالثة")],
+      button: QUOTE_BTN(), side: "left", split: "50", ratio: "4/3" }) },
+  { id: "service-features", group: "services", type: "features", label: "What's included (icons)", hint: "A grid of short items with an icon each: materials, sizes, finishes, extras.",
+    make: () => ({ eyebrow: T2("Included", "ما تشمله"), title: T2("What's included", "ما الذي تشمله الخدمة"), cols: 3,
+      items: [["Design", "التصميم", "i-pen"], ["Printing", "الطباعة", "i-print"], ["Packaging", "التغليف", "i-box"], ["Installation", "التركيب", "i-gear"], ["Delivery", "التوصيل", "i-truck"], ["Follow-up", "المتابعة", "i-check"]]
+        .map(([en, ar, icon]) => ({ title: T2(en, ar), text: "", icon })) }) },
+  { id: "service-article", group: "services", type: "article", label: "Service write-up (headings ready)", hint: "A text page with the usual headings already in place: what it is, how we work, what you get.",
+    make: () => ({ eyebrow: T2("Service", "الخدمة"), title: T2("About this service", "عن هذه الخدمة"),
+      body: T2("## What it is\n\nWrite two or three lines here.\n\n## How we work\n\n- Brief\n- Design and proof\n- Production\n- Delivery\n\n## What you get\n\nWrite what the client receives.",
+        "## ما هي\n\nاكتب سطرين أو ثلاثة هنا.\n\n## كيف نعمل\n\n- الموجز\n- التصميم والبروفة\n- الإنتاج\n- التسليم\n\n## ما الذي تحصل عليه\n\nاكتب ما يستلمه العميل.") }) },
+  /* ---- video ---- */
+  { id: "video", group: "video", type: "video", label: "YouTube video", hint: "Paste a YouTube link. Shows a cover and a play button; YouTube loads only when pressed.", make: () => ({ width: "narrow" }) },
+  { id: "video-head", group: "video", type: "video", label: "YouTube video with a heading", hint: "Heading and a short line above the video, page width.", make: () => ({ eyebrow: T2("Video", "فيديو"), title: T2("See how we work", "شاهد كيف نعمل"), width: "page" }) },
+  { id: "video-short", group: "video", type: "video", label: "YouTube Short (tall)", hint: "A tall 9:16 video, small and centred. Full width on phones.", make: () => ({ width: "small", ratio: "9/16" }) },
+  /* ---- cards and lists ---- */
+  { id: "cards-3", group: "cards", type: "cards", label: "Three cards", hint: "Picture, heading, text and a button on each card.",
+    make: () => ({ title: T2("What we offer", "ماذا نقدّم"), cols: 3, style: "boxed", items: [card(T2("First card", "البطاقة الأولى"), LINE), card(T2("Second card", "البطاقة الثانية"), LINE), card(T2("Third card", "البطاقة الثالثة"), LINE)] }) },
+  { id: "cards-4-icons", group: "cards", type: "cards", label: "Four cards with icons", hint: "Small icon on top instead of a picture. Good for services or values.",
+    make: () => ({ title: T2("Why work with us", "لماذا تعمل معنا"), cols: 4, style: "outline", align: "center",
+      items: [["Ideas", "الأفكار", "i-idea"], ["Care", "الاهتمام", "i-care"], ["Commitment", "الالتزام", "i-check"], ["Teamwork", "العمل المشترك", "i-link"]].map(([en, ar, icon]) => card(T2(en, ar), T2("A short line.", "سطر قصير."), { icon })) }) },
+  { id: "cards-overlay", group: "cards", type: "cards", label: "Picture cards (text over the picture)", hint: "Big pictures with the heading on top. Each card can open a page or modal.",
+    make: () => ({ title: T2("Explore", "استكشف"), cols: 3, style: "overlay", ratio: "4/5", items: [card(T2("First", "الأولى"), "", { whole: true }), card(T2("Second", "الثانية"), "", { whole: true }), card(T2("Third", "الثالثة"), "", { whole: true })] }) },
+  { id: "cards-filter", group: "cards", type: "cards", label: "Cards with filter buttons", hint: "Give each card a tag; buttons above filter the cards.",
+    make: () => ({ title: T2("Projects", "المشاريع"), cols: 3, style: "plain", filters: true, items: [card(T2("Project one", "المشروع الأول"), "", { tag: T2("Print", "طباعة") }), card(T2("Project two", "المشروع الثاني"), "", { tag: T2("Events", "فعاليات") }), card(T2("Project three", "المشروع الثالث"), "", { tag: T2("Print", "طباعة") })] }) },
+  { id: "features", group: "cards", type: "features", label: "Feature list (icons and short lines)", hint: "A tidy grid of short items with icons.",
+    make: () => ({ title: T2("What's included", "ما الذي يشمله"), cols: 3, items: [["Item one", "البند الأول"], ["Item two", "البند الثاني"], ["Item three", "البند الثالث"]].map(([en, ar]) => ({ title: T2(en, ar), text: "", icon: "" })) }) },
+  { id: "news-latest", group: "cards", type: "blog", label: "Latest news (three newest)", hint: "The three newest news posts as cards. Posts are written under Content → Blog.",
+    make: () => ({ title: T2("Latest news", "آخر الأخبار"), show: "news", limit: 3, filters: false, style: "grid" }) },
+  /* ---- text and pictures ---- */
+  { id: "image-left", group: "text", type: "imageText", label: "Picture left, text right", hint: "Heading, text, bullet points and a button beside a picture.",
+    make: () => ({ title: T2("A heading for this part", "عنوان لهذا الجزء"), text: T2("A few lines about it.", "بضعة أسطر عنه."), side: "left", bullets: [T2("First point", "النقطة الأولى"), T2("Second point", "النقطة الثانية")], button: { label: T2("Learn more", "اعرف المزيد"), action: A() } }) },
+  { id: "image-right", group: "text", type: "imageText", label: "Text left, picture right", hint: "The same, mirrored. Alternate the two down a page.",
+    make: () => ({ title: T2("A heading for this part", "عنوان لهذا الجزء"), text: T2("A few lines about it.", "بضعة أسطر عنه."), side: "right", button: { label: T2("Get in touch", "تواصل معنا"), action: A("modal", "md-quote") } }) },
+  { id: "image-third", group: "text", type: "imageText", label: "Small picture (1/3) beside the text", hint: "The picture takes a third of the row, the text two thirds.",
+    make: () => ({ title: T2("A heading for this part", "عنوان لهذا الجزء"), text: T2("A few lines about it.", "بضعة أسطر عنه."), side: "left", split: "33", ratio: "1/1" }) },
+  { id: "image-big", group: "text", type: "imageText", label: "Large picture with a short text", hint: "Picture takes most of the width.",
+    make: () => ({ title: T2("A heading for this part", "عنوان لهذا الجزء"), text: T2("A few lines about it.", "بضعة أسطر عنه."), side: "left", split: "60", ratio: "16/9" }) },
+  { id: "article", group: "text", type: "article", label: "Text article", hint: "Paragraphs with headings, links and pictures.",
+    make: () => ({ title: T2("A heading", "عنوان"), body: T2("Write here. Leave an empty line between paragraphs.", "اكتب هنا. اترك سطرًا فارغًا بين الفقرات.") }) },
+  /* ---- questions ---- */
   { id: "faq", group: "questions", type: "faq", label: "Questions and answers", hint: "Click a question to open its answer. Search engines can show them as rich results.",
-    make: () => ({ items: [q("What do you offer?", "Write the answer here."), q("How long does it take?", "Write the answer here."), q("How do I ask for a quote?", "Write the answer here.")] }) },
+    make: () => ({ title: T2("Questions and answers", "أسئلة وأجوبة"), items: [q(T2("What do you offer?", "ما الذي تقدّمونه؟"), W), q(T2("How long does it take?", "كم يستغرق العمل؟"), W), q(T2("How do I ask for a quote?", "كيف أطلب عرض سعر؟"), W)] }) },
+  { id: "faq-print", group: "questions", type: "faq", label: "Printing questions", hint: "The usual print questions: files, proofs, timing, quantities and delivery. Write your own answers.",
+    make: () => ({ eyebrow: T2("Printing", "الطباعة"), title: T2("Printing questions", "أسئلة عن الطباعة"), items: [
+      q(T2("Which file types do you accept?", "ما أنواع الملفات التي تقبلونها؟"), W), q(T2("Will I see a proof before printing?", "هل أرى نسخة تجريبية قبل الطباعة؟"), W),
+      q(T2("How long does a print job take?", "كم يستغرق تنفيذ الطباعة؟"), W), q(T2("Is there a minimum quantity?", "هل هناك حد أدنى للكمية؟"), W), q(T2("Do you deliver and install?", "هل تقومون بالتوصيل والتركيب؟"), W)] }) },
+  { id: "faq-agency", group: "questions", type: "faq", label: "Agency questions", hint: "The usual questions before a creative or marketing project. Write your own answers.",
+    make: () => ({ eyebrow: T2("Agency", "الوكالة"), title: T2("Before we start", "قبل أن نبدأ"), items: [
+      q(T2("What do you need from me to start?", "ماذا تحتاجون مني للبدء؟"), W), q(T2("How many changes are included?", "كم عدد التعديلات المشمولة؟"), W),
+      q(T2("Who owns the final designs?", "لمن تعود ملكية التصاميم النهائية؟"), W), q(T2("Can you handle the printing too?", "هل يمكنكم تولّي الطباعة أيضًا؟"), W)] }) },
   { id: "faq-2col", group: "questions", type: "faq", label: "Questions in two columns, with search", hint: "For a longer list.",
-    make: () => ({ cols: 2, search: true, open: "none", items: [1, 2, 3, 4, 5, 6].map((n) => q("Question " + n + "?", "Write the answer here.")) }) },
+    make: () => ({ title: T2("Questions and answers", "أسئلة وأجوبة"), cols: 2, search: true, open: "none", items: [1, 2, 3, 4, 5, 6].map((n) => q(T2("Question " + n + "?", "السؤال " + n + "؟"), W)) }) },
   { id: "accordion", group: "questions", type: "accordion", label: "Accordion with pictures", hint: "Rows that open to text, a picture and a More button.",
-    make: () => ({ eyebrow: "Details", items: [1, 2, 3].map((n) => ({ title: "Row " + n, tags: [], text: "", media: "", more: { label: "", action: A() } })) }) },
+    make: () => ({ eyebrow: T2("Details", "التفاصيل"), items: [1, 2, 3].map((n) => ({ title: T2("Row " + n, "الصف " + n), tags: [], text: "", media: "", more: { label: "", action: A() } })) }) },
+  /* ---- people and clients ---- */
   { id: "team", group: "people", type: "team", label: "Team", hint: "Photo, name, role and an optional link per person.",
-    make: () => ({ items: [1, 2, 3, 4].map((n) => ({ media: "", name: "Name " + n, role: "Role", text: "", link: { label: "", action: A() } })) }) },
+    make: () => ({ title: T2("Our team", "فريقنا"), items: [1, 2, 3, 4].map((n) => ({ media: "", name: T2("Name " + n, "الاسم " + n), role: T2("Role", "المنصب"), text: "", link: { label: "", action: A() } })) }) },
+  { id: "team-round", group: "people", type: "team", label: "Team, round photos (three)", hint: "Three people with round photos and a short line each. Good for founders or department heads.",
+    make: () => ({ eyebrow: T2("People", "الأشخاص"), title: T2("Meet the team", "تعرّف على الفريق"), cols: 3, shape: "circle",
+      items: [1, 2, 3].map((n) => ({ media: "", name: T2("Name " + n, "الاسم " + n), role: T2("Role", "المنصب"), text: T2("One line about this person.", "سطر واحد عن هذا الشخص."), link: { label: "", action: A() } })) }) },
   { id: "logo-wall", group: "people", type: "logoWall", label: "Logo wall", hint: "Client or partner logos from the Library, grey until hovered.",
-    make: () => ({ title: "Trusted by", items: [] }) },
+    make: () => ({ title: T2("Trusted by", "يثقون بنا"), items: [] }) },
+  { id: "logo-strip", group: "people", type: "logoWall", label: "Client logo strip (one row)", hint: "One slim row of small logos under a short line. Add only clients you may name.",
+    make: () => ({ eyebrow: T2("Some of the brands we work with", "بعض العلامات التي نعمل معها"), style: "grid", cols: 6, height: 36, phone: 28, gray: true, items: [] }) },
   { id: "logo-marquee", group: "people", type: "logoWall", label: "Scrolling logos", hint: "Logos slide past in a loop.",
     make: () => ({ style: "marquee", items: [] }) },
   { id: "quotes", group: "people", type: "quotes", label: "Testimonials", hint: "Quotes with a name and company.",
-    make: () => ({ items: [{ quote: "Write what the client said.", name: "Name", role: "Company" }] }) },
+    make: () => ({ eyebrow: T2("Testimonials", "آراء العملاء"), items: [{ quote: T2("Write what the client said.", "اكتب ما قاله العميل."), name: T2("Name", "الاسم"), role: T2("Company", "الشركة") }] }) },
+  { id: "quotes-3", group: "people", type: "quotes", label: "Testimonials (three, to fill in)", hint: "Three empty quotes to replace with real words from real clients, with their permission. Hide any you don't use.",
+    make: () => ({ eyebrow: T2("What clients say", "ماذا يقول عملاؤنا"), items: [1, 2, 3].map((n) => ({ quote: T2("Paste the client's own words here.", "ضع كلمات العميل هنا كما قالها."), name: T2("Client name " + n, "اسم العميل " + n), role: T2("Company", "الشركة") })) }) },
+  /* ---- numbers and steps ---- */
   { id: "steps", group: "numbers", type: "steps", label: "Steps (how it works)", hint: "Numbered steps along a line.",
-    make: () => ({ items: [q("Brief", "Tell us what you need."), q("Design", "We share ideas and samples."), q("Produce", "We print and build it."), q("Deliver", "On site, on time.")] }) },
+    make: () => ({ title: T2("How it works", "كيف نعمل"), items: [q(T2("Brief", "الموجز"), T2("Tell us what you need.", "أخبرنا بما تحتاجه.")), q(T2("Design", "التصميم"), T2("We share ideas and samples.", "نشاركك الأفكار والنماذج.")),
+      q(T2("Produce", "الإنتاج"), T2("We print and build it.", "نطبع وننفّذ.")), q(T2("Deliver", "التسليم"), T2("On site, on time.", "في الموقع وفي الموعد."))] }) },
+  { id: "steps-print", group: "numbers", type: "steps", label: "Print job steps (artwork to delivery)", hint: "Five steps of a print order: artwork, proof, print, finishing, delivery.",
+    make: () => ({ eyebrow: T2("Printing", "الطباعة"), title: T2("From your file to your door", "من ملفك إلى بابك"), cols: 5,
+      items: [q(T2("Artwork", "التصميم"), T2("Send your file, or we design it.", "أرسل ملفك أو نصمّمه لك.")), q(T2("Proof", "البروفة"), T2("You check and approve a proof.", "تراجع البروفة وتوافق عليها.")),
+        q(T2("Print", "الطباعة"), T2("We print on the agreed material.", "نطبع على الخامة المتفق عليها.")), q(T2("Finishing", "التشطيب"), T2("Cutting, binding, lamination and more.", "القص والتجليد والتغليف وغيرها.")),
+        q(T2("Delivery", "التسليم"), T2("Packed and delivered.", "تغليف وتوصيل."))] }) },
+  { id: "steps-agency", group: "numbers", type: "steps", label: "Project steps (brief to launch)", hint: "Four steps of a creative project, as cards.",
+    make: () => ({ eyebrow: T2("Our process", "طريقة عملنا"), title: T2("How a project runs", "كيف يسير المشروع"), style: "cards", cols: 4,
+      items: [q(T2("Listen", "الاستماع"), T2("We learn about your goal and audience.", "نتعرّف على هدفك وجمهورك.")), q(T2("Concept", "الفكرة"), T2("We present ideas to choose from.", "نقدّم أفكارًا لتختار منها.")),
+        q(T2("Create", "التنفيذ"), T2("Design, content and production.", "التصميم والمحتوى والإنتاج.")), q(T2("Launch", "الإطلاق"), T2("We deliver and follow up.", "نسلّم ونتابع."))] }) },
   { id: "steps-cards", group: "numbers", type: "steps", label: "Steps as cards", hint: "Each step in its own box.",
-    make: () => ({ style: "cards", cols: 3, items: [q("First", ""), q("Second", ""), q("Third", "")] }) },
+    make: () => ({ title: T2("How it works", "كيف نعمل"), style: "cards", cols: 3, items: [q(T2("First", "الأولى"), ""), q(T2("Second", "الثانية"), ""), q(T2("Third", "الثالثة"), "")] }) },
+  { id: "story", group: "numbers", type: "steps", label: "Our story (milestones)", hint: "Milestones along a line, each with a year as its heading. Starts with 2000; add the real ones.",
+    make: () => ({ eyebrow: T2("Our story", "قصتنا"), title: T2("Milestones", "محطات"), cols: 3,
+      items: [q(T2("2000", "2000"), T2("Dorma Advertising is founded.", "تأسيس دورما للدعاية.")), q(T2("Year", "السنة"), T2("Write the next milestone.", "اكتب المحطة التالية.")), q(T2("Today", "اليوم"), T2("Agency, and Print & Production.", "الوكالة، والطباعة والإنتاج."))] }) },
   { id: "stats", group: "numbers", type: "stats", label: "Numbers band", hint: "Big counting numbers with labels. Use real figures only.",
-    make: () => ({ items: [{ label: "Label", value: 10, suffix: "+", decimals: 0, meter: 50 }] }) },
-  { id: "cta", group: "action", type: "cta", label: "Heading and button", hint: "A short invitation with one big button.", make: () => ({}) },
+    make: () => ({ items: [{ label: T2("Label", "العنوان"), value: 10, suffix: "+", decimals: 0, meter: 50 }] }) },
+  { id: "stats-since", group: "numbers", type: "stats", label: "Numbers band (since 2000, three to fill in)", hint: "Starts with the year Dorma was founded; the other three are empty on purpose. Put in real figures, or hide them.",
+    make: () => ({ eyebrow: T2("In numbers", "بالأرقام"), style: "band", items: [{ label: T2("Founded", "سنة التأسيس"), value: 2000, suffix: "", decimals: 0, meter: 100, year: true },
+      ...[["Projects", "مشروع"], ["Clients", "عميل"], ["Team members", "عضو في الفريق"]].map(([en, ar]) => ({ label: T2(en + " (put the real number)", ar + " (ضع الرقم الحقيقي)"), value: 0, suffix: "+", decimals: 0, meter: 0 }))] }) },
+  /* ---- offers and packages ---- */
+  { id: "packages-3", group: "offers", type: "cards", label: "Packages (three options)", hint: "Three boxed cards: what each package includes and a Request a quote button. Write your own prices or 'On request'.",
+    make: () => ({ eyebrow: T2("Packages", "الباقات"), title: T2("Choose a package", "اختر باقة"), cols: 3, style: "boxed", align: "center",
+      items: [["Starter", "الأساسية"], ["Standard", "القياسية"], ["Complete", "الشاملة"]].map(([en, ar]) => card(T2(en, ar), T2("What it includes, in a line or two. Price on request.", "ما تشمله الباقة في سطر أو سطرين. السعر عند الطلب."),
+        { kicker: T2("Package", "باقة"), button: QUOTE_BTN("Ask for this", "اطلب هذه الباقة") })) }) },
+  { id: "offer-band", group: "offers", type: "cta", label: "Offer band (a short offer and a button)", hint: "One line for a seasonal or limited offer, with a glowing button. Hide it when the offer ends.",
+    make: () => ({ title: T2("This season's offer: write it here", "عرض هذا الموسم: اكتبه هنا"), text: T2("Say what is included and until when.", "اذكر ما يشمله العرض وحتى متى."), button: QUOTE_BTN("Get the offer", "احصل على العرض"), size: "l", style: "ring", align: "center", in: "pop", loop: "pulse" }) },
+  { id: "offer-cards", group: "offers", type: "cards", label: "Offers as picture cards", hint: "A picture card per offer with a tag, a short line and a button. The tag buttons above filter them.",
+    make: () => ({ eyebrow: T2("Offers", "العروض"), title: T2("Current offers", "العروض الحالية"), cols: 3, style: "boxed", filters: true,
+      items: [["Print offer", "عرض طباعة", "Print", "طباعة"], ["Giveaways offer", "عرض الهدايا", "Giveaways", "هدايا"], ["Design offer", "عرض تصميم", "Design", "تصميم"]]
+        .map(([en, ar, ten, tar]) => card(T2(en, ar), T2("What is included and until when.", "ما يشمله العرض وحتى متى."), { tag: T2(ten, tar), button: QUOTE_BTN("Ask about it", "اسأل عنه") })) }) },
+  /* ---- calls to action ---- */
+  { id: "cta", group: "action", type: "cta", label: "Heading and button", hint: "A short invitation with one big button.",
+    make: () => ({ title: T2("Have a project in mind?", "لديك مشروع في بالك؟"), button: { label: T2("Get in touch", "تواصل معنا"), action: A() } }) },
+  { id: "cta-quote", group: "action", type: "cta", label: "Request a quote band", hint: "A centred line and a big Request a quote button that opens the quote form.",
+    make: () => ({ title: T2("Ready to print?", "جاهز للطباعة؟"), text: T2("Tell us what you need and we'll reply with a quote.", "أخبرنا بما تحتاجه وسنرسل لك عرض سعر."), button: QUOTE_BTN(), size: "xl", style: "solid", align: "center", in: "rise" }) },
+  { id: "cta-talk", group: "action", type: "cta", label: "Talk to us (text link)", hint: "A quieter ending: a line and a text link with an arrow. Set where it goes (a page, a modal or a link).",
+    make: () => ({ title: T2("Not sure where to start?", "لا تعرف من أين تبدأ؟"), text: T2("Tell us about your idea; we'll suggest the next step.", "أخبرنا بفكرتك وسنقترح الخطوة التالية."), button: { label: T2("Talk to us", "تحدّث معنا"), action: A() }, size: "m", style: "link", align: "start" }) },
   { id: "logo", group: "action", type: "logo", label: "Logo (size and position)", hint: "The logo at any size, aligned left, centre or right, with an entrance.", make: () => ({}) },
-  { id: "contact", group: "action", type: "contact", label: "Contact form", hint: "Messages go to Studio → Inbox.", make: () => ({}) }
+  { id: "contact", group: "action", type: "contact", label: "Contact form", hint: "Messages go to Studio → Inbox.", make: () => ({}) },
+  { id: "quote-form", group: "action", type: "quote", label: "Quote request form", hint: "Service, quantity and deadline. Requests go to Studio → Inbox.",
+    make: () => ({ eyebrow: T2("Request a quote", "اطلب عرض سعر"), title: T2("Tell us about your project", "أخبرنا عن مشروعك"), text: T2("We reply with a quote as soon as we can.", "سنرد عليك بعرض سعر في أقرب وقت."), hint: T2("", "") }) }
 ];
 export const templateById = (id) => TEMPLATES.find((t) => t.id === id) || null;
+/* ---------- ready-made modals: a whole pop-up (modal with sections) in one go ----------
+   parts: template ids, in order. Shown in the ＋ gallery when making a new modal (Ready-made modals). */
+export const MODAL_TEMPLATES = [
+  { id: "mt-service", label: "Service detail pop-up", hint: "Picture with what's included, the icons list, the steps and a quote button. Use one per service.", name: "Service detail", parts: ["service-detail", "service-features", "steps-print", "cta-quote"] },
+  { id: "mt-gallery", label: "Project gallery pop-up", hint: "A heading, a masonry photo wall you fill with the project's photos, and a quote button.", name: "Project gallery", parts: ["gallery-masonry", "cta-quote"] },
+  { id: "mt-video", label: "Video pop-up", hint: "A YouTube video with a heading, then a short invitation.", name: "Video", parts: ["video-head", "cta-talk"] },
+  { id: "mt-quote", label: "Quote request pop-up", hint: "How ordering works in four steps, then the quote form. Requests go to Studio → Inbox.", name: "Quote request", parts: ["steps", "quote-form"] },
+  { id: "mt-contact", label: "Contact pop-up", hint: "The contact form with a few common questions above it.", name: "Contact", parts: ["faq", "contact"] },
+  { id: "mt-offer", label: "Offer pop-up", hint: "The offer band, the packages and the quote form.", name: "Offer", parts: ["offer-band", "packages-3", "quote-form"] },
+  { id: "mt-faq", label: "Questions pop-up", hint: "Printing questions, then a Request a quote band.", name: "Questions", parts: ["faq-print", "cta-quote"] },
+  { id: "mt-before-after", label: "Before and after pop-up", hint: "Before and after pictures, a short write-up and a quote button.", name: "Before and after", parts: ["before-after", "image-third", "cta-quote"] },
+  { id: "mt-about", label: "About us pop-up", hint: "The short statement, milestones and the team.", name: "About us", parts: ["about-statement", "story", "team-round"] }
+];
+/** The sections of a ready-made modal (fresh ids; the first is the modal's start). */
+export function modalTemplateSections(id) {
+  const m = MODAL_TEMPLATES.find((x) => x.id === id); if (!m) return [];
+  const out = m.parts.map((p) => sectionFromTemplate(p)).filter(Boolean);
+  if (out[0] && !out[0].anchor) out[0].anchor = "start";
+  return out;
+}
 /** Template id → section type, for the picker drawings (typepick.js). */
 export const TEMPLATE_TYPES = Object.fromEntries(TEMPLATES.map((t) => [t.id, t.type]));
 
