@@ -207,11 +207,11 @@ const FADES={
 };
 const RATIOS=new Set(["21/9","16/9","3/2","4/3","1/1","4/5","screen"]);
 function photoSection(cfg,sec){
-  const id=sec.media||"", ratio=RATIOS.has(sec.ratio)?sec.ratio:"16/9", width=["full","page","narrow","small"].includes(sec.width)?sec.width:"page";
+  const id=sec.media||"", ratio=RATIOS.has(sec.ratio)?sec.ratio:"16/9", width=["full","page","narrow","medium","small"].includes(sec.width)?sec.width:"page";
   const op=Math.max(0,Math.min(1,sec.opacity==null||sec.opacity===""?1:+sec.opacity));
   const r=ratio==="screen"?16/9:ratio.split("/").reduce((a,b)=>+a/+b);
   const own=sec.overlay&&typeof sec.overlay==="object"&&sec.overlay.mode&&sec.overlay.mode!=="default"?sec.overlay:null;
-  const box=h("div",{class:"photo-box al-"+(ALIGNS.has(sec.align)?sec.align:"center")+" pw-"+width});
+  const box=h("div",{class:"photo-box al-"+(ALIGNS.has(sec.align)?sec.align:"center")+" pw-"+width+(sec.phoneFull===false?"":" ph-full")});
   if (hexOk(sec.bg)) box.style.background=sec.bg;
   let frame;
   if (sec.mask==="word"){
@@ -232,6 +232,9 @@ function photoSection(cfg,sec){
   const filt=[+sec.blur>0?`blur(${Math.min(20,+sec.blur)}px)`:"",sec.gray?"grayscale(1)":""].filter(Boolean).join(" ");
   if (filt) frame.style.setProperty("--ph-filter",filt);
   frame.style.opacity=String(op);
+  const act=sec.action&&sec.action.type&&sec.action.type!=="none";
+  if (act){ frame.classList.add("photo-link"); frame.setAttribute("role","link"); frame.tabIndex=0; const go=()=>runAction(cfg,sec.action);
+    frame.addEventListener("click",go); frame.addEventListener("keydown",e=>{ if (e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } }); }
   box.append(frame);
   const cap=(sec.caption||[]).length?captionFor(cfg,id,sec.caption):null;
   const s=h("section",{class:"sec photo-sec"+(width==="full"?" photo-full":"")},width==="full"?h("div",{class:"photo-bleed"},box,cap?h("div",{class:"wrap"},cap):null):h("div",{class:"wrap"},box,cap));

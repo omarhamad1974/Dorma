@@ -275,7 +275,7 @@ function buildLibrary(cfg,text,opts={}){
 
 /* Pages and sections */
 const PAGE_FIELDS=[["title","text","Page",{aka:["title","page title"]}],["id","text","Address",{aka:["slug","url"]}],["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Menu",{aka:["show in menu","in menu"]}]];
-const typeOf=v=>{ const n=norm(v); return Object.keys(SECTION_TYPES).find(k=>norm(k)===n||norm(SECTION_TYPES[k].label)===n)||Object.keys(SECTION_TYPES).find(k=>norm(SECTION_TYPES[k].label).startsWith(n)); };
+const typeOf=v=>{ const n=norm(v); return Object.keys(SECTION_TYPES).find(k=>norm(k)===n||norm(SECTION_TYPES[k].label)===n||(SECTION_TYPES[k].aka||[]).some(x=>norm(x)===n))||Object.keys(SECTION_TYPES).find(k=>norm(SECTION_TYPES[k].label).startsWith(n)); };
 const SECTION_KEY=new Set(["section","section type"]);
 function buildPages(cfg,text,opts={}){
   cfg.pages=cfg.pages||[]; const counts={added:0,updated:0,sections:0}, pageTest=keyTest(PAGE_FIELDS);
