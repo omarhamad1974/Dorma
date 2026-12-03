@@ -517,7 +517,7 @@ ch("Flows, modals and icons", "The rows of buttons under titles, the pop-up pane
 sec("Flows")
 where("Blocks, flows and modals → Flows")
 fig("15-flows", "A flow with its live preview.", [
-  "<b>New flow</b>.", "<b>Replay animation</b> in the preview.",
+  "<b>The list of flows</b>: open it to pick another flow, or press <b>New flow</b> at its bottom.", "<b>Replay animation</b> in the preview.",
 ])
 bullets([
   "A flow is a row of items: <b>Button</b>, <b>Text</b>, <b>Icon</b>, <b>Animated note</b> or <b>Custom SVG</b>. Each item can have an action.",
@@ -587,7 +587,7 @@ p("Icons are used in flows, buttons, titles and text items. Paste any SVG code; 
 ch("Blog and Import", "Writing posts, and bringing lots of content in at once from a file.")
 sec("Blog")
 where("Content → Blog")
-fig("18-blog", "A blog post.", ["<b>New post</b>.", "<b>Preview post</b>."])
+fig("18-blog", "A blog post.", ["<b>The list of posts</b>: open it to pick another post, or press <b>New post</b> at its bottom.", "<b>Preview post</b>."])
 steps([
   "Press <b>New post</b> at the bottom of the open list, or pick a post in the dropdown.",
   "Fill in the <b>address</b>, <b>title</b>, <b>date</b>, <b>category</b>, author, tags, a short summary for the list and a cover picture.",
