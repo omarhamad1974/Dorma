@@ -21,7 +21,7 @@ Section lines:
 
 - Section: the section type. One of: Hero carousel, Hero, Division, Chapters, Numbers, About, Clients,
   Card grid, Accordion, Timeline, Flow strip, Wide banner, Call to action, Blog posts, Text article,
-  Feature list, Testimonials, Quote request form, Contact form, Catalog, Image (Photo only), Video, Services, Logo, Photo grid,
+  Feature list, Testimonials, Quote request form, Contact form, Catalog, Image (Photo only), Video, Services, Shop, Logo, Photo grid,
   Cards, Image and text, Questions and answers, Team, Logo wall, Steps, Saved block.
 - Saved block: the name of a block made in the studio (Blocks, flows and modals → Blocks). It is placed linked:
   edit it once under Blocks and every page that shows it changes.
@@ -275,6 +275,13 @@ Size: Large
 Shape: Wide 16:9
 Caption under the video:
 - Behind the scenes
+
+---
+Section: Shop
+Eyebrow: Shop
+Heading: Our products
+Layout: Grid of cards
+Filters: Above the products
 
 ---
 Section: Services

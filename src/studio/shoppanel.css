@@ -1,0 +1,26 @@
+/* Studio: Content → Shop (shoppanel.js) and Clients → Wish lists (wishpanel.js) */
+.shop-places{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px}
+.shop-types{display:flex;flex-direction:column;gap:10px}
+.shop-type{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:10px;border:1px solid var(--faint);border-radius:10px}
+.shop-type > .fields,.shop-type > .field{flex:1 1 260px;min-width:0}
+.row-tools{display:inline-flex;gap:4px}
+.shop-flag{padding:4px 10px;border-radius:100px;background:var(--warn,#d97706);color:#111;font-size:.72rem}
+.shop-media{display:flex;flex-direction:column;gap:12px}
+.shop-thumbs{display:flex;flex-wrap:wrap;gap:10px}
+.shop-thumb{position:relative;width:120px;display:flex;flex-direction:column;gap:4px}
+.shop-thumb > img,.shop-thumb > video,.shop-thumb > canvas,.shop-thumb > span:first-child{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--faint);display:block}
+.shop-thumb.first > img,.shop-thumb.first > video,.shop-thumb.first > canvas{border-color:var(--accent)}
+.shop-thumb small{font-size:.64rem;color:var(--muted)}
+.shop-thumb .row-tools .btn{padding:2px 8px;min-height:0}
+.wl-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:0}
+.wl-facts div{padding:8px 10px;border:1px solid var(--faint);border-radius:8px;min-width:0}
+.wl-facts dt{font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.wl-facts dd{margin:2px 0 0;overflow-wrap:anywhere}
+.wl-scroll{overflow-x:auto}
+.wl-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.wl-table th,.wl-table td{padding:8px;border-bottom:1px solid var(--faint);text-align:start;vertical-align:middle}
+.wl-table th{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.wl-table .num{text-align:end;white-space:nowrap}
+.wl-pic{width:48px}
+.wl-pic > *{width:44px;height:44px;object-fit:cover;border-radius:6px;display:block}
+.wl-note{margin:0;padding:10px 14px;border-inline-start:3px solid var(--accent);background:var(--accent-soft);border-radius:6px;white-space:pre-wrap}

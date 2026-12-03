@@ -3,7 +3,7 @@
 
    Products are one catalogue for the whole site: cfg.products = [{ id:"p-xxxxxx", title, text, body, type, priceFrom, priceTo,
    priceNote, unit, moq, hidePrice, media:[library ids, photos and videos], videos:[YouTube links], sku, hidden, sample }].
-   Shop settings: cfg.shop = { types:[{ id, name }], currency, showPrices, bands:[{ id, min, max }], wish:{…}, ld }.
+   Shop settings: cfg.shop = { types:[{ id, label }], currency, showPrices, bands:[{ id, min, max }], wish:{…}, ld }.
    A Shop section (type "shop") shows some of them: all, some types, or picked ones, in one of five layouts.
    Sample products show only in the studio's draft preview, never to visitors (and the database refuses them in a wish list).
    Visitors keep a wish list of { id, qty } lines; the database copies names and prices from the published products
@@ -54,7 +54,7 @@ export function normalizeShop(cfg) {
 }
 
 export const typeById = (cfg, id) => ((cfg.shop && cfg.shop.types) || []).find((t) => t && t.id === id) || null;
-export const typeName = (cfg, id) => { const t = typeById(cfg, id); return t ? t.name : ''; };
+export const typeName = (cfg, id) => { const t = typeById(cfg, id); return t ? t.label : ''; };
 export const productById = (cfg, id) => (cfg.products || []).find((p) => p && p.id === id) || null;
 
 /* ---------- prices ---------- */
@@ -206,7 +206,7 @@ export function productJsonLd(cfg, sections, { url = (id) => '', img = () => '',
 export function sampleProducts(cfg) {
   cfg.shop = cfg.shop || SHOP_DEFAULTS();
   const types = cfg.shop.types;
-  const ensure = (en, ar) => { let t = types.find((x) => P(x.name) === en); if (!t) { t = { id: rid('t'), name: T2(en, ar) }; types.push(t); } return t.id; };
+  const ensure = (en, ar) => { let t = types.find((x) => P(x.label) === en); if (!t) { t = { id: rid('t'), label: T2(en, ar) }; types.push(t); } return t.id; };
   const a = ensure('Sample type A', 'نوع تجريبي أ'), b = ensure('Sample type B', 'نوع تجريبي ب');
   const mk = (n, type) => ({ ...PRODUCT_BLANK(), title: T2('Sample product ' + n, 'منتج تجريبي ' + n), text: T2('One line about the product. Replace it.', 'سطر واحد عن المنتج. استبدله.'),
     body: T2('Write the full description here: material, sizes, colours, printing options and delivery.', 'اكتب الوصف الكامل هنا: الخامة والمقاسات والألوان وخيارات الطباعة والتسليم.'), type, sample: true });

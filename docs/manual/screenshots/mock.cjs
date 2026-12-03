@@ -18,11 +18,11 @@ const DB={ studio_roles:[
  site_config:[], proposals:[], proposal_opens:[], social_plan:[], ai_archive:[], enquiries:[
  {id:'e1',created_at:iso(2),kind:'quote',status:'new',name:'Sample visitor',email:'sample@example.com',phone:'',company:'Example Co.',service:'Signage & Displays',quantity:'4',deadline:'',message:'This is a sample message, sent to show how the Inbox looks.',lang:'en',page:'#signage',proposal_id:null,proposal_slug:'',client:'',replied_at:null},
  {id:'e2',created_at:iso(26),kind:'contact',status:'read',name:'Second sample',email:'second@example.com',phone:'',company:'',service:'',quantity:'',deadline:'',message:'Another sample message for the manual.',lang:'en',page:'#home',proposal_id:null,proposal_slug:'',client:'',replied_at:null}]};
-const AREAS=['words','pages','blocks','blog','design','library','proposals','clients','social','inbox','ai','care','team'];
+const AREAS=['words','pages','blocks','blog','shop','design','library','proposals','clients','social','inbox','ai','care','team'];
 const RPC={ is_editor:true, my_perms:Object.fromEntries(AREAS.map(a=>[a,'publish'])), request_approval:{ok:true}, undo_change:{ok:true}, studio_badges:{unread:1,new_opens:0}, proposal_stats:[], database_size:9.4e6, publish_draft:null, keep_alive:null, save_snapshot:null, update_version:null, delete_version:true,
  keepalive_status:[{at:iso(9),source:'github',note:'Daily keep-alive'},{at:iso(33),source:'github',note:'Daily keep-alive'}],
  version_list:[{id:12,published_at:iso(1),kind:'publish',label:'',pinned:false,bytes:76000,mine:true},{id:11,published_at:iso(5),kind:'snapshot',label:'Before the new home page',pinned:true,bytes:75000,mine:true},{id:10,published_at:iso(28),kind:'auto',label:'Before restoring version 9',pinned:false,bytes:74000,mine:true},{id:9,published_at:iso(50),kind:'publish',label:'',pinned:false,bytes:74000,mine:true}],
- submit_enquiry:{ok:true}, open_proposal:(b)=>{ const x=DB.proposals.find(q=>q.slug===b.p_slug); return x?{ok:true,slug:x.slug,data:x.data,searchable:false,status:x.status||'live',expires_on:null}:{ok:false,code:'missing'}; } };
+ submit_enquiry:{ok:true}, wishlist_send:{ok:true,lines:1}, wishlist_get:{ok:false,code:'signin'}, wishlist_save:{ok:true}, open_proposal:(b)=>{ const x=DB.proposals.find(q=>q.slug===b.p_slug); return x?{ok:true,slug:x.slug,data:x.data,searchable:false,status:x.status||'live',expires_on:null}:{ok:false,code:'missing'}; } };
 /* "Fill the Arabic from the English" (c22.cjs): answers with the sample page's own Arabic */
 const TRD={}; // filled by c22.cjs with the sample page's own Arabic
 const LOG=[];

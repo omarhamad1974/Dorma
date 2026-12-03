@@ -752,6 +752,61 @@ steps([
   "Confirm. The import only changes the draft: Publish when you're happy.",
 ])
 
+# ------------------------------------------------------------------ 6b SHOP
+ch("Shop and wish lists", "Products with prices, types and minimum orders, five ways to show them, and wish lists visitors send you.")
+p("This is not a checkout and takes no payments. Visitors choose products and quantities and send a <b>wish list</b>; you answer with a quote. Products are added once and can show in any number of Shop sections.")
+sec("Products")
+where("Content → Shop")
+fig("200-shop-tab", "Content → Shop. At the top, every place a Shop section shows products, each a link to it.", ["<b>New product</b> (at the bottom of the open list).", "<b>Add 4 sample products</b>: marked as samples, they show only in Preview draft, so you can try the layouts before your real products are in."])
+steps([
+  "Press <b>New product</b> and write its <b>name</b>, a <b>short line</b> for the card and the <b>full description</b> for its pop-up (in English and Arabic side by side). <code>## Heading</code> and <code>- list</code> work in the description.",
+  "Pick its <b>type</b> (make the types under <b>Product types</b> below) and, if you like, a <b>code</b>.",
+  "Fill in the <b>price from</b> and <b>up to</b> (the same or empty for one price), the <b>unit</b> (piece, box of 100…) and the optional <b>minimum order (MOQ)</b>. Leave the price empty for <i>Price on request</i>, or write your own words (On request, incl. printing).",
+  "Press <b>Add photos and videos from the Library</b>. The first one is the card picture; reorder with ‹ ›. Paste <b>YouTube links</b> too: they show after the photos.",
+  "Publish. Products, like everything on the site, go live with Publish.",
+])
+fig("201-shop-product-price", "Price and minimum order. <b>Hide this product's price everywhere</b> keeps one product's price private while others show.")
+fig("202-shop-product-media", "Photos and videos: the card picture first, then the rest, then YouTube videos.")
+tip("<b>Hidden</b> takes a product off the site without deleting it. <b>Sample</b> products show only in Preview draft and can never be sent in a wish list. <b>Duplicate</b> copies a product to make a similar one; <b>Earlier</b> and <b>Later</b> set the order.")
+sec("Types, prices and the wish list")
+fig("203-shop-types-prices", "Product types (visitors filter by them) and prices.", [
+  "<b>Currency</b>: shown before every price (AED, SAR, USD…).",
+  "<b>Show prices on the site</b>: on or off for the whole site. Each Shop section can override it, and each product can hide its own.",
+  "<b>Price ranges</b> for the price filter. Leave none and the site makes up to four from your prices, in round numbers.",
+])
+fig("204-shop-wish-settings", "The wish list: on or off, whether visitors without a client sign-in may send one, its name, the line at the top and the thank-you message (English and Arabic).")
+sec("A Shop section")
+p("Add one with <b>＋</b> on any page or in a modal, under <b>Shop and products</b>, or save one as a block to reuse it. Five templates: <b>grid with filters on top</b>, <b>list with filters on the side</b>, <b>large cards</b>, <b>compact catalogue</b> (rows, like a price list) and a <b>featured strip</b> (one sliding row). A <b>Shop page</b> page starter makes a whole page.")
+fig("205-shop-section", "A Shop section's settings (Pages → the page → Shop).", [
+  "<b>Products</b>: every product, only some types, or products you pick (in the order you tick them).",
+  "<b>Layout</b>, <b>Filters</b> (above, on the side, none), <b>Search box</b>, columns and picture shape.",
+  "<b>Prices</b>: the site setting, show, or hide, for this section only.",
+  "Show or hide each product's type, minimum order and short line; the order (as in Content → Shop, by name, by price); the most to show; and whether visitors can add to their wish list here.",
+])
+fig("206-shop-gallery", "The ＋ gallery's Shop and products group.")
+sec("What visitors see")
+fig("p-shop-grid", "Grid with filters on top: type buttons, a price range list, a search box and the number of products. Each card has its picture, type, name, short line, price, minimum order, a quantity box and <b>Add to wish list</b>.", w=95)
+fig("p-shop-side", "List with the filters on the side (on the right in Arabic).", w=95)
+fig("p-shop-compact", "Compact catalogue: one row per product.", w=95)
+fig("p-shop-product", "A product's pop-up: every photo and video (YouTube plays only when pressed), the short line, price, minimum order, type and code, quantity, <b>Add to wish list</b> and the full description.", w=95)
+fig("p-shop-wishlist", "The wish list: a heart button with the number of products stays in the corner; it opens this panel. Change quantities, remove products, add a note, then <b>Send wish list</b> with a name and an email or phone. Clients signed in at <code>#client</code> send it straight, under their name.", w=95)
+fig("p-shop-phone-ar", "On a phone, in Arabic: the cards, the product pop-up and the wish list.", w=95)
+bullets([
+  "The quantity can never be less than the product's minimum order. The database checks it again when the list arrives.",
+  "The list waits in the visitor's browser until they send it. A signed-in client's list is also kept in their account, so it waits on any device, and you can see it while they are still choosing.",
+  "Names and prices in a sent list come from the published products, never from the visitor's browser.",
+  "Search engines get each shown product's name, picture and type, and its price range when prices show and a currency is set (Content → Shop → Wish list card has the switch).",
+])
+sec("Wish lists")
+where("Clients → Wish lists")
+fig("207-wishlists", "A wish list. The Clients tab shows a number for each new one.", ["<b>Make a lead from this</b>: adds the sender to Clients and leads with their name, email, phone and company, and links the list to them. Or link it to an existing client or lead.", "<b>Print</b> (or save as PDF).", "<b>Export CSV</b> for Excel (or <b>Export these as CSV</b> above the list for many)."])
+bullets([
+  "<b>Status</b>: New, Seen (set by itself when you open it), Quoted, Closed. <b>Still choosing</b> is a signed-in client's list they haven't sent yet.",
+  "Views: To answer, New, Still choosing, Quoted or closed, All.",
+  "<b>Studio note</b>: only the team sees it. Each client's page (Clients and leads) lists their wish lists too.",
+  "Who can see wish lists is the <b>Clients and leads</b> area of a role; who can change products is the new <b>Shop</b> area.",
+])
+
 # ------------------------------------------------------------------ 7 DESIGN
 ch("Design", "The look of the whole site: global style, colours and type, logo, animation, site settings.")
 sec("Global style")
@@ -1392,7 +1447,7 @@ fig("51-team-roles", "A role is a level for each area of the studio.", [
   "For each area: <b>None</b>, <b>View</b> (can look), <b>Edit</b> (can change the draft) or <b>Publish</b> (can also make it live).",
 ])
 bullets([
-  "Areas: Text and pictures, Pages and outline, Flows, modals and icons, Blog, Design, Library, Presentations, Clients and leads, Social, Inbox, AI writing, Site care.",
+  "Areas: Text and pictures, Pages and outline, Flows, modals and icons, Blog, Shop, Design, Library, Presentations, Clients and leads, Social, Inbox, AI writing, Site care.",
   "Built-in roles to start from: <i>Content editor</i> (text, pictures and blog, publishes; no design or outline), <i>Library helper</i>, <i>Social and presentations</i> and <i>Viewer</i>. Change them, <b>Duplicate</b> one, or make a <b>New role</b>. <i>Owner</i> is fixed.",
   "Tabs a role can't view are hidden. With <b>View</b>, everything is visible but greyed. With <b>Text and pictures</b> but not <b>Pages and outline</b>, the Pages tab shows only words and pictures (no adding, removing, moving or section settings).",
   "A change outside the role is refused, and the draft goes back to how it was.",
@@ -1447,6 +1502,8 @@ tip("Visitors who prefer reduced motion see all of these at rest. Always check w
 # ------------------------------------------------------------------ GLOSSARY
 ch("Glossary", "Words used in the studio and in this manual.")
 gloss([
+  ("Wish list", "Products and quantities a visitor chooses in a Shop section and sends you (Clients → Wish lists). Not a checkout: no payment."),
+  ("MOQ", "Minimum order quantity: the smallest number a visitor can ask for of one product."),
   ("Draft", "Your working copy of the site. Every change saves here by itself. Visitors don't see it."),
   ("Live site", "What visitors see. It changes only when you press Publish."),
   ("＋ Add here", "The line between two sections. It opens the gallery of saved blocks, ready-made templates and section types, and adds your pick exactly there."),

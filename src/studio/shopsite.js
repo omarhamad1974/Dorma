@@ -95,6 +95,10 @@ function addRow(cfg, p, { big = false } = {}) {
   btn.addEventListener('click', (e) => { e.stopPropagation(); wishSet(p, +q._input.value, { replace: true }); row.classList.add('in');
     btn.innerHTML = HEART + '<span>' + esc(w(W.added)) + '</span>'; bump(); setTimeout(() => { if (btn.isConnected) btn.innerHTML = HEART + '<span>' + esc(w(W.update)) + '</span>'; }, 1600); });
   q.addEventListener('click', (e) => e.stopPropagation());
+  // follow the list: removed in the side panel or sent → back to "Add"
+  const follow = () => { if (!row.isConnected) { WL.listeners.delete(follow); return; } const l = lineOf(p.id); row.classList.toggle('in', !!l);
+    if (!l && !btn.textContent.includes(w(W.added))) btn.innerHTML = HEART + '<span>' + esc(w(W.add)) + '</span>'; else if (l) q._input.value = String(l.qty); };
+  setTimeout(() => WL.listeners.add(follow), 0);
   return row;
 }
 
@@ -135,7 +139,7 @@ export function shopSection(cfg, sec) {
       chipsType = h('div', { class: 'sh-chips', role: 'group', 'aria-label': w(W.type) });
       const chip = (id, label) => { const b = h('button', { type: 'button', class: 'sh-chip' + (F.type === id ? ' on' : ''), 'aria-pressed': String(F.type === id), text: label,
         onclick: () => { F.type = id; $$('.sh-chip', chipsType).forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); apply(); } }); return b; };
-      chipsType.append(chip('', w(W.all)), ...types.map((t) => chip(t.id, plain(t.name))));
+      chipsType.append(chip('', w(W.all)), ...types.map((t) => chip(t.id, plain(t.label))));
       bar.append(h('div', { class: 'sh-fgroup' }, h('span', { class: 'sh-flabel mono', text: w(W.type) }), chipsType));
     }
     if (bands.length) {
