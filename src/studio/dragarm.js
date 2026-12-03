@@ -17,15 +17,20 @@ if (typeof document !== "undefined") document.addEventListener("pointerdown", e 
 
 /** Sortable.create with tap-to-arm on touch screens. Same options as Sortable; `handle` and `draggable` are required. */
 export function armedSortable(list, opts){
-  const { handle, draggable } = opts;
+  /* lists are refilled on every redraw and call this again: replace the earlier Sortable instead of stacking a second one
+     (stacked ones each ran onEnd, moving a section more than one place, and each tap would arm and disarm at once) */
+  const old = Sortable.get(list); if (old) try { old.destroy(); } catch (e){ /* already gone */ }
+  list._armOpts = opts;
   /* a tap on a grip arms (or disarms) that card; the click stays inside this list so nested lists arm only their own cards */
-  list.addEventListener("click", e => {
-    if (!coarse()) return;
-    const g = e.target.closest && e.target.closest(handle); if (!g || !list.contains(g)) return;
-    const it = g.closest(draggable); if (!it || it.parentNode !== list) return;
-    e.preventDefault(); e.stopPropagation();
-    if (it === armed) disarm(); else arm(it);
-  });
+  if (!list._armTap){ list._armTap = true;
+    list.addEventListener("click", e => {
+      const { handle, draggable } = list._armOpts;
+      if (!coarse()) return;
+      const g = e.target.closest && e.target.closest(handle); if (!g || !list.contains(g)) return;
+      const it = g.closest(draggable); if (!it || it.parentNode !== list) return;
+      e.preventDefault(); e.stopPropagation();
+      if (it === armed) disarm(); else arm(it);
+    }); }
   return Sortable.create(list, { ...opts,
     /* touching an unarmed card's grip does nothing, so the page scrolls as usual */
     filter: (e, item) => coarse() && !!item && !item.classList.contains(ARM),
