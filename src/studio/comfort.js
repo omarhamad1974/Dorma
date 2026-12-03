@@ -7,6 +7,7 @@
    - studio text size (A− / A+), saved in this browser; only applied while the studio is on screen
    - a pager used by long lists (pages, flows, blog, library…)
    Pure helpers are exported for tests; the DOM parts only run in the studio. */
+import { lookBox } from './studiolook.js';
 /* Own small element builder, so this file loads without the rest of the studio (tests run it in Node). */
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -218,7 +219,7 @@ function findBox(body, panel, foldAll) {
 function textBox(onChange) {
   const box = h('div', { class: 'text-box' });
   const draw = () => { box.textContent = ''; const cur = studioText();
-    box.append(h('p', { class: 'find-h', text: 'Studio text size · only you see it, only in the studio' }),
+    box.append(lookBox(), h('p', { class: 'find-h', text: 'Studio text size · only you see it, only in the studio' }),
       h('div', { class: 'text-steps', role: 'radiogroup', 'aria-label': 'Studio text size' }, ...TEXT_STEPS.map(([v, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': v === cur ? 'true' : 'false', class: 'text-step' + (v === cur ? ' on' : ''), style: 'font-size:' + Math.min(v, 1.6) + 'em',
         onclick: () => { setStudioText(v); onChange(); draw(); } }, h('b', { text: 'A' }), h('span', { text: l + ' · ' + textPct(v) })))),
       h('p', { class: 'hint', style: 'margin:0', text: 'Saved in this browser. The public site keeps its own sizes.' })); };
@@ -228,7 +229,7 @@ function textBox(onChange) {
 /** The small toolbar next to the tab names: Find, Open all, Close all, A− / size / A+. */
 export function comfortTools({ body, panel }) {
   const wrap = h('span', { class: 'adm-tools' });
-  const sizeBtn = h('button', { type: 'button', class: 'tl tl-size', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Studio text size' });
+  const sizeBtn = h('button', { type: 'button', class: 'tl tl-size', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Studio text size, lists and colours' });
   const syncSize = () => { sizeBtn.innerHTML = '<b>Aa</b><span>' + textPct(studioText()) + '</span>'; };
   const bump = dir => { setStudioText(stepText(studioText(), dir)); syncSize(); };
   const findBtn = h('button', { type: 'button', class: 'tl', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Find a setting or jump to a group (press / )', html: IC.find + '<span>Find</span>' });
