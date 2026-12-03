@@ -16,7 +16,7 @@ export const SKIP_KEYS = new Set(["siteUrl","id","slug","name","path","url","tar
 export function modalFields(md){
   const f = [["kicker","text","Small label"],["title","text","Title"],["text","area","Short paragraph"]];
   if (md && md.type !== 5) f.push(["caption","strings","Captions"]);
-  if (md && md.type === 4) f.push(["services","list","Services",{ title:"title", fields:[["title","text","Title"],["text","area","Brief"],["link","button","Link"]] }]);
+  if (md && md.type === 4) f.push(["services","list","Services",{ title:"title", fields:[["title","text","Title"],["text","area","Brief"],["subs","list","Services under it",{ title:"title", fields:[["title","text","Title"]] }],["link","button","Link"]] }]);
   f.push(["more","button","More button"]);
   return f;
 }

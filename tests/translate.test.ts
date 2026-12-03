@@ -30,11 +30,11 @@ describe('finding the boxes of a page or modal', () => {
     expect(boxes.find((b) => b.key === 'title' && b.en === 'We print')!.ar).toBe('نطبع');
   });
   it('covers a modal\'s own boxes and its sections', () => {
-    const md: Any = { id: 'md1', type: 4, name: 'Studio name', kicker: 'Services', title: 'What we do', text: 'All in house', caption: [{ en: 'One', ar: '' }], services: [{ title: 'Print', text: 'Brief', link: { label: 'Open', action: {} } }], more: { label: 'More', action: {} },
+    const md: Any = { id: 'md1', type: 4, name: 'Studio name', kicker: 'Services', title: 'What we do', text: 'All in house', caption: [{ en: 'One', ar: '' }], services: [{ title: 'Print', text: 'Brief', subs: [{ title: 'Signage', action: {} }], link: { label: 'Open', action: {} } }], more: { label: 'More', action: {} },
       sections: [{ id: 'x', type: 'about', eyebrow: 'Hi', text: 'Hello there' }] };
     const { boxes } = findBoxes('modal', md, SECTION_TYPES);
     const en = boxes.map((b) => b.en);
-    expect(en).toEqual(expect.arrayContaining(['Services', 'What we do', 'All in house', 'One', 'Print', 'Brief', 'Open', 'More', 'Hi', 'Hello there']));
+    expect(en).toEqual(expect.arrayContaining(['Services', 'What we do', 'All in house', 'One', 'Print', 'Brief', 'Open', 'More', 'Hi', 'Hello there', 'Signage']));
     expect(en).not.toContain('Studio name');
   });
 });
