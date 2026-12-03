@@ -1770,6 +1770,21 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 .dp-sb.remove{background:#2a1218;color:#ff8d8d}
 .dp-sb:active{filter:brightness(1.2)}
 .dp-pick-hint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;padding:12px 20px;border-radius:100px;background:#ffcb08;color:#040915;font:600 15px/1.2 system-ui,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
+/* Live preview → Edit on page: add and delete on the page (embedtools.js). --dp-k scales the controls back up when the frame is shrunk to fit. */
+.dp-layer{position:fixed;inset:0;z-index:99998;pointer-events:none;font:600 calc(13px * var(--dp-k,1))/1.2 system-ui,sans-serif}
+.dp-layer button{pointer-events:auto;cursor:pointer !important;font:inherit}
+.dp-layer button *{cursor:pointer !important}
+.dp-layer svg{width:1.1em;height:1.1em;flex:none}
+.dp-gap{position:fixed;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:.45em;padding:.5em 1em;min-height:2.6em;border-radius:100px;border:2px dashed #00a6e8;background:rgba(4,9,21,.88);color:#fff;box-shadow:0 .5em 1.6em -.4em rgba(0,0,0,.6);opacity:.82;transition:opacity .15s}
+.dp-gap:hover,.dp-gap:focus-visible{opacity:1;background:#00a6e8;border-style:solid}
+.dp-gap::before,.dp-gap::after{content:"";position:absolute;top:50%;width:30vw;border-top:2px dashed rgba(0,166,232,.55);pointer-events:none}
+.dp-gap::before{right:100%}.dp-gap::after{left:100%}
+.dp-bar{position:fixed;display:flex;flex-wrap:wrap;align-items:center;gap:.3em;max-width:min(96vw,44em);padding:.35em;border-radius:.8em;background:#040915;color:#fff;box-shadow:0 .6em 2em -.5em rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.14)}
+.dp-bar-l{padding:0 .6em;color:#ffcb08;white-space:nowrap;max-width:14em;overflow:hidden;text-overflow:ellipsis}
+.dp-bar-b{display:inline-flex;align-items:center;gap:.35em;min-height:2.5em;padding:.3em .75em;border-radius:.6em;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff}
+.dp-bar-b:hover,.dp-bar-b:focus-visible{background:rgba(255,255,255,.16)}
+.dp-bar-b.danger{color:#ff8a8a;border-color:rgba(255,120,120,.4)}
+.dp-bar-b.danger.armed{background:#d93636;color:#fff;border-color:#d93636}
 
 /* Service lists and item titles (Global style → Headings, icons and cards → Service lists; or the section/modal's own).
    extras.js itemTextVars adds .it-ts/.it-xs/.it-tc/.it-ic/.it-above with --it-ts, --it-xs, --it-tc, --it-ic only for what is set. */

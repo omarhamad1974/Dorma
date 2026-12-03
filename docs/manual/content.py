@@ -441,7 +441,7 @@ fig("94-edit-on-page", "Edit on page: tap a heading in the preview and its box o
   "<b>Edit on page</b> in the live preview bar.",
   "The box you tapped, already selected, in English and Arabic.",
   "<b>All words and pictures in this section</b>: every other box of that section.",
-  "Section tools: move up or down, <b>Add below</b>, <b>Hide</b>, <b>Full editor</b>.",
+  "Move the section up or down, or open the <b>Full editor</b>.",
 ])
 steps([
   "Open the <b>Live preview</b> and press <b>Edit on page</b>. A yellow line says <i>Tap any text or picture to change it</i>.",
@@ -451,13 +451,39 @@ steps([
 ])
 bullets([
   "If the tap was near but not on the box you wanted, open <b>All words and pictures in this section</b>.",
-  "<b>Add below</b> opens the same gallery and puts the new section right under this one.",
   "A <b>linked saved block</b> says so in the panel: changes go to the block, on every page that shows it.",
   "Flow buttons open the flow item. The header, menu and footer open their own editor in Design.",
   "On a phone the panel is a sheet over the lower half of the preview.",
 ])
 fig("p-quick-phone", "On a phone: ＋ between sections (left), the gallery (middle) and Edit on page (right).", w=100)
 warn("Team roles: someone with <b>Text and pictures</b> rights only sees the words and pictures in the panel; adding, moving and hiding need the Pages (or Modals) area. Someone with View only gets the full editor, read only.")
+
+sec("Add and delete while you preview")
+p("With <b>Edit on page</b> on, you can also add, copy, hide and delete things right in the preview: a whole section (or a placed block), a card, row, slide or flow item inside it, or a single part such as a heading, a paragraph, a button or an optional picture.")
+fig("130-preview-parts", "Tap a part: choose how much to change, then Add, Duplicate, Hide or Delete. The same buttons sit on the page.", [
+  "<b>Change:</b> the part you tapped, the card or row it sits in, and the whole section. The blue one is picked.",
+  "What you can do with the picked one. The same buttons show on a small dark bar on the page, next to the blue outline.",
+])
+steps([
+  "Turn on <b>Edit on page</b> and tap the thing you want to change, for example the heading of a card.",
+  "In the panel under <b>Change:</b>, pick how much: the heading alone, the card (it starts on the card), or the <b>Section</b>. The preview outlines it in blue.",
+  "Press an action, in the panel or on the bar on the page: <b>Add</b> (a new empty card or row right after this one, or a section <b>Add above</b> / <b>Add below</b> from the gallery), <b>Duplicate</b>, <b>Hide</b> or <b>Delete</b>.",
+  "<b>Delete</b> asks once more: the button turns red and says <i>Tap again to delete</i>. Tap it again within a few seconds.",
+  "A note at the bottom says what changed, with <b>Undo</b>. Undo (or Ctrl+Z, or the Undo arrow in the studio) puts it back exactly as it was.",
+])
+fig("131-preview-delete", "Deleting a section: the red button asks for a second tap.", w=100)
+sub("Add a section anywhere on the page")
+p("While Edit on page is on, a <b>+ Add section here</b> button sits on every line between two sections, and after the last one. Tap it, pick from the gallery (your saved blocks, ready-made templates, recipes and plain sections), and the new section goes in at exactly that spot and opens in the panel. It also works inside an open modal.")
+fig("133-add-here", "+ Add section here, on the line between two sections in the preview.", w=100)
+bullets([
+  "<b>Hiding a heading, subtitle or paragraph</b> keeps its words: it switches on <b>Hide the title</b> (or subtitle, or text) in the section's Icon, text, logo and button settings, where you can switch it back.",
+  "<b>Removing a button</b> empties its words, which hides it. <b>Removing other words</b> empties that box. A picture a section needs can't be removed; pick another picture instead.",
+  "<b>Hide</b> on a card or slide hides it from visitors; it stays in the settings with its Shown / Hidden switch.",
+  "In a <b>linked saved block</b>, changing a card or part changes the block itself, on every page that shows it (the panel says so). Deleting the section only takes the block off this page.",
+  "On a phone the panel is a sheet over the lower half; the preview moves the picked part into the part you can see, with its bar.",
+])
+fig("p-preview-parts", "On a phone: the bar on the picked card, with the panel below.", w=55)
+warn("Team roles: adding, duplicating, hiding and deleting need edit rights (not Text and pictures only) for that area: Pages, Modals, Flows, or Blocks for a part of a linked block. People without them don't see these buttons or the + Add section here lines.")
 
 ch("Flows, modals and icons", "The rows of buttons under titles, the pop-up panels, and the icon set.")
 sec("Flows")
@@ -1216,7 +1242,7 @@ gloss([
   ("＋ Add here", "The line between two sections. It opens the gallery of saved blocks, ready-made templates and section types, and adds your pick exactly there."),
   ("Look (copy and paste)", "A section's own colours, sizes, animation, effects, heading style, icon placement and timing, without its words or pictures."),
   ("Recipe", "Several sections added together from the ＋ gallery, in order."),
-  ("Edit on page", "A button in the live preview bar. Tap text or a picture on the page and its box opens in a panel beside the preview."),
+  ("Edit on page", "A button in the live preview bar. Tap text or a picture on the page and its box opens in a panel beside the preview. You can also add, duplicate, hide and delete sections, cards and parts there, with Undo."),
   ("Publish", "Copies the draft to the live site. Every publish is kept as a version."),
   ("Preview draft", "Shows the whole draft site in the browser, without publishing."),
   ("Live preview", "A small window beside the studio that shows the draft and updates as you edit."),

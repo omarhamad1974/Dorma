@@ -5,6 +5,10 @@
    - "All words and pictures in this section" lists every other box of that section, for when the tap was near but not on it.
    - Section tools: move up or down, add a section or block below (the quick-add gallery), hide, open the full editor.
    - Linked saved blocks are edited in the block itself (every place that shows it changes), and the panel says so.
+   - Add, duplicate, hide and delete at every level of what was tapped: the part itself (a heading, a button, a picture),
+     the card or row it sits in, or the whole section. The same actions show on a small bar on the part in the preview,
+     and "+ Add section here" lines sit between the sections there. Every change can be undone (the toast's Undo).
+     Only people whose role can change the structure of that page, modal, block or flow get these (roles.js).
    Where the boxes are is found by pagetools.js (editSlots, matchText, matchMedia, locatePick). On a phone the panel is a
    sheet over the lower part of the preview. */
 import { h, plain } from './core';
@@ -14,11 +18,14 @@ import { panelLevel, wordsOnly } from './roles';
 import { F, Admin, IC, toast, touch, openPanel, secTitle } from './admin';
 import { editSlots, matchText, matchMedia as matchPicture, locatePick, moveWithin, insertAt } from './pagetools';
 import { openQuickAdd, shortName } from './quickadd';
+import { partLevels, startLevel, levelActs, levelIndex, itemDepth, removeLevel, duplicateLevel, addItemAfter, toggleHidden, gapIndex } from './previewparts';
+import { hostList } from './pagetools';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const P = (v) => plain(v) || '';
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const AREA = { page: 'pages', modal: 'modals', block: 'blockLib' };
 
 /**
@@ -27,12 +34,35 @@ const AREA = { page: 'pages', modal: 'modals', block: 'blockLib' };
  * @returns {{ open(d: object): boolean, close(silent?: boolean): void, isOpen(): boolean }}
  */
 export function mountPageEdit(root, api) {
-  let panel = null, dirty = false, last = null, closing = false;
+  let panel = null, dirty = false, last = null, closing = false, act = null;
   const phone = () => matchMedia('(max-width:900px)').matches;
+  /** May this person change the structure (add, move, delete) in this area: edit or publish, and more than words only. */
+  const canShape = (area) => { const lv = panelLevel(Store.perms, area); return (lv === 'edit' || lv === 'publish') && !wordsOnly(Store.perms, area); };
+  const lpLevel = (spec) => { const lp = api.lp(); if (lp && lp.level) lp.level(spec); };
+  /** A toast with Undo: one tap steps back through the studio's Undo and Edit on page carries on. */
+  function undoToast(msg) {
+    document.querySelectorAll('.pe-undo').forEach((t) => t.remove());
+    const t = h('div', { class: 'pe-undo', role: 'status' }, h('span', { text: msg }),
+      h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo(); const lp = api.lp(); if (lp && lp.pick) lp.pick(); } }));
+    document.body.append(t);
+    setTimeout(() => t.remove(), 7000);
+  }
+  /* Before a structure change: whatever was typed a moment ago becomes its own Undo step */
+  const beforeChange = () => { if (Admin.hist) Admin.hist.commit(); };
+  /** After the tapped thing is gone: a short note in the panel, with Undo. */
+  function gone(msg) {
+    if (!panel) return;
+    lpLevel(null);
+    const body = panel.querySelector('.pe-body'), parts = panel.querySelector('.pe-parts'), foot = panel.querySelector('.pe-foot');
+    if (parts) parts.remove(); if (foot) foot.textContent = '';
+    if (body) { body.textContent = ''; body.append(h('p', { class: 'pe-gone', text: msg }), h('p', { class: 'pe-tip', text: 'Tap any part in the preview to carry on, or use + Add section here between sections.' })); }
+    if (foot) foot.append(h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { if (Admin.undo) Admin.undo(); const lp = api.lp(); if (lp && lp.pick) lp.pick(); } }));
+    act = null;
+  }
 
   function close(silent = false) {
     if (!panel || closing) return;
-    closing = true;
+    closing = true; act = null; lpLevel(null); { const lp = api.lp(); if (lp && lp.cover) lp.cover(0); }
     panel.remove(); panel = null; removeEventListener('resize', place);
     const lp = api.lp(); if (lp && lp.isPicking && lp.isPicking()) lp.stopPick();
     /* the studio screen behind may show the same boxes: draw it again so it has the new words */
@@ -49,6 +79,10 @@ export function mountPageEdit(root, api) {
     const lp = api.lp(), box = lp && lp.box ? lp.box() : null, L = lp && lp.layout ? lp.layout() : 'float';
     Object.assign(panel.style, { left: '', right: '', top: '', bottom: '', width: '', maxHeight: '' });
     panel.classList.toggle('pe-sheet', phone());
+    if (lp && lp.cover) { // on a phone the sheet covers the bottom of the preview: the bar on the page keeps above it
+      const fr = root.querySelector('.lp-frame'), pr = panel.getBoundingClientRect(), r = fr ? fr.getBoundingClientRect() : null;
+      lp.cover(phone() && r ? Math.max(0, Math.min(r.bottom, innerHeight) - pr.top) : 0);
+    }
     if (phone()) return;
     const W = Math.min(400, innerWidth - 32);
     panel.style.width = W + 'px';
@@ -88,7 +122,76 @@ export function mountPageEdit(root, api) {
     return det;
   }
 
-  function render(d, loc) {
+  /* ---------- add, duplicate, hide and delete: the level chips and action buttons ---------- */
+  /** The chips (Heading · Card 2 · Section) and the actions for the level picked. Also drives the bar in the preview. */
+  function partsBar(d, loc, hit, sec, focus) {
+    const areaOf = (l) => (loc.kind === 'flow' ? 'flows' : l.kind === 'section' ? AREA[loc.host] : loc.linked ? 'blockLib' : AREA[loc.host]);
+    const levels = partLevels(loc, hit).filter((l) => !(l.kind === 'section' && loc.host === 'block') && canShape(areaOf(l) || 'pages'));
+    if (!levels.length) { act = null; lpLevel(null); return null; }
+    let at = focus ? levels.findIndex((l) => l.item === focus) : -1;
+    if (at < 0) at = startLevel(levels, d.part);
+    const box = h('div', { class: 'pe-parts' });
+    const chips = h('div', { class: 'pe-lv', role: 'radiogroup', 'aria-label': 'Change which part' }, h('span', { class: 'pe-lv-k', text: 'Change:' }));
+    const acts = h('div', { class: 'pe-acts' });
+    const linkedNote = h('p', { class: 'pe-note', hidden: true, text: 'Part of a linked saved block: this changes the block on every page that shows it.' });
+    const draw = () => {
+      const l = levels[at];
+      chips.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === at); b.setAttribute('aria-checked', String(i === at)); });
+      acts.textContent = '';
+      const list = levelActs(l);
+      list.forEach(([a, label, hint]) => {
+        const b = h('button', { type: 'button', class: 'btn sm' + (a === 'remove' ? ' danger' : a.startsWith('add') ? ' primary' : ''), title: hint, html: (a.startsWith('add') ? IC.plus : a === 'duplicate' ? IC.copy : a === 'hide' ? IC.eyeOff : IC.x) + '<span>' + label + '</span>' });
+        b.addEventListener('click', () => {
+          if (a === 'remove' && !b.classList.contains('armed')) { // a second tap deletes
+            acts.querySelectorAll('.armed').forEach((x) => x.classList.remove('armed'));
+            b.classList.add('armed'); b.lastChild.textContent = 'Tap again to ' + label.toLowerCase(); setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.lastChild.textContent = label; } }, 3500); return;
+          }
+          run(a);
+        });
+        acts.append(b);
+      });
+      linkedNote.hidden = !(loc.linked && l.kind !== 'section');
+      lpLevel({ kind: l.kind, depth: itemDepth(levels, at), label: l.label, sec: sec ? sec.id : '', acts: list });
+    };
+    levels.forEach((l, i) => chips.append(h('button', { type: 'button', role: 'radio', class: 'pe-chip', text: l.label, title: l.kind === 'section' ? 'The whole section' : l.kind === 'item' ? 'This ' + l.name + ' and everything in it' : 'Only this part', onclick: () => { at = i; draw(); } })));
+    const run = (a) => {
+      const l = levels[at]; if (!l) return;
+      beforeChange();
+      const done = (msg) => { touch(); dirty = true; undoToast(msg); };
+      const again = (focusObj) => { const nl = locatePick(Store.draft, last); if (nl) render(last, nl, focusObj); else gone('Done.'); };
+      if (a === 'remove') {
+        const msg = removeLevel(l); if (!msg) { toast('Already gone.'); return; }
+        done(msg);
+        if (l.kind === 'section' || l.flow) { gone(msg); return; }
+        last = { ...last, part: 'section', text: '', mid: '' }; again();
+      } else if (a === 'duplicate') {
+        const c = duplicateLevel(l); if (!c) return;
+        if (l.kind === 'section') { done('Section duplicated. The copy is right below.'); Admin.focusSec && Admin.focusSec(c.id); last = { ...last, sec: c.id, part: 'section', text: '', mid: '' }; again(); }
+        else { done(cap(l.name) + ' duplicated. The copy is right after it.'); if (l.flow) { last = { ...last, item: levelIndex(l) + 1 }; again(); } else again(c); }
+      } else if (a === 'addAfter') {
+        const n = addItemAfter(l); if (!n) return;
+        done('New ' + l.name + ' added after ' + l.label.toLowerCase() + '. Fill it in here.'); again(n);
+      } else if (a === 'hide') {
+        const hid = toggleHidden(l); if (hid == null) return;
+        if (l.kind === 'section') { done('Section hidden. Show it again with its Shown / Hidden switch in the section list.'); gone('Section hidden from visitors.'); return; }
+        done(cap(l.name) + (hid ? ' hidden from visitors.' : ' shown again.')); again(l.item);
+      } else if (a === 'addAbove' || a === 'addBelow') {
+        const list = l.list, below = a === 'addBelow';
+        openQuickAdd({ inModal: loc.host === 'modal', where: (below ? 'Below “' : 'Above “') + shortName(l.sec, secTitle) + '”', onAdd: (ns, entry) => {
+          beforeChange();
+          const i = levelIndex(l); insertAt(list, i < 0 ? list.length : i + (below ? 1 : 0), ns); ns = Array.isArray(ns) ? ns[0] : ns;
+          touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '” ' + (below ? 'below' : 'above') + '.');
+          last = { ...last, sec: ns.id, part: 'section', text: '', mid: '' }; again();
+        } });
+      }
+    };
+    act = (a) => { if (levelActs(levels[at]).some((x) => x[0] === a)) run(a); };
+    box.append(chips, acts, linkedNote);
+    draw();
+    return box;
+  }
+
+  function render(d, loc, focus = null) {
     const D = Store.draft;
     let title = '', where = '', slots = [], structure = false, note = null, sec = null, kind = 'section';
     if (loc.kind === 'flow') {
@@ -111,6 +214,8 @@ export function mountPageEdit(root, api) {
     slots.kind = kind;
     let hit = d.part === 'image' ? matchPicture(slots, d.mid) : d.part === 'section' ? null : matchText(slots, d.text);
     if (!hit && d.part === 'image') { const ms = slots.filter((s) => s.media); if (ms.length === 1) hit = ms[0]; }
+    if (focus) hit = slots.find((s) => !s.media && s.obj === focus) || slots.find((s) => !s.media && (s.owners || []).some((o) => o.item === focus)) || hit; // a card or row just added
+    const parts = partsBar(d, loc, hit, sec, focus);
 
     const main = h('div', { class: 'pe-main' });
     if (hit) main.append(fieldBox(hit, { picked: true }));
@@ -129,20 +234,11 @@ export function mountPageEdit(root, api) {
       const i = idx();
       foot.append(
         h('button', { type: 'button', class: 'btn sm', title: 'Move this section up', 'aria-label': 'Move this section up', html: UP, disabled: i <= 0 || null, onclick: () => mv('up') }),
-        h('button', { type: 'button', class: 'btn sm', title: 'Move this section down', 'aria-label': 'Move this section down', html: DOWN, disabled: i >= list.length - 1 || null, onclick: () => mv('down') }),
-        h('button', { type: 'button', class: 'btn sm primary', html: IC.plus + 'Add below', title: 'Add a section or block right below this one',
-          onclick: () => openQuickAdd({ inModal: loc.host === 'modal', where: 'Below “' + shortName(sec, secTitle) + '”', onAdd: (ns, entry) => {
-            const at = insertAt(list, list.indexOf(sec) + 1, ns); ns = Array.isArray(ns) ? ns[0] : ns; touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id);
-            toast('Added “' + entry.label + '” below. Its words are open in the panel.');
-            const nl = locatePick(Store.draft, { page: d.page, modal: d.modal, sec: ns.id, part: 'section' });
-            if (nl) { last = { ...d, sec: ns.id, part: 'section', text: '' }; render(last, nl); } else render(d, { ...loc, index: at - 1 });
-          } }) }),
-        h('button', { type: 'button', class: 'btn sm', text: 'Hide', title: 'Hide this section from visitors (show it again under Pages → Sections)',
-          onclick: () => { sec.hidden = true; touch(); dirty = true; toast('Section hidden. Show it again with its Shown / Hidden switch in the section list.'); close(); } }));
+        h('button', { type: 'button', class: 'btn sm', title: 'Move this section down', 'aria-label': 'Move this section down', html: DOWN, disabled: i >= list.length - 1 || null, onclick: () => mv('down') }));
     }
     foot.append(h('button', { type: 'button', class: 'btn sm', html: IC.edit + 'Full editor', title: 'Every setting of this ' + kind + ' in the studio', onclick: () => { const dd = last; close(true); dirty = false; api.goPick(dd); } }));
 
-    const p = h('aside', { class: 'pe', role: 'dialog', 'aria-label': 'Edit on page: ' + title }, head, body, foot);
+    const p = h('aside', { class: 'pe', role: 'dialog', 'aria-label': 'Edit on page: ' + title }, head, parts, body, foot);
     p.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest('.tp-pop')) { e.stopPropagation(); close(); } });
     if (panel) panel.replaceWith(p); else { root.append(p); addEventListener('resize', place); }
     panel = p; place();
@@ -160,6 +256,26 @@ export function mountPageEdit(root, api) {
       last = d; render(d, loc);
       return true;
     },
+    /** An action from the bar on the picked part in the preview (embedtools.js). */
+    act(a) { if (act) act(a); },
+    /** "+ Add section here" in the preview: the ＋ gallery for that spot, then the new section opens in the panel. */
+    addAt(g) {
+      const D = Store.draft; if (!D || !g) return;
+      const key = g.modal ? 'modal:' + g.modal : 'page:' + (g.page || (D.site && D.site.homePage) || ''), list = hostList(D, key);
+      if (!list || /^_blk\//.test(g.page || '') && !g.modal) { toast('Sections can\'t be added here.'); return; }
+      if (!canShape(g.modal ? 'modals' : 'pages')) { toast('Your role can\'t add sections here.'); return; }
+      const i = gapIndex(list, g), above = list[i - 1], below = list[i];
+      const where = above && below ? 'Between “' + shortName(above, secTitle) + '” and “' + shortName(below, secTitle) + '”' : below ? 'Above “' + shortName(below, secTitle) + '”' : above ? 'Below “' + shortName(above, secTitle) + '”' : 'On this ' + (g.modal ? 'modal' : 'page');
+      openQuickAdd({ inModal: !!g.modal, where, onAdd: (ns, entry) => {
+        beforeChange();
+        insertAt(list, gapIndex(list, g), ns); ns = Array.isArray(ns) ? ns[0] : ns;
+        touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '”.');
+        last = { page: g.page || '', modal: g.modal || '', sec: ns.id, flow: '', item: -1, part: 'section', text: '', mid: '' };
+        const nl = locatePick(Store.draft, last); if (nl) render(last, nl);
+      } });
+    },
+    /** Who may add sections from the preview: on pages, in modals. */
+    gaps: () => ({ page: canShape('pages'), modal: canShape('modals') }),
     close,
     isOpen: () => !!panel,
   };
