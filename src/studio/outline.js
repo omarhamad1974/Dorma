@@ -82,6 +82,11 @@ function panelOutline(body){
       title: p.nav ? "In the menu. Tap to take it out of the menu (the page still exists)" : "Not in the menu. Tap to add it to the menu",
       html: OIC.menu + "<span>" + (p.nav ? "In menu" : "Not in menu") + "</span>",
       onclick: e => { e.stopPropagation(); change((p.nav ? "took " : "put ") + (plain(p.title) || p.id) + (p.nav ? " out of the menu" : " in the menu"), () => { p.nav = !p.nav; }); } });
+    /* Pages → a page → "Hide all eyebrows on this page": the words stay saved */
+    const eyePill = h("button", { class: "vis-pill ol-eyes", type: "button", "aria-pressed": p.hideEyebrows ? "true" : "false",
+      title: p.hideEyebrows ? "Every eyebrow on this page is hidden (the words are kept). Tap to show them" : "Eyebrows are shown on this page. Tap to hide them all (the words are kept)",
+      html: (p.hideEyebrows ? IC.eyeOff : IC.eye) + "<span>" + (p.hideEyebrows ? "Eyebrows hidden" : "Eyebrows") + "</span>",
+      onclick: e => { e.stopPropagation(); change((p.hideEyebrows ? "showed the eyebrows on " : "hid the eyebrows on ") + (plain(p.title) || p.id), () => { p.hideEyebrows = !p.hideEyebrows; }); } });
     const head = h("div", { class: "ol-phead" },
       h("span", { class: "handle ol-grip", html: IC.grip, title: "Drag to reorder pages", "aria-hidden": "true" }),
       fold,
@@ -90,7 +95,7 @@ function panelOutline(body){
         h("span", { class: "ol-meta", text: "#" + p.id + (layout ? " · " + layout : "") + " · " + secs.length + (secs.length === 1 ? " section" : " sections") + (hid ? " · " + hid + " hidden" : "") })),
       home ? h("span", { class: "ol-badge home", text: "Home" }) : null,
       isNew ? h("span", { class: "ol-badge new", text: "Not live yet", title: "Added in the draft. Publish to make it live." }) : null,
-      navPill,
+      navPill, eyePill,
       h("div", { class: "ol-acts" },
         iconBtn(OIC.upOne, "Move page up", () => change("moved " + (plain(p.title) || p.id) + " up", () => nudge(D.pages, p, -1)), pi === 0 ? "off" : ""),
         iconBtn(OIC.downOne, "Move page down", () => change("moved " + (plain(p.title) || p.id) + " down", () => nudge(D.pages, p, 1)), pi === D.pages.length - 1 ? "off" : ""),

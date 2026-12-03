@@ -1,6 +1,6 @@
-/* Settings for c24.cjs (news slider, News page, article page): the starter site with Dorma's published posts
+/* Settings for c25.cjs (news slider, News page, article page): the starter site with Dorma's published posts
    (titles, summaries and categories as on the live site, starter pictures standing in for the covers),
-   a news slider on Home and the News page layout. Run: npx vite-node c24cfg.mjs, then CFG=news-demo.json node c24.cjs */
+   a news slider on Home and the News page layout. Run: npx vite-node c25cfg.mjs, then CFG=news-demo.json node c25.cjs */
 import { STARTER, normalize, SECTION_BLANK } from '../../../src/studio/data.js';
 import { TEMPLATES } from '../../../src/studio/blocks.js';
 import { writeFileSync } from 'node:fs';

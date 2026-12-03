@@ -2,6 +2,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { $, $$, h, esc, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, captionFor, mediaBox, mediaItem, mediaUrl, overlayEl, LOGO_SIZES } from './core';
 import { SHAPES } from './motionfx';
+import { hideEyebrows } from './eyebrows';
 import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from './itemlook';
 
 /* ================= SECTION EXTRAS =================
@@ -23,8 +24,11 @@ const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?gl
    The section is copied with the hidden parts emptied, so every section type simply has nothing to draw there.
    Grid and catalog cards keep their tag and type values for the filters; their renderers check hideSub themselves. */
 const ITEM_SUB={ chapters:["caption"], accordion:["tags"], quotes:["role"] };
-function hideParts(sec){
+/* opts.eyebrows: the page or modal says "Hide all eyebrows" (Pages → a page → Page, Modals → a modal → Content).
+   Every eyebrow and its number go, on the section, on each carousel slide and each card's small label; the words stay saved. */
+function hideParts(sec,opts={}){
   if (!sec || typeof sec!=="object") return sec;
+  if (opts.eyebrows) sec=hideEyebrows(sec);
   const items=Array.isArray(sec.items)&&sec.items.some(it=>it&&(it.hideSub||it.hideText));
   const slides=Array.isArray(sec.slides)&&sec.slides.some(s=>s&&(s.hideSub||s.hideText));
   if (!sec.hideSub && !sec.hideTitle && !sec.hideText && !items && !slides) return sec;
@@ -258,4 +262,4 @@ function ctaSection(cfg,sec){
   return h("section",{class:"sec"},w);
 }
 
-export { itemTextVars, DECO_DEFAULTS, decoFor, hideParts, iconSpec, iconHolder, sectionExtras, logoBlock, ctaBlock, photoSection, logoSection, ctaSection, FADES, whenSeen };
+export { itemTextVars, DECO_DEFAULTS, decoFor, hideParts, hideEyebrows, iconSpec, iconHolder, sectionExtras, logoBlock, ctaBlock, photoSection, logoSection, ctaSection, FADES, whenSeen };

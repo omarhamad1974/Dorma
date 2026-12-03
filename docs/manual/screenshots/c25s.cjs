@@ -1,4 +1,4 @@
-/* Studio side of c24: Blog tab (news slider and News page buttons, Featured), the Blog posts section settings. */
+/* Studio side of c25: Blog tab (news slider and News page buttons, Featured), the Blog posts section settings. */
 const {snap,base,open,top}=require('./shot.cjs');
 const {DB}=require('./mock.cjs'); const fs=require('fs');
 const c=JSON.parse(fs.readFileSync(process.env.CFG||'news-demo.json','utf8'));
