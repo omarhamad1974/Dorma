@@ -719,7 +719,7 @@ bullets([
   "<b>Section titles</b>: the title of every other section. <b>Font</b>, <b>Size</b>, <b>Weight</b> and <b>Colour</b>. The weight and colour also apply to card and modal titles.",
   "<b>Icon by a title</b>: for the icon a section or carousel slide shows by its title. <b>Size compared with the title</b> (1 = as tall as the title, 0.5 = half), <b>Position</b> (Before, After, Above or Below the title), <b>Colour</b> (empty = the Icons colour), and under Advanced the <b>Size on phones</b>.",
   "<b>A carousel or one slide</b> can use its own title font, size and weight: <b>Content → Carousels → Colours, title and filter for this carousel → Custom</b> (a slide: <b>This slide's colours, title and filter</b>).",
-  "<b>Arabic titles</b>: <b>Always on the right</b> (the default) puts every Arabic title, card, list, pop-up and presentation title on the right, also in sections set to centre or end, and also when the title starts with an English word or a number. <b>Follow each section's alignment</b> lets centred sections centre their Arabic titles again.",
+  "<b>Arabic titles</b>: <b>Always on the right</b> (the default) puts every Arabic title, card, list, pop-up and presentation title on the right, also in sections set to centre or end, and also when the title starts with an English word or a number. <b>Follow the section</b> lets centred sections centre their Arabic titles again.",
   "<b>A section</b> can use its own title font, weight, size and colour: <b>More options → Look → Custom</b>. Its icon's size, position and colour are under <b>Icon, text, logo and button</b>; left empty, they follow these global settings.",
 ])
 fig("116-site-icon-below", "On the site: a section title with its icon below it, in Semibold.", w=80)

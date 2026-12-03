@@ -317,7 +317,7 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Section titles**: **Font**, **Size**, **Weight** and **Colour** for the title of every other section. The weight and colour also apply to card and modal titles.
 - **Icon by a title** (the icon a section or a carousel slide shows by its title): **Size compared with the title** (1 = as tall as the title), **Position** (Before, After, Above or Below the title), **Colour** (empty = the Icons colour), and under Advanced **Size on phones**.
 - **A carousel or one slide** can use its own title font, size and weight: Content → Carousels → **Colours, title and filter for this carousel** → Custom (a slide: **This slide's colours, title and filter**). Order: slide → carousel → global.
-- **Arabic titles**: **Always on the right** (the default) puts every Arabic title, card, list, pop-up and presentation title on the right, also in sections set to centre or end, and also when it starts with an English word or a number. **Follow each section's alignment** lets centred sections centre their Arabic titles again.
+- **Arabic titles**: **Always on the right** (the default) puts every Arabic title, card, list, pop-up and presentation title on the right, also in sections set to centre or end, and also when it starts with an English word or a number. **Follow the section** lets centred sections centre their Arabic titles again.
 - **A section** can use its own title font, weight, size and colour (More options → Look → Custom) and its own icon size, position and colour (Icon, text, logo and button). Empty follows the global settings.
 
 ### Captions (Design → Global style → Captions)
