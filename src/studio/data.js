@@ -2,6 +2,7 @@ import { FLOWS, MODALS, PAGES, POSTS, SITE_MAP } from './content';
 import { LOGO_DEFAULTS } from './logos';
 import { kitDefaults } from './proposals';
 import { setSectionBlanks } from './blocks';
+import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
    template the studio falls back to before anything has been saved. */
@@ -334,7 +335,12 @@ const SECTION_TYPES = {
   contact: { label:"Contact form (messages go to Studio → Inbox)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],["hint","area","Note under the form (optional)",{wide:true}]] },
   catalog: { label:"Catalog (items with filters and quote requests)", fields:[["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],["filters","strings","Filter names, one per line (1: item type, 2: package type, 3: price range)",{wide:true}],
     ["items","list","Catalog items",{ itemName:"catalog item", title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Description",{wide:true}],["itemType","text","Item type"],["packageType","text","Package type"],["price","text","Price range"],["media","media","Image",{wide:true}],...ITEM_ICON,...ITEM_HIDE("Hide the type and price line")], blank:()=>({title:"New item",text:"",itemType:"",packageType:"",price:"",media:"m-nebula"}) }]] },
-  blog: { label:"Blog posts", fields:[["title","text","Heading",{wide:true}],["category","category","Only this category",{allowAll:true}],["show","select","Show",{options:[["all","News and articles"],["news","News only"],["article","Articles only"]]}],["limit","number","Most posts to show"],["filters","toggle","Show category filters as a flow"],["style","select","Style",{options:[["grid","Cards"],["list","List"]]}]] },
+  blog: { label:"Blog posts", fields:[["title","text","Heading",{wide:true}],["category","category","Only this category",{allowAll:true}],["show","select","Show",{options:[["all","News and articles"],["news","News only"],["article","Articles only"]]}],["limit","number","Most posts to show",{hint:"Slider: how many stories it moves through (default 5). News page: empty or 0 shows every post."}],["style","select","Style",{options:NEWS_STYLES,hint:"Slider: one story at a time with an effect, made for the Home page. News page: the featured story with the latest beside it, then a row per category and the earlier posts."}],["filters","toggle","Show category filters as a flow",{hint:"Cards and News page."}],
+    ["pick","select","Slider: which stories",{options:[["newest","Newest"],["featuredFirst","Posts marked Featured first, then newest"],["featured","Only posts marked Featured"]],hint:"Mark a post as Featured in Content → Blog."}],
+    ["effect","select","Slider: effect between stories",{options:SLIDER_EFFECTS}],["duration","number","Slider: seconds on each story",{min:2,step:.5,placeholder:"6"}],["autoplay","toggle","Slider: move on by itself",{hint:"Off: visitors use the arrows, the story titles or swipe. It also pauses while the mouse is over it."}],
+    ["speed","number","Slider: effect length in seconds",{adv:true,min:.3,max:3,step:.1,placeholder:"1.1"}],["height","select","Slider: height",{adv:true,options:[["s","Short"],["m","Medium"],["l","Tall"]]}],["arrows","toggle","Slider: arrows and pause button",{adv:true}],["thumbs","toggle","Slider: story titles along the bottom",{adv:true}],["excerpt","toggle","Slider: show each story's summary",{adv:true}],["seeAll","toggle","Slider: See all button (goes to the News page)",{adv:true}],
+    ["latest","number","News page: stories in the Latest column",{adv:true,min:0,max:8,step:1,placeholder:"4"}],["byCategory","toggle","News page: a row per category",{adv:true,hint:"Off: after the featured story and the Latest column, the other posts show as one list."}],["perCategory","number","News page: stories in each category row",{adv:true,min:1,max:6,step:1,placeholder:"3"}],
+    ["related","number","Article pages: related posts at the end",{adv:true,min:0,max:6,step:1,placeholder:"3",hint:"Same category first, then shared tags. Set on the News page's section. 0 hides them."}],["count","toggle","Show the number of posts",{adv:true}]] },
   article: { label:"Text article", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["body","prose","Text",{wide:true}]] },
   /* ---- reusable block types (rendered by blocksite.js) ---- */
   gallery: { label:"Photo grid (filters, click to enlarge)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
@@ -392,7 +398,7 @@ const SECTION_BLANK = {
   quote:()=>({anchor:"quote",form:"quote",eyebrow:"Request a Quote",title:"Request a Quote",text:"",service:"",hint:""}),
   contact:()=>({anchor:"contact",eyebrow:T2("Contact","تواصل معنا"),title:T2("Send us a message","أرسل لنا رسالة"),text:T2("",""),hint:T2("","")}),
   catalog:()=>({anchor:"catalog",title:"Catalog",text:"",filters:["Item Type","Package Type","Price Range"],items:[]}),
-  blog:()=>({title:"Latest posts",category:"",show:"all",limit:12,filters:true,style:"grid"}),
+  blog:()=>({title:"Latest posts",category:"",show:"all",limit:12,filters:true,style:"grid",...NEWS_BLANK}),
   article:()=>({num:"",eyebrow:"",title:"",body:"Write here. Leave an empty line between paragraphs."}),
   gallery:()=>({eyebrow:"",title:"Our work",text:"",source:"library",categories:[],onlyTag:"",limit:0,photos:[],filterBy:"category",allLabel:T2("All","الكل"),layout:"grid",cols:4,phoneCols:2,ratio:"1/1",gap:12,captions:"hover",lightbox:true,count:false}),
   cards:()=>({eyebrow:"",title:"What we offer",text:"",cols:3,style:"boxed",ratio:"4/3",align:"start",filters:false,items:[]}),
@@ -420,7 +426,14 @@ function normalize(c){
   migrateContent(out,c);
   migrateMedia(out);
   migrateLogos(out,c);
+  migrateNews(out);
   return out;
+}
+/* Blog posts sections saved before the slider and News page styles get their settings (news.js NEWS_BLANK). */
+function migrateNews(cfg){
+  const fill=s=>{ if (s&&typeof s==="object"&&s.type==="blog") Object.keys(NEWS_BLANK).forEach(k=>{ if (s[k]===undefined) s[k]=NEWS_BLANK[k]; }); };
+  (cfg.pages||[]).forEach(p=>p&&(p.sections||[]).forEach(fill));
+  (cfg.blocks||[]).forEach(b=>b&&fill(b.section));
 }
 /* ================= LOGO =================
    Fills in missing logo settings. The first time a saved site meets the Logo tab, its older settings move in:

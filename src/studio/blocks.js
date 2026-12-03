@@ -22,7 +22,7 @@ const P = (v) => (v && typeof v === "object" ? v.en || v.ar || "" : String(v ?? 
 
 /** Groups shown in the template gallery and the Blocks list. */
 export const BLOCK_GROUPS = [
-  ["photos", "Photos"], ["services", "Services"], ["video", "Video"], ["cards", "Cards and lists"], ["text", "Text and pictures"], ["questions", "Questions"],
+  ["photos", "Photos"], ["services", "Services"], ["news", "News"], ["video", "Video"], ["cards", "Cards and lists"], ["text", "Text and pictures"], ["questions", "Questions"],
   ["people", "People and clients"], ["numbers", "Numbers and steps"], ["action", "Calls to action"], ["mine", "Saved from pages"]
 ];
 export const groupName = (id) => (BLOCK_GROUPS.find((g) => g[0] === id) || [id, "Other"])[1];
@@ -83,6 +83,14 @@ export const TEMPLATES = [
     make: () => ({ layout: "cards", groups: DORMA_SERVICES() }) },
   { id: "services-tiles", group: "services", type: "services", label: "Services: one big tile per group", hint: "A tall picture tile per group with its services listed; the tile opens the group's More.",
     make: () => ({ layout: "tiles", showPics: true, showText: false, groups: DORMA_SERVICES() }) },
+  { id: "news-slider", group: "news", type: "blog", label: "News slider (for the Home page)", hint: "One story at a time with a big picture and an effect between stories. Moves on by itself, swipes on phones.",
+    make: () => ({ title: T2("Latest news", "آخر الأخبار"), style: "slider", limit: 5, filters: false, effect: "fade" }) },
+  { id: "news-slider-featured", group: "news", type: "blog", label: "Featured stories slider", hint: "Only the posts you mark Featured, with a wipe between them.",
+    make: () => ({ title: T2("Featured", "مميز"), style: "slider", pick: "featured", limit: 6, filters: false, effect: "wipe", height: "s" }) },
+  { id: "news-page", group: "news", type: "blog", label: "News page layout", hint: "The featured story with the latest beside it, then a row per category, then the earlier posts.",
+    make: () => ({ title: T2("News & Insights", "الأخبار والمقالات"), style: "magazine", limit: 0, filters: true }) },
+  { id: "news-cards", group: "news", type: "blog", label: "Latest three posts as cards", hint: "Three cards, newest first. Good under a service or on the About page.",
+    make: () => ({ title: T2("Latest posts", "أحدث المقالات"), style: "grid", limit: 3, filters: false }) },
   { id: "faq", group: "questions", type: "faq", label: "Questions and answers", hint: "Click a question to open its answer. Search engines can show them as rich results.",
     make: () => ({ items: [q("What do you offer?", "Write the answer here."), q("How long does it take?", "Write the answer here."), q("How do I ask for a quote?", "Write the answer here.")] }) },
   { id: "faq-2col", group: "questions", type: "faq", label: "Questions in two columns, with search", hint: "For a longer list.",
@@ -199,6 +207,7 @@ export const PAGE_STARTERS = [
   { id: "landing", label: "Landing page (hero, image and text twice, testimonials, call to action)", parts: ["image-left", "image-right", "quotes", "cta"] },
   { id: "eventpage", label: "Event page (hero, picture and text, steps, photo mosaic, call to action)", parts: ["image-big", "steps-cards", "gallery-mosaic", "cta"] },
   { id: "contactpage", label: "Contact page (hero, picture and text, questions, contact form)", parts: ["image-right", "faq", "contact"] },
+  { id: "newspage", label: "News page (hero, news page layout, call to action)", parts: ["news-page", "cta"] },
   { id: "teampage", label: "Team page (hero, team, numbers, testimonials)", parts: ["team", "stats", "quotes"] }
 ];
 /** The sections of a page starter, after its hero. "@quote" is the quote request form. */

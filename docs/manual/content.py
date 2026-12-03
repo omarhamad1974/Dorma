@@ -665,6 +665,38 @@ bullets([
   "Times are in your computer's time zone. <b>Preview draft</b> shows scheduled posts as if their time had come.",
 ])
 warn("A scheduled post is already in the published site data, so a technical person could find it early. Don't schedule anything secret.")
+sec("News slider and News page")
+p("A <b>Blog posts</b> section has four styles (Pages → the section → <b>Style</b>): <b>Cards</b>, <b>List</b>, <b>Slider with effects</b> (made for the Home page) and <b>News page</b> (the featured story with the latest beside it, then a row per category).")
+fig("p-news-slider", "The news slider on the Home page: one story at a time, its category and date, the title, the summary and a glowing Read the story button. The story titles along the bottom jump to a story; the thin line at the top shows the time left.", w=95)
+fig("p-news-buttons", "Content → Blog: two buttons set both up in one press each.", ["<b>Add a news slider to Home</b>: puts a slider on the home page. A section there labelled <i>news</i> is hidden (not deleted) and the slider takes its place and heading.", "<b>Use the News page layout</b> on the page that lists your posts."])
+steps([
+  "Open <b>Content → Blog</b> and press <b>Add a news slider to Home</b>.",
+  "Press <b>Use the News page layout on News</b>.",
+  "Optional: open a post and switch on <b>Featured</b> to make it the big story on the News page.",
+  "Press <b>Publish</b>.",
+])
+fig("p-news-settings", "The settings of a Blog posts section (Pages → the page → Blog posts). Everything that starts with <i>Slider:</i> is for the Slider style; <i>News page:</i> for the News page style.", [
+  "<b>Style</b>: Cards, List, Slider with effects or News page.",
+  "<b>Slider: which stories</b>: newest, Featured first, or only Featured. <b>Most posts to show</b> sets how many (5 if empty).",
+  "<b>Slider: effect between stories</b>: fade with slow zoom, slide across, zoom through, wipe reveal, blinds, or mix (a different one each time).",
+  "<b>Slider: seconds on each story</b> and <b>Move on by itself</b>. It also stops while the mouse is over it, and visitors can pause it.",
+])
+bullets([
+  "<b>Advanced</b> (in the same box): effect length, height (short, medium, tall), arrows and pause button, story titles along the bottom, the summary, the <b>See all</b> button (goes to the News page).",
+  "On phones visitors swipe between stories. In Arabic everything mirrors: the text sits on the right and the swipe and arrows go the other way.",
+  "People who ask their device for less motion get a plain fade and no automatic moving.",
+])
+fig("p-news-slider-ar", "The same slider on a phone, in Arabic.", w=40)
+fig("p-news-page-top", "The News page layout: the featured story (the newest post marked Featured, or simply the newest) with the Latest column beside it.", w=95)
+fig("p-news-page-rows", "Below it: the category buttons (as a flow) and a row per category, so related posts sit together. Posts that don't fit a row show as a short list of earlier posts.", w=80)
+fig("p-news-featured", "A post's Featured switch (Content → Blog → the post).")
+bullets([
+  "<b>News page: stories in the Latest column</b> (4), <b>a row per category</b> (on) and <b>stories in each category row</b> (3) are under Advanced. Every post appears once on the page.",
+  "<b>Most posts to show</b>: empty or 0 shows every post on the News page.",
+  "On phones the Latest column goes under the featured story and each category row slides sideways.",
+])
+fig("p-news-related", "The end of every article: related posts (same category first, then shared tags) and the previous and next story.", w=90)
+tip("<b>Article pages: related posts at the end</b> (Advanced, on the News page's section) sets how many related posts show; 0 hides them. The ＋ gallery has a <b>News</b> group with these sections ready to add anywhere: News slider, Featured stories slider, News page layout and Latest three posts as cards, plus a <b>News page</b> page starter.")
 sec("Import from a file")
 where("Content → Import (and the Import buttons on each tab)")
 fig("19-import", "Import: pick a template, fill it in, bring it in.")

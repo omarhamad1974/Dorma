@@ -192,6 +192,15 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 - **Plan a social post for that day** adds the post to Social → Calendar on the day it goes live, for each switched-on platform.
 - Good to know: a scheduled post is already in the published site data, so a technical person could find it early. Don't schedule anything secret. **Preview draft** shows scheduled posts as if their time had come.
 
+### News slider and News page (Content → Blog, Pages → Blog posts section)
+- A **Blog posts** section has four styles (**Style**): **Cards**, **List**, **Slider with effects** (made for the Home page) and **News page** (the featured story with the latest beside it, then a row per category, then the earlier posts).
+- **Quick setup:** Content → Blog → **Add a news slider to Home** (a section on Home labelled *news* is hidden, not deleted, and the slider takes its place and heading) and **Use the News page layout on News**. Then Publish.
+- **Featured:** switch it on in a post to make it the big story on the News page. A slider can show the newest posts, **Featured first**, or **only Featured** (Slider: which stories).
+- **Slider settings:** how many stories (Most posts to show, 5 if empty), the effect between stories (fade with slow zoom, slide across, zoom through, wipe reveal, blinds, or mix), seconds on each story, and **Move on by itself**. Advanced: effect length, height, arrows and pause button, story titles along the bottom, the summary, the **See all** button. It stops while the mouse is over it; on phones visitors swipe; Arabic mirrors everything; visitors who ask for less motion get a plain fade and no automatic moving.
+- **News page settings (Advanced):** stories in the Latest column (4), a row per category (on), stories in each category row (3). Every post shows once. Most posts to show empty or 0 shows every post. On phones the Latest column goes under the featured story and the category rows slide sideways.
+- **Article pages:** every post ends with related posts (same category first, then shared tags) and the previous and next story. **Article pages: related posts at the end** (Advanced, on the News page's section) sets how many; 0 hides them.
+- **＋ gallery → News:** News slider, Featured stories slider, News page layout, Latest three posts as cards; and a **News page** page starter.
+
 ### Clients and leads (Clients → Clients and leads)
 One list of the people you work with (**clients**) and the people you may work with (**leads**). Nothing here is ever on the public site.
 - **New client** or **New lead**, then the **name in English and Arabic**, **status** (Active, In talks, Paused, Past), the **logo** from the Library with its background, and how they found you.
