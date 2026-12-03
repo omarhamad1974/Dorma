@@ -8,13 +8,14 @@ const {open,TRD,LOG}=require('./mock.cjs');
  const pickPage=async(t)=>{ await p.click('.md-dd .md-head'); await p.waitForTimeout(300); await p.keyboard.type(t); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(800); };
  await pickPage('Agency');
  await T('clear arabic',async()=>{
-  const pairs=await p.evaluate(async()=>{ const {Store}=await import('/src/studio/store.ts'); const pg=Store.draft.pages.find(x=>/agency/i.test(JSON.stringify(x.title)));
+  const pairs=await p.evaluate(async()=>{ const {Store}=await import('/src/studio/store.ts'); const pg=Store.draft.pages.find(x=>x.id==='agency');
     const out={}; const walk=v=>{ if(Array.isArray(v)){ v.forEach(walk); return; } if(v&&typeof v==='object'){ const ks=Object.keys(v);
       if(ks.length&&ks.every(k=>k==='en'||k==='ar')){ const en=Array.isArray(v.en)?v.en.join('\n'):v.en, ar=Array.isArray(v.ar)?v.ar.join('\n'):v.ar; if(en&&ar){ out[en]=ar; v.ar=Array.isArray(v.ar)?[]:''; } return; }
       ks.forEach(k=>{ if(k!=='title'||v!==pg) walk(v[k]); }); } };
     walk(pg.sections); return out; });
   Object.assign(TRD,pairs); console.log('pairs',Object.keys(pairs).length);
-  await pickPage('Agency');
+  await p.evaluate(async()=>{ const {openPanel}=await import('/src/studio/admin.js'); openPanel('pages'); }); await p.waitForTimeout(900);
+  console.log('page now:',(await p.locator('.md-dd .md-head').innerText()).split('\n')[0]);
  });
  const cardSel='.card-a:has(.pw)';
  await T('card',async()=>{
@@ -37,7 +38,6 @@ const {open,TRD,LOG}=require('./mock.cjs');
   await top(p,p.locator(cardSel),290);
   await p.locator('.pw-tr .btn.primary').click();
   await p.waitForTimeout(1500);
-  await snap(p,'152-arabic-running',{el:cardSel,pad:10,maxH:600});
   await p.waitForSelector('.pw-sum',{timeout:90000}); await p.waitForTimeout(800);
   console.log('sent boxes',LOG.length,'summary:',await p.locator('.pw-sum').innerText());
   await p.locator('.pw-list summary',{hasText:'What was filled'}).click(); await p.waitForTimeout(300);
