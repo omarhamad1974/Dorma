@@ -26,6 +26,8 @@ import { typePicker, kindOf, registerLists } from './typepick';
 import { panelOutline, OIC } from './outline';
 import { panelConnections } from './connpanel';
 import { mountLivePreview } from './livepreview';
+import { applyStudioLook, stepItem } from './studiolook';
+import './studiolook.css';
 import { applyStudioText, comfortTools, mountComfort, closePop, revealEl, pager, pageInfo, advOn, advSummary } from './comfort';
 import { aiButton, aiEnabled, panelAI, panelArchive, toText, fromText } from './ai';
 import { DESCRIBE_KEYS } from './aitext';
@@ -212,6 +214,7 @@ function openPanel(k){
   if (!tabOk(k)) k=firstTab();
   if (cpClose) cpClose(); stopPreviews(); Admin.panel=k; Admin.refresh=null; const G=groupOf(k); lastSub[G[0]]=k;
   $$(".adm-side button[data-g],.adm-mobile-nav button[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g===G[0]));
+  applyStudioLook($(".adm"),G[0]); // area colour and list style (studiolook.js)
   closePop();
   const sub=$("#admSub"); if (sub){ sub.textContent="";
     const tabs=h("span",{class:"tabs",role:"tablist"}); sub.append(tabs);
@@ -605,31 +608,45 @@ const LIST_PAGE=12, MD={};
 const textOf=x=>x==null?"":typeof x==="object"&&x.nodeType?x.textContent:plain(x);
 function masterDetail(body,{items,selKey,label,kind,onAdd,addLabel,detail}){
   const st=MD[selKey]=MD[selKey]||{page:0,q:"",all:false};
-  const list=h("div",{class:"list md-list",role:"list"}), det=h("div",{style:"display:flex;flex-direction:column;gap:20px;min-width:0"});
-  const head=h("button",{class:"md-head",type:"button","aria-expanded":"false"}), rows=h("div",{class:"md-rows"}), pg=h("div",{class:"md-pager"}), addSlot=h("div",{class:"md-add"});
+  /* The list is a dropdown (studiolook.js): one row with the item being edited, ‹ › to step through, and the list opens below it.
+     With "List on the left" chosen (wide screens only) it shows as before, beside the editor. */
+  const list=h("div",{class:"list md-list md-dd",role:"list"}), det=h("div",{class:"md-det",style:"display:flex;flex-direction:column;gap:20px;min-width:0"});
+  const head=h("button",{class:"md-head",type:"button","aria-expanded":"false","aria-haspopup":"listbox",title:"Choose another one"}), rows=h("div",{class:"md-rows"}), pg=h("div",{class:"md-pager"}), addSlot=h("div",{class:"md-add"});
   const find=h("input",{type:"search",class:"md-find",placeholder:"Filter this list…","aria-label":"Filter this list",value:st.q});
+  const drop=h("div",{class:"md-drop"},find,rows,pg,addSlot);
+  const stepBtn=(dir,lbl)=>h("button",{type:"button",class:"md-step",title:lbl,"aria-label":lbl,html:dir<0?"&#8249;":"&#8250;",onclick:()=>{ const n=stepItem(shown().map(x=>x.id),Admin.sel[selKey],dir); if (n!=null) choose(n); }});
+  const prev=stepBtn(-1,"Previous"), next=stepBtn(1,"Next");
   find.addEventListener("input",()=>{ st.q=find.value; st.page=0; drawList(); });
-  head.addEventListener("click",()=>{ const o=!list.classList.contains("open"); list.classList.toggle("open",o); head.setAttribute("aria-expanded",String(o)); if (o&&!find.hidden) find.focus({preventScroll:true}); });
-  list.append(head,find,rows,pg,addSlot);
+  const setOpen=o=>{ list.classList.toggle("open",o); head.setAttribute("aria-expanded",String(o));
+    if (o) requestAnimationFrame(()=>{ if (!find.hidden) find.focus({preventScroll:true}); else (rows.querySelector(".li.on")||rows.querySelector(".li"))?.focus({preventScroll:true}); }); };
+  list._close=()=>setOpen(false);
+  head.addEventListener("click",()=>setOpen(!list.classList.contains("open")));
+  find.addEventListener("keydown",e=>{ if (e.key==="Enter"){ const f=rows.querySelector(".li"); if (f){ e.preventDefault(); f.click(); } } });
+  list.append(head,prev,next,drop);
+  const cols=h("div",{class:"cols md-cols"},list,det);
   const shown=()=>{ const q=st.q.trim().toLowerCase(); return q?items().filter(x=>(textOf(label(x))+" "+(kind?textOf(kind(x)):"")).toLowerCase().includes(q)):items(); };
+  const choose=id=>{ Admin.sel[selKey]=id; setOpen(false); draw();
+    /* coming back up to the editor's top when the choice was made from far down the page */
+    const top=cols.getBoundingClientRect().top; if (top<0) scrollTo({top:scrollY+top-parseFloat(getComputedStyle(cols).getPropertyValue("--adm-stick")||0)-8}); };
   /* Editing a name only redraws the list on the left. The detail is built once per selection,
      so a text box being typed in is never replaced (that is what used to drop the focus). */
   const drawList=()=>{ rows.textContent=""; pg.textContent=""; addSlot.textContent="";
     const all=items(), sh=shown(), I=pageInfo(sh.length,LIST_PAGE,st.page); st.page=I.page;
     find.hidden=all.length<=8&&!st.q;
     const cur=all.find(x=>x.id===Admin.sel[selKey]);
-    head.textContent=""; head.append(h("span",{class:"md-cur",text:cur?textOf(label(cur)):"Choose…"}),h("small",{text:all.length+(all.length===1?" item":" items")}),h("i",{"aria-hidden":"true"}));
-    (st.all?sh:sh.slice(I.start,I.end)).forEach(x=>rows.append(h("button",{class:"li"+(x.id===Admin.sel[selKey]?" on":""),type:"button",onclick:()=>{ Admin.sel[selKey]=x.id; list.classList.remove("open"); head.setAttribute("aria-expanded","false"); draw(); }},label(x),kind?h("small",{text:kind(x)}):null)));
+    head.textContent=""; head.append(h("span",{class:"md-cur",text:cur?textOf(label(cur)):"Choose…"}),cur&&kind&&textOf(kind(cur))!==textOf(label(cur))?h("span",{class:"md-kind",text:textOf(kind(cur))}):null,h("small",{title:"Where this one is in the list",text:cur?(all.indexOf(cur)+1)+" of "+all.length:all.length+(all.length===1?" item":" items")}),h("i",{"aria-hidden":"true"}));
+    prev.disabled=next.disabled=all.length<2;
+    (st.all?sh:sh.slice(I.start,I.end)).forEach(x=>rows.append(h("button",{class:"li"+(x.id===Admin.sel[selKey]?" on":""),type:"button","aria-current":x.id===Admin.sel[selKey]?"true":null,onclick:()=>choose(x.id)},label(x),kind?h("small",{text:kind(x)}):null)));
     if (!sh.length) rows.append(h("p",{class:"md-none",text:"Nothing matches “"+st.q+"”."}));
     const p=pager({total:sh.length,size:LIST_PAGE,page:st.page,all:st.all,compact:true,noun:"items",onPage:n=>{ st.page=n; drawList(); },onAll:v=>{ st.all=v; drawList(); }}); if (p) pg.append(p);
-    if (onAdd) addSlot.append(h("button",{class:"btn sm",type:"button",style:"margin-top:6px",html:IC.plus+esc(addLabel),onclick:()=>{ const n=onAdd(); Admin.sel[selKey]=n.id; st.q=""; find.value=""; touch(); draw(); }}));
+    if (onAdd) addSlot.append(h("button",{class:"btn sm",type:"button",style:"margin-top:6px",html:IC.plus+esc(addLabel),onclick:()=>{ const n=onAdd(); st.q=""; find.value=""; touch(); choose(n.id); }}));
   };
   const draw=()=>{
     if (!items().some(x=>x.id===Admin.sel[selKey])) Admin.sel[selKey]=items()[0]?.id;
     const i=shown().findIndex(x=>x.id===Admin.sel[selKey]); if (i>=0) st.page=Math.floor(i/LIST_PAGE); // keep the item being edited in view
     drawList(); det.textContent=""; const cur=items().find(x=>x.id===Admin.sel[selKey]); if (cur) det.append(...[].concat(detail(cur,drawList)).filter(Boolean));
   };
-  body.append(h("div",{class:"cols"},list,det)); draw(); return draw;
+  body.append(cols); draw(); return draw;
 }
 function idOk(v,list,self){ return /^[a-z][a-z0-9-]{1,30}$/.test(v) && !["admin","settings","sidebar","customize","upgrade","downloads"].includes(v) && !list.some(x=>x!==self&&x.id===v); }
 

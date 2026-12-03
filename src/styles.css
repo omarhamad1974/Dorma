@@ -1568,7 +1568,6 @@ html.menu-open{overflow:hidden}
 .adm .sub-list>.sub-item:not(.closed)>.sub-head{border-bottom:1px solid var(--faint)}
 
 /* lists on the left: filter, alternate rows, pager; on a phone they fold into one row */
-.adm .md-list .md-head{display:none}
 .adm .md-find{width:100%;padding:7px 9px;margin-bottom:4px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font:inherit;font-size:.84rem;color-scheme:inherit}
 .adm .md-find:focus{outline:none;border-color:var(--accent)}
 .adm .md-rows{display:flex;flex-direction:column;gap:2px}
@@ -1576,15 +1575,7 @@ html.menu-open{overflow:hidden}
 .adm .md-rows .li:nth-child(even):not(.on):hover{background:var(--glass)}
 .adm .md-none{margin:6px;font-size:.82rem;color:var(--muted)}
 @media (min-width:901px){ .cols{grid-template-columns:clamp(240px,15rem,38%) minmax(0,1fr)} .cols .list{top:calc(var(--adm-stick) + 10px);max-height:calc(100vh - var(--adm-stick) - 20px)} }
-@media (max-width:900px){
-  .adm .md-list .md-head{display:flex;align-items:center;gap:10px;width:100%;padding:6px 6px;border:0;background:none;color:var(--fg);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
-  .adm .md-head .md-cur{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-  .adm .md-head small{font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-  .adm .md-head i{width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s;margin-right:4px}
-  .adm .md-list.open .md-head i{transform:rotate(-135deg) translateY(-2px)}
-  .adm .md-list.open .md-head{border-bottom:1px solid var(--faint);margin-bottom:6px;padding-bottom:10px}
-  .adm .md-list:not(.open)>:not(.md-head){display:none !important}
-}
+/* on a phone, and on wide screens unless "List on the left" is chosen, the list is a dropdown: see studio/studiolook.css */
 
 /* pager */
 .adm .pager{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px}

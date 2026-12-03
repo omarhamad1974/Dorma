@@ -85,8 +85,17 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **Text size:** **A−** and **A+** make all studio text smaller or bigger, from 90% up to 200%. Tap **Aa** to pick a size from the list. It is saved on this browser only.
 - **Colour bands:** groups alternate in tone and have a coloured edge (Dorma blue, yellow, magenta, cyan) so you can tell where one ends. Items inside a group alternate too, and the item you have open has a highlighted border.
 - **Titles stay in view:** while you scroll through a long group, its title stays at the top of the screen (on computers).
-- **Long lists page:** the lists on the left (pages, carousels, flows, modals, blog posts) show 12 at a time with a filter box once there are more than 8. The Library shows 48 pictures per page. **Show all** shows the whole list again.
-- **On a phone** the list on the left folds into one row with the item you are editing; tap it to choose another. The toolbar shows Find and Aa (Open all and Close all are inside Find).
+- **Long lists page:** the lists of pages, carousels, flows, modals, blocks and blog posts show 12 at a time when opened, with a filter box once there are more than 8. The Library shows 48 pictures per page. **Show all** shows the whole list again.
+- **On a phone** the toolbar shows Find and Aa (Open all and Close all are inside Find).
+
+### Dropdown lists and area colours
+
+- **Lists are a dropdown.** The lists of pages, carousels, blog posts, blocks, flows, modals, clients and presentations sit in one row above the editor, so the editor gets the full width and you never scroll past a long list. The row shows the item you are editing, its kind and where it is in the list (*3 of 20*).
+- **Click the row** to open the list. Type to filter it, press **Enter** to open the first match or the **arrow keys** to move down the list. **Esc** or a click anywhere else closes it. **＋ New page** (New flow, New modal…) is at the bottom of the open list.
+- **‹ ›** next to the row step to the previous or next item without opening the list.
+- Everything else works as before: reorder, hide, duplicate and delete sections, Find, folding groups and the drag dots. On a phone it is the same row, and the list opens over the editor.
+- **A colour for each area.** A stripe along the top of the studio, the open sub-tab, the group edges and the dropdown show which area you are in: Outline slate, Content blue, Clients teal, Inbox orange, Design violet, Blocks, flows and modals green, Library yellow, Social pink, Site care cyan, Team bronze. Each area's icon in the side menu (and in the phone's bottom bar) has its colour too. It works in the light and the dark studio.
+- **Your choice:** tap **Aa** in the toolbar. Under *Lists of pages, modals, flows, blocks…* pick **Dropdown** or **List on the left** (the old list beside the editor, on computer screens; phones always use the dropdown). Under *Colour for each studio area* pick **On** or **Off** (one accent colour everywhere). Both are saved on this browser only.
 
 
 ---
