@@ -290,7 +290,7 @@ where("Content → Pages → a Division section (the service lists) → open an 
 fig("p-svc-item", "A linked item (one service) with its picture, place, size and colour filter.", w=80)
 steps([
   "Open the item and go to <b>Picture (optional)</b>. Press <b>Change from library</b> and pick a picture.",
-  "Choose the <b>Picture place</b>: After the text (beside it), Before the text, Under the text, or Behind the whole item (as a background).",
+  "Choose the <b>Picture place</b>: <b>Under the title</b> (the default: the picture sits between the service's name and its short line), After the text (beside it), Before the text, Under the text, or Behind the whole item (as a background).",
   "Set the <b>Picture size in px</b> (its width, or the item's height when it is behind), and a size for phones.",
 ])
 bullets([
@@ -300,6 +300,11 @@ bullets([
   "The Division section sets the default place, size, phone size and shade for all its items; the site-wide defaults are in <b>Design → Global style → Headings, icons and cards</b>.",
 ])
 fig("p-svc-site", "Service pictures on the site.", w=90)
+p("Every service in the Agency, Print & Production and Production lists has its own icon by its name and a picture under its name, and opens its own page (the service page with its sub-services and a quote form). Change any of them by opening the service in its list: <b>Icon by the title</b>, <b>Picture (optional)</b> and <b>Action</b> (Open a page → the service page).")
+fig("p-svc-title", "Services with an icon and a picture under the title (English and Arabic).", w=95)
+table([["Creative & Design","Idea"],["Photography, Video & Music","Camera"],["Digital Marketing & Social Media","Marketing (new)"],["Websites & Mobile Apps","Screen"],["Event & Activation Logistics, Events Management","Events (new)"],
+  ["Printing & Finishing","Print"],["Giveaways","Gift"],["Packaging","Packaging"],["Signage & Displays","Signage"],["In-Store Branding","Store"],["Booth Production","Booth"],["Custom Fabrication","Fabrication"],["Event & Activation Accessories","Roll-up stand (new)"],["Production (category)","Production (new)"]],
+  head=["Service","Icon"])
 sec("Image and Logo sections")
 bullets([
   "<b>Photo only</b>: one Library picture with a <b>mask</b> (Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob, Frame, fades, Soft oval, Wave, Diagonal stripes, Halftone dots, or <b>Inside a word</b>, where the photo shows through big letters), opacity, height, width, alignment, Fill or Show the whole photo, blur, black and white, slow zoom, movement with the scroll, its own colour filter and an optional caption.",
@@ -739,12 +744,14 @@ where("Design → Global style → Titles and title icons")
 fig("110-titles-card", "One place for carousel titles, section titles and the icon by a title.", [
   "<b>Carousel and hero titles</b>: font, size, weight and colour.",
   "<b>Section titles</b>: font, size, weight and colour.",
-  "<b>Icon by a title</b>: size compared with the title, position and colour."], w=90)
+  "<b>Icon by a title</b>: size compared with the title, position and colour.",
+  "<b>Arabic titles</b>: where Arabic titles start."], w=90)
 bullets([
   "<b>Carousel and hero titles</b>: the big titles on carousel slides and heroes. <b>Font</b> (empty = the Headings font from Colours and type), <b>Size</b> (1 = as designed), <b>Weight</b> (Light to Extra bold; empty = same as section titles) and <b>Colour</b>.",
   "<b>Section titles</b>: the title of every other section. <b>Font</b>, <b>Size</b>, <b>Weight</b> and <b>Colour</b>. The weight and colour also apply to card and modal titles.",
   "<b>Icon by a title</b>: for the icon a section or carousel slide shows by its title. <b>Size compared with the title</b> (1 = as tall as the title, 0.5 = half), <b>Position</b> (Before, After, Above or Below the title), <b>Colour</b> (empty = the Icons colour), and under Advanced the <b>Size on phones</b>.",
   "<b>A carousel or one slide</b> can use its own title font, size and weight: <b>Content → Carousels → Colours, title and filter for this carousel → Custom</b> (a slide: <b>This slide's colours, title and filter</b>).",
+  "<b>Arabic titles</b>: <b>Always on the right</b> (the default) puts every Arabic title, card, list, pop-up and presentation title on the right, also in sections set to centre or end, and also when the title starts with an English word or a number. <b>Follow the section</b> lets centred sections centre their Arabic titles again.",
   "<b>A section</b> can use its own title font, weight, size and colour: <b>More options → Look → Custom</b>. Its icon's size, position and colour are under <b>Icon, text, logo and button</b>; left empty, they follow these global settings.",
 ])
 fig("116-site-icon-below", "On the site: a section title with its icon below it, in Semibold.", w=80)
@@ -811,6 +818,7 @@ bullets([
   "When Arabic is on, every text box in the studio shows <b>English and Arabic side by side</b>. The Arabic box is right-to-left.",
   "A language left empty shows the other language's text.",
   "Arabic pages are laid out right to left; things set to \"before\" (for example an icon) go on the right.",
+  "Arabic titles always start on the right, everywhere on the site, in pop-ups, on the ready-made pages and in presentations (<b>Design → Global style → Titles and title icons → Arabic titles</b>).",
   "Numbering (01, 02, counters, steps and badges) is off by default; switch it on here if you want it.",
   "<b>Site care → Health check → Arabic text</b> lists every text that has no Arabic yet.",
 ])

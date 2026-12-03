@@ -114,7 +114,7 @@ function lightTheme(t){ const L=t.light||{}, ok=hexOk;
     header:{...(t.header||{}),text:"",link:"",accent:"",bg:ok(L.ink)?L.ink:"#f4f6fb"}, mutedOpacity:Math.max(.62,+t.mutedOpacity||.66), lineOpacity:Math.max(.16,+t.lineOpacity||.14)}; }
 function applyTheme(cfg,{mode="dark"}={}){
   const dark=cfg.theme, light=mode==="light", root=document.documentElement;
-  root.classList.toggle("mode-light",light); root.classList.toggle("mode-dark",!light); root.style.colorScheme=light?"light":"dark";
+  root.classList.toggle("mode-light",light); root.classList.toggle("mode-dark",!light); root.classList.toggle("ar-follow",(cfg.theme.type||{}).arTitles==="follow"); root.style.colorScheme=light?"light":"dark";
   /* dark copies for parts that stay dark (heroes, carousels, a header over a hero) */
   { const r=root.style; r.setProperty("--dk-ink",dark.ink); r.setProperty("--dk-panel",dark.panel); r.setProperty("--dk-fg",dark.fg); r.setProperty("--dk-accent",dark.accent);
     r.setProperty("--dk-muted",rgba(dark.fg,dark.mutedOpacity)); r.setProperty("--dk-faint",rgba(dark.fg,dark.lineOpacity)); r.setProperty("--dk-glass",rgba(dark.fg,.05));

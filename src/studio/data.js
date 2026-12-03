@@ -134,7 +134,11 @@ const STARTER = {
     { id:"i-sign", label:"Signage", svg:'<svg viewBox="0 0 24 24"><path d="M12 3v18M5 6h12l2 2.5L17 11H5zM19 13H8l-2 2.5L8 18h11z"/></svg>' },
     { id:"i-store", label:"Store", svg:'<svg viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 4h18l-1.5 6h-15z"/><path d="M9 20v-5h6v5"/></svg>' },
     { id:"i-gear", label:"Fabrication", svg:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>' },
-    { id:"i-pen", label:"Writing", svg:'<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="m14 7 3 3"/></svg>' }
+    { id:"i-pen", label:"Writing", svg:'<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="m14 7 3 3"/></svg>' },
+    { id:"i-megaphone", label:"Marketing", svg:'<svg viewBox="0 0 24 24"><path d="M3 10v4h3l8 5V5L6 10z"/><path d="M6 14l1.5 5h3L9 15.5"/><path d="M18 9a4 4 0 0 1 0 6"/></svg>' },
+    { id:"i-calendar", label:"Events", svg:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9.5 15 2 2 3.5-3.5"/></svg>' },
+    { id:"i-rollup", label:"Roll-up stand", svg:'<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="15" rx="1"/><path d="M10 7h4M10 10h4M5 21h14M12 18v3"/></svg>' },
+    { id:"i-factory", label:"Production", svg:'<svg viewBox="0 0 24 24"><path d="M3 20V10l5 3V10l5 3V10l5 3V4h3v16z"/><path d="M7 17h2M12 17h2"/></svg>' }
   ],
   flows: FLOWS,
   modals: MODALS,
@@ -233,7 +237,7 @@ const OPT = {
   iconPos: [["before","Before the title (left in English)"],["after","After the title (right in English)"],["above","Above the title"],["below","Below the title"]],
   weights: [[300,"Light"],[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"],[800,"Extra bold"]],
   captionModes: [["","Site default"],["show","Always show"],["hide","Always hide"]],
-  itemImagePos: [["after","After the text (beside it)"],["before","Before the text (beside it)"],["below","Under the text"],["bg","Behind the whole item (background)"]],
+  itemImagePos: [["title","Under the title"],["after","After the text (beside it)"],["before","Before the text (beside it)"],["below","Under the text"],["bg","Behind the whole item (background)"]],
   iconAnim: [["none","None (just shows)"],["pop","Pop in"],["spin","Spin in"],["draw","Draw its lines"],["rise","Rise"],["float","Float (keeps moving)"],["pulse","Pulse (keeps moving)"],["glow","Glow (keeps glowing)"],["swing","Swing (keeps moving)"]],
   blockIn: [["none","None (just shows)"],["fade","Fade"],["rise","Rise"],["pop","Pop (grow with a bounce)"],["blur","Blur into focus"],["spin","Spin in"],["drop","Drop and bounce"],["wipe","Wipe across"],["flip","Flip in (3D)"]],
   blockLoop: [["none","None"],["float","Float"],["pulse","Pulse"],["glow","Glow"],["shine","Light sweeps across"],["breathe","Breathe (slow grow)"],["nudge","Nudge now and then"]],
@@ -424,6 +428,8 @@ function normalize(c){
   }
   (out.flows||[]).forEach(f=>migrateFlow(f,out.motion.flow));
   migrateContent(out,c);
+  /* Service icons added after the first saves (Digital Marketing, Events, Event accessories, Production): older saves get them too. */
+  ["i-megaphone","i-calendar","i-rollup","i-factory"].forEach(id=>{ if (Array.isArray(out.icons)&&!out.icons.some(x=>x&&x.id===id)){ const x=STARTER.icons.find(i=>i.id===id); if (x) out.icons.push({...x}); } });
   migrateMedia(out);
   migrateLogos(out,c);
   migrateNews(out);
