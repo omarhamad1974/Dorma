@@ -23,11 +23,15 @@ const RPC={ is_editor:true, my_perms:Object.fromEntries(AREAS.map(a=>[a,'publish
  keepalive_status:[{at:iso(9),source:'github',note:'Daily keep-alive'},{at:iso(33),source:'github',note:'Daily keep-alive'}],
  version_list:[{id:12,published_at:iso(1),kind:'publish',label:'',pinned:false,bytes:76000,mine:true},{id:11,published_at:iso(5),kind:'snapshot',label:'Before the new home page',pinned:true,bytes:75000,mine:true},{id:10,published_at:iso(28),kind:'auto',label:'Before restoring version 9',pinned:false,bytes:74000,mine:true},{id:9,published_at:iso(50),kind:'publish',label:'',pinned:false,bytes:74000,mine:true}],
  submit_enquiry:{ok:true}, open_proposal:(b)=>{ const x=DB.proposals.find(q=>q.slug===b.p_slug); return x?{ok:true,slug:x.slug,data:x.data,searchable:false,status:x.status||'live',expires_on:null}:{ok:false,code:'missing'}; } };
+/* "Fill the Arabic from the English" (c22.cjs): answers with the sample page's own Arabic */
+const TRD={}; // filled by c22.cjs with the sample page's own Arabic
+const LOG=[];
+const trBatch=(b)=>{ LOG.push(...b.items); return {ok:true,used:5+LOG.length,limit:150,items:Object.fromEntries(b.items.map(it=>[it.id,TRD[it.text]||'نص عربي تجريبي']))}; };
 let FN={ team:(b)=>b.action==='list'?{ok:true,members:[
  {user_id:'00000000-0000-0000-0000-000000000001',email:'editor@example.com',name:'Site owner',role:'owner',disabled:false,added_at:iso(900),last_sign_in_at:iso(0.2),created_at:iso(900),me:true},
  {user_id:'u2',email:'writer@example.com',name:'Sample writer',role:'editor',disabled:false,added_at:iso(200),last_sign_in_at:iso(1),created_at:iso(200),me:false},
  {user_id:'u3',email:'photos@example.com',name:'Sample photo helper',role:'library',disabled:false,added_at:iso(150),last_sign_in_at:iso(30),created_at:iso(150),me:false},
- {user_id:'u4',email:'marketing@example.com',name:'Sample marketing',role:'marketing',disabled:true,added_at:iso(100),last_sign_in_at:null,created_at:iso(100),me:false}]}:{ok:true}, 'ai-write':(b)=>b.action==='status'?{ok:true,ready:true,used:4,limit:150}:{ok:true,used:5,limit:150,refs:[],notes:[],text:{en:'An agency and in-house production house, with 20 years of experience.',ar:'وكالة ودار إنتاج داخلية، بخبرة 20 عامًا.'}},
+ {user_id:'u4',email:'marketing@example.com',name:'Sample marketing',role:'marketing',disabled:true,added_at:iso(100),last_sign_in_at:null,created_at:iso(100),me:false}]}:{ok:true}, 'ai-write':(b)=>b.action==='translateBatch'?trBatch(b):b.action==='status'?{ok:true,ready:true,used:4,limit:150}:{ok:true,used:5,limit:150,refs:[],notes:[],text:{en:'An agency and in-house production house, with 20 years of experience.',ar:'وكالة ودار إنتاج داخلية، بخبرة 20 عامًا.'}},
  'stock-search':(b)=>b.action==='status'?{ok:true,providers:{pexels:true,pixabay:true,unsplash:true},ai:true}:{ok:true,photos:[],alternatives:[]} };
 async function mock(ctx){
   await ctx.addInitScript(([s])=>{try{localStorage.setItem('sb-uhytsroauemdkuanwdoh-auth-token',JSON.stringify(s));localStorage.setItem('dorma.studioMode','light')}catch{}},[session]);
@@ -66,4 +70,4 @@ async function open(p,group,sub){
   await p.click(`.adm-side button[data-g="${group}"]`); await p.waitForTimeout(350);
   if(sub){ await p.locator('#admSub .tabs button',{hasText:sub}).first().click(); await p.waitForTimeout(800);}
 }
-module.exports={start,open,DB,RPC};
+module.exports={start,open,DB,RPC,LOG,TRD};
