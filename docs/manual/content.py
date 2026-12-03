@@ -449,8 +449,8 @@ ch("More templates and ready-made modals", "Sixty-one ready-made sections in Eng
 where("＋ between two sections (pages and modals), Blocks, flows and modals → Blocks and Modals, and ＋ New in the top bar")
 sec("Find a template by topic")
 p("The ＋ gallery now has a second row of small buttons under <b>All</b>, <b>Ready-made</b>, <b>Recipes</b> and <b>Plain sections</b>. Each is a topic: press <b>Offers and packages</b> and only those show; press <b>Every topic</b> to see them all again. Typing in the search box still works on top of the topic.")
-fig("170-gallery-topics", "The ＋ gallery with the topic buttons (1). Every template has its own small drawing.")
-fig("171-gallery-offers", "The topic Offers and packages: Packages, Offer band and Offers as picture cards.")
+fig("180-gallery-topics", "The ＋ gallery with the topic buttons (1). Every template has its own small drawing.")
+fig("181-gallery-offers", "The topic Offers and packages: Packages, Offer band and Offers as picture cards.")
 sec("What is new")
 p("Every template comes filled with sample words in <b>English and Arabic</b>, so an Arabic page never shows English placeholders. The words say what goes where. None of them invents a client, a figure or a result: replace them with real ones, or hide the parts you don't use.")
 table([
@@ -480,8 +480,8 @@ steps([
   "Pick one of the nine: Service detail, Project gallery, Video, Quote request, Contact, Offer, Questions, Before and after, About us.",
   "The modal is made with all its sections, named after it (for example <i>Service detail (modal)</i>). Change the words and pictures, and add or remove parts with ＋. From a button, it is attached at once.",
 ])
-fig("174-new-modal-menu", "＋ New: Ready-made modal (1).")
-fig("175-ready-modals", "The nine ready-made modals, each drawn as the parts it holds.")
+fig("184-new-modal-menu", "＋ New: Ready-made modal (1).")
+fig("185-ready-modals", "The nine ready-made modals, each drawn as the parts it holds.")
 fig("p-tpl-modal", "The Service detail pop-up on the site.", w=90)
 tip("Templates are also block starts: <b>Blocks → ＋ New block from a template</b> lists the same 61, sorted by the same topics. Make a block once (for example a Request a quote band) and place it linked on every page.")
 
