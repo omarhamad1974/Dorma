@@ -1,36 +1,24 @@
-/* Picture and text widths, Image sizes, Video (YouTube) and Services sections: site (computer, phone, Arabic) and studio. */
-const {start,DB}=require('./mock.cjs');
-const fs=require('fs');
-const OUT=process.env.OUT||'shots';
-const cfgFile=process.env.CFG; // a settings file with a "media-demo" page (made by the feature script)
-if (cfgFile){ const c=JSON.parse(fs.readFileSync(cfgFile,'utf8')); const at=new Date().toISOString(); DB.site_config.push({id:'live',config:c,updated_at:at},{id:'draft',config:c,updated_at:at}); }
-const T=async(n,f)=>{try{await f()}catch(e){console.log('FAIL',n,e.message.split('\n')[0])}};
-const settle=async(p)=>{ for(let y=0;y<12000;y+=500){ await p.evaluate(y=>scrollTo(0,y),y); await p.waitForTimeout(120);} await p.evaluate(()=>scrollTo(0,0)); await p.waitForTimeout(600); };
-const secShot=async(p,sel,name)=>{ const l=p.locator(sel).first(); await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(900); await l.screenshot({path:`${OUT}/${name}.png`}); console.log('shot',name); };
+/* Dropdown lists and area colours: the Pages dropdown closed and open, Modals and Blocks in their colours, light studio, the switches, phone. */
+const {snap,base,open,T}=require('./shot.cjs');
 (async()=>{
- const errs=[];
- for (const [lang,vp,tag] of [['en',{width:1280,height:900},'desk'],['ar',{width:390,height:844},'phone-ar'],['en',{width:390,height:844},'phone']]){
-  const r=await start({viewport:vp,dsf:2,hash:'#media-demo'}); const p=r.p; p.on('pageerror',e=>errs.push(e.message));
-  await p.evaluate(l=>{localStorage.setItem('dorma.lang',l)},lang); await p.reload(); await p.waitForTimeout(2500); await settle(p);
-  await T(tag,async()=>{
-   await secShot(p,'.sv-sec >> nth=0',`140-${tag}-services-columns`);
-   await secShot(p,'.it-sec >> nth=0',`141-${tag}-image-third`);
-   if(tag==='desk') await secShot(p,'.it-sec >> nth=1',`141b-${tag}-image-half`);
-   await secShot(p,'.photo-sec',`142-${tag}-image-medium`);
-   await secShot(p,'.vid-sec',`143-${tag}-video`);
-   await secShot(p,'.sv-sec >> nth=1',`144-${tag}-services-cards`);
-   await secShot(p,'.sv-sec >> nth=2',`145-${tag}-services-tiles`);
-   await secShot(p,'.division',`146-${tag}-division-third`);
-   if(tag==='desk'){ await p.locator('.vid-play').click(); await p.waitForTimeout(800); console.log('iframe src:',await p.locator('.vid-frame iframe').getAttribute('src')); }
-  });
-  await r.b.close();
- }
- // studio
- const r=await start({viewport:{width:1280,height:900},dsf:2}); const p=r.p; p.on('pageerror',e=>errs.push(e.message));
- await T('studio',async()=>{
-  await p.click('.adm-side button[data-g="pages"]').catch(()=>{}); await p.waitForTimeout(900);
-  console.log('side groups:',(await p.locator('.adm-side button').allInnerTexts()).join(' | ').slice(0,300));
- });
- console.log('page errors:',errs.length?errs:'none');
+ const r=await base(); const p=r.p; p.setDefaultTimeout(8000);
+ await T('pages closed',async()=>{ await open(p,'content','Pages'); await p.waitForTimeout(600);
+  await snap(p,'140-list-dropdown',{clip:{x:0,y:0,width:1280,height:640},marks:[{sel:'.md-dd .md-head',n:1,pos:'l'},{sel:'.md-dd .md-step',n:2,pos:'tr',nth:1},{sel:'.adm-head',n:3,pos:'r',box:false}]}); });
+ await T('pages open',async()=>{ await p.click('.md-dd .md-head'); await p.waitForTimeout(400); await p.keyboard.type('a'); await p.waitForTimeout(300);
+  await snap(p,'141-list-open',{clip:{x:0,y:0,width:1280,height:760},marks:[{sel:'.md-drop .md-find',n:1,pos:'l'}]}); await p.keyboard.press('Escape'); });
+ await T('modals',async()=>{ await open(p,'blocks','Modals'); await p.waitForTimeout(500); await snap(p,'142-area-blocks',{clip:{x:0,y:0,width:1280,height:640}}); });
+ await T('library',async()=>{ await open(p,'media','Library'); await p.waitForTimeout(800); await snap(p,'143-area-library',{clip:{x:0,y:0,width:1280,height:520}}); });
+ await T('switches',async()=>{ await open(p,'design','Colours and type'); await p.click('.adm-tools .tl-size'); await p.waitForTimeout(400);
+  await snap(p,'144-look-switches',{el:'.adm-pop',pad:10}); await p.keyboard.press('Escape'); });
+ await T('light',async()=>{ await p.click('#admMode'); await p.waitForTimeout(300); await open(p,'blocks','Flows'); await p.click('.md-dd .md-head'); await p.waitForTimeout(400);
+  await snap(p,'145-light-flows',{clip:{x:0,y:0,width:1280,height:760}}); await p.keyboard.press('Escape'); await p.click('#admMode'); });
+ await T('side',async()=>{ await p.evaluate(()=>localStorage.setItem('dorma.studioLists','"side"')); await p.reload(); await p.waitForTimeout(2500); await open(p,'content','Pages');
+  await snap(p,'146-side-list',{clip:{x:0,y:0,width:1280,height:640}}); await p.evaluate(()=>localStorage.removeItem('dorma.studioLists')); });
  await r.b.close();
+ const q=await base({viewport:{width:390,height:844},dsf:2}); const pp=q.p;
+ await T('phone',async()=>{ await pp.locator('.wf-tabs button[data-g=content]').click().catch(()=>{}); await pp.waitForTimeout(800);
+  await pp.evaluate(()=>{ const s=document.querySelector('.wf-sheet,.wf-start'); }); await pp.keyboard.press('Escape');
+  await snap(pp,'147-phone-closed',{clip:{x:0,y:0,width:390,height:844}});
+  await pp.click('.md-dd .md-head'); await pp.waitForTimeout(400); await snap(pp,'148-phone-open',{clip:{x:0,y:0,width:390,height:844}}); });
+ await q.b.close();
 })();

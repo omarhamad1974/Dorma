@@ -1,4 +1,4 @@
-/* Makes the settings file for c22.cjs / c22s.cjs: the starter site plus a "media-demo" page. Run: npx vite-node c22cfg.mjs, then CFG=media-demo.json node c22.cjs */
+/* Makes the settings file for c23.cjs / c23s.cjs: the starter site plus a "media-demo" page. Run: npx vite-node c22cfg.mjs, then CFG=media-demo.json node c23.cjs */
 import { STARTER, normalize, SECTION_BLANK } from '../../../src/studio/data.js';
 import { TEMPLATES } from '../../../src/studio/blocks.js';
 import { writeFileSync } from 'node:fs';

@@ -283,7 +283,7 @@ export function mountWayfinding(root, api) {
       h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
       h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }));
     const areas = h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>All areas</span>' }), h('div', { class: 'wf-areas' },
-      api.groups.map(G => h('button', { type: 'button', class: 'wf-area' + (G[0] === groupOf(A.panel)[0] ? ' on' : ''), onclick: () => openGroup(G) }, h('b', { text: G[1] }), h('small', { text: G[3].map(panelLabel).join(' · ') })))));
+      api.groups.map(G => h('button', { type: 'button', 'data-g': G[0], class: 'wf-area' + (G[0] === groupOf(A.panel)[0] ? ' on' : ''), onclick: () => openGroup(G) }, h('b', { text: G[1] }), h('small', { text: G[3].map(panelLabel).join(' · ') })))));
     home.append(quick, sec('Pinned', I.star, pins, 'Tap the star at the end of the top trail to pin a place you edit often.'), sec('Recent', I.clock, recent, 'Places you open will show here.'), areas);
     openSheet('Start', [h('label', { class: 'wf-search-box', html: I.search }, input), results, home], 'is-start');
     setTimeout(() => { if (!phoneMq().matches) input.focus(); }, 60);

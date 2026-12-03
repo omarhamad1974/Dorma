@@ -1,0 +1,82 @@
+/* ================= STUDIO LOOK (studiolook.js) =================
+   1. Lists of pages, modals, flows, blocks, posts… as a dropdown row above the editor
+   2. A colour for each studio area, on the head, sidebar, tabs, groups and lists */
+
+/* ---------- 1. dropdown lists (phones always; wide screens unless "List on the left") ---------- */
+.adm .cols.md-cols{grid-template-columns:minmax(0,1fr);gap:14px}
+.adm .cols .md-dd{position:relative;/* not sticky: the group titles below stick to the top while scrolling */top:auto;max-height:none;overflow:visible;flex-direction:row;align-items:stretch;gap:4px;padding:4px;
+  background:var(--panel);border-left:3px solid var(--accent-line);z-index:16}
+.adm .md-dd>.md-head{display:flex;flex:1;min-width:0;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:7px;background:none;color:var(--fg);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
+.adm .md-dd>.md-head:hover{background:var(--glass)}
+.adm .md-head .md-cur{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.adm .md-head .md-kind{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:.8rem}
+.adm .md-head small{margin-left:auto;flex:none;font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.adm .md-head i{flex:none;width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s;margin:0 4px 0 2px}
+.adm .md-dd.open .md-head i{transform:rotate(-135deg) translateY(-2px)}
+.adm .md-step{flex:none;width:38px;border:1px solid var(--faint);border-radius:7px;background:none;color:var(--fg);font-size:1.3rem;line-height:1;cursor:pointer}
+.adm .md-step:hover:not(:disabled){background:var(--glass);border-color:var(--accent-line)}
+.adm .md-step:disabled{opacity:.35;cursor:default}
+.adm .md-drop{position:absolute;top:calc(100% + 6px);left:0;width:min(580px,100%);max-height:min(70vh,640px);overflow:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid var(--accent-line);border-radius:12px;background:var(--panel);box-shadow:0 18px 50px rgba(0,0,0,.45);z-index:30}
+.adm.light .md-drop{box-shadow:0 18px 44px rgba(21,26,38,.22)}
+.adm .md-dd:not(.open) .md-drop{display:none}
+.adm .md-drop .md-find{margin-bottom:6px}
+.adm .md-drop .li:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (max-width:900px){
+  .adm .md-head .md-kind{display:none}
+  .adm .md-step{width:42px}
+  .adm .md-drop{width:100%;max-height:62vh}
+}
+/* "List on the left" (wide screens only): the list as it was, beside the editor */
+@media (min-width:901px){
+  .adm:not(.lists-drop) .cols.md-cols{grid-template-columns:clamp(240px,15rem,38%) minmax(0,1fr);gap:16px}
+  .adm:not(.lists-drop) .cols .md-dd{flex-direction:column;position:sticky;top:calc(var(--adm-stick,0px) + 10px);max-height:calc(100vh - var(--adm-stick,0px) - 20px);overflow:auto;padding:8px;background:color-mix(in srgb,var(--panel) 50%,transparent)}
+  .adm:not(.lists-drop) .md-dd>.md-head,.adm:not(.lists-drop) .md-dd>.md-step{display:none}
+  .adm:not(.lists-drop) .md-dd .md-drop{display:flex;position:static;width:auto;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+}
+
+/* the switches under the studio text size */
+.adm-pop.pop-text:has(.look-box){width:min(420px,calc(100vw - 16px))}
+.adm-pop .look-box{margin-bottom:12px;padding-bottom:4px;border-bottom:1px solid var(--faint)}
+.adm-pop .look-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.adm-pop .look-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 10px;border-radius:8px;border:1px solid var(--faint);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.adm-pop .look-opt b{font-size:.86rem}
+.adm-pop .look-opt small{font-size:.72rem;line-height:1.35;color:var(--muted)}
+.adm-pop .look-opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.adm-pop .look-swatches{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.72rem;color:var(--muted)}
+.adm-pop .look-swatches span{display:inline-flex;align-items:center;gap:5px}
+.adm-pop .look-swatches i{width:10px;height:10px;border-radius:3px;background:var(--g)}
+
+/* ---------- 2. area colours ---------- */
+.adm [data-g=outline],.adm[data-area=outline]{--g:#94a3b8;--area:#94a3b8}
+.adm [data-g=content],.adm[data-area=content]{--g:#3b82f6;--area:#3b82f6}
+.adm [data-g=clients],.adm[data-area=clients]{--g:#14b8a6;--area:#14b8a6}
+.adm [data-g=inbox],.adm[data-area=inbox]{--g:#f97316;--area:#f97316}
+.adm [data-g=design],.adm[data-area=design]{--g:#8b5cf6;--area:#8b5cf6}
+.adm [data-g=blocks],.adm[data-area=blocks]{--g:#22c55e;--area:#22c55e}
+.adm [data-g=media],.adm[data-area=media]{--g:#eab308;--area:#eab308}
+.adm [data-g=social],.adm[data-area=social]{--g:#ec4899;--area:#ec4899}
+.adm [data-g=care],.adm[data-area=care]{--g:#06b6d4;--area:#06b6d4}
+.adm [data-g=team],.adm[data-area=team]{--g:#c2783a;--area:#c2783a}
+.adm.light [data-g=outline],.adm.light[data-area=outline]{--g:#64748b;--area:#64748b}
+.adm.light [data-g=media],.adm.light[data-area=media]{--g:#ca8a04;--area:#ca8a04}
+
+/* studio head: a stripe in the colour of the open area */
+.adm.area-on .adm-head{border-top:3px solid var(--area,var(--accent))}
+.adm.area-on .adm-top h1 .crumb{color:color-mix(in srgb,var(--area,var(--accent)) 78%,var(--fg))}
+/* sidebar (and the area row on mid-size screens): each area's icon in its colour, the open one marked */
+.adm.area-on .adm-side button[data-g] svg{color:var(--g)}
+.adm.area-on .adm-side button[data-g].on{background:color-mix(in srgb,var(--g) 15%,transparent);box-shadow:inset 3px 0 0 var(--g)}
+.adm.area-on .adm-mobile-nav button[data-g].on{background:color-mix(in srgb,var(--g) 16%,transparent);border-color:var(--g)}
+/* phone bottom bar and the More sheet */
+.adm.area-on .wf-tabs button[data-g] svg{color:var(--g)}
+.adm.area-on .wf-tabs button[data-g].on::before{background:var(--g)}
+.adm.area-on .wf-area[data-g]{border-left:3px solid var(--g)}
+.adm.area-on .wf-area[data-g].on{background:color-mix(in srgb,var(--g) 14%,transparent);border-color:var(--g)}
+/* tabs, groups and lists inside the area */
+.adm.area-on .adm-subtabs button.on{background:color-mix(in srgb,var(--area) 17%,transparent);border-color:color-mix(in srgb,var(--area) 65%,transparent)}
+.adm.area-on #admBody .card-a:not(.card-a .card-a){border-top:2px solid color-mix(in srgb,var(--area,var(--accent)) 55%,transparent)}
+.adm.area-on .cols .md-dd{border-left-color:var(--area,var(--accent-line))}
+.adm.area-on .md-rows .li.on{background:color-mix(in srgb,var(--area,var(--accent)) 18%,transparent);box-shadow:inset 3px 0 0 var(--area,var(--accent))}
+.adm.area-on .md-drop{border-color:color-mix(in srgb,var(--area,var(--accent)) 60%,transparent)}
+.adm.area-on .md-drop .md-find:focus{border-color:var(--area,var(--accent))}

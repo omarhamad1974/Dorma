@@ -1,4 +1,4 @@
-/* Studio side of c22: the ＋ gallery's new Image, Video and Services entries, the Video and Services settings, Picture and text widths, Outline, Live preview. */
+/* Studio side of c23: the ＋ gallery's new Image, Video and Services entries, the Video and Services settings, Picture and text widths, Outline, Live preview. */
 const {snap,base,open,top,T}=require('./shot.cjs');
 const {DB}=require('./mock.cjs'); const fs=require('fs');
 if (process.env.CFG){ const c=JSON.parse(fs.readFileSync(process.env.CFG,'utf8')); const at=new Date().toISOString(); DB.site_config.push({id:'live',config:c,updated_at:at},{id:'draft',config:c,updated_at:at}); }
