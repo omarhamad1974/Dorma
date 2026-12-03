@@ -671,7 +671,7 @@ fig("p-news-slider", "The news slider on the Home page: one story at a time, its
 fig("p-news-buttons", "Content → Blog: two buttons set both up in one press each.", ["<b>Add a news slider to Home</b>: puts a slider on the home page. A section there labelled <i>news</i> is hidden (not deleted) and the slider takes its place and heading.", "<b>Use the News page layout</b> on the page that lists your posts."])
 steps([
   "Open <b>Content → Blog</b> and press <b>Add a news slider to Home</b>.",
-  "Press <b>Use the News page layout on News</b>.",
+  "Press <b>Use the News page layout on …</b> (it names your News page).",
   "Optional: open a post and switch on <b>Featured</b> to make it the big story on the News page.",
   "Press <b>Publish</b>.",
 ])
