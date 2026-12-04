@@ -63,3 +63,13 @@
 .adm .seo-snip small{opacity:.65;overflow-wrap:anywhere}
 .adm .seo-snip b{font-weight:600;color:var(--accent)}
 @media (max-width:600px){.adm .seo-snip{flex-direction:column}.adm .seo-snip img{width:100%}}
+
+/* Site care → Client hosting (deliverpanel.js) */
+.adm .ch-login{margin:14px 0;padding:12px 14px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:10px}
+.adm .ch-login>b{display:block;margin-bottom:4px}
+.adm .ch-check{display:flex;align-items:center;gap:8px;cursor:pointer}
+.adm .ch-check input{width:auto}
+.adm .ch-go{margin:12px 0}
+.adm .seo-body .btn.danger{color:var(--bad,#e5484d)}
+.adm .ch-login .field input[type=password]{color-scheme:inherit;width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font-size:.88rem}
+.adm .ch-check{grid-column:1/-1;font-size:.88rem;margin:4px 0}
