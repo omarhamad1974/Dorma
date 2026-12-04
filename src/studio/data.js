@@ -5,6 +5,7 @@ import { setSectionBlanks } from './blocks';
 import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
 import { BANNER_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
+import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
@@ -60,6 +61,9 @@ const STARTER = {
     /* Voice control (voice.js): dictation mics and spoken commands; see voicemodel.js VOICE_DEFAULTS */
     voice: { enabled: true, commands: true, confirm: "changes", speak: false, arabic: "ar-AE", english: "en-US" },
   },
+  /* Studio → Content → AI glossary: approved wording every AI request follows (terms, never-use words, closing lines, tone).
+     Starts with the service names as the site writes them in English and Arabic (glossary.ts SEED_TERMS). */
+  glossary: glossaryDefaults(),
   /* Content → Proposals → Templates and signature: brief templates with [placeholders], default sender and company. */
   proposalKit: kitDefaults(),
   loader: { enabled: true, mark: "image", image: "", bg: "theme", text: "DORMA", sub: "ADVERTISING", logo: "", style: "reveal", exit: "wipe", minTime: 1.2 },

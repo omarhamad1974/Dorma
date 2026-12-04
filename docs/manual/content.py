@@ -67,7 +67,7 @@ fig("02-overview", "The studio screen.", [
 ])
 table([
   ["Outline", "Site outline, Connections"],
-  ["Content", "Pages, Carousels, Blog, Import, AI writing, AI archive"],
+  ["Content", "Pages, Carousels, Blog, Import, AI writing, AI glossary, AI archive"],
   ["Clients", "Clients and leads, Presentations"],
   ["Inbox", "Messages, Form settings"],
   ["Design", "Global style, Colours and type, Logo, Animation, Site and titles"],
@@ -1148,6 +1148,28 @@ steps([
   "In the studio press <b>Check again</b>. It should say <b>Ready</b>.",
 ])
 warn("On Google's free tier, Google may use what you send to improve its services. Don't paste private or confidential information into the AI window.")
+sec("AI glossary: your approved wording")
+where("Content → AI glossary")
+p("Your dictionary for everything the AI writes or translates: service names, brand names, printing and finishing terms, words never to use, closing lines and tone. Every AI request carries it, and when the text comes back the studio checks it: other spellings of an approved name, and never-use words that have a replacement, are swapped for you; anything else is listed so you can fix it before you use it.")
+fig("230-glossary-terms", "Terms and names.", ["Search in English or Arabic, and filter by group or rule.", "<b>Add a term</b> puts a new one at the top.", "The <b>rule</b>: Always use this wording, Never translate, or Never use.", "For a never-use word, what to write instead: it is swapped automatically."])
+table([
+  ["<b>Always use this wording</b>", "The AI writes exactly this English and this Arabic. Other spellings you list (e.g. <i>Stand Building</i>, <i>بناء الأجنحة</i>) are swapped for the approved one."],
+  ["<b>Never translate</b>", "Stays in Latin letters in the Arabic too (brand and product names such as Pantone)."],
+  ["<b>Never use</b>", "The AI must not write it. With <b>Write this instead</b> it is swapped; without, it is listed for you to reword."],
+], ["Rule", "What it does"])
+p("It starts with Dorma and the service names exactly as the site writes them. <b>Find names on the site</b> lists page and service names that are on the site in both languages but not in the glossary yet.")
+fig("231-glossary-site", "Names on the site that are not in the glossary yet.", w=80)
+fig("232-glossary-closings", "Closing lines, in English and Arabic, with where each one is used.", w=90)
+bullets([
+  "<b>Closing lines</b>: the endings and sign-offs you approve. The AI uses one of yours word for word (only when the text needs an ending, on every longer text, or never) and never makes up another. Titles, labels and buttons never get one.",
+  "<b>Tone and wording notes</b>: anything else it should follow every time, for example <i>Say \"clients\", not \"customers\"</i>.",
+  "<b>Settings</b>: the glossary on or off, and what happens when the text comes back: fix and list (recommended), only list, or don't check.",
+  "If AI writing has <b>Words to avoid</b>, <b>Copy them into the glossary as Never use</b> moves them over.",
+])
+fig("234-glossary-ai-window", "In the AI window: what the glossary fixed, with Keep the AI's own wording to undo it.", ["<b>AI glossary</b>: each change, in English (EN) or Arabic (AR), fixed or to check."], w=80)
+p("<b>Arabic for this page or modal</b> fixes the Arabic the same way before writing it in, and lists the changes under <b>AI glossary</b> in its result.")
+fig("233-glossary-check", "Check a text: paste any text and see what the glossary would fix. It uses no AI requests.", w=90)
+tip("<b>Import and export</b>: Export spreadsheet (CSV) opens in Excel or Google Sheets to edit many terms at once; Import a file reads it back. Rows with the same English or Arabic update the existing term, new rows are added, nothing is deleted. Export backup (JSON) keeps a full copy.")
 sec("Voice control")
 where("Any text box, the Voice button at the bottom left, and Content → AI writing → Voice control")
 fig("p-voice-dictate", "Dictating into a title: the mic turns red and what you say appears under the box, then is typed in.", w=90)
@@ -1585,6 +1607,7 @@ tip("Visitors who prefer reduced motion see all of these at rest. Always check w
 # ------------------------------------------------------------------ GLOSSARY
 ch("Glossary", "Words used in the studio and in this manual.")
 gloss([
+  ("AI glossary", "Your approved wording for AI text (Content → AI glossary): names to always write the same way, names never translated, words never to use, closing lines and tone. The studio checks every AI answer against it."),
   ("Wish list", "Products and quantities a visitor chooses in a Shop section and sends you (Clients → Wish lists). Not a checkout: no payment."),
   ("MOQ", "Minimum order quantity: the smallest number a visitor can ask for of one product."),
   ("Draft", "Your working copy of the site. Every change saves here by itself. Visitors don't see it."),

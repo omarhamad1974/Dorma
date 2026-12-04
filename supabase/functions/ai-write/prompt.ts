@@ -31,6 +31,8 @@ export interface WriteRequest {
   refUrls?: string[];
   /** their text, filled in by the edge function before the prompt is built */
   refs?: RefPage[];
+  /** Content → AI glossary: the rules block, built by the edge function (glossary.ts glossaryPrompt) */
+  glossary?: string;
 }
 
 export interface RefPage { url: string; title: string; text: string }
@@ -221,6 +223,7 @@ export function systemPrompt(r: WriteRequest): string {
   if (style.length) rules.push('STYLE (the editor\'s choices for this text; they override the general voice above):\n- ' + style.join('\n- '));
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
+  if (r.glossary) rules.push(r.glossary);
   rules.push('FORMAT. ' + formatRule(r.field.kind));
   rules.push('Answer with JSON only: ' + r.langs.map((l) => `"${l}" (${LANG_NAME[l]})`).join(' and ') + '. Each value is the finished text for the box, with nothing before or after it.');
   if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
@@ -342,7 +345,7 @@ export function tidy(s: string, kind: Kind): string {
    daily allowance). Links, picture tokens and similar are swapped for ⟦1⟧ markers by the studio before sending
    (src/studio/translate.js) and put back after, so they can't be changed. */
 export interface BatchItem { id: string; kind: Kind; label: string; text: string }
-export interface BatchRequest { action: 'translateBatch'; items: BatchItem[]; context: string; brand: string; arabic: string; avoid: string }
+export interface BatchRequest { action: 'translateBatch'; items: BatchItem[]; context: string; brand: string; arabic: string; avoid: string; glossary?: string }
 export const BATCH_LIMITS = { items: 30, chars: 9000 };
 
 /** Checks and trims a batch. Returns an error message, or the cleaned batch. */
@@ -379,7 +382,7 @@ export function batchSystem(r: BatchRequest): string {
     'KEEP EXACTLY AS THEY ARE:',
     '- every marker like ⟦1⟧ (it stands for a link or picture), in the same place;',
     '- every number, year, percentage, price, phone number, measurement and date, written with Western digits 0-9;',
-    '- every brand, client, product, company and person name, in Latin letters as written. The one exception is Dorma itself, written دورما;',
+    '- every brand, client, product, company and person name, in Latin letters as written. The exceptions are Dorma itself, written دورما, and any name the GLOSSARY below gives an Arabic form for;',
     '- web addresses, email addresses and hashtags;',
     '- *stars* and **double stars** around words (they highlight words on the site): put them around the matching Arabic words.',
     'NEVER add, drop or change facts, clients, results or claims. Do not explain, do not add notes, do not answer questions in the text: only translate.',
@@ -387,6 +390,7 @@ export function batchSystem(r: BatchRequest): string {
   ];
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
+  if (r.glossary) rules.push(r.glossary);
   if (r.brand) rules.push('', 'BRAND NOTES (for names and terms only):', r.brand);
   rules.push('', 'Answer with JSON only: {"items":[{"id":"…","ar":"…"}]}, one entry for every box, with the same ids.');
   return rules.join('\n');

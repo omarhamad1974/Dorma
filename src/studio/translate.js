@@ -5,6 +5,7 @@
    back and write the Arabic in. No DOM and no network here, so tests/translate.test.ts can check them.
    The window and the calls are in translatepanel.js; Gemini is reached through the ai-write edge function. */
 import { editSlots } from './pagetools';
+import { glossaryForRequest, checkGlossary } from '../../supabase/functions/ai-write/glossary';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const str = v => v == null ? "" : String(v);
@@ -141,19 +142,23 @@ export function batches(todo, { items = 20, chars = 6000 } = {}){
   return out;
 }
 
-/** The request body for one batch (the ai-write edge function, action translateBatch). */
-export function batchRequest(batch, { context = "", ai = {} } = {}){
+/** The request body for one batch (the ai-write edge function, action translateBatch).
+ * @param {any[]} batch
+ * @param {{context?:string, ai?:Record<string,any>, glossary?:any}} [o] */
+export function batchRequest(batch, { context = "", ai = {}, glossary = null } = {}){
   const keeps = {};
   const items = batch.map(b => { const p = protect(b.en.slice(0, 4000)); keeps[b.id] = p.keep; return { id: b.id, kind: b.kind, label: b.label, text: p.text }; });
-  return { body: { action: "translateBatch", items, context: str(context).slice(0, 300), brand: ai.brand || "", arabic: ai.arabic || "", avoid: ai.avoid || "", model: ai.model === "lite" ? "lite" : "flash" }, keeps };
+  return { body: { action: "translateBatch", items, context: str(context).slice(0, 300), brand: ai.brand || "", arabic: ai.arabic || "", avoid: ai.avoid || "", model: ai.model === "lite" ? "lite" : "flash",
+    glossary: glossaryForRequest(glossary, batch.map(b => b.en).join("\n")) }, keeps };
 }
 
 /**
  * Checks Gemini's Arabic for a batch and writes it in.
- * @returns {{ filled: any[], failed: {box:any, why:string}[], check: {box:any, numbers:string[]}[] }}
+ * @param {any} [glossary] Content → AI glossary (Store.draft.glossary)
+ * @returns {{ filled: any[], failed: {box:any, why:string}[], check: {box:any, numbers:string[]}[], words: {box:any, notes:any[]}[] }}
  */
-export function applyBatch(batch, items, keeps){
-  const filled = [], failed = [], check = [];
+export function applyBatch(batch, items, keeps, glossary = null){
+  const filled = [], failed = [], check = [], words = [];
   batch.forEach(b => {
     const got = items && items[b.id];
     if (!got || !str(got).trim()) { failed.push({ box: b, why: "No Arabic came back" }); return; }
@@ -161,11 +166,15 @@ export function applyBatch(batch, items, keeps){
     if (ar == null) { failed.push({ box: b, why: "A link or picture would have changed" }); return; }
     if (!/[؀-ۿ]/.test(ar)) { failed.push({ box: b, why: "The answer wasn't Arabic" }); return; }
     if (b.kind === "strings" && ar.split("\n").filter(s => s.trim()).length !== b.en.split("\n").filter(s => s.trim()).length) { failed.push({ box: b, why: "The list came back with a different number of lines" }); return; }
-    writeArabic(b.obj, b.key, b.kind, ar);
-    b.ar = ar; filled.push(b);
-    const lost = lostNumbers(b.en, ar); if (lost.length) check.push({ box: b, numbers: lost });
+    /* Content → AI glossary: approved names and never-use words (fixed where it is safe, listed otherwise) */
+    const g = checkGlossary(glossary, { ar }, { en: b.en });
+    const fixed = g.text.ar || ar;
+    if (g.notes.length) words.push({ box: b, notes: g.notes });
+    writeArabic(b.obj, b.key, b.kind, fixed);
+    b.ar = fixed; filled.push(b);
+    const lost = lostNumbers(b.en, fixed); if (lost.length) check.push({ box: b, numbers: lost });
   });
-  return { filled, failed, check };
+  return { filled, failed, check, words };
 }
 
 /** Plain words for the summary, e.g. "12 boxes filled, 3 already in Arabic kept". */

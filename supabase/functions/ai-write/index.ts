@@ -10,6 +10,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, readBatch } from './prompt.ts';
 import { readRefs } from './fetchref.ts';
+import { cleanGlossary, glossaryPrompt } from './glossary.ts';
 import { cleanCommand, commandBody, readCommand } from './command.ts';
 
 const CORS = {
@@ -57,6 +58,12 @@ Deno.serve(async (req) => {
   if (typeof cmd === 'string') return fail('bad_request', cmd);
   const r = batch || cmd ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
+
+  /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
+  if (body.glossary && (batch || r)) {
+    const g = glossaryPrompt(cleanGlossary(body.glossary), batch ? ['en', 'ar'] : r!.langs);
+    if (batch) batch.glossary = g; else r!.glossary = g;
+  }
 
   /* who is asking, and are they within the limits? (counts one use) */
   const { data: take, error: takeErr } = await sb.rpc('ai_take', { p_day_limit: dayLimit, p_minute_limit: minuteLimit });

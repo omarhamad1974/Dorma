@@ -5,6 +5,7 @@
    Gemini is called by the Supabase edge function ai-write, which holds the key; the browser never sees it.
    Content → AI writing holds the on/off switch, the model, the brand notes and the one-time setup steps. */
 import './ai.css';
+import './glossary.css';
 import { h, esc, clone, fmtDate } from './core';
 import { Store, callFunction, scheduleSave, listArchive, addArchive, updateArchive, deleteArchive, loadSocial, scheduleSocialSave } from './store';
 import { card, fieldsFor, toast, openPanel, confirmInline } from './admin';
@@ -12,6 +13,7 @@ import { voiceCard } from './voice';
 import { PLATFORMS, newEntry, isoDay } from './social';
 import { DESCRIBE_KEYS, toText, fromText, defaultAction, translateFrom, requestBody, statusOf, STATUS_TEXT, contextLines,
   TUNE, TUNE_KEYS, tuneSummary, pickRefs, archiveEntry, filterArchive } from './aitext';
+import { checkGlossary, notesSummary } from '../../supabase/functions/ai-write/glossary';
 
 const FN = "ai-write";
 const PROJECT = "uhytsroauemdkuanwdoh";
@@ -134,7 +136,7 @@ export function openAi(ctx){
   const D=Store.draft, langs=ctx.langs, both=langs.length>1;
   const imgUrl=DESCRIBE_KEYS.includes(ctx.key)&&ctx.image?ctx.image():null;
   const start=ctx.get();
-  let action=ctx.free?"write":defaultAction({ text:start, langs, canDescribe:!!imgUrl }), from=translateFrom(start), busy=false, result=null, general=D.ai.general===true, info=null;
+  let action=ctx.free?"write":defaultAction({ text:start, langs, canDescribe:!!imgUrl }), from=translateFrom(start), busy=false, result=null, general=D.ai.general===true, info=null, gl=null;
   const st={ tune:clone(D.ai.style||{}), presetId:"", refs:new Set(pickRefs(D.ai.refs)), extra:"", open:false, q:"" };
 
   const back=h("div",{class:"ai-back"}), dlg=h("div",{class:"ai-dlg",role:"dialog","aria-modal":"true","aria-label":"Write with AI"});
@@ -203,6 +205,7 @@ export function openAi(ctx){
       picks[l]=use; cols.append(col);
     });
     body.append(cols);
+    if (result && gl && gl.notes.length) body.append(glossaryNotes(gl,()=>{ result={ ...gl.raw }; gl=null; draw(); }));
     const apply=h("button",{type:"button",class:"btn primary",text:ctx.free?"Save to archive":"Use this",disabled:!result});
     const entry=()=>archiveEntry({ result, brief:body.dataset.brief||"", label:ctx.label, group:ctx.group||"", action, tune:st.tune, refs:pickRefs([...st.refs].map(url=>({url,on:true})),st.extra), general });
     apply.addEventListener("click",async()=>{
@@ -228,20 +231,36 @@ export function openAi(ctx){
       }
       const r=await callFunction(FN,requestBody({ action, langs, text:ctx.get(), from, brief:brief?brief.value:"",
         field:{ label:ctx.label, group:ctx.group||"", kind:ctx.kind, key:ctx.key||"" }, context:ctx.free?"":nearby(ctx.root), ai:D.ai, image, general,
-        tune:(action==="translate"||action==="describe")?{}:st.tune, refs:(action==="translate"||action==="describe")?[]:pickRefs([...st.refs].map(url=>({url,on:true})),st.extra) }));
+        tune:(action==="translate"||action==="describe")?{}:st.tune, refs:(action==="translate"||action==="describe")?[]:pickRefs([...st.refs].map(url=>({url,on:true})),st.extra), glossary:D.glossary }));
       busy=false;
       if (r.used!=null) AI.status={ ...AI.status, used:r.used, limit:r.limit||AI.status.limit };
       if (!r.ok){
         if (r.code==="no_key"||r.code==="not_deployed"){ AI.status=statusOf(r); draw(); return; }
         go.disabled=false; msg.className="ai-msg err"; msg.textContent=r.message||"Something went wrong. Try again."; return;
       }
-      result={ ...(r.text||{}) }; info={ refs:r.refs||[], notes:r.notes||[] }; draw();
+      result={ ...(r.text||{}) }; info={ refs:r.refs||[], notes:r.notes||[] };
+      /* Content → AI glossary: swap never-use words and other spellings of approved names; list what needs a look */
+      const raw={ ...result }, src=action==="translate"?{ [from]:String(ctx.get()[from]||"") }:{};
+      const chk=checkGlossary(D.glossary, action==="translate"?Object.fromEntries(Object.entries(result).filter(([l])=>l!==from)):result, src);
+      gl=chk.notes.length?{ notes:chk.notes, raw }:null; result={ ...result, ...chk.text };
+      draw();
     }
   }
   const off=()=>{ if (!document.body.contains(back)){ AI.listeners.delete(redraw); return; } };
   const redraw=()=>{ off(); if (!busy && document.body.contains(back)) draw(); };
   AI.listeners.add(redraw);
   draw(); void checkAi();
+}
+
+/* what the AI glossary changed or wants checked, under the suggestion */
+function glossaryNotes(gl,undo){
+  const fixed=gl.notes.some(n=>n.type==="fixed");
+  return h("details",{class:"ai-gloss",open:gl.notes.some(n=>n.type==="check")},
+    h("summary",{},h("b",{text:"AI glossary: "}),notesSummary(gl.notes)),
+    h("ul",{},...gl.notes.map(n=>h("li",{class:n.type},h("span",{class:"ai-gl-tag",text:(n.lang==="ar"?"AR":"EN")+" · "+(n.type==="fixed"?"fixed":"check")}),h("span",{dir:"auto",text:n.message})))),
+    h("div",{class:"ai-btns",style:"justify-content:flex-start"},
+      fixed?h("button",{type:"button",class:"btn sm",text:"Keep the AI's own wording",title:"Undo the glossary fixes for this suggestion",onclick:undo}):null,
+      h("button",{type:"button",class:"btn sm",text:"Open the glossary",onclick:()=>{ openDlg&&openDlg.close(); openPanel("glossary"); }})));
 }
 
 /* "From archive" tab: pick a saved text to use in this box */
@@ -434,7 +453,7 @@ function tryIt(){
   const out=h("div",{class:"ai-try"}), go=h("button",{type:"button",class:"btn primary",html:SPARK+"Write a test sentence"});
   go.addEventListener("click",async()=>{
     go.disabled=true; out.textContent="Writing…";
-    const r=await callFunction(FN,requestBody({ action:"write", langs, text:{}, brief:brief.value, field:{label:"Test sentence",kind:"text"}, ai:D.ai }));
+    const r=await callFunction(FN,requestBody({ action:"write", langs, text:{}, brief:brief.value, field:{label:"Test sentence",kind:"text"}, ai:D.ai, glossary:D.glossary }));
     go.disabled=false; out.textContent="";
     if (!r.ok){ out.append(h("p",{class:"ai-msg err",text:r.message||"Something went wrong."})); if (r.code==="no_key"||r.code==="not_deployed"){ AI.status=statusOf(r); AI.listeners.forEach(f=>f()); } return; }
     if (r.used!=null){ AI.status={...AI.status,used:r.used,limit:r.limit||AI.status.limit}; AI.listeners.forEach(f=>f()); }
