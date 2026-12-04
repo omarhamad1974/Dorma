@@ -47,7 +47,7 @@ const kinds=p=>p.locator('#admBody .qa-list > .sub-item > .sub-head .t').allInne
  });
  await T('recipes',async()=>{
   const before=(await kinds(p)).length;
-  await p.locator('#admBody .qa-end button').click(); await p.waitForTimeout(600);
+  await p.locator('#admBody .qa-end button.btn').click(); await p.waitForTimeout(600);
   await p.locator('.qa-chip',{hasText:'Recipes'}).click(); await p.waitForTimeout(400);
   await snap(p,'101-recipes',{clip:{x:0,y:0,width:1280,height:760}});
   await p.locator('.qa-tile',{hasText:'Quote run'}).click(); await p.waitForTimeout(700);

@@ -192,6 +192,23 @@ fig("146-side-list", "List on the left, if you prefer it.", w=90)
 tip("Both choices are saved on this browser only, like the text size. The colours work in the light and the dark studio.")
 
 # ------------------------------------------------------------------ 2 OUTLINE
+
+sec("Info icons and text sizes")
+p("Long descriptions no longer fill the screen. Each one now sits behind a small <b>i</b>, next to the group title or the setting's name. The sizes of the words tell you what you are looking at: <b>group titles</b> are the biggest, then <b>item names</b> (a section, a slide), then the small capitals of each <b>setting</b>, and the <b>details</b> are smallest.")
+fig("220-info-field", "Tap the i next to a setting.", [
+  "<b>The i</b> next to the setting's name. Tap it (or click it) to read what the setting does.",
+  "<b>Changes:</b> says exactly what this setting affects: here <i>only this page</i>. On Global style it says <i>the whole site</i>; in a section, <i>only this section</i>; in a flow, <i>this flow everywhere it is used</i>; on a saved block, <i>every linked copy</i>.",
+])
+fig("221-info-tab", "At the top of a tab: the first words of the description, and the rest behind the i.", w=80)
+fig("222-info-section", "Inside a section, the i says the change stays in this section.", w=90)
+bullets([
+  "A long note in brackets after a setting's name (for example <i>Hide the breadcrumbs in this modal (Design → Site and titles → Breadcrumbs sets them for all)</i>) moves behind an i too, so the name stays short.",
+  "Short hints (a few words) stay as they are, under the box.",
+  "Tap the i again, press <b>Esc</b> or tap anywhere else to close it.",
+])
+fig("224-aa-descriptions", "Tap Aa in the toolbar: Long descriptions.", w=62)
+tip("Prefer to read everything at once? Tap <b>Aa → Long descriptions → Shown in full</b>. Every description is written out again under its setting, on this browser only.")
+
 ch("Outline and Connections", "The whole site on one screen, and a map of what opens what.")
 sec("Site outline")
 where("Outline → Site outline (or the Outline button in the top bar)")
@@ -345,8 +362,12 @@ fig("206-desk-labels-modal", "In a modal: the modal's own tag (pink) and the bre
 bullets([
   "<b>Only you see them</b>: they show only on the browser where you switched them on, and only while you are signed in. Visitors never see them, and nothing is published.",
   "<b>Hide names</b> in the bar at the bottom turns them off again.",
-  "Tags show the type and the title or label, for example <b>Section · Division · services</b>, <b>Block · Contact strip · Call to action</b>, <b>Flow · Agency tabs</b>.",
+  "Each tag shows the <b>kind</b> (the section type, Carousel, Block, Flow, Modal, Page), the <b>name it is saved with in the studio</b> (the same name as in the studio's lists and in Outline) and, in small grey letters, its <b>saved id</b> (for example <i>h-about</i>).",
+  "<b>Tap a tag</b> and the studio opens on that thing, ready to rename: the cursor is already in its <b>Name in the studio</b> box (for a page or post, its title), which glows for a moment. Change the name, or go on to edit or change anything else there.",
 ])
+fig("207-desk-label-opened", "After tapping a section's tag: the section is open and its name box is ready.", w=95)
+p("Every section and carousel now has a <b>Name in the studio</b> box at the top of its settings. Only editors see this name: in the studio's lists, in Outline and on the name labels. Leave it empty to use the section's title (shown in grey in the box). Flows, modals and saved blocks already had their own name.")
+fig("223-section-name", "A section's Name in the studio, at the top of its settings.", w=90)
 fig("209-studio-labels", "The switch in the studio.", w=70)
 
 # ------------------------------------------------------------------ 4 CAROUSELS
@@ -908,9 +929,17 @@ where("Design → Colours and type")
 fig("21-colours", "Palettes, My colours and the type preview.")
 bullets([
   "<b>Palettes</b>: one click sets the main colours. <b>Save current colours as a palette</b> keeps yours.",
-  "<b>My colours</b>: your named colours (Dorma blue, yellow, magenta…). They show as small dots next to every colour picker in the studio, so one click applies them.",
+  "<b>My colours</b>: your named colours (Dorma blue, yellow, magenta…). They show as small dots next to every colour picker in the studio, so one click applies them. Give each one a <b>name</b> and a <b>description</b> of what it is for (the third box, <i>What it is for</i>).",
   "Background colours, and the fonts and sizes for titles, subtitles, body, labels, Arabic and handwriting.",
 ])
+fig("225-my-colours", "My colours: colour, hex code, name and what it is for.", w=70)
+fig("227-colour-panel", "The colour panel: My colours with each name and description.", w=55)
+bullets([
+  "In the colour panel (open it from any colour box), <b>My colours</b> lists each saved colour with its name, hex code and description. Tap one to use it.",
+  "Point at one of the small dots next to a colour box to see its name and description.",
+  "Under a colour box, the studio says which saved colour it uses, for example <b>Dorma blue · Buttons, links and the Agency pages</b>.",
+])
+fig("226-colour-named", "Under a colour box: the saved colour in use and what it is for.", w=50)
 sec("Logo")
 where("Design → Logo")
 fig("22-logo", "Which logo version shows where, and how big.")

@@ -28,7 +28,7 @@ const openModal=async(p)=>{ // the first button on the page that opens a modal
       const t=await openModal(p); console.log('modal via',t.trim().slice(0,30)); await p.screenshot({path:`${OUT}/206-desk-labels-modal.png`}); console.log('shot labels modal'); await p.keyboard.press('Escape'); await p.waitForTimeout(900);
       await p.evaluate(()=>scrollTo(0,0)); await p.waitForTimeout(600);
       const tags=await p.locator('.nm-tag').allTextContents(); console.log('tags',tags.length,tags.slice(0,8));
-      await p.locator('#main .nm-section').nth(2).click(); await p.waitForTimeout(3500);
+      await p.locator('#main .nm-tag:not(.nm-flow):not(.nm-block)').nth(2).click(); await p.waitForTimeout(3500);
       console.log('after click hash',await p.evaluate(()=>location.hash), 'panel', await p.evaluate(()=>document.querySelector('#admSub .tabs .on')?.textContent));
       await p.screenshot({path:`${OUT}/207-desk-label-opened.png`}); console.log('shot opened'); });
     await T('visitor',async()=>{ const r2=await start({viewport:vp,hash:'#agency',noAuth:true}); await r2.p.evaluate(()=>localStorage.setItem('dorma.nameLabels','1')); await r2.p.reload(); await r2.p.waitForTimeout(2500);

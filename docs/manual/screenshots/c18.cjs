@@ -8,11 +8,11 @@ const clean=p=>p.evaluate(()=>document.querySelectorAll('.toast').forEach(e=>e.r
   // pick a Type 1 modal from the list
   const t1=p.locator('#admBody').getByText(/^Type 1/).first(); await t1.click(); await p.waitForTimeout(700);
   const card=p.locator('#admBody .card-a',{hasText:'Sections below the'}); await top(p,card,160);
-  await card.locator('.qa-end button').click(); await p.waitForTimeout(600);
+  await card.locator('.qa-end button.btn').click(); await p.waitForTimeout(600);
   await p.locator('.qa-q').fill('questions'); await p.waitForTimeout(400);
   await p.locator('.qa-tile[role=button]').first().click(); await p.waitForTimeout(800); await clean(p);
   const nsec=card.locator('.qa-list > .sub-item').first(); if (!(await nsec.evaluate(e=>e.classList.contains('closed')))) await nsec.locator('.sub-head .t').first().click(); await p.waitForTimeout(400);
-  await top(p,card,220); await snap(p,'103-modal-sections',{main:true,y0:120,marks:[{t:'Sections below the',exact:false,tag:'span',n:1,pos:'l'},{sel:'#admBody .card-a .qa-end button',n:2,pos:'l',nth:0}]});
+  await top(p,card,220); await snap(p,'103-modal-sections',{main:true,y0:120,marks:[{t:'Sections below the',exact:false,tag:'span',n:1,pos:'l'},{sel:'#admBody .card-a .qa-end button.btn',n:2,pos:'l',nth:0}]});
   await p.locator('#admBody button',{hasText:'Preview modal'}).first().click(); await p.waitForTimeout(2500);
   console.log('extra sections in modal:', await p.locator('#modalRoot .m-extra .m-sec').count());
   await p.locator('#modalRoot .panel').evaluate(e=>e.scrollTop=e.scrollHeight); await p.waitForTimeout(600);
