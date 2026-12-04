@@ -9,17 +9,23 @@
      the card or row it sits in, or the whole section. The same actions show on a small bar on the part in the preview,
      and "+ Add section here" lines sit between the sections there. Every change can be undone (the toast's Undo).
      Only people whose role can change the structure of that page, modal, block or flow get these (roles.js).
+   - "Show 3 other designs": three other looks for the tapped section, flow or modal, picked at random from the ready-made
+     templates and saved blocks (or other flows and modals), filled with its own words and pictures (restyle.js). A section's
+     designs show stacked under it in the preview, each with "Use this design"; a flow's or modal's are swapped in one at a
+     time. Nothing changes until one is used, and that can be undone. On/off: Design → Site and titles → Edit on page.
    Where the boxes are is found by pagetools.js (editSlots, matchText, matchMedia, locatePick). On a phone the panel is a
    sheet over the lower part of the preview. */
 import { h, plain } from './core';
 import { Store } from './store';
-import { SECTION_TYPES } from './data';
+import { SECTION_TYPES, OPT } from './data';
 import { panelLevel, wordsOnly } from './roles';
 import { F, Admin, IC, toast, touch, openPanel, secTitle } from './admin';
 import { editSlots, matchText, matchMedia as matchPicture, locatePick, moveWithin, insertAt } from './pagetools';
 import { openQuickAdd, shortName } from './quickadd';
 import { partLevels, startLevel, levelActs, levelIndex, itemDepth, removeLevel, duplicateLevel, addItemAfter, toggleHidden, gapIndex } from './previewparts';
 import { hostList } from './pagetools';
+import { designSettings, sectionDesigns, flowDesigns, modalDesigns, restyle, restyleFlow, restyleModal, canMix } from './restyle';
+import { replaceInPlace } from './history';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -27,6 +33,10 @@ const DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13
 const P = (v) => plain(v) || '';
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const AREA = { page: 'pages', modal: 'modals', block: 'blockLib' };
+const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor"/></svg>';
+const typeName = (t) => ((SECTION_TYPES[t] || {}).label || t).replace(/\s*\(.*\)$/, '');
+/** The help behind the "i" next to Show 3 other designs. */
+const DES_HELP = 'Shows this part in three other looks, picked at random from the ready-made templates and your saved blocks (for a flow or modal: the looks of your other flows or modals, and a few ready ones). They are filled with this part\'s own words in English and Arabic, its pictures, links and timing. A section\'s designs show under it in the preview; a flow\'s or modal\'s show in its place, one at a time. Nothing changes until you press Use this design, and Undo puts it back. Press 3 more for new ones. Switch it off, or keep to the same kind of section, in Design → Site and titles → Edit on page.';
 
 /**
  * @param {HTMLElement} root the studio (.adm)
@@ -35,6 +45,8 @@ const AREA = { page: 'pages', modal: 'modals', block: 'blockLib' };
  */
 export function mountPageEdit(root, api) {
   let panel = null, dirty = false, last = null, closing = false, act = null;
+  /* "Show 3 other designs": { kind, target, list, seen, at, linked } while they show; null otherwise */
+  let des = null;
   const phone = () => matchMedia('(max-width:900px)').matches;
   /** May this person change the structure (add, move, delete) in this area: edit or publish, and more than words only. */
   const canShape = (area) => { const lv = panelLevel(Store.perms, area); return (lv === 'edit' || lv === 'publish') && !wordsOnly(Store.perms, area); };
@@ -62,7 +74,7 @@ export function mountPageEdit(root, api) {
 
   function close(silent = false) {
     if (!panel || closing) return;
-    closing = true; act = null; lpLevel(null); { const lp = api.lp(); if (lp && lp.cover) lp.cover(0); }
+    closing = true; act = null; lpLevel(null); endDesigns(); { const lp = api.lp(); if (lp && lp.cover) lp.cover(0); }
     panel.remove(); panel = null; removeEventListener('resize', place);
     const lp = api.lp(); if (lp && lp.isPicking && lp.isPicking()) lp.stopPick();
     /* the studio screen behind may show the same boxes: draw it again so it has the new words */
@@ -191,10 +203,96 @@ export function mountPageEdit(root, api) {
     return box;
   }
 
+  /* ---------- "Show 3 other designs" ---------- */
+  const targetOf = (loc) => (loc.kind === 'flow' ? 'f:' + loc.flow.id : loc.kind === 'modal' ? 'm:' + loc.modal.id : 's:' + loc.sec.id);
+  const areaFor = (loc) => (loc.kind === 'flow' ? 'flows' : loc.kind === 'modal' ? 'modals' : loc.linked || loc.host === 'block' ? 'blockLib' : AREA[loc.host] || 'pages');
+  /** Stops showing the designs: the preview goes back to the draft. */
+  function endDesigns() { if (!des) return; des = null; const lp = api.lp(); if (lp && lp.override) lp.override(null); }
+  /** Three (more) designs for what is in the panel now. */
+  function findDesigns(loc) {
+    const D = Store.draft, t = targetOf(loc), keep = des && des.target === t ? des : null, seen = keep ? keep.seen : new Set();
+    const list = loc.kind === 'flow' ? flowDesigns(D, loc.flow, { seen }) : loc.kind === 'modal' ? modalDesigns(D, loc.modal, { seen, opens: OPT.modalOpen || [] }) : sectionDesigns(D, loc.edit, { seen, types: SECTION_TYPES });
+    if (list.length && list.every((o) => seen.has(o.sig))) seen.clear(); // every design was shown: start over
+    list.forEach((o) => seen.add(o.sig));
+    des = { kind: loc.kind, target: t, list, seen, at: 0, stack: loc.kind === 'section' && !!loc.list };
+    showDesigns(loc);
+  }
+  /** Puts the designs in the preview: stacked under the section, or the one picked swapped in (flow, modal, saved block page). */
+  function showDesigns(loc) {
+    const lp = api.lp(); if (!lp || !lp.override || !des) return;
+    if (!des.list.length) { lp.override(null); return; }
+    const d = des, cloneJ = (o) => JSON.parse(JSON.stringify(o));
+    lp.override({ build: () => {
+      const cfg = cloneJ(Store.draft);
+      if (d.kind === 'flow') { const i = cfg.flows.findIndex((f) => f.id === loc.flow.id), o = d.list[d.at]; if (i >= 0 && o) cfg.flows[i] = restyleFlow(loc.flow, o.look); return { cfg, key: 'f' + d.at }; }
+      if (d.kind === 'modal') { const i = cfg.modals.findIndex((m) => m.id === loc.modal.id), o = d.list[d.at]; if (i >= 0 && o) cfg.modals[i] = restyleModal(loc.modal, o.look); return { cfg, modal: loc.modal.id, key: 'm' + d.at }; }
+      const make = (o, id) => { const x = restyle(loc.edit, o.type, o.look); x.id = id; delete x.anchor; x.hidden = false; return x; };
+      if (!d.stack) { const b = (cfg.blocks || []).find((x) => x.id === loc.hostId), o = d.list[d.at]; if (b && o) b.section = make(o, b.section.id); return { cfg, key: 'b' + d.at }; }
+      const list = loc.host === 'modal' ? ((cfg.modals.find((m) => m.id === loc.hostId) || {}).sections) : ((cfg.pages.find((p) => p.id === loc.hostId) || {}).sections);
+      const id = loc.sec.id, i = list ? list.findIndex((x) => x.id === id) : -1;
+      const opts = d.list.map((o, n) => ({ id: id + '-d' + (n + 1), n: n + 1, label: o.label }));
+      if (i >= 0) list.splice(i + 1, 0, ...d.list.map((o, n) => make(o, opts[n].id)));
+      return { cfg, opts, at: id, modal: loc.host === 'modal' ? loc.hostId : '', key: 'stack' };
+    } });
+  }
+  /** Uses design n (from 1): the change goes in the draft as one Undo step. */
+  function useDesign(loc, n) {
+    if (!des || !des.list[n - 1]) return;
+    const o = des.list[n - 1];
+    beforeChange();
+    if (loc.kind === 'flow') replaceInPlace(loc.flow, restyleFlow(loc.flow, o.look));
+    else if (loc.kind === 'modal') replaceInPlace(loc.modal, restyleModal(loc.modal, o.look));
+    else replaceInPlace(loc.edit, restyle(loc.edit, o.type, o.look));
+    endDesigns();
+    touch(); dirty = true;
+    undoToast('Design changed to “' + o.label + '”.' + (loc.linked ? ' It shows on every page with this block.' : ''));
+    const nl = locatePick(Store.draft, last) || loc; render(last, nl);
+  }
+  /** The button, the "i", and the designs when they show. */
+  function designsBox(loc) {
+    if (!designSettings(Store.draft).on || !canShape(areaFor(loc))) return null;
+    if (loc.kind === 'section' && (!loc.edit || loc.edit.type === 'block')) return null;
+    const box = h('div', { class: 'pe-des' });
+    const help = h('p', { class: 'pe-des-help', hidden: true, text: DES_HELP });
+    const info = h('button', { type: 'button', class: 'pe-i', 'aria-label': 'About Show 3 other designs', 'aria-expanded': 'false', title: 'What does this do?', text: 'i', onclick: () => { help.hidden = !help.hidden; info.setAttribute('aria-expanded', String(!help.hidden)); } });
+    const open = des && des.target === targetOf(loc);
+    const go = h('button', { type: 'button', class: 'btn sm' + (open ? '' : ' primary'), html: SPARK + '<span>' + (open ? '3 more designs' : 'Show 3 other designs') + '</span>',
+      title: 'Other looks for this ' + (loc.kind === 'section' ? 'section' : loc.kind) + ', with the same words and pictures', onclick: () => { findDesigns(loc); render(last, loc); } });
+    const row = h('div', { class: 'pe-des-row' }, go, info);
+    if (open) row.append(h('button', { type: 'button', class: 'btn sm', text: 'Keep the current design', onclick: () => { endDesigns(); render(last, loc); } }));
+    box.append(row, help);
+    if (!open) return box;
+    if (!des.list.length) {
+      box.append(h('p', { class: 'pe-note', text: loc.kind === 'flow' ? 'No other looks to show for this flow.' : loc.kind === 'modal' ? 'No other looks to show for this modal yet. Give another modal its own look (Blocks, flows and modals → Modals → Look) and it shows up here.' : 'No other designs saved for a ' + typeName(loc.edit.type).toLowerCase() + ' section' + (canMix(loc.edit.type) ? ' that can hold all of its words and pictures' : '') + '. Save a section like this as a block (section menu → Save as block) and it shows up here.' }));
+      return box;
+    }
+    const cur = loc.kind === 'section' ? loc.edit.type : '';
+    box.append(h('p', { class: 'pe-tip', text: des.stack ? 'They show under the section in the preview, with the same words and pictures. Nothing changes until you use one.' : 'Tap Preview to see one in its place. Nothing changes until you use one.' }));
+    if (loc.linked) box.append(h('p', { class: 'pe-note', text: 'A linked saved block: the design you use shows on every page with this block.' }));
+    const list = h('ol', { class: 'pe-des-list' });
+    des.list.forEach((o, i) => {
+      const other = cur && o.type !== cur;
+      const li = h('li', { class: 'pe-des-o' + (!des.stack && des.at === i ? ' on' : '') },
+        h('div', { class: 'pe-des-t' }, h('b', { text: 'Design ' + (i + 1) }), h('span', { text: o.label }),
+          h('small', { text: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : 'Saved ' + loc.kind) + (other ? ' · changes to: ' + typeName(o.type) : '') })),
+        h('div', { class: 'pe-des-b' },
+          des.stack ? null : h('button', { type: 'button', class: 'btn sm', text: des.at === i ? 'Showing' : 'Preview', disabled: des.at === i || null, onclick: () => { des.at = i; showDesigns(loc); render(last, loc); } }),
+          h('button', { type: 'button', class: 'btn sm primary', text: 'Use this design', onclick: () => useDesign(loc, i + 1) })));
+      list.append(li);
+    });
+    box.append(list);
+    return box;
+  }
+
   function render(d, loc, focus = null) {
     const D = Store.draft;
     let title = '', where = '', slots = [], structure = false, note = null, sec = null, kind = 'section';
-    if (loc.kind === 'flow') {
+    if (des && des.target !== targetOf(loc)) endDesigns();
+    if (loc.kind === 'modal') {
+      const m = loc.modal;
+      title = m.name || P(m.title) || 'Modal'; where = 'Modal · Type ' + m.type; kind = 'modal';
+      slots = editSlots(m, [['kicker', 'text', 'Small label'], ['title', 'text', 'Title', { wide: true }], ['text', 'area', 'Short paragraph', { wide: true }]]);
+    } else if (loc.kind === 'flow') {
       const f = loc.flow, it = loc.item;
       title = it ? P(it.label) || 'Flow item ' + (loc.index + 1) : f.name || 'Flow';
       where = 'Flow · ' + (f.name || f.id); kind = 'flow item';
@@ -215,7 +313,8 @@ export function mountPageEdit(root, api) {
     let hit = d.part === 'image' ? matchPicture(slots, d.mid) : d.part === 'section' ? null : matchText(slots, d.text);
     if (!hit && d.part === 'image') { const ms = slots.filter((s) => s.media); if (ms.length === 1) hit = ms[0]; }
     if (focus) hit = slots.find((s) => !s.media && s.obj === focus) || slots.find((s) => !s.media && (s.owners || []).some((o) => o.item === focus)) || hit; // a card or row just added
-    const parts = partsBar(d, loc, hit, sec, focus);
+    const parts = loc.kind === 'modal' ? null : partsBar(d, loc, hit, sec, focus);
+    const designs = designsBox(loc);
 
     const main = h('div', { class: 'pe-main' });
     if (hit) main.append(fieldBox(hit, { picked: true }));
@@ -224,7 +323,7 @@ export function mountPageEdit(root, api) {
     const head = h('div', { class: 'pe-head' },
       h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: title }), h('small', { text: where })),
       h('button', { type: 'button', class: 'pe-x', title: 'Close (Esc). Stops Edit on page', 'aria-label': 'Close', html: X, onclick: () => close() }));
-    const body = h('div', { class: 'pe-body' }, note, main, slots.length ? allBoxes(slots, !hit) : null,
+    const body = h('div', { class: 'pe-body' }, designs, note, main, slots.length ? allBoxes(slots, !hit) : null,
       h('p', { class: 'pe-tip', text: phone() ? 'Tap something else in the preview to change it.' : 'Tap something else in the preview to change it. The preview updates as you type.' }));
 
     const foot = h('div', { class: 'pe-foot' });
@@ -251,11 +350,13 @@ export function mountPageEdit(root, api) {
     open(d) {
       const D = Store.draft; if (!D || !d) return false;
       const loc = locatePick(D, d);
-      const area = !loc ? '' : loc.kind === 'flow' ? 'flows' : loc.kind === 'section' ? AREA[loc.host] : '';
-      if (!loc || loc.kind === 'modal' || !area || panelLevel(Store.perms, area) === 'view' || panelLevel(Store.perms, area) === 'none') { close(true); api.goPick(d); return false; }
+      const area = !loc ? '' : loc.kind === 'flow' ? 'flows' : loc.kind === 'section' ? AREA[loc.host] : loc.kind === 'modal' && designSettings(D).on && canShape('modals') ? 'modals' : '';
+      if (!loc || !area || panelLevel(Store.perms, area) === 'view' || panelLevel(Store.perms, area) === 'none') { close(true); api.goPick(d); return false; }
       last = d; render(d, loc);
       return true;
     },
+    /** "Use this design" on one of the designs stacked in the preview. */
+    useOpt(n) { if (!des || !last) return; const loc = locatePick(Store.draft, last); if (loc && targetOf(loc) === des.target) useDesign(loc, n); },
     /** An action from the bar on the picked part in the preview (embedtools.js). */
     act(a) { if (act) act(a); },
     /** "+ Add section here" in the preview: the ＋ gallery for that spot, then the new section opens in the panel. */

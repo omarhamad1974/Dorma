@@ -37,7 +37,7 @@ export function bootEmbed() {
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
     const d = e.data; if (!d || d.type !== 'dorma:preview') return;
-    if (d.cfg) Store.draft = normalize(d.cfg);
+    if (d.cfg) { Store.draft = normalize(d.cfg); if (tools) tools.opts(d.opts || null, d.at || ''); }
     const go = d.go || null;
     if (go && go.page != null && go.page !== page()) { history.replaceState(null, '', '#' + go.page); draw(false); }
     else if (d.cfg || d.redraw) draw(true);
@@ -70,6 +70,7 @@ export function bootEmbed() {
   addEventListener('submit', swallow, true);
   addEventListener('click', (e) => {
     if (!picking || ours(e)) return; e.preventDefault(); e.stopPropagation();
+    if (e.target.closest && e.target.closest('.dp-opt')) return; // one of the "other designs" shown under the section: chosen with its own button
     const el = pickTarget(e.target); light(null); mark(el); tapEl = el; tapPath = pathOf(el); tools.tapped();
     window.parent.postMessage({ type: 'dorma:pick', ...describePick(el || e.target, page()) }, location.origin);
   }, true);

@@ -117,7 +117,32 @@ export function mountEmbedTools({ post, page, selected, mark }) {
     Object.assign(bar.style, { top: y + 'px', left: x + 'px', visibility: '' });
   }
 
-  function frame() { raf = 0; drawGaps(); placeBar(); }
+  /* ---------- "Show 3 other designs": a label with "Use this design" on each design shown under the section ---------- */
+  let optList = null, optAt = '', optScroll = false;
+  function markOpts() {
+    document.querySelectorAll('.dp-opt').forEach((el) => el.classList.remove('dp-opt'));
+    (optList || []).forEach((o) => { const el = document.getElementById('sec-' + o.id); if (el) el.classList.add('dp-opt'); });
+    if (optScroll) {
+      optScroll = false;
+      const a = document.getElementById('sec-' + optAt) || (optList && optList[0] && document.getElementById('sec-' + optList[0].id));
+      if (a) requestAnimationFrame(() => { a.scrollIntoView({ block: 'start' }); scrollBy(0, -12); later(); });
+    }
+  }
+  function drawOpts() {
+    layer.querySelectorAll('.dp-optl').forEach((g) => g.remove());
+    if (!on || !optList) return;
+    const vh = viewH();
+    optList.forEach((o) => {
+      const el = document.getElementById('sec-' + o.id); if (!el) return;
+      const r = el.getBoundingClientRect(); if (r.bottom < 40 || r.top > vh - 20) return;
+      const tag = document.createElement('div'); tag.className = 'dp-optl';
+      const lab = document.createElement('span'); lab.textContent = 'Design ' + o.n + ' · ' + o.label;
+      tag.append(lab, button('dp-optl-b', '<span>Use this design</span>', 'Use design ' + o.n + ' for this section', () => post({ type: 'dorma:optuse', n: o.n })));
+      tag.style.top = Math.max(r.top, 6) + 'px';
+      layer.append(tag);
+    });
+  }
+  function frame() { raf = 0; drawGaps(); drawOpts(); placeBar(); }
   const later = () => { if (on && !raf) raf = requestAnimationFrame(frame); };
   addEventListener('scroll', later, true); addEventListener('resize', later);
 
@@ -129,7 +154,9 @@ export function mountEmbedTools({ post, page, selected, mark }) {
     /** How much of the preview the studio's panel covers at the bottom (in this page's pixels). */
     cover(px) { const c = Math.max(0, +px || 0); if (Math.abs(c - cover) > 2) { cover = c; bring = !!spec; } later(); },
     /** The page was drawn again. */
-    redrawn() { target = null; later(); setTimeout(later, 400); },
+    redrawn() { target = null; markOpts(); later(); setTimeout(later, 400); },
+    /** The designs shown under a section ([{ id, n, label }], or null), and the section they are for (scrolled to when they first show). */
+    opts(list, at) { const was = optList, wasAt = optAt; optList = list && list.length ? list : null; optAt = at || ''; if (optList && (!was || wasAt !== optAt)) optScroll = true; },
     /** A new part was tapped: the old bar goes until the studio answers. */
     tapped() { spec = null; drawBar(); },
     /** Scaled down by s: the controls are drawn 1/s bigger so they look normal size. */

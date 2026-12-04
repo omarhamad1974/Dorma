@@ -171,7 +171,7 @@ async function renderAdmin(){
   if (PE) PE.close(true);
   /* Edit on page: a tap in the live preview opens a side panel with that text or picture (pageedit.js); "Open full editor" there uses Wayfinding's goPick */
   PE=mountPageEdit($(".adm"),{lp:()=>LP,goPick:d=>WF&&WF.goPick(d),flowFields:flowItemSchema});
-  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),pickGaps:()=>PE.gaps()});
+  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),onOptUse:n=>PE.useOpt(n),pickGaps:()=>PE.gaps()});
   Admin.undo=()=>stepHistory(-1); // Edit on page: the Undo on its toasts
   Admin.focusSec=id=>LP&&LP.focus(id);
   if (WF) WF.stop();
@@ -705,6 +705,13 @@ function nameLabelsCard(){
     h("div",{class:"fields"},h("div",{class:"field"},h("label",{class:"toggle",for:i.id},i,"Show name labels on the site (this browser only)"))),
     h("div",{},h("button",{class:"btn sm",type:"button",html:IC.site+"Open the site with labels",onclick:()=>{ setLabelsOn(true); i.checked=true; viewSite(); }})));
 }
+/* Edit on page → "Show 3 other designs" (pageedit.js, restyle.js): on/off for everyone who edits, and whether a section may become another kind */
+function otherDesignsCard(D){
+  const o=D.site.otherDesigns=D.site.otherDesigns&&typeof D.site.otherDesigns==="object"?D.site.otherDesigns:{};
+  if (o.on===undefined) o.on=true; if (o.mix===undefined) o.mix=true;
+  return card("Edit on page: Show 3 other designs",h("p",{class:"adm-intro",style:"margin:0",text:"In the live preview's Edit on page, tap a section, block, flow or modal and press Show 3 other designs. It shows three other looks for it, picked at random from the ready-made templates and your saved blocks (for a flow or modal: your other flows or modals and a few ready looks), filled with the same words in English and Arabic, pictures, links and timing. Use one, or press 3 more. Nothing changes until you use one, and Undo puts it back. Visitors never see this."}),
+    fieldsFor(o,[["on","toggle","Show 3 other designs button in Edit on page"],["mix","toggle","Also offer other kinds of section",{hint:"Only kinds that can show all its words and pictures, for example cards to steps, or a picture with text to a page header. Off: cards stay cards."}]]));
+}
 /* Pages → a page → Top of the page: the full hero, a shorter banner, or nothing (banner.js switchTop hides the other one, never deletes it) */
 function topOfPage(p){
   const now=topKind(p), s=h("select",{id:uid("f")},[["hero","Hero (full picture or carousel)"],["banner","Banner (a shorter band: picture or colour, title, subtitle, button)"],["none","Nothing (the page starts with its first section)"]].map(([v,l])=>h("option",{value:v,text:l,selected:v===now})));
@@ -721,6 +728,7 @@ function panelSite(body){
   body.append(formsCard(D));
   body.append(crumbsCard(D));
   body.append(nameLabelsCard());
+  body.append(otherDesignsCard(D));
   body.append(card("Languages and numbering",h("p",{class:"adm-intro",text:"Choose the languages visitors can read. With both, a switch in the header lets them change language. When Arabic is on, every text box in the studio shows English and Arabic side by side. A language left empty shows the other language's text."}),
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
   body.append(card("Logo",h("p",{class:"adm-intro",style:"margin:0"},"The logo versions (white, colour, silver and your SVGs) and their sizes in the header, menu, footer and loader are under ",h("button",{type:"button",class:"linkish",text:"Design → Logo",onclick:()=>openPanel("logo")}),".")));
