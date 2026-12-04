@@ -847,6 +847,7 @@ const START_PATH = typeof location !== 'undefined' ? location.pathname : '';
 export const staticRoute = (): string => (location.pathname === START_PATH && document.documentElement.dataset.route) || '';
 export function route(): void {
   const id = (location.hash || '').slice(1) || staticRoute();
+  document.querySelectorAll('.nm-bar').forEach((n) => n.remove()); // name labels' bar (namelabelsite.js): the site draws it again
   if (id === 'admin') { Site.preview = false; void renderAdmin(); return; }
   if (/^for\//.test(id)) { leaveStudioText(); void renderProposal(id); return; }
   if (id === 'client' || /^client\//.test(id)) { leaveStudioText(); renderClientPortal(id); return; }

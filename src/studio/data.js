@@ -3,6 +3,8 @@ import { LOGO_DEFAULTS } from './logos';
 import { kitDefaults } from './proposals';
 import { setSectionBlanks } from './blocks';
 import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
+import { BANNER_HEIGHTS, bannerBlank } from './banner';
+import { CRUMB_DEFAULTS } from './crumbs';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
@@ -20,6 +22,7 @@ const STARTER = {
     forms: { mode: "inbox", thanks: T2("Thank you. Your message has reached us and we'll get back to you soon.","شكراً لك. وصلتنا رسالتك وسنعود إليك قريباً.") }, // site forms: inbox (saved to Studio → Inbox) | email (visitor's email app)
     footer: T2("© 2026 Dorma Advertising · Agency | Print & Production","© 2026 دورما للإعلان · خدمات الوكالة | الطباعة والإنتاج"),
     showStudioLink: true,
+    crumbs: { ...CRUMB_DEFAULTS, homeLabel: T2("Home","الرئيسية") }, // Design → Site and titles → Breadcrumbs (crumbs.js)
     languages: "both",
     defaultLang: "en",
     showNumbers: false,
@@ -299,6 +302,9 @@ const SECTION_TYPES = {
     ["replayFlow","toggle","Replay the flow animation on every slide, even when it is the same flow"],
     ["slides","list","Slides",{ itemName:"slide", title:"title", hideable:true, fields:[["media","media","Background image",{wide:true}],["eyebrow","text","Eyebrow"],["title","text","Title"],["lede","area","Short paragraph",{wide:true}],["flowId","flow","This slide's flow (buttons under the text; empty uses the default)"],["hold","toggle","Stay on this slide until the visitor moves on",{aka:["stay on this slide"]}],["timing","timing","This slide's timing",{parts:[["duration",null],["eyebrow",null],["title",null],["text",null],["flow",null],["stagger",null]],hint:"Seconds on screen (any length, no limit), and when each piece starts. Empty follows the carousel timing, then the global slide timing."}],["look","look","This slide's colours, title and filter",{level:"slide"}],...ITEM_ICON,["hideSub","toggle","Hide the eyebrow"],["hideText","toggle","Hide the short paragraph"]], blank:()=>({eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}) }]
   ]},
+  pageBanner: { label:"Banner (top of a page, instead of the hero)", aka:["Banner","Page banner","Top banner","Header banner"], fields:[["eyebrow","text","Eyebrow (optional)"],["title","text","Title",{wide:true}],["lede","area","Subtitle (optional)",{wide:true}],["button","button","Button (empty label hides it)"],
+    ["media","media","Background picture (empty: the colour below)",{wide:true}],["bg","color","Background colour",{optional:true,placeholder:"Accent",globalLabel:"Accent"}],["fg","color","Text colour",{optional:true,placeholder:"White",globalLabel:"Auto"}],
+    ["shade","range","Darken the picture (keeps the words readable)",{min:0,max:.9,step:.05}],["height","select","Height",{options:BANNER_HEIGHTS}],["heightPx","number","Exact height in px (optional, replaces Height)",{optional:true,min:160,max:1000,step:10}],["align","select","Align the words",{options:[["start","Start"],["center","Centre"],["end","End"]]}]] },
   hero: { label:"Hero", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["title","text","Title",{wide:true}],["lede","area","Short paragraph",{wide:true}],["button","button","Button (empty label hides it)"],["height","select","Height",{options:OPT.heights}],["flowId","flow","Flow"],["media","media","Background image",{wide:true}],["timing","timing","Timing",{parts:[["eyebrow",.1],["title",.15],["text",.2],["flow",.4]],hint:"Seconds from when the page opens. Empty uses the default shown. Lower numbers come first."}]] },
   chapters: { label:"Chapters", fields:[["split","select","Picture and text widths",{options:OPT.picSplits,hint:"How much of the row the picture takes. On phones the picture and text stack."}],["items","list","Chapters",{ itemName:"chapter", title:"title", fields:[["title","text","Title"],["text","area","Text",{wide:true}],["bullets","strings","Bullet points (one per line)",{wide:true}],["caption","strings","Caption items (one per line)",{wide:true}],["more","button","More button"],["media","media","Image",{wide:true}],...ITEM_ICON,...ITEM_HIDE("Hide the caption")], blank:()=>({title:"New chapter",text:"",bullets:[],caption:[],media:"m-ridges",more:{label:"More",action:A()}}) }]] },
   stats: { label:"Numbers", fields:[["num","text","Number"],["eyebrow","text","Eyebrow"],["style","select","Style",{options:OPT.statStyles}],["items","list","Figures",{ title:"label", fields:[["label","text","Label"],["value","number","Value"],["suffix","text","Suffix"],["decimals","number","Decimals"],["year","toggle","It's a year (no thousands comma, e.g. 2000)"],["meter","range","Meter %",{min:0,max:100,step:1}]], blank:()=>({label:"New figure",value:10,suffix:"",decimals:0,meter:50}) }]] },
@@ -395,6 +401,7 @@ const SECTION_TYPES = {
 };
 const SECTION_BLANK = {
   heroCarousel:()=>({flowId:"",autoplay:true,hud:true,timing:{},replayFlow:false,slides:[{eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}]}),
+  pageBanner:()=>bannerBlank(),
   hero:()=>({num:"",eyebrow:"Eyebrow",title:"New hero",lede:"",media:"m-nebula",height:"tall",flowId:""}),
   chapters:()=>({items:[]}), stats:()=>({num:"",eyebrow:"",style:"band",items:[]}),
   about:()=>({num:"",eyebrow:"About",text:"A short statement.",media:"",link:{label:"",action:A()}}),

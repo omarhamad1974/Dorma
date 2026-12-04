@@ -19,7 +19,7 @@ Page lines:
 
 Section lines:
 
-- Section: the section type. One of: Hero carousel, Hero, Division, Chapters, Numbers, About, Clients,
+- Section: the section type. One of: Hero carousel, Hero, Banner, Division, Chapters, Numbers, About, Clients,
   Card grid, Accordion, Timeline, Flow strip, Wide banner, Call to action, Blog posts, Text article,
   Feature list, Testimonials, Quote request form, Contact form, Catalog, Image (Photo only), Video, Services, Shop, Logo, Photo grid,
   Cards, Image and text, Questions and answers, Team, Logo wall, Steps, Saved block.
@@ -58,6 +58,17 @@ Background image: Placeholder · City
 Flow:
 - [See our booths](modal:md-booths)
 - [Talk to us](modal:md-quote)
+
+---
+Section: Banner
+Hidden: yes
+Eyebrow: Exhibitions & Booths
+Title: Booths that stop people
+Subtitle: A shorter band at the top of a page, instead of the hero.
+Button: [Talk to us](modal:md-quote)
+Background picture: Placeholder · City
+Height: Medium (about 400 px)
+Align the words: Start
 
 ---
 Section: Hero carousel

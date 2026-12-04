@@ -2,7 +2,7 @@
 
 The studio is at **/#admin** on the site (for example `https://omarhamad1974.github.io/Dorma/#admin`). Sign in with your editor account.
 
-An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 3 December 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
+An illustrated, large-print version of this manual (with screenshots, numbered steps, contents and a glossary) is `docs/admin-manual.pdf`, next to this file (edition of 4 December 2026). Its sources and rebuild steps are in `docs/manual/`. Whenever this manual changes, the PDF is rebuilt so the two stay in step.
 
 ## Signing in and getting around
 
@@ -123,10 +123,24 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 ### Pages and sections (Content → Pages)
 - Add, delete and rename pages, change their address, choose a layout (Cinematic, Index, Console) and show or hide them in the menu.
 - Each page is a stack of **sections**. Add a section or block anywhere with the **＋** between two sections, drag or **Move** to reorder, **hide** (stays saved, not shown), or **duplicate**. See *Building pages faster* below.
-- Section types: Hero, Hero carousel, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Catalog, Blog posts, Text article, Image (one picture, was Photo only), Video (YouTube), Services, Logo, Photo grid, Cards, Picture and text, Questions and answers, Team, Logo wall, Steps, and Saved block (a linked block).
+- Section types: Hero, Hero carousel, Banner, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Catalog, Blog posts, Text article, Image (one picture, was Photo only), Video (YouTube), Services, Logo, Photo grid, Cards, Picture and text, Questions and answers, Team, Logo wall, Steps, and Saved block (a linked block).
 - Inside each section: all text, images, buttons and what buttons do (open a modal, go to a page, open a post or article, go to a slide, open a link).
 - **More options** on a section: a label (so any button can jump to it), a flow under the section, a background effect, its animation, and its own look (spacing, width, background, title font and colours).
 - **Header on this page** lets one page have its own header colours.
+
+### Breadcrumbs (Design → Site and titles → Breadcrumbs)
+- A small trail under the header on every page (**Home › Print & Production › Printing & Finishing**) and at the top of every modal (**Home › Agency › Creative & Design**). Each step is a link; in a modal, the page link closes the modal first. Arabic pages show it right to left.
+- Settings for the whole site: **Show breadcrumbs on the pages**, **Show breadcrumbs in modals**, **Also on the home page** (off by default), **End with the name of the page or modal you are on**, **Name of the first link** (English and Arabic) and the mark **between the links** (chevron, slash, dot, arrow).
+- Per page (Pages → a page): **Parent page in the breadcrumbs** puts a page under another one; **Hide the breadcrumbs on this page**. Blog posts sit under the News page by themselves.
+- Per modal (Modals → a modal): **Hide the breadcrumbs in this modal**.
+
+### A banner instead of the hero (Content → Pages → a page → Top of the page)
+- **Top of the page**: **Hero** (full picture or carousel), **Banner** (a shorter band) or **Nothing**. Switching hides the other one, never deletes it: switching back brings the same hero or banner back. A new banner takes the hero's words and picture.
+- The banner (the first section) has a title, an optional eyebrow, subtitle and button, a background picture or (when empty) a background colour, a text colour, **Darken the picture**, a **height** (small, medium, large, or an exact height in px) and **Align the words**. It is also in the ＋ gallery as **Banner**, so it can go anywhere. In a light colour the header and breadcrumbs over it turn dark.
+
+### Name labels for finding things (Site care → Health check, or Design → Site and titles)
+- **Show name labels on the site (this browser only)**: the live site shows a tag on every section, saved block, flow and modal, and a bar at the bottom with the page. Tap a tag to open that thing in the studio (the section opens by itself). **Open the site with labels** switches them on and goes to the site.
+- Only you see them: only on that browser, only while signed in. Visitors never see them and nothing is published. **Hide names** in the bottom bar turns them off.
 
 ### Building pages faster (Content → Pages, and every modal)
 
