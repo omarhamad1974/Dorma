@@ -7,12 +7,13 @@
    - status: "ok" | "broken" (target gone) | "empty" (nothing chosen) | "warn" (e.g. unpublished post)
    - go: where it is edited in the studio, the shape goToSlot() takes ({ panel, sel, section }) */
 import { locate, urlOk } from './health';
+import { CONTACT_TYPES, PLAIN_TYPES } from './contact';
 
-const ACTION_TYPES = new Set(["modal", "page", "post", "doc", "slide", "url"]);
+const ACTION_TYPES = new Set(["modal", "page", "post", "doc", "slide", "url", "call", "whatsapp", "email", "menu", "top"]);
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const P = v => isTx(v) ? (String(v.en ?? "").trim() ? v.en : (v.ar ?? "")) : (v == null ? "" : String(v));
-const PARTS = ["site", "menu", "pages", "modals", "flows", "posts"];
-const TYPE_NAME = { page: "Page", modal: "Modal", post: "Blog post", doc: "Article", url: "Link", slide: "Slide", flow: "Flow" };
+const PARTS = ["site", "menu", "pages", "modals", "flows", "posts", "bottomBar"];
+const TYPE_NAME = { page: "Page", modal: "Modal", post: "Blog post", doc: "Article", url: "Link", slide: "Slide", flow: "Flow", call: "Call", whatsapp: "WhatsApp", email: "Email", menu: "Site menu", top: "Back to top" };
 
 function walk(v, path, fn){
   if (!v || typeof v !== "object") return;
@@ -40,6 +41,8 @@ function groupGo(at){ return { ...(at.go || {}), section: undefined }; }
 function linkStatus(T, type, target){
   const t = String(target ?? "").trim();
   if (type === "slide") return t ? ["ok", ""] : ["empty", "No slide number"];
+  if (CONTACT_TYPES.has(type)) return contactStatus({ type, target: t });
+  if (PLAIN_TYPES.has(type)) return ["ok", ""];
   if (type === "url") return !t ? ["empty", "No web address"] : urlOk(t) ? ["ok", ""] : ["warn", "This address doesn't look right"];
   if (!t) return ["empty", "Nothing chosen yet"];
   const x = T.get(type + ":" + t);
@@ -52,7 +55,7 @@ function linkStatus(T, type, target){
 function collectLinks(cfg){
   const T = targets(cfg), out = [];
   let n = 0;
-  PARTS.forEach(part => walk(cfg[part], [{ k: part, v: cfg[part] }], (o, path) => {
+  PARTS.filter(part => part !== "bottomBar" || (cfg.bottomBar && cfg.bottomBar.show)).forEach(part => walk(cfg[part], [{ k: part, v: cfg[part] }], (o, path) => {
     if (Array.isArray(o)) return;
     const last = path[path.length - 1], parent = path.length > 1 ? path[path.length - 2].v : null;
     /* a section, slide or modal that shows a flow */

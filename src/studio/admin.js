@@ -44,6 +44,9 @@ import { categoryEditor } from './catpanel';
 import { folderCategory, folderWanted, shownCategories } from './libcats';
 import { panelInbox, panelInboxSettings } from './inboxpanel';
 import { mountWayfinding } from './phonenav';
+import { contactStatus } from './contact';
+import { panelBottomBar } from './barpanel';
+import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from './iconpanel';
 import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
 import { addBlock, PAGE_STARTERS, starterSections, TEMPLATES, MODAL_TEMPLATES } from './blocks';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
@@ -88,9 +91,9 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Global style"],["site","Site and titles"],["theme","Colours and type"],["logo","Logo"],["motion","Animation"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["icons","Icons"],["blockLib","Blocks"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["glossary","AI glossary"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["shop","Shop"],["social","Create posts"],["socialCal","Calendar"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
+const PANELS=[["style","Global style"],["site","Site and titles"],["bottomBar","Phone bottom menu"],["theme","Colours and type"],["logo","Logo"],["motion","Animation"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["icons","Icons"],["blockLib","Blocks"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["glossary","AI glossary"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["shop","Shop"],["social","Create posts"],["socialCal","Calendar"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Content","pages",["pages","carousels","blog","shop","import","ai","glossary","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","logo","motion","site"]],["blocks","Blocks, flows and modals","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock"]],["social","Social","social",["social","socialCal","socialVideo","socialImage","socialSaved","socialSet"]],["care","Site care","care",["health","seo","backups"]]];
+const GROUPS=[["content","Content","pages",["pages","carousels","blog","shop","import","ai","glossary","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","logo","motion","site","bottomBar"]],["blocks","Blocks, flows and modals","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock"]],["social","Social","social",["social","socialCal","socialVideo","socialImage","socialSaved","socialSet"]],["care","Site care","care",["health","seo","backups"]]];
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site outline"],["connections","Connections"]); GROUPS.unshift(["outline","Outline","outline",["outline","connections"]]); IC.outline=OIC.outline;
 PANELS.push(["team","People"],["roles","Roles"],["changelog","Change log"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
@@ -241,7 +244,7 @@ function openPanel(k){
   if (Admin.readOnly) body.append(h("p",{class:"role-note",html:IC.eye+"<span>Your role can look at this but not change it.</span>"}));
   else if (wo) body.append(h("p",{class:"role-note",html:IC.pages+"<span>You can change the words and pictures here. Adding, removing, moving or restyling sections is for the owner.</span>"}));
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
-  ({style:panelStyle,logo:panelLogo,site:panelSite,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
+  ({style:panelStyle,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.
@@ -268,7 +271,7 @@ const MEDIA_KINDS=new Set(["image","video","scene","article","pdf"]);
 function bilingual(obj,key,kind){
   const D=Store.draft; if (!D || D.site.languages==="en" || !D.site.languages) return false;
   if (!["text","area","strings","prose"].includes(kind) || MONO_KEYS.has(key) || Array.isArray(obj)) return false;
-  return !(obj===D.loader || obj===D.ai || obj===D.glossary || (obj && MEDIA_KINDS.has(obj.kind)));
+  return !(obj===D.loader || obj===D.ai || obj===D.glossary || (obj && MEDIA_KINDS.has(obj.kind)) || (D.icons||[]).includes(obj)); // icon names and groups are studio words
 }
 /** A saved colour's hover text: name, what it is for, hex. */
 const swatchTitle=s=>[s.name||"My colour",s.note,s.hex].filter(Boolean).join(" · ");
@@ -491,9 +494,15 @@ function actionEditor(a,onChange){
       } else if (a.type==="page") tgt.append(h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new page and open it from here",onclick:()=>{
         const n=makePage(D,"blank"); made(n); toast("New page made: "+plain(n.title)+". Edit it under Pages."); }}));
       drawSec(); }
+    else if (a.type==="call"||a.type==="whatsapp"||a.type==="email"){ /* contact.js: a number or address, and an optional message or subject */
+      const em=a.type==="email", i=h("input",{type:em?"email":"tel",value:a.target||"",placeholder:em?"name@company.com":"+971 50 123 4567","aria-label":em?"Email address":"Phone number with country code",style:"width:100%"});
+      const ok=h("span",{class:"hint",style:"margin:0;white-space:nowrap"}); const chk=()=>{ const [st,n]=contactStatus(a); ok.textContent=st==="ok"?"✓":n; ok.style.color=st==="ok"?"var(--good,#5fd38d)":"var(--warn,#f0b44c)"; };
+      i.addEventListener("input",()=>{ a.target=i.value.trim(); chk(); onChange(); }); tgt.append(i,ok); chk();
+      if (a.type!=="call"){ const m=h("input",{type:"text",value:a.message||"",placeholder:em?"Subject (optional)":"Message already typed for them (optional)","aria-label":em?"Email subject":"WhatsApp message",style:"flex-basis:100%;width:100%"});
+        m.addEventListener("input",()=>{ if (m.value.trim()) a.message=m.value; else delete a.message; onChange(); }); tgt.style.flexWrap="wrap"; tgt.append(m); } }
     else if (a.type==="slide"||a.type==="url"){ const i=h("input",{type:a.type==="slide"?"number":"text",value:a.target||"",placeholder:a.type==="url"?"https://…":"Slide number","aria-label":"Target",style:"width:100%"}); i.addEventListener("input",()=>{ a.target=i.value; onChange(); }); tgt.append(i); }
   };
-  type.addEventListener("change",()=>{ a.type=type.value; a.target=""; delete a.section; drawTarget(); onChange(); });
+  type.addEventListener("change",()=>{ a.type=type.value; a.target=""; delete a.section; delete a.message; drawTarget(); onChange(); });
   $$("select,input",row).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:rgba(0,0,0,.25)");
   row.append(type,tgt,secSel); drawTarget();
   setTimeout(()=>$$("select,input",row).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)"));
@@ -574,10 +583,19 @@ function mediaPicker(obj,key,opts,onChange){
   drawCur(); outer.append(cur,drawer); return outer;
 }
 function iconPicker(obj,key,onChange){
-  const g=h("div",{class:"icon-pick"});
+  /* every icon in Store.draft.icons; a search and group filter once the list is long; "＋ More icons" uploads SVG files or finds free icons (iconpanel.js) */
+  const outer=h("div",{class:"icon-pick-wrap"}), g=h("div",{class:"icon-pick"}), top=h("div",{class:"icon-pick-top"}), st={q:"",group:""}; let adder=null;
+  const all=()=>Store.draft.icons||[];
   const draw=()=>{ g.textContent=""; g.append(h("button",{type:"button",class:!obj[key]?"on":"",title:"No icon","aria-label":"No icon",text:"–",onclick:()=>{ obj[key]=""; draw(); onChange(); }}));
-    Store.draft.icons.forEach(ic=>{ const b=h("button",{type:"button",class:obj[key]===ic.id?"on":"",title:ic.label,"aria-label":ic.label,html:sanitizeSvg(ic.svg)}); b.addEventListener("click",()=>{ obj[key]=ic.id; draw(); onChange(); }); g.append(b); }); };
-  draw(); return g;
+    const list=filterIcons(all(),st), cur=all().find(ic=>ic.id===obj[key]);
+    if (cur && !list.includes(cur)) list.unshift(cur); // the picked icon stays in view
+    list.forEach(ic=>{ const b=h("button",{type:"button",class:obj[key]===ic.id?"on":"",title:ic.label+(ic.group?" · "+ic.group:""),"aria-label":ic.label,html:sanitizeSvg(ic.svg)}); b.addEventListener("click",()=>{ obj[key]=ic.id; draw(); onChange(); }); g.append(b); });
+    if (!list.length) g.append(h("span",{class:"hint",style:"margin:0;align-self:center",text:"No icon matches. Try another word, or add one with ＋ More icons."})); };
+  const more=h("button",{type:"button",class:"btn sm icon-more","aria-expanded":"false",html:IC.plus+"More icons",title:"Upload SVG files or find free icons",onclick:()=>{
+    if (adder){ adder.remove(); adder=null; more.setAttribute("aria-expanded","false"); return; }
+    adder=iconAdder(ids=>{ if (ids[0]){ obj[key]=ids[0]; st.q=""; st.group=""; drawTop(); draw(); onChange(); } },{compact:true}); outer.append(adder); more.setAttribute("aria-expanded","true"); }});
+  const drawTop=()=>{ top.textContent=""; if (all().length>24) top.append(iconSearchBox(st,Store.draft,draw)); top.append(more); };
+  drawTop(); draw(); outer.append(top,g); return outer;
 }
 /* sortable list of sub-objects, each collapsible */
 function listEditor(obj,key,opts,onChange){
@@ -1401,22 +1419,35 @@ function panelStyle(body){
       imageFxEditor(M.imageFx,{global:true})))
   );
 }
+/** Where an icon is used (any setting holding its id), to warn before deleting. */
+function iconUses(D,id){ let n=0; const walk=v=>{ if (Array.isArray(v)) v.forEach(walk); else if (v&&typeof v==="object") Object.keys(v).forEach(k=>{ if (typeof v[k]==="string"){ if (v[k]===id&&k!=="id") n++; } else walk(v[k]); }); };
+  Object.keys(D).forEach(k=>{ if (k!=="icons") walk(D[k]); }); return n; }
+const ICF={q:"",group:""};
 function panelIcons(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"Icons can be used in flows, buttons and text items. Paste any SVG code; scripts, links and styles are stripped automatically. Icons draw with the current text colour."}),h("div",{class:"imp-links"},importLink("icons","Import icons from a file")));
-  const grid=h("div",{class:"lib-grid",style:"grid-template-columns:repeat(auto-fill,minmax(110px,1fr))"}), det=h("div");
-  const draw=()=>{ grid.textContent=""; if (!D.icons.some(i=>i.id===Admin.sel.icons)) Admin.sel.icons=D.icons[0]?.id;
-    D.icons.forEach(ic=>grid.append(h("button",{class:"icon-tile"+(ic.id===Admin.sel.icons?" on":""),type:"button",onclick:()=>{ Admin.sel.icons=ic.id; draw(); },html:sanitizeSvg(ic.svg)+`<span>${esc(ic.label)}</span>`})));
-    grid.append(h("button",{class:"icon-tile",type:"button",html:IC.plus.replace("16 16","16 16")+"<span>New icon</span>",onclick:()=>{ const n={id:uid("i"),label:"New icon",svg:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>'}; D.icons.push(n); Admin.sel.icons=n.id; touch(); draw(); }}));
+  body.append(h("p",{class:"adm-intro",text:"Icons for flows, buttons, titles, services and the phone bottom menu. Upload your own SVG files or pick free icons; everything is cleaned and drawn in the icon colour."}),h("div",{class:"imp-links"},importLink("icons","Import icons from a file")));
+  const grid=h("div",{class:"lib-grid",style:"grid-template-columns:repeat(auto-fill,minmax(110px,1fr))"}), det=h("div"), filt=h("div");
+  const addBox=h("details",{class:"card-a ia-card",open:D.icons.length<40},h("summary",{},h("h2",{style:"display:inline",text:"Add icons"})),
+    iconAdder(ids=>{ if (ids[0]) Admin.sel.icons=ids[ids.length-1]; ICF.q=""; ICF.group=""; drawFilt(); draw(); }));
+  const drawFilt=()=>{ filt.textContent=""; filt.append(iconSearchBox(ICF,D,draw)); };
+  const draw=()=>{ grid.textContent=""; const list=filterIcons(D.icons,ICF); if (!D.icons.some(i=>i.id===Admin.sel.icons)) Admin.sel.icons=D.icons[0]?.id;
+    list.forEach(ic=>grid.append(h("button",{class:"icon-tile"+(ic.id===Admin.sel.icons?" on":""),type:"button",title:iconGroupOf(ic),onclick:()=>{ Admin.sel.icons=ic.id; draw(); },html:sanitizeSvg(ic.svg)+`<span>${esc(ic.label)}</span>`})));
+    if (!list.length) grid.append(h("p",{class:"hint",text:"No icon matches."}));
+    grid.append(h("button",{class:"icon-tile",type:"button",html:IC.plus+"<span>New icon (code)</span>",onclick:()=>{ const n={id:uid("i"),label:"New icon",svg:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',...(ICF.group&&ICF.group!=="Dorma"?{group:ICF.group}:{})}; D.icons.push(n); Admin.sel.icons=n.id; touch(); draw(); }}));
     det.textContent=""; const ic=D.icons.find(x=>x.id===Admin.sel.icons); if (!ic) return;
     const pv=h("div",{class:"preview-box",style:"gap:28px;justify-content:center"}); const redraw=()=>{ pv.textContent=""; const clean=sanitizeSvg(ic.svg);
       pv.append(clean?h("span",{class:"fi k-icon",html:`<span class="ic">${clean}</span>`}):h("span",{class:"mono",style:"color:var(--bad)",text:"This SVG couldn't be read"}), h("span",{class:"fi has-ic",html:`<span class="ic">${clean}</span>${esc(ic.label)}`})); };
-    det.append(card("Edit icon",pv,fieldsFor(ic,[["label","text","Name"],["svg","code","SVG code",{wide:true,hint:"Use a viewBox and stroke or fill shapes. Colour comes from the theme."}]],()=>{ redraw(); draw2(); }),
-      h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete icon",onclick:e=>confirmInline(e.currentTarget,"Delete this icon?",()=>{ D.icons.splice(D.icons.indexOf(ic),1); touch(); draw(); })}))));
+    const uses=iconUses(D,ic.id), grp=iconGroupOf(ic), inGroup=D.icons.filter(x=>iconGroupOf(x)===grp);
+    det.append(card("Edit icon",pv,fieldsFor(ic,[["label","text","Name"],["group","text","Group (empty = Dorma)",{placeholder:"Dorma"}],["svg","code","SVG code",{wide:true,hint:"Use a viewBox and stroke or fill shapes. Colour comes from the theme.",adv:true}]],()=>{ redraw(); draw2(); }),
+      h("p",{class:"hint",style:"margin:0",text:(uses?"Used in "+uses+" place"+(uses===1?"":"s")+" on the site.":"Not used anywhere yet.")+(ic.source&&ic.source.includes(":")?" From the free set "+ic.source.split(":")[0]+(ic.licence?" ("+ic.licence+" licence)":"")+".":ic.source==="upload"?" Uploaded SVG.":"")}),
+      h("div",{class:"pick-row"},
+        h("button",{class:"btn danger sm",type:"button",text:"Delete icon",onclick:e=>confirmInline(e.currentTarget,uses?"This icon is used in "+uses+" place"+(uses===1?"":"s")+"; they will show no icon. Delete it?":"Delete this icon?",()=>{ D.icons.splice(D.icons.indexOf(ic),1); touch(); draw(); },"Delete")}),
+        inGroup.length>1&&grp!=="Dorma"?h("button",{class:"btn sm",type:"button",text:"Delete the "+inGroup.length+" icons in "+grp,onclick:e=>{ const u=inGroup.reduce((n,x)=>n+iconUses(D,x.id),0);
+          confirmInline(e.currentTarget,(u?u+" places use icons from this group and will show none. ":"")+"Delete all "+inGroup.length+" icons in "+grp+"?",()=>{ D.icons=D.icons.filter(x=>iconGroupOf(x)!==grp); ICF.group=""; touch(); drawFilt(); draw(); },"Delete"); }}):null)));
     redraw();
   };
   const draw2=()=>{ const on=grid.querySelector(".icon-tile.on"), ic=D.icons.find(x=>x.id===Admin.sel.icons); if (on&&ic) on.innerHTML=sanitizeSvg(ic.svg)+`<span>${esc(ic.label)}</span>`; };
-  body.append(grid,det); draw();
+  body.append(addBox,filt,grid,det); drawFilt(); draw();
 }
 function flowItemSchema(it){
   const s=[["kind","select","Type",{options:OPT.kinds}],["label","text",it.kind==="icon"||it.kind==="svg"?"Label (screen readers and hover)":it.kind==="note"?"Words written by hand (e.g. analysing, challenge accepted)":"Label"]];
