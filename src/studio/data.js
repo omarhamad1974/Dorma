@@ -58,6 +58,8 @@ const STARTER = {
     ],
     /* reference websites the AI reads for facts and focus: [{ url, note, on }] (on = used by default) */
     refs: [],
+    /* Voice control (voice.js): dictation mics and spoken commands; see voicemodel.js VOICE_DEFAULTS */
+    voice: { enabled: true, commands: true, confirm: "changes", speak: false, arabic: "ar-AE", english: "en-US" },
   },
   /* Studio → Content → AI glossary: approved wording every AI request follows (terms, never-use words, closing lines, tone).
      Starts with the service names as the site writes them in English and Arabic (glossary.ts SEED_TERMS). */

@@ -9,6 +9,7 @@ import './glossary.css';
 import { h, esc, clone, fmtDate } from './core';
 import { Store, callFunction, scheduleSave, listArchive, addArchive, updateArchive, deleteArchive, loadSocial, scheduleSocialSave } from './store';
 import { card, fieldsFor, toast, openPanel, confirmInline } from './admin';
+import { voiceCard } from './voice';
 import { PLATFORMS, newEntry, isoDay } from './social';
 import { DESCRIBE_KEYS, toText, fromText, defaultAction, translateFrom, requestBody, statusOf, STATUS_TEXT, contextLines,
   TUNE, TUNE_KEYS, tuneSummary, pickRefs, archiveEntry, filterArchive } from './aitext';
@@ -313,6 +314,7 @@ export function panelAI(body){
     ["general","toggle","Use general industry knowledge by default (how offset or digital printing works, materials, finishing…). Facts about Dorma still come only from the site and the notes below"],
     ["model","select","Gemini model",{options:[["flash","Gemini Flash: better writing (recommended)"],["lite","Gemini Flash-Lite: lighter, more free uses per day"]],preview:false}],
   ])));
+  body.append(voiceCard());
   body.append(card("What the AI should know",
     h("p",{class:"adm-intro",style:"margin:0",text:"Sent with every request. Facts about Dorma come only from these notes, the box you are writing in and the boxes around it. It never invents clients, projects, numbers or results, or says Dorma offers something the site doesn't; where a fact is missing it writes [To be supplied by Dorma] so you can fill it in. With general industry knowledge on, it may also explain topics in general terms (for example how offset printing differs from digital)."}),
     fieldsFor(D.ai,[
