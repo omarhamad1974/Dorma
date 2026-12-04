@@ -48,6 +48,7 @@ export function scopeFor(panel, where = '') {
     case 'social': case 'socialCal': case 'socialSet': case 'socialVideo': case 'socialImage': case 'socialSaved': return 'Your social posts only. The website does not change.';
     case 'team': case 'roles': return 'Who can do what in the studio. The site does not change.';
     case 'inbox': case 'inboxSet': return 'The contact and quote forms, and your Inbox.';
+    case 'glossary': return 'Every AI request from now on (Write with AI and Arabic for a page). Text already on the site does not change.';
     default: return '';
   }
 }

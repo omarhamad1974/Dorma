@@ -1,6 +1,7 @@
 /* ================= WRITE WITH AI: plain helpers =================
    No DOM and no network here, so tests/ai.test.ts can check them. The dialog is in ai.js. */
 import { TUNE, TUNE_KEYS } from '../../supabase/functions/ai-write/prompt';
+import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 export { TUNE, TUNE_KEYS };
 
 /** Fields whose picture can be described (Library › SEO). */
@@ -24,8 +25,8 @@ export function defaultAction({ text={}, langs=["en"], canDescribe=false }){
 export const translateFrom = (text={}, pref) => pref && String(text[pref]||"").trim() ? pref : String(text.en||"").trim() ? "en" : "ar";
 
 /** The body sent to the ai-write edge function. */
-/** @param {{action:string, langs:string[], text:Record<string,any>, from?:string, brief?:string, field:object, context?:string, ai?:Record<string,any>, image?:any, general?:boolean, tune?:Record<string,any>, refs?:string[]}} o */
-export function requestBody({ action, langs, text, from, brief="", field, context="", ai={}, image=null, general, tune, refs }){
+/** @param {{action:string, langs:string[], text:Record<string,any>, from?:string, brief?:string, field:object, context?:string, ai?:Record<string,any>, image?:any, general?:boolean, tune?:Record<string,any>, refs?:string[], glossary?:any}} o */
+export function requestBody({ action, langs, text, from, brief="", field, context="", ai={}, image=null, general, tune, refs, glossary=null }){
   const t={}; ["en","ar"].forEach(l=>{ const v=String(text?.[l]||""); if (v.trim()) t[l]=v; });
   return {
     action, langs: action==="translate" ? ["en","ar"] : langs, text: t,
@@ -36,6 +37,8 @@ export function requestBody({ action, langs, text, from, brief="", field, contex
     image: action==="describe" ? image : null,
     tune: tune || ai.style || {},
     refs: (refs || []).filter(u=>typeof u==="string" && /^https?:\/\//i.test(u.trim())).slice(0,3),
+    /* Content → AI glossary: the entries named in this text first (the edge function writes them into the rules) */
+    glossary: glossaryForRequest(glossary, [t.en, t.ar, brief, context, field&&field.label].filter(Boolean).join("\n")),
   };
 }
 

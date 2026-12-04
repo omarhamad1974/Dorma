@@ -16,6 +16,7 @@ import { replaceInPlace } from './history';
 import { checkAi, aiEnabled } from './ai';
 import { STATUS_TEXT } from './aitext';
 import { findBoxes, planArabic, batches, batchRequest, applyBatch, summaryLine } from './translate';
+import { notesSummary } from '../../supabase/functions/ai-write/glossary';
 import './pagewide.css';
 
 const GAP_MS = 8000; // between batches: the AI service allows 8 requests a minute per editor
@@ -83,19 +84,19 @@ async function run(box, what, host, redraw, overwrite){
   const cardEl = box.closest(".card-a"), others = cardEl && cardEl.parentNode ? [...cardEl.parentNode.children].filter(x => x !== cardEl) : [];
   others.forEach(x => { x.inert = true; x.classList.add("pw-wait"); });
   const safe = Store.mode === "db" ? await saveSnapshot("Before Arabic for the " + word + " " + String(name).slice(0, 60), "auto") : false;
-  const all = { filled: [], failed: [], check: [] };
+  const all = { filled: [], failed: [], check: [], words: [] };
   let used = null, limit = null, error = "";
   for (let i = 0; i < parts.length; i++){
     if (stop.now) break;
     line.textContent = "Batch " + (i + 1) + " of " + parts.length + " · " + all.filled.length + " filled so far";
     bar.firstChild.style.width = Math.round(i / parts.length * 100) + "%";
-    const { body, keeps } = batchRequest(parts[i], { context: (what === "page" ? "Website page: " : "Pop-up window: ") + name, ai: Store.draft.ai || {} });
+    const { body, keeps } = batchRequest(parts[i], { context: (what === "page" ? "Website page: " : "Pop-up window: ") + name, ai: Store.draft.ai || {}, glossary: Store.draft.glossary });
     let r = await callFunction("ai-write", body);
     if (!r.ok && r.code === "minute_limit"){ line.textContent = "Waiting a minute for the AI allowance…"; await wait(61000); r = await callFunction("ai-write", body); }
     if (!r.ok){ error = r.message || "The AI service didn't answer."; parts.slice(i).flat().forEach(b => all.failed.push({ box: b, why: "Not sent: " + error })); break; }
     used = r.used ?? used; limit = r.limit ?? limit;
-    const got = applyBatch(parts[i], r.items || {}, keeps);
-    all.filled.push(...got.filled); all.failed.push(...got.failed); all.check.push(...got.check);
+    const got = applyBatch(parts[i], r.items || {}, keeps, Store.draft.glossary);
+    all.filled.push(...got.filled); all.failed.push(...got.failed); all.check.push(...got.check); all.words.push(...got.words);
     if (got.filled.length) touch();
     if (i < parts.length - 1 && !stop.now) await wait(GAP_MS);
   }
@@ -120,6 +121,11 @@ function results(box, { what, host, redraw, before, safe, all, kept, linked, use
     h("div", { class: "pw-acts" }, all.filled.length ? undo : null, again)].filter(Boolean));
   if (all.check.length) box.append(h("details", { class: "pw-list", open: true }, h("summary", { text: "Check the numbers in " + all.check.length + (all.check.length === 1 ? " box" : " boxes") }),
     h("ul", {}, ...all.check.map(c => h("li", {}, h("span", { class: "pw-where", text: c.box.where + " › " + c.box.label }), h("span", { text: "The Arabic may be missing " + c.numbers.join(", ") + ". Fix it in that box." }))))));
+  if (all.words.length){
+    const notes = all.words.flatMap(w => w.notes.map(n => ({ box: w.box, n })));
+    box.append(h("details", { class: "pw-list", open: notes.some(x => x.n.type === "check") }, h("summary", { text: "AI glossary: " + notesSummary(notes.map(x => x.n)) }),
+      h("ul", {}, ...notes.map(({ box: b, n }) => h("li", {}, h("span", { class: "pw-where", text: b.where + " › " + b.label + (n.type === "fixed" ? " · fixed" : " · check") }), h("span", { text: n.message }))))));
+  }
   if (all.failed.length) box.append(h("details", { class: "pw-list", open: all.failed.length <= 6 }, h("summary", { text: all.failed.length + (all.failed.length === 1 ? " box was" : " boxes were") + " left as they were" }),
     h("ul", {}, ...all.failed.map(f => h("li", {}, h("span", { class: "pw-where", text: f.box.where + " › " + f.box.label }), h("span", { text: f.why }))))));
   if (all.filled.length) box.append(h("details", { class: "pw-list" }, h("summary", { text: "What was filled (" + all.filled.length + ")" }),

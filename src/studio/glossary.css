@@ -1,0 +1,29 @@
+/* Content → AI glossary (glossarypanel.js) and the glossary notes in the AI window (ai.js) */
+.gl-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.gl-bar input[type=search]{flex:1 1 220px;width:auto}.gl-bar select{flex:0 1 190px;width:auto}
+.gl-list{display:flex;flex-direction:column;gap:8px}
+.gl-term{border:1px solid var(--faint);border-radius:9px;padding:9px 12px}
+.gl-term.off{opacity:.55}
+.gl-term summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.gl-term summary .gl-ar{font-family:"IBM Plex Sans Arabic",var(--body,inherit);flex:1 1 auto;text-align:start}
+.gl-term[open] > .fields{margin-top:10px}
+.gl-tag,.gl-grp{font-size:.72rem;padding:2px 8px;border-radius:99px;border:1px solid var(--faint);color:var(--muted);white-space:nowrap}
+.gl-tag.exact{color:#0a7a3e;border-color:color-mix(in srgb,#0a7a3e 45%,transparent)}
+.gl-tag.keep{color:#0072bc;border-color:color-mix(in srgb,#0072bc 45%,transparent)}
+.gl-tag.avoid{color:#c0262d;border-color:color-mix(in srgb,#c0262d 45%,transparent)}
+.gl-rule{grid-column:1/-1;margin:0}
+.gl-cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;margin:8px 0}
+.gl-cand{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.85rem}
+.gl-cand input{width:auto;flex:none}
+.gl-cand span{color:var(--muted)}
+.gl-closings{display:flex;flex-direction:column;gap:10px}
+.gl-closing{display:grid;grid-template-columns:auto 1fr 1fr auto auto;gap:8px;align-items:center}
+.gl-closing textarea{min-height:2.6em}
+.gl-try ul,.ai-gloss ul{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.gl-try li,.ai-gloss li{display:flex;gap:8px;align-items:baseline;font-size:.85rem}
+.ai-gl-tag{font-size:.7rem;padding:1px 7px;border-radius:99px;border:1px solid var(--faint);white-space:nowrap;color:var(--muted)}
+li.fixed .ai-gl-tag{color:#0a7a3e;border-color:color-mix(in srgb,#0a7a3e 45%,transparent)}
+li.check .ai-gl-tag{color:#b26b00;border-color:color-mix(in srgb,#b26b00 50%,transparent)}
+.ai-gloss{border:1px solid var(--faint);border-radius:9px;padding:8px 12px;margin:8px 0}
+.ai-gloss summary{cursor:pointer;font-size:.88rem}
+@media (max-width:700px){ .gl-closing{grid-template-columns:1fr} }

@@ -30,6 +30,7 @@ import { applyStudioLook, stepItem } from './studiolook';
 import './studiolook.css';
 import { applyStudioText, comfortTools, mountComfort, closePop, revealEl, pager, pageInfo, advOn, advSummary } from './comfort';
 import { aiButton, aiEnabled, panelAI, panelArchive, toText, fromText } from './ai';
+import { panelGlossary } from './glossarypanel';
 import { DESCRIBE_KEYS } from './aitext';
 import { panelProposals } from './proposalpanel';
 import { panelClients } from './clientpanel';
@@ -86,9 +87,9 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Global style"],["site","Site and titles"],["theme","Colours and type"],["logo","Logo"],["motion","Animation"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["icons","Icons"],["blockLib","Blocks"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["shop","Shop"],["social","Create posts"],["socialCal","Calendar"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
+const PANELS=[["style","Global style"],["site","Site and titles"],["theme","Colours and type"],["logo","Logo"],["motion","Animation"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["icons","Icons"],["blockLib","Blocks"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["glossary","AI glossary"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["shop","Shop"],["social","Create posts"],["socialCal","Calendar"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Content","pages",["pages","carousels","blog","shop","import","ai","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","logo","motion","site"]],["blocks","Blocks, flows and modals","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock"]],["social","Social","social",["social","socialCal","socialVideo","socialImage","socialSaved","socialSet"]],["care","Site care","care",["health","seo","backups"]]];
+const GROUPS=[["content","Content","pages",["pages","carousels","blog","shop","import","ai","glossary","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","logo","motion","site"]],["blocks","Blocks, flows and modals","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock"]],["social","Social","social",["social","socialCal","socialVideo","socialImage","socialSaved","socialSet"]],["care","Site care","care",["health","seo","backups"]]];
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site outline"],["connections","Connections"]); GROUPS.unshift(["outline","Outline","outline",["outline","connections"]]); IC.outline=OIC.outline;
 PANELS.push(["team","People"],["roles","Roles"],["changelog","Change log"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
@@ -235,7 +236,7 @@ function openPanel(k){
   if (Admin.readOnly) body.append(h("p",{class:"role-note",html:IC.eye+"<span>Your role can look at this but not change it.</span>"}));
   else if (wo) body.append(h("p",{class:"role-note",html:IC.pages+"<span>You can change the words and pictures here. Adding, removing, moving or restyling sections is for the owner.</span>"}));
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
-  ({style:panelStyle,logo:panelLogo,site:panelSite,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
+  ({style:panelStyle,logo:panelLogo,site:panelSite,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.
@@ -262,7 +263,7 @@ const MEDIA_KINDS=new Set(["image","video","scene","article","pdf"]);
 function bilingual(obj,key,kind){
   const D=Store.draft; if (!D || D.site.languages==="en" || !D.site.languages) return false;
   if (!["text","area","strings","prose"].includes(kind) || MONO_KEYS.has(key) || Array.isArray(obj)) return false;
-  return !(obj===D.loader || obj===D.ai || (obj && MEDIA_KINDS.has(obj.kind)));
+  return !(obj===D.loader || obj===D.ai || obj===D.glossary || (obj && MEDIA_KINDS.has(obj.kind)));
 }
 /** A saved colour's hover text: name, what it is for, hex. */
 const swatchTitle=s=>[s.name||"My colour",s.note,s.hex].filter(Boolean).join(" · ");
@@ -383,7 +384,7 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
 const AI_KINDS=new Set(["text","area","prose","strings"]);
 function aiAllowed(obj,key,kind,opts){
   const D=Store.draft; if (!D || !aiEnabled() || opts.noAi || !AI_KINDS.has(kind) || MONO_KEYS.has(key) || !obj || Array.isArray(obj)) return false;
-  if (obj===D.loader || obj===D.ai) return false;
+  if (obj===D.loader || obj===D.ai || obj===D.glossary) return false;
   return !(MEDIA_KINDS.has(obj.kind) && !DESCRIBE_KEYS.includes(key));
 }
 function withAi(wrap,obj,key,kind,label,opts,onChange,langs){

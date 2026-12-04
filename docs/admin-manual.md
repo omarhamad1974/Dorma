@@ -36,7 +36,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 | Tab | Sub-tabs |
 |---|---|
 | **Outline** | Site outline, Connections (also the **Outline** button just before Live preview) |
-| **Content** | Pages, Carousels, Blog, Shop, Import, AI writing, AI archive |
+| **Content** | Pages, Carousels, Blog, Shop, Import, AI writing, AI glossary, AI archive |
 | **Clients** | Clients and leads, Wish lists, Presentations |
 | **Inbox** | Messages, Form settings |
 | **Design** | Global style, Colours and type, Logo, Animation, Site and titles |
@@ -332,6 +332,26 @@ Messages people send from the site's forms: the **Contact form** section, the **
   2. Open **Supabase → Edge Functions → Secrets** for the Dorma project, add a secret named `GEMINI_API_KEY` with the key as its value, and save.
   3. In the studio, press **Check again** under Content → AI writing. It should say **Ready**.
 - On Google's free tier, Google may use what you send to improve its services, so don't paste private or confidential information into the AI window.
+
+### AI glossary: your approved wording (Content → AI glossary)
+
+Your dictionary for everything the AI writes or translates: service names, brand names, printing and finishing terms, words never to use, closing lines and tone. Every AI request carries it (Write with AI, Translate, Describe, and **Arabic for this page or modal**), and when the text comes back the studio checks it against the glossary.
+
+- **Terms and names**: each term has English, Arabic, a **group** (service name, brand or company name, printing and finishing term, product or material, general term), an optional **note for the AI**, an **In use** switch, and one of three **rules**:
+  - **Always use this wording**: the AI writes exactly this English and this Arabic, never its own version. Add **other spellings** you have seen (for example *Stand Building* or *بناء الأجنحة* for *Booth Production* / *تصميم وتنفيذ أجنحة المعارض*) and they are swapped for the approved one.
+  - **Never translate**: stays as written, in Latin letters, in the Arabic text too (brand and product names such as Pantone). Arabic spellings you list are swapped back.
+  - **Never use**: a word or phrase the AI must not write, in English, Arabic or both. Add **Write this instead** and it is swapped automatically; without it, the word is listed for you to reword.
+- **Search** in either language and filter by group or rule; **Add a term** puts a new one at the top.
+- It starts with Dorma and the service names exactly as the site writes them in English and Arabic. **Find names on the site** lists page names and services (from Services sections) that are on the site in both languages but not in the glossary yet; untick any you don't want and press **Add the ticked names**.
+- If **AI writing → Words to avoid** has words, **Copy them into the glossary as Never use** moves them over so you can add a replacement for each.
+- **Closing lines**: the endings and sign-offs you approve, in English and Arabic, each for anywhere, social media posts, articles and news, offers and presentations, or messages and emails. **When to use them**: only when the text needs an ending (default), end every longer text with one, or never. The AI uses one of yours word for word and never makes up a different closing. Titles, labels and buttons never get one.
+- **Tone and wording notes**: anything else the AI should follow every time (for example *Say "clients", not "customers"*).
+- **Settings**: **Use the glossary in every AI request** on or off, and **When the AI's text comes back**: fix what it safely can and list the rest (recommended), only list, or don't check.
+- **In the AI window**, under the suggestion, **AI glossary: 2 fixed, 1 to check** lists every change (EN or AR, *fixed* or *check*). **Keep the AI's own wording** undoes the fixes for that suggestion; **Open the glossary** takes you to the tab. Things it can't fix safely, such as the English naming *Booth Production* while the Arabic doesn't use *تصميم وتنفيذ أجنحة المعارض*, are listed for you to fix before **Use this**.
+- **Arabic for this page or modal** fixes the Arabic the same way before it is written in, and lists what it fixed or wants checked under **AI glossary** in the result.
+- **Check a text**: paste any English and Arabic (from the site, an email or a post) and press **Check** to see what the glossary would fix or flag. It uses no AI requests; **Put the fixed text in the boxes** shows the corrected text.
+- **Import and export**: **Export spreadsheet (CSV)** opens in Excel or Google Sheets for editing many terms at once; **Import a file** reads it back (rows with the same English or Arabic update the existing term, new rows are added, nothing is deleted). **Export backup (JSON)** keeps a full copy. Columns: english, arabic, rule (exact, keep, avoid or closing), group, other_english, other_arabic, instead_english, instead_arabic, note, on.
+- Text already on the site doesn't change; the glossary applies to AI text from now on. It is saved with the draft like any other setting.
 
 ### Blocks: reusable parts of a page (Blocks, flows and modals → Blocks)
 A **block** is a ready-made part of a page that you make once and use on any page or modal. You never start from an empty box: every block starts from a **template** with sample words and a sensible look.

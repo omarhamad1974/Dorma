@@ -47,7 +47,7 @@ const secGo = (p, s) => s.type === "heroCarousel" ? { panel: "carousels", sel: s
 const KEY_PANEL = {
   site: ["site", "Site and titles"], theme: ["theme", "Colours and type"], colorMode: ["theme", "Colours and type"], motion: ["motion", "Animation"],
   loader: ["site", "Loader"], icons: ["icons", "Icons"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
-  uploads: ["media", "Picture optimizing"], stock: ["stock", "Find photos settings"], ai: ["ai", "AI writing settings"],
+  uploads: ["media", "Picture optimizing"], stock: ["stock", "Find photos settings"], ai: ["ai", "AI writing settings"], glossary: ["glossary", "AI glossary"],
   proposalKit: ["proposals", "Proposal templates"], backups: ["backups", "Backup settings"], health: ["health", "Health check settings"],
   libIgnore: ["media", "Library"], catMoved: ["media", "Library"]
 };
@@ -125,7 +125,7 @@ const PANEL_WORDS = {
   style: "global style look sizes spacing text icon colours font fonts title sizes", media: "library pictures images photos videos upload pdf music categories",
   missing: "missing images placeholders", stock: "find photos stock unsplash pexels", icons: "icons svg", flows: "flows steps strip items",
   modals: "modals popup popups window", pages: "pages sections", carousels: "carousel slides hero", blog: "blog posts news articles",
-  import: "import markdown file", ai: "ai write writing gemini", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", clients: "clients leads customers contacts logins sign-in companies",
+  import: "import markdown file", ai: "ai write writing gemini", glossary: "glossary dictionary terms wording service names closing lines sign-off avoid words tone قاموس مصطلحات", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", clients: "clients leads customers contacts logins sign-in companies",
   social: "social posts linkedin facebook instagram captions", socialCal: "calendar plan", socialVideo: "video reel maker", socialImage: "post pictures",
   socialSaved: "saved", socialSet: "social settings hashtags", health: "health check broken links problems", seo: "seo search google sharing static pages pre-render sitemap description share picture", backups: "backups versions restore history",
   inbox: "inbox messages enquiries contact", inboxSet: "form settings email thanks", outline: "outline tree structure", connections: "connections links buttons what opens"
