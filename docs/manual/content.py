@@ -1148,6 +1148,22 @@ steps([
   "In the studio press <b>Check again</b>. It should say <b>Ready</b>.",
 ])
 warn("On Google's free tier, Google may use what you send to improve its services. Don't paste private or confidential information into the AI window.")
+sec("Voice control")
+where("Any text box, the Voice button at the bottom left, and Content → AI writing → Voice control")
+fig("p-voice-dictate", "Dictating into a title: the mic turns red and what you say appears under the box, then is typed in.", w=90)
+bullets([
+  "<b>Dictate</b>: click in a text box, press the small <b>mic</b> in its corner (or <b>Alt+M</b>) and speak. Arabic boxes listen in Arabic, English boxes in English. Say <b>comma</b>, <b>full stop</b>, <b>new line</b> (<b>فاصلة</b>، <b>نقطة</b>، <b>سطر جديد</b>) for punctuation. Press the mic again or <b>Esc</b> to stop.",
+  "<b>Commands</b>: press <b>Voice</b> (or <b>Alt+V</b>) and speak. <b>EN / ع</b> switches the language; <b>i</b> shows examples; you can also type a command.",
+  "Free and unlimited: \u201cUndo\u201d, \u201cRedo\u201d, \u201cOpen the About page\u201d, \u201cOpen outline\u201d, \u201cLive preview\u201d, \u201cPreview draft\u201d, \u201cPublish\u201d, «تراجع»، «انشر».",
+  "Changes planned by AI (one Write with AI request each): \u201cChange the title to Print that sells\u201d, \u201cTurn off autoplay\u201d, \u201cHide the third section\u201d, \u201cTranslate the intro into Arabic\u201d.",
+])
+fig("p-voice-publish", "Every change is listed first. Publish always asks: say \u201cyes\u201d or \u201cno\u201d, or tap.", w=70)
+tip("Moving around runs straight away. Changes wait for your \u201cyes\u201d (or a tap), and Publish always asks, even when confirmations are turned off. Undo and Site care → Backups bring things back.")
+fig("p-voice-settings", "Content → AI writing → Voice control.", w=90)
+bullets([
+  "<b>Voice control</b> on or off, <b>AI commands</b> on or off, <b>Before a change</b> (ask every time, or only before Publish), <b>Read the answers aloud</b>, and the <b>English</b> and <b>Arabic voice</b> (accent).",
+  "Chrome and Edge work best, Safari works, Firefox has no speech recognition (type commands instead). The first time, press <b>Allow</b> for the microphone. Nothing is recorded or stored.",
+])
 sec("AI archive")
 where("Content → AI archive")
 fig("35-aiarchive", "Saved AI texts, ready to reuse.")

@@ -10,6 +10,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, readBatch } from './prompt.ts';
 import { readRefs } from './fetchref.ts';
+import { cleanCommand, commandBody, readCommand } from './command.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -51,7 +52,10 @@ Deno.serve(async (req) => {
   /* translateBatch: many boxes of one page or modal into Arabic at once (studio → Translate this page); one use per batch */
   const batch = body?.action === 'translateBatch' ? cleanBatch(body) : null;
   if (typeof batch === 'string') return fail('bad_request', batch);
-  const r = batch ? null : cleanRequest(body);
+  /* command: a spoken instruction in the studio (voice control) turned into checked steps; one use per command */
+  const cmd = body?.action === 'command' ? cleanCommand(body) : null;
+  if (typeof cmd === 'string') return fail('bad_request', cmd);
+  const r = batch || cmd ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* who is asking, and are they within the limits? (counts one use) */
@@ -78,7 +82,7 @@ Deno.serve(async (req) => {
       res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify(batch ? batchBody(batch, model) : geminiBody(r!, model)),
+        body: JSON.stringify(batch ? batchBody(batch, model) : cmd ? commandBody(cmd, model) : geminiBody(r!, model)),
         signal: AbortSignal.timeout(45_000),
       });
     } catch {
@@ -90,6 +94,11 @@ Deno.serve(async (req) => {
     if (res.status === 400 && /api key/i.test(json?.error?.message || '') || res.status === 401 || res.status === 403)
       return fail('bad_key', 'Gemini did not accept the key. Check GEMINI_API_KEY in Supabase (Edge Functions → Secrets).');
     if (!res.ok) return fail('gemini_error', 'Gemini could not write this one: ' + (json?.error?.message || res.statusText));
+    if (cmd) {
+      const plan = readCommand(cmd, json);
+      if ('error' in plan) return fail(plan.error, plan.error === 'blocked' ? 'Gemini declined this instruction. Try saying it another way.' : 'Gemini sent back an empty answer. Try again.');
+      return reply({ ok: true, ...plan, model, used: t.used, limit: dayLimit });
+    }
     if (batch) {
       const got = readBatch(batch, json);
       if ('error' in got) return fail(got.error, got.error === 'blocked' ? 'Gemini declined to translate this batch.' : 'Gemini sent back an empty answer. Try again.');
