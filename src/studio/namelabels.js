@@ -9,28 +9,41 @@ const short = (s, n = 38) => { s = String(s || '').replace(/\s+/g, ' ').trim(); 
 /** Where a tag opens the studio: { panel, sel, section? } (the same shape as the studio's wayfinding go()). */
 export function sectionGo(host, sec, cfg) {
   if (!sec) return null;
-  if (sec._block) return { panel: 'blockLib', sel: sec._block };
-  if (host && host.kind === 'post') return { panel: 'blog', sel: host.id };
-  if (host && host.kind === 'modal') return { panel: 'modals', sel: host.id, section: sec.id };
-  if (sec.type === 'heroCarousel') return { panel: 'carousels', sel: sec.id };
+  if (sec._block) return { panel: 'blockLib', sel: sec._block, rename: true };
+  if (host && host.kind === 'post') return { panel: 'blog', sel: host.id, rename: true };
+  if (host && host.kind === 'modal') return { panel: 'modals', sel: host.id, section: sec.id, rename: true };
+  if (sec.type === 'heroCarousel') return { panel: 'carousels', sel: sec.id, rename: true };
   const page = host && (((cfg && cfg.pages) || []).find((p) => p && p.id === host.id));
-  return page ? { panel: 'pages', sel: page.id, section: sec.id } : null;
+  return page ? { panel: 'pages', sel: page.id, section: sec.id, rename: true } : null;
 }
-export const pageGo = (page) => (!page ? null : page.isPost && page.postId ? { panel: 'blog', sel: page.postId } : { panel: 'pages', sel: page.id });
-export const flowGo = (id) => ({ panel: 'flows', sel: id });
-export const modalGo = (id) => ({ panel: 'modals', sel: id });
+export const pageGo = (page) => (!page ? null : page.isPost && page.postId ? { panel: 'blog', sel: page.postId, rename: true } : { panel: 'pages', sel: page.id, rename: true });
+export const flowGo = (id) => ({ panel: 'flows', sel: id, rename: true });
+export const modalGo = (id) => ({ panel: 'modals', sel: id, rename: true });
 
-/** What a section's tag says: "Block · <block name>" or "<Type> · <its title>". */
+/** The name a section has in the studio: its own "Name in the studio", else what the studio list shows
+    (title, small line above it, first slide's title, or the section type). admin.js secTitle uses the same words. */
+export function studioSectionName(sec, types, blocks) {
+  if (!sec) return 'Section';
+  if (txt(sec.name).trim()) return txt(sec.name).trim();
+  if (sec.type === 'block') { const b = (blocks || []).find((x) => x && x.id === sec.blockId); return '↻ ' + ((b && txt(b.name)) || 'Missing saved block'); }
+  return autoSectionName(sec, types);
+}
+/** The automatic name, used when no "Name in the studio" is set (also the grey hint in that box). */
+export function autoSectionName(sec, types) {
+  const T = (types && types[sec && sec.type]) || {};
+  const slide = sec && sec.slides && sec.slides[0];
+  return txt(sec && sec.title) || txt(sec && sec.eyebrow) || (slide && txt(slide.title)) || T.label || 'Section';
+}
+const typeLabel = (sec, types) => String(((types && types[sec.type]) || {}).label || sec.type || 'Section').replace(/\s*\(.*$/, '');
+
+/** What a section's tag says: kind (the section type, or Block), its studio name and its saved id. */
 export function sectionName(cfg, sec, types) {
-  const T = (types && types[sec.type]) || {};
-  const type = String(T.label || sec.type || 'Section').replace(/\s*\(.*$/, '');
   if (sec._block) {
     const b = ((cfg && cfg.blocks) || []).find((x) => x && x.id === sec._block);
-    return { kind: 'Block', text: short((b && txt(b.name)) || 'Saved block') + ' · ' + type };
+    return { kind: 'Block', text: short((b && txt(b.name)) || 'Untitled block'), id: sec._block, full: ((b && txt(b.name)) || 'Untitled block') + ' · ' + typeLabel(sec, types) };
   }
-  const first = sec.type === 'heroCarousel' ? ((sec.slides || []).find((s) => s && !s.hidden) || {}) : sec;
-  const words = txt(sec.anchor) || txt(first.title) || txt(first.eyebrow) || txt(sec.name) || '';
-  return { kind: 'Section', text: type + (words ? ' · ' + short(words) : '') };
+  const name = studioSectionName(sec, types, cfg && cfg.blocks);
+  return { kind: sec.type === 'heroCarousel' ? 'Carousel' : typeLabel(sec, types), text: short(name), id: sec.id, full: name };
 }
 export const flowName = (cfg, id) => { const f = ((cfg && cfg.flows) || []).find((x) => x && x.id === id); return short(f ? txt(f.name) || f.id : id); };
 export const modalName = (md) => short(txt(md && md.name) || txt(md && md.title) || (md && md.id) || 'Modal');

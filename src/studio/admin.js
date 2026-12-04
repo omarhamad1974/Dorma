@@ -52,7 +52,7 @@ import { mountPageEdit } from './pageedit';
 import { pageWideCard } from './pagewide';
 import { CRUMB_SEPS } from './crumbs';
 import { topKind, switchTop } from './banner';
-import { labelsOn, setLabelsOn, takeStudioGo } from './namelabels';
+import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -264,6 +264,12 @@ function bilingual(obj,key,kind){
   if (!["text","area","strings","prose"].includes(kind) || MONO_KEYS.has(key) || Array.isArray(obj)) return false;
   return !(obj===D.loader || obj===D.ai || (obj && MEDIA_KINDS.has(obj.kind)));
 }
+/** A saved colour's hover text: name, what it is for, hex. */
+const swatchTitle=s=>[s.name||"My colour",s.note,s.hex].filter(Boolean).join(" · ");
+/** Under a colour box: the saved colour in use, with its description ("Dorma blue · buttons and links"). */
+function drawNamed(el,hex){ el.textContent=""; const v=String(hex||"").toLowerCase(); if (!hexOk(v)) return;
+  const s=((Store.draft&&Store.draft.theme.swatches)||[]).find(x=>String(x.hex||"").toLowerCase()===v&&(x.name||x.note)); if (!s) return;
+  el.append(h("i",{style:"background:"+v}),h("b",{text:s.name||"My colour"}),s.note?h("span",{text:" · "+s.note}):null); }
 function F(obj,key,kind,label,opts={},onChange=()=>{}){
   if (Admin.wordsOnly&&!opts.lang&&!WORD_KEYS.has(key)&&!MEDIA_KINDS.has(kind)) return h("div",{class:"field",hidden:true});
   if (!opts.lang && bilingual(obj,key,kind)) return biField(obj,key,kind,label,opts,onChange);
@@ -293,16 +299,17 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
       /* the swatch opens the colour wheel; the hex box takes a typed code */
       const c=h("button",{id,type:"button",class:"cp-swatch",title:"Open the colour wheel","aria-label":"Colour wheel for "+label}), t=h("input",{type:"text",placeholder:opt?(opts.placeholder||"Global"):"","aria-label":label+" hex",style:"width:96px"});
       let row=null;
-      const sync=()=>{ c.style.background=val()||fb(); t.value=val(); if (row) row.classList.toggle("inherit",opt&&!val()); };
+      const named=h("span",{class:"cp-named"});
+      const sync=()=>{ c.style.background=val()||fb(); t.value=val(); if (row) row.classList.toggle("inherit",opt&&!val()); drawNamed(named,val()); };
       const put=v=>{ set(v,{theme:true}); sync(); };
       c.addEventListener("click",()=>colorPanel(c,{value:val()||fb(),title:label,onPick:put}));
       t.addEventListener("change",()=>{ const v=t.value.trim(); if (opt&&v==="") put(""); else if (hexOk(v)) put(v.toLowerCase()); else sync(); });
       const pick=null;
-      const mine=h("div",{class:"my-sw"}); (D.theme.swatches||[]).filter(s=>hexOk(s.hex)).forEach(s=>mine.append(h("button",{type:"button",title:(s.name||s.hex)+" "+s.hex,"aria-label":"Use "+(s.name||s.hex),style:"background:"+s.hex,
+      const mine=h("div",{class:"my-sw"}); (D.theme.swatches||[]).filter(s=>hexOk(s.hex)).forEach(s=>mine.append(h("button",{type:"button",title:swatchTitle(s),"aria-label":"Use "+(s.name||s.hex)+(s.note?", "+s.note:""),style:"background:"+s.hex,
         onclick:()=>put(s.hex.toLowerCase())})));
       const reset=opt?h("button",{type:"button",class:"cp-global",text:opts.globalLabel||"Use global",title:"Clear this colour so it follows the global style",onclick:()=>put("")}):null;
       row=h("div",{class:"color-row"},c,t,pick,mine.children.length?mine:null,reset); sync();
-      wrap.append(row); break; }
+      wrap.append(row,named); break; }
     case "select": {
       const s=h("select",{id}); (opts.options||[]).forEach(o=>{ const [v,l]=Array.isArray(o)?o:[o,o]; const op=h("option",{value:v,text:l}); if (String(obj[key])===String(v)) op.selected=true; s.append(op); });
       s.addEventListener("change",()=>{ const v=(opts.options||[]).map(o=>Array.isArray(o)?o[0]:o).find(v=>String(v)===s.value); set(v,opts.theme?{theme:true}:undefined); });
@@ -445,7 +452,7 @@ function biField(obj,key,kind,label,opts,onChange){
 }
 /* Fields marked {adv:true} go into a closed "Advanced" box at the end of the group (Main and Advanced; the toolbar switch opens them all). */
 function fieldsFor(obj,schema,onChange){ const g=h("div",{class:"fields"}), adv=[];
-  schema.forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); if (o&&o.adv) adv.push([el,l]); else g.append(el); });
+  schema.forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); if (o&&o.rename) el.dataset.rename="1"; if (o&&o.adv) adv.push([el,l]); else g.append(el); });
   if (adv.length) g.append(advBox(adv.map(a=>a[1]),h("div",{class:"fields"},...adv.map(a=>a[0]))));
   return g; }
 /** A closed box of advanced settings (labels: the setting names shown in its summary). */
@@ -650,7 +657,7 @@ function masterDetail(body,{items,selKey,label,kind,onAdd,addLabel,detail}){
     const all=items(), sh=shown(), I=pageInfo(sh.length,LIST_PAGE,st.page); st.page=I.page;
     find.hidden=all.length<=8&&!st.q;
     const cur=all.find(x=>x.id===Admin.sel[selKey]);
-    head.textContent=""; head.append(h("span",{class:"md-cur",text:cur?textOf(label(cur)):"Choose…"}),cur&&kind&&textOf(kind(cur))!==textOf(label(cur))?h("span",{class:"md-kind",text:textOf(kind(cur))}):null,h("small",{title:"Where this one is in the list",text:cur?(all.indexOf(cur)+1)+" of "+all.length:all.length+(all.length===1?" item":" items")}),h("i",{"aria-hidden":"true"}));
+    head.textContent=""; head.append(...[h("span",{class:"md-cur",text:cur?textOf(label(cur)):"Choose…"}),cur&&kind&&textOf(kind(cur))!==textOf(label(cur))?h("span",{class:"md-kind",text:textOf(kind(cur))}):null,h("small",{title:"Where this one is in the list",text:cur?(all.indexOf(cur)+1)+" of "+all.length:all.length+(all.length===1?" item":" items")}),h("i",{"aria-hidden":"true"})].filter(Boolean));
     prev.disabled=next.disabled=all.length<2;
     (st.all?sh:sh.slice(I.start,I.end)).forEach(x=>rows.append(h("button",{class:"li"+(x.id===Admin.sel[selKey]?" on":""),type:"button","aria-current":x.id===Admin.sel[selKey]?"true":null,onclick:()=>choose(x.id)},label(x),kind?h("small",{text:kind(x)}):null)));
     if (!sh.length) rows.append(h("p",{class:"md-none",text:"Nothing matches “"+st.q+"”."}));
@@ -872,10 +879,10 @@ function panelTheme(body){
   /* My colours: named swatches shown next to every colour picker in the studio */
   const myBox=h("div",{class:"my-colours"});
   const drawMine=()=>{ myBox.textContent="";
-    T.swatches.forEach((s,i)=>{ const c=h("button",{type:"button",class:"cp-swatch",title:"Open the colour wheel","aria-label":"Change "+(s.name||"colour"),style:"background:"+(hexOk(s.hex)?s.hex:"#000000")}), x=h("input",{type:"text",value:s.hex||"","aria-label":"Hex code",style:"width:96px"}), n=h("input",{type:"text",value:s.name||"",placeholder:"Name","aria-label":"Colour name"});
+    T.swatches.forEach((s,i)=>{ const c=h("button",{type:"button",class:"cp-swatch",title:"Open the colour wheel","aria-label":"Change "+(s.name||"colour"),style:"background:"+(hexOk(s.hex)?s.hex:"#000000")}), x=h("input",{type:"text",value:s.hex||"","aria-label":"Hex code",style:"width:96px"}), n=h("input",{type:"text",value:s.name||"",placeholder:"Name","aria-label":"Colour name"}), d=h("input",{type:"text",class:"my-note",value:s.note||"",placeholder:"What it is for (e.g. buttons, Print pages)","aria-label":"Description of this colour"});
       c.addEventListener("click",()=>colorPanel(c,{value:hexOk(s.hex)?s.hex:"#000000",title:s.name||"My colour",onPick:hex=>{ s.hex=x.value=hex; c.style.background=hex; scheduleSave(); }}));
-      x.addEventListener("change",()=>{ if (/^#[\da-f]{6}$/i.test(x.value.trim())){ s.hex=x.value.trim().toLowerCase(); c.style.background=s.hex; touch(); } else x.value=s.hex; }); n.addEventListener("input",()=>{ s.name=n.value; touch(); });
-      myBox.append(h("div",{class:"my-row"},c,x,n,h("button",{class:"x",type:"button","aria-label":"Remove colour",title:"Remove",html:IC.x,onclick:()=>{ T.swatches.splice(i,1); touch(); drawMine(); }}))); });
+      x.addEventListener("change",()=>{ if (/^#[\da-f]{6}$/i.test(x.value.trim())){ s.hex=x.value.trim().toLowerCase(); c.style.background=s.hex; touch(); } else x.value=s.hex; }); n.addEventListener("input",()=>{ s.name=n.value; touch(); }); d.addEventListener("input",()=>{ s.note=d.value; touch(); });
+      myBox.append(h("div",{class:"my-row"},c,x,n,d,h("button",{class:"x",type:"button","aria-label":"Remove colour",title:"Remove",html:IC.x,onclick:()=>{ T.swatches.splice(i,1); touch(); drawMine(); }}))); });
     myBox.append(h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.plus+"Add colour",title:"Pick a colour from the panel to add it",onclick:e=>colorPanel(e.currentTarget,{value:T.accent,title:"Add a colour",addMode:true,onPick:hex=>{
       if (!T.swatches.some(s=>(s.hex||"").toLowerCase()===hex)){ T.swatches.push({name:"",hex}); touch(); } drawMine(); }})})); };
   drawMine();
@@ -883,7 +890,7 @@ function panelTheme(body){
     const fl=renderFlow(Store.draft,(Store.draft.flows[0]||{}).id); if (fl){ fl.setActive(0,{fill:true}); d.append(fl.el); } d.append(h("button",{class:"more",type:"button",html:"More"+ARROW_SVG})); prev.append(d,h("span",{class:"lbl-a",text:"Live preview"})); };
   Admin.refresh=drawPrev; drawPrev();
   body.append(card("Palettes",sw,savePal),
-    card(h("span",{class:"grow"},"My colours"),importLink("colours","Import colours"),h("p",{class:"adm-intro",style:"margin:0",text:"Your own named colours. They show as small dots next to every colour picker in the studio (colours, overlays, everywhere), so one click applies them."}),myBox),
+    card(h("span",{class:"grow"},"My colours"),importLink("colours","Import colours"),h("p",{class:"adm-intro",style:"margin:0",text:"Your own named colours. They show next to every colour picker in the studio (colours, overlays, everywhere), so one click applies them. Write what each one is for: the colour panel shows the name and description, and every colour box says which saved colour it uses."}),myBox),
     card("Preview",prev),
     card("Background colours",fieldsFor(T,[["ink","color","Background"],["panel","color","Panels"],["lineOpacity","range","Line strength",{min:.04,max:.4,step:.01,theme:true}]])),
     card("Type",h("p",{class:"adm-intro",style:"margin:0",text:"Fonts for the whole site. Sizes and colours of headings, subtitles and text, and the icon colour, are in Global style → Text and icons. Any page, section or modal can use its own."}),
@@ -1008,7 +1015,10 @@ function colorPanel(anchor,{value="#ffffff",onPick=()=>{},title="Pick a colour",
   hx.addEventListener("change",()=>{ hx.value=cur; if (!addMode) rememberColour(cur); });
   const mineRow=h("div",{class:"cp-row"});
   const drawMine=()=>{ mineRow.textContent=""; const ok=T.swatches.filter(s=>hexOk(s.hex));
-    if (!ok.length) mineRow.append(h("span",{class:"hint",text:"None yet. Pick a colour and add it."})); ok.forEach(s=>mineRow.append(sw(s.hex,s.name))); marks(); };
+    if (!ok.length) mineRow.append(h("span",{class:"hint",text:"None yet. Pick a colour and add it."}));
+    ok.forEach(s=>{ const b=sw(s.hex,s.name); b.classList.add("cp-mine"); b.title=swatchTitle(s); b.setAttribute("aria-label",(s.name||"Colour")+(s.note?", "+s.note:"")+" "+s.hex);
+      b.append(h("i",{style:"background:"+s.hex}),h("span",{class:"cp-mine-t"},h("b",{text:s.name||s.hex}),s.note?h("small",{text:s.note}):null,h("code",{text:s.hex}))); mineRow.append(b); });
+    mineRow.classList.toggle("cp-mine-list",ok.length>0); marks(); };
   const brand=h("div",{class:"cp-row"}); CP_BRAND.forEach(([n,c])=>brand.append(sw(c,n)));
   const recent=recentColours(), recentRow=recent.length?h("div",{class:"cp-row"},...recent.map(c=>sw(c,"Recent"))):null;
   const addBtn=h("button",{class:"btn sm"+(addMode?" primary":""),type:"button",html:IC.plus+(addMode?"Add this colour":"Add to My colours"),onclick:()=>{
@@ -1436,7 +1446,7 @@ function panelFlows(body){
       drawItems();
       return [
         card(h("span",{class:"grow"},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay animation",onclick:drawPrev})),
-        card("Flow settings",fieldsFor(f,[["name","text","Name"],["display","select","How the items behave",{options:OPT.flowDisplays,hint:"Row: each item runs its own action. Tabs: items switch the visible panel. Reveal: each item reveals its own part of the section. A section can override this where the flow is used."}],["size","select","Size",{options:OPT.sizes}],["separator","select","Separator",{options:OPT.separators,adv:true}]],(v,k)=>{ redrawList(); if (k==="display"||k==="size"||k==="separator") drawPrev(); })),
+        card("Flow settings",fieldsFor(f,[["name","text","Name in the studio",{rename:true}],["display","select","How the items behave",{options:OPT.flowDisplays,hint:"Row: each item runs its own action. Tabs: items switch the visible panel. Reveal: each item reveals its own part of the section. A section can override this where the flow is used."}],["size","select","Size",{options:OPT.sizes}],["separator","select","Separator",{options:OPT.separators,adv:true}]],(v,k)=>{ redrawList(); if (k==="display"||k==="size"||k==="separator") drawPrev(); })),
         card("Animation and timing",globalOrCustom(f,"anim",{what:"global flow animation (Design → Global style)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
           h("p",{class:"adm-intro",style:"font-size:.8rem",text:"Items with their own animation keep their settings in either mode when animating item by item."})),
         card("Button colours",globalOrCustom(f,"colors",{what:"global flow button colours (Design → Global style → Every flow)",onChange:drawPrev,body:()=>[flowColorFields(f.colors=f.colors||{},drawPrev)]})),
@@ -1456,7 +1466,7 @@ function panelModals(body){
       const drawMedia=()=>{ mediaBoxEl.textContent=""; const n=m.type===2?3:1; m.media=m.media||[]; while (m.media.length<n) m.media.push(D.media[m.media.length%D.media.length]?.id||"");
         const f=h("div",{class:"fields"}); for (let k=0;k<n;k++) f.append(F(m.media,k,"media",n>1?"Gallery item "+(k+1):"Image or video",{wide:true})); mediaBoxEl.append(f); };
       drawMedia();
-      const base=[["name","text","Name in the studio"],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["hideLogo","toggle","Hide the Dorma logo in this modal's header (Design → Logo → Modal header sets it for all)"],["hideCrumbs","toggle","Hide the breadcrumbs in this modal (Design → Site and titles → Breadcrumbs sets them for all)"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
+      const base=[["name","text","Name in the studio",{rename:true}],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["hideLogo","toggle","Hide the Dorma logo in this modal's header (Design → Logo → Modal header sets it for all)"],["hideCrumbs","toggle","Hide the breadcrumbs in this modal (Design → Site and titles → Breadcrumbs sets them for all)"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
       if (m.type===3) base.push(["flowId","flow","Flow inside the modal"]);
       if (m.type===4) base.push(...itemTextFields({...DECO_DEFAULTS,...((Store.draft.motion||{}).deco||{})})); if (m.type===4) base.push(["servicesLayout","select","Layout",{options:[["","List beside the modal picture"],["columns","Categories side by side (each with its own picture, no modal picture)"]]}],["services","list","Services or categories (each with a short brief and a link)",{ title:"title", hideable:true, fields:[["title","text","Title (a link when the link below has an action)"],["anchor","text","Label (buttons can open this modal at this service; empty uses the title)"],["image","media","Picture under the title (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],["text","area","Brief",{wide:true}],["subs","list","Services under it (optional, each a link)",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Title"],["action","action","On click (e.g. go to its page)"]], blank:()=>({title:"New service",action:A()}) }],["link","button","Link (the title and picture open it too; empty button text hides the button)"],...ITEM_ICON.filter(f=>f[0]==="headIcon"||f[0]==="headIconPos")], blank:()=>({title:"New service",text:"",link:{label:"Learn more",action:A()}}) }]);
       if (m.type===5){ const i=base.findIndex(x=>x[0]==="caption"); if (i>=0) base.splice(i,1); }
@@ -1480,7 +1490,9 @@ function panelModals(body){
       ];
     }});
 }
-const secTitle=s=>s&&s.type==="block"?"↻ "+(plain(((Store.draft&&Store.draft.blocks||[]).find(b=>b&&b.id===s.blockId)||{}).name)||"Missing saved block"):plain(s.title)||plain(s.eyebrow)||(s.slides&&s.slides[0]&&plain(s.slides[0].title))||(SECTION_TYPES[s.type]||{}).label||"Section";
+const secTitle=s=>studioSectionName(s,SECTION_TYPES,Store.draft&&Store.draft.blocks); // same words as the name labels on the site (namelabels.js)
+/** "Name in the studio" for a section or carousel: the grey hint is the automatic name; the card title follows as you type. */
+const secNameField=(s,onName)=>{ const f=F(s,"name","text","Name in the studio",{placeholder:autoSectionName(s,SECTION_TYPES),hint:"Only editors see this name: in these lists, in Outline and on the name labels. Empty uses the title."},()=>onName&&onName()); f.dataset.rename="1"; f.classList.add("sec-name"); return f; };
 /* ---------- importing content from Markdown files ----------
    Every content type has a template in public/templates/. Pick or paste a file, check the preview, then import.
    The preview runs the import on a copy of the draft, so it shows exactly what will change. */
@@ -1568,7 +1580,7 @@ function panelCarousels(body){
       if (s.autoplay===undefined) s.autoplay=true;
       return [
         card(h("span",{class:"grow"},"Carousel on "+(plain(p.title)||p.id)),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:()=>{ Admin.sel.pages=p.id; Site.preview=true; if (location.hash.slice(1)===p.id) route(); else location.hash=p.id; }}),
-          F(s,"hidden","toggle","Hide this carousel from visitors",{},()=>redraw()),fieldsFor(s,setF,()=>redraw())),
+          secNameField(s,()=>redraw()),F(s,"hidden","toggle","Hide this carousel from visitors",{},()=>redraw()),fieldsFor(s,setF,()=>redraw())),
         card("Icon, logo, button and title style",decoEditor(s,{carousel:true,G:M.deco})),
         card("Slides · drag to reorder or duplicate",F(s,"slides",slidesF[1],slidesF[2],slidesF[3],()=>redraw())),
         card(h("span",{class:"grow"},"Import slides from Markdown"),importBox("slides",{fixed:{carousel:s.id},done:()=>openPanel("carousels")}))
@@ -1586,7 +1598,7 @@ function panelPages(body){
         const old=p.id; p.id=v; if (D.site.homePage===old) D.site.homePage=v;
         const fix=a=>{ if (a&&a.type==="page"&&a.target===old) a.target=v; }; JSON.stringify(D,(k,val)=>{ if (val&&typeof val==="object"&&val.type==="page") fix(val); return val; });
         Admin.sel.pages=v; slugHint.style.color=""; slugHint.textContent="Address updated."; touch(); redrawList(); });
-      const meta=fieldsFor(p,[["title","text","Title"],["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
+      const meta=fieldsFor(p,[["title","text","Title",{rename:true}],["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
         ["parent","page","Parent page in the breadcrumbs (optional, e.g. Home › Services › this page)"],["hideCrumbs","toggle","Hide the breadcrumbs on this page"]],()=>redrawList());
       meta.prepend(topOfPage(p));
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
@@ -2057,7 +2069,7 @@ function panelBlog(body){
     detail:(p,redrawList)=>{
       const slug=h("input",{type:"text",value:p.slug||"",id:uid("f")}), hint=h("span",{class:"hint",text:"The post's address: #post/"+(p.slug||"")});
       slug.addEventListener("change",()=>{ const v=slugify(slug.value); if (!v||D.posts.some(x=>x!==p&&x.slug===v)){ hint.textContent="That address is taken or empty."; hint.style.color="var(--bad)"; slug.value=p.slug; return; } p.slug=v; slug.value=v; hint.style.color=""; hint.textContent="The post's address: #post/"+v; touch(); });
-      const meta=fieldsFor(p,[["title","text","Title",{wide:true}],["kind","select","Kind",{options:POST_KINDS}],["published","toggle","Published (visible to visitors)"],["featured","toggle","Featured",{hint:"The big story at the top of the News page, and first in a news slider set to show Featured posts."}],["date","date","Date"],["category","category","Category"],["author","text","Author"],["tags","strings","Tags (one per line)"],["excerpt","area","Short summary for the list",{wide:true}],["cover","media","Cover image",{wide:true,allowNone:true}]],
+      const meta=fieldsFor(p,[["title","text","Title",{wide:true,rename:true}],["kind","select","Kind",{options:POST_KINDS}],["published","toggle","Published (visible to visitors)"],["featured","toggle","Featured",{hint:"The big story at the top of the News page, and first in a news slider set to show Featured posts."}],["date","date","Date"],["category","category","Category"],["author","text","Author"],["tags","strings","Tags (one per line)"],["excerpt","area","Short summary for the list",{wide:true}],["cover","media","Cover image",{wide:true,allowNone:true}]],
         (v,k)=>{ if (k==="title"&&/^new-post-\d+$/.test(p.slug||"")){ const s=slugify(p.title); if (s&&!D.posts.some(x=>x!==p&&x.slug===s)){ p.slug=s; slug.value=s; hint.textContent="The post's address: #post/"+s; } } redrawList(); });
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,hint));
       return [
@@ -2227,7 +2239,7 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?"Linked block":T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
         body:()=>s.type==="block"?placementBody(s,list,()=>{ drawSecs(); touch(); }):s.type==="heroCarousel"?h("div",{class:"fields"},h("p",{class:"adm-intro",style:"margin:0",text:"Carousel and slide settings have their own tab."}),
             h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.carousels+"Edit in Carousels",onclick:()=>{ Admin.sel.carousels=s.id; openPanel("carousels"); }})):
-          h("div",{class:"sec-body"},saveAsBlockBar(s,list,drawSecs),fieldsFor(s,T.fields),decoEditor(s,{G:Store.draft.motion.deco}),sectionExtras(s)),
+          h("div",{class:"sec-body"},secNameField(s,()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); }),saveAsBlockBar(s,list,drawSecs),fieldsFor(s,T.fields),decoEditor(s,{G:Store.draft.motion.deco}),sectionExtras(s)),
         onRemove:()=>{ const j=idx(s); if (j>=0) list.splice(j,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
         onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});

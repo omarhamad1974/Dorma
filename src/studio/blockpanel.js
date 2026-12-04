@@ -68,7 +68,7 @@ function blockDetail(D, b, redrawList) {
     h("button", { class: "btn sm", type: "button", html: IC.copy + "Place a copy", title: "The page gets its own copy to edit on its own", onclick: () => placeIt(false) }));
   const groups = BLOCK_GROUPS.map(([v, l]) => [v, l]);
   return [
-    card(h("span", { class: "grow" }, "Block"), fieldsFor(b, [["name", "text", "Name in the studio"], ["group", "select", "Group", { options: groups, preview: false }], ["note", "text", "Note for the team (optional)", { wide: true }]], () => redrawList())),
+    card(h("span", { class: "grow" }, "Block"), fieldsFor(b, [["name", "text", "Name in the studio", { rename: true }], ["group", "select", "Group", { options: groups, preview: false }], ["note", "text", "Note for the team (optional)", { wide: true }]], () => redrawList())),
     card("Preview", h("div", { class: "blk-place" }, h("p", { class: "hint", style: "margin:0;flex:1 1 260px", text: "Live preview shows this block on its own, exactly as visitors will see it, and updates while you edit. Switch it to phone width to check phones." }),
       h("button", { class: "btn sm primary", type: "button", html: IC.pv + "Show in Live preview", onclick: () => Admin.openLive && Admin.openLive() }))),
     card("Used on", uses, h("p", { class: "hint", style: "margin:6px 0 0", text: "Place it on another page or a modal:" }), place),

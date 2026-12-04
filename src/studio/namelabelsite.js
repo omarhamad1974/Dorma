@@ -10,9 +10,11 @@ const inFrame = () => { try { return window.self !== window.top; } catch { retur
 export const labelsWanted = () => !!Store.canEdit && labelsOn() && !inFrame();
 
 function openStudio(go) { rememberStudioGo(go); if (location.hash.slice(1) === 'admin') dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = 'admin'; }
-function tag(kind, text, go, cls = '') {
-  return h('a', { class: 'nm-tag nm-' + kind.toLowerCase() + (cls ? ' ' + cls : ''), href: '#admin', title: 'Open in the studio: ' + kind + ' · ' + text, 'data-nm': '',
-    onclick: (e) => { e.preventDefault(); e.stopPropagation(); if (go) openStudio(go); } }, h('b', { text: kind }), h('span', { text: text }));
+function tag(kind, text, go, cls = '', id = '', full = '') {
+  return h('a', { class: 'nm-tag nm-' + kind.toLowerCase().replace(/[^a-z]+/g, '-') + (cls ? ' ' + cls : ''), href: '#admin', 'data-nm': '',
+    title: kind + ' · ' + (full || text) + (id ? ' (saved as ' + id + ')' : '') + '\nClick to open it in the studio: rename, change or edit it.',
+    onclick: (e) => { e.preventDefault(); e.stopPropagation(); if (go) openStudio(go); } },
+    h('b', { text: kind }), h('span', { text: text }), id ? h('small', { text: id }) : null, h('i', { class: 'nm-edit', 'aria-hidden': 'true', text: '✎' }));
 }
 function pin(el, t) { if (getComputedStyle(el).position === 'static') el.classList.add('nm-host'); el.append(t); }
 const clear = (root) => $$('[data-nm]', root).forEach((n) => n.remove());
@@ -23,11 +25,11 @@ function sectionTags(cfg, list, host, root, { firstTop = false } = {}) {
     if (el.closest('[data-sid]') !== el || (el.parentElement && el.parentElement.closest('[data-sid]'))) return; // outermost sections only
     const sec = (list || []).find((s) => s && s.id === el.dataset.sid); if (!sec) return;
     const n = sectionName(cfg, sec, SECTION_TYPES);
-    pin(el, tag(n.kind, n.text, sectionGo(host, sec, cfg), firstTop && i === 0 ? 'nm-first' : ''));
+    pin(el, tag(n.kind, n.text, sectionGo(host, sec, cfg), firstTop && i === 0 ? 'nm-first' : '', n.id, n.full));
     i++;
   });
   $$('[data-flow]', root).forEach((el) => { const id = el.dataset.flow; if (!id || id[0] === '_' || (el.parentElement && el.parentElement.closest('[data-flow]'))) return; // "_bf"… are the site's own filter rows
-    pin(el, tag('Flow', flowName(cfg, id), flowGo(id))); });
+    pin(el, tag('Flow', flowName(cfg, id), flowGo(id), '', id)); });
 }
 
 /** Tags for the page just drawn, and the bar at the bottom with the page's name and "Hide names". */
@@ -38,7 +40,7 @@ export function pageLabels(cfg, page, main) {
   const host = page.isPost ? { kind: 'post', id: page.postId } : { kind: 'page', id: page.id };
   sectionTags(cfg, page.sections, host, main, { firstTop: true });
   const bar = h('div', { class: 'nm-bar', role: 'region', 'aria-label': 'Name labels (only you see them)' },
-    tag(page.isPost ? 'Post' : 'Page', (typeof page.title === 'string' ? page.title : '') + ' (' + page.id + ')', pageGo(page)),
+    tag(page.isPost ? 'Post' : 'Page', (typeof page.title === 'string' ? page.title : '') || page.id, pageGo(page), '', page.isPost ? page.postId || page.id : page.id),
     h('button', { type: 'button', text: 'Hide names', title: 'Turn the name labels off on this browser (Site care → Health check turns them back on)',
       onclick: () => { setLabelsOn(false); clear(document); bar.remove(); } }));
   document.body.append(bar);
@@ -47,6 +49,6 @@ export function pageLabels(cfg, page, main) {
 export function modalLabels(cfg, md, panel) {
   if (!panel || !labelsWanted()) return;
   clear(panel);
-  panel.append(tag('Modal', modalName(md), modalGo(md.id)));
+  panel.append(tag('Modal', modalName(md), modalGo(md.id), '', md.id));
   sectionTags(cfg, md.sections, { kind: 'modal', id: md.id }, panel);
 }

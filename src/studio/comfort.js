@@ -7,6 +7,7 @@
    - studio text size (A− / A+), saved in this browser; only applied while the studio is on screen
    - a pager used by long lists (pages, flows, blog, library…)
    Pure helpers are exported for tests; the DOM parts only run in the studio. */
+import { tuckDescriptions, applyHelp, helpFull, setHelpFull, closeTip } from './infotips';
 import { lookBox } from './studiolook.js';
 /* Own small element builder, so this file loads without the rest of the studio (tests run it in Node). */
 function h(tag, attrs = {}, ...kids) {
@@ -219,7 +220,12 @@ function findBox(body, panel, foldAll) {
 function textBox(onChange) {
   const box = h('div', { class: 'text-box' });
   const draw = () => { box.textContent = ''; const cur = studioText();
-    box.append(lookBox(), h('p', { class: 'find-h', text: 'Studio text size · only you see it, only in the studio' }),
+    const full = helpFull(), helpOpt = (on, label, hint) => h('button', { type: 'button', role: 'radio', 'aria-checked': on === full ? 'true' : 'false', class: 'look-opt' + (on === full ? ' on' : ''), onclick: () => { setHelpFull(on); draw(); } }, h('b', { text: label }), h('small', { text: hint }));
+    box.append(lookBox(), h('p', { class: 'find-h', text: 'Long descriptions' }),
+      h('div', { class: 'look-opts', role: 'radiogroup', 'aria-label': 'Long descriptions' },
+        helpOpt(false, 'Behind ⓘ icons', 'Tap the small i to read what a setting does and what it changes'),
+        helpOpt(true, 'Shown in full', 'Every description written out under its setting')),
+      h('p', { class: 'find-h', text: 'Studio text size · only you see it, only in the studio' }),
       h('div', { class: 'text-steps', role: 'radiogroup', 'aria-label': 'Studio text size' }, ...TEXT_STEPS.map(([v, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': v === cur ? 'true' : 'false', class: 'text-step' + (v === cur ? ' on' : ''), style: 'font-size:' + Math.min(v, 1.6) + 'em',
         onclick: () => { setStudioText(v); onChange(); draw(); } }, h('b', { text: 'A' }), h('span', { text: l + ' · ' + textPct(v) })))),
       h('p', { class: 'hint', style: 'margin:0', text: 'Saved in this browser. The public site keeps its own sizes.' })); };
@@ -259,7 +265,7 @@ export function comfortTools({ body, panel }) {
 /** Watches the studio body: folds new groups as they appear and keeps the sticky offset right. */
 export function mountComfort(root, { body, panel }) {
   let queued = false;
-  const pass = () => { queued = false; const b = body(); if (!b) return; const p = panel(); b.querySelectorAll('.card-a:not(.fold)').forEach(c => enhanceCard(c, p)); };
+  const pass = () => { queued = false; const b = body(); if (!b) return; const p = panel(); b.querySelectorAll('.card-a:not(.fold)').forEach(c => enhanceCard(c, p)); tuckDescriptions(b, p); };
   const mo = new MutationObserver(() => { if (!queued) { queued = true; queueMicrotask(pass); } });
   mo.observe(root, { childList: true, subtree: true });
   /* Sticky group titles sit just under whatever part of the studio head stays on screen */
@@ -273,6 +279,6 @@ export function mountComfort(root, { body, panel }) {
   const key = e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     const tools = root.querySelector('.adm-tools'); if (!tools || !root.isConnected) return; e.preventDefault(); tools._find(); };
   document.addEventListener('keydown', key);
-  measure(); pass();
-  return { measure, stop() { mo.disconnect(); ro && ro.disconnect(); removeEventListener('resize', measure); document.removeEventListener('keydown', key); closePop(); } };
+  applyHelp(root); measure(); pass();
+  return { measure, stop() { closeTip(); mo.disconnect(); ro && ro.disconnect(); removeEventListener('resize', measure); document.removeEventListener('keydown', key); closePop(); } };
 }
