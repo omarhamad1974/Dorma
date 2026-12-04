@@ -389,6 +389,37 @@ export async function saveSocial(): Promise<void> {
   if (Social.queued) { Social.queued = false; void saveSocial(); }
 }
 
+/* ---------- client hosting (studio → Site care → Client hosting, owner only) ----------
+   The client sites the site is built for live in their own owner-only row (delivery_plan, migration 0014), never
+   published with the site. Offline, or until the table exists, they stay in this browser. Upload passwords are never
+   kept here: the edge function "deliver" saves them as encrypted GitHub secrets. */
+export const Delivery = { data: null as Config, where: 'local' as 'db' | 'local' };
+export async function loadDelivery(): Promise<Config> {
+  const local = LS.get('dorma.delivery');
+  if (Store.mode === 'db') {
+    const { data, error } = await db().from('delivery_plan').select('data').eq('id', 'main').maybeSingle();
+    if (!error) { Delivery.where = 'db'; Delivery.data = data ? data.data : local || { targets: [] }; return Delivery.data; }
+  }
+  Delivery.where = 'local'; Delivery.data = local || { targets: [] };
+  return Delivery.data;
+}
+export async function saveDelivery(data: Config): Promise<boolean> {
+  Delivery.data = data; LS.set('dorma.delivery', data);
+  if (Delivery.where !== 'db') return true;
+  const { error } = await db().from('delivery_plan').upsert({ id: 'main', data: clone(data) });
+  return !error;
+}
+export async function deliverCall(action: string, body: Record<string, unknown> = {}): Promise<FnReply> {
+  if (Store.mode !== 'db' || !Store.session) return { ok: false, code: 'offline', message: 'Client hosting needs the online studio.' };
+  try {
+    const { data, error } = await db().functions.invoke('deliver', { body: { action, ...body } });
+    if (!error) return (data as FnReply) || { ok: false, code: 'empty', message: 'No answer came back.' };
+    const status = (error as { context?: Response }).context?.status;
+    if (status === 404) return { ok: false, code: 'not_deployed', message: 'The delivery service is not on Supabase yet. It is added by the next merge to main.' };
+    return { ok: false, code: 'unreachable', message: "Couldn't reach the delivery service." };
+  } catch { return { ok: false, code: 'unreachable', message: "Couldn't reach the delivery service." }; }
+}
+
 /* ---------- client proposals (studio → Content → Proposals; site → #for/<code>) ----------
    Each proposal is a row in its own table (0005_proposals.sql), saved as soon as it changes, like the social plan.
    Visitors never read the table: openProposal() asks the database for one proposal by its code, which also counts

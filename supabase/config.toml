@@ -25,3 +25,8 @@ verify_jwt = false
 # Checks the caller is a studio editor (public.is_editor()); the GitHub token is the secret DORMA_GITHUB_TOKEN.
 [functions.rebuild]
 verify_jwt = false
+
+# Studio → Site care → Client hosting: starts the "Deliver to client hosting" workflow and saves FTP/SFTP logins as
+# encrypted GitHub secrets. Checks the caller is the owner itself (public.is_owner()).
+[functions.deliver]
+verify_jwt = false

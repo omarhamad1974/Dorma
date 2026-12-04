@@ -43,7 +43,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 | **Blocks, flows and modals** | Blocks, Flows, Modals, Icons |
 | **Library** | Library, Missing images, Find photos |
 | **Social** | Create posts, Calendar, Social settings |
-| **Site care** | Health check, Search and sharing, Backups |
+| **Site care** | Health check, Search and sharing, Client hosting (owner only), Backups |
 | **Team** (owner only) | People, Roles, Change log |
 
 Someone with a limited role sees only the tabs their role allows (see *Team, roles and change log*).
@@ -550,6 +550,20 @@ Hand parts of the studio to other people, each with exactly the rights they need
 - Client presentations (`#for/…`) and client sign-ins (`#client`) are never built or listed.
 - Changes here go live with **Publish** and reach the static pages with the next build.
 
+### Client hosting (Site care → Client hosting, owner only)
+Put this site on a client's own hosting, with the client's web address, from a button instead of the command line. This is the **Basic build**: GitHub and Supabase stay exactly as they are. GitHub builds a copy of the site for the client's address; you download it as a ZIP, or GitHub uploads it to the client's hosting for you. The Dorma site on GitHub Pages is not touched.
+- **One-time setup (free):** the studio starts the build on GitHub, so it uses the same GitHub token as instant static page updates. Make a fine-grained token on GitHub (your picture → Settings → Developer settings → Fine-grained tokens) for the Dorma repository only, with **Actions: Read and write** and, for FTP/SFTP uploads, **Secrets: Read and write**. Save it in Supabase → Edge Functions → Secrets as `DORMA_GITHUB_TOKEN`. The tab shows these steps until it works, with **Check again**.
+- **Add a client site:** a name (for example *Acme Trading*) and their web address (`https://www.acme.com/`, with the folder at the end if the site lives in one). Each client gets a short id (`acme-trading`) used on GitHub.
+- **How it gets there:**
+  - **Download a ZIP and upload it myself**: press **Build the ZIP**. In about 4 minutes **Download ZIP** appears. In the client's hosting panel (cPanel, Plesk…) open File Manager, go to the web folder (often `public_html`), upload the ZIP and **Extract** it there, replacing the old files.
+  - **Upload by FTP, FTPS or SFTP**: fill in **Upload login** (server, port, user name, password, folder on the server, usually `public_html`) and press **Save login**. The password goes straight to GitHub as an encrypted secret (`DELIVER_<ID>`): it is not kept in the studio or the database and can't be read back; type it again only to change it. **Remove login** deletes it. Then **Build and upload**: GitHub builds the site and copies it to that folder in about 5 minutes. Files are added or replaced; tick **Also remove files … the site no longer has** only when nothing else lives in that folder.
+- **What changes for the client's address:** every canonical link, share link (WhatsApp, LinkedIn…), the sitemap and robots.txt use their address. Everything else is the same site.
+- **Same content:** the client's site reads the published site from the same Supabase database, so every **Publish** shows on their site straight away. Build again only to refresh the static pages search engines read (titles, share pictures, sitemap), for example after big changes or a new page.
+- **Status:** each client shows the latest build (*running now*, *finished*, *failed*, with a link to it on GitHub), when the ZIP was built and its size. **All delivery builds on GitHub** lists every run.
+- **Studio on their address:** `their-address/#admin` works too. For sign-in emails (invites, password reset) that should open their address, add it in Supabase → Authentication → URL Configuration → Redirect URLs.
+- **Good to know:** the ZIP is kept on a public GitHub release named `deliver-<id>` (replaced by each build), so anyone with the link can download it, like the site itself. It holds only the published site: no logins, drafts or client lists. The client list itself is saved in the database for the owner only and is never published.
+- **Later: Final build (own database).** Not built yet. It will give a client a site that runs on its own: a new free Supabase project for the client, the database layout and their data moved across, the site built with that project's address and key, and the client as owner of their own studio. Ask for it when a client needs it.
+
 ---
 
 ## 2. What you cannot edit in the studio
@@ -564,7 +578,7 @@ These need a code change or a change in GitHub or Supabase. Ask for them as a ne
 - **Translation**: the studio's **AI** button can draft the Arabic (or the English) for you, but it is a suggestion: read it, fix it, and press **Use this** only when it's right.
 - **The Gemini key and AI limits**: the key is a secret in Supabase (Edge Functions → Secrets), and the daily limit per editor is a Supabase setting (`AI_DAILY_LIMIT`), not a studio field.
 - **The real logo SVG**: upload it under Design → Logo once you have it. Until then the PNG is used, and the loader's **Draw** animation needs an SVG.
-- **Hosting, domain and Supabase plan**: the site runs on GitHub Pages and the free Supabase plan. GitHub turns scheduled jobs (the keep-alive and the 15-minute static-pages check) off after 60 days without changes to the repository; if Search and sharing says builds have stopped, open Actions on GitHub and press **Enable workflow**. The daily keep-alive stops Supabase from pausing; if it ever does pause (for example the GitHub job was off for a week), restore it in the Supabase dashboard.
+- **Hosting, domain and Supabase plan**: the site runs on GitHub Pages and the free Supabase plan. GitHub turns scheduled jobs (the keep-alive and the 15-minute static-pages check) off after 60 days without changes to the repository; if Search and sharing says builds have stopped, open Actions on GitHub and press **Enable workflow**. The daily keep-alive stops Supabase from pausing; if it ever does pause (for example the GitHub job was off for a week), restore it in the Supabase dashboard. Copies for a client's own hosting are made under **Site care → Client hosting**.
 - **Posting to social media**: the Social tab writes posts and makes pictures and videos for you, but it does not post them. You copy the text, save the picture and post it yourself on LinkedIn, Facebook or Instagram.
 
 ---

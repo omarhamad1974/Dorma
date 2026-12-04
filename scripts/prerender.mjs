@@ -15,13 +15,15 @@
    anything fails, dist/ is left exactly as the normal build made it, and the workflow deploys that.
 
    Run: npx vite-node scripts/prerender.mjs   (needs the playwright package and its Chromium)
-   Local test with a saved settings file: PRERENDER_DATA=live.json npx vite-node scripts/prerender.mjs */
+   Local test with a saved settings file: PRERENDER_DATA=live.json npx vite-node scripts/prerender.mjs
+   Client hosting (.github/workflows/deliver.yml): PRERENDER_SITE_URL=https://client.com/ uses that address in every
+   canonical link, share link, the sitemap and robots.txt instead of the one in Site care → Search and sharing. */
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, cpSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fromSupabase, fromSite } from './livedata.mjs';
-import { buildPlan, sitemapXml, robotsTxt, seoOf } from '../src/studio/seo.js';
+import { buildPlan, sitemapXml, robotsTxt, seoOf, withSiteUrl } from '../src/studio/seo.js';
 
 const DIST = process.env.DIST || 'dist';
 const SETTLE = +(process.env.PRERENDER_SETTLE || 1400); // ms for a page's entrance to finish
@@ -87,6 +89,7 @@ async function main() {
     data = await fromSite(); source = 'site copy';
     if (!data) throw new Error('No published content: Supabase and the site copy are both unreachable');
   }
+  data.config = withSiteUrl(data.config, process.env.PRERENDER_SITE_URL || '');
   const cfg = data.config, S = seoOf(cfg), built_at = new Date().toISOString();
   const plan = buildPlan(cfg);
   const stage = join(tmpdir(), 'dorma-prerender-' + process.pid);

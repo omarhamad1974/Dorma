@@ -45,6 +45,7 @@ export function scopeFor(panel, where = '') {
     case 'shop': return 'The shop items and shop sections on the site.';
     case 'media': case 'missing': case 'stock': case 'icons': return 'This Library item, everywhere it is used on the site.';
     case 'seo': return 'How the site shows in search engines and in link previews when shared.';
+    case 'deliver': return 'Copies of the site for client hosting. This site does not change.';
     case 'proposals': case 'clients': case 'wishlists': return 'Only this presentation or client. The public site does not change.';
     case 'social': case 'socialCal': case 'socialSet': case 'socialVideo': case 'socialImage': case 'socialSaved': return 'Your social posts only. The website does not change.';
     case 'team': case 'roles': return 'Who can do what in the studio. The site does not change.';
