@@ -98,6 +98,7 @@ const IC = {
   min: '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',
   max: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
   x: '<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',
+  look: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="4"/><path d="M3 15h18M3 19h12"/></svg>',
   pick: '<svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>',
 };
 
@@ -135,8 +136,9 @@ export function mountLivePreview(root, api) {
   const sendPick = () => send({ type: 'dorma:pickmode', on: picking, gaps: picking && api.pickGaps ? api.pickGaps() : null });
   let scaleNow = 1;
   const title = h('span', { class: 'lp-t' }, h('i'), 'Live preview', h('small', { text: 'Draft' }));
+  const bLook = h('button', { class: 'lp-b look', type: 'button', title: 'How your site looks: every default on one sample page', 'aria-label': 'How your site looks', html: IC.look, onclick: () => api.onLook && api.onLook() });
   const bar = h('div', { class: 'lp-bar' }, title,
-    h('span', { class: 'lp-tools' }, bPick, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => set({ open: false }))));
+    h('span', { class: 'lp-tools' }, bPick, bLook, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => set({ open: false }))));
   const grip = h('span', { class: 'lp-resize', title: 'Drag to resize', 'aria-hidden': 'true' });
   const edge = h('span', { class: 'lp-edge', title: 'Drag to change the width', 'aria-hidden': 'true' });
   const win = h('section', { class: 'lp', 'aria-label': 'Live preview' }, bar, stage, grip, edge);
@@ -161,7 +163,9 @@ export function mountLivePreview(root, api) {
     if (msg.cfg || msg.go) send(msg);
   }
   function schedule(ms = 450) { if (!active()) return; clearTimeout(timer); timer = setTimeout(() => push(false), ms); }
-  function reload() { ready = false; sentCfg = ''; sentGo = ''; frame.src = location.origin + location.pathname + '?dpreview=1#' + ((api.draft() || {}).site?.homePage || ''); }
+  /* A page asked for by the studio (the style preview "How your site looks"): shown even when the preview is not following edits */
+  let askPage = '';
+  function reload() { ready = false; sentCfg = ''; sentGo = ''; frame.src = location.origin + location.pathname + '?dpreview=1#' + (askPage || (api.draft() || {}).site?.homePage || ''); }
   const onMsg = (e) => {
     if (!win.isConnected) { removeEventListener('message', onMsg); return; }
     if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
@@ -178,8 +182,11 @@ export function mountLivePreview(root, api) {
     if (e.data.type === 'dorma:act') { if (picking && api.onAct) api.onAct(String(e.data.act || '')); return; }
     if (e.data.type === 'dorma:addat') { if (picking && api.onAddAt) api.onAddAt(e.data); return; }
     if (e.data.type === 'dorma:optuse') { if (picking && api.onOptUse) api.onOptUse(+e.data.n || 0); return; }
+    /* "Change these in …" on the style preview page: open that studio tab */
+    if (e.data.type === 'dorma:goto') { if (api.onGoto) api.onGoto(String(e.data.panel || '')); return; }
     if (e.data.type !== 'dorma:ready') return;
     ready = true; sentCfg = ''; sentGo = ''; send({ type: 'dorma:ui', scale: scaleNow }); if (picking) sendPick(); push(true);
+    if (askPage) { send({ type: 'dorma:preview', go: { page: askPage } }); askPage = ''; }
   };
   addEventListener('message', onMsg);
 
@@ -262,5 +269,11 @@ export function mountLivePreview(root, api) {
     /** Points the preview at one section (just added or moved). */
     focus(secId) { focusSec = secId || ''; sentGo = ''; schedule(200); },
     isOpen: () => S.open,
+    /** Opens the preview on one page that is not in the draft's page list (STYLE_PAGE, "How your site looks"). */
+    showPage(id) {
+      const w = api.where(); sentGo = JSON.stringify(previewTarget(api.draft(), w.panel, w.sel, focusSec)); // don't jump straight back to what is being edited
+      if (ready) { send({ type: 'dorma:preview', go: { page: id } }); } else askPage = id;
+      if (!S.open || S.min) set({ open: true, min: false });
+    },
   };
 }

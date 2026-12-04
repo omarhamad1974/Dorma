@@ -1,0 +1,36 @@
+/* "How your site looks" (styleguide.js / styleguidesite.js): the sample page in the studio's live preview,
+   and the card that opens it at the top of the Design tabs. */
+.sg-label{position:relative;padding:56px 0 18px;border-top:1px dashed color-mix(in srgb,var(--accent) 55%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 9%,transparent),transparent 85%)}
+.sg-label.sg-first{border-top:0;padding-top:24px}
+.sg-label .sg-t{font-family:var(--display);font-size:clamp(1.3rem,2.4vw,1.9rem);margin:0 0 6px;color:var(--accent);letter-spacing:-.01em}
+.sg-label .sg-n{margin:0;color:var(--muted);max-width:70ch;font-size:.95rem}
+.sg-label .sg-only{display:inline-block;margin:0 0 14px;padding:6px 12px;border-radius:999px;font-size:.8rem;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--fg)}
+.sg-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sg-change,.sg-mini{font:inherit;font-size:.8rem;cursor:pointer;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);background:transparent;color:var(--fg);border-radius:999px;padding:6px 12px}
+.sg-change:hover,.sg-mini:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.sg-mini{padding:3px 10px;font-size:.72rem}
+.sg-sec{padding:28px 0 40px}
+.sg-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px;margin:12px 0 26px}
+.sg-sw.sm{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+.sg-swatch{margin:0}
+.sg-swatch i{display:block;height:72px;border-radius:var(--radius,4px);border:1px solid color-mix(in srgb,var(--fg) 18%,transparent)}
+.sg-sw.sm .sg-swatch i{height:44px}
+.sg-swatch figcaption{margin-top:6px;font-size:.72rem;color:var(--muted)}
+.sg-type>*{margin:0 0 14px}
+.sg-type .display{font-size:calc(clamp(2.2rem,5vw,4.2rem) * var(--ts-title,1));line-height:1.05}
+.sg-body{max-width:65ch;font-size:calc(1rem * var(--ts-body,1));color:var(--text-c,var(--fg))}
+.sg-ar{font-size:1.1rem}
+.sg-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.sg-card{border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);border-radius:calc(var(--radius,4px) + 4px);padding:16px 18px;background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.sg-ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sg-ch .h3{margin:0;font-size:1.05rem}
+.sg-card dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px;margin:0;font-size:.82rem}
+.sg-card dt{color:var(--muted)}
+.sg-card dd{margin:0;display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.sg-dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;border:1px solid color-mix(in srgb,var(--fg) 25%,transparent)}
+/* studio: the card at the top of Design → Global style, Colours and type, Animation, Site and titles */
+.look-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;margin:0 0 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.look-card>div{display:flex;flex-direction:column;gap:3px}
+.look-card .btn{flex:none}
+@media (max-width:600px){.look-card{flex-direction:column;align-items:stretch}}
+.look-card .look-sub{font-size:.88rem;opacity:.8;max-width:70ch}
