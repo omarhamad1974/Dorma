@@ -24,6 +24,8 @@ import { crumbsNav } from './crumbsite';
 import { bannerHeight, isLight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
+import { isStylePage, styleGuideCfg } from './styleguide';
+import { SG_SECTIONS, sgLabel } from './styleguidesite';
 
 /* ================= SITE RENDERER ================= */
 const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
@@ -36,6 +38,7 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
+  if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
   cfg=localize(applySmart(expandBlocks(cfg))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Blocks, flows and modals → Blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   // "#page/label" opens the page and travels to the section with that label
@@ -71,7 +74,7 @@ function renderSite(cfg,pageId){
     });
     rail.append(ol); wrap.append(rail,body); main.append(wrap);
   } else {
-    sections.forEach(sec=>{ const el=buildSection(cfg,sec,page); if (el){ el.id="sec-"+sec.id; main.append(el); } });
+    sections.forEach((sec,i)=>{ if (sec._sg&&Site.preview) main.append(sgLabel(sec._sg,{first:i===0})); const el=buildSection(cfg,sec,page); if (el){ el.id="sec-"+sec.id; main.append(el); } });
   }
   if (!heroFirst && page.layout!=="console") main.style.paddingTop=crumbs?"150px":"110px";
   if (crumbs) main.classList.add("has-crumbs");
@@ -626,7 +629,8 @@ const SECTIONS={
   /* Reusable block types: photo grid, cards, image and text, questions, team, logo wall, steps (blocksite.js) */
   ...BLOCK_SECTIONS,
   /* Shop: products with filters and a wish list, and the product pop-up (shopsite.js) */
-  ...SHOP_SECTIONS
+  ...SHOP_SECTIONS,
+  ...SG_SECTIONS
 };
 function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 

@@ -18,6 +18,7 @@
 import { h, plain } from './core';
 import { Store } from './store';
 import { SECTION_TYPES, OPT } from './data';
+import { isStylePage } from './styleguide';
 import { panelLevel, wordsOnly } from './roles';
 import { F, Admin, IC, toast, touch, openPanel, secTitle } from './admin';
 import { editSlots, matchText, matchMedia as matchPicture, locatePick, moveWithin, insertAt } from './pagetools';
@@ -349,6 +350,7 @@ export function mountPageEdit(root, api) {
     /** A tap in the preview. true keeps Edit on page listening; false hands over to the full editor. */
     open(d) {
       const D = Store.draft; if (!D || !d) return false;
+      if (isStylePage(d.page)) { toast('This is the sample page "How your site looks". Its words are samples; change the look under Design.'); return true; }
       const loc = locatePick(D, d);
       const area = !loc ? '' : loc.kind === 'flow' ? 'flows' : loc.kind === 'section' ? AREA[loc.host] : loc.kind === 'modal' && designSettings(D).on && canShape('modals') ? 'modals' : '';
       if (!loc || !area || panelLevel(Store.perms, area) === 'view' || panelLevel(Store.perms, area) === 'none') { close(true); api.goPick(d); return false; }

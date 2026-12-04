@@ -23,6 +23,22 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 - **On a phone:** a **Preview** button at the bottom right opens it as a sheet from the bottom, at phone width. The cross closes it.
 - Where the window sits, its size, docked or floating, and its settings are remembered on this browser only. While it is closed or minimised it does nothing, so editing stays as fast as before.
 
+### How your site looks (all your defaults on one page)
+
+After setting the design defaults, see them all at work on one sample page: **Design → Global style** (also Colours and type, Animation, Site and titles) → **How your site looks → Show me**, or the squares icon in the Live preview's bar. The Live preview opens on a page of sample content, in groups, each with a title:
+
+- **All your colours and text will look like this**: the site colours, My colours, and the page title, headings, subtitle, body text and Arabic text in their fonts and sizes.
+- **All your carousels will look like this**: a three-slide carousel with a flow under the text, using the slide colours, title reveal, slide change and timing.
+- **All your page openings**, **titles and text**, **sections**, **blocks**, **flows** (as a row, as tabs and as parts to reveal), **buttons** and **modals** (tap a button to open a sample modal).
+- **Your defaults at a glance**: every default the page follows, in one list (colours, type, sections, pictures, carousels, flows, modals, buttons and menu).
+
+Good to know:
+- It follows the **draft**: change any setting in Design and the page updates within a second, before anything is published. **Play the animations again** at the top replays the entrances where you are.
+- Nothing on it is set to Custom, so it shows only the defaults. Sections, flows or modals that have their own look keep it on their own pages.
+- **Change these in…** under each title (and **Change** on each card of the list) opens the studio tab where those defaults are set.
+- The words and pictures are samples (pictures come from the Library). Its buttons open only the sample modals. Edit on page does not change it.
+- Only you see it: it exists only inside the studio's Live preview. It is never saved, published, listed in the menu or shown to visitors.
+
 ## The golden rule: Draft, Preview, Publish
 
 - Every change saves to the **draft** on its own ("Draft saved" at the top).
@@ -435,7 +451,7 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Edit icon**: name, group, SVG code (under Advanced), *Used in N places*, where it came from (free set and licence, or Uploaded), **Delete icon** (it warns when the icon is used) and **Delete the N icons in this group**.
 
 ### Design (Design)
-- **Global style**: the look for everything at once: **Titles and title icons**, **Captions**, **Text and icons** (colours and sizes of headings, subtitles and paragraph text, and one colour for every icon), accent, header, menu, image filter, every flow, every carousel and slide, every section, every modal, light and dark mode. Save it as a named **saved style** and switch between styles later.
+- **Global style**: the look for everything at once (see it all on one sample page with **How your site looks → Show me** at the top): **Titles and title icons**, **Captions**, **Text and icons** (colours and sizes of headings, subtitles and paragraph text, and one colour for every icon), accent, header, menu, image filter, every flow, every carousel and slide, every section, every modal, light and dark mode. Save it as a named **saved style** and switch between styles later.
 - **Colours and type**: palettes, My colours, background colours, and the fonts for titles, body, labels, Arabic and handwriting. (Sizes and colours of text are in Global style → Text and icons.)
 - **My colours** have a name and a description (*What it is for*, for example "Buttons, links and the Agency pages"). The colour panel lists each saved colour with its name, hex code and description; pointing at a small dot next to a colour box shows them too; and under a colour box the studio says which saved colour it uses.
 
