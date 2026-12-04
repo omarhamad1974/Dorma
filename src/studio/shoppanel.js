@@ -1,6 +1,6 @@
 /* ================= STUDIO › CONTENT › SHOP =================
    The product catalogue for the whole site (cfg.products) and the shop settings (cfg.shop): product types, currency,
-   prices on or off, price ranges for the filter, the wish list's words and who may send one, search-engine data.
+   prices on or off (product categories come from Content → Categories), price ranges for the filter, the wish list's words and who may send one, search-engine data.
    Each product: name, short line, full description, type, price range, unit, minimum order (MOQ), its own price
    on or off, a code, photos and videos from the Library, YouTube links, hidden, sample.
    Products go live with Publish. Shop sections (Pages, Blocks, the ＋ gallery) choose which of them they show.
@@ -9,6 +9,7 @@ import './shoppanel.css';
 import { h, plain, mediaNode } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, masterDetail, libBrowser, confirmInline, Admin, PICK } from './admin';
+import { shownCategories, topCategories } from './libcats';
 import { PRODUCT_BLANK, priceText, typeName, sampleProducts, minQty } from './shop';
 import { youtubeId, thumbUrl } from './video';
 
@@ -41,33 +42,24 @@ export function panelShop(body) {
       : h('p', { class: 'adm-intro', style: 'margin:0', text: 'No Shop section yet. On a page, press ＋ and choose a template under "Shop and products" (grid, list with side filters, large cards, compact catalogue or a featured strip).' })));
 
   /* ---------- products ---------- */
-  const typeOpts = () => [['', 'No type'], ...(D.shop.types || []).map((t) => [t.id, plain(t.label) || 'Untitled type'])];
+  /* A product's category comes from the site's one list (Content → Categories); sub-categories show under their main one */
+  const typeOpts = () => { const tops = new Set(topCategories(D).map((c) => c.id));
+    return [['', 'No category'], ...shownCategories(D).map((c) => [c.id, (tops.has(c.id) ? '' : '  › ') + (plain(c.label) || c.id)])]; };
   const wrap = h('div'); body.append(card('Products (' + D.products.length + ')', wrap));
   const tools = h('div', { class: 'pr-tools' });
   if (canEdit()) tools.append(h('button', { class: 'btn sm', type: 'button', html: IC.plus + 'Add 4 sample products', title: 'Marked as samples: they show only in Preview draft, never to visitors. Replace their words and pictures, then untick Sample.',
     onclick: () => { const l = sampleProducts(D); Admin.sel.products = l[0].id; touch(); toast('Added 4 sample products. They show only in Preview draft until you untick Sample.'); openPanel('shop'); } }));
   wrap.append(tools);
   if (!D.products.length) wrap.append(h('p', { class: 'adm-intro', text: 'No products yet. Press New product, or add four samples to try the layouts.' }));
-  const kind = (p) => [plain(typeName(D, p.type)) || 'No type', priceText(p, D.shop.currency || ''), p.sample ? 'sample' : '', p.hidden ? 'hidden' : ''].filter(Boolean).join(' · ');
+  const kind = (p) => [plain(typeName(D, p.type)) || 'No category', priceText(p, D.shop.currency || ''), p.sample ? 'sample' : '', p.hidden ? 'hidden' : ''].filter(Boolean).join(' · ');
   masterDetail(wrap, { items: () => D.products, selKey: 'products', label: (p) => plain(p.title) || 'Untitled product', kind, addLabel: 'New product',
     onAdd: canEdit() ? () => { const p = PRODUCT_BLANK(); D.products.push(p); return p; } : null,
     detail: (p, redrawList) => productDetail(D, p, redrawList, typeOpts) });
 
-  /* ---------- types ---------- */
-  const types = h('div', { class: 'shop-types' });
-  const drawTypes = () => { types.textContent = '';
-    (D.shop.types || []).forEach((t, i) => {
-      const used = D.products.filter((p) => p.type === t.id).length;
-      types.append(h('div', { class: 'shop-type' }, fieldsFor(t, [['label', 'text', 'Type ' + (i + 1) + (used ? ' · ' + used + ' product' + (used > 1 ? 's' : '') : ' · not used yet')]], () => {}),
-        canEdit() ? h('div', { class: 'row-tools' },
-          h('button', { class: 'btn sm', type: 'button', text: '↑', title: 'Move up', disabled: i === 0, onclick: () => { const a = D.shop.types; [a[i - 1], a[i]] = [a[i], a[i - 1]]; touch(); drawTypes(); } }),
-          h('button', { class: 'btn sm', type: 'button', html: IC.x || '×', title: 'Remove this type', onclick: (e) => confirmInline(e.currentTarget, used ? 'Remove it? Its ' + used + ' products keep their place and show no type.' : 'Remove this type?', () => {
-            D.shop.types.splice(i, 1); D.products.forEach((p) => { if (p.type === t.id) p.type = ''; }); touch(); drawTypes(); }) })) : null));
-    });
-    if (canEdit()) types.append(h('button', { class: 'btn sm', type: 'button', html: IC.plus + 'Add a type', onclick: () => { D.shop.types.push({ id: rid('t'), label: { en: 'New type', ar: 'نوع جديد' } }); touch(); drawTypes(); } }));
-  };
-  drawTypes();
-  body.append(card('Product types', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Visitors filter by these (e.g. Giveaways, Printing, Signage). In the order shown here.' }), types));
+  /* ---------- categories (they used to be the Shop's own product types) ---------- */
+  body.append(card('Product categories', h('p', { class: 'adm-intro', style: 'margin:0' },
+    'Products use the site\'s one category list, the same one as the Library, the blog, pages and sections. Visitors filter by the categories your products are in, in the list\'s order. Add, rename or reorder them in ',
+    h('button', { type: 'button', class: 'linkish', text: 'Content → Categories', onclick: () => openPanel('categories') }), '.')));
 
   /* ---------- prices ---------- */
   const bands = h('div', { class: 'shop-types' });
@@ -107,7 +99,7 @@ function productDetail(D, p, redrawList, typeOpts) {
   }
   out.push(head);
   out.push(card('Product', fieldsFor(p, [['title', 'text', 'Name', { wide: true }], ['text', 'area', 'Short line (on the card)', { wide: true, rows: 2 }],
-    ['type', 'select', 'Type', { options: typeOpts(), preview: false }], ['sku', 'text', 'Code (optional)'],
+    ['type', 'select', 'Category', { options: typeOpts(), preview: false }], ['sku', 'text', 'Code (optional)'],
     ['body', 'area', 'Full description (in the pop-up). Leave an empty line between paragraphs; ## for a heading, - for a list.', { wide: true, rows: 8 }]], ch)));
   out.push(card('Price and minimum order', fieldsFor(p, [['priceFrom', 'number', 'Price from', { optional: true, min: 0 }], ['priceTo', 'number', 'Price up to (same or empty for one price)', { optional: true, min: 0 }],
     ['unit', 'text', 'Unit (e.g. piece, box of 100)'], ['priceNote', 'text', 'Price words (e.g. "On request", "incl. printing")'],

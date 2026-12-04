@@ -19,8 +19,8 @@ describe('library categories', () => {
     expect(catSlug('هدايا')).toBe('');
   });
   it('counts what uses a category', () => {
-    expect(catUse(site(), 'print')).toEqual({ media: 2, posts: 0, other: 1, total: 3 });
-    expect(catUse(site(), 'news')).toEqual({ media: 0, posts: 1, other: 1, total: 2 });
+    expect(catUse(site(), 'print')).toEqual({ media: 2, posts: 0, products: 0, pages: 0, subs: 0, other: 1, total: 3 });
+    expect(catUse(site(), 'news')).toEqual({ media: 0, posts: 1, products: 0, pages: 0, subs: 0, other: 1, total: 2 });
   });
   it('adds with a unique id and refuses a repeated name', () => {
     const c = site();

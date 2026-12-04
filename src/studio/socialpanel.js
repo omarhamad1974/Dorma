@@ -8,6 +8,10 @@ import { $$, h, esc, plain, mediaItem, mediaUrl, mediaNode, overlayEl } from './
 import { Store, Social, loadSocial, scheduleSocialSave } from './store';
 import { Site } from './site';
 import { IC, card, toast, openPanel, mediaPicker, confirmInline } from './admin';
+/* Topics: the Social ones plus the categories of the site's one list (Content → Categories) */
+const catTopics=()=>((Store.draft&&Store.draft.categories)||[]).filter(c=>c&&!c.hidden).map(c=>[c.id,(c.parent?"› ":"")+plain(c.label)]);
+const allTopics=()=>[...TOPICS,...catTopics()];
+const topicName=k=>TOPIC_NAME[k]||(catTopics().find(x=>x[0]===k)||[])[1]||k||"";
 import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, TOPICS, TOPIC_NAME, STATUSES, PLACEHOLDERS, TONES, SOCIAL_DEFAULTS,
   inLang, socialSources, postLink, buildCaption, buildSlides, slidesText, isoDay, parseDay, weekday, calendarDays, nextRhythmDate,
   suggestSource, newEntry, weekStart } from './social';
@@ -113,14 +117,14 @@ function panelSocial(body){
     const list=h("div",{class:"list soc-src",role:"list"}), det=h("div",{class:"soc-det"});
     const q=h("input",{type:"search",placeholder:"Search","aria-label":"Search the site's content",value:COMP.q});
     const ty=h("select",{"aria-label":"Kind"}); TYPE_FILTER.forEach(([v,l])=>ty.append(h("option",{value:v,text:l,selected:COMP.type===v})));
-    const tp=h("select",{"aria-label":"Topic"}); [["","Every topic"],...TOPICS].forEach(([v,l])=>tp.append(h("option",{value:v,text:l,selected:COMP.topic===v})));
+    const tp=h("select",{"aria-label":"Topic"}); [["","Every topic"],...allTopics()].forEach(([v,l])=>tp.append(h("option",{value:v,text:l,selected:COMP.topic===v})));
     const items=h("div",{class:"soc-src-items"});
     const drawList=()=>{ items.textContent=""; const qq=COMP.q.trim().toLowerCase();
-      const found=sources.filter(s=>(!COMP.type||s.type===COMP.type)&&(!COMP.topic||s.topic===COMP.topic)&&(!qq||(s.label+" "+(s.page?s.page.en:"")+" "+s.title.ar).toLowerCase().includes(qq)));
+      const found=sources.filter(s=>(!COMP.type||s.type===COMP.type)&&(!COMP.topic||s.topic===COMP.topic||(s.cats||[]).includes(COMP.topic))&&(!qq||(s.label+" "+(s.page?s.page.en:"")+" "+s.title.ar).toLowerCase().includes(qq)));
       let grp=""; found.forEach(s=>{ if (s.group!==grp){ grp=s.group; items.append(h("p",{class:"soc-grp mono",text:grp})); }
         items.append(h("button",{class:"li"+(s.key===COMP.key?" on":""),type:"button",onclick:()=>{ pickSource(s.key); drawList(); drawDet(); }},
           h("span",{class:"soc-li-t"},h("span",{text:s.label}),s.page?h("em",{text:plain(s.page.en||s.page.ar)}):null),
-          h("small",{text:s.placeholder?"Placeholder":s.draft?"Draft":TOPIC_NAME[s.topic]}))); });
+          h("small",{text:s.placeholder?"Placeholder":s.draft?"Draft":[topicName(s.topic),...(s.cats||[]).slice(0,1).map(topicName)].filter(Boolean).join(" · ")}))); });
       if (!found.length) items.append(h("p",{class:"hint",text:"Nothing matches."})); };
     q.addEventListener("input",()=>{ COMP.q=q.value; drawList(); });
     ty.addEventListener("change",()=>{ COMP.type=ty.value; drawList(); });
@@ -137,7 +141,7 @@ function panelSocial(body){
 function composer(D,src,redraw){
   const SS=S(), L=langs();
   const plats=PLATFORMS.filter(([p])=>SS.platforms[p].on).map(([p])=>p);
-  const sets=()=>COMP.sets||(SS.hashtags||[]).filter(x=>x.topic==="all"||x.topic===src.topic).map(x=>x.id);
+  const sets=()=>COMP.sets||(SS.hashtags||[]).filter(x=>x.topic==="all"||x.topic===src.topic||(src.cats||[]).includes(x.topic)).map(x=>x.id);
   if (COMP.image==null) COMP.image={image:src.image||""};
   const out=[];
   /* --- the source --- */
@@ -156,7 +160,7 @@ function composer(D,src,redraw){
     h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview on the site",onclick:()=>{ Site.preview=true; location.hash=src.link; }}),
     h("div",{class:"soc-meta"},
       h("span",{},h("b",{text:"Kind "}),src.group.replace(/ \(.*\)$/,"")+(src.page?" · "+plain(src.page.en||src.page.ar):"")),
-      h("span",{},h("b",{text:"Topic "}),TOPIC_NAME[src.topic]),
+      h("span",{},h("b",{text:"Topic "}),[topicName(src.topic),...(src.cats||[]).map(topicName)].join(" · ")),
       h("span",{class:"soc-link"},h("b",{text:"Link "}),link||"Set the site address in Social settings")),
     ...warn.map(w=>h("p",{class:"soc-warn",text:w})),
     h("div",{class:"field wide"},h("label",{text:"Hashtag sets"}),chips,h("span",{class:"hint",text:"Picked from the topic. Tap to add or remove a set for this post."})),
@@ -202,7 +206,7 @@ function composer(D,src,redraw){
     out.push(card("Carousel slides",h("p",{class:"adm-intro",style:"margin:0",text:"For a LinkedIn document post or an Instagram or Facebook carousel: a cover, one slide per "+(src.type==="flow"?"step of the flow":src.type==="post"?"heading of the post":"point")+", and an end slide. Put the text on your slide designs."}),grid));
   }
   /* --- add to calendar --- */
-  if (!COMP.date) COMP.date=nextRhythmDate(SS,src.topic);
+  if (!COMP.date) COMP.date=nextRhythmDate(SS,[src.topic,...(src.cats||[])]);
   const pick={}; plats.forEach(p=>{ pick[p]=true; });
   const platBox=h("div",{class:"chips"}); const drawPlat=()=>{ platBox.textContent=""; plats.forEach(p=>platBox.append(h("button",{type:"button",class:"chip"+(pick[p]?" on":""),"aria-pressed":String(!!pick[p]),text:PLATFORM_NAME[p],onclick:()=>{ pick[p]=!pick[p]; drawPlat(); }}))); };
   drawPlat();
@@ -258,7 +262,7 @@ function panelSocialCal(body){
           if (CAL.status&&!posts.length) return;
           const topics=[...new Set(day.slots.flatMap(r=>r.topics||[]))];
           const head=h("div",{class:"soc-day-head"},h("b",{text:dayName(day.iso)}),
-            ...day.slots.map(r=>h("span",{class:"soc-slot",text:inLang(r.label,"en")||topics.map(t=>TOPIC_NAME[t]).join(", ")})),
+            ...day.slots.map(r=>h("span",{class:"soc-slot",text:inLang(r.label,"en")||topics.map(topicName).join(", ")})),
             day.iso===today?h("span",{class:"soc-today mono",text:"Today"}):null,h("span",{class:"grow"}),
             h("button",{class:"btn sm",type:"button",html:IC.plus+(posts.length?"Another post":"Suggest a post"),onclick:()=>{ const s=suggestSource(socialSources(D),SS.posts,topics); pickSource(s?s.key:"",{date:day.iso}); openPanel("social"); }}));
           const box=h("div",{class:"soc-day"+(day.iso<today?" past":"")},head);
@@ -295,7 +299,7 @@ function entryRow(D,SS,e,redraw){
   const L=langs(), firstLang=L.find(l=>e[l])||L[0];
   row.append(h("div",{class:"soc-entry-head"},
     h("span",{class:"soc-plat-ic",title:PLATFORM_NAME[e.platform],html:PLAT_IC[e.platform]||""}),
-    h("button",{class:"soc-entry-t",type:"button","aria-expanded":String(open),onclick:()=>{ CAL.open=open?"":e.id; redraw(); }},h("b",{text:e.label||"Post"}),h("small",{text:PLATFORM_NAME[e.platform]+(e.time?" · "+e.time:"")+" · "+(TOPIC_NAME[e.topic]||"")})),
+    h("button",{class:"soc-entry-t",type:"button","aria-expanded":String(open),onclick:()=>{ CAL.open=open?"":e.id; redraw(); }},h("b",{text:e.label||"Post"}),h("small",{text:PLATFORM_NAME[e.platform]+(e.time?" · "+e.time:"")+" · "+(topicName(e.topic)||"")})),
     e[firstLang]?copyBtn(()=>e[firstLang],L.length>1?"Copy "+firstLang.toUpperCase():"Copy","Post copied"):null,stSel));
   if (!open) return row;
   const ed=h("div",{class:"soc-entry-body"});
@@ -360,7 +364,7 @@ function panelSocialSet(body){
       SS.hashtags.forEach((x,i)=>{ x.tags=x.tags&&typeof x.tags==="object"?x.tags:{en:String(x.tags||""),ar:""};
         setsBox.append(h("div",{class:"soc-set"},h("div",{class:"fields"},
           sField(x,"name","Name"),
-          sField(x,"topic","Used on",{kind:"select",options:[["all","Every post"],...TOPICS.map(([k,l])=>[k,"Posts about: "+l])]}),
+          sField(x,"topic","Used on",{kind:"select",options:[["all","Every post"],...allTopics().map(([k,l])=>[k,"Posts about: "+l.replace(/^› /,"")])]}),
           sBi(x,"tags","Hashtags (space between them)",{})),
           h("button",{class:"btn danger sm",type:"button",text:"Remove set",onclick:ev=>confirmInline(ev.currentTarget,"Remove this hashtag set?",()=>{ SS.hashtags.splice(i,1); save(); drawSets(); })}))); });
       setsBox.append(h("div",{class:"soc-actions"},
@@ -377,7 +381,7 @@ function panelSocialSet(body){
     const rh=h("div",{class:"soc-sets"});
     const drawRh=()=>{ rh.textContent="";
       SS.rhythm.slice().sort((a,b)=>a.day-b.day).forEach(r=>{ r.topics=Array.isArray(r.topics)?r.topics:[];
-        const tps=h("div",{class:"chips"}); const drawT=()=>{ tps.textContent=""; TOPICS.forEach(([k,l])=>{ const on=r.topics.includes(k); tps.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),text:l,onclick:()=>{ if (on) r.topics=r.topics.filter(x=>x!==k); else r.topics.push(k); save(); drawT(); }})); }); };
+        const tps=h("div",{class:"chips"}); const drawT=()=>{ tps.textContent=""; allTopics().forEach(([k,l])=>{ const on=r.topics.includes(k); tps.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),text:l,onclick:()=>{ if (on) r.topics=r.topics.filter(x=>x!==k); else r.topics.push(k); save(); drawT(); }})); }); };
         drawT();
         rh.append(h("div",{class:"soc-set"},h("div",{class:"fields"},
           sField(r,"day","Day",{kind:"select",options:DAYS.slice(1).map((d,i)=>[i+1,d]),onChange:drawRh}),

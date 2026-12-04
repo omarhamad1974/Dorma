@@ -36,7 +36,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 | Tab | Sub-tabs |
 |---|---|
 | **Outline** | Site outline, Connections (also the **Outline** button just before Live preview) |
-| **Content** | Pages, Carousels, Blog, Shop, Import, AI writing, AI glossary, AI archive |
+| **Content** | Pages, Carousels, Blog, Shop, Categories, Import, AI writing, AI glossary, AI archive |
 | **Clients** | Clients and leads, Wish lists, Presentations |
 | **Inbox** | Messages, Form settings |
 | **Design** | Global style, Colours and type, Logo, Animation, Site and titles |
@@ -248,11 +248,28 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 - **Article pages:** every post ends with related posts (same category first, then shared tags) and the previous and next story. **Article pages: related posts at the end** (Advanced, on the News page's section) sets how many; 0 hides them.
 - **＋ gallery → News:** News slider, Featured stories slider, News page layout, Latest three posts as cards; and a **News page** page starter.
 
+### Categories and auto pictures (Content → Categories)
+One category list for the whole site. Library pictures and videos, blog posts, products, pages, sections, carousels and modals all use it, so a Print page, a Print gallery and Print products belong together.
+- **Your categories:** rename (English and Arabic), reorder, hide or remove, as in the Library. Two more choices on each row:
+  - **Sits:** a **main category** or **Under** one (two levels, for example Agency › Brand & Identity). Picking a main category anywhere also takes everything in its sub-categories.
+  - **Its page:** the page about this category (for example the Packaging service page). A page with no category of its own follows the category that names it.
+  - **Group under Agency and Printing & Production** (shown until something is grouped) adds the two divisions as main categories and puts Brand, Photo & Video, Digital and Events under Agency, and Print, Signage, Gifts and Exhibitions under Printing & Production. **Undo the grouping** puts it back.
+- **What is in each category:** photos, videos, pictures **not used yet**, posts, products, and pages and sections, per category. A name opens it in the Library.
+- **A page's category:** Pages → page → **Category**. Its sections follow it unless they have their own.
+- **Category and auto pictures** (in every section, under its fields; in Carousels and in Modals as a card of its own):
+  - **Category:** its own, or **Follow the page**.
+  - **Fill the empty pictures … by themselves:** turn on, then choose **Take them from** (the category above, or another one), **What it uses** (photos, videos, or both), **Order** (newest, oldest, by name, or mixed), and **Pictures not used elsewhere on the site first**. A carousel can also fill **every slide**, not only the slides without a picture. Pictures you pick by hand always stay.
+  - **What it picks now** shows the pictures, and **Freeze these pictures** keeps exactly those as fixed pictures and turns the rule off.
+- **Auto from category on one picture:** next to **Choose from library**. The site then picks that one picture from the section's (or page's) category, or one you choose; **Stop auto** or picking one by hand ends it.
+- **Photo grid:** with **Fills itself**, no category ticked now follows the section's or page's category; it also has **What it shows**, **Order** and **Pictures not used elsewhere on the site first**.
+- **How it works:** the rules are worked out whenever the site shows the page (and when Publish builds the pages), always the same way for the same settings. Two auto pictures never take the same picture while another one is left; when a category runs out, pictures already used come back rather than leaving a hole. Pictures added to a category show up after the next Publish. **Missing images** and the **Health check** don't count auto pictures as missing.
+- **Social:** hashtag sets and rhythm days can name a category as their topic. A page, section or post brings its category (and its main category) to the posts made from it.
+
 ### Shop and products (Content → Shop, Pages → Shop section)
 Products added once and shown by any **Shop** section. Visitors filter them, open a product, choose a quantity and send a **wish list** (a request for a quote, no payment).
-- **Products:** **New product**, then the **name**, a **short line** for the card and the **full description** for its pop-up (English and Arabic side by side; `## Heading` and `- list` work), the **type**, an optional **code**, **price from / up to** (the same or empty for one price; empty for *Price on request*), **unit**, **price words** (On request, incl. printing), optional **minimum order (MOQ)**, **Hide this product's price everywhere**. **Add photos and videos from the Library** (the first is the card picture; reorder with ‹ ›) and **YouTube links** (shown after the photos). **Hidden** takes it off the site; **Sample** shows it only in Preview draft (never sent in a wish list); **Duplicate**, **Earlier**, **Later**, **Delete**. **Add 4 sample products** makes four marked samples to try the layouts. Publish to put product changes live.
+- **Products:** **New product**, then the **name**, a **short line** for the card and the **full description** for its pop-up (English and Arabic side by side; `## Heading` and `- list` work), the **category**, an optional **code**, **price from / up to** (the same or empty for one price; empty for *Price on request*), **unit**, **price words** (On request, incl. printing), optional **minimum order (MOQ)**, **Hide this product's price everywhere**. **Add photos and videos from the Library** (the first is the card picture; reorder with ‹ ›) and **YouTube links** (shown after the photos). **Hidden** takes it off the site; **Sample** shows it only in Preview draft (never sent in a wish list); **Duplicate**, **Earlier**, **Later**, **Delete**. **Add 4 sample products** makes four marked samples to try the layouts. Publish to put product changes live.
 - **Where products show:** every Shop section on pages, in modals and in blocks, each a link.
-- **Product types:** the names visitors filter by (English and Arabic), in order.
+- **Product categories:** products use the site's one category list (**Content → Categories**). Visitors filter by the categories your products are in, in the list's order. Older Shop product types moved into that list by themselves, joining a category with the same English name.
 - **Prices:** **currency** (before every price), **Show prices on the site** (each Shop section and product can override it), and **price ranges** for the filter (none: the site makes up to four in round numbers).
 - **Wish list:** on or off, whether visitors without a client sign-in may send one, its name, the line at the top, the thank-you message; and **Tell search engines about the products** (name, picture, type, and the price range when prices show and a currency is set).
 - **Shop section** (＋ → Shop and products, or a **Shop page** page starter): five templates: **grid with filters on top**, **list with filters on the side**, **large cards**, **compact catalogue** (rows like a price list), **featured strip** (one sliding row). Settings: **Products** (every product, some types, or the ones you tick, in that order), **Layout**, **Filters** (above, on the side, none), **Search box**, columns, picture shape, **Prices** (site setting, show, hide), show type / minimum order / short line, order (as in Content → Shop, by name, by price), most to show, and **Visitors can add products to their wish list**.
@@ -388,7 +405,7 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Save any section as a block**: open a section on a page → **Save as block** (keeps the section, saves a copy as a block) or **Save and link here** (the place now shows the block, linked). A linked place has **Edit the block** and **Unlink: make it a copy here**.
 - **Add to a page**: press the **＋** between two sections (or **＋ Add a section or block** at the end). The gallery has your saved blocks at the top, each with **Linked** or **Copy**, then every ready-made template and every plain section type.
 - **Duplicate** makes a second block. **Delete** asks first and turns every linked place into a copy, so no page loses content.
-- **Photo grid**: fills itself from Library categories (new uploads appear on their own, newest first) or from photos you pick; filter buttons by Library category or tag with **All**; Grid, Masonry or Mosaic; columns for computers and phones; gap, picture shape, captions; **click to enlarge** with arrows, swipe and Esc.
+- **Photo grid**: fills itself from Library categories (new uploads appear on their own, newest first; none ticked follows the section's or page's category, see Categories and auto pictures) or from photos you pick; filter buttons by Library category or tag with **All**; Grid, Masonry or Mosaic; columns for computers and phones; gap, picture shape, captions; **click to enlarge** with arrows, swipe and Esc.
 - **Cards**: 2 to 6 columns; Plain, Boxed, Picture behind or Outline; picture or icon; a button per card or the whole card clickable; optional filter buttons from each card's tag.
 - **Picture and text**: picture side (mirrored on Arabic pages), sizes, picture shape, bullet points, button, and which comes first on phones.
 - **Questions and answers**: one or two columns, first open or all closed, one or several open, optional search box, and FAQ data for search engines (can be switched off).

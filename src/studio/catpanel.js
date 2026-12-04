@@ -4,16 +4,17 @@
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT } from './admin';
-import { catUse, addCategory, moveCategory, setCategoryHidden, removeCategory } from './libcats';
+import { catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, setCategoryParent, topCategories, childCategories } from './libcats';
 import { armedSortable } from './dragarm.js';
 
 let lastRemoval = null; // { label, undo } for the Undo button
 
-const useText = u => [u.media ? u.media + " item" + (u.media === 1 ? "" : "s") : "", u.posts ? u.posts + " post" + (u.posts === 1 ? "" : "s") : "",
-  u.other ? u.other + " other setting" + (u.other === 1 ? "" : "s") : ""].filter(Boolean).join(" · ") || "Empty";
+const n = (k, one, many) => k ? k + " " + (k === 1 ? one : many) : "";
+const useText = u => [n(u.media, "item", "items"), n(u.posts, "post", "posts"), n(u.products, "product", "products"), n(u.pages, "page", "pages"),
+  n(u.subs, "sub-category", "sub-categories"), n(u.other, "other setting", "other settings")].filter(Boolean).join(" · ") || "Empty";
 
 /** The editor. onChange redraws whatever shows categories (the Library strip, filters and grid). */
-function categoryEditor(onChange = () => {}) {
+function categoryEditor(onChange = () => {}, { full = false } = {}) {
   const D = Store.draft, box = h("div", { class: "cat-ed" }), list = h("div", { class: "cat-ed-list", role: "list" }), top = h("div", { class: "cat-ed-top" });
   const changed = () => { touch(); draw(); onChange(); };
   const draw = () => {
@@ -23,7 +24,8 @@ function categoryEditor(onChange = () => {}) {
     D.categories.forEach((c, i) => {
       const u = catUse(D, c.id);
       const name = F(c, "label", "text", "Name", { noAi: true }, () => onChange()); name.classList.add("cat-ed-name");
-      const row = h("div", { class: "cat-ed-row" + (c.hidden ? " is-hidden" : ""), role: "listitem", "data-id": c.id });
+      const sub = !!(c.parent && D.categories.some(x => x && x.id === c.parent));
+      const row = h("div", { class: "cat-ed-row" + (c.hidden ? " is-hidden" : "") + (sub ? " is-sub" : ""), role: "listitem", "data-id": c.id });
       const up = h("button", { class: "btn sm icon", type: "button", title: "Move up", "aria-label": "Move " + plain(c.label) + " up", disabled: i === 0, html: IC.up,
         onclick: () => { if (moveCategory(D, c.id, -1)) changed(); } });
       const dn = h("button", { class: "btn sm icon", type: "button", title: "Move down", "aria-label": "Move " + plain(c.label) + " down", disabled: i === D.categories.length - 1,
@@ -36,6 +38,19 @@ function categoryEditor(onChange = () => {}) {
       row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), name,
         h("span", { class: "cat-ed-meta" }, h("code", { title: "Its id and GitHub folder (public/library/" + c.id + "). It never changes, so pictures already on the site keep working.", text: c.id }), h("span", { text: useText(u) })),
         h("span", { class: "cat-ed-btns" }, up, dn, hide, rm));
+      /* Content → Categories: which main category it sits under, and the page about it (pages without a category of
+         their own follow the category that names them, so their Auto pictures come from it) */
+      if (full) {
+        const par = h("select", { "aria-label": "Main category of " + plain(c.label) }, h("option", { value: "", text: "Main category" }));
+        const kids = childCategories(D, c.id).length;
+        topCategories(D).filter(x => x.id !== c.id).forEach(x => par.append(h("option", { value: x.id, text: "Under " + plain(x.label), selected: c.parent === x.id })));
+        par.disabled = !!kids; if (kids) par.title = "It has sub-categories, so it stays a main category.";
+        par.addEventListener("change", () => { if (setCategoryParent(D, c.id, par.value)) changed(); else { par.value = c.parent || ""; toast("Only two levels: a sub-category can't hold others."); } });
+        const pg = h("select", { "aria-label": "Service page of " + plain(c.label) }, h("option", { value: "", text: "No page about it" }));
+        (D.pages || []).forEach(p => pg.append(h("option", { value: p.id, text: "Page: " + (plain(p.title) || p.id), selected: c.page === p.id })));
+        pg.addEventListener("change", () => { if (pg.value) c.page = pg.value; else delete c.page; touch(); onChange(); });
+        row.append(h("span", { class: "cat-ed-more" }, h("label", { text: "Sits" }), par, h("label", { text: "Its page" }), pg));
+      }
       list.append(row);
     });
     const nm = h("input", { type: "text", placeholder: "New category name", "aria-label": "New category name" });
@@ -62,6 +77,7 @@ function categoryEditor(onChange = () => {}) {
   draw();
   armedSortable(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
     onEnd(e) { const a = e.oldDraggableIndex, b = e.newDraggableIndex; if (a === b) return; const c = D.categories[a]; if (c && moveCategory(D, c.id, 0, { to: b })) changed(); else draw(); } });
+  if (!full) box.append(h("p", { class: "hint", text: "Main categories, sub-categories and each category's page are set under Content → Categories." }));
   box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }), top, list);
   return box;
 }

@@ -196,8 +196,19 @@ function socialSources(cfg){
       title:emptyTx(both(sl0.title))?both(f.name):both(sl0.title), summary:both(sl0.lede||sl0.text,stripMd),
       points:slides.map(x=>x.title), slides, image:sl0.media||"", link:where?where.p.id:(cfg.site&&cfg.site.homePage)||"", draft:false, flowName:typeof f.name==="string"?f.name:inLang(f.name,"en") });
   });
+  /* Each source also carries its categories from the site's one list (Content → Categories): the page's or section's
+     category, or the post's, with its main category. Hashtag sets and rhythm days can name a category as their topic. */
+  const cats=cfg.categories||[], parentOf=id=>{ const c=cats.find(x=>x&&x.id===id); return c&&c.parent||""; };
+  const pageCat=p=>p&&(p.category||(cats.find(c=>c&&c.page===p.id)||{}).id)||"";
+  const withParent=id=>id?[id,parentOf(id)].filter(Boolean):[];
+  out.forEach(src=>{ const [kind,pid,sid]=src.key.split(":"); let c="";
+    if (kind==="post"){ const po=(cfg.posts||[]).find(x=>x&&(x.id||x.slug)===pid); c=po&&po.category||""; }
+    else if (kind==="page"||kind==="sec"||kind==="item"){ const p=(cfg.pages||[]).find(x=>x&&x.id===pid), s=sid&&p?(p.sections||[]).find(x=>x&&x.id===sid):null; c=(s&&s.category)||pageCat(p); }
+    src.cats=withParent(c); });
   return out;
 }
+/** Does a source fit one of these topics (a Social topic, or a category from the site's list)? */
+const topicFits=(src,topics)=>!topics||!topics.length||topics.includes(src.topic)||(src.cats||[]).some(c=>topics.includes(c));
 
 /* ---------- writing a post ---------- */
 /** The page's full address, with optional tracking for the platform. */
@@ -208,8 +219,8 @@ function postLink(S,link,plat){
   return b+q+(link?"#"+link:"");
 }
 /** Hashtags for a post: every "all" set plus the sets for its topic (or the sets picked), in one language. */
-function hashtagsFor(S,{topic,sets=null,lang,limit=null}){
-  const pick=(S.hashtags||[]).filter(h=>sets?sets.includes(h.id):(h.topic==="all"||h.topic===topic));
+function hashtagsFor(S,{topic,cats=[],sets=null,lang,limit=null}){
+  const pick=(S.hashtags||[]).filter(h=>sets?sets.includes(h.id):(h.topic==="all"||h.topic===topic||cats.includes(h.topic)));
   const seen=new Set(), out=[];
   pick.forEach(h=>{ const raw=inLang(h.tags,lang)||(lang==="ar"?inLang(h.tags,"en"):"");
     raw.split(/[\s,]+/).map(t=>t.trim()).filter(Boolean).forEach(t=>{ const tag=t.startsWith("#")?t:"#"+t, k=tag.toLowerCase(); if (!seen.has(k)){ seen.add(k); out.push(tag); } }); });
@@ -244,7 +255,7 @@ function buildCaption(cfg,S,src,plat,lang,{sets=null}={}){
   if (P.points&&src.points.length&&pts.length<src.points.length) missing.push("points");
   const brand=inLang(cfg.site&&cfg.site.brand,lang)||(lang==="en"?"":inLang(cfg.site&&cfg.site.brand,"en"));
   const v={ title, summary:summary0, first:firstSentence(summary0), points:pts.map(p=>(S.bullet?S.bullet+" ":"")+p).join("\n"),
-    cta:inLang(P.cta,lang), link:P.link?postLink(S,src.link,plat):"", hashtags:hashtagsFor(S,{topic:src.topic,sets,lang,limit:+P.tags}).join(" "), brand };
+    cta:inLang(P.cta,lang), link:P.link?postLink(S,src.link,plat):"", hashtags:hashtagsFor(S,{topic:src.topic,cats:src.cats||[],sets,lang,limit:+P.tags}).join(" "), brand };
   const tpl=templateFor(S,plat,lang);
   let text=tidy(fillTpl(tpl,v));
   /* too long: drop points from the end, then shorten the summary */
@@ -285,16 +296,16 @@ function calendarDays(S,from=new Date()){
     if (slots.length||posts.length) out.push({iso,date:d,slots,posts}); }
   return out;
 }
-/** Next date on or after `from` whose rhythm slot covers this topic (or the next rhythm day). */
+/** Next date on or after `from` whose rhythm slot covers this topic (or one of these topics and categories), or the next rhythm day. */
 function nextRhythmDate(S,topic,from=new Date()){
-  const d=new Date(from.getFullYear(),from.getMonth(),from.getDate());
-  for (let i=0;i<14;i++){ const wd=weekday(d); if ((S.rhythm||[]).some(r=>+r.day===wd&&(!topic||(r.topics||[]).includes(topic)))) return isoDay(d); d.setDate(d.getDate()+1); }
+  const d=new Date(from.getFullYear(),from.getMonth(),from.getDate()), want=[].concat(topic||[]).filter(Boolean);
+  for (let i=0;i<14;i++){ const wd=weekday(d); if ((S.rhythm||[]).some(r=>+r.day===wd&&(!want.length||(r.topics||[]).some(t=>want.includes(t))))) return isoDay(d); d.setDate(d.getDate()+1); }
   return isoDay(from);
 }
 /** The next source to post about for these topics: never-used first, then the one used longest ago. Placeholders are skipped. */
 function suggestSource(sources,entries,topics,{skip=[]}={}){
   const last=new Map(); (entries||[]).forEach(e=>{ if (e.source&&(!last.has(e.source)||last.get(e.source)<e.date)) last.set(e.source,e.date); });
-  const cand=sources.map((s,i)=>({s,i})).filter(({s})=>(!topics||!topics.length||topics.includes(s.topic))&&!s.placeholder&&!s.draft&&!skip.includes(s.key)&&(s.summary.en||s.summary.ar));
+  const cand=sources.map((s,i)=>({s,i})).filter(({s})=>topicFits(s,topics)&&!s.placeholder&&!s.draft&&!skip.includes(s.key)&&(s.summary.en||s.summary.ar));
   cand.sort((a,b)=>{ const la=last.get(a.s.key)||"", lb=last.get(b.s.key)||""; return la===lb?a.i-b.i:la<lb?-1:1; });
   return cand[0]?cand[0].s:null;
 }

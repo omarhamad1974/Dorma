@@ -6,6 +6,7 @@
    - Place it on any page or modal: linked (edited here) or as a copy (edited on that page only).
    Pages → Sections also gets "＋ From a template" and "＋ Saved block" next to "Add section" (blockTools below).
    The model (templates, placements, expandBlocks) is in blocks.js; the site drawing is in blocksite.js. */
+import { smartBox } from './smartpanel';
 import { h, plain } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, confirmInline, masterDetail, Admin, sectionExtras, secTitle } from './admin';
@@ -73,7 +74,7 @@ function blockDetail(D, b, redrawList) {
       h("button", { class: "btn sm primary", type: "button", html: IC.pv + "Show in Live preview", onclick: () => Admin.openLive && Admin.openLive() }))),
     card("Used on", uses, h("p", { class: "hint", style: "margin:6px 0 0", text: "Place it on another page or a modal:" }), place),
     card(h("span", { class: "grow" }, "Content and look · " + T.label),
-      h("div", { class: "sec-body" }, fieldsFor(s, T.fields), decoEditor(s, { G: D.motion.deco }), sectionExtras(s))),
+      h("div", { class: "sec-body" }, fieldsFor(s, T.fields), smartBox(s), decoEditor(s, { G: D.motion.deco }), sectionExtras(s))),
     h("div", { class: "blk-danger" },
       h("button", { class: "btn sm", type: "button", html: IC.copy + "Duplicate block", onclick: () => { const c = duplicateBlock(D, b.id); if (!c) return; Admin.sel.blockLib = c.id; touch(); openPanel("blockLib"); toast("Block duplicated. The copy isn't placed anywhere yet."); } }),
       h("button", { class: "btn danger sm", type: "button", text: "Delete block", onclick: (e) => confirmInline(e.currentTarget, "Delete this block? Pages that show it keep a copy of it, so nothing disappears.", () => { const n = deleteBlock(D, b.id); touch(); openPanel("blockLib"); toast(n ? "Block deleted. " + n + (n === 1 ? " place keeps" : " places keep") + " a copy." : "Block deleted."); }) }))

@@ -6,7 +6,7 @@ import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
 import { BANNER_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
-import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
+import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
    template the studio falls back to before anything has been saved. */
@@ -158,7 +158,9 @@ const STARTER = {
   /* Shop: one product catalogue for the whole site and its settings (Content → Shop, shop.js) */
   products: [],
   shop: SHOP_DEFAULTS(),
-  /* Library and blog categories. Each one matches a folder in public/library/ on GitHub. */
+  /* The site's one category list (Content → Categories): Library items, blog posts, products, pages, sections, carousels and
+     modals all use it. Each one can sit under a main category (parent) and name its service page (page). Each one matches
+     a folder in public/library/ on GitHub. */
   categories: [
     { id:"brand", label:"Brand & Identity" },
     { id:"content", label:"Photo & Video" },
@@ -365,7 +367,8 @@ const SECTION_TYPES = {
   /* ---- reusable block types (rendered by blocksite.js) ---- */
   gallery: { label:"Photo grid (filters, click to enlarge)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
     ["source","select","Photos",{options:OPT.gallerySources,hint:"Fills itself: every picture in the categories you tick shows here, newest first, so new uploads appear without editing the grid."}],
-    ["categories","categories","Library categories (for \"Fills itself\")"],["onlyTag","text","Only pictures with this tag (optional)"],["limit","number","Most photos to show (0 = all)",{min:0,step:1}],
+    ["categories","categories","Library categories (for \"Fills itself\", none ticked: the section's or page's category)",{hint:"A main category also takes the pictures in its sub-categories."}],["kinds","select","What it shows",{options:[["both","Photos and videos"],["image","Photos only"],["video","Videos only"]]}],["order","select","Order",{options:[["newest","Newest first"],["oldest","Oldest first"],["az","By name (A to Z)"],["shuffle","Mixed (stays the same until you change it)"]]}],
+    ["unusedFirst","toggle","Pictures not used elsewhere on the site first",{hint:"With a most-photos number: the grid takes pictures nobody has placed yet, so the same photo doesn't show twice on the site."}],["onlyTag","text","Only pictures with this tag (optional)"],["limit","number","Most photos to show (0 = all)",{min:0,step:1}],
     ["photos","list","Photos I pick",{ itemName:"photo", title:"caption", hideable:true, fields:[["media","media","Photo",{wide:true}],["caption","text","Caption (optional)"],["tag","text","Filter word (optional; empty uses its Library category)"]], blank:()=>({media:"",caption:"",tag:""}) }],
     ["filterBy","select","Filter buttons",{options:OPT.galleryFilters}],["allLabel","text","Label of the \"show everything\" button"],
     ["layout","select","Layout",{options:OPT.galleryLayouts}],["cols","select","Columns",{options:OPT.cols26}],["phoneCols","select","Columns on phones",{options:OPT.phoneCols}],
@@ -398,7 +401,7 @@ const SECTION_TYPES = {
     ["items","list","Steps",{ itemName:"step", title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Text",{wide:true}],["icon","icon","Icon (optional, replaces the number)",{wide:true}]], blank:()=>({title:"New step",text:"",icon:""}) }]] },
   /* A saved block placed here: it shows the block as saved under Blocks, flows and modals → Blocks. Edit it there and every place changes. */
   shop: { label:"Shop (products with filters and a wish list)", aka:["Shop","Products","Store"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
-    ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Content → Shop, and can show in any number of shop sections."}],["types","productTypes","Product types (for \"Only some product types\")"],["picks","products","Products I pick (in the order you tick them)"],
+    ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Content → Shop, and can show in any number of shop sections."}],["types","productTypes","Product categories (for \"Only some categories\")"],["picks","products","Products I pick (in the order you tick them)"],
     ["layout","select","Layout",{options:SHOP_LAYOUTS}],["filters","select","Filters",{options:FILTER_PLACES}],["search","toggle","Search box"],["cols","select","Columns (grid)",{options:[["2","2"],["3","3"],["4","4"],["5","5"]]}],
     ["ratio","select","Picture shape",{options:[["1/1","Square"],["4/3","4:3"],["3/4","Portrait 3:4"],["16/9","Wide 16:9"]]}],
     ["prices","select","Prices",{options:PRICE_MODES,hint:"A product can also hide its own price (Content → Shop → the product)."}],["showType","toggle","Show each product's type"],["showMoq","toggle","Show the minimum order (MOQ)"],["showText","toggle","Show the short line"],
@@ -458,6 +461,7 @@ function normalize(c){
   migrateLogos(out,c);
   migrateNews(out);
   normalizeShop(out);
+  shopTypesToCategories(out); // the Shop's own product types joined the site's one category list (Content → Categories)
   return out;
 }
 /* Blog posts sections saved before the slider and News page styles get their settings (news.js NEWS_BLANK). */
@@ -511,28 +515,31 @@ function migrateMedia(cfg){
    empty (nothing picked), missing (picked item is gone from the library), placeholder (a generated scene). */
 function mediaSlots(cfg,{all=false}={}){
   const out=[], lib=new Map((cfg.media||[]).map(m=>[m&&m.id,m])), P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");
+  /* A picture left to a rule (Auto from the category, or a part whose empty pictures fill themselves) isn't missing (smartfill.js) */
+  let AUTO=false;
   const add=(obj,key,where,go,o={})=>{ const id=obj[key], m=id?lib.get(id):null;
+    if (!id && (AUTO || (obj[key+"Auto"]&&typeof obj[key+"Auto"]==="object"&&obj[key+"Auto"].smart===true))) return;
     const state=!id?(o.optional?"":"empty"):!m?"missing":m.kind==="scene"?"placeholder":"";
     if (state || (all && id)) out.push({obj,key,where,go,state,hidden:!!o.hidden,optional:!!o.optional,note:o.note||""}); };
   const walkFields=(obj,fields,where,go,hidden)=>{ (fields||[]).forEach(([key,kind,label,o={}])=>{
     if (kind==="media") add(obj,key,[...where,label],go,{optional:!!o.allowNone,hidden,note:o.note});
     else if (kind==="list" && Array.isArray(obj[key])) obj[key].forEach((it,i)=>{ if (it&&typeof it==="object")
       walkFields(it,o.fields,[...where,(P(it[o.title])||label+" "+(i+1))],go,hidden||!!it.hidden); }); }); };
-  const walkSections=(list,where,go,hidden)=>(list||[]).forEach(s=>{ if (!s||typeof s!=="object") return; const T=SECTION_TYPES[s.type]; if (!T) return;
+  const walkSections=(list,where,go,hidden)=>(list||[]).forEach(s=>{ if (!s||typeof s!=="object") return; const T=SECTION_TYPES[s.type]; if (!T) return; const was=AUTO; AUTO=was||!!(s.autoPics&&s.autoPics.on);
     const name=P(s.title)||P(s.eyebrow)||T.label, g={...go,section:s.id};
     if (s.type==="heroCarousel"){ const cg={panel:"carousels",sel:s.id};
       if (s.defaultMedia) add(s,"defaultMedia",[...where,name,"Default image"],cg,{hidden:hidden||s.hidden});
       (s.slides||[]).forEach((x,i)=>{ if (!x||typeof x!=="object") return; const sw=[...where,name,P(x.title)||"Slide "+(i+1)];
         if (!x.media && s.defaultMedia) return; // an empty slide shows the carousel's default image
         add(x,"media",[...sw,"Background image"],cg,{hidden:hidden||s.hidden||x.hidden}); });
-      return; }
-    walkFields(s,T.fields,[...where,name],g,hidden||!!s.hidden); });
+      AUTO=was; return; }
+    walkFields(s,T.fields,[...where,name],g,hidden||!!s.hidden); AUTO=was; });
   (cfg.pages||[]).forEach(p=>{ if (!p||typeof p!=="object") return; walkSections(p.sections,["Page: "+(P(p.title)||p.id)],{panel:"pages",sel:p.id},p.nav===false&&/-previous/.test(p.id)); });
-  (cfg.modals||[]).forEach(m=>{ if (!m||typeof m!=="object") return; const w=["Modal: "+(m.name||P(m.title)||m.id)], go={panel:"modals",sel:m.id};
+  (cfg.modals||[]).forEach(m=>{ if (!m||typeof m!=="object") return; AUTO=!!(m.autoPics&&m.autoPics.on); const w=["Modal: "+(m.name||P(m.title)||m.id)], go={panel:"modals",sel:m.id};
     if (m.type===4){ /* service list: a picture beside it (list layout) and an optional picture per service */
       if (m.servicesLayout!=="columns"){ m.media=Array.isArray(m.media)?m.media:[]; add(m.media,0,[...w,"Image or video"],go,{optional:true}); }
       (m.services||[]).forEach((sv,i)=>{ if (sv&&typeof sv==="object"&&sv.image) add(sv,"image",[...w,P(sv.title)||"Service "+(i+1),"Picture under the title"],go,{optional:true,hidden:!!sv.hidden||!!sv.imageHidden}); }); } else if (m.type!==5){ const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } }
-    walkSections(m.sections,w,go,false); });
+    AUTO=false; walkSections(m.sections,w,go,false); });
   (cfg.blocks||[]).forEach(b=>{ if (b&&typeof b==="object"&&b.section&&typeof b.section==="object") walkSections([b.section],["Block: "+(P(b.name)||b.id)],{panel:"blockLib",sel:b.id},false); });
   (cfg.flows||[]).forEach(f=>{ if (!f||typeof f!=="object") return; (f.items||[]).forEach((it,i)=>{ if (it&&typeof it==="object"&&it.media) add(it,"media",["Flow: "+(f.name||f.id),P(it.label)||"Item "+(i+1),"Panel image"],{panel:"flows",sel:f.id},{optional:true}); }); });
   (cfg.posts||[]).forEach(p=>{ if (!p||typeof p!=="object") return; add(p,"cover",["Blog: "+(P(p.title)||p.slug||p.id),"Cover image"],{panel:"blog",sel:p.id},{optional:!p.published,hidden:!p.published}); });
