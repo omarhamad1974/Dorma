@@ -46,7 +46,7 @@ const secGo = (p, s) => s.type === "heroCarousel" ? { panel: "carousels", sel: s
 /* Settings that are one block each: which tab edits them. */
 const KEY_PANEL = {
   site: ["site", "Site and titles"], theme: ["theme", "Colours and type"], colorMode: ["theme", "Colours and type"], motion: ["motion", "Animation"],
-  loader: ["site", "Loader"], icons: ["icons", "Icons"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
+  loader: ["site", "Loader"], bottomBar: ["bottomBar", "Phone bottom menu"], icons: ["icons", "Icons"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
   uploads: ["media", "Picture optimizing"], stock: ["stock", "Find photos settings"], ai: ["ai", "AI writing settings"], glossary: ["glossary", "AI glossary"],
   proposalKit: ["proposals", "Proposal templates"], backups: ["backups", "Backup settings"], health: ["health", "Health check settings"],
   libIgnore: ["media", "Library"], catMoved: ["media", "Library"]
@@ -123,7 +123,7 @@ const PANEL_WORDS = {
   theme: "colour color colours colors font fonts type typography palette dark light mode", logo: "logo brand mark svg",
   site: "site title brand header footer menu navigation languages arabic english loader home page email quote", motion: "animation motion speed slide duration glow",
   style: "global style look sizes spacing text icon colours font fonts title sizes", media: "library pictures images photos videos upload pdf music categories",
-  missing: "missing images placeholders", stock: "find photos stock unsplash pexels", icons: "icons svg", flows: "flows steps strip items",
+  missing: "missing images placeholders", stock: "find photos stock unsplash pexels", icons: "icons svg upload import free icon sets logos", bottomBar: "phone bottom menu bar sticky tab bar dock mobile buttons call whatsapp quick links", flows: "flows steps strip items",
   modals: "modals popup popups window", pages: "pages sections", carousels: "carousel slides hero", blog: "blog posts news articles",
   import: "import markdown file", ai: "ai write writing gemini", glossary: "glossary dictionary terms wording service names closing lines sign-off avoid words tone قاموس مصطلحات", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", clients: "clients leads customers contacts logins sign-in companies",
   social: "social posts linkedin facebook instagram captions", socialCal: "calendar plan", socialVideo: "video reel maker", socialImage: "post pictures",
