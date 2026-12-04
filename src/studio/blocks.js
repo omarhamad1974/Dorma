@@ -246,6 +246,8 @@ export function modalTemplateSections(id) {
 /** Template id → section type, for the picker drawings (typepick.js). */
 export const TEMPLATE_TYPES = Object.fromEntries(TEMPLATES.map((t) => [t.id, t.type]));
 
+/** A section type's own defaults (no id, no sample words beyond the type's). Used by "Show 3 other designs" (restyle.js). */
+export const blankSection = (type) => (SECTION_BLANK[type] ? clone(SECTION_BLANK[type]()) : {});
 /** A fresh section from a template: its type's defaults, then the template's sample content. */
 export function sectionFromTemplate(tid) {
   const t = templateById(tid); if (!t) return null;

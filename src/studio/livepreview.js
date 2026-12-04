@@ -145,14 +145,19 @@ export function mountLivePreview(root, api) {
 
   const active = () => win.isConnected && S.open && !S.min;
   function send(msg) { if (frame.contentWindow) frame.contentWindow.postMessage(msg, location.origin); }
+  /* "Show 3 other designs" (pageedit.js): while it is open the preview shows a copy of the draft with the designs in it
+     (stacked under the section, or swapped in for a flow or modal). The draft itself is not changed until one is used. */
+  let over = null, overGo = '';
   function push(force) {
     if (!ready || !active()) return;
-    const D = api.draft(); if (!D) return;
-    const cfg = JSON.stringify(D);
-    const w = api.where(), t = previewTarget(D, w.panel, w.sel, focusSec), go = JSON.stringify(t);
+    const O = over ? over.build() : null;
+    const D = O ? O.cfg : api.draft(); if (!D) return;
+    const cfg = JSON.stringify(D) + (O ? JSON.stringify(O.opts || null) : '');
+    const w = api.where(), t = previewTarget(api.draft() || D, w.panel, w.sel, focusSec), go = JSON.stringify(t);
     const msg = { type: 'dorma:preview' };
-    if (force || cfg !== sentCfg) { msg.cfg = D; sentCfg = cfg; }
-    if (S.follow && (force || go !== sentGo)) { msg.go = t; sentGo = go; }
+    if (force || cfg !== sentCfg) { msg.cfg = D; msg.opts = O ? O.opts || null : null; msg.at = O ? O.at || '' : ''; sentCfg = cfg; }
+    if (O && O.modal && overGo !== O.key) { msg.go = { modal: O.modal }; overGo = O.key; }
+    else if (!O && S.follow && (force || go !== sentGo)) { msg.go = t; sentGo = go; }
     if (msg.cfg || msg.go) send(msg);
   }
   function schedule(ms = 450) { if (!active()) return; clearTimeout(timer); timer = setTimeout(() => push(false), ms); }
@@ -172,6 +177,7 @@ export function mountLivePreview(root, api) {
     /* Add, duplicate, hide or delete from the bar on the picked part, or "+ Add section here" between sections (embedtools.js) */
     if (e.data.type === 'dorma:act') { if (picking && api.onAct) api.onAct(String(e.data.act || '')); return; }
     if (e.data.type === 'dorma:addat') { if (picking && api.onAddAt) api.onAddAt(e.data); return; }
+    if (e.data.type === 'dorma:optuse') { if (picking && api.onOptUse) api.onOptUse(+e.data.n || 0); return; }
     if (e.data.type !== 'dorma:ready') return;
     ready = true; sentCfg = ''; sentGo = ''; send({ type: 'dorma:ui', scale: scaleNow }); if (picking) sendPick(); push(true);
   };
@@ -250,6 +256,8 @@ export function mountLivePreview(root, api) {
     box: () => (S.open && win.isConnected ? win.getBoundingClientRect() : null),
     layout,
     changed() { schedule(); },
+    /** Shows a copy of the draft instead of the draft ({ build: () => ({ cfg, opts, at, modal, key }) }), or the draft again (null). */
+    override(o) { over = o || null; overGo = ''; sentCfg = ''; schedule(0); },
     panelChanged() { focusSec = ''; schedule(150); },
     /** Points the preview at one section (just added or moved). */
     focus(secId) { focusSec = secId || ''; sentGo = ''; schedule(200); },

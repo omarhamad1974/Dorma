@@ -1892,3 +1892,9 @@ html:not(.ar-follow) :is([dir=rtl],[dir=rtl] *) :is(.al-center,.al-end,.cta-al-c
 .nm-bar .nm-tag{position:static;max-width:60vw}
 .nm-bar button{all:unset;cursor:pointer;padding:4px 8px;border-radius:5px;background:rgba(255,255,255,.1);font:500 11px/1.3 system-ui,sans-serif;color:#fff}
 .nm-bar button:hover,.nm-bar button:focus-visible{background:rgba(255,255,255,.22)}
+/* "Show 3 other designs" in Edit on page: the designs stacked under the section (embedtools.js drawOpts) */
+.dp-opt{outline:3px dashed #ffcb08;outline-offset:-3px;position:relative}
+.dp-optl{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6em;padding:.35em .35em .35em .9em;border-radius:100px;background:#040915;color:#fff;border:2px solid #ffcb08;box-shadow:0 .6em 2em -.5em rgba(0,0,0,.7);max-width:94vw;white-space:nowrap}
+.dp-optl>span{overflow:hidden;text-overflow:ellipsis;color:#ffcb08}
+.dp-optl-b{border:0;border-radius:100px;padding:.45em 1em;background:#ffcb08;color:#040915;font-weight:700}
+.dp-optl-b:hover,.dp-optl-b:focus-visible{background:#fff}

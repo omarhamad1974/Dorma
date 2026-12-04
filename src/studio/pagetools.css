@@ -143,3 +143,19 @@
 /* ready-made modal tiles: the parts inside a pop-up frame over a dimmed page */
 .adm .qa-th.qa-modal{padding:8px 14px;background:linear-gradient(#0a1222,#0a1222) padding-box,repeating-linear-gradient(135deg,#0d1830 0 6px,#0b1528 6px 12px);box-shadow:inset 0 0 0 999px rgba(4,9,21,.35)}
 .adm .qa-th.qa-modal .qa-st{border-radius:3px;outline:1px solid rgba(238,242,251,.18)}
+/* Edit on page → "Show 3 other designs" (pageedit.js designsBox, restyle.js) */
+.adm .pe-des{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;border:1px solid var(--faint);background:var(--glass)}
+.adm .pe-des-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.adm .pe-des-row .btn svg{width:15px;height:15px}
+.adm .pe-i{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--faint);background:none;color:var(--muted);font:italic 700 .82rem/1 Georgia,serif;cursor:pointer}
+.adm .pe-i[aria-expanded="true"],.adm .pe-i:hover{border-color:var(--accent);color:var(--accent)}
+.adm .pe-des-help{margin:0;font-size:.82rem;line-height:1.5;color:var(--muted)}
+.adm .pe-des-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.adm .pe-des-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:9px;border:1px solid var(--faint)}
+.adm .pe-des-o.on{border-color:#ffcb08;box-shadow:0 0 0 1px #ffcb08}
+.adm .pe-des-t{display:flex;flex-direction:column;min-width:0;flex:1 1 160px}
+.adm .pe-des-t b{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:#c99e00}
+.adm.light .pe-des-t b{color:#8a6c00}
+.adm .pe-des-t span{font-size:.9rem;overflow:hidden;text-overflow:ellipsis}
+.adm .pe-des-t small{color:var(--muted);font-size:.76rem}
+.adm .pe-des-b{display:flex;gap:6px;flex-wrap:wrap}
