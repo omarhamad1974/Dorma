@@ -36,7 +36,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 | Tab | Sub-tabs |
 |---|---|
 | **Outline** | Site outline, Connections (also the **Outline** button just before Live preview) |
-| **Content** | Pages, Carousels, Blog, Shop, Categories, Import, AI writing, AI glossary, AI archive |
+| **Content** | Pages, Carousels, Blog, Shop, Categories, Import, Language check, AI writing, AI glossary, AI archive |
 | **Clients** | Clients and leads, Wish lists, Presentations |
 | **Inbox** | Messages, Form settings |
 | **Design** | Global style, Colours and type, Logo, Animation, Site and titles, Phone bottom menu |
@@ -334,6 +334,21 @@ Messages people send from the site's forms: the **Contact form** section, the **
 - **Privacy:** only signed-in editors can read messages. Visitors can send a message but can never read, list or change any.
 - **Add a contact form:** Pages → Add section → **Contact form** (name, email, phone, company and message). A **Quote request form** can also be switched to a contact message with its **Form** field.
 - **Email alerts are not set up yet.** New messages show in the studio only. A free email alert is possible with a free Resend account; ask for it as a new task.
+
+### Language check: what still needs Arabic or English (Content → Language check)
+One list of every text visitors can see that has its English but no Arabic yet, or its Arabic but no English. It looks at page titles, sections and everything in them (items, cards, rows, slides, buttons, the call to action), modals, flows, published blog posts and the site's own words (footer, phone bottom menu). It shows only when the site is in **English and Arabic** (Design → Site and titles → Site languages).
+- **Only shown parts count.** Hidden sections, items and slides, parts hidden with Hide title, Hide text or Hide the subtitle, eyebrows hidden for the whole page, pages and modals that nothing opens (not in the menu and no button leads to them), old "-previous" pages and draft posts are left out. Turn on **Include hidden parts and drafts** to see them too (marked "hidden from visitors").
+- The buttons at the top filter the list: **Everything**, **No Arabic yet**, **No English yet**, each with its count. Rows are grouped by page, modal, flow or post.
+- **Write it right here:** each row shows the words that are there beside an empty box for the missing language (Arabic boxes write right to left). What you type goes into the draft straight away and the row says **Done**. Long texts have the expand button for the large editor.
+- **Go there** opens that part in its own editor. **On the page** opens the live preview at that part, and **Show in preview** (on a group) opens that page or modal. In the preview, every part still missing a language has a yellow dashed outline and a small label **No Arabic yet** or **No English yet**. The outlines update as you type and go away when you leave Language check.
+- To fill many at once, use **Fill the Arabic from the English** on the page or modal (above), then come back here for what is left.
+
+### Large editor for long text: bold, titles, bullets (any long text box)
+Press the expand button in the corner of a long text box (a paragraph, panel text, answer, blog post or text article) to write on the whole screen. Above the text is a formatting bar, and beside it (below it on a phone) a **Preview** of how visitors will see it.
+- **B** bold · **✦** highlight in the accent colour · **Title** and **Subtitle** lines · **• List** and **1. List** · **❝ Quote** · **Link** (type the web address; https:// is added) · **Plain** makes the selected lines plain again · **Clear** takes away all formatting from the selection, or from the whole text when nothing is selected. Pressing a button a second time takes it away again. **Ctrl+B** (⌘+B) and **Ctrl+I** (⌘+I) work in the box too, even without opening the large editor.
+- The formatting is written as simple marks in the text (`**bold**`, `## Title`, `### Subtitle`, `- item`, `1. item`, `> quote`, `[words](https://…)`), so it works the same in English and Arabic (Arabic lists and quotes sit on the right), it survives translation, and you can also type the marks yourself. Text without marks shows exactly as before.
+- On the site the text keeps the look of the paragraph it is in; titles and subtitles inside it are a little larger, bullets use the accent colour. For safety the site never takes HTML from text: only these marks become formatting.
+- Short boxes (titles, labels, buttons) and statement boxes that use \*stars\* for highlighted words have no formatting bar.
 
 ### Import (Content → Import)
 - Bring in pages, sections, slides, flows, modals, posts or library names from a Markdown file, with a preview first. **Download template** gives a filled-in example.

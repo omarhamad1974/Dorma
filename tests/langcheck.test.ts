@@ -59,8 +59,8 @@ describe('language check', () => {
     expect(g[0].name).toBe('Page: Home');
     const c = gapCounts(rows); expect(c.all).toBe(c.ar + c.en);
     const marks = previewMarks(rows, { page: 'home' });
-    expect(marks.every((m) => m.sec)).toBe(true);
-    expect(marks.find((m) => m.text === 'Since 2000')?.sec).toBe('s1');
+    expect(marks.every((m: Any) => m.sec)).toBe(true);
+    expect(marks.find((m: Any) => m.text === 'Since 2000')?.sec).toBe('s1');
   });
   it('writes the missing language and keeps the other', () => {
     const cfg = site();

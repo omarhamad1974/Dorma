@@ -1,4 +1,4 @@
-/* Language check (Content → Language check), its outlines in the live preview, and the large editor. Run: node c41.cjs 
+/* Language check (Content → Language check), its outlines in the live preview, and the large editor. Run: node c41.cjs */
 const {snap,base,open,T}=require('./shot.cjs');
 (async()=>{
  const r=await base({dsf:2}); const p=r.p; p.setDefaultTimeout(8000);
