@@ -80,6 +80,11 @@ export function previewTarget(D, panel, sel = {}, focusSec = '') {
     return { page: post ? 'post/' + (post.slug || post.id) : null, sec: null, modal: null };
   }
   if (panel === 'modals') return { page: null, sec: null, modal: sel.modals || null };
+  if (panel === 'langcheck' && typeof sel.langcheck === 'string' && sel.langcheck) { // Language check: "page:<id>:<section>" or "modal:<id>"
+    const [kind, id, sec] = sel.langcheck.split(':');
+    if (kind === 'modal') return { page: null, sec: null, modal: id || null };
+    if (kind === 'page' && pages.some((p) => p.id === id)) return { page: id, sec: focusSec || sec || null, modal: null };
+  }
   if (panel === 'blockLib') { // a saved block, shown on its own (site.js: #_blk/<id>)
     const b = ((D && D.blocks) || []).find((x) => x && x.id === sel.blockLib) || ((D && D.blocks) || [])[0];
     return { page: b ? '_blk/' + b.id : null, sec: null, modal: null };
@@ -148,6 +153,8 @@ export function mountLivePreview(root, api) {
   /* "Show 3 other designs" (pageedit.js): while it is open the preview shows a copy of the draft with the designs in it
      (stacked under the section, or swapped in for a flow or modal). The draft itself is not changed until one is used. */
   let over = null, overGo = '';
+  /* Language check: parts with a missing language are outlined in the preview ([{ sec, modal, text, need }] or null) */
+  let marks = null, marksFocus = null;
   function push(force) {
     if (!ready || !active()) return;
     const O = over ? over.build() : null;
@@ -179,7 +186,7 @@ export function mountLivePreview(root, api) {
     if (e.data.type === 'dorma:addat') { if (picking && api.onAddAt) api.onAddAt(e.data); return; }
     if (e.data.type === 'dorma:optuse') { if (picking && api.onOptUse) api.onOptUse(+e.data.n || 0); return; }
     if (e.data.type !== 'dorma:ready') return;
-    ready = true; sentCfg = ''; sentGo = ''; send({ type: 'dorma:ui', scale: scaleNow }); if (picking) sendPick(); push(true);
+    ready = true; sentCfg = ''; sentGo = ''; send({ type: 'dorma:ui', scale: scaleNow }); if (picking) sendPick(); push(true); if (marks) { send({ type: 'dorma:marks', list: marks, focus: marksFocus }); marksFocus = null; }
   };
   addEventListener('message', onMsg);
 
@@ -262,5 +269,7 @@ export function mountLivePreview(root, api) {
     /** Points the preview at one section (just added or moved). */
     focus(secId) { focusSec = secId || ''; sentGo = ''; schedule(200); },
     isOpen: () => S.open,
+    /** Outlines the parts missing a language (Language check), or clears the outlines (null). */
+    marks(list, focus = null) { marks = list && list.length ? list : null; if (ready) send({ type: 'dorma:marks', list: marks, focus }); else marksFocus = focus; },
   };
 }

@@ -1,7 +1,7 @@
 import { postLive, byNewest, sectionShows } from './schedule';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { gsap } from 'gsap';
-import { $, $$, ARROW_SVG, applyTheme, buttonEl, captionEl, captionFor, categoryLabel, ease, emphasize, esc, eyebrowEl, fmtDate, h, ioEase, isMoving, mediaBox, mediaNode, overlayEl, pad, reduce, renderFlow, renderProse, revealTitle, runAction, cue, NUM, accentVars, headerVars, setVar, slideLook, hexOk, pn, LANGS, siteLangs, setLang, localize, ui, iconSvg, rgba, siteMode, setSiteMode, logoNode, SHOWN, mediaUrl } from './core';
+import { $, $$, richText, ARROW_SVG, applyTheme, buttonEl, captionEl, captionFor, categoryLabel, ease, emphasize, esc, eyebrowEl, fmtDate, h, ioEase, isMoving, mediaBox, mediaNode, overlayEl, pad, reduce, renderFlow, renderProse, revealTitle, runAction, cue, NUM, accentVars, headerVars, setVar, slideLook, hexOk, pn, LANGS, siteLangs, setLang, localize, ui, iconSvg, rgba, siteMode, setSiteMode, logoNode, SHOWN, mediaUrl } from './core';
 import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
 import { A } from './data';
@@ -338,7 +338,7 @@ const SECTIONS={
     const inner=h("div",{class:"wrap inner"});
     const eb=eyebrowEl(sec.num,sec.eyebrow); if (eb) inner.append(eb);
     inner.append(h("h1",{class:"bn-title",text:sec.title||""}));
-    if (sec.lede) inner.append(h("p",{class:"lede bn-sub",text:sec.lede}));
+    if (sec.lede) inner.append(richText("p",{class:"lede bn-sub"},sec.lede));
     const b=buttonEl(cfg,sec.button); if (b){ b.classList.add("bn-btn"); inner.append(b); }
     root.append(inner);
     root._after=()=>{ const n=$(".bn-media > *",root); if (n && !reduce && cfg.motion.kenBurns) gsap.fromTo(n,{scale:1.08},{scale:1,duration:(+cfg.motion.kbDuration||10)*1.2,ease:"sine.out"});
@@ -352,7 +352,7 @@ const SECTIONS={
     const inner=h("div",{class:"wrap inner"});
     const eb=eyebrowEl(sec.num,sec.eyebrow); if (eb){ eb.dataset.in=""; inner.append(eb); }
     const t=h("h1",{class:"display"}); t.textContent=sec.title||""; inner.append(t);
-    if (sec.lede) inner.append(h("p",{class:"lede","data-in":"",text:sec.lede}));
+    if (sec.lede) inner.append(richText("p",{class:"lede","data-in":""},sec.lede));
     const hb=buttonEl(cfg,sec.button); if (hb){ hb.classList.add("hero-btn"); inner.append(hb); }
     const fl=sec.flowId?flowBlock(cfg,sec.flowId):null; if (fl) inner.append(fl.el);
     root.append(inner);
@@ -371,7 +371,7 @@ const SECTIONS={
     const w=h("div",{class:"wrap"});
     (sec.items||[]).forEach((c,i)=>{
       const fig=h("figure",{"data-rv":""},mediaBox(cfg,c.media,{ratio:1.6,badge:pad(i+1),cls:"kb-scrub"}),captionFor(cfg,c.media,c.caption));
-      const txt=h("div",{class:"txt","data-rv":""},NUM.on?h("p",{class:"mono",html:`<b>${pad(i+1)}</b> / ${pad(sec.items.length)}`}):null,h("h2",{class:"h2",text:c.title||""}),h("p",{class:"lede",text:c.text||""}));
+      const txt=h("div",{class:"txt","data-rv":""},NUM.on?h("p",{class:"mono",html:`<b>${pad(i+1)}</b> / ${pad(sec.items.length)}`}):null,h("h2",{class:"h2",text:c.title||""}),richText("p",{class:"lede"},c.text||""));
       if ((c.bullets||[]).length) txt.append(h("ul",{class:"blist"},c.bullets.map((b,j)=>h("li",{},NUM.on?h("span",{text:pad(j+1)}):h("span",{class:"dot","aria-hidden":"true"}),b))));
       const mb=buttonEl(cfg,c.more); if (mb) txt.append(mb);
       w.append(h("article",{class:"chapter"+(i%2?" flip":"")+picSplit(sec.split)},fig,txt));
@@ -432,7 +432,7 @@ const SECTIONS={
   },
   about(cfg,sec){
     const left=h("div",{class:"txt","data-rv":""}); const eb=eyebrowEl(sec.num,sec.eyebrow); if (eb) left.append(eb);
-    left.append(h("p",{class:"big",html:emphasize(sec.text||"")}));
+    left.append(richText("p",{class:"big"},sec.text||"",{emph:true}));
     if (sec.link&&sec.link.label){ left.append(h("button",{class:"arrow-link",type:"button",html:esc(sec.link.label)+ARROW_SVG,onclick:()=>runAction(cfg,sec.link.action)})); }
     const g=h("div",{class:"wrap about"+(sec.media?picSplit(sec.split):" no-media")},left);
     if (sec.media){ const b=mediaBox(cfg,sec.media,{ratio:.75,cls:"kb-scrub",res:900}); b.dataset.rv=""; g.append(b); }
@@ -455,7 +455,7 @@ const SECTIONS={
     const w=h("div",{class:"wrap"}), head=h("div",{class:"head-row","data-rv":""},h("h2",{class:"h2",text:sec.title||""}));
     const count=h("span",{class:"mono"}); head.append(count); w.append(head);
     const grid=h("div",{class:"grid-cards"}), items=sec.items||[];
-    const cards=items.map(c=>{ const b=h("button",{class:"card",type:"button","data-tag":c.tag||"","data-rv":""},mediaBox(cfg,c.media,{ratio:4/3,res:800}),captionEl(c.hideSub?[]:[c.code,c.tag]),h("h3",{class:"h3",text:c.title||""}),h("p",{text:c.text||""}));
+    const cards=items.map(c=>{ const b=h("button",{class:"card",type:"button","data-tag":c.tag||"","data-rv":""},mediaBox(cfg,c.media,{ratio:4/3,res:800}),captionEl(c.hideSub?[]:[c.code,c.tag]),h("h3",{class:"h3",text:c.title||""}),richText("p",{},c.text||""));
       b.addEventListener("click",()=>runAction(cfg,c.action)); grid.append(b); return b; });
     const setCount=n=>count.innerHTML=`<b>${n}</b> ${ui("items")}`; setCount(items.length);
     if (sec.filters){
@@ -474,7 +474,7 @@ const SECTIONS={
       const row=h("div",{class:"acc-row"+(i===0?" open":""),"data-rv":""}), pid="acc-"+sec.id+"-"+i;
       const btn=h("button",{class:"acc-btn",type:"button","aria-expanded":i===0?"true":"false","aria-controls":pid},NUM.on?h("span",{class:"mono",html:`<b>${pad(i+1)}</b>`}):null,h("span",{class:"h3",text:it.title||""}),
         h("span",{class:"tags"},(it.tags||[]).map(t=>h("span",{text:t}))),h("span",{class:"plus",html:'<svg viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>'}));
-      const left=h("div",{},h("p",{text:it.text||""})); const mb=buttonEl(cfg,it.more); if (mb) left.append(mb);
+      const left=h("div",{},richText("p",{},it.text||"")); const mb=buttonEl(cfg,it.more); if (mb) left.append(mb);
       const panel=h("div",{class:"acc-panel",id:pid,role:"region"},h("div",{class:"acc-in"},left,mediaBox(cfg,it.media,{ratio:1.6,res:900})));
       btn.addEventListener("click",()=>{
         const open=!row.classList.contains("open");
@@ -511,7 +511,7 @@ const SECTIONS={
   /* Division: image, short paragraph, an optional button (e.g. open the Agency services modal) and linked items (e.g. service pages). */
   division(cfg,sec){
     const txt=h("div",{class:"txt"}), eb=eyebrowEl(sec.num,sec.eyebrow); if (eb) txt.append(eb);
-    const t=sec.title?h("h2",{class:"h2",text:sec.title}):null, p=sec.text?h("p",{class:"lede",text:sec.text}):null, b=buttonEl(cfg,sec.button);
+    const t=sec.title?h("h2",{class:"h2",text:sec.title}):null, p=sec.text?richText("p",{class:"lede"},sec.text):null, b=buttonEl(cfg,sec.button);
     txt.append(...[t,p,b].filter(Boolean));
     const items=(sec.items||[]).filter(it=>it&&!it.hidden);
     let list=null;
@@ -519,7 +519,7 @@ const SECTIONS={
       const ul=h("ul",{class:"dv-items"});
       const G=decoFor(cfg);
       items.forEach((it,i)=>{ const act=it.action&&it.action.type&&it.action.type!=="none", im=itemImage(G,sec,it), pic=im?itemPicture(cfg,im):null, at=p=>im&&im.pos===p?pic:null;
-        const inner=[NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,at("before"),h("span",{class:"dv-t"},h("b",{text:it.title||""}),at("title"),it.text?h("small",{text:it.text}):null,at("below")),at("after"),act?h("span",{class:"dv-go",html:ARROW_SVG}):null];
+        const inner=[NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,at("before"),h("span",{class:"dv-t"},h("b",{text:it.title||""}),at("title"),it.text?richText("small",{},it.text):null,at("below")),at("after"),act?h("span",{class:"dv-go",html:ARROW_SVG}):null];
         const cls="dv-row"+(im?" has-img img-"+im.pos:"");
         const row=act?h("button",{type:"button",class:cls,onclick:()=>runAction(cfg,it.action)},...inner):h("div",{class:cls},...inner);
         if (im) itemPictureVars(row,im);
@@ -538,10 +538,10 @@ const SECTIONS={
   features(cfg,sec){
     const w=h("div",{class:"wrap"}), eb=eyebrowEl(sec.num,sec.eyebrow); if (eb){ eb.dataset.rv=""; w.append(eb); }
     if (sec.title) w.append(h("h2",{class:"h2 ft-title","data-rv":"",text:sec.title}));
-    if (sec.text) w.append(h("p",{class:"lede","data-rv":"",text:sec.text}));
+    if (sec.text) w.append(richText("p",{class:"lede","data-rv":""},sec.text));
     const items=(sec.items||[]).filter(it=>it&&!it.hidden), grid=h("ul",{class:"ft-grid c"+Math.max(2,Math.min(4,+sec.cols||3))});
     items.forEach((it,i)=>{ const ic=it.icon?iconSvg(cfg,it.icon):"";
-      grid.append(h("li",{class:"ft-item"},h("span",{class:"ft-mark",html:ic||`<b>${NUM.on?pad(i+1):""}</b>`}),h("div",{},h("h3",{class:"h3",text:it.title||""}),it.text?h("p",{text:it.text}):null))); });
+      grid.append(h("li",{class:"ft-item"},h("span",{class:"ft-mark",html:ic||`<b>${NUM.on?pad(i+1):""}</b>`}),h("div",{},h("h3",{class:"h3",text:it.title||""}),it.text?richText("p",{},it.text):null))); });
     w.append(grid);
     const s=h("section",{class:"sec features"},w);
     s._seq={timing:sec.timing,parts:[["flow",{el:grid,play:(_,at)=>gsap.fromTo(grid.children,{y:22,autoAlpha:0},{y:0,autoAlpha:1,duration:.8,ease:ease(cfg),delay:at,stagger:.06})},.15]]};
@@ -561,7 +561,7 @@ const SECTIONS={
   quote(cfg,sec){
     const kind=sec.type==="contact"||sec.form==="contact"?"contact":"quote";
     const w=h("div",{class:"wrap qf-wrap"}), head=h("div",{class:"txt","data-rv":""}), eb=eyebrowEl("",sec.eyebrow); if (eb) head.append(eb);
-    if (sec.title) head.append(h("h2",{class:"h2",text:sec.title})); if (sec.text) head.append(h("p",{class:"lede",text:sec.text}));
+    if (sec.title) head.append(h("h2",{class:"h2",text:sec.title})); if (sec.text) head.append(richText("p",{class:"lede"},sec.text));
     const fid=k=>"q-"+sec.id+"-"+k, F=(k,label,type="text",val="",req=false)=>{ const i=type==="area"?h("textarea",{id:fid(k),name:k,rows:kind==="contact"?6:4,maxlength:"5000"}):h("input",{id:fid(k),name:k,type,value:val,maxlength:k==="phone"?"60":"200",autocomplete:k==="name"?"name":k==="email"?"email":k==="phone"?"tel":k==="company"?"organization":"off"}); if (type==="area") i.value=val; if (req) i.required=true;
       return h("label",{class:"qf-f"+(type==="area"?" wide":""),for:fid(k)},h("span",{class:"mono",text:label+(req?" *":"")}),i); };
     const trap=h("label",{class:"qf-trap","aria-hidden":"true"},"Website",h("input",{name:"website",type:"text",tabindex:"-1",autocomplete:"off"}));
@@ -600,7 +600,7 @@ const SECTIONS={
   /* Catalog: items with up to three filters (item type, package type, price range). Each item's button travels to the quote form. */
   catalog(cfg,sec,page){
     const w=h("div",{class:"wrap"}), head=h("div",{class:"head-row","data-rv":""},h("h2",{class:"h2",text:sec.title||""})), count=h("span",{class:"mono"}); head.append(count); w.append(head);
-    if (sec.text) w.append(h("p",{class:"lede","data-rv":"",text:sec.text}));
+    if (sec.text) w.append(richText("p",{class:"lede","data-rv":""},sec.text));
     const items=(sec.items||[]).filter(x=>x&&!x.hidden), keys=["itemType","packageType","price"], names=sec.filters||[], sel={};
     const setCount=n=>count.innerHTML=`<b>${n}</b> ${ui("items")}`; setCount(items.length);
     if (!items.length){ w.append(h("p",{class:"lede cat-empty","data-rv":"",text:ui("Items are on the way.")})); return h("section",{class:"sec catalog"},w); }
@@ -609,7 +609,7 @@ const SECTIONS={
       const s=h("select",{"aria-label":names[i]},h("option",{value:"",text:names[i]+" · "+ui("All")}),...vals.map(v=>h("option",{value:v,text:v}))); s.addEventListener("change",()=>{ sel[k]=s.value; apply(); }); bar.append(s); });
     if (bar.children.length) w.append(bar);
     const grid=h("div",{class:"grid-cards"}), quoteId=((page&&page.sections)||[]).find(x=>x.type==="quote"&&!x.hidden);
-    const cards=items.map(it=>{ const c=h("div",{class:"card cat-card","data-rv":""},mediaBox(cfg,it.media,{ratio:4/3,res:800}),captionEl(it.hideSub?[]:[it.itemType,it.packageType,it.price].filter(Boolean)),h("h3",{class:"h3",text:it.title||""}),it.text?h("p",{text:it.text}):null);
+    const cards=items.map(it=>{ const c=h("div",{class:"card cat-card","data-rv":""},mediaBox(cfg,it.media,{ratio:4/3,res:800}),captionEl(it.hideSub?[]:[it.itemType,it.packageType,it.price].filter(Boolean)),h("h3",{class:"h3",text:it.title||""}),it.text?richText("p",{},it.text):null);
       c._it=it; if (quoteId) c.append(h("button",{class:"arrow-link",type:"button",html:esc(ui("Request a quote for this item"))+ARROW_SVG,onclick:()=>{ dispatchEvent(new CustomEvent("dorma:quote",{detail:{section:quoteId.id,text:it.title}})); jumpTo(quoteId.anchor||quoteId.id); }}));
       grid.append(c); return c; });
     const apply=()=>{ const show=cards.filter(c=>keys.every(k=>!sel[k]||c._it[k]===sel[k])); setCount(show.length);
@@ -759,7 +759,7 @@ function fillModal(md,panel){
     if (cn){ cn.dataset.anim=""; panel.append(cn); } }
   const body=h("div",{class:"m-body"});
   const head=[md.kicker?h("p",{class:"eyebrow","data-anim":"","data-part":"eyebrow",text:md.kicker}):null,h("h2",{class:"m-title","data-anim":"","data-part":"title",text:md.title||""})];
-  const text=md.text?h("p",{class:"lede","data-anim":"","data-part":"text",text:md.text}):null;
+  const text=md.text?richText("p",{class:"lede","data-anim":"","data-part":"text"},md.text):null;
   const more=md.more&&md.more.label?h("button",{class:"more","data-anim":"","data-part":"more",type:"button",style:"margin-top:6px",html:esc(md.more.label)+ARROW_SVG,onclick:()=>{ const a=md.more.action; closeModal(); setTimeout(()=>runAction(cfg,a),reduce?0:500); }}):null;
   const media=md.media||[];
   if (md.type===5){
@@ -799,7 +799,7 @@ function fillModal(md,panel){
         const subs=(sv.subs||[]).filter(x=>x&&!x.hidden&&(x.title||"")!=="");
         const subList=subs.length?h("ul",{class:"svc-subs"},...subs.map(x=>{ const o=go(x.action);
           return h("li",{},o?h("button",{class:"arrow-link",type:"button",html:esc(x.title)+ARROW_SVG,onclick:o}):h("span",{text:x.title})); })):null;
-        ul.append(h("li",{"data-anim":"","data-label":labelKey(sv.anchor||sv.title)},NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,h("div",{},h("h3",{class:"h3"},title),img,sv.text?h("p",{text:sv.text}):null,subList,
+        ul.append(h("li",{"data-anim":"","data-label":labelKey(sv.anchor||sv.title)},NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,h("div",{},h("h3",{class:"h3"},title),img,sv.text?richText("p",{},sv.text):null,subList,
           open&&L.label?h("button",{class:"arrow-link",type:"button",html:esc(L.label)+ARROW_SVG,onclick:open}):null))); });
       (cols?body:main).append(ul);
       itemTextVars(ul,itemTextLook(decoFor(cfg),md)); ul.classList.add("it-look");

@@ -8,7 +8,7 @@
    Settings: data.js SECTION_TYPES (video, services); templates: blocks.js; studio previews: typepick.js. */
 import './mediasections.css';
 import { gsap } from 'gsap';
-import { h, ui, ease, mediaNode, mediaItem, mediaBox, captionFor, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, ARROW_SVG, plain } from './core';
+import { h, ui, richText, ease, mediaNode, mediaItem, mediaBox, captionFor, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, ARROW_SVG, plain } from './core';
 import { youtubeId, youtubeStart, isShort, embedUrl, thumbUrl, sizeKey } from './video';
 
 const SPLITS = ['33', '40', '50', '60', '67'];
@@ -23,7 +23,7 @@ const isAct = (a) => !!(a && a.type && a.type !== 'none');
 function head(sec, cls) {
   const box = h('div', { class: cls, 'data-rv': '' }), eb = eyebrowEl('', sec.eyebrow); if (eb) box.append(eb);
   if (sec.title) box.append(h('h2', { class: 'h2', text: sec.title }));
-  if (sec.text) box.append(h('p', { class: 'lede', html: emphasize(sec.text) }));
+  if (sec.text) box.append(richText("p",{class: 'lede'},sec.text,{emph:true}));
   return box.children.length ? box : null;
 }
 
@@ -96,7 +96,7 @@ export function servicesSection(cfg, sec) {
   const groupHead = (g) => {
     const ic = icon(g.icon);
     return h('div', { class: 'sv-gh' }, ic ? h('span', { class: 'sv-gic', html: ic }) : null,
-      h('div', { class: 'sv-gt' }, h('h3', { class: 'h3', text: g.title || '' }), g.text ? h('p', { text: g.text }) : null));
+      h('div', { class: 'sv-gt' }, h('h3', { class: 'h3', text: g.title || '' }), g.text ? richText("p",{},g.text) : null));
   };
   const box = h('div', { class: 'sv sv-' + layout + ' n' + Math.min(groups.length, 4) });
 
@@ -106,7 +106,7 @@ export function servicesSection(cfg, sec) {
       const ul = h('ul', { class: 'sv-rows' });
       tree.forEach(({ item, subs }) => [item, ...subs].forEach((it, k) => { const ic = icon(it.icon);
         ul.append(h('li', { class: k ? 'sub' : '' }, go('div', it.action, 'sv-row', ic ? h('span', { class: 'sv-ic', html: ic }) : null,
-          h('span', { class: 'sv-t' }, h('b', { text: it.title || '' }), showText && it.text ? h('small', { text: it.text }) : null), arrow(it.action)))); }));
+          h('span', { class: 'sv-t' }, h('b', { text: it.title || '' }), showText && it.text ? richText('small',{},it.text) : null), arrow(it.action)))); }));
       const pic = showPics && g.media ? h('figure', { class: 'sv-gpic' }, mediaBox(cfg, g.media, { ratio: 16 / 9, res: 900 })) : null;
       box.append(h('article', { class: 'sv-col', 'data-rv': '' }, pic, groupHead(g), ul, more ? h('div', { class: 'sv-more' }, more) : null));
     } else if (layout === 'cards') {
@@ -114,7 +114,7 @@ export function servicesSection(cfg, sec) {
       tree.forEach(({ item, subs }) => { const ic = icon(item.icon), pic = showPics && item.media ? mediaBox(cfg, item.media, { ratio: 4 / 3, res: 700 }) : null;
         const chips = subs.length ? h('div', { class: 'sv-subs' }, ...subs.map((x) => go('span', x.action, 'sv-chip', h('span', { text: x.title || '' })))) : null;
         grid.append(h('div', { class: 'sv-card card' + (pic ? ' has-pic' : '') }, go('div', item.action, 'sv-cardmain', pic, ic && !pic ? h('span', { class: 'sv-ic', html: ic }) : null,
-          h('span', { class: 'sv-t' }, h('b', { text: item.title || '' }), showText && item.text ? h('small', { text: item.text }) : null), arrow(item.action)), chips)); });
+          h('span', { class: 'sv-t' }, h('b', { text: item.title || '' }), showText && item.text ? richText('small',{},item.text) : null), arrow(item.action)), chips)); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
     } else {
       const names = h('ul', { class: 'sv-names' }, ...tree.map(({ item }) => h('li', {}, go('span', item.action, 'sv-name', h('span', { text: item.title || '' })))));

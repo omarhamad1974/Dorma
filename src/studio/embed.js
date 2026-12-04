@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Store, normalize } from './store';
 import { Site, renderSite, openModal } from './site';
 import { mountEmbedTools } from './embedtools';
+import { normText } from './pagetools';
 
 export const isEmbed = () => { try { return new URLSearchParams(location.search).has('dpreview') && window.parent !== window; } catch { return false; } };
 
@@ -27,8 +28,9 @@ export function bootEmbed() {
       try { ScrollTrigger.refresh(); } catch { /* not ready */ }
       if (tapPath) { tapEl = resolvePath(tapPath); if (!tapEl) tapPath = null; mark(tapEl); }
       if (tools) tools.redrawn();
+      showMarks();
     }));
-    else if (tools) tools.redrawn();
+    else { if (tools) tools.redrawn(); requestAnimationFrame(() => requestAnimationFrame(showMarks)); }
   };
   const toSection = (id) => requestAnimationFrame(() => requestAnimationFrame(() => {
     const el = document.getElementById('sec-' + id); if (el) el.scrollIntoView({ block: 'start' });
@@ -48,7 +50,34 @@ export function bootEmbed() {
      It is sent to the studio instead, which opens the editor for that part. */
   let picking = false, tools = null;
   const hint = document.createElement('div'); hint.className = 'dp-pick-hint'; hint.textContent = 'Tap any text or picture to change it';
-  let hintTimer = 0, sel = null, tapEl = null, tapPath = null;
+  let hintTimer = 0, sel = null, tapEl = null, tapPath = null, gapMarks = [];
+  /* Language check: outline each part that is missing its Arabic or English, with a small label */
+  function showMarks() {
+    document.querySelectorAll('.dp-lang').forEach((el) => { el.classList.remove('dp-lang'); el.removeAttribute('data-gap'); });
+    document.querySelectorAll('.dp-lang-tag').forEach((el) => el.remove());
+    gapMarks.forEach((g) => {
+      const el = findGap(g); if (!el) return;
+      const label = g.need === 'ar' ? 'No Arabic yet' : 'No English yet';
+      el.classList.add('dp-lang'); el.setAttribute('data-gap', label);
+      const r = el.getBoundingClientRect(), tag = document.createElement('div');
+      tag.className = 'dp-lang-tag'; tag.textContent = label; tag._el = el;
+      document.body.append(tag);
+    });
+    placeTags();
+  }
+  /* the parts move while they animate in and while the page scrolls: the labels follow them */
+  function placeTags() {
+    document.querySelectorAll('.dp-lang-tag').forEach((tag) => {
+      const el = tag._el; if (!el || !el.isConnected) { tag.remove(); return; }
+      const r = el.getBoundingClientRect();
+      tag.style.left = Math.max(0, r.left + scrollX) + 'px'; tag.style.top = (r.top + scrollY - 4) + 'px';
+    });
+  }
+  let tagRaf = 0;
+  const follow = () => { if (!gapMarks.length || tagRaf) return; tagRaf = requestAnimationFrame(() => { tagRaf = 0; placeTags(); }); };
+  addEventListener('scroll', follow, { passive: true });
+  addEventListener('resize', follow);
+  setInterval(() => { if (gapMarks.length) placeTags(); }, 400);
   /* The tapped part is remembered by where it sits inside its section, so it is found again after the page is drawn again */
   function pathOf(el) { const sec = el && el.closest ? el.closest('[id^="sec-"]') : null; if (!sec) return null; const path = []; for (let n = el; n && n !== sec && n.parentElement; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n)); return { sec: sec.id, path }; }
   function resolvePath(sp) { let n = document.getElementById(sp.sec); for (let i = 0; n && i < sp.path.length; i++) n = n.children[sp.path[i]]; return n || null; }
@@ -81,8 +110,30 @@ export function bootEmbed() {
     if (m.type === 'dorma:level') tools.level(m.level);
     if (m.type === 'dorma:ui') tools.scale(m.scale);
     if (m.type === 'dorma:cover') tools.cover(m.px);
+    if (m.type === 'dorma:marks') {
+      gapMarks = Array.isArray(m.list) ? m.list : []; showMarks();
+      /* "On the page" for one part: bring that part to the middle once the preview has moved to its section */
+      if (m.focus) setTimeout(() => { const g = gapMarks.find((x) => x.sec === m.focus.sec && x.text === m.focus.text) || gapMarks.find((x) => x.sec === m.focus.sec); const el = g && findGap(g); if (el) { const r = el.getBoundingClientRect(); scrollTo(0, Math.max(0, r.top + scrollY - innerHeight / 3)); setTimeout(placeTags, 400); } }, 1200);
+    }
   });
   window.parent.postMessage({ type: 'dorma:ready' }, location.origin);
+}
+
+/* ---------- Language check marks ---------- */
+const GAP_TAGS = 'h1,h2,h3,h4,h5,h6,p,li,small,b,strong,span,a,button,blockquote,figcaption,label,.rich,.btn';
+/** The smallest element in the part's section (or modal) whose words start like the text that is missing its other language. */
+export function findGap(g) {
+  const scope = (g.modal ? document.querySelector('[data-modal="' + CSS.escape(g.modal) + '"]') : null) || (g.sec ? document.getElementById('sec-' + g.sec) : null) || (g.modal ? null : document.querySelector('main') || document.body);
+  if (!scope) return null;
+  const want = normText(String(g.text || '').replace(/^(#{2,3} |[-•] |\d{1,3}[.)] |> )/gm, '')).slice(0, 60); if (want.length < 2) return null;
+  let best = null, size = Infinity;
+  scope.querySelectorAll(GAP_TAGS).forEach((el) => {
+    if (el.closest('.dp-layer')) return;
+    const t = normText(el.textContent); if (!t) return;
+    if (!(t.startsWith(want) || (t.length >= 4 && want.startsWith(t) && t.length >= want.length * 0.6))) return;
+    if (t.length < size) { best = el; size = t.length; }
+  });
+  return best;
 }
 
 /* ---------- what was tapped ---------- */

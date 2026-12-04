@@ -1,6 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { $, $$, h, esc, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, captionFor, mediaBox, mediaItem, mediaUrl, overlayEl, LOGO_SIZES } from './core';
+import { $, $$, h, esc, richText, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, captionFor, mediaBox, mediaItem, mediaUrl, overlayEl, LOGO_SIZES } from './core';
 import { SHAPES } from './motionfx';
 import { hideEyebrows } from './eyebrows';
 import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from './itemlook';
@@ -157,7 +157,7 @@ function ctaBlock(cfg,o,{cls="cb"}={}){
   const style=o.style||"site", size=o.size||"m";
   const b=h("button",{type:"button",class:(style==="link"?"arrow-link":"more")+" cta-b cta-"+style+" cta-"+size,html:esc(btn.label)+ARROW_SVG,onclick:()=>runAction(cfg,btn.action)});
   const wrap=h("span",{class:"fx-b fx-in-"+(o.in||"rise")+" fx-loop-"+(o.loop||"none")},b);
-  const box=h("div",{class:cls+" al-"+(ALIGNS.has(o.align)?o.align:"start")},o.text?h("p",{class:"cb-t",text:o.text}):null,wrap);
+  const box=h("div",{class:cls+" al-"+(ALIGNS.has(o.align)?o.align:"start")},o.text?richText("p",{class:"cb-t"},o.text):null,wrap);
   arrive(wrap,o.delay);
   return box;
 }
@@ -256,7 +256,7 @@ function logoSection(cfg,sec){
 function ctaSection(cfg,sec){
   const al=ALIGNS.has(sec.align)?sec.align:"start";
   const w=h("div",{class:"wrap cta cta-al-"+al,"data-rv":""});
-  const txt=h("div",{class:"cta-txt"}); if (sec.title) txt.append(h("h2",{class:"display",text:sec.title})); if (sec.text) txt.append(h("p",{class:"lede",text:sec.text}));
+  const txt=h("div",{class:"cta-txt"}); if (sec.title) txt.append(h("h2",{class:"display",text:sec.title})); if (sec.text) txt.append(richText("p",{class:"lede"},sec.text));
   w.append(txt);
   const b=ctaBlock(cfg,{button:sec.button,size:sec.size||"m",style:sec.style||"site",align:al,in:sec.in||"none",loop:sec.loop||"none",delay:sec.delay},{cls:"cb cb-sec"}); if (b) w.append(b);
   return h("section",{class:"sec"},w);

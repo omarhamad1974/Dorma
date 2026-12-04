@@ -5,7 +5,7 @@
 import './blocks.css';
 import { gsap } from 'gsap';
 import { galleryPhotos, photoKey, faqJsonLd } from './blocks';
-import { $, $$, h, esc, ui, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, captionFor, captionShown, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
+import { $, $$, h, esc, ui, richText, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, captionFor, captionShown, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
 
 const ratioCss = (r) => (/^\d+\/\d+$/.test(String(r || "")) ? String(r) : "4/3");
 const ratioNum = (r) => { const [a, b] = ratioCss(r).split("/"); return +a / +b || 4 / 3; };
@@ -17,7 +17,7 @@ function headOf(sec, cls = "") {
   const box = h("div", { class: "bk-head" + (cls ? " " + cls : ""), "data-rv": "" }), eb = eyebrowEl("", sec.eyebrow);
   if (eb) box.append(eb);
   if (sec.title) box.append(h("h2", { class: "h2", text: sec.title }));
-  if (sec.text && sec.type !== "imageText") box.append(h("p", { class: "lede", html: emphasize(sec.text) }));
+  if (sec.text && sec.type !== "imageText") box.append(richText("p",{class: "lede"},sec.text,{emph:true}));
   return box.children.length ? box : null;
 }
 /** A row of filter buttons. onPick(value or "") filters; the first button shows everything. */
@@ -100,7 +100,7 @@ function cardsSection(cfg, sec) {
     const act = c.button && c.button.action && c.button.action.type && c.button.action.type !== "none";
     const pic = c.media ? mediaBox(cfg, c.media, { ratio: ratioNum(sec.ratio), res: 800 }) : null; if (pic) pic.style.aspectRatio = ratioCss(sec.ratio);
     const ic = !c.media && c.icon ? iconSvg(cfg, c.icon) : "";
-    const body = h("div", { class: "bk-cb" }, c.kicker ? h("p", { class: "mono bk-kick", text: c.kicker }) : null, h("h3", { class: "h3", text: c.title || "" }), c.text ? h("p", { text: c.text }) : null,
+    const body = h("div", { class: "bk-cb" }, c.kicker ? h("p", { class: "mono bk-kick", text: c.kicker }) : null, h("h3", { class: "h3", text: c.title || "" }), c.text ? richText("p",{},c.text) : null,
       !c.whole ? buttonEl(cfg, c.button, "arrow-link") : act && c.button.label ? h("span", { class: "arrow-link", html: esc(c.button.label) + ARROW_SVG }) : null);
     const el = h(c.whole && act ? "button" : "article", { class: "bk-card card" + (pic ? " has-pic" : "") + (ic ? " has-ic" : ""), type: c.whole && act ? "button" : null, "data-rv": "" }, pic, ic ? h("span", { class: "bk-ic", html: ic }) : null, body);
     if (c.whole && act) el.addEventListener("click", () => runAction(cfg, c.button.action));
@@ -116,7 +116,7 @@ function cardsSection(cfg, sec) {
 function imageTextSection(cfg, sec) {
   const txt = h("div", { class: "bk-it-txt" }), eb = eyebrowEl("", sec.eyebrow); if (eb) txt.append(eb);
   if (sec.title) txt.append(h("h2", { class: "h2", text: sec.title }));
-  if (sec.text) txt.append(h("p", { class: "lede", html: emphasize(sec.text) }));
+  if (sec.text) txt.append(richText("p",{class: "lede"},sec.text,{emph:true}));
   if ((sec.bullets || []).length) txt.append(h("ul", { class: "bk-bul" }, ...sec.bullets.map((b) => h("li", { text: b }))));
   const btns = [buttonEl(cfg, sec.button), buttonEl(cfg, sec.button2, "arrow-link")].filter(Boolean); if (btns.length) txt.append(h("div", { class: "bk-btns" }, ...btns));
   const pic = sec.media ? mediaBox(cfg, sec.media, { ratio: ratioNum(sec.ratio), res: 1400, cls: "kb-scrub" }) : null; if (pic) pic.style.aspectRatio = ratioCss(sec.ratio);
@@ -136,7 +136,7 @@ function faqSection(cfg, sec) {
   const rows = items.map((it, i) => {
     const open = sec.open === "all" || (sec.open !== "none" && i === 0), pid = "faq-" + sec.id + "-" + i;
     const btn = h("button", { class: "bk-q", type: "button", "aria-expanded": String(open), "aria-controls": pid }, h("span", { class: "h3", text: it.title }), h("span", { class: "plus", html: '<svg viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>' }));
-    const panel = h("div", { class: "bk-a", id: pid, role: "region", hidden: !open }, h("div", { class: "bk-a-in" }, h("p", { html: emphasize(it.text || "") })));
+    const panel = h("div", { class: "bk-a", id: pid, role: "region", hidden: !open }, h("div", { class: "bk-a-in" }, richText("p",{},it.text || "",{emph:true})));
     const row = h("div", { class: "bk-qa" + (open ? " open" : ""), "data-rv": "" }, btn, panel);
     const set = (on) => { row.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on));
       if (on) { panel.hidden = false; if (!reduce) gsap.fromTo(panel, { height: 0 }, { height: panel.scrollHeight, duration: .5, ease: "power3.out", clearProps: "height" }); }
@@ -159,7 +159,7 @@ function teamSection(cfg, sec) {
   const grid = h("ul", { class: "bk-team sh-" + shape }); grid.style.setProperty("--cols", String(clampN(sec.cols, 1, 5, 4)));
   (sec.items || []).filter((p) => p && !p.hidden).forEach((p) => {
     const pic = mediaBox(cfg, p.media, { ratio: shape === "portrait" ? .8 : 1, res: 600 });
-    grid.append(h("li", { class: "bk-person", "data-rv": "" }, pic, h("h3", { class: "h3", text: p.name || "" }), p.role ? h("p", { class: "mono bk-role", text: p.role }) : null, p.text ? h("p", { class: "bk-pt", text: p.text }) : null, buttonEl(cfg, p.link, "arrow-link"))); });
+    grid.append(h("li", { class: "bk-person", "data-rv": "" }, pic, h("h3", { class: "h3", text: p.name || "" }), p.role ? h("p", { class: "mono bk-role", text: p.role }) : null, p.text ? richText("p",{class: "bk-pt"},p.text) : null, buttonEl(cfg, p.link, "arrow-link"))); });
   w.append(grid); return h("section", { class: "sec bk-sec team-sec" }, w);
 }
 
@@ -184,7 +184,7 @@ function stepsSection(cfg, sec) {
   const w = h("div", { class: "wrap" }), head = headOf(sec); if (head) w.append(head);
   const list = h("ol", { class: "bk-steps st-" + (sec.style === "cards" ? "cards" : "line") }); list.style.setProperty("--cols", String(clampN(sec.cols, 1, 5, 4)));
   (sec.items || []).filter((x) => x && !x.hidden).forEach((it, i) => { const ic = it.icon ? iconSvg(cfg, it.icon) : "";
-    list.append(h("li", { class: "bk-step" }, h("span", { class: "bk-n", html: ic || `<b>${pad(i + 1)}</b>` }), h("h3", { class: "h3", text: it.title || "" }), it.text ? h("p", { text: it.text }) : null)); });
+    list.append(h("li", { class: "bk-step" }, h("span", { class: "bk-n", html: ic || `<b>${pad(i + 1)}</b>` }), h("h3", { class: "h3", text: it.title || "" }), it.text ? richText("p",{},it.text) : null)); });
   w.append(list);
   const s = h("section", { class: "sec bk-sec steps-sec" }, w);
   s._seq = { timing: sec.timing, parts: [["flow", { el: list, play: (_, at) => gsap.fromTo(list.children, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .8, ease: ease(cfg), delay: at, stagger: .12 }) }, .15]] };
