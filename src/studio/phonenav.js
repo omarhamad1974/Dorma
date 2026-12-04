@@ -205,7 +205,16 @@ export function mountWayfinding(root, api) {
       if (!card && g.open) card = [...b.querySelectorAll('.sub-item')].find(s => subTitle(s) === g.open) || null;
       if (card) { if (card.classList.contains('closed') && card._open) card._open(); lastEl = card; if (phoneFocus()) setFocus(card); else { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); drawCrumbs(); } }
       else drawCrumbs();
+      if (g.rename) setTimeout(() => focusRename(card || b, true), 450);
     }, 90);
+  }
+  /** Arriving from a name label on the site: put the cursor in the "Name in the studio" (or title) box, ready to rename. */
+  function focusRename(root, scroll) {
+    const box = root && [...root.querySelectorAll('[data-rename]')].find(el => !el.closest('.sub-item.closed') && (!root.matches('.sub-item') || el.closest('.sub-item') === root));
+    const input = box && box.querySelector('input,textarea'); if (!input) return;
+    box.classList.add('rename-flash'); setTimeout(() => box.classList.remove('rename-flash'), 2400);
+    if (scroll) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    input.focus({ preventScroll: true }); try { input.select(); } catch { /* not a text box */ }
   }
   /** From the live preview's "Edit this": open the editor of what was tapped and put the cursor in the matching box. */
   function goPick(d) {

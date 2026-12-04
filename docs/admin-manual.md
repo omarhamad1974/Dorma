@@ -97,6 +97,15 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **A colour for each area.** A stripe along the top of the studio, the open sub-tab, the group edges and the dropdown show which area you are in: Outline slate, Content blue, Clients teal, Inbox orange, Design violet, Blocks, flows and modals green, Library yellow, Social pink, Site care cyan, Team bronze. Each area's icon in the side menu (and in the phone's bottom bar) has its colour too. It works in the light and the dark studio.
 - **Your choice:** tap **Aa** in the toolbar. Under *Lists of pages, modals, flows, blocks…* pick **Dropdown** or **List on the left** (the old list beside the editor, on computer screens; phones always use the dropdown). Under *Colour for each studio area* pick **On** or **Off** (one accent colour everywhere). Both are saved on this browser only.
 
+### Info icons and text sizes
+
+- **Long descriptions sit behind a small i**, next to the group title or the setting's name. Tap it to read what the setting does. Tap it again, press **Esc** or tap anywhere else to close it. Short hints (a few words) stay under their box.
+- **Changes:** in the same box says exactly what the setting affects: *the whole site* on Global style, Colours and type, Logo, Animation and Site and titles; *only this page*; *only this section, on this page*; *only this slide*; *this flow, everywhere it is used*; *this modal, from every button or link that opens it*; *this saved block, and every linked copy*; and so on.
+- **At the top of a tab** you see the first words of the description; the rest is behind the i.
+- A long note in brackets after a setting's name (for example *Hide the breadcrumbs in this modal (Design → Site and titles → Breadcrumbs sets them for all)*) moves behind an i too, so the name stays short.
+- **Text sizes show what is what:** group titles are the biggest, then item names (a section, a slide), then the small capitals of each setting, and the details are the smallest.
+- **Prefer to read everything at once?** Tap **Aa → Long descriptions → Shown in full**: every description is written out again under its setting (this browser only). **Behind ⓘ icons** brings the icons back.
+
 
 ---
 
@@ -139,7 +148,10 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - The banner (the first section) has a title, an optional eyebrow, subtitle and button, a background picture or (when empty) a background colour, a text colour, **Darken the picture**, a **height** (small, medium, large, or an exact height in px) and **Align the words**. It is also in the ＋ gallery as **Banner**, so it can go anywhere. In a light colour the header and breadcrumbs over it turn dark.
 
 ### Name labels for finding things (Site care → Health check, or Design → Site and titles)
-- **Show name labels on the site (this browser only)**: the live site shows a tag on every section, saved block, flow and modal, and a bar at the bottom with the page. Tap a tag to open that thing in the studio (the section opens by itself). **Open the site with labels** switches them on and goes to the site.
+- **Show name labels on the site (this browser only)**: the live site shows a tag on every section, saved block, flow and modal, and a bar at the bottom with the page. **Open the site with labels** switches them on and goes to the site.
+- Each tag shows the **kind** (section type, Carousel, Block, Flow, Modal, Page), the **name it is saved with in the studio** (the same name as in the studio's lists and in Outline) and, in small grey letters, its **saved id** (for example *h-about*).
+- **Tap a tag** and the studio opens on that thing, ready to rename: the cursor is already in its **Name in the studio** box (for a page or post, its title), which glows for a moment. Rename it, or edit and change anything else there.
+- **Name in the studio** is now at the top of every section's and carousel's settings. Only editors see it: in the studio's lists, in Outline and on the name labels. Empty uses the section's title (shown in grey in the box). Flows, modals and saved blocks already had their own name.
 - Only you see them: only on that browser, only while signed in. Visitors never see them and nothing is published. **Hide names** in the bottom bar turns them off.
 
 ### Building pages faster (Content → Pages, and every modal)
@@ -362,6 +374,7 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 ### Design (Design)
 - **Global style**: the look for everything at once: **Titles and title icons**, **Captions**, **Text and icons** (colours and sizes of headings, subtitles and paragraph text, and one colour for every icon), accent, header, menu, image filter, every flow, every carousel and slide, every section, every modal, light and dark mode. Save it as a named **saved style** and switch between styles later.
 - **Colours and type**: palettes, My colours, background colours, and the fonts for titles, body, labels, Arabic and handwriting. (Sizes and colours of text are in Global style → Text and icons.)
+- **My colours** have a name and a description (*What it is for*, for example "Buttons, links and the Agency pages"). The colour panel lists each saved colour with its name, hex code and description; pointing at a small dot next to a colour box shows them too; and under a colour box the studio says which saved colour it uses.
 
 ### Text and icon colours: global, then a page, section or modal
 - **Design → Global style → Text and icons** sets, for the whole site: **Subtitles** (the small line above titles), **Paragraph text** and **Icons** (title icons, card and service icons, and the icons on flow buttons), plus the sizes of short paragraphs and body text. Empty colours keep the designed look. Under Advanced: base text colour, secondary text strength, subtitle size and fonts. Title fonts, sizes, weights and colours are in **Titles and title icons** (below).
