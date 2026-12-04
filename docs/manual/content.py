@@ -250,7 +250,7 @@ steps([
   "Fill in the text, pictures and buttons. The live preview jumps to the new section.",
 ])
 fig("11-typepicker", "The gallery behind every ＋: saved blocks, ready-made templates and plain sections, each with a small drawing.")
-p("<b>Section types:</b> Hero, Hero carousel, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Contact form, Catalog, Blog posts, Text article, Image (one picture), Video (YouTube), Services, Logo.")
+p("<b>Section types:</b> Hero, Hero carousel, Banner, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Contact form, Catalog, Blog posts, Text article, Image (one picture), Video (YouTube), Services, Logo.")
 sec("Inside a section")
 fig("10-section-open", "An open section: English on the left, Arabic on the right.", [
   "The <b>open section</b>. Click its bar again to close it.",
@@ -310,6 +310,44 @@ bullets([
   "<b>Photo only</b>: one Library picture with a <b>mask</b> (Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob, Frame, fades, Soft oval, Wave, Diagonal stripes, Halftone dots, or <b>Inside a word</b>, where the photo shows through big letters), opacity, height, width, alignment, Fill or Show the whole photo, blur, black and white, slow zoom, movement with the scroll, its own colour filter and an optional caption.",
   "<b>Logo</b>: the logo on its own, any version and height (and height on phones), aligned start, centre or end, nudged sideways or up and down in px, with an entrance, a movement and an optional click action.",
 ])
+
+sec("Breadcrumbs")
+where("Design → Site and titles → Breadcrumbs · Pages → a page · Modals → a modal")
+p("A small trail under the header shows visitors where they are: <b>Home › Print &amp; Production › Printing &amp; Finishing</b>. In a modal it ends with the modal: <b>Home › Agency › Creative &amp; Design</b>. Each step is a link; in a modal, the page link closes the modal first. Arabic pages show the trail right to left, with the Arabic names.")
+fig("200-desk-crumbs-hero", "Breadcrumbs under the header, over a hero.", w=95)
+fig("208-studio-crumbs", "Design → Site and titles → Breadcrumbs.", [
+  "<b>Show breadcrumbs on the pages</b> and <b>in modals</b>: the switches for the whole site.",
+  "<b>Also on the home page</b>: off by default (there the trail would only say Home).",
+  "<b>End with the name of the page or modal you are on</b>.",
+  "<b>Name of the first link</b> in English and Arabic, and the mark <b>between the links</b> (chevron, slash, dot or arrow).",
+], w=70)
+bullets([
+  "<b>Parent page in the breadcrumbs</b> (Pages → a page): put a page under another one, for example Printing &amp; Finishing under Print &amp; Production. Blog posts sit under the News page by themselves.",
+  "<b>Hide the breadcrumbs on this page</b> (Pages → a page) and <b>Hide the breadcrumbs in this modal</b> (Modals → a modal) switch them off for one place.",
+])
+fig("203-phone-ar-modal-crumbs", "A modal on a phone in Arabic: the trail reads right to left.", w=45)
+sec("A banner instead of the hero")
+where("Content → Pages → a page → Top of the page")
+p("A page can start with the full <b>Hero</b>, with a shorter <b>Banner</b>, or with nothing special. A banner is a band with a picture or a plain colour, a title, an optional subtitle and button, and its own height.")
+steps([
+  "Open the page and pick <b>Top of the page → Banner</b>. A banner is added at the top with the hero's words and picture, and the hero is <b>hidden, not deleted</b>.",
+  "Open the banner (the first section) and set its <b>title</b>, <b>subtitle</b>, <b>button</b>, <b>background picture</b> (or leave it empty for a <b>background colour</b>), <b>text colour</b>, <b>darken the picture</b>, <b>height</b> (small, medium, large, or an exact height in px) and <b>align the words</b>.",
+  "To go back, pick <b>Top of the page → Hero</b>: the same hero comes back and the banner is hidden. <b>Nothing</b> hides both.",
+])
+fig("201-desk-banner-picture", "A banner with a picture, a subtitle and a button.", w=95)
+fig("202-desk-banner-colour", "A small banner in a plain colour (Dorma blue).", w=95)
+tip("The banner is also a section in the ＋ gallery (Banner), so you can add one anywhere. In a light colour, the header and breadcrumbs over it turn dark by themselves.")
+sec("Name labels: find anything on the site")
+where("Site care → Health check, or Design → Site and titles → Name labels on the site")
+p("A help for finding things. Switch on <b>Show name labels on the site</b>: the live site shows a small tag on every <b>section</b>, saved <b>block</b>, <b>flow</b> and <b>modal</b>, and a bar at the bottom with the <b>page</b>. Tap a tag and the studio opens on that thing, with the section already open.")
+fig("204-desk-labels", "Name labels on the site: sections (yellow), flows (blue), the page bar at the bottom.", w=95)
+fig("206-desk-labels-modal", "In a modal: the modal's own tag (pink) and the breadcrumbs.", w=80)
+bullets([
+  "<b>Only you see them</b>: they show only on the browser where you switched them on, and only while you are signed in. Visitors never see them, and nothing is published.",
+  "<b>Hide names</b> in the bar at the bottom turns them off again.",
+  "Tags show the type and the title or label, for example <b>Section · Division · services</b>, <b>Block · Contact strip · Call to action</b>, <b>Flow · Agency tabs</b>.",
+])
+fig("209-studio-labels", "The switch in the studio.", w=70)
 
 # ------------------------------------------------------------------ 4 CAROUSELS
 ch("Carousels and slides", "The big picture carousels at the top of pages. Each slide tells its own story.")
@@ -1515,6 +1553,9 @@ gloss([
   ("Live preview", "A small window beside the studio that shows the draft and updates as you edit."),
   ("Page", "One address on the site (for example #agency), made of sections."),
   ("Section", "One block of a page: a hero, a card grid, a call to action, a photo…"),
+  ("Breadcrumbs", "The small Home › Page trail under the header, and Home › Page › Modal in a modal."),
+  ("Banner", "A shorter band at the top of a page instead of the hero: a picture or colour, a title, a subtitle and a button."),
+  ("Name labels", "Tags on the live site naming each page, section, block, flow and modal, each opening it in the studio. Only for you, on your browser."),
   ("Hero carousel", "The large picture slideshow at the top of a page. Each picture is a slide."),
   ("Slide", "One screen of a carousel, with its own picture, texts, flow and timing."),
   ("Flow", "A row of buttons, text or icons under a title, separated by small marks. It can behave as a row, tabs or reveal panels."),

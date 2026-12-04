@@ -18,6 +18,10 @@ import { expandBlocks, resolvePlacement } from './blocks';
 import { picSplit, videoSection, servicesSection } from './mediasections';
 import { newsSlider, newsMagazine, articleExtras } from './newsviews';
 import { SHOP_SECTIONS, shopHooks, wishMount, shopData, closeDrawer } from './shopsite';
+import { crumbTrail } from './crumbs';
+import { crumbsNav } from './crumbsite';
+import { bannerHeight, isLight } from './banner';
+import { pageLabels, modalLabels } from './namelabelsite';
 
 /* ================= SITE RENDERER ================= */
 const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
@@ -47,8 +51,12 @@ function renderSite(cfg,pageId){
   if (!page){ app.append(h("div",{class:"denied"},h("div",{},h("p",{class:"lede",text:ui("This site has no pages yet.")})))); return; }
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
   const sections=page.sections.filter(s=>!s.hidden && (!s.previewOnly || Site.preview)); // hidden in the studio = not shown to visitors; preview-only = draft preview only
-  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="forCover");
-  app.append(siteHeader(cfg,page,{overHero:!!heroFirst}));
+  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="forCover"||first.type==="pageBanner");
+  const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
+  app.append(siteHeader(cfg,page,{overHero:!!heroFirst&&!lightTop}));
+  /* Breadcrumbs under the header (Design → Site and titles → Breadcrumbs; a page can hide them) */
+  const crumbs=crumbsNav(cfg,crumbTrail(cfg,page,{blogHome:blogHome(cfg),homeWord:ui("Home")}),{cls:"crumbs-page"});
+  if (crumbs) app.append(h("div",{class:"crumbs-bar"+(heroFirst&&!lightTop?" over":"")+(page.layout==="console"?" in-console":"")},h("div",{class:"wrap"},crumbs)));
   const main=h("main",{id:"main"});
   { const pt=pageText(page); if (pt) loadFonts(applyTextVars(main,pt)); } // Pages → page → Text and icons on this page
   if (page.layout==="console"){
@@ -63,7 +71,8 @@ function renderSite(cfg,pageId){
   } else {
     sections.forEach(sec=>{ const el=buildSection(cfg,sec,page); if (el){ el.id="sec-"+sec.id; main.append(el); } });
   }
-  if (!heroFirst && page.layout!=="console") main.style.paddingTop="110px";
+  if (!heroFirst && page.layout!=="console") main.style.paddingTop=crumbs?"150px":"110px";
+  if (crumbs) main.classList.add("has-crumbs");
   const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
   app.append(main, h("footer",{class:"wrap site-foot"},footLogo,h("span",{class:"mono",text:cfg.site.footer||""}),h("span",{class:"mono",html:`<b>${esc(page.title||"")}</b>`})));
   if (Site.preview) app.append(studioPill(cfg));
@@ -185,6 +194,7 @@ function buildSection(cfg,sec,page){
   sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
   let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
   if (el) try { decorateSection(cfg,sec,el); } catch(e){ console.error("section extras",sec.type,e); }
+  if (el) el.dataset.sid=sec.id; // name labels (namelabelsite.js) find the section by it
   return el;
 }
 /* Things every section can have, whatever its type (Pages → section → Label, Flow under this section, Look, Background effect). */
@@ -311,6 +321,25 @@ const SECTIONS={
       showFlow(0); playFlow(0,.35);
       textIn(.35).eventCallback("onComplete",()=>startProg(0));
     };
+    return root;
+  },
+  /* Banner: a shorter band at the top of a page instead of the hero (banner.js; Pages → a page → Top of the page) */
+  pageBanner(cfg,sec){
+    const light=!sec.media&&isLight(sec.bg), root=h("section",{class:"bn al-"+(sec.align||"start")+(sec.media?" has-media":"")+(light?" bn-light":"")});
+    root.style.setProperty("--bn-h",bannerHeight(sec)+"px");
+    if (hexOk(sec.bg)) root.style.setProperty("--bn-bg",sec.bg);
+    if (hexOk(sec.fg)) root.style.setProperty("--bn-fg",sec.fg);
+    const sh=sec.shade===""||sec.shade==null||isNaN(+sec.shade)?.45:Math.max(0,Math.min(.95,+sec.shade)); root.style.setProperty("--bn-shade",String(sh));
+    if (sec.media){ const box=mediaBox(cfg,sec.media,{ratio:3,bleed:true,res:1920}); box.classList.add("bn-media"); root.append(box,h("div",{class:"bn-shade","aria-hidden":"true"})); }
+    if (cfg.theme.grain&&sec.media) root.append(h("div",{class:"grain"}));
+    const inner=h("div",{class:"wrap inner"});
+    const eb=eyebrowEl(sec.num,sec.eyebrow); if (eb) inner.append(eb);
+    inner.append(h("h1",{class:"bn-title",text:sec.title||""}));
+    if (sec.lede) inner.append(h("p",{class:"lede bn-sub",text:sec.lede}));
+    const b=buttonEl(cfg,sec.button); if (b){ b.classList.add("bn-btn"); inner.append(b); }
+    root.append(inner);
+    root._after=()=>{ const n=$(".bn-media > *",root); if (n && !reduce && cfg.motion.kenBurns) gsap.fromTo(n,{scale:1.08},{scale:1,duration:(+cfg.motion.kbDuration||10)*1.2,ease:"sine.out"});
+      if (!reduce) gsap.fromTo([...inner.children],{y:22,autoAlpha:0},{y:0,autoAlpha:1,duration:.9,ease:ease(cfg),stagger:.12,delay:.1}); };
     return root;
   },
   hero(cfg,sec,page){
@@ -650,6 +679,7 @@ function afterRender(cfg,page){
   if (page.layout==="console" && ST) $$(".rail a[data-sec]").forEach((a,i)=>{ const s=$("#sec-"+a.dataset.sec); if (!s) return; if (i===0) a.classList.add("on");
     ST.create({trigger:s,start:"top 45%",end:"bottom 45%",onToggle:self=>{ if (self.isActive){ $$(".rail a.on").forEach(x=>x.classList.remove("on")); a.classList.add("on"); } }}); });
   if (ST) ST.refresh();
+  try { pageLabels(cfg,page,main); } catch(e){ console.error("name labels",e); } // signed-in editors who switched on name labels
   arrive();
 }
 
@@ -679,7 +709,7 @@ function postPage(cfg,pageId){
   if (!p) return { id:"post-missing", title:ui("Post not found"), nav:false, layout:"cinematic", sections:[
     { id:"pm", type:"hero", num:"", eyebrow:ui("Blog"), title:ui("This post isn't available"), lede:ui("It may have been moved or unpublished."), media:"", height:"compact", flowId:"" },
     { id:"pm2", type:"cta", title:ui("Browse the other posts"), button:{ label:ui("All posts"), action:A("page",blogHome(cfg)) } } ] };
-  return { id:"post/"+slug, title:p.title, nav:false, layout:"cinematic", isPost:true, sections:[
+  return { id:"post/"+slug, title:p.title, nav:false, layout:"cinematic", isPost:true, postId:p.id, sections:[
     { id:"ph", type:"hero", num:fmtDate(p.date), eyebrow:[categoryLabel(cfg,p.category),p.author].filter(Boolean).join(" · "), title:p.title||"", lede:p.excerpt||"", media:p.cover||"", height:"tall", flowId:"" },
     { id:"pb", type:"article", num:"", eyebrow:"", title:"", body:p.body||"", post:p } ] };
 }
@@ -721,6 +751,9 @@ function fillModal(md,panel){
   panel.append(h("header",{class:"m-head","data-anim":""},h("span",{class:"m-brand"},mLogo,h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`})),
     h("span",{class:"m-kind",text:ui(["","Media","Gallery","Flow","Services"][md.type]||"")}),
     h("button",{class:"m-close",type:"button","aria-label":ui("Close"),html:'<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',onclick:()=>closeModal()})));
+  /* Breadcrumbs: Home › the page › this modal (Design → Site and titles → Breadcrumbs; a modal can hide them) */
+  { const cn=crumbsNav(cfg,crumbTrail(cfg,Site.page||{id:cfg.site.homePage},{modal:md,blogHome:blogHome(cfg),homeWord:ui("Home")}),{cls:"m-crumbs",onPage:(id,e)=>{ e.preventDefault(); const here=Site.page&&Site.page.id===id; closeModal(); if (!here) setTimeout(()=>{ location.hash=id; },reduce?0:400); }});
+    if (cn){ cn.dataset.anim=""; panel.append(cn); } }
   const body=h("div",{class:"m-body"});
   const head=[md.kicker?h("p",{class:"eyebrow","data-anim":"","data-part":"eyebrow",text:md.kicker}):null,h("h2",{class:"m-title","data-anim":"","data-part":"title",text:md.title||""})];
   const text=md.text?h("p",{class:"lede","data-anim":"","data-part":"text",text:md.text}):null;
@@ -782,6 +815,7 @@ function fillModal(md,panel){
       h("button",{class:"m-nav",type:"button","aria-label":ui("Previous"),html:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg><span class="lbl">'+esc(ui("Previous"))+'</span>',onclick:()=>stepModal(-1)}),track,
       h("button",{class:"m-nav",type:"button","aria-label":ui("Next"),html:'<span class="lbl">'+esc(ui("Next"))+'</span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>',onclick:()=>stepModal(1)})));
   }
+  try { modalLabels(cfg,md,panel); } catch(e){ console.error("name labels",e); }
   setTimeout(()=>{ const c=$(".m-close",panel); c&&c.focus({preventScroll:true}); },reduce?30:700);
 }
 /** A modal's own sections (any page section or block), stacked in order. */

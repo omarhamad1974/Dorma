@@ -49,7 +49,7 @@ cover = f'''<section class="cover">
 <h1 class="ctitle">The Dorma<br>Studio</h1>
 <p class="csub">An illustrated, step-by-step guide to every feature of the website studio.</p>
 <img class="cshot" src="img/02-overview.jpg">
-<p class="cdate">Edition of 3 December 2026 · covers the studio as of this date</p>
+<p class="cdate">Edition of 4 December 2026 · covers the studio as of this date</p>
 </section>'''
 howto = '''<section class="howto"><h2 class="noline">How to use this manual</h2>
 <div class="hgrid">
