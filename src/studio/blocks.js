@@ -351,7 +351,10 @@ const words = (v) => String(P(v) || "").trim();
 export function galleryPhotos(cfg, sec) {
   const lib = cfg.media || [], tagOk = (m) => !sec.onlyTag || (m && (m.tags || []).some((t) => P(t).toLowerCase() === words(sec.onlyTag).toLowerCase()));
   let list;
-  if (sec.source === "library") {
+  if (sec.source === "library" && Array.isArray(sec.smartIds)) { // worked out with the site's other auto pictures (smartfill.js)
+    const byId = new Map(lib.map((m) => [m && m.id, m]));
+    list = sec.smartIds.map((id) => byId.get(id)).filter(Boolean).map((m) => ({ media: m.id, caption: P(m.alt) || P(m.label) || "", tag: "", m }));
+  } else if (sec.source === "library") {
     const cats = Array.isArray(sec.categories) ? sec.categories : [];
     list = lib.filter((m) => m && (m.kind === "image" || m.kind === "video") && !m.hidden && (!cats.length || cats.includes(m.category)) && tagOk(m))
       .slice().sort((a, b) => String(b.added || "").localeCompare(String(a.added || "")))

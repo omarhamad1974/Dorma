@@ -5,6 +5,7 @@ import { $, $$, ARROW_SVG, applyTheme, buttonEl, captionEl, captionFor, category
 import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
 import { A } from './data';
+import { applySmart } from './smartfill'; // pictures set to Auto from a category (Content → Categories)
 import { flowBlock, sectionVars, modalLook, loadFonts } from './core';
 import { applyTextVars, pageText, modalText } from './textlook';
 import { JUMP, arrive, jumpTo, labelKey } from './jump';
@@ -35,7 +36,7 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
-  cfg=localize(expandBlocks(cfg)); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Blocks, flows and modals → Blocks) show as their saved section
+  cfg=localize(applySmart(expandBlocks(cfg))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Blocks, flows and modals → Blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   // "#page/label" opens the page and travels to the section with that label
   // (page ids can hold "/" themselves, e.g. a proposal's "for/acme-k7p2/packaging": the longest matching page id wins)

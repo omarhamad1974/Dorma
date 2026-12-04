@@ -3,8 +3,10 @@
 
    Products are one catalogue for the whole site: cfg.products = [{ id:"p-xxxxxx", title, text, body, type, priceFrom, priceTo,
    priceNote, unit, moq, hidePrice, media:[library ids, photos and videos], videos:[YouTube links], sku, hidden, sample }].
-   Shop settings: cfg.shop = { types:[{ id, label }], currency, showPrices, bands:[{ id, min, max }], wish:{…}, ld }.
-   A Shop section (type "shop") shows some of them: all, some types, or picked ones, in one of five layouts.
+   Shop settings: cfg.shop = { currency, showPrices, bands:[{ id, min, max }], wish:{…}, ld }.
+   A product's "type" is a category id from the site's one category list (cfg.categories, Content → Categories). Older
+   saves had product types of the Shop's own (cfg.shop.types); shopTypesToCategories() moves them into the list once.
+   A Shop section (type "shop") shows some of them: all, some categories, or picked ones, in one of five layouts.
    Sample products show only in the studio's draft preview, never to visitors (and the database refuses them in a wish list).
    Visitors keep a wish list of { id, qty } lines; the database copies names and prices from the published products
    (supabase/migrations/0013_shop_wishlists.sql), so this file only decides what the site shows. */
@@ -21,7 +23,7 @@ export const LAYOUTS = [
   ['compact', 'Compact catalogue (rows, like a price list)'], ['strip', 'Featured strip (one row, slides on phones)']
 ];
 export const FILTER_PLACES = [['top', 'Above the products'], ['side', 'On the side (left, right in Arabic)'], ['none', 'No filters']];
-export const SOURCES = [['all', 'Every product'], ['types', 'Only some product types'], ['pick', 'Products I pick']];
+export const SOURCES = [['all', 'Every product'], ['types', 'Only some categories'], ['pick', 'Products I pick']];
 export const SORTS = [['manual', 'As ordered in Content → Shop'], ['name', 'By name'], ['low', 'Price, lowest first'], ['high', 'Price, highest first']];
 export const PRICE_MODES = [['', 'Site setting (Content → Shop)'], ['show', 'Show prices'], ['hide', 'Hide prices']];
 
@@ -53,7 +55,36 @@ export function normalizeShop(cfg) {
   return cfg;
 }
 
-export const typeById = (cfg, id) => ((cfg.shop && cfg.shop.types) || []).find((t) => t && t.id === id) || null;
+/** A product's category (or, in a save not yet moved over, its old Shop product type). */
+export const typeById = (cfg, id) => (id && ((cfg.categories || []).find((c) => c && c.id === id) || ((cfg.shop && cfg.shop.types) || []).find((t) => t && t.id === id))) || null;
+const slug = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+/**
+ * Moves the Shop's own product types into the site's category list, once: a type whose English name matches a
+ * category joins it, any other becomes a new category. Products and Shop sections then name the category. Changes cfg
+ * in place; returns { typeId: categoryId }.
+ */
+export function shopTypesToCategories(cfg) {
+  const types = (cfg.shop && Array.isArray(cfg.shop.types)) ? cfg.shop.types.filter((t) => isObj(t) && typeof t.id === 'string') : [];
+  if (!types.length) return {};
+  cfg.categories = Array.isArray(cfg.categories) ? cfg.categories : [];
+  const map = {}, L = cfg.categories;
+  types.forEach((t) => {
+    const en = P(t.label).trim(), hit = en && L.find((c) => c && P(c.label).trim().toLowerCase() === en.toLowerCase());
+    if (hit) { map[t.id] = hit.id; return; }
+    if (L.some((c) => c && c.id === t.id)) { map[t.id] = t.id; return; }
+    const base = slug(en) || 'products'; let id = base, n = 2;
+    while (L.some((c) => c && c.id === id)) id = base + '-' + (n++);
+    L.push({ id, label: isObj(t.label) ? { en: t.label.en || '', ar: t.label.ar || '' } : String(t.label || en || id) }); map[t.id] = id;
+  });
+  (cfg.products || []).forEach((p) => { if (isObj(p) && map[p.type]) p.type = map[p.type]; });
+  const fix = (s) => { if (isObj(s) && s.type === 'shop' && Array.isArray(s.types)) s.types = [...new Set(s.types.map((x) => map[x] || x))]; };
+  (cfg.pages || []).forEach((p) => isObj(p) && (p.sections || []).forEach(fix));
+  (cfg.modals || []).forEach((m) => isObj(m) && (m.sections || []).forEach(fix));
+  (cfg.blocks || []).forEach((b) => isObj(b) && fix(b.section));
+  cfg.shop.types = [];
+  return map;
+}
 export const typeName = (cfg, id) => { const t = typeById(cfg, id); return t ? t.label : ''; };
 export const productById = (cfg, id) => (cfg.products || []).find((p) => p && p.id === id) || null;
 
@@ -131,7 +162,9 @@ export function shopProducts(cfg, sec, { preview = false } = {}) {
   const all = (cfg.products || []).filter((p) => p && !p.hidden && (preview || !p.sample));
   let list;
   if (sec.source === 'pick') { const by = new Map(all.map((p) => [p.id, p])); list = (sec.picks || []).map((id) => by.get(id)).filter(Boolean); }
-  else if (sec.source === 'types' && (sec.types || []).length) list = all.filter((p) => sec.types.includes(p.type));
+  else if (sec.source === 'types' && (sec.types || []).length) { // a main category also takes its sub-categories' products
+    const parentOf = (id) => { const c = (cfg.categories || []).find((x) => x && x.id === id); return c && c.parent || ''; };
+    list = all.filter((p) => sec.types.includes(p.type) || (p.type && sec.types.includes(parentOf(p.type)))); }
   else list = all.slice();
   const low = (p) => { const r = priceRange(p); return r ? (r.lo != null ? r.lo : r.hi) : null; };
   if (sec.sort === 'name') list.sort((a, b) => P(a.title).localeCompare(P(b.title)));
@@ -142,10 +175,10 @@ export function shopProducts(cfg, sec, { preview = false } = {}) {
   const lim = +sec.limit || 0; if (lim > 0) list = list.slice(0, lim);
   return list;
 }
-/** The product types used by these products, in the order of Content → Shop → Product types. */
+/** The categories used by these products, in the order of Content → Categories. */
 export function typesIn(cfg, list) {
   const used = new Set((list || []).map((p) => p.type).filter(Boolean));
-  return ((cfg.shop && cfg.shop.types) || []).filter((t) => used.has(t.id));
+  return [...(cfg.categories || []), ...((cfg.shop && cfg.shop.types) || [])].filter((t) => t && used.has(t.id) && (used.delete(t.id) || true));
 }
 /** Visitor filters: { type, band, q }. Search looks in the name, short line, code and type name. */
 export function filterProducts(cfg, list, f = {}, bands = []) {
@@ -205,8 +238,9 @@ export function productJsonLd(cfg, sections, { url = (id) => '', img = () => '',
 /** Four neutral sample products, marked as samples: they show only in the draft preview and have no prices. */
 export function sampleProducts(cfg) {
   cfg.shop = cfg.shop || SHOP_DEFAULTS();
-  const types = cfg.shop.types;
-  const ensure = (en, ar) => { let t = types.find((x) => P(x.label) === en); if (!t) { t = { id: rid('t'), label: T2(en, ar) }; types.push(t); } return t.id; };
+  cfg.categories = Array.isArray(cfg.categories) ? cfg.categories : [];
+  const types = cfg.categories;
+  const ensure = (en, ar) => { let t = types.find((x) => x && P(x.label) === en); if (!t) { t = { id: slug(en), label: T2(en, ar) }; types.push(t); } return t.id; };
   const a = ensure('Sample type A', 'نوع تجريبي أ'), b = ensure('Sample type B', 'نوع تجريبي ب');
   const mk = (n, type) => ({ ...PRODUCT_BLANK(), title: T2('Sample product ' + n, 'منتج تجريبي ' + n), text: T2('One line about the product. Replace it.', 'سطر واحد عن المنتج. استبدله.'),
     body: T2('Write the full description here: material, sizes, colours, printing options and delivery.', 'اكتب الوصف الكامل هنا: الخامة والمقاسات والألوان وخيارات الطباعة والتسليم.'), type, sample: true });

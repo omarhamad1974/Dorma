@@ -88,7 +88,9 @@ describe('shop model', () => {
     const l = sampleProducts(cfg);
     expect(l.length).toBe(4);
     l.forEach((p: Any) => { expect(p.sample).toBe(true); expect(p.priceFrom).toBe(''); expect(p.title.en).toMatch(/^Sample/); expect(p.title.ar).toBeTruthy(); });
-    expect(cfg.shop.types.length).toBe(2);
+    expect(cfg.shop.types.length).toBe(0); // sample types go into the site's one category list
+    expect(cfg.categories.some((c: Any) => c.id === 'sample-type-a')).toBe(true);
+    expect(l[0].type).toBe('sample-type-a');
   });
   it('exports wish lists as CSV, one row per product', () => {
     const csv = wishCsv([{ sent_at: '2026-12-03T10:00:00Z', status: 'new', name: 'Sam, Jr', email: 'a@b.co', items: [{ title: { en: 'Mug' }, qty: 50, moq: 50 }, { title: 'Pen', qty: 3 }], note: 'Hi "there"' }]);

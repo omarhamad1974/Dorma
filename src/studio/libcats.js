@@ -25,20 +25,80 @@ function catRefs(cfg, id) {
     if (Array.isArray(v)) { v.forEach(x => walk(x, "")); return; }
     for (const k of Object.keys(v)) {
       const x = v[k];
-      if (typeof x === "string") { if (x === id && (k === "category" || parentKey === "categories")) out.push([v, k]); }
+      if (typeof x === "string") { if (x === id && (k === "category" || CAT_LISTS.has(parentKey))) out.push([v, k]); }
       else walk(x, k);
     }
   };
-  Object.keys(cfg || {}).forEach(k => { if (k !== "categories" && k !== "catMoved") walk(cfg[k], k); });
+  Object.keys(cfg || {}).forEach(k => { if (k !== "categories" && k !== "catMoved" && k !== "products") walk(cfg[k], k); });
+  /* Shop products keep their category under "type" (it used to be a product type of the Shop's own) */
+  (cfg && Array.isArray(cfg.products) ? cfg.products : []).forEach(p => { if (isObj(p)) { if (p.type === id) out.push([p, "type"]); walk(p, ""); } });
   return out;
 }
+/* Lists of category ids: a Gallery's "categories", a Shop section's "types" (product categories). */
+const CAT_LISTS = new Set(["categories", "types"]);
 
-/** How much uses a category: library items, blog posts, and other places (Blog sections, Social settings). */
+/** How much uses a category: library items, blog posts, products, sub-categories and other places (pages, sections, rules). */
 function catUse(cfg, id) {
   const media = (cfg.media || []).filter(m => m && m.category === id).length;
   const posts = (cfg.posts || []).filter(p => p && p.category === id).length;
-  const other = catRefs(cfg, id).length - media - posts;
-  return { media, posts, other, total: media + posts + other };
+  const products = (cfg.products || []).filter(p => p && p.type === id).length;
+  const pages = (cfg.pages || []).filter(p => p && p.category === id).length;
+  const subs = (cfg.categories || []).filter(c => c && c.parent === id).length;
+  const other = catRefs(cfg, id).length - media - posts - products - pages;
+  return { media, posts, products, pages, subs, other, total: media + posts + products + pages + other + subs };
+}
+
+/* ---------- two levels: a category can sit under a main one (Agency › Brand & Identity) ---------- */
+/** The main categories (no parent, or a parent that no longer exists). */
+function topCategories(cfg) {
+  const ids = new Set((cfg.categories || []).map(c => c && c.id));
+  return (cfg.categories || []).filter(c => c && !(c.parent && ids.has(c.parent) && c.parent !== c.id));
+}
+/** The sub-categories of one category, in list order. */
+function childCategories(cfg, id) { return (cfg.categories || []).filter(c => c && id && c.parent === id && c.id !== id); }
+/** A category and everything under it: picking "Print" also takes pictures filed under Print › Packaging. */
+function catFamily(cfg, id) {
+  const out = new Set(); if (!id) return out; out.add(id);
+  childCategories(cfg, id).forEach(c => out.add(c.id));
+  return out;
+}
+/**
+ * Puts a category under a main one ("" makes it a main category). Only two levels: a category with sub-categories
+ * can't go under another, and nothing goes under a sub-category. Returns true when it changed.
+ */
+function setCategoryParent(cfg, id, parent = "") {
+  const L = cfg.categories || [], c = L.find(x => x && x.id === id);
+  if (!c) return false;
+  if (!parent) { if (!c.parent) return false; delete c.parent; return true; }
+  const p = L.find(x => x && x.id === parent);
+  if (!p || p.id === id || p.parent || childCategories(cfg, id).length) return false;
+  if (c.parent === parent) return false;
+  c.parent = parent; return true;
+}
+/** Groups for Dorma's two divisions: which starter categories sit under Agency and which under Printing & Production. */
+const DIVISION_GROUPS = [
+  { id: "agency", label: { en: "Agency", ar: "الوكالة" }, kids: ["brand", "content", "digital", "events"] },
+  { id: "print-production", label: { en: "Printing & Production", ar: "الطباعة والإنتاج" }, kids: ["print", "signage", "gifts", "exhibitions"] }
+];
+/**
+ * Adds the two division categories (when missing) and puts the matching categories under them, unless a category
+ * already has a parent. Returns { added, moved, undo }.
+ */
+function groupByDivision(cfg) {
+  cfg.categories = Array.isArray(cfg.categories) ? cfg.categories : [];
+  const L = cfg.categories, added = [], moved = [];
+  DIVISION_GROUPS.forEach(g => {
+    let top = L.find(c => c && c.id === g.id);
+    if (!top) { top = { id: g.id, label: JSON.parse(JSON.stringify(g.label)) }; const at = L.findIndex(c => c && g.kids.includes(c.id)); L.splice(at < 0 ? L.length : at, 0, top); added.push(g.id);
+      if (isObj(cfg.catMoved)) delete cfg.catMoved[g.id]; }
+    g.kids.forEach(k => { const c = L.find(x => x && x.id === k); if (c && !c.parent && !childCategories(cfg, k).length && top.id !== k && !top.parent) { c.parent = top.id; moved.push(k); } });
+  });
+  // Keep each main category's sub-categories right after it, so the list reads like the menu
+  const order = []; topCategories(cfg).forEach(t => { order.push(t); childCategories(cfg, t.id).forEach(k => order.push(k)); });
+  const before = L.slice(); L.splice(0, L.length, ...order, ...before.filter(c => !order.includes(c)));
+  const undo = () => { moved.forEach(k => { const c = L.find(x => x && x.id === k); if (c) delete c.parent; });
+    L.splice(0, L.length, ...before.filter(c => !added.includes(c && c.id))); };
+  return { added, moved, undo };
 }
 
 /** Adds a category from a name (text or {en,ar}). Returns its new id, or "" when the name is empty or already used. */
@@ -87,11 +147,15 @@ function removeCategory(cfg, id, to = "") {
   const hadMoved = Object.prototype.hasOwnProperty.call(cfg.catMoved, id), prevMoved = cfg.catMoved[id];
   // Earlier removals that pointed here now point on to the new home, so old folders keep a home
   const chained = Object.keys(cfg.catMoved).filter(k => cfg.catMoved[k] === id);
+  const kids = childCategories(cfg, id); // its sub-categories become main categories (or move under the new home)
+  const toCat = to ? L.find(c => c && c.id === to) : null, newParent = toCat && !toCat.parent && toCat.id !== id ? toCat.id : "";
+  kids.forEach(c => { if (newParent && newParent !== c.id) c.parent = newParent; else delete c.parent; });
   refs.forEach(([o, k]) => { o[k] = to; });
   chained.forEach(k => { cfg.catMoved[k] = to; });
   L.splice(i, 1);
   cfg.catMoved[id] = to;
   const undo = () => {
+    kids.forEach(c => { c.parent = id; });
     refs.forEach(([o, k]) => { o[k] = id; });
     chained.forEach(k => { cfg.catMoved[k] = id; });
     if (hadMoved) cfg.catMoved[id] = prevMoved; else delete cfg.catMoved[id];
@@ -118,4 +182,5 @@ function shownCategories(cfg, keep = "") {
   return (cfg.categories || []).filter(c => c && (!c.hidden || c.id === keep));
 }
 
+export { topCategories, childCategories, catFamily, setCategoryParent, groupByDivision, DIVISION_GROUPS };
 export { catSlug, catRefs, catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, folderCategory, folderWanted, shownCategories, labelOf };
