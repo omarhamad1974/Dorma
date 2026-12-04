@@ -6,6 +6,7 @@
    Levels: "error" = something is broken for visitors, "warn" = worth fixing, "info" = good to know.
    Every issue has a stable id, so the editor can ignore it (cfg.health.ignore) and it stays ignored. */
 import { postLive } from './schedule';
+import { CONTACT_TYPES, contactStatus } from './contact';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
 import { resolvePlacement, brokenPlacements } from './blocks';
 
@@ -28,7 +29,7 @@ const CHECKS = [
   ["unused", "Unused library items"]
 ];
 const LEVELS = { error: "Broken", warn: "To fix", info: "Good to know" };
-const ACTION_TYPES = new Set(["modal", "page", "post", "doc", "slide", "url"]);
+const ACTION_TYPES = new Set(["modal", "page", "post", "doc", "slide", "url", "call", "whatsapp", "email"]);
 /* Visitor text keys checked for Arabic. Names, codes, prices and links are left alone. */
 const TEXT_KEYS = new Set(["title", "eyebrow", "lede", "text", "label", "detail", "excerpt", "body", "caption", "bullets", "quote", "role", "footer", "hint", "summary", "sub", "subtitle", "brief"]);
 const FIELD_NAME = { lede: "Short paragraph", text: "Text", title: "Title", eyebrow: "Eyebrow", body: "Text", excerpt: "Summary", detail: "Detail", caption: "Caption", bullets: "Bullet points", quote: "Quote", role: "Role", footer: "Footer", hint: "Note", summary: "Summary", sub: "Subtitle", subtitle: "Subtitle", brief: "Brief" };
@@ -71,6 +72,7 @@ function locate(cfg, path) {
     const m = rest[0].v || {}; words.push("Library: " + (P(m.label) || m.id)); go = { panel: "media", sel: m.id }; rest.splice(0, 1);
   } else if (k === "site") { words.push("Site and titles"); if (rest[0] && rest[0].k === "logos") go = { panel: "logo" }; }
   else if (k === "menu") words.push("Menu");
+  else if (k === "bottomBar") { words.push("Phone bottom menu"); go = { panel: "bottomBar" }; if (rest[0] && rest[0].k === "items" && rest[1]) { const it = rest[1].v || {}; words.push("Button: " + (P(it.label) || rest[1].k + 1)); hidden = hidden || !!it.hidden || !(cfg.bottomBar && cfg.bottomBar.show); rest.splice(0, 2); } }
   else if (k) words.push(pretty(k));
   rest.forEach(x => {
     if (typeof x.k === "number") { const n = itemName(x.v); if (n) words.push(n); if (x.v && x.v.hidden) hidden = true; }
@@ -86,7 +88,7 @@ function walk(v, path, fn) {
   else Object.keys(v).forEach(k => walk(v[k], [...path, { k, v: v[k] }], fn));
 }
 /* Only the parts of the settings visitors see (not the studio's own settings). */
-const SITE_PARTS = ["pages", "modals", "flows", "posts", "site", "menu", "blocks"];
+const SITE_PARTS = ["pages", "modals", "flows", "posts", "site", "menu", "blocks", "bottomBar"];
 
 /* ---------- the checks ---------- */
 function checkLinks(cfg, add) {
@@ -96,7 +98,7 @@ function checkLinks(cfg, add) {
   const secs = l => (l || []).map(s => resolvePlacement(cfg, s) || s); // a linked block's label is its placement's, else the block's
   const pageLabels = p => new Set(secs(p.sections).map(s => labelKey(s.anchor) || s.id));
   const modalLabels = m => new Set([...secs(m.sections).map(s => labelKey(s.anchor) || s.id), ...(m.type === 4 ? (m.services || []).map(s => labelKey(s.anchor || s.title)) : [])]);
-  SITE_PARTS.forEach(part => walk(cfg[part], [{ k: part, v: cfg[part] }], (o, path) => {
+  SITE_PARTS.filter(part => part !== "bottomBar" || (cfg.bottomBar && cfg.bottomBar.show)).forEach(part => walk(cfg[part], [{ k: part, v: cfg[part] }], (o, path) => {
     if (Array.isArray(o)) return;
     if (o.hidden && path.length > 1) return false; // hidden sections, slides and items are not shown
     if (typeof o.flowId === "string" && o.flowId && !flows.has(o.flowId)) {
@@ -109,6 +111,7 @@ function checkLinks(cfg, add) {
     const issue = (level, title, detail) => add({ id, check: "links", level, title, detail, ...at });
     if (o.type === "url") { if (!t) issue("warn", "“Open link” has no address", "Type the web address, or set the button to Nothing."); else if (!urlOk(t)) issue("warn", "This web address doesn't look right", t); return; }
     if (o.type === "slide") return;
+    if (CONTACT_TYPES.has(o.type)) { const [st, note] = contactStatus(o); if (st !== "ok") issue("warn", st === "empty" ? "“" + ({ call: "Call", whatsapp: "WhatsApp", email: "Send an email" })[o.type] + "” has no " + (o.type === "email" ? "address" : "number") : note, st === "empty" ? "Type it in, or set the button to Nothing." : t); return; }
     if (!t) { issue("warn", "No " + { page: "page", modal: "modal", post: "blog post", doc: "article" }[o.type] + " chosen", "The button does nothing until one is picked."); return; }
     if (o.type === "page") {
       const p = pages.get(t); if (!p) { issue("error", "Goes to a page that no longer exists", "Page “" + t + "”."); return; }

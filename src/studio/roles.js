@@ -42,7 +42,7 @@ export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(n
 export const PANEL_AREA = {
   outline: 'pages', connections: 'pages', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', wishlists: 'clients', shop: 'shop',
   import: 'pages', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', logo: 'design',
-  motion: 'design', site: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
+  motion: 'design', site: 'design', bottomBar: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social',
   health: 'care', seo: 'design', deliver: 'team', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
 };

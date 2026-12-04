@@ -35,6 +35,7 @@ export function scopeFor(panel, where = '') {
   const site = 'The whole site. Pages, sections and items set to their own custom value keep it.';
   switch (panel) {
     case 'style': case 'theme': case 'site': case 'motion': case 'logo': return site;
+    case 'bottomBar': return 'The bottom menu on phones (or the screens you chose), on every page except the ones you hide it on.';
     case 'pages': return where === 'section' ? 'Only this section, on this page.' : where === 'item' ? 'Only this item, in this section.' : 'Only this page.';
     case 'carousels': return where === 'slide' ? 'Only this slide.' : 'This carousel and all its slides (a slide set to its own value keeps it).';
     case 'flows': return 'This flow, everywhere it is used: sections, modals and under carousels.';
