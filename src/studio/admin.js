@@ -30,6 +30,7 @@ import { applyStudioLook, stepItem } from './studiolook';
 import './studiolook.css';
 import { applyStudioText, comfortTools, mountComfort, closePop, revealEl, pager, pageInfo, advOn, advSummary } from './comfort';
 import { aiButton, aiEnabled, panelAI, panelArchive, toText, fromText } from './ai';
+import { mountVoice } from './voice';
 import { DESCRIBE_KEYS } from './aitext';
 import { panelProposals } from './proposalpanel';
 import { panelClients } from './clientpanel';
@@ -108,6 +109,7 @@ let assetsApi=null;
 let LP=null; // the floating live preview (livepreview.js)
 let CF=null; // reading comfort: folding groups, Find, text size (comfort.js)
 let PE=null; // Edit on page: the side panel for what was tapped in the live preview (pageedit.js)
+let VC=null; // voice control: dictation mics and spoken commands (voice.js)
 let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What changed (phonenav.js)
 
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
@@ -177,6 +179,9 @@ async function renderAdmin(){
     preview:()=>LP&&LP.pick(),badges:()=>Badges,
     toggleMode:()=>setStudioMode(studioMode()==="light"?"dark":"light"),modeLabel:()=>studioMode()==="light"?"Dark studio":"Light studio",
     signOut:Store.mode==="db"?async()=>{ await signOut(); route(); }:null});
+  if (VC) VC.stop();
+  VC=mountVoice($(".adm"),{openPanel,admin:Admin,wf:()=>WF,lp:()=>LP,undo:()=>stepHistory(-1),redo:()=>stepHistory(1),preview:previewDraft,toast,panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),
+    publish:async()=>{ if (cantPublish().length){ await askApproval(""); return; } if (await publishDraft()) toast("Published. Visitors now see this version."); updateTop(); }});
   Store.listeners=[updateTop,()=>LP&&LP.changed()];
   Admin.openLive=()=>{ if (!LP) return; if (!LP.isOpen()) LP.toggle(); else LP.panelChanged(); }; // Blocks → Preview
   openPanel(Admin.panel);

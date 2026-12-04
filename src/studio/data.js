@@ -57,6 +57,8 @@ const STARTER = {
     ],
     /* reference websites the AI reads for facts and focus: [{ url, note, on }] (on = used by default) */
     refs: [],
+    /* Voice control (voice.js): dictation mics and spoken commands; see voicemodel.js VOICE_DEFAULTS */
+    voice: { enabled: true, commands: true, confirm: "changes", speak: false, arabic: "ar-AE", english: "en-US" },
   },
   /* Content → Proposals → Templates and signature: brief templates with [placeholders], default sender and company. */
   proposalKit: kitDefaults(),

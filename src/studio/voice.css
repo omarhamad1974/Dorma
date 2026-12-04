@@ -1,0 +1,72 @@
+/* ================= STUDIO › VOICE CONTROL (voice.js) ================= */
+.vc-dict svg,.vc-fab svg,.vc-big svg,.vc-i svg,.vc-card-btn svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* the mic in the corner of the text box being typed in */
+.vc-room{padding-inline-end:36px !important}
+.vc-dict{position:fixed;z-index:9300;display:none;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--faint));
+  background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--accent);cursor:pointer;opacity:.85}
+.vc-dict.on{display:grid}
+.vc-dict svg{width:15px;height:15px}
+.vc-dict:hover,.vc-dict:focus-visible{opacity:1;box-shadow:0 0 14px -4px var(--accent)}
+.vc-dict.live{background:#d93a4a;border-color:#d93a4a;color:#fff;opacity:1;animation:vc-pulse 1.4s ease-out infinite}
+.vc-heard{position:fixed;z-index:9300;display:none;padding:5px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--faint);color:var(--muted);font-size:.82rem;line-height:1.4;
+  box-shadow:0 10px 30px -10px rgba(0,0,0,.6);pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vc-heard.on{display:block}
+@keyframes vc-pulse{0%{box-shadow:0 0 0 0 rgba(217,58,74,.55)}100%{box-shadow:0 0 0 12px rgba(217,58,74,0)}}
+
+/* the Voice button, bottom left */
+.adm{--vc-left:calc(clamp(208px,13rem,34vw) + 18px)}
+.vc-fab{position:fixed;left:var(--vc-left);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:56;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;
+  border-radius:100px;border:1px solid color-mix(in srgb,var(--accent) 50%,var(--faint));background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--fg);font:inherit;font-size:.88rem;cursor:pointer;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 14px 34px -14px rgba(0,0,0,.7),0 0 18px -8px var(--accent)}
+.vc-fab svg{width:18px;height:18px;color:var(--accent)}
+.vc-fab:hover,.vc-fab.on{background:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+.vc-fab[hidden]{display:none}
+
+/* the Voice panel */
+.vc-bar{position:fixed;left:var(--vc-left);bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:57;width:min(380px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;
+  display:flex;flex-direction:column;gap:10px;padding:12px 14px 14px;border-radius:14px;border:1px solid var(--faint);background:var(--panel);color:var(--fg);box-shadow:0 24px 70px -18px rgba(0,0,0,.75)}
+.vc-bar[hidden]{display:none}
+.vc-head{display:flex;align-items:center;gap:8px}
+.vc-head b{flex:1;font-size:.95rem}
+.vc-langs{display:inline-flex;border:1px solid var(--faint);border-radius:100px;overflow:hidden}
+.vc-lang{min-width:36px;height:28px;padding:0 10px;border:0;background:none;color:var(--muted);font:inherit;font-size:.82rem;cursor:pointer}
+.vc-lang.on{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--fg);font-weight:600}
+.vc-i,.vc-x{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid transparent;background:none;color:var(--muted);font-size:1.3rem;line-height:1;cursor:pointer}
+.vc-i svg{width:18px;height:18px}
+.vc-i.on,.vc-i:hover,.vc-x:hover{color:var(--fg);border-color:var(--faint)}
+.vc-main{display:flex;align-items:center;gap:12px}
+.vc-big{flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 55%,var(--faint));background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);cursor:pointer}
+.vc-big svg{width:24px;height:24px}
+.vc-big.live{background:#d93a4a;border-color:#d93a4a;color:#fff;animation:vc-pulse 1.4s ease-out infinite}
+.vc-main-t{min-width:0;display:flex;flex-direction:column;gap:2px}
+.vc-state{font-size:.8rem;color:var(--muted)}
+.vc-said{margin:0;font-size:.95rem;line-height:1.4;overflow-wrap:anywhere}
+.vc-say{margin:0;padding:8px 10px;border-radius:10px;background:var(--glass);font-size:.9rem;line-height:1.45}
+.vc-err{margin:0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#d93a4a 14%,transparent);color:var(--fg);font-size:.86rem;line-height:1.45}
+.vc-steps{margin:0;padding:0 0 0 22px;display:flex;flex-direction:column;gap:5px;font-size:.88rem;line-height:1.4}
+.vc-steps li{overflow-wrap:anywhere}
+.vc-steps li.move{color:var(--muted)}
+.vc-steps li.pub{font-weight:600}
+.vc-steps li.pub::marker{color:var(--warn)}
+.vc-btns{display:flex;flex-wrap:wrap;gap:8px}
+.vc-pub{background:var(--warn) !important;border-color:var(--warn) !important;color:#151a26 !important}
+.vc-note{margin:0;font-size:.78rem;color:var(--muted);line-height:1.45}
+.vc-type{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--faint);background:var(--field-bg,var(--glass));color:var(--fg);font:inherit;font-size:.88rem}
+.vc-help{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;border:1px solid var(--faint);font-size:.84rem;line-height:1.45}
+.vc-help p{margin:0;display:flex;flex-direction:column;gap:1px}
+.vc-help b{font-size:.8rem;color:var(--accent)}
+
+/* Content → AI writing → Voice control */
+.vc-support{margin:0;display:flex;align-items:center;gap:8px;font-size:.86rem}
+.vc-support i{width:9px;height:9px;border-radius:50%;background:#3fbf7f;flex:none}
+.vc-support.no i{background:var(--warn)}
+.ai-btns .btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-right:6px;vertical-align:-3px}
+
+@media (max-width:900px){
+  .adm{--vc-left:max(16px,env(safe-area-inset-left,0px))}
+  .vc-fab{bottom:calc(var(--wf-dock,0px) + 12px + env(safe-area-inset-bottom,0px));height:42px;padding:0 12px}
+  .vc-fab span{display:none}
+  .vc-bar{bottom:calc(var(--wf-dock,0px) + 62px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--wf-dock,0px) - 120px)}
+}
+@media (prefers-reduced-motion:reduce){.vc-dict.live,.vc-big.live{animation:none}}
