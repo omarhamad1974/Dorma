@@ -6,6 +6,7 @@ import { isMediaUrl } from './store';
 import { linkOk, embedUrl, embedPoster, mediaSeo } from './libtools';
 import { LIBRARY_BASE } from '../config';
 import { goSection } from './jump';
+import { contactHref } from './contact';
 
 /* ================= CORE HELPERS ================= */
 const $ = (s,el=document)=>el.querySelector(s);
@@ -57,8 +58,8 @@ const ARROW_SVG = '<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg
 const svgEl = markup => { const t=document.createElement("template"); t.innerHTML=markup; return t.content.firstElementChild; };
 
 /* ---------- SVG sanitizer: only shapes and presentation attributes survive ---------- */
-const SVG_TAGS = new Set(["svg","g","path","circle","ellipse","rect","line","polyline","polygon","defs","lineargradient","radialgradient","stop","title"]);
-const SVG_ATTRS = new Set(["viewbox","d","cx","cy","r","rx","ry","x","y","x1","y1","x2","y2","width","height","points","fill","stroke","stroke-width","stroke-linecap","stroke-linejoin","stroke-dasharray","transform","opacity","fill-opacity","stroke-opacity","offset","stop-color","stop-opacity","id","gradientunits","gradienttransform","fill-rule","clip-rule","xmlns"]);
+const SVG_TAGS = new Set(["svg","g","path","circle","ellipse","rect","line","polyline","polygon","defs","lineargradient","radialgradient","stop","title","clippath","mask"]);
+const SVG_ATTRS = new Set(["viewbox","d","cx","cy","r","rx","ry","x","y","x1","y1","x2","y2","width","height","points","fill","stroke","stroke-width","stroke-linecap","stroke-linejoin","stroke-dasharray","transform","opacity","fill-opacity","stroke-opacity","offset","stop-color","stop-opacity","id","gradientunits","gradienttransform","fill-rule","clip-rule","xmlns","clip-path","mask","clippathunits","maskunits","display","vector-effect"]);
 function sanitizeSvg(src){
   if (!src || typeof src!=="string") return "";
   let doc; try { doc=new DOMParser().parseFromString(src.trim(),"image/svg+xml"); } catch(e){ return ""; }
@@ -518,6 +519,11 @@ function runAction(cfg,action,ctx={}){
   else if (action.type==="post"){ const p=(cfg.posts||[]).find(x=>x.id===action.target); if (!p) return; const to="post/"+encodeURIComponent(p.slug||p.id); if (cfg.__proposal&&Site.forOpen) Site.forOpen(to); else location.hash=to; }
   else if (action.type==="doc"){ const m=mediaItem(cfg,action.target); const u=m?(/^https:\/\//i.test(m.link||"")?m.link:mediaUrl(m)):""; if (u){ const a=h("a",{href:u,target:"_blank",rel:"noopener"}); document.body.append(a); a.click(); a.remove(); } }
   else if (action.type==="url"){ const u=String(action.target||""); if (/^https:\/\//i.test(u)){ const a=h("a",{href:u,target:"_blank",rel:"noopener"}); document.body.append(a); a.click(); a.remove(); } }
+  /* Call, WhatsApp, email (contact.js); the site menu and back to the top (used most by the phone bottom menu) */
+  else if (action.type==="call"||action.type==="email"){ const u=contactHref(action); if (u) location.href=u; }
+  else if (action.type==="whatsapp"){ const u=contactHref(action); if (u){ const a=h("a",{href:u,target:"_blank",rel:"noopener"}); document.body.append(a); a.click(); a.remove(); } }
+  else if (action.type==="menu") dispatchEvent(new CustomEvent("dorma:menu"));
+  else if (action.type==="top") scrollTo({top:0,behavior:reduce?"auto":"smooth"});
 }
 function buttonEl(cfg,btn,cls="more"){
   if (!btn || !btn.label) return null;

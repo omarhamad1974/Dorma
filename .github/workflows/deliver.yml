@@ -1,0 +1,138 @@
+name: Deliver to client hosting
+
+# The "Basic build" for a client's own hosting: the same site, the same repository and the same Supabase database,
+# built for the client's web address. Started from the studio (Site care → Client hosting → Build) through the
+# "deliver" edge function, or by hand here with "Run workflow".
+#
+#   1. npm run build, then the static pages (scripts/prerender.mjs) with the client's address in every canonical
+#      link, share link, the sitemap and robots.txt.
+#   2. The result is saved as dorma-site-<target>.zip on the GitHub release "deliver-<target>" (replaced each time),
+#      so the studio can offer a download link.
+#   3. Optional upload to the client's hosting by FTP, FTPS or SFTP. The login is the encrypted secret DELIVER_<TARGET>
+#      (JSON: method, host, port, user, password, dir, verify), saved from the studio; it never appears in the logs.
+#      Files on the server are added or replaced; "clean" also removes files inside that folder the site no longer has.
+#
+# The live GitHub Pages site is not touched. The "Final build" (a Supabase database of the client's own) is a later step.
+run-name: Deliver ${{ inputs.target }} → ${{ inputs.site_url }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Client id (lower-case letters, digits, dashes), as in the studio'
+        required: true
+      site_url:
+        description: "The client's web address, e.g. https://www.client.com/"
+        required: true
+      upload:
+        description: 'zip = build the ZIP only; ftp / ftps / sftp = also upload it with the saved login'
+        required: true
+        default: zip
+        type: choice
+        options: [zip, ftp, ftps, sftp]
+      clean:
+        description: 'Also remove files in the server folder that the site no longer has'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # the release that holds the ZIP
+
+concurrency:
+  group: deliver-${{ inputs.target }}
+  cancel-in-progress: false
+
+env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://uhytsroauemdkuanwdoh.supabase.co' }}
+  SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || 'sb_publishable_16UMrxNPt2ZofQxJ0Z-zvw_7pdzdwWs' }}
+  TARGET: ${{ inputs.target }}
+  CLIENT_URL: ${{ inputs.site_url }}
+  UPLOAD: ${{ inputs.upload }}
+
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the inputs
+        run: |
+          [[ "$TARGET" =~ ^[a-z][a-z0-9-]{1,29}$ ]] || { echo "::error::The client id may use lower-case letters, digits and dashes only."; exit 1; }
+          [[ "$CLIENT_URL" =~ ^https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]+)?(/[A-Za-z0-9._~%/-]*)?$ ]] || { echo "::error::The address must look like https://www.client.com/"; exit 1; }
+          url="${CLIENT_URL%/}/"
+          echo "CLIENT_URL=$url" >> "$GITHUB_ENV"
+          echo "Building for $url"
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      - name: Static pages for the client's address
+        id: prerender
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npx vite-node scripts/prerender.mjs
+        env:
+          PRERENDER_SITE_URL: ${{ env.CLIENT_URL }}
+      - name: Report static pages
+        if: steps.prerender.outcome != 'success'
+        run: |
+          echo "::warning::The static pages were not built this time. The client's site still works (content loads from Supabase), but search engines see less. Build again later."
+          echo "Static pages were not built this time: the site works, search engines see less. Build again later." >> "$GITHUB_STEP_SUMMARY"
+      - name: Make the ZIP
+        run: |
+          echo "{\"target\":\"$TARGET\",\"site_url\":\"$CLIENT_URL\",\"built_at\":\"$(date -u +%FT%TZ)\",\"commit\":\"$GITHUB_SHA\"}" > dist/delivery.json
+          (cd dist && zip -qr "../dorma-site-$TARGET.zip" .)
+          ls -lh "dorma-site-$TARGET.zip"
+      - name: Save the ZIP on the release deliver-${{ inputs.target }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="deliver-$TARGET"
+          gh release delete "$tag" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$tag" "dorma-site-$TARGET.zip" --target "$GITHUB_SHA" --prerelease \
+            --title "Client hosting: $TARGET" \
+            --notes "Built for $CLIENT_URL on $(date -u '+%d %b %Y %H:%M') UTC from the published site. Unzip into the web folder of the client's hosting (often public_html). Made by Site care → Client hosting in the Dorma studio."
+          echo "### ZIP ready" >> "$GITHUB_STEP_SUMMARY"
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/dorma-site-$TARGET.zip" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload to the client's hosting
+        if: inputs.upload != 'zip'
+        env:
+          LOGIN: ${{ secrets[format('DELIVER_{0}', inputs.target)] }}
+          CLEAN: ${{ inputs.clean }}
+        run: |
+          if [ -z "$LOGIN" ]; then echo "::error::No upload login is saved for $TARGET. Save it in the studio: Site care → Client hosting → Upload login."; exit 1; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp >/dev/null
+          host=$(jq -r '.host // ""' <<<"$LOGIN"); user=$(jq -r '.user // ""' <<<"$LOGIN"); pass=$(jq -r '.password // ""' <<<"$LOGIN")
+          port=$(jq -r '.port // 0' <<<"$LOGIN"); dir=$(jq -r '.dir // "."' <<<"$LOGIN"); verify=$(jq -r '.verify // true' <<<"$LOGIN")
+          echo "::add-mask::$pass"
+          [[ "$host" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::The saved server name is not valid."; exit 1; }
+          [[ "$user" =~ ^[A-Za-z0-9_.@+=-]+$ ]] || { echo "::error::The saved user name is not valid."; exit 1; }
+          [[ "$port" =~ ^[0-9]+$ ]] || port=0
+          [[ "$dir" =~ ^[A-Za-z0-9_.@+\ /-]*$ && "$dir" != *..* ]] || { echo "::error::The saved folder is not valid."; exit 1; }
+          case "$UPLOAD" in
+            sftp) proto=sftp; [ "$port" = 0 ] && port=22 ;;
+            *)    proto=ftp;  [ "$port" = 0 ] && port=21 ;;
+          esac
+          {
+            echo "set net:max-retries 3; set net:timeout 30; set net:reconnect-interval-base 5"
+            echo "set ftp:passive-mode true; set sftp:auto-confirm yes"
+            if [ "$UPLOAD" = ftps ]; then echo "set ftp:ssl-force true; set ftp:ssl-protect-data true"; else echo "set ftp:ssl-allow no"; fi
+            [ "$verify" = false ] && echo "set ssl:verify-certificate no"
+            echo "open --env-password -u \"$user\" -p $port $proto://$host"
+            echo "mkdir -pf \"$dir\""
+            echo "mirror -R --parallel=4 --no-perms --exclude-glob .git* $( [ "$CLEAN" = true ] && echo --delete ) dist \"$dir\""
+            echo "bye"
+          } > /tmp/upload.lftp
+          export LFTP_PASSWORD="$pass"
+          lftp -f /tmp/upload.lftp
+          echo "### Uploaded to $UPLOAD://$host/$dir" >> "$GITHUB_STEP_SUMMARY"
+          echo "Open $CLIENT_URL to check it." >> "$GITHUB_STEP_SUMMARY"

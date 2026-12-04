@@ -35,6 +35,7 @@ export function scopeFor(panel, where = '') {
   const site = 'The whole site. Pages, sections and items set to their own custom value keep it.';
   switch (panel) {
     case 'style': case 'theme': case 'site': case 'motion': case 'logo': return site;
+    case 'bottomBar': return 'The bottom menu on phones (or the screens you chose), on every page except the ones you hide it on.';
     case 'pages': return where === 'section' ? 'Only this section, on this page.' : where === 'item' ? 'Only this item, in this section.' : 'Only this page.';
     case 'carousels': return where === 'slide' ? 'Only this slide.' : 'This carousel and all its slides (a slide set to its own value keeps it).';
     case 'flows': return 'This flow, everywhere it is used: sections, modals and under carousels.';
@@ -44,6 +45,7 @@ export function scopeFor(panel, where = '') {
     case 'shop': return 'The shop items and shop sections on the site.';
     case 'media': case 'missing': case 'stock': case 'icons': return 'This Library item, everywhere it is used on the site.';
     case 'seo': return 'How the site shows in search engines and in link previews when shared.';
+    case 'deliver': return 'Copies of the site for client hosting. This site does not change.';
     case 'proposals': case 'clients': case 'wishlists': return 'Only this presentation or client. The public site does not change.';
     case 'social': case 'socialCal': case 'socialSet': case 'socialVideo': case 'socialImage': case 'socialSaved': return 'Your social posts only. The website does not change.';
     case 'team': case 'roles': return 'Who can do what in the studio. The site does not change.';

@@ -5,6 +5,7 @@ import { setSectionBlanks } from './blocks';
 import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
 import { BANNER_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
+import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 /* ================= STARTER TEMPLATE =================
@@ -125,6 +126,8 @@ const STARTER = {
     { id:"m-city-2", label:"Placeholder · City detail", kind:"scene", category:"backgrounds", scene:"city", fx:.75, fy:.6, zoom:1.6 },
     { id:"m-ocean-2", label:"Placeholder · Ocean motion", kind:"scene", category:"backgrounds", scene:"ocean", fx:.55, fy:.62, zoom:1.7, animate:true }
   ],
+  /* Design → Phone bottom menu (bottombar.js): off until turned on; starts with Home, Call, Quote, WhatsApp, Menu */
+  bottomBar: { ...BAR_DEFAULTS, items: BAR_STARTERS[0][2]("home").map((x,i)=>({ id:"bb-"+(i+1), ...x })) },
   icons: [
     { id:"i-idea", label:"Idea", svg:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>' },
     { id:"i-camera", label:"Camera", svg:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>' },
@@ -148,7 +151,8 @@ const STARTER = {
     { id:"i-megaphone", label:"Marketing", svg:'<svg viewBox="0 0 24 24"><path d="M3 10v4h3l8 5V5L6 10z"/><path d="M6 14l1.5 5h3L9 15.5"/><path d="M18 9a4 4 0 0 1 0 6"/></svg>' },
     { id:"i-calendar", label:"Events", svg:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9.5 15 2 2 3.5-3.5"/></svg>' },
     { id:"i-rollup", label:"Roll-up stand", svg:'<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="15" rx="1"/><path d="M10 7h4M10 10h4M5 21h14M12 18v3"/></svg>' },
-    { id:"i-factory", label:"Production", svg:'<svg viewBox="0 0 24 24"><path d="M3 20V10l5 3V10l5 3V10l5 3V4h3v16z"/><path d="M7 17h2M12 17h2"/></svg>' }
+    { id:"i-factory", label:"Production", svg:'<svg viewBox="0 0 24 24"><path d="M3 20V10l5 3V10l5 3V10l5 3V4h3v16z"/><path d="M7 17h2M12 17h2"/></svg>' },
+    ...BAR_ICONS.map(x=>({...x}))
   ],
   flows: FLOWS,
   modals: MODALS,
@@ -241,7 +245,7 @@ const OPT = {
   libKinds: [["","All"],["image","Images"],["video","Videos"],["audio","Music"],["article","Articles"],["pdf","PDFs"],["scene","Scenes"]],
   kinds: [["button","Button"],["text","Text (optional icon before it)"],["icon","Icon only"],["note","Animated note (icon and handwriting)"],["svg","Custom SVG"]],
   sizes: [["s","Small"],["m","Medium"],["l","Large"]],
-  actions: [["none","Nothing"],["modal","Open modal"],["page","Go to page"],["post","Open blog post"],["doc","Open library article"],["slide","Go to slide"],["url","Open link"]],
+  actions: [["none","Nothing"],["modal","Open modal"],["page","Go to page"],["post","Open blog post"],["doc","Open library article"],["slide","Go to slide"],["url","Open link"],["call","Call a phone number"],["whatsapp","WhatsApp chat"],["email","Send an email"],["menu","Open the site menu"],["top","Back to the top"]],
   layouts: [["cinematic","Cinematic"],["index","Index"],["console","Console (side menu)"]],
   heights: [["full","Full screen"],["tall","Tall"],["compact","Compact"]],
   statStyles: [["band","Band"],["hud","HUD tiles"],["meters","Meters"]],
@@ -456,6 +460,7 @@ function normalize(c){
   (out.flows||[]).forEach(f=>migrateFlow(f,out.motion.flow));
   migrateContent(out,c);
   /* Service icons added after the first saves (Digital Marketing, Events, Event accessories, Production): older saves get them too. */
+  if (Array.isArray(out.icons)&&c.bottomBar==null) BAR_ICONS.forEach(x=>{ if (!out.icons.some(i=>i&&i.id===x.id)) out.icons.push({...x}); }); // phone bottom menu icons (bottombar.js)
   ["i-megaphone","i-calendar","i-rollup","i-factory"].forEach(id=>{ if (Array.isArray(out.icons)&&!out.icons.some(x=>x&&x.id===id)){ const x=STARTER.icons.find(i=>i.id===id); if (x) out.icons.push({...x}); } });
   migrateMedia(out);
   migrateLogos(out,c);

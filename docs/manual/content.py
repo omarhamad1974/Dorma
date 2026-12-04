@@ -70,7 +70,7 @@ table([
   ["Content", "Pages, Carousels, Blog, Import, AI writing, AI glossary, AI archive"],
   ["Clients", "Clients and leads, Presentations"],
   ["Inbox", "Messages, Form settings"],
-  ["Design", "Global style, Colours and type, Logo, Animation, Site and titles"],
+  ["Design", "Global style, Colours and type, Logo, Animation, Site and titles, Phone bottom menu"],
   ["Blocks, flows and modals", "Blocks, Flows, Modals, Icons"],
   ["Library", "Library, Missing images, Find photos"],
   ["Social", "Create posts, Calendar, Video maker, Post pictures, Saved, Social settings"],
@@ -739,6 +739,15 @@ sec("Icons")
 where("Blocks, flows and modals → Icons")
 fig("17-icons", "The icon set.", ["<b>New icon</b>: paste SVG code."])
 p("Icons are used in flows, buttons, titles and text items. Paste any SVG code; scripts, links and styles are removed automatically. Icons draw in the current text colour.")
+sub("Adding icons and SVG files")
+bullets([
+  "<b>Upload SVG files</b>: choose or drop one or many files. A file holding many icons (a sprite) becomes one icon per part. Names come from the file names. You can also paste SVG code.",
+  "<b>Free icon sets</b>: search in English, tick the sets (Lucide, Tabler, Phosphor, Material Design, Material Symbols, Remix, Simple Icons for brand logos), tap the icons, then <b>Add</b>. They are copied into the site. All are open licences (ISC, MIT, Apache 2.0, CC0), free on a business website.",
+  "<b>Colours</b>: <b>Use the site's icon colour</b> (recommended) or <b>Keep the original colours</b> (logos).",
+  "<b>Group</b>: Contact, Brands… Uploads go to <b>Uploaded</b>, free icons to their set's name.",
+  "Every SVG is cleaned: scripts, links, events, pictures and text removed, styles turned into plain colours, ids made unique, size removed. Files that are not SVG, have no shapes or are over 150 KB are refused with the reason.",
+  "Under every icon picker: <b>Find an icon</b> (when there are more than 24) and <b>＋ More icons</b>, which opens the same upload and search; the first icon added is picked.",
+])
 
 # ------------------------------------------------------------------ 6 BLOG IMPORT
 ch("Blog and Import", "Writing posts, and bringing lots of content in at once from a file.")
@@ -966,6 +975,18 @@ bullets([
   "<b>Forms and enquiries</b>: where messages go, the thank-you message and Dorma's email (same as Inbox → Form settings).",
   "<b>Languages and numbering</b>, the page <b>Loader</b> (Reveal, Draw (needs an SVG logo) or Pulse), <b>Page titles</b>, and copying or pasting all settings as text.",
 ])
+
+sec("Phone bottom menu")
+where("Design → Phone bottom menu")
+p("Buttons that stay at the bottom of the screen while visitors scroll, like an app. Off until you switch it on.")
+bullets([
+  "<b>Show it</b>: on or off, <b>Screens</b> (phones, phones and tablets, every screen), hide the header's menu button where the bar shows (when the bar has a Menu button), pages without the bar, and (Advanced) client presentations.",
+  "<b>Phone preview</b> beside it, in English or Arabic, with anything left to fix.",
+  "<b>Buttons</b> (up to 6, 4 or 5 read best): words in English and Arabic, icon, <b>What it does</b>, <b>Make this button stand out</b>, own colour. <b>Start from</b> gives a ready set.",
+  "<b>What it does</b>: any action, plus <b>Call a phone number</b>, <b>WhatsApp chat</b> (optional message), <b>Send an email</b> (optional subject), <b>Open the site menu</b> and <b>Back to the top</b>. These work on every button on the site.",
+  "<b>Look</b>: shape (bar, floating strip, pill), words or icons only, colours, the standing-out button (raised circle or filled, glow), sizes; Advanced: line, blur, shadow, how it arrives, slide away while scrolling down.",
+])
+tip("The page keeps room under the footer for the bar, and the wish list button moves above it. Health check and Connections include its buttons while it is on.")
 
 # ------------------------------------------------------------------ 8 ARABIC
 ch("Arabic and English", "Running the site in English, Arabic or both.")

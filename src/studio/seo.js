@@ -44,6 +44,13 @@ export function siteUrl(cfg) {
   if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
   return u.replace(/[?#].*$/, '').replace(/\/?$/, '/');
 }
+/** A copy of the settings with another site address (client hosting builds); the same object when url is empty. */
+export function withSiteUrl(cfg, url) {
+  if (!String(url || '').trim()) return cfg;
+  const site = { ...(cfg && cfg.site) };
+  site.seo = { ...((cfg && cfg.site && cfg.site.seo) || {}), siteUrl: String(url).trim() };
+  return { ...cfg, site };
+}
 export function siteLangs(cfg) { const l = cfg && cfg.site && cfg.site.languages; return l === 'ar' ? ['ar'] : l === 'both' ? ['en', 'ar'] : ['en']; }
 export function defaultLang(cfg) { const ls = siteLangs(cfg), d = cfg && cfg.site && cfg.site.defaultLang; return ls.includes(d) ? d : ls[0]; }
 

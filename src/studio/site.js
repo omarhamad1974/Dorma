@@ -23,6 +23,7 @@ import { crumbTrail } from './crumbs';
 import { crumbsNav } from './crumbsite';
 import { bannerHeight, isLight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
+import { bottomBar } from './bottombarsite';
 
 /* ================= SITE RENDERER ================= */
 const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
@@ -76,6 +77,7 @@ function renderSite(cfg,pageId){
   if (crumbs) main.classList.add("has-crumbs");
   const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
   app.append(main, h("footer",{class:"wrap site-foot"},footLogo,h("span",{class:"mono",text:cfg.site.footer||""}),h("span",{class:"mono",html:`<b>${esc(page.title||"")}</b>`})));
+  bottomBar(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Phone bottom menu (bottombarsite.js)
   if (Site.preview) app.append(studioPill(cfg));
   if (cfg.__proposal && Site.forDecorate) Site.forDecorate(cfg,app,page); // client proposal: header band and footer link (proposalsite.js)
   requestAnimationFrame(()=>afterRender(cfg,page));
@@ -126,7 +128,7 @@ function wireMenu(cfg,head,ov,btn){
     btn.focus({preventScroll:true}); };
   btn.addEventListener("click",()=>ov.hidden?open():close());
   ov.addEventListener("keydown",e=>{ if (e.key==="Escape") close(); if (e.key==="Tab"){ const f=$$("a,button",ov); const a=f[0], z=f[f.length-1]; if (e.shiftKey&&document.activeElement===a){ e.preventDefault(); z.focus(); } else if (!e.shiftKey&&document.activeElement===z){ e.preventDefault(); a.focus(); } } });
-  Site.closeMenu=close;
+  Site.closeMenu=close; Site.openMenu=open;
   Site.disposers.push(()=>{ close(true); document.documentElement.classList.remove("menu-open"); });
 }
 const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
