@@ -10,7 +10,7 @@
 import './shop.css';
 import { gsap } from 'gsap';
 import { $, $$, h, esc, richText, LANG, reduce, mediaBox, mediaItem, mediaNode, eyebrowEl, emphasize, renderProse, plain, ARROW_SVG } from './core';
-import { wishGet, wishSave, wishSend } from './store';
+import { Store, wishGet, wishSave, wishSend } from './store';
 import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, MAX_QTY } from './shop';
 import { youtubeId, embedUrl, thumbUrl } from './video';
 
@@ -48,7 +48,8 @@ const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.
 const X_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>';
 
 /* ================= THE WISH LIST (this browser, plus the database for signed-in clients) ================= */
-const KEY = 'dorma.wish';
+// one list per site: other sites share Dorma's address (…/site/<id>/), so their lists must not mix
+const KEY = 'dorma.wish' + (Store.siteId ? ':' + Store.siteId : '');
 const WL = { lines: [], note: '', sent: [], synced: false, timer: 0, listeners: new Set(), cfg: null };
 function readLocal() { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && Array.isArray(v.lines) ? v : null; } catch { return null; } }
 function writeLocal() { try { localStorage.setItem(KEY, JSON.stringify({ lines: WL.lines, note: WL.note, at: Date.now() })); } catch { /* blocked: this visit only */ } }

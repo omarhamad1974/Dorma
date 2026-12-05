@@ -1,4 +1,4 @@
--- Wish lists (0013): run after clients.sql's setup lines, or on its own after the migrations and stub.sql.
+-- Wish lists (0013, other sites 0018): run after clients.sql's setup lines, or on its own after the migrations and stub.sql.
 \set ON_ERROR_STOP 0
 insert into auth.users values ('00000000-0000-0000-0000-000000000001','omar@x.com'),('00000000-0000-0000-0000-000000000002','lib@x.com') on conflict do nothing;
 insert into public.editors (user_id, role) values ('00000000-0000-0000-0000-000000000001','owner'),('00000000-0000-0000-0000-000000000002','library') on conflict do nothing;
@@ -32,3 +32,14 @@ select 'owner sees', status, name, email, client_id is not null as linked, jsonb
 update public.wishlists set status = 'seen' where name = 'Sam';
 select 'items locked'; update public.wishlists set items = '[]';
 select 'badges', public.studio_badges();
+
+-- Other sites (0018): a list sent from ?site=<id> is checked against that site's own published products
+reset role;
+insert into public.sites (id, name, draft, live) values ('other', 'Other', '{}', '{"products":[{"id":"o-1","title":{"en":"Cable"}},{"id":"p-a","title":{"en":"Other mug"}}]}') on conflict (id) do update set live = excluded.live;
+insert into public.sites (id, name, draft) values ('unpub', 'Unpublished', '{}') on conflict (id) do nothing;
+select 'site lines', public.wishlist_lines('[{"id":"o-1","qty":2},{"id":"p-b"}]', 'other');
+set role anon; select set_config('test.uid','',false);
+select 'site send', public.wishlist_send('{"name":"Sid","email":"sid@b.co","site":"other","items":[{"id":"o-1","qty":4}],"elapsed":9000}')::jsonb;
+select 'site not published', public.wishlist_send('{"name":"Sid","email":"sid2@b.co","site":"unpub","items":[{"id":"o-1","qty":4}],"elapsed":9000}')::jsonb->>'code';
+select 'dorma still', public.wishlist_send('{"name":"Dee","email":"dee@b.co","items":[{"id":"o-1"},{"id":"p-b"}],"elapsed":9000}')::jsonb;
+reset role; select 'site saved', site, items->0->>'title' from public.wishlists where email in ('sid@b.co','dee@b.co') order by email;
