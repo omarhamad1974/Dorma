@@ -34,7 +34,22 @@ export const REPO_BRANCH = 'main';
  */
 export function siteParam(): string {
   try {
-    const v = new URLSearchParams(location.search).get('site') || '';
+    // A site's own address (<Dorma address>/site/<id>/, made by scripts/sites.mjs) names it in its index.html.
+    const own = (globalThis as { __DORMA_SITE__?: unknown }).__DORMA_SITE__;
+    const v = (typeof own === 'string' && own) || new URLSearchParams(location.search).get('site') || '';
     return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v) && !['dorma', 'live', 'draft', 'admin'].includes(v) ? v : '';
   } catch { return ''; }
+}
+
+/** True on a site's own address (<Dorma address>/site/<id>/), false at the Dorma address (with or without ?site=)
+ *  and on a client's own domain (Client hosting with a chosen site), where the site sits at the root. */
+export const ownAddress = (): boolean => {
+  const own = (globalThis as { __DORMA_SITE__?: unknown }).__DORMA_SITE__;
+  try { return typeof own === 'string' && !!own && location.pathname.includes('/site/' + own + '/'); } catch { return false; }
+};
+/** The Dorma address (the root of the GitHub Pages site), from here. */
+export function rootUrl(): string {
+  try {
+    const u = new URL(ownAddress() ? '../../' : './', location.href); u.search = ''; u.hash = ''; return u.href;
+  } catch { return './'; }
 }

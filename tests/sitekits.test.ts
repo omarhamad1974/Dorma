@@ -5,6 +5,7 @@ import { brokenPlacements } from '../src/studio/blocks';
 import {
   BUILTIN_KITS, SITE_TYPES, kitById, kitSlots, siteIdFrom, siteIdOk, siteAddress, guessSlots, categoryCount, buildFromKit, buildFromCopy, kitFromSite,
   placeholders, placeholdersIn, placeholderGroups, publishWarning, notPublished, kitThumbSvg, kitPages, cleanBrand,
+  siteOwnUrl, siteMarker, sitesChanged, builtSite,
 } from '../src/studio/sitekits';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -124,5 +125,31 @@ describe('site kits', () => {
     expect(np.pages).toHaveLength(1);
     expect(np.loader.enabled).toBe(false);
     expect(normalize(np).pages).toHaveLength(1);
+  });
+});
+
+describe('own address per site', () => {
+  it('builds the address under the Dorma address', () => {
+    expect(siteOwnUrl('https://x.github.io/Dorma/', 'cafe')).toBe('https://x.github.io/Dorma/site/cafe/');
+    expect(siteOwnUrl('https://x.github.io/Dorma', 'cafe')).toBe('https://x.github.io/Dorma/site/cafe/');
+  });
+  it('names the site in index.html once, and refuses bad ids', () => {
+    const out = siteMarker('<html><head><meta charset="utf-8"><title>x</title>', 'cafe');
+    expect(out).toContain('<script>window.__DORMA_SITE__="cafe"</script>');
+    expect(out.match(/__DORMA_SITE__/g)!.length).toBe(1);
+    expect(() => siteMarker('<meta charset="utf-8">', 'dorma')).toThrow();
+    expect(() => siteMarker('<meta charset="utf-8">', 'a"b')).toThrow();
+    expect(() => siteMarker('<head></head>', 'cafe')).toThrow();
+  });
+  it('knows when other sites need building again', () => {
+    const built = { sites: [{ id: 'cafe', published_at: '2026-12-05T10:00:00Z' }] };
+    expect(sitesChanged(null, [])).toBe('');
+    expect(sitesChanged(built, [{ id: 'cafe', published_at: '2026-12-05T10:00:00Z' }])).toBe('');
+    expect(sitesChanged(built, [{ id: 'cafe', published_at: '2026-12-05T11:00:00Z' }])).toContain('Published since');
+    expect(sitesChanged(built, [{ id: 'cafe', published_at: '2026-12-05T10:00:00Z' }, { id: 'shop', published_at: '2026-12-05T09:00:00Z' }])).toContain('New site');
+    expect(sitesChanged(built, [])).toContain('Taken off line');
+    expect(sitesChanged(null, [{ id: 'cafe', published_at: '2026-12-05T10:00:00Z' }])).toContain('New site');
+    expect(builtSite(built, 'cafe')).toBeTruthy();
+    expect(builtSite(null, 'cafe')).toBe(null);
   });
 });

@@ -27,6 +27,7 @@ const reply = (body: Record<string, unknown>, status = 200) =>
 const fail = (code: string, message: string, extra: Record<string, unknown> = {}) => reply({ ok: false, code, message, ...extra });
 
 const METHODS = ['zip', 'ftp', 'ftps', 'sftp'];
+const siteOk = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v) && !['dorma', 'live', 'draft', 'admin'].includes(v);
 const idOk = (v: unknown): v is string => typeof v === 'string' && /^[a-z][a-z0-9-]{1,29}$/.test(v) && !v.endsWith('-') && !v.includes('--');
 const urlOk = (v: unknown): v is string => typeof v === 'string' && v.length <= 200 && /^https?:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]+)?(\/[A-Za-z0-9._~%/-]*)?$/.test(v);
 const secretName = (id: string) => 'DELIVER_' + id.toUpperCase().replace(/-/g, '_');
@@ -74,7 +75,9 @@ Deno.serve(async (req) => {
     if (!idOk(id)) return fail('input', 'The client id is not valid.');
     if (!urlOk(url)) return fail('input', "The client's address must look like https://www.client.com/");
     if (typeof upload !== 'string' || !METHODS.includes(upload)) return fail('input', 'Choose how to deliver.');
-    const res = await gh('/actions/workflows/deliver.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { target: id, site_url: url, upload, clean: body.clean === true } }) });
+    const site = body.site ? String(body.site) : '';
+    if (site && !siteOk(site)) return fail('input', 'That site name is not valid.');
+    const res = await gh('/actions/workflows/deliver.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { target: id, site_url: url, upload, clean: body.clean === true, site } }) });
     if (!res) return down();
     if (res.status === 204) return reply({ ok: true, configured: true, message: upload === 'zip' ? 'GitHub is building the site. The ZIP is ready in about 4 minutes.' : 'GitHub is building and uploading the site. It is on the client\'s hosting in about 5 minutes.' });
     if (res.status === 422) return fail('github', 'GitHub did not start it (' + (await res.text()).slice(0, 160) + '). Is the "Deliver to client hosting" workflow on the main branch?', { configured: true });

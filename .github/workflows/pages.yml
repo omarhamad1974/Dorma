@@ -66,6 +66,20 @@ jobs:
           # Both are public values; leave them unset to use the Dorma project in src/config.ts.
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      - name: Every site its own address
+        # Site care → Sites and kits: each published site gets <address>/site/<id>/ with its own static pages
+        # (scripts/sites.mjs). Runs before Dorma's pre-render because it copies the plain build. If it fails,
+        # Dorma deploys as before and the other sites still open with ?site=<id>.
+        id: sites
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npx vite-node scripts/sites.mjs
+      - name: Report other sites
+        if: steps.sites.outcome != 'success'
+        run: echo "::warning::The other sites' own addresses were not built this time. Dorma deploys as before; the sites still open with ?site=<id>."
       - name: Pre-render static pages
         id: prerender
         continue-on-error: true

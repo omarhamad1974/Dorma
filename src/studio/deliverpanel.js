@@ -4,7 +4,7 @@
    deliver.yml, started by the edge function "deliver". Client list: table delivery_plan (never published). */
 import './care.css';
 import { h, clone } from './core';
-import { Store, loadDelivery, saveDelivery, deliverCall } from './store';
+import { Store, loadDelivery, saveDelivery, deliverCall, listSites } from './store';
 import { card, toast, confirmInline } from './admin';
 import { METHODS, DEFAULT_PORT, idFrom, cleanUrl, cleanDir, secretName, zipName, zipUrl, runIsFor, normalizePlan, problems, loginProblem, FINAL_BUILD_STEPS } from './deliver';
 import { REPO_URL } from '../config';
@@ -15,7 +15,14 @@ const when = t => { const d = Date.parse(t || ''); return isNaN(d) ? '' : new Da
 const ago = t => { const ms = Date.now() - Date.parse(t || ''); if (isNaN(ms)) return ''; const m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
 const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + ' MB';
 /* plan: the saved client list; svc: the delivery service's answer; runs/zips: what GitHub shows publicly */
-const DV = { plan: null, svc: undefined, runs: null, zips: {}, open: {}, pw: {} };
+const DV = { plan: null, svc: undefined, runs: null, zips: {}, open: {}, pw: {}, sites: null };
+/* Which site a client gets: Dorma, or one made in Site care → Sites and kits (only published ones show anything). */
+function siteChoices(cur) {
+  const out = [['', 'Dorma (this site)']];
+  for (const s of DV.sites || []) out.push([s.id, (s.name || s.id) + (s.hasLive ? '' : ' (not published yet)')]);
+  if (cur && !out.some(o => o[0] === cur)) out.push([cur, cur + ' (not found)']);
+  return out;
+}
 
 async function loadRuns() {
   try { const r = await fetch(API + '/actions/workflows/deliver.yml/runs?per_page=30', { headers: { Accept: 'application/vnd.github+json' } }); DV.runs = r.ok ? (await r.json()).workflow_runs || [] : []; } catch { DV.runs = []; }
@@ -113,6 +120,7 @@ function targetRow(t) {
     h('div', { class: 'fields' },
       input('Client or site name', t.name, v => { t.name = v.trim(); void save(); redraw(); }),
       input('Client\'s web address', t.url, v => { const u = cleanUrl(v); if (v && !u) toast('That doesn\'t look like a web address. Example: https://www.client.com/'); t.url = u; void save(); redraw(); }, { placeholder: 'https://www.client.com/', wide: true, hint: 'Every canonical link, share link, the sitemap and robots.txt use this address. Put the folder at the end if the site lives in one (https://client.com/site/).' }),
+      DV.sites && DV.sites.length || t.site ? select('Which site', t.site || '', siteChoices(t.site), v => { t.site = v; void save(); redraw(); }) : null,
       select('How it gets there', t.method, METHODS, v => { t.method = v; void save(); redraw(); }),
       t.method !== 'zip' ? toggle('Also remove files in that server folder that the site no longer has (keeps the folder tidy; leave off if other things live there)', t.clean, v => { t.clean = v; void save(); }) : null,
       input('Note (only you see it)', t.note, v => { t.note = v; void save(); }, { wide: true })),
@@ -122,9 +130,9 @@ function targetRow(t) {
       h('div', { class: 'seo-bar' },
         h('button', { class: 'btn primary sm', type: 'button', disabled: !!miss.length || !(DV.svc && DV.svc.ok), text: t.method === 'zip' ? 'Build the ZIP' : 'Build and upload', onclick: async e => {
           const b = e.currentTarget; b.disabled = true;
-          const r = await deliverCall('run', { id: t.id, url: t.url, upload: t.method, clean: t.clean });
+          const r = await deliverCall('run', { id: t.id, url: t.url, upload: t.method, clean: t.clean, site: t.site || '' });
           b.disabled = false; toast(r.message || (r.ok ? 'Started.' : 'Not started.'));
-          if (r.ok) { t.last = { at: new Date().toISOString(), url: t.url, method: t.method }; await save(); setTimeout(() => { void loadRuns().then(redraw); }, 5000); }
+          if (r.ok) { t.last = { at: new Date().toISOString(), url: t.url, method: t.method, site: t.site || '' }; await save(); setTimeout(() => { void loadRuns().then(redraw); }, 5000); }
         } }),
         zip ? h('a', { class: 'btn sm', href: zipUrl(REPO_URL, t.id), text: 'Download ZIP (' + mb(zip.size) + ')' }) : null,
         t.url ? h('a', { class: 'btn sm', href: t.url, target: '_blank', rel: 'noopener', text: 'Open client site' }) : null,
@@ -167,6 +175,7 @@ function finalCard() {
 function tipsCard() {
   return card('Good to know',
     h('ul', {},
+      h('li', { text: 'Which site: Dorma, or any site from Sites and kits. A site from there must be published first; its client address then shows that site only, with its own pages and Publish.' }),
       h('li', { text: 'Same content: the client\'s site reads the published site from the same database. A Publish shows there straight away; build again only to refresh the static pages search engines read (titles, share pictures, sitemap).' }),
       h('li', { text: 'Their domain and HTTPS are set up in the client\'s hosting panel. Build after the address works, so the links in the static pages are right.' }),
       h('li', { text: 'The studio also works on their address (add #admin). For sign-in emails (invites, password reset) that open their address, add it in Supabase → Authentication → URL Configuration → Redirect URLs.' }),
@@ -194,4 +203,5 @@ export function panelDeliver(body) {
   if (!DV.plan) void loadDelivery().then(d => { DV.plan = normalizePlan(d); redraw(); });
   if (DV.svc === undefined) void loadService().then(redraw);
   if (DV.runs === null) void loadRuns().then(redraw);
+  if (DV.sites === null) void listSites().then(l => { DV.sites = l; redraw(); }).catch(() => { DV.sites = []; });
 }

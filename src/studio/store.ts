@@ -216,7 +216,7 @@ export async function publishDraft(): Promise<boolean> {
       if (error) throw error;
     } else LS.set('dorma.live', Store.draft);
     Store.live = clone(Store.draft); Store.liveAt = Date.now(); setStatus('published');
-    if (Store.mode === 'db' && !Store.siteId) void requestRebuild().then((r) => { Store.rebuild = { at: Date.now(), reply: r }; });
+    if (Store.mode === 'db') void requestRebuild().then((r) => { Store.rebuild = { at: Date.now(), reply: r }; });
     return true;
   } catch (e) {
     const m = (e as Error)?.message || '';

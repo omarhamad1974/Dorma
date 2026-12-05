@@ -12,21 +12,25 @@ import { card, toast, goToSlot, libBrowser, IC } from './admin';
 import { askConfirm } from './confirmdlg';
 import {
   BUILTIN_KITS, SITE_TYPES, typeName, kitById, kitSlots, kitPages, kitThumbSvg, siteIdFrom, siteIdOk, siteAddress, guessSlots, categoryCount,
-  buildFromKit, buildFromCopy, kitFromSite, placeholderGroups, sizeKB,
+  buildFromKit, buildFromCopy, kitFromSite, placeholderGroups, sizeKB, siteOwnUrl, builtSite,
 } from './sitekits';
+import { rootUrl } from '../config';
 
 const when = (t) => { const d = Date.parse(t || ''); return isNaN(d) ? '' : new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 const P = (v) => (v && typeof v === 'object' ? v.en || v.ar || '' : String(v ?? ''));
-/** Studio address of a site ('' = Dorma). */
-export const studioUrl = (id) => siteAddress(location.href, id) + '#admin';
-const visitUrl = (id) => siteAddress(location.href, id);
+/** Studio address of a site ('' = Dorma): always through the Dorma address, so it works before the site's own is built. */
+export const studioUrl = (id) => siteAddress(rootUrl(), id) + '#admin';
+/** Where visitors see a site: its own address once built (scripts/sites.mjs), else the Dorma address with ?site=. */
+const visitUrl = (id) => (!id ? rootUrl() : builtSite(SP.built, id) ? siteOwnUrl(rootUrl(), id) : siteAddress(rootUrl(), id));
+const shortUrl = (u) => u.replace(/^https?:\/\//, '');
 
 /* the panel's state survives redraws while the studio is open */
-const SP = { sites: null, kits: null, wiz: null, saveKit: null, rename: {} };
+const SP = { sites: null, kits: null, wiz: null, saveKit: null, rename: {}, built: null };
 const blankWizard = () => ({ step: 1, kit: null, brand: { name: '', nameAr: '', line: '', lineAr: '', about: '', logo: '', colour: '', colour2: '', languages: (Store.draft && Store.draft.site.languages) || 'both', defaultLang: 'en', phone: '', whatsapp: '', email: '', address: '' },
   keepColours: true, keepPosts: false, keepProducts: false, slots: null, id: '', idEdited: false, busy: false, error: '', made: '' });
 
-async function refresh() { [SP.sites, SP.kits] = await Promise.all([listSites(), listKits()]); }
+async function loadBuilt() { try { const r = await fetch(rootUrl() + 'sites.json?t=' + Date.now(), { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } }
+async function refresh() { [SP.sites, SP.kits, SP.built] = await Promise.all([listSites(), listKits(), loadBuilt()]); }
 
 /* ---------- small fields (they don't touch the site draft) ---------- */
 function input(label, value, set, o = {}) {
@@ -58,11 +62,16 @@ function sitesCard(redraw) {
   const row = (id, name, meta, actions, on) => h('div', { class: 'sk-site' + (on ? ' on' : '') },
     h('div', { class: 'sk-site-t' }, h('b', { text: name }), on ? h('span', { class: 'sk-here', text: 'You are editing this site' }) : null, h('span', { class: 'mono', text: meta })), h('div', { class: 'sk-site-a' }, ...actions));
   const list = h('div', { class: 'sk-sites' });
-  list.append(row('', 'Dorma', 'Default site · ' + siteAddress(location.href, '').replace(/^https?:\/\//, ''), [
+  list.append(row('', 'Dorma', 'Default site · ' + shortUrl(rootUrl()), [
     here ? h('a', { class: 'btn sm', href: studioUrl(''), text: 'Open its studio' }) : null,
     h('a', { class: 'btn sm', href: visitUrl(''), target: '_blank', rel: 'noopener', text: 'View site' })], !here));
   (SP.sites || []).forEach((s) => {
-    const meta = [typeName(s.kind), s.hasLive ? 'Published ' + when(s.published_at) : 'Not published yet', s.kb + ' KB', '?site=' + s.id].filter(Boolean).join(' · ');
+    const b = builtSite(SP.built, s.id), own = siteOwnUrl(rootUrl(), s.id);
+    const stale = b && s.published_at && Date.parse(s.published_at) > Date.parse(b.published_at || '');
+    const addr = !s.hasLive ? 'Its own address ' + shortUrl(own) + ' is made after the first Publish'
+      : b ? shortUrl(own) + (stale ? ' · the newest Publish shows there in a few minutes' : '')
+      : 'Own address ' + shortUrl(own) + ' is being made (a few minutes after Publish) · until then ?site=' + s.id;
+    const meta = [typeName(s.kind), s.hasLive ? 'Published ' + when(s.published_at) : 'Not published yet', s.kb + ' KB', addr].filter(Boolean).join(' · ');
     const ren = SP.rename[s.id];
     const actions = ren != null ? [
       h('input', { type: 'text', value: ren, 'aria-label': 'New name', oninput: (e) => { SP.rename[s.id] = e.target.value; } }),
@@ -81,7 +90,7 @@ function sitesCard(redraw) {
   });
   const note = sitesWhere === 'missing' ? h('p', { class: 'role-note', html: IC.eye + '<span>Extra sites need a database step that is added automatically when this update is merged. Until then this list stays empty.</span>' })
     : Store.mode === 'local' ? h('p', { class: 'hint', text: 'Offline studio: new sites are kept in this browser only.' }) : null;
-  return card('Your sites', h('p', { class: 'adm-intro', text: 'Every site here uses this studio and the same free database. Each has its own pages, colours, Library list and Publish. Visitors open another site at the Dorma address with ?site= and its name, until it gets its own address.' }),
+  return card('Your sites', h('p', { class: 'adm-intro', text: 'Every site here uses this studio and the same free database. Each has its own pages, colours, Library list and Publish, and its own address: ' + shortUrl(siteOwnUrl(rootUrl(), 'name')) + ', made a few minutes after its first Publish. For a domain of its own (www.client.com), use Client hosting and pick the site there.' }),
     note, list,
     Store.isOwner || Store.mode === 'local' ? h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New site', onclick: () => { SP.wiz = blankWizard(); redraw(); } }) : h('p', { class: 'hint', text: 'Only the owner can make new sites.' }));
 }
@@ -205,7 +214,7 @@ function wizard(redraw) {
     const okId = siteIdOk(W.id) && !taken.includes(W.id);
     const pages = builtin ? kitPages(builtin) : [];
     add(h('div', { class: 'sk-form' },
-      input('Site address word', W.id, (v) => { W.id = v.toLowerCase().trim(); W.idEdited = true; }, { mono: true, hint: 'Small letters, numbers and dashes. Visitors open ' + visitUrl(W.id || 'name') + ' until the site has its own address.' })),
+      input('Site address word', W.id, (v) => { W.id = v.toLowerCase().trim(); W.idEdited = true; }, { mono: true, hint: 'Small letters, numbers and dashes. After the first Publish the site is at ' + siteOwnUrl(rootUrl(), W.id || 'name') + '.' })),
       !okId ? h('p', { class: 'role-note', html: IC.eye + '<span>' + esc(taken.includes(W.id) ? 'A site already uses "' + W.id + '". Pick another word.' : 'Use 3 to 40 small letters, numbers or dashes (not "dorma").') + '</span>' }) : null,
       h('dl', { class: 'sk-sum' },
         h('dt', { text: 'Starts from' }), h('dd', { text: builtin ? typeName(builtin.type) + ' kit' : W.kit.name || 'A copy' }),
