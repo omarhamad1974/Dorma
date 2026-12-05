@@ -7,6 +7,7 @@ import { linkOk, embedUrl, embedPoster, mediaSeo } from './libtools';
 import { LIBRARY_BASE } from '../config';
 import { goSection } from './jump';
 import { contactHref } from './contact';
+import { isRich, richHtml } from './richtext';
 
 /* ================= CORE HELPERS ================= */
 const $ = (s,el=document)=>el.querySelector(s);
@@ -471,7 +472,7 @@ function flowBlock(cfg,flowId,{display="",onAction=null}={}){
   const panel=(it,i)=>{ const go=it.action&&it.action.type&&it.action.type!=="none";
     const p=h("div",{class:"fb-panel"+(it.media?" has-media":""),"data-i":String(i),role:mode==="tabs"?"tabpanel":"region","aria-label":it.label||""});
     if (it.media){ const mb=mediaBox(cfg,it.media,{ratio:16/10,res:900}); mb.classList.add("fb-media"); p.append(mb); }
-    const tx=h("div",{class:"fb-txt"},h("small",{class:"mono",text:it.label||""}),it.detail?h("p",{text:it.detail}):null);
+    const tx=h("div",{class:"fb-txt"},h("small",{class:"mono",text:it.label||""}),it.detail?richText("p",{},it.detail):null);
     if (go) tx.append(h("button",{class:"more",type:"button",html:esc(it.ctaLabel||ui("Explore"))+ARROW_SVG,onclick:()=>act(it)}));
     p.append(tx); return p; };
   let cur=-1; const done=new Set(), panels=[];
@@ -535,6 +536,13 @@ const NUM={on:false};
 const pn=i=>NUM.on?pad(i):"";
 function eyebrowEl(num,text){ if (!NUM.on) num=""; if (!num && !text) return null; const p=h("p",{class:"eyebrow"}); if (num) p.append(h("b",{text:num})); if (text) p.append(text); return p; }
 function emphasize(text){ return esc(text).replace(/\*([^*]+)\*/g,"<em>$1</em>"); }
+/** A long text on the site: plain text shows exactly as before (as `tag`, with *highlight* when emph is on); text with
+    formatting marks (**bold**, ## title, - bullets… see richtext.js) becomes a <div class="rich"> with safe markup. */
+function richText(tag,attrs,text,{emph=false}={}){
+  const t=plain(text);
+  if (!isRich(t)) return h(tag,{...attrs,...(emph?{html:emphasize(t)}:{text:t})});
+  return h("div",{...attrs,class:((attrs&&attrs.class)||"")+" rich",html:richHtml(t)});
+}
 
 /* ---------- text reveal ---------- */
 function splitTitle(el,text,mode){
@@ -576,6 +584,7 @@ function renderProse(cfg,text){
     const head=/^(#{2,3}) (.+)$/.exec(b);
     if (head){ out.append(h(head[1].length===2?"h2":"h3",{html:inlineMd(head[2])})); return; }
     const lines=b.split("\n");
+    if (lines.every(l=>/^\d{1,3}[.)] /.test(l))){ const ol=h("ol"); lines.forEach(l=>ol.append(h("li",{html:inlineMd(l.replace(/^\d{1,3}[.)] /,""))}))); out.append(ol); return; }
     if (lines.every(l=>/^- /.test(l))){ const ul=h("ul"); lines.forEach(l=>ul.append(h("li",{html:inlineMd(l.slice(2))}))); out.append(ul); return; }
     if (lines.every(l=>/^> ?/.test(l))){ out.append(h("blockquote",{html:inlineMd(lines.map(l=>l.replace(/^> ?/,"")).join(" "))})); return; }
     out.append(h("p",{html:lines.map(inlineMd).join("<br>")}));
@@ -585,4 +594,4 @@ function renderProse(cfg,text){
 const fmtDate=d=>{ const t=Date.parse(d); return isNaN(t)?"":new Date(t).toLocaleDateString(LANG.cur==="ar"?"ar-u-nu-latn":"en-GB",{day:"numeric",month:"short",year:"numeric"}); };
 const categoryLabel=(cfg,id)=>plain(((cfg.categories||[]).find(c=>c.id===id)||{}).label)||"";
 
-export { LOGO_PLACES, SILVER_PRESETS, LOGO_DEFAULTS, LOGO_SIZES, cleanLogoSvg, svgDataUrl, versionUrl, logoVersionUrl, silverCss, logoFor, logoHtml, logoNode, siteMode, setSiteMode, storedMode, deviceMode, lightLogoUrl, BUILTIN_LOGO_COLOUR, loadFonts, sectionVars, modalVars, modalLook, flowBlock, noteIn, hexOk, accentVars, headerVars, flowColors, flowAnim, slideLook, setVar, ui, LANGS, LANG, isTx, txt, plain, siteLangs, pickLang, setLang, setDocLang, localize, NUM, pn, TIMING_PARTS, cue, BUILTIN_LOGO_WHITE, brandLogoUrl, libPathOk, libraryUrl, inlineMd, renderProse, fmtDate, categoryLabel, $, $$, pad, clone, uid, esc, reduce, h, ARROW_SVG, svgEl, SVG_TAGS, SVG_ATTRS, sanitizeSvg, iconSvg, hexRgb, rgba, applyTheme, EASES, ease, ioEase, sceneCache, sceneCanvas, mediaItem, mediaUrl, mediaNode, SHOWN, isMoving, mediaBox, OV_BLENDS, overlayFor, overlayCss, overlayEl, sepEl, captionEl, captionShown, captionFor, PRESETS, TO, presetTween, flowItemEl, renderFlow, animateFlow, runAction, buttonEl, eyebrowEl, emphasize, splitTitle, revealTitle };
+export { LOGO_PLACES, SILVER_PRESETS, LOGO_DEFAULTS, LOGO_SIZES, cleanLogoSvg, svgDataUrl, versionUrl, logoVersionUrl, silverCss, logoFor, logoHtml, logoNode, siteMode, setSiteMode, storedMode, deviceMode, lightLogoUrl, BUILTIN_LOGO_COLOUR, loadFonts, sectionVars, modalVars, modalLook, flowBlock, noteIn, hexOk, accentVars, headerVars, flowColors, flowAnim, slideLook, setVar, ui, LANGS, LANG, isTx, txt, plain, siteLangs, pickLang, setLang, setDocLang, localize, NUM, pn, TIMING_PARTS, cue, BUILTIN_LOGO_WHITE, brandLogoUrl, libPathOk, libraryUrl, inlineMd, renderProse, fmtDate, categoryLabel, $, $$, pad, clone, uid, esc, reduce, h, ARROW_SVG, svgEl, SVG_TAGS, SVG_ATTRS, sanitizeSvg, iconSvg, hexRgb, rgba, applyTheme, EASES, ease, ioEase, sceneCache, sceneCanvas, mediaItem, mediaUrl, mediaNode, SHOWN, isMoving, mediaBox, OV_BLENDS, overlayFor, overlayCss, overlayEl, sepEl, captionEl, captionShown, captionFor, PRESETS, TO, presetTween, flowItemEl, renderFlow, animateFlow, runAction, buttonEl, eyebrowEl, emphasize, richText, splitTitle, revealTitle };

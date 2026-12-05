@@ -9,7 +9,7 @@
    Model: shop.js. Studio: shoppanel.js (products), wishpanel.js (wish lists). Styles: shop.css. */
 import './shop.css';
 import { gsap } from 'gsap';
-import { $, $$, h, esc, LANG, reduce, mediaBox, mediaItem, mediaNode, eyebrowEl, emphasize, renderProse, plain, ARROW_SVG } from './core';
+import { $, $$, h, esc, richText, LANG, reduce, mediaBox, mediaItem, mediaNode, eyebrowEl, emphasize, renderProse, plain, ARROW_SVG } from './core';
 import { wishGet, wishSave, wishSend } from './store';
 import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, MAX_QTY } from './shop';
 import { youtubeId, embedUrl, thumbUrl } from './video';
@@ -115,7 +115,7 @@ export function shopSection(cfg, sec) {
   const s = h('section', { class: 'sec shop-sec' }), wrap = h('div', { class: 'wrap' }); s.append(wrap);
   const head = h('div', { class: 'sh-head', 'data-rv': '' }), eb = eyebrowEl('', sec.eyebrow); if (eb) head.append(eb);
   if (sec.title) head.append(h('h2', { class: 'h2', text: sec.title }));
-  if (sec.text) head.append(h('p', { class: 'lede', html: emphasize(sec.text) }));
+  if (sec.text) head.append(richText('p', { class: 'lede' }, sec.text, { emph: true }));
   if (head.children.length) wrap.append(head);
   if (!list.length) {
     if (!preview()) { s.hidden = true; return s; }

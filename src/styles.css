@@ -541,6 +541,19 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .prose em{font-style:italic}
 .prose a{color:var(--accent);text-underline-offset:3px}
 .prose blockquote{border-left:2px solid var(--accent);padding:4px 0 4px 22px;font-family:var(--display);font-weight:400;font-size:clamp(1.3rem,2.2vw,1.8rem);line-height:1.3;letter-spacing:-.02em;color:var(--fg)}
+.prose ol{padding-inline-start:1.3em;display:flex;flex-direction:column;gap:6px;margin:0}
+.prose ol li::marker{color:var(--accent);font-weight:500}
+/* Long text with formatting (richtext.js): keeps the look of the paragraph it replaces */
+.rich{display:flex;flex-direction:column;gap:.7em}
+.rich>*{margin:0}
+.rich ul,.rich ol{padding-inline-start:1.2em;display:flex;flex-direction:column;gap:.3em}
+.rich li::marker{color:var(--accent)}
+.rich strong{font-weight:600;color:var(--fg)}
+.rich a{color:var(--accent);text-underline-offset:3px}
+.rich .rt-title{font-family:var(--display);font-weight:500;font-size:1.3em;line-height:1.2;letter-spacing:-.02em;color:var(--fg);margin-top:.3em}
+.rich .rt-sub{font-family:var(--display);font-weight:500;font-size:1.08em;line-height:1.3;color:var(--fg)}
+.rich blockquote{border-inline-start:2px solid var(--accent);padding-inline-start:14px}
+[dir="rtl"] .prose blockquote{border-left:0;border-right:2px solid var(--accent);padding:4px 22px 4px 0}
 .prose figure{display:flex;flex-direction:column;gap:10px;margin-block:12px}
 .prose figure .ph{aspect-ratio:16/9}
 .prose figcaption{margin:0}
@@ -1789,6 +1802,8 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 /* Live preview "Edit this": what the finger is over gets a yellow outline (embed.js) */
 .dp-picking body, .dp-picking body *{cursor:pointer !important}
 .dp-picking .dp-lit{outline:3px solid #ffcb08 !important;outline-offset:3px;border-radius:4px}
+.dpreview .dp-lang{outline:2px dashed #f5b800 !important;outline-offset:3px;border-radius:3px}
+.dp-lang-tag{position:absolute;z-index:2147483000;font:600 11px/1.6 system-ui,sans-serif;letter-spacing:0;text-transform:none;padding:0 6px;border-radius:4px;background:#f5b800;color:#111;white-space:nowrap;pointer-events:none;transform:translateY(-100%)}
 .dp-picking .dp-sel{outline:3px solid #00a6e8 !important;outline-offset:3px;border-radius:4px}
 .dp-secbar{position:fixed;right:8px;z-index:99998;display:flex;gap:4px;padding:4px;border-radius:10px;background:#040915;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .dp-secbar[hidden]{display:none}

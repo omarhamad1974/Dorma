@@ -1,0 +1,13 @@
+/* Studio › Content › Language check (langpanel.js) */
+.lc-list{display:flex;flex-direction:column;gap:18px}
+.lc-acts{display:inline-flex;gap:6px;flex-wrap:wrap}
+.lc-row{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid var(--faint)}
+.lc-row .miss-where{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.lc-row .miss-where b{flex:1 1 220px}
+.lc-row.is-hidden .miss-where b{opacity:.7}
+.lc-row.is-done .lc-have{opacity:.6}
+.lc-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.lc-col{display:flex;flex-direction:column;gap:5px;min-width:0}
+.lc-have{padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--fg) 5%,transparent);font-size:.9rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:12em;overflow:auto}
+.lc-col textarea,.lc-col input{width:100%}
+@media (max-width:760px){ .lc-pair{grid-template-columns:1fr} }
