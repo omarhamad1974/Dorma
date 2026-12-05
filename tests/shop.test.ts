@@ -120,3 +120,17 @@ describe('product "More information" link', () => {
     expect(productLink({})).toBe('');
   });
 });
+
+describe('photoBackdrop', () => {
+  it('is off by default and checks the colour and space', async () => {
+    const { photoBackdrop, normalizeShop } = await import('../src/studio/shop.js');
+    const cfg: any = normalizeShop({});
+    expect(photoBackdrop(cfg)).toBe(null);
+    cfg.shop.backdrop.on = true;
+    expect(photoBackdrop(cfg)).toEqual({ color: '#f1f2f4', whole: true, pad: 6 });
+    cfg.shop.backdrop = { on: true, color: 'url(x)', whole: false, pad: 99 };
+    expect(photoBackdrop(cfg)).toEqual({ color: '#f1f2f4', whole: false, pad: 20 });
+    cfg.shop.backdrop.color = '#EEF';
+    expect(photoBackdrop(cfg)?.color).toBe('#EEF');
+  });
+});

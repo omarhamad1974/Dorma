@@ -11,7 +11,7 @@ import './shop.css';
 import { gsap } from 'gsap';
 import { $, $$, h, esc, richText, LANG, reduce, mediaBox, mediaItem, mediaNode, eyebrowEl, emphasize, renderProse, plain, ARROW_SVG } from './core';
 import { Store, wishGet, wishSave, wishSend } from './store';
-import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, MAX_QTY } from './shop';
+import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, photoBackdrop, MAX_QTY } from './shop';
 import { youtubeId, embedUrl, thumbUrl } from './video';
 
 /* site.js hands these over (it imports this file, so this file can't import it back). */
@@ -105,6 +105,14 @@ function addRow(cfg, p, { big = false } = {}) {
   return row;
 }
 
+/** Puts the shop's photo backdrop (Content → Shop → Photo backdrop) on a section, a pop-up or the wish list. */
+function withBackdrop(cfg, el) {
+  const b = photoBackdrop(cfg); if (!b || !el) return el;
+  el.classList.add('sh-bd'); if (b.whole) el.classList.add('sh-bd-whole');
+  el.style.setProperty('--sh-bd', b.color); el.style.setProperty('--sh-bd-pad', b.pad + '%');
+  return el;
+}
+
 /* ================= THE SHOP SECTION ================= */
 const RATIOS = { '1/1': 1, '4/3': 4 / 3, '3/4': 3 / 4, '16/9': 16 / 9 };
 const LAYOUTS = new Set(['grid', 'list', 'cards', 'compact', 'strip']);
@@ -115,7 +123,7 @@ function picture(cfg, p, ratio, res = 700) {
 }
 export function shopSection(cfg, sec) {
   const list = shopProducts(cfg, sec, { preview: preview() });
-  const s = h('section', { class: 'sec shop-sec' }), wrap = h('div', { class: 'wrap' }); s.append(wrap);
+  const s = withBackdrop(cfg, h('section', { class: 'sec shop-sec' })), wrap = h('div', { class: 'wrap' }); s.append(wrap);
   const head = h('div', { class: 'sh-head', 'data-rv': '' }), eb = eyebrowEl('', sec.eyebrow); if (eb) head.append(eb);
   if (sec.title) head.append(h('h2', { class: 'h2', text: sec.title }));
   if (sec.text) head.append(richText('p', { class: 'lede' }, sec.text, { emph: true }));
@@ -247,7 +255,7 @@ export function productDetail(cfg, sec) {
   const link = productLink(p);
   if (link) info.append(h('a', { class: 'arrow-link pd-more', href: link, target: '_blank', rel: 'noopener', html: esc(w(p.linkLabel) || w(W.moreInfo)) + ARROW_SVG }));
   if (plain(p.body)) info.append(renderProse(cfg, plain(p.body)));
-  return h('section', { class: 'sec pd-sec' }, h('div', { class: 'wrap pd' }, h('div', { class: 'pd-media' }, stage, thumbs), info));
+  return withBackdrop(cfg, h('section', { class: 'sec pd-sec' }, h('div', { class: 'wrap pd' }, h('div', { class: 'pd-media' }, stage, thumbs), info)));
 }
 
 /* ================= FLOATING BUTTON AND SIDE PANEL ================= */
@@ -293,7 +301,7 @@ export function openDrawer(cfg) {
     if (!lines.length) body.append(h('p', { class: 'wp-empty', text: wl(cfg, 'emptyText', W.empty) }));
     else {
       if (plain(wish.intro)) body.append(h('p', { class: 'wp-intro', text: plain(wish.intro) }));
-      const ul = h('ul', { class: 'wp-lines' });
+      const ul = withBackdrop(cfg, h('ul', { class: 'wp-lines' }));
       lines.forEach(({ l, p }) => {
         const shownPrice = priceShown(cfg, {}, p) ? priceText(p, cur, tr) : '';
         ul.append(h('li', {}, picture(cfg, p, 1, 160),

@@ -73,6 +73,13 @@ export function panelShop(body) {
     fieldsFor(D.shop, [['currency', 'text', 'Currency (shown before prices, e.g. AED, SAR, USD)', { placeholder: 'AED' }], ['showPrices', 'toggle', 'Show prices on the site (each Shop section and product can change this)']], () => {}),
     h('p', { class: 'hint', text: 'Price ranges for the price filter. Leave none and the site makes up to four from your prices (round numbers). Products without a price show "Price on request".' }), bands));
 
+  /* ---------- photo backdrop ---------- */
+  D.shop.backdrop = D.shop.backdrop || { on: false, color: '#f1f2f4', whole: true, pad: 6 };
+  body.append(card('Photo backdrop',
+    h('p', { class: 'hint', text: 'For product photos shot on white: each photo sits on a tile of this colour and its white background takes the tile\'s colour, so every product shares one backdrop. Light colours work best (white parts can only get darker). Shop sections, product pop-ups and the wish list.' }),
+    fieldsFor(D.shop.backdrop, [['on', 'toggle', 'Blend white photo backgrounds into a backdrop'], ['color', 'color', 'Backdrop colour'],
+      ['whole', 'toggle', 'Show the whole product (no cropping)'], ['pad', 'number', 'Space around the product (% of the tile, 0 to 20)', { min: 0, max: 20, step: 1 }]], () => {})));
+
   /* ---------- wish list ---------- */
   D.shop.wish = D.shop.wish || {};
   body.append(card('Wish list',

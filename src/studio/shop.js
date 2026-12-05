@@ -33,7 +33,18 @@ export const WISH_DEFAULTS = () => ({
   intro: T2('Choose quantities and send the list. We reply with prices and availability.', 'اختر الكميات وأرسل القائمة. سنرد عليك بالأسعار والتوفر.'),
   thanks: T2('Thank you. Your wish list has reached us and we\'ll get back to you soon.', 'شكراً لك. وصلتنا قائمتك وسنعود إليك قريباً.')
 });
-export const SHOP_DEFAULTS = () => ({ types: [], currency: '', showPrices: true, bands: [], ld: true, wish: WISH_DEFAULTS() });
+/** Product photo backdrop: photos sit on a tile of this colour and their white background takes the tile's colour
+    (multiply blend), so products shot on white look the same everywhere. whole = show the whole product (no cropping). */
+export const BACKDROP_DEFAULTS = () => ({ on: false, color: '#f1f2f4', whole: true, pad: 6 });
+export const SHOP_DEFAULTS = () => ({ types: [], currency: '', showPrices: true, bands: [], ld: true, wish: WISH_DEFAULTS(), backdrop: BACKDROP_DEFAULTS() });
+/** The backdrop to use, or null when it is off. The colour is a #rgb/#rrggbb hex (anything else falls back). */
+export function photoBackdrop(cfg) {
+  const b = isObj(cfg && cfg.shop) && isObj(cfg.shop.backdrop) ? cfg.shop.backdrop : null;
+  if (!b || !b.on) return null;
+  const color = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(b.color || '').trim()) ? String(b.color).trim() : BACKDROP_DEFAULTS().color;
+  const pad = Math.max(0, Math.min(20, Math.round(+b.pad || 0)));
+  return { color, whole: b.whole !== false, pad };
+}
 export const PRODUCT_BLANK = () => ({
   id: rid('p'), title: T2('New product', 'منتج جديد'), text: '', body: '', type: '', priceFrom: '', priceTo: '', priceNote: '', unit: '', moq: '',
   hidePrice: false, media: [], videos: [], sku: '', link: '', linkLabel: '', hidden: false, sample: false
@@ -47,7 +58,7 @@ export const SHOP_SECTION_BLANK = () => ({
 /** Fills gaps in older saves: the shop settings and every product's fields. Changes cfg in place. */
 export function normalizeShop(cfg) {
   const d = SHOP_DEFAULTS(), s = isObj(cfg.shop) ? cfg.shop : {};
-  cfg.shop = { ...d, ...s, wish: { ...d.wish, ...(isObj(s.wish) ? s.wish : {}) } };
+  cfg.shop = { ...d, ...s, wish: { ...d.wish, ...(isObj(s.wish) ? s.wish : {}) }, backdrop: { ...d.backdrop, ...(isObj(s.backdrop) ? s.backdrop : {}) } };
   cfg.shop.types = (Array.isArray(cfg.shop.types) ? cfg.shop.types : []).filter((t) => isObj(t) && typeof t.id === 'string');
   cfg.shop.bands = (Array.isArray(cfg.shop.bands) ? cfg.shop.bands : []).filter(isObj);
   cfg.products = (Array.isArray(cfg.products) ? cfg.products : []).filter((p) => isObj(p) && typeof p.id === 'string')
