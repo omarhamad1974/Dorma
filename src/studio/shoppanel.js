@@ -77,7 +77,9 @@ export function panelShop(body) {
   D.shop.wish = D.shop.wish || {};
   body.append(card('Wish list',
     fieldsFor(D.shop.wish, [['on', 'toggle', 'Visitors can make and send a wish list'], ['guests', 'toggle', 'Visitors without a client sign-in can send one (with name and email or phone)'],
-      ['title', 'text', 'Name of the wish list (button and panel)'], ['intro', 'area', 'Line at the top of the list', { wide: true, rows: 2 }], ['thanks', 'area', 'Thank-you message after sending', { wide: true, rows: 2 }]], () => {}),
+      ['title', 'text', 'Name of the wish list (button and panel)'], ['intro', 'area', 'Line at the top of the list', { wide: true, rows: 2 }], ['thanks', 'area', 'Thank-you message after sending', { wide: true, rows: 2 }],
+      ['addLabel', 'text', 'Product button (empty: "Add to wish list")', { placeholder: 'Add to quote list' }], ['openLabel', 'text', 'Link in a product pop-up (empty: "Open wish list")', { placeholder: 'Open quote list' }],
+      ['sendLabel', 'text', 'Send button (empty: "Send wish list")', { placeholder: 'Send quote request' }], ['emptyText', 'area', 'When the list is empty (empty: "Your wish list is empty. Add products from the shop.")', { wide: true, rows: 2 }]], () => {}),
     fieldsFor(D.shop, [['ld', 'toggle', 'Tell search engines about the products (name, picture, type and, when shown and a currency is set, the price range)']], () => {})));
 }
 

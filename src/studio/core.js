@@ -229,8 +229,11 @@ const BUILTIN_LOGO_WHITE = `${import.meta.env.BASE_URL}brand/dorma-logo-white.pn
 /** The header logo: a library image chosen in the studio, or the built-in white Dorma logo. */
 function brandLogoUrl(cfg){ const L=cfg&&cfg.site&&cfg.site.logos; if (L&&L.white){ const u=versionUrl(cfg,(L.versions||[]).find(v=>v&&v.id===L.white)); if (u) return u; } const m=cfg&&cfg.site&&cfg.site.logo?mediaItem(cfg,cfg.site.logo):null; return (m&&m.kind==="image"&&mediaUrl(m))||BUILTIN_LOGO_WHITE; }
 const BUILTIN_LOGO_COLOUR = `${import.meta.env.BASE_URL}brand/dorma-logo.png`;
-/** The logo on a light header: the light-mode logo chosen in the studio, or the built-in blue Dorma logo. */
-function lightLogoUrl(cfg){ const L=cfg&&cfg.site&&cfg.site.logos; if (L&&L.colour){ const u=versionUrl(cfg,(L.versions||[]).find(v=>v&&v.id===L.colour)); if (u) return u; } const m=cfg&&cfg.site&&cfg.site.logoLight?mediaItem(cfg,cfg.site.logoLight):null; return (m&&m.kind==="image"&&mediaUrl(m))||BUILTIN_LOGO_COLOUR; }
+/** The logo on a light header: the light-mode logo chosen in the studio, else the site's own logo (a site made in
+ *  Sites and kits that has only one logo), and only then the built-in blue Dorma logo. */
+function lightLogoUrl(cfg){ const L=cfg&&cfg.site&&cfg.site.logos; if (L&&L.colour){ const u=versionUrl(cfg,(L.versions||[]).find(v=>v&&v.id===L.colour)); if (u) return u; }
+  for (const k of ["logoLight","logo"]){ const m=cfg&&cfg.site&&cfg.site[k]?mediaItem(cfg,cfg.site[k]):null; const u=m&&m.kind==="image"&&mediaUrl(m); if (u) return u; }
+  return BUILTIN_LOGO_COLOUR; }
 import { SILVER_PRESETS, LOGO_DEFAULTS, LOGO_SIZES, logoSize } from './logos';
 /* ================= LOGO VERSIONS AND PLACES =================
    Design → Logo (cfg.site.logos). Versions: the white logo (dark backgrounds), the colour logo (light backgrounds),
