@@ -123,7 +123,7 @@
 .pd-facts div{padding:10px 12px;border:1px solid var(--faint);border-radius:12px}
 .pd-facts dt{font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 .pd-facts dd{margin:0;font-weight:600}
-.pd-openwish{align-self:flex-start}
+.pd-openwish,.pd-more{align-self:flex-start}
 .pd-info .prose{margin-top:6px}
 @media (max-width:860px){ .pd{grid-template-columns:1fr} .pd-media{position:static} }
 

@@ -102,6 +102,7 @@ function productDetail(D, p, redrawList, typeOpts) {
   out.push(head);
   out.push(card('Product', fieldsFor(p, [['title', 'text', 'Name', { wide: true }], ['text', 'area', 'Short line (on the card)', { wide: true, rows: 2 }],
     ['type', 'select', 'Category', { options: typeOpts(), preview: false }], ['sku', 'text', 'Code (optional)'],
+    ['link', 'text', 'More information link (optional, https://…: a button in the pop-up opens it in a new tab)', { wide: true, placeholder: 'https://' }], ['linkLabel', 'text', 'Its button words (empty: "More information")'],
     ['body', 'area', 'Full description (in the pop-up). Leave an empty line between paragraphs; ## for a heading, - for a list.', { wide: true, rows: 8 }]], ch)));
   out.push(card('Price and minimum order', fieldsFor(p, [['priceFrom', 'number', 'Price from', { optional: true, min: 0 }], ['priceTo', 'number', 'Price up to (same or empty for one price)', { optional: true, min: 0 }],
     ['unit', 'text', 'Unit (e.g. piece, box of 100)'], ['priceNote', 'text', 'Price words (e.g. "On request", "incl. printing")'],

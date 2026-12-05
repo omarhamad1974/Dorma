@@ -2,7 +2,7 @@
    Pure helpers (no DOM, imports nothing; tested in tests/shop.test.ts).
 
    Products are one catalogue for the whole site: cfg.products = [{ id:"p-xxxxxx", title, text, body, type, priceFrom, priceTo,
-   priceNote, unit, moq, hidePrice, media:[library ids, photos and videos], videos:[YouTube links], sku, hidden, sample }].
+   priceNote, unit, moq, hidePrice, media:[library ids, photos and videos], videos:[YouTube links], sku, link (https, "More information"), linkLabel, hidden, sample }].
    Shop settings: cfg.shop = { currency, showPrices, bands:[{ id, min, max }], wish:{…}, ld }.
    A product's "type" is a category id from the site's one category list (cfg.categories, Content → Categories). Older
    saves had product types of the Shop's own (cfg.shop.types); shopTypesToCategories() moves them into the list once.
@@ -36,7 +36,7 @@ export const WISH_DEFAULTS = () => ({
 export const SHOP_DEFAULTS = () => ({ types: [], currency: '', showPrices: true, bands: [], ld: true, wish: WISH_DEFAULTS() });
 export const PRODUCT_BLANK = () => ({
   id: rid('p'), title: T2('New product', 'منتج جديد'), text: '', body: '', type: '', priceFrom: '', priceTo: '', priceNote: '', unit: '', moq: '',
-  hidePrice: false, media: [], videos: [], sku: '', hidden: false, sample: false
+  hidePrice: false, media: [], videos: [], sku: '', link: '', linkLabel: '', hidden: false, sample: false
 });
 /** The section's own defaults (data.js SECTION_BLANK.shop). */
 export const SHOP_SECTION_BLANK = () => ({
@@ -261,3 +261,6 @@ export function wishCsv(rows, { name = (r) => r.name || '' } = {}) {
     P(it.title), it.sku || '', it.qty, it.moq || '', P(it.unit), it.priceFrom ?? '', it.priceTo ?? '', i === 0 ? r.note : ''].map(q).join(','))));
   return out.join('\r\n');
 }
+
+/** A product's "More information" address: https only, or "". */
+export const productLink = (p) => { const u = String((p && p.link) || '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; };
