@@ -15,8 +15,8 @@ jobs:
         with:
           node-version: 22
       - name: Read the product pages
-        run: node .github/spectrum/read.mjs
+        run: node .github/spectrum/sample.mjs
       - name: Save the result on this branch
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/spectrum/products.json && git commit -m "Spectrum product list (read by the workflow)" && git push
+          git add .github/spectrum && git commit -m "Spectrum product list (read by the workflow)" && git push
