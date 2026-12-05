@@ -1727,6 +1727,8 @@ const libMissing=m=>!!(m.path&&libIndex&&!libIndex.files.some(f=>f.path===m.path
 /* Adds files and folders found on GitHub that the library doesn't know yet. Returns how many were added. */
 async function syncLibrary(quiet){
   const D=Store.draft;
+  // public/library/ on GitHub is Dorma's own library: other sites keep only their own categories and pictures
+  if (Store.siteId){ libIndex={folders:[],files:[]}; if (!quiet) toast("This site has its own Library. GitHub folders belong to Dorma."); return 0; }
   try { const r=await fetch(LIBRARY_BASE+"index.json",{cache:"no-store"}); if (!r.ok) throw new Error(String(r.status)); libIndex=await r.json(); }
   catch(e){ if (!quiet) toast("Couldn't read the library list from the site."); return 0; }
   let files=0;
@@ -1831,7 +1833,7 @@ function panelMedia(body){
     return {id:uid("m"),label:prettyName(f.name),kind:"pdf",assetId:r.id,url:r.url,category:cat,tags:[],bytes:f.size,pages:r.pages,cover:"",added:new Date().toISOString()};
   }
   const bar=h("div",{style:"display:flex;gap:10px;flex-wrap:wrap;align-items:center"},
-    h("button",{class:"btn primary",type:"button",html:IC.up+"Check GitHub for new files",onclick:async()=>{ await syncLibrary(false); touch(); draw(); }}),
+    Store.siteId?null:h("button",{class:"btn primary",type:"button",html:IC.up+"Check GitHub for new files",onclick:async()=>{ await syncLibrary(false); touch(); draw(); }}),
     assetsApi?h("button",{class:"btn",type:"button",html:IC.up+"Quick upload (Supabase)",title:"Pictures, videos and PDFs, stored in Supabase Storage instead of GitHub under a readable file name. Pictures are optimized first (see Picture optimizing below). Up to 25 MB a file.",onclick:()=>{ if (needCat()) up.click(); }}):null,
     assetsApi?h("label",{class:"toggle",title:"Skip optimizing for the next upload only"},h("input",{type:"checkbox",checked:UPL.original,onchange:e=>{ UPL.original=e.target.checked; }}),"Keep originals"):null,
     h("button",{class:"btn",type:"button",html:IC.link+"Add by link",title:"Use a picture, video or PDF that lives on another site (a direct image, video or PDF link, YouTube or Vimeo) without uploading it",onclick:()=>{ if (linkSlot.firstChild){ linkSlot.textContent=""; return; } if (needCat()) linkSlot.append(linkForm()); }}),
@@ -2037,7 +2039,7 @@ function panelMedia(body){
   const optSlot=h("div"); const drawOpt=()=>optSlot.replaceChildren(optimizeCard(drawOpt));
   const draw0=draw; draw=()=>{ draw0(); drawOpt(); };
   drawCatEd();
-  body.append(bar,linkSlot,strip,catEd,filters,tools,bulk,countEl,grid,libPager,det,optSlot,githubCard());
+  body.append(bar,linkSlot,strip,catEd,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
   draw();
   syncLibrary(true).then(n=>{ if (n){ touch(); } draw(); });
 }

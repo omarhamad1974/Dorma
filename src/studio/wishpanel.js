@@ -58,6 +58,7 @@ function detail(w, redrawList) {
   fact(w.status === 'draft' ? 'Last change' : 'Sent', when(w.sent_at || w.updated_at));
   fact('Language', w.lang === 'ar' ? 'Arabic' : w.lang === 'en' ? 'English' : '');
   fact('From the page', w.page ? '#' + w.page : '');
+  fact('Site', w.site || '');
   const linkTools = h('div', { class: 'pr-actions' });
   if (c) linkTools.append(h('button', { class: 'btn sm', type: 'button', text: 'Open ' + clientName(c), onclick: () => { Admin.sel.client = c.id; openPanel('clients'); } }));
   else if (editable() && w.status !== 'draft') {
