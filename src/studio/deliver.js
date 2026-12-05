@@ -20,6 +20,8 @@ export const METHOD_IDS = METHODS.map(m => m[0]);
 export const DEFAULT_PORT = { ftp: 21, ftps: 21, sftp: 22 };
 
 /** A target id: lower-case letters, digits and dashes, 2-30 long, starting with a letter. */
+/** A site from Site care → Sites and kits (same rule as sitekits.siteIdOk; '' means Dorma). */
+export const siteOk = id => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(id) && !['dorma', 'live', 'draft', 'admin'].includes(id);
 export const idOk = id => typeof id === 'string' && /^[a-z][a-z0-9-]{1,29}$/.test(id) && !id.endsWith('-') && !id.includes('--');
 /** "Acme Trading LLC" → "acme-trading-llc" (clipped to 30). */
 export function idFrom(name, taken = []) {
@@ -67,11 +69,12 @@ export function normalizeTarget(t) {
     id: idOk(o.id) ? o.id : '',
     name: str(o.name, 80),
     url: cleanUrl(o.url),
+    site: siteOk(o.site) ? o.site : '',     // '' = Dorma; else one of Sites and kits (studio ?site=<id>)
     method: METHOD_IDS.includes(o.method) ? o.method : 'zip',
     clean: o.clean === true,              // remove server files the site no longer has (only inside the folder)
     note: str(o.note, 500),
     login: o.login && typeof o.login === 'object' ? { host: str(o.login.host, 120), user: str(o.login.user, 80), port: +o.login.port || 0, dir: str(o.login.dir, 120), method: METHOD_IDS.includes(o.login.method) ? o.login.method : '', saved_at: str(o.login.saved_at, 40) } : null,
-    last: o.last && typeof o.last === 'object' ? { at: str(o.last.at, 40), url: str(o.last.url, 200), method: str(o.last.method, 10) } : null
+    last: o.last && typeof o.last === 'object' ? { at: str(o.last.at, 40), url: str(o.last.url, 200), method: str(o.last.method, 10), site: siteOk(o.last.site) ? o.last.site : '' } : null
   };
 }
 export function normalizePlan(p) {

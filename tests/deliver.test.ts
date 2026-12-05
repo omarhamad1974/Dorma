@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { idOk, idFrom, cleanUrl, cleanDir, secretName, releaseTag, zipUrl, runTitle, runIsFor, normalizePlan, problems, loginProblem } from '../src/studio/deliver';
+import { idOk, idFrom, cleanUrl, cleanDir, secretName, releaseTag, zipUrl, runTitle, runIsFor, normalizePlan, normalizeTarget, siteOk, problems, loginProblem } from '../src/studio/deliver';
 import { withSiteUrl, siteUrl, robotsTxt } from '../src/studio/seo';
 import { normalize } from '../src/studio/data';
 
@@ -61,5 +61,16 @@ describe('client hosting', () => {
     expect(robotsTxt(d)).toContain('https://acme.com/sitemap.xml');
     expect(siteUrl(c)).not.toBe('https://acme.com/');
     expect(withSiteUrl(c, '')).toBe(c);
+  });
+});
+
+describe('client hosting: which site', () => {
+  it('keeps a valid site name and drops a bad one (empty = Dorma)', () => {
+    expect(normalizeTarget({ id: 'acme', site: 'cafe' }).site).toBe('cafe');
+    expect(normalizeTarget({ id: 'acme', site: 'dorma' }).site).toBe('');
+    expect(normalizeTarget({ id: 'acme', site: '../x' }).site).toBe('');
+    expect(normalizeTarget({ id: 'acme' }).site).toBe('');
+    expect(siteOk('my-cafe')).toBe(true);
+    expect(siteOk('admin')).toBe(false);
   });
 });

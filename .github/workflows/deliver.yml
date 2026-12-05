@@ -30,6 +30,10 @@ on:
         default: zip
         type: choice
         options: [zip, ftp, ftps, sftp]
+      site:
+        description: 'Which site: empty = Dorma, or a site name from Site care → Sites and kits'
+        required: false
+        default: ''
       clean:
         description: 'Also remove files in the server folder that the site no longer has'
         type: boolean
@@ -48,6 +52,7 @@ env:
   TARGET: ${{ inputs.target }}
   CLIENT_URL: ${{ inputs.site_url }}
   UPLOAD: ${{ inputs.upload }}
+  SITE: ${{ inputs.site }}
 
 jobs:
   deliver:
@@ -60,6 +65,10 @@ jobs:
           [[ "$CLIENT_URL" =~ ^https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]+)?(/[A-Za-z0-9._~%/-]*)?$ ]] || { echo "::error::The address must look like https://www.client.com/"; exit 1; }
           url="${CLIENT_URL%/}/"
           echo "CLIENT_URL=$url" >> "$GITHUB_ENV"
+          if [ -n "$SITE" ]; then
+            [[ "$SITE" =~ ^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$ ]] && [[ ! "$SITE" =~ ^(dorma|live|draft|admin)$ ]] || { echo "::error::The site name may use lower-case letters, digits and dashes only."; exit 1; }
+            echo "Site: $SITE"
+          fi
           echo "Building for $url"
       - uses: actions/checkout@v4
         with:
@@ -73,6 +82,12 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      - name: Open the chosen site (not Dorma)
+        if: inputs.site != ''
+        run: |
+          grep -q '<meta charset="utf-8">' dist/index.html || { echo "::error::index.html has no charset line"; exit 1; }
+          sed -i "s|<meta charset=\"utf-8\">|<meta charset=\"utf-8\">\n<script>window.__DORMA_SITE__=\"$SITE\"</script>|" dist/index.html
+          grep -c "__DORMA_SITE__" dist/index.html
       - name: Static pages for the client's address
         id: prerender
         continue-on-error: true
@@ -82,6 +97,7 @@ jobs:
           npx vite-node scripts/prerender.mjs
         env:
           PRERENDER_SITE_URL: ${{ env.CLIENT_URL }}
+          PRERENDER_SITE: ${{ inputs.site }}
       - name: Report static pages
         if: steps.prerender.outcome != 'success'
         run: |
@@ -89,7 +105,7 @@ jobs:
           echo "Static pages were not built this time: the site works, search engines see less. Build again later." >> "$GITHUB_STEP_SUMMARY"
       - name: Make the ZIP
         run: |
-          echo "{\"target\":\"$TARGET\",\"site_url\":\"$CLIENT_URL\",\"built_at\":\"$(date -u +%FT%TZ)\",\"commit\":\"$GITHUB_SHA\"}" > dist/delivery.json
+          echo "{\"target\":\"$TARGET\",\"site\":\"${SITE:-dorma}\",\"site_url\":\"$CLIENT_URL\",\"built_at\":\"$(date -u +%FT%TZ)\",\"commit\":\"$GITHUB_SHA\"}" > dist/delivery.json
           (cd dist && zip -qr "../dorma-site-$TARGET.zip" .)
           ls -lh "dorma-site-$TARGET.zip"
       - name: Save the ZIP on the release deliver-${{ inputs.target }}
@@ -100,7 +116,7 @@ jobs:
           gh release delete "$tag" --cleanup-tag --yes 2>/dev/null || true
           gh release create "$tag" "dorma-site-$TARGET.zip" --target "$GITHUB_SHA" --prerelease \
             --title "Client hosting: $TARGET" \
-            --notes "Built for $CLIENT_URL on $(date -u '+%d %b %Y %H:%M') UTC from the published site. Unzip into the web folder of the client's hosting (often public_html). Made by Site care → Client hosting in the Dorma studio."
+            --notes "Built for $CLIENT_URL (site: ${SITE:-dorma}) on $(date -u '+%d %b %Y %H:%M') UTC from the published site. Unzip into the web folder of the client's hosting (often public_html). Made by Site care → Client hosting in the Dorma studio."
           echo "### ZIP ready" >> "$GITHUB_STEP_SUMMARY"
           echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/dorma-site-$TARGET.zip" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload to the client's hosting

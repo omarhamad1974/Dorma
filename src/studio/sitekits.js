@@ -276,7 +276,32 @@ export function siteIdFrom(name, taken = []) {
   return id;
 }
 export const siteIdOk = (id) => /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(String(id || '')) && !['dorma', 'live', 'draft', 'admin'].includes(id);
-/** The address visitors use for a site: the Dorma address with ?site=<id> (until the site has its own). */
+/** A site's own address on GitHub Pages: <Dorma address>/site/<id>/ (built by scripts/sites.mjs after its first Publish). */
+export function siteOwnUrl(root, id) { return String(root || '').replace(/\/?$/, '/') + 'site/' + id + '/'; }
+/** The built index.html with the site named in it, so the copy at site/<id>/ opens that site (config.ts siteParam). */
+export function siteMarker(html, id) {
+  if (!siteIdOk(id)) throw new Error('Not a site id: ' + id);
+  if (!/<meta charset="utf-8">/.test(html)) throw new Error('index.html has no charset');
+  return html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>window.__DORMA_SITE__=' + JSON.stringify(id) + '</script>');
+}
+/**
+ * Do the other sites need building again? built: sites.json on the site (or null), now: [{ id, published_at }].
+ * Returns why (words) or "".
+ */
+export function sitesChanged(built, now) {
+  const had = new Map(((built && built.sites) || []).map((s) => [s.id, s.published_at]));
+  if (!built && !(now || []).length) return '';
+  for (const s of now || []) {
+    if (!had.has(s.id)) return 'New site to build: ' + s.id;
+    if (Date.parse(s.published_at || '') > Date.parse(had.get(s.id) || '')) return 'Published since the last build: ' + s.id;
+  }
+  const ids = new Set((now || []).map((s) => s.id));
+  for (const id of had.keys()) if (!ids.has(id)) return 'Taken off line or deleted: ' + id;
+  return '';
+}
+/** Is this site's own address built yet? sites.json from the Dorma address (or null). */
+export const builtSite = (built, id) => ((built && built.sites) || []).find((s) => s.id === id) || null;
+/** The address visitors use for a site before its own address is built: the Dorma address with ?site=<id>. */
 export function siteAddress(base, id) {
   const u = new URL(base); u.search = id ? '?site=' + encodeURIComponent(id) : ''; u.hash = ''; return u.href;
 }
