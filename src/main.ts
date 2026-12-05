@@ -5,6 +5,7 @@ import { initLoader, finishLoader } from './loader';
 import { Store, initStore, normalize, route } from './studio/store';
 import { bootEmbed, isEmbed } from './studio/embed';
 import { setLang } from './studio/core';
+import { siteParam } from './config';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -30,6 +31,8 @@ function staticPageLinks(): void {
 }
 
 async function boot(): Promise<void> {
+  // Another site made in the studio (?site=…): never show Dorma's pre-rendered page underneath while it loads.
+  if (siteParam()) { const app = document.getElementById('app'); if (app && document.documentElement.dataset.route != null) app.textContent = ''; }
   initLoader();
   staticPageLinks();
   // Never leave visitors on the loader: after 6 s show the starter site and keep loading.

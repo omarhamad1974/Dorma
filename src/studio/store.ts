@@ -3,7 +3,8 @@
    draft = what the studio is editing (row 'draft', autosaved), published to live on demand
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import { MEDIA_BUCKET, SUPABASE_ANON_KEY, SUPABASE_URL, online } from '../config';
+import { MEDIA_BUCKET, SUPABASE_ANON_KEY, SUPABASE_URL, online, siteParam } from '../config';
+import { notPublished } from './sitekits';
 import { normalize } from './data';
 import { normalizeSocial } from './social';
 import { seoSlug } from './libtools';
@@ -23,6 +24,10 @@ export type Status = 'saved' | 'pending' | 'saving' | 'error' | 'published';
 
 export const Store = {
   mode: 'local' as 'db' | 'local',
+  /** '' = Dorma (site_config). Another site made in the studio (table sites, migration 0016) when the address has ?site=<id>. */
+  siteId: siteParam(),
+  /** The other site's name, kit and last Publish (studio header and Sites and kits). */
+  siteInfo: null as null | { id: string; name: string; kind: string; published_at: string | null; hasPrev: boolean },
   session: null as Session | null,
   canEdit: false,
   /** Levels per area for the signed-in account (roles.js). The owner has everything; offline counts as owner. */
@@ -125,6 +130,7 @@ async function loadLive(sb: SupabaseClient, signedIn: boolean): Promise<void> {
 export async function initStore(): Promise<void> {
   if (!online()) {
     Store.mode = 'local'; Store.canEdit = true; Store.perms = { ...OWNER_PERMS }; Store.isOwner = true;
+    if (Store.siteId) { const r = localSites()[Store.siteId]; Store.live = r && r.live ? normalize(r.live) : notPublished(normalize(null), Store.siteId); return; }
     Store.live = normalize(LS.get('dorma.live'));
     return;
   }
@@ -132,7 +138,7 @@ export async function initStore(): Promise<void> {
   const sb = db();
   const { data: s } = await sb.auth.getSession();
   Store.session = s.session;
-  await loadLive(sb, !!s.session);
+  if (Store.siteId) await loadSiteLive(sb); else await loadLive(sb, !!s.session);
   await checkEditor();
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') { Store.session = session; return; }
@@ -145,6 +151,7 @@ export async function initStore(): Promise<void> {
 
 export async function loadDraft(): Promise<Config> {
   if (Store.draft) return Store.draft;
+  if (Store.siteId) return loadSiteDraft();
   if (Store.mode === 'db') {
     const { data, error } = await db().from('site_config').select('config, updated_at').eq('id', 'draft').maybeSingle();
     Store.draft = !error && data ? normalize(data.config) : clone(Store.live);
@@ -181,10 +188,13 @@ export async function saveDraft(): Promise<void> {
         const bad = missing(Store.perms, configAreas(Store.savedDraft, cfg), 'edit');
         if (bad.length) throw { code: '42501', message: 'not allowed: ' + bad.join(', ') };
       }
-      const { error } = await db().from('site_config').upsert({ id: 'draft', config: cfg });
+      const { error } = Store.siteId
+        ? await db().from('sites').update({ draft: cfg }).eq('id', Store.siteId)
+        : await db().from('site_config').upsert({ id: 'draft', config: cfg });
       if (error) throw error;
       Store.savedDraft = cfg;
-    } else LS.set('dorma.draft', Store.draft);
+    } else if (Store.siteId) { const all = localSites(); if (all[Store.siteId]) { all[Store.siteId].draft = clone(Store.draft); LS.set(SITES_KEY, all); } }
+    else LS.set('dorma.draft', Store.draft);
     Store.draftAt = Date.now(); setStatus('saved');
   } catch (e) {
     const msg = saveError(e as { code?: string; message?: string });
@@ -200,12 +210,13 @@ export async function publishDraft(): Promise<boolean> {
   await saveDraft();
   if (Store.status === 'error') return false;
   try {
-    if (Store.mode === 'db') {
+    if (Store.siteId) await publishSite();
+    else if (Store.mode === 'db') {
       const { error } = await db().rpc('publish_draft');
       if (error) throw error;
     } else LS.set('dorma.live', Store.draft);
     Store.live = clone(Store.draft); Store.liveAt = Date.now(); setStatus('published');
-    if (Store.mode === 'db') void requestRebuild().then((r) => { Store.rebuild = { at: Date.now(), reply: r }; });
+    if (Store.mode === 'db' && !Store.siteId) void requestRebuild().then((r) => { Store.rebuild = { at: Date.now(), reply: r }; });
     return true;
   } catch (e) {
     const m = (e as Error)?.message || '';
@@ -387,6 +398,120 @@ export async function saveSocial(): Promise<void> {
   }
   Social.saving = false;
   if (Social.queued) { Social.queued = false; void saveSocial(); }
+}
+
+/* ---------- more sites and site kits (studio → Site care → Sites and kits; migration 0016) ----------
+   Dorma stays in site_config. Every other site is one row of the table "sites" (draft, live, the live copy before the
+   last Publish) and opens at the same address with ?site=<id>. Kits saved from a site are rows of "site_kits".
+   Offline (or before the migration) both stay in this browser. */
+const SITES_KEY = 'dorma.sites', KITS_KEY = 'dorma.kits';
+interface LocalSite { name: string; kind: string; kit: string; draft: Config; live: Config | null; prev: Config | null; published_at: string | null; created_at: string }
+function localSites(): Record<string, LocalSite> { const v = LS.get(SITES_KEY); return v && typeof v === 'object' ? (v as Record<string, LocalSite>) : {}; }
+export interface SiteRow { id: string; name: string; kind: string; kit: string; published_at: string | null; created_at: string; updated_at?: string; hasLive: boolean; hasPrev: boolean; kb: number }
+export interface KitRow { id: string; name: string; kind: string; note: string; created_at: string; kb: number }
+const kb = (v: unknown): number => Math.round(JSON.stringify(v || {}).length / 1024);
+/** True once the sites table exists (or offline, where sites live in this browser). */
+export let sitesWhere: 'db' | 'local' | 'missing' = 'local';
+
+async function loadSiteLive(sb: SupabaseClient): Promise<void> {
+  const { data, error } = await sb.rpc('site_live', { p_id: Store.siteId });
+  const row = !error && data && (data as { config?: Config }).config ? (data as { config: Config; updated_at: string }) : null;
+  Store.live = row ? normalize(row.config) : notPublished(normalize(null), Store.siteId);
+  Store.liveAt = row ? Date.parse(row.updated_at) || 0 : 0;
+}
+async function loadSiteDraft(): Promise<Config> {
+  if (Store.mode === 'db') {
+    const { data, error } = await db().from('sites').select('id, name, kind, draft, live, prev_live, published_at, updated_at').eq('id', Store.siteId).maybeSingle();
+    if (error || !data) { Store.siteInfo = null; throw new Error(error ? error.message : 'There is no site called ' + Store.siteId); }
+    Store.siteInfo = { id: data.id, name: data.name, kind: data.kind, published_at: data.published_at, hasPrev: !!data.prev_live };
+    Store.draft = normalize(data.draft); Store.savedDraft = clone(data.draft); Store.draftAt = Date.parse(data.updated_at) || 0;
+    Store.live = data.live ? normalize(data.live) : notPublished(normalize(null), Store.siteId);
+    return Store.draft;
+  }
+  const r = localSites()[Store.siteId];
+  if (!r) { Store.siteInfo = null; throw new Error('There is no site called ' + Store.siteId); }
+  Store.siteInfo = { id: Store.siteId, name: r.name, kind: r.kind, published_at: r.published_at, hasPrev: !!r.prev };
+  Store.draft = normalize(r.draft);
+  return Store.draft;
+}
+async function publishSite(): Promise<void> {
+  if (Store.mode === 'db') {
+    const { error } = await db().rpc('publish_site', { p_id: Store.siteId });
+    if (error) throw error;
+  } else {
+    const all = localSites(), r = all[Store.siteId]; if (!r) throw new Error('There is no site called ' + Store.siteId);
+    r.prev = r.live; r.live = clone(Store.draft); r.published_at = new Date().toISOString(); LS.set(SITES_KEY, all);
+  }
+  if (Store.siteInfo) { Store.siteInfo.hasPrev = !!Store.siteInfo.published_at || Store.siteInfo.hasPrev; Store.siteInfo.published_at = new Date().toISOString(); }
+}
+/** Every extra site, newest first. */
+export async function listSites(): Promise<SiteRow[]> {
+  if (Store.mode === 'db') {
+    const { data, error } = await db().from('sites').select('id, name, kind, kit, published_at, created_at, updated_at, draft, live, prev_live').order('created_at', { ascending: false });
+    if (error) { sitesWhere = 'missing'; return []; }
+    sitesWhere = 'db';
+    return (data || []).map((r) => ({ id: r.id, name: r.name, kind: r.kind, kit: r.kit, published_at: r.published_at, created_at: r.created_at, updated_at: r.updated_at, hasLive: !!r.live, hasPrev: !!r.prev_live, kb: kb(r.draft) }));
+  }
+  sitesWhere = 'local';
+  return Object.entries(localSites()).map(([id, r]) => ({ id, name: r.name, kind: r.kind, kit: r.kit, published_at: r.published_at, created_at: r.created_at, hasLive: !!r.live, hasPrev: !!r.prev, kb: kb(r.draft) }))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+/** Makes a site (its draft only; it goes live with its first Publish). Returns an error message or null. */
+export async function createSite(id: string, name: string, kind: string, kit: string, draft: Config): Promise<string | null> {
+  if (Store.mode === 'db') {
+    const { error } = await db().from('sites').insert({ id, name, kind, kit, draft });
+    if (!error) return null;
+    if (/duplicate|unique/i.test(error.message)) return 'There is already a site with the address "' + id + '". Pick another.';
+    if (/row-level|permission/i.test(error.message)) return 'Only the owner can make new sites.';
+    if (/relation .* does not exist|schema cache/i.test(error.message)) return 'The database step for extra sites is not on Supabase yet. It is added automatically when this update is merged.';
+    return error.message;
+  }
+  const all = localSites(); if (all[id]) return 'There is already a site with the address "' + id + '". Pick another.';
+  all[id] = { name, kind, kit, draft, live: null, prev: null, published_at: null, created_at: new Date().toISOString() }; LS.set(SITES_KEY, all);
+  return null;
+}
+export async function renameSite(id: string, name: string): Promise<boolean> {
+  if (Store.mode === 'db') { const { error } = await db().from('sites').update({ name }).eq('id', id); return !error; }
+  const all = localSites(); if (!all[id]) return false; all[id].name = name; LS.set(SITES_KEY, all); return true;
+}
+export async function deleteSite(id: string): Promise<boolean> {
+  if (Store.mode === 'db') { const { error } = await db().from('sites').delete().eq('id', id); return !error; }
+  const all = localSites(); delete all[id]; LS.set(SITES_KEY, all); return true;
+}
+/** back: the live copy before the last Publish comes back (draft too). Otherwise the site goes off line. */
+export async function unpublishSite(id: string, back: boolean): Promise<boolean> {
+  if (Store.mode === 'db') { const { data, error } = await db().rpc('unpublish_site', { p_id: id, p_back: back }); return !error && data === true; }
+  const all = localSites(), r = all[id]; if (!r) return false;
+  if (back) { if (!r.prev) return false; r.live = r.prev; r.draft = clone(r.prev); r.prev = null; } else { r.prev = r.live; r.live = null; }
+  LS.set(SITES_KEY, all); return true;
+}
+interface LocalKit { name: string; kind: string; note: string; config: Config; created_at: string }
+function localKits(): Record<string, LocalKit> { const v = LS.get(KITS_KEY); return v && typeof v === 'object' ? (v as Record<string, LocalKit>) : {}; }
+export async function listKits(): Promise<KitRow[]> {
+  if (Store.mode === 'db') {
+    const { data, error } = await db().from('site_kits').select('id, name, kind, note, created_at, config').order('created_at', { ascending: false });
+    return error ? [] : (data || []).map((r) => ({ id: r.id, name: r.name, kind: r.kind, note: r.note, created_at: r.created_at, kb: kb(r.config) }));
+  }
+  return Object.entries(localKits()).map(([id, r]) => ({ id, name: r.name, kind: r.kind, note: r.note, created_at: r.created_at, kb: kb(r.config) })).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+export async function kitConfig(id: string): Promise<Config | null> {
+  if (Store.mode === 'db') { const { data } = await db().from('site_kits').select('config').eq('id', id).maybeSingle(); return data ? data.config : null; }
+  const r = localKits()[id]; return r ? clone(r.config) : null;
+}
+export async function saveKit(name: string, kind: string, note: string, config: Config): Promise<string | null> {
+  const id = 'kit-' + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'saved') + '-' + Math.random().toString(36).slice(2, 6);
+  if (Store.mode === 'db') {
+    const { error } = await db().from('site_kits').insert({ id, name, kind, note, config });
+    if (!error) return null;
+    if (/row-level|permission/i.test(error.message)) return 'Only the owner can save kits.';
+    if (/relation .* does not exist|schema cache/i.test(error.message)) return 'The database step for kits is not on Supabase yet. It is added automatically when this update is merged.';
+    return error.message;
+  }
+  const all = localKits(); all[id] = { name, kind, note, config, created_at: new Date().toISOString() }; LS.set(KITS_KEY, all); return null;
+}
+export async function deleteKit(id: string): Promise<boolean> {
+  if (Store.mode === 'db') { const { error } = await db().from('site_kits').delete().eq('id', id); return !error; }
+  const all = localKits(); delete all[id]; LS.set(KITS_KEY, all); return true;
 }
 
 /* ---------- client hosting (studio → Site care → Client hosting, owner only) ----------
