@@ -15,6 +15,7 @@ export const AREAS = [
   ['library', 'Library', 'Upload, sort and remove pictures, videos and PDFs'],
   ['proposals', 'Presentations', 'Presentations, proposals and offers for clients, and their templates'],
   ['clients', 'Clients and leads', 'Client and lead details, logins for clients'],
+  ['rfq', 'Price requests', 'Requests for prices sent to a team member, and their answers'],
   ['social', 'Social', 'Social posts, calendar and video maker'],
   ['inbox', 'Inbox', 'Messages from the site forms'],
   ['ai', 'AI writing', 'Write with AI and its archive'],
@@ -40,7 +41,7 @@ export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(n
 
 /** Which area each studio tab belongs to. A tab is shown when the account can at least view its area. */
 export const PANEL_AREA = {
-  outline: 'pages', connections: 'pages', categories: 'library', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', wishlists: 'clients', shop: 'shop',
+  outline: 'pages', connections: 'pages', categories: 'library', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', wishlists: 'clients', shop: 'shop',
   import: 'pages', langcheck: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', logo: 'design',
   motion: 'design', site: 'design', bottomBar: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social',
@@ -94,6 +95,7 @@ export function keyArea(k) {
   if (['media', 'categories', 'uploads', 'libIgnore', 'catMoved', 'stock'].includes(k)) return 'library';
   if (k === 'ai') return 'ai';
   if (k === 'proposalKit') return 'proposals';
+  if (k === 'rfqKit') return 'rfq';
   if (k === 'backups' || k === 'health') return 'care';
   return 'design';
 }

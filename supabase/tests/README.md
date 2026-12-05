@@ -8,6 +8,7 @@ createdb t && psql -d t -f supabase/tests/stub.sql      # stand-ins for Supabase
 for f in supabase/migrations/*.sql; do psql -d t -f "$f"; done
 psql -d t -f supabase/tests/roles.sql                    # editors, library helper, viewer, owner, disabled account
 psql -d t -f supabase/tests/clients.sql                  # client sign-ins, private presentations, lockout
+psql -d t -f supabase/tests/rfq.sql                      # price requests: the receiver sees only their own, files, Pricing only
 ```
 
 Each step prints its label and the result; the expected refusals show as `ERROR: not allowed: …`.
