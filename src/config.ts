@@ -27,3 +27,14 @@ export const LIBRARY_BASE: string = (env.VITE_LIBRARY_BASE || `${env.BASE_URL}li
 /** The GitHub repository that holds the library folder, for the studio's "Add files on GitHub" links. */
 export const REPO_URL = 'https://github.com/omarhamad1974/Dorma';
 export const REPO_BRANCH = 'main';
+
+/**
+ * Which site this page shows. Dorma is the default (no ?site=); every other site made in the studio
+ * (Site care → Sites and kits) opens at the same address with ?site=<id>, and its studio at ?site=<id>#admin.
+ */
+export function siteParam(): string {
+  try {
+    const v = new URLSearchParams(location.search).get('site') || '';
+    return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v) && !['dorma', 'live', 'draft', 'admin'].includes(v) ? v : '';
+  } catch { return ''; }
+}

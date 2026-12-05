@@ -3,6 +3,7 @@
    Settings come from config.loader (studio → Site → Loader). The last published settings are cached
    in this browser so the next visit starts with the right logo, text and colours. */
 import { BUILTIN_LOGO_WHITE, esc, logoFor, logoHtml, sanitizeSvg } from './studio/core';
+import { siteParam } from './config';
 
 
 export interface LoaderOpts {
@@ -14,7 +15,8 @@ export interface LoaderOpts {
 export interface LogoSpec { src: string; silver: string; shine: string; shineTime: number; size: number; phone: number }
 interface Cached { opts: LoaderOpts; ink: string; fg: string; accent: string; img: string; logo?: Partial<LogoSpec> }
 
-const KEY = 'dorma.loader';
+/* Each site keeps its own (Dorma: no ?site=, other sites made in the studio: ?site=<id>). */
+const KEY = 'dorma.loader' + (siteParam() ? ':' + siteParam() : '');
 const STYLES = ['reveal', 'draw', 'pulse'];
 const t0 = performance.now();
 
@@ -72,6 +74,7 @@ export function initLoader(): void {
   const root = el(); if (!root) return;
   let c: Cached | null = null;
   try { c = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* blocked storage */ }
+  if (!c && siteParam()) { root.innerHTML = ''; return; } // another site's first visit: not Dorma's logo, just the background
   if (!c) return;
   const o = clean(c.opts);
   if (!o.enabled) { root.remove(); return; }

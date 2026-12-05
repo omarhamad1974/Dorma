@@ -42,6 +42,8 @@ import { panelRfq, panelRfqSettings } from './rfqpanel';
 import { panelHealth, panelBackups } from './carepanel';
 import { panelSeo } from './seopanel';
 import { panelDeliver } from './deliverpanel';
+import { panelSites, siteSwitcher, startWizard } from './sitespanel';
+import { publishWarning } from './sitekits';
 import { panelStock } from './stock';
 import { categoryEditor } from './catpanel';
 import { panelCategories, smartBox, slotAuto } from './smartpanel'; // Content → Categories, auto pictures (smartfill.js)
@@ -100,14 +102,16 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Global style"],["site","Site and titles"],["bottomBar","Phone bottom menu"],["theme","Colours and type"],["logo","Logo"],["motion","Animation"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["icons","Icons"],["blockLib","Blocks"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["categories","Categories"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["glossary","AI glossary"],["langcheck","Language check"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Request settings"],["shop","Shop"],["social","Create posts"],["socialCal","Calendar"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["deliver","Client hosting"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
+const PANELS=[["style","Global style"],["site","Site and titles"],["bottomBar","Phone bottom menu"],["theme","Colours and type"],["logo","Logo"],["motion","Animation"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["icons","Icons"],["blockLib","Blocks"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["categories","Categories"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["glossary","AI glossary"],["langcheck","Language check"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Request settings"],["shop","Shop"],["social","Create posts"],["socialCal","Calendar"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["deliver","Client hosting"],["sites","Sites and kits"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Content","pages",["pages","carousels","blog","shop","categories","import","langcheck","ai","glossary","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals","rfq","rfqSet"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","logo","motion","site","bottomBar"]],["blocks","Blocks, flows and modals","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock"]],["social","Social","social",["social","socialCal","socialVideo","socialImage","socialSaved","socialSet"]],["care","Site care","care",["health","seo","deliver","backups"]]];
+const GROUPS=[["content","Content","pages",["pages","carousels","blog","shop","categories","import","langcheck","ai","glossary","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals","rfq","rfqSet"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","logo","motion","site","bottomBar"]],["blocks","Blocks, flows and modals","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock"]],["social","Social","social",["social","socialCal","socialVideo","socialImage","socialSaved","socialSet"]],["care","Site care","care",["health","sites","seo","deliver","backups"]]];
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site outline"],["connections","Connections"]); GROUPS.unshift(["outline","Outline","outline",["outline","connections"]]); IC.outline=OIC.outline;
 PANELS.push(["team","People"],["roles","Roles"],["changelog","Change log"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
 /* What the signed-in account may see: a tab is shown when its area is at least View (roles.js, enforced by the database). */
-const tabOk=k=>panelLevel(Store.perms,k)!=="none";
+/* Another site (?site=…): the tabs that belong to Dorma's business or to Dorma's own address stay with Dorma. */
+const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","social","socialCal","socialVideo","socialImage","socialSaved","socialSet","inbox","inboxSet","team","roles","changelog","aiArchive"]);
+const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(Store.siteId&&DORMA_ONLY.has(k));
 const groupsShown=()=>GROUPS.map(g=>[g[0],g[1],g[2],g[3].filter(tabOk)]).filter(g=>g[3].length);
 const canMake=()=>panelLevel(Store.perms,"outline")==="edit"||panelLevel(Store.perms,"outline")==="publish"||["edit","publish"].includes(Store.perms&&Store.perms.blocks);
 const firstTab=()=>(groupsShown()[0]||[0,0,0,["pages"]])[3][0];
@@ -156,14 +160,17 @@ async function renderAdmin(){
   const app=$("#app");
   applyStudioText();
   if (!Store.canEdit){ app.textContent=""; app.append(Store.session?notEditor():signInForm()); return; }
-  await loadDraft();
+  try { await loadDraft(); }
+  catch(e){ app.textContent=""; app.append(h("div",{class:"adm-missing-site",style:"padding:40px;max-width:640px"},h("h1",{text:"This site isn't here"}),
+    h("p",{text:(e&&e.message)||"The site couldn't be opened."}),h("p",{},h("a",{class:"btn primary",href:location.pathname+"#admin",text:"Open Dorma's studio"})))); return; }
   if (!HIST||HIST._for!==Store.draft){ HIST=makeDraftHistory({read:()=>Store.draft,write:v=>replaceInPlace(Store.draft,v)}); HIST._for=Store.draft; HIST.reset(); Admin.hist=HIST; }
   watchUndoKeys();
   if (tok!==renderTok) return; // a newer render started while the draft was loading
   app.textContent="";
   assetsApi=media();
   applyTheme(Store.draft); document.title="Studio · "+(plain(Store.draft.site.brand)||"Site");
-  const side=h("nav",{class:"adm-side","aria-label":"Studio sections"},h("a",{class:"brand",href:"#"+Store.draft.site.homePage},h("span",{class:"mark"}),"Studio"));
+  const side=h("nav",{class:"adm-side","aria-label":"Studio sections"},h("a",{class:"brand",href:"#"+Store.draft.site.homePage},h("span",{class:"mark"}),"Studio"),
+    siteSwitcher(wiz=>{ if (wiz) startWizard(); openPanel(tabOk("sites")?"sites":firstTab()); })); // which site this studio edits (sitespanel.js)
   const mnav=h("div",{class:"adm-mobile-nav"});
   Store.onRefused=msg=>{ toast(msg); void renderAdmin(); };
   if (!tabOk(Admin.panel)) Admin.panel=firstTab();
@@ -189,13 +196,13 @@ async function renderAdmin(){
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
   if (WF) WF.stop();
   WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
-    publish:async()=>{ if (await publishDraft()) toast("Published. Visitors now see this version."); updateTop(); },
+    publish:()=>doPublish(),
     preview:()=>LP&&LP.pick(),badges:()=>Badges,
     toggleMode:()=>setStudioMode(studioMode()==="light"?"dark":"light"),modeLabel:()=>studioMode()==="light"?"Dark studio":"Light studio",
     signOut:Store.mode==="db"?async()=>{ await signOut(); route(); }:null});
   if (VC) VC.stop();
   VC=mountVoice($(".adm"),{openPanel,admin:Admin,wf:()=>WF,lp:()=>LP,undo:()=>stepHistory(-1),redo:()=>stepHistory(1),preview:previewDraft,toast,panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),
-    publish:async()=>{ if (cantPublish().length){ await askApproval(""); return; } if (await publishDraft()) toast("Published. Visitors now see this version."); updateTop(); }});
+    publish:async()=>{ if (cantPublish().length){ await askApproval(""); return; } await doPublish(); }});
   Store.listeners=[updateTop,()=>LP&&LP.changed()];
   Admin.openLive=()=>{ if (!LP) return; if (!LP.isOpen()) LP.toggle(); else LP.panelChanged(); }; // Blocks → Preview
   openPanel(Admin.panel);
@@ -209,6 +216,7 @@ function updateTop(){
   const diff=draftDiffers();
   top.textContent="";
   top.append(h("h1",{},h("span",{class:"crumb",text:groupOf(Admin.panel)[1]}),(PANELS.find(p=>p[0]===Admin.panel)||[])[1]||"Studio"),
+    Store.siteId?h("span",{class:"sk-tag",title:"You are editing another site, not Dorma. Switch sites at the top of the side bar.",text:"Site: "+((Store.siteInfo&&Store.siteInfo.name)||Store.siteId)}):null,
     h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"?"err":Store.mode==="local"?"local":""),role:"status"},h("i"),label),
     diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"See what changed since the last Publish",text:"Draft differs from live · What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
     canMake()?newMenu():null,
@@ -217,8 +225,17 @@ function updateTop(){
     h("button",{class:"btn lp-toggle"+(LP&&LP.isOpen()?" on":""),type:"button","aria-pressed":LP&&LP.isOpen()?"true":"false",title:"A small window with the draft site that updates as you edit",html:IC.pv+"Live preview",onclick:()=>{ if (LP) LP.toggle(); }}),
     h("button",{class:"btn",type:"button",html:IC.eye+"Preview draft",onclick:previewDraft}),
     diff&&cantPublish().length?h("button",{class:"btn primary",type:"button",html:IC.up+"Send for approval",title:"Your role can't publish "+cantPublish().map(areaName).join(", ")+". The owner is told and publishes it.",onclick:()=>askApproval()}):
-    h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:async()=>{ if (await publishDraft()) toast("Published. Visitors now see this version."); updateTop(); }}));
+    h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:()=>doPublish()}));
   if (WF) WF.statusChanged();
+}
+/* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
+async function doPublish(){
+  const go=async()=>{ if (await publishDraft()) toast(Store.siteId?"Published. Visitors of this site now see this version.":"Published. Visitors now see this version."); updateTop(); };
+  const n=publishWarning(Store.draft);
+  if (!n){ await go(); return; }
+  let close=null;
+  close=askConfirm({msg:n+(n===1?" placeholder word in [brackets] is":" placeholder words in [brackets] are")+" still on this site. Visitors would see them as written.",yesLabel:"Publish anyway",noLabel:"Not yet",
+    extra:h("button",{type:"button",class:"btn sm",text:"See the list",onclick:()=>{ if (close) close(); openPanel(tabOk("sites")?"sites":"pages"); }}),yes:()=>{ void go(); }});
 }
 async function askApproval(note){
   if (note==null) note=window.prompt("A short note for the owner (optional): what did you change?","")||"";
@@ -255,7 +272,7 @@ function openPanel(k){
   else if (wo) body.append(h("p",{class:"role-note",html:IC.pages+"<span>You can change the words and pictures here. Adding, removing, moving or restyling sections is for the owner.</span>"}));
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
   if (G[0]==="design"&&LOOK_TABS.includes(k)) body.append(lookCard());
-  ({style:panelStyle,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
+  ({style:panelStyle,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.

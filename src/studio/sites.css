@@ -1,0 +1,58 @@
+/* ================= STUDIO › SITE CARE › SITES AND KITS (sitespanel.js) ================= */
+.adm .sk-sites{display:flex;flex-direction:column;gap:10px}
+.adm .sk-site{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--faint);border-radius:9px;background:var(--field-bg)}
+.adm .sk-site.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.adm .sk-site-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.adm .sk-site-t b{font-size:1rem}
+.adm .sk-site-t .mono{font-size:.66rem;letter-spacing:.06em;color:var(--muted);overflow-wrap:anywhere}
+.adm .sk-here{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.adm .sk-site-a{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.adm .sk-site-a input{min-width:180px}
+.adm .sk-h3{margin:6px 0 0;font-size:.85rem;font-weight:500}
+.adm .sk-kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.adm .sk-kit{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--faint);border-radius:10px;background:var(--field-bg);color:var(--fg);text-align:start;font:inherit}
+.adm .sk-kits.pick .sk-kit{cursor:pointer;transition:border-color .2s,transform .2s}
+.adm .sk-kits.pick .sk-kit:hover{border-color:var(--accent);transform:translateY(-2px)}
+.adm .sk-kit.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.adm .sk-kit b{font-size:.92rem}
+.adm .sk-kit .hint{font-size:.76rem;line-height:1.4}
+.adm input.sk-plain{text-transform:none;letter-spacing:normal;font-family:var(--mono)}
+.adm .sk-kit-n{font-size:.8rem;line-height:1.45;color:var(--muted)}
+.adm .sk-thumb{border-radius:6px;overflow:hidden;line-height:0;aspect-ratio:4/3;background:var(--panel)}
+.adm .sk-thumb svg{width:100%;height:100%}
+.adm .sk-copy{display:grid;place-items:center;line-height:1;font-size:2.4rem;color:var(--accent);border:1px dashed var(--faint)}
+.adm .sk-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.adm .sk-steps li{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;border:1px solid var(--faint);color:var(--muted)}
+.adm .sk-steps li.on{border-color:var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.adm .sk-steps li.done{color:var(--fg)}
+.adm .sk-wiz-body{display:flex;flex-direction:column;gap:14px}
+.adm .sk-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.adm .sk-form .field.wide{grid-column:1/-1}
+.adm .sk-checks{display:flex;flex-direction:column;gap:8px}
+.adm .sk-colour{display:flex;gap:8px;align-items:center}
+.adm .sk-colour input[type=color]{width:44px;height:36px;padding:0;border:1px solid var(--faint);border-radius:6px;background:none;cursor:pointer}
+.adm .sk-sw{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.adm .sk-sw button{width:22px;height:22px;border-radius:50%;border:1px solid var(--faint);cursor:pointer}
+.adm .sk-logo{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.adm .sk-logo img,.adm .sk-logo .media{max-height:70px;max-width:200px;border-radius:6px}
+.adm .sk-drawer{flex-basis:100%}
+.adm .sk-slots{display:flex;flex-direction:column;gap:16px}
+.adm .sk-slot{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--faint);border-radius:9px}
+.adm .sk-strip{display:flex;gap:6px;overflow-x:auto;min-height:24px;align-items:center}
+.adm .sk-pic{flex:0 0 auto;width:96px;height:72px;border-radius:6px;overflow:hidden;line-height:0}
+.adm .sk-pic img,.adm .sk-pic video,.adm .sk-pic > *{width:100%;height:100%;object-fit:cover}
+.adm .sk-sum{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.adm .sk-sum dt{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.adm .sk-sum dd{margin:0}
+.adm .skw-nav{display:flex;gap:10px;flex-wrap:wrap}
+.adm .sk-ph{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}
+.adm .sk-ph-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--faint);border-inline-start:3px solid var(--warn);border-radius:8px}
+.adm .sk-ph-row div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.adm .sk-ph-row span{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+/* the site switcher in the side bar */
+.adm .sk-switch{display:flex;flex-direction:column;gap:4px;margin:4px 10px 10px}
+.adm .sk-switch .mono{font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.adm .sk-switch select{width:100%}
+.adm .sk-switch.other select{border-color:var(--warn);color:var(--warn)}
+.adm .adm-top .sk-tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border-radius:999px;border:1px solid var(--warn);color:var(--warn);white-space:nowrap}
+@media (max-width:700px){ .adm .sk-site{flex-direction:column;align-items:flex-start} }
