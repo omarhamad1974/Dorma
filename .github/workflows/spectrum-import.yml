@@ -14,8 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Read the product pages
-        run: node .github/spectrum/read.mjs
+      - name: Read the category pages
+        run: node .github/spectrum/cats.mjs
       - name: Save the result on this branch
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
