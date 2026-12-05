@@ -1,0 +1,210 @@
+[
+ {
+  "id": 7,
+  "name": "Cabinet",
+  "slug": "cabinet",
+  "parent": 0,
+  "count": 20,
+  "link": "https://spectrum-sys.uk/product-category/cabinet/"
+ },
+ {
+  "id": 27,
+  "name": "Cable Management",
+  "slug": "cable-management",
+  "parent": 8,
+  "count": 1,
+  "link": "https://spectrum-sys.uk/product-category/cable-management/"
+ },
+ {
+  "id": 23,
+  "name": "Copper Cables",
+  "slug": "copper-cables",
+  "parent": 8,
+  "count": 3,
+  "link": "https://spectrum-sys.uk/product-category/copper-cables/"
+ },
+ {
+  "id": 26,
+  "name": "Copper Jacks and Connectors",
+  "slug": "copper-jacks-and-connectors",
+  "parent": 8,
+  "count": 6,
+  "link": "https://spectrum-sys.uk/product-category/copper-jacks-and-connectors/"
+ },
+ {
+  "id": 8,
+  "name": "Copper Networking Systems",
+  "slug": "copper-networking-systems",
+  "parent": 0,
+  "count": 30,
+  "link": "https://spectrum-sys.uk/product-category/copper-networking-systems/"
+ },
+ {
+  "id": 25,
+  "name": "Copper Patch Cords",
+  "slug": "copper-patch-cords",
+  "parent": 8,
+  "count": 18,
+  "link": "https://spectrum-sys.uk/product-category/copper-patch-cords/"
+ },
+ {
+  "id": 24,
+  "name": "Copper Patch Panels",
+  "slug": "copper-patch-panels",
+  "parent": 8,
+  "count": 1,
+  "link": "https://spectrum-sys.uk/product-category/copper-patch-panels/"
+ },
+ {
+  "id": 28,
+  "name": "Copper Tools",
+  "slug": "copper-tools",
+  "parent": 8,
+  "count": 1,
+  "link": "https://spectrum-sys.uk/product-category/copper-tools/"
+ },
+ {
+  "id": 22,
+  "name": "Drop Cables",
+  "slug": "drop-cables",
+  "parent": 13,
+  "count": 2,
+  "link": "https://spectrum-sys.uk/product-category/drop-cables/"
+ },
+ {
+  "id": 17,
+  "name": "Fiber Optic Adapters",
+  "slug": "fiber-optic-adapters",
+  "parent": 12,
+  "count": 3,
+  "link": "https://spectrum-sys.uk/product-category/fiber-optic-adapters/"
+ },
+ {
+  "id": 13,
+  "name": "Fiber Optic Cables",
+  "slug": "fiber-optic-cables",
+  "parent": 12,
+  "count": 0,
+  "link": "https://spectrum-sys.uk/product-category/fiber-optic-cables/"
+ },
+ {
+  "id": 18,
+  "name": "Fiber Optic Enclosures",
+  "slug": "fiber-optic-enclosures",
+  "parent": 12,
+  "count": 5,
+  "link": "https://spectrum-sys.uk/product-category/fiber-optic-enclosures/"
+ },
+ {
+  "id": 15,
+  "name": "Fiber Optic Patch Cords",
+  "slug": "fiber-optic-patch-cords",
+  "parent": 12,
+  "count": 28,
+  "link": "https://spectrum-sys.uk/product-category/fiber-optic-patch-cords/"
+ },
+ {
+  "id": 14,
+  "name": "Fiber Optic Patch Panels",
+  "slug": "fiber-optic-patch-panels",
+  "parent": 12,
+  "count": 5,
+  "link": "https://spectrum-sys.uk/product-category/fiber-optic-patch-panels/"
+ },
+ {
+  "id": 16,
+  "name": "Fiber Optic Pigtails",
+  "slug": "fiber-optic-pigtails",
+  "parent": 12,
+  "count": 22,
+  "link": "https://spectrum-sys.uk/product-category/fiber-optic-pigtails/"
+ },
+ {
+  "id": 12,
+  "name": "Fiber Optic System",
+  "slug": "fiber-optic-system",
+  "parent": 0,
+  "count": 79,
+  "link": "https://spectrum-sys.uk/product-category/fiber-optic-system/"
+ },
+ {
+  "id": 19,
+  "name": "Fiber Optic Termintion Boxes",
+  "slug": "fiber-optic-termintion-boxes",
+  "parent": 12,
+  "count": 3,
+  "link": "https://spectrum-sys.uk/product-category/fiber-optic-termintion-boxes/"
+ },
+ {
+  "id": 21,
+  "name": "Indoor Cables",
+  "slug": "indoor-cables",
+  "parent": 13,
+  "count": 0,
+  "link": "https://spectrum-sys.uk/product-category/indoor-cables/"
+ },
+ {
+  "id": 33,
+  "name": "Industrial Ethernet Switches",
+  "slug": "industrial-ethernet-switches",
+  "parent": 3,
+  "count": 1,
+  "link": "https://spectrum-sys.uk/product-category/industrial-ethernet-switches/"
+ },
+ {
+  "id": 31,
+  "name": "Interline Rack Cabinet",
+  "slug": "interline-rack-cabinet",
+  "parent": 7,
+  "count": 5,
+  "link": "https://spectrum-sys.uk/product-category/interline-rack-cabinet/"
+ },
+ {
+  "id": 32,
+  "name": "IP66 Outdoor Rack Cabinet",
+  "slug": "ip66-outdoor-rack-cabinet",
+  "parent": 7,
+  "count": 0,
+  "link": "https://spectrum-sys.uk/product-category/ip66-outdoor-rack-cabinet/"
+ },
+ {
+  "id": 34,
+  "name": "Media Converters",
+  "slug": "media-converters",
+  "parent": 3,
+  "count": 0,
+  "link": "https://spectrum-sys.uk/product-category/media-converters/"
+ },
+ {
+  "id": 3,
+  "name": "Networking",
+  "slug": "networking",
+  "parent": 0,
+  "count": 1,
+  "link": "https://spectrum-sys.uk/product-category/networking/"
+ },
+ {
+  "id": 20,
+  "name": "Outdoor Cables",
+  "slug": "outdoor-cables",
+  "parent": 13,
+  "count": 13,
+  "link": "https://spectrum-sys.uk/product-category/outdoor-cables/"
+ },
+ {
+  "id": 30,
+  "name": "Server Rack Cabinet",
+  "slug": "server-rack-cabinet",
+  "parent": 7,
+  "count": 6,
+  "link": "https://spectrum-sys.uk/product-category/server-rack-cabinet/"
+ },
+ {
+  "id": 29,
+  "name": "Wall Mounting Rack Cabinet",
+  "slug": "wall-mounting-rack-cabinet",
+  "parent": 7,
+  "count": 9,
+  "link": "https://spectrum-sys.uk/product-category/wall-mounting-rack-cabinet/"
+ }
+]
