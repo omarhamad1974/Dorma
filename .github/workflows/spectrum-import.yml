@@ -1,0 +1,27 @@
+# One-off (the-wayout): reads Spectrum Systems' public product list. Runs only on claude/spectrum-* branches; never merged.
+name: Spectrum import (one-off)
+on:
+  push:
+    branches: ['claude/spectrum-*']
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the shop
+        run: |
+          mkdir -p out
+          UA="Mozilla/5.0 (compatible; TheWayOutTel-catalogue/1.0)"
+          for p in 1 2 3 4; do
+            curl -sS -A "$UA" -m 60 -o out/store-$p.json -w "store page $p: %{http_code}\n" "https://spectrum-sys.uk/wp-json/wc/store/v1/products?per_page=100&page=$p" || true
+          done
+          curl -sS -A "$UA" -m 60 -o out/cats.json -w "cats: %{http_code}\n" "https://spectrum-sys.uk/wp-json/wc/store/v1/products/categories?per_page=100" || true
+          curl -sS -A "$UA" -m 60 -o out/cabinet.html -w "html: %{http_code}\n" "https://spectrum-sys.uk/product-category/cabinet/" || true
+          ls -la out; head -c 600 out/store-1.json; echo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spectrum-read
+          path: out
