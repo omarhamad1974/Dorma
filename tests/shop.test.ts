@@ -109,3 +109,14 @@ describe('shop model', () => {
     t.forEach((x: Any) => { const s: Any = sectionFromTemplate(x.id); expect(s.type).toBe('shop'); expect(s.wish).toBe(true); expect(s.title.ar).toBeTruthy(); });
   });
 });
+
+describe('product "More information" link', () => {
+  it('keeps https links only', async () => {
+    const { productLink } = await import('../src/studio/shop');
+    expect(productLink({ link: 'https://spectrum-sys.uk/product/x/' })).toBe('https://spectrum-sys.uk/product/x/');
+    expect(productLink({ link: 'http://x.com' })).toBe('');
+    expect(productLink({ link: 'javascript:alert(1)' })).toBe('');
+    expect(productLink({ link: 'https://a.com/"onmouseover' })).toBe('');
+    expect(productLink({})).toBe('');
+  });
+});
