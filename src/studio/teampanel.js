@@ -33,7 +33,9 @@ function roleSelect(value, onChange, { disabled = false } = {}) {
   s.addEventListener('change', () => onChange(s.value));
   return s;
 }
-function loginMessage(email, password) {
+function loginMessage(email, password, role = '') {
+  if (role === 'pricing') return 'Hello,\n\nDorma will send you price requests on its website.\n\nSign in: ' + siteUrl() + '#rfq\nEmail: ' + email + '\nPassword: ' + password +
+    '\n\nYou will see only the requests sent to you. Please keep this password private.\n';
   return 'Hello,\n\nYou now have access to the Dorma website studio.\n\nOpen: ' + siteUrl() + '#admin\nEmail: ' + email + '\nPassword: ' + password +
     '\n\nPlease keep this password private. The studio only shows you the parts your role allows.\n';
 }
@@ -71,7 +73,7 @@ function memberRow(m, redraw) {
   const pw = h('input', { type: 'text', value: makePassword(), 'aria-label': 'New password', autocomplete: 'off', spellcheck: 'false' });
   pwBox.append(pw, h('button', { class: 'btn sm', type: 'button', text: 'Another', onclick: () => { pw.value = makePassword(); } }),
     h('button', { class: 'btn sm primary', type: 'button', text: 'Set this password', onclick: async () => { if (!passwordOk(pw.value)) { toast('Use 10 to 72 characters.'); return; }
-      if (await act('password', { password: pw.value })) copy(loginMessage(m.email, pw.value), 'Password set. A message with the sign-in details is copied, ready to send.'); } }));
+      if (await act('password', { password: pw.value })) copy(loginMessage(m.email, pw.value, m.role), 'Password set. A message with the sign-in details is copied, ready to send.'); } }));
   return row;
 }
 function addForm(done) {
@@ -87,10 +89,10 @@ function addForm(done) {
       if (!emailOk(f.email)) { toast('That email address doesn\'t look right.'); return; }
       if (f.how === 'password' && !passwordOk(f.password)) { toast('The password needs 10 to 72 characters.'); return; }
       go.disabled = true;
-      const r = await teamCall('add', { email: f.email, name: f.name, role: f.role, password: f.how === 'password' ? f.password : undefined, invite: f.how === 'invite', redirect: siteUrl() + '#admin' });
+      const r = await teamCall('add', { email: f.email, name: f.name, role: f.role, password: f.how === 'password' ? f.password : undefined, invite: f.how === 'invite', redirect: siteUrl() + (f.role === 'pricing' ? '#rfq' : '#admin') });
       go.disabled = false;
       if (!r.ok) { toast(r.message || 'That did not work.'); return; }
-      if (f.how === 'password') { await copy(loginMessage(f.email, f.password), 'Added. A message with the sign-in details is copied, ready to send.'); }
+      if (f.how === 'password') { await copy(loginMessage(f.email, f.password, f.role), 'Added. A message with the sign-in details is copied, ready to send.'); }
       else toast('Added. Supabase emails them an invite link.');
       Object.assign(f, { email: '', name: '', password: makePassword() }); draw(); done();
     } });
@@ -125,6 +127,7 @@ function panelRoles(body) {
   draw();
 }
 function roleEditor(r, redraw) {
+  if (r.id === 'pricing') return card('Pricing only', h('p', { class: 'tm-note', text: 'For people who only price requests (Clients → Price requests). They sign in at #rfq and see only the requests sent to them: no studio, no site draft, no other requests, no Library. This role can\'t be changed.' }));
   if (r.builtin) return card('Owner', h('p', { class: 'tm-note', text: 'The owner can do everything, including the team, roles and undoing other people\'s edits. This role can\'t be changed. The team always keeps at least one owner.' }));
   const R = { ...r, perms: cleanPerms(r.perms) };
   let timer = 0;
