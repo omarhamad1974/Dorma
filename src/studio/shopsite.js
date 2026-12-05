@@ -11,7 +11,7 @@ import './shop.css';
 import { gsap } from 'gsap';
 import { $, $$, h, esc, richText, LANG, reduce, mediaBox, mediaItem, mediaNode, eyebrowEl, emphasize, renderProse, plain, ARROW_SVG } from './core';
 import { wishGet, wishSave, wishSend } from './store';
-import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, MAX_QTY } from './shop';
+import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, MAX_QTY } from './shop';
 import { youtubeId, embedUrl, thumbUrl } from './video';
 
 /* site.js hands these over (it imports this file, so this file can't import it back). */
@@ -24,7 +24,7 @@ const T = (en, ar) => ({ en, ar });
 const W = {
   products: T('products', 'منتجات'), all: T('All', 'الكل'), type: T('Type', 'النوع'), price: T('Price', 'السعر'), anyPrice: T('Any price', 'أي سعر'), onRequest: T('Price on request', 'السعر عند الطلب'),
   search: T('Search products', 'ابحث في المنتجات'), none: T('No products match. Try another filter.', 'لا توجد منتجات مطابقة. جرّب خياراً آخر.'), clear: T('Clear filters', 'مسح الخيارات'),
-  details: T('Details', 'التفاصيل'), add: T('Add to wish list', 'أضف إلى قائمة الرغبات'), added: T('Added', 'أُضيف'), update: T('Update quantity', 'تحديث الكمية'), inList: T('In your wish list', 'في قائمة رغباتك'),
+  details: T('Details', 'التفاصيل'), moreInfo: T('More information', 'مزيد من المعلومات'), add: T('Add to wish list', 'أضف إلى قائمة الرغبات'), added: T('Added', 'أُضيف'), update: T('Update quantity', 'تحديث الكمية'), inList: T('In your wish list', 'في قائمة رغباتك'),
   qty: T('Quantity', 'الكمية'), less: T('Less', 'أقل'), more: T('More', 'أكثر'), moq: T('Minimum order', 'الحد الأدنى للطلب'), code: T('Code', 'الرمز'),
   from: T('From', 'من'), upTo: T('Up to', 'حتى'), under: T('Under', 'أقل من'), soon: T('Products are on the way.', 'المنتجات قريباً.'),
   empty: T('Your wish list is empty. Add products from the shop.', 'قائمة رغباتك فارغة. أضف منتجات من المتجر.'), remove: T('Remove', 'إزالة'),
@@ -243,6 +243,8 @@ export function productDetail(cfg, sec) {
   if (sec.wish !== false && wishOn(cfg)) {
     info.append(addRow(cfg, p, { big: true }), h('button', { type: 'button', class: 'arrow-link pd-openwish', html: esc(wl(cfg, 'openLabel', W.open)) + ARROW_SVG, onclick: () => { S.closeModal && S.closeModal(); setTimeout(() => openDrawer(cfg), reduce ? 0 : 450); } }));
   }
+  const link = productLink(p);
+  if (link) info.append(h('a', { class: 'arrow-link pd-more', href: link, target: '_blank', rel: 'noopener', html: esc(w(p.linkLabel) || w(W.moreInfo)) + ARROW_SVG }));
   if (plain(p.body)) info.append(renderProse(cfg, plain(p.body)));
   return h('section', { class: 'sec pd-sec' }, h('div', { class: 'wrap pd' }, h('div', { class: 'pd-media' }, stage, thumbs), info));
 }
