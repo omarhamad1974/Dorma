@@ -35,6 +35,7 @@ export function bootEmbed() {
   const toSection = (id) => requestAnimationFrame(() => requestAnimationFrame(() => {
     const el = document.getElementById('sec-' + id); if (el) el.scrollIntoView({ block: 'start' });
   }));
+  addEventListener('dorma:replay', () => draw(true)); // style preview (styleguidesite.js): play the animations again where you are
   addEventListener('hashchange', () => { if ((location.hash || '').slice(1) === 'admin') { history.replaceState(null, '', '#'); } draw(false); });
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
