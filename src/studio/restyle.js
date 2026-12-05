@@ -29,7 +29,7 @@ export function designSettings(cfg) {
 /** Words, pictures, links and what fills a section: never taken from a template, always kept from the part. */
 const CONTENT = new Set(['num', 'eyebrow', 'title', 'lede', 'text', 'body', 'bullets', 'button', 'button2', 'link', 'media', 'items', 'groups', 'photos',
   'slides', 'caption', 'url', 'cover', 'playLabel', 'start', 'quote', 'service', 'hint', 'form', 'source', 'categories', 'onlyTag', 'picks', 'types',
-  'category', 'show', 'flowId', 'maskWord', 'action', 'headIcon', 'blockId', 'version']);
+  'category', 'show', 'flowId', 'maskWord', 'action', 'headIcon', 'blockId', 'version', 'image', 'kicker', 'sub', 'subtitle', 'limit']);
 const isContent = (k, v) => CONTENT.has(k) || (k === 'filters' && Array.isArray(v)); // a catalog's filter names are words; a cards "filters" switch is look
 /** Who the section is and its own look and timing (pagetools LOOK_KEYS): always kept from the part. */
 const IDENT = new Set(['id', 'type', 'anchor', 'name', 'label', 'hidden', 'note']);
@@ -51,9 +51,11 @@ const HEAD = {
   cards: ['eyebrow', 'title', 'text'], features: ['num', 'eyebrow', 'title', 'text'], steps: ['eyebrow', 'title', 'text'], faq: ['eyebrow', 'title', 'text'],
   division: ['num', 'eyebrow', 'title', 'text', 'button', 'media'], imageText: ['eyebrow', 'title', 'text', 'bullets', 'button', 'button2', 'media', 'caption'],
   hero: ['num', 'eyebrow', 'title', 'text', 'button', 'media', 'flowId'], pageBanner: ['eyebrow', 'title', 'text', 'button', 'media'],
-  about: ['num', 'eyebrow', 'text', 'button', 'media'], cta: ['title', 'text', 'button'], article: ['num', 'eyebrow', 'title', 'text']
+  about: ['num', 'eyebrow', 'text', 'button', 'media'], cta: ['title', 'text', 'button'], article: ['num', 'eyebrow', 'title', 'text'],
+  tabs: ['eyebrow', 'title', 'text'], bento: ['eyebrow', 'title', 'text']
 };
-const ITEMS = { cards: ['title', 'text', 'media', 'icon', 'kicker', 'tag', 'buttonLabel', 'link'], features: ['title', 'text', 'icon'], steps: ['title', 'text', 'icon'], faq: ['title', 'text'], division: ['title', 'text', 'icon', 'link', 'media'] };
+const ITEMS = { cards: ['title', 'text', 'media', 'icon', 'kicker', 'tag', 'buttonLabel', 'link'], features: ['title', 'text', 'icon'], steps: ['title', 'text', 'icon'], faq: ['title', 'text'], division: ['title', 'text', 'icon', 'link', 'media'],
+  tabs: ['title', 'text', 'media', 'icon', 'kicker', 'buttonLabel', 'link'], bento: ['title', 'text', 'media', 'icon', 'kicker', 'tag', 'link'] };
 /** Where a kind keeps a piece of content when its name differs (a hero's paragraph is "lede", an about's button "link"). */
 const KEY = { hero: { text: 'lede' }, pageBanner: { text: 'lede' }, about: { button: 'link' }, article: { text: 'body' } };
 const keyOf = (type, k) => (KEY[type] && KEY[type][k]) || k;
@@ -218,17 +220,20 @@ export function sectionDesigns(cfg, sec, { n = 3, seen = new Set(), rng = Math.r
 export const sectionDesignCount = (cfg, sec, mix, types) => sectionDesigns(cfg, sec, { n: 9999, mix, types }).length;
 
 /* ---------- flows ---------- */
-const FLOW_LOOK = ['size', 'separator', 'anim', 'colors', 'custom'];
+const FLOW_LOOK = ['size', 'separator', 'design', 'anim', 'colors', 'custom'];
 const SIZE = { s: 'Small', m: 'Medium', l: 'Large' }, SEP = { dots3: 'three dots', dot: 'single dot', line: 'lines', chevron: 'chevrons', none: 'no marks' };
+const DESIGN = { row: 'Row', orbit: 'Circle', timeline: 'Vertical timeline', path: 'Step path' };
 /** Ready looks for a flow: size, separator and how it comes in (its colours stay). */
 export const FLOW_LOOKS = [['l', 'dots3', 'items', 'rise'], ['s', 'line', 'items', 'fade'], ['m', 'chevron', 'items', 'pop'], ['m', 'dot', 'items', 'slideLeft'], ['l', 'none', 'group', 'scale'], ['m', 'line', 'items', 'blur'], ['s', 'dots3', 'items', 'flip'], ['l', 'chevron', 'group', 'fade']]
-  .map(([size, separator, mode, preset]) => ({ size, separator, anim: { mode, preset, duration: 0.8, stagger: mode === 'items' ? 0.08 : 0.06, delay: 0 } }));
-const flowSig = (f) => JSON.stringify([f.size, f.separator, f.custom && f.custom.anim ? f.anim : null, f.custom && f.custom.colors ? f.colors : null]);
+  .map(([size, separator, mode, preset]) => ({ size, separator, design: 'row', anim: { mode, preset, duration: 0.8, stagger: mode === 'items' ? 0.08 : 0.06, delay: 0 } }))
+  .concat([['m', 'orbit', 'pop'], ['l', 'orbit', 'scale'], ['m', 'timeline', 'slideLeft'], ['s', 'timeline', 'rise'], ['m', 'path', 'pop'], ['l', 'path', 'rise']]
+    .map(([size, design, preset]) => ({ size, design, anim: { mode: 'items', preset, duration: 0.8, stagger: 0.12, delay: 0 } })));
+const flowSig = (f) => JSON.stringify([f.size, f.separator, f.design || 'row', f.custom && f.custom.anim ? f.anim : null, f.custom && f.custom.colors ? f.colors : null]);
 const presetName = (p) => ({ rise: 'rise', fade: 'fade', scale: 'scale', blur: 'blur', slideLeft: 'slide in', slideRight: 'slide in', flip: 'flip', pop: 'pop', none: 'no animation' })[p] || p;
 /** The flow with another flow's look: items, name and what the items do (display) stay. */
 export function restyleFlow(flow, look) {
   const out = clone(flow);
-  ['size', 'separator'].forEach((k) => { if (look[k] !== undefined) out[k] = look[k]; });
+  ['size', 'separator', 'design'].forEach((k) => { if (look[k] !== undefined) out[k] = look[k]; });
   out.custom = { ...(out.custom || {}) };
   if (look.anim) { out.anim = clone(look.anim); out.custom.anim = true; }
   if (look.colors && look.custom && look.custom.colors) { out.colors = clone(look.colors); out.custom.colors = true; }
@@ -240,8 +245,8 @@ export function flowDesigns(cfg, flow, { n = 3, seen = new Set(), rng = Math.ran
   if (!flow) return [];
   const cur = flowSig(flow), bySig = new Map();
   const add = (key, label, from, look) => { const f = restyleFlow(flow, look), sig = flowSig(f); if (sig !== cur && !bySig.has(sig)) bySig.set(sig, { key, label, from, look, sig, flow: f }); };
-  ((cfg && cfg.flows) || []).forEach((o) => { if (o && o.id !== flow.id) add('f:' + o.id, 'Like “' + (o.name || o.id) + '”', 'flow', { size: o.size, separator: o.separator, anim: o.custom && o.custom.anim ? o.anim : null, colors: o.colors, custom: o.custom }); });
-  FLOW_LOOKS.forEach((L, i) => add('fl:' + i, SIZE[L.size] + ', ' + SEP[L.separator] + ', ' + presetName(L.anim.preset) + (L.anim.mode === 'items' ? ' one by one' : ' all at once'), 'ready', L));
+  ((cfg && cfg.flows) || []).forEach((o) => { if (o && o.id !== flow.id) add('f:' + o.id, 'Like “' + (o.name || o.id) + '”', 'flow', { size: o.size, separator: o.separator, design: o.design || 'row', anim: o.custom && o.custom.anim ? o.anim : null, colors: o.colors, custom: o.custom }); });
+  FLOW_LOOKS.forEach((L, i) => add('fl:' + i, (L.design !== 'row' ? DESIGN[L.design] + ', ' + SIZE[L.size].toLowerCase() : SIZE[L.size] + ', ' + SEP[L.separator]) + ', ' + presetName(L.anim.preset) + (L.anim.mode === 'items' ? ' one by one' : ' all at once'), 'ready', L));
   return pickN([...bySig.values()], n, seen, rng);
 }
 export const FLOW_LOOK_KEYS = FLOW_LOOK;

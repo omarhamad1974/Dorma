@@ -1471,13 +1471,13 @@ function flowItemSchema(it){
   if (it.kind==="note") s.push(["dots","toggle","Animated dots after the words (analysing…)"]);
   if (it.kind==="svg") s.push(["svg","code","SVG code",{wide:true}]);
   else s.push(["icon","icon",it.kind==="icon"?"Icon":it.kind==="note"?"Icon (draws itself; empty uses a pen)":"Icon before the text (optional)",{wide:true}]);
-  s.push(["action","action","On click (in Tabs and Reveal flows, the panel's button runs this)",{wide:true}],["detail","area","Panel text (Tabs and Reveal flows, timelines and Type 3 modals)",{wide:true}],
+  s.push(["action","action","On click (in Tabs and Reveal flows, the panel's button runs this)",{wide:true}],["detail","area","Panel text (Tabs and Reveal flows, timelines, the Circle, Vertical timeline and Step path designs, and Type 3 modals)",{wide:true}],
     ["ctaLabel","text","Panel button label (when the item has an action; empty shows Explore)"],["media","media","Panel image (Tabs and Reveal flows, optional)",{wide:true,allowNone:true}]);
   return s;
 }
 function panelFlows(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"A flow is a row of items separated by small marks. Draw it from buttons, plain text, icons or your own SVG, then choose how it animates: as one piece or item by item, with optional settings per item. Any page section or Type 3 modal can use a flow."}),h("div",{class:"imp-links"},importLink("flows","Import flows from a file")));
+  body.append(h("p",{class:"adm-intro",text:"A flow is a row of items separated by small marks. Draw it from buttons, plain text, icons or your own SVG, then choose its design (a row, a circle, a vertical timeline or a step path) and how it animates: as one piece or item by item, with optional settings per item. Any page section or Type 3 modal can use a flow."}),h("div",{class:"imp-links"},importLink("flows","Import flows from a file")));
   masterDetail(body,{items:()=>D.flows,selKey:"flows",label:f=>f.name||f.id,kind:f=>f.items.length+" items",addLabel:"New flow",
     onAdd:()=>makeFlow(D),
     detail:(f,redrawList)=>{
@@ -1507,7 +1507,10 @@ function panelFlows(body){
       drawItems();
       return [
         card(h("span",{class:"grow"},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay animation",onclick:drawPrev})),
-        card("Flow settings",fieldsFor(f,[["name","text","Name in the studio",{rename:true}],["display","select","How the items behave",{options:OPT.flowDisplays,hint:"Row: each item runs its own action. Tabs: items switch the visible panel. Reveal: each item reveals its own part of the section. A section can override this where the flow is used."}],["size","select","Size",{options:OPT.sizes}],["separator","select","Separator",{options:OPT.separators,adv:true}]],(v,k)=>{ redrawList(); if (k==="display"||k==="size"||k==="separator") drawPrev(); })),
+        card("Flow settings",fieldsFor(f,[["name","text","Name in the studio",{rename:true}],["display","select","How the items behave",{options:OPT.flowDisplays,hint:"Row: each item runs its own action. Tabs: items switch the visible panel. Reveal: each item reveals its own part of the section. A section can override this where the flow is used."}],["design","select","Design",{options:OPT.flowDesigns,hint:"Row: items side by side. Circle: items around a centre. Vertical timeline: items down a line with their panel text. Step path: steps joined by a curved line. Colours, size and animation stay the same."}],
+          ["size","select","Size",{options:OPT.sizes}],["separator","select","Separator (Row design)",{options:OPT.separators,adv:true}],
+          ["center","text","Words in the middle (Circle design; empty shows the item under the pointer)",{wide:true}],["spin","toggle","Circle turns slowly (stops when pointed at)"],
+          ["details","toggle","Show each item's panel text (Circle, Vertical timeline and Step path)"],["numbers","toggle","Number the steps (Step path)"]],(v,k)=>{ redrawList(); if (["display","size","separator","design","center","spin","details","numbers"].includes(k)) drawPrev(); })),
         card("Animation and timing",globalOrCustom(f,"anim",{what:"global flow animation (Design → Global style)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
           h("p",{class:"adm-intro",style:"font-size:.8rem",text:"Items with their own animation keep their settings in either mode when animating item by item."})),
         card("Button colours",globalOrCustom(f,"colors",{what:"global flow button colours (Design → Global style → Every flow)",onChange:drawPrev,body:()=>[flowColorFields(f.colors=f.colors||{},drawPrev)]})),
@@ -2221,7 +2224,7 @@ function lookCard(){
    New flows, modals and pages can be made from the "New" menu at the top of the studio, from any flow picker,
    and from any button's action (Open modal / Go to page → New). Pages come from simple templates. */
 function makeFlow(D,name="New flow"){
-  const f={id:uid("f"),name,separator:"dots3",size:"m",progress:false,display:"row",anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
+  const f={id:uid("f"),name,separator:"dots3",size:"m",progress:false,display:"row",design:"row",center:"",spin:false,details:true,numbers:false,anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
     items:[{id:uid("x"),kind:"button",label:"First",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null},{id:uid("x"),kind:"text",label:"Second",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}]};
   D.flows.push(f); return f;
 }
@@ -2267,12 +2270,13 @@ function newMenu(){
     h("optgroup",{label:"Page"},...PAGE_TEMPLATES.map(([v,l])=>h("option",{value:"page:"+v,text:l}))),
     h("optgroup",{label:"Block (reusable part of a page)"},...TEMPLATES_NEW()),
     h("optgroup",{label:"Modal"},h("option",{value:"modal:ready",text:"Ready-made modal (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Modal built from blocks…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
-    h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"})));
+    h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"}),
+      h("option",{value:"flow:orbit",text:"Flow in a circle"}),h("option",{value:"flow:timeline",text:"Flow as a vertical timeline"}),h("option",{value:"flow:path",text:"Flow as a step path"})));
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="page"){ const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top."); }
     else if (k==="block"){ const b=addBlock(D,{template:v}); if (!b) return; Admin.sel.blockLib=b.id; touch(); openPanel("blockLib"); toast("New block made. Change its words and pictures, then place it on any page."); }
     else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made. Attach it to any button: action Open modal."); }; if (v==="gallery") modalFromGallery(D,go); else if (v==="ready") modalFromGallery(D,go,"modal"); else go(makeModal(D,+v)); }
-    else { const f=makeFlow(D,v==="tabs"?"New tabs":v==="reveal"?"New reveal flow":"New flow"); f.display=v; Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (More options → Flow under this section)."); } });
+    else { const dz=["orbit","timeline","path"].includes(v); const f=makeFlow(D,v==="tabs"?"New tabs":v==="reveal"?"New reveal flow":v==="orbit"?"New circle flow":v==="timeline"?"New timeline flow":v==="path"?"New step path":"New flow"); f.display=dz?"row":v; if (dz){ f.design=v; f.items.push({id:uid("x"),kind:"button",label:"Third",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}); f.items.forEach(x=>{ x.kind="button"; }); } Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (More options → Flow under this section)."); } });
   return typePicker(s,{kind:"create",action:true});
 }
 /** Labelled sections a button can travel to: a page's sections, a modal's sections or its services (Type 4). */

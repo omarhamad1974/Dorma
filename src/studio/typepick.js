@@ -52,6 +52,11 @@ const SECTION={
   video:svg(P(14,10,92,52)+`<rect x="14" y="10" width="92" height="52" rx="2" fill="rgba(4,9,21,.35)"/>`+cir(60,36,10,"#ed1c24")+`<path d="M56.5 30.5 L66 36 L56.5 41.5Z" fill="#fff"/>`+L(14,68,50)),
   shop:svg(r(10,6,22,5,C.ac,2.5)+r(35,6,18,5,C.fa,2.5)+[0,1,2].map(c=>[0,1].map(rw=>P(10+c*34,16+rw*31,30,17)+L(10+c*34,35+rw*31,20,C.fg)+r(32+c*34,34+rw*31,8,4,C.ac,2)).join("")).join("")),
   services:svg(T(10,7,40,4)+[0,1].map(c=>T(10+c*52,18,30,4.4)+[0,1,2,3].map(rw=>r(10+c*52,27+rw*11,48,.8,C.fa,0)+cir(13+c*52,32+rw*11,1.6,c?C.mg:C.ac)+L(18+c*52,31+rw*11,26,C.fg)+`<path d="M${53+c*52} ${30+rw*11} l3 2 -3 2" stroke="${C.mu}" stroke-width="1" fill="none"/>`).join("")+B(10+c*52,72,18)).join("")),
+  /* tabs, before / after, moving strip, tile grid (moresections.js) */
+  tabs:svg(T(10,8,40,4)+[0,1,2].map(i=>L(12+i*30,22,22,i===0?C.fg:C.mu)).join("")+r(10,27,26,1.6,C.ac,0)+r(10,28,100,.6,C.fa,0)+L(10,38,42,C.fg)+L(10,44,46)+L(10,49,38)+B(10,58,22)+P(62,36,48,34)),
+  beforeAfter:svg(`<defs><clipPath id="tpBA"><rect x="12" y="10" width="48" height="60"/></clipPath></defs>`+P(12,10,96,60)+`<g clip-path="url(#tpBA)"><rect x="12" y="10" width="96" height="60" fill="#5b6273"/><path d="M12 70 L12 52 Q40 34 70 52 L108 46 L108 70Z" fill="#3a3f4b"/></g>`+r(59,10,2,60,"#fff",0)+cir(60,40,7,"rgba(5,6,10,.7)")+`<circle cx="60" cy="40" r="7" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M57 37.5 l-2.5 2.5 2.5 2.5 M63 37.5 l2.5 2.5 -2.5 2.5" stroke="#fff" stroke-width="1" fill="none"/>`),
+  marquee:svg(T(38,10,44,4)+`<g transform="rotate(-4 60 44)">`+r(-4,30,128,26,"rgba(42,143,224,.25)",0)+[0,1,2,3,4].map(i=>r(4+i*26,38,18,10,i%2?C.fg:"rgba(238,242,251,.45)",2)).join("")+`</g>`+`<path d="M96 66 h14 m-4 -3 l4 3 -4 3" stroke="${C.ac}" stroke-width="1.2" fill="none"/>`),
+  bento:svg(P(10,8,48,44)+r(62,8,22,20,C.fa,2)+r(88,8,22,44,"rgba(237,6,119,.35)",2)+P(62,32,22,20)+r(10,56,22,18,"rgba(255,203,8,.35)",2)+P(36,56,74,18)),
   /* reusable block types (blocksite.js) */
   gallery:svg([0,1,2].map(i=>r(10+i*20,8,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2,3].map(c=>[0,1].map(rw=>P(10+c*25.5,18+rw*28,22.5,25)).join("")).join("")),
   cards:svg(T(10,8,40,4)+[0,1,2].map(i=>r(10+i*35,18,31,56,"rgba(238,242,251,.07)",3)+P(12+i*35,20,27,20)+L(13+i*35,45,22,C.fg)+L(13+i*35,51,24)+L(13+i*35,56,18)+B(13+i*35,63,16)).join("")),
@@ -143,6 +148,18 @@ const FLOWDISP={
   row:svg(T(10,14,44,4)+[0,1,2].map(i=>B(10+i*36,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(38+i*36,39.3):"")).join("")+`<path d="M22 46 v10 h12" stroke="${C.ac}" fill="none" stroke-width="1.1"/>`+O(36,52,30,12)+L(40,57,18)),
   reveal:svg(T(10,10,44,4)+[0,1,2].map(i=>r(10+i*36,22,26,6,i===1?C.ac:"rgba(238,242,251,.22)",3)+(i<2?dots3(40+i*36,25):"")).join("")+r(10,38,30,30,C.fa,2)+P(45,38,30,30)+r(80,38,30,30,C.fa,2)),
   tabs:svg(T(10,10,44,4)+[0,1,2].map(i=>L(12+i*30,26,22,i===0?C.fg:C.mu)).join("")+r(10,31,24,1.4,C.ac,0)+r(10,32,100,.6,C.fa,0)+r(10,38,100,32,C.fa,3)+P(14,42,38,24)+L(58,46,44,C.fg)+L(58,52,38)+L(58,57,30)),
+};
+const FLOWDESIGN={
+  row:svg([0,1,2].map(i=>B(14+i*34,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(42+i*34,39.3):"")).join("")),
+  orbit:svg(`<circle cx="60" cy="40" r="26" fill="none" stroke="${C.mu}" stroke-width="1"/>`+[0,1,2,3,4].map(i=>{ const a=i/5*Math.PI*2-Math.PI/2; return r(60+26*Math.cos(a)-9,40+26*Math.sin(a)-3.5,18,7,i===0?C.ac:"rgba(238,242,251,.35)",3.5); }).join("")+L(50,38,20,C.fg)+L(53,43,14)),
+  timeline:svg(r(22,8,2,64,C.fa,1)+r(22,8,2,40,C.ac,1)+[0,1,2].map(i=>cir(23,14+i*24,3.4,i<2?C.ac:"#0b1528")+`<circle cx="23" cy="${14+i*24}" r="3.4" fill="none" stroke="${C.ac}" stroke-width="1"/>`+B(32,11+i*24,26,i===0?C.ac:"rgba(238,242,251,.22)")+L(62,13+i*24,40)).join("")),
+  path:svg([0,1,2,3].map(i=>cir(16+i*29,i%2?50:30,5,i<2?C.ac:"#0b1528")+`<circle cx="${16+i*29}" cy="${i%2?50:30}" r="5" fill="none" stroke="${C.ac}" stroke-width="1"/>`+L(9+i*29,(i%2?50:30)+10,14,C.fg)).join("")+`<path d="M21 30 C 30 30, 36 50, 40 50 M50 50 C 58 50, 64 30, 69 30 M79 30 C 88 30, 94 50, 98 50" stroke="${C.mu}" stroke-width="1.2" fill="none" stroke-dasharray="2 2"/>`),
+};
+const TABSTYLE={
+  line:svg([0,1,2].map(i=>L(14+i*32,26,24,i===0?C.fg:C.mu)).join("")+r(14,32,24,1.8,C.ac,0)+r(10,33.5,100,.6,C.fa,0)+r(10,42,100,28,C.fa,3)),
+  pills:svg(O(12,20,96,16,8)+r(14,22,30,12,"rgba(255,203,8,.3)",6)+[0,1,2].map(i=>L(19+i*31,27,20,i===0?C.fg:C.mu)).join("")+r(10,44,100,26,C.fa,3)),
+  cards:svg([0,1,2].map(i=>(i===0?r(10+i*34,12,30,26,"rgba(255,203,8,.18)",3):"")+O(10+i*34,12,30,26,3)+cir(17+i*34,20,3,C.ac)+L(14+i*34,29,20,i===0?C.fg:C.mu)).join("")+r(10,44,100,28,C.fa,3)),
+  side:svg(r(12,10,1,60,C.fa,0)+[0,1,2,3].map(i=>(i===0?r(12,12,2,10,C.ac,0):"")+L(18,16+i*14,24,i===0?C.fg:C.mu)).join("")+r(50,10,60,60,C.fa,3)+P(54,14,52,30)+L(54,50,40,C.fg)+L(54,56,34)),
 };
 const ITEMKIND={
   button:svg(B(30,34,60)+L(44,36.4,32,"#1b1300")),
@@ -402,6 +419,7 @@ const ctaStyle=v=>CTA_ST[v]?thumb(svg(CTA_ST[v]+(v==="link"?"":L(42,39.2,28,C.fg
 /* ---------- which preview goes with which list ---------- */
 const st=(map)=>v=>map[v]?thumb(map[v]):null;
 const KINDS={
+  flowDesign:st(FLOWDESIGN), tabStyle:st(TABSTYLE),
   section:st(SECTION), modalType:st(MODAL), layout:st(LAYOUT), pageTemplate:st(PAGE), flowDisplay:st(FLOWDISP), itemKind:st(ITEMKIND),
   menuMode:st(MENUMODE), linkStyle:st(LINKSTYLE), colorMode:st(COLORMODE), palette:st(PALETTE), fxDir:st(DIR), dir4:st(DIR4), fxPos:st(POS), fxSoften:st(SOFTEN),
   modalOpen:v=>modalAnim(v,"in"), modalClose:v=>v==="auto"?thumb(MATCH):modalAnim(v,"out"),
@@ -409,7 +427,7 @@ const KINDS={
   iconPos:st(ICONPOS), iconAnim, blockIn, blockLoop, headStyle, headIn, cardHover:cardHoverPrev, photoMask, ctaStyle,
   imageReveal, imageShape, imageHover, preset:presetAnim, menuOpen, menuItems, menuHover, transition, titleReveal, scrollReveal, ease:easeAnim, bgfx:fxGlyph,
   /* the studio's "New" menu: page templates, modal types and flows in one list */
-  create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?KINDS.flowDisplay(x):k==="block"?KINDS.template(x):null; },
+  create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?(FLOWDESIGN[x]&&x!=="row"?KINDS.flowDesign(x):KINDS.flowDisplay(x)):k==="block"?KINDS.template(x):null; },
   /* block templates (Blocks, flows and modals → Blocks, Pages → Add from a template) */
   template:v=>TEMPLATE[v]?thumb(TEMPLATE[v]):TPL_TYPES[v]&&SECTION[TPL_TYPES[v]]?thumb(SECTION[TPL_TYPES[v]]):null,
 };
@@ -431,7 +449,7 @@ function registerLists(OPT,{fxGroups=null,...extra}={}){
     sectionIn:"sectionIn", sectionOut:"sectionOut", modalOpen:"modalOpen", modalClose:"modalClose", menuModes:"menuMode", menuLinkStyles:"linkStyle", menuHover:"menuHover",
     menuOpen:"menuOpen", menuItems:"menuItems", transition:"transition", titleReveal:"titleReveal", scrollReveal:"scrollReveal", ease:"ease", colorModes:"colorMode",
     fxPalettes:"palette", fxDirs:"fxDir", dirs4:"dir4", fxPos:"fxPos", fxSoften:"fxSoften", bgfx:"bgfx",
-    iconPos:"iconPos", iconAnim:"iconAnim", blockIn:"blockIn", blockLoop:"blockLoop", headStyles:"headStyle", headIn:"headIn", cardHover:"cardHover", photoMasks:"photoMask", ctaStyles:"ctaStyle", ...extra };
+    iconPos:"iconPos", iconAnim:"iconAnim", blockIn:"blockIn", blockLoop:"blockLoop", headStyles:"headStyle", headIn:"headIn", cardHover:"cardHover", photoMasks:"photoMask", ctaStyles:"ctaStyle", flowDesigns:"flowDesign", tabStyles:"tabStyle", ...extra };
   Object.entries(map).forEach(([k,kind])=>{ const list=OPT[k]; if (Array.isArray(list)) list.forEach(o=>{ if (o&&typeof o==="object") LISTS.set(o,kind); }); });
 }
 /** Which preview kind fits these options (or "" for an ordinary dropdown). */
