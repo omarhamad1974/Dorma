@@ -4,6 +4,7 @@
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT } from './admin';
+import { askConfirm } from './confirmdlg';
 import { catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, setCategoryParent, topCategories, childCategories } from './libcats';
 import { armedSortable } from './dragarm.js';
 
@@ -61,7 +62,6 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
   };
   /* Remove: an empty category goes after a confirm; one in use first moves its items, posts and settings to another. */
   const removeFlow = (btn, row, c, u) => {
-    row.parentNode.querySelectorAll(".confirm").forEach(x => x.remove());
     const done = (r, to) => { lastRemoval = { label: plain(c.label), undo: r.undo };
       if (NEWCAT.id === c.id) NEWCAT.id = to || ""; if (LIB.cat === c.id) LIB.cat = ""; if (PICK.cat === c.id) PICK.cat = to || "";
       changed(); toast(to ? "Moved " + r.moved + " to " + categoryLabel(D, to) + " and removed " + plain(c.label) + ". Undo is at the top." : "Removed " + plain(c.label) + ". Undo is at the top."); };
@@ -69,10 +69,8 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
     const others = D.categories.filter(x => x !== c).sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0)); // shown ones first
     if (!others.length) { toast("Add another category first, so its items have somewhere to go."); return; }
     const to = h("select", { "aria-label": "Move them to" }); others.forEach(x => to.append(h("option", { value: x.id, text: plain(x.label) + (x.hidden ? " (hidden)" : "") })));
-    const conf = h("div", { class: "confirm" }, h("span", { text: "Move its " + useText(u).replace(/ · /g, ", ") + " to" }), to,
-      h("button", { class: "btn sm danger", type: "button", text: "Move and remove", onclick: () => { const r = removeCategory(D, c.id, to.value); if (!r.ok) { toast("Pick where they go."); return; } done(r, to.value); } }),
-      h("button", { class: "btn sm", type: "button", text: "Keep", onclick: () => conf.remove() }));
-    row.after(conf); to.focus();
+    askConfirm({ msg: "Remove the category " + plain(c.label) + "?\nIt is still used. Move its " + useText(u).replace(/ · /g, ", ") + " to:", extra: to, yesLabel: "Move and remove",
+      yes: () => { const r = removeCategory(D, c.id, to.value); if (!r.ok) { toast("Pick where they go."); return false; } done(r, to.value); } });
   };
   draw();
   armedSortable(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",

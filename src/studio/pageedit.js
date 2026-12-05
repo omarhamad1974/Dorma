@@ -27,6 +27,7 @@ import { partLevels, startLevel, levelActs, levelIndex, itemDepth, removeLevel, 
 import { hostList } from './pagetools';
 import { designSettings, sectionDesigns, flowDesigns, modalDesigns, restyle, restyleFlow, restyleModal, canMix } from './restyle';
 import { replaceInPlace } from './history';
+import { askConfirm } from './confirmdlg';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -154,19 +155,22 @@ export function mountPageEdit(root, api) {
       const list = levelActs(l);
       list.forEach(([a, label, hint]) => {
         const b = h('button', { type: 'button', class: 'btn sm' + (a === 'remove' ? ' danger' : a.startsWith('add') ? ' primary' : ''), title: hint, html: (a.startsWith('add') ? IC.plus : a === 'duplicate' ? IC.copy : a === 'hide' ? IC.eyeOff : IC.x) + '<span>' + label + '</span>' });
-        b.addEventListener('click', () => {
-          if (a === 'remove' && !b.classList.contains('armed')) { // a second tap deletes
-            acts.querySelectorAll('.armed').forEach((x) => x.classList.remove('armed'));
-            b.classList.add('armed'); b.lastChild.textContent = 'Tap again to ' + label.toLowerCase(); setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.lastChild.textContent = label; } }, 3500); return;
-          }
-          run(a);
-        });
+        b.addEventListener('click', () => ask(a));
         acts.append(b);
       });
       linkedNote.hidden = !(loc.linked && l.kind !== 'section');
       lpLevel({ kind: l.kind, depth: itemDepth(levels, at), label: l.label, sec: sec ? sec.id : '', acts: list });
     };
     levels.forEach((l, i) => chips.append(h('button', { type: 'button', role: 'radio', class: 'pe-chip', text: l.label, title: l.kind === 'section' ? 'The whole section' : l.kind === 'item' ? 'This ' + l.name + ' and everything in it' : 'Only this part', onclick: () => { at = i; draw(); } })));
+    /* Delete asks first, in the "delete or keep?" pop-up in the middle of the screen (hiding a part needs no question). */
+    const ask = (a) => {
+      const l = levels[at];
+      if (a !== 'remove' || !l || (l.kind === 'field' && l.how === 'flag')) { run(a); return; }
+      const what = l.kind === 'section' ? (l.label.startsWith('Saved block') ? 'this saved block from this page' : 'this section' + (sec ? ' “' + (secTitle(sec) || l.label) + '”' : ''))
+        : l.kind === 'item' ? 'this ' + l.name + ' “' + l.label + '”' : 'the ' + l.label.toLowerCase();
+      askConfirm({ msg: (l.kind === 'field' ? 'Remove ' : 'Delete ') + what + '?' + (l.kind === 'section' ? '\nEverything in it goes too.' : l.kind === 'item' ? '\nEverything in it goes too.' : '') + '\nYou can undo this.',
+        yesLabel: l.kind === 'field' ? 'Remove' : 'Delete', yes: () => { const i = levels.indexOf(l); if (i >= 0) at = i; run(a); } });
+    };
     const run = (a) => {
       const l = levels[at]; if (!l) return;
       beforeChange();
@@ -198,7 +202,7 @@ export function mountPageEdit(root, api) {
         } });
       }
     };
-    act = (a) => { if (levelActs(levels[at]).some((x) => x[0] === a)) run(a); };
+    act = (a) => { if (levelActs(levels[at]).some((x) => x[0] === a)) ask(a); };
     box.append(chips, acts, linkedNote);
     draw();
     return box;

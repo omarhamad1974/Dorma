@@ -22,8 +22,8 @@ const {snap,base,top,T}=require('./shot.cjs');
   const items0=await fr.locator('.dp-sel').count(); console.log('outlined',items0);
   await fr.locator('.dp-bar .dp-bar-b',{hasText:'Duplicate'}).click(); await p.waitForTimeout(1500);
   console.log('toast:',await p.locator('.pe-undo').innerText().catch(()=>'(none)'));
-  // delete the card: two taps in the panel
-  const del=p.locator('.pe .pe-acts .btn.danger'); await del.click(); console.log('armed:',await del.innerText()); await del.click(); await p.waitForTimeout(1200);
+  // delete the card: the "Delete or keep?" pop-up asks first
+  const del=p.locator('.pe .pe-acts .btn.danger'); await del.click(); await p.waitForTimeout(300); console.log('asks:',(await p.locator('.cdlg-m').innerText()).replace(/\n/g,' / ')); await p.locator('.cdlg .btn.danger').click(); await p.waitForTimeout(1200);
   console.log('after delete chips:',(await p.locator('.pe .pe-chip').allInnerTexts()).join(' | '));
   await p.locator('.pe-undo button').click(); await p.waitForTimeout(1500);
   console.log('after undo: picking',await p.locator('.lp.is-picking').count());
@@ -32,9 +32,9 @@ const {snap,base,top,T}=require('./shot.cjs');
   const s=fr.locator('main [id^="sec-"] h2').nth(1); await s.scrollIntoViewIfNeeded(); await s.click(); await p.waitForTimeout(1000);
   await p.locator('.pe .pe-chip',{hasText:'Section'}).click(); await p.waitForTimeout(500);
   const n1=await fr.locator('main [id^="sec-"]').count();
-  await fr.locator('.dp-bar .dp-bar-b.danger').click(); await p.waitForTimeout(200);
+  await fr.locator('.dp-bar .dp-bar-b.danger').click(); await p.waitForTimeout(400);
   await snap(p,'131-preview-delete',{clip:{x:0,y:0,width:1280,height:900}});
-  await fr.locator('.dp-bar .dp-bar-b.danger').click(); await p.waitForTimeout(1800);
+  await p.locator('.cdlg .btn.danger').click(); await p.waitForTimeout(1800);
   const n2=await fr.locator('main [id^="sec-"]').count(); console.log('sections',n1,'->',n2,'panel:',await p.locator('.pe .pe-gone').innerText().catch(()=>'-'));
   await snap(p,'132-preview-undo',{clip:{x:0,y:0,width:1280,height:900},marks:[{sel:'.pe-undo button',n:1,pos:'l'}]});
   await p.locator('.pe-undo button').click(); await p.waitForTimeout(1800);

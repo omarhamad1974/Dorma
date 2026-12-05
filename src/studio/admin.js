@@ -66,6 +66,7 @@ import './richedit.css';
 import { CRUMB_SEPS } from './crumbs';
 import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
+import { askConfirm } from './confirmdlg';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -649,7 +650,7 @@ function subCard(item,{title,kind,body,onRemove,open,onDuplicate,onToggleHidden,
   const head=h("div",{class:"sub-head"},h("span",{class:"handle",html:IC.grip,"aria-hidden":"true"}),th,kind?h("span",{class:"k",text:kind}):null,t,
     hideBtn,
     onDuplicate?h("button",{class:"x",type:"button","aria-label":"Duplicate",title:"Duplicate",html:IC.copy,onclick:e=>{ e.stopPropagation(); onDuplicate(); }}):null,
-    h("button",{class:"x",type:"button","aria-label":"Remove",title:"Remove",html:IC.x,onclick:e=>{ e.stopPropagation(); confirmInline(card,"Remove this item?",onRemove); }}));
+    h("button",{class:"x",type:"button","aria-label":"Remove",title:"Remove",html:IC.x,onclick:e=>{ e.stopPropagation(); { const nm=textOf(title()).trim(), kd=typeof kind==="string"?kind.trim():""; confirmInline(card,(nm?"Remove “"+(nm.length>60?nm.slice(0,59)+"…":nm)+"”?":"Remove this item?")+(kd?"\n"+kd:""),onRemove); } }}));
   let built=false; const b=h("div",{class:"sub-body"});
   const build=()=>{ if (built) return; built=true; b.append(body()); b.addEventListener("input",()=>{ t.textContent=title(); }); b.addEventListener("change",()=>{ t.textContent=title(); }); b.addEventListener("click",()=>setTimeout(syncThumb)); };
   head.addEventListener("click",e=>{ if (e.target.closest(".handle")) return; card.classList.toggle("closed"); if (!card.classList.contains("closed")) build(); });
@@ -657,9 +658,10 @@ function subCard(item,{title,kind,body,onRemove,open,onDuplicate,onToggleHidden,
   card.append(head,b); card._open=()=>{ card.classList.remove("closed"); build(); };
   return card;
 }
+/* Every "delete or keep?" question opens as a pop-up in the middle of the screen (confirmdlg.js), so it is seen
+   without scrolling. The anchor is kept in the signature for the callers; the pop-up no longer needs it. */
 function confirmInline(anchor,msg,yes,yesLabel="Remove"){
-  const c=h("div",{class:"confirm"},h("span",{text:msg}),h("button",{class:"btn sm"+(yesLabel==="Remove"||yesLabel==="Delete"?" danger":" primary"),type:"button",text:yesLabel,onclick:()=>{ c.remove(); yes(); }}),h("button",{class:"btn sm",type:"button",text:"Keep",onclick:()=>c.remove()}));
-  anchor.after(c);
+  return askConfirm({msg,yes,yesLabel});
 }
 function sortable(box,arr,onMove){
   if (!Sortable) return;
