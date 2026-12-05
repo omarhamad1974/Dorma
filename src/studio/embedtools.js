@@ -88,17 +88,11 @@ export function mountEmbedTools({ post, page, selected, mark }) {
     const lab = document.createElement('span'); lab.className = 'dp-bar-l'; lab.textContent = spec.label || ''; bar.append(lab);
     spec.acts.forEach(([act, label, hint]) => {
       const b = button('dp-bar-b' + (act === 'remove' ? ' danger' : ''), (ACT_IC[act] || '') + '<span>' + label + '</span>', hint || label, (btn) => {
-        if (act === 'remove' && armed !== btn) { arm(btn, label); return; } // a second tap deletes
         disarm(); post({ type: 'dorma:act', act });
       });
       bar.append(b);
     });
     layer.append(bar);
-  }
-  function arm(btn, label) {
-    disarm(); armed = btn; btn.classList.add('armed'); btn.dataset.was = btn.innerHTML;
-    btn.innerHTML = IC.bin + '<span>Tap again to ' + label.toLowerCase() + '</span>';
-    armT = setTimeout(disarm, 3500);
   }
   function disarm() { clearTimeout(armT); if (armed) { armed.classList.remove('armed'); if (armed.dataset.was) armed.innerHTML = armed.dataset.was; } armed = null; }
   function placeBar() {

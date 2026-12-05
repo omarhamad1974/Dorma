@@ -499,6 +499,27 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .icon-tile svg{width:26px;height:26px;fill:none;stroke:var(--fg);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100;padding:11px 16px;border-radius:10px;background:var(--panel);border:1px solid var(--faint);font-size:.86rem;box-shadow:0 20px 50px -10px rgba(0,0,0,.7)}
 .confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,107,107,.4);background:rgba(255,107,107,.08);font-size:.84rem}
+/* "Delete or keep?" pop-up (confirmdlg.js): centred over everything, so it is seen without scrolling */
+.cdlg-scrim{position:fixed;inset:0;z-index:10200;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));background:rgba(2,4,10,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:cdlgIn .16s ease-out}
+.cdlg{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:14px;border:1px solid var(--faint);background:var(--panel);color:var(--fg);box-shadow:0 40px 120px -20px rgba(0,0,0,.8);animation:cdlgPop .18s ease-out}
+.cdlg-head{display:flex;align-items:center;gap:12px}
+.cdlg-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font:700 18px/1 inherit;background:rgba(90,160,255,.14);color:var(--accent,#5aa0ff)}
+.cdlg-ic.danger{background:rgba(255,107,107,.15);color:#ff6b6b}
+.cdlg-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cdlg-t b{font-size:1.05rem}
+.cdlg-ar{align-self:flex-start;font-size:.84rem;color:var(--muted)}
+.cdlg-m p{margin:0 0 6px;font-size:.92rem;line-height:1.5;unicode-bidi:plaintext;overflow-wrap:anywhere}
+.cdlg-m p:last-child{margin:0}
+.cdlg-x{display:flex;flex-direction:column;gap:6px}
+.cdlg-x select{width:100%}
+.cdlg-b{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.cdlg-b .btn{min-width:96px;justify-content:center}
+.cdlg-b .btn.danger{background:#e5484d;border-color:#e5484d;color:#fff}
+.cdlg-b .btn.danger:hover{background:#d13b40}
+@media (max-width:640px){.cdlg-b .btn{flex:1 1 0;min-height:44px}}
+@keyframes cdlgIn{from{opacity:0}}
+@keyframes cdlgPop{from{opacity:0;transform:translateY(8px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){.cdlg-scrim,.cdlg{animation:none}}
 .denied{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px}
 .denied > div{display:flex;flex-direction:column;gap:16px;align-items:center;max-width:44ch}
 .adm-mobile-nav{display:none}
