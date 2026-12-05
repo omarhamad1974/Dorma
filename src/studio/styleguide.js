@@ -14,7 +14,7 @@ import { sectionFromTemplate, blankSection } from './blocks';
 export const STYLE_PAGE = '_style';
 export const isStylePage = (id) => String(id || '').split('/')[0] === STYLE_PAGE;
 /** Ids of the sample flows and modals added to the copy of the draft (never saved). */
-export const SG = { row: '_sg-flow-row', tabs: '_sg-flow-tabs', reveal: '_sg-flow-reveal', media: '_sg-modal-media', sections: '_sg-modal-sections' };
+export const SG = { row: '_sg-flow-row', tabs: '_sg-flow-tabs', reveal: '_sg-flow-reveal', orbit: '_sg-flow-orbit', timeline: '_sg-flow-timeline', path: '_sg-flow-path', media: '_sg-modal-media', sections: '_sg-modal-sections' };
 
 const T2 = (en, ar) => ({ en, ar });
 const A = (type = 'none', target = '') => ({ type, target });
@@ -54,7 +54,9 @@ export function sampleFlows(pics) {
     { ...ITEM(pre + '4', 'Deliver', 'التسليم', '', withDetail ? { detail: T2('How the work reaches the client.', 'كيف يصل العمل إلى العميل.'), media: P(3) } : {}), kind: 'button', action: withDetail ? A() : A('modal', SG.media) }
   ];
   const base = (id, name, display, its) => ({ id, name, separator: 'dots3', size: 'm', progress: false, display, custom: { anim: false, colors: false }, colors: {}, items: its });
-  return [base(SG.row, 'Sample flow (row)', 'row', items('r', false)), base(SG.tabs, 'Sample flow (tabs)', 'tabs', items('t', true)), base(SG.reveal, 'Sample flow (reveal)', 'reveal', items('v', true).slice(0, 3))];
+  const design = (id, name, d, pre) => ({ ...base(id, name, 'row', items(pre, true).map((x) => ({ ...x, kind: 'button', media: '', action: A() }))), design: d, details: true });
+  return [base(SG.row, 'Sample flow (row)', 'row', items('r', false)), base(SG.tabs, 'Sample flow (tabs)', 'tabs', items('t', true)), base(SG.reveal, 'Sample flow (reveal)', 'reveal', items('v', true).slice(0, 3)),
+    design(SG.orbit, 'Sample flow (circle)', 'orbit', 'o'), design(SG.timeline, 'Sample flow (vertical timeline)', 'timeline', 'l'), design(SG.path, 'Sample flow (step path)', 'path', 'p')];
 }
 
 /** Sample modals, with no look of their own: they follow Global style → Modals. */
@@ -117,11 +119,16 @@ export function styleSections(cfg) {
   const div = make('division-intro', { button: { label: T2('More', 'المزيد'), action: A('modal', SG.media) } });
   if (div) fillPics(div, pics, 2);
   add('sections', [div, make('service-features'), fillPics(make('accordion') || {}, pics, 1)]);
-  add('blocks', [fillPics(make('cards-3') || {}, pics, 0), fillPics(make('image-left') || {}, pics, 3), make('gallery-masonry', { limit: 8, photos: pics.slice(0, 6).map((m, i) => ({ media: m, caption: T2('Caption ' + (i + 1), 'تعليق ' + (i + 1)), tag: '' })) }), make('steps'), make('faq')]);
+  add('blocks', [fillPics(make('cards-3') || {}, pics, 0), fillPics(make('image-left') || {}, pics, 3), make('gallery-masonry', { limit: 8, photos: pics.slice(0, 6).map((m, i) => ({ media: m, caption: T2('Caption ' + (i + 1), 'تعليق ' + (i + 1)), tag: '' })) }), make('steps'), make('faq'),
+    make('tabs-pills', { items: (make('tabs-pills') || { items: [] }).items.map((x, i) => ({ ...x, media: P(i) })) }), make('compare', { media: P(0), image: P(1) }), make('strip-words'),
+    make('bento-work', { items: (make('bento-work') || { items: [] }).items.slice(0, 5).map((x, i) => ({ ...x, media: P(i) })) })]);
   add('flows', [
     own('flowStrip', { eyebrow: T2('Flow as a row', 'مسار في صف'), title: T2('', ''), flowId: SG.row, display: 'row' }),
     own('flowStrip', { eyebrow: T2('Flow as tabs', 'مسار كتبويبات'), title: T2('', ''), flowId: SG.tabs, display: 'tabs' }),
-    own('flowStrip', { eyebrow: T2('Flow that reveals parts', 'مسار يكشف الأجزاء'), title: T2('', ''), flowId: SG.reveal, display: 'reveal' })
+    own('flowStrip', { eyebrow: T2('Flow that reveals parts', 'مسار يكشف الأجزاء'), title: T2('', ''), flowId: SG.reveal, display: 'reveal' }),
+    own('flowStrip', { eyebrow: T2('Flow in a circle', 'مسار في دائرة'), title: T2('', ''), flowId: SG.orbit }),
+    own('flowStrip', { eyebrow: T2('Flow as a vertical timeline', 'مسار كخط زمني عمودي'), title: T2('', ''), flowId: SG.timeline }),
+    own('flowStrip', { eyebrow: T2('Flow as a step path', 'مسار كخطوات متصلة'), title: T2('', ''), flowId: SG.path })
   ]);
   add('buttons', [make('cta', { button: { label: T2('Get in touch', 'تواصل معنا'), action: A('modal', SG.media) } }), make('cta-quote', { button: { label: T2('Request a quote', 'اطلب عرض سعر'), action: A('modal', SG.sections) } }), make('cta-talk', { button: { label: T2('Talk to us', 'تحدّث معنا'), action: A('modal', SG.media) } })]);
   add('modals', [make('image-right', {
