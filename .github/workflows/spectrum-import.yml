@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       - name: Read the product pages
-        run: node .github/spectrum/sample.mjs
+        run: node .github/spectrum/read.mjs
       - name: Save the result on this branch
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
