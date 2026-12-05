@@ -15,6 +15,7 @@ import { fxPreview } from './fx';
 import { hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor, itemTextVars, iconSpec, iconHolder } from './extras';
 import { itemImage, itemTextLook } from './itemlook';
 import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
+import { MORE_SECTIONS } from './moresections';
 import { expandBlocks, resolvePlacement } from './blocks';
 import { picSplit, videoSection, servicesSection } from './mediasections';
 import { newsSlider, newsMagazine, articleExtras } from './newsviews';
@@ -630,7 +631,9 @@ const SECTIONS={
   ...BLOCK_SECTIONS,
   /* Shop: products with filters and a wish list, and the product pop-up (shopsite.js) */
   ...SHOP_SECTIONS,
-  ...SG_SECTIONS
+  ...SG_SECTIONS,
+  /* Tabs, Before and after, Moving strip, Tile grid (moresections.js) */
+  ...MORE_SECTIONS
 };
 function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 

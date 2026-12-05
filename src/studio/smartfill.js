@@ -122,6 +122,12 @@ function fillSection(cfg, sec, cat, pick) {
     if (sec.unusedFirst && lim > 0) sec.smartIds = pick.take(rule, Math.min(lim, rulePool(cfg, rule).length));
     else { const all = rulePool(cfg, rule); sec.smartIds = (lim > 0 ? all.slice(0, lim) : all).map((m) => m.id); }
   }
+  // Moving strip that fills itself (logos or pictures from Library categories)
+  if (sec.type === 'marquee' && sec.source === 'library') {
+    const cats = Array.isArray(sec.categories) && sec.categories.length ? sec.categories : [own].filter(Boolean);
+    const lim = +sec.limit || 0, all = cats.length ? rulePool(cfg, { cats, kinds: 'image', order: sec.order || 'newest', seed }) : [];
+    sec.smartIds = (lim > 0 ? all.slice(0, lim) : all).map((m) => m.id);
+  }
   const a = isObj(sec.autoPics) && sec.autoPics.on ? sec.autoPics : null;
   if (a && sec.type === 'heroCarousel') {
     const rule = ruleFrom(a, own, seed);

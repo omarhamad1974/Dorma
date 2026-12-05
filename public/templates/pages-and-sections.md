@@ -376,6 +376,52 @@ Logo height in px: 48
 Grey until the pointer is on it: yes
 
 ---
+Section: Tabs
+Eyebrow: Dorma Agency
+Heading: What we do
+Tab style: Underline
+Move to the next tab every … seconds (0 = only when clicked): 7
+Tabs:
+- Tab name: Creative & Design
+  Text: Brand identities, campaigns and print-ready artwork.
+  Button: [Explore](page:creative-design)
+- Tab name: Digital Marketing
+  Text: Content and campaigns for social media and the web.
+  Button: [Explore](page:digital-marketing)
+
+---
+Section: Before and after
+Heading: What changed
+Before picture: Placeholder · Ocean motion
+After picture: Placeholder · Ridges
+Handle moves: Sideways
+Size: Large
+Align: Centre
+
+---
+Section: Moving strip
+Look: Outlined words
+Between items: Star
+Speed: Slow
+Items:
+- Words: Branding
+- Words: Printing
+- Words: Signage
+- Words: Booths
+
+---
+Section: Tile grid
+Heading: Featured work
+Columns: 4
+Tiles:
+- Size: Large (2 × 2)
+  Heading: Booths
+- Size: Small (1 × 1)
+  Heading: Signage
+- Size: Wide (2 × 1)
+  Heading: Giveaways
+
+---
 Section: Steps
 Heading: How it works
 Style: Numbered line

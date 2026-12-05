@@ -1,6 +1,7 @@
 import { textVarsFor, textClasses, globalText, captionShown, slideTitleLook } from './textlook';
 import { scenes } from './scenes';
 import { gsap } from 'gsap';
+import './flowdesigns.css';
 import { openModal, Site } from './site';
 import { isMediaUrl } from './store';
 import { linkOk, embedUrl, embedPoster, mediaSeo } from './libtools';
@@ -38,7 +39,7 @@ function localize(cfg){
   const out=walk(cfg); out.__lang=lang; setDocLang(lang); return out;
 }
 /** Visitor-facing words built into the site (buttons, labels), in Arabic. */
-const UI_AR = {"Send message": "إرسال الرسالة", "Your message": "رسالتك", "Message": "رسالة", "Proposal": "العرض", "Sending…": "جارٍ الإرسال…", "Please add your name and an email or phone number.": "يرجى إدخال الاسم وبريد إلكتروني أو رقم هاتف.", "Please check the email address.": "يرجى التحقق من البريد الإلكتروني.", "Thank you. Your message has reached us and we'll get back to you soon.": "شكراً لك. وصلتنا رسالتك وسنعود إليك قريباً.", "Too many messages were sent just now. Please try again later, or email us.": "أُرسلت رسائل كثيرة للتو. يرجى المحاولة لاحقاً أو مراسلتنا بالبريد الإلكتروني.", "This site has no pages yet.": "لا توجد صفحات في الموقع بعد.", "On this page": "في هذه الصفحة", "Main": "القائمة الرئيسية", "Menu": "القائمة", "Draft preview": "معاينة المسودة", "Back to studio": "العودة إلى الاستوديو", "Open studio": "فتح الاستوديو", "Studio": "الاستوديو", "Featured": "مميز", "Previous slide": "الشريحة السابقة", "Next slide": "الشريحة التالية", "New posts are on the way.": "مقالات جديدة قريبًا.", "All posts": "كل المقالات", "More posts": "مقالات أخرى", "Post not found": "المقال غير موجود", "Browse the other posts": "تصفح المقالات الأخرى", "Close": "إغلاق", "Home": "الرئيسية", "Breadcrumb": "مسار التنقل", "Previous": "السابق", "Next": "التالي", "Pause video": "إيقاف الفيديو مؤقتًا", "Play video": "تشغيل الفيديو", "posts": "مقالات", "items": "عناصر", "Media": "وسائط", "Gallery": "معرض", "Flow": "مسار", "Services": "الخدمات", "Step": "الخطوة", "Blog": "المدونة", "This post isn't available": "هذا المقال غير متاح", "It may have been moved or unpublished.": "ربما نُقل أو أُلغي نشره.", "Explore": "استكشف", "Preview only: fictional sample, not shown to visitors": "للمعاينة فقط: نموذج تجريبي لا يظهر للزوار", "Your name": "الاسم", "Company": "الشركة", "Email": "البريد الإلكتروني", "Phone": "الهاتف", "Service": "الخدمة", "Quantity": "الكمية", "Deadline": "الموعد المطلوب", "Tell us what you need": "أخبرنا بما تحتاج إليه", "Send request": "إرسال الطلب", "Your email app opens with the request ready to send.": "سيفتح تطبيق البريد لديك والطلب جاهز للإرسال.", "Copy the request": "انسخ الطلب", "Copied": "تم النسخ", "Request a Quote": "اطلب عرض سعر", "All": "الكل", "Items are on the way.": "المنتجات قريبًا.", "Quote request": "طلب عرض سعر", "Section": "القسم", "Request a quote for this item": "اطلب عرض سعر لهذا المنتج", "Switch to light mode": "التبديل إلى الوضع الفاتح", "Switch to dark mode": "التبديل إلى الوضع الداكن"};
+const UI_AR = {"Send message": "إرسال الرسالة", "Your message": "رسالتك", "Message": "رسالة", "Proposal": "العرض", "Sending…": "جارٍ الإرسال…", "Please add your name and an email or phone number.": "يرجى إدخال الاسم وبريد إلكتروني أو رقم هاتف.", "Please check the email address.": "يرجى التحقق من البريد الإلكتروني.", "Thank you. Your message has reached us and we'll get back to you soon.": "شكراً لك. وصلتنا رسالتك وسنعود إليك قريباً.", "Too many messages were sent just now. Please try again later, or email us.": "أُرسلت رسائل كثيرة للتو. يرجى المحاولة لاحقاً أو مراسلتنا بالبريد الإلكتروني.", "This site has no pages yet.": "لا توجد صفحات في الموقع بعد.", "On this page": "في هذه الصفحة", "Main": "القائمة الرئيسية", "Menu": "القائمة", "Draft preview": "معاينة المسودة", "Back to studio": "العودة إلى الاستوديو", "Open studio": "فتح الاستوديو", "Studio": "الاستوديو", "Featured": "مميز", "Previous slide": "الشريحة السابقة", "Next slide": "الشريحة التالية", "New posts are on the way.": "مقالات جديدة قريبًا.", "All posts": "كل المقالات", "More posts": "مقالات أخرى", "Post not found": "المقال غير موجود", "Browse the other posts": "تصفح المقالات الأخرى", "Close": "إغلاق", "Home": "الرئيسية", "Breadcrumb": "مسار التنقل", "Previous": "السابق", "Next": "التالي", "Pause video": "إيقاف الفيديو مؤقتًا", "Play video": "تشغيل الفيديو", "posts": "مقالات", "items": "عناصر", "Media": "وسائط", "Gallery": "معرض", "Flow": "مسار", "Services": "الخدمات", "Step": "الخطوة", "Blog": "المدونة", "This post isn't available": "هذا المقال غير متاح", "It may have been moved or unpublished.": "ربما نُقل أو أُلغي نشره.", "Explore": "استكشف", "Preview only: fictional sample, not shown to visitors": "للمعاينة فقط: نموذج تجريبي لا يظهر للزوار", "Your name": "الاسم", "Company": "الشركة", "Email": "البريد الإلكتروني", "Phone": "الهاتف", "Service": "الخدمة", "Quantity": "الكمية", "Deadline": "الموعد المطلوب", "Tell us what you need": "أخبرنا بما تحتاج إليه", "Send request": "إرسال الطلب", "Your email app opens with the request ready to send.": "سيفتح تطبيق البريد لديك والطلب جاهز للإرسال.", "Copy the request": "انسخ الطلب", "Copied": "تم النسخ", "Request a Quote": "اطلب عرض سعر", "All": "الكل", "Items are on the way.": "المنتجات قريبًا.", "Quote request": "طلب عرض سعر", "Section": "القسم", "Request a quote for this item": "اطلب عرض سعر لهذا المنتج", "Switch to light mode": "التبديل إلى الوضع الفاتح", "Switch to dark mode": "التبديل إلى الوضع الداكن", "Before": "قبل", "After": "بعد", "Drag to compare": "اسحب للمقارنة", "Tabs": "تبويبات", "Tab": "تبويب", "Moving strip": "شريط متحرك"};
 const ui = s => LANG.cur==="ar" ? (UI_AR[s]||s) : s;
 const esc = s => String(plain(s)??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -400,23 +401,70 @@ function flowItemEl(cfg,flow,it,i){
   b.style.setProperty("--gi",String(i));
   return b;
 }
+/* ---------- flow designs: Row (default), Circle, Vertical timeline, Step path ----------
+   The design only changes how the items are laid out and joined; what they do, their colours, size and animation stay.
+   Circle: items around a ring, the middle shows the flow's own words, or the item under the pointer and its panel text.
+   Timeline: items down a line, each with its panel text beside it. Step path: steps joined by a curved line that draws itself. */
+const FLOW_DESIGNS=["row","orbit","timeline","path"];
+function flowDesign(cfg,flow,design,el){
+  const n=flow.items.length, details=flow.details!==false;
+  el.style.setProperty("--n",String(Math.max(1,n)));
+  if (design==="orbit"){
+    const ring=svgEl('<svg class="fd-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" pathLength="1"/></svg>');
+    const hubT=h("b",{class:"fd-hub-t"}), hubD=h("span",{class:"fd-hub-d"}), hub=h("div",{class:"fd-hub","aria-live":"polite"},hubT,hubD);
+    const rest=()=>{ hubT.textContent=plain(flow.center)||""; hubD.textContent=""; hub.classList.toggle("empty",!plain(flow.center)); };
+    rest(); el.append(ring,hub);
+    if (flow.spin && !reduce){ const tw=gsap.to(el,{"--spin":"360deg",duration:90,ease:"none",repeat:-1,onUpdate:()=>{ if (!el.isConnected) tw.kill(); }});
+      el.addEventListener("pointerenter",()=>tw.pause()); el.addEventListener("pointerleave",()=>tw.resume()); el.addEventListener("focusin",()=>tw.pause()); }
+    let pinned=-1;
+    const say=(it)=>{ hubT.textContent=plain(it.label)||""; hubD.textContent=details?plain(it.detail)||"":""; hub.classList.remove("empty"); };
+    return { item:(pr,b,it,i)=>{ b.addEventListener("pointerenter",()=>say(it)); b.addEventListener("focus",()=>say(it));
+        const back=()=>{ if (pinned>=0) say(flow.items[pinned]); else rest(); }; b.addEventListener("pointerleave",back); b.addEventListener("blur",back); return []; },
+      sep:()=>null, done:()=>{}, active:(i)=>{ pinned=i; if (flow.items[i]) say(flow.items[i]); }, ring, hub };
+  }
+  if (design==="timeline"){
+    el.prepend(h("span",{class:"fd-line","aria-hidden":"true"},h("i")));
+    return { item:(pr,b,it)=>{ const dot=h("span",{class:"fd-node","aria-hidden":"true"}); pr.prepend(dot);
+        const d=details&&plain(it.detail)?h("p",{class:"fd-det",text:it.detail}):null; if (d) pr.append(d); return [dot,d]; },
+      sep:()=>null, done:()=>{} };
+  }
+  /* path */
+  return { item:(pr,b,it,i)=>{ const k=h("span",{class:"fd-step","aria-hidden":"true"},flow.numbers?h("b",{text:pad(i+1)}):h("i")); pr.prepend(k);
+      const d=details&&plain(it.detail)?h("p",{class:"fd-det",text:it.detail}):null; if (d) pr.append(d); return [k,d]; },
+    sep:(i)=>{ const up=i%2===0; return h("span",{class:"sep fd-link "+(up?"up":"down"),"aria-hidden":"true",
+      html:'<svg viewBox="0 0 100 68" preserveAspectRatio="none"><path pathLength="1" d="'+(up?"M0 17 C 50 17, 50 51, 100 51":"M0 51 C 50 51, 50 17, 100 17")+'"/></svg>'}); },
+    done:()=>{} };
+}
+/** The design's own entrance: the ring or the line draws itself, the curves between steps draw one after another. */
+function designIn(cfg,ctl,delay,stagger,dur){
+  if (reduce) return; const el=ctl.el, n=ctl.pairs.length;
+  if (ctl.design==="orbit"){ const c=el.querySelector(".fd-ring circle"), hub=el.querySelector(".fd-hub");
+    if (c) gsap.fromTo(c,{strokeDashoffset:1},{strokeDashoffset:0,duration:1.4+n*stagger,ease:"power2.inOut",delay});
+    if (hub) gsap.fromTo(hub,{scale:.7,autoAlpha:0},{scale:1,autoAlpha:1,duration:.8,ease:"back.out(1.6)",delay:delay+.2}); }
+  else if (ctl.design==="timeline"){ const l=el.querySelector(".fd-line i"); if (l) gsap.fromTo(l,{scaleY:0},{scaleY:1,duration:dur+n*Math.max(stagger,.12),ease:"power2.inOut",delay}); }
+  else if (ctl.design==="path") ctl.seps.forEach((s,i)=>{ const p=s.querySelector("path"); if (p) gsap.fromTo(p,{strokeDashoffset:1},{strokeDashoffset:0,duration:.7,ease:"power2.inOut",delay:delay+(i+1)*Math.max(stagger,.12)+.15}); });
+}
 /* returns a controller; opts.onItem(i,item) replaces the default click action */
 function renderFlow(cfg,flowId,opts={}){
   const flow=(cfg.flows||[]).find(f=>f.id===flowId);
   if (!flow) return null;
-  const el=h("div",{class:"flow sz-"+(flow.size||"m"),role:"group","aria-label":flow.name||"Flow","data-flow":flow.id});
+  const design=FLOW_DESIGNS.includes(flow.design)?flow.design:"row";
+  const el=h("div",{class:"flow sz-"+(flow.size||"m")+(design!=="row"?" fd fd-"+design:""),role:"group","aria-label":flow.name||"Flow","data-flow":flow.id});
   const fc=flowColors(cfg,flow); setVar(el.style,"--flow-fg",fc.text||null); setVar(el.style,"--flow-sep",fc.sep||null); accentVars(el.style,fc.accent);
   [["--flow-on",fc.on],["--flow-bg",fc.bg],["--flow-bg-on",fc.bgOn],["--flow-bd",fc.border],["--flow-bd-on",fc.borderOn],["--flow-ic",fc.icon]].forEach(([k,v])=>setVar(el.style,k,v||null));
-  const pairs=[], btns=[], seps=[];
+  const pairs=[], btns=[], seps=[], extras=[], n=flow.items.length;
+  const D=design!=="row"?flowDesign(cfg,flow,design,el):null;
   flow.items.forEach((it,i)=>{
     const pr=h("span",{class:"pair"}), b=flowItemEl(cfg,flow,it,i);
     b.addEventListener("click",()=>{ if (opts.onItem) opts.onItem(i,it,b); else runAction(cfg,it.action,{flow,index:i}); });
-    pr.append(b);
-    if (i<flow.items.length-1){ const s=sepEl(flow.separator||"dots3"); if (s){ pr.append(s); seps.push(s); } }
+    pr.append(b); pr.style.setProperty("--i",String(i));
+    const ex=D?D.item(pr,b,it,i,n):[]; extras.push(ex);
+    if (i<n-1){ const s=D?D.sep(i):sepEl(flow.separator||"dots3"); if (s){ pr.append(s); seps.push(s); } }
     el.append(pr); pairs.push(pr); btns.push(b);
   });
-  const ctl={flow,el,btns,seps,pairs,
-    setActive(i,{fill=false}={}){ btns.forEach((b,j)=>{ b.classList.toggle("is-active",j===i); b.classList.toggle("static-active",fill&&j===i); b.setAttribute("aria-pressed",j===i?"true":"false"); }); seps.forEach((s,j)=>s.classList.toggle("lit",j<i)); },
+  if (D) D.done(pairs,btns);
+  const ctl={flow,el,btns,seps,pairs,extras,design,
+    setActive(i,{fill=false}={}){ btns.forEach((b,j)=>{ b.classList.toggle("is-active",j===i); b.classList.toggle("static-active",fill&&j===i); b.setAttribute("aria-pressed",j===i?"true":"false"); }); seps.forEach((s,j)=>s.classList.toggle("lit",j<i)); pairs.forEach((p,j)=>p.classList.toggle("past",j<=i)); if (D&&D.active) D.active(i); },
     play(extraDelay=0,at=null,stagger=null){ return animateFlow(cfg,ctl,extraDelay,at,stagger); }
   };
   return ctl;
@@ -431,10 +479,11 @@ function animateFlow(cfg,ctl,extraDelay=0,at=null,stagger=null){
   if (at!=null){ a.delay=at; extraDelay=0; }
   if (stagger!=null) a.stagger=stagger;
   if (reduce) return;
+  if (ctl.design&&ctl.design!=="row") designIn(cfg,ctl,(+a.delay||0)+extraDelay,a.mode==="group"?0:(+a.stagger||0),+a.duration||.8);
   if (a.mode==="group"){ presetTween(ctl.el,a.preset,{duration:+a.duration||.8,delay:(+a.delay||0)+extraDelay,cfg}); return; }
   let seq=0;
   ctl.flow.items.forEach((it,i)=>{
-    const unit=[ctl.btns[i], ctl.pairs[i].querySelector(".sep")].filter(Boolean);
+    const unit=[ctl.btns[i], ctl.pairs[i].querySelector(".sep"), ...((ctl.extras&&ctl.extras[i])||[])].filter(Boolean);
     if (it.anim && it.anim.preset){
       presetTween(unit,it.anim.preset,{duration:+it.anim.duration||.8,delay:(+a.delay||0)+extraDelay+(+it.anim.delay||0)+seq*(+a.stagger||0),cfg});
     } else {

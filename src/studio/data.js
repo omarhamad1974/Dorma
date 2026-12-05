@@ -286,6 +286,20 @@ const OPT = {
   teamShapes: [["circle","Round"],["square","Square"],["portrait","Portrait"]],
   logoWallStyles: [["grid","Grid"],["marquee","Scrolling row"]],
   stepStyles: [["line","Numbered line"],["cards","Numbered cards"]],
+  /* ---- tabs, before / after, moving strip, tile grid (moresections.js) ---- */
+  tabStyles: [["line","Underline (a line under the chosen tab)"],["pills","Pills (a sliding pill)"],["cards","Cards (a box per tab, icon and short line)"],["side","List beside the panel"]],
+  tabPics: [["end","Picture after the text"],["start","Picture before the text"],["top","Picture above the text"],["none","No picture"]],
+  tabEffects: [["slide","Slide"],["fade","Fade"],["rise","Rise"],["wipe","Wipe across"]],
+  baHandles: [["circle","Round handle with arrows"],["line","Slim bar"],["arrows","Accent-coloured handle"]],
+  baDirs: [["x","Sideways"],["y","Up and down"]],
+  stripSpeeds: [["slow","Slow"],["normal","Normal"],["fast","Fast"]],
+  stripLooks: [["plain","Plain"],["outline","Outlined words"],["pills","In pills"]],
+  stripSeps: [["none","Nothing"],["dot","Dot"],["star","Star"],["slash","Slash"],["plus","Plus"]],
+  stripDirs: [["start","Toward the start of the line (left in English, right in Arabic)"],["end","Toward the end of the line"]],
+  tileLooks: [["overlay","Text over the picture"],["below","Text under the picture"],["panel","Text in a glass panel"]],
+  tileHovers: [["zoom","Picture zooms in"],["lift","Tile lifts"],["glow","Tile glows"],["none","Nothing"]],
+  tileSizes: [["","Automatic (follows a pattern)"],["s","Small (1 × 1)"],["w","Wide (2 × 1)"],["t","Tall (1 × 2)"],["l","Large (2 × 2)"],["f","Full row"]],
+  flowDesigns: [["row","Row (items side by side)"],["orbit","Circle (items around a centre)"],["timeline","Vertical timeline"],["path","Step path (curved line between steps)"]],
   cols26: [[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6"]],
   phoneCols: [[1,"1"],[2,"2"]],
   logoPos: [["top","Above the section's content"],["bottom","Below the section's content"],["tl","Pinned to the top-left corner"],["tr","Pinned to the top-right corner"],["bl","Pinned to the bottom-left corner"],["br","Pinned to the bottom-right corner"]]
@@ -403,6 +417,39 @@ const SECTION_TYPES = {
   steps: { label:"Steps (how it works)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
     ["style","select","Style",{options:OPT.stepStyles}],["cols","select","Columns",{options:[[2,"2"],[3,"3"],[4,"4"],[5,"5"]]}],
     ["items","list","Steps",{ itemName:"step", title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Text",{wide:true}],["icon","icon","Icon (optional, replaces the number)",{wide:true}]], blank:()=>({title:"New step",text:"",icon:""}) }]] },
+  tabs: { label:"Tabs", aka:["Tabs","Tabbed"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["style","select","Tab style",{options:OPT.tabStyles}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}],["picSide","select","Picture in the panel",{options:OPT.tabPics}],
+    ["ratio","select","Picture shape",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],["effect","select","Panel change",{options:OPT.tabEffects}],
+    ["auto","number","Move to the next tab every … seconds (0 = only when clicked)",{min:0,step:1,hint:"Stops as soon as a visitor picks a tab, and pauses while the pointer is on the section."}],["first","number","Tab open at the start (1 = the first)",{min:1,step:1}],
+    ["items","list","Tabs",{ itemName:"tab", title:"title", hideable:true, fields:[["title","text","Tab name"],["kicker","text","Short line under the name (Cards style)"],["icon","icon","Icon (optional)",{wide:true}],
+      ["subtitle","text","Heading in the panel (empty uses the tab name)",{wide:true}],["text","area","Text (wrap words in *stars* to highlight)",{wide:true}],["bullets","strings","Bullet points (one per line, optional)",{wide:true}],
+      ["media","media","Picture (optional)",{wide:true,allowNone:true}],["button","button","Button (empty label hides it)"]],
+      blank:()=>({title:"New tab",kicker:"",icon:"",subtitle:"",text:"",bullets:[],media:"",button:{label:"",action:A()}}) }],
+    ["timing","timing","Timing",{parts:[["eyebrow",0],["title",.1],["text",.2],["flow",.15],["media",.3]],hint:"Seconds from when the section comes into view. \"Flow\" is the tabs, \"Image or video\" the panel."}]] },
+  beforeAfter: { label:"Before and after slider", aka:["Before and after","Before after","Compare"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["media","media","Before picture",{wide:true}],["image","media","After picture",{wide:true}],["kicker","text","Before label (empty: Before; a dash - hides it)"],["sub","text","After label (empty: After; a dash - hides it)"],
+    ["labels","toggle","Show the labels"],["dir","select","Handle moves",{options:OPT.baDirs}],["start","range","Handle starts at (%)",{min:0,max:100,step:1}],["handle","select","Handle",{options:OPT.baHandles}],
+    ["hover","toggle","Follows the mouse without dragging (computers)"],["nudge","toggle","Moves a little when first seen, so visitors know they can drag it"],
+    ["ratio","select","Shape",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],["width","select","Size",{options:OPT.photoWidths}],["align","select","Align",{options:OPT.blockAlign}],
+    ["round","toggle","Rounded corners"],["phoneFull","toggle","Full width on phones (small and medium sizes)"],["caption","strings","Caption under it (optional, one item per line)",{wide:true}]] },
+  marquee: { label:"Moving strip (logos, words)", aka:["Moving strip","Marquee","Moving logo strip","Ticker"], fields:[["eyebrow","text","Eyebrow (optional)"],["title","text","Heading (optional)",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["source","select","What moves",{options:[["pick","Items I add below"],["library","Pictures from Library categories (fills itself)"]]}],
+    ["categories","categories","Library categories (for \"fills itself\"; none ticked: the section's or page's category)"],["limit","number","Most pictures (0 = all)",{min:0,step:1}],
+    ["items","list","Items",{ itemName:"item", title:"text", hideable:true, fields:[["media","media","Logo or picture (optional)",{wide:true,allowNone:true}],["text","text","Words (or the logo's name for screen readers)"],["icon","icon","Icon (optional, when there is no picture)",{wide:true}],["action","action","On click (optional)"]],
+      blank:()=>({media:"",text:"New item",icon:"",action:A()}) }],
+    ["speed","select","Speed",{options:OPT.stripSpeeds}],["dir","select","Moves",{options:OPT.stripDirs}],["rows","select","Rows",{options:[[1,"One row"],[2,"Two rows (the second goes the other way)"]]}],
+    ["look","select","Look",{options:OPT.stripLooks}],["sep","select","Between items",{options:OPT.stripSeps}],["height","number","Height of logos and words in px",{min:12,step:2}],["phone","number","Height on phones in px (empty = a bit smaller)",{optional:true,min:10,step:2}],
+    ["gap","number","Space between items in px",{min:0,step:4}],["gray","toggle","Logos grey until the pointer is on them"],["fade","toggle","Fade out at both edges"],["pause","toggle","Stops while the pointer is on it"],
+    ["scrollBoost","toggle","Speeds up while the page scrolls"],["tilt","range","Slant (degrees, 0 = straight)",{min:-8,max:8,step:1}],["bleed","toggle","Edge to edge of the screen"],
+    ["bg","color","Band colour (optional)",{optional:true,placeholder:"None",globalLabel:"None"}],["color","color","Words colour (optional)",{optional:true,placeholder:"Site text",globalLabel:"Site text"}]] },
+  bento: { label:"Tile grid (mixed sizes)", aka:["Tile grid","Bento","Mixed tiles","Mosaic tiles"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["cols","select","Columns",{options:[[3,"3"],[4,"4"],[5,"5"],[6,"6"]]}],["phoneCols","select","Columns on phones",{options:OPT.phoneCols}],["rowH","number","Row height in px",{min:80,step:10}],["gap","number","Gap between tiles in px",{min:0,step:2}],
+    ["look","select","Text on tiles with a picture",{options:OPT.tileLooks}],["hover","select","When the pointer is on a tile",{options:OPT.tileHovers}],["round","toggle","Rounded corners"],
+    ["items","list","Tiles",{ itemName:"tile", title:"title", hideable:true, fields:[["size","select","Size",{options:OPT.tileSizes,hint:"Large tiles take two columns and two rows. Empty spaces fill themselves."}],
+      ["media","media","Picture (optional; without one the tile shows its colour)",{wide:true,allowNone:true}],["icon","icon","Icon (optional)",{wide:true}],["kicker","text","Small label"],["title","text","Heading"],["text","area","Text (optional)",{wide:true}],
+      ["action","action","On click (optional)"],["color","color","Tile colour (optional)",{optional:true,placeholder:"Panel",globalLabel:"Panel"}],["fg","color","Text colour (optional)",{optional:true,placeholder:"Automatic",globalLabel:"Automatic"}]],
+      blank:()=>({size:"",media:"",icon:"",kicker:"",title:"New tile",text:"",action:A(),color:"",fg:""}) }],
+    ["timing","timing","Timing",{parts:[["eyebrow",0],["title",.1],["text",.2],["flow",.15]],hint:"Seconds from when the section comes into view. \"Flow\" is the tiles."}]] },
   /* A saved block placed here: it shows the block as saved under Blocks, flows and modals → Blocks. Edit it there and every place changes. */
   shop: { label:"Shop (products with filters and a wish list)", aka:["Shop","Products","Store"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
     ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Content → Shop, and can show in any number of shop sections."}],["types","productTypes","Product categories (for \"Only some categories\")"],["picks","products","Products I pick (in the order you tick them)"],
@@ -442,6 +489,10 @@ const SECTION_BLANK = {
   team:()=>({eyebrow:"",title:"Our team",text:"",cols:4,shape:"portrait",items:[]}),
   logoWall:()=>({eyebrow:"",title:"",style:"grid",cols:5,height:48,phone:"",align:"center",gray:true,items:[]}),
   steps:()=>({eyebrow:"",title:"How it works",text:"",style:"line",cols:4,items:[]}),
+  tabs:()=>({eyebrow:"",title:"",text:"",style:"line",align:"start",picSide:"end",ratio:"4/3",effect:"slide",auto:0,first:1,items:[]}),
+  beforeAfter:()=>({eyebrow:"",title:"",text:"",media:"",image:"",kicker:"",sub:"",labels:true,dir:"x",start:50,handle:"circle",hover:false,nudge:true,ratio:"16/9",width:"page",align:"center",round:true,phoneFull:true,caption:[]}),
+  marquee:()=>({eyebrow:"",title:"",text:"",source:"pick",categories:[],limit:0,items:[],speed:"normal",dir:"start",rows:1,look:"plain",sep:"none",height:56,phone:"",gap:56,gray:false,fade:true,pause:true,scrollBoost:false,tilt:0,bleed:true,bg:"",color:""}),
+  bento:()=>({eyebrow:"",title:"",text:"",cols:4,phoneCols:2,rowH:220,gap:14,look:"overlay",hover:"zoom",round:true,items:[]}),
   block:()=>({blockId:""})
 };
 
@@ -617,6 +668,7 @@ function migrateFlow(f,g={}){
   if (!f || typeof f!=="object") return;
   if (!f.custom || typeof f.custom!=="object") f.custom={ anim:!!f.anim && ["mode","preset","duration","stagger","delay"].some(k=>String(f.anim[k])!==String(g[k])), colors:false };
   if (!f.colors || typeof f.colors!=="object") f.colors={};
+  if (f.details===undefined) f.details=true; // flow designs: show each item's panel text unless switched off
   if (!f.anim) f.anim={...g};
 }
 
