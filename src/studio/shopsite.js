@@ -41,6 +41,8 @@ const W = {
   photo: T('Photo', 'صورة'), video: T('Video', 'فيديو'), count: T('items in your wish list', 'منتجات في قائمة رغباتك')
 };
 const w = (v) => (v && typeof v === 'object' ? (LANG.cur === 'ar' ? v.ar || v.en : v.en || v.ar) : v) || '';
+/** A wish list word the studio may rename (Content → Shop → Wish list, e.g. "Add to quote list"), else the built-in one. */
+const wl = (cfg, key, def) => w(cfg && cfg.shop && cfg.shop.wish && cfg.shop.wish[key]) || w(def);
 const tr = (s) => w({ 'Price on request': W.onRequest, From: W.from, 'Up to': W.upTo, Under: W.under }[s] || s);
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z"/></svg>';
 const X_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>';
@@ -90,14 +92,14 @@ function qtyBox(p, val, onChange) {
 /** Quantity and "Add to wish list" for one product (cards and the pop-up). */
 function addRow(cfg, p, { big = false } = {}) {
   const ln = lineOf(p.id), q = qtyBox(p, ln ? ln.qty : minQty(p));
-  const btn = h('button', { type: 'button', class: (big ? 'more' : 'sh-add') + ' sh-add-btn', html: HEART + '<span>' + esc(w(ln ? W.update : W.add)) + '</span>' });
+  const btn = h('button', { type: 'button', class: (big ? 'more' : 'sh-add') + ' sh-add-btn', html: HEART + '<span>' + esc(ln ? w(W.update) : wl(cfg, 'addLabel', W.add)) + '</span>' });
   const row = h('div', { class: 'sh-addrow' + (big ? ' big' : '') + (ln ? ' in' : '') }, q, btn);
   btn.addEventListener('click', (e) => { e.stopPropagation(); wishSet(p, +q._input.value, { replace: true }); row.classList.add('in');
     btn.innerHTML = HEART + '<span>' + esc(w(W.added)) + '</span>'; bump(); setTimeout(() => { if (btn.isConnected) btn.innerHTML = HEART + '<span>' + esc(w(W.update)) + '</span>'; }, 1600); });
   q.addEventListener('click', (e) => e.stopPropagation());
   // follow the list: removed in the side panel or sent → back to "Add"
   const follow = () => { if (!row.isConnected) { WL.listeners.delete(follow); return; } const l = lineOf(p.id); row.classList.toggle('in', !!l);
-    if (!l && !btn.textContent.includes(w(W.added))) btn.innerHTML = HEART + '<span>' + esc(w(W.add)) + '</span>'; else if (l) q._input.value = String(l.qty); };
+    if (!l && !btn.textContent.includes(w(W.added))) btn.innerHTML = HEART + '<span>' + esc(wl(cfg, 'addLabel', W.add)) + '</span>'; else if (l) q._input.value = String(l.qty); };
   setTimeout(() => WL.listeners.add(follow), 0);
   return row;
 }
@@ -239,7 +241,7 @@ export function productDetail(cfg, sec) {
   fact(w(W.code), plain(p.sku));
   info.append(facts);
   if (sec.wish !== false && wishOn(cfg)) {
-    info.append(addRow(cfg, p, { big: true }), h('button', { type: 'button', class: 'arrow-link pd-openwish', html: esc(w(W.open)) + ARROW_SVG, onclick: () => { S.closeModal && S.closeModal(); setTimeout(() => openDrawer(cfg), reduce ? 0 : 450); } }));
+    info.append(addRow(cfg, p, { big: true }), h('button', { type: 'button', class: 'arrow-link pd-openwish', html: esc(wl(cfg, 'openLabel', W.open)) + ARROW_SVG, onclick: () => { S.closeModal && S.closeModal(); setTimeout(() => openDrawer(cfg), reduce ? 0 : 450); } }));
   }
   if (plain(p.body)) info.append(renderProse(cfg, plain(p.body)));
   return h('section', { class: 'sec pd-sec' }, h('div', { class: 'wrap pd' }, h('div', { class: 'pd-media' }, stage, thumbs), info));
@@ -285,7 +287,7 @@ export function openDrawer(cfg) {
       h('button', { type: 'button', class: 'm-close', 'aria-label': w(W.close), html: X_SVG, onclick: () => closeDrawer() })));
     const body = h('div', { class: 'wp-body' }); panel.append(body);
     const lines = WL.lines.map((l) => ({ l, p: productById(cfg, l.id) })).filter((x) => x.p);
-    if (!lines.length) body.append(h('p', { class: 'wp-empty', text: w(W.empty) }));
+    if (!lines.length) body.append(h('p', { class: 'wp-empty', text: wl(cfg, 'emptyText', W.empty) }));
     else {
       if (plain(wish.intro)) body.append(h('p', { class: 'wp-intro', text: plain(wish.intro) }));
       const ul = h('ul', { class: 'wp-lines' });
@@ -330,7 +332,7 @@ function sendForm(cfg, wish, t0, redraw) {
     h('label', { class: 'qf-trap', 'aria-hidden': 'true' }, 'Website', h('input', { name: 'website', type: 'text', tabindex: '-1', autocomplete: 'off' })));
   if (!c) form.append(h('a', { class: 'arrow-link wp-signin', href: '#client', html: esc(w(guestsOk ? W.signIn : W.signInOnly)) + ARROW_SVG, onclick: () => closeDrawer(true) }));
   const status = h('p', { class: 'wp-status', role: 'status', 'aria-live': 'polite' });
-  const send = h('button', { type: 'submit', class: 'more wp-send', html: esc(w(W.send)) + ARROW_SVG });
+  const send = h('button', { type: 'submit', class: 'more wp-send', html: esc(wl(cfg, 'sendLabel', W.send)) + ARROW_SVG });
   if (c || guestsOk) form.append(h('div', { class: 'wp-go' }, send, status));
   if (preview()) form.append(h('p', { class: 'wp-hint mono', text: w(W.previewSend) }));
   const v = (k) => ((form.elements[k] && form.elements[k].value) || '').trim();
