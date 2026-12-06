@@ -758,6 +758,10 @@ export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
     const { data, error } = await db().rpc('studio_badges');
     if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number; wishes?: number; rfq?: number }; Badges.unread = Number(d.unread) || 0; Badges.rfq = Number(d.rfq) || 0; Badges.wishes = Number(d.wishes) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
+    // each site's Inbox counts only its own unread messages (enquiries.site, empty = Dorma; 0019_enquiry_sites.sql)
+    const q = db().from('enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new');
+    const { count, error: ce } = await (Store.siteId ? q.eq('site', Store.siteId) : q.is('site', null));
+    if (!ce && typeof count === 'number') Badges.unread = count;
   } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; Badges.wishes = localWishlists().filter((w) => w.status === 'new').length; Badges.rfq = localRfqs().filter((r) => r.status === 'answered' && r.answer_seen === false).length; }
   Badges.at = Date.now(); Badges.listeners.forEach((f) => f());
   return Badges;
@@ -789,9 +793,11 @@ export async function submitEnquiry(f: EnquiryForm): Promise<{ ok: boolean; code
 }
 export async function listEnquiries(): Promise<{ rows: Enquiry[]; where: 'db' | 'local' }> {
   if (Store.mode === 'db') {
-    const read = (cols: string) => db().from('enquiries').select(cols).order('created_at', { ascending: false }).limit(1000);
+    // another site's Inbox reads only its own messages; Dorma's reads every site's and shows its own first (inboxpanel.js)
+    const read = (cols: string) => { const q = db().from('enquiries').select(cols); return (Store.siteId ? q.eq('site', Store.siteId) : q).order('created_at', { ascending: false }).limit(1000); };
     let { data, error }: { data: unknown; error: unknown } = await read(ENQ_COLS + ', site');
-    if (error) ({ data, error } = await read(ENQ_COLS)); // before 0019_enquiry_sites.sql
+    if (error && !Store.siteId) ({ data, error } = await read(ENQ_COLS)); // before 0019_enquiry_sites.sql
+    if (error && Store.siteId) return { rows: [], where: 'db' }; // never show Dorma's messages on another site
     if (!error) return { rows: (data as Enquiry[]) || [], where: 'db' };
   }
   return { rows: localEnquiries(), where: 'local' };

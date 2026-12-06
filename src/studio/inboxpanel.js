@@ -8,7 +8,8 @@ import { Store, listEnquiries, updateEnquiry, deleteEnquiries, loadBadges, loadP
 import { IC, card, toast, openPanel, confirmInline, Admin } from './admin';
 import { KIND_NAME, STATUS_NAME, filterEnquiries, counts, subjectOf, replyLink, toCsv } from './inbox';
 
-const V = { view: "inbox", kind: "all", site: "all", q: "", open: "", sel: new Set(), rows: [], where: "db" };
+// site: "" = Dorma's own messages (Dorma's studio starts there), "all" = every site; another site's studio only loads its own
+const V = { view: "inbox", kind: "all", site: Store.siteId ? "all" : "", q: "", open: "", sel: new Set(), rows: [], where: "db" };
 const when = t => { const d = Date.parse(t || ""); return isNaN(d) ? "" : new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
 
 async function panelInbox(body) {
@@ -19,18 +20,18 @@ async function panelInbox(body) {
 }
 
 function draw(body) {
-  const C = counts(V.rows);
+  const C = counts(V.site === "all" ? V.rows : V.rows.filter(e => (e.site || "") === V.site));
   body.append(h("p", { class: "adm-intro" },
     "Messages people send from the site's contact and quote request forms, and quote requests from client proposals. Only signed-in editors can read them. ",
-    "Open a message to read it, then reply by email. ", h("button", { type: "button", class: "linkish", text: "Form settings", onclick: () => openPanel("inboxSet") })));
+    "Open a message to read it, then reply by email. ", Store.siteId ? "Only this site's messages show here. " : "Messages from your other sites stay in their own studio; the Site menu shows them here too when there are any. ", h("button", { type: "button", class: "linkish", text: "Form settings", onclick: () => openPanel("inboxSet") })));
   if (V.where !== "db") body.append(h("p", { class: "pr-warn", text: "This studio saves in this browser only, so the Inbox shows test messages sent from this browser. On the online site, messages are saved in the studio database." }));
 
   const views = [["inbox", "Inbox", C.inbox], ["new", "Unread", C.new], ["archived", "Archived", C.archived], ["all", "All", C.all]];
   const find = h("input", { type: "search", class: "ib-find", placeholder: "Search name, email, company, message…", "aria-label": "Search messages", value: V.q });
   const kindSel = h("select", { "aria-label": "Type" }, ...[["all", "All types"], ["contact", "Contact"], ["quote", "Quote requests"], ["proposal", "From proposals"]].map(([v, l]) => h("option", { value: v, text: l, selected: V.kind === v })));
   // messages from other sites (Site care → Sites and kits) say which site sent them; "" is Dorma
-  const sites = [...new Set(V.rows.map(e => e.site || ""))].filter(Boolean).sort();
-  if (V.site !== "all" && V.site !== "" && !sites.includes(V.site)) V.site = "all";
+  const sites = Store.siteId ? [] : [...new Set(V.rows.map(e => e.site || ""))].filter(Boolean).sort();
+  if (Store.siteId) V.site = "all"; else if (V.site !== "all" && V.site !== "" && !sites.includes(V.site)) V.site = "";
   const siteSel = sites.length ? h("select", { "aria-label": "Site" }, ...[["all", "All sites"], ["", "Dorma"], ...sites.map(s => [s, s])].map(([v, l]) => h("option", { value: v, text: l, selected: V.site === v }))) : null;
   const list = h("div", { class: "ib-list", role: "list" }), bulk = h("div", { class: "ib-bulk" });
   const redraw = () => openPanel("inbox");
@@ -80,7 +81,7 @@ function draw(body) {
 
   find.addEventListener("input", () => { V.q = find.value; drawList(); drawBulk(); });
   kindSel.addEventListener("change", () => { V.kind = kindSel.value; drawList(); drawBulk(); });
-  if (siteSel) siteSel.addEventListener("change", () => { V.site = siteSel.value; drawList(); drawBulk(); });
+  if (siteSel) siteSel.addEventListener("change", () => { V.site = siteSel.value; redraw(); });
   body.append(h("div", { class: "ib-tools" },
     h("div", { class: "pr-view", role: "group", "aria-label": "Show" }, ...views.map(([k, l, n]) =>
       h("button", { type: "button", class: "btn sm" + (V.view === k ? " on" : ""), "aria-pressed": String(V.view === k), text: l + " (" + n + ")", onclick: () => { V.view = k; V.sel.clear(); redraw(); } }))),
