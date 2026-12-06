@@ -7,13 +7,14 @@ const KIND_NAME = { contact: "Contact", quote: "Quote request", proposal: "Propo
 const STATUS_NAME = { new: "New", read: "Read", archived: "Archived" };
 
 /** Which messages a view shows. view: inbox (new and read) | new | archived | all. kind: all | contact | quote | proposal. */
-function filterEnquiries(rows, { view = "inbox", kind = "all", q = "" } = {}) {
+function filterEnquiries(rows, { view = "inbox", kind = "all", q = "", site = "all" } = {}) {
   const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
   return (rows || []).filter(e => {
     if (view === "inbox" && e.status === "archived") return false;
     if (view === "new" && e.status !== "new") return false;
     if (view === "archived" && e.status !== "archived") return false;
     if (kind !== "all" && e.kind !== kind) return false;
+    if (site !== "all" && (e.site || "") !== site) return false; // "" = Dorma
     if (!words.length) return true;
     const hay = [e.name, e.email, e.phone, e.company, e.service, e.message, e.client, e.proposal_slug].join(" ").toLowerCase();
     return words.every(w => hay.includes(w));
@@ -47,7 +48,7 @@ function replyLink(e, brand = "") {
 
 const CSV_COLS = [["created_at", "Received"], ["status", "Status"], ["kind", "Type"], ["name", "Name"], ["email", "Email"], ["phone", "Phone"], ["company", "Company"],
   ["service", "Service"], ["quantity", "Quantity"], ["deadline", "Deadline"], ["message", "Message"], ["client", "Proposal client"], ["proposal_slug", "Proposal code"],
-  ["lang", "Language"], ["page", "Sent from"], ["replied_at", "Replied"]];
+  ["lang", "Language"], ["page", "Sent from"], ["site", "Site"], ["replied_at", "Replied"]];
 /** A cell is quoted, and a leading = + - @ is defused so spreadsheet apps never run it as a formula. */
 const csvCell = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 /** CSV with a byte-order mark so Excel opens Arabic text correctly. */

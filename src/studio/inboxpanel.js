@@ -8,7 +8,7 @@ import { Store, listEnquiries, updateEnquiry, deleteEnquiries, loadBadges, loadP
 import { IC, card, toast, openPanel, confirmInline, Admin } from './admin';
 import { KIND_NAME, STATUS_NAME, filterEnquiries, counts, subjectOf, replyLink, toCsv } from './inbox';
 
-const V = { view: "inbox", kind: "all", q: "", open: "", sel: new Set(), rows: [], where: "db" };
+const V = { view: "inbox", kind: "all", site: "all", q: "", open: "", sel: new Set(), rows: [], where: "db" };
 const when = t => { const d = Date.parse(t || ""); return isNaN(d) ? "" : new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
 
 async function panelInbox(body) {
@@ -28,6 +28,10 @@ function draw(body) {
   const views = [["inbox", "Inbox", C.inbox], ["new", "Unread", C.new], ["archived", "Archived", C.archived], ["all", "All", C.all]];
   const find = h("input", { type: "search", class: "ib-find", placeholder: "Search name, email, company, message…", "aria-label": "Search messages", value: V.q });
   const kindSel = h("select", { "aria-label": "Type" }, ...[["all", "All types"], ["contact", "Contact"], ["quote", "Quote requests"], ["proposal", "From proposals"]].map(([v, l]) => h("option", { value: v, text: l, selected: V.kind === v })));
+  // messages from other sites (Site care → Sites and kits) say which site sent them; "" is Dorma
+  const sites = [...new Set(V.rows.map(e => e.site || ""))].filter(Boolean).sort();
+  if (V.site !== "all" && V.site !== "" && !sites.includes(V.site)) V.site = "all";
+  const siteSel = sites.length ? h("select", { "aria-label": "Site" }, ...[["all", "All sites"], ["", "Dorma"], ...sites.map(s => [s, s])].map(([v, l]) => h("option", { value: v, text: l, selected: V.site === v }))) : null;
   const list = h("div", { class: "ib-list", role: "list" }), bulk = h("div", { class: "ib-bulk" });
   const redraw = () => openPanel("inbox");
   const shown = () => filterEnquiries(V.rows, V);
@@ -67,7 +71,7 @@ function draw(body) {
         h("span", { class: "ib-dot", "aria-label": e.status === "new" ? "Unread" : "" }),
         h("span", { class: "ib-who" }, h("b", { text: e.name || e.email || "No name" }), h("small", { text: subjectOf(e) })),
         h("span", { class: "ib-snip", text: (e.message || "").slice(0, 120) }),
-        h("span", { class: "ib-meta mono" }, h("span", { class: "ib-kind k-" + e.kind, text: KIND_NAME[e.kind] || e.kind }), h("span", { text: when(e.created_at) })));
+        h("span", { class: "ib-meta mono" }, e.site ? h("span", { class: "ib-kind k-site", title: "Sent from the site " + e.site, text: e.site }) : null, h("span", { class: "ib-kind k-" + e.kind, text: KIND_NAME[e.kind] || e.kind }), h("span", { text: when(e.created_at) })));
       row.append(h("div", { class: "ib-line" }, cb, head));
       if (open) row.append(detail(e, doUpdate, doDelete, redraw));
       list.append(row);
@@ -76,10 +80,11 @@ function draw(body) {
 
   find.addEventListener("input", () => { V.q = find.value; drawList(); drawBulk(); });
   kindSel.addEventListener("change", () => { V.kind = kindSel.value; drawList(); drawBulk(); });
+  if (siteSel) siteSel.addEventListener("change", () => { V.site = siteSel.value; drawList(); drawBulk(); });
   body.append(h("div", { class: "ib-tools" },
     h("div", { class: "pr-view", role: "group", "aria-label": "Show" }, ...views.map(([k, l, n]) =>
       h("button", { type: "button", class: "btn sm" + (V.view === k ? " on" : ""), "aria-pressed": String(V.view === k), text: l + " (" + n + ")", onclick: () => { V.view = k; V.sel.clear(); redraw(); } }))),
-    kindSel, find,
+    kindSel, siteSel, find,
     h("button", { class: "btn sm", type: "button", html: IC.replay + "Refresh", onclick: () => { void loadBadges(); redraw(); } })));
   body.append(bulk, list);
   drawList(); drawBulk();
@@ -87,7 +92,7 @@ function draw(body) {
 
 function field(label, value, link) {
   if (!value) return null;
-  return h("div", { class: "ib-f" }, h("span", { class: "mono", text: label }), link ? h("a", { href: link, text: value, target: link.startsWith("#") ? "_blank" : null, rel: "noopener" }) : h("span", { text: value }));
+  return h("div", { class: "ib-f" }, h("span", { class: "mono", text: label }), link ? h("a", { href: link, text: value, target: /^[#?]/.test(link) ? "_blank" : null, rel: "noopener" }) : h("span", { text: value }));
 }
 
 function detail(e, doUpdate, doDelete, redraw) {
@@ -97,7 +102,7 @@ function detail(e, doUpdate, doDelete, redraw) {
     h("div", { class: "ib-fields" },
       field("Name", e.name), field("Email", e.email, e.email ? "mailto:" + e.email : ""), field("Phone", e.phone, e.phone ? "tel:" + e.phone.replace(/[^\d+]/g, "") : ""),
       field("Company", e.company), field("Service", e.service), field("Quantity", e.quantity), field("Deadline", e.deadline),
-      field("Language", e.lang === "ar" ? "Arabic" : e.lang === "en" ? "English" : ""), field("Sent from", e.page ? "#" + e.page : "", e.page ? "#" + e.page : ""),
+      field("Language", e.lang === "ar" ? "Arabic" : e.lang === "en" ? "English" : ""), field("Site", e.site || ""), field("Sent from", e.page ? "#" + e.page : "", e.page ? (e.site ? "?site=" + encodeURIComponent(e.site) : "") + "#" + e.page : ""),
       field("Received", when(e.created_at)), field("Status", STATUS_NAME[e.status] + (e.replied_at ? " · reply started " + when(e.replied_at) : ""))),
     e.message ? h("div", { class: "ib-msg", dir: "auto", text: e.message }) : h("p", { class: "hint", text: "No message text." }),
     e.kind === "proposal" ? h("p", { class: "ib-prop" }, "From the proposal for ", h("b", { text: e.client || e.proposal_slug }), " ",
