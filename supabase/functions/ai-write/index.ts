@@ -1,9 +1,13 @@
 /* Supabase edge function "ai-write": the studio's "Write with AI".
-   The Gemini API key lives only here, as the edge function secret GEMINI_API_KEY (never in the repo or the browser).
+   The AI keys live only here, as edge function secrets (never in the repo or the browser).
+   Gemini answers first; when it is busy, the same request goes to Groq, then OpenRouter (free plans only, providers.ts).
    Only signed-in studio editors can use it, with a daily and per-minute limit per editor (public.ai_take, migration 0003).
 
    Secrets (Supabase dashboard → Edge Functions → Secrets):
-     GEMINI_API_KEY     required, from Google AI Studio (free)
+     GEMINI_API_KEY     from Google AI Studio (free)
+     GROQ_API_KEY       optional backup, from console.groq.com (free plan)
+     OPENROUTER_API_KEY optional backup, from openrouter.ai (free models only)
+     GEMINI_MODEL / GROQ_MODEL / OPENROUTER_MODEL  optional model names to try first
      AI_DAILY_LIMIT     optional, uses per editor per day (default 150)
      AI_MINUTE_LIMIT    optional, uses per editor per minute (default 8)
    Deployed by the "Supabase" GitHub workflow on merge to main. */
@@ -12,6 +16,8 @@ import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, rea
 import { readRefs } from './fetchref.ts';
 import { cleanGlossary, glossaryPrompt } from './glossary.ts';
 import { cleanCommand, commandBody, readCommand } from './command.ts';
+import { PROVIDER_ENV, PROVIDER_IDS, PROVIDER_NAME, CHAT_URL, WAIT_S, providerOrder, modelsFor, chatBody, fromChat, hasImage, outcomeOf, viaLine,
+  type ProviderId, type Outcome } from './providers.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -39,7 +45,8 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return fail('bad_request', 'The request was not readable.'); }
 
   const dayLimit = num(Deno.env.get('AI_DAILY_LIMIT'), 150), minuteLimit = num(Deno.env.get('AI_MINUTE_LIMIT'), 8);
-  const key = Deno.env.get('GEMINI_API_KEY') || '';
+  const keys = Object.fromEntries(PROVIDER_IDS.map((p) => [p, (Deno.env.get(PROVIDER_ENV[p].key) || '').trim()])) as Record<ProviderId, string>;
+  const have = Object.fromEntries(PROVIDER_IDS.map((p) => [p, !!keys[p]])) as Record<ProviderId, boolean>;
 
   /* status: is the key there, and how much of today's allowance is used (does not count as a use) */
   if (body?.action === 'status') {
@@ -47,7 +54,7 @@ Deno.serve(async (req) => {
     if (error) return fail(/function|schema/i.test(error.message) ? 'no_table' : 'signed_out', error.message);
     const t = data as { editor?: boolean; used?: number };
     if (!t?.editor) return fail('not_editor', 'Only studio editors can use AI writing.');
-    return reply({ ok: true, ready: !!key, used: t.used || 0, limit: dayLimit });
+    return reply({ ok: true, ready: PROVIDER_IDS.some((p) => have[p]), providers: have, used: t.used || 0, limit: dayLimit });
   }
 
   /* translateBatch: many boxes of one page or modal into Arabic at once (studio → Translate this page); one use per batch */
@@ -74,46 +81,70 @@ Deno.serve(async (req) => {
     if (t?.code === 'minute_limit') return fail('minute_limit', 'That was a lot of requests in a minute. Wait a moment and try again.');
     return fail('day_limit', `You have used all ${dayLimit} AI requests for today. It resets at midnight (UTC).`, { used: t?.used, limit: dayLimit });
   }
-  if (!key) return fail('no_key', 'The Gemini key has not been added yet. See Content → AI writing.');
+  if (!PROVIDER_IDS.some((p) => have[p])) return fail('no_key', 'No AI key has been added yet. See Content → AI writing.');
 
   /* reference websites: read them now (public pages only); a page that can't be read is reported, not fatal */
   let notes: string[] = [];
   if (r?.refUrls?.length) { const got = await readRefs(r.refUrls); r.refs = got.pages; notes = got.notes; }
 
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';
-  const models = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : MODELS[choice];
+  const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : MODELS[choice];
+  const gBody = (model: string) => batch ? batchBody(batch, model) : cmd ? commandBody(cmd, model) : geminiBody(r!, model);
+  const image = hasImage(gBody('x') as Parameters<typeof hasImage>[0]);
+  const order = providerOrder(body.order, have, { image });
+  if (!order.length) return fail('no_key', image
+    ? 'Describing pictures needs the Gemini or OpenRouter key (Groq cannot see pictures). See Content → AI writing.'
+    : 'None of the AI services chosen in Content → AI writing has a key yet.');
 
-  for (const model of models) {
-    let res: Response;
-    try {
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify(batch ? batchBody(batch, model) : cmd ? commandBody(cmd, model) : geminiBody(r!, model)),
-        signal: AbortSignal.timeout(45_000),
-      });
-    } catch {
-      return fail('gemini_down', 'Gemini did not answer in time. Try again in a moment.');
+  const end = Date.now() + 140_000; // Supabase stops a function at about 150 s
+  const skipped: Array<{ p: ProviderId; why: Outcome | 'timeout' | 'empty' }> = [];
+  for (const p of order) {
+    const models = p === 'gemini' ? geminiModels : modelsFor(p, Deno.env.get(PROVIDER_ENV[p].model));
+    let why: Outcome | 'timeout' | 'empty' = 'error';
+    for (const model of models) {
+      const left = end - Date.now();
+      if (left < 5_000) { why = 'timeout'; break; }
+      const signal = AbortSignal.timeout(Math.min(WAIT_S[p] * 1000, left));
+      let res: Response;
+      try {
+        res = p === 'gemini'
+          ? await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keys.gemini }, body: JSON.stringify(gBody(model)), signal })
+          : await fetch(CHAT_URL[p], {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${keys[p]}`, ...(p === 'openrouter' ? { 'X-Title': 'Dorma studio' } : {}) },
+            body: JSON.stringify(chatBody(gBody(model) as Parameters<typeof chatBody>[0], p, model)), signal });
+      } catch { why = 'timeout'; break; }
+      const raw = await res.json().catch(() => null);
+      const o = outcomeOf(res.status, raw);
+      if (o === 'next_model') { why = 'error'; continue; }
+      if (o !== 'ok') { why = o; console.warn(`ai-write: ${p} ${model} → ${res.status} ${o}`); break; }
+      const json = p === 'gemini' ? raw : fromChat(raw);
+      const who = PROVIDER_NAME[p], via = viaLine(p, skipped), extra = { provider: p, providerName: who, model, via, used: t.used, limit: dayLimit };
+      if (cmd) {
+        const plan = readCommand(cmd, json);
+        if ('error' in plan) { if (plan.error === 'blocked') return fail('blocked', `${who} declined this instruction. Try saying it another way.`); why = 'empty'; break; }
+        return reply({ ok: true, ...plan, ...extra });
+      }
+      if (batch) {
+        const got = readBatch(batch, json);
+        if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to translate this batch.`); why = 'empty'; break; }
+        return reply({ ok: true, items: got.items, ...extra });
+      }
+      const out = readReply(r!, json);
+      if ('error' in out) { if (out.error === 'blocked') return fail('blocked', `${who} declined to write this. Try rewording the brief.`); why = 'empty'; break; }
+      return reply({ ok: true, text: out.text, ...extra, refs: (r!.refs || []).map((x) => ({ url: x.url, title: x.title })), notes });
     }
-    if (res.status === 404) continue; // that model name was retired: try the next
-    const json = await res.json().catch(() => null) as { error?: { message?: string; status?: string } } | null;
-    if (res.status === 429) return fail('quota', "Gemini's free allowance is used up for now. Wait a minute and try again. If it keeps happening, the daily allowance resets at midnight Pacific time.");
-    if (res.status === 400 && /api key/i.test(json?.error?.message || '') || res.status === 401 || res.status === 403)
-      return fail('bad_key', 'Gemini did not accept the key. Check GEMINI_API_KEY in Supabase (Edge Functions → Secrets).');
-    if (!res.ok) return fail('gemini_error', 'Gemini could not write this one: ' + (json?.error?.message || res.statusText));
-    if (cmd) {
-      const plan = readCommand(cmd, json);
-      if ('error' in plan) return fail(plan.error, plan.error === 'blocked' ? 'Gemini declined this instruction. Try saying it another way.' : 'Gemini sent back an empty answer. Try again.');
-      return reply({ ok: true, ...plan, model, used: t.used, limit: dayLimit });
-    }
-    if (batch) {
-      const got = readBatch(batch, json);
-      if ('error' in got) return fail(got.error, got.error === 'blocked' ? 'Gemini declined to translate this batch.' : 'Gemini sent back an empty answer. Try again.');
-      return reply({ ok: true, items: got.items, model, used: t.used, limit: dayLimit });
-    }
-    const out = readReply(r!, json);
-    if ('error' in out) return fail(out.error, out.error === 'blocked' ? 'Gemini declined to write this. Try rewording the brief.' : 'Gemini sent back an empty answer. Try again.');
-    return reply({ ok: true, text: out.text, model, used: t.used, limit: dayLimit, refs: (r!.refs || []).map((p) => ({ url: p.url, title: p.title })), notes });
+    skipped.push({ p, why });
   }
-  return fail('gemini_error', 'No Gemini model was available. Set GEMINI_MODEL in the Supabase secrets to a current model name.');
+
+  /* nobody could answer */
+  const names = skipped.map((s) => PROVIDER_NAME[s.p]).join(', ');
+  if (skipped.length && skipped.every((s) => s.why === 'busy' || s.why === 'timeout'))
+    return fail('quota', `${names} ${skipped.length > 1 ? 'are' : 'is'} busy or out of free uses right now. Wait a minute and try again. The free daily allowances reset overnight.`, { tried: skipped });
+  const badKey = skipped.find((s) => s.why === 'bad_key');
+  if (badKey && skipped.length === 1)
+    return fail('bad_key', `${PROVIDER_NAME[badKey.p]} did not accept the key. Check ${PROVIDER_ENV[badKey.p].key} in Supabase (Edge Functions → Secrets).`, { tried: skipped });
+  return fail('ai_error', `No AI service could write this one (tried ${names}). Try again in a moment.` +
+    (badKey ? ` ${PROVIDER_NAME[badKey.p]} did not accept its key: check ${PROVIDER_ENV[badKey.p].key} in Supabase.` : ''), { tried: skipped });
 });

@@ -125,7 +125,8 @@ describe('studio helpers', () => {
   });
   it('reads the status answer', () => {
     expect(statusOf({ ok: true, ready: false })).toMatchObject({ state: 'no_key' });
-    expect(statusOf({ ok: true, ready: true, used: 3, limit: 150 })).toEqual({ state: 'ready', used: 3, limit: 150 });
+    expect(statusOf({ ok: true, ready: true, used: 3, limit: 150 })).toEqual({ state: 'ready', used: 3, limit: 150, providers: { gemini: true } });
+    expect(statusOf({ ok: true, ready: true, providers: { gemini: false, groq: true } }).providers).toEqual({ gemini: false, groq: true });
     expect(statusOf({ ok: false, code: 'not_deployed' }).state).toBe('not_deployed');
     expect(statusOf({ ok: false, code: 'weird' }).state).toBe('error');
   });
