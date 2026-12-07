@@ -1,0 +1,39 @@
+# Dorma: guide for working in this repo
+
+Static animated site plus an editing studio (`/#admin`). Vite + plain TS/JS, GSAP, SortableJS, Supabase (free plan, no paid services). The whole site is ONE JSON settings document rendered in the browser; the studio edits a draft and Publish copies it to live.
+
+## Commands
+- `npm test` (vitest, `tests/*.test.ts`, ~5s). Run one file: `npx vitest run tests/navmodel.test.ts`.
+- `npm run build` (also runs `tsc --noEmit`). `npm run dev`; `VITE_OFFLINE=1 npm run dev` works without Supabase (browser storage).
+- Pure logic lives in DOM-free modules so tests can import it (e.g. `navmodel.js`, `outlinemodel.js`, `voicemodel.js`, the exported helpers of `comfort.js`). Add tests there for new logic.
+
+## Where things live
+| Path | What |
+| --- | --- |
+| `src/main.ts` | Boot: load live settings, route by hash (`#home`, `#admin`…). |
+| `src/studio/data.js` | `STARTER` template, `OPT` option lists, `SECTION_TYPES`, `normalize()` (fills gaps in older saves: add defaults for every new key here). |
+| `src/studio/site.js` | Public site renderer (sections, carousel, modals). Feature renderers are `*site.js` (`shopsite.js`, `blocksite.js`, `rfqsite.js`…). |
+| `src/studio/admin.js` | Studio shell: `PANELS` (tab key → label), `GROUPS` (studio areas), the panel map near line 275 (`key: panelFn`), `fieldsFor(obj, [[key, kind, label, opts]])`. Big panels live in `*panel.js` files. |
+| `src/studio/store.ts` | Supabase: load, autosave, publish, sign-in, uploads, per-site storage. |
+| `src/studio/core.js` | Shared helpers, theme, media, flows, button actions. |
+| `src/studio/navmodel.js` + `searchtext.js` | Studio search (phone Start, voice) and forgiving matching (Fuse.js, Arabic folding). `comfort.js` = Find on a tab, folding groups, text size. |
+| `src/studio/confirmdlg.js` | `askConfirm({ msg, yes })`: the only confirm dialog (never `window.confirm`). |
+| `src/studio/roles.js` | Team roles and per-area permissions (`Store.perms`). |
+| `supabase/migrations/` | Numbered SQL (`00NN_name.sql`), RLS in each. SQL tests in `supabase/tests/`. |
+| `supabase/functions/` | Edge functions (Deno): `ai-write` (Gemini), `deliver`, `rebuild`, `stock-search`, `team`. |
+| `scripts/` | `prerender.mjs` (static pages on Publish), `library-index.mjs` (lists `public/library/`), `sites.mjs`. |
+| `public/library/` | Media library files (categorised). `public/templates/`, `public/brand/`. |
+| `docs/admin-manual.md` | Editor manual. Update the MD when a studio feature changes; do NOT rebuild the PDF unless asked. |
+
+## Rules for new work
+- Every feature is fully controlled from the studio (no hard-coded content, colours or timings). Rare settings get `{adv:true}` so they sit in the closed Advanced box.
+- Text visitors see is bilingual `{ en, ar }`; Arabic is RTL and uses the Arabic font. Check both languages on phone width.
+- Each site has its own data: `Store.siteId` is `''` for Dorma, else another site (`?site=<id>`, table `sites`). Never share categories or Library between sites.
+- Studio wording is plain English for non-technical editors; deletions go through `askConfirm`.
+- Keep it light and static: no new paid services, no heavy frameworks. Free-tier libraries only.
+- Never invent clients, results or numbers in site content.
+
+## Deploy
+- Merge to `main` → GitHub Actions: `pages.yml` builds and publishes GitHub Pages (Pages source must stay "GitHub Actions"; it also runs every 15 min for pre-rendered pages); `supabase.yml` checks migrations on a PR and on merge pushes them and deploys edge functions.
+- Supabase project ref `uhytsroauemdkuanwdoh` (Frankfurt, free plan, pauses when idle; `keep-alive.yml` pings it). Do schema changes as a new migration file, not by hand. The browser key in `src/config.ts` is the public publishable key; never commit service keys or passwords.
+- Work on a branch and open a PR; `main` is live.

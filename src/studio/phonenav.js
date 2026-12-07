@@ -283,8 +283,9 @@ export function mountWayfinding(root, api) {
       if (!found.length) { results.append(h('p', { class: 'wf-none', text: 'Nothing found for “' + q + '”. Try another word, or Find on a tab for settings inside it.' })); return; }
       found.forEach(e => results.append(row(e.label, e.kind + (e.where ? ' · ' + e.where : ''), () => go(e.go))));
     };
-    input.addEventListener('input', run);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') { const f = results.querySelector('.wf-row'); if (f) f.click(); } });
+    let typing = 0; // wait for a short pause in typing, so a big site stays smooth on a phone
+    input.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(run, 120); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(typing); run(); const f = results.querySelector('.wf-row'); if (f) f.click(); } });
     const sec = (title, icon, list, empty) => h('section', { class: 'wf-sec' }, h('h3', { html: icon + '<span>' + esc(title) + '</span>' }),
       list.length ? h('div', { class: 'wf-list' }, list.map(p => row(p.label, p.where, () => go(p.go)))) : h('p', { class: 'wf-none', text: empty }));
     const quick = h('div', { class: 'wf-quick' },

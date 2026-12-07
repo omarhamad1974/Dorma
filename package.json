@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
+    "fuse.js": "^7.5.0",
     "gsap": "^3.12.5",
     "sortablejs": "^1.15.2"
   }
