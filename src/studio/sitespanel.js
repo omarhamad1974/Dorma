@@ -5,9 +5,10 @@
    3. Pictures: for each picture place of the kit, the Library category that fills it (unused pictures first)
    4. Address and check, then Create. The new site opens in its own studio at ?site=<id>#admin.
    Dorma is the default site and is never changed by any of this. Model: sitekits.js. */
+import { makeOwnCopies } from './libtools';
 import './sites.css';
 import { h, esc, clone, mediaNode } from './core';
-import { Store, normalize, listSites, createSite, renameSite, deleteSite, unpublishSite, listKits, kitConfig, saveKit, deleteKit, sitesWhere } from './store';
+import { Store, media, ownsMediaPath, normalize, listSites, createSite, renameSite, deleteSite, unpublishSite, listKits, kitConfig, saveKit, deleteKit, sitesWhere } from './store';
 import { card, toast, goToSlot, libBrowser, IC } from './admin';
 import { askConfirm } from './confirmdlg';
 import {
@@ -245,6 +246,10 @@ function wizard(redraw) {
         }
         cfg = normalize(cfg);
         if (sizeKB(cfg) > 4000) throw new Error('This site is very large (' + sizeKB(cfg) + ' KB). Leave out the blog posts or products and try again.');
+        // pictures brought in from this site or the kit get their own copies in the new site's folder, so no file is shared
+        const api = media();
+        if (api) { const id = W.id, r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id), (p) => api.copy(p, id));
+          if (r.failed) throw new Error(r.failed + " pictures couldn't be copied into the new site's folder. Check the connection and try again."); }
         const err = await createSite(W.id, W.brand.name.trim(), builtin ? builtin.type : 'saved', builtin ? builtin.id : W.kit.kind === 'copy' ? 'copy' : W.kit.id, cfg);
         if (err) throw new Error(err);
         W.made = W.id; W.busy = false; await refresh(); redraw();

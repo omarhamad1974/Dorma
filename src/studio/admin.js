@@ -16,7 +16,7 @@ import { loaderLogo, markHtml, previewLoader } from '../loader';
 import { optimizeImage, uploadSettings, fmtBytes, UPLOAD_FORMATS, MAX_UPLOAD_BYTES } from './optimize';
 import { labelKey } from './jump';
 import { PDF_MAX_BYTES, PDF_BIG_BYTES, pdfPages } from './proposalrefs';
-import { SORTS, sortMedia, findDuplicates, bytesOf, fileNameOf, extOf, seoSlug, renamedAssetPath, parseMediaLink, linkOk, planFill } from './libtools';
+import { borrowedMedia, makeOwnCopies, SORTS, sortMedia, findDuplicates, bytesOf, fileNameOf, extOf, seoSlug, renamedAssetPath, parseMediaLink, linkOk, planFill } from './libtools';
 import { FX, FX_OPTIONS, FX_DEFAULTS, fxPreview } from './fx';
 import { previewImage, previewSection, previewModal } from './motionfx';
 import { panelSocial, panelSocialCal, panelSocialSet } from './socialpanel';
@@ -112,7 +112,7 @@ PANELS.push(["outline","Site outline"],["connections","Connections"]); GROUPS.un
 PANELS.push(["team","People"],["roles","Roles"],["changelog","Change log"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
 /* What the signed-in account may see: a tab is shown when its area is at least View (roles.js, enforced by the database). */
 /* Another site (?site=…): the tabs that belong to Dorma's business or to Dorma's own address stay with Dorma. */
-const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","social","socialCal","socialVideo","socialImage","socialSaved","socialSet","inbox","inboxSet","team","roles","changelog","aiArchive"]);
+const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","social","socialCal","socialVideo","socialImage","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
 const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(Store.siteId&&DORMA_ONLY.has(k));
 const groupsShown=()=>GROUPS.map(g=>[g[0],g[1],g[2],g[3].filter(tabOk)]).filter(g=>g[3].length);
 const canMake=()=>panelLevel(Store.perms,"outline")==="edit"||panelLevel(Store.perms,"outline")==="publish"||["edit","publish"].includes(Store.perms&&Store.perms.blocks);
@@ -1949,13 +1949,15 @@ function panelMedia(body){
       c.addEventListener("dragend",()=>strip.classList.remove("dragging"));
       grid.append(c); });
   };
+  /* another Library item of this site on the same stored file (a duplicate): the file stays while one still uses it */
+  const sharedHere=m=>D.media.some(x=>x!==m&&x.assetId&&x.assetId===m.assetId);
   /* ---------- delete ---------- */
   function deleteItems(anchor,ids){
     const items=ids.map(id=>D.media.find(m=>m.id===id)).filter(Boolean), used=items.filter(m=>usage.has(m.id)).length, gh=items.filter(m=>m.path).length;
     confirmInline(anchor,(items.length===1?"Delete "+plain(items[0].label)+"?":"Delete "+items.length+" items?")+(used?" "+used+" "+(used===1?"is":"are")+" used on the site: those places will show in Missing images, ready to fill.":"")+(gh?" GitHub files leave the library; delete them on GitHub too to free the space.":""),async()=>{
       let failed=0;
       for (const m of items){
-        if (m.assetId && assetsApi){ try { await assetsApi.delete(m.assetId); } catch { failed++; } }
+        if (m.assetId && assetsApi && assetsApi.owns(m.assetId) && !sharedHere(m)){ try { await assetsApi.delete(m.assetId); } catch { failed++; } } // another site's file stays: only this Library lets go of it
         if (m.path && !D.libIgnore.includes(m.path)) D.libIgnore.push(m.path); // so Check GitHub doesn't bring it back
         if (m.fromPath && !D.libIgnore.includes(m.fromPath)) D.libIgnore.push(m.fromPath);
         const i=D.media.indexOf(m); if (i>=0) D.media.splice(i,1); LIB.sel.delete(m.id); }
@@ -1974,7 +1976,8 @@ function panelMedia(body){
     if (m.assetId && assetsApi){
       action=h("button",{class:"btn sm primary",type:"button",text:"Rename file",onclick:async e=>{ const s=seoSlug(nameIn.value); if (!s){ toast("Type a name with letters or numbers."); return; }
         const to=renamedAssetPath(m.assetId,s); if (to===m.assetId){ toast("That's already its name."); return; }
-        e.currentTarget.disabled=true; try { const r=await assetsApi.rename(m.assetId,to); m.assetId=r.id; m.url=r.url; touch(); drawGrid(); drawDetail(); toast("Renamed to "+r.id.split("/").pop()+". Every place that shows it keeps working."); }
+        e.currentTarget.disabled=true; try { const own=assetsApi.owns(m.assetId)&&!sharedHere(m)?{id:m.assetId}:await assetsApi.copy(m.assetId); // another site's file: rename this site's own copy
+          const r=await assetsApi.rename(own.id,renamedAssetPath(own.id,s)); m.assetId=r.id; m.url=r.url; touch(); drawGrid(); drawDetail(); toast("Renamed to "+r.id.split("/").pop()+". Every place that shows it keeps working."); }
         catch(err){ e.currentTarget.disabled=false; toast("Couldn't rename: "+(err&&err.message||"try again")); } }});
     } else if (m.path && assetsApi){
       action=h("button",{class:"btn sm primary",type:"button",text:"Rename (copy to Supabase)",title:"GitHub files can't be renamed from the browser. This copies the file to Supabase Storage under the new name and points the library item at it, so every place that shows it keeps working.",onclick:async e=>{ const s=seoSlug(nameIn.value); if (!s){ toast("Type a name with letters or numbers."); return; }
@@ -2043,7 +2046,7 @@ function panelMedia(body){
   const optSlot=h("div"); const drawOpt=()=>optSlot.replaceChildren(optimizeCard(drawOpt));
   const draw0=draw; draw=()=>{ draw0(); drawOpt(); };
   drawCatEd();
-  body.append(bar,linkSlot,strip,catEd,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
+  body.append(...(Store.siteId?[ownCopiesCard(()=>{ drawGrid(); drawDetail(); })]:[]),bar,linkSlot,strip,catEd,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
   draw();
   syncLibrary(true).then(n=>{ if (n){ touch(); } draw(); });
 }
@@ -2137,6 +2140,19 @@ function optimizeCard(redraw){
     h("p",{class:"adm-intro",text:"Adding pictures on GitHub instead? Optimize them here first with the same settings, download the results, then upload those on GitHub."}),
     h("div",{style:"display:flex;gap:10px;flex-wrap:wrap;align-items:center"},h("button",{class:"btn",type:"button",html:IC.up+"Optimize files for GitHub",onclick:()=>pick.click()}),pick),
     UPL.gh.length?resultRows(UPL.gh,{download:true}):null);
+}
+/* Library on another site: pictures whose stored file belongs to Dorma or another site (brought in by the New site wizard
+   before it copied files). One press gives this site its own copies, so deleting or renaming on either site is safe. */
+function ownCopiesCard(redraw){
+  const D=Store.draft, api=assetsApi; if (!api) return "";
+  const list=borrowedMedia(D,api.owns); if (!list.length) return "";
+  const n=list.length, msg=h("span",{class:"hint"});
+  const go=h("button",{class:"btn sm primary",type:"button",text:"Make own copies ("+n+")",onclick:async()=>{ go.disabled=true;
+    const r=await makeOwnCopies(D,api.owns,id=>api.copy(id),(i,t)=>{ msg.textContent="Copying "+i+" of "+t+"…"; });
+    touch(); redraw(); msg.textContent=r.failed?r.done+" copied, "+r.failed+" couldn't be copied. Try again.":"Done. This site now has its own copy of every picture."; if (r.failed) go.disabled=false; else go.remove(); }});
+  return card("Pictures in the shared folder",
+    h("p",{class:"adm-intro",text:n+(n===1?" picture in this Library is":" pictures in this Library are")+" stored outside this site's own folder, so Dorma or another site may use the same file. Deleting or renaming them here leaves that file alone. Make own copies to give this site its own files, so the sites never depend on each other."}),
+    h("div",{class:"row"},go,msg));
 }
 function githubCard(){
   const D=Store.draft, rows=h("div",{class:"gh-rows"});

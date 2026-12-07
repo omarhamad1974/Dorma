@@ -758,6 +758,10 @@ export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
     const { data, error } = await db().rpc('studio_badges');
     if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number; wishes?: number; rfq?: number }; Badges.unread = Number(d.unread) || 0; Badges.rfq = Number(d.rfq) || 0; Badges.wishes = Number(d.wishes) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
+    // each site's Inbox counts only its own unread messages (enquiries.site, empty = Dorma; 0019_enquiry_sites.sql)
+    const q = db().from('enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new');
+    const { count, error: ce } = await (Store.siteId ? q.eq('site', Store.siteId) : q.is('site', null));
+    if (!ce && typeof count === 'number') Badges.unread = count;
   } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; Badges.wishes = localWishlists().filter((w) => w.status === 'new').length; Badges.rfq = localRfqs().filter((r) => r.status === 'answered' && r.answer_seen === false).length; }
   Badges.at = Date.now(); Badges.listeners.forEach((f) => f());
   return Badges;
@@ -767,8 +771,8 @@ export async function loadBadges(): Promise<typeof Badges> {
    Visitors send a message through submit_enquiry() (0007_inbox_proposal_alerts.sql), which filters bots and
    limits how many messages one sender can send. Only editors can read the table. Offline, messages stay in this
    browser so the Inbox can still be tried out. */
-export interface Enquiry { id: string; created_at: string; kind: 'contact' | 'quote' | 'proposal'; status: 'new' | 'read' | 'archived'; name: string; email: string; phone: string; company: string; service: string; quantity: string; deadline: string; message: string; lang: string | null; page: string; proposal_id: string | null; proposal_slug: string; client: string; replied_at: string | null }
-export interface EnquiryForm { kind: 'contact' | 'quote'; name: string; email: string; phone?: string; company?: string; service?: string; quantity?: string; deadline?: string; message?: string; lang?: string; page?: string; proposal?: string; website?: string; elapsed: number }
+export interface Enquiry { id: string; created_at: string; kind: 'contact' | 'quote' | 'proposal'; status: 'new' | 'read' | 'archived'; name: string; email: string; phone: string; company: string; service: string; quantity: string; deadline: string; message: string; lang: string | null; page: string; proposal_id: string | null; proposal_slug: string; client: string; replied_at: string | null; site?: string | null }
+export interface EnquiryForm { site?: string; kind: 'contact' | 'quote'; name: string; email: string; phone?: string; company?: string; service?: string; quantity?: string; deadline?: string; message?: string; lang?: string; page?: string; proposal?: string; website?: string; elapsed: number }
 const ENQ_COLS = 'id, created_at, kind, status, name, email, phone, company, service, quantity, deadline, message, lang, page, proposal_id, proposal_slug, client, replied_at';
 const localEnquiries = (): Enquiry[] => (LS.get('dorma.enquiries') as Enquiry[]) || [];
 /** ok = saved (or quietly dropped as a bot); code: missing | email | busy | unreachable | offline. */
@@ -782,14 +786,18 @@ export async function submitEnquiry(f: EnquiryForm): Promise<{ ok: boolean; code
     return { ok: true, code: 'offline' };
   }
   try {
-    const { data, error } = await db().rpc('submit_enquiry', { p: f });
+    const { data, error } = await db().rpc('submit_enquiry', { p: Store.siteId ? { ...f, site: Store.siteId } : f });
     if (error) return { ok: false, code: 'unreachable' };
     return (data as { ok: boolean; code?: string }) || { ok: false, code: 'unreachable' };
   } catch { return { ok: false, code: 'unreachable' }; }
 }
 export async function listEnquiries(): Promise<{ rows: Enquiry[]; where: 'db' | 'local' }> {
   if (Store.mode === 'db') {
-    const { data, error } = await db().from('enquiries').select(ENQ_COLS).order('created_at', { ascending: false }).limit(1000);
+    // another site's Inbox reads only its own messages; Dorma's reads every site's and shows its own first (inboxpanel.js)
+    const read = (cols: string) => { const q = db().from('enquiries').select(cols); return (Store.siteId ? q.eq('site', Store.siteId) : q).order('created_at', { ascending: false }).limit(1000); };
+    let { data, error }: { data: unknown; error: unknown } = await read(ENQ_COLS + ', site');
+    if (error && !Store.siteId) ({ data, error } = await read(ENQ_COLS)); // before 0019_enquiry_sites.sql
+    if (error && Store.siteId) return { rows: [], where: 'db' }; // never show Dorma's messages on another site
     if (!error) return { rows: (data as Enquiry[]) || [], where: 'db' };
   }
   return { rows: localEnquiries(), where: 'local' };
@@ -953,9 +961,20 @@ export const signedInEmail = (): string => Store.session?.user?.email || '';
    read well for search engines; a name already taken gets -2, -3… Renaming moves the file (Library › SEO). */
 export interface MediaApi {
   upload(file: File, name?: string): Promise<{ id: string; url: string }>;
+  /** A copy of a stored file (e.g. one another site uses) in this site's own folder (or site's), under the same name. */
+  copy(id: string, site?: string): Promise<{ id: string; url: string }>;
+  /** True when the stored file belongs to the site being edited, so deleting or renaming it can't break another site. */
+  owns(id: string): boolean;
   rename(id: string, to: string): Promise<{ id: string; url: string }>;
   delete(id: string): Promise<void>;
 }
+/** Each extra site keeps its uploads in its own folder, sites/<id>/<year-month>/…; Dorma's stay at <year-month>/…. */
+const siteMediaDir = (site: string = Store.siteId): string => (site ? `sites/${site}/` : '');
+/** Who a stored file belongs to: sites/<id>/… is that site's, anything else is Dorma's. */
+export const ownsMediaPath = (path: string, site: string): boolean => {
+  const p = String(path || '');
+  return site ? p.startsWith(`sites/${site}/`) : !p.startsWith('sites/');
+};
 const taken = (e: { message?: string; statusCode?: string } | null): boolean =>
   !!e && (/exists|duplicate/i.test(e.message || '') || e.statusCode === '409');
 /** Upload helper for editors, or null when uploads aren't possible (offline build, signed out). */
@@ -967,7 +986,7 @@ export function media(): MediaApi | null {
     async upload(file, name) {
       const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i)?.[0] || '').toLowerCase();
       const base = seoSlug(name || file.name.replace(/\.[^.]+$/, '')) || crypto.randomUUID().slice(0, 8);
-      const dir = new Date().toISOString().slice(0, 7);
+      const dir = siteMediaDir() + new Date().toISOString().slice(0, 7);
       for (let n = 1; n < 30; n++) {
         const path = `${dir}/${base}${n > 1 ? '-' + n : ''}${ext}`;
         const { error } = await bucket().upload(path, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
@@ -976,6 +995,18 @@ export function media(): MediaApi | null {
       }
       throw new Error('Too many files with that name');
     },
+    async copy(id, site = Store.siteId) {
+      const name = id.split('/').pop() || crypto.randomUUID().slice(0, 8), ext = name.match(/\.[a-z0-9]{1,5}$/i)?.[0] || '', base = ext ? name.slice(0, -ext.length) : name;
+      const dir = siteMediaDir(site) + new Date().toISOString().slice(0, 7);
+      for (let n = 1; n < 30; n++) {
+        const path = `${dir}/${base}${n > 1 ? '-' + n : ''}${ext}`;
+        const { error } = await bucket().copy(id, path);
+        if (!error) return { id: path, url: url(path) };
+        if (!taken(error as { message?: string })) throw error;
+      }
+      throw new Error('Too many files with that name');
+    },
+    owns: (id) => ownsMediaPath(id, Store.siteId),
     async rename(id, to) {
       if (id === to) return { id, url: url(id) };
       const ext = to.match(/\.[a-z0-9]{1,5}$/i)?.[0] || '', base = ext ? to.slice(0, -ext.length) : to;
@@ -1131,9 +1162,11 @@ export function route(): void {
   const id = (location.hash || '').slice(1) || staticRoute();
   document.querySelectorAll('.nm-bar').forEach((n) => n.remove()); // name labels' bar (namelabelsite.js): the site draws it again
   if (id === 'admin') { Site.preview = false; void renderAdmin(); return; }
-  if (/^for\//.test(id)) { leaveStudioText(); void renderProposal(id); return; }
-  if (id === 'client' || /^client\//.test(id)) { leaveStudioText(); renderClientPortal(id); return; }
-  if (id === 'rfq' || /^rfq\//.test(id)) { leaveStudioText(); void import('./rfqsite').then((m) => m.renderRfq(id)); return; }
+  // presentations, client sign-in and price requests are Dorma's: another site's address never opens them
+  const dormaOnly = !Store.siteId;
+  if (dormaOnly && /^for\//.test(id)) { leaveStudioText(); void renderProposal(id); return; }
+  if (dormaOnly && (id === 'client' || /^client\//.test(id))) { leaveStudioText(); renderClientPortal(id); return; }
+  if (dormaOnly && (id === 'rfq' || /^rfq\//.test(id))) { leaveStudioText(); void import('./rfqsite').then((m) => m.renderRfq(id)); return; }
   leaveStudioText(); // the studio's text size is for the studio only
   // Remember the page the editor was on, so the studio's "View site" brings them back to it.
   try { sessionStorage.setItem('dorma.lastPage', id); } catch { /* storage blocked */ }

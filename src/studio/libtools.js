@@ -23,6 +23,22 @@ function renamedAssetPath(assetId,name){
   const ext=extOf(assetId), base=seoSlug(String(name).replace(/\.[a-z0-9]{2,5}$/i,""));
   return base?dir+base+(ext?"."+ext:""):"";
 }
+/** Library items whose stored file belongs to another site (owns(path) false): they need their own copy so deleting
+    or renaming on one site can't break the other. One entry per file, with every item that uses it. */
+function borrowedMedia(cfg,owns){
+  const by=new Map();
+  ((cfg&&cfg.media)||[]).forEach(m=>{ if (!m||!m.assetId||owns(m.assetId)) return; if (!by.has(m.assetId)) by.set(m.assetId,[]); by.get(m.assetId).push(m); });
+  return [...by.entries()].map(([assetId,items])=>({assetId,items}));
+}
+/** Gives every borrowed file its own copy (copy(assetId) → {id,url}) and points the items at it. Returns {done,failed}. */
+async function makeOwnCopies(cfg,owns,copy,onStep){
+  const list=borrowedMedia(cfg,owns); let done=0, failed=0;
+  for (const b of list){
+    try { const r=await copy(b.assetId); b.items.forEach(m=>{ m.assetId=r.id; m.url=r.url; }); done++; } catch { failed++; }
+    if (onStep) onStep(done+failed,list.length);
+  }
+  return {done,failed};
+}
 /** Adds -2, -3… before the extension until taken(path) is false. */
 function freePath(path,taken){
   if (!taken(path)) return path;
@@ -170,4 +186,4 @@ function mediaJsonLd(cfg,ids,urlOf){
   return out;
 }
 
-export { seoSlug, extOf, fileNameOf, renamedAssetPath, freePath, parseMediaLink, linkOk, embedUrl, embedPoster, bytesOf, addedOf, SORTS, sortMedia, dupeName, findDuplicates, planFill, mediaSeo, mediaJsonLd };
+export { borrowedMedia, makeOwnCopies, seoSlug, extOf, fileNameOf, renamedAssetPath, freePath, parseMediaLink, linkOk, embedUrl, embedPoster, bytesOf, addedOf, SORTS, sortMedia, dupeName, findDuplicates, planFill, mediaSeo, mediaJsonLd };
