@@ -27,9 +27,13 @@ const LAYOUTS = [
   ["split","Split: picture and words side by side"],
   ["frame","Framed picture on the colour"],
   ["bold","Big words on the colour (no picture)"],
-  ["quote","Quote card"]
+  ["quote","Quote card"],
+  ["poster","Poster: big title, picture below"],
+  ["stripe","Picture with a slanted colour panel"]
 ];
-const VIDEO_LAYOUTS = LAYOUTS.filter(l=>l[0]!=="quote");
+/** Video only: every slide's title listed, each one lighting up in turn (a flow told as a story). */
+const STEPS_LAYOUT = ["steps","Steps light up one by one (good for a flow)"];
+const VIDEO_LAYOUTS = [...LAYOUTS.filter(l=>l[0]!=="quote"), STEPS_LAYOUT];
 /** How each slide arrives. */
 const SLIDE_ANIMS = [["zoom","Slow zoom and fade"],["slide","Slide in"],["fade","Soft fade"],["stripes","CMYK stripes sweep"],["rise","Rise up"]];
 /** How the logo arrives on the opening slide. */
@@ -98,7 +102,51 @@ function makerSources(cfg){
   socialSources(cfg).forEach(s=>{ if (s.type==="flow"||s.type==="item") return;
     put({ key:s.key, type:s.type, group:s.type==="page"?"Pages":s.type==="post"?"Blog posts":"Sections"+(s.page?" · "+(s.page.en||s.page.ar):""),
       title:{...s.title}, text:{...s.summary}, image:s.image||"" }); });
+  /* each carousel slide, news slider story and flow step on its own */
+  storySources(cfg).forEach(st=>st.slides.forEach(x=>put({ key:x.key, type:st.kind==="flow"?"step":"slide", group:(st.kind==="flow"?"Flow steps · ":st.kind==="news"?"News slider · ":"Carousel slides · ")+(st.label.en||st.label.ar),
+    title:{...x.title}, text:{...x.text}, image:x.image||"" })));
   return out;
+}
+
+/* ---------- a slider or flow as a video ---------- */
+const plainTx = v => ({ en:stripMd(inLang(v,"en")), ar:stripMd(inLang(v,"ar")) });
+const hasTx = t => !!(t&&(t.en||t.ar));
+const flowName = f => typeof f.name==="string"?{en:f.name,ar:""}:plainTx(f.name);
+/** What text goes under each slide's title when a slider becomes a video. */
+const STORY_TEXT = [["lede","The slide's short paragraph"],["flow","The slide's flow buttons, as one line"],["none","No text"]];
+/** Every slider and flow on the site that can become a video: hero carousels (each slide), flows (each step) and the
+    news slider (its newest posts). { key, kind, group, label{en,ar}, slides:[{key, title, text, flowLine, image, seconds}] } */
+function storySources(cfg){
+  const out=[], flows=new Map((cfg.flows||[]).map(f=>[f.id,f])), M=cfg.motion||{}, G=M.slideTiming||{};
+  const flowLine=id=>{ const f=flows.get(id||""); if (!f) return {en:"",ar:""}; const items=(f.items||[]).filter(it=>it&&!it.hidden&&it.kind!=="icon"&&it.kind!=="svg"&&it.kind!=="note");
+    return { en:items.map(it=>plainTx(it.label).en).filter(Boolean).join(" · "), ar:items.map(it=>plainTx(it.label).ar).filter(Boolean).join(" · ") }; };
+  (cfg.pages||[]).forEach(p=>(p.sections||[]).forEach(s=>{
+    if (!s||s.hidden) return;
+    const page=plainTx(p.title);
+    if (s.type==="heroCarousel"){
+      const slides=(s.slides||[]).filter(x=>x&&!x.hidden).map((x,i)=>{ const own=x.timing&&+x.timing.duration, car=s.timing&&+s.timing.duration;
+        return { key:"cs:"+p.id+":"+s.id+":"+i, title:plainTx(x.title), text:plainTx(x.lede), eyebrow:plainTx(x.eyebrow), flowLine:flowLine(x.flowId||s.flowId),
+          image:x.media||s.defaultMedia||"", seconds:own>0?own:car>0?car:(+G.duration>0?+G.duration:+M.slideDuration||7) }; }).filter(x=>hasTx(x.title)||x.image);
+      if (slides.length) out.push({ key:"car:"+p.id+":"+s.id, kind:"carousel", group:"Carousels", label:hasTx(plainTx(s.name))?plainTx(s.name):{ en:"Carousel · "+(page.en||p.id), ar:page.ar?"شرائح · "+page.ar:"" }, page:p.id, slides });
+    }
+    if (s.type==="blog"&&s.style==="slider"){
+      const n=Math.max(1,+s.limit||5), posts=(cfg.posts||[]).filter(po=>po&&po.published!==false).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).slice(0,n);
+      const slides=posts.map(po=>({ key:"np:"+(po.id||po.slug), title:plainTx(po.title), text:plainTx(po.excerpt), eyebrow:{en:"",ar:""}, flowLine:{en:"",ar:""}, image:po.cover||"", seconds:+s.duration>0?+s.duration:6 })).filter(x=>hasTx(x.title));
+      if (slides.length) out.push({ key:"news:"+p.id+":"+s.id, kind:"news", group:"News sliders", label:{ en:"News slider · "+(page.en||p.id), ar:page.ar?"شريط الأخبار · "+page.ar:"" }, page:p.id, slides });
+    }
+  }));
+  (cfg.flows||[]).forEach(f=>{
+    const items=(f.items||[]).filter(it=>it&&!it.hidden&&(it.label||it.detail));
+    const slides=items.map((it,i)=>({ key:"fs:"+f.id+":"+(it.id||i), title:plainTx(it.label), text:plainTx(it.detail), eyebrow:{en:"",ar:""}, flowLine:{en:"",ar:""}, image:it.media||"", seconds:"" })).filter(x=>hasTx(x.title));
+    if (slides.length) out.push({ key:"flow:"+f.id, kind:"flow", group:"Flows", label:hasTx(flowName(f))?flowName(f):{en:f.id,ar:""}, slides });
+  });
+  return out;
+}
+/** Video slides from a slider or flow. text: lede | flow | none. timing: keep each slide's own seconds from the site. */
+function slidesFromStory(story,{ text="lede", timing=true }={}){
+  return (story&&story.slides||[]).map(x=>({ key:x.key, title:{...x.title},
+    text:text==="none"?{en:"",ar:""}:text==="flow"&&hasTx(x.flowLine)?{...x.flowLine}:{...x.text},
+    showText:text!=="none", image:x.image||"", seconds:timing&&+x.seconds>0?Math.max(LIMITS.slideMin,Math.min(LIMITS.slideMax,+x.seconds)):"" }));
 }
 
 /* ---------- video settings ---------- */
@@ -109,7 +157,9 @@ const VIDEO_DEFAULTS = {
   slides:[],                                // [{key, title{en,ar}, text{en,ar}, showText, image}]
   showText:true, auto:true, perSlide:3.5, length:20,
   outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("",""), image:"", showLogo:true },
-  music:"", volume:.8, musicStart:0, fadeOut:true
+  music:"", volume:.8, musicStart:0, fadeOut:true,
+  from:null,                                // the slider or flow it was made from: {key, kind, label{en,ar}, text, timing}
+  stepsTitle:T("","")                       // the heading over the list for "Steps light up one by one"
 };
 const LIMITS = { min:5, max:180, slideMin:1.5, slideMax:20, introMin:1, introMax:8, outroMin:1.5, outroMax:10 };
 
@@ -125,7 +175,9 @@ function normalizeVideo(v){
     slides:(Array.isArray(v.slides)?v.slides:[]).filter(isObj).map(s=>({ key:String(s.key||""), title:tx(s.title), text:tx(s.text), showText:s.showText!==false, image:typeof s.image==="string"?s.image:"", seconds:s.seconds===""||s.seconds==null?"":clamp(s.seconds,LIMITS.slideMin,LIMITS.slideMax,"") })),
     showText:v.showText!==false, auto:v.auto!==false, perSlide:clamp(v.perSlide,LIMITS.slideMin,LIMITS.slideMax,D.perSlide), length:clamp(v.length,LIMITS.min,LIMITS.max,D.length),
     outro:{ ...D.outro, ...(isObj(v.outro)?v.outro:{}) },
-    music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.volume), musicStart:clamp(v.musicStart,0,3600,0), fadeOut:v.fadeOut!==false
+    music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.volume), musicStart:clamp(v.musicStart,0,3600,0), fadeOut:v.fadeOut!==false,
+    from:isObj(v.from)&&typeof v.from.key==="string"?{ key:v.from.key, kind:String(v.from.kind||""), label:tx(v.from.label), text:oneOf(v.from.text,STORY_TEXT,"lede"), timing:v.from.timing!==false }:null,
+    stepsTitle:tx(v.stepsTitle)
   };
   o.outro={ on:o.outro.on!==false, seconds:clamp(o.outro.seconds,LIMITS.outroMin,LIMITS.outroMax,D.outro.seconds), title:tx(o.outro.title), line:tx(o.outro.line), image:typeof o.outro.image==="string"?o.outro.image:"", showLogo:o.outro.showLogo!==false };
   return o;
@@ -198,15 +250,63 @@ function normalizePost(p){
   return { name:String(p.name||""), source:String(p.source||""), lang:p.lang==="ar"?"ar":"en", style:STYLES[p.style]?p.style:D.style, custom:{...D.custom,...(isObj(p.custom)?p.custom:{})},
     image:typeof p.image==="string"?p.image:"", eyebrow:tx(p.eyebrow), title:tx(p.title), text:tx(p.text), cta:tx(p.cta), overlays:p.overlays!==false,
     logo:typeof p.logo==="string"&&p.logo?p.logo:"auto", logoSize:clamp(p.logoSize,.4,2.5,1),
-    nets:(Array.isArray(p.nets)?p.nets:D.nets).filter(n=>NETS.includes(n)), per, captions:caps };
+    nets:(Array.isArray(p.nets)?p.nets:D.nets).filter(n=>NETS.includes(n)), per, captions:caps, template:typeof p.template==="string"?p.template:"" };
+}
+
+/* ---------- ready post designs (templates) ----------
+   A template sets the look only: colours, and per network the layout, the size and the logo spot. The words and the
+   picture stay yours. Its small line above the title is used only when that line is empty. Every network gets the
+   right size: LinkedIn and Facebook landscape or square, Instagram square, portrait or story. */
+const P3 = (li,fb,ig) => ({ linkedin:li, facebook:fb, instagram:ig });
+const POST_TEMPLATES = [
+  { id:"spotlight", name:"Service spotlight", hint:"A service with its picture and a colour band.", style:"site", eyebrow:T("Our services","خدماتنا"),
+    per:P3({layout:"band",format:"landscape",logoSpot:"tr"},{layout:"band",format:"landscape",logoSpot:"tr"},{layout:"split",format:"portrait",logoSpot:"bc"}) },
+  { id:"photo", name:"Big photo", hint:"The picture fills it, words at the bottom.", style:"night",
+    per:P3({layout:"full",format:"landscape",logoSpot:"tr"},{layout:"full",format:"square",logoSpot:"tr"},{layout:"full",format:"square",logoSpot:"tr"}) },
+  { id:"announce", name:"Announcement", hint:"A big title on Dorma blue, the picture below.", style:"blue", eyebrow:T("News","جديد"),
+    per:P3({layout:"poster",format:"square",logoSpot:"tr"},{layout:"poster",format:"portrait",logoSpot:"tr"},{layout:"poster",format:"portrait",logoSpot:"tr"}) },
+  { id:"offer", name:"Offer", hint:"A slanted colour panel with CMYK stripes and a button.", style:"cmyk", cta:T("Request a quote","اطلب عرض سعر"),
+    per:P3({layout:"stripe",format:"landscape",logoSpot:"tr"},{layout:"stripe",format:"square",logoSpot:"tr"},{layout:"stripe",format:"portrait",logoSpot:"tr"}) },
+  { id:"tip", name:"Tip or idea", hint:"Big words on yellow, no picture needed.", style:"yellow", eyebrow:T("Tip","نصيحة"),
+    per:P3({layout:"bold",format:"square",logoSpot:"bc"},{layout:"bold",format:"square",logoSpot:"bc"},{layout:"bold",format:"square",logoSpot:"bc"}) },
+  { id:"quote", name:"Quote", hint:"For words worth repeating. Put the quote in Text and the name in Title.", style:"night",
+    per:P3({layout:"quote",format:"square",logoSpot:"br"},{layout:"quote",format:"square",logoSpot:"br"},{layout:"quote",format:"portrait",logoSpot:"br"}) },
+  { id:"clean", name:"Clean and light", hint:"A framed picture on a light background.", style:"light",
+    per:P3({layout:"frame",format:"landscape",logoSpot:"tl"},{layout:"frame",format:"square",logoSpot:"tl"},{layout:"frame",format:"portrait",logoSpot:"tl"}) },
+  { id:"story", name:"Story", hint:"Tall 9:16 for Instagram and Facebook stories (LinkedIn gets portrait).", style:"site",
+    per:P3({layout:"split",format:"portrait",logoSpot:"tr"},{layout:"full",format:"story",logoSpot:"tc"},{layout:"full",format:"story",logoSpot:"tc"}) }
+];
+/** A design saved by the editor from the Post pictures screen. */
+function templateFrom(P,name){
+  const per={}; NETS.forEach(n=>{ per[n]={...P.per[n]}; });
+  return { id:"tp-"+Date.now().toString(36)+(seq++).toString(36), name:String(name||"My design").slice(0,60), own:true, style:P.style, custom:{...P.custom}, logo:P.logo, logoSize:P.logoSize, overlays:P.overlays, per };
+}
+function normalizeTemplate(t){
+  if (!isObj(t)||typeof t.id!=="string") return null;
+  const per={}; NETS.forEach(n=>{ const x=isObj(t.per)&&isObj(t.per[n])?t.per[n]:{}, d=POST_DEFAULTS.per[n];
+    per[n]={ layout:oneOf(x.layout,LAYOUTS,d.layout), format:(FORMATS[n]||[]).some(f=>f[0]===x.format)?x.format:d.format, logoSpot:oneOf(x.logoSpot,LOGO_SPOTS,d.logoSpot) }; });
+  return { id:t.id, name:String(t.name||"My design"), own:true, style:STYLES[t.style]?t.style:"site", custom:{...POST_DEFAULTS.custom,...(isObj(t.custom)?t.custom:{})},
+    logo:typeof t.logo==="string"&&t.logo?t.logo:"auto", logoSize:clamp(t.logoSize,.4,2.5,1), overlays:t.overlays!==false, per };
+}
+/** Puts a template's look on the post picture settings. Words and picture are kept; an empty small line or button gets the template's. */
+function applyTemplate(P,t){
+  if (!t) return P;
+  P.style=STYLES[t.style]?t.style:P.style;
+  if (t.custom) P.custom={...P.custom,...t.custom};
+  if (t.logo) P.logo=t.logo; if (t.logoSize) P.logoSize=t.logoSize; if (typeof t.overlays==="boolean") P.overlays=t.overlays;
+  NETS.forEach(n=>{ if (t.per&&t.per[n]) P.per[n]={...P.per[n],...t.per[n]}; });
+  ["eyebrow","cta"].forEach(k=>{ if (t[k]) ["en","ar"].forEach(l=>{ if (!(P[k][l]||"").trim()) P[k][l]=t[k][l]||""; }); });
+  P.template=t.id;
+  return P;
 }
 
 /* ---------- the maker's saved data (kept in the social plan, never published) ---------- */
-const MAKER_DEFAULTS = { video:VIDEO_DEFAULTS, post:POST_DEFAULTS, archive:[], categories:{ video:"social-media", image:"social-media", music:"music" } };
+const MAKER_DEFAULTS = { video:VIDEO_DEFAULTS, post:POST_DEFAULTS, archive:[], templates:[], categories:{ video:"social-media", image:"social-media", music:"music" } };
 function normalizeMaker(m){
   m=isObj(m)?m:{};
   const cats={...MAKER_DEFAULTS.categories,...(isObj(m.categories)?m.categories:{})};
-  return { video:normalizeVideo(m.video), post:normalizePost(m.post), archive:(Array.isArray(m.archive)?m.archive:[]).filter(a=>isObj(a)&&typeof a.id==="string"), categories:cats };
+  return { video:normalizeVideo(m.video), post:normalizePost(m.post), archive:(Array.isArray(m.archive)?m.archive:[]).filter(a=>isObj(a)&&typeof a.id==="string"),
+    templates:(Array.isArray(m.templates)?m.templates:[]).map(normalizeTemplate).filter(Boolean), categories:cats };
 }
 let seq=0;
 /** One finished video or picture in the archive. The settings are kept so it can be opened again and changed. */
@@ -219,6 +319,7 @@ function makerFileName(parts){
   return parts.map(p=>String(p||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")).filter(Boolean).join("-").slice(0,80)||"dorma-social";
 }
 
-export { VIDEO_SIZES, LAYOUTS, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, CMYK, LIMITS, isLight, styleColors,
+export { STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
+  VIDEO_SIZES, LAYOUTS, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, CMYK, LIMITS, isLight, styleColors,
   makerSources, VIDEO_DEFAULTS, normalizeVideo, slideFrom, videoTimeline, partAt, videoBitrate, VIDEO_TYPES, pickVideoType, musicLevel,
   NETS, POST_DEFAULTS, normalizePost, MAKER_DEFAULTS, normalizeMaker, archiveItem, makerFileName };
