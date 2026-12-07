@@ -16,6 +16,7 @@ import { h, esc } from './core';
 import { Store, callFunction } from './store';
 import { card, fieldsFor } from './admin';
 import { aiEnabled } from './ai';
+import { aiOrder } from './aitext';
 import { searchIndex, searchFind } from './navmodel';
 import { voiceSettings, speechLang, punctuate, joinDictation, quickCommand, isYes, isNo, placesFrom, checkPlan, needsConfirm, isMove,
   ARABIC_VOICES, ENGLISH_VOICES, CONFIRM_OPTIONS } from './voicemodel';
@@ -243,7 +244,7 @@ export function mountVoice(root, api) {
     const D = Store.draft;
     const r = await callFunction('ai-write', { action: 'command', said, lang, tab: api.admin.panel, tabs: api.panels.map(p => ({ id: p[0], label: p[1] })),
       controls: H.list.map(({ id, type, label, where, value, options, lang: l, min, max }) => ({ id, type, label, where, value, options, lang: l, min, max })),
-      places: P.list, done: st.done, brand: D.ai && D.ai.brand || '', model: D.ai && D.ai.model || 'flash' });
+      places: P.list, done: st.done, brand: D.ai && D.ai.brand || '', model: D.ai && D.ai.model || 'flash', order: aiOrder(D.ai || {}) });
     if (!r || !r.ok) { st.phase = 'idle'; st.error = (r && r.message) || 'The AI could not be reached. Simple commands still work: say "help".'; drawBar(); return; }
     const plan = checkPlan(r, { ctl: H.ctl, places: P.map, tabs });
     plan.steps.forEach(s => { if (s.do === 'set' || s.do === 'click') { s.el = H.els.get(s.id); s.ctl = H.ctl.get(s.id); } });

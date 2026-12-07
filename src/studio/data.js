@@ -41,6 +41,7 @@ const STARTER = {
   ai: {
     enabled: true,
     model: "flash",
+    order: "gemini,groq,openrouter", // who answers when Gemini is busy (keys in Supabase; a service without a key is skipped)
     general: true,   // may explain general industry topics (offset, digital printing…); Dorma facts still only from the site
     brand: "Dorma Advertising, established in 2000. Two divisions under one roof:\n" +
       "- Agency: Creative & Design; Photography, Video & Music; Digital Marketing & Social Media; Websites & Mobile Apps; Event & Activation Logistics.\n" +

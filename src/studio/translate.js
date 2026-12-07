@@ -6,6 +6,7 @@
    The window and the calls are in translatepanel.js; Gemini is reached through the ai-write edge function. */
 import { editSlots } from './pagetools';
 import { glossaryForRequest, checkGlossary } from '../../supabase/functions/ai-write/glossary';
+import { aiOrder } from './aitext';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const str = v => v == null ? "" : String(v);
@@ -148,7 +149,7 @@ export function batches(todo, { items = 20, chars = 6000 } = {}){
 export function batchRequest(batch, { context = "", ai = {}, glossary = null } = {}){
   const keeps = {};
   const items = batch.map(b => { const p = protect(b.en.slice(0, 4000)); keeps[b.id] = p.keep; return { id: b.id, kind: b.kind, label: b.label, text: p.text }; });
-  return { body: { action: "translateBatch", items, context: str(context).slice(0, 300), brand: ai.brand || "", arabic: ai.arabic || "", avoid: ai.avoid || "", model: ai.model === "lite" ? "lite" : "flash",
+  return { body: { action: "translateBatch", items, context: str(context).slice(0, 300), brand: ai.brand || "", arabic: ai.arabic || "", avoid: ai.avoid || "", model: ai.model === "lite" ? "lite" : "flash", order: aiOrder(ai),
     glossary: glossaryForRequest(glossary, batch.map(b => b.en).join("\n")) }, keeps };
 }
 

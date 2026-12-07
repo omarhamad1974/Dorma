@@ -109,3 +109,5 @@
 .ai-arch-actions select,.ai-arch-actions input{flex:0 1 170px}
 @media (max-width:700px){ .ai-ref-row{grid-template-columns:1fr} }
 .ai-ref input[type=checkbox],.ai-ref-on input[type=checkbox]{width:auto;flex:none}
+/* which AI service wrote the suggestion, when it wasn't Gemini */
+.ai-via{color:var(--muted);font-style:italic}

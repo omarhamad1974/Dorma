@@ -32,7 +32,7 @@ export function requestBody({ action, langs, text, from, brief="", field, contex
     action, langs: action==="translate" ? ["en","ar"] : langs, text: t,
     from: action==="translate" ? translateFrom(t, from) : undefined,
     brief: String(brief||"").trim(), field, context: String(context||"").slice(0,4000),
-    brand: ai.brand||"", arabic: ai.arabic||"", avoid: ai.avoid||"", model: ai.model==="lite"?"lite":"flash",
+    brand: ai.brand||"", arabic: ai.arabic||"", avoid: ai.avoid||"", model: ai.model==="lite"?"lite":"flash", order: aiOrder(ai),
     general: general==null ? ai.general===true : !!general,
     image: action==="describe" ? image : null,
     tune: tune || ai.style || {},
@@ -79,17 +79,39 @@ export function filterArchive(items=[], q="", tag=""){
 }
 
 /** Plain-language status for the studio, from the edge function's status answer (or an error). */
+/** Content → AI writing → "When Gemini is busy": the order of AI services to try (sent with every request). */
+export const AI_ORDERS = [
+  ["gemini,groq,openrouter","Try Groq, then OpenRouter (recommended)"],
+  ["gemini,openrouter,groq","Try OpenRouter, then Groq"],
+  ["groq,gemini,openrouter","Groq first (fastest), then Gemini, then OpenRouter"],
+  ["gemini","Gemini only: just say it is busy"],
+];
+export const aiOrder = (ai={}) => AI_ORDERS.some(o=>o[0]===ai.order) ? ai.order : AI_ORDERS[0][0];
+export const AI_NAMES = { gemini:"Gemini", groq:"Groq", openrouter:"OpenRouter" };
+
+/** "Gemini ✓ · Groq ✓ · OpenRouter: no key yet", in the chosen order. */
+export function providersLine(have={}, order=AI_ORDERS[0][0]){
+  const ids=[...new Set([...String(order).split(","),"gemini","groq","openrouter"])].filter(p=>AI_NAMES[p]);
+  return ids.map(p=>AI_NAMES[p]+(have[p]?" ✓":": no key yet")).join(" · ");
+}
+
+/** The small line under a suggestion: which service wrote it, and why not Gemini. */
+export function viaNote(r){
+  if (!r || !r.providerName) return "";
+  return r.via || (r.provider==="gemini" ? "" : `Written by ${r.providerName}.`);
+}
+
 export function statusOf(r){
   if (!r) return { state:"unknown" };
-  if (r.ok) return { state: r.ready ? "ready" : "no_key", used: r.used||0, limit: r.limit||0 };
+  if (r.ok) return { state: r.ready ? "ready" : "no_key", used: r.used||0, limit: r.limit||0, providers: r.providers||{ gemini: !!r.ready } };
   const map = { no_key:"no_key", not_deployed:"not_deployed", no_table:"not_deployed", offline:"offline", signed_out:"signed_out", not_editor:"not_editor" };
   return { state: map[r.code]||"error", message: r.message||"" };
 }
 
 export const STATUS_TEXT = {
   unknown: "Checking…",
-  ready: "Ready. Gemini is connected.",
-  no_key: "Almost there: add your free Gemini key (steps below).",
+  ready: "Ready. AI writing is connected.",
+  no_key: "Almost there: add your free Gemini key (steps below). Groq and OpenRouter keys are optional backups.",
   not_deployed: "The AI writing service isn't on Supabase yet. It goes live when this update is merged; then add your key.",
   offline: "AI writing needs the online studio (this copy saves in the browser only).",
   signed_out: "Sign in to the studio to use AI writing.",

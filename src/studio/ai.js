@@ -11,6 +11,7 @@ import { Store, callFunction, scheduleSave, listArchive, addArchive, updateArchi
 import { card, fieldsFor, toast, openPanel, confirmInline } from './admin';
 import { voiceCard } from './voice';
 import { PLATFORMS, newEntry, isoDay } from './social';
+import { AI_ORDERS, aiOrder, providersLine, viaNote } from './aitext';
 import { DESCRIBE_KEYS, toText, fromText, defaultAction, translateFrom, requestBody, statusOf, STATUS_TEXT, contextLines,
   TUNE, TUNE_KEYS, tuneSummary, pickRefs, archiveEntry, filterArchive } from './aitext';
 import { checkGlossary, notesSummary } from '../../supabase/functions/ai-write/glossary';
@@ -18,6 +19,8 @@ import { checkGlossary, notesSummary } from '../../supabase/functions/ai-write/g
 const FN = "ai-write";
 const PROJECT = "uhytsroauemdkuanwdoh";
 const KEY_URL = "https://aistudio.google.com/app/apikey";
+const GROQ_URL = "https://console.groq.com/keys";
+const OPENROUTER_URL = "https://openrouter.ai/settings/keys";
 const SECRETS_URL = `https://supabase.com/dashboard/project/${PROJECT}/functions/secrets`;
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
 const LANG_NAME = { en:"English", ar:"العربية" };
@@ -184,6 +187,7 @@ export function openAi(ctx){
     if (info && result){ const n=h("p",{class:"ai-note"});
       if (info.refs&&info.refs.length) n.append("Read: ",...info.refs.map((r,i)=>h("a",{href:r.url,target:"_blank",rel:"noopener",text:(i?", ":"")+(r.title||new URL(r.url).hostname)})),". ");
       if (info.notes&&info.notes.length) n.append(h("span",{class:"ai-warn",text:"Couldn't use: "+info.notes.join("; ")+"."}));
+      if (info.via) n.append(h("span",{class:"ai-via",text:(n.childNodes.length?" ":"")+info.via}));
       if (n.childNodes.length) body.append(n); }
     go.addEventListener("click",run);
     if (brief) brief.addEventListener("keydown",e=>{ if (e.key==="Enter"&&(e.metaKey||e.ctrlKey)){ e.preventDefault(); run(); } });
@@ -238,7 +242,7 @@ export function openAi(ctx){
         if (r.code==="no_key"||r.code==="not_deployed"){ AI.status=statusOf(r); draw(); return; }
         go.disabled=false; msg.className="ai-msg err"; msg.textContent=r.message||"Something went wrong. Try again."; return;
       }
-      result={ ...(r.text||{}) }; info={ refs:r.refs||[], notes:r.notes||[] };
+      result={ ...(r.text||{}) }; info={ refs:r.refs||[], notes:r.notes||[], via:viaNote(r) };
       /* Content → AI glossary: swap never-use words and other spellings of approved names; list what needs a look */
       const raw={ ...result }, src=action==="translate"?{ [from]:String(ctx.get()[from]||"") }:{};
       const chk=checkGlossary(D.glossary, action==="translate"?Object.fromEntries(Object.entries(result).filter(([l])=>l!==from)):result, src);
@@ -292,7 +296,7 @@ function notReady(st,close){
 /* ================= Content → AI writing ================= */
 export function panelAI(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"Write with AI adds a small AI button beside the text boxes in the studio. It drafts, improves, shortens and translates text in English and Arabic side by side, and describes Library pictures for their alt text and SEO fields. You always see the suggestion first and choose whether to use it. It uses Google's free Gemini service through your own Supabase project, so the key never appears on the site."}));
+  body.append(h("p",{class:"adm-intro",text:"Write with AI adds a small AI button beside the text boxes in the studio. It drafts, improves, shortens and translates text in English and Arabic side by side, and describes Library pictures for their alt text and SEO fields. You always see the suggestion first and choose whether to use it. It uses Google's free Gemini service through your own Supabase project, so the key never appears on the site. When Gemini is busy, it can quietly ask Groq or OpenRouter instead (free plans, optional keys below)."}));
 
   const stBox=h("div",{class:"ai-status"});
   const setup=h("div",{});
@@ -302,6 +306,7 @@ export function panelAI(body){
     stBox.textContent="";
     stBox.append(h("p",{class:"ai-state "+s.state},h("i"),STATUS_TEXT[s.state]||STATUS_TEXT.error));
     if (s.state==="error" && s.message) stBox.append(h("p",{class:"ai-note",text:s.message}));
+    if (s.state==="ready" && s.providers) stBox.append(h("p",{class:"ai-note",text:"AI services: "+providersLine(s.providers,aiOrder(Store.draft.ai))}));
     if (s.state==="ready" && s.limit) stBox.append(h("p",{class:"ai-note",text:`Today you have used ${s.used||0} of ${s.limit} AI requests. The count starts again at midnight (UTC).`}));
     stBox.append(h("div",{class:"ai-btns",style:"justify-content:flex-start"},h("button",{type:"button",class:"btn sm",text:"Check again",onclick:()=>void checkAi(true)})));
     setup.textContent=""; setup.append(setupSteps(s.state!=="ready"));
@@ -313,6 +318,7 @@ export function panelAI(body){
     ["enabled","toggle","Show the AI buttons beside text boxes"],
     ["general","toggle","Use general industry knowledge by default (how offset or digital printing works, materials, finishing…). Facts about Dorma still come only from the site and the notes below"],
     ["model","select","Gemini model",{options:[["flash","Gemini Flash: better writing (recommended)"],["lite","Gemini Flash-Lite: lighter, more free uses per day"]],preview:false}],
+    ["order","select","When Gemini is busy",{options:AI_ORDERS,preview:false}],
   ])));
   body.append(voiceCard());
   body.append(card("What the AI should know",
@@ -442,6 +448,12 @@ function setupSteps(open){
   ol.append(h("li",{},h("b",{text:"Add it to Supabase. "}),"Open ",h("a",{href:SECRETS_URL,target:"_blank",rel:"noopener",text:"Supabase → Edge Functions → Secrets"}),". Add a secret named ",h("code",{text:"GEMINI_API_KEY"})," ",copy("GEMINI_API_KEY")," and paste the key as its value, then press ",h("b",{text:"Save"}),"."));
   ol.append(h("li",{},h("b",{text:"Check. "}),"Come back here and press ",h("b",{text:"Check again"}),". When it says Ready, the AI buttons work."));
   d.append(ol);
+  d.append(h("p",{},h("b",{text:"Optional backups for when Gemini is busy. "}),"Both are free and need no card. The studio tries them automatically, in the order chosen under Settings, and the same notes and AI glossary rules apply. Add one or both:"));
+  const ol2=h("ol",{});
+  ol2.append(h("li",{},h("b",{text:"Groq (fast). "}),"Open ",h("a",{href:GROQ_URL,target:"_blank",rel:"noopener",text:"Groq console → API Keys"}),", sign in (Google sign-in works), press ",h("b",{text:"Create API Key"}),", give it a name such as Dorma and copy it. In ",h("a",{href:SECRETS_URL,target:"_blank",rel:"noopener",text:"Supabase → Edge Functions → Secrets"}),", add ",h("code",{text:"GROQ_API_KEY"})," ",copy("GROQ_API_KEY")," with the key as its value. Groq can't look at pictures, so picture descriptions skip it."));
+  ol2.append(h("li",{},h("b",{text:"OpenRouter (many free models). "}),"Open ",h("a",{href:OPENROUTER_URL,target:"_blank",rel:"noopener",text:"OpenRouter → Keys"}),", sign in, press ",h("b",{text:"Create API Key"}),", leave the credit limit empty and copy the key. In Supabase Secrets, add ",h("code",{text:"OPENROUTER_API_KEY"})," ",copy("OPENROUTER_API_KEY"),". The studio only ever uses OpenRouter's free models, so nothing is charged even if a card is added there later."));
+  ol2.append(h("li",{},"Press ",h("b",{text:"Check again"}),". The Status card lists which services have a key."));
+  d.append(ol2);
   d.append(h("p",{class:"ai-note",text:"Good to know: on Google's free tier, Google may use what you send to improve its services, so don't paste private or confidential information. The free allowance has daily and per-minute limits; if you reach them, the studio says so and you can try again later. The studio also stops at 150 requests per editor per day."}));
   return d;
 }
@@ -458,6 +470,7 @@ function tryIt(){
     if (!r.ok){ out.append(h("p",{class:"ai-msg err",text:r.message||"Something went wrong."})); if (r.code==="no_key"||r.code==="not_deployed"){ AI.status=statusOf(r); AI.listeners.forEach(f=>f()); } return; }
     if (r.used!=null){ AI.status={...AI.status,used:r.used,limit:r.limit||AI.status.limit}; AI.listeners.forEach(f=>f()); }
     langs.forEach(l=>{ if (r.text&&r.text[l]) out.append(h("p",{dir:l==="ar"?"rtl":null,lang:l,text:r.text[l]})); });
+    if (r.providerName) out.append(h("p",{class:"ai-note",text:viaNote(r)||`Written by ${r.providerName}.`}));
   });
   wrap.append(h("div",{class:"field wide"},h("label",{text:"Ask for"}),brief),h("div",{class:"field wide"},h("div",{class:"ai-btns",style:"justify-content:flex-start"},go),out));
   return wrap;
