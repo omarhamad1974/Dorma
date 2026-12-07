@@ -1,0 +1,14 @@
+/* Library › Add the logo (watermarkpanel.js) */
+.wm-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.wm-cols{grid-template-columns:1fr}}
+.wm-pv-box{background:repeating-conic-gradient(#8882 0 25%,#0000 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;justify-content:center}
+.wm-pv{max-width:100%;max-height:420px;height:auto;display:block;border-radius:6px}
+.wm-spots{display:grid;grid-template-columns:repeat(3,34px);gap:4px}
+.wm-spot{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--panel,transparent);cursor:pointer;position:relative}
+.wm-spot::after{content:"";position:absolute;inset:8px 11px;border-radius:2px;background:var(--fg);opacity:.25}
+.wm-spot.on{border-color:var(--accent);background:var(--accent-soft)}
+.wm-spot.on::after{background:var(--accent);opacity:1}
+.wm-spot.wm-tile{grid-column:1/-1;width:auto;font-size:.75rem;color:inherit}
+.wm-spot.wm-tile::after{display:none}
+.wm-suffix{display:flex;gap:8px;flex-wrap:wrap}
+.wm-suffix input{flex:1;min-width:140px}

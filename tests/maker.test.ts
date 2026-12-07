@@ -104,3 +104,62 @@ describe('settings', () => {
     expect(makerFileName(['Dorma', 'Printing & Packaging', '2026-11-29'])).toBe('dorma-printing-packaging-2026-11-29');
   });
 });
+
+import { storySources, slidesFromStory, POST_TEMPLATES, applyTemplate, templateFrom, normalizeTemplate, VIDEO_LAYOUTS as VL, LAYOUTS as LL } from '../src/studio/maker';
+describe('slider or flow as a video', () => {
+  const c: Any = normalize(null);
+  c.flows = [{ id: 'f1', name: 'How we work', items: [{ id: 'a', kind: 'button', label: { en: 'Brief', ar: 'الموجز' }, detail: { en: 'We listen', ar: 'نستمع' } }, { id: 'b', kind: 'button', label: 'Design', detail: '' }, { id: 'c', kind: 'button', label: 'Hidden', hidden: true }] }];
+  c.pages = [{ id: 'home', title: 'Home', sections: [{ id: 's1', type: 'heroCarousel', flowId: 'f1', timing: {}, slides: [{ title: { en: 'One', ar: 'واحد' }, lede: 'First slide', media: 'm-a', timing: { duration: 12 } }, { title: 'Two', lede: '', media: '' }, { title: 'Gone', hidden: true }] }] }];
+  it('lists carousels and flows with their slides in order', () => {
+    const all = storySources(c);
+    const car = all.find((s: Any) => s.kind === 'carousel'), fl = all.find((s: Any) => s.kind === 'flow');
+    expect(car.slides.map((x: Any) => x.title.en)).toEqual(['One', 'Two']);
+    expect(car.slides[0].seconds).toBe(12);
+    expect(car.slides[0].flowLine.en).toBe('Brief · Design');
+    expect(fl.slides.map((x: Any) => x.title.en)).toEqual(['Brief', 'Design']);
+    expect(fl.slides[0].title.ar).toBe('الموجز');
+  });
+  it('turns one into video slides with the chosen words and timing', () => {
+    const car = storySources(c).find((s: Any) => s.kind === 'carousel');
+    const a = slidesFromStory(car, { text: 'lede', timing: true });
+    expect(a[0].text.en).toBe('First slide'); expect(a[0].seconds).toBe(12); expect(a[0].image).toBe('m-a');
+    const b = slidesFromStory(car, { text: 'flow', timing: false });
+    expect(b[0].text.en).toBe('Brief · Design'); expect(b[0].seconds).toBe('');
+    const n = slidesFromStory(car, { text: 'none' });
+    expect(n[0].showText).toBe(false);
+    const tl = videoTimeline({ slides: a, perSlide: 3, intro: { on: false }, outro: { on: false } });
+    expect(tl.parts[0].dur).toBe(12);
+  });
+  it('keeps where the video came from and the steps layout', () => {
+    const v: Any = normalizeVideo({ layout: 'steps', from: { key: 'flow:f1', kind: 'flow', label: 'How we work', text: 'odd' }, stepsTitle: { en: 'Our steps', ar: '' } });
+    expect(v.layout).toBe('steps'); expect(v.from.text).toBe('lede'); expect(v.from.label.en).toBe('How we work'); expect(v.stepsTitle.en).toBe('Our steps');
+    expect(VL.some((l: Any) => l[0] === 'steps')).toBe(true);
+    expect(LL.some((l: Any) => l[0] === 'steps')).toBe(false);
+  });
+  it('makes each slide and step pickable on its own', () => {
+    const keys = makerSources(c).map((s: Any) => s.key);
+    expect(keys).toContain('cs:home:s1:0'); expect(keys).toContain('fs:f1:a');
+  });
+});
+
+describe('ready post designs', () => {
+  it('every template sets a valid layout, size and logo spot for each network', () => {
+    for (const t of POST_TEMPLATES) {
+      const n: Any = normalizeTemplate({ ...t, id: t.id });
+      expect(n.per).toEqual(t.per);
+    }
+  });
+  it('sets the look but keeps the words, filling only an empty small line', () => {
+    const P: Any = normalizePost({ title: { en: 'Printing', ar: 'طباعة' }, eyebrow: { en: 'Mine', ar: '' } });
+    applyTemplate(P, POST_TEMPLATES.find((t: Any) => t.id === 'spotlight'));
+    expect(P.title.en).toBe('Printing'); expect(P.eyebrow.en).toBe('Mine'); expect(P.eyebrow.ar).toBe('خدماتنا');
+    expect(P.style).toBe('site'); expect(P.per.instagram.layout).toBe('split'); expect(P.template).toBe('spotlight');
+    expect(normalizePost(P).template).toBe('spotlight');
+  });
+  it('saves your own design and keeps it through a reload', () => {
+    const P: Any = normalizePost({ style: 'blue' }); P.per.facebook.layout = 'stripe';
+    const t = templateFrom(P, 'Monday');
+    const m = normalizeMaker({ templates: [t, { nope: 1 }] });
+    expect(m.templates).toHaveLength(1); expect(m.templates[0].per.facebook.layout).toBe('stripe'); expect(m.templates[0].style).toBe('blue');
+  });
+});

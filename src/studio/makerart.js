@@ -126,7 +126,9 @@ const logoFor = (L,onLight) => L.logoFixed || (onLight?L.logoColour:L.logoWhite)
 function behind(layout,spot,W,H,rtl,hasImg){
   if (!hasImg) return "panel";
   if (layout==="full") return "photo";
-  if (layout==="bold"||layout==="quote"||layout==="frame") return "panel";
+  if (layout==="bold"||layout==="quote"||layout==="frame"||layout==="steps") return "panel";
+  if (layout==="stripe") return spot[0]==="t"?"photo":"panel";
+  if (layout==="poster") return spot[0]==="t"?"panel":"photo";
   const top=spot[0]==="t";
   if (layout==="band") return top?"photo":"panel";
   if (layout==="split"){ if (W>H*1.1){ const side=spot[1]; return side==="c"?"photo":(side==="l")!==rtl?"photo":"panel"; } return top?"photo":"panel"; }
@@ -153,7 +155,7 @@ function drawCard(g,W,H,c,L,a=DONE){
   const pic=(x,y,w,h)=>{ cover(g,img,x,y,w,h,{scale:a.img,fx:c.fx,fy:c.fy,dx:a.imgDx*w,alpha:a.imgAlpha}); if (c.overlay) drawOverlay(g,c.overlay,x,y,w,h,rtl); };
   const logoTop=(c.logoSpot||"").startsWith("t"), logoBottom=(c.logoSpot||"").startsWith("b"), logoRoom=m*.15;
   let layout=c.layout||"full";
-  if (!img&&["full","band","split","frame"].includes(layout)) layout="bold";
+  if (!img&&["full","band","split","frame","poster","stripe"].includes(layout)) layout="bold";
   g.save();
   if (layout==="full"){
     g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86);
@@ -202,6 +204,58 @@ function drawCard(g,W,H,c,L,a=DONE){
     const box={x:M,y:M+m*.25+(logoTop?logoRoom*.4:0),w:W-2*M,h:H-2*M-m*.25-(logoTop?logoRoom*.4:0)-(logoBottom?logoRoom:0)-(nameLine?m*.09:0),W,H};
     words(g,box,{...q,cta:""},L,a,{color:L.text,accent:L.accent,anchor:"middle"});
     if (nameLine||c.cta) words(g,{x:M,y:box.y+box.h,w:W-2*M,h:m*.09+(c.cta?m*.08:0),W,H},{rtl,eyebrow:"",title:"",text:"",cta:c.cta,bar:false,eyebrowLine:nameLine,...(nameLine?{eyebrow:"— "+nameLine}:{})},L,a,{color:L.text,accent:L.accent,anchor:"top"});
+  }
+  else if (layout==="poster"){
+    /* big title on the colour at the top, the picture in a rounded box below, CMYK stripes along its top edge */
+    fillBg(g,W,H,L);
+    const top=M+(logoTop?logoRoom:0), px=M, pw=W-2*M, r=m*.03, bot=logoBottom?logoRoom:M*.6;
+    const need=words(g,{x:M,y:top,w:W-2*M,h:H,W,H},c,L,a,{draw:false,big:1.15});
+    const py=Math.max(H*(wide?.45:.4),Math.min(H*.66,top+need+m*.08)), ph=H-py-bot;
+    const e=E.out(a.panel);
+    g.save(); g.globalAlpha=e; roundRect(g,px,py+(1-e)*m*.05,pw,ph,r); g.clip(); pic(px,py+(1-e)*m*.05,pw,ph); g.restore();
+    const sw=pw*.36*e, sh=m*.014, ins=m*.035; CMYK.forEach((col,i)=>{ const w2=sw*(1-i*.18); g.fillStyle=col; g.fillRect(rtl?px+pw-ins-w2:px+ins,py+ins+i*sh*1.6,w2,sh); });
+    words(g,{x:M,y:top,w:W-2*M,h:py-top-m*.05,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle",big:1.15});
+  }
+  else if (layout==="stripe"){
+    /* the picture fills it; a slanted colour panel comes in from the bottom (or the side on wide pictures) with three CMYK stripes on its edge */
+    g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H);
+    const e=E.out(a.panel), k=m*.22;
+    g.save(); if (rtl){ g.translate(W,0); g.scale(-1,1); }
+    if (wide){ const pw=W*.55*e, x0=W-pw;
+      g.fillStyle=L.bg; g.beginPath(); g.moveTo(x0+k,0); g.lineTo(W,0); g.lineTo(W,H); g.lineTo(x0-k*.2,H); g.closePath(); g.fill();
+      CMYK.forEach((col,i)=>{ const o=m*(.02+i*.024); g.fillStyle=col; g.beginPath(); g.moveTo(x0+k-o,0); g.lineTo(x0+k-o+m*.016,0); g.lineTo(x0-k*.2-o+m*.016,H); g.lineTo(x0-k*.2-o,H); g.closePath(); g.fill(); }); }
+    else { const ph=H*.46*e, y0=H-ph;
+      g.fillStyle=L.bg; g.beginPath(); g.moveTo(0,y0+k*.5); g.lineTo(W,y0-k*.2); g.lineTo(W,H); g.lineTo(0,H); g.closePath(); g.fill();
+      CMYK.forEach((col,i)=>{ const o=m*(.02+i*.024); g.fillStyle=col; g.beginPath(); g.moveTo(0,y0+k*.5-o); g.lineTo(W,y0-k*.2-o); g.lineTo(W,y0-k*.2-o+m*.016); g.lineTo(0,y0+k*.5-o+m*.016); g.closePath(); g.fill(); }); }
+    g.restore();
+    if (wide){ const x0=rtl?M:W*.48; words(g,{x:x0,y:M+(logoTop?logoRoom:0),w:W*.52-2*M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
+    else { const y0=H-H*.46+m*.12; words(g,{x:M,y:y0,w:W-2*M,h:H-y0-M-(logoBottom?logoRoom*.8:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
+  }
+  else if (layout==="steps"){
+    /* every step's title in a list; done ones dim with a tick, this one lit in the accent, the next ones faint */
+    if (img){ g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); g.fillStyle="rgba(3,7,18,.72)"; g.fillRect(0,0,W,H); } else fillBg(g,W,H,L);
+    const onPhoto=!!img, col=onPhoto?"#ffffff":L.text, fam=rtl?L.arabic:L.display, famB=rtl?L.arabic:L.body;
+    const steps=c.steps||[], cur=Math.max(0,Math.min(steps.length-1,c.cur||0)), win=7, first=Math.max(0,Math.min(cur-3,steps.length-win)), shown=steps.slice(first,first+win);
+    let y=M+(logoTop?logoRoom:0);
+    g.save(); g.textBaseline="top"; g.direction=rtl?"rtl":"ltr"; g.textAlign=rtl?"right":"left";
+    if (c.stepsTitle){ const ft=fitText(g,c.stepsTitle,{maxW:W-2*M,size:m*.06,min:m*.04,lines:2,weight:700,fam}); g.font=fontOf(700,ft.size,fam); g.fillStyle=col;
+      ft.lines.forEach((ln,j)=>g.fillText(ln,rtl?W-M:M,y+j*ft.size*1.15)); y+=ft.lines.length*ft.size*1.15+m*.02;
+      g.fillStyle=L.accent; g.fillRect(rtl?W-M-m*.11:M,y,m*.11,m*.008); y+=m*.05; }
+    const listW=wide?W*.46:W-2*M, bottom=H-M-(logoBottom?logoRoom:0), room=(c.text&&!wide?(bottom-y)*.62:bottom-y);
+    const rowH=Math.min(m*(wide?.1:.15),room/Math.max(1,shown.length)), num=rowH*.62;
+    if (!c.text||wide) y+=Math.max(0,(room-rowH*shown.length)/2);
+    shown.forEach((st,j)=>{ const i=first+j, state=i<cur?"done":i===cur?"now":"next", ry=y+j*rowH, cx=rtl?W-M-num/2:M+num/2;
+      g.globalAlpha=state==="next"?.35:state==="done"?.6:1;
+      if (state==="now"){ const q=clamp01(a.title); g.fillStyle=rgba(L.accent,.18*q); roundRect(g,rtl?W-M-listW:M-num*.2,ry-rowH*.08,listW+num*.2,rowH*.96,rowH*.3); g.fill(); }
+      g.beginPath(); g.arc(cx,ry+rowH*.4,num/2,0,Math.PI*2); g.fillStyle=state==="next"?"rgba(255,255,255,0)":L.accent; g.fill(); g.lineWidth=Math.max(1,m*.003); g.strokeStyle=L.accent; g.stroke();
+      g.fillStyle=state==="next"?col:L.onAccent; g.textAlign="center"; g.font=fontOf(700,num*.5,famB); g.fillText(state==="done"?"✓":String(i+1),cx,ry+rowH*.4-num*.27);
+      g.textAlign=rtl?"right":"left"; const tx0=rtl?W-M-num*1.35:M+num*1.35;
+      const ft=fitText(g,st.title||"",{maxW:listW-num*1.5,size:rowH*.42,min:rowH*.28,lines:1,weight:state==="now"?700:500,fam}); g.font=fontOf(ft.weight,ft.size,fam);
+      g.fillStyle=state==="now"?(onPhoto||!L.light?"#ffffff":L.text):col; g.fillText(ft.lines[0]||"",tx0,ry+rowH*.4-ft.size*.6); });
+    g.globalAlpha=1; g.restore();
+    if (c.text){ const tb=wide?{x:rtl?M:W*.54,y:M+(logoTop?logoRoom:0),w:W*.46-2*M+M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H}
+        :{x:M,y:y+shown.length*rowH+m*.04,w:W-2*M,h:H-(y+shown.length*rowH+m*.04)-M-(logoBottom?logoRoom:0),W,H};
+      words(g,tb,{rtl,eyebrow:"",title:"",text:c.text,cta:"",bar:false},L,a,{color:col,accent:L.accent,anchor:wide?"middle":"top",dim:.92,big:1.15}); }
   }
   g.restore();
   if (c.logoSpot&&c.logoSpot!=="none") drawLogo(g,W,H,L,c.logoSpot,{alpha:a.logo,layout,rtl,hasImg:!!img});
