@@ -9,6 +9,7 @@
    Missing images use, plus `open`, the title of a card to open once the tab is drawn). */
 
 import { SECTION_TYPES } from './data';
+import { foldText, fuzzyFind } from './searchtext';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const blank = x => x == null || (typeof x === "string" && !x.trim());
@@ -31,7 +32,7 @@ function canon(v) {
   return out;
 }
 const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
-const norm = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+const norm = s => foldText(s || "");
 
 /* Short section type names: "Photo only (mask, opacity, filter)" → "Photo only". */
 const typeName = t => { const T = SECTION_TYPES[t]; return T ? String(T.label).replace(/\s*\(.*$/, "") : ""; };
@@ -182,8 +183,16 @@ function searchFind(index, q, limit = 30) {
     if (e.kind === "Tab") score += 1;
     scored.push([score, e]);
   });
-  return scored.sort((a, b) => b[0] - a[0]).slice(0, limit).map(x => x[1]);
+  const exact = scored.sort((a, b) => b[0] - a[0]).slice(0, limit).map(x => x[1]);
+  /* Few or no exact hits: add close spellings after them ("logoo", "colr", a half-typed Arabic word). */
+  if (exact.length >= Math.min(limit, FUZZY_BELOW)) return exact;
+  const have = new Set(exact);
+  const more = fuzzyFind(index, q, FUZZY_KEYS, { limit: limit + exact.length }).filter(e => !have.has(e));
+  return exact.concat(more).slice(0, limit);
 }
+/* Fuzzy pass: the name counts three times as much as the words inside. */
+const FUZZY_BELOW = 6;
+const FUZZY_KEYS = [{ name: "label", weight: 3 }, { name: "words", weight: 1 }];
 
 /* ---------- recent and pinned places ---------- */
 const goKey = g => g ? [g.panel, g.sel || "", g.section || "", g.open || ""].join("|") : "";

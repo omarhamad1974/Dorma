@@ -9,6 +9,7 @@
    Pure helpers are exported for tests; the DOM parts only run in the studio. */
 import { tuckDescriptions, applyHelp, helpFull, setHelpFull, closeTip } from './infotips';
 import { lookBox } from './studiolook.js';
+import { foldText, fuzzyFind } from './searchtext';
 /* Own small element builder, so this file loads without the rest of the studio (tests run it in Node). */
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -192,14 +193,21 @@ export function findTargets(body) {
     if (seen.has(k)) return; seen.add(k); out.push({ kind: 'field', label: l, where: g, el: lab.closest('.field') || lab, lab }); });
   return out;
 }
-export const matches = (label, q) => { const t = normTitle(label); return normTitle(q).split(' ').every(w => t.includes(w)); };
+export const matches = (label, q) => { const t = foldText(label); return foldText(q).split(' ').every(w => t.includes(w)); };
+/** Find's list: exact matches first (groups on top), then close spellings when few match exactly. */
+export function findMatches(all, q, limit = 60) {
+  const exact = all.filter(x => matches(x.label, q)).sort((a, b) => (a.kind === 'group' ? 0 : 1) - (b.kind === 'group' ? 0 : 1));
+  if (exact.length >= 6) return exact.slice(0, limit);
+  const have = new Set(exact);
+  return exact.concat(fuzzyFind(all, q, [{ name: 'label' }, { name: 'where', weight: 0.3 }], { limit }).filter(x => !have.has(x))).slice(0, limit);
+}
 
 function findBox(body, panel, foldAll) {
   const input = h('input', { type: 'search', class: 'find-in', placeholder: 'Find a setting, item or group…', 'aria-label': 'Find in this tab' });
   const res = h('div', { class: 'find-res', role: 'listbox' });
   const KIND = { group: 'Group', item: 'Item', field: 'Setting' };
   const draw = () => { res.textContent = ''; const q = input.value.trim(), all = findTargets(body);
-    const list = q ? all.filter(x => matches(x.label, q)).sort((a, b) => (a.kind === 'group' ? 0 : 1) - (b.kind === 'group' ? 0 : 1)).slice(0, 60) : all.filter(x => x.kind === 'group');
+    const list = q ? findMatches(all, q) : all.filter(x => x.kind === 'group');
     if (!q) res.append(h('p', { class: 'find-h', text: 'Jump to a group' }));
     if (!list.length) res.append(h('p', { class: 'find-none', text: q ? 'Nothing here matches. Closed items are only searched by their names.' : 'No groups on this tab.' }));
     list.forEach(x => res.append(h('button', { type: 'button', class: 'find-row', role: 'option', onclick: () => goTo(x.el, panel, x.lab) },
