@@ -16,6 +16,10 @@ import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, TOPICS, TOPIC_NAME, STATUS
   inLang, socialSources, postLink, buildCaption, buildSlides, slidesText, isoDay, parseDay, weekday, calendarDays, nextRhythmDate,
   suggestSource, newEntry, weekStart } from './social';
 
+import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
+import { PLATFORM_AI } from './socialai';
+import { openCarousel } from './carouselpanel';
+
 const DAYS = ["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const PLAT_IC = {
   linkedin:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg>',
@@ -106,9 +110,9 @@ async function downloadCrop(D,id,plat,fmtKey,name){
 const slug = s => String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"post";
 
 /* ================= CREATE POSTS ================= */
-const COMP = { key:"", q:"", type:"", topic:"", sets:null, image:null, formats:{}, edits:{}, date:"", status:"drafted", time:"" };
+const COMP = { key:"", q:"", type:"", topic:"", sets:null, image:null, formats:{}, edits:{}, date:"", status:"drafted", time:"", aiNote:"" };
 const TYPE_FILTER = [["","Everything"],["page","Pages"],["section","Sections"],["post","Blog posts"],["item","Catalog items"],["flow","Flows (carousel posts)"]];
-function pickSource(key,{date=""}={}){ COMP.key=key; COMP.sets=null; COMP.image=null; COMP.edits={}; COMP.formats={}; COMP.date=date; }
+function pickSource(key,{date=""}={}){ COMP.aiNote=""; COMP.key=key; COMP.sets=null; COMP.image=null; COMP.edits={}; COMP.formats={}; COMP.date=date; }
 
 function panelSocial(body){
   withSocial(body,()=>{
@@ -166,6 +170,19 @@ function composer(D,src,redraw){
     h("div",{class:"field wide"},h("label",{text:"Hashtag sets"}),chips,h("span",{class:"hint",text:"Picked from the topic. Tap to add or remove a set for this post."})),
     h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(COMP.image,"image",{},()=>redraw()),h("span",{class:"hint",text:"Suggested from the page. Each platform below shows it cropped to its size and can save it as a JPG."}))));
   if (!plats.length){ out.push(h("p",{class:"soc-warn",text:"Every platform is switched off in Social settings."})); return out; }
+  /* --- write every caption with AI --- */
+  const aiMsg=h("p",{class:"hint",role:"status",text:COMP.aiNote||""});
+  const aiB=h("button",{class:"btn primary sm",type:"button",html:SPARK+"Write every caption with AI",title:"One AI request per platform, in "+L.map(l=>LANG_NAME[l]).join(" and ")+", in each platform's own style (Social settings). The call to action, link and hashtag sets are added after."});
+  aiB.addEventListener("click",async()=>{
+    const why=await aiCaptionsReady(); if (why){ aiMsg.textContent=why; return; }
+    aiB.disabled=true; aiMsg.textContent="Writing "+plats.length+(plats.length===1?" caption":" captions")+"…";
+    const r=await writeAiCaptions(src,{ plats, langs:L, sets:sets(), S:SS });
+    Object.entries(r.caps).forEach(([p,v])=>L.forEach(l=>{ if (v[l]) COMP.edits[p+"."+l]=v[l]; }));
+    const bad=Object.entries(r.errors).map(([p,m])=>PLATFORM_NAME[p]+": "+m);
+    COMP.aiNote=[Object.keys(r.caps).length?"Written with AI: read them over before posting. \"Back to generated\" returns the site's own words.":"",...bad,...r.notes].filter(Boolean).join(" ");
+    redraw(); COMP.aiNote="";
+  });
+  out.push(h("div",{class:"soc-ai-row"},aiB,aiMsg));
   /* --- one card per platform --- */
   const captions={};
   plats.forEach(p=>{
@@ -203,7 +220,8 @@ function composer(D,src,redraw){
       list.forEach((s,i)=>ol.append(h("li",{},h("div",{},h("b",{text:s.title}),s.text?h("span",{text:s.text}):null),h("button",{class:"x",type:"button",title:"Copy slide "+(i+1),"aria-label":"Copy slide "+(i+1),html:IC.copy,onclick:()=>copyText(s.title+(s.text?"\n"+s.text:""),"Slide "+(i+1)+" copied")}))));
       if (!list.length) ol.append(h("li",{class:"hint",text:"No "+LANG_NAME[l]+" text for the slides yet."}));
       col.append(ol); grid.append(col); });
-    out.push(card("Carousel slides",h("p",{class:"adm-intro",style:"margin:0",text:"For a LinkedIn document post or an Instagram or Facebook carousel: a cover, one slide per "+(src.type==="flow"?"step of the flow":src.type==="post"?"heading of the post":"point")+", and an end slide. Put the text on your slide designs."}),grid));
+    out.push(card("Carousel slides",h("p",{class:"adm-intro",style:"margin:0",text:"For a LinkedIn document post or an Instagram or Facebook carousel: a cover, one slide per "+(src.type==="flow"?"step of the flow":src.type==="post"?"heading of the post":"point")+", and an end slide. Put the text on your slide designs, or make the slide pictures and a LinkedIn PDF from them."}),grid,
+      h("div",{class:"soc-actions"},h("button",{class:"btn sm",type:"button",html:IC.plus+"Make the carousel pictures and PDF",onclick:()=>openCarousel(src.key)}))));
   }
   /* --- add to calendar --- */
   if (!COMP.date) COMP.date=nextRhythmDate(SS,[src.topic,...(src.cats||[])]);
@@ -355,6 +373,8 @@ function panelSocialSet(body){
           sField(P,"points","List the page's points",{kind:"toggle"}),
           sField(P,"format","Picture size to start with",{kind:"select",options:FORMATS[p].map(([k,l,w,hh])=>[k,l+" "+w+"×"+hh])}),
           sBi(P,"cta","Call to action",{}),
+          sField(P,"ai","How the AI writes for "+name+" (empty: the suggested style)",{kind:"area",rows:3,wide:true,placeholder:PLATFORM_AI[p],
+            hint:"Used by \"Write every caption with AI\" and One click. Write it in plain English; the AI follows it in both languages."}),
           tplBox)));
       drawTpl();
     });
@@ -373,6 +393,12 @@ function panelSocialSet(body){
     };
     drawSets();
     body.append(card("Hashtag sets",h("p",{class:"adm-intro",style:"margin:0",text:"Sets used on every post go first, then the set for the post's topic. Each platform keeps only its most hashtags. Arabic posts use the Arabic tags (or the English ones when a set has none)."}),setsBox));
+    if (!SS.aiCaptions||typeof SS.aiCaptions!=="object") SS.aiCaptions={...SOCIAL_DEFAULTS.aiCaptions};
+    body.append(card("Captions with AI",h("p",{class:"adm-intro",style:"margin:0",text:"\"Write every caption with AI\" (Create posts, Post pictures and One click) asks the AI for each platform's post in English and Arabic at once, in that platform's style above. It only uses the words on the site, follows Content › AI glossary, and never makes up clients, results or numbers. The call to action, the link and your hashtag sets are added after its words."}),
+      h("div",{class:"fields"},
+        sField(SS.aiCaptions,"tags","Extra hashtags the AI may suggest (0: only your sets)",{kind:"number",min:0,max:10,step:1,hint:"Added after your hashtag sets."}),
+        sField(SS.aiCaptions,"general","Use general industry knowledge (how printing or branding works)",{kind:"toggle",hint:"Facts about Dorma still come only from the site."}),
+        sField(SS.aiCaptions,"words","Anything else the AI should always do (optional)",{kind:"area",rows:2,wide:true,placeholder:"For example: keep sentences short and end with a question."}))));
     body.append(card("Carousel slides",h("div",{class:"fields"},
       sField(SS.carousel,"cover","Start with a cover slide (title and first sentence)",{kind:"toggle"}),
       sField(SS.carousel,"max","Most slides",{kind:"number",min:2,max:20,step:1,hint:"Instagram and LinkedIn take up to 10 or more; 10 is a safe default."}),

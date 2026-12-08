@@ -47,7 +47,7 @@ export function scopeFor(panel, where = '') {
     case 'seo': return 'How the site shows in search engines and in link previews when shared.';
     case 'deliver': return 'Copies of the site for client hosting. This site does not change.';
     case 'proposals': case 'clients': case 'wishlists': return 'Only this presentation or client. The public site does not change.';
-    case 'social': case 'socialCal': case 'socialSet': case 'socialVideo': case 'socialImage': case 'socialSaved': return 'Your social posts only. The website does not change.';
+    case 'social': case 'socialCal': case 'socialSet': case 'socialVideo': case 'socialImage': case 'socialSaved': case 'socialQuick': case 'socialCarousel': return 'Your social posts only. The website does not change.';
     case 'team': case 'roles': return 'Who can do what in the studio. The site does not change.';
     case 'inbox': case 'inboxSet': return 'The contact and quote forms, and your Inbox.';
     case 'glossary': return 'Every AI request from now on (Write with AI and Arabic for a page). Text already on the site does not change.';

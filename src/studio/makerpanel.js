@@ -16,6 +16,7 @@ import { VIDEO_SIZES, VIDEO_LAYOUTS, LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOT
   normalizeMaker, normalizeVideo, normalizePost, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName,
   STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, applyTemplate } from './maker';
 import { askConfirm } from './confirmdlg';
+import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, canvasBlob, drawCard } from './makerart';
 import './maker.css';
 
@@ -398,7 +399,19 @@ function panelPostImages(body){
       /* networks */
       const nets=h("div",{class:"chips"}); const drawNets=()=>{ nets.textContent=""; PLATFORMS.forEach(([n,l])=>{ const on=P.nets.includes(n); nets.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),html:PLAT_IC[n]+esc(l),onclick:()=>{ P.nets=on?P.nets.filter(x=>x!==n):[...P.nets,n]; save(); drawNets(); refresh(); }})); }); };
       drawNets();
-      left.append(card("5. Networks",nets,h("div",{class:"mk-row",style:"margin-top:8px"},h("button",{class:"btn sm",type:"button",text:"Write the captions from these words",title:"Fills every caption from the title and text above, with each network's tone, hashtags and link (Social settings). Replaces what's in the caption boxes.",onclick:ev=>confirmInline(ev.currentTarget,"Replace the captions with new ones from the words above?",()=>{ writeCaptions(sources.find(x=>x.key===P.source)); save(); drawPreviews(); },"Replace")})),h("p",{class:"hint",text:"Each network gets its own picture on the right: change its template, size and logo spot there. These choices are remembered for next time."})));
+      const aiMsg=h("p",{class:"hint",role:"status"});
+      const aiCapB=h("button",{class:"btn sm",type:"button",html:SPARK+"Write the captions with AI",title:"One AI request per network, in each network's style (Social settings), from the words above and the page they came from. Replaces what's in the caption boxes.",onclick:async()=>{
+        if (!P.nets.length){ aiMsg.textContent="Pick at least one network."; return; }
+        const why=await aiCaptionsReady(); if (why){ aiMsg.textContent=why; return; }
+        aiCapB.disabled=true; aiMsg.textContent="Writing…";
+        const s0=sources.find(x=>x.key===P.source), soc=s0&&socialSources(D).find(x=>x.key===s0.key)||captionSource(s0);
+        const r=await writeAiCaptions(soc,{ plats:P.nets, langs, S:plan });
+        Object.entries(r.caps).forEach(([n,v])=>langs.forEach(l=>{ if (v[l]) P.captions[n][l]=v[l]; }));
+        save(); aiCapB.disabled=false;
+        aiMsg.textContent=[Object.keys(r.caps).length?"Written with AI: read them over before posting.":"",...Object.entries(r.errors).map(([n,m])=>PLATFORM_NAME[n]+": "+m),...r.notes].filter(Boolean).join(" ");
+        drawPreviews(); }});
+      left.append(card("5. Networks",nets,h("div",{class:"mk-row",style:"margin-top:8px"},h("button",{class:"btn sm",type:"button",text:"Write the captions from these words",title:"Fills every caption from the title and text above, with each network's tone, hashtags and link (Social settings). Replaces what's in the caption boxes.",onclick:ev=>confirmInline(ev.currentTarget,"Replace the captions with new ones from the words above?",()=>{ writeCaptions(sources.find(x=>x.key===P.source)); save(); drawPreviews(); },"Replace")}),
+        aiCapB),aiMsg,h("p",{class:"hint",text:"Each network gets its own picture on the right: change its template, size and logo spot there. These choices are remembered for next time."})));
     }
 
     /* ---- ready designs ---- */
@@ -490,7 +503,7 @@ function panelSaved(body){
     const bar=h("div",{class:"soc-bar"}), grid=h("div",{class:"mk-arch"});
     body.append(bar,grid);
     const draw=()=>{ bar.textContent=""; grid.textContent="";
-      const k=h("div",{class:"chips"}); [["","All",M.archive.length],["video","Videos",M.archive.filter(a=>a.kind==="video").length],["image","Pictures",M.archive.filter(a=>a.kind==="image").length]].forEach(([v,l,n])=>k.append(h("button",{type:"button",class:"chip"+(AR.kind===v?" on":""),onclick:()=>{ AR.kind=v; draw(); }},l+" ",h("b",{text:String(n)}))));
+      const k=h("div",{class:"chips"}); [["","All",M.archive.length],["video","Videos",M.archive.filter(a=>a.kind==="video").length],["image","Pictures",M.archive.filter(a=>a.kind==="image").length],["carousel","Carousels",M.archive.filter(a=>a.kind==="carousel").length]].forEach(([v,l,n])=>k.append(h("button",{type:"button",class:"chip"+(AR.kind===v?" on":""),onclick:()=>{ AR.kind=v; draw(); }},l+" ",h("b",{text:String(n)}))));
       const q=h("input",{type:"search",placeholder:"Search",value:AR.q,"aria-label":"Search saved"}); q.addEventListener("input",()=>{ AR.q=q.value; drawGrid(); });
       bar.append(k,q); drawGrid(); };
     const drawGrid=()=>{ grid.textContent=""; const qq=AR.q.trim().toLowerCase();
@@ -503,12 +516,15 @@ function panelSaved(body){
 function savedCard(D,M,plan,a,redraw){
   const m=a.media?mediaItem(D,a.media):null, url=m?mediaUrl(m):"";
   const thumb=h("div",{class:"mk-arch-th",style:`aspect-ratio:${a.w||1}/${a.h||1}`});
-  if (m&&a.kind==="video"&&url) thumb.append(h("video",{src:url+"#t=0.5",preload:"metadata",muted:true,playsinline:true,controls:true}));
-  else if (m) thumb.append(mediaThumb(m.id)); else thumb.append(h("span",{class:"hint",text:"File no longer in the Library"}));
-  const when=new Date(a.created), meta=[a.kind==="video"?"Video · "+fmtS(a.seconds||0):"Picture"+(a.net?" · "+PLATFORM_NAME[a.net]:""),a.w&&a.h?a.w+"×"+a.h:"",a.lang==="ar"?"العربية":"",when.toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
+  if (a.kind==="carousel"&&!m) thumb.append(h("span",{class:"hint",text:"Slides no longer in the Library"}));
+  else if (m&&a.kind==="video"&&url) thumb.append(h("video",{src:url+"#t=0.5",preload:"metadata",muted:true,playsinline:true,controls:true}));
+  else if (m) thumb.append(mediaThumb(m.id)); else if (a.kind!=="carousel") thumb.append(h("span",{class:"hint",text:"File no longer in the Library"}));
+  const pdf=a.kind==="carousel"&&a.pdf?mediaItem(D,a.pdf):null;
+  const when=new Date(a.created), meta=[a.kind==="video"?"Video · "+fmtS(a.seconds||0):a.kind==="carousel"?"Carousel · "+((a.files||[]).length)+" slides":"Picture"+(a.net?" · "+PLATFORM_NAME[a.net]:""),a.w&&a.h?a.w+"×"+a.h:"",a.lang==="ar"?"العربية":"",when.toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
   const cap=a.caption&&(a.caption.en||a.caption.ar)?a.caption:null;
   const open=()=>{ if (!a.settings){ toast("This one was saved without its settings."); return; }
     if (a.kind==="video"){ M.video=normalizeVideo(a.settings); VS.result=null; save(); openPanel("socialVideo"); }
+    else if (a.kind==="carousel"){ M.carousel={...a.settings}; save(); openPanel("socialCarousel"); }
     else { M.post=normalizePost(a.settings); save(); openPanel("socialImage"); } };
   const plan2=()=>{ const net=a.net||"instagram", date=nextRhythmDate(plan,a.kind==="video"?"service":"service");
     plan.posts.push(newEntry({ date, platform:net, label:a.name, topic:"service", en:cap?cap.en:"", ar:cap?cap.ar:"", image:a.media||"", format:a.format&&FORMATS[net]&&FORMATS[net].some(f=>f[0]===a.format)?a.format:"" }));
@@ -520,10 +536,11 @@ function savedCard(D,M,plan,a,redraw){
       cap?h("p",{class:"mk-arch-cap",text:(cap.en||cap.ar).slice(0,160)+((cap.en||cap.ar).length>160?"…":"")}):null,
       h("div",{class:"mk-row"},
         h("button",{class:"btn sm primary",type:"button",text:"Open again",onclick:open}),
-        url?h("a",{class:"btn sm",href:url,target:"_blank",rel:"noopener",download:"",html:IC.down+"Download"}):null,
+        url?h("a",{class:"btn sm",href:url,target:"_blank",rel:"noopener",download:"",html:IC.down+(a.kind==="carousel"?"First slide":"Download")}):null,
+        pdf&&mediaUrl(pdf)?h("a",{class:"btn sm",href:mediaUrl(pdf),target:"_blank",rel:"noopener",download:"",html:IC.down+"PDF"}):null,
         cap?h("button",{class:"btn sm",type:"button",html:IC.copy+"Caption",onclick:()=>copyText(cap.en||cap.ar,"Caption copied")}):null,
         h("button",{class:"btn sm",type:"button",html:IC.plus+"Plan it",title:"Adds it to the calendar on the next rhythm day",onclick:plan2}),
         h("button",{class:"btn sm danger",type:"button",text:"Remove",onclick:ev=>confirmInline(ev.currentTarget,"Remove from Saved? The file stays in the Library.",()=>{ M.archive.splice(M.archive.indexOf(a),1); save(); redraw(); },"Remove")}))));
 }
 
-export { panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo };
+export { panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };

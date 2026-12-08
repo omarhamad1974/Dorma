@@ -1,0 +1,168 @@
+/* ================= STUDIO › SOCIAL › CAROUSEL POSTS =================
+   A swipe post made from a flow, a slider, a blog post's headings or a section's items: a cover, one slide per step and
+   an end slide, drawn at 4:5 or square. Download the slides as pictures (Instagram and Facebook carousels) or as one
+   PDF (a LinkedIn document post), or save both to the Library and Social › Saved.
+   Logic: carousel.js. Drawing: makerart.js drawCard, plus the slide number, dots and swipe hint drawn here. */
+import { h, esc, plain } from './core';
+import { Store, Social, scheduleSocialSave } from './store';
+import { IC, card, toast, openPanel, mediaPicker } from './admin';
+import { saveNote, withSocial, LANG_NAME } from './socialpanel';
+import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, styleColors, archiveItem, makerFileName } from './maker';
+import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, canvasBlob } from './makerart';
+import { addToLibrary, MK, choice, chips, slider, colourRow, logoOptions, download } from './makerpanel';
+import { CAROUSEL_SIZES, PICTURE_USE, NUMBERS, normalizeCarousel, carouselSources, slidesFor, slideNumber, slideImage, layoutFor, jpegPdf } from './carousel';
+import { askConfirm } from './confirmdlg';
+import './maker.css';
+
+const save = () => scheduleSocialSave();
+const CC = () => { const M=MK(); if (!M.carousel||!M.carousel._ok){ M.carousel=normalizeCarousel(M.carousel); Object.defineProperty(M.carousel,"_ok",{value:true,enumerable:false}); } return M.carousel; };
+const siteLangs = () => { const l=Store.draft&&Store.draft.site.languages; return l==="ar"?["ar"]:l==="both"?["en","ar"]:["en"]; };
+const debounce = (fn,ms) => { let t=0; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
+const CS = { q:"", picking:false, cache:new Map(), saved:"" };
+/** Opens Carousel posts made from this source (Create posts' "Make the carousel pictures"). */
+function openCarousel(key){ const C=CC(), src=carouselSources(Store.draft).find(s=>s.key===key); if (src) useSource(C,src); openPanel("socialCarousel"); }
+function useSource(C,src){ C.source=src.key; C.name=src.label.en||src.label.ar||""; C.slides=slidesFor(Social.data,src,{cover:C.cover,end:C.end}); CS.saved=""; save(); }
+
+/** Draws one slide at full size. */
+function drawSlide(g,W,H,C,slides,i,look,img,f,D,lang){
+  const s=slides[i], rtl=lang==="ar", num=slideNumber(C,slides,i,lang), id=slideImage(C,slides,i);
+  drawCard(g,W,H,{ layout:layoutFor(C,s.role), img, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,C.overlays), eyebrow:num, title:(s.title[lang]||"").trim(), text:(s.text[lang]||"").trim(), cta:"", rtl, logoSpot:C.logoSpot },look);
+  const m=Math.min(W,H);
+  /* dots: one per slide, this one long */
+  if (C.dots&&slides.length>1){ const d=m*.012, gap=d*1.4, long=d*3.2, total=(slides.length-1)*(d+gap)+long, y=H-m*.045;
+    let x=(W-total)/2; g.save(); g.fillStyle="rgba(3,7,18,.35)"; const pad=d*1.2; roundRectPath(g,x-pad,y-d/2-pad*.6,total+pad*2,d+pad*1.2,(d+pad*1.2)/2); g.fill();
+    const order=rtl?slides.map((_,k)=>slides.length-1-k):slides.map((_,k)=>k);
+    order.forEach(k=>{ const w=k===i?long:d; g.fillStyle=k===i?look.accent:"rgba(255,255,255,.75)"; roundRectPath(g,x,y-d/2,w,d,d/2); g.fill(); x+=w+gap; }); g.restore(); }
+  /* swipe hint on the cover */
+  const sw=(C.swipe[lang]||"").trim();
+  if (sw&&s.role==="cover"&&slides.length>1){ g.save(); const fs=m*.03; g.font=`600 ${Math.round(fs)}px "${rtl?look.arabic:look.body}", system-ui, sans-serif`;
+    const t=sw+(rtl?"  ‹‹":"  ››"), tw=g.measureText(t).width, ph=fs*2, pw=tw+fs*1.6, x=rtl?m*.055:W-m*.055-pw, y=H-m*.1-ph;
+    g.fillStyle=look.accent; roundRectPath(g,x,y,pw,ph,ph/2); g.fill(); g.fillStyle=look.onAccent; g.textBaseline="middle"; g.textAlign="center"; g.direction=rtl?"rtl":"ltr"; g.fillText(t,x+pw/2,y+ph/2); g.restore(); }
+}
+function roundRectPath(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+
+/** Every slide drawn at full size, as canvases. */
+async function renderAll(D,C,lang){
+  const [,,W,H]=CAROUSEL_SIZES.find(s=>s[0]===C.size)||CAROUSEL_SIZES[0];
+  const colors=styleColors(D,C.style,C.custom); await loadFontsFor(colors);
+  const look=lookFrom(colors,await loadLogos(D,C.logo,{accent:colors.accent}),C.logoSize);
+  const out=[];
+  for (let i=0;i<C.slides.length;i++){
+    const id=slideImage(C,C.slides,i), key=id+"@"+W+"x"+H;
+    if (id&&!CS.cache.has(key)) CS.cache.set(key,drawableFor(D,id,W,H));
+    const img=id?await CS.cache.get(key):null;
+    const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+    drawSlide(cv.getContext("2d"),W,H,C,C.slides,i,look,img,focusOf(D,id),D,lang); out.push(cv);
+  }
+  return { W, H, canvases:out };
+}
+
+function panelCarousel(body){
+  withSocial(body,()=>{
+    const D=Store.draft, C=CC(), langs=siteLangs(), sources=carouselSources(D);
+    if (!langs.includes(C.lang)) C.lang=langs[0];
+    body.append(h("p",{class:"adm-intro",text:"A swipe post made from a flow, a slider, a blog post's headings or a section's items: a cover, one slide per step and an end slide. Download the slides as pictures for an Instagram or Facebook carousel, or as one PDF for a LinkedIn document post. Change any words or pictures first; the site isn't changed."}),saveNote());
+    const left=h("div",{class:"mk-left"}), right=h("div",{class:"mk-right mk-posts"});
+    body.append(h("div",{class:"mk-cols"},left,right));
+    const refresh=debounce(()=>drawRight(),250);
+
+    function drawLeft(){
+      left.textContent=""; const lang=C.lang, src=sources.find(s=>s.key===C.source);
+      /* 1. start from */
+      const pick=h("div");
+      const drawPick=()=>{ pick.textContent="";
+        if (!CS.picking&&src){ pick.append(h("div",{class:"mk-row"},h("span",{class:"grow"},"From ",h("b",{text:src.label[lang]||src.label.en||src.label.ar})),
+          h("button",{class:"btn sm",type:"button",text:"Update from the site",title:"Takes the slides again from the site as it is now (your changes to the slides are replaced)",onclick:()=>askConfirm({ msg:"Replace the slides with the site's words as they are now?", yesLabel:"Replace", noLabel:"Keep mine", yes:()=>{ useSource(C,src); drawLeft(); refresh(); } })}),
+          h("button",{class:"btn sm",type:"button",text:"Pick something else",onclick:()=>{ CS.picking=true; drawPick(); }}))); return; }
+        const q=h("input",{type:"search",placeholder:"Search flows, sliders and posts",value:CS.q,"aria-label":"Search"}), box=h("div",{class:"mk-src"});
+        const fill=()=>{ box.textContent=""; const qq=CS.q.trim().toLowerCase(); let grp="";
+          const found=sources.filter(s=>!qq||(s.label.en+" "+s.label.ar+" "+s.group).toLowerCase().includes(qq));
+          if (!found.length) box.append(h("p",{class:"hint",text:sources.length?"Nothing matches.":"No flows, sliders or posts with headings on the site yet."}));
+          found.forEach(s=>{ if (s.group!==grp){ grp=s.group; box.append(h("p",{class:"soc-grp mono",text:grp})); }
+            const titles=s.steps.map(x=>x.title[lang]||x.title.en||x.title.ar).filter(Boolean);
+            box.append(h("button",{class:"mk-src-row li"+(s.key===C.source?" on":""),type:"button",onclick:()=>{ const go=()=>{ useSource(C,s); CS.picking=false; drawLeft(); refresh(); };
+              if (C.slides.length&&C.source!==s.key) askConfirm({ msg:"Replace the "+C.slides.length+" slides with the ones from "+(s.label.en||s.label.ar)+"?", yesLabel:"Replace", noLabel:"Keep mine", yes:go }); else go(); }},
+              h("span",{class:"mk-src-t"},h("b",{text:(s.label[lang]||s.label.en||s.label.ar)+" · "+s.steps.length}),h("small",{text:titles.slice(0,5).join(" · ")+(titles.length>5?" …":"")})))); }); };
+        q.addEventListener("input",()=>{ CS.q=q.value; fill(); });
+        pick.append(h("div",{class:"mk-add-bar"},q,src?h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>{ CS.picking=false; drawPick(); }}):null),box); fill(); };
+      drawPick();
+      left.append(card("1. Start from",pick,h("div",{class:"fields"},
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:C.cover,onchange:e=>{ C.cover=e.target.checked; save(); }}),"Start with a cover slide")),
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:C.end,onchange:e=>{ C.end=e.target.checked; save(); }}),"End with the end slide (Social settings › Carousel slides)")),
+        h("span",{class:"hint",text:"These apply the next time you pick or update. The most slides is set in Social settings › Carousel slides."}))));
+      /* 2. slides */
+      const list=h("div",{class:"mk-slides"});
+      C.slides.forEach((s,i)=>{
+        const pic={ image:s.image };
+        list.append(h("div",{class:"mk-slide"},
+          h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),h("b",{class:"grow",text:s.role==="cover"?"Cover":s.role==="end"?"End slide":"Step"}),
+            h("button",{class:"x",type:"button",title:"Earlier","aria-label":"Move earlier",disabled:i===0,text:"↑",onclick:()=>{ C.slides.splice(i-1,0,C.slides.splice(i,1)[0]); save(); drawLeft(); refresh(); }}),
+            h("button",{class:"x",type:"button",title:"Later","aria-label":"Move later",disabled:i===C.slides.length-1,text:"↓",onclick:()=>{ C.slides.splice(i+1,0,C.slides.splice(i,1)[0]); save(); drawLeft(); refresh(); }}),
+            h("button",{class:"x",type:"button",title:"Remove","aria-label":"Remove this slide",html:IC.x,onclick:()=>{ C.slides.splice(i,1); save(); drawLeft(); refresh(); }})),
+          h("div",{class:"fields"},
+            txt(s,"title",lang,"Title",false,refresh),
+            txt(s,"text",lang,s.role==="end"?"Line under it (the site's address)":"Text",true,refresh),
+            C.pictures==="none"||(C.pictures==="cover"&&s.role==="step")?null:h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{allowNone:true},()=>{ s.image=pic.image; save(); refresh(); drawLeft(); }),s.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ s.image=""; save(); drawLeft(); refresh(); }}):null))));
+      });
+      if (!C.slides.length) list.append(h("p",{class:"hint",text:"Pick a flow, slider or post above to start."}));
+      left.append(card(h("span",{class:"grow"},"2. Slides"),h("span",{class:"mono",text:C.slides.length+(C.slides.length===1?" slide":" slides")}),list,
+        h("div",{class:"mk-row"},h("button",{class:"btn sm",type:"button",html:IC.plus+"Add a slide",onclick:()=>{ const at=C.slides.findIndex(x=>x.role==="end"); C.slides.splice(at<0?C.slides.length:at,0,{ role:"step", title:{en:"",ar:""}, text:{en:"",ar:""}, image:"" }); save(); drawLeft(); refresh(); }}))));
+      /* 3. look */
+      left.append(card("3. Look",h("div",{class:"fields"},
+        h("div",{class:"field wide"},h("label",{text:"Size"}),chips(C,"size",CAROUSEL_SIZES.map(([k,l])=>[k,l]),refresh)),
+        langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(C,"lang",langs.map(l=>[l,LANG_NAME[l]]),()=>{ drawLeft(); refresh(); })):null,
+        choice(C,"coverLayout","Cover template",LAYOUTS,{onChange:refresh}),
+        choice(C,"stepLayout","Step template",LAYOUTS,{onChange:refresh}),
+        choice(C,"endLayout","End slide template",LAYOUTS,{onChange:refresh}),
+        choice(C,"pictures","Pictures on the slides",PICTURE_USE,{onChange:()=>{ drawLeft(); refresh(); }}),
+        choice(C,"numbers","Step numbers",NUMBERS,{onChange:refresh}),
+        choice(C,"style","Colours",STYLE_LIST,{onChange:()=>{ drawLeft(); refresh(); },hint:C.style==="site"?"From Design › Colours and type.":""}),
+        C.style==="custom"?h("div",{class:"field wide"},colourRow(C.custom,refresh)):null,
+        choice(C,"logo","Logo",logoOptions(D),{onChange:refresh}),
+        choice(C,"logoSpot","Logo spot",LOGO_SPOTS,{onChange:refresh}),
+        slider(C,"logoSize","Logo size",{min:.4,max:2.5,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:C.dots,onchange:e=>{ C.dots=e.target.checked; save(); refresh(); }}),"Dots showing where you are")),
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:C.overlays,onchange:e=>{ C.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlays")),
+        txt(C,"swipe",lang,"Swipe hint on the cover (empty: none)",false,refresh))));
+    }
+
+    let tok=0;
+    async function drawRight(){
+      const my=++tok; right.textContent="";
+      if (!C.slides.length){ right.append(card("Preview",h("p",{class:"hint",text:"The slides appear here."}))); return; }
+      const msg=h("p",{class:"hint",role:"status",text:"Drawing…"}); right.append(msg);
+      const R=await renderAll(D,C,C.lang); if (my!==tok) return; right.textContent="";
+      const strip=h("div",{class:"car-strip"});
+      R.canvases.forEach((cv,i)=>{ const k=Math.min(1,260/R.W), sm=h("canvas",{class:"car-cv",width:Math.round(R.W*k),height:Math.round(R.H*k),"aria-label":"Slide "+(i+1)});
+        sm.getContext("2d").drawImage(cv,0,0,sm.width,sm.height); strip.append(h("figure",{class:"car-fig"},sm,h("figcaption",{class:"mono",text:String(i+1)}))); });
+      const base=()=>makerFileName(["dorma",C.name||"carousel",C.lang==="ar"?"ar":"",C.size]);
+      const jpgs=async()=>Promise.all(R.canvases.map(cv=>canvasBlob(cv,"image/jpeg",.9)));
+      const pdfBlob=async list=>new Blob([jpegPdf(await Promise.all(list.map(async b=>({ bytes:new Uint8Array(await b.arrayBuffer()) }))),{ title:C.name||"Carousel" })],{type:"application/pdf"});
+      const saveB=h("button",{class:"btn primary sm",type:"button",html:IC.up+(CS.saved?"Saved ✓":"Save pictures and PDF to the Library"),disabled:!!CS.saved});
+      saveB.addEventListener("click",async()=>{ saveB.disabled=true;
+        try { const list=await jpgs(), M=MK(), ids=[];
+          for (let i=0;i<list.length;i++){ const m=await addToLibrary(new File([list[i]],base()+"-"+String(i+1).padStart(2,"0")+".jpg",{type:"image/jpeg"}),{kind:"image",label:(C.name||"Carousel")+" · slide "+(i+1),category:M.categories.image});
+            if (!m){ saveB.disabled=false; return; } m.w=R.W; m.h=R.H; ids.push(m.id); }
+          const pdf=await pdfBlob(list), pm=await addToLibrary(new File([pdf],base()+".pdf",{type:"application/pdf"}),{kind:"pdf",label:(C.name||"Carousel")+" · PDF",category:M.categories.image});
+          if (pm) pm.pages=list.length;
+          M.archive.unshift(archiveItem({ kind:"carousel", name:C.name||"Carousel", media:ids[0]||"", files:ids, pdf:pm?pm.id:"", net:"instagram", format:C.size, w:R.W, h:R.H, lang:C.lang, settings:JSON.parse(JSON.stringify(C)), source:C.source }));
+          CS.saved="1"; save(); saveB.innerHTML=IC.up+"Saved ✓"; toast("Saved "+ids.length+" slides"+(pm?" and the PDF":"")+" to the Library and Social › Saved.");
+        } catch(e){ saveB.disabled=false; toast("Couldn't save: "+(e&&e.message||"try again")); } });
+      right.append(card(h("span",{class:"grow"},"Preview"),h("span",{class:"mono",text:R.canvases.length+" slides · "+R.W+"×"+R.H}),strip,
+        h("div",{class:"mk-row"},saveB,
+          h("button",{class:"btn sm",type:"button",html:IC.down+"Pictures (JPG)",title:"Downloads each slide as its own picture, numbered in order, for Instagram or Facebook",onclick:async()=>{ const list=await jpgs(); list.forEach((b,i)=>setTimeout(()=>download(b,base()+"-"+String(i+1).padStart(2,"0")+".jpg"),i*350)); }}),
+          h("button",{class:"btn sm",type:"button",html:IC.down+"PDF for LinkedIn",title:"All slides in one PDF: on LinkedIn, start a post and add it as a document",onclick:async()=>{ try { download(await pdfBlob(await jpgs()),base()+".pdf"); } catch(e){ toast("Couldn't make the PDF: "+(e&&e.message||"try again")); } }})),
+        h("p",{class:"hint",text:"Instagram and Facebook: post the pictures together as one carousel (up to 20 on Instagram). LinkedIn: add the PDF as a document; each page becomes a slide. Captions: Social › Create posts, or One click."})));
+    }
+    drawLeft(); drawRight();
+  });
+}
+function txt(obj,key,lang,label,area,onChange){
+  if (!obj[key]||typeof obj[key]!=="object") obj[key]={en:"",ar:""};
+  const el=area?h("textarea",{rows:2}):h("input",{type:"text"}); el.value=obj[key][lang]||""; if (lang==="ar"){ el.dir="rtl"; el.lang="ar"; }
+  el.setAttribute("aria-label",label);
+  el.addEventListener("input",()=>{ obj[key][lang]=el.value; CS.saved=""; save(); onChange(); });
+  return h("div",{class:"field wide"},h("label",{text:label}),el);
+}
+
+export { panelCarousel, openCarousel, renderAll };
