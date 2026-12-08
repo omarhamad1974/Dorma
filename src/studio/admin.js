@@ -22,6 +22,7 @@ import { previewImage, previewSection, previewModal } from './motionfx';
 import { panelSocial, panelSocialCal, panelSocialSet } from './socialpanel';
 import { panelQuick, openQuick } from './quickpanel';
 import { panelCarousel, openCarousel } from './carouselpanel';
+import { adPreview } from './adpreview';
 import { adCarousels, siteCarousels, carouselName, adName, makeAdCopy, deleteAd, adFrom } from './adcarousels';
 import { panelVideo, panelPostImages, panelSaved } from './makerpanel';
 import { watermarkCard, watermarkMany } from './watermarkpanel';
@@ -1710,9 +1711,10 @@ function panelAdCarousels(body){
   const preview=a=>{ Site.preview=true; const k="_ad/"+a.id; if (location.hash.slice(1)===k) route(); else location.hash=k; };
   masterDetail(body,{items:()=>adCarousels(D),selKey:"socialAds",label:a=>adName(a),kind:a=>(a.slides||[]).filter(x=>x&&!x.hidden).length+" slides · not on the site",
     detail:(a,redraw)=>carouselCards(a,redraw,{ad:true,top:{title:"Ads only carousel",buttons:[
-      h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview",title:"Shows this carousel on its own, in the draft preview. Visitors never see it.",onclick:()=>preview(a)}),
+      h("button",{class:"btn sm",type:"button",html:IC.eye+"Full screen",title:"Shows this carousel on its own, full screen, in the draft preview. Visitors never see it.",onclick:()=>preview(a)}),
       h("button",{class:"btn sm",type:"button",html:IC.copy+"Duplicate",onclick:()=>copyForAds(a.id)}),
-      h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:()=>askConfirm({msg:"Delete the ads only carousel “"+adName(a)+"”? Videos and pictures you already made from it stay in Saved.",yesLabel:"Delete",yes:()=>{ deleteAd(D,a.id); touch(); openPanel("socialAds"); toast("Ads only carousel deleted."); }})})]}}).concat([
+      h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:()=>askConfirm({msg:"Delete the ads only carousel “"+adName(a)+"”? Videos and pictures you already made from it stay in Saved.",yesLabel:"Delete",yes:()=>{ deleteAd(D,a.id); touch(); openPanel("socialAds"); toast("Ads only carousel deleted."); }})})]}}).flatMap((c,i)=>i===0?[c,
+      card("Preview while you build",adPreview(a,{onShape:()=>touch()}))]:[c]).concat([
       card("Use it",h("p",{class:"hint",style:"margin:0",text:"Each tool lists it under Ads only carousels. In Video maker press \"Make it from a slider or flow\" and pick it."}),
         h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},
           h("button",{class:"btn sm",type:"button",text:"Make a video",onclick:()=>{ openPanel("socialVideo"); toast("Press \"Make it from a slider or flow\" and pick “Ads only · "+adName(a)+"”."); }}),

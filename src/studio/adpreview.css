@@ -1,0 +1,8 @@
+/* Social → Ads only carousels: the preview beside the editor (adpreview.js) */
+.adm .adp{display:flex;flex-direction:column;gap:10px}
+.adm .adp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.adm .adp-shapes{display:flex;flex-wrap:wrap;gap:6px}
+.adm .adp-stage{position:relative;overflow:hidden;border-radius:10px;background:repeating-linear-gradient(135deg,rgba(127,127,127,.06) 0 8px,transparent 8px 16px),#05060a}
+.adm .adp-frame{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#000;border-radius:6px}
+.adm .adp-acts{display:flex;gap:6px}
+.adm .card-a.adp-pin{position:sticky;top:var(--adm-stick,0px);z-index:9;box-shadow:0 10px 28px rgba(0,0,0,.28)}

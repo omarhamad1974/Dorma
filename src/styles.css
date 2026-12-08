@@ -144,6 +144,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .arrow:hover{border-color:var(--accent)}
 .arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
 .hc-sound[hidden]{display:none}
+/* Social → Ads only carousels: the preview in an ad's shape shows only the carousel */
+html.ad-shape .site-head,html.ad-shape .site-foot,html.ad-shape .crumbs-page,html.ad-shape .bbar,html.ad-shape .studio-pill{display:none !important}
+html.ad-shape .hc{min-height:0}
 .hc-sound[aria-pressed="true"]{border-color:var(--accent)}
 @media (max-width:640px){.hc .tc{display:none}}
 

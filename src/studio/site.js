@@ -26,7 +26,7 @@ import { bannerHeight, isLight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
 import { isStylePage, styleGuideCfg } from './styleguide';
-import { adById, adPreviewId, adName, slideSound, slideVolume } from './adcarousels';
+import { adById, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
 
 /* ================= SITE RENDERER ================= */
@@ -50,6 +50,8 @@ function renderSite(cfg,pageId){
   if (bm){ const b=(cfg.blocks||[]).find(x=>x&&x.id===bm[1]); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:b?b.name:"",nav:false,layout:"cinematic",sections:b?[resolvePlacement(cfg,{id:"_bp",type:"block",blockId:b.id})].filter(Boolean):[]}]}; Site.cfg=cfg; }
   /* Social → Ads only carousels: never on the site; the studio's draft preview shows one on its own (#_ad/<id>) */
   const adId=Site.preview?adPreviewId(pageId):null;
+  /* in an ad's shape (Preview shape) only the carousel shows: no header, menu, footer or breadcrumbs */
+  document.documentElement.classList.toggle("ad-shape",!!(adId&&adShape(adById(cfg,adId))[0]!=="site"));
   if (adId){ const a=adById(cfg,adId); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:a?adName(a):"",nav:false,layout:"cinematic",hideCrumbs:true,sections:a?[{...a,hidden:false}]:[]}]}; Site.cfg=cfg; }
   const pages=cfg.pages||[];
   if (pageId && !/^post\//.test(pageId) && pageId.includes("/") && !pages.some(p=>p.id===pageId)){
