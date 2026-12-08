@@ -9,12 +9,14 @@ import { IC, card, toast, openPanel, confirmInline, Admin } from './admin';
 import { KIND_NAME, STATUS_NAME, filterEnquiries, counts, subjectOf, replyLink, toCsv } from './inbox';
 
 // site: "" = Dorma's own messages (Dorma's studio starts there), "all" = every site; another site's studio only loads its own
-const V = { view: "inbox", kind: "all", site: Store.siteId ? "all" : "", q: "", open: "", sel: new Set(), rows: [], where: "db" };
+// Store is not ready while modules load (circular import), so V.site is set in panelInbox, never here
+const V = { view: "inbox", kind: "all", site: "", q: "", open: "", sel: new Set(), rows: [], where: "db" };
 const when = t => { const d = Date.parse(t || ""); return isNaN(d) ? "" : new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
 
 async function panelInbox(body) {
   body.append(h("p", { class: "adm-intro", text: "Loading messages…" }));
   const r = await listEnquiries(); if (!body.isConnected) return;
+  if (Store.siteId) V.site = "all";
   V.rows = r.rows; V.where = r.where; V.sel = new Set([...V.sel].filter(id => V.rows.some(e => e.id === id)));
   body.textContent = ""; draw(body);
 }
