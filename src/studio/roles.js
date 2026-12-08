@@ -43,7 +43,7 @@ export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(n
 export const PANEL_AREA = {
   outline: 'pages', connections: 'pages', categories: 'library', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', wishlists: 'clients', shop: 'shop',
   import: 'pages', langcheck: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', logo: 'design',
-  motion: 'design', site: 'design', bottomBar: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
+  motion: 'design', site: 'design', bottomBar: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library', mockups: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', socialAds: 'social',
   health: 'care', seo: 'design', deliver: 'team', sites: 'team', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
 };
@@ -92,7 +92,7 @@ export function keyArea(k) {
   if (k === 'modals' || k === 'flows' || k === 'icons' || k === 'blocks') return 'blocks';
   if (k === 'posts') return 'blog';
   if (k === 'products' || k === 'shop') return 'shop';
-  if (['media', 'categories', 'uploads', 'libIgnore', 'catMoved', 'stock'].includes(k)) return 'library';
+  if (['media', 'categories', 'uploads', 'libIgnore', 'catMoved', 'stock', 'mockups'].includes(k)) return 'library';
   if (k === 'ai') return 'ai';
   if (k === 'proposalKit') return 'proposals';
   if (k === 'rfqKit') return 'rfq';
