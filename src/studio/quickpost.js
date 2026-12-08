@@ -59,13 +59,13 @@ function normalizeQuick(q){
 }
 
 /* ---------- what one click can start from ---------- */
-/** News posts first (newest first), then blog posts, then pages, sections and catalog items. Placeholders and flows are left out. */
+/** News posts first (newest first), then ads only carousels, blog posts, pages, sections and catalog items. Placeholders and flows are left out. */
 function quickSources(cfg){
   const posts=new Map((cfg.posts||[]).filter(p=>p).map(p=>["post:"+(p.id||p.slug),p]));
   const all=socialSources(cfg).filter(s=>s.type!=="flow"&&!s.placeholder&&(s.title.en||s.title.ar));
   const out=all.map((s,i)=>{ const po=posts.get(s.key);
     return { ...s, i, date:po?String(po.date||""):"", news:!!(po&&po.kind==="news"), group:po?(po.kind==="news"?"News":"Blog posts"):s.group }; });
-  const rank=s=>s.type==="post"?(s.news?0:1):s.type==="page"?2:s.type==="section"?3:4;
+  const rank=s=>s.type==="ad"?.5:s.type==="post"?(s.news?0:1):s.type==="page"?2:s.type==="section"?3:4;
   out.sort((a,b)=>rank(a)-rank(b)||(a.type==="post"&&b.type==="post"?String(b.date).localeCompare(String(a.date)):0)||a.i-b.i);
   return out;
 }
@@ -111,7 +111,7 @@ function quickVideo(cfg,S,Q,src,lang){
   const pic=i=>pics.length?pics[i%pics.length]:"";
   const slides=[{ key:src.key, title:{...src.title}, text:{ en:firstSentence(src.summary.en||""), ar:firstSentence(src.summary.ar||"") }, showText:true, image:pic(0), seconds:"" }];
   (src.slides||[]).filter(x=>x.title&&(x.title.en||x.title.ar)).slice(0,Math.max(0,V.slides-1)).forEach((x,i)=>slides.push({ key:src.key+"#"+(i+1),
-    title:{...x.title}, text:{ en:shorten(x.text&&x.text.en||"",140), ar:shorten(x.text&&x.text.ar||"",140) }, showText:true, image:pic(i+1), seconds:"" }));
+    title:{...x.title}, text:{ en:shorten(x.text&&x.text.en||"",140), ar:shorten(x.text&&x.text.ar||"",140) }, showText:true, image:x.image||pic(i+1), seconds:"" })); // an ads only carousel's slide keeps its own picture
   if (slides.length<V.slides) (src.points||[]).filter(p=>p&&(p.en||p.ar)).slice(0,V.slides-slides.length).forEach((p,i)=>slides.push({ key:src.key+"@"+i, title:{...p}, text:T(), showText:false, image:pic(slides.length), seconds:"" }));
   const link=postLink(S,src.link,"").replace(/^https?:\/\//,"").replace(/\/$/,"");
   return { name:(src.title.en||src.title.ar||"Post")+" · video", size:V.size, lang, layout:V.layout, anim:V.anim, style:Q.style, custom:{...Q.custom},

@@ -8,6 +8,7 @@ import { CRUMB_DEFAULTS } from './crumbs';
 import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
+import { SOUND, SLIDE_SOUND } from './adcarousels';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
    template the studio falls back to before anything has been saved. */
@@ -160,6 +161,8 @@ const STARTER = {
   /* Blocks, flows and modals → Blocks: saved sections (photo grid, cards, questions…) placed on any page or modal. A page holds
      {type:"block",blockId} for a linked block (edited in one place) or a plain copy of the section. See blocks.js. */
   blocks: [],
+  /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
+  adCarousels: [],
   /* Shop: one product catalogue for the whole site and its settings (Content → Shop, shop.js) */
   products: [],
   shop: SHOP_DEFAULTS(),
@@ -327,7 +330,9 @@ const SECTION_TYPES = {
     ["timing","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. Empty follows the global slide timing (Design → Global style), shown in grey. Each slide can override these below."}],
     ["look","look","Colours, title and filter for this carousel",{level:"carousel"}],
     ["replayFlow","toggle","Replay the flow animation on every slide, even when it is the same flow"],
-    ["slides","list","Slides",{ itemName:"slide", title:"title", hideable:true, fields:[["media","media","Background image",{wide:true}],["eyebrow","text","Eyebrow"],["title","text","Title"],["lede","area","Short paragraph",{wide:true}],["flowId","flow","This slide's flow (buttons under the text; empty uses the default)"],["hold","toggle","Stay on this slide until the visitor moves on",{aka:["stay on this slide"]}],["timing","timing","This slide's timing",{parts:[["duration",null],["eyebrow",null],["title",null],["text",null],["flow",null],["stagger",null]],hint:"Seconds on screen (any length, no limit), and when each piece starts. Empty follows the carousel timing, then the global slide timing."}],["look","look","This slide's colours, title and filter",{level:"slide"}],...ITEM_ICON,["hideSub","toggle","Hide the eyebrow"],["hideText","toggle","Hide the short paragraph"]], blank:()=>({eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}) }]
+    ["sound","select","Sound of video slides",{options:SOUND,hint:"Muted is the default. With sound: browsers start a video muted, so visitors get a speaker button to hear it. Each slide can choose its own."}],
+    ["volume","number","Video volume with sound, 0 to 1 (empty is full volume)",{min:0,max:1,step:.05,optional:true,placeholder:"1",adv:true}],
+    ["slides","list","Slides",{ itemName:"slide", title:"title", hideable:true, fields:[["media","media","Background image",{wide:true}],["eyebrow","text","Eyebrow"],["title","text","Title"],["lede","area","Short paragraph",{wide:true}],["flowId","flow","This slide's flow (buttons under the text; empty uses the default)"],["hold","toggle","Stay on this slide until the visitor moves on",{aka:["stay on this slide"]}],["timing","timing","This slide's timing",{parts:[["duration",null],["eyebrow",null],["title",null],["text",null],["flow",null],["stagger",null]],hint:"Seconds on screen (any length, no limit), and when each piece starts. Empty follows the carousel timing, then the global slide timing."}],["look","look","This slide's colours, title and filter",{level:"slide"}],...ITEM_ICON,["hideSub","toggle","Hide the eyebrow"],["hideText","toggle","Hide the short paragraph"],["sound","select","Sound of this slide's video",{options:SLIDE_SOUND,hint:"Only for a video background. Empty follows the carousel."}],["volume","number","This slide's video volume, 0 to 1 (empty follows the carousel)",{min:0,max:1,step:.05,optional:true,placeholder:"Carousel",adv:true}]], blank:()=>({eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}) }]
   ]},
   pageBanner: { label:"Banner (top of a page, instead of the hero)", aka:["Banner","Page banner","Top banner","Header banner"], fields:[["eyebrow","text","Eyebrow (optional)"],["title","text","Title",{wide:true}],["lede","area","Subtitle (optional)",{wide:true}],["button","button","Button (empty label hides it)"],
     ["media","media","Background picture (empty: the colour below)",{wide:true}],["bg","color","Background colour",{optional:true,placeholder:"Accent",globalLabel:"Accent"}],["fg","color","Text colour",{optional:true,placeholder:"White",globalLabel:"Auto"}],
@@ -584,7 +589,7 @@ function mediaSlots(cfg,{all=false}={}){
       walkFields(it,o.fields,[...where,(P(it[o.title])||label+" "+(i+1))],go,hidden||!!it.hidden); }); }); };
   const walkSections=(list,where,go,hidden)=>(list||[]).forEach(s=>{ if (!s||typeof s!=="object") return; const T=SECTION_TYPES[s.type]; if (!T) return; const was=AUTO; AUTO=was||!!(s.autoPics&&s.autoPics.on);
     const name=P(s.title)||P(s.eyebrow)||T.label, g={...go,section:s.id};
-    if (s.type==="heroCarousel"){ const cg={panel:"carousels",sel:s.id};
+    if (s.type==="heroCarousel"){ const cg=go&&go.panel==="socialAds"?go:{panel:"carousels",sel:s.id};
       if (s.defaultMedia) add(s,"defaultMedia",[...where,name,"Default image"],cg,{hidden:hidden||s.hidden});
       (s.slides||[]).forEach((x,i)=>{ if (!x||typeof x!=="object") return; const sw=[...where,name,P(x.title)||"Slide "+(i+1)];
         if (!x.media && s.defaultMedia) return; // an empty slide shows the carousel's default image
@@ -598,6 +603,7 @@ function mediaSlots(cfg,{all=false}={}){
       (m.services||[]).forEach((sv,i)=>{ if (sv&&typeof sv==="object"&&sv.image) add(sv,"image",[...w,P(sv.title)||"Service "+(i+1),"Picture under the title"],go,{optional:true,hidden:!!sv.hidden||!!sv.imageHidden}); }); } else if (m.type!==5){ const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } }
     AUTO=false; walkSections(m.sections,w,go,false); });
   (cfg.blocks||[]).forEach(b=>{ if (b&&typeof b==="object"&&b.section&&typeof b.section==="object") walkSections([b.section],["Block: "+(P(b.name)||b.id)],{panel:"blockLib",sel:b.id},false); });
+  (cfg.adCarousels||[]).forEach(a=>{ if (a&&typeof a==="object") walkSections([a],["Ads only carousel"],{panel:"socialAds",sel:a.id},false); });
   (cfg.flows||[]).forEach(f=>{ if (!f||typeof f!=="object") return; (f.items||[]).forEach((it,i)=>{ if (it&&typeof it==="object"&&it.media) add(it,"media",["Flow: "+(f.name||f.id),P(it.label)||"Item "+(i+1),"Panel image"],{panel:"flows",sel:f.id},{optional:true}); }); });
   (cfg.posts||[]).forEach(p=>{ if (!p||typeof p!=="object") return; add(p,"cover",["Blog: "+(P(p.title)||p.slug||p.id),"Cover image"],{panel:"blog",sel:p.id},{optional:!p.published,hidden:!p.published}); });
   (cfg.media||[]).forEach(m=>{ if (m&&(m.kind==="article"||m.kind==="pdf")&&m.cover) add(m,"cover",[(m.kind==="pdf"?"Library PDF: ":"Library article: ")+P(m.label),"Cover image"],{panel:"media",sel:m.id},{optional:true}); });
@@ -609,7 +615,7 @@ function mediaSlots(cfg,{all=false}={}){
    Starts from the image slots above (named places), then sweeps the rest of the site settings for any field that holds a
    library id (menu logo, loader, backgrounds…) and for [[id|caption]] written in text, so nothing that shows a picture is missed.
    Returns Map id → list of places (words). Hidden sections and draft posts count as used: the picture is still assigned there. */
-const USE_TOP={ site:"Site and titles", theme:"Colours and type", motion:"Animation", style:"Global style", loader:"Loader", colorMode:"Colours and type", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups" };
+const USE_TOP={ site:"Site and titles", theme:"Colours and type", motion:"Animation", style:"Global style", loader:"Loader", colorMode:"Colours and type", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
 function mediaUsage(cfg){
   const ids=new Set((cfg.media||[]).map(m=>m&&m.id).filter(Boolean)), use=new Map(), seen=new WeakMap();
   const P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");

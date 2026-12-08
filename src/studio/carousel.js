@@ -44,7 +44,7 @@ function carouselSources(cfg){
   const out=[], seen=new Set();
   const social=new Map(socialSources(cfg).map(s=>[s.key,s]));
   storySources(cfg).forEach(st=>{
-    const fs=st.kind==="flow"?social.get(st.key):null;
+    const fs=st.kind==="flow"||st.ad?social.get(st.key):null; // an ads only carousel's cover uses its first slide (social.js)
     const first=st.slides[0]||{}, pg=(cfg.pages||[]).find(p=>p&&p.id===st.page);
     /* a slider's cover says what the visitor sees: the page's title (the slider's own name is only for the studio) */
     const pageTitle=pg?{ en:stripMd(inLang(pg.title,"en")), ar:stripMd(inLang(pg.title,"ar")) }:null;

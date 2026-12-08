@@ -22,7 +22,7 @@ export const crumbSettings = (cfg) => ({ ...CRUMB_DEFAULTS, ...(((cfg && cfg.sit
 export function crumbTrail(cfg, page, { modal = null, blogHome = '', homeWord = 'Home' } = {}) {
   const S = crumbSettings(cfg), pages = (cfg && cfg.pages) || [];
   if (!S.show || !page || (cfg && cfg.__proposal)) return [];
-  if (/^_blk\//.test(page.id || '')) return []; // the studio's preview of a single saved block
+  if (/^_(blk|ad)\//.test(page.id || '')) return []; // the studio's preview of a single saved block
   if (modal ? S.inModals === false || modal.hideCrumbs : page.hideCrumbs) return [];
   const homeId = (cfg.site && cfg.site.homePage) || (pages[0] && pages[0].id) || 'home';
   const byId = (id) => pages.find((p) => p && p.id === id);

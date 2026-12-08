@@ -85,6 +85,11 @@ export function previewTarget(D, panel, sel = {}, focusSec = '') {
     if (kind === 'modal') return { page: null, sec: null, modal: id || null };
     if (kind === 'page' && pages.some((p) => p.id === id)) return { page: id, sec: focusSec || sec || null, modal: null };
   }
+  if (panel === 'socialAds') { // an ads only carousel, shown on its own (site.js: #_ad/<id>); never on the site
+    const list = ((D && D.adCarousels) || []).filter((x) => x && x.id);
+    const a = list.find((x) => x.id === sel.socialAds) || list[0];
+    return { page: a ? '_ad/' + a.id : null, sec: null, modal: null };
+  }
   if (panel === 'blockLib') { // a saved block, shown on its own (site.js: #_blk/<id>)
     const b = ((D && D.blocks) || []).find((x) => x && x.id === sel.blockLib) || ((D && D.blocks) || [])[0];
     return { page: b ? '_blk/' + b.id : null, sec: null, modal: null };

@@ -143,6 +143,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .arrow{width:44px;height:44px;border-radius:50%;border:1px solid var(--faint);background:var(--glass);color:var(--fg);display:grid;place-items:center;cursor:pointer;transition:border-color .3s}
 .arrow:hover{border-color:var(--accent)}
 .arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+.hc-sound[hidden]{display:none}
+.hc-sound[aria-pressed="true"]{border-color:var(--accent)}
 @media (max-width:640px){.hc .tc{display:none}}
 
 /* ---------- section: hero (static) ---------- */
