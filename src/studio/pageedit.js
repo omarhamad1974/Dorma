@@ -369,7 +369,7 @@ export function mountPageEdit(root, api) {
     addAt(g) {
       const D = Store.draft; if (!D || !g) return;
       const key = g.modal ? 'modal:' + g.modal : 'page:' + (g.page || (D.site && D.site.homePage) || ''), list = hostList(D, key);
-      if (!list || /^_blk\//.test(g.page || '') && !g.modal) { toast('Sections can\'t be added here.'); return; }
+      if (!list || /^_(blk|ad)\//.test(g.page || '') && !g.modal) { toast('Sections can\'t be added here.'); return; }
       if (!canShape(g.modal ? 'modals' : 'pages')) { toast('Your role can\'t add sections here.'); return; }
       const i = gapIndex(list, g), above = list[i - 1], below = list[i];
       const where = above && below ? 'Between “' + shortName(above, secTitle) + '” and “' + shortName(below, secTitle) + '”' : below ? 'Above “' + shortName(below, secTitle) + '”' : above ? 'Below “' + shortName(above, secTitle) + '”' : 'On this ' + (g.modal ? 'modal' : 'page');

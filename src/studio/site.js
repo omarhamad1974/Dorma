@@ -26,6 +26,7 @@ import { bannerHeight, isLight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
 import { isStylePage, styleGuideCfg } from './styleguide';
+import { adById, adPreviewId, adName, slideSound, slideVolume } from './adcarousels';
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
 
 /* ================= SITE RENDERER ================= */
@@ -47,6 +48,9 @@ function renderSite(cfg,pageId){
   /* Studio → Blocks: the live preview shows one saved block on its own (#_blk/<block id>, draft preview only) */
   const bm=Site.preview&&/^_blk\/(.+)$/.exec(pageId||"");
   if (bm){ const b=(cfg.blocks||[]).find(x=>x&&x.id===bm[1]); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:b?b.name:"",nav:false,layout:"cinematic",sections:b?[resolvePlacement(cfg,{id:"_bp",type:"block",blockId:b.id})].filter(Boolean):[]}]}; Site.cfg=cfg; }
+  /* Social → Ads only carousels: never on the site; the studio's draft preview shows one on its own (#_ad/<id>) */
+  const adId=Site.preview?adPreviewId(pageId):null;
+  if (adId){ const a=adById(cfg,adId); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:a?adName(a):"",nav:false,layout:"cinematic",hideCrumbs:true,sections:a?[{...a,hidden:false}]:[]}]}; Site.cfg=cfg; }
   const pages=cfg.pages||[];
   if (pageId && !/^post\//.test(pageId) && pageId.includes("/") && !pages.some(p=>p.id===pageId)){
     const base=pages.map(p=>p.id).filter(id=>pageId.startsWith(id+"/")).sort((a,b)=>b.length-a.length)[0];
@@ -268,8 +272,24 @@ const SECTIONS={
     const next=h("button",{class:"arrow",type:"button","aria-label":ui("Next slide"),html:'<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>'});
     const dots=h("div",{class:"hc-dots",role:"tablist","aria-label":ui("Featured")});
     S.forEach((_,i)=>dots.append(h("button",{type:"button",role:"tab","aria-label":String(i+1)+" / "+S.length,onclick:()=>go(i)})));
+    /* Video sound (Carousels → Sound of video slides): muted unless the carousel or slide is set to "With sound".
+       Browsers only autoplay muted videos, so a slide with sound starts muted until the visitor has used the page
+       or presses the speaker button; turning it off is remembered while they stay. Only the slide on screen plays sound. */
+    const SND=slides.map(s=>slideSound(sec,s)), VOL=slides.map(s=>slideVolume(sec,s));
+    const vidOf=i=>{ const n=S[i]&&S[i].node; return n&&n.tagName==="VIDEO"?n:null; };
+    const SPK_ON='<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9"/></svg>', SPK_OFF='<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 6l4 4M15 6l-4 4"/></svg>';
+    let soundWanted=null; // null: not chosen by the visitor yet; true/false: their choice
+    const sndBtn=h("button",{class:"arrow hc-sound",type:"button",hidden:true});
+    const drawSnd=v=>{ const on=!!v&&!v.muted; sndBtn.innerHTML=on?SPK_ON:SPK_OFF; sndBtn.setAttribute("aria-pressed",String(on)); sndBtn.setAttribute("aria-label",ui(on?"Turn the sound off":"Turn the sound on")); sndBtn.title=sndBtn.getAttribute("aria-label"); };
+    const setSound=i=>{ S.forEach((_,j)=>{ const v=vidOf(j); if (v&&j!==i) v.muted=true; });
+      const v=vidOf(i), on=!!v&&SND[i]==="on"; sndBtn.hidden=!on; if (!on) return;
+      try { v.volume=VOL[i]; } catch { /* some phones fix the volume */ }
+      const active=!!(navigator.userActivation&&navigator.userActivation.hasBeenActive);
+      if (soundWanted===false || (soundWanted===null && !active)){ v.muted=true; drawSnd(v); return; }
+      v.muted=false; drawSnd(v); const pl=v.play(); if (pl&&pl.catch) pl.catch(()=>{ v.muted=true; drawSnd(v); v.play().catch(()=>{}); }); };
+    sndBtn.addEventListener("click",()=>{ const v=vidOf(cur); if (!v) return; soundWanted=v.muted; setSound(cur); });
     const foot=h("div",{class:"foot"},NUM.on?h("div",{class:"counter"},curEl,h("span",{text:"/ "+pad(S.length)})):h("span"),
-      sec.hud?h("div",{class:"tc mono"},h("span",{class:"rec"}),scn," · ",tc," · 2.39:1"):h("span"), h("div",{class:"arrows"},prev,dots,next));
+      sec.hud?h("div",{class:"tc mono"},h("span",{class:"rec"}),scn," · ",tc," · 2.39:1"):h("span"), h("div",{class:"arrows"},sndBtn,prev,dots,next));
     root.append(h("div",{class:"chrome"},h("div",{class:"wrap"},content,foot)));
     $(".eyebrow",root).style.cssText+=";";
     const style=document.createElement("style"); style.textContent=".hc .eyebrow::after{display:none}"; root.append(style);
@@ -282,7 +302,7 @@ const SECTIONS={
     const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)) return; const dur=timing(i).duration*(reduce?1.6:1);
       prog=gsap.fromTo({p:0},{p:0},{p:1,duration:dur,ease:"none",onComplete:()=>go((cur+1)%S.length,1)});
       if (modalIsOpen()) prog.pause(); };
-    Site.pauseHero=()=>prog&&prog.pause(); Site.resumeHero=()=>prog&&prog.resume();
+    Site.pauseHero=()=>{ prog&&prog.pause(); const v=vidOf(cur); if (v&&!v.muted) v.pause(); }; Site.resumeHero=()=>{ prog&&prog.resume(); const v=vidOf(cur); if (v&&v.paused&&!reduce) v.play().catch(()=>{}); };
     const textIn=(delay=0)=>{ const s=slides[cur]; eyeIdx.textContent=pn(cur+1); eyeIdx.hidden=rule.hidden=!NUM.on; eyeTxt.textContent=s.eyebrow||""; lede.textContent=s.lede||"";
       if (root._onSlide) root._onSlide(s); // this slide's icon by the title (extras.js)
       const T=timing(cur), tl=gsap.timeline({delay});
@@ -299,7 +319,7 @@ const SECTIONS={
       const from=cur, a=S[cur], b=S[n], T=M.transition, D=1.5, E=ioEase(cfg);
       gsap.set(b.el,{zIndex:2,visibility:"visible",clipPath:"inset(0% 0% 0% 0%)",opacity:1,scale:1,xPercent:0}); gsap.set(a.el,{zIndex:1});
       b.el.setAttribute("aria-hidden","false"); a.el.setAttribute("aria-hidden","true");
-      kb(n); cur=n; setActive(n);
+      kb(n); cur=n; setActive(n); setSound(n);
       const tl=gsap.timeline({onComplete(){ gsap.set(a.el,{visibility:"hidden",zIndex:0,opacity:1,scale:1,xPercent:0}); gsap.set(a.par,{xPercent:0}); busy=false; startProg(cur); }});
       tl.add(textOut(),0);
       if (reduce || T==="fade") tl.fromTo(b.el,{opacity:0},{opacity:1,duration:reduce?.6:1.4,ease:"power1.inOut"},0);
@@ -323,7 +343,7 @@ const SECTIONS={
       onWin("pointermove",e=>{ qx((e.clientX/innerWidth-.5)*-18); qy((e.clientY/innerHeight-.5)*-12); });
     }
     root._after=()=>{
-      gsap.set(S[0].el,{visibility:"visible"}); S[0].el.setAttribute("aria-hidden","false"); setActive(0); kb(0); applyLook(0);
+      gsap.set(S[0].el,{visibility:"visible"}); S[0].el.setAttribute("aria-hidden","false"); setActive(0); kb(0); applyLook(0); setSound(0);
       if (!reduce) gsap.from(S[0].el,{opacity:0,duration:1.6,ease:"power2.out"});
       showFlow(0); playFlow(0,.35);
       textIn(.35).eventCallback("onComplete",()=>startProg(0));

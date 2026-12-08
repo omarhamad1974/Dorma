@@ -5,6 +5,7 @@
    room for a later automatic poster (externalId, postedAt, url).
    This file has no DOM code, so it is tested on its own (tests/social.test.ts). */
 import { SV } from './content';
+import { adCarousels, adName } from './adcarousels';
 
 const T = (en,ar) => ({en,ar});
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
@@ -182,6 +183,15 @@ function socialSources(cfg){
         image:it.media||"", link:p.id+(s.anchor?"/"+labelKey(s.anchor):""), page:both(p.title), draft:false }));
     });
   });
+  /* Social → Ads only carousels: never on the site, made for ads (adcarousels.js). The link goes to the page picked there. */
+  adCarousels(cfg).forEach(a=>{
+    const sl=(a.slides||[]).filter(x=>x&&!x.hidden), s0=sl[0]||{}, lp=(cfg.pages||[]).find(p=>p&&p.id===a.linkPage);
+    if (!sl.length) return;
+    push({ key:"ad:"+a.id, type:"ad", group:"Ads only carousels", topic:lp?pageTopic(lp):"service", title:both(s0.title),
+      summary:both(s0.lede,stripMd), points:sl.map(x=>both(x.title)).filter(t=>!emptyTx(t)),
+      slides:sl.slice(1).map(x=>({title:both(x.title),text:both(x.lede,stripMd),image:x.media||a.defaultMedia||""})).filter(x=>!emptyTx(x.title)), // the first slide is the cover
+      image:s0.media||a.defaultMedia||"", link:lp?lp.id:(cfg.site&&cfg.site.homePage)||"", label:"Ads only · "+adName(a), draft:false });
+  });
   (cfg.posts||[]).forEach(po=>{
     const md=bothMd(po.body), ex=both(po.excerpt,stripMd);
     const slides=["en","ar"].reduce((acc,l)=>{ headingSlides(md[l]).forEach((x,i)=>{ acc[i]=acc[i]||{title:{en:"",ar:""},text:{en:"",ar:""}}; acc[i].title[l]=x.title; acc[i].text[l]=x.text; }); return acc; },[]);
@@ -207,6 +217,7 @@ function socialSources(cfg){
   const withParent=id=>id?[id,parentOf(id)].filter(Boolean):[];
   out.forEach(src=>{ const [kind,pid,sid]=src.key.split(":"); let c="";
     if (kind==="post"){ const po=(cfg.posts||[]).find(x=>x&&(x.id||x.slug)===pid); c=po&&po.category||""; }
+    else if (kind==="ad"){ const a=adCarousels(cfg).find(x=>x.id===pid), p=a&&(cfg.pages||[]).find(x=>x&&x.id===a.linkPage); c=(a&&a.category)||pageCat(p); }
     else if (kind==="page"||kind==="sec"||kind==="item"){ const p=(cfg.pages||[]).find(x=>x&&x.id===pid), s=sid&&p?(p.sections||[]).find(x=>x&&x.id===sid):null; c=(s&&s.category)||pageCat(p); }
     src.cats=withParent(c); });
   return out;

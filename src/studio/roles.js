@@ -44,7 +44,7 @@ export const PANEL_AREA = {
   outline: 'pages', connections: 'pages', categories: 'library', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', wishlists: 'clients', shop: 'shop',
   import: 'pages', langcheck: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', logo: 'design',
   motion: 'design', site: 'design', bottomBar: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library',
-  social: 'social', socialCal: 'social', socialVideo: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social',
+  social: 'social', socialCal: 'social', socialVideo: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', socialAds: 'social',
   health: 'care', seo: 'design', deliver: 'team', sites: 'team', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
 };
 /** On these tabs, an account with only "Text and pictures" sees the words and pictures but not the structure. */
@@ -96,6 +96,7 @@ export function keyArea(k) {
   if (k === 'ai') return 'ai';
   if (k === 'proposalKit') return 'proposals';
   if (k === 'rfqKit') return 'rfq';
+  if (k === 'adCarousels') return 'social';
   if (k === 'backups' || k === 'health') return 'care';
   return 'design';
 }
