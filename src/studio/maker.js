@@ -306,13 +306,18 @@ function normalizeMaker(m){
   m=isObj(m)?m:{};
   const cats={...MAKER_DEFAULTS.categories,...(isObj(m.categories)?m.categories:{})};
   return { video:normalizeVideo(m.video), post:normalizePost(m.post), archive:(Array.isArray(m.archive)?m.archive:[]).filter(a=>isObj(a)&&typeof a.id==="string"),
-    templates:(Array.isArray(m.templates)?m.templates:[]).map(normalizeTemplate).filter(Boolean), categories:cats };
+    templates:(Array.isArray(m.templates)?m.templates:[]).map(normalizeTemplate).filter(Boolean), categories:cats,
+    carousel:isObj(m.carousel)?m.carousel:{} };   // Carousel posts (carousel.js normalizes it)
 }
 let seq=0;
 /** One finished video or picture in the archive. The settings are kept so it can be opened again and changed. */
-function archiveItem({ kind, name="", media="", net="", format="", w=0, h=0, seconds=0, lang="en", settings=null, caption=null }){
-  return { id:"mk-"+Date.now().toString(36)+"-"+(seq++).toString(36), kind:kind==="video"?"video":"image", created:new Date().toISOString(),
+function archiveItem({ kind, name="", media="", net="", format="", w=0, h=0, seconds=0, lang="en", settings=null, caption=null, files=null, pdf="", source="" }){
+  const k=kind==="video"||kind==="carousel"?kind:"image";
+  const a={ id:"mk-"+Date.now().toString(36)+"-"+(seq++).toString(36), kind:k, created:new Date().toISOString(),
     name:String(name||""), media, net, format, w, h, seconds, lang, settings:settings?JSON.parse(JSON.stringify(settings)):null, caption:caption?tx(caption):T("","") };
+  if (k==="carousel"){ a.files=(files||[]).filter(x=>typeof x==="string"); a.pdf=pdf||""; }   // the slide pictures and the PDF, in the Library
+  if (source) a.source=source;                                                                // what on the site it was made from
+  return a;
 }
 /** File names that read well: dorma-reel-printing-2026-11-29.mp4 */
 function makerFileName(parts){

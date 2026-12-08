@@ -61,3 +61,29 @@
 .mk-tpl small{font-size:.72rem;opacity:.75;line-height:1.3}
 .mk-tpl-x{position:absolute;top:4px;inset-inline-end:4px;background:var(--panel,#0008);border-radius:50%}
 .mk-from{padding:6px 10px;border-radius:8px;background:var(--accent-soft)}
+/* Social › One click, Carousel posts, AI captions */
+.soc-ai-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
+.soc-ai-row .hint{margin:0;flex:1 1 220px}
+.q-steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:.92em}
+.q-steps li:empty{display:none}
+.q-steps li::before{content:"✓";display:inline-block;width:1.4em;color:var(--accent)}
+.q-steps li.busy::before{content:"…";color:inherit;opacity:.6}
+.q-steps li.warn::before{content:"!";color:#e8a33d;font-weight:700}
+.q-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.q-pic{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.q-pic-cv,.car-cv{max-width:100%;height:auto;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.q-pic b{display:flex;align-items:center;gap:6px}
+.q-pic b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+.q-video{max-height:420px;max-width:100%}
+.q-set summary{cursor:pointer;font-weight:600}
+.q-set h4{margin:14px 0 6px}
+.q-set-pics{display:grid;gap:8px}
+.q-set-pic{display:grid;grid-template-columns:minmax(130px,.8fr) repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;padding:8px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:8px}
+.q-set-pic .toggle span{display:inline-flex;align-items:center;gap:6px}
+.q-set-pic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+@media (max-width:720px){.q-set-pic{grid-template-columns:1fr 1fr}}
+.car-strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.car-fig{margin:0;flex:0 0 auto;width:min(46%,200px);scroll-snap-align:start;text-align:center}
+.car-fig figcaption{font-size:.8em;opacity:.7;margin-top:4px}
+.q-what{margin:4px 0 10px;line-height:1.45}
+.q-warn{margin:0 0 8px;padding:6px 10px;border-radius:6px;background:rgba(232,163,61,.14);font-size:.92em}

@@ -45,9 +45,9 @@ const SOCIAL_DEFAULTS = {
   utm: false,                       // add ?utm_source=<platform>&utm_medium=social to links
   bullet: "•",
   platforms: {
-    linkedin:  { on:true, tone:"professional", template:T("",""), cta:T("Learn more or request a quote:","لمعرفة المزيد أو طلب عرض سعر:"), max:3000, tags:3, link:true,  points:true, format:"landscape" },
-    facebook:  { on:true, tone:"friendly",     template:T("",""), cta:T("Find out more:","لمعرفة المزيد:"), max:1500, tags:3, link:true,  points:true, format:"landscape" },
-    instagram: { on:true, tone:"friendly",     template:T("",""), cta:T("Request a quote through the link in our bio.","اطلب عرض سعر عبر الرابط في حسابنا."), max:2200, tags:10, link:false, points:true, format:"portrait" }
+    linkedin:  { on:true, tone:"professional", template:T("",""), cta:T("Learn more or request a quote:","لمعرفة المزيد أو طلب عرض سعر:"), max:3000, tags:3, link:true,  points:true, format:"landscape", ai:"" },
+    facebook:  { on:true, tone:"friendly",     template:T("",""), cta:T("Find out more:","لمعرفة المزيد:"), max:1500, tags:3, link:true,  points:true, format:"landscape", ai:"" },
+    instagram: { on:true, tone:"friendly",     template:T("",""), cta:T("Request a quote through the link in our bio.","اطلب عرض سعر عبر الرابط في حسابنا."), max:2200, tags:10, link:false, points:true, format:"portrait", ai:"" }
   },
   /* Hashtag sets: "all" sets go on every post, the others on posts about that topic. Arabic posts use the Arabic tags. */
   hashtags: [
@@ -66,6 +66,8 @@ const SOCIAL_DEFAULTS = {
     { id:"r-wed", day:3, label:T("Project or process","مشروع أو مراحل العمل"), topics:["process","blog"] },
     { id:"r-fri", day:5, label:T("Gift or print idea","فكرة هدية أو طباعة"), topics:["gift","print"] }
   ],
+  /* Captions written with AI (socialai.js): extra hashtags the AI may suggest, general knowledge, extra instructions */
+  aiCaptions: { tags:3, general:false, words:"" },
   weeks: 4,                          // how many weeks the calendar shows
   posts: []                          // calendar entries, one per platform (see newEntry)
 };
@@ -81,6 +83,8 @@ function normalizeSocial(s){
   ["hashtags","rhythm","posts"].forEach(k=>{ if (Array.isArray(s[k])) out[k]=s[k].filter(isObj); });
   out.posts.forEach(e=>{ if (!STATUSES.some(x=>x[0]===e.status)) e.status="planned"; });
   out.weeks=Math.min(12,Math.max(1,Math.round(+out.weeks)||4));
+  if (isObj(s.aiCaptions)) out.aiCaptions={...out.aiCaptions,...s.aiCaptions};
+  if (isObj(s.quick)) out.quick=s.quick;   // One click (quickpost.js normalizes it)
   if (isObj(s.maker)) out.maker=s.maker;   // Video maker and Post images (maker.js normalizes it)
   return out;
 }
