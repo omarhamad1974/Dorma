@@ -572,6 +572,16 @@ Free photos from **Pexels**, **Pixabay** and **Unsplash**, found and added witho
 - **Reject** hides a photo from later searches (Undo right after; **Hidden photos** at the bottom shows them all again). Photos already in the Library are hidden from results too.
 - Free limits: Pexels about 200 searches an hour, Pixabay 100 a minute, Unsplash 50 an hour.
 
+### Product mockups (Library → Product mockups)
+
+Put your logo, or any Library picture, on photos of your **own products**: a mug, t-shirt, notebook, roll-up stand, business cards, flyer, brochure, bag, shop sign, billboard or box. Everything is drawn in your browser; nothing is sent to an outside service.
+
+- **1. Your design:** *This site's logo* (Automatic puts the colour logo on light products and the white logo on dark ones, or choose a version from Design → Logo) or *A picture from the Library*.
+- **2. Your product photos:** add a photo of a **blank** product with **From the Library**, **Upload a photo**, or **Find free photos** (Library → Find photos, e.g. "blank white mug mockup"). Light, plain products photographed straight on work best. A picture's own page in the Library also has a **Product mockups** card: *Use as a product photo* or *Put on my products* (uses it as the design).
+- **Print area:** pick a photo and drag the **four round corners** onto the edges of the area the design goes on (arrow keys move a corner that has focus; Shift moves it further). The design follows at once, in perspective. For round things (mugs, cups, bottles) use **Bend** (the top and bottom edges curve) and **Wrap round** (the design narrows towards the sides). Set **Design** to *Whole design inside the area* (with a size) or *Fill the area*. **Look**: *Printed on* lets the photo's folds and shadows show through (best on white and light products); *Solid* covers the photo (for dark products), with *Photo's light and folds on top* to keep it real. **How strong the print is**, and *Leave this photo out* to skip it. *Remove this photo* only removes it from mockups; the photo stays in the Library.
+- **3. Make the pictures:** a preview of every photo with the design. Tick the ones you want and press **Save the ticked ones to the Library**: each is a new picture in a *Mockups* category (or one you pick), named e.g. "Mug mockup · Logo" in the site's language and tagged *mockup*. **Download** saves one to your device. Use the saved pictures in **Post pictures**, **Video maker** and **Ads only carousels** like any other picture. Advanced: the saved picture's longer side (800 to 4000 px), JPEG or PNG, quality, and the words added to each name (English and Arabic).
+- Each site has its own product photos and settings.
+
 ### Social (Social)
 - **One click**: pick a news post, blog post, project or page (news first, newest first) and press **Make everything**. In one go it makes:
   - a **picture for each network** at its own size: by default LinkedIn landscape, Facebook landscape, Instagram square and an Instagram **story** (9:16), in each site language, with the post's title, first sentence, a small line above (*News*, the post's category or the page's name) and an optional button;
