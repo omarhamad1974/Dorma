@@ -87,3 +87,11 @@
 .car-fig figcaption{font-size:.8em;opacity:.7;margin-top:4px}
 .q-what{margin:4px 0 10px;line-height:1.45}
 .q-warn{margin:0 0 8px;padding:6px 10px;border-radius:6px;background:rgba(232,163,61,.14);font-size:.92em}
+/* Video maker: ad templates, slide effects and sticker, end card contacts */
+.mk-adtpls .mk-tpl-pv{aspect-ratio:4/5}
+.mk-fx{border:1px dashed var(--line);border-radius:8px;padding:6px 10px}
+.mk-fx>summary{cursor:pointer;font-size:.85rem;font-weight:600}
+.mk-fx[open]>summary{margin-bottom:6px}
+.mk-contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.mk-contact{display:flex;flex-direction:column;gap:3px;font-size:.8rem}
+.mk-contact input{width:100%}
