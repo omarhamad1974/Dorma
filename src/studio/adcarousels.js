@@ -72,6 +72,17 @@ function adFrom(cfg, a) {
   return site ? 'Copied from “' + carouselName(site.s, site.p) + '” on ' + (P(site.p.title) || site.p.id) : 'Copied from a carousel that is no longer on the site';
 }
 
+/* ---------- preview shapes ---------- */
+/** How the studio previews an ads only carousel: as on the site, or in an ad's shape (same sizes as Video maker).
+    [key, label, width, height] at the size the preview draws it (scaled down to fit the studio). */
+const AD_SHAPES = [['site', 'As on the site', 1280, 720], ['vertical', '9:16 Reels, Stories', 540, 960], ['portrait', '4:5 Feed', 600, 750], ['square', '1:1 Square', 640, 640], ['landscape', '16:9 Wide', 960, 540]];
+const adShape = (a) => AD_SHAPES.find((s) => s[0] === (a && a.previewShape)) || AD_SHAPES[0];
+/** Scale and size for a preview frame of this shape inside a box (keeps the whole ad in view). */
+function shapeFit(shape, boxW, boxH) {
+  const [, , w, hh] = shape, k = Math.min(1, boxW / w, boxH / hh);
+  return { width: w, height: hh, scale: k, outW: Math.round(w * k), outH: Math.round(hh * k) };
+}
+
 /* ---------- video sound ---------- */
 /** Carousel sound choices (the carousel's default for its video slides). */
 const SOUND = [['muted', 'Muted (no sound)'], ['on', 'With sound (visitors can turn it off)']];
@@ -91,4 +102,4 @@ function slideVolume(sec, slide) {
 }
 
 export { AD_PREVIEW, adPreviewId, adCarousels, adById, siteCarousels, carouselName, adName, makeAdCopy, deleteAd, adFrom,
-  SOUND, SLIDE_SOUND, slideSound, slideVolume };
+  SOUND, SLIDE_SOUND, slideSound, slideVolume, AD_SHAPES, adShape, shapeFit };

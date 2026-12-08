@@ -73,3 +73,13 @@ describe('video sound', () => {
     expect(slideVolume({ volume: 3 }, { volume: '' })).toBe(1);
   });
 });
+
+describe('preview shapes', () => {
+  it('follows the saved shape and fits the box', async () => {
+    const { adShape, shapeFit } = await import('../src/studio/adcarousels.js');
+    expect(adShape({})[0]).toBe('site'); expect(adShape({ previewShape: 'vertical' })[0]).toBe('vertical');
+    const f = shapeFit(adShape({ previewShape: 'vertical' }), 600, 480);
+    expect(f.scale).toBe(0.5); expect(f.outW).toBe(270); expect(f.outH).toBe(480);
+    expect(shapeFit(adShape({ previewShape: 'square' }), 2000, 2000).scale).toBe(1);
+  });
+});
