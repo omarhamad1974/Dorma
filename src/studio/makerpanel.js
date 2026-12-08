@@ -14,7 +14,9 @@ import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, socialSources, buildCaptio
 import { aiButton } from './ai';
 import { VIDEO_SIZES, VIDEO_LAYOUTS, LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, LIMITS, styleColors, makerSources,
   normalizeMaker, normalizeVideo, normalizePost, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName,
-  STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, applyTemplate } from './maker';
+  STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, applyTemplate,
+  PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite } from './maker';
+import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
 import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, canvasBlob, drawCard } from './makerart';
@@ -98,7 +100,7 @@ function musicUpload(onDone){
 function download(blob,name){ const a=h("a",{href:URL.createObjectURL(blob),download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
 
 /* ================= VIDEO MAKER ================= */
-const VS = { player:null, rendering:null, result:null, adding:false, story:false, q:"", cache:new Map(), audio:{ id:"", buf:null } };
+const VS = { player:null, rendering:null, result:null, adding:false, story:false, adPick:"", q:"", cache:new Map(), audio:{ id:"", buf:null } };
 async function cachedDrawable(D,id,W,H){
   if (!id) return null; const k=id+"@"+W+"x"+H; if (VS.cache.has(k)) return VS.cache.get(k);
   const p=drawableFor(D,id,W,H); VS.cache.set(k,p); const r=await p; if (!r) VS.cache.delete(k); return r;
@@ -115,11 +117,17 @@ async function buildVideo(D,v,sources){
   const stepsTitle=v.layout==="steps"?((v.stepsTitle[lang]||"").trim()||(v.from&&v.from.label[lang])||""):"";
   const cards=await Promise.all(v.slides.map(async (s,i)=>{ const src=byKey.get(s.key)||{}, id=s.image||src.image||"";
     const img=await cachedDrawable(D,id,W,H), f=focusOf(D,id);
-    return { layout:v.layout, img, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"", cta:"", rtl, logoSpot:v.logoSpot,
-      steps, cur:i, stepsTitle }; }));
+    const after=v.layout==="reveal"&&s.after?await cachedDrawable(D,s.after,W,H):null, af=focusOf(D,s.after);
+    const A=v.ad, w=k=>(A[k]&&A[k][lang]||"").trim(), st=s.sticker;
+    return { layout:v.layout, img, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"",
+      cta:["steps","reveal"].includes(v.layout)?"":w("cta"), rtl, logoSpot:v.logoSpot, steps, cur:i, stepsTitle,
+      after, afx:af.fx, afy:af.fy, afterOverlay:after?overlayOf(D,s.after,v.overlays):null, beforeLabel:w("before"), afterLabel:w("after"),
+      badge:v.layout==="offer"?w("badge"):"", ends:v.layout==="offer"?fmtEnds(A.ends,lang):"", endsLabel:w("endsLabel"),
+      anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
   const oImg=v.outro.image?await cachedDrawable(D,v.outro.image,W,H):null, of=focusOf(D,v.outro.image);
-  return { w:W, h:H, tl:videoTimeline(v), look, cards, rtl, anim:v.anim, logoAnim:v.logoAnim, intro:{ line:(v.intro.line[lang]||"").trim() },
-    outro:{ title:(v.outro.title[lang]||"").trim(), line:(v.outro.line[lang]||"").trim(), img:oImg, fx:of.fx, fy:of.fy, showLogo:v.outro.showLogo } };
+  return { w:W, h:H, tl:videoTimeline(v), look, cards, rtl, anim:v.anim, motion:v.motion, ta:v.textAnim, logoAnim:v.logoAnim, count:v.ad.count, intro:{ line:(v.intro.line[lang]||"").trim() },
+    outro:{ title:(v.outro.title[lang]||"").trim(), line:(v.outro.line[lang]||"").trim(), img:oImg, fx:of.fx, fy:of.fy, showLogo:v.outro.showLogo,
+      cta:(v.outro.cta[lang]||"").trim(), contact:{...v.outro.contact} } };
 }
 async function musicBuffer(D,id){
   if (!id) return null; if (VS.audio.id===id&&VS.audio.buf) return VS.audio.buf;
@@ -176,6 +184,8 @@ function panelVideo(body){
           h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:s.showText,onchange:e=>{ s.showText=e.target.checked; save(); redraw(); }}),"Show a line of text")),
           s.showText?line(s,"text",lang,"Text",{area:true,rows:2,onChange:refresh,group:"Video slide"}):null,
           h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{},()=>{ s.image=pic.image; save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Starts with the service's own picture. Pictures and generated scenes can go in a video; video clips can't yet."})),
+          v.layout==="reveal"?h("div",{class:"field wide"},h("label",{text:"After picture (the line wipes to it)"}),mediaPicker(s,"after",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Empty: this slide shows its picture only, no wipe."})):null,
+          slideExtras(s,lang),
           v.auto?h("div",{class:"field"},h("label",{text:"Seconds for this slide"}),(()=>{ const n=h("input",{type:"number",min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,value:s.seconds,placeholder:String(v.perSlide)}); n.addEventListener("input",()=>{ s.seconds=n.value===""?"":+n.value; save(); refresh(); drawLength(); }); return n; })(),h("span",{class:"hint",text:"Empty: the same as the others."})):null));
         list.append(row); });
       if (!v.slides.length) list.append(h("p",{class:"hint",text:"No services yet. Add a few below (three to six read well)."}));
@@ -191,7 +201,7 @@ function panelVideo(body){
         q.addEventListener("input",()=>{ VS.q=q.value; fill(); });
         adder.append(h("div",{class:"mk-add-bar"},q,h("button",{class:"btn sm",type:"button",text:"Done",onclick:()=>{ VS.adding=false; drawAdder(); }})),box); fill(); };
       drawAdder();
-      left.append(storyCard(lang),card(h("span",{class:"grow"},"1. Slides"),h("span",{class:"mono",text:v.slides.length+(v.slides.length===1?" slide":" slides")}),list,adder));
+      left.append(adTemplatesCard(lang),storyCard(lang),card(h("span",{class:"grow"},"1. Slides"),h("span",{class:"mono",text:v.slides.length+(v.slides.length===1?" slide":" slides")}),list,adder));
 
       /* 2. look */
       const look=h("div",{class:"fields"},
@@ -199,11 +209,13 @@ function panelVideo(body){
         langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(v,"lang",langs.map(l=>[l,LANG_NAME[l]]),redraw)):null,
         choice(v,"layout","Slide layout",VIDEO_LAYOUTS,{onChange:()=>redraw()}),
         v.layout==="steps"?line(v,"stepsTitle",lang,"Heading over the steps (empty: the slider or flow's name)",{onChange:refresh,group:"Video steps",placeholder:v.from?(v.from.label[lang]||""):""}):null,
-        choice(v,"anim","How slides arrive",SLIDE_ANIMS,{onChange:refresh}),
+        choice(v,"anim","Scene change between slides",SLIDE_ANIMS,{onChange:refresh,hint:"For the whole video. A slide can have its own (open the slide's Effects and sticker)."}),
+        choice(v,"motion","How pictures move",PIC_MOTIONS,{onChange:refresh}),
+        choice(v,"textAnim","How words arrive",TEXT_ANIMS,{onChange:refresh}),
         choice(v,"style","Colours",STYLE_LIST,{onChange:()=>redraw(),hint:v.style==="site"?"From Design › Colours and type.":""}),
         v.style==="custom"?h("div",{class:"field wide"},colourRow(v.custom,refresh)):null,
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.overlays,onchange:e=>{ v.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlays on pictures")));
-      left.append(card("2. Look",look));
+      left.append(card("2. Look",look),adWordsCard(lang));
 
       /* 3. logo */
       const svgOk=hasSvgLogo(D,v.logo);
@@ -211,6 +223,7 @@ function panelVideo(body){
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.intro.on,onchange:e=>{ v.intro.on=e.target.checked; save(); redraw(); }}),"Open with the logo")),
         choice(v,"logo","Logo",logoOptions(D),{onChange:()=>redraw(),hint:"Versions come from Design › Logo. Add your SVG logo there."}),
         v.intro.on?choice(v,"logoAnim","Logo animation",LOGO_ANIMS,{onChange:()=>redraw(),hint:v.logoAnim==="draw"&&!svgOk?"This needs an SVG logo version (Design › Logo); the logo just appears until then.":""}):null,
+        v.intro.on&&v.logoAnim==="countdown"?slider(v.ad,"count","Count down from",{min:1,max:9,step:1,fmt:x=>String(x)+" to 1",onChange:refresh,hint:"About 0.6 s a number, then the logo. A longer opening gives the logo more time."}):null,
         v.intro.on?slider(v.intro,"seconds","Opening length",{min:LIMITS.introMin,max:LIMITS.introMax,step:.5,unit:" s",onChange:()=>{ refresh(); drawLength(); }}):null,
         v.intro.on?line(v.intro,"line",lang,"Line under the logo (optional)",{placeholder:lang==="ar"?"وكالة إعلانية | طباعة وإنتاج":"Agency | Printing & Production",onChange:refresh,group:"Video opening"}):null,
         choice(v,"logoSpot","Small logo on the slides",LOGO_SPOTS,{onChange:refresh}),
@@ -233,6 +246,8 @@ function panelVideo(body){
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:o.on,onchange:e=>{ o.on=e.target.checked; save(); redraw(); }}),"End with a closing message")),
         o.on?line(o,"title",lang,"Message",{onChange:refresh,group:"Video closing"}):null,
         o.on?line(o,"line",lang,"Second line (website, phone or call to action)",{onChange:refresh,group:"Video closing",placeholder:lang==="ar"?"اطلب عرض سعر":"Request a quote"}):null,
+        o.on?line(o,"cta",lang,"Button (optional)",{onChange:refresh,group:"Video closing",ai:false,placeholder:lang==="ar"?"تواصل معنا":"Get in touch"}):null,
+        o.on?contactFields(o):null,
         o.on?h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:o.showLogo,onchange:e=>{ o.showLogo=e.target.checked; save(); refresh(); }}),"Show the logo")):null,
         o.on?slider(o,"seconds","Closing length",{min:LIMITS.outroMin,max:LIMITS.outroMax,step:.5,unit:" s",onChange:()=>{ refresh(); drawLength(); }}):null,
         o.on?h("div",{class:"field wide"},h("label",{text:"Picture behind it (optional)"}),mediaPicker(o,"image",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),o.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ o.image=""; save(); redraw(); }}):null):null)));
@@ -254,6 +269,111 @@ function panelVideo(body){
       left.append(makeCard());
     }
 
+    /* ---- one slide's own effects and its sticker ---- */
+    function slideExtras(s,lang){
+      if (!s.sticker||typeof s.sticker.on!=="boolean") s.sticker=normalizeSticker(s.sticker); ["anim","motion","textAnim"].forEach(k=>{ if (typeof s[k]!=="string") s[k]=""; });
+      const st=s.sticker, own=!!(s.anim||s.motion||s.textAnim||st.on);
+      const d=h("details",{class:"field wide mk-fx",open:own||null},h("summary",{text:"Effects and sticker"+(own?" · "+[s.anim||s.motion||s.textAnim?"own effects":"",st.on?"sticker":""].filter(Boolean).join(", "):"")}));
+      const same=list=>[["","Same as the video"],...list];
+      const stBox=h("div",{class:"fields"});
+      const drawSt=()=>{ stBox.textContent="";
+        stBox.append(h("div",{class:"field wide"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:st.on,onchange:e=>{ st.on=e.target.checked; save(); refresh(); drawSt(); }}),"Add a sticker (for example New, Offer or -20%)")));
+        if (!st.on) return;
+        const quick=h("div",{class:"chips"}); STICKER_WORDS.forEach(wd=>quick.append(h("button",{type:"button",class:"chip",text:wd[lang]||wd.en,onclick:()=>{ st.text={...wd}; save(); refresh(); drawSt(); }})));
+        stBox.append(line(st,"text",lang,"Sticker words",{onChange:refresh,ai:false,group:"Video sticker",placeholder:lang==="ar"?"خصم ٢٠٪":"-20%"}),
+          h("div",{class:"field wide"},h("label",{text:"Quick words"}),quick,h("span",{class:"hint",text:"A discount is yours to type: only offers you really run."})),
+          choice(st,"shape","Shape",STICKER_SHAPES,{onChange:refresh}),choice(st,"spot","Where",STICKER_SPOTS,{onChange:refresh,hint:st.spot===v.logoSpot?"The small logo is there too: pick another corner.":""}),
+          choice(st,"colour","Colour",STICKER_COLOURS,{onChange:refresh}),slider(st,"size","Size",{min:.5,max:2,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
+          h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:st.spin,onchange:e=>{ st.spin=e.target.checked; save(); refresh(); }}),"Gentle wobble"))); };
+      drawSt();
+      d.append(h("div",{class:"fields"},
+        choice(s,"anim","Scene change into this slide",same(SLIDE_ANIMS),{onChange:refresh}),
+        choice(s,"motion","How the picture moves",same(PIC_MOTIONS),{onChange:refresh}),
+        choice(s,"textAnim","How the words arrive",same(TEXT_ANIMS),{onChange:refresh})),stBox);
+      return d;
+    }
+    /* ---- the ad words: button, offer badge and end date, before/after labels ---- */
+    function adWordsCard(lang){
+      const A=v.ad, f=h("div",{class:"fields"},
+        !["steps","reveal"].includes(v.layout)?line(A,"cta",lang,"Button on each slide (optional)",{onChange:refresh,ai:false,group:"Video ad",placeholder:lang==="ar"?"اطلب عرض سعر":"Request a quote"}):null);
+      if (v.layout==="offer"){
+        const date=h("input",{type:"date",value:A.ends,"aria-label":"Offer end date"}); date.addEventListener("change",()=>{ A.ends=date.value||""; save(); refresh(); });
+        f.append(line(A,"badge",lang,"Badge over the title",{onChange:refresh,ai:false,group:"Video ad",placeholder:lang==="ar"?"عرض لفترة محدودة":"Limited offer"}),
+          h("div",{class:"field"},h("label",{text:"Offer ends (optional)"}),date,h("span",{class:"hint",text:A.ends?"Shown as "+fmtEnds(A.ends,lang)+" in a round stamp.":"Empty: no date stamp."})),
+          line(A,"endsLabel",lang,"Word over the date",{onChange:refresh,ai:false,group:"Video ad"}));
+      }
+      if (v.layout==="reveal") f.append(line(A,"before",lang,"Before label",{onChange:refresh,ai:false,group:"Video ad"}),line(A,"after",lang,"After label",{onChange:refresh,ai:false,group:"Video ad"}));
+      if (!f.childNodes.length) return h("div");
+      return card("Ad words",h("p",{class:"adm-intro",style:"margin:0",text:"Words for this video in "+LANG_NAME[lang]+". Switch the language above to write the other one."}),f);
+    }
+    function contactFields(o){
+      const C=o.contact, box=h("div",{class:"field wide"});
+      const draw=()=>{ box.textContent="";
+        const inp=(k,label,ph)=>{ const i=h("input",{type:k==="web"?"text":"tel",value:C[k],placeholder:ph,dir:"ltr","aria-label":label}); i.addEventListener("input",()=>{ C[k]=i.value; save(); refresh(); }); return h("label",{class:"mk-contact"},h("span",{text:label}),i); };
+        box.append(h("div",{class:"lab-row"},h("label",{text:"Contact lines on the end card (empty: not shown)"}),
+          h("button",{class:"btn sm",type:"button",text:"Fill from the site",title:"Takes the Call and WhatsApp numbers from the site's buttons and the website from Social settings",onclick:()=>{ const f=contactFromSite(D,SS().siteUrl);
+            const got=Object.keys(f).filter(k=>f[k]); got.forEach(k=>{ C[k]=f[k]; }); save(); draw(); refresh(); toast(got.length?"Filled "+got.join(", ")+" from the site.":"No phone, WhatsApp or website found on the site."); }})),
+          h("div",{class:"mk-contacts"},inp("phone","Phone","+971 …"),inp("whatsapp","WhatsApp","+971 …"),inp("web","Website","www.example.com"))); };
+      draw(); return box;
+    }
+    /* ---- ad templates ---- */
+    function adTemplatesCard(lang){
+      const M=MK(), all=[...AD_TEMPLATES,...M.adTemplates], box=h("div"), cur=v.ad.template;
+      const grid=h("div",{class:"mk-tpls mk-adtpls"}), thumbs=[];
+      all.forEach(t=>{ const cv=h("canvas",{class:"mk-tpl-cv","aria-hidden":"true"});
+        const b=h("button",{type:"button",class:"mk-tpl"+(cur===t.id?" on":""),"aria-pressed":String(cur===t.id),title:t.hint||t.name,onclick:()=>{ VS.adPick=t.id; drawPick(); }},
+          h("span",{class:"mk-tpl-pv"},cv),h("b",{text:t.name}),h("small",{text:t.hint||"Your ad template"}));
+        const wrap=h("div",{class:"mk-tpl-w"},b);
+        if (t.own) wrap.append(h("button",{class:"x mk-tpl-x",type:"button",title:"Delete this template","aria-label":"Delete the ad template "+t.name,html:IC.x,onclick:()=>askConfirm({ msg:"Delete the ad template "+t.name+"? Videos made with it stay.", yesLabel:"Delete", yes:()=>{ M.adTemplates=M.adTemplates.filter(x=>x!==t); if (v.ad.template===t.id) v.ad.template=""; save(); drawLeft(); } })}));
+        grid.append(wrap); thumbs.push({cv,t}); });
+      const pick=h("div");
+      function drawPick(){ pick.textContent=""; const t=all.find(x=>x.id===VS.adPick); if (!t) return;
+        const stories=storiesFor(t,storySources(D)), list=h("div",{class:"mk-src"}); let grp="";
+        const go=st=>{ const fresh=!v.slides.length;
+          const run=()=>{ applyAdTemplate(v,t,{replaceWords:fresh});
+            if (st){ let sl=slidesFromStory(st,{ text:t.text||"lede", timing:false }); if (t.pair) sl=pairSlides(sl);
+              v.slides=sl; v.from={ key:st.key, kind:st.kind, label:{...st.label}, text:t.text||"lede", timing:false }; if (!v.name) v.name=t.name+" · "+(st.label.en||st.label.ar||"");
+              if (v.layout==="steps"&&!v.stepsTitle.en&&!v.stepsTitle.ar) v.stepsTitle={...st.label}; }
+            VS.adPick=""; save(); redraw(); toast(t.name+(st?" made from "+(st.label.en||st.label.ar)+" ("+v.slides.length+(v.slides.length===1?" slide":" slides")+")":" on your slides")+". Change anything below."); };
+          if (st&&v.slides.length) askConfirm({ msg:"Replace the "+v.slides.length+" slides in this video with the "+(t.pair?Math.ceil(st.slides.length/2):st.slides.length)+" from "+(st.label.en||st.label.ar)+"?", yes:run, yesLabel:"Replace", noLabel:"Keep mine" });
+          else run(); };
+        if (t.shows==="quotes"&&!stories.some(x=>x.kind==="quotes")) list.append(h("p",{class:"hint",text:"No Testimonials section on the site yet. Add one with your clients' real words (Content › a page › ＋ Testimonials), then come back."}));
+        stories.forEach(st=>{ if (st.group!==grp){ grp=st.group; list.append(h("p",{class:"soc-grp mono",text:grp})); }
+          const titles=st.slides.map(x=>x.title[lang]||x.title.en||x.title.ar).filter(Boolean);
+          list.append(h("button",{class:"mk-src-row li",type:"button",onclick:()=>go(st)},h("span",{class:"mk-src-t"},h("b",{text:(st.label[lang]||st.label.en||st.label.ar)+" · "+st.slides.length+(st.kind==="flow"?" steps":st.kind==="quotes"?" quotes":" slides")}),h("small",{text:titles.slice(0,5).join(" · ")+(titles.length>5?" …":"")})))); });
+        pick.append(h("div",{class:"mk-add-bar"},h("span",{class:"grow"},h("b",{text:t.name}),h("span",{class:"hint",text:" · pick what it shows"+(t.pair?" (each two slides become one before/after)":"")})),
+          v.slides.length?h("button",{class:"btn sm",type:"button",text:"Use my slides",title:"Keeps the slides you have and puts this template's look on them",onclick:()=>go(null)}):null,
+          h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>{ VS.adPick=""; drawPick(); }})),list); }
+      drawPick();
+      const saveRow=h("div",{class:"mk-row"});
+      const drawSave=(open=false)=>{ saveRow.textContent="";
+        if (!open){ saveRow.append(h("button",{class:"btn sm",type:"button",html:IC.plus+"Save this look as an ad template",title:"Keeps the layout, scene change, picture motion, words animation, colours, size, logo, timing, closing words and ad words",onclick:()=>drawSave(true)})); return; }
+        const name=h("input",{type:"text",placeholder:"Name, for example Ramadan offer","aria-label":"Template name"});
+        const ok=()=>{ const t=adTemplateFrom(v,name.value.trim()||"My ad"); M.adTemplates.push(t); v.ad.template=t.id; save(); toast("Saved the ad template "+t.name+"."); drawLeft(); };
+        name.addEventListener("keydown",e=>{ if (e.key==="Enter") ok(); });
+        saveRow.append(name,h("button",{class:"btn sm primary",type:"button",text:"Save",onclick:ok}),h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>drawSave(false)})); name.focus(); };
+      drawSave();
+      queueMicrotask(()=>drawAdThumbs(thumbs,lang));
+      return card(h("span",{class:"grow"},"Ad templates"),h("p",{class:"adm-intro",style:"margin:0",text:"Ready ad layouts. Pick one, then the carousel (or Ads only carousel, flow, news slider or Testimonials) it shows: the template sets the look, the words and pictures come from your site. Change anything after."}),grid,pick,saveRow);
+    }
+    let atok=0;
+    async function drawAdThumbs(list,lang){
+      const my=++atok, rtl=lang==="ar";
+      const ids=[...v.slides.map(x=>x.image||(sources.find(y=>y.key===x.key)||{}).image),...(D.media||[]).filter(m=>m&&!m.hidden&&(m.kind==="image"||m.kind==="scene")).map(m=>m.id)].filter(Boolean);
+      const [i1,i2]=[ids[0],ids.find(x=>x!==ids[0])||ids[0]];
+      for (const {cv,t} of list){
+        const S=t.set||{}, [,,W,H]=VIDEO_SIZES.find(z=>z[0]===S.size)||VIDEO_SIZES.find(z=>z[0]===v.size)||VIDEO_SIZES[0], k=Math.min(1,300/Math.max(W,H));
+        const colors=styleColors(D,S.style||v.style,S.custom||v.custom); await loadFontsFor(colors);
+        const logos=await loadLogos(D,S.logo||v.logo,{accent:colors.accent});
+        const [img,img2]=await Promise.all([cachedDrawable(D,i1,W,H),cachedDrawable(D,i2,W,H)]); if (my!==atok) return;
+        cv.width=Math.round(W*k); cv.height=Math.round(H*k); const g=cv.getContext("2d"); g.scale(k,k);
+        const A=t.ad||{}, w=x=>x?(x[lang]||x.en||""):"", layout=S.layout||"full";
+        const titles=v.slides.map(x=>(x.title[lang]||"").trim()).filter(Boolean), steps=(titles.length>1?titles:[1,2,3,4].map(n=>(rtl?"شريحة ":"Slide ")+n)).slice(0,6).map(x=>({title:x}));
+        drawCard(g,W,H,{ layout, img, after:img2, fx:.5, fy:.5, rtl, logoSpot:S.logoSpot||"tr", title:layout==="quote"?(rtl?"اسم العميل":"Client's name"):(titles[0]||(rtl?"العنوان هنا":"Your title here")),
+          text:layout==="quote"?(rtl?"كلمات العميل الحقيقية تظهر هنا.":"Your client's real words appear here."):"", cta:["steps","reveal"].includes(layout)?"":w(A.cta), badge:layout==="offer"?w(A.badge):"",
+          beforeLabel:w(A.before||{en:"Before",ar:"قبل"}), afterLabel:w(A.after||{en:"After",ar:"بعد"}), steps, cur:1, stepsTitle:"" },lookFrom(colors,logos,S.logoSize||v.logoSize),{prog:.5});
+      }
+    }
     /* ---- start from a slider or flow ---- */
     function useStory(st,opts){
       const go=()=>{ v.slides=slidesFromStory(st,opts); v.from={ key:st.key, kind:st.kind, label:{...st.label}, text:opts.text, timing:opts.timing };

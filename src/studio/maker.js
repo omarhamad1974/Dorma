@@ -6,6 +6,7 @@
    The drawing lives in makerart.js and the studio screens in makerpanel.js. */
 import { inLang, stripMd, socialSources, FORMATS, PLATFORMS } from './social';
 import { adCarousels, adName } from './adcarousels';
+import { AD_DEFAULTS, normalizeAd, normalizeAdTemplate } from './adtemplates';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
 const T = (en="",ar="") => ({en,ar});
@@ -34,9 +35,28 @@ const LAYOUTS = [
 ];
 /** Video only: every slide's title listed, each one lighting up in turn (a flow told as a story). */
 const STEPS_LAYOUT = ["steps","Steps light up one by one (good for a flow)"];
-const VIDEO_LAYOUTS = [...LAYOUTS.filter(l=>l[0]!=="quote"), STEPS_LAYOUT];
+/** Video only, for ads (Video maker › Ad templates): a picture growing in a frame, a before/after wipe, an offer. */
+const AD_LAYOUTS = [["spotlight","Spotlight: the picture grows in a frame, words below"],["reveal","Before/after: a line wipes from one picture to the next"],["offer","Offer: badge, big title, end date stamp and button"]];
+const VIDEO_LAYOUTS = [...LAYOUTS, STEPS_LAYOUT, ...AD_LAYOUTS];
 /** How each slide arrives. */
-const SLIDE_ANIMS = [["zoom","Slow zoom and fade"],["slide","Slide in"],["fade","Soft fade"],["stripes","CMYK stripes sweep"],["rise","Rise up"]];
+const SLIDE_ANIMS = [["zoom","Slow zoom and fade"],["slide","Slide in"],["fade","Soft fade"],["stripes","CMYK stripes sweep (like the logo's D)"],["rise","Rise up"],
+  ["wipe","Colour wipe (a brand colour panel sweeps across)"],["zoomthrough","Zoom through (into the next slide)"],["blur","Blur across"]];
+/** How the picture moves while a slide is on. "auto" keeps the gentle move that matches the slide change. */
+const PIC_MOTIONS = [["auto","Gentle (matches how slides arrive)"],["kenburns","Ken Burns: slow zoom and pan"],["zoomout","Slow zoom out"],["pan","Slow pan across"],
+  ["parallax","Parallax: picture and words drift apart"],["shine","Light shine across (good for print samples)"],["still","Still"]];
+/** How the words arrive. Word by word and typewriter work in Arabic too (words and letters in reading order). */
+const TEXT_ANIMS = [["fade","Fade up"],["pop","Word by word pop"],["type","Typewriter"],["kinetic","Big kinetic title (lines slide in)"]];
+/** Offer stickers on a slide: shape, where, colour. */
+const STICKER_SHAPES = [["burst","Star burst"],["circle","Circle"],["tag","Price tag"],["ribbon","Corner ribbon"]];
+const STICKER_SPOTS = [["tr","Top right"],["tl","Top left"],["mr","Middle right"],["ml","Middle left"],["br","Bottom right"],["bl","Bottom left"]];
+const STICKER_COLOURS = [["accent","Accent colour"],["yellow","Yellow"],["magenta","Magenta"],["cyan","Cyan"],["white","White"]];
+/** Quick sticker words (the number for a discount is yours to type, for example -20%). */
+const STICKER_WORDS = [T("New","جديد"),T("Offer","عرض"),T("Sale","تخفيضات"),T("Limited","لفترة محدودة")];
+const STICKER_DEFAULTS = { on:false, text:T("",""), shape:"burst", spot:"tr", colour:"accent", size:1, spin:true };
+function normalizeSticker(k){
+  k=isObj(k)?k:{};
+  return { on:k.on===true, text:tx(k.text), shape:oneOf(k.shape,STICKER_SHAPES,"burst"), spot:oneOf(k.spot,STICKER_SPOTS,"tr"), colour:oneOf(k.colour,STICKER_COLOURS,"accent"), size:clamp(k.size,.5,2,1), spin:k.spin!==false };
+}
 /** How the logo arrives on the opening slide. */
 const LOGO_ANIMS = [
   ["grow","Fade in and grow"],
@@ -44,6 +64,7 @@ const LOGO_ANIMS = [
   ["stripes","CMYK stripes, then the logo"],
   ["drop","Drop in and bounce"],
   ["draw","Draw the lines, then fill (SVG logo)"],
+  ["countdown","Count down (3, 2, 1), then the logo"],
   ["none","Just appear"]
 ];
 /** Where the small logo sits on slides and pictures. */
@@ -104,7 +125,7 @@ function makerSources(cfg){
     put({ key:s.key, type:s.type, group:s.type==="page"?"Pages":s.type==="post"?"Blog posts":s.type==="ad"?"Ads only carousels":"Sections"+(s.page?" · "+(s.page.en||s.page.ar):""),
       title:{...s.title}, text:{...s.summary}, image:s.image||"" }); });
   /* each carousel slide, news slider story and flow step on its own */
-  storySources(cfg).forEach(st=>st.slides.forEach(x=>put({ key:x.key, type:st.kind==="flow"?"step":"slide", group:(st.kind==="flow"?"Flow steps · ":st.kind==="news"?"News slider · ":st.ad?"Ads only slides · ":"Carousel slides · ")+(st.label.en||st.label.ar),
+  storySources(cfg).forEach(st=>st.slides.forEach(x=>put({ key:x.key, type:st.kind==="flow"?"step":"slide", group:(st.kind==="flow"?"Flow steps · ":st.kind==="news"?"News slider · ":st.kind==="quotes"?"Testimonials · ":st.ad?"Ads only slides · ":"Carousel slides · ")+(st.label.en||st.label.ar),
     title:{...x.title}, text:{...x.text}, image:x.image||"" })));
   return out;
 }
@@ -134,6 +155,12 @@ function storySources(cfg){
       const slides=carSlides(s,"cs:"+p.id+":"+s.id);
       if (slides.length) out.push({ key:"car:"+p.id+":"+s.id, kind:"carousel", group:"Carousels", label:hasTx(plainTx(s.name))?plainTx(s.name):{ en:"Carousel · "+(page.en||p.id), ar:page.ar?"شرائح · "+page.ar:"" }, page:p.id, slides });
     }
+    if (s.type==="quotes"){                   /* Testimonials: each quote a slide (title = the name, text = the quote) */
+      const slides=(s.items||[]).filter(it=>it&&!it.hidden).map((it,i)=>{ const name=plainTx(it.name), role=plainTx(it.role), q=plainTx(it.quote);
+        const who=l=>[name[l]||name.en,!it.hideSub&&(role[l]||role.en)].filter(Boolean).join(" · ");
+        return { key:"qs:"+p.id+":"+s.id+":"+(it.id||i), title:{ en:who("en"), ar:who("ar") }, text:q, eyebrow:{en:"",ar:""}, flowLine:{en:"",ar:""}, image:it.image||it.media||"", seconds:"" }; }).filter(x=>hasTx(x.text));
+      if (slides.length) out.push({ key:"qt:"+p.id+":"+s.id, kind:"quotes", group:"Testimonials", label:hasTx(plainTx(s.name))?plainTx(s.name):{ en:"Testimonials · "+(page.en||p.id), ar:page.ar?"آراء العملاء · "+page.ar:"" }, page:p.id, slides });
+    }
     if (s.type==="blog"&&s.style==="slider"){
       const n=Math.max(1,+s.limit||5), posts=(cfg.posts||[]).filter(po=>po&&po.published!==false).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).slice(0,n);
       const slides=posts.map(po=>({ key:"np:"+(po.id||po.slug), title:plainTx(po.title), text:plainTx(po.excerpt), eyebrow:{en:"",ar:""}, flowLine:{en:"",ar:""}, image:po.cover||"", seconds:+s.duration>0?+s.duration:6 })).filter(x=>hasTx(x.title));
@@ -156,15 +183,17 @@ function slidesFromStory(story,{ text="lede", timing=true }={}){
 
 /* ---------- video settings ---------- */
 const VIDEO_DEFAULTS = {
-  name:"", size:"vertical", lang:"en", layout:"full", anim:"zoom", style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" },
+  name:"", size:"vertical", lang:"en", layout:"full", anim:"zoom", motion:"auto", textAnim:"fade", style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" },
   logo:"auto", logoAnim:"grow", logoSpot:"tr", logoSize:1, overlays:true,
   intro:{ on:true, seconds:2.5, line:T("","") },
   slides:[],                                // [{key, title{en,ar}, text{en,ar}, showText, image}]
   showText:true, auto:true, perSlide:3.5, length:20,
-  outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("",""), image:"", showLogo:true },
+  outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("",""), image:"", showLogo:true,
+    cta:T("",""), contact:{ phone:"", whatsapp:"", web:"" } },   // end card: a button and contact lines (empty: not shown)
   music:"", volume:.8, musicStart:0, fadeOut:true,
   from:null,                                // the slider or flow it was made from: {key, kind, label{en,ar}, text, timing}
-  stepsTitle:T("","")                       // the heading over the list for "Steps light up one by one"
+  stepsTitle:T("",""),                      // the heading over the list for "Steps light up one by one"
+  ad:AD_DEFAULTS                            // ad words: button, offer badge and end date, before/after labels, count (adtemplates.js)
 };
 const LIMITS = { min:5, max:180, slideMin:1.5, slideMax:20, introMin:1, introMax:8, outroMin:1.5, outroMax:10 };
 
@@ -172,23 +201,36 @@ function normalizeVideo(v){
   const D=VIDEO_DEFAULTS; v=isObj(v)?v:{};
   const o={
     name:String(v.name||""), size:oneOf(v.size,VIDEO_SIZES,D.size), lang:v.lang==="ar"?"ar":"en",
-    layout:oneOf(v.layout,VIDEO_LAYOUTS,D.layout), anim:oneOf(v.anim,SLIDE_ANIMS,D.anim),
+    layout:oneOf(v.layout,VIDEO_LAYOUTS,D.layout), anim:oneOf(v.anim,SLIDE_ANIMS,D.anim), motion:oneOf(v.motion,PIC_MOTIONS,"auto"), textAnim:oneOf(v.textAnim,TEXT_ANIMS,"fade"),
     style:STYLES[v.style]?v.style:D.style, custom:{...D.custom,...(isObj(v.custom)?v.custom:{})},
     logo:typeof v.logo==="string"&&v.logo?v.logo:"auto", logoAnim:oneOf(v.logoAnim,LOGO_ANIMS,D.logoAnim), logoSpot:oneOf(v.logoSpot,LOGO_SPOTS,D.logoSpot),
     logoSize:clamp(v.logoSize,.4,2.5,1), overlays:v.overlays!==false,
     intro:{ on:!(isObj(v.intro)&&v.intro.on===false), seconds:clamp(isObj(v.intro)?v.intro.seconds:null,LIMITS.introMin,LIMITS.introMax,D.intro.seconds), line:tx(isObj(v.intro)?v.intro.line:"") },
-    slides:(Array.isArray(v.slides)?v.slides:[]).filter(isObj).map(s=>({ key:String(s.key||""), title:tx(s.title), text:tx(s.text), showText:s.showText!==false, image:typeof s.image==="string"?s.image:"", seconds:s.seconds===""||s.seconds==null?"":clamp(s.seconds,LIMITS.slideMin,LIMITS.slideMax,"") })),
+    slides:(Array.isArray(v.slides)?v.slides:[]).filter(isObj).map(s=>({ key:String(s.key||""), title:tx(s.title), text:tx(s.text), showText:s.showText!==false, image:typeof s.image==="string"?s.image:"", after:typeof s.after==="string"?s.after:"",
+      anim:s.anim?oneOf(s.anim,SLIDE_ANIMS,""):"", motion:s.motion?oneOf(s.motion,PIC_MOTIONS,""):"", textAnim:s.textAnim?oneOf(s.textAnim,TEXT_ANIMS,""):"", sticker:normalizeSticker(s.sticker), seconds:s.seconds===""||s.seconds==null?"":clamp(s.seconds,LIMITS.slideMin,LIMITS.slideMax,"") })),
     showText:v.showText!==false, auto:v.auto!==false, perSlide:clamp(v.perSlide,LIMITS.slideMin,LIMITS.slideMax,D.perSlide), length:clamp(v.length,LIMITS.min,LIMITS.max,D.length),
     outro:{ ...D.outro, ...(isObj(v.outro)?v.outro:{}) },
     music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.volume), musicStart:clamp(v.musicStart,0,3600,0), fadeOut:v.fadeOut!==false,
     from:isObj(v.from)&&typeof v.from.key==="string"?{ key:v.from.key, kind:String(v.from.kind||""), label:tx(v.from.label), text:oneOf(v.from.text,STORY_TEXT,"lede"), timing:v.from.timing!==false }:null,
-    stepsTitle:tx(v.stepsTitle)
+    stepsTitle:tx(v.stepsTitle), ad:normalizeAd(v.ad)
   };
-  o.outro={ on:o.outro.on!==false, seconds:clamp(o.outro.seconds,LIMITS.outroMin,LIMITS.outroMax,D.outro.seconds), title:tx(o.outro.title), line:tx(o.outro.line), image:typeof o.outro.image==="string"?o.outro.image:"", showLogo:o.outro.showLogo!==false };
+  const oc=isObj(o.outro.contact)?o.outro.contact:{}, str=x=>typeof x==="string"?x.slice(0,120):"";
+  o.outro={ on:o.outro.on!==false, seconds:clamp(o.outro.seconds,LIMITS.outroMin,LIMITS.outroMax,D.outro.seconds), title:tx(o.outro.title), line:tx(o.outro.line), image:typeof o.outro.image==="string"?o.outro.image:"", showLogo:o.outro.showLogo!==false,
+    cta:tx(o.outro.cta), contact:{ phone:str(oc.phone), whatsapp:str(oc.whatsapp), web:str(oc.web) } };
   return o;
 }
 /** A new slide from a source: its title and text in both languages, its picture. */
 function slideFrom(src){ return { key:src.key, title:{...src.title}, text:{...src.text}, showText:true, image:"", seconds:"" }; }
+/** Phone, WhatsApp and website for the end card, found on the site: the first Call and WhatsApp button actions
+    (bottom menu, buttons) and the Social settings' website. Empty when the site has none. */
+function contactFromSite(cfg,siteUrl=""){
+  const out={ phone:"", whatsapp:"", web:String(siteUrl||"").trim().replace(/^https?:\/\//,"").replace(/\/$/,"") }, seen=new Set();
+  const walk=(o,d)=>{ if (!o||typeof o!=="object"||d>14||seen.has(o)) return; seen.add(o);
+    if (!Array.isArray(o)&&typeof o.target==="string"&&o.target.trim()){ if (o.type==="call"&&!out.phone) out.phone=o.target.trim(); if (o.type==="whatsapp"&&!out.whatsapp) out.whatsapp=o.target.trim(); }
+    (Array.isArray(o)?o:Object.values(o)).forEach(x=>walk(x,d+1)); };
+  walk(cfg&&{ bar:cfg.bottomBar, site:cfg.site, pages:cfg.pages, modals:cfg.modals },0);
+  return out;
+}
 
 /** The video's parts and when each starts: [{type:"intro"|"slide"|"outro", start, dur, index?}], total seconds.
     Automatic length: each slide gets perSlide seconds (or its own). Set length: the slides share what the opening and
@@ -312,6 +354,7 @@ function normalizeMaker(m){
   const cats={...MAKER_DEFAULTS.categories,...(isObj(m.categories)?m.categories:{})};
   return { video:normalizeVideo(m.video), post:normalizePost(m.post), archive:(Array.isArray(m.archive)?m.archive:[]).filter(a=>isObj(a)&&typeof a.id==="string"),
     templates:(Array.isArray(m.templates)?m.templates:[]).map(normalizeTemplate).filter(Boolean), categories:cats,
+    adTemplates:(Array.isArray(m.adTemplates)?m.adTemplates:[]).map(normalizeAdTemplate).filter(Boolean),   // own ad video templates
     carousel:isObj(m.carousel)?m.carousel:{} };   // Carousel posts (carousel.js normalizes it)
 }
 let seq=0;
@@ -329,7 +372,7 @@ function makerFileName(parts){
   return parts.map(p=>String(p||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")).filter(Boolean).join("-").slice(0,80)||"dorma-social";
 }
 
-export { STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
+export { PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
   VIDEO_SIZES, LAYOUTS, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, CMYK, LIMITS, isLight, styleColors,
   makerSources, VIDEO_DEFAULTS, normalizeVideo, slideFrom, videoTimeline, partAt, videoBitrate, VIDEO_TYPES, pickVideoType, musicLevel,
   NETS, POST_DEFAULTS, normalizePost, MAKER_DEFAULTS, normalizeMaker, archiveItem, makerFileName };
