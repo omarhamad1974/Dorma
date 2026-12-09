@@ -544,8 +544,52 @@ async function drawableFor(cfg,id,W,H){
   const m=id?mediaItem(cfg,id):null; if (!m) return null;
   if (m.kind==="scene") return mediaNode(cfg,id,{w:Math.min(W,1600),hh:Math.min(H,1600)});
   if (m.kind==="image") return loadImg(mediaUrl(m));
+  if (m.kind==="video"&&!m.embed) return loadVideo(mediaUrl(m));   // an uploaded clip: plays on the canvas (YouTube/Vimeo embeds can't be drawn)
   return null;
 }
+/** A muted, looping <video> ready to be drawn on a canvas (first frame decoded). Null if it won't load or can't be read by the canvas. */
+function loadVideo(url){
+  return new Promise(res=>{
+    if (!url||typeof document==="undefined"){ res(null); return; }
+    const v=document.createElement("video"); v.crossOrigin="anonymous"; v.muted=true; v.defaultMuted=true; v.loop=true; v.playsInline=true; v.preload="auto";
+    v.setAttribute("muted",""); v.setAttribute("playsinline","");
+    let done=false; const fin=r=>{ if (done) return; done=true; clearTimeout(to); v.onloadeddata=v.onerror=v.onseeked=null; res(r); };
+    const to=setTimeout(()=>fin(v.readyState>=2?v:null),20000);
+    v.onerror=()=>fin(null);
+    v.onloadeddata=()=>{ v.__dormaVideo=true; if (v.duration>.2){ v.onseeked=()=>fin(v); try { v.currentTime=0.05; } catch { fin(v); } } else fin(v); };
+    v.src=url; try { v.load(); } catch { /* load() not needed */ }
+  });
+}
+const isVideoEl = x => !!x&&x.__dormaVideo===true;
+/** Every video element a recorded/previewed video draws: slide pictures, "after" pictures and the closing picture. */
+function videosOf(R){
+  const set=new Set(); (R.cards||[]).forEach(c=>{ if (isVideoEl(c.img)) set.add(c.img); if (isVideoEl(c.after)) set.add(c.after); });
+  if (R.outro&&isVideoEl(R.outro.img)) set.add(R.outro.img); return [...set];
+}
+/** Keeps each clip in step with the timeline. Clips on screen at time t play from the start of their slide (looping if the slide is longer);
+    the others wait paused at their first frame. playing=false (scrubbing, paused) only seeks. redraw: called when a seek finishes. */
+function syncVideos(R,t,playing,redraw){
+  const all=videosOf(R); if (!all.length) return;
+  const { part, prev, local }=partAt(R.tl,t), want=new Map();
+  const add=(pt,at)=>{ if (!pt) return; const c=pt.type==="slide"?R.cards[pt.index]:null;
+    const els=pt.type==="slide"?(c?[c.img,c.after]:[]):pt.type==="outro"&&R.outro?[R.outro.img]:[];
+    els.forEach(e=>{ if (isVideoEl(e)&&!want.has(e)) want.set(e,at); }); };
+  add(part,local); if (prev&&local<1) add(prev,prev.dur);
+  all.forEach(el=>{
+    const dur=el.duration>0&&isFinite(el.duration)?el.duration:0;
+    if (!want.has(el)){ if (!el.paused) el.pause(); if (el.currentTime>.06){ try { el.currentTime=0.05; } catch { /* not seekable yet */ } } return; }
+    const at=want.get(el), target=dur?Math.max(0.05,at%dur):0.05;
+    let diff=Math.abs(el.currentTime-target); if (dur) diff=Math.min(diff,dur-diff);
+    if (playing){
+      if (el.paused){ try { el.currentTime=target; } catch { /* not seekable yet */ } const p=el.play(); if (p&&p.catch) p.catch(()=>{}); }
+      else if (diff>.5){ try { el.currentTime=target; } catch { /* not seekable yet */ } }
+    } else {
+      if (!el.paused) el.pause();
+      if (diff>.03){ if (redraw) el.addEventListener("seeked",redraw,{once:true}); try { el.currentTime=target; } catch { /* not seekable yet */ } }
+    }
+  });
+}
+const stopVideos = R => videosOf(R).forEach(el=>{ try { el.pause(); } catch { /* ignore */ } });
 const focusOf = (cfg,id) => { const m=id?mediaItem(cfg,id):null; return { fx:m&&m.fx!=null?+m.fx:.5, fy:m&&m.fy!=null?+m.fy:.5 }; };
 const svgRatio = svg => { const m=/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(svg||""); if (m&&+m[1]&&+m[2]) return +m[1]/+m[2];
   const w=/\swidth\s*=\s*["']([\d.]+)/i.exec(svg||""), h=/\sheight\s*=\s*["']([\d.]+)/i.exec(svg||""); return w&&h&&+h[1]?+w[1]/+h[1]:0; };
@@ -608,7 +652,7 @@ const overlayOf = (cfg,id,on) => on&&id ? overlayFor(cfg,id) : null;
 /** Plays a video on a canvas (with its music) for the preview. Returns { play, pause, seek, playing, time, destroy }. */
 function player(canvas,R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, onTime=()=>{} }={}){
   const g=canvas.getContext("2d"); let t=0, raf=0, t0=0, on=false, ac=null, src=null, gain=null;
-  const draw=()=>{ drawFrame(g,R,Math.min(t,R.tl.total-.001)); onTime(t); };
+  const draw=()=>{ const tt=Math.min(t,R.tl.total-.001); syncVideos(R,tt,on,()=>drawFrame(g,R,Math.min(t,R.tl.total-.001))); drawFrame(g,R,tt); onTime(t); };
   const stopAudio=()=>{ try { src&&src.stop(); } catch { /* already stopped */ } src=null; };
   const startAudio=()=>{ if (!audio) return; try {
     ac=ac||new AudioContext(); if (ac.state==="suspended") ac.resume();
@@ -617,7 +661,7 @@ function player(canvas,R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, on
     src.start(now,(musicStart+t)%Math.max(.1,audio.duration)); } catch { /* sound can't play here */ } };
   const loop=now=>{ if (!on) return; t=(now-t0)/1000; if (t>=R.tl.total){ t=R.tl.total; draw(); pause(); return; } draw(); raf=requestAnimationFrame(loop); };
   function play(){ if (on) return; if (t>=R.tl.total-.05) t=0; on=true; t0=performance.now()-t*1000; startAudio(); raf=requestAnimationFrame(loop); }
-  function pause(){ on=false; cancelAnimationFrame(raf); stopAudio(); onTime(t); }
+  function pause(){ on=false; cancelAnimationFrame(raf); stopAudio(); stopVideos(R); onTime(t); }
   function seek(x){ const was=on; if (was) pause(); t=Math.max(0,Math.min(R.tl.total,x)); draw(); if (was) play(); }
   draw();
   return { play, pause, seek, playing:()=>on, time:()=>t, destroy(){ pause(); if (ac) ac.close().catch(()=>{}); } };
@@ -625,6 +669,7 @@ function player(canvas,R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, on
 /** Records the video in real time. Returns { blob, type, ext }. onProgress(seconds). signal.aborted stops it. */
 async function recordVideo(R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, type, bitrate, onProgress=()=>{}, signal={aborted:false} }){
   const c=document.createElement("canvas"); c.width=R.w; c.height=R.h; const g=c.getContext("2d");
+  syncVideos(R,0,false); await new Promise(r=>setTimeout(r,150));   // clips parked on their first frame before the first picture is drawn
   drawFrame(g,R,0);
   const stream=c.captureStream(30);
   let ac=null, src=null;
@@ -645,10 +690,10 @@ async function recordVideo(R,{ audio=null, volume=.8, musicStart=0, fadeOut=true
     /* a timer as well as animation frames, so a tab in the background still moves on (frames slow down there) */
     let raf=0; const tick=()=>{ const t=(performance.now()-t0)/1000;
       if (signal.aborted||t>=R.tl.total+.15){ clearInterval(iv); cancelAnimationFrame(raf); res(); return; }
-      drawFrame(g,R,Math.min(t,R.tl.total-.001)); onProgress(Math.min(t,R.tl.total)); };
+      const tt=Math.min(t,R.tl.total-.001); syncVideos(R,tt,true); drawFrame(g,R,tt); onProgress(Math.min(t,R.tl.total)); };
     const iv=setInterval(tick,1000/30); const frame=()=>{ tick(); raf=requestAnimationFrame(frame); }; raf=requestAnimationFrame(frame);
   });
-  rec.stop(); await done;
+  rec.stop(); await done; stopVideos(R);
   stream.getTracks().forEach(tr=>tr.stop());
   try { src&&src.stop(); } catch { /* stopped */ } if (ac) ac.close().catch(()=>{});
   if (signal.aborted) return null;
