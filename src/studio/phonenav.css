@@ -134,3 +134,18 @@
 .adm .wf-pick input{width:20px;height:20px;flex:none}
 .adm .wf-pick-move{display:flex;gap:4px}
 .adm .wf-pick-move .btn{min-width:40px;min-height:40px;justify-content:center}
+
+/* ---------- two levels at most on the phone: a tab button instead of the row, rare settings hidden, one floating button ---------- */
+.adm .wf-tabpick{display:none}
+.adm .wf-allhint{display:none}
+@media (max-width:900px){
+  .adm #admSub .tabs{display:none}
+  .adm #admSub{flex-wrap:wrap;row-gap:6px}
+  .adm .wf-tabpick{display:flex;align-items:center;gap:8px;flex:1 1 100%;min-width:0;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--faint);background:var(--glass);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+  .adm .wf-tabpick b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .adm .wf-tabpick small{color:var(--muted);font-size:.74rem;white-space:nowrap}
+  .adm .wf-tabpick svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .adm:not(.wf-all) .adm-body details.adv:not([open]),.adm:not(.wf-all) .adm-body details.adv-groups:not([open]){display:none}
+  .adm:not(.wf-all) .wf-allhint{display:block;margin:0 0 64px;color:var(--muted);font-size:.86rem}
+  .adm .vc-fab{display:none}
+}

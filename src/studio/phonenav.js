@@ -11,6 +11,7 @@
    Recent and pinned places and the phone settings are kept in this browser only. Pure logic is in navmodel.js. */
 import { changeList, searchIndex, searchFind, pushRecent, togglePin, isPinned, stillThere, goKey, CHANGE_WORD } from './navmodel';
 import { TILES, MAX_TILES, tilesFor, toggleTile, moveTile, tileCount } from './quickmodel';
+import { tabSay } from './tabinfo';
 import './phonenav.css';
 
 function h(tag, attrs = {}, ...kids) {
@@ -26,7 +27,7 @@ function h(tag, attrs = {}, ...kids) {
 const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } };
 const RECENT_KEY = 'dorma.recent', PIN_KEY = 'dorma.pins', PHONE_KEY = 'dorma.phoneNav', TILES_KEY = 'dorma.quickTiles';
-export const PHONE_DEFAULT = { focus: true, start: true };
+export const PHONE_DEFAULT = { focus: true, start: true, all: false };
 export const phoneSettings = () => ({ ...PHONE_DEFAULT, ...(read(PHONE_KEY, {}) || {}) });
 
 const I = {
@@ -45,6 +46,8 @@ const I = {
   pick: '<svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>',
   publish: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   upload: '<svg viewBox="0 0 24 24"><path d="M12 16V4M6 9l6-6 6 6M5 20h14"/></svg>',
   inbox: '<svg viewBox="0 0 24 24"><path d="M3 13l2.6-7.2A2 2 0 0 1 7.5 4.5h9a2 2 0 0 1 1.9 1.3L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg>',
@@ -190,7 +193,25 @@ export function mountWayfinding(root, api) {
     let dot = more.querySelector('.adm-badge'); if (dot) dot.remove();
     if (n > 0) more.append(h('span', { class: 'adm-badge', text: n > 99 ? '99+' : String(n), 'aria-label': n + ' unread' }));
   }
-  function goGroup(g) { const G = api.groups.find(x => x[0] === g); if (!G) return; closeSheet(); setFocus(null); api.openPanel(api.lastSub(g) || G[3][0]); }
+  /* On a phone an area opens as a plain list of its tabs (two taps at most to any tab); an area of one tab opens it. */
+  function goGroup(g) { const G = api.groups.find(x => x[0] === g); if (!G) return; setFocus(null); if (G[3].length > 1 && phoneMq().matches) { openGroup(G); return; } closeSheet(); api.openPanel(api.lastSub(g) || G[3][0]); }
+  /* Phones: the row of tabs gives way to one button with the tab's name; it opens the list of the area's tabs. */
+  function drawTabPick() {
+    const sub = root.querySelector('#admSub'); if (!sub) return;
+    const old = sub.querySelector('.wf-tabpick'); if (old) old.remove();
+    const G = groupOf(A.panel); if (!G || G[3].length < 2) return;
+    const i = G[3].indexOf(A.panel);
+    sub.prepend(h('button', { type: 'button', class: 'wf-tabpick', 'aria-haspopup': 'dialog', title: 'Other tabs in ' + G[1], onclick: () => openGroup(G) },
+      h('b', { text: panelLabel(A.panel) }), h('small', { text: (i + 1) + ' of ' + G[3].length }), h('span', { class: 'wf-row-i', html: I.down })));
+  }
+  /* Phones: rare settings (Advanced) stay hidden until "Show all settings" is on; a line at the end of the tab says so. */
+  function drawAllHint() {
+    const all = phoneSettings().all; root.classList.toggle('wf-all', !!all);
+    const b = body(); if (!b) return; const old = b.querySelector('.wf-allhint'); if (old) old.remove();
+    if (all || !b.querySelector('details.adv:not([open]), details.adv-groups:not([open])')) return;
+    b.append(h('p', { class: 'wf-allhint' }, 'A few rare settings are hidden on the phone. ',
+      h('button', { type: 'button', class: 'linkish', text: 'Show all settings', onclick: () => { write(PHONE_KEY, { ...phoneSettings(), all: true }); drawAllHint(); } })));
+  }
 
   /* ---------- one editor at a time (phones) ---------- */
   const phoneFocus = () => phoneMq().matches && phoneSettings().focus;
@@ -352,13 +373,13 @@ export function mountWayfinding(root, api) {
     ]);
   }
   function openGroup(G) {
-    openSheet(G[1], [h('div', { class: 'wf-list' }, G[3].map(k => row(panelLabel(k), k === A.panel ? 'You are here' : '', () => { closeSheet(); setFocus(null); api.openPanel(k); }, I.chev, k === A.panel ? h('span', { class: 'wf-here' }) : null)))]);
+    openSheet(G[1], [h('div', { class: 'wf-list' }, G[3].map(k => row(panelLabel(k), (k === A.panel ? 'You are here · ' : '') + tabSay(k), () => { closeSheet(); setFocus(null); api.openPanel(k); }, I.chev, k === A.panel ? h('span', { class: 'wf-here' }) : null)))]);
   }
   function openMore() {
     const S = phoneSettings();
     const others = api.groups.filter(G => !MAIN_GROUPS.has(G[0]));
     const nm = api.newMenu ? api.newMenu() : null;
-    const toggle = (key, label, hint) => { const i = h('input', { type: 'checkbox', checked: S[key] ? true : null }); i.addEventListener('change', () => { write(PHONE_KEY, { ...phoneSettings(), [key]: i.checked }); if (key === 'focus' && !i.checked) setFocus(null); });
+    const toggle = (key, label, hint) => { const i = h('input', { type: 'checkbox', checked: S[key] ? true : null }); i.addEventListener('change', () => { write(PHONE_KEY, { ...phoneSettings(), [key]: i.checked }); if (key === 'focus' && !i.checked) setFocus(null); if (key === 'all') drawAllHint(); });
       return h('label', { class: 'wf-tog' }, i, h('span', {}, h('b', { text: label }), h('small', { text: hint }))); };
     openSheet('More', [
       h('div', { class: 'wf-list' }, others.map(G => row(G[1], G[3].map(panelLabel).join(' · '), () => openGroup(G), I.chev, G[0] === 'inbox' && api.badges && api.badges().unread ? h('span', { class: 'adm-badge', text: String(api.badges().unread) }) : null))),
@@ -367,10 +388,12 @@ export function mountWayfinding(root, api) {
         h('button', { class: 'btn', type: 'button', html: I.home + 'Quick mode and search', onclick: () => openStart() }),
         h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
         h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }),
+        root.querySelector('.vc-fab') ? h('button', { class: 'btn', type: 'button', html: I.mic + 'Voice commands', onclick: () => { closeSheet(); const f = root.querySelector('.vc-fab'); if (f) f.click(); } }) : null,
         h('button', { class: 'btn', type: 'button', text: api.modeLabel(), onclick: () => { api.toggleMode(); closeSheet(); } }),
         api.signOut ? h('button', { class: 'btn', type: 'button', text: 'Sign out', onclick: () => { closeSheet(); api.signOut(); } }) : null),
       h('section', { class: 'wf-sec' }, h('h3', { html: '<span>On this phone</span>' }),
         toggle('focus', 'One editor at a time', 'Opening an item shows only that item, full screen, until you tap Done.'),
+        toggle('all', 'Show all settings', 'Show the rare settings under Advanced too. Off keeps the phone simple.'),
         toggle('start', 'Open Quick mode first', 'When the studio opens on a phone, show search, your daily jobs, pinned and recent places.'))
     ]);
   }
@@ -422,7 +445,7 @@ export function mountWayfinding(root, api) {
   let opened = false;
   return {
     /** After a tab is drawn. */
-    panelChanged() { lastEl = null; if (focusCard) { clearHidden(); focusCard = null; root.classList.remove('wf-focus'); } drawCrumbs(); drawTabs(); countChanges(); },
+    panelChanged() { lastEl = null; if (focusCard) { clearHidden(); focusCard = null; root.classList.remove('wf-focus'); } drawCrumbs(); drawTabs(); drawTabPick(); drawAllHint(); countChanges(); },
     /** After a save, publish or any edit (the top bar redraws). */
     statusChanged() { drawStatus(); countChanges(); drawTabs(); },
     go, goPick, openStart, openChanges,
