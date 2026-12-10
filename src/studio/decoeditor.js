@@ -33,7 +33,7 @@ const sizeTxt=v=>v===""||v==null?"(same)":String(v);
 function itemLookFields(s,G,carousel,upd){
   if (carousel || !ICON_ITEMS.has(s.type)) return [];
   const out=[h("p",{class:"deco-h",text:"Icons"+(PICTURE_ITEMS.has(s.type)?" and pictures":"")+" on the items"}),
-    h("p",{class:"hint",text:"For every item in this section that has an icon"+(PICTURE_ITEMS.has(s.type)?" or a picture":"")+". Open an item to give it its own. Empty follows Global style."}),
+    h("p",{class:"hint",text:"For every item in this section that has an icon"+(PICTURE_ITEMS.has(s.type)?" or a picture":"")+". Open an item to give it its own. Empty follows Design."}),
     fieldsFor(s,[["itemIconSize","number","Item icon size (1 = as tall as the item's title, up to 8)",{optional:true,min:.2,step:.1,placeholder:"Global "+G.itemIconSize}],
       ["itemIconPhone","number","Item icon size on phones",{optional:true,min:.2,step:.1,placeholder:"Global "+sizeTxt(G.itemIconPhone),adv:true}]],()=>upd())];
   if (PICTURE_ITEMS.has(s.type)) out.push(fieldsFor(s,[["itemImagePos","select","Picture place",{options:globalOpt(OPT.itemImagePos,G.itemImagePos)}],
@@ -43,7 +43,7 @@ function itemLookFields(s,G,carousel,upd){
   return out;
 }
 /* Service lists and item titles: title size, text size, colours and icon place (site side: itemlook.js itemTextLook, extras.js itemTextVars). */
-const LIST_TYPES=new Set(["division","features","accordion","grid","catalog","chapters"]);
+const LIST_TYPES=new Set(["division","features","accordion","grid","catalog","chapters","services"]);
 const ITEM_POS=[["before","Before the title"],["after","After the title"],["above","Above the title"],["below","Below the title"]];
 /** Field specs for a section or modal (each empty value follows Global style). */
 function itemTextFields(G){
@@ -68,14 +68,14 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
     const L=s.logoBlock, C=s.ctaBlock;
     body.append(
       h("p",{class:"deco-h",text:"Icon by the title"}),
-      h("p",{class:"hint",text:carousel?"Shows by every slide's title. A slide can use its own icon (Slides → Icon by the title). Icons are added under Design → Icons. Empty size, position and colour follow Global style → Titles and title icons.":"Pick an icon to show before, after, above or below this section's title. Empty size, position and colour follow Global style → Titles and title icons. Cards, rows and items can have their own (open each one). Icons are added under Design → Icons."}),
+      h("p",{class:"hint",text:carousel?"Shows by every slide's title. A slide can use its own icon (Slides → Icon by the title). Icons are added under Design → Icons. Empty size, place and colour follow Design → Icons.":"Pick an icon to show before, after, above or below this section's title. Empty size, place and colour follow Design → Icons. Cards, rows and items can have their own (open each one). Icons are added under Design → Icons."}),
       fieldsFor(s,[["headIcon","icon","Icon",{wide:true}],["headIconPos","select","Position",{options:globalOpt(OPT.iconPos,G.iconPos)}],
         ["headIconSize","number","Size compared with the title (1 = as tall as the title, up to 8)",{optional:true,min:.2,step:.05,placeholder:"Global "+G.iconSize}],
         ["headIconColor","color","Colour (this "+(carousel?"carousel":"section")+"'s icons: title, items and flows)",{optional:true,placeholder:"Global",globalLabel:"Use global"}],
         ["headIconPhone","number","Size on phones (empty = same)",{optional:true,min:.2,step:.05,placeholder:G.iconPhone!==""&&G.iconPhone!=null?"Global "+G.iconPhone:"Same",adv:true}],["headIconAnim","select","Animation",{options:globalOpt(OPT.iconAnim,G.iconAnim),adv:true}]],()=>upd()),
       ...itemLookFields(s,G,carousel,upd),
       ...(!carousel&&LIST_TYPES.has(s.type)?[h("p",{class:"deco-h",text:"Service list: item titles and descriptions"}),
-        h("p",{class:"hint",text:"Make the item names bigger, the descriptions smaller, and give titles and icons their own colour. Empty follows Global style → Headings, icons and cards."}),
+        h("p",{class:"hint",text:"Make the item names bigger, the descriptions smaller, and give titles and icons their own colour. Empty follows Design → Text, Icons and Motion."}),
         fieldsFor(s,itemTextFields(G),()=>upd())]:[]),
       carousel?h("p",{class:"hint",text:"Hide a slide's eyebrow or paragraph on that slide (Slides → Hide the eyebrow, Hide the short paragraph)."}):h("p",{class:"deco-h",text:"Hide parts (they stay saved, so you can bring them back)"}),
       carousel?null:fieldsFor(s,[["hideSub","toggle","Hide the subtitle (eyebrow and small labels)"],["hideTitle","toggle","Hide the title"],["hideText","toggle","Hide the text (paragraph)"]],()=>upd()),
@@ -93,7 +93,7 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
       fieldsFor(s,carousel?[["headStyle","select","Title style",{options:globalOpt(OPT.headStyles,G.headStyle)}]]:
         [["headStyle","select","Heading style",{options:globalOpt(OPT.headStyles,G.headStyle)}],["headIn","select","Heading entrance",{options:[["","Global ("+(nameOf(OPT.headIn,G.headIn)||"site default")+")"],...OPT.headIn.filter(o=>o[0]!=="").concat([["keep","Site default (the block rises)"]])],adv:true}],
          ["cardHover","select","Card hover (cards, rows, items, chapters)",{options:globalOpt(OPT.cardHover,G.cardHover),adv:true}]],()=>upd()),
-      h("p",{class:"hint",text:"Global means Design → Global style → Headings, icons and cards."})
+      h("p",{class:"hint",text:"Global means Design → Text, Icons and Motion."})
     );
   };
   draw();
@@ -116,4 +116,4 @@ function decoGlobal(M){
     ["itemImagePhone","number","Linked item pictures: size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],
     ["itemImageShade","range","Linked item pictures: dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]]);
 }
-export { decoEditor, decoGlobal, decoSummary, itemTextFields };
+export { decoEditor, decoGlobal, decoSummary, itemTextFields, ITEM_POS };

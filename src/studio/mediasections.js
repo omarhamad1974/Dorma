@@ -97,7 +97,7 @@ export function servicesSection(cfg, sec) {
   const arrow = (a) => (isAct(a) ? h('span', { class: 'sv-go', html: ARROW_SVG }) : null);
   const groupHead = (g) => {
     const ic = icon(g.icon);
-    return h('div', { class: 'sv-gh' }, ic ? h('span', { class: 'sv-gic', html: ic }) : null,
+    return h('div', { class: 'sv-gh' }, ic ? h('span', { class: 'sv-gic', html: ic, style: svcColor(g) }) : null,
       h('div', { class: 'sv-gt' }, h('h3', { class: 'h3', text: g.title || '' }), g.text ? richText("p",{},g.text) : null));
   };
   const box = h('div', { class: 'sv sv-' + layout + ' n' + Math.min(groups.length, 4) });

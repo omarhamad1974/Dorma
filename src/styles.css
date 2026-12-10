@@ -1857,9 +1857,10 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
    extras.js itemTextVars adds .it-ts/.it-xs/.it-tc/.it-ic/.it-above with --it-ts, --it-xs, --it-tc, --it-ic only for what is set. */
 .it-ts .dv-t b{font-size:calc(clamp(1.05rem,1.6vw,1.3rem) * var(--it-ts))}
 .it-ts .ft-item h3{font-size:calc(clamp(1.02rem,1.4vw,1.2rem) * var(--it-ts))}
+.it-ts .sv-t b{font-size:calc(clamp(1rem,1.5vw,1.2rem) * var(--it-ts))}
 .it-ts :is(.acc-btn,.card,.cat-card) .h3,.m-services.it-ts .h3{font-size:calc(clamp(1.1rem,1.8vw,1.45rem) * var(--it-ts))}
-.it-xs :is(.dv-t small,.ft-item p,.acc-panel p,.card p,.cat-card p),.m-services.it-xs p{font-size:calc(.92rem * var(--it-xs))}
-.it-tc :is(.dv-t b,.ft-item h3,.acc-btn .h3,.card .h3,.cat-card .h3,.chapter .h2),.m-services.it-tc .h3{color:var(--it-tc)}
+.it-xs :is(.dv-t small,.sv-t small,.ft-item p,.acc-panel p,.card p,.cat-card p),.m-services.it-xs p{font-size:calc(.92rem * var(--it-xs))}
+.it-tc :is(.dv-t b,.sv-t b,.ft-item h3,.acc-btn .h3,.card .h3,.cat-card .h3,.chapter .h2),.m-services.it-tc .h3{color:var(--it-tc)}
 .it-ic .hi-ic{color:var(--hi-c,var(--it-ic))}
 .it-ic .ft-mark{color:var(--it-ic)}
 .it-above .ft-item{flex-direction:column;gap:10px}
@@ -1957,3 +1958,24 @@ html:not(.ar-follow) :is([dir=rtl],[dir=rtl] *) :is(.al-center,.al-end,.cta-al-c
 .smart-thumb :is(img,video){width:100%;height:100%;object-fit:cover;display:block}
 .mp-pv.auto{display:grid;place-items:center;border:1px dashed var(--accent);color:var(--accent);font-weight:600;letter-spacing:.06em}
 .mp-auto{display:flex;flex-direction:column;gap:6px}
+
+/* ---------- Studio › Design tabs (admin.js panelStyle … panelMotion): "N places use their own · Show", tab tiles, services ---------- */
+.adm .ov-hint{border:1px solid var(--accent-line,rgba(0,114,188,.35));border-radius:10px;background:var(--accent-soft,rgba(0,114,188,.08));padding:6px 10px;font-size:.86rem}
+.adm .ov-hint summary{cursor:pointer;list-style:none}
+.adm .ov-hint summary::-webkit-details-marker{display:none}
+.adm .ov-hint summary::before{content:"▸ ";opacity:.7}
+.adm .ov-hint[open] summary::before{content:"▾ "}
+.adm .ov-list{list-style:none;margin:8px 0 2px;padding:0;display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto}
+.adm .ov-list li{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.adm .ov-list li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .dz-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.adm .dz-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;padding:12px 14px;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer}
+.adm .dz-tile:hover,.adm .dz-tile:focus-visible{border-color:var(--accent)}
+.adm .dz-tile span{font-size:.84rem;opacity:.75}
+.adm .dz-svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.adm .dz-svc-row{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:10px}
+.adm .dz-svc-row .svc-sw{width:24px;height:24px;display:inline-grid;place-items:center}
+.adm .dz-svc-row .svc-sw svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5}
+.adm .dz-svc-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .dz-svc-row .field{grid-column:1/-1}
+.adm .dz-svc-row .field>label{display:none}

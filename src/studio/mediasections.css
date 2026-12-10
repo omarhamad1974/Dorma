@@ -66,7 +66,8 @@
 .sv-gh{display:flex;gap:14px;align-items:flex-start}
 .sv-gt{display:flex;flex-direction:column;gap:6px;min-width:0}
 .sv-gt p{margin:0;color:var(--muted);line-height:1.55}
-.sv-gic,.sv-ic{flex:none;display:inline-flex;color:var(--accent)}
+.sv-gic,.sv-ic{flex:none;display:inline-flex;color:var(--icon-c,var(--accent))}
+.it-ic :is(.sv-gic,.sv-ic){color:var(--it-ic)}
 .sv-gic svg{width:34px;height:34px}.sv-ic svg{width:22px;height:22px}
 .sv-go{display:inline-flex;margin-inline-start:auto;flex:none}
 .sv-go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;transition:transform .35s}

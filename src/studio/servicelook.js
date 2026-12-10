@@ -67,6 +67,8 @@ export function resolveLook(own, svc, wins) {
 /* Items in each section type: the list, where the icon goes, and where its click is. */
 const HEAD = ['headIcon', 'headIconColor'], PLAIN = ['icon', 'iconColor'];
 const ITEM_LISTS = { chapters: HEAD, grid: HEAD, accordion: HEAD, division: HEAD, marquee: PLAIN, bento: PLAIN };
+/** Item list section types → [icon key, colour key] on their items. */
+export const ITEM_ICON_KEYS = ITEM_LISTS;
 const actOf = (it) => (it && isObj(it.action) && it.action.target ? it.action : it && isObj(it.more) && isObj(it.more.action) ? it.more.action : null);
 
 function lookItem(it, keys, idx, S) {

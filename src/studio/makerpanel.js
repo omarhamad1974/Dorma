@@ -250,7 +250,7 @@ function panelVideo(body){
         choice(v,"anim","Scene change between slides",SLIDE_ANIMS,{onChange:refresh,hint:"For the whole video. A slide can have its own (open the slide's Effects and sticker)."}),
         choice(v,"motion","How pictures move",PIC_MOTIONS,{onChange:refresh}),
         choice(v,"textAnim","How words arrive",TEXT_ANIMS,{onChange:refresh}),
-        choice(v,"style","Colours",STYLE_LIST,{onChange:()=>redraw(),hint:v.style==="site"?"From Design › Colours and type.":""}),
+        choice(v,"style","Colours",STYLE_LIST,{onChange:()=>redraw(),hint:v.style==="site"?"From Design › Colours.":""}),
         v.style==="custom"?h("div",{class:"field wide"},colourRow(v.custom,refresh)):null,
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.overlays,onchange:e=>{ v.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlays on pictures")));
       left.append(card("2. Look",look),adWordsCard(lang));
@@ -552,7 +552,7 @@ function panelPostImages(body){
         h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{allowNone:true},()=>{ P.image=pic.image; save(); refresh(); drawLeft(); }),P.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ P.image=""; save(); drawLeft(); refresh(); }}):null))));
       /* look */
       left.append(card("4. Colours and logo",h("div",{class:"fields"},
-        choice(P,"style","Colours",STYLE_LIST,{onChange:()=>{ drawLeft(); refresh(); },hint:P.style==="site"?"From Design › Colours and type.":""}),
+        choice(P,"style","Colours",STYLE_LIST,{onChange:()=>{ drawLeft(); refresh(); },hint:P.style==="site"?"From Design › Colours.":""}),
         P.style==="custom"?h("div",{class:"field wide"},colourRow(P.custom,refresh)):null,
         choice(P,"logo","Logo",logoOptions(D),{onChange:refresh}),
         slider(P,"logoSize","Logo size",{min:.4,max:2.5,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),

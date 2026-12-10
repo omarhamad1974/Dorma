@@ -20,7 +20,7 @@ import { Store } from './store';
 import { SECTION_TYPES, OPT } from './data';
 import { isStylePage } from './styleguide';
 import { panelLevel, wordsOnly } from './roles';
-import { F, Admin, IC, toast, touch, openPanel, secTitle } from './admin';
+import { F, fieldsFor, Admin, IC, toast, touch, openPanel, secTitle } from './admin';
 import { editSlots, matchText, matchMedia as matchPicture, locatePick, moveWithin, insertAt } from './pagetools';
 import { openQuickAdd, shortName } from './quickadd';
 import { partLevels, startLevel, levelActs, levelIndex, itemDepth, removeLevel, duplicateLevel, addItemAfter, toggleHidden, gapIndex } from './previewparts';
@@ -28,6 +28,7 @@ import { hostList } from './pagetools';
 import { designSettings, sectionDesigns, flowDesigns, modalDesigns, restyle, restyleFlow, restyleModal, canMix } from './restyle';
 import { replaceInPlace } from './history';
 import { askConfirm } from './confirmdlg';
+import { iconSource, colourAllServices } from './iconsource';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -289,6 +290,54 @@ export function mountPageEdit(root, api) {
     return box;
   }
 
+  /** A tapped icon (or a flow button with an icon): its icon and colour right here, the setting that decides them,
+      and every other colour setting it covers ("Where this colour comes from"). */
+  function iconBox(at) {
+    const D = Store.draft, wrap = h('div', { class: 'pe-icon' });
+    const draw = () => {
+      wrap.textContent = '';
+      const src = iconSource(D, at), siteIcon = () => D.theme.iconColor || D.theme.accent, redraw = () => { dirty = true; setTimeout(drawList, 0); };
+      const list = h('ol', { class: 'pe-ic-layers' });
+      const drawList = () => {
+        const now = iconSource(D, at); list.textContent = ''; let seen = false;
+        now.layers.forEach((l) => {
+          const st = l.active ? 'Shows now' : seen ? 'Covered by the one above' : 'Not set';
+          if (l.active) seen = true;
+          list.append(h('li', { class: l.active ? 'on' : seen && !l.active ? 'under' : '' },
+            h('i', { class: 'pe-ic-sw', style: l.value ? 'background:' + l.value : '', 'aria-hidden': 'true' }),
+            h('span', { text: l.label }), h('small', { text: st })));
+        });
+      };
+      wrap.append(h('p', { class: 'pe-k', text: 'Icon and its colour' }));
+      if (src.kind === 'service') {
+        const name = P(src.page.title) || src.page.id;
+        wrap.append(h('p', { class: 'pe-note', text: 'This opens the service “' + name + '”. Its icon and colour are set once for the service, so they show the same everywhere it appears.' }),
+          fieldsFor(src.service, [['color', 'color', 'Colour of “' + name + '”', { optional: true, placeholder: 'Site icon colour', globalLabel: 'Use the site icon colour', fallback: siteIcon }]], redraw),
+          h('div', { class: 'pe-ic-acts' },
+            h('button', { type: 'button', class: 'btn sm', text: 'Give every service this colour', title: 'Every service gets the colour above (empty: every service uses the site icon colour)',
+              onclick: () => askConfirm({ msg: 'Give every service the colour ' + (src.service.color || 'of the site icons') + '? Each service can still be changed on its own later.', yesLabel: 'Use for all', noLabel: 'Keep',
+                yes: () => { beforeChange(); const n = colourAllServices(D, src.service.color); touch(); dirty = true; undoToast(n ? n + ' services changed.' : 'Every service already has this colour.'); draw(); } }) }),
+            h('button', { type: 'button', class: 'btn sm', text: 'All services', title: 'Content → Services', onclick: () => { close(true); openPanel('services'); } }),
+            h('button', { type: 'button', class: 'btn sm', text: 'Use its own icon here', title: 'This one place stops following the service',
+              onclick: () => { beforeChange(); src.obj.ownIcon = true; touch(); dirty = true; undoToast('This place keeps its own icon now.'); draw(); } })),
+          h('details', { class: 'pe-ic-pick' }, h('summary', {}, 'Change the icon of “' + name + '”'), fieldsFor(src.service, [['icon', 'icon', 'Icon', { wide: true }]], redraw)));
+      } else {
+        const what = src.kind === 'section' ? 'the icon by this title' : src.kind === 'flow' ? 'this flow button' : 'this item';
+        wrap.append(fieldsFor(src.obj, [[src.colorKey, 'color', 'Colour of ' + what, { optional: true, placeholder: 'Follows below', globalLabel: 'Follow the settings below', fallback: siteIcon }]], redraw),
+          h('details', { class: 'pe-ic-pick' }, h('summary', {}, 'Change the icon of ' + what), fieldsFor(src.obj, [[src.iconKey, 'icon', 'Icon', { wide: true }]], redraw)));
+        if (src.obj.ownIcon) wrap.append(h('div', { class: 'pe-ic-acts' }, h('button', { type: 'button', class: 'btn sm', text: 'Follow its service again',
+          onclick: () => { beforeChange(); delete src.obj.ownIcon; touch(); dirty = true; draw(); } })));
+        if (src.kind === 'item' && at.sec) wrap.append(fieldsFor(at.sec, [['itemIconColor', 'color', 'Every item icon in this section', { optional: true, placeholder: 'Global', globalLabel: 'Use global', fallback: siteIcon }]], redraw));
+      }
+      wrap.append(fieldsFor(D.theme, [['iconColor', 'color', 'Every icon on the site', { optional: true, placeholder: 'Accent', globalLabel: 'Use the accent colour', fallback: () => D.theme.accent, theme: true }]], () => { touch({ theme: true }); redraw(); }));
+      drawList();
+      wrap.append(h('details', { class: 'pe-ic-from' }, h('summary', {}, 'Where this colour comes from'),
+        h('p', { class: 'pe-tip', text: 'The first one that is set shows; the ones under it are covered. Light mode has its own icon colour (Design → Icons).' }), list));
+    };
+    draw();
+    return wrap;
+  }
+
   function render(d, loc, focus = null) {
     const D = Store.draft;
     let title = '', where = '', slots = [], structure = false, note = null, sec = null, kind = 'section';
@@ -322,13 +371,19 @@ export function mountPageEdit(root, api) {
     const designs = designsBox(loc);
 
     const main = h('div', { class: 'pe-main' });
-    if (hit) main.append(fieldBox(hit, { picked: true }));
+    if (d.part === 'icon' && loc.kind === 'section') {
+      const own = hit && hit.owners && hit.owners.length ? hit.owners[hit.owners.length - 1].item : null;
+      main.append(iconBox({ sec: loc.edit, item: own }));
+    } else if (loc.kind === 'flow' && loc.item && (loc.item.kind || 'button') !== 'svg' && (loc.item.icon || iconSource(D, { flowItem: loc.item, flow: loc.flow }).kind === 'service')) {
+      main.append(iconBox({ flowItem: loc.item, flow: loc.flow }));
+    }
+    if (hit) main.append(fieldBox(hit, { picked: d.part !== 'icon' }));
     else main.append(h('p', { class: 'pe-miss', text: d.part === 'section' ? 'You tapped the section itself. Its words and pictures are below.' : d.part === 'image' ? 'This picture is set somewhere else (the section\'s look or the Library). Its other pictures and words are below.' : 'This text comes from somewhere else (a flow, a label or a global setting), or it was changed by the site. The section\'s words are below.' }));
 
     const head = h('div', { class: 'pe-head' },
       h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: title }), h('small', { text: where })),
       h('button', { type: 'button', class: 'pe-x', title: 'Close (Esc). Stops Edit on page', 'aria-label': 'Close', html: X, onclick: () => close() }));
-    const body = h('div', { class: 'pe-body' }, designs, note, main, slots.length ? allBoxes(slots, !hit) : null,
+    const body = h('div', { class: 'pe-body' }, d.part === 'icon' ? null : designs, note, main, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
       h('p', { class: 'pe-tip', text: phone() ? 'Tap something else in the preview to change it.' : 'Tap something else in the preview to change it. The preview updates as you type.' }));
 
     const foot = h('div', { class: 'pe-foot' });

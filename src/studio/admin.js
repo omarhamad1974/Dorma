@@ -1,5 +1,5 @@
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
-import { libraryUrl, mediaUrl, flowBlock, hexOk, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
+import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
 import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, route, scheduleSave, signIn, signOut, signedInEmail, cantPublish, requestApproval } from './store';
 import { panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
@@ -7,8 +7,10 @@ import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
 import { IMPORTERS, buildIcons } from './mdimport';
 import { ITEM_ICON, A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
-import { decoEditor, decoGlobal, itemTextFields } from './decoeditor';
-import { countTextOwn } from './textlook';
+import { decoEditor, itemTextFields, ITEM_POS } from './decoeditor';
+import { overridePlaces } from './overrides';
+import { servicePages, serviceLookSettings } from './servicelook';
+import { colourAllServices } from './iconsource';
 import { DECO_DEFAULTS } from './extras';
 import Sortable from 'sortablejs';
 import { armedSortable } from './dragarm.js';
@@ -111,9 +113,9 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Global style"],["site","Site and titles"],["bottomBar","Phone bottom menu"],["theme","Colours and type"],["logo","Logo"],["motion","Animation"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["mockups","Product mockups"],["icons","Icons"],["blockLib","Blocks"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["categories","Categories"],["services","Services"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["glossary","AI glossary"],["langcheck","Language check"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Request settings"],["shop","Shop"],["socialQuick","One click"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["deliver","Client hosting"],["sites","Sites and kits"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
+const PANELS=[["style","Styles"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons and flows"],["pictures","Pictures"],["layout","Spacing and layout"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site and titles"],["bottomBar","Phone bottom menu"],["logo","Logo"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Blocks"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["categories","Categories"],["services","Services"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["glossary","AI glossary"],["langcheck","Language check"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Request settings"],["shop","Shop"],["socialQuick","One click"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["deliver","Client hosting"],["sites","Sites and kits"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Content","pages",["pages","carousels","blog","shop","categories","services","import","langcheck","ai","glossary","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals","rfq","rfqSet"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","logo","motion","site","bottomBar"]],["blocks","Blocks, flows and modals","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock","mockups"]],["social","Social","social",["socialQuick","social","socialCal","socialTemplates","socialVideo","socialImage","socialCarousel","socialAds","socialSaved","socialSet"]],["care","Site care","care",["health","sites","seo","deliver","backups"]]];
+const GROUPS=[["content","Content","pages",["pages","carousels","blog","shop","categories","services","import","langcheck","ai","glossary","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals","rfq","rfqSet"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","text","iconLook","buttons","pictures","layout","headerMenu","motion","logo","site","bottomBar"]],["blocks","Blocks, flows and modals","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock","mockups"]],["social","Social","social",["socialQuick","social","socialCal","socialTemplates","socialVideo","socialImage","socialCarousel","socialAds","socialSaved","socialSet"]],["care","Site care","care",["health","sites","seo","deliver","backups"]]];
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site outline"],["connections","Connections"]); GROUPS.unshift(["outline","Outline","outline",["outline","connections"]]); IC.outline=OIC.outline;
 PANELS.push(["team","People"],["roles","Roles"],["changelog","Change log"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
@@ -281,7 +283,7 @@ function openPanel(k){
   else if (wo) body.append(h("p",{class:"role-note",html:IC.pages+"<span>You can change the words and pictures here. Adding, removing, moving or restyling sections is for the owner.</span>"}));
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
   if (G[0]==="design"&&LOOK_TABS.includes(k)) body.append(lookCard());
-  ({style:panelStyle,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,services:panelServices,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
+  ({style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,services:panelServices,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.
@@ -315,7 +317,7 @@ const swatchTitle=s=>[s.name||"My colour",s.note,s.hex].filter(Boolean).join(" �
 /** Under a colour box: the saved colour in use, with its description ("Dorma blue · buttons and links"). */
 function drawNamed(el,hex){ el.textContent=""; const v=String(hex||"").toLowerCase(); if (!hexOk(v)) return;
   const s=((Store.draft&&Store.draft.theme.swatches)||[]).find(x=>String(x.hex||"").toLowerCase()===v&&(x.name||x.note)); if (!s) return;
-  el.append(h("i",{style:"background:"+v}),h("b",{text:s.name||"My colour"}),s.note?h("span",{text:" · "+s.note}):null); }
+  el.append(h("i",{style:"background:"+v}),h("b",{text:s.name||"My colour"})); if (s.note) el.append(h("span",{text:" · "+s.note})); }
 function F(obj,key,kind,label,opts={},onChange=()=>{}){
   if (Admin.wordsOnly&&!opts.lang&&!WORD_KEYS.has(key)&&!MEDIA_KINDS.has(kind)) return h("div",{class:"field",hidden:true});
   if (!opts.lang && bilingual(obj,key,kind)) return biField(obj,key,kind,label,opts,onChange);
@@ -500,7 +502,7 @@ function biField(obj,key,kind,label,opts,onChange){
 }
 /* Fields marked {adv:true} go into a closed "Advanced" box at the end of the group (Main and Advanced; the toolbar switch opens them all). */
 function fieldsFor(obj,schema,onChange){ const g=h("div",{class:"fields"}), adv=[];
-  schema.forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); if (o&&o.rename) el.dataset.rename="1"; if (o&&o.adv) adv.push([el,l]); else g.append(el); });
+  schema.filter(Boolean).forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); if (o&&o.rename) el.dataset.rename="1"; if (o&&o.adv) adv.push([el,l]); else g.append(el); });
   if (adv.length) g.append(advBox(adv.map(a=>a[1]),h("div",{class:"fields"},...adv.map(a=>a[0]))));
   return g; }
 /** A closed box of advanced settings (labels: the setting names shown in its summary). */
@@ -968,16 +970,245 @@ function panelTheme(body){
   const prev=h("div",{class:"preview-box"}); const drawPrev=()=>{ prev.textContent=""; const d=h("div",{class:"txt",style:"gap:14px"},h("p",{class:"eyebrow",html:"<b>01</b> Preview"}),h("h3",{class:"display",style:"font-size:clamp(2rem,4vw,3.4rem)",text:"See further than the map"}),h("p",{class:"lede",text:"Body text in the chosen font and muted colour."}));
     const fl=renderFlow(Store.draft,(Store.draft.flows[0]||{}).id); if (fl){ fl.setActive(0,{fill:true}); d.append(fl.el); } d.append(h("button",{class:"more",type:"button",html:"More"+ARROW_SVG})); prev.append(d,h("span",{class:"lbl-a",text:"Live preview"})); };
   Admin.refresh=drawPrev; drawPrev();
-  body.append(card("Palettes",sw,savePal),
-    card(h("span",{class:"grow"},"My colours"),importLink("colours","Import colours"),h("p",{class:"adm-intro",style:"margin:0",text:"Your own named colours. They show next to every colour picker in the studio (colours, overlays, everywhere), so one click applies them. Write what each one is for: the colour panel shows the name and description, and every colour box says which saved colour it uses."}),myBox),
+  styleDefaults(Store.draft);
+  body.append(h("p",{class:"adm-intro",text:"Every colour of the site, dark and light mode. A thing's own colours sit with it: icons under Icons, buttons under Buttons and flows, the header under Header and menu, picture filters under Pictures."}),
     card("Preview",prev),
-    card("Background colours",fieldsFor(T,[["ink","color","Background"],["panel","color","Panels"],["lineOpacity","range","Line strength",{min:.04,max:.4,step:.01,theme:true}]])),
-    card("Type",h("p",{class:"adm-intro",style:"margin:0",text:"Fonts for the whole site. Sizes and colours of headings, subtitles and text, and the icon colour, are in Global style → Text and icons. Any page, section or modal can use its own."}),
-      fieldsFor(T,[["display","select","Titles and headings font",{options:OPT.fonts,theme:true}],["body","select","Body font",{options:OPT.fonts,theme:true}],["mono","select","Labels font",{options:OPT.monos,theme:true}],["radius","range","Corner radius",{min:0,max:16,step:1,theme:true,adv:true}]]),
-      fieldsFor(T.type=T.type||{},[["arabic","select","Arabic text font",{options:OPT.arabicFonts,theme:true}],["hand","select","Handwriting (animated notes)",{options:OPT.handFonts,theme:true,adv:true}],["handAr","select","Arabic handwriting (animated notes)",{options:OPT.handArFonts,theme:true,adv:true}]]),
-      h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.theme+"Sizes and colours: Global style → Text and icons",onclick:()=>openPanel("style")})),
-    goStyle("Text and icon colours and sizes, accent, header colours, the image filter and the defaults for every flow and slide are in Global style."));
+    card("Palettes",sw,savePal),
+    card(h("span",{class:"grow"},"My colours"),importLink("colours","Import colours"),h("p",{class:"adm-intro",style:"margin:0",text:"Your own named colours. They show next to every colour picker in the studio (colours, overlays, everywhere), so one click applies them. Write what each one is for: the colour panel shows the name and description, and every colour box says which saved colour it uses."}),myBox),
+    ...coloursCards(Store.draft));
 }
+/* ================= DESIGN: one tab per topic =================
+   Styles (preview, saved styles) · Colours · Text · Icons · Buttons and flows · Pictures · Spacing and layout ·
+   Header and menu · Motion. Every global look setting lives in exactly one of these tabs. Under a setting that
+   pages, sections, modals, flows, carousels, services or Library items can override, "Overridden in N places · Show"
+   lists those places with Go there (overrides.js). The data keys are the same as before (theme.*, motion.*). */
+function styleDefaults(D){
+  const T=D.theme, M=D.motion;
+  T.sections={pad:1,width:1320,bg:"",bgAlpha:0,titleSize:1,subSize:1,...(T.sections||{})}; T.sections.bgfx={...FX_DEFAULTS,...(T.sections.bgfx||{})};
+  M.imageFx={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",...(M.imageFx||{})}; M.sectionFx={in:"none",out:"none",duration:1,...(M.sectionFx||{})}; if (!M.modalClose) M.modalClose="auto";
+  D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",...(T.light||{})};
+  T.modals={width:980,bg:"",bgAlpha:.88,corners:true,scan:true,blur:4,dim:.3,titleSize:1,...(T.modals||{})};
+  T.header={bg:"#040915",bgAlpha:0,text:"",link:"",accent:"",...(T.header||{})}; T.flow={...(T.flow||{})}; T.slide={...(T.slide||{})}; T.type=T.type||{};
+  M.flow={mode:"items",preset:"rise",duration:.8,stagger:.06,delay:0,...(M.flow||{})}; M.slideTiming={...(M.slideTiming||{})}; D.styles=Array.isArray(D.styles)?D.styles:[];
+  M.deco={...DECO_DEFAULTS,...(M.deco||{})}; if (T.captions!=="hide") T.captions="show";
+}
+/** "Overridden in N places · Show": the places that use their own value instead of the setting above it. */
+function ovHint(kind,{what="their own"}={}){
+  const list=overridePlaces(Store.draft,kind); if (!list.length) return null;
+  const n=list.length, ul=h("ul",{class:"ov-list"});
+  list.slice(0,80).forEach(x=>ul.append(h("li",{},h("span",{text:x.label}),h("button",{class:"btn sm",type:"button",text:"Go there",onclick:()=>goToSlot({panel:x.panel,sel:x.sel,section:x.section})}))));
+  return h("details",{class:"ov-hint"},h("summary",{},h("b",{text:n+(n===1?" place uses ":" places use ")+what}),h("span",{text:" instead · Show"})),ul);
+}
+/** A short line pointing to another Design tab. */
+const seeTab=(text,key,label)=>h("p",{class:"hint",style:"margin:0"},text+" ",h("button",{type:"button",class:"linkish",text:label,onclick:()=>openPanel(key)}),".");
+const col=(o,k,label,fb,more={})=>F(o,k,"color",label,{optional:true,globalLabel:"Use designed",placeholder:"Designed",fallback:fb,...more});
+const rngT=(o,k,label,min,max)=>F(o,k,"range",label,{min,max,step:.05,theme:true});
+const selT=(o,k,label,options)=>F(o,k,"select",label,{options,theme:true});
+const sub=t=>h("p",{class:"deco-h",style:"margin:6px 0 0",text:t});
+
+/* ---------- Styles: preview and saved styles ---------- */
+function panelStyle(body){
+  const D=Store.draft; styleDefaults(D);
+  const pv=stylePreview(D); Admin.refresh=pv.draw;
+  const list=h("div",{class:"styles-list"});
+  const drawList=()=>{ list.textContent="";
+    if (!D.styles.length) list.append(h("p",{class:"hint",style:"margin:0",text:"No saved styles yet."}));
+    D.styles.forEach((st,i)=>{ const t=st.theme||{}, chips=[t.ink,t.panel,t.accent,t.fg,t.heading,(t.header||{}).bg,(t.imageOverlay||{}).c1].filter(hexOk);
+      const nm=h("input",{type:"text",value:st.name||"","aria-label":"Style name"}); nm.addEventListener("input",()=>{ st.name=nm.value; scheduleSave(); });
+      const row=h("div",{class:"style-row"},h("span",{class:"chips","aria-hidden":"true"},...chips.map(c=>h("i",{style:"background:"+c}))),nm,
+        h("small",{class:"mono",text:st.savedAt?fmtDate(st.savedAt.slice(0,10)):"Starter"}),
+        h("button",{class:"btn sm primary",type:"button",text:"Apply",onclick:()=>confirmInline(row,"Apply \""+(st.name||"this style")+"\"? It replaces the global style. Flows and slides set to Custom keep their own look.",()=>{ applyStyle(D,st); touch({theme:true}); openPanel("style"); toast("Style applied. Publish to show it to visitors."); },"Apply")}),
+        h("button",{class:"btn sm",type:"button",text:"Update",title:"Save the current global style into this one",onclick:()=>confirmInline(row,"Overwrite \""+(st.name||"this style")+"\" with the current global style?",()=>{ Object.assign(st,snapshotStyle(D,st.name),{id:st.id}); scheduleSave(); drawList(); toast("Style updated."); },"Overwrite")}),
+        h("button",{class:"x",type:"button","aria-label":"Delete style "+(st.name||""),title:"Delete",html:IC.x,onclick:()=>confirmInline(row,"Delete this saved style?",()=>{ D.styles.splice(i,1); scheduleSave(); drawList(); },"Delete")}));
+      list.append(row); }); };
+  drawList();
+  const nmNew=h("input",{type:"text",placeholder:"Style name, e.g. Dorma night","aria-label":"Name for the new style",style:"max-width:260px"});
+  const saveRow=h("div",{class:"style-save",style:"display:flex;gap:8px;flex-wrap:wrap"},nmNew,h("button",{class:"btn sm",type:"button",html:IC.plus+"Save current style",onclick:()=>{
+    D.styles.push(snapshotStyle(D,nmNew.value.trim()||"My style "+(D.styles.length+1))); nmNew.value=""; scheduleSave(); drawList(); toast("Style saved."); }}));
+  const go=(k,l,t)=>h("button",{class:"dz-tile",type:"button",onclick:()=>openPanel(k)},h("b",{text:l}),h("span",{text:t}));
+  body.append(
+    h("p",{class:"adm-intro",text:"The look of the whole site, one topic per tab. Every page, section, flow, carousel and modal follows these settings unless it uses its own; each tab says where that happens."}),
+    card("Where to find each setting",h("div",{class:"dz-tiles"},
+      go("theme","Colours","Page, panels, accent, text, carousels, light mode"),go("text","Text","Fonts, title and text sizes, Arabic titles"),
+      go("iconLook","Icons","One colour for every icon, services, sizes"),go("buttons","Buttons and flows","Glow and flow button colours"),
+      go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, modals, corners, background effect"),
+      go("headerMenu","Header and menu","Header colours and the menu"),go("motion","Motion","Every animation and timing"))),
+    card("Preview",pv.el),
+    card("Saved styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion). Applying one never changes items set to Custom."}),list,saveRow));
+}
+
+/* ---------- Colours ---------- */
+function coloursCards(D){
+  const T=D.theme, ty=T.type;
+  return [
+    card("Page and accent",h("p",{class:"adm-intro",style:"margin:0",text:"The colours everything else starts from (dark mode). Icons, buttons, the header and picture filters have their own tabs."}),
+      fieldsFor(T,[["ink","color","Page background"],["panel","color","Panels and cards"],["accent","color","Accent (buttons, glow, highlights)"],["fg","color","Base text (menus, buttons, labels)"],
+        ["lineOpacity","range","Line strength",{min:.04,max:.4,step:.01,theme:true,adv:true}],["mutedOpacity","range","Secondary text strength",{min:.3,max:1,step:.01,theme:true,adv:true}]],()=>touch({theme:true}))),
+    card("Text colours",h("p",{class:"adm-intro",style:"margin:0",text:"Headings, the small line above titles and paragraph text. Empty keeps the designed look."}),
+      h("div",{class:"fields"},
+        F(T,"heading","color","Headings (also cards and modals)",{optional:true,globalLabel:"Same as text",placeholder:"Text",fallback:()=>T.fg}),
+        col(ty,"subColor","Subtitles (the small line above titles)",()=>T.fg),col(ty,"textColor","Paragraph text",()=>T.fg)),
+      ovHint("textLook",{what:"their own text colours or sizes"})),
+    card("Carousels and heroes",h("p",{class:"adm-intro",style:"margin:0",text:"Text on carousel and hero pictures. Empty follows the colours above."}),
+      fieldsFor(T.slide,[["title","color","Titles",{optional:true,placeholder:"Headings",globalLabel:"Same as section titles",fallback:()=>hexOk(T.heading)?T.heading:T.fg}],
+        ["text","color","Paragraph and eyebrow",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
+        ["accent","color","Accent (flow and glow)",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.accent}]],()=>touch({theme:true})),
+      ovHint("slides",{what:"their own carousel colours"})),
+    card("Light and dark mode",h("p",{class:"adm-intro",style:"margin:0",text:"Everything above is the dark mode. Visitors can switch with the sun and moon button in the header. Heroes and carousels stay dark in light mode because their text sits on pictures."}),
+      fieldsFor(D.colorMode,[["default","select","Visitors start in",{options:OPT.colorModes}],["toggle","toggle","Show the switch in the header"]]),
+      sub("Light mode colours"),
+      fieldsFor(T.light,[["ink","color","Page background"],["panel","color","Panels and modals"],["fg","color","Text"],["accent","color","Accent (buttons, glow, highlights)"],["heading","color","Headings",{optional:true,placeholder:"Text",globalLabel:"Same as text",fallback:()=>T.light.fg,adv:true}],
+        ["sub","color","Subtitles",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}],["text","color","Paragraph text",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}]],()=>touch({theme:true})),
+      seeTab("The icon colour in light mode is under","iconLook","Icons"),
+      h("p",{class:"hint",style:"margin:0"},h("button",{type:"button",class:"linkish",text:"Preview the site in light mode",onclick:()=>{ try { localStorage.setItem("dorma.siteMode","light"); } catch(e){ /* storage blocked */ } previewDraft(); }}),"."))];
+}
+
+/* ---------- Text ---------- */
+function panelText(body){
+  const D=Store.draft; styleDefaults(D); const T=D.theme, ty=T.type, G=D.motion.deco;
+  const fonts=lbl=>[["",lbl],...OPT.fonts];
+  body.append(h("p",{class:"adm-intro",text:"Fonts and sizes for every word on the site. Colours of text are under Colours. Any page (Pages → Text and icons on this page), modal (Modals → Look) or section (More options → Look) can use its own."}),
+    card("Fonts",fieldsFor(T,[["display","select","Titles and headings font",{options:OPT.fonts,theme:true}],["body","select","Body font",{options:OPT.fonts,theme:true}],["mono","select","Labels font",{options:OPT.monos,theme:true}]]),
+      fieldsFor(ty,[["arabic","select","Arabic text font",{options:OPT.arabicFonts,theme:true}],["labelFont","select","Subtitles and labels font",{options:[["","Same as labels font"],...OPT.fonts,...OPT.monos],theme:true,adv:true}],
+        ["subFont","select","Short paragraphs font",{options:[["","Same as body"],...OPT.fonts],theme:true,adv:true}],["hand","select","Handwriting (animated notes)",{options:OPT.handFonts,theme:true,adv:true}],["handAr","select","Arabic handwriting (animated notes)",{options:OPT.handArFonts,theme:true,adv:true}]])),
+    card("Titles",
+      sub("Carousel and hero titles"),
+      h("div",{class:"fields"},selT(ty,"titleFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),rngT(ty,"titleSize","Size (1 = as designed)",.5,1.6),selT(ty,"titleWeight","Weight",[["","Same as section titles"],...OPT.weights])),
+      sub("Section titles"),
+      h("div",{class:"fields"},selT(ty,"headingFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),rngT(ty,"headingSize","Size (1 = as designed)",.5,1.6),selT(ty,"headingWeight","Weight (also cards and modals)",OPT.weights),
+        F(T.modals,"titleSize","range","Pop-up (modal) title size",{min:.5,max:1.6,step:.05,theme:true})),
+      fieldsFor(G,[["headStyle","select","Heading decoration",{options:OPT.headStyles}]],()=>touch({theme:true})),
+      sub("Arabic titles"),
+      h("div",{class:"fields"},selT(ty,"arTitles","Where Arabic titles start",[["","Always on the right"],["follow","Follow the section"]])),
+      ovHint("slides",{what:"their own carousel titles"})),
+    card("Text sizes",h("div",{class:"fields"},rngT(ty,"subSize","Short paragraphs under titles",.7,1.6),rngT(ty,"bodySize","Body text",.7,1.5),rngT(ty,"labelSize","Subtitles and labels",.7,1.6)),
+      ovHint("textLook",{what:"their own text sizes or colours"})),
+    card("Items in lists",h("p",{class:"adm-intro",style:"margin:0",text:"Service lists, linked items, cards, rows and accordions: the size and colour of each item's title and description."}),
+      fieldsFor(G,[["itemTitleSize","number","Item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],
+        ["itemTextSize","number","Item description size (1 = usual; empty = usual)",{optional:true,min:.4,step:.05,placeholder:"1"}],
+        ["itemTitleColor","color","Item title colour",{optional:true,placeholder:"Site default",globalLabel:"Site default"}]],()=>touch({theme:true})),
+      ovHint("decoLook",{what:"their own heading, icon or list look"})));
+}
+
+/* ---------- Icons ---------- */
+function panelIconLook(body){
+  const D=Store.draft; styleDefaults(D); const T=D.theme, G=D.motion.deco;
+  if (!D.site.serviceLook||typeof D.site.serviceLook!=="object") D.site.serviceLook=serviceLookSettings(D);
+  const site=()=>hexOk(T.iconColor)?T.iconColor:T.accent;
+  /* services: one colour each, here and in Content → Services */
+  const svc=h("div",{class:"dz-svc"});
+  const drawSvc=()=>{ svc.textContent=""; const mine=servicePages(D);
+    if (!mine.length){ svc.append(h("p",{class:"hint",style:"margin:0"},"No services yet. ",h("button",{type:"button",class:"linkish",text:"Content → Services",onclick:()=>openPanel("services")})," finds them for you.")); return; }
+    mine.forEach(p=>{ const sw=h("span",{class:"svc-sw","aria-hidden":"true",html:p.service.icon?iconSvg(D,p.service.icon):""}); sw.style.color=p.service.color||site();
+      svc.append(h("div",{class:"dz-svc-row"},sw,h("b",{text:plain(p.title)||p.id}),
+        F(p.service,"color","color","Colour",{optional:true,placeholder:"Site icon colour",globalLabel:"Use site icon colour",fallback:site},()=>{ sw.style.color=p.service.color||site(); }))); }); };
+  drawSvc();
+  const allSame=h("button",{class:"btn sm",type:"button",text:"Give every service the site icon colour",title:"Clears each service's own colour, so every service follows Every icon above",onclick:()=>askConfirm({msg:"Clear the colour of every service, so they all use the site icon colour? You can give one its own colour again later.",yesLabel:"Clear colours",noLabel:"Keep",
+    yes:()=>{ const n=colourAllServices(D,""); touch(); drawSvc(); toast(n?n+" services follow the site icon colour now.":"Every service already follows it."); }})});
+  body.append(h("p",{class:"adm-intro",text:"Every icon setting in one place. Tip: in Live preview, Edit on page, tap any icon to change its colour right there and see where its colour comes from."}),
+    card("Colour",h("p",{class:"adm-intro",style:"margin:0",text:"One colour for every icon: titles, cards, rows, services and flow buttons. Change it here and every icon follows, except the places listed under it."}),
+      h("div",{class:"fields"},
+        F(T,"iconColor","color","Every icon (dark mode)",{optional:true,globalLabel:"Use accent",placeholder:"Accent",fallback:()=>T.accent}),
+        F(T.light,"icon","color","Every icon (light mode)",{optional:true,placeholder:"Accent",globalLabel:"Use accent",fallback:()=>T.light.accent})),
+      ovHint("iconColour",{what:"their own icon colour"}),
+      advBox(["Only icons by titles","Only icons on list items","Only icons on flow buttons"],h("div",{class:"fields"},
+        F(G,"iconColor","color","Only icons by titles",{optional:true,placeholder:"Every icon",globalLabel:"Same as every icon",fallback:site}),
+        F(G,"itemIconColor","color","Only icons on list items (cards, rows, services)",{optional:true,placeholder:"Every icon",globalLabel:"Same as every icon",fallback:site}),
+        F(T.flow,"icon","color","Only icons on flow buttons",{optional:true,placeholder:"Every icon",globalLabel:"Same as every icon",fallback:site})))),
+    card(h("span",{class:"grow"},"Your services"),h("p",{class:"adm-intro",style:"margin:0",text:"Each service keeps one icon and one colour everywhere it shows, and its colour comes before every setting above. Empty follows Every icon. Change icons under Content → Services."}),
+      svc,h("div",{class:"row-tools"},allSame,h("button",{class:"btn sm",type:"button",text:"Open Content → Services",onclick:()=>openPanel("services")}))),
+    card("Size, place and movement",
+      sub("Icon by a title (sections and carousel slides)"),
+      fieldsFor(G,[["iconSize","range","Size compared with the title (1 = as tall as the title)",{min:.3,max:4,step:.05}],["iconPos","select","Place",{options:OPT.iconPos}],["iconPhone","number","Size on phones (empty = same)",{optional:true,min:.2,step:.05,placeholder:"Same",adv:true}]],()=>touch({theme:true})),
+      sub("Icons on cards, rows and linked items"),
+      fieldsFor(G,[["itemIconSize","range","Size (1 = as tall as the item's title)",{min:.3,max:8,step:.05}],["itemIconPos","select","Place",{options:[["","As set on each item (before the title)"],...ITEM_POS],preview:false}],
+        ["itemIconPhone","number","Size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same",adv:true}]],()=>touch({theme:true})),
+      sub("Movement"),
+      fieldsFor(G,[["iconAnim","select","Icon animation",{options:OPT.iconAnim}]],()=>touch({theme:true})),
+      ovHint("decoLook",{what:"their own icon size, place or animation"})),
+    card("Icon library",h("p",{class:"hint",style:"margin:0"},"Upload your own SVG icons or pick free ones under ",h("button",{type:"button",class:"linkish",text:"Blocks, flows and modals → Icon library",onclick:()=>openPanel("icons")}),".")));
+}
+
+/* ---------- Buttons and flows ---------- */
+function panelButtons(body){
+  const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion, cnt=styleCounts(D);
+  body.append(h("p",{class:"adm-intro",text:"The look of buttons and flow buttons. Their animation is under Motion; icon colours are under Icons."}),
+    card("Buttons",fieldsFor(M,[["buttonGlow","range","Button glow (0 = off)",{min:0,max:1,step:.05,theme:true}]]),seeTab("Buttons use the accent colour from","theme","Colours")),
+    card("Flow buttons",h("p",{class:"adm-intro",style:"margin:0",text:cnt.flows?`${cnt.flows} of ${D.flows.length} flows use their own colours or animation (set under Flows).`:`All ${D.flows.length} flows follow these colours.`}),
+      flowColorFields(T.flow,()=>touch({theme:true}),{global:true,noIcon:true}),
+      ovHint("flowColours",{what:"their own flow colours"}),
+      cnt.flows?resetFlows():null));
+}
+const resetFlows=()=>h("button",{class:"btn sm",type:"button",text:"Make every flow use the global style",onclick:e=>confirmInline(e.currentTarget,"Switch them all to Use global? Their custom values are kept, so you can switch one back.",()=>{ const n=resetOverrides(Store.draft,{flows:true,slides:false}); touch({theme:true}); openPanel(Admin.panel); toast(n?n+" switched to the global style.":"Everything already follows the global style."); },"Switch")});
+const resetSlides=()=>h("button",{class:"btn sm",type:"button",text:"Make every carousel and slide use the global style",onclick:e=>confirmInline(e.currentTarget,"Switch them all to Use global? Their custom values are kept, so you can switch one back.",()=>{ const n=resetOverrides(Store.draft,{flows:false,slides:true}); touch({theme:true}); openPanel(Admin.panel); toast(n?n+" switched to the global style.":"Everything already follows the global style."); },"Switch")});
+
+/* ---------- Pictures ---------- */
+function panelPictures(body){
+  const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion, G=M.deco;
+  body.append(h("p",{class:"adm-intro",text:"Everything about pictures and videos: the colour filter, captions, how pictures appear and the pictures on linked items."}),
+    card("Image filter",h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over every image and video. Any Library item, carousel or slide can turn it off or use its own."}),
+      overlayEditor(T,"imageOverlay",{preview:true}),
+      fieldsFor(T,[["overlayIntensity","range","Filter strength on every image (0 = off)",{min:0,max:1.5,step:.05,theme:true}],["overlay","range","Dark shade on heroes",{min:0,max:1.4,step:.01,theme:true,adv:true}],["imageBrightness","range","Image brightness",{min:.3,max:1.1,step:.01,theme:true,adv:true}],["grain","toggle","Film grain on heroes",{theme:true,adv:true}]])),
+    card("Carousel filter",h("p",{class:"adm-intro",style:"margin:0",text:"The filter on the home carousel and any other carousel."}),carouselFilterFields(),ovHint("slides",{what:"their own carousel filter or colours"}),styleCounts(D).slides?resetSlides():null),
+    card("Captions",h("p",{class:"adm-intro",style:"margin:0",text:"The short line under a picture or video (chapters, banners, Photo only, Image and text, photo grids, the enlarged photo, modals and blog posts). Hiding keeps the words saved."}),
+      fieldsFor(T,[["captions","select","Captions with pictures and videos",{options:[["show","Show"],["hide","Hide"]],theme:true}]],()=>touch({theme:true})),ovHint("captions",{what:"their own caption choice"})),
+    card("Masks, reveals and hover",h("p",{class:"adm-intro",style:"margin:0",text:"Every picture in sections and modals (not the full-screen hero backgrounds). Reveal plays once as the picture scrolls in; the shape stays on as a mask."}),
+      imageFxEditor(M.imageFx,{global:true}),ovHint("imageFx",{what:"their own picture effects"})),
+    card("Pictures on linked items",fieldsFor(G,[["itemImagePos","select","Place",{options:OPT.itemImagePos}],["itemImageSize","number","Size in px (width; behind the item: its height)",{min:40,step:10}],
+      ["itemImagePhone","number","Size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],["itemImageShade","range","Dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]],()=>touch({theme:true}))));
+}
+
+/* ---------- Spacing and layout ---------- */
+function panelLayout(body){
+  const D=Store.draft; styleDefaults(D); const T=D.theme;
+  body.append(h("p",{class:"adm-intro",text:"How much room things take: sections, pop-ups (modals) and corners, and the background behind sections."}),
+    card("Sections",fieldsFor(T.sections,[["pad","select","Spacing above and below",{options:OPT.pads,theme:true}],["width","number","Content width in px",{min:640,step:20,theme:true}],["bg","color","Background colour",{optional:true,placeholder:"None",globalLabel:"None",fallback:()=>T.ink}],["bgAlpha","range","Background strength",{min:0,max:1,step:.05,theme:true,adv:true}]]),
+      fieldsFor(T,[["radius","range","Corner radius (cards, pictures, buttons)",{min:0,max:16,step:1,theme:true}]]),
+      ovHint("sectionLook",{what:"their own look"})),
+    card("Background effect",h("p",{class:"adm-intro",style:"margin:0",text:"For every section that has none of its own."}),fxEditor(T.sections.bgfx,{global:true}),ovHint("sectionFx",{what:"their own background effect"})),
+    card("Pop-ups (modals)",fieldsFor(T.modals,[["width","number","Width in px",{min:420,step:20,theme:true}],["bg","color","Panel colour",{optional:true,placeholder:"Panels",globalLabel:"Use panels",fallback:()=>T.panel}],["bgAlpha","range","Panel strength",{min:0,max:1,step:.02,theme:true,adv:true}],
+        ["blur","range","Blur behind (px)",{min:0,max:16,step:1,adv:true}],["dim","range","Page brightness behind",{min:0,max:1,step:.05,adv:true}],["corners","toggle","Corner marks",{adv:true}],["scan","toggle","Scan lines",{adv:true}]]),
+      ovHint("modalLook",{what:"their own look"})));
+}
+
+/* ---------- Header and menu ---------- */
+function panelHeaderMenu(body){
+  const D=Store.draft; styleDefaults(D); const T=D.theme;
+  body.append(h("p",{class:"adm-intro",text:"The bar with the logo and menu at the top of every page, and the full-screen menu. The logo itself is under Logo; the brand name and menu pages are under Site and titles."}),
+    card("Header colours",headerFields(T.header),
+      fieldsFor(T.slide,[["headerText","color","Header text over carousel slides",{optional:true,placeholder:"Header",globalLabel:"Use header",fallback:()=>hexOk(T.header.text)?T.header.text:T.fg}]],()=>touch({theme:true})),
+      ovHint("headers",{what:"their own header colours"})),
+    card("Header links",fieldsFor(T.menu,[["mode","select","Menu",{options:OPT.menuModes}],["linkStyle","select","Current page mark",{options:OPT.menuLinkStyles}],["hover","select","Hover",{options:OPT.menuHover}],["upper","toggle","Capital letters"],["size","range","Link size",{min:.7,max:1.6,step:.05}],["gap","range","Space between links (px)",{min:8,max:64,step:1}]])),
+    card("Full-screen menu",fieldsFor(T.menu,[["open","select","Opening",{options:OPT.menuOpen}],["items","select","Links arrive",{options:OPT.menuItems}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}],["itemSize","range","Link size",{min:.6,max:1.8,step:.05}],["numbers","toggle","Numbers before links"],
+        ["bg","color","Background",{optional:true,placeholder:"Page",globalLabel:"Use page background",fallback:()=>T.ink}],["bgAlpha","range","Background strength",{min:0,max:1,step:.02}],["blur","range","Blur behind (px)",{min:0,max:30,step:1}],
+        ["fx","select","Animated background",{options:FX_OPTIONS}],["logoBottom","toggle","Logo at the bottom (version and size: Design → Logo)"],["note","text","Line at the bottom (e.g. phone or tagline)"]]),
+      h("p",{class:"hint",style:"margin:0",text:"Preview draft and press the menu button to see it (make the window narrow, or choose Menu button on every screen)."})));
+}
+
+/* ---------- Motion: every animation and timing ---------- */
+function panelMotion(body){
+  const D=Store.draft; styleDefaults(D); const M=D.motion, G=M.deco;
+  const prev=h("div",{class:"preview-box",style:"flex-direction:column;align-items:flex-start;gap:18px"});
+  const play=()=>{ prev.textContent=""; gsap.globalTimeline.timeScale(+M.speed||1); const t=h("h3",{class:"display",style:"font-size:clamp(2rem,4.5vw,3.6rem)"}); prev.append(t,h("span",{class:"lbl-a",text:"Title reveal"})); revealTitle(D,t,"Ship it into the light",.1);
+    const fl=renderFlow(D,(D.flows[0]||{}).id); if (fl){ prev.append(fl.el); fl.play(.3); } };
+  Admin.refresh=play; play();
+  const timingF=F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."});
+  body.append(h("p",{class:"adm-intro",text:"Every animation on the site in one place, from the overall speed to how pop-ups open."}),
+    card(h("span",{},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay",onclick:play})),
+    card("Overall",fieldsFor(M,[["speed","range","Overall speed",{min:.4,max:2,step:.05}],["ease","select","Easing",{options:OPT.ease}],["counters","toggle","Count numbers up"],["parallax","toggle","Mouse parallax on heroes"]])),
+    card("Titles",fieldsFor(M,[["titleReveal","select","Carousel and hero titles arrive",{options:OPT.titleReveal}]]),
+      fieldsFor(G,[["headIn","select","Section titles arrive",{options:OPT.headIn}]],()=>touch({theme:true}))),
+    card("Sections as you scroll",h("p",{class:"adm-intro",style:"margin:0",text:"The whole section's entrance and exit, and how the words and pictures inside it arrive."}),
+      fieldsFor(M,[["scrollReveal","select","Words and pictures inside a section",{options:OPT.scrollReveal}]]),
+      sectionAnimEditor(M.sectionFx,{global:true}),ovHint("sectionAnim",{what:"their own entrance or exit"})),
+    card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}]],()=>touch({theme:true})),
+      seeTab("Picture reveals and hover are under","pictures","Pictures"),seeTab("Icon animation is under","iconLook","Icons")),
+    card("Flows",h("p",{class:"adm-intro",style:"margin:0",text:"How flow buttons arrive. Their colours are under Buttons and flows."}),flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})),
+    card("Carousels and slides",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
+      timingF),
+    card("Pop-ups (modals)",h("p",{class:"adm-intro",style:"margin:0",text:"Opening and closing for every modal (each modal can use its own under Modals → Animation)."}),modalAnimEditor(M,{global:true}),ovHint("modalAnim",{what:"their own opening or closing"})));
+}
+
 /* ---------- colour overlay editor ----------
    Edits holder[key] = {mode, c1,a1, c2,a2, angle, blend}. With allowDefault, "default" follows the site-wide overlay. */
 const OV_CUSTOM=["solid","linear","radial"];
@@ -1010,7 +1241,7 @@ function overlayEditor(holder,key,{allowDefault=false,preview=false,onChange=()=
       if (o.mode==="linear") wrap.append(h("p",{class:"hint",text:"On Arabic pages the direction flips left to right, so a fade behind the text stays behind the text."}));
     } else if (o.mode==="default"){
       const site=overlayOn(D.theme.imageOverlay);
-      wrap.append(h("p",{class:"hint",text:defaultHint||(site?"Follows the image filter in Global style.":"The global image filter is off, so this item shows no overlay. Set one in Global style, or pick a preset here.")}));
+      wrap.append(h("p",{class:"hint",text:defaultHint||(site?"Follows the image filter in Design → Pictures.":"The global image filter is off, so this item shows no overlay. Set one in Design → Pictures, or pick a preset here.")}));
     }
     if (pv) wrap.append(pv);
     drawPrev();
@@ -1019,18 +1250,6 @@ function overlayEditor(holder,key,{allowDefault=false,preview=false,onChange=()=
   return wrap;
 }
 const overlayOn=o=>o&&OV_CUSTOM.includes(o.mode)?o:null;
-function panelMotion(body){
-  const M=Store.draft.motion;
-  const prev=h("div",{class:"preview-box",style:"flex-direction:column;align-items:flex-start;gap:18px"});
-  const play=()=>{ prev.textContent=""; gsap.globalTimeline.timeScale(+M.speed||1); const t=h("h3",{class:"display",style:"font-size:clamp(2rem,4.5vw,3.6rem)"}); prev.append(t,h("span",{class:"lbl-a",text:"Title reveal"})); revealTitle(Store.draft,t,"Ship it into the light",.1);
-    const fl=renderFlow(Store.draft,(Store.draft.flows[0]||{}).id); if (fl){ prev.append(fl.el); fl.play(.3); } };
-  Admin.refresh=play; play();
-  body.append(card(h("span",{},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay",onclick:play})),
-    card("Global",fieldsFor(M,[["speed","range","Overall speed",{min:.4,max:2,step:.05}],["ease","select","Easing",{options:OPT.ease}],["titleReveal","select","Title reveal",{options:OPT.titleReveal}],["scrollReveal","select","Sections on scroll",{options:OPT.scrollReveal}],["counters","toggle","Count numbers up"],["parallax","toggle","Mouse parallax on heroes"]])),
-    card("Buttons",fieldsFor(M,[["buttonGlow","range","Button glow (0 = off)",{min:0,max:1,step:.05,theme:true}]])),
-    card("Modals",fieldsFor(M,[["modalOpen","select","Opening style",{options:OPT.modalOpen}],["modalClose","select","Closing style",{options:OPT.modalClose}]])),
-    h("p",{class:"adm-intro",text:"Each flow also has its own animation settings, under Flows. Carousel transitions and slide times are under Carousels."}));
-}
 /* ---------- colour panel ----------
    A colour wheel: drag round the ring for the hue, and in the square for how strong and how bright it is.
    Under it, shades of the current colour from dark to light (one click picks a grade), its tints from grey to full,
@@ -1218,7 +1437,9 @@ function modalAnimEditor(o,{global=false}={}){
    One layer for the look of the whole site: text and accent colours, header colours, the image filter, and the defaults
    every flow and carousel slide follows. Flows, carousels, slides and pages can switch to "Custom" where they are edited.
    The whole layer can be saved as a named style and applied again later. */
-const goStyle=text=>h("div",{class:"go-style"},h("p",{class:"adm-intro",style:"margin:0",text}),h("button",{class:"btn sm",type:"button",html:IC.theme+"Open Global style",onclick:()=>openPanel("style")}));
+const goStyle=text=>h("div",{class:"go-style"},h("p",{class:"adm-intro",style:"margin:0",text}),h("button",{class:"btn sm",type:"button",html:IC.theme+"Open Design",onclick:()=>openPanel("style")}));
+/** The Design tab a "Use global" switch points to, from the words of its "what". */
+const gocTab=w=>/flow button col/.test(w)?"buttons":/animation/.test(w)?"motion":/modal|section look/.test(w)?"layout":/header/.test(w)?"headerMenu":/text/.test(w)?"text":/slide|carousel/.test(w)?"theme":"style";
 /** "Use global" / "Custom" switch. The flag lives in holder.custom[key], or in holder[key][flag] when flag is given. */
 function globalOrCustom(holder,key,{what="settings",flag=null,body,onChange=()=>{}}){
   const get=()=>flag?!!(holder[key]&&holder[key][flag]):!!(holder.custom&&holder.custom[key]);
@@ -1227,21 +1448,21 @@ function globalOrCustom(holder,key,{what="settings",flag=null,body,onChange=()=>
   const draw=()=>{ wrap.textContent=""; const on=get(), opt=(v,l)=>h("button",{type:"button",role:"radio","aria-checked":String(on===v),class:on===v?"on":"",text:l,onclick:()=>{ if (on===v) return; put(v); onChange(); touch({theme:true}); draw(); }});
     wrap.append(h("div",{class:"seg",role:"radiogroup","aria-label":what},opt(false,"Use global"),opt(true,"Custom")));
     if (on) wrap.append(...[].concat(body()));
-    else wrap.append(h("p",{class:"hint",style:"margin:0"},`Follows the ${what}. `,h("button",{type:"button",class:"linkish",text:"Edit the global style",onclick:()=>openPanel("style")})));
+    else wrap.append(h("p",{class:"hint",style:"margin:0"},`Follows the ${what}. `,h("button",{type:"button",class:"linkish",text:"Edit the global style",onclick:()=>openPanel(gocTab(what))})));
   };
   draw(); return wrap;
 }
 const ANIM_FIELDS=[["mode","select","Animate",{options:[["group","The whole flow at once"],["items","Each item in turn"]]}],["preset","select","Animation",{options:OPT.presets}],["duration","range","Duration (s)",{min:.1,max:3,step:.05,adv:true}],["stagger","range","Gap between items (s)",{min:0,max:.6,step:.01,adv:true}],["delay","range","Start delay (s)",{min:0,max:3,step:.05,adv:true}]];
 const flowAnimFields=(anim,onChange)=>fieldsFor(anim,ANIM_FIELDS,onChange);
 /** Flow colours. Global flow colours fall back to the site colours; a flow's own fall back to the global ones. */
-function flowColorFields(c,onChange,{global=false}={}){
+function flowColorFields(c,onChange,{global=false,noIcon=false}={}){
   const T=Store.draft.theme, g=global?{}:(T.flow||{}), ph=global?"Site":"Global", gl=global?"Use site":"Use global";
   const fb=(k,site)=>()=>hexOk(g[k])?g[k]:site();
   const col=(k,label,site,more={})=>[k,"color",label,{optional:true,placeholder:ph,globalLabel:gl,fallback:fb(k,site),...more}];
   return fieldsFor(c,[col("text","Button text",()=>T.fg),col("bg","Button fill",()=>T.panel),col("border","Button outline",()=>T.fg),col("accent","Accent (active button and glow)",()=>T.accent),
     col("on","Text when active or under the pointer",()=>hexOk(c.text)?c.text:T.fg,{adv:true}),col("bgOn","Fill when active",()=>hexOk(c.accent)?c.accent:T.accent,{adv:true}),
     col("borderOn","Outline when active or under the pointer",()=>hexOk(c.accent)?c.accent:T.accent,{adv:true}),
-    col("icon","Icons on the buttons",()=>hexOk(T.iconColor)?T.iconColor:hexOk(c.text)?c.text:T.fg,{adv:true}),
+    noIcon?null:col("icon","Icons on the buttons",()=>hexOk(T.iconColor)?T.iconColor:hexOk(c.text)?c.text:T.fg,{adv:true}),
     col("sep","Separators (the small dots)",()=>hexOk(c.text)?c.text:T.fg,{adv:true})],onChange);
 }
 /** Text and icon colours, sizes and fonts for one page or modal (every value optional: empty follows Global style → Text and icons). */
@@ -1281,7 +1502,7 @@ function lookEditor(obj,key,opts={},onChange=()=>{}){
       ["titleSize","number","Title size (1 = as designed)",{optional:true,min:.3,step:.05,placeholder:slide?"Carousel":"Global "+((T.type||{}).titleSize??1)}],
       ["titleWeight","select","Title weight",{options:[["",slide?"Carousel, then global":"Global"],...OPT.weights]}]],onChange);
     return [colours,h("p",{class:"hint",style:"margin:4px 0 0",text:"Image filter for this "+(slide?"slide":"carousel")+". Pick a preset or your own colours; \"Use the carousel filter\" follows "+(slide?"the carousel, then ":"")+"the filter for every carousel."}),
-      overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Global style or the top of Carousels)."})];
+      overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Design → Pictures or the top of Carousels)."})];
   }});
 }
 function styleCounts(D){
@@ -1296,7 +1517,7 @@ function stylePreview(D){
     const bg=h("div",{class:"sp-bg"}); const n=id?mediaNode(D,id,{w:960,hh:540}):null; if (n) bg.append(n); const so=S.overlay&&S.overlay.mode&&S.overlay.mode!=="default"?S.overlay:null, ov=id?(so?(so.mode==="none"?null:overlayEl(D,id,so)):overlayEl(D,id)):null; if (ov) bg.append(ov); bg.append(h("div",{class:"shade-hero"}));
     const nav=h("nav",{class:"site-nav"},h("a",{href:"#",onclick:e=>e.preventDefault(),"aria-current":"page",text:"Home"}),h("a",{href:"#",onclick:e=>e.preventDefault(),text:"Agency"}),h("a",{href:"#",onclick:e=>e.preventDefault(),text:"Contact"}));
     const head=h("header",{class:"site-head"},h("div",{class:"wrap"},h("span",{class:"brand"},h("span",{class:"mark"}),plain(D.site.brand)||"Dorma"),nav));
-    const content=h("div",{class:"sp-content"},h("p",{class:"eyebrow sp-eb",text:"Global style"}),h("h3",{class:"display",style:"font-size:clamp(1.8rem,3.4vw,2.8rem)",text:"Every slide, one look"}),h("p",{class:"lede",text:"Paragraph text in the slide colour. Change anything on the left and it shows here."}));
+    const content=h("div",{class:"sp-content"},h("p",{class:"eyebrow sp-eb",text:"Your style"}),h("h3",{class:"display",style:"font-size:clamp(1.8rem,3.4vw,2.8rem)",text:"Every slide, one look"}),h("p",{class:"lede",text:"Paragraph text in the slide colour. Change anything on the left and it shows here."}));
     const fl=renderFlow(D,(D.flows.find(f=>!(f.custom&&f.custom.colors))||D.flows[0]||{}).id); if (fl){ fl.setActive(0,{fill:true}); content.append(fl.el); }
     const hc=h("div",{class:"sp-hc"},bg,head,content);
     const st=hc.style; if (hexOk(S.title)) st.setProperty("--heading",S.title); if (hexOk(S.text)) st.setProperty("--slide-text",S.text);
@@ -1310,162 +1531,12 @@ function carouselFilterFields(){
   if (!T.slide.overlay||typeof T.slide.overlay!=="object") T.slide.overlay={mode:"default"};
   const box=h("div",{class:"ov-carousel"});
   box.append(overlayEditor(T.slide,"overlay",{allowDefault:true,preview:true,defaultLabel:"Same as every image",
-      defaultHint:"Carousel pictures use the global image filter (Global style › Image filter), or a picture's own filter from the Library. Pick a preset to give every carousel its own look."}),
+      defaultHint:"Carousel pictures use the global image filter (Design → Pictures → Image filter), or a picture's own filter from the Library. Pick a preset to give every carousel its own look."}),
     fieldsFor(T.slide,[["intensity","number","Filter strength on carousel slides (0 to 1.5, empty follows every image)",{min:0,step:.05,optional:true,placeholder:String(T.overlayIntensity??1)}]],()=>touch({theme:true})));
   return box;
 }
 function countOwn(D){ let sections=0, fx=0; const all=[...D.pages.flatMap(p=>p.sections||[]),...D.modals.flatMap(m=>m.sections||[])];
   all.forEach(x=>{ if (x&&x.style&&x.style.custom) sections++; if (x&&x.bgfx&&x.bgfx.type&&x.bgfx.type!=="default") fx++; }); return {sections,fx}; }
-/** Design → Global style → Text and icons: colours, sizes and fonts of headings, subtitles and text, and the colour of every icon. */
-function textIconsCard(D){
-  const T=D.theme, ty=T.type=T.type||{}, own=countTextOwn(D);
-  const col=(o,k,label,fb,more={})=>F(o,k,"color",label,{optional:true,globalLabel:"Use designed",placeholder:"Designed",fallback:fb,...more});
-  const rng=(k,label,min,max)=>F(ty,k,"range",label,{min,max,step:.05,theme:true});
-  const main=h("div",{class:"fields"},
-    col(ty,"subColor","Subtitles (the small line above titles)",()=>T.fg),
-    col(ty,"textColor","Paragraph text",()=>T.fg),
-    col(T,"iconColor","Icons (titles, cards, services and flows)",()=>T.accent,{globalLabel:"Use accent",placeholder:"Accent"}),
-    F(T,"accent","color","Accent (buttons, glow, highlights)"),
-    rng("subSize","Short paragraphs under titles: size",.7,1.6),rng("bodySize","Body text: size",.7,1.5));
-  const adv=[["Base text (menus, buttons, labels)",F(T,"fg","color","Base text (menus, buttons, labels)")],["Secondary text strength",F(T,"mutedOpacity","range","Secondary text strength",{min:.3,max:1,step:.01,theme:true})],
-    ["Subtitles and labels: size",rng("labelSize","Subtitles and labels: size",.7,1.6)],
-    ["Subtitles and labels: font",F(ty,"labelFont","select","Subtitles and labels: font",{options:[["","Same as labels font"],...OPT.fonts,...OPT.monos],theme:true})],
-    ["Short paragraphs: font",F(ty,"subFont","select","Short paragraphs: font",{options:[["","Same as body"],...OPT.fonts],theme:true})]];
-  main.append(advBox(adv.map(a=>a[0]),h("div",{class:"fields"},...adv.map(a=>a[1]))));
-  const n=own.pages+own.modals;
-  return card("Text and icons",h("p",{class:"adm-intro",style:"margin:0",text:"Colours and sizes for headings, subtitles and paragraph text, and one colour for every icon on the site. Empty colours keep the designed look. "+
-      (n?`${own.pages} pages and ${own.modals} modals use their own (Pages → Text and icons on this page, Modals → Look).`:"Any page (Pages → Text and icons on this page), modal (Modals → Look) or section (More options → Look) can use its own.")}),
-    main,h("p",{class:"hint",style:"margin:0"},"Title fonts, sizes, weights and colours are in Titles and title icons, below. Fonts for the whole site are under ",h("button",{type:"button",class:"linkish",text:"Colours and type",onclick:()=>openPanel("theme")}),". Light mode has its own text and icon colours (Light and dark mode, below). Carousels and heroes use the slide colours."),
-    own.pages?h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",text:"Make every page use the global text and icons",onclick:e=>confirmInline(e.currentTarget,"Switch every page to Use global? Their own values are kept, so you can switch one back.",()=>{ (D.pages||[]).forEach(p=>{ if (p.text&&p.text.custom) p.text.custom=false; }); touch({theme:true}); openPanel("style"); toast("Every page follows the global text and icons."); },"Switch")}):null);
-}
-/** Design → Global style → Titles and title icons: one place for carousel and hero titles, section titles and the icon by a title.
-    Every section, carousel and slide can still use its own (Look, Colours and titles, Icon by the title). */
-function titlesCard(D){
-  const T=D.theme, ty=T.type=T.type||{}, M=D.motion; T.slide=T.slide||{}; M.deco={...DECO_DEFAULTS,...(M.deco||{})}; const G=M.deco;
-  const fonts=lbl=>[["",lbl],...OPT.fonts];
-  const rng=(o,k,label,min,max)=>F(o,k,"range",label,{min,max,step:.05,theme:true});
-  const sel=(o,k,label,options)=>F(o,k,"select",label,{options,theme:true});
-  const sub=t=>h("p",{class:"deco-h",style:"margin:6px 0 0",text:t});
-  return card("Titles and title icons",
-    h("p",{class:"adm-intro",style:"margin:0",text:"The look of every carousel title and every section title, and of the icon by a title. A carousel or slide can use its own (Colours, title and filter, where you edit it), and so can a section (Pages → section → More options → Look, and Icon, text, logo and button). Empty follows the setting above it."}),
-    sub("Carousel and hero titles"),
-    h("div",{class:"fields"},
-      sel(ty,"titleFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),
-      rng(ty,"titleSize","Size (1 = as designed)",.5,1.6),
-      sel(ty,"titleWeight","Weight",[["","Same as section titles"],...OPT.weights]),
-      F(T.slide,"title","color","Colour",{optional:true,placeholder:"Headings",globalLabel:"Same as section titles",fallback:()=>hexOk(T.heading)?T.heading:T.fg})),
-    sub("Section titles"),
-    h("div",{class:"fields"},
-      sel(ty,"headingFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),
-      rng(ty,"headingSize","Size (1 = as designed)",.5,1.6),
-      sel(ty,"headingWeight","Weight (also cards and modals)",OPT.weights),
-      F(T,"heading","color","Colour (also cards and modals)",{optional:true,globalLabel:"Same as text",placeholder:"Text",fallback:()=>T.fg})),
-    sub("Arabic titles"),
-    h("div",{class:"fields"},
-      sel(ty,"arTitles","Where Arabic titles start",[["","Always on the right"],["follow","Follow the section"]])),
-    sub("Icon by a title"),
-    h("p",{class:"hint",style:"margin:0",text:"For the icon a section title or a carousel slide shows (pick the icon under Icon, text, logo and button). Icons on cards, rows and linked items have their own size there."}),
-    fieldsFor(G,[["iconSize","range","Size compared with the title (1 = as tall as the title)",{min:.3,max:4,step:.05}],
-      ["iconPos","select","Position",{options:OPT.iconPos}],
-      ["iconColor","color","Colour",{optional:true,placeholder:"Icons",globalLabel:"Same as all icons",fallback:()=>hexOk(T.iconColor)?T.iconColor:T.accent}],
-      ["iconPhone","number","Size on phones (empty = same)",{optional:true,min:.2,step:.05,placeholder:"Same",adv:true}]],()=>touch({theme:true})));
-}
-/** Design → Global style → Captions: show or hide the caption with every picture and video. Each Library item can choose its own. */
-function captionsCard(D){
-  const T=D.theme; if (T.captions!=="hide") T.captions="show";
-  const own=(D.media||[]).filter(m=>m&&(m.captionMode==="show"||m.captionMode==="hide")).length;
-  return card("Captions",h("p",{class:"adm-intro",style:"margin:0",text:"The short line under a picture or video (chapters, banners, Photo only, Image and text, photo grids, the enlarged photo, modals and blog posts). Hiding keeps the words saved, so you can show them again. "+
-      (own?own+" Library items use their own choice.":"Any picture or video can use its own choice (Library → the item → Caption on the site).")}),
-    fieldsFor(T,[["captions","select","Captions with pictures and videos",{options:[["show","Show"],["hide","Hide"]],theme:true}]],()=>touch({theme:true})));
-}
-function panelStyle(body){
-  const D=Store.draft, T=D.theme, M=D.motion;
-  T.sections={pad:1,width:1320,bg:"",bgAlpha:0,titleSize:1,subSize:1,...(T.sections||{})}; T.sections.bgfx={...FX_DEFAULTS,...(T.sections.bgfx||{})};
-  M.imageFx={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",...(M.imageFx||{})}; M.sectionFx={in:"none",out:"none",duration:1,...(M.sectionFx||{})}; if (!M.modalClose) M.modalClose="auto";
-  D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",...(T.light||{})};
-  T.modals={width:980,bg:"",bgAlpha:.88,corners:true,scan:true,blur:4,dim:.3,titleSize:1,...(T.modals||{})};
-  T.header={bg:"#040915",bgAlpha:0,text:"",link:"",accent:"",...(T.header||{})}; T.flow={...(T.flow||{})}; T.slide={...(T.slide||{})};
-  M.flow={mode:"items",preset:"rise",duration:.8,stagger:.06,delay:0,...(M.flow||{})}; M.slideTiming={...(M.slideTiming||{})}; D.styles=Array.isArray(D.styles)?D.styles:[];
-  const pv=stylePreview(D); Admin.refresh=pv.draw;
-  const cnt=styleCounts(D);
-  /* saved styles */
-  const list=h("div",{class:"styles-list"});
-  const drawList=()=>{ list.textContent="";
-    if (!D.styles.length) list.append(h("p",{class:"hint",style:"margin:0",text:"No saved styles yet."}));
-    D.styles.forEach((st,i)=>{ const t=st.theme||{}, chips=[t.ink,t.panel,t.accent,t.fg,t.heading,(t.header||{}).bg,(t.imageOverlay||{}).c1].filter(hexOk);
-      const nm=h("input",{type:"text",value:st.name||"","aria-label":"Style name"}); nm.addEventListener("input",()=>{ st.name=nm.value; scheduleSave(); });
-      const row=h("div",{class:"style-row"},h("span",{class:"chips","aria-hidden":"true"},...chips.map(c=>h("i",{style:"background:"+c}))),nm,
-        h("small",{class:"mono",text:st.savedAt?fmtDate(st.savedAt.slice(0,10)):"Starter"}),
-        h("button",{class:"btn sm primary",type:"button",text:"Apply",onclick:e=>confirmInline(row,"Apply \""+(st.name||"this style")+"\"? It replaces the global style. Flows and slides set to Custom keep their own look.",()=>{ applyStyle(D,st); touch({theme:true}); openPanel("style"); toast("Style applied. Publish to show it to visitors."); },"Apply")}),
-        h("button",{class:"btn sm",type:"button",text:"Update",title:"Save the current global style into this one",onclick:()=>confirmInline(row,"Overwrite \""+(st.name||"this style")+"\" with the current global style?",()=>{ Object.assign(st,snapshotStyle(D,st.name),{id:st.id}); scheduleSave(); drawList(); toast("Style updated."); },"Overwrite")}),
-        h("button",{class:"x",type:"button","aria-label":"Delete style "+(st.name||""),title:"Delete",html:IC.x,onclick:()=>confirmInline(row,"Delete this saved style?",()=>{ D.styles.splice(i,1); scheduleSave(); drawList(); },"Delete")}));
-      list.append(row); }); };
-  drawList();
-  const nmNew=h("input",{type:"text",placeholder:"Style name, e.g. Dorma night","aria-label":"Name for the new style",style:"max-width:260px"});
-  const saveRow=h("div",{class:"style-save",style:"display:flex;gap:8px;flex-wrap:wrap"},nmNew,h("button",{class:"btn sm",type:"button",html:IC.plus+"Save current style",onclick:()=>{
-    D.styles.push(snapshotStyle(D,nmNew.value.trim()||"My style "+(D.styles.length+1))); nmNew.value=""; scheduleSave(); drawList(); toast("Style saved."); }}));
-  /* slide timing as a timing field over motion.slideTiming */
-  const timingF=F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."});
-  const resetBtn=(label,opts)=>h("button",{class:"btn sm",type:"button",text:label,onclick:e=>confirmInline(e.currentTarget,"Switch them all to Use global? Their custom values are kept, so you can switch one back.",()=>{ const n=resetOverrides(D,opts); touch({theme:true}); openPanel("style"); toast(n?n+" switched to the global style.":"Everything already follows the global style."); },"Switch")});
-  body.append(
-    h("p",{class:"adm-intro",text:"One place for the look of the whole site. Every flow, carousel, slide and page header follows these settings unless it is set to Custom where you edit it. Save the whole set as a style to switch back to it later."}),
-    card("Preview",pv.el),
-    card("Saved styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style keeps every setting on this page plus the fonts, background colours and animation. Applying one never changes items set to Custom."}),list,saveRow),
-    titlesCard(D),
-    textIconsCard(D),
-    captionsCard(D),
-    card("Header",h("p",{class:"adm-intro",style:"margin:0",text:"The bar with the logo and menu. Each page can use its own colours (Pages → Header on this page), and each carousel slide can change the header text while it shows."}),headerFields(T.header)),
-    card("Image filter",h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over every image and video. Any Library item, carousel or slide can turn it off or use its own."}),
-      overlayEditor(T,"imageOverlay",{preview:true}),
-      fieldsFor(T,[["overlayIntensity","range","Filter strength on every image (0 = off)",{min:0,max:1.5,step:.05,theme:true}],["overlay","range","Dark shade on heroes",{min:0,max:1.4,step:.01,theme:true,adv:true}],["imageBrightness","range","Image brightness",{min:.3,max:1.1,step:.01,theme:true,adv:true}],["grain","toggle","Film grain on heroes",{theme:true,adv:true}]])),
-    card("Every flow",h("p",{class:"adm-intro",style:"margin:0",text:cnt.flows?`${cnt.flows} of ${D.flows.length} flows use their own colours or animation (set under Flows).`:`All ${D.flows.length} flows follow these settings.`}),
-      h("p",{class:"hint",style:"margin:0",text:"Button colours (each flow can use its own under Flows)"}),flowColorFields(T.flow,()=>touch({theme:true}),{global:true}),
-      h("p",{class:"hint",style:"margin:0",text:"Animation and timing"}),flowAnimFields(M.flow),
-      cnt.flows?resetBtn("Make every flow use the global style",{flows:true,slides:false}):null),
-    card("Every carousel and slide",h("p",{class:"adm-intro",style:"margin:0",text:cnt.slides?`${cnt.slides} carousels or slides use their own colours (set under Carousels).`:"All carousels and slides follow these settings."}),
-      fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
-      timingF,
-      h("p",{class:"hint",style:"margin:0",text:"Carousel image filter (the home carousel and any other)"}),carouselFilterFields(),
-      h("p",{class:"hint",style:"margin:0",text:"Slide colours"}),
-      h("p",{class:"hint",style:"margin:0",text:"The title's font, size, weight and colour are in Titles and title icons, above."}),
-      fieldsFor(T.slide,[["text","color","Paragraph and eyebrow",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
-        ["accent","color","Accent (flow and glow)",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.accent}],["headerText","color","Header text over slides",{optional:true,placeholder:"Header",globalLabel:"Use header",fallback:()=>hexOk(T.header.text)?T.header.text:T.fg,adv:true}]],()=>touch({theme:true})),
-      cnt.slides?resetBtn("Make every carousel and slide use the global style",{flows:false,slides:true}):null),
-    card("Every section",h("p",{class:"adm-intro",style:"margin:0",text:`Spacing, width, background, title sizes and the background effect for every section. ${countOwn(D).sections} sections use their own look (Pages → section → More options → Look), ${countOwn(D).fx} their own background effect.`}),
-      fieldsFor(T.sections,[["pad","select","Spacing above and below",{options:OPT.pads,theme:true}],["width","number","Content width in px",{min:640,step:20,theme:true}],["bg","color","Background colour",{optional:true,placeholder:"None",globalLabel:"None",fallback:()=>T.ink}],["bgAlpha","range","Background strength",{min:0,max:1,step:.05,theme:true,adv:true}]]),
-      h("p",{class:"hint",style:"margin:0"},"Title, subtitle and body sizes and fonts for the whole site are under ",h("button",{type:"button",class:"linkish",text:"Colours and type → Type",onclick:()=>openPanel("theme")}),"."),
-      h("p",{class:"hint",style:"margin:0",text:"Background effect for every section that has none of its own"}),
-      fxEditor(T.sections.bgfx,{global:true})),
-    card("Headings, icons and cards",h("p",{class:"adm-intro",style:"margin:0",text:"How section headings look and arrive, how icons by titles move, and what cards, rows and items do under the pointer. Any section can use its own (Pages → section → Icon, text, logo and button)."}),
-      decoGlobal(M)),
-    card("Every modal",h("p",{class:"adm-intro",style:"margin:0",text:"Width, panel colour, title size, corner marks and the blur behind every modal. Each modal can use its own (Modals → Look)."}),
-      fieldsFor(T.modals,[["width","number","Width in px",{min:420,step:20,theme:true}],["bg","color","Panel colour",{optional:true,placeholder:"Panels",globalLabel:"Use panels",fallback:()=>T.panel}],["bgAlpha","range","Panel strength",{min:0,max:1,step:.02,theme:true,adv:true}],
-        ["titleSize","range","Title size",{min:.5,max:1.6,step:.05,theme:true}],["blur","range","Blur behind (px)",{min:0,max:16,step:1,adv:true}],["dim","range","Page brightness behind",{min:0,max:1,step:.05,adv:true}],["corners","toggle","Corner marks",{adv:true}],["scan","toggle","Scan lines",{adv:true}]]),
-      h("p",{class:"hint",style:"margin:0",text:"Opening and closing for every modal (each modal can use its own under Modals → Animation)"}),
-      modalAnimEditor(M,{global:true})),
-    card("Light and dark mode",h("p",{class:"adm-intro",style:"margin:0",text:"The colours above are the dark mode. Visitors can switch with the sun and moon button in the header, and their choice is remembered. Heroes and carousels stay dark in light mode because their text sits on pictures."}),
-      fieldsFor(D.colorMode,[["default","select","Visitors start in",{options:OPT.colorModes}],["toggle","toggle","Show the switch in the header"]]),
-      h("p",{class:"hint",style:"margin:0",text:"Light mode colours"}),
-      fieldsFor(T.light,[["ink","color","Page background"],["panel","color","Panels and modals"],["fg","color","Text"],["accent","color","Accent (buttons, glow, highlights)"],["heading","color","Headings",{optional:true,placeholder:"Text",globalLabel:"Same as text",fallback:()=>T.light.fg,adv:true}],
-        ["sub","color","Subtitles",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}],["text","color","Paragraph text",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}],
-        ["icon","color","Icons",{optional:true,placeholder:"Accent",globalLabel:"Use accent",fallback:()=>T.light.accent,adv:true}]]),
-      h("p",{class:"hint",style:"margin:0"},"The header logo on light pages is set under ",h("button",{type:"button",class:"linkish",text:"Design → Logo",onclick:()=>openPanel("logo")}),". ",
-        h("button",{type:"button",class:"linkish",text:"Preview the site in light mode",onclick:()=>{ try { localStorage.setItem("dorma.siteMode","light"); } catch(e){ /* storage blocked */ } previewDraft(); }}),".")),
-    advGroup(
-    card("Menu",h("p",{class:"adm-intro",style:"margin:0",text:"The menu links in the header and the full-screen menu that opens from the menu button (on phones, or on every screen). The logo and a short line can sit at the bottom of the full-screen menu."}),
-      h("p",{class:"hint",style:"margin:0",text:"Header links"}),
-      fieldsFor(T.menu,[["mode","select","Menu",{options:OPT.menuModes}],["linkStyle","select","Current page mark",{options:OPT.menuLinkStyles}],["hover","select","Hover",{options:OPT.menuHover}],["upper","toggle","Capital letters"],["size","range","Link size",{min:.7,max:1.6,step:.05}],["gap","range","Space between links (px)",{min:8,max:64,step:1}]]),
-      h("p",{class:"hint",style:"margin:0",text:"Full-screen menu"}),
-      fieldsFor(T.menu,[["open","select","Opening",{options:OPT.menuOpen}],["items","select","Links arrive",{options:OPT.menuItems}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}],["itemSize","range","Link size",{min:.6,max:1.8,step:.05}],["numbers","toggle","Numbers before links"],
-        ["bg","color","Background",{optional:true,placeholder:"Page",globalLabel:"Use page background",fallback:()=>T.ink}],["bgAlpha","range","Background strength",{min:0,max:1,step:.02}],["blur","range","Blur behind (px)",{min:0,max:30,step:1}],
-        ["fx","select","Animated background",{options:FX_OPTIONS}],["logoBottom","toggle","Logo at the bottom (version and size: Design → Logo)"],["note","text","Line at the bottom (e.g. phone or tagline)"]]),
-      h("p",{class:"hint",style:"margin:0",text:"Preview draft and press the menu button to see it (make the window narrow, or choose Menu button on every screen)."})),
-    card("Section entrance and exit",h("p",{class:"adm-intro",style:"margin:0",text:"How every section arrives as it scrolls into view and how it leaves. A section can use its own (Pages → section → More options → Animation)."}),
-      sectionAnimEditor(M.sectionFx,{global:true})),
-    card("Pictures: masks, reveals and hover",h("p",{class:"adm-intro",style:"margin:0",text:"Every picture in sections and modals (not the full-screen hero backgrounds). Reveal plays once as the picture scrolls in; the shape stays on as a mask. A section can use its own."}),
-      imageFxEditor(M.imageFx,{global:true})))
-  );
-}
 /** Where an icon is used (any setting holding its id), to warn before deleting. */
 function iconUses(D,id){ let n=0; const walk=v=>{ if (Array.isArray(v)) v.forEach(walk); else if (v&&typeof v==="object") Object.keys(v).forEach(k=>{ if (typeof v[k]==="string"){ if (v[k]===id&&k!=="id") n++; } else walk(v[k]); }); };
   Object.keys(D).forEach(k=>{ if (k!=="icons") walk(D[k]); }); return n; }
@@ -1542,9 +1613,9 @@ function panelFlows(body){
           ["size","select","Size",{options:OPT.sizes}],["separator","select","Separator (Row design)",{options:OPT.separators,adv:true}],
           ["center","text","Words in the middle (Circle design; empty shows the item under the pointer)",{wide:true}],["spin","toggle","Circle turns slowly (stops when pointed at)"],
           ["details","toggle","Show each item's panel text (Circle, Vertical timeline and Step path)"],["numbers","toggle","Number the steps (Step path)"]],(v,k)=>{ redrawList(); if (["display","size","separator","design","center","spin","details","numbers"].includes(k)) drawPrev(); })),
-        card("Animation and timing",globalOrCustom(f,"anim",{what:"global flow animation (Design → Global style)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
+        card("Animation and timing",globalOrCustom(f,"anim",{what:"global flow animation (Design → Motion → Flows)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
           h("p",{class:"adm-intro",style:"font-size:.8rem",text:"Items with their own animation keep their settings in either mode when animating item by item."})),
-        card("Button colours",globalOrCustom(f,"colors",{what:"global flow button colours (Design → Global style → Every flow)",onChange:drawPrev,body:()=>[flowColorFields(f.colors=f.colors||{},drawPrev)]})),
+        card("Button colours",globalOrCustom(f,"colors",{what:"global flow button colours (Design → Buttons and flows)",onChange:drawPrev,body:()=>[flowColorFields(f.colors=f.colors||{},drawPrev)]})),
         card("Items · drag to reorder",items),
         h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete flow",onclick:e=>confirmInline(e.currentTarget,"Delete this flow? Sections using it will show no flow.",()=>{ D.flows.splice(D.flows.indexOf(f),1); touch(); openPanel("flows"); })}))
       ];
@@ -1566,7 +1637,7 @@ function panelModals(body){
       if (m.type===4) base.push(...itemTextFields({...DECO_DEFAULTS,...((Store.draft.motion||{}).deco||{})})); if (m.type===4) base.push(["servicesLayout","select","Layout",{options:[["","List beside the modal picture"],["columns","Categories side by side (each with its own picture, no modal picture)"]]}],["services","list","Services or categories (each with a short brief and a link)",{ title:"title", hideable:true, fields:[["title","text","Title (a link when the link below has an action)"],["anchor","text","Label (buttons can open this modal at this service; empty uses the title)"],["image","media","Picture under the title (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],["text","area","Brief",{wide:true}],["subs","list","Services under it (optional, each a link)",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Title"],["action","action","On click (e.g. go to its page)"]], blank:()=>({title:"New service",action:A()}) }],["link","button","Link (the title and picture open it too; empty button text hides the button)"],...ITEM_ICON.filter(f=>f[0]==="headIcon"||f[0]==="headIconPos")], blank:()=>({title:"New service",text:"",link:{label:"Learn more",action:A()}}) }]);
       if (m.type===5){ const i=base.findIndex(x=>x[0]==="caption"); if (i>=0) base.splice(i,1); }
       base.push(["timing","timing","Timing",{parts:m.type===3?[["eyebrow",.75],["title",.81],["text",.87],["flow",1],["detail",.93],["media",.99],["more",1.05]]:[["eyebrow",.75],["title",.81],["text",.87],["media",.93],["more",.99]],hint:"Seconds from when the modal starts opening. Empty uses the default shown. Lower numbers come first."}]);
-      const lookFields=()=>[h("p",{class:"hint",style:"margin:0",text:"Text and icons in this modal (empty follows Global style → Text and icons)"}),textLookFields(m.look,{modal:true}),
+      const lookFields=()=>[h("p",{class:"hint",style:"margin:0",text:"Text and icons in this modal (empty follows Design → Colours, Text and Icons)"}),textLookFields(m.look,{modal:true}),
         h("p",{class:"hint",style:"margin:0",text:"Panel"}),
         fieldsFor(m.look,[["width","number","Width in px (empty follows global)",{optional:true,min:420,step:20,placeholder:String((D.theme.modals||{}).width??980)}],["bg","color","Panel colour",{optional:true,placeholder:"Global"}],["bgAlpha","range","Panel strength",{min:0,max:1,step:.02,adv:true}],
         ["blur","number","Blur behind the modal in px (empty follows global)",{optional:true,min:0,step:1,adv:true}],["dim","number","Page brightness behind (0 to 1, empty follows global)",{optional:true,min:0,step:.05,adv:true}],
@@ -1579,8 +1650,8 @@ function panelModals(body){
         card(h("span",{class:"grow"},m.type===5?"Sections inside this modal · ＋ to add anywhere, drag or Move to reorder":"Sections below the "+(["","picture","gallery","flow","services"][m.type]||"content")+" · ＋ to add blocks, drag or Move to reorder"),
           h("p",{class:"adm-intro",style:"margin:0",text:m.type===5?"Any page section or saved block can go in a modal. Give a section a label (More options) and any button can open this modal straight at it.":"Optional. Any page section or saved block can follow this modal's own content: a form, questions, logos, a call to action. Give one a label (More options) and a button can open the modal straight at it."}),
           ...(sx=>[sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))),
-        card("Look",globalOrCustom(m,"look",{flag:"custom",what:"global modal look (Design → Global style → Every modal)",body:lookFields})),
-        card("Animation",h("p",{class:"adm-intro",style:"margin:0",text:"How this modal opens and closes. Global follows Design → Global style → Every modal."}),modalAnimEditor(m.anim=m.anim&&typeof m.anim==="object"?m.anim:{open:"",close:""})),
+        card("Look",globalOrCustom(m,"look",{flag:"custom",what:"global modal look (Design → Spacing and layout → Pop-ups)",body:lookFields})),
+        card("Animation",h("p",{class:"adm-intro",style:"margin:0",text:"How this modal opens and closes. Global follows Design → Motion → Pop-ups."}),modalAnimEditor(m.anim=m.anim&&typeof m.anim==="object"?m.anim:{open:"",close:""})),
         card("More button",h("div",{class:"fields"},F(m,"more","button","More button"))),
         h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete modal",onclick:e=>confirmInline(e.currentTarget,"Delete this modal?",()=>{ D.modals.splice(D.modals.indexOf(m),1); touch(); openPanel("modals"); })}))
       ];
@@ -1691,7 +1762,7 @@ function panelCarousels(body){
   const D=Store.draft;
   const all=()=>D.pages.flatMap(p=>p.sections.filter(s=>s.type==="heroCarousel").map(s=>({id:s.id,s,p})));
   body.append(h("p",{class:"adm-intro",text:"Settings for every carousel, then each carousel and its slides. A slide can stay up as long as you like, like a page: set its seconds on screen to any number, or turn on \"Stay on this slide\"."}),
-    goStyle("Transition, seconds per slide, zoom, the default slide timing and slide colours for every carousel are in Global style. Each carousel and slide below can follow them or use its own."));
+    goStyle("Transition, seconds per slide, zoom, the default slide timing and slide colours for every carousel are in Design (Colours, Motion and Pictures). Each carousel and slide below can follow them or use its own."));
   body.append(card(h("span",{class:"grow"},"Image filter for every carousel"),h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over the pictures of the home carousel and any other carousel. To give one slide its own filter, open the slide below, set \"This slide's colours and filter\" to Custom and pick a preset."}),carouselFilterFields()));
   if (!all().length){ body.append(h("p",{class:"adm-intro",text:"No carousels yet. Add a Hero carousel section to a page under Pages."})); return; }
   const adsOk=tabOk("socialAds");
@@ -1744,7 +1815,7 @@ function panelPages(body){
       return [
         card(h("span",{class:"grow"},"Page"),pageLookButtons(p,()=>openPanel("pages")),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
         pageWideCard("page",p,()=>openPanel("pages")),
-        card("Text and icons on this page",globalOrCustom(p,"text",{what:"global text and icons (Design → Global style → Text and icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
+        card("Text and icons on this page",globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
         card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
         p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Site and titles first."}):
@@ -2455,16 +2526,16 @@ function sectionExtras(s){
     fieldsFor(s.flowUnder,[["flowId","flow","Flow under this section"],["display","select","Behaviour",{options:[["","As set on the flow"],...OPT.flowDisplays]}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}]]),
     h("p",{class:"hint",text:"Background effect: animated SVG behind the section (it runs only while the section is on screen)."}),
     fxEditor(s.bgfx,{sec:s}),
-    advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Global style."}),
+    advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
       sectionAnimEditor(s.anim),imageFxEditor(s.imgfx)),
     h("p",{class:"hint",text:"Look: spacing, width, background, title and subtitle size and font for this section only."}),
-    globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Global style → Every section, and Text and icons)",body:()=>[fieldsFor(s.style,[
+    globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",body:()=>[fieldsFor(s.style,[
       ["title","color","Title colour",{optional:true,placeholder:"Global"}],["sub","color","Subtitle colour (small line above the title)",{optional:true,placeholder:"Global"}],["text","color","Text colour",{optional:true,placeholder:"Global"}],["accent","color","Accent",{optional:true,placeholder:"Global"}],
       ["bg","color","Background colour",{optional:true,placeholder:"None"}],["titleSize","number","Title size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1"}],
       ["pad","select","Spacing above and below",{options:[["","Global"],...OPT.pads],adv:true}],["width","number","Content width in px (empty follows global)",{optional:true,min:640,step:20,placeholder:String(G.width??1320),adv:true}],
       ["bgAlpha","range","Background strength",{min:0,max:1,step:.05,adv:true}],["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
       ["bodySize","number","Body text size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],["titleFont","select","Title font",{options:[["","Global"],...OPT.fonts],adv:true}],["titleWeight","select","Title weight",{options:[["","Global"],...OPT.weights],adv:true}]]),
-      h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Global style → Titles and title icons."})]}));
+      h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]}));
   return box;
 }
 export { expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };

@@ -215,7 +215,7 @@ function settingsCard(D,Q,langs,redraw){
   box.append(
     h("h4",{text:"Pictures"}),pics,addPic,
     h("div",{class:"fields"},
-      choice(Q,"style","Colours",STYLE_LIST,{onChange:redraw,hint:Q.style==="site"?"From Design › Colours and type.":""}),
+      choice(Q,"style","Colours",STYLE_LIST,{onChange:redraw,hint:Q.style==="site"?"From Design › Colours.":""}),
       Q.style==="custom"?h("div",{class:"field wide"},colourRow(Q.custom,()=>{})):null,
       choice(Q,"logo","Logo",logoOptions(D)),
       slider(Q,"logoSize","Logo size",{min:.4,max:2.5,step:.1,fmt:x=>Math.round(x*100)+"%"}),

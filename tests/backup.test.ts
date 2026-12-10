@@ -41,6 +41,6 @@ describe('backups', () => {
     b.pages.push({ id: 'new', title: 'New', sections: [] }); b.pages[0].title = 'Changed'; b.theme.accent = '#000000';
     const d = compareConfigs(a, b);
     expect(d.find((x) => x.area === 'Pages')).toEqual({ area: 'Pages', added: 1, removed: 0, changed: 1 });
-    expect(d.map((x) => x.area)).toContain('Colours and type');
+    expect(d.map((x) => x.area)).toContain('Colours');
   });
 });
