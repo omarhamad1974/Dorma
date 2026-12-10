@@ -17,6 +17,7 @@ export const TAB_SAY = {
   langcheck: 'Text that has English but no Arabic, or the other way round.',
   ai: 'Turn on Write with AI and set how it writes.',
   glossary: 'Names and terms the AI must always use, and words to avoid.',
+  replace: 'Change a word or sentence in every text on the site at once.',
   aiArchive: 'AI texts you kept to reuse.',
   clients: 'Contacts, logos, notes and client sign-ins.',
   wishlists: 'Products visitors chose and sent you.',

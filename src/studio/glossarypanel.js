@@ -6,7 +6,7 @@
    The rules and checks themselves live in supabase/functions/ai-write/glossary.ts (shared with the edge function). */
 import { h } from './core';
 import { Store } from './store';
-import { card, fieldsFor, toast, touch, confirmInline } from './admin';
+import { card, fieldsFor, toast, touch, confirmInline, openPanel } from './admin';
 import { KINDS, GROUPS, CLOSING_PLACES, CLOSING_USES, SEED_TERMS, cleanGlossary, cleanTerm, checkGlossary, notesSummary,
   toCsv, importGlossary, mergeGlossary, filterTerms, newCandidates, siteNamePairs } from '../../supabase/functions/ai-write/glossary';
 import './glossary.css';
@@ -28,6 +28,7 @@ export function panelGlossary(body){
   const g = G(), D = Store.draft;
   const save = () => touch();
   body.append(h("p", { class: "adm-intro", text: "Your approved wording for everything the AI writes or translates: service names, brand names, printing and finishing terms, words never to use, closing lines and tone. Every AI request carries these rules (the ones named in the text first), and when the text comes back the studio checks it: other spellings of an approved name and never-use words that have a replacement are swapped for you, and anything else is listed under the suggestion so you can fix it before you use it." }));
+  body.append(h("p", { class: "adm-intro" }, "These rules guide new AI text. To change words that are already on the site, use ", h("button", { class: "btn sm", type: "button", text: "Replace everywhere", onclick: () => openPanel("replace") }), "."));
 
   /* ---------- settings ---------- */
   body.append(card("Settings", fieldsFor(g, [
