@@ -5,7 +5,7 @@ import { $, $$, ease, h, reduce } from './core';
 /* ================= IMAGE MASKS, SECTION AND MODAL ANIMATION =================
    Global settings live in motion.imageFx, motion.sectionFx, motion.modalOpen and motion.modalClose
    (Design → Global style). A section can override any of them (Pages → section → More options → Animation),
-   a modal can use its own opening and closing (Blocks, flows and modals → Modals → Animation). An empty value follows the global one.
+   a modal can use its own opening and closing (Building blocks → Pop-ups → Animation). An empty value follows the global one.
    Visitors who prefer reduced motion see every picture and section at rest, with no masks moving. */
 const BRAND=["#00aeef","#ed0677","#ffcb08","#0072bc"];
 const num=(v,d)=>v===""||v==null||isNaN(+v)?d:+v;

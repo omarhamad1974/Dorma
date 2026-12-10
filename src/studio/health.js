@@ -70,7 +70,7 @@ function locate(cfg, path) {
     const p = rest[0].v || {}; words.push("Blog: " + (P(p.title) || p.slug || p.id)); go = { panel: "blog", sel: p.id }; hidden = !p.published; rest.splice(0, 1);
   } else if (k === "media" && rest[0]) {
     const m = rest[0].v || {}; words.push("Library: " + (P(m.label) || m.id)); go = { panel: "media", sel: m.id }; rest.splice(0, 1);
-  } else if (k === "site") { words.push("Site and titles"); if (rest[0] && rest[0].k === "logos") go = { panel: "logo" }; }
+  } else if (k === "site") { words.push("Brand and languages"); if (rest[0] && rest[0].k === "logos") go = { panel: "logo" }; }
   else if (k === "menu") words.push("Menu");
   else if (k === "bottomBar") { words.push("Phone bottom menu"); go = { panel: "bottomBar" }; if (rest[0] && rest[0].k === "items" && rest[1]) { const it = rest[1].v || {}; words.push("Button: " + (P(it.label) || rest[1].k + 1)); hidden = hidden || !!it.hidden || !(cfg.bottomBar && cfg.bottomBar.show); rest.splice(0, 2); } }
   else if (k) words.push(pretty(k));
@@ -146,8 +146,8 @@ function checkImages(cfg, add) {
   const n = st => slots.filter(x => x.state === st && !(x.optional && st === "empty"));
   slots.filter(x => x.state === "missing").forEach(x => add({ id: "img:missing:" + x.where.join("›"), check: "images", level: "error", title: "Picture removed from the library", detail: "Pick another picture.", where: x.where.join(" › "), go: x.go }));
   const empty = n("empty"), ph = n("placeholder");
-  if (empty.length) add({ id: "img:empty", check: "images", level: "warn", title: empty.length + (empty.length === 1 ? " place has" : " places have") + " no picture", detail: "Open Missing images to fill them, one by one or from a category.", where: "Library › Missing images", go: { panel: "missing" }, count: empty.length });
-  if (ph.length) add({ id: "img:placeholder", check: "images", level: "info", title: ph.length + (ph.length === 1 ? " place still shows" : " places still show") + " a placeholder scene", detail: "Generated scenes are fine as backgrounds; swap them for real work where it matters.", where: "Library › Missing images", go: { panel: "missing" }, count: ph.length });
+  if (empty.length) add({ id: "img:empty", check: "images", level: "warn", title: empty.length + (empty.length === 1 ? " place has" : " places have") + " no picture", detail: "Open Missing images to fill them, one by one or from a category.", where: "Library › Missing pictures", go: { panel: "missing" }, count: empty.length });
+  if (ph.length) add({ id: "img:placeholder", check: "images", level: "info", title: ph.length + (ph.length === 1 ? " place still shows" : " places still show") + " a placeholder scene", detail: "Generated scenes are fine as backgrounds; swap them for real work where it matters.", where: "Library › Missing pictures", go: { panel: "missing" }, count: ph.length });
 }
 
 function checkMedia(cfg, add, usage, langs) {
@@ -195,7 +195,7 @@ function checkArabic(cfg, add, langs) {
   // the site-wide texts
   const S = cfg.site || {};
   [["footer", S.footer, "Footer"], ["cta", S.cta && S.cta.label, "Header button"]].forEach(([k, v, name]) => {
-    if (need(v)) groups.set("site:" + k, { at: { go: { panel: "site" }, where: "Site and titles", hidden: false }, fields: [name] });
+    if (need(v)) groups.set("site:" + k, { at: { go: { panel: "site" }, where: "Brand and languages", hidden: false }, fields: [name] });
   });
   groups.forEach((g, key) => add({ id: "ar:" + key, check: "arabic", level: "warn", title: g.fields.length + (g.fields.length === 1 ? " text has" : " texts have") + " no Arabic", detail: g.fields.slice(0, 6).join(", ") + (g.fields.length > 6 ? " and " + (g.fields.length - 6) + " more" : ""), ...g.at, count: g.fields.length }));
 }
@@ -231,8 +231,8 @@ function checkSettings(cfg, add) {
   const S = cfg.site || {};
   const hasQuote = (cfg.pages || []).some(p => (p && p.sections || []).some(s => s && (s.type === "quote" || s.type === "contact") && !s.hidden)) || (cfg.modals || []).some(m => m && (m.sections || []).some(s => s && (s.type === "quote" || s.type === "contact")));
   const viaEmail = (S.forms && S.forms.mode) === "email";
-  if (hasQuote && viaEmail && !String(S.quoteEmail || "").trim()) add({ id: "set:quoteEmail", check: "settings", level: "warn", title: "Quote requests have nowhere to go", detail: "Forms use the email app, but no email is set. Set it under Site and titles, or send forms to the Inbox.", where: "Site and titles", go: { panel: "site" } });
-  if (S.homePage && !(cfg.pages || []).some(p => p && p.id === S.homePage)) add({ id: "set:home", check: "settings", level: "error", title: "The home page doesn't exist", detail: "Choose the home page under Site and titles.", where: "Site and titles", go: { panel: "site" } });
+  if (hasQuote && viaEmail && !String(S.quoteEmail || "").trim()) add({ id: "set:quoteEmail", check: "settings", level: "warn", title: "Quote requests have nowhere to go", detail: "Forms use the email app, but no email is set. Set it under Brand and languages, or send forms to the Inbox.", where: "Brand and languages", go: { panel: "site" } });
+  if (S.homePage && !(cfg.pages || []).some(p => p && p.id === S.homePage)) add({ id: "set:home", check: "settings", level: "error", title: "The home page doesn't exist", detail: "Choose the home page under Brand and languages.", where: "Brand and languages", go: { panel: "site" } });
 }
 
 /** All issues, newest rules first in each check. ignored = issues the editor chose to ignore. */

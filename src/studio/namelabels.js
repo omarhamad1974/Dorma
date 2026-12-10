@@ -1,6 +1,6 @@
 /* ================= NAME LABELS (debugging) =================
    For signed-in editors only: small tags on the live site naming each page, section, block, flow and modal, each a link
-   that opens that thing in the studio. Turned on per browser (Site care → Health check, or Design → Site and titles),
+   that opens that thing in the studio. Turned on per browser (Site care → Health check, or Site care → Studio options),
    never shown to visitors. This file is the pure part (names and where each tag leads); namelabelsite.js draws them. */
 
 const txt = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' ? String(v.en || v.ar || '') : v == null ? '' : String(v));

@@ -34,6 +34,7 @@ import { panelMockups, mockupCard } from './mockuppanel';
 import { POST_KINDS, postState, kindOf as postKind, byNewest, upcoming, toLocalInput, fromLocalInput, untilText } from './schedule';
 import { typePicker, kindOf, registerLists } from './typepick';
 import { panelOutline, OIC } from './outline';
+import { tabSay } from './tabinfo';
 import { panelConnections } from './connpanel';
 import { STYLE_PAGE } from './styleguide';
 import { mountLivePreview } from './livepreview';
@@ -57,7 +58,7 @@ import { publishWarning } from './sitekits';
 import { panelStock } from './stock';
 import { categoryEditor } from './catpanel';
 import { panelCategories, smartBox, slotAuto } from './smartpanel';
-import { panelServices } from './servicespanel'; // Content → Services: one icon and colour per service (servicelook.js) // Content → Categories, auto pictures (smartfill.js)
+import { panelServices } from './servicespanel'; // Pages and content → Services: one icon and colour per service (servicelook.js) // Pages and content → Categories, auto pictures (smartfill.js)
 import { folderCategory, folderWanted, shownCategories } from './libcats';
 import { panelInbox, panelInboxSettings } from './inboxpanel';
 import { mountWayfinding } from './phonenav';
@@ -113,12 +114,12 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Styles"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons and flows"],["pictures","Pictures"],["layout","Spacing and layout"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site and titles"],["bottomBar","Phone bottom menu"],["logo","Logo"],["media","Library"],["missing","Missing images"],["stock","Find photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Blocks"],["flows","Flows"],["modals","Modals"],["pages","Pages"],["categories","Categories"],["services","Services"],["carousels","Carousels"],["blog","Blog"],["import","Import"],["ai","AI writing"],["glossary","AI glossary"],["langcheck","Language check"],["aiArchive","AI archive"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Request settings"],["shop","Shop"],["socialQuick","One click"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved"],["socialSet","Social settings"],["health","Health check"],["seo","Search and sharing"],["deliver","Client hosting"],["sites","Sites and kits"],["backups","Backups"],["inbox","Messages"],["inboxSet","Form settings"]];
+const PANELS=[["style","Styles"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons and flows"],["pictures","Pictures"],["layout","Spacing and layout"],["headerMenu","Header and menu"],["motion","Motion"],["site","Brand and languages"],["bottomBar","Phone bottom menu"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved blocks"],["flows","Flows"],["modals","Pop-ups"],["pages","Pages"],["categories","Categories"],["services","Services"],["carousels","Hero slides"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["langcheck","Missing translations"],["aiArchive","Saved AI texts"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Price request settings"],["shop","Products"],["socialQuick","One click"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Content","pages",["pages","carousels","blog","shop","categories","services","import","langcheck","ai","glossary","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals","rfq","rfqSet"]],["inbox","Inbox","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","text","iconLook","buttons","pictures","layout","headerMenu","motion","logo","site","bottomBar"]],["blocks","Blocks, flows and modals","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock","mockups"]],["social","Social","social",["socialQuick","social","socialCal","socialTemplates","socialVideo","socialImage","socialCarousel","socialAds","socialSaved","socialSet"]],["care","Site care","care",["health","sites","seo","deliver","backups"]]];
+const GROUPS=[["content","Pages and content","pages",["pages","carousels","blog","shop","categories","services","import"]],["writing","Writing help","writing",["ai","glossary","langcheck","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals","rfq","rfqSet"]],["inbox","Messages","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","text","iconLook","buttons","pictures","layout","headerMenu","motion","logo","site","bottomBar"]],["blocks","Building blocks","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock","mockups"]],["social","Social","social",["socialQuick","social","socialCal","socialTemplates","socialVideo","socialImage","socialCarousel","socialAds","socialSaved","socialSet"]],["care","Site care","care",["health","seo","backups","studioOpts"]],["hosting","Sites and hosting","hosting",["sites","deliver"]]];
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
-PANELS.push(["outline","Site outline"],["connections","Connections"]); GROUPS.unshift(["outline","Outline","outline",["outline","connections"]]); IC.outline=OIC.outline;
-PANELS.push(["team","People"],["roles","Roles"],["changelog","Change log"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
+PANELS.push(["outline","Site map"],["connections","Links and buttons"]); GROUPS.unshift(["outline","Site map","outline",["outline","connections"]]); IC.outline=OIC.outline;
+PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed what"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
 /* What the signed-in account may see: a tab is shown when its area is at least View (roles.js, enforced by the database). */
 /* Another site (?site=…): the tabs that belong to Dorma's business or to Dorma's own address stay with Dorma. */
 const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","social","socialQuick","socialCarousel","socialAds","socialCal","socialTemplates","socialVideo","socialImage","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
@@ -232,7 +233,7 @@ function updateTop(){
     diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"See what changed since the last Publish",text:"Draft differs from live · What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
     canMake()?newMenu():null,
     h("button",{class:"btn view-site",type:"button",title:"Back to the live site, on the page you came from",html:IC.site+"View site",onclick:viewSite}),
-    h("button",{class:"btn"+(Admin.panel==="outline"?" on":""),type:"button",html:IC.outline+"Outline",title:"See the whole site as pages and sections",onclick:()=>openPanel("outline")}),
+    h("button",{class:"btn"+(Admin.panel==="outline"?" on":""),type:"button",html:IC.outline+"Site map",title:"See the whole site as pages and sections",onclick:()=>openPanel("outline")}),
     h("button",{class:"btn lp-toggle"+(LP&&LP.isOpen()?" on":""),type:"button","aria-pressed":LP&&LP.isOpen()?"true":"false",title:"A small window with the draft site that updates as you edit",html:IC.pv+"Live preview",onclick:()=>{ if (LP) LP.toggle(); }}),
     h("button",{class:"btn",type:"button",html:IC.eye+"Preview draft",onclick:previewDraft}),
     diff&&cantPublish().length?h("button",{class:"btn primary",type:"button",html:IC.up+"Send for approval",title:"Your role can't publish "+cantPublish().map(areaName).join(", ")+". The owner is told and publishes it.",onclick:()=>askApproval()}):
@@ -272,7 +273,7 @@ function openPanel(k){
   closePop();
   const sub=$("#admSub"); if (sub){ sub.textContent="";
     const tabs=h("span",{class:"tabs",role:"tablist"}); sub.append(tabs);
-    G[3].filter(tabOk).forEach(s=>tabs.append(h("button",{type:"button",role:"tab","data-k":s,"aria-selected":s===k?"true":"false",class:s===k?"on":"",text:(PANELS.find(p=>p[0]===s)||[])[1],onclick:()=>openPanel(s)})));
+    G[3].filter(tabOk).forEach(s=>tabs.append(h("button",{type:"button",role:"tab","data-k":s,"aria-selected":s===k?"true":"false",class:s===k?"on":"",text:(PANELS.find(p=>p[0]===s)||[])[1],title:tabSay(s)||null,onclick:()=>openPanel(s)})));
     sub.append(comfortTools({body:()=>$("#admBody"),panel:()=>Admin.panel}));
     UT=undoTools({undo:()=>stepHistory(-1),redo:()=>stepHistory(1),can:()=>({undo:!!HIST&&(HIST.canUndo()||false),redo:!!HIST&&HIST.canRedo()})}); sub.append(UT); }
   const body=$("#admBody"); if (!body) return; body.textContent=""; body.className="adm-body p-"+k; disposePage();
@@ -281,9 +282,10 @@ function openPanel(k){
   const adm=$(".adm"); if (adm){ adm.classList.toggle("ro",Admin.readOnly); adm.classList.toggle("words-only",wo); }
   if (Admin.readOnly) body.append(h("p",{class:"role-note",html:IC.eye+"<span>Your role can look at this but not change it.</span>"}));
   else if (wo) body.append(h("p",{class:"role-note",html:IC.pages+"<span>You can change the words and pictures here. Adding, removing, moving or restyling sections is for the owner.</span>"}));
+  if (tabSay(k)) body.append(h("p",{class:"tab-say",text:tabSay(k)})); // what this tab is for, in one line (tabinfo.js)
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
   if (G[0]==="design"&&LOOK_TABS.includes(k)) body.append(lookCard());
-  ({style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,services:panelServices,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:panelBackups,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
+  ({style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,services:panelServices,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:body=>{ panelBackups(body); body.append(draftToolsCard("backups")); },studioOpts:panelStudioOpts,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.
@@ -384,7 +386,7 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
         i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==c.id); if (i.checked) a.push(c.id); set(a); });
         box.append(h("label",{class:"toggle cat-check"+(c.parent?" is-sub":"")},i,(c.parent?"› ":"")+plain(c.label)+" ("+n+")")); });
       wrap.append(box,h("span",{class:"hint",text:"None ticked: the section's category (or its page's), else every picture in the Library."})); break; }
-    /* a saved block (Blocks, flows and modals → Blocks) */
+    /* a saved block (Building blocks → Saved blocks) */
     case "block": { const s=h("select",{id},h("option",{value:"",text:"Choose a saved block"})); (D.blocks||[]).forEach(b=>{ const o=h("option",{value:b.id,text:plain(b.name)||b.id}); if (obj[key]===b.id) o.selected=true; s.append(o); });
       s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }
     case "category": { const s=categorySelect(obj[key]||"",v=>set(v),{allLabel:opts.emptyLabel||(opts.allowAll?"All categories":"No category"),required:!!opts.required}); s.id=id; wrap.append(s); break; }
@@ -410,14 +412,14 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
     case "overlay": { lab.removeAttribute("for"); wrap.classList.add("wide"); if (!obj[key]||typeof obj[key]!=="object") obj[key]={mode:"default"};
       wrap.append(overlayEditor(obj,key,{allowDefault:true,preview:true,defaultLabel:"As set in the Library",onChange:()=>onChange(obj[key],key)})); break; }
     /* any logo version (Design → Logo), including silver and added versions */
-    /* Shop sections: which product types, or which products (Content → Shop) */
+    /* Shop sections: which product types, or which products (Pages and content → Products) */
     case "productTypes": case "products": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[];
       const list=kind==="productTypes"?shownCategories(D,"").filter(c=>c.id&&(!c.hidden||obj[key].includes(c.id))).map(c=>[c.id,(c.parent?"› ":"")+(plain(c.label)||c.id)]):(D.products||[]).map(p=>[p.id,(plain(p.title)||"Untitled product")+(p.sample?" (sample)":"")+(p.hidden?" (hidden)":"")]);
       const box=h("div",{class:"cat-checks",role:"group","aria-label":label});
       list.forEach(([v,l])=>{ const i=h("input",{type:"checkbox"}); i.checked=obj[key].includes(v);
         i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==v); if (i.checked) a.push(v); set(a); });
         box.append(h("label",{class:"toggle cat-check"},i,l)); });
-      wrap.append(box,h("span",{class:"hint"},list.length?"":(kind==="productTypes"?"No categories yet. ":"No products yet. "),h("button",{type:"button",class:"linkish",text:kind==="productTypes"?"Open Content → Categories":"Open Content → Shop",onclick:()=>openPanel(kind==="productTypes"?"categories":"shop")})));
+      wrap.append(box,h("span",{class:"hint"},list.length?"":(kind==="productTypes"?"No categories yet. ":"No products yet. "),h("button",{type:"button",class:"linkish",text:kind==="productTypes"?"Open Pages and content → Categories":"Open Pages and content → Products",onclick:()=>openPanel(kind==="productTypes"?"categories":"shop")})));
       break; }
     case "logoVersion": { const s=h("select",{id}); logoVersionOptions(D).forEach(([v,l])=>{ const o=h("option",{value:v,text:l}); if ((obj[key]||"auto")===v) o.selected=true; s.append(o); });
       s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }
@@ -755,7 +757,7 @@ function formsCard(D){
 }
 
 /* ---------- panels ---------- */
-/* Design → Site and titles → Breadcrumbs (crumbs.js): the trail at the top of every page and modal */
+/* Design → Brand and languages → Breadcrumbs (crumbs.js): the trail at the top of every page and modal */
 function crumbsCard(D){
   if (!D.site.crumbs||typeof D.site.crumbs!=="object") D.site.crumbs={show:true,inModals:true,onHome:false,current:true,homeLabel:"",sep:"chevron"};
   return card("Breadcrumbs",h("p",{class:"adm-intro",style:"margin:0",text:"A small trail at the top of every page (Home › Services) and every modal (Home › Services › the modal). Arabic pages show it right to left. A page or a modal can hide it for itself (Pages → a page, Modals → a modal), and a page can name a parent page to sit under."}),
@@ -787,28 +789,34 @@ function topOfPage(p){
 }
 function panelSite(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"The brand name, header button and footer appear on every page. Page titles here are the names shown in the menu and browser tab."}));
+  body.append(h("p",{class:"adm-intro",text:"The brand name, header button and footer appear on every page. Each page's name in the menu is set on the page itself (Pages and content → Pages, or Site map)."}));
   body.append(card("Brand and header",fieldsFor(D.site,[["brand","text","Brand name"],["footer","text","Footer text"],["homePage","page","Home page"],["showStudioLink","toggle","Studio button in the site header (only you see it, when signed in on that browser; publish to apply)"]]),
     h("div",{class:"fields"},F(D.site,"cta","button","Header button"))));
-  body.append(formsCard(D));
-  body.append(crumbsCard(D));
-  body.append(nameLabelsCard());
-  body.append(otherDesignsCard(D));
   body.append(card("Languages and numbering",h("p",{class:"adm-intro",text:"Choose the languages visitors can read. With both, a switch in the header lets them change language. When Arabic is on, every text box in the studio shows English and Arabic side by side. A language left empty shows the other language's text."}),
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
-  body.append(card("Logo",h("p",{class:"adm-intro",style:"margin:0"},"The logo versions (white, colour, silver and your SVGs) and their sizes in the header, menu, footer and loader are under ",h("button",{type:"button",class:"linkish",text:"Design → Logo",onclick:()=>openPanel("logo")}),".")));
-  body.append(loaderCard());
-  const titles=h("div",{class:"fields"});
-  D.pages.forEach(p=>{ titles.append(F(p,"title","text",p.id+" · title")); titles.append(F(p,"nav","toggle","Show "+(plain(p.title)||p.id)+" in menu")); });
-  body.append(card("Page titles",titles));
-  body.append(card("Backup",h("p",{class:"adm-intro"},"Copy every setting as text, or paste settings to replace the draft. Backup files, snapshots and the published versions are under ",h("button",{type:"button",class:"linkish",text:"Site care → Backups",onclick:()=>openPanel("backups")}),"."),
+  body.append(crumbsCard(D));
+  /* Other sites have no Backups tab, so the draft tools stay here for them. */
+  if (Store.siteId) body.append(draftToolsCard("site"));
+  body.append(card("Moved from this tab",h("p",{class:"adm-intro",style:"margin:0"},"Looking for something that used to be here? ",
+    ...[["Logo and loading screen","logo"],["Forms and enquiries","inboxSet"],["Name labels and Show 3 other designs","studioOpts"],["Page names in the menu","outline"]].filter(([,k])=>tabOk(k)).flatMap(([t,k],i)=>[i?" · ":"",h("button",{type:"button",class:"linkish",text:t,onclick:()=>openPanel(k)})]),
+    !Store.siteId&&tabOk("backups")?[" · ",h("button",{type:"button",class:"linkish",text:"Copy settings and reset",onclick:()=>openPanel("backups")})]:null)));
+}
+/* Site care → Studio options: helpers that change only the studio (name labels on the site, Show 3 other designs). */
+function panelStudioOpts(body){
+  body.append(nameLabelsCard());
+  body.append(otherDesignsCard(Store.draft));
+}
+/** Copy the settings as text, paste them back, discard the draft or start again (Site care → Backups and versions). */
+function draftToolsCard(back){
+  let area;
+  const again=()=>openPanel(back);
+  return card("Copy settings as text",h("p",{class:"adm-intro"},"Copy every setting as text, or paste settings to replace the draft. You can also throw away the draft changes, or start again from the starter template."),
     h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},
       h("button",{class:"btn",type:"button",text:"Copy settings",onclick:async()=>{ const s=JSON.stringify(Store.draft); try { await navigator.clipboard.writeText(s); toast("Settings copied"); } catch(e){ area.value=s; area.select(); toast("Select all and copy the text below"); } }}),
-      h("button",{class:"btn",type:"button",text:"Replace draft with pasted settings",onclick:()=>{ try { const c=JSON.parse(area.value); Store.draft=normalize(c); touch({theme:true}); toast("Draft replaced"); openPanel("site"); } catch(e){ toast("That text isn't a valid settings backup."); } }}),
-      h("button",{class:"btn",type:"button",text:"Discard draft changes",onclick:e=>confirmInline(e.currentTarget.parentNode,"Go back to the live version?",()=>{ Store.draft=clone(Store.live); touch({theme:true}); openPanel("site"); })}),
-      h("button",{class:"btn danger",type:"button",text:"Reset to starter template",onclick:e=>confirmInline(e.currentTarget.parentNode,"Replace the draft with the starter template?",()=>{ Store.draft=clone(STARTER); touch({theme:true}); openPanel("site"); })})),
-    (area=h("textarea",{class:"code","aria-label":"Settings text",rows:4,style:"width:100%;padding:10px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);font-family:var(--mono);font-size:.74rem"}))));
-  var area;
+      h("button",{class:"btn",type:"button",text:"Replace draft with pasted settings",onclick:()=>{ try { const c=JSON.parse(area.value); Store.draft=normalize(c); touch({theme:true}); toast("Draft replaced"); again(); } catch(e){ toast("That text isn't a valid settings backup."); } }}),
+      h("button",{class:"btn",type:"button",text:"Discard draft changes",onclick:e=>confirmInline(e.currentTarget.parentNode,"Go back to the live version?",()=>{ Store.draft=clone(Store.live); touch({theme:true}); again(); })}),
+      h("button",{class:"btn danger",type:"button",text:"Reset to starter template",onclick:e=>confirmInline(e.currentTarget.parentNode,"Replace the draft with the starter template?",()=>{ Store.draft=clone(STARTER); touch({theme:true}); again(); })})),
+    (area=h("textarea",{class:"code","aria-label":"Settings text",rows:4,style:"width:100%;padding:10px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);font-family:var(--mono);font-size:.74rem"})));
 }
 /* ---------- Design → Logo ----------
    Versions (white, colour, silver, added SVGs or library images) and the places that use them, each with a version for
@@ -817,7 +825,7 @@ const LOGO_PLACE_INFO={
   header:{title:"Header",intro:"The logo at the top of every page.",tones:[["dark","On dark pages"],["light","On light pages (light mode)"],["hero","Over a hero image or carousel"]],size:["height","Height (px)",16,120]},
   menu:{title:"Full-screen menu",intro:"At the bottom of the menu that opens from the menu button. It follows the header: dark or light.",tones:[["dark","On the dark menu"],["light","On the light menu"]],size:["height","Height (px)",16,140]},
   footer:{title:"Footer",intro:"An optional logo at the bottom of every page, above the footer text.",tones:[["dark","On dark pages"],["light","On light pages"]],size:["height","Height (px)",16,160]},
-  loader:{title:"Page loader",intro:"Shown while the site loads, when Loader → Show is set to Logo image. Its background and animation are under Site and titles → Loader.",tones:[["dark","On the dark background"],["light","On the white background"]],size:["width","Width (px)",80,480]},
+  loader:{title:"Page loader",intro:"Shown while the site loads, when Loader → Show is set to Logo image. Its background and animation are under Logo → Loading screen.",tones:[["dark","On the dark background"],["light","On the white background"]],size:["width","Width (px)",80,480]},
   modal:{title:"Modal header",intro:"At the top of every modal (pop-up), before its small label.",tones:[["dark","On dark modals"],["light","On light modals (light mode)"]],size:["height","Height (px)",14,80]}
 };
 const LOGO_SIZE_OPTS=[["","Exact size (below)"],["s","Small"],["m","Medium"],["l","Large"]];
@@ -911,18 +919,19 @@ function panelLogo(body){
     h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},
       h("button",{class:"btn primary",type:"button",html:IC.upload+"Upload SVG",onclick:()=>file.click()}),
       h("button",{class:"btn",type:"button",html:IC.plus+"Add a library image",onclick:()=>{ L.versions.push({id:uid("lv"),name:"Logo version "+(L.versions.length+1),svg:"",image:""}); touch(); keepScroll(redraw)(); }}),file)));
+  body.append(loaderCard()); // the loading screen sits with the logo it shows
 }
 function loaderCard(){
   const D=Store.draft, L=D.loader;
   const thumb=h("div",{class:"ld-thumb"}), note=h("span",{class:"hint"});
   const redraw=()=>{ const bad=L.logo && !sanitizeSvg(L.logo); note.textContent=bad?"That text isn't a valid SVG, so the wordmark is shown instead.":""; thumb.dataset.bg=L.bg; thumb.innerHTML=markHtml({...L,logo:bad?"":L.logo},loaderLogo(L,D)); };
   const file=h("input",{type:"file",accept:".svg,image/svg+xml",hidden:true});
-  file.addEventListener("change",async()=>{ const f=file.files&&file.files[0]; if (!f) return; const txt=await f.text(); if (!sanitizeSvg(txt)){ toast("That file isn't a valid SVG."); return; } L.logo=txt; L.mark="svg"; touch(); openPanel("site"); });
-  const c=card("Loader",
+  file.addEventListener("change",async()=>{ const f=file.files&&file.files[0]; if (!f) return; const txt=await f.text(); if (!sanitizeSvg(txt)){ toast("That file isn't a valid SVG."); return; } L.logo=txt; L.mark="svg"; touch(); openPanel("logo"); });
+  const c=card("Loading screen",
     h("p",{class:"adm-intro",text:"Shown while the site loads. By default it uses the white logo on the dark site background (choose the version under Design → Logo). You can also show a typed wordmark, or an SVG logo (needed for the Draw animation). Visitors see your published choice from their second visit; the very first visit shows the white Dorma logo."}),
     thumb,
     fieldsFor(L,[["enabled","toggle","Show the loader"],["mark","select","Show",{options:[["image","Logo image"],["wordmark","Typed wordmark"],["svg","SVG logo"]]}],["bg","select","Background",{options:[["theme","Site background (dark)"],["light","White (uses the colour logo)"]]}],["style","select","Animation",{options:[["reveal","Reveal: logo wipes in, colour line sweeps"],["draw","Draw: outlines draw, then fill"],["pulse","Pulse: soft glow"]]}],["exit","select","Exit",{options:[["wipe","Wipe up"],["fade","Fade"]]}],["minTime","range","Minimum time on screen (seconds)",{min:0,max:4,step:.1}],["text","text","Wordmark"],["sub","text","Line under the wordmark (not shown with a logo image)"]],redraw),
-    h("p",{class:"hint",style:"margin:0"},"The logo version and its size on each background are set under ",h("button",{type:"button",class:"linkish",text:"Design → Logo",onclick:()=>openPanel("logo")}),"."),
+    h("p",{class:"hint",style:"margin:0"},"The logo version and its size on each background are set above, under Where each version shows."),
     h("div",{class:"fields"},F(L,"logo","code","Logo SVG (optional, replaces the wordmark)",{wide:true,hint:"Paste SVG code, or upload a file. Simple outlined shapes work best with the Draw animation."},redraw)),
     h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},
       h("button",{class:"btn",type:"button",text:"Upload SVG logo",onclick:()=>file.click()}),
@@ -1095,10 +1104,10 @@ function panelIconLook(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, G=D.motion.deco;
   if (!D.site.serviceLook||typeof D.site.serviceLook!=="object") D.site.serviceLook=serviceLookSettings(D);
   const site=()=>hexOk(T.iconColor)?T.iconColor:T.accent;
-  /* services: one colour each, here and in Content → Services */
+  /* services: one colour each, here and in Pages and content → Services */
   const svc=h("div",{class:"dz-svc"});
   const drawSvc=()=>{ svc.textContent=""; const mine=servicePages(D);
-    if (!mine.length){ svc.append(h("p",{class:"hint",style:"margin:0"},"No services yet. ",h("button",{type:"button",class:"linkish",text:"Content → Services",onclick:()=>openPanel("services")})," finds them for you.")); return; }
+    if (!mine.length){ svc.append(h("p",{class:"hint",style:"margin:0"},"No services yet. ",h("button",{type:"button",class:"linkish",text:"Pages and content → Services",onclick:()=>openPanel("services")})," finds them for you.")); return; }
     mine.forEach(p=>{ const sw=h("span",{class:"svc-sw","aria-hidden":"true",html:p.service.icon?iconSvg(D,p.service.icon):""}); sw.style.color=p.service.color||site();
       svc.append(h("div",{class:"dz-svc-row"},sw,h("b",{text:plain(p.title)||p.id}),
         F(p.service,"color","color","Colour",{optional:true,placeholder:"Site icon colour",globalLabel:"Use site icon colour",fallback:site},()=>{ sw.style.color=p.service.color||site(); }))); }); };
@@ -1115,8 +1124,8 @@ function panelIconLook(body){
         F(G,"iconColor","color","Only icons by titles",{optional:true,placeholder:"Every icon",globalLabel:"Same as every icon",fallback:site}),
         F(G,"itemIconColor","color","Only icons on list items (cards, rows, services)",{optional:true,placeholder:"Every icon",globalLabel:"Same as every icon",fallback:site}),
         F(T.flow,"icon","color","Only icons on flow buttons",{optional:true,placeholder:"Every icon",globalLabel:"Same as every icon",fallback:site})))),
-    card(h("span",{class:"grow"},"Your services"),h("p",{class:"adm-intro",style:"margin:0",text:"Each service keeps one icon and one colour everywhere it shows, and its colour comes before every setting above. Empty follows Every icon. Change icons under Content → Services."}),
-      svc,h("div",{class:"row-tools"},allSame,h("button",{class:"btn sm",type:"button",text:"Open Content → Services",onclick:()=>openPanel("services")}))),
+    card(h("span",{class:"grow"},"Your services"),h("p",{class:"adm-intro",style:"margin:0",text:"Each service keeps one icon and one colour everywhere it shows, and its colour comes before every setting above. Empty follows Every icon. Change icons under Pages and content → Services."}),
+      svc,h("div",{class:"row-tools"},allSame,h("button",{class:"btn sm",type:"button",text:"Open Pages and content → Services",onclick:()=>openPanel("services")}))),
     card("Size, place and movement",
       sub("Icon by a title (sections and carousel slides)"),
       fieldsFor(G,[["iconSize","range","Size compared with the title (1 = as tall as the title)",{min:.3,max:4,step:.05}],["iconPos","select","Place",{options:OPT.iconPos}],["iconPhone","number","Size on phones (empty = same)",{optional:true,min:.2,step:.05,placeholder:"Same",adv:true}]],()=>touch({theme:true})),
@@ -1126,7 +1135,7 @@ function panelIconLook(body){
       sub("Movement"),
       fieldsFor(G,[["iconAnim","select","Icon animation",{options:OPT.iconAnim}]],()=>touch({theme:true})),
       ovHint("decoLook",{what:"their own icon size, place or animation"})),
-    card("Icon library",h("p",{class:"hint",style:"margin:0"},"Upload your own SVG icons or pick free ones under ",h("button",{type:"button",class:"linkish",text:"Blocks, flows and modals → Icon library",onclick:()=>openPanel("icons")}),".")));
+    card("Icon library",h("p",{class:"hint",style:"margin:0"},"Upload your own SVG icons or pick free ones under ",h("button",{type:"button",class:"linkish",text:"Building blocks → Icon library",onclick:()=>openPanel("icons")}),".")));
 }
 
 /* ---------- Buttons and flows ---------- */
@@ -1174,7 +1183,7 @@ function panelLayout(body){
 /* ---------- Header and menu ---------- */
 function panelHeaderMenu(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme;
-  body.append(h("p",{class:"adm-intro",text:"The bar with the logo and menu at the top of every page, and the full-screen menu. The logo itself is under Logo; the brand name and menu pages are under Site and titles."}),
+  body.append(h("p",{class:"adm-intro",text:"The bar with the logo and menu at the top of every page, and the full-screen menu. The logo itself is under Logo; the brand name is under Brand and languages, and each page's menu name is on the page itself."}),
     card("Header colours",headerFields(T.header),
       fieldsFor(T.slide,[["headerText","color","Header text over carousel slides",{optional:true,placeholder:"Header",globalLabel:"Use header",fallback:()=>hexOk(T.header.text)?T.header.text:T.fg}]],()=>touch({theme:true})),
       ovHint("headers",{what:"their own header colours"})),
@@ -1572,7 +1581,7 @@ function flowItemSchema(it){
   if (it.kind==="button") s.push(["showIndex","toggle","Show number"]);
   if (it.kind==="note") s.push(["dots","toggle","Animated dots after the words (analysing…)"]);
   if (it.kind==="svg") s.push(["svg","code","SVG code",{wide:true}]);
-  else s.push(["icon","icon",it.kind==="icon"?"Icon":it.kind==="note"?"Icon (draws itself; empty uses a pen)":"Icon before the text (optional)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true,hint:"When this item opens a service, it shows the service's icon and colour from Content → Services. Switch this on to keep the icon set here."}]);
+  else s.push(["icon","icon",it.kind==="icon"?"Icon":it.kind==="note"?"Icon (draws itself; empty uses a pen)":"Icon before the text (optional)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true,hint:"When this item opens a service, it shows the service's icon and colour from Pages and content → Services. Switch this on to keep the icon set here."}]);
   s.push(["action","action","On click (in Tabs and Reveal flows, the panel's button runs this)",{wide:true}],["detail","area","Panel text (Tabs and Reveal flows, timelines, the Circle, Vertical timeline and Step path designs, and Type 3 modals)",{wide:true}],
     ["ctaLabel","text","Panel button label (when the item has an action; empty shows Explore)"],["media","media","Panel image (Tabs and Reveal flows, optional)",{wide:true,allowNone:true}]);
   return s;
@@ -1632,7 +1641,7 @@ function panelModals(body){
       const drawMedia=()=>{ mediaBoxEl.textContent=""; const n=m.type===2?3:1; m.media=m.media||[]; while (m.media.length<n) m.media.push(D.media[m.media.length%D.media.length]?.id||"");
         const f=h("div",{class:"fields"}); for (let k=0;k<n;k++) f.append(F(m.media,k,"media",n>1?"Gallery item "+(k+1):"Image or video",{wide:true})); mediaBoxEl.append(f); };
       drawMedia();
-      const base=[["name","text","Name in the studio",{rename:true}],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["hideLogo","toggle","Hide the Dorma logo in this modal's header (Design → Logo → Modal header sets it for all)"],["hideCrumbs","toggle","Hide the breadcrumbs in this modal (Design → Site and titles → Breadcrumbs sets them for all)"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
+      const base=[["name","text","Name in the studio",{rename:true}],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["hideLogo","toggle","Hide the Dorma logo in this modal's header (Design → Logo → Modal header sets it for all)"],["hideCrumbs","toggle","Hide the breadcrumbs in this modal (Design → Brand and languages → Breadcrumbs sets them for all)"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
       if (m.type===3) base.push(["flowId","flow","Flow inside the modal"]);
       if (m.type===4) base.push(...itemTextFields({...DECO_DEFAULTS,...((Store.draft.motion||{}).deco||{})})); if (m.type===4) base.push(["servicesLayout","select","Layout",{options:[["","List beside the modal picture"],["columns","Categories side by side (each with its own picture, no modal picture)"]]}],["services","list","Services or categories (each with a short brief and a link)",{ title:"title", hideable:true, fields:[["title","text","Title (a link when the link below has an action)"],["anchor","text","Label (buttons can open this modal at this service; empty uses the title)"],["image","media","Picture under the title (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],["text","area","Brief",{wide:true}],["subs","list","Services under it (optional, each a link)",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Title"],["action","action","On click (e.g. go to its page)"]], blank:()=>({title:"New service",action:A()}) }],["link","button","Link (the title and picture open it too; empty button text hides the button)"],...ITEM_ICON.filter(f=>f[0]==="headIcon"||f[0]==="headIconPos")], blank:()=>({title:"New service",text:"",link:{label:"Learn more",action:A()}}) }]);
       if (m.type===5){ const i=base.findIndex(x=>x[0]==="caption"); if (i>=0) base.splice(i,1); }
@@ -1739,7 +1748,7 @@ function carouselFieldSets(){
   const T=SECTION_TYPES.heroCarousel, setF=T.fields.filter(f=>f[0]!=="slides").map(withGlobal), sf=T.fields.find(f=>f[0]==="slides"), slidesF=[sf[0],sf[1],sf[2],{...sf[3],fields:sf[3].fields.map(withGlobal)}];
   return { setF, slidesF };
 }
-/** The cards that edit one carousel (Content → Carousels, and Social → Ads only carousels). */
+/** The cards that edit one carousel (Pages and content → Hero slides, and Social → Ads only carousels). */
 function carouselCards(s,redraw,{ad=false,top=null}={}){
   const M=Store.draft.motion, { setF, slidesF }=carouselFieldSets();
   if (s.autoplay===undefined) s.autoplay=true;
@@ -1808,7 +1817,7 @@ function panelPages(body){
         Admin.sel.pages=v; slugHint.style.color=""; slugHint.textContent="Address updated."; touch(); redrawList(); });
       const meta=fieldsFor(p,[["title","text","Title",{rename:true}],["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
         ["parent","page","Parent page in the breadcrumbs (optional, e.g. Home › Services › this page)"],["hideCrumbs","toggle","Hide the breadcrumbs on this page"],
-        ["category","category","Category (its sections follow it; pictures set to Auto pick from it)",{hint:"Content → Categories holds the list."}]],()=>redrawList());
+        ["category","category","Category (its sections follow it; pictures set to Auto pick from it)",{hint:"Pages and content → Categories holds the list."}]],()=>redrawList());
       meta.prepend(topOfPage(p));
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
       const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
@@ -1818,7 +1827,7 @@ function panelPages(body){
         card("Text and icons on this page",globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
         card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
-        p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Site and titles first."}):
+        p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Brand and languages first."}):
           h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete page",onclick:e=>confirmInline(e.currentTarget,"Delete this page?",()=>{ D.pages.splice(D.pages.indexOf(p),1); touch(); openPanel("pages"); })}))
       ];
     }});
@@ -1829,6 +1838,8 @@ function panelPages(body){
    - files committed to public/library/<category>/ on GitHub (item.path), found through library/index.json
    - quick uploads to Supabase Storage (item.url)
    - generated scenes and articles written in the studio */
+IC.writing='<svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5l-4-4L4 16z"/><path d="M18 3l.8 1.7L20.5 5.5l-1.7.8L18 8l-.8-1.7L15.5 5.5l1.7-.8z"/></svg>';
+IC.hosting='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z"/></svg>';
 IC.blocks='<svg viewBox="0 0 24 24"><path d="M12 3 3 7.5 12 12l9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg>';
 IC.edit='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 IC.link='<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
@@ -2141,7 +2152,7 @@ function panelMedia(body){
     const actions=h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},
       h("button",{class:"btn sm",type:"button",text:m.hidden?"Show in library again":"Hide from library",title:"Hidden items stay where they're used but leave the pickers",onclick:()=>{ m.hidden=!m.hidden; touch(); drawGrid(); drawDetail(); }}),
       h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:e=>deleteItems(e.currentTarget,[m.id])}));
-    const cr=m.credit&&typeof m.credit==="object"?m.credit:null; // stock photo (Library › Find photos)
+    const cr=m.credit&&typeof m.credit==="object"?m.credit:null; // stock photo (Library › Free stock photos)
     const credit=cr?h("p",{class:"hint",style:"margin:0;overflow-wrap:anywhere"},(cr.line||"Stock photo")+" · "+(cr.licence||"")+" · ",cr.pageUrl?h("a",{href:linkOk(cr.pageUrl),target:"_blank",rel:"noopener noreferrer",text:"original page"}):null):null;
     det.append(card(h("span",{class:"grow"},"Edit "+({article:"article",scene:"scene",video:"video",pdf:"PDF"}[m.kind]||"image")),pv,src,credit,
       fieldsFor(m,schema,(v,k)=>{ redraw(); drawGrid(); if (k==="category") toast("Moved to "+categoryLabel(D,m.category)+"."); }),

@@ -1,5 +1,5 @@
 /* ================= ADDING ICONS (studio) =================
-   Studio → Blocks, flows and modals → Icons, and the "＋ More icons" button under every icon picker:
+   Studio → Building blocks → Icon library, and the "＋ More icons" button under every icon picker:
    - Upload SVG files: one or many files (or a sprite file holding many icons), dropped or chosen; each is cleaned
      (svgimport.js prepareSvg, then core.js sanitizeSvg) and named from its file name.
    - Find free icons: search thousands of open-licence icons (Lucide, Tabler, Phosphor, Material, Remix, brand logos)

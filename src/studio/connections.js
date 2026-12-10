@@ -91,7 +91,7 @@ function connections(cfg){
   /* groups: one per page, modal, flow, post and the site-wide parts, in that order */
   const groups = new Map();
   const addGroup = (name, go, kind) => { if (!groups.has(name)) groups.set(name, { name, go, kind, links: [] }); return groups.get(name); };
-  addGroup("Site and titles", { panel: "site" }, "site");
+  addGroup("Brand and languages", { panel: "site" }, "site");
   (cfg.pages || []).forEach(p => p && addGroup("Page: " + (P(p.title) || p.id), { panel: "pages", sel: p.id }, "page"));
   (cfg.modals || []).forEach(m => m && addGroup("Modal: " + (P(m.name) || P(m.title) || m.id), { panel: "modals", sel: m.id }, "modal"));
   (cfg.flows || []).forEach(f => f && addGroup("Flow: " + (P(f.name) || f.id), { panel: "flows", sel: f.id }, "flow"));

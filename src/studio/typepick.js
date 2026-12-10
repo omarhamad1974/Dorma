@@ -428,7 +428,7 @@ const KINDS={
   imageReveal, imageShape, imageHover, preset:presetAnim, menuOpen, menuItems, menuHover, transition, titleReveal, scrollReveal, ease:easeAnim, bgfx:fxGlyph,
   /* the studio's "New" menu: page templates, modal types and flows in one list */
   create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?(FLOWDESIGN[x]&&x!=="row"?KINDS.flowDesign(x):KINDS.flowDisplay(x)):k==="block"?KINDS.template(x):null; },
-  /* block templates (Blocks, flows and modals → Blocks, Pages → Add from a template) */
+  /* block templates (Building blocks → Saved blocks, Pages → Add from a template) */
   template:v=>TEMPLATE[v]?thumb(TEMPLATE[v]):TPL_TYPES[v]&&SECTION[TPL_TYPES[v]]?thumb(SECTION[TPL_TYPES[v]]):null,
 };
 /** The preview for one choice, as HTML (empty string when that choice has none). */

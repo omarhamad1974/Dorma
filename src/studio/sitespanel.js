@@ -206,7 +206,7 @@ function wizard(redraw) {
       drawStrip();
       rows.append(h('div', { class: 'sk-slot' }, select(s.label, W.slots[s.key] || '', opts, (v) => { W.slots[s.key] = v; drawStrip(); }, { wide: true }), strip));
     });
-    add(h('p', { class: 'adm-intro', text: 'Each picture place of the kit fills itself from one Library category: carousels, page headers, cards, tile grids and photo grids. Pictures nobody uses yet come first. The chosen categories and their pictures are copied into the new site\'s Library list (the files stay where they are). Change any of it later under Content → Categories, or Freeze a part to keep its pictures.' }), rows);
+    add(h('p', { class: 'adm-intro', text: 'Each picture place of the kit fills itself from one Library category: carousels, page headers, cards, tile grids and photo grids. Pictures nobody uses yet come first. The chosen categories and their pictures are copied into the new site\'s Library list (the files stay where they are). Change any of it later under Pages and content → Categories, or Freeze a part to keep its pictures.' }), rows);
   }
 
   if (stepName === 'Address and check') {

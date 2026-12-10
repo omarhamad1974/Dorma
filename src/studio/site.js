@@ -6,7 +6,7 @@ import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
 import { A } from './data';
 import { applySmart } from './smartfill';
-import { applyServiceLooks } from './servicelook'; // one icon and colour per service (Content → Services) // pictures set to Auto from a category (Content → Categories)
+import { applyServiceLooks } from './servicelook'; // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Categories)
 import { flowBlock, sectionVars, modalLook, loadFonts } from './core';
 import { applyTextVars, pageText, modalText } from './textlook';
 import { JUMP, arrive, jumpTo, labelKey } from './jump';
@@ -42,7 +42,7 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
-  cfg=localize(applyServiceLooks(applySmart(expandBlocks(cfg)))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Blocks, flows and modals → Blocks) show as their saved section
+  cfg=localize(applyServiceLooks(applySmart(expandBlocks(cfg)))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Building blocks → Saved blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   // "#page/label" opens the page and travels to the section with that label
   // (page ids can hold "/" themselves, e.g. a proposal's "for/acme-k7p2/packaging": the longest matching page id wins)
@@ -67,7 +67,7 @@ function renderSite(cfg,pageId){
   const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="forCover"||first.type==="pageBanner");
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
   app.append(siteHeader(cfg,page,{overHero:!!heroFirst&&!lightTop}));
-  /* Breadcrumbs under the header (Design → Site and titles → Breadcrumbs; a page can hide them) */
+  /* Breadcrumbs under the header (Design → Brand and languages → Breadcrumbs; a page can hide them) */
   const crumbs=crumbsNav(cfg,crumbTrail(cfg,page,{blogHome:blogHome(cfg),homeWord:ui("Home")}),{cls:"crumbs-page"});
   if (crumbs) app.append(h("div",{class:"crumbs-bar"+(heroFirst&&!lightTop?" over":"")+(page.layout==="console"?" in-console":"")},h("div",{class:"wrap"},crumbs)));
   const main=h("main",{id:"main"});
@@ -581,7 +581,7 @@ const SECTIONS={
     (sec.items||[]).filter(q=>q&&!q.hidden).forEach(q=>g.append(h("figure",{class:"qt","data-rv":""},h("blockquote",{text:q.quote||""}),h("figcaption",{},h("b",{text:q.name||""}),q.role?h("span",{class:"mono",text:q.role}):null))));
     w.append(g); return h("section",{class:"sec quotes"},w);
   },
-  /* Quote request and contact forms. By default (Site and titles → Forms) a message is saved to Studio → Inbox through
+  /* Quote request and contact forms. By default (Messages → Contact form settings) a message is saved to Studio → Inbox through
      submit_enquiry(); bots are dropped by a hidden field and a minimum fill-in time, and the database limits how many
      messages one sender can send. If the Inbox can't be reached, or forms are set to "email app", the visitor's email
      app opens with the message filled in (or it can be copied). On a client proposal the proposal goes along. */
@@ -784,7 +784,7 @@ function fillModal(md,panel){
   panel.append(h("header",{class:"m-head","data-anim":""},h("span",{class:"m-brand"},mLogo,h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`})),
     h("span",{class:"m-kind",text:ui(["","Media","Gallery","Flow","Services"][md.type]||"")}),
     h("button",{class:"m-close",type:"button","aria-label":ui("Close"),html:'<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',onclick:()=>closeModal()})));
-  /* Breadcrumbs: Home › the page › this modal (Design → Site and titles → Breadcrumbs; a modal can hide them) */
+  /* Breadcrumbs: Home › the page › this modal (Design → Brand and languages → Breadcrumbs; a modal can hide them) */
   { const cn=crumbsNav(cfg,crumbTrail(cfg,Site.page||{id:cfg.site.homePage},{modal:md,blogHome:blogHome(cfg),homeWord:ui("Home")}),{cls:"m-crumbs",onPage:(id,e)=>{ e.preventDefault(); const here=Site.page&&Site.page.id===id; closeModal(); if (!here) setTimeout(()=>{ location.hash=id; },reduce?0:400); }});
     if (cn){ cn.dataset.anim=""; panel.append(cn); } }
   const body=h("div",{class:"m-body"});
@@ -840,7 +840,7 @@ function fillModal(md,panel){
     if (md.type===3||md.type===4){ body.append(main,fig); } else body.append(fig,main); }
   }
   panel.append(body);
-  /* the pop-up's title icon (a service's icon, Content → Services) */
+  /* the pop-up's title icon (a service's icon, Pages and content → Services) */
   if (md.titleIcon){ const t=$(".m-title",body), spec=t&&iconSpec(cfg,{headIcon:md.titleIcon,headIconColor:md.titleIconColor}); if (spec) iconHolder(t).set(spec); }
   /* Types 1 to 4 can also carry sections built from the same blocks as pages: they show below the modal's own content */
   if (md.type!==5){ const extra=h("div",{class:"m-body m-extra"}); modalSections(cfg,md,extra); if (extra.childElementCount) panel.append(extra); }

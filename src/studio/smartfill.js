@@ -1,5 +1,5 @@
 /* ================= CATEGORIES AND AUTO PICTURES (smart slots) =================
-   One category list (cfg.categories, Content → Categories) is shared by the Library, blog posts, products, pages,
+   One category list (cfg.categories, Pages and content → Categories) is shared by the Library, blog posts, products, pages,
    sections, carousels and modals. A page, section, carousel or modal can name a category; a section without its own
    follows its page (or modal), and a page without one follows the category whose "Service page" it is.
 

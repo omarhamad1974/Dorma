@@ -12,7 +12,7 @@
    - "Show 3 other designs": three other looks for the tapped section, flow or modal, picked at random from the ready-made
      templates and saved blocks (or other flows and modals), filled with its own words and pictures (restyle.js). A section's
      designs show stacked under it in the preview, each with "Use this design"; a flow's or modal's are swapped in one at a
-     time. Nothing changes until one is used, and that can be undone. On/off: Design → Site and titles → Edit on page.
+     time. Nothing changes until one is used, and that can be undone. On/off: Site care → Studio options.
    Where the boxes are is found by pagetools.js (editSlots, matchText, matchMedia, locatePick). On a phone the panel is a
    sheet over the lower part of the preview. */
 import { h, plain } from './core';
@@ -39,7 +39,7 @@ const AREA = { page: 'pages', modal: 'modals', block: 'blockLib' };
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor"/></svg>';
 const typeName = (t) => ((SECTION_TYPES[t] || {}).label || t).replace(/\s*\(.*\)$/, '');
 /** The help behind the "i" next to Show 3 other designs. */
-const DES_HELP = 'Shows this part in three other looks, picked at random from the ready-made templates and your saved blocks (for a flow or modal: the looks of your other flows or modals, and a few ready ones). They are filled with this part\'s own words in English and Arabic, its pictures, links and timing. A section\'s designs show under it in the preview; a flow\'s or modal\'s show in its place, one at a time. Nothing changes until you press Use this design, and Undo puts it back. Press 3 more for new ones. Switch it off, or keep to the same kind of section, in Design → Site and titles → Edit on page.';
+const DES_HELP = 'Shows this part in three other looks, picked at random from the ready-made templates and your saved blocks (for a flow or modal: the looks of your other flows or modals, and a few ready ones). They are filled with this part\'s own words in English and Arabic, its pictures, links and timing. A section\'s designs show under it in the preview; a flow\'s or modal\'s show in its place, one at a time. Nothing changes until you press Use this design, and Undo puts it back. Press 3 more for new ones. Switch it off, or keep to the same kind of section, in Site care → Studio options.';
 
 /**
  * @param {HTMLElement} root the studio (.adm)
@@ -269,7 +269,7 @@ export function mountPageEdit(root, api) {
     box.append(row, help);
     if (!open) return box;
     if (!des.list.length) {
-      box.append(h('p', { class: 'pe-note', text: loc.kind === 'flow' ? 'No other looks to show for this flow.' : loc.kind === 'modal' ? 'No other looks to show for this modal yet. Give another modal its own look (Blocks, flows and modals → Modals → Look) and it shows up here.' : 'No other designs saved for a ' + typeName(loc.edit.type).toLowerCase() + ' section' + (canMix(loc.edit.type) ? ' that can hold all of its words and pictures' : '') + '. Save a section like this as a block (section menu → Save as block) and it shows up here.' }));
+      box.append(h('p', { class: 'pe-note', text: loc.kind === 'flow' ? 'No other looks to show for this flow.' : loc.kind === 'modal' ? 'No other looks to show for this modal yet. Give another modal its own look (Building blocks → Pop-ups → Look) and it shows up here.' : 'No other designs saved for a ' + typeName(loc.edit.type).toLowerCase() + ' section' + (canMix(loc.edit.type) ? ' that can hold all of its words and pictures' : '') + '. Save a section like this as a block (section menu → Save as block) and it shows up here.' }));
       return box;
     }
     const cur = loc.kind === 'section' ? loc.edit.type : '';
@@ -317,7 +317,7 @@ export function mountPageEdit(root, api) {
             h('button', { type: 'button', class: 'btn sm', text: 'Give every service this colour', title: 'Every service gets the colour above (empty: every service uses the site icon colour)',
               onclick: () => askConfirm({ msg: 'Give every service the colour ' + (src.service.color || 'of the site icons') + '? Each service can still be changed on its own later.', yesLabel: 'Use for all', noLabel: 'Keep',
                 yes: () => { beforeChange(); const n = colourAllServices(D, src.service.color); touch(); dirty = true; undoToast(n ? n + ' services changed.' : 'Every service already has this colour.'); draw(); } }) }),
-            h('button', { type: 'button', class: 'btn sm', text: 'All services', title: 'Content → Services', onclick: () => { close(true); openPanel('services'); } }),
+            h('button', { type: 'button', class: 'btn sm', text: 'All services', title: 'Pages and content → Services', onclick: () => { close(true); openPanel('services'); } }),
             h('button', { type: 'button', class: 'btn sm', text: 'Use its own icon here', title: 'This one place stops following the service',
               onclick: () => { beforeChange(); src.obj.ownIcon = true; touch(); dirty = true; undoToast('This place keeps its own icon now.'); draw(); } })),
           h('details', { class: 'pe-ic-pick' }, h('summary', {}, 'Change the icon of “' + name + '”'), fieldsFor(src.service, [['icon', 'icon', 'Icon', { wide: true }]], redraw)));

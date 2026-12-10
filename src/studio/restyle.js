@@ -19,7 +19,7 @@ const clone = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)
 const NONE = () => ({ type: 'none', target: '' });
 const P = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.en || v.ar || '' : String(v ?? ''));
 
-/** The studio switch (Design → Site and titles → Edit on page). On, and mixing kinds, unless switched off. */
+/** The studio switch (Site care → Studio options). On, and mixing kinds, unless switched off. */
 export function designSettings(cfg) {
   const o = (cfg && cfg.site && cfg.site.otherDesigns) || {};
   return { on: o.on !== false, mix: o.mix !== false };

@@ -1,7 +1,7 @@
 /* ================= STATIC PAGES · SEARCH AND SHARING (pure) =================
    What the pre-render step builds after every Publish: one ready-made HTML page per site page and blog post
    (and per language), each with its own title, description, share picture, canonical address, language links and
-   structured data, plus sitemap.xml and robots.txt. Settings: cfg.site.seo (Studio → Site care → Search and sharing).
+   structured data, plus sitemap.xml and robots.txt. Settings: cfg.site.seo (Studio → Site care → Google and sharing).
 
    No DOM here, so the studio panel, the site (window.__dormaPrerender in prerender mode) and the tests share it
    (tests/seo.test.ts). Client presentations (#for/…) and the client sign-in (#client) are never listed: they live in

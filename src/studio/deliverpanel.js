@@ -16,7 +16,7 @@ const ago = t => { const ms = Date.now() - Date.parse(t || ''); if (isNaN(ms)) r
 const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + ' MB';
 /* plan: the saved client list; svc: the delivery service's answer; runs/zips: what GitHub shows publicly */
 const DV = { plan: null, svc: undefined, runs: null, zips: {}, open: {}, pw: {}, sites: null };
-/* Which site a client gets: Dorma, or one made in Site care → Sites and kits (only published ones show anything). */
+/* Which site a client gets: Dorma, or one made in Sites and hosting → Other sites (only published ones show anything). */
 function siteChoices(cur) {
   const out = [['', 'Dorma (this site)']];
   for (const s of DV.sites || []) out.push([s.id, (s.name || s.id) + (s.hasLive ? '' : ' (not published yet)')]);

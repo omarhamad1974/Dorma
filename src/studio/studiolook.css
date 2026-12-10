@@ -58,6 +58,8 @@
 .adm [data-g=social],.adm[data-area=social]{--g:#ec4899;--area:#ec4899}
 .adm [data-g=care],.adm[data-area=care]{--g:#06b6d4;--area:#06b6d4}
 .adm [data-g=team],.adm[data-area=team]{--g:#c2783a;--area:#c2783a}
+.adm [data-g=writing],.adm[data-area=writing]{--g:#6366f1;--area:#6366f1}
+.adm [data-g=hosting],.adm[data-area=hosting]{--g:#0ea5e9;--area:#0ea5e9}
 .adm.light [data-g=outline],.adm.light[data-area=outline]{--g:#64748b;--area:#64748b}
 .adm.light [data-g=media],.adm.light[data-area=media]{--g:#ca8a04;--area:#ca8a04}
 

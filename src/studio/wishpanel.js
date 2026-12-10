@@ -26,7 +26,7 @@ export async function panelWishlists(body) {
   const [r] = await Promise.all([listWishlists(), loadClients()]); if (!body.isConnected) return;
   V.rows = r.rows; V.where = r.where; body.textContent = '';
   body.append(h('p', { class: 'adm-intro' }, 'Products and quantities visitors chose in a Shop section and sent to you, newest first. ',
-    'A signed-in client\'s list also shows while they are still choosing. Products are added under ', h('button', { type: 'button', class: 'linkish', text: 'Content → Shop', onclick: () => openPanel('shop') }), '.'));
+    'A signed-in client\'s list also shows while they are still choosing. Products are added under ', h('button', { type: 'button', class: 'linkish', text: 'Pages and content → Products', onclick: () => openPanel('shop') }), '.'));
   if (r.missing) body.append(h('p', { class: 'role-note', text: 'The wish list table isn\'t set up in the database yet. It arrives with the next database update from GitHub.' }));
   else if (V.where === 'local') body.append(h('p', { class: 'role-note', text: 'This studio saves in this browser only: these are the lists sent from this browser\'s preview.' }));
   const n = (f) => V.rows.filter(f).length;

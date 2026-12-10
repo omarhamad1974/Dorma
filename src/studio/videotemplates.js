@@ -1,6 +1,6 @@
 /* ================= SOCIAL › VIDEO TEMPLATES =================
    The simple way to make a video: pick a ready template, pick what it is about (all services, one service or a few),
-   and the slides fill themselves: titles from the service names (Content → Categories, English and Arabic) and
+   and the slides fill themselves: titles from the service names (Pages and content → Categories, English and Arabic) and
    pictures or video clips from each service's Library category, pictures not used on the site yet first.
    One "seconds per slide" for every slide (a slide can still have its own), the scene change as one switch, a start
    time for each video clip, and one button that makes the wide (16:9) and portrait (9:16) files.

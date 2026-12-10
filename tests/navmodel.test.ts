@@ -82,3 +82,17 @@ describe('defaults filled in by opening an editor', () => {
     expect(changeList(d, base())).toEqual([]);
   });
 });
+
+describe('renamed tabs (tabinfo.js)', () => {
+  it('still finds a tab by its old name, and every tab has a one-line description', async () => {
+    const { searchIndex, searchFind } = await import('../src/studio/navmodel');
+    const { TAB_SAY, OLD_NAMES } = await import('../src/studio/tabinfo');
+    const panels = [['site', 'Brand and languages'], ['stock', 'Free stock photos'], ['logo', 'Logo']];
+    const idx = searchIndex({ pages: [] }, panels, []);
+    expect(searchFind(idx, 'site and titles')[0].go.panel).toBe('site');
+    expect(searchFind(idx, 'find photos')[0].go.panel).toBe('stock');
+    expect(searchFind(idx, 'loader')[0].go.panel).toBe('logo');
+    for (const k of Object.keys(OLD_NAMES)) expect((TAB_SAY as Record<string, string>)[k], k).toBeTruthy();
+    for (const s of Object.values(TAB_SAY)) expect(s.length).toBeLessThan(90);
+  });
+});

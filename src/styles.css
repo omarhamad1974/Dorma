@@ -425,6 +425,7 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .adm-body{padding:clamp(18px,3vw,32px);display:flex;flex-direction:column;gap:24px;max-width:1240px;width:100%}
 .adm-intro{color:var(--muted);font-size:.9rem;line-height:1.6;margin:0;max-width:70ch}
+.adm-body > .tab-say{margin:0 0 4px;color:inherit;font-size:.95rem;font-weight:600;line-height:1.45;max-width:70ch;opacity:.85}
 .cols{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
 .list{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--faint);border-radius:10px;background:color-mix(in srgb,var(--panel) 50%,transparent)}
 .list .li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;cursor:pointer;color:var(--muted);font-size:.88rem;border:0;background:none;text-align:left;width:100%}

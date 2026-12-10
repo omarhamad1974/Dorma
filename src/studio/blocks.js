@@ -7,7 +7,7 @@
 
    A block goes on a page or a modal in one of two ways:
    - Linked: the page holds { id, type:"block", blockId, anchor?, hidden? }. The site shows the saved block, so editing it
-     under Blocks, flows and modals → Blocks changes every page that uses it. The placement keeps its own label and Shown / Hidden.
+     under Building blocks → Saved blocks changes every page that uses it. The placement keeps its own label and Shown / Hidden.
    - Copy: the block's section is copied onto the page and edited there, on its own.
    expandBlocks() swaps every linked placement for the saved section before the site draws a page. */
 /* The section defaults (data.js SECTION_BLANK), handed over by data.js so this file imports nothing
@@ -120,7 +120,7 @@ export const TEMPLATES = [
     make: () => ({ title: T2("Projects", "المشاريع"), cols: 3, style: "plain", filters: true, items: [card(T2("Project one", "المشروع الأول"), "", { tag: T2("Print", "طباعة") }), card(T2("Project two", "المشروع الثاني"), "", { tag: T2("Events", "فعاليات") }), card(T2("Project three", "المشروع الثالث"), "", { tag: T2("Print", "طباعة") })] }) },
   { id: "features", group: "cards", type: "features", label: "Feature list (icons and short lines)", hint: "A tidy grid of short items with icons.",
     make: () => ({ title: T2("What's included", "ما الذي يشمله"), cols: 3, items: [["Item one", "البند الأول"], ["Item two", "البند الثاني"], ["Item three", "البند الثالث"]].map(([en, ar]) => ({ title: T2(en, ar), text: "", icon: "" })) }) },
-  { id: "news-latest", group: "cards", type: "blog", label: "Latest news (three newest)", hint: "The three newest news posts as cards. Posts are written under Content → Blog.",
+  { id: "news-latest", group: "cards", type: "blog", label: "Latest news (three newest)", hint: "The three newest news posts as cards. Posts are written under Pages and content → News and articles.",
     make: () => ({ title: T2("Latest news", "آخر الأخبار"), show: "news", limit: 3, filters: false, style: "grid" }) },
   /* ---- text and pictures ---- */
   { id: "image-left", group: "text", type: "imageText", label: "Picture left, text right", hint: "Heading, text, bullet points and a button beside a picture.",
@@ -255,7 +255,7 @@ export const TEMPLATES = [
     make: () => ({ eyebrow: T2("Offers", "العروض"), title: T2("Current offers", "العروض الحالية"), cols: 3, style: "boxed", filters: true,
       items: [["Print offer", "عرض طباعة", "Print", "طباعة"], ["Giveaways offer", "عرض الهدايا", "Giveaways", "هدايا"], ["Design offer", "عرض تصميم", "Design", "تصميم"]]
         .map(([en, ar, ten, tar]) => card(T2(en, ar), T2("What is included and until when.", "ما يشمله العرض وحتى متى."), { tag: T2(ten, tar), button: QUOTE_BTN("Ask about it", "اسأل عنه") })) }) },
-  /* ---- shop (products come from Content → Shop; sample products show only in the draft preview) ---- */
+  /* ---- shop (products come from Pages and content → Products; sample products show only in the draft preview) ---- */
   { id: "shop-grid", group: "shop", type: "shop", label: "Shop: grid with filters on top", hint: "Product cards in a grid, with type and price filters and a search box above. Visitors add products to their wish list.",
     make: () => ({ eyebrow: T2("Shop", "المتجر"), title: T2("Our products", "منتجاتنا"), layout: "grid", filters: "top", cols: 3 }) },
   { id: "shop-side", group: "shop", type: "shop", label: "Shop: list with filters on the side", hint: "One product per row, picture beside the text, filters in a column on the side (the right in Arabic).",

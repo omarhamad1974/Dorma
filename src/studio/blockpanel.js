@@ -1,5 +1,5 @@
 /* ================= STUDIO › BLOCKS =================
-   Blocks, flows and modals → Blocks: reusable parts of the site.
+   Building blocks → Saved blocks: reusable parts of the site.
    - Start a block from a template (photo grid with filters, cards, image and text, questions, team, logo wall, steps…),
      or save any section of a page as a block ("Save as block" on the section).
    - Edit a block here once. Every page or modal that shows it linked changes with it.
@@ -90,7 +90,7 @@ export function blockTools(list, onAdd) {
   if (blocks.length) {
     const s = h("select", { "aria-label": "Saved block" }, h("option", { value: "", text: "＋ Saved block…" }), ...BLOCK_GROUPS.map(([g, gl]) => { const l = blocks.filter((b) => (b.group || "mine") === g); return l.length ? h("optgroup", { label: gl }, ...l.map((b) => h("option", { value: b.id, text: blockName(b) }))) : null; }).filter(Boolean),
       ...(() => { const l = blocks.filter((b) => !BLOCK_GROUPS.some((g) => g[0] === (b.group || "mine"))); return l.map((b) => h("option", { value: b.id, text: blockName(b) })); })());
-    const linkB = h("button", { class: "btn sm", type: "button", html: IC.link + "Linked", title: "Shows the saved block; edit it once under Blocks and every place changes", disabled: true, onclick: () => { const b = blockById(D, s.value); if (b) { onAdd(placement(b.id)); s.value = ""; sync(); toast("Saved block placed, linked. Edit it under Blocks, flows and modals → Blocks."); } } });
+    const linkB = h("button", { class: "btn sm", type: "button", html: IC.link + "Linked", title: "Shows the saved block; edit it once under Blocks and every place changes", disabled: true, onclick: () => { const b = blockById(D, s.value); if (b) { onAdd(placement(b.id)); s.value = ""; sync(); toast("Saved block placed, linked. Edit it under Building blocks → Saved blocks."); } } });
     const copyB = h("button", { class: "btn sm", type: "button", html: IC.copy + "Copy", title: "Adds a copy to edit here only", disabled: true, onclick: () => { const b = blockById(D, s.value); if (b) { onAdd(copyOf(b)); s.value = ""; sync(); toast("A copy of the block was added. Edit it here."); } } });
     const sync = () => { linkB.disabled = copyB.disabled = !s.value; };
     s.addEventListener("change", sync);
@@ -107,7 +107,7 @@ export function placementBody(s, list, redraw) {
   pick.addEventListener("change", () => { s.blockId = pick.value; touch(); redraw(); });
   const n = b ? blockUses(D, b.id).length : 0;
   return h("div", { class: "blk-ph" },
-    h("p", { class: "adm-intro", style: "margin:0", text: b ? "This is a linked block. Its words, pictures and look are edited in one place, under Blocks, flows and modals → Blocks" + (n > 1 ? ", and the change shows on all " + n + " places that use it." : ".") : "The block this pointed to was deleted. Pick another, or remove this section." }),
+    h("p", { class: "adm-intro", style: "margin:0", text: b ? "This is a linked block. Its words, pictures and look are edited in one place, under Building blocks → Saved blocks" + (n > 1 ? ", and the change shows on all " + n + " places that use it." : ".") : "The block this pointed to was deleted. Pick another, or remove this section." }),
     h("div", { class: "field wide" }, h("label", { text: "Saved block" }), pick),
     b ? h("div", { class: "blk-place" },
       h("button", { class: "btn sm primary", type: "button", html: IC.edit + "Edit the block", onclick: () => { Admin.sel.blockLib = b.id; openPanel("blockLib"); } }),
@@ -121,7 +121,7 @@ export function saveAsBlockBar(s, list, redraw) {
   const D = Store.draft;
   const save = (link) => { const b = addBlock(D, { section: s, name: secTitle(s) }); if (!b) return;
     if (link) { const i = list.indexOf(s); if (i >= 0) { const pl = placement(b.id); pl.id = s.id; if (s.anchor) pl.anchor = s.anchor; if (s.hidden) pl.hidden = true; list[i] = pl; } }
-    touch(); redraw(); toast(link ? "Saved as the block “" + blockName(b) + "”. This place now shows it linked." : "Saved as the block “" + blockName(b) + "”. Find it under Blocks, flows and modals → Blocks."); };
+    touch(); redraw(); toast(link ? "Saved as the block “" + blockName(b) + "”. This place now shows it linked." : "Saved as the block “" + blockName(b) + "”. Find it under Building blocks → Saved blocks."); };
   return h("div", { class: "blk-save" }, h("span", { class: "hint", text: "Reuse this section on other pages:" }),
     h("button", { class: "btn sm", type: "button", html: IC.blocks + "Save as block", title: "Keeps this section here as it is, and saves a copy as a block", onclick: () => save(false) }),
     h("button", { class: "btn sm", type: "button", html: IC.link + "Save and link here", title: "Saves it as a block and links this place to it, so edits under Blocks show here too", onclick: () => save(true) }));

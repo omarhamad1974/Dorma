@@ -1,7 +1,7 @@
 /* ================= BACKUPS (pure helpers) =================
    One JSON file with everything the studio edits: the draft, the live site, the social plan and the client proposals.
    Pictures and videos are not inside the file: they stay in the Library (GitHub repo and Supabase Storage); the file
-   keeps their names and addresses. Used by studio → Site care → Backups and tested in tests/backup.test.ts. */
+   keeps their names and addresses. Used by studio → Site care → Backups and versions and tested in tests/backup.test.ts. */
 
 const FORMAT = "dorma-backup";
 const FORMAT_VERSION = 1;
@@ -84,7 +84,7 @@ function compareConfigs(a, b) {
     A.forEach((_, id) => { if (!B.has(id)) removed++; });
     if (added || removed || changed) out.push({ area: name, added, removed, changed });
   });
-  [["site", "Site and titles"], ["theme", "Colours"], ["motion", "Animation"], ["loader", "Loader"], ["menu", "Menu"]].forEach(([k, name]) => {
+  [["site", "Brand and languages"], ["theme", "Colours"], ["motion", "Animation"], ["loader", "Loader"], ["menu", "Menu"]].forEach(([k, name]) => {
     if (JSON.stringify((a || {})[k]) !== JSON.stringify((b || {})[k])) out.push({ area: name, added: 0, removed: 0, changed: 1 });
   });
   return out;

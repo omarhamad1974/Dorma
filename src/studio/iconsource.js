@@ -2,7 +2,7 @@
    Edit on page: tap an icon in the preview and the panel shows the one setting that colours it, and every setting
    below it that it overrides ("Colour comes from …"). Used for row, card and title icons and flow buttons.
    Order, first set wins (the same order the site uses):
-     the service the item opens (Content → Services) · the item's own colour · the section's item icon colour ·
+     the service the item opens (Pages and content → Services) · the item's own colour · the section's item icon colour ·
      the global item icon colour (Global style → Headings, icons and cards) · the section's icon colour ·
      the global icon colour (Global style → Text and icons) · the accent colour.
    Pure: no DOM, no imports from the studio. Tested in tests/iconsource.test.ts. */
@@ -43,7 +43,7 @@ export function iconSource(cfg, at = {}) {
   }
   const layers = [];
   const add = (key, label, value) => layers.push({ key, label, value: hexOk(value) ? value : '', active: false });
-  if (service) add('service', 'This service (Content → Services)', service.color);
+  if (service) add('service', 'This service (Pages and content → Services)', service.color);
   if (own) add('own', flowItem ? 'This flow button' : 'This item', own[keys[1]]);
   if (item && sec) add('secItems', 'Item icons in this section', sec.itemIconColor);
   if (item) add('globalItems', 'Item icons on every list (Design → Icons)', G.itemIconColor);

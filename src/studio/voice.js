@@ -10,7 +10,7 @@
       (one AI request per command) from the controls on the screen. Every change is shown first and only
       done after a tap or a spoken "yes". Publish always asks. Undo and Backups work as usual.
 
-   Settings: Content → AI writing → Voice control (kept in the draft under ai.voice, voicemodel.js). */
+   Settings: Writing help → AI writer → Voice control (kept in the draft under ai.voice, voicemodel.js). */
 import './voice.css';
 import { h, esc } from './core';
 import { Store, callFunction } from './store';
@@ -33,7 +33,7 @@ const ERR = {
   'service-not-allowed': 'This browser does not allow speech recognition here. Try Chrome or Edge.',
   'audio-capture': 'No microphone was found. Check that one is connected.',
   'network': 'Speech recognition needs an internet connection (the browser sends the sound to its own speech service).',
-  'language-not-supported': 'This browser cannot recognise that language. Try another Arabic or English voice under Content → AI writing → Voice control.',
+  'language-not-supported': 'This browser cannot recognise that language. Try another Arabic or English voice under Writing help → AI writer → Voice control.',
 };
 
 /* ---------- one recogniser at a time ---------- */
@@ -231,7 +231,7 @@ export function mountVoice(root, api) {
       } else { const steps = checkPlan({ steps: [q] }).steps; await propose(steps, ''); return; }
     }
     if (!S().commands || !aiEnabled()) {
-      st.phase = 'idle'; st.say = 'That needs AI commands, which are switched off under Content → AI writing. Say "help" to hear what works without them.'; drawBar(); return;
+      st.phase = 'idle'; st.say = 'That needs AI commands, which are switched off under Writing help → AI writer. Say "help" to hear what works without them.'; drawBar(); return;
     }
     await askGemini(said);
   }
@@ -319,7 +319,7 @@ export function mountVoice(root, api) {
       bar.append(h('div', { class: 'vc-btns' },
         h('button', { type: 'button', class: 'btn sm primary' + (pub ? ' vc-pub' : ''), text: pub ? 'Yes, publish' : 'Yes, do it', onclick: () => void runPlan(st.pending || []) }),
         h('button', { type: 'button', class: 'btn sm', text: 'Cancel', onclick: () => { if (cmdRec) cmdRec.stop(); st.pending = null; st.steps = []; st.phase = 'idle'; st.say = 'Cancelled. Nothing changed.'; drawBar(); } })));
-      if (pub) bar.append(h('p', { class: 'vc-note', text: 'Publish puts the draft on the live site. Earlier versions stay under Site care → Backups.' }));
+      if (pub) bar.append(h('p', { class: 'vc-note', text: 'Publish puts the draft on the live site. Earlier versions stay under Site care → Backups and versions.' }));
     }
     if (st.phase === 'done' && st.changed) bar.append(h('div', { class: 'vc-btns' }, h('button', { type: 'button', class: 'btn sm', text: 'Undo', title: 'Takes back the last change (say “undo” or press again for more)', onclick: () => api.undo() })));
     /* typing works too: handy without a microphone, or in a browser without speech recognition */
@@ -334,11 +334,11 @@ export function mountVoice(root, api) {
       ['Move around', '“Open the About page” · “Go to Colours” · “Open outline” · «افتح صفحة من نحن»'],
       ['Undo and more', '“Undo” · “Redo” · “Preview draft” · “Live preview” · “Publish” · «تراجع» · «انشر»'],
       ['Change things (AI)', '“Change the title to Print that sells” · “Turn off autoplay” · “Hide the third section” · “Translate the intro into Arabic” · «غيّر العنوان إلى…»'],
-      ['Safety', 'You see every change before it happens: say “yes” or “no”, or tap. Publish always asks. Undo and Site care → Backups bring things back.'],
+      ['Safety', 'You see every change before it happens: say “yes” or “no”, or tap. Publish always asks. Undo and Site care → Backups and versions bring things back.'],
       ['Browsers', 'Chrome and Edge work best, Safari works, Firefox has no speech recognition (type the command instead). The browser’s own speech service turns your voice into text; nothing is stored.'],
     ];
     return h('div', { class: 'vc-help' }, ...rows.map(([t, d]) => h('p', {}, h('b', { text: t }), h('span', { dir: 'auto', text: d }))),
-      h('p', { class: 'vc-note', text: 'Simple commands are free and unlimited. Changes planned by AI use one Write with AI request each (Content → AI writing shows today’s count).' }));
+      h('p', { class: 'vc-note', text: 'Simple commands are free and unlimited. Changes planned by AI use one Write with AI request each (Writing help → AI writer shows today’s count).' }));
   }
 
   /* ---------- shortcuts and listeners ---------- */
@@ -371,7 +371,7 @@ export function mountVoice(root, api) {
 }
 const VOICE = { me: null };
 
-/* ---------- Content → AI writing → Voice control ---------- */
+/* ---------- Writing help → AI writer → Voice control ---------- */
 export function voiceCard() {
   const v = voiceSettings(Store.draft);
   const support = h('p', { class: 'vc-support ' + (SR ? 'ok' : 'no'), html: SR

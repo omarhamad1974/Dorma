@@ -4,7 +4,7 @@
    Products are one catalogue for the whole site: cfg.products = [{ id:"p-xxxxxx", title, text, body, type, priceFrom, priceTo,
    priceNote, unit, moq, hidePrice, media:[library ids, photos and videos], videos:[YouTube links], sku, link (https, "More information"), linkLabel, hidden, sample }].
    Shop settings: cfg.shop = { currency, showPrices, bands:[{ id, min, max }], wish:{…}, ld }.
-   A product's "type" is a category id from the site's one category list (cfg.categories, Content → Categories). Older
+   A product's "type" is a category id from the site's one category list (cfg.categories, Pages and content → Categories). Older
    saves had product types of the Shop's own (cfg.shop.types); shopTypesToCategories() moves them into the list once.
    A Shop section (type "shop") shows some of them: all, some categories, or picked ones, in one of five layouts.
    Sample products show only in the studio's draft preview, never to visitors (and the database refuses them in a wish list).
@@ -24,8 +24,8 @@ export const LAYOUTS = [
 ];
 export const FILTER_PLACES = [['top', 'Above the products'], ['side', 'On the side (left, right in Arabic)'], ['none', 'No filters']];
 export const SOURCES = [['all', 'Every product'], ['types', 'Only some categories'], ['pick', 'Products I pick']];
-export const SORTS = [['manual', 'As ordered in Content → Shop'], ['name', 'By name'], ['low', 'Price, lowest first'], ['high', 'Price, highest first']];
-export const PRICE_MODES = [['', 'Site setting (Content → Shop)'], ['show', 'Show prices'], ['hide', 'Hide prices']];
+export const SORTS = [['manual', 'As ordered in Pages and content → Products'], ['name', 'By name'], ['low', 'Price, lowest first'], ['high', 'Price, highest first']];
+export const PRICE_MODES = [['', 'Site setting (Pages and content → Products)'], ['show', 'Show prices'], ['hide', 'Hide prices']];
 
 export const WISH_DEFAULTS = () => ({
   on: true, guests: true,
@@ -146,7 +146,7 @@ export function autoBands(list) {
   out.push({ id: 'a' + cuts.length, min: lo, max: null });
   return out;
 }
-/** The ranges the filter offers: the studio's own (Content → Shop → Price ranges), else automatic ones. */
+/** The ranges the filter offers: the studio's own (Pages and content → Products → Price ranges), else automatic ones. */
 export function bandsFor(cfg, list) {
   const own = ((cfg.shop && cfg.shop.bands) || []).map((b, i) => ({ id: b.id || 'b' + i, min: num(b.min) ?? 0, max: num(b.max), label: b.label || '' }))
     .filter((b) => b.max == null || b.max > b.min);
@@ -186,7 +186,7 @@ export function shopProducts(cfg, sec, { preview = false } = {}) {
   const lim = +sec.limit || 0; if (lim > 0) list = list.slice(0, lim);
   return list;
 }
-/** The categories used by these products, in the order of Content → Categories. */
+/** The categories used by these products, in the order of Pages and content → Categories. */
 export function typesIn(cfg, list) {
   const used = new Set((list || []).map((p) => p.type).filter(Boolean));
   return [...(cfg.categories || []), ...((cfg.shop && cfg.shop.types) || [])].filter((t) => t && used.has(t.id) && (used.delete(t.id) || true));

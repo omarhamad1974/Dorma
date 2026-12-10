@@ -31,7 +31,7 @@ function draw(body) {
   const views = [["inbox", "Inbox", C.inbox], ["new", "Unread", C.new], ["archived", "Archived", C.archived], ["all", "All", C.all]];
   const find = h("input", { type: "search", class: "ib-find", placeholder: "Search name, email, company, message…", "aria-label": "Search messages", value: V.q });
   const kindSel = h("select", { "aria-label": "Type" }, ...[["all", "All types"], ["contact", "Contact"], ["quote", "Quote requests"], ["proposal", "From proposals"]].map(([v, l]) => h("option", { value: v, text: l, selected: V.kind === v })));
-  // messages from other sites (Site care → Sites and kits) say which site sent them; "" is Dorma
+  // messages from other sites (Sites and hosting → Other sites) say which site sent them; "" is Dorma
   const sites = Store.siteId ? [] : [...new Set(V.rows.map(e => e.site || ""))].filter(Boolean).sort();
   if (Store.siteId) V.site = "all"; else if (V.site !== "all" && V.site !== "" && !sites.includes(V.site)) V.site = "";
   const siteSel = sites.length ? h("select", { "aria-label": "Site" }, ...[["all", "All sites"], ["", "Dorma"], ...sites.map(s => [s, s])].map(([v, l]) => h("option", { value: v, text: l, selected: V.site === v }))) : null;
@@ -129,7 +129,7 @@ function exportCsv(rows) {
   toast(rows.length + (rows.length === 1 ? " message" : " messages") + " exported");
 }
 
-/* Inbox → Form settings: the same card as Site and titles → Forms and enquiries, plus how spam is kept out. */
+/* Messages → Contact form settings: the same card as Messages → Contact form settings, plus how spam is kept out. */
 function panelInboxSettings(body, formsCard) {
   body.append(h("p", { class: "adm-intro", text: "Where the site's forms send messages, and what visitors see after sending. Publish to apply changes." }));
   body.append(formsCard(Store.draft));
@@ -139,7 +139,7 @@ function panelInboxSettings(body, formsCard) {
     h("li", { text: "One visitor can send up to 5 messages in 10 minutes, one email address up to 5 an hour, and the whole site up to 300 a day." }),
     h("li", { text: "The Inbox keeps the newest 5,000 messages." }))));
   body.append(card("Adding a contact form", h("p", { class: "adm-intro", style: "margin:0" },
-    "Add a Contact form section to any page (Content → Pages → Add section → Contact form). Quote request forms on service pages, catalogs and the Request a Quote modal already send to the Inbox, and a quote request sent from a client proposal shows which proposal it came from.")));
+    "Add a Contact form section to any page (Pages and content → Pages → Add section → Contact form). Quote request forms on service pages, catalogs and the Request a Quote modal already send to the Inbox, and a quote request sent from a client proposal shows which proposal it came from.")));
 }
 
 export { panelInbox, panelInboxSettings };

@@ -444,7 +444,7 @@ function panelMockups(body) {
       h("div", { class: "mk-row" },
         h("button", { class: "btn sm", type: "button", html: IC.plus + "From the Library", onclick: () => { libOpen.hidden = !libOpen.hidden; if (!libOpen.hidden) libOpen.replaceChildren(libBrowser({ kinds: ["image"], onPick: m => { libOpen.hidden = true; addPhoto(m); }, onClose: () => { libOpen.hidden = true; } })); } }),
         up, h("button", { class: "btn sm", type: "button", html: IC.up + "Upload a photo", onclick: () => up.click() }),
-        h("button", { class: "btn sm", type: "button", text: "Find free photos", title: "Library › Find photos. Search for e.g. “" + kindOf("mug")[2] + "”.", onclick: () => { openPanel("stock"); toast("Search for e.g. “" + kindOf("mug")[2] + "”, add it, then come back to Product mockups."); } })),
+        h("button", { class: "btn sm", type: "button", text: "Find free photos", title: "Library › Free stock photos. Search for e.g. “" + kindOf("mug")[2] + "”.", onclick: () => { openPanel("stock"); toast("Search for e.g. “" + kindOf("mug")[2] + "”, add it, then come back to Product mockups."); } })),
       libOpen));
   };
 

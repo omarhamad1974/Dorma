@@ -1,10 +1,10 @@
 /* ================= SERVICE ICONS: one icon and one colour per service =================
-   A service is a page marked as a service (page.service = { on, icon, color }, set in Content → Services).
+   A service is a page marked as a service (page.service = { on, icon, color }, set in Pages and content → Services).
    Everything that points to that service (its page, or its pop-up) shows the service's icon and colour:
    linked items and cards, Services sections, moving strips and tile grids, flow buttons, the pop-up's title
    and, if switched on, the title at the top of the service page.
    The rules run on a copy of the settings when the site is drawn (site.js renderSite), so nothing saved changes:
-   change the icon once in Content → Services and every place follows.
+   change the icon once in Pages and content → Services and every place follows.
    A pop-up's title icon is modal.titleIcon / titleIconColor (headIcon there colours a Services pop-up's items).
    Where it shows and what wins: cfg.site.serviceLook (SERVICE_LOOK_DEFAULTS). An item with ownIcon keeps its own.
    No imports and no DOM: tested in tests/serviceicons.test.ts. */

@@ -8,7 +8,7 @@ import { $$, h, esc, plain, mediaItem, mediaUrl, mediaNode, overlayEl } from './
 import { Store, Social, loadSocial, scheduleSocialSave } from './store';
 import { Site } from './site';
 import { IC, card, toast, openPanel, mediaPicker, confirmInline } from './admin';
-/* Topics: the Social ones plus the categories of the site's one list (Content → Categories) */
+/* Topics: the Social ones plus the categories of the site's one list (Pages and content → Categories) */
 const catTopics=()=>((Store.draft&&Store.draft.categories)||[]).filter(c=>c&&!c.hidden).map(c=>[c.id,(c.parent?"› ":"")+plain(c.label)]);
 const allTopics=()=>[...TOPICS,...catTopics()];
 const topicName=k=>TOPIC_NAME[k]||(catTopics().find(x=>x[0]===k)||[])[1]||k||"";
@@ -353,7 +353,7 @@ function entryRow(D,SS,e,redraw){
 function panelSocialSet(body){
   withSocial(body,()=>{
     const SS=S();
-    body.append(h("p",{class:"adm-intro",text:"How posts are written: the tone and template of each platform, the call to action, hashtags, carousel slides and the weekly rhythm. Arabic boxes appear when the site has Arabic (Design → Site and titles)."}),saveNote());
+    body.append(h("p",{class:"adm-intro",text:"How posts are written: the tone and template of each platform, the call to action, hashtags, carousel slides and the weekly rhythm. Arabic boxes appear when the site has Arabic (Design → Brand and languages)."}),saveNote());
     body.append(card("Link back to the site",h("div",{class:"fields"},
       sField(SS,"siteUrl","Site address",{wide:true,placeholder:SOCIAL_DEFAULTS.siteUrl,hint:"Every post links to its page on this address. Change it when the site moves to its own domain."}),
       sField(SS,"utm","Add tracking to links (utm_source = platform), to see visits from each platform in analytics",{kind:"toggle"}),
@@ -394,7 +394,7 @@ function panelSocialSet(body){
     drawSets();
     body.append(card("Hashtag sets",h("p",{class:"adm-intro",style:"margin:0",text:"Sets used on every post go first, then the set for the post's topic. Each platform keeps only its most hashtags. Arabic posts use the Arabic tags (or the English ones when a set has none)."}),setsBox));
     if (!SS.aiCaptions||typeof SS.aiCaptions!=="object") SS.aiCaptions={...SOCIAL_DEFAULTS.aiCaptions};
-    body.append(card("Captions with AI",h("p",{class:"adm-intro",style:"margin:0",text:"\"Write every caption with AI\" (Create posts, Post pictures and One click) asks the AI for each platform's post in English and Arabic at once, in that platform's style above. It only uses the words on the site, follows Content › AI glossary, and never makes up clients, results or numbers. The call to action, the link and your hashtag sets are added after its words."}),
+    body.append(card("Captions with AI",h("p",{class:"adm-intro",style:"margin:0",text:"\"Write every caption with AI\" (Create posts, Post pictures and One click) asks the AI for each platform's post in English and Arabic at once, in that platform's style above. It only uses the words on the site, follows Writing help › Approved wording, and never makes up clients, results or numbers. The call to action, the link and your hashtag sets are added after its words."}),
       h("div",{class:"fields"},
         sField(SS.aiCaptions,"tags","Extra hashtags the AI may suggest (0: only your sets)",{kind:"number",min:0,max:10,step:1,hint:"Added after your hashtag sets."}),
         sField(SS.aiCaptions,"general","Use general industry knowledge (how printing or branding works)",{kind:"toggle",hint:"Facts about Dorma still come only from the site."}),

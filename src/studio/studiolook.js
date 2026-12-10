@@ -23,15 +23,17 @@ export const LISTS_KEY = 'dorma.studioLists', COLOURS_KEY = 'dorma.studioColours
 
 /** One accent per studio area (the sidebar groups). The colours themselves live in studiolook.css. */
 export const AREA_COLOURS = [
-  ['outline', 'Outline', 'Slate'],
-  ['content', 'Content', 'Blue'],
+  ['outline', 'Site map', 'Slate'],
+  ['content', 'Pages and content', 'Blue'],
+  ['writing', 'Writing help', 'Indigo'],
   ['clients', 'Clients', 'Teal'],
-  ['inbox', 'Inbox', 'Orange'],
+  ['inbox', 'Messages', 'Orange'],
   ['design', 'Design', 'Violet'],
-  ['blocks', 'Blocks, flows and modals', 'Green'],
+  ['blocks', 'Building blocks', 'Green'],
   ['media', 'Library', 'Yellow'],
   ['social', 'Social', 'Pink'],
   ['care', 'Site care', 'Cyan'],
+  ['hosting', 'Sites and hosting', 'Sky'],
   ['team', 'Team', 'Bronze'],
 ];
 export const areaKnown = g => AREA_COLOURS.some(a => a[0] === g);

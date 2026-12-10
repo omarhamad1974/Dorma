@@ -1,6 +1,6 @@
 /* ================= BREADCRUMBS =================
    A small "Home › Page" trail at the top of every page, and "Home › Page › Modal" at the top of every modal.
-   Studio: Design → Site and titles → Breadcrumbs (cfg.site.crumbs) switches them on or off for the whole site;
+   Studio: Design → Brand and languages → Breadcrumbs (cfg.site.crumbs) switches them on or off for the whole site;
    Pages → a page → "Hide the breadcrumbs on this page" (page.hideCrumbs) and "Parent page in the breadcrumbs"
    (page.parent, e.g. Home › Services › Printing); Modals → a modal → "Hide the breadcrumbs in this modal" (modal.hideCrumbs).
    The trail is pure data (crumbTrail) so it can be tested; crumbsNav draws it. Arabic: the page is right to left and the

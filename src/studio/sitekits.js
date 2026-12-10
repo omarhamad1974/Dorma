@@ -119,7 +119,7 @@ export const BUILTIN_KITS = [
           contactCards(b),
           S('contact')])] }) },
 
-  { id: 'shop', type: 'shop', name: 'Shop: Home, Products, About, Questions, Contact', hint: 'A carousel of products, a shop with filters and a wish list, the story, questions and a contact page. Add the products under Content → Shop.',
+  { id: 'shop', type: 'shop', name: 'Shop: Home, Products, About, Questions, Contact', hint: 'A carousel of products, a shop with filters and a wish list, the story, questions and a contact page. Add the products under Pages and content → Products.',
     colours: { ink: '#0d0b09', panel: '#1b1713', fg: '#f6f1ea', accent: '#e0663b', second: '#f2c14e' }, fonts: { display: 'Outfit', body: 'Manrope' },
     slots: [['hero', 'Big pictures (carousel and page headers)'], ['products', 'Product pictures'], ['place', 'The shop and the team']],
     build: (b) => ({
@@ -456,7 +456,7 @@ export function placeholders(cfg) {
     if (isObj(v)) Object.keys(v).forEach((k) => { if (k !== 'id' && k !== 'svg') walk(v[k], where, go); });
   };
   const site = cfg.site || {};
-  ['brand', 'footer', 'cta'].forEach((k) => walk(site[k], 'Site and titles', { panel: 'site' }));
+  ['brand', 'footer', 'cta'].forEach((k) => walk(site[k], 'Brand and languages', { panel: 'site' }));
   (cfg.pages || []).forEach((p) => { if (!isObj(p)) return; const pw = 'Page: ' + (P(p.title) || p.id);
     walk(p.title, pw, { panel: 'pages', sel: p.id });
     (p.sections || []).forEach((s) => isObj(s) && walk(s, pw, { panel: 'pages', sel: p.id, section: s.id })); });

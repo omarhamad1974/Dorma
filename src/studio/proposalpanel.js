@@ -420,7 +420,7 @@ function signCard(r, d, changed) {
     sg.show ? h("div", { class: "pr-actions" }, h("button", { class: "btn sm", type: "button", text: "Save as my default", title: "New proposals start with this sender, company and place", onclick: saveDefault })) : null);
 }
 
-/* Content → Proposals → Templates and signature: the brief templates and the defaults for new proposals. */
+/* Clients → Presentations → Templates and signature: the brief templates and the defaults for new proposals. */
 function kitPanel(body) {
   const K = kit(), touchKit = () => scheduleSave();
   body.append(h("p", { class: "adm-intro" }, "Templates are ready-made briefs. A new proposal starts with the default one, and any proposal can switch to another under Brief → Use template, then edit its own copy. Changing a template here doesn't change proposals that already used it. Templates are saved with the site settings, like the AI writing presets."));
@@ -473,7 +473,7 @@ export { panelProposals, esc };
 
 /* ================= REFERENCES AND FINANCIAL PDF =================
    Saved reference groups live in the studio settings (proposalKit.refGroups) and are made once in
-   Content → Proposals → Reference groups. A proposal adds as many as it needs; each one is copied into the proposal,
+   Clients → Presentations → Reference groups. A proposal adds as many as it needs; each one is copied into the proposal,
    so later edits to the saved group don't change what a client already has (Update from the saved group brings
    them in when wanted). */
 const REF_PICK_KINDS = ["image", "video", "pdf", "article"];
@@ -521,7 +521,7 @@ function itemsEditor(list, changed) {
   draw(); return box;
 }
 
-/* ---------- Content → Proposals → Reference groups ---------- */
+/* ---------- Clients → Presentations → Reference groups ---------- */
 function groupsPanel(body) {
   const touchKit = () => { scheduleSave(); };
   const all = groups(), act = all.filter(g => !g.archived), arc = all.filter(g => g.archived);

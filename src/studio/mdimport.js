@@ -140,7 +140,7 @@ function setField(obj,f,entries,ctx){
     case "modal": case "page": { if (!v){ obj[key]=""; return ""; } const x=findBy(kind==="modal"?cfg.modals:cfg.pages,v,["name","title"]); if (!x) return `No ${kind} called "${v}".`; obj[key]=x.id; return ""; }
     case "category": { if (!v){ obj[key]=""; return ""; } obj[key]=categoryOf(cfg,v,ctx); return ""; }
     case "categories": { obj[key]=listOf(e).map(x=>categoryOf(cfg,x,ctx)).filter(Boolean); return ""; }
-    case "block": { if (!v){ obj[key]=""; return ""; } const x=findBy(cfg.blocks,v,["name"]); if (!x) return `No saved block called "${v}". Make it under Blocks, flows and modals → Blocks first.`; obj[key]=x.id; return ""; }
+    case "block": { if (!v){ obj[key]=""; return ""; } const x=findBy(cfg.blocks,v,["name"]); if (!x) return `No saved block called "${v}". Make it under Building blocks → Saved blocks first.`; obj[key]=x.id; return ""; }
     case "media": { if (!v){ if (o.allowNone) obj[key]=""; return ""; } const id=mediaOf(cfg,v,ctx); if (!id) return `Image "${v}" isn't in the Library yet, so the default is kept. Add it to the Library and import again, or pick it later.`; obj[key]=id; return ""; }
     case "button": obj[key]=buttonOf(cfg,v); return "";
     case "action": obj[key]=actionOf(cfg,v); return "";

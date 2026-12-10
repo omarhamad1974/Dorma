@@ -44,7 +44,7 @@ export function panelStock(body){
     stBox.append(h("p",{class:"ai-state "+s.state},h("i"),STOCK_STATUS_TEXT[s.state]||STOCK_STATUS_TEXT.error));
     if (s.state==="error"&&s.message) stBox.append(h("p",{class:"ai-note",text:s.message}));
     if (s.state==="ready"||s.state==="no_key") stBox.append(h("div",{class:"sk-chips"},...PROVIDERS.map(p=>h("span",{class:"sk-chip"+(s.providers[p]?" on":""),text:PROVIDER_NAME[p]+(s.providers[p]?": key added":": no key yet")})),
-      h("span",{class:"sk-chip"+(s.ai?" on":""),text:s.ai?"AI search words: on":"AI search words: add the Gemini key (Content › AI writing)"})));
+      h("span",{class:"sk-chip"+(s.ai?" on":""),text:s.ai?"AI search words: on":"AI search words: add the Gemini key (Writing help › AI writer)"})));
     stBox.append(h("div",{class:"ai-btns",style:"justify-content:flex-start"},h("button",{type:"button",class:"btn sm",text:"Check again",onclick:()=>{ ST.status={state:"unknown",providers:{}}; paint(); void checkStock(true).then(paint); }})));
     setup.textContent=""; setup.append(setupSteps(s));
     finder.textContent=""; finder.append(searchForm());
@@ -60,7 +60,7 @@ export function panelStock(body){
     const style=h("input",{type:"text",placeholder:"Look and feel (optional), e.g. bright, modern, real people at work","aria-label":"Look and feel"});
     style.value=ST.style; style.addEventListener("input",()=>{ ST.style=style.value; });
     const aiOn=h("label",{class:"ai-gen"},h("input",{type:"checkbox",checked:S.ai!==false&&!!s.ai,disabled:!s.ai,onchange:e=>{ S.ai=e.target.checked; touch(); }}),
-      h("span",{},"Let AI choose the search words ",h("small",{text:s.ai?"(Gemini turns your description into short English search words; one AI use)":"(needs the Gemini key from Content › AI writing)"})));
+      h("span",{},"Let AI choose the search words ",h("small",{text:s.ai?"(Gemini turns your description into short English search words; one AI use)":"(needs the Gemini key from Writing help › AI writer)"})));
     const orient=h("select",{"aria-label":"Shape"},...ORIENT.map(([v,l])=>h("option",{value:v,text:l,selected:S.orientation===v})));
     orient.addEventListener("change",()=>{ S.orientation=orient.value; touch(); });
     const colour=h("select",{"aria-label":"Main colour"},...COLOURS.map(c=>h("option",{value:c,text:COLOUR_NAMES[c]||c,selected:S.colour===c})));
@@ -225,6 +225,6 @@ function setupSteps(s){
       return h("li",{},h("b",{text:PROVIDER_NAME[p]+(s.providers&&s.providers[p]?" ✓ ":" ")}),h("a",{href:k.url,target:"_blank",rel:"noopener noreferrer",text:"get a free key"}),". "+k.how+" Secret name: ",h("code",{text:k.secret}),copy(k.secret)); }))));
   ol.append(h("li",{},"Open ",h("a",{href:SECRETS_URL,target:"_blank",rel:"noopener noreferrer",text:"Supabase › Edge Functions › Secrets"}),", press Add new secret, paste the name above as the Name and the key as the Value, and Save. Repeat for each key."));
   ol.append(h("li",{},"Come back here and press Check again."));
-  d.append(ol,h("p",{class:"ai-note",text:"The keys stay on Supabase and never appear on the site. Free limits: Pexels about 200 searches an hour, Pixabay 100 a minute, Unsplash 50 an hour. Pexels and Pixabay photos are copied into your Library; Unsplash photos stay on Unsplash and show their credit. \"Let AI choose the search words\" uses the Gemini key from Content › AI writing."}));
+  d.append(ol,h("p",{class:"ai-note",text:"The keys stay on Supabase and never appear on the site. Free limits: Pexels about 200 searches an hour, Pixabay 100 a minute, Unsplash 50 an hour. Pexels and Pixabay photos are copied into your Library; Unsplash photos stay on Unsplash and show their credit. \"Let AI choose the search words\" uses the Gemini key from Writing help › AI writer."}));
   return d;
 }

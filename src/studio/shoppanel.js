@@ -1,6 +1,6 @@
 /* ================= STUDIO › CONTENT › SHOP =================
    The product catalogue for the whole site (cfg.products) and the shop settings (cfg.shop): product types, currency,
-   prices on or off (product categories come from Content → Categories), price ranges for the filter, the wish list's words and who may send one, search-engine data.
+   prices on or off (product categories come from Pages and content → Categories), price ranges for the filter, the wish list's words and who may send one, search-engine data.
    Each product: name, short line, full description, type, price range, unit, minimum order (MOQ), its own price
    on or off, a code, photos and videos from the Library, YouTube links, hidden, sample.
    Products go live with Publish. Shop sections (Pages, Blocks, the ＋ gallery) choose which of them they show.
@@ -42,7 +42,7 @@ export function panelShop(body) {
       : h('p', { class: 'adm-intro', style: 'margin:0', text: 'No Shop section yet. On a page, press ＋ and choose a template under "Shop and products" (grid, list with side filters, large cards, compact catalogue or a featured strip).' })));
 
   /* ---------- products ---------- */
-  /* A product's category comes from the site's one list (Content → Categories); sub-categories show under their main one */
+  /* A product's category comes from the site's one list (Pages and content → Categories); sub-categories show under their main one */
   const typeOpts = () => { const tops = new Set(topCategories(D).map((c) => c.id));
     return [['', 'No category'], ...shownCategories(D).map((c) => [c.id, (tops.has(c.id) ? '' : '  › ') + (plain(c.label) || c.id)])]; };
   const wrap = h('div'); body.append(card('Products (' + D.products.length + ')', wrap));
@@ -59,7 +59,7 @@ export function panelShop(body) {
   /* ---------- categories (they used to be the Shop's own product types) ---------- */
   body.append(card('Product categories', h('p', { class: 'adm-intro', style: 'margin:0' },
     'Products use the site\'s one category list, the same one as the Library, the blog, pages and sections. Visitors filter by the categories your products are in, in the list\'s order. Add, rename or reorder them in ',
-    h('button', { type: 'button', class: 'linkish', text: 'Content → Categories', onclick: () => openPanel('categories') }), '.')));
+    h('button', { type: 'button', class: 'linkish', text: 'Pages and content → Categories', onclick: () => openPanel('categories') }), '.')));
 
   /* ---------- prices ---------- */
   const bands = h('div', { class: 'shop-types' });

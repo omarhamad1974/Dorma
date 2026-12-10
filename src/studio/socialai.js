@@ -1,7 +1,7 @@
 /* ================= SOCIAL: CAPTIONS WRITTEN WITH AI =================
    Studio › Social: "Write with AI" for every platform at once. Each platform gets its own request to the ai-write
    edge function (Gemini, then the free fallbacks) in English and Arabic together, with the platform's own style from
-   Social settings, the facts of the page or post, and the Content → AI glossary (the studio sends it with every request).
+   Social settings, the facts of the page or post, and the Writing help → Approved wording (the studio sends it with every request).
    The AI writes the words only. The call to action, the link and the approved hashtag sets are added here, the same way
    as the captions written from the site's text, so they stay under the editor's control. The AI may suggest a few extra
    hashtags on a last "TAGS:" line, which are added after the approved ones.

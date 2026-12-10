@@ -124,7 +124,7 @@ function pagesCard(D) {
   draw();
   return card('Pages in search and sharing', h('p', { class: 'adm-intro' }, 'Each page and published blog post with what a search result or a shared link shows. Pages nothing on the site opens (old versions, for example) are left out of search automatically; they still get a static page. ',
     siteLangs(D).length > 1 ? 'Arabic pages are at ' + siteUrl(D) + 'ar/… with the same settings in Arabic. ' : '',
-    'Client presentations and client sign-ins are never included. Page titles are edited under ', h('button', { type: 'button', class: 'linkish', text: 'Site and titles', onclick: () => openPanel('site') }), '.'),
+    'Client presentations and client sign-ins are never included. Page names are edited on each page, or in ', h('button', { type: 'button', class: 'linkish', text: 'Site map', onclick: () => openPanel('outline') }), '.'),
   h('div', { class: 'seo-bar' }, sel), out);
 }
 
