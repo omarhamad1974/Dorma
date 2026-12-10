@@ -68,11 +68,13 @@ const AD_TEMPLATES = [
 ];
 
 /** Every sample word the built-in templates write (so switching templates swaps them, but never the editor's own). */
-let SAMPLE=null;
+let SAMPLE=null; const MORE=[];
+/** Other ready templates of the same shape (Social › Video templates) whose sample words may also be swapped. */
+function addSampleTemplates(list){ MORE.push(...(list||[])); SAMPLE=null; }
 function sampleWords(){
   if (SAMPLE) return SAMPLE; SAMPLE=new Set(["Let's make it happen","لنصنعها معاً"]);
   const add=w=>{ if (isObj(w)) ["en","ar"].forEach(l=>{ if (w[l]) SAMPLE.add(w[l]); }); };
-  AD_TEMPLATES.forEach(t=>{ ["intro","outro"].forEach(p=>{ const x=t.set[p]; if (x){ add(x.title); add(x.line); } }); Object.values(t.ad||{}).forEach(add); });
+  [...AD_TEMPLATES,...MORE].forEach(t=>{ ["intro","outro"].forEach(p=>{ const x=t.set[p]; if (x){ add(x.title); add(x.line); } }); Object.values(t.ad||{}).forEach(add); });
   return SAMPLE;
 }
 /* the settings an own template keeps */
@@ -131,4 +133,4 @@ function storiesFor(t,stories){
   return stories.map((st,i)=>({st,i})).sort((a,b)=>score(a.st)-score(b.st)||a.i-b.i).map(x=>x.st);
 }
 
-export { AD_DEFAULTS, AD_TEMPLATES, SHOWS, normalizeAd, fmtEnds, adTemplateFrom, normalizeAdTemplate, applyAdTemplate, pairSlides, storiesFor, LOOK_KEYS };
+export { addSampleTemplates, AD_DEFAULTS, AD_TEMPLATES, SHOWS, normalizeAd, fmtEnds, adTemplateFrom, normalizeAdTemplate, applyAdTemplate, pairSlides, storiesFor, LOOK_KEYS };

@@ -97,6 +97,20 @@ function musicUpload(onDone){
     catch(e){ toast("Upload failed: "+(e&&e.message||"try again")+(/mime|type/i.test(e&&e.message||"")?". The music file types arrive with this update's database change.":"")); } });
   return [up,h("button",{class:"btn sm",type:"button",html:IC.up+"Upload music",title:"MP3, M4A, WAV or OGG, up to 25 MB. Only music you have the right to use.",onclick:()=>up.click()})];
 }
+/** "Start the clip at": for a slide whose picture is an uploaded video clip. A small player shows that moment;
+    the slider goes up to the clip's length. Empty (null) for pictures and YouTube/Vimeo embeds. */
+function clipStartField(D,s,id,onChange=()=>{}){
+  const m=id?mediaItem(D,id):null; if (!m||m.kind!=="video"||m.embed||!mediaUrl(m)) return null;
+  s.clipStart=Math.max(0,+s.clipStart||0);
+  const vid=h("video",{class:"mk-clip",src:mediaUrl(m),muted:true,playsinline:true,preload:"metadata","aria-label":"The clip at its start time"});
+  vid.muted=true;
+  const fmt=x=>{ const t=Math.max(0,+x||0), mm=Math.floor(t/60), ss=(t-mm*60).toFixed(1).padStart(4,"0"); return mm+":"+ss; };
+  const out=h("output",{class:"mono",text:fmt(s.clipStart)}), r=h("input",{type:"range",min:0,max:Math.max(1,s.clipStart),step:.1,value:s.clipStart,"aria-label":"Start the clip at (seconds)"});
+  const set=v=>{ s.clipStart=Math.round(Math.max(0,v)*10)/10; out.textContent=fmt(s.clipStart); try { vid.currentTime=s.clipStart; } catch { /* not ready */ } save(); onChange(); };
+  vid.addEventListener("loadedmetadata",()=>{ if (vid.duration>0&&isFinite(vid.duration)){ r.max=String(Math.max(.1,vid.duration-.3).toFixed(1)); if (s.clipStart>+r.max) set(+r.max); } try { vid.currentTime=s.clipStart||.05; } catch { /* not ready */ } });
+  r.addEventListener("input",()=>set(+r.value));
+  return h("div",{class:"field wide mk-clipstart"},h("label",{},"Start the clip at ",out),h("div",{class:"mk-clip-row"},vid,r),h("span",{class:"hint",text:"Drag to the moment the clip should start. If the slide is longer than the rest of the clip, it plays again from this point."}));
+}
 function download(blob,name){ const a=h("a",{href:URL.createObjectURL(blob),download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
 
 /* ================= VIDEO MAKER ================= */
@@ -123,7 +137,7 @@ async function buildVideo(D,v,sources){
       cta:["steps","reveal"].includes(v.layout)?"":w("cta"), rtl, logoSpot:v.logoSpot, steps, cur:i, stepsTitle,
       after, afx:af.fx, afy:af.fy, afterOverlay:after?overlayOf(D,s.after,v.overlays):null, beforeLabel:w("before"), afterLabel:w("after"),
       badge:v.layout==="offer"?w("badge"):"", ends:v.layout==="offer"?fmtEnds(A.ends,lang):"", endsLabel:w("endsLabel"),
-      anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
+      anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", clipStart:+s.clipStart||0, sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
   const oImg=v.outro.image?await cachedDrawable(D,v.outro.image,W,H):null, of=focusOf(D,v.outro.image);
   return { w:W, h:H, tl:videoTimeline(v), look, cards, rtl, anim:v.anim, motion:v.motion, ta:v.textAnim, logoAnim:v.logoAnim, count:v.ad.count, intro:{ line:(v.intro.line[lang]||"").trim() },
     outro:{ title:(v.outro.title[lang]||"").trim(), line:(v.outro.line[lang]||"").trim(), img:oImg, fx:of.fx, fy:of.fy, showLogo:v.outro.showLogo,
@@ -184,6 +198,7 @@ function panelVideo(body){
           h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:s.showText,onchange:e=>{ s.showText=e.target.checked; save(); redraw(); }}),"Show a line of text")),
           s.showText?line(s,"text",lang,"Text",{area:true,rows:2,onChange:refresh,group:"Video slide"}):null,
           h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{},()=>{ s.image=pic.image; save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Starts with the service's own picture. Pictures and generated scenes can go in a video; video clips can't yet."})),
+          clipStartField(D,s,s.image||(src&&src.image)||"",refresh),
           v.layout==="reveal"?h("div",{class:"field wide"},h("label",{text:"After picture (the line wipes to it)"}),mediaPicker(s,"after",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Empty: this slide shows its picture only, no wipe."})):null,
           slideExtras(s,lang),
           v.auto?h("div",{class:"field"},h("label",{text:"Seconds for this slide"}),(()=>{ const n=h("input",{type:"number",min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,value:s.seconds,placeholder:String(v.perSlide)}); n.addEventListener("input",()=>{ s.seconds=n.value===""?"":+n.value; save(); refresh(); drawLength(); }); return n; })(),h("span",{class:"hint",text:"Empty: the same as the others."})):null));
@@ -643,7 +658,8 @@ function savedCard(D,M,plan,a,redraw){
   const when=new Date(a.created), meta=[a.kind==="video"?"Video · "+fmtS(a.seconds||0):a.kind==="carousel"?"Carousel · "+((a.files||[]).length)+" slides":"Picture"+(a.net?" · "+PLATFORM_NAME[a.net]:""),a.w&&a.h?a.w+"×"+a.h:"",a.lang==="ar"?"العربية":"",when.toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
   const cap=a.caption&&(a.caption.en||a.caption.ar)?a.caption:null;
   const open=()=>{ if (!a.settings){ toast("This one was saved without its settings."); return; }
-    if (a.kind==="video"){ M.video=normalizeVideo(a.settings); VS.result=null; save(); openPanel("socialVideo"); }
+    if (a.kind==="video"&&typeof a.source==="string"&&a.source.startsWith("vt:")&&Array.isArray(M.vt&&M.vt.projects)&&M.vt.projects.some(x=>x&&x.id===a.source.slice(3))){ M.vt.cur=a.source.slice(3); save(); openPanel("socialTemplates"); }
+    else if (a.kind==="video"){ M.video=normalizeVideo(a.settings); VS.result=null; save(); openPanel("socialVideo"); }
     else if (a.kind==="carousel"){ M.carousel={...a.settings}; save(); openPanel("socialCarousel"); }
     else { M.post=normalizePost(a.settings); save(); openPanel("socialImage"); } };
   const plan2=()=>{ const net=a.net||"instagram", date=nextRhythmDate(plan,a.kind==="video"?"service":"service");
@@ -663,4 +679,4 @@ function savedCard(D,M,plan,a,redraw){
         h("button",{class:"btn sm danger",type:"button",text:"Remove",onclick:ev=>confirmInline(ev.currentTarget,"Remove from Saved? The file stays in the Library.",()=>{ M.archive.splice(M.archive.indexOf(a),1); save(); redraw(); },"Remove")}))));
 }
 
-export { panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };
+export { panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };

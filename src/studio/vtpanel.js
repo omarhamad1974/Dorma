@@ -1,0 +1,276 @@
+/* ================= STUDIO › SOCIAL › VIDEO TEMPLATES =================
+   Four steps on one screen, with the preview beside them:
+   1. a ready template, 2. what the video is about (all services, one, or a few: the slides fill themselves from the
+   Library categories), 3. timing and look (one seconds-per-slide for all, the scene change, a start time for each clip),
+   4. one button that makes the wide and portrait files and saves them to the Library and Social › Saved.
+   Each video is kept on its own in the social plan (maker.vt), never on the site. Logic: videotemplates.js. */
+import { h } from './core';
+import { Store, scheduleSocialSave } from './store';
+import { IC, card, toast, openPanel, mediaPicker } from './admin';
+import { withSocial, LANG_NAME } from './socialpanel';
+import { SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
+import { VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
+  setAllSeconds, setTransition, videoForSize, projectName } from './videotemplates';
+import { MK, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, chips, choice, slider, addToLibrary, download, fmtS } from './makerpanel';
+import { drawFrame, recordVideo } from './makerart';
+import { askConfirm } from './confirmdlg';
+
+const save = () => scheduleSocialSave();
+const siteLangs = () => { const l=Store.draft&&Store.draft.site.languages; return l==="ar"?["ar"]:l==="both"?["en","ar"]:["en"]; };
+const debounce = (fn,ms) => { let t=0; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
+const VTS = { player:null, shape:"vertical", results:{}, busy:false, thumbs:{ sig:"", list:new Map() }, hover:0 };
+const VT = () => { const M=MK(); if (!M.vt||!M.vt._ok){ M.vt=normalizeVt(M.vt); Object.defineProperty(M.vt,"_ok",{value:true,enumerable:false}); } return M.vt; };
+const SIZE_SHORT = { landscape:"wide", vertical:"portrait", portrait:"4:5", square:"square" };
+
+/** Opens Video templates on one saved video (from Social › Saved). */
+function openVt(id){ const S=VT(); if (S.projects.some(p=>p.id===id)) S.cur=id; save(); openPanel("socialTemplates"); }
+
+function panelVideoTemplates(body){
+  withSocial(body,()=>{
+    const D=Store.draft, S=VT(), langs=siteLangs();
+    if (!S.projects.length){ const p=newProject(D,{ lang:langs[0] }); S.projects.unshift(p); S.cur=p.id; save(); }
+    let p=S.projects.find(x=>x.id===S.cur)||S.projects[0]; S.cur=p.id;
+    if (!langs.includes(p.video.lang)) p.video.lang=langs[0];
+
+    body.append(h("p",{class:"adm-intro",text:"The quick way to a video: pick a template, pick what it's about, and the slides fill themselves with your services' names and pictures from their Library categories. Set the seconds and the scene change, then one button makes the wide and portrait files. This never changes the site or its carousels."}));
+
+    /* ---- my videos ---- */
+    const mine=h("div",{class:"vt-mine"});
+    const drawMine=()=>{ mine.textContent="";
+      const sel=h("select",{"aria-label":"Your template videos"});
+      S.projects.forEach(x=>sel.append(h("option",{value:x.id,text:projectName(D,x),selected:x.id===p.id})));
+      sel.addEventListener("change",()=>{ S.cur=sel.value; save(); openPanel("socialTemplates"); });
+      mine.append(h("label",{class:"vt-mine-l",text:"Video"}),sel,
+        h("button",{class:"btn sm primary",type:"button",html:IC.plus+"New video",onclick:()=>{ const n=newProject(D,{ lang:p.video.lang }); S.projects.unshift(n); S.cur=n.id; save(); openPanel("socialTemplates"); }}),
+        h("button",{class:"btn sm",type:"button",text:"Duplicate",title:"A copy of this video to change",onclick:()=>{ const c=JSON.parse(JSON.stringify(p)); c.id=""; c.name=p.name?p.name+" (copy)":""; c.made=[]; c.created=new Date().toISOString();
+          const n=normalizeVt({ projects:[c] }).projects[0]; S.projects.unshift(n); S.cur=n.id; save(); openPanel("socialTemplates"); }}),
+        h("button",{class:"btn sm danger",type:"button",text:"Delete",onclick:()=>askConfirm({ msg:"Delete the video “"+projectName(D,p)+"” from Video templates? Files you already made stay in the Library and in Saved.", yesLabel:"Delete",
+          yes:()=>{ S.projects.splice(S.projects.indexOf(p),1); S.cur=S.projects[0]?S.projects[0].id:""; save(); openPanel("socialTemplates"); toast("Video deleted."); } })}));
+    };
+    drawMine(); body.append(mine);
+
+    const left=h("div",{class:"mk-left"}), right=h("div",{class:"mk-right"});
+    body.append(h("div",{class:"mk-cols"},left,right));
+
+    /* ---- preview ---- */
+    const stage=h("div",{class:"mk-stage"}), cv=h("canvas",{class:"mk-canvas","aria-label":"Video preview"}), status=h("p",{class:"mk-status mono",role:"status"});
+    const playB=h("button",{class:"btn sm primary",type:"button",text:"▶ Play"}), scrub=h("input",{type:"range",min:0,max:1,step:.01,value:0,"aria-label":"Time"}), time=h("span",{class:"mono mk-time"});
+    const shapeBox=h("div",{class:"chips"}), drawShape=()=>{ shapeBox.textContent=""; [["vertical","Portrait 9:16"],["landscape","Wide 16:9"]].forEach(([k,l])=>shapeBox.append(h("button",{type:"button",class:"chip"+(VTS.shape===k?" on":""),"aria-pressed":String(VTS.shape===k),text:l,onclick:()=>{ VTS.shape=k; drawShape(); preview(); }}))); };
+    drawShape();
+    stage.append(cv); right.append(card(h("span",{class:"grow"},"Preview"),shapeBox,stage,h("div",{class:"mk-transport"},playB,scrub,time),status));
+    playB.addEventListener("click",()=>{ const pl=VTS.player; if (!pl) return; if (pl.playing()) pl.pause(); else pl.play(); });
+    scrub.addEventListener("input",()=>{ VTS.player&&VTS.player.seek(+scrub.value); });
+    let tok=0;
+    async function preview(){
+      const my=++tok; status.textContent="Getting the pictures ready…";
+      try {
+        const v=videoForSize(p,VTS.shape), R=await buildVideo(D,v,[]); if (my!==tok) return;
+        const scale=Math.min(1,720/Math.max(R.w,R.h)); cv.width=Math.round(R.w*scale); cv.height=Math.round(R.h*scale);
+        if (VTS.player){ VTS.player.destroy(); VTS.player=null; }
+        let audio=null; if (v.music){ try { audio=await musicBuffer(D,v.music); } catch { /* silent preview */ } }
+        if (my!==tok) return;
+        const off=document.createElement("canvas"); off.width=R.w; off.height=R.h;
+        VTS.player=scaledPlayer(cv,off,R,{ audio, volume:v.volume, musicStart:v.musicStart, fadeOut:v.fadeOut, onTime:t=>{ scrub.max=String(R.tl.total); scrub.value=String(t); time.textContent=fmtS(t)+" / "+fmtS(R.tl.total); playB.textContent=VTS.player&&VTS.player.playing()?"❚❚ Pause":"▶ Play"; } });
+        const miss=["steps","bold"].includes(v.layout)?0:R.cards.filter(c=>!c.img).length;
+        status.textContent=[R.w+"×"+R.h, fmtS(R.tl.total), v.slides.length+(v.slides.length===1?" slide":" slides"), miss?miss+(miss===1?" slide has":" slides have")+" no picture yet (big words instead)":""].filter(Boolean).join(" · ");
+      } catch(e){ status.textContent="Couldn't draw the preview: "+(e&&e.message||"try again"); }
+    }
+    const refresh=debounce(()=>preview(),300);
+    const changed=()=>{ save(); drawMine(); drawLeft(); refresh(); };
+    const refill=()=>{ fillSlides(D,p); changed(); drawThumbs(true); };
+
+    /* ---- the steps ---- */
+    const tplCard=card(h("span",{class:"grow"},"1. Pick a template"));
+    const thumbs=h("div",{class:"mk-tpls vt-tpls"}); tplCard.append(thumbs);
+    function drawThumbs(force){
+      thumbs.textContent="";
+      const sig=p.video.slides.slice(0,2).map(s=>s.image+"|"+s.after).join(",")+"|"+p.video.lang;
+      if (force||VTS.thumbs.sig!==sig){ VTS.thumbs.sig=sig; VTS.thumbs.list=new Map(); }
+      VT_TEMPLATES.forEach(t=>{
+        const c=h("canvas",{class:"mk-tpl-cv",width:108,height:192});
+        const b=h("button",{type:"button",class:"mk-tpl"+(p.template===t.id?" on":""),"aria-pressed":String(p.template===t.id),title:t.hint},h("span",{class:"mk-tpl-pv vt-tpl-pv"},c),h("b",{text:t.name}),h("small",{class:"vt-tpl-hint",text:t.hint}));
+        b.addEventListener("click",()=>{ const wasPair=!!templateOf(p.template).pair; applyVtTemplate(p,t.id);
+          if (!!t.pair!==wasPair) fillSlides(D,p);
+          changed(); drawThumbs(); });
+        b.addEventListener("mouseenter",()=>playThumb(t.id,c)); b.addEventListener("focus",()=>playThumb(t.id,c));
+        b.addEventListener("mouseleave",()=>stopThumb(t.id,c)); b.addEventListener("blur",()=>stopThumb(t.id,c));
+        thumbs.append(h("div",{class:"mk-tpl-w"},b));
+        thumbFor(t).then(R=>{ if (R&&c.isConnected) drawThumb(c,R,R.tl.parts[0].dur*.75); });
+      });
+    }
+    /* each template's small moving picture: the first two slides of this video in that template's look, no opening */
+    function thumbFor(t){
+      const L=VTS.thumbs.list; if (L.has(t.id)) return L.get(t.id);
+      const q=JSON.parse(JSON.stringify(p)); q.video=normalizeVideo(q.video); applyVtTemplate(q,t.id);
+      const v=videoForSize(q,"vertical"); v.slides=v.slides.slice(0,2).map(s=>({...s,seconds:""})); v.intro.on=false; v.outro.on=false; v.perSlide=1.8; v.auto=true;
+      if (!v.slides.length) v.outro.on=true;
+      const pr=buildVideo(D,v,[]).catch(()=>null); L.set(t.id,pr); return pr;
+    }
+    const off=document.createElement("canvas"); off.width=1080; off.height=1920;
+    function drawThumb(c,R,t){ const g=off.getContext("2d"); try { drawFrame(g,R,Math.min(t,R.tl.total-.01)); } catch { return; } const cg=c.getContext("2d"); cg.clearRect(0,0,c.width,c.height); cg.drawImage(off,0,0,c.width,c.height); }
+    function playThumb(id,c){
+      const my=++VTS.hover; thumbFor(templateOf(id)).then(R=>{ if (!R||my!==VTS.hover) return; const t0=performance.now();
+        const loop=now=>{ if (my!==VTS.hover||!c.isConnected) return; drawThumb(c,R,((now-t0)/1000)%R.tl.total); requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
+    }
+    function stopThumb(id,c){ VTS.hover++; thumbFor(templateOf(id)).then(R=>{ if (R&&c.isConnected) drawThumb(c,R,R.tl.parts[0].dur*.75); }); }
+
+    function drawLeft(){
+      left.textContent="";
+      const lang=p.video.lang, v=p.video, t=templateOf(p.template), svc=vtServices(D,p.kinds), byId=new Map(svc.map(s=>[s.id,s]));
+      const nm=s=>(s.title[lang]||s.title.en||s.name)+(s.count?"":" (no pictures yet)");
+      const sub=s=>s.parent?"  · ":"";
+
+      /* 2. what it's about */
+      const about=h("div",{class:"fields"});
+      about.append(h("div",{class:"field wide"},h("label",{text:"The video is about"}),chips(p,"scope",SCOPES,()=>refill()),
+        t.scope==="one"&&p.scope!=="one"?h("span",{class:"hint",text:"This template looks best with One service."}):null));
+      if (p.scope==="one"){
+        const s=h("select",{"aria-label":"Which service"}); s.append(h("option",{value:"",text:"Pick a service…"}));
+        svc.forEach(x=>s.append(h("option",{value:x.id,text:sub(x)+nm(x)+(x.kids.length?" (with its sub-categories)":""),selected:p.one===x.id})));
+        s.addEventListener("change",()=>{ p.one=s.value; refill(); });
+        about.append(h("div",{class:"field wide"},h("label",{text:"Which service"}),s,h("span",{class:"hint",text:"A service with sub-categories gets a slide for each one, with its name. Otherwise every slide shows another picture of the service."})),
+          slider(p,"oneCount","How many slides",{min:1,max:12,step:1,fmt:x=>String(x),onChange:debounce(()=>refill(),250)}));
+        if (!p.one) about.append(h("p",{class:"hint",text:"Pick a service to fill the slides."}));
+      } else {
+        const ids=p.scope==="several"?p.several:(Array.isArray(p.general)?p.general:generalDefault(D,p.kinds));
+        const list=h("div",{class:"vt-svc"});
+        svc.forEach(x=>{ const on=ids.includes(x.id);
+          list.append(h("label",{class:"vt-svc-row"+(x.parent?" sub":"")},h("input",{type:"checkbox",checked:on,onchange:e=>{
+            const cur=p.scope==="several"?p.several:(Array.isArray(p.general)?p.general:generalDefault(D,p.kinds).slice());
+            const next=e.target.checked?(cur.includes(x.id)?cur:[...cur,x.id]):cur.filter(y=>y!==x.id);
+            const order=svc.map(s=>s.id), sorted=p.scope==="several"?next:order.filter(id=>next.includes(id));
+            if (p.scope==="several") p.several=sorted; else p.general=sorted; refill(); }}),
+            h("span",{text:(x.title[lang]||x.title.en||x.name)}),h("small",{class:"mono",text:x.count?x.count+(p.kinds==="video"?" clips":p.kinds==="image"?" pictures":" files"):"none yet"}))); });
+        if (p.scope==="several") about.append(h("div",{class:"field wide"},h("label",{text:"Tick the services, in the order you want them"}),list));
+        else {
+          const names=ids.map(id=>byId.get(id)).filter(Boolean).map(x=>x.title[lang]||x.title.en||x.name);
+          const det=h("details",{class:"field wide vt-general"},h("summary",{text:"Which services General takes ("+names.length+")"}),
+            h("p",{class:"hint",text:Array.isArray(p.general)?"Your own choice.":"Chosen for you: services with pictures that aren't blog post categories. Untick any (for example backgrounds) and it's remembered for this video."}),list,
+            Array.isArray(p.general)?h("button",{class:"btn sm",type:"button",text:"Back to the automatic choice",onclick:()=>{ p.general=null; refill(); }}):null);
+          about.append(h("p",{class:"hint wide vt-names",text:names.length?names.join(" · "):"No services with pictures yet. Add pictures to the Library categories, or tick services below."}),det);
+        }
+        about.append(slider(p,"perService","Slides for each service",{min:1,max:4,step:1,fmt:x=>String(x),onChange:debounce(()=>refill(),250)}));
+      }
+      about.append(choice(p,"kinds","Use from the Library",KINDS,{onChange:()=>refill()}),
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:p.unusedFirst,onchange:e=>{ p.unusedFirst=e.target.checked; refill(); }}),"Pictures not used on the site first")),
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:p.showText,onchange:e=>{ p.showText=e.target.checked; refill(); }}),"A short line under each title"),h("span",{class:"hint",text:"From the service's page, when it has one."})),
+        h("div",{class:"field wide"},h("button",{class:"btn sm",type:"button",html:IC.refresh?IC.refresh+"Pick other pictures":"↻ Pick other pictures",title:"Fills the slides again with other pictures from the same categories",onclick:()=>{ p.seed=Math.random().toString(36).slice(2,8); refill(); }}),
+          h("span",{class:"hint",text:" Fills every slide again. Pictures you changed by hand are replaced."})));
+
+      /* 3. timing and look */
+      const look=h("div",{class:"fields"},
+        slider(v,"perSlide","Seconds for every slide",{min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,unit:" s",hint:"Applies to all slides. A slide can have its own below.",onChange:x=>{ setAllSeconds(p,x); save(); drawSlides(); drawLength(); refresh(); }}),
+        h("div",{class:"field wide"},h("label",{text:"Scene change between slides"}),chips(v,"anim",SLIDE_ANIMS.map(([k,l])=>[k,l.split(" (")[0],l]),x=>{ setTransition(p,x); save(); drawSlides(); refresh(); })),
+        langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(v,"lang",langs.map(l=>[l,LANG_NAME[l]]),()=>{ changed(); drawThumbs(true); })):null,
+        choice(v,"style","Colours",STYLE_LIST,{onChange:()=>{ changed(); drawThumbs(true); },hint:"The template's colours at first."}),
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.intro.on,onchange:e=>{ v.intro.on=e.target.checked; changed(); }}),"Logo opening")),
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.outro.on,onchange:e=>{ v.outro.on=e.target.checked; changed(); }}),"Closing message")),
+        v.outro.on?line(v.outro,"title",lang,"Closing words",{onChange:refresh,group:"Video closing"}):null,
+        v.outro.on?line(v.outro,"line",lang,"Closing small line",{onChange:refresh,group:"Video closing"}):null);
+      const len=h("p",{class:"mk-sum"}), drawLength=()=>{ len.textContent=""; len.append(h("b",{text:fmtS(videoTimeline(v).total)}),document.createTextNode(" in all")); };
+      drawLength();
+
+      /* slides */
+      const slides=h("div",{class:"mk-slides"});
+      function drawSlides(){
+        slides.textContent="";
+        if (!v.slides.length) slides.append(h("p",{class:"hint",text:"No slides yet. Pick what the video is about above."}));
+        v.slides.forEach((s,i)=>{
+          const row=h("div",{class:"mk-slide vt-slide"});
+          const head=h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),h("b",{class:"grow",text:(s.title[lang]||s.title.en||"(no title)")}),
+            h("button",{class:"x",type:"button",title:"Earlier","aria-label":"Move earlier",disabled:i===0,text:"↑",onclick:()=>{ v.slides.splice(i-1,0,v.slides.splice(i,1)[0]); changed(); }}),
+            h("button",{class:"x",type:"button",title:"Later","aria-label":"Move later",disabled:i===v.slides.length-1,text:"↓",onclick:()=>{ v.slides.splice(i+1,0,v.slides.splice(i,1)[0]); changed(); }}),
+            h("button",{class:"x",type:"button",title:"Remove","aria-label":"Remove this slide",html:IC.x,onclick:()=>{ v.slides.splice(i,1); changed(); }}));
+          const sec=h("input",{type:"number",min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,value:s.seconds,placeholder:String(v.perSlide),"aria-label":"Seconds for this slide"});
+          sec.addEventListener("input",()=>{ s.seconds=sec.value===""?"":Math.max(LIMITS.slideMin,Math.min(LIMITS.slideMax,+sec.value)); save(); drawLength(); refresh(); });
+          const fx=h("select",{"aria-label":"Scene change into this slide"},h("option",{value:"",text:"Same as the others"}));
+          SLIDE_ANIMS.forEach(([k,l])=>fx.append(h("option",{value:k,text:l,selected:s.anim===k})));
+          fx.addEventListener("change",()=>{ s.anim=fx.value; save(); refresh(); });
+          row.append(head,h("div",{class:"fields"},
+            line(s,"title",lang,"Title",{onChange:()=>{ save(); refresh(); },group:"Video slide",ai:false}),
+            p.showText?line(s,"text",lang,"Short line",{area:true,rows:2,onChange:refresh,group:"Video slide"}):null,
+            h("div",{class:"field wide"},h("label",{text:v.layout==="reveal"?"Before picture":"Picture or video clip"}),mediaPicker(s,"image",{},()=>{ save(); refresh(); drawSlides(); drawThumbs(); })),
+            clipStartField(D,s,s.image,refresh),
+            v.layout==="reveal"?h("div",{class:"field wide"},h("label",{text:"After picture"}),mediaPicker(s,"after",{allowNone:true},()=>{ save(); refresh(); drawSlides(); })):null,
+            h("div",{class:"field"},h("label",{text:"Seconds for this slide"}),sec,h("span",{class:"hint",text:"Empty: the same as every slide."})),
+            h("div",{class:"field"},h("label",{text:"Scene change into this slide"}),fx)));
+          slides.append(row); });
+      }
+      drawSlides();
+
+      left.append(tplCard,
+        card(h("span",{class:"grow"},"2. What is it about"),about),
+        card(h("span",{class:"grow"},"3. Timing and look"),len,look),
+        card(h("span",{class:"grow"},"Slides"),h("span",{class:"mono",text:v.slides.length+(v.slides.length===1?" slide":" slides")}),h("p",{class:"hint",style:"margin:0 0 8px",text:"Change any title, picture, clip start or seconds. These stay until you pick other pictures or change what the video is about."}),slides),
+        makeCard());
+    }
+
+    /* 4. make the videos */
+    function makeCard(){
+      const box=card(h("span",{class:"grow"},"4. Make the videos"));
+      const name=h("input",{type:"text",value:p.name,placeholder:projectName(D,p),"aria-label":"Video name"}); name.addEventListener("input",()=>{ p.name=name.value; save(); drawMine(); });
+      const type=typeof MediaRecorder!=="undefined"?pickVideoType(t=>MediaRecorder.isTypeSupported(t)):null;
+      const sizesBox=h("div",{class:"chips"});
+      const go=h("button",{class:"btn primary",type:"button"}), stop=h("button",{class:"btn sm",type:"button",text:"Stop",hidden:true});
+      const label=()=>{ const n=p.sizes.map(s=>SIZE_SHORT[s]); go.textContent="● Make "+(n.length===2&&n.includes("wide")&&n.includes("portrait")?"wide and portrait videos":n.length?n.join(", ")+(n.length===1?" video":" videos"):"videos"); go.disabled=!type||!p.sizes.length||VTS.busy; };
+      const drawSizes=()=>{ sizesBox.textContent=""; VT_SIZES.forEach(([k,l])=>{ const on=p.sizes.includes(k); const [,full,w,hh]=VIDEO_SIZES.find(z=>z[0]===k);
+        sizesBox.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),title:full+" · "+w+"×"+hh,text:l,onclick:()=>{ p.sizes=on?p.sizes.filter(x=>x!==k):VT_SIZES.map(z=>z[0]).filter(x=>x===k||p.sizes.includes(x)); save(); drawSizes(); label(); }})); }); };
+      drawSizes(); label();
+      const keep={ on:true }, keepT=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:true,onchange:e=>{ keep.on=e.target.checked; }}),"Save to the Library and Social › Saved when done");
+      const prog=h("div",{class:"mk-prog",hidden:true},h("i")), msg=h("p",{class:"hint",role:"status"}), out=h("div",{class:"vt-out"});
+      box.append(h("div",{class:"mk-row"},name),h("div",{class:"field wide"},h("label",{text:"Sizes"}),sizesBox),h("div",{class:"mk-row"},go,stop),keepT,prog,msg,out,
+        h("div",{class:"mk-row vt-more"},h("button",{class:"btn sm",type:"button",text:"Open in Video maker for more",title:"Stickers, music, ad words, end card contacts and every other setting. Your video here stays as it is.",onclick:()=>{ MK().video=normalizeVideo(JSON.parse(JSON.stringify(videoForSize(p,p.sizes[0]||"vertical")))); save(); openPanel("socialVideo"); toast("Opened a copy in Video maker."); }})));
+      if (!type){ msg.textContent="This browser can't record video. Use Chrome, Edge or Safari on a computer."; return box; }
+      const total=videoTimeline(p.video).total;
+      msg.textContent="Each size plays through once in real time while it records ("+fmtS(total)+" each, about "+fmtS(total*Math.max(1,p.sizes.length))+" for all). Keep this tab open and in front. Saved as "+type.ext.toUpperCase()+".";
+      (VTS.results[p.id]||[]).forEach(r=>showResult(out,r));
+      const signal={ aborted:false };
+      stop.addEventListener("click",()=>{ signal.aborted=true; });
+      go.addEventListener("click",async()=>{
+        if (!p.video.slides.length){ toast("Pick what the video is about first, so it has slides."); return; }
+        if (VTS.player) VTS.player.pause();
+        VTS.busy=true; label(); stop.hidden=false; prog.hidden=false; signal.aborted=false; out.textContent=""; VTS.results[p.id]=[];
+        const nm=projectName(D,p);
+        try {
+          for (let i=0;i<p.sizes.length;i++){
+            const size=p.sizes[i], v=videoForSize(p,size), word=VT_SIZES.find(z=>z[0]===size)[1];
+            msg.textContent="Getting the "+word+" video ready…";
+            const R=await buildVideo(D,v,[]);
+            let audio=null; if (v.music){ try { audio=await musicBuffer(D,v.music); } catch { toast("The music didn't load, so the video is silent."); } }
+            const r=await recordVideo(R,{ audio, volume:v.volume, musicStart:v.musicStart, fadeOut:v.fadeOut, type, bitrate:videoBitrate(R.tl.total,{audio:!!audio}), signal,
+              onProgress:t=>{ const part=(i+t/R.tl.total)/p.sizes.length; prog.firstChild.style.width=(part*100).toFixed(1)+"%"; msg.textContent="Recording "+word+" ("+(i+1)+" of "+p.sizes.length+")… "+fmtS(t)+" of "+fmtS(R.tl.total); } });
+            if (!r){ msg.textContent="Stopped."; break; }
+            const res={ ...r, w:R.w, h:R.h, seconds:R.tl.total, lang:v.lang, size, word, settings:v, name:nm+" · "+word, saved:false };
+            VTS.results[p.id].push(res); showResult(out,res);
+            if (keep.on) await saveResult(res);
+          }
+          if (!signal.aborted) msg.textContent="Done. "+(keep.on?"Saved to the Library (Social media) and Social › Saved.":"Watch them below, then save or download.");
+        } catch(e){ msg.textContent="Couldn't make the video: "+(e&&e.message||"try again"); }
+        finally { VTS.busy=false; label(); stop.hidden=true; prog.hidden=true; prog.firstChild.style.width="0"; }
+      });
+      return box;
+    }
+    async function saveResult(r){
+      if (r.saved) return true;
+      const file=makerFileName(["dorma",r.name,r.lang==="ar"?"ar":"",new Date().toISOString().slice(0,10)])+"."+r.ext;
+      try { const m=await addToLibrary(new File([r.blob],file,{type:r.blob.type}),{kind:"video",label:r.name,category:MK().categories.video});
+        if (!m) return false;
+        MK().archive.unshift(archiveItem({ kind:"video", name:r.name, media:m.id, format:r.size, w:r.w, h:r.h, seconds:r.seconds, lang:r.lang, settings:r.settings, source:"vt:"+p.id }));
+        p.made=[m.id,...p.made].slice(0,12); r.saved=true; save(); if (r.btn){ r.btn.textContent="Saved ✓"; r.btn.disabled=true; } return true;
+      } catch(e){ toast("Couldn't save: "+(e&&e.message||"try again")); return false; }
+    }
+    function showResult(out,r){
+      const url=URL.createObjectURL(r.blob), vid=h("video",{src:url,controls:true,playsinline:true,class:"mk-video"});
+      const file=makerFileName(["dorma",r.name,r.lang==="ar"?"ar":"",new Date().toISOString().slice(0,10)])+"."+r.ext;
+      const saveB=h("button",{class:"btn sm primary",type:"button",html:r.saved?"Saved ✓":IC.up+"Save",disabled:r.saved||null}); r.btn=saveB;
+      saveB.addEventListener("click",async()=>{ saveB.disabled=true; if (!(await saveResult(r))) saveB.disabled=false; else toast("Saved to the Library and Social › Saved."); });
+      out.append(h("div",{class:"vt-res"},h("b",{text:r.word}),vid,h("div",{class:"mk-row"},saveB,h("button",{class:"btn sm",type:"button",html:IC.down+"Download",onclick:()=>download(r.blob,file)})),
+        h("span",{class:"hint",text:(r.blob.size/1048576).toFixed(1)+" MB · "+r.w+"×"+r.h+" · "+fmtS(r.seconds)})));
+    }
+
+    drawLeft(); drawThumbs(); preview();
+    if (p.scope==="general"&&!scopeIds(D,p).length) toast("No services with pictures yet: tick services in step 2, or add pictures to their Library categories.");
+  });
+}
+
+export { panelVideoTemplates, openVt };
