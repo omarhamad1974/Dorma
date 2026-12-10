@@ -69,6 +69,7 @@
 .sv-gic,.sv-ic{flex:none;display:inline-flex;color:var(--icon-c,var(--accent))}
 .it-ic :is(.sv-gic,.sv-ic){color:var(--it-ic)}
 .sv-gic svg{width:34px;height:34px}.sv-ic svg{width:22px;height:22px}
+.sv-gic svg,.sv-ic svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .sv-go{display:inline-flex;margin-inline-start:auto;flex:none}
 .sv-go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;transition:transform .35s}
 [dir=rtl] .sv-go svg{transform:scaleX(-1)}
