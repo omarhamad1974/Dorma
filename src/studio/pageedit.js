@@ -12,7 +12,9 @@
    - "Show 3 other designs": three other looks for the tapped section, flow or modal, picked at random from the ready-made
      templates and saved blocks (or other flows and modals), filled with its own words and pictures (restyle.js). A section's
      designs show stacked under it in the preview, each with "Use this design"; a flow's or modal's are swapped in one at a
-     time. Nothing changes until one is used, and that can be undone. On/off: Site care → Studio options.
+     time. The picker (designpicker.js) opens by itself with Now and the 3 designs side by side as small live previews;
+     Site map (Outline) opens the same picker for a section row (designsFor). Nothing changes until one is used, and that
+     can be undone. On/off: Site care → Studio options.
    Where the boxes are is found by pagetools.js (editSlots, matchText, matchMedia, locatePick). On a phone the panel is a
    sheet over the lower part of the preview. */
 import { h, plain } from './core';
@@ -30,6 +32,8 @@ import { replaceInPlace } from './history';
 import { askConfirm } from './confirmdlg';
 import { iconSource, colourAllServices } from './iconsource';
 import { lookBadge, openLook } from './sitestylepanel';
+import { openDesignPicker } from './designpicker';
+import { designScene } from './designscene';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -56,10 +60,10 @@ export function mountPageEdit(root, api) {
   const canShape = (area) => { const lv = panelLevel(Store.perms, area); return (lv === 'edit' || lv === 'publish') && !wordsOnly(Store.perms, area); };
   const lpLevel = (spec) => { const lp = api.lp(); if (lp && lp.level) lp.level(spec); };
   /** A toast with Undo: one tap steps back through the studio's Undo and Edit on page carries on. */
-  function undoToast(msg) {
+  function undoToast(msg, stay = false) {
     document.querySelectorAll('.pe-undo').forEach((t) => t.remove());
     const t = h('div', { class: 'pe-undo', role: 'status' }, h('span', { text: msg }),
-      h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo(); const lp = api.lp(); if (lp && lp.pick) lp.pick(); } }));
+      h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo(); const lp = api.lp(); if (!stay && lp && lp.pick) lp.pick(); } }));
     document.body.append(t);
     setTimeout(() => t.remove(), 7000);
   }
@@ -214,15 +218,39 @@ export function mountPageEdit(root, api) {
   const targetOf = (loc) => (loc.kind === 'flow' ? 'f:' + loc.flow.id : loc.kind === 'modal' ? 'm:' + loc.modal.id : 's:' + loc.sec.id);
   const areaFor = (loc) => (loc.kind === 'flow' ? 'flows' : loc.kind === 'modal' ? 'modals' : loc.linked || loc.host === 'block' ? 'blockLib' : AREA[loc.host] || 'pages');
   /** Stops showing the designs: the preview goes back to the draft. */
-  function endDesigns() { if (!des) return; des = null; const lp = api.lp(); if (lp && lp.override) lp.override(null); }
+  function endDesigns() { if (!des) return; const pk = des.pick; des = null; if (pk) pk.close(true); const lp = api.lp(); if (lp && lp.override) lp.override(null); }
   /** Three (more) designs for what is in the panel now. */
-  function findDesigns(loc) {
+  function findDesigns(loc, solo = false, done = null) {
     const D = Store.draft, t = targetOf(loc), keep = des && des.target === t ? des : null, seen = keep ? keep.seen : new Set();
     const list = loc.kind === 'flow' ? flowDesigns(D, loc.flow, { seen }) : loc.kind === 'modal' ? modalDesigns(D, loc.modal, { seen, opens: OPT.modalOpen || [] }) : sectionDesigns(D, loc.edit, { seen, types: SECTION_TYPES });
     if (list.length && list.every((o) => seen.has(o.sig))) seen.clear(); // every design was shown: start over
     list.forEach((o) => seen.add(o.sig));
-    des = { kind: loc.kind, target: t, list, seen, at: 0, stack: loc.kind === 'section' && !!loc.list };
-    showDesigns(loc);
+    des = { kind: loc.kind, target: t, list, seen, at: 0, stack: loc.kind === 'section' && !!loc.list, solo: !!(keep && keep.solo) || !!solo, done: keep ? keep.done : done, pick: keep ? keep.pick : null };
+    if (!des.solo) showDesigns(loc);
+    showPicker(loc);
+  }
+  /** The picker: Now and the 3 designs side by side, each in its own small preview (designpicker.js). */
+  function showPicker(loc) {
+    const d = des; if (!d) return;
+    const live = () => (des && des.target === d.target ? des : null);
+    const target = loc.kind === 'flow' ? { kind: 'flow', flow: loc.flow } : loc.kind === 'modal' ? { kind: 'modal', modal: loc.modal } : { kind: 'section', edit: loc.edit };
+    const cur = loc.kind === 'section' ? loc.edit.type : '';
+    const list = d.list.map((o) => ({ label: o.label, sub: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : 'Saved ' + loc.kind) + (cur && o.type !== cur ? ' · changes to: ' + typeName(o.type) : '') }));
+    if (d.pick) { d.pick.update({ list }); return; }
+    const name = loc.kind === 'flow' ? 'Flow · ' + (loc.flow.name || loc.flow.id) : loc.kind === 'modal' ? 'Pop-up · ' + (loc.modal.name || P(loc.modal.title) || loc.modal.id) : typeName(loc.edit.type) + ' · ' + (secTitle(loc.sec) || typeName(loc.edit.type));
+    d.pick = openDesignPicker({
+      title: name,
+      note: loc.linked ? 'A linked saved block: the design you use shows on every page with this block.' : '',
+      list,
+      scene: (i) => designScene(Store.draft, target, i < 0 ? null : (live() || d).list[i]),
+      onUse: (i) => { const x = live(); if (x) { x.pick = null; useDesign(loc, i + 1); } },
+      onMore: () => { if (live()) findDesigns(loc); },
+      onClose: () => { const x = live(); if (!x) return; x.pick = null; if (x.solo) { des = null; return; } endDesigns(); if (panel) render(last, loc); },
+      empty: noDesignsText(loc),
+    });
+  }
+  function noDesignsText(loc) {
+    return loc.kind === 'flow' ? 'No other looks to show for this flow.' : loc.kind === 'modal' ? 'No other looks to show for this modal yet. Give another modal its own look (Building blocks → Pop-ups → Look) and it shows up here.' : 'No other designs saved for a ' + typeName(loc.edit.type).toLowerCase() + ' section' + (canMix(loc.edit.type) ? ' that can hold all of its words and pictures' : '') + '. Save a section like this as a block (section menu → Save as block) and it shows up here.';
   }
   /** Puts the designs in the preview: stacked under the section, or the one picked swapped in (flow, modal, saved block page). */
   function showDesigns(loc) {
@@ -250,9 +278,11 @@ export function mountPageEdit(root, api) {
     if (loc.kind === 'flow') replaceInPlace(loc.flow, restyleFlow(loc.flow, o.look));
     else if (loc.kind === 'modal') replaceInPlace(loc.modal, restyleModal(loc.modal, o.look));
     else replaceInPlace(loc.edit, restyle(loc.edit, o.type, o.look));
-    endDesigns();
-    touch(); dirty = true;
-    undoToast('Design changed to “' + o.label + '”.' + (loc.linked ? ' It shows on every page with this block.' : ''));
+    const solo = des.solo, after = des.done;
+    if (solo) { const pk = des.pick; des = null; if (pk) pk.close(true); } else endDesigns();
+    touch(); if (!solo) dirty = true;
+    undoToast('Design changed to “' + o.label + '”.' + (loc.linked ? ' It shows on every page with this block.' : ''), solo);
+    if (solo) { if (after) after(); return; }
     const nl = locatePick(Store.draft, last) || loc; render(last, nl);
   }
   /** The button, the "i", and the designs when they show. */
@@ -270,7 +300,7 @@ export function mountPageEdit(root, api) {
     box.append(row, help);
     if (!open) return box;
     if (!des.list.length) {
-      box.append(h('p', { class: 'pe-note', text: loc.kind === 'flow' ? 'No other looks to show for this flow.' : loc.kind === 'modal' ? 'No other looks to show for this modal yet. Give another modal its own look (Building blocks → Pop-ups → Look) and it shows up here.' : 'No other designs saved for a ' + typeName(loc.edit.type).toLowerCase() + ' section' + (canMix(loc.edit.type) ? ' that can hold all of its words and pictures' : '') + '. Save a section like this as a block (section menu → Save as block) and it shows up here.' }));
+      box.append(h('p', { class: 'pe-note', text: noDesignsText(loc) }));
       return box;
     }
     const cur = loc.kind === 'section' ? loc.edit.type : '';
@@ -424,6 +454,20 @@ export function mountPageEdit(root, api) {
       if (!loc || !area || panelLevel(Store.perms, area) === 'view' || panelLevel(Store.perms, area) === 'none') { close(true); api.goPick(d); return false; }
       last = d; render(d, loc);
       return true;
+    },
+    /** Outline: "3 other designs" on a section row. Opens the picker on its own (no side panel); onDone runs after one is used.
+        @param {{ page?: string, modal?: string, sec: string }} at */
+    designsFor(at, onDone) {
+      const D = Store.draft; if (!D || !at) return;
+      if (!designSettings(D).on) { toast('Show 3 other designs is switched off. Switch it on in Site care → Studio options.'); return; }
+      const d = { page: at.page || '', modal: at.modal || '', sec: at.sec, flow: at.flow || '', item: -1, part: at.flow ? 'flow' : 'section', text: '', mid: '' };
+      const loc = locatePick(D, d);
+      if (!loc) { toast('That part is not there any more.'); return; }
+      if (!canShape(areaFor(loc))) { toast('Your role can\'t change the design here.'); return; }
+      if (loc.kind === 'section' && (!loc.edit || loc.edit.type === 'block')) { toast('This saved block is missing.'); return; }
+      if (panel) close(true);
+      endDesigns();
+      findDesigns(loc, true, onDone);
     },
     /** "Use this design" on one of the designs stacked in the preview. */
     useOpt(n) { if (!des || !last) return; const loc = locatePick(Store.draft, last); if (loc && targetOf(loc) === des.target) useDesign(loc, n); },

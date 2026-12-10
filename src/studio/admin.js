@@ -209,6 +209,7 @@ async function renderAdmin(){
   LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),onOptUse:n=>PE.useOpt(n),pickGaps:()=>PE.gaps(),onLook:()=>showLook(),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
   Admin.undo=()=>stepHistory(-1); // Edit on page: the Undo on its toasts
   Admin.focusSec=id=>LP&&LP.focus(id);
+  Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Outline: "3 other designs" on a section row (pageedit.js picker)
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
   if (WF) WF.stop();
   WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,

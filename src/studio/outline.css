@@ -35,6 +35,8 @@
 .ol-ic.danger:hover{color:var(--bad)}
 .ol-ic.off{opacity:.3}
 .ol-jump{margin-left:4px}
+.ol-des{margin:0 4px;color:var(--accent)}
+.ol-des svg{width:14px;height:14px;fill:currentColor;stroke:none}
 .ol-secs{list-style:none;margin:0;padding:6px 10px 4px 30px;display:flex;flex-direction:column;gap:4px;min-height:34px;position:relative}
 .ol-secs::before{content:"";position:absolute;left:21px;top:10px;bottom:14px;border-left:1px dashed var(--faint)}
 .ol-sec{flex-wrap:wrap;padding:6px 8px;border-radius:8px;border:1px solid transparent;background:var(--glass)}
@@ -55,6 +57,7 @@
   .ol-acts{margin-left:auto}
   .adm .ol-jump{font-size:0;gap:0;padding:6px 8px}
   .ol-jump svg{width:15px;height:15px}
+  .adm .ol-des span{font-size:12px}
   .ol-secs{padding:6px 6px 4px 12px}
   .ol-secs::before{display:none}
   .ol-sec .ol-name{flex-basis:calc(100% - 140px)}

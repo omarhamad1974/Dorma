@@ -19,6 +19,7 @@ Static animated site plus an editing studio (`/#admin`). Vite + plain TS/JS, GSA
 | `src/studio/navmodel.js` + `searchtext.js` | Studio search (phone Start, voice) and forgiving matching (Fuse.js, Arabic folding). `comfort.js` = Find on a tab, folding groups, text size. |
 | `src/studio/servicelook.js` + `servicespanel.js` | One icon + colour per service (`page.service`, `site.serviceLook`), applied in `renderSite` to items, flows and pop-ups that open the service. |
 | `src/studio/replacemodel.js` + `replacepanel.js` | Writing help → Replace everywhere: find/replace a word or sentence in all visitor text (Arabic-aware via `ai-write/glossary.ts` matching), one Undo, saves an avoid entry to `cfg.glossary`. |
+| `src/studio/restyle.js` + `designscene.js` + `designpicker.js` | Show 3 other designs: pick designs (restyle), build each preview's copy of the draft (designscene), the side-by-side picker of small live previews (designpicker). Opened from Edit on page (`pageedit.js`) and Site map rows (`outline.js` → `Admin.otherDesigns`). |
 | `src/studio/confirmdlg.js` | `askConfirm({ msg, yes })`: the only confirm dialog (never `window.confirm`). |
 | `src/studio/roles.js` | Team roles and per-area permissions (`Store.perms`). |
 | `supabase/migrations/` | Numbered SQL (`00NN_name.sql`), RLS in each. SQL tests in `supabase/tests/`. |
