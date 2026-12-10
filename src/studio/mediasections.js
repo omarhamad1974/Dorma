@@ -85,6 +85,8 @@ export function serviceTree(items) {
   return out;
 }
 
+/* a service's own colour (Content → Services, servicelook.js sets it.iconColor) */
+const svcColor = (it) => (/^#[\da-f]{3,8}$/i.test((it && it.iconColor) || '') ? 'color:' + it.iconColor : null);
 export function servicesSection(cfg, sec) {
   const layout = ['columns', 'cards', 'tiles'].includes(sec.layout) ? sec.layout : 'columns';
   const showText = sec.showText !== false, showIcons = sec.showIcons !== false, showPics = !!sec.showPics;
@@ -105,7 +107,7 @@ export function servicesSection(cfg, sec) {
     if (layout === 'columns') {
       const ul = h('ul', { class: 'sv-rows' });
       tree.forEach(({ item, subs }) => [item, ...subs].forEach((it, k) => { const ic = icon(it.icon);
-        ul.append(h('li', { class: k ? 'sub' : '' }, go('div', it.action, 'sv-row', ic ? h('span', { class: 'sv-ic', html: ic }) : null,
+        ul.append(h('li', { class: k ? 'sub' : '' }, go('div', it.action, 'sv-row', ic ? h('span', { class: 'sv-ic', html: ic, style: svcColor(it) }) : null,
           h('span', { class: 'sv-t' }, h('b', { text: it.title || '' }), showText && it.text ? richText('small',{},it.text) : null), arrow(it.action)))); }));
       const pic = showPics && g.media ? h('figure', { class: 'sv-gpic' }, mediaBox(cfg, g.media, { ratio: 16 / 9, res: 900 })) : null;
       box.append(h('article', { class: 'sv-col', 'data-rv': '' }, pic, groupHead(g), ul, more ? h('div', { class: 'sv-more' }, more) : null));
@@ -113,7 +115,7 @@ export function servicesSection(cfg, sec) {
       const grid = h('div', { class: 'sv-cgrid' });
       tree.forEach(({ item, subs }) => { const ic = icon(item.icon), pic = showPics && item.media ? mediaBox(cfg, item.media, { ratio: 4 / 3, res: 700 }) : null;
         const chips = subs.length ? h('div', { class: 'sv-subs' }, ...subs.map((x) => go('span', x.action, 'sv-chip', h('span', { text: x.title || '' })))) : null;
-        grid.append(h('div', { class: 'sv-card card' + (pic ? ' has-pic' : '') }, go('div', item.action, 'sv-cardmain', pic, ic && !pic ? h('span', { class: 'sv-ic', html: ic }) : null,
+        grid.append(h('div', { class: 'sv-card card' + (pic ? ' has-pic' : '') }, go('div', item.action, 'sv-cardmain', pic, ic && !pic ? h('span', { class: 'sv-ic', html: ic, style: svcColor(item) }) : null,
           h('span', { class: 'sv-t' }, h('b', { text: item.title || '' }), showText && item.text ? richText('small',{},item.text) : null), arrow(item.action)), chips)); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
     } else {

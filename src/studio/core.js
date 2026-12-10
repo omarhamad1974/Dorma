@@ -382,6 +382,8 @@ function presetTween(target,preset,{duration=.8,delay=0,stagger=0,cfg}={}){
   const from=PRESETS[preset], to={}; Object.keys(from).forEach(k=>{ if (k in TO) to[k]=TO[k]; });
   return gsap.fromTo(target,from,{...to,duration,delay,stagger,ease:preset==="pop"?"back.out(2.2)":ease(cfg),clearProps:"filter",overwrite:true});
 }
+/* a service's colour on its icon (servicelook.js sets it.iconColor) */
+const icColor=it=>/^#[\da-f]{3,8}$/i.test(it&&it.iconColor||"")?"color:"+it.iconColor:"";
 function flowItemEl(cfg,flow,it,i){
   const kind=it.kind||"button";
   const b=h("button",{class:"fi k-"+kind,type:"button"});
@@ -394,11 +396,11 @@ function flowItemEl(cfg,flow,it,i){
     hand.append(svgEl('<svg class="scribble" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6 C 18 2, 30 9, 46 5 S 76 2, 98 6"/></svg>'));
     b.append(hand); b.setAttribute("aria-label",plain(it.label)||"");
   } else if (kind==="icon"||kind==="svg"){
-    b.innerHTML=`<span class="ic">${iconMarkup||'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>'}</span>`;
+    b.innerHTML=`<span class="ic"${icColor(it)?` style="${icColor(it)}"`:""}>${iconMarkup||'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>'}</span>`;
     b.setAttribute("aria-label",plain(it.label)||"Item"); b.title=plain(it.label)||"";
   } else {
     if (it.showIndex && NUM.on && kind==="button") b.append(h("span",{class:"n",text:pad(i+1)}));
-    if (iconMarkup){ b.classList.add("has-ic"); b.append(h("span",{class:"ic",html:iconMarkup})); }
+    if (iconMarkup){ b.classList.add("has-ic"); b.append(h("span",{class:"ic",html:iconMarkup,style:icColor(it)})); }
     b.append(document.createTextNode(plain(it.label)||""));
   }
   b.style.setProperty("--gi",String(i));

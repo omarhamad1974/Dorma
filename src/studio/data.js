@@ -9,6 +9,7 @@ import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 import { SOUND, SLIDE_SOUND } from './adcarousels';
+import { SERVICE_LOOK_DEFAULTS } from './servicelook';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
    template the studio falls back to before anything has been saved. */
@@ -18,6 +19,8 @@ const STARTER = {
   version: 1,
   contentVersion: 3,   // bump with a migration in normalize() when the starter structure changes
   site: {
+    /* Content → Services: where each service's icon and colour show, and whether they replace icons set on items (servicelook.js) */
+    serviceLook: SERVICE_LOOK_DEFAULTS(),
     brand: "Dorma Advertising",
     homePage: "home",
     cta: { label: T2("Request a Quote","اطلب عرض سعر"), action: A("modal","md-quote") },
@@ -312,7 +315,8 @@ const OPT = {
 const ITEM_ICON=[["headIcon","icon","Icon by the title (optional)",{wide:true}],["headIconPos","select","Icon position",{options:[["","Default (follows the section or carousel)"],...OPT.iconPos]}],
   ["headIconSize","number","Icon size (1 = as tall as the title, up to 8; empty = section default)",{optional:true,min:.2,step:.1,placeholder:"Default"}],
   ["headIconPhone","number","Icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same"}],
-  ["headIconColor","color","Icon colour",{optional:true,placeholder:"Section",globalLabel:"Use section"}]];
+  ["headIconColor","color","Icon colour",{optional:true,placeholder:"Section",globalLabel:"Use section"}],
+  ["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true,hint:"When this item opens a service, it shows the service's icon and colour from Content → Services. Switch this on to keep the icon set here instead."}]];
 /* A picture from the Library on a linked item (Division sections): beside the text, under it or behind the item. Empty settings follow the section, then Global style. */
 const ITEM_IMAGE=[["image","media","Picture (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],
   ["imagePos","select","Picture place",{options:[["","Section default"],...OPT.itemImagePos]}],
@@ -367,7 +371,7 @@ const SECTION_TYPES = {
     ["layout","select","Layout",{options:OPT.servicesLayouts}],["showText","toggle","Show each service's short line"],["showIcons","toggle","Show icons"],["showPics","toggle","Show pictures (cards and tiles)"],
     ["groups","list","Groups (e.g. Agency, Print & Production)",{ itemName:"group", title:"title", hideable:true, fields:[["title","text","Group name"],["text","area","Short line (optional)",{wide:true}],["icon","icon","Icon (optional)",{wide:true}],["media","media","Picture (optional)",{wide:true,allowNone:true}],
       ["button","button","Group button, e.g. More (empty label hides it)"],
-      ["items","list","Services",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Service name"],["text","area","Short line (optional)",{wide:true}],["action","action","On click"],["icon","icon","Icon (optional)",{wide:true}],["media","media","Picture (optional, cards)",{wide:true,allowNone:true}],["sub","toggle","Sub-service (shown under the one above)"]],
+      ["items","list","Services",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Service name"],["text","area","Short line (optional)",{wide:true}],["action","action","On click"],["icon","icon","Icon (optional)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true}],["media","media","Picture (optional, cards)",{wide:true,allowNone:true}],["sub","toggle","Sub-service (shown under the one above)"]],
         blank:()=>({title:"New service",text:"",action:A(),icon:"",media:"",sub:false}) }]],
       blank:()=>({title:"New group",text:"",icon:"",media:"",button:{label:"",action:A()},items:[]}) }]] },
   logo: { label:"Logo (size and animation)", fields:[["version","logoVersion","Logo version"],["size","number","Height in px",{min:12,step:2}],["phone","number","Height on phones in px (empty = same)",{optional:true,min:12,step:2}],
@@ -441,7 +445,7 @@ const SECTION_TYPES = {
   marquee: { label:"Moving strip (logos, words)", aka:["Moving strip","Marquee","Moving logo strip","Ticker"], fields:[["eyebrow","text","Eyebrow (optional)"],["title","text","Heading (optional)",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
     ["source","select","What moves",{options:[["pick","Items I add below"],["library","Pictures from Library categories (fills itself)"]]}],
     ["categories","categories","Library categories (for \"fills itself\"; none ticked: the section's or page's category)"],["limit","number","Most pictures (0 = all)",{min:0,step:1}],
-    ["items","list","Items",{ itemName:"item", title:"text", hideable:true, fields:[["media","media","Logo or picture (optional)",{wide:true,allowNone:true}],["text","text","Words (or the logo's name for screen readers)"],["icon","icon","Icon (optional, when there is no picture)",{wide:true}],["action","action","On click (optional)"]],
+    ["items","list","Items",{ itemName:"item", title:"text", hideable:true, fields:[["media","media","Logo or picture (optional)",{wide:true,allowNone:true}],["text","text","Words (or the logo's name for screen readers)"],["icon","icon","Icon (optional, when there is no picture)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true}],["action","action","On click (optional)"]],
       blank:()=>({media:"",text:"New item",icon:"",action:A()}) }],
     ["speed","select","Speed",{options:OPT.stripSpeeds}],["dir","select","Moves",{options:OPT.stripDirs}],["rows","select","Rows",{options:[[1,"One row"],[2,"Two rows (the second goes the other way)"]]}],
     ["look","select","Look",{options:OPT.stripLooks}],["sep","select","Between items",{options:OPT.stripSeps}],["height","number","Height of logos and words in px",{min:12,step:2}],["phone","number","Height on phones in px (empty = a bit smaller)",{optional:true,min:10,step:2}],
@@ -452,7 +456,7 @@ const SECTION_TYPES = {
     ["cols","select","Columns",{options:[[3,"3"],[4,"4"],[5,"5"],[6,"6"]]}],["phoneCols","select","Columns on phones",{options:OPT.phoneCols}],["rowH","number","Row height in px",{min:80,step:10}],["gap","number","Gap between tiles in px",{min:0,step:2}],
     ["look","select","Text on tiles with a picture",{options:OPT.tileLooks}],["hover","select","When the pointer is on a tile",{options:OPT.tileHovers}],["round","toggle","Rounded corners"],
     ["items","list","Tiles",{ itemName:"tile", title:"title", hideable:true, fields:[["size","select","Size",{options:OPT.tileSizes,hint:"Large tiles take two columns and two rows. Empty spaces fill themselves."}],
-      ["media","media","Picture (optional; without one the tile shows its colour)",{wide:true,allowNone:true}],["icon","icon","Icon (optional)",{wide:true}],["kicker","text","Small label"],["title","text","Heading"],["text","area","Text (optional)",{wide:true}],
+      ["media","media","Picture (optional; without one the tile shows its colour)",{wide:true,allowNone:true}],["icon","icon","Icon (optional)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true}],["kicker","text","Small label"],["title","text","Heading"],["text","area","Text (optional)",{wide:true}],
       ["action","action","On click (optional)"],["color","color","Tile colour (optional)",{optional:true,placeholder:"Panel",globalLabel:"Panel"}],["fg","color","Text colour (optional)",{optional:true,placeholder:"Automatic",globalLabel:"Automatic"}]],
       blank:()=>({size:"",media:"",icon:"",kicker:"",title:"New tile",text:"",action:A(),color:"",fg:""}) }],
     ["timing","timing","Timing",{parts:[["eyebrow",0],["title",.1],["text",.2],["flow",.15]],hint:"Seconds from when the section comes into view. \"Flow\" is the tiles."}]] },
