@@ -1,36 +1,38 @@
-/* Library: type chips (Images, Videos, Music, Documents) and type badges on thumbnails; the picker's type chips; phone.
-   Needs public/library/_ltsample (not committed). Run with vite on 5174: node c49.cjs. */
+/* Video looks, Surprise me, new scene changes and text effects, aimed zoom, split screen and picture in picture.
+   Run with vite on 5174: node c49.cjs (needs public/library/_vtsample/s1..s11.jpg, not committed). Shots 330-3xx. */
 const {snap,base,open,T}=require('./shot.cjs');
 const {DB}=require('./mock.cjs');
-const U='_ltsample/';
-const cats=[{id:'brand',label:'Brand & Identity'},{id:'events',label:'Events'},{id:'social-media',label:'Social media'}];
-const media=[]; const put=(id,label,cat,file,kind='image',x={})=>media.push({id,kind,category:cat,path:file?U+file:undefined,label,added:'2026-12-'+String(10-media.length%9).padStart(2,'0'),...x});
-put('p1','Shop front sign','brand','p1.jpg'); put('v1','Event opening film','events','clip.webm','video');
-put('p2','Logo on van','brand','p2.jpg'); put('a1','Upbeat background music','social-media','song.mp3','audio');
-put('p3','Stand at the expo','events','p3.jpg'); put('y1','Showreel on YouTube','events',null,'video',{embed:{provider:'youtube',id:'aqz-KE-bpKQ'}});
-put('p4','Packaging set','brand','p4.jpg'); put('a2','Short jingle','social-media','jingle.mp3','audio');
-put('d1','Company profile','brand',null,'pdf',{url:'https://example.com/profile.pdf',pages:14}); put('p5','Roll-up banner','events','p5.jpg'); put('p6','Window graphics','brand','p6.jpg');
+const U='_vtsample/';
+const cats=[{id:'agency',label:{en:'Agency',ar:'الوكالة'}},{id:'brand',label:{en:'Brand & Identity',ar:'الهوية والعلامة'},parent:'agency'},{id:'events',label:{en:'Events & Activations',ar:'الفعاليات'},parent:'agency'},
+ {id:'print-production',label:{en:'Printing & Production',ar:'الطباعة والإنتاج'}},{id:'print',label:{en:'Print & Packaging',ar:'الطباعة والتغليف'},parent:'print-production'},{id:'signage',label:{en:'Signage & Fabrication',ar:'اللافتات والتصنيع'},parent:'print-production'}];
+const media=[]; ['brand','brand','brand','events','events','print','print','print','signage','signage'].forEach((c,i)=>media.push({id:'m'+i,kind:'image',category:c,path:U+'s'+(i+1)+'.jpg',label:'m'+i,added:'2026-12-01'}));
 DB.site_config=[{id:'draft',config:{site:{languages:'both'},categories:cats,media}},{id:'live',config:{site:{languages:'both'},categories:cats,media}}];
+const seek=async(p,t)=>{ await p.evaluate(t=>{ const i=document.querySelector('.mk-transport input[type=range]'); i.value=String(t); i.dispatchEvent(new Event('input')); },t); await p.waitForTimeout(500); };
 (async()=>{
- const r=await base({dsf:2}); const p=r.p; p.setDefaultTimeout(8000);
- p.on('console',m=>{ if(m.type()==='error') console.log('CONSOLE',m.text().slice(0,200)); });
- await T('all',async()=>{ await p.evaluate(async()=>{ const A=await import('/src/studio/admin.js'); A.openPanel('media'); }); await p.waitForTimeout(4000); await p.addStyleTag({content:'.vc-fab,.lp-fab,[class*=voice-btn]{display:none!important}'}); await p.evaluate(()=>document.querySelectorAll('button').forEach(b=>{ if(['Voice','Preview'].includes(b.innerText.trim())) b.style.visibility='hidden'; }));
-  console.log('chips:',(await p.locator('.lib-kinds .type-chip').allInnerTexts()).join(' | '));
-  console.log('badges:',(await p.locator('.lib-card .kind-badge').allInnerTexts()).map(s=>s||'·').join(' | '));
-  await p.locator('.lib-kinds').scrollIntoViewIfNeeded(); await p.locator('.lib-grid').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-200)); await p.waitForTimeout(400); await p.screenshot({path:'shots/320-lib-types.png',clip:{x:233,y:150,width:1047,height:740}}); await snap(p,'320a-lib-chips',{el:'.lib-filters',pad:6}); });
- await T('videos',async()=>{ await p.locator('.lib-kinds .type-chip',{hasText:'Videos'}).click(); await p.waitForTimeout(800); console.log('videos shown:',await p.locator('.lib-card').count());
-  await snap(p,'321-lib-videos',{el:'#admBody',pad:0,maxH:900}); });
- await T('music',async()=>{ await p.locator('.lib-kinds .type-chip',{hasText:'Music'}).click(); await p.waitForTimeout(800); console.log('music shown:',await p.locator('.lib-card').count());
-  await snap(p,'322-lib-music',{el:'.lib-grid',pad:6}); await p.locator('.lib-kinds .type-chip',{hasText:'All'}).click(); });
- await T('picker',async()=>{ let found='';
-  for (const k of ['pictures','site','pages','carousels','logo']){ await p.evaluate(async(k)=>{ const A=await import('/src/studio/admin.js'); A.openPanel(k); },k); await p.waitForTimeout(1000); if (await p.locator('#admBody button.mp-pv').count()){ found=k; break; } }
-  console.log('picker found in',found); const plus=p.locator('#admBody button.mp-pv').first(); await plus.scrollIntoViewIfNeeded(); await plus.click(); await p.waitForTimeout(1000);
-  await p.locator('.media-pick-use button',{hasText:'All images'}).first().click(); await p.waitForTimeout(600);
-  console.log('picker chips:',(await p.locator('.media-pick-types .type-chip').allInnerTexts()).join(' | '));
-  await snap(p,'323-picker-types',{el:'.media-pick-wrap',pad:6,maxH:700});
-  await p.locator('.media-pick-types .type-chip',{hasText:'Videos'}).click(); await p.waitForTimeout(500); console.log('picker videos:',await p.locator('.media-pick button[aria-pressed]').count()); });
- await T('phone',async()=>{ await p.setViewportSize({width:390,height:844}); await p.evaluate(async()=>{ const A=await import('/src/studio/admin.js'); A.openPanel('media'); }); await p.waitForTimeout(2000);
-  await p.locator('.lib-kinds').first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-330)); await p.waitForTimeout(500); await p.evaluate(()=>document.querySelectorAll('button').forEach(b=>{ if(['Voice','Preview'].includes(b.innerText.trim())) b.style.visibility='hidden'; }));
-  await p.screenshot({path:'shots/324-lib-phone.png'}); console.log('shot 324-lib-phone'); });
- await r.b.close();
+ const r=await base({dsf:1}); const p=r.p; p.setDefaultTimeout(8000);
+ p.on('console',m=>{ if(m.type()==='error') console.log('CONSOLE',m.text().slice(0,200)); }); p.on('pageerror',e=>console.log('PAGEERROR',e.message));
+ await T('vt',async()=>{ await open(p,'social','Video templates'); await p.waitForTimeout(3500);
+  await p.locator('.mk-looks').first().scrollIntoViewIfNeeded(); await snap(p,'330-vt-looks',{el:'section.card-a:visible:has(.mk-looks)',pad:6});
+  await p.locator('.mk-looks:visible .chip',{hasText:'Energetic'}).click(); await p.waitForTimeout(1500);
+  console.log('anim after look:',await p.locator('section.card-a:visible:has(.mk-looks) select').evaluateAll(s=>s.map(x=>x.value).join(',')));
+  await p.locator('.mk-looks:visible button',{hasText:'Surprise me'}).click(); await p.waitForTimeout(1500);
+  const fx=await p.locator('.vt-slide select[aria-label="Scene change into this slide"]').evaluateAll(s=>s.map(x=>x.value)); console.log('slide changes:',fx.join(','));
+  await snap(p,'331-vt-surprise',{el:'section.card-a:visible:has(.mk-looks)',pad:6});
+  await p.locator('.mk-looks:visible button',{hasText:'Undo'}).click(); await p.waitForTimeout(800);
+  console.log('after undo:',(await p.locator('.vt-slide select[aria-label="Scene change into this slide"]').evaluateAll(s=>s.map(x=>x.value))).join(','));
+  await p.evaluate(()=>scrollTo(0,0)); await snap(p,'332a-vt-templates',{el:'section.card-a:visible:has(.vt-tpls)',pad:6});
+  await p.locator('.vt-tpls .mk-tpl',{hasText:'Logo only'}).click(); await p.waitForTimeout(2500);
+  for (const t of [3.4,3.8,4.1]){ await seek(p,t); await snap(p,'332l-logoonly-'+t,{el:'.mk-right:visible',pad:4}); }
+  await seek(p,3.2); await snap(p,'332-vt-preview',{el:'.mk-right:visible',pad:4});
+  const aim=p.locator('.mk-aim-pic').first(); await aim.scrollIntoViewIfNeeded(); const bb=await aim.boundingBox(); await p.mouse.click(bb.x+bb.width*.2,bb.y+bb.height*.25); await p.waitForTimeout(800);
+  await snap(p,'333-vt-aim',{el:'.vt-slide:has(.mk-aim)',pad:6}); });
+ await T('maker',async()=>{ await open(p,'social','Video maker'); await p.waitForTimeout(3000);
+  const add=p.locator('button',{hasText:'Add services'}); if (await add.count()){ await add.click(); await p.waitForTimeout(500); const boxes=p.locator('.mk-src-row input'); const n=Math.min(3,await boxes.count()); for(let i=0;i<n;i++) await boxes.nth(i).check(); await p.locator('.mk-add-bar button',{hasText:'Done'}).click(); await p.waitForTimeout(1500); }
+  console.log('slides:',await p.locator('.mk-slide').count());
+  await p.selectOption('select:near(label:text("Slide layout"))',{label:'Split screen: two pictures side by side'}).catch(e=>console.log('layout sel',e.message.split('\n')[0]));
+  await p.waitForTimeout(2500); await p.locator('.mk-looks:visible').first().scrollIntoViewIfNeeded(); await snap(p,'334-mk-look',{el:'section.card-a:visible:has(.mk-looks)',pad:6});
+  await p.evaluate(()=>scrollTo(0,0)); await seek(p,4); await snap(p,'335-mk-duo',{el:'.mk-right:visible',pad:4});
+  const det=p.locator('.mk-fx:visible').first(); await det.scrollIntoViewIfNeeded(); await det.locator('summary').click(); await p.waitForTimeout(400); await det.scrollIntoViewIfNeeded(); await snap(p,'336-mk-slide-fx',{el:'.mk-slide:visible >> nth=0',pad:6}); });
+ await T('phone',async()=>{ await p.setViewportSize({width:390,height:844}); await p.waitForTimeout(1200); await p.locator('.mk-looks').first().scrollIntoViewIfNeeded(); await snap(p,'337-phone-looks',{}); });
+ await r.b?.close?.(); process.exit(0);
 })();

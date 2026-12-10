@@ -8,8 +8,8 @@ type Any = any;
 const has = (list: Any[], k: string) => list.some((x: Any) => x[0] === k);
 
 describe('ad templates', () => {
-  it('has the five ready templates, each using choices the Video maker knows', () => {
-    expect(AD_TEMPLATES.map(t => t.id)).toEqual(['spotlight', 'reveal', 'countdown', 'list', 'quote']);
+  it('has the ready templates, each using choices the Video maker knows', () => {
+    expect(AD_TEMPLATES.map(t => t.id)).toEqual(['spotlight', 'reveal', 'countdown', 'list', 'quote', 'logoonly', 'cinematic', 'highlight', 'duo', 'pip']);
     AD_TEMPLATES.forEach((t: Any) => {
       expect(has(VIDEO_LAYOUTS, t.set.layout)).toBe(true);
       expect(has(SLIDE_ANIMS, t.set.anim)).toBe(true);

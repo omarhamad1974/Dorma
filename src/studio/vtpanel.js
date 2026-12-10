@@ -8,9 +8,10 @@ import { h } from './core';
 import { Store, scheduleSocialSave } from './store';
 import { IC, card, toast, openPanel, mediaPicker } from './admin';
 import { withSocial, LANG_NAME } from './socialpanel';
-import { SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
+import { SECOND_PIC, TEXT_ANIMS, SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
 import { VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
   setAllSeconds, setTransition, videoForSize, projectName } from './videotemplates';
+import { looksField, aimField } from './videofxpanel';
 import { MK, modeOf, modeHint, recordModeField, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, chips, choice, slider, addToLibrary, download, fmtS } from './makerpanel';
 import { drawFrame, recordVideo, smoothOk } from './makerart';
 import { askConfirm } from './confirmdlg';
@@ -160,7 +161,9 @@ function panelVideoTemplates(body){
       /* 3. timing and look */
       const look=h("div",{class:"fields"},
         slider(v,"perSlide","Seconds for every slide",{min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,unit:" s",hint:"Applies to all slides. A slide can have its own below.",onChange:x=>{ setAllSeconds(p,x); save(); drawSlides(); drawLength(); refresh(); }}),
-        h("div",{class:"field wide"},h("label",{text:"Scene change between slides"}),chips(v,"anim",SLIDE_ANIMS.map(([k,l])=>[k,l.split(" (")[0],l]),x=>{ setTransition(p,x); save(); drawSlides(); refresh(); })),
+        looksField(v,{ onChange:changed }),
+        choice(v,"anim","Scene change between slides",SLIDE_ANIMS,{onChange:x=>{ setTransition(p,x); save(); drawSlides(); refresh(); }}),
+        choice(v,"textAnim","How words arrive",TEXT_ANIMS,{onChange:()=>{ v.slides.forEach(s=>{ s.textAnim=""; }); save(); refresh(); }}),
         langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(v,"lang",langs.map(l=>[l,LANG_NAME[l]]),()=>{ changed(); drawThumbs(true); })):null,
         choice(v,"style","Colours",STYLE_LIST,{onChange:()=>{ changed(); drawThumbs(true); },hint:"The template's colours at first."}),
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.intro.on,onchange:e=>{ v.intro.on=e.target.checked; changed(); }}),"Logo opening")),
@@ -191,7 +194,8 @@ function panelVideoTemplates(body){
             p.showText?line(s,"text",lang,"Short line",{area:true,rows:2,onChange:refresh,group:"Video slide"}):null,
             h("div",{class:"field wide"},h("label",{text:v.layout==="reveal"?"Before picture":"Picture or video clip"}),mediaPicker(s,"image",{},()=>{ save(); refresh(); drawSlides(); drawThumbs(); })),
             clipStartField(D,s,s.image,refresh),
-            v.layout==="reveal"?h("div",{class:"field wide"},h("label",{text:"After picture"}),mediaPicker(s,"after",{allowNone:true},()=>{ save(); refresh(); drawSlides(); })):null,
+            SECOND_PIC[v.layout]?h("div",{class:"field wide"},h("label",{text:SECOND_PIC[v.layout]}),mediaPicker(s,"after",{allowNone:true},()=>{ save(); refresh(); drawSlides(); })):null,
+            aimField(D,s,s.image,()=>{ save(); refresh(); }),
             h("div",{class:"field"},h("label",{text:"Seconds for this slide"}),sec,h("span",{class:"hint",text:"Empty: the same as every slide."})),
             h("div",{class:"field"},h("label",{text:"Scene change into this slide"}),fx)));
           slides.append(row); });

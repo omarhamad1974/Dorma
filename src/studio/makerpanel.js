@@ -15,9 +15,10 @@ import { aiButton } from './ai';
 import { VIDEO_SIZES, VIDEO_LAYOUTS, LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, LIMITS, styleColors, makerSources,
   normalizeMaker, normalizeVideo, normalizePost, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName,
   STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, applyTemplate,
-  PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite , RECORD_MODES, recordModeFor } from './maker';
+  SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite , RECORD_MODES, recordModeFor } from './maker';
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
+import { looksField, aimField } from './videofxpanel';
 import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, canvasBlob, drawCard, smoothOk } from './makerart';
 import './maker.css';
@@ -154,12 +155,13 @@ async function buildVideo(D,v,sources){
   const stepsTitle=v.layout==="steps"?((v.stepsTitle[lang]||"").trim()||(v.from&&v.from.label[lang])||""):"";
   const cards=await Promise.all(v.slides.map(async (s,i)=>{ const src=byKey.get(s.key)||{}, id=s.image||src.image||"";
     const img=await cachedDrawable(D,id,W,H), f=focusOf(D,id);
-    const after=v.layout==="reveal"&&s.after?await cachedDrawable(D,s.after,W,H):null, af=focusOf(D,s.after);
+    const layout=s.layout&&v.layout!=="steps"?s.layout:v.layout;
+    const after=SECOND_PIC[layout]&&s.after?await cachedDrawable(D,s.after,W,H):null, af=focusOf(D,s.after);
     const A=v.ad, w=k=>(A[k]&&A[k][lang]||"").trim(), st=s.sticker;
-    return { layout:v.layout, img, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"",
-      cta:["steps","reveal"].includes(v.layout)?"":w("cta"), rtl, logoSpot:v.logoSpot, steps, cur:i, stepsTitle,
+    return { layout, img, aim:s.aim||null, stepLine:v.stepLine, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"",
+      cta:["steps","reveal"].includes(layout)?"":w("cta"), rtl, logoSpot:v.logoSpot, steps, cur:i, stepsTitle,
       after, afx:af.fx, afy:af.fy, afterOverlay:after?overlayOf(D,s.after,v.overlays):null, beforeLabel:w("before"), afterLabel:w("after"),
-      badge:v.layout==="offer"?w("badge"):"", ends:v.layout==="offer"?fmtEnds(A.ends,lang):"", endsLabel:w("endsLabel"),
+      badge:layout==="offer"?w("badge"):"", ends:layout==="offer"?fmtEnds(A.ends,lang):"", endsLabel:w("endsLabel"),
       anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", clipStart:+s.clipStart||0, sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
   const oImg=v.outro.image?await cachedDrawable(D,v.outro.image,W,H):null, of=focusOf(D,v.outro.image);
   return { w:W, h:H, tl:videoTimeline(v), look, cards, rtl, anim:v.anim, motion:v.motion, ta:v.textAnim, logoAnim:v.logoAnim, count:v.ad.count, intro:{ line:(v.intro.line[lang]||"").trim() },
@@ -222,7 +224,8 @@ function panelVideo(body){
           s.showText?line(s,"text",lang,"Text",{area:true,rows:2,onChange:refresh,group:"Video slide"}):null,
           h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{},()=>{ s.image=pic.image; save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Starts with the service's own picture. Pictures, generated scenes and uploaded video clips can go in a video (clips play silently; YouTube or Vimeo links can't)."})),
           clipStartField(D,s,s.image||(src&&src.image)||"",refresh),
-          v.layout==="reveal"?h("div",{class:"field wide"},h("label",{text:"After picture (the line wipes to it)"}),mediaPicker(s,"after",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Empty: this slide shows its picture only, no wipe."})):null,
+          (()=>{ const lay=s.layout&&v.layout!=="steps"?s.layout:v.layout; return SECOND_PIC[lay]?h("div",{class:"field wide"},h("label",{text:SECOND_PIC[lay]}),mediaPicker(s,"after",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),
+            h("span",{class:"hint",text:lay==="reveal"?"Empty: this slide shows its picture only, no wipe.":lay==="duo"?"Empty: the same picture twice.":"Empty: only the big picture."})):null; })(),
           slideExtras(s,lang),
           v.auto?h("div",{class:"field"},h("label",{text:"Seconds for this slide"}),(()=>{ const n=h("input",{type:"number",min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,value:s.seconds,placeholder:String(v.perSlide)}); n.addEventListener("input",()=>{ s.seconds=n.value===""?"":+n.value; save(); refresh(); drawLength(); }); return n; })(),h("span",{class:"hint",text:"Empty: the same as the others."})):null));
         list.append(row); });
@@ -243,9 +246,11 @@ function panelVideo(body){
 
       /* 2. look */
       const look=h("div",{class:"fields"},
+        looksField(v,{ onChange:()=>{ save(); redraw(); } }),
         h("div",{class:"field wide"},h("label",{text:"Size"}),chips(v,"size",VIDEO_SIZES.map(([k,l,w,hh])=>[k,l.split(" · ")[0],l+" · "+w+"×"+hh]),redraw)),
         langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(v,"lang",langs.map(l=>[l,LANG_NAME[l]]),redraw)):null,
         choice(v,"layout","Slide layout",VIDEO_LAYOUTS,{onChange:()=>redraw()}),
+        v.layout==="steps"?h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.stepLine,onchange:e=>{ v.stepLine=e.target.checked; save(); refresh(); }}),"A line joins the steps as each one lights up")):null,
         v.layout==="steps"?line(v,"stepsTitle",lang,"Heading over the steps (empty: the slider or flow's name)",{onChange:refresh,group:"Video steps",placeholder:v.from?(v.from.label[lang]||""):""}):null,
         choice(v,"anim","Scene change between slides",SLIDE_ANIMS,{onChange:refresh,hint:"For the whole video. A slide can have its own (open the slide's Effects and sticker)."}),
         choice(v,"motion","How pictures move",PIC_MOTIONS,{onChange:refresh}),
@@ -309,9 +314,9 @@ function panelVideo(body){
 
     /* ---- one slide's own effects and its sticker ---- */
     function slideExtras(s,lang){
-      if (!s.sticker||typeof s.sticker.on!=="boolean") s.sticker=normalizeSticker(s.sticker); ["anim","motion","textAnim"].forEach(k=>{ if (typeof s[k]!=="string") s[k]=""; });
-      const st=s.sticker, own=!!(s.anim||s.motion||s.textAnim||st.on);
-      const d=h("details",{class:"field wide mk-fx",open:own||null},h("summary",{text:"Effects and sticker"+(own?" · "+[s.anim||s.motion||s.textAnim?"own effects":"",st.on?"sticker":""].filter(Boolean).join(", "):"")}));
+      if (!s.sticker||typeof s.sticker.on!=="boolean") s.sticker=normalizeSticker(s.sticker); ["anim","motion","textAnim","layout"].forEach(k=>{ if (typeof s[k]!=="string") s[k]=""; });
+      const st=s.sticker, own=!!(s.anim||s.motion||s.textAnim||s.layout||st.on);
+      const d=h("details",{class:"field wide mk-fx",open:own||null},h("summary",{text:"Effects and sticker"+(own?" · "+[s.anim||s.motion||s.textAnim||s.layout?"own effects":"",st.on?"sticker":""].filter(Boolean).join(", "):"")}));
       const same=list=>[["","Same as the video"],...list];
       const stBox=h("div",{class:"fields"});
       const drawSt=()=>{ stBox.textContent="";
@@ -324,10 +329,13 @@ function panelVideo(body){
           choice(st,"colour","Colour",STICKER_COLOURS,{onChange:refresh}),slider(st,"size","Size",{min:.5,max:2,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
           h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:st.spin,onchange:e=>{ st.spin=e.target.checked; save(); refresh(); }}),"Gentle wobble"))); };
       drawSt();
+      const src=sources.find(x=>x.key===s.key), picId=s.image||(src&&src.image)||"";
       d.append(h("div",{class:"fields"},
+        v.layout!=="steps"?choice(s,"layout","Layout of this slide",same(SLIDE_LAYOUTS),{onChange:()=>{ refresh(); drawLeft(); },hint:"For example one split screen or picture in picture slide in the middle of the video."}):null,
         choice(s,"anim","Scene change into this slide",same(SLIDE_ANIMS),{onChange:refresh}),
-        choice(s,"motion","How the picture moves",same(PIC_MOTIONS),{onChange:refresh}),
-        choice(s,"textAnim","How the words arrive",same(TEXT_ANIMS),{onChange:refresh})),stBox);
+        choice(s,"motion","How the picture moves",same(PIC_MOTIONS),{onChange:()=>{ refresh(); drawLeft(); }}),
+        choice(s,"textAnim","How the words arrive",same(TEXT_ANIMS),{onChange:refresh}),
+        aimField(D,s,picId,()=>{ save(); refresh(); drawLeft(); })),stBox);
       return d;
     }
     /* ---- the ad words: button, offer badge and end date, before/after labels ---- */
@@ -379,7 +387,7 @@ function panelVideo(body){
         stories.forEach(st=>{ if (st.group!==grp){ grp=st.group; list.append(h("p",{class:"soc-grp mono",text:grp})); }
           const titles=st.slides.map(x=>x.title[lang]||x.title.en||x.title.ar).filter(Boolean);
           list.append(h("button",{class:"mk-src-row li",type:"button",onclick:()=>go(st)},h("span",{class:"mk-src-t"},h("b",{text:(st.label[lang]||st.label.en||st.label.ar)+" · "+st.slides.length+(st.kind==="flow"?" steps":st.kind==="quotes"?" quotes":" slides")}),h("small",{text:titles.slice(0,5).join(" · ")+(titles.length>5?" …":"")})))); });
-        pick.append(h("div",{class:"mk-add-bar"},h("span",{class:"grow"},h("b",{text:t.name}),h("span",{class:"hint",text:" · pick what it shows"+(t.pair?" (each two slides become one before/after)":"")})),
+        pick.append(h("div",{class:"mk-add-bar"},h("span",{class:"grow"},h("b",{text:t.name}),h("span",{class:"hint",text:" · pick what it shows"+(t.pair?" (each two slides become one)":"")})),
           v.slides.length?h("button",{class:"btn sm",type:"button",text:"Use my slides",title:"Keeps the slides you have and puts this template's look on them",onclick:()=>go(null)}):null,
           h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>{ VS.adPick=""; drawPick(); }})),list); }
       drawPick();

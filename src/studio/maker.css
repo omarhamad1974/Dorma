@@ -117,3 +117,12 @@
 .mk-clip-row{display:flex;gap:10px;align-items:center}
 .mk-clip-row input[type=range]{flex:1}
 .mk-clip{width:120px;max-height:90px;border-radius:6px;background:#000;object-fit:contain}
+
+/* one-tap looks and Surprise me (videofxpanel.js) */
+.mk-looks .chips{ margin-bottom:8px; }
+.mk-looks .mk-row{ gap:8px; flex-wrap:wrap; }
+/* "Zoom ends here": tap the picture */
+.mk-aim-pic{ position:relative; display:inline-block; max-width:min(100%,320px); cursor:crosshair; border-radius:8px; overflow:hidden; line-height:0; }
+.mk-aim-pic img{ width:100%; height:auto; display:block; user-select:none; -webkit-user-drag:none; }
+.mk-aim-dot{ position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; border:3px solid #fff; background:var(--accent,#ffcb08); box-shadow:0 0 0 2px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.4); pointer-events:none; }
+.mk-aim .mk-row{ gap:8px; align-items:center; margin-top:6px; flex-wrap:wrap; }
