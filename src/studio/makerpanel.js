@@ -197,7 +197,7 @@ function panelVideo(body){
           line(s,"title",lang,"Slide title (empty: no title)",{onChange:refresh,placeholder:src?(src.title[lang]||""):"",group:"Video slide"}),
           h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:s.showText,onchange:e=>{ s.showText=e.target.checked; save(); redraw(); }}),"Show a line of text")),
           s.showText?line(s,"text",lang,"Text",{area:true,rows:2,onChange:refresh,group:"Video slide"}):null,
-          h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{},()=>{ s.image=pic.image; save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Starts with the service's own picture. Pictures and generated scenes can go in a video; video clips can't yet."})),
+          h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{},()=>{ s.image=pic.image; save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Starts with the service's own picture. Pictures, generated scenes and uploaded video clips can go in a video (clips play silently; YouTube or Vimeo links can't)."})),
           clipStartField(D,s,s.image||(src&&src.image)||"",refresh),
           v.layout==="reveal"?h("div",{class:"field wide"},h("label",{text:"After picture (the line wipes to it)"}),mediaPicker(s,"after",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),h("span",{class:"hint",text:"Empty: this slide shows its picture only, no wipe."})):null,
           slideExtras(s,lang),
