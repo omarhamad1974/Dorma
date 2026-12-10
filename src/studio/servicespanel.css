@@ -1,0 +1,14 @@
+/* Studio › Content › Services (servicespanel.js) */
+.svc-list{display:grid;gap:10px;margin-top:10px}
+.svc-row{padding:10px 12px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:10px}
+.svc-row[open]{padding-bottom:14px}
+.svc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;list-style:none}
+.svc-head::-webkit-details-marker{display:none}
+.svc-row[open] .svc-head{margin-bottom:10px}
+.svc-head .grow{flex:1;display:flex;flex-direction:column;min-width:160px}
+.svc-ar{font-family:var(--font-ar,inherit);align-self:flex-start;direction:rtl}
+.svc-sw{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;background:rgba(127,127,127,.12);color:var(--accent)}
+.svc-sw svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.svc-pop{margin-top:8px}
+.svc-add{min-width:240px;margin:0}
+@media (max-width:640px){.svc-head .btn{flex:1}}
