@@ -249,7 +249,6 @@ const OPT = {
   scrollReveal: [["rise","Rise"],["fade","Fade"],["none","None"]],
   presets: [["rise","Rise"],["fade","Fade"],["scale","Scale"],["blur","Blur"],["slideLeft","Slide from left"],["slideRight","Slide from right"],["flip","Flip"],["pop","Pop"],["none","None"]],
   separators: [["dots3","Three dots"],["dot","Single dot"],["line","Line"],["chevron","Chevron"],["none","None"]],
-  libKinds: [["","All"],["image","Images"],["video","Videos"],["audio","Music"],["article","Articles"],["pdf","PDFs"],["scene","Scenes"]],
   kinds: [["button","Button"],["text","Text (optional icon before it)"],["icon","Icon only"],["note","Animated note (icon and handwriting)"],["svg","Custom SVG"]],
   sizes: [["s","Small"],["m","Medium"],["l","Large"]],
   actions: [["none","Nothing"],["modal","Open modal"],["page","Go to page"],["post","Open blog post"],["doc","Open library article"],["slide","Go to slide"],["url","Open link"],["call","Call a phone number"],["whatsapp","WhatsApp chat"],["email","Send an email"],["menu","Open the site menu"],["top","Back to the top"]],
