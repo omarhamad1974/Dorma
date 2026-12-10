@@ -10,7 +10,7 @@ import { copyText, saveNote, withSocial, LANG_NAME, PLAT_IC } from './socialpane
 import { PLATFORMS, PLATFORM_NAME, FORMATS, buildCaption, newEntry, nextRhythmDate } from './social';
 import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LIMITS, styleColors, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, recordVideo, loadAudio, canvasBlob } from './makerart';
-import { addToLibrary, buildVideo, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS } from './makerpanel';
+import { addToLibrary, buildVideo, MK, modeOf, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS } from './makerpanel';
 import { EYEBROWS, CAPTION_WAYS, VIDEO_LANGS, QUICK_DEFAULTS, normalizeQuick, quickSources, quickWords, quickPlan, quickVideo, videoLangs } from './quickpost';
 import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import './maker.css';
@@ -115,7 +115,7 @@ async function runAll(D,S,Q,src,langs,ui){
         const s3=step("Recording the video"+(ui.vLangs.length>1?" ("+LANG_NAME[lang]+")":"")+"…");
         const v=normalizeVideo(quickVideo(D,S,Q,src,lang)), RV=await buildVideo(D,v,[]);
         ui.prog.hidden=false;
-        const rec=await recordVideo(RV,{ audio, volume:v.volume, musicStart:0, fadeOut:true, type:ui.vType, bitrate:videoBitrate(RV.tl.total,{audio:!!audio}), signal:QS.signal,
+        const rec=await recordVideo(RV,{ mode:modeOf({ record:"" }), onNote:m=>toast(m), audio, volume:v.volume, musicStart:0, fadeOut:true, type:ui.vType, bitrate:videoBitrate(RV.tl.total,{audio:!!audio}), signal:QS.signal,
           onProgress:t=>{ ui.prog.firstChild.style.width=(t/RV.tl.total*100).toFixed(1)+"%"; } });
         ui.prog.hidden=true; ui.prog.firstChild.style.width="0";
         if (!rec){ s3.done("Video stopped","warn"); break; }

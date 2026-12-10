@@ -11,8 +11,8 @@ import { withSocial, LANG_NAME } from './socialpanel';
 import { SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
 import { VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
   setAllSeconds, setTransition, videoForSize, projectName } from './videotemplates';
-import { MK, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, chips, choice, slider, addToLibrary, download, fmtS } from './makerpanel';
-import { drawFrame, recordVideo } from './makerart';
+import { MK, modeOf, modeHint, recordModeField, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, chips, choice, slider, addToLibrary, download, fmtS } from './makerpanel';
+import { drawFrame, recordVideo, smoothOk } from './makerart';
 import { askConfirm } from './confirmdlg';
 
 const save = () => scheduleSocialSave();
@@ -212,17 +212,17 @@ function panelVideoTemplates(body){
       const type=typeof MediaRecorder!=="undefined"?pickVideoType(t=>MediaRecorder.isTypeSupported(t)):null;
       const sizesBox=h("div",{class:"chips"});
       const go=h("button",{class:"btn primary",type:"button"}), stop=h("button",{class:"btn sm",type:"button",text:"Stop",hidden:true});
-      const label=()=>{ const n=p.sizes.map(s=>SIZE_SHORT[s]); go.textContent="● Make "+(n.length===2&&n.includes("wide")&&n.includes("portrait")?"wide and portrait videos":n.length?n.join(", ")+(n.length===1?" video":" videos"):"videos"); go.disabled=!type||!p.sizes.length||VTS.busy; };
+      const label=()=>{ const n=p.sizes.map(s=>SIZE_SHORT[s]); go.textContent="● Make "+(n.length===2&&n.includes("wide")&&n.includes("portrait")?"wide and portrait videos":n.length?n.join(", ")+(n.length===1?" video":" videos"):"videos"); go.disabled=(!type&&!smoothOk())||!p.sizes.length||VTS.busy; };
       const drawSizes=()=>{ sizesBox.textContent=""; VT_SIZES.forEach(([k,l])=>{ const on=p.sizes.includes(k); const [,full,w,hh]=VIDEO_SIZES.find(z=>z[0]===k);
         sizesBox.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),title:full+" · "+w+"×"+hh,text:l,onclick:()=>{ p.sizes=on?p.sizes.filter(x=>x!==k):VT_SIZES.map(z=>z[0]).filter(x=>x===k||p.sizes.includes(x)); save(); drawSizes(); label(); }})); }); };
       drawSizes(); label();
       const keep={ on:true }, keepT=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:true,onchange:e=>{ keep.on=e.target.checked; }}),"Save to the Library and Social › Saved when done");
       const prog=h("div",{class:"mk-prog",hidden:true},h("i")), msg=h("p",{class:"hint",role:"status"}), out=h("div",{class:"vt-out"});
-      box.append(h("div",{class:"mk-row"},name),h("div",{class:"field wide"},h("label",{text:"Sizes"}),sizesBox),h("div",{class:"mk-row"},go,stop),keepT,prog,msg,out,
+      const hint=()=>{ msg.textContent=modeHint(modeOf(p.video),type,videoTimeline(p.video).total,Math.max(1,p.sizes.length)); };
+      box.append(h("div",{class:"mk-row"},name),h("div",{class:"field wide"},h("label",{text:"Sizes"}),sizesBox),recordModeField(p.video,()=>{ save(); hint(); }),h("div",{class:"mk-row"},go,stop),keepT,prog,msg,out,
         h("div",{class:"mk-row vt-more"},h("button",{class:"btn sm",type:"button",text:"Open in Video maker for more",title:"Stickers, music, ad words, end card contacts and every other setting. Your video here stays as it is.",onclick:()=>{ MK().video=normalizeVideo(JSON.parse(JSON.stringify(videoForSize(p,p.sizes[0]||"vertical")))); save(); openPanel("socialVideo"); toast("Opened a copy in Video maker."); }})));
-      if (!type){ msg.textContent="This browser can't record video. Use Chrome, Edge or Safari on a computer."; return box; }
-      const total=videoTimeline(p.video).total;
-      msg.textContent="Each size plays through once in real time while it records ("+fmtS(total)+" each, about "+fmtS(total*Math.max(1,p.sizes.length))+" for all). Keep this tab open and in front. Saved as "+type.ext.toUpperCase()+".";
+      if (!type&&!smoothOk()){ msg.textContent="This browser can't record video. Use Chrome, Edge or Safari on a computer."; return box; }
+      hint();
       (VTS.results[p.id]||[]).forEach(r=>showResult(out,r));
       const signal={ aborted:false };
       stop.addEventListener("click",()=>{ signal.aborted=true; });
@@ -237,8 +237,10 @@ function panelVideoTemplates(body){
             msg.textContent="Getting the "+word+" video ready…";
             const R=await buildVideo(D,v,[]);
             let audio=null; if (v.music){ try { audio=await musicBuffer(D,v.music); } catch { toast("The music didn't load, so the video is silent."); } }
-            const r=await recordVideo(R,{ audio, volume:v.volume, musicStart:v.musicStart, fadeOut:v.fadeOut, type, bitrate:videoBitrate(R.tl.total,{audio:!!audio}), signal,
-              onProgress:t=>{ const part=(i+t/R.tl.total)/p.sizes.length; prog.firstChild.style.width=(part*100).toFixed(1)+"%"; msg.textContent="Recording "+word+" ("+(i+1)+" of "+p.sizes.length+")… "+fmtS(t)+" of "+fmtS(R.tl.total); } });
+            let mode=modeOf(v), doing=mode==="smooth"?"Making":"Recording";
+            const r=await recordVideo(R,{ mode, audio, volume:v.volume, musicStart:v.musicStart, fadeOut:v.fadeOut, type, bitrate:videoBitrate(R.tl.total,{audio:!!audio}), signal,
+              onNote:m=>{ toast(m); mode="live"; doing="Recording"; },
+              onProgress:t=>{ const part=(i+t/R.tl.total)/p.sizes.length; prog.firstChild.style.width=(part*100).toFixed(1)+"%"; msg.textContent=doing+" "+word+" ("+(i+1)+" of "+p.sizes.length+")… "+fmtS(t)+" of "+fmtS(R.tl.total); } });
             if (!r){ msg.textContent="Stopped."; break; }
             const res={ ...r, w:R.w, h:R.h, seconds:R.tl.total, lang:v.lang, size, word, settings:v, name:nm+" · "+word, saved:false };
             VTS.results[p.id].push(res); showResult(out,res);

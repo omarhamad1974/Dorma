@@ -8,18 +8,18 @@
 import { h, esc, plain, mediaItem, mediaUrl } from './core';
 import { Store, Social, scheduleSocialSave } from './store';
 import { ensureCategory } from './data';
-import { IC, card, toast, openPanel, mediaPicker, confirmInline, assetsApi, touch, mediaThumb } from './admin';
+import { IC, card, toast, openPanel, mediaPicker, confirmInline, assetsApi, touch, mediaThumb, advBox } from './admin';
 import { copyText, saveNote, withSocial, LANG_NAME, PLAT_IC } from './socialpanel';
 import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, socialSources, buildCaption, newEntry, nextRhythmDate } from './social';
 import { aiButton } from './ai';
 import { VIDEO_SIZES, VIDEO_LAYOUTS, LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, LIMITS, styleColors, makerSources,
   normalizeMaker, normalizeVideo, normalizePost, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName,
   STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, applyTemplate,
-  PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite } from './maker';
+  PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite , RECORD_MODES, recordModeFor } from './maker';
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
 import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
-import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, canvasBlob, drawCard } from './makerart';
+import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, canvasBlob, drawCard, smoothOk } from './makerart';
 import './maker.css';
 
 const MAX_BYTES = 25*1024*1024;
@@ -38,6 +38,29 @@ function choice(obj,key,label,options,{onChange=()=>{},hint=""}={}){
   options.forEach(([v,l])=>s.append(h("option",{value:String(v),text:l,selected:String(obj[key])===String(v)})));
   s.addEventListener("change",()=>{ const o=options.find(x=>String(x[0])===s.value); obj[key]=o?o[0]:s.value; save(); onChange(obj[key]); });
   return h("div",{class:"field"},h("label",{for:id,text:label}),s,hint?h("span",{class:"hint",text:hint}):null);
+}
+/* ---------- "How to make the video": Live recording or Smooth (frame by frame) ---------- */
+/** The mode this video will be made with (its own choice, else the studio default; Live where Smooth can't run). */
+const modeOf = v => recordModeFor(v,MK().recordMode,smoothOk());
+const modeName = k => (RECORD_MODES.find(x=>x[0]===k)||RECORD_MODES[1])[1];
+/** The choice for one video, with the studio default in a closed Advanced box. onChange(): redraw hints. */
+function recordModeField(v,onChange=()=>{}){
+  const can=smoothOk(), wrap=h("div",{class:"mk-mode"});
+  const draw=()=>{ wrap.textContent="";
+    const opts=RECORD_MODES.map(([k,l])=>[k,k===""?l+" ("+modeName(MK().recordMode)+")":l]);
+    const hint=can?(RECORD_MODES.find(x=>x[0]===modeOf(v))||[])[2]||"":"This browser can't make smooth videos, so it records live. Use Chrome or Edge on a computer for Smooth.";
+    wrap.append(choice(v,"record","How to make the video",opts,{ hint, onChange:()=>{ draw(); onChange(); } }),
+      advBox(["Studio default"],h("div",{class:"fields"},choice(MK(),"recordMode","Studio default for all videos",RECORD_MODES.slice(1).map(([k,l])=>[k,l]),
+        { hint:"Used by every video left on \"Studio default\", and by One click.", onChange:()=>{ draw(); onChange(); } })))); };
+  draw(); return wrap;
+}
+/** The line under the button: how long it takes and what file it makes. */
+function modeHint(mode,type,seconds,count=1){
+  const each=count>1?" each, about "+fmtS(seconds*count)+" for all":"";
+  const file=type?" Saved as "+type.ext.toUpperCase()+(type.ext==="webm"?": Instagram doesn't take WebM, so make Instagram videos in Chrome 126+ or Safari, which save MP4.":"."):"";
+  return mode==="smooth"
+    ? "Smooth: every frame is drawn one by one, so nothing is dropped. It can take longer than the video ("+fmtS(seconds)+each+"), more when slides have video clips. You can use other tabs meanwhile. Saved as MP4 where the browser allows, else WebM."
+    : "It plays through once in real time while it records ("+fmtS(seconds)+each+"). Keep this tab open and in front."+file;
 }
 function chips(obj,key,options,onChange=()=>{}){
   const box=h("div",{class:"chips"}), draw=()=>{ box.textContent=""; options.forEach(([v,l,title])=>box.append(h("button",{type:"button",class:"chip"+(obj[key]===v?" on":""),"aria-pressed":String(obj[key]===v),title:title||null,text:l,onclick:()=>{ obj[key]=v; save(); draw(); onChange(v); }}))); };
@@ -427,11 +450,12 @@ function panelVideo(body){
       const name=h("input",{type:"text",value:v.name,placeholder:"Name (for the Library and the archive)","aria-label":"Video name"}); name.addEventListener("input",()=>{ v.name=name.value; save(); });
       const type=typeof MediaRecorder!=="undefined"?pickVideoType(t=>MediaRecorder.isTypeSupported(t)):null;
       const prog=h("div",{class:"mk-prog",hidden:true},h("i")), msg=h("p",{class:"hint",role:"status"}), out=h("div",{class:"mk-out"});
-      const go=h("button",{class:"btn primary",type:"button",html:"● Make the video",disabled:!type});
+      const go=h("button",{class:"btn primary",type:"button",html:"● Make the video",disabled:!type&&!smoothOk()});
       const stop=h("button",{class:"btn sm",type:"button",text:"Stop",hidden:true});
-      box.append(h("div",{class:"mk-row"},name),h("div",{class:"mk-row"},go,stop),prog,msg,out);
-      if (!type){ msg.textContent="This browser can't record video. Use Chrome, Edge or Safari on a computer."; return box; }
-      msg.textContent="It plays through once in real time while it records ("+fmtS(videoTimeline(v).total)+"). Keep this tab open and in front. Saved as "+type.ext.toUpperCase()+(type.ext==="webm"?": Instagram doesn't take WebM, so make Instagram videos in Chrome 126+ or Safari, which save MP4.":".");
+      const hint=()=>{ msg.textContent=modeHint(modeOf(v),type,videoTimeline(v).total); };
+      box.append(h("div",{class:"mk-row"},name),recordModeField(v,hint),h("div",{class:"mk-row"},go,stop),prog,msg,out);
+      if (!type&&!smoothOk()){ msg.textContent="This browser can't record video. Use Chrome, Edge or Safari on a computer."; return box; }
+      hint();
       if (VS.result) showResult(out,VS.result);
       const signal={aborted:false};
       stop.addEventListener("click",()=>{ signal.aborted=true; });
@@ -444,9 +468,11 @@ function panelVideo(body){
           const nv=normalizeVideo(v), R=await buildVideo(D,nv,sources);
           let audio=null; if (nv.music){ try { audio=await musicBuffer(D,nv.music); } catch { toast("The music didn't load, so the video is silent."); } }
           const bitrate=videoBitrate(R.tl.total,{audio:!!audio});
-          msg.textContent="Recording…";
-          const r=await recordVideo(R,{ audio, volume:nv.volume, musicStart:nv.musicStart, fadeOut:nv.fadeOut, type, bitrate, signal,
-            onProgress:t=>{ prog.firstChild.style.width=(t/R.tl.total*100).toFixed(1)+"%"; msg.textContent="Recording… "+fmtS(t)+" of "+fmtS(R.tl.total); } });
+          let mode=modeOf(nv), word=mode==="smooth"?"Making it frame by frame…":"Recording…";
+          msg.textContent=word;
+          const r=await recordVideo(R,{ mode, audio, volume:nv.volume, musicStart:nv.musicStart, fadeOut:nv.fadeOut, type, bitrate, signal,
+            onNote:m=>{ toast(m); mode="live"; word="Recording…"; },
+            onProgress:t=>{ prog.firstChild.style.width=(t/R.tl.total*100).toFixed(1)+"%"; msg.textContent=word+" "+fmtS(t)+" of "+fmtS(R.tl.total); } });
           if (!r){ msg.textContent="Stopped."; return; }
           VS.result={ ...r, w:R.w, h:R.h, seconds:R.tl.total, lang:nv.lang, settings:nv, name:v.name||defaultName(nv,sources) };
           msg.textContent="Done: "+(r.blob.size/1048576).toFixed(1)+" MB. Watch it below, then save it to the Library or download it.";
@@ -679,4 +705,4 @@ function savedCard(D,M,plan,a,redraw){
         h("button",{class:"btn sm danger",type:"button",text:"Remove",onclick:ev=>confirmInline(ev.currentTarget,"Remove from Saved? The file stays in the Library.",()=>{ M.archive.splice(M.archive.indexOf(a),1); save(); redraw(); },"Remove")}))));
 }
 
-export { panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };
+export { modeOf, modeHint, recordModeField, panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };
