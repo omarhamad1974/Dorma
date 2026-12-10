@@ -25,7 +25,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 
 ### How your site looks (all your defaults on one page)
 
-After setting the design defaults, see them all at work on one sample page: **Design → Global style** (also Colours and type, Animation, Site and titles) → **How your site looks → Show me**, or the squares icon in the Live preview's bar. The Live preview opens on a page of sample content, in groups, each with a title:
+After setting the design defaults, see them all at work on one sample page: **Design** (also Design → Colours, Animation, Site and titles) → **How your site looks → Show me**, or the squares icon in the Live preview's bar. The Live preview opens on a page of sample content, in groups, each with a title:
 
 - **All your colours and text will look like this**: the site colours, My colours, and the page title, headings, subtitle, body text and Arabic text in their fonts and sizes.
 - **All your carousels will look like this**: a three-slide carousel with a flow under the text, using the slide colours, title reveal, slide change and timing.
@@ -56,7 +56,7 @@ Good to know:
 | **Content** | Pages, Carousels, Blog, Shop, Categories, Services, Import, Language check, AI writing, AI glossary, AI archive |
 | **Clients** | Clients and leads, Wish lists, Presentations |
 | **Inbox** | Messages, Form settings |
-| **Design** | Global style, Colours and type, Logo, Animation, Site and titles, Phone bottom menu |
+| **Design** | Design, Design → Colours, Logo, Animation, Site and titles, Phone bottom menu |
 | **Blocks, flows and modals** | Blocks, Flows, Modals, Icons |
 | **Library** | Library, Missing images, Find photos |
 | **Social** | One click, Create posts, Calendar, Video templates, Video maker, Post pictures, Carousel posts, Ads only carousels, Saved, Social settings |
@@ -65,7 +65,7 @@ Good to know:
 
 Someone with a limited role sees only the tabs their role allows (see *Team, roles and change log*).
 
-Most settings follow a simple chain: **Global style → the item → one slide or one item**. Leave a field empty (or set it to *Global*) to follow the level above. Pick *Custom* to give one thing its own look.
+Most settings follow a simple chain: **Design → the item → one slide or one item**. Leave a field empty (or set it to *Global*) to follow the level above. Pick *Custom* to give one thing its own look.
 
 Every "pick a type" choice (section type, ＋ New, background effect, animation, modal type and so on) opens a **visual picker** with a small drawing or a moving preview of each option.
 
@@ -98,7 +98,7 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **Groups fold open and closed.** Every box with a title (Page, Sections, Look, Animation…) is a group. Tap its title or the arrow to close or open it. The studio remembers each choice on this browser. Groups most people seldom use (for example *Header on this page*, *Look*, *More button*, *Backup*, *Import…*) start closed.
 - **Open all / Close all** open or close every group on the tab (Close all also closes open items such as sections and slides).
 - **Find** (or press **/**) lists the groups on the tab so you can jump to one, and searches setting names, items and groups as you type. Pick a result and the studio opens its group, scrolls to it and makes it blink once. Closed items (a section or slide you have not opened yet) are found by their name. Like Start, Find forgives small spelling slips and Arabic letter forms.
-- **Main and Advanced settings.** In each group the settings you change most often are shown first. Settings most people seldom touch (phone sizes, delays, fonts, blur, strengths and so on) sit in a closed line at the end of the group called **Advanced · N settings: …**. Tap it to open it. Rarely used groups of a tab (on Global style: Menu, Section entrance and exit, Pictures) sit in a closed **Advanced groups** box at the bottom. The **Advanced** button in the toolbar opens every Advanced box on every tab and is remembered on this browser; tap it again to close them. **Find** also finds settings inside closed Advanced boxes and opens them for you.
+- **Main and Advanced settings.** In each group the settings you change most often are shown first. Settings most people seldom touch (phone sizes, delays, fonts, blur, strengths and so on) sit in a closed line at the end of the group called **Advanced · N settings: …**. Tap it to open it. Rarely used groups of a tab (on Design: Menu, Section entrance and exit, Pictures) sit in a closed **Advanced groups** box at the bottom. The **Advanced** button in the toolbar opens every Advanced box on every tab and is remembered on this browser; tap it again to close them. **Find** also finds settings inside closed Advanced boxes and opens them for you.
 - **Text size:** **A−** and **A+** make all studio text smaller or bigger, from 90% up to 200%. Tap **Aa** to pick a size from the list. It is saved on this browser only.
 - **Colour bands:** groups alternate in tone and have a coloured edge (Dorma blue, yellow, magenta, cyan) so you can tell where one ends. Items inside a group alternate too, and the item you have open has a highlighted border.
 - **Titles stay in view:** while you scroll through a long group, its title stays at the top of the screen (on computers).
@@ -117,7 +117,7 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 ### Info icons and text sizes
 
 - **Long descriptions sit behind a small i**, next to the group title or the setting's name. Tap it to read what the setting does. Tap it again, press **Esc** or tap anywhere else to close it. Short hints (a few words) stay under their box.
-- **Changes:** in the same box says exactly what the setting affects: *the whole site* on Global style, Colours and type, Logo, Animation and Site and titles; *only this page*; *only this section, on this page*; *only this slide*; *this flow, everywhere it is used*; *this modal, from every button or link that opens it*; *this saved block, and every linked copy*; and so on.
+- **Changes:** in the same box says exactly what the setting affects: *the whole site* on Design, Design → Colours, Logo, Animation and Site and titles; *only this page*; *only this section, on this page*; *only this slide*; *this flow, everywhere it is used*; *this modal, from every button or link that opens it*; *this saved block, and every linked copy*; and so on.
 - **At the top of a tab** you see the first words of the description; the rest is behind the i.
 - A long note in brackets after a setting's name (for example *Hide the breadcrumbs in this modal (Design → Site and titles → Breadcrumbs sets them for all)*) moves behind an i too, so the name stays short.
 - **Text sizes show what is what:** group titles are the biggest, then item names (a section, a slide), then the small capitals of each setting, and the details are the smallest.
@@ -216,8 +216,8 @@ A card **Eyebrows and Arabic for the whole page** (or **whole modal**) sits righ
 
 ### Icons, hiding parts, logo and button (Content → Pages → section → Icon, text, logo and button)
 Every section has a folding box **Icon, text, logo and button**, right under its own settings:
-- **Icon by the title**: pick any icon (icons are added under Blocks, flows and modals → Icons), then **Before the title**, **After the title**, **Above the title** or **Below the title** (or **Global**, which follows Design → Global style → Titles and title icons), its size (1 = as tall as the title, up to 8; empty follows the global size), a separate **Size on phones**, colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.
-- **Cards, accordion rows, chapters, linked items, catalog items and slides** each have their own **Icon by the title**, **Icon position**, **Icon size**, **Icon size on phones** and **Icon colour** (open the item). Empty size follows the section, then Global style.
+- **Icon by the title**: pick any icon (icons are added under Blocks, flows and modals → Icons), then **Before the title**, **After the title**, **Above the title** or **Below the title** (or **Global**, which follows Design → Text → Titles), its size (1 = as tall as the title, up to 8; empty follows the global size), a separate **Size on phones**, colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.
+- **Cards, accordion rows, chapters, linked items, catalog items and slides** each have their own **Icon by the title**, **Icon position**, **Icon size**, **Icon size on phones** and **Icon colour** (open the item). Empty size follows the section, then Design.
 - **Icons and pictures on the items** (sections with cards, rows, chapters or linked items): **Item icon size** and **Item icon size on phones** for every item in the section at once. Division sections (the service lists) also set the default **Picture place**, **Picture size**, **Picture size on phones** and **Dark shade over background pictures** for their linked items.
 - **A picture on each linked item** (Division sections, e.g. each service): open the item → **Picture (optional)** → Choose from library. **Picture place**: **Under the title** (the default: between the service's name and its short line), After the text (beside it), Before the text, Under the text, or Behind the whole item (background). **Picture size in px** is the width, or the item's height when the picture is behind it; there is a phone size too. Behind the item, a **dark shade** keeps the text readable (0 = none, 0.95 = almost black) and the text turns white. **Colour filter over the picture** uses the Dorma presets or your own colour or gradient; "As set in the Library" keeps the picture's own filter. **Hide on the site** keeps the picture chosen but hides it; **Remove image** takes it off. On Arabic pages the picture and the shade mirror to the other side.
 - **Every service has an icon, a picture and its own page.** In the Agency, Print & Production and Production lists, each service shows its icon by its name, a picture under its name, and opens its own service page. Icons: Creative & Design = Idea, Photography, Video & Music = Camera, Digital Marketing = Marketing, Websites & Mobile Apps = Screen, Events = Events, Printing & Finishing = Print, Giveaways = Gift, Packaging = Packaging, Signage & Displays = Signage, In-Store Branding = Store, Booth Production = Booth, Custom Fabrication = Fabrication, Event & Activation Accessories = Roll-up stand, Production = Production. Change any of them in the list's item: Icon by the title, Picture (optional) and Action.
@@ -226,7 +226,7 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 - **Button (call to action)**: a button with an optional line above it, size (Small to Extra large), style (Site button, Solid accent, Outline, Glowing ring, Text with an arrow), place, alignment, entrance, movement and delay.
 - **Heading style and cards**: the heading's style (Gradient, Shimmer, Glow, Outline letters, Marker highlight, Underline draws in, CMYK print offset), how it arrives (Letter by letter, Word by word, Blur, Typewriter, Fade up) and what cards do under the pointer (Lift, Glow, 3D tilt, Picture zooms, Accent border, Light sweeps across).
 - Carousels have the same icon, logo, button and title style under **Content → Carousels → Icon, logo, button and title style**.
-- The defaults for the whole site are under **Design → Global style → Headings, icons and cards**, including the icon size on cards, rows and linked items (and on phones) and the place, size and shade of linked item pictures.
+- The defaults for the whole site are under **Design → Text, Icons and Motion**, including the icon size on cards, rows and linked items (and on phones) and the place, size and shade of linked item pictures.
 
 ### Image (Photo only) and Logo sections
 - **Photo only**: one picture from the Library with a **mask** (Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob, Frame, Fade out at the bottom/top/sides, Soft oval, Wave at the bottom, Diagonal stripes, Halftone dots, or **Inside a word**, where the photo shows through big letters such as DORMA), **opacity** (1 = solid, lower = see-through, with an optional colour behind it), height (21:9 to portrait, or full screen), size (small: a third, medium: half, large: two thirds, page width, or full: edge to edge; small and medium fill the width on phones unless you switch off **Full width on phones**) and alignment, an optional **On click** (page, modal or link), Fill or Show the whole photo, blur, black and white, slow zoom as you scroll, movement with the scroll, its own colour filter (or as set in the Library) and an optional caption.
@@ -245,7 +245,7 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 
 ### Carousels and slides (Content → Carousels)
 - All hero carousels in one place. Add, reorder, duplicate, hide slides.
-- Each slide: picture, eyebrow, title, paragraph, its own flow, its own colours, title font, size and weight and filter (This slide's colours, title and filter), and its own timing. The carousel has the same under Colours, title and filter for this carousel; the global ones are in Design → Global style → Titles and title icons.
+- Each slide: picture, eyebrow, title, paragraph, its own flow, its own colours, title font, size and weight and filter (This slide's colours, title and filter), and its own timing. The carousel has the same under Colours, title and filter for this carousel; the global ones are in Design → Text → Titles.
 - **Seconds on screen has no maximum**, so a slide can act like a page. Or turn on **Stay on this slide until the visitor moves on**.
 - **Move to next slide automatically** can be turned off per carousel.
 - **Video sound:** a slide whose picture is a video plays **muted** by default. **Sound of video slides** sets the carousel's choice (**Muted** or **With sound**), and each slide can set its own (**Sound of this slide's video**: Follow the carousel, Muted or With sound). Advanced has the volume (0 to 1) for the carousel and for each slide. Browsers only start a video by itself when it is muted, so a slide with sound starts muted on a visitor's first visit and shows a **speaker button** by the arrows: one tap turns the sound on or off. Once the visitor has used the page, slides with sound play with sound; if they turn it off, it stays off while they are there. Only the slide on screen plays sound. YouTube and Vimeo links are not affected.
@@ -288,13 +288,13 @@ One category list for the whole site. Library pictures and videos, blog posts, p
 ### Service icons and colours (Content → Services)
 Give each service **one icon and one colour**, set once. They show wherever the service appears, so changing the icon here changes it everywhere.
 - **What a service is:** a page marked as a service (for example Creative & Design or Packaging). **Find my services** adds the pages your Services sections link to and the pages that have a matching pop-up (md-*page address*), starting each with the icon already used most for it. **Add a page as a service…** adds one more.
-- **Each service** (tap it to open): **Icon**, **Colour** (empty uses the site icon colour from Global style), and **Its pop-up** (found by name; pick another if the pop-up has a different address). The line under the name says in how many places it shows. **Remove** stops treating the page as a service; the page itself stays.
+- **Each service** (tap it to open): **Icon**, **Colour** (empty uses the site icon colour from Design → Icons), and **Its pop-up** (found by name; pick another if the pop-up has a different address). The line under the name says in how many places it shows. **Remove** stops treating the page as a service; the page itself stays.
 - **Where it shows** (anything that opens the service's page, a section on it, or its pop-up): linked items, cards, rows and chapters; Services sections; moving strips and tile grids; flow buttons and icons; the title of the service's pop-up; and, if you switch it on, the title at the top of the service page. **Where service icons show** turns each place on or off.
 - **What wins:** the service icon replaces an icon set by hand on an item, so one change reaches every place. To keep a different icon in one place, open that item (or flow item), open **Advanced** and switch on **Keep this icon here**. Advanced → **When an item already has its own icon** can switch the whole site to keep hand-set icons instead. The old hand-set icons are not deleted, only not shown.
 - Nothing is copied: the site works it out each time it shows a page (and when Publish builds the pages), in English and Arabic alike.
 - **Change a colour straight from the page:** in the Live preview press **Edit on page** and tap the icon itself (for example a service icon on the home page). The panel opens on **Icon and its colour**: when the icon belongs to a service it shows that service's **Colour** (and **Change the icon**) right there, with **Give every service this colour**, **All services** and **Use its own icon here** (that one place stops following the service). For any other icon it shows the icon's own colour, **Every item icon in this section** and **Every icon on the site**.
-- **Where this colour comes from** (in the same panel) lists every setting that can colour that icon, strongest first: the service, the item, the section's item icons, the global item icon colour, the section, the global icon colour, the accent. The first one that is set is marked **Shows now**; the ones under it are covered, so changing them changes nothing for this icon. Light mode uses its own icon colour (Global style → Light and dark mode).
-- Services sections now follow the site icon colour (Global style → Text and icons → Icons) and a section's **Item icon colour**; before, they always used the accent colour.
+- **Where this colour comes from** (in the same panel) lists every setting that can colour that icon, strongest first: the service, the item, the section's item icons, the global item icon colour, the section, the global icon colour, the accent. The first one that is set is marked **Shows now**; the ones under it are covered, so changing them changes nothing for this icon. Light mode uses its own icon colour (Design → Icons → Colour).
+- Services sections now follow the site icon colour (Design → Colours, Text and Icons → Icons) and a section's **Item icon colour**; before, they always used the accent colour.
 
 ### Shop and products (Content → Shop, Pages → Shop section)
 Products added once and shown by any **Shop** section. Visitors filter them, open a product, choose a quantity and send a **wish list** (a request for a quote, no payment).
@@ -449,7 +449,7 @@ Your dictionary for everything the AI writes or translates: service names, brand
 ### Voice control (talk to the studio)
 - **Dictate into any text box.** Click in a text box: a small **mic** appears in its corner. Press it (or **Alt+M**) and speak; your words are typed where the cursor is. Press it again, press **Esc** or click elsewhere to stop. Arabic boxes listen in Arabic and English boxes in English. Say **comma**, **full stop**, **question mark**, **new line**, **new paragraph** (Arabic: **فاصلة**، **نقطة**، **علامة استفهام**، **سطر جديد**، **فقرة جديدة**) for punctuation. It saves like typing, and the browser's own undo (Ctrl+Z) works in the box.
 - **Speak a command.** Press **Voice** at the bottom left (or **Alt+V**), then speak. **EN / ع** switches the listening language; **i** shows examples; you can also type a command in the box at the bottom.
-  - Free and unlimited (understood by the studio itself): **"Undo"**, **"Redo"**, **"Open the About page"**, **"Go to Colours and type"**, **"Open outline"**, **"Live preview"**, **"Preview draft"**, **"Publish"**, **"Help"**, and in Arabic **«تراجع»**، **«افتح صفحة من نحن»**، **«انشر»**.
+  - Free and unlimited (understood by the studio itself): **"Undo"**, **"Redo"**, **"Open the About page"**, **"Go to Design → Colours"**, **"Open outline"**, **"Live preview"**, **"Preview draft"**, **"Publish"**, **"Help"**, and in Arabic **«تراجع»**، **«افتح صفحة من نحن»**، **«انشر»**.
   - Changes, planned by AI (one Write with AI request each): **"Change the title to Print that sells"**, **"Turn off autoplay"**, **"Hide the third section"**, **"Move the contact section up"**, **"Translate the intro into Arabic"**, **«غيّر العنوان إلى…»**. Gemini only sees the controls on the screen you are on and the names of your pages, sections, modals and flows. If what you want is on another page, it opens it first and then plans the change there.
 - **Safety:** every change is listed first. Say **"yes"** (**«نعم»**) or **"no"** (**«لا»**), or tap **Yes, do it** or **Cancel**. Moving around runs straight away. **Publish always asks**, even with confirmations turned off. Afterwards, **Undo** (button, "undo" or Ctrl+Z) takes changes back, and Site care → Backups keeps earlier versions.
 - **Settings** (Content → AI writing → **Voice control**): voice control on or off, AI commands on or off, **Before a change** (ask before every change, or only before Publish), **Read the answers aloud**, and the **English voice** and **Arabic voice** (UAE, Saudi, Egypt, Jordan, Lebanon, Kuwait, Qatar accents; all write Modern Standard Arabic). **Try a command** opens the Voice panel.
@@ -478,7 +478,7 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Cards**: 2 to 6 columns; Plain, Boxed, Picture behind or Outline; picture or icon; a button per card or the whole card clickable; optional filter buttons from each card's tag.
 - **Picture and text**: picture side (mirrored on Arabic pages), sizes, picture shape, bullet points, button, and which comes first on phones.
 - **Questions and answers**: one or two columns, first open or all closed, one or several open, optional search box, and FAQ data for search engines (can be switched off).
-- **Team**, **Logo wall** (grid or scrolling, grey until hovered), **Steps** (line or cards) and **Numbers band**. Every item has Hide and Duplicate, and every block section has the usual look, animation and timing settings and follows Global style.
+- **Team**, **Logo wall** (grid or scrolling, grey until hovered), **Steps** (line or cards) and **Numbers band**. Every item has Hide and Duplicate, and every block section has the usual look, animation and timing settings and follows Design.
 - **Numbers**: each figure has **It's a year** (no thousands comma, so 2000 shows as 2000, and it counts up from a few years before).
 - **Page starters** (＋ New… → Page): Portfolio, About, Services, Questions, Landing, Event, Contact and Team page, each a hero plus ready blocks.
 - **Tabs**: a row of tabs; each tab opens its own panel with a picture, a heading, text (wrap words in *stars* to highlight), bullet points and a button. **Tab style**: Underline, Pills, Cards (a box per tab with its icon and a short line) or a List beside the panel. Also the picture's place in the panel (after, before, above or none) and shape, **Panel change** (Slide, Fade, Rise, Wipe), which tab is open first, and **Move to the next tab every … seconds** (0 = only when clicked; it stops as soon as a visitor picks a tab and pauses while the pointer is on it). Arrow keys move between tabs (mirrored in Arabic); on phones the tabs scroll sideways and the list style becomes a row. Starts: our services, pills, cards, list beside the panel.
@@ -503,15 +503,24 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Add icons** (the card at the top of the Icons tab) has two halves:
   - **Your own SVG files**: press **Upload SVG files** or drop files on it. Several files at once are fine, and one file that holds many icons (a *sprite*, with `<symbol>` parts) becomes one icon per part. Each icon is named from its file name (*ic_truck-delivery.svg* → *Truck delivery*). You can also paste SVG code and give it a name.
   - **Free icon sets**: type a word in English (phone, whatsapp, printer, truck…), choose the sets (Lucide, Tabler, Phosphor, Material Design, Material Symbols, Remix, and Simple Icons for brand logos), press **Search**, tap the icons you want, then **Add N icons**. They come from the free Iconify service and are copied into the site, so nothing loads from outside afterwards. All these sets have open licences (ISC, MIT, Apache 2.0 or CC0) that allow use on a business website for free. Brand logos belong to their companies: use them only to link to that brand (for example a WhatsApp button).
-- **Colours**: **Use the site's icon colour** (recommended) turns every colour in the file into the icon colour, so the icon follows Design → Global style → Text and icons, a section's icon colour, or the bottom menu colours. **Keep the original colours** is for logos and multi-colour marks.
+- **Colours**: **Use the site's icon colour** (recommended) turns every colour in the file into the icon colour, so the icon follows Design → Icons, a section's icon colour, or the bottom menu colours. **Keep the original colours** is for logos and multi-colour marks.
 - **Group**: type a group name (Contact, Brands…) before adding. Free icons go into a group named after their set, uploads into **Uploaded**, Dorma's own icons are **Dorma**. A **Find an icon** box and a group list sit above the icons once there are many.
 - **Cleaning**: every SVG is cleaned before it is saved: scripts, links, events, embedded pictures and text are removed; CSS styles become plain colours; ids get their own prefix so two icons never clash; fixed sizes are removed so the icon fits wherever it is used. Line icons and solid (filled) icons both draw correctly. A file that is not an SVG, has no shapes or is over 150 KB is refused with the reason.
 - **Under any icon picker** (title icons, flow items, services, cards, steps, the bottom menu…): **Find an icon** filters the list (when there are more than 24), and **＋ More icons** opens the same upload and search right there; the first icon added is picked straight away.
 - **Edit icon**: name, group, SVG code (under Advanced), *Used in N places*, where it came from (free set and licence, or Uploaded), **Delete icon** (it warns when the icon is used) and **Delete the N icons in this group**.
 
 ### Design (Design)
-- **Global style**: the look for everything at once (see it all on one sample page with **How your site looks → Show me** at the top): **Titles and title icons**, **Captions**, **Text and icons** (colours and sizes of headings, subtitles and paragraph text, and one colour for every icon), accent, header, menu, image filter, every flow, every carousel and slide, every section, every modal, light and dark mode. Save it as a named **saved style** and switch between styles later.
-- **Colours and type**: palettes, My colours, background colours, and the fonts for titles, body, labels, Arabic and handwriting. (Sizes and colours of text are in Global style → Text and icons.)
+Every global look setting lives in exactly one tab, one topic per tab. Under a setting that pages, sections, modals, flows, carousels, services or Library items can change for themselves, a line says **N places use their own … instead · Show**: open it to see those places, each with **Go there**. (See it all on one sample page with **How your site looks → Show me** at the top.)
+- **Styles**: a short map of the tabs below, the **Preview**, and **Saved styles** (save every Design setting under a name and switch back later).
+- **Colours**: Preview, palettes, My colours, **Page and accent** (page background, panels, accent, base text; under Advanced line and secondary text strength), **Text colours** (headings, subtitles, paragraph text), **Carousels and heroes** (title, paragraph and accent colours on carousel pictures) and **Light and dark mode** (where visitors start, the switch, and the light mode colours).
+- **Text**: **Fonts** (titles, body, labels, Arabic; under Advanced subtitle and short paragraph fonts and handwriting), **Titles** (carousel and hero titles, section titles, pop-up title size, heading decoration, where Arabic titles start), **Text sizes** and **Items in lists** (title and description size and title colour of service lists, cards, rows and accordions).
+- **Icons**: **Colour** (one colour for every icon, dark and light mode; under Advanced a different colour only for title icons, list item icons or flow buttons), **Your services** (each service's colour right here, and **Give every service the site icon colour**), **Size, place and movement** (title icons, item icons, icon animation) and a link to the **Icon library**.
+- **Buttons and flows**: button glow and the flow button colours.
+- **Pictures**: image filter, carousel filter, captions, masks, reveals and hover, and the pictures on linked items.
+- **Spacing and layout**: section spacing, width, background, corner radius, the background effect, and the size and panel of pop-ups (modals).
+- **Header and menu**: header colours (also over carousel slides), header links and the full-screen menu.
+- **Motion**: every animation in one place: overall speed and easing, titles arriving, sections as you scroll (entrance, exit and the words inside), cards and rows under the pointer, flows, carousels and slides (transition, seconds per slide, slow zoom, timing) and pop-ups opening and closing.
+- **Logo**, **Site and titles** and **Phone bottom menu** are as before.
 - **My colours** have a name and a description (*What it is for*, for example "Buttons, links and the Agency pages"). The colour panel lists each saved colour with its name, hex code and description; pointing at a small dot next to a colour box shows them too; and under a colour box the studio says which saved colour it uses.
 
 ### Phone bottom menu (Design → Phone bottom menu)
@@ -525,27 +534,26 @@ Buttons that stay at the bottom of the screen while visitors scroll, like an app
 - The page keeps room under its footer so nothing hides behind the bar; the wish list button and the studio pill move up above it. It steps aside while the site menu is open and stays under pop-ups. **Site care → Health check** and **Outline → Connections** include the bar's buttons while it is switched on.
 
 ### Text and icon colours: global, then a page, section or modal
-- **Design → Global style → Text and icons** sets, for the whole site: **Subtitles** (the small line above titles), **Paragraph text** and **Icons** (title icons, card and service icons, and the icons on flow buttons), plus the sizes of short paragraphs and body text. Empty colours keep the designed look. Under Advanced: base text colour, secondary text strength, subtitle size and fonts. Title fonts, sizes, weights and colours are in **Titles and title icons** (below).
+- **Design → Colours → Text colours** sets the colours of headings, **Subtitles** (the small line above titles) and **Paragraph text** for the whole site; **Design → Text** sets fonts and sizes; **Design → Icons → Colour** sets one colour for every icon (title icons, card and service icons, and the icons on flow buttons). Empty colours keep the designed look.
 - **A page** can use its own: **Pages → page → Text and icons on this page → Custom**. Empty values follow the global ones.
 - **A modal** can use its own: **Modals → Look → Custom** (text and icons at the top, the panel below).
 - **A section** can use its own: **More options → Look → Custom** (title, subtitle, text colour and sizes). Its icon colour is **Icon, text, logo and button → Colour**, which now colours every icon in that section (title, items and flow buttons). Each card, row or service can still set its own icon colour.
 - The nearest one wins: item, then section, then page or modal, then global.
-- **Light mode** has its own subtitle, paragraph and icon colours (Global style → Light and dark mode → Advanced), so a light colour chosen for dark pages never ends up on a white page.
-- Carousels and heroes keep the slide colours (Global style → Every carousel and slide, or the carousel's own look).
+- **Light mode** has its own subtitle, paragraph and icon colours (Colours → Light and dark mode, and Icons → Colour), so a light colour chosen for dark pages never ends up on a white page.
+- Carousels and heroes keep the slide colours (Design → Colours, Motion and Pictures, or the carousel's own look).
 - **Make every page use the global text and icons** (in the Text and icons group, when some pages use their own) switches them all back without losing their values.
 - **Logo**: white, colour, silver and **all-white** logo (every part white, the stripes too, made from another version), your own SVG versions, and for each place (header, menu, footer, loader, **modal header**) the version and a **Size**: Small, Medium, Large or Exact (your own height in px). Logo blocks in sections and the Logo section have the same Small, Medium, Large choice.
-- **Animation**: overall speed, easing, title reveal, sections on scroll, number count-up, mouse parallax, button glow, modal opening and closing.
 - **Site and titles**: brand name, footer, home page, header button, forms and enquiries (where form messages go, the thank-you message and Dorma's email), languages (English, Arabic or both) and numbering, the page loader, page titles, and copying or pasting all settings as text (backup files and versions are under Site care).
 
-### Titles and title icons (Design → Global style → Titles and title icons)
-- **Carousel and hero titles**: **Font** (empty = the Headings font from Colours and type), **Size** (1 = as designed), **Weight** (Light to Extra bold; empty = same as section titles) and **Colour**.
+### Titles and title icons (Design → Text → Titles, and Design → Icons)
+- **Carousel and hero titles**: **Font** (empty = the Headings font from Design → Colours), **Size** (1 = as designed), **Weight** (Light to Extra bold; empty = same as section titles) and **Colour**.
 - **Section titles**: **Font**, **Size**, **Weight** and **Colour** for the title of every other section. The weight and colour also apply to card and modal titles.
 - **Icon by a title** (the icon a section or a carousel slide shows by its title): **Size compared with the title** (1 = as tall as the title), **Position** (Before, After, Above or Below the title), **Colour** (empty = the Icons colour), and under Advanced **Size on phones**.
 - **A carousel or one slide** can use its own title font, size and weight: Content → Carousels → **Colours, title and filter for this carousel** → Custom (a slide: **This slide's colours, title and filter**). Order: slide → carousel → global.
 - **Arabic titles**: **Always on the right** (the default) puts every Arabic title, card, list, pop-up and presentation title on the right, also in sections set to centre or end, and also when it starts with an English word or a number. **Follow the section** lets centred sections centre their Arabic titles again.
 - **A section** can use its own title font, weight, size and colour (More options → Look → Custom) and its own icon size, position and colour (Icon, text, logo and button). Empty follows the global settings.
 
-### Captions (Design → Global style → Captions)
+### Captions (Design → Pictures → Captions)
 - **Captions with pictures and videos**: **Show** or **Hide** the short line under pictures and videos everywhere: chapters, wide banners, Photo only, Image and text, photo grids, the enlarged photo, modals and pictures in blog posts. The words stay saved.
 - **One picture or video** can choose its own: Library → the item → **Caption on the site**: **Site default**, **Always show** or **Always hide**.
 - A section's **Hide the subtitle** and a photo grid's own **Captions** setting (On hover, Under each photo, None) still apply.
@@ -561,7 +569,7 @@ Buttons that stay at the bottom of the screen while visitors scroll, like an app
   - Changes are part of the draft like everything else: press **Publish** to make them live.
 - The Library always opens **newest first** (most recently uploaded, linked or added from Find photos at the top). Other orders (Library order, oldest, name, size, category, duplicates) are in the **Sort** menu for that visit.
 - Per item: name, category, tags, focus point and crop zoom, colour overlay, **Used in** (every place that shows it), hide from library or delete.
-- **Caption on the site** per picture or video: Site default, Always show or Always hide (the default is in Design → Global style → Captions).
+- **Caption on the site** per picture or video: Site default, Always show or Always hide (the default is in Design → Pictures → Captions).
 - **SEO** per item: a readable file name (**Rename file**; GitHub files are copied to Supabase under the new name with **Rename (copy to Supabase)**), and alt text, title, caption and description in English and Arabic. The AI button can **describe the picture**.
 - **Move:** drag pictures onto a category, or **Select several** and press Move, Hide or Delete.
 - **Possible duplicates** lists pictures with the same size, name or link (keep the one that's used, delete the other). **Read missing sizes** fills in sizes for older uploads and links.
@@ -733,7 +741,7 @@ These need a code change or a change in GitHub or Supabase. Ask for them as a ne
 
 ## 3. Animation and effects, part by part
 
-**Where to set it once for everything:** Design → Global style and Design → Animation.
+**Where to set it once for everything:** Design and Design → Motion.
 **Where to change one thing:** open that item and pick *Custom*, or change a field that says *Global*.
 Always check with **Preview draft** (most panels also have a **Replay** or **Preview** button).
 
@@ -741,35 +749,35 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - Timing fields are in **seconds from when the slide, section or modal starts**. Lower numbers come first. Empty uses the default shown in grey.
 - Found on: Hero, Hero carousel and each slide, Timeline, Flow strip, Division, and Modals.
 - Carousel default: title at 0s, paragraph at 0.5s, flow at 1.5s, flow items 0.2s apart (**Gap between flow items**).
-- Order of priority for slides: **slide → carousel → Global style → Every carousel and slide**.
+- Order of priority for slides: **slide → carousel → Design → Colours, Motion and Pictures**.
 
 ### Hero carousel slides
-- **Design → Global style → Every carousel and slide**: slide transition (Light wipe, Crossfade, Slide, Zoom through), seconds per slide (any length), slow cinematic zoom (amount and duration), the carousel image filter and slide colours.
+- **Design → Colours, Motion and Pictures**: slide transition (Light wipe, Crossfade, Slide, Zoom through), seconds per slide (any length), slow cinematic zoom (amount and duration), the carousel image filter and slide colours.
 - **Content → Carousels**: each carousel and each slide can override timing, colours and filter. **Replay the flow animation on every slide** replays it even when slides share a flow.
 - Flows never move slides: each slide tells its own story.
 
 ### Titles
-- **Design → Animation → Title reveal**: Letter by letter, Word by word, Fade up, Blur in.
-- **Design → Global style → Titles and title icons**: the font, size, weight and colour of carousel titles and section titles, and the icon by a title (size compared with the title, position, colour).
+- **Design → Motion → Title reveal**: Letter by letter, Word by word, Fade up, Blur in.
+- **Design → Text → Titles**: the font, size, weight and colour of carousel titles and section titles, and the icon by a title (size compared with the title, position, colour).
 
 ### Flows (rows of buttons and items)
-- **Design → Global style → Every flow**: **button colours** and animation for all flows. Button colours: text, fill, outline and accent (active button and glow); under Advanced: text when active or under the pointer, fill when active, outline when active, icons on the buttons, and the separators.
+- **Design → Buttons and flows**: **button colours** and animation for all flows. Button colours: text, fill, outline and accent (active button and glow); under Advanced: text when active or under the pointer, fill when active, outline when active, icons on the buttons, and the separators.
 - **Blocks, flows and modals → Flows → Button colours → Custom** gives one flow its own button colours. Empty values follow the global flow colours.
 - **Blocks, flows and modals → Flows → Animation and timing**: animate the whole flow at once or each item in turn, animation (Rise, Fade, Scale, Blur, Slide, Flip, Pop, None), duration, gap between items, start delay.
 - Each flow item can **Animate this item on its own** with its own animation, duration and extra delay.
-- Buttons glow to invite clicks: **Design → Animation → Button glow** (0 turns it off).
+- Buttons glow to invite clicks: **Design → Motion → Button glow** (0 turns it off).
 - **Flow designs**: the Circle's ring and the Vertical timeline's line draw themselves as the items come in; the Step path's curves draw one after another, each after its step.
 
 ### Sections (on scroll)
-- **Design → Global style → Section entrance and exit** sets it for all sections.
+- **Design → Section entrance and exit** sets it for all sections.
 - One section: **Pages → section → More options → Animation**.
 - **Entrance**: Rise, Fade, Scale up, Zoom in, Blur, Slide left or right, Tilt, Skew, Wipe, Circle opens, Open from the centre, Each part in turn.
 - **Exit** (as it scrolls away): Fade, Shrink, Blur, Parallax, Darken, Fold back, Slide away.
 - Set the entrance length, and **Replay entrance** to play it each time it scrolls into view.
-- **Design → Animation → Sections on scroll** and **Count numbers up** are the simple site-wide switches.
+- **Design → Motion → Sections on scroll** and **Count numbers up** are the simple site-wide switches.
 
 ### Headings, icons, logo and buttons
-- **Design → Global style → Headings, icons and cards** for every section; one section under **Icon, text, logo and button** (see part 1).
+- **Design → Text, Icons and Motion** for every section; one section under **Icon, text, logo and button** (see part 1).
 - **Heading style**: Gradient, Shimmer (light runs through), Glow, Outline letters, Marker highlight (draws in), Underline draws in, CMYK print offset.
 - **Heading entrance**: Letter by letter, Word by word, Blur in, Typewriter, Fade up (it plays when the heading scrolls into view).
 - **Icons by titles**: Pop in, Spin in, Draw its lines, Rise, or keep moving: Float, Pulse, Glow, Swing.
@@ -778,30 +786,30 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - Visitors who prefer reduced motion see all of these at rest.
 
 ### Pictures: reveals, masks and hover
-- **Design → Global style → Pictures: masks, reveals and hover**, or per section under **More options → Animation**.
+- **Design → Pictures: masks, reveals and hover**, or per section under **More options → Animation**.
 - **Reveal as it scrolls in**: Wipe, Circle, Diamond, Diagonal, Split, Opens from a line, Curtain, Blinds, Shutters, Tiles, CMYK print pass, Soft spotlight, Zoom out of a frame, Blur. Choose the direction, length and cover colour.
 - **Shape (mask kept on the picture)**: Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob.
 - **When the pointer is over it**: Slow zoom, 3D tilt, Light follows the pointer, Black and white to colour, Lift with a glow.
 
 ### Colour filters on pictures
-- **Design → Global style → Image filter**: a colour or gradient over every picture, its strength, dark shade on heroes, brightness and film grain.
+- **Design → Pictures → Image filter**: a colour or gradient over every picture, its strength, dark shade on heroes, brightness and film grain.
 - Override per Library item (**Colour overlay**), per carousel or per slide, or per linked item picture (**Colour filter over the picture**).
 
 ### Background effects (animated, behind a section)
-- Global: **Design → Global style → Every section → Background effect**. One section: **More options → Background effect**.
+- Global: **Design → Spacing and layout → Background effect**. One section: **More options → Background effect**.
 - 26 effects, for example Contour lines, Orbits, Spotlight grid, Liquid colour, CMYK stripes, Waves, Halftone, Aurora, Ink in water, Print registration marks, Starfield, Ripples, Floating shapes. The picker plays each one.
 - Settings: colours (one, two, or Dorma CMYK), strength, speed, amount, size, direction, where it gathers, reacts to the mouse, and a veil so text stays readable.
 - They only run while the section is on screen.
 
 ### Modals (pop-ups)
-- **Design → Global style → Every modal**, or **Design → Animation → Modals**: opening and closing for all modals.
+- **Design → Spacing and layout → Pop-ups**, or **Design → Motion → Modals**: opening and closing for all modals.
 - One modal: **Blocks, flows and modals → Modals → Animation**.
 - **Opening**: Scan line, Fade, Scale up, Slide up, Circle from the click, Grow from the click, Wipe, Curtain, Unfold, Diagonal, Flip down, Drop and bounce, Blur, Colour bars, CMYK print pass.
 - **Closing**: Match the opening, or Fade, Shrink, Slide down, Circle into the click, and more.
 - Look: width, panel colour and strength, blur and page brightness behind, corner marks, scan lines. Modals also have their own **timing**.
 
 ### Menu
-- **Design → Global style → Header** and **Menu**.
+- **Design → Header and menu** and **Menu**.
 - Header link style (Underline, Line above, Dot, Pill, Brackets, Glow) and hover (Brighten, Line grows, Lift, Glow).
 - Full-screen menu **Opening** (Fade, Slide in, Drop, Circle from the button, Curtain, Wipe down, CMYK print pass), how **links arrive** (Rise, Fade, Slide, Grow, Blur, All at once), an animated background, logo and a line at the bottom.
 - Tip: preview with a narrow window, or set the menu button to show on every screen.
@@ -811,10 +819,10 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - **Design → Site and titles → Loader**: Reveal, Draw (needs an SVG logo) or Pulse; exit by wipe or fade; minimum time on screen.
 
 ### Light and dark mode
-- **Design → Global style → Light and dark mode**: what visitors start in (their device, dark or light), show the sun and moon switch, and the light mode colours. Heroes and carousels stay dark.
+- **Design → Colours → Light and dark mode**: what visitors start in (their device, dark or light), show the sun and moon switch, and the light mode colours. Heroes and carousels stay dark.
 
 ### Overall feel
-- **Design → Animation → Overall speed** speeds up or slows down everything; **Easing** sets the character (sharp, smooth, gentle, overshoot, springy). **Mouse parallax on heroes** adds depth.
+- **Design → Motion → Overall speed** speeds up or slows down everything; **Easing** sets the character (sharp, smooth, gentle, overshoot, springy). **Mouse parallax on heroes** adds depth.
 
 ---
 

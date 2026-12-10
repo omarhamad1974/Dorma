@@ -42,8 +42,8 @@ describe('changeList', () => {
 });
 
 describe('search', () => {
-  const idx = searchIndex(base(), [['theme', 'Colours and type'], ['pages', 'Pages']], [['design', 'Design', 'x', ['theme']], ['content', 'Content', 'x', ['pages']]]);
-  it('finds tabs by everyday words', () => { expect(searchFind(idx, 'font')[0].go).toEqual({ panel: 'theme' }); });
+  const idx = searchIndex(base(), [['theme', 'Colours'], ['pages', 'Pages']], [['design', 'Design', 'x', ['theme']], ['content', 'Content', 'x', ['pages']]]);
+  it('finds tabs by everyday words', () => { expect(searchFind(idx, 'palette')[0].go).toEqual({ panel: 'theme' }); });
   it('finds sections by their text in either language', () => {
     expect(searchFind(idx, 'services')[0].go).toEqual({ panel: 'pages', sel: 'home', section: 's2' });
     expect(searchFind(idx, 'خدمات')[0].label).toBe('Services');

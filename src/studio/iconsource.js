@@ -46,16 +46,16 @@ export function iconSource(cfg, at = {}) {
   if (service) add('service', 'This service (Content → Services)', service.color);
   if (own) add('own', flowItem ? 'This flow button' : 'This item', own[keys[1]]);
   if (item && sec) add('secItems', 'Item icons in this section', sec.itemIconColor);
-  if (item) add('globalItems', 'Item icons on every list (Global style)', G.itemIconColor);
+  if (item) add('globalItems', 'Item icons on every list (Design → Icons)', G.itemIconColor);
   if (flowItem) {
     const f = at.flow, fc = f && isObj(f.custom) && f.custom.colors ? f.colors || {} : null;
     if (fc) add('flow', 'This flow\'s own colours (Flows)', fc.icon);
-    add('flows', 'Icons on every flow (Global style → Every flow)', T.flow && T.flow.icon);
+    add('flows', 'Only icons on flow buttons (Design → Icons)', T.flow && T.flow.icon);
   }
   if (!item && !flowItem && sec) add('sec', 'This section\'s title icon', sec.headIconColor);
   else if (sec) add('sec', 'Icons in this section', sec.headIconColor);
-  if (!item && !flowItem) add('globalTitles', 'Icons by titles (Global style)', G.iconColor);
-  add('global', 'Every icon (Global style → Text and icons)', T.iconColor);
+  if (!item && !flowItem) add('globalTitles', 'Only icons by titles (Design → Icons)', G.iconColor);
+  add('global', 'Every icon (Design → Icons)', T.iconColor);
   add('accent', 'Accent colour', T.accent);
   const win = layers.find((l) => l.value); if (win) win.active = true;
   return { kind: service ? 'service' : flowItem ? 'flow' : item ? 'item' : 'section', service, page, obj, iconKey: keys[0], colorKey: keys[1], layers };

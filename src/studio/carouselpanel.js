@@ -116,7 +116,7 @@ function panelCarousel(body){
         choice(C,"endLayout","End slide template",LAYOUTS,{onChange:refresh}),
         choice(C,"pictures","Pictures on the slides",PICTURE_USE,{onChange:()=>{ drawLeft(); refresh(); }}),
         choice(C,"numbers","Step numbers",NUMBERS,{onChange:refresh}),
-        choice(C,"style","Colours",STYLE_LIST,{onChange:()=>{ drawLeft(); refresh(); },hint:C.style==="site"?"From Design › Colours and type.":""}),
+        choice(C,"style","Colours",STYLE_LIST,{onChange:()=>{ drawLeft(); refresh(); },hint:C.style==="site"?"From Design › Colours.":""}),
         C.style==="custom"?h("div",{class:"field wide"},colourRow(C.custom,refresh)):null,
         choice(C,"logo","Logo",logoOptions(D),{onChange:refresh}),
         choice(C,"logoSpot","Logo spot",LOGO_SPOTS,{onChange:refresh}),

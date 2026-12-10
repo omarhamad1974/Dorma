@@ -332,7 +332,7 @@ export function mountPageEdit(root, api) {
       wrap.append(fieldsFor(D.theme, [['iconColor', 'color', 'Every icon on the site', { optional: true, placeholder: 'Accent', globalLabel: 'Use the accent colour', fallback: () => D.theme.accent, theme: true }]], () => { touch({ theme: true }); redraw(); }));
       drawList();
       wrap.append(h('details', { class: 'pe-ic-from' }, h('summary', {}, 'Where this colour comes from'),
-        h('p', { class: 'pe-tip', text: 'The first one that is set shows; the ones under it are covered. Light mode has its own icon colour (Global style → Light and dark mode).' }), list));
+        h('p', { class: 'pe-tip', text: 'The first one that is set shows; the ones under it are covered. Light mode has its own icon colour (Design → Icons).' }), list));
     };
     draw();
     return wrap;

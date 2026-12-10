@@ -103,7 +103,7 @@ describe('mediaUsage (unused filter in the image pickers)', () => {
     const u = mediaUsage(c);
     expect(u.get('u-sec')[0]).toMatch(/^Page: /);
     expect(u.get('u-sec').length).toBe(1);
-    expect(u.get('u-menu')).toEqual(['Colours and type › Menu › Logo']);
+    expect(u.get('u-menu')).toEqual(['Design › Menu › Logo']);
     expect(u.get('u-text')[0]).toMatch(/^Blog: .*\(in the text\)$/);
     expect(u.has('u-free')).toBe(false);
   });

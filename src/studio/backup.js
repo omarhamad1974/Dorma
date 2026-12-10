@@ -84,7 +84,7 @@ function compareConfigs(a, b) {
     A.forEach((_, id) => { if (!B.has(id)) removed++; });
     if (added || removed || changed) out.push({ area: name, added, removed, changed });
   });
-  [["site", "Site and titles"], ["theme", "Colours and type"], ["motion", "Animation"], ["loader", "Loader"], ["menu", "Menu"]].forEach(([k, name]) => {
+  [["site", "Site and titles"], ["theme", "Colours"], ["motion", "Animation"], ["loader", "Loader"], ["menu", "Menu"]].forEach(([k, name]) => {
     if (JSON.stringify((a || {})[k]) !== JSON.stringify((b || {})[k])) out.push({ area: name, added: 0, removed: 0, changed: 1 });
   });
   return out;

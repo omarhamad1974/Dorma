@@ -331,7 +331,7 @@ export function mountVoice(root, api) {
   function helpBox() {
     const rows = [
       ['Dictate', 'Click in any text box and press its mic (or Alt+M). Say “comma”, “full stop”, “new line”. Arabic boxes listen in Arabic: «فاصلة»، «نقطة»، «سطر جديد».'],
-      ['Move around', '“Open the About page” · “Go to Colours and type” · “Open outline” · «افتح صفحة من نحن»'],
+      ['Move around', '“Open the About page” · “Go to Colours” · “Open outline” · «افتح صفحة من نحن»'],
       ['Undo and more', '“Undo” · “Redo” · “Preview draft” · “Live preview” · “Publish” · «تراجع» · «انشر»'],
       ['Change things (AI)', '“Change the title to Print that sells” · “Turn off autoplay” · “Hide the third section” · “Translate the intro into Arabic” · «غيّر العنوان إلى…»'],
       ['Safety', 'You see every change before it happens: say “yes” or “no”, or tap. Publish always asks. Undo and Site care → Backups bring things back.'],
