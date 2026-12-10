@@ -315,7 +315,7 @@ const swatchTitle=s=>[s.name||"My colour",s.note,s.hex].filter(Boolean).join(" �
 /** Under a colour box: the saved colour in use, with its description ("Dorma blue · buttons and links"). */
 function drawNamed(el,hex){ el.textContent=""; const v=String(hex||"").toLowerCase(); if (!hexOk(v)) return;
   const s=((Store.draft&&Store.draft.theme.swatches)||[]).find(x=>String(x.hex||"").toLowerCase()===v&&(x.name||x.note)); if (!s) return;
-  el.append(h("i",{style:"background:"+v}),h("b",{text:s.name||"My colour"}),s.note?h("span",{text:" · "+s.note}):null); }
+  el.append(h("i",{style:"background:"+v}),h("b",{text:s.name||"My colour"})); if (s.note) el.append(h("span",{text:" · "+s.note})); }
 function F(obj,key,kind,label,opts={},onChange=()=>{}){
   if (Admin.wordsOnly&&!opts.lang&&!WORD_KEYS.has(key)&&!MEDIA_KINDS.has(kind)) return h("div",{class:"field",hidden:true});
   if (!opts.lang && bilingual(obj,key,kind)) return biField(obj,key,kind,label,opts,onChange);

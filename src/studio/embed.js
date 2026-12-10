@@ -143,11 +143,15 @@ const INNER = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,img,video,canvas,pic
 export function pickTarget(t) {
   if (!t || !t.closest) return null;
   const fi = t.closest('.fi'); if (fi) return fi;
+  const ic = t.closest(ICON_SEL); if (ic) return ic; // an icon: its colour opens (Edit on page)
   const btn = t.closest('button,a,.btn'), inner = t.closest(INNER);
   if (inner && btn && btn.contains(inner) && inner !== btn) return inner; // a whole card that is a link: the heading or picture tapped, not the card
   return btn || inner || t.closest('[id^="sec-"]');
 }
 const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+/** Icons by rows, cards and titles, and the row or card around one. */
+const ICON_SEL = '.sv-ic,.sv-gic,.hi-ic,.mq-ic,.bt-ic,.tb-ic,.bk-ic,.ft-mark';
+const ICON_ROW = '.sv-row,.sv-cardmain,.sv-gh,.sv-chip,.sv-name,.dv-row,.dv-t,.ft-item,.acc-btn,.card,.cat-card,.mq-it,.bt-tile,li,article,button,a';
 /** Where the tapped element is in the settings: page, section, modal or flow, and what kind of part it is. */
 export function describePick(el, pageId) {
   const out = { page: pageId || '', sec: '', modal: '', flow: '', item: -1, part: 'section', text: '', mid: '' };
@@ -156,6 +160,14 @@ export function describePick(el, pageId) {
   const sec = el.closest('[id^="sec-"]'); if (sec) out.sec = sec.id.slice(4);
   const fi = el.closest('.fi'), flow = el.closest('[data-flow]');
   if (fi && flow) { out.flow = flow.dataset.flow; out.item = [...flow.querySelectorAll('.fi')].indexOf(fi); out.part = 'flow'; out.text = clean(fi.textContent); return out; }
+  /* an icon (by a row, card, title or service): the words of the row it sits in find the item */
+  const ic = el.closest(ICON_SEL);
+  if (ic) {
+    out.part = 'icon';
+    const row = ic.closest(ICON_ROW) || ic.parentElement;
+    out.text = clean(row ? row.textContent : '');
+    return out;
+  }
   const tag = el.tagName ? el.tagName.toLowerCase() : '';
   if (/^(img|video|picture|figure|canvas)$/.test(tag) || el.matches('[data-media],[data-mid],.media,.ph')) {
     out.part = 'image';

@@ -43,7 +43,7 @@ function itemLookFields(s,G,carousel,upd){
   return out;
 }
 /* Service lists and item titles: title size, text size, colours and icon place (site side: itemlook.js itemTextLook, extras.js itemTextVars). */
-const LIST_TYPES=new Set(["division","features","accordion","grid","catalog","chapters"]);
+const LIST_TYPES=new Set(["division","features","accordion","grid","catalog","chapters","services"]);
 const ITEM_POS=[["before","Before the title"],["after","After the title"],["above","Above the title"],["below","Below the title"]];
 /** Field specs for a section or modal (each empty value follows Global style). */
 function itemTextFields(G){

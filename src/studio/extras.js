@@ -176,7 +176,7 @@ function placeBlocks(cfg,sec,el){
 /* ---------- service lists and item titles ----------
    Title size, text size and the colour of item titles and icons (Global style → Service lists and item titles, or the
    section's own). Only what is set is applied, through CSS variables on the section (styles.css: .it-look). */
-const LIST_TYPES=new Set(["division","features","accordion","grid","catalog","chapters"]);
+const LIST_TYPES=new Set(["division","features","accordion","grid","catalog","chapters","services"]);
 function itemTextVars(el,L){
   const v=(k,val)=>{ if (val!=null&&val!=="") el.style.setProperty(k,String(val)); else el.style.removeProperty(k); };
   v("--it-ts",L.title); v("--it-xs",L.text); v("--it-tc",L.titleColor); v("--it-ic",L.iconColor);

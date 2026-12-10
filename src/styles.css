@@ -1857,9 +1857,10 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
    extras.js itemTextVars adds .it-ts/.it-xs/.it-tc/.it-ic/.it-above with --it-ts, --it-xs, --it-tc, --it-ic only for what is set. */
 .it-ts .dv-t b{font-size:calc(clamp(1.05rem,1.6vw,1.3rem) * var(--it-ts))}
 .it-ts .ft-item h3{font-size:calc(clamp(1.02rem,1.4vw,1.2rem) * var(--it-ts))}
+.it-ts .sv-t b{font-size:calc(clamp(1rem,1.5vw,1.2rem) * var(--it-ts))}
 .it-ts :is(.acc-btn,.card,.cat-card) .h3,.m-services.it-ts .h3{font-size:calc(clamp(1.1rem,1.8vw,1.45rem) * var(--it-ts))}
-.it-xs :is(.dv-t small,.ft-item p,.acc-panel p,.card p,.cat-card p),.m-services.it-xs p{font-size:calc(.92rem * var(--it-xs))}
-.it-tc :is(.dv-t b,.ft-item h3,.acc-btn .h3,.card .h3,.cat-card .h3,.chapter .h2),.m-services.it-tc .h3{color:var(--it-tc)}
+.it-xs :is(.dv-t small,.sv-t small,.ft-item p,.acc-panel p,.card p,.cat-card p),.m-services.it-xs p{font-size:calc(.92rem * var(--it-xs))}
+.it-tc :is(.dv-t b,.sv-t b,.ft-item h3,.acc-btn .h3,.card .h3,.cat-card .h3,.chapter .h2),.m-services.it-tc .h3{color:var(--it-tc)}
 .it-ic .hi-ic{color:var(--hi-c,var(--it-ic))}
 .it-ic .ft-mark{color:var(--it-ic)}
 .it-above .ft-item{flex-direction:column;gap:10px}
