@@ -69,3 +69,29 @@ describe('mockup settings', () => {
     expect(kindOf('nope')[0]).toBe('other');
   });
 });
+
+import { designBox, quadInverse, snapTo, gifSettings, gifPlan } from '../src/studio/mockup.js';
+describe('mockup placement and GIF', () => {
+  it('reverses the perspective map', () => {
+    const p = quadPoint(Q, 0.3, 0.7), uv = quadInverse(Q, p[0], p[1])!;
+    expect(uv[0]).toBeCloseTo(0.3, 6); expect(uv[1]).toBeCloseTo(0.7, 6);
+  });
+  it('places, moves, sizes and turns the design', () => {
+    const b = designBox(100, 50, 200, 200, { fit: 'fit', scale: 50, dx: 0.25, dy: 0, rot: 90 });
+    expect(b).toMatchObject({ cx: 150, cy: 100, w: 100, h: 50 }); expect(b.rot).toBeCloseTo(Math.PI / 2);
+  });
+  it('old "fill" photos keep their full size', () => {
+    expect(normalizePhoto({ media: 'm', fit: 'fill', scale: 80 })!.scale).toBe(100);
+    expect(normalizePhoto({ media: 'm', fit: 'fill', scale: 80, v: 2 })!.scale).toBe(80);
+  });
+  it('snaps near a target only', () => {
+    expect(snapTo(0.01, [0], 0.02)).toEqual([0, 0]); expect(snapTo(0.05, [0], 0.02)).toEqual([0.05, null]);
+  });
+  it('plans GIF frames that loop smoothly', () => {
+    const g = gifSettings({ kind: 'zoom', seconds: 2, fps: 10, zoom: 1.2 }), f = gifPlan(g);
+    expect(f).toHaveLength(20); expect(f[0].zoom).toBe(1); expect(Math.max(...f.map(x => x.zoom))).toBeCloseTo(1.2);
+    const c = gifPlan(gifSettings({ kind: 'cycle', fps: 10, hold: 1 }), 3);
+    expect(c).toHaveLength(30); expect(c[29].design).toBe(2); expect(c[0].design).toBe(0);
+    expect(gifSettings({ fps: 99, designs: ['a', 3] })).toMatchObject({ fps: 20, designs: ['a'] });
+  });
+});

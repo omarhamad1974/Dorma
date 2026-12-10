@@ -191,6 +191,7 @@ const VIDEO_DEFAULTS = {
   outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("",""), image:"", showLogo:true,
     cta:T("",""), contact:{ phone:"", whatsapp:"", web:"" } },   // end card: a button and contact lines (empty: not shown)
   music:"", volume:.8, musicStart:0, fadeOut:true,
+  record:"",                                // how it is made: "" = the studio default, "live" = recorded in real time, "smooth" = frame by frame
   from:null,                                // the slider or flow it was made from: {key, kind, label{en,ar}, text, timing}
   stepsTitle:T("",""),                      // the heading over the list for "Steps light up one by one"
   ad:AD_DEFAULTS                            // ad words: button, offer badge and end date, before/after labels, count (adtemplates.js)
@@ -211,6 +212,7 @@ function normalizeVideo(v){
     showText:v.showText!==false, auto:v.auto!==false, perSlide:clamp(v.perSlide,LIMITS.slideMin,LIMITS.slideMax,D.perSlide), length:clamp(v.length,LIMITS.min,LIMITS.max,D.length),
     outro:{ ...D.outro, ...(isObj(v.outro)?v.outro:{}) },
     music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.volume), musicStart:clamp(v.musicStart,0,3600,0), fadeOut:v.fadeOut!==false,
+    record:oneOf(v.record,RECORD_MODES,""),
     from:isObj(v.from)&&typeof v.from.key==="string"?{ key:v.from.key, kind:String(v.from.kind||""), label:tx(v.from.label), text:oneOf(v.from.text,STORY_TEXT,"lede"), timing:v.from.timing!==false }:null,
     stepsTitle:tx(v.stepsTitle), ad:normalizeAd(v.ad)
   };
@@ -218,6 +220,24 @@ function normalizeVideo(v){
   o.outro={ on:o.outro.on!==false, seconds:clamp(o.outro.seconds,LIMITS.outroMin,LIMITS.outroMax,D.outro.seconds), title:tx(o.outro.title), line:tx(o.outro.line), image:typeof o.outro.image==="string"?o.outro.image:"", showLogo:o.outro.showLogo!==false,
     cta:tx(o.outro.cta), contact:{ phone:str(oc.phone), whatsapp:str(oc.whatsapp), web:str(oc.web) } };
   return o;
+}
+/** "How to make the video": [key, label, hint]. "" follows the studio default (Live recording unless changed). */
+const RECORD_MODES = [
+  ["","Studio default",""],
+  ["live","Live recording","Plays through once in real time while it records. Fast, but a slow computer or a hidden tab can drop frames."],
+  ["smooth","Smooth (frame by frame)","Draws every frame one by one, so no frame is ever dropped. Takes longer than the video itself when slides have video clips."]
+];
+/** The mode a video is made with: its own choice, else the studio default. Smooth needs a browser that can encode video
+    frame by frame (smoothOk); without it Live recording is used. */
+function recordModeFor(v,studioDefault,smoothOk=true){
+  const want=(v&&v.record==="smooth")||(v&&v.record==="live")?v.record:(studioDefault==="smooth"?"smooth":"live");
+  return want==="smooth"&&smoothOk?"smooth":"live";
+}
+/** The times (seconds) of every frame of a frame-by-frame video: 0, 1/fps, … up to just before the end. */
+function frameTimes(total,fps=30){
+  const n=Math.max(1,Math.ceil((+total||0)*fps-1e-6)), out=new Array(n);
+  for (let i=0;i<n;i++) out[i]=i/fps;
+  return out;
 }
 /** A new slide from a source: its title and text in both languages, its picture. */
 function slideFrom(src){ return { key:src.key, title:{...src.title}, text:{...src.text}, showText:true, image:"", seconds:"" }; }
@@ -351,12 +371,13 @@ function applyTemplate(P,t){
 const MAKER_DEFAULTS = { video:VIDEO_DEFAULTS, post:POST_DEFAULTS, archive:[], templates:[], categories:{ video:"social-media", image:"social-media", music:"music" } };
 function normalizeMaker(m){
   m=isObj(m)?m:{};
+  const recordMode=m.recordMode==="smooth"?"smooth":"live";   // the studio default for "How to make the video"
   const cats={...MAKER_DEFAULTS.categories,...(isObj(m.categories)?m.categories:{})};
   return { video:normalizeVideo(m.video), post:normalizePost(m.post), archive:(Array.isArray(m.archive)?m.archive:[]).filter(a=>isObj(a)&&typeof a.id==="string"),
     templates:(Array.isArray(m.templates)?m.templates:[]).map(normalizeTemplate).filter(Boolean), categories:cats,
     adTemplates:(Array.isArray(m.adTemplates)?m.adTemplates:[]).map(normalizeAdTemplate).filter(Boolean),   // own ad video templates
     carousel:isObj(m.carousel)?m.carousel:{},   // Carousel posts (carousel.js normalizes it)
-    vt:isObj(m.vt)?m.vt:{} };                   // Social › Video templates: the videos made there (videotemplates.js normalizes it)   // Carousel posts (carousel.js normalizes it)
+    vt:isObj(m.vt)?m.vt:{}, recordMode };                   // Social › Video templates: the videos made there (videotemplates.js normalizes it)   // Carousel posts (carousel.js normalizes it)
 }
 let seq=0;
 /** One finished video or picture in the archive. The settings are kept so it can be opened again and changed. */
@@ -375,5 +396,5 @@ function makerFileName(parts){
 
 export { PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
   VIDEO_SIZES, LAYOUTS, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, CMYK, LIMITS, isLight, styleColors,
-  makerSources, VIDEO_DEFAULTS, normalizeVideo, slideFrom, videoTimeline, partAt, videoBitrate, VIDEO_TYPES, pickVideoType, musicLevel,
+  makerSources, VIDEO_DEFAULTS, normalizeVideo, slideFrom, videoTimeline, partAt, videoBitrate, VIDEO_TYPES, pickVideoType, musicLevel, RECORD_MODES, recordModeFor, frameTimes,
   NETS, POST_DEFAULTS, normalizePost, MAKER_DEFAULTS, normalizeMaker, archiveItem, makerFileName };

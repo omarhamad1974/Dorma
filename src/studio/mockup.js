@@ -44,16 +44,22 @@ export const PHOTO_DEFAULTS = {
   shade: 0.35,      // solid: how much of the photo's light goes back on top
   opacity: 0.95,
   fit: "fit",
-  scale: 80,        // fit: how much of the area the design covers, %
+  scale: 80,        // design size, %: of the area's inside (fit) or of the cover size (fill)
+  dx: 0, dy: 0,     // design moved from the centre, as parts of the area's width and height (-1 … 1)
+  rot: 0,           // design turned, degrees (-180 … 180)
   hidden: false
 };
+/** Animated GIF of a mockup: a slow zoom, a shine across the print, or a different design every step. */
+export const MOCK_GIF_KINDS = [["zoom", "Slow zoom in"], ["shine", "Shine across the print"], ["cycle", "A different design every step"]];
+export const GIF_DEFAULTS = { kind: "zoom", seconds: 3, fps: 12, size: 600, zoom: 1.15, designs: [], hold: 1.2 };
 export const MOCK_DEFAULTS = {
   design: "logo", picture: "", logo: "auto",
   photos: [],       // { id, media, name {en,ar}, ...PHOTO_DEFAULTS }
   maxSide: 2400,    // the saved picture's longer side, px
   format: "jpeg", quality: 0.9,
   place: "mockups", category: "",
-  suffix: { en: "mockup", ar: "نموذج" }
+  suffix: { en: "mockup", ar: "نموذج" },
+  gif: GIF_DEFAULTS
 };
 
 const isObj = v => v && typeof v === "object" && !Array.isArray(v);
@@ -74,8 +80,10 @@ export function normalizePhoto(p) {
     corners: cs,
     bend: clamp(p.bend, -1, 1, D.bend), wrap: clamp(p.wrap, 0, 1, D.wrap),
     look: oneOf(p.look, MOCK_LOOKS, D.look), shade: clamp(p.shade, 0, 1, D.shade), opacity: clamp(p.opacity, 0.1, 1, D.opacity),
-    fit: oneOf(p.fit, MOCK_FITS, D.fit), scale: clamp(p.scale, 10, 100, D.scale),
-    hidden: p.hidden === true
+    fit: oneOf(p.fit, MOCK_FITS, D.fit),
+    scale: p.fit === "fill" && p.v !== 2 ? 100 : clamp(p.scale, 10, 300, D.scale),   // before v2, "fill" ignored the size
+    dx: clamp(p.dx, -1, 1, 0), dy: clamp(p.dy, -1, 1, 0), rot: clamp(p.rot, -180, 180, 0),
+    hidden: p.hidden === true, v: 2
   };
 }
 /** The site's mockup settings with every gap filled (older saves have none). */
@@ -93,8 +101,29 @@ export function mockupSettings(cfg) {
     quality: clamp(s.quality, 0.5, 1, D.quality),
     place: oneOf(s.place, MOCK_PLACES, D.place),
     category: typeof s.category === "string" ? s.category : "",
-    suffix: { en: typeof suf.en === "string" ? suf.en : D.suffix.en, ar: typeof suf.ar === "string" ? suf.ar : D.suffix.ar }
+    suffix: { en: typeof suf.en === "string" ? suf.en : D.suffix.en, ar: typeof suf.ar === "string" ? suf.ar : D.suffix.ar },
+    gif: gifSettings(s.gif)
   };
+}
+/** The GIF settings with every gap filled. */
+export function gifSettings(g) {
+  const o = isObj(g) ? g : {}, D = GIF_DEFAULTS;
+  return { kind: oneOf(o.kind, MOCK_GIF_KINDS, D.kind), seconds: clamp(o.seconds, 1, 8, D.seconds), fps: Math.round(clamp(o.fps, 5, 20, D.fps)),
+    size: Math.round(clamp(o.size, 240, 1080, D.size)), zoom: clamp(o.zoom, 1, 1.6, D.zoom), hold: clamp(o.hold, 0.3, 4, D.hold),
+    designs: Array.isArray(o.designs) ? o.designs.filter(x => typeof x === "string" && x).slice(0, 12) : [] };
+}
+/** The frames of a GIF: for each, the time (0–1), the zoom, the shine's place (-1 = none) and which design.
+    "cycle" shows each design for g.hold seconds; the others last g.seconds. */
+export function gifPlan(g, nDesigns = 1) {
+  const cyc = g.kind === "cycle", n = Math.max(1, nDesigns);
+  const secs = cyc ? g.hold * n : g.seconds, count = Math.max(2, Math.min(200, Math.round(secs * g.fps)));
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const t = i / count, ease = 0.5 - 0.5 * Math.cos(Math.PI * 2 * t);   // there and back, so the loop has no jump
+    out.push({ t, zoom: g.kind === "zoom" ? 1 + (g.zoom - 1) * ease : 1, shine: g.kind === "shine" ? -0.3 + 1.6 * t : -1,
+      design: cyc ? Math.min(n - 1, Math.floor(t * n)) : 0, delay: Math.round(1000 / g.fps) });
+  }
+  return out;
 }
 /** A new product photo for a Library picture, with a first guess of the kind from its name. */
 export function newPhoto(mediaId, label = "") {
@@ -136,6 +165,26 @@ export function placeDesign(dw, dh, aw, ah, fit, scale = 1) {
   const k = fit === "fill" ? Math.max(aw / dw, ah / dh) : Math.min(aw / dw, ah / dh) * Math.max(0.05, Math.min(1, scale));
   const w = dw * k, h = dh * k;
   return { x: (aw - w) / 2, y: (ah - h) / 2, w, h };
+}
+
+/** The design inside the flat print area tw×th: centre, size and turn (radians), from the photo's fit, size, move and turn. */
+export function designBox(dw, dh, tw, th, p) {
+  const base = placeDesign(dw, dh, tw, th, p.fit, 1), k = (p.scale || 100) / 100;
+  return { cx: tw / 2 + (p.dx || 0) * tw, cy: th / 2 + (p.dy || 0) * th, w: base.w * k, h: base.h * k, rot: (p.rot || 0) * Math.PI / 180 };
+}
+/** The (u, v) of a photo point inside the four corners (the reverse of quadPoint). Null if the shape is folded. */
+export function quadInverse(q, x, y) {
+  const H = homography(q); if (!H) return null;
+  const [a, b, c, d, e, f, g, h] = H;
+  // inverse of [[a b c][d e f][g h 1]]
+  const A = e - f * h, B = c * h - b, C = b * f - c * e, D = f * g - d, E = a - c * g, F = c * d - a * f, G = d * h - e * g, Hh = b * g - a * h, I = a * e - b * d;
+  const w = G * x + Hh * y + I; if (Math.abs(w) < 1e-12) return null;
+  return [(A * x + B * y + C) / w, (D * x + E * y + F) / w];
+}
+/** Pulls a value onto a target when close (for the snap guides). Returns [value, snapped target or null]. */
+export function snapTo(v, targets, tol) {
+  for (const t of targets) if (Math.abs(v - t) <= tol) return [t, t];
+  return [v, null];
 }
 
 /** A point inside a four-corner shape [tl, tr, br, bl] at (u, v), both 0–1, with perspective (a projective map). */
