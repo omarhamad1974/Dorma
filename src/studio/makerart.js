@@ -566,10 +566,10 @@ function videosOf(R){
   const set=new Set(); (R.cards||[]).forEach(c=>{ if (isVideoEl(c.img)) set.add(c.img); if (isVideoEl(c.after)) set.add(c.after); });
   if (R.outro&&isVideoEl(R.outro.img)) set.add(R.outro.img); return [...set];
 }
-/** Keeps each clip in step with the timeline. Clips on screen at time t play from the start of their slide (looping if the slide is longer);
-    the others wait paused at their first frame. playing=false (scrubbing, paused) only seeks. redraw: called when a seek finishes. */
-function syncVideos(R,t,playing,redraw){
-  const all=videosOf(R); if (!all.length) return;
+/** Where each clip should be at time t: Map(element → { target, on }). Clips on screen play from the start of their slide
+    (from their start time, looping if the slide is longer); the others (on:false) wait at their first frame. */
+function clipTargets(R,t){
+  const all=videosOf(R), res=new Map(); if (!all.length) return res;
   const { part, prev, local }=partAt(R.tl,t), want=new Map();
   const add=(pt,at)=>{ if (!pt) return; const c=pt.type==="slide"?R.cards[pt.index]:null;
     const els=pt.type==="slide"?(c?[c.img,c.after]:[]):pt.type==="outro"&&R.outro?[R.outro.img]:[];
@@ -577,11 +577,17 @@ function syncVideos(R,t,playing,redraw){
   add(part,local); if (prev&&local<1) add(prev,prev.dur);
   all.forEach(el=>{
     const dur=el.duration>0&&isFinite(el.duration)?el.duration:0;
-    const park=parkAt(R,el,dur);
-    if (!want.has(el)){ if (!el.paused) el.pause(); if (Math.abs(el.currentTime-park)>.06){ try { el.currentTime=park; } catch { /* not seekable yet */ } } return; }
-    /* a clip with a start time plays from there and loops back to it when the slide is longer than what is left */
+    if (!want.has(el)){ res.set(el,{ target:parkAt(R,el,dur), on:false, dur }); return; }
     const { at, from }=want.get(el), st=dur?Math.min(Math.max(0,from),Math.max(0,dur-.3)):0, span=dur?Math.max(.3,dur-st):0;
-    const target=dur?Math.max(0.05,st+at%span):0.05;
+    res.set(el,{ target:dur?Math.max(0.05,st+at%span):0.05, on:true, dur });
+  });
+  return res;
+}
+/** Keeps each clip in step with the timeline while playing or recording live. playing=false (scrubbing, paused) only seeks.
+    redraw: called when a seek finishes. */
+function syncVideos(R,t,playing,redraw){
+  clipTargets(R,t).forEach(({ target, on, dur },el)=>{
+    if (!on){ if (!el.paused) el.pause(); if (Math.abs(el.currentTime-target)>.06){ try { el.currentTime=target; } catch { /* not seekable yet */ } } return; }
     let diff=Math.abs(el.currentTime-target); if (dur) diff=Math.min(diff,dur-diff);
     if (playing){
       if (el.paused){ try { el.currentTime=target; } catch { /* not seekable yet */ } const p=el.play(); if (p&&p.catch) p.catch(()=>{}); }
@@ -591,6 +597,18 @@ function syncVideos(R,t,playing,redraw){
       if (diff>.03){ if (redraw) el.addEventListener("seeked",redraw,{once:true}); try { el.currentTime=target; } catch { /* not seekable yet */ } }
     }
   });
+}
+/** Frame by frame: puts every clip on exactly the frame for time t and waits until each has got there. */
+async function seekClipsExact(R,t){
+  const waits=[];
+  clipTargets(R,t).forEach(({ target },el)=>{
+    if (!el.paused) el.pause();
+    if (Math.abs(el.currentTime-target)<.0005&&!el.seeking) return;
+    waits.push(new Promise(res=>{ let done=false; const fin=()=>{ if (done) return; done=true; clearTimeout(to); el.removeEventListener("seeked",fin); res(); };
+      const to=setTimeout(fin,4000); el.addEventListener("seeked",fin);
+      try { el.currentTime=target; } catch { fin(); } }));
+  });
+  if (waits.length) await Promise.all(waits);
 }
 /** Where a clip waits before its slide: its slide's start time (the first slide that shows it). */
 function parkAt(R,el,dur){ const c=(R.cards||[]).find(x=>x&&x.img===el), st=c?+c.clipStart||0:0; return dur&&st>0?Math.min(st,Math.max(0,dur-.3)):0.05; }
@@ -671,8 +689,31 @@ function player(canvas,R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, on
   draw();
   return { play, pause, seek, playing:()=>on, time:()=>t, destroy(){ pause(); if (ac) ac.close().catch(()=>{}); } };
 }
-/** Records the video in real time. Returns { blob, type, ext }. onProgress(seconds). signal.aborted stops it. */
-async function recordVideo(R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, type, bitrate, onProgress=()=>{}, signal={aborted:false} }){
+/** True when this browser can make a smooth (frame by frame) video: it has a video encoder (WebCodecs). */
+const smoothOk = () => typeof window!=="undefined" && typeof window.VideoEncoder==="function" && typeof window.VideoFrame==="function"
+  && typeof (window.OfflineAudioContext||window.webkitOfflineAudioContext)==="function";
+/** Makes the video. mode "smooth" draws it frame by frame (smoothvideo.js, loaded only then); if that can't run here or fails,
+    it is recorded live instead and onNote(message) says so. mode "live" (default) records it in real time with MediaRecorder.
+    Returns { blob, type, ext, mode } or null when stopped. onProgress(seconds). signal.aborted stops it. */
+async function recordVideo(R,opts){
+  const { mode="live", onNote=()=>{}, signal={aborted:false} }=opts;
+  if (mode==="smooth"){
+    try {
+      const { renderSmooth }=await import('./smoothvideo');
+      const r=await renderSmooth(R,{ ...opts, drawAt:async(g,t)=>{ await seekClipsExact(R,t); drawFrame(g,R,t); } });
+      stopVideos(R);
+      return r?{ ...r, mode:"smooth" }:null;
+    } catch(e){
+      stopVideos(R); if (signal.aborted) return null;
+      onNote("Smooth didn't work in this browser ("+(e&&e.message||"unknown problem")+"), so it is recording live instead.");
+      if (!opts.type) throw e;
+    }
+  }
+  const r=await recordLive(R,opts);
+  return r?{ ...r, mode:"live" }:null;
+}
+/** Records the video in real time. Returns { blob, type, ext }. */
+async function recordLive(R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, type, bitrate, onProgress=()=>{}, signal={aborted:false} }){
   const c=document.createElement("canvas"); c.width=R.w; c.height=R.h; const g=c.getContext("2d");
   syncVideos(R,0,false); await new Promise(r=>setTimeout(r,150));   // clips parked on their first frame before the first picture is drawn
   drawFrame(g,R,0);
@@ -714,4 +755,4 @@ async function loadAudio(url){
 function canvasBlob(c,type="image/jpeg",q=.92){ return new Promise(res=>c.toBlob(b=>res(b),type,q)); }
 
 export { E, wrapLines, fitText, fillBg, cover, drawOverlay, stripes, words, drawLogo, drawCard, drawIntro, drawOutro, drawFrame, DONE,
-  drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, canvasBlob, svgRatio };
+  drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, smoothOk, loadAudio, canvasBlob, svgRatio };
