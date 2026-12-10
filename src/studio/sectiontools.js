@@ -14,6 +14,8 @@ import { copyLook, pasteLook, lookSummary, bulkHide, bulkDuplicate, bulkRemove, 
 import { addBlock } from './blocks';
 import { canon } from './navmodel';
 import { canBeBlock } from './blockpanel';
+import { openLook, resetSections } from './sitestylepanel';
+import { lookStatus } from './sitestyle';
 
 const CLIP_KEY = 'dorma.lookClip';
 export function readClip(kind = 'section') {
@@ -33,6 +35,7 @@ export function sectionMenuItems(s, list, redraw) {
     { label: 'Paste look on every section here', disabled: !clip, hint: 'Every section on this page or modal (not linked blocks or carousels)', run: () => {
       const c = readClip(); let n = 0; list.forEach((x) => { if (x.type !== 'block' && x.type !== 'heroCarousel' && pasteLook(x, c)) n++; });
       touch(); redraw(); toast(n ? 'Look pasted on ' + n + (n === 1 ? ' section' : ' sections') + '. Undo puts it back.' : 'They all have that look already.'); } },
+    { label: lookStatus(Store.draft, { kind: 'section', sec: s }).custom ? 'Custom look: make it the site default or reset…' : 'Look: follows the site style…', disabled: linked, hint: linked ? 'A linked block takes its look from the block (Blocks tab)' : 'See its own look settings, make them the site default, or reset it to the site style', run: () => openLook({ kind: 'section', sec: s }, { onChange: redraw }) },
     'line',
     { label: 'Earlier versions…', hint: 'Put this section back as it was earlier, or as it is on the published site', run: () => openVersions(s, redraw) },
   ];
@@ -95,6 +98,7 @@ export function bulkBar(list, sel, { host = '', redraw, done }) {
     btn('To the bottom', () => go(() => bulkGather(list, sel, 'bottom'), 'Moved to the bottom, in their order.')),
     targets.length ? mv : null,
     clip ? btn('Paste look', () => go(() => picked.filter((s) => s.type !== 'block' && s.type !== 'heroCarousel' && pasteLook(s, clip)).length, (k) => 'Look pasted on ' + k + '.'), { title: 'From “' + clip.from + '”: ' + lookSummary(clip) }) : null,
+    btn('Reset to site style', (e) => confirmInline(e.currentTarget, 'Reset ' + n + (n === 1 ? ' section' : ' sections') + ' to the site style?\nTheir own colours, sizes, icons and effects go. Words and pictures stay. Undo brings them back.', () => { if (resetSections(picked)) redraw(); }, 'Reset'), { title: 'The picked sections drop their own look and follow Design again (words and pictures stay)' }),
     btn('Save as blocks', () => go(() => picked.filter(canBeBlock).map((s) => addBlock(D, { section: s, name: secTitle(s) })).filter(Boolean).length, (k) => k ? k + ' saved as blocks (the sections stay here). Find them in the ＋ gallery under My saved blocks.' : 'These can’t be blocks (carousels and linked blocks).'), { icon: IC.blocks }),
     btn('Remove', (e) => confirmInline(e.currentTarget, 'Remove ' + n + (n === 1 ? ' section' : ' sections') + '? Undo brings them back.', () => go(() => bulkRemove(list, sel), (g) => { g.forEach((s) => sel.delete(s.id)); return g.length + ' removed. Undo brings them back.'; })), { danger: true }),
     h('button', { type: 'button', class: 'btn sm primary', text: 'Done', onclick: done }));
