@@ -72,6 +72,8 @@ import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from '.
 import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
 import { sectionMenuItems, bulkBar, pageLookButtons, undoTools } from './sectiontools';
+import { lookBadge, openLook, customPlacesCard } from './sitestylepanel';
+import { lookStatus } from './sitestyle';
 import { mountPageEdit } from './pageedit';
 import { pageWideCard } from './pagewide';
 import { richBar, markKeys } from './richedit';
@@ -1050,6 +1052,7 @@ function panelStyle(body){
       go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, modals, corners, background effect"),
       go("headerMenu","Header and menu","Header colours and the menu"),go("motion","Motion","Every animation and timing"))),
     card("Preview",pv.el),
+    (()=>{ const wrap=h("div",{}), draw=()=>{ wrap.textContent=""; wrap.append(customPlacesCard(draw)); }; draw(); return card("Site style or custom",h("p",{class:"adm-intro",style:"margin:0",text:"Pages, pop-ups and sections show a Site style or Custom badge in the studio. Here is every place that uses its own look."}),wrap); })(),
     card("Saved styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion). Applying one never changes items set to Custom."}),list,saveRow));
 }
 
@@ -1457,6 +1460,8 @@ const goStyle=text=>h("div",{class:"go-style"},h("p",{class:"adm-intro",style:"m
 /** The Design tab a "Use global" switch points to, from the words of its "what". */
 const gocTab=w=>/flow button col/.test(w)?"buttons":/animation/.test(w)?"motion":/modal|section look/.test(w)?"layout":/header/.test(w)?"headerMenu":/text/.test(w)?"text":/slide|carousel/.test(w)?"theme":"style";
 /** "Use global" / "Custom" switch. The flag lives in holder.custom[key], or in holder[key][flag] when flag is given. */
+/** A line with the Site style / Custom badge and a Look button (pages and modals). */
+function lookLine(t,hint){ return h("div",{class:"ls-line"},lookBadge(t,{onChange:()=>openPanel(Admin.panel)}),h("button",{class:"btn sm",type:"button",text:"Make site default or reset…",onclick:()=>openLook(t,{onChange:()=>openPanel(Admin.panel)})}),h("span",{class:"hint",text:hint})); }
 function globalOrCustom(holder,key,{what="settings",flag=null,body,onChange=()=>{}}){
   const get=()=>flag?!!(holder[key]&&holder[key][flag]):!!(holder.custom&&holder.custom[key]);
   const put=v=>{ if (flag){ if (!holder[key]||typeof holder[key]!=="object") holder[key]={}; holder[key][flag]=v; } else { if (!holder.custom||typeof holder.custom!=="object") holder.custom={}; holder.custom[key]=v; } };
@@ -1641,7 +1646,7 @@ function panelModals(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Type 1 shows one image or video with a caption. Type 2 shows a gallery of three. Type 3 adds a flow whose items reveal detail text. Type 4 lists services, each with a short brief and a link to its page. Type 5 is made only of sections. Every type can also hold sections and blocks below its own content (＋ adds them), and every type has a More button. Open a modal from any flow item, card or button with the action \"Open modal\", where you can also make a new one."}),
     h("div",{class:"imp-links"},newModalMenu(D,m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made. Attach it to any button: action Open modal."); },{label:"＋ New modal from blocks or a type…"}),importLink("modals","Import modals from a file")));
-  masterDetail(body,{items:()=>D.modals,selKey:"modals",label:m=>m.name||m.title,kind:m=>"Type "+m.type+(m.type!==5&&(m.sections||[]).length?" + "+m.sections.length+" sections":""),addLabel:"New modal",
+  masterDetail(body,{items:()=>D.modals,selKey:"modals",label:m=>m.name||m.title,kind:m=>"Type "+m.type+(m.type!==5&&(m.sections||[]).length?" + "+m.sections.length+" sections":"")+(lookStatus(D,{kind:"modal",modal:m}).custom?" · custom look":""),addLabel:"New modal",
     onAdd:()=>makeModal(D,1),
     detail:(m,redrawList)=>{
       const mediaBoxEl=h("div");
@@ -1666,7 +1671,7 @@ function panelModals(body){
         card(h("span",{class:"grow"},m.type===5?"Sections inside this modal · ＋ to add anywhere, drag or Move to reorder":"Sections below the "+(["","picture","gallery","flow","services"][m.type]||"content")+" · ＋ to add blocks, drag or Move to reorder"),
           h("p",{class:"adm-intro",style:"margin:0",text:m.type===5?"Any page section or saved block can go in a modal. Give a section a label (More options) and any button can open this modal straight at it.":"Optional. Any page section or saved block can follow this modal's own content: a form, questions, logos, a call to action. Give one a label (More options) and a button can open the modal straight at it."}),
           ...(sx=>[sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))),
-        card("Look",globalOrCustom(m,"look",{flag:"custom",what:"global modal look (Design → Spacing and layout → Pop-ups)",body:lookFields})),
+        card("Look",lookLine({kind:"modal",modal:m},"Site style when this pop-up and its sections follow Design."),globalOrCustom(m,"look",{flag:"custom",what:"global modal look (Design → Spacing and layout → Pop-ups)",body:lookFields})),
         card("Animation",h("p",{class:"adm-intro",style:"margin:0",text:"How this modal opens and closes. Global follows Design → Motion → Pop-ups."}),modalAnimEditor(m.anim=m.anim&&typeof m.anim==="object"?m.anim:{open:"",close:""})),
         card("More button",h("div",{class:"fields"},F(m,"more","button","More button"))),
         h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete modal",onclick:e=>confirmInline(e.currentTarget,"Delete this modal?",()=>{ D.modals.splice(D.modals.indexOf(m),1); touch(); openPanel("modals"); })}))
@@ -1814,7 +1819,7 @@ function panelAdCarousels(body){
 function panelPages(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview draft shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
-  masterDetail(body,{items:()=>D.pages,selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":""); },addLabel:"New page",
+  masterDetail(body,{items:()=>D.pages,selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":"")+(lookStatus(D,{kind:"page",page:p}).custom?" · custom look":""); },addLabel:"New page",
     onAdd:()=>makePage(D,"blank"),
     detail:(p,redrawList)=>{
       const slug=h("input",{type:"text",value:p.id,id:uid("f")}), slugHint=h("span",{class:"hint",text:"Used in the address after #. Lowercase letters, numbers and hyphens."});
@@ -1829,9 +1834,9 @@ function panelPages(body){
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
       const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
       return [
-        card(h("span",{class:"grow"},"Page"),pageLookButtons(p,()=>openPanel("pages")),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
+        card(h("span",{class:"grow"},"Page"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
         pageWideCard("page",p,()=>openPanel("pages")),
-        card("Text and icons on this page",globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
+        card("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
         card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
         p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Brand and languages first."}):
@@ -2529,6 +2534,9 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
         onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});
       c.dataset.sec=s.id;
+      /* Site style or Custom: a badge on the bar; it updates as the section's settings change */
+      if (s.type!=="block"){ const hd0=c.querySelector(".sub-head"), bd=lookBadge({kind:"section",sec:s},{onChange:()=>{ const open=!c.classList.contains("closed"); drawSecs(); if (open){ const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); } }}); bd.classList.add("ls-sec");
+        if (hd0) hd0.insertBefore(bd,hd0.querySelector(".vis-pill")||null); const rs=()=>setTimeout(()=>bd._sync(),0); c.addEventListener("change",rs); c.addEventListener("click",rs); }
       /* Move menu (up, down, top, bottom, another page or modal) and arrow keys on the handle */
       const hd=c.querySelector(".sub-head"), rm=hd&&hd.querySelector(".x:last-of-type");
       if (hd) hd.insertBefore(moveButton({list,index:()=>idx(s),here:host,onMoved:(t,info)=>moved(s,t,info),extra:()=>sectionMenuItems(s,list,drawSecs)}),rm||null);

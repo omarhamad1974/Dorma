@@ -29,6 +29,7 @@ import { designSettings, sectionDesigns, flowDesigns, modalDesigns, restyle, res
 import { replaceInPlace } from './history';
 import { askConfirm } from './confirmdlg';
 import { iconSource, colourAllServices } from './iconsource';
+import { lookBadge, openLook } from './sitestylepanel';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -369,6 +370,14 @@ export function mountPageEdit(root, api) {
     if (focus) hit = slots.find((s) => !s.media && s.obj === focus) || slots.find((s) => !s.media && (s.owners || []).some((o) => o.item === focus)) || hit; // a card or row just added
     const parts = loc.kind === 'modal' ? null : partsBar(d, loc, hit, sec, focus);
     const designs = designsBox(loc);
+    /* Site style or Custom for what was tapped: the section (or pop-up), and a tapped item's own icon look */
+    const again = () => { dirty = true; const nl = locatePick(Store.draft, last) || loc; render(last, nl); };
+    const lookRow = (t, what) => h('div', { class: 'ls-line pe-look' }, h('span', { class: 'pe-k', text: what }), lookBadge(t, { onChange: again }),
+      h('button', { type: 'button', class: 'btn sm', text: 'Make site default or reset…', onclick: () => openLook(t, { onChange: again }) }));
+    const looks = [];
+    if (loc.kind === 'section' && loc.edit && loc.edit.type !== 'block') looks.push(lookRow({ kind: 'section', sec: loc.edit }, loc.linked ? 'Block look' : 'Section look'));
+    if (loc.kind === 'modal') looks.push(lookRow({ kind: 'modal', modal: loc.modal }, 'Pop-up look'));
+    if (d.part === 'icon' && loc.kind === 'section' && hit && hit.owners && hit.owners.length) { const it = hit.owners[hit.owners.length - 1].item; if (it && typeof it === 'object') looks.push(lookRow({ kind: 'item', sec: loc.edit, item: it }, 'This item\'s look')); }
 
     const main = h('div', { class: 'pe-main' });
     if (d.part === 'icon' && loc.kind === 'section') {
@@ -383,7 +392,7 @@ export function mountPageEdit(root, api) {
     const head = h('div', { class: 'pe-head' },
       h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: title }), h('small', { text: where })),
       h('button', { type: 'button', class: 'pe-x', title: 'Close (Esc). Stops Edit on page', 'aria-label': 'Close', html: X, onclick: () => close() }));
-    const body = h('div', { class: 'pe-body' }, d.part === 'icon' ? null : designs, note, main, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
+    const body = h('div', { class: 'pe-body' }, ...looks, d.part === 'icon' ? null : designs, note, main, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
       h('p', { class: 'pe-tip', text: phone() ? 'Tap something else in the preview to change it.' : 'Tap something else in the preview to change it. The preview updates as you type.' }));
 
     const foot = h('div', { class: 'pe-foot' });
