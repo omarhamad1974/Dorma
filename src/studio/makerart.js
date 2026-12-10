@@ -573,12 +573,15 @@ function syncVideos(R,t,playing,redraw){
   const { part, prev, local }=partAt(R.tl,t), want=new Map();
   const add=(pt,at)=>{ if (!pt) return; const c=pt.type==="slide"?R.cards[pt.index]:null;
     const els=pt.type==="slide"?(c?[c.img,c.after]:[]):pt.type==="outro"&&R.outro?[R.outro.img]:[];
-    els.forEach(e=>{ if (isVideoEl(e)&&!want.has(e)) want.set(e,at); }); };
+    els.forEach(e=>{ if (isVideoEl(e)&&!want.has(e)) want.set(e,{ at, from:c&&e===c.img?+c.clipStart||0:0 }); }); };
   add(part,local); if (prev&&local<1) add(prev,prev.dur);
   all.forEach(el=>{
     const dur=el.duration>0&&isFinite(el.duration)?el.duration:0;
-    if (!want.has(el)){ if (!el.paused) el.pause(); if (el.currentTime>.06){ try { el.currentTime=0.05; } catch { /* not seekable yet */ } } return; }
-    const at=want.get(el), target=dur?Math.max(0.05,at%dur):0.05;
+    const park=parkAt(R,el,dur);
+    if (!want.has(el)){ if (!el.paused) el.pause(); if (Math.abs(el.currentTime-park)>.06){ try { el.currentTime=park; } catch { /* not seekable yet */ } } return; }
+    /* a clip with a start time plays from there and loops back to it when the slide is longer than what is left */
+    const { at, from }=want.get(el), st=dur?Math.min(Math.max(0,from),Math.max(0,dur-.3)):0, span=dur?Math.max(.3,dur-st):0;
+    const target=dur?Math.max(0.05,st+at%span):0.05;
     let diff=Math.abs(el.currentTime-target); if (dur) diff=Math.min(diff,dur-diff);
     if (playing){
       if (el.paused){ try { el.currentTime=target; } catch { /* not seekable yet */ } const p=el.play(); if (p&&p.catch) p.catch(()=>{}); }
@@ -589,6 +592,8 @@ function syncVideos(R,t,playing,redraw){
     }
   });
 }
+/** Where a clip waits before its slide: its slide's start time (the first slide that shows it). */
+function parkAt(R,el,dur){ const c=(R.cards||[]).find(x=>x&&x.img===el), st=c?+c.clipStart||0:0; return dur&&st>0?Math.min(st,Math.max(0,dur-.3)):0.05; }
 const stopVideos = R => videosOf(R).forEach(el=>{ try { el.pause(); } catch { /* ignore */ } });
 const focusOf = (cfg,id) => { const m=id?mediaItem(cfg,id):null; return { fx:m&&m.fx!=null?+m.fx:.5, fy:m&&m.fy!=null?+m.fy:.5 }; };
 const svgRatio = svg => { const m=/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(svg||""); if (m&&+m[1]&&+m[2]) return +m[1]/+m[2];
