@@ -1,14 +1,16 @@
 /* ================= STUDIO WAYFINDING =================
    Helps the editor know where they are, above all on a phone:
-   - a "you are here" trail at the top (Start › Pages and content › Pages › Services › Section › Item); every step is tappable
+   - a "you are here" trail at the top (Quick mode › Pages and content › Pages › Services › Section › Item); every step is tappable
    - on phones, a bottom bar in thumb reach: Up one level (or Done), the save and publish status, and five tabs
      (Outline, Content, Design, Library, More) with the current area lit
    - one editor at a time on phones: opening an item hides everything around it until Done
-   - a Start screen with one big search over the whole studio, pinned places and recent places
+   - a Quick mode screen: one big search over the whole studio, Tap to edit, big tiles for daily jobs (quickmodel.js),
+     pinned and recent places, and every area under All settings
    - "What changed": the list of edits not live yet, each one tappable, with Publish
    - "Edit this" from the live preview: tap text, a picture or a button to open its editor
    Recent and pinned places and the phone settings are kept in this browser only. Pure logic is in navmodel.js. */
 import { changeList, searchIndex, searchFind, pushRecent, togglePin, isPinned, stillThere, goKey, CHANGE_WORD } from './navmodel';
+import { TILES, MAX_TILES, tilesFor, toggleTile, moveTile, tileCount } from './quickmodel';
 import './phonenav.css';
 
 function h(tag, attrs = {}, ...kids) {
@@ -23,7 +25,7 @@ function h(tag, attrs = {}, ...kids) {
 }
 const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } };
-const RECENT_KEY = 'dorma.recent', PIN_KEY = 'dorma.pins', PHONE_KEY = 'dorma.phoneNav';
+const RECENT_KEY = 'dorma.recent', PIN_KEY = 'dorma.pins', PHONE_KEY = 'dorma.phoneNav', TILES_KEY = 'dorma.quickTiles';
 export const PHONE_DEFAULT = { focus: true, start: true };
 export const phoneSettings = () => ({ ...PHONE_DEFAULT, ...(read(PHONE_KEY, {}) || {}) });
 
@@ -42,7 +44,20 @@ const I = {
   x: '<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',
   pick: '<svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>',
   publish: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
-  chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
+  chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  upload: '<svg viewBox="0 0 24 24"><path d="M12 16V4M6 9l6-6 6 6M5 20h14"/></svg>',
+  inbox: '<svg viewBox="0 0 24 24"><path d="M3 13l2.6-7.2A2 2 0 0 1 7.5 4.5h9a2 2 0 0 1 1.9 1.3L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg>',
+  clients: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
+  present: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8M12 16v5"/></svg>',
+  price: '<svg viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+  social: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8"/></svg>',
+  slides: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 7v10M21 7v10"/></svg>',
+  shop: '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+  news: '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+  lang: '<svg viewBox="0 0 24 24"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 4-3 7-6 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg>',
+  care: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9.4C1.4 8.1 3.6 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.6 0 5.8 3.6 4.5 7.1C19.5 16.4 12 21 12 21z"/></svg>',
+  tune: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'
 };
 /* The five places in the bottom bar. Anything else is under More. */
 const TABS = [['outline', 'Site map', I.outline], ['content', 'Pages', I.content], ['design', 'Design', I.design], ['media', 'Library', I.library], ['more', 'More', I.more]];
@@ -68,7 +83,7 @@ export function mountWayfinding(root, api) {
   /** The trail, outermost first: [{label, kind, act}] */
   function trail() {
     const b = body(), k = A.panel, G = groupOf(k), steps = [];
-    steps.push({ label: 'Start', kind: 'home', act: () => openStart() });
+    steps.push({ label: 'Quick mode', kind: 'home', act: () => openStart() });
     steps.push({ label: G[1], kind: 'group', act: () => openGroup(G) });
     steps.push({ label: panelLabel(k), kind: 'panel', act: () => { setFocus(null); scrollTo({ top: 0, behavior: 'smooth' }); } });
     if (!b) return steps;
@@ -97,18 +112,18 @@ export function mountWayfinding(root, api) {
 
   /* ---------- top: the trail ---------- */
   const crumbs = h('nav', { class: 'wf-crumbs', 'aria-label': 'You are here' });
-  const pinBtn = h('button', { class: 'wf-pin', type: 'button', html: I.star, onclick: () => { const p = place(); write(PIN_KEY, togglePin(read(PIN_KEY, []), p)); api.toast(isPinned(read(PIN_KEY, []), p.go) ? 'Pinned. Find it on the Start screen.' : 'Unpinned.'); drawCrumbs(); } });
+  const pinBtn = h('button', { class: 'wf-pin', type: 'button', html: I.star, onclick: () => { const p = place(); write(PIN_KEY, togglePin(read(PIN_KEY, []), p)); api.toast(isPinned(read(PIN_KEY, []), p.go) ? 'Pinned. Find it in Quick mode.' : 'Unpinned.'); drawCrumbs(); } });
   function drawCrumbs() {
     const steps = trail(); crumbs.textContent = '';
     const ol = h('ol', {});
     steps.forEach((s, i) => {
       const lastOne = i === steps.length - 1;
       ol.append(h('li', { class: 'k-' + s.kind },
-        h('button', { type: 'button', class: lastOne ? 'cur' : '', 'aria-current': lastOne ? 'location' : null, title: s.kind === 'home' ? 'Start: search, pinned and recent places' : 'Go to ' + s.label, html: s.kind === 'home' ? I.home + '<span class="sr">Start</span>' : '', onclick: s.act }, s.kind === 'home' ? null : s.label)));
+        h('button', { type: 'button', class: lastOne ? 'cur' : '', 'aria-current': lastOne ? 'location' : null, title: s.kind === 'home' ? 'Quick mode: search, daily jobs, pinned and recent places' : 'Go to ' + s.label, html: s.kind === 'home' ? I.home + '<span class="sr">Quick mode</span>' : '', onclick: s.act }, s.kind === 'home' ? null : s.label)));
     });
     const p = place(), on = isPinned(read(PIN_KEY, []), p.go);
     pinBtn.classList.toggle('on', on); pinBtn.setAttribute('aria-pressed', String(on));
-    pinBtn.title = on ? 'Unpin this place' : 'Pin this place to the Start screen'; pinBtn.setAttribute('aria-label', pinBtn.title);
+    pinBtn.title = on ? 'Unpin this place' : 'Pin this place to Quick mode'; pinBtn.setAttribute('aria-label', pinBtn.title);
     crumbs.append(ol, pinBtn);
     requestAnimationFrame(() => { ol.scrollLeft = ol.scrollWidth; });
     drawUp(steps);
@@ -134,7 +149,7 @@ export function mountWayfinding(root, api) {
     const parent = steps.length > 3 ? steps[steps.length - 2] : null;
     if (!parent) { upBtn.hidden = true; return; }
     upBtn.hidden = false; upBtn.className = 'wf-up';
-    upBtn.innerHTML = I.up + '<span><small>Up to</small>' + esc(parent.kind === 'home' ? 'Start' : parent.label) + '</span>';
+    upBtn.innerHTML = I.up + '<span><small>Up to</small>' + esc(parent.kind === 'home' ? 'Quick mode' : parent.label) + '</span>';
     upBtn.title = 'Up one level'; upBtn.onclick = () => upOne();
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -253,7 +268,7 @@ export function mountWayfinding(root, api) {
     lastEl = fieldBox; drawCrumbs();
   }
 
-  /* ---------- sheets: Start, More, an area's tabs, What changed ---------- */
+  /* ---------- sheets: Quick mode, More, an area's tabs, What changed ---------- */
   let sheet = null;
   function closeSheet() { if (sheet) { sheet.remove(); sheet = null; document.removeEventListener('keydown', onKey); } }
   const onKey = e => { if (e.key === 'Escape') closeSheet(); };
@@ -288,15 +303,53 @@ export function mountWayfinding(root, api) {
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(typing); run(); const f = results.querySelector('.wf-row'); if (f) f.click(); } });
     const sec = (title, icon, list, empty) => h('section', { class: 'wf-sec' }, h('h3', { html: icon + '<span>' + esc(title) + '</span>' }),
       list.length ? h('div', { class: 'wf-list' }, list.map(p => row(p.label, p.where, () => go(p.go)))) : h('p', { class: 'wf-none', text: empty }));
+    const allowed = k => api.panels.some(p => p[0] === k), badges = api.badges ? api.badges() : {};
+    const tile = t => { const n = tileCount(t, badges);
+      return h('button', { type: 'button', class: 'wf-tile', 'data-tile': t.id, onclick: () => { closeSheet(); setFocus(null); if (t.act && api[t.act]) api[t.act](); else go({ panel: t.panel }); } },
+        h('span', { class: 'wf-tile-i', html: I[t.icon] || I.chev }), h('b', { text: t.label }), n ? h('span', { class: 'adm-badge', 'aria-label': n + ' new', text: n > 99 ? '99+' : String(n) }) : null); };
+    const tapEdit = api.preview ? h('button', { type: 'button', class: 'wf-tapedit', onclick: () => { closeSheet(); api.preview(); } },
+      h('span', { class: 'wf-tile-i', html: I.pick }), h('span', { class: 'wf-row-t' }, h('b', { text: 'Tap to edit' }), h('small', { text: 'Open the site and tap what you want to change' })), h('span', { class: 'wf-row-i', html: I.chev })) : null;
+    const tiles = h('div', { class: 'wf-tiles' }, tilesFor(read(TILES_KEY, null), allowed).map(tile));
+    const waiting = api.store.draftDiffers() ? h('button', { type: 'button', class: 'wf-waiting', onclick: () => openChanges() },
+      h('i', {}), h('span', { text: changes.length ? changes.length + (changes.length === 1 ? ' change' : ' changes') + ' not live yet' : 'Changes not live yet' }), h('b', { text: 'See and publish' })) : null;
     const quick = h('div', { class: 'wf-quick' },
-      api.preview ? h('button', { class: 'btn', type: 'button', html: I.pick + 'Edit on page', title: 'Open the live preview and tap what you want to change', onclick: () => { closeSheet(); api.preview(); } }) : null,
+      h('button', { class: 'btn', type: 'button', html: I.tune + 'Choose my tiles', onclick: () => openTiles() }),
       h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
       h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }));
-    const areas = h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>All areas</span>' }), h('div', { class: 'wf-areas' },
+    const areas = h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>All settings</span>' }), h('div', { class: 'wf-areas' },
       api.groups.map(G => h('button', { type: 'button', 'data-g': G[0], class: 'wf-area' + (G[0] === groupOf(A.panel)[0] ? ' on' : ''), onclick: () => openGroup(G) }, h('b', { text: G[1] }), h('small', { text: G[3].map(panelLabel).join(' · ') })))));
-    home.append(quick, sec('Pinned', I.star, pins, 'Tap the star at the end of the top trail to pin a place you edit often.'), sec('Recent', I.clock, recent, 'Places you open will show here.'), areas);
-    openSheet('Start', [h('label', { class: 'wf-search-box', html: I.search }, input), results, home], 'is-start');
+    home.append(...[tapEdit, tiles, waiting,
+      pins.length ? sec('Pinned', I.star, pins, '') : null, recent.length ? sec('Recent', I.clock, recent.slice(0, 4), '') : null,
+      areas, quick].filter(Boolean));
+    openSheet('Quick mode', [h('label', { class: 'wf-search-box', html: I.search }, input), results, home], 'is-start');
     setTimeout(() => { if (!phoneMq().matches) input.focus(); }, 60);
+  }
+  /* Choose my tiles: tick up to MAX_TILES jobs for Quick mode and put them in order. Kept in this browser. */
+  function openTiles() {
+    const allowed = k => api.panels.some(p => p[0] === k);
+    const list = h('div', { class: 'wf-list wf-tile-pick' });
+    const draw = () => {
+      const mine = tilesFor(read(TILES_KEY, null), allowed).map(t => t.id); list.textContent = '';
+      const set = v => { write(TILES_KEY, v); draw(); };
+      const order = [...mine, ...TILES.filter(t => allowed(t.panel) && !mine.includes(t.id)).map(t => t.id)];
+      order.forEach(id => { const t = TILES.find(x => x.id === id), on = mine.includes(id), i = mine.indexOf(id);
+        const box = h('input', { type: 'checkbox', checked: on ? true : null, disabled: !on && mine.length >= MAX_TILES ? true : null, 'aria-label': 'Show ' + t.label });
+        box.addEventListener('change', () => set(toggleTile(mine, id)));
+        list.append(h('div', { class: 'wf-pick' + (on ? ' on' : '') },
+          h('label', {}, box, h('span', { class: 'wf-tile-i', html: I[t.icon] || I.chev }), h('b', { text: t.label })),
+          on ? h('span', { class: 'wf-pick-move' },
+            h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Move ' + t.label + ' earlier', disabled: i === 0 ? true : null, text: '↑', onclick: () => set(moveTile(mine, id, -1)) }),
+            h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Move ' + t.label + ' later', disabled: i === mine.length - 1 ? true : null, text: '↓', onclick: () => set(moveTile(mine, id, 1)) })) : null));
+      });
+    };
+    draw();
+    openSheet('Choose my tiles', [
+      h('p', { class: 'wf-note', text: 'Tick up to ' + MAX_TILES + ' jobs to show as big tiles in Quick mode, and put them in the order you like. Only this phone or computer remembers them.' }),
+      list,
+      h('div', { class: 'wf-quick' },
+        h('button', { class: 'btn primary', type: 'button', text: 'Done', onclick: () => openStart() }),
+        h('button', { class: 'btn', type: 'button', text: 'Back to the usual tiles', onclick: () => { try { localStorage.removeItem(TILES_KEY); } catch { /* storage blocked */ } draw(); } }))
+    ]);
   }
   function openGroup(G) {
     openSheet(G[1], [h('div', { class: 'wf-list' }, G[3].map(k => row(panelLabel(k), k === A.panel ? 'You are here' : '', () => { closeSheet(); setFocus(null); api.openPanel(k); }, I.chev, k === A.panel ? h('span', { class: 'wf-here' }) : null)))]);
@@ -311,14 +364,14 @@ export function mountWayfinding(root, api) {
       h('div', { class: 'wf-list' }, others.map(G => row(G[1], G[3].map(panelLabel).join(' · '), () => openGroup(G), I.chev, G[0] === 'inbox' && api.badges && api.badges().unread ? h('span', { class: 'adm-badge', text: String(api.badges().unread) }) : null))),
       h('section', { class: 'wf-sec' }, h('h3', { html: '<span>Make something new</span>' }), nm),
       h('div', { class: 'wf-quick' },
-        h('button', { class: 'btn', type: 'button', html: I.search + 'Start and search', onclick: () => openStart() }),
+        h('button', { class: 'btn', type: 'button', html: I.home + 'Quick mode and search', onclick: () => openStart() }),
         h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
         h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }),
         h('button', { class: 'btn', type: 'button', text: api.modeLabel(), onclick: () => { api.toggleMode(); closeSheet(); } }),
         api.signOut ? h('button', { class: 'btn', type: 'button', text: 'Sign out', onclick: () => { closeSheet(); api.signOut(); } }) : null),
       h('section', { class: 'wf-sec' }, h('h3', { html: '<span>On this phone</span>' }),
         toggle('focus', 'One editor at a time', 'Opening an item shows only that item, full screen, until you tap Done.'),
-        toggle('start', 'Open the Start screen first', 'When the studio opens on a phone, show search, pinned and recent places.'))
+        toggle('start', 'Open Quick mode first', 'When the studio opens on a phone, show search, your daily jobs, pinned and recent places.'))
     ]);
   }
   function openChanges() {
@@ -373,7 +426,7 @@ export function mountWayfinding(root, api) {
     /** After a save, publish or any edit (the top bar redraws). */
     statusChanged() { drawStatus(); countChanges(); drawTabs(); },
     go, goPick, openStart, openChanges,
-    /** The first time the studio opens on a phone: the Start screen, if wanted. */
+    /** The first time the studio opens on a phone: Quick mode, if wanted. */
     firstOpen() { if (opened) return; opened = true; let seen = false; try { seen = sessionStorage.getItem('dorma.startShown') === '1'; sessionStorage.setItem('dorma.startShown', '1'); } catch { /* storage blocked */ } if (!seen && phoneMq().matches && phoneSettings().start) openStart(); },
     stop() { closeSheet(); dock.remove(); crumbs.remove(); document.removeEventListener('studio:changes', onChangesAsked); }
   };
