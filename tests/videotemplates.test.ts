@@ -31,7 +31,7 @@ describe('video templates', () => {
     VT_TEMPLATES.forEach((t: Any) => {
       expect(has(VIDEO_LAYOUTS, t.set.layout)).toBe(true);
       expect(has(SLIDE_ANIMS, t.set.anim) && has(LOGO_ANIMS, t.set.logoAnim) && has(PIC_MOTIONS, t.set.motion) && has(TEXT_ANIMS, t.set.textAnim)).toBe(true);
-      expect(STYLES[t.set.style]).toBeTruthy();
+      expect((STYLES as Any)[t.set.style]).toBeTruthy();
       const words = [t.set.outro.title, t.set.outro.line, ...Object.values(t.ad)];
       words.forEach((w: Any) => { expect(w.en && w.ar).toBeTruthy(); expect(/\d/.test(w.en + w.ar)).toBe(false); });
     });
