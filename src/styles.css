@@ -1980,3 +1980,31 @@ html:not(.ar-follow) :is([dir=rtl],[dir=rtl] *) :is(.al-center,.al-end,.cta-al-c
 .adm .dz-svc-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm .dz-svc-row .field{grid-column:1/-1}
 .adm .dz-svc-row .field>label{display:none}
+/* Library type chips and thumbnail type badges (libkinds.js) */
+.type-chip{display:inline-flex;align-items:center;gap:6px}
+.type-chip .tc-ic:empty{display:none}
+.type-chip .tc-ic svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.type-chip.t-video .tc-ic svg{stroke:none}
+.type-chip b{font-family:var(--mono);font-weight:600;font-size:.7rem;padding:1px 6px;border-radius:10px;background:var(--faint);color:var(--fg)}
+.type-chip.on b{background:rgba(0,0,0,.25)}
+.media-pick-types{margin:2px 0}
+.media-pick-types[hidden]{display:none}
+.lib-card .thumb > .kind-badge,.media-pick button > .kind-badge{position:absolute;inset:auto auto 6px 6px;width:auto;height:auto;z-index:2;display:inline-flex;align-items:center;gap:4px;padding:3px 7px 3px 5px;border-radius:100px;background:rgba(5,6,10,.78);color:#fff;font:600 .62rem/1 var(--mono,monospace);letter-spacing:.04em;font-style:normal;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.media-pick button > .kind-badge{inset:4px auto auto 4px;padding:2px 6px 2px 4px;font-size:.56rem}
+.media-pick button:has(.pick-n) > .kind-badge{inset:4px auto auto 28px}
+.kind-badge .kb-ic{display:block;width:13px;height:13px;font-style:normal}
+.kind-badge svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kind-badge.k-video{background:#ed0677}
+.kind-badge.k-video svg{stroke:none}
+.kind-badge.k-audio{background:#1d6fe0}
+.kind-badge.k-pdf,.kind-badge.k-article{background:#ffcb08;color:#111}
+.kind-badge.k-scene{background:rgba(120,90,220,.9)}
+.kind-badge b[hidden]{display:none}
+.media-pick[data-size=s] .kind-badge b{display:none}
+@media (max-width:640px){
+  .lib-kinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-inline:-4px;padding:2px 4px 4px;width:100%}
+  .lib-kinds::-webkit-scrollbar{display:none}
+  .lib-kinds .type-chip{flex:0 0 auto;min-height:40px}
+}
+.lib-kinds.type-row,.lib-kinds:not(.media-pick-types){margin:4px 0 10px}
+.lib-card .thumb:has(> .kind-badge) .doc-thumb b,.media-pick button:has(> .kind-badge) .doc-thumb b{display:none}
