@@ -34,8 +34,8 @@ export function panelLangCheck(body) {
     const res = languageGaps(D, SECTION_TYPES, { hidden: LC.hidden });
     list.textContent = ''; chips.textContent = ''; sum.textContent = '';
     if (res.off) {
-      list.append(h('div', { class: 'miss-done' }, h('b', { text: 'Your site is in one language.' }), h('span', { text: ' Switch Site languages to "English and Arabic" under Design › Site and titles, and this list shows every text that still needs its other language.' }),
-        h('button', { class: 'btn sm', type: 'button', text: 'Open Site and titles', onclick: () => openPanel('site') })));
+      list.append(h('div', { class: 'miss-done' }, h('b', { text: 'Your site is in one language.' }), h('span', { text: ' Switch Site languages to "English and Arabic" under Design › Brand and languages, and this list shows every text that still needs its other language.' }),
+        h('button', { class: 'btn sm', type: 'button', text: 'Open Brand and languages', onclick: () => openPanel('site') })));
       return;
     }
     rowsNow = res.rows;

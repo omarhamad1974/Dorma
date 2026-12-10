@@ -210,7 +210,7 @@ function socialSources(cfg){
       title:emptyTx(both(sl0.title))?both(f.name):both(sl0.title), summary:both(sl0.lede||sl0.text,stripMd),
       points:slides.map(x=>x.title), slides, image:sl0.media||"", link:where?where.p.id:(cfg.site&&cfg.site.homePage)||"", draft:false, flowName:typeof f.name==="string"?f.name:inLang(f.name,"en") });
   });
-  /* Each source also carries its categories from the site's one list (Content → Categories): the page's or section's
+  /* Each source also carries its categories from the site's one list (Pages and content → Categories): the page's or section's
      category, or the post's, with its main category. Hashtag sets and rhythm days can name a category as their topic. */
   const cats=cfg.categories||[], parentOf=id=>{ const c=cats.find(x=>x&&x.id===id); return c&&c.parent||""; };
   const pageCat=p=>p&&(p.category||(cats.find(c=>c&&c.page===p.id)||{}).id)||"";

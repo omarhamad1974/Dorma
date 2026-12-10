@@ -1,6 +1,6 @@
 /* ================= STUDIO WAYFINDING =================
    Helps the editor know where they are, above all on a phone:
-   - a "you are here" trail at the top (Start › Content › Pages › Services › Section › Item); every step is tappable
+   - a "you are here" trail at the top (Start › Pages and content › Pages › Services › Section › Item); every step is tappable
    - on phones, a bottom bar in thumb reach: Up one level (or Done), the save and publish status, and five tabs
      (Outline, Content, Design, Library, More) with the current area lit
    - one editor at a time on phones: opening an item hides everything around it until Done
@@ -45,7 +45,7 @@ const I = {
   chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
 };
 /* The five places in the bottom bar. Anything else is under More. */
-const TABS = [['outline', 'Outline', I.outline], ['content', 'Content', I.content], ['design', 'Design', I.design], ['media', 'Library', I.library], ['more', 'More', I.more]];
+const TABS = [['outline', 'Site map', I.outline], ['content', 'Pages', I.content], ['design', 'Design', I.design], ['media', 'Library', I.library], ['more', 'More', I.more]];
 const MAIN_GROUPS = new Set(['outline', 'content', 'design', 'media']);
 const phoneMq = () => matchMedia('(max-width:900px)');
 

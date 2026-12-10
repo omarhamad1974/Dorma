@@ -6,7 +6,7 @@
    - "Fill the Arabic from the English": every filled English box of this page or modal is translated by the free
      Gemini "Write with AI" service (edge function ai-write, action translateBatch), a few boxes per request.
      Arabic that is already there is kept unless "Also replace Arabic that is already filled" is ticked. A safety
-     copy goes to Site care → Backups first, and Undo puts the page or modal back exactly as it was.
+     copy goes to Site care → Backups and versions first, and Undo puts the page or modal back exactly as it was.
    The plain helpers (which boxes, batches, checks) are in translate.js. */
 import { h, esc, clone } from './core';
 import { Store, callFunction, saveSnapshot } from './store';
@@ -51,8 +51,8 @@ function drawTranslate(box, what, host, redraw){
   const word = what === "page" ? "page" : "modal";
   box.textContent = "";
   box.append(h("b", { class: "pw-sub", text: "Arabic from the English" }));
-  if (!arabicOn()){ box.append(h("p", { class: "hint pw-hint", text: "The site is English only, so there is no Arabic side to fill. Turn on Arabic under Design → Site and titles → Languages first." })); return; }
-  if (!aiEnabled()){ box.append(h("p", { class: "hint pw-hint", text: "AI writing is switched off under Content → AI writing." })); return; }
+  if (!arabicOn()){ box.append(h("p", { class: "hint pw-hint", text: "The site is English only, so there is no Arabic side to fill. Turn on Arabic under Design → Brand and languages → Languages first." })); return; }
+  if (!aiEnabled()){ box.append(h("p", { class: "hint pw-hint", text: "AI writing is switched off under Writing help → AI writer." })); return; }
   const over = h("input", { type: "checkbox" });
   const { boxes, linked } = findBoxes(what, host, SECTION_TYPES);
   const count = () => planArabic(boxes, { overwrite: over.checked });
@@ -117,7 +117,7 @@ function results(box, { what, host, redraw, before, safe, all, kept, linked, use
   box.append(...[h("b", { class: "pw-sub", text: all.filled.length ? "Arabic filled" : "No Arabic was filled" }),
     h("p", { class: "pw-sum", text: summaryLine({ filled: all.filled.length, kept, failed: all.failed.length, linked }) + "." }),
     error ? h("p", { class: "hc-err", role: "alert", text: error }) : null,
-    h("p", { class: "hint pw-hint", text: [safe ? "A safety copy is in Site care → Backups." : "", used != null && limit ? "AI requests used today: " + used + " of " + limit + "." : "", "Read the Arabic before you publish."].filter(Boolean).join(" ") }),
+    h("p", { class: "hint pw-hint", text: [safe ? "A safety copy is in Site care → Backups and versions." : "", used != null && limit ? "AI requests used today: " + used + " of " + limit + "." : "", "Read the Arabic before you publish."].filter(Boolean).join(" ") }),
     h("div", { class: "pw-acts" }, all.filled.length ? undo : null, again)].filter(Boolean));
   if (all.check.length) box.append(h("details", { class: "pw-list", open: true }, h("summary", { text: "Check the numbers in " + all.check.length + (all.check.length === 1 ? " box" : " boxes") }),
     h("ul", {}, ...all.check.map(c => h("li", {}, h("span", { class: "pw-where", text: c.box.where + " › " + c.box.label }), h("span", { text: "The Arabic may be missing " + c.numbers.join(", ") + ". Fix it in that box." }))))));

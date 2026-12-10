@@ -74,7 +74,7 @@ export function copyRfq(r, id, today = new Date().toISOString().slice(0, 10)) {
   return normalizeRfq({ id, status: 'draft', client_id: n.client_id, assignee: n.assignee, data: { ...n.data, date: today, due: '' }, answer: {} });
 }
 
-/* ---------- the settings (site settings key "rfqKit", studio → Clients → Request settings) ---------- */
+/* ---------- the settings (site settings key "rfqKit", studio → Clients → Price request settings) ---------- */
 export const KIT_DEFAULTS = { prefix: 'RFQ-', currency: 'EGP', receiver: '', note: '', message: { en: '', ar: '' }, uploads: true, lang: 'both' };
 export function rfqKit(k) {
   const s = isObj(k) ? k : {}, m = isObj(s.message) ? s.message : {};

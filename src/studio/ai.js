@@ -3,7 +3,7 @@
    (English and Arabic side by side), or describes a Library picture for its alt text and SEO fields.
    Nothing changes until the editor presses "Use this", and then it saves like any other edit.
    Gemini is called by the Supabase edge function ai-write, which holds the key; the browser never sees it.
-   Content → AI writing holds the on/off switch, the model, the brand notes and the one-time setup steps. */
+   Writing help → AI writer holds the on/off switch, the model, the brand notes and the one-time setup steps. */
 import './ai.css';
 import './glossary.css';
 import { h, esc, clone, fmtDate } from './core';
@@ -80,7 +80,7 @@ const ACTIONS = [
 ];
 const touchAi=()=>scheduleSave();
 
-/* ---------- archive cache (Content → AI archive) ---------- */
+/* ---------- archive cache (Writing help → Saved AI texts) ---------- */
 const ARCH={ items:null, where:"local", loading:null };
 function loadArch(force=false){
   if (ARCH.items && !force) return Promise.resolve(ARCH.items);
@@ -89,7 +89,7 @@ function loadArch(force=false){
 }
 async function saveToArchive(entry){
   let it; try { it=await addArchive(entry); } catch { toast("Couldn't save to the archive. Check your connection and try again."); return null; } await loadArch(); ARCH.items=[it,...ARCH.items.filter(x=>x.id!==it.id)];
-  toast(ARCH.where==="db"?"Saved to the AI archive (Content → AI archive).":"Saved to the AI archive in this browser.");
+  toast(ARCH.where==="db"?"Saved to the AI archive (Writing help → Saved AI texts).":"Saved to the AI archive in this browser.");
   return it;
 }
 
@@ -127,7 +127,7 @@ function tuneBlock(st,langs,onChange){
     refBox.append(h("label",{class:"ai-ref"},c,h("span",{text:r.note?r.note+" · ":""}),h("small",{text:r.url}))); });
   const xr=h("input",{type:"url",value:st.extra||"",placeholder:"Add a link just for this time: https://…"}); xr.addEventListener("input",()=>{ st.extra=xr.value; sum(); });
   refBox.append(xr);
-  if (!(D.ai.refs||[]).length) refBox.append(h("small",{class:"ai-note",text:"Save websites you use often under Content → AI writing → Reference websites."}));
+  if (!(D.ai.refs||[]).length) refBox.append(h("small",{class:"ai-note",text:"Save websites you use often under Writing help → AI writer → Reference websites."}));
   grid.append(refBox);
   d.append(grid);
   function sum(){ const n=pickRefs([...st.refs].map(url=>({url,on:true})),st.extra).length; d.querySelector("summary span").textContent=tuneSummary(st.tune)+(n?" · "+n+" reference"+(n>1?"s":""):""); }
@@ -243,7 +243,7 @@ export function openAi(ctx){
         go.disabled=false; msg.className="ai-msg err"; msg.textContent=r.message||"Something went wrong. Try again."; return;
       }
       result={ ...(r.text||{}) }; info={ refs:r.refs||[], notes:r.notes||[], via:viaNote(r) };
-      /* Content → AI glossary: swap never-use words and other spellings of approved names; list what needs a look */
+      /* Writing help → Approved wording: swap never-use words and other spellings of approved names; list what needs a look */
       const raw={ ...result }, src=action==="translate"?{ [from]:String(ctx.get()[from]||"") }:{};
       const chk=checkGlossary(D.glossary, action==="translate"?Object.fromEntries(Object.entries(result).filter(([l])=>l!==from)):result, src);
       gl=chk.notes.length?{ notes:chk.notes, raw }:null; result={ ...result, ...chk.text };
@@ -293,7 +293,7 @@ function notReady(st,close){
   return box;
 }
 
-/* ================= Content → AI writing ================= */
+/* ================= Writing help → AI writer ================= */
 export function panelAI(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Write with AI adds a small AI button beside the text boxes in the studio. It drafts, improves, shortens and translates text in English and Arabic side by side, and describes Library pictures for their alt text and SEO fields. You always see the suggestion first and choose whether to use it. It uses Google's free Gemini service through your own Supabase project, so the key never appears on the site. When Gemini is busy, it can quietly ask Groq or OpenRouter instead (free plans, optional keys below)."}));
@@ -383,7 +383,7 @@ function refsEditor(){
   draw(); return box;
 }
 
-/* ================= Content → AI archive =================
+/* ================= Writing help → Saved AI texts =================
    Every AI text saved with "Save to archive": search it, edit it, copy it, use it in a box (AI window → From archive)
    or send it to the Social calendar as a drafted post. */
 export function panelArchive(body){

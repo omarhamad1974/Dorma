@@ -1,5 +1,5 @@
 /* ================= LANGUAGE CHECK (plain helpers) =================
-   Studio › Content › Language check, and the "Missing words" marks in the live preview.
+   Studio › Writing help › Missing translations, and the "Missing words" marks in the live preview.
    Finds every text a visitor can see that has its English but not its Arabic yet, or its Arabic but not its English:
    page titles, sections (and their items, slides and buttons), modals, flows, published blog posts and the site's
    own words (footer, bottom menu…). By default only shown parts count: hidden sections, items, slides and parts
@@ -129,7 +129,7 @@ export function languageGaps(cfg, types, { hidden: withHidden = false } = {}) {
       else if (v && typeof v === 'object' && !isTx(v)) own(v, where, go, Array.isArray(obj) ? [...path, 'Item ' + (+k + 1)] : [...path, pretty(k)]);
     });
   };
-  own(cfg.site, ['Site and titles'], { panel: 'site' });
+  own(cfg.site, ['Brand and languages'], { panel: 'site' });
   if (cfg.bottomBar && cfg.bottomBar.show) own(cfg.bottomBar, ['Phone bottom menu'], { panel: 'bottomBar' });
   return { rows, off: false };
 }

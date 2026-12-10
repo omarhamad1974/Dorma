@@ -10,6 +10,7 @@
 
 import { SECTION_TYPES } from './data';
 import { foldText, fuzzyFind } from './searchtext';
+import { OLD_NAMES } from './tabinfo';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const blank = x => x == null || (typeof x === "string" && !x.trim());
@@ -46,9 +47,9 @@ const secGo = (p, s) => s.type === "heroCarousel" ? { panel: "carousels", sel: s
 
 /* Settings that are one block each: which tab edits them. */
 const KEY_PANEL = {
-  site: ["site", "Site and titles"], theme: ["theme", "Design"], colorMode: ["theme", "Colours"], motion: ["motion", "Motion"],
-  loader: ["site", "Loader"], bottomBar: ["bottomBar", "Phone bottom menu"], icons: ["icons", "Icons"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
-  uploads: ["media", "Picture optimizing"], stock: ["stock", "Find photos settings"], mockups: ["mockups", "Product mockups"], ai: ["ai", "AI writing settings"], glossary: ["glossary", "AI glossary"],
+  site: ["site", "Brand and languages"], theme: ["theme", "Design"], colorMode: ["theme", "Colours"], motion: ["motion", "Motion"],
+  loader: ["logo", "Loading screen"], bottomBar: ["bottomBar", "Phone bottom menu"], icons: ["icons", "Icon library"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
+  uploads: ["media", "Picture optimizing"], stock: ["stock", "Free stock photos settings"], mockups: ["mockups", "Product mockups"], ai: ["ai", "AI writer settings"], glossary: ["glossary", "Approved wording"],
   proposalKit: ["proposals", "Proposal templates"], backups: ["backups", "Backup settings"], health: ["health", "Health check settings"],
   libIgnore: ["media", "Library"], catMoved: ["media", "Library"]
 };
@@ -122,7 +123,7 @@ function changeList(draft, live) {
 /* Words people use for things that live in a settings tab. */
 const PANEL_WORDS = {
   theme: "colour color colours colors palette dark light mode accent background text colours", logo: "logo brand mark svg",
-  site: "site title brand header footer menu navigation languages arabic english loader home page email quote", motion: "animation motion speed slide duration transition entrance timing",
+  site: "site title brand header footer languages arabic english home page breadcrumbs numbering", motion: "animation motion speed slide duration transition entrance timing",
   style: "global style styles saved styles look preview", text: "text fonts font type typography title titles heading headings sizes size arabic titles list items",
   iconLook: "icons icon colour color colours icon size service icons title icons أيقونات", buttons: "buttons button glow flow buttons flow colours",
   pictures: "pictures images photos filter overlay captions caption masks reveal hover brightness grain", layout: "spacing layout width padding sections background effect modals popups corners radius",
@@ -155,7 +156,7 @@ function textIn(o, depth = 0, out = []) {
 function searchIndex(D, panels = [], groups = []) {
   const out = [], push = (label, where, kind, go, words = "") => out.push({ label, where, kind, go, words: norm(label + " " + words) });
   const groupLabel = k => { const g = groups.find(x => x[3].includes(k)); return g ? g[1] : ""; };
-  panels.forEach(([k, l]) => push(l, groupLabel(k), "Tab", { panel: k }, PANEL_WORDS[k] || ""));
+  panels.forEach(([k, l]) => push(l, groupLabel(k), "Tab", { panel: k }, [PANEL_WORDS[k], OLD_NAMES[k]].filter(Boolean).join(" ")));
   (D && D.pages || []).forEach(p => {
     push(pageName(p), "Page · #" + p.id, "Page", { panel: "pages", sel: p.id }, p.id);
     (p.sections || []).forEach(s => push(secName(s), "Page " + pageName(p), typeName(s.type) ? "Section · " + typeName(s.type) : "Section", secGo(p, s), clip(textIn(s).join(" ")) + " " + (P(s.anchor) || "")));

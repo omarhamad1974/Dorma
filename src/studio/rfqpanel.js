@@ -367,7 +367,7 @@ export async function panelRfqSettings(body) {
     h('p', { class: 'hint', text: 'Built-in message: ' + rfqMessage({ link: rfqLink(siteUrl(), '…'), name: 'Ahmed', client: 'Acme', number: rfqNumber(12, K.prefix), lang: 'en' }).split('\n').filter(Boolean).slice(0, 2).join(' ') }),
     ));
   body.append(card('Who can do what', h('p', { class: 'adm-intro', style: 'margin:0' },
-    'Team → Roles → “Price requests”: View reads every request and answer, Edit writes and sends them. ',
+    'Team → Permissions → “Price requests”: View reads every request and answer, Edit writes and sends them. ',
     'A team member with the fixed role “Pricing only” signs in at #rfq and sees only the requests sent to them: no studio, no site draft, no other requests. ',
     'Anyone on the team can receive a request; the database lets each person open only their own.')));
 }

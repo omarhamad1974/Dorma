@@ -19,7 +19,7 @@ const STARTER = {
   version: 1,
   contentVersion: 3,   // bump with a migration in normalize() when the starter structure changes
   site: {
-    /* Content → Services: where each service's icon and colour show, and whether they replace icons set on items (servicelook.js) */
+    /* Pages and content → Services: where each service's icon and colour show, and whether they replace icons set on items (servicelook.js) */
     serviceLook: SERVICE_LOOK_DEFAULTS(),
     brand: "Dorma Advertising",
     homePage: "home",
@@ -28,7 +28,7 @@ const STARTER = {
     forms: { mode: "inbox", thanks: T2("Thank you. Your message has reached us and we'll get back to you soon.","شكراً لك. وصلتنا رسالتك وسنعود إليك قريباً.") }, // site forms: inbox (saved to Studio → Inbox) | email (visitor's email app)
     footer: T2("© 2026 Dorma Advertising · Agency | Print & Production","© 2026 دورما للإعلان · خدمات الوكالة | الطباعة والإنتاج"),
     showStudioLink: true,
-    crumbs: { ...CRUMB_DEFAULTS, homeLabel: T2("Home","الرئيسية") }, // Design → Site and titles → Breadcrumbs (crumbs.js)
+    crumbs: { ...CRUMB_DEFAULTS, homeLabel: T2("Home","الرئيسية") }, // Design → Brand and languages → Breadcrumbs (crumbs.js)
     languages: "both",
     defaultLang: "en",
     showNumbers: false,
@@ -36,11 +36,11 @@ const STARTER = {
     logo: "",
     logoHeight: 34,
     logos: JSON.parse(JSON.stringify(LOGO_DEFAULTS)),  // Design → Logo: versions (white, colour, silver, added SVGs) and where each is used
-    seo: { prerender: true, offline: true, siteUrl: "", description: "", image: "", pages: {} } // Site care → Search and sharing (seo.js)
+    seo: { prerender: true, offline: true, siteUrl: "", description: "", image: "", pages: {} } // Site care → Google and sharing (seo.js)
   },
-  /* Studio → Library → Find photos: free stock photo search (stock-search edge function). Rejected photos ("pexels:123") stay hidden. */
+  /* Studio → Library → Free stock photos: free stock photo search (stock-search edge function). Rejected photos ("pexels:123") stay hidden. */
   stock: { ai: true, orientation: "any", colour: "any", providers: { pexels: true, pixabay: true, unsplash: true }, rejected: [] },
-  /* Studio → Content → AI writing: the "Write with AI" buttons (Gemini through the ai-write edge function).
+  /* Studio → Writing help → AI writer: the "Write with AI" buttons (Gemini through the ai-write edge function).
      The notes are sent with every request so the AI writes in Dorma's voice and only uses real facts. */
   ai: {
     enabled: true,
@@ -67,10 +67,10 @@ const STARTER = {
     /* Voice control (voice.js): dictation mics and spoken commands; see voicemodel.js VOICE_DEFAULTS */
     voice: { enabled: true, commands: true, confirm: "changes", speak: false, arabic: "ar-AE", english: "en-US" },
   },
-  /* Studio → Content → AI glossary: approved wording every AI request follows (terms, never-use words, closing lines, tone).
+  /* Studio → Writing help → Approved wording: approved wording every AI request follows (terms, never-use words, closing lines, tone).
      Starts with the service names as the site writes them in English and Arabic (glossary.ts SEED_TERMS). */
   glossary: glossaryDefaults(),
-  /* Content → Proposals → Templates and signature: brief templates with [placeholders], default sender and company. */
+  /* Clients → Presentations → Templates and signature: brief templates with [placeholders], default sender and company. */
   proposalKit: kitDefaults(),
   loader: { enabled: true, mark: "image", image: "", bg: "theme", text: "DORMA", sub: "ADVERTISING", logo: "", style: "reveal", exit: "wipe", minTime: 1.2 },
   theme: {
@@ -94,7 +94,7 @@ const STARTER = {
     type: { titleSize: 1, titleFont: "", titleWeight: "", headingSize: 1, headingFont: "", headingWeight: 500, subFont: "", subSize: 1, bodySize: 1, labelFont: "", labelSize: 1, arabic: "IBM Plex Sans Arabic", hand: "Caveat", handAr: "Aref Ruqaa" },
     /* Every section unless a section is set to Custom (Pages → section → Look). */
     sections: { pad: 1, width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 } },
-    /* Every modal unless a modal is set to Custom (Blocks, flows and modals → Modals → Look). */
+    /* Every modal unless a modal is set to Custom (Building blocks → Pop-ups → Look). */
     modals: { width: 980, bg: "", bgAlpha: 0.88, corners: true, scan: true, blur: 4, dim: 0.3, titleSize: 1 },
     /* Light mode colours (the colours above are the dark mode). Empty heading/accent follow text/Dorma blue. */
     /* Header links and the full-screen menu (Design → Global style → Menu). */
@@ -161,15 +161,15 @@ const STARTER = {
   ],
   flows: FLOWS,
   modals: MODALS,
-  /* Blocks, flows and modals → Blocks: saved sections (photo grid, cards, questions…) placed on any page or modal. A page holds
+  /* Building blocks → Saved blocks: saved sections (photo grid, cards, questions…) placed on any page or modal. A page holds
      {type:"block",blockId} for a linked block (edited in one place) or a plain copy of the section. See blocks.js. */
   blocks: [],
   /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
   adCarousels: [],
-  /* Shop: one product catalogue for the whole site and its settings (Content → Shop, shop.js) */
+  /* Shop: one product catalogue for the whole site and its settings (Pages and content → Products, shop.js) */
   products: [],
   shop: SHOP_DEFAULTS(),
-  /* The site's one category list (Content → Categories): Library items, blog posts, products, pages, sections, carousels and
+  /* The site's one category list (Pages and content → Categories): Library items, blog posts, products, pages, sections, carousels and
      modals all use it. Each one can sit under a main category (parent) and name its service page (page). Each one matches
      a folder in public/library/ on GitHub. */
   categories: [
@@ -195,7 +195,7 @@ const STARTER = {
   /* Library categories removed in the studio: { oldId: id its things moved to, or "" }, so Check GitHub doesn't bring
      a removed category back from its folder and puts new files from that folder in the right place (libcats.js). */
   catMoved: {},
-  /* Studio › Site care › Backups: how many versions (publishes and snapshots) the database keeps; pinned ones are extra. */
+  /* Studio › Site care › Backups and versions: how many versions (publishes and snapshots) the database keeps; pinned ones are extra. */
   backups: { keep: 30 },
   /* Studio › Site care › Health check: problems the editor chose to ignore (by id), and the big-file warning size. */
   health: { ignore: [], bigFileKB: 1500 }
@@ -316,7 +316,7 @@ const ITEM_ICON=[["headIcon","icon","Icon by the title (optional)",{wide:true}],
   ["headIconSize","number","Icon size (1 = as tall as the title, up to 8; empty = section default)",{optional:true,min:.2,step:.1,placeholder:"Default"}],
   ["headIconPhone","number","Icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same"}],
   ["headIconColor","color","Icon colour",{optional:true,placeholder:"Section",globalLabel:"Use section"}],
-  ["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true,hint:"When this item opens a service, it shows the service's icon and colour from Content → Services. Switch this on to keep the icon set here instead."}]];
+  ["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true,hint:"When this item opens a service, it shows the service's icon and colour from Pages and content → Services. Switch this on to keep the icon set here instead."}]];
 /* A picture from the Library on a linked item (Division sections): beside the text, under it or behind the item. Empty settings follow the section, then Global style. */
 const ITEM_IMAGE=[["image","media","Picture (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],
   ["imagePos","select","Picture place",{options:[["","Section default"],...OPT.itemImagePos]}],
@@ -386,7 +386,7 @@ const SECTION_TYPES = {
   catalog: { label:"Catalog (items with filters and quote requests)", fields:[["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],["filters","strings","Filter names, one per line (1: item type, 2: package type, 3: price range)",{wide:true}],
     ["items","list","Catalog items",{ itemName:"catalog item", title:"title", hideable:true, fields:[["title","text","Title"],["text","area","Description",{wide:true}],["itemType","text","Item type"],["packageType","text","Package type"],["price","text","Price range"],["media","media","Image",{wide:true}],...ITEM_ICON,...ITEM_HIDE("Hide the type and price line")], blank:()=>({title:"New item",text:"",itemType:"",packageType:"",price:"",media:"m-nebula"}) }]] },
   blog: { label:"Blog posts", fields:[["title","text","Heading",{wide:true}],["category","category","Only this category",{allowAll:true}],["show","select","Show",{options:[["all","News and articles"],["news","News only"],["article","Articles only"]]}],["limit","number","Most posts to show",{hint:"Slider: how many stories it moves through (default 5). News page: empty or 0 shows every post."}],["style","select","Style",{options:NEWS_STYLES,hint:"Slider: one story at a time with an effect, made for the Home page. News page: the featured story with the latest beside it, then a row per category and the earlier posts."}],["filters","toggle","Show category filters as a flow",{hint:"Cards and News page."}],
-    ["pick","select","Slider: which stories",{options:[["newest","Newest"],["featuredFirst","Posts marked Featured first, then newest"],["featured","Only posts marked Featured"]],hint:"Mark a post as Featured in Content → Blog."}],
+    ["pick","select","Slider: which stories",{options:[["newest","Newest"],["featuredFirst","Posts marked Featured first, then newest"],["featured","Only posts marked Featured"]],hint:"Mark a post as Featured in Pages and content → News and articles."}],
     ["effect","select","Slider: effect between stories",{options:SLIDER_EFFECTS}],["duration","number","Slider: seconds on each story",{min:2,step:.5,placeholder:"6"}],["autoplay","toggle","Slider: move on by itself",{hint:"Off: visitors use the arrows, the story titles or swipe. It also pauses while the mouse is over it."}],
     ["speed","number","Slider: effect length in seconds",{adv:true,min:.3,max:3,step:.1,placeholder:"1.1"}],["height","select","Slider: height",{adv:true,options:[["s","Short"],["m","Medium"],["l","Tall"]]}],["arrows","toggle","Slider: arrows and pause button",{adv:true}],["thumbs","toggle","Slider: story titles along the bottom",{adv:true}],["excerpt","toggle","Slider: show each story's summary",{adv:true}],["seeAll","toggle","Slider: See all button (goes to the News page)",{adv:true}],
     ["latest","number","News page: stories in the Latest column",{adv:true,min:0,max:8,step:1,placeholder:"4"}],["byCategory","toggle","News page: a row per category",{adv:true,hint:"Off: after the featured story and the Latest column, the other posts show as one list."}],["perCategory","number","News page: stories in each category row",{adv:true,min:1,max:6,step:1,placeholder:"3"}],
@@ -460,12 +460,12 @@ const SECTION_TYPES = {
       ["action","action","On click (optional)"],["color","color","Tile colour (optional)",{optional:true,placeholder:"Panel",globalLabel:"Panel"}],["fg","color","Text colour (optional)",{optional:true,placeholder:"Automatic",globalLabel:"Automatic"}]],
       blank:()=>({size:"",media:"",icon:"",kicker:"",title:"New tile",text:"",action:A(),color:"",fg:""}) }],
     ["timing","timing","Timing",{parts:[["eyebrow",0],["title",.1],["text",.2],["flow",.15]],hint:"Seconds from when the section comes into view. \"Flow\" is the tiles."}]] },
-  /* A saved block placed here: it shows the block as saved under Blocks, flows and modals → Blocks. Edit it there and every place changes. */
+  /* A saved block placed here: it shows the block as saved under Building blocks → Saved blocks. Edit it there and every place changes. */
   shop: { label:"Shop (products with filters and a wish list)", aka:["Shop","Products","Store"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
-    ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Content → Shop, and can show in any number of shop sections."}],["types","productTypes","Product categories (for \"Only some categories\")"],["picks","products","Products I pick (in the order you tick them)"],
+    ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Pages and content → Products, and can show in any number of shop sections."}],["types","productTypes","Product categories (for \"Only some categories\")"],["picks","products","Products I pick (in the order you tick them)"],
     ["layout","select","Layout",{options:SHOP_LAYOUTS}],["filters","select","Filters",{options:FILTER_PLACES}],["search","toggle","Search box"],["cols","select","Columns (grid)",{options:[["2","2"],["3","3"],["4","4"],["5","5"]]}],
     ["ratio","select","Picture shape",{options:[["1/1","Square"],["4/3","4:3"],["3/4","Portrait 3:4"],["16/9","Wide 16:9"]]}],
-    ["prices","select","Prices",{options:PRICE_MODES,hint:"A product can also hide its own price (Content → Shop → the product)."}],["showType","toggle","Show each product's type"],["showMoq","toggle","Show the minimum order (MOQ)"],["showText","toggle","Show the short line"],
+    ["prices","select","Prices",{options:PRICE_MODES,hint:"A product can also hide its own price (Pages and content → Products → the product)."}],["showType","toggle","Show each product's type"],["showMoq","toggle","Show the minimum order (MOQ)"],["showText","toggle","Show the short line"],
     ["sort","select","Order",{options:SHOP_SORTS}],["limit","number","Most products to show (0 = all)",{min:0,step:1}],["wish","toggle","Visitors can add products to their wish list"]] },
   block: { label:"Saved block (linked)", fields:[["blockId","block","Saved block"]] }
 };
@@ -527,7 +527,7 @@ function normalize(c){
   migrateLogos(out,c);
   migrateNews(out);
   normalizeShop(out);
-  shopTypesToCategories(out); // the Shop's own product types joined the site's one category list (Content → Categories)
+  shopTypesToCategories(out); // the Shop's own product types joined the site's one category list (Pages and content → Categories)
   return out;
 }
 /* Blog posts sections saved before the slider and News page styles get their settings (news.js NEWS_BLANK). */
@@ -619,7 +619,7 @@ function mediaSlots(cfg,{all=false}={}){
    Starts from the image slots above (named places), then sweeps the rest of the site settings for any field that holds a
    library id (menu logo, loader, backgrounds…) and for [[id|caption]] written in text, so nothing that shows a picture is missed.
    Returns Map id → list of places (words). Hidden sections and draft posts count as used: the picture is still assigned there. */
-const USE_TOP={ site:"Site and titles", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
+const USE_TOP={ site:"Brand and languages", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
 function mediaUsage(cfg){
   const ids=new Set((cfg.media||[]).map(m=>m&&m.id).filter(Boolean)), use=new Map(), seen=new WeakMap();
   const P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");

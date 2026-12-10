@@ -85,7 +85,7 @@ export function serviceTree(items) {
   return out;
 }
 
-/* a service's own colour (Content → Services, servicelook.js sets it.iconColor) */
+/* a service's own colour (Pages and content → Services, servicelook.js sets it.iconColor) */
 const svcColor = (it) => (/^#[\da-f]{3,8}$/i.test((it && it.iconColor) || '') ? 'color:' + it.iconColor : null);
 export function servicesSection(cfg, sec) {
   const layout = ['columns', 'cards', 'tiles'].includes(sec.layout) ? sec.layout : 'columns';

@@ -1,6 +1,6 @@
 /* ================= STUDIO › SOCIAL: WRITE THE CAPTIONS WITH AI =================
    Runs the AI captions of socialai.js: one ai-write request per platform (English and Arabic together), checked
-   against the Content → AI glossary, then finished with the call to action, link and hashtags. Used by Create posts,
+   against the Writing help → Approved wording, then finished with the call to action, link and hashtags. Used by Create posts,
    Post pictures and One click. Nothing is posted: the captions land in the boxes for the editor to read and change. */
 import { Store, callFunction } from './store';
 import { aiEnabled, checkAi } from './ai';
@@ -13,10 +13,10 @@ const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.
 
 /** Is AI writing switched on and connected? Returns "" when ready, else a sentence for the editor. */
 async function aiCaptionsReady(){
-  if (!aiEnabled()) return "AI writing is switched off (Content › AI writing).";
+  if (!aiEnabled()) return "AI writing is switched off (Writing help › AI writer).";
   const st=await checkAi();
   if (st.state==="ready") return "";
-  return st.state==="no_key"?"AI writing has no key yet (Content › AI writing).":st.state==="offline"?"AI writing needs the online studio.":st.state==="signed_out"?"Sign in to use AI writing.":"AI writing isn't available right now.";
+  return st.state==="no_key"?"AI writing has no key yet (Writing help › AI writer).":st.state==="offline"?"AI writing needs the online studio.":st.state==="signed_out"?"Sign in to use AI writing.":"AI writing isn't available right now.";
 }
 
 /**

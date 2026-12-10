@@ -101,11 +101,11 @@ function panelOutline(body){
         iconBtn(OIC.downOne, "Move page down", () => change("moved " + (plain(p.title) || p.id) + " down", () => nudge(D.pages, p, 1)), pi === D.pages.length - 1 ? "off" : ""),
         iconBtn(IC.eye, "Preview this page", () => previewPage(p)),
         iconBtn(IC.copy, "Duplicate page", () => { const c = change("duplicated " + (plain(p.title) || p.id), () => duplicatePage(D, p, () => uid("s"))); if (c){ OPEN.add(c.id); draw(); toast("Page duplicated as #" + c.id + ". It is not in the menu until you add it."); } }),
-        home ? iconBtn(IC.x, "The home page can't be removed", () => toast("This is the home page. Pick another home page under Design → Site and titles first."), "off")
+        home ? iconBtn(IC.x, "The home page can't be removed", () => toast("This is the home page. Pick another home page under Design → Brand and languages first."), "off")
           : iconBtn(IC.x, "Remove page", e => { const n = linksTo(D, p.id);
               confirmInline(head, "Remove the page “" + (plain(p.title) || p.id) + "” and its " + secs.length + " sections?" + (n ? " " + n + (n === 1 ? " button links" : " buttons link") + " to it and would lead nowhere." : "") + " You can undo this.",
                 () => change("removed the page " + (plain(p.title) || p.id), () => deletePage(D, p), "Page removed. Press Undo to bring it back."), "Remove"); }, "danger"),
-        h("button", { class: "btn sm ol-jump", type: "button", html: OIC.jump + "Jump to design", title: "Edit this page in Content → Pages", onclick: () => jumpPage(p) })));
+        h("button", { class: "btn sm ol-jump", type: "button", html: OIC.jump + "Jump to design", title: "Edit this page in Pages and content → Pages", onclick: () => jumpPage(p) })));
     box.append(head);
     if (open){
       const list = h("ol", { class: "ol-secs", "data-page": p.id });
@@ -142,7 +142,7 @@ function panelOutline(body){
         iconBtn(IC.x, "Remove section", () => { const n = s.anchor ? linksTo(D, p.id, s.anchor) : 0;
           confirmInline(li.lastElementChild, "Remove “" + name + "”?" + (n ? " " + n + (n === 1 ? " button travels" : " buttons travel") + " to it and would stop at the top of the page." : "") + " You can undo this.",
             () => change("removed " + name, () => { secs.splice(secs.indexOf(s), 1); }, "Section removed. Press Undo to bring it back."), "Remove"); }, "danger"),
-        h("button", { class: "btn sm ol-jump", type: "button", html: OIC.jump + "Jump to design", title: s.type === "heroCarousel" ? "Edit in Content → Carousels" : "Edit in Content → Pages", onclick: () => jumpSection(p, s) })));
+        h("button", { class: "btn sm ol-jump", type: "button", html: OIC.jump + "Jump to design", title: s.type === "heroCarousel" ? "Edit in Pages and content → Hero slides" : "Edit in Pages and content → Pages", onclick: () => jumpSection(p, s) })));
     return li;
   }
 

@@ -47,7 +47,7 @@ describe('language check', () => {
     expect(rows.some((r) => r.text === 'Old page')).toBe(false); // nothing opens it
     expect(rows.some((r) => r.text === 'Nobody opens me')).toBe(false);
     expect(rows.some((r) => r.text === 'Draft post')).toBe(false);
-    expect(rows.some((r) => r.where[0] === 'Site and titles' && r.text === '© Dorma')).toBe(true);
+    expect(rows.some((r) => r.where[0] === 'Brand and languages' && r.text === '© Dorma')).toBe(true);
   });
   it('includes hidden parts when asked', () => {
     const { rows } = languageGaps(site(), SECTION_TYPES, { hidden: true });

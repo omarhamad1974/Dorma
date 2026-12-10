@@ -3,7 +3,7 @@
    the quick commands the studio understands by itself (no AI use), yes / no answers, and checking and
    describing the steps Gemini plans. No DOM here, so tests/voice.test.ts runs it in Node. */
 
-/** Settings, kept in the draft under ai.voice (Content → AI writing → Voice control). */
+/** Settings, kept in the draft under ai.voice (Writing help → AI writer → Voice control). */
 export const VOICE_DEFAULTS = { enabled: true, commands: true, confirm: 'changes', speak: false, arabic: 'ar-AE', english: 'en-US' };
 export const ARABIC_VOICES = [['ar-AE', 'Arabic (UAE)'], ['ar-SA', 'Arabic (Saudi Arabia)'], ['ar-EG', 'Arabic (Egypt)'], ['ar-JO', 'Arabic (Jordan)'], ['ar-LB', 'Arabic (Lebanon)'], ['ar-KW', 'Arabic (Kuwait)'], ['ar-QA', 'Arabic (Qatar)']];
 export const ENGLISH_VOICES = [['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['en-IN', 'English (India)'], ['en-AU', 'English (Australia)']];

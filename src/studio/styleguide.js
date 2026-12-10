@@ -4,7 +4,7 @@
    A page that exists only in the studio's live preview (#_style). It is never saved in the draft, never published and
    never pre-rendered: site.js builds it on the fly, and only while the site runs as the draft preview (Site.preview).
    It shows sample content, in English and Arabic, with nothing set to Custom, so every part follows the site's
-   current defaults (Design → Global style, Colours and type, Animation, Site and titles):
+   current defaults (Design → Global style, Colours and type, Animation, Brand and languages):
    "All your carousels will look like this", "All your sections…", flows, buttons, modals, blocks, colours and type.
    Each group starts with a label band (sec._sg) saying what it shows and where its defaults are changed.
 

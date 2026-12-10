@@ -155,7 +155,7 @@ export function batchRequest(batch, { context = "", ai = {}, glossary = null } =
 
 /**
  * Checks Gemini's Arabic for a batch and writes it in.
- * @param {any} [glossary] Content → AI glossary (Store.draft.glossary)
+ * @param {any} [glossary] Writing help → Approved wording (Store.draft.glossary)
  * @returns {{ filled: any[], failed: {box:any, why:string}[], check: {box:any, numbers:string[]}[], words: {box:any, notes:any[]}[] }}
  */
 export function applyBatch(batch, items, keeps, glossary = null){
@@ -167,7 +167,7 @@ export function applyBatch(batch, items, keeps, glossary = null){
     if (ar == null) { failed.push({ box: b, why: "A link or picture would have changed" }); return; }
     if (!/[؀-ۿ]/.test(ar)) { failed.push({ box: b, why: "The answer wasn't Arabic" }); return; }
     if (b.kind === "strings" && ar.split("\n").filter(s => s.trim()).length !== b.en.split("\n").filter(s => s.trim()).length) { failed.push({ box: b, why: "The list came back with a different number of lines" }); return; }
-    /* Content → AI glossary: approved names and never-use words (fixed where it is safe, listed otherwise) */
+    /* Writing help → Approved wording: approved names and never-use words (fixed where it is safe, listed otherwise) */
     const g = checkGlossary(glossary, { ar }, { en: b.en });
     const fixed = g.text.ar || ar;
     if (g.notes.length) words.push({ box: b, notes: g.notes });

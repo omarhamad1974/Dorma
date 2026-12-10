@@ -158,7 +158,7 @@ function roleEditor(r, redraw) {
 /* ================= CHANGE LOG ================= */
 const KIND = { edit: 'Edited', publish: 'Published', request: 'Asked for approval', restore: 'Undid edits' };
 function panelChangeLog(body) {
-  body.append(h('p', { class: 'adm-intro', text: 'Who changed which parts of the site, and when. Edits by one person within 15 minutes are one row. Before anyone other than you starts a round of edits, a copy of the draft is kept, so you can undo their edits here. Undo puts the whole draft back to that moment (later edits too); the draft just before the undo is kept in Site care → Backups.' }));
+  body.append(h('p', { class: 'adm-intro', text: 'Who changed which parts of the site, and when. Edits by one person within 15 minutes are one row. Before anyone other than you starts a round of edits, a copy of the draft is kept, so you can undo their edits here. Undo puts the whole draft back to that moment (later edits too); the draft just before the undo is kept in Site care → Backups and versions.' }));
   if (Store.mode !== 'db') { body.append(offlineNote()); return; }
   const out = h('div', { class: 'tm-log' }); body.append(out);
   const draw = async () => {
@@ -178,7 +178,7 @@ function panelChangeLog(body) {
       h('span', { class: 'tm-areas' }, ...r.areas.map(a => h('i', { text: areaName(a) }))),
       r.version_id && r.kind === 'edit' ? h('button', { class: 'btn sm', type: 'button', text: 'Undo', title: 'Put the draft back to just before these edits', onclick: e => confirmInline(e.currentTarget.closest('.tm-lr'),
         'Put the draft back to how it was before ' + (r.email || 'these edits') + ' started (' + when(r.started_at || r.at) + ')? Later edits are undone too; a copy of the current draft is kept in Backups.',
-        async () => { if (await undoChange(r.id)) { toast('Done. The draft is back to before those edits. Publish when ready.'); await renderAdmin(); openPanel('changelog'); } else toast('That copy is no longer kept, so this can\'t be undone here. See Site care → Backups.'); }, 'Undo') }) : h('span', {}))));
+        async () => { if (await undoChange(r.id)) { toast('Done. The draft is back to before those edits. Publish when ready.'); await renderAdmin(); openPanel('changelog'); } else toast('That copy is no longer kept, so this can\'t be undone here. See Site care → Backups and versions.'); }, 'Undo') }) : h('span', {}))));
     out.append(card('Changes', tbl));
   };
   draw();

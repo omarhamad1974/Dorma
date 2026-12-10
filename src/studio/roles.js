@@ -43,7 +43,7 @@ export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(n
 export const PANEL_AREA = {
   outline: 'pages', connections: 'pages', categories: 'library', services: 'pages', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', wishlists: 'clients', shop: 'shop',
   import: 'pages', langcheck: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', text: 'design', iconLook: 'design', buttons: 'design', pictures: 'design', layout: 'design', headerMenu: 'design', logo: 'design',
-  motion: 'design', site: 'design', bottomBar: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library', mockups: 'library',
+  motion: 'design', site: 'design', studioOpts: 'design', bottomBar: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library', mockups: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialTemplates: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', socialAds: 'social',
   health: 'care', seo: 'design', deliver: 'team', sites: 'team', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
 };

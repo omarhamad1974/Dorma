@@ -13,7 +13,7 @@ import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, fi
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const catName = (D, id) => (id ? plain(categoryLabel(D, id)) || id : '');
 
-/* ---------- Content → Categories ---------- */
+/* ---------- Pages and content → Categories ---------- */
 let lastGroup = null; // undo for "Group under Agency and Printing & Production"
 export function panelCategories(body) {
   const D = Store.draft;

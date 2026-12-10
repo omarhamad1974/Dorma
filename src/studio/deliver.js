@@ -1,5 +1,5 @@
 /* ================= CLIENT HOSTING (pure logic) =================
-   Studio → Site care → Client hosting (deliverpanel.js). The "Basic build": the same site, the same GitHub repository
+   Studio → Sites and hosting → Client hosting (deliverpanel.js). The "Basic build": the same site, the same GitHub repository
    and the same Supabase database, built for a client's own web address and put on the client's hosting.
 
    The GitHub workflow .github/workflows/deliver.yml builds it (npm run build + the static pages with the client's
@@ -20,7 +20,7 @@ export const METHOD_IDS = METHODS.map(m => m[0]);
 export const DEFAULT_PORT = { ftp: 21, ftps: 21, sftp: 22 };
 
 /** A target id: lower-case letters, digits and dashes, 2-30 long, starting with a letter. */
-/** A site from Site care → Sites and kits (same rule as sitekits.siteIdOk; '' means Dorma). */
+/** A site from Sites and hosting → Other sites (same rule as sitekits.siteIdOk; '' means Dorma). */
 export const siteOk = id => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(id) && !['dorma', 'live', 'draft', 'admin'].includes(id);
 export const idOk = id => typeof id === 'string' && /^[a-z][a-z0-9-]{1,29}$/.test(id) && !id.endsWith('-') && !id.includes('--');
 /** "Acme Trading LLC" → "acme-trading-llc" (clipped to 30). */

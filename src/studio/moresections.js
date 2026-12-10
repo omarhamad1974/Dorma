@@ -46,7 +46,7 @@ function whileOnPage(el, fn) {
 
 /* ======================= TABS ======================= */
 export const TAB_STYLES = ['line', 'pills', 'cards', 'side'];
-/* a service's own colour (Content → Services, servicelook.js sets it.iconColor) */
+/* a service's own colour (Pages and content → Services, servicelook.js sets it.iconColor) */
 const svcColor = (it) => (/^#[\da-f]{3,8}$/i.test((it && it.iconColor) || '') ? 'color:' + it.iconColor : null);
 export function tabsSection(cfg, sec) {
   const items = visible(sec.items), style = pick(sec.style, TAB_STYLES, 'line');

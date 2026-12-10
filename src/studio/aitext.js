@@ -37,7 +37,7 @@ export function requestBody({ action, langs, text, from, brief="", field, contex
     image: action==="describe" ? image : null,
     tune: tune || ai.style || {},
     refs: (refs || []).filter(u=>typeof u==="string" && /^https?:\/\//i.test(u.trim())).slice(0,3),
-    /* Content → AI glossary: the entries named in this text first (the edge function writes them into the rules) */
+    /* Writing help → Approved wording: the entries named in this text first (the edge function writes them into the rules) */
     glossary: glossaryForRequest(glossary, [t.en, t.ar, brief, context, field&&field.label].filter(Boolean).join("\n")),
   };
 }
@@ -79,7 +79,7 @@ export function filterArchive(items=[], q="", tag=""){
 }
 
 /** Plain-language status for the studio, from the edge function's status answer (or an error). */
-/** Content → AI writing → "When Gemini is busy": the order of AI services to try (sent with every request). */
+/** Writing help → AI writer → "When Gemini is busy": the order of AI services to try (sent with every request). */
 export const AI_ORDERS = [
   ["gemini,groq,openrouter","Try Groq, then OpenRouter (recommended)"],
   ["gemini,openrouter,groq","Try OpenRouter, then Groq"],

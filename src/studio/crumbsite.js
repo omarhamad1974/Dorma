@@ -1,4 +1,4 @@
-/* Breadcrumbs on the site: draws the trail from crumbs.js (Design → Site and titles → Breadcrumbs). */
+/* Breadcrumbs on the site: draws the trail from crumbs.js (Design → Brand and languages → Breadcrumbs). */
 import { h, ui } from './core';
 import { crumbSettings, SEP_CHAR } from './crumbs';
 

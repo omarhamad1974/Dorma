@@ -1,5 +1,5 @@
 /* ================= SVG FILES INTO ICONS (pure) =================
-   Studio → Blocks, flows and modals → Icons → "Upload SVG files" and "Find free icons", and the ＋ in every icon picker.
+   Studio → Building blocks → Icon library → "Upload SVG files" and "Find free icons", and the ＋ in every icon picker.
    Turns an SVG from anywhere (a designer's export, Illustrator, Figma, an icon set, a sprite file of many icons)
    into an icon that draws in the site's icon colour:
    - styles written as CSS (<style> classes and style="…") become plain attributes, because the site's cleaner

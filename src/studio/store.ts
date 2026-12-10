@@ -42,7 +42,7 @@ export const Store = {
   liveAt: 0,
   /** True while visitors see the copy shipped with the site (Supabase was slow or unreachable). */
   fromCopy: false,
-  /** The last rebuild request after a Publish (studio → Site care → Search and sharing). */
+  /** The last rebuild request after a Publish (studio → Site care → Google and sharing). */
   rebuild: null as null | { at: number; reply: { ok: boolean; code?: string; message?: string } },
   draftAt: 0,
   saving: false,
@@ -89,7 +89,7 @@ export const allowed = (area: string, need: string): boolean => Store.mode === '
 /* ---------- the copy of the published site that ships with it (site-data.json) ----------
    Written by the pre-render step after every Publish (scripts/prerender.mjs). Visitors start from it when Supabase is
    slow or unreachable, so the site still opens with its real content if the database is paused or down.
-   Studio → Site care → Search and sharing → "Keep a copy of the content with the site". */
+   Studio → Site care → Google and sharing → "Keep a copy of the content with the site". */
 interface Baked { config: Config; updated_at: string }
 async function bakedCopy(): Promise<Baked | null> {
   try {
@@ -280,7 +280,7 @@ export async function markRequestDone(id: number): Promise<boolean> {
 
 export const draftDiffers = (): boolean => JSON.stringify(Store.draft) !== JSON.stringify(Store.live);
 
-/* ---------- published versions and backups (studio → Site care → Backups) ----------
+/* ---------- published versions and backups (studio → Site care → Backups and versions) ----------
    site_versions holds every publish, hand-saved snapshots and the automatic "before restore / import" copies
    (migration 0006). Until 0006 is applied, the older columns still work: the list falls back to id and date. */
 export interface Version { id: number; published_at: string; kind?: 'publish' | 'snapshot' | 'auto'; label?: string; pinned?: boolean; bytes?: number; mine?: boolean }
@@ -400,7 +400,7 @@ export async function saveSocial(): Promise<void> {
   if (Social.queued) { Social.queued = false; void saveSocial(); }
 }
 
-/* ---------- more sites and site kits (studio → Site care → Sites and kits; migration 0016) ----------
+/* ---------- more sites and site kits (studio → Sites and hosting → Other sites; migration 0016) ----------
    Dorma stays in site_config. Every other site is one row of the table "sites" (draft, live, the live copy before the
    last Publish) and opens at the same address with ?site=<id>. Kits saved from a site are rows of "site_kits".
    Offline (or before the migration) both stay in this browser. */
@@ -514,7 +514,7 @@ export async function deleteKit(id: string): Promise<boolean> {
   const all = localKits(); delete all[id]; LS.set(KITS_KEY, all); return true;
 }
 
-/* ---------- client hosting (studio → Site care → Client hosting, owner only) ----------
+/* ---------- client hosting (studio → Sites and hosting → Client hosting, owner only) ----------
    The client sites the site is built for live in their own owner-only row (delivery_plan, migration 0014), never
    published with the site. Offline, or until the table exists, they stay in this browser. Upload passwords are never
    kept here: the edge function "deliver" saves them as encrypted GitHub secrets. */
@@ -545,7 +545,7 @@ export async function deliverCall(action: string, body: Record<string, unknown> 
   } catch { return { ok: false, code: 'unreachable', message: "Couldn't reach the delivery service." }; }
 }
 
-/* ---------- client proposals (studio → Content → Proposals; site → #for/<code>) ----------
+/* ---------- client proposals (studio → Clients → Presentations; site → #for/<code>) ----------
    Each proposal is a row in its own table (0005_proposals.sql), saved as soon as it changes, like the social plan.
    Visitors never read the table: openProposal() asks the database for one proposal by its code, which also counts
    the open. Offline (or before the table exists) proposals stay in this browser. */
@@ -752,7 +752,7 @@ export async function markOpensSeen(id: string): Promise<boolean> {
 }
 
 /* ---------- studio badges ----------
-   Unread messages (Inbox) and proposal opens nobody has looked at yet (Content → Proposals). */
+   Unread messages (Inbox) and proposal opens nobody has looked at yet (Clients → Presentations). */
 export const Badges = { unread: 0, newOpens: 0, requests: 0, wishes: 0, rfq: 0, at: 0, listeners: [] as Array<() => void> };
 export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
@@ -874,7 +874,7 @@ export async function deleteWishlist(id: string, where: 'db' | 'local'): Promise
 /* ---------- edge functions (studio → Write with AI) ----------
    Calls a Supabase edge function as the signed-in editor. Always resolves: app-level problems come back as
    { ok: false, code, message } so the studio can explain them in plain words. */
-/* ---------- static pages (studio → Site care → Search and sharing) ----------
+/* ---------- static pages (studio → Site care → Google and sharing) ----------
    After a Publish the studio asks the "rebuild" edge function to start the GitHub build that pre-renders the pages.
    Without its GitHub token that call says "setup", and the scheduled check picks the Publish up within 15 minutes. */
 export async function requestRebuild(action: 'run' | 'status' = 'run'): Promise<FnReply> {
@@ -903,7 +903,7 @@ export async function callFunction(name: string, body: Record<string, unknown>):
   }
 }
 
-/* ---------- AI archive (studio → Content → AI archive) ----------
+/* ---------- AI archive (studio → Writing help → Saved AI texts) ----------
    AI texts kept to reuse later on the site or in Social posts. Editors-only table ai_archive (migration 0004);
    offline, or until the table exists, they stay in this browser. Newest first. */
 export interface ArchiveItem { id: string; created_at: string; title: string; tags: string[]; en: string; ar: string; meta: Record<string, unknown> }

@@ -36,12 +36,12 @@ const W = {
   asClient: T('Sending as', 'الإرسال باسم'), signIn: T('Already a client? Sign in', 'عميل لدينا؟ سجّل الدخول'), signInOnly: T('Sign in to send your wish list.', 'سجّل الدخول لإرسال قائمة رغباتك.'),
   saved: T('Saved to your account', 'محفوظة في حسابك'), earlier: T('Your earlier lists', 'قوائمك السابقة'), lines: T('products', 'منتجات'),
   st: { new: T('Sent', 'أُرسلت'), seen: T('Seen by Dorma', 'اطّلعت عليها دورما'), quoted: T('Quoted', 'أُرسل عرض السعر'), closed: T('Closed', 'مغلقة') },
-  sample: T('Sample (preview only)', 'نموذج (للمعاينة فقط)'), previewNote: T('Shop: no products yet. Add them in Content → Shop.', 'Shop: no products yet. Add them in Content → Shop.'),
+  sample: T('Sample (preview only)', 'نموذج (للمعاينة فقط)'), previewNote: T('Shop: no products yet. Add them in Pages and content → Products.', 'Shop: no products yet. Add them in Pages and content → Products.'),
   previewSend: T('Draft preview: products that are not published yet can\'t be sent.', 'Draft preview: products that are not published yet can\'t be sent.'),
   photo: T('Photo', 'صورة'), video: T('Video', 'فيديو'), count: T('items in your wish list', 'منتجات في قائمة رغباتك')
 };
 const w = (v) => (v && typeof v === 'object' ? (LANG.cur === 'ar' ? v.ar || v.en : v.en || v.ar) : v) || '';
-/** A wish list word the studio may rename (Content → Shop → Wish list, e.g. "Add to quote list"), else the built-in one. */
+/** A wish list word the studio may rename (Pages and content → Products → Wish list, e.g. "Add to quote list"), else the built-in one. */
 const wl = (cfg, key, def) => w(cfg && cfg.shop && cfg.shop.wish && cfg.shop.wish[key]) || w(def);
 const tr = (s) => w({ 'Price on request': W.onRequest, From: W.from, 'Up to': W.upTo, Under: W.under }[s] || s);
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z"/></svg>';
@@ -105,7 +105,7 @@ function addRow(cfg, p, { big = false } = {}) {
   return row;
 }
 
-/** Puts the shop's photo backdrop (Content → Shop → Photo backdrop) on a section, a pop-up or the wish list. */
+/** Puts the shop's photo backdrop (Pages and content → Products → Photo backdrop) on a section, a pop-up or the wish list. */
 function withBackdrop(cfg, el) {
   const b = photoBackdrop(cfg); if (!b || !el) return el;
   el.classList.add('sh-bd'); if (b.whole) el.classList.add('sh-bd-whole');

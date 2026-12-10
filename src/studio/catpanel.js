@@ -39,7 +39,7 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
       row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), name,
         h("span", { class: "cat-ed-meta" }, h("code", { title: "Its id and GitHub folder (public/library/" + c.id + "). It never changes, so pictures already on the site keep working.", text: c.id }), h("span", { text: useText(u) })),
         h("span", { class: "cat-ed-btns" }, up, dn, hide, rm));
-      /* Content → Categories: which main category it sits under, and the page about it (pages without a category of
+      /* Pages and content → Categories: which main category it sits under, and the page about it (pages without a category of
          their own follow the category that names them, so their Auto pictures come from it) */
       if (full) {
         const par = h("select", { "aria-label": "Main category of " + plain(c.label) }, h("option", { value: "", text: "Main category" }));
@@ -75,7 +75,7 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
   draw();
   armedSortable(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
     onEnd(e) { const a = e.oldDraggableIndex, b = e.newDraggableIndex; if (a === b) return; const c = D.categories[a]; if (c && moveCategory(D, c.id, 0, { to: b })) changed(); else draw(); } });
-  if (!full) box.append(h("p", { class: "hint", text: "Main categories, sub-categories and each category's page are set under Content → Categories." }));
+  if (!full) box.append(h("p", { class: "hint", text: "Main categories, sub-categories and each category's page are set under Pages and content → Categories." }));
   box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }), top, list);
   return box;
 }
