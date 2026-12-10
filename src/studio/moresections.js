@@ -46,6 +46,8 @@ function whileOnPage(el, fn) {
 
 /* ======================= TABS ======================= */
 export const TAB_STYLES = ['line', 'pills', 'cards', 'side'];
+/* a service's own colour (Content → Services, servicelook.js sets it.iconColor) */
+const svcColor = (it) => (/^#[\da-f]{3,8}$/i.test((it && it.iconColor) || '') ? 'color:' + it.iconColor : null);
 export function tabsSection(cfg, sec) {
   const items = visible(sec.items), style = pick(sec.style, TAB_STYLES, 'line');
   const picSide = pick(sec.picSide, ['end', 'start', 'top', 'none'], 'end'), fx = pick(sec.effect, ['fade', 'slide', 'rise', 'wipe'], 'slide');
@@ -191,7 +193,7 @@ export function marqueeSection(cfg, sec) {
   const one = (it) => {
     const m = it.media ? mediaItem(cfg, it.media) : null, u = m && m.kind === 'image' ? mediaUrl(m) : '', ic = !u && it.icon ? iconSvg(cfg, it.icon) : '';
     const kids = [u ? h('img', { src: u, alt: plain(it.text) || plain(m.alt) || plain(m.label) || '', loading: 'lazy', decoding: 'async', draggable: 'false' }) : null,
-      ic ? h('span', { class: 'mq-ic', html: ic }) : null, !u && plain(it.text) ? h('span', { class: 'mq-word', text: it.text }) : null].filter(Boolean);
+      ic ? h('span', { class: 'mq-ic', html: ic, style: svcColor(it) }) : null, !u && plain(it.text) ? h('span', { class: 'mq-word', text: it.text }) : null].filter(Boolean);
     if (!kids.length && m) kids.push(mediaBox(cfg, it.media, { ratio: 4 / 3, res: 500 }));
     return isAct(it.action) ? h('button', { type: 'button', class: 'mq-it', onclick: () => runAction(cfg, it.action) }, ...kids) : h('span', { class: 'mq-it' }, ...kids);
   };
@@ -248,7 +250,7 @@ export function bentoSection(cfg, sec) {
     const m = it.media && mediaItem(cfg, it.media), ic = it.icon ? iconSvg(cfg, it.icon) : '';
     const pic = m ? mediaBox(cfg, it.media, { ratio: sizes[i] === 'w' || sizes[i] === 'f' ? 2 : sizes[i] === 't' ? .5 : 1, res: sizes[i] === 'l' || sizes[i] === 'f' ? 1400 : 800 }) : null;
     if (pic) pic.classList.add('bt-ph');
-    const txt = h('div', { class: 'bt-txt' }, ic && (!pic || look !== 'overlay') ? h('span', { class: 'bt-ic', html: ic }) : null,
+    const txt = h('div', { class: 'bt-txt' }, ic && (!pic || look !== 'overlay') ? h('span', { class: 'bt-ic', html: ic, style: svcColor(it) }) : null,
       it.kicker ? h('small', { class: 'mono bt-k', text: it.kicker }) : null, it.title ? h('h3', { class: 'h3', text: it.title }) : null, it.text ? h('p', { text: it.text }) : null);
     const go = isAct(it.action);
     const tile = h('article', { class: 'bt-tile sz-' + sizes[i] + (pic ? ' has-pic' : ' no-pic') + (go ? ' go' : ''), role: go ? 'link' : null, tabindex: go ? '0' : null, 'data-rv': '' }, pic, txt.children.length ? txt : null,

@@ -5,7 +5,8 @@ import { $, $$, richText, ARROW_SVG, applyTheme, buttonEl, captionEl, captionFor
 import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
 import { A } from './data';
-import { applySmart } from './smartfill'; // pictures set to Auto from a category (Content → Categories)
+import { applySmart } from './smartfill';
+import { applyServiceLooks } from './servicelook'; // one icon and colour per service (Content → Services) // pictures set to Auto from a category (Content → Categories)
 import { flowBlock, sectionVars, modalLook, loadFonts } from './core';
 import { applyTextVars, pageText, modalText } from './textlook';
 import { JUMP, arrive, jumpTo, labelKey } from './jump';
@@ -41,7 +42,7 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
-  cfg=localize(applySmart(expandBlocks(cfg))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Blocks, flows and modals → Blocks) show as their saved section
+  cfg=localize(applyServiceLooks(applySmart(expandBlocks(cfg)))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Blocks, flows and modals → Blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   // "#page/label" opens the page and travels to the section with that label
   // (page ids can hold "/" themselves, e.g. a proposal's "for/acme-k7p2/packaging": the longest matching page id wins)
@@ -839,6 +840,8 @@ function fillModal(md,panel){
     if (md.type===3||md.type===4){ body.append(main,fig); } else body.append(fig,main); }
   }
   panel.append(body);
+  /* the pop-up's title icon (a service's icon, Content → Services) */
+  if (md.titleIcon){ const t=$(".m-title",body), spec=t&&iconSpec(cfg,{headIcon:md.titleIcon,headIconColor:md.titleIconColor}); if (spec) iconHolder(t).set(spec); }
   /* Types 1 to 4 can also carry sections built from the same blocks as pages: they show below the modal's own content */
   if (md.type!==5){ const extra=h("div",{class:"m-body m-extra"}); modalSections(cfg,md,extra); if (extra.childElementCount) panel.append(extra); }
   if (multi){

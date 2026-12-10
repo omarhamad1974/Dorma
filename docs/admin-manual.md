@@ -53,7 +53,7 @@ Good to know:
 | Tab | Sub-tabs |
 |---|---|
 | **Outline** | Site outline, Connections (also the **Outline** button just before Live preview) |
-| **Content** | Pages, Carousels, Blog, Shop, Categories, Import, Language check, AI writing, AI glossary, AI archive |
+| **Content** | Pages, Carousels, Blog, Shop, Categories, Services, Import, Language check, AI writing, AI glossary, AI archive |
 | **Clients** | Clients and leads, Wish lists, Presentations |
 | **Inbox** | Messages, Form settings |
 | **Design** | Global style, Colours and type, Logo, Animation, Site and titles, Phone bottom menu |
@@ -283,6 +283,14 @@ One category list for the whole site. Library pictures and videos, blog posts, p
 - **Photo grid:** with **Fills itself**, no category ticked now follows the section's or page's category; it also has **What it shows**, **Order** and **Pictures not used elsewhere on the site first**.
 - **How it works:** the rules are worked out whenever the site shows the page (and when Publish builds the pages), always the same way for the same settings. Two auto pictures never take the same picture while another one is left; when a category runs out, pictures already used come back rather than leaving a hole. Pictures added to a category show up after the next Publish. **Missing images** and the **Health check** don't count auto pictures as missing.
 - **Social:** hashtag sets and rhythm days can name a category as their topic. A page, section or post brings its category (and its main category) to the posts made from it.
+
+### Service icons and colours (Content → Services)
+Give each service **one icon and one colour**, set once. They show wherever the service appears, so changing the icon here changes it everywhere.
+- **What a service is:** a page marked as a service (for example Creative & Design or Packaging). **Find my services** adds the pages your Services sections link to and the pages that have a matching pop-up (md-*page address*), starting each with the icon already used most for it. **Add a page as a service…** adds one more.
+- **Each service** (tap it to open): **Icon**, **Colour** (empty uses the site icon colour from Global style), and **Its pop-up** (found by name; pick another if the pop-up has a different address). The line under the name says in how many places it shows. **Remove** stops treating the page as a service; the page itself stays.
+- **Where it shows** (anything that opens the service's page, a section on it, or its pop-up): linked items, cards, rows and chapters; Services sections; moving strips and tile grids; flow buttons and icons; the title of the service's pop-up; and, if you switch it on, the title at the top of the service page. **Where service icons show** turns each place on or off.
+- **What wins:** the service icon replaces an icon set by hand on an item, so one change reaches every place. To keep a different icon in one place, open that item (or flow item), open **Advanced** and switch on **Keep this icon here**. Advanced → **When an item already has its own icon** can switch the whole site to keep hand-set icons instead. The old hand-set icons are not deleted, only not shown.
+- Nothing is copied: the site works it out each time it shows a page (and when Publish builds the pages), in English and Arabic alike.
 
 ### Shop and products (Content → Shop, Pages → Shop section)
 Products added once and shown by any **Shop** section. Visitors filter them, open a product, choose a quantity and send a **wish list** (a request for a quote, no payment).
