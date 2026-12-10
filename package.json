@@ -17,6 +17,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
     "fuse.js": "^7.5.0",
+    "gifenc": "^1.0.3",
     "gsap": "^3.12.5",
     "mediabunny": "^1.66.6",
     "sortablejs": "^1.15.2"
