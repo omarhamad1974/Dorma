@@ -64,6 +64,26 @@ const AD_TEMPLATES = [
   { id:"quote", name:"Client quote", hint:"Real words from a Testimonials section on your site: the quote big, the name below. Nothing is made up.", shows:"quotes", text:"lede",
     set:{ layout:"quote", anim:"blur", motion:"still", textAnim:"type", style:"night", size:"square", logoAnim:"grow", logoSpot:"br", perSlide:6, showText:true,
       intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("Request a quote","اطلب عرض سعر") } },
+    ad:{} },
+  { id:"logoonly", name:"Logo only", hint:"Your carousel as it is, with just your logo between the slides on your colour. No stripes.", shows:"carousel", text:"lede",
+    set:{ layout:"full", anim:"logoonly", motion:"kenburns", textAnim:"mask", style:"site", size:"vertical", logoAnim:"grow", logoSpot:"tr", perSlide:4, showText:true,
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("Request a quote","اطلب عرض سعر") } },
+    ad:{} },
+  { id:"cinematic", name:"Cinematic", hint:"Warm light leaks, slow zooms and words rising gently. Good for big project pictures.", shows:"carousel", text:"lede",
+    set:{ layout:"full", anim:"leak", motion:"zoomout", textAnim:"mask", style:"night", size:"landscape", logoAnim:"grow", logoSpot:"tl", perSlide:4.5, showText:true,
+      intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("Request a quote","اطلب عرض سعر") } },
+    ad:{} },
+  { id:"highlight", name:"Highlighted titles", hint:"A colour band under each picture and a marker sweeping behind each title.", shows:"any", text:"lede",
+    set:{ layout:"band", anim:"diagonal", motion:"pan", textAnim:"highlight", style:"blue", size:"portrait", logoAnim:"wipe", logoSpot:"tr", perSlide:3.5, showText:true,
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("Request a quote","اطلب عرض سعر") } },
+    ad:{} },
+  { id:"duo", name:"Split screen", hint:"Each two slides become one: two pictures side by side, opening like doors.", shows:"carousel", text:"none", pair:true,
+    set:{ layout:"duo", anim:"doors", motion:"kenburns", textAnim:"underline", style:"night", size:"landscape", logoAnim:"grow", logoSpot:"tr", perSlide:4, showText:true,
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("Request a quote","اطلب عرض سعر") } },
+    ad:{} },
+  { id:"pip", name:"Picture in picture", hint:"Each two slides become one: the big picture, with the second one framed in a corner.", shows:"carousel", text:"lede", pair:true,
+    set:{ layout:"pip", anim:"circle", motion:"kenburns", textAnim:"cascade", style:"site", size:"vertical", logoAnim:"drop", logoSpot:"tr", perSlide:4, showText:true,
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("Request a quote","اطلب عرض سعر") } },
     ad:{} }
 ];
 
@@ -87,7 +107,7 @@ function adTemplateFrom(v,name){
   set.outro={ on:v.outro.on, seconds:v.outro.seconds, title:tx(v.outro.title), line:tx(v.outro.line), showLogo:v.outro.showLogo };
   const ad=normalizeAd(v.ad); delete ad.template; delete ad.ends;          // the end date belongs to one offer
   return { id:"at-"+Date.now().toString(36)+(seq++).toString(36), name:String(name||"My ad").slice(0,60), own:true, hint:"",
-    shows:v.from&&v.from.kind==="quotes"?"quotes":"any", text:v.from&&v.from.text||"lede", pair:v.layout==="reveal", set, ad };
+    shows:v.from&&v.from.kind==="quotes"?"quotes":"any", text:v.from&&v.from.text||"lede", pair:["reveal","duo","pip"].includes(v.layout), set, ad };
 }
 function normalizeAdTemplate(t){
   if (!isObj(t)||typeof t.id!=="string") return null;

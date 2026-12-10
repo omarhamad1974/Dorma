@@ -5,6 +5,7 @@
    music mixed with Web Audio. Settings and timing come from maker.js. */
 import { mediaItem, mediaUrl, mediaNode, overlayFor, logoVersionUrl, versionUrl, hexRgb } from './core';
 import { CMYK, partAt, musicLevel } from './maker';
+import { countText } from './videofx';
 
 /* ---------- small helpers ---------- */
 const clamp01 = x => Math.max(0,Math.min(1,x));
@@ -54,10 +55,12 @@ function fillBg(g,W,H,L){
   g.fillStyle=gr; g.fillRect(0,0,W,H);
 }
 /** Draws a picture to cover a box, zoomed around its focus point. */
-function cover(g,img,x,y,w,h,{scale=1,fx=.5,fy=.5,dx=0,dy=0,alpha=1}={}){
+function cover(g,img,x,y,w,h,{scale=1,fx=.5,fy=.5,dx=0,dy=0,alpha=1,to=null}={}){
   if (!img) return;
   const s=sizeOf(img), k=Math.max(w/s.w,h/s.h)*scale, sw=w/k, sh=h/k;
-  const sx=Math.max(0,Math.min(s.w-sw,(s.w-sw)*fx)), sy=Math.max(0,Math.min(s.h-sh,(s.h-sh)*fy));
+  let sx=Math.max(0,Math.min(s.w-sw,(s.w-sw)*fx)), sy=Math.max(0,Math.min(s.h-sh,(s.h-sh)*fy));
+  if (to&&to.q>0){ /* aimed zoom: the view's centre travels to the tapped spot (x, y: 0 to 1 across and down the picture) */
+    const tx=Math.max(0,Math.min(s.w-sw,to.x*s.w-sw/2)), ty=Math.max(0,Math.min(s.h-sh,to.y*s.h-sh/2)); sx+=(tx-sx)*to.q; sy+=(ty-sy)*to.q; }
   g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.globalAlpha*=alpha;
   try { g.drawImage(img,sx,sy,sw,sh,x+dx,y+dy,w,h); } catch { /* picture not ready */ }
   g.restore();
@@ -95,12 +98,27 @@ function stripes(g,W,H,p,{width=.16,gap=.0,angle=.35}={}){
 }
 
 /* ---------- words ---------- */
-const TYPE_CPS=.045, POP_GAP=.11;
+const TYPE_CPS=.045, POP_GAP=.11, CASCADE_CHAR=.035, CASCADE_WORD=.1, COUNT_DUR=1.4, LINE_GAP=.16;
+/** The text effect the short text under a title gets: the title's own, or a gentle rise for effects made for titles. */
+const TEXT_PART = { pop:"pop", type:"type", mask:"mask", highlight:"mask", underline:"mask", cascade:"mask", count:"mask" };
+/** Seconds the title's effect takes before the text under it starts. */
+function titleTime(ta,lines){
+  const all=lines.join(" "), n=lines.length;
+  if (ta==="type") return all.length*TYPE_CPS+.2;
+  if (ta==="pop") return all.split(/\s+/).filter(Boolean).length*POP_GAP+.15;
+  if (ta==="highlight"||ta==="underline") return .3+n*LINE_GAP+.45;
+  if (ta==="mask") return n*LINE_GAP+.5;
+  if (ta==="cascade") return all.replace(/\s+/g,"").length*CASCADE_CHAR+.3;
+  if (ta==="count") return COUNT_DUR*.6;
+  return .3;
+}
 /** Draws a title or text block with a text animation. t: seconds since this block started.
     pop: word by word (each grows in); type: letters appear one by one with a caret; kinetic: lines slide in from
     alternate sides. Arabic is drawn in reading order (right to left) for all three. */
-function animLines(g,p,{x,y,align,rtl,ta,t,W,base=1}){
-  const lh=p.size*p.lh, top=j=>y+j*lh+(p.lh-1)*p.size/2;
+function animLines(g,p,{x,y,align,rtl,ta,t,W,base=1,accent="#ffcb08"}){
+  const lh=p.size*p.lh, top=j=>y+j*lh+(p.lh-1)*p.size/2, ink=g.fillStyle;
+  const edge=ln=>{ const lw=g.measureText(ln).width; return { lw, lx:align==="center"?x-lw/2:rtl?x-lw:x }; };   // a line's width and left edge
+  const tAlign=align==="center"?"center":rtl?"right":"left";
   g.save(); g.textBaseline="top"; g.direction=rtl?"rtl":"ltr";
   if (ta==="type"){
     let left=Math.max(0,Math.floor(t/TYPE_CPS)), caret=null;
@@ -120,6 +138,40 @@ function animLines(g,p,{x,y,align,rtl,ta,t,W,base=1}){
         if (al<=0) return; const cx=pos[i]+wd[i]/2, cy=top(j)+p.size/2, k=.45+.55*q;
         g.save(); g.globalAlpha=al*base; g.translate(cx,cy); g.scale(k,k); g.textAlign="center"; g.textBaseline="middle"; g.fillText(w,0,0); g.restore(); });
       n+=ws.length; });
+  }
+  else if (ta==="highlight"||ta==="underline"){
+    /* the line fades in, then a marker (or an underline) in the accent colour sweeps along it in reading order */
+    p.lines.forEach((ln,j)=>{ const { lw, lx }=edge(ln), ty=top(j), al=clamp01(step(t,j*.1,.3)), q=E.inOut(step(t,.3+j*LINE_GAP,.5));
+      if (al<=0) return;
+      g.save();
+      if (q>0){ g.fillStyle=accent; const pad=ta==="highlight"?p.size*.12:0, ww=(lw+pad*2)*q, bx=rtl?lx+lw+pad-ww:lx-pad;
+        if (ta==="highlight"){ g.globalAlpha=base*al*.5; g.fillRect(bx,ty+p.size*.1,ww,p.size*.9); }
+        else { g.globalAlpha=base*al; g.fillRect(bx,ty+p.size*1.04,ww,Math.max(2,p.size*.075)); } }
+      g.globalAlpha=base*al; g.fillStyle=ink; g.textAlign=tAlign; g.fillText(ln,x,ty); g.restore(); });
+  }
+  else if (ta==="mask"){
+    /* each line rises out of a hidden line under it, one after another */
+    g.textAlign=tAlign;
+    p.lines.forEach((ln,j)=>{ const q=E.expo(step(t,j*LINE_GAP,.75)); if (q<=0) return; const ty=top(j);
+      g.save(); g.beginPath(); g.rect(-W,ty-p.size*.3,W*3,p.size*1.6); g.clip(); g.globalAlpha=base*clamp01(q*2); g.fillText(ln,x,ty+(1-q)*p.size*1.4); g.restore(); });
+  }
+  else if (ta==="cascade"){
+    /* letters drop in one by one with a small bounce. Arabic letters join, so Arabic drops whole words (right to left) */
+    let n=0;
+    const unit=(txt,ux,uy,al0)=>{ const d=n*(rtl?CASCADE_WORD:CASCADE_CHAR), q=E.back(step(t,d,.45)), al=clamp01(step(t,d,.22)); n++;
+      if (al<=0) return; g.save(); g.globalAlpha=base*al*al0; g.fillText(txt,ux,uy-(1-q)*p.size*.8); g.restore(); };
+    p.lines.forEach((ln,j)=>{ const { lw, lx }=edge(ln), ty=top(j);
+      if (rtl){ g.textAlign="right"; const sp=g.measureText(" ").width; let cur=lx+lw;
+        ln.split(" ").filter(Boolean).forEach(w=>{ unit(w,cur,ty,1); cur-=g.measureText(w).width+sp; }); }
+      else { g.textAlign="left"; let pre="";
+        [...ln].forEach(ch=>{ const ux=lx+g.measureText(pre).width; pre+=ch; if (ch.trim()) unit(ch,ux,ty,1); }); }
+    });
+  }
+  else if (ta==="count"){
+    /* every number in the title counts up from zero (a year from 100 years before) while the words fade in */
+    const q=E.out(step(t,0,COUNT_DUR)), al=clamp01(step(t,0,.3));
+    g.textAlign=tAlign; g.globalAlpha=base*al;
+    p.lines.forEach((ln,j)=>g.fillText(countText(ln,q),x,top(j)));
   }
   else { /* kinetic */
     g.textAlign=align==="center"?"center":rtl?"right":"left";
@@ -149,13 +201,14 @@ function words(g,box,c,L,a,{color,accent,align="start",anchor="bottom",big=1,dim
   if (a.wordsDx) g.translate(a.wordsDx*box.W,0);                     // parallax: the words drift against the picture
   if (bar){ const bw=m*.11*clamp01(a.panel??1); g.fillStyle=accent; const bx=align==="center"?xStart-bw/2:rtl?xStart-bw:xStart; g.fillRect(bx,y,bw,bar); y+=bar+gap*1.6; }
   /* when each animated part starts (seconds into the slide): the title, then the text after it */
-  const local=a.local??99, nT=(parts.find(p=>p.k==="title")||{lines:[]}).lines.join(" "), t0={ title:.25 };
-  t0.text=ta==="type"?t0.title+nT.length*TYPE_CPS+.2:ta==="pop"?t0.title+nT.split(/\s+/).filter(Boolean).length*POP_GAP+.15:.55;
+  const local=a.local??99, tLines=(parts.find(p=>p.k==="title")||{lines:[]}).lines, t0={ title:.25 };
+  t0.text=ta==="fade"||ta==="kinetic"?.55:t0.title+(tLines.length?titleTime(ta,tLines):0);
   parts.forEach((p,i)=>{
     if (i) y+=gap*(p.k==="cta"?1.6:1);
-    if (ta!=="fade"&&(p.k==="title"||(p.k==="text"&&ta!=="kinetic"))&&local<90){
+    const pa=p.k==="title"?(ta==="fade"?null:ta):p.k==="text"?TEXT_PART[ta]||null:null;
+    if (pa&&local<90){
       g.globalAlpha=1; g.fillStyle=p.color; g.font=fontOf(p.weight,p.size,p.fam);
-      animLines(g,p,{ x:xStart, y:y+(p.dy||0), align, rtl, ta, t:local-t0[p.k], W:box.W, base:p.k==="text"?(p.alpha??1)/Math.max(.01,a.text):1 });
+      animLines(g,p,{ x:xStart, y:y+(p.dy||0), align, rtl, ta:pa, t:local-t0[p.k], W:box.W, accent, base:p.k==="text"?(p.alpha??1)/Math.max(.01,a.text):1 });
       y+=heightOf(p); return;
     }
     g.globalAlpha=clamp01(p.alpha??1); g.font=fontOf(p.weight,p.size,p.fam);
@@ -177,7 +230,7 @@ const logoFor = (L,onLight) => L.logoFixed || (onLight?L.logoColour:L.logoWhite)
 /** Is a spot over the picture or over the colour panel? Decides white or colour logo. */
 function behind(layout,spot,W,H,rtl,hasImg){
   if (!hasImg) return "panel";
-  if (layout==="full") return "photo";
+  if (layout==="full"||layout==="duo"||layout==="pip") return "photo";
   if (layout==="bold"||layout==="quote"||layout==="frame"||layout==="steps"||layout==="spotlight") return "panel";
   if (layout==="reveal"||layout==="offer") return "photo";
   if (layout==="stripe") return spot[0]==="t"?"photo":"panel";
@@ -205,11 +258,12 @@ const DONE = { img:1, imgDx:0, imgAlpha:1, panel:1, title:1, text:1, cta:1, logo
 function drawCard(g,W,H,c,L,a=DONE){
   a={...DONE,...a};
   const m=Math.min(W,H), M=m*.075, rtl=!!c.rtl, img=c.img, wide=W>H*1.1;
-  const pic=(x,y,w,h)=>{ cover(g,img,x,y,w,h,{scale:a.img,fx:clamp01((c.fx??.5)+(a.fxd||0)),fy:clamp01((c.fy??.5)+(a.fyd||0)),dx:a.imgDx*w,dy:(a.imgDy||0)*h,alpha:a.imgAlpha}); if (c.overlay) drawOverlay(g,c.overlay,x,y,w,h,rtl);
+  const to=a.aimQ>0?{ x:c.aim?c.aim.x:(c.fx??.5), y:c.aim?c.aim.y:(c.fy??.5), q:a.aimQ }:null;
+  const pic=(x,y,w,h)=>{ cover(g,img,x,y,w,h,{scale:a.img,fx:clamp01((c.fx??.5)+(a.fxd||0)),fy:clamp01((c.fy??.5)+(a.fyd||0)),dx:a.imgDx*w,dy:(a.imgDy||0)*h,alpha:a.imgAlpha,to}); if (c.overlay) drawOverlay(g,c.overlay,x,y,w,h,rtl);
     if (a.shine>0&&a.shine<1) shine(g,x,y,w,h,a.shine,rtl); };
   const logoTop=(c.logoSpot||"").startsWith("t"), logoBottom=(c.logoSpot||"").startsWith("b"), logoRoom=m*.15;
   let layout=c.layout||"full";
-  if (!img&&["full","band","split","frame","poster","stripe","reveal"].includes(layout)) layout="bold";
+  if (!img&&["full","band","split","frame","poster","stripe","reveal","duo","pip"].includes(layout)) layout="bold";
   g.save();
   if (layout==="full"){
     g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86);
@@ -298,6 +352,15 @@ function drawCard(g,W,H,c,L,a=DONE){
     const listW=wide?W*.46:W-2*M, bottom=H-M-(logoBottom?logoRoom:0), room=(c.text&&!wide?(bottom-y)*.62:bottom-y);
     const rowH=Math.min(m*(wide?.1:.15),room/Math.max(1,shown.length)), num=rowH*.62;
     if (!c.text||wide) y+=Math.max(0,(room-rowH*shown.length)/2);
+    if (c.stepLine!==false&&shown.length>1){
+      /* a line joins the numbers: done steps are joined in the accent, the line to this step draws in as it lights up */
+      const lx=rtl?W-M-num/2:M+num/2, cyOf=j=>y+j*rowH+rowH*.4;
+      g.save(); g.lineWidth=Math.max(2,m*.005); g.lineCap="round";
+      for (let j=0;j<shown.length-1;j++){ const i=first+j+1, y1=cyOf(j)+num/2+m*.006, y2=cyOf(j+1)-num/2-m*.006; if (y2<=y1) continue;
+        g.globalAlpha=.28; g.strokeStyle=onPhoto?"#ffffff":L.text; g.beginPath(); g.moveTo(lx,y1); g.lineTo(lx,y2); g.stroke();
+        const q=i<cur?1:i===cur?E.inOut(a.panel):0;
+        if (q>0){ g.globalAlpha=1; g.strokeStyle=L.accent; g.beginPath(); g.moveTo(lx,y1); g.lineTo(lx,y1+(y2-y1)*q); g.stroke(); } }
+      g.restore(); }
     shown.forEach((st,j)=>{ const i=first+j, state=i<cur?"done":i===cur?"now":"next", ry=y+j*rowH, cx=rtl?W-M-num/2:M+num/2;
       g.globalAlpha=state==="next"?.35:state==="done"?.6:1;
       if (state==="now"){ const q=clamp01(a.title); g.fillStyle=rgba(L.accent,.18*q); roundRect(g,rtl?W-M-listW:M-num*.2,ry-rowH*.08,listW+num*.2,rowH*.96,rowH*.3); g.fill(); }
@@ -373,6 +436,33 @@ function drawCard(g,W,H,c,L,a=DONE){
       g.translate(bx+pw/2,by+ph/2); g.scale(pulse,pulse); g.rotate((rtl?1:-1)*.03); g.fillStyle="#ffffff"; roundRect(g,-pw/2,-ph/2,pw,ph,m*.01); g.fill();
       g.fillStyle="#0b1630"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(lbl,0,0); g.restore(); }
     words(g,{x:M,y:y0,w:W-2*M,h:bottom-y0,W,H},card,L,a,{color:col,accent:L.accent,anchor:"top",big:1.3,dim:.92});
+  }
+  else if (layout==="duo"){
+    /* split screen: two pictures side by side (stacked on tall videos); the second slides in and a line grows between them */
+    g.fillStyle="#05070d"; g.fillRect(0,0,W,H);
+    const two=c.after||img, e=E.out(a.panel), gap=m*.012, two2=(x,y,w,h)=>{ cover(g,two,x,y,w,h,{scale:1.04+.06*(a.prog||0),fx:c.after?c.afx??.5:c.fx??.5,fy:c.after?c.afy??.5:c.fy??.5,alpha:clamp01(e*1.6)}); if (c.after&&c.afterOverlay) drawOverlay(g,c.afterOverlay,x,y,w,h,rtl); };
+    if (wide){ const hw=(W-gap)/2, first=rtl?W-hw:0, second=rtl?0:W-hw, off=(1-e)*hw*(rtl?-1:1);
+      pic(first,0,hw,H); two2(second+off,0,hw,H);
+      g.fillStyle=L.accent; g.fillRect(W/2-gap/2,H*(1-e)/2,gap,H*e); }
+    else { const hh=(H-gap)/2; pic(0,0,W,hh); two2(0,H-hh+(1-e)*hh,W,hh);
+      g.fillStyle=L.accent; const lw=W*e; g.fillRect(rtl?W-lw:0,H/2-gap/2,lw,gap); }
+    scrim(g,0,0,W,H,.4,.88);
+    words(g,{x:M,y:M+(logoTop?logoRoom:0),w:W-2*M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
+  }
+  else if (layout==="pip"){
+    /* picture in picture: the big picture fills it; the small one pops in, framed, in a top corner away from the logo */
+    g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86);
+    let wordsTop=M+(logoTop?logoRoom:0);
+    if (c.after){
+      const pw=wide?W*.3:W*.46, ph=pw*(wide?.68:1.15), ls=(c.logoSpot||"")[1], side=ls==="r"?"l":ls==="l"?"r":(rtl?"l":"r");
+      const px=side==="r"?W-M-pw:M, py=M+(logoTop&&ls==="c"?logoRoom:0), k=.55+.45*E.back(a.panel), bd=m*.008, r=m*.022;
+      g.save(); g.globalAlpha=clamp01(a.panel*1.8); g.translate(px+pw/2,py+ph/2); g.scale(k,k); g.rotate((1-E.out(a.panel))*(side==="r"?.1:-.1)); g.translate(-pw/2,-ph/2);
+      g.shadowColor="rgba(0,0,0,.45)"; g.shadowBlur=m*.04; g.shadowOffsetY=m*.012; g.fillStyle="#ffffff"; roundRect(g,-bd,-bd,pw+bd*2,ph+bd*2,r+bd); g.fill(); g.shadowColor="transparent";
+      roundRect(g,0,0,pw,ph,r); g.clip(); cover(g,c.after,0,0,pw,ph,{scale:1.03+.05*(a.prog||0),fx:c.afx??.5,fy:c.afy??.5}); if (c.afterOverlay) drawOverlay(g,c.afterOverlay,0,0,pw,ph,rtl);
+      g.restore();
+      if (!wide) wordsTop=Math.max(wordsTop,py+ph+M*.8);
+    }
+    words(g,{x:M,y:wordsTop,w:W-2*M,h:H-M-wordsTop-(logoBottom?logoRoom:0),W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
   }
   g.restore();
   if (c.sticker&&c.sticker.on&&c.sticker.text) drawSticker(g,W,H,c.sticker,L,a,rtl);
@@ -490,6 +580,7 @@ function slideAnim(kind,local,dur,{motion="auto",ta="fade",index=0}={}){
   else if (motion==="parallax"){ a.img=1.14; a.fxd=.5*(p-.5); a.wordsDx=-.05*(p-.5); }
   else if (motion==="shine"){ a.img=1.02+.03*p; a.shine=step(local,.6,Math.min(1.6,dur*.5)); }
   else if (motion==="still"){ a.img=1; }
+  else if (motion==="aim"){ const q=E.inOut(p); a.img=1+.45*q; a.aimQ=q; }
   else { a.img=kind==="zoom"?1+.12*p:1.02+.05*p; a.imgDx=kind==="slide"?-.03*p:0; }
   return a;
 }
@@ -500,26 +591,143 @@ function drawPart(g,W,H,R,part,local){
   const c=R.cards[part.index]; if (!c){ fillBg(g,W,H,R.look); return; }
   drawCard(g,W,H,c,R.look,cardAnim(R,c,part,local));
 }
-/** Draws the frame at time t (seconds), with the change from the part before during the first moments of each part. */
-function drawFrame(g,R,t){
-  const W=R.w, H=R.h, { part, prev, local }=partAt(R.tl,t), own=part.type==="slide"&&R.cards[part.index]&&R.cards[part.index].anim;
-  const kind=part.type==="slide"?(own||R.anim):(part.type==="outro"?(R.anim==="wipe"||R.anim==="stripes"?R.anim:"fade"):R.anim);
-  const TR=Math.min(kind==="wipe"||kind==="zoomthrough"?.9:.7,part.dur*.35);
-  g.save(); g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.globalCompositeOperation="source-over";
-  if (!prev||local>=TR){ drawPart(g,W,H,R,part,local); g.restore(); return; }
-  const q=local/TR;
-  drawPart(g,W,H,R,prev,prev.dur);           // the part before, as it ended
-  g.save();
-  if (kind==="slide"){ const e=E.expo(q); g.translate((1-e)*W*(R.rtl?-1:1),0); drawPart(g,W,H,R,part,local); }
-  else if (kind==="rise"){ const e=E.out(q); g.globalAlpha=e; g.translate(0,(1-e)*H*.18); drawPart(g,W,H,R,part,local); }
+/* ---------- scene changes ---------- */
+/** Scene changes that also lead into the closing message (the others fade into it). */
+const OUTRO_CHANGES = new Set(["wipe","stripes","logowipe","logoonly","circle","diagonal","blinds","doors","glitch","leak","burn","whip","page"]);
+/** How long each scene change takes (seconds), never more than a third of the slide. */
+const CHANGE_TIME = { logoonly:1.1, wipe:.9, zoomthrough:.9, logowipe:1.1, page:.9, doors:.8, leak:1, burn:1, whip:.5, glitch:.55, blinds:.8, circle:.8, diagonal:.75 };
+/** A number from 0 to 1 that is always the same for the same n (so a glitch looks the same in every recording). */
+const noise = n => { const x=Math.sin(n*12.9898+78.233)*43758.5453; return x-Math.floor(x); };
+const SNAPS = new WeakMap();
+/** Draws a part on a spare canvas the size of the video (one per R and slot), for changes that move whole frames. */
+function snapPart(R,slot,part,local){
+  let box=SNAPS.get(R); if (!box){ box={}; SNAPS.set(R,box); }
+  let c=box[slot]; if (!c){ c=typeof document!=="undefined"?document.createElement("canvas"):new OffscreenCanvas(R.w,R.h); c.width=R.w; c.height=R.h; box[slot]=c; }
+  const g=c.getContext("2d"); g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.globalCompositeOperation="source-over"; g.filter="none"; g.clearRect(0,0,R.w,R.h);
+  drawPart(g,R.w,R.h,R,part,local); return c;
+}
+/** The logo flash in the middle of the logo wipe: white logo, fading in and out around the moment the stripes cover the screen. */
+function logoFlash(g,W,H,L,q){
+  const al=1-Math.abs(q-.5)/.14; if (al<=0) return; const lg=L.logoWhite||L.logoFixed||L.logoColour; if (!lg||!lg.img) return;
+  const m=Math.min(W,H); let w=m*.42*Math.min(1.4,L.logoSize||1), h=w/lg.ratio; if (h>m*.2){ h=m*.2; w=h*lg.ratio; }
+  const k=.92+.08*clamp01(al); g.save(); g.globalAlpha=clamp01(al); g.translate(W/2,H/2); g.scale(k,k); try { g.drawImage(lg.img,-w/2,-h/2,w,h); } catch { /* not ready */ } g.restore();
+}
+/** Draws the new part over the old one, q 0→1 through the change. The old part is already on the canvas. */
+function drawChange(g,W,H,R,kind,prev,part,local,q){
+  const m=Math.min(W,H), rtl=R.rtl, L=R.look, mir=x=>rtl?W-x:x, now=()=>drawPart(g,W,H,R,part,local);
+  if (kind==="circle"){
+    const e=E.inOut(q), r=Math.max(.5,Math.hypot(W,H)/2*e);
+    g.save(); g.beginPath(); g.arc(W/2,H/2,r,0,Math.PI*2); g.clip(); now(); g.restore();
+    if (e<1){ g.lineWidth=m*.012; g.strokeStyle=L.accent; g.beginPath(); g.arc(W/2,H/2,r,0,Math.PI*2); g.stroke(); }
+  }
+  else if (kind==="diagonal"){
+    /* a straight edge sweeps from the top corner on the reading-start side to the far bottom corner */
+    const d=E.inOut(q)*(W+H);
+    g.save(); g.beginPath(); g.moveTo(mir(0),0); g.lineTo(mir(d),0); g.lineTo(mir(0),d); g.closePath(); g.clip(); now(); g.restore();
+    if (q<1){ g.lineWidth=m*.012; g.strokeStyle=L.accent; g.beginPath(); g.moveTo(mir(d),0); g.lineTo(mir(0),d); g.stroke(); }
+  }
+  else if (kind==="blinds"){
+    /* slats open one after another in reading order */
+    const n=W>H?10:7, sw=W/n, e=E.inOut(q);
+    g.save(); g.beginPath();
+    for (let i=0;i<n;i++){ const w=sw*clamp01(e*1.7-i/n*.7); if (w>0) g.rect(mir(i*sw)-(rtl?w:0),0,w+.5,H); }
+    g.clip(); now(); g.restore();
+  }
+  else if (kind==="doors"){
+    /* the old slide splits down the middle and both halves swing open over the new one */
+    const old=snapPart(R,"a",prev,prev.dur), off=E.inOut(q)*W/2;
+    now();
+    g.save(); g.shadowColor="rgba(0,0,0,.5)"; g.shadowBlur=m*.05;
+    g.drawImage(old,0,0,W/2,H,-off,0,W/2,H); g.drawImage(old,W/2,0,W/2,H,W/2+off,0,W/2,H); g.restore();
+  }
+  else if (kind==="logowipe"){
+    /* the D's three CMYK stripes grow across until they fill the screen (the logo flashes there), then slide away to show the new slide */
+    const k=H*.28, cover=E.inOut(clamp01(q/.5)), open=E.inOut(clamp01((q-.5)/.5));
+    if (q>=.5) now();
+    g.save(); if (rtl){ g.translate(W,0); g.scale(-1,1); }
+    /* three slanted bands, side by side when the screen is covered: each slides in from the start side, then on out */
+    const bw=(W+2*k)/3;
+    CMYK.forEach((col,i)=>{
+      const home=-k+i*bw, x=q<.5?home-(1-clamp01(cover*1.5-(2-i)*.25))*(home+bw+k*2):home+clamp01(open*1.5-(2-i)*.25)*(W+k*2-home);
+      if (x>=W+k||x+bw<=-k) return;
+      g.fillStyle=col; g.beginPath(); g.moveTo(x+k,0); g.lineTo(x+bw+k+1,0); g.lineTo(x+bw+1,H); g.lineTo(x,H); g.closePath(); g.fill(); });
+    g.restore();
+    logoFlash(g,W,H,L,q);
+  }
+  else if (kind==="logoonly"){
+    /* clean brand change: the slide fades to your background colour, the logo grows in the middle, then it fades onto the new slide */
+    const close=E.inOut(clamp01(q/.45)), open=E.inOut(clamp01((q-.55)/.45));
+    if (q>=.5) now();
+    const k=q<.5?close:1-open;
+    if (k>0){ g.save(); g.globalAlpha=k; const gr=g.createLinearGradient(0,0,W,H); gr.addColorStop(0,L.bg); gr.addColorStop(1,L.bg2||L.bg); g.fillStyle=gr; g.fillRect(0,0,W,H); g.restore(); }
+    const lg=logoFor(L,L.light);
+    if (lg&&lg.img){ const al=q<.5?E.out(clamp01((q-.2)/.3)):1-E.out(clamp01((q-.62)/.25)); if (al>0){
+      let w=m*.5*Math.min(1.4,L.logoSize||1), hh=w/lg.ratio; if (hh>m*.22){ hh=m*.22; w=hh*lg.ratio; }
+      const sc=q<.5?.85+.15*E.back(clamp01((q-.2)/.3)):1+.08*clamp01((q-.5)/.25);
+      g.save(); g.globalAlpha=clamp01(al); g.translate(W/2,H/2); g.scale(sc,sc); try { g.drawImage(lg.img,-w/2,-hh/2,w,hh); } catch { /* not ready */ } g.restore(); } }
+  }
+  else if (kind==="glitch"){
+    /* bands of the picture jump sideways with cyan and magenta flashes; the old slide breaks up, the new one settles */
+    const src=q<.5?snapPart(R,"a",prev,prev.dur):snapPart(R,"b",part,local), amt=1-Math.abs(q*2-1), fr=Math.floor(q*16);
+    g.drawImage(src,(noise(fr)-.5)*W*.03*amt,0);
+    for (let i=0;i<9;i++){ if (noise(fr*31+i)<.35) continue;
+      const y=noise(fr*17+i*7)*H, bh=H*(.015+noise(fr*13+i*3)*.07), dx=(noise(fr*7+i*11)-.5)*W*.22*amt;
+      try { g.drawImage(src,0,y,W,Math.min(bh,H-y),dx,y,W,Math.min(bh,H-y)); } catch { /* outside */ } }
+    g.save(); g.globalCompositeOperation="screen";
+    for (let i=0;i<3;i++){ g.globalAlpha=.45*amt*noise(fr*5+i); g.fillStyle=i%2?"#ed0677":"#00aeef"; g.fillRect(0,noise(fr*3+i*19)*H,W,H*.012+noise(fr+i)*H*.03); }
+    g.restore();
+  }
+  else if (kind==="leak"){
+    /* the new slide fades in while warm light washes across */
+    g.save(); g.globalAlpha=E.inOut(q); now(); g.restore();
+    const k=Math.sin(Math.PI*q);
+    g.save(); g.globalCompositeOperation="screen";
+    [["255,140,40",-.25+1.4*q,.3,.75],["255,60,120",1.2-1.35*q,.78,.6],["255,214,90",.5,-.2+1.4*q,.5]].forEach(([c,x,y,r])=>{
+      const cx=mir(x*W), cy=y*H, rr=r*m*1.5, gr=g.createRadialGradient(cx,cy,0,cx,cy,rr);
+      gr.addColorStop(0,`rgba(${c},${(.85*k).toFixed(3)})`); gr.addColorStop(1,`rgba(${c},0)`); g.fillStyle=gr; g.fillRect(0,0,W,H); });
+    g.restore();
+  }
+  else if (kind==="burn"){
+    /* film burn: hot light blooms from a corner, almost white at its peak, and the new slide shows as it cools */
+    g.save(); g.globalAlpha=E.inOut(step(q,.35,.4)); now(); g.restore();
+    const k=q<.5?E.out(q/.5):1-E.inOut((q-.5)/.5);
+    g.save(); g.globalCompositeOperation="lighter";
+    [[.08,.12,0],[.85,.9,.15]].forEach(([x,y,d])=>{ const p2=clamp01((q-d)/(1-d)), cx=mir(x*W), cy=y*H, r=m*(.15+1.7*E.out(p2)), gr=g.createRadialGradient(cx,cy,0,cx,cy,r);
+      gr.addColorStop(0,`rgba(255,250,225,${k.toFixed(3)})`); gr.addColorStop(.35,`rgba(255,170,60,${(.9*k).toFixed(3)})`); gr.addColorStop(.7,`rgba(215,60,20,${(.55*k).toFixed(3)})`); gr.addColorStop(1,"rgba(120,20,0,0)");
+      g.fillStyle=gr; g.fillRect(0,0,W,H); });
+    g.restore();
+  }
+  else if (kind==="whip"){
+    /* a fast pan: both slides move as one strip, smeared while they move */
+    const A=snapPart(R,"a",prev,prev.dur), B=snapPart(R,"b",part,local), dir=rtl?1:-1, e=E.inOut(q), off=e*W, blur=Math.sin(Math.PI*q);
+    g.fillStyle="#000"; g.fillRect(0,0,W,H);
+    const both=dx=>{ g.drawImage(A,dir*off+dx,0); g.drawImage(B,dir*(off-W)+dx,0); };
+    both(0);
+    g.save(); for (let i=1;i<=4;i++){ g.globalAlpha=.2*blur; both(-dir*i*W*.035*blur); both(dir*i*W*.02*blur); } g.restore();
+  }
+  else if (kind==="page"){
+    /* a page turn: the old slide folds back from the far edge, showing the new one underneath */
+    const old=snapPart(R,"a",prev,prev.dur), e=E.inOut(q), xf=W*(1-e), tw=W-xf, fw=Math.min(tw*.5,xf);
+    now();
+    const span=(x0,x1)=>rtl?[W-x1,W-x0]:[x0,x1];
+    /* shadow on the new slide by the fold */
+    const [s0,s1]=span(xf,Math.min(W,xf+m*.12)), sg=g.createLinearGradient(rtl?s1:s0,0,rtl?s0:s1,0); sg.addColorStop(0,"rgba(0,0,0,.4)"); sg.addColorStop(1,"rgba(0,0,0,0)");
+    g.fillStyle=sg; g.fillRect(s0,0,s1-s0,H);
+    const [o0,o1]=span(0,xf); g.save(); g.beginPath(); g.rect(o0,0,o1-o0,H); g.clip(); g.drawImage(old,0,0); g.restore();
+    if (fw>0){ const [f0,f1]=span(xf-fw,xf), fg=g.createLinearGradient(rtl?f1:f0,0,rtl?f0:f1,0);
+      fg.addColorStop(0,"#d9dce3"); fg.addColorStop(.7,"#ffffff"); fg.addColorStop(1,"#c3c7d0");
+      g.save(); g.shadowColor="rgba(0,0,0,.35)"; g.shadowBlur=m*.03; g.fillStyle=fg; g.fillRect(f0,0,f1-f0,H); g.restore(); }
+  }
+  else if (kind==="slide"){ const e=E.expo(q); g.translate((1-e)*W*(rtl?-1:1),0); now(); }
+  else if (kind==="rise"){ const e=E.out(q); g.globalAlpha=e; g.translate(0,(1-e)*H*.18); now(); }
   else if (kind==="stripes"){ const e=E.inOut(q), span=W+H*.35, x=-H*.35+span*e*1.25;
-    g.beginPath(); if (R.rtl){ g.moveTo(W-x,0); g.lineTo(W,0); g.lineTo(W,H); g.lineTo(W-x-H*.35,H); } else { g.moveTo(0,0); g.lineTo(x,0); g.lineTo(x-H*.35,H); g.lineTo(0,H); }
-    g.closePath(); g.clip(); drawPart(g,W,H,R,part,local); g.restore(); g.save();
-    if (R.rtl){ g.translate(W,0); g.scale(-1,1); } stripes(g,W,H,e*1.25-.05,{width:.07,angle:.35}); }
+    g.save(); g.beginPath(); if (rtl){ g.moveTo(W-x,0); g.lineTo(W,0); g.lineTo(W,H); g.lineTo(W-x-H*.35,H); } else { g.moveTo(0,0); g.lineTo(x,0); g.lineTo(x-H*.35,H); g.lineTo(0,H); }
+    g.closePath(); g.clip(); now(); g.restore(); g.save();
+    if (rtl){ g.translate(W,0); g.scale(-1,1); } stripes(g,W,H,e*1.25-.05,{width:.07,angle:.35}); g.restore(); }
   else if (kind==="wipe"){
     /* a brand colour panel (accent, with a thin second colour edge) sweeps across, covering the old slide, then uncovers the new one */
-    const L=R.look, e=E.inOut(q), pw=W*1.1, dir=R.rtl?-1:1;
-    if (e>.5){ drawPart(g,W,H,R,part,local); }
+    const e=E.inOut(q), pw=W*1.1, dir=rtl?-1:1;
+    if (e>.5) now();
     g.save(); if (dir<0){ g.translate(W,0); g.scale(-1,1); }
     const panelX=e<=.5?-pw+(e/.5)*pw:((e-.5)/.5)*pw;                            // covers [panelX, panelX+pw]: in, then out
     g.fillStyle=L.accent; g.fillRect(panelX,0,pw,H); g.fillStyle=L.bg2||L.bg; g.fillRect(panelX+pw-W*.035,0,W*.035,H); g.fillRect(panelX,0,W*.035,H);
@@ -528,14 +736,24 @@ function drawFrame(g,R,t){
     /* the old slide grows and fades as if we fly into it; the new one settles from slightly big */
     const e=E.inOut(q);
     g.save(); g.globalAlpha=1-e; g.translate(W/2,H/2); g.scale(1+e*.6,1+e*.6); g.translate(-W/2,-H/2); drawPart(g,W,H,R,prev,prev.dur); g.restore();
-    g.globalAlpha=e; g.translate(W/2,H/2); const k=1.25-.25*E.out(q); g.scale(k,k); g.translate(-W/2,-H/2); drawPart(g,W,H,R,part,local); }
+    g.globalAlpha=e; g.translate(W/2,H/2); const k=1.25-.25*E.out(q); g.scale(k,k); g.translate(-W/2,-H/2); now(); }
   else if (kind==="blur"){
     /* the old slide blurs out while the new one comes into focus (browsers without canvas blur get a soft fade) */
-    const e=E.inOut(q), b=Math.round(Math.min(W,H)*.03*(1-Math.abs(e*2-1)));
+    const e=E.inOut(q), b=Math.round(m*.03*(1-Math.abs(e*2-1)));
     g.save(); g.filter="blur("+b+"px)"; g.globalAlpha=1; drawPart(g,W,H,R,prev,prev.dur); g.restore();
-    g.filter="blur("+b+"px)"; g.globalAlpha=e; drawPart(g,W,H,R,part,local); g.filter="none"; }
-  else { g.globalAlpha=kind==="zoom"?E.out(q):E.inOut(q); drawPart(g,W,H,R,part,local); }
-  g.restore(); g.restore();
+    g.filter="blur("+b+"px)"; g.globalAlpha=e; now(); g.filter="none"; }
+  else { g.globalAlpha=kind==="zoom"?E.out(q):E.inOut(q); now(); }
+}
+/** Draws the frame at time t (seconds), with the change from the part before during the first moments of each part. */
+function drawFrame(g,R,t){
+  const W=R.w, H=R.h, { part, prev, local }=partAt(R.tl,t), own=part.type==="slide"&&R.cards[part.index]&&R.cards[part.index].anim;
+  const kind=part.type==="slide"?(own||R.anim):(part.type==="outro"?(OUTRO_CHANGES.has(R.anim)?R.anim:"fade"):R.anim);
+  const TR=Math.min(CHANGE_TIME[kind]||.7,part.dur*.35);
+  g.save(); g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.globalCompositeOperation="source-over";
+  if (!prev||local>=TR){ drawPart(g,W,H,R,part,local); g.restore(); return; }
+  drawPart(g,W,H,R,prev,prev.dur);           // the part before, as it ended
+  g.save(); drawChange(g,W,H,R,kind,prev,part,local,local/TR); g.restore();
+  g.restore();
 }
 
 /* ---------- loading what a video or picture needs ---------- */

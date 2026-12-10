@@ -48,7 +48,22 @@ const VT_TEMPLATES = [
       intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("All under one roof","كل ذلك تحت سقف واحد"), line:QUOTE } }, ad:{} },
   { id:"clean", name:"Clean and light", hint:"A framed picture on a light background, soft fades. Calm and simple.", scope:"general",
     set:{ layout:"frame", anim:"fade", motion:"zoomout", textAnim:"fade", style:"light", logoAnim:"wipe", logoSpot:"tl", perSlide:3.5, showText:true,
-      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} }
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"logoonly", name:"Logo only", hint:"Your pictures full screen with just your logo between them on your colour. No stripes.", scope:"general",
+    set:{ layout:"full", anim:"logoonly", motion:"kenburns", textAnim:"mask", style:"site", logoAnim:"grow", logoSpot:"tr", perSlide:4, showText:true,
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"cinematic", name:"Cinematic", hint:"Warm light leaks, slow zooms and words rising gently.", scope:"general",
+    set:{ layout:"full", anim:"leak", motion:"zoomout", textAnim:"mask", style:"night", logoAnim:"grow", logoSpot:"tl", perSlide:4.5, showText:true,
+      intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"duo", name:"Split screen", hint:"Two pictures of each service side by side, opening like doors.", scope:"several", pair:true,
+    set:{ layout:"duo", anim:"doors", motion:"kenburns", textAnim:"underline", style:"night", logoAnim:"grow", logoSpot:"tr", perSlide:4, showText:true,
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"pip", name:"Picture in picture", hint:"A big picture of each service with a second one framed in a corner.", scope:"one", pair:true,
+    set:{ layout:"pip", anim:"circle", motion:"kenburns", textAnim:"cascade", style:"site", logoAnim:"drop", logoSpot:"tr", perSlide:4, showText:true,
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"energetic", name:"Fast and bold", hint:"Whip pans, glitches and letters dropping in. Short and punchy.", scope:"general",
+    set:{ layout:"full", anim:"whip", motion:"kenburns", textAnim:"cascade", style:"cmyk", logoAnim:"drop", logoSpot:"tr", perSlide:2.5, showText:false,
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3, title:T("All under one roof","كل ذلك تحت سقف واحد"), line:QUOTE } }, ad:{} }
 ];
 addSampleTemplates(VT_TEMPLATES);
 const templateOf = id => VT_TEMPLATES.find(t=>t.id===id)||VT_TEMPLATES[0];
