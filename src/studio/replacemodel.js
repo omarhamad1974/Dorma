@@ -7,7 +7,37 @@
    case in English; in Arabic the joined و ف ب ل ك and "ال" in front, "لل", the alef / ya / ta marbuta forms and
    short vowels. Links, picture tokens and web addresses are never touched.
    No DOM and no network, so tests/replacemodel.test.ts can check it. */
-import { finder, pattern, guarded, sameCase, isArabic } from '../../supabase/functions/ai-write/glossary';
+import { finder } from '../../supabase/functions/ai-write/glossary';
+
+/* The same rules as glossary.ts's own (not exported there; kept here so a studio change doesn't redeploy the AI function). */
+const AR_MARKS = '[\\u064B-\\u065F\\u0670\\u0640]*';
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const isArabic = (s) => /[؀-ۿ]/.test(s);
+function pattern(word) {
+  const w = word.trim();
+  if (!isArabic(w)) return w.split(/\s+/).map(esc).join('\\s+');
+  return [...w].map((ch) => {
+    if (/\s/.test(ch)) return '\\s+';
+    if (/[ً-ٰٟـ]/.test(ch)) return '';
+    const cls = /[اأإآ]/.test(ch) ? '[اأإآ]' : /[يى]/.test(ch) ? '[يى]' : /[ةه]/.test(ch) ? '[ةه]' : esc(ch);
+    return cls + AR_MARKS;
+  }).join('').replace(/(\\s\+)+/g, '\\s+');
+}
+/* links, picture tokens and web addresses are never touched */
+function guarded(text) {
+  const out = [];
+  const re = /\[\[[^\]]*\]\]|\]\([^)]*\)|https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|⟦\d+⟧/g;
+  let m;
+  while ((m = re.exec(text))) out.push([m.index, m.index + m[0].length]);
+  return out;
+}
+/* English: keep the look of what was there (ALL CAPS stays, a capital first letter stays) */
+function sameCase(found, to) {
+  if (isArabic(to)) return to;
+  if (found.length > 1 && found === found.toUpperCase() && /[A-Z]/.test(found)) return to.toUpperCase();
+  if (/^[A-Z]/.test(found) && /^[a-z]/.test(to)) return to[0].toUpperCase() + to.slice(1);
+  return to;
+}
 
 const isTx = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => k === 'en' || k === 'ar');
 const P = (v) => (isTx(v) ? String(v.en || v.ar || '') : typeof v === 'string' ? v : '');
