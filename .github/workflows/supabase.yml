@@ -41,6 +41,11 @@ jobs:
           deno-version: v2.x
       - name: Type-check edge functions
         # --node-modules-dir=none: fetch npm: imports directly (the site's node_modules is not installed in this job)
+        # DENO_NO_PACKAGE_JSON: the functions only use npm:/jsr: imports, so ignore the site's root package.json.
+        # Otherwise Deno resolves every site dependency too, and fails whenever one was published in the last
+        # 24 hours (Deno's minimum dependency age), e.g. "Could not find npm package 'mediabunny'".
+        env:
+          DENO_NO_PACKAGE_JSON: '1'
         run: for f in supabase/functions/*/index.ts; do deno check --node-modules-dir=none "$f"; done
       - uses: supabase/setup-cli@v1
         with:
@@ -51,7 +56,7 @@ jobs:
         run: supabase migration list --local
       - name: Stop
         if: always()
-        run: supabase stop --no-backup
+        run: if command -v supabase >/dev/null; then supabase stop --no-backup; fi
 
   deploy:
     name: Apply migrations to live
