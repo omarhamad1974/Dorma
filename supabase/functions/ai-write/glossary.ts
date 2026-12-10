@@ -117,10 +117,10 @@ export function cleanGlossary(v: unknown): Glossary {
 /* ---------- matching ---------- */
 const AR_MARKS = '[\\u064B-\\u065F\\u0670\\u0640]*';
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const isArabic = (s: string) => /[؀-ۿ]/.test(s);
+export const isArabic = (s: string) => /[؀-ۿ]/.test(s);
 
 /** A pattern for a word or phrase: any spacing, any case (English); alef/ya/ta marbuta forms and short vowels (Arabic). */
-function pattern(word: string): string {
+export function pattern(word: string): string {
   const w = word.trim();
   if (!isArabic(w)) return w.split(/\s+/).map(esc).join('\\s+');
   return [...w].map((ch) => {
@@ -140,7 +140,7 @@ export function finder(word: string): RegExp {
 export const has = (text: string, word: string): boolean => !!word.trim() && finder(word).test(text || '');
 
 /* links, picture tokens and web addresses are never touched */
-function guarded(text: string): [number, number][] {
+export function guarded(text: string): [number, number][] {
   const out: [number, number][] = [];
   const re = /\[\[[^\]]*\]\]|\]\([^)]*\)|https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|⟦\d+⟧/g;
   let m: RegExpExecArray | null;
@@ -148,7 +148,7 @@ function guarded(text: string): [number, number][] {
   return out;
 }
 /** English: keep the look of what was there (ALL CAPS stays, a capital first letter stays). */
-function sameCase(found: string, to: string): string {
+export function sameCase(found: string, to: string): string {
   if (isArabic(to)) return to;
   if (found.length > 1 && found === found.toUpperCase() && /[A-Z]/.test(found)) return to.toUpperCase();
   if (/^[A-Z]/.test(found) && /^[a-z]/.test(to)) return to[0].toUpperCase() + to.slice(1);

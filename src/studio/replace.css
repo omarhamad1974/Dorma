@@ -1,0 +1,33 @@
+/* Studio › Writing help › Replace everywhere (replacepanel.js) */
+.rp-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px 14px;align-items:end;margin:6px 0 10px}
+.rp-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rp-field input{color-scheme:inherit;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font-size:1rem}
+.rp-field input:focus{outline:none;border-color:var(--accent)}
+.rp-field>span{font-size:.85rem;font-weight:600}
+.rp-sugg{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.rp-sugg:empty,.rp-undo:empty{display:none}
+.rp-where bdi,.rp-done bdi{unicode-bidi:isolate}
+.rp-sum{margin:10px 0}
+.rp-list{display:flex;flex-direction:column;gap:18px}
+.rp-head{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.rp-row{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--faint)}
+.rp-row.is-off .rp-text{opacity:.45}
+.rp-row.is-off .rp-after{display:none}
+.rp-tick{padding-top:3px}
+.rp-tick input,.rp-head input{width:20px;height:20px;accent-color:var(--accent)}
+.rp-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.rp-where{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.rp-where b{flex:1 1 200px;font-weight:600}
+.rp-text{padding:8px 12px;border-radius:8px;font-size:.92rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.rp-before mark{background:color-mix(in srgb,#e5484d 28%,transparent);color:inherit;text-decoration:line-through;border-radius:3px;padding:0 2px}
+.rp-after{background:color-mix(in srgb,#30a46c 9%,transparent)}
+.rp-after mark{background:color-mix(in srgb,#30a46c 30%,transparent);color:inherit;border-radius:3px;padding:0 2px}
+.rp-text[dir=rtl]{font-family:var(--font-ar,inherit);text-align:right}
+.rp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 16px}
+.rp-bar[hidden]{display:none}
+.rp-done{margin:10px 0}
+@media (max-width:760px){
+  .rp-form{grid-template-columns:1fr}
+  .rp-form .btn{width:100%}
+  .rp-bar .btn.primary{flex:1 1 100%}
+}
