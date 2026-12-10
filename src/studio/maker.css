@@ -95,3 +95,25 @@
 .mk-contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .mk-contact{display:flex;flex-direction:column;gap:3px;font-size:.8rem}
 .mk-contact input{width:100%}
+/* Social › Video templates (vtpanel.js) */
+.vt-mine{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.vt-mine select{flex:1;min-width:200px;max-width:460px}
+.vt-mine-l{font-weight:600}
+.vt-tpls{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.vt-tpl-pv{aspect-ratio:9/16}
+.vt-tpls .mk-tpl .vt-tpl-hint{font-size:.72rem;line-height:1.3;opacity:.7}
+.vt-svc{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:8px;padding:6px 8px}
+.vt-svc-row{display:flex;gap:8px;align-items:center;padding:4px;border-radius:6px;cursor:pointer}
+.vt-svc-row:hover{background:rgba(127,127,127,.12)}
+.vt-svc-row.sub{padding-inline-start:26px}
+.vt-svc-row span{flex:1}
+.vt-svc-row small{opacity:.6;font-size:11px}
+.vt-names{margin:0;font-size:13px}
+.vt-general summary{cursor:pointer;font-weight:600;margin:4px 0}
+.vt-out{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:8px}
+.vt-res{display:flex;flex-direction:column;gap:6px}
+.vt-res .mk-video{max-height:44vh;width:100%}
+.vt-more{margin-top:12px}
+.mk-clip-row{display:flex;gap:10px;align-items:center}
+.mk-clip-row input[type=range]{flex:1}
+.mk-clip{width:120px;max-height:90px;border-radius:6px;background:#000;object-fit:contain}
