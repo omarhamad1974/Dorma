@@ -5,7 +5,7 @@
    - makeDefault(): "Make this the site default": copies the picked own settings into Design, so every place that
      follows the site style gets them, then this place follows Design again (its own copies are cleared).
    - resetLook(): "Reset to site style": clears every own look setting (colours, sizes, fonts, icons, heading style,
-     animation, picture effects, background effect). Words, pictures, buttons, labels and timing are never touched.
+     animation, picture effects, background effect, edge shapes). Words, pictures, buttons, labels and timing are never touched.
    - resetAll(): the same for every page, modal and section on the site.
    Target: { kind: 'section', sec } | { kind: 'page', page } | { kind: 'modal', modal } | { kind: 'item', sec, item }.
    Pure: no DOM, no studio imports. Tested in tests/sitestyle.test.ts. */
@@ -90,6 +90,10 @@ const SECTION_DECO = [
   ['imgfx.shape', 'motion.imageFx.shape', 'Picture shape', 'opt', 'imageShape'],
   ['imgfx.hover', 'motion.imageFx.hover', 'Picture hover', 'opt', 'imageHover'],
   ['bgfx', 'theme.sections.bgfx', 'Background effect', 'obj'],
+  ['edgeTop', 'theme.sections.edgeTop', 'Top edge shape', 'opt', 'edgeShapes'],
+  ['edgeBottom', 'theme.sections.edgeBottom', 'Bottom edge shape', 'opt', 'edgeShapes'],
+  ['edgeSize', 'theme.sections.edgeSize', 'Edge shape height (px)', 'num'],
+  ['edgeFlip', 'theme.sections.edgeFlip', 'Edge shape mirrored', 'bool'],
 ];
 const PAGE_RULES = [
   ...TEXT_RULES('text'),
@@ -213,7 +217,8 @@ function areas(rows) {
   const out = new Set();
   rows.forEach((r) => {
     const id = r.id;
-    if (/^header\./.test(id)) out.add('header');
+    if (/^edge/.test(id)) out.add('edge shape');
+    else if (/^header\./.test(id)) out.add('header');
     else if (/^(anim|imgfx)\./.test(id)) out.add('animation');
     else if (id === 'bgfx') out.add('background effect');
     else if (/^item|^image/.test(id) || r.label.startsWith('Item')) out.add('item look');

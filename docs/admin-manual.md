@@ -529,7 +529,7 @@ Every global look setting lives in exactly one tab, one topic per tab. Under a s
 - **Icons**: **Colour** (one colour for every icon, dark and light mode; under Advanced a different colour only for title icons, list item icons or flow buttons), **Your services** (each service's colour right here, and **Give every service the site icon colour**), **Size, place and movement** (title icons, item icons, icon animation) and a link to the **Icon library**.
 - **Buttons and flows**: button glow and the flow button colours.
 - **Pictures**: image filter, carousel filter, captions, masks, reveals and hover, and the pictures on linked items.
-- **Spacing and layout**: section spacing, width, background, corner radius, the background effect, and the size and panel of pop-ups (modals).
+- **Spacing and layout**: section spacing, width, background, corner radius, the background effect, section edge shapes, and the size and panel of pop-ups (modals).
 - **Header and menu**: header colours (also over carousel slides), header links and the full-screen menu.
 - **Motion**: every animation in one place: overall speed and easing, titles arriving, sections as you scroll (entrance, exit and the words inside), cards and rows under the pointer, flows, carousels and slides (transition, seconds per slide, slow zoom, timing) and pop-ups opening and closing.
 - **Logo**, **Brand and languages** and **Phone bottom menu** are as before.
@@ -838,6 +838,16 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - 26 effects, for example Contour lines, Orbits, Spotlight grid, Liquid colour, CMYK stripes, Waves, Halftone, Aurora, Ink in water, Print registration marks, Starfield, Ripples, Floating shapes. The picker plays each one.
 - Settings: colours (one, two, or Dorma CMYK), strength, speed, amount, size, direction, where it gathers, reacts to the mouse, and a veil so text stays readable.
 - They only run while the section is on screen.
+
+### Section edge shapes (curved, slanted or torn section edges)
+- Site default: **Design → Spacing and layout → Section edges**. One section: **More options → Edge shapes** (also in **Edit on page**, under **Edge shapes**).
+- Shapes for the **Top edge** and the **Bottom edge**: Straight, Wave, Curve (bulges out), Curve inward (scoop), Slant, Zigzag, Torn paper and CMYK stripe edge. The picker shows each one.
+- **Height in px** (70 by default), **Mirror left to right**, and under Advanced the **Height on phones** (60% of the computer height by default) and the three **CMYK stripe colours**.
+- On one section, **Site default** follows Design; **Straight (no shape)** keeps that section straight even when the site has a shape.
+- The section is cut along the shape and slides a little over its neighbour, so what shows past the edge is the next (or previous) section itself: its colour, picture or background effect. A shape is easiest to see where the two sections look different, so give one of them a background colour (**Look → Background colour**) or a picture.
+- Works on every page section, the home carousel included. The first section on a page never gets a top edge, and pop-ups keep straight edges.
+- Arabic pages mirror every shape automatically, so a slant rising to the right in English rises to the left in Arabic.
+- A section with its own edge shapes shows **Custom · edge shape** on its badge; **Make this the site default** and **Reset to site style** include them, and **Copy look / Paste look** carries them too.
 
 ### Modals (pop-ups)
 - **Design → Spacing and layout → Pop-ups**, or **Design → Motion → Modals**: opening and closing for all modals.

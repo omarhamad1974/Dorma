@@ -50,6 +50,9 @@ function textLook(cfg) {
 function sectionLook(cfg) { const out = []; eachSection(cfg, (s, w) => { if (isObj(s.style) && s.style.custom) out.push(at(s, w)); }); return out; }
 /** Sections with their own background effect. */
 function sectionFx(cfg) { const out = []; eachSection(cfg, (s, w) => { if (isObj(s.bgfx) && s.bgfx.type && s.bgfx.type !== 'default') out.push(at(s, w)); }); return out; }
+/** Sections with their own top or bottom edge shape, its height or mirroring. */
+const EDGE_KEYS = ['edgeTop', 'edgeBottom', 'edgeSize', 'edgeFlip'];
+function sectionEdges(cfg) { const out = []; eachSection(cfg, (s, w) => { if (EDGE_KEYS.some((k) => s[k] !== undefined && s[k] !== '' && s[k] !== null && s[k] !== 'default')) out.push(at(s, w)); }); return out; }
 /** Sections with their own entrance or exit. */
 function sectionAnim(cfg) { const out = []; eachSection(cfg, (s, w) => { if (has(s.anim)) out.push(at(s, w)); }); return out; }
 /** Sections with their own picture reveal, shape or hover. */
@@ -83,7 +86,7 @@ function captions(cfg) {
 /** Pages with their own header colours. */
 function headers(cfg) { return ((cfg.pages) || []).filter((p) => p && isObj(p.header) && p.header.custom).map((p) => ({ label: 'Page · ' + pageName(p), panel: 'pages', sel: p.id })); }
 
-const WHAT = { iconColour, textLook, sectionLook, sectionFx, sectionAnim, imageFx, decoLook, slides, captions, headers,
+const WHAT = { iconColour, textLook, sectionLook, sectionFx, sectionEdges, sectionAnim, imageFx, decoLook, slides, captions, headers,
   flowColours: (c) => flows(c, 'colors'), flowAnim: (c) => flows(c, 'anim'), modalLook: (c) => modals(c, 'look'), modalAnim: (c) => modals(c, 'anim') };
 export const OVERRIDE_KINDS = Object.keys(WHAT);
 

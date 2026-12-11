@@ -9,6 +9,7 @@ import { IMPORTERS, buildIcons } from './mdimport';
 import { ITEM_ICON, A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
 import { decoEditor, itemTextFields, ITEM_POS } from './decoeditor';
 import { overridePlaces } from './overrides';
+import { siteEdges, edgesFor, edgeWords, STRIPE_DEFAULTS } from './edges';
 import { servicePages, serviceLookSettings } from './servicelook';
 import { colourAllServices } from './iconsource';
 import { DECO_DEFAULTS } from './extras';
@@ -1006,6 +1007,7 @@ function panelTheme(body){
 function styleDefaults(D){
   const T=D.theme, M=D.motion;
   T.sections={pad:1,width:1320,bg:"",bgAlpha:0,titleSize:1,subSize:1,...(T.sections||{})}; T.sections.bgfx={...FX_DEFAULTS,...(T.sections.bgfx||{})};
+  T.sections={edgeTop:"none",edgeBottom:"none",edgeSize:70,edgeFlip:false,edgePhone:.6,...T.sections}; if (!Array.isArray(T.sections.edgeStripes)||T.sections.edgeStripes.length!==3) T.sections.edgeStripes=STRIPE_DEFAULTS.slice();
   M.imageFx={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",...(M.imageFx||{})}; M.sectionFx={in:"none",out:"none",duration:1,...(M.sectionFx||{})}; if (!M.modalClose) M.modalClose="auto";
   D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",...(T.light||{})};
   T.modals={width:980,bg:"",bgAlpha:.88,corners:true,scan:true,blur:4,dim:.3,titleSize:1,...(T.modals||{})};
@@ -1188,6 +1190,13 @@ function panelLayout(body){
       fieldsFor(T,[["radius","range","Corner radius (cards, pictures, buttons)",{min:0,max:16,step:1,theme:true}]]),
       ovHint("sectionLook",{what:"their own look"})),
     card("Background effect",h("p",{class:"adm-intro",style:"margin:0",text:"For every section that has none of its own."}),fxEditor(T.sections.bgfx,{global:true}),ovHint("sectionFx",{what:"their own background effect"})),
+    card("Section edges",h("p",{class:"adm-intro",style:"margin:0",text:"The top and bottom edge of every section: straight, or a wave, curve, slant, zigzag, torn paper or CMYK stripe edge. The shape shows where two sections look different (a background colour, a picture or a background effect). Each section can choose its own under More options → Edge shapes."}),
+      fieldsFor(T.sections,[["edgeTop","select","Top edge",{options:OPT.edgeShapes,theme:true}],["edgeBottom","select","Bottom edge",{options:OPT.edgeShapes,theme:true}],
+        ["edgeSize","number","Height in px",{min:10,max:400,step:5,theme:true}],["edgeFlip","toggle","Mirror left to right (Arabic pages are mirrored too)",{theme:true}],
+        ["edgePhone","range","Height on phones (1 = same as computers)",{min:.2,max:1,step:.05,theme:true,adv:true}]],()=>touch({theme:true})),
+      advBox(["CMYK stripe colours"],h("p",{class:"hint",style:"margin:0",text:"The three bands of the CMYK stripe edge, closest to the edge first."}),
+        fieldsFor(T.sections.edgeStripes,[[0,"color","First band (cyan)"],[1,"color","Second band (magenta)"],[2,"color","Third band (yellow)"]],()=>touch({theme:true}))),
+      ovHint("sectionEdges",{what:"their own edge shapes"})),
     card("Pop-ups (modals)",fieldsFor(T.modals,[["width","number","Width in px",{min:420,step:20,theme:true}],["bg","color","Panel colour",{optional:true,placeholder:"Panels",globalLabel:"Use panels",fallback:()=>T.panel}],["bgAlpha","range","Panel strength",{min:0,max:1,step:.02,theme:true,adv:true}],
         ["blur","range","Blur behind (px)",{min:0,max:16,step:1,adv:true}],["dim","range","Page brightness behind",{min:0,max:1,step:.05,adv:true}],["corners","toggle","Corner marks",{adv:true}],["scan","toggle","Scan lines",{adv:true}]]),
       ovHint("modalLook",{what:"their own look"})));
@@ -2564,6 +2573,15 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
     if (el){ el._open?.(); setTimeout(()=>{ revealEl(el,Admin.panel); el.scrollIntoView({behavior:"smooth",block:"start"}); },60); } }
   return {el:secs,visBar,draw:drawSecs};
 }
+/** Pages → section → More options → Edge shapes: the section's own top and bottom edge (empty follows Design → Spacing and layout → Section edges). Also in Edit on page. */
+function edgeFields(s,onChange=()=>{}){
+  const D=Store.draft, G=siteEdges(D), nm=k=>((OPT.edgeShapes.find(x=>x[0]===k)||[k,k])[1]);
+  return h("div",{class:"edge-fields"},
+    h("p",{class:"hint",text:"Edge shapes: the top and bottom edge of this section. Site default now: "+edgeWords(G).toLowerCase()+". The first section on a page never gets a top edge."}),
+    fieldsFor(s,[["edgeTop","select","Top edge",{options:[["","Site default ("+nm(G.top)+")"],...OPT.edgeShapes]}],["edgeBottom","select","Bottom edge",{options:[["","Site default ("+nm(G.bottom)+")"],...OPT.edgeShapes]}],
+      ["edgeSize","number","Height in px (empty follows the site)",{optional:true,min:10,max:400,step:5,placeholder:String(G.size)}],
+      ["edgeFlip","select","Mirror left to right",{options:[["","Site default ("+(G.flip?"yes":"no")+")"],["false","No"],["true","Yes"]]}]],onChange));
+}
 /** What every section can have: a label, a flow under it, its own look, a background effect, preview only. */
 function sectionExtras(s){
   const D=Store.draft, T=D.theme, G=T.sections||{}, GF=G.bgfx||{};
@@ -2571,7 +2589,7 @@ function sectionExtras(s){
   s.bgfx=s.bgfx&&typeof s.bgfx==="object"?s.bgfx:{type:"default"};
   s.anim=s.anim&&typeof s.anim==="object"?s.anim:{}; s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
   const own=Object.keys(ownOnly(s.anim)).length+Object.keys(ownOnly(s.imgfx)).length;
-  const box=h("details",{class:"sec-more"},h("summary",{},h("b",{text:"More options"}),h("span",{text:" · label, flow under it, look, background effect"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", animation"+(own?" (own)":"")})));
+  const box=h("details",{class:"sec-more"},h("summary",{},h("b",{text:"More options"}),h("span",{text:" · label, flow under it, look, background effect"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", edge shapes"+(edgesFor(D,s).own?" ("+edgeWords(edgesFor(D,s)).toLowerCase()+")":"")+", animation"+(own?" (own)":"")})));
   box.append(
     h("p",{class:"hint",text:"Label: buttons anywhere can open this page or modal and travel to this section (Action → Go to: label). It is also its link: #page/label."}),
     fieldsFor(s,[["anchor","text","Label (e.g. quote, services)"],["previewOnly","toggle","Preview only: a fictional sample shown in the draft preview, never to visitors",{adv:true}]]),
@@ -2579,6 +2597,7 @@ function sectionExtras(s){
     fieldsFor(s.flowUnder,[["flowId","flow","Flow under this section"],["display","select","Behaviour",{options:[["","As set on the flow"],...OPT.flowDisplays]}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}]]),
     h("p",{class:"hint",text:"Background effect: animated SVG behind the section (it runs only while the section is on screen)."}),
     fxEditor(s.bgfx,{sec:s}),
+    edgeFields(s),
     advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
       sectionAnimEditor(s.anim),imageFxEditor(s.imgfx)),
     h("p",{class:"hint",text:"Look: spacing, width, background, title and subtitle size and font for this section only."}),
@@ -2592,4 +2611,4 @@ function sectionExtras(s){
   return box;
 }
 export { expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
-export { nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };
+export { edgeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

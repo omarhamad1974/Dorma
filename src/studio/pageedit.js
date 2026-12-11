@@ -3,6 +3,7 @@
    (English and Arabic side by side when the site has both), already filled in. Typing updates the preview a moment later.
    - Tap something else and the panel switches to it; the preview keeps listening until the panel is closed.
    - "All words and pictures in this section" lists every other box of that section, for when the tap was near but not on it.
+   - Edge shapes: a page section's own top and bottom edge (wave, curve, slant…), as in More options.
    - Section tools: move up or down, add a section or block below (the quick-add gallery), hide, open the full editor.
    - Linked saved blocks are edited in the block itself (every place that shows it changes), and the panel says so.
    - Add, duplicate, hide and delete at every level of what was tapped: the part itself (a heading, a button, a picture),
@@ -22,7 +23,8 @@ import { Store } from './store';
 import { SECTION_TYPES, OPT } from './data';
 import { isStylePage } from './styleguide';
 import { panelLevel, wordsOnly } from './roles';
-import { F, fieldsFor, Admin, IC, toast, touch, openPanel, secTitle } from './admin';
+import { F, fieldsFor, Admin, IC, toast, touch, openPanel, secTitle, edgeFields } from './admin';
+import { edgesFor, edgeWords } from './edges';
 import { editSlots, matchText, matchMedia as matchPicture, locatePick, moveWithin, insertAt } from './pagetools';
 import { openQuickAdd, shortName } from './quickadd';
 import { partLevels, startLevel, levelActs, levelIndex, itemDepth, removeLevel, duplicateLevel, addItemAfter, toggleHidden, gapIndex } from './previewparts';
@@ -409,6 +411,10 @@ export function mountPageEdit(root, api) {
     if (loc.kind === 'modal') looks.push(lookRow({ kind: 'modal', modal: loc.modal }, 'Pop-up look'));
     if (d.part === 'icon' && loc.kind === 'section' && hit && hit.owners && hit.owners.length) { const it = hit.owners[hit.owners.length - 1].item; if (it && typeof it === 'object') looks.push(lookRow({ kind: 'item', sec: loc.edit, item: it }, 'This item\'s look')); }
 
+    /* Edge shapes of a page section (top and bottom edge); the preview redraws as they change */
+    const edges = loc.kind === 'section' && loc.host === 'page' && loc.edit && loc.edit.type !== 'block' && !wordsOnly(Store.perms, 'pages')
+      ? h('details', { class: 'pe-more pe-edges' }, h('summary', {}, h('b', { text: 'Edge shapes' }), h('span', { text: ' · ' + edgeWords(edgesFor(D, loc.edit)) })), edgeFields(loc.edit, () => { dirty = true; }))
+      : null;
     const main = h('div', { class: 'pe-main' });
     if (d.part === 'icon' && loc.kind === 'section') {
       const own = hit && hit.owners && hit.owners.length ? hit.owners[hit.owners.length - 1].item : null;
@@ -422,7 +428,7 @@ export function mountPageEdit(root, api) {
     const head = h('div', { class: 'pe-head' },
       h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: title }), h('small', { text: where })),
       h('button', { type: 'button', class: 'pe-x', title: 'Close (Esc). Stops Edit on page', 'aria-label': 'Close', html: X, onclick: () => close() }));
-    const body = h('div', { class: 'pe-body' }, ...looks, d.part === 'icon' ? null : designs, note, main, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
+    const body = h('div', { class: 'pe-body' }, ...looks, d.part === 'icon' ? null : designs, note, main, edges, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
       h('p', { class: 'pe-tip', text: phone() ? 'Tap something else in the preview to change it.' : 'Tap something else in the preview to change it. The preview updates as you type.' }));
 
     const foot = h('div', { class: 'pe-foot' });

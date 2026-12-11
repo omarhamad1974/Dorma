@@ -2008,3 +2008,19 @@ html:not(.ar-follow) :is([dir=rtl],[dir=rtl] *) :is(.al-center,.al-end,.cta-al-c
 }
 .lib-kinds.type-row,.lib-kinds:not(.media-pick-types){margin:4px 0 10px}
 .lib-card .thumb:has(> .kind-badge) .doc-thumb b,.media-pick button:has(> .kind-badge) .doc-thumb b{display:none}
+
+/* ---------- section edge shapes (edges.js, edgesite.js) ---------- */
+:where(.edged){position:relative}
+.edged{--eh:var(--eh-px,70px);--eh-t:0px;--eh-b:0px}
+@media (max-width:760px){.edged{--eh:calc(var(--eh-px,70px) * var(--eh-ph,.6))}}
+.edged.edge-t{--eh-t:var(--eh)}
+.edged.edge-b{--eh-b:var(--eh)}
+.edged.over-t{margin-top:calc(-1 * var(--eh-t))}
+.edged.over-b{margin-bottom:calc(-1 * var(--eh-b))}
+/* extra room inside so words never sit in the cut: a see-through border keeps the section's own padding and background */
+.sec.edged{border-top:var(--eh-t) solid transparent;border-bottom:var(--eh-b) solid transparent}
+.hc.edge-b .chrome{padding-bottom:calc(clamp(18px,3.2vh,34px) + var(--eh-b))}
+.edge-stripes{position:absolute;left:0;right:0;pointer-events:none;z-index:5}
+.edge-stripes svg{display:block;width:100%;height:100%}
+.edge-stripes.es-bottom{bottom:0;height:var(--eh-b)}
+.edge-stripes.es-top{top:0;height:var(--eh-t)}
