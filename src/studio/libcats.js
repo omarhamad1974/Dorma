@@ -48,7 +48,7 @@ function catUse(cfg, id) {
   return { media, posts, products, pages, subs, other, total: media + posts + products + pages + other + subs };
 }
 
-/* ---------- two levels: a category can sit under a main one (Agency › Brand & Identity) ---------- */
+/* ---------- levels: a category can sit under another (Agency services › Digital Marketing › Website design) ---------- */
 /** The main categories (no parent, or a parent that no longer exists). */
 function topCategories(cfg) {
   const ids = new Set((cfg.categories || []).map(c => c && c.id));
@@ -56,24 +56,69 @@ function topCategories(cfg) {
 }
 /** The sub-categories of one category, in list order. */
 function childCategories(cfg, id) { return (cfg.categories || []).filter(c => c && id && c.parent === id && c.id !== id); }
-/** A category and everything under it: picking "Print" also takes pictures filed under Print › Packaging. */
-function catFamily(cfg, id) {
-  const out = new Set(); if (!id) return out; out.add(id);
-  childCategories(cfg, id).forEach(c => out.add(c.id));
+/* ---------- the tree ----------
+   A category may name a parent (c.parent). A main category with kind "service" starts the services tree, which has
+   three levels (company › service group › service); every other tree has two (main › sub-category). */
+const byIdOf = cfg => { const m = new Map(); (cfg.categories || []).forEach(c => { if (c && c.id) m.set(c.id, c); }); return m; };
+/** The category, its parent, its parent's parent… (stops on a loop or a missing parent). */
+function catChain(cfg, id) {
+  const m = byIdOf(cfg), out = []; let c = m.get(id);
+  while (c && !out.includes(c)) { out.push(c); c = c.parent && c.parent !== c.id ? m.get(c.parent) : null; }
   return out;
 }
+/** 0 for a main category, 1 under it, 2 under that. */
+const catDepth = (cfg, id) => Math.max(0, catChain(cfg, id).length - 1);
+/** The main category at the top of its tree. */
+const catRoot = (cfg, id) => { const ch = catChain(cfg, id); return ch[ch.length - 1] || null; };
+/** Is it in the services tree (its main category is marked Service)? */
+const isServiceCat = (cfg, id) => { const r = catRoot(cfg, id); return !!(r && r.kind === "service"); };
+/** How many levels its tree may have: 3 for services, 2 for the others. */
+const maxLevels = (cfg, id) => isServiceCat(cfg, id) ? 3 : 2;
+/** A category and everything under it, at every level: picking "Print" also takes pictures filed under its services. */
+function catFamily(cfg, id) {
+  const out = new Set(); if (!id) return out;
+  const walk = k => { if (out.has(k)) return; out.add(k); childCategories(cfg, k).forEach(c => walk(c.id)); };
+  walk(id); return out;
+}
+/** Levels a category's branch takes: 1 alone, 2 with sub-categories, 3 with sub-categories of those. */
+function branchHeight(cfg, id, seen = new Set()) {
+  if (seen.has(id)) return 1; seen.add(id);
+  return 1 + Math.max(0, ...childCategories(cfg, id).map(c => branchHeight(cfg, c.id, seen)));
+}
+/** Can `id` (with its branch) go under `parent` ("" = make it a main category)? */
+function canSetParent(cfg, id, parent = "") {
+  const m = byIdOf(cfg), c = m.get(id); if (!c) return false;
+  if (!parent) return branchHeight(cfg, id) <= (c.kind === "service" ? 3 : 2);
+  const p = m.get(parent); if (!p || p.id === id || catFamily(cfg, id).has(parent)) return false;
+  return catDepth(cfg, parent) + 1 + branchHeight(cfg, id) <= maxLevels(cfg, parent);
+}
 /**
- * Puts a category under a main one ("" makes it a main category). Only two levels: a category with sub-categories
- * can't go under another, and nothing goes under a sub-category. Returns true when it changed.
+ * Puts a category (and its branch) under another one ("" makes it a main category). Services have three levels,
+ * other categories two; a move that would go deeper is refused. Returns true when it changed.
  */
 function setCategoryParent(cfg, id, parent = "") {
-  const L = cfg.categories || [], c = L.find(x => x && x.id === id);
-  if (!c) return false;
-  if (!parent) { if (!c.parent) return false; delete c.parent; return true; }
-  const p = L.find(x => x && x.id === parent);
-  if (!p || p.id === id || p.parent || childCategories(cfg, id).length) return false;
-  if (c.parent === parent) return false;
-  c.parent = parent; return true;
+  const c = byIdOf(cfg).get(id);
+  if (!c || (c.parent || "") === parent || !canSetParent(cfg, id, parent)) return false;
+  if (parent) { c.parent = parent; delete c.kind; } else delete c.parent;
+  return true;
+}
+/** Marks a main category as the start of the services tree ("service") or not (""). Refused when it would leave a
+    branch three levels deep outside the services tree, or for a sub-category. */
+function setCategoryKind(cfg, id, kind = "") {
+  const c = byIdOf(cfg).get(id); if (!c || catDepth(cfg, id) > 0) return false;
+  if (kind === "service") { if (c.kind === "service") return false; c.kind = "service"; return true; }
+  if (!c.kind) return false;
+  if (branchHeight(cfg, id) > 2) return false;
+  delete c.kind; return true;
+}
+/** Moves a category among its sisters (same parent): order = their ids in the wanted order. Others keep their places. */
+function orderSiblings(cfg, order) {
+  const L = cfg.categories || [], set = new Set(order), slots = [];
+  L.forEach((c, i) => { if (c && set.has(c.id)) slots.push(i); });
+  const m = byIdOf(cfg), want = order.map(id => m.get(id)).filter(Boolean);
+  if (want.length !== slots.length) return false;
+  let changed = false; slots.forEach((i, k) => { if (L[i] !== want[k]) { L[i] = want[k]; changed = true; } });
+  return changed;
 }
 /** Groups for Dorma's two divisions: which starter categories sit under Agency and which under Printing & Production. */
 const DIVISION_GROUPS = [
@@ -148,9 +193,11 @@ function removeCategory(cfg, id, to = "") {
   const hadMoved = Object.prototype.hasOwnProperty.call(cfg.catMoved, id), prevMoved = cfg.catMoved[id];
   // Earlier removals that pointed here now point on to the new home, so old folders keep a home
   const chained = Object.keys(cfg.catMoved).filter(k => cfg.catMoved[k] === id);
-  const kids = childCategories(cfg, id); // its sub-categories become main categories (or move under the new home)
-  const toCat = to ? L.find(c => c && c.id === to) : null, newParent = toCat && !toCat.parent && toCat.id !== id ? toCat.id : "";
-  kids.forEach(c => { if (newParent && newParent !== c.id) c.parent = newParent; else delete c.parent; });
+  const kids = childCategories(cfg, id); // its sub-categories move under the new home when they fit, else under its parent
+  const up = cat.parent && cat.parent !== id ? cat.parent : "";
+  L.splice(i, 1); // out first, so the level checks below don't count it
+  kids.forEach(c => { if (to && to !== c.id && canSetParent(cfg, c.id, to)) c.parent = to; else if (up && canSetParent(cfg, c.id, up)) c.parent = up; else delete c.parent; });
+  L.splice(i, 0, cat);
   refs.forEach(([o, k]) => { o[k] = to; });
   chained.forEach(k => { cfg.catMoved[k] = to; });
   L.splice(i, 1);
@@ -178,28 +225,27 @@ function folderWanted(cfg, folder) {
   return !(isObj(cfg.catMoved) && Object.prototype.hasOwnProperty.call(cfg.catMoved, folder));
 }
 
-/** Categories to offer in a list: the shown ones, plus `keep` (the current value) even when hidden. Every main
-    category comes with its sub-categories right after it, whatever order the list was saved in, so each picker
-    shows the same tree. {all} also takes hidden ones. A sub-category whose main category is hidden still shows (after the main ones' place). */
+/** Categories to offer in a list: the shown ones, plus `keep` (the current value) even when hidden. Each category
+    comes right after its parent, at every level, whatever order the list was saved in, so each picker shows the same
+    tree. {all} also takes hidden ones. Under a hidden category, its sub-categories still show. */
 function shownCategories(cfg, keep = "", { all = false } = {}) {
-  const L = (cfg.categories || []).filter(Boolean), ids = new Set(L.map(c => c.id));
-  const isSub = c => !!(c.parent && c.parent !== c.id && ids.has(c.parent));
-  const show = c => all || !c.hidden || c.id === keep, out = [], seen = new Set();
-  const add = c => { if (!seen.has(c.id) && show(c)) { seen.add(c.id); out.push(c); } };
-  L.forEach(c => { if (isSub(c)) return; add(c); L.forEach(k => { if (isSub(k) && k.parent === c.id) add(k); }); });
-  L.forEach(add); // anything left (never expected)
+  const L = (cfg.categories || []).filter(Boolean), show = c => all || !c.hidden || c.id === keep, out = [], seen = new Set();
+  const walk = c => { if (seen.has(c.id)) return; seen.add(c.id); if (show(c)) out.push(c); childCategories(cfg, c.id).forEach(walk); };
+  topCategories(cfg).forEach(walk);
+  L.forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); if (show(c)) out.push(c); } }); // a loop of parents (never expected)
   return out;
 }
 /** Is this category a sub-category (its main one exists)? */
 function isSubCategory(cfg, c) {
   return !!(c && c.parent && c.parent !== c.id && (cfg.categories || []).some(x => x && x.id === c.parent));
 }
-/** Does an item filed under `itemCat` belong to `cat`? A main category also holds its sub-categories' items. */
+/** Does an item filed under `itemCat` belong to `cat`? A category also holds everything under it, at every level. */
 function inCategory(cfg, itemCat, cat) {
   if (!cat) return true; if (!itemCat) return false; if (itemCat === cat) return true;
-  const c = (cfg.categories || []).find(x => x && x.id === itemCat);
-  return !!(c && c.parent === cat && c.parent !== c.id);
+  return catChain(cfg, itemCat).some(c => c.id === cat);
 }
+/** Spaces and a mark that show a category's level in a plain list ("" for a main category). */
+const levelMark = (cfg, c) => { const d = catDepth(cfg, c && c.id); return d ? "\u00a0\u00a0".repeat(d) + "› " : ""; };
 
-export { topCategories, childCategories, catFamily, setCategoryParent, groupByDivision, DIVISION_GROUPS };
+export { topCategories, childCategories, catFamily, setCategoryParent, groupByDivision, DIVISION_GROUPS, catChain, catDepth, catRoot, isServiceCat, maxLevels, branchHeight, canSetParent, setCategoryKind, orderSiblings, levelMark };
 export { catSlug, catRefs, catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, folderCategory, folderWanted, shownCategories, isSubCategory, inCategory, labelOf };

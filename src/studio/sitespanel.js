@@ -11,6 +11,7 @@ import { h, esc, clone, mediaNode } from './core';
 import { Store, media, ownsMediaPath, normalize, listSites, createSite, renameSite, deleteSite, unpublishSite, listKits, kitConfig, saveKit, deleteKit, sitesWhere } from './store';
 import { card, toast, goToSlot, libBrowser, IC } from './admin';
 import { askConfirm } from './confirmdlg';
+import { catFamily } from './libcats';
 import {
   BUILTIN_KITS, SITE_TYPES, typeName, kitById, kitSlots, kitPages, kitThumbSvg, siteIdFrom, siteIdOk, siteAddress, guessSlots, categoryCount,
   buildFromKit, buildFromCopy, kitFromSite, placeholderGroups, sizeKB, siteOwnUrl, builtSite,
@@ -199,7 +200,7 @@ function wizard(redraw) {
       const strip = h('div', { class: 'sk-strip' });
       const drawStrip = () => { strip.textContent = ''; const id = W.slots[s.key];
         if (!id) { strip.append(h('span', { class: 'hint', text: 'A new category "' + s.label + '" is made. Until it has pictures, a generated background shows.' })); return; }
-        const fam = new Set([id, ...(D.categories || []).filter((c) => c && c.parent === id).map((c) => c.id)]);
+        const fam = catFamily(D, id);
         const pics = (D.media || []).filter((m) => m && !m.hidden && m.kind === 'image' && fam.has(m.category)).slice(0, 8);
         pics.forEach((m) => { const n = mediaNode(D, m.id, { w: 120, hh: 90, thumb: true }); if (n) strip.append(h('span', { class: 'sk-pic' }, n)); });
         if (!pics.length) strip.append(h('span', { class: 'hint', text: 'No pictures in this category yet.' })); };

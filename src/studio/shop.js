@@ -11,7 +11,7 @@
    Visitors keep a wish list of { id, qty } lines; the database copies names and prices from the published products
    (supabase/migrations/0013_shop_wishlists.sql), so this file only decides what the site shows. */
 
-import { shownCategories, isSubCategory, inCategory } from './libcats';
+import { shownCategories, inCategory, catChain } from './libcats';
 const P = (v) => (v && typeof v === 'object' ? v.en || v.ar || '' : String(v ?? ''));
 const T2 = (en, ar) => ({ en, ar });
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
@@ -178,9 +178,8 @@ export function shopProducts(cfg, sec, { preview = false } = {}) {
   const by = () => new Map(all.map((p) => [p.id, p]));
   if (sec.source === 'pick') { const m = by(); list = (sec.picks || []).map((id) => m.get(id)).filter(Boolean); }
   else if (sec.source === 'catalogue') { const m = by(), c = catalogueById(cfg, sec.catalogue); list = c ? c.items.map((id) => m.get(id)).filter(Boolean) : []; }
-  else if (sec.source === 'types' && (sec.types || []).length) { // a main category also takes its sub-categories' products
-    const parentOf = (id) => { const c = (cfg.categories || []).find((x) => x && x.id === id); return c && c.parent || ''; };
-    list = all.filter((p) => !p.catOnly && (sec.types.includes(p.type) || (p.type && sec.types.includes(parentOf(p.type))))); }
+  else if (sec.source === 'types' && (sec.types || []).length) { // a category also takes the products of every category under it
+    list = all.filter((p) => !p.catOnly && sec.types.some((t) => inCategory(cfg, p.type, t))); }
   else list = all.filter((p) => !p.catOnly); // "only in catalogues" products show where they are picked or in a catalogue
   const low = (p) => { const r = priceRange(p); return r ? (r.lo != null ? r.lo : r.hi) : null; };
   if (sec.sort === 'name') list.sort((a, b) => P(a.title).localeCompare(P(b.title)));
@@ -196,7 +195,8 @@ export function typesIn(cfg, list) {
   const used = new Set((list || []).map((p) => p.type).filter(Boolean));
   // a main category gets its own button when the products span two or more of its parts (itself or its sub-categories)
   const cats = shownCategories(cfg, '', { all: true }), parts = {};
-  cats.forEach((c) => { if (used.has(c.id) && isSubCategory(cfg, c)) parts[c.parent] = (parts[c.parent] || 0) + 1; });
+  const usedNow = [...used]; // each category above a used one counts how many of the used ones sit in it
+  usedNow.forEach((id) => catChain(cfg, id).slice(1).forEach((a) => { parts[a.id] = (parts[a.id] || 0) + 1; }));
   cats.forEach((c) => { if (parts[c.id] && (parts[c.id] + (used.has(c.id) ? 1 : 0)) > 1) used.add(c.id); });
   return [...cats, ...((cfg.shop && cfg.shop.types) || [])].filter((t) => t && used.has(t.id) && (used.delete(t.id) || true));
 }
