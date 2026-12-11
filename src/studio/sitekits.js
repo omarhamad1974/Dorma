@@ -387,6 +387,7 @@ export function buildFromKit(starter, source, { kit, brand, slots = {} }) {
   out.health = { ...(out.health || {}), ignore: [] };
   if (isObj(out.glossary)) out.glossary = { ...out.glossary, terms: [], closings: [] };
   if (isObj(out.bottomBar)) out.bottomBar.on = false;
+  if (isObj(out.waButton)) out.waButton = { ...out.waButton, show: false, number: '' }; // a new site never opens Dorma's WhatsApp
   out.theme = { ...out.theme, ink: K.colours.ink, panel: K.colours.panel, fg: K.colours.fg, display: K.fonts.display, body: K.fonts.body, myPalettes: [],
     header: { ...(out.theme.header || {}), bg: K.colours.ink } };
   applyBrand(out, { ...b, colour: b.colour || K.colours.accent, colour2: b.colour2 || K.colours.second });
