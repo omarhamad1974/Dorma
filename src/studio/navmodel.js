@@ -48,7 +48,7 @@ const secGo = (p, s) => s.type === "heroCarousel" ? { panel: "carousels", sel: s
 /* Settings that are one block each: which tab edits them. */
 const KEY_PANEL = {
   site: ["site", "Brand and languages"], theme: ["theme", "Design"], colorMode: ["theme", "Colours"], motion: ["motion", "Motion"],
-  loader: ["logo", "Loading screen"], bottomBar: ["bottomBar", "Phone bottom menu"], icons: ["icons", "Icon library"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
+  loader: ["logo", "Loading screen"], bottomBar: ["bottomBar", "Phone bottom menu"], waButton: ["waButton", "WhatsApp button"], icons: ["icons", "Icon library"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
   uploads: ["media", "Picture optimizing"], stock: ["stock", "Free stock photos settings"], mockups: ["mockups", "Product mockups"], ai: ["ai", "AI writer settings"], glossary: ["glossary", "Approved wording"],
   proposalKit: ["proposals", "Proposal templates"], backups: ["backups", "Backup settings"], health: ["health", "Health check settings"],
   libIgnore: ["media", "Library"], catMoved: ["media", "Library"]
@@ -128,7 +128,7 @@ const PANEL_WORDS = {
   iconLook: "icons icon colour color colours icon size service icons title icons أيقونات", buttons: "buttons button glow flow buttons flow colours",
   pictures: "pictures images photos filter overlay captions caption masks reveal hover brightness grain", layout: "spacing layout width padding sections background effect modals popups corners radius",
   headerMenu: "header menu navigation links full-screen menu burger",  media: "library pictures images photos videos upload pdf music categories",
-  missing: "missing images placeholders", stock: "find photos stock unsplash pexels", mockups: "product mockups mockup mug t-shirt tshirt notebook roll-up rollup stand business cards flyer brochure bag sign billboard put logo on product photo نموذج كوب", icons: "icons svg upload import free icon sets logos", bottomBar: "phone bottom menu bar sticky tab bar dock mobile buttons call whatsapp quick links", flows: "flows steps strip items",
+  missing: "missing images placeholders", stock: "find photos stock unsplash pexels", mockups: "product mockups mockup mug t-shirt tshirt notebook roll-up rollup stand business cards flyer brochure bag sign billboard put logo on product photo نموذج كوب", icons: "icons svg upload import free icon sets logos", bottomBar: "phone bottom menu bar sticky tab bar dock mobile buttons call whatsapp quick links", waButton: "whatsapp button floating round green chat bubble corner wa.me واتساب زر", flows: "flows steps strip items",
   services: "services service icons icon colours colour color each service خدمات أيقونات", modals: "modals popup popups window", pages: "pages sections", carousels: "carousel slides hero", blog: "blog posts news articles",
   import: "import markdown file", ai: "ai write writing gemini", replace: "replace everywhere find and replace change word sentence rename wording whole site all pages استبدال تغيير كلمة",
   glossary: "glossary dictionary terms wording service names closing lines sign-off avoid words tone قاموس مصطلحات", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", clients: "clients leads customers contacts logins sign-in companies",

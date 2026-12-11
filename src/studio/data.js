@@ -6,6 +6,7 @@ import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
 import { BANNER_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
 import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
+import { WA_DEFAULTS } from './wabutton';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 import { SOUND, SLIDE_SOUND } from './adcarousels';
@@ -133,6 +134,8 @@ const STARTER = {
   ],
   /* Design → Phone bottom menu (bottombar.js): off until turned on; starts with Home, Call, Quote, WhatsApp, Menu */
   bottomBar: { ...BAR_DEFAULTS, items: BAR_STARTERS[0][2]("home").map((x,i)=>({ id:"bb-"+(i+1), ...x })) },
+  /* Design → WhatsApp button (wabutton.js): the round button in a bottom corner, off until turned on */
+  waButton: JSON.parse(JSON.stringify(WA_DEFAULTS)),
   icons: [
     { id:"i-idea", label:"Idea", svg:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>' },
     { id:"i-camera", label:"Camera", svg:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>' },

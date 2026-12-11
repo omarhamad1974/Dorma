@@ -26,6 +26,7 @@ import { crumbsNav } from './crumbsite';
 import { bannerHeight, isLight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
+import { waButton } from './wabuttonsite';
 import { isStylePage, styleGuideCfg } from './styleguide';
 import { adById, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
@@ -89,6 +90,7 @@ function renderSite(cfg,pageId){
   const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
   app.append(main, h("footer",{class:"wrap site-foot"},footLogo,h("span",{class:"mono",text:cfg.site.footer||""}),h("span",{class:"mono",html:`<b>${esc(page.title||"")}</b>`})));
   bottomBar(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Phone bottom menu (bottombarsite.js)
+  waButton(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → WhatsApp button (wabuttonsite.js)
   if (Site.preview) app.append(studioPill(cfg));
   if (cfg.__proposal && Site.forDecorate) Site.forDecorate(cfg,app,page); // client proposal: header band and footer link (proposalsite.js)
   requestAnimationFrame(()=>afterRender(cfg,page));
