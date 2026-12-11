@@ -1486,6 +1486,7 @@ html.menu-open{overflow:hidden}
 .cat-strip.dragging{border-color:var(--accent-line);background:var(--accent-soft)}
 .cat-strip .chip b{font-weight:500;opacity:.6;margin-left:2px}
 .chip.cat-drop.drop{border-color:var(--accent);background:var(--accent);color:#040915}
+.chip.cat-drop.is-sub{opacity:.88;font-size:.95em}
 .lib-tools .chip:disabled{opacity:.6;cursor:wait}
 .lib-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--accent-line);border-radius:10px;background:var(--accent-soft)}
 .lib-bulk[hidden]{display:none}

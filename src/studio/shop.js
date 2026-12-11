@@ -1,5 +1,5 @@
 /* ================= SHOP · MODEL =================
-   Pure helpers (no DOM, imports nothing; tested in tests/shop.test.ts).
+   Pure helpers (no DOM, imports only the pure libcats.js; tested in tests/shop.test.ts).
 
    Products are one catalogue for the whole site: cfg.products = [{ id:"p-xxxxxx", title, text, body, type, priceFrom, priceTo,
    priceNote, unit, moq, hidePrice, media:[library ids, photos and videos], videos:[YouTube links], sku, link (https, "More information"), linkLabel, hidden, sample }].
@@ -11,6 +11,7 @@
    Visitors keep a wish list of { id, qty } lines; the database copies names and prices from the published products
    (supabase/migrations/0013_shop_wishlists.sql), so this file only decides what the site shows. */
 
+import { shownCategories, isSubCategory, inCategory } from './libcats';
 const P = (v) => (v && typeof v === 'object' ? v.en || v.ar || '' : String(v ?? ''));
 const T2 = (en, ar) => ({ en, ar });
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
@@ -190,15 +191,19 @@ export function shopProducts(cfg, sec, { preview = false } = {}) {
   const lim = +sec.limit || 0; if (lim > 0) list = list.slice(0, lim);
   return list;
 }
-/** The categories used by these products, in the order of Pages and content → Categories. */
+/** The categories used by these products, in the order of Pages and content → Categories (sub-categories after their main one). */
 export function typesIn(cfg, list) {
   const used = new Set((list || []).map((p) => p.type).filter(Boolean));
-  return [...(cfg.categories || []), ...((cfg.shop && cfg.shop.types) || [])].filter((t) => t && used.has(t.id) && (used.delete(t.id) || true));
+  // a main category gets its own button when the products span two or more of its parts (itself or its sub-categories)
+  const cats = shownCategories(cfg, '', { all: true }), parts = {};
+  cats.forEach((c) => { if (used.has(c.id) && isSubCategory(cfg, c)) parts[c.parent] = (parts[c.parent] || 0) + 1; });
+  cats.forEach((c) => { if (parts[c.id] && (parts[c.id] + (used.has(c.id) ? 1 : 0)) > 1) used.add(c.id); });
+  return [...cats, ...((cfg.shop && cfg.shop.types) || [])].filter((t) => t && used.has(t.id) && (used.delete(t.id) || true));
 }
 /** Visitor filters: { type, band, q }. Search looks in the name, short line, code and type name. */
 export function filterProducts(cfg, list, f = {}, bands = []) {
   const q = String(f.q || '').trim().toLowerCase(), band = f.band ? (f.band === 'none' ? { id: 'none' } : bands.find((b) => b.id === f.band)) : null;
-  return (list || []).filter((p) => (!f.type || p.type === f.type) && (!band || inBand(p, band))
+  return (list || []).filter((p) => (!f.type || inCategory(cfg, p.type, f.type)) && (!band || inBand(p, band))
     && (!q || [p.title, p.text, p.sku, typeName(cfg, p.type)].map((x) => P(x).toLowerCase()).some((s) => s.includes(q))));
 }
 

@@ -433,9 +433,9 @@ const SECTIONS={
     w.append(grid); return h("section",{class:"sec"},w);
   },
   blog(cfg,sec){
-    if (sec.style==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page)});
-    if (sec.style==="magazine"){ const posts=visiblePosts(cfg).filter(p=>sectionShows(sec,p)); const lim=+sec.limit||0; return newsMagazine(cfg,sec,lim>0?posts.slice(0,lim):posts,{flowFilter:sec.category?null:box=>magazineFilter(cfg,box)}); }
-    const all=visiblePosts(cfg).filter(p=>sectionShows(sec,p)).slice(0,Math.max(1,+sec.limit||12));
+    if (sec.style==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page)});
+    if (sec.style==="magazine"){ const posts=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)); const lim=+sec.limit||0; return newsMagazine(cfg,sec,lim>0?posts.slice(0,lim):posts,{flowFilter:sec.category?null:box=>magazineFilter(cfg,box)}); }
+    const all=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)).slice(0,Math.max(1,+sec.limit||12));
     const w=h("div",{class:"wrap"}), head=h("div",{class:"head-row","data-rv":""},h("h2",{class:"h2",text:sec.title||""}));
     const count=h("span",{class:"mono"}); head.append(count); w.append(head);
     if (!all.length){ w.append(h("p",{class:"lede",text:ui("New posts are on the way.")})); return h("section",{class:"sec"},w); }

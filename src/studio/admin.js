@@ -65,7 +65,7 @@ import { categoryEditor } from './catpanel';
 import { panelCategories, smartBox, slotAuto } from './smartpanel';
 import { typeChips, typeGroup, inTypeGroup, badgeFor, fmtDuration, needsDuration } from './libkinds.js';
 import { panelServices } from './servicespanel'; // Pages and content → Services: one icon and colour per service (servicelook.js) // Pages and content → Categories, auto pictures (smartfill.js)
-import { folderCategory, folderWanted, shownCategories } from './libcats';
+import { folderCategory, folderWanted, shownCategories, isSubCategory, inCategory } from './libcats';
 import { panelInbox, panelInboxSettings } from './inboxpanel';
 import { mountWayfinding } from './phonenav';
 import { contactStatus } from './contact';
@@ -395,9 +395,9 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
     /* several Library categories at once (Photo grid → Fills itself) */
     case "categories": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[];
       const box=h("div",{class:"cat-checks",role:"group","aria-label":label});
-      shownCategories(D,"").forEach(c=>{ const n=(D.media||[]).filter(m=>m&&m.category===c.id&&(m.kind==="image"||m.kind==="video")).length; const i=h("input",{type:"checkbox"}); i.checked=obj[key].includes(c.id);
+      shownCategories(D,"").forEach(c=>{ const n=(D.media||[]).filter(m=>m&&inCategory(D,m.category,c.id)&&(m.kind==="image"||m.kind==="video")).length; const i=h("input",{type:"checkbox"}); i.checked=obj[key].includes(c.id);
         i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==c.id); if (i.checked) a.push(c.id); set(a); });
-        box.append(h("label",{class:"toggle cat-check"+(c.parent?" is-sub":"")},i,(c.parent?"› ":"")+plain(c.label)+" ("+n+")")); });
+        const sub=isSubCategory(D,c); box.append(h("label",{class:"toggle cat-check"+(sub?" is-sub":"")},i,(sub?"› ":"")+plain(c.label)+" ("+n+")")); });
       wrap.append(box,h("span",{class:"hint",text:"None ticked: the section's category (or its page's), else every picture in the Library."})); break; }
     /* a saved block (Building blocks → Saved blocks) */
     case "block": { const s=h("select",{id},h("option",{value:"",text:"Choose a saved block"})); (D.blocks||[]).forEach(b=>{ const o=h("option",{value:b.id,text:plain(b.name)||b.id}); if (obj[key]===b.id) o.selected=true; s.append(o); });
@@ -427,7 +427,7 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
     /* any logo version (Design → Logo), including silver and added versions */
     /* Shop sections: which product types, or which products (Pages and content → Products) */
     case "productTypes": case "products": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[];
-      const list=kind==="productTypes"?shownCategories(D,"").filter(c=>c.id&&(!c.hidden||obj[key].includes(c.id))).map(c=>[c.id,(c.parent?"› ":"")+(plain(c.label)||c.id)]):(D.products||[]).map(p=>[p.id,(plain(p.title)||"Untitled product")+(p.sample?" (sample)":"")+(p.hidden?" (hidden)":"")]);
+      const list=kind==="productTypes"?shownCategories(D,"").filter(c=>c.id&&(!c.hidden||obj[key].includes(c.id))).map(c=>[c.id,(isSubCategory(D,c)?"› ":"")+(plain(c.label)||c.id)]):(D.products||[]).map(p=>[p.id,(plain(p.title)||"Untitled product")+(p.sample?" (sample)":"")+(p.hidden?" (hidden)":"")]);
       const box=h("div",{class:"cat-checks",role:"group","aria-label":label});
       list.forEach(([v,l])=>{ const i=h("input",{type:"checkbox"}); i.checked=obj[key].includes(v);
         i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==v); if (i.checked) a.push(v); set(a); });
@@ -595,7 +595,7 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
   const applySize=v=>{ const z=PICK_SIZES.find(x=>x[0]===v)||PICK_SIZES[0]; g.style.setProperty("--pick",z[2]+"px"); g.dataset.size=z[0]; };
   const cats=h("select",{"aria-label":"Category"});
   const fillCats=()=>{ cats.textContent=""; const all=pool(); cats.append(h("option",{value:"",text:"All categories ("+all.length+")"}));
-    shownCategories(D,PICK.cat).forEach(c=>{ const n=all.filter(m=>m.category===c.id).length; if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
+    shownCategories(D,PICK.cat).forEach(c=>{ const n=all.filter(m=>inCategory(D,m.category,c.id)).length; if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:(isSubCategory(D,c)?"\u00a0\u00a0› ":"")+plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
     if (cats.value!==PICK.cat) PICK.cat=cats.value; };
   cats.addEventListener("change",()=>{ PICK.cat=cats.value; draw(); });
   const q=h("input",{type:"search",placeholder:"Search name or tag","aria-label":"Search images",value:PICK.q}); q.addEventListener("input",()=>{ PICK.q=q.value; draw(); });
@@ -1929,14 +1929,14 @@ async function syncLibrary(quiet){
 }
 function libFilter(list,{kinds,cat,q,hidden}){
   const qq=(q||"").trim().toLowerCase();
-  return list.filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||m.category===cat)&&(hidden||!m.hidden)
+  return list.filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(Store.draft,m.category,cat))&&(hidden||!m.hidden)
     &&(!qq||[m.label,m.alt,m.summary,m.path,...(m.tags||[])].join(" ").toLowerCase().includes(qq)));
 }
 function categorySelect(value,onChange,{allLabel="All categories",style="",required=false,placeholder="Choose a category…"}={}){
   const s=h("select",{"aria-label":"Category",style});
   if (!required) s.append(h("option",{value:"",text:allLabel}));
   else if (!value) s.append(h("option",{value:"",text:placeholder,disabled:true,selected:true}));
-  shownCategories(Store.draft,value).forEach(c=>{ const o=h("option",{value:c.id,text:(c.parent?"\u00a0\u00a0› ":"")+plain(c.label)+(c.hidden?" (hidden)":"")}); if (c.id===value) o.selected=true; s.append(o); });
+  shownCategories(Store.draft,value).forEach(c=>{ const o=h("option",{value:c.id,text:(isSubCategory(Store.draft,c)?"\u00a0\u00a0› ":"")+plain(c.label)+(c.hidden?" (hidden)":"")}); if (c.id===value) o.selected=true; s.append(o); });
   s.addEventListener("change",()=>onChange(s.value)); return s;
 }
 const DOC_ICON='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';
@@ -2149,7 +2149,8 @@ function panelMedia(body){
           toast(n?"Moved "+(n===1?"1 item":n+" items")+" to "+categoryLabel(D,id)+".":"Already in "+categoryLabel(D,id)+"."); LIB.sel.clear(); drawGrid(); drawDetail(); }); }
       return b; };
     strip.append(chip("","All",D.media.length));
-    D.categories.forEach(c=>{ if (c.hidden && !LIB.hidden && LIB.cat!==c.id) return; const b=chip(c.id,plain(c.label),D.media.filter(m=>m.category===c.id).length); if (c.hidden) b.classList.add("is-hidden"); strip.append(b); });
+    shownCategories(D,LIB.cat,{all:LIB.hidden}).forEach(c=>{ const sub=isSubCategory(D,c); // a main category counts (and shows) its sub-categories' items too
+      const b=chip(c.id,(sub?"› ":"")+plain(c.label),D.media.filter(m=>inCategory(D,m.category,c.id)).length); if (c.hidden) b.classList.add("is-hidden"); if (sub) b.classList.add("is-sub"); strip.append(b); });
     const nHid=D.categories.filter(c=>c.hidden).length;
     strip.append(h("button",{type:"button",class:"chip cat-edit"+(LIB.editCats?" on":""),"aria-expanded":String(!!LIB.editCats),title:"Add, rename, reorder, hide or remove categories"+(nHid?" ("+nHid+" hidden; tick Show hidden to see them here)":""),html:IC.edit+"<span>"+(LIB.editCats?"Done editing":"Edit categories")+"</span>",onclick:()=>{ LIB.editCats=!LIB.editCats; drawCatEd(); drawStrip(); }})); };
   /* Category editor, opened from the strip, right under it */

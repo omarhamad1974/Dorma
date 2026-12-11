@@ -178,10 +178,28 @@ function folderWanted(cfg, folder) {
   return !(isObj(cfg.catMoved) && Object.prototype.hasOwnProperty.call(cfg.catMoved, folder));
 }
 
-/** Categories to offer in a list: the shown ones, plus `keep` (the current value) even when hidden. */
-function shownCategories(cfg, keep = "") {
-  return (cfg.categories || []).filter(c => c && (!c.hidden || c.id === keep));
+/** Categories to offer in a list: the shown ones, plus `keep` (the current value) even when hidden. Every main
+    category comes with its sub-categories right after it, whatever order the list was saved in, so each picker
+    shows the same tree. {all} also takes hidden ones. A sub-category whose main category is hidden still shows (after the main ones' place). */
+function shownCategories(cfg, keep = "", { all = false } = {}) {
+  const L = (cfg.categories || []).filter(Boolean), ids = new Set(L.map(c => c.id));
+  const isSub = c => !!(c.parent && c.parent !== c.id && ids.has(c.parent));
+  const show = c => all || !c.hidden || c.id === keep, out = [], seen = new Set();
+  const add = c => { if (!seen.has(c.id) && show(c)) { seen.add(c.id); out.push(c); } };
+  L.forEach(c => { if (isSub(c)) return; add(c); L.forEach(k => { if (isSub(k) && k.parent === c.id) add(k); }); });
+  L.forEach(add); // anything left (never expected)
+  return out;
+}
+/** Is this category a sub-category (its main one exists)? */
+function isSubCategory(cfg, c) {
+  return !!(c && c.parent && c.parent !== c.id && (cfg.categories || []).some(x => x && x.id === c.parent));
+}
+/** Does an item filed under `itemCat` belong to `cat`? A main category also holds its sub-categories' items. */
+function inCategory(cfg, itemCat, cat) {
+  if (!cat) return true; if (!itemCat) return false; if (itemCat === cat) return true;
+  const c = (cfg.categories || []).find(x => x && x.id === itemCat);
+  return !!(c && c.parent === cat && c.parent !== c.id);
 }
 
 export { topCategories, childCategories, catFamily, setCategoryParent, groupByDivision, DIVISION_GROUPS };
-export { catSlug, catRefs, catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, folderCategory, folderWanted, shownCategories, labelOf };
+export { catSlug, catRefs, catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, folderCategory, folderWanted, shownCategories, isSubCategory, inCategory, labelOf };
