@@ -61,6 +61,21 @@ export function fitFrame(boxW, boxH, device) {
   return { width: V, height: Math.ceil(boxH / scale), scale, left: Math.max(0, Math.round((boxW - V * scale) / 2)) };
 }
 
+/**
+ * The section the editor is looking at, from the section cards on screen ([{ id, top, bottom, open }], screen pixels).
+ * An open section editor that fills most of the visible band wins; with none open, the row nearest the middle.
+ * top/bottom of the band leave out the studio's sticky bars. '' when no section is on screen.
+ */
+export function sectionInView(cards, bandTop, bandBottom) {
+  const list = (cards || []).filter((c) => c && c.id && c.bottom > bandTop && c.top < bandBottom);
+  if (!list.length) return '';
+  const seen = (c) => Math.min(c.bottom, bandBottom) - Math.max(c.top, bandTop);
+  const open = list.filter((c) => c.open);
+  if (open.length) return open.reduce((a, b) => (seen(b) > seen(a) ? b : a)).id;
+  const mid = (bandTop + bandBottom) / 2, dist = (c) => Math.abs((c.top + c.bottom) / 2 - mid);
+  return list.reduce((a, b) => (dist(b) < dist(a) ? b : a)).id;
+}
+
 /** What the preview should show for the studio tab being edited. null fields mean "leave it where it is". */
 export function previewTarget(D, panel, sel = {}, focusSec = '') {
   const pages = (D && D.pages) || [];
@@ -110,6 +125,7 @@ const IC = {
   x: '<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',
   look: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="4"/><path d="M3 15h18M3 19h12"/></svg>',
   pick: '<svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>',
+  full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
 };
 
 function load() { try { return lpState(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return lpState(null); } }
@@ -152,10 +168,16 @@ export function mountLivePreview(root, api) {
   const grip = h('span', { class: 'lp-resize', title: 'Drag to resize', 'aria-hidden': 'true' });
   const edge = h('span', { class: 'lp-edge', title: 'Drag to change the width', 'aria-hidden': 'true' });
   const win = h('section', { class: 'lp', 'aria-label': 'Live preview' }, bar, stage, grip, edge);
-  const fab = h('button', { class: 'lp-fab', type: 'button', html: IC.pv + '<span>Preview</span>', 'aria-label': 'Open the live preview', onclick: () => set({ open: true, min: false }) });
+  /* Phones: one floating pill, always in reach while scrolling through sections. "Preview" opens the live preview sheet
+     at the section being edited; the second button shows the whole page full screen, at that section (api.fullPage). */
+  const fabOpen = h('button', { class: 'lp-fab-b', type: 'button', html: IC.pv + '<span>Preview</span>', title: 'Live preview here, at the section you are editing', 'aria-label': 'Open the live preview at the section you are editing', onclick: () => { const v = api.secInView && api.secInView(); if (v) { focusSec = v; sentGo = ''; } set({ open: true, min: false }); } });
+  const fabFull = api.fullPage ? h('button', { class: 'lp-fab-b full', type: 'button', html: IC.full + '<span>Full page</span>', title: 'See the whole page full screen, starting at the section you are editing', 'aria-label': 'See the whole page full screen, starting at the section you are editing', onclick: () => api.fullPage(target()) }) : null;
+  const fab = h('div', { class: 'lp-fab', role: 'group', 'aria-label': 'Preview' }, fabOpen, fabFull);
   root.append(win, fab);
 
   const active = () => win.isConnected && S.open && !S.min;
+  /* What is being edited now: the page (or post, block…) and the section, as the preview would follow it */
+  const target = () => { const w = api.where(); return previewTarget(api.draft(), w.panel, w.sel, (api.secInView && api.secInView()) || focusSec); };
   function send(msg) { if (frame.contentWindow) frame.contentWindow.postMessage(msg, location.origin); }
   /* "Show 3 other designs" (pageedit.js): while it is open the preview shows a copy of the draft with the designs in it
      (stacked under the section, or swapped in for a flow or modal). The draft itself is not changed until one is used. */
@@ -282,6 +304,8 @@ export function mountLivePreview(root, api) {
     /** Points the preview at one section (just added or moved). */
     focus(secId) { focusSec = secId || ''; sentGo = ''; schedule(200); },
     isOpen: () => S.open,
+    /** The page and section being edited ({ page, sec, modal }), as the preview follows them. */
+    target,
     /** Outlines the parts missing a language (Language check), or clears the outlines (null). */
     marks(list, focus = null) { marks = list && list.length ? list : null; if (ready) send({ type: 'dorma:marks', list: marks, focus }); else marksFocus = focus; },
     /** Opens the preview on one page that is not in the draft's page list (STYLE_PAGE, "How your site looks"). */

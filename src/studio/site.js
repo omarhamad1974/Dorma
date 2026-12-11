@@ -39,7 +39,7 @@ import { adById, adPreviewId, adName, adShape, slideSound, slideVolume } from '.
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
 
 /* ================= SITE RENDERER ================= */
-const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
+const Site = { cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null };
 function disposePage(){
   Site.disposers.splice(0).forEach(f=>{ try{ f(); }catch(e){} });
   if (ScrollTrigger) ScrollTrigger.getAll().forEach(t=>t.kill());
@@ -105,7 +105,14 @@ function renderSite(cfg,pageId){
   waButton(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → WhatsApp button (wabuttonsite.js)
   if (Site.preview) app.append(studioPill(cfg));
   if (cfg.__proposal && Site.forDecorate) Site.forDecorate(cfg,app,page); // client proposal: header band and footer link (proposalsite.js)
-  requestAnimationFrame(()=>afterRender(cfg,page));
+  requestAnimationFrame(()=>{ afterRender(cfg,page); goToSection(); });
+}
+/* Studio phone Preview → Full page: start the draft preview at the section being edited (Site.goSec, once) */
+function goToSection(){
+  const id=Site.goSec; Site.goSec=""; if (!id||!Site.preview) return;
+  const el=document.getElementById("sec-"+id); if (!el) return;
+  const head=$(".site-head"), off=head?head.getBoundingClientRect().height:0;
+  scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-off),behavior:"auto"});
 }
 /* ================= MENU =================
    Design → Global style → Menu (cfg.theme.menu). The header links (style of the current page mark, letter case, size,
