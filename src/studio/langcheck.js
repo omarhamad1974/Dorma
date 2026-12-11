@@ -131,6 +131,7 @@ export function languageGaps(cfg, types, { hidden: withHidden = false } = {}) {
   };
   own(cfg.site, ['Brand and languages'], { panel: 'site' });
   if (cfg.bottomBar && cfg.bottomBar.show) own(cfg.bottomBar, ['Phone bottom menu'], { panel: 'bottomBar' });
+  if (cfg.waButton && cfg.waButton.show) own(cfg.waButton, ['WhatsApp button'], { panel: 'waButton' });
   return { rows, off: false };
 }
 const pretty = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());

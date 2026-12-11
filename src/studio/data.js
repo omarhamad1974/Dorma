@@ -1,3 +1,4 @@
+import { EDGE_SHAPES } from './edges';
 import { FLOWS, MODALS, PAGES, POSTS, SITE_MAP } from './content';
 import { LOGO_DEFAULTS } from './logos';
 import { kitDefaults } from './proposals';
@@ -6,6 +7,7 @@ import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
 import { BANNER_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
 import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
+import { WA_DEFAULTS } from './wabutton';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 import { SOUND, SLIDE_SOUND } from './adcarousels';
@@ -93,7 +95,9 @@ const STARTER = {
     /* Type: sizes are multipliers of the built-in sizes (1 = as designed). Empty fonts follow Headings / Body above. */
     type: { titleSize: 1, titleFont: "", titleWeight: "", headingSize: 1, headingFont: "", headingWeight: 500, subFont: "", subSize: 1, bodySize: 1, labelFont: "", labelSize: 1, arabic: "IBM Plex Sans Arabic", hand: "Caveat", handAr: "Aref Ruqaa" },
     /* Every section unless a section is set to Custom (Pages → section → Look). */
-    sections: { pad: 1, width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 } },
+    sections: { pad: 1, width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 },
+      /* Section edge shapes (edges.js): the top and bottom edge of every section; each section can use its own. */
+      edgeTop: "none", edgeBottom: "none", edgeSize: 70, edgeFlip: false, edgePhone: 0.6, edgeStripes: ["#00aeef","#ec008c","#ffd400"] },
     /* Every modal unless a modal is set to Custom (Building blocks → Pop-ups → Look). */
     modals: { width: 980, bg: "", bgAlpha: 0.88, corners: true, scan: true, blur: 4, dim: 0.3, titleSize: 1 },
     /* Light mode colours (the colours above are the dark mode). Empty heading/accent follow text/Dorma blue. */
@@ -133,6 +137,8 @@ const STARTER = {
   ],
   /* Design → Phone bottom menu (bottombar.js): off until turned on; starts with Home, Call, Quote, WhatsApp, Menu */
   bottomBar: { ...BAR_DEFAULTS, items: BAR_STARTERS[0][2]("home").map((x,i)=>({ id:"bb-"+(i+1), ...x })) },
+  /* Design → WhatsApp button (wabutton.js): the round button in a bottom corner, off until turned on */
+  waButton: JSON.parse(JSON.stringify(WA_DEFAULTS)),
   icons: [
     { id:"i-idea", label:"Idea", svg:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>' },
     { id:"i-camera", label:"Camera", svg:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>' },
@@ -260,6 +266,8 @@ const OPT = {
   clientStyles: [["grid","Logo grid"],["marquee","Scrolling logos"],["table","Table"]],
   modalTypes: [[1,"Type 1 · Media"],[2,"Type 2 · Gallery"],[3,"Type 3 · Flow"],[4,"Type 4 · Service list"],[5,"Type 5 · Sections (any page sections, each with a label)"]],
   scenes: [["nebula","Nebula"],["ridges","Ridges"],["city","City"],["ocean","Ocean"]],
+  /* ---- section edge shapes (edges.js) ---- */
+  edgeShapes: EDGE_SHAPES,
   /* ---- section extras (extras.js): heading icons, logo and button blocks, photo sections, heading styles ---- */
   iconPos: [["before","Before the title (left in English)"],["after","After the title (right in English)"],["above","Above the title"],["below","Below the title"]],
   weights: [[300,"Light"],[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"],[800,"Extra bold"]],

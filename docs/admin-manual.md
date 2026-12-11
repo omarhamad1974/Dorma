@@ -57,7 +57,7 @@ Good to know:
 | **Writing help** | AI writer, Approved wording, Missing translations, Saved AI texts |
 | **Clients** | Clients and leads, Wish lists, Presentations, Price requests, Price request settings |
 | **Messages** | Messages, Contact form settings |
-| **Design** | Styles, Colours, Text, Icons, Buttons and flows, Pictures, Spacing and layout, Header and menu, Motion, Logo (with the Loading screen), Brand and languages, Phone bottom menu |
+| **Design** | Styles, Colours, Text, Icons, Buttons and flows, Pictures, Spacing and layout, Header and menu, Motion, Logo (with the Loading screen), Brand and languages, Phone bottom menu, WhatsApp button |
 | **Building blocks** | Saved blocks, Flows, Pop-ups, Icon library |
 | **Library** | All files, Missing pictures, Free stock photos, Product mockups |
 | **Social** | One click, Create posts, Posting calendar, Video templates, Video maker, Post pictures, Carousel posts, Ads only carousels, Saved work, Social settings |
@@ -543,7 +543,7 @@ Every global look setting lives in exactly one tab, one topic per tab. Under a s
 - **Icons**: **Colour** (one colour for every icon, dark and light mode; under Advanced a different colour only for title icons, list item icons or flow buttons), **Your services** (each service's colour right here, and **Give every service the site icon colour**), **Size, place and movement** (title icons, item icons, icon animation) and a link to the **Icon library**.
 - **Buttons and flows**: button glow and the flow button colours.
 - **Pictures**: image filter, carousel filter, captions, masks, reveals and hover, and the pictures on linked items.
-- **Spacing and layout**: section spacing, width, background, corner radius, the background effect, and the size and panel of pop-ups (modals).
+- **Spacing and layout**: section spacing, width, background, corner radius, the background effect, section edge shapes, and the size and panel of pop-ups (modals).
 - **Header and menu**: header colours (also over carousel slides), header links and the full-screen menu.
 - **Motion**: every animation in one place: overall speed and easing, titles arriving, sections as you scroll (entrance, exit and the words inside), cards and rows under the pointer, flows, carousels and slides (transition, seconds per slide, slow zoom, timing) and pop-ups opening and closing.
 - **Logo**, **Brand and languages** and **Phone bottom menu** are as before.
@@ -558,6 +558,14 @@ Buttons that stay at the bottom of the screen while visitors scroll, like an app
 - The button of the page being shown is marked in the **Button of the page being shown** colour with a small line.
 - **Look**: **Shape** (bar along the bottom edge, floating strip with rounded corners, or a narrow pill in the middle), **Words** (under the icons, or icons only), background colour and **solidity**, icon and word colour, **The button that stands out** (raised circle, filled button, or the same as the others) with its colour and icon colour and **It glows gently**, icon and word sizes; under Advanced: top line colour, blur, shadow, **How it arrives** (slides up, fades in, already there) and **Slide away while scrolling down**.
 - The page keeps room under its footer so nothing hides behind the bar; the wish list button and the studio pill move up above it. It steps aside while the site menu is open and stays under pop-ups. **Site care → Health check** and **Outline → Connections** include the bar's buttons while it is switched on.
+
+### WhatsApp button (Design → WhatsApp button)
+The familiar round green WhatsApp button in a bottom corner of every page. Visitors tap it and WhatsApp opens a chat with you, with your message already typed. It works on phones and computers and is separate from the phone bottom menu.
+- **Show it**: **Show the WhatsApp button on the site** (off until you switch it on), **WhatsApp number, with the country code** (+971 50 123 4567; leave it empty to use the WhatsApp number of the phone bottom menu), **Message already typed for the visitor** (English and Arabic; each visitor gets their language), **Screens** (every screen; phones only; phones and tablets; or computers and tablets only), **Corner** (right in English and left in Arabic, the opposite, or always right or always left), **Where the phone bottom menu shows** (Automatic steps aside when the menu already has a WhatsApp button and otherwise sits above it; or always sit above it; or always step aside), **Pages without the WhatsApp button**, and under Advanced **Show it in client presentations too**.
+- **The preview** beside it shows the button on a phone or a computer, in English or Arabic, and lists anything to fix (no number, a number starting with 0 instead of the country code, a message missing in one language).
+- **Words and greeting**: **Words beside the circle** (for example "Chat with us"; empty shows just the circle), **Show the words** (computers and tablets only, or every screen), **Greeting bubble** (a small speech bubble such as "Hi! How can we help?" that pops up once per visit; visitors can close it) and **Seconds before the greeting pops up**.
+- **Look**: **Size**, **Button colour** and **Logo colour** (WhatsApp green and white to start; **Back to WhatsApp green** resets them), **Pulses gently to invite a tap**, **Shadow**, **How it arrives** (pops in, fades in, already there); under Advanced: **Seconds after the page opens before it shows**, **Space from the screen edges** and **Own icon instead of the WhatsApp logo**.
+- It moves up above the wish list button when both sit in the same corner, hides while the site menu is open and stays under pop-ups. **Content → Missing translations** checks its words while it is switched on. A new site made with the New site wizard starts with it off and without Dorma's number.
 
 ### Text and icon colours: global, then a page, section or modal
 - **Design → Colours → Text colours** sets the colours of headings, **Subtitles** (the small line above titles) and **Paragraph text** for the whole site; **Design → Text** sets fonts and sizes; **Design → Icons → Colour** sets one colour for every icon (title icons, card and service icons, and the icons on flow buttons). Empty colours keep the designed look.
@@ -844,6 +852,16 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - 26 effects, for example Contour lines, Orbits, Spotlight grid, Liquid colour, CMYK stripes, Waves, Halftone, Aurora, Ink in water, Print registration marks, Starfield, Ripples, Floating shapes. The picker plays each one.
 - Settings: colours (one, two, or Dorma CMYK), strength, speed, amount, size, direction, where it gathers, reacts to the mouse, and a veil so text stays readable.
 - They only run while the section is on screen.
+
+### Section edge shapes (curved, slanted or torn section edges)
+- Site default: **Design → Spacing and layout → Section edges**. One section: **More options → Edge shapes** (also in **Edit on page**, under **Edge shapes**).
+- Shapes for the **Top edge** and the **Bottom edge**: Straight, Wave, Curve (bulges out), Curve inward (scoop), Slant, Zigzag, Torn paper and CMYK stripe edge. The picker shows each one.
+- **Height in px** (70 by default), **Mirror left to right**, and under Advanced the **Height on phones** (60% of the computer height by default) and the three **CMYK stripe colours**.
+- On one section, **Site default** follows Design; **Straight (no shape)** keeps that section straight even when the site has a shape.
+- The section is cut along the shape and slides a little over its neighbour, so what shows past the edge is the next (or previous) section itself: its colour, picture or background effect. A shape is easiest to see where the two sections look different, so give one of them a background colour (**Look → Background colour**) or a picture.
+- Works on every page section, the home carousel included. The first section on a page never gets a top edge, and pop-ups keep straight edges.
+- Arabic pages mirror every shape automatically, so a slant rising to the right in English rises to the left in Arabic.
+- A section with its own edge shapes shows **Custom · edge shape** on its badge; **Make this the site default** and **Reset to site style** include them, and **Copy look / Paste look** carries them too.
 
 ### Modals (pop-ups)
 - **Design → Spacing and layout → Pop-ups**, or **Design → Motion → Modals**: opening and closing for all modals.

@@ -234,8 +234,8 @@ export function locatePick(cfg, d) {
 
 /* ---------- copy and paste the look of a section or a page ---------- */
 /** What "look" means for a section: its own colours, sizes and fonts, animation, picture effects, background effect,
-    heading style, icon placement and timing. Words, pictures, buttons and the flow under it are never copied. */
-export const LOOK_KEYS = ['style', 'anim', 'imgfx', 'bgfx', 'headStyle', 'headIn', 'cardHover', 'headIconPos', 'headIconSize', 'headIconPhone', 'headIconColor', 'headIconAnim', 'timing'];
+    heading style, icon placement, timing and edge shapes. Words, pictures, buttons and the flow under it are never copied. */
+export const LOOK_KEYS = ['style', 'anim', 'imgfx', 'bgfx', 'headStyle', 'headIn', 'cardHover', 'headIconPos', 'headIconSize', 'headIconPhone', 'headIconColor', 'headIconAnim', 'timing', 'edgeTop', 'edgeBottom', 'edgeSize', 'edgeFlip'];
 /** A page's look: layout, its own text and icon colours, its own header. */
 export const PAGE_LOOK_KEYS = ['layout', 'text', 'header'];
 const copyJson = (v) => JSON.parse(JSON.stringify(v));
@@ -263,6 +263,7 @@ export function lookSummary(clip) {
   if (L.headStyle || L.headIn) out.push('heading style');
   if (L.headIconPos || L.headIconSize || L.headIconColor || L.headIconAnim) out.push('icon placement');
   if (L.timing && Object.keys(L.timing).length) out.push('timing');
+  if (['edgeTop', 'edgeBottom', 'edgeSize', 'edgeFlip'].some((k) => L[k] !== undefined && L[k] !== '')) out.push('edge shapes');
   return out.join(', ') || 'global look';
 }
 

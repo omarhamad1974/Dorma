@@ -38,6 +38,7 @@ export const TAB_SAY = {
   motion: 'Speed, button glow and how pop-ups open.',
   site: 'Brand name, home page, header button, footer, breadcrumbs and site languages.',
   bottomBar: 'The buttons fixed at the bottom of phones.',
+  waButton: 'The round WhatsApp button in a bottom corner of every page.',
   logo: 'Every logo version, where each one shows, and the loading screen.',
   blockLib: 'Page parts you made once and reuse anywhere.',
   flows: 'Rows of steps or items that tell a story.',
