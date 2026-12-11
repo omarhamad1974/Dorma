@@ -2,13 +2,15 @@
    The simple way to make a video: pick a ready template, pick what it is about (all services, one service or a few),
    and the slides fill themselves: titles from the service names (Pages and content → Categories, English and Arabic) and
    pictures or video clips from each service's Library category, pictures not used on the site yet first.
-   One "seconds per slide" for every slide (a slide can still have its own), the scene change as one switch, a start
-   time for each video clip, and one button that makes the wide (16:9) and portrait (9:16) files.
+   One "seconds per slide" for every slide (a slide can still have its own) or one total length shared by the slides,
+   the scene change as one switch, a start time for each video clip, and one button that makes the wide (16:9) and
+   portrait (9:16) files. A slide's picture can be swapped for another random one from its category; pictures picked
+   by hand (p.kept) and words the editor typed stay when the slides fill again.
    This has nothing to do with the site's carousels: each video is kept on its own in the social plan
    (maker.vt.projects), never published. The video itself is a normal Video maker video (maker.js), so it can also be
    opened there for stickers, music and ad words.
    No DOM code here, so it is tested on its own (tests/videotemplates.test.ts). */
-import { normalizeVideo, VIDEO_DEFAULTS, LIMITS, VIDEO_SIZES } from './maker';
+import { normalizeVideo, VIDEO_DEFAULTS, LIMITS, VIDEO_SIZES, videoTimeline } from './maker';
 import { applyAdTemplate, addSampleTemplates } from './adtemplates';
 import { makePicker } from './smartfill';
 import { childCategories, catFamily, labelOf } from './libcats';
@@ -19,6 +21,8 @@ const T = (en="",ar="") => ({en,ar});
 const tx = v => isObj(v) ? { en:String(v.en??""), ar:String(v.ar??"") } : { en:typeof v==="string"?v:"", ar:"" };
 const clamp = (v,lo,hi,d) => { const n=+v; return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):d; };
 const QUOTE = T("Request a quote","اطلب عرض سعر");
+/** The sample subtitle when a service has no page text: plain words to change, no claims. */
+const SUB_SAMPLE = T("Ask us about it","اسألنا عنه");
 
 /* ---------- the ready templates ----------
    Same shape as the ad templates (adtemplates.js), so applyAdTemplate puts them on a video: set = the look (layout,
@@ -113,6 +117,13 @@ function serviceText(cfg,c){
   if (!pg) return T(); const s=socialSources(cfg).find(x=>x.key==="page:"+pg); return s?tx(s.summary):T();
 }
 
+/** A slide's subtitle at first: the service page's short text, else the sample line (both languages filled). */
+function subtitleFor(cfg,c){ const t=serviceText(cfg,c); return { en:t.en||SUB_SAMPLE.en, ar:t.ar||SUB_SAMPLE.ar }; }
+/** Is this subtitle still the sample line (in the given language)? */
+const isSampleSub = (s,lang) => !!s && !!s.text && s.text[lang]===SUB_SAMPLE[lang];
+/** The Library category a slide's pictures come from (its key is "vt:<category>:<n>"). */
+function slideCat(s){ const m=/^vt:(.+):\d+$/.exec(String(s&&s.key||"")); return m?m[1]:""; }
+
 /* ---------- filling the slides ---------- */
 /**
  * The slides for a video: one (or perService) per service, pictures from its Library category. One service with
@@ -126,7 +137,7 @@ function buildSlides(cfg,p,{ used }={}){
   const rule=id=>({ cats:[id], kinds:p.kinds==="both"?"both":p.kinds, order:p.seed?"shuffle":"newest", seed:p.seed, unusedFirst:p.unusedFirst });
   const take=(id,n)=>{ if (!picCount(cfg,id,p.kinds)) return []; const ids=pick.take(rule(id),n);
     return ids.filter(x=>{ const m=(cfg.media||[]).find(mm=>mm&&mm.id===x); return m&&kindOk(m,p.kinds); }); };
-  const slide=(c,key,imgs)=>({ key, title:serviceTitle(cfg,c), text:p.showText?serviceText(cfg,c):T(), showText:p.showText,
+  const slide=(c,key,imgs)=>({ key, title:serviceTitle(cfg,c), text:p.showText?subtitleFor(cfg,c):T(), showText:p.showText,
     image:imgs[0]||"", after:t.pair?imgs[1]||"":"", seconds:"", clipStart:0 });
   const out=[];
   scopeIds(cfg,p).forEach(id=>{
@@ -148,7 +159,10 @@ function buildSlides(cfg,p,{ used }={}){
 
 /* ---------- a project: one video made from a template ---------- */
 const PROJECT_DEFAULTS = { id:"", name:"", created:"", template:"showcase", scope:"general", one:"", several:[], general:null,
-  perService:1, oneCount:4, kinds:"both", unusedFirst:true, showText:false, seed:"", sizes:["landscape","vertical"], made:[], video:null };
+  perService:1, oneCount:4, kinds:"both", unusedFirst:true, showText:true, seed:"", sizes:["landscape","vertical"], made:[], video:null,
+  timeBy:"slide", total:20, kept:{} };
+/** How the video's time is set: the same seconds for every slide, or one total length shared by the slides. */
+const TIME_BY = [["slide","Seconds for every slide"],["total","Total length"]];
 let seq=0;
 const newId = () => "vt-"+Date.now().toString(36)+(seq++).toString(36);
 function normalizeProject(p){
@@ -158,7 +172,9 @@ function normalizeProject(p){
     template:VT_TEMPLATES.some(t=>t.id===p.template)?p.template:D.template, scope:SCOPES.some(s=>s[0]===p.scope)?p.scope:D.scope,
     one:typeof p.one==="string"?p.one:"", several:strs(p.several), general:Array.isArray(p.general)?strs(p.general):null,
     perService:Math.round(clamp(p.perService,1,4,1)), oneCount:Math.round(clamp(p.oneCount,1,12,4)), kinds:KINDS.some(k=>k[0]===p.kinds)?p.kinds:"both",
-    unusedFirst:p.unusedFirst!==false, showText:p.showText===true, seed:typeof p.seed==="string"?p.seed:"",
+    unusedFirst:p.unusedFirst!==false, showText:p.showText!==false, seed:typeof p.seed==="string"?p.seed:"",
+    timeBy:p.timeBy==="total"?"total":"slide", total:Math.round(clamp(p.total,LIMITS.min,LIMITS.max,D.total)),
+    kept:isObj(p.kept)?Object.fromEntries(Object.keys(p.kept).filter(k=>p.kept[k]===true).map(k=>[k,true])):{},
     sizes:sizes.length||Array.isArray(p.sizes)?sizes:[...D.sizes], made:strs(p.made).slice(0,12),
     video:normalizeVideo(isObj(p.video)?p.video:{}) };
 }
@@ -169,8 +185,76 @@ function applyVtTemplate(p,id,{ replaceWords=false }={}){
   v.slides.forEach(s=>{ s.showText=p.showText; });
   return p;
 }
-/** Fills (or fills again) the slides from the template and what the video is about. Seconds per slide stay. */
-function fillSlides(cfg,p,o){ p.video.slides=normalizeVideo({ slides:buildSlides(cfg,p,o) }).slides; return p; }
+/**
+ * Fills (or fills again) the slides from the template and what the video is about. Seconds per slide stay.
+ * A slide that was there before (same key) keeps the words, seconds and effects the editor set; its picture stays too
+ * when it was picked by hand (p.kept), unless all is true ("also replace the ones I picked"). Then the total length,
+ * when it sets the time, is shared again.
+ */
+function fillSlides(cfg,p,o={}){
+  const old=new Map((p.video.slides||[]).map(s=>[s.key,s])), all=!!o.all;
+  if (all||!isObj(p.kept)) p.kept={};
+  const fresh=normalizeVideo({ slides:buildSlides(cfg,p,o) }).slides;
+  const kept=new Set();
+  fresh.forEach(s=>{
+    const was=old.get(s.key); if (!was||!s.key) return;
+    if (was.title.en||was.title.ar) s.title={...was.title};
+    if (p.showText&&(was.text.en||was.text.ar)) s.text={...was.text};
+    ["seconds","anim","motion","textAnim","layout","sticker"].forEach(k=>{ s[k]=was[k]; });
+    if (p.kept[s.key]){ s.image=was.image; s.after=was.after; s.clipStart=was.clipStart; s.aim=was.aim; kept.add(s.key); }
+  });
+  /* forget hand picks of slides that are gone */
+  Object.keys(p.kept).forEach(k=>{ if (!kept.has(k)) delete p.kept[k]; });
+  p.video.slides=fresh;
+  /* a picture kept by hand shouldn't show up again on another slide */
+  const mine=new Set(fresh.filter(s=>kept.has(s.key)).flatMap(s=>[s.image,s.after]).filter(Boolean));
+  if (mine.size) fresh.forEach((s,i)=>{ if (!kept.has(s.key)&&(mine.has(s.image)||mine.has(s.after))) swapSlide(cfg,p,i,{ rnd:seeded(p.seed+":"+i), mark:false }); });
+  fitTotal(p);
+  return p;
+}
+/** A small repeatable random number maker (the same seed gives the same choices). */
+function seeded(str){ let h=2166136261; for (const ch of String(str)) h=Math.imul(h^ch.charCodeAt(0),16777619);
+  return ()=>{ h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; return (h>>>0)/4294967296; }; }
+/**
+ * Swaps one slide's picture (and its second picture in two-picture templates) for another random one from the slide's
+ * Library category, one not on the other slides first. Returns false when the category has nothing else.
+ * mark (default true): remember it as picked by hand, so filling again keeps it.
+ */
+function swapSlide(cfg,p,i,{ rnd=Math.random, mark=true }={}){
+  const s=p.video.slides[i]; if (!s) return false;
+  const cat=slideCat(s); if (!cat) return false;
+  const fam=catFamily(cfg,cat), t=templateOf(p.template);
+  const pool=(cfg.media||[]).filter(m=>m&&!m.hidden&&fam.has(m.category)&&kindOk(m,p.kinds));
+  const others=new Set(p.video.slides.filter((x,j)=>j!==i).flatMap(x=>[x.image,x.after]).filter(Boolean));
+  const mineNow=new Set([s.image,s.after].filter(Boolean));
+  const fresh=pool.filter(m=>!mineNow.has(m.id)&&!others.has(m.id)), spare=pool.filter(m=>!mineNow.has(m.id));
+  const list=fresh.length?fresh:spare; if (!list.length) return false;
+  const take=arr=>arr.splice(Math.floor(rnd()*arr.length)%arr.length,1)[0];
+  const a=list.slice(), first=take(a);
+  s.image=first.id; s.clipStart=0; s.aim=normalizeVideo({ slides:[{}] }).slides[0].aim;
+  if (t.pair){ const rest=a.length?a:pool.filter(m=>m.id!==first.id); s.after=rest.length?take(rest.slice()).id:""; }
+  if (mark) keepPick(p,s);
+  return true;
+}
+/** Remembers a slide's picture as picked by hand (from the Library or "Another one"). */
+function keepPick(p,s){ if (s&&s.key){ p.kept=p.kept||{}; p.kept[s.key]=true; } return p; }
+/** Forgets that a slide's picture was picked by hand. */
+function unkeepPick(p,s){ if (s&&s.key&&p.kept) delete p.kept[s.key]; return p; }
+/**
+ * When the video's time is set by its total length: shares the time left after the opening and closing (and slides with
+ * their own seconds) evenly between the other slides, inside the per-slide limits. Returns the result:
+ * { on, per, total, exact } (exact is false when the limits made it longer or shorter than asked).
+ */
+function fitTotal(p){
+  const v=p.video, on=p.timeBy==="total";
+  if (!on) return { on, per:v.perSlide, total:videoTimeline(v).total, exact:true };
+  const ends=(v.intro.on?v.intro.seconds:0)+(v.outro.on?v.outro.seconds:0);
+  const own=v.slides.filter(s=>s.seconds!=="").reduce((a,s)=>a+(+s.seconds),0), free=v.slides.filter(s=>s.seconds==="").length;
+  if (free){ const per=(p.total-ends-own)/free; v.perSlide=Math.round(clamp(per,LIMITS.slideMin,LIMITS.slideMax,v.perSlide)*10)/10; }
+  v.auto=true;
+  const total=videoTimeline(v).total;
+  return { on, per:v.perSlide, total, exact:Math.abs(total-p.total)<.6 };
+}
 /** A new project: the template's look, the slides filled. */
 function newProject(cfg,{ template="showcase", lang="en", name="" }={}){
   const p=normalizeProject({ template, name, created:new Date().toISOString() });
@@ -180,6 +264,8 @@ function newProject(cfg,{ template="showcase", lang="en", name="" }={}){
 }
 /** Sets every slide to the same seconds (and clears their own). */
 function setAllSeconds(p,sec){ p.video.perSlide=clamp(sec,LIMITS.slideMin,LIMITS.slideMax,p.video.perSlide); p.video.auto=true; p.video.slides.forEach(s=>{ s.seconds=""; }); return p; }
+/** Sets the total length (seconds) and shares it between the slides (their own seconds are cleared). */
+function setTotal(p,sec){ p.timeBy="total"; p.total=Math.round(clamp(sec,LIMITS.min,LIMITS.max,p.total)); p.video.slides.forEach(s=>{ s.seconds=""; }); return fitTotal(p); }
 /** Changes the scene change for the whole video (and clears slides' own). */
 function setTransition(p,anim){ p.video.anim=anim; p.video.slides.forEach(s=>{ s.anim=""; }); return p; }
 /** The video settings for one size. */
@@ -198,5 +284,6 @@ function normalizeVt(x){
   return { cur:typeof x.cur==="string"&&projects.some(p=>p.id===x.cur)?x.cur:(projects[0]?projects[0].id:""), projects };
 }
 
-export { VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, serviceTitle, serviceText, picCount, buildSlides,
+export { SUB_SAMPLE, TIME_BY, subtitleFor, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTotal, setTotal, seeded,
+  VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, serviceTitle, serviceText, picCount, buildSlides,
   PROJECT_DEFAULTS, normalizeProject, applyVtTemplate, fillSlides, newProject, setAllSeconds, setTransition, videoForSize, projectName, normalizeVt };
