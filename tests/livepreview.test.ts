@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampBox, fitFrame, lpState, previewTarget, splitWidth, LP_DEFAULT } from '../src/studio/livepreview';
+import { clampBox, fitFrame, lpState, previewTarget, sectionInView, splitWidth, LP_DEFAULT } from '../src/studio/livepreview';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -36,5 +36,25 @@ describe('live preview window', () => {
     expect(previewTarget(D, 'blog', { blog: 'p1' }).page).toBe('post/hello');
     expect(previewTarget(D, 'modals', { modals: 'm1' })).toEqual({ page: null, sec: null, modal: 'm1' });
     expect(previewTarget(D, 'theme', {})).toEqual({ page: null, sec: null, modal: null });
+  });
+});
+
+describe('sectionInView (phone Preview button: which section the editor is looking at)', () => {
+  it('is empty when no section is on screen', () => {
+    expect(sectionInView([], 60, 700)).toBe('');
+    expect(sectionInView([{ id: 'a', top: -400, bottom: 40, open: true }, { id: 'b', top: 720, bottom: 900, open: false }], 60, 700)).toBe('');
+  });
+  it('prefers the open section editor that fills most of the screen', () => {
+    const cards = [
+      { id: 'a', top: 0, bottom: 120, open: false },
+      { id: 'b', top: 120, bottom: 1800, open: true },
+      { id: 'c', top: 1800, bottom: 1850, open: false },
+    ];
+    expect(sectionInView(cards, 60, 700)).toBe('b');
+    expect(sectionInView([{ id: 'x', top: 100, bottom: 200, open: true }, { id: 'y', top: 200, bottom: 680, open: true }], 60, 700)).toBe('y');
+  });
+  it('with every section folded, takes the row nearest the middle', () => {
+    const rows = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ id: 's' + i, top: 60 + i * 80, bottom: 120 + i * 80, open: false }));
+    expect(sectionInView(rows, 60, 700)).toBe('s4');
   });
 });

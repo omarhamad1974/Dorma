@@ -1546,7 +1546,13 @@ html.menu-open{overflow:hidden}
 .adm .lp-toggle.on{border-color:var(--accent);background:var(--accent-soft)}
 .adm .lp-toggle svg,.adm .lp-fab svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* phones: a button opens the preview as a sheet from the bottom */
-.adm .lp-fab{position:fixed;z-index:55;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:100px;border:1px solid var(--accent);background:var(--panel);color:var(--fg);font-size:.84rem;box-shadow:0 14px 40px -10px rgba(0,0,0,.7);cursor:pointer}
+.adm .lp-fab{position:fixed;z-index:55;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:stretch;border-radius:100px;border:1px solid var(--accent);background:var(--panel);color:var(--fg);box-shadow:0 14px 40px -10px rgba(0,0,0,.7);overflow:hidden}
+.adm .lp-fab-b{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;background:none;color:inherit;font:inherit;font-size:.84rem;cursor:pointer}
+.adm .lp-fab-b.full{border-left:1px solid var(--line,rgba(127,127,127,.3));padding:0 14px}
+.adm .lp-fab-b:active{background:var(--accent-soft,rgba(127,127,127,.15))}
+.adm .lp-fab-b:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.adm .lp-fab svg{flex:none}
+@media (max-width:360px){.adm .lp-fab-b.full span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 .adm .lp[data-layout="sheet"]{left:0;right:0;bottom:0;height:min(78vh,78dvh);border-radius:16px 16px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
 .adm .lp[data-layout="sheet"] .lp-bar{cursor:default}
 .adm .lp[data-layout="sheet"] .lp-resize{display:none}

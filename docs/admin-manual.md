@@ -20,7 +20,10 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 - **Computer or phone width:** the screen and phone icons lay the site out at computer width (shrunk to fit) or at phone width.
 - **Beside the studio:** on wide screens (1200 px and up) the split icon docks the preview on the right and the studio makes room for it; drag its left edge to change the width. Press it again to float it.
 - **Reload:** the round arrow loads the preview again from scratch (for example after adding pictures to the library on GitHub).
-- **On a phone:** a **Preview** button at the bottom right opens it as a sheet from the bottom, at phone width. The cross closes it.
+- **On a phone:** a floating button at the bottom right stays in reach however far down you scroll, so you never have to go back to the top to preview. It has two parts:
+  - **Preview** opens the live preview as a sheet from the bottom, at phone width, at the section you are looking at in the studio. The cross closes it.
+  - **Full page** shows the whole page full screen, the way visitors see it, starting at that section. Scroll up or down to see the rest. **Back to studio** brings you back to the same section editor, at the same place.
+  - The section it uses is the open section editor that fills most of the screen (with every section folded, the row in the middle). In other tabs, Full page shows the page, post or block being edited.
 - Where the window sits, its size, docked or floating, and its settings are remembered on this browser only. While it is closed or minimised it does nothing, so editing stays as fast as before.
 
 ### How your site looks (all your defaults on one page)
@@ -87,7 +90,7 @@ The studio has many settings, so it always shows where you are and how to get ba
 - **Bottom bar, in thumb reach:** **Site map, Pages, Design, Library** and **More** (the other areas, ＋ New, Voice commands, View site, Preview draft, light or dark studio, Sign out). The area you are in is lit.
 - **Two taps to any tab:** tapping an area shows its tabs as a plain list, each with its one-line description. Inside a tab, the button at the top with the tab's name (for example *Colours · 2 of 12*) opens that list again. There is no sideways row of tabs on a phone.
 - **Rare settings stay out of the way:** the *Advanced* boxes are hidden on a phone, and a line at the end of the tab says so. Tap **Show all settings** there, or switch it on in **More → On this phone**, to see them.
-- **One floating button:** only **Preview** floats over the screen on a phone. Voice commands are in **More → Voice commands**.
+- **One floating button:** only **Preview · Full page** floats over the screen on a phone. Voice commands are in **More → Voice commands**.
 - **Up to …** (bottom left) goes up one level: from an item back to its list, from a section back to the page. Its label tells you where it will take you.
 - **One editor at a time:** when you open a section, slide or item, it fills the screen and everything else hides, so you only see what you are editing. Tap **Done** (bottom left) when you finish; you go back to where you were. Switch this off in **More → On this phone** if you prefer to see the whole list.
 - **Tap the dots, then drag:** on a phone or tablet, sections, slides, items, pages and Library categories never move while you scroll. Tap the dots on the left of the one you want to move first: it lights up with *Ready to move*, and only then can you drag it by the dots. Tap anywhere else (or the dots again) to stop; it also stops by itself after a short while. With a mouse you can drag straight away. The section menu (three dots on the right) and the arrows still move things without dragging.

@@ -40,7 +40,7 @@ import { panelOutline, OIC } from './outline';
 import { tabSay } from './tabinfo';
 import { panelConnections } from './connpanel';
 import { STYLE_PAGE } from './styleguide';
-import { mountLivePreview } from './livepreview';
+import { mountLivePreview, sectionInView } from './livepreview';
 import { applyStudioLook, stepItem } from './studiolook';
 import './studiolook.css';
 import { applyStudioText, comfortTools, mountComfort, closePop, revealEl, pager, pageInfo, advOn, advSummary } from './comfort';
@@ -213,7 +213,7 @@ async function renderAdmin(){
   if (PE) PE.close(true);
   /* Edit on page: a tap in the live preview opens a side panel with that text or picture (pageedit.js); "Open full editor" there uses Wayfinding's goPick */
   PE=mountPageEdit($(".adm"),{lp:()=>LP,goPick:d=>WF&&WF.goPick(d),flowFields:flowItemSchema});
-  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),onOptUse:n=>PE.useOpt(n),pickGaps:()=>PE.gaps(),onLook:()=>showLook(),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
+  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),onOptUse:n=>PE.useOpt(n),pickGaps:()=>PE.gaps(),onLook:()=>showLook(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
   Admin.undo=()=>stepHistory(-1); // Edit on page: the Undo on its toasts
   Admin.focusSec=id=>LP&&LP.focus(id);
   Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Outline: "3 other designs" on a section row (pageedit.js picker)
@@ -232,6 +232,7 @@ async function renderAdmin(){
   Admin.openLive=()=>{ if (!LP) return; if (!LP.isOpen()) LP.toggle(); else LP.panelChanged(); }; // Blocks → Preview
   openPanel(Admin.panel);
   WF.firstOpen();
+  backFromPreview();
   { const g=takeStudioGo(); if (g) setTimeout(()=>WF&&WF.go(g),60); } // a name label on the site was tapped (namelabelsite.js)
   watchBadges();
 }
@@ -272,10 +273,31 @@ function viewSite(){
   const pages=(Store.live||Store.draft).pages||[];
   location.hash=id&&id!=="admin"&&(pages.some(p=>p.id===id)||/^post\//.test(id))?id:((Store.live||Store.draft).site.homePage||"home");
 }
-function previewDraft(){
+/** Full screen draft preview. With t (the phone Preview button's "Full page": { page, sec } being edited) it opens that page
+    at that section, and Back to studio reopens the same section editor where it was. */
+function previewDraft(t){
   Site.preview=true;
-  const target=Admin.panel==="pages"&&Admin.sel.pages?Admin.sel.pages:Store.draft.site.homePage;
+  const at=t&&typeof t==="object"&&t.page?t:null;
+  const target=at?at.page:Admin.panel==="pages"&&Admin.sel.pages?Admin.sel.pages:Store.draft.site.homePage;
+  Site.goSec=at&&at.sec?at.sec:"";
+  /* remember the section editor and how far into it the editor had scrolled, for Back to studio */
+  Admin.backAt=null;
+  if (at&&at.sec&&Admin.panel==="pages"){ const c=$('#admBody .sub-item[data-sec="'+CSS.escape(at.sec)+'"]'); if (c&&!c.classList.contains("closed")) Admin.backAt={page:Admin.sel.pages,sec:at.sec,off:scrollY-(c.getBoundingClientRect().top+scrollY)}; }
   if (location.hash.slice(1)===target) route(); else location.hash=target;
+}
+/** Back to studio after the full page preview: the same section editor open, at the same place in it. */
+function backFromPreview(){
+  const b=Admin.backAt; Admin.backAt=null; if (!b||Admin.panel!=="pages"||Admin.sel.pages!==b.page||!WF) return;
+  WF.go({panel:"pages",sel:b.page,section:b.sec});
+  setTimeout(()=>{ const c=$('#admBody .sub-item[data-sec="'+CSS.escape(b.sec)+'"]'); if (c&&!c.classList.contains("closed")) scrollTo(0,Math.max(0,c.getBoundingClientRect().top+scrollY+b.off)); },220);
+}
+/** The section editor on screen (Pages tab), for the phone Preview button: the preview starts there. */
+function secInView(){
+  if (Admin.panel!=="pages") return "";
+  const head=$(".adm-head"), dock=$(".wf-dock"), top=Math.max(0,head?head.getBoundingClientRect().bottom:0);
+  const db=dock&&dock.offsetParent?dock.getBoundingClientRect().top:innerHeight;
+  const cards=$$("#admBody .sub-item[data-sec]").filter(c=>!c.parentElement.closest(".sub-item[data-sec]")).map(c=>{ const r=c.getBoundingClientRect(); return {id:c.dataset.sec,top:r.top,bottom:r.bottom,open:!c.classList.contains("closed")}; });
+  return sectionInView(cards,top,Math.min(innerHeight,db));
 }
 function openPanel(k){
   if (!PANELS.some(p=>p[0]===k)) k="pages";
