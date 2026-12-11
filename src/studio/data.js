@@ -175,6 +175,8 @@ const STARTER = {
   /* Shop: one product catalogue for the whole site and its settings (Pages and content → Products, shop.js) */
   products: [],
   shop: SHOP_DEFAULTS(),
+  /* Catalogues: named choices of products for a page or a client (Pages and content → Catalogues, shop.js) */
+  catalogues: [],
   /* The site's one category list (Pages and content → Categories): Library items, blog posts, products, pages, sections, carousels and
      modals all use it. Each one can sit under a main category (parent) and name its service page (page). Each one matches
      a folder in public/library/ on GitHub. */
@@ -469,7 +471,7 @@ const SECTION_TYPES = {
     ["timing","timing","Timing",{parts:[["eyebrow",0],["title",.1],["text",.2],["flow",.15]],hint:"Seconds from when the section comes into view. \"Flow\" is the tiles."}]] },
   /* A saved block placed here: it shows the block as saved under Building blocks → Saved blocks. Edit it there and every place changes. */
   shop: { label:"Shop (products with filters and a wish list)", aka:["Shop","Products","Store"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
-    ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Pages and content → Products, and can show in any number of shop sections."}],["types","productTypes","Product categories (for \"Only some categories\")"],["picks","products","Products I pick (in the order you tick them)"],
+    ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Pages and content → Products, and can show in any number of shop sections."}],["types","productTypes","Product categories (for \"Only some categories\")"],["picks","products","Products I pick (in the order you tick them)"],["catalogue","catalogue","Catalogue (for \"One of my catalogues\")"],
     ["layout","select","Layout",{options:SHOP_LAYOUTS}],["filters","select","Filters",{options:FILTER_PLACES}],["search","toggle","Search box"],["cols","select","Columns (grid)",{options:[["2","2"],["3","3"],["4","4"],["5","5"]]}],
     ["ratio","select","Picture shape",{options:[["1/1","Square"],["4/3","4:3"],["3/4","Portrait 3:4"],["16/9","Wide 16:9"]]}],
     ["prices","select","Prices",{options:PRICE_MODES,hint:"A product can also hide its own price (Pages and content → Products → the product)."}],["showType","toggle","Show each product's type"],["showMoq","toggle","Show the minimum order (MOQ)"],["showText","toggle","Show the short line"],

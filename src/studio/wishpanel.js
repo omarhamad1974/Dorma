@@ -6,13 +6,15 @@
    Changes save at once (no Publish: wish lists are never part of the public site settings). Model: shop.js. */
 import './shoppanel.css';
 import { h, plain, mediaNode } from './core';
-import { Store, listWishlists, updateWishlist, deleteWishlist, Clients, loadClients, saveClient } from './store';
+import { Store, listWishlists, updateWishlist, deleteWishlist, Clients, loadClients, saveClient, Proposals, loadProposals, saveProposal, myUserId, teamPeople, Team } from './store';
 import { IC, card, toast, openPanel, confirmInline, masterDetail, Admin } from './admin';
-import { STATUS, statusName, wishCsv, priceText, fmtMoney } from './shop';
+import { STATUS, statusName, wishCsv, priceText, fmtMoney, catalogueById, catalogueName, num } from './shop';
+import { proposalDefaults, newCode, applyKit } from './proposals';
+import { offerData } from './offerpanel';
 import { newClient, clientName } from './clients';
 import { can } from './roles';
 
-const V = { show: 'open', rows: [], where: 'db' };
+const V = { show: 'open', rows: [], where: 'db', me: '', mine: false };
 const editable = () => can(Store.perms, 'clients', 'edit');
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 const when = (t) => { const d = Date.parse(t || ''); return isNaN(d) ? '' : new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
@@ -23,22 +25,29 @@ const qtySum = (w) => (w.items || []).reduce((a, it) => a + (+it.qty || 0), 0);
 
 export async function panelWishlists(body) {
   body.append(h('p', { class: 'adm-intro', text: 'Loading wish lists…' }));
-  const [r] = await Promise.all([listWishlists(), loadClients()]); if (!body.isConnected) return;
-  V.rows = r.rows; V.where = r.where; body.textContent = '';
-  body.append(h('p', { class: 'adm-intro' }, 'Products and quantities visitors chose in a Shop section and sent to you, newest first. ',
+  const [r, me] = await Promise.all([listWishlists(), myUserId(), loadClients(), loadProposals().catch(() => []), teamPeople().catch(() => [])]); if (!body.isConnected) return;
+  V.rows = r.rows; V.where = r.where; V.me = me; body.textContent = '';
+  /* from a catalogue presentation: "Selections received" opens the lists sent from it */
+  const only = Admin.wishFilter && Admin.wishFilter.proposal ? Admin.wishFilter.proposal : '';
+  if (only) { const pr = (Proposals.rows || []).find((x) => x.id === only);
+    body.append(h('p', { class: 'role-note' }, 'Showing selections sent from the client link for ' + ((pr && plain(pr.data && pr.data.client && pr.data.client.name)) || 'a catalogue') + '. ',
+      h('button', { type: 'button', class: 'linkish', text: 'Show all wish lists', onclick: () => { Admin.wishFilter = null; openPanel('wishlists'); } }))); }
+  const base = (w) => (!only || w.proposal_id === only) && (!V.mine || w.assigned_to === V.me);
+  body.append(h('p', { class: 'adm-intro' }, 'Products and quantities visitors chose in a Shop section, or clients picked from a catalogue link, and sent to you, newest first. ',
     'A signed-in client\'s list also shows while they are still choosing. Products are added under ', h('button', { type: 'button', class: 'linkish', text: 'Pages and content → Products', onclick: () => openPanel('shop') }), '.'));
   if (r.missing) body.append(h('p', { class: 'role-note', text: 'The wish list table isn\'t set up in the database yet. It arrives with the next database update from GitHub.' }));
   else if (V.where === 'local') body.append(h('p', { class: 'role-note', text: 'This studio saves in this browser only: these are the lists sent from this browser\'s preview.' }));
-  const n = (f) => V.rows.filter(f).length;
+  const n = (f) => V.rows.filter((w) => base(w) && f(w)).length;
   const views = [['open', 'To answer', (w) => w.status === 'new' || w.status === 'seen'], ['new', 'New', (w) => w.status === 'new'], ['draft', 'Still choosing', (w) => w.status === 'draft'], ['done', 'Quoted or closed', (w) => w.status === 'quoted' || w.status === 'closed'], ['all', 'All', () => true]];
   const cur = views.find((v) => v[0] === V.show) || views[0];
   body.append(h('div', { class: 'pr-tools' },
     h('div', { class: 'pr-view', role: 'group', 'aria-label': 'Show' }, ...views.map(([k, l, f]) => h('button', { type: 'button', class: 'btn sm' + (V.show === k ? ' on' : ''), 'aria-pressed': String(V.show === k), text: l + ' (' + n(f) + ')', onclick: () => { V.show = k; openPanel('wishlists'); } }))),
-    V.rows.length ? h('button', { class: 'btn sm', type: 'button', text: 'Export these as CSV', onclick: () => download(V.rows.filter(cur[2]), 'wish-lists') }) : null));
-  const items = () => V.rows.filter(cur[2]);
+    V.rows.some((w) => w.assigned_to) || V.mine ? h('label', { class: 'toggle' }, (() => { const i = h('input', { type: 'checkbox' }); i.checked = V.mine; i.addEventListener('change', () => { V.mine = i.checked; openPanel('wishlists'); }); return i; })(), 'For me') : null,
+    V.rows.length ? h('button', { class: 'btn sm', type: 'button', text: 'Export these as CSV', onclick: () => download(V.rows.filter((w) => base(w) && cur[2](w)), 'wish-lists') }) : null));
+  const items = () => V.rows.filter((w) => base(w) && cur[2](w));
   if (!items().length) { body.append(card(V.rows.length ? 'Nothing here' : 'No wish lists yet', h('p', { class: 'adm-intro', style: 'margin:0', text: 'When a visitor sends a wish list from a Shop section, it shows here and on the Clients tab badge.' }))); return; }
   masterDetail(body, { items, selKey: 'wishlists', label: (w) => who(w),
-    kind: (w) => statusName(w.status) + ' · ' + (w.items || []).length + ' products · ' + when(w.sent_at || w.updated_at),
+    kind: (w) => [statusName(w.status), w.proposal_id || w.catalogue ? 'catalogue' : '', (w.items || []).length + ' products', personName(w.assigned_to) ? 'for ' + personName(w.assigned_to) : '', when(w.sent_at || w.updated_at)].filter(Boolean).join(' · '),
     detail: (w, redrawList) => detail(w, redrawList) });
 }
 
@@ -59,7 +68,11 @@ function detail(w, redrawList) {
   fact('Language', w.lang === 'ar' ? 'Arabic' : w.lang === 'en' ? 'English' : '');
   fact('From the page', w.page ? '#' + w.page : '');
   fact('Site', w.site || '');
+  const pr = w.proposal_id ? (Proposals.rows || []).find((x) => x.id === w.proposal_id) : null, cat = w.catalogue ? catalogueById(D, w.catalogue) : null;
+  if (w.proposal_id || w.catalogue) fact('Catalogue', (cat ? catalogueName(cat) : (pr && pr.data && pr.data.catalogue && pr.data.catalogue.snap ? plain(pr.data.catalogue.snap.title) || 'A catalogue' : 'A catalogue (since deleted)')) + (pr ? ' · client link ' + pr.slug : ''));
+  if (w.assigned_to) fact('For', personName(w.assigned_to) || (pr && pr.data.catalogue.toName) || 'A team member');
   const linkTools = h('div', { class: 'pr-actions' });
+  if (pr) linkTools.append(h('button', { class: 'btn sm', type: 'button', text: 'Open the client link', onclick: () => { Admin.sel.proposal = pr.id; openPanel('proposals'); } }));
   if (c) linkTools.append(h('button', { class: 'btn sm', type: 'button', text: 'Open ' + clientName(c), onclick: () => { Admin.sel.client = c.id; openPanel('clients'); } }));
   else if (editable() && w.status !== 'draft') {
     linkTools.append(h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'Make a lead from this', title: 'Adds them to Clients and leads with this name, email, phone and company, and links this list to them',
@@ -85,7 +98,9 @@ function detail(w, redrawList) {
     w.note ? h('blockquote', { class: 'wl-note', text: w.note }) : null,
     h('div', { class: 'pr-actions' },
       h('button', { class: 'btn sm', type: 'button', text: 'Print', onclick: () => printList(w) }),
-      h('button', { class: 'btn sm', type: 'button', text: 'Export CSV', onclick: () => download([w], 'wish-list-' + who(w)) }))));
+      h('button', { class: 'btn sm', type: 'button', text: 'Export CSV', onclick: () => download([w], 'wish-list-' + who(w)) }),
+      w.status !== 'draft' && can(Store.perms, 'proposals', 'edit') || Store.mode !== 'db' ? h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'Make a price offer from this', title: 'Starts a price offer in Presentations (switched off) with these products, pictures and quantities. Unit prices are filled in only where the product has one price; check every line.',
+        onclick: () => makeOffer(w, set) }) : null)));
   /* notes and remove */
   const note = h('textarea', { rows: '3', maxlength: '5000', placeholder: 'Only the studio sees this (e.g. quote sent on…)', disabled: !editable() }); note.value = w.staff_note || '';
   let t = 0; note.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => set({ staff_note: note.value }), 700); });
@@ -93,6 +108,28 @@ function detail(w, redrawList) {
   if (editable()) out.push(card('Remove', h('div', { class: 'pr-actions' }, h('button', { class: 'btn sm danger', type: 'button', text: 'Delete this wish list',
     onclick: (e) => confirmInline(e.currentTarget, 'Delete it for good?', async () => { const ok = await deleteWishlist(w.id, V.where); if (!ok) { toast('Couldn\'t delete it.'); return; } V.rows = V.rows.filter((x) => x !== w); openPanel('wishlists'); }, 'Delete') }))));
   return out;
+}
+
+const personName = (id) => { const p = id && (Team.people || []).find((x) => x.user_id === id); return p ? p.name || p.email : ''; };
+
+/** A price offer (Presentations, kind Offer, switched off) from a wish list: one line per product with its first picture
+    and quantity. A unit price only where the product had one price (from = to, or only one of them); never made up. */
+async function makeOffer(w, set) {
+  const T0 = new Date().toISOString().slice(0, 10), c = clientOf(w);
+  const data = offerData(applyKit(proposalDefaults(T0), Store.draft.proposalKit));
+  data.client.name = { en: c ? c.name || '' : (w.company || w.name || ''), ar: c && c.data && c.data.name ? c.data.name.ar || '' : '' };
+  const lg = c && c.data && c.data.logo; if (lg && (lg.id || lg.src)) { data.client.logo = lg.id; data.client.logoSrc = lg.src; data.client.logoBg = lg.bg; }
+  data.price.lines = (w.items || []).map((it) => { const lo = num(it.priceFrom), hi = num(it.priceTo), one = lo != null && hi != null ? (lo === hi ? lo : null) : (lo != null ? lo : hi);
+    const t = it.title && typeof it.title === 'object' ? { en: it.title.en || '', ar: it.title.ar || '' } : { en: String(it.title || ''), ar: '' };
+    return { id: 'ln-' + Math.random().toString(36).slice(2, 8), media: it.media && (Store.draft.media || []).some((m) => m.id === it.media) ? [it.media] : [], desc: t, qty: +it.qty || 1, unit: one == null ? 0 : one }; });
+  const rows = Proposals.rows || (Proposals.rows = []);
+  const row = { id: uuid(), slug: newCode(plain(data.client.name) || 'offer', rows.map((x) => x.slug)), data, status: 'off', expires_on: null, searchable: false,
+    client_id: c ? c.id : null, access: c ? 'account' : 'link', created_at: new Date().toISOString() };
+  rows.unshift(row);
+  if (!(await saveProposal(row))) { toast(Proposals.message || 'Couldn\'t make the offer.'); return; }
+  if (w.status === 'new' || w.status === 'seen') await set({ status: 'quoted' });
+  toast('Price offer made from the wish list. Check the prices, then switch it on.');
+  Admin.sel.proposal = row.id; openPanel('proposals');
 }
 
 function download(rows, name) {

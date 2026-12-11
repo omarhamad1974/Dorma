@@ -822,9 +822,11 @@ export async function deleteEnquiries(ids: string[], where: 'db' | 'local'): Pro
    ("clients" area) reads them. Offline, sent lists stay in this browser so the studio tab can be tried out. */
 export interface WishLine { id: string; qty: number; moq?: number; title?: unknown; type?: string; unit?: unknown; sku?: string; priceFrom?: unknown; priceTo?: unknown; priceNote?: unknown; media?: string }
 export interface Wishlist { id: string; created_at: string; updated_at: string; sent_at: string | null; status: 'draft' | 'new' | 'seen' | 'quoted' | 'closed'; client_id: string | null; account_id: string | null;
-  name: string; email: string; phone: string; company: string; note: string; items: WishLine[]; lang: string | null; page: string; staff_note: string; site?: string | null }
-export interface WishSend { token?: string; items: Array<{ id: string; qty: number }>; name?: string; email?: string; phone?: string; company?: string; note?: string; lang?: string; page?: string; website?: string; elapsed?: number; site?: string }
+  name: string; email: string; phone: string; company: string; note: string; items: WishLine[]; lang: string | null; page: string; staff_note: string; site?: string | null;
+  proposal_id?: string | null; catalogue?: string; assigned_to?: string | null }
+export interface WishSend { token?: string; items: Array<{ id: string; qty: number }>; name?: string; email?: string; phone?: string; company?: string; note?: string; lang?: string; page?: string; website?: string; elapsed?: number; site?: string; for?: string }
 const WISH_COLS = 'id, created_at, updated_at, sent_at, status, client_id, account_id, name, email, phone, company, note, items, lang, page, staff_note, site';
+const WISH_COLS_CAT = WISH_COLS + ', proposal_id, catalogue, assigned_to'; // 0022_catalogues.sql
 const localWishlists = (): Wishlist[] => (LS.get('dorma.wishlists') as Wishlist[]) || [];
 /** ok = saved (or quietly dropped as a bot); code: missing | email | empty | busy | unreachable. */
 export async function wishSend(f: WishSend, lines?: WishLine[]): Promise<{ ok: boolean; code?: string; signed_in?: boolean }> {
@@ -833,7 +835,8 @@ export async function wishSend(f: WishSend, lines?: WishLine[]): Promise<{ ok: b
     if (!f.items.length) return { ok: false, code: 'empty' };
     const t = new Date().toISOString();
     const row: Wishlist = { id: String(Date.now()) + Math.random().toString(16).slice(2), created_at: t, updated_at: t, sent_at: t, status: 'new', client_id: null, account_id: null,
-      name: f.name || '', email: f.email || '', phone: f.phone || '', company: f.company || '', note: f.note || '', items: lines || f.items, lang: f.lang || null, page: f.page || '', staff_note: '', site: Store.siteId || null };
+      name: f.name || '', email: f.email || '', phone: f.phone || '', company: f.company || '', note: f.note || '', items: lines || f.items, lang: f.lang || null, page: f.page || '', staff_note: '', site: Store.siteId || null,
+      ...(f.for ? { catalogue: 'for/' + f.for } : {}) };
     LS.set('dorma.wishlists', [row, ...localWishlists()].slice(0, 500));
     return { ok: true, code: 'offline' };
   }
@@ -854,7 +857,10 @@ export async function wishSave(token: string, items: Array<{ id: string; qty: nu
 }
 export async function listWishlists(): Promise<{ rows: Wishlist[]; where: 'db' | 'local'; missing?: boolean }> {
   if (Store.mode === 'db') {
-    const { data, error } = await db().from('wishlists').select(WISH_COLS).order('updated_at', { ascending: false }).limit(1000);
+    const read = (cols: string) => db().from('wishlists').select(cols).order('updated_at', { ascending: false }).limit(1000) as unknown as Promise<{ data: unknown; error: { message?: string } | null }>;
+    let { data, error } = await read(WISH_COLS_CAT);
+    // before the catalogues update reaches the database, the newer columns are not there yet
+    if (error && /proposal_id|catalogue|assigned_to/.test(error.message || '')) ({ data, error } = await read(WISH_COLS));
     if (!error) return { rows: (data as Wishlist[]) || [], where: 'db' };
     if (/wishlists/.test(error.message || '') && /exist|schema cache/.test(error.message || '')) return { rows: [], where: 'db', missing: true };
   }
@@ -1098,6 +1104,20 @@ export async function markRfqSeen(row: RfqRow): Promise<void> {
   if (Rfqs.where === 'db') await db().from('rfqs').update({ answer_seen: true }).eq('id', row.id);
   else LS.set('dorma.rfqs', Rfqs.rows);
   void loadBadges();
+}
+/** Team members a catalogue's selections can go to (0022 team_people; everyone but "Pricing only"). */
+export const Team = { people: null as RfqPerson[] | null };
+export async function teamPeople(force = false): Promise<RfqPerson[]> {
+  if (Team.people && !force) return Team.people;
+  if (Store.mode !== 'db') { Team.people = [{ user_id: 'local-me', name: 'You (this browser)', email: '', role: 'owner', role_name: 'Owner' }]; return Team.people; }
+  const { data, error } = await db().rpc('team_people');
+  Team.people = error ? [] : ((data || []) as RfqPerson[]);
+  return Team.people;
+}
+/** The signed-in editor's own user id ('' offline). */
+export async function myUserId(): Promise<string> {
+  if (Store.mode !== 'db') return 'local-me';
+  try { const { data } = await db().auth.getUser(); return (data && data.user && data.user.id) || ''; } catch { return ''; }
 }
 /** Team members a request can go to. */
 export async function rfqPeople(force = false): Promise<RfqPerson[]> {
