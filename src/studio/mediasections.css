@@ -54,7 +54,7 @@
 .vid-lbl{padding:8px 16px;border-radius:100px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);line-height:1.3}
 .vid-sec .wrap>.cap,.vid-sec .cap{margin-top:14px}
 .vid-box.al-center~.cap{justify-content:center}
-.vid-full{padding-block:calc(clamp(32px,5vw,70px) * var(--sec-pad,1))}
+.sec.vid-full{--sp-base:clamp(32px,5vw,70px)}
 .vid-missing{padding:28px;border:1px dashed var(--faint);border-radius:var(--radius);color:var(--muted);text-align:center;line-height:1.6}
 @media (max-width:700px){
   .vid-box.ph-full .vid-frame{width:min(100%,calc(85svh * var(--ar,1.7778)))}

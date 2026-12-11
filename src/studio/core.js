@@ -8,6 +8,7 @@ import { openModal, Site } from './site';
 import { isMediaUrl } from './store';
 import { linkOk, embedUrl, embedPoster, mediaSeo } from './libtools';
 import { LIBRARY_BASE } from '../config';
+import { spacingVars } from './spacing';
 import { goSection } from './jump';
 import { contactHref } from './contact';
 import { isRich, richHtml } from './richtext';
@@ -156,8 +157,8 @@ const num=(v,d)=>v===""||v==null||isNaN(+v)?d:+v;
 const setVar=(st,k,v)=>v==null||v===""?st.removeProperty(k):st.setProperty(k,v);
 /** Section look: spacing, content width, background, title and subtitle sizes (global, or one section set to Custom). */
 function sectionVars(st,o,{own=false}={}){
-  const pad=num(o.pad,null), w=num(o.width,null), a=Math.max(0,Math.min(1,num(o.bgAlpha,own?1:0)));
-  setVar(st,"--sec-pad",pad==null?null:String(pad)); setVar(st,"--wrap-w",w==null?null:Math.max(640,Math.min(2400,w))+"px");
+  const w=num(o.width,null), a=Math.max(0,Math.min(1,num(o.bgAlpha,own?1:0)));
+  Object.entries(spacingVars(o,{own})).forEach(([k,v])=>setVar(st,k,v)); setVar(st,"--wrap-w",w==null?null:Math.max(640,Math.min(2400,w))+"px");
   setVar(st,"--sec-bg",hexOk(o.bg)&&a>0?rgba(o.bg,a):null);
   if (own){ setVar(st,"--ts-h",num(o.titleSize,null)==null?null:String(+o.titleSize)); setVar(st,"--ts-title",num(o.titleSize,null)==null?null:String(+o.titleSize));
     setVar(st,"--ts-sub",num(o.subSize,null)==null?null:String(+o.subSize)); setVar(st,"--display",o.titleFont?fontStack(o.titleFont,'"IBM Plex Sans Arabic",system-ui,sans-serif'):null);
