@@ -12,6 +12,7 @@ import { Admin, toast, touch, goToSlot } from './admin';
 import { askConfirm } from './confirmdlg';
 import { ownLook, lookStatus, makeDefault, resetLook, customPlaces, resetAll, itemsWithOwnLook, sectionsWithOwnLook } from './sitestyle';
 import { ITEM_POS } from './decoeditor';
+import { widthLabel } from './sectionwidth';
 import './sitestyle.css';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -36,7 +37,7 @@ function valueEl(v, row, emptyText) {
   if (v === '' || v == null) return h('span', { class: 'ls-v ls-none', text: emptyText });
   if (row.how === 'bool') return h('span', { class: 'ls-v', text: v === true || v === 'true' ? 'Show' : 'Hide' });
   if (row.how === 'obj') return h('span', { class: 'ls-v', text: isObj(v) ? (v.type ? 'Effect: ' + v.type : v.mode && v.mode !== 'none' ? 'Own filter' : 'None') : String(v) });
-  if (row.how === 'opt') { const L = LISTS()[row.opts] || [], o = L.find((x) => String(x[0]) === String(v)); return h('span', { class: 'ls-v', text: o ? o[1] : v === 'keep' ? 'Site default' : String(v) }); }
+  if (row.how === 'opt') { const L = LISTS()[row.opts] || [], o = L.find((x) => String(x[0]) === String(v)); return h('span', { class: 'ls-v', text: o ? o[1] : row.opts === 'secWidths' ? widthLabel(v) : v === 'keep' ? 'Site default' : String(v) }); }
   return h('span', { class: 'ls-v', text: String(v) });
 }
 

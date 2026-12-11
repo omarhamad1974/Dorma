@@ -8,6 +8,7 @@ import { BANNER_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
 import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
 import { WA_DEFAULTS } from './wabutton';
+import { WIDTHS as SEC_WIDTHS } from './sectionwidth';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 import { SOUND, SLIDE_SOUND } from './adcarousels';
@@ -245,6 +246,8 @@ const OPT = {
   padsPhone: [[0,"None"],[.25,"Very tight (16 px)"],[.5,"Tight (32 px)"],[.75,"Compact (48 px)"],[1,"Normal (64 px)"],[1.3,"Roomy (83 px)"]],
   /* Space above / below one section: a share of its spacing */
   padSides: [[0,"None"],[.25,"A quarter"],[.5,"Half"],[.75,"Three quarters"],[1.5,"One and a half"],[2,"Double"]],
+  /* Width on computers (sectionwidth.js): how wide the content of a section may get on a big screen */
+  secWidths: SEC_WIDTHS,
   monos: ["JetBrains Mono","IBM Plex Mono"],
   ease: [["expo","Expo (sharp, cinematic)"],["power3","Power (smooth)"],["sine","Sine (gentle)"],["back","Back (overshoot)"],["elastic","Elastic (springy)"]],
   transition: [["wipe","Light wipe"],["fade","Crossfade"],["slide","Slide"],["zoom","Zoom through"]],
