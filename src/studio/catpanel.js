@@ -35,7 +35,9 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
         title: c.hidden ? "Hidden from the studio's category lists and pickers. Its items still show on the site." : "Hide it from the studio's category lists and pickers. Its items stay on the site.",
         html: (c.hidden ? IC.eyeOff : IC.eye) + "<span>" + (c.hidden ? "Hidden" : "Shown") + "</span>",
         onclick: () => { setCategoryHidden(D, c.id, !c.hidden); if (c.hidden && LIB.cat === c.id) LIB.cat = ""; changed(); } });
-      const rm = h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: e => removeFlow(e.currentTarget, row, c, u) });
+      const fixed = c.id === "unclassified"; // the default home of uploads: rename it, but it can't be removed
+      const rm = fixed ? h("span", { class: "cat-ed-fixed", title: "New pictures and videos go here when no other category is chosen, so it can't be removed. You can rename it.", text: "Default for uploads" })
+        : h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: e => removeFlow(e.currentTarget, row, c, u) });
       row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), name,
         h("span", { class: "cat-ed-meta" }, h("code", { title: "Its id and GitHub folder (public/library/" + c.id + "). It never changes, so pictures already on the site keep working.", text: c.id }), h("span", { text: useText(u) })),
         h("span", { class: "cat-ed-btns" }, up, dn, hide, rm));
@@ -66,7 +68,7 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
       if (NEWCAT.id === c.id) NEWCAT.id = to || ""; if (LIB.cat === c.id) LIB.cat = ""; if (PICK.cat === c.id) PICK.cat = to || "";
       changed(); toast(to ? "Moved " + r.moved + " to " + categoryLabel(D, to) + " and removed " + plain(c.label) + ". Undo is at the top." : "Removed " + plain(c.label) + ". Undo is at the top."); };
     if (!u.total) { confirmInline(row, "Remove the empty category " + plain(c.label) + "?", () => done(removeCategory(D, c.id), "")); return; }
-    const others = D.categories.filter(x => x !== c).sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0)); // shown ones first
+    const others = D.categories.filter(x => x !== c).sort((a, b) => (a.id === "unclassified" ? -1 : 0) - (b.id === "unclassified" ? -1 : 0) || (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0)); // Unclassified first, then shown ones
     if (!others.length) { toast("Add another category first, so its items have somewhere to go."); return; }
     const to = h("select", { "aria-label": "Move them to" }); others.forEach(x => to.append(h("option", { value: x.id, text: plain(x.label) + (x.hidden ? " (hidden)" : "") })));
     askConfirm({ msg: "Remove the category " + plain(c.label) + "?\nIt is still used. Move its " + useText(u).replace(/ · /g, ", ") + " to:", extra: to, yesLabel: "Move and remove",

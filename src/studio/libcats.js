@@ -140,6 +140,7 @@ function setCategoryHidden(cfg, id, hidden) {
 function removeCategory(cfg, id, to = "") {
   const L = cfg.categories || [], i = L.findIndex(c => c && c.id === id);
   if (i < 0) return { ok: false, why: "missing" };
+  if (id === "unclassified") return { ok: false, why: "fixed" }; // the default home of uploads stays
   const refs = catRefs(cfg, id);
   if (refs.length && (!to || to === id || !L.some(c => c && c.id === to))) return { ok: false, why: "needs-target", count: refs.length };
   const cat = L[i];

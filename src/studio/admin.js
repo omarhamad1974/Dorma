@@ -17,6 +17,7 @@ import Sortable from 'sortablejs';
 import { armedSortable } from './dragarm.js';
 import { loaderLogo, markHtml, previewLoader } from '../loader';
 import { optimizeImage, uploadSettings, fmtBytes, UPLOAD_FORMATS, MAX_UPLOAD_BYTES } from './optimize';
+import { uploadAccept, uploadKind, videoUploadType, uploadCategory, uploadDoneText } from './deviceupload';
 import { labelKey } from './jump';
 import { PDF_MAX_BYTES, PDF_BIG_BYTES, pdfPages } from './proposalrefs';
 import { borrowedMedia, makeOwnCopies, SORTS, sortMedia, findDuplicates, bytesOf, fileNameOf, extOf, seoSlug, renamedAssetPath, parseMediaLink, linkOk, planFill } from './libtools';
@@ -581,7 +582,7 @@ const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", artic
 function mediaState(id){ const D=Store.draft; if (!id) return "empty"; const m=D.media.find(x=>x.id===id); if (!m) return "missing"; if (m.kind==="scene") return "placeholder"; if (libMissing(m)) return "file"; return ""; }
 const STATE_TEXT={ empty:"No image yet", missing:"Picked image was removed from the library", placeholder:"Placeholder: replace with a real photo", file:"File not found on GitHub" };
 /** Library browser: filters, thumbnails, and either one pick (onPick) or several (multi, onAdd). */
-function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add", kinds=["image","video","scene","lottie"], noun="images" }={}){
+function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add", kinds=["image","video","scene","lottie"], noun="images", upload=true, itemName="" }={}){
   const D=Store.draft, outer=h("div",{class:"media-pick-wrap"}), g=h("div",{class:"media-pick"}), countEl=h("span",{class:"media-pick-count"}), chosen=[];
   let usage=mediaUsage(D);
   const byUse=list=>PICK.use==="all"?list:list.filter(m=>(PICK.use==="used")===usage.has(m.id)||(multi?false:m.id===current)); // the current picture always stays in view
@@ -606,6 +607,12 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
     types.hidden=chips.length<3&&!PICK.kind; if (types.hidden) return; // only one type here: nothing to choose
     chips.forEach(c=>types.append(h("button",{type:"button",class:"chip type-chip t-"+(c.v||"all")+(c.on?" on":""),"aria-pressed":String(c.on),onclick:()=>{ PICK.kind=c.v; draw(); }},
       h("span",{class:"tc-ic","aria-hidden":"true",html:c.v?KIND_ICON[c.v]:""}),c.label+" ",h("b",{text:String(c.n)})))); };
+  /* Upload from this device: into the chosen category, then straight into the slot (one pick) or added here (several) */
+  if (upload){ const upKinds=kinds.filter(k=>k!=="scene"); let upCat=uploadCategory({pickCat:PICK.cat,newCat:NEWCAT.id,categories:D.categories});
+    const sel=categorySelect(upCat,v=>{ upCat=v; },{required:true}); sel.setAttribute("aria-label","Category for uploads");
+    if (upKinds.length) outer.append(h("div",{class:"media-pick-up"},deviceUploadButton({ kinds:upKinds, multi, getCategory:()=>upCat, cls:"btn sm primary",
+      onDone:added=>{ toast(uploadDoneText(added.length,{multi,itemName})); if (multi) onAdd(added.map(m=>m.id)); else onPick(added[0]); } }),
+      h("span",{class:"mono",text:"into"}),sel)); }
   outer.append(use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,countEl));
   const draw=()=>{ g.textContent=""; usage=mediaUsage(D); drawUse(); fillCats(); PICK.kind=typeGroup(PICK.kind); drawTypes();
     const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
@@ -627,11 +634,14 @@ function mediaPicker(obj,key,opts,onChange){
   const toggle=()=>{ if (open){ close(); return; } open=true;
     const c=slotCategory(D,obj[key]); if (c) PICK.cat=c; else if (opts.cat) PICK.cat=opts.cat; PICK.q=""; PICK.use="unused"; PICK.kind="";
     drawer.textContent=""; drawer.append(libBrowser({ ...(opts.kinds?{kinds:opts.kinds,noun:opts.noun||"items"}:{}), current:obj[key], onPick:m=>{ obj[key]=m.id; if (!Array.isArray(obj)) delete obj[key+"Auto"]; onChange(); close(); }, onClose:close })); drawer.hidden=false; drawCur(); };
+  /* Upload from this device straight into this slot (the Library keeps it, in the slot's category) */
+  const upBtn=()=>deviceUploadButton({ kinds:(opts.kinds||["image","video","lottie"]).filter(k=>k!=="scene"), getCategory:()=>slotCategory(D,obj[key])||opts.cat||"",
+    onDone:added=>{ obj[key]=added[0].id; if (!Array.isArray(obj)) delete obj[key+"Auto"]; toast(uploadDoneText(1)); onChange(); close(); } });
   const drawCur=()=>{ cur.textContent=""; const id=obj[key], m=id?D.media.find(x=>x.id===id):null, st=mediaState(id);
     /* Auto from the category (smartpanel.js): the site picks this picture itself */
     const au=opts.noAuto?null:slotAuto(obj,key,()=>{ onChange(); drawCur(); });
     if (au&&au.on){ cur.append(h("div",{class:"mp-pv auto",title:"Picked by the site from the category"},h("span",{class:"mp-empty",text:"Auto"})),h("div",{class:"mp-info"},au.info,
-      h("div",{class:"mp-actions"},h("button",{class:"btn sm",type:"button",html:IC.plus+"Pick one by hand instead",onclick:toggle})))); return; }
+      h("div",{class:"mp-actions"},h("button",{class:"btn sm",type:"button",html:IC.plus+"Pick one by hand instead",onclick:toggle}),upBtn()))); return; }
     const pv=h("button",{type:"button",class:"mp-pv"+(m?"":" empty")+(st?" st-"+st:""),title:"Choose from the library","aria-label":(m?"Change "+plain(m.label):"Choose an image")+" from the library","aria-expanded":String(open)});
     pv.addEventListener("click",toggle); if (opts.hideKey&&obj[opts.hideKey]) pv.classList.add("is-hidden");
     if (m){ pv.append(m.kind==="article"?docThumb(m):(mediaNode(D,m.id,{w:640,hh:360})||h("span",{class:"mp-empty",text:"Can't show this file"}))); const ov=m.kind==="article"?null:overlayEl(D,m.id); if (ov) pv.append(ov); }
@@ -643,6 +653,7 @@ function mediaPicker(obj,key,opts,onChange){
       st&&st!=="empty"?h("span",{class:"mp-flag",text:STATE_TEXT[st]}):null,
       h("div",{class:"mp-actions"},
         h("button",{class:"btn sm"+(open?"":" primary"),type:"button",html:(open?IC.x:IC.plus)+(open?"Close library":m?"Change from library":"Choose from library"),"aria-expanded":String(open),onclick:toggle}),
+        upBtn(),
         id?h("button",{class:"btn sm",type:"button",text:"Remove image",title:"Take this image out (the library keeps the file)",onclick:()=>{ obj[key]=""; onChange(); close(); }}):null,
         opts.hideKey&&id?h("button",{class:"btn sm"+(obj[opts.hideKey]?" primary":""),type:"button",text:obj[opts.hideKey]?"Hidden on the site · Show it":"Hide on the site",title:"Keep the image picked but don't show it to visitors",onclick:()=>{ obj[opts.hideKey]=!obj[opts.hideKey]; onChange(); drawCur(); }}):null,
         m?h("button",{class:"btn sm",type:"button",text:"Open in Library",title:"Edit its name, category and overlay",onclick:()=>{ Admin.sel.media=m.id; LIB.cat=""; LIB.kind=""; LIB.q=""; openPanel("media"); }}):null,
@@ -674,7 +685,7 @@ function listEditor(obj,key,opts,onChange){
   const addFromLib=()=>{ const tray=h("div",{class:"lib-tray"});
     const c=slotCategory(Store.draft,(arr.find(it=>it&&slotCategory(Store.draft,it[mk]))||{})[mk]); if (c) PICK.cat=c; PICK.q=""; PICK.use="unused"; PICK.kind="";
     tray.append(h("p",{class:"hint",style:"margin:0",text:"Pick the pictures in the order you want them. Each one becomes a new "+(opts.itemName||"item")+" at the end of the list."}),
-      libBrowser({ multi:true, addLabel:"Add as "+(opts.itemName||"item")+"s", onClose:()=>tray.remove(), onAdd:ids=>{
+      libBrowser({ multi:true, itemName:opts.itemName||"item", addLabel:"Add as "+(opts.itemName||"item")+"s", onClose:()=>tray.remove(), onAdd:ids=>{
         ids.forEach(id=>{ const it=opts.blank?opts.blank():{}; it[mk]=id; arr.push(it); }); draw(); onChange(); touch();
         toast(ids.length===1?"Added 1 "+(opts.itemName||"item")+" from the library.":"Added "+ids.length+" "+(opts.itemName||"item")+"s from the library."); } }));
     return tray; };
@@ -1965,21 +1976,51 @@ async function uploadPdfFile(f,name){
     toast(/mime|type.*not.*(allowed|supported)/i.test(msg)?"PDF uploads aren't switched on in storage yet. They start working once this update is live (it adds PDFs to the storage settings).":"Upload failed: "+(msg||"try again")); return null; }
 }
 
-/** Optimizes and uploads pictures straight into the Library (draft) from another tool, e.g. a price offer's items.
-    New items go into the Library's "new items" category, else the first category. Returns the new library items. */
-async function uploadImagesToLibrary(files){
+/** Optimizes and uploads pictures (and, when asked, videos and Lottie animations) straight into the Library (draft)
+    from another tool: a price offer's items, a mockup, or any picker's "Upload from this device".
+    opts.category picks the category (else the Library's "new items" one, else the first); opts.kinds the kinds taken.
+    Store.upload names each file from its label (SEO slug), and each site has its own storage folder. Returns the new library items. */
+async function uploadImagesToLibrary(files,opts={}){
   const D=Store.draft, api=assetsApi||media(); if (!api){ toast("Sign in online to upload pictures."); return []; }
-  const cat=(NEWCAT.id&&D.categories.some(c=>c.id===NEWCAT.id))?NEWCAT.id:((D.categories||[])[0]||{}).id||"";
+  const kinds=opts.kinds||["image"];
+  const cat=uploadCategory({slotCat:opts.category||"",newCat:NEWCAT.id,categories:D.categories});
   const out=[];
-  for (const f of files){ if (!/^image\//.test(f.type)){ toast(f.name+" isn't a picture."); continue; }
-    try { toast("Optimizing "+f.name); const o=await optimizeImage(f,D.uploads,{});
-      if (o.file.size>MAX_UPLOAD_BYTES){ toast(f.name+" is over the 25 MB limit."); continue; }
-      const label=prettyName(f.name), r=await api.upload(o.file,label);
-      const m={id:uid("m"),label,kind:"image",assetId:r.id,url:r.url,category:cat,tags:[],alt:"",bytes:o.file.size,added:new Date().toISOString()};
-      if (o.changed) m.origBytes=o.before; if (o.width){ m.w=o.width; m.h=o.height; }
-      D.media.push(m); out.push(m); scheduleSave(); updateTop(); toast("Uploaded "+f.name+" to the Library");
+  for (const f of files){ const kind=uploadKind(f,kinds);
+    if (!kind){ toast(f.name+(kinds.includes("video")?" isn't a picture or a video this place can show.":" isn't a picture.")); continue; }
+    try { const label=prettyName(f.name); let m=null;
+      if (kind==="lottie"){
+        if (f.size>MAX_UPLOAD_BYTES){ toast(f.name+" is over the 25 MB limit."); continue; }
+        let j=null; try { j=JSON.parse(await f.text()); } catch { /* not JSON */ }
+        if (!looksLottie(j)){ toast(f.name+" is not a Lottie animation. On LottieFiles, download the \"Lottie JSON\" file."); continue; }
+        toast("Uploading "+f.name); const r=await api.upload(new File([f],f.name,{type:"application/json"}),label);
+        m={id:uid("m"),label,kind:"lottie",assetId:r.id,url:r.url,category:cat,tags:[],alt:"",bytes:f.size,w:+j.w||0,h:+j.h||0,duration:Math.round(((+j.op||0)-(+j.ip||0))/(+j.fr||30)*10)/10,added:new Date().toISOString()};
+      } else if (kind==="video"){
+        if (f.size>MAX_UPLOAD_BYTES){ toast(f.name+" is "+fmtBytes(f.size)+", over the 25 MB limit. Make the clip shorter or compress it first (HandBrake is free)."); continue; }
+        const v=videoUploadType(f), file=v.type===f.type&&v.name===f.name?f:new File([f],v.name,{type:v.type});
+        toast("Uploading "+f.name+" ("+fmtBytes(f.size)+")"); const r=await api.upload(file,label);
+        m={id:uid("m"),label,kind:"video",assetId:r.id,url:r.url,category:cat,tags:[],alt:"",bytes:f.size,added:new Date().toISOString()};
+      } else {
+        toast((opts.keepOriginal?"Uploading ":"Optimizing ")+f.name); const o=await optimizeImage(f,D.uploads,{keepOriginal:!!opts.keepOriginal});
+        if (o.file.size>MAX_UPLOAD_BYTES){ toast(f.name+" is over the 25 MB limit."); continue; }
+        const r=await api.upload(o.file,label);
+        m={id:uid("m"),label,kind:"image",assetId:r.id,url:r.url,category:cat,tags:[],alt:"",bytes:o.file.size,added:new Date().toISOString()};
+        if (o.changed) m.origBytes=o.before; if (o.width){ m.w=o.width; m.h=o.height; }
+      }
+      D.media.push(m); out.push(m); scheduleSave(); updateTop(); toast("Uploaded "+f.name+" to the Library ("+(plain(categoryLabel(D,cat))||"no category")+")");
     } catch(e){ toast("Upload failed: "+(e&&e.message||"try a smaller file")); } }
   return out;
+}
+/** "Upload from this device" button: opens the phone's photo library / camera or the computer's files, uploads into
+    the Library and hands the new items back (onDone). getCategory is read at press time so a nearby category choice counts. */
+function deviceUploadButton({ kinds=["image"], multi=false, getCategory=()=>"", onDone, label="Upload from this device", cls="btn sm" }={}){
+  const input=h("input",{type:"file",accept:uploadAccept(kinds),multiple:multi,hidden:true,"aria-hidden":"true",tabindex:"-1"});
+  const btn=h("button",{class:cls+" up-device",type:"button",html:IC.up+label,title:"Pick "+(multi?"one or more files":"a file")+" from this phone or computer. "+(multi?"They go":"It goes")+" into the Library"+(kinds.includes("image")?" (pictures optimized first)":"")+" and straight in here."});
+  btn.addEventListener("click",()=>{ if (!(assetsApi||media())){ toast("Sign in online to upload from this device."); return; } input.click(); });
+  input.addEventListener("change",async()=>{ const files=[...input.files]; input.value=""; if (!files.length) return;
+    btn.disabled=true; btn.classList.add("busy");
+    try { const added=await uploadImagesToLibrary(files,{kinds,category:getCategory()}); if (added.length) onDone(added); }
+    finally { btn.disabled=false; btn.classList.remove("busy"); } });
+  return h("span",{class:"up-device-wrap"},btn,input);
 }
 
 const PDF_READ=new Set(); // PDFs whose page count was looked up this visit
@@ -1992,6 +2033,7 @@ function panelMedia(body){
   /* Every new item needs a category: uploads, links, articles and scenes go into the one chosen here (the GitHub folder decides for GitHub files). */
   const newCat=h("span",{class:"cat-new"});
   const drawNewCat=()=>{ newCat.textContent=""; const sel=categorySelect(NEWCAT.id,v=>{ NEWCAT.id=v; },{required:true}); sel.setAttribute("aria-label","Category for new items"); newCat.append(h("span",{class:"mono",text:"New items go into"}),sel); };
+  if (!NEWCAT.id || !D.categories.some(c=>c.id===NEWCAT.id)) NEWCAT.id=uploadCategory({categories:D.categories}); // nothing chosen: Unclassified
   const needCat=()=>{ if (NEWCAT.id && D.categories.some(c=>c.id===NEWCAT.id)) return NEWCAT.id; toast("Choose a category for the new item first."); const s=$("select",newCat); if (s){ s.focus(); s.classList.add("need"); setTimeout(()=>s.classList.toggle("need",false),1600); } return ""; };
   const up=h("input",{type:"file",accept:"image/*,video/mp4,video/webm,application/pdf,.pdf,audio/*,.mp3,.m4a,.aac,.wav,.ogg,.json,application/json",multiple:true,hidden:true});
   up.addEventListener("change",async()=>{ const cat=needCat(); if (!cat){ up.value=""; return; }

@@ -67,7 +67,7 @@ export function panelStock(body){
     colour.addEventListener("change",()=>{ S.colour=colour.value; touch(); });
     const provs=h("div",{class:"sk-provs",role:"group","aria-label":"Services"},...PROVIDERS.map(p=>h("label",{class:"sk-prov-t"+(s.providers[p]?"":" off"),title:s.providers[p]?"":"No key yet: see Set up"},
       h("input",{type:"checkbox",checked:S.providers[p]!==false&&!!s.providers[p],disabled:!s.providers[p],onchange:e=>{ S.providers[p]=e.target.checked; touch(); }}),PROVIDER_NAME[p])));
-    if (!ST.cat || !D.categories.some(c=>c.id===ST.cat)) ST.cat=D.categories.some(c=>c.id===S.category)?S.category:"";
+    if (!ST.cat || !D.categories.some(c=>c.id===ST.cat)) ST.cat=D.categories.some(c=>c.id===S.category)?S.category:D.categories.some(c=>c.id==="unclassified")?"unclassified":"";
     const cat=categorySelect(ST.cat,v=>{ ST.cat=v; S.category=v; touch(); },{required:true}); cat.setAttribute("aria-label","Category for added photos");
     const go=h("button",{class:"btn primary",type:"button",disabled:!ready,html:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="2" fill="none"/></svg>Find photos',onclick:()=>void run(1)});
     return h("div",{class:"sk-form"},

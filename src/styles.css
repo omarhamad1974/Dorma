@@ -2027,3 +2027,9 @@ html:not(.ar-follow) :is([dir=rtl],[dir=rtl] *) :is(.al-center,.al-end,.cta-al-c
 .edge-stripes svg{display:block;width:100%;height:100%}
 .edge-stripes.es-bottom{bottom:0;height:var(--eh-b)}
 .edge-stripes.es-top{top:0;height:var(--eh-t)}
+/* Upload from this device (every picture picker) */
+.up-device-wrap{display:contents}
+.up-device.busy{opacity:.6;cursor:progress}
+.media-pick-up{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.media-pick-up select{flex:1 1 140px;min-width:0;padding:7px 10px;border-radius:7px;border:1px solid var(--faint);background:rgba(0,0,0,.25);color:var(--fg);font:inherit;font-size:.84rem}
+.cat-ed-fixed{font-size:.75rem;opacity:.75;padding:4px 8px;border:1px dashed var(--faint);border-radius:6px;white-space:nowrap}
