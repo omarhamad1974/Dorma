@@ -18,8 +18,8 @@ describe('library categories', () => {
     });
     const cat = (id: string) => out.media.find((m: Any) => m.id === id).category;
     expect(cat('a')).toBe('exhibitions');
-    expect(cat('b')).toBe('content');
-    expect(cat('c')).toBe('content');
+    expect(cat('b')).toBe('unclassified'); // no folder, no category: the default Unclassified
+    expect(cat('c')).toBe('unclassified');
     expect(cat('d')).toBe('articles');
     expect(cat('e')).toBe('backgrounds');
     expect(cat('f')).toBe('my-own');
@@ -31,7 +31,7 @@ describe('library categories', () => {
 
   it('restores a removed starter category with its own label', () => {
     const out: Any = normalize({ categories: [], media: [{ id: 'x', kind: 'article' }] });
-    expect(out.categories).toEqual([STARTER.categories.find((c: Any) => c.id === 'articles')]);
+    expect(out.categories).toEqual([STARTER.categories.find((c: Any) => c.id === 'articles'), STARTER.categories.find((c: Any) => c.id === 'unclassified')]);
   });
 
   it('uses the GitHub folder first', () => {

@@ -199,7 +199,9 @@ const STARTER = {
     { id:"backgrounds", label:"Backgrounds & Textures" },
     { id:"articles", label:"Articles & Guides" },
     { id:"news", label:T2("Projects & News","المشاريع والأخبار") },
-    { id:"guides", label:T2("Guides & Insights","الأدلة والمقالات") }
+    { id:"guides", label:T2("Guides & Insights","الأدلة والمقالات") },
+    /* the default home of every upload when no other category is chosen; it can be renamed but never removed */
+    { id:"unclassified", label:T2("Unclassified","غير مصنّف") }
   ],
   posts: POSTS,
   pages: PAGES,
@@ -565,6 +567,7 @@ function normalize(c){
   if (Array.isArray(out.icons)&&c.bottomBar==null) BAR_ICONS.forEach(x=>{ if (!out.icons.some(i=>i&&i.id===x.id)) out.icons.push({...x}); }); // phone bottom menu icons (bottombar.js)
   ["i-megaphone","i-calendar","i-rollup","i-factory"].forEach(id=>{ if (Array.isArray(out.icons)&&!out.icons.some(x=>x&&x.id===id)){ const x=STARTER.icons.find(i=>i.id===id); if (x) out.icons.push({...x}); } });
   migrateMedia(out);
+  ensureCategory(out,UNCLASSIFIED); // every site keeps its own Unclassified category
   migrateLogos(out,c);
   migrateNews(out);
   normalizeShop(out);
@@ -599,7 +602,8 @@ function migrateLogos(cfg,saved){
    Every image, video, scene and article belongs to a category the admin manages (Library › Edit categories, catpanel.js).
    An item without one goes to its GitHub folder, or a sensible default for its kind; a category an item names
    but the list lacks is added back, so nothing is ever lost or left uncategorised. */
-const KIND_CATEGORY={ image:"content", video:"content", scene:"backgrounds", article:"articles", pdf:"documents", audio:"music", lottie:"content" };
+const UNCLASSIFIED="unclassified"; // default category for uploads with no other category chosen (every site has it)
+const KIND_CATEGORY={ image:UNCLASSIFIED, video:UNCLASSIFIED, scene:"backgrounds", article:"articles", pdf:"documents", audio:"music", lottie:UNCLASSIFIED };
 const prettyCat=id=>String(id).replace(/[-_]+/g," ").trim().replace(/^./,c=>c.toUpperCase());
 function defaultCategory(m){
   if (m && typeof m.path==="string" && m.path.includes("/")) return m.path.split("/")[0];
@@ -749,4 +753,4 @@ function resetOverrides(cfg,{flows=true,slides=true}={}){
 STARTER.flows.forEach(f=>migrateFlow(f,STARTER.motion.flow));
 STARTER.styles=[{ ...snapshotStyle(STARTER,"Dorma starter"), id:"st-starter", savedAt:"" }];
 
-export { ITEM_ICON, migrateLogos, SITE_MAP, normalize, defaultCategory, ensureCategory, migrateMedia, mediaSlots, mediaUsage, slotCategory, KIND_CATEGORY, snapshotStyle, applyStyle, resetOverrides, STYLE_THEME, STYLE_MOTION, A, STARTER, OPT, OV_PRESETS, ACTION_FIELDS, SECTION_TYPES, SECTION_BLANK };
+export { UNCLASSIFIED, ITEM_ICON, migrateLogos, SITE_MAP, normalize, defaultCategory, ensureCategory, migrateMedia, mediaSlots, mediaUsage, slotCategory, KIND_CATEGORY, snapshotStyle, applyStyle, resetOverrides, STYLE_THEME, STYLE_MOTION, A, STARTER, OPT, OV_PRESETS, ACTION_FIELDS, SECTION_TYPES, SECTION_BLANK };
