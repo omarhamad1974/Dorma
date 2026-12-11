@@ -44,6 +44,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sec{padding-block:clamp(64px,10vw,140px)}
 .split-chars .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
 .split-chars .c,.split-chars .wi{display:inline-block;will-change:transform}
+.split-lines .ln{display:block;will-change:transform}
 
 /* ---------- flow ---------- */
 .flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}

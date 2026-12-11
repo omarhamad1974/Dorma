@@ -1,6 +1,8 @@
 import { textVarsFor, textClasses, globalText, captionShown, slideTitleLook } from './textlook';
 import { scenes } from './scenes';
 import { gsap } from 'gsap';
+import { SplitText } from 'gsap/SplitText';
+import { lottieHolder } from './lottiesite';
 import './flowdesigns.css';
 import { openModal, Site } from './site';
 import { isMediaUrl } from './store';
@@ -39,7 +41,7 @@ function localize(cfg){
   const out=walk(cfg); out.__lang=lang; setDocLang(lang); return out;
 }
 /** Visitor-facing words built into the site (buttons, labels), in Arabic. */
-const UI_AR = {"Send message": "إرسال الرسالة", "Your message": "رسالتك", "Message": "رسالة", "Proposal": "العرض", "Sending…": "جارٍ الإرسال…", "Please add your name and an email or phone number.": "يرجى إدخال الاسم وبريد إلكتروني أو رقم هاتف.", "Please check the email address.": "يرجى التحقق من البريد الإلكتروني.", "Thank you. Your message has reached us and we'll get back to you soon.": "شكراً لك. وصلتنا رسالتك وسنعود إليك قريباً.", "Too many messages were sent just now. Please try again later, or email us.": "أُرسلت رسائل كثيرة للتو. يرجى المحاولة لاحقاً أو مراسلتنا بالبريد الإلكتروني.", "This site has no pages yet.": "لا توجد صفحات في الموقع بعد.", "On this page": "في هذه الصفحة", "Main": "القائمة الرئيسية", "Menu": "القائمة", "Draft preview": "معاينة المسودة", "Back to studio": "العودة إلى الاستوديو", "Open studio": "فتح الاستوديو", "Studio": "الاستوديو", "Featured": "مميز", "Previous slide": "الشريحة السابقة", "Next slide": "الشريحة التالية", "New posts are on the way.": "مقالات جديدة قريبًا.", "All posts": "كل المقالات", "More posts": "مقالات أخرى", "Post not found": "المقال غير موجود", "Browse the other posts": "تصفح المقالات الأخرى", "Close": "إغلاق", "Home": "الرئيسية", "Breadcrumb": "مسار التنقل", "Previous": "السابق", "Next": "التالي", "Pause video": "إيقاف الفيديو مؤقتًا", "Play video": "تشغيل الفيديو", "posts": "مقالات", "items": "عناصر", "Media": "وسائط", "Gallery": "معرض", "Flow": "مسار", "Services": "الخدمات", "Step": "الخطوة", "Blog": "المدونة", "This post isn't available": "هذا المقال غير متاح", "It may have been moved or unpublished.": "ربما نُقل أو أُلغي نشره.", "Explore": "استكشف", "Preview only: fictional sample, not shown to visitors": "للمعاينة فقط: نموذج تجريبي لا يظهر للزوار", "Your name": "الاسم", "Company": "الشركة", "Email": "البريد الإلكتروني", "Phone": "الهاتف", "Service": "الخدمة", "Quantity": "الكمية", "Deadline": "الموعد المطلوب", "Tell us what you need": "أخبرنا بما تحتاج إليه", "Send request": "إرسال الطلب", "Your email app opens with the request ready to send.": "سيفتح تطبيق البريد لديك والطلب جاهز للإرسال.", "Copy the request": "انسخ الطلب", "Copied": "تم النسخ", "Request a Quote": "اطلب عرض سعر", "All": "الكل", "Items are on the way.": "المنتجات قريبًا.", "Quote request": "طلب عرض سعر", "Section": "القسم", "Request a quote for this item": "اطلب عرض سعر لهذا المنتج", "Switch to light mode": "التبديل إلى الوضع الفاتح", "Switch to dark mode": "التبديل إلى الوضع الداكن", "Before": "قبل", "After": "بعد", "Drag to compare": "اسحب للمقارنة", "Tabs": "تبويبات", "Tab": "تبويب", "Moving strip": "شريط متحرك", "Turn the sound on": "تشغيل الصوت", "Turn the sound off": "كتم الصوت"};
+const UI_AR = {"Send message": "إرسال الرسالة", "Your message": "رسالتك", "Message": "رسالة", "Proposal": "العرض", "Sending…": "جارٍ الإرسال…", "Please add your name and an email or phone number.": "يرجى إدخال الاسم وبريد إلكتروني أو رقم هاتف.", "Please check the email address.": "يرجى التحقق من البريد الإلكتروني.", "Thank you. Your message has reached us and we'll get back to you soon.": "شكراً لك. وصلتنا رسالتك وسنعود إليك قريباً.", "Too many messages were sent just now. Please try again later, or email us.": "أُرسلت رسائل كثيرة للتو. يرجى المحاولة لاحقاً أو مراسلتنا بالبريد الإلكتروني.", "This site has no pages yet.": "لا توجد صفحات في الموقع بعد.", "On this page": "في هذه الصفحة", "Main": "القائمة الرئيسية", "Menu": "القائمة", "Draft preview": "معاينة المسودة", "Back to studio": "العودة إلى الاستوديو", "Open studio": "فتح الاستوديو", "Studio": "الاستوديو", "Featured": "مميز", "Previous slide": "الشريحة السابقة", "Next slide": "الشريحة التالية", "New posts are on the way.": "مقالات جديدة قريبًا.", "All posts": "كل المقالات", "More posts": "مقالات أخرى", "Post not found": "المقال غير موجود", "Browse the other posts": "تصفح المقالات الأخرى", "Close": "إغلاق", "Home": "الرئيسية", "Breadcrumb": "مسار التنقل", "Previous": "السابق", "Next": "التالي", "Pause video": "إيقاف الفيديو مؤقتًا", "Play video": "تشغيل الفيديو", "posts": "مقالات", "items": "عناصر", "Media": "وسائط", "Gallery": "معرض", "Flow": "مسار", "Services": "الخدمات", "Step": "الخطوة", "Blog": "المدونة", "This post isn't available": "هذا المقال غير متاح", "It may have been moved or unpublished.": "ربما نُقل أو أُلغي نشره.", "Explore": "استكشف", "Preview only: fictional sample, not shown to visitors": "للمعاينة فقط: نموذج تجريبي لا يظهر للزوار", "Your name": "الاسم", "Company": "الشركة", "Email": "البريد الإلكتروني", "Phone": "الهاتف", "Service": "الخدمة", "Quantity": "الكمية", "Deadline": "الموعد المطلوب", "Tell us what you need": "أخبرنا بما تحتاج إليه", "Send request": "إرسال الطلب", "Your email app opens with the request ready to send.": "سيفتح تطبيق البريد لديك والطلب جاهز للإرسال.", "Copy the request": "انسخ الطلب", "Copied": "تم النسخ", "Request a Quote": "اطلب عرض سعر", "All": "الكل", "Items are on the way.": "المنتجات قريبًا.", "Quote request": "طلب عرض سعر", "Section": "القسم", "Request a quote for this item": "اطلب عرض سعر لهذا المنتج", "Switch to light mode": "التبديل إلى الوضع الفاتح", "Switch to dark mode": "التبديل إلى الوضع الداكن", "Before": "قبل", "After": "بعد", "Drag to compare": "اسحب للمقارنة", "Tabs": "تبويبات", "Tab": "تبويب", "Moving strip": "شريط متحرك", "Turn the sound on": "تشغيل الصوت", "Turn the sound off": "كتم الصوت", "Zoom": "تكبير", "This picture could not be loaded.": "تعذّر تحميل هذه الصورة.", "Slides": "الشرائح", "Slide": "الشريحة", "Animation": "رسم متحرك"};
 const ui = s => LANG.cur==="ar" ? (UI_AR[s]||s) : s;
 const esc = s => String(plain(s)??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -306,6 +308,7 @@ const SHOWN=new Set();
 function mediaNode(cfg,id,{w=1280,hh=800,thumb=false}={}){
   const m=mediaItem(cfg,id); if (!m || m.kind==="article" || m.kind==="pdf" || m.kind==="audio") return null; // documents and music have no picture of their own
   const seo=mediaSeo(m);
+  if (m.kind==="lottie"){ const u=mediaUrl(m); if(!u) return null; return lottieHolder(u,{label:plain(seo.alt)||plain(m.label)||"",still:thumb,mid:m.id}); } // Lottie animation from the Library (lottiesite.js)
   if (m.kind==="image"){ const u=mediaUrl(m); if(!u) return null; SHOWN.add(m.id); return h("img",{src:u,alt:plain(seo.alt),title:plain(seo.title)||null,loading:"lazy",decoding:"async",referrerpolicy:m.ext?"no-referrer":null,"data-mid":m.id}); }
   if (m.kind==="video" && m.embed){
     if (thumb){ const p=embedPoster(m); return p?h("img",{src:p,alt:plain(seo.alt),loading:"lazy",referrerpolicy:"no-referrer"}):h("span",{class:"embed-ph",text:"▶ "+(m.embed.provider==="vimeo"?"Vimeo":"Video")}); }
@@ -610,9 +613,19 @@ function splitTitle(el,text,mode){
   });
   return $$(".c,.wi",el);
 }
+/* "Line by line": GSAP SplitText finds the lines as the browser wraps them (Arabic too) and each line rises out of a mask. */
+let splitReady=false;
+function splitLines(el,text){
+  if (!splitReady){ gsap.registerPlugin(SplitText); splitReady=true; }
+  el.textContent=text; el.setAttribute("aria-label",text); el.classList.add("split-chars","split-lines");
+  const st=SplitText.create(el,{type:"lines",mask:"lines",linesClass:"ln",aria:"none"});
+  st.lines.forEach(l=>l.setAttribute("aria-hidden","true"));
+  return st.lines;
+}
 function revealTitle(cfg,el,text,delay=0){
   let mode=cfg.motion.titleReveal; if (mode==="chars" && LANG.cur==="ar") mode="words";
   if (reduce){ el.textContent=text; return gsap.timeline(); }
+  if (mode==="lines"){ const lines=splitLines(el,text); return gsap.timeline({delay}).fromTo(lines,{yPercent:110},{yPercent:0,duration:1.1,ease:ease(cfg),stagger:.12}); }
   if (mode==="fade"||mode==="blur"){ el.textContent=text; el.classList.remove("split-chars");
     return gsap.timeline({delay}).fromTo(el,{y:24,autoAlpha:0,filter:mode==="blur"?"blur(14px)":"blur(0px)"},{y:0,autoAlpha:1,filter:"blur(0px)",duration:1.1,ease:ease(cfg)}); }
   const parts=splitTitle(el,text,mode);

@@ -1,4 +1,10 @@
 import { applyEdges } from './edgesite';
+import { applyShapes } from './shapesite';
+import { smoothScroll, smoothTop } from './smoothscroll';
+import { paragraphsIn } from './textsplit';
+import { slider3dSection } from './slider3d';
+import { lottieSection, lottieCleanup } from './lottiesite';
+import { hero3dSection } from './hero3d';
 import { postLive, byNewest, sectionShows } from './schedule';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { gsap } from 'gsap';
@@ -8,7 +14,7 @@ import { Store, submitEnquiry } from './store';
 import { A } from './data';
 import { applySmart } from './smartfill';
 import { applyServiceLooks } from './servicelook'; // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Categories)
-import { flowBlock, sectionVars, modalLook, loadFonts } from './core';
+import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { applyTextVars, pageText, modalText } from './textlook';
 import { JUMP, arrive, jumpTo, labelKey } from './jump';
 import { sectionFx } from './fx';
@@ -37,6 +43,7 @@ const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], fo
 function disposePage(){
   Site.disposers.splice(0).forEach(f=>{ try{ f(); }catch(e){} });
   if (ScrollTrigger) ScrollTrigger.getAll().forEach(t=>t.kill());
+  lottieCleanup();
   gsap.globalTimeline.getChildren(true,true,true).forEach(t=>t.kill());
 }
 function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.push(()=>removeEventListener(type,fn,opts)); }
@@ -46,6 +53,7 @@ function renderSite(cfg,pageId){
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
   cfg=localize(applyServiceLooks(applySmart(expandBlocks(cfg)))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Building blocks → Saved blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
+  smoothScroll(cfg,{preview:Site.preview}); // Design → Motion → Smooth scrolling (smoothscroll.js, Lenis)
   // "#page/label" opens the page and travels to the section with that label
   // (page ids can hold "/" themselves, e.g. a proposal's "for/acme-k7p2/packaging": the longest matching page id wins)
   /* Studio → Blocks: the live preview shows one saved block on its own (#_blk/<block id>, draft preview only) */
@@ -62,11 +70,11 @@ function renderSite(cfg,pageId){
     const k=base?base.length:pageId.indexOf("/"); JUMP.pending=decodeURIComponent(pageId.slice(k+1))||null; pageId=pageId.slice(0,k); }
   if (!cfg.__proposal){ const rb=document.querySelector('meta[name="robots"][data-for]'); if (rb) rb.remove(); }
   const page=postPage(cfg,pageId)||pages.find(p=>p.id===pageId)||pages.find(p=>p.id===cfg.site.homePage)||pages[0];
-  const app=$("#app"); app.textContent=""; scrollTo(0,0);
+  const app=$("#app"); app.textContent=""; scrollTo(0,0); smoothTop();
   if (!page){ app.append(h("div",{class:"denied"},h("div",{},h("p",{class:"lede",text:ui("This site has no pages yet.")})))); return; }
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
   const sections=page.sections.filter(s=>!s.hidden && (!s.previewOnly || Site.preview)); // hidden in the studio = not shown to visitors; preview-only = draft preview only
-  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="forCover"||first.type==="pageBanner");
+  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner");
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
   app.append(siteHeader(cfg,page,{overHero:!!heroFirst&&!lightTop}));
   /* Breadcrumbs under the header (Design → Brand and languages → Breadcrumbs; a page can hide them) */
@@ -87,6 +95,7 @@ function renderSite(cfg,pageId){
     const built=[];
     sections.forEach((sec,i)=>{ if (sec._sg&&Site.preview) main.append(sgLabel(sec._sg,{first:i===0})); const el=buildSection(cfg,sec,page); if (el){ el.id="sec-"+sec.id; main.append(el); built.push({sec,el}); } });
     try { applyEdges(cfg,built,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section edges",e); } // Design → Spacing and layout → Section edges (edgesite.js)
+    try { Site.disposers.push(applyShapes(cfg,built,{rtl:document.documentElement.dir==="rtl",reduce,ST:ScrollTrigger})); } catch(e){ console.error("moving shapes",e); } // Design → Spacing and layout → Moving shapes and lines (shapesite.js)
   }
   if (!heroFirst && page.layout!=="console") main.style.paddingTop=crumbs?"150px":"110px";
   if (crumbs) main.classList.add("has-crumbs");
@@ -320,7 +329,7 @@ const SECTIONS={
         .fromTo(lede,{y:18,autoAlpha:0,filter:"blur(8px)"},{y:0,autoAlpha:1,filter:"blur(0px)",duration:1,ease:"power3.out"},T.text); }
       tl.to({},{duration:reduce?0:1.1},Math.max(T.title,T.text,T.eyebrow));
       return tl; };
-    const textOut=()=>reduce?gsap.timeline():gsap.timeline().to(title.children.length?$$(".c,.wi",title):title,{yPercent:-115,autoAlpha:title.classList.contains("split-chars")?1:0,duration:.55,ease:"power3.in",stagger:.01})
+    const textOut=()=>reduce?gsap.timeline():gsap.timeline().to(title.children.length?$$(".c,.wi,.ln",title):title,{yPercent:-115,autoAlpha:title.classList.contains("split-chars")?1:0,duration:.55,ease:"power3.in",stagger:.01})
       .to([eyeIdx,eyeTxt],{yPercent:-100,autoAlpha:0,duration:.4,ease:"power2.in"},0).to(lede,{y:-12,autoAlpha:0,duration:.45,ease:"power2.in"},.05);
     function go(n,dir){
       if (busy||n===cur||!S[n]) return; busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
@@ -661,7 +670,11 @@ const SECTIONS={
   ...SHOP_SECTIONS,
   ...SG_SECTIONS,
   /* Tabs, Before and after, Moving strip, Tile grid (moresections.js) */
-  ...MORE_SECTIONS
+  ...MORE_SECTIONS,
+  /* 3D slider (Swiper), Lottie animation, 3D hero (OGL): their libraries load only on pages that use them */
+  slider3d(cfg,sec){ return slider3dSection(cfg,sec,{posts:visiblePosts(cfg),dispose:f=>Site.disposers.push(f)}); },
+  lottie(cfg,sec){ return lottieSection(cfg,sec,{h,eyebrowEl,emphasize,buttonEl,mediaItem,mediaUrl,plain}); },
+  hero3d(cfg,sec){ return hero3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); }
 };
 function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 
@@ -709,6 +722,7 @@ function afterRender(cfg,page){
   });
   if (!reduce && M.kenBurns && ST) $$(".kb-scrub > canvas,.kb-scrub > img,.kb-scrub > video",main).forEach(n=>gsap.fromTo(n,{scale:1.2},{scale:1,ease:"none",scrollTrigger:{trigger:n.parentNode,start:"top bottom",end:"bottom top",scrub:true}}));
   $$("section",main).forEach(s=>{ if (s._seq) playSequence(cfg,s,s._seq,ST); });
+  try { Site.disposers.push(paragraphsIn(cfg,main,ST,{reduce})); } catch(e){ console.error("paragraphs",e); } // Design → Motion → Paragraphs arrive (textsplit.js)
   $$("section",main).forEach(s=>{ if (s._flow && ST){ const fl=s._flow; if (s.getBoundingClientRect().top<innerHeight*.9) fl.play(.2); else { gsap.set(fl.el,{autoAlpha:0}); ST.create({trigger:fl.el,start:"top 92%",once:true,onEnter:()=>{ gsap.set(fl.el,{autoAlpha:1}); fl.play(0); }}); } } });
   $$(".count",main).forEach(el=>{ if (reduce || !M.counters || !ST) return; const to=+el.dataset.to, dec=+el.dataset.dec, yr=!!el.dataset.year;
     ST.create({trigger:el,start:"top 92%",once:true,onEnter:()=>{ const o={v:yr?Math.max(0,to-25):0}; gsap.to(o,{v:to,duration:1.8,ease:"expo.out",onUpdate:()=>el.textContent=fmtNum(o.v,dec,yr)}); }}); });

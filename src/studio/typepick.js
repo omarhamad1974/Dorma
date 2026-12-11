@@ -58,6 +58,10 @@ const SECTION={
   beforeAfter:svg(`<defs><clipPath id="tpBA"><rect x="12" y="10" width="48" height="60"/></clipPath></defs>`+P(12,10,96,60)+`<g clip-path="url(#tpBA)"><rect x="12" y="10" width="96" height="60" fill="#5b6273"/><path d="M12 70 L12 52 Q40 34 70 52 L108 46 L108 70Z" fill="#3a3f4b"/></g>`+r(59,10,2,60,"#fff",0)+cir(60,40,7,"rgba(5,6,10,.7)")+`<circle cx="60" cy="40" r="7" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M57 37.5 l-2.5 2.5 2.5 2.5 M63 37.5 l2.5 2.5 -2.5 2.5" stroke="#fff" stroke-width="1" fill="none"/>`),
   marquee:svg(T(38,10,44,4)+`<g transform="rotate(-4 60 44)">`+r(-4,30,128,26,"rgba(42,143,224,.25)",0)+[0,1,2,3,4].map(i=>r(4+i*26,38,18,10,i%2?C.fg:"rgba(238,242,251,.45)",2)).join("")+`</g>`+`<path d="M96 66 h14 m-4 -3 l4 3 -4 3" stroke="${C.ac}" stroke-width="1.2" fill="none"/>`),
   bento:svg(P(10,8,48,44)+r(62,8,22,20,C.fa,2)+r(88,8,22,44,"rgba(237,6,119,.35)",2)+P(62,32,22,20)+r(10,56,22,18,"rgba(255,203,8,.35)",2)+P(36,56,74,18)),
+  /* 3D slider, Lottie animation, 3D hero (slider3d.js, lottiesite.js, hero3d.js) */
+  slider3d:svg(T(38,6,44,4)+`<g opacity=".55"><path d="M10 22 L34 28 L34 62 L10 68Z" fill="${C.pic2}"/><path d="M110 22 L86 28 L86 62 L110 68Z" fill="${C.pic2}"/></g>`+P(36,18,48,52)+cir(54,76,1.6,C.mu)+cir(60,76,1.8,C.ac)+cir(66,76,1.6,C.mu)),
+  lottie:svg(`<circle cx="60" cy="36" r="22" fill="rgba(42,143,224,.18)"/><path d="M44 40 q8 -18 16 0 t16 0" stroke="${C.ac}" stroke-width="3" fill="none" stroke-linecap="round"/>`+cir(52,28,3,C.mg)+cir(70,26,2.4,C.cy)+L(40,66,40,C.fg)+L(46,72,28)),
+  hero3d:svg(`<defs><linearGradient id="tpH3" x1="0" x2="1"><stop offset="0" stop-color="${C.pic2}"/><stop offset=".5" stop-color="${C.pic}"/><stop offset="1" stop-color="${C.pic2}"/></linearGradient></defs><path d="M0 8 Q30 0 60 8 T120 8 V80 H0Z" fill="url(#tpH3)"/>`+`<path d="M0 60 Q30 50 60 60 T120 58 V80 H0Z" fill="${C.pic2}"/>`+dim+nav(12)+T(12,34,70,8)+L(12,48,52)+B(12,58,26)),
   /* reusable block types (blocksite.js) */
   gallery:svg([0,1,2].map(i=>r(10+i*20,8,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2,3].map(c=>[0,1].map(rw=>P(10+c*25.5,18+rw*28,22.5,25)).join("")).join("")),
   cards:svg(T(10,8,40,4)+[0,1,2].map(i=>r(10+i*35,18,31,56,"rgba(238,242,251,.07)",3)+P(12+i*35,20,27,20)+L(13+i*35,45,22,C.fg)+L(13+i*35,51,24)+L(13+i*35,56,18)+B(13+i*35,63,16)).join("")),
@@ -356,6 +360,7 @@ function transition(v){ const p={wipe:"wipe",fade:"fade",slide:"fromSide",zoom:"
 function titleReveal(v){
   if (v==="chars") return thumb(`<div class="tp-title">${[...Array(8)].map((_,i)=>part("c",`--i:${i*.6};`+anim("rise"))).join("")}</div>`,"tp-light");
   if (v==="words") return thumb(`<div class="tp-title">${[0,1,2].map(i=>part("w",`--i:${i*1.6};`+anim("rise"))).join("")}</div>`,"tp-light");
+  if (v==="lines") return thumb(`<div class="tp-title" style="flex-direction:column;align-items:flex-start;gap:4px">${[0,1].map(i=>part("w",`--i:${i*2};`+anim("rise")+(i?"width:60%;":""))).join("")}</div>`,"tp-light");
   if (v==="fade"||v==="blur") return thumb(`<div class="tp-title" style="${anim(v==="fade"?"rise":"blur")}">${[0,1,2].map(()=>part("w")).join("")}</div>`,"tp-light");
   return null; }
 function scrollReveal(v){ if (v==="none") return thumb(sPage,"tp-light"); const p={rise:"rise",fade:"fade"}[v]; return p?thumb(part("tp-t tp-secb",anim(p),`<b></b><i></i><i></i><i class="s"></i>`),"tp-light"):null; }

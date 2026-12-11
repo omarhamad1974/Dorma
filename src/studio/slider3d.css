@@ -1,0 +1,40 @@
+/* 3D slider (slider3d.js). Before Swiper starts, and on pre-rendered pages, the slides are a row that scrolls sideways. */
+.s3-head{margin-bottom:clamp(20px,3vw,36px);max-width:760px}
+.s3-sec{overflow-x:clip}
+.s3-stage{position:relative}
+.s3{--s3-ratio:4 / 3;width:100%;padding-block:8px 18px}
+.s3 .ph{aspect-ratio:var(--s3-ratio);width:100%;height:auto;overflow:hidden}
+.s3[style*="--s3-h"] .ph{aspect-ratio:auto;height:var(--s3-h)}
+.s3 .ph>img,.s3 .ph>video,.s3 .ph>canvas{width:100%;height:100%;object-fit:cover;display:block}
+.s3.round .s3-card,.s3.round .ph{border-radius:var(--radius,10px)}
+.s3-card{display:block;position:relative;width:100%;padding:0;border:0;background:var(--panel,#0b1630);color:inherit;text-align:start;font:inherit;cursor:pointer;overflow:hidden}
+div.s3-card{cursor:default}
+.s3-txt{position:absolute;inset:auto 0 0 0;padding:clamp(14px,2vw,22px);background:linear-gradient(to top,rgba(4,9,21,.85),rgba(4,9,21,0));color:#fff}
+.s3-t{margin:0;font-weight:600;font-size:clamp(1rem,1.6vw,1.25rem);line-height:1.25}
+.s3-x{margin:.35em 0 0;opacity:.8;font-size:.88rem}
+.s3-card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* before Swiper: a sideways scrolling row */
+.s3-sec:not(.s3-on) .swiper-wrapper{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.s3-sec:not(.s3-on) .swiper-slide{flex:0 0 min(78%,calc((100% - 36px)/var(--s3-per,3)));scroll-snap-align:center}
+.s3-sec:not(.s3-on) .s3-arrow,.s3-sec:not(.s3-on) .s3-dots{visibility:hidden}
+/* effect sizes */
+.s3.fx-coverflow .swiper-slide{width:min(62%,560px)}
+.s3.fx-cards,.s3.fx-cube,.s3.fx-flip{max-width:min(440px,78vw);margin-inline:auto}
+.s3.fx-fade,.s3.fx-creative{max-width:min(760px,86vw);margin-inline:auto}
+.s3.fx-cards{overflow:visible}
+.s3.fx-cube{overflow:visible}
+.s3-on .s3.fx-cards .swiper-slide{border-radius:var(--radius,10px)}
+/* arrows and dots */
+.s3-arrow{position:absolute;top:50%;z-index:5;width:46px;height:46px;margin-top:-23px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(4,9,21,.55);backdrop-filter:blur(6px);cursor:pointer;color:#fff;display:grid;place-items:center}
+.s3-arrow::before{content:"";width:10px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(135deg);margin-inline-start:4px}
+.s3-arrow.next::before{transform:rotate(-45deg);margin-inline-start:-4px}
+.s3-arrow.prev{inset-inline-start:-6px}
+.s3-arrow.next{inset-inline-end:-6px}
+[dir=rtl] .s3-arrow::before{transform:rotate(-45deg);margin-inline-start:-4px}
+[dir=rtl] .s3-arrow.next::before{transform:rotate(135deg);margin-inline-start:4px}
+.s3-arrow.swiper-button-disabled{opacity:.3;cursor:default}
+.s3-arrow:hover{background:var(--accent)}
+.s3-dots.swiper-pagination{position:static;margin-top:14px;display:flex;justify-content:center;gap:2px;width:auto;transform:none}
+.s3-dots .swiper-pagination-bullet{background:currentColor;opacity:.35}
+.s3-dots .swiper-pagination-bullet-active{background:var(--accent);opacity:1}
+@media (max-width:700px){.s3-arrow{display:none}.s3.fx-coverflow .swiper-slide{width:78%}}

@@ -1,0 +1,5 @@
+/* Full-screen photo viewer (viewer.js, PhotoSwipe) */
+.dorma-pswp .pswp__caption{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));translate:-50% 0;max-width:min(90vw,760px);padding:8px 14px;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font-size:.82rem;text-align:center;pointer-events:none}
+.dorma-pswp .pswp__caption[hidden]{display:none}
+.dorma-pswp{--pswp-icon-color:#fff;--pswp-icon-color-secondary:#05060a}
+.dorma-pswp.is-rtl .pswp__counter{direction:ltr}

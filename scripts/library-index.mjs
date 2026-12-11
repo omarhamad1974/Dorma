@@ -10,6 +10,7 @@ const KIND = {
   video: ['.mp4', '.webm'],
   pdf: ['.pdf'],
   audio: ['.mp3', '.m4a', '.aac', '.wav', '.ogg'],
+  lottie: ['.json'], // Lottie animations (index.json itself is skipped below)
 };
 const kindOf = (f) => Object.keys(KIND).find((k) => KIND[k].includes(extname(f).toLowerCase()));
 

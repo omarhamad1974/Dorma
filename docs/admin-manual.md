@@ -511,7 +511,11 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 - **Before and after slider**: a **Before picture** and an **After picture** on top of each other with a handle to drag (or tap, or the arrow keys). Handle moves **Sideways** or **Up and down**; it can **start** anywhere (50% = the middle), **follow the mouse** without dragging, and **move a little when first seen** so visitors know to drag it. Labels say Before and After (in Arabic قبل and بعد) unless you type your own; a dash (-) hides one. Size, shape, align, rounded corners and a caption, like the Image section. In Arabic the before picture is on the right, where reading starts. Starts: centred, edge to edge, up and down.
 - **Moving strip (logos, words)**: logos, pictures, words or icons gliding past in a loop. Add items yourself, or choose **Pictures from Library categories (fills itself)** and tick categories (none ticked follows the section's or page's category; nothing shows when neither has one). **Speed**, **Moves** toward the start or the end of the line (left in English, right in Arabic), **one or two rows** (the second goes the other way), **Look** (plain, outlined words, pills), a mark **between items** (dot, star, slash, plus), height on computers and phones, gap, logos grey until pointed at, faded edges, **stops while the pointer is on it**, **speeds up while the page scrolls**, a **slant**, edge to edge, and band and words colours. Visitors who ask their device for less motion see the items standing still. Starts: moving logo strip, moving words (our services), two rows of pictures, coloured band of words. The older **Logo wall** keeps its own scrolling row.
 - **Tile grid (mixed sizes)**: tiles of different sizes fitted tightly together. Each tile is **Small** (1 × 1), **Wide** (2 × 1), **Tall** (1 × 2), **Large** (2 × 2), **Full row**, or **Automatic** (a pattern of sizes); gaps fill themselves. A tile has a picture or a colour, an icon, a small label, a heading, text, an optional **On click**, and its own tile and text colours (without a text colour it picks white or dark, whichever reads better). Section settings: columns (3 to 6) and on phones (1 or 2), row height, gap, text over the picture, under it or in a glass panel, and what happens under the pointer (zoom, lift, glow). Starts: our services in Dorma's colours, featured work pictures, short facts without pictures. Auto pictures (Category and auto pictures) fill empty tiles.
-- These four are in the ＋ gallery, in **＋ New → Block**, work on pages, in modals and as saved blocks, and take part in **Show 3 other designs** (cards can turn into a tile grid or tabs and back, keeping their words).
+- **3D slider (coverflow, cards, cube)**: pictures that slide with a 3D effect, swiped on phones and dragged or moved with the arrows and keys on computers. **Effect**: Coverflow (pictures turn towards you), Stack of cards, Turning cube, Flip, Fly in from the side, Fade, or Slide (several side by side; **Pictures side by side on computers**). **Slides**: ones you add (picture, title, short line and an optional **On click**), **Pictures from Library categories (fills itself)**, or the **Latest news posts** (each opens its story). Settings: picture shape, next slide every … seconds (0 = only when moved; it stops when a visitor moves it), start again after the last, arrows, dots, titles on the pictures, **Click a picture to enlarge it** (the full-screen viewer), rounded corners, and (Advanced) a fixed height. Arabic pages run right to left. Starts: Our work in a 3D slider, Latest news as a stack of cards, Turning cube of pictures.
+- **Animation (Lottie)**: a light animated illustration or icon. Download the free **Lottie JSON** file from LottieFiles (or export one from After Effects), upload it in the Library, then pick it here (or paste a link to a .json file under Advanced). **How it plays**: on a loop, once when seen, while the pointer is on it, or following the scrolling. Speed, size (and on phones), and optional words beside it or under it with a button. It only plays while it is on screen. Start: Animated illustration with text.
+- **3D hero (moving picture)**: a hero whose picture comes alive: **Waving print sheet**, **Picture tilts with the pointer**, **Ripples where the pointer moves** or **CMYK colours split with the pointer**. Strength, speed, height, words at the start or centred, the dark shade behind the words, and up to two buttons. Pick a photo from the Library (not a video or a scene). The still picture shows first, so slow phones, browsers without 3D graphics, pre-rendered pages and visitors who ask for less motion simply see the photo. It is not offered in pop-ups. Starts: Hero with a waving print sheet, Hero with CMYK colour split.
+- The 3D slider, animation and 3D hero load their extra code only on pages that use them.
+- These seven are in the ＋ gallery, in **＋ New → Block**, work on pages, in modals and as saved blocks, and take part in **Show 3 other designs** (cards can turn into a tile grid or tabs and back, keeping their words).
 - **Team roles**: blocks belong to the area **Blocks, flows, modals and icons**. Someone with only **Text and pictures** rights can still change the words and pictures inside a block.
 
 ### Flows, modals and icons (Building blocks)
@@ -594,7 +598,7 @@ The familiar round green WhatsApp button in a bottom corner of every page. Visit
 
 ### Library (Library)
 - All pictures, videos, articles and generated scenes, sorted into **categories** (a category is required).
-- **Show one type:** the row of buttons at the top of the Library: **All**, **Images**, **Videos**, **Music**, **Documents** (PDFs and articles) and **Scenes**. Each shows how many there are (in the category you picked), and a type with nothing in it is left out. On a phone the row slides sideways.
+- **Show one type:** the row of buttons at the top of the Library: **All**, **Images**, **Videos**, **Music**, **Animations** (Lottie), **Documents** (PDFs and articles) and **Scenes**. Each shows how many there are (in the category you picked), and a type with nothing in it is left out. On a phone the row slides sideways.
 - **Every thumbnail says what it is:** a small badge in its bottom corner: a picture icon for images, ▶ and the length for videos (e.g. *▶ 0:42*, or *YouTube* / *Vimeo* for linked videos), a music note and the length for music (e.g. *♫ 2:34*), and *PDF* or *Article* for documents. Lengths are read from the file the first time it is shown.
 - **Image pickers** (the ＋ under any picture, Add from library) have the same type buttons when there is more than one type to choose from, e.g. **Images** or **Videos** only, and the same badges.
 - **Edit categories** (the last button on the category strip, at the top of the Library) opens the category editor right there. No GitHub step is needed for any of it:
@@ -831,7 +835,7 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 ### Headings, icons, logo and buttons
 - **Design → Text, Icons and Motion** for every section; one section under **Icon, text, logo and button** (see part 1).
 - **Heading style**: Gradient, Shimmer (light runs through), Glow, Outline letters, Marker highlight (draws in), Underline draws in, CMYK print offset.
-- **Heading entrance**: Letter by letter, Word by word, Blur in, Typewriter, Fade up (it plays when the heading scrolls into view).
+- **Heading entrance**: Letter by letter, Word by word, Line by line, Blur in, Typewriter, Fade up (it plays when the heading scrolls into view). **Line by line** follows how the heading wraps on each screen, so it works the same on phones and in Arabic. It is also a choice for **Carousel and hero titles arrive**.
 - **Icons by titles**: Pop in, Spin in, Draw its lines, Rise, or keep moving: Float, Pulse, Glow, Swing.
 - **Logo and button blocks**: entrance (Fade, Rise, Pop, Blur, Spin, Drop, Wipe, Flip) and a movement that keeps going (Float, Pulse, Glow, Light sweeps across, Breathe, Nudge now and then), each with a delay.
 - **Card hover**: Lift, Glow, 3D tilt, Picture zooms, Accent border, Light sweeps across.
@@ -842,6 +846,14 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - **Reveal as it scrolls in**: Wipe, Circle, Diamond, Diagonal, Split, Opens from a line, Curtain, Blinds, Shutters, Tiles, CMYK print pass, Soft spotlight, Zoom out of a frame, Blur. Choose the direction, length and cover colour.
 - **Shape (mask kept on the picture)**: Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob.
 - **When the pointer is over it**: Slow zoom, 3D tilt, Light follows the pointer, Black and white to colour, Lift with a glow.
+
+### Enlarged photos (Design → Pictures → Enlarged photos)
+- What opens when a visitor clicks a picture in a photo grid or a 3D slider. **Full-screen viewer with pinch and zoom** (the default): swipe between pictures, pinch or double-tap to zoom, the arrow keys and Escape, the caption and the count (3 / 12). **Simple**: one photo over the page, as before.
+- Settings: background colour and strength, **Show the count**, and (Advanced) how far a double-tap zooms. A set that holds videos or scenes opens in the simple viewer.
+
+### Lottie animations in the Library
+- **Quick upload** accepts Lottie animations: the **.json** file from LottieFiles (choose *Lottie JSON* when downloading) or After Effects. The studio checks that the file really is an animation before uploading. Files added on GitHub as .json work too.
+- An animation can go in the **Animation (Lottie)** section, and anywhere a picture goes (it plays in place of the picture). It plays only while on screen; visitors who ask for less motion see it still.
 
 ### Colour filters on pictures
 - **Design → Pictures → Image filter**: a colour or gradient over every picture, its strength, dark shade on heroes, brightness and film grain.
@@ -862,6 +874,16 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - Works on every page section, the home carousel included. The first section on a page never gets a top edge, and pop-ups keep straight edges.
 - Arabic pages mirror every shape automatically, so a slant rising to the right in English rises to the left in Arabic.
 - A section with its own edge shapes shows **Custom · edge shape** on its badge; **Make this the site default** and **Reset to site style** include them, and **Copy look / Paste look** carries them too.
+
+### Smooth scrolling, paragraphs and moving shapes
+- **Smooth scrolling** (Design → Motion → Smooth scrolling): Off, Soft, Medium or Strong. With a mouse wheel or trackpad the page glides softly to a stop, which suits storytelling pages. Phones keep their own natural scrolling unless you tick **Also on phones and tablets** (Advanced). **Scroll distance per wheel turn** (Advanced) makes each turn of the wheel go further or less far. Pop-ups, the menu and the photo viewer keep their own scrolling. Off by default.
+- **Paragraphs arrive** (Design → Motion → Titles): All at once, Line by line or Word by word. Short paragraphs below the first screen rise in as they scroll into view. Arabic is split into lines or words, never letters, and screen readers read the paragraph whole.
+- **Moving shapes and lines** (Design → Spacing and layout → Moving shapes and lines; one section: **More options → Moving shapes and lines**):
+  - **Moving shape**: a soft blob that keeps changing, three CMYK blobs, a circle, square and triangle turning into each other, or an ink drop, behind the section. Choose the side (end, start or centre; Arabic pages mirror it), colour (empty uses the accent), strength, and under Advanced its size and speed.
+  - **Line that draws itself as you scroll**: a wave, loops, a zigzag or three CMYK lines down the side of the section, drawing itself as the visitor scrolls through it. Choose the side, colour and (Advanced) thickness.
+  - On one section, **Site default** follows Design and **None** turns it off there. Heroes (carousel, hero, 3D hero, page header) never get them.
+- Visitors who ask their phone or computer for less motion get none of this: normal scrolling, whole paragraphs, still shapes and lines already drawn.
+- These parts load only when they are switched on, so a site that doesn't use them stays as light as before.
 
 ### Modals (pop-ups)
 - **Design → Spacing and layout → Pop-ups**, or **Design → Motion → Modals**: opening and closing for all modals.

@@ -69,6 +69,7 @@ import { mountWayfinding } from './phonenav';
 import { contactStatus } from './contact';
 import { panelBottomBar } from './barpanel';
 import { panelWaButton } from './wapanel';
+import { isLottieName, looksLottie, SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, VIEWER_KINDS, SHAPE_DEFAULTS } from './motionlibs';
 import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from './iconpanel';
 import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
 import { addBlock, PAGE_STARTERS, starterSections, TEMPLATES, MODAL_TEMPLATES } from './blocks';
@@ -575,12 +576,12 @@ const usedText=places=>"Used in "+places.length+(places.length===1?" place":" pl
 const PICK_SIZES=[["s","Small",56],["m","Medium",84],["l","Large",130]];
 const pickSize=()=>{ try { const v=localStorage.getItem("dorma.pickSize"); return PICK_SIZES.some(z=>z[0]===v)?v:"m"; } catch { return "m"; } };
 function setPickSize(v){ try { localStorage.setItem("dorma.pickSize",v); } catch { /* storage blocked */ } }
-const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", article:"Article", pdf:"PDF", audio:"Music" };
+const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", article:"Article", pdf:"PDF", audio:"Music", lottie:"Animation (Lottie)" };
 /** What is wrong with the image a field points at, in words ("" when it is fine). */
 function mediaState(id){ const D=Store.draft; if (!id) return "empty"; const m=D.media.find(x=>x.id===id); if (!m) return "missing"; if (m.kind==="scene") return "placeholder"; if (libMissing(m)) return "file"; return ""; }
 const STATE_TEXT={ empty:"No image yet", missing:"Picked image was removed from the library", placeholder:"Placeholder: replace with a real photo", file:"File not found on GitHub" };
 /** Library browser: filters, thumbnails, and either one pick (onPick) or several (multi, onAdd). */
-function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add", kinds=["image","video","scene"], noun="images" }={}){
+function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add", kinds=["image","video","scene","lottie"], noun="images" }={}){
   const D=Store.draft, outer=h("div",{class:"media-pick-wrap"}), g=h("div",{class:"media-pick"}), countEl=h("span",{class:"media-pick-count"}), chosen=[];
   let usage=mediaUsage(D);
   const byUse=list=>PICK.use==="all"?list:list.filter(m=>(PICK.use==="used")===usage.has(m.id)||(multi?false:m.id===current)); // the current picture always stays in view
@@ -625,7 +626,7 @@ function mediaPicker(obj,key,opts,onChange){
   const close=()=>{ open=false; drawer.hidden=true; drawer.textContent=""; drawCur(); };
   const toggle=()=>{ if (open){ close(); return; } open=true;
     const c=slotCategory(D,obj[key]); if (c) PICK.cat=c; else if (opts.cat) PICK.cat=opts.cat; PICK.q=""; PICK.use="unused"; PICK.kind="";
-    drawer.textContent=""; drawer.append(libBrowser({ current:obj[key], onPick:m=>{ obj[key]=m.id; if (!Array.isArray(obj)) delete obj[key+"Auto"]; onChange(); close(); }, onClose:close })); drawer.hidden=false; drawCur(); };
+    drawer.textContent=""; drawer.append(libBrowser({ ...(opts.kinds?{kinds:opts.kinds,noun:opts.noun||"items"}:{}), current:obj[key], onPick:m=>{ obj[key]=m.id; if (!Array.isArray(obj)) delete obj[key+"Auto"]; onChange(); close(); }, onClose:close })); drawer.hidden=false; drawCur(); };
   const drawCur=()=>{ cur.textContent=""; const id=obj[key], m=id?D.media.find(x=>x.id===id):null, st=mediaState(id);
     /* Auto from the category (smartpanel.js): the site picks this picture itself */
     const au=opts.noAuto?null:slotAuto(obj,key,()=>{ onChange(); drawCur(); });
@@ -1013,7 +1014,7 @@ function panelTheme(body){
 function styleDefaults(D){
   const T=D.theme, M=D.motion;
   T.sections={pad:1,width:1320,bg:"",bgAlpha:0,titleSize:1,subSize:1,...(T.sections||{})}; T.sections.bgfx={...FX_DEFAULTS,...(T.sections.bgfx||{})};
-  T.sections={edgeTop:"none",edgeBottom:"none",edgeSize:70,edgeFlip:false,edgePhone:.6,...T.sections}; if (!Array.isArray(T.sections.edgeStripes)||T.sections.edgeStripes.length!==3) T.sections.edgeStripes=STRIPE_DEFAULTS.slice();
+  T.sections={...SHAPE_DEFAULTS,edgeTop:"none",edgeBottom:"none",edgeSize:70,edgeFlip:false,edgePhone:.6,...T.sections}; if (!Array.isArray(T.sections.edgeStripes)||T.sections.edgeStripes.length!==3) T.sections.edgeStripes=STRIPE_DEFAULTS.slice();
   M.imageFx={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",...(M.imageFx||{})}; M.sectionFx={in:"none",out:"none",duration:1,...(M.sectionFx||{})}; if (!M.modalClose) M.modalClose="auto";
   D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",...(T.light||{})};
   T.modals={width:980,bg:"",bgAlpha:.88,corners:true,scan:true,blur:4,dim:.3,titleSize:1,...(T.modals||{})};
@@ -1182,6 +1183,9 @@ function panelPictures(body){
     card("Carousel filter",h("p",{class:"adm-intro",style:"margin:0",text:"The filter on the home carousel and any other carousel."}),carouselFilterFields(),ovHint("slides",{what:"their own carousel filter or colours"}),styleCounts(D).slides?resetSlides():null),
     card("Captions",h("p",{class:"adm-intro",style:"margin:0",text:"The short line under a picture or video (chapters, banners, Photo only, Image and text, photo grids, the enlarged photo, modals and blog posts). Hiding keeps the words saved."}),
       fieldsFor(T,[["captions","select","Captions with pictures and videos",{options:[["show","Show"],["hide","Hide"]],theme:true}]],()=>touch({theme:true})),ovHint("captions",{what:"their own caption choice"})),
+    card("Enlarged photos",h("p",{class:"adm-intro",style:"margin:0",text:"What opens when a visitor clicks a picture in a photo grid or a 3D slider. The full-screen viewer lets them swipe, pinch or double-tap to zoom, and use the arrow keys. A set with videos opens in the simple one."}),
+      fieldsFor(M,[["viewer","select","Viewer",{options:VIEWER_KINDS,preview:false}],["viewerBg","color","Background colour"],["viewerAlpha","range","Background strength",{min:.3,max:1,step:.02}],
+        ["viewerCount","toggle","Show the count (3 / 12)"],["viewerZoom","range","Zoom on double-tap (2 = twice the size)",{min:1,max:4,step:.25,adv:true}]])),
     card("Masks, reveals and hover",h("p",{class:"adm-intro",style:"margin:0",text:"Every picture in sections and modals (not the full-screen hero backgrounds). Reveal plays once as the picture scrolls in; the shape stays on as a mask."}),
       imageFxEditor(M.imageFx,{global:true}),ovHint("imageFx",{what:"their own picture effects"})),
     card("Pictures on linked items",fieldsFor(G,[["itemImagePos","select","Place",{options:OPT.itemImagePos}],["itemImageSize","number","Size in px (width; behind the item: its height)",{min:40,step:10}],
@@ -1203,6 +1207,12 @@ function panelLayout(body){
       advBox(["CMYK stripe colours"],h("p",{class:"hint",style:"margin:0",text:"The three bands of the CMYK stripe edge, closest to the edge first."}),
         fieldsFor(T.sections.edgeStripes,[[0,"color","First band (cyan)"],[1,"color","Second band (magenta)"],[2,"color","Third band (yellow)"]],()=>touch({theme:true}))),
       ovHint("sectionEdges",{what:"their own edge shapes"})),
+    card("Moving shapes and lines",h("p",{class:"adm-intro",style:"margin:0",text:"Behind every section that has none of its own: a soft shape that keeps slowly changing, and a line down the side that draws itself as visitors scroll. Each section can choose its own under More options → Moving shapes and lines. Visitors who ask their phone for less motion see them still."}),
+      fieldsFor(T.sections,[["shape","select","Moving shape",{options:SHAPE_KINDS,theme:true,preview:false}],["shapeSide","select","Shape sits",{options:SHAPE_SIDES,theme:true,preview:false}],
+        ["shapeColor","color","Shape colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["shapeAlpha","range","Shape strength",{min:.05,max:1,step:.05,theme:true}],
+        ["shapeSize","number","Shape size in px",{min:80,max:1200,step:20,theme:true,adv:true}],["shapeSpeed","range","Shape speed",{min:.2,max:4,step:.1,theme:true,adv:true}],
+        ["line","select","Line that draws itself as you scroll",{options:LINE_KINDS,theme:true,preview:false}],["lineSide","select","Line sits",{options:SHAPE_SIDES,theme:true,preview:false}],
+        ["lineColor","color","Line colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["lineWidth","range","Line thickness (px)",{min:1,max:16,step:1,theme:true,adv:true}]],()=>touch({theme:true}))),
     card("Pop-ups (modals)",fieldsFor(T.modals,[["width","number","Width in px",{min:420,step:20,theme:true}],["bg","color","Panel colour",{optional:true,placeholder:"Panels",globalLabel:"Use panels",fallback:()=>T.panel}],["bgAlpha","range","Panel strength",{min:0,max:1,step:.02,theme:true,adv:true}],
         ["blur","range","Blur behind (px)",{min:0,max:16,step:1,adv:true}],["dim","range","Page brightness behind",{min:0,max:1,step:.05,adv:true}],["corners","toggle","Corner marks",{adv:true}],["scan","toggle","Scan lines",{adv:true}]]),
       ovHint("modalLook",{what:"their own look"})));
@@ -1233,8 +1243,11 @@ function panelMotion(body){
   body.append(h("p",{class:"adm-intro",text:"Every animation on the site in one place, from the overall speed to how pop-ups open."}),
     card(h("span",{},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay",onclick:play})),
     card("Overall",fieldsFor(M,[["speed","range","Overall speed",{min:.4,max:2,step:.05}],["ease","select","Easing",{options:OPT.ease}],["counters","toggle","Count numbers up"],["parallax","toggle","Mouse parallax on heroes"]])),
+    card("Smooth scrolling",h("p",{class:"adm-intro",style:"margin:0",text:"Makes scrolling with a mouse wheel or trackpad glide softly to a stop, so storytelling sections feel calm and premium. Phones keep their own natural scrolling unless you turn it on for them too. Off for visitors who ask for less motion."}),
+      fieldsFor(M,[["smooth","select","Smooth scrolling",{options:SMOOTH_FEELS,preview:false}],["smoothPhones","toggle","Also on phones and tablets (touch)",{adv:true}],["smoothWheel","range","Scroll distance per wheel turn (1 = normal)",{min:.4,max:2,step:.1,adv:true}]])),
     card("Titles",fieldsFor(M,[["titleReveal","select","Carousel and hero titles arrive",{options:OPT.titleReveal}]]),
-      fieldsFor(G,[["headIn","select","Section titles arrive",{options:OPT.headIn}]],()=>touch({theme:true}))),
+      fieldsFor(G,[["headIn","select","Section titles arrive",{options:OPT.headIn}]],()=>touch({theme:true})),
+      fieldsFor(M,[["textIn","select","Paragraphs arrive",{options:TEXT_IN,preview:false,hint:"Short paragraphs below the first screen, as they scroll in. Line by line follows how the words wrap on each screen; Arabic is never split into letters."}]])),
     card("Sections as you scroll",h("p",{class:"adm-intro",style:"margin:0",text:"The whole section's entrance and exit, and how the words and pictures inside it arrive."}),
       fieldsFor(M,[["scrollReveal","select","Words and pictures inside a section",{options:OPT.scrollReveal}]]),
       sectionAnimEditor(M.sectionFx,{global:true}),ovHint("sectionAnim",{what:"their own entrance or exit"})),
@@ -1980,11 +1993,12 @@ function panelMedia(body){
   const newCat=h("span",{class:"cat-new"});
   const drawNewCat=()=>{ newCat.textContent=""; const sel=categorySelect(NEWCAT.id,v=>{ NEWCAT.id=v; },{required:true}); sel.setAttribute("aria-label","Category for new items"); newCat.append(h("span",{class:"mono",text:"New items go into"}),sel); };
   const needCat=()=>{ if (NEWCAT.id && D.categories.some(c=>c.id===NEWCAT.id)) return NEWCAT.id; toast("Choose a category for the new item first."); const s=$("select",newCat); if (s){ s.focus(); s.classList.add("need"); setTimeout(()=>s.classList.toggle("need",false),1600); } return ""; };
-  const up=h("input",{type:"file",accept:"image/*,video/mp4,video/webm,application/pdf,.pdf,audio/*,.mp3,.m4a,.aac,.wav,.ogg",multiple:true,hidden:true});
+  const up=h("input",{type:"file",accept:"image/*,video/mp4,video/webm,application/pdf,.pdf,audio/*,.mp3,.m4a,.aac,.wav,.ogg,.json,application/json",multiple:true,hidden:true});
   up.addEventListener("change",async()=>{ const cat=needCat(); if (!cat){ up.value=""; return; }
     const files=[...up.files]; up.value=""; const keep=UPL.original; UPL.original=false; const results=[];
     for (const f of files){ try {
       if (isAudioFile(f)){ const m=await uploadAudio(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
+      if (isLottieName(f.name)){ const m=await uploadLottie(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not a Lottie animation"}); continue; }
       if (/\.pdf$/i.test(f.name)||f.type==="application/pdf"){ const m=await uploadPdf(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
       toast((keep?"Uploading ":"Optimizing ")+f.name);
       const o=await optimizeImage(f,D.uploads,{keepOriginal:keep});
@@ -2006,6 +2020,15 @@ function panelMedia(body){
     const r=await assetsApi.upload(file,prettyName(f.name));
     return {id:uid("m"),label:prettyName(f.name),kind:"audio",assetId:r.id,url:r.url,category:cat,tags:[],bytes:f.size,added:new Date().toISOString()};
   }
+  /* Lottie animations (.json from LottieFiles or After Effects) upload as they are, after a check that the file really is one */
+  async function uploadLottie(f,cat){
+    if (f.size>MAX_UPLOAD_BYTES){ toast(f.name+" is "+fmtBytes(f.size)+", over the 25 MB limit."); return null; }
+    let j=null; try { j=JSON.parse(await f.text()); } catch { /* not JSON */ }
+    if (!looksLottie(j)){ toast(f.name+" is not a Lottie animation. On LottieFiles, download the \"Lottie JSON\" file."); return null; }
+    toast("Uploading "+f.name);
+    const r=await assetsApi.upload(new File([f],f.name,{type:"application/json"}),prettyName(f.name));
+    return {id:uid("m"),label:prettyName(f.name),kind:"lottie",assetId:r.id,url:r.url,category:cat,tags:[],alt:"",bytes:f.size,w:+j.w||0,h:+j.h||0,duration:Math.round(((+j.op||0)-(+j.ip||0))/(+j.fr||30)*10)/10,added:new Date().toISOString()};
+  }
   /* PDFs upload as they are (no optimizing): the page count is read from the file for its label */
   async function uploadPdf(f,cat){
     const r=await uploadPdfFile(f,prettyName(f.name)); if (!r) return null;
@@ -2013,7 +2036,7 @@ function panelMedia(body){
   }
   const bar=h("div",{style:"display:flex;gap:10px;flex-wrap:wrap;align-items:center"},
     Store.siteId?null:h("button",{class:"btn primary",type:"button",html:IC.up+"Check GitHub for new files",onclick:async()=>{ await syncLibrary(false); touch(); draw(); }}),
-    assetsApi?h("button",{class:"btn",type:"button",html:IC.up+"Quick upload (Supabase)",title:"Pictures, videos and PDFs, stored in Supabase Storage instead of GitHub under a readable file name. Pictures are optimized first (see Picture optimizing below). Up to 25 MB a file.",onclick:()=>{ if (needCat()) up.click(); }}):null,
+    assetsApi?h("button",{class:"btn",type:"button",html:IC.up+"Quick upload (Supabase)",title:"Pictures, videos, PDFs, music and Lottie animations (.json), stored in Supabase Storage instead of GitHub under a readable file name. Pictures are optimized first (see Picture optimizing below). Up to 25 MB a file.",onclick:()=>{ if (needCat()) up.click(); }}):null,
     assetsApi?h("label",{class:"toggle",title:"Skip optimizing for the next upload only"},h("input",{type:"checkbox",checked:UPL.original,onchange:e=>{ UPL.original=e.target.checked; }}),"Keep originals"):null,
     h("button",{class:"btn",type:"button",html:IC.link+"Add by link",title:"Use a picture, video or PDF that lives on another site (a direct image, video or PDF link, YouTube or Vimeo) without uploading it",onclick:()=>{ if (linkSlot.firstChild){ linkSlot.textContent=""; return; } if (needCat()) linkSlot.append(linkForm()); }}),
     h("button",{class:"btn",type:"button",html:IC.plus+"Add article",onclick:()=>{ const cat=needCat(); if (!cat) return; const m={id:uid("m"),label:"New article",kind:"article",category:cat,tags:[],summary:"",link:"",cover:"",added:new Date().toISOString()}; D.media.push(m); Admin.sel.media=m.id; LIB.kind=""; touch(); draw(); }}),
@@ -2588,6 +2611,17 @@ function edgeFields(s,onChange=()=>{}){
       ["edgeSize","number","Height in px (empty follows the site)",{optional:true,min:10,max:400,step:5,placeholder:String(G.size)}],
       ["edgeFlip","select","Mirror left to right",{options:[["","Site default ("+(G.flip?"yes":"no")+")"],["false","No"],["true","Yes"]]}]],onChange));
 }
+/** Pages → section → More options → Moving shapes and lines: the section's own shape and line (empty follows Design → Spacing and layout). */
+function shapeFields(s,onChange=()=>{}){
+  const G={...SHAPE_DEFAULTS,...((Store.draft.theme||{}).sections||{})}, nm=(list,k)=>((list.find(x=>x[0]===k)||[k,k])[1]);
+  const box=h("details",{class:"adv shape-fields"},h("summary",{text:"Moving shapes and lines"+((s.shape||s.line)?" (own)":"")}));
+  box.append(h("p",{class:"hint",text:"A soft shape that keeps changing behind this section, and a line down its side that draws itself as the visitor scrolls. Site default now: shape "+nm(SHAPE_KINDS,G.shape).toLowerCase()+", line "+nm(LINE_KINDS,G.line).toLowerCase()+"."}),
+    fieldsFor(s,[["shape","select","Moving shape",{options:[["","Site default ("+nm(SHAPE_KINDS,G.shape)+")"],...SHAPE_KINDS],preview:false}],["shapeSide","select","Shape sits",{options:[["","Site default"],...SHAPE_SIDES],preview:false}],
+      ["shapeColor","color","Shape colour (empty: site default or accent)",{optional:true,placeholder:"Default",globalLabel:"Default"}],["shapeSize","number","Shape size in px (empty follows the site)",{optional:true,min:80,max:1200,step:20,placeholder:String(G.shapeSize)}],
+      ["line","select","Line that draws itself",{options:[["","Site default ("+nm(LINE_KINDS,G.line)+")"],...LINE_KINDS],preview:false}],["lineSide","select","Line sits",{options:[["","Site default"],...SHAPE_SIDES],preview:false}],
+      ["lineColor","color","Line colour (empty: site default or accent)",{optional:true,placeholder:"Default",globalLabel:"Default"}]],onChange));
+  return box;
+}
 /** What every section can have: a label, a flow under it, its own look, a background effect, preview only. */
 function sectionExtras(s){
   const D=Store.draft, T=D.theme, G=T.sections||{}, GF=G.bgfx||{};
@@ -2604,6 +2638,7 @@ function sectionExtras(s){
     h("p",{class:"hint",text:"Background effect: animated SVG behind the section (it runs only while the section is on screen)."}),
     fxEditor(s.bgfx,{sec:s}),
     edgeFields(s),
+    shapeFields(s),
     advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
       sectionAnimEditor(s.anim),imageFxEditor(s.imgfx)),
     h("p",{class:"hint",text:"Look: spacing, width, background, title and subtitle size and font for this section only."}),
@@ -2617,4 +2652,4 @@ function sectionExtras(s){
   return box;
 }
 export { expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
-export { edgeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };
+export { edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

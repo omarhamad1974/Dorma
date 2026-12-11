@@ -1,4 +1,4 @@
-/* Library types: the filter chips (Images, Videos, Music, Documents, Scenes) and the badge each thumbnail wears.
+/* Library types: the filter chips (Images, Videos, Music, Animations, Documents, Scenes) and the badge each thumbnail wears.
    Pure and DOM-free so tests can import it. */
 
 /** Filter groups, in chip order. "" = everything. Documents covers articles and PDFs. */
@@ -7,6 +7,7 @@ export const TYPE_GROUPS = [
   ["image", "Images", ["image"]],
   ["video", "Videos", ["video"]],
   ["audio", "Music", ["audio"]],
+  ["lottie", "Animations", ["lottie"]],
   ["doc", "Documents", ["article", "pdf"]],
   ["scene", "Scenes", ["scene"]],
 ];
@@ -51,6 +52,7 @@ export function badgeFor(m) {
     case "audio": return { kind: "audio", icon: "audio", text: len, title: "Music" + (len ? ", " + len : "") };
     case "pdf": return { kind: "pdf", icon: "doc", text: "PDF", title: "PDF document" };
     case "article": return { kind: "article", icon: "doc", text: "Article", title: "Article" };
+    case "lottie": return { kind: "lottie", icon: "video", text: "Lottie", title: "Lottie animation" + (len ? ", " + len : "") };
     case "scene": return { kind: "scene", icon: "scene", text: "Scene", title: "Generated scene (placeholder)" };
     default: return null;
   }

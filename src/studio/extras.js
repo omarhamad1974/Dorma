@@ -112,7 +112,7 @@ function styleHeading(cfg,sec,head){
   gsap.set(head,{autoAlpha:0});
   whenSeen(head,()=>{ gsap.set(head,{autoAlpha:1});
     if (how==="type"){ typewriter(head,text); return; }
-    const mode=how==="chars"||how==="words"||how==="blur"||how==="fade"?how:"words";
+    const mode=how==="chars"||how==="words"||how==="lines"||how==="blur"||how==="fade"?how:"words";
     revealTitle({...cfg,motion:{...cfg.motion,titleReveal:mode}},head,text,0).eventCallback("onComplete",()=>{ if (st&&st!=="none"&&mode!=="fade"&&mode!=="blur"){ head.textContent=text; head.classList.remove("split-chars"); } }); });
 }
 function typewriter(el,text){
