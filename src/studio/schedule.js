@@ -4,6 +4,7 @@
    to run on a server and no one has to be online. Times are stored in UTC (ISO) and shown in the editor's time.
    Pure functions only, tested in tests/schedule.test.ts. */
 
+import { inCategory } from "./libcats";
 const POST_KINDS = [["article","Blog article"],["news","News"]];
 const SHOW_KINDS = [["all","News and articles"],["news","News only"],["article","Articles only"]];
 const when = v => { if (!v) return NaN; const t=Date.parse(v); return Number.isFinite(t)?t:NaN; };
@@ -18,9 +19,9 @@ function postState(p,now=Date.now()){
 }
 const postLive = (p,now=Date.now()) => postState(p,now)==="live";
 const kindOf = p => p && p.kind==="news" ? "news" : "article";
-/** Does a Blog posts section show this post? (category and kind) */
-function sectionShows(sec,p){
-  if (sec && sec.category && p.category!==sec.category) return false;
+/** Does a Blog posts section show this post? (category, with its sub-categories when cfg is given, and kind) */
+function sectionShows(sec,p,cfg){
+  if (sec && sec.category && p.category!==sec.category && !(cfg && inCategory(cfg,p.category,sec.category))) return false; // a main category also shows its sub-categories' posts
   const k=sec&&sec.show||"all"; return k==="all" || kindOf(p)===k;
 }
 /** Newest first: by the time it goes live, else its date. */

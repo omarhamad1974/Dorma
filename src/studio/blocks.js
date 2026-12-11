@@ -10,8 +10,9 @@
      under Building blocks → Saved blocks changes every page that uses it. The placement keeps its own label and Shown / Hidden.
    - Copy: the block's section is copied onto the page and edited there, on its own.
    expandBlocks() swaps every linked placement for the saved section before the site draws a page. */
-/* The section defaults (data.js SECTION_BLANK), handed over by data.js so this file imports nothing
+/* The section defaults (data.js SECTION_BLANK), handed over by data.js so this file imports nothing but libcats.js
    (proposals.js and seo.js use it too, and data.js imports proposals.js). */
+import { inCategory } from "./libcats"; // pure, imports nothing
 let SECTION_BLANK = {};
 export function setSectionBlanks(b) { SECTION_BLANK = b || {}; }
 
@@ -426,7 +427,7 @@ export function galleryPhotos(cfg, sec) {
     list = sec.smartIds.map((id) => byId.get(id)).filter(Boolean).map((m) => ({ media: m.id, caption: P(m.alt) || P(m.label) || "", tag: "", m }));
   } else if (sec.source === "library") {
     const cats = Array.isArray(sec.categories) ? sec.categories : [];
-    list = lib.filter((m) => m && (m.kind === "image" || m.kind === "video") && !m.hidden && (!cats.length || cats.includes(m.category)) && tagOk(m))
+    list = lib.filter((m) => m && (m.kind === "image" || m.kind === "video") && !m.hidden && (!cats.length || cats.some((c) => inCategory(cfg, m.category, c))) && tagOk(m))
       .slice().sort((a, b) => String(b.added || "").localeCompare(String(a.added || "")))
       .map((m) => ({ media: m.id, caption: P(m.alt) || P(m.label) || "", tag: "", m }));
   } else {

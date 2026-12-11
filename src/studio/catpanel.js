@@ -5,7 +5,7 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT } from './admin';
 import { askConfirm } from './confirmdlg';
-import { catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, setCategoryParent, topCategories, childCategories } from './libcats';
+import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark } from './libcats';
 import { armedSortable } from './dragarm.js';
 
 let lastRemoval = null; // { label, undo } for the Undo button
@@ -22,15 +22,16 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
     top.textContent = ""; list.textContent = "";
     if (lastRemoval) top.append(h("button", { class: "btn sm", type: "button", text: "Undo remove " + lastRemoval.label, onclick: () => {
       lastRemoval.undo(); const l = lastRemoval.label; lastRemoval = null; changed(); toast("Put back " + l + ", with everything that was in it."); } }));
-    D.categories.forEach((c, i) => {
-      const u = catUse(D, c.id);
+    const rows = shownCategories(D, "", { all: true }); // the tree: each category right under its parent
+    rows.forEach((c) => {
+      const u = catUse(D, c.id), depth = catDepth(D, c.id), sis = rows.filter(x => (x.parent || "") === (c.parent || "") && catDepth(D, x.id) === depth), si = sis.indexOf(c);
+      const moveBy = d => { const o = sis.map(x => x.id), j = si + d; if (j < 0 || j >= o.length) return; o.splice(si, 1); o.splice(j, 0, c.id); if (orderSiblings(D, o)) changed(); };
       const name = F(c, "label", "text", "Name", { noAi: true }, () => onChange()); name.classList.add("cat-ed-name");
-      const sub = !!(c.parent && D.categories.some(x => x && x.id === c.parent));
-      const row = h("div", { class: "cat-ed-row" + (c.hidden ? " is-hidden" : "") + (sub ? " is-sub" : ""), role: "listitem", "data-id": c.id });
-      const up = h("button", { class: "btn sm icon", type: "button", title: "Move up", "aria-label": "Move " + plain(c.label) + " up", disabled: i === 0, html: IC.up,
-        onclick: () => { if (moveCategory(D, c.id, -1)) changed(); } });
-      const dn = h("button", { class: "btn sm icon", type: "button", title: "Move down", "aria-label": "Move " + plain(c.label) + " down", disabled: i === D.categories.length - 1,
-        html: IC.up, style: "transform:rotate(180deg)", onclick: () => { if (moveCategory(D, c.id, 1)) changed(); } });
+      const row = h("div", { class: "cat-ed-row" + (c.hidden ? " is-hidden" : "") + (depth ? " is-sub lv" + depth : "") + (isServiceCat(D, c.id) ? " is-service" : ""), role: "listitem", "data-id": c.id });
+      const up = h("button", { class: "btn sm icon", type: "button", title: "Move up", "aria-label": "Move " + plain(c.label) + " up", disabled: si === 0, html: IC.up,
+        onclick: () => moveBy(-1) });
+      const dn = h("button", { class: "btn sm icon", type: "button", title: "Move down", "aria-label": "Move " + plain(c.label) + " down", disabled: si === sis.length - 1,
+        html: IC.up, style: "transform:rotate(180deg)", onclick: () => moveBy(1) });
       const hide = h("button", { class: "btn sm", type: "button", "aria-pressed": String(!!c.hidden),
         title: c.hidden ? "Hidden from the studio's category lists and pickers. Its items still show on the site." : "Hide it from the studio's category lists and pickers. Its items stay on the site.",
         html: (c.hidden ? IC.eyeOff : IC.eye) + "<span>" + (c.hidden ? "Hidden" : "Shown") + "</span>",
@@ -44,15 +45,20 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
       /* Pages and content → Categories: which main category it sits under, and the page about it (pages without a category of
          their own follow the category that names them, so their Auto pictures come from it) */
       if (full) {
-        const par = h("select", { "aria-label": "Main category of " + plain(c.label) }, h("option", { value: "", text: "Main category" }));
+        /* where it sits: any category it fits under (services have three levels, other categories two); its branch moves with it */
+        const par = h("select", { "aria-label": "Where " + plain(c.label) + " sits" }, h("option", { value: "", text: "Main category" }));
+        rows.filter(x => x.id !== c.id && (x.id === c.parent || canSetParent(D, c.id, x.id))).forEach(x => par.append(h("option", { value: x.id, text: "\u00a0\u00a0".repeat(catDepth(D, x.id)) + "Under " + plain(x.label), selected: c.parent === x.id })));
         const kids = childCategories(D, c.id).length;
-        topCategories(D).filter(x => x.id !== c.id).forEach(x => par.append(h("option", { value: x.id, text: "Under " + plain(x.label), selected: c.parent === x.id })));
-        par.disabled = !!kids; if (kids) par.title = "It has sub-categories, so it stays a main category.";
-        par.addEventListener("change", () => { if (setCategoryParent(D, c.id, par.value)) changed(); else { par.value = c.parent || ""; toast("Only two levels: a sub-category can't hold others."); } });
+        par.title = kids ? "Its sub-categories move with it." : "";
+        par.addEventListener("change", () => { if (setCategoryParent(D, c.id, par.value)) changed(); else { par.value = c.parent || ""; toast("That would make it too deep: services have three levels, other categories two."); } });
+        /* a main category starts the services tree (three levels) or is another category (two levels) */
+        const kind = depth ? null : h("select", { "aria-label": "Kind of " + plain(c.label), title: "Service: part of the services tree (company › service group › service). Other: pictures and topics for the website and other uses." },
+          h("option", { value: "service", text: "Service", selected: c.kind === "service" }), h("option", { value: "", text: "Other", selected: c.kind !== "service" }));
+        if (kind) kind.addEventListener("change", () => { if (setCategoryKind(D, c.id, kind.value)) changed(); else { kind.value = c.kind === "service" ? "service" : ""; toast("It has three levels under it, so it stays a Service. Move the lowest level up first."); } });
         const pg = h("select", { "aria-label": "Service page of " + plain(c.label) }, h("option", { value: "", text: "No page about it" }));
         (D.pages || []).forEach(p => pg.append(h("option", { value: p.id, text: "Page: " + (plain(p.title) || p.id), selected: c.page === p.id })));
         pg.addEventListener("change", () => { if (pg.value) c.page = pg.value; else delete c.page; touch(); onChange(); });
-        row.append(h("span", { class: "cat-ed-more" }, h("label", { text: "Sits" }), par, h("label", { text: "Its page" }), pg));
+        row.append(h("span", { class: "cat-ed-more" }, kind ? h("label", { text: "Kind" }) : null, kind, h("label", { text: "Sits" }), par, h("label", { text: "Its page" }), pg));
       }
       list.append(row);
     });
@@ -68,16 +74,20 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
       if (NEWCAT.id === c.id) NEWCAT.id = to || ""; if (LIB.cat === c.id) LIB.cat = ""; if (PICK.cat === c.id) PICK.cat = to || "";
       changed(); toast(to ? "Moved " + r.moved + " to " + categoryLabel(D, to) + " and removed " + plain(c.label) + ". Undo is at the top." : "Removed " + plain(c.label) + ". Undo is at the top."); };
     if (!u.total) { confirmInline(row, "Remove the empty category " + plain(c.label) + "?", () => done(removeCategory(D, c.id), "")); return; }
-    const others = D.categories.filter(x => x !== c).sort((a, b) => (a.id === "unclassified" ? -1 : 0) - (b.id === "unclassified" ? -1 : 0) || (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0)); // Unclassified first, then shown ones
+    const others = shownCategories(D, "", { all: true }).filter(x => x !== c).sort((a, b) => (a.id === "unclassified" ? -1 : 0) - (b.id === "unclassified" ? -1 : 0) || (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0)); // Unclassified first, then shown ones
     if (!others.length) { toast("Add another category first, so its items have somewhere to go."); return; }
-    const to = h("select", { "aria-label": "Move them to" }); others.forEach(x => to.append(h("option", { value: x.id, text: plain(x.label) + (x.hidden ? " (hidden)" : "") })));
+    const to = h("select", { "aria-label": "Move them to" }); others.forEach(x => to.append(h("option", { value: x.id, text: levelMark(D, x) + plain(x.label) + (x.hidden ? " (hidden)" : "") })));
     askConfirm({ msg: "Remove the category " + plain(c.label) + "?\nIt is still used. Move its " + useText(u).replace(/ · /g, ", ") + " to:", extra: to, yesLabel: "Move and remove",
       yes: () => { const r = removeCategory(D, c.id, to.value); if (!r.ok) { toast("Pick where they go."); return false; } done(r, to.value); } });
   };
   draw();
   armedSortable(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
-    onEnd(e) { const a = e.oldDraggableIndex, b = e.newDraggableIndex; if (a === b) return; const c = D.categories[a]; if (c && moveCategory(D, c.id, 0, { to: b })) changed(); else draw(); } });
-  if (!full) box.append(h("p", { class: "hint", text: "Main categories, sub-categories and each category's page are set under Pages and content → Categories." }));
+    /* dragging reorders a category among its sisters (same parent); to put it under another one, use Sits */
+    onEnd(e) { if (e.oldDraggableIndex === e.newDraggableIndex) return; const id = e.item && e.item.dataset.id, c = D.categories.find(x => x && x.id === id);
+      if (!c) { draw(); return; }
+      const order = [...list.querySelectorAll(".cat-ed-row")].map(r => r.dataset.id).filter(x => { const k = D.categories.find(y => y && y.id === x); return k && (k.parent || "") === (c.parent || ""); });
+      if (orderSiblings(D, order)) changed(); else draw(); } });
+  if (!full) box.append(h("p", { class: "hint", text: "Where each category sits (services have three levels: company › service group › service), its kind and its page are set under Pages and content → Categories." }));
   box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }), top, list);
   return box;
 }

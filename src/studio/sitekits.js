@@ -308,7 +308,7 @@ export function siteAddress(base, id) {
 
 /* ---------- categories for the slots ---------- */
 /** A category and its sub-categories (two levels, as in libcats.js). */
-function family(cats, id) { const out = new Set([id]); (cats || []).forEach((c) => { if (c && c.parent === id) out.add(c.id); }); return out; }
+function family(cats, id) { const out = new Set([id]); let grew = true; while (grew) { grew = false; (cats || []).forEach((c) => { if (c && out.has(c.parent) && !out.has(c.id)) { out.add(c.id); grew = true; } }); } return out; } // every level under it
 /** Pictures in a category (and its sub-categories) of a site: how many, for the wizard. */
 export function categoryCount(cfg, id) {
   const fam = family(cfg.categories, id);
