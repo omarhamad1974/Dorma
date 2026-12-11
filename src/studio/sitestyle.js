@@ -49,7 +49,7 @@ const SECTION_STYLE = [
   ['style.padPhone', 'theme.sections.padPhone', 'Spacing on phones', 'opt', 'padsPhone'],
   ['style.padTop', 'theme.sections.padTop', 'Space above', 'opt', 'padSides'],
   ['style.padBottom', 'theme.sections.padBottom', 'Space below', 'opt', 'padSides'],
-  ['style.width', 'theme.sections.width', 'Content width (px)', 'num'],
+  ['style.width', 'theme.sections.width', 'Width on computers', 'opt', 'secWidths'],
 ];
 const CAROUSEL_LOOK = [
   ['look.title', 'theme.slide.title', 'Slide title colour', 'color'],
