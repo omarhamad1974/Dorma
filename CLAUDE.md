@@ -21,6 +21,7 @@ Static animated site plus an editing studio (`/#admin`). Vite + plain TS/JS, GSA
 | `src/studio/replacemodel.js` + `replacepanel.js` | Writing help → Replace everywhere: find/replace a word or sentence in all visitor text (Arabic-aware via `ai-write/glossary.ts` matching), one Undo, saves an avoid entry to `cfg.glossary`. |
 | `src/studio/restyle.js` + `designscene.js` + `designpicker.js` | Show 3 other designs: pick designs (restyle), build each preview's copy of the draft (designscene), the side-by-side picker of small live previews (designpicker). Opened from Edit on page (`pageedit.js`) and Site map rows (`outline.js` → `Admin.otherDesigns`). |
 | `src/studio/wabutton.js` + `wabuttonsite.js` + `wapanel.js` | Design → WhatsApp button: floating round chat button (`cfg.waButton`), rules pure in `wabutton.js`, steps aside for the phone bottom menu (`bottombar.js`). |
+| `src/studio/edges.js` + `edgesite.js` | Section edge shapes (wave, curve, slant, zigzag, torn, CMYK): pure shapes and site/section resolution in `edges.js`, CSS mask + overlap on the site in `edgesite.js`. Keys `theme.sections.edge*`, `sec.edgeTop/edgeBottom/edgeSize/edgeFlip`. |
 | `src/studio/confirmdlg.js` | `askConfirm({ msg, yes })`: the only confirm dialog (never `window.confirm`). |
 | `src/studio/roles.js` | Team roles and per-area permissions (`Store.perms`). |
 | `supabase/migrations/` | Numbered SQL (`00NN_name.sql`), RLS in each. SQL tests in `supabase/tests/`. |
