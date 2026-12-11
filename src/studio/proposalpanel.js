@@ -18,12 +18,14 @@ import { PR_WORDS, STATUS_NAME, proposalDefaults, normalizeProposal, newCode, co
   PLACEHOLDERS, normalizeKit, placeholderValues, fillPlaceholders, unknownPlaceholders, applyKit, word } from './proposals';
 import { quickOfferCard, offerData, priceCard, offerKitPanel, offerSummary } from './offerpanel';
 import { offerMedia } from './offer';
+import { catalogueCard } from './catalogueoffer';
+import { snapshotMedia } from './shop';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const VIEW = { show: "active", quick: false };
 const linkOf = slug => location.origin + location.pathname + location.search + "#for/" + slug;
-const KIND_SHORT = { proposal: "Proposal", offer: "Offer", showcase: "Showcase", other: "Presentation" };
-const nameOf = r => plain(r.data && r.data.client && r.data.client.name) || (r.data && r.data.kind === "offer" ? "General price offer" : "Unnamed client");
+const KIND_SHORT = { proposal: "Proposal", offer: "Offer", catalogue: "Catalogue", showcase: "Showcase", other: "Presentation" };
+const nameOf = r => plain(r.data && r.data.client && r.data.client.name) || (r.data && r.data.kind === "offer" ? "General price offer" : r.data && r.data.kind === "catalogue" ? "Catalogue for anyone with the link" : "Unnamed client");
 const save = r => { scheduleProposalSave(r); };
 const when = t => { const d = Date.parse(t || ""); return isNaN(d) ? "" : new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
 
@@ -99,9 +101,9 @@ function detail(r, redrawList) {
   const hadSign = !!(r.data && r.data.sign);
   const d = r.data = normalizeProposal(r.data, today());
   /* references and offer pictures keep small copies of their library items, so unpublished uploads show too */
-  const copies = () => { const pics = offerMedia(d.price);
-    if (!(d.refs.length || d.lib.length || pics.length)) return false;
-    const lib = refreshCopies(Store.draft.media, [...d.refs, { id: "offer", items: pics.map(m => ({ media: m })) }], d.lib);
+  const copies = () => { const pics = offerMedia(d.price), catPics = snapshotMedia(d.catalogue.snap);
+    if (!(d.refs.length || d.lib.length || pics.length || catPics.length)) return false;
+    const lib = refreshCopies(Store.draft.media, [...d.refs, { id: "offer", items: pics.map(m => ({ media: m })) }, { id: "catalogue", items: catPics.map(m => ({ media: m })) }], d.lib);
     if (JSON.stringify(lib) === JSON.stringify(d.lib)) return false; d.lib = lib; return true; };
   const changed = () => { copies(); save(r); redrawList(); };
   const st = Proposals.stats[r.id];
@@ -112,6 +114,7 @@ function detail(r, redrawList) {
   /* references keep small copies of their library items: refresh them when the Library changed */
   if (copies()) save(r);
   const price = priceCard(r, d, changed, { redraw: () => openPanel("proposals"), linkOf, copy: copyText, pdfLangs });
+  if (d.kind === "catalogue") return [linkCard(r, changed, redrawList), clientCard(r, d, changed), catalogueCard(r, d, changed), briefCard(r, d, changed), signCard(r, d, changed), wordsCard(d, changed), servicesCard(r, d, changed), refsCard(r, d, changed), price, financialCard(r, d, changed), workCard(d, changed), versionCard(r, d, changed), moreCard(r, d, changed)];
   if (d.kind === "offer") return [linkCard(r, changed, redrawList), clientCard(r, d, changed), price, signCard(r, d, changed), briefCard(r, d, changed), wordsCard(d, changed), servicesCard(r, d, changed), refsCard(r, d, changed), financialCard(r, d, changed), workCard(d, changed), versionCard(r, d, changed), moreCard(r, d, changed)];
   return [linkCard(r, changed, redrawList), versionCard(r, d, changed), clientCard(r, d, changed), briefCard(r, d, changed), servicesCard(r, d, changed), refsCard(r, d, changed), price, financialCard(r, d, changed), signCard(r, d, changed), wordsCard(d, changed), workCard(d, changed), moreCard(r, d, changed)];
 }
@@ -205,7 +208,7 @@ function clientCard(r, d, changed) {
     h("div", { class: "fields" },
       h("div", { class: "field wide" }, h("label", { for: "pr-client", text: "Client or lead (from Clients)" }), pick,
         h("span", { class: "hint", text: (Clients.rows || []).length ? "Picking one fills in their name and logo, lists this presentation on their page and lets their sign-ins open it." : "Add clients and leads in Clients → Clients and leads, then pick one here." })),
-      F(d, "kind", "select", "What it is", { options: PRESENTATION_KINDS }, () => { changed(); }),
+      F(d, "kind", "select", "What it is", { options: PRESENTATION_KINDS }, () => { changed(); setTimeout(() => openPanel("proposals"), 0); }),
       nameField(c, onName),
       F(c, "logo", "media", "Client logo (from the Library)", { wide: true, cat: "brand" }, () => { const m = c.logo ? mediaItem(Store.draft, c.logo) : null; c.logoSrc = (m && mediaUrl(m)) || ""; changed(); }),
       F(c, "logoBg", "select", "Logo background", { options: [["white", "White tile (for colour or dark logos)"], ["none", "None (for white or light logos)"]] }, changed),

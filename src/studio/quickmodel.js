@@ -15,6 +15,7 @@ export const TILES = [
   { id: 'socialPost', label: 'Social post', panel: 'social', icon: 'social' },
   { id: 'heroSlides', label: 'Hero slides', panel: 'carousels', icon: 'slides' },
   { id: 'products', label: 'Products', panel: 'shop', icon: 'shop' },
+  { id: 'catalogues', label: 'Catalogues', panel: 'catalogues', icon: 'shop' },
   { id: 'news', label: 'News and articles', panel: 'blog', icon: 'news' },
   { id: 'siteMap', label: 'Site map', panel: 'outline', icon: 'outline' },
   { id: 'colours', label: 'Colours', panel: 'theme', icon: 'design' },

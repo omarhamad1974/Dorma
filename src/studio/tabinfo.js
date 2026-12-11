@@ -11,6 +11,7 @@ export const TAB_SAY = {
   carousels: 'The big sliding pictures at the top of pages.',
   blog: 'Write, schedule and publish news posts.',
   shop: 'Products, prices and wish list options for Shop sections.',
+  catalogues: 'Choices of products for a page or to send to a client.',
   categories: 'The one list of categories that sorts pictures, posts and products.',
   services: 'Each service with its icon and colour, shown everywhere it appears.',
   import: 'Bring in pages or slides written in a text file.',

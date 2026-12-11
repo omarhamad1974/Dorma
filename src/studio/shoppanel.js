@@ -36,6 +36,7 @@ export function panelShop(body) {
     'Your products, added once and shown by any Shop section (add one with ＋ on a page: Shop and products). Visitors filter them, open a product to see every photo and video, ',
     'choose a quantity (never under the minimum order) and send a wish list. Wish lists arrive under ',
     h('button', { type: 'button', class: 'linkish', text: 'Clients → Wish lists', onclick: () => openPanel('wishlists') }), '. Publish to put product changes live.'));
+  body.append(h('p', { class: 'hint' }, 'To choose products for one page or one client, make a catalogue in ', h('button', { type: 'button', class: 'linkish', text: 'Pages and content → Catalogues', onclick: () => openPanel('catalogues') }), '.'));
   const places = shopPlaces(D);
   body.append(card('Where products show',
     places.length ? h('ul', { class: 'shop-places' }, ...places.map((x) => h('li', {}, h('button', { type: 'button', class: 'linkish', text: x.where, onclick: x.go }), x.hidden ? ' (hidden)' : '')))
@@ -43,15 +44,14 @@ export function panelShop(body) {
 
   /* ---------- products ---------- */
   /* A product's category comes from the site's one list (Pages and content → Categories); sub-categories show under their main one */
-  const typeOpts = () => { const tops = new Set(topCategories(D).map((c) => c.id));
-    return [['', 'No category'], ...shownCategories(D).map((c) => [c.id, (tops.has(c.id) ? '' : '  › ') + (plain(c.label) || c.id)])]; };
+  const typeOpts = () => productTypeOptions(D);
   const wrap = h('div'); body.append(card('Products (' + D.products.length + ')', wrap));
   const tools = h('div', { class: 'pr-tools' });
   if (canEdit()) tools.append(h('button', { class: 'btn sm', type: 'button', html: IC.plus + 'Add 4 sample products', title: 'Marked as samples: they show only in Preview draft, never to visitors. Replace their words and pictures, then untick Sample.',
     onclick: () => { const l = sampleProducts(D); Admin.sel.products = l[0].id; touch(); toast('Added 4 sample products. They show only in Preview draft until you untick Sample.'); openPanel('shop'); } }));
   wrap.append(tools);
   if (!D.products.length) wrap.append(h('p', { class: 'adm-intro', text: 'No products yet. Press New product, or add four samples to try the layouts.' }));
-  const kind = (p) => [plain(typeName(D, p.type)) || 'No category', priceText(p, D.shop.currency || ''), p.sample ? 'sample' : '', p.hidden ? 'hidden' : ''].filter(Boolean).join(' · ');
+  const kind = (p) => [plain(typeName(D, p.type)) || 'No category', priceText(p, D.shop.currency || ''), p.catOnly ? 'only in catalogues' : '', p.sample ? 'sample' : '', p.hidden ? 'hidden' : ''].filter(Boolean).join(' · ');
   masterDetail(wrap, { items: () => D.products, selKey: 'products', label: (p) => plain(p.title) || 'Untitled product', kind, addLabel: 'New product',
     onAdd: canEdit() ? () => { const p = PRODUCT_BLANK(); D.products.push(p); return p; } : null,
     detail: (p, redrawList) => productDetail(D, p, redrawList, typeOpts) });
@@ -90,7 +90,7 @@ export function panelShop(body) {
     fieldsFor(D.shop, [['ld', 'toggle', 'Tell search engines about the products (name, picture, type and, when shown and a currency is set, the price range)']], () => {})));
 }
 
-function productDetail(D, p, redrawList, typeOpts) {
+export function productDetail(D, p, redrawList, typeOpts, { back = 'shop' } = {}) {
   const ch = () => { redrawList(); };
   const out = [];
   const head = h('div', { class: 'pr-tools' },
@@ -100,11 +100,11 @@ function productDetail(D, p, redrawList, typeOpts) {
   if (canEdit()) {
     const i = D.products.indexOf(p);
     head.append(
-      h('button', { class: 'btn sm', type: 'button', text: '↑ Earlier', disabled: i <= 0, onclick: () => { D.products.splice(i, 1); D.products.splice(i - 1, 0, p); touch(); openPanel('shop'); } }),
-      h('button', { class: 'btn sm', type: 'button', text: '↓ Later', disabled: i >= D.products.length - 1, onclick: () => { D.products.splice(i, 1); D.products.splice(i + 1, 0, p); touch(); openPanel('shop'); } }),
+      h('button', { class: 'btn sm', type: 'button', text: '↑ Earlier', disabled: i <= 0, onclick: () => { D.products.splice(i, 1); D.products.splice(i - 1, 0, p); touch(); openPanel(back); } }),
+      h('button', { class: 'btn sm', type: 'button', text: '↓ Later', disabled: i >= D.products.length - 1, onclick: () => { D.products.splice(i, 1); D.products.splice(i + 1, 0, p); touch(); openPanel(back); } }),
       h('button', { class: 'btn sm', type: 'button', text: 'Duplicate', onclick: () => { const c = { ...clone(p), id: rid('p') }; D.products.splice(i + 1, 0, c); Admin.sel.products = c.id; touch(); openPanel('shop'); } }),
-      h('button', { class: 'btn sm', type: 'button', text: 'Delete', onclick: (e) => confirmInline(e.currentTarget, 'Delete this product? Shop sections stop showing it, and wish lists already sent keep its name.', () => {
-        D.products.splice(D.products.indexOf(p), 1); touch(); openPanel('shop'); }) }));
+      h('button', { class: 'btn sm', type: 'button', text: 'Delete', onclick: (e) => confirmInline(e.currentTarget, 'Delete this product? Shop sections and catalogues stop showing it, and wish lists already sent keep its name.', () => {
+        D.products.splice(D.products.indexOf(p), 1); (D.catalogues || []).forEach((c) => { c.items = (c.items || []).filter((x) => x !== p.id); }); touch(); openPanel(back); }) }));
   }
   out.push(head);
   out.push(card('Product', fieldsFor(p, [['title', 'text', 'Name', { wide: true }], ['text', 'area', 'Short line (on the card)', { wide: true, rows: 2 }],
@@ -115,7 +115,11 @@ function productDetail(D, p, redrawList, typeOpts) {
     ['unit', 'text', 'Unit (e.g. piece, box of 100)'], ['priceNote', 'text', 'Price words (e.g. "On request", "incl. printing")'],
     ['moq', 'number', 'Minimum order (MOQ, optional): visitors can\'t ask for fewer', { optional: true, min: 1, step: 1 }], ['hidePrice', 'toggle', 'Hide this product\'s price everywhere']], ch)));
   out.push(card('Photos and videos', mediaList(D, p), fieldsFor(p, [['videos', 'strings', 'YouTube links (one per line; they show after the photos)', { wide: true }]], ch)));
-  out.push(card('Showing', fieldsFor(p, [['hidden', 'toggle', 'Hidden: not shown to visitors'], ['sample', 'toggle', 'Sample: only in Preview draft (never to visitors, can\'t be sent in a wish list)']], ch)));
+  const pageOpts = [['', 'None'], ...(D.pages || []).filter((x) => x && x.id && !String(x.id).startsWith('for/')).map((x) => [x.id, (plain(x.title) || x.id) + (x.nav ? '' : ' (service page)')])];
+  out.push(card('Service page', fieldsFor(p, [['page', 'select', 'Its service page (a button in the pop-up opens it)', { options: pageOpts, preview: false }]], ch),
+    h('p', { class: 'hint', text: 'Products made from a service in Catalogues keep the page here. The button opens the page on the site.' })));
+  out.push(card('Showing', fieldsFor(p, [['hidden', 'toggle', 'Hidden: not shown to visitors'],
+    ['catOnly', 'toggle', 'Only in catalogues: not in "Every product" or category Shop sections (it still shows where it is picked)'], ['sample', 'toggle', 'Sample: only in Preview draft (never to visitors, can\'t be sent in a wish list)']], ch)));
   return out;
 }
 
@@ -145,4 +149,10 @@ function mediaList(D, p) {
     }
   };
   draw(); return box;
+}
+
+/** Category choices for a product: the site's one list, sub-categories under their main one. */
+export function productTypeOptions(D) {
+  const tops = new Set(topCategories(D).map((c) => c.id));
+  return [['', 'No category'], ...shownCategories(D).map((c) => [c.id, (tops.has(c.id) ? '' : '  › ') + (plain(c.label) || c.id)])];
 }

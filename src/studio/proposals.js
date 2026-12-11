@@ -8,6 +8,7 @@ import these helpers. */
 
 import { expandBlocks } from './blocks';
 import { normalizeBlocks, normalizeGroups, normalizeFinancial, refSections, withCopies, refKind, pdfMeta, isPdf } from './proposalrefs';
+import { SELECTION_WORDS } from './shop';
 import { OFFER_WORDS, offerDefaults, normalizeOffer, offerView, offerMedia, normalizeOfferKit, offerKitDefaults } from './offer';
 
 const T = (en = "", ar = "") => ({ en, ar });
@@ -147,6 +148,7 @@ function proposalDefaults(today = "") {
     refs: [],            // reference groups shown to this client: [{ id, from, titleMode own|general, title, intro, items }]
     lib: [],             // small copies of the library items the references use (see libCopies)
     financial: normalizeFinancial(null), // optional financial proposal PDF { url, path, name, bytes, pages, title, note, header }
+    catalogue: catalogueDefaults(), // kind "catalogue": a copy of a catalogue the client picks from (see shop.js catalogueSnapshot)
     price: offerDefaults(), // optional price table (quotation): items, VAT, validity, terms and notes (see offer.js)
     contact: { label: { ...PR_WORDS.quote }, action: { type: "modal", target: "md-quote" } },
     closing: T(),        // title of the last band; empty = "Let's talk about your project"
@@ -167,7 +169,8 @@ function normalizeProposal(d, today = "") {
   out.client = { name: txOf(c.name), logo: typeof c.logo === "string" ? c.logo : "", logoSrc: typeof c.logoSrc === "string" ? c.logoSrc : "", logoBg: c.logoBg === "none" ? "none" : "white" };
   ["title", "welcome", "closing"].forEach(k => { out[k] = txOf(src[k]); });
   out.date = typeof src.date === "string" ? src.date : today;
-  out.kind = ["proposal", "offer", "showcase", "other"].includes(src.kind) ? src.kind : "proposal";
+  out.kind = ["proposal", "offer", "catalogue", "showcase", "other"].includes(src.kind) ? src.kind : "proposal";
+  out.catalogue = normalizeCatalogueData(src.catalogue);
   out.cover = typeof src.cover === "string" ? src.cover : "";
   out.services = (Array.isArray(src.services) ? src.services : [])
     .map(s => typeof s === "string" ? { page: s } : s)
@@ -252,6 +255,7 @@ function proposalTitle(data) {
   const t = data.title;
   if (t.en || t.ar) return t;
   if (data.kind === "offer") return T("Our price offer for you", "عرض السعر المقدَّم لكم");
+  if (data.kind === "catalogue") return T("A catalogue chosen for you", "كتالوج مختار لكم");
   return T("Our proposal for you", "عرضنا المقدَّم لكم"); // the client's name is shown large just above it
 }
 
@@ -285,10 +289,14 @@ function buildProposalSite(liveCfg, rawData, slug) {
   const money = financialOf(data);
   const priceSec = data.price.on ? [{ id: "pr-price", type: "forPrice", anchor: "price", price: data.price, date: data.date, words: data.words }] : [];
   const priceFirst = data.kind === "offer";
+  const snap = data.catalogue.snap, catOn = !!(snap && snap.products.length);
+  const catSec = catOn ? [{ id: "pr-catalogue", type: "shop", anchor: "catalogue", eyebrow: "", title: snap.title, text: snap.intro, source: "pick", picks: snap.products.map(p => p.id), types: [],
+    layout: snap.look.layout, cols: snap.look.cols, ratio: snap.look.ratio, filters: snap.look.filters, search: snap.look.search, prices: "", showType: true, showMoq: true, showText: true, sort: "manual", limit: 0, wish: true }] : [];
   const overview = { id: base, title: word(data, "overview"), nav: true, layout: "cinematic", isProposal: true, sections: [
     { id: "pr-cover", type: "forCover", num: "", eyebrow: hasName ? word(data, "preparedFor") : "", clientName: data.client.name, title: proposalTitle(data), lede: "", media: cover, height: "tall", flowId: "",
       button: contact || { label: "", action: { type: "none", target: "" } }, client: data.client, date: data.date },
     ...((brief.en || brief.ar) ? [{ id: "pr-brief", type: "forBrief", anchor: "brief", text: brief, sign: sign && sign.place === "brief" ? signSec : null }] : []),
+    ...catSec,
     ...(priceFirst ? priceSec : []),
     ...(items.length ? [{ id: "pr-services", type: "division", anchor: "services", num: "", eyebrow: word(data, "services"), title: "", text: "", media: "", items }] : []),
     ...refSecs,
@@ -303,15 +311,41 @@ function buildProposalSite(liveCfg, rawData, slug) {
   const langs = data.langs === "site" ? cfg.site.languages : data.langs;
   const defaultLang = data.defaultLang === "site" ? cfg.site.defaultLang : data.defaultLang;
   const navCount = 1 + servicePages.length;
+  const catCfg = catOn ? catalogueCfg(cfg, snap) : {};
   return {
     ...cfg,
+    ...catCfg,
     pages: [overview, ...servicePages],
     site: { ...cfg.site, homePage: base, languages: langs, defaultLang, cta: contact || { label: "", action: { type: "none", target: "" } } },
     theme: navCount > 5 ? { ...cfg.theme, menu: { ...(cfg.theme && cfg.theme.menu || {}), mode: "overlay" } } : cfg.theme,
     __pageMap: pageMap,
     __proposal: { slug, base, client: data.client, date: data.date, preparedFor: preparedFor(data), forWord: word(data, "preparedFor"), fullSite: word(data, "fullSite"), pdf: data.pdfLink ? word(data, "pdf") : null, frozen: !!data.frozen,
-      financial: money && data.financial.header ? { label: money.title, url: money.url } : null }
+      financial: money && data.financial.header ? { label: money.title, url: money.url } : null,
+      catalogue: catOn ? { id: snap.id, guests: data.catalogue.guests } : null }
   };
+}
+
+/* ---------- catalogue presentations ----------
+   data.catalogue = { id (the catalogue it came from), snap (the copy the client sees, shop.js catalogueSnapshot), to (team
+   member's user id the selection goes to), toName, guests (anyone with the link may send, with a name) }. */
+function catalogueDefaults() { return { id: "", snap: null, to: "", toName: "", guests: true }; }
+function normalizeCatalogueData(c) {
+  const src = isObj(c) ? c : {}, sn = isObj(src.snap) ? src.snap : null;
+  const lk = sn && isObj(sn.look) ? sn.look : {};
+  return { id: typeof src.id === "string" ? src.id : "", to: typeof src.to === "string" ? src.to : "", toName: typeof src.toName === "string" ? src.toName : "", guests: src.guests !== false,
+    snap: sn && Array.isArray(sn.products) ? { at: String(sn.at || ""), id: String(sn.id || ""), title: txOf(sn.title), intro: txOf(sn.intro),
+      look: { layout: typeof lk.layout === "string" ? lk.layout : "grid", cols: +lk.cols || 3, ratio: typeof lk.ratio === "string" ? lk.ratio : "1/1", filters: typeof lk.filters === "string" ? lk.filters : "top", search: lk.search !== false },
+      products: sn.products.filter(p => isObj(p) && typeof p.id === "string" && p.id), cats: (Array.isArray(sn.cats) ? sn.cats : []).filter(x => isObj(x) && typeof x.id === "string"), currency: String(sn.currency || "") } : null };
+}
+/** The site settings a catalogue presentation changes: only the copied products, their categories, the currency, and
+    the wish list renamed to the client's selection (Pages and content → Catalogues → Words for clients). */
+function catalogueCfg(cfg, snap) {
+  const have = new Set((cfg.categories || []).map(c => c && c.id));
+  const shop = isObj(cfg.shop) ? cfg.shop : {}, sel = { ...SELECTION_WORDS(), ...(isObj(shop.selection) ? shop.selection : {}) };
+  const words = Object.fromEntries(Object.entries(sel).filter(([, v]) => v && (typeof v === "string" ? v : (v.en || v.ar))));
+  return { products: snap.products.map(p => ({ ...p, hidden: false, sample: false, catOnly: false })),
+    categories: [...(cfg.categories || []), ...snap.cats.filter(c => !have.has(c.id))],
+    shop: { ...shop, currency: snap.currency || shop.currency || "", wish: { ...(isObj(shop.wish) ? shop.wish : {}), ...words, on: true, guests: true } } };
 }
 
 /** The financial proposal as the client sees it: title, note, link, "PDF · 3 pages · 420 KB". null when there is none. */
@@ -427,5 +461,5 @@ const deviceOf = (w, coarse = false) => w < 700 ? "phone" : (w < 1100 && coarse)
 export { PR_WORDS, STATUS_NAME, proposalDefaults, normalizeProposal, newCode, codeOk, slugPart, proposalState, pageSummary, pageMedia,
   proposalPages, preparedFor, proposalTitle, buildProposalSite, proposalsUsing, deviceOf, word,
   freezeSnapshot, withFrozen, notInFrozen, snapshotBytes, proposalPrint, inLang, stripMd,
-  financialOf, isPdf,
+  financialOf, isPdf, catalogueDefaults, normalizeCatalogueData, catalogueCfg,
   PLACEHOLDERS, COMPANY_KEYS, kitDefaults, normalizeKit, longDate, joinList, placeholderValues, fillPlaceholders, briefText, unknownPlaceholders, signature, applyKit };

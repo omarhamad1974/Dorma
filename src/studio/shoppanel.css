@@ -24,3 +24,18 @@
 .wl-pic{width:48px}
 .wl-pic > *{width:44px;height:44px;object-fit:cover;border-radius:6px;display:block}
 .wl-note{margin:0;padding:10px 14px;border-inline-start:3px solid var(--accent);background:var(--accent-soft);border-radius:6px;white-space:pre-wrap}
+/* Catalogues (cataloguepanel.js) */
+.cat-items{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.cat-item{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--faint);border-radius:10px}
+.cat-item.off{opacity:.6}
+.cat-pic{flex:0 0 48px;width:48px;height:48px;border-radius:8px;overflow:hidden;background:var(--faint)}
+.cat-pic > *{width:48px;height:48px;object-fit:cover;display:block}
+.cat-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cat-txt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-txt small{color:var(--muted);font-size:.72rem}
+.cat-item .row-tools{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.cat-item .row-tools .btn{padding:2px 8px;min-height:0}
+.cat-edit{padding:10px;border:1px dashed var(--accent);border-radius:10px;display:flex;flex-direction:column;gap:10px}
+.cat-pick{margin-top:10px;padding:10px;border:1px solid var(--faint);border-radius:10px;display:flex;flex-direction:column;gap:8px}
+.cat-pick .cat-checks{max-height:320px;overflow:auto}
+@media (max-width:640px){.cat-item{flex-wrap:wrap}.cat-item .row-tools{width:100%;justify-content:flex-start}}

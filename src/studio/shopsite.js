@@ -9,7 +9,7 @@
    Model: shop.js. Studio: shoppanel.js (products), wishpanel.js (wish lists). Styles: shop.css. */
 import './shop.css';
 import { gsap } from 'gsap';
-import { $, $$, h, esc, richText, LANG, reduce, mediaBox, mediaItem, mediaNode, eyebrowEl, emphasize, renderProse, plain, ARROW_SVG } from './core';
+import { $, $$, h, esc, richText, LANG, reduce, mediaBox, mediaItem, mediaNode, eyebrowEl, emphasize, renderProse, plain, ARROW_SVG, runAction } from './core';
 import { Store, wishGet, wishSave, wishSend } from './store';
 import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, photoBackdrop, MAX_QTY } from './shop';
 import { youtubeId, embedUrl, thumbUrl } from './video';
@@ -24,14 +24,16 @@ const T = (en, ar) => ({ en, ar });
 const W = {
   products: T('products', 'منتجات'), all: T('All', 'الكل'), type: T('Type', 'النوع'), price: T('Price', 'السعر'), anyPrice: T('Any price', 'أي سعر'), onRequest: T('Price on request', 'السعر عند الطلب'),
   search: T('Search products', 'ابحث في المنتجات'), none: T('No products match. Try another filter.', 'لا توجد منتجات مطابقة. جرّب خياراً آخر.'), clear: T('Clear filters', 'مسح الخيارات'),
-  details: T('Details', 'التفاصيل'), moreInfo: T('More information', 'مزيد من المعلومات'), add: T('Add to wish list', 'أضف إلى قائمة الرغبات'), added: T('Added', 'أُضيف'), update: T('Update quantity', 'تحديث الكمية'), inList: T('In your wish list', 'في قائمة رغباتك'),
+  details: T('Details', 'التفاصيل'), service: T('See the service', 'تعرّف على الخدمة'), moreInfo: T('More information', 'مزيد من المعلومات'), add: T('Add to wish list', 'أضف إلى قائمة الرغبات'), added: T('Added', 'أُضيف'), update: T('Update quantity', 'تحديث الكمية'), inList: T('In your wish list', 'في قائمة رغباتك'),
   qty: T('Quantity', 'الكمية'), less: T('Less', 'أقل'), more: T('More', 'أكثر'), moq: T('Minimum order', 'الحد الأدنى للطلب'), code: T('Code', 'الرمز'),
   from: T('From', 'من'), upTo: T('Up to', 'حتى'), under: T('Under', 'أقل من'), soon: T('Products are on the way.', 'المنتجات قريباً.'),
   empty: T('Your wish list is empty. Add products from the shop.', 'قائمة رغباتك فارغة. أضف منتجات من المتجر.'), remove: T('Remove', 'إزالة'),
   note: T('Anything we should know? (optional)', 'هل هناك ما يجب أن نعرفه؟ (اختياري)'), name: T('Your name', 'الاسم'), email: T('Email', 'البريد الإلكتروني'), phone: T('Phone', 'الهاتف'), company: T('Company', 'الشركة'),
   send: T('Send wish list', 'إرسال القائمة'), sending: T('Sending…', 'جارٍ الإرسال…'), close: T('Close', 'إغلاق'), open: T('Open wish list', 'افتح قائمة الرغبات'),
+  missingName: T('Please add your name.', 'يرجى إدخال الاسم.'),
   missing: T('Please add your name and an email or phone number.', 'يرجى إدخال الاسم وبريد إلكتروني أو رقم هاتف.'), badEmail: T('Please check the email address.', 'يرجى التحقق من البريد الإلكتروني.'),
   busy: T('Too many lists were sent just now. Please try again later.', 'أُرسلت قوائم كثيرة للتو. يرجى المحاولة لاحقاً.'), gone: T('These products are no longer available. Please choose again.', 'هذه المنتجات لم تعد متوفرة. يرجى الاختيار من جديد.'),
+  closedCat: T('This catalogue is closed now. Please contact us.', 'هذا الكتالوج مغلق الآن. يرجى التواصل معنا.'),
   unreachable: T('Couldn\'t send. Check your connection and try again.', 'تعذّر الإرسال. تحقّق من الاتصال وحاول مرة أخرى.'),
   asClient: T('Sending as', 'الإرسال باسم'), signIn: T('Already a client? Sign in', 'عميل لدينا؟ سجّل الدخول'), signInOnly: T('Sign in to send your wish list.', 'سجّل الدخول لإرسال قائمة رغباتك.'),
   saved: T('Saved to your account', 'محفوظة في حسابك'), earlier: T('Your earlier lists', 'قوائمك السابقة'), lines: T('products', 'منتجات'),
@@ -49,24 +51,34 @@ const X_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M1
 
 /* ================= THE WISH LIST (this browser, plus the database for signed-in clients) ================= */
 // one list per site: other sites share Dorma's address (…/site/<id>/), so their lists must not mix
-const KEY = 'dorma.wish' + (Store.siteId ? ':' + Store.siteId : '');
-const WL = { lines: [], note: '', sent: [], synced: false, timer: 0, listeners: new Set(), cfg: null };
+const SITE_KEY = 'dorma.wish' + (Store.siteId ? ':' + Store.siteId : '');
+let KEY = SITE_KEY;
+/* A catalogue presentation (#for/<code>, kind "catalogue") keeps its own selection, apart from the site's wish list,
+   and sends it with the presentation's code (wishlist_send checks the lines against the presentation's copy). */
+const WL = { lines: [], note: '', sent: [], synced: false, timer: 0, listeners: new Set(), cfg: null, scope: '' };
 function readLocal() { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && Array.isArray(v.lines) ? v : null; } catch { return null; } }
 function writeLocal() { try { localStorage.setItem(KEY, JSON.stringify({ lines: WL.lines, note: WL.note, at: Date.now() })); } catch { /* blocked: this visit only */ } }
+function loadLocal() { const v = readLocal(); WL.lines = v ? v.lines.filter((l) => l && typeof l.id === 'string').map((l) => ({ id: l.id, qty: +l.qty || 1 })) : []; WL.note = v ? String(v.note || '') : ''; }
+/** Switches between the site's wish list ('') and a catalogue presentation's selection (its code). */
+function useScope(slug) {
+  slug = slug || ''; if (WL.scope === slug) return;
+  WL.scope = slug; KEY = slug ? SITE_KEY + ':for:' + slug : SITE_KEY; WL.sent = []; WL.synced = !!slug; loadLocal();
+}
+const forCatalogue = (cfg) => !!(cfg && cfg.__proposal && cfg.__proposal.catalogue);
 /** The client sign-in kept by clientsite.js, or null. */
 function client() {
   try { const s = JSON.parse(localStorage.getItem('dorma.client') || 'null');
     if (!s || !/^[0-9a-f]{64}$/.test(String(s.token || '')) || (s.expires_at && Date.parse(s.expires_at) < Date.now())) return null; return s; } catch { return null; }
 }
-{ const v = readLocal(); if (v) { WL.lines = v.lines.filter((l) => l && typeof l.id === 'string').map((l) => ({ id: l.id, qty: +l.qty || 1 })); WL.note = String(v.note || ''); } }
+loadLocal();
 const changed = () => { writeLocal(); WL.listeners.forEach((f) => { try { f(); } catch { /* a closed drawer */ } }); };
 function syncSoon() {
-  const c = client(); if (!c || preview()) return;
+  const c = client(); if (!c || preview() || WL.scope) return;
   clearTimeout(WL.timer); WL.timer = setTimeout(() => { void wishSave(c.token, WL.lines, WL.note); }, 900);
 }
 /** First time a page with a shop opens for a signed-in client: their saved list joins this browser's one. */
 async function pullOnce(cfg) {
-  if (WL.synced) return; WL.synced = true;
+  if (WL.synced || WL.scope) return; WL.synced = true;
   const c = client(); if (!c) return;
   const r = await wishGet(c.token); if (!r || !r.ok) return;
   let lines = WL.lines;
@@ -122,6 +134,7 @@ function picture(cfg, p, ratio, res = 700) {
   box.style.aspectRatio = String(ratio); return box;
 }
 export function shopSection(cfg, sec) {
+  if (cfg.__proposal) useScope(forCatalogue(cfg) ? cfg.__proposal.slug : '');
   const list = shopProducts(cfg, sec, { preview: preview() });
   const s = withBackdrop(cfg, h('section', { class: 'sec shop-sec' })), wrap = h('div', { class: 'wrap' }); s.append(wrap);
   const head = h('div', { class: 'sh-head', 'data-rv': '' }), eb = eyebrowEl('', sec.eyebrow); if (eb) head.append(eb);
@@ -252,6 +265,9 @@ export function productDetail(cfg, sec) {
   if (sec.wish !== false && wishOn(cfg)) {
     info.append(addRow(cfg, p, { big: true }), h('button', { type: 'button', class: 'arrow-link pd-openwish', html: esc(wl(cfg, 'openLabel', W.open)) + ARROW_SVG, onclick: () => { S.closeModal && S.closeModal(); setTimeout(() => openDrawer(cfg), reduce ? 0 : 450); } }));
   }
+  // a product made from a service: a button to its page (inside a presentation, it opens on the full website)
+  if (p.page && (cfg.__proposal || (cfg.pages || []).some((x) => x && x.id === p.page))) info.append(h('button', { type: 'button', class: 'arrow-link pd-service', html: esc(w(W.service)) + ARROW_SVG,
+    onclick: () => { const go = () => runAction(cfg, { type: 'page', target: p.page }); if (cfg.__proposal) go(); else { S.closeModal && S.closeModal(); setTimeout(go, reduce ? 0 : 450); } } }));
   const link = productLink(p);
   if (link) info.append(h('a', { class: 'arrow-link pd-more', href: link, target: '_blank', rel: 'noopener', html: esc(w(p.linkLabel) || w(W.moreInfo)) + ARROW_SVG }));
   if (plain(p.body)) info.append(renderProse(cfg, plain(p.body)));
@@ -264,7 +280,8 @@ const D = { btn: null, panel: null, cfg: null };
 export function wishMount(cfg, page) {
   D.cfg = cfg;
   const hasShop = !!(page && (page.sections || []).some((s) => s && s.type === 'shop' && !s.hidden && s.wish !== false));
-  if (!wishOn(cfg) || cfg.__proposal) { if (D.btn) D.btn.hidden = true; return; }
+  if (!wishOn(cfg) || (cfg.__proposal && !forCatalogue(cfg))) { if (D.btn) D.btn.hidden = true; return; }
+  useScope(forCatalogue(cfg) ? cfg.__proposal.slug : '');
   WL.lines = wishClean(cfg, WL.lines, { preview: preview() });
   if (!D.btn) {
     D.btn = h('button', { type: 'button', class: 'wish-fab', 'aria-haspopup': 'dialog', onclick: () => openDrawer(D.cfg) }, h('span', { class: 'wf-ic', html: HEART }), h('span', { class: 'wf-label' }), h('b', { class: 'wf-n' }));
@@ -332,16 +349,17 @@ export function closeDrawer(instant) {
 }
 
 function sendForm(cfg, wish, t0, redraw) {
-  const c = client(), guestsOk = wish.guests !== false;
+  const cat = forCatalogue(cfg) ? cfg.__proposal : null; // a catalogue presentation: the client is known, a name is enough
+  const c = client(), guestsOk = cat ? cat.catalogue.guests !== false : wish.guests !== false;
   const form = h('form', { class: 'wp-form', novalidate: true });
   const note = h('textarea', { name: 'note', rows: '3', maxlength: '2000', placeholder: w(W.note), 'aria-label': w(W.note) }); note.value = WL.note;
   note.addEventListener('input', () => { WL.note = note.value; writeLocal(); syncSoon(); });
   form.append(note);
   const field = (k, label, type = 'text', ac = '') => h('label', { class: 'wp-f' }, h('span', { class: 'mono', text: label + (k === 'name' ? ' *' : '') }), h('input', { name: k, type, maxlength: k === 'phone' ? '60' : '200', autocomplete: ac || null }));
   if (c) form.append(h('p', { class: 'wp-as mono', text: w(W.asClient) + ': ' + (LANG.cur === 'ar' && c.name_ar ? c.name_ar : c.name || '') }));
-  else if (guestsOk) form.append(h('div', { class: 'wp-fields' }, field('name', w(W.name), 'text', 'name'), field('email', w(W.email), 'email', 'email'), field('phone', w(W.phone), 'tel', 'tel'), field('company', w(W.company), 'text', 'organization')),
+  else if (guestsOk) form.append(h('div', { class: 'wp-fields' }, field('name', w(W.name), 'text', 'name'), field('email', w(W.email), 'email', 'email'), field('phone', w(W.phone), 'tel', 'tel'), cat ? null : field('company', w(W.company), 'text', 'organization')),
     h('label', { class: 'qf-trap', 'aria-hidden': 'true' }, 'Website', h('input', { name: 'website', type: 'text', tabindex: '-1', autocomplete: 'off' })));
-  if (!c) form.append(h('a', { class: 'arrow-link wp-signin', href: '#client', html: esc(w(guestsOk ? W.signIn : W.signInOnly)) + ARROW_SVG, onclick: () => closeDrawer(true) }));
+  if (!c && !cat) form.append(h('a', { class: 'arrow-link wp-signin', href: '#client', html: esc(w(guestsOk ? W.signIn : W.signInOnly)) + ARROW_SVG, onclick: () => closeDrawer(true) }));
   const status = h('p', { class: 'wp-status', role: 'status', 'aria-live': 'polite' });
   const send = h('button', { type: 'submit', class: 'more wp-send', html: esc(wl(cfg, 'sendLabel', W.send)) + ARROW_SVG });
   if (c || guestsOk) form.append(h('div', { class: 'wp-go' }, send, status));
@@ -351,13 +369,13 @@ function sendForm(cfg, wish, t0, redraw) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); if (busy) return;
     if (!c) {
-      if (!v('name') || (!v('email') && !v('phone'))) { status.textContent = w(W.missing); return; }
+      if (!v('name') || (!cat && !v('email') && !v('phone'))) { status.textContent = w(cat ? W.missingName : W.missing); return; }
       if (v('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) { status.textContent = w(W.badEmail); return; }
     }
     busy = true; send.disabled = true; status.textContent = w(W.sending);
     const lines = WL.lines.map((l) => ({ id: l.id, qty: l.qty }));
     const r = await wishSend({ token: c ? c.token : '', items: lines, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), note: v('note'),
-      lang: cfg.__lang || LANG.cur, page: location.hash.slice(1), website: v('website'), elapsed: Date.now() - t0 },
+      lang: cfg.__lang || LANG.cur, page: location.hash.slice(1), website: v('website'), elapsed: Date.now() - t0, ...(cat ? { for: cat.slug } : {}) },
     WL.lines.map((l) => { const p = productById(cfg, l.id) || {}; return { id: l.id, qty: l.qty, title: p.title, type: p.type, moq: minQty(p), unit: p.unit, priceFrom: p.priceFrom, priceTo: p.priceTo }; }));
     busy = false; send.disabled = false;
     if (r && r.ok) {
@@ -367,7 +385,7 @@ function sendForm(cfg, wish, t0, redraw) {
       return;
     }
     const code = r && r.code;
-    status.textContent = w(code === 'missing' ? W.missing : code === 'email' ? W.badEmail : code === 'busy' ? W.busy : code === 'empty' ? (preview() ? W.previewSend : W.gone) : W.unreachable);
+    status.textContent = w(code === 'missing' ? W.missing : code === 'email' ? W.badEmail : code === 'busy' ? W.busy : code === 'empty' ? (preview() ? W.previewSend : W.gone) : code === 'off' ? W.closedCat : W.unreachable);
   });
   return form;
 }

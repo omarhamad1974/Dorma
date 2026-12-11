@@ -23,7 +23,7 @@ export const LAYOUTS = [
   ['compact', 'Compact catalogue (rows, like a price list)'], ['strip', 'Featured strip (one row, slides on phones)']
 ];
 export const FILTER_PLACES = [['top', 'Above the products'], ['side', 'On the side (left, right in Arabic)'], ['none', 'No filters']];
-export const SOURCES = [['all', 'Every product'], ['types', 'Only some categories'], ['pick', 'Products I pick']];
+export const SOURCES = [['all', 'Every product'], ['types', 'Only some categories'], ['pick', 'Products I pick'], ['catalogue', 'One of my catalogues']];
 export const SORTS = [['manual', 'As ordered in Pages and content → Products'], ['name', 'By name'], ['low', 'Price, lowest first'], ['high', 'Price, highest first']];
 export const PRICE_MODES = [['', 'Site setting (Pages and content → Products)'], ['show', 'Show prices'], ['hide', 'Hide prices']];
 
@@ -47,12 +47,12 @@ export function photoBackdrop(cfg) {
 }
 export const PRODUCT_BLANK = () => ({
   id: rid('p'), title: T2('New product', 'منتج جديد'), text: '', body: '', type: '', priceFrom: '', priceTo: '', priceNote: '', unit: '', moq: '',
-  hidePrice: false, media: [], videos: [], sku: '', link: '', linkLabel: '', hidden: false, sample: false
+  hidePrice: false, media: [], videos: [], sku: '', link: '', linkLabel: '', hidden: false, sample: false, page: '', catOnly: false
 });
 /** The section's own defaults (data.js SECTION_BLANK.shop). */
 export const SHOP_SECTION_BLANK = () => ({
   eyebrow: '', title: T2('Products', 'المنتجات'), text: '', source: 'all', types: [], picks: [], layout: 'grid', filters: 'top', search: true,
-  cols: 3, ratio: '1/1', prices: '', showType: true, showMoq: true, showText: true, sort: 'manual', limit: 0, wish: true
+  cols: 3, ratio: '1/1', prices: '', showType: true, showMoq: true, showText: true, sort: 'manual', limit: 0, wish: true, catalogue: ''
 });
 
 /** Fills gaps in older saves: the shop settings and every product's fields. Changes cfg in place. */
@@ -63,6 +63,8 @@ export function normalizeShop(cfg) {
   cfg.shop.bands = (Array.isArray(cfg.shop.bands) ? cfg.shop.bands : []).filter(isObj);
   cfg.products = (Array.isArray(cfg.products) ? cfg.products : []).filter((p) => isObj(p) && typeof p.id === 'string')
     .map((p) => ({ ...PRODUCT_BLANK(), ...p, media: Array.isArray(p.media) ? p.media.filter(Boolean) : [], videos: Array.isArray(p.videos) ? p.videos.filter(Boolean) : [] }));
+  cfg.shop.selection = { ...SELECTION_WORDS(), ...(isObj(cfg.shop.selection) ? cfg.shop.selection : {}) };
+  cfg.catalogues = (Array.isArray(cfg.catalogues) ? cfg.catalogues : []).filter((c) => isObj(c) && typeof c.id === 'string').map(normalizeCatalogue);
   return cfg;
 }
 
@@ -172,11 +174,13 @@ export function bandLabel(b, cur, ui = (s) => s) {
 export function shopProducts(cfg, sec, { preview = false } = {}) {
   const all = (cfg.products || []).filter((p) => p && !p.hidden && (preview || !p.sample));
   let list;
-  if (sec.source === 'pick') { const by = new Map(all.map((p) => [p.id, p])); list = (sec.picks || []).map((id) => by.get(id)).filter(Boolean); }
+  const by = () => new Map(all.map((p) => [p.id, p]));
+  if (sec.source === 'pick') { const m = by(); list = (sec.picks || []).map((id) => m.get(id)).filter(Boolean); }
+  else if (sec.source === 'catalogue') { const m = by(), c = catalogueById(cfg, sec.catalogue); list = c ? c.items.map((id) => m.get(id)).filter(Boolean) : []; }
   else if (sec.source === 'types' && (sec.types || []).length) { // a main category also takes its sub-categories' products
     const parentOf = (id) => { const c = (cfg.categories || []).find((x) => x && x.id === id); return c && c.parent || ''; };
-    list = all.filter((p) => sec.types.includes(p.type) || (p.type && sec.types.includes(parentOf(p.type)))); }
-  else list = all.slice();
+    list = all.filter((p) => !p.catOnly && (sec.types.includes(p.type) || (p.type && sec.types.includes(parentOf(p.type))))); }
+  else list = all.filter((p) => !p.catOnly); // "only in catalogues" products show where they are picked or in a catalogue
   const low = (p) => { const r = priceRange(p); return r ? (r.lo != null ? r.lo : r.hi) : null; };
   if (sec.sort === 'name') list.sort((a, b) => P(a.title).localeCompare(P(b.title)));
   else if (sec.sort === 'low' || sec.sort === 'high') {
@@ -275,3 +279,102 @@ export function wishCsv(rows, { name = (r) => r.name || '' } = {}) {
 
 /** A product's "More information" address: https only, or "". */
 export const productLink = (p) => { const u = String((p && p.link) || '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; };
+
+
+/* ================= CATALOGUES =================
+   A catalogue is a named, ordered choice of products made for a purpose or a client: cfg.catalogues = [{ id:"cat-xxxxxx",
+   name (studio only), title, intro, items:[product ids], look:{ layout, cols, ratio, filters, search } }]. Products keep one
+   price range everywhere (Omar 2026-12-11): a catalogue never has prices of its own. A service joins a catalogue as a
+   product made from its page (productFromPage) that keeps the page's id in product.page; "catOnly" products show only
+   in catalogues and in sections that pick them, never in "Every product" or category sections.
+   A catalogue goes on a page as a Shop section ("One of my catalogues"), or to a client as a Presentation of kind
+   "catalogue": the presentation keeps a copy of the products (catalogueSnapshot), so it works before Publish and the
+   client sees what was sent. The client's picks come back as a wish list marked with the presentation, the catalogue
+   and the team member it goes to (0022_catalogues.sql checks the lines against that copy). */
+export const CATALOGUE_LOOK = () => ({ layout: 'grid', cols: 3, ratio: '1/1', filters: 'top', search: true });
+export const CATALOGUE_BLANK = () => ({ id: rid('cat'), name: '', title: T2('', ''), intro: T2('', ''), items: [], look: CATALOGUE_LOOK() });
+/** Words around a client's selection in a catalogue presentation (Content → Catalogues → Words for clients). */
+export const SELECTION_WORDS = () => ({
+  title: T2('My selection', 'اختياراتي'),
+  intro: T2('Tick the products you like, set quantities and send your selection. We reply with prices and availability.', 'اختر المنتجات التي تعجبك وحدّد الكميات وأرسل اختياراتك. سنرد عليك بالأسعار والتوفر.'),
+  addLabel: T2('Add to my selection', 'أضف إلى اختياراتي'), openLabel: T2('Open my selection', 'افتح اختياراتي'), sendLabel: T2('Send my selection', 'أرسل اختياراتي'),
+  emptyText: T2('Nothing chosen yet. Add products from the catalogue.', 'لم تختر شيئاً بعد. أضف منتجات من الكتالوج.'),
+  thanks: T2('Thank you. Your selection has reached us and we\'ll get back to you soon.', 'شكراً لك. وصلتنا اختياراتك وسنعود إليك قريباً.')
+});
+const txOf = (v) => (isObj(v) ? { en: String(v.en ?? ''), ar: String(v.ar ?? '') } : T2(typeof v === 'string' ? v : '', ''));
+export function normalizeCatalogue(c) {
+  const src = isObj(c) ? c : {}, lk = isObj(src.look) ? src.look : {}, d = CATALOGUE_LOOK();
+  return { id: typeof src.id === 'string' && src.id ? src.id : rid('cat'), name: typeof src.name === 'string' ? src.name : '', title: txOf(src.title), intro: txOf(src.intro),
+    items: [...new Set((Array.isArray(src.items) ? src.items : []).filter((x) => typeof x === 'string' && x))],
+    look: { layout: LAYOUTS.some((l) => l[0] === lk.layout) ? lk.layout : d.layout, cols: Math.max(2, Math.min(5, Math.round(+lk.cols) || d.cols)),
+      ratio: ['1/1', '4/3', '3/4', '16/9'].includes(lk.ratio) ? lk.ratio : d.ratio, filters: FILTER_PLACES.some((f) => f[0] === lk.filters) ? lk.filters : d.filters, search: lk.search !== false } };
+}
+export const catalogueById = (cfg, id) => (id && (cfg.catalogues || []).find((c) => c && c.id === id)) || null;
+/** The catalogue's name in the studio: its own name, else its title, else "Untitled catalogue". */
+export const catalogueName = (c) => (c && (String(c.name || '').trim() || P(c.title).trim())) || 'Untitled catalogue';
+/** The catalogue's products in its order (hidden and missing ones left out; samples only when asked). */
+export function catalogueProducts(cfg, cat, { samples = false } = {}) {
+  const by = new Map((cfg.products || []).filter((p) => p && !p.hidden && (samples || !p.sample)).map((p) => [p.id, p]));
+  return ((cat && cat.items) || []).map((id) => by.get(id)).filter(Boolean);
+}
+/** A Shop section showing this catalogue with its own look (for pages and for presentations). */
+export function catalogueSection(cat, extra = {}) {
+  const c = normalizeCatalogue(cat);
+  return { ...SHOP_SECTION_BLANK(), id: rid('s'), type: 'shop', title: c.title, text: c.intro, source: 'catalogue', catalogue: c.id,
+    layout: c.look.layout, cols: c.look.cols, ratio: c.look.ratio, filters: c.look.filters, search: c.look.search, ...extra };
+}
+
+/* ---------- a service as a product ---------- */
+const heroOf = (page) => ((page && page.sections) || []).find((s) => s && !s.hidden && (s.type === 'hero' || s.type === 'heroCarousel'));
+/** Library ids of the pictures and videos a page shows (hero first, then items and section media), at most `max`. */
+export function pagePictures(page, max = 8) {
+  const out = [], add = (id) => { if (typeof id === 'string' && id && !out.includes(id) && out.length < max) out.push(id); };
+  const hs = heroOf(page);
+  if (hs) { add(hs.media); (hs.slides || []).forEach((sl) => sl && add(sl.media)); }
+  ((page && page.sections) || []).forEach((s) => { if (!s || s.hidden) return; add(s.media); (Array.isArray(s.items) ? s.items : []).forEach((it) => it && add(it.media)); (Array.isArray(s.slides) ? s.slides : []).forEach((sl) => sl && add(sl.media)); });
+  return out;
+}
+/** The page's short description: its hero's text, else the first section text. */
+export function pageLine(page) {
+  const hs = heroOf(page);
+  if (hs && hs.type === 'hero' && hs.lede) return hs.lede;
+  if (hs && hs.type === 'heroCarousel' && hs.slides && hs.slides[0] && hs.slides[0].text) return hs.slides[0].text;
+  const s = ((page && page.sections) || []).find((x) => x && !x.hidden && x.text && P(x.text));
+  return s ? s.text : '';
+}
+/** The product already made from this page, if any. */
+export const productOfPage = (cfg, pageId) => (pageId && (cfg.products || []).find((p) => p && p.page === pageId)) || null;
+/** A new product from a service page: its name, short line, pictures and a link back to the page. No price: the editor adds one. */
+export function productFromPage(page, { onlyInCatalogues = true } = {}) {
+  const line = pageLine(page);
+  return { ...PRODUCT_BLANK(), title: txOf(page && page.title), text: isObj(line) ? txOf(line) : T2(String(line || ''), ''), media: pagePictures(page), page: (page && page.id) || '', catOnly: onlyInCatalogues };
+}
+
+/* ---------- the copy a catalogue presentation keeps ---------- */
+const SNAP_KEYS = ['id', 'title', 'text', 'body', 'type', 'priceFrom', 'priceTo', 'priceNote', 'unit', 'moq', 'hidePrice', 'media', 'videos', 'sku', 'link', 'linkLabel', 'page'];
+/** What a client gets: the catalogue's words and look, copies of its products (no samples, no hidden ones) and of the
+    categories they are in, and the currency. `at` = when it was taken. */
+export function catalogueSnapshot(cfg, cat, at = new Date().toISOString()) {
+  const c = normalizeCatalogue(cat), prods = catalogueProducts(cfg, c);
+  const products = prods.map((p) => JSON.parse(JSON.stringify(Object.fromEntries(SNAP_KEYS.filter((k) => p[k] != null).map((k) => [k, p[k]])))));
+  const want = new Set(prods.map((p) => p.type).filter(Boolean));
+  (cfg.categories || []).forEach((x) => { if (x && want.has(x.id) && x.parent) want.add(x.parent); });
+  const cats = (cfg.categories || []).filter((x) => x && want.has(x.id)).map((x) => ({ id: x.id, label: x.label, ...(x.parent ? { parent: x.parent } : {}) }));
+  return { at, id: c.id, title: c.title, intro: c.intro, look: c.look, products, cats, currency: String((cfg.shop && cfg.shop.currency) || '') };
+}
+/** Library ids a snapshot's products use (for the presentation's own copies of library items). */
+export const snapshotMedia = (snap) => [...new Set(((snap && snap.products) || []).flatMap((p) => (Array.isArray(p.media) ? p.media : [])).filter((x) => typeof x === 'string' && x))];
+/** Whether the catalogue changed since this copy was taken (products, prices, words or look). */
+export function snapshotStale(cfg, cat, snap) {
+  if (!snap || !cat) return !!cat;
+  const now = catalogueSnapshot(cfg, cat, snap.at);
+  return JSON.stringify({ ...now, at: '' }) !== JSON.stringify({ ...snap, at: '' });
+}
+/** Where a catalogue shows: page, pop-up and block Shop sections that use it ({ where, kind, id }). */
+export function cataloguePlaces(cfg, catId) {
+  const out = [], look = (list, kind, id, name) => (list || []).forEach((s) => { if (s && s.type === 'shop' && s.source === 'catalogue' && s.catalogue === catId) out.push({ kind, id, where: name, hidden: !!s.hidden }); });
+  (cfg.pages || []).forEach((p) => p && look(p.sections, 'page', p.id, P(p.title) || p.id));
+  (cfg.modals || []).forEach((m) => m && look(m.sections, 'modal', m.id, m.name || P(m.title) || m.id));
+  (cfg.blocks || []).forEach((b) => b && b.section && look([b.section], 'block', b.id, P(b.name) || b.id));
+  return out;
+}

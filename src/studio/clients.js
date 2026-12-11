@@ -4,7 +4,7 @@
 
 export const CLIENT_KINDS = [['client', 'Client'], ['lead', 'Lead']];
 export const CLIENT_STATUSES = [['active', 'Active'], ['talking', 'In talks'], ['paused', 'Paused'], ['past', 'Past']];
-export const PRESENTATION_KINDS = [['proposal', 'Proposal (with services, may have prices)'], ['offer', 'Offer (a specific offer)'], ['showcase', 'Showcase (work to show)'], ['other', 'Other']];
+export const PRESENTATION_KINDS = [['proposal', 'Proposal (with services, may have prices)'], ['offer', 'Offer (a specific offer)'], ['catalogue', 'Catalogue (the client picks products and sends them back)'], ['showcase', 'Showcase (work to show)'], ['other', 'Other']];
 export const CONTACT_FIELDS = [['person', 'Contact person'], ['role', 'Their job title'], ['email', 'Email'], ['phone', 'Phone'], ['whatsapp', 'WhatsApp'], ['website', 'Website'], ['address', 'Address']];
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
