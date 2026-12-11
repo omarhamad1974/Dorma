@@ -96,7 +96,7 @@ const STARTER = {
     /* Type: sizes are multipliers of the built-in sizes (1 = as designed). Empty fonts follow Headings / Body above. */
     type: { titleSize: 1, titleFont: "", titleWeight: "", headingSize: 1, headingFont: "", headingWeight: 500, subFont: "", subSize: 1, bodySize: 1, labelFont: "", labelSize: 1, arabic: "IBM Plex Sans Arabic", hand: "Caveat", handAr: "Aref Ruqaa" },
     /* Every section unless a section is set to Custom (Pages → section → Look). */
-    sections: { pad: 1, width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 },
+    sections: { pad: 1, padPhone: "", padTop: "", padBottom: "", width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 },
       /* Section edge shapes (edges.js): the top and bottom edge of every section; each section can use its own. */
       edgeTop: "none", edgeBottom: "none", edgeSize: 70, edgeFlip: false, edgePhone: 0.6, edgeStripes: ["#00aeef","#ec008c","#ffd400"],
       /* Moving shapes (MorphSVG) and a line that draws itself as you scroll (DrawSVG) behind every section that has none of its own (shapesite.js) */
@@ -239,6 +239,10 @@ const OPT = {
   flowDisplays: [["row","Row: each item runs its own action"],["reveal","Reveal: each item reveals its part of the section"],["tabs","Tabs: items switch the visible panel"]],
   bgfx: [["none","None"],["contours","Contour lines (drawn, drifting)"],["orbits","Orbits (rings and a travelling dot)"],["grid","Spotlight grid (masked, follows the pointer)"],["goo","Liquid colour (CMYK blobs)"],["stripes","CMYK stripes (masked reveal on scroll)"],["waves","Waves (layered lines)"],["reveal","Circle mask reveal on scroll"],["type","Outline word (drawn behind the section)"]],
   pads: [[.5,"Tight"],[.75,"Compact"],[1,"Normal"],[1.3,"Roomy"],[1.6,"Airy"]],
+  /* Spacing on phones (spacing.js): the built-in phone spacing is 64 px above and below; these multiply it */
+  padsPhone: [[0,"None"],[.25,"Very tight (16 px)"],[.5,"Tight (32 px)"],[.75,"Compact (48 px)"],[1,"Normal (64 px)"],[1.3,"Roomy (83 px)"]],
+  /* Space above / below one section: a share of its spacing */
+  padSides: [[0,"None"],[.25,"A quarter"],[.5,"Half"],[.75,"Three quarters"],[1.5,"One and a half"],[2,"Double"]],
   monos: ["JetBrains Mono","IBM Plex Mono"],
   ease: [["expo","Expo (sharp, cinematic)"],["power3","Power (smooth)"],["sine","Sine (gentle)"],["back","Back (overshoot)"],["elastic","Elastic (springy)"]],
   transition: [["wipe","Light wipe"],["fade","Crossfade"],["slide","Slide"],["zoom","Zoom through"]],

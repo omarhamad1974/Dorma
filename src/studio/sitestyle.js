@@ -46,6 +46,9 @@ const SECTION_STYLE = [
   ['style.titleFont', 'theme.type.headingFont', 'Title font', 'text'],
   ['style.titleWeight', 'theme.type.headingWeight', 'Title weight', 'opt', 'weights'],
   ['style.pad', 'theme.sections.pad', 'Spacing above and below', 'opt', 'pads'],
+  ['style.padPhone', 'theme.sections.padPhone', 'Spacing on phones', 'opt', 'padsPhone'],
+  ['style.padTop', 'theme.sections.padTop', 'Space above', 'opt', 'padSides'],
+  ['style.padBottom', 'theme.sections.padBottom', 'Space below', 'opt', 'padSides'],
   ['style.width', 'theme.sections.width', 'Content width (px)', 'num'],
 ];
 const CAROUSEL_LOOK = [

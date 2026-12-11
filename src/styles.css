@@ -958,7 +958,9 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .sub-c .eyebrow:not(.hc *):not(.hs *),.sub-c .eyebrow:not(.hc *):not(.hs *) .txt{color:var(--sub-c)}
 .tx-c :is(.lede,.prose,.prose strong,.prose h2,.prose h3,.detail p,.dv-t small,.card p,.acc-panel p,.fb-txt p,.ft-item p,.qt blockquote,.about p,.cta p):not(.hc *):not(.hs *){color:var(--text-c)}
 .wrap{max-width:var(--wrap-w,1320px)}
-.sec{padding-block:calc(clamp(64px,10vw,140px) * var(--sec-pad,1));background:var(--sec-bg,transparent)}
+/* Section spacing (spacing.js): --sec-pad on every screen, --sec-pad-ph on phones, --sec-top/--sec-bot = share above/below */
+.sec{--sp:var(--sec-pad,1);--sp-base:clamp(64px,10vw,140px);padding-block:calc(var(--sp-base) * var(--sp) * var(--sec-top,1)) calc(var(--sp-base) * var(--sp) * var(--sec-bot,1));background:var(--sec-bg,transparent)}
+@media (max-width:700px){.sec{--sp:var(--sec-pad-ph,var(--sec-pad,1))}}
 .panel{width:min(var(--md-w,980px),100%)}
 .panel.t2{width:min(calc(var(--md-w,980px) + 140px),100%)}
 .panel.t5{width:min(calc(var(--md-w,980px) + 60px),100%)}
@@ -1787,7 +1789,7 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 .photo-ph.fit-contain>:is(img,video){object-fit:contain}
 .photo-word{width:100%;line-height:.86;text-align:center}
 .photo-word span{display:inline-block;font-family:var(--display);font-weight:800;font-size:clamp(4rem,19vw,20rem);letter-spacing:-.05em;background-size:cover;background-position:center;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px var(--accent-line);filter:var(--ph-filter,none)}
-.photo-full{padding-block:calc(clamp(32px,5vw,70px) * var(--sec-pad,1))}
+.sec.photo-full{--sp-base:clamp(32px,5vw,70px)}
 @media (prefers-reduced-motion:reduce){
   .fx-wait,.hi-ic{transition:none!important;opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}
   .fx-b,.hi-ic,.hst-shimmer,.tw-caret,.cta-b.cta-ring,.fx-loop-shine .lb-shine::after{animation:none!important}

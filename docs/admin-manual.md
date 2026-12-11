@@ -548,6 +548,9 @@ Every global look setting lives in exactly one tab, one topic per tab. Under a s
 - **Buttons and flows**: button glow and the flow button colours.
 - **Pictures**: image filter, carousel filter, captions, masks, reveals and hover, and the pictures on linked items.
 - **Spacing and layout**: section spacing, width, background, corner radius, the background effect, section edge shapes, and the size and panel of pop-ups (modals).
+  - **Section spacing**: *Spacing above and below* sets the gap around every section on all screens. *Spacing on phones* sets it for phones only (None, Very tight 16 px, Tight 32 px, Compact 48 px, Normal 64 px, Roomy); leave it on *Same as above* to follow the first setting. In the Advanced box, *Space above sections* and *Space below sections* keep only a share of the spacing on one side (None, a quarter, half and so on).
+  - Two sections that meet add their spaces together (the bottom of one plus the top of the next), so a phone with Normal spacing shows about 128 px of empty background between them.
+  - **One section only**: open the section → **More options** → **Look** → **Custom**. It has the same *Spacing above and below* and *Spacing on phones*, plus *Space above this section* and *Space below this section* (for example None below a video so the next section sits right under it).
 - **Header and menu**: header colours (also over carousel slides), header links and the full-screen menu.
 - **Motion**: every animation in one place: overall speed and easing, titles arriving, sections as you scroll (entrance, exit and the words inside), cards and rows under the pointer, flows, carousels and slides (transition, seconds per slide, slow zoom, timing) and pop-ups opening and closing.
 - **Logo**, **Brand and languages** and **Phone bottom menu** are as before.
