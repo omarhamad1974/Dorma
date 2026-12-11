@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalize } from '../src/studio/data';
-import { VT_TEMPLATES, vtServices, generalDefault, scopeIds, buildSlides, normalizeProject, newProject, applyVtTemplate, fillSlides, setAllSeconds, setTransition, videoForSize, normalizeVt, projectName } from '../src/studio/videotemplates';
+import { SUB_SAMPLE, isSampleSub, slideCat, swapSlide, keepPick, fitTotal, setTotal, seeded, VT_TEMPLATES, vtServices, generalDefault, scopeIds, buildSlides, normalizeProject, newProject, applyVtTemplate, fillSlides, setAllSeconds, setTransition, videoForSize, normalizeVt, projectName } from '../src/studio/videotemplates';
 import { VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, PIC_MOTIONS, TEXT_ANIMS, STYLES, normalizeVideo, normalizeMaker, videoTimeline } from '../src/studio/maker';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -114,5 +114,60 @@ describe('video templates', () => {
     expect(projectName(cfg, p)).toBe('Services showcase · All services');
     expect(projectName(cfg, normalizeProject({ scope: 'several', several: ['print', 'brand'] }))).toBe('Services showcase · Print +1');
     expect(normalizeMaker({ vt: S }).vt).toBe(S);
+  });
+  it('puts a subtitle on every slide by default: the page text, else a sample line to change in both languages', () => {
+    const cfg = site(), p = newProject(cfg);
+    expect(p.showText).toBe(true);
+    expect(p.video.slides.every((s: Any) => s.text.en === SUB_SAMPLE.en && s.text.ar === SUB_SAMPLE.ar)).toBe(true);
+    expect(isSampleSub(p.video.slides[0], 'en')).toBe(true);
+    p.video.slides[0].text.en = 'Mine'; expect(isSampleSub(p.video.slides[0], 'en')).toBe(false);
+    expect(/\d/.test(SUB_SAMPLE.en + SUB_SAMPLE.ar)).toBe(false);
+    expect(normalizeProject({ showText: false }).showText).toBe(false);     // saved choice stays
+  });
+  it('a total length is shared between the slides after the opening and closing, inside the limits', () => {
+    const cfg = site(), p = newProject(cfg);                                  // 3 slides
+    const ends = p.video.intro.seconds + p.video.outro.seconds;
+    const f = setTotal(p, 30);
+    expect(p.timeBy).toBe('total');
+    expect(f.per).toBeCloseTo((30 - ends) / 3, 1); expect(f.exact).toBe(true);
+    expect(Math.abs(videoTimeline(normalizeVideo(p.video)).total - 30)).toBeLessThan(.6);
+    p.video.slides[0].seconds = 10; const g = fitTotal(p);                      // a slide with its own seconds keeps them
+    expect(g.per).toBeCloseTo((30 - ends - 10) / 2, 1);
+    const tooShort = setTotal(p, 5);
+    expect(tooShort.exact).toBe(false); expect(tooShort.per).toBe(1.5);
+    p.perService = 2; setTotal(p, 40); fillSlides(cfg, p);                      // more slides: shared again
+    expect(p.video.perSlide).toBeCloseTo((40 - ends) / 6, 1);
+    expect(normalizeProject({ timeBy: 'x', total: 999 })).toMatchObject({ timeBy: 'slide', total: 180 });
+  });
+  it('swaps one slide for another random picture from its own category, not one on other slides', () => {
+    const cfg = site(), p = normalizeProject({ scope: 'one', one: 'brand', oneCount: 2 }); fillSlides(cfg, p);
+    expect(slideCat(p.video.slides[0])).toBe('brand');
+    const before = p.video.slides.map((s: Any) => s.image);
+    expect(swapSlide(cfg, p, 0, { rnd: () => 0 })).toBe(true);
+    const now = p.video.slides[0].image;
+    expect(now).not.toBe(before[0]); expect(now).not.toBe(before[1]); expect(now.startsWith('b')).toBe(true);
+    expect(p.kept[p.video.slides[0].key]).toBe(true);
+    const q = normalizeProject({ scope: 'several', several: ['print'], kinds: 'image' }); fillSlides(cfg, q);
+    expect(swapSlide(cfg, q, 0, { rnd: () => 0 })).toBe(true);                // p1 <-> p2
+    const lone = normalizeProject({ scope: 'several', several: ['news'] }); fillSlides(cfg, lone);
+    expect(swapSlide(cfg, lone, 0)).toBe(false);                               // nothing else in the category
+  });
+  it('filling again keeps pictures picked by hand and the editor\'s words, unless asked to replace all', () => {
+    const cfg = site(), p = normalizeProject({ scope: 'one', one: 'brand', oneCount: 2, kinds: 'image' }); fillSlides(cfg, p);
+    p.video.slides[0].image = 'b1'; keepPick(p, p.video.slides[0]);
+    p.video.slides[1].title.en = 'My title'; p.video.slides[1].text.en = 'My line';
+    p.seed = 'zz'; fillSlides(cfg, p);
+    expect(p.video.slides[0].image).toBe('b1');
+    expect(p.video.slides[1].image).not.toBe('b1');                            // a kept picture isn't used twice
+    expect(p.video.slides[1].title.en).toBe('My title'); expect(p.video.slides[1].text.en).toBe('My line');
+    fillSlides(cfg, p, { all: true });
+    expect(p.kept).toEqual({});
+    p.one = 'print'; keepPick(p, p.video.slides[0]); fillSlides(cfg, p);       // other service: old hand picks forgotten
+    expect(Object.keys(p.kept)).toEqual([]);
+    expect(normalizeProject({ kept: { a: true, b: 'x' } }).kept).toEqual({ a: true });
+  });
+  it('the seeded random maker repeats', () => {
+    const a = seeded('x'), b = seeded('x');
+    expect([a(), a()]).toEqual([b(), b()]);
   });
 });

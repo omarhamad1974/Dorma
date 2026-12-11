@@ -9,7 +9,8 @@ import { Store, scheduleSocialSave } from './store';
 import { IC, card, toast, openPanel, mediaPicker } from './admin';
 import { withSocial, LANG_NAME } from './socialpanel';
 import { SECOND_PIC, TEXT_ANIMS, SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
-import { VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
+import { TIME_BY, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTotal, setTotal,
+  VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
   setAllSeconds, setTransition, videoForSize, projectName } from './videotemplates';
 import { looksField, aimField } from './videofxpanel';
 import { MK, modeOf, modeHint, recordModeField, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, chips, choice, slider, addToLibrary, download, fmtS } from './makerpanel';
@@ -77,8 +78,8 @@ function panelVideoTemplates(body){
       } catch(e){ status.textContent="Couldn't draw the preview: "+(e&&e.message||"try again"); }
     }
     const refresh=debounce(()=>preview(),300);
-    const changed=()=>{ save(); drawMine(); drawLeft(); refresh(); };
-    const refill=()=>{ fillSlides(D,p); changed(); drawThumbs(true); };
+    const changed=()=>{ fitTotal(p); save(); drawMine(); drawLeft(); refresh(); };
+    const refill=o=>{ fillSlides(D,p,o); changed(); drawThumbs(true); };
 
     /* ---- the steps ---- */
     const tplCard=card(h("span",{class:"grow"},"1. Pick a template"));
@@ -122,7 +123,7 @@ function panelVideoTemplates(body){
       const sub=s=>s.parent?"  · ":"";
 
       /* 2. what it's about */
-      const about=h("div",{class:"fields"});
+      const about=h("div",{class:"fields"}), pickBox=h("div",{class:"field wide vt-pick"});
       about.append(h("div",{class:"field wide"},h("label",{text:"The video is about"}),chips(p,"scope",SCOPES,()=>refill()),
         t.scope==="one"&&p.scope!=="one"?h("span",{class:"hint",text:"This template looks best with One service."}):null));
       if (p.scope==="one"){
@@ -154,13 +155,25 @@ function panelVideoTemplates(body){
       }
       about.append(choice(p,"kinds","Use from the Library",KINDS,{onChange:()=>refill()}),
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:p.unusedFirst,onchange:e=>{ p.unusedFirst=e.target.checked; refill(); }}),"Pictures not used on the site first")),
-        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:p.showText,onchange:e=>{ p.showText=e.target.checked; refill(); }}),"A short line under each title"),h("span",{class:"hint",text:"From the service's page, when it has one."})),
-        h("div",{class:"field wide"},h("button",{class:"btn sm",type:"button",html:IC.refresh?IC.refresh+"Pick other pictures":"↻ Pick other pictures",title:"Fills the slides again with other pictures from the same categories",onclick:()=>{ p.seed=Math.random().toString(36).slice(2,8); refill(); }}),
-          h("span",{class:"hint",text:" Fills every slide again. Pictures you changed by hand are replaced."})));
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:p.showText,onchange:e=>{ p.showText=e.target.checked; refill(); }}),"A subtitle under each title"),h("span",{class:"hint",text:"From the service's page when it has one, else a sample line to change."})),
+        pickBox);
+      function drawPick(){ pickBox.textContent="";
+        const mine=Object.keys(p.kept||{}).length, again=all=>{ p.seed=Math.random().toString(36).slice(2,8); refill({ all }); };
+        pickBox.append(...[h("button",{class:"btn sm",type:"button",html:IC.refresh?IC.refresh+"Pick other pictures":"↻ Pick other pictures",title:"Fills the slides again with other pictures from the same categories",onclick:()=>again(false)}),
+          mine?h("button",{class:"btn sm",type:"button",text:"Also replace the "+mine+" I picked",title:"Pick other pictures for every slide, including the ones you chose by hand",onclick:()=>again(true)}):null,
+          h("span",{class:"hint",text:mine?" Pictures you picked by hand ("+mine+") stay, and so do your titles and subtitles.":" Fills every slide again. Your titles and subtitles stay."})].filter(Boolean)); }
+      drawPick();
 
       /* 3. timing and look */
+      const fitHint=f=>f.exact?"Shared evenly: "+f.per+" s for each slide, after the logo opening and closing.":"Each slide can be "+LIMITS.slideMin+" to "+LIMITS.slideMax+" s, so with "+v.slides.length+(v.slides.length===1?" slide":" slides")+" the video comes to "+fmtS(f.total)+". Change the number of slides to get closer.";
+      let totField=null;
+      if (p.timeBy==="total"){ totField=slider(p,"total","Total length",{min:LIMITS.min,max:LIMITS.max,step:1,unit:" s",hint:fitHint(fitTotal(p)),
+        onChange:x=>{ const f=setTotal(p,x); save(); if (totField&&totField.lastChild) totField.lastChild.textContent=fitHint(f); drawSlides(); drawLength(); refresh(); }}); }
       const look=h("div",{class:"fields"},
-        slider(v,"perSlide","Seconds for every slide",{min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,unit:" s",hint:"Applies to all slides. A slide can have its own below.",onChange:x=>{ setAllSeconds(p,x); save(); drawSlides(); drawLength(); refresh(); }}),
+        choice(p,"timeBy","Set the time by",TIME_BY,{onChange:()=>{ if (p.timeBy==="total") setTotal(p,p.total); changed(); }}),
+        p.timeBy==="total"
+          ? totField
+          : slider(v,"perSlide","Seconds for every slide",{min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,unit:" s",hint:"Applies to all slides. A slide can have its own below.",onChange:x=>{ setAllSeconds(p,x); save(); drawSlides(); drawLength(); refresh(); }}),
         looksField(v,{ onChange:changed }),
         choice(v,"anim","Scene change between slides",SLIDE_ANIMS,{onChange:x=>{ setTransition(p,x); save(); drawSlides(); refresh(); }}),
         choice(v,"textAnim","How words arrive",TEXT_ANIMS,{onChange:()=>{ v.slides.forEach(s=>{ s.textAnim=""; }); save(); refresh(); }}),
@@ -185,16 +198,22 @@ function panelVideoTemplates(body){
             h("button",{class:"x",type:"button",title:"Later","aria-label":"Move later",disabled:i===v.slides.length-1,text:"↓",onclick:()=>{ v.slides.splice(i+1,0,v.slides.splice(i,1)[0]); changed(); }}),
             h("button",{class:"x",type:"button",title:"Remove","aria-label":"Remove this slide",html:IC.x,onclick:()=>{ v.slides.splice(i,1); changed(); }}));
           const sec=h("input",{type:"number",min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,value:s.seconds,placeholder:String(v.perSlide),"aria-label":"Seconds for this slide"});
-          sec.addEventListener("input",()=>{ s.seconds=sec.value===""?"":Math.max(LIMITS.slideMin,Math.min(LIMITS.slideMax,+sec.value)); save(); drawLength(); refresh(); });
+          sec.addEventListener("input",()=>{ s.seconds=sec.value===""?"":Math.max(LIMITS.slideMin,Math.min(LIMITS.slideMax,+sec.value)); fitTotal(p); save(); drawLength(); refresh(); });
           const fx=h("select",{"aria-label":"Scene change into this slide"},h("option",{value:"",text:"Same as the others"}));
           SLIDE_ANIMS.forEach(([k,l])=>fx.append(h("option",{value:k,text:l,selected:s.anim===k})));
           fx.addEventListener("change",()=>{ s.anim=fx.value; save(); refresh(); });
           row.append(head,h("div",{class:"fields"},
             line(s,"title",lang,"Title",{onChange:()=>{ save(); refresh(); },group:"Video slide",ai:false}),
-            p.showText?line(s,"text",lang,"Short line",{area:true,rows:2,onChange:refresh,group:"Video slide"}):null,
-            h("div",{class:"field wide"},h("label",{text:v.layout==="reveal"?"Before picture":"Picture or video clip"}),mediaPicker(s,"image",{},()=>{ save(); refresh(); drawSlides(); drawThumbs(); })),
+            p.showText?line(s,"text",lang,"Subtitle",{area:true,rows:2,onChange:refresh,group:"Video slide"}):null,
+            p.showText&&isSampleSub(s,lang)?h("span",{class:"hint wide vt-sample",text:"Sample subtitle: change it to your own words, or empty it to show none."}):null,
+            h("div",{class:"field wide"},h("label",{text:v.layout==="reveal"?"Before picture":"Picture or video clip"}),
+              mediaPicker(s,"image",{ cat:slideCat(s), noAuto:true },()=>{ if (s.image) keepPick(p,s); else unkeepPick(p,s); save(); refresh(); drawSlides(); drawThumbs(); drawPick(); }),
+              slideCat(s)?h("div",{class:"mk-row vt-swap"},
+                h("button",{class:"btn sm",type:"button",html:(IC.refresh||"↻ ")+"Another one",title:"Another random "+(p.kinds==="video"?"clip":p.kinds==="image"?"picture":"picture or clip")+" from this service's Library category",onclick:()=>{
+                  if (swapSlide(D,p,i)){ save(); refresh(); drawSlides(); drawThumbs(); drawPick(); } else toast("This category has nothing else to swap in. Add more to it in the Library."); }}),
+                p.kept&&p.kept[s.key]?h("span",{class:"hint",text:"Picked by you: stays when you pick other pictures."}):null):null),
             clipStartField(D,s,s.image,refresh),
-            SECOND_PIC[v.layout]?h("div",{class:"field wide"},h("label",{text:SECOND_PIC[v.layout]}),mediaPicker(s,"after",{allowNone:true},()=>{ save(); refresh(); drawSlides(); })):null,
+            SECOND_PIC[v.layout]?h("div",{class:"field wide"},h("label",{text:SECOND_PIC[v.layout]}),mediaPicker(s,"after",{allowNone:true,cat:slideCat(s),noAuto:true},()=>{ keepPick(p,s); save(); refresh(); drawSlides(); drawPick(); })):null,
             aimField(D,s,s.image,()=>{ save(); refresh(); }),
             h("div",{class:"field"},h("label",{text:"Seconds for this slide"}),sec,h("span",{class:"hint",text:"Empty: the same as every slide."})),
             h("div",{class:"field"},h("label",{text:"Scene change into this slide"}),fx)));
