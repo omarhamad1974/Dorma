@@ -422,6 +422,23 @@ Tiles:
   Heading: Giveaways
 
 ---
+Section: 3D slider
+Heading: Our work
+Effect: Coverflow (pictures turn towards you)
+Slides: Pictures from Library categories (fills itself)
+
+---
+Section: Animation
+Heading: Ideas that move
+Words: Beside it, animation at the end
+
+---
+Section: 3D hero
+Title: Printed to be seen
+Effect: Waving print sheet
+Height: Tall
+
+---
 Section: Steps
 Heading: How it works
 Style: Numbered line

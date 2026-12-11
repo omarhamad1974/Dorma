@@ -1,0 +1,14 @@
+/* Moving shapes and drawing lines behind sections (shapesite.js) */
+section.has-shapes{position:relative;isolation:isolate}
+.sh-layer{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.sh-shape{position:absolute;top:50%;width:var(--sh-size,420px);max-width:90vw;aspect-ratio:1;translate:0 -50%;filter:blur(2px)}
+.sh-shape svg{width:100%;height:100%;display:block;overflow:visible}
+.sh-shape.sh-right{right:-6%}
+.sh-shape.sh-left{left:-6%}
+.sh-shape.sh-center{left:50%;translate:-50% -50%}
+.sh-line{position:absolute;top:4%;bottom:4%;width:40px}
+.sh-line svg{width:100%;height:100%;display:block;overflow:visible}
+.sh-line.sh-left{left:max(4px,calc((100vw - 1320px)/2 + 4px))}
+.sh-line.sh-right{right:max(4px,calc((100vw - 1320px)/2 + 4px))}
+.sh-line.sh-center{left:50%;translate:-50% 0;opacity:.5}
+@media (max-width:700px){.sh-shape{width:min(var(--sh-size,420px),70vw)}.sh-line{width:14px;opacity:.5}}

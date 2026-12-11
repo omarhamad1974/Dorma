@@ -6,6 +6,7 @@ import './blocks.css';
 import { gsap } from 'gsap';
 import { galleryPhotos, photoKey, faqJsonLd } from './blocks';
 import { $, $$, h, esc, ui, richText, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, captionFor, captionShown, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
+import { viewerWanted, openViewer } from './viewer';
 
 const ratioCss = (r) => (/^\d+\/\d+$/.test(String(r || "")) ? String(r) : "4/3");
 const ratioNum = (r) => { const [a, b] = ratioCss(r).split("/"); return +a / +b || 4 / 3; };
@@ -67,6 +68,12 @@ function gallerySection(cfg, sec) {
 }
 /* Click to enlarge: one photo at a time over the page, with next / previous, arrow keys, swipe and Escape. */
 function openLightbox(cfg, photos, order, start) {
+  /* Design → Pictures → Enlarged photos: the full-screen viewer with pinch and zoom (viewer.js) when every photo is a picture */
+  const list = order.map((i) => { const p = photos[i], m = mediaItem(cfg, p.media); return m && m.kind === "image" && mediaUrl(m) ? { src: mediaUrl(m), w: m.w, h: m.h, alt: plain(m.alt) || plain(p.caption) || "", caption: captionShown(cfg, p.media) ? words(plain(p.caption)) : "" } : { type: "other" }; });
+  if (viewerWanted(cfg, list)) { openViewer(cfg, list, Math.max(0, order.indexOf(start))).then((ok) => { if (!ok) simpleLightbox(cfg, photos, order, start); }); return; }
+  simpleLightbox(cfg, photos, order, start);
+}
+function simpleLightbox(cfg, photos, order, start) {
   let k = Math.max(0, order.indexOf(start)); const prevFocus = document.activeElement;
   const stage = h("div", { class: "lb-stage" }), cap = h("p", { class: "lb-cap mono" });
   const close = () => { removeEventListener("keydown", onKey); if (reduce) box.remove(); else gsap.to(box, { autoAlpha: 0, duration: .25, onComplete: () => box.remove() }); document.documentElement.classList.remove("lb-open"); prevFocus && prevFocus.focus && prevFocus.focus({ preventScroll: true }); };

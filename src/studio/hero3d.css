@@ -1,0 +1,7 @@
+/* 3D hero (hero3d.js): uses the hero styles (.hs); the still picture first, the WebGL canvas fades in over it */
+.h3d-canvas{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;transition:opacity .9s ease}
+.h3d-canvas.on{opacity:1}
+.h3d.al-center .inner{text-align:center;align-items:center}
+.h3d.al-center .display{margin-inline:auto}
+.h3d .lede{max-width:56ch}
+.h3d-btns{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center}

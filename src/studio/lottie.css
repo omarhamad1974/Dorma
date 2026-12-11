@@ -1,0 +1,18 @@
+/* Lottie animations (lottiesite.js) */
+.lottie-box{display:block;width:100%;height:100%;line-height:0}
+.lottie-box svg{width:100%!important;height:100%!important}
+.ph>.lottie-box{position:absolute;inset:0}
+.lottie-bad{background:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 8px,transparent 8px 16px)}
+.lt-wrap{display:grid;gap:clamp(20px,4vw,56px);align-items:center}
+.lt-stack{justify-items:center;text-align:center}
+.lt-stack.al-start{justify-items:start;text-align:start}
+.lt-stack.al-end{justify-items:end;text-align:end}
+.lt-stack .lt-art{order:-1}
+.lt-side{grid-template-columns:1fr auto}
+.lt-side.lt-art-start{grid-template-columns:auto 1fr}
+.lt-side.lt-art-start .lt-art{order:-1}
+.lt-art{width:min(var(--lt-size,360px),100%);aspect-ratio:1}
+.lt-words{max-width:620px}
+.lt-btn{margin-top:18px}
+.lt-empty{display:block;width:100%;height:100%;border:1px dashed rgba(255,255,255,.2);border-radius:12px}
+@media (max-width:700px){.lt-side,.lt-side.lt-art-start{grid-template-columns:1fr}.lt-side .lt-art{order:-1;justify-self:center}.lt-art{width:min(var(--lt-phone,var(--lt-size,360px)),100%)}}

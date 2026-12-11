@@ -12,6 +12,7 @@ import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 import { SOUND, SLIDE_SOUND } from './adcarousels';
 import { SERVICE_LOOK_DEFAULTS } from './servicelook';
+import { SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, SHAPE_DEFAULTS, SLIDER_EFFECTS as S3_EFFECTS, SLIDER_SOURCES, SLIDER_BLANK, VIEWER_KINDS, VIEWER_DEFAULTS, LOTTIE_PLAY, LOTTIE_BLANK, HERO3D_EFFECTS, HERO3D_BLANK } from './motionlibs';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
    template the studio falls back to before anything has been saved. */
@@ -97,7 +98,9 @@ const STARTER = {
     /* Every section unless a section is set to Custom (Pages → section → Look). */
     sections: { pad: 1, width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 },
       /* Section edge shapes (edges.js): the top and bottom edge of every section; each section can use its own. */
-      edgeTop: "none", edgeBottom: "none", edgeSize: 70, edgeFlip: false, edgePhone: 0.6, edgeStripes: ["#00aeef","#ec008c","#ffd400"] },
+      edgeTop: "none", edgeBottom: "none", edgeSize: 70, edgeFlip: false, edgePhone: 0.6, edgeStripes: ["#00aeef","#ec008c","#ffd400"],
+      /* Moving shapes (MorphSVG) and a line that draws itself as you scroll (DrawSVG) behind every section that has none of its own (shapesite.js) */
+      ...SHAPE_DEFAULTS },
     /* Every modal unless a modal is set to Custom (Building blocks → Pop-ups → Look). */
     modals: { width: 980, bg: "", bgAlpha: 0.88, corners: true, scan: true, blur: 4, dim: 0.3, titleSize: 1 },
     /* Light mode colours (the colours above are the dark mode). Empty heading/accent follow text/Dorma blue. */
@@ -112,6 +115,10 @@ const STARTER = {
     kenBurns: true, kbZoom: 1.18, kbDuration: 10,
     slideDuration: 7, buttonGlow: 0.45, transition: "wipe", titleReveal: "chars",
     modalOpen: "line", scrollReveal: "rise", parallax: true, counters: true,
+    /* Smooth scrolling (Lenis, smoothscroll.js) and paragraphs arriving line by line or word by word (SplitText, textsplit.js): off until chosen */
+    smooth: "off", smoothPhones: false, smoothWheel: 1, textIn: "none",
+    /* Enlarged photos: the full-screen viewer with pinch and zoom (PhotoSwipe, viewer.js) or the simple one */
+    ...VIEWER_DEFAULTS,
     /* Global flow animation: every flow follows it unless that flow is set to its own animation. */
     flow: { mode: "items", preset: "rise", duration: 0.8, stagger: 0.06, delay: 0 },
     /* Global slide timing (seconds from when a slide's text starts). Carousels and slides can override each part. */
@@ -233,7 +240,7 @@ const OPT = {
   monos: ["JetBrains Mono","IBM Plex Mono"],
   ease: [["expo","Expo (sharp, cinematic)"],["power3","Power (smooth)"],["sine","Sine (gentle)"],["back","Back (overshoot)"],["elastic","Elastic (springy)"]],
   transition: [["wipe","Light wipe"],["fade","Crossfade"],["slide","Slide"],["zoom","Zoom through"]],
-  titleReveal: [["chars","Letter by letter"],["words","Word by word"],["fade","Fade up"],["blur","Blur in"]],
+  titleReveal: [["chars","Letter by letter"],["words","Word by word"],["lines","Line by line"],["fade","Fade up"],["blur","Blur in"]],
   modalOpen: [["line","Scan line"],["fade","Fade"],["scale","Scale up"],["slide","Slide up"],["iris","Circle from the click"],["zoom","Grow from the click"],["wipe","Wipe across"],["curtain","Open from the centre"],["unfold","Unfold (line, then open)"],["diagonal","Diagonal wipe"],["flip","Flip down (3D)"],["drop","Drop and bounce"],["blur","Blur into focus"],["blinds","Colour bars sweep"],["cmyk","CMYK print pass"]],
   modalClose: [["auto","Match the opening"],["fade","Fade"],["shrink","Shrink"],["slideDown","Slide down"],["iris","Circle into the click"],["zoomOut","Shrink into the click"],["wipe","Wipe away"],["curtain","Close to the centre"],["collapse","Collapse to a line"],["flip","Flip away (3D)"],["blur","Blur away"],["blinds","Colour bars cover"]],
   imageReveal: [["none","None (pictures just show)"],["wipe","Wipe (from a side)"],["iris","Circle (iris opens)"],["diamond","Diamond opens"],["diagonal","Diagonal cut"],["split","Split from the centre"],["bars","Opens from a line"],["curtain","Curtain (two halves slide away)"],["blinds","Blinds (horizontal slats)"],["shutters","Shutters (vertical slats)"],["tiles","Tiles (squares flip away)"],["cmyk","CMYK print pass (colour bands)"],["spot","Soft spotlight grows"],["zoom","Zoom out of a frame"],["blur","Blur into focus"]],
@@ -253,6 +260,8 @@ const OPT = {
   menuItems: [["rise","Rise one by one"],["fade","Fade one by one"],["slide","Slide in one by one"],["scale","Grow one by one"],["blur","Blur into focus"],["none","All at once"]],
   colorModes: [["auto","Follow the visitor's device"],["dark","Dark"],["light","Light"]],
   scrollReveal: [["rise","Rise"],["fade","Fade"],["none","None"]],
+  smoothFeels: SMOOTH_FEELS, textIn: TEXT_IN, shapeKinds: SHAPE_KINDS, lineKinds: LINE_KINDS, shapeSides: SHAPE_SIDES, viewerKinds: VIEWER_KINDS,
+  slider3dEffects: S3_EFFECTS, slider3dSources: SLIDER_SOURCES, lottiePlay: LOTTIE_PLAY, hero3dEffects: HERO3D_EFFECTS,
   presets: [["rise","Rise"],["fade","Fade"],["scale","Scale"],["blur","Blur"],["slideLeft","Slide from left"],["slideRight","Slide from right"],["flip","Flip"],["pop","Pop"],["none","None"]],
   separators: [["dots3","Three dots"],["dot","Single dot"],["line","Line"],["chevron","Chevron"],["none","None"]],
   kinds: [["button","Button"],["text","Text (optional icon before it)"],["icon","Icon only"],["note","Animated note (icon and handwriting)"],["svg","Custom SVG"]],
@@ -279,7 +288,7 @@ const OPT = {
   ctaSizes: [["s","Small"],["m","Medium"],["l","Large"],["xl","Extra large"]],
   ctaStyles: [["site","Site button (soft, glows)"],["solid","Solid accent"],["outline","Outline"],["ring","Glowing ring"],["link","Text with an arrow"]],
   headStyles: [["none","As designed"],["gradient","Gradient (text colour to accent)"],["shimmer","Shimmer (light runs through)"],["glow","Glow"],["outline","Outline letters"],["marker","Marker highlight"],["underline","Underline draws in"],["cmyk","CMYK print offset"]],
-  headIn: [["","Site default (the block rises)"],["chars","Letter by letter"],["words","Word by word"],["blur","Blur in"],["type","Typewriter"],["fade","Fade up"]],
+  headIn: [["","Site default (the block rises)"],["chars","Letter by letter"],["words","Word by word"],["lines","Line by line"],["blur","Blur in"],["type","Typewriter"],["fade","Fade up"]],
   cardHover: [["none","None"],["lift","Lift with a shadow"],["glow","Glow"],["tilt","3D tilt with the pointer"],["zoom","Picture zooms"],["border","Accent border"],["shine","Light sweeps across"]],
   photoMasks: [["none","None (rectangle)"],["rounded","Rounded corners"],["pill","Pill"],["arch","Arch"],["circle","Circle or oval"],["hexagon","Hexagon"],["diamond","Diamond"],["slant","Slanted bottom"],["notch","Cut corners"],["leaf","Leaf"],["blob","Soft blob"],["frame","Frame (hole in the middle)"],
     ["fadeBottom","Fade out at the bottom"],["fadeTop","Fade out at the top"],["fadeSides","Fade out at the sides"],["soft","Soft oval (fades at every edge)"],["wave","Wave at the bottom"],["stripes","Diagonal stripes"],["halftone","Halftone dots (print)"],["word","Inside a word"]],
@@ -467,6 +476,24 @@ const SECTION_TYPES = {
       ["action","action","On click (optional)"],["color","color","Tile colour (optional)",{optional:true,placeholder:"Panel",globalLabel:"Panel"}],["fg","color","Text colour (optional)",{optional:true,placeholder:"Automatic",globalLabel:"Automatic"}]],
       blank:()=>({size:"",media:"",icon:"",kicker:"",title:"New tile",text:"",action:A(),color:"",fg:""}) }],
     ["timing","timing","Timing",{parts:[["eyebrow",0],["title",.1],["text",.2],["flow",.15]],hint:"Seconds from when the section comes into view. \"Flow\" is the tiles."}]] },
+  /* 3D slider (Swiper), Lottie animation, 3D hero (OGL): slider3d.js, lottiesite.js, hero3d.js; rules in motionlibs.js */
+  slider3d: { label:"3D slider (coverflow, cards, cube)", aka:["3D slider","Swiper","Coverflow","Cards slider","Cube slider","Work slider"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["effect","select","Effect",{options:S3_EFFECTS,hint:"Coverflow and Slide show several pictures at once; the others show one at a time."}],
+    ["source","select","Slides",{options:SLIDER_SOURCES}],["categories","categories","Library categories (for \"fills itself\"; none ticked: every picture)"],["limit","number","Most slides (0 = 8 news posts or 12 pictures)",{min:0,step:1}],
+    ["items","list","Slides (for \"Slides I add below\")",{ itemName:"slide", title:"title", hideable:true, fields:[["media","media","Picture",{wide:true}],["title","text","Title (optional)"],["text","text","Short line (optional)"],["action","action","On click (optional; empty enlarges the picture)"]],
+      blank:()=>({media:"",title:"",text:"",action:A()}) }],
+    ["ratio","select","Picture shape",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],["perView","number","Pictures side by side on computers (Slide effect)",{min:1,max:5,step:1}],
+    ["auto","number","Next slide every … seconds (0 = only when moved)",{min:0,step:1,hint:"Stops when a visitor moves it, and pauses while the pointer is on it."}],["loop","toggle","Start again after the last slide"],
+    ["arrows","toggle","Arrows"],["dots","toggle","Dots under it"],["captions","toggle","Titles on the pictures"],["enlarge","toggle","Click a picture to enlarge it (full-screen viewer)"],["round","toggle","Rounded corners"],
+    ["height","number","Fixed picture height in px (0 = follow the shape)",{min:0,step:10,adv:true}]] },
+  lottie: { label:"Animation (Lottie)", aka:["Lottie","Animation","Animated illustration","Animated icon","LottieFiles"], fields:[["eyebrow","text","Eyebrow (optional)"],["title","text","Heading (optional)",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["media","media","Animation from the Library (upload the \"Lottie JSON\" file from LottieFiles)",{wide:true,kinds:["lottie"],noun:"animations",noAuto:true}],["url","text","…or a link to a Lottie .json file (https)",{wide:true,adv:true}],
+    ["play","select","How it plays",{options:LOTTIE_PLAY}],["speed","range","Speed",{min:.25,max:3,step:.05}],["size","number","Size in px",{min:40,step:10}],["phone","number","Size on phones in px (empty = same)",{optional:true,min:40,step:10}],
+    ["side","select","Words",{options:[["none","Under the animation"],["end","Beside it, animation at the end"],["start","Beside it, animation at the start"]]}],["align","select","Align",{options:OPT.blockAlign}],["button","button","Button (empty label hides it)"]] },
+  hero3d: { label:"3D hero (moving picture)", aka:["3D hero","WebGL hero","Moving picture hero","Wave hero","OGL"], fields:[["eyebrow","text","Eyebrow"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],
+    ["media","media","Picture (a photo works best)",{wide:true}],["effect","select","Effect",{options:HERO3D_EFFECTS}],["strength","range","Strength",{min:0,max:3,step:.1}],["speed","range","Speed",{min:0,max:3,step:.1}],
+    ["height","select","Height",{options:OPT.heights}],["align","select","Words",{options:[["start","Start"],["center","Centre"]]}],["shade","range","Dark shade behind the words",{min:0,max:1,step:.05}],
+    ["button","button","Button (empty label hides it)"],["button2","button","Second button (empty label hides it)"]] },
   /* A saved block placed here: it shows the block as saved under Building blocks → Saved blocks. Edit it there and every place changes. */
   shop: { label:"Shop (products with filters and a wish list)", aka:["Shop","Products","Store"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
     ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Pages and content → Products, and can show in any number of shop sections."}],["types","productTypes","Product categories (for \"Only some categories\")"],["picks","products","Products I pick (in the order you tick them)"],
@@ -510,6 +537,7 @@ const SECTION_BLANK = {
   beforeAfter:()=>({eyebrow:"",title:"",text:"",media:"",image:"",kicker:"",sub:"",labels:true,dir:"x",start:50,handle:"circle",hover:false,nudge:true,ratio:"16/9",width:"page",align:"center",round:true,phoneFull:true,caption:[]}),
   marquee:()=>({eyebrow:"",title:"",text:"",source:"pick",categories:[],limit:0,items:[],speed:"normal",dir:"start",rows:1,look:"plain",sep:"none",height:56,phone:"",gap:56,gray:false,fade:true,pause:true,scrollBoost:false,tilt:0,bleed:true,bg:"",color:""}),
   bento:()=>({eyebrow:"",title:"",text:"",cols:4,phoneCols:2,rowH:220,gap:14,look:"overlay",hover:"zoom",round:true,items:[]}),
+  slider3d:()=>JSON.parse(JSON.stringify(SLIDER_BLANK)), lottie:()=>JSON.parse(JSON.stringify(LOTTIE_BLANK)), hero3d:()=>JSON.parse(JSON.stringify(HERO3D_BLANK)),
   block:()=>({blockId:""})
 };
 
@@ -565,7 +593,7 @@ function migrateLogos(cfg,saved){
    Every image, video, scene and article belongs to a category the admin manages (Library › Edit categories, catpanel.js).
    An item without one goes to its GitHub folder, or a sensible default for its kind; a category an item names
    but the list lacks is added back, so nothing is ever lost or left uncategorised. */
-const KIND_CATEGORY={ image:"content", video:"content", scene:"backgrounds", article:"articles", pdf:"documents", audio:"music" };
+const KIND_CATEGORY={ image:"content", video:"content", scene:"backgrounds", article:"articles", pdf:"documents", audio:"music", lottie:"content" };
 const prettyCat=id=>String(id).replace(/[-_]+/g," ").trim().replace(/^./,c=>c.toUpperCase());
 function defaultCategory(m){
   if (m && typeof m.path==="string" && m.path.includes("/")) return m.path.split("/")[0];
@@ -694,7 +722,7 @@ function migrateFlow(f,g={}){
    A saved style is a snapshot of the global layer (colours, type, header, image filter, flow and slide defaults, animation).
    Per-item custom settings are not part of it, so applying a style never wipes a flow or slide that has its own look. */
 const STYLE_THEME=["iconColor","accent","ink","panel","fg","heading","mutedOpacity","lineOpacity","display","body","mono","radius","grain","overlay","imageBrightness","imageOverlay","overlayIntensity","header","flow","slide","type","sections","modals","light","menu"];
-const STYLE_MOTION=["speed","ease","titleReveal","scrollReveal","modalOpen","buttonGlow","transition","slideDuration","kenBurns","kbZoom","kbDuration","parallax","counters","flow","slideTiming","imageFx","sectionFx","modalClose","deco"];
+const STYLE_MOTION=["speed","ease","titleReveal","scrollReveal","smooth","smoothPhones","textIn","viewer","modalOpen","buttonGlow","transition","slideDuration","kenBurns","kbZoom","kbDuration","parallax","counters","flow","slideTiming","imageFx","sectionFx","modalClose","deco"];
 const pickKeys=(o,ks)=>JSON.parse(JSON.stringify(Object.fromEntries(ks.filter(k=>o&&o[k]!==undefined).map(k=>[k,o[k]]))));
 function snapshotStyle(cfg,name){ return { id:"st-"+Math.random().toString(36).slice(2,8), name:name||"My style", savedAt:new Date().toISOString(), theme:pickKeys(cfg.theme,STYLE_THEME), motion:pickKeys(cfg.motion,STYLE_MOTION) }; }
 function applyStyle(cfg,st){

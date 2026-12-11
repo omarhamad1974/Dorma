@@ -4,8 +4,8 @@ import { TYPE_GROUPS, typeGroup, inTypeGroup, typeCounts, typeChips, fmtDuration
 const list = [{ kind: 'image' }, { kind: 'image' }, { kind: 'video', duration: 75 }, { kind: 'audio' }, { kind: 'pdf' }, { kind: 'article' }];
 
 describe('library types', () => {
-  it('has Images, Videos, Music and Documents chips', () => {
-    expect(TYPE_GROUPS.map(g => g[1])).toEqual(['All', 'Images', 'Videos', 'Music', 'Documents', 'Scenes']);
+  it('has Images, Videos, Music, Animations and Documents chips', () => {
+    expect(TYPE_GROUPS.map(g => g[1])).toEqual(['All', 'Images', 'Videos', 'Music', 'Animations', 'Documents', 'Scenes']);
   });
   it('maps old filter values', () => {
     expect(typeGroup('pdf')).toBe('doc'); expect(typeGroup('article')).toBe('doc'); expect(typeGroup('nope')).toBe(''); expect(typeGroup('audio')).toBe('audio');

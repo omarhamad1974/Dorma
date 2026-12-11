@@ -123,10 +123,10 @@ function changeList(draft, live) {
 /* Words people use for things that live in a settings tab. */
 const PANEL_WORDS = {
   theme: "colour color colours colors palette dark light mode accent background text colours", logo: "logo brand mark svg",
-  site: "site title brand header footer languages arabic english home page breadcrumbs numbering", motion: "animation motion speed slide duration transition entrance timing",
+  site: "site title brand header footer languages arabic english home page breadcrumbs numbering", motion: "animation motion speed slide duration transition entrance timing smooth scrolling lenis paragraphs line by line split text",
   style: "global style styles saved styles look preview site style custom look reset to site style make site default custom places", text: "text fonts font type typography title titles heading headings sizes size arabic titles list items",
   iconLook: "icons icon colour color colours icon size service icons title icons أيقونات", buttons: "buttons button glow flow buttons flow colours",
-  pictures: "pictures images photos filter overlay captions caption masks reveal hover brightness grain", layout: "spacing layout width padding sections background effect modals popups corners radius",
+  pictures: "pictures images photos filter overlay captions caption masks reveal hover brightness grain enlarge viewer zoom pinch photoswipe lightbox", layout: "spacing layout width padding sections background effect modals popups corners radius moving shapes blob morph line draws",
   headerMenu: "header menu navigation links full-screen menu burger",  media: "library pictures images photos videos upload pdf music categories",
   missing: "missing images placeholders", stock: "find photos stock unsplash pexels", mockups: "product mockups mockup mug t-shirt tshirt notebook roll-up rollup stand business cards flyer brochure bag sign billboard put logo on product photo نموذج كوب", icons: "icons svg upload import free icon sets logos", bottomBar: "phone bottom menu bar sticky tab bar dock mobile buttons call whatsapp quick links", waButton: "whatsapp button floating round green chat bubble corner wa.me واتساب زر", flows: "flows steps strip items",
   services: "services service icons icon colours colour color each service خدمات أيقونات", modals: "modals popup popups window", pages: "pages sections", carousels: "carousel slides hero", blog: "blog posts news articles",
