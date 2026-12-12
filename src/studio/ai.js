@@ -1,5 +1,5 @@
 /* ================= STUDIO › WRITE WITH AI =================
-   A small "AI" button beside text boxes opens a dialog that drafts, improves, shortens or translates the text
+   A small "AI" button beside text boxes opens a dialog that drafts, improves, shortens, lengthens or translates the text
    (English and Arabic side by side), or describes a Library picture for its alt text and SEO fields.
    Nothing changes until the editor presses "Use this", and then it saves like any other edit.
    Gemini is called by the Supabase edge function ai-write, which holds the key; the browser never sees it.
@@ -74,6 +74,7 @@ const ACTIONS = [
   ["write","Write new","What should it say? For example: a short intro to our booth production, mention 3D previews."],
   ["improve","Improve","Anything to change? For example: warmer, more direct, mention delivery. (Optional)"],
   ["shorten","Shorten","Anything that must stay? (Optional)"],
+  ["lengthen","Make it longer","What should it say more about? For example: how the work is done, why it helps. (Optional)"],
   ["translate","Translate",""],
   ["describe","Describe the picture","Anything to mention? For example: the event name. (Optional)"],
   ["archive","From archive",""],
@@ -181,7 +182,7 @@ export function openAi(ctx){
       body.append(h("label",{class:"ai-gen",title:"General explanations are allowed. Facts about Dorma (clients, results, numbers, what Dorma offers) still come only from your site and notes."},g,
         h("span",{},h("b",{text:"Use general industry knowledge"}),h("small",{text:" e.g. how offset or digital printing works. Facts about Dorma still come only from your site."}))));
     }
-    const go=h("button",{type:"button",class:"btn primary",html:SPARK+(result?"Try again":{write:"Write",improve:"Improve",shorten:"Shorten",translate:"Translate",describe:"Describe"}[action]),disabled:busy});
+    const go=h("button",{type:"button",class:"btn primary",html:SPARK+(result?"Try again":{write:"Write",improve:"Improve",shorten:"Shorten",lengthen:"Make it longer",translate:"Translate",describe:"Describe"}[action]),disabled:busy});
     const msg=h("span",{class:"ai-msg",role:"status"});
     if (action!=="archive") body.append(h("div",{class:"ai-go"},go,msg));
     if (info && result){ const n=h("p",{class:"ai-note"});
@@ -296,7 +297,7 @@ function notReady(st,close){
 /* ================= Writing help → AI writer ================= */
 export function panelAI(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"Write with AI adds a small AI button beside the text boxes in the studio. It drafts, improves, shortens and translates text in English and Arabic side by side, and describes Library pictures for their alt text and SEO fields. You always see the suggestion first and choose whether to use it. It uses Google's free Gemini service through your own Supabase project, so the key never appears on the site. When Gemini is busy, it can quietly ask Groq or OpenRouter instead (free plans, optional keys below)."}));
+  body.append(h("p",{class:"adm-intro",text:"Write with AI adds a small AI button beside the text boxes in the studio. It drafts, improves, shortens, lengthens and translates text in English and Arabic side by side, and describes Library pictures for their alt text and SEO fields. You always see the suggestion first and choose whether to use it. It uses Google's free Gemini service through your own Supabase project, so the key never appears on the site. When Gemini is busy, it can quietly ask Groq or OpenRouter instead (free plans, optional keys below)."}));
 
   const stBox=h("div",{class:"ai-status"});
   const setup=h("div",{});

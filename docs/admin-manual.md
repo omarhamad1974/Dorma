@@ -439,7 +439,7 @@ Press the expand button in the corner of a long text box (a paragraph, panel tex
 ### Write with AI (Writing help → AI writer)
 - A small **AI** button sits in the corner of the text boxes all over the studio (titles, paragraphs, lists, blog posts, buttons, Library alt text and SEO). It opens a window where you can:
   - **Write new**: say in a few words what it should say, and get English and Arabic side by side.
-  - **Improve** or **Shorten** the text that is there.
+  - **Improve** or **Shorten** the text that is there, or **Make it longer** (about one and a half times as long, in English and Arabic). Make it longer explains what is already there more fully; it never adds clients, numbers or results, and it follows the AI glossary like every other choice. Shorten and Make it longer ignore the Length style choice.
   - **Translate** English to Arabic or Arabic to English.
   - **Describe the picture** (Library → an image → SEO): alt text, title, caption and description written from the picture itself.
 - Nothing changes until you press **Use this**. You can edit the suggestion first, and untick a language to keep what you had. Then it saves like any other edit, and visitors only see it after **Publish**.

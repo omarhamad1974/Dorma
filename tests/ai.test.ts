@@ -49,6 +49,16 @@ describe('ai-write prompt', () => {
     expect(u).toContain('We do booths');
     expect(u).toMatch(/Where one language is empty/);
   });
+  it('makes text a bit longer without new facts, ignoring the Length choice', () => {
+    expect(cleanRequest({ ...base, action: 'lengthen', text: {} })).toMatch(/no text/);
+    const r = req({ action: 'lengthen', text: { en: 'We print banners.', ar: 'نطبع اللافتات.' }, tune: { length: 'short', tone: 'warm' }, field: { label: 'Intro', kind: 'area' } });
+    const u = userPrompt(r), s = systemPrompt(r);
+    expect(u).toMatch(/a bit longer/);
+    expect(u).toMatch(/Add no new facts/);
+    expect(u).toMatch(/say the same thing/);
+    expect(s).not.toMatch(/Keep it short: about half/);
+    expect(systemPrompt(req({ action: 'improve', text: { en: 'x' }, tune: { length: 'short' }, field: { label: 'Intro', kind: 'area' } }))).toMatch(/Keep it short: about half/);
+  });
   it('asks for JSON per language and turns thinking off on 2.5 Flash only', () => {
     const r = req({ action: 'write', brief: 'x' });
     const b = geminiBody(r, 'gemini-2.5-flash') as { generationConfig: Record<string, unknown> };

@@ -2,7 +2,7 @@
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
 
 export type Lang = 'en' | 'ar';
-export type Action = 'write' | 'improve' | 'shorten' | 'translate' | 'describe';
+export type Action = 'write' | 'improve' | 'shorten' | 'lengthen' | 'translate' | 'describe';
 export type Kind = 'text' | 'area' | 'prose' | 'strings';
 
 export interface WriteRequest {
@@ -145,7 +145,7 @@ export function cleanUrls(v: unknown, max = 3): string[] {
   return out;
 }
 
-export const ACTIONS: Action[] = ['write', 'improve', 'shorten', 'translate', 'describe'];
+export const ACTIONS: Action[] = ['write', 'improve', 'shorten', 'lengthen', 'translate', 'describe'];
 export const KINDS: Kind[] = ['text', 'area', 'prose', 'strings'];
 export const GAP = '[To be supplied by Dorma]';
 export const GAP_AR = '[تُضاف من دورما]';
@@ -196,7 +196,7 @@ export function cleanRequest(body: unknown): WriteRequest | string {
     if (!text[from]) return 'There is no text to translate yet.';
     req.from = from;
   }
-  if ((action === 'improve' || action === 'shorten') && !req.langs.some((l) => text[l])) return 'There is no text to work on yet. Write something first, or use Write.';
+  if ((action === 'improve' || action === 'shorten' || action === 'lengthen') && !req.langs.some((l) => text[l])) return 'There is no text to work on yet. Write something first, or use Write.';
   if (action === 'write' && !req.brief && !req.langs.some((l) => text[l]) && !req.context) return 'Say in a few words what it should be about.';
   if (action === 'describe' && !req.image) return 'There is no picture to describe.';
   return req;
@@ -219,7 +219,7 @@ export function systemPrompt(r: WriteRequest): string {
     'ARABIC. Modern Standard Arabic that reads naturally to Gulf business readers. Never translate word for word: say the same thing the way an Arabic copywriter would. ' +
       'Write Dorma as دورما. Keep the same meaning, facts and length as the English.',
   ];
-  const style = tuneRules(r.tune, r.field.kind, r.langs);
+  const style = tuneRules(resize(r) ? { ...r.tune, length: undefined, words: undefined } : r.tune, r.field.kind, r.langs);
   if (style.length) rules.push('STYLE (the editor\'s choices for this text; they override the general voice above):\n- ' + style.join('\n- '));
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
@@ -269,6 +269,9 @@ export function userPrompt(r: WriteRequest): string {
   return out.join('\n');
 }
 
+/** Shorten and Make it longer set the length themselves, so the Length style choice is left out for them. */
+const resize = (r: WriteRequest) => r.action === 'shorten' || r.action === 'lengthen';
+
 function task(r: WriteRequest): string {
   const both = r.langs.length > 1 ? ' Write the English and the Arabic so they say the same thing.' : '';
   switch (r.action) {
@@ -277,6 +280,10 @@ function task(r: WriteRequest): string {
     case 'improve': return 'Rewrite the text in the box so it reads more clearly and fits Dorma\'s voice. Keep its meaning, facts and roughly its length.' +
       (r.brief ? ' Follow the brief too.' : '') + both + missing(r);
     case 'shorten': return 'Make the text in the box about half as long. Keep the main point and every real fact; drop repetition and filler.' + both + missing(r);
+    case 'lengthen': return 'Make the text in the box a bit longer: about one and a half times as long, never more than double. ' +
+      'Keep its meaning, its facts and its voice. Add depth by explaining what is already said more fully (how it is done, why it helps the reader), not by repeating it or adding filler. ' +
+      'Add no new facts about Dorma: no clients, projects, numbers, years or results that are not already given; where a fact would help but is missing, use the placeholder.' +
+      (r.brief ? ' Follow the brief too.' : '') + both + missing(r);
     case 'translate': {
       const from = r.from || 'en', to = r.langs.filter((l) => l !== from);
       return `Translate the ${LANG_NAME[from]} text into ${to.map((l) => LANG_NAME[l]).join(' and ') || LANG_NAME[from]}, as a native copywriter would write it. ` +
