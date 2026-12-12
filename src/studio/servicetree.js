@@ -33,9 +33,10 @@ export const TREE_PLAN = {
         { id: 'audio-voice-over', label: T('Audio and Voice Over', 'الصوت والتعليق الصوتي') },
       ] },
       { id: 'digital', label: T('Digital Marketing', 'التسويق الرقمي'), kids: [
-        { id: 'websites-apps', label: T('Website design', 'تصميم المواقع الإلكترونية'), page: 'websites-apps' },
+        { id: 'websites-apps', label: T('Websites and mobile apps', 'المواقع الإلكترونية وتطبيقات الهواتف'), page: 'websites-apps' },
         { id: 'digital-marketing', label: T('Social media design', 'تصميم منشورات التواصل الاجتماعي'), page: 'digital-marketing' },
-        { id: 'video-production', label: T('Video production', 'إنتاج الفيديو') },
+        { id: 'social-media-management', label: T('Social media management', 'إدارة حسابات التواصل الاجتماعي') },
+        { id: 'video-production', label: T('Video editing and motion graphics', 'مونتاج الفيديو والموشن جرافيك') },
         { id: 'content-generation', label: T('Content Generation', 'صناعة المحتوى') },
       ] },
       { id: 'events', label: T('Events Management', 'إدارة الفعاليات'), page: 'event-logistics', kids: [
