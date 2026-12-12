@@ -9,6 +9,7 @@
 import { connections } from './connections';
 import { postLive } from './schedule';
 import { resolvePlacement } from './blocks';
+import { applyServicesOff } from './serviceoff';
 
 export const DEFAULT_SITE_URL = 'https://omarhamad1974.github.io/Dorma/';
 export const SEO_DEFAULTS = { prerender: true, offline: true, siteUrl: '', description: '', image: '', pages: {} };
@@ -185,6 +186,7 @@ export function robotsTxt(cfg) { return `User-agent: *\nAllow: /\n\nSitemap: ${s
 
 /** Everything the pre-render step writes: one row per page and language. */
 export function buildPlan(cfg, now = Date.now()) {
+  cfg = applyServicesOff(cfg); // services hidden for now get no static page
   const S = seoOf(cfg), entries = seoPages(cfg, now), rows = [];
   if (S.prerender === false) return { on: false, entries, rows };
   entries.forEach(e => siteLangs(cfg).forEach(l => { const meta = pageMeta(cfg, e, l); rows.push({ id: e.id, route: e.route, lang: l, path: pathFor(cfg, e, l), include: e.include, meta, head: headTags(meta, jsonLd(cfg, e, meta)) }); }));

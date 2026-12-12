@@ -1957,6 +1957,7 @@ html:not(.ar-follow) :is([dir=rtl],[dir=rtl] *) :is(.al-center,.al-end,.cta-al-c
 /* Content → Categories and "Category and auto pictures" (smartpanel.js) */
 .cat-ed-row.is-sub{margin-inline-start:28px}
 .cat-ed-row.is-sub.lv2{margin-inline-start:56px}
+.cat-ed-btns .btn.is-off{border-color:#ff7a59;color:#ff7a59}
 .cat-use-row.is-sub.lv2>:first-child{padding-left:36px}
 .cat-ed-more{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;flex-basis:100%;font-size:.86em;color:var(--dim)}
 .cat-ed-more select{max-width:240px}

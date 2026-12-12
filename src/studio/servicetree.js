@@ -2,7 +2,7 @@
    Pure (imports only libcats.js; tested in tests/servicetree.test.ts).
 
    Pages and content → Categories → "Make the services tree" moves Dorma's categories into the three-level services tree
-   Omar approved on 11 Dec 2026 (company › service group › service), with one Undo:
+   Omar approved on 11 Dec 2026, updated 12 Dec (company › service group › service), with one Undo:
    - the two divisions become the companies and are marked Service (kind "service"),
    - existing categories that match a group are renamed and moved under their company (their pictures, posts and
      products stay with them, because a category's id never changes),
@@ -31,11 +31,18 @@ export const TREE_PLAN = {
         { id: 'scriptwriting-storyboarding', label: T('Scriptwriting and Storyboarding', 'كتابة السيناريو والقصة المصوّرة') },
         { id: 'photo-video-music', label: T('Videography and Photography', 'التصوير الفوتوغرافي والفيديو'), page: 'photo-video-music' },
         { id: 'audio-voice-over', label: T('Audio and Voice Over', 'الصوت والتعليق الصوتي') },
+        { id: 'packaging-design', label: T('Packaging design', 'تصميم العبوات') },
+        { id: 'presentation-design', label: T('Presentation design', 'تصميم العروض التقديمية') },
       ] },
       { id: 'digital', label: T('Digital Marketing', 'التسويق الرقمي'), kids: [
-        { id: 'websites-apps', label: T('Website design', 'تصميم المواقع الإلكترونية'), page: 'websites-apps' },
+        { id: 'websites-apps', label: T('Websites and mobile apps', 'المواقع الإلكترونية وتطبيقات الهواتف'), page: 'websites-apps' },
         { id: 'digital-marketing', label: T('Social media design', 'تصميم منشورات التواصل الاجتماعي'), page: 'digital-marketing' },
-        { id: 'video-production', label: T('Video production', 'إنتاج الفيديو') },
+        { id: 'social-media-management', label: T('Social media management', 'إدارة حسابات التواصل الاجتماعي') },
+        { id: 'video-production', label: T('Video editing and motion graphics', 'مونتاج الفيديو والموشن جرافيك') },
+        { id: 'content-generation', label: T('Content Generation', 'صناعة المحتوى') },
+        { id: 'seo', label: T('SEO', 'تحسين الظهور في محركات البحث') },
+        { id: 'paid-ads', label: T('Paid ads', 'الإعلانات المدفوعة') },
+        { id: 'email-whatsapp-campaigns', label: T('Email and WhatsApp campaigns', 'حملات البريد الإلكتروني وواتساب') },
       ] },
       { id: 'events', label: T('Events Management', 'إدارة الفعاليات'), page: 'event-logistics', kids: [
         { id: 'booking-reservation', label: T('Booking and Reservation', 'الحجوزات') },
@@ -45,18 +52,33 @@ export const TREE_PLAN = {
       ] },
     ] },
     { id: 'print-production', label: T('Print & Production services', 'خدمات الطباعة والإنتاج'), page: 'print', kids: [
-      { id: 'print', label: T('Printing', 'الطباعة'), kids: [
-        { id: 'printing-finishing', page: 'printing-finishing' },
+      { id: 'print', label: T('Printing', 'الطباعة'), page: 'printing-finishing', kids: [ // as listed on the Printing & Finishing page
+        { id: 'digital-printing', label: T('Digital printing', 'الطباعة الرقمية') },
+        { id: 'offset-printing', label: T('Offset printing', 'طباعة الأوفست') },
+        { id: 'large-format-printing', label: T('Large-format printing', 'طباعة المقاسات الكبيرة') },
+        { id: 'uv-printing', label: T('UV printing', 'الطباعة بالأشعة فوق البنفسجية') },
+        { id: 'print-cut', label: T('Print & Cut', 'الطباعة والقص') },
       ] },
-      { id: 'packaging-post-print', label: T('Packaging & Post-Print', 'التغليف وما بعد الطباعة'), kids: [
-        { id: 'packaging', page: 'packaging' },
+      { id: 'packaging', page: 'packaging', kids: [ // as listed on the Packaging page
+        { id: 'cardboard-boxes', label: T('Cardboard boxes', 'علب كرتونية') },
+        { id: 'paper-sleeves-wraps', label: T('Paper sleeves and wraps', 'أغلفة ورقية') },
+        { id: 'cardboard-inserts', label: T('Cardboard inserts', 'فواصل كرتونية') },
+        { id: 'kit-assembly', label: T('Kit assembly', 'تجميع المجموعات') },
       ] },
-      { id: 'signage', label: T('Signage and Display', 'اللافتات ووحدات العرض'), kids: [
-        { id: 'signage-displays', page: 'signage-displays' },
+      { id: 'post-print', label: T('Post-Print', 'ما بعد الطباعة'), kids: [ // finishing types named on the Printing & Finishing page
+        { id: 'lamination', label: T('Lamination', 'التغليف الحراري') },
+        { id: 'die-cutting', label: T('Die-cutting', 'القص بالقوالب') },
+        { id: 'binding', label: T('Binding', 'التجليد') },
+        { id: 'foiling', label: T('Foiling', 'التشطيب بالرقائق المعدنية') },
+        { id: 'embossing', label: T('Embossing', 'البروز') },
+      ] },
+      { id: 'signage', label: T('Signage and Display', 'اللافتات ووحدات العرض'), page: 'signage-displays', kids: [
         { id: 'in-store-branding', page: 'in-store-branding' },
         { id: 'event-accessories', page: 'event-accessories' },
         { id: 'booth-production', page: 'booth-production' },
         { id: 'custom-fabrication', page: 'custom-fabrication' },
+        { id: 'exhibition-stands', label: T('Exhibition stands', 'منصات العرض في المعارض') },
+        { id: 'vehicle-branding', label: T('Vehicle branding', 'تغليف المركبات بالهوية') },
       ] },
       { id: 'gifts', label: T('Giveaways', 'الهدايا الدعائية'), page: 'giveaways', kids: [
         { id: 'business-giveaways', page: 'business-giveaways' },
