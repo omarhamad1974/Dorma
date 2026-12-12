@@ -425,6 +425,10 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
     /* a saved block (Building blocks → Saved blocks) */
     case "block": { const s=h("select",{id},h("option",{value:"",text:"Choose a saved block"})); (D.blocks||[]).forEach(b=>{ const o=h("option",{value:b.id,text:plain(b.name)||b.id}); if (obj[key]===b.id) o.selected=true; s.append(o); });
       s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }
+    case "bankLine": { const s=h("select",{id}); s.append(h("option",{value:"",text:"No: the paragraph typed above"}),h("option",{value:"auto",text:"Automatic: a different sentence per slide"}));
+      shownCategories(Store.draft,"").forEach(c=>{ const ls=(c.lines||[]).filter(l=>l&&!l.hidden&&(plain(l.text)||"").trim()); if (!ls.length) return;
+        const g=h("optgroup",{label:levelMark(Store.draft,c)+plain(c.label)}); ls.forEach(l=>g.append(h("option",{value:l.id,text:(plain(l.text)||"").slice(0,90),selected:obj[key]===l.id}))); s.append(g); });
+      s.value=obj[key]||""; if (s.value!==(obj[key]||"")) s.value=""; s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }
     case "category": { const s=categorySelect(obj[key]||"",v=>set(v),{allLabel:opts.emptyLabel||(opts.allowAll?"All categories":"No category"),required:!!opts.required}); s.id=id; wrap.append(s); break; }
     case "date": { const i=h("input",{id,type:"date",value:obj[key]||""}); i.addEventListener("change",()=>set(i.value)); wrap.append(i); break; }
     case "prose": wrap.classList.add("wide"); wrap.append(proseField(obj,key,id,v=>set(v),opts.groupLabel?opts.groupLabel+" · "+label:label)); break;
