@@ -40,14 +40,22 @@ describe('what a tap can act on', () => {
     expect(sec.title).toBeTruthy();
     expect(partLevels(loc, hit).map((l: Any) => l.kind)).toEqual(['field', 'section']);
   });
-  it('a button is removed by emptying its words (which hides it)', () => {
+  it('a card button hides with the card\'s Hide the button switch, keeping its words', () => {
     const { slots, sec } = setup();
     const hit: Any = slots.find((s: Any) => s.parent === sec.items[0]);
     const f: Any = fieldLevel(hit);
+    expect(f.how).toBe('flag');
+    expect(f.flag).toBe('hideButtons');
+    expect(removeLevel(f)).toMatch(/hidden/);
+    expect(sec.items[0].hideButtons).toBe(true);
+    expect(sec.items[0].button.label).toBe('More');
+    expect(removeLevel(f)).toBe(''); // already hidden
+  });
+  it('a button whose holder has no switch is removed by emptying its words', () => {
+    const b: Any = { label: 'Go', action: { type: 'none' } }, holder: Any = { b };
+    const f: Any = fieldLevel({ obj: b, key: 'label', kind: 'text', parent: holder, pkey: 'b', owners: [{}], fields: [['b', 'button', 'B']] } as Any);
     expect(f.how).toBe('button');
-    removeLevel(f);
-    expect(sec.items[0].button.label).toBe('');
-    expect(removeLevel(f)).toBe(''); // already gone
+    removeLevel(f); expect(b.label).toBe('');
   });
   it('a picture a section needs is not offered for removal; an optional one is', () => {
     expect(fieldLevel({ obj: { media: 'm' }, key: 'media', media: true, opts: {}, owners: [] } as Any)).toBeNull();

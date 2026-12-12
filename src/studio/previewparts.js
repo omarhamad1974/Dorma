@@ -14,6 +14,7 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /** Parts of a section that have a "hide" switch already (Pages → section → Icon, text, logo and button). */
 export const SECTION_HIDE = { title: 'hideTitle', eyebrow: 'hideSub', num: 'hideSub', text: 'hideText', lede: 'hideText' };
+/* Buttons (a slot with a parent): the holder's hideButtons switch (hidebuttons.js). A section's switch hides all its buttons. */
 /** Parts of a list item with a hide switch, when the item's own settings have that switch. */
 export const ITEM_HIDE = { text: 'hideText', bullets: 'hideText', lede: 'hideText', caption: 'hideSub', tags: 'hideSub', role: 'hideSub', eyebrow: 'hideSub' };
 const hasField = (fields, key) => (fields || []).some((f) => Array.isArray(f) && f[0] === key);
@@ -27,7 +28,12 @@ export function fieldLevel(slot, { sectionType = '' } = {}) {
   if (!slot || !slot.obj) return null;
   const inItem = (slot.owners || []).length > 0;
   const name = slot.parent ? String(slot.label || '').replace(/ · words$/, '') : slot.label;
-  if (slot.parent && slot.pkey) return { kind: 'field', how: 'button', label: name || 'Button', obj: slot.parent, key: slot.pkey };
+  if (slot.parent && slot.pkey) {
+    /* a button: its holder's "Hide the button(s)" switch when it has one (the words stay saved), else empty its words */
+    if (inItem ? hasField(slot.fields, 'hideButtons') : sectionType !== 'heroCarousel')
+      return { kind: 'field', how: 'flag', flag: 'hideButtons', label: inItem ? name || 'Button' : 'Section buttons', obj: slot.parent, key: slot.pkey };
+    return { kind: 'field', how: 'button', label: name || 'Button', obj: slot.parent, key: slot.pkey };
+  }
   if (slot.media) return slot.opts && slot.opts.allowNone ? { kind: 'field', how: 'media', label: name || 'Picture', obj: slot.obj, key: slot.key } : null;
   const flag = inItem ? (hasField(slot.fields, ITEM_HIDE[slot.key]) ? ITEM_HIDE[slot.key] : '') : sectionType !== 'heroCarousel' ? SECTION_HIDE[slot.key] || '' : '';
   if (flag) return { kind: 'field', how: 'flag', flag, label: name || 'Text', obj: slot.obj, key: slot.key };
@@ -70,7 +76,7 @@ export const levelIndex = (l) => (l && Array.isArray(l.list) ? l.list.indexOf(l.
 /** What can be done to a level, as [act, label, hint]. */
 export function levelActs(l) {
   if (!l) return [];
-  if (l.kind === 'field') return [['remove', l.how === 'flag' ? 'Hide' : 'Remove', l.how === 'flag' ? 'Hide this ' + l.label.toLowerCase() + ' (its words are kept; switch it back under the section\'s text settings)' : 'Take this away']];
+  if (l.kind === 'field') return [['remove', l.how === 'flag' ? 'Hide' : 'Remove', l.how === 'flag' ? 'Hide this ' + l.label.toLowerCase() + (l.flag === 'hideButtons' ? ' (its words are kept; switch Hide the button' + (l.label === 'Section buttons' ? 's off under the section\'s Icon, text, logo and button' : ' off in its settings') + ' to bring it back)' : ' (its words are kept; switch it back under the section\'s text settings)') : 'Take this away']];
   if (l.kind === 'item') {
     const n = l.name;
     return [['addAfter', 'Add ' + n, 'Add a new ' + n + ' right after this one'], ['duplicate', 'Duplicate', 'A copy of this ' + n + ' right after it'],

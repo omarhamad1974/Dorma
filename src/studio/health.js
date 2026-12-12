@@ -5,6 +5,7 @@
 
    Levels: "error" = something is broken for visitors, "warn" = worth fixing, "info" = good to know.
    Every issue has a stable id, so the editor can ignore it (cfg.health.ignore) and it stays ignored. */
+import { buttonHiddenAt } from './hidebuttons';
 import { postLive } from './schedule';
 import { CONTACT_TYPES, contactStatus } from './contact';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
@@ -78,6 +79,7 @@ function locate(cfg, path) {
     if (typeof x.k === "number") { const n = itemName(x.v); if (n) words.push(n); if (x.v && x.v.hidden) hidden = true; }
     else if (!["action", "items", "slides", "sections", "services"].includes(x.k)) words.push(FIELD_NAME[x.k] || pretty(x.k));
   });
+  if (!hidden && buttonHiddenAt(path)) hidden = true; // a button under "Hide the buttons" (hidebuttons.js)
   return { go, where: words.join(" › "), hidden };
 }
 
