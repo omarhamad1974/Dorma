@@ -2,7 +2,7 @@
    Pure (imports only libcats.js; tested in tests/servicetree.test.ts).
 
    Pages and content → Categories → "Make the services tree" moves Dorma's categories into the three-level services tree
-   Omar approved on 11 Dec 2026 (company › service group › service), with one Undo:
+   Omar approved on 11 Dec 2026, updated 12 Dec (company › service group › service), with one Undo:
    - the two divisions become the companies and are marked Service (kind "service"),
    - existing categories that match a group are renamed and moved under their company (their pictures, posts and
      products stay with them, because a category's id never changes),
@@ -36,6 +36,7 @@ export const TREE_PLAN = {
         { id: 'websites-apps', label: T('Website design', 'تصميم المواقع الإلكترونية'), page: 'websites-apps' },
         { id: 'digital-marketing', label: T('Social media design', 'تصميم منشورات التواصل الاجتماعي'), page: 'digital-marketing' },
         { id: 'video-production', label: T('Video production', 'إنتاج الفيديو') },
+        { id: 'content-generation', label: T('Content Generation', 'صناعة المحتوى') },
       ] },
       { id: 'events', label: T('Events Management', 'إدارة الفعاليات'), page: 'event-logistics', kids: [
         { id: 'booking-reservation', label: T('Booking and Reservation', 'الحجوزات') },
@@ -48,11 +49,15 @@ export const TREE_PLAN = {
       { id: 'print', label: T('Printing', 'الطباعة'), kids: [
         { id: 'printing-finishing', page: 'printing-finishing' },
       ] },
-      { id: 'packaging-post-print', label: T('Packaging & Post-Print', 'التغليف وما بعد الطباعة'), kids: [
-        { id: 'packaging', page: 'packaging' },
+      { id: 'packaging', page: 'packaging' },
+      { id: 'post-print', label: T('Post-Print', 'ما بعد الطباعة'), kids: [ // finishing types named on the Printing & Finishing page
+        { id: 'lamination', label: T('Lamination', 'السلفنة') },
+        { id: 'die-cutting', label: T('Die-cutting', 'القص بالقالب') },
+        { id: 'binding', label: T('Binding', 'التجليد') },
+        { id: 'foiling', label: T('Foiling', 'الطباعة بالفويل') },
+        { id: 'embossing', label: T('Embossing', 'الطباعة البارزة') },
       ] },
-      { id: 'signage', label: T('Signage and Display', 'اللافتات ووحدات العرض'), kids: [
-        { id: 'signage-displays', page: 'signage-displays' },
+      { id: 'signage', label: T('Signage and Display', 'اللافتات ووحدات العرض'), page: 'signage-displays', kids: [
         { id: 'in-store-branding', page: 'in-store-branding' },
         { id: 'event-accessories', page: 'event-accessories' },
         { id: 'booth-production', page: 'booth-production' },

@@ -100,7 +100,10 @@ describe("Dorma's services tree", () => {
     expect(by('agency').label.en).toBe('Agency services');
     expect(by('brand').label.en).toBe('Design & Creative');
     expect(by('video-production').parent).toBe('digital');
-    expect(by('packaging')).toMatchObject({ parent: 'packaging-post-print', page: 'packaging', label: { en: 'Packaging', ar: 'التغليف' } });
+    expect(by('packaging')).toMatchObject({ parent: 'print-production', page: 'packaging', label: { en: 'Packaging', ar: 'التغليف' } });
+    expect(by('lamination').parent).toBe('post-print');
+    expect(by('signage-displays')).toBeUndefined();
+    expect(by('content-generation').parent).toBe('digital');
     expect(by('design')).toBeUndefined();
     expect(c.media[0].category).toBe('brand');
     expect(c.posts[0].category).toBe('brand');
