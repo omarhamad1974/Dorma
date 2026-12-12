@@ -293,8 +293,8 @@ const SECTIONS={
     const showFlow=i=>{ flowBox.textContent=""; const c=FL[i]; if (c) flowBox.append(c.el); };
     const playFlow=(i,base)=>{ const c=FL[i]; if (!c) return; const T=timing(i); c.play(0,base+T.flow,T.stagger); };
     const curEl=h("b",{text:"01"}), tc=h("span",{text:"00:00:00:00"}), scn=h("span",{text:"SC 01"});
-    const prev=h("button",{class:"arrow",type:"button","aria-label":ui("Previous slide"),html:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>'});
-    const next=h("button",{class:"arrow",type:"button","aria-label":ui("Next slide"),html:'<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>'});
+    const prev=h("button",{class:"arrow hc-prev",type:"button","aria-label":ui("Previous slide"),html:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>'});
+    const next=h("button",{class:"arrow hc-next",type:"button","aria-label":ui("Next slide"),html:'<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>'});
     const dots=h("div",{class:"hc-dots",role:"tablist","aria-label":ui("Featured")});
     S.forEach((_,i)=>dots.append(h("button",{type:"button",role:"tab","aria-label":String(i+1)+" / "+S.length,onclick:()=>go(i)})));
     /* Video sound (Carousels → Sound of video slides): muted unless the carousel or slide is set to "With sound".
@@ -315,6 +315,10 @@ const SECTIONS={
     sndBtn.addEventListener("click",()=>{ const v=vidOf(cur); if (!v) return; soundWanted=v.muted; setSound(cur); });
     const foot=h("div",{class:"foot"},NUM.on?h("div",{class:"counter"},curEl,h("span",{text:"/ "+pad(S.length)})):h("span"),
       sec.hud?h("div",{class:"tc mono"},h("span",{class:"rec"}),scn," · ",tc," · 2.39:1"):h("span"), h("div",{class:"arrows"},sndBtn,prev,dots,next));
+    /* Arrows and dots (Carousels → Arrows and dots): over the picture on the sides (default), over the picture at the bottom,
+       or the older bar under the text with a line above it. Phones always put side arrows at the bottom, beside the dots. */
+    const ctl=["sides","bottom","bar"].includes(sec.controls)?sec.controls:"sides";
+    root.classList.add("hc-ctl-"+ctl); if (sec.arrowsPhone===false) root.classList.add("hc-no-ph-arrows");
     root.append(h("div",{class:"chrome"},h("div",{class:"wrap"},content,foot)));
     $(".eyebrow",root).style.cssText+=";";
     const style=document.createElement("style"); style.textContent=".hc .eyebrow::after{display:none}"; root.append(style);

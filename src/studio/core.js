@@ -122,6 +122,8 @@ function lightTheme(t){ const L=t.light||{}, ok=hexOk;
 function applyTheme(cfg,{mode="dark"}={}){
   const dark=cfg.theme, light=mode==="light", root=document.documentElement;
   root.classList.toggle("mode-light",light); root.classList.toggle("mode-dark",!light); root.classList.toggle("ar-follow",(cfg.theme.type||{}).arTitles==="follow"); root.style.colorScheme=light?"light":"dark";
+  /* Lines between sections (Design → Spacing and layout → Section edges): off by default, the edge shapes separate sections. */
+  root.classList.toggle("sec-lines",!!((cfg.theme.sections||{}).lines));
   /* dark copies for parts that stay dark (heroes, carousels, a header over a hero) */
   { const r=root.style; r.setProperty("--dk-ink",dark.ink); r.setProperty("--dk-panel",dark.panel); r.setProperty("--dk-fg",dark.fg); r.setProperty("--dk-accent",dark.accent);
     r.setProperty("--dk-muted",rgba(dark.fg,dark.mutedOpacity)); r.setProperty("--dk-faint",rgba(dark.fg,dark.lineOpacity)); r.setProperty("--dk-glass",rgba(dark.fg,.05));
