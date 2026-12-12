@@ -1,4 +1,5 @@
 import { EDGE_SHAPES } from './edges';
+import { FEATHER_STYLES } from './feather';
 import { FLOWS, MODALS, PAGES, POSTS, SITE_MAP } from './content';
 import { LOGO_DEFAULTS } from './logos';
 import { kitDefaults } from './proposals';
@@ -125,7 +126,7 @@ const STARTER = {
     /* Global slide timing (seconds from when a slide's text starts). Carousels and slides can override each part. */
     slideTiming: { eyebrow: 0.05, title: 0, text: 0.5, flow: 1.5, stagger: 0.2 },
     /* Pictures in sections and modals: reveal mask, shape and hover (each section can use its own). */
-    imageFx: { reveal: "none", dir: "left", duration: 1.2, color: "", shape: "none", hover: "none" },
+    imageFx: { reveal: "none", dir: "left", duration: 1.2, color: "", shape: "none", hover: "none", feather: "none", featherSize: 35 },
     /* Every section's entrance as it scrolls in and exit as it leaves (each section can use its own). */
     sectionFx: { in: "none", out: "none", duration: 1 },
     modalClose: "auto",
@@ -288,6 +289,7 @@ const OPT = {
   scenes: [["nebula","Nebula"],["ridges","Ridges"],["city","City"],["ocean","Ocean"]],
   /* ---- section edge shapes (edges.js) ---- */
   edgeShapes: EDGE_SHAPES,
+  featherStyles: FEATHER_STYLES,
   /* ---- section extras (extras.js): heading icons, logo and button blocks, photo sections, heading styles ---- */
   iconPos: [["before","Before the title (left in English)"],["after","After the title (right in English)"],["above","Above the title"],["below","Below the title"]],
   weights: [[300,"Light"],[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"],[800,"Extra bold"]],

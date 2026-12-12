@@ -24,6 +24,7 @@ import { PDF_MAX_BYTES, PDF_BIG_BYTES, pdfPages } from './proposalrefs';
 import { borrowedMedia, makeOwnCopies, SORTS, sortMedia, findDuplicates, bytesOf, fileNameOf, extOf, seoSlug, renamedAssetPath, parseMediaLink, linkOk, planFill } from './libtools';
 import { FX, FX_OPTIONS, FX_DEFAULTS, fxPreview } from './fx';
 import { previewImage, previewSection, previewModal } from './motionfx';
+import { featherFor } from './feather';
 import { panelSocial, panelSocialCal, panelSocialSet } from './socialpanel';
 import { panelQuick, openQuick } from './quickpanel';
 import { panelCarousel, openCarousel } from './carouselpanel';
@@ -1049,7 +1050,7 @@ function styleDefaults(D){
   const T=D.theme, M=D.motion;
   T.sections={pad:1,width:1320,bg:"",bgAlpha:0,titleSize:1,subSize:1,...(T.sections||{})}; T.sections.bgfx={...FX_DEFAULTS,...(T.sections.bgfx||{})};
   T.sections={...SHAPE_DEFAULTS,edgeTop:"none",edgeBottom:"none",edgeSize:70,edgeFlip:false,edgePhone:.6,...T.sections}; if (!Array.isArray(T.sections.edgeStripes)||T.sections.edgeStripes.length!==3) T.sections.edgeStripes=STRIPE_DEFAULTS.slice();
-  M.imageFx={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",...(M.imageFx||{})}; M.sectionFx={in:"none",out:"none",duration:1,...(M.sectionFx||{})}; if (!M.modalClose) M.modalClose="auto";
+  M.imageFx={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",feather:"none",featherSize:35,...(M.imageFx||{})}; M.sectionFx={in:"none",out:"none",duration:1,...(M.sectionFx||{})}; if (!M.modalClose) M.modalClose="auto";
   D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",...(T.light||{})};
   T.modals={width:980,bg:"",bgAlpha:.88,corners:true,scan:true,blur:4,dim:.3,titleSize:1,...(T.modals||{})};
   T.header={bg:"#040915",bgAlpha:0,text:"",link:"",accent:"",...(T.header||{})}; T.flow={...(T.flow||{})}; T.slide={...(T.slide||{})}; T.type=T.type||{};
@@ -1220,7 +1221,7 @@ function panelPictures(body){
     card("Enlarged photos",h("p",{class:"adm-intro",style:"margin:0",text:"What opens when a visitor clicks a picture in a photo grid or a 3D slider. The full-screen viewer lets them swipe, pinch or double-tap to zoom, and use the arrow keys. A set with videos opens in the simple one."}),
       fieldsFor(M,[["viewer","select","Viewer",{options:VIEWER_KINDS,preview:false}],["viewerBg","color","Background colour"],["viewerAlpha","range","Background strength",{min:.3,max:1,step:.02}],
         ["viewerCount","toggle","Show the count (3 / 12)"],["viewerZoom","range","Zoom on double-tap (2 = twice the size)",{min:1,max:4,step:.25,adv:true}]])),
-    card("Masks, reveals and hover",h("p",{class:"adm-intro",style:"margin:0",text:"Every picture in sections and modals (not the full-screen hero backgrounds). Reveal plays once as the picture scrolls in; the shape stays on as a mask."}),
+    card("Masks, soft edges, reveals and hover",h("p",{class:"adm-intro",style:"margin:0",text:"Every picture in sections and modals (not the full-screen hero backgrounds). Reveal plays once as the picture scrolls in; the shape and soft edges stay on. A section can choose its own (More options → Animation), and one picture can have its own soft edges everywhere it shows (Library → the picture → Soft edges)."}),
       imageFxEditor(M.imageFx,{global:true}),ovHint("imageFx",{what:"their own picture effects"})),
     card("Pictures on linked items",fieldsFor(G,[["itemImagePos","select","Place",{options:OPT.itemImagePos}],["itemImageSize","number","Size in px (width; behind the item: its height)",{min:40,step:10}],
       ["itemImagePhone","number","Size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],["itemImageShade","range","Dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]],()=>touch({theme:true}))));
@@ -1476,8 +1477,8 @@ function fxEditor(fx,{global=false,sec=null}={}){
 /** A sample picture from the library for the previews. */
 function samplePicture(D){ const m=(D.media||[]).find(x=>x&&x.kind==="image")||(D.media||[]).find(x=>x&&x.kind!=="article"); return mediaBox(D,m&&m.id,{ratio:1.6,res:640}); }
 /** Pictures: reveal mask, direction, length, cover colour, kept shape and hover. */
-function imageFxEditor(o,{global=false}={}){
-  const D=Store.draft, G={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",...(D.motion.imageFx||{})};
+function imageFxEditor(o,{global=false,feather=true}={}){
+  const D=Store.draft, G={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",feather:"none",featherSize:35,...(D.motion.imageFx||{})};
   const sel=(opts,k)=>global?opts:[["","Global ("+(((opts.find(x=>x[0]===G[k])||[])[1])||G[k])+")"],...opts];
   const box=h("div",{class:"img-prev"}), pic=samplePicture(D); box.append(pic);
   const eff=()=>global?{...G,...o}:{...G,...ownOnly(o)};
@@ -1488,10 +1489,34 @@ function imageFxEditor(o,{global=false}={}){
     if (dirs) list.push(["dir","select","Opens from",{options:global?OPT.dirs4:[["","Global"],...OPT.dirs4]}]);
     if (e.reveal&&e.reveal!=="none") list.push(global?["duration","range","Length (s)",{min:.3,max:3,step:.1}]:["duration","number","Length in seconds (empty follows global)",{optional:true,min:.2,step:.1,placeholder:String(G.duration)}]);
     if (cover) list.push(["color","color","Cover colour",{optional:true,placeholder:global?"Page background":"Global",globalLabel:global?"Use page background":"Use global",fallback:()=>D.theme.ink}]);
-    list.push(["shape","select","Shape (mask kept on the picture)",{options:sel(OPT.imageShape,"shape")}],["hover","select","When the pointer is over it",{options:sel(OPT.imageHover,"hover")}]);
-    fields.append(fieldsFor(o,list,(v,k)=>{ if (k==="reveal") draw(); play(); })); };
+    list.push(["shape","select","Shape (mask kept on the picture)",{options:sel(OPT.imageShape,"shape")}],["hover","select","When the pointer is over it",{options:sel(OPT.imageHover,"hover")}],
+      feather?["feather","select","Soft edges (feathering)",{options:sel(OPT.featherStyles,"feather")}]:null);
+    if (feather&&e.feather&&e.feather!=="none") list.push(global?["featherSize","range","How much fades (5 = a thin edge, 100 = most of the picture)",{min:5,max:100,step:1}]
+      :["featherSize","number","How much fades, 5 to 100 (empty follows global)",{optional:true,min:5,max:100,step:1,placeholder:String(G.featherSize)}]);
+    fields.append(fieldsFor(o,list,(v,k)=>{ if (k==="reveal"||k==="feather") draw(); play(); })); };
   draw(); setTimeout(play,300);
   return h("div",{class:"fx-edit"},h("div",{class:"img-prev-wrap"},box,h("button",{class:"btn sm",type:"button",html:IC.replay+"Replay",onclick:play})),fields);
+}
+/** Library → one picture → Soft edges: wherever this picture shows on the site ("" follows the section and the site). */
+function featherCard(m,onChange){
+  const D=Store.draft, pic=mediaBox(D,m.id,{ratio:1.6,res:640}), box=h("div",{class:"img-prev"},pic), fields=h("div");
+  const play=()=>{ const f=featherFor(D,null,m.id); previewImage(pic,{feather:f.style,featherSize:f.size}); };
+  const draw=()=>{ fields.textContent=""; fields.append(fieldsFor(m,[["feather","select","Soft edges for this picture",{options:[["","As the section or site sets it"],...OPT.featherStyles]}],
+    m.feather&&m.feather!=="none"?["featherSize","number","How much fades, 5 to 100 (empty = "+((D.motion.imageFx||{}).featherSize||35)+")",{optional:true,min:5,max:100,step:1}]:null],(v,k)=>{ if (k==="feather") draw(); play(); onChange(); })); };
+  draw(); setTimeout(play,200);
+  return card("Soft edges",h("p",{class:"adm-intro",style:"margin:0",text:"Fade the edges of this picture into the page, in every section and pop-up where it shows (not as a full-screen hero background). Pick None to keep it sharp even where the site uses soft edges."}),h("div",{class:"img-prev-wrap"},box),fields);
+}
+/** A section's soft edges for its pictures, with a live sample (empty follows Design → Pictures). */
+function featherFields(s){
+  const D=Store.draft, G={feather:"none",featherSize:35,...(D.motion.imageFx||{})}; s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
+  const lab=(OPT.featherStyles.find(x=>x[0]===G.feather)||[])[1]||"None";
+  const pic=samplePicture(D), box=h("div",{class:"img-prev"},pic), fields=h("div");
+  const play=()=>previewImage(pic,{feather:s.imgfx.feather||G.feather,featherSize:s.imgfx.featherSize===""||s.imgfx.featherSize==null?G.featherSize:s.imgfx.featherSize});
+  const draw=()=>{ fields.textContent=""; const on=(s.imgfx.feather||G.feather)!=="none";
+    fields.append(fieldsFor(s.imgfx,[["feather","select","Soft edges on this section's pictures",{options:[["","Site default ("+lab+")"],...OPT.featherStyles]}],
+      on?["featherSize","number","How much fades, 5 to 100 (empty follows the site)",{optional:true,min:5,max:100,step:1,placeholder:String(G.featherSize)}]:null],(v,k)=>{ if (k==="feather") draw(); play(); })); };
+  draw(); setTimeout(play,200);
+  return h("div",{class:"fx-edit"},h("p",{class:"hint",text:"Soft edges (feathering): fade this section's pictures into the page. A picture with its own soft edges in the Library keeps them."}),h("div",{class:"img-prev-wrap"},box),fields);
 }
 /** Section entrance (once, as it scrolls in) and exit (follows the scroll as it leaves). */
 function sectionAnimEditor(o,{global=false}={}){
@@ -2314,6 +2339,7 @@ function panelMedia(body){
       h("div",{class:"fields"},seoF(m,"title","text","Title on the tile",{wide:true}),seoF(m,"caption","text","Short line under it (optional)",{wide:true}))));
     if (canWatermark(m)) det.append(watermarkCard(m,{onSaved:()=>{ drawGrid(); }}));
     if (m.kind==="image") det.append(mockupCard(m));
+    if (m.kind==="image"||m.kind==="video"||m.kind==="scene") det.append(featherCard(m,()=>{ redraw(); drawGrid(); }));
     if (!isDoc(m)) det.append(card("Colour overlay",h("p",{class:"adm-intro",text:"Lay a colour or gradient over this "+(m.kind==="video"?"video":"image")+" wherever it appears. The preview above updates as you change it."}),
       overlayEditor(m,"overlay",{allowDefault:true,onChange:()=>{ redraw(); drawGrid(); }})));
     redraw();
@@ -2700,7 +2726,7 @@ function sectionExtras(s){
   s.bgfx=s.bgfx&&typeof s.bgfx==="object"?s.bgfx:{type:"default"};
   s.anim=s.anim&&typeof s.anim==="object"?s.anim:{}; s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
   const own=Object.keys(ownOnly(s.anim)).length+Object.keys(ownOnly(s.imgfx)).length;
-  const box=h("details",{class:"sec-more"},h("summary",{},h("b",{text:"More options"}),h("span",{text:" · label, flow under it, look, background effect"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", edge shapes"+(edgesFor(D,s).own?" ("+edgeWords(edgesFor(D,s)).toLowerCase()+")":"")+", animation"+(own?" (own)":"")})));
+  const box=h("details",{class:"sec-more"},h("summary",{},h("b",{text:"More options"}),h("span",{text:" · label, flow under it, look, background effect"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", soft edges"+(s.imgfx.feather?" (own)":"")+", edge shapes"+(edgesFor(D,s).own?" ("+edgeWords(edgesFor(D,s)).toLowerCase()+")":"")+", animation"+(own?" (own)":"")})));
   box.append(
     h("p",{class:"hint",text:"Label: buttons anywhere can open this page or modal and travel to this section (Action → Go to: label). It is also its link: #page/label."}),
     fieldsFor(s,[["anchor","text","Label (e.g. quote, services)"],["previewOnly","toggle","Preview only: a fictional sample shown in the draft preview, never to visitors",{adv:true}]]),
@@ -2711,7 +2737,8 @@ function sectionExtras(s){
     edgeFields(s),
     shapeFields(s),
     advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
-      sectionAnimEditor(s.anim),imageFxEditor(s.imgfx)),
+      sectionAnimEditor(s.anim),imageFxEditor(s.imgfx,{feather:false})),
+    featherFields(s),
     h("p",{class:"hint",text:"Look: spacing, width, background, title and subtitle size and font for this section only."}),
     globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",body:()=>[fieldsFor(s.style,[
       ["title","color","Title colour",{optional:true,placeholder:"Global"}],["sub","color","Subtitle colour (small line above the title)",{optional:true,placeholder:"Global"}],["text","color","Text colour",{optional:true,placeholder:"Global"}],["accent","color","Accent",{optional:true,placeholder:"Global"}],

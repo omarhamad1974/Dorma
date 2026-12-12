@@ -92,6 +92,8 @@ const SECTION_DECO = [
   ['imgfx.color', 'motion.imageFx.color', 'Picture reveal colour', 'color'],
   ['imgfx.shape', 'motion.imageFx.shape', 'Picture shape', 'opt', 'imageShape'],
   ['imgfx.hover', 'motion.imageFx.hover', 'Picture hover', 'opt', 'imageHover'],
+  ['imgfx.feather', 'motion.imageFx.feather', 'Picture soft edges', 'opt', 'featherStyles'],
+  ['imgfx.featherSize', 'motion.imageFx.featherSize', 'Picture soft edges amount', 'num'],
   ['bgfx', 'theme.sections.bgfx', 'Background effect', 'obj'],
   ['edgeTop', 'theme.sections.edgeTop', 'Top edge shape', 'opt', 'edgeShapes'],
   ['edgeBottom', 'theme.sections.edgeBottom', 'Bottom edge shape', 'opt', 'edgeShapes'],

@@ -865,6 +865,14 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - **Shape (mask kept on the picture)**: Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob.
 - **When the pointer is over it**: Slow zoom, 3D tilt, Light follows the pointer, Black and white to colour, Lift with a glow.
 
+### Soft edges (feathering)
+Fade the edges of pictures into the page instead of a hard rectangle.
+- **Where**: the site default is in **Design → Pictures → Masks, soft edges, reveals and hover** (*Soft edges (feathering)*). A section can choose its own under **More options → Soft edges on this section's pictures** (*Site default* follows the site). One picture can have its own soft edges everywhere it shows: **Library → the picture → Soft edges** (*None* keeps that picture sharp even where the site uses soft edges).
+- **Styles**: Soft all edges, Soft oval (vignette), Soft circle, Fade out at the bottom, Fade out at the top, Fade at the top and bottom, Fade at both sides, Fade at the start side, Fade at the end side, Fade toward one corner, Soft blob, Brush strokes (painted edge), Spray (speckled edge).
+- **How much fades**: 5 (a thin soft edge) to 100 (most of the picture). Empty follows the level above.
+- **Arabic**: the start side, end side and corner styles mirror on Arabic pages.
+- It works on pictures and videos in sections and pop-ups. Full-screen hero backgrounds are not feathered. A Photo only section with its own mask keeps that mask. Soft edges can be combined with a shape, a reveal and a hover.
+
 ### Enlarged photos (Design → Pictures → Enlarged photos)
 - What opens when a visitor clicks a picture in a photo grid or a 3D slider. **Full-screen viewer with pinch and zoom** (the default): swipe between pictures, pinch or double-tap to zoom, the arrow keys and Escape, the caption and the count (3 / 12). **Simple**: one photo over the page, as before.
 - Settings: background colour and strength, **Show the count**, and (Advanced) how far a double-tap zooms. A set that holds videos or scenes opens in the simple viewer.

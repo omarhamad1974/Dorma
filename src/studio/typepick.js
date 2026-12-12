@@ -1,4 +1,5 @@
 import { edgeLine, stripePaths } from './edges';
+import { featherStyleProps } from './feather';
 /* ================= VISUAL TYPE PICKERS =================
    Every "choose a type" dropdown in the studio (section types, modal types, flows, flow items, background effects,
    picture reveals and shapes, section/modal/menu animation, menu styles, page layouts…) gets a picker that shows a
@@ -422,6 +423,13 @@ const CTA_ST={ site:B(34,34,52,"rgba(255,203,8,.25)")+`<rect x="34" y="34" width
   link:L(34,39,40,C.fg)+`<path d="M78 40.3h8 l-3 -3 M86 40.3 l-3 3" stroke="${C.ac}" stroke-width="1.3" fill="none"/>` };
 const ctaStyle=v=>CTA_ST[v]?thumb(svg(CTA_ST[v]+(v==="link"?"":L(42,39.2,28,C.fg)))):null;
 
+/* Picture soft edges (feather.js): the sample picture with the mask on */
+function featherThumb(v){
+  if (v==="none") return thumb(sPic("inset:12% 10%"));
+  const P=featherStyleProps(v,45); if (!P.maskImage) return null;
+  const css=`inset:6% 5%;-webkit-mask-image:${P.webkitMaskImage};mask-image:${P.maskImage};-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;`+(P.maskComposite?`-webkit-mask-composite:${P.webkitMaskComposite};mask-composite:${P.maskComposite};`:"");
+  return thumb(sPic(css.replace(/"/g,"&quot;")));
+}
 /* Section edge shapes (edges.js): a section in blue cut along the shape, the next section below it */
 function edgeShapeThumb(v){
   if (v==="none") return thumb(svg(r(10,8,100,40,C.pic,0)+r(10,48,100,24,C.fa,0)+L(22,22,60,C.fg)+L(22,30,40)));
@@ -440,7 +448,7 @@ const KINDS={
   modalOpen:v=>modalAnim(v,"in"), modalClose:v=>v==="auto"?thumb(MATCH):modalAnim(v,"out"),
   sectionIn:v=>sectionAnim(v,"in"), sectionOut:v=>sectionAnim(v,"out"),
   iconPos:st(ICONPOS), iconAnim, blockIn, blockLoop, headStyle, headIn, cardHover:cardHoverPrev, photoMask, ctaStyle,
-  imageReveal, imageShape, imageHover, edgeShape:edgeShapeThumb, preset:presetAnim, menuOpen, menuItems, menuHover, transition, titleReveal, scrollReveal, ease:easeAnim, bgfx:fxGlyph,
+  imageReveal, imageShape, imageHover, edgeShape:edgeShapeThumb, featherStyle:featherThumb, preset:presetAnim, menuOpen, menuItems, menuHover, transition, titleReveal, scrollReveal, ease:easeAnim, bgfx:fxGlyph,
   /* the studio's "New" menu: page templates, modal types and flows in one list */
   create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?(FLOWDESIGN[x]&&x!=="row"?KINDS.flowDesign(x):KINDS.flowDisplay(x)):k==="block"?KINDS.template(x):null; },
   /* block templates (Building blocks → Saved blocks, Pages → Add from a template) */
@@ -464,7 +472,7 @@ function registerLists(OPT,{fxGroups=null,...extra}={}){
     sectionIn:"sectionIn", sectionOut:"sectionOut", modalOpen:"modalOpen", modalClose:"modalClose", menuModes:"menuMode", menuLinkStyles:"linkStyle", menuHover:"menuHover",
     menuOpen:"menuOpen", menuItems:"menuItems", transition:"transition", titleReveal:"titleReveal", scrollReveal:"scrollReveal", ease:"ease", colorModes:"colorMode",
     fxPalettes:"palette", fxDirs:"fxDir", dirs4:"dir4", fxPos:"fxPos", fxSoften:"fxSoften", bgfx:"bgfx",
-    iconPos:"iconPos", iconAnim:"iconAnim", blockIn:"blockIn", blockLoop:"blockLoop", headStyles:"headStyle", headIn:"headIn", cardHover:"cardHover", photoMasks:"photoMask", ctaStyles:"ctaStyle", flowDesigns:"flowDesign", tabStyles:"tabStyle", edgeShapes:"edgeShape", ...extra };
+    iconPos:"iconPos", iconAnim:"iconAnim", blockIn:"blockIn", blockLoop:"blockLoop", headStyles:"headStyle", headIn:"headIn", cardHover:"cardHover", photoMasks:"photoMask", ctaStyles:"ctaStyle", flowDesigns:"flowDesign", tabStyles:"tabStyle", edgeShapes:"edgeShape", featherStyles:"featherStyle", ...extra };
   Object.entries(map).forEach(([k,kind])=>{ const list=OPT[k]; if (Array.isArray(list)) list.forEach(o=>{ if (o&&typeof o==="object") LISTS.set(o,kind); }); });
 }
 /** Which preview kind fits these options (or "" for an ordinary dropdown). */
