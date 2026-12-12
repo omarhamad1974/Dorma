@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { $, $$, ease, h, reduce } from './core';
+import { $, $$, ease, h, reduce, LANG } from './core';
+import { featherFor, featherStyleProps } from './feather';
 
 /* ================= IMAGE MASKS, SECTION AND MODAL ANIMATION =================
    Global settings live in motion.imageFx, motion.sectionFx, motion.modalOpen and motion.modalClose
@@ -13,7 +14,7 @@ const has=v=>v!==""&&v!=null&&v!=="default";
 
 /** Image settings for a section: its own values over the global ones. */
 function imageFxFor(cfg,sec){
-  const G={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",...((cfg.motion&&cfg.motion.imageFx)||{})}, own=(sec&&sec.imgfx)||{};
+  const G={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",feather:"none",featherSize:35,...((cfg.motion&&cfg.motion.imageFx)||{})}, own=(sec&&sec.imgfx)||{};
   const o={}; Object.keys(G).forEach(k=>o[k]=has(own[k])?own[k]:G[k]); o.duration=Math.max(.2,num(o.duration,1.2)); return o;
 }
 /** Section entrance and exit for a section: its own values over the global ones. */
@@ -59,6 +60,7 @@ function imageFx(cfg,sec,el,{scroller=null,now=false}={}){
   boxes.forEach(b=>{
     if (SHAPES[o.shape]){ b.style.clipPath=SHAPES[o.shape]; b.classList.add("shaped"); }
     if (o.hover&&o.hover!=="none") hover(b,o.hover);
+    feather(cfg,sec,b);
   });
   if (reduce || !o.reveal || o.reveal==="none") return;
   boxes.forEach(b=>{
@@ -67,6 +69,13 @@ function imageFx(cfg,sec,el,{scroller=null,now=false}={}){
     if (now || !ScrollTrigger) { play(); return; }
     ScrollTrigger.create({trigger:b,scroller:scroller||undefined,start:"top 88%",once:true,onEnter:play});
   });
+}
+/** Soft edges (feather.js): the picture's own Library setting, else the section's, else the site's.
+    A Photo only section with its own mask keeps that mask instead. */
+function feather(cfg,sec,b){
+  if (b.closest(".photo-mask")&&sec&&sec.mask&&sec.mask!=="none"&&sec.type==="photo") return;
+  const f=featherFor(cfg,sec,b.dataset.mid||""), P=featherStyleProps(f.style,f.size,{rtl:LANG.cur==="ar"});
+  Object.entries(P).forEach(([k,v])=>{ b.style[k]=v; }); b.classList.toggle("feathered",f.style!=="none");
 }
 /** Sets a picture up hidden and returns a function that reveals it. */
 function revealer(b,o){
@@ -184,6 +193,7 @@ function previewImage(box,o){
   const opts={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",...o}; opts.duration=Math.max(.2,num(opts.duration,1.2));
   if (SHAPES[opts.shape]) box.style.clipPath=SHAPES[opts.shape];
   if (opts.hover&&opts.hover!=="none") box.classList.add("hv-"+opts.hover);
+  Object.entries(featherStyleProps(opts.feather||"none",opts.featherSize,{rtl:LANG.cur==="ar"})).forEach(([k,v])=>{ box.style[k]=v; });
   if (reduce||!opts.reveal||opts.reveal==="none") return;
   const play=revealer(box,opts); if (play) play();
 }

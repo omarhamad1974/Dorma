@@ -352,7 +352,7 @@ function overlayEl(cfg,id,o=overlayFor(cfg,id)){
 const isMoving=(cfg,id)=>{ const m=mediaItem(cfg,id); return !!m && (m.kind==="video"||m.animate); };
 /* a framed image box; ratio sets canvas resolution */
 function mediaBox(cfg,id,{ratio=1.6,badge="",cls="",bleed=false,res=1280}={}){
-  const box=h("div",{class:"ph"+(bleed?" bleed":"")+(cls?" "+cls:"")});
+  const box=h("div",{class:"ph"+(bleed?" bleed":"")+(cls?" "+cls:"")}); if (id) box.dataset.mid=id; // feather.js finds the picture's own soft edges by it
   const node=mediaNode(cfg,id,{w:res,hh:Math.round(res/ratio)}); if (node){ box.append(node); const ov=overlayEl(cfg,id); if (ov) box.append(ov); }
   if (badge && NUM.on) box.append(h("span",{class:"badge",html:`<b>${isMoving(cfg,id)?"VID":"IMG"}</b> ${esc(badge)}`}));
   return box;
