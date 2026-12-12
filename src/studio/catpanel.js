@@ -5,7 +5,10 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin } from './admin';
 import { uid } from './core';
-import { pageFromCategory, modalFromCategory, carouselFromCategory } from './servicesfill';
+import { makeFromCategory, MAKE_WHAT, OPENS } from './servicesfill';
+import { OPT } from './data';
+import { iconSvg } from './core';
+import './servicespanel.css';
 import { askConfirm } from './confirmdlg';
 import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain } from './libcats';
 import { armedSortable } from './dragarm.js';
@@ -20,14 +23,16 @@ const useText = u => [n(u.media, "item", "items"), n(u.posts, "post", "posts"), 
 
 /** The editor. onChange redraws whatever shows categories (the Library strip, filters and grid). */
 const OPEN_DET = new Set(); // categories whose details box is open (kept while the list redraws)
-function categoryEditor(onChange = () => {}, { full = false } = {}) {
+function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
   const D = Store.draft, box = h("div", { class: "cat-ed" }), list = h("div", { class: "cat-ed-list", role: "list" }), top = h("div", { class: "cat-ed-top" });
   const changed = () => { touch(); draw(); onChange(); };
   const draw = () => {
     top.textContent = ""; list.textContent = "";
     if (lastRemoval) top.append(h("button", { class: "btn sm", type: "button", text: "Undo remove " + lastRemoval.label, onclick: () => {
       lastRemoval.undo(); const l = lastRemoval.label; lastRemoval = null; changed(); toast("Put back " + l + ", with everything that was in it."); } }));
-    const rows = shownCategories(D, "", { all: true }); // the tree: each category right under its parent
+    const allRows = shownCategories(D, "", { all: true }); // the tree: each category right under its parent
+    /* Pages and content → Categories shows two lists: Services (the tree) and Library folders (everything else) */
+    const rows = only ? allRows.filter((c) => (only === "service") === isServiceCat(D, c.id)) : allRows;
     rows.forEach((c) => {
       const u = catUse(D, c.id), depth = catDepth(D, c.id), sis = rows.filter(x => (x.parent || "") === (c.parent || "") && catDepth(D, x.id) === depth), si = sis.indexOf(c);
       const moveBy = d => { const o = sis.map(x => x.id), j = si + d; if (j < 0 || j >= o.length) return; o.splice(si, 1); o.splice(j, 0, c.id); if (orderSiblings(D, o)) changed(); };
@@ -60,54 +65,49 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
       if (full) {
         /* where it sits: any category it fits under (services have three levels, other categories two); its branch moves with it */
         const par = h("select", { "aria-label": "Where " + plain(c.label) + " sits" }, h("option", { value: "", text: "Main category" }));
-        rows.filter(x => x.id !== c.id && (x.id === c.parent || canSetParent(D, c.id, x.id))).forEach(x => par.append(h("option", { value: x.id, text: "\u00a0\u00a0".repeat(catDepth(D, x.id)) + "Under " + plain(x.label), selected: c.parent === x.id })));
+        allRows.filter(x => x.id !== c.id && (x.id === c.parent || canSetParent(D, c.id, x.id))).forEach(x => par.append(h("option", { value: x.id, text: "\u00a0\u00a0".repeat(catDepth(D, x.id)) + "Under " + plain(x.label), selected: c.parent === x.id })));
         const kids = childCategories(D, c.id).length;
         par.title = kids ? "Its sub-categories move with it." : "";
         par.addEventListener("change", () => { if (setCategoryParent(D, c.id, par.value)) changed(); else { par.value = c.parent || ""; toast("That would make it too deep: services have three levels, other categories two."); } });
-        /* a main category starts the services tree (three levels) or is another category (two levels) */
-        const kind = depth ? null : h("select", { "aria-label": "Kind of " + plain(c.label), title: "Service: part of the services tree (company › service group › service). Other: pictures and topics for the website and other uses." },
-          h("option", { value: "service", text: "Service", selected: c.kind === "service" }), h("option", { value: "", text: "Other", selected: c.kind !== "service" }));
-        if (kind) kind.addEventListener("change", () => { if (setCategoryKind(D, c.id, kind.value)) changed(); else { kind.value = c.kind === "service" ? "service" : ""; toast("It has three levels under it, so it stays a Service. Move the lowest level up first."); } });
+        /* a main category starts the services tree (three levels) or is a Library folder (two levels) */
+        const kind = depth ? null : h("input", { type: "checkbox", checked: c.kind === "service" || null, "aria-label": "This is a service: " + plain(c.label) });
+        if (kind) kind.addEventListener("change", () => { if (setCategoryKind(D, c.id, kind.checked ? "service" : "")) { changed(); toast(kind.checked ? plain(c.label) + " is a service now, with everything under it. It moved to Services." : plain(c.label) + " is a Library folder now. It moved to Library folders."); }
+          else { kind.checked = c.kind === "service"; toast("It has three levels under it, so it stays a service. Move the lowest level up first."); } });
         const pg = h("select", { "aria-label": "Service page of " + plain(c.label) }, h("option", { value: "", text: "No page about it" }));
         (D.pages || []).forEach(p => pg.append(h("option", { value: p.id, text: "Page: " + (plain(p.title) || p.id), selected: c.page === p.id })));
         pg.addEventListener("change", () => { if (pg.value) c.page = pg.value; else delete c.page; touch(); onChange(); });
-        row.append(h("span", { class: "cat-ed-more" }, kind ? h("label", { text: "Kind" }) : null, kind, h("label", { text: "Sits" }), par, h("label", { text: "Its page" }), pg));
-        /* services: the short line and cover its cards show (Services sections that follow the tree), and a page made from it */
+        row.append(h("span", { class: "cat-ed-more" }, kind ? h("label", { class: "toggle cat-ed-svc", title: "Services make the services tree (company › service group › service) and can make pages, pop-ups and carousels. Library folders (backgrounds, client logos, office photos…) only sort files and never show as services." }, kind, h("span", { text: "This is a service" })) : null,
+          h("label", { text: "Sits" }), par, h("label", { text: "Its page" }), pg));
+        /* services: the one record of a service (icon, colour, short line, cover, sentences) and "Make from this" */
         {
           const nLines = lineCount(c);
-          const det = h("details", { class: "cat-ed-det" }, h("summary", { text: (svc ? "Short line, cover, sentences, and make a page, pop-up or carousel" : "Sentence bank") + (nLines ? " · " + nLines + (nLines === 1 ? " sentence" : " sentences") : "") }));
+          const det = h("details", { class: "cat-ed-det" }, h("summary", {}, svc && (c.icon || c.color) ? h("span", { class: "svc-sw sm", "aria-hidden": "true", html: c.icon ? iconSvg(D, c.icon) : "", style: c.color ? "color:" + c.color : "" }) : null,
+            (svc ? "Icon, colour, short line, cover, sentences" : "Sentence bank") + (nLines ? " · " + nLines + (nLines === 1 ? " sentence" : " sentences") : "")));
           det.open = OPEN_DET.has(c.id); det.addEventListener("toggle", () => { if (det.open) OPEN_DET.add(c.id); else OPEN_DET.delete(c.id); });
           /* the sentence bank: short sentences for carousels and videos (sentencebank.js) */
           const bank = F(c, "lines", "list", "Sentence bank: short sentences for carousels and videos", { itemName: "sentence", title: "text", hideable: true,
             hint: "A few short sentences about it, in English and Arabic. Carousels that follow the services tree and video templates take a different one per slide; any carousel slide can pick one. A service with none borrows its group's.",
             fields: [["text", "area", "Sentence", { wide: true }]], blank: () => ({ id: uid("ln"), text: "" }) }, () => onChange());
-          const line = F(c, "text", "text", "Short line on its card (optional)", { wide: true }, () => onChange());
-          const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
-          const make = h("button", { class: "btn sm", type: "button", html: IC.plus + "<span>Make a page from it</span>",
-            title: "A new page with a banner, " + (childCategories(D, c.id).length ? "its services (they follow the tree), " : "") + "and a gallery of its work. Its pictures come from this category.",
-            onclick: () => { const pgNew = pageFromCategory(D, c, uid); (D.pages = D.pages || []).push(pgNew); if (!c.page) c.page = pgNew.id; touch();
-              toast("Made the page " + plain(pgNew.title) + (c.page === pgNew.id ? ", now its page" : "") + ". It's not in the menu yet."); Admin.sel = Admin.sel || {}; Admin.sel.pages = pgNew.id; openPanel("pages"); } });
-          const makeMd = h("button", { class: "btn sm", type: "button", html: IC.plus + "<span>Make a pop-up from it</span>",
-            title: "A new pop-up with its name, " + (childCategories(D, c.id).length ? "its services (they follow the tree), " : "") + "and its pictures. Open it from any button with Open modal.",
-            onclick: () => { const md = modalFromCategory(D, c, uid); (D.modals = D.modals || []).push(md); touch();
-              toast("Made the pop-up " + plain(md.title) + ". Open it from any button: action Open modal."); Admin.sel = Admin.sel || {}; Admin.sel.modals = md.id; openPanel("modals"); } });
-          const makeCar = h("button", { class: "btn sm", type: "button", html: IC.plus + "<span>Make a carousel from it</span>",
-            title: "A carousel with one slide per service under it (picture, name, short line, a button to it). It follows the tree. It goes at the top of its page; with no page, a new page is made for it.",
-            onclick: () => { const car = carouselFromCategory(D, c, uid); let pgT = (D.pages || []).find(p => p.id === c.page), made = false;
-              if (!pgT) { pgT = pageFromCategory(D, c, uid); pgT.sections = pgT.sections.filter(x => x.type !== "pageBanner"); (D.pages = D.pages || []).push(pgT); c.page = pgT.id; made = true; }
-              const ban = pgT.sections.findIndex(x => x.type === "pageBanner"); if (ban === 0) pgT.sections[0].hidden = true;
-              pgT.sections.unshift(car); touch();
-              toast("Made a carousel of " + plain(c.label) + " at the top of " + (made ? "a new page, " : "the page ") + plain(pgT.title) + (ban === 0 ? " (its banner is hidden, not deleted)." : "."));
-              Admin.sel = Admin.sel || {}; Admin.sel.carousels = car.id; openPanel("carousels"); } });
-          if (svc) det.append(line, cover); det.append(bank); if (svc) det.append(h("div", { class: "cat-ed-make" }, make, makeMd, makeCar, h("span", { class: "hint", text: c.page ? "It already has a page; a new one doesn't replace it." : "The new page becomes its page." })));
+          if (svc) {
+            const look = h("div", { class: "fields" },
+              F(c, "icon", "icon", "Icon (shows everywhere this service does)", { wide: true }, () => { if (!c.icon) delete c.icon; onChange(); }),
+              F(c, "color", "color", "Colour", { optional: true, placeholder: "Site icon colour", globalLabel: "Use site icon colour" }, () => { if (!c.color) delete c.color; onChange(); }));
+            const line = F(c, "text", "text", "Short line on its card (optional)", { wide: true }, () => onChange());
+            const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
+            const make = h("button", { class: "btn sm primary", type: "button", html: IC.plus + "<span>Make from this</span>",
+              title: "Make a page, a pop-up, a carousel or a section from " + plain(c.label) + ". It follows the tree, so new services show by themselves.", onclick: () => makeDialog(D, c) });
+            det.append(look, line, cover, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
+          } else det.append(bank);
           row.append(det);
         }
       }
       list.append(row);
     });
-    const nm = h("input", { type: "text", placeholder: "New category name", "aria-label": "New category name" });
+    const ph = only === "service" ? "New company (a main service, e.g. Agency services)" : only === "other" ? "New Library folder (e.g. Client logos)" : "New category name";
+    const nm = h("input", { type: "text", placeholder: ph, "aria-label": ph });
     const add = () => { const id = addCategory(D, nm.value); if (!id) { toast(nm.value.trim() ? "There's already a category with that name." : "Type a name first."); nm.focus(); return; }
-      NEWCAT.id = id; changed(); toast("Added " + categoryLabel(D, id) + ". It's ready for uploads, links and moves now."); };
+      if (only === "service") setCategoryKind(D, id, "service");
+      NEWCAT.id = id; changed(); toast("Added " + categoryLabel(D, id) + (only === "service" ? ". Put service groups under it with Sits." : ". It's ready for uploads, links and moves now.")); };
     nm.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } });
     list.append(h("div", { class: "cat-ed-add" }, nm, h("button", { class: "btn sm primary", type: "button", html: IC.plus + "Add category", onclick: add })));
   };
@@ -131,8 +131,39 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
       const order = [...list.querySelectorAll(".cat-ed-row")].map(r => r.dataset.id).filter(x => { const k = D.categories.find(y => y && y.id === x); return k && (k.parent || "") === (c.parent || ""); });
       if (orderSiblings(D, order)) changed(); else draw(); } });
   if (!full) box.append(h("p", { class: "hint", text: "Where each category sits (services have three levels: company › service group › service), its kind and its page are set under Pages and content → Categories." }));
-  box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }), top, list);
+  if (!only) box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }));
+  box.append(top, list);
   return box;
+}
+
+/* ---------- "Make from this": one button, one question ---------- */
+function makeDialog(D, c) {
+  const kids = childCategories(D, c.id).length;
+  const sel = (label, opts, val) => { const s = h("select", { "aria-label": label }); opts.forEach(([v, t]) => s.append(h("option", { value: v, text: t, selected: v === val || null }))); return { s, f: h("label", { class: "mk-f" }, h("span", { text: label }), s) }; };
+  const what = sel("What to make", MAKE_WHAT, "page");
+  const opens = sel(kids ? "Where its services open" : "Where it opens", OPENS, "page");
+  const design = sel("Design of its services", OPT.servicesLayouts, catDepth(D, c.id) === 0 ? "columns" : "cards");
+  const pages = (D.pages || []).filter((p) => p && p.id);
+  const page = sel("On which page", pages.map((p) => [p.id, plain(p.title) || p.id]), c.page && pages.some((p) => p.id === c.page) ? c.page : (pages[0] || {}).id);
+  const note = h("p", { class: "hint mk-note" });
+  const sync = () => { const w = what.s.value;
+    design.f.hidden = w === "carousel" || (!kids && w !== "section");
+    opens.f.hidden = !kids && (w === "page" || w === "popup");
+    page.f.hidden = w !== "section" && w !== "carousel";
+    if (w === "carousel") { page.s.querySelector("option[value='']")?.remove(); if (!page.s.querySelector("option[value='']")) page.s.prepend(h("option", { value: "", text: c.page ? "Its page" : "A new page about it" })); if (!page.s.dataset.touched) page.s.value = ""; }
+    else page.s.querySelector("option[value='']")?.remove();
+    const o = opens.s.querySelector("option[value='here']"); if (o) o.disabled = w === "carousel"; if (w === "carousel" && opens.s.value === "here") opens.s.value = "popup";
+    note.textContent = { page: "A new page: a banner, " + (kids ? "its services in the design you pick, " : "") + "and a gallery of its work.", popup: "A new pop-up with its name, " + (kids ? "its services, " : "") + "and its pictures. Open it from any button: Open modal.",
+      carousel: "A carousel with one slide per service under it, at the top of the page.", section: "A Services section about it, added at the end of the page you pick." }[w] + " It follows the tree: a service added later shows by itself."; };
+  page.s.addEventListener("change", () => { page.s.dataset.touched = "1"; });
+  what.s.addEventListener("change", sync); sync();
+  askConfirm({ title: "Make from " + plain(c.label), titleAr: "إنشاء من " + plain(typeof c.label === "object" ? (c.label.ar || c.label.en) : c.label), msg: "What would you like to make?", yesLabel: "Make it", noLabel: "Cancel",
+    extra: h("div", { class: "mk-dlg" }, what.f, opens.f, design.f, page.f, note),
+    yes: () => {
+      const r = makeFromCategory(D, c, { what: what.s.value, opens: opens.s.value, layout: design.f.hidden ? "" : design.s.value, pageId: page.s.value }, uid);
+      if (!r.ok) { toast(r.msg || "Pick what to make."); return false; }
+      touch(); toast(r.msg); Admin.sel = Admin.sel || {}; Admin.sel[r.panel] = r.sel; if (r.section) Admin.openSec = r.section; openPanel(r.panel);
+    } });
 }
 
 export { categoryEditor };

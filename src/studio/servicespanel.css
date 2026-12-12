@@ -12,3 +12,18 @@
 .svc-pop{margin-top:8px}
 .svc-add{min-width:240px;margin:0}
 @media (max-width:640px){.svc-head .btn{flex:1}}
+/* Pages and content → Categories: service icon on a row, Make from this, old lists */
+.svc-sw.sm{width:22px;height:22px;border-radius:6px;vertical-align:middle;margin-inline-end:6px}
+.svc-sw.sm svg{width:15px;height:15px}
+.cat-ed-svc{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.mk-dlg{display:grid;gap:10px;width:min(420px,78vw);max-width:100%}
+.mk-f select{width:100%;box-sizing:border-box}
+.mk-f{display:grid;gap:4px}
+.mk-f[hidden]{display:none}
+.mk-f span{font-size:.85rem;opacity:.8}
+.mk-note{margin:2px 0 0}
+.old-svc{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line,rgba(127,127,127,.25))}
+.old-svc-t{display:flex;flex-direction:column;gap:2px;min-width:200px;flex:1}
+.old-svc-b{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.old-svc-b select{max-width:260px}
+.old-banner{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px;margin-bottom:10px;border:1px dashed rgba(240,180,40,.7);border-radius:10px;background:rgba(240,180,40,.08)}

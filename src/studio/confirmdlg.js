@@ -17,9 +17,10 @@ const DANGER = /^(remove|delete|discard|move and remove|clear|reset|replace)/i;
  * @param {string} [o.noLabel="Keep"]
  * @param {Node|Node[]} [o.extra] more controls shown under the question (e.g. "Move its items to …")
  * @param {Function} [o.no]     runs when the person keeps
+ * @param {string} [o.title]     a heading of its own (e.g. "Make from this"), with titleAr, instead of "Are you sure?"
  * @returns {Function} close (as Keep)
  */
-export function askConfirm({ msg, yes, yesLabel = 'Remove', noLabel = 'Keep', extra = null, no = null }) {
+export function askConfirm({ msg, yes, yesLabel = 'Remove', noLabel = 'Keep', extra = null, no = null, title = '', titleAr = '' }) {
   if (OPEN) OPEN(false);
   const back = document.activeElement;
   const danger = DANGER.test(yesLabel);
@@ -46,8 +47,8 @@ export function askConfirm({ msg, yes, yesLabel = 'Remove', noLabel = 'Keep', ex
   const lines = String(msg || '').split('\n').filter(Boolean);
   const box = h('div', { class: 'cdlg', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': id + '-t', 'aria-describedby': id + '-m' },
     h('div', { class: 'cdlg-head' },
-      h('span', { class: 'cdlg-ic' + (danger ? ' danger' : ''), 'aria-hidden': 'true', text: danger ? '!' : '?' }),
-      h('div', { class: 'cdlg-t', id: id + '-t' }, h('b', { text: danger ? 'Delete or keep?' : 'Are you sure?' }), h('span', { class: 'cdlg-ar', lang: 'ar', dir: 'rtl', text: danger ? 'حذف أم إبقاء؟' : 'هل أنت متأكد؟' }))),
+      h('span', { class: 'cdlg-ic' + (danger ? ' danger' : ''), 'aria-hidden': 'true', text: danger ? '!' : title ? '+' : '?' }),
+      h('div', { class: 'cdlg-t', id: id + '-t' }, h('b', { text: title || (danger ? 'Delete or keep?' : 'Are you sure?') }), h('span', { class: 'cdlg-ar', lang: 'ar', dir: 'rtl', text: title ? titleAr : danger ? 'حذف أم إبقاء؟' : 'هل أنت متأكد؟' }))),
     h('div', { class: 'cdlg-m', id: id + '-m' }, ...lines.map((l) => h('p', { dir: 'auto', text: l }))),
     extra ? h('div', { class: 'cdlg-x' }, ...[].concat(extra)) : null,
     h('div', { class: 'cdlg-b' }, noBtn, yesBtn));

@@ -17,7 +17,15 @@ import { pickLine } from './sentencebank';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const T2 = (en, ar) => ({ en, ar });
-export const LINK_TO = [['page', 'Opens its page (or a pop-up of its pictures when it has no page)'], ['popup', 'Opens a pop-up of its pictures'], ['none', 'Nothing']];
+export const LINK_TO = [['page', 'Opens its page (or a pop-up of its pictures when it has no page)'], ['popup', 'Opens a pop-up of its pictures'], ['here', 'Opens right here, below the cards (its pictures and sub-services)'], ['none', 'Nothing']];
+/** Where sub-services open, in the words of "Make from this" (sec.linkTo values). */
+export const OPENS = [['here', 'On the same page, below the cards'], ['popup', 'In a pop-up'], ['page', 'On their own page']];
+/** Pictures of a category (and everything under it), newest first, for "Opens right here". */
+export function picsOf(cfg, c, n = 6) {
+  const fam = catFamily(cfg, c.id);
+  return (cfg.media || []).filter((m) => m && !m.hidden && m.kind === 'image' && fam.has(m.category))
+    .sort((a, b) => String(b.added || '').localeCompare(String(a.added || ''))).slice(0, n).map((m) => m.id);
+}
 const isService = (cfg, c) => { let r = c, n = 0; const m = new Map((cfg.categories || []).map((x) => [x && x.id, x])); while (r && r.parent && m.get(r.parent) && n++ < 4) r = m.get(r.parent); return !!(r && r.kind === 'service'); };
 
 /** The newest picture filed under a category (or anything under it), or "". */
@@ -44,13 +52,20 @@ export function treeGroups(cfg, sec, ownerCat = '') {
   const popups = new Set();
   const action = (c) => {
     if (linkTo === 'none') return { type: 'none', target: '' };
+    if (linkTo === 'here') return { type: 'here', target: c.id };
     if (linkTo === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) return { type: 'page', target: c.page };
     if (hasPictures(cfg, c)) { popups.add(c.id); return { type: 'modal', target: popupId(c) }; }
     return c.page ? { type: 'page', target: c.page } : { type: 'none', target: '' };
   };
-  const item = (c, sub = false) => ({ title: c.label || c.id, text: c.text || '', action: action(c), icon: c.icon || '', media: coverOf(cfg, c), sub, _cat: c.id });
+  const here = linkTo === 'here', nPics = Math.max(0, Math.min(12, Number(sec.herePics) || 6));
+  const hasPage = (c) => !!(c.page && (cfg.pages || []).some((p) => p && p.id === c.page));
+  const item = (c, sub = false) => {
+    const it = { title: c.label || c.id, text: c.text || '', action: action(c), icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), sub, _cat: c.id };
+    if (here) { it.pics = picsOf(cfg, c, nPics); it.line = c.text || pickLine(cfg, c.id, 0, sec.id || '') || ''; if (hasPage(c)) { it.page = c.page; it.pageLabel = T2('See the service', 'عرض الخدمة'); } }
+    return it;
+  };
   const more = (c) => (c.page && (cfg.pages || []).some((p) => p && p.id === c.page) && sec.groupMore !== false ? { label: T2('More', 'المزيد'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } });
-  const group = (c, items) => ({ title: c.label || c.id, text: c.text || '', icon: c.icon || '', media: coverOf(cfg, c), button: more(c), items, _cat: c.id });
+  const group = (c, items) => ({ title: c.label || c.id, text: c.text || '', icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), button: more(c), items, _cat: c.id });
   const start = byId.get(startOf(sec, ownerCat));
   let groups;
   if (!start || !isService(cfg, start)) {
@@ -92,7 +107,7 @@ const flowFor = (cfg, id, label, action) => ({ id, name: 'Service button', auto:
   items: [{ id: id + '-b', kind: 'button', label, icon: '', svg: '', showIndex: false, detail: '', action, anim: null }] });
 /** A tree carousel's slides (one per service: its cover, group, name, short line, a button to it) and the flows and pop-ups they need. */
 export function treeSlides(cfg, sec, ownerCat = '') {
-  const linkTo = LINK_TO.some((x) => x[0] === sec.linkTo) ? sec.linkTo : 'page';
+  const linkTo = sec.linkTo === 'here' ? 'popup' : LINK_TO.some((x) => x[0] === sec.linkTo) ? sec.linkTo : 'page'; // a carousel has nothing "below the cards": its own pop-up
   const label = isObj(sec.linkLabel) && (sec.linkLabel.en || sec.linkLabel.ar) ? sec.linkLabel : typeof sec.linkLabel === 'string' && sec.linkLabel ? sec.linkLabel : T2('See the service', 'عرض الخدمة');
   const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
   const popups = new Set(), flows = [];
@@ -147,15 +162,15 @@ const labelEn = (l) => (isObj(l) ? l.en || l.ar || '' : String(l || ''));
  * (page.category), so every picture set to Auto comes from it. Returns the page; the caller adds it and links c.page.
  * uid makes section ids.
  */
-export function pageFromCategory(cfg, c, uid) {
+export function pageFromCategory(cfg, c, uid, opts = {}) {
   let id = slug(labelEn(c.label)) || c.id, n = 2;
   const base = id; while ((cfg.pages || []).some((p) => p && p.id === id)) id = base + '-' + n++;
   const clone = (v) => JSON.parse(JSON.stringify(v ?? ''));
   const sections = [
     { ...bannerBlank(), id: uid('s'), type: 'pageBanner', title: clone(c.label), lede: clone(c.text || ''), media: c.cover || '', mediaAuto: c.cover ? undefined : { smart: true, category: '' } },
   ];
-  if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: 'page', eyebrow: T2('Services', 'الخدمات'), title: T2('What we do', 'ماذا نقدّم'), text: '',
-    layout: catDepth(cfg, c.id) === 0 ? 'columns' : 'cards', showText: true, showIcons: true, showPics: true, groups: [] });
+  if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: opts.opens || 'page', eyebrow: T2('Services', 'الخدمات'), title: T2('What we do', 'ماذا نقدّم'), text: '',
+    layout: opts.layout || (catDepth(cfg, c.id) === 0 ? 'columns' : 'cards'), showText: true, showIcons: true, showPics: true, groups: [] });
   sections.push({ id: uid('s'), type: 'gallery', eyebrow: T2('Previous work', 'أعمال سابقة'), title: T2('Our work', 'من أعمالنا'), text: '', source: 'library', categories: [], onlyTag: '', limit: 12, photos: [],
     filterBy: childCategories(cfg, c.id).length ? 'category' : 'none', allLabel: T2('All', 'الكل'), layout: 'masonry', cols: 3, phoneCols: 2, ratio: '1/1', gap: 12, captions: 'hover', lightbox: true, count: false });
   return { id, title: clone(c.label), nav: false, layout: 'cinematic', category: c.id, sections };
@@ -166,15 +181,15 @@ export function pageFromCategory(cfg, c, uid) {
  * Services section, so it keeps following the tree), and a gallery of its pictures, which fills itself because the pop-up
  * follows the category (modal.category). A button opens its page when it has one. Returns the pop-up; the caller adds it.
  */
-export function modalFromCategory(cfg, c, uid) {
+export function modalFromCategory(cfg, c, uid, opts = {}) {
   let id = 'md-' + (slug(labelEn(c.label)) || c.id), n = 2;
   const base = id; while ((cfg.modals || []).some((m) => m && m.id === id)) id = base + '-' + n++;
   const clone = (v) => JSON.parse(JSON.stringify(v ?? ''));
   const parent = (cfg.categories || []).find((x) => x && x.id === c.parent);
   const hasPage = !!(c.page && (cfg.pages || []).some((p) => p && p.id === c.page));
   const sections = [];
-  if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: 'page', eyebrow: '', title: '', text: '',
-    layout: 'cards', showText: true, showIcons: true, showPics: true, groups: [] });
+  if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: opts.opens || 'page', eyebrow: '', title: '', text: '',
+    layout: opts.layout || 'cards', showText: true, showIcons: true, showPics: true, groups: [] });
   sections.push({ id: uid('s'), type: 'gallery', eyebrow: '', title: T2('Our work', 'من أعمالنا'), text: '', source: 'library', categories: [], onlyTag: '', limit: 12, photos: [],
     filterBy: 'none', allLabel: T2('All', 'الكل'), layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, count: false });
   const m = { id, name: labelEn(c.label) + ' (pop-up)', type: 5, kicker: clone(parent ? parent.label : ''), title: clone(c.label), text: clone(c.text || ''), media: [], caption: [], flowId: '', category: c.id,
@@ -187,7 +202,42 @@ export function modalFromCategory(cfg, c, uid) {
  * A carousel about a category (a Hero carousel section): one slide per service under it, following the tree, with its
  * cover picture, group, name, short line and a button to its page (or its automatic pop-up).
  */
-export function carouselFromCategory(cfg, c, uid) {
-  return { id: uid('s'), type: 'heroCarousel', name: labelEn(c.label) + ' carousel', source: 'tree', category: c.id, linkTo: 'page', linkLabel: T2('See the service', 'عرض الخدمة'),
+export function carouselFromCategory(cfg, c, uid, opts = {}) {
+  return { id: uid('s'), type: 'heroCarousel', name: labelEn(c.label) + ' carousel', source: 'tree', category: c.id, linkTo: opts.opens === 'popup' ? 'popup' : 'page', linkLabel: T2('See the service', 'عرض الخدمة'),
     flowId: '', autoplay: true, hud: false, controls: 'sides', arrowsPhone: true, timing: {}, replayFlow: false, slides: [] };
+}
+
+/* ---------- "Make from this" (studio, Pages and content → Categories) ---------- */
+export const MAKE_WHAT = [['page', 'A page'], ['popup', 'A pop-up'], ['carousel', 'A carousel'], ['section', 'A section on a page']];
+
+/**
+ * One button for everything: makes a page, a pop-up, a carousel or a Services section from a category, all following the
+ * tree. opts: { what, opens ('here'|'popup'|'page'), layout (Services design), pageId (where a section or carousel goes) }.
+ * Changes cfg and returns { ok, panel, sel, section?, msg } for the studio to open what was made.
+ */
+export function makeFromCategory(cfg, c, opts, uid) {
+  const o = { what: 'page', opens: 'page', ...(opts || {}) };
+  const clone = (v) => JSON.parse(JSON.stringify(v ?? ''));
+  const name = labelEn(c.label) || c.id;
+  const pageOf = (id) => (cfg.pages || []).find((p) => p && p.id === id);
+  if (o.what === 'popup') {
+    const md = modalFromCategory(cfg, c, uid, o); (cfg.modals = cfg.modals || []).push(md);
+    return { ok: true, panel: 'modals', sel: md.id, msg: 'Made the pop-up ' + name + '. Open it from any button: action Open modal.' };
+  }
+  if (o.what === 'carousel') {
+    const car = carouselFromCategory(cfg, c, uid, o); let pg = pageOf(o.pageId) || pageOf(c.page), made = false;
+    if (!pg) { pg = pageFromCategory(cfg, c, uid, o); pg.sections = pg.sections.filter((x) => x.type !== 'pageBanner'); (cfg.pages = cfg.pages || []).push(pg); if (!c.page) c.page = pg.id; made = true; }
+    const ban = pg.sections.findIndex((x) => x && x.type === 'pageBanner'); if (ban === 0) pg.sections[0].hidden = true;
+    pg.sections.unshift(car);
+    return { ok: true, panel: 'carousels', sel: car.id, msg: 'Made a carousel of ' + name + ' at the top of ' + (made ? 'a new page, ' : 'the page ') + labelEn(pg.title) + (ban === 0 ? ' (its banner is hidden, not deleted).' : '.') };
+  }
+  if (o.what === 'section') {
+    const pg = pageOf(o.pageId); if (!pg) return { ok: false, msg: 'Pick the page it goes on.' };
+    const sec = { id: uid('s'), type: 'services', source: 'tree', category: c.id, linkTo: o.opens, eyebrow: T2('Services', 'الخدمات'), title: clone(c.label), text: clone(c.text || ''),
+      layout: o.layout || 'cards', showText: true, showIcons: true, showPics: true, groups: [] };
+    (pg.sections = pg.sections || []).push(sec);
+    return { ok: true, panel: 'pages', sel: pg.id, section: sec.id, msg: 'Added a Services section about ' + name + ' at the end of ' + labelEn(pg.title) + '. It follows the tree.' };
+  }
+  const pg = pageFromCategory(cfg, c, uid, o); (cfg.pages = cfg.pages || []).push(pg); const first = !c.page; if (first) c.page = pg.id;
+  return { ok: true, panel: 'pages', sel: pg.id, msg: 'Made the page ' + name + (first ? ', now its page' : '') + '. It\'s not in the menu yet.' };
 }

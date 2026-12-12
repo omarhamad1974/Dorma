@@ -24,7 +24,8 @@ const ITEM_KEYS = [['items', 'headIconColor'], ['items', 'iconColor']];
 /** Places with their own icon colour (beats Design → Icons → Every icon). */
 function iconColour(cfg) {
   const out = [];
-  ((cfg.pages) || []).forEach((p) => { if (p && isObj(p.service) && p.service.on !== false && hexOk(p.service.color)) out.push({ label: 'Service · ' + pageName(p), panel: 'services' }); });
+  ((cfg.pages) || []).forEach((p) => { if (p && isObj(p.service) && p.service.on !== false && hexOk(p.service.color)) out.push({ label: 'Service · ' + pageName(p), panel: 'categories' }); });
+  ((cfg.categories) || []).forEach((c) => { if (c && hexOk(c.color)) out.push({ label: 'Service · ' + (P(c.label) || c.id), panel: 'categories' }); });
   eachSection(cfg, (s, w) => {
     if (hexOk(s.headIconColor)) out.push(at(s, w, 'icon colour'));
     if (hexOk(s.itemIconColor)) out.push(at(s, w, 'item icon colour'));
