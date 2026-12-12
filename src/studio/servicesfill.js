@@ -13,6 +13,7 @@
    Runs on a copy in site.js renderSite (before applySmart, so the pop-up galleries fill too, and before applyServicesOff). Pure; tests/servicesfill.test.ts. */
 import { childCategories, topCategories, catFamily, catDepth } from './libcats';
 import { bannerBlank } from './banner';
+import { pickLine } from './sentencebank';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const T2 = (en, ar) => ({ en, ar });
@@ -95,14 +96,15 @@ export function treeSlides(cfg, sec, ownerCat = '') {
   const label = isObj(sec.linkLabel) && (sec.linkLabel.en || sec.linkLabel.ar) ? sec.linkLabel : typeof sec.linkLabel === 'string' && sec.linkLabel ? sec.linkLabel : T2('See the service', 'عرض الخدمة');
   const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
   const popups = new Set(), flows = [];
-  const slides = treeServices(cfg, startOf(sec, ownerCat)).map((c) => {
+  const lineFrom = ['bank', 'short', 'none'].includes(sec.lineFrom) ? sec.lineFrom : 'bank';
+  const slides = treeServices(cfg, startOf(sec, ownerCat)).map((c, k) => {
     let action = null;
     if (linkTo === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) action = { type: 'page', target: c.page };
     else if (linkTo !== 'none' && hasPictures(cfg, c)) { popups.add(c.id); action = { type: 'modal', target: popupId(c) }; }
     else if (linkTo !== 'none' && c.page) action = { type: 'page', target: c.page };
     const g = byId.get(c.parent), fid = '_svcf-' + (sec.id || 's') + '-' + c.id;
     if (action) flows.push(flowFor(cfg, fid, label, action));
-    return { eyebrow: (g && g.label) || '', title: c.label || c.id, lede: c.text || '', media: coverOf(cfg, c), flowId: action ? fid : '', hideButtons: !action, _cat: c.id };
+    return { eyebrow: (g && g.label) || '', title: c.label || c.id, lede: lineFrom === 'none' ? '' : (lineFrom === 'bank' && pickLine(cfg, c.id, k, sec.id || '')) || c.text || '', media: coverOf(cfg, c), flowId: action ? fid : '', hideButtons: !action, _cat: c.id };
   });
   return { slides, popups, flows };
 }

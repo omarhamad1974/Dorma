@@ -2069,7 +2069,7 @@ html:not(.ar-follow) :is([dir=rtl],[dir=rtl] *) :is(.al-center,.al-end,.cta-al-c
 /* lines between sections: off unless Design → Spacing and layout → Section edges → Lines between sections is on */
 html:not(.sec-lines) .site-foot{border-top:0}
 /* Categories: a service's short line, cover and "Make a page" (servicesfill.js) */
-.cat-ed-det{flex-basis:100%;margin:4px 0 2px;padding:6px 10px;border:1px dashed var(--faint);border-radius:8px}
+.cat-ed-det{flex-basis:100%;box-sizing:border-box;min-width:0;max-width:100%;margin:4px 0 2px;padding:6px 10px;border:1px dashed var(--faint);border-radius:8px}
 .cat-ed-det>summary{cursor:pointer;font-size:.88em;opacity:.8}
 .cat-ed-det[open]{display:flex;flex-direction:column;gap:10px}
 .cat-ed-make{display:flex;flex-wrap:wrap;align-items:center;gap:8px}

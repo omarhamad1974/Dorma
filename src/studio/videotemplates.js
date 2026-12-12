@@ -15,6 +15,7 @@ import { applyAdTemplate, addSampleTemplates } from './adtemplates';
 import { makePicker } from './smartfill';
 import { childCategories, catFamily, labelOf } from './libcats';
 import { socialSources } from './social';
+import { pickLine } from './sentencebank';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
 const T = (en="",ar="") => ({en,ar});
@@ -117,8 +118,9 @@ function serviceText(cfg,c){
   if (!pg) return T(); const s=socialSources(cfg).find(x=>x.key==="page:"+pg); return s?tx(s.summary):T();
 }
 
-/** A slide's subtitle at first: the service page's short text, else the sample line (both languages filled). */
-function subtitleFor(cfg,c){ const t=serviceText(cfg,c); return { en:t.en||SUB_SAMPLE.en, ar:t.ar||SUB_SAMPLE.ar }; }
+/** A slide's subtitle at first: a sentence from its category's sentence bank (sentencebank.js), else the service page's short text, else the sample line (both languages filled). */
+function subtitleFor(cfg,c,n=0,seed=""){ const b=pickLine(cfg,c&&c.id,n,seed); if (b){ const v=tx(b); if (v.en||v.ar){ const t=serviceText(cfg,c); return { en:v.en||t.en||SUB_SAMPLE.en, ar:v.ar||t.ar||SUB_SAMPLE.ar }; } }
+  const t=serviceText(cfg,c); return { en:t.en||SUB_SAMPLE.en, ar:t.ar||SUB_SAMPLE.ar }; }
 /** Is this subtitle still the sample line (in the given language)? */
 const isSampleSub = (s,lang) => !!s && !!s.text && s.text[lang]===SUB_SAMPLE[lang];
 /** The Library category a slide's pictures come from (its key is "vt:<category>:<n>"). */
@@ -137,7 +139,7 @@ function buildSlides(cfg,p,{ used }={}){
   const rule=id=>({ cats:[id], kinds:p.kinds==="both"?"both":p.kinds, order:p.seed?"shuffle":"newest", seed:p.seed, unusedFirst:p.unusedFirst });
   const take=(id,n)=>{ if (!picCount(cfg,id,p.kinds)) return []; const ids=pick.take(rule(id),n);
     return ids.filter(x=>{ const m=(cfg.media||[]).find(mm=>mm&&mm.id===x); return m&&kindOk(m,p.kinds); }); };
-  const slide=(c,key,imgs)=>({ key, title:serviceTitle(cfg,c), text:p.showText?subtitleFor(cfg,c):T(), showText:p.showText,
+  const slide=(c,key,imgs)=>({ key, title:serviceTitle(cfg,c), text:p.showText?subtitleFor(cfg,c,+String(key).split(":").pop()||0,String(p.seed||"")):T(), showText:p.showText,
     image:imgs[0]||"", after:t.pair?imgs[1]||"":"", seconds:"", clipStart:0 });
   const out=[];
   scopeIds(cfg,p).forEach(id=>{

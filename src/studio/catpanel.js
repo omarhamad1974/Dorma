@@ -10,6 +10,7 @@ import { askConfirm } from './confirmdlg';
 import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain } from './libcats';
 import { armedSortable } from './dragarm.js';
 import { offCount } from './serviceoff';
+import { lineCount } from './sentencebank';
 
 let lastRemoval = null; // { label, undo } for the Undo button
 
@@ -18,6 +19,7 @@ const useText = u => [n(u.media, "item", "items"), n(u.posts, "post", "posts"), 
   n(u.subs, "sub-category", "sub-categories"), n(u.other, "other setting", "other settings")].filter(Boolean).join(" · ") || "Empty";
 
 /** The editor. onChange redraws whatever shows categories (the Library strip, filters and grid). */
+const OPEN_DET = new Set(); // categories whose details box is open (kept while the list redraws)
 function categoryEditor(onChange = () => {}, { full = false } = {}) {
   const D = Store.draft, box = h("div", { class: "cat-ed" }), list = h("div", { class: "cat-ed-list", role: "list" }), top = h("div", { class: "cat-ed-top" });
   const changed = () => { touch(); draw(); onChange(); };
@@ -71,10 +73,14 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
         pg.addEventListener("change", () => { if (pg.value) c.page = pg.value; else delete c.page; touch(); onChange(); });
         row.append(h("span", { class: "cat-ed-more" }, kind ? h("label", { text: "Kind" }) : null, kind, h("label", { text: "Sits" }), par, h("label", { text: "Its page" }), pg));
         /* services: the short line and cover its cards show (Services sections that follow the tree), and a page made from it */
-        if (svc) {
-          const open = !!(c.text && (c.text.en || c.text.ar || typeof c.text === "string")) || !!c.cover;
-          const det = h("details", { class: "cat-ed-det" }, h("summary", { text: "Short line, cover picture, and make a page, pop-up or carousel" }));
-          det.open = open;
+        {
+          const nLines = lineCount(c);
+          const det = h("details", { class: "cat-ed-det" }, h("summary", { text: (svc ? "Short line, cover, sentences, and make a page, pop-up or carousel" : "Sentence bank") + (nLines ? " · " + nLines + (nLines === 1 ? " sentence" : " sentences") : "") }));
+          det.open = OPEN_DET.has(c.id); det.addEventListener("toggle", () => { if (det.open) OPEN_DET.add(c.id); else OPEN_DET.delete(c.id); });
+          /* the sentence bank: short sentences for carousels and videos (sentencebank.js) */
+          const bank = F(c, "lines", "list", "Sentence bank: short sentences for carousels and videos", { itemName: "sentence", title: "text", hideable: true,
+            hint: "A few short sentences about it, in English and Arabic. Carousels that follow the services tree and video templates take a different one per slide; any carousel slide can pick one. A service with none borrows its group's.",
+            fields: [["text", "area", "Sentence", { wide: true }]], blank: () => ({ id: uid("ln"), text: "" }) }, () => onChange());
           const line = F(c, "text", "text", "Short line on its card (optional)", { wide: true }, () => onChange());
           const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
           const make = h("button", { class: "btn sm", type: "button", html: IC.plus + "<span>Make a page from it</span>",
@@ -93,7 +99,7 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
               pgT.sections.unshift(car); touch();
               toast("Made a carousel of " + plain(c.label) + " at the top of " + (made ? "a new page, " : "the page ") + plain(pgT.title) + (ban === 0 ? " (its banner is hidden, not deleted)." : "."));
               Admin.sel = Admin.sel || {}; Admin.sel.carousels = car.id; openPanel("carousels"); } });
-          det.append(line, cover, h("div", { class: "cat-ed-make" }, make, makeMd, makeCar, h("span", { class: "hint", text: c.page ? "It already has a page; a new one doesn't replace it." : "The new page becomes its page." })));
+          if (svc) det.append(line, cover); det.append(bank); if (svc) det.append(h("div", { class: "cat-ed-make" }, make, makeMd, makeCar, h("span", { class: "hint", text: c.page ? "It already has a page; a new one doesn't replace it." : "The new page becomes its page." })));
           row.append(det);
         }
       }
