@@ -6,7 +6,7 @@
 import { CONTACT_TYPES, PLAIN_TYPES, contactHref } from './contact';
 
 export const BAR_DEFAULTS = {
-  show: false,          // off until the admin turns it on
+  show: false,          // fresh sites start with it on (data.js STARTER); a save without the key stays off
   on: 'phone',          // phone (up to 700px wide) | tablet (up to 1024px) | all
   look: 'bar',          // bar (edge to edge) | float (a rounded strip above the edge) | pill (narrow, centred)
   labels: 'below',      // below | none
@@ -84,6 +84,12 @@ const labelOf = it => { const l = it && it.label; return l && typeof l === 'obje
 
 /** Ready-made sets of buttons, as a starting point (the admin edits them after). */
 export const BAR_STARTERS = [
+  ['callwa', 'Call, home, WhatsApp in the middle, quote, menu', home => [
+    { icon: 'i-phone', label: { en: 'Call', ar: 'اتصل' }, action: { type: 'call', target: '' } },
+    { icon: 'i-home', label: { en: 'Home', ar: 'الرئيسية' }, action: { type: 'page', target: home } },
+    { icon: 'i-whatsapp', label: { en: 'WhatsApp', ar: 'واتساب' }, action: { type: 'whatsapp', target: '', message: '' }, highlight: true },
+    { icon: 'i-quote', label: { en: 'Quote', ar: 'عرض سعر' }, action: { type: 'modal', target: 'md-quote' } },
+    { icon: 'i-menu', label: { en: 'Menu', ar: 'القائمة' }, action: { type: 'menu', target: '' } }]],
   ['contact', 'Home, call, WhatsApp, quote, menu', home => [
     { icon: 'i-home', label: { en: 'Home', ar: 'الرئيسية' }, action: { type: 'page', target: home } },
     { icon: 'i-phone', label: { en: 'Call', ar: 'اتصل' }, action: { type: 'call', target: '' } },
@@ -111,5 +117,6 @@ export const BAR_ICONS = [
   { id: 'i-quote', label: 'Quote', svg: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>' },
   { id: 'i-grid', label: 'Grid', svg: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg>' },
   { id: 'i-pin', label: 'Location', svg: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>' },
+  { id: 'i-news', label: 'News', svg: '<svg viewBox="0 0 24 24"><path d="M5 4h12v15a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M17 8h3v11a2 2 0 0 1-4 0M8 8h6M8 12h6M8 16h4"/></svg>' },
   { id: 'i-arrow-up', label: 'Back to top', svg: '<svg viewBox="0 0 24 24"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg>' }
 ];

@@ -5,6 +5,8 @@ import { runHealth, urlOk, webLinks } from '../src/studio/health';
 const base = () => {
   const c = normalize(null);
   c.site.quoteEmail = 'hello@example.com';
+  // the phone bottom menu is on in a fresh site; its Call and WhatsApp buttons wait for a number (warned, see bottombar.test.ts)
+  c.bottomBar.items.forEach((it: any) => { if (it.action.type === 'call' || it.action.type === 'whatsapp') it.action.target = '+20 100 000 0000'; });
   return c;
 };
 const find = (r: ReturnType<typeof runHealth>, check: string) => r.issues.filter((i) => i.check === check);

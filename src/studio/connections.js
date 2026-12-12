@@ -7,7 +7,7 @@
    - status: "ok" | "broken" (target gone) | "empty" (nothing chosen) | "warn" (e.g. unpublished post)
    - go: where it is edited in the studio, the shape goToSlot() takes ({ panel, sel, section }) */
 import { locate, urlOk } from './health';
-import { CONTACT_TYPES, PLAIN_TYPES } from './contact';
+import { CONTACT_TYPES, PLAIN_TYPES, contactStatus } from './contact';
 
 const ACTION_TYPES = new Set(["modal", "page", "post", "doc", "slide", "url", "call", "whatsapp", "email", "menu", "top"]);
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");

@@ -386,7 +386,13 @@ export function buildFromKit(starter, source, { kit, brand, slots = {} }) {
   out.stock = { ...(out.stock || {}), rejected: [] };
   out.health = { ...(out.health || {}), ignore: [] };
   if (isObj(out.glossary)) out.glossary = { ...out.glossary, terms: [], closings: [] };
-  if (isObj(out.bottomBar)) out.bottomBar.on = false;
+  if (isObj(out.bottomBar) && Array.isArray(out.bottomBar.items)) { // keep the menu on with the new brand's own number, never Dorma's
+    const own = { call: b.phone || '', whatsapp: b.whatsapp || b.phone || '', email: b.email || '' };
+    const pids = new Set(out.pages.map((p) => p && p.id)), mids = new Set(out.modals.map((m) => m && m.id));
+    out.bottomBar.items = out.bottomBar.items
+      .filter((it) => !(it && it.action && ((it.action.type === 'page' && !pids.has(it.action.target)) || (it.action.type === 'modal' && !mids.has(it.action.target)))))
+      .map((it) => it && it.action && it.action.type in own ? { ...it, action: { ...it.action, target: own[it.action.type] } } : it);
+  }
   if (isObj(out.waButton)) out.waButton = { ...out.waButton, show: false, number: '' }; // a new site never opens Dorma's WhatsApp
   out.theme = { ...out.theme, ink: K.colours.ink, panel: K.colours.panel, fg: K.colours.fg, display: K.fonts.display, body: K.fonts.body, myPalettes: [],
     header: { ...(out.theme.header || {}), bg: K.colours.ink } };
