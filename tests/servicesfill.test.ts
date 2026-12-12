@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { treeGroups, applyServicesTree, pageFromCategory, coverOf } from '../src/studio/servicesfill';
+import { treeGroups, applyServicesTree, pageFromCategory, modalFromCategory, carouselFromCategory, treeServices, coverOf } from '../src/studio/servicesfill';
 
 const cfg = (): any => ({
   categories: [
@@ -70,5 +70,37 @@ describe('services that follow the tree', () => {
     expect(p.sections.map((s: any) => s.type)).toEqual(['pageBanner', 'services', 'gallery']);
     const leaf = pageFromCategory(c, { id: 'agency2', label: 'Agency' }, uid);
     expect(leaf.id).toBe('agency-2'); expect(leaf.sections.map((s: any) => s.type)).toEqual(['pageBanner', 'gallery']);
+  });
+  it('makes a pop-up from a category that follows the tree and fills itself', () => {
+    let n = 0; const uid = (p: string) => p + '-' + n++;
+    const c = cfg(); c.modals.push({ id: 'md-digital-marketing' });
+    const m = modalFromCategory(c, c.categories[1], uid);
+    expect(m.id).toBe('md-digital-marketing-2'); expect(m.type).toBe(5); expect(m.category).toBe('digital');
+    expect(m.sections.map((s: any) => s.type)).toEqual(['services', 'gallery']);
+    c.modals.push(m);
+    const out = applyServicesTree(c);
+    expect(out.modals.find((x: any) => x.id === m.id).sections[0].groups[0].items.map((i: any) => i._cat)).toEqual(['web', 'seo']);
+    const w: any = modalFromCategory(c, c.categories[2], uid);
+    expect(w.servicePage).toBe('web'); expect(w.more.action).toEqual({ type: 'page', target: 'web' });
+    expect(w.sections.map((s: any) => s.type)).toEqual(['gallery']);
+  });
+  it('a tree carousel gets one slide per service with a button flow, hidden ones left out', () => {
+    expect(treeServices(cfg(), 'agency').map((c: any) => c.id)).toEqual(['web', 'seo', 'ush']);
+    expect(treeServices(cfg(), '').map((c: any) => c.id)).toEqual(['web', 'seo', 'ush', 'dig']);
+    expect(treeServices(cfg(), 'web').map((c: any) => c.id)).toEqual(['web']);
+    expect(treeServices(cfg(), 'ads')).toEqual([]);
+    let n = 0; const uid = (p: string) => p + '-' + n++;
+    const c = cfg(); c.flows = [];
+    c.pages[1].sections.push(carouselFromCategory(c, c.categories[1], uid));
+    const out = applyServicesTree(c);
+    const car = out.pages[1].sections[0];
+    expect(car.slides.map((s: any) => [s._cat, s.media, !!s.flowId, s.hideButtons])).toEqual([['web', 'm2', true, false], ['seo', 'm1', true, false]]);
+    expect(car.slides[0].eyebrow).toBe('Digital Marketing');
+    const f = out.flows.find((x: any) => x.id === car.slides[1].flowId);
+    expect(f.items[0].action).toEqual({ type: 'modal', target: '_svc-seo' });
+    expect(out.modals.some((m: any) => m.id === '_svc-seo')).toBe(true);
+    expect(c.flows).toEqual([]);
+    const ev = applyServicesTree({ ...c, pages: [{ id: 'e', sections: [{ ...carouselFromCategory(c, c.categories[5], uid) }] }] });
+    expect(ev.pages[0].sections[0].slides[0].hideButtons).toBe(true);
   });
 });

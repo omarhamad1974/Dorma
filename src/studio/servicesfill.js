@@ -73,19 +73,56 @@ export function servicePopup(cfg, c) {
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
 }
 
+
+/* ---------- Carousels that follow the tree ---------- */
+/** The services a tree carousel shows, in tree order: everything at the lowest level under its start (a service shows itself). */
+export function treeServices(cfg, start) {
+  const off = new Set(); (cfg.categories || []).forEach((c) => { if (c && c.off) catFamily(cfg, c.id).forEach((x) => off.add(x)); });
+  const kids = (id) => childCategories(cfg, id).filter((c) => !off.has(c.id));
+  const leaves = (c) => { const k = kids(c.id); return k.length ? k.flatMap(leaves) : [c]; };
+  const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
+  const s = byId.get(start);
+  if (s && off.has(s.id)) return [];
+  if (!s || !isService(cfg, s)) return topCategories(cfg).filter((c) => c.kind === 'service' && !off.has(c.id)).flatMap((co) => kids(co.id).flatMap(leaves));
+  return catDepth(cfg, s.id) === 0 ? kids(s.id).flatMap(leaves) : leaves(s);
+}
+const flowFor = (cfg, id, label, action) => ({ id, name: 'Service button', auto: true, separator: 'none', size: 'm', progress: false, display: 'row', design: 'row', center: '', spin: false, details: false, numbers: false,
+  anim: { ...((cfg.motion && cfg.motion.flow) || {}) }, custom: { anim: false, colors: false }, colors: {},
+  items: [{ id: id + '-b', kind: 'button', label, icon: '', svg: '', showIndex: false, detail: '', action, anim: null }] });
+/** A tree carousel's slides (one per service: its cover, group, name, short line, a button to it) and the flows and pop-ups they need. */
+export function treeSlides(cfg, sec, ownerCat = '') {
+  const linkTo = LINK_TO.some((x) => x[0] === sec.linkTo) ? sec.linkTo : 'page';
+  const label = isObj(sec.linkLabel) && (sec.linkLabel.en || sec.linkLabel.ar) ? sec.linkLabel : typeof sec.linkLabel === 'string' && sec.linkLabel ? sec.linkLabel : T2('See the service', 'عرض الخدمة');
+  const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
+  const popups = new Set(), flows = [];
+  const slides = treeServices(cfg, startOf(sec, ownerCat)).map((c) => {
+    let action = null;
+    if (linkTo === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) action = { type: 'page', target: c.page };
+    else if (linkTo !== 'none' && hasPictures(cfg, c)) { popups.add(c.id); action = { type: 'modal', target: popupId(c) }; }
+    else if (linkTo !== 'none' && c.page) action = { type: 'page', target: c.page };
+    const g = byId.get(c.parent), fid = '_svcf-' + (sec.id || 's') + '-' + c.id;
+    if (action) flows.push(flowFor(cfg, fid, label, action));
+    return { eyebrow: (g && g.label) || '', title: c.label || c.id, lede: c.text || '', media: coverOf(cfg, c), flowId: action ? fid : '', hideButtons: !action, _cat: c.id };
+  });
+  return { slides, popups, flows };
+}
+
 /**
  * The settings with every tree Services section filled in, and the automatic pop-ups they open. The settings passed in
  * are not changed; with no tree section they come back as they are.
  */
 export function applyServicesTree(cfg) {
   if (!isObj(cfg)) return cfg;
-  const need = new Set(); let any = false;
+  const need = new Set(), flows = []; let any = false;
   const pageCat = (p) => (p && p.category) || ((cfg.categories || []).find((c) => c && c.page && p && c.page === p.id) || {}).id || '';
   const fill = (list, ownerCat) => {
     if (!Array.isArray(list)) return list;
     let changed = false;
-    const out = list.map((s) => { if (!isObj(s) || s.type !== 'services' || s.source !== 'tree') return s;
-      const r = treeGroups(cfg, s, ownerCat); r.popups.forEach((id) => need.add(id)); changed = true; any = true; return { ...s, groups: r.groups }; });
+    const out = list.map((s) => { if (!isObj(s) || s.source !== 'tree' || (s.type !== 'services' && s.type !== 'heroCarousel')) return s;
+      changed = true; any = true;
+      if (s.type === 'heroCarousel') { const r = treeSlides(cfg, s, ownerCat); r.popups.forEach((id) => need.add(id)); flows.push(...r.flows);
+        return r.slides.length ? { ...s, slides: r.slides } : { ...s, hidden: true }; }
+      const r = treeGroups(cfg, s, ownerCat); r.popups.forEach((id) => need.add(id)); return { ...s, groups: r.groups }; });
     return changed ? out : list;
   };
   const pages = (cfg.pages || []).map((p) => { if (!isObj(p)) return p; const s = fill(p.sections, pageCat(p)); return s === p.sections ? p : { ...p, sections: s }; });
@@ -93,7 +130,9 @@ export function applyServicesTree(cfg) {
   if (!any) return cfg;
   const have = new Set(modals.map((m) => m && m.id));
   (cfg.categories || []).forEach((c) => { if (c && need.has(c.id) && !have.has(popupId(c))) modals.push(servicePopup(cfg, c)); });
-  return { ...cfg, pages, modals };
+  const out = { ...cfg, pages, modals };
+  if (flows.length) out.flows = [...(cfg.flows || []), ...flows];
+  return out;
 }
 
 /* ---------- "Make a page" from a category (studio) ---------- */
@@ -118,4 +157,35 @@ export function pageFromCategory(cfg, c, uid) {
   sections.push({ id: uid('s'), type: 'gallery', eyebrow: T2('Previous work', 'أعمال سابقة'), title: T2('Our work', 'من أعمالنا'), text: '', source: 'library', categories: [], onlyTag: '', limit: 12, photos: [],
     filterBy: childCategories(cfg, c.id).length ? 'category' : 'none', allLabel: T2('All', 'الكل'), layout: 'masonry', cols: 3, phoneCols: 2, ratio: '1/1', gap: 12, captions: 'hover', lightbox: true, count: false });
   return { id, title: clone(c.label), nav: false, layout: 'cinematic', category: c.id, sections };
+}
+
+/**
+ * A new pop-up about a category (type 5, sections): its name and short line, its services when it has any (a tree
+ * Services section, so it keeps following the tree), and a gallery of its pictures, which fills itself because the pop-up
+ * follows the category (modal.category). A button opens its page when it has one. Returns the pop-up; the caller adds it.
+ */
+export function modalFromCategory(cfg, c, uid) {
+  let id = 'md-' + (slug(labelEn(c.label)) || c.id), n = 2;
+  const base = id; while ((cfg.modals || []).some((m) => m && m.id === id)) id = base + '-' + n++;
+  const clone = (v) => JSON.parse(JSON.stringify(v ?? ''));
+  const parent = (cfg.categories || []).find((x) => x && x.id === c.parent);
+  const hasPage = !!(c.page && (cfg.pages || []).some((p) => p && p.id === c.page));
+  const sections = [];
+  if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: 'page', eyebrow: '', title: '', text: '',
+    layout: 'cards', showText: true, showIcons: true, showPics: true, groups: [] });
+  sections.push({ id: uid('s'), type: 'gallery', eyebrow: '', title: T2('Our work', 'من أعمالنا'), text: '', source: 'library', categories: [], onlyTag: '', limit: 12, photos: [],
+    filterBy: 'none', allLabel: T2('All', 'الكل'), layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, count: false });
+  const m = { id, name: labelEn(c.label) + ' (pop-up)', type: 5, kicker: clone(parent ? parent.label : ''), title: clone(c.label), text: clone(c.text || ''), media: [], caption: [], flowId: '', category: c.id,
+    more: hasPage ? { label: T2('See the service', 'عرض الخدمة'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } }, sections };
+  if (hasPage) m.servicePage = c.page;
+  return m;
+}
+
+/**
+ * A carousel about a category (a Hero carousel section): one slide per service under it, following the tree, with its
+ * cover picture, group, name, short line and a button to its page (or its automatic pop-up).
+ */
+export function carouselFromCategory(cfg, c, uid) {
+  return { id: uid('s'), type: 'heroCarousel', name: labelEn(c.label) + ' carousel', source: 'tree', category: c.id, linkTo: 'page', linkLabel: T2('See the service', 'عرض الخدمة'),
+    flowId: '', autoplay: true, hud: false, controls: 'sides', arrowsPhone: true, timing: {}, replayFlow: false, slides: [] };
 }
