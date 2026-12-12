@@ -13,6 +13,7 @@ import { IC, card, toast, openPanel, F, confirmInline, masterDetail, Admin, libB
 import { parseMediaLink, embedPoster } from './libtools';
 import { refKind, pdfMeta, addMedia, newGroup, normalizeGroup, normalizeBlock, blockFromGroup, blockDiffers, refreshBlock, groupFromBlock, proposalsWithGroup, refreshCopies, financialFileName, httpsOk } from './proposalrefs';
 import { SECTION_TYPES } from './data';
+import { isServicePage } from './servicelook';
 import { PRESENTATION_KINDS, normalizeClient, clientName } from './clients';
 import { PR_WORDS, STATUS_NAME, proposalDefaults, normalizeProposal, newCode, codeOk, proposalState, proposalPages, pageSummary, freezeSnapshot, notInFrozen, snapshotBytes,
   PLACEHOLDERS, normalizeKit, placeholderValues, fillPlaceholders, unknownPlaceholders, applyKit, word } from './proposals';
@@ -247,7 +248,7 @@ function servicesCard(r, d, changed) {
     });
     if (!d.services.length) chosen.append(h("li", { class: "pr-empty", text: "No services yet. Tick them below." }));
     const pick = h("div", { class: "pr-pick" });
-    [["Service pages", pages.filter(p => p.service)], ["Main pages", pages.filter(p => !p.service)]].forEach(([title, list]) => {
+    [["Service pages", pages.filter(p => isServicePage(Store.draft, p))], ["Main pages", pages.filter(p => !isServicePage(Store.draft, p))]].forEach(([title, list]) => {
       if (!list.length) return;
       const g = h("div", { class: "pr-pick-group" }, h("p", { class: "mono", text: title }));
       list.forEach(p => { const id = "prp-" + r.id.slice(0, 6) + "-" + p.id, i3 = h("input", { type: "checkbox", id });

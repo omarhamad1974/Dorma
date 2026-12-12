@@ -13,6 +13,7 @@ import { CLIENT_KINDS, CLIENT_STATUSES, CONTACT_FIELDS, normalizeClient, newClie
 import { proposalPages, proposalState, STATUS_NAME, proposalDefaults, applyKit, newCode } from './proposals';
 import { can, makePassword, passwordOk } from './roles';
 import { offerData } from './offerpanel';
+import { isServicePage } from './servicelook';
 import { clientWishCard } from './wishpanel';
 
 const VIEW = { show: 'all' };
@@ -100,7 +101,7 @@ function contactCard(r, changed) {
 /* Services they use, and services they may want: ticks against the site's pages (service pages first). */
 function servicesCard(r, changed) {
   const d = r.data, pages = proposalPages(Store.draft);
-  const list = [...pages.filter(p => p.service), ...pages.filter(p => !p.service)];
+  const svc = p => isServicePage(Store.draft, p), list = [...pages.filter(svc), ...pages.filter(p => !svc(p))];
   const row = p => {
     const one = (k, label) => { const id = 'cs-' + k + '-' + r.id.slice(0, 6) + '-' + p.id, i = h('input', { type: 'checkbox', id, checked: d[k].includes(p.id) || null, disabled: !editable() || null });
       i.addEventListener('change', () => { d[k] = i.checked ? [...d[k], p.id] : d[k].filter(x => x !== p.id); changed(); });

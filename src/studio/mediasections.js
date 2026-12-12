@@ -85,48 +85,139 @@ export function serviceTree(items) {
   return out;
 }
 
-/* a service's own colour (Pages and content → Services, servicelook.js sets it.iconColor) */
+/* a service's own colour (its tree entry, or servicelook.js sets it.iconColor) */
 const svcColor = (it) => (/^#[\da-f]{3,8}$/i.test((it && it.iconColor) || '') ? 'color:' + it.iconColor : null);
+/** The Services designs (sec.layout). Exported for tests and the studio. */
+export const SERVICE_LAYOUTS = ['columns', 'cards', 'tiles', 'accordion', 'tabs', 'hub', 'mosaic', 'index'];
+let svTabN = 0;
 export function servicesSection(cfg, sec) {
-  const layout = ['columns', 'cards', 'tiles'].includes(sec.layout) ? sec.layout : 'columns';
-  const showText = sec.showText !== false, showIcons = sec.showIcons !== false, showPics = !!sec.showPics;
+  const layout = SERVICE_LAYOUTS.includes(sec.layout) ? sec.layout : 'columns';
+  const picsFirst = layout === 'mosaic' || layout === 'index'; // designs built on pictures show them unless switched off
+  const showText = sec.showText !== false, showIcons = sec.showIcons !== false, showPics = picsFirst ? sec.showPics !== false : !!sec.showPics;
   const groups = (sec.groups || []).filter((g) => g && typeof g === 'object' && !g.hidden);
   const w = h('div', { class: 'wrap' }), top = head(sec, 'sv-head'); if (top) w.append(top);
   const icon = (id) => (showIcons && id ? iconSvg(cfg, id) : '');
-  const go = (tag, a, cls, ...kids) => isAct(a) ? h('button', { type: 'button', class: cls, onclick: (e) => { e.stopPropagation(); runAction(cfg, a); } }, ...kids) : h(tag, { class: cls }, ...kids);
+  /* "Opens right here": the card shows its panel below the cards (pictures, short line, sub-services, its page) */
+  let hereBox = null;
+  const openHere = (id, from) => {
+    const el = hereBox && [...hereBox.children].find((x) => x.dataset.svd === id); if (!el) return;
+    const near = from && from.closest('.sv > *'); if (near && near !== hereBox && near.nextElementSibling !== hereBox) near.after(hereBox); // right under the group that was pressed
+    [...hereBox.children].forEach((x) => { const on = x === el; x.hidden = !on; x.classList.toggle('on', on); });
+    hereBox.hidden = false;
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+    gsap.fromTo(el, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: .5, ease: ease(cfg) });
+    const f = el.querySelector('h3'); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); }
+  };
+  const fire = (a, from) => (a.type === 'here' ? openHere(a.target, from) : runAction(cfg, a));
+  const go = (tag, a, cls, ...kids) => isAct(a) ? h('button', { type: 'button', class: cls, onclick: (e) => { e.stopPropagation(); fire(a, e.currentTarget); } }, ...kids) : h(tag, { class: cls }, ...kids);
   const arrow = (a) => (isAct(a) ? h('span', { class: 'sv-go', html: ARROW_SVG }) : null);
+  const ic = (it, cls = 'sv-ic') => { const x = icon(it.icon); return x ? h('span', { class: cls, html: x, style: svcColor(it) }) : null; };
+  const words = (it, tag = 'small') => h('span', { class: 'sv-t' }, h('b', { text: it.title || '' }), showText && it.text ? richText(tag, {}, it.text) : null);
+  const chips = (subs, cls = 'sv-subs') => (subs.length ? h('div', { class: cls }, ...subs.map((x) => go('span', x.action, 'sv-chip', h('span', { text: x.title || '' })))) : null);
+  const pic = (it, ratio, res) => (showPics && it.media ? mediaBox(cfg, it.media, { ratio, res }) : null);
   const groupHead = (g) => {
-    const ic = icon(g.icon);
-    return h('div', { class: 'sv-gh' }, ic ? h('span', { class: 'sv-gic', html: ic, style: svcColor(g) }) : null,
+    const x = icon(g.icon);
+    return h('div', { class: 'sv-gh' }, x ? h('span', { class: 'sv-gic', html: x, style: svcColor(g) }) : null,
       h('div', { class: 'sv-gt' }, h('h3', { class: 'h3', text: g.title || '' }), g.text ? richText("p",{},g.text) : null));
   };
   const box = h('div', { class: 'sv sv-' + layout + ' n' + Math.min(groups.length, 4) });
 
-  groups.forEach((g) => {
+  if (layout === 'tabs') { /* one tab per group; its services as cards with their sub-services as chips */
+    const id = 'svt' + (++svTabN), bar = h('div', { class: 'sv-tabbar', role: 'tablist' }), panes = h('div', { class: 'sv-panes' });
+    const tabs = [];
+    const pick = (k, focus) => tabs.forEach((t, j) => { const on = j === k; t.b.setAttribute('aria-selected', String(on)); t.b.tabIndex = on ? 0 : -1; t.p.hidden = !on; if (on && focus) t.b.focus(); if (on && !t.seen) { t.seen = true; gsap.fromTo(t.p.querySelectorAll('.sv-card'), { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .5, stagger: .05, ease: ease(cfg) }); } });
+    groups.forEach((g, k) => {
+      const tree = serviceTree(g.items), more = buttonEl(cfg, g.button);
+      const b = h('button', { type: 'button', role: 'tab', id: id + '-t' + k, 'aria-controls': id + '-p' + k, class: 'sv-tab' }, ic(g, 'sv-gic'), h('span', { text: g.title || '' }), h('small', { text: String(tree.length) }));
+      const grid = h('div', { class: 'sv-cgrid' }, ...tree.map(({ item, subs }) => { const ph = pic(item, 4 / 3, 700);
+        return h('div', { class: 'sv-card card' + (ph ? ' has-pic' : '') }, go('div', item.action, 'sv-cardmain', ph, !ph ? ic(item) : null, words(item), arrow(item.action)), chips(subs)); }));
+      const p = h('div', { class: 'sv-pane', role: 'tabpanel', id: id + '-p' + k, 'aria-labelledby': b.id }, g.text ? richText('p', { class: 'sv-pane-t' }, g.text) : null, grid, more ? h('div', { class: 'sv-more' }, more) : null);
+      b.addEventListener('click', () => pick(k));
+      b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault();
+        const rtl = getComputedStyle(b).direction === 'rtl'; pick((k + (rtl ? -d : d) + groups.length) % groups.length, true); });
+      tabs.push({ b, p, seen: k === 0 }); bar.append(b); panes.append(p);
+    });
+    pick(0); box.append(h('div', { 'data-rv': '' }, bar), panes);
+  }
+
+  if (layout !== 'tabs') groups.forEach((g, gi) => {
     const tree = serviceTree(g.items), more = buttonEl(cfg, g.button);
     if (layout === 'columns') {
       const ul = h('ul', { class: 'sv-rows' });
-      tree.forEach(({ item, subs }) => [item, ...subs].forEach((it, k) => { const ic = icon(it.icon);
-        ul.append(h('li', { class: k ? 'sub' : '' }, go('div', it.action, 'sv-row', ic ? h('span', { class: 'sv-ic', html: ic, style: svcColor(it) }) : null,
-          h('span', { class: 'sv-t' }, h('b', { text: it.title || '' }), showText && it.text ? richText('small',{},it.text) : null), arrow(it.action)))); }));
-      const pic = showPics && g.media ? h('figure', { class: 'sv-gpic' }, mediaBox(cfg, g.media, { ratio: 16 / 9, res: 900 })) : null;
-      box.append(h('article', { class: 'sv-col', 'data-rv': '' }, pic, groupHead(g), ul, more ? h('div', { class: 'sv-more' }, more) : null));
+      tree.forEach(({ item, subs }) => [item, ...subs].forEach((it, k) => {
+        ul.append(h('li', { class: k ? 'sub' : '' }, go('div', it.action, 'sv-row', ic(it), words(it), arrow(it.action)))); }));
+      const gp = showPics && g.media ? h('figure', { class: 'sv-gpic' }, mediaBox(cfg, g.media, { ratio: 16 / 9, res: 900 })) : null;
+      box.append(h('article', { class: 'sv-col', 'data-rv': '' }, gp, groupHead(g), ul, more ? h('div', { class: 'sv-more' }, more) : null));
     } else if (layout === 'cards') {
       const grid = h('div', { class: 'sv-cgrid' });
-      tree.forEach(({ item, subs }) => { const ic = icon(item.icon), pic = showPics && item.media ? mediaBox(cfg, item.media, { ratio: 4 / 3, res: 700 }) : null;
-        const chips = subs.length ? h('div', { class: 'sv-subs' }, ...subs.map((x) => go('span', x.action, 'sv-chip', h('span', { text: x.title || '' })))) : null;
-        grid.append(h('div', { class: 'sv-card card' + (pic ? ' has-pic' : '') }, go('div', item.action, 'sv-cardmain', pic, ic && !pic ? h('span', { class: 'sv-ic', html: ic, style: svcColor(item) }) : null,
-          h('span', { class: 'sv-t' }, h('b', { text: item.title || '' }), showText && item.text ? richText('small',{},item.text) : null), arrow(item.action)), chips)); });
+      tree.forEach(({ item, subs }) => { const ph = pic(item, 4 / 3, 700);
+        grid.append(h('div', { class: 'sv-card card' + (ph ? ' has-pic' : '') }, go('div', item.action, 'sv-cardmain', ph, !ph ? ic(item) : null, words(item), arrow(item.action)), chips(subs))); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
-    } else {
+    } else if (layout === 'tiles') {
       const names = h('ul', { class: 'sv-names' }, ...tree.map(({ item }) => h('li', {}, go('span', item.action, 'sv-name', h('span', { text: item.title || '' })))));
       const bg = showPics && g.media ? mediaBox(cfg, g.media, { ratio: 4 / 5, res: 1000 }) : null;
       const tile = h('article', { class: 'sv-tile' + (bg ? ' has-pic' : ''), 'data-rv': '' }, bg, h('div', { class: 'sv-tin' }, groupHead(g), names, more));
       if (more && isAct(g.button && g.button.action)) { tile.classList.add('clickable'); tile.addEventListener('click', (e) => { if (!e.target.closest('button')) runAction(cfg, g.button.action); }); }
       box.append(tile);
+    } else if (layout === 'accordion') { /* an expandable list: a group opens to its services, each with its sub-services */
+      const n = tree.reduce((k, t) => k + 1 + t.subs.length, 0);
+      const d = h('details', { class: 'sv-acc-g', 'data-rv': '' },
+        h('summary', { class: 'sv-acc-s' }, groupHead(g), h('span', { class: 'sv-acc-n', text: String(n) }), h('span', { class: 'sv-acc-x', 'aria-hidden': 'true' })),
+        h('div', { class: 'sv-acc-b' }, ...tree.map(({ item, subs }) => h('div', { class: 'sv-acc-row' }, go('div', item.action, 'sv-row', ic(item), words(item), arrow(item.action)), chips(subs))),
+          more ? h('div', { class: 'sv-more' }, more) : null));
+      d.open = gi === 0 && !sec.allClosed;
+      d.addEventListener('toggle', () => { if (d.open) gsap.fromTo(d.querySelectorAll('.sv-acc-row'), { x: 10, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: .4, stagger: .04, ease: ease(cfg) }); });
+      box.append(d);
+    } else if (layout === 'hub') { /* hub and spokes: the group in the middle, its services around it */
+      const n = Math.max(tree.length, 1), R = 38;
+      const spokes = tree.map((_, k) => { const a = (-90 + (360 / n) * k) * Math.PI / 180; return { x: 50 + R * Math.cos(a), y: 50 + R * Math.sin(a), ix: 50 + 18 * Math.cos(a), iy: 50 + 18 * Math.sin(a) }; });
+      const svg = '<svg class="sv-hub-l" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + spokes.map((p) => '<line x1="' + p.ix.toFixed(2) + '" y1="' + p.iy.toFixed(2) + '" x2="' + p.x.toFixed(2) + '" y2="' + p.y.toFixed(2) + '" pathLength="1"/>').join('') + '<circle cx="50" cy="50" r="' + R + '" pathLength="1"/></svg>';
+      const ring = h('ul', { class: 'sv-hub-r' }, ...tree.map(({ item, subs }, k) => h('li', { style: '--x:' + spokes[k].x.toFixed(2) + '%;--y:' + spokes[k].y.toFixed(2) + '%' },
+        go('div', item.action, 'sv-hub-p', ic(item), h('b', { text: item.title || '' })),
+        subs.length ? h('small', { class: 'sv-hub-s', text: subs.map((x) => x.title || '').join(' · ') }) : null)));
+      const centre = h('div', { class: 'sv-hub-c' }, ic(g, 'sv-gic'), h('h3', { class: 'h3', text: g.title || '' }), more);
+      box.append(h('article', { class: 'sv-hub' + (n > 8 ? ' many' : ''), 'data-rv': '' }, h('div', { class: 'sv-hub-map', html: svg }, centre, ring), g.text ? richText('p', { class: 'sv-hub-t' }, g.text) : null));
+    } else if (layout === 'mosaic') { /* a mosaic of picture cards; hovering (or tapping on phones) shows its line and sub-services */
+      const grid = h('div', { class: 'sv-mos' + (tree.length >= 4 ? ' has-big' : '') });
+      tree.forEach(({ item, subs }) => { const ph = pic(item, 1, 900);
+        grid.append(h('article', { class: 'sv-mos-i' + (ph ? ' has-pic' : '') }, ph, go('div', item.action, 'sv-mos-m', h('span', { class: 'sv-mos-h' }, !ph ? ic(item) : null, h('b', { text: item.title || '' }), arrow(item.action))),
+          (showText && item.text) || subs.length ? h('div', { class: 'sv-mos-o' }, showText && item.text ? richText('small', {}, item.text) : null, chips(subs)) : null)); });
+      box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
+    } else { /* index: big names in a list; the picture of the one under the pointer shows beside it */
+      const view = h('div', { class: 'sv-idx-v', 'aria-hidden': 'true' }), list = h('ol', { class: 'sv-idx-l' });
+      const show = (k) => [...view.children].forEach((x, j) => x.classList.toggle('on', j === k));
+      tree.forEach(({ item, subs }, k) => { const ph = pic(item, 4 / 5, 900); view.append(ph || h('span', { class: 'sv-idx-e' }, ic(item, 'sv-gic')));
+        const li = h('li', { class: 'sv-idx-i' }, go('div', item.action, 'sv-idx-m', ic(item), h('b', { text: item.title || '' }), arrow(item.action)),
+          showText && item.text ? richText('small', { class: 'sv-idx-t' }, item.text) : null, chips(subs));
+        li.addEventListener('pointerenter', () => show(k)); li.addEventListener('focusin', () => show(k)); list.append(li); });
+      show(0);
+      box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), h('div', { class: 'sv-idx' }, list, view)));
     }
   });
-  w.append(box);
+
+  /* the panels "Opens right here" shows, one per service (hidden until its card is pressed) */
+  const hereItems = []; groups.forEach((g) => (g.items || []).forEach((it) => { if (it && !it.hidden && it.action && it.action.type === 'here') hereItems.push(it); }));
+  if (hereItems.length) {
+    hereBox = h('div', { class: 'sv-here' }); hereBox.hidden = true;
+    const all = groups.flatMap((g) => serviceTree(g.items));
+    hereItems.forEach((it) => {
+      const subs = (all.find((t) => t.item === it) || {}).subs || [];
+      const pics = (it.pics || []).filter(Boolean);
+      const close = h('button', { type: 'button', class: 'sv-here-x', 'aria-label': ui('Close'), html: '&times;', onclick: () => { hereBox.hidden = true; } });
+      const page = it.page ? buttonEl(cfg, { label: it.pageLabel || '→', action: { type: 'page', target: it.page } }) : null;
+      hereBox.append(h('article', { class: 'sv-hd', 'data-svd': it.action.target, hidden: '' }, close,
+        h('div', { class: 'sv-hd-t' }, ic(it, 'sv-gic'), h('h3', { class: 'h3', text: it.title || '' })),
+        it.line || it.text ? richText('p', { class: 'sv-hd-l' }, it.line || it.text) : null,
+        pics.length ? h('div', { class: 'sv-hd-p' }, ...pics.map((m) => mediaBox(cfg, m, { ratio: 1, res: 500 }))) : null,
+        chips(subs), page ? h('div', { class: 'sv-more' }, page) : null));
+    });
+  }
+  w.append(box); if (hereBox) w.append(hereBox);
+  if (layout === 'hub') { /* the spokes draw themselves when the map comes into view */
+    const hubs = [...box.querySelectorAll('.sv-hub')];
+    if (typeof IntersectionObserver === 'undefined') hubs.forEach((x) => x.classList.add('rv-in'));
+    else { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('rv-in'); io.unobserve(e.target); } }), { threshold: .25 }); hubs.forEach((x) => io.observe(x)); }
+  }
   const s = h('section', { class: 'sec sv-sec' }, w);
   s._seq = { timing: sec.timing, parts: [['flow', { el: box, play: (_, at) => gsap.fromTo(box.children, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .8, ease: ease(cfg), delay: at, stagger: .12 }) }, .15]] };
   return s;

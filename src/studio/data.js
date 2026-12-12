@@ -14,7 +14,7 @@ import { WIDTHS as SEC_WIDTHS } from './sectionwidth';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 import { SOUND, SLIDE_SOUND } from './adcarousels';
-import { SERVICE_LOOK_DEFAULTS } from './servicelook';
+import { SERVICE_LOOK_DEFAULTS, moveLooksToTree } from './servicelook';
 import { SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, SHAPE_DEFAULTS, SLIDER_EFFECTS as S3_EFFECTS, SLIDER_SOURCES, SLIDER_BLANK, VIEWER_KINDS, VIEWER_DEFAULTS, LOTTIE_PLAY, LOTTIE_BLANK, HERO3D_EFFECTS, HERO3D_BLANK } from './motionlibs';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
@@ -311,7 +311,9 @@ const OPT = {
   photoRatios: [["21/9","Cinema 21:9"],["16/9","Wide 16:9"],["3/2","Photo 3:2"],["4/3","Classic 4:3"],["1/1","Square"],["4/5","Portrait 4:5"],["screen","Full screen height"]],
   photoWidths: [["small","Small (a third of the page)"],["medium","Medium (half the page)"],["narrow","Large (two thirds of the page)"],["page","Page width"],["full","Full (edge to edge)"]],
   videoRatios: [["16/9","Wide 16:9 (most videos)"],["4/3","Classic 4:3"],["1/1","Square"],["9/16","Tall 9:16 (Shorts)"],["21/9","Cinema 21:9"]],
-  servicesLayouts: [["columns","Columns (one per group, services as rows)"],["cards","Cards (a heading per group, a card per service)"],["tiles","Group tiles (one big tile per group)"]],
+  servicesLayouts: [["columns","Columns (one per group, services as rows)"],["cards","Cards (a heading per group, a card per service)"],["tiles","Group tiles (one big tile per group)"],
+    ["accordion","Expandable list (a group opens to show its services and sub-services)"],["tabs","Tabs (one tab per group, cards with sub-service chips)"],["hub","Hub and spokes (the group in the middle, its services around it)"],
+    ["mosaic","Picture mosaic (hover a picture to see its line and sub-services)"],["index","Big list with a picture (the picture changes as you point at each service)"]],
   /* ---- reusable blocks (blocks.js, blocksite.js): photo grid, cards, image and text, questions, team, logo wall, steps ---- */
   galleryLayouts: [["grid","Even grid"],["masonry","Masonry (natural heights)"],["mosaic","Mosaic (first photo large)"]],
   gallerySources: [["pick","Photos I pick"],["library","Fills itself from Library categories"]],
@@ -407,10 +409,12 @@ const SECTION_TYPES = {
     ["start","number","Start at (seconds)",{min:0,step:1,optional:true,placeholder:"0"}],["muted","toggle","Start with the sound off"],["loop","toggle","Play again when it ends"],
     ["round","toggle","Rounded corners"],["phoneFull","toggle","Full width on phones (small and medium sizes)"],["caption","strings","Caption under the video (optional, one item per line)",{wide:true}]] },
   services: { label:"Services (groups with their services)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
-    ["layout","select","Layout",{options:OPT.servicesLayouts}],["showText","toggle","Show each service's short line"],["showIcons","toggle","Show icons"],["showPics","toggle","Show pictures (cards and tiles)"],
-    ["source","select","Where the services come from",{options:[["","Typed here (the Groups below)"],["tree","The services tree (fills itself)"]],hint:"The services tree is under Pages and content → Categories. A new service shows by itself and one set to Hidden for now leaves by itself; the Groups below are then not used."}],
+    ["layout","select","Layout",{options:OPT.servicesLayouts}],["showText","toggle","Show each service's short line"],["showIcons","toggle","Show icons"],["showPics","toggle","Show pictures (cards, tiles, tabs; the mosaic and the big list always show them unless this is off)"],
+    ["allClosed","toggle","Expandable list: start with every group closed (otherwise the first one is open)",{adv:true}],
+    ["source","select","Where the services come from",{options:[["","Typed here (old, not linked to the tree)"],["tree","The services tree (fills itself)"]],hint:"The services tree is under Pages and content → Categories. A new service shows by itself and one set to Hidden for now leaves by itself; the Groups below are then not used."}],
     ["category","category","Start from (services tree)",{emptyLabel:"The page's category, else every company",hint:"A company shows its service groups with their services; a service group shows its services."}],
-    ["linkTo","select","Each service opens (services tree)",{options:[["page","Its page (a pop-up of its pictures when it has none)"],["popup","A pop-up of its pictures"],["none","Nothing"]]}],
+    ["linkTo","select","Each service opens (services tree)",{options:[["page","Its page (a pop-up of its pictures when it has none)"],["popup","A pop-up of its pictures"],["here","Right here, below the cards (its pictures, short line and sub-services)"],["none","Nothing"]]}],
+    ["herePics","number","Pictures when it opens right here",{min:0,max:12,step:1,optional:true,placeholder:"6",adv:true}],
     ["groups","list","Groups (e.g. Agency, Print & Production)",{ itemName:"group", title:"title", hideable:true, fields:[["title","text","Group name"],["text","area","Short line (optional)",{wide:true}],["icon","icon","Icon (optional)",{wide:true}],["media","media","Picture (optional)",{wide:true,allowNone:true}],
       ["button","button","Group button, e.g. More (empty label hides it)"],
       ["items","list","Services",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Service name"],["text","area","Short line (optional)",{wide:true}],["action","action","On click"],["icon","icon","Icon (optional)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true}],["media","media","Picture (optional, cards)",{wide:true,allowNone:true}],["sub","toggle","Sub-service (shown under the one above)"]],
@@ -587,6 +591,7 @@ function normalize(c){
   ["i-megaphone","i-calendar","i-rollup","i-factory"].forEach(id=>{ if (Array.isArray(out.icons)&&!out.icons.some(x=>x&&x.id===id)){ const x=STARTER.icons.find(i=>i.id===id); if (x) out.icons.push({...x}); } });
   migrateMedia(out);
   ensureCategory(out,UNCLASSIFIED); // every site keeps its own Unclassified category
+  moveLooksToTree(out); // a service's icon and colour live on its tree entry (servicelook.js), not on its page
   migrateLogos(out,c);
   migrateNews(out);
   normalizeShop(out);

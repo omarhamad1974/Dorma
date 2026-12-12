@@ -7,7 +7,12 @@
    change the icon once in Pages and content → Services and every place follows.
    A pop-up's title icon is modal.titleIcon / titleIconColor (headIcon there colours a Services pop-up's items).
    Where it shows and what wins: cfg.site.serviceLook (SERVICE_LOOK_DEFAULTS). An item with ownIcon keeps its own.
-   No imports and no DOM: tested in tests/serviceicons.test.ts. */
+   Since the services tree (Pages and content → Categories), a service's one record is its tree entry: c.icon and c.color
+   on a category under a company marked Service. Its page is c.page and its pop-ups are the ones about it (modal.category,
+   the automatic "_svc-<id>" ones, or one that names its page). Pages marked by hand (page.service) that no tree entry
+   links to still work: they are "old" services, listed in Categories so they can be linked to the tree.
+   No DOM: tested in tests/serviceicons.test.ts. */
+import { isServiceCat } from './libcats';
 
 export const SERVICE_LOOK_DEFAULTS = () => ({
   on: true,
@@ -27,9 +32,44 @@ export function serviceLookSettings(cfg) {
   return { ...SERVICE_LOOK_DEFAULTS(), ...s };
 }
 
-/** The pages marked as services, in page order. */
+/** The pages marked as services by hand (page.service), in page order. */
 export function servicePages(cfg) {
   return ((cfg && cfg.pages) || []).filter((p) => p && p.id && isObj(p.service) && p.service.on !== false);
+}
+
+/**
+ * Every service, one record each: { key, name, holder, page, cat, old }. holder is the object that keeps its icon and
+ * colour (the tree entry, or page.service for an old service). Tree entries come first, in tree list order.
+ */
+export function serviceRecords(cfg) {
+  const pages = new Map(((cfg && cfg.pages) || []).filter((p) => p && p.id).map((p) => [p.id, p]));
+  const recs = ((cfg && cfg.categories) || []).filter((c) => c && c.id && isServiceCat(cfg, c.id))
+    .map((c) => ({ key: 'cat:' + c.id, name: c.label || c.id, holder: c, page: c.page && pages.has(c.page) ? c.page : '', cat: c.id, old: false }));
+  const linked = new Set(recs.map((r) => r.page).filter(Boolean));
+  servicePages(cfg).forEach((p) => { if (!linked.has(p.id)) recs.push({ key: 'page:' + p.id, name: p.title || p.id, holder: p.service, page: p.id, cat: '', old: true }); });
+  return recs;
+}
+/** Is this page about a service (a tree entry's page, or marked by hand)? */
+export function isServicePage(cfg, p) {
+  if (!p) return false;
+  if (isObj(p.service) && p.service.on !== false) return true;
+  return ((cfg && cfg.categories) || []).some((c) => c && c.page === p.id && isServiceCat(cfg, c.id));
+}
+/**
+ * Older saves kept a service's icon and colour on its page (page.service). The tree entry that links to that page takes
+ * them (when it has none of its own), so each service has one record. Returns how many moved.
+ */
+export function moveLooksToTree(cfg) {
+  let n = 0;
+  ((cfg && cfg.categories) || []).forEach((c) => {
+    if (!c || !c.page || !isServiceCat(cfg, c.id)) return;
+    const p = ((cfg && cfg.pages) || []).find((x) => x && x.id === c.page); const sv = p && isObj(p.service) ? p.service : null;
+    if (!sv || (!sv.icon && !sv.color)) return;
+    if (!c.icon && sv.icon) c.icon = sv.icon;
+    if (!c.color && hexOk(sv.color)) c.color = sv.color;
+    delete sv.icon; delete sv.color; n++;
+  });
+  return n;
 }
 
 /** The page id a pop-up belongs to: its own setting (modal.servicePage), else the page whose id matches "md-<page id>". */
@@ -40,12 +80,23 @@ export function modalServicePage(cfg, md) {
   return m && ((cfg && cfg.pages) || []).some((p) => p && p.id === m[1]) ? m[1] : '';
 }
 
-/** A map of page id → service, plus pop-up id → service. */
+/** A map of page id → service, plus pop-up id → service (and tree entry id → service). */
 export function serviceIndex(cfg) {
-  const byPage = new Map(), byModal = new Map();
-  servicePages(cfg).forEach((p) => byPage.set(p.id, { page: p.id, icon: p.service.icon || '', color: hexOk(p.service.color) ? p.service.color : '' }));
-  ((cfg && cfg.modals) || []).forEach((m) => { const pid = m && modalServicePage(cfg, m); if (pid && byPage.has(pid)) byModal.set(m.id, byPage.get(pid)); });
-  return { byPage, byModal };
+  const byPage = new Map(), byModal = new Map(), byCat = new Map();
+  const pages = new Map(((cfg && cfg.pages) || []).filter((p) => p && p.id).map((p) => [p.id, p]));
+  serviceRecords(cfg).forEach((r) => {
+    const ps = r.page && pages.get(r.page), legacy = ps && isObj(ps.service) ? ps.service : {}; // a tree entry not yet given its page's old look
+    const look = { page: r.page, cat: r.cat, name: r.name, holder: r.holder, icon: r.holder.icon || legacy.icon || '', color: hexOk(r.holder.color) ? r.holder.color : hexOk(legacy.color) ? legacy.color : '' };
+    if (r.cat) byCat.set(r.cat, look);
+    if (r.page && !byPage.has(r.page)) byPage.set(r.page, look);
+  });
+  ((cfg && cfg.modals) || []).forEach((m) => {
+    if (!m || !m.id) return;
+    const pid = modalServicePage(cfg, m);
+    const look = (pid && byPage.get(pid)) || (m.category && byCat.get(m.category)) || null;
+    if (look) byModal.set(m.id, look);
+  });
+  return { byPage, byModal, byCat };
 }
 
 /** The service an action opens (a page, a label on a page, or a pop-up), or null. */
@@ -107,7 +158,7 @@ const lookSections = (list, idx, S, topOf) => mapList(list, (s) => lookSection(s
 export function applyServiceLooks(cfg) {
   if (!isObj(cfg)) return cfg;
   const S = serviceLookSettings(cfg); if (!S.on) return cfg;
-  const idx = serviceIndex(cfg); if (!idx.byPage.size) return cfg;
+  const idx = serviceIndex(cfg); if (!idx.byPage.size && !idx.byModal.size) return cfg;
   const out = { ...cfg };
   out.pages = mapList(cfg.pages, (p) => {
     if (!isObj(p)) return p;

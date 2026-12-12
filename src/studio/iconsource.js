@@ -6,7 +6,7 @@
      the global item icon colour (Global style → Headings, icons and cards) · the section's icon colour ·
      the global icon colour (Global style → Text and icons) · the accent colour.
    Pure: no DOM, no imports from the studio. Tested in tests/iconsource.test.ts. */
-import { serviceIndex, serviceForAction, serviceLookSettings, ITEM_ICON_KEYS } from './servicelook';
+import { serviceIndex, serviceForAction, serviceLookSettings, serviceRecords, ITEM_ICON_KEYS } from './servicelook';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const hexOk = (c) => typeof c === 'string' && /^#[\da-f]{3,8}$/i.test(c);
@@ -36,14 +36,14 @@ export function iconSource(cfg, at = {}) {
   const own = flowItem || item;
   const keys = flowItem ? PLAIN : item ? itemIconKeys(sec, item) : HEAD;
   const obj = own || sec || {};
-  let page = null, service = null;
+  let page = null, service = null, name = '';
   if (own && !own.ownIcon && S.on && (flowItem ? S.flows : S.items)) {
     const svc = serviceForAction(serviceIndex(cfg), actOf(own));
-    if (svc) { page = (cfg.pages || []).find((p) => p && p.id === svc.page) || null; service = page ? page.service : null; }
+    if (svc) { page = (cfg.pages || []).find((p) => p && p.id === svc.page) || null; service = svc.holder || null; name = svc.name || (page && page.title) || ''; }
   }
   const layers = [];
   const add = (key, label, value) => layers.push({ key, label, value: hexOk(value) ? value : '', active: false });
-  if (service) add('service', 'This service (Pages and content → Services)', service.color);
+  if (service) add('service', 'This service (Pages and content → Categories)', service.color);
   if (own) add('own', flowItem ? 'This flow button' : 'This item', own[keys[1]]);
   if (item && sec) add('secItems', 'Item icons in this section', sec.itemIconColor);
   if (item) add('globalItems', 'Item icons on every list (Design → Icons)', G.itemIconColor);
@@ -58,12 +58,12 @@ export function iconSource(cfg, at = {}) {
   add('global', 'Every icon (Design → Icons)', T.iconColor);
   add('accent', 'Accent colour', T.accent);
   const win = layers.find((l) => l.value); if (win) win.active = true;
-  return { kind: service ? 'service' : flowItem ? 'flow' : item ? 'item' : 'section', service, page, obj, iconKey: keys[0], colorKey: keys[1], layers };
+  return { kind: service ? 'service' : flowItem ? 'flow' : item ? 'item' : 'section', service, page, name, obj, iconKey: keys[0], colorKey: keys[1], layers };
 }
 
 /** Give every service the same colour (empty = each follows the site icon colour). Returns how many changed. */
 export function colourAllServices(cfg, color) {
   let n = 0;
-  ((cfg && cfg.pages) || []).forEach((p) => { if (p && isObj(p.service) && p.service.on !== false && (p.service.color || '') !== (color || '')) { p.service.color = color || ''; n++; } });
+  serviceRecords(cfg).forEach((r) => { if ((r.holder.color || '') !== (color || '')) { if (color) r.holder.color = color; else delete r.holder.color; n++; } });
   return n;
 }

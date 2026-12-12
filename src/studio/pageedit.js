@@ -343,14 +343,14 @@ export function mountPageEdit(root, api) {
       };
       wrap.append(h('p', { class: 'pe-k', text: 'Icon and its colour' }));
       if (src.kind === 'service') {
-        const name = P(src.page.title) || src.page.id;
+        const name = P(src.name) || (src.page && (P(src.page.title) || src.page.id)) || 'this service';
         wrap.append(h('p', { class: 'pe-note', text: 'This opens the service “' + name + '”. Its icon and colour are set once for the service, so they show the same everywhere it appears.' }),
           fieldsFor(src.service, [['color', 'color', 'Colour of “' + name + '”', { optional: true, placeholder: 'Site icon colour', globalLabel: 'Use the site icon colour', fallback: siteIcon }]], redraw),
           h('div', { class: 'pe-ic-acts' },
             h('button', { type: 'button', class: 'btn sm', text: 'Give every service this colour', title: 'Every service gets the colour above (empty: every service uses the site icon colour)',
               onclick: () => askConfirm({ msg: 'Give every service the colour ' + (src.service.color || 'of the site icons') + '? Each service can still be changed on its own later.', yesLabel: 'Use for all', noLabel: 'Keep',
                 yes: () => { beforeChange(); const n = colourAllServices(D, src.service.color); touch(); dirty = true; undoToast(n ? n + ' services changed.' : 'Every service already has this colour.'); draw(); } }) }),
-            h('button', { type: 'button', class: 'btn sm', text: 'All services', title: 'Pages and content → Services', onclick: () => { close(true); openPanel('services'); } }),
+            h('button', { type: 'button', class: 'btn sm', text: 'All services', title: 'Pages and content → Categories', onclick: () => { close(true); openPanel('categories'); } }),
             h('button', { type: 'button', class: 'btn sm', text: 'Use its own icon here', title: 'This one place stops following the service',
               onclick: () => { beforeChange(); src.obj.ownIcon = true; touch(); dirty = true; undoToast('This place keeps its own icon now.'); draw(); } })),
           h('details', { class: 'pe-ic-pick' }, h('summary', {}, 'Change the icon of “' + name + '”'), fieldsFor(src.service, [['icon', 'icon', 'Icon', { wide: true }]], redraw)));

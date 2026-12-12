@@ -21,7 +21,7 @@ describe('overridePlaces', () => {
     expect(list.map((x: any) => x.label)).toEqual([
       'Service · Printing', 'Home · What we do · item icon colour', 'Home · What we do · 1 item', 'Page · Home', 'Modal · Agency', 'Flow · Home flow']);
     expect(list[1]).toMatchObject({ panel: 'pages', sel: 'home', section: 's1' });
-    expect(list[0].panel).toBe('services');
+    expect(list[0].panel).toBe('categories');
   });
   it('finds own looks, effects, animation, carousels, modals, flows, captions and headers', () => {
     expect(overridePlaces(cfg, 'sectionLook').length).toBe(1);

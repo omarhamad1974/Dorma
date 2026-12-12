@@ -4,10 +4,14 @@
    modals; and the Auto switch on single picture slots. The rules themselves are in smartfill.js. */
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
-import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB } from './admin';
+import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB, Admin } from './admin';
 import { categoryEditor } from './catpanel';
 import { catUse, catFamily, groupByDivision, shownCategories, catDepth } from './libcats';
 import { TREE_PLAN, hasServiceTree, previewTree, applyTree } from './servicetree';
+import { serviceLookSettings } from './servicelook';
+import { oldServiceLists, switchToTree, removeOld } from './oldservices';
+import { askConfirm } from './confirmdlg';
+import { uid } from './core';
 import { SECTION_TYPES, mediaUsage } from './data';
 import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, findSection, ownerCategory, pageCategory, previewSection, previewModal, freezeSection, freezeModal } from './smartfill';
 
@@ -27,11 +31,61 @@ export function panelCategories(body) {
     title: 'Adds the two divisions as main categories and puts Brand, Photo & Video, Digital and Events under Agency, and Print, Signage, Gifts and Exhibitions under Printing & Production. You can change any of them after.',
     onclick: () => { const r = groupByDivision(D); lastGroup = r; touch(); redraw(); toast('Grouped ' + r.moved.length + ' categories under the two divisions. Undo is at the top.'); } }));
   if (!Store.siteId) body.append(treeCard(D, redraw));
-  body.append(card(h('span', { class: 'grow' }, 'Your categories'), tools,
-    h('p', { class: 'hint', style: 'margin:0', text: 'Kind: a main category is a Service (the services tree: company › service group › service, three levels) or Other (pictures and topics for the website, two levels). Sits: which category it is under; its whole branch moves with it. Picking a category anywhere also takes everything under it. Its page: the page about this category (for example the Packaging service page); a page without a category of its own follows the category that names it.' }),
-    categoryEditor(() => {}, { full: true })));
+  body.append(card(h('span', { class: 'grow' }, 'Services'), tools,
+    h('p', { class: 'hint', style: 'margin:0', text: 'Your services tree: company › service group › service. Each service is edited here once: its icon, colour, short line, cover and sentences (open "Icon, colour…" on its row). Make from this builds a page, a pop-up, a carousel or a section from any service, and it keeps following the tree. Sits: which one it is under; its whole branch moves with it. Its page: the page about it.' }),
+    categoryEditor(() => {}, { full: true, only: 'service' })));
+  if (!isObj(D.site.serviceLook)) D.site.serviceLook = serviceLookSettings(D);
+  body.append(card('Where service icons show', fieldsFor(D.site.serviceLook, [
+    ['on', 'toggle', 'Use service icons and colours'],
+    ['items', 'toggle', 'Items and cards that open a service (linked items, cards, rows, Services sections, moving strips, tile grids)'],
+    ['flows', 'toggle', 'Flow buttons that open a service'],
+    ['modals', 'toggle', 'The title of a service\'s pop-up'],
+    ['pageTop', 'toggle', 'The title at the top of each service page'],
+    ['wins', 'select', 'When an item already has its own icon', { options: [['service', 'Show the service icon (recommended)'], ['own', 'Keep the item\'s own icon']], adv: true,
+      hint: 'Any single item can still keep its own icon: open it and switch on "Keep this icon here".' }]
+  ], () => touch())));
+  body.append(card(h('span', { class: 'grow' }, 'Library folders'),
+    h('p', { class: 'hint', style: 'margin:0', text: 'Folders for files that are not services: backgrounds, client logos, office and production photos, documents, music. They sort the Library and fill pictures, and they never show up as services. Switch on "This is a service" on a main folder to move it, with everything under it, to Services.' }),
+    categoryEditor(() => {}, { full: true, only: 'other' })));
+  const old = oldCard(D, redraw); if (old) body.append(old);
   body.append(card('What is in each category', useTable(D)));
 }
+/* ---------- Old service lists, typed by hand before the tree (oldservices.js) ---------- */
+let lastOld = null; // { label, undo } until the studio reloads
+function oldCard(D, redraw) {
+  const list = oldServiceLists(D);
+  if (!list.length && !lastOld) return null;
+  const box = card(h('span', { class: 'grow' }, 'Old, not linked to the tree' + (list.length ? ' (' + list.length + ')' : '')));
+  if (lastOld) box.append(h('button', { class: 'btn sm', type: 'button', text: 'Undo: ' + lastOld.label, onclick: () => { lastOld.undo(); lastOld = null; touch(); redraw(); toast('Put back as it was.'); } }));
+  if (!list.length) { box.append(h('p', { class: 'hint', text: 'Every service list follows the tree now.' })); return box; }
+  box.append(h('p', { class: 'adm-intro', text: 'These lists were typed by hand before the services tree, so a new service doesn\'t show in them and a hidden one doesn\'t leave. Switch each to the tree (it then fills itself) or remove it. A pop-up can only be removed once nothing opens it any more (see Outline → Connections).' }));
+  const svcCats = shownCategories(D, '', { all: true }).filter((c) => c && c.id && catDepth(D, c.id) < 3 && (c.kind === 'service' || catRootKind(D, c.id)));
+  list.forEach((e) => {
+    const catSel = h('select', { 'aria-label': 'Start from' }, h('option', { value: '', text: e.kind === 'page' ? 'Pick its tree entry…' : 'Start from: the page\'s own, else every company' }));
+    svcCats.forEach((c) => catSel.append(h('option', { value: c.id, text: '  '.repeat(catDepth(D, c.id)) + plain(c.label), selected: c.id === e.guess || null })));
+    const kindWord = { section: 'Services section', modal: 'Services pop-up (hand-made list)', page: 'Page marked as a service by hand' }[e.kind];
+    const open = h('button', { class: 'btn sm', type: 'button', text: 'Open', onclick: () => {
+      Admin.sel = Admin.sel || {};
+      if (e.kind === 'section') { Admin.sel[e.hostKind === 'modal' ? 'modals' : 'pages'] = e.host; Admin.openSec = e.sec; openPanel(e.hostKind === 'modal' ? 'modals' : 'pages'); }
+      else if (e.kind === 'modal') { Admin.sel.modals = e.modal; openPanel('modals'); } else { Admin.sel.pages = e.page; openPanel('pages'); } } });
+    const sw = h('button', { class: 'btn sm primary', type: 'button', text: e.kind === 'page' ? 'Link to this entry' : 'Switch to the tree', onclick: () => {
+      if (e.kind === 'page' && !catSel.value) { toast('Pick its tree entry first.'); catSel.focus(); return; }
+      const r = switchToTree(D, e, catSel.value, uid); if (!r.ok) { toast('That didn\'t work: it may have changed. Reopen this tab.'); return; }
+      lastOld = { label: (e.kind === 'page' ? 'link ' : 'switch ') + e.name, undo: r.undo }; touch(); redraw();
+      toast(e.kind === 'page' ? e.name + ' is linked to the tree: its icon and colour are on the tree entry now.' : e.name + ' follows the tree now. Undo is at the top of this box.'); } });
+    const rmWhy = e.kind === 'modal' && e.opens ? e.opens + (e.opens === 1 ? ' link still opens it' : ' links still open it') : '';
+    const rm = h('button', { class: 'btn sm danger', type: 'button', text: e.kind === 'page' ? 'Not a service' : 'Remove', disabled: !!rmWhy || null, title: rmWhy ? rmWhy + ': change those first (Outline → Connections shows them).' : '',
+      onclick: () => askConfirm({ msg: e.kind === 'page' ? 'Stop treating the page "' + e.name + '" as a service? The page stays.' : 'Remove the ' + kindWord.toLowerCase() + ' "' + e.name + '"?', yesLabel: e.kind === 'page' ? 'Remove' : 'Remove',
+        yes: () => { const r = removeOld(D, e); if (!r.ok) { toast(r.why === 'opened' ? 'Something still opens it.' : 'That didn\'t work.'); return false; }
+          lastOld = { label: 'remove ' + e.name, undo: r.undo }; touch(); redraw(); toast('Removed. Undo is at the top of this box.'); } }) });
+    box.append(h('div', { class: 'old-svc' },
+      h('div', { class: 'old-svc-t' }, h('b', { text: e.name }), h('small', { class: 'hint', text: kindWord + ' · ' + e.where + (e.count && e.kind !== 'page' ? ' · ' + e.count + (e.count === 1 ? ' service typed' : ' services typed') : '') + (rmWhy ? ' · ' + rmWhy : '') })),
+      h('div', { class: 'old-svc-b' }, catSel, open, sw, rm)));
+  });
+  return box;
+}
+const catRootKind = (D, id) => { let c = (D.categories || []).find((x) => x && x.id === id), n = 0; while (c && c.parent && n++ < 4) c = (D.categories || []).find((x) => x && x.id === c.parent); return !!(c && c.kind === 'service'); };
+
 /* ---------- Dorma's services tree, made in one press (servicetree.js) ---------- */
 let lastTree = null; // { undo } until the studio reloads
 const lbl = (l) => plain(l) || '';
