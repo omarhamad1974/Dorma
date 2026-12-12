@@ -2044,3 +2044,26 @@ html:not(.ar-follow) :is([dir=rtl],[dir=rtl] *) :is(.al-center,.al-end,.cta-al-c
 .media-pick-up{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .media-pick-up select{flex:1 1 140px;min-width:0;padding:7px 10px;border-radius:7px;border:1px solid var(--faint);background:rgba(0,0,0,.25);color:var(--fg);font:inherit;font-size:.84rem}
 .cat-ed-fixed{font-size:.75rem;opacity:.75;padding:4px 8px;border:1px dashed var(--faint);border-radius:6px;white-space:nowrap}
+
+/* ---------- hero carousel arrows and dots (sec.controls, site.js heroCarousel) ----------
+   sides: arrows over the picture at the left and right, dots at the bottom centre. bottom: arrows and dots together at the
+   bottom centre. bar: the older row under the text with a line above it. Phones put side arrows at the bottom. */
+.hc-ctl-sides .foot,.hc-ctl-bottom .foot{border-top:0;padding-top:0;margin-top:clamp(12px,2.2vh,26px);min-height:44px}
+.hc-ctl-sides .arrows,.hc-ctl-bottom .arrows{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(clamp(18px,3.2vh,34px) + var(--eh-b,0px));z-index:2}
+@media (min-width:701px){
+  .hc-ctl-sides .arrows{position:static;transform:none}
+  /* keep the words clear of the side arrows when the screen is only a little wider than the content */
+  .hc-ctl-sides .chrome>.wrap{padding-inline:max(48px,calc(clamp(12px,2.4vw,32px) + 68px - (100vw - min(var(--wrap-w,1320px),100vw)) / 2))}
+  .hc-ctl-sides .hc-dots{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(clamp(18px,3.2vh,34px) + var(--eh-b,0px) + 18px);z-index:2}
+  .hc-ctl-sides .hc-sound{position:absolute;inset-inline-end:clamp(12px,2.4vw,32px);bottom:calc(clamp(18px,3.2vh,34px) + var(--eh-b,0px));z-index:2}
+  .hc-ctl-sides :is(.hc-prev,.hc-next){position:absolute;top:50%;margin-top:-26px;width:52px;height:52px;z-index:2}
+  .hc-ctl-sides .hc-prev{inset-inline-start:clamp(12px,2.4vw,32px)}
+  .hc-ctl-sides .hc-next{inset-inline-end:clamp(12px,2.4vw,32px)}
+}
+@media (max-width:700px){
+  .hc-no-ph-arrows :is(.hc-prev,.hc-next){display:none}
+}
+.hc-ctl-sides .arrow,.hc-ctl-bottom .arrow{background:color-mix(in srgb,#05060a 30%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:rgba(255,255,255,.26)}
+.hc-ctl-sides .arrow:hover,.hc-ctl-bottom .arrow:hover{border-color:var(--accent)}
+/* lines between sections: off unless Design → Spacing and layout → Section edges → Lines between sections is on */
+html:not(.sec-lines) .site-foot{border-top:0}

@@ -274,6 +274,7 @@ const OPT = {
   smoothFeels: SMOOTH_FEELS, textIn: TEXT_IN, shapeKinds: SHAPE_KINDS, lineKinds: LINE_KINDS, shapeSides: SHAPE_SIDES, viewerKinds: VIEWER_KINDS,
   slider3dEffects: S3_EFFECTS, slider3dSources: SLIDER_SOURCES, lottiePlay: LOTTIE_PLAY, hero3dEffects: HERO3D_EFFECTS,
   presets: [["rise","Rise"],["fade","Fade"],["scale","Scale"],["blur","Blur"],["slideLeft","Slide from left"],["slideRight","Slide from right"],["flip","Flip"],["pop","Pop"],["none","None"]],
+  heroControls: [["sides","Over the picture: arrows on the left and right, dots at the bottom"],["bottom","Over the picture: arrows and dots together at the bottom"],["bar","Bar under the text, with a line above it"]],
   separators: [["dots3","Three dots"],["dot","Single dot"],["line","Line"],["chevron","Chevron"],["none","None"]],
   kinds: [["button","Button"],["text","Text (optional icon before it)"],["icon","Icon only"],["note","Animated note (icon and handwriting)"],["svg","Custom SVG"]],
   sizes: [["s","Small"],["m","Medium"],["l","Large"]],
@@ -358,6 +359,8 @@ const SECTION_TYPES = {
     ["flowId","flow","Default flow (for slides without their own)"],["defaultMedia","media","Default image (for slides without their own)",{wide:true}],
     ["autoplay","toggle","Move to next slide automatically",{hint:"Off: each slide stays until the visitor uses the arrows, dots or swipe."}],
     ["hud","toggle","Show counter and timecode"],
+    ["controls","select","Arrows and dots",{options:OPT.heroControls,aka:["carousel arrows","slide arrows","overlay arrows"],hint:"Over the picture takes no room under the text. On phones the side arrows sit at the bottom, beside the dots."}],
+    ["arrowsPhone","toggle","Show the arrows on phones",{adv:true,hint:"Off: phones show only the dots, and visitors swipe to change the slide."}],
     ["timing","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. Empty follows the global slide timing (Design → Motion), shown in grey. Each slide can override these below."}],
     ["look","look","Colours, title and filter for this carousel",{level:"carousel"}],
     ["replayFlow","toggle","Replay the flow animation on every slide, even when it is the same flow"],
@@ -515,7 +518,7 @@ const SECTION_TYPES = {
   block: { label:"Saved block (linked)", fields:[["blockId","block","Saved block"]] }
 };
 const SECTION_BLANK = {
-  heroCarousel:()=>({flowId:"",autoplay:true,hud:true,timing:{},replayFlow:false,slides:[{eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}]}),
+  heroCarousel:()=>({flowId:"",autoplay:true,hud:true,controls:"sides",arrowsPhone:true,timing:{},replayFlow:false,slides:[{eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}]}),
   pageBanner:()=>bannerBlank(),
   hero:()=>({num:"",eyebrow:"Eyebrow",title:"New hero",lede:"",media:"m-nebula",height:"tall",flowId:""}),
   chapters:()=>({items:[]}), stats:()=>({num:"",eyebrow:"",style:"band",items:[]}),
