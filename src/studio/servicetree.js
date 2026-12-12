@@ -31,6 +31,8 @@ export const TREE_PLAN = {
         { id: 'scriptwriting-storyboarding', label: T('Scriptwriting and Storyboarding', 'كتابة السيناريو والقصة المصوّرة') },
         { id: 'photo-video-music', label: T('Videography and Photography', 'التصوير الفوتوغرافي والفيديو'), page: 'photo-video-music' },
         { id: 'audio-voice-over', label: T('Audio and Voice Over', 'الصوت والتعليق الصوتي') },
+        { id: 'packaging-design', label: T('Packaging design', 'تصميم العبوات') },
+        { id: 'presentation-design', label: T('Presentation design', 'تصميم العروض التقديمية') },
       ] },
       { id: 'digital', label: T('Digital Marketing', 'التسويق الرقمي'), kids: [
         { id: 'websites-apps', label: T('Websites and mobile apps', 'المواقع الإلكترونية وتطبيقات الهواتف'), page: 'websites-apps' },
@@ -38,6 +40,9 @@ export const TREE_PLAN = {
         { id: 'social-media-management', label: T('Social media management', 'إدارة حسابات التواصل الاجتماعي') },
         { id: 'video-production', label: T('Video editing and motion graphics', 'مونتاج الفيديو والموشن جرافيك') },
         { id: 'content-generation', label: T('Content Generation', 'صناعة المحتوى') },
+        { id: 'seo', label: T('SEO', 'تحسين الظهور في محركات البحث') },
+        { id: 'paid-ads', label: T('Paid ads', 'الإعلانات المدفوعة') },
+        { id: 'email-whatsapp-campaigns', label: T('Email and WhatsApp campaigns', 'حملات البريد الإلكتروني وواتساب') },
       ] },
       { id: 'events', label: T('Events Management', 'إدارة الفعاليات'), page: 'event-logistics', kids: [
         { id: 'booking-reservation', label: T('Booking and Reservation', 'الحجوزات') },
@@ -72,6 +77,8 @@ export const TREE_PLAN = {
         { id: 'event-accessories', page: 'event-accessories' },
         { id: 'booth-production', page: 'booth-production' },
         { id: 'custom-fabrication', page: 'custom-fabrication' },
+        { id: 'exhibition-stands', label: T('Exhibition stands', 'منصات العرض في المعارض') },
+        { id: 'vehicle-branding', label: T('Vehicle branding', 'تغليف المركبات بالهوية') },
       ] },
       { id: 'gifts', label: T('Giveaways', 'الهدايا الدعائية'), page: 'giveaways', kids: [
         { id: 'business-giveaways', page: 'business-giveaways' },

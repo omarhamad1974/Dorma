@@ -13,7 +13,8 @@ import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
 import { A } from './data';
 import { applySmart } from './smartfill';
-import { applyServiceLooks } from './servicelook'; // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Categories)
+import { applyServiceLooks } from './servicelook';
+import { applyServicesOff } from './serviceoff'; // services switched to Hidden for now (Pages and content → Categories) // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Categories)
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { applyTextVars, pageText, modalText } from './textlook';
 import { JUMP, arrive, jumpTo, labelKey } from './jump';
@@ -51,7 +52,7 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
-  cfg=localize(applyServiceLooks(applySmart(expandBlocks(cfg)))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Building blocks → Saved blocks) show as their saved section
+  cfg=localize(applyServiceLooks(applyServicesOff(applySmart(expandBlocks(cfg))))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Building blocks → Saved blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   smoothScroll(cfg,{preview:Site.preview}); // Design → Motion → Smooth scrolling (smoothscroll.js, Lenis)
   // "#page/label" opens the page and travels to the section with that label

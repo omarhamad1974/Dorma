@@ -5,8 +5,9 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT } from './admin';
 import { askConfirm } from './confirmdlg';
-import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark } from './libcats';
+import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain } from './libcats';
 import { armedSortable } from './dragarm.js';
+import { offCount } from './serviceoff';
 
 let lastRemoval = null; // { label, undo } for the Undo button
 
@@ -34,14 +35,22 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
         html: IC.up, style: "transform:rotate(180deg)", onclick: () => moveBy(1) });
       const hide = h("button", { class: "btn sm", type: "button", "aria-pressed": String(!!c.hidden),
         title: c.hidden ? "Hidden from the studio's category lists and pickers. Its items still show on the site." : "Hide it from the studio's category lists and pickers. Its items stay on the site.",
-        html: (c.hidden ? IC.eyeOff : IC.eye) + "<span>" + (c.hidden ? "Hidden" : "Shown") + "</span>",
+        html: (c.hidden ? IC.eyeOff : IC.eye) + "<span>" + (c.hidden ? "Not in pickers" : "In pickers") + "</span>",
         onclick: () => { setCategoryHidden(D, c.id, !c.hidden); if (c.hidden && LIB.cat === c.id) LIB.cat = ""; changed(); } });
+      /* services only: take it (and every service under it) off the site for now, everywhere it shows */
+      const svc = isServiceCat(D, c.id), offUp = svc && !c.off && catChain(D, c.id).slice(1).some(x => x.off);
+      const off = !svc ? null : h("button", { class: "btn sm" + (c.off || offUp ? " is-off" : ""), type: "button", "aria-pressed": String(!!c.off), disabled: offUp,
+        title: offUp ? "A service above it is hidden for now, so this one is too." : c.off ? "Hidden from the site for now, with every service under it: its page, its pop-up and every link, card or button to them. Press to put it back." : "Take it off the site for now, with every service under it: its page, its pop-up and every link, card or button to them disappear until you put it back.",
+        text: c.off || offUp ? "Hidden for now" : "On the site",
+        onclick: () => { if (c.off) delete c.off; else c.off = true; changed();
+          if (c.off) { const k = offCount(D, c.id); toast(plain(c.label) + " is hidden for now: " + k.services + (k.services === 1 ? " service, " : " services, ") + k.pages + (k.pages === 1 ? " page and " : " pages and ") + k.modals + (k.modals === 1 ? " pop-up" : " pop-ups") + " leave the site after Publish."); }
+          else toast(plain(c.label) + " is back on the site after Publish."); } });
       const fixed = c.id === "unclassified"; // the default home of uploads: rename it, but it can't be removed
       const rm = fixed ? h("span", { class: "cat-ed-fixed", title: "New pictures and videos go here when no other category is chosen, so it can't be removed. You can rename it.", text: "Default for uploads" })
         : h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: e => removeFlow(e.currentTarget, row, c, u) });
       row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), name,
         h("span", { class: "cat-ed-meta" }, h("code", { title: "Its id and GitHub folder (public/library/" + c.id + "). It never changes, so pictures already on the site keep working.", text: c.id }), h("span", { text: useText(u) })),
-        h("span", { class: "cat-ed-btns" }, up, dn, hide, rm));
+        h("span", { class: "cat-ed-btns" }, up, dn, off, hide, rm));
       /* Pages and content → Categories: which main category it sits under, and the page about it (pages without a category of
          their own follow the category that names them, so their Auto pictures come from it) */
       if (full) {
