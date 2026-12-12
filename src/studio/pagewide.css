@@ -20,3 +20,7 @@
 .pw-en{color:var(--muted)}
 .pw-ar{text-align:right}
 @media (max-width:640px){ .pw-pair{grid-template-columns:1fr} }
+/* Missing translations › Arabic for the whole site (sitearabicpanel.js) */
+.sa{max-width:760px}
+.sa-gap{margin-top:10px;padding-top:12px;border-top:1px solid var(--faint)}
+.sa-resume{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:10px 12px;border:1px solid var(--accent);border-radius:8px}

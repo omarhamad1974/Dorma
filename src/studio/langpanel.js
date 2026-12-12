@@ -9,6 +9,7 @@ import { card, touch, toast, goToSlot, Admin, openPanel, expandable, updateTop }
 import { SECTION_TYPES } from './data';
 import { languageGaps, groupGaps, gapCounts, fillGap, previewMarks } from './langcheck';
 import { RICH_KEYS } from './richtext';
+import { siteArabicCard, siteArabicBusy } from './sitearabicpanel';
 import './langcheck.css';
 
 const LC = { need: '', hidden: false, marks: '' };
@@ -29,10 +30,15 @@ export function panelLangCheck(body) {
   body.append(h('p', { class: 'adm-intro', text: 'Every text visitors can see that has its English but not its Arabic yet, or its Arabic but not its English: page titles, sections and their items, slides, buttons, modals, flows, published blog posts and the site\'s own words. Hidden sections and parts, pages and modals that nothing opens, and drafts are left out unless you include them. Write the missing words right in the row, press Go there to edit the part in its place, or Show in preview to see each part outlined on the page.' }));
   const chips = h('div', { class: 'lib-kinds', role: 'group', 'aria-label': 'Show' }), sum = h('p', { class: 'mono' }), list = h('div', { class: 'lc-list' });
   const hid = h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: LC.hidden, onchange: (e) => { LC.hidden = e.target.checked; draw(); } }), 'Include hidden parts and drafts');
+  const whole = h('div', { class: 'lc-whole' });
   let rowsNow = [];
+  /* Arabic for the whole site: the list below waits while it runs, and is drawn again when it ends */
+  const onWhole = (busy) => { list.inert = !!busy; list.classList.toggle('pw-wait', !!busy); if (!busy && list.isConnected) draw(); };
   function draw() {
     const res = languageGaps(D, SECTION_TYPES, { hidden: LC.hidden });
-    list.textContent = ''; chips.textContent = ''; sum.textContent = '';
+    list.textContent = ''; chips.textContent = ''; sum.textContent = ''; whole.textContent = '';
+    if (!res.off) whole.append(siteArabicCard({ hidden: () => LC.hidden, onChange: onWhole }));
+    list.inert = siteArabicBusy(); list.classList.toggle('pw-wait', siteArabicBusy());
     if (res.off) {
       list.append(h('div', { class: 'miss-done' }, h('b', { text: 'Your site is in one language.' }), h('span', { text: ' Switch Site languages to "English and Arabic" under Design › Brand and languages, and this list shows every text that still needs its other language.' }),
         h('button', { class: 'btn sm', type: 'button', text: 'Open Brand and languages', onclick: () => openPanel('site') })));
@@ -88,6 +94,6 @@ export function panelLangCheck(body) {
       h('div', { class: 'lc-pair' }, h('div', { class: 'lc-col' }, h('small', { class: 'mono', text: r.need === 'ar' ? 'English' : 'العربية' }), have), h('div', { class: 'lc-col' }, h('small', { class: 'mono', text: r.need === 'ar' ? 'العربية' : 'English' }), editor)));
     return row;
   }
-  body.append(h('div', { class: 'lib-filters' }, chips, hid), sum, list);
+  body.append(whole, h('div', { class: 'lib-filters' }, chips, hid), sum, list);
   draw();
 }

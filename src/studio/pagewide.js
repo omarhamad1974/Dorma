@@ -119,6 +119,12 @@ function results(box, { what, host, redraw, before, safe, all, kept, linked, use
     error ? h("p", { class: "hc-err", role: "alert", text: error }) : null,
     h("p", { class: "hint pw-hint", text: [safe ? "A safety copy is in Site care → Backups and versions." : "", used != null && limit ? "AI requests used today: " + used + " of " + limit + "." : "", "Read the Arabic before you publish."].filter(Boolean).join(" ") }),
     h("div", { class: "pw-acts" }, all.filled.length ? undo : null, again)].filter(Boolean));
+  resultLists(box, all);
+}
+
+/** The lists under a result: numbers to check, AI glossary notes, boxes left as they were, what was filled.
+ * Also used by "Arabic for the whole site" (sitearabicpanel.js). */
+export function resultLists(box, all){
   if (all.check.length) box.append(h("details", { class: "pw-list", open: true }, h("summary", { text: "Check the numbers in " + all.check.length + (all.check.length === 1 ? " box" : " boxes") }),
     h("ul", {}, ...all.check.map(c => h("li", {}, h("span", { class: "pw-where", text: c.box.where + " › " + c.box.label }), h("span", { text: "The Arabic may be missing " + c.numbers.join(", ") + ". Fix it in that box." }))))));
   if (all.words.length){

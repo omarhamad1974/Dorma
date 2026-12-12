@@ -425,7 +425,17 @@ One list of every text visitors can see that has its English but no Arabic yet, 
 - The buttons at the top filter the list: **Everything**, **No Arabic yet**, **No English yet**, each with its count. Rows are grouped by page, modal, flow or post.
 - **Write it right here:** each row shows the words that are there beside an empty box for the missing language (Arabic boxes write right to left). What you type goes into the draft straight away and the row says **Done**. Long texts have the expand button for the large editor.
 - **Go there** opens that part in its own editor. **On the page** opens the live preview at that part, and **Show in preview** (on a group) opens that page or modal. In the preview, every part still missing a language has a yellow dashed outline and a small label **No Arabic yet** or **No English yet**. The outlines update as you type and go away when you leave Language check.
-- To fill many at once, use **Fill the Arabic from the English** on the page or modal (above), then come back here for what is left.
+- To fill one page or modal at once, use **Fill the Arabic from the English** on that page or modal (above). For the whole site, use the card below.
+
+#### Arabic for the whole site (top of Missing translations)
+Two buttons that translate the English of the whole site with Write with AI: every page and section, pop-up, flow, published post, linked block (once, however many pages show it) and the site's own words (footer, menus). Names, numbers, links and pictures stay as they are, and **Approved wording** is followed. It looks at exactly the same texts as the list below, so only what visitors can see, unless **Include hidden parts and drafts** is on.
+- **Fill all missing Arabic from the English (N)** fills only the texts that have English and no Arabic yet. Arabic that is already there is kept.
+- **Update all Arabic from the English (N)** writes the Arabic again for every text with English, **replacing the Arabic that is there now, also Arabic you wrote or corrected yourself**. Use it after big changes to the English. Turn on **I understand the Arabic already written will be replaced** first, then confirm with **Replace all Arabic** (or **Keep my Arabic**).
+- Under each button it says how many **AI requests** it takes (about 20 texts per request) and how many of today's requests are left (150 a day per editor, reset at midnight UTC), and roughly how long it takes (requests go about 8 seconds apart).
+- **Before it starts** a safety copy is saved in Site care → Backups and versions. While it runs you see a progress bar and **Stop after this batch**; you can open other tabs meanwhile, but leave the texts alone until it is done.
+- **Afterwards** you see what was filled, numbers to check, AI glossary notes, and any texts left as they were (with the reason). **Undo: put the Arabic back as it was** puts back only the texts this run changed.
+- **Stopped or out of requests?** Press **Continue**. Missing Arabic carries on with what is still missing. An "Update all" run remembers which texts are done in this browser, so **Continue updating** (shown on the card, also the next day) carries on with the rest; **Forget it** starts from scratch next time.
+- Always read the Arabic before you publish: visitors only see it after **Publish**.
 
 ### Large editor for long text: bold, titles, bullets (any long text box)
 Press the expand button in the corner of a long text box (a paragraph, panel text, answer, blog post or text article) to write on the whole screen. Above the text is a formatting bar, and beside it (below it on a phone) a **Preview** of how visitors will see it.

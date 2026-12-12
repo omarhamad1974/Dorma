@@ -54,6 +54,19 @@ export function missingLang(v, kind) {
 export function languageGaps(cfg, types, { hidden: withHidden = false } = {}) {
   const langs = cfg && cfg.site && cfg.site.languages;
   if (langs !== 'both') return { rows: [], off: true };
+  const rows = siteTexts(cfg, types).filter((r) => r.need && (withHidden || !r.hidden)).map((r, i) => ({ ...r, id: 'g' + i, text: r.need === 'en' ? r.ar : r.en }));
+  return { rows, off: false };
+}
+
+/**
+ * Every visitor-facing text box of the site, once each (the same places Language check looks at), whatever its
+ * languages: { obj, key, kind, label, where:[…], go, page, modal, sec, hidden, need:'ar'|'en'|'', en, ar, field }.
+ * Linked blocks are read from the block itself (one box however many pages show it).
+ * Used by Language check and by "Arabic for the whole site" (sitearabic.js).
+ * @param {any} cfg the draft settings  @param {Record<string,any>} types SECTION_TYPES
+ */
+export function siteTexts(cfg, types) {
+  if (!cfg || typeof cfg !== 'object') return [];
   const rows = [], seen = new WeakMap();
   let reach = null;
   try { reach = connections(cfg).reverse; } catch { reach = []; }
@@ -64,18 +77,18 @@ export function languageGaps(cfg, types, { hidden: withHidden = false } = {}) {
   const add = (slot, base) => {
     if (!slot || !slot.obj || slot.media || SKIP_KEYS.has(slot.key) || slot.kind === 'code') return;
     const keys = seen.get(slot.obj) || new Set(); if (keys.has(slot.key)) return; keys.add(slot.key); seen.set(slot.obj, keys);
-    const need = missingLang(slot.obj[slot.key], slot.kind); if (!need) return;
+    const need = missingLang(slot.obj[slot.key], slot.kind);
     const r = readBox(slot.obj[slot.key], slot.kind);
+    if (!r.en.trim() && !r.ar.trim()) return;
     const hid = !!(base.hidden || slot.hidden);
-    if (hid && !withHidden) return;
-    rows.push({ id: 'g' + rows.length, obj: slot.obj, key: slot.key, kind: slot.kind, label: slot.label, where: [...base.where, ...(slot.path || []).slice(0, -1)].filter(Boolean), go: base.go, page: base.page || '', modal: base.modal || '', sec: base.sec || '', hidden: hid, need, text: need === 'ar' ? r.en : r.ar, field: slot.label });
+    rows.push({ obj: slot.obj, key: slot.key, kind: slot.kind, label: slot.label, where: [...base.where, ...(slot.path || []).slice(0, -1)].filter(Boolean), go: base.go, page: base.page || '', modal: base.modal || '', sec: base.sec || '', hidden: hid, need, en: r.en, ar: r.ar, field: slot.label });
   };
 
   const sectionRows = (sec, base, hostEyebrows) => {
     if (!sec || typeof sec !== 'object') return;
     let s = sec, go = { ...base.go, section: sec.id }, where = base.where;
     if (sec.type === 'block') { // a linked block: its words live in the block, shown here
-      const b = (cfg.blocks || []).find((x) => x && x.id === sec.blockId); if (!b || !b.section) return;
+      const b = (Array.isArray(cfg.blocks) ? cfg.blocks : []).find((x) => x && x.id === sec.blockId); if (!b || !b.section) return;
       s = b.section; go = { panel: 'blockLib', sel: b.id }; where = [...where, 'Block: ' + (P(b.name) || b.id)];
     }
     const T = types[s.type]; if (!T) return;
@@ -132,7 +145,7 @@ export function languageGaps(cfg, types, { hidden: withHidden = false } = {}) {
   own(cfg.site, ['Brand and languages'], { panel: 'site' });
   if (cfg.bottomBar && cfg.bottomBar.show) own(cfg.bottomBar, ['Phone bottom menu'], { panel: 'bottomBar' });
   if (cfg.waButton && cfg.waButton.show) own(cfg.waButton, ['WhatsApp button'], { panel: 'waButton' });
-  return { rows, off: false };
+  return rows;
 }
 const pretty = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 
