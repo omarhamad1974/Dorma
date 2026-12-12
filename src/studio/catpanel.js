@@ -3,7 +3,9 @@
    The rules (ids never change, removals move everything first and can be undone) live in libcats.js. */
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
-import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT } from './admin';
+import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin } from './admin';
+import { uid } from './core';
+import { pageFromCategory } from './servicesfill';
 import { askConfirm } from './confirmdlg';
 import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain } from './libcats';
 import { armedSortable } from './dragarm.js';
@@ -68,6 +70,20 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
         (D.pages || []).forEach(p => pg.append(h("option", { value: p.id, text: "Page: " + (plain(p.title) || p.id), selected: c.page === p.id })));
         pg.addEventListener("change", () => { if (pg.value) c.page = pg.value; else delete c.page; touch(); onChange(); });
         row.append(h("span", { class: "cat-ed-more" }, kind ? h("label", { text: "Kind" }) : null, kind, h("label", { text: "Sits" }), par, h("label", { text: "Its page" }), pg));
+        /* services: the short line and cover its cards show (Services sections that follow the tree), and a page made from it */
+        if (svc) {
+          const open = !!(c.text && (c.text.en || c.text.ar || typeof c.text === "string")) || !!c.cover;
+          const det = h("details", { class: "cat-ed-det" }, h("summary", { text: "Short line, cover picture and page" }));
+          det.open = open;
+          const line = F(c, "text", "text", "Short line on its card (optional)", { wide: true }, () => onChange());
+          const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
+          const make = h("button", { class: "btn sm", type: "button", html: IC.plus + "<span>Make a page from it</span>",
+            title: "A new page with a banner, " + (childCategories(D, c.id).length ? "its services (they follow the tree), " : "") + "and a gallery of its work. Its pictures come from this category.",
+            onclick: () => { const pgNew = pageFromCategory(D, c, uid); (D.pages = D.pages || []).push(pgNew); if (!c.page) c.page = pgNew.id; touch();
+              toast("Made the page " + plain(pgNew.title) + (c.page === pgNew.id ? ", now its page" : "") + ". It's not in the menu yet."); Admin.sel = Admin.sel || {}; Admin.sel.pages = pgNew.id; openPanel("pages"); } });
+          det.append(line, cover, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It already has a page; a new one doesn't replace it." : "The new page becomes its page." })));
+          row.append(det);
+        }
       }
       list.append(row);
     });
