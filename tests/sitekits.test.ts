@@ -74,6 +74,13 @@ describe('site kits', () => {
     expect(cfg.media.some((m: Any) => m.id === 'logo1')).toBe(true);
     expect(JSON.stringify(cfg.pages)).toContain('+971 4 000 0000');
     expect(cfg.loader.text).toBe('AL NOOR CLINIC');
+    // the phone bottom menu stays on with the brand's own number, and only buttons that open something on the new site
+    expect(cfg.bottomBar.show).toBe(true);
+    const bar = cfg.bottomBar.items.map((it: Any) => it.action);
+    expect(bar.find((a: Any) => a.type === 'call').target).toBe('+971 4 000 0000');
+    expect(bar.find((a: Any) => a.type === 'whatsapp').target).toBe('+971 4 000 0000');
+    bar.forEach((a: Any) => { if (a.type === 'page') expect(cfg.pages.some((p: Any) => p.id === a.target)).toBe(true); if (a.type === 'modal') expect(cfg.modals.some((m: Any) => m.id === a.target)).toBe(true); });
+    expect(cfg.waButton.show).toBe(false);
     expect(cfg.ai.brand).toContain('Family care in Dubai');
     // an empty slot makes a new category that doesn't clash with the source's
     expect(cfg.categories.find((c: Any) => c.id === 'team-2' || c.id === 'team')).toBeTruthy();

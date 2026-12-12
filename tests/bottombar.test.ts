@@ -34,11 +34,19 @@ describe('contact links', () => {
 const cfg = (bar: any) => ({ pages: [{ id: 'home', title: 'Home' }, { id: 'about', title: 'About' }], modals: [{ id: 'md-quote', name: 'Quote' }], posts: [], bottomBar: bar });
 
 describe('bottom bar rules', () => {
-  it('is off by default and in a fresh site', () => {
+  it('is on in a fresh site with Call and WhatsApp, but hidden until a number is typed', () => {
     expect(barFor({}).show).toBe(false);
     const n = normalize({});
-    expect(n.bottomBar.show).toBe(false);
+    expect(n.bottomBar.show).toBe(true);
     expect(n.bottomBar.items.length).toBe(5);
+    expect(n.bottomBar.items[0].action.type).toBe('call');
+    expect(n.bottomBar.items[2].action.type).toBe('whatsapp');
+    expect(n.bottomBar.items[2].highlight).toBe(true);
+    expect(n.icons.some((i: any) => i.id === 'i-news')).toBe(true);
+    const items = barItems(n).map((it: any) => it.action.type);
+    expect(items).not.toContain('call'); expect(items).not.toContain('whatsapp');
+    n.bottomBar.items[0].action.target = '+20 100 000 0000'; n.bottomBar.items[2].action.target = '+20 100 000 0001';
+    expect(barItems(n).map((it: any) => it.action.type)).toEqual(expect.arrayContaining(['call', 'whatsapp']));
     expect(n.icons.some((i: any) => i.id === 'i-whatsapp')).toBe(true);
   });
   it('adds its icons to older saves once', () => {
@@ -85,13 +93,13 @@ describe('bottom bar rules', () => {
   });
   it('starter sets point at the home page', () => {
     BAR_STARTERS.forEach(([, , make]: any) => expect(make('home').length).toBeGreaterThan(2));
-    expect((BAR_STARTERS[0][2] as any)('start')[0].action.target).toBe('start');
+    expect((BAR_STARTERS[0][2] as any)('start')[1].action.target).toBe('start');
   });
 });
 
 describe('health check of the bar', () => {
   it('only checks the bar when it is on, and flags empty numbers', () => {
-    const base = normalize({});
+    const base = normalize({}); base.bottomBar.show = false;
     const off = runHealth(base).issues.filter((i: any) => /Phone bottom menu/.test(i.where || ''));
     expect(off.length).toBe(0);
     base.bottomBar.show = true;

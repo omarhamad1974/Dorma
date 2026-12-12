@@ -143,8 +143,9 @@ const STARTER = {
     { id:"m-city-2", label:"Placeholder · City detail", kind:"scene", category:"backgrounds", scene:"city", fx:.75, fy:.6, zoom:1.6 },
     { id:"m-ocean-2", label:"Placeholder · Ocean motion", kind:"scene", category:"backgrounds", scene:"ocean", fx:.55, fy:.62, zoom:1.7, animate:true }
   ],
-  /* Design → Phone bottom menu (bottombar.js): off until turned on; starts with Home, Call, Quote, WhatsApp, Menu */
-  bottomBar: { ...BAR_DEFAULTS, items: BAR_STARTERS[0][2]("home").map((x,i)=>({ id:"bb-"+(i+1), ...x })) },
+  /* Design → Phone bottom menu (bottombar.js): on by default with Call, Home, WhatsApp (stands out), Quote, Menu.
+     Buttons without a number or page are left out until filled in, so the bar stays hidden until a number is typed. */
+  bottomBar: { ...BAR_DEFAULTS, show: true, items: BAR_STARTERS[0][2]("home").map((x,i)=>({ id:"bb-"+(i+1), ...x })) },
   /* Design → WhatsApp button (wabutton.js): the round button in a bottom corner, off until turned on */
   waButton: JSON.parse(JSON.stringify(WA_DEFAULTS)),
   icons: [
