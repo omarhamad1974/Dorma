@@ -109,7 +109,9 @@ describe("Dorma's services tree", () => {
     expect(c.posts[0].category).toBe('brand');
     expect(by('music').parent).toBeUndefined();
     expect(by('general')).toBeTruthy();
-    expect(catDepth(c, 'printing-finishing')).toBe(2);
+    expect(catDepth(c, 'uv-printing')).toBe(2);
+    expect(by('printing-finishing')).toBeUndefined();
+    expect(by('kit-assembly').parent).toBe('packaging');
     expect(inCategory(c, 'booth-production', 'print-production')).toBe(true);
     expect(c.categories.every((x: any) => catDepth(c, x.id) <= 2)).toBe(true);
     // running it again changes nothing more

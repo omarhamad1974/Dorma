@@ -46,16 +46,25 @@ export const TREE_PLAN = {
       ] },
     ] },
     { id: 'print-production', label: T('Print & Production services', 'خدمات الطباعة والإنتاج'), page: 'print', kids: [
-      { id: 'print', label: T('Printing', 'الطباعة'), kids: [
-        { id: 'printing-finishing', page: 'printing-finishing' },
+      { id: 'print', label: T('Printing', 'الطباعة'), page: 'printing-finishing', kids: [ // as listed on the Printing & Finishing page
+        { id: 'digital-printing', label: T('Digital printing', 'الطباعة الرقمية') },
+        { id: 'offset-printing', label: T('Offset printing', 'طباعة الأوفست') },
+        { id: 'large-format-printing', label: T('Large-format printing', 'طباعة المقاسات الكبيرة') },
+        { id: 'uv-printing', label: T('UV printing', 'الطباعة بالأشعة فوق البنفسجية') },
+        { id: 'print-cut', label: T('Print & Cut', 'الطباعة والقص') },
       ] },
-      { id: 'packaging', page: 'packaging' },
+      { id: 'packaging', page: 'packaging', kids: [ // as listed on the Packaging page
+        { id: 'cardboard-boxes', label: T('Cardboard boxes', 'علب كرتونية') },
+        { id: 'paper-sleeves-wraps', label: T('Paper sleeves and wraps', 'أغلفة ورقية') },
+        { id: 'cardboard-inserts', label: T('Cardboard inserts', 'فواصل كرتونية') },
+        { id: 'kit-assembly', label: T('Kit assembly', 'تجميع المجموعات') },
+      ] },
       { id: 'post-print', label: T('Post-Print', 'ما بعد الطباعة'), kids: [ // finishing types named on the Printing & Finishing page
-        { id: 'lamination', label: T('Lamination', 'السلفنة') },
-        { id: 'die-cutting', label: T('Die-cutting', 'القص بالقالب') },
+        { id: 'lamination', label: T('Lamination', 'التغليف الحراري') },
+        { id: 'die-cutting', label: T('Die-cutting', 'القص بالقوالب') },
         { id: 'binding', label: T('Binding', 'التجليد') },
-        { id: 'foiling', label: T('Foiling', 'الطباعة بالفويل') },
-        { id: 'embossing', label: T('Embossing', 'الطباعة البارزة') },
+        { id: 'foiling', label: T('Foiling', 'التشطيب بالرقائق المعدنية') },
+        { id: 'embossing', label: T('Embossing', 'البروز') },
       ] },
       { id: 'signage', label: T('Signage and Display', 'اللافتات ووحدات العرض'), page: 'signage-displays', kids: [
         { id: 'in-store-branding', page: 'in-store-branding' },
