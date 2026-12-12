@@ -3,7 +3,7 @@
    Finds every text a visitor can see that has its English but not its Arabic yet, or its Arabic but not its English:
    page titles, sections (and their items, slides and buttons), modals, flows, published blog posts and the site's
    own words (footer, bottom menu…). By default only shown parts count: hidden sections, items, slides and parts
-   (Hide title / text / small label), pages and modals nothing opens, and draft posts are left out, and can be
+   (Hide title / text / small label / buttons), pages and modals nothing opens, and draft posts are left out, and can be
    included with a switch. No DOM and no network, so tests/langcheck.test.ts can check it. */
 import { editSlots } from './pagetools';
 import { SKIP_KEYS, readBox, modalFields } from './translate';
@@ -20,6 +20,7 @@ const words = (s) => hasLatin(s) || hasArabic(s);
 const ITEM_SUB = { chapters: ['caption'], accordion: ['tags'], quotes: ['role'] };
 function partHidden(sec, slot, hostEyebrows) {
   const k = slot.key;
+  if (slot.parent && slot.pkey && (sec.hideButtons || slot.parent.hideButtons || (slot.owners || []).some((o) => o && o.item && o.item.hideButtons))) return true; // Hide the buttons (hidebuttons.js)
   if (hostEyebrows && ['eyebrow', 'kicker'].includes(k)) return true;
   if (slot.obj === sec) {
     if (sec.hideTitle && k === 'title') return true;
@@ -84,9 +85,10 @@ export function languageGaps(cfg, types, { hidden: withHidden = false } = {}) {
     const b2 = { ...base, go, where: [...where, name], sec: sec.id, hidden: hid };
     editSlots(s, T.fields, []).forEach((slot) => add({ ...slot, hidden: slot.hidden || partHidden(s, slot, hostEyebrows) }, b2));
     const cta = s.ctaBlock && typeof s.ctaBlock === 'object' ? s.ctaBlock : null;
-    if (cta) {
-      add({ obj: cta, key: 'text', kind: 'area', label: 'Call to action text', path: ['Call to action text'] }, b2);
-      if (cta.button && typeof cta.button === 'object') add({ obj: cta.button, key: 'label', kind: 'text', label: 'Call to action button', path: ['Call to action button'] }, b2);
+    if (cta && (cta.show || withHidden)) {
+      const b3 = s.hideButtons || !cta.show ? { ...b2, hidden: true } : b2;
+      add({ obj: cta, key: 'text', kind: 'area', label: 'Call to action text', path: ['Call to action text'] }, b3);
+      if (cta.button && typeof cta.button === 'object') add({ obj: cta.button, key: 'label', kind: 'text', label: 'Call to action button', path: ['Call to action button'] }, b3);
     }
   };
 

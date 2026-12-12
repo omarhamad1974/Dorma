@@ -11,7 +11,8 @@ import { gsap } from 'gsap';
 import { $, $$, richText, ARROW_SVG, applyTheme, buttonEl, captionEl, captionFor, categoryLabel, ease, emphasize, esc, eyebrowEl, fmtDate, h, ioEase, isMoving, mediaBox, mediaNode, overlayEl, pad, reduce, renderFlow, renderProse, revealTitle, runAction, cue, NUM, accentVars, headerVars, setVar, slideLook, hexOk, pn, LANGS, siteLangs, setLang, localize, ui, iconSvg, rgba, siteMode, setSiteMode, logoNode, SHOWN, mediaUrl } from './core';
 import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
-import { A } from './data';
+import { A, SECTION_TYPES } from './data';
+import { hideButtons, slideFlowHidden } from './hidebuttons';
 import { applySmart } from './smartfill';
 import { applyServiceLooks } from './servicelook';
 import { applyServicesOff } from './serviceoff'; // services switched to Hidden for now (Pages and content → Categories) // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Categories)
@@ -227,6 +228,7 @@ function studioPill(cfg){
 function buildSection(cfg,sec,page){
   const f=SECTIONS[sec.type]; if (!f) return null;
   if (sec.mediaHidden) sec={...sec,media:""}; // Pages → section → image → Hide on the site
+  sec=hideButtons(sec,SECTION_TYPES); // Icon, text, logo and button → Hide the buttons (section, each card or item, each slide): the words stay saved
   sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
   let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
   if (el) try { decorateSection(cfg,sec,el); } catch(e){ console.error("section extras",sec.type,e); }
@@ -287,7 +289,7 @@ const SECTIONS={
       // Slide → carousel → global slide timing (Design → Global style). Default story order: title, paragraph 0.5s later, then the flow item by item.
       return { eyebrow:c("eyebrow",.05), title:c("title",0), text:c("text",.5), flow:c("flow",1.5), stagger:c("stagger",.2), duration:cue(st,"duration",0)||(+M.slideDuration||7) }; };
     // Each slide has its own flow (or the section's default flow). Flows open modals, pages or links; they never move the slides.
-    const byId={}, FL=slides.map(s=>{ const id=s.flowId||sec.flowId||""; if (!id) return null; if (byId[id]!==undefined) return byId[id];
+    const byId={}, FL=slides.map(s=>{ const id=slideFlowHidden(sec,s)?"":s.flowId||sec.flowId||""; if (!id) return null; if (byId[id]!==undefined) return byId[id];
       const c=renderFlow(cfg,id,{onItem:(j,it)=>runAction(cfg,it.action,{flow:c.flow,index:j,goSlide:go})}); return byId[id]=c; });
     const flowBox=h("div",{class:"hc-flow"}); content.append(flowBox);
     const showFlow=i=>{ flowBox.textContent=""; const c=FL[i]; if (c) flowBox.append(c.el); };

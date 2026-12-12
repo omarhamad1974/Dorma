@@ -18,9 +18,9 @@ function decoSummary(s){
   if (s.itemIconSize||s.itemIconPhone) on.push("item icon size");
   if (s.itemTitleSize||s.itemTextSize||s.itemTitleColor||s.itemIconColor||s.itemIconPos) on.push("service list look");
   if (s.itemImagePos||s.itemImageSize||s.itemImagePhone||s.itemImageShade!=null&&s.itemImageShade!=="") on.push("item pictures");
-  const hid=[s.hideSub&&"subtitle",s.hideTitle&&"title",s.hideText&&"text"].filter(Boolean); if (hid.length) on.push(hid.join(", ")+" hidden");
+  const hid=[s.hideSub&&"subtitle",s.hideTitle&&"title",s.hideText&&"text",s.hideButtons&&"buttons"].filter(Boolean); if (hid.length) on.push(hid.join(", ")+" hidden");
   if (s.logoBlock&&s.logoBlock.show) on.push("logo");
-  if (s.ctaBlock&&s.ctaBlock.show&&s.ctaBlock.button&&s.ctaBlock.button.label) on.push("button");
+  if (!s.hideButtons&&s.ctaBlock&&s.ctaBlock.show&&s.ctaBlock.button&&s.ctaBlock.button.label) on.push("button");
   if (s.headStyle) on.push(nameOf(OPT.headStyles,s.headStyle).toLowerCase());
   if (s.cardHover) on.push("card hover");
   return on.length?" · "+on.join(" · "):" · icon by the title, hide parts, logo, button, heading style";
@@ -77,15 +77,18 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
       ...(!carousel&&LIST_TYPES.has(s.type)?[h("p",{class:"deco-h",text:"Service list: item titles and descriptions"}),
         h("p",{class:"hint",text:"Make the item names bigger, the descriptions smaller, and give titles and icons their own colour. Empty follows Design → Text, Icons and Motion."}),
         fieldsFor(s,itemTextFields(G),()=>upd())]:[]),
-      carousel?h("p",{class:"hint",text:"Hide a slide's eyebrow or paragraph on that slide (Slides → Hide the eyebrow, Hide the short paragraph)."}):h("p",{class:"deco-h",text:"Hide parts (they stay saved, so you can bring them back)"}),
-      carousel?null:fieldsFor(s,[["hideSub","toggle","Hide the subtitle (eyebrow and small labels)"],["hideTitle","toggle","Hide the title"],["hideText","toggle","Hide the text (paragraph)"]],()=>upd()),
-      carousel?null:h("p",{class:"hint",text:"Each card, accordion row, chapter or item has its own Hide the subtitle and Hide the text switches."}),
+      h("p",{class:"deco-h",text:"Hide parts (they stay saved, so you can bring them back)"}),
+      carousel?h("p",{class:"hint",text:"Hide a slide's eyebrow, paragraph or buttons on that slide (Slides → Hide the eyebrow, Hide the short paragraph, Hide the buttons under the text)."}):null,
+      fieldsFor(s,[...(carousel?[]:[["hideSub","toggle","Hide the subtitle (eyebrow and small labels)"],["hideTitle","toggle","Hide the title"],["hideText","toggle","Hide the text (paragraph)"]]),
+        ["hideButtons","toggle",carousel?"Hide the buttons (the button block below and the buttons under every slide)":"Hide the buttons (e.g. Request a quote, Get in touch: this section's buttons, the button block below and the buttons on its cards)",{aka:["hide button","hide call to action","hide cta"]}]],()=>{ upd(); draw(); }),
+      carousel?null:h("p",{class:"hint",text:"Each card, accordion row, chapter or item has its own Hide the subtitle, Hide the text and Hide the button switches."}),
       h("p",{class:"deco-h",text:"Logo in this "+(carousel?"carousel":"section")}),
       F(L,"show","toggle","Show the logo here",{},()=>{ upd(); draw(); }),
       L.show?fieldsFor(L,[["version","logoVersion","Version"],["sizeName","select","Size",{options:[["","Exact height (below)"],["s","Small"],["m","Medium"],["l","Large"]]}],["size","number","Height in px (when Size is Exact)",{min:12,step:2}],["pos","select","Place",{options:OPT.logoPos,preview:false}],["align","select","Align",{options:OPT.blockAlign}],
         ["phone","number","Height on phones (empty = same)",{optional:true,min:12,step:2}],["dx","number","Move sideways in px (minus = left, plus = right)",{optional:true,step:2,placeholder:"0"}],["dy","number","Move up or down in px (minus = up, plus = down)",{optional:true,step:2,placeholder:"0"}],
         ["inset","number","Distance from the corner in px (pinned to a corner)",{optional:true,min:0,step:2,placeholder:"24",adv:true}],["in","select","Entrance",{options:OPT.blockIn,adv:true}],["loop","select","Keeps moving",{options:OPT.blockLoop,adv:true}],["delay","number","Starts after (seconds)",{min:0,step:.1,adv:true}],["action","action","On click (optional)",{adv:true}]]):null,
       h("p",{class:"deco-h",text:"Button (call to action)"}),
+      s.hideButtons?h("p",{class:"hint",text:"Hidden for now: Hide the buttons is on (above). Its settings stay saved."}):null,
       F(C,"show","toggle","Show a button here",{},()=>{ upd(); draw(); }),
       C.show?fieldsFor(C,[["button","button","Button"],["text","text","Short line above it (optional)",{wide:true}],["size","select","Size",{options:OPT.ctaSizes}],["style","select","Style",{options:OPT.ctaStyles}],
         ["pos","select","Place",{options:OPT.blockPos}],["align","select","Align",{options:OPT.blockAlign}],["in","select","Entrance",{options:OPT.blockIn,adv:true}],["loop","select","Keeps moving",{options:OPT.blockLoop,adv:true}],["delay","number","Starts after (seconds)",{min:0,step:.1,adv:true}]],()=>upd()):null,
