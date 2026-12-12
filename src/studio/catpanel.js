@@ -5,7 +5,7 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin } from './admin';
 import { uid } from './core';
-import { pageFromCategory } from './servicesfill';
+import { pageFromCategory, modalFromCategory, carouselFromCategory } from './servicesfill';
 import { askConfirm } from './confirmdlg';
 import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain } from './libcats';
 import { armedSortable } from './dragarm.js';
@@ -73,7 +73,7 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
         /* services: the short line and cover its cards show (Services sections that follow the tree), and a page made from it */
         if (svc) {
           const open = !!(c.text && (c.text.en || c.text.ar || typeof c.text === "string")) || !!c.cover;
-          const det = h("details", { class: "cat-ed-det" }, h("summary", { text: "Short line, cover picture and page" }));
+          const det = h("details", { class: "cat-ed-det" }, h("summary", { text: "Short line, cover picture, and make a page, pop-up or carousel" }));
           det.open = open;
           const line = F(c, "text", "text", "Short line on its card (optional)", { wide: true }, () => onChange());
           const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
@@ -81,7 +81,19 @@ function categoryEditor(onChange = () => {}, { full = false } = {}) {
             title: "A new page with a banner, " + (childCategories(D, c.id).length ? "its services (they follow the tree), " : "") + "and a gallery of its work. Its pictures come from this category.",
             onclick: () => { const pgNew = pageFromCategory(D, c, uid); (D.pages = D.pages || []).push(pgNew); if (!c.page) c.page = pgNew.id; touch();
               toast("Made the page " + plain(pgNew.title) + (c.page === pgNew.id ? ", now its page" : "") + ". It's not in the menu yet."); Admin.sel = Admin.sel || {}; Admin.sel.pages = pgNew.id; openPanel("pages"); } });
-          det.append(line, cover, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It already has a page; a new one doesn't replace it." : "The new page becomes its page." })));
+          const makeMd = h("button", { class: "btn sm", type: "button", html: IC.plus + "<span>Make a pop-up from it</span>",
+            title: "A new pop-up with its name, " + (childCategories(D, c.id).length ? "its services (they follow the tree), " : "") + "and its pictures. Open it from any button with Open modal.",
+            onclick: () => { const md = modalFromCategory(D, c, uid); (D.modals = D.modals || []).push(md); touch();
+              toast("Made the pop-up " + plain(md.title) + ". Open it from any button: action Open modal."); Admin.sel = Admin.sel || {}; Admin.sel.modals = md.id; openPanel("modals"); } });
+          const makeCar = h("button", { class: "btn sm", type: "button", html: IC.plus + "<span>Make a carousel from it</span>",
+            title: "A carousel with one slide per service under it (picture, name, short line, a button to it). It follows the tree. It goes at the top of its page; with no page, a new page is made for it.",
+            onclick: () => { const car = carouselFromCategory(D, c, uid); let pgT = (D.pages || []).find(p => p.id === c.page), made = false;
+              if (!pgT) { pgT = pageFromCategory(D, c, uid); pgT.sections = pgT.sections.filter(x => x.type !== "pageBanner"); (D.pages = D.pages || []).push(pgT); c.page = pgT.id; made = true; }
+              const ban = pgT.sections.findIndex(x => x.type === "pageBanner"); if (ban === 0) pgT.sections[0].hidden = true;
+              pgT.sections.unshift(car); touch();
+              toast("Made a carousel of " + plain(c.label) + " at the top of " + (made ? "a new page, " : "the page ") + plain(pgT.title) + (ban === 0 ? " (its banner is hidden, not deleted)." : "."));
+              Admin.sel = Admin.sel || {}; Admin.sel.carousels = car.id; openPanel("carousels"); } });
+          det.append(line, cover, h("div", { class: "cat-ed-make" }, make, makeMd, makeCar, h("span", { class: "hint", text: c.page ? "It already has a page; a new one doesn't replace it." : "The new page becomes its page." })));
           row.append(det);
         }
       }
