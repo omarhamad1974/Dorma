@@ -187,6 +187,9 @@ const STARTER = {
   /* Building blocks → Saved blocks: saved sections (photo grid, cards, questions…) placed on any page or modal. A page holds
      {type:"block",blockId} for a linked block (edited in one place) or a plain copy of the section. See blocks.js. */
   blocks: [],
+  /* Surprise me → "Inspired by": sites or screenshots the editor liked, read once by the free AI as a direction
+     ({ id, name, summary, source ("link"|"screenshot"), url, lean (studio option ids to prefer), at }). Nothing from them is copied. */
+  surpriseRefs: [],
   /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
   adCarousels: [],
   /* Shop: one product catalogue for the whole site and its settings (Pages and content → Products, shop.js) */

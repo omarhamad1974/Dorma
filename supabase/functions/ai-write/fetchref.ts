@@ -3,6 +3,7 @@
    private networks or cloud metadata. Small, quick and text-only: 8 s per page, 1 MB read, 6,000 characters kept. */
 import { cleanUrls, type RefPage } from './prompt.ts';
 import { htmlToText, publicIp } from './refs.ts';
+import { htmlOutline } from './designref.ts';
 
 const MAX_CHARS = 6000, MAX_BYTES = 1_000_000, TIMEOUT = 8000, MAX_REDIRECTS = 3;
 
@@ -17,7 +18,7 @@ async function hostIsPublic(host: string): Promise<boolean> {
   return unusable(a.err) && unusable(aaaa.err); // lookups unavailable here (not "no such host")
 }
 
-async function readOne(start: string): Promise<RefPage | string> {
+async function readOne(start: string, outline = false): Promise<RefPage | string> {
   let url = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const u = new URL(url);
@@ -40,6 +41,7 @@ async function readOne(start: string): Promise<RefPage | string> {
     while (n < MAX_BYTES) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); n += value.length; }
     await reader.cancel().catch(() => {});
     const raw = new TextDecoder().decode(concat(chunks).slice(0, MAX_BYTES));
+    if (outline) return { url, title: '', text: htmlOutline(raw) }; // Surprise me references: the page's structure, not its words
     const { title, text } = /text\/plain/i.test(type) ? { title: '', text: raw.slice(0, MAX_CHARS) } : htmlToText(raw);
     if (text.length < 80) return 'had almost no readable text (it may need JavaScript)';
     return { url, title, text };
@@ -54,4 +56,11 @@ export async function readRefs(urls: string[]): Promise<{ pages: RefPage[]; note
   const pages: RefPage[] = [], notes: string[] = [];
   got.forEach((g, i) => { if (typeof g === 'string') notes.push(`${new URL(urls[i]).hostname} ${g}`); else pages.push(g); });
   return { pages, notes };
+}
+
+/** One page as an outline of its structure (Surprise me design references). Returns the outline, or why it couldn't be read. */
+export async function readOutline(url: string): Promise<{ outline: string } | { note: string }> {
+  const g = await readOne(url, true).catch(() => 'could not be read');
+  if (typeof g === 'string') { let host = url; try { host = new URL(url).hostname; } catch { /* keep */ } return { note: `${host} ${g}` }; }
+  return { outline: g.text };
 }

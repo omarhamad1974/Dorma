@@ -26,6 +26,8 @@ let OPEN = null;
  * @param {boolean} [o.noNow]            no "Now" card (Surprise me: something new, nothing to compare with)
  * @param {string} [o.head]               the window's heading (default "Pick a design")
  * @param {string} [o.moreLabel]          words on the "3 more designs" button
+ * @param {{ label: string, done: string, onUse: (i: number) => boolean }} [o.alt] a second button on each design that keeps the window open
+ *                                       (Surprise me: "Save as a block"); onUse returns true when it worked
  * @returns {{ update(o: { list: any[] }): void, close(): void }}
  */
 export function openDesignPicker(o) {
@@ -80,6 +82,11 @@ export function openDesignPicker(o) {
 
   /* ---------- drawing ---------- */
   const useBtn = (i) => h('button', { type: 'button', class: 'btn primary', text: 'Use this design', onclick: () => { if (done) return; done = true; finish(); o.onUse(i); } });
+  const altBtn = (i) => {
+    if (!o.alt) return null;
+    const b = h('button', { type: 'button', class: 'btn sm', text: o.alt.label, onclick: () => { if (b.disabled) return; if (o.alt.onUse(i)) { b.disabled = true; b.textContent = o.alt.done; } } });
+    return b;
+  };
   const keepBtn = () => h('button', { type: 'button', class: 'btn', text: 'Keep it as it is', onclick: () => close() });
   function drawHead() {
     head.textContent = '';
@@ -98,7 +105,7 @@ export function openDesignPicker(o) {
     const c = h('section', { class: 'dpk-card' + (now ? ' now' : ''), 'data-i': String(i) },
       h('div', { class: 'dpk-ct' }, h('b', { text: now ? 'Now' : 'Design ' + (i + 1) }), h('span', { text: now ? 'How it looks today' : d.label }), !now && d.sub ? h('small', { text: d.sub }) : null),
       F.stage,
-      h('div', { class: 'dpk-cb' }, h('button', { type: 'button', class: 'btn sm dpk-play', text: '↻ Play again', title: 'Show how it comes in (the animations and how a pop-up opens)', onclick: () => replay(F) }), now ? keepBtn() : useBtn(i)));
+      h('div', { class: 'dpk-cb' }, h('button', { type: 'button', class: 'btn sm dpk-play', text: '↻ Play again', title: 'Show how it comes in (the animations and how a pop-up opens)', onclick: () => replay(F) }), now ? keepBtn() : altBtn(i), now ? null : useBtn(i)));
     requestAnimationFrame(() => fit(F));
     return c;
   }

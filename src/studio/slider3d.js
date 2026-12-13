@@ -57,7 +57,7 @@ export function slider3dSection(cfg, sec, { posts = [], dispose = () => {} } = {
   const prev = nav ? h('button', { class: 's3-arrow prev', type: 'button', 'aria-label': ui('Previous slide') }) : null;
   const next = nav ? h('button', { class: 's3-arrow next', type: 'button', 'aria-label': ui('Next slide') }) : null;
   const pag = dots ? h('div', { class: 'swiper-pagination s3-dots' }) : null;
-  w.append(h('div', { class: 's3-stage' }, box, prev, next), pag);
+  w.append(h('div', { class: 's3-stage' }, box, prev, next)); if (pag) w.append(pag); // append(null) would print "null"
   // Start Swiper once the section is near the screen (it is not needed before).
   let sw = null, dead = false;
   const start = () => load().then(({ Swiper, modules }) => {
