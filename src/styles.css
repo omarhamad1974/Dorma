@@ -483,6 +483,8 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .icon-pick{display:flex;flex-wrap:wrap;gap:6px}
 .icon-pick button{width:38px;height:38px;border-radius:8px;border:1px solid var(--faint);background:rgba(0,0,0,.2);display:grid;place-items:center;cursor:pointer;color:var(--fg)}
 .icon-pick button.on{border-color:var(--accent);color:var(--accent)}
+.icon-pick button.pack{border-style:dashed;opacity:.85}
+.icon-pick button.pack:hover{opacity:1;border-color:var(--accent)}
 .icon-pick button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .preview-box{position:relative;border:1px dashed var(--faint);border-radius:10px;padding:clamp(18px,3vw,32px);background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 60%),rgba(0,0,0,.25);overflow:hidden;min-height:96px;display:flex;align-items:center}
 .preview-box .lbl-a{position:absolute;top:8px;right:12px}

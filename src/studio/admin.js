@@ -74,6 +74,7 @@ import { panelBottomBar } from './barpanel';
 import { panelWaButton } from './wapanel';
 import { isLottieName, looksLottie, SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, VIEWER_KINDS, SHAPE_DEFAULTS } from './motionlibs';
 import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from './iconpanel';
+import { ensureIcon, packNotInSite, matchIcons } from './iconpack';
 import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
 import { addBlock, PAGE_STARTERS, starterSections, TEMPLATES, MODAL_TEMPLATES } from './blocks';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
@@ -698,11 +699,14 @@ function iconPicker(obj,key,onChange){
     const list=filterIcons(all(),st), cur=all().find(ic=>ic.id===obj[key]);
     if (cur && !list.includes(cur)) list.unshift(cur); // the picked icon stays in view
     list.forEach(ic=>{ const b=h("button",{type:"button",class:obj[key]===ic.id?"on":"",title:ic.label+(ic.group?" · "+ic.group:""),"aria-label":ic.label,html:sanitizeSvg(ic.svg)}); b.addEventListener("click",()=>{ obj[key]=ic.id; draw(); onChange(); }); g.append(b); });
-    if (!list.length) g.append(h("span",{class:"hint",style:"margin:0;align-self:center",text:"No icon matches. Try another word, or add one with ＋ More icons."})); };
+    /* typing a word also finds the built-in icons (iconpack.js); picking one copies it into the site's icons */
+    const extra=st.q.trim()?matchIcons(packNotInSite(Store.draft),st.q).slice(0,48):[];
+    extra.forEach(p=>{ const b=h("button",{type:"button",class:"pack",title:p.label+" · built-in · "+p.group,"aria-label":p.label+" (built-in)",html:sanitizeSvg(p.svg)}); b.addEventListener("click",()=>{ ensureIcon(Store.draft,p.id); obj[key]=p.id; touch(); draw(); onChange(); }); g.append(b); });
+    if (!list.length&&!extra.length) g.append(h("span",{class:"hint",style:"margin:0;align-self:center",text:st.q.trim()?"No icon matches. Try another word, or add one with ＋ More icons.":"No icons in this group."})); };
   const more=h("button",{type:"button",class:"btn sm icon-more","aria-expanded":"false",html:IC.plus+"More icons",title:"Upload SVG files or find free icons",onclick:()=>{
     if (adder){ adder.remove(); adder=null; more.setAttribute("aria-expanded","false"); return; }
     adder=iconAdder(ids=>{ if (ids[0]){ obj[key]=ids[0]; st.q=""; st.group=""; drawTop(); draw(); onChange(); } },{compact:true}); outer.append(adder); more.setAttribute("aria-expanded","true"); }});
-  const drawTop=()=>{ top.textContent=""; if (all().length>24) top.append(iconSearchBox(st,Store.draft,draw)); top.append(more); };
+  const drawTop=()=>{ top.textContent=""; top.append(iconSearchBox(st,Store.draft,draw)); top.append(more); }; // the search also reaches the built-in icons, so it always shows
   drawTop(); draw(); outer.append(top,g); return outer;
 }
 /* sortable list of sub-objects, each collapsible */

@@ -9,8 +9,31 @@ import { h, esc, sanitizeSvg, uid } from './core';
 import { Store } from './store';
 import { touch, toast } from './admin';
 import { iconsFromFile, prepareSvg, sameIcon, FREE_SETS, searchUrl, dataUrl, iconFromData, splitName, iconName } from './svgimport';
+import { PACK, PACK_GROUPS, ensureIcon, packNotInSite, matchIcons } from './iconpack';
 
-const ST = { q: '', sets: FREE_SETS.slice(0, 6).map(s => s[0]), colours: 'theme', group: '' };
+const ST = { q: '', sets: FREE_SETS.slice(0, 6).map(s => s[0]), colours: 'theme', group: '', bq: '', bgroup: '' };
+
+/** Built-in icons (iconpack.js) the site doesn't have yet: search in English or Arabic, a group list, one tap adds. */
+function builtInBox(D, done) {
+  const wrap = h('div', { class: 'ia-col ia-built' });
+  const q = h('input', { type: 'search', value: ST.bq, placeholder: 'Find: printer, banner, لافتة, هدايا…', 'aria-label': 'Find a built-in icon', style: 'flex:1;min-width:180px' });
+  const gs = h('select', { 'aria-label': 'Built-in icon group' }, h('option', { value: '', text: 'All groups' }), ...PACK_GROUPS.map(g => h('option', { value: g, text: g + ' (' + PACK.filter(p => p.group === g).length + ')' })));
+  gs.value = ST.bgroup;
+  const res = h('div', { class: 'ia-res' }), allBtn = h('button', { class: 'btn sm', type: 'button' });
+  const shown = () => matchIcons(packNotInSite(D, ST.bgroup), ST.bq);
+  const draw = () => { res.textContent = ''; const list = shown();
+    list.forEach(p => { const b = h('button', { type: 'button', class: 'ia-ic', title: p.label + ' · ' + p.group + ' · ' + p.ar, 'aria-label': 'Add ' + p.label, html: sanitizeSvg(p.svg) + `<span>${esc(p.label)}</span>` });
+      b.addEventListener('click', () => { ensureIcon(D, p.id); done({ ids: [p.id], added: 1, same: 0 }, 'icon'); draw(); }); res.append(b); });
+    if (!list.length) res.append(h('p', { class: 'hint', text: packNotInSite(D).length ? 'No built-in icon matches. Try another word, or the free icon sets.' : 'All built-in icons are in your icons already.' }));
+    allBtn.hidden = list.length < 2 || list.length > 60; allBtn.textContent = 'Add these ' + list.length; };
+  allBtn.addEventListener('click', () => { const ids = shown().map(p => ensureIcon(D, p.id)).filter(Boolean); done({ ids, added: ids.length, same: 0 }, 'icon'); draw(); });
+  q.addEventListener('input', () => { ST.bq = q.value; draw(); });
+  gs.addEventListener('change', () => { ST.bgroup = gs.value; draw(); });
+  draw();
+  wrap.append(h('h3', { text: 'Built-in icons for print and advertising work' }), h('div', { class: 'pick-row' }, q, gs, allBtn), res,
+    h('p', { class: 'hint', style: 'margin:0', text: 'Tabler Icons, MIT licence: free on a business website. One tap copies an icon into your icons. Icon pickers find these too when you type a word.' }));
+  return wrap;
+}
 
 /** The groups icons are kept in, with counts: [[name, n]]. Icons without one are "Dorma". */
 export function iconGroups(D) {
@@ -125,6 +148,7 @@ export function iconAdder(onAdded, opts = {}) {
 
   box.append(
     h('div', { class: 'ia-opts' }, colourSel, groupIn, dl),
+    builtInBox(D, done),
     h('div', { class: 'ia-cols' },
       h('div', { class: 'ia-col' }, h('h3', { text: 'Your own SVG files' }), drop, file, h('div', { class: 'ia-paste' }, paste, h('div', { class: 'pick-row' }, pasteName, pasteBtn)), report),
       h('div', { class: 'ia-col' }, h('h3', { text: 'Free icon sets' }), h('div', { class: 'pick-row' }, q, go), chips, bar, res,
@@ -135,7 +159,7 @@ export function iconAdder(onAdded, opts = {}) {
 /** A filter row for long icon lists: search words + group chips. onChange() redraws. */
 export function iconSearchBox(state, D, onChange) {
   const row = h('div', { class: 'ia-filter' });
-  const q = h('input', { type: 'search', value: state.q || '', placeholder: 'Find an icon', 'aria-label': 'Find an icon' });
+  const q = h('input', { type: 'search', value: state.q || '', placeholder: 'Find an icon (English or Arabic)', 'aria-label': 'Find an icon' });
   q.addEventListener('input', () => { state.q = q.value; onChange(); });
   row.append(q);
   const groups = iconGroups(D);
@@ -145,8 +169,7 @@ export function iconSearchBox(state, D, onChange) {
   }
   return row;
 }
-/** Icons matching a filter state ({ q, group }). */
+/** Icons matching a filter state ({ q, group }): forgiving, English or Arabic words (iconpack.js matchIcons). */
 export function filterIcons(list, state) {
-  const w = String(state.q || '').trim().toLowerCase();
-  return (list || []).filter(ic => (!state.group || groupOf(ic) === state.group) && (!w || String(ic.label || '').toLowerCase().includes(w) || groupOf(ic).toLowerCase().includes(w)));
+  return matchIcons((list || []).filter(ic => !state.group || groupOf(ic) === state.group), state.q);
 }

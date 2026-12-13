@@ -14,8 +14,10 @@ import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryPare
 import { armedSortable } from './dragarm.js';
 import { offCount } from './serviceoff';
 import { lineCount } from './sentencebank';
+import { giveServiceIcons, planServiceIcons } from './iconpack';
 
 let lastRemoval = null; // { label, undo } for the Undo button
+let lastIcons = null; // { n, undo } after "Give each service an icon"
 
 const n = (k, one, many) => k ? k + " " + (k === 1 ? one : many) : "";
 const useText = u => [n(u.media, "item", "items"), n(u.posts, "post", "posts"), n(u.products, "product", "products"), n(u.pages, "page", "pages"),
@@ -31,6 +33,13 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
     if (lastRemoval) top.append(h("button", { class: "btn sm", type: "button", text: "Undo remove " + lastRemoval.label, onclick: () => {
       lastRemoval.undo(); const l = lastRemoval.label; lastRemoval = null; changed(); toast("Put back " + l + ", with everything that was in it."); } }));
     const allRows = shownCategories(D, "", { all: true }); // the tree: each category right under its parent
+    /* services: one press gives every service without an icon the built-in icon whose words fit its name (iconpack.js) */
+    if (only === "service") {
+      const svcs = allRows.filter((c) => isServiceCat(D, c.id)), n = planServiceIcons(svcs).length;
+      if (n) top.append(h("button", { class: "btn sm", type: "button", html: IC.plus + "<span>Give " + n + (n === 1 ? " service" : " services") + " without an icon a suitable one</span>",
+        title: "Picks a built-in icon from each name (English or Arabic). Change any of them after, under Icon, colour…", onclick: () => { lastIcons = giveServiceIcons(D, svcs); changed(); toast("Gave " + lastIcons.n + " services an icon. Undo is at the top."); } }));
+      if (lastIcons) top.append(h("button", { class: "btn sm", type: "button", text: "Undo the " + lastIcons.n + " new icons", onclick: () => { lastIcons.undo(); lastIcons = null; changed(); toast("Put the icons back as they were."); } }));
+    }
     /* Pages and content → Categories shows two lists: Services (the tree) and Library folders (everything else) */
     const rows = only ? allRows.filter((c) => (only === "service") === isServiceCat(D, c.id)) : allRows;
     rows.forEach((c) => {
