@@ -23,6 +23,9 @@ let OPEN = null;
  * @param {() => void} [o.onMore]         "3 more designs"
  * @param {() => void} [o.onClose]        closed without choosing
  * @param {string} [o.empty]              shown when there are no designs
+ * @param {boolean} [o.noNow]            no "Now" card (Surprise me: something new, nothing to compare with)
+ * @param {string} [o.head]               the window's heading (default "Pick a design")
+ * @param {string} [o.moreLabel]          words on the "3 more designs" button
  * @returns {{ update(o: { list: any[] }): void, close(): void }}
  */
 export function openDesignPicker(o) {
@@ -82,10 +85,10 @@ export function openDesignPicker(o) {
     head.textContent = '';
     const devBtn = (d, label) => h('button', { type: 'button', class: 'btn sm' + (device === d ? ' on' : ''), 'aria-pressed': String(device === d), text: label, onclick: () => setDevice(d) });
     head.append(
-      h('div', { class: 'dpk-ttl' }, h('b', { text: 'Pick a design' }), h('span', { text: o.title }), o.note ? h('small', { text: o.note }) : null),
+      h('div', { class: 'dpk-ttl' }, h('b', { text: o.head || 'Pick a design' }), h('span', { text: o.title }), o.note ? h('small', { text: o.note }) : null),
       h('div', { class: 'dpk-tools' },
         h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'Preview width' }, devBtn('desktop', 'Computer'), devBtn('phone', 'Phone')),
-        o.onMore && list.length ? h('button', { type: 'button', class: 'btn sm', text: '3 more designs', onclick: () => o.onMore() }) : null,
+        o.onMore && list.length ? h('button', { type: 'button', class: 'btn sm', text: o.moreLabel || '3 more designs', onclick: () => o.onMore() }) : null,
         h('button', { type: 'button', class: 'dpk-x', 'aria-label': 'Close and keep it as it is', title: 'Close (Esc): keeps it as it is', text: '×', onclick: () => close() })));
   }
   function card(i) {
@@ -103,7 +106,7 @@ export function openDesignPicker(o) {
     grid.textContent = ''; chips.textContent = '';
     box.classList.toggle('is-phone', device === 'phone');
     if (!list.length) { grid.append(h('p', { class: 'dpk-empty', text: o.empty || 'No other designs to show for this yet.' })); return; }
-    const all = [-1, ...list.map((_, i) => i)];
+    const all = o.noNow ? list.map((_, i) => i) : [-1, ...list.map((_, i) => i)];
     if (narrow()) {
       if (at > list.length) at = 0;
       all.forEach((i, n) => chips.append(h('button', { type: 'button', role: 'tab', class: 'dpk-chip' + (n === at ? ' on' : ''), 'aria-selected': String(n === at), text: i < 0 ? 'Now' : String(i + 1), onclick: () => { at = n; draw(); } })));
