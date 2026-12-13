@@ -73,6 +73,9 @@ const STARTER = {
     ],
     /* reference websites the AI reads for facts and focus: [{ url, note, on }] (on = used by default) */
     refs: [],
+    /* Writing help → Service references (svcrefs.js): house rules for service copy, the file's title and intro, and entries
+       from an imported file not linked to a service yet. Each service's own reference is on its category (c.ref). */
+    svcRefs: { on: true, links: true, rules: "", title: "", intro: "", loose: [] },
     /* "Fill missing content" (fillpanel.js): the style asked before each run, remembered as the default.
        style null follows the default style above; general null follows the switch above. */
     fill: { presetId: "", style: null, general: null, optional: false, hidden: false },
@@ -421,7 +424,7 @@ const SECTION_TYPES = {
     ["start","number","Start at (seconds)",{min:0,step:1,optional:true,placeholder:"0"}],["muted","toggle","Start with the sound off"],["loop","toggle","Play again when it ends"],
     ["round","toggle","Rounded corners"],["phoneFull","toggle","Full width on phones (small and medium sizes)"],["caption","strings","Caption under the video (optional, one item per line)",{wide:true}]] },
   services: { label:"Services (groups with their services)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
-    ["layout","select","Layout",{options:OPT.servicesLayouts}],["showText","toggle","Show each service's short line"],["showIcons","toggle","Show icons"],["showPics","toggle","Show pictures (cards, tiles, tabs; the mosaic and the big list always show them unless this is off)"],
+    ["layout","select","Layout",{options:OPT.servicesLayouts}],["showText","toggle","Show each service's short line"],["shortNames","toggle","Use short names (when a service has one)",{adv:true,hint:"For sections that follow the services tree: each card shows the service's short name (Services and categories → the service → Short name), e.g. SEO, instead of its full name."}],["showIcons","toggle","Show icons"],["showPics","toggle","Show pictures (cards, tiles, tabs; the mosaic and the big list always show them unless this is off)"],
     ["allClosed","toggle","Expandable list: start with every group closed (otherwise the first one is open)",{adv:true}],
     ["source","select","Where the services come from",{options:[["","Typed here (old, not linked to the tree)"],["tree","The services tree (fills itself)"]],hint:"The services tree is under Pages and content → Categories. A new service shows by itself and one set to Hidden for now leaves by itself; the Groups below are then not used."}],
     ["category","category","Start from (services tree)",{emptyLabel:"The page's category, else every company",hint:"A company shows its service groups with their services; a service group shows its services."}],

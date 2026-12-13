@@ -508,6 +508,28 @@ Press the expand button in the corner of a long text box (a paragraph, panel tex
   - Optional Supabase secrets `GROQ_MODEL` and `OPENROUTER_MODEL` name a model to try first (OpenRouter accepts only free models ending in `:free`). The defaults are Groq's `openai/gpt-oss-120b` (then `llama-3.3-70b-versatile`) and OpenRouter's free router, which picks a free model that can handle the request.
   - Arabic from the backups is usually a little weaker than Gemini's, so read it carefully before **Use this**.
 
+### Service references: what the AI writes about each service (Writing help → Service references)
+
+Keep a writing reference for every service: a short **writing brief** (what to explain and an example to use), **reference links** (pages the AI reads for terms and examples) and **editorial notes** (for you and the AI, never published). Every AI writer in the studio uses them:
+
+- **Write with AI** finds the service the box is about (its section's, page's or pop-up's service, or a service named in the text) and adds that service's reference and its group's. The **Service reference** line in the AI window shows which one; pick another or **Don't use one**.
+- **Fill missing content** does the same for the page, pop-up or section.
+- The AI reads up to 3 of the links per request, writes original copy and never presents a supplier's equipment, prices, certifications, turnaround times or guarantees as Dorma's.
+
+**Your references file.** The references live in the studio, and you can keep them as a Markdown file:
+- **Bring in a file** (or paste it): headings `## Company | الشركة`, `### 1 Group | المجموعة`, `#### 1.1 Service | الخدمة`; under each, a paragraph for the brief, `- [name](https://…)` for each link, and `Notes: …` for editorial notes. A `## How to use this file` section becomes the **House rules** sent with every service text.
+- The studio matches each entry to a service by its English or Arabic name and shows the list first: change any match, or leave it **Not linked** to link later under **From the file, not linked to a service yet**.
+- Tick **Use the file's English and Arabic names** to rename the services to the file's names, and **Add the service names to Approved wording** so every AI text keeps them. **Undo** puts everything back.
+- **Download as a file** gives you the same kind of file back, with your edits, to keep or edit and bring in again.
+
+**Each service** lists every service; open one to edit its brief, links and notes. The same box is in Pages and content → Services and categories → a service → **Writing reference for the AI**. Tick **Don't use it for now** to keep a reference without using it.
+
+**Write every service** fills the services in one go, in English and Arabic, from each one's reference:
+- Tick what to write: **Short name** (for menus, tabs and small cards, e.g. SEO), **Short description** (its card, pop-up and page banner; 25 to 40 words by default), **Longer description** (its pop-up, "Opens right here" panel and pages made from it; 100 to 150 words) and **Arabic name** (only for services with none). Change the word counts if you like.
+- Choose **Only where a text is missing** or **Write them all again**, and **Services with a reference** or **Every service**. The line under it says how many AI requests it takes (one per service, about 8 a minute).
+- Nothing changes until you check the list: edit or untick any text, then **Put the ticked ones in**. A safety copy goes to Backups first, and **Undo** at the top of the tab puts the old texts back.
+- A Services section shows short names when **Use short names** is on (its Advanced settings).
+
 ### AI glossary: your approved wording (Writing help → Approved wording)
 
 Your dictionary for everything the AI writes or translates: service names, brand names, printing and finishing terms, words never to use, closing lines and tone. Every AI request carries it (Write with AI, Translate, Describe, and **Arabic for this page or modal**), and when the text comes back the studio checks it against the glossary.

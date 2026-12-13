@@ -43,7 +43,7 @@ const isTx = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.
 const P = (v) => (isTx(v) ? String(v.en || v.ar || '') : typeof v === 'string' ? v : '');
 /* keys that never hold words visitors read (ids, addresses, codes…) */
 const SKIP = new Set(['id', 'slug', 'path', 'url', 'href', 'src', 'target', 'code', 'css', 'homePage', 'logo', 'logoLight', 'image', 'video', 'poster',
-  'anchor', 'quoteEmail', 'email', 'phone', 'whatsapp', 'section', 'blockId', 'flowId', 'media', 'icon', 'headIcon', 'svg', 'font', 'color', 'colour']);
+  'anchor', 'quoteEmail', 'email', 'phone', 'whatsapp', 'section', 'blockId', 'flowId', 'media', 'icon', 'headIcon', 'svg', 'font', 'color', 'colour', 'ref']); // ref: a service's writing reference (studio notes, not visitor text)
 const pretty = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 
 /* "لل" in front: للانتاج is ل + الانتاج with the alef dropped */

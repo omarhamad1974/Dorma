@@ -1,0 +1,285 @@
+/* ================= STUDIO › WRITING HELP › SERVICE REFERENCES =================
+   The editor's writing references for each service (brief, links, editorial notes; rules in svcrefs.js):
+   - bring them in from a Markdown file, matched to the services tree by name (unmatched ones wait to be linked),
+     and download them again as the same kind of file;
+   - edit each service's reference here or in Pages and content → Services and categories;
+   - "Write every service": short name, short and longer description (and missing Arabic names), English and Arabic,
+     from each service's own reference, checked in a list before anything changes, with Undo.
+   Write with AI and Fill missing content add the reference of the service they are writing about (svcFor). */
+import { h } from './core';
+import { Store, callFunction, saveSnapshot } from './store';
+import { card, toast, touch, openPanel } from './admin';
+import { askConfirm } from './confirmdlg';
+import { checkAi, aiEnabled, tuneBlock } from './ai';
+import { STATUS_TEXT } from './aitext';
+import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
+import { labelOf, catChain } from './libcats';
+import { parseRefs, matchEntries, applyImport, exportRefs, refsToUse, refPrompt, categoryOf, linkLoose, nameChanges, applyNames, namesToGlossary,
+  serviceCats, refSettings, refCounts, cleanRef, hasRef, hostOf, writePlan, serviceRequest, applyWritten, WRITE_PARTS, MAX_LINKS } from './svcrefs';
+import './svcrefs.css';
+
+const GAP_MS = 8000; // the AI service allows 8 requests a minute per editor
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const ar = (c) => (c && c.label && typeof c.label === 'object' ? c.label.ar || '' : '');
+const nameOf = (c) => labelOf(c) || ar(c) || c.id;
+const depth = (D, c) => Math.max(0, catChain(D, c.id).length - 1);
+const indent = (D, c) => '  '.repeat(depth(D, c) * 2);
+const pairText = (v) => (typeof v === 'string' ? { en: v, ar: '' } : v && typeof v === 'object' ? { en: v.en || '', ar: v.ar || '' } : { en: '', ar: '' });
+const arabicSite = () => { const l = Store.draft && Store.draft.site && Store.draft.site.languages; return l === 'both' || l === 'ar'; };
+
+/* ---------- used by Write with AI and Fill missing content ---------- */
+/** The reference block and links for a request, or null. pick: a service id, "none", or "" (automatic). */
+export function svcFor(D, { pick = '', obj = null, text = '' } = {}) {
+  const ids = refsToUse(D, { pick, cat: categoryOf(D, obj), text });
+  const r = refPrompt(D, ids);
+  return r.text ? { ...r, ids } : null;
+}
+/** The "Service reference" line in the AI window: automatic (names the service found), one service, or none. */
+export function svcRefRow(D, st, { obj = null, text = '' } = {}) {
+  const withRef = serviceCats(D).filter(hasRef);
+  if (!withRef.length || !refSettings(D).on) return null;
+  const auto = svcFor(D, { obj, text });
+  const sel = h('select', { 'aria-label': 'Service reference' },
+    h('option', { value: '', text: auto ? 'Automatic: ' + auto.names[0] : 'Automatic: none found' }),
+    ...withRef.map((c) => h('option', { value: c.id, text: indent(D, c) + nameOf(c), selected: st.svc === c.id })),
+    h('option', { value: 'none', text: 'Don\'t use one', selected: st.svc === 'none' }));
+  sel.addEventListener('change', () => { st.svc = sel.value; });
+  return h('label', { class: 'ai-f wide sr-pick', title: 'The writing brief, links and notes you keep for this service (Writing help → Service references). The AI follows them and reads up to 3 of the links.' },
+    h('span', { text: 'Service reference' }), sel);
+}
+
+/* ---------- one service's reference (here and in Services and categories) ---------- */
+export function refEditor(c, onChange = () => {}) {
+  const D = Store.draft, box = h('div', { class: 'sr-ed' });
+  const changed = () => { const r = cleanRef(c.ref); if (r) c.ref = { ...c.ref, links: r.links }; touch(); onChange(); };
+  const get = () => (c.ref = c.ref && typeof c.ref === 'object' ? c.ref : { brief: '', links: [], notes: '' });
+  const ta = (key, label, ph, rows = 3, dir = null) => {
+    const t = h('textarea', { rows, placeholder: ph, dir, 'aria-label': label }); t.value = (c.ref && c.ref[key]) || '';
+    t.addEventListener('input', () => { get()[key] = t.value; touch(); });
+    t.addEventListener('change', () => { if (!cleanRef(c.ref)) delete c.ref; changed(); });
+    return h('label', { class: 'field wide' }, h('span', { text: label }), t);
+  };
+  const draw = () => {
+    box.textContent = '';
+    box.append(
+      ta('brief', 'Writing brief (what the AI should explain, an example to use)', 'e.g. Use a high-volume brochure run to explain plates, setup costs and repeatable colour.'),
+      ta('briefAr', 'Writing brief in Arabic (optional)', '', 2, 'rtl'));
+    const links = h('div', { class: 'sr-links' }, h('span', { class: 'sr-lbl', text: 'Reference links (the AI reads up to 3 per request; it never copies them or presents their claims as Dorma\'s)' }));
+    ((c.ref && c.ref.links) || []).forEach((l, i) => {
+      const u = h('input', { type: 'url', value: l.url || '', placeholder: 'https://…', 'aria-label': 'Link' }), n = h('input', { type: 'text', value: l.label || '', placeholder: 'Name (optional)', 'aria-label': 'Link name' });
+      u.addEventListener('change', () => { l.url = u.value.trim(); changed(); });
+      n.addEventListener('change', () => { l.label = n.value.trim(); changed(); });
+      links.append(h('div', { class: 'sr-link' }, u, n,
+        l.url ? h('a', { class: 'btn sm', href: l.url, target: '_blank', rel: 'noopener', text: 'Open' }) : null,
+        h('button', { type: 'button', class: 'btn sm danger', text: 'Remove', onclick: () => { c.ref.links.splice(i, 1); if (!cleanRef(c.ref)) delete c.ref; changed(); draw(); } })));
+    });
+    if (((c.ref && c.ref.links) || []).length < MAX_LINKS) links.append(h('button', { type: 'button', class: 'btn sm', text: 'Add a link', onclick: () => { get().links = [...(c.ref.links || []), { url: '', label: '' }]; draw(); } }));
+    box.append(links, ta('notes', 'Editorial notes (for you and the AI only; never published)', 'e.g. Ask Dorma which binding methods are done in house before publishing.', 2));
+    const off = h('input', { type: 'checkbox', checked: !!(c.ref && c.ref.off) || null });
+    off.addEventListener('change', () => { get().off = off.checked || undefined; if (!off.checked) delete c.ref.off; changed(); });
+    box.append(h('label', { class: 'toggle' }, off, h('span', { text: 'Don\'t use it for now' })));
+  };
+  draw();
+  return box;
+}
+
+/* ---------- the panel ---------- */
+let lastUndo = null; // { what, undo }
+export function panelSvcRefs(body) {
+  const D = Store.draft;
+  D.ai = D.ai || {};
+  D.ai.svcRefs = { on: true, links: true, rules: '', title: '', intro: '', loose: [], ...(D.ai.svcRefs || {}) };
+  const S = D.ai.svcRefs;
+  const redraw = () => { body.textContent = ''; panelSvcRefs(body); };
+  const n = refCounts(D);
+  body.append(h('p', { class: 'adm-intro', text: 'A writing reference for each service: what to explain, links to read for terms and examples, and notes for you. Write with AI and Fill missing content use the reference of the service they are writing about, and "Write every service" fills the services\' names and descriptions from them. Keep it as a Markdown file: bring it in, edit it here, download it again.' }));
+  if (lastUndo) body.append(h('div', { class: 'sr-undo' }, h('span', { text: lastUndo.what }), h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { lastUndo.undo(); lastUndo = null; touch(); toast('Put back as it was.'); redraw(); } })));
+
+  /* 1. the file */
+  const fileCard = card('Your references file', h('p', { class: 'hint', text: `${n.withRef} of ${n.services} services have a reference` + (n.loose ? ` · ${n.loose} from the file not linked yet` : '') + '.' }));
+  const pick = h('input', { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', hidden: true });
+  pick.addEventListener('change', async () => { const f = pick.files && pick.files[0]; if (!f) return; preview(await f.text(), f.name); pick.value = ''; });
+  const paste = h('textarea', { rows: 4, placeholder: 'Or paste the file here', 'aria-label': 'Paste the references file' });
+  const pv = h('div', { class: 'sr-preview' });
+  fileCard.append(h('div', { class: 'ai-row' },
+    h('button', { type: 'button', class: 'btn primary', text: 'Bring in a file', onclick: () => pick.click() }),
+    h('button', { type: 'button', class: 'btn', text: 'Download as a file', onclick: () => download(exportRefs(D), 'service-references.md') }), pick),
+  paste, h('div', { class: 'ai-row' }, h('button', { type: 'button', class: 'btn sm', text: 'Read the pasted text', onclick: () => { if (paste.value.trim()) preview(paste.value, 'pasted text'); } })), pv);
+  body.append(fileCard);
+
+  function preview(md, from) {
+    const p = parseRefs(md); pv.textContent = '';
+    if (!p.entries.length) { pv.append(h('p', { class: 'ai-warn', text: 'No services found in ' + from + '. Each one needs a heading like "#### 1.1 Offset printing | طباعة الأوفست".' })); return; }
+    const m = matchEntries(D, p.entries), cats = serviceCats(D);
+    const list = h('div', { class: 'sr-match' });
+    m.forEach((x) => {
+      const sel = h('select', { 'aria-label': 'Service for ' + (x.entry.en || x.entry.ar) }, h('option', { value: '', text: 'Not linked: keep it to link later' }),
+        ...cats.map((c) => h('option', { value: c.id, text: indent(D, c) + nameOf(c), selected: c.id === x.id })));
+      sel.addEventListener('change', () => { x.id = sel.value; x.how = sel.value ? 'you' : ''; drawNames(); });
+      list.append(h('div', { class: 'sr-mrow' + (x.id ? '' : ' none') }, h('span', { class: 'sr-num', text: x.entry.num || '' }),
+        h('span', { class: 'sr-nm' }, h('b', { text: x.entry.en }), x.entry.ar ? h('span', { dir: 'rtl', text: ' ' + x.entry.ar }) : null), sel));
+    });
+    const useNames = h('input', { type: 'checkbox', checked: true }), toGloss = h('input', { type: 'checkbox', checked: true });
+    const namesBox = h('div', { class: 'sr-names' });
+    function drawNames() {
+      const ch = nameChanges(D, m); namesBox.textContent = '';
+      if (!ch.length) { namesBox.append(h('small', { class: 'hint', text: 'The names in the file are the same as the studio\'s.' })); return; }
+      namesBox.append(h('small', { class: 'hint', text: ch.length + ' name' + (ch.length > 1 ? 's' : '') + ' will change:' }),
+        h('ul', {}, ...ch.map((c) => h('li', {}, `${c.from.en || '—'} / `, h('span', { dir: 'rtl', text: c.from.ar || '—' }), ' → ', h('b', { text: c.to.en + ' / ' }), h('b', { dir: 'rtl', text: c.to.ar || '—' })))));
+    }
+    drawNames();
+    const linked = () => m.filter((x) => x.id).length;
+    pv.append(h('p', {}, h('b', { text: `${p.entries.length} entries in ${from}. ` }), `${linked()} matched a service by name; check the ones below and link any that are missing.`), list,
+      h('label', { class: 'toggle' }, useNames, h('span', { text: 'Use the file\'s English and Arabic names for the services' })), namesBox,
+      h('label', { class: 'toggle' }, toGloss, h('span', { text: 'Add the service names to Approved wording, so every AI text uses them' })),
+      h('div', { class: 'ai-row' }, h('button', { type: 'button', class: 'btn primary', text: 'Bring it in', onclick: () => {
+        const undos = [];
+        const r = applyImport(D, p, m); undos.push(r.undo);
+        if (useNames.checked) undos.push(applyNames(D, nameChanges(D, m)));
+        let g = null; if (toGloss.checked) { g = namesToGlossary(D, m.filter((x) => x.id).map((x) => x.id)); undos.push(g.undo); }
+        lastUndo = { what: `Brought in ${r.linked} references` + (r.loose ? `, ${r.loose} waiting to be linked` : '') + (g ? `, ${g.added + g.updated} names in Approved wording` : '') + '.', undo: () => undos.reverse().forEach((u) => u()) };
+        touch(); toast(lastUndo.what); redraw();
+      } }), h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: () => { pv.textContent = ''; } })));
+  }
+
+  /* 2. not linked yet */
+  if (S.loose.length) {
+    const box = card('From the file, not linked to a service yet');
+    box.append(h('p', { class: 'hint', text: 'Pick the service each one is about. To add a service first, use Pages and content → Services and categories.' }));
+    S.loose.forEach((l, i) => {
+      const sel = h('select', { 'aria-label': 'Link ' + (l.en || l.ar) }, h('option', { value: '', text: 'Link to…' }), ...serviceCats(D).map((c) => h('option', { value: c.id, text: indent(D, c) + nameOf(c) + (hasRef(c) ? ' (has one: replace)' : '') })));
+      sel.addEventListener('change', () => { if (sel.value && linkLoose(D, i, sel.value)) { touch(); toast('Linked.'); redraw(); } });
+      box.append(h('div', { class: 'sr-mrow' }, h('span', { class: 'sr-num', text: l.num || '' }), h('span', { class: 'sr-nm' }, h('b', { text: l.en || '' }), l.ar ? h('span', { dir: 'rtl', text: ' ' + l.ar }) : null), sel,
+        h('button', { type: 'button', class: 'btn sm danger', text: 'Remove', onclick: async () => { if (await askConfirm({ msg: 'Remove "' + (l.en || l.ar) + '" from the waiting list?', yes: 'Remove' })) { S.loose.splice(i, 1); touch(); redraw(); } } })));
+    });
+    body.append(box);
+  }
+
+  /* 3. house rules and switches */
+  const on = h('input', { type: 'checkbox', checked: S.on !== false || null }), lk = h('input', { type: 'checkbox', checked: S.links !== false || null });
+  on.addEventListener('change', () => { S.on = on.checked; touch(); });
+  lk.addEventListener('change', () => { S.links = lk.checked; touch(); });
+  const rules = h('textarea', { rows: 7, 'aria-label': 'House rules for service copy', placeholder: 'e.g. Write original copy. Never attribute a supplier\'s prices, certifications or turnaround times to Dorma. Lead with a concrete customer need…' });
+  rules.value = S.rules || ''; rules.addEventListener('input', () => { S.rules = rules.value; touch(); });
+  body.append(card('House rules',
+    h('label', { class: 'toggle' }, on, h('span', { text: 'Use the service references when the AI writes' })),
+    h('label', { class: 'toggle' }, lk, h('span', { text: 'Let the AI read the reference links (up to 3 per request)' })),
+    h('label', { class: 'field wide' }, h('span', { text: 'Rules for every service text (from "How to use this file")' }), rules)));
+
+  /* 4. every service's reference */
+  const all = card('Each service');
+  serviceCats(D).forEach((c) => {
+    const r = cleanRef(c.ref);
+    const det = h('details', { class: 'sr-svc' }, h('summary', {}, h('span', { text: indent(D, c) + (r && r.num ? r.num + ' ' : '') + nameOf(c) }),
+      h('small', { text: r ? [r.brief || r.briefAr ? 'brief' : '', r.links.length ? r.links.length + ' link' + (r.links.length > 1 ? 's' : '') : '', r.notes ? 'notes' : '', r.off ? 'not used now' : ''].filter(Boolean).join(' · ') : 'no reference yet' })));
+    det.addEventListener('toggle', () => { if (det.open && det.childNodes.length < 2) det.append(refEditor(c)); }, { once: false });
+    all.append(det);
+  });
+  if (!serviceCats(D).length) all.append(h('p', { class: 'hint', text: 'There are no services yet. Make the services tree under Pages and content → Services and categories.' }));
+  body.append(all);
+
+  /* 5. write every service */
+  body.append(writeCard(redraw));
+}
+
+function download(text, name) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' })), download: name });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------- "Write every service" ---------- */
+const PREF = () => (Store.draft.ai.svcWrite = { parts: ['short', 'brief', 'desc', 'nameAr'], only: 'empty', which: 'ref', brief: [25, 40], desc: [100, 150], ...(Store.draft.ai.svcWrite || {}) });
+function writeCard(redraw) {
+  const D = Store.draft, P = PREF(), box = card('Write every service');
+  box.append(h('p', { class: 'adm-intro', text: 'One press writes each service\'s texts in English and Arabic from its own reference. Nothing changes until you check the list and press "Put the ticked ones in"; Undo puts everything back.' }));
+  const parts = h('div', { class: 'sr-parts' });
+  WRITE_PARTS.forEach(([k, label, hint]) => {
+    const c = h('input', { type: 'checkbox', checked: P.parts.includes(k) || null });
+    c.addEventListener('change', () => { P.parts = c.checked ? [...new Set([...P.parts, k])] : P.parts.filter((x) => x !== k); touch(); count(); });
+    parts.append(h('label', { class: 'toggle fm-opt' }, c, h('span', {}, label, h('small', { text: hint }))));
+  });
+  const num = (key, i, label) => { const inp = h('input', { type: 'number', min: 5, max: 400, step: 5, value: P[key][i], 'aria-label': label });
+    inp.addEventListener('change', () => { const v = Math.max(5, Math.min(400, +inp.value || P[key][i])); P[key] = i ? [P[key][0], Math.max(P[key][0], v)] : [v, Math.max(v, P[key][1])]; touch(); }); return inp; };
+  const words = h('div', { class: 'sr-words' }, h('span', { text: 'Short description' }), num('brief', 0, 'Short description, fewest words'), h('span', { text: 'to' }), num('brief', 1, 'Short description, most words'), h('span', { text: 'words · Longer' }),
+    num('desc', 0, 'Longer description, fewest words'), h('span', { text: 'to' }), num('desc', 1, 'Longer description, most words'), h('span', { text: 'words' }));
+  const choose = (key, opts) => { const s = h('select', { 'aria-label': key }, ...opts.map(([v, t]) => h('option', { value: v, text: t, selected: P[key] === v }))); s.addEventListener('change', () => { P[key] = s.value; touch(); count(); }); return s; };
+  const only = choose('only', [['empty', 'Only where a text is missing'], ['all', 'Write them all again']]);
+  const which = choose('which', [['ref', 'Services with a reference'], ['all', 'Every service']]);
+  const note = h('textarea', { rows: 2, placeholder: 'Optional note for every service, e.g. mention that design and production are under one roof.', 'aria-label': 'Note' });
+  const st = { tune: { ...(D.ai.style || {}) }, presetId: '', refs: new Set(), extra: '', open: false };
+  const general = h('input', { type: 'checkbox', checked: D.ai.general === true || null });
+  const line = h('p', { class: 'hint' });
+  const go = h('button', { type: 'button', class: 'btn primary', text: 'Write every service' });
+  const plan = () => writePlan(D, { parts: P.parts, only: P.only, which: P.which, arabic: arabicSite() });
+  function count() { const p = plan(); line.textContent = p.length ? `${p.length} service${p.length > 1 ? 's' : ''} to write: ${p.length} AI request${p.length > 1 ? 's' : ''}, about ${Math.ceil(p.length * GAP_MS / 60000)} minute${p.length * GAP_MS > 60000 ? 's' : ''}.` : 'Nothing to write with these choices.'; go.disabled = !p.length; }
+  count();
+  const out = h('div', { class: 'sr-run' });
+  go.addEventListener('click', () => run(plan(), out, { note: note.value, tune: st.tune, general: general.checked }, redraw));
+  box.append(parts, words, h('div', { class: 'ai-row' }, only, which), note, tuneBlock(st, arabicSite() ? ['en', 'ar'] : ['en'], () => {}, { refs: false }),
+    h('label', { class: 'toggle' }, general, h('span', { text: 'Use general industry knowledge (facts about Dorma still only from your site and notes)' })), line, h('div', { class: 'ai-row' }, go), out);
+  return box;
+}
+
+async function run(plan, out, opt, redraw) {
+  const D = Store.draft, P = PREF();
+  if (!aiEnabled()) { toast('AI writing is switched off under Writing help → AI writer.'); return; }
+  const status = await checkAi();
+  if (status && status.state && status.state !== 'ready') { out.textContent = ''; out.append(h('p', { class: 'ai-warn', text: STATUS_TEXT[status.state] || 'AI writing is not ready.' })); return; }
+  const left = status && status.limit ? status.limit - (status.used || 0) : Infinity;
+  if (plan.length > left) toast(`Today's AI allowance has ${left} requests left; the rest can be written tomorrow.`);
+  out.textContent = '';
+  const bar = h('div', { class: 'sr-bar' }, h('span', {})), msg = h('p', { class: 'hint' }), stop = h('button', { type: 'button', class: 'btn sm', text: 'Stop' });
+  const R = { stop: false };
+  stop.addEventListener('click', () => { R.stop = true; stop.disabled = true; msg.textContent = 'Stopping after this one…'; });
+  out.append(bar, msg, h('div', { class: 'ai-row' }, stop));
+  const rows = [], fails = [], byId = new Map((D.categories || []).map((c) => [c && c.id, c]));
+  for (let i = 0; i < plan.length && !R.stop; i++) {
+    const c = byId.get(plan[i].id); if (!c) continue;
+    msg.textContent = `Writing ${i + 1} of ${plan.length}: ${nameOf(c)}`; bar.firstChild.style.width = Math.round(i / plan.length * 100) + '%';
+    const body = serviceRequest(D, c.id, plan[i].want, { words: { brief: P.brief, desc: P.desc }, note: opt.note, tune: opt.tune, general: opt.general, ai: D.ai,
+      glossary: glossaryForRequest(D.glossary, nameOf(c) + '\n' + ar(c)) });
+    let r = await callFunction('ai-write', body);
+    if (!r.ok && r.code === 'minute_limit') { msg.textContent = 'Waiting a minute for the AI allowance…'; await wait(61000); r = await callFunction('ai-write', body); }
+    if (!r.ok) { fails.push(nameOf(c) + ': ' + (r.message || 'no answer')); if (['day_limit', 'no_key', 'not_editor', 'signed_out', 'not_deployed'].includes(r.code)) break; continue; }
+    const f = r.fields || {};
+    plan[i].want.forEach((k) => {
+      const v = f[k]; if (!v) return;
+      const now = k === 'nameAr' ? { en: '', ar: ar(c) } : pairText(c[{ short: 'short', brief: 'text', desc: 'desc' }[k]]);
+      rows.push({ id: c.id, part: k, en: k === 'nameAr' ? '' : v.en || '', ar: k === 'nameAr' ? v : v.ar || '', now, use: true, refs: r.refs || [], notes: r.notes || [] });
+    });
+    if (i < plan.length - 1 && !R.stop) await wait(GAP_MS);
+  }
+  bar.firstChild.style.width = '100%';
+  review(rows, fails, out, redraw);
+}
+
+function review(rows, fails, out, redraw) {
+  const D = Store.draft, two = arabicSite();
+  out.textContent = '';
+  if (fails.length) out.append(h('details', { class: 'ai-warn' }, h('summary', { text: `${fails.length} could not be written` }), h('ul', {}, ...fails.map((f) => h('li', { text: f })))));
+  if (!rows.length) { out.append(h('p', { class: 'hint', text: 'Nothing came back to check.' })); return; }
+  const LABEL = Object.fromEntries(WRITE_PARTS.map(([k, l]) => [k, l]));
+  const list = h('div', { class: 'sr-review' });
+  let last = '';
+  rows.forEach((r) => {
+    const c = (D.categories || []).find((x) => x && x.id === r.id);
+    if (r.id !== last) { last = r.id; list.append(h('h3', { class: 'sr-rh', text: nameOf(c) })); }
+    const use = h('input', { type: 'checkbox', checked: true }); use.addEventListener('change', () => { r.use = use.checked; });
+    const ta = (l) => { const t = h('textarea', { rows: r.part === 'desc' ? 6 : r.part === 'brief' ? 3 : 1, dir: l === 'ar' ? 'rtl' : null, lang: l, 'aria-label': LABEL[r.part] + (l === 'ar' ? ' Arabic' : ' English') });
+      t.value = r[l]; t.addEventListener('input', () => { r[l] = t.value; }); return h('div', { class: 'sr-col' }, t, r.now[l] ? h('small', { class: 'ai-now', dir: l === 'ar' ? 'rtl' : null, text: (l === 'ar' ? 'الآن: ' : 'Now: ') + r.now[l].slice(0, 200) }) : null); };
+    list.append(h('div', { class: 'sr-rrow' }, h('label', { class: 'toggle' }, use, h('span', { text: LABEL[r.part] })),
+      h('div', { class: 'sr-cols' + (r.part !== 'nameAr' && two ? ' two' : '') }, r.part === 'nameAr' ? ta('ar') : ta('en'), r.part !== 'nameAr' && two ? ta('ar') : null),
+      r.refs.length || r.notes.length ? h('small', { class: 'hint', text: (r.refs.length ? 'Read: ' + r.refs.map((x) => hostOf(x.url)).join(', ') + '. ' : '') + (r.notes.length ? 'Couldn\'t read: ' + r.notes.join('; ') + '.' : '') }) : null));
+  });
+  const keep = h('button', { type: 'button', class: 'btn primary', text: 'Put the ticked ones in', onclick: async () => {
+    keep.disabled = true;
+    if (Store.mode === 'db') await saveSnapshot('Before Write every service', 'auto');
+    const r = applyWritten(D, rows, { arabic: two });
+    lastUndo = { what: `Wrote ${r.n} text${r.n === 1 ? '' : 's'} for the services.`, undo: r.undo };
+    touch(); toast(lastUndo.what + ' Check them in Services and categories.'); redraw();
+  } });
+  out.append(h('p', {}, h('b', { text: 'Check the new texts. ' }), 'Untick or edit any, then put them in. Missing facts show as [To be supplied by Dorma].'), list,
+    h('div', { class: 'ai-row' }, keep, h('button', { type: 'button', class: 'btn', text: 'Throw them away', onclick: () => { out.textContent = ''; } }),
+      h('button', { type: 'button', class: 'btn', text: 'Open Services and categories', onclick: () => openPanel('categories') })));
+}
+

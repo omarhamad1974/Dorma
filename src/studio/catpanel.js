@@ -15,6 +15,8 @@ import { armedSortable } from './dragarm.js';
 import { offCount } from './serviceoff';
 import { lineCount } from './sentencebank';
 import { giveServiceIcons, planServiceIcons } from './iconpack';
+import { refEditor } from './svcrefsui';
+import { hasRef } from './svcrefs';
 
 let lastRemoval = null; // { label, undo } for the Undo button
 let lastIcons = null; // { n, undo } after "Give each service an icon"
@@ -101,7 +103,11 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
             const look = h("div", { class: "fields" },
               F(c, "icon", "icon", "Icon (shows everywhere this service does)", { wide: true }, () => { if (!c.icon) delete c.icon; onChange(); }),
               F(c, "color", "color", "Colour", { optional: true, placeholder: "Site icon colour", globalLabel: "Use site icon colour" }, () => { if (!c.color) delete c.color; onChange(); }));
-            const line = F(c, "text", "text", "Short line on its card (optional)", { wide: true }, () => onChange());
+            const line = F(c, "text", "area", "Short description (its card, pop-up and page banner)", { wide: true }, () => onChange());
+            const short = F(c, "short", "text", "Short name for tight spaces (optional, e.g. SEO)", { wide: true, hint: "Shows on cards of Services sections with \"Use short names\" on." }, () => { onChange(); });
+            const desc = F(c, "desc", "area", "Longer description (its pop-up, \"Opens right here\" panel and pages made from it)", { wide: true }, () => onChange());
+            const refDet = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
+            refDet.addEventListener("toggle", () => { if (refDet.open && refDet.childNodes.length < 2) refDet.append(refEditor(c), h("button", { type: "button", class: "btn sm", text: "All service references", onclick: () => openPanel("svcRefs") })); });
             const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
             const make = h("button", { class: "btn sm primary", type: "button", html: IC.plus + "<span>Make from this</span>",
               title: "Make a page, a pop-up, a carousel or a section from " + plain(c.label) + ". It follows the tree, so new services show by themselves.", onclick: () => makeDialog(D, c) });
@@ -110,7 +116,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               F(c, "cardPic", "select", "How it shows in its parent: its picture", { options: CARD_PICS, hint: "On its card in a Services section that follows the tree: a background picture behind its name, a picture before or after it, or none. Each section can switch these off (Advanced)." }, () => { if (!c.cardPic) delete c.cardPic; onChange(); }),
               F(c, "cardMedia", "media", "Picture for its card (empty: its cover)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cardMedia) delete c.cardMedia; onChange(); }),
               F(c, "cardShade", "number", "Darken its background picture (0 = none, 0.9 = almost black)", { min: 0, max: .9, step: .05, optional: true, placeholder: "Section's" }, () => { if (c.cardShade === "" || c.cardShade == null) delete c.cardShade; onChange(); }));
-            det.append(look, line, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
+            det.append(look, short, line, desc, refDet, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
           } else det.append(bank);
           row.append(det);
         }

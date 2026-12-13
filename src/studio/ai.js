@@ -15,6 +15,7 @@ import { AI_ORDERS, aiOrder, providersLine, viaNote } from './aitext';
 import { DESCRIBE_KEYS, toText, fromText, defaultAction, translateFrom, requestBody, statusOf, STATUS_TEXT, contextLines,
   TUNE, TUNE_KEYS, tuneSummary, pickRefs, archiveEntry, filterArchive } from './aitext';
 import { checkGlossary, notesSummary } from '../../supabase/functions/ai-write/glossary';
+import { svcRefRow, svcFor } from './svcrefsui';
 
 const FN = "ai-write";
 const PROJECT = "uhytsroauemdkuanwdoh";
@@ -141,7 +142,9 @@ export function openAi(ctx){
   const imgUrl=DESCRIBE_KEYS.includes(ctx.key)&&ctx.image?ctx.image():null;
   const start=ctx.get();
   let action=ctx.free?"write":defaultAction({ text:start, langs, canDescribe:!!imgUrl }), from=translateFrom(start), busy=false, result=null, general=D.ai.general===true, info=null, gl=null;
-  const st={ tune:clone(D.ai.style||{}), presetId:"", refs:new Set(pickRefs(D.ai.refs)), extra:"", open:false, q:"" };
+  const st={ tune:clone(D.ai.style||{}), presetId:"", refs:new Set(pickRefs(D.ai.refs)), extra:"", open:false, q:"", svc:"" };
+  /* Writing help → Service references: the service this box is about (its section's, page's or pop-up's), else one named in it */
+  const svcText=()=>[ctx.label, ctx.group, body.dataset.brief||"", ...Object.values(ctx.get()||{})].join("\n");
 
   const back=h("div",{class:"ai-back"}), dlg=h("div",{class:"ai-dlg",role:"dialog","aria-modal":"true","aria-label":"Write with AI"});
   const close=()=>{ removeEventListener("keydown",onKey); back.remove(); openDlg=null; ctx.root?.querySelector(".ai-btn")?.focus({preventScroll:true}); };
@@ -178,6 +181,7 @@ export function openAi(ctx){
     /* general industry knowledge (offset, digital printing…) on top of the site's own facts */
     if (action!=="translate" && action!=="describe" && action!=="archive"){
       body.append(tuneBlock(st,langs,draw));
+      const sr=svcRefRow(D,st,{ obj:ctx.obj, text:svcText() }); if (sr) body.append(sr);
       const g=h("input",{type:"checkbox"}); g.checked=general; g.addEventListener("change",()=>{ general=g.checked; });
       body.append(h("label",{class:"ai-gen",title:"General explanations are allowed. Facts about Dorma (clients, results, numbers, what Dorma offers) still come only from your site and notes."},g,
         h("span",{},h("b",{text:"Use general industry knowledge"}),h("small",{text:" e.g. how offset or digital printing works. Facts about Dorma still come only from your site."}))));
@@ -236,7 +240,8 @@ export function openAi(ctx){
       }
       const r=await callFunction(FN,requestBody({ action, langs, text:ctx.get(), from, brief:brief?brief.value:"",
         field:{ label:ctx.label, group:ctx.group||"", kind:ctx.kind, key:ctx.key||"" }, context:ctx.free?"":nearby(ctx.root), ai:D.ai, image, general,
-        tune:(action==="translate"||action==="describe")?{}:st.tune, refs:(action==="translate"||action==="describe")?[]:pickRefs([...st.refs].map(url=>({url,on:true})),st.extra), glossary:D.glossary }));
+        tune:(action==="translate"||action==="describe")?{}:st.tune, refs:(action==="translate"||action==="describe")?[]:pickRefs([...st.refs].map(url=>({url,on:true})),st.extra), glossary:D.glossary,
+        svc:(action==="translate"||action==="describe")?null:svcFor(D,{ pick:st.svc, obj:ctx.obj, text:svcText()+"\n"+(brief?brief.value:"") }) }));
       busy=false;
       if (r.used!=null) AI.status={ ...AI.status, used:r.used, limit:r.limit||AI.status.limit };
       if (!r.ok){

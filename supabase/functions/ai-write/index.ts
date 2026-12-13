@@ -17,6 +17,7 @@ import { readRefs, readOutline } from './fetchref.ts';
 import { cleanGlossary, glossaryPrompt } from './glossary.ts';
 import { cleanCommand, commandBody, readCommand } from './command.ts';
 import { cleanDesignRef, designRefBody, readDesignRef } from './designref.ts';
+import { cleanService, serviceBody, readService } from './servicewrite.ts';
 
 import { PROVIDER_ENV, PROVIDER_IDS, PROVIDER_NAME, CHAT_URL, WAIT_S, providerOrder, modelsFor, chatBody, fromChat, hasImage, outcomeOf, viaLine,
   type ProviderId, type Outcome } from './providers.ts';
@@ -71,13 +72,16 @@ Deno.serve(async (req) => {
   /* designRef: a site or screenshot the editor likes, read as a direction for Surprise me (layout and feel only); one use */
   const ref = body?.action === 'designRef' ? cleanDesignRef(body) : null;
   if (typeof ref === 'string') return fail('bad_request', ref);
-  const r = batch || cmd || fill || ref ? null : cleanRequest(body);
+  /* serviceWrite: one service's short name, short and longer description in English and Arabic (Writing help → Service references); one use */
+  const svc = body?.action === 'serviceWrite' ? cleanService(body) : null;
+  if (typeof svc === 'string') return fail('bad_request', svc);
+  const r = batch || cmd || fill || ref || svc ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
-  if (body.glossary && (batch || fill || r)) {
-    const g = glossaryPrompt(cleanGlossary(body.glossary), batch ? ['en', 'ar'] : fill ? ['en'] : r!.langs);
-    if (batch) batch.glossary = g; else if (fill) fill.glossary = g; else r!.glossary = g;
+  if (body.glossary && (batch || fill || svc || r)) {
+    const g = glossaryPrompt(cleanGlossary(body.glossary), batch || svc ? ['en', 'ar'] : fill ? ['en'] : r!.langs);
+    if (batch) batch.glossary = g; else if (fill) fill.glossary = g; else if (svc) svc.glossary = g; else r!.glossary = g;
   }
 
   /* who is asking, and are they within the limits? (counts one use) */
@@ -93,7 +97,8 @@ Deno.serve(async (req) => {
 
   /* reference websites: read them now (public pages only); a page that can't be read is reported, not fatal */
   let notes: string[] = [];
-  if (r?.refUrls?.length) { const got = await readRefs(r.refUrls); r.refs = got.pages; notes = got.notes; }
+  const reads = r || fill || svc;
+  if (reads?.refUrls?.length) { const got = await readRefs(reads.refUrls); reads.refs = got.pages; notes = got.notes; }
   if (ref?.url) {
     const u = cleanUrls([ref.url])[0];
     const got = u ? await readOutline(u) : { note: 'That link is not a public web page.' };
@@ -103,7 +108,7 @@ Deno.serve(async (req) => {
 
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';
   const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : MODELS[choice];
-  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : ref ? designRefBody(ref, model) : geminiBody(r!, model);
+  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : ref ? designRefBody(ref, model) : geminiBody(r!, model);
   const image = hasImage(gBody('x') as Parameters<typeof hasImage>[0]);
   const order = providerOrder(body.order, have, { image });
   if (!order.length) return fail('no_key', image
@@ -153,7 +158,12 @@ Deno.serve(async (req) => {
       if (fill) {
         const got = readFill(fill, json);
         if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to write these boxes.`); why = 'empty'; break; }
-        return reply({ ok: true, items: got.items, ...extra });
+        return reply({ ok: true, items: got.items, ...extra, refs: (fill.refs || []).map((x) => ({ url: x.url, title: x.title })), notes });
+      }
+      if (svc) {
+        const got = readService(svc, json);
+        if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to write this service.`); why = 'empty'; break; }
+        return reply({ ok: true, fields: got.fields, ...extra, refs: (svc.refs || []).map((x) => ({ url: x.url, title: x.title })), notes });
       }
       const out = readReply(r!, json);
       if ('error' in out) { if (out.error === 'blocked') return fail('blocked', `${who} declined to write this. Try rewording the brief.`); why = 'empty'; break; }
