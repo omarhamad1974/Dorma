@@ -1,0 +1,265 @@
+# Printing
+printer|Printer|print printing press printer|طباعة مطبعة طابعة
+copy|Copies|copies digital duplicate reprint run|ديجيتال نسخ نسخة اعادة طباعة
+file-description|Brochure|brochure flyer leaflet document|بروشور فلاير مطوية نشرة
+book|Book|book catalogue booklet magazine binding|كتاب كتالوج كتيب مجلة تجليد
+book-2|Catalogue|catalogue catalog booklet company profile|كتالوج بروفايل كتيب
+notebook|Notebook|notebook notepad agenda diary|نوتة دفتر اجندة مفكرة
+news|Newspaper|newspaper magazine press print ad|جريدة صحيفة مجلة اعلان صحفي
+id|Business card|business card visiting card id|كارت شخصي بطاقة كروت
+id-badge-2|Badge|badge lanyard name tag event pass|بادج كارنيه تعليقة
+license|Certificate|certificate diploma award paper|شهادة شهادات
+certificate|Certificate seal|certificate seal quality|شهادة ختم جودة
+receipt|Receipt|receipt invoice bill form|فاتورة ايصال
+file-invoice|Invoice|invoice letterhead stationery|فاتورة ورق رسمي
+mail-opened|Envelope|envelope mail letter stationery|ظرف مظروف جواب
+file-text|Letterhead|letterhead letter paper document|ورق مراسلات خطاب
+files|Stationery|stationery papers documents set|مطبوعات ادوات مكتبية اوراق
+folder|Folder|folder presentation folder file|فولدر ملف حافظة
+calendar-event|Calendar|calendar wall desk calendar date|نتيجة تقويم رزنامة
+sticker|Sticker|sticker label decal|ستيكر ملصق
+sticker-2|Label|label sticker roll|ليبل ملصق
+tag|Tag|tag label hang tag price|تاج بطاقة سعر
+tags|Tags|tags labels|بطاقات تاجات
+stack-2|Paper stack|paper stack sheets layers|ورق رزمة طبقات
+scissors|Die cut|die cut cutting scissors trim|تكسير قص مقص
+cut|Cutting|cutting cnc laser cut print and cut|قص تفريغ ليزر قص
+crop|Crop|crop trim bleed size|قص مقاس
+ruler-measure|Measure|measure size dimensions ruler|مقاس قياس مسطرة
+ruler-2|Ruler|ruler size layout|مسطرة
+color-swatch|Swatches|swatch pantone colour colors palette|الوان بانتون عينات
+color-filter|CMYK|cmyk offset colour inks separation|سي ام واي كي اوفست الوان احبار
+droplet|Ink|ink drop colour|حبر نقطة
+droplet-half-2|Ink level|ink colour tone|حبر درجة لون
+paint|Paint roller|paint roller wall painting|رول دهان دهانات
+brush|Brush|brush paint art|فرشاة رسم
+spray|Spray|spray paint graffiti|سبراي رش
+texture|Texture|texture pattern material finish|ملمس خامة
+sun|UV printing|uv printing ultraviolet curing|طباعة يو في اشعة فوق البنفسجية
+stack-front|Embossing|embossing raised debossing relief|بروز طباعة بارزة
+rubber-stamp|Stamp|stamp rubber stamp seal|ختم اختام
+barcode|Barcode|barcode product code|باركود
+qrcode|QR code|qr code scan link|كيو ار كود
+stack-3|Lamination|lamination laminate layers finishing|تغليف حراري سلوفان طبقات تشطيب
+file-type-pdf|PDF|pdf file artwork proof|بي دي اف ملف
+file-check|Proof|proof approval artwork check|بروفة اعتماد
+paperclip|Clip|paperclip attach|مشبك
+pencil|Pencil|pencil draw sketch|قلم رصاص رسم
+ballpen|Pen|pen ballpoint promo pen|قلم جاف
+# Signage and large format
+sign-right|Sign|sign signage direction wayfinding|يافطة لافتة ارشاد
+sign-left|Direction sign|direction wayfinding sign|اتجاه لافتة
+directions|Wayfinding|wayfinding directions signs|ارشادات اتجاهات
+building-store|Shopfront|shop front store sign facade in-store retail branding|واجهة محل لافتة متاجر متجر
+ad|Ad|ad advert advertising|اعلان
+ad-2|Advert|advert campaign ad paid ads sponsored|اعلان حملة ممولة مدفوعة الاعلانات
+badge-ad|Ad badge|ad badge sponsored|اعلان ممول
+flag|Flag|flag banner|علم
+flag-3|Flag banner|flag banner beach flag|علم بانر
+bulb|Light box|light box lit sign lighting idea|لايت بوكس اضاءة
+lamp|Lamp|lamp lighting|اضاءة لمبة
+window|Window graphics|window graphics glass frosted|زجاج واجهة ستيكر شباك
+car|Vehicle branding|car vehicle wrap fleet branding|سيارة تغليف سيارات
+bus|Bus ad|bus transit ad|اتوبيس
+truck|Fleet|truck fleet branding|شاحنة اسطول
+frame|Frame|frame poster canvas|اطار بوستر
+photo|Poster|poster photo print picture|بوستر صورة
+panorama-horizontal|Banner|banner wide large format panorama|بانر لارج فورمات
+wall|Wall|wall graphics wallpaper mural|حائط جداري
+building|Building|building facade cladding|مبنى واجهة
+letter-a|Letters|3d letters channel letters signage|حروف بارزة
+typography|Typography|typography font letters|خط حروف
+# Packaging
+package|Package|package packaging carton box|عبوة تغليف كرتون
+packages|Packages|packages boxes cartons|كراتين علب
+box|Box|box packaging|علبة صندوق
+paper-bag|Paper bag|paper bag shopping bag sleeve sleeves wrap wraps|شنطة ورق كيس اغلفة غلاف
+shopping-bag|Shopping bag|shopping bag tote|شنطة تسوق
+bottle|Bottle|bottle label packaging|زجاجة
+cup|Cup|cup paper cup|كوب كباية
+mug|Mug|mug promo mug giveaway|مج كوب
+basket|Basket|basket hamper gift|سلة
+gift|Gift box|gift box giveaways giveaway corporate gifts|هدية علبة هدايا هدايا دعائية
+puzzle|Kit assembly|kit assembly packing sets bundle|تجميع مجموعات
+package-export|Packing|packing fulfilment dispatch|تعبئة تجهيز شحن
+truck-loading|Loading|loading logistics transport|تحميل نقل
+truck-delivery|Delivery|delivery shipping logistics|توصيل شحن
+# Promotional gifts
+shirt|T-shirt|t-shirt shirt apparel uniform|تيشيرت قميص يونيفورم
+hanger|Apparel|apparel clothing uniform|ملابس
+umbrella|Umbrella|umbrella promo|شمسية مظلة
+key|Keychain|keychain key|ميدالية مفتاح
+device-usb|USB|usb flash drive|فلاشة يو اس بي
+trophy|Trophy|trophy award prize|كأس جائزة
+award|Award|award medal|جائزة وسام
+medal|Medal|medal winner|ميدالية
+backpack|Backpack|backpack bag|شنطة ظهر
+briefcase|Bag|bag briefcase|حقيبة شنطة
+clock|Clock|clock wall clock time|ساعة وقت
+rosette|Rosette|rosette quality seal|وردة ختم
+gift-card|Gift card|gift card voucher|كارت هدية قسيمة
+confetti|Celebration|celebration party confetti|احتفال
+cake|Cake|cake celebration|تورتة
+# Exhibitions and events
+building-pavilion|Pavilion|pavilion booth exhibition|جناح معرض
+tent|Tent|tent outdoor event|خيمة
+presentation|Presentation|presentation screen stand|عرض تقديمي
+presentation-analytics|Pitch|pitch presentation results|عرض نتائج
+microphone|Microphone|microphone speech conference|ميكروفون مؤتمر
+microphone-2|Mic|mic stage singer|مايك
+speakerphone|Megaphone|megaphone announcement campaign agency advertising|مكبر صوت اعلان حملة وكاله اعلانات
+balloon|Balloon|balloon party|بالون
+ticket|Ticket|ticket event entry|تذكرة
+armchair|Seating|seating furniture lounge|كرسي اثاث
+users-group|Audience|audience visitors group|جمهور زوار
+map-pin|Location|location venue pin|مكان موقع
+map|Map|map venue|خريطة
+glass-full|Catering|catering drinks reception|ضيافة مشروبات
+building-community|Venue|venue hall|قاعة
+calendar-star|Event day|event day launch events event management|يوم الحدث اطلاق فعاليات ادارة
+stars|Gala|gala stars vip|حفل نجوم
+lamp-2|Spotlight|spotlight stage lighting light|سبوت اضاءة مسرح
+device-speaker|Sound|sound speaker audio|صوت سماعة
+calendar-check|Booking|booking reservation reserve|حجز حجوزات
+user-check|Ushering|ushering usher hostess reception staff training|مضيفين مضيف استقبال تدريب
+user-star|Guest|guest vip host|ضيف كبار الزوار
+mail-heart|Invitation|invitation invite card|دعوة دعوات
+calendar-user|Appointment|appointment meeting|موعد اجتماع
+podium|Podium|podium stage|منصة
+# Branding and design
+palette|Design|design palette colours art|تصميم الوان
+color-picker|Colour picker|colour picker eyedropper|اختيار لون
+vector|Vector|vector logo illustration|فيكتور رسم
+vector-bezier-2|Bezier|bezier pen tool design|تصميم منحنى
+writing|Copywriting|copywriting writing content|كتابة محتوى
+signature|Signature|signature identity|توقيع
+badge|Brand badge|badge brand mark|شارة علامة
+shield-star|Brand trust|brand trust shield|ثقة حماية
+diamond|Premium|premium diamond luxury foil foiling gold|فاخر الماس رقائق ذهبي
+crown|Crown|crown premium leader|تاج
+fingerprint|Identity|identity brand fingerprint|هوية بصمة
+template|Template|template layout|قالب
+layout|Layout|layout design grid|تخطيط
+layout-grid|Grid layout|grid layout mood board|شبكة
+photo-edit|Retouch|retouch photo editing|تعديل صور
+components|Components|components system|عناصر
+artboard|Artboard|artboard design canvas|لوحة تصميم
+sparkles|Sparkles|creative sparkle new finishing foil shine post print|ابداع جديد تشطيب لمعان بعد الطباعة
+wand|Magic|magic wand effects|سحر
+badge-tm|Trademark|trademark brand name|علامة تجارية
+shape|Shapes|shapes design elements|اشكال
+letter-case|Naming|naming letters text|تسمية
+# Digital marketing and social media
+brand-facebook|Facebook|facebook social|فيسبوك
+brand-instagram|Instagram|instagram social|انستجرام
+brand-tiktok|TikTok|tiktok social video|تيك توك
+brand-linkedin|LinkedIn|linkedin social|لينكد ان
+brand-x|X|x twitter social|اكس تويتر
+brand-youtube|YouTube|youtube video|يوتيوب
+brand-snapchat|Snapchat|snapchat social|سناب شات
+brand-whatsapp|WhatsApp logo|whatsapp chat|واتساب
+brand-google|Google|google search ads|جوجل
+brand-meta|Meta|meta ads facebook|ميتا
+hash|Hashtag|hashtag social|هاشتاج
+at|Mention|mention at email|منشن
+thumb-up|Like|like thumbs up|اعجاب لايك
+heart|Love|love heart favourite|حب قلب
+message-circle|Comment|comment message chat|تعليق رسالة
+share|Share|share social|مشاركة
+chart-bar|Bar chart|chart statistics report|احصائيات رسم بياني
+chart-line|Line chart|growth chart line|نمو رسم
+chart-pie|Pie chart|share pie chart|دائري
+trending-up|Growth|growth trending up results|نمو زيادة
+target|Target|target audience goal|هدف استهداف
+target-arrow|Targeting|targeting aim goal digital marketing|استهداف تسويق رقمي
+seo|SEO|seo search engine|سيو محركات البحث
+search|Search|search find|بحث
+mail-forward|Email marketing|newsletter email marketing|نشرة بريدية تسويق بالبريد
+click|Click|click ad cta|نقرة
+pointer|Pointer|pointer cursor|مؤشر
+device-mobile|Mobile|mobile phone app|موبايل
+rocket|Launch|launch rocket startup|اطلاق صاروخ
+bell|Notification|notification bell|تنبيه
+broadcast|Broadcast|broadcast live streaming|بث
+report-analytics|Report|report analytics|تقرير
+filter|Funnel|funnel filter leads|فلتر قمع
+user-heart|Influencer|influencer fan follower|مؤثر متابع
+users|Community|community followers people team|فريق مجتمع متابعين
+photo-heart|Social post|social media post design|منشور سوشيال ميديا تصميم منشورات
+device-mobile-message|SMS and WhatsApp|sms whatsapp campaign mobile messages|رسائل واتساب حملة
+messages|Conversations|conversations social media management replies|محادثات ادارة حسابات
+message-chatbot|Chatbot|chatbot auto reply|شات بوت رد الي
+pencil-star|Content creation|content creation generation creator|صناعة محتوى
+discount|Offer|offer discount sale|خصم عرض
+# Video, photo and 3D
+video|Video|video production film|فيديو
+movie|Film|film movie production|فيلم
+camera|Photo camera|camera photography photo shoot|كاميرا تصوير
+aperture|Aperture|aperture lens photography|عدسة
+drone|Drone|drone aerial filming|درون تصوير جوي
+device-tv|TV|tv commercial broadcast|تلفزيون اعلان تلفزيوني
+player-play|Play|play video|تشغيل
+headphones|Audio|audio podcast voice over|صوت بودكاست
+music|Music|music jingle|موسيقى
+focus-2|Focus|focus lens|تركيز
+photo-spark|Photo shoot|photo shoot product photos|جلسة تصوير
+cube-3d-sphere|3D|3d modelling render|ثري دي تصميم ثلاثي الابعاد
+cube|Cube|cube 3d box|مكعب
+augmented-reality|AR|augmented reality ar|واقع معزز
+view-360|360 view|360 virtual tour|٣٦٠ جولة افتراضية
+keyframes|Motion|motion graphics animation|موشن جرافيك
+script|Script|script scriptwriting screenplay|سيناريو نص
+layout-board|Storyboard|storyboard planning frames|ستوري بورد
+timeline|Editing|editing cut|مونتاج
+# Web and technology
+world-www|Website|website web|موقع ويب
+world|Worldwide|world global|عالمي
+code|Code|code development|برمجة
+browser|Browser|browser web page|متصفح
+device-desktop|Desktop|desktop computer|كمبيوتر
+device-laptop|Laptop|laptop|لابتوب
+devices|Devices|devices responsive websites apps|اجهزة مواقع تطبيقات
+layout-dashboard|Dashboard|dashboard admin|لوحة تحكم
+shopping-cart|Online shop|ecommerce shop cart|متجر الكتروني
+app-window|App|app web app|تطبيق
+server|Hosting|hosting server|استضافة
+cloud|Cloud|cloud|سحابة
+lock|Secure|secure lock privacy|امان
+robot|AI|ai robot automation|ذكاء اصطناعي
+cpu|Tech|technology chip|تكنولوجيا
+# Business and contact
+building-factory-2|Factory|factory plant production|مصنع
+building-warehouse|Warehouse|warehouse storage|مخزن
+forklift|Forklift|forklift logistics|ونش رافعة
+crane|Installation|installation crane mounting|تركيب
+tool|Tool|tool repair|اداة
+tools|Tools|tools workshop fabrication custom made|عدد ورشة تصنيع حسب الطلب
+hammer|Hammer|hammer build carpentry|شاكوش نجارة
+settings|Settings|settings process|اعدادات
+adjustments|Options|options tune|خيارات
+heart-handshake|Partnership|partnership trust handshake|شراكة
+user|Person|person client|شخص عميل
+headset|Support|support customer service|دعم خدمة عملاء
+phone-call|Call us|call phone|اتصال
+message|Message|message|رسالة
+clock-hour-4|Hours|working hours time|مواعيد
+hourglass|Deadline|deadline time|موعد نهائي
+bolt|Fast|fast express quick|سريع
+coin|Price|price cost|سعر تكلفة
+cash|Cash|cash payment|نقدي دفع
+credit-card|Payment|payment card|دفع بطاقة
+file-dollar|Quotation|quotation estimate price offer|عرض سعر
+star|Star|star rating quality|نجمة تقييم
+quote|Testimonial|testimonial quote review|رأي عميل
+info-circle|Info|info about|معلومات
+writing-sign|Contract|contract signing agreement|عقد توقيع اتفاق
+timeline-event|Milestone|milestone timeline plan|مرحلة خطة
+circle-check|Done|done check approved|تم
+leaf|Eco|eco green sustainable|صديق للبيئة
+recycle|Recycle|recycle recycled paper|اعادة تدوير
+language|Languages|languages translation arabic|لغات ترجمة
+building-skyscraper|Corporate|corporate company|شركة
+school|Education|education school|تعليم
+building-hospital|Healthcare|healthcare medical|طبي
+tools-kitchen-2|Restaurant|restaurant food|مطعم
+home|Real estate|real estate home|عقارات
