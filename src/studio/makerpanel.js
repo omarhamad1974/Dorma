@@ -18,6 +18,7 @@ import { VIDEO_SIZES, VIDEO_LAYOUTS, LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOT
   SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite , RECORD_MODES, recordModeFor } from './maker';
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
+import { makerSubs, subsOf, SUB_PLACES, SUB_SIZES } from './subtitles';
 import { looksField, aimField } from './videofxpanel';
 import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, canvasBlob, drawCard, smoothOk } from './makerart';
@@ -39,6 +40,15 @@ function choice(obj,key,label,options,{onChange=()=>{},hint=""}={}){
   options.forEach(([v,l])=>s.append(h("option",{value:String(v),text:l,selected:String(obj[key])===String(v)})));
   s.addEventListener("change",()=>{ const o=options.find(x=>String(x[0])===s.value); obj[key]=o?o[0]:s.value; save(); onChange(obj[key]); });
   return h("div",{class:"field"},h("label",{for:id,text:label}),s,hint?h("span",{class:"hint",text:hint}):null);
+}
+/* ---------- spoken-word subtitles on clips (subtitles.js) ---------- */
+/** Show or hide the subtitles of slide clips that have some, where they sit and how big. */
+function subsFields(D,v,sources,onChange){
+  const byKey=new Map(sources.map(x=>[x.key,x])), n=v.slides.filter(s=>{ const src=byKey.get(s.key); return !!subsOf(D,s.image||(src&&src.image)||""); }).length;
+  if (!n) return [h("p",{class:"hint field wide",style:"margin:0",text:"Video clips with speech can show subtitles here: make them first in Library → the video → Subtitles from speech (free)."})];
+  return [choice(v,"subs","Subtitles on video clips",[["auto","Show them ("+n+(n===1?" clip has":" clips have")+" subtitles)"],["off","Don't show"]],{onChange,hint:"In the video's language. Edit the words in Library → the video → Subtitles from speech."}),
+    v.subs!=="off"?choice(v,"subsAt","Where the subtitles sit",SUB_PLACES,{onChange}):null,
+    v.subs!=="off"?choice(v,"subsSize","Subtitle size",[["","As set on each video"],...SUB_SIZES],{onChange}):null].filter(Boolean);
 }
 /* ---------- "How to make the video": Live recording or Smooth (frame by frame) ---------- */
 /** The mode this video will be made with (its own choice, else the studio default; Live where Smooth can't run). */
@@ -162,7 +172,7 @@ async function buildVideo(D,v,sources){
       cta:["steps","reveal"].includes(layout)?"":w("cta"), rtl, logoSpot:v.logoSpot, steps, cur:i, stepsTitle,
       after, afx:af.fx, afy:af.fy, afterOverlay:after?overlayOf(D,s.after,v.overlays):null, beforeLabel:w("before"), afterLabel:w("after"),
       badge:layout==="offer"?w("badge"):"", ends:layout==="offer"?fmtEnds(A.ends,lang):"", endsLabel:w("endsLabel"),
-      anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", clipStart:+s.clipStart||0, sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
+      anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", clipStart:+s.clipStart||0, subs:makerSubs(D,id,v), sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
   const oImg=v.outro.image?await cachedDrawable(D,v.outro.image,W,H):null, of=focusOf(D,v.outro.image);
   return { w:W, h:H, tl:videoTimeline(v), look, cards, rtl, anim:v.anim, motion:v.motion, ta:v.textAnim, logoAnim:v.logoAnim, count:v.ad.count, intro:{ line:(v.intro.line[lang]||"").trim() },
     outro:{ title:(v.outro.title[lang]||"").trim(), line:(v.outro.line[lang]||"").trim(), img:oImg, fx:of.fx, fy:of.fy, showLogo:v.outro.showLogo,
@@ -257,7 +267,8 @@ function panelVideo(body){
         choice(v,"textAnim","How words arrive",TEXT_ANIMS,{onChange:refresh}),
         choice(v,"style","Colours",STYLE_LIST,{onChange:()=>redraw(),hint:v.style==="site"?"From Design › Colours.":""}),
         v.style==="custom"?h("div",{class:"field wide"},colourRow(v.custom,refresh)):null,
-        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.overlays,onchange:e=>{ v.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlays on pictures")));
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.overlays,onchange:e=>{ v.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlays on pictures")),
+        ...subsFields(D,v,sources,redraw));
       left.append(card("2. Look",look),adWordsCard(lang));
 
       /* 3. logo */

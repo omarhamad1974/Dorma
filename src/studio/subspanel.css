@@ -1,0 +1,17 @@
+/* Library → a video → Subtitles from speech (subspanel.js) */
+.subs-card{display:grid;gap:12px}
+.subs-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.subs-prev{position:relative;max-width:560px;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+.subs-prev video{width:100%;height:100%;object-fit:contain;display:block}
+.subs-prev .vsubs-at-bottom{bottom:16%}
+.subs-bar{height:8px;border-radius:6px;background:var(--line,rgba(127,127,127,.25));overflow:hidden}
+.subs-bar i{display:block;height:100%;background:var(--accent,#ffcb08);transition:width .3s}
+.subs-status{margin:6px 0 0}
+.subs-lines{display:grid;gap:10px}
+.subs-line{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:10px}
+.subs-times{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subs-t{width:6.5em}
+.subs-n{opacity:.6;min-width:2em}
+.subs-line textarea{width:100%;resize:vertical;font:inherit}
+.subs-h{margin:6px 0 0;font-size:1rem}
+@media (max-width:640px){.subs-line{grid-template-columns:1fr}}

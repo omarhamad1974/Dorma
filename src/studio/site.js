@@ -1,4 +1,5 @@
 import { applyEdges } from './edgesite';
+import { mountSubs } from './subsite';
 import { applyShapes } from './shapesite';
 import { smoothScroll, smoothTop } from './smoothscroll';
 import { paragraphsIn } from './textsplit';
@@ -748,6 +749,7 @@ function afterRender(cfg,page){
   if (page.layout==="console" && ST) $$(".rail a[data-sec]").forEach((a,i)=>{ const s=$("#sec-"+a.dataset.sec); if (!s) return; if (i===0) a.classList.add("on");
     ST.create({trigger:s,start:"top 45%",end:"bottom 45%",onToggle:self=>{ if (self.isActive){ $$(".rail a.on").forEach(x=>x.classList.remove("on")); a.classList.add("on"); } }}); });
   if (ST) ST.refresh();
+  try { mountSubs(cfg,main); } catch(e){ console.error("subtitles",e); } // Library video → Subtitles from speech (subsite.js)
   try { pageLabels(cfg,page,main); } catch(e){ console.error("name labels",e); } // signed-in editors who switched on name labels
   arrive();
 }
@@ -919,6 +921,7 @@ function animateModalIn(cfg,panel,scrim){
   const base=modalIn(cfg,tl,panel,style);
   /* pictures inside the modal (and in its sections) use the image reveal and shape */
   imageFx(cfg,MS.md,panel,{now:base+.1});
+  try { mountSubs(cfg,panel); } catch(e){ console.error("subtitles",e); }
   // Timing values count from when the modal starts opening; the defaults keep the original stagger.
   const shift=base-.75, T=MS.md&&MS.md.timing;
   items.forEach((el,i)=>{ const k=el.dataset.part, at=k?cue(T,k,null):null;

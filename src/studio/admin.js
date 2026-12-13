@@ -1,4 +1,5 @@
 import { openColourMap } from './colourmapui';
+import { subtitlesCard } from './subspanel';
 import { palettesCard, fineTuneCard, matchingCard, sectionPaletteRow } from './palettespanel';
 import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
@@ -2386,6 +2387,7 @@ function panelMedia(body){
       h("div",{class:"fields"},seoF(m,"title","text","Title on the tile",{wide:true}),seoF(m,"caption","text","Short line under it (optional)",{wide:true}))));
     if (canWatermark(m)) det.append(watermarkCard(m,{onSaved:()=>{ drawGrid(); }}));
     if (m.kind==="image") det.append(mockupCard(m));
+    if (m.kind==="video"&&!m.embed&&mediaUrl(m)) det.append(subtitlesCard(m)); // spoken-word subtitles, free in the browser (subspanel.js)
     if (m.kind==="image"||m.kind==="video"||m.kind==="scene") det.append(featherCard(m,()=>{ redraw(); drawGrid(); }));
     if (!isDoc(m)) det.append(card("Colour overlay",h("p",{class:"adm-intro",text:"Lay a colour or gradient over this "+(m.kind==="video"?"video":"image")+" wherever it appears. The preview above updates as you change it."}),
       overlayEditor(m,"overlay",{allowDefault:true,onChange:()=>{ redraw(); drawGrid(); }})));
