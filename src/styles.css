@@ -526,6 +526,7 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .cdlg-b .btn.danger{background:#e5484d;border-color:#e5484d;color:#fff}
 .cdlg-b .btn.danger:hover{background:#d13b40}
 @media (max-width:640px){.cdlg-b .btn{flex:1 1 0;min-height:44px}}
+.cdlg:has(.mk-tree){width:min(520px,100%)}
 @keyframes cdlgIn{from{opacity:0}}
 @keyframes cdlgPop{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @media (prefers-reduced-motion:reduce){.cdlg-scrim,.cdlg{animation:none}}
@@ -884,6 +885,8 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 
 /* import: templates and the import box */
 .imp-links{display:flex;gap:8px;flex-wrap:wrap}
+.mk-cta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
+.mk-cta .hint{flex:1 1 220px}
 .imp-box{display:flex;flex-direction:column;gap:12px}
 .imp-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
 .imp-head .adm-intro{flex:1;min-width:220px}
@@ -930,6 +933,7 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
   .btn{padding:8px 12px;font-size:.8rem}
   .btn.sm{padding:5px 9px;font-size:.74rem}
   .adm-top{padding:8px 10px;gap:8px}
+  .mk-top{display:none}
   .adm-subtabs{padding:6px 10px}
   .adm-subtabs button{padding:6px 10px;font-size:.8rem}
   .imp-row{grid-template-columns:64px minmax(0,1fr);gap:8px;padding:8px}

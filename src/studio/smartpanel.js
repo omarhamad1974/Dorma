@@ -5,7 +5,7 @@
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB, Admin } from './admin';
-import { categoryEditor } from './catpanel';
+import { categoryEditor, createFromServices, hasServices } from './catpanel';
 import { catUse, catFamily, groupByDivision, shownCategories, catDepth } from './libcats';
 import { TREE_PLAN, hasServiceTree, previewTree, applyTree } from './servicetree';
 import { serviceLookSettings } from './servicelook';
@@ -26,6 +26,7 @@ export function panelCategories(body) {
   const redraw = () => openPanel('categories');
   const grouped = D.categories.some((c) => c && c.parent);
   const tools = h('div', { class: 'row-tools' });
+  if (hasServices(D)) tools.append(h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'Create from services', title: 'Pick any part of the tree, then make a page, a pop-up, a carousel, tabs or a section', onclick: () => createFromServices() }));
   if (lastGroup) tools.append(h('button', { class: 'btn sm', type: 'button', text: 'Undo the grouping', onclick: () => { lastGroup.undo(); lastGroup = null; touch(); redraw(); toast('Back as it was.'); } }));
   else if (!grouped) tools.append(h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'Group under Agency and Printing & Production',
     title: 'Adds the two divisions as main categories and puts Brand, Photo & Video, Digital and Events under Agency, and Print, Signage, Gifts and Exhibitions under Printing & Production. You can change any of them after.',

@@ -65,7 +65,7 @@ import { panelDeliver } from './deliverpanel';
 import { panelSites, siteSwitcher, startWizard } from './sitespanel';
 import { publishWarning } from './sitekits';
 import { panelStock } from './stock';
-import { categoryEditor } from './catpanel';
+import { categoryEditor, createFromServices, hasServices } from './catpanel';
 import { panelCategories, smartBox, slotAuto } from './smartpanel';
 import { typeChips, typeGroup, inTypeGroup, badgeFor, fmtDuration, needsDuration } from './libkinds.js';
 // Pages and content → Categories, auto pictures (smartfill.js)
@@ -251,6 +251,7 @@ function updateTop(){
     h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"?"err":Store.mode==="local"?"local":""),role:"status"},h("i"),label),
     diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"See what changed since the last Publish",text:"Draft differs from live · What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
     canMake()?newMenu():null,
+    canMake()&&hasServices(Store.draft)?h("button",{class:"btn mk-top",type:"button",html:IC.plus+"<span>Create from services</span>",title:"Pick any company, service group or service from your services tree, then make a page, a pop-up, a carousel, tabs or a section from it",onclick:()=>createFromServices()}):null,
     h("button",{class:"btn view-site",type:"button",title:"Back to the live site, on the page you came from",html:IC.site+"View site",onclick:viewSite}),
     h("button",{class:"btn"+(Admin.panel==="outline"?" on":""),type:"button",html:IC.outline+"Site map",title:"See the whole site as pages and sections",onclick:()=>openPanel("outline")}),
     h("button",{class:"btn lp-toggle"+(LP&&LP.isOpen()?" on":""),type:"button","aria-pressed":LP&&LP.isOpen()?"true":"false",title:"A small window with the draft site that updates as you edit",html:IC.pv+"Live preview",onclick:()=>{ if (LP) LP.toggle(); }}),
@@ -1934,6 +1935,8 @@ function panelAdCarousels(body){
 function panelPages(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview draft shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
+  if (hasServices(D)) body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>Create from services</span>",onclick:()=>createFromServices()}),
+    h("span",{class:"hint",text:"Pick any part of your services tree and make a page, a pop-up, a carousel, tabs or a section from it. It keeps following the tree."})));
   masterDetail(body,{items:()=>D.pages,selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":"")+(lookStatus(D,{kind:"page",page:p}).custom?" · custom look":""); },addLabel:"New page",
     onAdd:()=>makePage(D,"blank"),
     detail:(p,redrawList)=>{
@@ -2644,14 +2647,17 @@ function makePage(D,kind="blank"){
 }
 const TEMPLATES_NEW=()=>TEMPLATES.map(t=>h("option",{value:"block:"+t.id,text:t.label}));
 /** The "New" menu in the studio's top bar. */
+const D0=()=>Store.draft;
 function newMenu(){
   const s=h("select",{class:"new-menu","aria-label":"Make something new"},h("option",{value:"",text:"＋ New…"}),
+    hasServices(D0())?h("optgroup",{label:"From your services"},h("option",{value:"svc:pick",text:"Create from services (page, pop-up, carousel, tabs, section)…"})):null,
     h("optgroup",{label:"Page"},...PAGE_TEMPLATES.map(([v,l])=>h("option",{value:"page:"+v,text:l}))),
     h("optgroup",{label:"Block (reusable part of a page)"},...TEMPLATES_NEW()),
     h("optgroup",{label:"Modal"},h("option",{value:"modal:ready",text:"Ready-made modal (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Modal built from blocks…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
     h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"}),
       h("option",{value:"flow:orbit",text:"Flow in a circle"}),h("option",{value:"flow:timeline",text:"Flow as a vertical timeline"}),h("option",{value:"flow:path",text:"Flow as a step path"})));
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
+    if (k==="svc"){ createFromServices(); return; }
     if (k==="page"){ const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top."); }
     else if (k==="block"){ const b=addBlock(D,{template:v}); if (!b) return; Admin.sel.blockLib=b.id; touch(); openPanel("blockLib"); toast("New block made. Change its words and pictures, then place it on any page."); }
     else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made. Attach it to any button: action Open modal."); }; if (v==="gallery") modalFromGallery(D,go); else if (v==="ready") modalFromGallery(D,go,"modal"); else go(makeModal(D,+v)); }

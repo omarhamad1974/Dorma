@@ -16,7 +16,7 @@
 .svc-sw.sm{width:22px;height:22px;border-radius:6px;vertical-align:middle;margin-inline-end:6px}
 .svc-sw.sm svg{width:15px;height:15px}
 .cat-ed-svc{display:inline-flex;align-items:center;gap:6px;font-weight:500}
-.mk-dlg{display:grid;gap:10px;width:min(420px,78vw);max-width:100%}
+.mk-dlg{display:grid;gap:10px;width:100%;max-width:100%}
 .mk-f select{width:100%;box-sizing:border-box}
 .mk-f{display:grid;gap:4px}
 .mk-f[hidden]{display:none}
@@ -27,3 +27,30 @@
 .old-svc-b{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .old-svc-b select{max-width:260px}
 .old-banner{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px;margin-bottom:10px;border:1px dashed rgba(240,180,40,.7);border-radius:10px;background:rgba(240,180,40,.08)}
+/* Create from services: the tree to pick from */
+.mk-find{width:100%;box-sizing:border-box}
+.mk-tree{display:grid;gap:2px;max-height:min(260px,38vh);overflow:auto;border:1px solid var(--faint);border-radius:10px;padding:4px}
+.mk-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;min-height:36px}
+.mk-row[hidden]{display:none}
+.mk-row:hover{background:rgba(90,160,255,.12)}
+.mk-row:has(input:checked){background:rgba(90,160,255,.12);outline:1px solid var(--accent)}
+.mk-row.lvl1{padding-inline-start:26px}
+.mk-row.lvl2{padding-inline-start:46px}
+.mk-row.lvl0 .mk-name b{font-size:1rem}
+.mk-row.lvl2 .mk-name b{font-weight:500}
+.mk-row.off{opacity:.55}
+.mk-row input{margin:0;flex:none}
+.mk-name{display:flex;flex-direction:column;min-width:0;flex:1}
+.mk-name b,.mk-name small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-name small{font-family:var(--ar-font,inherit);opacity:.75}
+.mk-sub{flex:none;font-size:.75rem;opacity:.65}
+.mk-ic{width:18px;height:18px;flex:none;display:inline-flex}
+.mk-ic svg{width:100%;height:100%}
+.mk-dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--faint)}
+.mk-picked{margin:0;font-size:.85rem;font-weight:600}
+@media (max-width:520px){.mk-sub{display:none}.mk-dlg{width:100%}}
+.mk-name small{align-self:flex-start}
+.mk-dlg .toggle.mk-f{display:flex;align-items:center;gap:10px}
+.mk-dlg .toggle.mk-f[hidden]{display:none}
+.mk-tree{overflow-x:hidden}
+.mk-row{box-sizing:border-box;max-width:100%;min-width:0}
