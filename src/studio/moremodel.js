@@ -4,7 +4,7 @@ const visible = (list) => (Array.isArray(list) ? list : []).filter((x) => x && t
 
 /** The strip's entries: the ones typed in, or the Library pictures smartfill picked (source "library"). */
 export function stripItems(sec) {
-  if (sec && (sec.source === 'library' || (Array.isArray(sec.smartIds) && sec.smartIds.length && !visible(sec.items).some((it) => it.media || P(it.text).trim() || it.icon)))) return (Array.isArray(sec.smartIds) ? sec.smartIds : []).map((id) => ({ media: id, text: '', icon: '', action: { type: 'none', target: '' } }));
+  if (sec && sec.source === 'library') return (Array.isArray(sec.smartIds) ? sec.smartIds : []).map((id) => ({ media: id, text: '', icon: '', action: { type: 'none', target: '' } }));
   return visible(sec && sec.items).filter((it) => it.media || P(it.text).trim() || it.icon);
 }
 

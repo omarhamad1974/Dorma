@@ -91,6 +91,24 @@ export function makePicker(cfg, { used } = {}) {
   return { take, taken, used: usedSet };
 }
 
+/* ---------- logo walls and moving strips ---------- */
+export const LOGO_TYPES = ['logoWall', 'marquee'];
+const hasOwnItems = (sec) => (Array.isArray(sec.items) ? sec.items : []).some((it) => isObj(it) && !it.hidden && (it.media || P(it.text).trim() || P(it.name).trim() || it.icon));
+/**
+ * The categories a Logo wall or Moving strip fills itself from, or null when it shows the items added by hand.
+ * - "What moves / Logos: from Library categories": the ticked categories, else the section's (or page's) category.
+ * - "Items I add" but none added yet, and the section has its OWN category (e.g. a saved block given a category):
+ *   it fills from that category too, so giving an empty logo strip a category is enough.
+ */
+export function logoFill(sec, pageCat = '') {
+  if (!isObj(sec) || !LOGO_TYPES.includes(sec.type)) return null;
+  const ticked = (Array.isArray(sec.categories) ? sec.categories : []).filter(Boolean);
+  if (sec.source === 'library') { const cats = ticked.length ? ticked : [sectionCategory(null, sec, pageCat)].filter(Boolean); return cats.length ? cats : []; }
+  if (hasOwnItems(sec)) return null;
+  const cats = ticked.length ? ticked : [typeof sec.category === 'string' ? sec.category : ''].filter(Boolean);
+  return cats.length ? cats : null;
+}
+
 /* ---------- filling ---------- */
 const ruleFrom = (a, cat, seed) => ({ cats: [a.category || cat].filter(Boolean), kinds: a.kinds || 'image', order: a.order || 'newest', unusedFirst: a.unusedFirst !== false, seed });
 /** Empty picture slots inside an object, following its section fields: [obj, key] pairs, hidden items and hidden pictures left out.
@@ -122,14 +140,12 @@ function fillSection(cfg, sec, cat, pick) {
     if (sec.unusedFirst && lim > 0) sec.smartIds = pick.take(rule, Math.min(lim, rulePool(cfg, rule).length));
     else { const all = rulePool(cfg, rule); sec.smartIds = (lim > 0 ? all.slice(0, lim) : all).map((m) => m.id); }
   }
-  // Moving strip that fills itself (logos or pictures from Library categories)
-  /* a logo wall or moving strip with no logos of its own but a category of its own (e.g. a saved block given "Client
-     logos") fills from that category too */
-  const noItems = !(sec.items || []).some((x) => isObj(x) && !x.hidden && (x.media || x.text || x.name || x.icon));
-  if ((sec.type === 'marquee' || sec.type === 'logoWall') && (sec.source === 'library' || (noItems && typeof sec.category === 'string' && sec.category))) {
-    const cats = Array.isArray(sec.categories) && sec.categories.length ? sec.categories : [own].filter(Boolean);
-    const lim = +sec.limit || 0, all = cats.length ? rulePool(cfg, { cats, kinds: 'image', order: sec.order || 'newest', seed }) : [];
+  // Logo wall and Moving strip that fill themselves (logos or pictures from Library categories)
+  const lf = logoFill(sec, cat);
+  if (lf) {
+    const lim = +sec.limit || 0, all = !lf.length ? [] : rulePool(cfg, { cats: lf, kinds: 'image', order: sec.order || (sec.type === 'logoWall' ? 'az' : 'newest'), seed });
     sec.smartIds = (lim > 0 ? all.slice(0, lim) : all).map((m) => m.id);
+    sec.source = 'library'; // (on the copy) so the renderer draws the filled list
   }
   const a = isObj(sec.autoPics) && sec.autoPics.on ? sec.autoPics : null;
   if (a && sec.type === 'heroCarousel') {
@@ -183,7 +199,7 @@ export function previewSection(cfg, id) {
       else if (b[k] && typeof b[k] === 'object') walk(a[k], b[k], P(a.title) || where); });
   };
   walk(before.sec, after.sec, '');
-  if (Array.isArray(after.sec.smartIds)) after.sec.smartIds.forEach((x) => out.push({ where: 'Photo grid', id: x }));
+  if (Array.isArray(after.sec.smartIds)) after.sec.smartIds.forEach((x) => out.push({ where: after.sec.type === 'gallery' ? 'Photo grid' : 'Logo', id: x }));
   return out;
 }
 /** The pictures a modal's own rule picks now. */
@@ -213,6 +229,12 @@ export function freezeSection(cfg, id) {
   copy(here.sec, there.sec);
   if (here.sec.type === 'gallery' && here.sec.source === 'library' && Array.isArray(there.sec.smartIds)) {
     here.sec.photos = there.sec.smartIds.map((x) => ({ media: x, caption: '', tag: '' })); here.sec.source = 'pick'; n += there.sec.smartIds.length;
+  }
+  if (LOGO_TYPES.includes(here.sec.type) && there.sec.source === 'library' && Array.isArray(there.sec.smartIds)) {
+    const byId = new Map((cfg.media || []).filter(Boolean).map((m) => [m.id, m]));
+    here.sec.items = there.sec.smartIds.map((x) => { const m = byId.get(x), nm = (m && (P(m.alt) || P(m.label))) || '';
+      return here.sec.type === 'logoWall' ? { media: x, name: nm, action: { type: 'none', target: '' } } : { media: x, text: nm, icon: '', action: { type: 'none', target: '' } }; });
+    here.sec.source = 'pick'; here.sec.categories = []; n += there.sec.smartIds.length;
   }
   if (isObj(here.sec.autoPics)) here.sec.autoPics.on = false;
   return n;

@@ -13,7 +13,7 @@ import { oldServiceLists, switchToTree, removeOld } from './oldservices';
 import { askConfirm } from './confirmdlg';
 import { uid } from './core';
 import { SECTION_TYPES, mediaUsage } from './data';
-import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, findSection, ownerCategory, pageCategory, previewSection, previewModal, freezeSection, freezeModal } from './smartfill';
+import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, findSection, ownerCategory, pageCategory, previewSection, previewModal, freezeSection, freezeModal, LOGO_TYPES, logoFill } from './smartfill';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const catName = (D, id) => (id ? plain(categoryLabel(D, id)) || id : '');
@@ -157,6 +157,7 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
         categorySelect(obj.category || '', (v) => { if (v) obj.category = v; else delete obj.category; touch(); draw(); }, { allLabel: fol ? 'Follow the page (' + fol + ')' : 'No category' }),
         h('span', { class: 'hint', text: kind === 'modal' ? 'Sections in this modal follow it unless they have their own.' : 'Pictures set to Auto here pick from it. Empty follows the page.' })));
     }
+    if (kind === 'section' && LOGO_TYPES.includes(obj.type)) body.append(h('p', { class: 'hint', text: logoFill(obj, '') ? 'This ' + (obj.type === 'logoWall' ? 'logo wall' : 'strip') + ' fills itself: every picture in the category shows, and logos you add to that Library category appear by themselves. Add logos by hand below to stop it.' : 'Tip: leave the logo list empty and pick a category here (or set "Logos" to fill itself) and every logo in that Library category shows by itself.' }));
     obj.autoPics = isObj(obj.autoPics) ? { ...AUTO_BLANK(), ...obj.autoPics } : AUTO_BLANK();
     const a = obj.autoPics, what = kind === 'carousel' ? 'slides without a picture' : kind === 'modal' ? 'empty pictures of this modal' : 'empty pictures in this section';
     const schema = [['on', 'toggle', 'Fill the ' + what + ' from the category, by themselves', { hint: 'New pictures you add to the category show up after the next Publish. Pictures you picked by hand stay.' }]];
@@ -166,7 +167,7 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
       if (kind === 'carousel') schema.push(['every', 'toggle', 'Every slide, not only the ones without a picture']);
     }
     body.append(fieldsFor(a, schema, () => draw()));
-    if (a.on || hasSlotRules(obj) || (obj.type === 'gallery' && obj.source === 'library')) body.append(previewStrip(obj, kind, draw));
+    if (a.on || hasSlotRules(obj) || (obj.type === 'gallery' && obj.source === 'library') || (kind === 'section' && logoFill(obj, ''))) body.append(previewStrip(obj, kind, draw));
   };
   draw();
   return box;

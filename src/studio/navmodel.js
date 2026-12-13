@@ -122,7 +122,7 @@ function changeList(draft, live) {
 /* ---------- one search for the whole studio ---------- */
 /* Words people use for things that live in a settings tab. */
 const PANEL_WORDS = {
-  theme: "colour color colours colors palette dark light mode accent background text colours", logo: "logo brand mark svg",
+  theme: "colour color colours colors palette palettes pop hover colour blind colourblind 60 30 10 tint shade dark light mode accent background text colours", logo: "logo brand mark svg",
   site: "site title brand header footer languages arabic english home page breadcrumbs numbering", motion: "animation motion speed slide duration transition entrance timing smooth scrolling lenis paragraphs line by line split text",
   style: "global style styles saved styles look preview site style custom look reset to site style make site default custom places", text: "text fonts font type typography title titles heading headings sizes size arabic titles list items",
   iconLook: "icons icon colour color colours icon size service icons title icons أيقونات", buttons: "buttons button glow flow buttons flow colours",
