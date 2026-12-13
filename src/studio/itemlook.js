@@ -6,7 +6,7 @@
    Pure functions only (no page or library code), so they can be tested on their own. */
 
 /** The global defaults, kept in cfg.motion.deco next to the other icon settings. "" = not set. */
-const ITEM_LOOK_DEFAULTS={ itemTitleSize:"", itemTextSize:"", itemTitleColor:"", itemIconColor:"", itemIconPos:"", itemIconSize:.9, itemIconPhone:"", itemImagePos:"title", itemImageSize:120, itemImagePhone:"", itemImageShade:.55 };
+const ITEM_LOOK_DEFAULTS={ itemTitleSize:"", groupTitleSize:"", itemTextSize:"", itemTitleColor:"", itemIconColor:"", itemIconPos:"", itemIconSize:.9, itemIconPhone:"", itemImagePos:"title", itemImageSize:120, itemImagePhone:"", itemImageShade:.55 };
 const ICON_MIN=.2, ICON_MAX=8, IMG_MIN=40, IMG_MAX=1200;
 const IMG_POS=["title","after","before","below","bg"];
 
@@ -30,7 +30,7 @@ function itemTextLook(G,sec){
   const pos=first(sec.itemIconPos,G.itemIconPos);
   return { title:num(first(sec.itemTitleSize,G.itemTitleSize),.5,4), text:num(first(sec.itemTextSize,G.itemTextSize),.4,3),
     titleColor:hex(first(sec.itemTitleColor,G.itemTitleColor)), iconColor:hex(first(sec.itemIconColor,G.itemIconColor)),
-    iconPos:ICON_POS_ITEM.includes(pos)?pos:"" };
+    iconPos:ICON_POS_ITEM.includes(pos)?pos:"", group:num(first(sec.groupTitleSize,G.groupTitleSize),.5,4) };
 }
 /** Icon size on phones for a section title or carousel slide (null = same). */
 function titleIconPhone(o,base){ return num(first(o&&o.headIconPhone,base&&base.headIconPhone),ICON_MIN,ICON_MAX); }

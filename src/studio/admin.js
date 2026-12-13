@@ -1172,6 +1172,7 @@ function panelText(body){
       ovHint("textLook",{what:"their own text sizes or colours"})),
     card("Items in lists",h("p",{class:"adm-intro",style:"margin:0",text:"Service lists, linked items, cards, rows and accordions: the size and colour of each item's title and description."}),
       fieldsFor(G,[["itemTitleSize","number","Item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],
+        ["groupTitleSize","number","Services sections: group title size (the group name above its services; 1 = usual, never smaller than the service names)",{optional:true,min:.5,step:.05,placeholder:"1",aka:["service group title","parent service size","category title size"]}],
         ["itemTextSize","number","Item description size (1 = usual; empty = usual)",{optional:true,min:.4,step:.05,placeholder:"1"}],
         ["itemTitleColor","color","Item title colour",{optional:true,placeholder:"Site default",globalLabel:"Site default"}]],()=>touch({theme:true})),
       ovHint("decoLook",{what:"their own heading, icon or list look"})));
