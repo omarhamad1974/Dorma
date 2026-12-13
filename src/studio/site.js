@@ -172,7 +172,7 @@ const MOON='<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0
 /** Light or dark tone for the header and its logo: dark mode, or a header over a hero, keeps the dark look. */
 function toneHeader(cfg,head){
   /* in light mode the header over a hero stays dark unless Design → Colours → Light mode → "Header over a hero" is Light */
-  const light=siteMode(cfg)==="light", heroLight=((cfg.theme||{}).light||{}).heroHeader==="light", overDark=head._overHero&&!(light&&heroLight), dark=!light||overDark;
+  const light=siteMode(cfg)==="light", heroLight=((cfg.theme||{}).light||{}).heroHeader!=="dark", overDark=head._overHero&&!(light&&heroLight), dark=!light||overDark;
   head.classList.toggle("tone-dark",light&&dark); head.classList.toggle("tone-light",!dark);
   /* Design → Logo: each place has its own version for dark pages, light pages and (header) over a hero */
   const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
