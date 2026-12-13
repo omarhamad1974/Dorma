@@ -1,0 +1,36 @@
+/* Writing help → Service references (svcrefsui.js) */
+.sr-pick select{width:100%}
+.sr-ed{display:flex;flex-direction:column;gap:10px;padding:8px 0}
+.sr-ed textarea,.sr-ed input[type=url],.sr-ed input[type=text]{width:100%}
+.sr-links{display:flex;flex-direction:column;gap:6px}
+.sr-lbl{font-size:.85rem;opacity:.8}
+.sr-link{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto auto;gap:6px;align-items:center}
+@media (max-width:640px){.sr-link{grid-template-columns:1fr 1fr}}
+.sr-preview:empty{display:none}
+.sr-preview{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.sr-match{display:flex;flex-direction:column;gap:4px;max-height:420px;overflow:auto}
+.sr-mrow{display:grid;grid-template-columns:3em minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.sr-mrow.none .sr-nm{opacity:.7}
+.sr-mrow select{width:100%}
+@media (max-width:640px){.sr-mrow{grid-template-columns:2.5em 1fr}.sr-mrow select{grid-column:1/-1}}
+.sr-num{font-variant-numeric:tabular-nums;opacity:.7}
+.sr-names ul{margin:4px 0 0;padding-inline-start:18px;font-size:.86rem}
+.sr-undo{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,currentColor 7%,transparent);margin-bottom:10px}
+.sr-svc{border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent);padding:6px 0}
+.sr-svc summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer}
+.sr-svc summary small{opacity:.65}
+.sr-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px 18px}
+.sr-words{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.88rem}
+.sr-words input{width:4.5em}
+.sr-bar{height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}
+.sr-bar span{display:block;height:100%;width:0;background:var(--adm-accent,#2b6cff);transition:width .3s}
+.sr-review{display:flex;flex-direction:column;gap:10px}
+.sr-rh{margin:12px 0 0;font-size:1rem}
+.sr-rrow{display:flex;flex-direction:column;gap:6px}
+.sr-cols{display:grid;gap:8px}
+.sr-cols.two{grid-template-columns:1fr 1fr}
+@media (max-width:640px){.sr-cols.two{grid-template-columns:1fr}}
+.sr-col{display:flex;flex-direction:column;gap:3px}
+.sr-col textarea{width:100%}
+.sr-run{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.sr-nm [dir=rtl]{margin-inline-start:.6em;opacity:.85}

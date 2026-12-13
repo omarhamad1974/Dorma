@@ -33,6 +33,8 @@ export interface WriteRequest {
   refs?: RefPage[];
   /** Content → AI glossary: the rules block, built by the edge function (glossary.ts glossaryPrompt) */
   glossary?: string;
+  /** Writing help → Service references: the brief, notes and house rules of the service this text is about (built in the studio, svcrefs.js) */
+  svcRef?: string;
 }
 
 export interface RefPage { url: string; title: string; text: string }
@@ -156,7 +158,7 @@ export const MODELS: Record<string, string[]> = {
   lite: ['gemini-2.5-flash-lite', 'gemini-flash-lite-latest'],
 };
 
-export const LIMITS = { text: 4000, brief: 1500, context: 4000, brand: 4000, short: 600 };
+export const LIMITS = { text: 4000, brief: 1500, context: 4000, brand: 4000, short: 600, svcRef: 4000 };
 export const cut = (s: unknown, n: number): string => (typeof s === 'string' ? s.slice(0, n) : '');
 
 /** Checks and trims what the studio sent. Returns an error message, or the cleaned request. */
@@ -185,6 +187,7 @@ export function cleanRequest(body: unknown): WriteRequest | string {
     image: null,
     tune: cleanTune(b.tune),
     refUrls: cleanUrls(b.refs),
+    svcRef: cut(b.svcRef, LIMITS.svcRef),
   };
   const img = b.image as Record<string, unknown> | null | undefined;
   if (img && typeof img.data === 'string' && /^image\/(jpeg|png|webp)$/.test(String(img.mime))) {
@@ -221,6 +224,7 @@ export function systemPrompt(r: WriteRequest): string {
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
   if (r.glossary) rules.push(r.glossary);
+  if (r.svcRef) rules.push('', svcRefRule(), r.svcRef, '');
   rules.push('FORMAT. ' + formatRule(r.field.kind));
   rules.push('Answer with JSON only: ' + r.langs.map((l) => `"${l}" (${LANG_NAME[l]})`).join(' and ') + '. Each value is the finished text for the box, with nothing before or after it.');
   if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
@@ -228,6 +232,14 @@ export function systemPrompt(r: WriteRequest): string {
 }
 
 /** The strict FACTS rule: only what the editor gave (sources named in plain words). */
+/** How to use the service reference the editor keeps for each service (Writing help → Service references). */
+export function svcRefRule(): string {
+  return 'SERVICE REFERENCE (the editor\'s own notes for the service this text is about; follow its brief and house rules). ' +
+    'Use the reference pages and links for terms, typical applications and what buyers consider, and write original copy in your own words. ' +
+    'Never present a supplier\'s or another company\'s equipment, prices, certifications, turnaround times, guarantees, clients or results as Dorma\'s. ' +
+    'Editorial notes and the links themselves are for you only: never put them in the text. Where a production option is not confirmed, leave it out or use the placeholder.';
+}
+
 export function factsRule(sources: string): string {
   return `FACTS. Use only facts found in ${sources}. ` +
     'Never invent clients, brand names, project names, results, statistics, numbers, years, awards, testimonials, quotes, prices, locations, team members or contact details. ' +
@@ -264,13 +276,19 @@ export function userPrompt(r: WriteRequest): string {
   const now = (['en', 'ar'] as Lang[]).filter((l) => r.text[l]);
   if (now.length) { out.push('', 'TEXT IN THE BOX NOW:'); now.forEach((l) => out.push(`[${LANG_NAME[l]}]`, r.text[l] as string)); }
   if (r.brief) out.push('', 'BRIEF FROM THE EDITOR:', r.brief);
-  if (r.refs?.length) {
-    out.push('', 'REFERENCE PAGES the editor chose, to keep the text focused and accurate. Use them for general and industry facts and terms. ' +
-      'Write in your own words; never copy sentences. Unless a page is Dorma\'s own website, its clients, projects, numbers and claims are NOT Dorma\'s: never present them as Dorma\'s.');
-    r.refs.forEach((p, i) => out.push(`[Reference ${i + 1}] ${p.title ? p.title + ' — ' : ''}${p.url}`, p.text));
-  }
+  if (r.refs?.length) out.push('');
+  refLines(out, r.refs);
   out.push('', 'TASK: ' + task(r));
   return out.join('\n');
+}
+
+/** The reference pages read for this request, with the rule on how to use them. */
+export function refLines(out: string[], refs?: RefPage[]): void {
+  if (!refs?.length) return;
+  out.push('REFERENCE PAGES the editor chose, to keep the text focused and accurate. Use them for general and industry facts and terms. ' +
+    'Write in your own words; never copy sentences. Unless a page is Dorma\'s own website, its clients, projects, numbers and claims are NOT Dorma\'s: never present them as Dorma\'s.');
+  refs.forEach((p, i) => out.push(`[Reference ${i + 1}] ${p.title ? p.title + ' — ' : ''}${p.url}`, p.text));
+  out.push('');
 }
 
 /** Shorten and Make it longer set the length themselves, so the Length style choice is left out for them. */
@@ -457,6 +475,7 @@ export interface FillItem { id: string; kind: Kind; label: string; where: string
 export interface FillRequest {
   action: 'writeBatch'; items: FillItem[]; context: string; brief: string; tune: Tune; general: boolean;
   brand: string; arabic: string; avoid: string; glossary?: string;
+  svcRef?: string; refUrls?: string[]; refs?: RefPage[];
 }
 export const FILL_LIMITS = { items: 20, chars: 12000, context: 5000, near: 600 };
 
@@ -480,7 +499,8 @@ export function cleanFill(body: unknown): FillRequest | string {
   const context = cut(b.context, FILL_LIMITS.context);
   if (total + context.length > FILL_LIMITS.chars) return 'That batch is too long. Send fewer boxes at a time.';
   return { action: 'writeBatch', items, context, brief: cut(b.brief, LIMITS.brief).trim(), tune: cleanTune(b.tune), general: b.general === true,
-    brand: cut(b.brand, LIMITS.brand), arabic: cut(b.arabic, LIMITS.short), avoid: cut(b.avoid, LIMITS.short) };
+    brand: cut(b.brand, LIMITS.brand), arabic: cut(b.arabic, LIMITS.short), avoid: cut(b.avoid, LIMITS.short),
+    svcRef: cut(b.svcRef, LIMITS.svcRef), refUrls: cleanUrls(b.refs) };
 }
 
 const FILL_KIND_RULE: Record<Kind, string> = {
@@ -507,6 +527,7 @@ export function fillSystem(r: FillRequest): string {
   if (style.length) rules.push('STYLE (the editor\'s choices; they override the general voice above, and length choices apply to paragraphs, not titles or labels):\n- ' + style.join('\n- '));
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.glossary) rules.push(r.glossary);
+  if (r.svcRef) rules.push('', svcRefRule(), r.svcRef);
   if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
   rules.push('', 'Answer with JSON only: {"items":[{"id":"…","en":"…"}]}, one entry for every box, with the same ids, in English only.');
   return rules.join('\n');
@@ -516,6 +537,7 @@ export function fillUser(r: FillRequest): string {
   const out: string[] = [];
   if (r.brief) out.push('BRIEF FROM THE EDITOR:', r.brief, '');
   if (r.context) out.push('WORDS ALREADY ON THE PAGE (for facts and tone):', r.context, '');
+  refLines(out, r.refs);
   out.push(`BOXES TO FILL (${r.items.length}):`);
   r.items.forEach((it) => {
     out.push('', `[id ${it.id}] ${it.where ? it.where + ' › ' : ''}${it.label} — ${FILL_KIND_RULE[it.kind]}`);

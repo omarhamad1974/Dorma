@@ -118,11 +118,13 @@ export function writeBatches(rows, { items = 12, chars = 5000 } = {}){
 }
 
 /** The request body for one writing batch (ai-write, action writeBatch). */
-export function writeRequest(batch, { context = "", brief = "", tune = {}, general = false, ai = {}, glossary = null } = {}){
+export function writeRequest(batch, { context = "", brief = "", tune = {}, general = false, ai = {}, glossary = null, svc = null } = {}){
   const items = batch.map(r => ({ id: r.id, kind: r.box.kind, label: r.box.label, where: r.box.where, near: str(r.near), ar: r.step === "fromAr" ? str(r.box.ar).slice(0, 4000) : "" }));
   return { action: "writeBatch", items, context: str(context).slice(0, 5000), brief: str(brief).slice(0, 1500), tune: tune || {}, general: !!general,
     brand: ai.brand || "", arabic: ai.arabic || "", avoid: ai.avoid || "", model: ai.model === "lite" ? "lite" : "flash", order: aiOrder(ai),
-    glossary: glossaryForRequest(glossary, [context, ...items.map(i => i.near + "\n" + i.ar)].join("\n")) };
+    glossary: glossaryForRequest(glossary, [context, ...items.map(i => i.near + "\n" + i.ar)].join("\n")),
+    /* Writing help → Service references: the reference of the service this place is about, and its links (3 pages at most) */
+    ...(svc && svc.text ? { svcRef: svc.text, refs: (svc.urls || []).slice(0, 3) } : {}) };
 }
 
 /** Puts one batch's English into the rows' scratch copies. Rows without an answer get a reason. */

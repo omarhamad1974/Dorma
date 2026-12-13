@@ -14,6 +14,9 @@
 import { childCategories, topCategories, catFamily, catDepth, shownCategories, isServiceCat } from './libcats';
 import { bannerBlank } from './banner';
 import { pickLine } from './sentencebank';
+/* a service's longer description (c.desc, Writing help → Service references) and short name (c.short) */
+const has = (v) => (typeof v === 'string' ? !!v.trim() : !!(v && typeof v === 'object' && ((v.en || '').trim() || (v.ar || '').trim())));
+const longOf = (c) => (has(c.desc) ? c.desc : c.text || '');
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const T2 = (en, ar) => ({ en, ar });
@@ -79,9 +82,9 @@ export function treeGroups(cfg, sec, ownerCat = '') {
   const hasPage = (c) => !!(c.page && (cfg.pages || []).some((p) => p && p.id === c.page));
   let shallow = false; // the levels below the cards are not shown: "Opens right here" lists them in its panel
   const item = (c, sub = false) => {
-    const it = { title: c.label || c.id, text: c.text || '', action: action(c), icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), sub, _cat: c.id };
+    const it = { title: (sec.shortNames && has(c.short) ? c.short : c.label) || c.id, text: c.text || '', action: action(c), icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), sub, _cat: c.id };
     const lk = sec.ownLooks === false ? null : cardLook(cfg, c); if (lk) it.look = lk;
-    if (here) { it.pics = picsOf(cfg, c, nPics); it.line = c.text || pickLine(cfg, c.id, 0, sec.id || '') || ''; if (hasPage(c)) { it.page = c.page; it.pageLabel = T2('See the service', 'عرض الخدمة'); }
+    if (here) { it.pics = picsOf(cfg, c, nPics); it.line = (has(c.desc) ? c.desc : c.text) || pickLine(cfg, c.id, 0, sec.id || '') || ''; if (hasPage(c)) { it.page = c.page; it.pageLabel = T2('See the service', 'عرض الخدمة'); }
       if (shallow) it.kids = kids(c.id).map((k) => ({ title: k.label || k.id, icon: k.icon || '', iconColor: k.color || '', action: deep(k, 'page'), _cat: k.id })); }
     return it;
   };
@@ -114,7 +117,7 @@ export function treeGroups(cfg, sec, ownerCat = '') {
 export function servicePopup(cfg, c) {
   const parent = (cfg.categories || []).find((x) => x && x.id === c.parent);
   const sub = hasKids(cfg, c) ? [{ id: '_svct-' + c.id, type: 'services', source: 'tree', category: c.id, levels: 1, noHead: true, linkTo: 'page', layout: 'cards', eyebrow: '', title: '', text: '', showText: true, showIcons: true, showPics: true, groups: [] }] : [];
-  const pop = { id: popupId(c), name: c.label || c.id, type: 5, kicker: (parent && parent.label) || '', title: c.label || c.id, text: c.text || '', category: c.id, auto: true,
+  const pop = { id: popupId(c), name: c.label || c.id, type: 5, kicker: (parent && parent.label) || '', title: c.label || c.id, text: longOf(c), category: c.id, auto: true,
     more: c.page ? { label: T2('See the service', 'عرض الخدمة'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } },
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
   if (!hasPictures(cfg, c)) pop.sections = [];
@@ -211,6 +214,7 @@ export function pageFromCategory(cfg, c, uid, opts = {}) {
   const sections = [
     { ...bannerBlank(), id: uid('s'), type: 'pageBanner', title: clone(c.label), lede: clone(c.text || ''), media: c.cover || '', mediaAuto: c.cover ? undefined : { smart: true, category: '' } },
   ];
+  if (has(c.desc)) sections.push({ id: uid('s'), type: 'about', num: '', eyebrow: T2('About this service', 'عن الخدمة'), text: clone(c.desc), media: '', link: { label: '', action: { type: 'none', target: '' } } });
   if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: opts.opens || 'page', levels: opts.levels || '', eyebrow: T2('Services', 'الخدمات'), title: T2('What we do', 'ماذا نقدّم'), text: '',
     layout: opts.layout || (catDepth(cfg, c.id) === 0 ? 'columns' : 'cards'), showText: true, showIcons: true, showPics: true, groups: [] });
   sections.push({ id: uid('s'), type: 'gallery', eyebrow: T2('Previous work', 'أعمال سابقة'), title: T2('Our work', 'من أعمالنا'), text: '', source: 'library', categories: [], onlyTag: '', limit: 12, photos: [],
@@ -234,7 +238,7 @@ export function modalFromCategory(cfg, c, uid, opts = {}) {
     layout: opts.layout || 'cards', showText: true, showIcons: true, showPics: true, groups: [] });
   sections.push({ id: uid('s'), type: 'gallery', eyebrow: '', title: T2('Our work', 'من أعمالنا'), text: '', source: 'library', categories: [], onlyTag: '', limit: 12, photos: [],
     filterBy: 'none', allLabel: T2('All', 'الكل'), layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, count: false });
-  const m = { id, name: labelEn(c.label) + ' (pop-up)', type: 5, kicker: clone(parent ? parent.label : ''), title: clone(c.label), text: clone(c.text || ''), media: [], caption: [], flowId: '', category: c.id,
+  const m = { id, name: labelEn(c.label) + ' (pop-up)', type: 5, kicker: clone(parent ? parent.label : ''), title: clone(c.label), text: clone(longOf(c)), media: [], caption: [], flowId: '', category: c.id,
     more: hasPage ? { label: T2('See the service', 'عرض الخدمة'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } }, sections };
   if (hasPage) m.servicePage = c.page;
   return m;

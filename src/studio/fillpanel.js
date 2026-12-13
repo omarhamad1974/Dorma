@@ -19,6 +19,7 @@ import { STATUS_TEXT } from './aitext';
 import { findBoxes, batches, batchRequest, applyBatch } from './translate';
 import { fillPlan, planCounts, planLine, STEP_WORDS, pageContext, writeBatches, writeRequest, applyEnglish, arabicBoxes, rowReady, resetRow, keepRows, requestsNeeded } from './fillmissing';
 import { GAP } from '../../supabase/functions/ai-write/prompt';
+import { svcFor } from './svcrefsui';
 import './fillpanel.css';
 
 const GAP_MS = 8000; // between requests: the AI service allows 8 a minute per editor
@@ -186,7 +187,7 @@ export function openFill(what, host, redraw){
     for (let i = 0; i < writes.length && !run.stop && !run.error; i++){
       line.textContent = "English: request " + (i + 1) + " of " + writes.length;
       bar.firstChild.style.width = Math.round(done / total * 100) + "%";
-      const r = await call(writeRequest(writes[i], { context, brief: opt.brief, tune: st.tune, general: opt.general, ai: D.ai, glossary: D.glossary }));
+      const r = await call(writeRequest(writes[i], { context, brief: opt.brief, tune: st.tune, general: opt.general, ai: D.ai, glossary: D.glossary, svc }));
       if (!r.ok) break;
       applyEnglish(writes[i], r.items || {});
       done++;
