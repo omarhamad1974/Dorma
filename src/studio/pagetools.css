@@ -172,3 +172,11 @@
 .adm .pe-ic-sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,transparent 0 3px,var(--line) 3px 4px)}
 .adm .pe-ic-pick summary{cursor:pointer;font-size:.85rem;font-weight:600}
 .adm .pe-ic-pick[open] summary{margin-bottom:8px}
+/* Pages → Select several pages (pagebulkpanel.js) */
+.adm .pb-list{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.adm .pb-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;border:1px solid var(--faint);cursor:pointer;min-height:44px}
+.adm .pb-row.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.adm .pb-row input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.adm .pb-row .grow{display:flex;flex-direction:column;min-width:0}
+.adm .pb-row small{opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .cdlg-x select{width:100%;margin-top:4px}
