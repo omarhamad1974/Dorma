@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalize } from '../src/studio/data';
-import { applySmart, rulePool, pageCategory, previewSection, freezeSection, hasSmart, SLOT_RULE } from '../src/studio/smartfill';
+import { applySmart, rulePool, pageCategory, previewSection, freezeSection, hasSmart, SLOT_RULE, logoFill } from '../src/studio/smartfill';
 import { catFamily, setCategoryParent, groupByDivision, removeCategory, topCategories, catUse } from '../src/studio/libcats';
 import { shopTypesToCategories, shopProducts, typesIn, typeName } from '../src/studio/shop';
 import { galleryPhotos } from '../src/studio/blocks';
@@ -123,5 +123,43 @@ describe('social topics and categories', () => {
     expect(nextRhythmDate(S, ['other', 'print'], new Date(2026, 11, 7))).toBe('2026-12-09');
     const s2 = suggestSource([{ ...src, summary: { en: 'x', ar: '' } }], [], ['print']);
     expect(s2 && s2.key).toBe(src.key);
+  });
+});
+
+describe('logo walls and moving strips fill from a category', () => {
+  const media = [
+    { id: 'l1', kind: 'image', category: 'logos', label: 'Beta', added: '2026-01-02' },
+    { id: 'l2', kind: 'image', category: 'logos', label: 'Alpha', added: '2026-01-03' },
+    { id: 'p1', kind: 'image', category: 'work', label: 'Photo', added: '2026-01-04' },
+  ];
+  const categories = [{ id: 'logos', name: 'Logos' }, { id: 'work', name: 'Work' }];
+  const site = (sec: any) => ({ media, categories, pages: [{ id: 'home', sections: [sec] }], modals: [], blocks: [] });
+  it('an empty logo wall given a category fills itself, A to Z', () => {
+    const out: any = applySmart(site({ id: 's1', type: 'logoWall', category: 'logos', items: [] }));
+    expect(out.pages[0].sections[0].source).toBe('library');
+    expect(out.pages[0].sections[0].smartIds).toEqual(['l2', 'l1']);
+  });
+  it('a logo wall with logos added by hand keeps them', () => {
+    const out: any = applySmart(site({ id: 's1', type: 'logoWall', category: 'logos', items: [{ media: 'p1', name: 'X' }] }));
+    expect(out.pages[0].sections[0].smartIds).toBeUndefined();
+  });
+  it('a moving strip set to fill itself uses the ticked category, and nothing without one', () => {
+    let out: any = applySmart(site({ id: 's1', type: 'marquee', source: 'library', categories: ['logos'], order: 'newest', items: [] }));
+    expect(out.pages[0].sections[0].smartIds).toEqual(['l2', 'l1']);
+    out = applySmart(site({ id: 's1', type: 'marquee', source: 'library', categories: [], items: [] }));
+    expect(out.pages[0].sections[0].smartIds).toEqual([]);
+  });
+  it('an empty strip does not borrow the page category unless set to fill itself', () => {
+    const cfg: any = site({ id: 's1', type: 'marquee', items: [] }); cfg.pages[0].category = 'work';
+    expect(logoFill(cfg.pages[0].sections[0], 'work')).toBeNull();
+  });
+  it('a saved block given a category fills where it is placed', () => {
+    const cfg: any = { media, categories, pages: [], modals: [], blocks: [{ id: 'b1', section: { id: 'bs', type: 'logoWall', style: 'marquee', category: 'logos', items: [] } }] };
+    expect((applySmart(cfg) as any).blocks[0].section.smartIds).toEqual(['l2', 'l1']);
+  });
+  it('freeze turns the filled logos into fixed ones', () => {
+    const cfg: any = site({ id: 's1', type: 'logoWall', category: 'logos', items: [] });
+    expect(freezeSection(cfg, 's1')).toBe(2);
+    expect(cfg.pages[0].sections[0].items.map((x: any) => [x.media, x.name])).toEqual([['l2', 'Alpha'], ['l1', 'Beta']]);
   });
 });
