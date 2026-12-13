@@ -132,7 +132,7 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **Changes:** in the same box says exactly what the setting affects: *the whole site* on Design, Design → Colours, Logo, Animation and Brand and languages; *only this page*; *only this section, on this page*; *only this slide*; *this flow, everywhere it is used*; *this modal, from every button or link that opens it*; *this saved block, and every linked copy*; and so on.
 - **At the top of a tab** you see the first words of the description; the rest is behind the i.
 - A long note in brackets after a setting's name (for example *Hide the breadcrumbs in this modal (Design → Brand and languages → Breadcrumbs sets them for all)*) moves behind an i too, so the name stays short.
-- **Text sizes show what is what:** group titles are the biggest, then item names (a section, a slide), then the small capitals of each setting, and the details are the smallest.
+- **Text sizes show what is what:** group titles are the biggest and bold, with a thin line under them while the group is open (a group inside a group is a step smaller), then item names (a section, a slide), then the small capitals of each setting, and the details are the smallest.
 - **Prefer to read everything at once?** Tap **Aa → Long descriptions → Shown in full**: every description is written out again under its setting (this browser only). **Behind ⓘ icons** brings the icons back.
 
 
