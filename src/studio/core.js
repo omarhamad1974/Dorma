@@ -1,4 +1,5 @@
 import { textVarsFor, textClasses, globalText, captionShown, slideTitleLook } from './textlook';
+import { hoverFor } from './palettes';
 import { scenes } from './scenes';
 import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
@@ -120,7 +121,7 @@ function lightTheme(t){ const L=t.light||{}, ok=hexOk;
   return {...t, ink:ok(L.ink)?L.ink:"#f4f6fb", panel:ok(L.panel)?L.panel:"#ffffff", fg:ok(L.fg)?L.fg:"#0b1630", accent:ok(L.accent)?L.accent:"#0072bc", heading:ok(L.heading)?L.heading:"",
     header:{...(t.header||{}),text:"",link:"",accent:"",bg:ok(L.headerBg)?L.headerBg:ok(L.ink)?L.ink:"#f4f6fb",bgAlpha:Math.max(.92,num((t.header||{}).bgAlpha,0))}, // nearly solid, so a light header over a dark hero stays white, not grey
     /* the dark mode's section colour never lands on a light page: light mode uses its own (empty = the page background) */
-    sections:{...(t.sections||{}),bg:ok(L.sectionBg)?L.sectionBg:"",bgAlpha:ok(L.sectionBg)?1:0}, mutedOpacity:Math.max(.62,+t.mutedOpacity||.66), lineOpacity:Math.max(.16,+t.lineOpacity||.14)}; }
+    sections:{...(t.sections||{}),bg:ok(L.sectionBg)?L.sectionBg:"",bgAlpha:ok(L.sectionBg)?Math.max(0,Math.min(1,num(L.sectionAlpha,1))):0}, hover:ok(L.hover)?L.hover:"", mutedOpacity:Math.max(.62,+t.mutedOpacity||.66), lineOpacity:Math.max(.16,+t.lineOpacity||.14)}; }
 function applyTheme(cfg,{mode="dark"}={}){
   const dark=cfg.theme, light=mode==="light", root=document.documentElement;
   root.classList.toggle("mode-light",light); root.classList.toggle("mode-dark",!light); root.classList.toggle("ar-follow",(cfg.theme.type||{}).arTitles==="follow"); root.style.colorScheme=light?"light":"dark";
@@ -129,13 +130,15 @@ function applyTheme(cfg,{mode="dark"}={}){
   /* dark copies for parts that stay dark (heroes, carousels, a header over a hero) */
   { const r=root.style; r.setProperty("--dk-ink",dark.ink); r.setProperty("--dk-panel",dark.panel); r.setProperty("--dk-fg",dark.fg); r.setProperty("--dk-accent",dark.accent);
     r.setProperty("--dk-muted",rgba(dark.fg,dark.mutedOpacity)); r.setProperty("--dk-faint",rgba(dark.fg,dark.lineOpacity)); r.setProperty("--dk-glass",rgba(dark.fg,.05));
-    r.setProperty("--dk-heading",hexOk(dark.heading)?dark.heading:dark.fg); r.setProperty("--dk-accent-soft",rgba(dark.accent,.12)); r.setProperty("--dk-accent-line",rgba(dark.accent,.55)); r.setProperty("--dk-accent-glow",rgba(dark.accent,.5));
+    r.setProperty("--dk-heading",hexOk(dark.heading)?dark.heading:dark.fg); r.setProperty("--dk-hover",hexOk(dark.hover)?dark.hover:hoverFor(dark.accent,dark.ink)); r.setProperty("--dk-accent-soft",rgba(dark.accent,.12)); r.setProperty("--dk-accent-line",rgba(dark.accent,.55)); r.setProperty("--dk-accent-glow",rgba(dark.accent,.5));
     const hd=dark.header||{}; { const a=Math.max(0,Math.min(1,num(hd.bgAlpha,0))); setVar(r,"--dk-head-bg",hexOk(hd.bg)&&a>0?rgba(hd.bg,a):null); } setVar(r,"--dk-head-fg",hexOk(hd.text)?hd.text:null); setVar(r,"--dk-head-link",hexOk(hd.link)?hd.link:hexOk(hd.text)?rgba(hd.text,.72):null); setVar(r,"--dk-head-accent",hexOk(hd.accent)?hd.accent:null); }
   const t=light?lightTheme(dark):dark, r=root.style, ty=t.type||{}, fb=`"${ty.arabic||"IBM Plex Sans Arabic"}","IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif`;
   r.setProperty("--ink",t.ink); r.setProperty("--panel",t.panel); r.setProperty("--fg",t.fg); r.setProperty("--accent",t.accent);
   r.setProperty("--site-ink",t.ink); r.setProperty("--site-panel",t.panel); r.setProperty("--site-fg",t.fg); r.setProperty("--site-accent",t.accent);
   r.setProperty("--site-muted",rgba(t.fg,t.mutedOpacity)); r.setProperty("--site-faint",rgba(t.fg,t.lineOpacity)); r.setProperty("--site-glass",rgba(t.fg,.05));
   r.setProperty("--muted",rgba(t.fg,t.mutedOpacity)); r.setProperty("--faint",rgba(t.fg,t.lineOpacity)); r.setProperty("--glass",rgba(t.fg,.05));
+  /* hover (Design → Colours → Palettes): the palette's own, else worked out from the pop colour (palettes.js hoverFor) */
+  r.setProperty("--hover",hexOk(t.hover)?t.hover:hoverFor(t.accent,t.ink));
   r.setProperty("--accent-soft",rgba(t.accent,.12)); r.setProperty("--accent-line",rgba(t.accent,.55)); r.setProperty("--accent-glow",rgba(t.accent,.5));
   r.setProperty("--display",`"${t.display}",${fb}`); r.setProperty("--body",`"${t.body}",${fb}`); r.setProperty("--btn-glow",rgba(t.accent,Math.max(0,Math.min(1,cfg.motion.buttonGlow??.45))*.75)); r.setProperty("--btn-glow-on",(+(cfg.motion.buttonGlow??.45))>0?"1":"0");
   r.setProperty("--mono",`"${t.mono}","IBM Plex Sans Arabic",ui-monospace,Menlo,monospace`);
