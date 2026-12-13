@@ -27,10 +27,15 @@
 .field.sec-name{max-width:460px}
 
 /* Text sizes: group titles > item titles > setting names > details */
-.adm .card-a > h2{font-size:1.12rem;font-weight:600;letter-spacing:-.015em}
-.adm .sub-head .t{font-size:.92rem;font-weight:500}
+/* Group titles: clearly bigger, bold, full text colour, a line under them while open */
+.adm .card-a > h2{font-size:1.32rem;font-weight:700;letter-spacing:-.02em;line-height:1.25;color:var(--fg)}
+.adm .card-a:not(.folded) > h2{padding-bottom:10px;border-radius:8px 8px 0 0;border-bottom:1px solid color-mix(in srgb,var(--band,var(--accent)) 45%,var(--faint))}
+.adm .card-a.fold:not(.folded) > h2{margin-bottom:0;padding-bottom:10px}
+/* A group inside a group: a step smaller, still bold */
+.adm .card-a .card-a > h2{font-size:1.08rem;font-weight:600;border-bottom-color:var(--faint)}
+.adm .sub-head .t{font-size:.98rem;font-weight:600;color:var(--fg)}
 .adm .field > label{font-size:.66rem;color:color-mix(in srgb,var(--fg) 62%,var(--muted))}
 .adm .field .hint{font-size:.72rem}
 .adm .adm-body > .adm-intro{font-size:.86rem}
-@media (max-width:720px){ .adm .card-a > h2{font-size:1rem} .adm .sub-head .t{font-size:.86rem} }
+@media (max-width:720px){ .adm .card-a > h2{font-size:1.14rem} .adm .card-a .card-a > h2{font-size:.98rem} .adm .sub-head .t{font-size:.9rem} }
 .adm-body > .it-i.it-inline{grid-column:1/-1;justify-self:start}
