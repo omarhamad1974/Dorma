@@ -230,6 +230,21 @@ A card **Eyebrows and Arabic for the whole page** (or **whole modal**) sits righ
   - Linked saved blocks are shared with other pages, so they are skipped here; translate them under Blocks. Flows have their own words under Flows.
   - It needs the AI writing setup (Writing help → AI writer shows Ready). Read the Arabic before you **Publish**.
 
+### Fill missing content (a page, a pop-up or one section)
+One press fills what is missing: empty English boxes are written with AI, and missing Arabic is translated from the English. The **Fill missing content** button is on a card at the top of **Pages and content → Pages → a page**, on **Building blocks → Pop-ups → a modal**, and at the top of every section's editor (for that section only).
+1. **Style.** A window asks how the new words should sound before anything is written: **Preset** (the default style from Writing help → AI writer, or a saved preset), the length, tone, purpose and other choices, audience and extra instructions, and an optional note **What is this page about?**. Choose what to fill:
+   - **Write the missing English**: an empty English box is written new from the words already on the page, your note and the brand notes. A box that has only Arabic gets its English from that Arabic instead.
+   - **Fill the missing Arabic from the English**: also for the English written now (only when the site has Arabic).
+   - **Use general industry knowledge**: general explanations of printing, materials or marketing are allowed. Facts about Dorma still only come from your site.
+   - **Also fill boxes that can stay empty**: eyebrows, small labels, captions, bullet lists, button words and boxes marked optional. They are listed either way, just not ticked.
+   - **Include hidden sections and cards**.
+   - **Remember this style as my default** (on by default): the next Fill missing content starts with these choices.
+2. **The list.** Every box it will fill, with **Write the English**, **English from the Arabic** or **Arabic from the English**, and the words near it. Untick any you want to leave empty. It shows how many of today's AI requests it will use. Boxes that need real facts (numbers, names, quotes, roles, prices, codes, links) are listed but never written; fill them yourself. Linked blocks are left alone (fill them under Blocks).
+3. **Writing.** A few requests, one after another (**Stop after this request** ends it early).
+4. **Check.** The new English and Arabic side by side. Where the AI didn't have a fact it writes **[To be supplied by Dorma]** (Arabic **[تُضاف من دورما]**); those rows are marked so you can fill the fact in afterwards. Untick any you don't want and press **Put the ticked boxes in**. Nothing changes on the page before that. **Discard all** closes without changing anything.
+- A safety copy goes to **Site care → Backups and versions** first, and **Undo** in the window puts the page, pop-up or section back exactly as it was. You can still edit every box afterwards.
+- It needs the AI writing setup (Writing help → AI writer shows Ready). Read the new words before you **Publish**.
+
 ### Icons, hiding parts, logo and button (Pages and content → Pages → section → Icon, text, logo and button)
 Every section has a folding box **Icon, text, logo and button**, right under its own settings:
 - **Icon by the title**: pick any icon (icons are added under Building blocks → Icon library), then **Before the title**, **After the title**, **Above the title** or **Below the title** (or **Global**, which follows Design → Text → Titles), its size (1 = as tall as the title, up to 8; empty follows the global size), a separate **Size on phones**, colour, and animation (Pop in, Spin in, Draw its lines, Rise, Float, Pulse, Glow, Swing). On Arabic pages "before" is on the right, as you would expect.

@@ -73,6 +73,9 @@ const STARTER = {
     ],
     /* reference websites the AI reads for facts and focus: [{ url, note, on }] (on = used by default) */
     refs: [],
+    /* "Fill missing content" (fillpanel.js): the style asked before each run, remembered as the default.
+       style null follows the default style above; general null follows the switch above. */
+    fill: { presetId: "", style: null, general: null, optional: false, hidden: false },
     /* Voice control (voice.js): dictation mics and spoken commands; see voicemodel.js VOICE_DEFAULTS */
     voice: { enabled: true, commands: true, confirm: "changes", speak: false, arabic: "ar-AE", english: "en-US" },
   },
