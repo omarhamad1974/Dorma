@@ -1,0 +1,102 @@
+/* "Where each colour goes" window (colourmapui.js). Sits under the colour wheel (.cpanel, z-index 120). */
+.cm-scrim{position:fixed;inset:0;z-index:110;display:flex;justify-content:center;align-items:stretch;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));background:rgba(2,4,10,.66);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.cm{width:min(1480px,100%);display:flex;flex-direction:column;gap:12px;min-height:0;padding:16px;border-radius:16px;border:1px solid var(--faint);background:var(--panel);color:var(--fg);box-shadow:0 40px 120px -20px rgba(0,0,0,.8)}
+.cm-top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;justify-content:space-between}
+.cm-ttl{display:flex;flex-direction:column;gap:3px;flex:1 1 420px;min-width:0}
+.cm-ttl b{font-size:1.1rem}
+.cm-ttl span{color:var(--muted);font-size:.88rem;line-height:1.45}
+.cm-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cm-seg{display:inline-flex;border:1px solid var(--faint);border-radius:100px;padding:2px}
+.cm-seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:.82rem;padding:6px 12px;border-radius:100px;cursor:pointer;min-height:32px}
+.cm-seg button.on{background:var(--accent-soft);color:var(--fg)}
+.cm-check{display:inline-flex;gap:6px;align-items:center;font-size:.84rem;color:var(--muted);cursor:pointer}
+.cm-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);gap:16px;min-height:0;flex:1}
+.cm-left{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.cm-samples{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.cm-status{margin:0;min-height:1.4em;font-size:.86rem;color:var(--muted);line-height:1.45}
+.cm-list{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0;padding-inline-end:4px}
+.cm-phone-only{display:none}
+
+/* colour rows */
+.cm-row{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px 10px;padding:10px;border:1px solid var(--faint);border-radius:12px;cursor:pointer;transition:border-color .2s,background .2s}
+.cm-row:hover,.cm-row.on{border-color:#ec008c;background:color-mix(in srgb,#ec008c 7%,transparent)}
+.cm-row:focus-visible{outline:2px solid #ec008c;outline-offset:2px}
+.cm-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#ec008c;color:#fff;font:600 .72rem/1 var(--mono);margin-top:1px}
+.cm-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cm-txt b{font-size:.94rem}
+.cm-txt span{font-size:.8rem;color:var(--muted);line-height:1.4}
+.cm-cells{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.cm-cell{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cm-cell-m{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cm-cell-row{display:flex;gap:8px;align-items:center}
+.cm-cell code{font-size:.76rem;color:var(--muted)}
+.cm-sw{width:40px;height:32px;flex:none;border-radius:8px;border:1px solid var(--faint);cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+.cm-sw.empty{background-image:repeating-linear-gradient(45deg,transparent 0 5px,rgba(127,127,127,.35) 5px 6px)!important}
+.cm-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cm-note{font-size:.74rem;color:var(--muted);line-height:1.35}
+.cm-cell .linkish{align-self:flex-start;font-size:.78rem}
+
+/* sample frames */
+.cm-frame{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cm-mode{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cm-stage{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--faint)}
+.cm-layer{position:absolute;inset:0;pointer-events:none;z-index:3}
+.cm-site{position:relative;background:var(--c-ink);color:var(--c-fg);font-family:var(--c-body);padding:0 0 18px;cursor:pointer;user-select:none}
+.cm-site [data-part]{transition:outline-color .2s}
+.cm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--c-head);border-bottom:1px solid var(--c-line)}
+.cm-logo{font:800 .9rem/1 var(--c-display);letter-spacing:.06em;color:var(--c-fg)}
+.cm-menu{display:flex;gap:12px;font-size:.74rem;color:var(--c-fg)}
+.cm-sec{margin:14px 14px 0;padding:18px 16px;background:var(--c-sec);border-radius:10px;display:flex;flex-direction:column;gap:10px}
+.cm-eyebrow{margin:0;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--c-sub)}
+.cm-eyebrow b{color:var(--c-accent);font-weight:600}
+.cm-site[dir=rtl] .cm-eyebrow{letter-spacing:0}
+.cm-h{margin:0;font:600 clamp(1.15rem,2vw,1.55rem)/1.15 var(--c-display);color:var(--c-heading)}
+.cm-p{margin:0;font-size:.84rem;line-height:1.5;color:var(--c-text)}
+.cm-eyebrow,.cm-h,.cm-p{width:fit-content;max-width:100%}
+.cm-card > *,.cm-modal > b,.cm-modal > span{align-self:flex-start}
+.cm-p em{font-style:normal;color:var(--c-accent)}
+.cm-flow{display:flex;align-items:center;gap:8px;font-size:.74rem;color:var(--c-fg)}
+.cm-flow span{padding:4px 2px;opacity:.75}
+.cm-flow span.on{color:var(--c-accent);opacity:1;border-bottom:1.5px solid var(--c-accent)}
+.cm-flow i{flex:0 0 22px;height:1px;background:var(--c-line)}
+.cm-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:100px;border:1px solid var(--c-aline);background:var(--c-soft);color:var(--c-fg);font-size:.8rem;box-shadow:0 0 22px -4px var(--c-glow)}
+.cm-arr svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+.cm-site[dir=rtl] .cm-arr svg{transform:scaleX(-1)}
+.cm-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 14px 0}
+.cm-card{display:flex;flex-direction:column;gap:5px;padding:12px;border-radius:10px;background:var(--c-panel);border:1px solid var(--c-line)}
+.cm-card b{font:600 .86rem/1.2 var(--c-display);color:var(--c-heading)}
+.cm-card > span:last-child{font-size:.74rem;line-height:1.4;color:var(--c-text)}
+.cm-ic{display:inline-flex;width:24px;height:24px;color:var(--c-icon)}
+.cm-ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.cm-modal{position:relative;display:flex;flex-direction:column;gap:4px;margin:12px 14px 0;padding:12px 14px;border-radius:10px;background:var(--c-panel);border:1px solid var(--c-aline);box-shadow:0 18px 40px -16px rgba(0,0,0,.6)}
+.cm-modal small{font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:var(--c-accent)}
+.cm-modal b{font:600 .9rem/1.2 var(--c-display);color:var(--c-heading)}
+.cm-modal span{font-size:.74rem;color:var(--c-text)}
+.cm-x{position:absolute;top:8px;inset-inline-end:10px;font-style:normal;color:var(--c-fg);opacity:.7}
+.cm-site[dir=rtl],.cm-site[dir=rtl] .cm-h,.cm-site[dir=rtl] .cm-card b,.cm-site[dir=rtl] .cm-modal b,.cm-site[dir=rtl] .cm-logo{font-family:var(--c-body)}
+
+/* pointers: outline + tag on the parts of the colour in focus, numbered dots otherwise */
+.cm-site .cm-hit,.cm-site.cm-hit{outline:2px dashed #ec008c;outline-offset:2px;animation:cm-pulse 1.4s ease-in-out infinite}
+.cm-site .cm-hit.cm-big,.cm-site.cm-hit{outline-offset:-3px}
+@keyframes cm-pulse{50%{outline-color:rgba(236,0,140,.35)}}
+.cm-tag{position:absolute;padding:2px 7px;border-radius:6px;background:#ec008c;color:#fff;font:600 .6rem/1.35 var(--mono,monospace);white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.cm-dot{position:absolute;width:17px;height:17px;border-radius:50%;background:#ec008c;color:#fff;font:600 .6rem/17px var(--mono,monospace);text-align:center;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 2px 6px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.cm-site .cm-hit{animation:none}}
+
+@media (max-width:1180px){
+  .cm-body{grid-template-columns:1fr;overflow:auto}
+  .cm-left,.cm-list{overflow:visible}
+}
+@media (max-width:760px){
+  .cm-scrim{padding:0}
+  .cm{border-radius:0;padding:12px;gap:10px}
+  .cm-ttl span{display:none}
+  .cm-tools{gap:6px}
+  .cm-seg button{padding:5px 10px}
+  .cm-phone-only{display:inline-flex}
+  .cm-samples{grid-template-columns:1fr}
+  .cm-hide-phone{display:none}
+  .cm-left{position:sticky;top:0;z-index:4;background:var(--panel);padding-bottom:6px;max-height:56vh;overflow:auto;box-shadow:0 10px 14px -12px rgba(0,0,0,.6)}
+  .cm-mode{display:none}
+  .cm-cards{grid-template-columns:1fr 1fr}
+}

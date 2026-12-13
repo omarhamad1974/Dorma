@@ -1,3 +1,4 @@
+import { openColourMap } from './colourmapui';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
 import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
@@ -1053,6 +1054,7 @@ function panelTheme(body){
   Admin.refresh=drawPrev; drawPrev();
   styleDefaults(Store.draft);
   body.append(h("p",{class:"adm-intro",text:"Every colour of the site, dark and light mode. A thing's own colours sit with it: icons under Icons, buttons under Buttons and flows, the header under Header and menu, picture filters under Pictures."}),
+    colourMapCard(),
     card("Preview",prev),
     card("Palettes",sw,savePal),
     card(h("span",{class:"grow"},"My colours"),importLink("colours","Import colours"),h("p",{class:"adm-intro",style:"margin:0",text:"Your own named colours. They show next to every colour picker in the studio (colours, overlays, everywhere), so one click applies them. Write what each one is for: the colour panel shows the name and description, and every colour box says which saved colour it uses."}),myBox),
@@ -1147,6 +1149,7 @@ function coloursCards(D){
       h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},h("button",{type:"button",class:"btn sm",text:"Use Dorma light colours",title:"Navy text on white, Dorma blue headings, buttons and icons",
         onclick:e=>confirmInline(e.currentTarget.parentNode,"Replace the light mode colours with Dorma's?",()=>{ Object.assign(T.light,clone(LIGHT_DORMA)); touch({theme:true}); toast("Dorma light colours in place."); const y=scrollY; openPanel(Admin.panel); requestAnimationFrame(()=>scrollTo(0,y)); },"Replace")})),
       seeTab("The icon colour in light mode is under","iconLook","Icons"),
+      h("p",{class:"hint",style:"margin:0"},"Not sure what a colour changes? ",h("button",{type:"button",class:"linkish",text:"See where each colour goes",onclick:()=>openColourMap()}),"."),
       h("p",{class:"hint",style:"margin:0"},h("button",{type:"button",class:"linkish",text:"Preview the site in light mode",onclick:()=>{ try { localStorage.setItem("dorma.siteMode","light"); } catch(e){ /* storage blocked */ } previewDraft(); }}),"."))];
 }
 
@@ -1376,7 +1379,7 @@ const RECENT_KEY="dorma.recentColours";
 const recentColours=()=>{ try { const a=JSON.parse(localStorage.getItem(RECENT_KEY)||"[]"); return Array.isArray(a)?a.filter(hexOk).slice(0,10):[]; } catch { return []; } };
 const rememberColour=hex=>{ try { localStorage.setItem(RECENT_KEY,JSON.stringify([hex,...recentColours().filter(x=>x!==hex)].slice(0,10))); } catch { /* storage blocked */ } };
 let cpClose=null;
-function colorPanel(anchor,{value="#ffffff",onPick=()=>{},title="Pick a colour",addMode=false}={}){
+function colorPanel(anchor,{value="#ffffff",onPick=()=>{},title="Pick a colour",addMode=false,onClose=null}={}){
   if (cpClose) cpClose();
   const D=Store.draft, T=D.theme; T.swatches=Array.isArray(T.swatches)?T.swatches:[];
   let cur=hexOk(value)?value.toLowerCase():"#ffffff", hsv=hexHsv(cur);
@@ -1444,7 +1447,7 @@ function colorPanel(anchor,{value="#ffffff",onPick=()=>{},title="Pick a colour",
   place();
   const outside=e=>{ if (!panel.contains(e.target) && !anchor.contains(e.target)) close(); };
   const onKey=e=>{ if (e.key==="Escape"){ close(); anchor.focus(); } };
-  function close(){ panel.parentNode&&panel.parentNode.removeChild(panel); removeEventListener("pointerdown",outside,true); removeEventListener("keydown",onKey); removeEventListener("resize",place); removeEventListener("scroll",place,true); if (cpClose===close) cpClose=null; }
+  function close(){ if (onClose&&panel.parentNode) setTimeout(onClose,0); panel.parentNode&&panel.parentNode.removeChild(panel); removeEventListener("pointerdown",outside,true); removeEventListener("keydown",onKey); removeEventListener("resize",place); removeEventListener("scroll",place,true); if (cpClose===close) cpClose=null; }
   addEventListener("pointerdown",outside,true); addEventListener("keydown",onKey); addEventListener("resize",place); addEventListener("scroll",place,true);
   cpClose=close; sq.focus({preventScroll:true});
 }
@@ -2585,6 +2588,12 @@ function proseField(obj,key,id,set,label="Text"){
    flows, buttons, modals, colours and type (styleguide.js). It lives only in the preview: never saved, never published. */
 const LOOK_TABS=["style","theme","motion","site"];
 function showLook(){ if (LP) LP.showPage(STYLE_PAGE); }
+/** Design → Colours: opens "Where each colour goes" (colourmapui.js), dark and light side by side, each colour changeable there. */
+function colourMapCard(){
+  return h("div",{class:"look-card cm-open"},
+    h("div",{},h("strong",{text:"Where each colour goes"}),h("span",{class:"look-sub",text:"See a sample of your site in dark and light mode with your colours. Point at a colour to see every part it changes, and change it right there."})),
+    h("button",{class:"btn sm primary",type:"button",html:IC.eye+"Show me",onclick:()=>openColourMap()}));
+}
 function lookCard(){
   return h("div",{class:"look-card"},
     h("div",{},h("strong",{text:"How your site looks"}),h("span",{class:"look-sub",text:"See every default on one sample page: all your carousels, sections, blocks, flows, buttons, modals, colours and text. It follows your draft as you change settings here. Only you see it."})),
@@ -2778,5 +2787,5 @@ function sectionExtras(s){
       h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]}));
   return box;
 }
-export { expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
+export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
 export { edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };
