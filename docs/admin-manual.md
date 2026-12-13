@@ -956,6 +956,23 @@ Fade the edges of pictures into the page instead of a hard rectangle.
 ### Light and dark mode
 - **Design → Colours → Light and dark mode**: what visitors start in (their device, dark or light), show the sun and moon switch, and the light mode colours. Heroes and carousels stay dark. The dark mode's section colour is never used in light mode: **Section background** (empty = the page colour) and, under Advanced, **Header background** are the light mode's own. **Header over a hero or carousel** picks a light header with the colour logo (the default) or a dark one with the white logo. **Use Dorma light colours** puts in navy text on a cool white page with Dorma blue headings, buttons and icons.
 
+### Palettes (one press for dark and light mode)
+- **Design → Colours → Palettes** lists ready-made colour sets. Each one sets, for **dark and light mode together**: page background, sections (colour and how strongly they show over the page), panels and cards, header, titles, text and one **pop colour**. The pop colour is what used to be called Accent: buttons, links, highlighted words, icons and the hover colour.
+- Every palette keeps to **60-30-10**: about 60% page, 30% sections and panels, 10% pop colour (the bar under each palette shows it).
+- Each palette shows **two small windows** (Dark and Light) with a header, a title, body text, a panel, a button and a link, so you see the main parts before choosing. Under them the colours are written **in words** (for example "very dark navy page, white text, bright golden yellow pop"). **Colours in words** opens a table of every colour in both modes with its code and how easy each pair is to read (✔✔ very easy, ✔ easy, ! titles and buttons only, ✖ hard to see). These checks are about lightness, so they hold for colour-blind eyes too.
+- Filter chips: All, Dorma, Colour-blind safe, Calm, Bold, My palettes. **Colour-blind safe** palettes avoid red-green pairs and make the pop colour stand out by lightness, not only by hue.
+- **Use this palette** puts it on the draft. **Undo: bring my colours back** appears at the top of the card. Pages, sections and pop-ups set to Custom keep their own colours. Publish to show it to visitors.
+- **Save my colours as a palette** keeps your current colours (both modes) under My palettes. Older saved palettes only had dark mode colours; they leave the light mode alone.
+- **Hover** is worked out automatically from the pop colour: a little lighter on a dark page, a little darker on a light page. You can pick your own under Fine-tune.
+
+### Fine-tune the colours
+- Choose **Dark mode** or **Light mode**, then move a **Darker ↔ Lighter** slider for any colour (page, sections, panels, header, titles, text, pop colour). The middle (or **Middle**) is the palette colour again. Titles, text and the pop colour say how easy they are to read on the page as you move them. The small window on the left follows your changes.
+- **Strength** sliders: how strongly sections, the header and pop-ups show over the page (See-through ↔ Solid).
+- **One section:** in the section's Look → Custom, the palette buttons (Section, Panel, Pop or Page colour) give the section that background in one press, and its own Darker ↔ Lighter slider.
+
+### Matching extra colours
+- Six colours that go with your palette, worked out from the pop colour with colour wheel rules: a lighter and a deeper pop, the opposite colour, two neighbours and a triad. Each shows its name in words and how easy it is to read on the dark and the light page. **Add to My colours** puts it next to every colour picker.
+
 ### Where each colour goes
 - **Design → Colours → Where each colour goes → Show me** (also under Light and dark mode: **See where each colour goes**) opens a window with a small sample of your site in **dark mode and light mode side by side**, drawn with your current draft colours.
 - The list on the right has every site colour, numbered: **Page background**, **Panels and cards**, **Accent**, **Base text**, **Headings**, **Subtitles**, **Paragraph text**, **Icons**, **Section background** and **Header background**. Each says in plain words what it changes and has a square for dark mode and one for light mode.

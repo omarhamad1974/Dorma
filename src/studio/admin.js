@@ -1,4 +1,6 @@
 import { openColourMap } from './colourmapui';
+import { palettesCard, fineTuneCard, matchingCard, sectionPaletteRow } from './palettespanel';
+import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
 import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
@@ -1029,16 +1031,11 @@ function notEditor(){
       h("button",{class:"btn",type:"button",text:"Sign out",onclick:async()=>{ await signOut(); route(); }}),
       h("a",{class:"more",href:"#"+(Store.live?.site.homePage||"home"),html:"Back to the site"+ARROW_SVG}))));
 }
-const PALETTES=[["Dorma","#ffc93c","#040915","#0b1630","#eef2fa"],["Ember","#ff9e5e","#05060a","#10121b","#eef1f6"],["Glacier","#7fd4ff","#04070b","#0e141c","#eaf3f8"],["Violet","#a58bff","#06050b","#120f1d","#f0eef8"],["Rose","#ff7a9c","#070507","#171018","#f6eef1"],["Brass","#e3b866","#070604","#16130d","#f3efe6"],["Mono","#f2f2f2","#050505","#121212","#f2f2f2"]];
+/* Old dark-only palettes, kept as a list for older code; Design → Colours → Palettes now uses palettes.js (dark AND light). */
+const PALETTES=OLD_PALETTES.map(p=>[p.name,p.dark.pop,p.dark.page,p.dark.panel,p.dark.text]);
 function panelTheme(body){
   const T=Store.draft.theme;
-  const sw=h("div",{class:"swatches"}); PALETTES.forEach(([n,a,ink,panel,fg])=>sw.append(h("button",{type:"button",onclick:()=>{ Object.assign(T,{accent:a,ink,panel,fg}); touch({theme:true}); openPanel("theme"); }},h("i",{style:`background:linear-gradient(135deg,${ink} 50%,${a} 50%)`}),n)));
   T.myPalettes=Array.isArray(T.myPalettes)?T.myPalettes:[]; T.swatches=Array.isArray(T.swatches)?T.swatches:[];
-  T.myPalettes.forEach((pl,i)=>sw.append(h("span",{class:"saved-pal"},h("button",{type:"button",title:"Use this palette",onclick:()=>{ Object.assign(T,{accent:pl.accent,ink:pl.ink,panel:pl.panel,fg:pl.fg}); touch({theme:true}); openPanel("theme"); }},h("i",{style:`background:linear-gradient(135deg,${pl.ink} 50%,${pl.accent} 50%)`}),pl.name||"My palette"),
-    h("button",{type:"button",class:"rm","aria-label":"Remove palette "+(pl.name||""),html:IC.x,onclick:()=>{ T.myPalettes.splice(i,1); touch({theme:true}); openPanel("theme"); }}))));
-  const palName=h("input",{type:"text",placeholder:"Palette name","aria-label":"Name for the saved palette",class:"adm-pal-name",style:"max-width:220px"});
-  const savePal=h("div",{style:"display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"},palName,h("button",{class:"btn sm",type:"button",html:IC.plus+"Save current colours as a palette",onclick:()=>{
-    T.myPalettes.push({name:palName.value.trim()||"My palette "+(T.myPalettes.length+1),accent:T.accent,ink:T.ink,panel:T.panel,fg:T.fg}); touch({theme:true}); toast("Palette saved."); openPanel("theme"); }}));
   /* My colours: named swatches shown next to every colour picker in the studio */
   const myBox=h("div",{class:"my-colours"});
   const drawMine=()=>{ myBox.textContent="";
@@ -1054,9 +1051,11 @@ function panelTheme(body){
   Admin.refresh=drawPrev; drawPrev();
   styleDefaults(Store.draft);
   body.append(h("p",{class:"adm-intro",text:"Every colour of the site, dark and light mode. A thing's own colours sit with it: icons under Icons, buttons under Buttons and flows, the header under Header and menu, picture filters under Pictures."}),
+    palettesCard(),
+    fineTuneCard(),
     colourMapCard(),
     card("Preview",prev),
-    card("Palettes",sw,savePal),
+    matchingCard(),
     card(h("span",{class:"grow"},"My colours"),importLink("colours","Import colours"),h("p",{class:"adm-intro",style:"margin:0",text:"Your own named colours. They show next to every colour picker in the studio (colours, overlays, everywhere), so one click applies them. Write what each one is for: the colour panel shows the name and description, and every colour box says which saved colour it uses."}),myBox),
     ...coloursCards(Store.draft));
 }
@@ -2784,6 +2783,7 @@ function sectionExtras(s){
       ["padTop","select","Space above this section",{options:[["","All of the spacing"],...OPT.padSides]}],["padBottom","select","Space below this section",{options:[["","All of the spacing"],...OPT.padSides]}],["width","select","Width on computers",{options:widthOptions(s.style&&s.style.width,{inherit:"Site default ("+widthLabel(G.width,"Wide (1320 px, normal)")+")"}),preview:false,hint:"Make this section narrower or wider on a big screen. Phones are not changed."}],["width","number","Exact width in px (empty follows the site)",{optional:true,min:640,step:20,placeholder:G.width==="full"?"Full":String(G.width??1320),adv:true}],
       ["bgAlpha","range","Background strength",{min:0,max:1,step:.05,adv:true}],["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
       ["bodySize","number","Body text size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],["titleFont","select","Title font",{options:[["","Global"],...OPT.fonts],adv:true}],["titleWeight","select","Title weight",{options:[["","Global"],...OPT.weights],adv:true}]]),
+      sectionPaletteRow(s.style),
       h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]}));
   return box;
 }
