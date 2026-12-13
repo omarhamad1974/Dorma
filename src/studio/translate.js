@@ -71,23 +71,29 @@ function sectionSlots(sec, types){
   return out;
 }
 
-/** @param {"page"|"modal"} what  @param {any} host the page or modal  @param {Record<string,any>} types SECTION_TYPES */
+/** @param {"page"|"modal"|"section"} what  @param {any} host the page, modal or one section  @param {Record<string,any>} types SECTION_TYPES
+ * Each box also says whether it is hidden from visitors (its section or card is hidden) and which section it is in. */
 export function findBoxes(what, host, types){
   const raw = [];
   let linked = 0;
-  if (what === "page") raw.push({ obj: host, key: "title", kind: "text", label: "Page title", path: ["Page"] });
-  else raw.push(...editSlots(host, modalFields(host), ["Modal"]));
-  (Array.isArray(host.sections) ? host.sections : []).forEach(sec => {
+  const addSec = sec => {
     if (!sec || typeof sec !== "object") return;
     if (sec.type === "block"){ linked++; return; }
-    raw.push(...sectionSlots(sec, types));
-  });
+    sectionSlots(sec, types).forEach(s => raw.push({ ...s, sec, hidden: !!(s.hidden || sec.hidden) }));
+  };
+  if (what === "section") addSec(host);
+  else {
+    if (what === "page") raw.push({ obj: host, key: "title", kind: "text", label: "Page title", path: ["Page"] });
+    else raw.push(...editSlots(host, modalFields(host), ["Modal"]));
+    (Array.isArray(host.sections) ? host.sections : []).forEach(addSec);
+  }
   const boxes = [], seen = new WeakMap(); // the same box can be reached twice: count it once
   raw.forEach(s => {
     if (!s || !s.obj || SKIP_KEYS.has(s.key) || s.media) return;
     const keys = seen.get(s.obj) || new Set(); if (keys.has(s.key)) return; keys.add(s.key); seen.set(s.obj, keys);
     const r = readBox(s.obj[s.key], s.kind);
-    boxes.push({ id: "b" + boxes.length, obj: s.obj, key: s.key, kind: s.kind, label: s.label, where: (s.path || []).slice(0, -1).join(" › ") || s.label, en: r.en, ar: r.ar });
+    boxes.push({ id: "b" + boxes.length, obj: s.obj, key: s.key, kind: s.kind, label: s.label, where: (s.path || []).slice(0, -1).join(" › ") || s.label, en: r.en, ar: r.ar,
+      hidden: !!s.hidden, sec: s.sec || null, parent: s.parent || null });
   });
   return { boxes, linked };
 }

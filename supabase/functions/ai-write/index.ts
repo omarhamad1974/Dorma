@@ -12,10 +12,11 @@
      AI_MINUTE_LIMIT    optional, uses per editor per minute (default 8)
    Deployed by the "Supabase" GitHub workflow on merge to main. */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, readBatch } from './prompt.ts';
+import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, readBatch, cleanFill, fillBody, readFill } from './prompt.ts';
 import { readRefs } from './fetchref.ts';
 import { cleanGlossary, glossaryPrompt } from './glossary.ts';
 import { cleanCommand, commandBody, readCommand } from './command.ts';
+
 import { PROVIDER_ENV, PROVIDER_IDS, PROVIDER_NAME, CHAT_URL, WAIT_S, providerOrder, modelsFor, chatBody, fromChat, hasImage, outcomeOf, viaLine,
   type ProviderId, type Outcome } from './providers.ts';
 
@@ -63,13 +64,16 @@ Deno.serve(async (req) => {
   /* command: a spoken instruction in the studio (voice control) turned into checked steps; one use per command */
   const cmd = body?.action === 'command' ? cleanCommand(body) : null;
   if (typeof cmd === 'string') return fail('bad_request', cmd);
-  const r = batch || cmd ? null : cleanRequest(body);
+  /* writeBatch: the empty English boxes of one page, section or pop-up (studio → Fill missing content); one use per batch */
+  const fill = body?.action === 'writeBatch' ? cleanFill(body) : null;
+  if (typeof fill === 'string') return fail('bad_request', fill);
+  const r = batch || cmd || fill ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
-  if (body.glossary && (batch || r)) {
-    const g = glossaryPrompt(cleanGlossary(body.glossary), batch ? ['en', 'ar'] : r!.langs);
-    if (batch) batch.glossary = g; else r!.glossary = g;
+  if (body.glossary && (batch || fill || r)) {
+    const g = glossaryPrompt(cleanGlossary(body.glossary), batch ? ['en', 'ar'] : fill ? ['en'] : r!.langs);
+    if (batch) batch.glossary = g; else if (fill) fill.glossary = g; else r!.glossary = g;
   }
 
   /* who is asking, and are they within the limits? (counts one use) */
@@ -89,7 +93,7 @@ Deno.serve(async (req) => {
 
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';
   const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : MODELS[choice];
-  const gBody = (model: string) => batch ? batchBody(batch, model) : cmd ? commandBody(cmd, model) : geminiBody(r!, model);
+  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : geminiBody(r!, model);
   const image = hasImage(gBody('x') as Parameters<typeof hasImage>[0]);
   const order = providerOrder(body.order, have, { image });
   if (!order.length) return fail('no_key', image
@@ -129,6 +133,11 @@ Deno.serve(async (req) => {
       if (batch) {
         const got = readBatch(batch, json);
         if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to translate this batch.`); why = 'empty'; break; }
+        return reply({ ok: true, items: got.items, ...extra });
+      }
+      if (fill) {
+        const got = readFill(fill, json);
+        if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to write these boxes.`); why = 'empty'; break; }
         return reply({ ok: true, items: got.items, ...extra });
       }
       const out = readReply(r!, json);

@@ -1,0 +1,26 @@
+/* ================= STUDIO › FILL MISSING CONTENT (fillpanel.js) ================= */
+.fm-btn{display:inline-flex;align-items:center;gap:6px}
+.fm-btn svg{width:15px;height:15px;fill:currentColor}
+.fm-card{display:flex;flex-direction:column;gap:10px}
+.fm .ai-head .fm-step{margin-left:auto;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.fm textarea{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font:inherit;font-size:.86rem;resize:vertical}
+.fm-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px 18px}
+.fm-opt{align-items:flex-start;font-size:.86rem}
+.fm-opt > span{display:flex;flex-direction:column;gap:2px}
+.fm-opt small{color:var(--muted);font-size:.76rem;line-height:1.4}
+.fm-sum{margin:0;font-size:.9rem}
+.fm-all{font-size:.82rem}
+.fm-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:min(52vh,520px);overflow:auto;border:1px solid var(--faint);border-radius:8px}
+.fm-row label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;cursor:pointer}
+.fm-row + .fm-row{border-top:1px solid var(--faint)}
+.fm-row input{margin-top:3px;flex:none}
+.fm-what{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;font-size:.84rem}
+.fm-what b{font-size:.8rem;font-weight:600}
+.fm-step-write{color:var(--accent)}
+.fm-step-fromAr,.fm-step-ar{color:var(--fg)}
+.fm-src{color:var(--muted);font-size:.78rem;overflow-wrap:anywhere}
+.fm-optional .fm-what b{opacity:.75}
+.fm-new{color:var(--fg)}
+.fm-has-gap{box-shadow:inset 3px 0 0 var(--warn,#e0a100)}
+.fm-gap-note{margin:0;font-size:.82rem;color:var(--warn,#e0a100)}
+.sec-fill{display:flex;justify-content:flex-end;margin:-4px 0 4px}
