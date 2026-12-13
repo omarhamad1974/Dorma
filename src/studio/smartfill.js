@@ -123,7 +123,10 @@ function fillSection(cfg, sec, cat, pick) {
     else { const all = rulePool(cfg, rule); sec.smartIds = (lim > 0 ? all.slice(0, lim) : all).map((m) => m.id); }
   }
   // Moving strip that fills itself (logos or pictures from Library categories)
-  if (sec.type === 'marquee' && sec.source === 'library') {
+  /* a logo wall or moving strip with no logos of its own but a category of its own (e.g. a saved block given "Client
+     logos") fills from that category too */
+  const noItems = !(sec.items || []).some((x) => isObj(x) && !x.hidden && (x.media || x.text || x.name || x.icon));
+  if ((sec.type === 'marquee' || sec.type === 'logoWall') && (sec.source === 'library' || (noItems && typeof sec.category === 'string' && sec.category))) {
     const cats = Array.isArray(sec.categories) && sec.categories.length ? sec.categories : [own].filter(Boolean);
     const lim = +sec.limit || 0, all = cats.length ? rulePool(cfg, { cats, kinds: 'image', order: sec.order || 'newest', seed }) : [];
     sec.smartIds = (lim > 0 ? all.slice(0, lim) : all).map((m) => m.id);
@@ -152,7 +155,7 @@ function fillModal(cfg, m, pick) {
 /** Is there any rule to work out? (Cheap check, so sites without rules are drawn exactly as before.) */
 export function hasSmart(cfg) {
   const s = JSON.stringify([cfg.pages || [], cfg.modals || [], cfg.blocks || []]);
-  return s.includes('"smart":true') || /"autoPics":\{[^}]*"on":true/.test(s) || s.includes('"source":"library"');
+  return s.includes('"smart":true') || /"autoPics":\{[^}]*"on":true/.test(s) || s.includes('"source":"library"') || /"type":"(logoWall|marquee)"/.test(s);
 }
 /**
  * The site with every rule worked out: a copy of pages, modals and blocks with the pictures filled in (cfg itself is

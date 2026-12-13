@@ -5,7 +5,7 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin } from './admin';
 import { uid } from './core';
-import { makeFromCategory, MAKE_WHAT, OPENS } from './servicesfill';
+import { makeFromCategory, MAKE_WHAT, OPENS, LEVELS } from './servicesfill';
 import { OPT } from './data';
 import { iconSvg } from './core';
 import './servicespanel.css';
@@ -151,6 +151,9 @@ function makeDialog(D, c) {
   const sel = (label, opts, val) => { const s = h("select", { "aria-label": label }); opts.forEach(([v, t]) => s.append(h("option", { value: v, text: t, selected: v === val || null }))); return { s, f: h("label", { class: "mk-f" }, h("span", { text: label }), s) }; };
   const what = sel("What to make", MAKE_WHAT, "page");
   const opens = sel(kids ? "Where its services open" : "Where it opens", OPENS, "page");
+  const levels = sel("Levels to show", LEVELS, "");
+  const subBox = h("input", { type: "checkbox" });
+  const subF = h("label", { class: "toggle mk-f", title: "Every service under it without a page gets one, following the tree. Cards that show fewer levels then open these pages." }, subBox, h("span", { text: "Also make a page for each service under it that has none" }));
   const design = sel("Design of its services", OPT.servicesLayouts, catDepth(D, c.id) === 0 ? "columns" : "cards");
   const pages = (D.pages || []).filter((p) => p && p.id);
   const page = sel("On which page", pages.map((p) => [p.id, plain(p.title) || p.id]), c.page && pages.some((p) => p.id === c.page) ? c.page : (pages[0] || {}).id);
@@ -159,6 +162,7 @@ function makeDialog(D, c) {
     design.f.hidden = w === "carousel" || (!kids && w !== "section");
     opens.f.hidden = !kids && (w === "page" || w === "popup");
     page.f.hidden = w !== "section" && w !== "carousel";
+    levels.f.hidden = !kids; subF.hidden = !kids;
     if (w === "carousel") { page.s.querySelector("option[value='']")?.remove(); if (!page.s.querySelector("option[value='']")) page.s.prepend(h("option", { value: "", text: c.page ? "Its page" : "A new page about it" })); if (!page.s.dataset.touched) page.s.value = ""; }
     else page.s.querySelector("option[value='']")?.remove();
     const o = opens.s.querySelector("option[value='here']"); if (o) o.disabled = w === "carousel"; if (w === "carousel" && opens.s.value === "here") opens.s.value = "popup";
@@ -167,9 +171,9 @@ function makeDialog(D, c) {
   page.s.addEventListener("change", () => { page.s.dataset.touched = "1"; });
   what.s.addEventListener("change", sync); sync();
   askConfirm({ title: "Make from " + plain(c.label), titleAr: "إنشاء من " + plain(typeof c.label === "object" ? (c.label.ar || c.label.en) : c.label), msg: "What would you like to make?", yesLabel: "Make it", noLabel: "Cancel",
-    extra: h("div", { class: "mk-dlg" }, what.f, opens.f, design.f, page.f, note),
+    extra: h("div", { class: "mk-dlg" }, what.f, opens.f, levels.f, design.f, page.f, subF, note),
     yes: () => {
-      const r = makeFromCategory(D, c, { what: what.s.value, opens: opens.s.value, layout: design.f.hidden ? "" : design.s.value, pageId: page.s.value }, uid);
+      const r = makeFromCategory(D, c, { what: what.s.value, opens: opens.s.value, layout: design.f.hidden ? "" : design.s.value, pageId: page.s.value, levels: levels.f.hidden ? "" : levels.s.value, subPages: !subF.hidden && subBox.checked }, uid);
       if (!r.ok) { toast(r.msg || "Pick what to make."); return false; }
       touch(); toast(r.msg); Admin.sel = Admin.sel || {}; Admin.sel[r.panel] = r.sel; if (r.section) Admin.openSec = r.section; openPanel(r.panel);
     } });

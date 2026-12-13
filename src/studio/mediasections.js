@@ -117,6 +117,7 @@ export function servicesSection(cfg, sec) {
   const pic = (it, ratio, res) => (showPics && it.media ? mediaBox(cfg, it.media, { ratio, res }) : null);
   const groupHead = (g) => {
     const x = icon(g.icon);
+    if (!x && !plain(g.title) && !plain(g.text)) return null; // a group without a name (one level from the top, or inside a service's pop-up)
     return h('div', { class: 'sv-gh' }, x ? h('span', { class: 'sv-gic', html: x, style: svcColor(g) }) : null,
       h('div', { class: 'sv-gt' }, h('h3', { class: 'h3', text: g.title || '' }), g.text ? richText("p",{},g.text) : null));
   };
@@ -201,7 +202,8 @@ export function servicesSection(cfg, sec) {
     hereBox = h('div', { class: 'sv-here' }); hereBox.hidden = true;
     const all = groups.flatMap((g) => serviceTree(g.items));
     hereItems.forEach((it) => {
-      const subs = (all.find((t) => t.item === it) || {}).subs || [];
+      const own = (all.find((t) => t.item === it) || {}).subs || [];
+      const subs = own.length ? own : (it.kids || []); // the level below, when the section shows fewer levels
       const pics = (it.pics || []).filter(Boolean);
       const close = h('button', { type: 'button', class: 'sv-here-x', 'aria-label': ui('Close'), html: '&times;', onclick: () => { hereBox.hidden = true; } });
       const page = it.page ? buttonEl(cfg, { label: it.pageLabel || '→', action: { type: 'page', target: it.page } }) : null;

@@ -178,7 +178,9 @@ function logoWallSection(cfg, sec) {
     const img = u ? h("img", { src: u, alt: it.name || plain(m.alt) || plain(m.label) || "", loading: "lazy", decoding: "async" }) : h("span", { class: "bk-lw-t", text: it.name || "" });
     const act = it.action && it.action.type && it.action.type !== "none";
     return act ? h("button", { type: "button", class: "bk-logo", onclick: () => runAction(cfg, it.action) }, img) : h("span", { class: "bk-logo" }, img); };
-  const items = (sec.items || []).filter((x) => x && !x.hidden && (x.media || x.name));
+  let items = (sec.items || []).filter((x) => x && !x.hidden && (x.media || x.name));
+  /* fills itself from Library categories (or the section's own category when it has no logos of its own): smartfill.js */
+  if (Array.isArray(sec.smartIds) && (sec.source === "library" || !items.length)) items = sec.smartIds.map((id) => ({ media: id, name: "", action: { type: "none", target: "" } }));
   const box = h("div", { class: "bk-lw st-" + (sec.style === "marquee" ? "marquee" : "grid") + " al-" + (["start", "end"].includes(sec.align) ? sec.align : "center") + (sec.gray !== false ? " gray" : ""), "data-rv": "" });
   box.style.setProperty("--lh", hh + "px"); box.style.setProperty("--lhp", ph + "px"); box.style.setProperty("--cols", String(clampN(sec.cols, 2, 6, 5)));
   if (sec.style === "marquee" && items.length) { const t = h("div", { class: "track bk-track" }); for (let k = 0; k < 2; k++) items.forEach((it) => t.append(logo(it))); box.append(t); t._dir = 1; }

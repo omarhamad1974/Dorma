@@ -39,6 +39,10 @@ export function coverOf(cfg, c) {
 }
 const hasPictures = (cfg, c) => { const fam = catFamily(cfg, c.id); return (cfg.media || []).some((m) => m && !m.hidden && (m.kind === 'image' || m.kind === 'video') && fam.has(m.category)); };
 const popupId = (c) => '_svc-' + c.id;
+const hasKids = (cfg, c) => (cfg.categories || []).some((x) => x && x.parent === c.id && !x.off);
+/** How many levels of the tree a section or carousel shows below where it starts (0 = all of them, as before). */
+export const LEVELS = [['', 'All levels'], ['1', 'One level (the next one only)'], ['2', 'Two levels']];
+export const levelsOf = (sec) => ([1, 2, 3].includes(+((sec && sec.levels) || 0)) ? +sec.levels : 0);
 
 /** The category a tree section starts from: its own, else its page's or pop-up's. */
 const startOf = (sec, ownerCat) => (typeof sec.category === 'string' && sec.category) || ownerCat || '';
@@ -50,25 +54,39 @@ export function treeGroups(cfg, sec, ownerCat = '') {
   const kids = (id) => childCategories(cfg, id).filter((c) => !off.has(c.id));
   const linkTo = LINK_TO.some((x) => x[0] === sec.linkTo) ? sec.linkTo : 'page';
   const popups = new Set();
+  /* its page, else its automatic pop-up (its pictures and the services under it, with a button to its page) */
+  const deep = (c, mode) => {
+    if (mode === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) return { type: 'page', target: c.page };
+    if (hasPictures(cfg, c) || hasKids(cfg, c)) { popups.add(c.id); return { type: 'modal', target: popupId(c) }; }
+    return c.page ? { type: 'page', target: c.page } : { type: 'none', target: '' };
+  };
   const action = (c) => {
     if (linkTo === 'none') return { type: 'none', target: '' };
     if (linkTo === 'here') return { type: 'here', target: c.id };
-    if (linkTo === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) return { type: 'page', target: c.page };
-    if (hasPictures(cfg, c)) { popups.add(c.id); return { type: 'modal', target: popupId(c) }; }
-    return c.page ? { type: 'page', target: c.page } : { type: 'none', target: '' };
+    return deep(c, linkTo);
   };
+  const L = levelsOf(sec);
   const here = linkTo === 'here', nPics = Math.max(0, Math.min(12, Number(sec.herePics) || 6));
   const hasPage = (c) => !!(c.page && (cfg.pages || []).some((p) => p && p.id === c.page));
+  let shallow = false; // the levels below the cards are not shown: "Opens right here" lists them in its panel
   const item = (c, sub = false) => {
     const it = { title: c.label || c.id, text: c.text || '', action: action(c), icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), sub, _cat: c.id };
-    if (here) { it.pics = picsOf(cfg, c, nPics); it.line = c.text || pickLine(cfg, c.id, 0, sec.id || '') || ''; if (hasPage(c)) { it.page = c.page; it.pageLabel = T2('See the service', 'عرض الخدمة'); } }
+    if (here) { it.pics = picsOf(cfg, c, nPics); it.line = c.text || pickLine(cfg, c.id, 0, sec.id || '') || ''; if (hasPage(c)) { it.page = c.page; it.pageLabel = T2('See the service', 'عرض الخدمة'); }
+      if (shallow) it.kids = kids(c.id).map((k) => ({ title: k.label || k.id, icon: k.icon || '', iconColor: k.color || '', action: deep(k, 'page'), _cat: k.id })); }
     return it;
   };
   const more = (c) => (c.page && (cfg.pages || []).some((p) => p && p.id === c.page) && sec.groupMore !== false ? { label: T2('More', 'المزيد'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } });
   const group = (c, items) => ({ title: c.label || c.id, text: c.text || '', icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), button: more(c), items, _cat: c.id });
   const start = byId.get(startOf(sec, ownerCat));
   let groups;
-  if (!start || !isService(cfg, start)) {
+  const bare = (items) => ({ title: '', text: '', icon: '', iconColor: '', media: '', button: { label: '', action: { type: 'none', target: '' } }, items });
+  const companies = () => topCategories(cfg).filter((c) => c.kind === 'service' && !off.has(c.id));
+  const d0 = start && isService(cfg, start) && !off.has(start.id) ? catDepth(cfg, start.id) : -1;
+  if (!start || !isService(cfg, start)) shallow = L === 1 || L === 2; else if (d0 === 0) shallow = L === 1; else shallow = true;
+  if ((!start || !isService(cfg, start)) && L === 1) groups = [bare(companies().map((co) => item(co)))];
+  else if ((!start || !isService(cfg, start)) && L === 2) groups = companies().map((co) => group(co, kids(co.id).map((g) => item(g))));
+  else if (d0 === 0 && L === 1) groups = [group(start, kids(start.id).map((g) => item(g)))];
+  else if (!start || !isService(cfg, start)) {
     groups = topCategories(cfg).filter((c) => c.kind === 'service' && !off.has(c.id))
       .map((co) => group(co, kids(co.id).flatMap((g) => [item(g), ...kids(g.id).map((s) => item(s, true))])));
   } else if (off.has(start.id)) groups = [];
@@ -78,28 +96,38 @@ export function treeGroups(cfg, sec, ownerCat = '') {
     else if (d === 1) groups = [group(start, kids(start.id).map((s) => item(s)))];
     else { const g = byId.get(start.parent); groups = g ? [group(g, [item(start)])] : []; }
   }
+  if (sec.noHead) groups = groups.map((g) => bare(g.items)); // inside a service's own pop-up: its name is already the pop-up's title
   return { groups: groups.filter((g) => g.items.length), popups };
 }
 
 /** An automatic pop-up for one service: its name, short line, its pictures, and a button to its page when it has one. */
 export function servicePopup(cfg, c) {
   const parent = (cfg.categories || []).find((x) => x && x.id === c.parent);
-  return { id: popupId(c), name: c.label || c.id, type: 5, kicker: (parent && parent.label) || '', title: c.label || c.id, text: c.text || '', category: c.id, auto: true,
+  const sub = hasKids(cfg, c) ? [{ id: '_svct-' + c.id, type: 'services', source: 'tree', category: c.id, levels: 1, noHead: true, linkTo: 'page', layout: 'cards', eyebrow: '', title: '', text: '', showText: true, showIcons: true, showPics: true, groups: [] }] : [];
+  const pop = { id: popupId(c), name: c.label || c.id, type: 5, kicker: (parent && parent.label) || '', title: c.label || c.id, text: c.text || '', category: c.id, auto: true,
     more: c.page ? { label: T2('See the service', 'عرض الخدمة'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } },
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
+  if (!hasPictures(cfg, c)) pop.sections = [];
+  pop.sections.unshift(...sub);
+  return pop;
 }
 
 
 /* ---------- Carousels that follow the tree ---------- */
 /** The services a tree carousel shows, in tree order: everything at the lowest level under its start (a service shows itself). */
-export function treeServices(cfg, start) {
+export function treeServices(cfg, start, levels = 0) {
   const off = new Set(); (cfg.categories || []).forEach((c) => { if (c && c.off) catFamily(cfg, c.id).forEach((x) => off.add(x)); });
   const kids = (id) => childCategories(cfg, id).filter((c) => !off.has(c.id));
   const leaves = (c) => { const k = kids(c.id); return k.length ? k.flatMap(leaves) : [c]; };
   const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
   const s = byId.get(start);
   if (s && off.has(s.id)) return [];
-  if (!s || !isService(cfg, s)) return topCategories(cfg).filter((c) => c.kind === 'service' && !off.has(c.id)).flatMap((co) => kids(co.id).flatMap(leaves));
+  /* n levels down (a branch that ends sooner shows its last level) */
+  const down = (c, n) => { const k = kids(c.id); return n <= 0 || !k.length ? [c] : k.flatMap((x) => down(x, n - 1)); };
+  const L = [1, 2, 3].includes(+levels) ? +levels : 0;
+  if (!s || !isService(cfg, s)) { const cos = topCategories(cfg).filter((c) => c.kind === 'service' && !off.has(c.id));
+    return L ? cos.flatMap((co) => down(co, L - 1)) : cos.flatMap((co) => kids(co.id).flatMap(leaves)); }
+  if (L) return catDepth(cfg, s.id) <= 1 && kids(s.id).length ? kids(s.id).flatMap((x) => down(x, L - 1)) : [s];
   return catDepth(cfg, s.id) === 0 ? kids(s.id).flatMap(leaves) : leaves(s);
 }
 const flowFor = (cfg, id, label, action) => ({ id, name: 'Service button', auto: true, separator: 'none', size: 'm', progress: false, display: 'row', design: 'row', center: '', spin: false, details: false, numbers: false,
@@ -112,10 +140,10 @@ export function treeSlides(cfg, sec, ownerCat = '') {
   const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
   const popups = new Set(), flows = [];
   const lineFrom = ['bank', 'short', 'none'].includes(sec.lineFrom) ? sec.lineFrom : 'bank';
-  const slides = treeServices(cfg, startOf(sec, ownerCat)).map((c, k) => {
+  const slides = treeServices(cfg, startOf(sec, ownerCat), levelsOf(sec)).map((c, k) => {
     let action = null;
     if (linkTo === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) action = { type: 'page', target: c.page };
-    else if (linkTo !== 'none' && hasPictures(cfg, c)) { popups.add(c.id); action = { type: 'modal', target: popupId(c) }; }
+    else if (linkTo !== 'none' && (hasPictures(cfg, c) || hasKids(cfg, c))) { popups.add(c.id); action = { type: 'modal', target: popupId(c) }; }
     else if (linkTo !== 'none' && c.page) action = { type: 'page', target: c.page };
     const g = byId.get(c.parent), fid = '_svcf-' + (sec.id || 's') + '-' + c.id;
     if (action) flows.push(flowFor(cfg, fid, label, action));
@@ -146,7 +174,11 @@ export function applyServicesTree(cfg) {
   const modals = (cfg.modals || []).map((m) => { if (!isObj(m)) return m; const s = fill(m.sections, m.category || ''); return s === m.sections ? m : { ...m, sections: s }; });
   if (!any) return cfg;
   const have = new Set(modals.map((m) => m && m.id));
-  (cfg.categories || []).forEach((c) => { if (c && need.has(c.id) && !have.has(popupId(c))) modals.push(servicePopup(cfg, c)); });
+  /* automatic pop-ups list the services under them, which can need pop-ups of their own (at most three rounds: the tree's depth) */
+  for (let round = 0; round < 4 && need.size; round++) {
+    const now = [...need]; need.clear();
+    (cfg.categories || []).forEach((c) => { if (c && now.includes(c.id) && !have.has(popupId(c))) { const m = servicePopup(cfg, c); have.add(m.id); m.sections = fill(m.sections, c.id); modals.push(m); } });
+  }
   const out = { ...cfg, pages, modals };
   if (flows.length) out.flows = [...(cfg.flows || []), ...flows];
   return out;
@@ -169,7 +201,7 @@ export function pageFromCategory(cfg, c, uid, opts = {}) {
   const sections = [
     { ...bannerBlank(), id: uid('s'), type: 'pageBanner', title: clone(c.label), lede: clone(c.text || ''), media: c.cover || '', mediaAuto: c.cover ? undefined : { smart: true, category: '' } },
   ];
-  if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: opts.opens || 'page', eyebrow: T2('Services', 'الخدمات'), title: T2('What we do', 'ماذا نقدّم'), text: '',
+  if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: opts.opens || 'page', levels: opts.levels || '', eyebrow: T2('Services', 'الخدمات'), title: T2('What we do', 'ماذا نقدّم'), text: '',
     layout: opts.layout || (catDepth(cfg, c.id) === 0 ? 'columns' : 'cards'), showText: true, showIcons: true, showPics: true, groups: [] });
   sections.push({ id: uid('s'), type: 'gallery', eyebrow: T2('Previous work', 'أعمال سابقة'), title: T2('Our work', 'من أعمالنا'), text: '', source: 'library', categories: [], onlyTag: '', limit: 12, photos: [],
     filterBy: childCategories(cfg, c.id).length ? 'category' : 'none', allLabel: T2('All', 'الكل'), layout: 'masonry', cols: 3, phoneCols: 2, ratio: '1/1', gap: 12, captions: 'hover', lightbox: true, count: false });
@@ -188,7 +220,7 @@ export function modalFromCategory(cfg, c, uid, opts = {}) {
   const parent = (cfg.categories || []).find((x) => x && x.id === c.parent);
   const hasPage = !!(c.page && (cfg.pages || []).some((p) => p && p.id === c.page));
   const sections = [];
-  if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: opts.opens || 'page', eyebrow: '', title: '', text: '',
+  if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: opts.opens || 'page', levels: opts.levels || '', eyebrow: '', title: '', text: '',
     layout: opts.layout || 'cards', showText: true, showIcons: true, showPics: true, groups: [] });
   sections.push({ id: uid('s'), type: 'gallery', eyebrow: '', title: T2('Our work', 'من أعمالنا'), text: '', source: 'library', categories: [], onlyTag: '', limit: 12, photos: [],
     filterBy: 'none', allLabel: T2('All', 'الكل'), layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, count: false });
@@ -203,7 +235,7 @@ export function modalFromCategory(cfg, c, uid, opts = {}) {
  * cover picture, group, name, short line and a button to its page (or its automatic pop-up).
  */
 export function carouselFromCategory(cfg, c, uid, opts = {}) {
-  return { id: uid('s'), type: 'heroCarousel', name: labelEn(c.label) + ' carousel', source: 'tree', category: c.id, linkTo: opts.opens === 'popup' ? 'popup' : 'page', linkLabel: T2('See the service', 'عرض الخدمة'),
+  return { id: uid('s'), type: 'heroCarousel', name: labelEn(c.label) + ' carousel', source: 'tree', category: c.id, linkTo: opts.opens === 'popup' ? 'popup' : 'page', levels: opts.levels || '', linkLabel: T2('See the service', 'عرض الخدمة'),
     flowId: '', autoplay: true, hud: false, controls: 'sides', arrowsPhone: true, timing: {}, replayFlow: false, slides: [] };
 }
 
@@ -217,6 +249,26 @@ export const MAKE_WHAT = [['page', 'A page'], ['popup', 'A pop-up'], ['carousel'
  */
 export function makeFromCategory(cfg, c, opts, uid) {
   const o = { what: 'page', opens: 'page', ...(opts || {}) };
+  const sub = o.subPages ? subPagesFor(cfg, c, uid, o) : 0;
+  const r = makeOne(cfg, c, o, uid);
+  if (r.ok && sub) r.msg += ' Also made ' + sub + (sub === 1 ? ' page' : ' pages') + ' for the services under it that had none.';
+  return r;
+}
+/**
+ * A page for every service under a category that has no page yet, each following the tree (its own services, then its
+ * pictures). Cards that show fewer levels then open these pages. Returns how many were made.
+ */
+export function subPagesFor(cfg, c, uid, opts = {}) {
+  const off = new Set(); (cfg.categories || []).forEach((x) => { if (x && x.off) catFamily(cfg, x.id).forEach((y) => off.add(y)); });
+  const ok = (id) => !!(id && (cfg.pages || []).some((p) => p && p.id === id));
+  let n = 0;
+  const walk = (id) => childCategories(cfg, id).forEach((k) => { if (off.has(k.id)) return;
+    if (!ok(k.page)) { const pg = pageFromCategory(cfg, k, uid, { opens: opts.opens === 'here' ? 'page' : opts.opens, levels: opts.levels || '' }); (cfg.pages = cfg.pages || []).push(pg); k.page = pg.id; n++; }
+    walk(k.id); });
+  walk(c.id);
+  return n;
+}
+function makeOne(cfg, c, o, uid) {
   const clone = (v) => JSON.parse(JSON.stringify(v ?? ''));
   const name = labelEn(c.label) || c.id;
   const pageOf = (id) => (cfg.pages || []).find((p) => p && p.id === id);
@@ -233,7 +285,7 @@ export function makeFromCategory(cfg, c, opts, uid) {
   }
   if (o.what === 'section') {
     const pg = pageOf(o.pageId); if (!pg) return { ok: false, msg: 'Pick the page it goes on.' };
-    const sec = { id: uid('s'), type: 'services', source: 'tree', category: c.id, linkTo: o.opens, eyebrow: T2('Services', 'الخدمات'), title: clone(c.label), text: clone(c.text || ''),
+    const sec = { id: uid('s'), type: 'services', source: 'tree', category: c.id, linkTo: o.opens, levels: o.levels || '', eyebrow: T2('Services', 'الخدمات'), title: clone(c.label), text: clone(c.text || ''),
       layout: o.layout || 'cards', showText: true, showIcons: true, showPics: true, groups: [] };
     (pg.sections = pg.sections || []).push(sec);
     return { ok: true, panel: 'pages', sel: pg.id, section: sec.id, msg: 'Added a Services section about ' + name + ' at the end of ' + labelEn(pg.title) + '. It follows the tree.' };
