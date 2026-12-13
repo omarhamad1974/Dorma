@@ -66,7 +66,7 @@ import { panelSites, siteSwitcher, startWizard } from './sitespanel';
 import { publishWarning } from './sitekits';
 import { panelStock } from './stock';
 import { categoryEditor, createFromServices, hasServices } from './catpanel';
-import { panelCategories, smartBox, slotAuto } from './smartpanel';
+import { panelCategories, smartBox, buildRow, slotAuto } from './smartpanel';
 import { typeChips, typeGroup, inTypeGroup, badgeFor, fmtDuration, needsDuration } from './libkinds.js';
 // Pages and content → Categories, auto pictures (smartfill.js)
 import { folderCategory, folderWanted, shownCategories, isSubCategory, inCategory, levelMark, catDepth, catChain } from './libcats';
@@ -1750,6 +1750,7 @@ function panelFlows(body){
           ["size","select","Size",{options:OPT.sizes}],["separator","select","Separator (Row design)",{options:OPT.separators,adv:true}],
           ["center","text","Words in the middle (Circle design; empty shows the item under the pointer)",{wide:true}],["spin","toggle","Circle turns slowly (stops when pointed at)"],
           ["details","toggle","Show each item's panel text (Circle, Vertical timeline and Step path)"],["numbers","toggle","Number the steps (Step path)"]],(v,k)=>{ redrawList(); if (["display","size","separator","design","center","spin","details","numbers"].includes(k)) drawPrev(); })),
+        card("Build from a category",flowCatBox(f)),
         card("Animation and timing",globalOrCustom(f,"anim",{what:"global flow animation (Design → Motion → Flows)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
           h("p",{class:"adm-intro",style:"font-size:.8rem",text:"Items with their own animation keep their settings in either mode when animating item by item."})),
         card("Button colours",globalOrCustom(f,"colors",{what:"global flow button colours (Design → Buttons and flows)",onChange:drawPrev,body:()=>[flowColorFields(f.colors=f.colors||{},drawPrev)]})),
@@ -1757,6 +1758,15 @@ function panelFlows(body){
         h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete flow",onclick:e=>confirmInline(e.currentTarget,"Delete this flow? Sections using it will show no flow.",()=>{ D.flows.splice(D.flows.indexOf(f),1); touch(); openPanel("flows"); })}))
       ];
     }});
+}
+/** A flow's category: pick one and it offers to build the items (names, short sentences, panel pictures) from it. */
+function flowCatBox(f){
+  const box=h("div",{class:"fields"}); let fresh=false;
+  const draw=()=>{ box.textContent="";
+    box.append(h("div",{class:"field"},h("label",{text:"Category"}),categorySelect(f.category||"",v=>{ if (v) f.category=v; else delete f.category; fresh=!!v; touch(); draw(); },{allLabel:"No category"}),
+      h("span",{class:"hint",text:"Each item gets the name of a category under it (or of the picture's category), one of its short sentences as panel text, and a picture as panel image. Items that open a service open its page."})));
+    if (f.category) box.append(buildRow(f,"flow",f.category,{fresh,onDone:()=>{ fresh=false; }})); };
+  draw(); return box;
 }
 function panelModals(body){
   const D=Store.draft;

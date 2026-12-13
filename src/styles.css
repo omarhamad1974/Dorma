@@ -2085,3 +2085,8 @@ html:not(.sec-lines) .site-foot{border-top:0}
 .cat-ed-det>summary{cursor:pointer;font-size:.88em;opacity:.8}
 .cat-ed-det[open]{display:flex;flex-direction:column;gap:10px}
 .cat-ed-make{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* Build it from the category (smartpanel.js buildRow) */
+.cat-build{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;margin:6px 0 10px;border:1px solid var(--line,rgba(127,127,127,.3));border-radius:10px}
+.cat-build.is-fresh{border-color:var(--accent,#f5c400);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#f5c400) 25%,transparent)}
+.cat-build .hint{flex-basis:100%;margin:0}
+.cat-build-n{display:inline-flex;align-items:center;gap:6px}

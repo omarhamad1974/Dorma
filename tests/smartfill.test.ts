@@ -89,7 +89,7 @@ describe('auto pictures', () => {
     expect(c.pages[0].sections[1].items[0].media).toBe(''); // the draft is left alone
   });
   it('leaves a site without rules exactly as it was', () => {
-    const c = site(); c.pages[0].sections[1].autoPics.on = false; delete c.pages[1].sections[0].mediaAuto;
+    const c = site(); c.pages[0].sections[1].autoPics.on = false; delete c.pages[1].sections[0].mediaAuto; delete c.pages[0].category; // a category alone now fills pictures a section needs
     expect(hasSmart(c)).toBe(false);
     expect(applySmart(c)).toBe(c);
   });
