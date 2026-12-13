@@ -6,7 +6,9 @@
    A picture slot can store a rule instead of a fixed picture:
    - one slot:      obj[key + "Auto"] = { smart:true, category:"" }      ("" follows the section, then the page)
    - a whole part:  sec.autoPics = { on, category, order, unusedFirst, kinds, every }   (sections, carousels, modals)
-                    fills the empty pictures inside it (every: a carousel replaces every slide's picture)
+                    fills the empty pictures inside it (every: a carousel replaces every slide's picture).
+                    Without it, a part with a category (its own or its page's) still fills the pictures it NEEDS and
+                    has none of, unless autoPics.off (autoRule).
    - a Photo grid:  source "library" with categories (empty follows the section/page), kinds, order, unusedFirst, limit
    The rules are worked out when the site is drawn (and so when Publish pre-renders the pages), always the same way
    for the same settings: pictures nobody has picked by hand come first (when asked), then the chosen order, and two
@@ -20,7 +22,7 @@ const P = (v) => (v && typeof v === 'object' ? v.en || v.ar || '' : String(v ?? 
 
 export const AUTO_ORDERS = [['newest', 'Newest first'], ['oldest', 'Oldest first'], ['az', 'By name (A to Z)'], ['shuffle', 'Mixed (stays the same until you change it)']];
 export const AUTO_KINDS = [['image', 'Photos only'], ['video', 'Videos only'], ['both', 'Photos and videos']];
-export const AUTO_BLANK = () => ({ on: false, category: '', order: 'newest', unusedFirst: true, kinds: 'image', every: false });
+export const AUTO_BLANK = () => ({ on: false, off: false, category: '', order: 'newest', unusedFirst: true, kinds: 'image', every: false });
 /** A one-slot rule ("Auto from the category"). */
 export const SLOT_RULE = (category = '') => ({ smart: true, category });
 export const isSlotRule = (v) => isObj(v) && v.smart === true;
@@ -113,10 +115,10 @@ export function logoFill(sec, pageCat = '') {
 const ruleFrom = (a, cat, seed) => ({ cats: [a.category || cat].filter(Boolean), kinds: a.kinds || 'image', order: a.order || 'newest', unusedFirst: a.unusedFirst !== false, seed });
 /** Empty picture slots inside an object, following its section fields: [obj, key] pairs, hidden items and hidden pictures left out.
     Optional pictures count too: turning auto pictures on asks for them. */
-function emptySlots(obj, fields, out = []) {
+function emptySlots(obj, fields, out = [], needed = false, ph = null) {
   (fields || []).forEach(([key, kind, , o = {}]) => {
-    if (kind === 'media') { if (!obj[key] && !(key === 'media' && obj.mediaHidden) && !(o.hideKey && obj[o.hideKey])) out.push([obj, key]); }
-    else if (kind === 'list' && Array.isArray(obj[key])) obj[key].forEach((it) => { if (isObj(it) && !it.hidden) emptySlots(it, o.fields, out); });
+    if (kind === 'media') { if ((!obj[key] || (needed && ph && ph.has(obj[key]))) && !(needed && o.allowNone) && !(key === 'media' && obj.mediaHidden) && !(o.hideKey && obj[o.hideKey])) out.push([obj, key]); }
+    else if (kind === 'list' && Array.isArray(obj[key])) obj[key].forEach((it) => { if (isObj(it) && !it.hidden) emptySlots(it, o.fields, out, needed, ph); });
   });
   return out;
 }
@@ -128,6 +130,23 @@ function slotRules(v, out = [], seen = new Set()) {
     if (k.length > 4 && k.endsWith('Auto') && isSlotRule(x)) out.push([v, k.slice(0, -4), x]);
     else if (x && typeof x === 'object' && k !== 'autoPics') slotRules(x, out, seen); });
   return out;
+}
+/** The studio's stand-in pictures (Library "Placeholder · …" scenes): a part that follows a category by default
+    treats them as empty, so a new section or slide shows the category's real pictures instead. */
+export function placeholderIds(cfg) {
+  return new Set((cfg.media || []).filter((m) => m && m.kind === 'scene' && /^placeholder/i.test(P(m.label))).map((m) => m.id));
+}
+/**
+ * The auto pictures rule of a section, carousel or modal: its own when switched on; otherwise, when it has a category
+ * (its own or its page's) and nobody switched "Fill empty pictures by themselves" off (autoPics.off), the pictures it
+ * NEEDS (not the optional ones) and has none of come from that category. So a section put on a service page shows that
+ * service's pictures straight away.
+ */
+export function autoRule(obj, cat) { // needed: only pictures it must have (empty or a placeholder)
+  const a = isObj(obj.autoPics) ? obj.autoPics : null;
+  if (a && a.on) return a;
+  if ((a && a.off) || !cat) return null;
+  return { ...AUTO_BLANK(), on: true, needed: true };
 }
 /** Fills one section's rules in place. cat: the category it follows when it has none of its own. */
 function fillSection(cfg, sec, cat, pick) {
@@ -147,14 +166,15 @@ function fillSection(cfg, sec, cat, pick) {
     sec.smartIds = (lim > 0 ? all.slice(0, lim) : all).map((m) => m.id);
     sec.source = 'library'; // (on the copy) so the renderer draws the filled list
   }
-  const a = isObj(sec.autoPics) && sec.autoPics.on ? sec.autoPics : null;
+  const a = autoRule(sec, own);
   if (a && sec.type === 'heroCarousel') {
     const rule = ruleFrom(a, own, seed);
-    (sec.slides || []).forEach((sl) => { if (isObj(sl) && !sl.hidden && (a.every || !sl.media) && !isSlotRule(sl.mediaAuto)) {
+    const ph = a.needed ? placeholderIds(cfg) : null;
+    (sec.slides || []).forEach((sl) => { if (isObj(sl) && !sl.hidden && (a.every || !sl.media || (ph && ph.has(sl.media))) && !isSlotRule(sl.mediaAuto)) {
       const r = sl.category ? { ...rule, cats: [sl.category] } : rule; const [id] = pick.take(r, 1); if (id) sl.media = id; } });
   } else if (a) {
     const T = SECTION_TYPES[sec.type], rule = ruleFrom(a, own, seed);
-    emptySlots(sec, T ? T.fields : []).forEach(([o, k]) => { if (isSlotRule(o[ruleKey(k)])) return; const [id] = pick.take(rule, 1); if (id) o[k] = id; });
+    emptySlots(sec, T ? T.fields : [], [], !!a.needed, a.needed ? placeholderIds(cfg) : null).forEach(([o, k]) => { if (isSlotRule(o[ruleKey(k)])) return; const [id] = pick.take(rule, 1); if (id) o[k] = id; });
   }
   slotRules(sec).forEach(([o, k, r]) => { const [id] = pick.take({ cats: [r.category || own].filter(Boolean), kinds: r.kinds || 'image', order: r.order || 'newest', unusedFirst: r.unusedFirst !== false, seed: seed + k }, 1);
     if (id && (r.category || own)) o[k] = id; });
@@ -162,8 +182,8 @@ function fillSection(cfg, sec, cat, pick) {
 /** Fills a modal's own pictures (its media list) and its sections. */
 function fillModal(cfg, m, pick) {
   if (!isObj(m)) return;
-  const cat = m.category || '', a = isObj(m.autoPics) && m.autoPics.on ? m.autoPics : null;
-  if (a && Array.isArray(m.media)) { const rule = ruleFrom(a, cat, m.id || ''); m.media.forEach((id, i) => { if (!id) { const [x] = pick.take(rule, 1); if (x) m.media[i] = x; } }); }
+  const cat = m.category || '', a = autoRule(m, cat);
+  if (a && Array.isArray(m.media)) { const rule = ruleFrom(a, cat, m.id || ''); const ph = a.needed ? placeholderIds(cfg) : new Set(); m.media.forEach((id, i) => { if (!id || ph.has(id)) { const [x] = pick.take(rule, 1); if (x) m.media[i] = x; } }); }
   (m.sections || []).forEach((s) => fillSection(cfg, s, cat, pick));
   // one-slot rules on the modal's own fields (not inside its sections, done above)
   slotRules({ ...m, sections: [] }).forEach(([o, k, r]) => { const c = r.category || cat; if (!c) return; const [id] = pick.take({ cats: [c], kinds: r.kinds || 'image', order: r.order || 'newest', unusedFirst: r.unusedFirst !== false, seed: (m.id || '') + k }, 1); if (id) o[k] = id; });
@@ -171,7 +191,7 @@ function fillModal(cfg, m, pick) {
 /** Is there any rule to work out? (Cheap check, so sites without rules are drawn exactly as before.) */
 export function hasSmart(cfg) {
   const s = JSON.stringify([cfg.pages || [], cfg.modals || [], cfg.blocks || []]);
-  return s.includes('"smart":true') || /"autoPics":\{[^}]*"on":true/.test(s) || s.includes('"source":"library"') || /"type":"(logoWall|marquee)"/.test(s);
+  return s.includes('"smart":true') || /"category":"[^"]/.test(s) || (cfg.categories || []).some((c) => c && c.page) || /"autoPics":\{[^}]*"on":true/.test(s) || s.includes('"source":"library"') || /"type":"(logoWall|marquee)"/.test(s);
 }
 /**
  * The site with every rule worked out: a copy of pages, modals and blocks with the pictures filled in (cfg itself is

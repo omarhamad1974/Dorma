@@ -13,6 +13,7 @@ import { oldServiceLists, switchToTree, removeOld } from './oldservices';
 import { askConfirm } from './confirmdlg';
 import { uid } from './core';
 import { SECTION_TYPES, mediaUsage } from './data';
+import { buildWhat, suggestCount, buildFromCategory } from './catbuild';
 import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, findSection, ownerCategory, pageCategory, previewSection, previewModal, freezeSection, freezeModal, LOGO_TYPES, logoFill } from './smartfill';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -145,23 +146,29 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
   const D = Store.draft;
   const T = kind === 'section' ? SECTION_TYPES[obj.type] : null, ownField = !!(T && T.fields.some((f) => f[0] === 'category'));
   const followName = () => { if (kind === 'modal') return ''; const w = findSection(D, obj.id); const c = ownerCategory(D, w); return c ? catName(D, c) : ''; };
-  const box = h('details', { class: 'sec-more smart-box' }); box.open = open;
+  const box = h('details', { class: 'sec-more smart-box' }); box.open = open || !!(lastBuild && lastBuild.obj === obj);
   const sum = h('summary', {}); box.append(sum);
+  const followId = () => { if (kind === 'modal') return ''; return ownerCategory(D, findSection(D, obj.id)); };
   const drawSum = () => { sum.textContent = ''; const own = obj.category ? catName(D, obj.category) : '', fol = followName(), a = isObj(obj.autoPics) && obj.autoPics.on;
-    sum.append(h('b', { text: 'Category and auto pictures' }), h('span', { text: ' · ' + (own || (fol ? 'follows the page: ' + fol : 'no category')) + (a ? ' · auto pictures on' : '') })); };
+    const dflt = !a && (own || fol) && !(isObj(obj.autoPics) && obj.autoPics.off);
+    sum.append(h('b', { text: 'Category and auto pictures' }), h('span', { text: ' · ' + (own || (fol ? 'follows the page: ' + fol : 'no category')) + (a ? ' · auto pictures on' : dflt ? ' · fills empty pictures' : '') })); };
   const body = h('div', { class: 'smart-body' }); box.append(body);
+  let justPicked = false;
   const draw = () => {
     body.textContent = ''; drawSum();
     if (!ownField) {
       const fol = followName();
       body.append(h('div', { class: 'field' }, h('label', { text: 'Category' }),
-        categorySelect(obj.category || '', (v) => { if (v) obj.category = v; else delete obj.category; touch(); draw(); }, { allLabel: fol ? 'Follow the page (' + fol + ')' : 'No category' }),
-        h('span', { class: 'hint', text: kind === 'modal' ? 'Sections in this modal follow it unless they have their own.' : 'Pictures set to Auto here pick from it. Empty follows the page.' })));
+        categorySelect(obj.category || '', (v) => { if (v) obj.category = v; else delete obj.category; justPicked = !!v; touch(); draw(); }, { allLabel: fol ? 'Follow the page (' + fol + ')' : 'No category' }),
+        h('span', { class: 'hint', text: kind === 'modal' ? 'Sections in this modal follow it unless they have their own.' : 'Pictures it needs and has none of come from it by themselves. Empty follows the page.' })));
     }
+    const cat = obj.category || followId();
+    if (cat && obj.source !== 'tree' && buildWhat(kind, obj.type) !== null) { body.append(buildRow(obj, kind, cat, { fresh: justPicked, onDone: () => { justPicked = false; draw(); } })); }
     if (kind === 'section' && LOGO_TYPES.includes(obj.type)) body.append(h('p', { class: 'hint', text: logoFill(obj, '') ? 'This ' + (obj.type === 'logoWall' ? 'logo wall' : 'strip') + ' fills itself: every picture in the category shows, and logos you add to that Library category appear by themselves. Add logos by hand below to stop it.' : 'Tip: leave the logo list empty and pick a category here (or set "Logos" to fill itself) and every logo in that Library category shows by itself.' }));
     obj.autoPics = isObj(obj.autoPics) ? { ...AUTO_BLANK(), ...obj.autoPics } : AUTO_BLANK();
     const a = obj.autoPics, what = kind === 'carousel' ? 'slides without a picture' : kind === 'modal' ? 'empty pictures of this modal' : 'empty pictures in this section';
     const schema = [['on', 'toggle', 'Fill the ' + what + ' from the category, by themselves', { hint: 'New pictures you add to the category show up after the next Publish. Pictures you picked by hand stay.' }]];
+    if (!a.on) schema.push(['off', 'toggle', 'Leave empty pictures empty', { adv: true, hint: 'Off (the default): pictures this ' + (kind === 'section' ? 'section' : kind) + ' needs and has none of come from its category, or its page\'s.' }]);
     if (a.on) {
       schema.push(['category', 'category', 'Take them from', { emptyLabel: 'The category above' }], ['kinds', 'select', 'What it uses', { options: AUTO_KINDS }], ['order', 'select', 'Order', { options: AUTO_ORDERS }],
         ['unusedFirst', 'toggle', 'Pictures not used elsewhere on the site first']);
@@ -173,6 +180,41 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
   draw();
   return box;
 }
+/* ---------- "Build it from the category": asks only how many, then fills pictures and words ---------- */
+/**
+ * kind: 'carousel' | 'section' | 'flow' | 'modal'. fresh: the category was just picked (the row stands out).
+ * Writes ordinary content (catbuild.js): everything stays editable; Undo puts back what was there.
+ */
+export function buildRow(obj, kind, cat, { fresh = false, onDone = () => {} } = {}) {
+  const D = Store.draft, what = buildWhat(kind, obj.type), name = catName(D, cat);
+  const row = h('div', { class: 'cat-build' + (fresh ? ' is-fresh' : '') });
+  const services = kind === 'section' && obj.type === 'services';
+  const num = h('input', { type: 'number', min: '1', max: '60', step: '1', value: String(suggestCount(obj, kind)), 'aria-label': 'How many ' + what, style: 'width:5em' });
+  const go = h('button', { class: 'btn sm primary', type: 'button', text: services ? 'Follow ' + name : 'Build it' });
+  row.append(h('b', { text: (fresh ? 'Build it from ' : 'Fill it again from ') + name + '?' }));
+  if (what) row.append(h('label', { class: 'cat-build-n' }, 'How many ' + what + ' ', num));
+  row.append(go, h('span', { class: 'hint', text: services ? 'Its services, pictures and short lines come from the services tree, and keep following it.'
+    : 'Puts in ' + (what ? 'that many ' + what : 'pictures') + ' from ' + name + ' and the categories under it, with their names and short sentences (Categories → Sentences). Nothing is made up. Change anything afterwards.' }));
+  go.onclick = () => {
+    const before = JSON.parse(JSON.stringify(obj));
+    const r = buildFromCategory(D, obj, kind, cat, Math.max(1, Math.min(60, +num.value || 1)), uid);
+    if (!r.ok) { toast(r.msg); return; }
+    lastBuild = { obj, before };
+    touch(); onDone(); redrawAround(obj, kind); toast(r.msg);
+  };
+  if (lastBuild && lastBuild.obj === obj) row.append(h('button', { class: 'btn sm', type: 'button', text: 'Undo the build', onclick: () => {
+    const b = lastBuild.before; lastBuild = null;
+    Object.keys(obj).forEach((k) => delete obj[k]); Object.assign(obj, b); touch(); onDone(); redrawAround(obj, kind); toast('Put back as it was.'); } }));
+  return row;
+}
+/** Draws the tab again so the new slides, cards or items show, keeping the place and the open section. */
+function redrawAround(obj, kind) {
+  const body = document.getElementById('admBody'), y = body ? body.scrollTop : 0, wy = window.scrollY;
+  if (kind === 'section' && obj.id) Admin.openSec = obj.id;
+  openPanel(Admin.panel);
+  requestAnimationFrame(() => { const b = document.getElementById('admBody'); if (b) b.scrollTop = y; window.scrollTo(0, wy); });
+}
+let lastBuild = null;
 const hasSlotRules = (o) => JSON.stringify(o).includes('"smart":true');
 function previewStrip(obj, kind, redraw) {
   const D = Store.draft, wrap = h('div', { class: 'smart-pv' });
