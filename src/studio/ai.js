@@ -96,7 +96,7 @@ async function saveToArchive(entry){
 
 /* ---------- style and references in the AI window ----------
    st = { tune, presetId, refs:Set, extra, open } kept while the window is open. */
-function tuneBlock(st,langs,onChange){
+export function tuneBlock(st,langs,onChange,{refs=true}={}){
   const D=Store.draft, d=h("details",{class:"ai-tune"}); if (st.open) d.open=true;
   d.addEventListener("toggle",()=>{ st.open=d.open; });
   const nRefs=pickRefs([...st.refs].map(url=>({url,on:true})),st.extra).length;
@@ -122,14 +122,14 @@ function tuneBlock(st,langs,onChange){
   const ex=h("input",{type:"text",value:st.tune.extra||"",placeholder:"e.g. mention fast turnaround, avoid technical terms"}); ex.addEventListener("input",()=>{ st.tune.extra=ex.value; });
   grid.append(h("label",{class:"ai-f wide"},h("span",{text:"Audience"}),aud),h("label",{class:"ai-f wide"},h("span",{text:"Extra instructions"}),ex));
   /* references */
-  const refBox=h("div",{class:"ai-f wide ai-refs"},h("span",{text:"Reference websites (up to 3; the AI reads them for facts and focus)"}));
+  if (refs){ const refBox=h("div",{class:"ai-f wide ai-refs"},h("span",{text:"Reference websites (up to 3; the AI reads them for facts and focus)"}));
   (D.ai.refs||[]).filter(r=>r&&r.url).forEach(r=>{ const c=h("input",{type:"checkbox"}); c.checked=st.refs.has(r.url);
     c.addEventListener("change",()=>{ if (c.checked) st.refs.add(r.url); else st.refs.delete(r.url); sum(); });
     refBox.append(h("label",{class:"ai-ref"},c,h("span",{text:r.note?r.note+" · ":""}),h("small",{text:r.url}))); });
   const xr=h("input",{type:"url",value:st.extra||"",placeholder:"Add a link just for this time: https://…"}); xr.addEventListener("input",()=>{ st.extra=xr.value; sum(); });
   refBox.append(xr);
   if (!(D.ai.refs||[]).length) refBox.append(h("small",{class:"ai-note",text:"Save websites you use often under Writing help → AI writer → Reference websites."}));
-  grid.append(refBox);
+  grid.append(refBox); }
   d.append(grid);
   function sum(){ const n=pickRefs([...st.refs].map(url=>({url,on:true})),st.extra).length; d.querySelector("summary span").textContent=tuneSummary(st.tune)+(n?" · "+n+" reference"+(n>1?"s":""):""); }
   return d;

@@ -156,8 +156,8 @@ export const MODELS: Record<string, string[]> = {
   lite: ['gemini-2.5-flash-lite', 'gemini-flash-lite-latest'],
 };
 
-const LIMITS = { text: 4000, brief: 1500, context: 4000, brand: 4000, short: 600 };
-const cut = (s: unknown, n: number): string => (typeof s === 'string' ? s.slice(0, n) : '');
+export const LIMITS = { text: 4000, brief: 1500, context: 4000, brand: 4000, short: 600 };
+export const cut = (s: unknown, n: number): string => (typeof s === 'string' ? s.slice(0, n) : '');
 
 /** Checks and trims what the studio sent. Returns an error message, or the cleaned request. */
 export function cleanRequest(body: unknown): WriteRequest | string {
@@ -210,10 +210,7 @@ export function systemPrompt(r: WriteRequest): string {
     'You write website copy for Dorma Advertising, an advertising agency with in-house printing and production, established in 2000.',
     'You are helping the site editor fill in one box in their website studio. Your text goes into that box after the editor reads and edits it.',
     '',
-    r.general ? generalRule() :
-      'FACTS. Use only facts found in the brand notes, the existing text, the brief, the picture, the reference pages and the page context below. ' +
-      'Never invent clients, brand names, project names, results, statistics, numbers, years, awards, testimonials, quotes, prices, locations, team members or contact details. ' +
-      `When the text needs a fact you were not given, write ${GAP} in English and ${GAP_AR} in Arabic instead of making one up.`,
+    r.general ? generalRule() : factsRule('the brand notes, the existing text, the brief, the picture, the reference pages and the page context below'),
     'VOICE. Clear, practical and confident. Short sentences. Speak to the reader as "you". Say what Dorma does and how, instead of piling up adjectives. ' +
       'No hype, no clichés, no emojis, no hashtags, no exclamation marks.',
     'ARABIC. Modern Standard Arabic that reads naturally to Gulf business readers. Never translate word for word: say the same thing the way an Arabic copywriter would. ' +
@@ -230,8 +227,15 @@ export function systemPrompt(r: WriteRequest): string {
   return rules.join('\n');
 }
 
+/** The strict FACTS rule: only what the editor gave (sources named in plain words). */
+export function factsRule(sources: string): string {
+  return `FACTS. Use only facts found in ${sources}. ` +
+    'Never invent clients, brand names, project names, results, statistics, numbers, years, awards, testimonials, quotes, prices, locations, team members or contact details. ' +
+    `When the text needs a fact you were not given, write ${GAP} in English and ${GAP_AR} in Arabic instead of making one up.`;
+}
+
 /* "Use general industry knowledge": general explanations are fine, but anything about Dorma itself still needs a source. */
-function generalRule(): string {
+export function generalRule(): string {
   return 'FACTS. You may use accurate, widely accepted general knowledge about the industry to explain things: printing methods ' +
     '(for example offset, digital, large-format and screen printing), paper and materials, finishing, packaging, signage, exhibitions, events, ' +
     'video, branding and marketing practice. Keep it correct and practical, and avoid exact figures, prices, lead times or statistics unless they are given. ' +
@@ -394,6 +398,7 @@ export function batchSystem(r: BatchRequest): string {
     '- *stars* and **double stars** around words (they highlight words on the site): put them around the matching Arabic words.',
     'NEVER add, drop or change facts, clients, results or claims. Do not explain, do not add notes, do not answer questions in the text: only translate.',
     'A box that is only a name or a code is returned unchanged.',
+    `The placeholder ${GAP} is always written ${GAP_AR}.`,
   ];
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
@@ -437,6 +442,115 @@ export function readBatch(r: BatchRequest, json: unknown): { items: Record<strin
   (parsed?.items || []).forEach((x) => {
     const id = String(x?.id ?? ''), ar = typeof x?.ar === 'string' ? x.ar : '';
     if (kinds.has(id) && ar.trim()) items[id] = tidy(ar, kinds.get(id)!);
+  });
+  return Object.keys(items).length ? { items } : { error: 'empty' };
+}
+
+/* ---------- "Fill missing content": empty English boxes of one page, section or pop-up, in one request ----------
+   The studio (src/studio/fillmissing.js) sends the empty English boxes of one place with the words already there
+   around them. Each box is either written new (from the page's own text, the brief and the brand notes) or, when
+   only its Arabic is filled, put into English from that Arabic. One request = one use of the daily allowance.
+   The Arabic side is filled afterwards by the existing translateBatch action.
+   Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
+
+export interface FillItem { id: string; kind: Kind; label: string; where: string; near: string; ar: string }
+export interface FillRequest {
+  action: 'writeBatch'; items: FillItem[]; context: string; brief: string; tune: Tune; general: boolean;
+  brand: string; arabic: string; avoid: string; glossary?: string;
+}
+export const FILL_LIMITS = { items: 20, chars: 12000, context: 5000, near: 600 };
+
+/** Checks and trims a fill request. Returns an error message, or the cleaned request. */
+export function cleanFill(body: unknown): FillRequest | string {
+  const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  if (b.action !== 'writeBatch') return 'Unknown action.';
+  const raw = Array.isArray(b.items) ? b.items : [];
+  if (!raw.length) return 'There is nothing to fill.';
+  if (raw.length > FILL_LIMITS.items) return `Send at most ${FILL_LIMITS.items} boxes at a time.`;
+  const items: FillItem[] = []; let total = 0;
+  for (const x of raw) {
+    const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+    const id = cut(o.id, 40); if (!id) continue;
+    const it: FillItem = { id, kind: KINDS.includes(o.kind as Kind) ? (o.kind as Kind) : 'area', label: cut(o.label, 200) || 'Text',
+      where: cut(o.where, 300), near: cut(o.near, FILL_LIMITS.near), ar: cut(o.ar, LIMITS.text) };
+    total += it.near.length + it.ar.length + it.label.length + it.where.length;
+    items.push(it);
+  }
+  if (!items.length) return 'There is nothing to fill.';
+  const context = cut(b.context, FILL_LIMITS.context);
+  if (total + context.length > FILL_LIMITS.chars) return 'That batch is too long. Send fewer boxes at a time.';
+  return { action: 'writeBatch', items, context, brief: cut(b.brief, LIMITS.brief).trim(), tune: cleanTune(b.tune), general: b.general === true,
+    brand: cut(b.brand, LIMITS.brand), arabic: cut(b.arabic, LIMITS.short), avoid: cut(b.avoid, LIMITS.short) };
+}
+
+const FILL_KIND_RULE: Record<Kind, string> = {
+  text: 'one line: a title, label or button, usually 2 to 8 words, no full stop',
+  area: 'plain text: one or two short paragraphs, no Markdown',
+  prose: 'Markdown: paragraphs separated by a blank line, "## " headings and "- " lists only when they help',
+  strings: 'a list: one short item per line, 3 to 6 lines, no bullets or numbers',
+};
+
+export function fillSystem(r: FillRequest): string {
+  const rules = [
+    'You write website copy for Dorma Advertising, an advertising agency with in-house printing and production, established in 2000.',
+    'The site editor pressed "Fill missing content": some boxes on one page, section or pop-up are empty in English. Fill each one so the page reads as one piece.',
+    '',
+    r.general ? generalRule() : factsRule('the brand notes, the brief, the words already on the page and the words near each box'),
+    'VOICE. Clear, practical and confident. Short sentences. Speak to the reader as "you". Say what Dorma does and how, instead of piling up adjectives. ' +
+      'No hype, no clichés, no emojis, no hashtags, no exclamation marks.',
+    'FIT. Match what each box is for: a title names the topic, a short paragraph explains it, a list gives concrete points. ' +
+      'Use the words near the box (the same card, slide or section) to know its topic. Do not repeat what the page already says word for word.',
+    `A box that comes with ARABIC is not written new: put that Arabic into natural English with the same meaning and facts, keeping names, numbers and links as they are.`,
+    `When you cannot tell what a box should say, answer ${GAP} for that box rather than guessing.`,
+  ];
+  const style = tuneRules(r.tune, 'area', ['en']);
+  if (style.length) rules.push('STYLE (the editor\'s choices; they override the general voice above, and length choices apply to paragraphs, not titles or labels):\n- ' + style.join('\n- '));
+  if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
+  if (r.glossary) rules.push(r.glossary);
+  if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
+  rules.push('', 'Answer with JSON only: {"items":[{"id":"…","en":"…"}]}, one entry for every box, with the same ids, in English only.');
+  return rules.join('\n');
+}
+
+export function fillUser(r: FillRequest): string {
+  const out: string[] = [];
+  if (r.brief) out.push('BRIEF FROM THE EDITOR:', r.brief, '');
+  if (r.context) out.push('WORDS ALREADY ON THE PAGE (for facts and tone):', r.context, '');
+  out.push(`BOXES TO FILL (${r.items.length}):`);
+  r.items.forEach((it) => {
+    out.push('', `[id ${it.id}] ${it.where ? it.where + ' › ' : ''}${it.label} — ${FILL_KIND_RULE[it.kind]}`);
+    if (it.near) out.push(`Near it: ${it.near}`);
+    if (it.ar) out.push(`ARABIC (put into English): ${it.ar}`);
+  });
+  return out.join('\n');
+}
+
+export function fillBody(r: FillRequest, model: string): Record<string, unknown> {
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.6,
+    maxOutputTokens: 8192,
+    responseMimeType: 'application/json',
+    responseSchema: { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { id: { type: 'STRING' }, en: { type: 'STRING' } }, required: ['id', 'en'] } } }, required: ['items'] },
+  };
+  if (/^gemini-2\.5-flash(?!-lite)/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  return { systemInstruction: { parts: [{ text: fillSystem(r) }] }, contents: [{ role: 'user', parts: [{ text: fillUser(r) }] }], generationConfig };
+}
+
+/** Reads the answer: the English per id (ids the studio didn't send are dropped). */
+export function readFill(r: FillRequest, json: unknown): { items: Record<string, string> } | { error: 'blocked' | 'empty' } {
+  const j = json as { candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string }> } }>; promptFeedback?: { blockReason?: string } };
+  if (j?.promptFeedback?.blockReason) return { error: 'blocked' };
+  const c = j?.candidates?.[0];
+  if (!c) return { error: 'empty' };
+  if (c.finishReason === 'SAFETY' || c.finishReason === 'PROHIBITED_CONTENT') return { error: 'blocked' };
+  const raw = (c.content?.parts || []).map((p) => p.text || '').join('').trim();
+  let parsed: { items?: Array<{ id?: unknown; en?: unknown }> } | null = null;
+  try { parsed = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { /* not JSON */ }
+  const kinds = new Map(r.items.map((it) => [it.id, it.kind]));
+  const items: Record<string, string> = {};
+  (parsed?.items || []).forEach((x) => {
+    const id = String(x?.id ?? ''), en = typeof x?.en === 'string' ? x.en : '';
+    if (kinds.has(id) && en.trim()) items[id] = tidy(en, kinds.get(id)!);
   });
   return Object.keys(items).length ? { items } : { error: 'empty' };
 }
