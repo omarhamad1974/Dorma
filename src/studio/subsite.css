@@ -1,0 +1,11 @@
+/* Spoken-word subtitles over a video (subsite.js) */
+.vsubs{position:absolute;left:4%;right:4%;z-index:4;display:flex;justify-content:center;pointer-events:none;opacity:0;transition:opacity .15s}
+.vsubs.on{opacity:1}
+.vsubs-at-bottom{bottom:7%}
+.vsubs-at-top{top:7%}
+.vsubs-at-middle{top:50%;transform:translateY(-50%)}
+.vsubs>span{display:inline-block;max-width:100%;text-align:center;font-size:var(--vsub-size,18px);line-height:1.35;font-weight:600;color:#fff;padding:.18em .55em;border-radius:.3em;white-space:pre-line;overflow-wrap:anywhere;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.vsubs>span[lang=ar]{line-height:1.6}
+.vsubs-box>span{background:rgba(0,0,0,.72)}
+.vsubs-shadow>span{text-shadow:0 0 4px #000,0 2px 6px rgba(0,0,0,.9),0 0 1px #000}
+.vsubs-accent>span{background:var(--accent,#ffcb08);color:#0b1630}

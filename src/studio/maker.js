@@ -201,6 +201,7 @@ const VIDEO_DEFAULTS = {
   showText:true, auto:true, perSlide:3.5, length:20,
   outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:T("",""), image:"", showLogo:true,
     cta:T("",""), contact:{ phone:"", whatsapp:"", web:"" } },   // end card: a button and contact lines (empty: not shown)
+  subs:"auto", subsAt:"bottom", subsSize:"",          // spoken-word subtitles on clips that have them (Library → the video → Subtitles from speech)
   music:"", volume:.8, musicStart:0, fadeOut:true,
   record:"",                                // how it is made: "" = the studio default, "live" = recorded in real time, "smooth" = frame by frame
   from:null,                                // the slider or flow it was made from: {key, kind, label{en,ar}, text, timing}
@@ -218,6 +219,7 @@ function normalizeVideo(v){
     style:STYLES[v.style]?v.style:D.style, custom:{...D.custom,...(isObj(v.custom)?v.custom:{})},
     logo:typeof v.logo==="string"&&v.logo?v.logo:"auto", logoAnim:oneOf(v.logoAnim,LOGO_ANIMS,D.logoAnim), logoSpot:oneOf(v.logoSpot,LOGO_SPOTS,D.logoSpot),
     logoSize:clamp(v.logoSize,.4,2.5,1), overlays:v.overlays!==false,
+    subs:v.subs==="off"?"off":"auto", subsAt:["bottom","top","middle"].includes(v.subsAt)?v.subsAt:"bottom", subsSize:["s","m","l"].includes(v.subsSize)?v.subsSize:"",
     intro:{ on:!(isObj(v.intro)&&v.intro.on===false), seconds:clamp(isObj(v.intro)?v.intro.seconds:null,LIMITS.introMin,LIMITS.introMax,D.intro.seconds), line:tx(isObj(v.intro)?v.intro.line:"") },
     slides:(Array.isArray(v.slides)?v.slides:[]).filter(isObj).map(s=>({ key:String(s.key||""), title:tx(s.title), text:tx(s.text), showText:s.showText!==false, image:typeof s.image==="string"?s.image:"", after:typeof s.after==="string"?s.after:"",
       anim:s.anim?oneOf(s.anim,SLIDE_ANIMS,""):"", motion:s.motion?oneOf(s.motion,PIC_MOTIONS,""):"", textAnim:s.textAnim?oneOf(s.textAnim,TEXT_ANIMS,""):"", layout:s.layout?oneOf(s.layout,SLIDE_LAYOUTS,""):"", aim:aimOf(s), sticker:normalizeSticker(s.sticker), clipStart:clamp(s.clipStart,0,3600,0), seconds:s.seconds===""||s.seconds==null?"":clamp(s.seconds,LIMITS.slideMin,LIMITS.slideMax,"") })),

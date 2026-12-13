@@ -3,6 +3,7 @@
    quote), the logo and its opening animations, the slide changes, and records the video with its music.
    Everything runs in the browser: the picture is drawn with canvas, the video recorded with MediaRecorder and the
    music mixed with Web Audio. Settings and timing come from maker.js. */
+import { cueAt, cueText, SUB_SCALE } from './subtitles';
 import { mediaItem, mediaUrl, mediaNode, overlayFor, logoVersionUrl, versionUrl, hexRgb } from './core';
 import { CMYK, partAt, musicLevel } from './maker';
 import { countText } from './videofx';
@@ -590,6 +591,20 @@ function drawPart(g,W,H,R,part,local){
   if (part.type==="outro") return drawOutro(g,W,H,R,local,part.dur);
   const c=R.cards[part.index]; if (!c){ fillBg(g,W,H,R.look); return; }
   drawCard(g,W,H,c,R.look,cardAnim(R,c,part,local));
+  if (c.subs&&isVideoEl(c.img)) drawSubs(g,W,H,c,R.look,c.img.currentTime||0);
+}
+/** Spoken-word subtitles of a slide clip (Library → the video → Subtitles from speech), at the clip's own time. */
+function drawSubs(g,W,H,c,L,t){
+  const S=c.subs, cue=cueAt(S.cues,t), text=cueText(cue,c.rtl?"ar":"en",S.spoken); if (!text) return;
+  const m=Math.min(W,H), ar=/[\u0600-\u06FF]/.test(text), fam=ar?L.arabic:L.body, maxW=W*.86;
+  const f=fitText(g,text,{maxW,size:m*(SUB_SCALE[S.size]||SUB_SCALE.m)*1.15,min:m*.03,lines:3,weight:600,fam});
+  g.save(); g.font=fontOf(600,f.size,fam); g.textAlign="center"; g.textBaseline="middle"; g.direction=ar?"rtl":"ltr";
+  const lh=f.size*(ar?1.55:1.32), pad=f.size*.45, bh=f.lines.length*lh, y0=S.at==="top"?H*.1:S.at==="middle"?(H-bh)/2:H*.74-bh; // bottom stays above the slide title
+  f.lines.forEach((ln,i)=>{ const y=y0+i*lh+lh/2, w=g.measureText(ln).width;
+    if (S.look!=="shadow"){ g.fillStyle=S.look==="accent"?(L.accent||"#ffcb08"):"rgba(0,0,0,.72)"; roundRect(g,W/2-w/2-pad,y-lh/2,w+pad*2,lh,f.size*.25); g.fill(); }
+    if (S.look==="shadow"){ g.shadowColor="rgba(0,0,0,.95)"; g.shadowBlur=f.size*.35; g.shadowOffsetY=f.size*.06; }
+    g.fillStyle=S.look==="accent"?(L.onAccent||"#0b1630"):"#ffffff"; g.fillText(ln,W/2,y); g.shadowColor="transparent"; });
+  g.restore();
 }
 /* ---------- scene changes ---------- */
 /** Scene changes that also lead into the closing message (the others fade into it). */
