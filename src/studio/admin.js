@@ -86,6 +86,7 @@ import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from '.
 import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
 import { sectionMenuItems, bulkBar, pageLookButtons, undoTools } from './sectiontools';
+import { pagesBulkButton, pagesBulkCard } from './pagebulkpanel';
 import { lookBadge, openLook, customPlacesCard } from './sitestylepanel';
 import { lookStatus } from './sitestyle';
 import { mountPageEdit } from './pageedit';
@@ -1953,6 +1954,9 @@ function panelPages(body){
     h("span",{class:"hint",text:"Three fresh looks at a time for a section, a block, a carousel, a flow or a whole page, unlike what the site uses. Nothing changes until you pick one."})));
   if (hasServices(D)) body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>Create from services</span>",onclick:()=>createFromServices()}),
     h("span",{class:"hint",text:"Pick any part of your services tree and make a page, a pop-up, a carousel, tabs or a section from it. It keeps following the tree."})));
+  const several=pagesBulkButton(()=>openPanel("pages"));
+  if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many pages to delete, duplicate, or put in or out of the menu in one go."})));
+  const bulk=pagesBulkCard(()=>openPanel("pages")); if (bulk){ body.append(bulk); return; }
   masterDetail(body,{items:()=>D.pages,selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":"")+(lookStatus(D,{kind:"page",page:p}).custom?" · custom look":""); },addLabel:"New page",
     onAdd:()=>makePage(D,"blank"),
     detail:(p,redrawList)=>{
