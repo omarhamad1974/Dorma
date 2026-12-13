@@ -162,3 +162,18 @@ describe('levels to show', () => {
     expect(c.categories.find((x: any) => x.id === 'web').page).toBe('web'); // kept its page
   });
 });
+
+describe("a service's own card look", () => {
+  it('a service with a background picture carries it to its card; the section can switch it off', async () => {
+    const { cardLook } = await import('../src/studio/servicesfill');
+    const c = cfg(); const seo = c.categories.find((x: any) => x.id === 'seo'); seo.cardPic = 'bg'; seo.cardShade = 0.4;
+    expect(cardLook(c, seo)).toEqual({ place: 'bg', media: 'm1', shade: 0.4 });
+    const it = treeGroups(c, { source: 'tree', category: 'digital' }).groups[0].items.find((i: any) => i._cat === 'seo');
+    expect(it.look.place).toBe('bg');
+    const off = treeGroups(c, { source: 'tree', category: 'digital', ownLooks: false }).groups[0].items.find((i: any) => i._cat === 'seo');
+    expect(off.look).toBeUndefined();
+    seo.cardPic = 'after'; seo.cardMedia = 'm2'; delete seo.cardShade;
+    expect(cardLook(c, seo)).toEqual({ place: 'after', media: 'm2', shade: null });
+    seo.cardPic = ''; expect(cardLook(c, seo)).toBeNull();
+  });
+});

@@ -114,7 +114,20 @@ export function servicesSection(cfg, sec) {
   const ic = (it, cls = 'sv-ic') => { const x = icon(it.icon); return x ? h('span', { class: cls, html: x, style: svcColor(it) }) : null; };
   const words = (it, tag = 'small') => h('span', { class: 'sv-t' }, h('b', { text: it.title || '' }), showText && it.text ? richText(tag, {}, it.text) : null);
   const chips = (subs, cls = 'sv-subs') => (subs.length ? h('div', { class: cls }, ...subs.map((x) => go('span', x.action, 'sv-chip', ic(x, 'sv-ic sv-chic'), h('span', { text: x.title || '' })))) : null); // sub-services show their own icon too
+  /* where a card's picture goes: the service's own look (its tree entry), else the section's (sec.picPlace), else the design's */
+  const PLACES = ['bg', 'before', 'after', 'none'];
+  const secShade = sec.picShade === '' || sec.picShade == null || !isFinite(+sec.picShade) ? .55 : Math.max(0, Math.min(.9, +sec.picShade));
+  const placeOf = (it) => { const own = it && it.look && PLACES.includes(it.look.place) ? it.look : null;
+    return { p: own ? own.place : PLACES.includes(sec.picPlace) ? sec.picPlace : '', media: (own && own.media) || (it && it.media) || '', shade: own && own.shade != null ? own.shade : secShade }; };
   const pic = (it, ratio, res) => (showPics && it.media ? mediaBox(cfg, it.media, { ratio, res }) : null);
+  const cardPic = (it, ratio, res) => (placeOf(it).p ? null : pic(it, ratio, res)); // cards: the service's own picture place wins
+  const dress = (it, el, ratio = 4 / 3) => {
+    const { p, media, shade } = placeOf(it); if (!p || p === 'none' || !media || !el || !el.classList) return el;
+    const box = mediaBox(cfg, media, { ratio, res: p === 'bg' ? 900 : 600 });
+    if (p === 'bg') { el.classList.add('sv-bgp'); el.style.setProperty('--sv-shade', String(shade)); el.prepend(h('span', { class: 'sv-bgp-i', 'aria-hidden': 'true' }, box)); }
+    else { const x = h('span', { class: 'sv-pp sv-pp-' + p }, box); if (p === 'before') el.prepend(x); else { const g = el.querySelector(':scope > .sv-go'); if (g) el.insertBefore(x, g); else el.append(x); } }
+    return el;
+  };
   const groupHead = (g) => {
     const x = icon(g.icon);
     if (!x && !plain(g.title) && !plain(g.text)) return null; // a group without a name (one level from the top, or inside a service's pop-up)
@@ -130,8 +143,8 @@ export function servicesSection(cfg, sec) {
     groups.forEach((g, k) => {
       const tree = serviceTree(g.items), more = buttonEl(cfg, g.button);
       const b = h('button', { type: 'button', role: 'tab', id: id + '-t' + k, 'aria-controls': id + '-p' + k, class: 'sv-tab' }, ic(g, 'sv-gic'), h('span', { text: g.title || '' }), h('small', { text: String(tree.length) }));
-      const grid = h('div', { class: 'sv-cgrid' }, ...tree.map(({ item, subs }) => { const ph = pic(item, 4 / 3, 700);
-        return h('div', { class: 'sv-card card' + (ph ? ' has-pic' : '') }, go('div', item.action, 'sv-cardmain', ph, !ph ? ic(item) : null, words(item), arrow(item.action)), chips(subs)); }));
+      const grid = h('div', { class: 'sv-cgrid' }, ...tree.map(({ item, subs }) => { const ph = cardPic(item, 4 / 3, 700);
+        return h('div', { class: 'sv-card card' + (ph ? ' has-pic' : '') + (placeOf(item).p ? ' pl-' + placeOf(item).p : '') }, dress(item, go('div', item.action, 'sv-cardmain', ph, !ph ? ic(item) : null, words(item), arrow(item.action))), chips(subs)); }));
       const p = h('div', { class: 'sv-pane', role: 'tabpanel', id: id + '-p' + k, 'aria-labelledby': b.id }, g.text ? richText('p', { class: 'sv-pane-t' }, g.text) : null, grid, more ? h('div', { class: 'sv-more' }, more) : null);
       b.addEventListener('click', () => pick(k));
       b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault();
@@ -146,13 +159,13 @@ export function servicesSection(cfg, sec) {
     if (layout === 'columns') {
       const ul = h('ul', { class: 'sv-rows' });
       tree.forEach(({ item, subs }) => [item, ...subs].forEach((it, k) => {
-        ul.append(h('li', { class: k ? 'sub' : '' }, go('div', it.action, 'sv-row', ic(it), words(it), arrow(it.action)))); }));
+        ul.append(h('li', { class: k ? 'sub' : '' }, dress(it, go('div', it.action, 'sv-row', ic(it), words(it), arrow(it.action)), 1))); }));
       const gp = showPics && g.media ? h('figure', { class: 'sv-gpic' }, mediaBox(cfg, g.media, { ratio: 16 / 9, res: 900 })) : null;
       box.append(h('article', { class: 'sv-col', 'data-rv': '' }, gp, groupHead(g), ul, more ? h('div', { class: 'sv-more' }, more) : null));
     } else if (layout === 'cards') {
       const grid = h('div', { class: 'sv-cgrid' });
-      tree.forEach(({ item, subs }) => { const ph = pic(item, 4 / 3, 700);
-        grid.append(h('div', { class: 'sv-card card' + (ph ? ' has-pic' : '') }, go('div', item.action, 'sv-cardmain', ph, !ph ? ic(item) : null, words(item), arrow(item.action)), chips(subs))); });
+      tree.forEach(({ item, subs }) => { const ph = cardPic(item, 4 / 3, 700);
+        grid.append(h('div', { class: 'sv-card card' + (ph ? ' has-pic' : '') + (placeOf(item).p ? ' pl-' + placeOf(item).p : '') }, dress(item, go('div', item.action, 'sv-cardmain', ph, !ph ? ic(item) : null, words(item), arrow(item.action))), chips(subs))); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
     } else if (layout === 'tiles') {
       const names = h('ul', { class: 'sv-names' }, ...tree.map(({ item }) => h('li', {}, go('span', item.action, 'sv-name', h('span', { text: item.title || '' })))));
@@ -164,7 +177,7 @@ export function servicesSection(cfg, sec) {
       const n = tree.reduce((k, t) => k + 1 + t.subs.length, 0);
       const d = h('details', { class: 'sv-acc-g', 'data-rv': '' },
         h('summary', { class: 'sv-acc-s' }, groupHead(g), h('span', { class: 'sv-acc-n', text: String(n) }), h('span', { class: 'sv-acc-x', 'aria-hidden': 'true' })),
-        h('div', { class: 'sv-acc-b' }, ...tree.map(({ item, subs }) => h('div', { class: 'sv-acc-row' }, go('div', item.action, 'sv-row', ic(item), words(item), arrow(item.action)), chips(subs))),
+        h('div', { class: 'sv-acc-b' }, ...tree.map(({ item, subs }) => h('div', { class: 'sv-acc-row' }, dress(item, go('div', item.action, 'sv-row', ic(item), words(item), arrow(item.action)), 1), chips(subs))),
           more ? h('div', { class: 'sv-more' }, more) : null));
       d.open = gi === 0 && !sec.allClosed;
       d.addEventListener('toggle', () => { if (d.open) gsap.fromTo(d.querySelectorAll('.sv-acc-row'), { x: 10, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: .4, stagger: .04, ease: ease(cfg) }); });

@@ -5,7 +5,7 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin } from './admin';
 import { uid } from './core';
-import { makeFromCategory, MAKE_WHAT, OPENS, LEVELS } from './servicesfill';
+import { makeFromCategory, MAKE_WHAT, OPENS, LEVELS, CARD_PICS } from './servicesfill';
 import { OPT } from './data';
 import { iconSvg } from './core';
 import './servicespanel.css';
@@ -105,7 +105,12 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
             const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
             const make = h("button", { class: "btn sm primary", type: "button", html: IC.plus + "<span>Make from this</span>",
               title: "Make a page, a pop-up, a carousel or a section from " + plain(c.label) + ". It follows the tree, so new services show by themselves.", onclick: () => makeDialog(D, c) });
-            det.append(look, line, cover, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
+            /* how it shows inside its parent's cards (servicesfill cardLook, mediasections dress) */
+            const card = h("div", { class: "fields" },
+              F(c, "cardPic", "select", "How it shows in its parent: its picture", { options: CARD_PICS, hint: "On its card in a Services section that follows the tree: a background picture behind its name, a picture before or after it, or none. Each section can switch these off (Advanced)." }, () => { if (!c.cardPic) delete c.cardPic; onChange(); }),
+              F(c, "cardMedia", "media", "Picture for its card (empty: its cover)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cardMedia) delete c.cardMedia; onChange(); }),
+              F(c, "cardShade", "number", "Darken its background picture (0 = none, 0.9 = almost black)", { min: 0, max: .9, step: .05, optional: true, placeholder: "Section's" }, () => { if (c.cardShade === "" || c.cardShade == null) delete c.cardShade; onChange(); }));
+            det.append(look, line, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
           } else det.append(bank);
           row.append(det);
         }
