@@ -11,7 +11,7 @@
    counting everything under it) and opens, by sec.linkTo: "page" its page (c.page), else an automatic pop-up of its
    pictures; "popup" always the pop-up; "none" nothing. Automatic pop-ups are added to the copy as "_svc-<id>".
    Runs on a copy in site.js renderSite (before applySmart, so the pop-up galleries fill too, and before applyServicesOff). Pure; tests/servicesfill.test.ts. */
-import { childCategories, topCategories, catFamily, catDepth } from './libcats';
+import { childCategories, topCategories, catFamily, catDepth, shownCategories, isServiceCat } from './libcats';
 import { bannerBlank } from './banner';
 import { pickLine } from './sentencebank';
 
@@ -250,7 +250,17 @@ export function carouselFromCategory(cfg, c, uid, opts = {}) {
 }
 
 /* ---------- "Make from this" (studio, Pages and content → Categories) ---------- */
-export const MAKE_WHAT = [['page', 'A page'], ['popup', 'A pop-up'], ['carousel', 'A carousel'], ['section', 'A section on a page']];
+export const MAKE_WHAT = [['page', 'A page'], ['popup', 'A pop-up'], ['carousel', 'A carousel'], ['tabs', 'Tabs on a page (one tab per group)'], ['section', 'A section on a page']];
+
+/**
+ * Every entry of the services tree, in tree order, for "Create from services" to pick from: a company, a service group
+ * or one service. { c, depth, kids (how many right under it), off (Hidden for now, itself or above) }.
+ */
+export function serviceChoices(cfg) {
+  const off = new Set(); (cfg.categories || []).forEach((x) => { if (x && x.off) catFamily(cfg, x.id).forEach((y) => off.add(y)); });
+  return shownCategories(cfg, '', { all: true }).filter((c) => c && c.id && isServiceCat(cfg, c.id))
+    .map((c) => ({ c, depth: catDepth(cfg, c.id), kids: childCategories(cfg, c.id).length, off: off.has(c.id) }));
+}
 
 /**
  * One button for everything: makes a page, a pop-up, a carousel or a Services section from a category, all following the
@@ -259,6 +269,7 @@ export const MAKE_WHAT = [['page', 'A page'], ['popup', 'A pop-up'], ['carousel'
  */
 export function makeFromCategory(cfg, c, opts, uid) {
   const o = { what: 'page', opens: 'page', ...(opts || {}) };
+  if (o.what === 'tabs') { o.what = 'section'; o.layout = 'tabs'; } // tabs = a Services section in the Tabs design
   const sub = o.subPages ? subPagesFor(cfg, c, uid, o) : 0;
   const r = makeOne(cfg, c, o, uid);
   if (r.ok && sub) r.msg += ' Also made ' + sub + (sub === 1 ? ' page' : ' pages') + ' for the services under it that had none.';

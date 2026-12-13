@@ -177,3 +177,24 @@ describe("a service's own card look", () => {
     seo.cardPic = ''; expect(cardLook(c, seo)).toBeNull();
   });
 });
+
+describe('Create from services', () => {
+  it('lists the whole services tree in order, with levels, and leaves Library folders out', async () => {
+    const { serviceChoices } = await import('../src/studio/servicesfill');
+    const L = serviceChoices(cfg());
+    expect(L.map((x: any) => x.c.id)).toEqual(['agency', 'digital', 'web', 'seo', 'ads', 'events', 'ush', 'print', 'pp', 'dig']);
+    expect(L.find((x: any) => x.c.id === 'digital')).toMatchObject({ depth: 1, kids: 3, off: false });
+    expect(L.find((x: any) => x.c.id === 'ads')?.off).toBe(true);
+    expect(L.find((x: any) => x.c.id === 'seo')?.depth).toBe(2);
+  });
+  it('makes tabs as a tree Services section in the Tabs design on the page picked', async () => {
+    const { makeFromCategory } = await import('../src/studio/servicesfill');
+    const d: any = { ...cfg(), pages: [{ id: 'home', title: 'Home', sections: [] }] };
+    let n = 0; const uid = (p: string) => p + '-' + (++n);
+    const c = d.categories.find((x: any) => x.id === 'digital');
+    const r = makeFromCategory(d, c, { what: 'tabs', opens: 'here', pageId: 'home' }, uid);
+    expect(r.ok).toBe(true);
+    const sec = d.pages[0].sections[0];
+    expect(sec).toMatchObject({ type: 'services', source: 'tree', category: 'digital', layout: 'tabs', linkTo: 'here' });
+  });
+});

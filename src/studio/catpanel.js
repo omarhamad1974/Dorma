@@ -5,7 +5,7 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin } from './admin';
 import { uid } from './core';
-import { makeFromCategory, MAKE_WHAT, OPENS, LEVELS, CARD_PICS } from './servicesfill';
+import { makeFromCategory, MAKE_WHAT, OPENS, LEVELS, CARD_PICS, serviceChoices } from './servicesfill';
 import { OPT } from './data';
 import { iconSvg } from './core';
 import './servicespanel.css';
@@ -150,38 +150,72 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
   return box;
 }
 
-/* ---------- "Make from this": one button, one question ---------- */
-function makeDialog(D, c) {
-  const kids = childCategories(D, c.id).length;
+/* ---------- "Create from services": one dialog, one question ----------
+   Opened from the top bar, the ＋ New menu, the Pages tab and the Services list (no entry picked yet), and from
+   "Make from this" on a service's row (that entry picked). Pick any part of the services tree, then what to make. */
+const arOf = (l) => plain(typeof l === "object" && l ? (l.ar || l.en) : l);
+function makeDialog(D, c0) {
+  const choices = serviceChoices(D);
+  if (!choices.length) { toast("Your services tree is empty. Add services in Pages and content → Services and categories first."); openPanel("categories"); return; }
+  let c = (c0 && choices.find((x) => x.c.id === c0.id) || choices[0]).c;
+  const kidsOf = () => childCategories(D, c.id).length;
   const sel = (label, opts, val) => { const s = h("select", { "aria-label": label }); opts.forEach(([v, t]) => s.append(h("option", { value: v, text: t, selected: v === val || null }))); return { s, f: h("label", { class: "mk-f" }, h("span", { text: label }), s) }; };
+  /* the tree: a company, a service group or one service, indented by level */
+  const name = "mk-pick-" + Math.random().toString(36).slice(2, 7);
+  const find = h("input", { type: "search", class: "mk-find", placeholder: "Find a service", "aria-label": "Find a service", dir: "auto" });
+  const tree = h("div", { class: "mk-tree", role: "radiogroup", "aria-label": "Which part of your services" });
+  const picked = h("p", { class: "mk-picked", dir: "auto" });
+  const rows = choices.map((x) => {
+    const r = h("input", { type: "radio", name, value: x.c.id, checked: x.c.id === c.id || null });
+    const dot = x.c.icon ? h("span", { class: "mk-ic", style: x.c.color ? "color:" + x.c.color : null, html: iconSvg(D, x.c.icon) || "" }) : h("span", { class: "mk-dot", style: x.c.color ? "background:" + x.c.color : null });
+    const lab = h("label", { class: "mk-row lvl" + x.depth + (x.off ? " off" : ""), title: plain(x.c.label) + (x.off ? " (hidden for now)" : "") },
+      r, dot, h("span", { class: "mk-name" }, h("b", { text: plain(x.c.label) || x.c.id }), arOf(x.c.label) !== plain(x.c.label) ? h("small", { lang: "ar", dir: "rtl", text: arOf(x.c.label) }) : null),
+      h("small", { class: "mk-sub", text: [x.depth === 0 ? "Company" : x.depth === 1 ? "Group" : "Service", x.kids ? x.kids + " under it" : "", x.off ? "hidden for now" : ""].filter(Boolean).join(" · ") }));
+    r.addEventListener("change", () => { if (r.checked) { c = x.c; sync(); } });
+    lab._text = (plain(x.c.label) + " " + arOf(x.c.label)).toLowerCase();
+    tree.append(lab); return lab; });
+  find.addEventListener("input", () => { const q = find.value.trim().toLowerCase(); rows.forEach((l) => { l.hidden = !!q && !l._text.includes(q); }); });
   const what = sel("What to make", MAKE_WHAT, "page");
-  const opens = sel(kids ? "Where its services open" : "Where it opens", OPENS, "page");
+  const opens = sel("Where its services open", OPENS, "page");
   const levels = sel("Levels to show", LEVELS, "");
   const subBox = h("input", { type: "checkbox" });
   const subF = h("label", { class: "toggle mk-f", title: "Every service under it without a page gets one, following the tree. Cards that show fewer levels then open these pages." }, subBox, h("span", { text: "Also make a page for each service under it that has none" }));
-  const design = sel("Design of its services", OPT.servicesLayouts, catDepth(D, c.id) === 0 ? "columns" : "cards");
+  const design = sel("Design of its services", OPT.servicesLayouts, "cards");
   const pages = (D.pages || []).filter((p) => p && p.id);
-  const page = sel("On which page", pages.map((p) => [p.id, plain(p.title) || p.id]), c.page && pages.some((p) => p.id === c.page) ? c.page : (pages[0] || {}).id);
+  const page = sel("On which page", pages.map((p) => [p.id, plain(p.title) || p.id]), (pages[0] || {}).id);
   const note = h("p", { class: "hint mk-note" });
-  const sync = () => { const w = what.s.value;
-    design.f.hidden = w === "carousel" || (!kids && w !== "section");
+  let lastDepth = -1;
+  const sync = () => { const w = what.s.value, kids = kidsOf();
+    picked.textContent = "Making from: " + catChain(D, c.id).reverse().map((x) => plain(x.label) || x.id).join(" › ");
+    opens.f.querySelector("span").textContent = kids ? "Where its services open" : "Where it opens";
+    if (catDepth(D, c.id) !== lastDepth && !design.s.dataset.touched) design.s.value = catDepth(D, c.id) === 0 ? "columns" : "cards";
+    lastDepth = catDepth(D, c.id);
+    if (!page.s.dataset.touched && c.page && pages.some((p) => p.id === c.page)) page.s.value = c.page;
+    design.f.hidden = w === "carousel" || w === "tabs" || (!kids && w !== "section");
     opens.f.hidden = !kids && (w === "page" || w === "popup");
-    page.f.hidden = w !== "section" && w !== "carousel";
+    page.f.hidden = w !== "section" && w !== "carousel" && w !== "tabs";
     levels.f.hidden = !kids; subF.hidden = !kids;
-    if (w === "carousel") { page.s.querySelector("option[value='']")?.remove(); if (!page.s.querySelector("option[value='']")) page.s.prepend(h("option", { value: "", text: c.page ? "Its page" : "A new page about it" })); if (!page.s.dataset.touched) page.s.value = ""; }
-    else page.s.querySelector("option[value='']")?.remove();
+    if (w === "carousel") { page.s.querySelector("option[value='']")?.remove(); page.s.prepend(h("option", { value: "", text: c.page ? "Its page" : "A new page about it" })); if (!page.s.dataset.touched) page.s.value = ""; }
+    else { page.s.querySelector("option[value='']")?.remove(); if (!page.s.value && pages[0]) page.s.value = pages[0].id; }
     const o = opens.s.querySelector("option[value='here']"); if (o) o.disabled = w === "carousel"; if (w === "carousel" && opens.s.value === "here") opens.s.value = "popup";
     note.textContent = { page: "A new page: a banner, " + (kids ? "its services in the design you pick, " : "") + "and a gallery of its work.", popup: "A new pop-up with its name, " + (kids ? "its services, " : "") + "and its pictures. Open it from any button: Open modal.",
-      carousel: "A carousel with one slide per service under it, at the top of the page.", section: "A Services section about it, added at the end of the page you pick." }[w] + " It follows the tree: a service added later shows by itself."; };
+      carousel: "A carousel with one slide per service under it, at the top of the page.", tabs: "A Services section in the Tabs design: one tab per group, its services inside, added at the end of the page you pick.",
+      section: "A Services section about it, added at the end of the page you pick." }[w] + " It follows the tree: a service added later shows by itself."; };
   page.s.addEventListener("change", () => { page.s.dataset.touched = "1"; });
+  design.s.addEventListener("change", () => { design.s.dataset.touched = "1"; });
   what.s.addEventListener("change", sync); sync();
-  askConfirm({ title: "Make from " + plain(c.label), titleAr: "إنشاء من " + plain(typeof c.label === "object" ? (c.label.ar || c.label.en) : c.label), msg: "What would you like to make?", yesLabel: "Make it", noLabel: "Cancel",
-    extra: h("div", { class: "mk-dlg" }, what.f, opens.f, levels.f, design.f, page.f, subF, note),
+  askConfirm({ title: "Create from services", titleAr: "إنشاء من الخدمات", msg: "Pick a company, a service group or one service, then what to make from it.", yesLabel: "Make it", noLabel: "Cancel",
+    extra: h("div", { class: "mk-dlg" }, h("div", { class: "mk-f" }, h("span", { text: "Which part of your services" }), choices.length > 8 ? find : null, tree), picked, what.f, opens.f, levels.f, design.f, page.f, subF, note),
     yes: () => {
       const r = makeFromCategory(D, c, { what: what.s.value, opens: opens.s.value, layout: design.f.hidden ? "" : design.s.value, pageId: page.s.value, levels: levels.f.hidden ? "" : levels.s.value, subPages: !subF.hidden && subBox.checked }, uid);
       if (!r.ok) { toast(r.msg || "Pick what to make."); return false; }
       touch(); toast(r.msg); Admin.sel = Admin.sel || {}; Admin.sel[r.panel] = r.sel; if (r.section) Admin.openSec = r.section; openPanel(r.panel);
     } });
+  requestAnimationFrame(() => tree.querySelector("input:checked")?.scrollIntoView({ block: "nearest" }));
 }
+/** "Create from services" with nothing picked yet (top bar, ＋ New, Pages tab, Services list). */
+function createFromServices() { makeDialog(Store.draft, null); }
+/** Does this site have a services tree to make from? */
+function hasServices(D) { return serviceChoices(D || Store.draft).length > 0; }
 
-export { categoryEditor };
+export { categoryEditor, createFromServices, hasServices };
