@@ -955,6 +955,16 @@ Fade the edges of pictures into the page instead of a hard rectangle.
 ### Light and dark mode
 - **Design → Colours → Light and dark mode**: what visitors start in (their device, dark or light), show the sun and moon switch, and the light mode colours. Heroes and carousels stay dark. The dark mode's section colour is never used in light mode: **Section background** (empty = the page colour) and, under Advanced, **Header background** are the light mode's own. **Use Dorma light colours** puts in navy text on a cool white page with Dorma blue headings, buttons and icons.
 
+### Where each colour goes
+- **Design → Colours → Where each colour goes → Show me** (also under Light and dark mode: **See where each colour goes**) opens a window with a small sample of your site in **dark mode and light mode side by side**, drawn with your current draft colours.
+- The list on the right has every site colour, numbered: **Page background**, **Panels and cards**, **Accent**, **Base text**, **Headings**, **Subtitles**, **Paragraph text**, **Icons**, **Section background** and **Header background**. Each says in plain words what it changes and has a square for dark mode and one for light mode.
+- **Point at a colour** (on a phone, tap it) and every part it paints is outlined and labelled in both samples, for example Accent shows the button edge and glow, highlighted words, the subtitle number, the active flow step and icons. Tap it again to let go.
+- **Tap a part of the sample** (a heading, a card, the header…) to find the colour that paints it; the line under the samples says which one and why.
+- The small numbers on the sample match the numbers in the list (switch **Numbers** off to hide them).
+- **Tap a colour square** to change it with the colour wheel; both samples change as you go. An empty colour follows another one (for example, empty Headings use Base text): the list says so, and **Use …** empties a colour again. A see-through header or section shows **Make it solid** (the header strength is shared by both modes).
+- **English / عربي** shows the sample in Arabic, right to left. On a phone, **Dark mode / Light mode** picks which sample to show; the sample stays at the top while you scroll the list.
+- Changes are part of the draft like any other: Publish to show them to visitors. **Done** (or Esc) closes the window.
+
 ### Overall feel
 - **Design → Motion → Overall speed** speeds up or slows down everything; **Easing** sets the character (sharp, smooth, gentle, overshoot, springy). **Mouse parallax on heroes** adds depth.
 
