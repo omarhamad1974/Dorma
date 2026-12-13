@@ -118,7 +118,7 @@ function siteMode(cfg){
 /** The theme with the light mode colours in place of the dark ones. */
 function lightTheme(t){ const L=t.light||{}, ok=hexOk;
   return {...t, ink:ok(L.ink)?L.ink:"#f4f6fb", panel:ok(L.panel)?L.panel:"#ffffff", fg:ok(L.fg)?L.fg:"#0b1630", accent:ok(L.accent)?L.accent:"#0072bc", heading:ok(L.heading)?L.heading:"",
-    header:{...(t.header||{}),text:"",link:"",accent:"",bg:ok(L.headerBg)?L.headerBg:ok(L.ink)?L.ink:"#f4f6fb"},
+    header:{...(t.header||{}),text:"",link:"",accent:"",bg:ok(L.headerBg)?L.headerBg:ok(L.ink)?L.ink:"#f4f6fb",bgAlpha:Math.max(.92,num((t.header||{}).bgAlpha,0))}, // nearly solid, so a light header over a dark hero stays white, not grey
     /* the dark mode's section colour never lands on a light page: light mode uses its own (empty = the page background) */
     sections:{...(t.sections||{}),bg:ok(L.sectionBg)?L.sectionBg:"",bgAlpha:ok(L.sectionBg)?1:0}, mutedOpacity:Math.max(.62,+t.mutedOpacity||.66), lineOpacity:Math.max(.16,+t.lineOpacity||.14)}; }
 function applyTheme(cfg,{mode="dark"}={}){
