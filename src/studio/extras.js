@@ -179,8 +179,8 @@ function placeBlocks(cfg,sec,el){
 const LIST_TYPES=new Set(["division","features","accordion","grid","catalog","chapters","services"]);
 function itemTextVars(el,L){
   const v=(k,val)=>{ if (val!=null&&val!=="") el.style.setProperty(k,String(val)); else el.style.removeProperty(k); };
-  v("--it-ts",L.title); v("--it-xs",L.text); v("--it-tc",L.titleColor); v("--it-ic",L.iconColor);
-  el.classList.toggle("it-ts",L.title!=null); el.classList.toggle("it-xs",L.text!=null); el.classList.toggle("it-tc",!!L.titleColor); el.classList.toggle("it-ic",!!L.iconColor);
+  v("--it-gs",L.group); v("--it-ts",L.title); v("--it-xs",L.text); v("--it-tc",L.titleColor); v("--it-ic",L.iconColor);
+  el.classList.toggle("it-gs",L.group!=null); el.classList.toggle("it-ts",L.title!=null); el.classList.toggle("it-xs",L.text!=null); el.classList.toggle("it-tc",!!L.titleColor); el.classList.toggle("it-ic",!!L.iconColor);
   el.classList.toggle("it-above",L.iconPos==="above");
 }
 /** Everything above, for one rendered section (called from site.js decorateSection). */

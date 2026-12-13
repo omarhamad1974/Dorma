@@ -6,7 +6,7 @@
    Pure functions only (no page or library code), so they can be tested on their own. */
 
 /** The global defaults, kept in cfg.motion.deco next to the other icon settings. "" = not set. */
-const ITEM_LOOK_DEFAULTS={ itemTitleSize:"", itemTextSize:"", itemTitleColor:"", itemIconColor:"", itemIconPos:"", itemIconSize:.9, itemIconPhone:"", itemImagePos:"title", itemImageSize:120, itemImagePhone:"", itemImageShade:.55 };
+const ITEM_LOOK_DEFAULTS={ groupTitleSize:"", itemTitleSize:"", itemTextSize:"", itemTitleColor:"", itemIconColor:"", itemIconPos:"", itemIconSize:.9, itemIconPhone:"", itemImagePos:"title", itemImageSize:120, itemImagePhone:"", itemImageShade:.55 };
 const ICON_MIN=.2, ICON_MAX=8, IMG_MIN=40, IMG_MAX=1200;
 const IMG_POS=["title","after","before","below","bg"];
 
@@ -21,14 +21,14 @@ function itemIconSize(G,sec,it){
     phone:num(first(it.headIconPhone,sec.itemIconPhone,G.itemIconPhone),ICON_MIN,ICON_MAX) };
 }
 /** Service lists and item titles (Division linked items, feature lists, accordions, cards, modal service lists):
-    title size and text size as multiples of the usual size, and the colour of the item titles and their icons.
+    group title size (the company or group name over a Services list), title size and text size as multiples of the usual size, and the colour of the item titles and their icons.
     Section first, then the global setting. Empty values are left out, so the site keeps its usual look. */
 const ICON_POS_ITEM=["before","after","above","below"];
 function itemTextLook(G,sec){
   G={...ITEM_LOOK_DEFAULTS,...(G||{})}; sec=sec||{};
   const hex=v=>typeof v==="string"&&/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v)?v:"";
   const pos=first(sec.itemIconPos,G.itemIconPos);
-  return { title:num(first(sec.itemTitleSize,G.itemTitleSize),.5,4), text:num(first(sec.itemTextSize,G.itemTextSize),.4,3),
+  return { group:num(first(sec.groupTitleSize,G.groupTitleSize),.5,4), title:num(first(sec.itemTitleSize,G.itemTitleSize),.5,4), text:num(first(sec.itemTextSize,G.itemTextSize),.4,3),
     titleColor:hex(first(sec.itemTitleColor,G.itemTitleColor)), iconColor:hex(first(sec.itemIconColor,G.itemIconColor)),
     iconPos:ICON_POS_ITEM.includes(pos)?pos:"" };
 }
