@@ -7,7 +7,7 @@ import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
 import { IMPORTERS, buildIcons } from './mdimport';
 import { widthOptions, widthLabel } from './sectionwidth';
-import { ITEM_ICON, A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
+import { LIGHT_DORMA, ITEM_ICON, A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
 import { decoEditor, itemTextFields, ITEM_POS } from './decoeditor';
 import { overridePlaces } from './overrides';
 import { siteEdges, edgesFor, edgeWords, STRIPE_DEFAULTS } from './edges';
@@ -917,6 +917,14 @@ function panelLogo(body){
   const keepScroll=fn=>()=>{ const y=scrollY; fn(); requestAnimationFrame(()=>scrollTo(0,y)); };
   body.append(h("p",{class:"adm-intro",text:"Every version of the logo and where each one shows. Pick a version for dark and light backgrounds in each place, and set its size on computers and phones. The silver version is made from another version, so it works with the PNG logo now and with an SVG once you add one."}));
 
+  /* --- one press: the white logo on every dark place, the colour logo on every light one --- */
+  const vName=k=>{ const v=L.versions.find(x=>x.id===L[k]); return v?(v.name||"Added version")+(v.svg?" (SVG)":""):"the built-in "+(k==="white"?"white":"colour")+" logo"; };
+  const allAuto=LOGO_PLACES.every(k=>LOGO_PLACE_INFO[k].tones.every(([t])=>(L.places[k][t]||"auto")==="auto"));
+  body.append(card("White on dark, colour on light",h("p",{class:"adm-intro",style:"margin:0",text:`White logo: ${vName("white")}. Colour logo: ${vName("colour")}. Change them under Versions below.`}),
+    h("p",{class:"hint",style:"margin:0",text:allAuto?"Every place already shows the white logo on dark and the colour logo on light.":"Some places use their own version (for example silver). One press sets every place to Automatic."}),
+    h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},h("button",{class:"btn sm"+(allAuto?"":" primary"),type:"button",text:"Use white on dark and colour on light everywhere",
+      onclick:e=>confirmInline(e.currentTarget.parentNode,"Set the header, menu, footer, loader and modal logos to Automatic?",()=>{ LOGO_PLACES.forEach(k=>LOGO_PLACE_INFO[k].tones.forEach(([t])=>{ L.places[k][t]="auto"; })); touch(); toast("White on dark, colour on light, everywhere."); keepScroll(redraw)(); },"Set")}))));
+
   /* --- where each version shows --- */
   const places=h("div",{class:"logo-places"});
   LOGO_PLACES.forEach(k=>{
@@ -1060,7 +1068,7 @@ function styleDefaults(D){
   T.sections={pad:1,width:1320,bg:"",bgAlpha:0,titleSize:1,subSize:1,...(T.sections||{})}; T.sections.bgfx={...FX_DEFAULTS,...(T.sections.bgfx||{})};
   T.sections={...SHAPE_DEFAULTS,edgeTop:"none",edgeBottom:"none",edgeSize:70,edgeFlip:false,edgePhone:.6,...T.sections}; if (!Array.isArray(T.sections.edgeStripes)||T.sections.edgeStripes.length!==3) T.sections.edgeStripes=STRIPE_DEFAULTS.slice();
   M.imageFx={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",feather:"none",featherSize:35,...(M.imageFx||{})}; M.sectionFx={in:"none",out:"none",duration:1,...(M.sectionFx||{})}; if (!M.modalClose) M.modalClose="auto";
-  D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",...(T.light||{})};
+  D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",sectionBg:"",headerBg:"",...(T.light||{})};
   T.modals={width:980,bg:"",bgAlpha:.88,corners:true,scan:true,blur:4,dim:.3,titleSize:1,...(T.modals||{})};
   T.header={bg:"#040915",bgAlpha:0,text:"",link:"",accent:"",...(T.header||{})}; T.flow={...(T.flow||{})}; T.slide={...(T.slide||{})}; T.type=T.type||{};
   M.flow={mode:"items",preset:"rise",duration:.8,stagger:.06,delay:0,...(M.flow||{})}; M.slideTiming={...(M.slideTiming||{})}; D.styles=Array.isArray(D.styles)?D.styles:[];
@@ -1133,7 +1141,11 @@ function coloursCards(D){
       fieldsFor(D.colorMode,[["default","select","Visitors start in",{options:OPT.colorModes}],["toggle","toggle","Show the switch in the header"]]),
       sub("Light mode colours"),
       fieldsFor(T.light,[["ink","color","Page background"],["panel","color","Panels and modals"],["fg","color","Text"],["accent","color","Accent (buttons, glow, highlights)"],["heading","color","Headings",{optional:true,placeholder:"Text",globalLabel:"Same as text",fallback:()=>T.light.fg,adv:true}],
+        ["sectionBg","color","Section background",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>T.light.ink}],["headerBg","color","Header background",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>T.light.ink,adv:true}],
         ["sub","color","Subtitles",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}],["text","color","Paragraph text",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}]],()=>touch({theme:true})),
+      h("p",{class:"hint",style:"margin:0",text:"The dark mode's section colour is not used in light mode. Leave Section background empty to show the page colour."}),
+      h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},h("button",{type:"button",class:"btn sm",text:"Use Dorma light colours",title:"Navy text on white, Dorma blue headings, buttons and icons",
+        onclick:e=>confirmInline(e.currentTarget.parentNode,"Replace the light mode colours with Dorma's?",()=>{ Object.assign(T.light,clone(LIGHT_DORMA)); touch({theme:true}); toast("Dorma light colours in place."); const y=scrollY; openPanel(Admin.panel); requestAnimationFrame(()=>scrollTo(0,y)); },"Replace")})),
       seeTab("The icon colour in light mode is under","iconLook","Icons"),
       h("p",{class:"hint",style:"margin:0"},h("button",{type:"button",class:"linkish",text:"Preview the site in light mode",onclick:()=>{ try { localStorage.setItem("dorma.siteMode","light"); } catch(e){ /* storage blocked */ } previewDraft(); }}),"."))];
 }

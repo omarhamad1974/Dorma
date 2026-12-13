@@ -948,11 +948,12 @@ Fade the edges of pictures into the page instead of a hard rectangle.
 - Tip: preview with a narrow window, or set the menu button to show on every screen.
 
 ### Logo and loader
+- **Design → Logo → White on dark, colour on light**: shows which version is the white logo and which the colour logo, and one button, **Use white on dark and colour on light everywhere**, sets the header, menu, footer, loader and modal logos to Automatic.
 - **Design → Logo → Silver logo**: finish, gradient angle and **Shine** (one sweep, or now and then).
 - **Design → Logo → Loading screen**: Reveal, Draw (needs an SVG logo) or Pulse; exit by wipe or fade; minimum time on screen.
 
 ### Light and dark mode
-- **Design → Colours → Light and dark mode**: what visitors start in (their device, dark or light), show the sun and moon switch, and the light mode colours. Heroes and carousels stay dark.
+- **Design → Colours → Light and dark mode**: what visitors start in (their device, dark or light), show the sun and moon switch, and the light mode colours. Heroes and carousels stay dark. The dark mode's section colour is never used in light mode: **Section background** (empty = the page colour) and, under Advanced, **Header background** are the light mode's own. **Use Dorma light colours** puts in navy text on a cool white page with Dorma blue headings, buttons and icons.
 
 ### Overall feel
 - **Design → Motion → Overall speed** speeds up or slows down everything; **Easing** sets the character (sharp, smooth, gentle, overshoot, springy). **Mouse parallax on heroes** adds depth.
