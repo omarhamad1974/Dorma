@@ -16,7 +16,7 @@ function decoSummary(s){
   const on=[];
   if (s.headIcon) on.push("icon "+(s.headIconPos||"global place"));
   if (s.itemIconSize||s.itemIconPhone) on.push("item icon size");
-  if (s.itemTitleSize||s.itemTextSize||s.itemTitleColor||s.itemIconColor||s.itemIconPos) on.push("service list look");
+  if (s.groupTitleSize||s.itemTitleSize||s.itemTextSize||s.itemTitleColor||s.itemIconColor||s.itemIconPos) on.push("service list look");
   if (s.itemImagePos||s.itemImageSize||s.itemImagePhone||s.itemImageShade!=null&&s.itemImageShade!=="") on.push("item pictures");
   const hid=[s.hideSub&&"subtitle",s.hideTitle&&"title",s.hideText&&"text",s.hideButtons&&"buttons"].filter(Boolean); if (hid.length) on.push(hid.join(", ")+" hidden");
   if (s.logoBlock&&s.logoBlock.show) on.push("logo");
@@ -49,7 +49,8 @@ const ITEM_POS=[["before","Before the title"],["after","After the title"],["abov
 function itemTextFields(G){
   G={...DECO_DEFAULTS,...(G||{})};
   const gl=v=>v===""||v==null?"Global (usual size)":"Global "+v;
-  return [["itemTitleSize","number","Item title size (1 = usual, 1.5 = half again bigger)",{optional:true,min:.5,step:.05,placeholder:gl(G.itemTitleSize)}],
+  return [["groupTitleSize","number","Services: group title size, the company or group name over its services (1 = usual heading size)",{optional:true,min:.5,step:.05,placeholder:gl(G.groupTitleSize)}],
+    ["itemTitleSize","number","Item title size (1 = usual, 1.5 = half again bigger)",{optional:true,min:.5,step:.05,placeholder:gl(G.itemTitleSize)}],
     ["itemTextSize","number","Item description size (1 = usual, 0.8 = smaller)",{optional:true,min:.4,step:.05,placeholder:gl(G.itemTextSize)}],
     ["itemTitleColor","color","Item title colour",{optional:true,placeholder:"Global",globalLabel:"Use global"}],
     ["itemIconColor","color","Item icon colour",{optional:true,placeholder:"Global",globalLabel:"Use global"}],
@@ -107,6 +108,7 @@ function decoGlobal(M){
   M.deco={...DECO_DEFAULTS,...(M.deco||{})};
   return fieldsFor(M.deco,[["headStyle","select","Heading style",{options:OPT.headStyles}],["headIn","select","Heading entrance",{options:OPT.headIn,adv:true}],["cardHover","select","Card hover",{options:OPT.cardHover}],
     ["iconAnim","select","Icon animation",{options:OPT.iconAnim}],
+    ["groupTitleSize","number","Services: group title size, the company or group name over its services (1 = usual; empty = follows the heading size)",{optional:true,min:.5,step:.05,placeholder:"1"}],
     ["itemTitleSize","number","Service lists: item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],
     ["itemTextSize","number","Service lists: item description size (1 = usual; empty = usual)",{optional:true,min:.4,step:.05,placeholder:"1"}],
     ["itemTitleColor","color","Service lists: item title colour",{optional:true,placeholder:"Site default",globalLabel:"Site default"}],

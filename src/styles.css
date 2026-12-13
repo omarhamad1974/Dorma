@@ -1873,6 +1873,9 @@ html.studio-big .adm .btn{white-space:normal;text-align:left;line-height:1.25}
 
 /* Service lists and item titles (Global style → Headings, icons and cards → Service lists; or the section/modal's own).
    extras.js itemTextVars adds .it-ts/.it-xs/.it-tc/.it-ic/.it-above with --it-ts, --it-xs, --it-tc, --it-ic only for what is set. */
+/* Services group titles: never smaller than the service names under them, unless a group title size is set */
+.sv:not(.sv-tiles) .sv-gh .sv-gt .h3{font-size:max(calc(clamp(1.3rem,2vw,1.7rem) * var(--ts-h,1)),calc(clamp(1rem,1.5vw,1.2rem) * var(--it-ts,1) * 1.12))}
+.it-gs .sv .sv-gh .sv-gt .h3,.it-gs .sv-tab>span{font-size:calc(clamp(1.3rem,2vw,1.7rem) * var(--it-gs))}
 .it-ts .dv-t b{font-size:calc(clamp(1.05rem,1.6vw,1.3rem) * var(--it-ts))}
 .it-ts .ft-item h3{font-size:calc(clamp(1.02rem,1.4vw,1.2rem) * var(--it-ts))}
 .it-ts .sv-t b{font-size:calc(clamp(1rem,1.5vw,1.2rem) * var(--it-ts))}

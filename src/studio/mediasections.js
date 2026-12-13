@@ -113,7 +113,7 @@ export function servicesSection(cfg, sec) {
   const arrow = (a) => (isAct(a) ? h('span', { class: 'sv-go', html: ARROW_SVG }) : null);
   const ic = (it, cls = 'sv-ic') => { const x = icon(it.icon); return x ? h('span', { class: cls, html: x, style: svcColor(it) }) : null; };
   const words = (it, tag = 'small') => h('span', { class: 'sv-t' }, h('b', { text: it.title || '' }), showText && it.text ? richText(tag, {}, it.text) : null);
-  const chips = (subs, cls = 'sv-subs') => (subs.length ? h('div', { class: cls }, ...subs.map((x) => go('span', x.action, 'sv-chip', h('span', { text: x.title || '' })))) : null);
+  const chips = (subs, cls = 'sv-subs') => (subs.length ? h('div', { class: cls }, ...subs.map((x) => go('span', x.action, 'sv-chip', ic(x, 'sv-ic sv-chic'), h('span', { text: x.title || '' })))) : null); // sub-services show their own icon too
   const pic = (it, ratio, res) => (showPics && it.media ? mediaBox(cfg, it.media, { ratio, res }) : null);
   const groupHead = (g) => {
     const x = icon(g.icon);
