@@ -953,7 +953,7 @@ Fade the edges of pictures into the page instead of a hard rectangle.
 - **Design → Logo → Loading screen**: Reveal, Draw (needs an SVG logo) or Pulse; exit by wipe or fade; minimum time on screen.
 
 ### Light and dark mode
-- **Design → Colours → Light and dark mode**: what visitors start in (their device, dark or light), show the sun and moon switch, and the light mode colours. Heroes and carousels stay dark. The dark mode's section colour is never used in light mode: **Section background** (empty = the page colour) and, under Advanced, **Header background** are the light mode's own. **Use Dorma light colours** puts in navy text on a cool white page with Dorma blue headings, buttons and icons.
+- **Design → Colours → Light and dark mode**: what visitors start in (their device, dark or light), show the sun and moon switch, and the light mode colours. Heroes and carousels stay dark. The dark mode's section colour is never used in light mode: **Section background** (empty = the page colour) and, under Advanced, **Header background** are the light mode's own. **Header over a hero or carousel** picks a light header with the colour logo (the default) or a dark one with the white logo. **Use Dorma light colours** puts in navy text on a cool white page with Dorma blue headings, buttons and icons.
 
 ### Where each colour goes
 - **Design → Colours → Where each colour goes → Show me** (also under Light and dark mode: **See where each colour goes**) opens a window with a small sample of your site in **dark mode and light mode side by side**, drawn with your current draft colours.
