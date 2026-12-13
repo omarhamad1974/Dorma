@@ -104,3 +104,61 @@ describe('services that follow the tree', () => {
     expect(ev.pages[0].sections[0].slides[0].hideButtons).toBe(true);
   });
 });
+
+describe('levels to show', () => {
+  it('one level from nothing shows just the companies, each opening its page or a pop-up', () => {
+    const { groups, popups } = treeGroups(cfg(), { source: 'tree', levels: '1' });
+    expect(groups.length).toBe(1);
+    expect(groups[0].title).toBe('');
+    expect(groups[0].items.map((i: any) => i._cat)).toEqual(['agency', 'print']);
+    expect(groups[0].items[0].action).toEqual({ type: 'page', target: 'agency' });
+    expect(groups[0].items[1].action).toEqual({ type: 'modal', target: '_svc-print' }); // no pictures, but services under it
+    expect([...popups]).toEqual(['print']);
+  });
+  it('two levels from nothing: companies with their service groups, no services under them', () => {
+    const { groups } = treeGroups(cfg(), { source: 'tree', levels: 2 });
+    expect(groups.map((g: any) => g._cat)).toEqual(['agency', 'print']);
+    expect(groups[0].items.map((i: any) => i._cat)).toEqual(['digital', 'events']);
+    expect(groups[0].items.every((i: any) => !i.sub)).toBe(true);
+  });
+  it('one level from a company: its service groups only', () => {
+    const { groups } = treeGroups(cfg(), { source: 'tree', levels: 1 }, 'agency');
+    expect(groups.length).toBe(1);
+    expect(groups[0].items.map((i: any) => i._cat)).toEqual(['digital', 'events']);
+  });
+  it('opens right here lists the level below in its panel', () => {
+    const { groups } = treeGroups(cfg(), { source: 'tree', levels: 1, linkTo: 'here' }, 'agency');
+    expect(groups[0].items[0].kids.map((k: any) => k._cat)).toEqual(['web', 'seo']);
+    expect(groups[0].items[0].kids[0].action).toEqual({ type: 'page', target: 'web' });
+  });
+  it('automatic pop-ups list the services under them and those fill too', () => {
+    const c = cfg(); c.pages[0].sections[0] = { id: 's1', type: 'services', source: 'tree', levels: 1, linkTo: 'popup', groups: [] };
+    const out = applyServicesTree(c);
+    const dm = out.modals.find((m: any) => m.id === '_svc-digital');
+    expect(dm).toBeTruthy();
+    expect(dm.sections[0].type).toBe('services');
+    expect(dm.sections[0].groups[0].title).toBe('');
+    expect(dm.sections[0].groups[0].items.map((i: any) => i._cat)).toEqual(['web', 'seo']);
+    expect(out.modals.some((m: any) => m.id === '_svc-seo')).toBe(true); // a pop-up opened from inside a pop-up
+    const ev = out.modals.find((m: any) => m.id === '_svc-events');
+    expect(ev.sections.map((s: any) => s.type)).toEqual(['services']); // no pictures: no empty gallery
+  });
+  it('carousels: one slide per step at the level asked', () => {
+    expect(treeServices(cfg(), '', 1).map((c: any) => c.id)).toEqual(['agency', 'print']);
+    expect(treeServices(cfg(), 'agency', 1).map((c: any) => c.id)).toEqual(['digital', 'events']);
+    expect(treeServices(cfg(), '', 2).map((c: any) => c.id)).toEqual(['digital', 'events', 'pp']);
+    expect(treeServices(cfg(), 'agency').map((c: any) => c.id)).toEqual(['web', 'seo', 'ush']);
+  });
+  it('make from this: levels on the section and a page for every service under it', async () => {
+    const { makeFromCategory } = await import('../src/studio/servicesfill');
+    const c = cfg(); let n = 0; const uid = (p: string) => p + (++n);
+    const ag = c.categories.find((x: any) => x.id === 'agency');
+    const r = makeFromCategory(c, ag, { what: 'popup', levels: '1', subPages: true }, uid);
+    expect(r.ok).toBe(true);
+    const md = c.modals[0]; expect(md.sections[0].levels).toBe('1');
+    const ids = c.categories.filter((x: any) => x.page).map((x: any) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(['digital', 'seo', 'events', 'ush']));
+    expect(c.categories.find((x: any) => x.id === 'ads').page).toBeUndefined(); // hidden for now: no page
+    expect(c.categories.find((x: any) => x.id === 'web').page).toBe('web'); // kept its page
+  });
+});
