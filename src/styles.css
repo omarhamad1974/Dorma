@@ -960,6 +960,9 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .sub-c .eyebrow:not(.hc *):not(.hs *),.sub-c .eyebrow:not(.hc *):not(.hs *) .txt{color:var(--sub-c)}
 .tx-c :is(.lede,.prose,.prose strong,.prose h2,.prose h3,.detail p,.dv-t small,.card p,.acc-panel p,.fb-txt p,.ft-item p,.qt blockquote,.about p,.cta p):not(.hc *):not(.hs *){color:var(--text-c)}
 .wrap{max-width:var(--wrap-w,1320px)}
+/* The header is not a section: it keeps at least the standard width, and the logo never shrinks away when the links are long. */
+.site-head .wrap{max-width:max(1320px,var(--wrap-w,1320px))}
+.site-head .brand{flex-shrink:0}
 /* Section spacing (spacing.js): --sec-pad on every screen, --sec-pad-ph on phones, --sec-top/--sec-bot = share above/below */
 .sec{--sp:var(--sec-pad,1);--sp-base:clamp(64px,10vw,140px);padding-block:calc(var(--sp-base) * var(--sp) * var(--sec-top,1)) calc(var(--sp-base) * var(--sp) * var(--sec-bot,1));background:var(--sec-bg,transparent)}
 @media (max-width:700px){.sec{--sp:var(--sec-pad-ph,var(--sec-pad,1))}}
@@ -1176,7 +1179,7 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .mode-pill svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 /* in light mode heroes, carousels and a header over a hero keep the dark colours (their text sits on pictures) */
 .mode-light .hc,.mode-light .hs,.mode-light .site-head.tone-dark,.mode-light .sp-hc{--ink:var(--dk-ink);--panel:var(--dk-panel);--fg:var(--dk-fg);--muted:var(--dk-muted);--faint:var(--dk-faint);--glass:var(--dk-glass);--heading:var(--dk-heading);--accent:var(--dk-accent);--accent-soft:var(--dk-accent-soft);--accent-line:var(--dk-accent-line);--accent-glow:var(--dk-accent-glow);color:var(--fg)}
-.mode-light .site-head.tone-dark{--head-fg:var(--dk-head-fg,var(--dk-fg));--head-link:var(--dk-head-link,var(--dk-muted));--head-accent:var(--dk-head-accent,var(--dk-accent))}
+.mode-light .site-head.tone-dark{--head-bg:var(--dk-head-bg,transparent);--head-fg:var(--dk-head-fg,var(--dk-fg));--head-link:var(--dk-head-link,var(--dk-muted));--head-accent:var(--dk-head-accent,var(--dk-accent))}
 .mode-light .hs{background:var(--dk-ink)}
 .site-nav.open{background:color-mix(in srgb,var(--ink) 96%,transparent)}
 .mode-light .scrim{background:radial-gradient(120% 100% at 50% 50%,color-mix(in srgb,var(--ink) 45%,transparent),color-mix(in srgb,var(--ink) 85%,transparent))}

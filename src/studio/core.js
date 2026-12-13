@@ -118,7 +118,9 @@ function siteMode(cfg){
 /** The theme with the light mode colours in place of the dark ones. */
 function lightTheme(t){ const L=t.light||{}, ok=hexOk;
   return {...t, ink:ok(L.ink)?L.ink:"#f4f6fb", panel:ok(L.panel)?L.panel:"#ffffff", fg:ok(L.fg)?L.fg:"#0b1630", accent:ok(L.accent)?L.accent:"#0072bc", heading:ok(L.heading)?L.heading:"",
-    header:{...(t.header||{}),text:"",link:"",accent:"",bg:ok(L.ink)?L.ink:"#f4f6fb"}, mutedOpacity:Math.max(.62,+t.mutedOpacity||.66), lineOpacity:Math.max(.16,+t.lineOpacity||.14)}; }
+    header:{...(t.header||{}),text:"",link:"",accent:"",bg:ok(L.headerBg)?L.headerBg:ok(L.ink)?L.ink:"#f4f6fb"},
+    /* the dark mode's section colour never lands on a light page: light mode uses its own (empty = the page background) */
+    sections:{...(t.sections||{}),bg:ok(L.sectionBg)?L.sectionBg:"",bgAlpha:ok(L.sectionBg)?1:0}, mutedOpacity:Math.max(.62,+t.mutedOpacity||.66), lineOpacity:Math.max(.16,+t.lineOpacity||.14)}; }
 function applyTheme(cfg,{mode="dark"}={}){
   const dark=cfg.theme, light=mode==="light", root=document.documentElement;
   root.classList.toggle("mode-light",light); root.classList.toggle("mode-dark",!light); root.classList.toggle("ar-follow",(cfg.theme.type||{}).arTitles==="follow"); root.style.colorScheme=light?"light":"dark";
@@ -128,7 +130,7 @@ function applyTheme(cfg,{mode="dark"}={}){
   { const r=root.style; r.setProperty("--dk-ink",dark.ink); r.setProperty("--dk-panel",dark.panel); r.setProperty("--dk-fg",dark.fg); r.setProperty("--dk-accent",dark.accent);
     r.setProperty("--dk-muted",rgba(dark.fg,dark.mutedOpacity)); r.setProperty("--dk-faint",rgba(dark.fg,dark.lineOpacity)); r.setProperty("--dk-glass",rgba(dark.fg,.05));
     r.setProperty("--dk-heading",hexOk(dark.heading)?dark.heading:dark.fg); r.setProperty("--dk-accent-soft",rgba(dark.accent,.12)); r.setProperty("--dk-accent-line",rgba(dark.accent,.55)); r.setProperty("--dk-accent-glow",rgba(dark.accent,.5));
-    const hd=dark.header||{}; setVar(r,"--dk-head-fg",hexOk(hd.text)?hd.text:null); setVar(r,"--dk-head-link",hexOk(hd.link)?hd.link:hexOk(hd.text)?rgba(hd.text,.72):null); setVar(r,"--dk-head-accent",hexOk(hd.accent)?hd.accent:null); }
+    const hd=dark.header||{}; { const a=Math.max(0,Math.min(1,num(hd.bgAlpha,0))); setVar(r,"--dk-head-bg",hexOk(hd.bg)&&a>0?rgba(hd.bg,a):null); } setVar(r,"--dk-head-fg",hexOk(hd.text)?hd.text:null); setVar(r,"--dk-head-link",hexOk(hd.link)?hd.link:hexOk(hd.text)?rgba(hd.text,.72):null); setVar(r,"--dk-head-accent",hexOk(hd.accent)?hd.accent:null); }
   const t=light?lightTheme(dark):dark, r=root.style, ty=t.type||{}, fb=`"${ty.arabic||"IBM Plex Sans Arabic"}","IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif`;
   r.setProperty("--ink",t.ink); r.setProperty("--panel",t.panel); r.setProperty("--fg",t.fg); r.setProperty("--accent",t.accent);
   r.setProperty("--site-ink",t.ink); r.setProperty("--site-panel",t.panel); r.setProperty("--site-fg",t.fg); r.setProperty("--site-accent",t.accent);

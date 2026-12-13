@@ -21,6 +21,9 @@ import { SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, SHAPE_DEFA
    template the studio falls back to before anything has been saved. */
 const A = (type="none",target="") => ({type,target});
 const T2 = (en,ar) => ({en,ar});
+/* Dorma's light mode colours (Design → Colours → "Use Dorma light colours"): navy text on a cool white page, Dorma blue
+   for headings, buttons and icons (readable on white), Dorma yellow kept for the thin highlights and section edges. */
+const LIGHT_DORMA = { ink: "#f4f6fb", panel: "#ffffff", fg: "#0b1630", heading: "#0072bc", accent: "#0072bc", sub: "", text: "", icon: "#0072bc", sectionBg: "", headerBg: "#ffffff" };
 const STARTER = {
   version: 1,
   contentVersion: 3,   // bump with a migration in normalize() when the starter structure changes
@@ -109,7 +112,7 @@ const STARTER = {
     /* Light mode colours (the colours above are the dark mode). Empty heading/accent follow text/Dorma blue. */
     /* Header links and the full-screen menu (Design → Global style → Menu). */
     menu: { mode: "auto", linkStyle: "underline", hover: "fade", upper: false, size: 1, gap: 30, open: "fade", items: "rise", align: "start", itemSize: 1, numbers: false, bg: "", bgAlpha: 0.96, blur: 12, fx: "none", logoBottom: true, logo: "", note: "" },
-    light: { ink: "#f4f6fb", panel: "#ffffff", fg: "#0b1630", heading: "", accent: "#0072bc" }
+    light: { ink: "#f4f6fb", panel: "#ffffff", fg: "#0b1630", heading: "", accent: "#0072bc", sectionBg: "", headerBg: "" }
   },
   /* Dark and light mode for visitors: the starting mode and whether the header shows a switch (their choice is remembered). */
   colorMode: { default: "auto", toggle: true },
@@ -777,4 +780,4 @@ function resetOverrides(cfg,{flows=true,slides=true}={}){
 STARTER.flows.forEach(f=>migrateFlow(f,STARTER.motion.flow));
 STARTER.styles=[{ ...snapshotStyle(STARTER,"Dorma starter"), id:"st-starter", savedAt:"" }];
 
-export { UNCLASSIFIED, ITEM_ICON, migrateLogos, SITE_MAP, normalize, defaultCategory, ensureCategory, migrateMedia, mediaSlots, mediaUsage, slotCategory, KIND_CATEGORY, snapshotStyle, applyStyle, resetOverrides, STYLE_THEME, STYLE_MOTION, A, STARTER, OPT, OV_PRESETS, ACTION_FIELDS, SECTION_TYPES, SECTION_BLANK };
+export { LIGHT_DORMA, UNCLASSIFIED, ITEM_ICON, migrateLogos, SITE_MAP, normalize, defaultCategory, ensureCategory, migrateMedia, mediaSlots, mediaUsage, slotCategory, KIND_CATEGORY, snapshotStyle, applyStyle, resetOverrides, STYLE_THEME, STYLE_MOTION, A, STARTER, OPT, OV_PRESETS, ACTION_FIELDS, SECTION_TYPES, SECTION_BLANK };
