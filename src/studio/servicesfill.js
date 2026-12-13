@@ -39,6 +39,15 @@ export function coverOf(cfg, c) {
 }
 const hasPictures = (cfg, c) => { const fam = catFamily(cfg, c.id); return (cfg.media || []).some((m) => m && !m.hidden && (m.kind === 'image' || m.kind === 'video') && fam.has(m.category)); };
 const popupId = (c) => '_svc-' + c.id;
+/** Where a service's picture goes on its card inside its parent (c.cardPic): behind it, before it, after it, or none. */
+export const CARD_PICS = [['', 'As the section shows it'], ['bg', 'Behind it (background picture)'], ['before', 'Before it'], ['after', 'After it'], ['none', 'No picture']];
+/** A service's own card look { place, media, shade }, or null when it follows the section. */
+export function cardLook(cfg, c) {
+  if (!c || !['bg', 'before', 'after', 'none'].includes(c.cardPic)) return null;
+  const media = c.cardMedia && (cfg.media || []).some((m) => m && m.id === c.cardMedia) ? c.cardMedia : coverOf(cfg, c);
+  const sh = Number(c.cardShade);
+  return { place: c.cardPic, media, shade: c.cardShade === '' || c.cardShade == null || !isFinite(sh) ? null : Math.max(0, Math.min(.9, sh)) };
+}
 const hasKids = (cfg, c) => (cfg.categories || []).some((x) => x && x.parent === c.id && !x.off);
 /** How many levels of the tree a section or carousel shows below where it starts (0 = all of them, as before). */
 export const LEVELS = [['', 'All levels'], ['1', 'One level (the next one only)'], ['2', 'Two levels']];
@@ -71,6 +80,7 @@ export function treeGroups(cfg, sec, ownerCat = '') {
   let shallow = false; // the levels below the cards are not shown: "Opens right here" lists them in its panel
   const item = (c, sub = false) => {
     const it = { title: c.label || c.id, text: c.text || '', action: action(c), icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), sub, _cat: c.id };
+    const lk = sec.ownLooks === false ? null : cardLook(cfg, c); if (lk) it.look = lk;
     if (here) { it.pics = picsOf(cfg, c, nPics); it.line = c.text || pickLine(cfg, c.id, 0, sec.id || '') || ''; if (hasPage(c)) { it.page = c.page; it.pageLabel = T2('See the service', 'عرض الخدمة'); }
       if (shallow) it.kids = kids(c.id).map((k) => ({ title: k.label || k.id, icon: k.icon || '', iconColor: k.color || '', action: deep(k, 'page'), _cat: k.id })); }
     return it;
