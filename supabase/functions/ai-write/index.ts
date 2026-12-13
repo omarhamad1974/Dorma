@@ -12,10 +12,11 @@
      AI_MINUTE_LIMIT    optional, uses per editor per minute (default 8)
    Deployed by the "Supabase" GitHub workflow on merge to main. */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, readBatch, cleanFill, fillBody, readFill } from './prompt.ts';
-import { readRefs } from './fetchref.ts';
+import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, readBatch, cleanFill, fillBody, readFill, cleanUrls } from './prompt.ts';
+import { readRefs, readOutline } from './fetchref.ts';
 import { cleanGlossary, glossaryPrompt } from './glossary.ts';
 import { cleanCommand, commandBody, readCommand } from './command.ts';
+import { cleanDesignRef, designRefBody, readDesignRef } from './designref.ts';
 
 import { PROVIDER_ENV, PROVIDER_IDS, PROVIDER_NAME, CHAT_URL, WAIT_S, providerOrder, modelsFor, chatBody, fromChat, hasImage, outcomeOf, viaLine,
   type ProviderId, type Outcome } from './providers.ts';
@@ -67,7 +68,10 @@ Deno.serve(async (req) => {
   /* writeBatch: the empty English boxes of one page, section or pop-up (studio → Fill missing content); one use per batch */
   const fill = body?.action === 'writeBatch' ? cleanFill(body) : null;
   if (typeof fill === 'string') return fail('bad_request', fill);
-  const r = batch || cmd || fill ? null : cleanRequest(body);
+  /* designRef: a site or screenshot the editor likes, read as a direction for Surprise me (layout and feel only); one use */
+  const ref = body?.action === 'designRef' ? cleanDesignRef(body) : null;
+  if (typeof ref === 'string') return fail('bad_request', ref);
+  const r = batch || cmd || fill || ref ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
@@ -90,10 +94,16 @@ Deno.serve(async (req) => {
   /* reference websites: read them now (public pages only); a page that can't be read is reported, not fatal */
   let notes: string[] = [];
   if (r?.refUrls?.length) { const got = await readRefs(r.refUrls); r.refs = got.pages; notes = got.notes; }
+  if (ref?.url) {
+    const u = cleanUrls([ref.url])[0];
+    const got = u ? await readOutline(u) : { note: 'That link is not a public web page.' };
+    if ('outline' in got) ref.outline = got.outline; else notes.push(got.note);
+    if (!ref.outline && !ref.image) return fail('ref_unreadable', `The page could not be read (${notes[0] || 'no answer'}). Try a screenshot of it instead.`, { notes });
+  }
 
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';
   const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : MODELS[choice];
-  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : geminiBody(r!, model);
+  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : ref ? designRefBody(ref, model) : geminiBody(r!, model);
   const image = hasImage(gBody('x') as Parameters<typeof hasImage>[0]);
   const order = providerOrder(body.order, have, { image });
   if (!order.length) return fail('no_key', image
@@ -129,6 +139,11 @@ Deno.serve(async (req) => {
         const plan = readCommand(cmd, json);
         if ('error' in plan) { if (plan.error === 'blocked') return fail('blocked', `${who} declined this instruction. Try saying it another way.`); why = 'empty'; break; }
         return reply({ ok: true, ...plan, ...extra });
+      }
+      if (ref) {
+        const got = readDesignRef(ref, json);
+        if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to look at this reference.`); why = 'empty'; break; }
+        return reply({ ok: true, ...got, notes, ...extra });
       }
       if (batch) {
         const got = readBatch(batch, json);
