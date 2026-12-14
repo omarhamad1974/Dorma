@@ -10,13 +10,14 @@ import { OPT } from './data';
 import { iconSvg } from './core';
 import './servicespanel.css';
 import { askConfirm } from './confirmdlg';
-import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain } from './libcats';
+import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain, catFamily } from './libcats';
 import { armedSortable } from './dragarm.js';
 import { offCount } from './serviceoff';
 import { lineCount } from './sentencebank';
 import { giveServiceIcons, planServiceIcons } from './iconpack';
 import { refEditor } from './svcrefsui';
 import { hasRef } from './svcrefs';
+import { foldableIds, hiddenByFold, belowCount, foldToLevel, serviceOutline, outlineCounts, outlineText, outlineMatch, levelName } from './servicefold';
 
 let lastRemoval = null; // { label, undo } for the Undo button
 let lastIcons = null; // { n, undo } after "Give each service an icon"
@@ -27,6 +28,13 @@ const useText = u => [n(u.media, "item", "items"), n(u.posts, "post", "posts"), 
 
 /** The editor. onChange redraws whatever shows categories (the Library strip, filters and grid). */
 const OPEN_DET = new Set(); // categories whose details box is open (kept while the list redraws)
+/* folded companies, service groups and main folders: the editor's own view, kept in this browser per site */
+const foldKey = () => "dorma.catFold." + (Store.siteId || "dorma");
+const readJ = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const writeJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } };
+let FOLD = null, FOLD_SITE = null;
+const folded = () => { if (!FOLD || FOLD_SITE !== foldKey()) { FOLD_SITE = foldKey(); FOLD = new Set(readJ(FOLD_SITE, [])); } return FOLD; };
+const saveFold = () => writeJ(foldKey(), [...folded()]);
 function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
   const D = Store.draft, box = h("div", { class: "cat-ed" }), list = h("div", { class: "cat-ed-list", role: "list" }), top = h("div", { class: "cat-ed-top" });
   const changed = () => { touch(); draw(); onChange(); };
@@ -44,11 +52,27 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
     }
     /* Pages and content → Categories shows two lists: Services (the tree) and Library folders (everything else) */
     const rows = only ? allRows.filter((c) => (only === "service") === isServiceCat(D, c.id)) : allRows;
+    /* fold and unfold: a company, service group or main folder hides everything under it */
+    const FD = folded(), canFold = new Set(foldableIds(D, rows)), gone = hiddenByFold(D, rows, FD);
+    if (canFold.size) {
+      const setFold = (ids, msg) => { rows.forEach((c) => FD.delete(c.id)); ids.forEach((id) => FD.add(id)); saveFold(); draw(); if (msg) toast(msg); };
+      const fb = h("span", { class: "cat-fold-all", role: "group", "aria-label": "Fold or unfold the list" },
+        h("button", { class: "btn sm", type: "button", text: "Fold all", title: "Show only the main ones. Press the arrow on a row to open it.", onclick: () => setFold(foldToLevel(D, rows, 0)) }),
+        only === "service" && [...canFold].some((id) => catDepth(D, id) > 0) ? h("button", { class: "btn sm", type: "button", text: "Show groups only", title: "Companies and service groups show; the services inside each group are folded.", onclick: () => setFold(foldToLevel(D, rows, 1)) }) : null,
+        h("button", { class: "btn sm", type: "button", text: "Unfold all", onclick: () => setFold([]) }));
+      top.append(fb);
+    }
     rows.forEach((c) => {
       const u = catUse(D, c.id), depth = catDepth(D, c.id), sis = rows.filter(x => (x.parent || "") === (c.parent || "") && catDepth(D, x.id) === depth), si = sis.indexOf(c);
       const moveBy = d => { const o = sis.map(x => x.id), j = si + d; if (j < 0 || j >= o.length) return; o.splice(si, 1); o.splice(j, 0, c.id); if (orderSiblings(D, o)) changed(); };
       const name = F(c, "label", "text", "Name", { noAi: true }, () => onChange()); name.classList.add("cat-ed-name");
       const row = h("div", { class: "cat-ed-row" + (c.hidden ? " is-hidden" : "") + (depth ? " is-sub lv" + depth : "") + (isServiceCat(D, c.id) ? " is-service" : ""), role: "listitem", "data-id": c.id });
+      if (gone.has(c.id)) row.hidden = true;
+      const isFolded = canFold.has(c.id) && FD.has(c.id), below = canFold.has(c.id) ? belowCount(D, c.id) : 0;
+      const fold = !canFold.has(c.id) ? h("span", { class: "cat-fold-sp", "aria-hidden": "true" }) : h("button", { class: "cat-fold" + (isFolded ? " is-folded" : ""), type: "button", "aria-expanded": String(!isFolded),
+        title: (isFolded ? "Unfold: show the " : "Fold: hide the ") + below + " under " + plain(c.label), "aria-label": (isFolded ? "Unfold " : "Fold ") + plain(c.label),
+        html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg>' + (isFolded ? "<span>" + below + "</span>" : ""),
+        onclick: () => { if (FD.has(c.id)) FD.delete(c.id); else FD.add(c.id); saveFold(); draw(); } });
       const up = h("button", { class: "btn sm icon", type: "button", title: "Move up", "aria-label": "Move " + plain(c.label) + " up", disabled: si === 0, html: IC.up,
         onclick: () => moveBy(-1) });
       const dn = h("button", { class: "btn sm icon", type: "button", title: "Move down", "aria-label": "Move " + plain(c.label) + " down", disabled: si === sis.length - 1,
@@ -68,22 +92,25 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
       const fixed = c.id === "unclassified"; // the default home of uploads: rename it, but it can't be removed
       const rm = fixed ? h("span", { class: "cat-ed-fixed", title: "New pictures and videos go here when no other category is chosen, so it can't be removed. You can rename it.", text: "Default for uploads" })
         : h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: e => removeFlow(e.currentTarget, row, c, u) });
-      row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), name,
+      row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), fold, name,
         h("span", { class: "cat-ed-meta" }, h("code", { title: "Its id and GitHub folder (public/library/" + c.id + "). It never changes, so pictures already on the site keep working.", text: c.id }), h("span", { text: useText(u) })),
         h("span", { class: "cat-ed-btns" }, up, dn, off, hide, rm));
       /* Pages and content → Categories: which main category it sits under, and the page about it (pages without a category of
          their own follow the category that names them, so their Auto pictures come from it) */
       if (full) {
-        /* where it sits: any category it fits under (services have three levels, other categories two); its branch moves with it */
+        /* where it sits: any category it fits under (services have four levels, other categories two); its branch moves with it */
         const par = h("select", { "aria-label": "Where " + plain(c.label) + " sits" }, h("option", { value: "", text: "Main category" }));
-        allRows.filter(x => x.id !== c.id && (x.id === c.parent || canSetParent(D, c.id, x.id))).forEach(x => par.append(h("option", { value: x.id, text: "\u00a0\u00a0".repeat(catDepth(D, x.id)) + "Under " + plain(x.label), selected: c.parent === x.id })));
+        /* every place in the same list shows; one that would go too deep is greyed out and says why */
+        const below = belowCount(D, c.id), same = (x) => !only || (only === "service") === isServiceCat(D, x.id);
+        allRows.filter(x => x.id !== c.id && !catFamily(D, c.id).has(x.id)).forEach(x => { const ok = x.id === c.parent || canSetParent(D, c.id, x.id); if (!ok && (!same(x) || catDepth(D, x.id) > depth)) return;
+          par.append(h("option", { value: x.id, disabled: !ok || null, selected: c.parent === x.id, text: "\u00a0\u00a0".repeat(catDepth(D, x.id)) + "Under " + plain(x.label) + (ok ? "" : below ? " (too deep: move the " + below + " under it first)" : " (too deep)") })); });
         const kids = childCategories(D, c.id).length;
         par.title = kids ? "Its sub-categories move with it." : "";
-        par.addEventListener("change", () => { if (setCategoryParent(D, c.id, par.value)) changed(); else { par.value = c.parent || ""; toast("That would make it too deep: services have three levels, other categories two."); } });
-        /* a main category starts the services tree (three levels) or is a Library folder (two levels) */
+        par.addEventListener("change", () => { if (setCategoryParent(D, c.id, par.value)) changed(); else { par.value = c.parent || ""; toast("That would make it too deep: services have four levels, other categories two."); } });
+        /* a main category starts the services tree (four levels) or is a Library folder (two levels) */
         const kind = depth ? null : h("input", { type: "checkbox", checked: c.kind === "service" || null, "aria-label": "This is a service: " + plain(c.label) });
         if (kind) kind.addEventListener("change", () => { if (setCategoryKind(D, c.id, kind.checked ? "service" : "")) { changed(); toast(kind.checked ? plain(c.label) + " is a service now, with everything under it. It moved to Services." : plain(c.label) + " is a Library folder now. It moved to Library folders."); }
-          else { kind.checked = c.kind === "service"; toast("It has three levels under it, so it stays a service. Move the lowest level up first."); } });
+          else { kind.checked = c.kind === "service"; toast("It has more than two levels, so it stays a service. Move the lowest level up first."); } });
         const pg = h("select", { "aria-label": "Service page of " + plain(c.label) }, h("option", { value: "", text: "No page about it" }));
         (D.pages || []).forEach(p => pg.append(h("option", { value: p.id, text: "Page: " + (plain(p.title) || p.id), selected: c.page === p.id })));
         pg.addEventListener("change", () => { if (pg.value) c.page = pg.value; else delete c.page; touch(); onChange(); });
@@ -144,13 +171,20 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
       yes: () => { const r = removeCategory(D, c.id, to.value); if (!r.ok) { toast("Pick where they go."); return false; } done(r, to.value); } });
   };
   draw();
+  /* the tree at a glance asks for a row: unfold what is above it, open it and bring it into view */
+  box._reveal = (id) => {
+    const FD = folded(); catChain(D, id).slice(1).forEach((x) => FD.delete(x.id)); saveFold(); OPEN_DET.add(id); draw();
+    const r = list.querySelector('.cat-ed-row[data-id="' + CSS.escape(id) + '"]'); if (!r) return;
+    const d = r.querySelector(".cat-ed-det"); if (d) d.open = true;
+    r.scrollIntoView({ behavior: "smooth", block: "center" }); r.classList.add("cat-flash"); setTimeout(() => r.classList.remove("cat-flash"), 1800);
+  };
   armedSortable(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
     /* dragging reorders a category among its sisters (same parent); to put it under another one, use Sits */
     onEnd(e) { if (e.oldDraggableIndex === e.newDraggableIndex) return; const id = e.item && e.item.dataset.id, c = D.categories.find(x => x && x.id === id);
       if (!c) { draw(); return; }
       const order = [...list.querySelectorAll(".cat-ed-row")].map(r => r.dataset.id).filter(x => { const k = D.categories.find(y => y && y.id === x); return k && (k.parent || "") === (c.parent || ""); });
       if (orderSiblings(D, order)) changed(); else draw(); } });
-  if (!full) box.append(h("p", { class: "hint", text: "Where each category sits (services have three levels: company › service group › service), its kind and its page are set under Pages and content → Categories." }));
+  if (!full) box.append(h("p", { class: "hint", text: "Where each category sits (services have up to four levels: company › service group › service › type), its kind and its page are set under Pages and content → Categories." }));
   if (!only) box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }));
   box.append(top, list);
   return box;
@@ -176,7 +210,7 @@ function makeDialog(D, c0) {
     const dot = x.c.icon ? h("span", { class: "mk-ic", style: x.c.color ? "color:" + x.c.color : null, html: iconSvg(D, x.c.icon) || "" }) : h("span", { class: "mk-dot", style: x.c.color ? "background:" + x.c.color : null });
     const lab = h("label", { class: "mk-row lvl" + x.depth + (x.off ? " off" : ""), title: plain(x.c.label) + (x.off ? " (hidden for now)" : "") },
       r, dot, h("span", { class: "mk-name" }, h("b", { text: plain(x.c.label) || x.c.id }), arOf(x.c.label) !== plain(x.c.label) ? h("small", { lang: "ar", dir: "rtl", text: arOf(x.c.label) }) : null),
-      h("small", { class: "mk-sub", text: [x.depth === 0 ? "Company" : x.depth === 1 ? "Group" : "Service", x.kids ? x.kids + " under it" : "", x.off ? "hidden for now" : ""].filter(Boolean).join(" · ") }));
+      h("small", { class: "mk-sub", text: [levelName(x.depth), x.kids ? x.kids + " under it" : "", x.off ? "hidden for now" : ""].filter(Boolean).join(" · ") }));
     r.addEventListener("change", () => { if (r.checked) { c = x.c; sync(); } });
     lab._text = (plain(x.c.label) + " " + arOf(x.c.label)).toLowerCase();
     tree.append(lab); return lab; });
@@ -224,4 +258,60 @@ function createFromServices() { makeDialog(Store.draft, null); }
 /** Does this site have a services tree to make from? */
 function hasServices(D) { return serviceChoices(D || Store.draft).length > 0; }
 
-export { categoryEditor, createFromServices, hasServices };
+/* ---------- Your services tree at a glance (servicefold.js) ----------
+   The whole tree in a few lines: icon, name in English and Arabic, how many under it, hidden for now. Each company and
+   group folds; Find (English or Arabic); names in English + Arabic, English or Arabic (right to left); Copy as text;
+   Edit opens that service's row in the list below. */
+const GL_OPEN = new Set(); let GL_SEEN = false; // folded state of the glance view, kept while the tab redraws
+const glanceLangKey = "dorma.svcGlanceLang";
+function serviceGlance(D, editor) {
+  const box = h("div", { class: "svc-gl" }), tree = serviceOutline(D);
+  if (!tree.length) return null;
+  if (!GL_SEEN) { GL_SEEN = true; tree.forEach((x) => GL_OPEN.add(x.id)); } // companies open, groups folded at first
+  const k = outlineCounts(tree);
+  const sum = [n(k.companies, "company", "companies"), n(k.groups, "service group", "service groups"), n(k.services, "service", "services"), n(k.types, "type", "types"), k.off ? k.off + " hidden for now" : ""].filter(Boolean).join(" · ");
+  let lang = readJ(glanceLangKey, "both");
+  const langSel = h("select", { "aria-label": "Names in" }, ...[["both", "English + Arabic"], ["en", "English"], ["ar", "Arabic"]].map(([v, t]) => h("option", { value: v, text: t, selected: v === lang || null })));
+  const find = h("input", { type: "search", class: "svc-gl-find", placeholder: "Find a service", "aria-label": "Find a service in the tree", dir: "auto" });
+  const ul = h("div", { class: "svc-gl-tree", role: "tree", "aria-label": "Your services tree" });
+  const all = []; const walkIds = (x) => { if (x.kids.length) all.push(x.id); x.kids.forEach(walkIds); }; tree.forEach(walkIds);
+  const draw = () => {
+    ul.textContent = ""; const q = find.value.trim();
+    ul.dir = lang === "ar" ? "rtl" : "ltr"; ul.lang = lang === "ar" ? "ar" : "en"; ul.classList.toggle("is-ar", lang === "ar");
+    const node = (x) => {
+      if (!outlineMatch(x, q)) return null;
+      const open = !!q || GL_OPEN.has(x.id), kids = x.kids.length;
+      const ic = x.icon ? h("span", { class: "svc-gl-ic", style: x.color ? "color:" + x.color : null, html: iconSvg(D, x.icon) || "", "aria-hidden": "true" })
+        : h("span", { class: "svc-gl-dot", style: x.color ? "background:" + x.color : null, "aria-hidden": "true" });
+      const tog = kids ? h("button", { type: "button", class: "svc-gl-tog" + (open ? "" : " is-folded"), "aria-expanded": String(open), "aria-label": (open ? "Fold " : "Unfold ") + x.en,
+        html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg>', onclick: () => { if (GL_OPEN.has(x.id)) GL_OPEN.delete(x.id); else GL_OPEN.add(x.id); draw(); } })
+        : h("span", { class: "svc-gl-tog-sp", "aria-hidden": "true" });
+      const en = lang !== "ar" ? h("b", { class: "svc-gl-en", text: x.en }) : null;
+      const ar = lang !== "en" ? (x.ar ? h("span", { class: "svc-gl-ar", lang: "ar", dir: "rtl", text: x.ar }) : lang === "ar" ? h("b", { class: "svc-gl-en", text: x.en, title: "No Arabic name yet" }) : h("span", { class: "svc-gl-miss", text: "no Arabic yet" })) : null;
+      const tags = h("span", { class: "svc-gl-tags" }, kids ? h("span", { class: "svc-gl-n", text: lang === "ar" ? kids + " تحتها" : kids + " under it" }) : null,
+        x.off ? h("span", { class: "svc-gl-off", text: lang === "ar" ? "مخفية مؤقتاً" : "hidden for now" }) : null);
+      const edit = editor && editor._reveal ? h("button", { type: "button", class: "btn sm svc-gl-edit", text: lang === "ar" ? "تعديل" : "Edit", "aria-label": "Edit " + x.en, onclick: () => editor._reveal(x.id) }) : null;
+      const row = h("div", { class: "svc-gl-row lv" + x.depth + (x.off ? " is-off" : ""), role: "treeitem", "aria-level": String(x.depth + 1), "aria-expanded": kids ? String(open) : null, title: levelName(x.depth) },
+        tog, ic, h("span", { class: "svc-gl-names" }, lang === "ar" ? ar : en, lang === "both" ? ar : null), tags, edit);
+      const wrap = h("div", { class: "svc-gl-node" }, row);
+      if (kids && open) { const g = h("div", { class: "svc-gl-kids", role: "group" }); x.kids.forEach((c) => { const e = node(c); if (e) g.append(e); }); wrap.append(g); }
+      return wrap;
+    };
+    tree.forEach((x) => { const e = node(x); if (e) ul.append(e); });
+    if (!ul.childNodes.length) ul.append(h("p", { class: "hint", text: "No service matches that." }));
+  };
+  find.addEventListener("input", draw);
+  langSel.addEventListener("change", () => { lang = langSel.value; writeJ(glanceLangKey, lang); draw(); });
+  const copy = h("button", { class: "btn sm", type: "button", html: IC.copy + "<span>Copy as text</span>", title: "The tree as indented lines, English / Arabic, to paste into a message or a document",
+    onclick: async () => { const t = outlineText(tree); try { await navigator.clipboard.writeText(t); toast("Copied the services tree."); } catch { toast(t); } } });
+  box.append(h("p", { class: "svc-gl-sum", text: sum }),
+    h("div", { class: "svc-gl-tools" }, find,
+      h("button", { class: "btn sm", type: "button", text: "Fold all", onclick: () => { GL_OPEN.clear(); find.value = ""; draw(); } }),
+      h("button", { class: "btn sm", type: "button", text: "Unfold all", onclick: () => { all.forEach((id) => GL_OPEN.add(id)); draw(); } }),
+      h("label", { class: "svc-gl-lang" }, h("span", { text: "Names in" }), langSel), copy),
+    ul);
+  draw();
+  return box;
+}
+
+export { categoryEditor, createFromServices, hasServices, serviceGlance };
