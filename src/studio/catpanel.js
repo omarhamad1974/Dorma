@@ -102,7 +102,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
         const par = h("select", { "aria-label": "Where " + plain(c.label) + " sits" }, h("option", { value: "", text: "Main category" }));
         /* every place in the same list shows; one that would go too deep is greyed out and says why */
         const below = belowCount(D, c.id), same = (x) => !only || (only === "service") === isServiceCat(D, x.id);
-        allRows.filter(x => x.id !== c.id && !catFamily(D, c.id).has(x.id)).forEach(x => { const ok = x.id === c.parent || canSetParent(D, c.id, x.id); if (!ok && !same(x)) return;
+        allRows.filter(x => x.id !== c.id && !catFamily(D, c.id).has(x.id)).forEach(x => { const ok = x.id === c.parent || canSetParent(D, c.id, x.id); if (!ok && (!same(x) || catDepth(D, x.id) > depth)) return;
           par.append(h("option", { value: x.id, disabled: !ok || null, selected: c.parent === x.id, text: "\u00a0\u00a0".repeat(catDepth(D, x.id)) + "Under " + plain(x.label) + (ok ? "" : below ? " (too deep: move the " + below + " under it first)" : " (too deep)") })); });
         const kids = childCategories(D, c.id).length;
         par.title = kids ? "Its sub-categories move with it." : "";
