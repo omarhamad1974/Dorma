@@ -15,7 +15,7 @@ const cfg = () => ({
     { id: 'desk', label: 'Desk', parent: 'office' },
   ],
 });
-const svcRows = (c) => shownCategories(c, '', { all: true }).filter((x) => isServiceCat(c, x.id));
+const svcRows = (c: any) => shownCategories(c, '', { all: true }).filter((x) => isServiceCat(c, x.id));
 
 describe('folding the services list', () => {
   it('only rows with something under them fold', () => {
@@ -42,7 +42,7 @@ describe('the tree at a glance', () => {
     const c = cfg(), t = serviceOutline(c);
     expect(t.map((x) => x.id)).toEqual(['agency', 'print']);
     expect(t[0]).toMatchObject({ en: 'Agency', ar: 'الوكالة', icon: 'd-bulb', color: '#2a7', depth: 0 });
-    expect(t[0].kids[0].kids.map((x) => [x.id, x.page])).toEqual([['web', true], ['social', false]]);
+    expect(t[0].kids[0].kids.map((x: any) => [x.id, x.page])).toEqual([['web', true], ['social', false]]);
     expect(t[1].kids[0]).toMatchObject({ id: 'signs', off: true, ar: '' });
     expect(outlineCounts(t)).toEqual({ companies: 2, groups: 2, services: 2, off: 2 });
   });
