@@ -44,7 +44,7 @@ describe('the tree at a glance', () => {
     expect(t[0]).toMatchObject({ en: 'Agency', ar: 'الوكالة', icon: 'd-bulb', color: '#2a7', depth: 0 });
     expect(t[0].kids[0].kids.map((x: any) => [x.id, x.page])).toEqual([['web', true], ['social', false]]);
     expect(t[1].kids[0]).toMatchObject({ id: 'signs', off: true, ar: '' });
-    expect(outlineCounts(t)).toEqual({ companies: 2, groups: 2, services: 2, off: 2 });
+    expect(outlineCounts(t)).toEqual({ companies: 2, groups: 2, services: 2, types: 0, off: 2 });
   });
   it('copies as indented text', () => {
     expect(outlineText(serviceOutline(cfg())).split('\n')).toEqual([

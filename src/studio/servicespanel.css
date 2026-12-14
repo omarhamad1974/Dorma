@@ -90,3 +90,10 @@
 .svc-gl-off{color:#ff7a59;opacity:1}
 .svc-gl-edit{flex:none;padding:3px 8px}
 @media (max-width:520px){.svc-gl-n{display:none}.svc-gl-kids{padding-inline-start:10px;margin-inline-start:12px}.svc-gl-names{flex-direction:column;align-items:flex-start;gap:0}}
+/* services: a 4th level (company › group › service › type) */
+.mk-row.lvl3{padding-inline-start:66px}
+.mk-row.lvl3 .mk-name b{font-weight:400}
+.cat-ed-row.is-sub.lv3{margin-inline-start:84px}
+.svc-gl-row.lv3{font-size:.92rem}
+.svc-gl-row.lv3 .svc-gl-en{font-weight:400}
+@media (max-width:640px){.cat-ed-row.is-sub{margin-inline-start:14px}.cat-ed-row.is-sub.lv2{margin-inline-start:28px}.cat-ed-row.is-sub.lv3{margin-inline-start:42px}}

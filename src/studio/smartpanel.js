@@ -64,7 +64,7 @@ function oldCard(D, redraw) {
   if (lastOld) box.append(h('button', { class: 'btn sm', type: 'button', text: 'Undo: ' + lastOld.label, onclick: () => { lastOld.undo(); lastOld = null; touch(); redraw(); toast('Put back as it was.'); } }));
   if (!list.length) { box.append(h('p', { class: 'hint', text: 'Every service list follows the tree now.' })); return box; }
   box.append(h('p', { class: 'adm-intro', text: 'These lists were typed by hand before the services tree, so a new service doesn\'t show in them and a hidden one doesn\'t leave. Switch each to the tree (it then fills itself) or remove it. A pop-up can only be removed once nothing opens it any more (see Outline → Connections).' }));
-  const svcCats = shownCategories(D, '', { all: true }).filter((c) => c && c.id && catDepth(D, c.id) < 3 && (c.kind === 'service' || catRootKind(D, c.id)));
+  const svcCats = shownCategories(D, '', { all: true }).filter((c) => c && c.id && catDepth(D, c.id) < 4 && (c.kind === 'service' || catRootKind(D, c.id)));
   list.forEach((e) => {
     const catSel = h('select', { 'aria-label': 'Start from' }, h('option', { value: '', text: e.kind === 'page' ? 'Pick its tree entry…' : 'Start from: the page\'s own, else every company' }));
     svcCats.forEach((c) => catSel.append(h('option', { value: c.id, text: '  '.repeat(catDepth(D, c.id)) + plain(c.label), selected: c.id === e.guess || null })));

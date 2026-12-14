@@ -31,7 +31,9 @@ describe('three levels for services, two for others', () => {
   });
   it('refuses a fourth level, a third level outside services and loops', () => {
     const c = tree();
-    expect(canSetParent(c, 'desk', 'web')).toBe(false); // would be level 4
+    expect(canSetParent(c, 'desk', 'web')).toBe(true); // services may have a 4th level (type)
+    c.categories.push({ id: 'blog', label: 'Blog', parent: 'office' } as any);
+    expect(canSetParent(c, 'office', 'web')).toBe(false); // would be level 5
     expect(canSetParent(c, 'social', 'desk')).toBe(false); // other trees have two levels
     expect(canSetParent(c, 'dm', 'web')).toBe(false); // under its own child
     expect(setCategoryParent(c, 'desk', 'dm')).toBe(true); // a service now

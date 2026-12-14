@@ -58,7 +58,7 @@ function topCategories(cfg) {
 function childCategories(cfg, id) { return (cfg.categories || []).filter(c => c && id && c.parent === id && c.id !== id); }
 /* ---------- the tree ----------
    A category may name a parent (c.parent). A main category with kind "service" starts the services tree, which has
-   three levels (company › service group › service); every other tree has two (main › sub-category). */
+   four levels (company › service group › service › type); every other tree has two (main › sub-category). */
 const byIdOf = cfg => { const m = new Map(); (cfg.categories || []).forEach(c => { if (c && c.id) m.set(c.id, c); }); return m; };
 /** The category, its parent, its parent's parent… (stops on a loop or a missing parent). */
 function catChain(cfg, id) {
@@ -73,7 +73,8 @@ const catRoot = (cfg, id) => { const ch = catChain(cfg, id); return ch[ch.length
 /** Is it in the services tree (its main category is marked Service)? */
 const isServiceCat = (cfg, id) => { const r = catRoot(cfg, id); return !!(r && r.kind === "service"); };
 /** How many levels its tree may have: 3 for services, 2 for the others. */
-const maxLevels = (cfg, id) => isServiceCat(cfg, id) ? 3 : 2;
+const SERVICE_LEVELS = 4;
+const maxLevels = (cfg, id) => isServiceCat(cfg, id) ? SERVICE_LEVELS : 2;
 /** A category and everything under it, at every level: picking "Print" also takes pictures filed under its services. */
 function catFamily(cfg, id) {
   const out = new Set(); if (!id) return out;
@@ -88,12 +89,12 @@ function branchHeight(cfg, id, seen = new Set()) {
 /** Can `id` (with its branch) go under `parent` ("" = make it a main category)? */
 function canSetParent(cfg, id, parent = "") {
   const m = byIdOf(cfg), c = m.get(id); if (!c) return false;
-  if (!parent) return branchHeight(cfg, id) <= (c.kind === "service" ? 3 : 2);
+  if (!parent) return branchHeight(cfg, id) <= (c.kind === "service" ? SERVICE_LEVELS : 2);
   const p = m.get(parent); if (!p || p.id === id || catFamily(cfg, id).has(parent)) return false;
   return catDepth(cfg, parent) + 1 + branchHeight(cfg, id) <= maxLevels(cfg, parent);
 }
 /**
- * Puts a category (and its branch) under another one ("" makes it a main category). Services have three levels,
+ * Puts a category (and its branch) under another one ("" makes it a main category). Services have four levels,
  * other categories two; a move that would go deeper is refused. Returns true when it changed.
  */
 function setCategoryParent(cfg, id, parent = "") {
@@ -247,5 +248,5 @@ function inCategory(cfg, itemCat, cat) {
 /** Spaces and a mark that show a category's level in a plain list ("" for a main category). */
 const levelMark = (cfg, c) => { const d = catDepth(cfg, c && c.id); return d ? "\u00a0\u00a0".repeat(d) + "› " : ""; };
 
-export { topCategories, childCategories, catFamily, setCategoryParent, groupByDivision, DIVISION_GROUPS, catChain, catDepth, catRoot, isServiceCat, maxLevels, branchHeight, canSetParent, setCategoryKind, orderSiblings, levelMark };
+export { SERVICE_LEVELS, topCategories, childCategories, catFamily, setCategoryParent, groupByDivision, DIVISION_GROUPS, catChain, catDepth, catRoot, isServiceCat, maxLevels, branchHeight, canSetParent, setCategoryKind, orderSiblings, levelMark };
 export { catSlug, catRefs, catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, folderCategory, folderWanted, shownCategories, isSubCategory, inCategory, labelOf };

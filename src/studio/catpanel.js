@@ -10,7 +10,7 @@ import { OPT } from './data';
 import { iconSvg } from './core';
 import './servicespanel.css';
 import { askConfirm } from './confirmdlg';
-import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain } from './libcats';
+import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain, catFamily } from './libcats';
 import { armedSortable } from './dragarm.js';
 import { offCount } from './serviceoff';
 import { lineCount } from './sentencebank';
@@ -98,16 +98,19 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
       /* Pages and content → Categories: which main category it sits under, and the page about it (pages without a category of
          their own follow the category that names them, so their Auto pictures come from it) */
       if (full) {
-        /* where it sits: any category it fits under (services have three levels, other categories two); its branch moves with it */
+        /* where it sits: any category it fits under (services have four levels, other categories two); its branch moves with it */
         const par = h("select", { "aria-label": "Where " + plain(c.label) + " sits" }, h("option", { value: "", text: "Main category" }));
-        allRows.filter(x => x.id !== c.id && (x.id === c.parent || canSetParent(D, c.id, x.id))).forEach(x => par.append(h("option", { value: x.id, text: "\u00a0\u00a0".repeat(catDepth(D, x.id)) + "Under " + plain(x.label), selected: c.parent === x.id })));
+        /* every place in the same list shows; one that would go too deep is greyed out and says why */
+        const below = belowCount(D, c.id), same = (x) => !only || (only === "service") === isServiceCat(D, x.id);
+        allRows.filter(x => x.id !== c.id && !catFamily(D, c.id).has(x.id)).forEach(x => { const ok = x.id === c.parent || canSetParent(D, c.id, x.id); if (!ok && !same(x)) return;
+          par.append(h("option", { value: x.id, disabled: !ok || null, selected: c.parent === x.id, text: "\u00a0\u00a0".repeat(catDepth(D, x.id)) + "Under " + plain(x.label) + (ok ? "" : below ? " (too deep: move the " + below + " under it first)" : " (too deep)") })); });
         const kids = childCategories(D, c.id).length;
         par.title = kids ? "Its sub-categories move with it." : "";
-        par.addEventListener("change", () => { if (setCategoryParent(D, c.id, par.value)) changed(); else { par.value = c.parent || ""; toast("That would make it too deep: services have three levels, other categories two."); } });
-        /* a main category starts the services tree (three levels) or is a Library folder (two levels) */
+        par.addEventListener("change", () => { if (setCategoryParent(D, c.id, par.value)) changed(); else { par.value = c.parent || ""; toast("That would make it too deep: services have four levels, other categories two."); } });
+        /* a main category starts the services tree (four levels) or is a Library folder (two levels) */
         const kind = depth ? null : h("input", { type: "checkbox", checked: c.kind === "service" || null, "aria-label": "This is a service: " + plain(c.label) });
         if (kind) kind.addEventListener("change", () => { if (setCategoryKind(D, c.id, kind.checked ? "service" : "")) { changed(); toast(kind.checked ? plain(c.label) + " is a service now, with everything under it. It moved to Services." : plain(c.label) + " is a Library folder now. It moved to Library folders."); }
-          else { kind.checked = c.kind === "service"; toast("It has three levels under it, so it stays a service. Move the lowest level up first."); } });
+          else { kind.checked = c.kind === "service"; toast("It has more than two levels, so it stays a service. Move the lowest level up first."); } });
         const pg = h("select", { "aria-label": "Service page of " + plain(c.label) }, h("option", { value: "", text: "No page about it" }));
         (D.pages || []).forEach(p => pg.append(h("option", { value: p.id, text: "Page: " + (plain(p.title) || p.id), selected: c.page === p.id })));
         pg.addEventListener("change", () => { if (pg.value) c.page = pg.value; else delete c.page; touch(); onChange(); });
@@ -181,7 +184,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
       if (!c) { draw(); return; }
       const order = [...list.querySelectorAll(".cat-ed-row")].map(r => r.dataset.id).filter(x => { const k = D.categories.find(y => y && y.id === x); return k && (k.parent || "") === (c.parent || ""); });
       if (orderSiblings(D, order)) changed(); else draw(); } });
-  if (!full) box.append(h("p", { class: "hint", text: "Where each category sits (services have three levels: company › service group › service), its kind and its page are set under Pages and content → Categories." }));
+  if (!full) box.append(h("p", { class: "hint", text: "Where each category sits (services have up to four levels: company › service group › service › type), its kind and its page are set under Pages and content → Categories." }));
   if (!only) box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }));
   box.append(top, list);
   return box;
@@ -207,7 +210,7 @@ function makeDialog(D, c0) {
     const dot = x.c.icon ? h("span", { class: "mk-ic", style: x.c.color ? "color:" + x.c.color : null, html: iconSvg(D, x.c.icon) || "" }) : h("span", { class: "mk-dot", style: x.c.color ? "background:" + x.c.color : null });
     const lab = h("label", { class: "mk-row lvl" + x.depth + (x.off ? " off" : ""), title: plain(x.c.label) + (x.off ? " (hidden for now)" : "") },
       r, dot, h("span", { class: "mk-name" }, h("b", { text: plain(x.c.label) || x.c.id }), arOf(x.c.label) !== plain(x.c.label) ? h("small", { lang: "ar", dir: "rtl", text: arOf(x.c.label) }) : null),
-      h("small", { class: "mk-sub", text: [x.depth === 0 ? "Company" : x.depth === 1 ? "Group" : "Service", x.kids ? x.kids + " under it" : "", x.off ? "hidden for now" : ""].filter(Boolean).join(" · ") }));
+      h("small", { class: "mk-sub", text: [levelName(x.depth), x.kids ? x.kids + " under it" : "", x.off ? "hidden for now" : ""].filter(Boolean).join(" · ") }));
     r.addEventListener("change", () => { if (r.checked) { c = x.c; sync(); } });
     lab._text = (plain(x.c.label) + " " + arOf(x.c.label)).toLowerCase();
     tree.append(lab); return lab; });
@@ -266,7 +269,7 @@ function serviceGlance(D, editor) {
   if (!tree.length) return null;
   if (!GL_SEEN) { GL_SEEN = true; tree.forEach((x) => GL_OPEN.add(x.id)); } // companies open, groups folded at first
   const k = outlineCounts(tree);
-  const sum = [n(k.companies, "company", "companies"), n(k.groups, "service group", "service groups"), n(k.services, "service", "services"), k.off ? k.off + " hidden for now" : ""].filter(Boolean).join(" · ");
+  const sum = [n(k.companies, "company", "companies"), n(k.groups, "service group", "service groups"), n(k.services, "service", "services"), n(k.types, "type", "types"), k.off ? k.off + " hidden for now" : ""].filter(Boolean).join(" · ");
   let lang = readJ(glanceLangKey, "both");
   const langSel = h("select", { "aria-label": "Names in" }, ...[["both", "English + Arabic"], ["en", "English"], ["ar", "Arabic"]].map(([v, t]) => h("option", { value: v, text: t, selected: v === lang || null })));
   const find = h("input", { type: "search", class: "svc-gl-find", placeholder: "Find a service", "aria-label": "Find a service in the tree", dir: "auto" });

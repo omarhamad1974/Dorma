@@ -53,7 +53,7 @@ export function cardLook(cfg, c) {
 }
 const hasKids = (cfg, c) => (cfg.categories || []).some((x) => x && x.parent === c.id && !x.off);
 /** How many levels of the tree a section or carousel shows below where it starts (0 = all of them, as before). */
-export const LEVELS = [['', 'All levels'], ['1', 'One level (the next one only)'], ['2', 'Two levels']];
+export const LEVELS = [['', 'All levels'], ['1', 'One level (the next one only)'], ['2', 'Two levels'], ['3', 'Three levels']];
 export const levelsOf = (sec) => ([1, 2, 3].includes(+((sec && sec.levels) || 0)) ? +sec.levels : 0);
 
 /** The category a tree section starts from: its own, else its page's or pop-up's. */
@@ -187,7 +187,7 @@ export function applyServicesTree(cfg) {
   const modals = (cfg.modals || []).map((m) => { if (!isObj(m)) return m; const s = fill(m.sections, m.category || ''); return s === m.sections ? m : { ...m, sections: s }; });
   if (!any) return cfg;
   const have = new Set(modals.map((m) => m && m.id));
-  /* automatic pop-ups list the services under them, which can need pop-ups of their own (at most three rounds: the tree's depth) */
+  /* automatic pop-ups list the services under them, which can need pop-ups of their own (at most four rounds: the tree's depth) */
   for (let round = 0; round < 4 && need.size; round++) {
     const now = [...need]; need.clear();
     (cfg.categories || []).forEach((c) => { if (c && now.includes(c.id) && !have.has(popupId(c))) { const m = servicePopup(cfg, c); have.add(m.id); m.sections = fill(m.sections, c.id); modals.push(m); } });

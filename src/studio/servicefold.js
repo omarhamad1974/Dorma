@@ -33,9 +33,9 @@ export function foldToLevel(cfg, rows, level) {
   return new Set(foldableIds(cfg, rows).filter((id) => catDepth(cfg, id) >= level));
 }
 
-const LEVEL = ['Company', 'Service group', 'Service'];
-const LEVEL_AR = ['شركة', 'مجموعة خدمات', 'خدمة'];
-export const levelName = (d, ar = false) => (ar ? LEVEL_AR : LEVEL)[Math.min(2, Math.max(0, d))];
+const LEVEL = ['Company', 'Service group', 'Service', 'Type'];
+const LEVEL_AR = ['شركة', 'مجموعة خدمات', 'خدمة', 'نوع'];
+export const levelName = (d, ar = false) => (ar ? LEVEL_AR : LEVEL)[Math.min(3, Math.max(0, d))];
 
 /**
  * The services tree as nested nodes: { id, en, ar, depth, icon, color, off (it or a service above it is hidden for now),
@@ -53,10 +53,10 @@ export function serviceOutline(cfg) {
   return svc.filter((c) => catDepth(cfg, c.id) === 0).map((c) => node(c, false, seen));
 }
 
-/** Counts per level: { companies, groups, services, off }. */
+/** Counts per level: { companies, groups, services, types, off }. */
 export function outlineCounts(tree) {
-  const n = { companies: 0, groups: 0, services: 0, off: 0 };
-  const walk = (x) => { n[['companies', 'groups', 'services'][Math.min(2, x.depth)]]++; if (x.off) n.off++; x.kids.forEach(walk); };
+  const n = { companies: 0, groups: 0, services: 0, types: 0, off: 0 };
+  const walk = (x) => { n[['companies', 'groups', 'services', 'types'][Math.min(3, x.depth)]]++; if (x.off) n.off++; x.kids.forEach(walk); };
   tree.forEach(walk); return n;
 }
 
