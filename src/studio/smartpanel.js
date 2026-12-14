@@ -5,7 +5,7 @@
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB, Admin } from './admin';
-import { categoryEditor, createFromServices, hasServices } from './catpanel';
+import { categoryEditor, createFromServices, hasServices, serviceGlance } from './catpanel';
 import { catUse, catFamily, groupByDivision, shownCategories, catDepth } from './libcats';
 import { TREE_PLAN, hasServiceTree, previewTree, applyTree } from './servicetree';
 import { serviceLookSettings } from './servicelook';
@@ -33,9 +33,12 @@ export function panelCategories(body) {
     title: 'Adds the two divisions as main categories and puts Brand, Photo & Video, Digital and Events under Agency, and Print, Signage, Gifts and Exhibitions under Printing & Production. You can change any of them after.',
     onclick: () => { const r = groupByDivision(D); lastGroup = r; touch(); redraw(); toast('Grouped ' + r.moved.length + ' categories under the two divisions. Undo is at the top.'); } }));
   if (!Store.siteId) body.append(treeCard(D, redraw));
+  const svcEd = categoryEditor(() => {}, { full: true, only: 'service' });
+  const glance = serviceGlance(D, svcEd);
+  if (glance) body.append(card('Your services tree at a glance', glance));
   body.append(card(h('span', { class: 'grow' }, 'Services'), tools,
-    h('p', { class: 'hint', style: 'margin:0', text: 'Your services tree: company › service group › service. Each service is edited here once: its icon, colour, short line, cover and sentences (open "Icon, colour…" on its row). Make from this builds a page, a pop-up, a carousel or a section from any service, and it keeps following the tree. Sits: which one it is under; its whole branch moves with it. Its page: the page about it.' }),
-    categoryEditor(() => {}, { full: true, only: 'service' })));
+    h('p', { class: 'hint', style: 'margin:0', text: 'Your services tree: company › service group › service. Each service is edited here once: its icon, colour, short line, cover and sentences (open "Icon, colour…" on its row). Make from this builds a page, a pop-up, a carousel or a section from any service, and it keeps following the tree. Sits: which one it is under; its whole branch moves with it. Its page: the page about it. The arrow on a company or group folds it; Fold all and Unfold all are at the top of the list.' }),
+    svcEd));
   if (!isObj(D.site.serviceLook)) D.site.serviceLook = serviceLookSettings(D);
   body.append(card('Where service icons show', fieldsFor(D.site.serviceLook, [
     ['on', 'toggle', 'Use service icons and colours'],
