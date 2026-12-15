@@ -1,0 +1,25 @@
+/* Create an article (articlepanel.js): the form, the sections with their insert slots, the live preview hint */
+.ar-make .fields,.ar-ed .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}
+.ar-make select,.ar-make input[type=text],.ar-make textarea,.ar-ed input[type=text],.ar-ed select{width:100%}
+.ar-info{margin:6px 0 0}
+.ar-go{margin-top:12px}
+.ar-status{min-height:1.2em;margin:10px 0 0}
+.ar-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.ar-tools .chips{display:flex;gap:6px}
+.ar-list{display:flex;flex-direction:column;gap:0}
+.ar-sec{border:1px solid var(--line,rgba(127,127,127,.28));border-radius:10px;padding:10px 12px;background:var(--panel,transparent)}
+.ar-sec textarea{width:100%;resize:vertical;min-height:4.5em;line-height:1.55}
+.ar-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.ar-head .hint{margin-inline-end:auto}
+.ar-ctl{display:flex;gap:4px}
+.ar-media .ar-thumb{max-width:360px;border-radius:8px;overflow:hidden;margin-bottom:6px}
+.ar-media .ar-thumb img,.ar-media .ar-thumb video{display:block;width:100%;height:auto}
+.ar-slot{padding:4px 0}
+.ar-slotbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;opacity:.55;border:1px dashed var(--line,rgba(127,127,127,.35));border-radius:8px;padding:4px 8px;transition:opacity .15s}
+.ar-slotbar:hover,.ar-slotbar:focus-within{opacity:1}
+.ar-plus{font-size:.78rem;letter-spacing:.04em;margin-inline-end:4px}
+.ar-drawer{margin:6px 0;padding:8px;border:1px solid var(--line,rgba(127,127,127,.28));border-radius:10px}
+.ar-btnform{margin:0 0 8px}
+.ar-raw{margin-top:14px}
+.ar-raw>summary{cursor:pointer}
+@media (max-width:640px){.ar-slotbar .btn{flex:1 1 auto}}

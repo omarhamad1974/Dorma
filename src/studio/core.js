@@ -655,6 +655,10 @@ function renderProse(cfg,text){
   const out=h("div",{class:"prose"});
   String(text||"").replace(/\r/g,"").split(/\n{2,}/).forEach(block=>{
     const b=block.trim(); if (!b) return;
+    /* a button between paragraphs: [[button:Label|https://…]] or [[button:Label|page-id]] (Create an article → insert a button) */
+    const btn=/^\[\[button:([^|\]]*)\|([^\]]*)\]\]$/.exec(b);
+    if (btn){ const label=btn[1].trim(), to=btn[2].trim(), action=/^https:\/\//i.test(to)?{type:"url",target:to}:(cfg.pages||[]).some(p=>p.id===to)?{type:"page",target:to}:null;
+      const el=action&&buttonEl(cfg,{label,action},"more"); if (el) out.append(h("p",{class:"prose-cta"},el)); return; }
     const media=/^\[\[([\w-]+)(?:\|([^\]]*))?\]\]$/.exec(b);
     if (media){ const fig=h("figure",{},mediaBox(cfg,media[1],{ratio:16/9,res:1280})); if (media[2]&&captionShown(cfg,media[1])) fig.append(h("figcaption",{class:"mono",text:media[2]})); out.append(fig); return; }
     const head=/^(#{2,3}) (.+)$/.exec(b);

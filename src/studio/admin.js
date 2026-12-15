@@ -52,6 +52,7 @@ import { applyStudioText, comfortTools, mountComfort, closePop, revealEl, pager,
 import { aiButton, aiEnabled, panelAI, panelArchive, toText, fromText } from './ai';
 import { panelGlossary } from './glossarypanel';
 import { panelSvcRefs } from './svcrefsui';
+import { articleCard, articleSectionsCard } from './articlepanel';
 import { mountVoice } from './voice';
 import { DESCRIBE_KEYS } from './aitext';
 import { panelProposals } from './proposalpanel';
@@ -2526,7 +2527,7 @@ function panelBlog(body){
   const D=Store.draft;
   const onPage=D.pages.find(p=>p.sections.some(s=>s.type==="blog"&&!s.hidden&&s.style!=="slider"))||D.pages.find(p=>p.sections.some(s=>s.type==="blog"));
   body.append(h("p",{class:"adm-intro",text:"Write posts here. Published posts appear on every page that has a Blog posts section"+(onPage?" (now: "+plain(onPage.title)+")":"; add one under Pages")+", newest first, each at its own address. Drafts are only visible in Preview draft."}),h("div",{class:"imp-links"},importLink("posts","Import posts from a file")));
-  body.append(comingUp(D),newsSetup(D));
+  body.append(comingUp(D),newsSetup(D),articleCard());
   const sorted=()=>D.posts.slice().sort(byNewest);
   const stateWord=p=>{ const st=postState(p); return st==="draft"?"Draft · ":st==="scheduled"?"Scheduled "+fmtWhen(p.publishAt)+" · ":st==="ended"?"Taken down · ":""; };
   masterDetail(body,{items:sorted,selKey:"blog",label:p=>(postKind(p)==="news"?"News: ":"")+(plain(p.title)||"Untitled"),kind:p=>stateWord(p)+(fmtDate(p.date)||"No date"),addLabel:"New post",
@@ -2540,7 +2541,11 @@ function panelBlog(body){
       return [
         card(h("span",{class:"grow"},"Post"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview post",onclick:()=>{ Site.preview=true; location.hash="post/"+encodeURIComponent(p.slug||p.id); }}),meta),
         scheduleCard(p,redrawList),
-        card("Text",fieldsFor(p,[["body","prose","Body",{wide:true}]])),
+        articleSectionsCard(p),
+        (()=>{ /* the whole text as one box, for editing it all at once; the Sections card above follows when this closes */
+          const d=h("details",{class:"card-a ar-raw"},h("summary",{text:"Edit the whole text as one box (advanced)"}));
+          d.addEventListener("toggle",()=>{ if (d.open){ if (d.childNodes.length<2) d.append(fieldsFor(p,[["body","prose","Body",{wide:true}]])); } else if (d.childNodes.length>1) openPanel("blog"); });
+          return d; })(),
         h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete post",onclick:e=>confirmInline(e.currentTarget,"Delete this post? This can't be undone after publishing.",()=>{ D.posts.splice(D.posts.indexOf(p),1); touch(); openPanel("blog"); })}))
       ];
     }});

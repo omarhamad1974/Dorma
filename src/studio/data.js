@@ -79,6 +79,8 @@ const STARTER = {
     /* "Fill missing content" (fillpanel.js): the style asked before each run, remembered as the default.
        style null follows the default style above; general null follows the switch above. */
     fill: { presetId: "", style: null, general: null, optional: false, hidden: false },
+    /* "Create an article" (articlepanel.js): the type, tone, length and category used last, so the next article starts from them. */
+    article: { type: "news", tone: "auto", length: "medium", category: "" },
     /* Voice control (voice.js): dictation mics and spoken commands; see voicemodel.js VOICE_DEFAULTS */
     voice: { enabled: true, commands: true, confirm: "changes", speak: false, arabic: "ar-AE", english: "en-US" },
   },
