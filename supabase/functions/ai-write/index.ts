@@ -18,6 +18,7 @@ import { cleanGlossary, glossaryPrompt } from './glossary.ts';
 import { cleanCommand, commandBody, readCommand } from './command.ts';
 import { cleanDesignRef, designRefBody, readDesignRef } from './designref.ts';
 import { cleanService, serviceBody, readService } from './servicewrite.ts';
+import { cleanArticle, articleBody, readArticle } from './articlewrite.ts';
 
 import { PROVIDER_ENV, PROVIDER_IDS, PROVIDER_NAME, CHAT_URL, WAIT_S, providerOrder, modelsFor, chatBody, fromChat, hasImage, outcomeOf, viaLine,
   type ProviderId, type Outcome } from './providers.ts';
@@ -75,13 +76,16 @@ Deno.serve(async (req) => {
   /* serviceWrite: one service's short name, short and longer description in English and Arabic (Writing help → Service references); one use */
   const svc = body?.action === 'serviceWrite' ? cleanService(body) : null;
   if (typeof svc === 'string') return fail('bad_request', svc);
-  const r = batch || cmd || fill || ref || svc ? null : cleanRequest(body);
+  /* articleWrite: one news or blog article (title, short text, paragraphs) from a type, tone, length, category reference and links, or its English put into Arabic (studio → News and articles → Create an article); one use */
+  const art = body?.action === 'articleWrite' ? cleanArticle(body) : null;
+  if (typeof art === 'string') return fail('bad_request', art);
+  const r = batch || cmd || fill || ref || svc || art ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
-  if (body.glossary && (batch || fill || svc || r)) {
-    const g = glossaryPrompt(cleanGlossary(body.glossary), batch || svc ? ['en', 'ar'] : fill ? ['en'] : r!.langs);
-    if (batch) batch.glossary = g; else if (fill) fill.glossary = g; else if (svc) svc.glossary = g; else r!.glossary = g;
+  if (body.glossary && (batch || fill || svc || art || r)) {
+    const g = glossaryPrompt(cleanGlossary(body.glossary), batch || svc ? ['en', 'ar'] : fill ? ['en'] : art ? [art.lang] : r!.langs);
+    if (batch) batch.glossary = g; else if (fill) fill.glossary = g; else if (svc) svc.glossary = g; else if (art) art.glossary = g; else r!.glossary = g;
   }
 
   /* who is asking, and are they within the limits? (counts one use) */
@@ -97,7 +101,7 @@ Deno.serve(async (req) => {
 
   /* reference websites: read them now (public pages only); a page that can't be read is reported, not fatal */
   let notes: string[] = [];
-  const reads = r || fill || svc;
+  const reads = r || fill || svc || art;
   if (reads?.refUrls?.length) { const got = await readRefs(reads.refUrls); reads.refs = got.pages; notes = got.notes; }
   if (ref?.url) {
     const u = cleanUrls([ref.url])[0];
@@ -108,7 +112,7 @@ Deno.serve(async (req) => {
 
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';
   const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : MODELS[choice];
-  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : ref ? designRefBody(ref, model) : geminiBody(r!, model);
+  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : art ? articleBody(art, model) : ref ? designRefBody(ref, model) : geminiBody(r!, model);
   const image = hasImage(gBody('x') as Parameters<typeof hasImage>[0]);
   const order = providerOrder(body.order, have, { image });
   if (!order.length) return fail('no_key', image
@@ -164,6 +168,11 @@ Deno.serve(async (req) => {
         const got = readService(svc, json);
         if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to write this service.`); why = 'empty'; break; }
         return reply({ ok: true, fields: got.fields, ...extra, refs: (svc.refs || []).map((x) => ({ url: x.url, title: x.title })), notes });
+      }
+      if (art) {
+        const got = readArticle(art, json);
+        if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to write this article. Try another topic or wording.`); why = 'empty'; break; }
+        return reply({ ok: true, article: got.article, ...extra, refs: (art.refs || []).map((x) => ({ url: x.url, title: x.title })), notes });
       }
       const out = readReply(r!, json);
       if ('error' in out) { if (out.error === 'blocked') return fail('blocked', `${who} declined to write this. Try rewording the brief.`); why = 'empty'; break; }
