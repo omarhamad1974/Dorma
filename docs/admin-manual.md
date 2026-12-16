@@ -947,6 +947,9 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - **Icons by titles**: Pop in, Spin in, Draw its lines, Rise, or keep moving: Float, Pulse, Glow, Swing.
 - **Logo and button blocks**: entrance (Fade, Rise, Pop, Blur, Spin, Drop, Wipe, Flip) and a movement that keeps going (Float, Pulse, Glow, Light sweeps across, Breathe, Nudge now and then), each with a delay.
 - **Card hover**: Lift, Glow, 3D tilt, Picture zooms, Accent border, Light sweeps across.
+- **Card look, corners and padding** (Design → Global style → Cards and rows): the surface of cards (Flat panel, Outline only, Solid panel, Frosted glass, Soft shadow, Accent bar on top, Underline only), how round the corners are (Square … Very round) and the padding (Compact, Roomy). The same three choices exist **per page** (Pages → page → *Cards on this page*) and **per section or block** (Icon, text, logo and button → Heading style and cards). The nearest one wins: section or block → its page → Global. *Off here* turns the look off for one section or page; they are part of Copy look / Paste look.
+- **Same height and alignment** (Services, Cards, Grid, Team, Steps, News, Catalog): *Card alignment* (start, centre, end for a last row that is not full) and *Card height* (all the same, or each its own).
+- **Services designs for wide screens**: Wide cards (picture beside the words), Zigzag, Feature (one big card and smaller ones), Panels, Numbered.
 - Visitors who prefer reduced motion see all of these at rest.
 
 ### Pictures: reveals, masks and hover
