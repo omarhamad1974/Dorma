@@ -1,0 +1,41 @@
+/* Desktop and tablet layout options (desklayout.js). Logical properties, so Arabic mirrors on its own. Phones are never touched. */
+
+/* ---------- split: heading column beside the cards (from 1100px) ---------- */
+@media (min-width:1100px){
+  .dl-split{display:grid;grid-template-columns:minmax(0,var(--dl-head,35fr)) minmax(0,var(--dl-main,65fr));column-gap:clamp(36px,5vw,88px);align-items:start}
+  .dl-split.dl-side-end{grid-template-columns:minmax(0,var(--dl-main,65fr)) minmax(0,var(--dl-head,35fr))}
+  .dl-split>.dl-head{position:sticky;top:calc(var(--dl-top,96px) + 16px);align-self:start;grid-column:1;grid-row:1;min-width:0}
+  .dl-split>.dl-main{grid-column:2;grid-row:1;min-width:0}
+  .dl-split.dl-side-end>.dl-head{grid-column:2}
+  .dl-split.dl-side-end>.dl-main{grid-column:1}
+  .dl-split>.dl-head>*:first-child{margin-top:0}
+  .dl-split>.dl-main>:first-child{margin-top:0}
+  /* the cards use the narrower column: two across instead of three or four */
+  .dl-split .ft-grid:is(.c3,.c4){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dl-split .bk-cards,.dl-split .bk-team,.dl-split .bk-steps{grid-template-columns:repeat(min(var(--cols,3),2),minmax(0,1fr))}
+  .dl-split .sv.n3,.dl-split .sv.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* ---------- bento: one big tile (from 1100px) ---------- */
+@media (min-width:1100px){
+  [data-dl-bento] [data-dl-coll]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;gap:clamp(14px,1.6vw,24px);border-top:0}
+  .dl-split [data-dl-coll]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  [data-dl-bento] [data-dl-coll]>:nth-child(6n+1){grid-column:span 2;grid-row:span 2}
+  [data-dl-bento] [data-dl-coll]>*{min-width:0}
+  [data-dl-bento] [data-dl-coll]>:nth-child(6n+1) :is(.h3,h3){font-size:clamp(1.3rem,1.9vw,1.9rem);line-height:1.15}
+  [data-dl-bento] .ft-item{border:1px solid var(--faint);border-radius:var(--radius,12px);padding:clamp(16px,1.8vw,26px)}
+  /* a big tile with a picture fills its two rows */
+  [data-dl-bento] [data-dl-coll]>.card:nth-child(6n+1),[data-dl-bento] [data-dl-coll]>.bk-card:nth-child(6n+1){display:flex;flex-direction:column}
+}
+
+/* ---------- tablets: card columns (768–1099px) ---------- */
+@media (min-width:768px) and (max-width:1099px){
+  section[data-dl-tc="1"] [data-dl-coll]{grid-template-columns:minmax(0,1fr)}
+  section[data-dl-tc="2"] [data-dl-coll]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  section[data-dl-tc="3"] [data-dl-coll]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  section[data-dl-tc] [data-dl-coll]{display:grid}
+  /* chapters and About: picture and text stay side by side instead of stacking */
+  section[data-dl-tp="beside"] .chapter[class*="ps-"],section[data-dl-tp="beside"] .chapter{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  section[data-dl-tp="beside"] .chapter.flip{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  section[data-dl-tp="beside"] .about[class*="ps-"],section[data-dl-tp="beside"] .about{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+}
