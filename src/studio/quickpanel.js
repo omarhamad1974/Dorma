@@ -13,6 +13,7 @@ import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, dra
 import { addToLibrary, buildVideo, MK, modeOf, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS } from './makerpanel';
 import { EYEBROWS, CAPTION_WAYS, VIDEO_LANGS, QUICK_DEFAULTS, normalizeQuick, quickSources, quickWords, quickPlan, quickVideo, videoLangs } from './quickpost';
 import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
+import { sourceSelect } from './sourcepick';
 import './maker.css';
 
 const save = () => scheduleSocialSave();
@@ -29,17 +30,15 @@ function panelQuick(body){
   withSocial(body,()=>{
     const D=Store.draft, S=SS(), Q=QQ(), langs=siteLangs(), sources=quickSources(D);
     body.append(h("p",{class:"adm-intro",text:"Pick a news post, blog post, project or page, then press Make everything. You get a picture for each network at its own size, a caption for each network in "+langs.map(l=>LANG_NAME[l]).join(" and ")+" and a short video, all together. They're saved to the Library and Social › Saved, ready to post. Nothing is posted for you."}),saveNote());
-    const list=h("div",{class:"list soc-src",role:"list"}), det=h("div",{class:"soc-det"});
-    body.append(h("div",{class:"cols soc-cols"},list,det));
+    const list=h("div",{class:"soc-pick"}), det=h("div",{class:"soc-det"});
+    body.append(list,det);
     const q=h("input",{type:"search",placeholder:"Search news, posts and pages","aria-label":"Search",value:QS.q}), items=h("div",{class:"soc-src-items"});
     list.append(h("div",{class:"soc-filters"},q),items);
-    const drawList=()=>{ items.textContent=""; const qq=QS.q.trim().toLowerCase(); let grp="";
-      const found=sources.filter(s=>!qq||(s.label+" "+(s.title.ar||"")+" "+s.group).toLowerCase().includes(qq));
-      found.forEach(s=>{ if (s.group!==grp){ grp=s.group; items.append(h("p",{class:"soc-grp mono",text:grp})); }
-        items.append(h("button",{class:"li"+(s.key===QS.key?" on":""),type:"button",onclick:()=>{ if (QS.busy) return; QS.key=s.key; QS.result=null; drawList(); drawDet(); }},
-          h("span",{class:"soc-li-t"},h("span",{text:s.label}),s.page?h("em",{text:plain(s.page.en||s.page.ar)}):null),
-          h("small",{text:[s.date?String(s.date).slice(0,10):"",s.draft?"Draft":""].filter(Boolean).join(" · ")||null}))); });
-      if (!found.length) items.append(h("p",{class:"hint",text:sources.length?"Nothing matches.":"The site has no posts or pages to post about yet."})); };
+    const drawList=()=>{ items.textContent=""; const qq=QS.q.trim().toLowerCase();
+      const found=sources.filter(s=>s.key===QS.key||!qq||(s.label+" "+(s.title.ar||"")+" "+s.group).toLowerCase().includes(qq));
+      items.append(sourceSelect(found.map(s=>({ key:s.key, group:s.group, label:s.label+(s.page&&plain(s.page.en||s.page.ar)?" ("+plain(s.page.en||s.page.ar)+")":""), hint:[s.date?String(s.date).slice(0,10):"",s.draft?"draft":""].filter(Boolean).join(" · ") })),
+        { value:QS.key, label:"Pick a news post, blog post, project or page", empty:sources.length?"Nothing matches.":"The site has no posts or pages to post about yet.",
+          onPick:k=>{ if (QS.busy){ drawList(); return; } QS.key=k; QS.result=null; drawDet(); } })); };
     q.addEventListener("input",()=>{ QS.q=q.value; drawList(); });
     const drawDet=()=>{ det.textContent="";
       let src=sources.find(s=>s.key===QS.key); if (!src&&sources.length){ src=sources[0]; QS.key=src.key; drawList(); }

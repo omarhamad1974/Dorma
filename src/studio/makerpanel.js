@@ -10,6 +10,7 @@ import { Store, Social, scheduleSocialSave } from './store';
 import { ensureCategory } from './data';
 import { IC, card, toast, openPanel, mediaPicker, confirmInline, assetsApi, touch, mediaThumb, advBox } from './admin';
 import { copyText, saveNote, withSocial, LANG_NAME, PLAT_IC } from './socialpanel';
+import { sourceSelect } from './sourcepick';
 import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, socialSources, buildCaption, newEntry, nextRhythmDate } from './social';
 import { aiButton } from './ai';
 import { VIDEO_SIZES, VIDEO_LAYOUTS, LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, LIMITS, styleColors, makerSources,
@@ -243,12 +244,11 @@ function panelVideo(body){
       const adder=h("div",{class:"mk-add"});
       const drawAdder=()=>{ adder.textContent=""; if (!VS.adding){ adder.append(h("button",{class:"btn primary sm",type:"button",html:IC.plus+"Add services",onclick:()=>{ VS.adding=true; drawAdder(); }})); return; }
         const q=h("input",{type:"search",placeholder:"Search services, pages and posts",value:VS.q,"aria-label":"Search"}), box=h("div",{class:"mk-src"});
-        const fill=()=>{ box.textContent=""; const qq=VS.q.trim().toLowerCase(); let grp="";
-          sources.filter(s=>!qq||(s.title.en+" "+s.title.ar+" "+s.group).toLowerCase().includes(qq)).forEach(s=>{
-            if (s.group!==grp){ grp=s.group; box.append(h("p",{class:"soc-grp mono",text:grp})); }
-            const on=v.slides.some(x=>x.key===s.key);
-            box.append(h("label",{class:"mk-src-row"},h("input",{type:"checkbox",checked:on,onchange:e=>{ if (e.target.checked) v.slides.push(slideFrom(s)); else v.slides=v.slides.filter(x=>x.key!==s.key); save(); drawLeft(); refresh(); }}),
-              h("span",{class:"mk-src-t"},h("b",{text:s.title[lang]||s.title.en||s.title.ar}),s.text[lang]?h("small",{text:s.text[lang].slice(0,90)}):null))); }); };
+        const fill=()=>{ box.textContent=""; const qq=VS.q.trim().toLowerCase();
+          const found=sources.filter(s=>!v.slides.some(x=>x.key===s.key)&&(!qq||(s.title.en+" "+s.title.ar+" "+s.group).toLowerCase().includes(qq)));
+          box.append(sourceSelect(found.map(s=>({ key:s.key, group:s.group, label:s.title[lang]||s.title.en||s.title.ar })),
+            { label:"Add a service, page or post as a slide", placeholder:"Add a slide from the site…", empty:sources.length?"Everything matching is already a slide.":"Nothing on the site yet.",
+              onPick:k=>{ const s=sources.find(x=>x.key===k); if (!s) return; v.slides.push(slideFrom(s)); save(); drawLeft(); refresh(); } })); };
         q.addEventListener("input",()=>{ VS.q=q.value; fill(); });
         adder.append(h("div",{class:"mk-add-bar"},q,h("button",{class:"btn sm",type:"button",text:"Done",onclick:()=>{ VS.adding=false; drawAdder(); }})),box); fill(); };
       drawAdder();
@@ -395,9 +395,8 @@ function panelVideo(body){
           if (st&&v.slides.length) askConfirm({ msg:"Replace the "+v.slides.length+" slides in this video with the "+(t.pair?Math.ceil(st.slides.length/2):st.slides.length)+" from "+(st.label.en||st.label.ar)+"?", yes:run, yesLabel:"Replace", noLabel:"Keep mine" });
           else run(); };
         if (t.shows==="quotes"&&!stories.some(x=>x.kind==="quotes")) list.append(h("p",{class:"hint",text:"No Testimonials section on the site yet. Add one with your clients' real words (Content › a page › ＋ Testimonials), then come back."}));
-        stories.forEach(st=>{ if (st.group!==grp){ grp=st.group; list.append(h("p",{class:"soc-grp mono",text:grp})); }
-          const titles=st.slides.map(x=>x.title[lang]||x.title.en||x.title.ar).filter(Boolean);
-          list.append(h("button",{class:"mk-src-row li",type:"button",onclick:()=>go(st)},h("span",{class:"mk-src-t"},h("b",{text:(st.label[lang]||st.label.en||st.label.ar)+" · "+st.slides.length+(st.kind==="flow"?" steps":st.kind==="quotes"?" quotes":" slides")}),h("small",{text:titles.slice(0,5).join(" · ")+(titles.length>5?" …":"")})))); });
+        if (stories.length) list.append(sourceSelect(stories.map(st=>({ key:st.key, group:st.group, label:(st.label[lang]||st.label.en||st.label.ar)+" · "+st.slides.length+(st.kind==="flow"?" steps":st.kind==="quotes"?" quotes":" slides") })),
+          { label:"Pick what the template shows", placeholder:"Pick a slider, flow or section…", onPick:k=>{ const st=stories.find(x=>x.key===k); if (st) go(st); } }));
         pick.append(h("div",{class:"mk-add-bar"},h("span",{class:"grow"},h("b",{text:t.name}),h("span",{class:"hint",text:" · pick what it shows"+(t.pair?" (each two slides become one)":"")})),
           v.slides.length?h("button",{class:"btn sm",type:"button",text:"Use my slides",title:"Keeps the slides you have and puts this template's look on them",onclick:()=>go(null)}):null,
           h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>{ VS.adPick=""; drawPick(); }})),list); }
@@ -452,9 +451,8 @@ function panelVideo(body){
         const opts={ text:(v.from&&v.from.text)||"lede", timing:v.from?v.from.timing:true };
         const list=h("div",{class:"mk-src"}); let grp="";
         if (!stories.length) list.append(h("p",{class:"hint",text:"No carousels, news sliders or flows on the site yet."}));
-        stories.forEach(st=>{ if (st.group!==grp){ grp=st.group; list.append(h("p",{class:"soc-grp mono",text:grp})); }
-          const titles=st.slides.map(x=>x.title[lang]||x.title.en||x.title.ar).filter(Boolean);
-          list.append(h("button",{class:"mk-src-row li",type:"button",onclick:()=>useStory(st,opts)},h("span",{class:"mk-src-t"},h("b",{text:(st.label[lang]||st.label.en||st.label.ar)+" · "+st.slides.length+(st.kind==="flow"?" steps":" slides")}),h("small",{text:titles.slice(0,5).join(" · ")+(titles.length>5?" …":"")})))); });
+        if (stories.length) list.append(sourceSelect(stories.map(st=>({ key:st.key, group:st.group, label:(st.label[lang]||st.label.en||st.label.ar)+" · "+st.slides.length+(st.kind==="flow"?" steps":" slides") })),
+          { label:"Make the video from a slider or flow", placeholder:"Pick a slider, news slider or flow…", onPick:k=>{ const st=stories.find(x=>x.key===k); if (st) useStory(st,opts); } }));
         box.append(h("div",{class:"fields"},
           h("div",{class:"field wide"},h("label",{text:"Words under each title"}),chips(opts,"text",STORY_TEXT.map(([k,l])=>[k,l]),()=>{})),
           h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:opts.timing,onchange:e=>{ opts.timing=e.target.checked; }}),"Keep each slide's seconds from the site"),h("span",{class:"hint",text:"Between "+LIMITS.slideMin+" and "+LIMITS.slideMax+" s each in a video."}))),
@@ -553,9 +551,10 @@ function panelPostImages(body){
       const drawPicker=()=>{ picker.textContent="";
         if (!PS.picking){ picker.append(h("div",{class:"mk-row"},h("span",{class:"grow",text:src?"From: "+(src.title[lang]||src.title.en||src.title.ar):"Your own words (nothing picked from the site)"}),h("button",{class:"btn sm",type:"button",text:src?"Pick something else":"Pick from the site",onclick:()=>{ PS.picking=true; drawPicker(); }}))); return; }
         const q=h("input",{type:"search",placeholder:"Search services, pages and posts",value:PS.q,"aria-label":"Search"}), box=h("div",{class:"mk-src"});
-        const fill=()=>{ box.textContent=""; const qq=PS.q.trim().toLowerCase(); let grp="";
-          sources.filter(s=>!qq||(s.title.en+" "+s.title.ar+" "+s.group).toLowerCase().includes(qq)).forEach(s=>{ if (s.group!==grp){ grp=s.group; box.append(h("p",{class:"soc-grp mono",text:grp})); }
-            box.append(h("button",{class:"mk-src-row li"+(s.key===P.source?" on":""),type:"button",onclick:()=>{ fillFrom(s); PS.picking=false; drawLeft(); refresh(); }},h("span",{class:"mk-src-t"},h("b",{text:s.title[lang]||s.title.en||s.title.ar}),s.text[lang]?h("small",{text:s.text[lang].slice(0,90)}):null))); }); };
+        const fill=()=>{ box.textContent=""; const qq=PS.q.trim().toLowerCase();
+          const found=sources.filter(s=>s.key===P.source||!qq||(s.title.en+" "+s.title.ar+" "+s.group).toLowerCase().includes(qq));
+          box.append(sourceSelect(found.map(s=>({ key:s.key, group:s.group, label:s.title[lang]||s.title.en||s.title.ar })),
+            { value:P.source, label:"Pick a service, page or post", placeholder:"Pick from the site…", onPick:k=>{ const s=sources.find(x=>x.key===k); if (s){ fillFrom(s); PS.picking=false; drawLeft(); refresh(); } } })); };
         q.addEventListener("input",()=>{ PS.q=q.value; fill(); });
         picker.append(h("div",{class:"mk-add-bar"},q,h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>{ PS.picking=false; drawPicker(); }})),box); fill(); };
       drawPicker();

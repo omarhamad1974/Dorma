@@ -13,6 +13,7 @@ import { IC, card, toast, openPanel, mediaPicker, confirmInline } from './admin'
 const catTopics=()=>Store.draft?shownCategories(Store.draft).map(c=>[c.id,levelMark(Store.draft,c)+plain(c.label)]):[];
 const allTopics=()=>[...TOPICS,...catTopics()];
 const topicName=k=>TOPIC_NAME[k]||(catTopics().find(x=>x[0]===k)||[])[1]||k||"";
+import { sourceSelect } from './sourcepick';
 import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, TOPICS, TOPIC_NAME, STATUSES, PLACEHOLDERS, TONES, SOCIAL_DEFAULTS,
   inLang, socialSources, postLink, buildCaption, buildSlides, slidesText, isoDay, parseDay, weekday, calendarDays, nextRhythmDate,
   suggestSource, newEntry, weekStart } from './social';
@@ -119,18 +120,15 @@ function panelSocial(body){
   withSocial(body,()=>{
     const D=Store.draft, sources=socialSources(D);
     body.append(h("p",{class:"adm-intro",text:"Pick a page, section, blog post, catalog item or flow. Its own words become posts for each platform, in English and Arabic, with hashtags, a link back and a picture at the right size. Edit anything before copying. Nothing is posted for you."}),saveNote());
-    const list=h("div",{class:"list soc-src",role:"list"}), det=h("div",{class:"soc-det"});
+    const list=h("div",{class:"soc-pick"}), det=h("div",{class:"soc-det"});
     const q=h("input",{type:"search",placeholder:"Search","aria-label":"Search the site's content",value:COMP.q});
     const ty=h("select",{"aria-label":"Kind"}); TYPE_FILTER.forEach(([v,l])=>ty.append(h("option",{value:v,text:l,selected:COMP.type===v})));
     const tp=h("select",{"aria-label":"Topic"}); [["","Every topic"],...allTopics()].forEach(([v,l])=>tp.append(h("option",{value:v,text:l,selected:COMP.topic===v})));
     const items=h("div",{class:"soc-src-items"});
     const drawList=()=>{ items.textContent=""; const qq=COMP.q.trim().toLowerCase();
-      const found=sources.filter(s=>(!COMP.type||s.type===COMP.type)&&(!COMP.topic||s.topic===COMP.topic||(s.cats||[]).includes(COMP.topic))&&(!qq||(s.label+" "+(s.page?s.page.en:"")+" "+s.title.ar).toLowerCase().includes(qq)));
-      let grp=""; found.forEach(s=>{ if (s.group!==grp){ grp=s.group; items.append(h("p",{class:"soc-grp mono",text:grp})); }
-        items.append(h("button",{class:"li"+(s.key===COMP.key?" on":""),type:"button",onclick:()=>{ pickSource(s.key); drawList(); drawDet(); }},
-          h("span",{class:"soc-li-t"},h("span",{text:s.label}),s.page?h("em",{text:plain(s.page.en||s.page.ar)}):null),
-          h("small",{text:s.placeholder?"Placeholder":s.draft?"Draft":[topicName(s.topic),...(s.cats||[]).slice(0,1).map(topicName)].filter(Boolean).join(" · ")}))); });
-      if (!found.length) items.append(h("p",{class:"hint",text:"Nothing matches."})); };
+      const found=sources.filter(s=>s.key===COMP.key||((!COMP.type||s.type===COMP.type)&&(!COMP.topic||s.topic===COMP.topic||(s.cats||[]).includes(COMP.topic))&&(!qq||(s.label+" "+(s.page?s.page.en:"")+" "+s.title.ar).toLowerCase().includes(qq))));
+      items.append(sourceSelect(found.map(s=>({ key:s.key, group:s.group, label:s.label+(s.page&&plain(s.page.en||s.page.ar)?" ("+plain(s.page.en||s.page.ar)+")":""), hint:s.placeholder?"placeholder":s.draft?"draft":"" })),
+        { value:COMP.key, label:"Pick a page, section, post, item or flow", empty:"Nothing matches.", onPick:k=>{ pickSource(k); drawDet(); } })); };
     q.addEventListener("input",()=>{ COMP.q=q.value; drawList(); });
     ty.addEventListener("change",()=>{ COMP.type=ty.value; drawList(); });
     tp.addEventListener("change",()=>{ COMP.topic=tp.value; drawList(); });
@@ -139,7 +137,7 @@ function panelSocial(body){
       if (!src){ src=suggestSource(sources,S().posts,[])||sources[0]; if (!src){ det.append(h("p",{class:"adm-intro",text:"The site has no text to post about yet."})); return; } pickSource(src.key); drawList(); }
       det.append(...composer(D,src,()=>{ drawDet(); }));
     };
-    body.append(h("div",{class:"cols soc-cols"},list,det)); drawList(); drawDet();
+    body.append(list,det); drawList(); drawDet();
   });
 }
 

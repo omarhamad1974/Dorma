@@ -1,0 +1,6 @@
+/* Source drop-down (sourcepick.js) */
+.src-select{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis}
+.soc-pick{display:grid;gap:10px;margin-bottom:16px;padding:14px;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:12px}
+.soc-pick .soc-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:center}
+.soc-pick .soc-filters>*{flex:none;width:100%;min-width:0;height:auto}
+.soc-pick .src-select{font-size:1rem;padding:10px}
