@@ -143,7 +143,7 @@ const STARTER = {
     sectionFx: { in: "none", out: "none", duration: 1 },
     modalClose: "auto",
     /* Headings, icons and cards on every section (each section can use its own: Pages → section → Icon, text, logo and button). */
-    deco: { headStyle: "none", headIn: "", cardHover: "none", iconAnim: "pop", iconSize: 0.9 }
+    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", iconAnim: "pop", iconSize: 0.9 }
   },
   /* Generated placeholder scenes. Replace them with real project photos in the studio (Images). */
   media: [
@@ -320,6 +320,9 @@ const OPT = {
   headStyles: [["none","As designed"],["gradient","Gradient (text colour to accent)"],["shimmer","Shimmer (light runs through)"],["glow","Glow"],["outline","Outline letters"],["marker","Marker highlight"],["underline","Underline draws in"],["cmyk","CMYK print offset"]],
   headIn: [["","Site default (the block rises)"],["chars","Letter by letter"],["words","Word by word"],["lines","Line by line"],["blur","Blur in"],["type","Typewriter"],["fade","Fade up"]],
   cardHover: [["none","None"],["lift","Lift with a shadow"],["glow","Glow"],["tilt","3D tilt with the pointer"],["zoom","Picture zooms"],["border","Accent border"],["shine","Light sweeps across"]],
+  cardLook: [["","As designed"],["flat","Flat panel (no border)"],["outline","Outline only"],["solid","Solid panel with a border"],["glass","Frosted glass"],["shadow","Soft shadow, no border"],["accent","Accent bar on top"],["line","Underline only (open rows)"]],
+  cardRound: [["","As designed"],["sharp","Square corners"],["soft","Slightly rounded"],["round","Rounded"],["pill","Very round"]],
+  cardSpace: [["","As designed"],["compact","Compact padding"],["roomy","Roomy padding"]],
   photoMasks: [["none","None (rectangle)"],["rounded","Rounded corners"],["pill","Pill"],["arch","Arch"],["circle","Circle or oval"],["hexagon","Hexagon"],["diamond","Diamond"],["slant","Slanted bottom"],["notch","Cut corners"],["leaf","Leaf"],["blob","Soft blob"],["frame","Frame (hole in the middle)"],
     ["fadeBottom","Fade out at the bottom"],["fadeTop","Fade out at the top"],["fadeSides","Fade out at the sides"],["soft","Soft oval (fades at every edge)"],["wave","Wave at the bottom"],["stripes","Diagonal stripes"],["halftone","Halftone dots (print)"],["word","Inside a word"]],
   photoRatios: [["21/9","Cinema 21:9"],["16/9","Wide 16:9"],["3/2","Photo 3:2"],["4/3","Classic 4:3"],["1/1","Square"],["4/5","Portrait 4:5"],["screen","Full screen height"]],
@@ -327,7 +330,10 @@ const OPT = {
   videoRatios: [["16/9","Wide 16:9 (most videos)"],["4/3","Classic 4:3"],["1/1","Square"],["9/16","Tall 9:16 (Shorts)"],["21/9","Cinema 21:9"]],
   servicesLayouts: [["columns","Columns (one per group, services as rows)"],["cards","Cards (a heading per group, a card per service)"],["tiles","Group tiles (one big tile per group)"],
     ["accordion","Expandable list (a group opens to show its services and sub-services)"],["tabs","Tabs (one tab per group, cards with sub-service chips)"],["hub","Hub and spokes (the group in the middle, its services around it)"],
-    ["mosaic","Picture mosaic (hover a picture to see its line and sub-services)"],["index","Big list with a picture (the picture changes as you point at each service)"]],
+    ["mosaic","Picture mosaic (hover a picture to see its line and sub-services)"],["index","Big list with a picture (the picture changes as you point at each service)"],
+    ["wide","Wide cards (the picture beside the words, two or three across on a wide screen)"],["zigzag","Alternating rows (a big picture on one side, the words on the other, swapping sides)"],
+    ["feature","Feature card (the first service big, the others as small cards beside it)"],["panels","Picture panels (tall panels side by side; the one you point at opens to show its words)"],
+    ["numbers","Numbered list (01, 02, 03 in columns, no pictures)"]],
   /* ---- reusable blocks (blocks.js, blocksite.js): photo grid, cards, image and text, questions, team, logo wall, steps ---- */
   galleryLayouts: [["grid","Even grid"],["masonry","Masonry (natural heights)"],["mosaic","Mosaic (first photo large)"]],
   gallerySources: [["pick","Photos I pick"],["library","Fills itself from Library categories"]],
@@ -558,6 +564,13 @@ const SECTION_TYPES = {
   block: { label:"Saved block (linked)", fields:[["blockId","block","Saved block"]] }
 };
 addButtonSwitches(SECTION_TYPES); // "Hide the button(s)" on every card, row, chapter, item or person that has a button (hidebuttons.js)
+/* Cards in a group, on every section that shows several cards in a grid: where they sit when the last row is not full, and how tall they are (cardgroup.js).
+   Put just before the section's first list, so the editor finds them with the other layout settings. */
+const CARD_GROUP_FIELDS=[
+  ["cardAlign","select","Cards sit",{options:[["","At the start (as before)"],["center","In the centre"],["end","At the end"]],aka:["center cards","centre cards","align cards","cards alignment"],hint:"When the last row is not full (say 5 cards in 3 columns, or only 2 cards), the cards that are there sit at the start, in the middle or at the end of the row."}],
+  ["cardHeight","select","Card heights",{options:[["","All the same height (automatic)"],["own","Each as tall as its own content"]],aka:["equal height","same height","card height"],hint:"Automatic makes every card in the group as tall as the tallest one, even when their words differ, and keeps buttons at the bottom."}]];
+["services","cards","grid","team","steps","blog","catalog"].forEach(t=>{ const T=SECTION_TYPES[t]; if (!T||!Array.isArray(T.fields)) return;
+  const at=T.fields.findIndex(f=>Array.isArray(f)&&f[1]==="list"); T.fields.splice(at<0?T.fields.length:at,0,...CARD_GROUP_FIELDS); });
 const SECTION_BLANK = {
   heroCarousel:()=>({flowId:"",autoplay:true,hud:true,controls:"sides",arrowsPhone:true,timing:{},replayFlow:false,slides:[{eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}]}),
   pageBanner:()=>bannerBlank(),

@@ -1,0 +1,6 @@
+/* Cards in a group (cardgroup.js): all the same height by default; "own" lets each card be as tall as its content.
+   Two classes (.sec .cg-…) so these win over each design's own grid rule. */
+.sec .cg-same{grid-auto-rows:1fr;align-items:stretch}
+.sec .cg-same>*{min-height:0}
+.sec .cg-same>.card>:is(.btn,.arrow-link,.more):last-child{margin-top:auto}
+.sec .cg-own{grid-auto-rows:auto;align-items:start}

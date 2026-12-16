@@ -1,0 +1,16 @@
+/* Card look: surface, corners and padding (Design → Global style → Cards and rows, a page's "Cards on this page",
+   and a section or block's "Icon, text, logo and button"). Classes are set by extras.js cardLook(). */
+.sec.cl :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){transition:border-color .3s,box-shadow .3s,background .3s}
+.sec.cl-flat :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){background:var(--panel);border:0;box-shadow:none}
+.sec.cl-outline :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){background:transparent;border:1px solid var(--faint);box-shadow:none}
+.sec.cl-solid :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){background:var(--panel);border:1px solid var(--faint);box-shadow:none}
+.sec.cl-glass :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){background:var(--glass);border:1px solid var(--faint);box-shadow:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sec.cl-shadow :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){background:var(--panel);border:0;box-shadow:0 14px 34px -16px rgba(0,0,0,.55)}
+.sec.cl-accent :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){background:var(--panel);border:1px solid var(--faint);border-top:3px solid var(--accent);box-shadow:none}
+.sec.cl-line :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){background:transparent;border:0;border-bottom:1px solid var(--faint);border-radius:0!important;box-shadow:none}
+/* corners: the card and the picture inside it follow */
+.sec.cr :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){border-radius:var(--cl-r);overflow:hidden}
+.sec.cr :is(.card,.post-card,.cat-card,.bk-card) .ph{border-radius:0}
+/* padding scales the card's own padding (1 = as designed) */
+.sec.cp :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card):not(.has-pic){padding:calc(clamp(16px,1.8vw,24px)*var(--cl-p))}
+.sec.cp :is(.bk-cb,.sv-wide-b){padding:calc(clamp(14px,1.6vw,22px)*var(--cl-p))}

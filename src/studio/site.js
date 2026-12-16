@@ -1,4 +1,5 @@
 import { applyEdges } from './edgesite';
+import { applyCardGroup } from './cardgroup';
 import { mountSubs } from './subsite';
 import { applyShapes } from './shapesite';
 import { smoothScroll, smoothTop } from './smoothscroll';
@@ -235,12 +236,12 @@ function buildSection(cfg,sec,page){
   sec=hideButtons(sec,SECTION_TYPES); // Icon, text, logo and button → Hide the buttons (section, each card or item, each slide): the words stay saved
   sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
   let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
-  if (el) try { decorateSection(cfg,sec,el); } catch(e){ console.error("section extras",sec.type,e); }
+  if (el) try { decorateSection(cfg,sec,el,page); } catch(e){ console.error("section extras",sec.type,e); }
   if (el) el.dataset.sid=sec.id; // name labels (namelabelsite.js) find the section by it
   return el;
 }
 /* Things every section can have, whatever its type (Pages → section → Label, Flow under this section, Look, Background effect). */
-function decorateSection(cfg,sec,el){
+function decorateSection(cfg,sec,el,page){
   el.dataset.label=labelKey(sec.anchor)||sec.id; el.dataset.type=sec.type;
   if (hexOk(sec.headIconColor)) el.style.setProperty("--icon-c",sec.headIconColor); // section icon colour: its title icon, items and flow icons
   if (sec.style&&sec.style.custom){ sectionVars(el.style,sec.style,{own:true}); el.classList.add("sec-own"); el.classList.toggle("sub-c",hexOk(sec.style.sub)); el.classList.toggle("tx-c",hexOk(sec.style.text)); }
@@ -251,7 +252,8 @@ function decorateSection(cfg,sec,el){
   }
   if (sec.type!=="heroCarousel"&&sec.type!=="hero"&&sec.type!=="forCover"){ const start=sectionFx(cfg,sec,el); if (start) el._fx=start;
     el._motion=(opts)=>{ try { imageFx(cfg,sec,el,opts); sectionMotion(cfg,sec,el,opts); } catch(e){ console.error("section animation",sec.type,e); } }; }
-  sectionExtras(cfg,sec,el); // heading icons, logo and button blocks, heading style and entrance, card hover (extras.js)
+  sectionExtras(cfg,sec,el,page); // heading icons, logo and button blocks, heading style and entrance, card hover (extras.js)
+  try { applyCardGroup(sec,el); } catch(e){ console.error("card group",sec.type,e); } // where several cards sit and how tall they are (cardgroup.js)
   if (sec.previewOnly) el.prepend(h("p",{class:"preview-only mono",text:ui("Preview only: fictional sample, not shown to visitors")}));
 }
 

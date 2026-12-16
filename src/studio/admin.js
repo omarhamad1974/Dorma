@@ -12,7 +12,7 @@ import { Site, closeModal, disposePage, openModal } from './site';
 import { IMPORTERS, buildIcons } from './mdimport';
 import { widthOptions, widthLabel } from './sectionwidth';
 import { LIGHT_DORMA, ITEM_ICON, A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
-import { decoEditor, itemTextFields, ITEM_POS } from './decoeditor';
+import { decoEditor, itemTextFields, ITEM_POS, pageCardLook } from './decoeditor';
 import { overridePlaces } from './overrides';
 import { siteEdges, edgesFor, edgeWords, STRIPE_DEFAULTS } from './edges';
 import { serviceRecords, serviceLookSettings } from './servicelook';
@@ -1318,7 +1318,7 @@ function panelMotion(body){
     card("Sections as you scroll",h("p",{class:"adm-intro",style:"margin:0",text:"The whole section's entrance and exit, and how the words and pictures inside it arrive."}),
       fieldsFor(M,[["scrollReveal","select","Words and pictures inside a section",{options:OPT.scrollReveal}]]),
       sectionAnimEditor(M.sectionFx,{global:true}),ovHint("sectionAnim",{what:"their own entrance or exit"})),
-    card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}]],()=>touch({theme:true})),
+    card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}],["cardLook","select","Card look (surface)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}]],()=>touch({theme:true})),ovHint("decoLook",{what:"their own card look"}),
       seeTab("Picture reveals and hover are under","pictures","Pictures"),seeTab("Icon animation is under","iconLook","Icons")),
     card("Flows",h("p",{class:"adm-intro",style:"margin:0",text:"How flow buttons arrive. Their colours are under Buttons and flows."}),flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})),
     card("Carousels and slides",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
@@ -1978,6 +1978,7 @@ function panelPages(body){
         fillCard("page",p,()=>openPanel("pages"),card),
         pageWideCard("page",p,()=>openPanel("pages")),
         card("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
+        card("Cards on this page",h("p",{class:"adm-intro",style:"margin:0",text:"Surface, corners and padding for every card on this page. A section or block can still choose its own."}),pageCardLook(p,D.motion&&D.motion.deco,()=>touch({theme:true}))),
         card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
         p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Brand and languages first."}):

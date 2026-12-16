@@ -8,7 +8,7 @@
    Settings: data.js SECTION_TYPES (video, services); templates: blocks.js; studio previews: typepick.js. */
 import './mediasections.css';
 import { gsap } from 'gsap';
-import { h, ui, richText, ease, mediaNode, mediaItem, mediaBox, captionFor, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, ARROW_SVG, plain } from './core';
+import { h, ui, richText, ease, mediaNode, mediaItem, mediaBox, captionFor, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, ARROW_SVG, plain, pad } from './core';
 import { youtubeId, youtubeStart, isShort, embedUrl, thumbUrl, sizeKey } from './video';
 
 const SPLITS = ['33', '40', '50', '60', '67'];
@@ -88,11 +88,11 @@ export function serviceTree(items) {
 /* a service's own colour (its tree entry, or servicelook.js sets it.iconColor) */
 const svcColor = (it) => (/^#[\da-f]{3,8}$/i.test((it && it.iconColor) || '') ? 'color:' + it.iconColor : null);
 /** The Services designs (sec.layout). Exported for tests and the studio. */
-export const SERVICE_LAYOUTS = ['columns', 'cards', 'tiles', 'accordion', 'tabs', 'hub', 'mosaic', 'index'];
+export const SERVICE_LAYOUTS = ['columns', 'cards', 'tiles', 'accordion', 'tabs', 'hub', 'mosaic', 'index', 'wide', 'zigzag', 'feature', 'panels', 'numbers'];
 let svTabN = 0;
 export function servicesSection(cfg, sec) {
   const layout = SERVICE_LAYOUTS.includes(sec.layout) ? sec.layout : 'columns';
-  const picsFirst = layout === 'mosaic' || layout === 'index'; // designs built on pictures show them unless switched off
+  const picsFirst = ['mosaic', 'index', 'wide', 'zigzag', 'feature', 'panels'].includes(layout); // designs built on pictures show them unless switched off
   const showText = sec.showText !== false, showIcons = sec.showIcons !== false, showPics = picsFirst ? sec.showPics !== false : !!sec.showPics;
   const groups = (sec.groups || []).filter((g) => g && typeof g === 'object' && !g.hidden);
   const w = h('div', { class: 'wrap' }), top = head(sec, 'sv-head'); if (top) w.append(top);
@@ -197,6 +197,43 @@ export function servicesSection(cfg, sec) {
         grid.append(h('article', { class: 'sv-mos-i' + (ph ? ' has-pic' : '') }, ph, go('div', item.action, 'sv-mos-m', h('span', { class: 'sv-mos-h' }, !ph ? ic(item) : null, h('b', { text: item.title || '' }), arrow(item.action))),
           (showText && item.text) || subs.length ? h('div', { class: 'sv-mos-o' }, showText && item.text ? richText('small', {}, item.text) : null, chips(subs)) : null)); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
+    } else if (layout === 'wide') { /* wide cards: the picture beside the words, two or three across on a wide screen */
+      const grid = h('div', { class: 'sv-wgrid' });
+      tree.forEach(({ item, subs }) => { const ph = pic(item, 4 / 3, 800);
+        grid.append(h('div', { class: 'sv-wd card' + (ph ? ' has-pic' : '') },
+          go('div', item.action, 'sv-wide-m', ph, h('span', { class: 'sv-wide-b' }, ic(item), words(item), arrow(item.action))), chips(subs))); });
+      box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
+    } else if (layout === 'zigzag') { /* rows that alternate: the picture on one side, the words on the other */
+      const rows = h('div', { class: 'sv-zzl' });
+      tree.forEach(({ item, subs }, k) => { const ph = pic(item, 4 / 3, 1100);
+        rows.append(h('article', { class: 'sv-zz' + (k % 2 ? ' flip' : '') + (ph ? ' has-pic' : '') },
+          ph ? h('div', { class: 'sv-zz-p' }, ph) : null,
+          h('div', { class: 'sv-zz-t' }, h('span', { class: 'sv-zz-n', text: pad(k + 1), 'aria-hidden': 'true' }),
+            go('div', item.action, 'sv-zz-h', ic(item), h('b', { text: item.title || '' }), arrow(item.action)),
+            showText && item.text ? richText('p', { class: 'sv-zz-l' }, item.text) : null, chips(subs)))); });
+      box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), rows));
+    } else if (layout === 'feature') { /* one big feature card (the first service) and the others as small cards beside it */
+      const grid = h('div', { class: 'sv-fgrid' + (tree.length > 2 ? ' has-big' : '') });
+      tree.forEach(({ item, subs }, k) => { const big = k === 0 && tree.length > 2, ph = big ? pic(item, 1, 1200) : null;
+        grid.append(h('article', { class: 'sv-feat' + (big ? ' big' : '') + (ph ? ' has-pic' : '') },
+          ph ? h('span', { class: 'sv-feat-i', 'aria-hidden': 'true' }, ph) : null,
+          go('div', item.action, 'sv-feat-m', h('span', { class: 'sv-feat-b' }, ic(item), words(item), arrow(item.action))), chips(subs))); });
+      box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
+    } else if (layout === 'panels') { /* tall picture panels side by side; the one under the pointer opens to show its words */
+      const row = h('div', { class: 'sv-pnl' }), on = (k) => [...row.children].forEach((x, j) => x.classList.toggle('on', j === k));
+      tree.forEach(({ item, subs }, k) => { const ph = pic(item, 3 / 4, 1000);
+        const p = h('article', { class: 'sv-pn' + (k === 0 ? ' on' : '') + (ph ? ' has-pic' : ''), tabindex: '0' },
+          ph ? h('span', { class: 'sv-pn-i', 'aria-hidden': 'true' }, ph) : null,
+          h('div', { class: 'sv-pn-b' }, go('div', item.action, 'sv-pn-h', ic(item), h('b', { text: item.title || '' }), arrow(item.action)),
+            (showText && item.text) || subs.length ? h('div', { class: 'sv-pn-x' }, showText && item.text ? richText('p', {}, item.text) : null, chips(subs)) : null));
+        p.addEventListener('pointerenter', () => on(k)); p.addEventListener('focusin', () => on(k)); p.addEventListener('click', () => on(k)); row.append(p); });
+      box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), row));
+    } else if (layout === 'numbers') { /* a numbered list in columns with hairlines between, no pictures */
+      const ol = h('ol', { class: 'sv-numl' });
+      tree.forEach(({ item, subs }, k) => ol.append(h('li', { class: 'sv-num' }, h('span', { class: 'sv-num-n', text: pad(k + 1), 'aria-hidden': 'true' }),
+        h('div', { class: 'sv-num-b' }, go('div', item.action, 'sv-num-h', ic(item), h('b', { text: item.title || '' }), arrow(item.action)),
+          showText && item.text ? richText('p', { class: 'sv-num-t' }, item.text) : null, chips(subs)))));
+      box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), ol));
     } else { /* index: big names in a list; the picture of the one under the pointer shows beside it */
       const view = h('div', { class: 'sv-idx-v', 'aria-hidden': 'true' }), list = h('ol', { class: 'sv-idx-l' });
       const show = (k) => [...view.children].forEach((x, j) => x.classList.toggle('on', j === k));

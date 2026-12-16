@@ -1,3 +1,4 @@
+import './cardlook.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { $, $$, h, esc, richText, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, captionFor, mediaBox, mediaItem, mediaUrl, overlayEl, LOGO_SIZES } from './core';
@@ -15,7 +16,7 @@ import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from '
    Two section types live here too: "Photo only" (mask shapes, opacity, filters) and "Logo".
    Every choice left empty follows Design → Global style → Headings, icons and cards (cfg.motion.deco). */
 
-const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
+const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
 const ICON_POS=["before","after","above","below"];
 const decoFor=cfg=>({...DECO_DEFAULTS,...((cfg&&cfg.motion&&cfg.motion.deco)||{})});
 const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?glob:own;
@@ -123,6 +124,15 @@ function typewriter(el,text){
 }
 /* Card hover: lift, glow, tilt, zoom, border, shine on cards, rows, chapters and items. */
 const CARDS=".card,.ft-item,.qt,.dv-row,.acc-row,.chapter figure,.post-card,.cat-card,.photo-box";
+/** Card surface, corners and padding. Order: this section (or block) → its page (page.deco) → Design → Global style. Empty = as designed. */
+const CARD_LOOK_SEL=".card,.ft-item,.qt,.post-card,.cat-card,.bk-card";
+function cardLook(cfg,sec,el,page){
+  const G=decoFor(cfg), P=(page&&page.deco)||{}, get=k=>pick(sec[k],pick(P[k],G[k]));
+  const look=get("cardLook"), round=get("cardRound"), space=get("cardSpace");
+  if (look&&look!=="none"){ el.classList.add("cl","cl-"+look); }
+  if (round&&round!=="none"){ el.classList.add("cr"); el.style.setProperty("--cl-r",({sharp:"0px",soft:"10px",round:"22px",pill:"34px"})[round]||""); }
+  if (space&&space!=="none"){ el.classList.add("cp"); el.style.setProperty("--cl-p",({compact:".7",roomy:"1.45"})[space]||"1"); }
+}
 function cardHover(cfg,sec,el){
   const kind=pick(sec.cardHover,decoFor(cfg).cardHover); if (!kind||kind==="none") return;
   el.classList.add("chv","chv-"+kind);
@@ -184,7 +194,7 @@ function itemTextVars(el,L){
   el.classList.toggle("it-above",L.iconPos==="above");
 }
 /** Everything above, for one rendered section (called from site.js decorateSection). */
-function sectionExtras(cfg,sec,el){
+function sectionExtras(cfg,sec,el,page){
   try {
     const head=mainHeading(el,sec.type);
     if (head){ const spec=iconSpec(cfg,sec); const hold=spec||sec.type==="heroCarousel"?iconHolder(head):null;
@@ -196,7 +206,7 @@ function sectionExtras(cfg,sec,el){
       heads.forEach((hd,i)=>{ const spec=iconSpec(cfg,items[i],sec,true); if (spec) iconHolder(hd).set(spec); }); }
     if (LIST_TYPES.has(sec.type)) itemTextVars(el,itemTextLook(decoFor(cfg),sec));
     placeBlocks(cfg,sec,el);
-    cardHover(cfg,sec,el);
+    cardHover(cfg,sec,el); cardLook(cfg,sec,el,page);
   } catch(e){ console.error("section extras",sec.type,e); }
 }
 

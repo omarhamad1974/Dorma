@@ -11,6 +11,12 @@ const globalOpt=(list,v)=>[["","Global ("+(nameOf(list,v)||"none")+")"],...list.
 const LOGO_BLOCK=()=>({show:false,version:"auto",size:90,phone:"",align:"start",pos:"top",in:"pop",loop:"none",delay:0,action:A()});
 const CTA_BLOCK=()=>({show:false,button:{label:"Get in touch",action:A()},text:"",size:"m",style:"site",align:"start",pos:"bottom",in:"rise",loop:"none",delay:0});
 
+/** Card surface, corners and padding for a section or block, a page (page.deco) and, with G = null, the global defaults' own lists. */
+const withOff=l=>[...l,["none","Off here (cards as designed)"]];
+const CARD_LOOK_FIELDS=G=>[["cardLook","select","Card look",{options:withOff(globalOpt(OPT.cardLook,G.cardLook))}],["cardRound","select","Card corners",{options:withOff(globalOpt(OPT.cardRound,G.cardRound))}],["cardSpace","select","Card padding",{options:withOff(globalOpt(OPT.cardSpace,G.cardSpace))}]];
+/** Page-wide card look: every section on the page that has none of its own follows it. */
+function pageCardLook(p,G,onChange){ p.deco=p.deco||{}; return fieldsFor(p.deco,CARD_LOOK_FIELDS({...DECO_DEFAULTS,...(G||{})}),()=>{ if (!Object.values(p.deco).some(v=>v)) delete p.deco; onChange&&onChange(); }); }
+
 /** What is switched on, in a few words, for the folded summary. */
 function decoSummary(s){
   const on=[];
@@ -23,6 +29,7 @@ function decoSummary(s){
   if (!s.hideButtons&&s.ctaBlock&&s.ctaBlock.show&&s.ctaBlock.button&&s.ctaBlock.button.label) on.push("button");
   if (s.headStyle) on.push(nameOf(OPT.headStyles,s.headStyle).toLowerCase());
   if (s.cardHover) on.push("card hover");
+  if (s.cardLook||s.cardRound||s.cardSpace) on.push("card look");
   return on.length?" · "+on.join(" · "):" · icon by the title, hide parts, logo, button, heading style";
 }
 
@@ -96,7 +103,8 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
       h("p",{class:"deco-h",text:"Heading style and cards"}),
       fieldsFor(s,carousel?[["headStyle","select","Title style",{options:globalOpt(OPT.headStyles,G.headStyle)}]]:
         [["headStyle","select","Heading style",{options:globalOpt(OPT.headStyles,G.headStyle)}],["headIn","select","Heading entrance",{options:[["","Global ("+(nameOf(OPT.headIn,G.headIn)||"site default")+")"],...OPT.headIn.filter(o=>o[0]!=="").concat([["keep","Site default (the block rises)"]])],adv:true}],
-         ["cardHover","select","Card hover (cards, rows, items, chapters)",{options:globalOpt(OPT.cardHover,G.cardHover),adv:true}]],()=>upd()),
+         ["cardHover","select","Card hover (cards, rows, items, chapters)",{options:globalOpt(OPT.cardHover,G.cardHover),adv:true}],
+         ...CARD_LOOK_FIELDS(G)],()=>upd()),
       h("p",{class:"hint",text:"Global means Design → Text, Icons and Motion."})
     );
   };
@@ -107,6 +115,7 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
 function decoGlobal(M){
   M.deco={...DECO_DEFAULTS,...(M.deco||{})};
   return fieldsFor(M.deco,[["headStyle","select","Heading style",{options:OPT.headStyles}],["headIn","select","Heading entrance",{options:OPT.headIn,adv:true}],["cardHover","select","Card hover",{options:OPT.cardHover}],
+    ["cardLook","select","Card look (surface of cards)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}],
     ["iconAnim","select","Icon animation",{options:OPT.iconAnim}],
     ["groupTitleSize","number","Services: group title size, the company or group name over its services (1 = usual; empty = follows the heading size)",{optional:true,min:.5,step:.05,placeholder:"1"}],
     ["itemTitleSize","number","Service lists: item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],
@@ -121,4 +130,4 @@ function decoGlobal(M){
     ["itemImagePhone","number","Linked item pictures: size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],
     ["itemImageShade","range","Linked item pictures: dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]]);
 }
-export { decoEditor, decoGlobal, decoSummary, itemTextFields, ITEM_POS };
+export { pageCardLook, decoEditor, decoGlobal, decoSummary, itemTextFields, ITEM_POS };
