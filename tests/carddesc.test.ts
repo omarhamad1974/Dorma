@@ -15,6 +15,11 @@ describe('short descriptions on cards', () => {
     expect(cardDescHidden(cfg('hide'), sec(), { deco: { cardDesc: 'show' } })).toBe(false);
     expect(cardDescHidden(cfg(''), sec({ cardDesc: 'hide' }), { deco: { cardDesc: 'show' } })).toBe(true);
   });
+  it('a blog section follows the cascade (CSS hides its excerpt)', () => { expect(cardDescHidden(cfg('hide'), { type: 'blog' }, null)).toBe(true); });
+  it('a hand-typed service hides its own short line', () => {
+    const out = hideParts({ type: 'services', groups: [{ title: 'G', items: [{ title: 'S', text: 's', hideText: true }, { title: 'T', text: 't' }] }] }, {});
+    expect(out.groups[0].items.map((i: any) => i.text)).toEqual(['', 't']);
+  });
   it('only card sections are affected', () => { expect(cardDescHidden(cfg('hide'), { type: 'hero' }, null)).toBe(false); });
   it('hides each card text but keeps the saved words and titles', () => {
     const s = sec(), out = hideParts(s, { cardDesc: true });

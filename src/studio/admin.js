@@ -112,6 +112,8 @@ import { CRUMB_SEPS } from './crumbs';
 import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
 import { askConfirm } from './confirmdlg';
+import { allLabels, addLabel, labelMany } from './labels';
+import { RHYTHMS } from './rhythm';
 import { openReplace } from './relinkdlg';
 import { scaleCard, scaleBadge } from './typescalepanel';
 import { scaleOn } from './typescale';
@@ -2074,6 +2076,7 @@ function panelPages(body){
         fillCard("page",p,()=>openPanel("pages"),card),
         pageWideCard("page",p,()=>openPanel("pages")),
         card("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text),scaleBadge(p,"page")]})),
+        card("Page rhythm",h("p",{class:"adm-intro",style:"margin:0",text:"How the sections of this page follow each other, so a long page does not look like the same box repeated. A section with its own background, spacing or layout keeps it; heroes, banners, photos and videos are left alone. Heading beside the content works from 1100px wide."}),fieldsFor(p,[["rhythm","select","Rhythm",{options:RHYTHMS}]],()=>{ if (!p.rhythm) delete p.rhythm; touch({theme:true}); })),
         card("Cards on this page",h("p",{class:"adm-intro",style:"margin:0",text:"Surface, corners and padding for every card on this page. A section or block can still choose its own."}),pageCardLook(p,D.motion&&D.motion.deco,()=>touch({theme:true}))),
         card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
@@ -2364,14 +2367,17 @@ function panelMedia(body){
   const drawBulk=()=>{ bulk.textContent=""; bulk.hidden=!LIB.selecting; if (!LIB.selecting) return;
     const ids=[...LIB.sel].filter(id=>D.media.some(m=>m.id===id)), n=ids.length, shown=shownList();
     const to=categorySelect("",()=>{},{required:true,placeholder:"Move to…"}); to.setAttribute("aria-label","Move the selected items to");
-    bulk.append(h("b",{text:n?n+" selected":"Tick items below"}),
+    bulk.append(...[h("b",{text:n?n+" selected":"Tick items below"}),
       h("button",{class:"btn sm",type:"button",text:"Select all shown ("+shown.length+")",onclick:()=>{ shown.forEach(m=>LIB.sel.add(m.id)); drawGrid(); }}),
       n?h("button",{class:"btn sm",type:"button",text:"Clear",onclick:()=>{ LIB.sel.clear(); drawGrid(); }}):null,
       n?h("span",{class:"bulk-move"},to,h("button",{class:"btn sm primary",type:"button",text:"Move",onclick:()=>{ if (!to.value){ toast("Pick a category to move to."); to.focus(); return; } const k=moveTo(ids,to.value); toast(k?"Moved "+k+" to "+categoryLabel(D,to.value)+".":"They're already there."); LIB.sel.clear(); drawGrid(); drawDetail(); }})):null,
+      n?(()=>{ const ls=allLabels(D.media), s=h("select",{"aria-label":"Label the selected items"},h("option",{value:"",text:"Label…"}),...ls.map(l=>h("option",{value:l.label,text:l.label})),h("option",{value:"\u0000new",text:"＋ New label…"}));
+        const apply=(on)=>{ let w=s.value; if (!w){ toast("Pick a label first."); s.focus(); return; } if (w==="\u0000new"){ w=(prompt("New label (e.g. Hero, Team, Office)")||"").trim(); if (!w) return; } const k=labelMany(D.media,ids,w,on); touch(); drawGrid(); toast((on?"Labelled ":"Label removed from ")+k+(k===1?" item":" items")+" · "+w); };
+        return h("span",{class:"bulk-move"},s,h("button",{class:"btn sm primary",type:"button",text:"Add label",onclick:()=>apply(true)}),h("button",{class:"btn sm",type:"button",text:"Remove",onclick:()=>apply(false)})); })():null,
       n&&ids.some(id=>canWatermark(D.media.find(x=>x.id===id)))?h("button",{class:"btn sm",type:"button",text:"Add the logo",title:"Makes a copy of each ticked picture with this site's logo on it (settings: open one picture → Add the logo). The originals stay as they are.",onclick:async e=>{ e.currentTarget.disabled=true; await watermarkMany(ids,{onDone:()=>{ LIB.sel.clear(); drawGrid(); }}); }}):null,
       n?h("button",{class:"btn sm",type:"button",text:"Hide",title:"Hidden items stay where they're used but leave the pickers",onclick:()=>{ ids.forEach(id=>{ const m=D.media.find(x=>x.id===id); if (m) m.hidden=true; }); touch(); LIB.sel.clear(); drawGrid(); toast("Hidden. Tick Show hidden to see them again."); }}):null,
       n?h("button",{class:"btn sm danger",type:"button",text:"Delete",onclick:e=>deleteItems(e.currentTarget,ids)}):null,
-      h("span",{class:"hint",text:"Tip: drag pictures onto a category above to move them."})); };
+      h("span",{class:"hint",text:"Tip: drag pictures onto a category above to move them."})].filter(Boolean)); }; // (empty slots are null: append() would print them as the word "null")
   const drawGrid=()=>{ grid.textContent=""; usage=mediaUsage(D); dupes=findDuplicates(D.media.filter(m=>!m.hidden||LIB.hidden),{index:libIndex});
     const nd=new Set([...dupes.values()].map(g=>g.key)).size;
     dupBtn.className="chip"+(LIB.dupes?" on":""); dupBtn.textContent=(LIB.dupes?"Showing possible duplicates":"Possible duplicates")+" ("+dupes.size+(nd?" in "+nd+" groups":"")+")";
@@ -2452,7 +2458,7 @@ function panelMedia(body){
   }
   const drawDetail=()=>{ det.textContent=""; const m=D.media.find(x=>x.id===Admin.sel.media); if (!m) return;
     const pv=h("div",{class:"ph",style:"aspect-ratio:16/9;max-width:560px"}); const redraw=()=>{ pv.textContent=""; const n=m.kind==="audio"&&mediaUrl(m)?h("div",{class:"lib-audio"},docThumb(m),h("audio",{controls:true,preload:"none",src:mediaUrl(m)})):isDoc(m)?docThumb(m):mediaNode(D,m.id,{w:960,hh:540}); if (n) pv.append(n); const ov=isDoc(m)?null:overlayEl(D,m.id); if (ov) pv.append(ov); if (!isDoc(m)) paintLook(pv,photoLookFor(D,null,m.id),{mid:m.id,cfg:D}); };
-    const common=[["label","text",m.kind==="article"?"Title":"Name"],["category","category","Category (required)",{required:true}],["tags","strings","Tags (one per line)"]];
+    const common=[["label","text",m.kind==="article"?"Title":"Name"],["category","category","Category (required)",{required:true}],["tags","strings","Labels (one per line): Auto pictures can use only the ones you label"]];
     let schema=common;
     if (m.kind==="scene") schema=common.concat([["scene","select","Scene",{options:OPT.scenes}],["fx","range","Focus left–right",{min:0,max:1,step:.01}],["fy","range","Focus top–bottom",{min:0,max:1,step:.01}],["zoom","range","Crop zoom",{min:1,max:3,step:.05}],["animate","toggle","Plays as a video (slow motion loop)"]]);
     else if (m.kind==="pdf") schema=common.concat([["pages","number","Pages (read from the file; correct it if it's wrong)",{optional:true}],["cover","media","Cover picture (optional: shown on its tile in proposals instead of the PDF icon)",{wide:true,allowNone:true}]]);
@@ -2474,6 +2480,7 @@ function panelMedia(body){
     const credit=cr?h("p",{class:"hint",style:"margin:0;overflow-wrap:anywhere"},(cr.line||"Stock photo")+" · "+(cr.licence||"")+" · ",cr.pageUrl?h("a",{href:linkOk(cr.pageUrl),target:"_blank",rel:"noopener noreferrer",text:"original page"}):null):null;
     det.append(card(h("span",{class:"grow"},"Edit "+({article:"article",scene:"scene",video:"video",pdf:"PDF"}[m.kind]||"image")),pv,src,credit,
       fieldsFor(m,schema,(v,k)=>{ redraw(); drawGrid(); if (k==="category") toast("Moved to "+categoryLabel(D,m.category)+"."); }),
+      (()=>{ const ls=allLabels(D.media).filter(l=>!(m.tags||[]).some(t=>String(t).toLowerCase()===l.label.toLowerCase())); if (!ls.length) return null; const s=h("select",{"aria-label":"Add an existing label"},h("option",{value:"",text:"Add an existing label…"}),...ls.map(l=>h("option",{value:l.label,text:l.label+" ("+l.count+")"}))); s.addEventListener("change",()=>{ if (s.value&&addLabel(m,s.value)){ touch(); drawDetail(); drawGrid(); } }); return h("div",{class:"field"},s); })(),
       h("p",{class:"hint",text:"Use it in a blog post by writing [["+m.id+"|caption]] on its own line."}),
       twin,
       usage.has(m.id)?h("div",{class:"lib-used"},h("b",{text:"Used in "+usage.get(m.id).length+(usage.get(m.id).length===1?" place":" places")}),h("ul",{},...usage.get(m.id).map(w=>h("li",{text:w}))))
