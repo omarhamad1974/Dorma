@@ -36,6 +36,7 @@ Omar wants to keep for later.
 - ChatGPT brief phase 4 (Easier studio, PR #170, merged 17 Dec): A01 workspaces in Quick mode + sidebar, A02 "Where each setting comes from" in Edit on page
 - ChatGPT brief phase 5 (Design, PR after #170): D05 motion levels + content never waits, D02 section backgrounds library, D03 page themes
 - Photo looks (blend, glows, frosted frame, black and white, duotone, cut-out subject): PR open, waiting for Omar's OK
+- **Missing texts** (Writing help, 17 Dec, Omar: "build all three, merge each"): #178 one list of missing English / Arabic / empty boxes with exact Go there and Write with AI per box; #179 "Fill everything that is missing" (English first, then Arabic, whole site or one place) + Services view (style and word ranges for every service writer, Write everything missing, Write with AI / Again with a note / Undo per text). #179 also fixed Fill missing content's English step (broken since #155). Not yet tried with real Gemini answers.
 
 ## Pending plans and open ideas
 
