@@ -245,8 +245,23 @@ function inCategory(cfg, itemCat, cat) {
   if (!cat) return true; if (!itemCat) return false; if (itemCat === cat) return true;
   return catChain(cfg, itemCat).some(c => c.id === cat);
 }
+/** The categories a visitor filter offers for items filed under `itemCats` (one category id per item). Two or more
+    ticked categories (`picked`) win; else, with one category to start from (`base`, or the only ticked one), its
+    sub-categories that hold items; else every category the items use, in the tree's order. Each one also takes
+    everything under it, so match items with inCategory. Pure.
+    @param {any} cfg @param {string[]} itemCats @param {{base?: string, picked?: string[]}} [opts] @returns {string[]} */
+function filterCategories(cfg, itemCats, { base = "", picked = [] } = {}) {
+  const used = [...new Set((itemCats || []).filter(Boolean))], ticked = (picked || []).filter(Boolean);
+  const holds = id => used.some(u => inCategory(cfg, u, id));
+  if (ticked.length > 1) return ticked.filter(holds);
+  const root = base || ticked[0] || "";
+  if (root) return childCategories(cfg, root).map(c => c.id).filter(holds);
+  const ids = shownCategories(cfg, "", { all: true }).map(c => c.id).filter(id => used.includes(id));
+  used.forEach(u => { if (!ids.includes(u)) ids.push(u); });
+  return ids;
+}
 /** Spaces and a mark that show a category's level in a plain list ("" for a main category). */
 const levelMark = (cfg, c) => { const d = catDepth(cfg, c && c.id); return d ? "\u00a0\u00a0".repeat(d) + "› " : ""; };
 
 export { SERVICE_LEVELS, topCategories, childCategories, catFamily, setCategoryParent, groupByDivision, DIVISION_GROUPS, catChain, catDepth, catRoot, isServiceCat, maxLevels, branchHeight, canSetParent, setCategoryKind, orderSiblings, levelMark };
-export { catSlug, catRefs, catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, folderCategory, folderWanted, shownCategories, isSubCategory, inCategory, labelOf };
+export { catSlug, catRefs, catUse, addCategory, moveCategory, setCategoryHidden, removeCategory, folderCategory, folderWanted, shownCategories, isSubCategory, inCategory, labelOf, filterCategories };

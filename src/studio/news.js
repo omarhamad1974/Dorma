@@ -3,6 +3,7 @@
    No page or browser code here, so it is tested on its own in tests/news.test.ts. */
 const P = (v) => (v && typeof v === 'object' ? v.en || v.ar || '' : String(v ?? ''));
 const slugOf = (p) => p.slug || p.id;
+import { inCategory, catChain } from './libcats'; // pure
 
 export const NEWS_STYLES = [['grid', 'Cards'], ['list', 'List'], ['slider', 'Slider with effects (good for the Home page)'], ['magazine', 'News page (featured story, latest, by category)']];
 export const SLIDER_EFFECTS = [['fade', 'Fade with slow zoom'], ['slide', 'Slide across'], ['zoom', 'Zoom through'], ['wipe', 'Wipe reveal'], ['blinds', 'Blinds'], ['mix', 'Mix (a different effect each time)']];
@@ -36,11 +37,18 @@ export function magazinePlan(posts, sec = {}) {
   return { featured, latest, groups, rest: pool };
 }
 
-/** Posts related to one post: same category, then most shared tags, then newest. posts: newest first. */
-export function relatedPosts(posts, post, n = 3) {
+/** How close two posts' categories are in the tree: 10 the same, 6 one under the other, 4 the same parent, else 0. */
+export function categoryNear(cfg, a, b) {
+  if (!a || !b) return 0; if (a === b) return 10; if (!cfg) return 0;
+  if (inCategory(cfg, a, b) || inCategory(cfg, b, a)) return 6;
+  const pa = catChain(cfg, a), pb = catChain(cfg, b);
+  return pa[1] && pb[1] && pa[1].id === pb[1].id ? 4 : 0;
+}
+/** Posts related to one post: same category (or near it in the tree when cfg is given), then most shared tags, then newest. posts: newest first. */
+export function relatedPosts(posts, post, n = 3, cfg = null) {
   if (!post) return [];
   const tags = new Set((post.tags || []).map((x) => P(x).toLowerCase()).filter(Boolean));
-  const score = (p) => (post.category && p.category === post.category ? 10 : 0) + (p.tags || []).filter((x) => tags.has(P(x).toLowerCase())).length;
+  const score = (p) => categoryNear(cfg, post.category, p.category) + (p.tags || []).filter((x) => tags.has(P(x).toLowerCase())).length;
   return (posts || []).filter((p) => p !== post && slugOf(p) !== slugOf(post))
     .map((p, i) => ({ p, s: score(p), i })).sort((a, b) => b.s - a.s || a.i - b.i).slice(0, Math.max(0, +n || 0)).map((x) => x.p);
 }

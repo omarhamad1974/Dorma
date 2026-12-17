@@ -9,7 +9,7 @@ import './shoppanel.css';
 import { h, plain, mediaNode } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, masterDetail, libBrowser, confirmInline, Admin, PICK } from './admin';
-import { shownCategories, topCategories } from './libcats';
+import { shownCategories, levelMark } from './libcats';
 import { PRODUCT_BLANK, priceText, typeName, sampleProducts, minQty } from './shop';
 import { youtubeId, thumbUrl } from './video';
 
@@ -77,6 +77,7 @@ export function panelShop(body) {
   D.shop.backdrop = D.shop.backdrop || { on: false, color: '#f1f2f4', whole: true, pad: 6 };
   body.append(card('Photo backdrop',
     h('p', { class: 'hint', text: 'For product photos shot on white: each photo sits on a tile of this colour and its white background takes the tile\'s colour, so every product shares one backdrop. Light colours work best (white parts can only get darker). Shop sections, product pop-ups and the wish list.' }),
+    fieldsFor(D.shop, [['catPics', 'toggle', 'Products without photos show pictures from their category', { hint: 'A product with no photos of its own shows pictures from its category in the Library (and the categories under it), so a service\'s products share its work photos. Add photos to a product and it shows only its own.' }]], () => {}),
     fieldsFor(D.shop.backdrop, [['on', 'toggle', 'Blend white photo backgrounds into a backdrop'], ['color', 'color', 'Backdrop colour'],
       ['whole', 'toggle', 'Show the whole product (no cropping)'], ['pad', 'number', 'Space around the product (% of the tile, 0 to 20)', { min: 0, max: 20, step: 1 }]], () => {})));
 
@@ -153,6 +154,5 @@ function mediaList(D, p) {
 
 /** Category choices for a product: the site's one list, sub-categories under their main one. */
 export function productTypeOptions(D) {
-  const tops = new Set(topCategories(D).map((c) => c.id));
-  return [['', 'No category'], ...shownCategories(D).map((c) => [c.id, (tops.has(c.id) ? '' : '  › ') + (plain(c.label) || c.id)])];
+  return [['', 'No category'], ...shownCategories(D).map((c) => [c.id, levelMark(D, c) + (plain(c.label) || c.id)])];
 }

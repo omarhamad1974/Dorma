@@ -2,6 +2,8 @@
    Pure helpers behind Library › sort and duplicates, SEO file names, adding by link, "Fill missing from category"
    and the pictures' structured data on the site. Nothing here touches the page, so it is all tested in tests/libtools.test.ts. */
 
+import { inCategory } from "./libcats"; // pure, imports nothing
+
 const P=v=>v&&typeof v==="object"&&!Array.isArray(v)?(v.en||v.ar||""):String(v??"");
 
 /* ---------- SEO file names ---------- */
@@ -148,7 +150,8 @@ function planFill(cfg,slots,usage,{anyCategory=false}={}){
     if (!cat){ cat=catCount(x.where.slice(0,2))||catCount(x.where.slice(0,1)); guessed=!!cat; }
     if (!cat && !anyCategory){ skipped.push({slot:x,why:"No category to take from yet"}); return; }
     const wantVideo=!!curM&&(curM.kind==="video"||!!curM.animate);
-    const pool=lib.filter(m=>!taken.has(m.id)&&(!cat||m.category===cat));
+    let pool=lib.filter(m=>!taken.has(m.id)&&(!cat||m.category===cat));
+    if (cat&&!pool.length) pool=lib.filter(m=>!taken.has(m.id)&&inCategory(cfg,m.category,cat)); // then the categories under it
     const pick=pool.find(m=>(m.kind==="video")===wantVideo)||pool[0];
     if (!pick){ skipped.push({slot:x,cat,why:"No unused pictures left in this category"}); return; }
     taken.add(pick.id); plan.push({slot:x,id:pick.id,cat:pick.category,guessed:guessed||!cat});
