@@ -452,6 +452,17 @@ Occasions:
 - Occasion: A new shop or office
 
 ---
+Section: You may also like
+Eyebrow: See also
+Heading: You may also like
+
+---
+Section: Materials and finishes explorer
+Heading: Materials and finishes
+Materials:
+- Material: Material name
+
+---
 Section: Free layout
 Eyebrow: Free layout
 Heading: Place anything anywhere
