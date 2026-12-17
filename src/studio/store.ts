@@ -260,7 +260,7 @@ export async function saveDraft(): Promise<void> {
           ? await db().from('sites').update({ draft: cfg }).eq('id', Store.siteId)
           : await db().from('site_config').upsert({ id: 'draft', config: cfg });
         if (error) throw error;
-      } else if (Store.draftRev === 0 && !Store.siteId) { // nothing saved yet: make the draft (a second device that got there first makes this fail)
+      } else if (Store.draftRev === 0 && !Store.siteId && !Store.savedDraft) { // no draft row yet: make it (a second device that got there first makes this fail). A row that is there with revision 0 is updated below.
         const { data, error } = await db().from('site_config').insert(withDevice({ id: 'draft', config: cfg })).select('rev');
         if (error) throw error.code === '23505' ? { code: 'DRAFT_CONFLICT', message: 'draft_changed' } : error;
         Store.draftRev = Number((data && data[0] && data[0].rev) || 1);
