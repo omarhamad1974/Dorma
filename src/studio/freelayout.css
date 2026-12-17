@@ -18,9 +18,12 @@
 .fl-empty{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--fg) 6%,transparent) 0 10px,transparent 10px 20px);border:1px dashed var(--faint)}
 .fl-shape{background:color-mix(in srgb,var(--fl-c) calc(var(--fl-o,.25)*100%),transparent)}
 .fl-sh-round{border-radius:calc(var(--radius,10px)*2)}
-.fl-sh-circle{border-radius:50%;aspect-ratio:1;justify-self:center;align-self:center;max-height:100%;max-width:100%}
+/* circle and ring: a round shape as big as fits in the box, centred (the box measures itself, so it never collapses) */
+.fl-sh-circle,.fl-sh-ring{background:none;container-type:size}
+.fl-sh-circle::before,.fl-sh-ring::before{content:"";position:absolute;inset:0;margin:auto;width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:50%;box-sizing:border-box}
+.fl-sh-circle::before{background:color-mix(in srgb,var(--fl-c) calc(var(--fl-o,.25)*100%),transparent)}
 .fl-sh-line{background:none}.fl-sh-line::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:color-mix(in srgb,var(--fl-c) calc(var(--fl-o,.25)*100%),transparent)}
-.fl-sh-ring{background:none;border-radius:50%;aspect-ratio:1;justify-self:center;align-self:center;max-height:100%;max-width:100%;border:2px solid color-mix(in srgb,var(--fl-c) calc(var(--fl-o,.4)*100%),transparent)}
+.fl-sh-ring::before{border:2px solid color-mix(in srgb,var(--fl-c) calc(var(--fl-o,.4)*100%),transparent)}
 .fl-shape.fl-panel{background:color-mix(in srgb,var(--panel) calc(var(--fl-o,.9)*100%),transparent);backdrop-filter:blur(8px);border:1px solid var(--faint)}
 .fl-ic{display:inline-flex;width:100%;height:100%;max-width:120px;max-height:120px;color:var(--fl-c,var(--accent))}
 .fl-ic svg{width:100%;height:100%}

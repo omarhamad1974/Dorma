@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clampPlace, placeFor, layoutFor, rowsUsed, moveBy, resizeBy, resetScreen, restack, newBox, duplicateBox, snapSteps, startLayout, gridArea, readingOrder } from '../src/studio/freelayout.js';
+import { clampPlace, placeFor, layoutFor, rowsUsed, moveBy, resizeBy, resetScreen, restack, newBox, duplicateBox, snapSteps, startLayout, gridArea, readingOrder, layOutRest } from '../src/studio/freelayout.js';
 
 let n = 0; const uid = (p: string) => p + (++n);
 
@@ -70,5 +70,27 @@ describe('free layout words in the studio checks', () => {
     expect(slots.filter((x: any) => x.obj === sec.boxes[0] && x.key === 'text')).toHaveLength(1);
     expect(slots.some((x: any) => x.obj === sec.boxes[1].button && x.key === 'label')).toBe(true);
     expect(slots.some((x: any) => x.media && x.obj === sec.boxes[2])).toBe(true);
+  });
+  it('lays out the rest around the boxes moved on a screen, in reading order, never on top of them', () => {
+    const boxes: any[] = startLayout('split', uid); // title, sentence, button, picture
+    const [title, sentence, button, pic] = boxes;
+    moveBy(pic, 'phone', 0, -100, boxes); // picture moved to the top on phones
+    expect(pic.at.phone).toEqual({ c: 1, r: 1, w: 4, h: 4 });
+    expect(layOutRest(boxes, 'phone')).toBe(3);
+    expect(title.at.phone).toEqual({ c: 1, r: 5, w: 4, h: 1 });
+    expect(sentence.at.phone).toEqual({ c: 1, r: 6, w: 4, h: 1 });
+    expect(button.at.phone).toEqual({ c: 1, r: 7, w: 4, h: 1 });
+    const cells = new Set<string>(); let clash = false;
+    layoutFor(boxes, 'phone').forEach(({ p }: any) => { for (let r = p.r; r < p.r + p.h; r++) for (let c = p.c; c < p.c + p.w; c++) { const k = c + ':' + r; if (cells.has(k)) clash = true; cells.add(k); } });
+    expect(clash).toBe(false);
+    expect(layOutRest(boxes, 'phone')).toBe(0); // nothing left to place
+    expect(layOutRest(boxes, 'desk')).toBe(0); // computers never change
+  });
+  it('fills the space beside a narrow box when the rest fits there (tablet)', () => {
+    const a: any = { id: 'a', kind: 'icon', at: { desk: { c: 1, r: 1, w: 2, h: 2 }, tab: { c: 1, r: 1, w: 2, h: 2 } } };
+    const b: any = { id: 'b', kind: 'button', at: { desk: { c: 3, r: 1, w: 4, h: 1 } } };
+    expect(placeFor(b, 'tab', [a, b])).toEqual({ c: 2, r: 1, w: 2, h: 1 }); // would sit on a
+    layOutRest([a, b], 'tab');
+    expect(b.at.tab).toEqual({ c: 3, r: 1, w: 2, h: 1 });
   });
 });
