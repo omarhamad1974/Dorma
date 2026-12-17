@@ -34,6 +34,7 @@ import { replaceInPlace } from './history';
 import { askConfirm } from './confirmdlg';
 import { iconSource, colourAllServices } from './iconsource';
 import { lookBadge, openLook } from './sitestylepanel';
+import { sourcesBox } from './sourcepanel';
 import { openDesignPicker } from './designpicker';
 import { designScene } from './designscene';
 
@@ -411,6 +412,12 @@ export function mountPageEdit(root, api) {
     if (loc.kind === 'modal') looks.push(lookRow({ kind: 'modal', modal: loc.modal }, 'Pop-up look'));
     if (d.part === 'icon' && loc.kind === 'section' && hit && hit.owners && hit.owners.length) { const it = hit.owners[hit.owners.length - 1].item; if (it && typeof it === 'object') looks.push(lookRow({ kind: 'item', sec: loc.edit, item: it }, 'This item\'s look')); }
 
+    /* Where each setting comes from: this section → its page or pop-up → the site style (settingsource.js) */
+    let sources = null;
+    if (loc.kind === 'section' && loc.edit && loc.edit.type !== 'block' && (loc.host === 'page' || loc.host === 'modal')) {
+      const host = loc.host === 'page' ? D.pages.find((x) => x.id === loc.hostId) : D.modals.find((x) => x.id === loc.hostId);
+      if (host) sources = sourcesBox({ sec: loc.edit, host: { kind: loc.host, obj: host } }, { onChange: () => { dirty = true; } });
+    } else if (loc.kind === 'modal' && loc.modal) sources = sourcesBox({ host: { kind: 'modal', obj: loc.modal } }, { onChange: () => { dirty = true; } });
     /* Edge shapes of a page section (top and bottom edge); the preview redraws as they change */
     const edges = loc.kind === 'section' && loc.host === 'page' && loc.edit && loc.edit.type !== 'block' && !wordsOnly(Store.perms, 'pages')
       ? h('details', { class: 'pe-more pe-edges' }, h('summary', {}, h('b', { text: 'Edge shapes' }), h('span', { text: ' · ' + edgeWords(edgesFor(D, loc.edit)) })), edgeFields(loc.edit, () => { dirty = true; }))
@@ -428,7 +435,7 @@ export function mountPageEdit(root, api) {
     const head = h('div', { class: 'pe-head' },
       h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: title }), h('small', { text: where })),
       h('button', { type: 'button', class: 'pe-x', title: 'Close (Esc). Stops Edit on page', 'aria-label': 'Close', html: X, onclick: () => close() }));
-    const body = h('div', { class: 'pe-body' }, ...looks, d.part === 'icon' ? null : designs, note, main, edges, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
+    const body = h('div', { class: 'pe-body' }, ...looks, d.part === 'icon' ? null : designs, note, main, edges, sources, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
       h('p', { class: 'pe-tip', text: phone() ? 'Tap something else in the preview to change it.' : 'Tap something else in the preview to change it. The preview updates as you type.' }));
 
     const foot = h('div', { class: 'pe-foot' });

@@ -117,6 +117,7 @@ import { RHYTHMS } from './rhythm';
 import { openReplace } from './relinkdlg';
 import { scaleCard, scaleBadge } from './typescalepanel';
 import { scaleOn } from './typescale';
+import { WORKSPACES, workspaceOf, groupsForWorkspace } from './workspaces';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -162,6 +163,11 @@ PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed 
 const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","social","socialQuick","socialCarousel","socialAds","socialCal","socialTemplates","socialVideo","socialImage","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
 const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(Store.siteId&&DORMA_ONLY.has(k));
 const groupsShown=()=>GROUPS.map(g=>[g[0],g[1],g[2],g[3].filter(tabOk)]).filter(g=>g[3].length);
+/* Workspaces (workspaces.js): the sidebar and the tabs can show one kind of work only. Per person, in this browser. */
+const WS_KEY="dorma.workspace";
+const workspace=()=>{ let v=""; try { v=localStorage.getItem(WS_KEY)||""; } catch { /* storage blocked */ } return workspaceOf(v)?v:""; };
+function setWorkspace(id){ try { if (workspaceOf(id)) localStorage.setItem(WS_KEY,id); else localStorage.removeItem(WS_KEY); } catch { /* storage blocked */ } drawSide(); openPanel(Admin.panel); }
+const groupsInWs=()=>groupsForWorkspace(groupsShown(),workspace(),Admin.panel);
 const canMake=()=>panelLevel(Store.perms,"outline")==="edit"||panelLevel(Store.perms,"outline")==="publish"||["edit","publish"].includes(Store.perms&&Store.perms.blocks);
 const firstTab=()=>(groupsShown()[0]||[0,0,0,["pages"]])[3][0];
 const groupOf=k=>GROUPS.find(g=>g[3].includes(k))||GROUPS[0];
@@ -229,10 +235,9 @@ async function renderAdmin(){
   startDraftWatch();
   watchStudioVersion(()=>{ Admin.newerStudio=true; drawNotice(); });
   if (!tabOk(Admin.panel)) Admin.panel=firstTab();
-  groupsShown().forEach(([g,l,icon,subs])=>{
-    const go=()=>openPanel(lastSub[g]||subs[0]);
-    side.append(h("button",{type:"button","data-g":g,html:IC[icon]+esc(l),onclick:go}));
-    mnav.append(h("button",{type:"button","data-g":g,text:l,onclick:go}));
+  side.append(h("div",{class:"adm-ws"}),h("div",{class:"adm-areas"}));
+  groupsShown().forEach(([g,l,,subs])=>{
+    mnav.append(h("button",{type:"button","data-g":g,text:l,onclick:()=>openPanel(lastSub[g]||subs[0])}));
   });
   side.append(h("div",{class:"grow"}),h("p",{class:"mono",style:"padding:0 10px;line-height:1.6;overflow-wrap:anywhere",html:Store.mode==="db"?"Signed in as<br>"+esc(signedInEmail())+(Store.isOwner?"":"<br><span class=\"role-tag\">Limited role</span>"):"Saved in this<br>browser only"}),
     h("button",{type:"button",id:"admMode",onclick:()=>setStudioMode(studioMode()==="light"?"dark":"light")}),
@@ -241,6 +246,7 @@ async function renderAdmin(){
   const body=h("div",{class:"adm-body",id:"admBody"}), sub=h("div",{class:"adm-subtabs",id:"admSub"});
   app.append(h("div",{class:"adm"},side,h("div",{class:"adm-main"},h("div",{class:"adm-head"},top,h("div",{id:"admNotice"}),mnav,sub),body)));
   drawNotice();
+  drawSide();
   setStudioMode(studioMode());
   if (CF) CF.stop(); CF=mountComfort($(".adm"),{body:()=>$("#admBody"),panel:()=>Admin.panel});
   if (PE) PE.close(true);
@@ -252,7 +258,7 @@ async function renderAdmin(){
   Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Outline: "3 other designs" on a section row (pageedit.js picker)
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
   if (WF) WF.stop();
-  WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
+  WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),workspace,setWorkspace,cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
     publish:()=>doPublish(),
     fresh:()=>freshMenu(),
     preview:()=>LP&&LP.pick(),badges:()=>Badges,
@@ -269,6 +275,22 @@ async function renderAdmin(){
   backFromPreview();
   { const g=takeStudioGo(); if (g) setTimeout(()=>WF&&WF.go(g),60); } // a name label on the site was tapped (namelabelsite.js)
   watchBadges();
+}
+/* The sidebar's areas, for the workspace chosen (or every area), and the Workspace picker above them. */
+function drawSide(){
+  const box=$(".adm-side .adm-areas"), wsBox=$(".adm-side .adm-ws"); if (!box||!wsBox) return;
+  const ws=workspace(), W=workspaceOf(ws);
+  const sel=h("select",{"aria-label":"Workspace: show only the tabs for one kind of work",title:W?W.say:"Every area of the studio"},
+    h("option",{value:"",text:"Everything"}),...WORKSPACES.map(w=>h("option",{value:w.id,text:w.label,selected:w.id===ws?true:null})));
+  sel.addEventListener("change",()=>setWorkspace(sel.value));
+  wsBox.textContent=""; wsBox.append(h("label",{class:"adm-ws-l"},h("span",{text:"Workspace"}),sel));
+  if (W) wsBox.append(h("small",{class:"adm-ws-say",text:W.say}));
+  box.textContent="";
+  groupsInWs().forEach(([g,l,icon,subs])=>{
+    box.append(h("button",{type:"button","data-g":g,html:IC[icon]+esc(l),onclick:()=>openPanel(subs.includes(lastSub[g])?lastSub[g]:subs[0])}));
+  });
+  const G=groupOf(Admin.panel); $$(".adm-side button[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g===G[0]));
+  drawBadges();
 }
 function updateTop(){
   const top=$("#admTop"); if (!top) return;
@@ -391,7 +413,8 @@ function openPanel(k){
   closePop();
   const sub=$("#admSub"); if (sub){ sub.textContent="";
     const tabs=h("span",{class:"tabs",role:"tablist"}); sub.append(tabs);
-    G[3].filter(tabOk).forEach(s=>tabs.append(h("button",{type:"button",role:"tab","data-k":s,"aria-selected":s===k?"true":"false",class:s===k?"on":"",text:(PANELS.find(p=>p[0]===s)||[])[1],title:tabSay(s)||null,onclick:()=>openPanel(s)})));
+    const wsTabs=(groupsForWorkspace([G],workspace(),k)[0]||G)[3];
+    wsTabs.filter(tabOk).forEach(s=>tabs.append(h("button",{type:"button",role:"tab","data-k":s,"aria-selected":s===k?"true":"false",class:s===k?"on":"",text:(PANELS.find(p=>p[0]===s)||[])[1],title:tabSay(s)||null,onclick:()=>openPanel(s)})));
     sub.append(comfortTools({body:()=>$("#admBody"),panel:()=>Admin.panel}));
     UT=undoTools({undo:()=>stepHistory(-1),redo:()=>stepHistory(1),can:()=>({undo:!!HIST&&(HIST.canUndo()||false),redo:!!HIST&&HIST.canRedo()})}); sub.append(UT); }
   const body=$("#admBody"); if (!body) return; body.textContent=""; body.className="adm-body p-"+k; disposePage();

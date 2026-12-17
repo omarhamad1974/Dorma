@@ -149,3 +149,9 @@
   .adm:not(.wf-all) .wf-allhint{display:block;margin:0 0 64px;color:var(--muted);font-size:.86rem}
   .adm .vc-fab{display:none}
 }
+/* Workspaces in Quick mode (workspaces.js) */
+.adm .wf-ws{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.adm .wf-ws::-webkit-scrollbar{display:none}
+.adm .wf-ws button{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--faint);background:none;color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer;min-height:40px}
+.adm .wf-ws button.on{color:var(--fg);border-color:var(--accent);background:var(--accent-soft)}
+.adm .wf-ws-say{margin:0;font-size:.82rem;color:var(--muted)}

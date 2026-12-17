@@ -2119,3 +2119,10 @@ html.tsc :where(#main,#modalRoot) :is(.prose,.detail p){font-size:calc(var(--sc-
 html.tsc :where(#main,#modalRoot) :is(.dv-t small,.sv-t small,.card p,.cat-card p,.acc-panel p,.fb-txt p,.ft-item p,.bk-step p,.bt-txt p,.nw-sum){font-size:calc(var(--sc-small) * var(--it-xs,var(--ts-body,1)))}
 html.tsc :where(#main,#modalRoot) .qt blockquote{font-size:calc(var(--sc-subservice) * var(--ts-body,1))}
 html.tsc :where(#main,#modalRoot) :is(.eyebrow,.cap){font-size:calc(var(--sc-caption) * var(--ts-label,1))}
+
+/* ================= studio workspaces (workspaces.js): picker above the sidebar areas ================= */
+.adm-side .adm-areas{display:flex;flex-direction:column;gap:4px}
+.adm-side .adm-ws{display:flex;flex-direction:column;gap:4px;padding:0 4px 8px;margin-bottom:4px;border-bottom:1px solid var(--faint)}
+.adm-side .adm-ws-l{display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.adm-side .adm-ws-l select{font:inherit;font-family:var(--body,inherit);font-size:.85rem;letter-spacing:0;text-transform:none;padding:7px 8px;border-radius:8px;border:1px solid var(--faint);background:var(--panel);color:var(--fg)}
+.adm-side .adm-ws-say{font-size:.74rem;line-height:1.4;color:var(--muted)}

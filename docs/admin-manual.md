@@ -107,11 +107,17 @@ The studio has many settings, so it always shows where you are and how to get ba
 - **Save and publish status** is always at the bottom: *Saving…*, *Live is up to date* or *3 changes not live · Publish*.
 - **Quick mode first:** when you open the studio on a phone, Quick mode opens so you can search, tap a tile or pick a recent place. Switch it off in **More → On this phone**.
 - **Tiles for daily jobs:** the usual eight are Edit a page, Add news (makes a new news post and opens it), Add photos, Messages, Clients and leads, Presentations, Price requests and Social post. A number on a tile shows what is new (unread messages, new opens, new prices). **Choose my tiles** (under the tiles) lets each person tick up to 8 of about 20 jobs and put them in order; this phone or computer remembers them. Someone with a limited role only sees tiles for tabs their role can open.
+- **Workspaces:** above the tiles, a row of chips: **My tiles** (your own tiles and every area) or one kind of work: **Design**, **Content**, **Creative**, **Marketing**, **Sales**, **Site**. Pick one and Quick mode shows that work's tiles and a list of its tabs; **Show every area** goes back. On a computer the same choice is the **Workspace** list at the top of the sidebar: the sidebar and the tab row then show only that work's areas and tabs (the tab you are on always stays). Each person's choice is kept on their phone or computer only. Everything else in the studio stays the same.
 - **Changes not live yet:** when the draft has edits visitors don't see yet, Quick mode shows a line with the number; tap it to see them and publish.
 
 ### Edit on page, from the live preview
 
 Open the **Live preview** (the *Preview* button on a phone) and tap **Edit on page** in its bar, then tap any text or picture on the page. A panel opens beside the preview with exactly that box, ready to type in (see *Building pages faster* below). **Full editor** in the panel opens the usual editor for it, with the matching box blinking yellow; the header, menu and footer always open their own editor in Design. Start also has **Edit on page**.
+
+**Where each setting comes from.** For a section (or a pop-up) the panel has a folding box **Where each setting comes from**. A section uses its own setting first, then its page's (or pop-up's), then the site style in Design. The box lists each look setting (colours, text sizes and fonts, title and text scale, heading style, card look, corners, padding, button look, spacing, width, page rhythm, entrance and exit, picture reveal, hover, soft edges, photo look, background effect, edge shapes) with the value in use and a label saying where it comes from: **This section**, **This page**, **This pop-up**, **Site style** or **As designed** (nothing set anywhere). Hold the pointer on a row to see every level.
+- At first it lists only the settings set on this section or page. Tick **Show every setting** to see the ones that follow the site style too.
+- **Use the inherited value** takes away this section's (or page's) own value, so the next level shows through. It is one Undo step.
+- Tap the label (for example *Site style*) to open the Design tab where the site value is set.
 
 ## Finding your way on long screens
 
