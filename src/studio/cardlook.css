@@ -41,3 +41,6 @@
 .sec.bl-pill :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--fg);border-radius:100px;animation:none;box-shadow:none}
 .sec.bl-pill :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{background:var(--accent-line)}
 @media (prefers-reduced-motion:reduce){.sec.bl :is(.more,.cta-b,.fi.k-button):hover{transform:none}}
+
+/* short descriptions hidden for a news or blog section (extras.js cardDescHidden) */
+.sec.cd-off :is(.nw-ex,.nw-sum,.post-ex){display:none}

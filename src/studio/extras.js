@@ -29,7 +29,7 @@ const ITEM_SUB={ chapters:["caption"], accordion:["tags"], quotes:["role"] };
 /* opts.eyebrows: the page or modal says "Hide all eyebrows" (Pages → a page → Page, Modals → a modal → Content).
    Every eyebrow and its number go, on the section, on each carousel slide and each card's small label; the words stay saved. */
 /* Short descriptions on cards: this section → its page (page.deco) → Design → Global style → Cards and rows. "hide" or "show"; empty follows the next level. */
-const CARD_DESC_TYPES=["grid","cards","features","steps","services"];
+const CARD_DESC_TYPES=["grid","cards","features","steps","services","blog"]; // blog: the news and blog cards' excerpt (CSS: .cd-off, cardlook.css)
 function cardDescHidden(cfg,sec,page){
   if (!sec||!CARD_DESC_TYPES.includes(sec.type)) return false;
   return pick(sec.cardDesc,pick(((page&&page.deco)||{}).cardDesc,decoFor(cfg).cardDesc))==="hide";
@@ -44,6 +44,8 @@ function hideCardDesc(s){
 }
 function hideParts(sec,opts={}){
   if (!sec || typeof sec!=="object") return sec;
+  if (Array.isArray(sec.groups)&&sec.groups.some(g=>g&&Array.isArray(g.items)&&g.items.some(i=>i&&i.hideText))) // a hand-typed service hides its own short line
+    sec={...sec,groups:sec.groups.map(g=>g&&Array.isArray(g.items)&&g.items.some(i=>i&&i.hideText)?{...g,items:g.items.map(i=>i&&i.hideText?{...i,text:""}:i)}:g)};
   if (opts.eyebrows) sec=hideEyebrows(sec);
   if (opts.cardDesc) sec=hideCardDesc({...sec});
   const items=Array.isArray(sec.items)&&sec.items.some(it=>it&&(it.hideSub||it.hideText));
@@ -143,6 +145,7 @@ const CARDS=".card,.ft-item,.qt,.dv-row,.acc-row,.chapter figure,.post-card,.cat
 /** Card surface, corners and padding. Order: this section (or block) → its page (page.deco) → Design → Global style. Empty = as designed. */
 const CARD_LOOK_SEL=".card,.ft-item,.qt,.post-card,.cat-card,.bk-card";
 function cardLook(cfg,sec,el,page){
+  if (cardDescHidden(cfg,sec,page)) el.classList.add("cd-off"); // news and blog cards: their excerpt goes (cardlook.css)
   const G=decoFor(cfg), P=(page&&page.deco)||{}, get=k=>pick(sec[k],pick(P[k],G[k]));
   const look=get("cardLook"), round=get("cardRound"), space=get("cardSpace"), btn=get("btnLook");
   if (look&&look!=="none"){ el.classList.add("cl","cl-"+look); }

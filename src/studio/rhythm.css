@@ -1,0 +1,5 @@
+/* Page rhythm (rhythm.js). Tints are mixed from the site's own text and accent colours, so they suit light and dark. */
+.sec.rh-soft{background:color-mix(in srgb,var(--accent,#ff9e5e) 7%,transparent)}
+.sec.rh-deep{background:color-mix(in srgb,var(--fg,#888) 7%,transparent)}
+.sec.rh-big .h2{font-size:clamp(2.3rem,5.2vw,4.6rem);line-height:1.04}
+@media (max-width:759px){.sec.rh-big .h2{font-size:clamp(2rem,9vw,2.8rem)}}

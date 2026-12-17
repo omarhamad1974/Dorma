@@ -30,6 +30,8 @@ Omar wants to keep for later.
 - #162 Quick Form · WhatsApp · Call on every button, the site's own numbers in one place
 - #163 Built-in logos served from Supabase
 - Omar's own uploads on 17 Dec (direct to `main`): conflict loop guard + "Start fresh from the latest", 25 s time limit on Supabase calls, Surprise me "Wild" level, card arrangements (staggered/collage/tilted/overlap)
+- Card and layout tools (Omar's zips, 15–17 Dec): card look/corners/padding (global, page, section, block), equal height + start/centre/end alignment, five wide-screen Services layouts, Desktop and tablet layout (heading column, bento, tablet columns), "Replace with another…" for a page or pop-up, source drop-downs in Create posts / One click / Video maker / Post pictures, short descriptions on cards (site, page, section, one service)
+- Picture labels (Library): label pictures, bulk "Label…", and "Only pictures labelled…" in every Auto pictures rule (falls back to the category when nothing is labelled); news/blog excerpt switch; per-service "Hide this short line"; **Page rhythm** (Calm / Bold / Editorial per page). Uploaded 17 Dec as one zip
 - Rebuild token `DORMA_GITHUB_TOKEN` set (17 Dec)
 - Photo looks (blend, glows, frosted frame, black and white, duotone, cut-out subject): PR open, waiting for Omar's OK
 
@@ -42,12 +44,15 @@ Omar wants to keep for later.
 | **Client hosting, Final build** | Own Supabase for a client + data move. Not built; steps listed in the studio (`deliver.js FINAL_BUILD_STEPS`). |
 | **More sites, stage 2** | AI fills a kit's `[placeholders]` from the brand text. Not asked yet. Stage 1 + 3 are live. |
 | **Categories leftovers** | News page rows per category still match exactly (not sub-categories). Stage 5 one-page service template (banner, pictures/video, work gallery with hearts, favourites → WhatsApp) mock-up made, not built. |
+| **Page rhythm / labels leftovers** | Page rhythm is per page only (no site-wide default, not in Copy look). Layout settings (`desk`) are per section only: not in Copy look, no page or global default. Labels are plain `tags`: no list of allowed labels yet; Photo grids keep their strict *Only tag*. |
 | **Header button** | Doesn't follow the new Button look yet (small gap from #160). |
 | **Unused media** | 222 files (73 MB) in Supabase not used anywhere. Plan: a list Omar ticks himself before anything is deleted. |
 | **Unsplash** | 20 pictures are hotlinked (Unsplash's rule). Possible option to copy them into Supabase. Not decided. |
 | **Design ideas 2, 4–8** (17 Dec list) | 2 Font pairings EN+AR · 4 Section backgrounds (textures, patterns, gradients, halftone) · 5 Scroll effects per element · 6 Hover effects library · 7 Page themes · 8 Free layout grid. Not started; ask Omar first. |
 | **Video / image server** | Later idea: move videos (and maybe images) to an image/video server or Cloudflare R2. Pictures are stored as a path plus one base address, so a move mostly means copying files and changing that address and the upload target. |
 | **Multi-device leftovers** | Social plan and presentations are last-write-wins for some fields; extra sites' "Keep mine" makes no backup copy. |
+
+**Upload hazard (happened 17 Dec):** Omar uploads files from zips by hand. A zip built from an old copy of `admin.js`, `site.js` or `docs/admin-manual.md` overwrites newer work (it reverted about 1,000 lines and many features once). Always build from a fresh clone of `main` just before making the zip, send only the files you changed, and re-check `main` after Omar uploads.
 
 ## Standing rules from Omar
 

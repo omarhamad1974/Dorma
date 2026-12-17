@@ -1,6 +1,8 @@
 import { applyEdges } from './edgesite';
 import { applyCardGroup } from './cardgroup';
 import { applyDeskLayout } from './desklayout';
+import { rhythmSec, rhythmLook } from './rhythm';
+import './rhythm.css';
 import { mountSubs } from './subsite';
 import { applyShapes } from './shapesite';
 import { smoothScroll, smoothTop } from './smoothscroll';
@@ -236,11 +238,13 @@ function studioPill(cfg){
 /* ---------- sections ---------- */
 function buildSection(cfg,sec,page){
   const f=SECTIONS[sec.type]; if (!f) return null;
+  const rhythmBase=sec; sec=rhythmSec(page,sec); // Pages → a page → Page rhythm (Editorial: heading column on alternating sides)
   if (sec.mediaHidden) sec={...sec,media:""}; // Pages → section → image → Hide on the site
   sec=hideButtons(sec,SECTION_TYPES); // Icon, text, logo and button → Hide the buttons (section, each card or item, each slide): the words stay saved
   sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows),cardDesc:cardDescHidden(cfg,sec,page)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
   let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
   if (el) try { decorateSection(cfg,sec,el,page); } catch(e){ console.error("section extras",sec.type,e); }
+  if (el&&page){ const rl=rhythmLook(page,rhythmBase); rl.classes.forEach(c=>el.classList.add(c)); Object.entries(rl.vars).forEach(([k,v])=>el.style.setProperty(k,v)); }
   if (el) el.dataset.sid=sec.id; // name labels (namelabelsite.js) find the section by it
   return el;
 }
@@ -469,7 +473,7 @@ const SECTIONS={
     const cards=all.map(p=>{ const a=h("a",{class:"card post-card",href:"#post/"+encodeURIComponent(p.slug||p.id),"data-cat":p.category||"","data-rv":""},
         sec.style==="list"?null:mediaBox(cfg,p.cover,{ratio:16/10,res:800}),
         captionEl([fmtDate(p.date),categoryLabel(cfg,p.category)].filter(Boolean)),
-        h("h3",{class:"h3",text:p.title||""}),h("p",{text:p.excerpt||""}));
+        h("h3",{class:"h3",text:p.title||""}),h("p",{class:"post-ex",text:p.excerpt||""}));
       list.append(a); return a; });
     const setCount=n=>count.innerHTML=`<b>${n}</b> ${ui("posts")}`; setCount(all.length);
     if (sec.filters){ // with "Only this category", the buttons are its sub-categories; each also takes the posts under it

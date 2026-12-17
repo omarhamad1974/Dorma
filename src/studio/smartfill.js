@@ -62,13 +62,15 @@ const hash = (s) => { let x = 2166136261; for (const ch of String(s)) { x ^= ch.
 /**
  * The library items a rule can use, in its order. cats: category ids ([] = the whole library).
  * @param {any} cfg
- * @param {{ cats?: string[], kinds?: string, order?: string, tag?: any, seed?: string, unusedFirst?: boolean }} [rule]
+ * @param {{ cats?: string[], kinds?: string, order?: string, tag?: any, seed?: string, unusedFirst?: boolean, soft?: boolean }} [rule] (soft: with no picture carrying the tag, use the category without it)
  */
-export function rulePool(cfg, { cats = [], kinds = 'image', order = 'newest', tag = '', seed = '' } = {}) {
+export function rulePool(cfg, { cats = [], kinds = 'image', order = 'newest', tag = '', seed = '', soft = false } = {}) {
   const fam = new Set(); cats.filter(Boolean).forEach((c) => catFamily(cfg, c).forEach((x) => fam.add(x)));
   const want = String(P(tag) || '').trim().toLowerCase();
-  const lib = (cfg.media || []).map((m, i) => ({ m, i })).filter(({ m }) => m && m.id && !m.hidden && kindOk(m, kinds)
-    && (!fam.size || fam.has(m.category)) && (!want || (m.tags || []).some((t) => P(t).trim().toLowerCase() === want)));
+  const pool = (w) => (cfg.media || []).map((m, i) => ({ m, i })).filter(({ m }) => m && m.id && !m.hidden && kindOk(m, kinds)
+    && (!fam.size || fam.has(m.category)) && (!w || (m.tags || []).some((t) => P(t).trim().toLowerCase() === w)));
+  let lib = pool(want);
+  if (want && soft && !lib.length) lib = pool(''); // an Auto rule never leaves a hole: with no labelled picture it uses the category as before
   const added = (x) => String(x.m.added || '');
   if (order === 'oldest') lib.sort((a, b) => added(a).localeCompare(added(b)) || a.i - b.i);
   else if (order === 'az') lib.sort((a, b) => P(a.m.label).localeCompare(P(b.m.label)) || a.i - b.i);
@@ -112,7 +114,7 @@ export function logoFill(sec, pageCat = '') {
 }
 
 /* ---------- filling ---------- */
-const ruleFrom = (a, cat, seed) => ({ cats: [a.category || cat].filter(Boolean), kinds: a.kinds || 'image', order: a.order || 'newest', unusedFirst: a.unusedFirst !== false, seed });
+const ruleFrom = (a, cat, seed) => ({ cats: [a.category || cat].filter(Boolean), kinds: a.kinds || 'image', order: a.order || 'newest', unusedFirst: a.unusedFirst !== false, tag: a.tag || '', soft: true, seed });
 /** Empty picture slots inside an object, following its section fields: [obj, key] pairs, hidden items and hidden pictures left out.
     Optional pictures count too: turning auto pictures on asks for them. */
 function emptySlots(obj, fields, out = [], needed = false, ph = null) {
@@ -176,7 +178,7 @@ function fillSection(cfg, sec, cat, pick) {
     const T = SECTION_TYPES[sec.type], rule = ruleFrom(a, own, seed);
     emptySlots(sec, T ? T.fields : [], [], !!a.needed, a.needed ? placeholderIds(cfg) : null).forEach(([o, k]) => { if (isSlotRule(o[ruleKey(k)])) return; const [id] = pick.take(rule, 1); if (id) o[k] = id; });
   }
-  slotRules(sec).forEach(([o, k, r]) => { const [id] = pick.take({ cats: [r.category || own].filter(Boolean), kinds: r.kinds || 'image', order: r.order || 'newest', unusedFirst: r.unusedFirst !== false, seed: seed + k }, 1);
+  slotRules(sec).forEach(([o, k, r]) => { const [id] = pick.take({ cats: [r.category || own].filter(Boolean), kinds: r.kinds || 'image', order: r.order || 'newest', unusedFirst: r.unusedFirst !== false, tag: r.tag || '', soft: true, seed: seed + k }, 1);
     if (id && (r.category || own)) o[k] = id; });
 }
 /** Fills a modal's own pictures (its media list) and its sections. */
@@ -186,7 +188,7 @@ function fillModal(cfg, m, pick) {
   if (a && Array.isArray(m.media)) { const rule = ruleFrom(a, cat, m.id || ''); const ph = a.needed ? placeholderIds(cfg) : new Set(); m.media.forEach((id, i) => { if (!id || ph.has(id)) { const [x] = pick.take(rule, 1); if (x) m.media[i] = x; } }); }
   (m.sections || []).forEach((s) => fillSection(cfg, s, cat, pick));
   // one-slot rules on the modal's own fields (not inside its sections, done above)
-  slotRules({ ...m, sections: [] }).forEach(([o, k, r]) => { const c = r.category || cat; if (!c) return; const [id] = pick.take({ cats: [c], kinds: r.kinds || 'image', order: r.order || 'newest', unusedFirst: r.unusedFirst !== false, seed: (m.id || '') + k }, 1); if (id) o[k] = id; });
+  slotRules({ ...m, sections: [] }).forEach(([o, k, r]) => { const c = r.category || cat; if (!c) return; const [id] = pick.take({ cats: [c], kinds: r.kinds || 'image', order: r.order || 'newest', unusedFirst: r.unusedFirst !== false, tag: r.tag || '', soft: true, seed: (m.id || '') + k }, 1); if (id) o[k] = id; });
 }
 /** Is there any rule to work out? (Cheap check, so sites without rules are drawn exactly as before.) */
 export function hasSmart(cfg) {
