@@ -87,3 +87,16 @@ Checked against the code on `main` (17 Dec 2026, after PR #167) and the live sit
 | T08 | Each client on their own Supabase | New (planned "Final build") | Hard | ⚠ free plan = 2 projects per account; clients would need their own free account |
 | T09 | Versioned site kits with opt-in upgrades | New | Hard | |
 | T10 | Recover interrupted work | Part: autosave, merge between devices | Medium | |
+
+## Build plan for the "Do" items (Omar asked for phases, 17 Dec)
+
+Start each phase only after Omar says go. Each phase = one or two small PRs.
+
+| Phase | Items | Why this order |
+| --- | --- | --- |
+| **1 · Publishing you can trust** | T03 keep last good static pages · T04 clear Publish steps | Small, protect everything that follows |
+| **2 · More and better enquiries** | V02 guided brief form (no uploads) · V01 "What are you planning?" · C04 related items · V04 materials explorer | Visitor side first; V02 feeds the pipeline in phase 3. V04 needs Omar's photos and texts |
+| **3 · Sales** | S01 one sales pipeline · C09 campaign results | S01 needs V02; C09's link tags show where each deal came from |
+| **4 · Easier studio** | A01 workspaces · A02 where each setting comes from | A01's Sales workspace can include the phase 3 pipeline |
+| **5 · Design** | D05 motion levels · D02 section backgrounds · D03 page themes | D03 combines D02 backgrounds and D05 motion into page looks |
+| **6 · Big builds** | C01 campaign builder · A03 free layout editor | C01 uses C09 tags and V01/C04; A03 is the largest and riskiest, done in stages |
