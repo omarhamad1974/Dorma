@@ -38,10 +38,10 @@ function targets(cfg){
 function groupOf(at){ const first = String(at.where || "").split(" › ")[0] || "Site"; return first; }
 function groupGo(at){ return { ...(at.go || {}), section: undefined }; }
 
-function linkStatus(T, type, target){
+function linkStatus(T, type, target, cfg){
   const t = String(target ?? "").trim();
   if (type === "slide") return t ? ["ok", ""] : ["empty", "No slide number"];
-  if (CONTACT_TYPES.has(type)) return contactStatus({ type, target: t });
+  if (CONTACT_TYPES.has(type)) return contactStatus({ type, target: t }, cfg);
   if (PLAIN_TYPES.has(type)) return ["ok", ""];
   if (type === "url") return !t ? ["empty", "No web address"] : urlOk(t) ? ["ok", ""] : ["warn", "This address doesn't look right"];
   if (!t) return ["empty", "Nothing chosen yet"];
@@ -75,7 +75,7 @@ function collectLinks(cfg){
     const owner = last && last.k === "action" && parent ? parent : null;
     const label = owner ? P(owner.label) || P(owner.title) || P(owner.name) || "" : "";
     const kind = inFlow ? "Flow item" : owner && "label" in owner ? "Button" : owner ? "Card or item" : "Link";
-    const [status, note] = linkStatus(T, o.type, o.target);
+    const [status, note] = linkStatus(T, o.type, o.target, cfg);
     out.push({ id: "c" + (++n), from: { ...at, group: groupOf(at), groupGo: groupGo(at) }, kind, label, type: o.type, target: String(o.target ?? ""), section: o.section || "", status, note });
   }));
   return out;

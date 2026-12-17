@@ -3,7 +3,7 @@
    a WhatsApp chat with the business, on phones and computers. Separate from the phone bottom menu (bottombar.js):
    where that menu shows, this button sits above it, or steps aside when the menu already has a WhatsApp button.
    The site draws it in wabuttonsite.js. No DOM here, so it is tested (tests/wabutton.test.ts). */
-import { phoneOk, waHref } from './contact';
+import { phoneOk, waHref, siteTarget } from './contact';
 import { barFor, barItems } from './bottombar';
 
 export const WA_DEFAULTS = {
@@ -51,12 +51,12 @@ function barWhatsApp(cfg) {
   return barFor(cfg).items.find(it => it && !it.hidden && it.action && it.action.type === 'whatsapp') || null;
 }
 
-/** The number the button opens: its own, else the phone bottom menu's WhatsApp number. "" when none. */
+/** The number the button opens: its own, else the phone bottom menu's WhatsApp number, else the site's. "" when none. */
 export function waNumber(cfg) {
   const W = waFor(cfg);
   if (String(W.number || '').trim()) return String(W.number).trim();
-  const b = barWhatsApp(cfg);
-  return b ? String(b.action.target || '').trim() : '';
+  const b = barWhatsApp(cfg), own = b ? String(b.action.target || '').trim() : '';
+  return own || siteTarget(cfg, 'whatsapp'); // else the site's own WhatsApp number (Brand and languages, contact.js)
 }
 
 /** The wa.me link with the ready message in the visitor's language, or "" when the number is missing or too short. */

@@ -591,8 +591,8 @@ function runAction(cfg,action,ctx={}){
   else if (action.type==="doc"){ const m=mediaItem(cfg,action.target); const u=m?(/^https:\/\//i.test(m.link||"")?m.link:mediaUrl(m)):""; if (u){ const a=h("a",{href:u,target:"_blank",rel:"noopener"}); document.body.append(a); a.click(); a.remove(); } }
   else if (action.type==="url"){ const u=String(action.target||""); if (/^https:\/\//i.test(u)){ const a=h("a",{href:u,target:"_blank",rel:"noopener"}); document.body.append(a); a.click(); a.remove(); } }
   /* Call, WhatsApp, email (contact.js); the site menu and back to the top (used most by the phone bottom menu) */
-  else if (action.type==="call"||action.type==="email"){ const u=contactHref(action); if (u) location.href=u; }
-  else if (action.type==="whatsapp"){ const u=contactHref(action); if (u){ const a=h("a",{href:u,target:"_blank",rel:"noopener"}); document.body.append(a); a.click(); a.remove(); } }
+  else if (action.type==="call"||action.type==="email"){ const u=contactHref(action,cfg); if (u) location.href=u; }
+  else if (action.type==="whatsapp"){ const u=contactHref(action,cfg); if (u){ const a=h("a",{href:u,target:"_blank",rel:"noopener"}); document.body.append(a); a.click(); a.remove(); } }
   else if (action.type==="menu") dispatchEvent(new CustomEvent("dorma:menu"));
   else if (action.type==="top") scrollTo({top:0,behavior:reduce?"auto":"smooth"});
 }

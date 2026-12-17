@@ -33,6 +33,7 @@ const STARTER = {
     brand: "Dorma Advertising",
     homePage: "home",
     cta: { label: T2("Request a Quote","اطلب عرض سعر"), action: A("modal","md-quote") },
+    contact: { phone: "", whatsapp: "", email: "" }, // Brand and languages → Your phone, WhatsApp and email: what empty Call / WhatsApp / email buttons use (contact.js siteContacts)
     quoteEmail: "",      // Dorma's email: shown on printable proposals, and where requests go when forms use the email app
     forms: { mode: "inbox", thanks: T2("Thank you. Your message has reached us and we'll get back to you soon.","شكراً لك. وصلتنا رسالتك وسنعود إليك قريباً.") }, // site forms: inbox (saved to Studio → Inbox) | email (visitor's email app)
     footer: T2("© 2026 Dorma Advertising · Agency | Print & Production","© 2026 دورما للإعلان · خدمات الوكالة | الطباعة والإنتاج"),

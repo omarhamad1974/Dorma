@@ -113,7 +113,7 @@ function checkLinks(cfg, add) {
     const issue = (level, title, detail) => add({ id, check: "links", level, title, detail, ...at });
     if (o.type === "url") { if (!t) issue("warn", "“Open link” has no address", "Type the web address, or set the button to Nothing."); else if (!urlOk(t)) issue("warn", "This web address doesn't look right", t); return; }
     if (o.type === "slide") return;
-    if (CONTACT_TYPES.has(o.type)) { const [st, note] = contactStatus(o); if (st !== "ok") issue("warn", st === "empty" ? "“" + ({ call: "Call", whatsapp: "WhatsApp", email: "Send an email" })[o.type] + "” has no " + (o.type === "email" ? "address" : "number") : note, st === "empty" ? "Type it in, or set the button to Nothing." : t); return; }
+    if (CONTACT_TYPES.has(o.type)) { const [st, note] = contactStatus(o, cfg); if (st !== "ok") issue("warn", st === "empty" ? "“" + ({ call: "Call", whatsapp: "WhatsApp", email: "Send an email" })[o.type] + "” has no " + (o.type === "email" ? "address" : "number") : note, st === "empty" ? "Type it in, set the site's own number and email under Brand and languages, or set the button to Nothing." : t); return; }
     if (!t) { issue("warn", "No " + { page: "page", modal: "modal", post: "blog post", doc: "article" }[o.type] + " chosen", "The button does nothing until one is picked."); return; }
     if (o.type === "page") {
       const p = pages.get(t); if (!p) { issue("error", "Goes to a page that no longer exists", "Page “" + t + "”."); return; }
