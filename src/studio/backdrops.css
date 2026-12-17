@@ -1,0 +1,4 @@
+/* ================= BACKDROPS: still section backgrounds (backdrops.js, backdropsite.js) ================= */
+.has-bd{position:relative;isolation:isolate}
+.has-bd::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:var(--bd-img);background-size:var(--bd-size,auto);background-position:var(--bd-pos,0 0);background-repeat:var(--bd-rep,repeat);opacity:var(--bd-op,.3);mix-blend-mode:var(--bd-blend,normal);-webkit-mask-image:var(--bd-mask,none);mask-image:var(--bd-mask,none)}
+@media print{.has-bd::before{display:none}}

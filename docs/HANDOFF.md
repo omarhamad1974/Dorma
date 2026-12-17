@@ -33,7 +33,8 @@ Omar wants to keep for later.
 - Card and layout tools (Omar's zips, 15–17 Dec): card look/corners/padding (global, page, section, block), equal height + start/centre/end alignment, five wide-screen Services layouts, Desktop and tablet layout (heading column, bento, tablet columns), "Replace with another…" for a page or pop-up, source drop-downs in Create posts / One click / Video maker / Post pictures, short descriptions on cards (site, page, section, one service)
 - Picture labels (Library): label pictures, bulk "Label…", and "Only pictures labelled…" in every Auto pictures rule (falls back to the category when nothing is labelled); news/blog excerpt switch; per-service "Hide this short line"; **Page rhythm** (Calm / Bold / Editorial per page). Uploaded 17 Dec as one zip
 - Rebuild token `DORMA_GITHUB_TOKEN` set (17 Dec)
-- ChatGPT brief phase 4 (Easier studio): A01 workspaces in Quick mode + sidebar, A02 "Where each setting comes from" in Edit on page (PR below)
+- ChatGPT brief phase 4 (Easier studio, PR #170, merged 17 Dec): A01 workspaces in Quick mode + sidebar, A02 "Where each setting comes from" in Edit on page
+- ChatGPT brief phase 5 (Design, PR after #170): D05 motion levels + content never waits, D02 section backgrounds library, D03 page themes
 - Photo looks (blend, glows, frosted frame, black and white, duotone, cut-out subject): PR open, waiting for Omar's OK
 
 ## Pending plans and open ideas
@@ -52,6 +53,21 @@ Omar wants to keep for later.
 | **Design ideas 2, 4–8** (17 Dec list) | 2 Font pairings EN+AR · 4 Section backgrounds (textures, patterns, gradients, halftone) · 5 Scroll effects per element · 6 Hover effects library · 7 Page themes · 8 Free layout grid. Not started; ask Omar first. |
 | **Video / image server** | Later idea: move videos (and maybe images) to an image/video server or Cloudflare R2. Pictures are stored as a path plus one base address, so a move mostly means copying files and changing that address and the upload target. |
 | **Multi-device leftovers** | Social plan and presentations are last-write-wins for some fields; extra sites' "Keep mine" makes no backup copy. |
+
+## ChatGPT brief phases 4–6: where the build stands (thread "Build studio and design phases 4 to 6")
+
+Omar asked (17 Dec) for phases 4, then 5, then 6, one PR each, merged after each phase once checks pass.
+Phases 1–3 (publishing, enquiries, sales) may be built by another thread; check `git log` before relying on them.
+
+| Phase | State | Files (see CLAUDE.md for details) |
+| --- | --- | --- |
+| **4** A01 workspaces · A02 where each setting comes from | **Merged** (#170) | `workspaces.js`, `quickmodel.js` extra tiles, `admin.js drawSide`, `settingsource.js`, `sourcepanel.js` |
+| **5** D05 motion levels · D02 section backgrounds · D03 page themes | PR after #170 (merge when checks pass) | `motionlevel.js`, `motionlevelsite.js`, `backdrops.js`, `backdropsite.js`, `pagethemes.js`, `designphase5panel.js`; `settingsource.js` has chains for them |
+| **6** C01 campaign builder · A03 free layout editor | **Not started** | Plan below |
+
+**Phase 6 plan (to continue later if this thread stops):**
+- **C01 Campaign builder** (one PR): a tab "Campaign builder" in the Social area (and the Marketing workspace in `workspaces.js`). One brief: a service from the tree, goal, who it is for, offer or message (never invented numbers), dates, languages. Pure model `campaign.js` (plan of pieces, `cfg.campaigns` list with id/name/brief/pieces/status), UI `campaignpanel.js`. Pieces reuse what exists: landing page (`servicesfill.js pageFromCategory`), news article (blank post + ai-write), captions per platform (Social One click / AI captions), carousel post, video template (Social → Video templates). Everything is made as drafts on a review list (Keep / Drop each, one Undo) before it joins the site; pieces carry the campaign id (and C09 link tags if phase 3 built them). Free Gemini only.
+- **A03 Free layout editor** (stage 1 in one PR, more stages later): a new section type `freeLayout` (`SECTION_TYPES` in data.js, renderer in a `freelayoutsite.js`): boxes (text, picture, button, shape, icon) placed on a CSS grid (12 columns computers, 6 tablets, 4 phones), each box with column/row/span per screen size, snap to the grid, overlap with an order (z). Pure rules in `freelayout.js` (place, move, resize, clamp, fill phone layout from desktop). Studio editor `freelayoutpanel.js`: drag/resize on a grid with snap (use `dragarm.js` on touch), screen size switch, "Save as a block". Bilingual text, RTL mirrors columns. Later stages: per-box animation, use inside pop-ups.
 
 **Upload hazard (happened 17 Dec):** Omar uploads files from zips by hand. A zip built from an old copy of `admin.js`, `site.js` or `docs/admin-manual.md` overwrites newer work (it reverted about 1,000 lines and many features once). Always build from a fresh clone of `main` just before making the zip, send only the files you changed, and re-check `main` after Omar uploads.
 

@@ -243,6 +243,13 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 ### Page rhythm (Pages and content → Pages → a page → Page rhythm)
 One choice for the whole page, so a long page does not look like the same box repeated: **Calm** (a soft tint on every second section, roomier spacing), **Bold** (a stronger tint, bigger headings, a wider page) or **Editorial** (the heading column beside the content on alternating sides from 1100px wide, plus the soft tint). A section with its own background, spacing, width or layout keeps what it set; heroes, banners, photos and videos are left alone. Choose *Off* to go back.
 
+### Page theme (Pages and content → Pages → a page → Page theme)
+One press gives **one page** a whole look, built from settings the site already has: its Page rhythm, the cards and buttons on the page, a still background behind its sections, and how much it moves. Colours and fonts stay the site's (Moods in Design → Styles change those for the whole site).
+- Themes: **Calm studio**, **Print shop**, **Editorial**, **Showcase**, **Blueprint**, **Warm glow** and **Quiet and still**. Each tile shows its background and says what it does. The card says which theme the page uses now, with *(changed)* when you changed a part of it by hand afterwards.
+- After a press, the toast has **Undo**. **Back to site style** takes every part of the theme away again; the page's other settings stay.
+- Under the tiles you can set the page's own **Motion level** (or *Same as the site*) and the **Background behind this page's sections** (or *Same as the site* / *None here*).
+- A section with its own card look, background or animation keeps it.
+
 ### Desktop and tablet layout (Pages and content → Pages → a section → More options)
 - **Heading beside the content** (screens 1100px and up): the heading, small title and intro stay in a sticky column on one side while the cards scroll beside them. Choose start side, the other side, or *Alternate sides* (this section on one side, the next *Alternate* section on the other). The heading column can be narrow (30%), a third (35%) or wider (40%). Works on card grids, features, services, team, news, quotes and the Cards, Team and Steps blocks.
 - **Bento grid**: one big tile and smaller ones around it.
@@ -1042,6 +1049,17 @@ Live effects the browser draws on your photos, so there is no need to make a new
 - 26 effects, for example Contour lines, Orbits, Spotlight grid, Liquid colour, CMYK stripes, Waves, Halftone, Aurora, Ink in water, Print registration marks, Starfield, Ripples, Floating shapes. The picker plays each one.
 - Settings: colours (one, two, or Dorma CMYK), strength, speed, amount, size, direction, where it gathers, reacts to the mouse, and a veil so text stays readable.
 - They only run while the section is on screen.
+
+### Section backgrounds (textures, patterns, gradients, halftone)
+**Design → Spacing and layout → Section backgrounds** puts a still background behind every section's content. Pick a small sample: **Textures** (paper fibre, film grain, linen weave), **Patterns** (dots, grid, diagonal lines, checks, plus signs, crop marks, wavy lines), **Gradients** (soft glow, two-colour sweep, corner light, sunrise from below, mesh) or **Halftone** (dot fade, CMYK rosette, halftone corner). Then set the colours (empty = the site's pop colour and title colour), **Strength** and **Pattern size**; *Advanced* has the angle. Nothing moves and nothing downloads, so it never slows the page.
+- A page can choose its own (Pages → a page → Page theme), and a section too (**More options → Section background**, with *Same as the page* and *None here*). A section's own choice wins, then the page's, then the site's.
+- It sits under a section's moving background effect, so both show. Heroes, carousels, banners, photos and videos only get a background when you choose one for that section.
+
+### Motion level (Design → Motion → Motion level)
+One choice for how much the site moves: **Static** (nothing animates in or out; everything is there at once), **Subtle** (short, quiet fades, no exits), **Standard** (every motion setting as you chose it; the default) or **Cinematic** (slower, fuller entrances; sections and pictures without an entrance get one). A page can choose its own under Page theme. Your saved animation settings are never changed: switch back to Standard and they all return.
+- Visitors whose phone or computer asks for less motion always get Static.
+- **Words and pictures never wait for an animation.** Once a section has been on screen for a moment, anything an animation still hides is shown. *Advanced → Longest wait for an animation* sets that moment (1.5 seconds by default).
+- Hovers, carousels, slide timing and flows keep their own settings.
 
 ### Section edge shapes (curved, slanted or torn section edges)
 - Site default: **Design → Spacing and layout → Section edges**. One section: **More options → Edge shapes** (also in **Edit on page**, under **Edge shapes**).

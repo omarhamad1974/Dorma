@@ -18,7 +18,7 @@ const showAll = () => { try { return localStorage.getItem(ONLY_KEY) === '1'; } c
 
 /** A value in words, with a swatch for a colour. */
 function valueWords(r, v) {
-  if (v === undefined) return r.how === 'rhythm' ? 'Off' : r.how === 'look' ? 'Natural photo' : 'As designed';
+  if (v === undefined) return r.how === 'rhythm' ? 'Off' : r.how === 'look' ? 'Natural photo' : r.how === 'level' ? 'Standard' : r.how === 'backdrop' || r.how === 'theme' ? 'None' : 'As designed';
   if (r.how === 'color') return hexOk(v) ? v : 'As designed';
   const special = specialWords(r, v); if (special) return special;
   if (r.how === 'opt') {

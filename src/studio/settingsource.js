@@ -8,6 +8,9 @@ import { getPath, ownValue, clearOwnValue } from './sitestyle';
 import { cleanLook, lookWords, photoLookFor } from './photolook';
 import { RHYTHMS, rhythmOf } from './rhythm';
 import { scaleOf, PRESETS } from './typescale';
+import { cleanBackdrop, backdropWords } from './backdrops';
+import { MOTION_LEVELS } from './motionlevel';
+import { themeWords } from './pagethemes';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const has = (v) => v !== undefined && v !== null && v !== '' && v !== 'default';
@@ -37,6 +40,9 @@ export const CHAINS = [
   C('pad', 'Spacing above and below', 'Spacing', 'opt', 'pads', 'layout', [['section', 'style.pad'], ['site', 'theme.sections.pad']]),
   C('width', 'Width on computers', 'Spacing', 'opt', 'secWidths', 'layout', [['section', 'style.width'], ['site', 'theme.sections.width']]),
   C('rhythm', 'Page rhythm', 'Spacing', 'rhythm', '', 'pages', [['page', 'rhythm']]),
+  C('motionLevel', 'Motion level', 'Motion', 'level', '', 'motion', [['page', 'motionLevel'], ['site', 'motion.level']]),
+  C('pageTheme', 'Page theme', 'Spacing', 'theme', '', 'pages', [['page', 'pageTheme']]),
+  C('backdrop', 'Section background', 'Background and edges', 'backdrop', '', 'layout', [['section', 'backdrop'], ['page', 'backdrop'], ['site', 'theme.sections.backdrop']]),
   C('animIn', 'Entrance as it scrolls in', 'Motion', 'opt', 'sectionIn', 'motion', [['section', 'anim.in'], ['site', 'motion.sectionFx.in']]),
   C('animOut', 'Exit as it leaves', 'Motion', 'opt', 'sectionOut', 'motion', [['section', 'anim.out'], ['site', 'motion.sectionFx.out']]),
   C('reveal', 'Picture reveal', 'Pictures', 'opt', 'imageReveal', 'pictures', [['section', 'imgfx.reveal'], ['site', 'motion.imageFx.reveal']]),
@@ -55,10 +61,20 @@ export const FROM_WORDS = { section: 'This section', page: 'This page', modal: '
 export function addChain(chain) { if (chain && chain.id && !CHAINS.some((c) => c.id === chain.id)) CHAINS.push(chain); }
 
 /* The kind of value, for the own-value test (sitestyle.js understands color/num/text/opt/obj/bool). */
-const kindFor = (how) => (how === 'look' || how === 'rhythm' || how === 'scale' ? 'text' : how);
+const kindFor = (how) => (how === 'look' || how === 'rhythm' || how === 'scale' || how === 'level' || how === 'theme' ? 'text' : how);
+const LEVELS = new Set(['static', 'subtle', 'standard', 'cinematic']);
 
 /** The value a level sets, or undefined when it follows the next one. */
 function levelValue(cfg, ctx, at, path, how) {
+  if (how === 'backdrop') {
+    const o = at === 'section' ? ctx.sec : at === 'site' ? cfg : (ctx.host && ctx.host.kind === at ? ctx.host.obj : null);
+    if (!isObj(o)) return undefined;
+    const b = cleanBackdrop(getPath(o, path)); return b ? b : undefined;
+  }
+  if (how === 'level') {
+    const o = at === 'site' ? cfg : (ctx.host && ctx.host.kind === at ? ctx.host.obj : null);
+    const v = isObj(o) ? getPath(o, path) : undefined; return LEVELS.has(v) ? v : undefined;
+  }
   if (at === 'section') {
     if (!isObj(ctx.sec)) return undefined;
     if (how === 'look') { const L = cleanLook(getPath(ctx.sec, path)); return Object.keys(L).length ? L : undefined; }
@@ -95,7 +111,7 @@ export function settingSources(cfg, ctx = {}) {
     const use = levels.find((l) => l.set);
     const from = use ? use.at : 'designed';
     out.push({ id: c.id, label: c.label, group: c.group, how: c.how, opts: c.opts, tab: c.tab, from, fromWord: FROM_WORDS[from], value: use ? use.value : undefined,
-      levels, canInherit: from === 'section' || from === 'page' || from === 'modal' });
+      levels, canInherit: c.how !== 'theme' && (from === 'section' || from === 'page' || from === 'modal') });
   });
   return out;
 }
@@ -123,6 +139,7 @@ export function useInherited(cfg, ctx, id) {
   if (!row || !row.canInherit) return '';
   const lv = row.levels.find((l) => l.set);
   if (lv.at === 'section') {
+    if (row.how === 'backdrop') { delete ctx.sec.backdrop; return 'section'; }
     if (row.how === 'look') { const box = ctx.sec.imgfx; if (isObj(box)) delete box.look; return 'section'; }
     clearOwnValue(ctx.sec, lv.path);
     if (row.id === 'icon') { clearOwnValue(ctx.sec, 'headIconColor'); clearOwnValue(ctx.sec, 'style.icon'); }
@@ -130,6 +147,7 @@ export function useInherited(cfg, ctx, id) {
   }
   const host = ctx.host.obj;
   if (row.how === 'rhythm') { delete host.rhythm; return lv.at; }
+  if (row.how === 'backdrop' || row.how === 'level' || row.how === 'theme') { delete host[lv.path]; if (row.how === 'theme') { /* the theme's parts stay as they are; only its name goes */ } return lv.at; }
   clearOwnValue(host, lv.path);
   if (isObj(host.deco) && !Object.values(host.deco).some((v) => has(v))) delete host.deco;
   return lv.at;
@@ -139,6 +157,9 @@ export function useInherited(cfg, ctx, id) {
 export function specialWords(row, value) {
   if (row.how === 'rhythm') { const r = RHYTHMS.find((x) => x[0] === value); return r ? r[1].split(':')[0] : 'Off'; }
   if (row.how === 'scale') { const p = isObj(value) ? PRESETS.find((x) => x.id === value.preset) : null; return p ? p.label || p.id : 'As designed'; }
+  if (row.how === 'backdrop') return backdropWords(value);
+  if (row.how === 'level') { const l = MOTION_LEVELS.find((x) => x[0] === value); return l ? l[1].split(':')[0] : 'Standard'; }
+  if (row.how === 'theme') return themeWords({ pageTheme: value }) === 'Site style' ? 'None' : themeWords({ pageTheme: value }).replace(' (changed)', '');
   if (row.how === 'look') return value ? lookWords(photoLookFor({ motion: { imageFx: { look: value } } }, null, null)) : 'Natural photo';
   if (row.how === 'obj') return isObj(value) ? (value.type ? 'Effect: ' + value.type : 'Own filter') : 'None';
   return '';

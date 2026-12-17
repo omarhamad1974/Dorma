@@ -23,6 +23,10 @@ import { applyServiceLooks } from './servicelook';
 import { applyServicesOff } from './serviceoff';
 import { applyServicesTree } from './servicesfill';
 import { applyBankLines } from './sentencebank'; // carousel slides that take their words from a category's sentence bank // Services sections that follow the services tree + their automatic pop-ups // services switched to Hidden for now (Pages and content → Categories) // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Categories)
+import { setReduce } from './core';
+import { applyLevel, maxWait } from './motionlevel';
+import { contentFirst } from './motionlevelsite';
+import { applyBackdrops } from './backdropsite';
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { filterCategories, inCategory } from './libcats';
 import { applyTextVars, pageText, modalText } from './textlook';
@@ -81,7 +85,9 @@ function renderSite(cfg,pageId){
     const base=pages.map(p=>p.id).filter(id=>pageId.startsWith(id+"/")).sort((a,b)=>b.length-a.length)[0];
     const k=base?base.length:pageId.indexOf("/"); JUMP.pending=decodeURIComponent(pageId.slice(k+1))||null; pageId=pageId.slice(0,k); }
   if (!cfg.__proposal){ const rb=document.querySelector('meta[name="robots"][data-for]'); if (rb) rb.remove(); }
-  const page=postPage(cfg,pageId)||pages.find(p=>p.id===pageId)||pages.find(p=>p.id===cfg.site.homePage)||pages[0];
+  let page=postPage(cfg,pageId)||pages.find(p=>p.id===pageId)||pages.find(p=>p.id===cfg.site.homePage)||pages[0];
+  /* Motion level (Design → Motion, or this page's own; motionlevel.js): Static = no entrances at all, as for reduced motion */
+  if (page){ const L=applyLevel(cfg,page); cfg=L.cfg; page=L.page; Site.cfg=cfg; setReduce(L.level==="static"); }
   const app=$("#app"); app.textContent=""; scrollTo(0,0); smoothTop();
   if (!page){ app.append(h("div",{class:"denied"},h("div",{},h("p",{class:"lede",text:ui("This site has no pages yet.")})))); return; }
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
@@ -106,6 +112,7 @@ function renderSite(cfg,pageId){
   } else {
     const built=[];
     sections.forEach((sec,i)=>{ if (sec._sg&&Site.preview) main.append(sgLabel(sec._sg,{first:i===0})); const el=buildSection(cfg,sec,page); if (el){ el.id="sec-"+sec.id; main.append(el); built.push({sec,el}); } });
+    try { applyBackdrops(cfg,built,page,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section backgrounds",e); } // Design → Spacing and layout → Section backgrounds (backdropsite.js)
     try { applyEdges(cfg,built,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section edges",e); } // Design → Spacing and layout → Section edges (edgesite.js)
     try { Site.disposers.push(applyShapes(cfg,built,{rtl:document.documentElement.dir==="rtl",reduce,ST:ScrollTrigger})); } catch(e){ console.error("moving shapes",e); } // Design → Spacing and layout → Moving shapes and lines (shapesite.js)
   }
@@ -118,6 +125,7 @@ function renderSite(cfg,pageId){
   if (Site.preview) app.append(studioPill(cfg));
   if (cfg.__proposal && Site.forDecorate) Site.forDecorate(cfg,app,page); // client proposal: header band and footer link (proposalsite.js)
   requestAnimationFrame(()=>{ afterRender(cfg,page); goToSection(); });
+  Site.disposers.push(contentFirst(main,maxWait(cfg))); // never let words or pictures wait for an animation (motionlevelsite.js)
 }
 /* Studio phone Preview → Full page: start the draft preview at the section being edited (Site.goSec, once) */
 function goToSection(){
