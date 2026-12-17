@@ -160,6 +160,13 @@ export function editSlots(obj, fields, path = [], hidden = false, owners = []) {
     if (TEXT_KINDS.has(kind)) out.push({ ...base, obj, key, kind, opts: o, media: false });
     else if (kind === 'media') out.push({ ...base, obj, key, kind, opts: o, media: true });
     else if (kind === 'button' && obj[key] && typeof obj[key] === 'object') out.push({ ...base, obj: obj[key], key: 'label', kind: 'text', label: label + ' · words', opts: {}, media: false, parent: obj, pkey: key });
+    else if (kind === 'freeLayout' && Array.isArray(obj[key])) obj[key].forEach((b, i) => { // free layout boxes (freelayout.js)
+      if (!b || typeof b !== 'object') return;
+      const own = { ...base, path: [...path, label, 'Box ' + (i + 1)], hidden: hidden || !!b.hidden };
+      if (b.kind === 'text') out.push({ ...own, obj: b, key: 'text', kind: 'area', label: 'Words', opts: {}, media: false });
+      else if (b.kind === 'button' && b.button && typeof b.button === 'object') out.push({ ...own, obj: b.button, key: 'label', kind: 'text', label: 'Button · words', opts: {}, media: false, parent: b, pkey: 'button' });
+      else if (b.kind === 'picture') out.push({ ...own, obj: b, key: 'media', kind: 'media', label: 'Picture', opts: {}, media: true });
+    });
     else if (kind === 'list' && Array.isArray(obj[key])) obj[key].forEach((it, i) => {
       const name = (o.itemName ? o.itemName[0].toUpperCase() + o.itemName.slice(1) : 'Item') + ' ' + (i + 1);
       if (it && typeof it === 'object') out.push(...editSlots(it, o.fields, [...path, P(it[o.title]) || (o.itemName ? name : label + ' ' + (i + 1))], hidden || !!it.hidden, [...owners, { list: obj[key], index: i, item: it, opts: o, label: name }]));

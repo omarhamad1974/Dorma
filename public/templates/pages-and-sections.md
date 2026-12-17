@@ -439,6 +439,11 @@ Effect: Waving print sheet
 Height: Tall
 
 ---
+Section: Free layout
+Eyebrow: Free layout
+Heading: Place anything anywhere
+
+---
 Section: Steps
 Heading: How it works
 Style: Numbered line

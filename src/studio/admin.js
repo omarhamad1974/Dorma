@@ -119,6 +119,7 @@ import { scaleCard, scaleBadge } from './typescalepanel';
 import { scaleOn } from './typescale';
 import { WORKSPACES, workspaceOf, groupsForWorkspace } from './workspaces';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
+import { freeLayoutEditor } from './freelayoutpanel';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -552,6 +553,7 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
         i.addEventListener("input",()=>{ if (i.value==="") delete T[k]; else T[k]=Math.max(0,+i.value); onChange(T,key); touch(); });
         g.append(h("label",{class:"timing-cell"},h("span",{text:TIMING_PARTS[k]}),i)); });
       wrap.append(g); if (!opts.hint) wrap.append(h("span",{class:"hint",text:"Seconds from when this comes into view. Empty uses the default shown. Lower numbers come first, so you can change the order."})); break; }
+    case "freeLayout": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[]; wrap.append(freeLayoutEditor(obj,{onChange:()=>{ onChange(obj[key],key); touch(); }})); break; }
     case "list": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(listEditor(obj,key,opts,onChange)); break; }
     case "look": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(lookEditor(obj,key,opts,onChange)); break; }
     /* a colour filter of its own, or "as set in the Library" (Photo only sections) */

@@ -1055,6 +1055,13 @@ Live effects the browser draws on your photos, so there is no need to make a new
 - A page can choose its own (Pages → a page → Page theme), and a section too (**More options → Section background**, with *Same as the page* and *None here*). A section's own choice wins, then the page's, then the site's.
 - It sits under a section's moving background effect, so both show. Heroes, carousels, banners, photos and videos only get a background when you choose one for that section.
 
+### Free layout section (place anything anywhere)
+Add a section with **＋ → Free layout**. Instead of a fixed design, you place boxes on a grid yourself: **Words**, **Picture**, **Button**, **Shape** (round panel, circle, ring, line) and **Icon**. Boxes can overlap, for example a title on a panel over a picture.
+- **Start from** gives a ready layout to change: *Text beside a picture*, *Title over a picture*, *Poster* or *Empty*.
+- Tap a box to pick it, then drag it to move it, or drag the small corner to make it bigger or smaller. It snaps to the grid. The arrow buttons (or the arrow keys, Shift + arrows to resize) move it one step. **Bring to front** / **Send to back** choose which box sits on top. **Duplicate**, **Hide** and **Delete** are under the picked box, with its own settings (words in English and Arabic, size, alignment, colour, picture, button action…).
+- Three screens: **Computer · 12 columns**, **Tablet · 6 columns**, **Phone · 4 columns**. Tablets and phones follow the computer layout until you move a box there; on phones the boxes stack in reading order, and decorations and panels behind words stay off. **Follow the computer layout** clears a screen's own places.
+- *Advanced*: row height on phones and the gap between boxes. Arabic mirrors the columns.
+
 ### Motion level (Design → Motion → Motion level)
 One choice for how much the site moves: **Static** (nothing animates in or out; everything is there at once), **Subtle** (short, quiet fades, no exits), **Standard** (every motion setting as you chose it; the default) or **Cinematic** (slower, fuller entrances; sections and pictures without an entrance get one). A page can choose its own under Page theme. Your saved animation settings are never changed: switch back to Standard and they all return.
 - Visitors whose phone or computer asks for less motion always get Static.
