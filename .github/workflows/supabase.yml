@@ -17,7 +17,7 @@ on:
     paths: ['supabase/**', '.github/workflows/supabase.yml']
   push:
     branches: [main]
-    paths: ['supabase/**', '.github/workflows/supabase.yml']
+    paths: ['supabase/**', 'public/brand/**', '.github/workflows/supabase.yml']
   workflow_dispatch:
 
 # Never run two deploys against the live database at the same time.
@@ -102,4 +102,13 @@ jobs:
             name=$(basename "$dir")
             echo "Deploying $name"
             supabase functions deploy "$name" --project-ref "$PROJECT_REF" --use-api
+          done
+      # The built-in Dorma logos live in Supabase Storage like every other picture (media/brand/). public/brand/ is
+      # their source and the site's fallback copy; any change there is uploaded here (replacing the old file).
+      - name: Upload the built-in logos to Supabase Storage
+        run: |
+          for f in public/brand/*.png; do
+            name=$(basename "$f")
+            echo "Uploading $name"
+            supabase storage cp "$f" "ss:///media/brand/$name" --experimental --linked --content-type image/png --cache-control "max-age=86400"
           done

@@ -2,6 +2,8 @@
 
 Static animated site plus an editing studio (`/#admin`). Vite + plain TS/JS, GSAP, SortableJS, Supabase (free plan, no paid services). The whole site is ONE JSON settings document rendered in the browser; the studio edits a draft and Publish copies it to live.
 
+**Start here:** read [`docs/HANDOFF.md`](docs/HANDOFF.md) first: how the system fits together, pending plans and Omar's standing rules. Update it when a PR merges or a plan changes.
+
 ## Commands
 - `npm test` (vitest, `tests/*.test.ts`, ~5s). Run one file: `npx vitest run tests/navmodel.test.ts`.
 - `npm run build` (also runs `tsc --noEmit`). `npm run dev`; `VITE_OFFLINE=1 npm run dev` works without Supabase (browser storage).
@@ -55,7 +57,8 @@ Static animated site plus an editing studio (`/#admin`). Vite + plain TS/JS, GSA
 | `supabase/migrations/` | Numbered SQL (`00NN_name.sql`), RLS in each. SQL tests in `supabase/tests/`. |
 | `supabase/functions/` | Edge functions (Deno): `ai-write` (Gemini), `deliver`, `rebuild`, `stock-search`, `team`. |
 | `scripts/` | `prerender.mjs` (static pages on Publish), `library-index.mjs` (lists `public/library/`), `sites.mjs`. |
-| `public/library/` | Media library files (categorised). `public/templates/`, `public/brand/`. |
+| `public/library/` | Media library files (categorised). `public/templates/`. |
+| `public/brand/` | Built-in Dorma logos. Served from Supabase Storage `media/brand/` (`config.ts` `BRAND_BASE`, `seo.js` `BRAND_LOGO_URL`, loader `<img>` in `index.html`); `supabase.yml` uploads this folder there on merge, and these copies are the fallback when Supabase can't be reached (`brandFallback`). |
 | `docs/admin-manual.md` | Editor manual. Update the MD when a studio feature changes; do NOT rebuild the PDF unless asked. |
 
 ## Rules for new work
