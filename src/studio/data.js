@@ -199,6 +199,7 @@ const STARTER = {
   surpriseRefs: [],
   /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
   adCarousels: [],
+  campaigns: [],  // Social → Campaign builder (campaign.js): { id, name, brief, pieces:[{kind,ref,status}], made }
   /* Shop: one product catalogue for the whole site and its settings (Pages and content → Products, shop.js) */
   products: [],
   shop: SHOP_DEFAULTS(),

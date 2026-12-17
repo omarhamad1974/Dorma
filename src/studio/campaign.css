@@ -1,0 +1,13 @@
+/* Studio: Social → Campaign builder (campaignpanel.js) */
+.adm .cmp-brief{display:flex;flex-direction:column;gap:10px}
+.adm .cmp-ticks{display:flex;flex-wrap:wrap;gap:8px 16px}
+.adm .cmp-ticks label{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;cursor:pointer}
+.adm .cmp-msg{margin:0;color:var(--accent);font-size:.88rem;min-height:1.2em}
+.adm .cmp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.adm .cmp-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.adm .cmp-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--faint);border-radius:8px}
+.adm .cmp-row.kept{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.adm .cmp-st{font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--fg) 10%,transparent);color:var(--muted)}
+.adm .cmp-row.kept .cmp-st{background:var(--accent-soft,rgba(255,203,8,.18));color:var(--fg)}
+.adm .cmp-w{flex:1 1 220px;min-width:0;font-size:.9rem}
+.adm .cmp-btns{display:flex;gap:6px;margin-inline-start:auto}

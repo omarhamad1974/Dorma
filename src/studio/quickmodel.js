@@ -41,6 +41,7 @@ export const TILES = [
   { id: 'videoMaker', label: 'Video maker', panel: 'socialVideo', icon: 'slides' },
   { id: 'postPictures', label: 'Post pictures', panel: 'socialImage', icon: 'social' },
   { id: 'carouselPosts', label: 'Carousel posts', panel: 'socialCarousel', icon: 'social' },
+  { id: 'campaignTile', label: 'Campaign builder', panel: 'campaigns', icon: 'social' },
   { id: 'blocks', label: 'Saved blocks', panel: 'blockLib', icon: 'outline' },
   { id: 'seoTile', label: 'Google and sharing', panel: 'seo', icon: 'search' },
   { id: 'brand', label: 'Brand and languages', panel: 'site', icon: 'lang' },

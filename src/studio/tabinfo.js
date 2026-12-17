@@ -52,6 +52,7 @@ export const TAB_SAY = {
   social: 'Turn site text into posts for each network.',
   socialCarousel: 'Swipe posts made of several slides.',
   socialAds: 'Carousels made only for ads.',
+  campaigns: 'One brief makes a landing page, a news article and social posts as drafts to review.',
   socialCal: 'Your posting plan by day.',
   socialTemplates: 'Quick wide and portrait videos from your services.',
   socialVideo: 'A short video from a few services.',
