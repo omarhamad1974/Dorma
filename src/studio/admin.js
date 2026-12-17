@@ -105,6 +105,8 @@ import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
 import { askConfirm } from './confirmdlg';
 import { openReplace } from './relinkdlg';
+import { scaleCard, scaleBadge } from './typescalepanel';
+import { scaleOn } from './typescale';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -1170,10 +1172,11 @@ function panelText(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, ty=T.type, G=D.motion.deco;
   const fonts=lbl=>[["",lbl],...OPT.fonts];
   body.append(h("p",{class:"adm-intro",text:"Fonts and sizes for every word on the site. Colours of text are under Colours. Any page (Pages → Text and icons on this page), modal (Modals → Look) or section (More options → Look) can use its own."}),
+    scaleCard(),
     card("Fonts",fieldsFor(T,[["display","select","Titles and headings font",{options:OPT.fonts,theme:true}],["body","select","Body font",{options:OPT.fonts,theme:true}],["mono","select","Labels font",{options:OPT.monos,theme:true}]]),
       fieldsFor(ty,[["arabic","select","Arabic text font",{options:OPT.arabicFonts,theme:true}],["labelFont","select","Subtitles and labels font",{options:[["","Same as labels font"],...OPT.fonts,...OPT.monos],theme:true,adv:true}],
         ["subFont","select","Short paragraphs font",{options:[["","Same as body"],...OPT.fonts],theme:true,adv:true}],["hand","select","Handwriting (animated notes)",{options:OPT.handFonts,theme:true,adv:true}],["handAr","select","Arabic handwriting (animated notes)",{options:OPT.handArFonts,theme:true,adv:true}]])),
-    card("Titles",
+    card("Titles",scaleOn(D)?h("p",{class:"hint",style:"margin:0",text:"The title and text scale above sets the sizes now. The size sliders here apply again if you choose \"As designed\"."}):null,
       sub("Carousel and hero titles"),
       h("div",{class:"fields"},selT(ty,"titleFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),rngT(ty,"titleSize","Size (1 = as designed)",.5,1.6),selT(ty,"titleWeight","Weight",[["","Same as section titles"],...OPT.weights])),
       sub("Section titles"),
@@ -1183,7 +1186,7 @@ function panelText(body){
       sub("Arabic titles"),
       h("div",{class:"fields"},selT(ty,"arTitles","Where Arabic titles start",[["","Always on the right"],["follow","Follow the section"]])),
       ovHint("slides",{what:"their own carousel titles"})),
-    card("Text sizes",h("div",{class:"fields"},rngT(ty,"subSize","Short paragraphs under titles",.7,1.6),rngT(ty,"bodySize","Body text",.7,1.5),rngT(ty,"labelSize","Subtitles and labels",.7,1.6)),
+    card("Text sizes",scaleOn(D)?h("p",{class:"hint",style:"margin:0",text:"Set by the title and text scale above while it is on."}):null,h("div",{class:"fields"},rngT(ty,"subSize","Short paragraphs under titles",.7,1.6),rngT(ty,"bodySize","Body text",.7,1.5),rngT(ty,"labelSize","Subtitles and labels",.7,1.6)),
       ovHint("textLook",{what:"their own text sizes or colours"})),
     card("Items in lists",h("p",{class:"adm-intro",style:"margin:0",text:"Service lists, linked items, cards, rows and accordions: the size of the group titles over Services lists, and the size and colour of each item's title and description."}),
       fieldsFor(G,[["groupTitleSize","number","Services: group title size, the company or group name over its services (1 = usual; empty = follows the heading size)",{optional:true,min:.5,step:.05,placeholder:"1"}],
@@ -1650,7 +1653,7 @@ function lookEditor(obj,key,opts={},onChange=()=>{}){
       ["titleFont","select","Title font",{options:[["",slide?"Carousel, then global":"Global"],...OPT.fonts]}],
       ["titleSize","number","Title size (1 = as designed)",{optional:true,min:.3,step:.05,placeholder:slide?"Carousel":"Global "+((T.type||{}).titleSize??1)}],
       ["titleWeight","select","Title weight",{options:[["",slide?"Carousel, then global":"Global"],...OPT.weights]}]],onChange);
-    return [colours,h("p",{class:"hint",style:"margin:4px 0 0",text:"Image filter for this "+(slide?"slide":"carousel")+". Pick a preset or your own colours; \"Use the carousel filter\" follows "+(slide?"the carousel, then ":"")+"the filter for every carousel."}),
+    return [colours,scaleBadge(obj,slide?"slide":"section"),h("p",{class:"hint",style:"margin:4px 0 0",text:"Image filter for this "+(slide?"slide":"carousel")+". Pick a preset or your own colours; \"Use the carousel filter\" follows "+(slide?"the carousel, then ":"")+"the filter for every carousel."}),
       overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Design → Pictures or the top of Carousels)."})];
   }});
 }
@@ -1796,7 +1799,7 @@ function panelModals(body){
       if (m.type===4) base.push(...itemTextFields({...DECO_DEFAULTS,...((Store.draft.motion||{}).deco||{})})); if (m.type===4) base.push(["servicesLayout","select","Layout",{options:[["","List beside the modal picture"],["columns","Categories side by side (each with its own picture, no modal picture)"]]}],["services","list","Services or categories (each with a short brief and a link)",{ title:"title", hideable:true, fields:[["title","text","Title (a link when the link below has an action)"],["anchor","text","Label (buttons can open this modal at this service; empty uses the title)"],["image","media","Picture under the title (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],["text","area","Brief",{wide:true}],["subs","list","Services under it (optional, each a link)",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Title"],["action","action","On click (e.g. go to its page)"]], blank:()=>({title:"New service",action:A()}) }],["link","button","Link (the title and picture open it too; empty button text hides the button)"],...ITEM_ICON.filter(f=>f[0]==="headIcon"||f[0]==="headIconPos")], blank:()=>({title:"New service",text:"",link:{label:"Learn more",action:A()}}) }]);
       if (m.type===5){ const i=base.findIndex(x=>x[0]==="caption"); if (i>=0) base.splice(i,1); }
       base.push(["timing","timing","Timing",{parts:m.type===3?[["eyebrow",.75],["title",.81],["text",.87],["flow",1],["detail",.93],["media",.99],["more",1.05]]:[["eyebrow",.75],["title",.81],["text",.87],["media",.93],["more",.99]],hint:"Seconds from when the modal starts opening. Empty uses the default shown. Lower numbers come first."}]);
-      const lookFields=()=>[h("p",{class:"hint",style:"margin:0",text:"Text and icons in this modal (empty follows Design → Colours, Text and Icons)"}),textLookFields(m.look,{modal:true}),
+      const lookFields=()=>[h("p",{class:"hint",style:"margin:0",text:"Text and icons in this modal (empty follows Design → Colours, Text and Icons)"}),textLookFields(m.look,{modal:true}),scaleBadge(m,"modal"),
         h("p",{class:"hint",style:"margin:0",text:"Panel"}),
         fieldsFor(m.look,[["width","number","Width in px (empty follows global)",{optional:true,min:420,step:20,placeholder:String((D.theme.modals||{}).width??980)}],["bg","color","Panel colour",{optional:true,placeholder:"Global"}],["bgAlpha","range","Panel strength",{min:0,max:1,step:.02,adv:true}],
         ["blur","number","Blur behind the modal in px (empty follows global)",{optional:true,min:0,step:1,adv:true}],["dim","number","Page brightness behind (0 to 1, empty follows global)",{optional:true,min:0,step:.05,adv:true}],
@@ -1983,7 +1986,7 @@ function panelPages(body){
         card(h("span",{class:"grow"},"Page"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
         fillCard("page",p,()=>openPanel("pages"),card),
         pageWideCard("page",p,()=>openPanel("pages")),
-        card("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text)]})),
+        card("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text),scaleBadge(p,"page")]})),
         card("Cards on this page",h("p",{class:"adm-intro",style:"margin:0",text:"Surface, corners and padding for every card on this page. A section or block can still choose its own."}),pageCardLook(p,D.motion&&D.motion.deco,()=>touch({theme:true}))),
         card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
@@ -2833,6 +2836,7 @@ function sectionExtras(s){
       ["padTop","select","Space above this section",{options:[["","All of the spacing"],...OPT.padSides]}],["padBottom","select","Space below this section",{options:[["","All of the spacing"],...OPT.padSides]}],["width","select","Width on computers",{options:widthOptions(s.style&&s.style.width,{inherit:"Site default ("+widthLabel(G.width,"Wide (1320 px, normal)")+")"}),preview:false,hint:"Make this section narrower or wider on a big screen. Phones are not changed."}],["width","number","Exact width in px (empty follows the site)",{optional:true,min:640,step:20,placeholder:G.width==="full"?"Full":String(G.width??1320),adv:true}],
       ["bgAlpha","range","Background strength",{min:0,max:1,step:.05,adv:true}],["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
       ["bodySize","number","Body text size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],["titleFont","select","Title font",{options:[["","Global"],...OPT.fonts],adv:true}],["titleWeight","select","Title weight",{options:[["","Global"],...OPT.weights],adv:true}]]),
+      scaleBadge(s,"section"),
       sectionPaletteRow(s.style),
       h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]}));
   return box;

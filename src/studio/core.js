@@ -14,6 +14,7 @@ import { widthVar } from './sectionwidth';
 import { goSection } from './jump';
 import { contactHref } from './contact';
 import { isRich, richHtml } from './richtext';
+import { scaleOn, scaleVars } from './typescale';
 
 /* ================= CORE HELPERS ================= */
 const $ = (s,el=document)=>el.querySelector(s);
@@ -154,6 +155,9 @@ function applyTheme(cfg,{mode="dark"}={}){
   r.setProperty("--hand",`"${ty.hand||"Caveat"}","${ty.handAr||"Aref Ruqaa"}",cursive`);
   loadFonts([t.display,t.body,t.mono,ty.subFont,ty.labelFont,ty.titleFont,ty.headingFont,ty.arabic,ty.hand||"Caveat",ty.handAr||"Aref Ruqaa"]);
   sectionVars(r,t.sections||{}); modalVars(r,t.modals||{});
+  /* type scale (Design → Text → Title and text scale, typescale.js): one size per level; while it is on, Design's size multipliers give way to it */
+  { const on=scaleOn(cfg); root.classList.toggle("tsc",on); Object.entries(scaleVars(cfg)).forEach(([k,v])=>setVar(r,k,v));
+    if (on){ ["--ts-title","--ts-h","--ts-sub","--ts-body","--ts-label"].forEach(k=>r.setProperty(k,"1")); r.removeProperty("--md-ts"); } }
   /* text and icon colours (Global style → Text and icons); light mode uses its own so a light text colour never lands on a light page */
   { const gv=textVarsFor(globalText(dark,light)); ["--sub-c","--text-c","--icon-c"].forEach(k=>setVar(r,k,gv[k])); Object.entries(textClasses(gv)).forEach(([c,on])=>root.classList.toggle(c,on)); }
   document.body.style.background=t.ink;
