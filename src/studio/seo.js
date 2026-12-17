@@ -12,6 +12,9 @@ import { resolvePlacement } from './blocks';
 import { applyServicesOff } from './serviceoff';
 
 export const DEFAULT_SITE_URL = 'https://omarhamad1974.github.io/Dorma/';
+/** The built-in Dorma logo in Supabase Storage (media/brand/, uploaded from public/brand/ by the Supabase workflow).
+ *  A plain address because this file also runs in Node (prerender), without the browser's config. */
+export const BRAND_LOGO_URL = 'https://uhytsroauemdkuanwdoh.supabase.co/storage/v1/object/public/media/brand/dorma-logo.png';
 export const SEO_DEFAULTS = { prerender: true, offline: true, siteUrl: '', description: '', image: '', pages: {} };
 
 const isTx = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === 'en' || k === 'ar');
@@ -127,7 +130,7 @@ export function pageMeta(cfg, entry, lang) {
   const auto = entry.kind === 'post' ? plainText(tx(entry.post.excerpt, lang)) || plainText(tx(entry.post.body, lang)) : firstText(cfg, entry.page, lang);
   const description = clip(tx(o.description, lang) || (entry.isHome ? tx(S.description, lang) : '') || auto || tx(S.description, lang), 160);
   const imgId = o.image || (entry.kind === 'post' ? entry.post.cover : firstMedia(cfg, entry.page)) || S.image;
-  const image = mediaAbs(cfg, imgId, base) || mediaAbs(cfg, S.image, base) || base + 'brand/dorma-logo.png';
+  const image = mediaAbs(cfg, imgId, base) || mediaAbs(cfg, S.image, base) || BRAND_LOGO_URL;
   const url = base + pathFor(cfg, entry, lang);
   const alternates = siteLangs(cfg).length > 1 ? siteLangs(cfg).map(l => ({ lang: l, url: base + pathFor(cfg, entry, l) })).concat([{ lang: 'x-default', url: base + pathFor(cfg, entry, defaultLang(cfg)) }]) : [];
   return { title, description, image, url, lang, dir: lang === 'ar' ? 'rtl' : 'ltr', alternates, noindex: !entry.include, type: entry.kind === 'post' ? 'article' : 'website', brand };
@@ -136,7 +139,7 @@ export function pageMeta(cfg, entry, lang) {
 /** Structured data (schema.org) for one page: the business, the website and the page or blog post. */
 export function jsonLd(cfg, entry, meta) {
   const base = siteUrl(cfg), S = seoOf(cfg), lang = meta.lang;
-  const org = { '@type': 'Organization', '@id': base + '#org', name: meta.brand, url: base, logo: base + 'brand/dorma-logo.png' };
+  const org = { '@type': 'Organization', '@id': base + '#org', name: meta.brand, url: base, logo: BRAND_LOGO_URL };
   const desc = tx(S.description, lang); if (desc) org.description = clip(desc, 300);
   const email = cfg.site && cfg.site.quoteEmail; if (email && /^[^\s@]+@[^\s@]+$/.test(email)) org.email = email;
   const site = { '@type': 'WebSite', '@id': base + '#site', url: base, name: meta.brand, publisher: { '@id': base + '#org' }, inLanguage: siteLangs(cfg) };
