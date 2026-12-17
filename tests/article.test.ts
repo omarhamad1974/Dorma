@@ -98,7 +98,7 @@ describe('article form and references', () => {
     expect(normalizeLink('')).toBe('');
   });
   it('uses the main link first, then the category, then the global links', () => {
-    const parts = { main: 'main.com/a', category: ['https://cat.org/1', 'https://main.com/a'], global: ['https://g.com', 'https://h.com'] };
+    const parts: any = { main: 'main.com/a', category: ['https://cat.org/1', 'https://main.com/a'], global: ['https://g.com', 'https://h.com'] };
     expect(mergeRefs(parts)).toEqual(['https://main.com/a', 'https://cat.org/1', 'https://g.com/']);
     expect(refSummary(parts)).toEqual({ main: 1, category: 1, global: 1, total: 3, over: 1 });
     expect(mergeRefs({})).toEqual([]);
@@ -137,11 +137,11 @@ describe('article sections', () => {
   });
   it('puts a picture in the same place in both languages when they line up', () => {
     const b = { en: 'a\n\nb', ar: 'ا\n\nب' };
-    const r = changeBoth(b, 'en', 'both', (t, l) => insertBlock(t, 1, buttonToken(l === 'en' ? 'Ask' : 'اطلب', 'home')));
+    const r = changeBoth(b, 'en', 'both', (t: string, l: string) => insertBlock(t, 1, buttonToken(l === 'en' ? 'Ask' : 'اطلب', 'home')));
     expect(r.both).toBe(true);
     expect(r.body).toEqual({ en: 'a\n\n[[button:Ask|home]]\n\nb', ar: 'ا\n\n[[button:اطلب|home]]\n\nب' });
-    const odd = changeBoth({ en: 'a\n\nb', ar: 'ا' }, 'en', 'both', (t) => insertBlock(t, 1, '[[m|]]'));
-    expect(odd.both).toBe(false); expect(odd.body.ar).toBe('ا');
+    const odd = changeBoth({ en: 'a\n\nb', ar: 'ا' }, 'en', 'both', (t: string) => insertBlock(t, 1, '[[m|]]'));
+    expect(odd.both).toBe(false); expect((odd.body as any).ar).toBe('ا');
   });
   it('keeps the post text in the shape the site uses', () => {
     expect(txGet('Hello', 'en')).toBe('Hello'); expect(txGet('Hello', 'ar')).toBe('');
