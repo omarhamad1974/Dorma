@@ -20,7 +20,7 @@ export const TILES = [
   { id: 'siteMap', label: 'Site map', panel: 'outline', icon: 'outline' },
   { id: 'colours', label: 'Colours', panel: 'theme', icon: 'design' },
   { id: 'logo', label: 'Logo', panel: 'logo', icon: 'design' },
-  { id: 'translations', label: 'Missing translations', panel: 'langcheck', icon: 'lang' },
+  { id: 'translations', label: 'Missing texts', panel: 'langcheck', icon: 'lang' },
   { id: 'calendar', label: 'Posting calendar', panel: 'socialCal', icon: 'clock' },
   { id: 'oneClick', label: 'One click social', panel: 'socialQuick', icon: 'social' },
   { id: 'wishLists', label: 'Wish lists', panel: 'wishlists', icon: 'clients', badge: 'wishes' },

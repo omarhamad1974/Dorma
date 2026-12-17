@@ -1,5 +1,5 @@
 /* ================= LANGUAGE CHECK (plain helpers) =================
-   Studio › Writing help › Missing translations, and the "Missing words" marks in the live preview.
+   Studio › Writing help › Missing texts, and the "Missing words" marks in the live preview.
    Finds every text a visitor can see that has its English but not its Arabic yet, or its Arabic but not its English:
    page titles, sections (and their items, slides and buttons), modals, flows, published blog posts and the site's
    own words (footer, bottom menu…). By default only shown parts count: hidden sections, items, slides and parts
@@ -8,6 +8,7 @@
 import { editSlots } from './pagetools';
 import { SKIP_KEYS, readBox, modalFields } from './translate';
 import { connections } from './connections';
+import { boxRole } from './fillmissing';
 
 const isTx = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => k === 'en' || k === 'ar');
 const P = (v) => (isTx(v) ? String(v.en || v.ar || '') : v == null ? '' : String(v));
@@ -52,10 +53,10 @@ export function missingLang(v, kind) {
  * @param {any} cfg the draft settings  @param {Record<string,any>} types SECTION_TYPES
  * @returns {{ rows: any[], off: boolean }} off: the site is in one language only (nothing to check)
  */
-export function languageGaps(cfg, types, { hidden: withHidden = false } = {}) {
+export function languageGaps(cfg, types, { hidden: withHidden = false, empty = false, optional = false } = {}) {
   const langs = cfg && cfg.site && cfg.site.languages;
   if (langs !== 'both') return { rows: [], off: true };
-  const rows = siteTexts(cfg, types).filter((r) => r.need && (withHidden || !r.hidden)).map((r, i) => ({ ...r, id: 'g' + i, text: r.need === 'en' ? r.ar : r.en }));
+  const rows = siteTexts(cfg, types, { empty, optional, hidden: withHidden }).filter((r) => r.need && (withHidden || !r.hidden)).map((r, i) => ({ ...r, id: 'g' + i, text: r.need === 'en' ? r.ar : r.need === 'both' ? '' : r.en }));
   return { rows, off: false };
 }
 
@@ -64,9 +65,15 @@ export function languageGaps(cfg, types, { hidden: withHidden = false } = {}) {
  * languages: { obj, key, kind, label, where:[…], go, page, modal, sec, hidden, need:'ar'|'en'|'', en, ar, field }.
  * Linked blocks are read from the block itself (one box however many pages show it).
  * Used by Language check and by "Arabic for the whole site" (sitearabic.js).
+ * With empty on, boxes with no words in either language are listed too (need:'both'), but only the ones a page
+ * normally fills (fillmissing.js boxRole "main"; "optional" ones such as eyebrows and second buttons with optional on).
+ * Boxes for facts only Dorma knows (numbers, names, prices…) are never listed as empty.
+ * Each row also carries owners (the list entries around the box, outermost first) and parent/pkey (a button's
+ * words), so the studio can open the exact box (reveal.js).
  * @param {any} cfg the draft settings  @param {Record<string,any>} types SECTION_TYPES
+ * @param {{ empty?: boolean, optional?: boolean, hidden?: boolean }} [o]
  */
-export function siteTexts(cfg, types) {
+export function siteTexts(cfg, types, { empty = false, optional = false, hidden: withHidden = false } = {}) {
   if (!cfg || typeof cfg !== 'object') return [];
   const rows = [], seen = new WeakMap();
   let reach = null;
@@ -78,11 +85,17 @@ export function siteTexts(cfg, types) {
   const add = (slot, base) => {
     if (!slot || !slot.obj || slot.media || SKIP_KEYS.has(slot.key) || slot.kind === 'code') return;
     const keys = seen.get(slot.obj) || new Set(); if (keys.has(slot.key)) return; keys.add(slot.key); seen.set(slot.obj, keys);
-    const need = missingLang(slot.obj[slot.key], slot.kind);
+    let need = missingLang(slot.obj[slot.key], slot.kind);
     const r = readBox(slot.obj[slot.key], slot.kind);
-    if (!r.en.trim() && !r.ar.trim()) return;
+    if (!r.en.trim() && !r.ar.trim()) {
+      if (!empty || !EMPTY_KINDS.has(slot.kind)) return;
+      const role = EMPTY_OPTIONAL.has(slot.key) ? 'optional' : boxRole({ key: slot.key, label: slot.label, parent: slot.parent });
+      if (role === 'fact' || (role === 'optional' && !optional)) return;
+      need = 'both';
+    }
     const hid = !!(base.hidden || slot.hidden);
-    rows.push({ obj: slot.obj, key: slot.key, kind: slot.kind, label: slot.label, where: [...base.where, ...(slot.path || []).slice(0, -1)].filter(Boolean), go: base.go, page: base.page || '', modal: base.modal || '', sec: base.sec || '', hidden: hid, need, en: r.en, ar: r.ar, field: slot.label });
+    rows.push({ obj: slot.obj, key: slot.key, kind: slot.kind, label: slot.label, where: [...base.where, ...(slot.path || []).slice(0, -1)].filter(Boolean), go: base.go, page: base.page || '', modal: base.modal || '', sec: base.sec || '', hidden: hid, need, en: r.en, ar: r.ar, field: slot.label,
+      owners: (slot.owners || []).map((o) => o && o.item).filter(Boolean), parent: slot.parent || null, pkey: slot.pkey || '' });
   };
 
   const sectionRows = (sec, base, hostEyebrows) => {
@@ -149,6 +162,10 @@ export function siteTexts(cfg, types) {
   if (cfg.waButton && cfg.waButton.show) own(cfg.waButton, ['WhatsApp button'], { panel: 'waButton' });
   return rows;
 }
+/** Kinds of box that can be listed as empty (one line, a paragraph, long text). */
+const EMPTY_KINDS = new Set(['text', 'area', 'prose']);
+/** Boxes that have a built-in word when empty (a flow panel's button says "Explore"): optional here. */
+const EMPTY_OPTIONAL = new Set(['ctaLabel']);
 const pretty = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 
 /** Rows grouped by their first place (a page, modal, flow…), keeping the order. */
@@ -158,23 +175,31 @@ export function groupGaps(rows) {
   return [...g.entries()].map(([name, list]) => ({ name, go: { ...list[0].go, section: undefined }, page: list[0].page, modal: list[0].modal, rows: list }));
 }
 
-/** Counts for the chips: { all, ar, en }. */
+/** Counts for the chips: { all, ar, en, both } (both = empty in both languages). */
 export function gapCounts(rows) {
-  return { all: rows.length, ar: rows.filter((r) => r.need === 'ar').length, en: rows.filter((r) => r.need === 'en').length };
+  const n = (k) => rows.filter((r) => r.need === k).length;
+  return { all: rows.length, ar: n('ar'), en: n('en'), both: n('both') };
 }
 
-/** Writes the missing language into a box (the other language is kept as it is). */
-export function fillGap(row, value) {
+/** The places the rows come from, in order, for the "Show" picker: [{ name, n }]. */
+export function gapPlaces(rows) {
+  const m = new Map();
+  rows.forEach((r) => { const k = r.where[0] || 'Site'; m.set(k, (m.get(k) || 0) + 1); });
+  return [...m.entries()].map(([name, n]) => ({ name, n }));
+}
+
+/** Writes one language into a box (the other language is kept as it is). lang: 'en' or 'ar' (default: the one missing). */
+export function fillGap(row, value, lang = row.need === 'both' ? 'en' : row.need) {
   const v = row.obj[row.key];
   const r = readBox(v, row.kind);
   const val = String(value ?? '');
   if (row.kind === 'strings') {
     const lines = val.split('\n').map((s) => s.trim()).filter(Boolean);
-    const en = row.need === 'en' ? lines : r.en.split('\n').filter(Boolean), ar = row.need === 'ar' ? lines : r.ar.split('\n').filter(Boolean);
+    const en = lang === 'en' ? lines : r.en.split('\n').filter(Boolean), ar = lang === 'ar' ? lines : r.ar.split('\n').filter(Boolean);
     if (Array.isArray(v) && v.some(isTx) && en.length === ar.length) { row.obj[row.key] = en.map((e, i) => ({ en: e, ar: ar[i] })); return; }
     row.obj[row.key] = { en, ar }; return;
   }
-  row.obj[row.key] = row.need === 'ar' ? { en: r.en, ar: val } : { en: val, ar: r.ar };
+  row.obj[row.key] = lang === 'ar' ? { en: r.en, ar: val } : { en: val, ar: r.ar };
 }
 
 /** What the preview needs to mark the parts on a page or modal: [{ sec, text, need }] (text cut to 120 characters). */
