@@ -90,6 +90,30 @@ export function resetScreen(boxes, screen) {
   let n = 0; (boxes || []).forEach((b) => { if (b && b.at && b.at[screen]) { delete b.at[screen]; n++; } });
   return n;
 }
+/** "Lay out the rest for me" (Tablet or Phone): boxes this screen already has its own place for stay put; every other box
+ *  shown on this screen gets its own place in the first free space at or below the previous one, in reading order, keeping
+ *  its worked-out size. Nothing lands on a box you placed.
+ *  Returns how many boxes were placed. Computers are never changed. */
+export function layOutRest(boxes, screen) {
+  if (screen === 'desk' || !COLS[screen]) return 0;
+  const cols = COLS[screen], list = (boxes || []).filter(isObj);
+  const own = (b) => isObj(b.at && b.at[screen]);
+  const used = new Set(), key = (c, r) => c + ':' + r;
+  const fill = (p) => { for (let r = p.r; r < p.r + p.h; r++) for (let c = p.c; c < p.c + p.w; c++) used.add(key(c, r)); };
+  const free = (p) => { for (let r = p.r; r < p.r + p.h; r++) for (let c = p.c; c < p.c + p.w; c++) if (used.has(key(c, r))) return false; return true; };
+  list.filter((b) => own(b) && !b.hidden).forEach((b) => fill(clampPlace(b.at[screen], cols)));
+  const todo = readingOrder(list.filter((b) => !own(b))).map((b) => ({ b, p: placeFor(b, screen, list) })).filter((x) => x.p);
+  let row = 1, n = 0;
+  todo.forEach(({ b, p }) => {
+    let spot = null;
+    for (let r = row; !spot && r <= MAX_ROWS; r++) {
+      for (let c = 1; !spot && c + p.w - 1 <= cols; c++) { const q = { c, r, w: p.w, h: p.h }; if (free(q)) spot = q; }
+    }
+    if (!spot) spot = { c: 1, r: MAX_ROWS, w: p.w, h: 1 };
+    setPlace(b, screen, spot); if (!b.hidden) fill(b.at[screen]); row = spot.r; n++;
+  });
+  return n;
+}
 /** Pixel movement → whole grid steps (snap): px / (cell + gap), rounded. */
 export const snapSteps = (px, cell, gap) => Math.round(px / Math.max(1, cell + gap));
 

@@ -9,7 +9,7 @@ import { h, plain, uid, mediaItem, mediaUrl, iconSvg, hexOk } from './core';
 import { Store } from './store';
 import { Admin, fieldsFor, touch } from './admin';
 import { askConfirm } from './confirmdlg';
-import { SCREENS, COLS, BOX_KINDS, TEXT_SIZES, SHAPES, STARTS, layoutFor, rowsUsed, moveBy, resizeBy, setPlace, placeFor, resetScreen, restack, newBox, duplicateBox, snapSteps, startLayout, gridArea } from './freelayout';
+import { SCREENS, COLS, BOX_KINDS, TEXT_SIZES, SHAPES, STARTS, layoutFor, rowsUsed, moveBy, resizeBy, setPlace, placeFor, resetScreen, restack, newBox, duplicateBox, snapSteps, startLayout, gridArea, layOutRest } from './freelayout';
 import './freelayoutpanel.css';
 
 const ROW = 34, GAP = 6; // the editor's own small grid
@@ -40,8 +40,11 @@ export function freeLayoutEditor(sec, { onChange = () => {} } = {}) {
     root.append(h('div', { class: 'fle-bar', role: 'group', 'aria-label': 'Screen size' },
       SCREENS.map(([k, l, n]) => h('button', { type: 'button', class: 'btn sm' + (st.screen === k ? ' on' : ''), 'aria-pressed': st.screen === k ? 'true' : 'false', text: l + ' · ' + n + ' columns', onclick: () => { st.screen = k; draw(); } })),
       st.screen !== 'desk' ? h('button', { type: 'button', class: 'btn sm ghost', text: 'Follow the computer layout', title: 'Take away this screen\'s own places',
-        onclick: () => { before(); const n = resetScreen(boxes, st.screen); changed(); if (!n) return; } }) : null));
-    if (st.screen !== 'desk') root.append(h('p', { class: 'hint', style: 'margin:0', text: st.screen === 'phone' ? 'Phones: boxes are stacked in reading order, full width, until you move one here. Decorative shapes stay off phones.' : 'Tablets: the computer layout at half the columns, until you move a box here.' }));
+        onclick: () => { before(); const n = resetScreen(boxes, st.screen); changed(); if (!n) return; } }) : null,
+      st.screen !== 'desk' && boxes.some((x) => x && x.at && x.at[st.screen]) && boxes.some((x) => x && !(x.at && x.at[st.screen]) && placeFor(x, st.screen, boxes))
+        ? h('button', { type: 'button', class: 'btn sm', text: 'Lay out the rest for me', title: 'Every box you have not moved on this screen goes into the free space around yours, in reading order. Undo brings it back.',
+          onclick: () => { before(); layOutRest(boxes, st.screen); changed(); } }) : null));
+    if (st.screen !== 'desk') root.append(h('p', { class: 'hint', style: 'margin:0', text: st.screen === 'phone' ? 'Phones: boxes are stacked in reading order, full width, until you move one here. Decorative shapes stay off phones. After moving a box, Lay out the rest for me puts the others around it.' : 'Tablets: the computer layout at half the columns, until you move a box here.' }));
     /* the grid */
     const gridHost = h('div', { class: 'fle-host' }); root.append(gridHost); drawGrid(gridHost);
     /* add */
