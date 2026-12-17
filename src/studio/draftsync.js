@@ -86,3 +86,26 @@ export function lagOf(copyIso, liveAt, now = new Date()) {
   if (!c || !liveAt || liveAt - c < 2000) return null;
   return { copy: whenText(new Date(c).toISOString(), now), live: whenText(new Date(liveAt).toISOString(), now) };
 }
+
+/* ---------- a save that never answers, and a merge-and-ask loop (a bad phone connection, or two windows saving at each other) ---------- */
+
+/** Requests to the database (tables and functions) get a time limit; uploads, downloads and AI calls are left alone. */
+export const needsTimeout = (url) => /\/rest\/v1\//.test(String(url || ''));
+export const REST_TIMEOUT_MS = 25000;
+
+/**
+ * Counts how often the studio found "the draft moved on" lately. After `limit` times within `windowMs` it says stop:
+ * automatic combining ends, so two windows can no longer keep saving at each other. A change that sticks (a save that works) resets it.
+ * @param {number} [limit] @param {number} [windowMs]
+ */
+export function makeLoopGuard(limit = 3, windowMs = 120000) {
+  /** @type {number[]} */ let hits = [];
+  return {
+    /** Records one more clash; true when there have been too many lately. */
+    hit(now = Date.now()) { hits = hits.filter((t) => now - t < windowMs); hits.push(now); return hits.length > limit; },
+    clear() { hits = []; },
+    get count() { return hits.length; }
+  };
+}
+
+export const LOOP_MSG = 'The draft keeps changing from another window or device. Close every other studio window (also on your phone and other computers), then press Start fresh from the latest.';

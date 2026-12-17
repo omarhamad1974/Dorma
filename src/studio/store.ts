@@ -2,7 +2,7 @@
    live  = what visitors see (site_config row 'live')
    draft = what the studio is editing (row 'draft', autosaved), published to live on demand
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
-import { syncAction, isDraftChanged, CONFLICT_MSG, deviceKind, makeStamp, fromText, fromElsewhere, publishPlan } from './draftsync';
+import { syncAction, isDraftChanged, CONFLICT_MSG, deviceKind, makeStamp, fromText, fromElsewhere, publishPlan, needsTimeout, REST_TIMEOUT_MS, makeLoopGuard, LOOP_MSG } from './draftsync';
 import { merge3, patchInPlace, same } from './draftmerge';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { MEDIA_BUCKET, SUPABASE_ANON_KEY, SUPABASE_URL, online, siteParam } from '../config';
@@ -51,6 +51,8 @@ export const Store = {
   draftRev: null as number | null,
   /** Set while the draft was changed from another device and this studio has not chosen yet: saving and Publish wait. */
   conflict: null as null | { rev: number; at: string },
+  /** The draft keeps moving on from another window: automatic combining is off until Start fresh (draftsync.js makeLoopGuard). */
+  loop: false,
   /** Called when that happens (the studio asks what to do). */
   onConflict: null as null | (() => void),
   /** Called after a newer draft from another device was loaded quietly (the studio draws itself again). */
@@ -99,10 +101,20 @@ const LS = {
   },
 };
 
+/** Table and function calls give up after 25 seconds, so a bad connection shows an error and retries instead of "Saving…" for ever. */
+const timedFetch: typeof fetch = (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
+  if (!needsTimeout(url) || typeof AbortController === 'undefined') return fetch(input, init);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), REST_TIMEOUT_MS);
+  const outer = init && init.signal;
+  if (outer) { if (outer.aborted) ctl.abort(); else outer.addEventListener('abort', () => ctl.abort(), { once: true }); }
+  return fetch(input, { ...init, signal: ctl.signal }).finally(() => clearTimeout(t));
+};
 let client: SupabaseClient | null = null;
 function db(): SupabaseClient {
   if (!client) client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    global: { fetch: timedFetch },
   });
   return client;
 }
@@ -212,8 +224,12 @@ export function scheduleSave(): void {
   setStatus('pending'); clearTimeout(Store.timer); Store.timer = setTimeout(saveDraft, 900);
 }
 
+/** The request timed out or was cut off (a weak connection), as opposed to the database refusing it. */
+const isSlow = (e: unknown): boolean => !!e && ((e as { name?: string }).name === 'AbortError' || /abort|timeout|timed out|failed to fetch|networkerror|load failed/i.test(String((e as { message?: string }).message || '')));
+
 function saveError(e: { code?: string; message?: string } | null): string {
   if (!e) return "Couldn't save. Check your connection and try again.";
+  if (isSlow(e)) return 'The connection is too slow or cut off. Your changes are kept here; trying again in a moment.';
   const r = refusalText(e.message); if (r) return r;
   if (e.code === '42501' || /row-level security|permission/i.test(e.message || '')) return 'Your account can view the studio but not save changes.';
   if (e.code === 'PGRST301' || /jwt/i.test(e.message || '')) return 'Your sign-in expired. Sign in again to keep saving.';
@@ -223,6 +239,7 @@ function saveError(e: { code?: string; message?: string } | null): string {
 /** The device stamp goes with every save once the database has the column (migration 0025). */
 const withDevice = <T extends Record<string, unknown>>(row: T): T => (Store.hasDevice ? { ...row, device: myStamp() } : row);
 let mergeTries = 0;
+const loopGuard = makeLoopGuard();
 
 export async function saveDraft(): Promise<void> {
   clearTimeout(Store.timer);
@@ -255,7 +272,7 @@ export async function saveDraft(): Promise<void> {
         if (!data || !data.length) throw { code: 'DRAFT_CONFLICT', message: 'draft_changed' };
         Store.draftRev = Number(data[0].rev);
       }
-      Store.savedDraft = cfg; mergeTries = 0;
+      Store.savedDraft = cfg; mergeTries = 0; loopGuard.clear(); Store.loop = false;
       if (Store.hasDevice) Store.draftDevice = myStamp();
     } else if (Store.siteId) { const all = localSites(); if (all[Store.siteId]) { all[Store.siteId].draft = clone(Store.draft); LS.set(SITES_KEY, all); } }
     else LS.set('dorma.draft', Store.draft);
@@ -263,11 +280,13 @@ export async function saveDraft(): Promise<void> {
   } catch (e) {
     if (isDraftChanged(e)) {
       Store.saving = false; Store.queued = false;
+      if (loopGuard.hit()) { Store.loop = true; await markConflict(); return; } // clashing again and again: stop combining, ask
       if (mergeTries < 3 && await mergeTheirs()) { mergeTries++; void saveDraft(); return; } // both sets of edits kept: save the combined draft
       await markConflict(); return;
     }
     const msg = saveError(e as { code?: string; message?: string });
     setStatus('error', msg);
+    if (isSlow(e)) { clearTimeout(Store.timer); Store.timer = setTimeout(() => { void saveDraft(); }, 15000); } // nothing is lost: try again in a moment
     if (/not allowed/.test((e as Error)?.message || '')) refused = msg;
   }
   Store.saving = false;
@@ -380,7 +399,7 @@ async function mergeTheirs(): Promise<boolean> {
 async function markConflict(): Promise<void> {
   const h = await serverHead();
   Store.conflict = { rev: h ? h.rev : -1, at: h ? h.updated_at : '' };
-  setStatus('conflict', CONFLICT_MSG + '. Tap to choose.');
+  setStatus('conflict', (Store.loop ? LOOP_MSG : CONFLICT_MSG + '. Tap to choose.'));
   if (Store.onConflict) Store.onConflict();
 }
 /** Compares this studio's revision with the database's. Loads a newer draft quietly when nothing is unsaved here, asks when something is. */
@@ -399,6 +418,7 @@ export async function checkDraftFresh(): Promise<'same' | 'loaded' | 'conflict' 
     return 'skip';
   }
   if (act === 'conflict') {
+    if (loopGuard.hit()) { Store.loop = true; await markConflict(); return 'conflict'; }
     if (await mergeTheirs()) { scheduleSave(); return 'loaded'; }
     await markConflict(); return 'conflict';
   }
@@ -410,8 +430,13 @@ export async function useTheirDraft(): Promise<boolean> {
   if (Store.draft && Store.status !== 'saved') LS.set(Store.siteId ? 'dorma.draftMine.' + Store.siteId : 'dorma.draftMine', Store.draft);
   Store.draft = normalize(row.config); Store.savedDraft = clone(row.config); Store.draftRev = row.rev; Store.draftAt = Date.parse(row.updated_at) || 0;
   Store.draftDevice = row.device; Store.clashes = [];
-  Store.conflict = null; Store.queued = false; clearTimeout(Store.timer); setStatus('saved');
+  Store.conflict = null; Store.queued = false; Store.loop = false; loopGuard.clear(); clearTimeout(Store.timer); setStatus('saved');
   return true;
+}
+/** Start fresh from the latest saved draft: forgets anything waiting or stuck in this window (a copy of unsaved changes stays in this browser), takes the draft from the database, then the studio reloads. */
+export async function startFresh(): Promise<boolean> {
+  Store.saving = false; Store.queued = false; Store.conflict = null; mergeTries = 0; clearTimeout(Store.timer);
+  return useTheirDraft();
 }
 /** Keep this studio's copy and replace the one in the database. The other copy is saved as a version first, so it can still be restored. */
 export async function keepMyDraft(): Promise<boolean> {

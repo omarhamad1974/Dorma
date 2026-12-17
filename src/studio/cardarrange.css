@@ -1,0 +1,16 @@
+/* card arrangements: computers and tablets only (one column on phones stays a plain list). Uses translate and rotate so the entrance animation (transform) never undoes them. */
+@media (min-width:681px){
+  .bk-cards.ar-stagger{padding-bottom:clamp(24px,4vw,56px)}
+  .bk-cards.ar-stagger .bk-card:nth-child(even){translate:0 clamp(24px,4vw,56px)}
+  .bk-cards.ar-collage{grid-auto-flow:dense}
+  .bk-cards.ar-collage .bk-card:nth-child(5n+1){grid-column:span 2;grid-row:span 2}
+  .bk-cards.ar-collage .bk-card:nth-child(5n+4){grid-column:span 2}
+  .bk-cards.ar-collage .bk-card:nth-child(5n+1) .ph{aspect-ratio:auto;flex:1;min-height:220px}
+  .bk-cards.ar-tilted .bk-card:nth-child(3n+1){rotate:-1.6deg}
+  .bk-cards.ar-tilted .bk-card:nth-child(3n+2){rotate:1.2deg;translate:0 14px}
+  .bk-cards.ar-tilted .bk-card:nth-child(3n){rotate:-.7deg}
+  .bk-cards.ar-overlap{gap:clamp(16px,2vw,28px) 0}
+  .bk-cards.ar-overlap .bk-card{margin-inline-end:calc(-1 * clamp(10px,1.8vw,26px));background:var(--panel);padding:clamp(14px,1.6vw,20px);border-radius:calc(var(--radius) + 6px);box-shadow:0 18px 40px -20px rgba(0,0,0,.65)}
+  .bk-cards.ar-overlap .bk-card:nth-child(even){translate:0 clamp(14px,2.4vw,34px)}
+  .bk-cards.ar-overlap .bk-card:hover{z-index:2}
+}

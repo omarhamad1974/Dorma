@@ -29,8 +29,11 @@ export const any = (list, rng) => list[Math.floor(rng() * list.length) % list.le
 const ids = (list) => list.map((o) => o[0]).filter((v) => v !== '' && v !== 'none');
 
 /** The choice in the window. */
-export const LEVELS = [['tidy', 'Tidy: calm and simple'], ['bold', 'Bold: livelier mixes'], ['wow', 'Wow: uses everything the studio can do']];
-export const levelOf = (v) => (v === 'tidy' || v === 'wow' ? v : 'bold');
+export const LEVELS = [['tidy', 'Tidy: calm and simple'], ['bold', 'Bold: livelier mixes'], ['wow', 'Wow: uses everything the studio can do'],
+  ['wild', 'Wild: no limits, new looks and colour variations (fonts stay)']];
+export const levelOf = (v) => (v === 'tidy' || v === 'wow' || v === 'wild' ? v : 'bold');
+/** Wow and Wild both use the Wow kinds and touches. */
+export const isBig = (v) => v === 'wow' || v === 'wild';
 
 /* ---------- every option a reference may lean towards (the studio's own ids) ---------- */
 export const CHOICES = {
@@ -52,6 +55,8 @@ export const CHOICES = {
   moving: ids(SHAPE_KINDS),
   line: ids(LINE_KINDS),
   cardStyle: ids(OPT.cardStyles),
+  cardLook: ids(OPT.cardLook).filter(Boolean),
+  btnLook: ids(OPT.btnLook).filter(Boolean),
   slider: ids(SLIDER_EFFECTS),
   hero3d: ids(HERO3D_EFFECTS),
   flowDesign: ['row', 'orbit', 'timeline', 'path'],
@@ -72,7 +77,7 @@ export function cleanLean(raw) {
   });
   const order = (Array.isArray(o.order) ? o.order : []).map(String).filter((x) => CHOICES.kind.includes(x)).slice(0, 8);
   if (order.length >= 3) out.order = order;
-  if (o.level === 'tidy' || o.level === 'bold' || o.level === 'wow') out.level = o.level;
+  if (o.level === 'tidy' || o.level === 'bold' || o.level === 'wow' || o.level === 'wild') out.level = o.level;
   return out;
 }
 /** Picks from pool, leaning towards the reference: about 6 in 10 picks come from what the reference prefers. */

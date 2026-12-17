@@ -4,7 +4,7 @@
    Each press shows three fresh mixes side by side in small live previews (designpicker.js, no "Now" card); "3 more
    surprises" mixes again, "Use this design" adds the one picked to the draft. No AI and nothing to pay: the mixing is
    rule based (surprise.js). Opened from ＋ New… (Surprise me) and from the top of the Pages tab.
-   "How bold" picks Tidy, Bold or Wow (surprisewow.js). "Inspired by" leans the mixing towards a site or screenshot the
+   "How bold" picks Tidy, Bold, Wow or Wild (surprisewow.js, surprisewild.js). "Inspired by" leans the mixing towards a site or screenshot the
    editor liked: read once by the free AI (ai-write "designRef", one request), kept in cfg.surpriseRefs. Sections and
    carousels can also be kept as saved blocks straight from the picker, without going on a page. */
 import { h, plain, uid } from './core';

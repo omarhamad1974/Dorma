@@ -7,6 +7,8 @@ import { gsap } from 'gsap';
 import { galleryPhotos, photoKey, faqJsonLd } from './blocks';
 import { $, $$, h, esc, ui, richText, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, captionFor, captionShown, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
 import { viewerWanted, openViewer } from './viewer';
+import { arrangeOf } from './cardarrange';
+import './cardarrange.css';
 import { filterCategories, inCategory } from './libcats';
 
 const ratioCss = (r) => (/^\d+\/\d+$/.test(String(r || "")) ? String(r) : "4/3");
@@ -107,7 +109,7 @@ function simpleLightbox(cfg, photos, order, start) {
 function cardsSection(cfg, sec) {
   const w = h("div", { class: "wrap" }), head = headOf(sec); if (head) w.append(head);
   const style = ["plain", "boxed", "overlay", "outline"].includes(sec.style) ? sec.style : "boxed";
-  const grid = h("div", { class: "bk-cards cs-" + style + " al-" + (sec.align === "center" ? "center" : "start") }); grid.style.setProperty("--cols", String(clampN(sec.cols, 1, 4, 3)));
+  const grid = h("div", { class: "bk-cards cs-" + style + " ar-" + arrangeOf(sec.arrange) + " al-" + (sec.align === "center" ? "center" : "start") }); grid.style.setProperty("--cols", String(clampN(sec.cols, 1, 4, 3)));
   const items = (sec.items || []).filter((c) => c && !c.hidden).map((c) => {
     const act = c.button && c.button.action && c.button.action.type && c.button.action.type !== "none";
     const pic = c.media ? mediaBox(cfg, c.media, { ratio: ratioNum(sec.ratio), res: 800 }) : null; if (pic) pic.style.aspectRatio = ratioCss(sec.ratio);

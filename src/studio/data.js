@@ -3,6 +3,7 @@ import { addButtonSwitches } from './hidebuttons';
 import { FEATHER_STYLES } from './feather';
 import { FLOWS, MODALS, PAGES, POSTS, SITE_MAP } from './content';
 import { LOGO_DEFAULTS } from './logos';
+import { CARD_ARRANGE } from './cardarrange';
 import { kitDefaults } from './proposals';
 import { setSectionBlanks } from './blocks';
 import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
@@ -320,6 +321,7 @@ const OPT = {
   ctaStyles: [["site","Site button (soft, glows)"],["solid","Solid accent"],["outline","Outline"],["ring","Glowing ring"],["link","Text with an arrow"]],
   headStyles: [["none","As designed"],["gradient","Gradient (text colour to accent)"],["shimmer","Shimmer (light runs through)"],["glow","Glow"],["outline","Outline letters"],["marker","Marker highlight"],["underline","Underline draws in"],["cmyk","CMYK print offset"]],
   headIn: [["","Site default (the block rises)"],["chars","Letter by letter"],["words","Word by word"],["lines","Line by line"],["blur","Blur in"],["type","Typewriter"],["fade","Fade up"]],
+  cardArrange: CARD_ARRANGE,
   cardHover: [["none","None"],["lift","Lift with a shadow"],["glow","Glow"],["tilt","3D tilt with the pointer"],["zoom","Picture zooms"],["border","Accent border"],["shine","Light sweeps across"]],
   cardLook: [["","As designed"],["flat","Flat panel (no border)"],["outline","Outline only"],["solid","Solid panel with a border"],["glass","Frosted glass"],["shadow","Soft shadow, no border"],["accent","Accent bar on top"],["line","Underline only (open rows)"],["lifted","Lifted (raised on a shadow, rises more under the pointer)"],["print","Print style (offset pop-colour shadow, crop marks, square)"]],
   btnLook: [["","As designed (soft, glows)"],["solid","Solid pop colour"],["outline","Outline only"],["glass","Frosted glass"],["lifted","Lifted on a shadow"],["print","Print style (square, offset shadow)"],["pill","Plain pill (no glow)"]],
@@ -479,7 +481,7 @@ const SECTION_TYPES = {
     ["ratio","select","Photo shape (even grid)",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],["gap","number","Gap between photos in px",{min:0,step:2}],
     ["captions","select","Captions",{options:OPT.galleryCaptions}],["lightbox","toggle","Click a photo to enlarge it (with next and previous)"],["count","toggle","Show how many photos"]] },
   cards: { label:"Cards (picture, heading, text, button)", fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
-    ["cols","select","Columns",{options:[[2,"2"],[3,"3"],[4,"4"]]}],["style","select","Card style",{options:OPT.cardStyles}],["ratio","select","Picture shape",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],
+    ["cols","select","Columns",{options:[[2,"2"],[3,"3"],[4,"4"]]}],["style","select","Card style",{options:OPT.cardStyles}],["arrange","select","Card layout",{options:OPT.cardArrange}],["ratio","select","Picture shape",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],
     ["align","select","Text align",{options:OPT.blockAlign.filter(a=>a[0]!=="end")}],["filters","toggle","Filter buttons from the cards' tags"],
     ["items","list","Cards",{ itemName:"card", title:"title", hideable:true, fields:[["media","media","Picture (optional)",{wide:true,allowNone:true}],["icon","icon","Icon (optional, when there is no picture)",{wide:true}],
       ["kicker","text","Small label above the heading"],["title","text","Heading"],["text","area","Text",{wide:true}],["tag","text","Tag (for the filter buttons)"],["button","button","Button (empty label hides it)"],["whole","toggle","The whole card opens the button's action"]],

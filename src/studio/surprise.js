@@ -23,7 +23,8 @@ import { childCategories, isServiceCat } from './libcats';
 import { picsOf, coverOf } from './servicesfill';
 import { pickLine } from './sentencebank';
 import { SLIDER_EFFECTS } from './motionlibs';
-import { WOW_MOODS, WOW_PAGE_PLANS, levelOf, setLean, choose, leanOrder, wowDress, wowSection, wowTouches, wowKindsFor, wowFlow, wowNeighbours, picsFor } from './surprisewow';
+import { WILD_ALL_MOODS, WILD_PAGE_PLANS, wildDress, wildTouches, wildNeighbours } from './surprisewild';
+import { WOW_MOODS, WOW_PAGE_PLANS, levelOf, isBig, setLean, choose, leanOrder, wowDress, wowSection, wowTouches, wowKindsFor, wowFlow, wowNeighbours, picsFor } from './surprisewow';
 export { LEVELS } from './surprisewow';
 
 const clone = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
@@ -200,14 +201,15 @@ export function makeSection(M, type, { rng = Math.random, types = null, uid = (p
   }
   if (!WOW_KINDS.has(type)) s.id = uid('s');
   const pics = type === 'gallery' || type === 'bento' || type === 'imageText' || type === 'division' || type === 'slider3d' || type === 'marquee' || ((s.items || []).some((it) => it && (it.media || it.image)));
-  if (lv === 'wow') { wowTouches(s, M, md, rng, uid, flows); wowDress(s, md, rng, { pics: pics && type !== 'photo' && type !== 'marquee', button: M.button, cut: CUT_OK.has(type) && !(type === 'cards' && s.style === 'overlay') }); }
+  if (lv === 'wild') { const cut = CUT_OK.has(type) && !(type === 'cards' && s.style === 'overlay'); wildTouches(s, M, md, rng, uid, flows); wildDress(s, md, rng, { pics: pics && type !== 'photo' && type !== 'marquee', button: M.button, cut, colors: M.colors }); }
+  else if (lv === 'wow') { wowTouches(s, M, md, rng, uid, flows); wowDress(s, md, rng, { pics: pics && type !== 'photo' && type !== 'marquee', button: M.button, cut: CUT_OK.has(type) && !(type === 'cards' && s.style === 'overlay') }); }
   else dress(s, md, rng, { pics: pics && type !== 'photo', maxLoud: lv === 'tidy' ? 1 : 2 });
   return s;
 }
 /** A mood that suits the level: calm ones for Tidy, the wider Wow families for Wow. */
 export function moodFor(level, rng) {
   const lv = levelOf(level);
-  const list = lv === 'wow' ? WOW_MOODS : lv === 'tidy' ? MOODS.filter((m) => m.id === 'calm' || m.id === 'soft' || m.id === 'print') : MOODS;
+  const list = lv === 'wild' ? WILD_ALL_MOODS : lv === 'wow' ? WOW_MOODS : lv === 'tidy' ? MOODS.filter((m) => m.id === 'calm' || m.id === 'soft' || m.id === 'print') : MOODS;
   const id = choose('mood', list.map((m) => m.id), rng);
   return list.find((m) => m.id === id) || list[0];
 }
@@ -219,8 +221,8 @@ const PATTERN_WORDS = { 'note,text,button': 'a handwritten note first, a button 
 /** A new flow from the material's items (3 to 5 of them), in a ready flow look. */
 /** @param {any} M @param {any} [o] */
 export function makeFlow(M, { rng = Math.random, uid = (p) => p + '-' + Math.random().toString(36).slice(2, 8), name = '', mood = null, level = 'bold' } = {}) {
-  if (levelOf(level) === 'wow' && M.items.length >= 3) {
-    const f = wowFlow(M, mood || moodFor('wow', rng), rng, uid, { name });
+  if (isBig(levelOf(level)) && M.items.length >= 3) {
+    const f = wowFlow(M, mood || moodFor(level, rng), rng, uid, { name });
     Object.defineProperty(f, 'pattern', { value: { tabs: 'tap an item to see its picture and words', reveal: 'each item reveals its own panel', row: 'items with pictures' }[f.display] || '', enumerable: false });
     return f;
   }
@@ -240,7 +242,7 @@ export function makeFlow(M, { rng = Math.random, uid = (p) => p + '-' + Math.ran
 export function makeCarousel(M, { rng = Math.random, uid = (p) => p + '-' + Math.random().toString(36).slice(2, 8), withFlow = null, mood = null, level = 'bold' } = {}) {
   const lv = levelOf(level), md = mood || moodFor(lv, rng), flows = [];
   /* Wow: half the time a 3D slider (coverflow, cards, cube…) when there are pictures enough */
-  if (lv === 'wow' && picsFor(M).length >= 3 && rng() < 0.5) {
+  if (isBig(lv) && picsFor(M).length >= 3 && rng() < 0.5) {
     const sl = makeSection(M, 'slider3d', { rng, uid, mood: md, level: lv, flows });
     sl.name = (P(M.title) || 'Surprise') + ' 3D slider';
     return { section: sl, flows };
@@ -252,12 +254,12 @@ export function makeCarousel(M, { rng = Math.random, uid = (p) => p + '-' + Math
     s.slides = list.map((it, i) => ({ eyebrow: clone(M.title || ''), title: clone(it.title || ''), lede: clone(it.text || ''), media: it.media || M.media[i] || M.media[0] || 'm-nebula', flowId: '' }));
     s.defaultMedia = M.media[0] || '';
   }
-  const addFlow = withFlow === null ? (lv === 'wow' ? true : rng() < 0.5) : withFlow;
-  if (addFlow && M.items.length >= 2) { const f = lv === 'wow' ? wowFlow(M, md, rng, uid, { display: 'row' }) : makeFlow(M, { rng, uid, mood: md }); flows.push(f); s.flowId = f.id; }
+  const addFlow = withFlow === null ? (isBig(lv) ? true : rng() < 0.5) : withFlow;
+  if (addFlow && M.items.length >= 2) { const f = isBig(lv) ? wowFlow(M, md, rng, uid, { display: 'row' }) : makeFlow(M, { rng, uid, mood: md }); flows.push(f); s.flowId = f.id; }
   s.headStyle = choose('head', md.head, rng); s.headIn = choose('headIn', md.headIn, rng);
   if (lv === 'tidy' && LOUD_HEAD.has(s.headStyle)) s.headStyle = 'none';
-  if (lv === 'wow') { s.hud = rng() < 0.6; if (M.button && rng() < 0.6) s.ctaBlock = { show: true, button: clone(M.button), text: '', size: 'l', style: any(['site', 'ring'], rng), align: 'start', pos: 'bottom', in: 'pop', loop: any(md.cta || ['glow'], rng), delay: 0.6 }; }
-  if (rng() < (lv === 'wow' ? 0.6 : 0.4)) { const e = choose('edge', md.edge, rng); if (e !== 'none') { s.edgeBottom = e; s.edgeSize = 60; } }
+  if (isBig(lv)) { s.hud = rng() < 0.6; if (M.button && rng() < 0.6) s.ctaBlock = { show: true, button: clone(M.button), text: '', size: 'l', style: any(['site', 'ring'], rng), align: 'start', pos: 'bottom', in: 'pop', loop: any(md.cta || ['glow'], rng), delay: 0.6 }; }
+  if (rng() < (isBig(lv) ? 0.6 : 0.4)) { const e = choose('edge', md.edge, rng); if (e !== 'none') { s.edgeBottom = e; s.edgeSize = 60; } }
   return { section: s, flows };
 }
 
@@ -276,7 +278,7 @@ export const PAGE_PLANS = [
 export function makePage(M, { rng = Math.random, types = null, uid = (p) => p + '-' + Math.random().toString(36).slice(2, 8), plan = null, level = 'bold' } = {}) {
   const lv = levelOf(level), md = moodFor(lv, rng), ok = new Set(kindsFor(M)), flows = [], sections = [];
   const lo = leanOrder();
-  const P0 = plan || (lo && rng() < 0.5 ? lo : any(lv === 'wow' ? WOW_PAGE_PLANS : PAGE_PLANS, rng));
+  const P0 = plan || (lo && rng() < 0.5 ? lo : any(lv === 'wild' ? WILD_PAGE_PLANS : lv === 'wow' ? WOW_PAGE_PLANS : PAGE_PLANS, rng));
   let side = rng() < 0.5 ? 'left' : 'right';
   P0.forEach((k) => {
     let kind = k;
@@ -285,15 +287,15 @@ export function makePage(M, { rng = Math.random, types = null, uid = (p) => p + 
     if (WITH_ITEMS.has(k) && !ok.has(k)) kind = '';
     if (WOW_KINDS.has(k) && !ok.has(k)) kind = k === 'hero3d' ? 'hero' : k === 'slider3d' && ok.has('gallery') ? 'gallery' : '';
     if (!kind) return;
-    if (kind === 'carousel') { const c = makeCarousel(M, { rng, uid, mood: md, withFlow: lv === 'wow' ? null : false, level: lv }); delete c.section.edgeBottom; flows.push(...c.flows); sections.push(c.section); return; }
+    if (kind === 'carousel') { const c = makeCarousel(M, { rng, uid, mood: md, withFlow: isBig(lv) ? null : false, level: lv }); delete c.section.edgeBottom; flows.push(...c.flows); sections.push(c.section); return; }
     if (kind === 'flow') { if (M.items.length < 2) return; const f = makeFlow(M, { rng, uid, mood: md, level: lv }); flows.push(f); sections.push({ id: uid('s'), type: 'flowStrip', num: '', eyebrow: '', title: '', flowId: f.id, anim: { in: any(md.in.filter((x) => x !== 'stagger'), rng) } }); return; }
     const s = makeSection(M, kind, { rng, types, uid, mood: md, level: lv, flows });
     if (kind === 'imageText') { s.side = side; side = side === 'left' ? 'right' : 'left'; }
     sections.push(s);
   });
-  if (lv === 'wow') wowNeighbours(sections);
+  if (lv === 'wild') wildNeighbours(sections); else if (lv === 'wow') wowNeighbours(sections);
   /* rules between neighbours: one edge per boundary, no background effect twice in a row, at most two background effects (three on Wow) */
-  let bg = 0; const bgMax = lv === 'wow' ? 3 : lv === 'tidy' ? 1 : 2;
+  let bg = 0; const bgMax = lv === 'wild' ? 5 : lv === 'wow' ? 3 : lv === 'tidy' ? 1 : 2;
   sections.forEach((s, i) => {
     const prev = sections[i - 1];
     if (prev && prev.edgeBottom && prev.edgeBottom !== 'none' && s.edgeTop && s.edgeTop !== 'none') delete s.edgeTop;
@@ -305,7 +307,7 @@ export function makePage(M, { rng = Math.random, types = null, uid = (p) => p + 
 }
 
 /* ---------- different from what the site has ---------- */
-const LAYOUT_KEYS = ['layout', 'style', 'look', 'cols', 'side', 'split', 'height', 'controls', 'effect', 'mask', 'shape', 'line'];
+const LAYOUT_KEYS = ['layout', 'style', 'look', 'cols', 'side', 'split', 'height', 'controls', 'effect', 'mask', 'shape', 'line', 'arrange', 'cardLook'];
 /** A short fingerprint of how a section looks (its kind, layout and effects). */
 export function mixSig(s) {
   if (!s) return '';
@@ -351,6 +353,9 @@ export function mixWords(s) {
   if (WORDS.moving[s.shape]) w.push(WORDS.moving[s.shape]);
   if (WORDS.line[s.line]) w.push(WORDS.line[s.line]);
   const e = WORDS.edge[s.edgeTop] || WORDS.edge[s.edgeBottom]; if (e) w.push(e);
+  if (s.cardLook && s.cardLook !== 'none') w.push(s.cardLook + ' cards');
+  if (s.arrange && s.arrange !== 'grid') w.push(s.arrange + ' card layout');
+  if (s.style && s.style.custom && s.style.accent) w.push('colour variation');
   if (s.flowUnder && s.flowUnder.flowId) w.push('a flow to explore under it');
   if (s.ctaBlock && s.ctaBlock.show) w.push('glowing button');
   return w.join(' · ');
@@ -366,7 +371,7 @@ export function surprise(cfg, ask, { rng = Math.random, types = null, uid, avoid
   setLean(ask.lean || null);
   try { return surpriseOnce(cfg, ask, { rng, types, uid, avoid }); } finally { setLean(null); }
 }
-const TAG = { tidy: ' · Tidy', bold: '', wow: ' · Wow' };
+const TAG = { tidy: ' · Tidy', bold: '', wow: ' · Wow', wild: ' · Wild' };
 function surpriseOnce(cfg, ask, { rng, types, uid, avoid }) {
   const U = uid || ((p) => p + '-' + Math.random().toString(36).slice(2, 8));
   const M = gather(cfg, ask.from || {}), kind = ask.kind || 'section', lv = levelOf(ask.level || (ask.lean && ask.lean.level));
@@ -395,7 +400,7 @@ function surpriseOnce(cfg, ask, { rng, types, uid, avoid }) {
       return { kind, level: lv, label: (D[f.design] || 'Row') + ' flow' + TAG[lv], sub: [{ s: 'small', m: 'medium', l: 'large' }[f.size], (WORDS.flowIn[f.anim.preset] || f.anim.preset), f.pattern].filter(Boolean).join(' · '), sig, flow: f, flows: [f] };
     }
     /* "any kind": kinds that show items or pictures come up more often than a lone heading; the Wow kinds only at the Wow level */
-    const pool = okKinds.filter((k) => lv === 'wow' || !WOW_KINDS.has(k));
+    const pool = okKinds.filter((k) => isBig(lv) || !WOW_KINDS.has(k));
     const rich = pool.flatMap((k) => (WITH_ITEMS.has(k) || k === 'gallery' || k === 'services' || WOW_KINDS.has(k) ? [k, k, k] : [k]));
     const type = ask.type || choose('kind', rich.length ? rich : ['cta'], rng), md = moodFor(lv, rng), flows = [];
     const s = makeSection(M, type, { rng, types, uid: U, mood: md, level: lv, flows });
