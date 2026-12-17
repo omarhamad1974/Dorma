@@ -33,6 +33,7 @@ Omar wants to keep for later.
 - Card and layout tools (Omar's zips, 15–17 Dec): card look/corners/padding (global, page, section, block), equal height + start/centre/end alignment, five wide-screen Services layouts, Desktop and tablet layout (heading column, bento, tablet columns), "Replace with another…" for a page or pop-up, source drop-downs in Create posts / One click / Video maker / Post pictures, short descriptions on cards (site, page, section, one service)
 - Picture labels (Library): label pictures, bulk "Label…", and "Only pictures labelled…" in every Auto pictures rule (falls back to the category when nothing is labelled); news/blog excerpt switch; per-service "Hide this short line"; **Page rhythm** (Calm / Bold / Editorial per page). Uploaded 17 Dec as one zip
 - Rebuild token `DORMA_GITHUB_TOKEN` set (17 Dec)
+- ChatGPT brief phase 4 (Easier studio): A01 workspaces in Quick mode + sidebar, A02 "Where each setting comes from" in Edit on page (PR below)
 - Photo looks (blend, glows, frosted frame, black and white, duotone, cut-out subject): PR open, waiting for Omar's OK
 
 ## Pending plans and open ideas

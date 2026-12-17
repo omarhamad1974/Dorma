@@ -1,0 +1,18 @@
+/* Where each setting comes from (sourcepanel.js), in Edit on page */
+.adm .src-body{display:flex;flex-direction:column;gap:6px;padding-top:6px}
+.adm .src-say{margin:0;font-size:.8rem;color:var(--muted);line-height:1.45}
+.adm .src-all{display:flex;gap:8px;align-items:center;font-size:.8rem}
+.adm .src-none{margin:4px 0;font-size:.82rem;color:var(--muted)}
+.adm .src-g{margin:8px 0 0;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.adm .src-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:5px 8px;border-radius:8px;border:1px solid var(--faint)}
+.adm .src-from:hover{color:var(--fg);border-color:var(--accent)}
+.adm .src-l{font-size:.84rem}
+.adm .src-v{display:flex;gap:6px;align-items:center;font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.adm .src-sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--faint);flex:none}
+.adm .src-from{font:inherit;font-size:.7rem;background:none;color:var(--muted);cursor:pointer;padding:3px 8px;border-radius:999px;border:1px solid var(--faint);white-space:nowrap;justify-self:end}
+.adm .src-row.from-section .src-from{border-color:var(--accent);color:var(--fg);background:var(--accent-soft)}
+.adm .src-row.from-page .src-from,.adm .src-row.from-modal .src-from{border-color:color-mix(in srgb,var(--accent) 50%,var(--faint));color:var(--fg)}
+.adm .src-row.from-designed .src-from{color:var(--muted);border-style:dashed}
+.adm .src-acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.adm .src-acts:empty{display:none}
+@media (max-width:520px){.adm .src-row{grid-template-columns:minmax(0,1fr) auto}.adm .src-v{grid-column:1/-1;grid-row:2}}

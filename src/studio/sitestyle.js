@@ -171,6 +171,13 @@ function ownSet(holder, path, how) {
   if (path.endsWith('bgAlpha')) { const bg = getPath(holder, path.replace(/bgAlpha$/, 'bg')); return set(v) && hexOk(bg); }
   return set(v);
 }
+/** An own value on a page, pop-up, section or item, or undefined when it follows the next level (its Custom switch off, or empty). */
+export function ownValue(holder, path, how, kind = 'section') {
+  if (!isObj(holder) || !gateOpen(holder, path, kind) || !ownSet(holder, path, how)) return undefined;
+  return getPath(holder, path);
+}
+/** Clears one own value (exported for settingsource.js "Use the inherited value"). */
+export function clearOwnValue(holder, path) { if (isObj(holder)) clearOwn(holder, path); }
 const rulesFor = (t) => {
   if (t.kind === 'page') return PAGE_RULES;
   if (t.kind === 'modal') return MODAL_RULES;

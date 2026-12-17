@@ -11,6 +11,7 @@
    Recent and pinned places and the phone settings are kept in this browser only. Pure logic is in navmodel.js. */
 import { changeList, searchIndex, searchFind, pushRecent, togglePin, isPinned, stillThere, goKey, CHANGE_WORD } from './navmodel';
 import { TILES, MAX_TILES, tilesFor, toggleTile, moveTile, tileCount } from './quickmodel';
+import { WORKSPACES, workspaceOf, workspaceTiles, workspacePanels } from './workspaces';
 import { tabSay } from './tabinfo';
 import './phonenav.css';
 
@@ -330,16 +331,25 @@ export function mountWayfinding(root, api) {
         h('span', { class: 'wf-tile-i', html: I[t.icon] || I.chev }), h('b', { text: t.label }), n ? h('span', { class: 'adm-badge', 'aria-label': n + ' new', text: n > 99 ? '99+' : String(n) }) : null); };
     const tapEdit = api.preview ? h('button', { type: 'button', class: 'wf-tapedit', onclick: () => { closeSheet(); api.preview(); } },
       h('span', { class: 'wf-tile-i', html: I.pick }), h('span', { class: 'wf-row-t' }, h('b', { text: 'Tap to edit' }), h('small', { text: 'Open the site and tap what you want to change' })), h('span', { class: 'wf-row-i', html: I.chev })) : null;
-    const tiles = h('div', { class: 'wf-tiles' }, tilesFor(read(TILES_KEY, null), allowed).map(tile));
+    /* Workspaces: My tiles, or the tiles and tabs of one kind of work (workspaces.js). The same choice as the sidebar's. */
+    const ws = api.workspace ? api.workspace() : '', W = workspaceOf(ws);
+    const wsRow = api.setWorkspace ? h('div', { class: 'wf-ws', role: 'group', 'aria-label': 'Workspace' },
+      [['', 'My tiles'], ...WORKSPACES.map(w => [w.id, w.label])].map(([id, label]) => h('button', { type: 'button', class: id === ws ? 'on' : '', 'aria-pressed': id === ws ? 'true' : 'false', title: id ? workspaceOf(id).say : 'Your own tiles and every area', text: label,
+        onclick: () => { api.setWorkspace(id); openStart(); } }))) : null;
+    const wsSay = W ? h('p', { class: 'wf-ws-say', text: W.say + ' The sidebar shows only these tabs too.' }) : null;
+    const tiles = h('div', { class: 'wf-tiles' }, (W ? workspaceTiles(ws, allowed) : tilesFor(read(TILES_KEY, null), allowed)).map(tile));
     const waiting = api.store.draftDiffers() ? h('button', { type: 'button', class: 'wf-waiting', onclick: () => openChanges() },
       h('i', {}), h('span', { text: changes.length ? changes.length + (changes.length === 1 ? ' change' : ' changes') + ' not live yet' : 'Changes not live yet' }), h('b', { text: 'See and publish' })) : null;
     const quick = h('div', { class: 'wf-quick' },
-      h('button', { class: 'btn', type: 'button', html: I.tune + 'Choose my tiles', onclick: () => openTiles() }),
+      W ? null : h('button', { class: 'btn', type: 'button', html: I.tune + 'Choose my tiles', onclick: () => openTiles() }),
       h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
       h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }));
-    const areas = h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>All settings</span>' }), h('div', { class: 'wf-areas' },
+    const areas = W ? h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>' + esc(W.label) + ' tabs</span>' }),
+      h('div', { class: 'wf-list' }, workspacePanels(ws, allowed).map(k => row(panelLabel(k), tabSay(k), () => { closeSheet(); setFocus(null); api.openPanel(k); }))),
+      h('button', { type: 'button', class: 'btn sm', text: 'Show every area', onclick: () => { api.setWorkspace(''); openStart(); } }))
+      : h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>All settings</span>' }), h('div', { class: 'wf-areas' },
       api.groups.map(G => h('button', { type: 'button', 'data-g': G[0], class: 'wf-area' + (G[0] === groupOf(A.panel)[0] ? ' on' : ''), onclick: () => openGroup(G) }, h('b', { text: G[1] }), h('small', { text: G[3].map(panelLabel).join(' · ') })))));
-    home.append(...[tapEdit, tiles, waiting,
+    home.append(...[wsRow, wsSay, tapEdit, tiles, waiting,
       pins.length ? sec('Pinned', I.star, pins, '') : null, recent.length ? sec('Recent', I.clock, recent.slice(0, 4), '') : null,
       areas, quick].filter(Boolean));
     openSheet('Quick mode', [h('label', { class: 'wf-search-box', html: I.search }, input), results, home], 'is-start');
