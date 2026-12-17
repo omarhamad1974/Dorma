@@ -46,3 +46,14 @@ update public.sites set draft = '{"site":{"brand":"Stale"}}' where id = 'demo' a
 select public.publish_site('demo', 1);
 select public.publish_site('demo', 2) is not null as site_published;
 select rev as site_rev_unchanged_by_publish_2 from public.sites where id = 'demo';
+
+\echo 7 (0025) publish notes the device; the old two-argument call still works
+select public.publish_draft('with device', (select rev from public.site_config where id = 'draft'), 'computer:b1:t1') is not null as published_with_device;
+select device as live_device_expected_computer from public.site_config where id = 'live';
+select public.publish_draft('old call') is not null as old_call_still_works;
+
+\echo 8 (0025) social plan revision: a second device cannot save over it
+insert into public.social_plan (id, data) values ('main', '{"a":1}') on conflict (id) do update set data = excluded.data;
+select rev as social_rev from public.social_plan where id = 'main';
+update public.social_plan set data = '{"a":2}' where id = 'main' and rev = (select rev from public.social_plan where id = 'main') returning rev as social_rev_up;
+update public.social_plan set data = '{"a":3}' where id = 'main' and rev = 0 returning rev as should_be_no_rows;

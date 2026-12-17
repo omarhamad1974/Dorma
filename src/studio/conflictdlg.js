@@ -8,6 +8,7 @@
 import { h, plain } from './core';
 import { Store, useTheirDraft, keepMyDraft } from './store';
 import { whenText } from './draftsync';
+import { clashText } from './draftmerge';
 import { askConfirm } from './confirmdlg';
 
 /** @param {{ done: (message: string) => void }} o done runs after a choice was made, with a line to show */
@@ -24,7 +25,8 @@ export function askDraftConflict({ done }) {
     } });
   close = askConfirm({
     title: 'Changed on another device',
-    msg: 'The draft was changed from another device' + (when ? ' at ' + when : '') + ' after this window opened it. Saving and Publish are on hold so nothing is overwritten by mistake.',
+    msg: 'The draft was changed from another device' + (when ? ' at ' + when : '') + ' after this window opened it. Saving and Publish are on hold so nothing is overwritten by mistake.'
+      + (Store.clashes && Store.clashes.length ? '\nYou both changed the same thing: ' + Store.clashes.slice(0, 3).map(clashText).join('; ') + (Store.clashes.length > 3 ? ' and ' + (Store.clashes.length - 3) + ' more' : '') + '. Changes to different things are combined by themselves.' : ''),
     yesLabel: 'Load their version', noLabel: 'Not now',
     extra: h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px' }, mine, file),
     yes: async () => { if (await useTheirDraft()) done('Loaded the newer draft. Your unsaved changes are kept as a copy in this browser.'); else return false; },

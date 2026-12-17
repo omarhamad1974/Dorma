@@ -26,3 +26,63 @@ export function whenText(iso, now = new Date()) {
 }
 
 export const CONFLICT_MSG = 'This draft was changed on another device';
+
+/* ---------- which device saved or published (migration 0025: site_config.device, sites.device) ----------
+   A stamp is "<kind>:<browser id>:<window id>": kind is phone, tablet or computer; the browser id stays in this
+   browser (localStorage), the window id in this tab (sessionStorage). */
+
+/** phone | tablet | computer, from the browser's own description of itself. */
+export function deviceKind(ua = '') {
+  const s = String(ua);
+  if (/iPad|Tablet|PlayBook|Silk|Android(?!.*Mobile)/i.test(s)) return 'tablet';
+  if (/Mobi|iPhone|iPod|Android.*Mobile|Windows Phone/i.test(s)) return 'phone';
+  return 'computer';
+}
+export const makeStamp = (kind, browser, tab) => [kind || 'computer', browser || '', tab || ''].join(':');
+export function readStamp(s) {
+  const [kind, browser, tab] = String(s || '').split(':');
+  return { kind: kind || '', browser: browser || '', tab: tab || '' };
+}
+/** Where a change came from, seen from this window: "in this window", "in another window of this browser", "on your phone"… '' when unknown. */
+export function whereText(stamp, mine) {
+  const a = readStamp(stamp), b = readStamp(mine);
+  if (!a.kind) return '';
+  if (a.browser && a.browser === b.browser) return a.tab && a.tab === b.tab ? 'in this window' : 'in another window of this browser';
+  return { phone: 'on your phone', tablet: 'on a tablet', computer: 'on a computer' }[a.kind] || 'on another device';
+}
+/** "on your phone at 08:40" (or "at 08:40" when the device is unknown). */
+export function fromText(stamp, mine, iso, now = new Date()) {
+  const w = whereText(stamp, mine), t = iso ? whenText(iso, now) : '';
+  return [w, t ? 'at ' + t : ''].filter(Boolean).join(' ');
+}
+/** Came from another window or device (unknown counts as another, to be safe). */
+export const fromElsewhere = (stamp, mine) => whereText(stamp, mine) !== 'in this window';
+
+/**
+ * What Publish should do, checked the moment it is pressed:
+ * - 'nothing': the draft is already live (maybe published from another device): say so, publish nothing;
+ * - 'ask':     the draft holds changes saved from another window or device (tookOthers: this window loaded or
+ *              combined them since the last Publish), or the live site changed since this window loaded it: show what goes live and where it came from first;
+ * - 'go':      only this window's own changes: publish straight away.
+ */
+export function publishPlan({ draftIsLive, draftStamp, liveChangedElsewhere, tookOthers, mine }) {
+  if (draftIsLive) return 'nothing';
+  if (liveChangedElsewhere || tookOthers || fromElsewhere(draftStamp, mine)) return 'ask';
+  return 'go';
+}
+
+/** The studio files on the server are newer than the ones this window runs (version.json from the build). */
+export const studioOutdated = (running, onServer) => !!running && !!onServer && running !== 'dev' && onServer !== running;
+
+/** The same address with a new ?fresh=… so no browser or server cache can answer with an older copy. */
+export function freshUrl(href, now = Date.now()) {
+  const u = new URL(href);
+  u.searchParams.set('fresh', String(now));
+  return u.href;
+}
+/** Pure: the copy (its live updated_at) against the live site's time in ms. */
+export function lagOf(copyIso, liveAt, now = new Date()) {
+  const c = Date.parse(copyIso || '');
+  if (!c || !liveAt || liveAt - c < 2000) return null;
+  return { copy: whenText(new Date(c).toISOString(), now), live: whenText(new Date(liveAt).toISOString(), now) };
+}
