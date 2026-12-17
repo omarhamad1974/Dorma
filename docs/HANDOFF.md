@@ -31,7 +31,7 @@ Omar wants to keep for later.
 - #163 Built-in logos served from Supabase
 - Omar's own uploads on 17 Dec (direct to `main`): conflict loop guard + "Start fresh from the latest", 25 s time limit on Supabase calls, Surprise me "Wild" level, card arrangements (staggered/collage/tilted/overlap)
 - Rebuild token `DORMA_GITHUB_TOKEN` set (17 Dec)
-- Photo looks (blend, glows, frosted frame, black and white, duotone, cut-out subject): PR open, waiting for Omar's OK
+- #167 Photo looks (blend, glows, frosted frame, black and white, duotone, cut-out subject)
 
 ## Pending plans and open ideas
 
@@ -57,7 +57,45 @@ Omar decides item by item; build nothing until the item says **Do**.
 
 | Item | Decision | Note |
 | --- | --- | --- |
-| Live-site fixes ("New page" in menu, "Sings" typo, دورما in English text, empty header quote label) | Asking | |
+| Live-site fixes ("New page" in menu, "Sings" typo, دورما in English text, empty header quote label) | **Omar fixes himself** | Data only; no code needed |
+| A06 Launch checklist in Health check (easy) | Skipped (undecided) | |
+| C05 Saved picture sets in the Library (easy) | **Don't do** | |
+| C06 Picture source and licence notes (easy) | **Don't do** | |
+| C08 Old content reminder (easy) | **Don't do** | |
+| D01 EN + AR font pairings (easy; was design idea 2) | **Don't do** | |
+| T02 Page speed reports (easy) | **Don't do** | |
+| T07 Financial proposal PDFs to a private bucket (medium) | Later | Today they sit in the public `media` bucket |
+| T03 Keep the last good static pages when pre-render fails (medium) | **Do** | Build after the list is done |
+| T04 Clear Publish steps (saved → published → building → live) (medium) | **Do** | Build after the list is done |
+| T01 Automatic browser tests (medium) | Later | |
+| T05 Backups that include pictures and videos (ZIP download) (medium) | Later | |
+| T06 Phone/tablet picture sizes made on upload (medium) | Later | Supabase image resizing is paid; do it on upload |
+| T10 Recover interrupted work (medium) | Later | |
+| A01 Workspaces in Quick mode (Design, Content, Creative, Marketing, Sales, Site) (medium) | **Do** | Build after the list is done |
+| A02 Where each setting comes from + Reset to inherited, in Edit on page (medium) | **Do** | Build after the list is done |
+| A05 Draft vs live side by side + restore one section (medium) | Later | |
+| V01 "What are you planning?" needs → services, from the services tree (medium) | **Do** | Build after the list is done |
+| V02 Guided project brief form, EN/AR, per-service questions, to Inbox (medium) | **Do, no file uploads** | Build after the list is done |
+| V03 Public site search box (medium) | Later | |
+| V04 Materials and finishes explorer section (medium) | **Do** | Content (photos, texts) from Omar; never invent claims |
+| V06 Visitors save services/ideas and send as one enquiry (medium) | Later | |
+| C02/D04 Design suggestions that fit the content (medium) | Skipped (undecided) | |
+| C03 Separate phone and desktop crop per picture (medium) | Skipped (undecided) | |
+| C04 Related items across services, news, products (suggested from categories + by hand) (medium) | **Do** | Build after the list is done |
+| C07 Video maker queue/progress/less memory on phones (medium) | Later | |
+| C09 Campaign results: tagged links, visits and enquiries per tag, own free counter (medium) | **Do** | Real numbers only; needs a migration |
+| D02 Section backgrounds library: textures, patterns, gradients, halftone (medium; design idea 4) | **Do** | Build after the list is done |
+| D03 Page themes, one page only, Undo + Back to site style (medium; design idea 7) | **Do** | Build on Page rhythm and Moods, don't duplicate |
+| D05 Motion levels (Static/Subtle/Standard/Cinematic) + reduced motion, content never waits for animation (medium) | **Do** | Build after the list is done |
+| A03 Free layout editor per screen size, CSS grid, snap, save as block (hard; design idea 8) | **Do** | Big: build in stages |
+| A04 Selective publishing (hard) | Later | |
+| V05 Portfolio projects as one record (hard) | Later | |
+| S01 One sales pipeline (Inbox, leads, wish lists, price requests, quotes) (hard) | **Do** | After V02; new table + migration |
+| S02 Client approvals of quotes and artwork (hard) | Later | Needs S01 and T07 first |
+| S03 Production tracking (hard) | Later | After S01 |
+| C01 Campaign builder: one brief → page, article, captions, carousel, video, review before keeping (hard) | **Do** | Reuse existing tools; pairs with C09 tags |
+| T08 Each client on their own Supabase (Final build) (hard) | Later | Free plan = 2 projects per account |
+| T09 Versioned site kits (hard) | Later | |
 
 ## Standing rules from Omar
 
