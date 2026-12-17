@@ -15,7 +15,7 @@ export const TAB_SAY = {
   categories: 'The one list of categories that sorts pictures, posts and products.',
   services: 'Each service with its icon and colour, shown everywhere it appears.',
   import: 'Bring in pages or slides written in a text file.',
-  langcheck: 'Text that has English but no Arabic, or the other way round.',
+  langcheck: 'Every text missing its English, its Arabic or both, with a way to write it or go to it.',
   ai: 'Turn on Write with AI and set how it writes.',
   glossary: 'Names and terms the AI must always use, and words to avoid.',
   replace: 'Change a word or sentence in every text on the site at once.',
@@ -75,7 +75,7 @@ export const TAB_SAY = {
 /** Names tabs and areas had before (December 2026 rename), so searching an old name still finds the tab. */
 export const OLD_NAMES = {
   connections: 'connections', carousels: 'carousels', blog: 'blog', shop: 'shop', import: 'import',
-  langcheck: 'language check', ai: 'ai writing', glossary: 'ai glossary', aiArchive: 'ai archive', rfqSet: 'request settings',
+  langcheck: 'language check missing translations empty texts', ai: 'ai writing', glossary: 'ai glossary', aiArchive: 'ai archive', rfqSet: 'request settings',
   inbox: 'inbox', inboxSet: 'form settings', site: 'site and titles', outline: 'site outline page titles menu names', logo: 'loader loading screen',
   blockLib: 'blocks', modals: 'modals', media: 'library', missing: 'missing images', stock: 'find photos', socialCal: 'calendar',
   socialSaved: 'saved', seo: 'search and sharing', backups: 'backup copy settings discard draft reset', sites: 'sites and kits',

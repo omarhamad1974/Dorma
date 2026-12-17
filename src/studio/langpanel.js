@@ -1,19 +1,29 @@
-/* ================= STUDIO › CONTENT › LANGUAGE CHECK =================
-   Every text a visitor can see that has its English but no Arabic yet (or the other way round), grouped by page,
-   modal, flow and post (langcheck.js finds them). Each row shows the words that are there and a box to write the
-   missing language right here (with the large editor for long text). "Go there" opens the part's own editor;
-   "Show in preview" opens the live preview on that page or modal with every part still missing a language outlined. */
+/* ================= STUDIO › WRITING HELP › MISSING TEXTS =================
+   One list of every text visitors see that is missing something:
+   - No Arabic yet: the English is there, the Arabic isn't;
+   - No English yet: the Arabic is there, the English isn't;
+   - Empty: neither language (only boxes a page normally fills; eyebrows, small labels and second buttons with
+     "Include optional boxes"; facts only Dorma knows are never listed).
+   Grouped by page, pop-up, flow and post, with a "Show" picker for one place. Each row: the words that are there and
+   a box for each missing language (written right here, with the large editor for long text), "Write with AI" for
+   that one box (missingai.js; Undo and Again on the row), "On the page" (the live preview with the parts outlined)
+   and "Go there" (opens the exact box in its editor and flashes it, reveal.js).
+   langcheck.js finds the rows. The site-wide steps sit above the list (sitearabicpanel.js). */
 import { h } from './core';
 import { Store } from './store';
 import { card, touch, toast, goToSlot, Admin, openPanel, expandable, updateTop } from './admin';
 import { SECTION_TYPES } from './data';
-import { languageGaps, groupGaps, gapCounts, fillGap, previewMarks } from './langcheck';
+import { languageGaps, groupGaps, gapCounts, gapPlaces, fillGap, previewMarks } from './langcheck';
 import { RICH_KEYS } from './richtext';
 import { siteArabicCard, siteArabicBusy } from './sitearabicpanel';
+import { writeOneBox } from './missingai';
+import { aiEnabled } from './ai';
 import './langcheck.css';
 
-const LC = { need: '', hidden: false, marks: '' };
-const NEED_TEXT = { ar: 'No Arabic yet', en: 'No English yet' };
+const LC = { need: '', hidden: false, empty: true, optional: false, place: '', limit: 60, marks: '' };
+const NEED_TEXT = { ar: 'No Arabic yet', en: 'No English yet', both: 'Empty' };
+const PAGE = 60;
+const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/></svg>';
 
 /** Opens the live preview on a page or modal and outlines its parts that miss a language. */
 function showInPreview(rows, g, sec, row = null) {
@@ -25,17 +35,25 @@ function showInPreview(rows, g, sec, row = null) {
   if (Admin.lpMarks) Admin.lpMarks(list, row ? list.find((m) => m.sec === row.sec && row.text.replace(/\s+/g, ' ').trim().startsWith(m.text)) || { sec: row.sec } : null);
 }
 
+/** "Go there": the editor of the place, opened at the exact box. */
+export function goToBox(r, lang = '') {
+  goToSlot(r.go, { obj: r.obj, key: r.key, owners: r.owners, parent: r.parent, pkey: r.pkey, lang: lang || (r.need === 'both' ? 'en' : r.need) });
+}
+
 export function panelLangCheck(body) {
   const D = Store.draft;
-  body.append(h('p', { class: 'adm-intro', text: 'Every text visitors can see that has its English but not its Arabic yet, or its Arabic but not its English: page titles, sections and their items, slides, buttons, modals, flows, published blog posts and the site\'s own words. Hidden sections and parts, pages and modals that nothing opens, and drafts are left out unless you include them. Write the missing words right in the row, press Go there to edit the part in its place, or Show in preview to see each part outlined on the page.' }));
+  body.append(h('p', { class: 'adm-intro', text: 'Every text visitors can see that is missing its English, its Arabic or both. Write the missing words right in the row, press Write with AI for one box, or Go there to open that exact box in its editor. Hidden parts, pages nothing opens and drafts are left out unless you include them.' }));
   const chips = h('div', { class: 'lib-kinds', role: 'group', 'aria-label': 'Show' }), sum = h('p', { class: 'mono' }), list = h('div', { class: 'lc-list' });
-  const hid = h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: LC.hidden, onchange: (e) => { LC.hidden = e.target.checked; draw(); } }), 'Include hidden parts and drafts');
+  const tog = (key, label, title) => h('label', { class: 'toggle', title }, h('input', { type: 'checkbox', checked: LC[key], onchange: (e) => { LC[key] = e.target.checked; LC.limit = PAGE; draw(); } }), label);
+  const place = h('select', { class: 'lc-place', 'aria-label': 'Which place to show' });
+  place.addEventListener('change', () => { LC.place = place.value; LC.limit = PAGE; draw(); });
   const whole = h('div', { class: 'lc-whole' });
   let rowsNow = [];
+  const gaps = () => languageGaps(D, SECTION_TYPES, { hidden: LC.hidden, empty: LC.empty, optional: LC.optional });
   /* Arabic for the whole site: the list below waits while it runs, and is drawn again when it ends */
   const onWhole = (busy) => { list.inert = !!busy; list.classList.toggle('pw-wait', !!busy); if (!busy && list.isConnected) draw(); };
   function draw() {
-    const res = languageGaps(D, SECTION_TYPES, { hidden: LC.hidden });
+    const res = gaps();
     list.textContent = ''; chips.textContent = ''; sum.textContent = ''; whole.textContent = '';
     if (!res.off) whole.append(siteArabicCard({ hidden: () => LC.hidden, onChange: onWhole }));
     list.inert = siteArabicBusy(); list.classList.toggle('pw-wait', siteArabicBusy());
@@ -46,54 +64,108 @@ export function panelLangCheck(body) {
     }
     rowsNow = res.rows;
     const c = gapCounts(rowsNow);
-    [['', 'Everything', c.all], ['ar', 'No Arabic yet', c.ar], ['en', 'No English yet', c.en]].forEach(([v, l, n]) => {
+    [['', 'Everything', c.all], ['ar', 'No Arabic yet', c.ar], ['en', 'No English yet', c.en], ['both', 'Empty', c.both]].forEach(([v, l, n]) => {
       if (v && !n && LC.need !== v) return;
-      chips.append(h('button', { type: 'button', class: 'chip' + (LC.need === v ? ' on' : ''), text: l + ' (' + n + ')', onclick: () => { LC.need = v; draw(); } }));
+      chips.append(h('button', { type: 'button', class: 'chip' + (LC.need === v ? ' on' : ''), 'aria-pressed': LC.need === v ? 'true' : 'false', text: l + ' (' + n + ')', onclick: () => { LC.need = v; LC.limit = PAGE; draw(); } }));
     });
-    const rows = rowsNow.filter((r) => !LC.need || r.need === LC.need);
+    let rows = rowsNow.filter((r) => !LC.need || r.need === LC.need);
+    const places = gapPlaces(rows);
+    if (LC.place && !places.some((p) => p.name === LC.place)) LC.place = '';
+    place.replaceChildren(h('option', { value: '', text: 'All places (' + places.length + ')' }), ...places.map((p) => h('option', { value: p.name, text: p.name + ' · ' + p.n, selected: p.name === LC.place })));
+    if (LC.place) rows = rows.filter((r) => (r.where[0] || 'Site') === LC.place);
     sum.textContent = rows.length ? rows.length + ' to complete' : '';
-    if (!rows.length) { list.append(h('div', { class: 'miss-done' }, h('b', { text: 'Nothing missing.' }), h('span', { text: LC.hidden ? ' Every text has both languages.' : ' Every text visitors can see has both languages. Tick the box above to check hidden parts and drafts too.' }))); if (Admin.lpMarks) Admin.lpMarks(null); return; }
-    groupGaps(rows).forEach((g) => {
+    if (!rows.length) { list.append(h('div', { class: 'miss-done' }, h('b', { text: 'Nothing missing.' }), h('span', { text: LC.hidden ? ' Every text has both languages.' : ' Every text visitors can see has both languages. Tick "Include hidden parts and drafts" to check the rest.' }))); if (Admin.lpMarks) Admin.lpMarks(null); return; }
+    const shown = rows.slice(0, LC.limit);
+    groupGaps(shown).forEach((g) => {
       const canPreview = !!(g.page || g.modal);
-      const head = h('span', { class: 'grow' }, g.name + ' · ' + g.rows.length);
+      const all = rows.filter((r) => (r.where[0] || 'Site') === g.name).length;
+      const head = h('span', { class: 'grow' }, g.name + ' · ' + all);
       list.append(card(head,
         h('span', { class: 'lc-acts' },
           canPreview ? h('button', { class: 'btn sm', type: 'button', text: 'Show in preview', title: 'Opens the live preview here, with every part still missing a language outlined', onclick: () => showInPreview(rowsNow, g, '') }) : null,
-          h('button', { class: 'btn sm', type: 'button', text: 'Go there', onclick: () => goToSlot(g.go) })),
+          h('button', { class: 'btn sm', type: 'button', text: 'Open', title: 'Opens this place in its editor', onclick: () => goToSlot(g.go) })),
         ...g.rows.map((r) => rowEl(r, g, canPreview))));
     });
+    if (rows.length > shown.length) list.append(h('button', { class: 'btn lc-more', type: 'button', text: 'Show ' + Math.min(PAGE, rows.length - shown.length) + ' more (' + (rows.length - shown.length) + ' left)', onclick: () => { LC.limit += PAGE; draw(); } }));
     /* keep the outlines in the preview up to date with what is still missing */
     if (LC.marks && Admin.lpMarks) {
       const [kind, id] = LC.marks.split(':');
       Admin.lpMarks(previewMarks(rowsNow, kind === 'modal' ? { modal: id } : { page: id }));
     }
   }
+  const later = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { updateTop(); if (LC.marks && Admin.lpMarks) { const [kind, id] = LC.marks.split(':'); Admin.lpMarks(previewMarks(gaps().rows, kind === 'modal' ? { modal: id } : { page: id })); } }, 600); }; })();
+
   function rowEl(r, g, canPreview) {
+    const both = r.need === 'both';
     const badge = h('span', { class: 'miss-badge st-' + (r.need === 'ar' ? 'empty' : 'missing'), text: NEED_TEXT[r.need] });
     const long = r.kind === 'area' || r.kind === 'prose' || r.kind === 'strings' || r.text.length > 90;
-    const box = long ? h('textarea', { rows: Math.min(8, Math.max(2, Math.ceil(r.text.length / 70))), spellcheck: 'true' }) : h('input', { type: 'text' });
-    box.dir = r.need === 'ar' ? 'rtl' : 'ltr'; box.lang = r.need; box.placeholder = r.need === 'ar' ? 'اكتب النص العربي هنا' : 'Write the English here';
-    box.setAttribute('aria-label', (r.need === 'ar' ? 'Arabic for ' : 'English for ') + r.field);
-    const row = h('div', { class: 'lc-row' + (r.hidden ? ' is-hidden' : '') });
-    let timer = 0;
-    box.addEventListener('input', () => {
-      fillGap(r, box.value); touch(); clearTimeout(timer);
-      const ok = !!box.value.trim(); row.classList.toggle('is-done', ok);
-      badge.className = 'miss-badge ' + (ok ? 'st-ok' : 'st-' + (r.need === 'ar' ? 'empty' : 'missing')); badge.textContent = ok ? 'Done' : NEED_TEXT[r.need];
-      timer = setTimeout(() => { updateTop(); if (LC.marks && Admin.lpMarks) { const [kind, id] = LC.marks.split(':'); Admin.lpMarks(previewMarks(languageGaps(D, SECTION_TYPES, { hidden: LC.hidden }).rows, kind === 'modal' ? { modal: id } : { page: id })); } }, 600);
-    });
-    const label = g.name + ' › ' + (r.where.slice(1).join(' › ') || r.field) + ' › ' + r.field + (r.need === 'ar' ? ' (Arabic)' : ' (English)');
-    const editor = long ? expandable(box, label, { rich: r.kind === 'prose' || (r.kind === 'area' && RICH_KEYS.has(r.key)) }) : box;
-    const have = h('div', { class: 'lc-have', dir: r.need === 'ar' ? 'ltr' : 'rtl', lang: r.need === 'ar' ? 'en' : 'ar', text: r.text });
+    const row = h('div', { class: 'lc-row' + (r.hidden ? ' is-hidden' : '') + (both ? ' is-empty' : '') });
+    const label = g.name + ' › ' + (r.where.slice(1).join(' › ') || r.field) + ' › ' + r.field;
+    const boxes = {};
+    const status = () => {
+      const has = (l) => !!(boxes[l] && boxes[l].value.trim());
+      const ok = both ? has('en') && has('ar') : has(r.need);
+      const some = both && (has('en') || has('ar'));
+      row.classList.toggle('is-done', ok);
+      badge.className = 'miss-badge ' + (ok ? 'st-ok' : 'st-' + (r.need === 'ar' ? 'empty' : 'missing'));
+      badge.textContent = ok ? 'Done' : some ? (has('en') ? 'No Arabic yet' : 'No English yet') : NEED_TEXT[r.need];
+    };
+    const makeBox = (lang) => {
+      const box = long ? h('textarea', { rows: Math.min(8, Math.max(2, Math.ceil((r.text.length || 120) / 70))), spellcheck: 'true' }) : h('input', { type: 'text' });
+      box.dir = lang === 'ar' ? 'rtl' : 'ltr'; box.lang = lang; box.placeholder = lang === 'ar' ? 'اكتب النص العربي هنا' : 'Write the English here';
+      box.setAttribute('aria-label', (lang === 'ar' ? 'Arabic for ' : 'English for ') + r.field);
+      box.addEventListener('input', () => { fillGap(r, box.value, lang); touch(); status(); later(); });
+      boxes[lang] = box;
+      return long ? expandable(box, label + (lang === 'ar' ? ' (Arabic)' : ' (English)'), { rich: r.kind === 'prose' || (r.kind === 'area' && RICH_KEYS.has(r.key)) }) : box;
+    };
+    const col = (small, el) => h('div', { class: 'lc-col' }, h('small', { class: 'mono', text: small }), el);
+    const pair = both
+      ? h('div', { class: 'lc-pair' }, col('English', makeBox('en')), col('العربية', makeBox('ar')))
+      : h('div', { class: 'lc-pair' },
+        col(r.need === 'ar' ? 'English' : 'العربية', h('div', { class: 'lc-have', dir: r.need === 'ar' ? 'ltr' : 'rtl', lang: r.need === 'ar' ? 'en' : 'ar', text: r.text })),
+        col(r.need === 'ar' ? 'العربية' : 'English', makeBox(r.need)));
+
+    /* Write with AI for this one box: the words go in at once; Undo puts the box back, Again writes it again */
+    const aiLine = h('div', { class: 'lc-ai', hidden: true });
+    let before = null;
+    const aiBtn = h('button', { class: 'btn sm lc-aibtn', type: 'button', html: SPARK + '<span>Write with AI</span>', title: both ? 'Writes the English, then the Arabic, for this box' : r.need === 'ar' ? 'Translates the English of this box' : 'Puts the English in from the Arabic', onclick: () => runAi('') });
+    async function runAi(note) {
+      if (!aiEnabled()) { toast('Write with AI is switched off. Switch it on in Writing help → AI writer.'); return; }
+      aiBtn.disabled = true; aiLine.hidden = false; aiLine.replaceChildren(h('span', { class: 'ai-note', text: 'Writing…' }));
+      if (before === null) before = JSON.parse(JSON.stringify(r.obj[r.key] ?? ''));
+      const got = await writeOneBox(r, { note });
+      aiBtn.disabled = false;
+      if (!got.en && !got.ar) { aiLine.replaceChildren(h('span', { class: 'ai-warn', text: got.why || 'Nothing came back. Try again in a minute.' })); return; }
+      if (got.en && boxes.en) { boxes.en.value = got.en; fillGap(r, got.en, 'en'); }
+      if (got.ar && boxes.ar) { boxes.ar.value = got.ar; fillGap(r, got.ar, 'ar'); }
+      touch(); status(); later();
+      const noteIn = h('input', { type: 'text', class: 'lc-note', placeholder: 'What to change (optional): shorter, warmer, mention finishes…', 'aria-label': 'What to change next time' });
+      aiLine.replaceChildren(
+        h('span', { class: 'ai-note', text: (got.gap ? 'Written. Fill in the [To be supplied by Dorma] part yourself. ' : 'Written by AI. Check it, then edit it if you like. ') + (got.why ? got.why : '') }),
+        h('div', { class: 'lc-ai-acts' }, noteIn,
+          h('button', { class: 'btn sm', type: 'button', text: 'Again', title: 'Writes this box again, with your note', onclick: () => runAi(noteIn.value.trim()) }),
+          h('button', { class: 'btn sm', type: 'button', text: 'Undo', title: 'Puts the box back as it was', onclick: () => {
+            r.obj[r.key] = JSON.parse(JSON.stringify(before)); before = null; touch();
+            if (boxes.en) boxes.en.value = ''; if (boxes.ar) boxes.ar.value = '';
+            status(); later(); aiLine.hidden = true; } })));
+    }
+
     row.append(
       h('div', { class: 'miss-where' }, h('b', { text: [...r.where.slice(1), r.field].join(' › ') || r.field }),
         h('span', {}, badge, r.hidden ? h('span', { class: 'mono', text: ' · hidden from visitors' }) : null),
         h('span', { class: 'lc-acts' },
-          canPreview && r.sec ? h('button', { class: 'btn sm', type: 'button', text: 'On the page', title: 'Show this part in the live preview', onclick: () => showInPreview(rowsNow, g, r.sec, r) }) : null,
-          h('button', { class: 'btn sm', type: 'button', text: 'Go there', onclick: () => goToSlot(r.go) }))),
-      h('div', { class: 'lc-pair' }, h('div', { class: 'lc-col' }, h('small', { class: 'mono', text: r.need === 'ar' ? 'English' : 'العربية' }), have), h('div', { class: 'lc-col' }, h('small', { class: 'mono', text: r.need === 'ar' ? 'العربية' : 'English' }), editor)));
+          aiBtn,
+          canPreview && r.sec && r.text ? h('button', { class: 'btn sm', type: 'button', text: 'On the page', title: 'Show this part in the live preview', onclick: () => showInPreview(rowsNow, g, r.sec, r) }) : null,
+          h('button', { class: 'btn sm', type: 'button', text: 'Go there', title: 'Opens this exact box in its editor', onclick: () => goToBox(r) }))),
+      pair, aiLine);
     return row;
   }
-  body.append(whole, h('div', { class: 'lib-filters' }, chips, hid), sum, list);
+  body.append(whole,
+    h('div', { class: 'lib-filters lc-filters' }, chips, place),
+    h('div', { class: 'lc-switches' },
+      tog('empty', 'Show empty boxes', 'Boxes with no words in either language'),
+      tog('optional', 'Include optional boxes', 'Eyebrows, small labels, captions and second buttons that can stay empty on purpose'),
+      tog('hidden', 'Include hidden parts and drafts', 'Hidden sections and cards, pages nothing opens, draft posts')),
+    sum, list);
   draw();
 }

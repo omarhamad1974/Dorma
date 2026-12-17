@@ -11,3 +11,17 @@
 .lc-have{padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--fg) 5%,transparent);font-size:.9rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:12em;overflow:auto}
 .lc-col textarea,.lc-col input{width:100%}
 @media (max-width:760px){ .lc-pair{grid-template-columns:1fr} }
+/* Missing texts (Writing help): filters, empty rows, Write with AI on one box */
+.lc-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lc-place{max-width:100%;min-width:0;flex:0 1 280px}
+.lc-switches{display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 0 4px}
+.lc-row.is-empty .lc-col small{opacity:.8}
+.lc-aibtn svg{width:14px;height:14px;fill:currentColor;margin-inline-end:4px;vertical-align:-2px}
+.lc-ai{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.lc-ai-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lc-note{flex:1 1 240px;min-width:0}
+.lc-more{align-self:center}
+@media (max-width:760px){ .lc-row .lc-acts{width:100%} .lc-row .lc-acts .btn{flex:1 1 auto} .lc-place{flex-basis:100%} }
+/* Go there: the exact box flashes when it is reached (reveal.js) */
+.adm .rv-flash{animation:rvFlash 2.4s ease-out;border-radius:8px}
+@keyframes rvFlash{0%,45%{box-shadow:0 0 0 3px #ffcb08,0 0 18px 2px rgba(255,203,8,.45)}100%{box-shadow:0 0 0 3px transparent}}
