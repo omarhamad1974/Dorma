@@ -2,7 +2,8 @@
    live  = what visitors see (site_config row 'live')
    draft = what the studio is editing (row 'draft', autosaved), published to live on demand
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
-import { syncAction, isDraftChanged, CONFLICT_MSG } from './draftsync';
+import { syncAction, isDraftChanged, CONFLICT_MSG, deviceKind, makeStamp, fromText, fromElsewhere, publishPlan } from './draftsync';
+import { merge3, patchInPlace, same } from './draftmerge';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { MEDIA_BUCKET, SUPABASE_ANON_KEY, SUPABASE_URL, online, siteParam } from '../config';
 import { notPublished } from './sitekits';
@@ -54,6 +55,18 @@ export const Store = {
   onConflict: null as null | (() => void),
   /** Called after a newer draft from another device was loaded quietly (the studio draws itself again). */
   onRemote: null as null | (() => void),
+  /** The database notes which device saved and published (migration 0025). */
+  hasDevice: false,
+  /** Device stamp of the last save of the draft, and of the last Publish (draftsync.js makeStamp). */
+  draftDevice: '',
+  liveDevice: '',
+  /** This window loaded or combined changes made elsewhere since its last Publish (Publish then shows what goes live). */
+  tookOthers: false,
+  /** Where both devices changed the same thing (draftmerge.js), shown in the "Changed on another device" window. */
+  clashes: [] as string[],
+  /** A line for the banner at the top of the studio: the draft or the live site changed elsewhere. */
+  notice: null as null | { kind: 'loaded' | 'merged' | 'published'; text: string },
+  onNotice: null as null | (() => void),
   saving: false,
   queued: false,
   timer: 0 as ReturnType<typeof setTimeout> | 0,
@@ -61,6 +74,21 @@ export const Store = {
   statusMsg: '',
   listeners: [] as Array<() => void>,
 };
+
+/** This window's device stamp: phone/tablet/computer, an id kept in this browser, an id for this page load. */
+let stampCache = '';
+const rnd = (): string => Math.random().toString(36).slice(2, 8);
+export function myStamp(): string {
+  if (stampCache) return stampCache;
+  let b = '';
+  try { b = localStorage.getItem('dorma.browserId') || ''; if (!b) { b = rnd(); localStorage.setItem('dorma.browserId', b); } } catch { b = b || rnd(); }
+  stampCache = makeStamp(deviceKind(typeof navigator !== 'undefined' ? navigator.userAgent : ''), b, rnd());
+  return stampCache;
+}
+function notice(kind: 'loaded' | 'merged' | 'published', text: string): void {
+  Store.notice = { kind, text };
+  if (Store.onNotice) Store.onNotice();
+}
 
 const LS = {
   get(k: string): unknown {
@@ -162,10 +190,13 @@ export async function loadDraft(): Promise<Config> {
   if (Store.draft) return Store.draft;
   if (Store.siteId) return loadSiteDraft();
   if (Store.mode === 'db') {
-    let q = await db().from('site_config').select('config, updated_at, rev').eq('id', 'draft').maybeSingle();
-    let hasRev = !q.error;
+    let q = await db().from('site_config').select('config, updated_at, rev, device').eq('id', 'draft').maybeSingle();
+    Store.hasDevice = !q.error;
+    if (q.error) q = await db().from('site_config').select('config, updated_at, rev').eq('id', 'draft').maybeSingle(); // before 0025
+    const hasRev = !q.error;
     if (q.error) q = await db().from('site_config').select('config, updated_at').eq('id', 'draft').maybeSingle(); // the revision column is not there yet
-    const { data, error } = q as { data: { config: Config; updated_at: string; rev?: number } | null; error: unknown };
+    const { data, error } = q as { data: { config: Config; updated_at: string; rev?: number; device?: string } | null; error: unknown };
+    Store.draftDevice = (data && data.device) || ''; Store.tookOthers = false;
     Store.draft = !error && data ? normalize(data.config) : clone(Store.live);
     Store.draftAt = data ? Date.parse(data.updated_at) : 0;
     Store.savedDraft = !error && data ? clone(data.config) : null;
@@ -189,6 +220,10 @@ function saveError(e: { code?: string; message?: string } | null): string {
   return "Couldn't save. Check your connection and try again.";
 }
 
+/** The device stamp goes with every save once the database has the column (migration 0025). */
+const withDevice = <T extends Record<string, unknown>>(row: T): T => (Store.hasDevice ? { ...row, device: myStamp() } : row);
+let mergeTries = 0;
+
 export async function saveDraft(): Promise<void> {
   clearTimeout(Store.timer);
   if (Store.conflict) { setStatus('conflict', CONFLICT_MSG + '. Tap to choose.'); return; }
@@ -209,23 +244,28 @@ export async function saveDraft(): Promise<void> {
           : await db().from('site_config').upsert({ id: 'draft', config: cfg });
         if (error) throw error;
       } else if (Store.draftRev === 0 && !Store.siteId) { // nothing saved yet: make the draft (a second device that got there first makes this fail)
-        const { data, error } = await db().from('site_config').insert({ id: 'draft', config: cfg }).select('rev');
+        const { data, error } = await db().from('site_config').insert(withDevice({ id: 'draft', config: cfg })).select('rev');
         if (error) throw error.code === '23505' ? { code: 'DRAFT_CONFLICT', message: 'draft_changed' } : error;
         Store.draftRev = Number((data && data[0] && data[0].rev) || 1);
       } else { // save only if nobody saved since this studio loaded it
         const { data, error } = Store.siteId
-          ? await db().from('sites').update({ draft: cfg }).eq('id', Store.siteId).eq('rev', Store.draftRev).select('rev')
-          : await db().from('site_config').update({ config: cfg }).eq('id', 'draft').eq('rev', Store.draftRev).select('rev');
+          ? await db().from('sites').update(withDevice({ draft: cfg })).eq('id', Store.siteId).eq('rev', Store.draftRev).select('rev')
+          : await db().from('site_config').update(withDevice({ config: cfg })).eq('id', 'draft').eq('rev', Store.draftRev).select('rev');
         if (error) throw error;
         if (!data || !data.length) throw { code: 'DRAFT_CONFLICT', message: 'draft_changed' };
         Store.draftRev = Number(data[0].rev);
       }
-      Store.savedDraft = cfg;
+      Store.savedDraft = cfg; mergeTries = 0;
+      if (Store.hasDevice) Store.draftDevice = myStamp();
     } else if (Store.siteId) { const all = localSites(); if (all[Store.siteId]) { all[Store.siteId].draft = clone(Store.draft); LS.set(SITES_KEY, all); } }
     else LS.set('dorma.draft', Store.draft);
     Store.draftAt = Date.now(); setStatus('saved');
   } catch (e) {
-    if (isDraftChanged(e)) { Store.saving = false; Store.queued = false; await markConflict(); return; }
+    if (isDraftChanged(e)) {
+      Store.saving = false; Store.queued = false;
+      if (mergeTries < 3 && await mergeTheirs()) { mergeTries++; void saveDraft(); return; } // both sets of edits kept: save the combined draft
+      await markConflict(); return;
+    }
     const msg = saveError(e as { code?: string; message?: string });
     setStatus('error', msg);
     if (/not allowed/.test((e as Error)?.message || '')) refused = msg;
@@ -242,10 +282,13 @@ export async function publishDraft(): Promise<boolean> {
   try {
     if (Store.siteId) await publishSite();
     else if (Store.mode === 'db') {
-      const { error } = await db().rpc('publish_draft', Store.draftRev == null ? {} : { p_rev: Store.draftRev });
+      const args: Record<string, unknown> = Store.draftRev == null ? {} : { p_rev: Store.draftRev };
+      if (Store.hasDevice) args.p_device = myStamp();
+      const { error } = await db().rpc('publish_draft', args);
       if (error) throw error;
     } else LS.set('dorma.live', Store.draft);
-    Store.live = clone(Store.draft); Store.liveAt = Date.now(); setStatus('published');
+    Store.live = clone(Store.draft); Store.liveAt = Date.now(); Store.tookOthers = false; Store.liveDevice = myStamp(); setStatus('published');
+    if (Store.notice && Store.notice.kind === 'published') Store.notice = null;
     if (Store.mode === 'db') void requestRebuild().then((r) => { Store.rebuild = { at: Date.now(), reply: r }; });
     return true;
   } catch (e) {
@@ -253,6 +296,28 @@ export async function publishDraft(): Promise<boolean> {
     const m = (e as Error)?.message || '';
     setStatus('error', refusalText(m) || "Couldn't publish. " + m); return false;
   }
+}
+/** Checked the moment Publish is pressed (draftsync.js publishPlan): is there anything new, and did it come from elsewhere?
+ *  null: the draft could not be saved, or it was changed on another device and the studio is asking what to do. */
+export interface PublishCheck { plan: 'nothing' | 'ask' | 'go'; draftFrom: string; liveFrom: string; liveElsewhere: boolean; tookOthers: boolean }
+export async function publishCheck(): Promise<PublishCheck | null> {
+  const none: PublishCheck = { plan: 'go', draftFrom: '', liveFrom: '', liveElsewhere: false, tookOthers: false };
+  if (Store.mode !== 'db' || Store.draftRev == null || !Store.hasDevice) return none;
+  await saveDraft();
+  if (Store.status === 'error') return null;
+  if (Store.conflict) { if (Store.onConflict) Store.onConflict(); return null; }
+  const was = Store.liveAt;
+  await checkDraftFresh();
+  if (Store.conflict) return null;
+  const live = await serverLive(true); if (!live) return none;
+  if (live.config) Store.live = normalize(clone(live.config));
+  Store.liveAt = live.at; Store.liveDevice = live.device;
+  const mine = myStamp();
+  const liveElsewhere = live.at > was + 1000 && fromElsewhere(live.device, mine);
+  const plan = publishPlan({ draftIsLive: same(Store.draft, Store.live), draftStamp: Store.draftDevice, liveChangedElsewhere: liveElsewhere, tookOthers: Store.tookOthers, mine });
+  const took = Store.tookOthers;
+  if (plan === 'nothing') { Store.tookOthers = false; Store.listeners.forEach((f) => f()); }
+  return { tookOthers: took, plan, draftFrom: fromText(Store.draftDevice, mine, Store.draftAt ? new Date(Store.draftAt).toISOString() : ''), liveFrom: live.at ? fromText(live.device, mine, live.iso) : '', liveElsewhere };
 }
 /* ---------- one draft, several devices (migration 0024, rules in draftsync.js) ---------- */
 interface DraftHead { rev: number; updated_at: string }
@@ -263,14 +328,53 @@ async function serverHead(): Promise<DraftHead | null> {
     : await db().from('site_config').select('rev, updated_at').eq('id', 'draft').maybeSingle();
   return error || !data ? null : { rev: Number((data as DraftHead).rev) || 0, updated_at: (data as DraftHead).updated_at };
 }
-async function serverDraft(): Promise<{ config: Config; rev: number; updated_at: string } | null> {
+async function serverDraft(): Promise<{ config: Config; rev: number; updated_at: string; device: string } | null> {
   if (Store.mode !== 'db') return null;
+  const dev = Store.hasDevice ? ', device' : '';
   const { data, error } = Store.siteId
-    ? await db().from('sites').select('draft, rev, updated_at').eq('id', Store.siteId).maybeSingle()
-    : await db().from('site_config').select('config, rev, updated_at').eq('id', 'draft').maybeSingle();
+    ? await db().from('sites').select('draft, rev, updated_at' + dev).eq('id', Store.siteId).maybeSingle()
+    : await db().from('site_config').select('config, rev, updated_at' + dev).eq('id', 'draft').maybeSingle();
   if (error || !data) return null;
-  const d = data as { config?: Config; draft?: Config; rev: number; updated_at: string };
-  return { config: d.config ?? d.draft, rev: Number(d.rev) || 0, updated_at: d.updated_at };
+  const d = data as unknown as { config?: Config; draft?: Config; rev: number; updated_at: string; device?: string };
+  return { config: d.config ?? d.draft, rev: Number(d.rev) || 0, updated_at: d.updated_at, device: d.device || '' };
+}
+/** The live site as the database has it now, with when and where it was published. */
+async function serverLive(withConfig: boolean): Promise<{ config?: Config; at: number; iso: string; device: string } | null> {
+  if (Store.mode !== 'db' || !Store.hasDevice) return null;
+  if (Store.siteId) {
+    const { data, error } = await db().from('sites').select('published_at, published_device' + (withConfig ? ', live' : '')).eq('id', Store.siteId).maybeSingle();
+    if (error || !data) return null;
+    const d = data as unknown as { published_at: string | null; published_device?: string; live?: Config };
+    return { config: d.live ? d.live : notPublished(normalize(null), Store.siteId), at: d.published_at ? Date.parse(d.published_at) || 0 : 0, iso: d.published_at || '', device: d.published_device || '' };
+  }
+  const { data, error } = await db().from('site_config').select('updated_at, device' + (withConfig ? ', config' : '')).eq('id', 'live').maybeSingle();
+  if (error || !data) return null;
+  const d = data as unknown as { updated_at: string; device?: string; config?: Config };
+  return { config: d.config, at: Date.parse(d.updated_at) || 0, iso: d.updated_at, device: d.device || '' };
+}
+/** Someone published since this window last looked: take the new live copy (so "Draft differs from live" is right) and say where it came from. */
+async function checkLiveFresh(): Promise<void> {
+  const head = await serverLive(false);
+  if (!head || head.at <= Store.liveAt + 1000) return;
+  const row = await serverLive(true); if (!row) return;
+  if (row.config) Store.live = normalize(clone(row.config));
+  Store.liveAt = row.at; Store.liveDevice = row.device;
+  if (fromElsewhere(row.device, myStamp())) notice('published', 'Published ' + fromText(row.device, myStamp(), row.iso) + '. The live site and this draft are compared with that version now.');
+  Store.listeners.forEach((f) => f());
+}
+/** Another device saved the draft: keep both sets of edits when they touch different things (draftmerge.js). */
+async function mergeTheirs(): Promise<boolean> {
+  Store.clashes = [];
+  if (!Store.draft || !Store.savedDraft) return false;
+  const row = await serverDraft(); if (!row) return false;
+  const base = normalize(clone(Store.savedDraft)), theirs = normalize(clone(row.config));
+  const { value, clashes } = merge3(base, clone(Store.draft), theirs);
+  if (clashes.length) { Store.clashes = clashes; return false; }
+  patchInPlace(Store.draft, value);
+  Store.savedDraft = clone(row.config); Store.draftRev = row.rev; Store.draftAt = Date.parse(row.updated_at) || 0; Store.draftDevice = row.device;
+  Store.tookOthers = true; Store.conflict = null;
+  notice('merged', 'Added the changes made ' + (fromText(row.device, myStamp(), row.updated_at) || 'on another device') + '. Your own changes here are kept too.');
+  return true;
 }
 /** The draft moved on while this studio held an older one: stop saving and Publish until the person chooses. */
 async function markConflict(): Promise<void> {
@@ -282,10 +386,22 @@ async function markConflict(): Promise<void> {
 /** Compares this studio's revision with the database's. Loads a newer draft quietly when nothing is unsaved here, asks when something is. */
 export async function checkDraftFresh(): Promise<'same' | 'loaded' | 'conflict' | 'skip'> {
   if (Store.mode !== 'db' || Store.draftRev == null || Store.saving || Store.conflict || !Store.draft) return 'skip';
+  try { await checkLiveFresh(); } catch { /* the draft check below still runs */ }
   const head = await serverHead(); if (!head) return 'skip';
   const act = syncAction({ local: Store.draftRev, server: head.rev, dirty: Store.status === 'pending' || Store.queued });
-  if (act === 'load') { if (await useTheirDraft()) { if (Store.onRemote) Store.onRemote(); return 'loaded'; } return 'skip'; }
-  if (act === 'conflict') { await markConflict(); return 'conflict'; }
+  if (act === 'load') {
+    const was = Store.draftDevice;
+    if (await useTheirDraft()) {
+      if (!same(Store.draft, Store.live)) Store.tookOthers = true;
+      notice('loaded', 'This window was out of date, so it loaded the newer draft saved ' + (fromText(Store.draftDevice || was, myStamp(), Store.draftAt) || 'on another device') + '.');
+      if (Store.onRemote) Store.onRemote(); return 'loaded';
+    }
+    return 'skip';
+  }
+  if (act === 'conflict') {
+    if (await mergeTheirs()) { scheduleSave(); return 'loaded'; }
+    await markConflict(); return 'conflict';
+  }
   return act === 'same' ? 'same' : 'skip';
 }
 /** Take the draft that is saved in the database; this studio's own copy is kept in this browser as a safety net. */
@@ -293,6 +409,7 @@ export async function useTheirDraft(): Promise<boolean> {
   const row = await serverDraft(); if (!row) return false;
   if (Store.draft && Store.status !== 'saved') LS.set(Store.siteId ? 'dorma.draftMine.' + Store.siteId : 'dorma.draftMine', Store.draft);
   Store.draft = normalize(row.config); Store.savedDraft = clone(row.config); Store.draftRev = row.rev; Store.draftAt = Date.parse(row.updated_at) || 0;
+  Store.draftDevice = row.device; Store.clashes = [];
   Store.conflict = null; Store.queued = false; clearTimeout(Store.timer); setStatus('saved');
   return true;
 }
@@ -300,7 +417,11 @@ export async function useTheirDraft(): Promise<boolean> {
 export async function keepMyDraft(): Promise<boolean> {
   const head = await serverHead(); if (!head) return false;
   if (!Store.siteId) { try { await db().rpc('save_snapshot', { p_label: 'Before keeping the copy from another device', p_kind: 'auto' }); } catch { /* the copy is still in the database until the save below */ } }
-  Store.draftRev = head.rev; Store.conflict = null;
+  else if (Store.hasDevice) { // other sites have no versions: their copy is kept on the site's row (Site care → Backups: put it back)
+    const row = await serverDraft();
+    if (row) { const { error } = await db().from('sites').update({ other_copy: row.config, other_copy_at: new Date().toISOString() }).eq('id', Store.siteId); if (error) return false; }
+  }
+  Store.draftRev = head.rev; Store.conflict = null; Store.clashes = []; Store.tookOthers = false;
   await saveDraft();
   return Store.status !== 'error' && Store.status !== 'conflict';
 }
@@ -309,7 +430,14 @@ let watching = false;
 export function startDraftWatch(): void {
   if (watching || typeof document === 'undefined') return; watching = true;
   const run = () => { if (document.visibilityState === 'visible') void checkDraftFresh(); };
-  document.addEventListener('visibilitychange', run); addEventListener('focus', run); addEventListener('online', run);
+  /* a phone puts the tab to sleep when you switch apps: send a waiting change now rather than in a second */
+  const flush = () => {
+    if (Store.status === 'pending' || Store.queued) void saveDraft();
+    if (Social.status === 'pending') void saveSocial();
+    Object.values(Proposals.pending).forEach((row) => { void saveProposal(row); });
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else run(); });
+  addEventListener('pagehide', flush); addEventListener('focus', run); addEventListener('online', run);
   setInterval(run, 60000);
 }
 
@@ -368,7 +496,7 @@ export async function markRequestDone(id: number): Promise<boolean> {
   return !error;
 }
 
-export const draftDiffers = (): boolean => JSON.stringify(Store.draft) !== JSON.stringify(Store.live);
+export const draftDiffers = (): boolean => !same(Store.draft, Store.live);
 
 /* ---------- published versions and backups (studio → Site care → Backups and versions) ----------
    site_versions holds every publish, hand-saved snapshots and the automatic "before restore / import" copies
@@ -409,6 +537,22 @@ export async function replaceDraft(config: Config, safetyLabel: string): Promise
   else LS.set('dorma.draftBefore', Store.draft);
   Store.draft = normalize(config); await saveDraft();
   return Store.status !== 'error' && Store.status !== 'conflict';
+}
+/** Other sites: the copy that "Keep mine and replace theirs" replaced (migration 0025), or null. */
+export async function siteOtherCopy(): Promise<{ config: Config; at: string } | null> {
+  if (Store.mode !== 'db' || !Store.siteId || !Store.hasDevice) return null;
+  const { data, error } = await db().from('sites').select('other_copy, other_copy_at').eq('id', Store.siteId).maybeSingle();
+  const d = data as { other_copy: Config; other_copy_at: string } | null;
+  return error || !d || !d.other_copy ? null : { config: d.other_copy, at: d.other_copy_at || '' };
+}
+/** Puts that copy back in the draft; the draft as it is now takes its place, so this can be swapped back. */
+export async function swapSiteOtherCopy(): Promise<boolean> {
+  const oc = await siteOtherCopy(); if (!oc) return false;
+  await saveDraft(); if (Store.status === 'error' || Store.status === 'conflict') return false;
+  const { error } = await db().from('sites').update({ other_copy: clone(Store.draft), other_copy_at: new Date().toISOString() }).eq('id', Store.siteId);
+  if (error) return false;
+  Store.draft = normalize(oc.config); await saveDraft();
+  return !['error', 'conflict'].includes(Store.status as string);
 }
 export async function restoreVersion(id: number): Promise<boolean> {
   const c = await versionConfig(id);
@@ -452,15 +596,23 @@ export const Social = {
   saving: false,
   queued: false,
   listeners: [] as Array<() => void>,
+  /** Revision of the plan this studio holds (migration 0025); null = no check. base = the plan as last saved or loaded. */
+  rev: null as number | null,
+  base: null as Config,
+  message: '',
 };
-function socialStatus(s: Status): void { Social.status = s; Social.listeners.forEach((f) => f()); }
+function socialStatus(s: Status, msg = ''): void { Social.status = s; Social.message = msg; Social.listeners.forEach((f) => f()); }
 export async function loadSocial(): Promise<Config> {
   if (Social.data) return Social.data;
   const local = LS.get('dorma.social');
   if (Store.mode === 'db') {
-    const { data, error } = await db().from('social_plan').select('data').eq('id', 'main').maybeSingle();
+    let q = await db().from('social_plan').select('data, rev').eq('id', 'main').maybeSingle();
+    const hasRev = !q.error;
+    if (q.error) q = await db().from('social_plan').select('data').eq('id', 'main').maybeSingle(); // before 0025
+    const { data, error } = q as { data: { data: Config; rev?: number } | null; error: unknown };
     if (!error) {
       Social.where = 'db'; Social.data = normalizeSocial(data ? data.data : local);
+      Social.rev = hasRev ? (data ? Number(data.rev) || 0 : 0) : null; Social.base = data ? clone(Social.data) : null;
       if (!data && local) scheduleSocialSave(); // a plan kept in this browser before the table existed moves in
       return Social.data;
     }
@@ -478,8 +630,23 @@ export async function saveSocial(): Promise<void> {
   Social.saving = true; socialStatus('saving');
   try {
     if (Social.where === 'db') {
-      const { error } = await db().from('social_plan').upsert({ id: 'main', data: clone(Social.data) });
-      if (error) throw error;
+      const out = clone(Social.data);
+      if (Social.rev == null) { // no revision in the database yet: as before
+        const { error } = await db().from('social_plan').upsert({ id: 'main', data: out });
+        if (error) throw error;
+      } else {
+        const { data, error } = Social.rev === 0
+          ? await db().from('social_plan').insert({ id: 'main', data: out }).select('rev')
+          : await db().from('social_plan').update({ data: out }).eq('id', 'main').eq('rev', Social.rev).select('rev');
+        if (error && error.code !== '23505') throw error;
+        if (error || !data || !data.length) { // another device saved the plan first
+          Social.saving = false;
+          if (await socialFromElsewhere()) { void saveSocial(); return; }
+          return;
+        }
+        Social.rev = Number(data[0].rev) || Social.rev + 1;
+      }
+      Social.base = out;
     }
     LS.set('dorma.social', Social.data); // a copy in this browser too, so nothing is lost if the connection drops
     socialStatus('saved');
@@ -488,6 +655,21 @@ export async function saveSocial(): Promise<void> {
   }
   Social.saving = false;
   if (Social.queued) { Social.queued = false; void saveSocial(); }
+}
+
+/** The social plan was saved from another device: keep both sets of edits, or load theirs and keep mine in this browser.
+ *  true = combined (save again). */
+async function socialFromElsewhere(): Promise<boolean> {
+  const { data, error } = await db().from('social_plan').select('data, rev').eq('id', 'main').maybeSingle();
+  if (error || !data) { socialStatus('error'); return false; }
+  const theirs = normalizeSocial((data as { data: Config }).data), rev = Number((data as { rev: number }).rev) || 0;
+  const { value, clashes } = merge3(Social.base ? normalizeSocial(clone(Social.base)) : {}, clone(Social.data), theirs);
+  if (!clashes.length) { patchInPlace(Social.data, value); Social.rev = rev; Social.base = clone(theirs); return true; }
+  LS.set('dorma.socialMine', Social.data);
+  patchInPlace(Social.data, theirs); Social.rev = rev; Social.base = clone(theirs); Social.queued = false;
+  LS.set('dorma.social', Social.data);
+  socialStatus('error', 'The plan was changed on another device at the same place, so the newer plan is loaded. Your version is kept in this browser.');
+  return false;
 }
 
 /* ---------- more sites and site kits (studio → Sites and hosting → Other sites; migration 0016) ----------
@@ -511,7 +693,9 @@ async function loadSiteLive(sb: SupabaseClient): Promise<void> {
 }
 async function loadSiteDraft(): Promise<Config> {
   if (Store.mode === 'db') {
-    let q = await db().from('sites').select('id, name, kind, draft, live, prev_live, published_at, updated_at, rev').eq('id', Store.siteId).maybeSingle();
+    let q = await db().from('sites').select('id, name, kind, draft, live, prev_live, published_at, updated_at, rev, device, published_device').eq('id', Store.siteId).maybeSingle();
+    Store.hasDevice = !q.error;
+    if (q.error) q = await db().from('sites').select('id, name, kind, draft, live, prev_live, published_at, updated_at, rev').eq('id', Store.siteId).maybeSingle(); // before 0025
     const hasRev = !q.error;
     if (q.error) q = await db().from('sites').select('id, name, kind, draft, live, prev_live, published_at, updated_at').eq('id', Store.siteId).maybeSingle();
     const { data, error } = q as { data: (Record<string, any> & { rev?: number }) | null; error: { message: string } | null };
@@ -519,7 +703,9 @@ async function loadSiteDraft(): Promise<Config> {
     Store.siteInfo = { id: data.id, name: data.name, kind: data.kind, published_at: data.published_at, hasPrev: !!data.prev_live };
     Store.draft = normalize(data.draft); Store.savedDraft = clone(data.draft); Store.draftAt = Date.parse(data.updated_at) || 0;
     Store.draftRev = hasRev ? Number(data.rev) || 0 : null; Store.conflict = null;
+    Store.draftDevice = data.device || ''; Store.liveDevice = data.published_device || ''; Store.tookOthers = false;
     Store.live = data.live ? normalize(data.live) : notPublished(normalize(null), Store.siteId);
+    Store.liveAt = data.published_at ? Date.parse(data.published_at) || 0 : 0;
     return Store.draft;
   }
   const r = localSites()[Store.siteId];
@@ -530,7 +716,9 @@ async function loadSiteDraft(): Promise<Config> {
 }
 async function publishSite(): Promise<void> {
   if (Store.mode === 'db') {
-    const { error } = await db().rpc('publish_site', Store.draftRev == null ? { p_id: Store.siteId } : { p_id: Store.siteId, p_rev: Store.draftRev });
+    const args: Record<string, unknown> = Store.draftRev == null ? { p_id: Store.siteId } : { p_id: Store.siteId, p_rev: Store.draftRev };
+    if (Store.hasDevice) args.p_device = myStamp();
+    const { error } = await db().rpc('publish_site', args);
     if (error) throw error;
   } else {
     const all = localSites(), r = all[Store.siteId]; if (!r) throw new Error('There is no site called ' + Store.siteId);
@@ -643,7 +831,7 @@ export async function deliverCall(action: string, body: Record<string, unknown> 
    Each proposal is a row in its own table (0005_proposals.sql), saved as soon as it changes, like the social plan.
    Visitors never read the table: openProposal() asks the database for one proposal by its code, which also counts
    the open. Offline (or before the table exists) proposals stay in this browser. */
-export interface ProposalRow { id: string; slug: string; data: Config; status: 'live' | 'off' | 'archived'; expires_on: string | null; searchable: boolean; client_id?: string | null; access?: 'link' | 'account'; created_at?: string; updated_at?: string }
+export interface ProposalRow { id: string; slug: string; data: Config; status: 'live' | 'off' | 'archived'; expires_on: string | null; searchable: boolean; client_id?: string | null; access?: 'link' | 'account'; created_at?: string; updated_at?: string; rev?: number }
 export interface ProposalStat { opens: number; last: string | null; fresh: number }
 export interface ProposalOpen { opened_at: string; lang: string | null; device: string | null }
 export const Proposals = {
@@ -653,20 +841,27 @@ export const Proposals = {
   status: 'saved' as Status,
   message: '',
   timers: {} as Record<string, ReturnType<typeof setTimeout>>,
+  /** Rows waiting to be saved (sent at once when the tab goes to the background). */
+  pending: {} as Record<string, ProposalRow>,
+  /** Each presentation as last saved or loaded, to combine edits from two devices (migration 0025). */
+  base: {} as Record<string, Record<string, unknown>>,
   listeners: [] as Array<() => void>,
 };
+const PROPOSAL_COLS_REV = 'id, slug, data, status, expires_on, searchable, client_id, access, created_at, updated_at, rev';
 const PROPOSAL_COLS = 'id, slug, data, status, expires_on, searchable, client_id, access, created_at, updated_at';
 const PROPOSAL_COLS_OLD = 'id, slug, data, status, expires_on, searchable, created_at, updated_at'; // before 0011_clients.sql
-let proposalCols = PROPOSAL_COLS;
+let proposalCols = PROPOSAL_COLS_REV;
 function proposalStatus(s: Status, msg = ''): void { Proposals.status = s; Proposals.message = msg; Proposals.listeners.forEach((f) => f()); }
 const localProposals = (): ProposalRow[] => (LS.get('dorma.proposals') as ProposalRow[]) || [];
 export async function loadProposals(force = false): Promise<ProposalRow[]> {
   if (Proposals.rows && !force) return Proposals.rows;
   if (Store.mode === 'db') {
     let { data, error } = await db().from('proposals').select(proposalCols).order('created_at', { ascending: false });
+    if (error && proposalCols === PROPOSAL_COLS_REV) { proposalCols = PROPOSAL_COLS; ({ data, error } = await db().from('proposals').select(proposalCols).order('created_at', { ascending: false })); } // before 0025
     if (error && proposalCols === PROPOSAL_COLS) { proposalCols = PROPOSAL_COLS_OLD; ({ data, error } = await db().from('proposals').select(proposalCols).order('created_at', { ascending: false })); }
     if (!error) {
       Proposals.where = 'db'; Proposals.rows = (data as unknown as ProposalRow[]) || [];
+      Proposals.base = {}; Proposals.rows.forEach((r) => { Proposals.base[r.id] = proposalRecord(r); });
       const st = await db().rpc('proposal_stats');
       Proposals.stats = {};
       ((st.data as Array<{ proposal_id: string; opens: number; last_opened: string; new_opens?: number }>) || []).forEach((r) => {
@@ -680,17 +875,48 @@ export async function loadProposals(force = false): Promise<ProposalRow[]> {
 }
 /** Saves one proposal shortly after its last change. */
 export function scheduleProposalSave(row: ProposalRow): void {
-  proposalStatus('pending'); clearTimeout(Proposals.timers[row.id]);
+  proposalStatus('pending'); clearTimeout(Proposals.timers[row.id]); Proposals.pending[row.id] = row;
   Proposals.timers[row.id] = setTimeout(() => { void saveProposal(row); }, 700);
 }
-export async function saveProposal(row: ProposalRow): Promise<boolean> {
-  clearTimeout(Proposals.timers[row.id]); proposalStatus('saving');
+/** The parts of a presentation that are saved (what two devices can both change). */
+function proposalRecord(row: ProposalRow): Record<string, unknown> {
+  const rec: Record<string, unknown> = { id: row.id, slug: row.slug, data: clone(row.data), status: row.status, expires_on: row.expires_on || null, searchable: row.searchable };
+  if (proposalCols !== PROPOSAL_COLS_OLD) { rec.client_id = row.client_id || null; rec.access = row.access === 'account' ? 'account' : 'link'; }
+  return rec;
+}
+/** A presentation was saved from another device first: combine, or load theirs and keep mine in this browser. true = combined. */
+async function proposalFromElsewhere(row: ProposalRow): Promise<boolean> {
+  const { data, error } = await db().from('proposals').select(proposalCols).eq('id', row.id).maybeSingle();
+  if (error || !data) return false;
+  const srv = data as unknown as ProposalRow, theirs = proposalRecord(srv);
+  const { value, clashes } = merge3(Proposals.base[row.id] || {}, proposalRecord(row), theirs);
+  const use = (v: Record<string, unknown>) => { const keep = row.data; Object.assign(row, v); row.data = patchInPlace(keep, v.data); row.rev = srv.rev; Proposals.base[row.id] = clone(theirs); };
+  if (!clashes.length) { use(value as Record<string, unknown>); return true; }
+  LS.set('dorma.proposalMine.' + row.id, proposalRecord(row));
+  use(theirs);
+  proposalStatus('error', 'This presentation was changed on another device at the same place, so the newer one is loaded. Your version is kept in this browser.');
+  return false;
+}
+export async function saveProposal(row: ProposalRow, tries = 0): Promise<boolean> {
+  clearTimeout(Proposals.timers[row.id]); delete Proposals.pending[row.id]; proposalStatus('saving');
   try {
     if (Proposals.where === 'db') {
-      const rec: Record<string, unknown> = { id: row.id, slug: row.slug, data: clone(row.data), status: row.status, expires_on: row.expires_on || null, searchable: row.searchable };
-      if (proposalCols === PROPOSAL_COLS) { rec.client_id = row.client_id || null; rec.access = row.access === 'account' ? 'account' : 'link'; }
-      const { error } = await db().from('proposals').upsert(rec);
-      if (error) throw error;
+      const rec = proposalRecord(row);
+      if (proposalCols === PROPOSAL_COLS_REV && row.rev) { // saved before: only if nobody saved it since
+        const { data, error } = await db().from('proposals').update(rec).eq('id', row.id).eq('rev', row.rev).select('rev');
+        if (error) throw error;
+        if (!data || !data.length) {
+          if (tries < 3 && await proposalFromElsewhere(row)) return saveProposal(row, tries + 1);
+          if (Proposals.status !== 'error') proposalStatus('error', 'This presentation was changed on another device. Open it again to see the newer version.');
+          return false;
+        }
+        row.rev = Number(data[0].rev) || row.rev + 1;
+      } else {
+        const { data, error } = await db().from('proposals').upsert(rec).select(proposalCols === PROPOSAL_COLS_REV ? 'rev' : 'id');
+        if (error) throw error;
+        if (proposalCols === PROPOSAL_COLS_REV && data && data[0]) row.rev = Number((data[0] as { rev?: number }).rev) || 1;
+      }
+      Proposals.base[row.id] = rec;
     } else LS.set('dorma.proposals', Proposals.rows);
     proposalStatus('saved'); return true;
   } catch (e) {

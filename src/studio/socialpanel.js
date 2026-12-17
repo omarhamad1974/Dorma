@@ -70,7 +70,7 @@ const copyBtn=(get,label="Copy",what="Copied to the clipboard")=>h("button",{cla
 function saveNote(){
   const el=h("p",{class:"soc-save mono",role:"status"});
   const draw=()=>{ const st=Social.status, where=Social.where==="db"?"Saved in the studio database (editors only, never published)":"Saved in this browser only";
-    el.textContent=(st==="saving"||st==="pending"?"Saving… · ":st==="error"?"Couldn't save to the database, kept in this browser · ":"")+where; el.classList.toggle("err",st==="error"); };
+    el.textContent=(st==="saving"||st==="pending"?"Saving… · ":st==="error"?(Social.message||"Couldn't save to the database, kept in this browser")+" · ":"")+where; el.classList.toggle("err",st==="error"); };
   draw(); Social.listeners=[draw]; return el;
 }
 async function withSocial(body,fn){
