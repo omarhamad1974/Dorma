@@ -16,7 +16,7 @@ import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from '
    Two section types live here too: "Photo only" (mask shapes, opacity, filters) and "Logo".
    Every choice left empty follows Design → Global style → Headings, icons and cards (cfg.motion.deco). */
 
-const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardDesc:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
+const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardDesc:"", btnLook:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
 const ICON_POS=["before","after","above","below"];
 const decoFor=cfg=>({...DECO_DEFAULTS,...((cfg&&cfg.motion&&cfg.motion.deco)||{})});
 const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?glob:own;
@@ -143,9 +143,10 @@ const CARDS=".card,.ft-item,.qt,.dv-row,.acc-row,.chapter figure,.post-card,.cat
 const CARD_LOOK_SEL=".card,.ft-item,.qt,.post-card,.cat-card,.bk-card";
 function cardLook(cfg,sec,el,page){
   const G=decoFor(cfg), P=(page&&page.deco)||{}, get=k=>pick(sec[k],pick(P[k],G[k]));
-  const look=get("cardLook"), round=get("cardRound"), space=get("cardSpace");
+  const look=get("cardLook"), round=get("cardRound"), space=get("cardSpace"), btn=get("btnLook");
   if (look&&look!=="none"){ el.classList.add("cl","cl-"+look); }
   if (round&&round!=="none"){ el.classList.add("cr"); el.style.setProperty("--cl-r",({sharp:"0px",soft:"10px",round:"22px",pill:"34px"})[round]||""); }
+  if (btn&&btn!=="none") el.classList.add("bl","bl-"+btn);
   if (space&&space!=="none"){ el.classList.add("cp"); el.style.setProperty("--cl-p",({compact:".7",roomy:"1.45"})[space]||"1"); }
 }
 function cardHover(cfg,sec,el){

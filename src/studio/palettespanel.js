@@ -8,6 +8,7 @@ import { card, touch, toast, openPanel, colorPanel } from './admin';
 import { askConfirm } from './confirmdlg';
 import { PALETTES, PALETTE_GROUPS, PALETTE_ROLES, STRENGTHS, paletteChecks, paletteScore, paletteWords, colourWords, contrast, readWords, hoverFor,
   matchingColours, usePalette, paletteFromTheme, upgradeSaved, inUse, tuneBase, tuneColour, tuneOf, roleColour, strengthOf, setStrength, over, shade, sectionShade } from './palettes';
+import { photoPaletteCard } from './photopalettepanel';
 import './palettes.css';
 
 let UNDO = null;            // { theme, name }: the colours before the last palette
@@ -65,14 +66,15 @@ function undo() {
   touch({ theme: true }); toast('Your colours are back.'); redraw();
 }
 
-function tile(p, { saved = null } = {}) {
+export function tile(p, { saved = null, extra = null } = {}) {
   const T = Store.draft.theme, on = inUse(T, p), name = p.name || 'My palette', light = p.light;
   const score = light ? paletteScore(p) : null;
   const badges = h('div', { class: 'pq-badges' },
     on ? h('span', { class: 'pq-b on', text: 'In use' }) : null,
     p.safe ? h('span', { class: 'pq-b safe', text: 'Colour-blind safe' }) : null,
     score ? h('span', { class: 'pq-b lv-' + score.level, title: 'The weakest pair: ' + score.label, text: score.level === 'great' ? 'Very easy to read' : score.level === 'good' ? 'Easy to read' : 'Check the text' }) : null,
-    !light ? h('span', { class: 'pq-b', text: 'Dark mode only (older palette)' }) : null);
+    !light ? h('span', { class: 'pq-b', text: 'Dark mode only (older palette)' }) : null,
+    p.photo ? h('span', { class: 'pq-b', text: 'From your picture' }) : null);
   const more = h('details', { class: 'pq-more' }, h('summary', { text: 'Colours in words' }), ...(light ? wordsTable(p) : [h('p', { class: 'hint', text: paletteWords(p.dark) })]));
   const use = h('button', { class: 'btn sm' + (on ? '' : ' primary'), type: 'button', text: on ? 'In use' : 'Use this palette', onclick: () => applyOne(p, name) });
   const rm = saved ? h('button', { class: 'btn sm', type: 'button', text: 'Remove', onclick: () => askConfirm({ msg: 'Remove the saved palette "' + name + '"? The site colours do not change.', yes: () => { saved(); touch(); redraw(); } }) }) : null;
@@ -82,7 +84,7 @@ function tile(p, { saved = null } = {}) {
     ratioBar(p.dark),
     h('p', { class: 'pq-note', text: p.note || paletteWords(p.dark) }),
     h('p', { class: 'pq-sum' }, h('b', { text: 'Dark: ' }), paletteWords(p.dark), light ? h('br') : null, light ? h('b', { text: 'Light: ' }) : null, light ? paletteWords(p.light) : null),
-    more, h('div', { class: 'pq-actions' }, use, rm));
+    more, h('div', { class: 'pq-actions' }, use, rm, extra));
 }
 
 /** The Palettes card. */
@@ -105,7 +107,7 @@ export function palettesCard() {
     h('button', { class: 'btn sm primary', type: 'button', text: 'Undo: bring my colours back', onclick: undo })) : null;
   return card('Palettes',
     h('p', { class: 'adm-intro', style: 'margin:0', text: 'Ready-made colours for the whole site, dark and light mode together. One press sets the page, sections (and how strongly they show over the page), panels, header, titles, text and one pop colour. The pop colour is what used to be called Accent: buttons, links, highlighted words, icons, and the hover colour, which is worked out from it. Each palette keeps to 60-30-10: about 60% page, 30% sections and panels, 10% pop colour. Pages, sections and pop-ups set to Custom keep their own colours.' }),
-    undoBar, chips, grid, save);
+    undoBar, photoPaletteCard(), chips, grid, save);
 }
 
 /* ---------- fine-tune ---------- */

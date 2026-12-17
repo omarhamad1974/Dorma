@@ -85,6 +85,7 @@ const SECTION_DECO = [
   ['cardHover', DECO + 'cardHover', 'Card hover', 'opt', 'cardHover'],
   ['cardDesc', DECO + 'cardDesc', 'Short descriptions on cards', 'opt', 'cardDesc'],
   ['cardLook', DECO + 'cardLook', 'Card look', 'opt', 'cardLook'],
+  ['btnLook', DECO + 'btnLook', 'Button look', 'opt', 'btnLook'],
   ['cardRound', DECO + 'cardRound', 'Card corners', 'opt', 'cardRound'],
   ['cardSpace', DECO + 'cardSpace', 'Card padding', 'opt', 'cardSpace'],
   ['anim.in', 'motion.sectionFx.in', 'Entrance as it scrolls in', 'opt', 'sectionIn'],
@@ -232,7 +233,7 @@ function areas(rows) {
     else if (id === 'bgfx') out.add('background effect');
     else if (/^item|^image/.test(id) || r.label.startsWith('Item')) out.add('item look');
     else if (/^headIcon|Icon/.test(id) || r.label.includes('Icon')) out.add('icons');
-    else if (/headStyle|headIn|cardHover|cardDesc|cardLook|cardRound|cardSpace/.test(id)) out.add('heading style');
+    else if (/headStyle|headIn|cardHover|cardDesc|cardLook|cardRound|cardSpace|btnLook/.test(id)) out.add('heading style');
     else if (r.how === 'color' || id.endsWith('overlay')) out.add('colours');
     else if (/Size|Font|Weight/i.test(id)) out.add('text sizes and fonts');
     else out.add('spacing and panel');
