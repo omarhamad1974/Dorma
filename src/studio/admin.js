@@ -1,6 +1,7 @@
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
 import { palettesCard, fineTuneCard, matchingCard, sectionPaletteRow } from './palettespanel';
+import { moodsCard } from './moodspanel';
 import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
 import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
@@ -1181,9 +1182,10 @@ function panelStyle(body){
     h("p",{class:"adm-intro",text:"The look of the whole site, one topic per tab. Every page, section, flow, carousel and modal follows these settings unless it uses its own; each tab says where that happens."}),
     card("Where to find each setting",h("div",{class:"dz-tiles"},
       go("theme","Colours","Page, panels, accent, text, carousels, light mode"),go("text","Text","Fonts, title and text sizes, Arabic titles"),
-      go("iconLook","Icons","One colour for every icon, services, sizes"),go("buttons","Buttons and flows","Glow and flow button colours"),
+      go("iconLook","Icons","One colour for every icon, services, sizes"),go("buttons","Buttons and flows","Button look, glow and flow button colours"),
       go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, modals, corners, background effect"),
       go("headerMenu","Header and menu","Header colours and the menu"),go("motion","Motion","Every animation and timing"))),
+    moodsCard(),
     card("Preview",pv.el),
     (()=>{ const wrap=h("div",{}), draw=()=>{ wrap.textContent=""; wrap.append(customPlacesCard(draw)); }; draw(); return card("Site style or custom",h("p",{class:"adm-intro",style:"margin:0",text:"Pages, pop-ups and sections show a Site style or Custom badge in the studio. Here is every place that uses its own look."}),wrap); })(),
     card("Saved styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion). Applying one never changes items set to Custom."}),list,saveRow));
@@ -1291,7 +1293,8 @@ function panelIconLook(body){
 function panelButtons(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion, cnt=styleCounts(D);
   body.append(h("p",{class:"adm-intro",text:"The look of buttons and flow buttons. Their animation is under Motion; icon colours are under Icons."}),
-    card("Buttons",fieldsFor(M,[["buttonGlow","range","Button glow (0 = off)",{min:0,max:1,step:.05,theme:true}]]),seeTab("Buttons use the accent colour from","theme","Colours")),
+    card("Buttons",(()=>{ M.deco={...M.deco}; return fieldsFor(M.deco,[["btnLook","select","Button look (main, call-to-action and flow buttons in every section)",{options:OPT.btnLook,hint:"Lifted, Print style and Plain pill do not glow. A page or one section can use its own: Pages → section → Icon, text, logo and button."}]],()=>touch({theme:true})); })(),
+      fieldsFor(M,[["buttonGlow","range","Button glow (0 = off)",{min:0,max:1,step:.05,theme:true}]]),ovHint("decoLook",{what:"their own button look"}),seeTab("Buttons use the pop colour from","theme","Colours")),
     card("Flow buttons",h("p",{class:"adm-intro",style:"margin:0",text:cnt.flows?`${cnt.flows} of ${D.flows.length} flows use their own colours or animation (set under Flows).`:`All ${D.flows.length} flows follow these colours.`}),
       flowColorFields(T.flow,()=>touch({theme:true}),{global:true,noIcon:true}),
       ovHint("flowColours",{what:"their own flow colours"}),
@@ -1379,7 +1382,7 @@ function panelMotion(body){
     card("Sections as you scroll",h("p",{class:"adm-intro",style:"margin:0",text:"The whole section's entrance and exit, and how the words and pictures inside it arrive."}),
       fieldsFor(M,[["scrollReveal","select","Words and pictures inside a section",{options:OPT.scrollReveal}]]),
       sectionAnimEditor(M.sectionFx,{global:true}),ovHint("sectionAnim",{what:"their own entrance or exit"})),
-    card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}],["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}],["cardLook","select","Card look (surface)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}]],()=>touch({theme:true})),ovHint("decoLook",{what:"their own card look"}),
+    card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}],["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}],["cardLook","select","Card look (surface)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}],["btnLook","select","Button look",{options:OPT.btnLook}]],()=>touch({theme:true})),ovHint("decoLook",{what:"their own card look"}),
       seeTab("Picture reveals and hover are under","pictures","Pictures"),seeTab("Icon animation is under","iconLook","Icons")),
     card("Flows",h("p",{class:"adm-intro",style:"margin:0",text:"How flow buttons arrive. Their colours are under Buttons and flows."}),flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})),
     card("Carousels and slides",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),

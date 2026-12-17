@@ -1054,6 +1054,11 @@ Fade the edges of pictures into the page instead of a hard rectangle.
 - **Save my colours as a palette** keeps your current colours (both modes) under My palettes. Older saved palettes only had dark mode colours; they leave the light mode alone.
 - **Hover** is worked out automatically from the pop colour: a little lighter on a dark page, a little darker on a light page. You can pick your own under Fine-tune.
 
+### Palette from a photo or logo
+- **Design → Colours → Palettes → Palette from a photo or logo.** Press **Pick from the Library**, **Use the site logo** or **A picture from this device** (read here in the browser, nothing is uploaded).
+- The studio lists the picture's **main colours in words** with how much of the picture each one covers (for example "sky blue, about 77%"), then makes up to three palettes for dark and light mode: **Main colours**, **Second pop colour** (when the picture has another strong colour) and **Calm and neutral**.
+- Titles, text and the pop colour are made light or dark enough to read easily; the pop colour keeps its hue. **Use this palette** puts it on the draft (Undo is at the top of Palettes); **Save to My palettes** keeps it for later.
+
 ### Fine-tune the colours
 - Choose **Dark mode** or **Light mode**, then move a **Darker ↔ Lighter** slider for any colour (page, sections, panels, header, titles, text, pop colour). The middle (or **Middle**) is the palette colour again. Titles, text and the pop colour say how easy they are to read on the page as you move them. The small window on the left follows your changes.
 - **Strength** sliders: how strongly sections, the header and pop-ups show over the page (See-through ↔ Solid).
@@ -1071,6 +1076,15 @@ Fade the edges of pictures into the page instead of a hard rectangle.
 - **Tap a colour square** to change it with the colour wheel; both samples change as you go. An empty colour follows another one (for example, empty Headings use Base text): the list says so, and **Use …** empties a colour again. A see-through header or section shows **Make it solid** (the header strength is shared by both modes).
 - **English / عربي** shows the sample in Arabic, right to left. On a phone, **Dark mode / Light mode** picks which sample to show; the sample stays at the top while you scroll the list.
 - Changes are part of the draft like any other: Publish to show them to visitors. **Done** (or Esc) closes the window.
+
+### Moods (colours, fonts, shapes and motion in one press)
+- **Design → Styles → Moods**: Corporate, Playful, Luxury, Bold print, Minimal, Tech and Warm and bold. Each tile shows a small sample in the mood's colours and title font, and says in words what it changes.
+- **Use this mood** sets together: a palette for dark and light mode, the title and text fonts plus the Arabic font, corner radius, card look, card corners, button look, card hover, heading style, section edges, speed, easing, title and slide animations and button glow.
+- Words and pictures never change. Pages, sections and items set to their own look keep it. **Undo: bring my look back** at the top of Moods puts everything back. Save your current look under **Saved styles** first if you want to keep it for later.
+
+### Card and button looks
+- **Card look** (Design → Motion → Cards and rows, a page's "Cards on this page", or a section's Icon, text, logo and button) now also has **Lifted** (raised on a shadow, rises more under the pointer) and **Print style** (square paper card, an offset pop-colour shadow and crop marks).
+- **Button look** (Design → Buttons and flows, a page, or one section): **Solid pop colour**, **Outline only**, **Frosted glass**, **Lifted on a shadow**, **Print style** (square with an offset shadow) and **Plain pill**. It changes main buttons, call-to-action buttons and flow buttons in the section; text links stay links. Lifted, Print style and Plain pill do not glow. **Off here** keeps a page or section as designed.
 
 ### Overall feel
 - **Design → Motion → Overall speed** speeds up or slows down everything; **Easing** sets the character (sharp, smooth, gentle, overshoot, springy). **Mouse parallax on heroes** adds depth.

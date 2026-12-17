@@ -143,7 +143,7 @@ const STARTER = {
     sectionFx: { in: "none", out: "none", duration: 1 },
     modalClose: "auto",
     /* Headings, icons and cards on every section (each section can use its own: Pages → section → Icon, text, logo and button). */
-    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardDesc: "", iconAnim: "pop", iconSize: 0.9 }
+    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardDesc: "", btnLook: "", iconAnim: "pop", iconSize: 0.9 }
   },
   /* Generated placeholder scenes. Replace them with real project photos in the studio (Images). */
   media: [
@@ -320,7 +320,8 @@ const OPT = {
   headStyles: [["none","As designed"],["gradient","Gradient (text colour to accent)"],["shimmer","Shimmer (light runs through)"],["glow","Glow"],["outline","Outline letters"],["marker","Marker highlight"],["underline","Underline draws in"],["cmyk","CMYK print offset"]],
   headIn: [["","Site default (the block rises)"],["chars","Letter by letter"],["words","Word by word"],["lines","Line by line"],["blur","Blur in"],["type","Typewriter"],["fade","Fade up"]],
   cardHover: [["none","None"],["lift","Lift with a shadow"],["glow","Glow"],["tilt","3D tilt with the pointer"],["zoom","Picture zooms"],["border","Accent border"],["shine","Light sweeps across"]],
-  cardLook: [["","As designed"],["flat","Flat panel (no border)"],["outline","Outline only"],["solid","Solid panel with a border"],["glass","Frosted glass"],["shadow","Soft shadow, no border"],["accent","Accent bar on top"],["line","Underline only (open rows)"]],
+  cardLook: [["","As designed"],["flat","Flat panel (no border)"],["outline","Outline only"],["solid","Solid panel with a border"],["glass","Frosted glass"],["shadow","Soft shadow, no border"],["accent","Accent bar on top"],["line","Underline only (open rows)"],["lifted","Lifted (raised on a shadow, rises more under the pointer)"],["print","Print style (offset pop-colour shadow, crop marks, square)"]],
+  btnLook: [["","As designed (soft, glows)"],["solid","Solid pop colour"],["outline","Outline only"],["glass","Frosted glass"],["lifted","Lifted on a shadow"],["print","Print style (square, offset shadow)"],["pill","Plain pill (no glow)"]],
   cardRound: [["","As designed"],["sharp","Square corners"],["soft","Slightly rounded"],["round","Rounded"],["pill","Very round"]],
   cardDesc: [["","Show them"],["hide","Hide them"]],
   cardSpace: [["","As designed"],["compact","Compact padding"],["roomy","Roomy padding"]],
