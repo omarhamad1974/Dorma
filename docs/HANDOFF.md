@@ -31,6 +31,7 @@ Omar wants to keep for later.
 - #163 Built-in logos served from Supabase
 - Omar's own uploads on 17 Dec (direct to `main`): conflict loop guard + "Start fresh from the latest", 25 s time limit on Supabase calls, Surprise me "Wild" level, card arrangements (staggered/collage/tilted/overlap)
 - Rebuild token `DORMA_GITHUB_TOKEN` set (17 Dec)
+- Photo looks (blend, glows, frosted frame, black and white, duotone, cut-out subject): PR open, waiting for Omar's OK
 
 ## Pending plans and open ideas
 

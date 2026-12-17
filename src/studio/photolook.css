@@ -1,0 +1,21 @@
+/* PHOTO LOOKS (photolook.js + photolooksite.js): blend with a colour, colour glows, frosted glass frame, cut-out subject.
+   The tone (black and white, duotone…) rides on --pl-filter, added to the picture's own filter in styles.css. */
+.pl-blend{background:var(--pl-bg)!important}
+.pl-blend > :is(img,canvas,video,.pl-stack,.embed-v){mix-blend-mode:var(--pl-blend,normal)}
+.pl-stack{position:absolute;inset:0;display:block;overflow:hidden;filter:brightness(var(--img-bright,.85))}
+.pl-stack > :is(img,.pl-glow,.pl-rings){position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.pl-stack > .pl-subject{z-index:2}
+.pl-rings svg{width:100%;height:100%;display:block}
+.pl-glow{position:absolute;inset:0;display:block;pointer-events:none;mix-blend-mode:screen;opacity:.9;z-index:1}
+.pl-stack > .pl-glow-back{mix-blend-mode:normal;opacity:1;z-index:0}
+.mode-light .ph:not(.bleed) > .pl-glow{mix-blend-mode:soft-light;opacity:1}
+.ph.pl-glass{border-radius:max(var(--radius,0px),14px);background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.38)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.ph.pl-glass:not(.pl-around){box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 18px 50px rgba(0,0,0,.18)}
+.mode-light .ph.pl-glass{background:rgba(255,255,255,.35)!important;border-color:rgba(255,255,255,.7)!important}
+.ph.pl-glass > :is(img,canvas,video,.pl-stack,.pl-glow,.img-ov,.embed-v,.lottie-box){inset:var(--pl-fw)!important;width:calc(100% - 2 * var(--pl-fw))!important;height:calc(100% - 2 * var(--pl-fw))!important;
+  border-radius:max(6px,calc(max(var(--radius,0px),14px) - var(--pl-fw) / 2))}
+.ph.pl-glass > .img-ov{position:absolute}
+.ph.pl-around{border-color:transparent}
+@media (prefers-reduced-transparency:reduce){.ph.pl-glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(127,127,127,.25)!important}}
+.hc .slide .par > .pl-glow{filter:none}
