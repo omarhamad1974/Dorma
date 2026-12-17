@@ -179,6 +179,8 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
     const d = r.querySelector(".cat-ed-det"); if (d) d.open = true;
     r.scrollIntoView({ behavior: "smooth", block: "center" }); r.classList.add("cat-flash"); setTimeout(() => r.classList.remove("cat-flash"), 1800);
   };
+  /* Writing help → Missing texts → Services: "Go there" opens a service's row here */
+  if (only === 'service') Admin.revealService = box._reveal;
   armedSortable(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
     /* dragging reorders a category among its sisters (same parent); to put it under another one, use Sits */
     onEnd(e) { if (e.oldDraggableIndex === e.newDraggableIndex) return; const id = e.item && e.item.dataset.id, c = D.categories.find(x => x && x.id === id);

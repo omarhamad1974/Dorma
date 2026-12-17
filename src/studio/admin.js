@@ -467,7 +467,9 @@ const swatchTitle=s=>[s.name||"My colour",s.note,s.hex].filter(Boolean).join(" Â
 function drawNamed(el,hex){ el.textContent=""; const v=String(hex||"").toLowerCase(); if (!hexOk(v)) return;
   const s=((Store.draft&&Store.draft.theme.swatches)||[]).find(x=>String(x.hex||"").toLowerCase()===v&&(x.name||x.note)); if (!s) return;
   el.append(h("i",{style:"background:"+v}),h("b",{text:s.name||"My colour"})); if (s.note) el.append(h("span",{text:" Â· "+s.note})); }
-function F(obj,key,kind,label,opts={},onChange=()=>{}){
+/** One field for obj[key]. Marked for "Go there" (reveal.js), so Missing texts can open this exact box. */
+function F(obj,key,kind,label,opts={},onChange=()=>{}){ const el=F0(obj,key,kind,label,opts,onChange); if (!opts.lang) markField(obj,key,el); return el; }
+function F0(obj,key,kind,label,opts={},onChange=()=>{}){
   if (Admin.wordsOnly&&!opts.lang&&!WORD_KEYS.has(key)&&!MEDIA_KINDS.has(kind)) return h("div",{class:"field",hidden:true});
   if (!opts.lang && bilingual(obj,key,kind)) return biField(obj,key,kind,label,opts,onChange);
   if (!opts.lang && isTx(obj[key])){ // English-only site: edit the English text and keep any Arabic already written
@@ -661,7 +663,7 @@ function biField(obj,key,kind,label,opts,onChange){
 }
 /* Fields marked {adv:true} go into a closed "Advanced" box at the end of the group (Main and Advanced; the toolbar switch opens them all). */
 function fieldsFor(obj,schema,onChange){ const g=h("div",{class:"fields"}), adv=[];
-  schema.filter(Boolean).forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); markField(obj,k,el); if (o&&o.rename) el.dataset.rename="1"; if (o&&o.adv) adv.push([el,l]); else g.append(el); });
+  schema.filter(Boolean).forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); if (o&&o.rename) el.dataset.rename="1"; if (o&&o.adv) adv.push([el,l]); else g.append(el); });
   if (adv.length) g.append(advBox(adv.map(a=>a[1]),h("div",{class:"fields"},...adv.map(a=>a[0]))));
   return g; }
 /** A closed box of advanced settings (labels: the setting names shown in its summary). */

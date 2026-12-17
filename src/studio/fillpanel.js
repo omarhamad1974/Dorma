@@ -26,7 +26,7 @@ const GAP_MS = 8000; // between requests: the AI service allows 8 a minute per e
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const plain = v => v && typeof v === "object" ? (v.en || v.ar || "") : String(v || "");
-const WORD = { page: "page", modal: "pop-up", section: "section" };
+const WORD = { page: "page", modal: "pop-up", section: "section", site: "site" };
 const arabicOn = () => { const l = Store.draft && Store.draft.site && Store.draft.site.languages; return l === "both" || l === "ar"; };
 
 /** The button (used on the page and pop-up card and on each section). */
@@ -46,6 +46,7 @@ export function fillCard(what, host, redraw, card){
 }
 
 function hostName(what, host){
+  if (what === "site") return host.name || "";
   const n = plain(host.title) || plain(host.name) || host.id || "";
   if (what === "section"){ const T = SECTION_TYPES[host.type]; return (T ? T.label : "Section") + (n ? ": " + n : ""); }
   return n;
@@ -54,6 +55,7 @@ function hostName(what, host){
 /** Words that tell the AI what the place is about: its name and, for a page, its category. */
 function extraContext(what, host){
   const D = Store.draft, out = [];
+  if (what === "site") return out;
   if (what === "page") out.push("Page: " + plain(host.title));
   else if (what === "modal") out.push("Pop-up window: " + plain(host.title || host.name));
   else {
@@ -121,7 +123,7 @@ export function openFill(what, host, redraw){
 
   /* ---------- 2. the list ---------- */
   function makePlan(){
-    const { boxes, linked } = findBoxes(what, host, SECTION_TYPES);
+    const { boxes, linked } = what === "site" ? { boxes: host.boxes(opt.hidden), linked: 0 } : findBoxes(what, host, SECTION_TYPES);
     plan = { ...fillPlan(boxes, { english: opt.english, arabic: opt.arabic && arabicOn(), optional: opt.optional, hidden: opt.hidden }), linked, boxes };
   }
   function drawList(){
@@ -130,7 +132,7 @@ export function openFill(what, host, redraw){
     const info = h("p", { class: "fm-sum" });
     const go = h("button", { class: "btn primary", type: "button" });
     const sync = () => {
-      const c = planCounts(rows), need = requestsNeeded(rows, { arabic: opt.arabic });
+      const c = planCounts(rows), need = requestsNeeded(rows, { arabic: opt.arabic, by: what === "site" ? r => r.box.top : null });
       info.textContent = c.total ? planLine(c) + ". This uses about " + need + " of today's AI requests." : "Nothing is ticked.";
       go.textContent = c.total ? "Write " + c.total + (c.total === 1 ? " box" : " boxes") : "Nothing to write"; go.disabled = !c.total;
     };
@@ -174,8 +176,15 @@ export function openFill(what, host, redraw){
     const bar = h("div", { class: "pw-bar" }, h("i")), line = h("p", { class: "ai-note", text: "Starting…" });
     const stopBtn = h("button", { class: "btn sm", type: "button", text: "Stop after this request", onclick: () => { run.stop = true; stopBtn.disabled = true; } });
     body.append(h("b", { text: "Writing" }), bar, line, h("div", { class: "ai-row" }, stopBtn));
-    const writes = writeBatches(rows.filter(r => r.step !== "ar"));
-    const context = pageContext(plan.boxes, extraContext(what, host));
+    /* the whole site (Writing help → Missing texts): one place at a time, each with its own words as context */
+    const tops = what === "site" ? [...new Set(rows.map(r => r.box.top))] : [null];
+    const writes = [];
+    tops.forEach(top => {
+      const mine = top == null ? rows : rows.filter(r => r.box.top === top);
+      const context = pageContext(top == null ? plan.boxes : plan.boxes.filter(b => b.top === top), top == null ? extraContext(what, host) : [top]);
+      const svc = svcFor(D, { obj: top == null ? host : null, text: context });
+      writeBatches(mine.filter(r => r.step !== "ar")).forEach(batch => writes.push({ batch, context, svc }));
+    });
     const total = writes.length + Math.max(1, Math.ceil(rows.length / 20));
     let done = 0;
     const call = async body => {
@@ -187,9 +196,10 @@ export function openFill(what, host, redraw){
     for (let i = 0; i < writes.length && !run.stop && !run.error; i++){
       line.textContent = "English: request " + (i + 1) + " of " + writes.length;
       bar.firstChild.style.width = Math.round(done / total * 100) + "%";
-      const r = await call(writeRequest(writes[i], { context, brief: opt.brief, tune: st.tune, general: opt.general, ai: D.ai, glossary: D.glossary, svc }));
+      const w = writes[i];
+      const r = await call(writeRequest(w.batch, { context: w.context, brief: opt.brief, tune: st.tune, general: opt.general, ai: D.ai, glossary: D.glossary, svc: w.svc }));
       if (!r.ok) break;
-      applyEnglish(writes[i], r.items || {});
+      applyEnglish(w.batch, r.items || {});
       done++;
       if (!run.stop) await wait(GAP_MS);
     }
@@ -198,7 +208,7 @@ export function openFill(what, host, redraw){
       for (let i = 0; i < parts.length && !run.stop; i++){
         line.textContent = "Arabic: request " + (i + 1) + " of " + parts.length;
         bar.firstChild.style.width = Math.round(Math.min(done, total - 1) / total * 100) + "%";
-        const { body: rb, keeps } = batchRequest(parts[i], { context: (what === "modal" ? "Pop-up window: " : "Website " + word + ": ") + name, ai: D.ai, glossary: D.glossary });
+        const { body: rb, keeps } = batchRequest(parts[i], { context: what === "site" ? "Website: " + [...new Set(parts[i].map(b => b.row && b.row.box.top).filter(Boolean))].join(", ").slice(0, 200) : (what === "modal" ? "Pop-up window: " : "Website " + word + ": ") + name, ai: D.ai, glossary: D.glossary });
         const r = await call(rb);
         if (!r.ok) break;
         const got = applyBatch(parts[i], r.items || {}, keeps, D.glossary);
@@ -246,7 +256,8 @@ export function openFill(what, host, redraw){
     keep.onclick = async () => {
       keep.disabled = true;
       const safe = Store.mode === "db" ? await saveSnapshot("Before Fill missing content: " + word + " " + String(name).slice(0, 60), "auto") : false;
-      const before = clone(host);
+      /* Undo: the whole page, pop-up or section; for the whole site only the boxes this run changes */
+      const before = what === "site" ? ready.filter(r => r.on).map(r => ({ obj: r.box.obj, key: r.box.key, v: clone(r.box.obj[r.box.key] ?? null) })) : clone(host);
       const n = keepRows(ready);
       touch(); redraw();
       drawDone(n, before, safe);
@@ -262,7 +273,9 @@ export function openFill(what, host, redraw){
     body.append(h("b", { text: n + (n === 1 ? " box filled" : " boxes filled") }),
       h("p", { class: "ai-note", text: (safe ? "A safety copy is in Site care → Backups and versions. " : "") + "The " + word + " now shows the new words. Undo puts it back exactly as it was." }),
       h("div", { class: "ai-foot" }, h("span", {}), h("div", { class: "ai-row" },
-        h("button", { class: "btn", type: "button", text: "Undo", onclick: e => { if (undone) return; undone = true; replaceInPlace(host, clone(before)); touch(); redraw(); e.currentTarget.disabled = true; toast("The " + word + " is back as it was."); } }),
+        h("button", { class: "btn", type: "button", text: "Undo", onclick: e => { if (undone) return; undone = true;
+          if (what === "site") before.forEach(b => { if (b.v == null) delete b.obj[b.key]; else b.obj[b.key] = clone(b.v); }); else replaceInPlace(host, clone(before));
+          touch(); redraw(); e.currentTarget.disabled = true; toast("The " + word + " is back as it was."); } }),
         h("button", { class: "btn primary", type: "button", text: "Done", onclick: close }))));
   }
 

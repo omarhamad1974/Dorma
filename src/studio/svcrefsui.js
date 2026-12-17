@@ -274,7 +274,7 @@ function review(rows, fails, out, redraw) {
   const keep = h('button', { type: 'button', class: 'btn primary', text: 'Put the ticked ones in', onclick: async () => {
     keep.disabled = true;
     if (Store.mode === 'db') await saveSnapshot('Before Write every service', 'auto');
-    const r = applyWritten(D, rows, { arabic: two });
+    const r = applyWritten(D, rows, { arabic: two, fillOnly: PREF().only === 'empty' });
     lastUndo = { what: `Wrote ${r.n} text${r.n === 1 ? '' : 's'} for the services.`, undo: r.undo };
     touch(); toast(lastUndo.what + ' Check them in Services and categories.'); redraw();
   } });
@@ -283,3 +283,5 @@ function review(rows, fails, out, redraw) {
       h('button', { type: 'button', class: 'btn', text: 'Open Services and categories', onclick: () => openPanel('categories') })));
 }
 
+/* used by Writing help → Missing texts → Services (svctextspanel.js) */
+export { run as writeServices, PREF as svcPrefs };

@@ -25,3 +25,24 @@
 /* Go there: the exact box flashes when it is reached (reveal.js) */
 .adm .rv-flash{animation:rvFlash 2.4s ease-out;border-radius:8px}
 @keyframes rvFlash{0%,45%{box-shadow:0 0 0 3px #ffcb08,0 0 18px 2px rgba(255,203,8,.45)}100%{box-shadow:0 0 0 3px transparent}}
+.lc-steps{display:flex;flex-direction:column;gap:10px}
+.lc-steplist{margin:0;padding-inline-start:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.lc-steplist li{display:flex;flex-wrap:wrap;gap:4px}
+.lc-steps .btn svg{width:15px;height:15px;fill:currentColor;margin-inline-end:6px;vertical-align:-2px}
+/* Missing texts → Services (svctextspanel.js) */
+.lc-views{margin-bottom:12px}
+.st-set{border:1px solid var(--faint);border-radius:10px;padding:10px 14px;margin-bottom:14px;display:block}
+.st-set>summary{cursor:pointer}
+.st-set[open]{display:flex;flex-direction:column;gap:10px}
+.st-search{flex:1 1 220px;min-width:0}
+.st-list{display:flex;flex-direction:column;gap:8px}
+.st-svc{border:1px solid var(--faint);border-radius:10px;padding:8px 12px}
+.st-svc.has-gaps{border-inline-start:3px solid #ffcb08}
+.st-svc>summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.st-svc>summary::-webkit-details-marker{display:none}
+.st-name{flex:1 1 220px;min-width:0}
+.st-part{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--faint)}
+.st-part:first-of-type{margin-top:8px}
+.st-count{opacity:.75}
+.st-count.off{color:var(--warn,#f0b44c);opacity:1}
+.lc-pair.one{grid-template-columns:1fr}

@@ -89,7 +89,7 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
     const r = readBox(slot.obj[slot.key], slot.kind);
     if (!r.en.trim() && !r.ar.trim()) {
       if (!empty || !EMPTY_KINDS.has(slot.kind)) return;
-      const role = EMPTY_OPTIONAL.has(slot.key) ? 'optional' : boxRole({ key: slot.key, label: slot.label, parent: slot.parent });
+      const role = boxRole({ key: slot.key, label: slot.label, parent: slot.parent });
       if (role === 'fact' || (role === 'optional' && !optional)) return;
       need = 'both';
     }
@@ -164,8 +164,6 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
 }
 /** Kinds of box that can be listed as empty (one line, a paragraph, long text). */
 const EMPTY_KINDS = new Set(['text', 'area', 'prose']);
-/** Boxes that have a built-in word when empty (a flow panel's button says "Explore"): optional here. */
-const EMPTY_OPTIONAL = new Set(['ctaLabel']);
 const pretty = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 
 /** Rows grouped by their first place (a page, modal, flow…), keeping the order. */
