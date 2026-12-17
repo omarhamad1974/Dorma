@@ -12,6 +12,7 @@ import { checkAi, aiEnabled } from './ai';
 import { STATUS_TEXT } from './aitext';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { serviceRequest, applyWritten } from './svcrefs';
+import { svcPrefs } from './svcrefsui';
 import { batches, batchRequest, applyBatch } from './translate';
 import { serviceCheck, checkCounts, CHECK_FIELDS, CHECK_FILTERS, passes, notShownWhy, gapPlan, checkCsv, pairOf } from './servicecheck';
 import { foldText } from './searchtext';
@@ -106,7 +107,8 @@ async function runFill(D, plan, out, done) {
   for (const w of plan.write) {
     if (R.stop) break; const c = byId.get(w.id); if (!c) continue;
     msg.textContent = `Writing ${++step} of ${total}: ${plain(pairOf(c.label).en) || c.id}`; bar.firstChild.style.width = Math.round(step / total * 100) + '%';
-    const body = serviceRequest(D, c.id, w.want, { ai: D.ai || {}, tune: { ...((D.ai && D.ai.style) || {}) }, glossary: glossaryForRequest(D.glossary, pairOf(c.label).en) });
+    const P = svcPrefs(); // Writing help → Missing texts → Services: How service texts are written
+    const body = serviceRequest(D, c.id, w.want, { ai: D.ai || {}, tune: { ...(P.style || (D.ai && D.ai.style) || {}) }, words: { brief: P.brief, desc: P.desc }, note: P.note || '', general: P.general == null ? !!(D.ai && D.ai.general) : !!P.general, glossary: glossaryForRequest(D.glossary, pairOf(c.label).en) });
     const r = await call(body);
     if (!r.ok) { fails.push((pairOf(c.label).en || c.id) + ': ' + (r.message || 'no answer')); if (['day_limit', 'no_key', 'not_editor', 'signed_out', 'not_deployed'].includes(r.code)) { R.stop = true; break; } continue; }
     const f = r.fields || {};

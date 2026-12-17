@@ -75,3 +75,14 @@ async function arabic(part, out, call, each = () => {}) {
   if (!out.ar && got.failed.length) out.why = got.failed[0].why || 'No Arabic came back.';
   return out;
 }
+
+/** Arabic for one English text (translateBatch), or { ar:'', why }. kind: 'text' | 'area'. */
+export async function translateOne(en, { kind = 'text', label = 'Text', where = '' } = {}) {
+  const out = { en: '', ar: '', gap: false, why: '' };
+  const st = await checkAi();
+  if (st.state !== 'ready') { out.why = st.message || STATUS_TEXT[st.state] || STATUS_TEXT.error; return out; }
+  const tmp = { v: { en, ar: '' } };
+  const parts = batches([{ id: 'x', obj: tmp, key: 'v', kind, label, where, en: String(en || ''), ar: '' }]);
+  if (!parts.length) { out.why = 'There is no English to translate.'; return out; }
+  return arabic(parts[0], out, async (body) => { const r = await callFunction('ai-write', body); if (!r.ok) out.why = r.message || 'The AI service didn\'t answer.'; return r; });
+}

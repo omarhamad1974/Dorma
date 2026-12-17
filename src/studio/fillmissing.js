@@ -23,7 +23,7 @@ export const FACT_KEYS = new Set(["num","suffix","sector","since","work","code",
   "itemType","packageType","price","onlyTag","sub","value","phone","email","address","author","company","client"]);
 /** Boxes that can stay empty on purpose (an empty button label hides the button, an empty eyebrow shows none):
  * offered, but not ticked unless the editor asks for them. */
-export const OPTIONAL_KEYS = new Set(["eyebrow","kicker","caption","label","linkLabel","playLabel","hint","allLabel","subtitle","bullets","button","button2","more"]);
+export const OPTIONAL_KEYS = new Set(["eyebrow","kicker","caption","label","linkLabel","playLabel","hint","allLabel","subtitle","bullets","button","button2","more","ctaLabel"]);
 
 /** "main" (filled by default), "optional" (offered, not ticked) or "fact" (never written new). */
 export function boxRole(b){
@@ -177,10 +177,13 @@ export function planLine(c){
   return out.join(", ");
 }
 
-/** How many AI requests a run uses (writing batches, then translation batches of about 20 boxes). */
-export function requestsNeeded(rows, { arabic = true, translateItems = 20 } = {}){
+/** How many AI requests a run uses (writing batches, then translation batches of about 20 boxes).
+ * @param {any[]} rows  @param {{ arabic?: boolean, translateItems?: number, by?: ((r: any) => string) | null }} [o] */
+export function requestsNeeded(rows, { arabic = true, translateItems = 20, by = null } = {}){
   const on = rows.filter(r => r.on);
-  const w = writeBatches(on.filter(r => r.step !== "ar")).length;
+  /* by: a place for each row (the whole site writes one place at a time, so batches don't mix places) */
+  const groups = by ? [...new Set(on.map(by))].map(k => on.filter(r => by(r) === k)) : [on];
+  const w = groups.reduce((n, g) => n + writeBatches(g.filter(r => r.step !== "ar")).length, 0);
   const arN = arabic ? on.filter(r => r.step === "ar" || !str(r.box.ar).trim()).length : 0;
   return w + Math.ceil(arN / translateItems);
 }

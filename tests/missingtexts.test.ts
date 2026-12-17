@@ -47,3 +47,37 @@ describe('missing texts', () => {
     expect(siteTexts(site(), SECTION_TYPES, { hidden: true }).some((r: Any) => r.en === 'Talk to us')).toBe(true);
   });
 });
+
+import { fillPlan, requestsNeeded } from '../src/studio/fillmissing';
+describe('whole site fill', () => {
+  it('counts requests one place at a time', () => {
+    const box = (i: number, top: string): Any => ({ id: 'b' + i, obj: {}, key: 'text', kind: 'area', label: 'Text', where: top, top, en: '', ar: '' });
+    const boxes = [box(1, 'Page: A'), box(2, 'Page: B'), box(3, 'Page: C')];
+    const { rows } = fillPlan(boxes, { arabic: false });
+    expect(requestsNeeded(rows, { arabic: false })).toBe(1);
+    expect(requestsNeeded(rows, { arabic: false, by: (r: Any) => r.box.top })).toBe(3);
+  });
+  it('a flow panel button label can stay empty', () => {
+    const { rows } = fillPlan([{ id: 'x', obj: {}, key: 'ctaLabel', kind: 'text', label: 'Panel button label', where: 'Flow', en: '', ar: '' }] as Any);
+    expect(rows[0].role).toBe('optional');
+  });
+});
+
+import { wordCount, partWords, PARTS } from '../src/studio/svctexts';
+import { applyWritten } from '../src/studio/svcrefs.js';
+describe('service texts', () => {
+  it('counts words and reads the ranges', () => {
+    expect(wordCount('We plan, **print** and build.')).toBe(5);
+    expect(wordCount('نطبع ونصمم')).toBe(2);
+    expect(wordCount('')).toBe(0);
+    expect(partWords('text', { brief: [20, 30] })).toEqual([20, 30]);
+    expect(partWords('desc', {})).toEqual([100, 150]);
+    expect(partWords('short', {})).toBe(null);
+    expect(PARTS.map((p) => p.write)).toEqual(['nameAr', 'short', 'brief', 'desc']);
+  });
+  it('fill only keeps words already written', () => {
+    const cfg: Any = { categories: [{ id: 's', label: 'Print', text: { en: 'Mine', ar: '' } }] };
+    applyWritten(cfg, [{ id: 's', part: 'brief', en: 'AI English', ar: 'عربي', use: true }], { arabic: true, fillOnly: true });
+    expect(cfg.categories[0].text).toEqual({ en: 'Mine', ar: 'عربي' });
+  });
+});

@@ -13,14 +13,16 @@ import { h } from './core';
 import { Store } from './store';
 import { card, touch, toast, goToSlot, Admin, openPanel, expandable, updateTop } from './admin';
 import { SECTION_TYPES } from './data';
-import { languageGaps, groupGaps, gapCounts, gapPlaces, fillGap, previewMarks } from './langcheck';
+import { languageGaps, groupGaps, gapCounts, gapPlaces, fillGap, previewMarks, siteTexts } from './langcheck';
+import { openFill } from './fillpanel';
 import { RICH_KEYS } from './richtext';
 import { siteArabicCard, siteArabicBusy } from './sitearabicpanel';
 import { writeOneBox } from './missingai';
 import { aiEnabled } from './ai';
+import { servicesView } from './svctextspanel';
 import './langcheck.css';
 
-const LC = { need: '', hidden: false, empty: true, optional: false, place: '', limit: 60, marks: '' };
+const LC = { view: 'texts', need: '', hidden: false, empty: true, optional: false, place: '', limit: 60, marks: '' };
 const NEED_TEXT = { ar: 'No Arabic yet', en: 'No English yet', both: 'Empty' };
 const PAGE = 60;
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/></svg>';
@@ -41,6 +43,20 @@ export function goToBox(r, lang = '') {
 }
 
 export function panelLangCheck(body) {
+  /* two views: the site's texts, and each service's own texts (svctextspanel.js) */
+  const tabs = h('div', { class: 'lib-kinds lc-views', role: 'tablist', 'aria-label': 'What to check' });
+  const view = h('div');
+  const show = (v) => {
+    LC.view = v; if (Admin.lpMarks) Admin.lpMarks(null);
+    tabs.replaceChildren(...[['texts', 'Page texts'], ['services', 'Services']].map(([k, l]) => h('button', { type: 'button', role: 'tab', class: 'chip' + (LC.view === k ? ' on' : ''), 'aria-selected': LC.view === k ? 'true' : 'false', text: l, onclick: () => show(k) })));
+    view.textContent = '';
+    if (v === 'services') servicesView(view, () => show('services')); else textsView(view);
+  };
+  body.append(tabs, view);
+  show(LC.view);
+}
+
+function textsView(body) {
   const D = Store.draft;
   body.append(h('p', { class: 'adm-intro', text: 'Every text visitors can see that is missing its English, its Arabic or both. Write the missing words right in the row, press Write with AI for one box, or Go there to open that exact box in its editor. Hidden parts, pages nothing opens and drafts are left out unless you include them.' }));
   const chips = h('div', { class: 'lib-kinds', role: 'group', 'aria-label': 'Show' }), sum = h('p', { class: 'mono' }), list = h('div', { class: 'lc-list' });
@@ -55,7 +71,7 @@ export function panelLangCheck(body) {
   function draw() {
     const res = gaps();
     list.textContent = ''; chips.textContent = ''; sum.textContent = ''; whole.textContent = '';
-    if (!res.off) whole.append(siteArabicCard({ hidden: () => LC.hidden, onChange: onWhole }));
+    if (!res.off) whole.append(stepsCard(res.rows), siteArabicCard({ hidden: () => LC.hidden, onChange: onWhole }));
     list.inert = siteArabicBusy(); list.classList.toggle('pw-wait', siteArabicBusy());
     if (res.off) {
       list.append(h('div', { class: 'miss-done' }, h('b', { text: 'Your site is in one language.' }), h('span', { text: ' Switch Site languages to "English and Arabic" under Design › Brand and languages, and this list shows every text that still needs its other language.' }),
@@ -92,6 +108,30 @@ export function panelLangCheck(body) {
       const [kind, id] = LC.marks.split(':');
       Admin.lpMarks(previewMarks(rowsNow, kind === 'modal' ? { modal: id } : { page: id }));
     }
+  }
+  /* Fill everything missing: step 1 English (written new, or from the Arabic), step 2 Arabic, in one window
+     (fillpanel.js, the whole site or the place picked in Show) */
+  function stepsCard(all) {
+    const inPlace = (r) => !LC.place || (r.where[0] || 'Site') === LC.place;
+    const rows = all.filter(inPlace);
+    const nEmpty = rows.filter((r) => r.need === 'both').length, nEn = rows.filter((r) => r.need === 'en').length, nAr = rows.filter((r) => r.need === 'ar').length;
+    const where = LC.place || 'every page, pop-up, flow and post';
+    const host = {
+      name: LC.place || 'All places',
+      boxes: (hidden) => siteTexts(D, SECTION_TYPES, { empty: true, optional: true, hidden: hidden || LC.hidden }).filter(inPlace)
+        .map((r, i) => ({ id: 's' + i, obj: r.obj, key: r.key, kind: r.kind, label: r.field, where: r.where.join(' › '), top: r.where[0] || 'Site', en: r.en, ar: r.ar, hidden: r.hidden, sec: null, parent: r.parent })),
+    };
+    const line = (n, b, t) => h('li', {}, h('b', { text: b }), h('span', { text: t }));
+    const go = h('button', { class: 'btn primary', type: 'button', html: SPARK + '<span>Start: English first, then Arabic</span>', disabled: !(nEmpty + nEn + nAr),
+      onclick: () => { if (!aiEnabled()) { toast('Write with AI is switched off. Switch it on in Writing help → AI writer.'); return; } openFill('site', host, () => draw()); } });
+    return card(h('span', { class: 'grow' }, 'Fill everything that is missing'),
+      h('div', { class: 'lc-steps' },
+        h('p', { class: 'hint', text: 'For ' + where + (LC.place ? '' : ' (pick one place with Show below)') + '. You choose the style and see the list first; nothing changes until you check the new words and put them in. One Undo puts it all back.' }),
+        h('ol', { class: 'lc-steplist' },
+          line(1, 'Step 1 · English: ', nEmpty + nEn ? (nEmpty ? nEmpty + ' empty ' + (nEmpty === 1 ? 'box' : 'boxes') + ' written new' : '') + (nEmpty && nEn ? ', ' : '') + (nEn ? nEn + ' put into English from the Arabic' : '') : 'nothing missing'),
+          line(2, 'Step 2 · Arabic: ', nAr + nEmpty ? nAr + ' missing now, plus the English written in step 1' : 'nothing missing')),
+        h('div', { class: 'ai-row' }, go),
+        h('p', { class: 'hint', text: 'About 12 boxes per AI request for English and 20 for Arabic. If today\'s AI allowance runs out, press Start again tomorrow: it carries on with what is still missing.' })));
   }
   const later = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { updateTop(); if (LC.marks && Admin.lpMarks) { const [kind, id] = LC.marks.split(':'); Admin.lpMarks(previewMarks(gaps().rows, kind === 'modal' ? { modal: id } : { page: id })); } }, 600); }; })();
 

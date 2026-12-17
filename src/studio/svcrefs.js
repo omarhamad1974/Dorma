@@ -327,7 +327,7 @@ export const WRITE_PARTS = [
   ['desc', 'Longer description', 'Shown in its pop-up, in "Opens right here" panels and on pages made from it.'],
   ['nameAr', 'Arabic name (only where it has none)', 'Services already named in Arabic keep their name.'],
 ];
-const KEY = { short: 'short', brief: 'text', desc: 'desc' };
+export const KEY = { short: 'short', brief: 'text', desc: 'desc' };
 const filled = (v) => { const p = pairOf(v); return { en: !!p.en.trim(), ar: !!p.ar.trim() }; };
 /**
  * The services to write and what each one needs.
@@ -363,7 +363,7 @@ export function serviceRequest(cfg, id, want, { words = {}, note = '', tune = {}
  * Puts the ticked results in. rows: [{ id, part, en, ar, use }] (part short|brief|desc|nameAr; nameAr uses ar).
  * Only the languages asked for are written; the other language is kept. Returns { n, undo }.
  */
-export function applyWritten(cfg, rows, { arabic = true } = {}) {
+export function applyWritten(cfg, rows, { arabic = true, fillOnly = false } = {}) {
   const byId = new Map((cfg.categories || []).filter(isObj).map((c) => [c.id, c]));
   const before = new Map(); let n = 0;
   rows.filter((r) => r.use).forEach((r) => {
@@ -371,7 +371,9 @@ export function applyWritten(cfg, rows, { arabic = true } = {}) {
     if (!before.has(c)) before.set(c, { label: c.label, text: c.text, short: c.short, desc: c.desc });
     if (r.part === 'nameAr') { if (r.ar && r.ar.trim()) { c.label = { en: labelOf(c), ar: r.ar.trim() }; n++; } return; }
     const k = KEY[r.part], cur = pairOf(c[k]);
-    const v = { en: (r.en || '').trim() || cur.en, ar: arabic ? (r.ar || '').trim() || cur.ar : cur.ar };
+    /* fillOnly: words already written stay as they are; only the empty language is filled */
+    const pick = (now, got) => (fillOnly && now.trim() ? now : (got || '').trim() || now);
+    const v = { en: pick(cur.en, r.en), ar: arabic ? pick(cur.ar, r.ar) : cur.ar };
     if (v.en || v.ar) { c[k] = v; n++; }
   });
   return { n, undo: () => before.forEach((b, c) => { ['label', 'text', 'short', 'desc'].forEach((k) => { if (b[k] === undefined) delete c[k]; else c[k] = b[k]; }); }) };
