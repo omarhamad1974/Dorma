@@ -65,6 +65,9 @@ const SECTION={
   hero3d:svg(`<defs><linearGradient id="tpH3" x1="0" x2="1"><stop offset="0" stop-color="${C.pic2}"/><stop offset=".5" stop-color="${C.pic}"/><stop offset="1" stop-color="${C.pic2}"/></linearGradient></defs><path d="M0 8 Q30 0 60 8 T120 8 V80 H0Z" fill="url(#tpH3)"/>`+`<path d="M0 60 Q30 50 60 60 T120 58 V80 H0Z" fill="${C.pic2}"/>`+dim+nav(12)+T(12,34,70,8)+L(12,48,52)+B(12,58,26)),
   /* free layout (freelayoutsite.js): boxes placed on a grid, overlapping */
   freeLayout:svg([0,1,2,3,4,5].map(i=>r(8+i*17.5,6,.6,68,C.fa,0)).join("")+P(10,14,58,46)+r(50,26,56,34,"rgba(238,242,251,.14)",3)+T(56,32,40,5)+L(56,42,34)+B(56,50,20)+`<circle cx="100" cy="66" r="8" fill="none" stroke="${C.mg}" stroke-width="1.6"/>`),
+  /* project brief form, what are you planning (briefsite.js) */
+  brief:svg(T(10,6,44,4)+[0,1,2,3].map(i=>cir(16+i*16,20,4,i<2?C.ac:C.fa)).join("")+r(16,19.4,48,1.2,C.fa,0)+[0,1,2].map(i=>r(10+i*34,32,30,10,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",5)).join("")+L(10,50,60)+O(10,55,100,10,3)+B(88,69,22)),
+  planner:svg(T(10,6,52,4)+[0,1,2,3].map(i=>r(10+i*25.5,15,22.5,22,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)+L(13+i*25.5,31,14,i===1?C.fg:C.mu)).join("")+O(10,42,100,32,3)+[0,1].map(i=>cir(18+i*48,52,3,C.ac)+L(24+i*48,51,30,C.fg)).join("")+B(14,63,30)),
   /* reusable block types (blocksite.js) */
   gallery:svg([0,1,2].map(i=>r(10+i*20,8,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2,3].map(c=>[0,1].map(rw=>P(10+c*25.5,18+rw*28,22.5,25)).join("")).join("")),
   cards:svg(T(10,8,40,4)+[0,1,2].map(i=>r(10+i*35,18,31,56,"rgba(238,242,251,.07)",3)+P(12+i*35,20,27,20)+L(13+i*35,45,22,C.fg)+L(13+i*35,51,24)+L(13+i*35,56,18)+B(13+i*35,63,16)).join("")),

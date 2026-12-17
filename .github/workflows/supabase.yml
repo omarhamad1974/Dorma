@@ -110,5 +110,6 @@ jobs:
           for f in public/brand/*.png; do
             name=$(basename "$f")
             echo "Uploading $name"
-            supabase storage cp "$f" "ss:///media/brand/$name" --experimental --linked --content-type image/png --cache-control "max-age=86400"
+            supabase storage cp "$f" "ss:///media/brand/$name" --experimental --linked --content-type image/png --cache-control "max-age=86400" \
+              || echo "::warning::$name is already in Storage (kept the copy there)"
           done

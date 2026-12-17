@@ -1117,8 +1117,8 @@ export async function loadBadges(): Promise<typeof Badges> {
    Visitors send a message through submit_enquiry() (0007_inbox_proposal_alerts.sql), which filters bots and
    limits how many messages one sender can send. Only editors can read the table. Offline, messages stay in this
    browser so the Inbox can still be tried out. */
-export interface Enquiry { id: string; created_at: string; kind: 'contact' | 'quote' | 'proposal'; status: 'new' | 'read' | 'archived'; name: string; email: string; phone: string; company: string; service: string; quantity: string; deadline: string; message: string; lang: string | null; page: string; proposal_id: string | null; proposal_slug: string; client: string; replied_at: string | null; site?: string | null; campaign?: string | null }
-export interface EnquiryForm { site?: string; kind: 'contact' | 'quote'; name: string; email: string; phone?: string; company?: string; service?: string; quantity?: string; deadline?: string; message?: string; lang?: string; page?: string; proposal?: string; website?: string; elapsed: number }
+export interface Enquiry { id: string; created_at: string; kind: 'contact' | 'quote' | 'proposal' | 'brief'; status: 'new' | 'read' | 'archived'; name: string; email: string; phone: string; company: string; service: string; quantity: string; deadline: string; message: string; lang: string | null; page: string; proposal_id: string | null; proposal_slug: string; client: string; replied_at: string | null; site?: string | null; campaign?: string | null; brief?: Config | null }
+export interface EnquiryForm { site?: string; brief?: Config; kind: 'contact' | 'quote' | 'brief'; name: string; email: string; phone?: string; company?: string; service?: string; quantity?: string; deadline?: string; message?: string; lang?: string; page?: string; proposal?: string; website?: string; elapsed: number }
 const ENQ_COLS = 'id, created_at, kind, status, name, email, phone, company, service, quantity, deadline, message, lang, page, proposal_id, proposal_slug, client, replied_at';
 const localEnquiries = (): Enquiry[] => (LS.get('dorma.enquiries') as Enquiry[]) || [];
 /** ok = saved (or quietly dropped as a bot); code: missing | email | busy | unreachable | offline. */
@@ -1127,7 +1127,7 @@ export async function submitEnquiry(f: EnquiryForm): Promise<{ ok: boolean; code
     if (f.website || f.elapsed < 2500) return { ok: true };
     const row: Enquiry = { id: String(Date.now()) + Math.random().toString(16).slice(2), created_at: new Date().toISOString(), kind: f.proposal ? 'proposal' : f.kind,
       status: 'new', name: f.name, email: f.email, phone: f.phone || '', company: f.company || '', service: f.service || '', quantity: f.quantity || '', deadline: f.deadline || '',
-      message: f.message || '', lang: f.lang || null, page: f.page || '', proposal_id: null, proposal_slug: f.proposal || '', client: '', replied_at: null, campaign: visitorTag() || null };
+      message: f.message || '', lang: f.lang || null, page: f.page || '', proposal_id: null, proposal_slug: f.proposal || '', client: '', replied_at: null, campaign: visitorTag() || null, brief: f.brief || null };
     LS.set('dorma.enquiries', [row, ...localEnquiries()].slice(0, 500));
     return { ok: true, code: 'offline' };
   }

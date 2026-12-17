@@ -28,6 +28,7 @@ import { applyLevel, maxWait } from './motionlevel';
 import { contentFirst } from './motionlevelsite';
 import { applyBackdrops } from './backdropsite';
 import { freeLayoutSection } from './freelayoutsite';
+import { briefSection, plannerSection } from './briefsite';
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { filterCategories, inCategory } from './libcats';
 import { applyTextVars, pageText, modalText } from './textlook';
@@ -715,7 +716,9 @@ const SECTIONS={
   lottie(cfg,sec){ return lottieSection(cfg,sec,{h,eyebrowEl,emphasize,buttonEl,mediaItem,mediaUrl,plain}); },
   hero3d(cfg,sec){ return hero3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
   /* Free layout: boxes anywhere on a grid, per screen size (freelayoutsite.js) */
-  freeLayout:freeLayoutSection
+  freeLayout:freeLayoutSection,
+  brief:briefSection,
+  planner:plannerSection
 };
 function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 
