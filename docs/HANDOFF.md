@@ -63,7 +63,7 @@ Phases 1–3 (publishing, enquiries, sales) may be built by another thread; chec
 | --- | --- | --- |
 | **4** A01 workspaces · A02 where each setting comes from | **Merged** (#170) | `workspaces.js`, `quickmodel.js` extra tiles, `admin.js drawSide`, `settingsource.js`, `sourcepanel.js` |
 | **5** D05 motion levels · D02 section backgrounds · D03 page themes | **Merged** (#171) | `motionlevel.js`, `motionlevelsite.js`, `backdrops.js`, `backdropsite.js`, `pagethemes.js`, `designphase5panel.js`; `settingsource.js` has chains for them |
-| **6a** A03 free layout editor (Omar: free layout first, own PR) | PR after #171 (merge when checks pass) | `freelayout.js` (pure rules), `freelayoutsite.js`, `freelayout.css`, `freelayoutpanel.js` + `.css`; section type `freeLayout`, field kind `freeLayout` in admin.js `F` |
+| **6a** A03 free layout editor (Omar: free layout first, own PR) | **Merged** (#172) | `freelayout.js` (pure rules), `freelayoutsite.js`, `freelayout.css`, `freelayoutpanel.js` + `.css`; section type `freeLayout`, field kind `freeLayout` in admin.js `F` |
 | **6b** C01 campaign builder | PR after 6a (merge when checks pass) | `campaign.js` (pure), `campaignpanel.js`, `campaign.css`; tab `campaigns` in the Social area and the Marketing workspace, `cfg.campaigns` |
 
 **Phase 6 plan (to continue later if this thread stops):**
