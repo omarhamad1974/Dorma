@@ -61,8 +61,9 @@ Then (17 Dec evening) Omar asked for phase 3, then phase 2, merged after each.
 
 | Phase | State | Files |
 | --- | --- | --- |
-| **3** S01 sales pipeline · C09 campaign results | PR open (merge when checks pass) | Migration `0026_sales_pipeline.sql` (`deals`, `campaign_visits`, `count_visit`, `send_tagged`, `campaign_results`, `enquiries/wishlists.campaign`); `pipeline.js`, `pipelinepanel.js`, `campaigntags.js`, `campaignresultspanel.js`. S01 was planned after V02: a phase 2 brief (enquiry kind `brief`) needs no pipeline change, `fromEnquiry` already names it "Project brief". |
-| **2** V02 brief form (no uploads) · V01 what are you planning · C04 related items · V04 materials explorer | Next | Plan in the "ChatGPT brief" table. V02 must add `brief` to the `enquiries.kind` check and to `submit_enquiry`. |
+| **3** S01 sales pipeline · C09 campaign results | **Merged** (#174) | Migration `0026_sales_pipeline.sql` (`deals`, `campaign_visits`, `count_visit`, `send_tagged`, `campaign_results`, `enquiries/wishlists.campaign`); `pipeline.js`, `pipelinepanel.js`, `campaigntags.js`, `campaignresultspanel.js`. S01 was planned after V02: a phase 2 brief (enquiry kind `brief`) needs no pipeline change, `fromEnquiry` already names it "Project brief". |
+| **2a** V02 brief form (no uploads) · V01 what are you planning | PR open (merge when checks pass) | Migration `0027_project_briefs.sql` (`enquiries.kind` adds `brief`, column `brief jsonb`, `submit_enquiry` stores it). `brief.js` (pure: services offered, questions per service, `briefPayload`), `briefsite.js` (sections `brief` and `planner`), `brief.css`. Planner tiles hand picked services to the brief form (sessionStorage `dorma.briefPick` / event `dorma:brief`). Briefs arrive in Inbox (filter Project briefs) and go to the Sales pipeline as "Project brief". |
+| **2b** C04 related items · V04 materials explorer | Next | C04: a section that lists services/news/products/pages sharing categories with the page, plus hand picks. V04: materials and finishes explorer section; content comes from Omar (empty starter items, never invented claims). |
 
 Phase 1 (T03, T04) is not asked for yet.
 

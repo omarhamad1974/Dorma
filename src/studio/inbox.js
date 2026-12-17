@@ -3,7 +3,7 @@
    (table enquiries, 0007_inbox_proposal_alerts.sql). Filtering, the reply-by-email link and the CSV export.
    Nothing here touches the page; the studio's Inbox panel imports these helpers. */
 
-const KIND_NAME = { contact: "Contact", quote: "Quote request", proposal: "Proposal" };
+const KIND_NAME = { contact: "Contact", quote: "Quote request", proposal: "Proposal", brief: "Project brief" };
 const STATUS_NAME = { new: "New", read: "Read", archived: "Archived" };
 
 /** Which messages a view shows. view: inbox (new and read) | new | archived | all. kind: all | contact | quote | proposal. */
