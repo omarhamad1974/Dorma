@@ -13,7 +13,8 @@ const CTA_BLOCK=()=>({show:false,button:{label:"Get in touch",action:A()},text:"
 
 /** Card surface, corners and padding for a section or block, a page (page.deco) and, with G = null, the global defaults' own lists. */
 const withOff=l=>[...l,["none","Off here (cards as designed)"]];
-const CARD_LOOK_FIELDS=G=>[["cardLook","select","Card look",{options:withOff(globalOpt(OPT.cardLook,G.cardLook))}],["cardRound","select","Card corners",{options:withOff(globalOpt(OPT.cardRound,G.cardRound))}],["cardSpace","select","Card padding",{options:withOff(globalOpt(OPT.cardSpace,G.cardSpace))}]];
+const descOpts=G=>[["","Global ("+(G.cardDesc==="hide"?"hidden":"shown")+")"],["show","Show them"],["hide","Hide them"]];
+const CARD_LOOK_FIELDS=G=>[["cardDesc","select","Short descriptions on cards",{options:descOpts(G)}],["cardLook","select","Card look",{options:withOff(globalOpt(OPT.cardLook,G.cardLook))}],["cardRound","select","Card corners",{options:withOff(globalOpt(OPT.cardRound,G.cardRound))}],["cardSpace","select","Card padding",{options:withOff(globalOpt(OPT.cardSpace,G.cardSpace))}]];
 /** Page-wide card look: every section on the page that has none of its own follows it. */
 function pageCardLook(p,G,onChange){ p.deco=p.deco||{}; return fieldsFor(p.deco,CARD_LOOK_FIELDS({...DECO_DEFAULTS,...(G||{})}),()=>{ if (!Object.values(p.deco).some(v=>v)) delete p.deco; onChange&&onChange(); }); }
 
@@ -30,6 +31,7 @@ function decoSummary(s){
   if (s.headStyle) on.push(nameOf(OPT.headStyles,s.headStyle).toLowerCase());
   if (s.cardHover) on.push("card hover");
   if (s.cardLook||s.cardRound||s.cardSpace) on.push("card look");
+  if (s.cardDesc) on.push(s.cardDesc==="hide"?"card text hidden":"card text shown");
   return on.length?" · "+on.join(" · "):" · icon by the title, hide parts, logo, button, heading style";
 }
 
@@ -115,7 +117,7 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
 function decoGlobal(M){
   M.deco={...DECO_DEFAULTS,...(M.deco||{})};
   return fieldsFor(M.deco,[["headStyle","select","Heading style",{options:OPT.headStyles}],["headIn","select","Heading entrance",{options:OPT.headIn,adv:true}],["cardHover","select","Card hover",{options:OPT.cardHover}],
-    ["cardLook","select","Card look (surface of cards)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}],
+    ["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}],["cardLook","select","Card look (surface of cards)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}],
     ["iconAnim","select","Icon animation",{options:OPT.iconAnim}],
     ["groupTitleSize","number","Services: group title size, the company or group name over its services (1 = usual; empty = follows the heading size)",{optional:true,min:.5,step:.05,placeholder:"1"}],
     ["itemTitleSize","number","Service lists: item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],

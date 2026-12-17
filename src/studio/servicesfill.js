@@ -82,7 +82,7 @@ export function treeGroups(cfg, sec, ownerCat = '') {
   const hasPage = (c) => !!(c.page && (cfg.pages || []).some((p) => p && p.id === c.page));
   let shallow = false; // the levels below the cards are not shown: "Opens right here" lists them in its panel
   const item = (c, sub = false) => {
-    const it = { title: (sec.shortNames && has(c.short) ? c.short : c.label) || c.id, text: c.text || '', action: action(c), icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), sub, _cat: c.id };
+    const it = { title: (sec.shortNames && has(c.short) ? c.short : c.label) || c.id, text: c.hideDesc ? '' : (c.text || ''), action: action(c), icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), sub, _cat: c.id };
     const lk = sec.ownLooks === false ? null : cardLook(cfg, c); if (lk) it.look = lk;
     if (here) { it.pics = picsOf(cfg, c, nPics); it.line = (has(c.desc) ? c.desc : c.text) || pickLine(cfg, c.id, 0, sec.id || '') || ''; if (hasPage(c)) { it.page = c.page; it.pageLabel = T2('See the service', 'عرض الخدمة'); }
       if (shallow) it.kids = kids(c.id).map((k) => ({ title: k.label || k.id, icon: k.icon || '', iconColor: k.color || '', action: deep(k, 'page'), _cat: k.id })); }

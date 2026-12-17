@@ -2,6 +2,7 @@
    live  = what visitors see (site_config row 'live')
    draft = what the studio is editing (row 'draft', autosaved), published to live on demand
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
+import { syncAction, isDraftChanged, CONFLICT_MSG } from './draftsync';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { MEDIA_BUCKET, SUPABASE_ANON_KEY, SUPABASE_URL, online, siteParam } from '../config';
 import { notPublished } from './sitekits';
@@ -20,7 +21,7 @@ import { OWNER_PERMS, cleanPerms, configAreas, missing, refusalText } from './ro
 // The settings object is free-form JSON shaped like STARTER.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Config = any;
-export type Status = 'saved' | 'pending' | 'saving' | 'error' | 'published';
+export type Status = 'saved' | 'pending' | 'saving' | 'error' | 'published' | 'conflict';
 
 export const Store = {
   mode: 'local' as 'db' | 'local',
@@ -45,6 +46,14 @@ export const Store = {
   /** The last rebuild request after a Publish (studio → Site care → Google and sharing). */
   rebuild: null as null | { at: number; reply: { ok: boolean; code?: string; message?: string } },
   draftAt: 0,
+  /** The draft's revision this studio loaded (migration 0024). null = the database has no revision yet: no checks. 0 = no draft saved yet. */
+  draftRev: null as number | null,
+  /** Set while the draft was changed from another device and this studio has not chosen yet: saving and Publish wait. */
+  conflict: null as null | { rev: number; at: string },
+  /** Called when that happens (the studio asks what to do). */
+  onConflict: null as null | (() => void),
+  /** Called after a newer draft from another device was loaded quietly (the studio draws itself again). */
+  onRemote: null as null | (() => void),
   saving: false,
   queued: false,
   timer: 0 as ReturnType<typeof setTimeout> | 0,
@@ -153,10 +162,14 @@ export async function loadDraft(): Promise<Config> {
   if (Store.draft) return Store.draft;
   if (Store.siteId) return loadSiteDraft();
   if (Store.mode === 'db') {
-    const { data, error } = await db().from('site_config').select('config, updated_at').eq('id', 'draft').maybeSingle();
+    let q = await db().from('site_config').select('config, updated_at, rev').eq('id', 'draft').maybeSingle();
+    let hasRev = !q.error;
+    if (q.error) q = await db().from('site_config').select('config, updated_at').eq('id', 'draft').maybeSingle(); // the revision column is not there yet
+    const { data, error } = q as { data: { config: Config; updated_at: string; rev?: number } | null; error: unknown };
     Store.draft = !error && data ? normalize(data.config) : clone(Store.live);
     Store.draftAt = data ? Date.parse(data.updated_at) : 0;
     Store.savedDraft = !error && data ? clone(data.config) : null;
+    Store.draftRev = hasRev && !error ? (data ? Number(data.rev) || 0 : 0) : null; Store.conflict = null;
   } else {
     Store.draft = normalize(LS.get('dorma.draft') || Store.live);
   }
@@ -164,6 +177,7 @@ export async function loadDraft(): Promise<Config> {
 }
 
 export function scheduleSave(): void {
+  if (Store.conflict) { setStatus('conflict', CONFLICT_MSG + '. Tap to choose.'); return; } // changes wait here until the choice is made
   setStatus('pending'); clearTimeout(Store.timer); Store.timer = setTimeout(saveDraft, 900);
 }
 
@@ -177,6 +191,7 @@ function saveError(e: { code?: string; message?: string } | null): string {
 
 export async function saveDraft(): Promise<void> {
   clearTimeout(Store.timer);
+  if (Store.conflict) { setStatus('conflict', CONFLICT_MSG + '. Tap to choose.'); return; }
   if (Store.saving) { Store.queued = true; return; }
   Store.saving = true; setStatus('saving');
   let refused = '';
@@ -188,15 +203,29 @@ export async function saveDraft(): Promise<void> {
         const bad = missing(Store.perms, configAreas(Store.savedDraft, cfg), 'edit');
         if (bad.length) throw { code: '42501', message: 'not allowed: ' + bad.join(', ') };
       }
-      const { error } = Store.siteId
-        ? await db().from('sites').update({ draft: cfg }).eq('id', Store.siteId)
-        : await db().from('site_config').upsert({ id: 'draft', config: cfg });
-      if (error) throw error;
+      if (Store.draftRev == null) { // the database has no revision yet: save as before
+        const { error } = Store.siteId
+          ? await db().from('sites').update({ draft: cfg }).eq('id', Store.siteId)
+          : await db().from('site_config').upsert({ id: 'draft', config: cfg });
+        if (error) throw error;
+      } else if (Store.draftRev === 0 && !Store.siteId) { // nothing saved yet: make the draft (a second device that got there first makes this fail)
+        const { data, error } = await db().from('site_config').insert({ id: 'draft', config: cfg }).select('rev');
+        if (error) throw error.code === '23505' ? { code: 'DRAFT_CONFLICT', message: 'draft_changed' } : error;
+        Store.draftRev = Number((data && data[0] && data[0].rev) || 1);
+      } else { // save only if nobody saved since this studio loaded it
+        const { data, error } = Store.siteId
+          ? await db().from('sites').update({ draft: cfg }).eq('id', Store.siteId).eq('rev', Store.draftRev).select('rev')
+          : await db().from('site_config').update({ config: cfg }).eq('id', 'draft').eq('rev', Store.draftRev).select('rev');
+        if (error) throw error;
+        if (!data || !data.length) throw { code: 'DRAFT_CONFLICT', message: 'draft_changed' };
+        Store.draftRev = Number(data[0].rev);
+      }
       Store.savedDraft = cfg;
     } else if (Store.siteId) { const all = localSites(); if (all[Store.siteId]) { all[Store.siteId].draft = clone(Store.draft); LS.set(SITES_KEY, all); } }
     else LS.set('dorma.draft', Store.draft);
     Store.draftAt = Date.now(); setStatus('saved');
   } catch (e) {
+    if (isDraftChanged(e)) { Store.saving = false; Store.queued = false; await markConflict(); return; }
     const msg = saveError(e as { code?: string; message?: string });
     setStatus('error', msg);
     if (/not allowed/.test((e as Error)?.message || '')) refused = msg;
@@ -209,25 +238,86 @@ export async function saveDraft(): Promise<void> {
 export async function publishDraft(): Promise<boolean> {
   await saveDraft();
   if (Store.status === 'error') return false;
+  if (Store.conflict) { if (Store.onConflict) Store.onConflict(); return false; }
   try {
     if (Store.siteId) await publishSite();
     else if (Store.mode === 'db') {
-      const { error } = await db().rpc('publish_draft');
+      const { error } = await db().rpc('publish_draft', Store.draftRev == null ? {} : { p_rev: Store.draftRev });
       if (error) throw error;
     } else LS.set('dorma.live', Store.draft);
     Store.live = clone(Store.draft); Store.liveAt = Date.now(); setStatus('published');
     if (Store.mode === 'db') void requestRebuild().then((r) => { Store.rebuild = { at: Date.now(), reply: r }; });
     return true;
   } catch (e) {
+    if (isDraftChanged(e)) { await markConflict(); if (Store.onConflict) Store.onConflict(); return false; }
     const m = (e as Error)?.message || '';
     setStatus('error', refusalText(m) || "Couldn't publish. " + m); return false;
   }
 }
+/* ---------- one draft, several devices (migration 0024, rules in draftsync.js) ---------- */
+interface DraftHead { rev: number; updated_at: string }
+async function serverHead(): Promise<DraftHead | null> {
+  if (Store.mode !== 'db' || Store.draftRev == null) return null;
+  const { data, error } = Store.siteId
+    ? await db().from('sites').select('rev, updated_at').eq('id', Store.siteId).maybeSingle()
+    : await db().from('site_config').select('rev, updated_at').eq('id', 'draft').maybeSingle();
+  return error || !data ? null : { rev: Number((data as DraftHead).rev) || 0, updated_at: (data as DraftHead).updated_at };
+}
+async function serverDraft(): Promise<{ config: Config; rev: number; updated_at: string } | null> {
+  if (Store.mode !== 'db') return null;
+  const { data, error } = Store.siteId
+    ? await db().from('sites').select('draft, rev, updated_at').eq('id', Store.siteId).maybeSingle()
+    : await db().from('site_config').select('config, rev, updated_at').eq('id', 'draft').maybeSingle();
+  if (error || !data) return null;
+  const d = data as { config?: Config; draft?: Config; rev: number; updated_at: string };
+  return { config: d.config ?? d.draft, rev: Number(d.rev) || 0, updated_at: d.updated_at };
+}
+/** The draft moved on while this studio held an older one: stop saving and Publish until the person chooses. */
+async function markConflict(): Promise<void> {
+  const h = await serverHead();
+  Store.conflict = { rev: h ? h.rev : -1, at: h ? h.updated_at : '' };
+  setStatus('conflict', CONFLICT_MSG + '. Tap to choose.');
+  if (Store.onConflict) Store.onConflict();
+}
+/** Compares this studio's revision with the database's. Loads a newer draft quietly when nothing is unsaved here, asks when something is. */
+export async function checkDraftFresh(): Promise<'same' | 'loaded' | 'conflict' | 'skip'> {
+  if (Store.mode !== 'db' || Store.draftRev == null || Store.saving || Store.conflict || !Store.draft) return 'skip';
+  const head = await serverHead(); if (!head) return 'skip';
+  const act = syncAction({ local: Store.draftRev, server: head.rev, dirty: Store.status === 'pending' || Store.queued });
+  if (act === 'load') { if (await useTheirDraft()) { if (Store.onRemote) Store.onRemote(); return 'loaded'; } return 'skip'; }
+  if (act === 'conflict') { await markConflict(); return 'conflict'; }
+  return act === 'same' ? 'same' : 'skip';
+}
+/** Take the draft that is saved in the database; this studio's own copy is kept in this browser as a safety net. */
+export async function useTheirDraft(): Promise<boolean> {
+  const row = await serverDraft(); if (!row) return false;
+  if (Store.draft && Store.status !== 'saved') LS.set(Store.siteId ? 'dorma.draftMine.' + Store.siteId : 'dorma.draftMine', Store.draft);
+  Store.draft = normalize(row.config); Store.savedDraft = clone(row.config); Store.draftRev = row.rev; Store.draftAt = Date.parse(row.updated_at) || 0;
+  Store.conflict = null; Store.queued = false; clearTimeout(Store.timer); setStatus('saved');
+  return true;
+}
+/** Keep this studio's copy and replace the one in the database. The other copy is saved as a version first, so it can still be restored. */
+export async function keepMyDraft(): Promise<boolean> {
+  const head = await serverHead(); if (!head) return false;
+  if (!Store.siteId) { try { await db().rpc('save_snapshot', { p_label: 'Before keeping the copy from another device', p_kind: 'auto' }); } catch { /* the copy is still in the database until the save below */ } }
+  Store.draftRev = head.rev; Store.conflict = null;
+  await saveDraft();
+  return Store.status !== 'error' && Store.status !== 'conflict';
+}
+let watching = false;
+/** Check for a newer draft when the tab comes back, and now and then while it is open, so an old tab never stays out of date. */
+export function startDraftWatch(): void {
+  if (watching || typeof document === 'undefined') return; watching = true;
+  const run = () => { if (document.visibilityState === 'visible') void checkDraftFresh(); };
+  document.addEventListener('visibilitychange', run); addEventListener('focus', run); addEventListener('online', run);
+  setInterval(run, 60000);
+}
+
 /** Areas changed since the last Publish that this account may not publish (empty: Publish is allowed). */
 export const cantPublish = (): string[] => Store.mode === 'local' || Store.isOwner ? [] : missing(Store.perms, configAreas(Store.live, Store.draft), 'publish');
 /** Tells the owner the draft is ready to go live (change log + badge). */
 export async function requestApproval(note: string): Promise<boolean> {
-  await saveDraft(); if (Store.status === 'error') return false;
+  await saveDraft(); if (Store.status === 'error' || Store.status === 'conflict') return false;
   if (Store.mode !== 'db') return true;
   const { error } = await db().rpc('request_approval', { p_note: note || '' });
   return !error;
@@ -301,7 +391,7 @@ export async function versionConfig(id: number): Promise<Config | null> {
 export async function saveSnapshot(label: string, kind: 'snapshot' | 'auto' = 'snapshot'): Promise<boolean> {
   if (Store.mode !== 'db') return false;
   await saveDraft();
-  if (Store.status === 'error') return false;
+  if (Store.status === 'error' || Store.status === 'conflict') return false;
   const { error } = await db().rpc('save_snapshot', { p_label: label.slice(0, 120), p_kind: kind });
   return !error;
 }
@@ -318,7 +408,7 @@ export async function replaceDraft(config: Config, safetyLabel: string): Promise
   if (Store.mode === 'db') { const ok = await saveSnapshot(safetyLabel, 'auto'); if (!ok) return false; }
   else LS.set('dorma.draftBefore', Store.draft);
   Store.draft = normalize(config); await saveDraft();
-  return Store.status !== 'error';
+  return Store.status !== 'error' && Store.status !== 'conflict';
 }
 export async function restoreVersion(id: number): Promise<boolean> {
   const c = await versionConfig(id);
@@ -421,10 +511,14 @@ async function loadSiteLive(sb: SupabaseClient): Promise<void> {
 }
 async function loadSiteDraft(): Promise<Config> {
   if (Store.mode === 'db') {
-    const { data, error } = await db().from('sites').select('id, name, kind, draft, live, prev_live, published_at, updated_at').eq('id', Store.siteId).maybeSingle();
+    let q = await db().from('sites').select('id, name, kind, draft, live, prev_live, published_at, updated_at, rev').eq('id', Store.siteId).maybeSingle();
+    const hasRev = !q.error;
+    if (q.error) q = await db().from('sites').select('id, name, kind, draft, live, prev_live, published_at, updated_at').eq('id', Store.siteId).maybeSingle();
+    const { data, error } = q as { data: (Record<string, any> & { rev?: number }) | null; error: { message: string } | null };
     if (error || !data) { Store.siteInfo = null; throw new Error(error ? error.message : 'There is no site called ' + Store.siteId); }
     Store.siteInfo = { id: data.id, name: data.name, kind: data.kind, published_at: data.published_at, hasPrev: !!data.prev_live };
     Store.draft = normalize(data.draft); Store.savedDraft = clone(data.draft); Store.draftAt = Date.parse(data.updated_at) || 0;
+    Store.draftRev = hasRev ? Number(data.rev) || 0 : null; Store.conflict = null;
     Store.live = data.live ? normalize(data.live) : notPublished(normalize(null), Store.siteId);
     return Store.draft;
   }
@@ -436,7 +530,7 @@ async function loadSiteDraft(): Promise<Config> {
 }
 async function publishSite(): Promise<void> {
   if (Store.mode === 'db') {
-    const { error } = await db().rpc('publish_site', { p_id: Store.siteId });
+    const { error } = await db().rpc('publish_site', Store.draftRev == null ? { p_id: Store.siteId } : { p_id: Store.siteId, p_rev: Store.draftRev });
     if (error) throw error;
   } else {
     const all = localSites(), r = all[Store.siteId]; if (!r) throw new Error('There is no site called ' + Store.siteId);

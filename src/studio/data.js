@@ -143,7 +143,7 @@ const STARTER = {
     sectionFx: { in: "none", out: "none", duration: 1 },
     modalClose: "auto",
     /* Headings, icons and cards on every section (each section can use its own: Pages → section → Icon, text, logo and button). */
-    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", iconAnim: "pop", iconSize: 0.9 }
+    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardDesc: "", iconAnim: "pop", iconSize: 0.9 }
   },
   /* Generated placeholder scenes. Replace them with real project photos in the studio (Images). */
   media: [
@@ -322,6 +322,7 @@ const OPT = {
   cardHover: [["none","None"],["lift","Lift with a shadow"],["glow","Glow"],["tilt","3D tilt with the pointer"],["zoom","Picture zooms"],["border","Accent border"],["shine","Light sweeps across"]],
   cardLook: [["","As designed"],["flat","Flat panel (no border)"],["outline","Outline only"],["solid","Solid panel with a border"],["glass","Frosted glass"],["shadow","Soft shadow, no border"],["accent","Accent bar on top"],["line","Underline only (open rows)"]],
   cardRound: [["","As designed"],["sharp","Square corners"],["soft","Slightly rounded"],["round","Rounded"],["pill","Very round"]],
+  cardDesc: [["","Show them"],["hide","Hide them"]],
   cardSpace: [["","As designed"],["compact","Compact padding"],["roomy","Roomy padding"]],
   photoMasks: [["none","None (rectangle)"],["rounded","Rounded corners"],["pill","Pill"],["arch","Arch"],["circle","Circle or oval"],["hexagon","Hexagon"],["diamond","Diamond"],["slant","Slanted bottom"],["notch","Cut corners"],["leaf","Leaf"],["blob","Soft blob"],["frame","Frame (hole in the middle)"],
     ["fadeBottom","Fade out at the bottom"],["fadeTop","Fade out at the top"],["fadeSides","Fade out at the sides"],["soft","Soft oval (fades at every edge)"],["wave","Wave at the bottom"],["stripes","Diagonal stripes"],["halftone","Halftone dots (print)"],["word","Inside a word"]],

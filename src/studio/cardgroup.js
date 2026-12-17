@@ -45,6 +45,7 @@ export function applyCardGroup(sec, el) {
     let lastW = -1;
     const run = () => {
       grid.style.gridTemplateColumns = ''; [...grid.children].forEach((k) => { k.style.gridColumn = ''; }); // measure the grid as the design draws it
+      if (el.hasAttribute('data-dl-bento')) return; // a bento grid (desklayout.js) has its own columns and spans
       if (!grid.clientWidth) return; // not on screen (a closed tab): measured again when it shows
       const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
       const kids = [...grid.children].filter(shown);

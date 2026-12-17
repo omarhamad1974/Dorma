@@ -1,23 +1,37 @@
+import { applyEdges } from './edgesite';
+import { applyCardGroup } from './cardgroup';
+import { applyDeskLayout } from './desklayout';
+import { mountSubs } from './subsite';
+import { applyShapes } from './shapesite';
+import { smoothScroll, smoothTop } from './smoothscroll';
+import { paragraphsIn } from './textsplit';
+import { slider3dSection } from './slider3d';
+import { lottieSection, lottieCleanup } from './lottiesite';
+import { hero3dSection } from './hero3d';
 import { postLive, byNewest, sectionShows } from './schedule';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { gsap } from 'gsap';
 import { $, $$, richText, ARROW_SVG, applyTheme, buttonEl, captionEl, captionFor, categoryLabel, ease, emphasize, esc, eyebrowEl, fmtDate, h, ioEase, isMoving, mediaBox, mediaNode, overlayEl, pad, reduce, renderFlow, renderProse, revealTitle, runAction, cue, NUM, accentVars, headerVars, setVar, slideLook, hexOk, pn, LANGS, siteLangs, setLang, localize, ui, iconSvg, rgba, siteMode, setSiteMode, logoNode, SHOWN, mediaUrl } from './core';
 import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
-import { A } from './data';
-import { applySmart } from './smartfill'; // pictures set to Auto from a category (Content → Categories)
-import { flowBlock, sectionVars, modalLook, loadFonts } from './core';
+import { A, SECTION_TYPES } from './data';
+import { hideButtons, slideFlowHidden } from './hidebuttons';
+import { applySmart } from './smartfill';
+import { applyServiceLooks } from './servicelook';
+import { applyServicesOff } from './serviceoff';
+import { applyServicesTree } from './servicesfill';
+import { applyBankLines } from './sentencebank'; // carousel slides that take their words from a category's sentence bank // Services sections that follow the services tree + their automatic pop-ups // services switched to Hidden for now (Pages and content → Categories) // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Categories)
+import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { applyTextVars, pageText, modalText } from './textlook';
 import { JUMP, arrive, jumpTo, labelKey } from './jump';
 import { sectionFx } from './fx';
 import { imageFx, sectionMotion, modalIn, modalOut } from './motionfx';
 import { fxPreview } from './fx';
-import { hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor, itemTextVars, iconSpec, iconHolder } from './extras';
+import { cardDescHidden, hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor, itemTextVars, iconSpec, iconHolder } from './extras';
 import { itemImage, itemTextLook } from './itemlook';
 import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
 import { MORE_SECTIONS } from './moresections';
 import { expandBlocks, resolvePlacement } from './blocks';
-import { applyDeskLayout } from './desklayout';
 import { picSplit, videoSection, servicesSection } from './mediasections';
 import { newsSlider, newsMagazine, articleExtras } from './newsviews';
 import { SHOP_SECTIONS, shopHooks, wishMount, shopData, closeDrawer } from './shopsite';
@@ -26,15 +40,17 @@ import { crumbsNav } from './crumbsite';
 import { bannerHeight, isLight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
+import { waButton } from './wabuttonsite';
 import { isStylePage, styleGuideCfg } from './styleguide';
 import { adById, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
 
 /* ================= SITE RENDERER ================= */
-const Site = { cfg:null, page:null, preview:false, disposers:[], triggers:[], forDecorate:null, forOpen:null };
+const Site = { cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null };
 function disposePage(){
   Site.disposers.splice(0).forEach(f=>{ try{ f(); }catch(e){} });
   if (ScrollTrigger) ScrollTrigger.getAll().forEach(t=>t.kill());
+  lottieCleanup();
   gsap.globalTimeline.getChildren(true,true,true).forEach(t=>t.kill());
 }
 function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.push(()=>removeEventListener(type,fn,opts)); }
@@ -42,8 +58,9 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
-  cfg=localize(applySmart(expandBlocks(cfg))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Blocks, flows and modals → Blocks) show as their saved section
+  cfg=localize(applyServiceLooks(applyServicesOff(applySmart(applyBankLines(applyServicesTree(expandBlocks(cfg))))))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Building blocks → Saved blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
+  smoothScroll(cfg,{preview:Site.preview}); // Design → Motion → Smooth scrolling (smoothscroll.js, Lenis)
   // "#page/label" opens the page and travels to the section with that label
   // (page ids can hold "/" themselves, e.g. a proposal's "for/acme-k7p2/packaging": the longest matching page id wins)
   /* Studio → Blocks: the live preview shows one saved block on its own (#_blk/<block id>, draft preview only) */
@@ -60,14 +77,14 @@ function renderSite(cfg,pageId){
     const k=base?base.length:pageId.indexOf("/"); JUMP.pending=decodeURIComponent(pageId.slice(k+1))||null; pageId=pageId.slice(0,k); }
   if (!cfg.__proposal){ const rb=document.querySelector('meta[name="robots"][data-for]'); if (rb) rb.remove(); }
   const page=postPage(cfg,pageId)||pages.find(p=>p.id===pageId)||pages.find(p=>p.id===cfg.site.homePage)||pages[0];
-  const app=$("#app"); app.textContent=""; scrollTo(0,0);
+  const app=$("#app"); app.textContent=""; scrollTo(0,0); smoothTop();
   if (!page){ app.append(h("div",{class:"denied"},h("div",{},h("p",{class:"lede",text:ui("This site has no pages yet.")})))); return; }
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
   const sections=page.sections.filter(s=>!s.hidden && (!s.previewOnly || Site.preview)); // hidden in the studio = not shown to visitors; preview-only = draft preview only
-  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="forCover"||first.type==="pageBanner");
+  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner");
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
   app.append(siteHeader(cfg,page,{overHero:!!heroFirst&&!lightTop}));
-  /* Breadcrumbs under the header (Design → Site and titles → Breadcrumbs; a page can hide them) */
+  /* Breadcrumbs under the header (Design → Brand and languages → Breadcrumbs; a page can hide them) */
   const crumbs=crumbsNav(cfg,crumbTrail(cfg,page,{blogHome:blogHome(cfg),homeWord:ui("Home")}),{cls:"crumbs-page"});
   if (crumbs) app.append(h("div",{class:"crumbs-bar"+(heroFirst&&!lightTop?" over":"")+(page.layout==="console"?" in-console":"")},h("div",{class:"wrap"},crumbs)));
   const main=h("main",{id:"main"});
@@ -82,16 +99,27 @@ function renderSite(cfg,pageId){
     });
     rail.append(ol); wrap.append(rail,body); main.append(wrap);
   } else {
-    sections.forEach((sec,i)=>{ if (sec._sg&&Site.preview) main.append(sgLabel(sec._sg,{first:i===0})); const el=buildSection(cfg,sec,page); if (el){ el.id="sec-"+sec.id; main.append(el); } });
+    const built=[];
+    sections.forEach((sec,i)=>{ if (sec._sg&&Site.preview) main.append(sgLabel(sec._sg,{first:i===0})); const el=buildSection(cfg,sec,page); if (el){ el.id="sec-"+sec.id; main.append(el); built.push({sec,el}); } });
+    try { applyEdges(cfg,built,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section edges",e); } // Design → Spacing and layout → Section edges (edgesite.js)
+    try { Site.disposers.push(applyShapes(cfg,built,{rtl:document.documentElement.dir==="rtl",reduce,ST:ScrollTrigger})); } catch(e){ console.error("moving shapes",e); } // Design → Spacing and layout → Moving shapes and lines (shapesite.js)
   }
   if (!heroFirst && page.layout!=="console") main.style.paddingTop=crumbs?"150px":"110px";
   if (crumbs) main.classList.add("has-crumbs");
   const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
   app.append(main, h("footer",{class:"wrap site-foot"},footLogo,h("span",{class:"mono",text:cfg.site.footer||""}),h("span",{class:"mono",html:`<b>${esc(page.title||"")}</b>`})));
   bottomBar(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Phone bottom menu (bottombarsite.js)
+  waButton(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → WhatsApp button (wabuttonsite.js)
   if (Site.preview) app.append(studioPill(cfg));
   if (cfg.__proposal && Site.forDecorate) Site.forDecorate(cfg,app,page); // client proposal: header band and footer link (proposalsite.js)
-  requestAnimationFrame(()=>afterRender(cfg,page));
+  requestAnimationFrame(()=>{ afterRender(cfg,page); goToSection(); });
+}
+/* Studio phone Preview → Full page: start the draft preview at the section being edited (Site.goSec, once) */
+function goToSection(){
+  const id=Site.goSec; Site.goSec=""; if (!id||!Site.preview) return;
+  const el=document.getElementById("sec-"+id); if (!el) return;
+  const head=$(".site-head"), off=head?head.getBoundingClientRect().height:0;
+  scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-off),behavior:"auto"});
 }
 /* ================= MENU =================
    Design → Global style → Menu (cfg.theme.menu). The header links (style of the current page mark, letter case, size,
@@ -146,10 +174,11 @@ const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 
 const MOON='<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 /** Light or dark tone for the header and its logo: dark mode, or a header over a hero, keeps the dark look. */
 function toneHeader(cfg,head){
-  const light=siteMode(cfg)==="light", dark=!light||head._overHero;
+  /* in light mode the header over a hero stays dark unless Design → Colours → Light mode → "Header over a hero" is Light */
+  const light=siteMode(cfg)==="light", heroLight=((cfg.theme||{}).light||{}).heroHeader!=="dark", overDark=head._overHero&&!(light&&heroLight), dark=!light||overDark;
   head.classList.toggle("tone-dark",light&&dark); head.classList.toggle("tone-light",!dark);
   /* Design → Logo: each place has its own version for dark pages, light pages and (header) over a hero */
-  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",!dark?"light":head._overHero?"hero":"dark",{alt:cfg.site.brand||""}));
+  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
   const ml=head.querySelector(".menu-logo"); if (ml) ml.replaceWith(logoNode(cfg,"menu",dark?"dark":"light",{alt:cfg.site.brand||"",cls:"menu-logo"}));
   const fl=$(".site-foot .foot-logo"); if (fl) fl.replaceWith(logoNode(cfg,"footer",light?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}));
   const b=head.querySelector(".mode-pill"); if (b){ const l=ui(light?"Switch to dark mode":"Switch to light mode"); b.innerHTML=light?MOON:SUN; b.setAttribute("aria-label",l); b.title=l; }
@@ -205,7 +234,8 @@ function studioPill(cfg){
 function buildSection(cfg,sec,page){
   const f=SECTIONS[sec.type]; if (!f) return null;
   if (sec.mediaHidden) sec={...sec,media:""}; // Pages → section → image → Hide on the site
-  sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
+  sec=hideButtons(sec,SECTION_TYPES); // Icon, text, logo and button → Hide the buttons (section, each card or item, each slide): the words stay saved
+  sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows),cardDesc:cardDescHidden(cfg,sec,page)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
   let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
   if (el) try { decorateSection(cfg,sec,el,page); } catch(e){ console.error("section extras",sec.type,e); }
   if (el) el.dataset.sid=sec.id; // name labels (namelabelsite.js) find the section by it
@@ -223,7 +253,8 @@ function decorateSection(cfg,sec,el,page){
   }
   if (sec.type!=="heroCarousel"&&sec.type!=="hero"&&sec.type!=="forCover"){ const start=sectionFx(cfg,sec,el); if (start) el._fx=start;
     el._motion=(opts)=>{ try { imageFx(cfg,sec,el,opts); sectionMotion(cfg,sec,el,opts); } catch(e){ console.error("section animation",sec.type,e); } }; }
-  sectionExtras(cfg,sec,el); // heading icons, logo and button blocks, heading style and entrance, card hover (extras.js)
+  sectionExtras(cfg,sec,el,page); // heading icons, logo and button blocks, heading style and entrance, card hover (extras.js)
+  try { applyCardGroup(sec,el); } catch(e){ console.error("card group",sec.type,e); } // where several cards sit and how tall they are (cardgroup.js)
   applyDeskLayout(sec,el,page&&page.sections); // Pages → section → More options → Desktop and tablet layout (split, bento, tablet columns)
   if (sec.previewOnly) el.prepend(h("p",{class:"preview-only mono",text:ui("Preview only: fictional sample, not shown to visitors")}));
 }
@@ -266,14 +297,14 @@ const SECTIONS={
       // Slide → carousel → global slide timing (Design → Global style). Default story order: title, paragraph 0.5s later, then the flow item by item.
       return { eyebrow:c("eyebrow",.05), title:c("title",0), text:c("text",.5), flow:c("flow",1.5), stagger:c("stagger",.2), duration:cue(st,"duration",0)||(+M.slideDuration||7) }; };
     // Each slide has its own flow (or the section's default flow). Flows open modals, pages or links; they never move the slides.
-    const byId={}, FL=slides.map(s=>{ const id=s.flowId||sec.flowId||""; if (!id) return null; if (byId[id]!==undefined) return byId[id];
+    const byId={}, FL=slides.map(s=>{ const id=slideFlowHidden(sec,s)?"":s.flowId||sec.flowId||""; if (!id) return null; if (byId[id]!==undefined) return byId[id];
       const c=renderFlow(cfg,id,{onItem:(j,it)=>runAction(cfg,it.action,{flow:c.flow,index:j,goSlide:go})}); return byId[id]=c; });
     const flowBox=h("div",{class:"hc-flow"}); content.append(flowBox);
     const showFlow=i=>{ flowBox.textContent=""; const c=FL[i]; if (c) flowBox.append(c.el); };
     const playFlow=(i,base)=>{ const c=FL[i]; if (!c) return; const T=timing(i); c.play(0,base+T.flow,T.stagger); };
     const curEl=h("b",{text:"01"}), tc=h("span",{text:"00:00:00:00"}), scn=h("span",{text:"SC 01"});
-    const prev=h("button",{class:"arrow",type:"button","aria-label":ui("Previous slide"),html:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>'});
-    const next=h("button",{class:"arrow",type:"button","aria-label":ui("Next slide"),html:'<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>'});
+    const prev=h("button",{class:"arrow hc-prev",type:"button","aria-label":ui("Previous slide"),html:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>'});
+    const next=h("button",{class:"arrow hc-next",type:"button","aria-label":ui("Next slide"),html:'<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>'});
     const dots=h("div",{class:"hc-dots",role:"tablist","aria-label":ui("Featured")});
     S.forEach((_,i)=>dots.append(h("button",{type:"button",role:"tab","aria-label":String(i+1)+" / "+S.length,onclick:()=>go(i)})));
     /* Video sound (Carousels → Sound of video slides): muted unless the carousel or slide is set to "With sound".
@@ -294,6 +325,10 @@ const SECTIONS={
     sndBtn.addEventListener("click",()=>{ const v=vidOf(cur); if (!v) return; soundWanted=v.muted; setSound(cur); });
     const foot=h("div",{class:"foot"},NUM.on?h("div",{class:"counter"},curEl,h("span",{text:"/ "+pad(S.length)})):h("span"),
       sec.hud?h("div",{class:"tc mono"},h("span",{class:"rec"}),scn," · ",tc," · 2.39:1"):h("span"), h("div",{class:"arrows"},sndBtn,prev,dots,next));
+    /* Arrows and dots (Carousels → Arrows and dots): over the picture on the sides (default), over the picture at the bottom,
+       or the older bar under the text with a line above it. Phones always put side arrows at the bottom, beside the dots. */
+    const ctl=["sides","bottom","bar"].includes(sec.controls)?sec.controls:"sides";
+    root.classList.add("hc-ctl-"+ctl); if (sec.arrowsPhone===false) root.classList.add("hc-no-ph-arrows");
     root.append(h("div",{class:"chrome"},h("div",{class:"wrap"},content,foot)));
     $(".eyebrow",root).style.cssText+=";";
     const style=document.createElement("style"); style.textContent=".hc .eyebrow::after{display:none}"; root.append(style);
@@ -316,7 +351,7 @@ const SECTIONS={
         .fromTo(lede,{y:18,autoAlpha:0,filter:"blur(8px)"},{y:0,autoAlpha:1,filter:"blur(0px)",duration:1,ease:"power3.out"},T.text); }
       tl.to({},{duration:reduce?0:1.1},Math.max(T.title,T.text,T.eyebrow));
       return tl; };
-    const textOut=()=>reduce?gsap.timeline():gsap.timeline().to(title.children.length?$$(".c,.wi",title):title,{yPercent:-115,autoAlpha:title.classList.contains("split-chars")?1:0,duration:.55,ease:"power3.in",stagger:.01})
+    const textOut=()=>reduce?gsap.timeline():gsap.timeline().to(title.children.length?$$(".c,.wi,.ln",title):title,{yPercent:-115,autoAlpha:title.classList.contains("split-chars")?1:0,duration:.55,ease:"power3.in",stagger:.01})
       .to([eyeIdx,eyeTxt],{yPercent:-100,autoAlpha:0,duration:.4,ease:"power2.in"},0).to(lede,{y:-12,autoAlpha:0,duration:.45,ease:"power2.in"},.05);
     function go(n,dir){
       if (busy||n===cur||!S[n]) return; busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
@@ -420,9 +455,9 @@ const SECTIONS={
     w.append(grid); return h("section",{class:"sec"},w);
   },
   blog(cfg,sec){
-    if (sec.style==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page)});
-    if (sec.style==="magazine"){ const posts=visiblePosts(cfg).filter(p=>sectionShows(sec,p)); const lim=+sec.limit||0; return newsMagazine(cfg,sec,lim>0?posts.slice(0,lim):posts,{flowFilter:sec.category?null:box=>magazineFilter(cfg,box)}); }
-    const all=visiblePosts(cfg).filter(p=>sectionShows(sec,p)).slice(0,Math.max(1,+sec.limit||12));
+    if (sec.style==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page)});
+    if (sec.style==="magazine"){ const posts=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)); const lim=+sec.limit||0; return newsMagazine(cfg,sec,lim>0?posts.slice(0,lim):posts,{flowFilter:sec.category?null:box=>magazineFilter(cfg,box)}); }
+    const all=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)).slice(0,Math.max(1,+sec.limit||12));
     const w=h("div",{class:"wrap"}), head=h("div",{class:"head-row","data-rv":""},h("h2",{class:"h2",text:sec.title||""}));
     const count=h("span",{class:"mono"}); head.append(count); w.append(head);
     if (!all.length){ w.append(h("p",{class:"lede",text:ui("New posts are on the way.")})); return h("section",{class:"sec"},w); }
@@ -582,7 +617,7 @@ const SECTIONS={
     (sec.items||[]).filter(q=>q&&!q.hidden).forEach(q=>g.append(h("figure",{class:"qt","data-rv":""},h("blockquote",{text:q.quote||""}),h("figcaption",{},h("b",{text:q.name||""}),q.role?h("span",{class:"mono",text:q.role}):null))));
     w.append(g); return h("section",{class:"sec quotes"},w);
   },
-  /* Quote request and contact forms. By default (Site and titles → Forms) a message is saved to Studio → Inbox through
+  /* Quote request and contact forms. By default (Messages → Contact form settings) a message is saved to Studio → Inbox through
      submit_enquiry(); bots are dropped by a hidden field and a minimum fill-in time, and the database limits how many
      messages one sender can send. If the Inbox can't be reached, or forms are set to "email app", the visitor's email
      app opens with the message filled in (or it can be copied). On a client proposal the proposal goes along. */
@@ -657,7 +692,11 @@ const SECTIONS={
   ...SHOP_SECTIONS,
   ...SG_SECTIONS,
   /* Tabs, Before and after, Moving strip, Tile grid (moresections.js) */
-  ...MORE_SECTIONS
+  ...MORE_SECTIONS,
+  /* 3D slider (Swiper), Lottie animation, 3D hero (OGL): their libraries load only on pages that use them */
+  slider3d(cfg,sec){ return slider3dSection(cfg,sec,{posts:visiblePosts(cfg),dispose:f=>Site.disposers.push(f)}); },
+  lottie(cfg,sec){ return lottieSection(cfg,sec,{h,eyebrowEl,emphasize,buttonEl,mediaItem,mediaUrl,plain}); },
+  hero3d(cfg,sec){ return hero3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); }
 };
 function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 
@@ -705,6 +744,7 @@ function afterRender(cfg,page){
   });
   if (!reduce && M.kenBurns && ST) $$(".kb-scrub > canvas,.kb-scrub > img,.kb-scrub > video",main).forEach(n=>gsap.fromTo(n,{scale:1.2},{scale:1,ease:"none",scrollTrigger:{trigger:n.parentNode,start:"top bottom",end:"bottom top",scrub:true}}));
   $$("section",main).forEach(s=>{ if (s._seq) playSequence(cfg,s,s._seq,ST); });
+  try { Site.disposers.push(paragraphsIn(cfg,main,ST,{reduce})); } catch(e){ console.error("paragraphs",e); } // Design → Motion → Paragraphs arrive (textsplit.js)
   $$("section",main).forEach(s=>{ if (s._flow && ST){ const fl=s._flow; if (s.getBoundingClientRect().top<innerHeight*.9) fl.play(.2); else { gsap.set(fl.el,{autoAlpha:0}); ST.create({trigger:fl.el,start:"top 92%",once:true,onEnter:()=>{ gsap.set(fl.el,{autoAlpha:1}); fl.play(0); }}); } } });
   $$(".count",main).forEach(el=>{ if (reduce || !M.counters || !ST) return; const to=+el.dataset.to, dec=+el.dataset.dec, yr=!!el.dataset.year;
     ST.create({trigger:el,start:"top 92%",once:true,onEnter:()=>{ const o={v:yr?Math.max(0,to-25):0}; gsap.to(o,{v:to,duration:1.8,ease:"expo.out",onUpdate:()=>el.textContent=fmtNum(o.v,dec,yr)}); }}); });
@@ -713,6 +753,7 @@ function afterRender(cfg,page){
   if (page.layout==="console" && ST) $$(".rail a[data-sec]").forEach((a,i)=>{ const s=$("#sec-"+a.dataset.sec); if (!s) return; if (i===0) a.classList.add("on");
     ST.create({trigger:s,start:"top 45%",end:"bottom 45%",onToggle:self=>{ if (self.isActive){ $$(".rail a.on").forEach(x=>x.classList.remove("on")); a.classList.add("on"); } }}); });
   if (ST) ST.refresh();
+  try { mountSubs(cfg,main); } catch(e){ console.error("subtitles",e); } // Library video → Subtitles from speech (subsite.js)
   try { pageLabels(cfg,page,main); } catch(e){ console.error("name labels",e); } // signed-in editors who switched on name labels
   arrive();
 }
@@ -785,7 +826,7 @@ function fillModal(md,panel){
   panel.append(h("header",{class:"m-head","data-anim":""},h("span",{class:"m-brand"},mLogo,h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`})),
     h("span",{class:"m-kind",text:ui(["","Media","Gallery","Flow","Services"][md.type]||"")}),
     h("button",{class:"m-close",type:"button","aria-label":ui("Close"),html:'<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',onclick:()=>closeModal()})));
-  /* Breadcrumbs: Home › the page › this modal (Design → Site and titles → Breadcrumbs; a modal can hide them) */
+  /* Breadcrumbs: Home › the page › this modal (Design → Brand and languages → Breadcrumbs; a modal can hide them) */
   { const cn=crumbsNav(cfg,crumbTrail(cfg,Site.page||{id:cfg.site.homePage},{modal:md,blogHome:blogHome(cfg),homeWord:ui("Home")}),{cls:"m-crumbs",onPage:(id,e)=>{ e.preventDefault(); const here=Site.page&&Site.page.id===id; closeModal(); if (!here) setTimeout(()=>{ location.hash=id; },reduce?0:400); }});
     if (cn){ cn.dataset.anim=""; panel.append(cn); } }
   const body=h("div",{class:"m-body"});
@@ -841,6 +882,8 @@ function fillModal(md,panel){
     if (md.type===3||md.type===4){ body.append(main,fig); } else body.append(fig,main); }
   }
   panel.append(body);
+  /* the pop-up's title icon (a service's icon, Pages and content → Services) */
+  if (md.titleIcon){ const t=$(".m-title",body), spec=t&&iconSpec(cfg,{headIcon:md.titleIcon,headIconColor:md.titleIconColor}); if (spec) iconHolder(t).set(spec); }
   /* Types 1 to 4 can also carry sections built from the same blocks as pages: they show below the modal's own content */
   if (md.type!==5){ const extra=h("div",{class:"m-body m-extra"}); modalSections(cfg,md,extra); if (extra.childElementCount) panel.append(extra); }
   if (multi){
@@ -882,6 +925,7 @@ function animateModalIn(cfg,panel,scrim){
   const base=modalIn(cfg,tl,panel,style);
   /* pictures inside the modal (and in its sections) use the image reveal and shape */
   imageFx(cfg,MS.md,panel,{now:base+.1});
+  try { mountSubs(cfg,panel); } catch(e){ console.error("subtitles",e); }
   // Timing values count from when the modal starts opening; the defaults keep the original stagger.
   const shift=base-.75, T=MS.md&&MS.md.timing;
   items.forEach((el,i)=>{ const k=el.dataset.part, at=k?cue(T,k,null):null;

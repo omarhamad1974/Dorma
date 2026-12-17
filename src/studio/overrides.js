@@ -59,7 +59,7 @@ function sectionAnim(cfg) { const out = []; eachSection(cfg, (s, w) => { if (has
 /** Sections with their own picture reveal, shape or hover. */
 function imageFx(cfg) { const out = []; eachSection(cfg, (s, w) => { if (has(s.imgfx)) out.push(at(s, w)); }); return out; }
 /** Sections with their own heading style, icon size or place, or list item look. */
-const DECO_KEYS = ['headStyle', 'headIn', 'cardHover', 'cardLook', 'cardRound', 'cardSpace', 'iconAnim', 'iconSize', 'iconPos', 'itemIconSize', 'itemIconPos', 'itemTitleSize', 'itemTextSize', 'itemTitleColor'];
+const DECO_KEYS = ['headStyle', 'headIn', 'cardHover', 'cardDesc', 'cardLook', 'cardRound', 'cardSpace', 'iconAnim', 'iconSize', 'iconPos', 'itemIconSize', 'itemIconPos', 'itemTitleSize', 'itemTextSize', 'itemTitleColor'];
 function decoLook(cfg) { const out = []; eachSection(cfg, (s, w) => { if (DECO_KEYS.some((k) => s[k] !== undefined && s[k] !== '' && s[k] !== null && s[k] !== 'default')) out.push(at(s, w)); }); return out; }
 /** Flows with their own colours (colors) or animation (anim). */
 function flows(cfg, which) {
