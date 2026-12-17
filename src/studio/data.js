@@ -132,7 +132,7 @@ const STARTER = {
     slideDuration: 7, buttonGlow: 0.45, transition: "wipe", titleReveal: "chars",
     modalOpen: "line", scrollReveal: "rise", parallax: true, counters: true,
     /* Smooth scrolling (Lenis, smoothscroll.js) and paragraphs arriving line by line or word by word (SplitText, textsplit.js): off until chosen */
-    smooth: "off", smoothPhones: false, smoothWheel: 1, textIn: "none",
+    smooth: "off", smoothPhones: false, smoothWheel: 1, textIn: "none", level: "", maxWait: 1.5,
     /* Enlarged photos: the full-screen viewer with pinch and zoom (PhotoSwipe, viewer.js) or the simple one */
     ...VIEWER_DEFAULTS,
     /* Global flow animation: every flow follows it unless that flow is set to its own animation. */
