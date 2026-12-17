@@ -131,6 +131,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               F(c, "icon", "icon", "Icon (shows everywhere this service does)", { wide: true }, () => { if (!c.icon) delete c.icon; onChange(); }),
               F(c, "color", "color", "Colour", { optional: true, placeholder: "Site icon colour", globalLabel: "Use site icon colour" }, () => { if (!c.color) delete c.color; onChange(); }));
             const line = F(c, "text", "area", "Short description (its card, pop-up and page banner)", { wide: true }, () => onChange());
+            const hideDesc = F(c, "hideDesc", "toggle", "Hide its short description on cards", { hint: "The description stays saved; its card, pop-up and page keep their own wording." }, () => { if (!c.hideDesc) delete c.hideDesc; onChange(); });
             const short = F(c, "short", "text", "Short name for tight spaces (optional, e.g. SEO)", { wide: true, hint: "Shows on cards of Services sections with \"Use short names\" on." }, () => { onChange(); });
             const desc = F(c, "desc", "area", "Longer description (its pop-up, \"Opens right here\" panel and pages made from it)", { wide: true }, () => onChange());
             const refDet = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
@@ -143,7 +144,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               F(c, "cardPic", "select", "How it shows in its parent: its picture", { options: CARD_PICS, hint: "On its card in a Services section that follows the tree: a background picture behind its name, a picture before or after it, or none. Each section can switch these off (Advanced)." }, () => { if (!c.cardPic) delete c.cardPic; onChange(); }),
               F(c, "cardMedia", "media", "Picture for its card (empty: its cover)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cardMedia) delete c.cardMedia; onChange(); }),
               F(c, "cardShade", "number", "Darken its background picture (0 = none, 0.9 = almost black)", { min: 0, max: .9, step: .05, optional: true, placeholder: "Section's" }, () => { if (c.cardShade === "" || c.cardShade == null) delete c.cardShade; onChange(); }));
-            det.append(look, short, line, desc, refDet, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
+            det.append(look, short, line, hideDesc, desc, refDet, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
           } else det.append(bank);
           row.append(det);
         }

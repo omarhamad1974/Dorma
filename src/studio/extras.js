@@ -16,7 +16,7 @@ import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from '
    Two section types live here too: "Photo only" (mask shapes, opacity, filters) and "Logo".
    Every choice left empty follows Design → Global style → Headings, icons and cards (cfg.motion.deco). */
 
-const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
+const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardDesc:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
 const ICON_POS=["before","after","above","below"];
 const decoFor=cfg=>({...DECO_DEFAULTS,...((cfg&&cfg.motion&&cfg.motion.deco)||{})});
 const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?glob:own;
@@ -27,9 +27,24 @@ const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?gl
 const ITEM_SUB={ chapters:["caption"], accordion:["tags"], quotes:["role"] };
 /* opts.eyebrows: the page or modal says "Hide all eyebrows" (Pages → a page → Page, Modals → a modal → Content).
    Every eyebrow and its number go, on the section, on each carousel slide and each card's small label; the words stay saved. */
+/* Short descriptions on cards: this section → its page (page.deco) → Design → Global style → Cards and rows. "hide" or "show"; empty follows the next level. */
+const CARD_DESC_TYPES=["grid","cards","features","steps","services"];
+function cardDescHidden(cfg,sec,page){
+  if (!sec||!CARD_DESC_TYPES.includes(sec.type)) return false;
+  return pick(sec.cardDesc,pick(((page&&page.deco)||{}).cardDesc,decoFor(cfg).cardDesc))==="hide";
+}
+/* The cards' own short line goes (the words stay saved): each card's text, and for Services the short line of every service and group. */
+function hideCardDesc(s){
+  const wipe=it=>it&&typeof it==="object"&&it.text?{...it,text:""}:it;
+  if (Array.isArray(s.items)) s.items=s.items.map(wipe);
+  if (Array.isArray(s.groups)) s.groups=s.groups.map(g=>g&&typeof g==="object"?{...g,text:"",items:Array.isArray(g.items)?g.items.map(wipe):g.items}:g);
+  if (s.type==="services") s.showText=false;
+  return s;
+}
 function hideParts(sec,opts={}){
   if (!sec || typeof sec!=="object") return sec;
   if (opts.eyebrows) sec=hideEyebrows(sec);
+  if (opts.cardDesc) sec=hideCardDesc({...sec});
   const items=Array.isArray(sec.items)&&sec.items.some(it=>it&&(it.hideSub||it.hideText));
   const slides=Array.isArray(sec.slides)&&sec.slides.some(s=>s&&(s.hideSub||s.hideText));
   if (!sec.hideSub && !sec.hideTitle && !sec.hideText && !items && !slides) return sec;
@@ -272,4 +287,4 @@ function ctaSection(cfg,sec){
   return h("section",{class:"sec"},w);
 }
 
-export { itemTextVars, DECO_DEFAULTS, decoFor, hideParts, hideEyebrows, iconSpec, iconHolder, sectionExtras, logoBlock, ctaBlock, photoSection, logoSection, ctaSection, FADES, whenSeen };
+export { itemTextVars, DECO_DEFAULTS, decoFor, hideParts, cardDescHidden, hideEyebrows, iconSpec, iconHolder, sectionExtras, logoBlock, ctaBlock, photoSection, logoSection, ctaSection, FADES, whenSeen };
