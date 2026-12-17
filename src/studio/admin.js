@@ -5,7 +5,7 @@ import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
 import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
-import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, route, scheduleSave, signIn, signOut, signedInEmail, cantPublish, requestApproval } from './store';
+import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval } from './store';
 import { panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
@@ -92,6 +92,7 @@ import { pagesBulkButton, pagesBulkCard } from './pagebulkpanel';
 import { lookBadge, openLook, customPlacesCard } from './sitestylepanel';
 import { lookStatus } from './sitestyle';
 import { mountPageEdit } from './pageedit';
+import { askDraftConflict } from './conflictdlg';
 import { pageWideCard } from './pagewide';
 import { fillCard, fillButton } from './fillpanel';
 import { richBar, markKeys } from './richedit';
@@ -208,6 +209,10 @@ async function renderAdmin(){
     siteSwitcher(wiz=>{ if (wiz) startWizard(); openPanel(tabOk("sites")?"sites":firstTab()); })); // which site this studio edits (sitespanel.js)
   const mnav=h("div",{class:"adm-mobile-nav"});
   Store.onRefused=msg=>{ toast(msg); void renderAdmin(); };
+  /* the draft can change from another device: an out-of-date window loads the newer one, or asks when it has unsaved changes (draftsync.js) */
+  Store.onConflict=()=>{ updateTop(); askDraftConflict({done:m=>{ toast(m); void renderAdmin(); }}); };
+  Store.onRemote=()=>{ toast("This draft was changed on another device, so the newer version was loaded."); void renderAdmin(); };
+  startDraftWatch();
   if (!tabOk(Admin.panel)) Admin.panel=firstTab();
   groupsShown().forEach(([g,l,icon,subs])=>{
     const go=()=>openPanel(lastSub[g]||subs[0]);
@@ -250,12 +255,12 @@ async function renderAdmin(){
 }
 function updateTop(){
   const top=$("#admTop"); if (!top) return;
-  const st=Store.status, label={saved:"Draft saved",pending:"Unsaved changes",saving:"Saving…",error:Store.statusMsg||"Couldn't save",published:"Published"}[st]||"Draft saved";
+  const st=Store.status, label={saved:"Draft saved",pending:"Unsaved changes",saving:"Saving…",error:Store.statusMsg||"Couldn't save",published:"Published",conflict:Store.statusMsg||"Changed on another device"}[st]||"Draft saved";
   const diff=draftDiffers();
   top.textContent="";
   top.append(...[h("h1",{},h("span",{class:"crumb",text:groupOf(Admin.panel)[1]}),(PANELS.find(p=>p[0]===Admin.panel)||[])[1]||"Studio"),
     Store.siteId?h("span",{class:"sk-tag",title:"You are editing another site, not Dorma. Switch sites at the top of the side bar.",text:"Site: "+((Store.siteInfo&&Store.siteInfo.name)||Store.siteId)}):null,
-    h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"?"err":Store.mode==="local"?"local":""),role:"status"},h("i"),label),
+    h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"||st==="conflict"?"err":Store.mode==="local"?"local":""),role:st==="conflict"?"button":"status",tabindex:st==="conflict"?"0":null,style:st==="conflict"?"cursor:pointer":null,title:st==="conflict"?"Choose what to do with the draft from another device":null,onclick:st==="conflict"?()=>Store.onConflict&&Store.onConflict():null},h("i"),label),
     diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"See what changed since the last Publish",text:"Draft differs from live · What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
     canMake()?newMenu():null,
     canMake()&&hasServices(Store.draft)?h("button",{class:"btn mk-top",type:"button",html:IC.plus+"<span>Create from services</span>",title:"Pick any company, service group or service from your services tree, then make a page, a pop-up, a carousel, tabs or a section from it",onclick:()=>createFromServices()}):null,
