@@ -2,6 +2,8 @@
 
 Static animated site plus an editing studio (`/#admin`). Vite + plain TS/JS, GSAP, SortableJS, Supabase (free plan, no paid services). The whole site is ONE JSON settings document rendered in the browser; the studio edits a draft and Publish copies it to live.
 
+**Start here:** read [`docs/HANDOFF.md`](docs/HANDOFF.md) first: how the system fits together, pending plans and Omar's standing rules. Update it when a PR merges or a plan changes.
+
 ## Commands
 - `npm test` (vitest, `tests/*.test.ts`, ~5s). Run one file: `npx vitest run tests/navmodel.test.ts`.
 - `npm run build` (also runs `tsc --noEmit`). `npm run dev`; `VITE_OFFLINE=1 npm run dev` works without Supabase (browser storage).
