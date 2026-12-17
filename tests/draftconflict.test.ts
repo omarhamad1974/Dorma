@@ -81,10 +81,27 @@ describe('one draft on two devices', () => {
     // Publish saves first (which moves the revision on), then publishes against the newest revision it holds
     expect(rpcCalls.find((c) => c[0] === 'publish_draft')?.[1]).toEqual({ p_rev: row.rev });
     // and the other choice
-    Store.draft = { site: { brand: 'mine again' } }; Store.draftRev = 1; await saveDraft(); expect(Store.conflict).not.toBeNull();
+    Store.draft = { site: { brand: 'mine again' } }; Store.savedDraft = { site: { brand: 'older' } }; Store.draftRev = 1; await saveDraft(); // both changed the brand: a real clash expect(Store.conflict).not.toBeNull();
     expect(await keepMyDraft()).toBe(true);
     expect((row.config as { site: { brand: string } }).site.brand).toBe('mine again');
     expect(rpcCalls.some((c) => c[0] === 'save_snapshot')).toBe(true); // theirs was kept as a version first
+  });
+
+  it('combines edits by itself when the two devices changed different things', async () => {
+    const { Store, saveDraft } = await import('../src/studio/store');
+    const asked = vi.fn(); Store.onConflict = asked;
+    Store.mode = 'db'; Store.siteId = ''; Store.isOwner = true; Store.conflict = null;
+    Store.savedDraft = { site: { brand: 'start' }, pages: [{ id: 'home', title: 'Home' }, { id: 'about', title: 'About' }] };
+    Store.draft = { site: { brand: 'start' }, pages: [{ id: 'home', title: 'Home from PC' }, { id: 'about', title: 'About' }] }; Store.draftRev = 1;
+    row.config = { site: { brand: 'from mobile' }, pages: [{ id: 'home', title: 'Home' }, { id: 'about', title: 'About' }, { id: 'new', title: 'New from mobile' }] }; row.rev = 2;
+    const home = Store.draft.pages[0];
+    await saveDraft();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).not.toHaveBeenCalled(); expect(Store.conflict).toBeNull(); expect(Store.status).toBe('saved');
+    const c = row.config as { site: { brand: string }; pages: Array<{ id: string; title: string }> };
+    expect(c.site.brand).toBe('from mobile'); expect(c.pages.map((p) => p.title)).toEqual(['Home from PC', 'About', 'New from mobile']);
+    expect(Store.draft.pages[0]).toBe(home); // the open editor keeps working on the same objects
+    expect(Store.tookOthers).toBe(true); expect(Store.notice && Store.notice.kind).toBe('merged');
   });
 
   it('keeps working exactly as before when the database has no revision column yet', async () => {

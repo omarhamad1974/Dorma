@@ -5,7 +5,7 @@ import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
 import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
-import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval } from './store';
+import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval } from './store';
 import { panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
@@ -93,6 +93,8 @@ import { lookBadge, openLook, customPlacesCard } from './sitestylepanel';
 import { lookStatus } from './sitestyle';
 import { mountPageEdit } from './pageedit';
 import { askDraftConflict } from './conflictdlg';
+import { reloadFresh, openLiveFresh, watchStudioVersion, staticCopyLag } from './studiofresh';
+import { changeList } from './navmodel';
 import { pageWideCard } from './pagewide';
 import { fillCard, fillButton } from './fillpanel';
 import { richBar, markKeys } from './richedit';
@@ -100,6 +102,7 @@ import { RICH_KEYS } from './richtext';
 import { panelLangCheck } from './langpanel';
 import { panelReplace } from './replacepanel';
 import './richedit.css';
+import './studiofresh.css';
 import { CRUMB_SEPS } from './crumbs';
 import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
@@ -108,6 +111,7 @@ import { openReplace } from './relinkdlg';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
+  fresh:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
   site:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>',
   theme:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg>',
   motion:'<svg viewBox="0 0 24 24"><path d="M3 12c3-6 6-6 9 0s6 6 9 0"/></svg>',
@@ -211,8 +215,10 @@ async function renderAdmin(){
   Store.onRefused=msg=>{ toast(msg); void renderAdmin(); };
   /* the draft can change from another device: an out-of-date window loads the newer one, or asks when it has unsaved changes (draftsync.js) */
   Store.onConflict=()=>{ updateTop(); askDraftConflict({done:m=>{ toast(m); void renderAdmin(); }}); };
-  Store.onRemote=()=>{ toast("This draft was changed on another device, so the newer version was loaded."); void renderAdmin(); };
+  Store.onRemote=()=>{ void renderAdmin(); }; // the banner (drawNotice) says where the newer draft came from
+  Store.onNotice=()=>{ drawNotice(); updateTop(); };
   startDraftWatch();
+  watchStudioVersion(()=>{ Admin.newerStudio=true; drawNotice(); });
   if (!tabOk(Admin.panel)) Admin.panel=firstTab();
   groupsShown().forEach(([g,l,icon,subs])=>{
     const go=()=>openPanel(lastSub[g]||subs[0]);
@@ -224,7 +230,8 @@ async function renderAdmin(){
     Store.mode==="db"?h("button",{type:"button",html:IC.x+"Sign out",onclick:async()=>{ await signOut(); route(); }}):"");
   const top=h("div",{class:"adm-top",id:"admTop"});
   const body=h("div",{class:"adm-body",id:"admBody"}), sub=h("div",{class:"adm-subtabs",id:"admSub"});
-  app.append(h("div",{class:"adm"},side,h("div",{class:"adm-main"},h("div",{class:"adm-head"},top,mnav,sub),body)));
+  app.append(h("div",{class:"adm"},side,h("div",{class:"adm-main"},h("div",{class:"adm-head"},top,h("div",{id:"admNotice"}),mnav,sub),body)));
+  drawNotice();
   setStudioMode(studioMode());
   if (CF) CF.stop(); CF=mountComfort($(".adm"),{body:()=>$("#admBody"),panel:()=>Admin.panel});
   if (PE) PE.close(true);
@@ -238,6 +245,7 @@ async function renderAdmin(){
   if (WF) WF.stop();
   WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
     publish:()=>doPublish(),
+    fresh:()=>freshMenu(),
     preview:()=>LP&&LP.pick(),badges:()=>Badges,
     newPost:()=>{ const p=blankPost(Store.draft,"news"); Admin.sel.blog=p.id; touch(); openPanel("blog"); toast("New news post made. Write its title and text, then tick Published."); },
     toggleMode:()=>setStudioMode(studioMode()==="light"?"dark":"light"),modeLabel:()=>studioMode()==="light"?"Dark studio":"Light studio",
@@ -265,6 +273,7 @@ function updateTop(){
     canMake()?newMenu():null,
     canMake()&&hasServices(Store.draft)?h("button",{class:"btn mk-top",type:"button",html:IC.plus+"<span>Create from services</span>",title:"Pick any company, service group or service from your services tree, then make a page, a pop-up, a carousel, tabs or a section from it",onclick:()=>createFromServices()}):null,
     h("button",{class:"btn view-site",type:"button",title:"Back to the live site, on the page you came from",html:IC.site+"View site",onclick:viewSite}),
+    h("button",{class:"btn fresh-btn",type:"button",title:"Reload the studio, or open the live site, straight from the server (nothing old kept by this browser)",html:IC.fresh+"<span>Reload fresh</span>",onclick:()=>freshMenu()}),
     h("button",{class:"btn"+(Admin.panel==="outline"?" on":""),type:"button",html:IC.outline+"Site map",title:"See the whole site as pages and sections",onclick:()=>openPanel("outline")}),
     h("button",{class:"btn lp-toggle"+(LP&&LP.isOpen()?" on":""),type:"button","aria-pressed":LP&&LP.isOpen()?"true":"false",title:"A small window with the draft site that updates as you edit",html:IC.pv+"Live preview",onclick:()=>{ if (LP) LP.toggle(); }}),
     h("button",{class:"btn",type:"button",html:IC.eye+"Preview draft",onclick:previewDraft}),
@@ -272,8 +281,54 @@ function updateTop(){
     h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:()=>doPublish()})].filter(Boolean)); // an empty slot (null) would show as the word "null"
   if (WF) WF.statusChanged();
 }
-/* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
+/* The line under the top bar: the draft or the live site changed on another device, or a newer studio is out. */
+function drawNotice(){
+  const el=$("#admNotice"); if (!el) return;
+  el.textContent=""; el.className="";
+  const n=Store.notice, rows=[];
+  if (Admin.newerStudio) rows.push(h("div",{class:"adm-notice warn",role:"status"},h("span",{text:"A newer version of the studio is ready. Reload to use it, so this window saves with the latest safety checks."}),
+    h("button",{class:"btn sm primary",type:"button",text:"Reload now",onclick:()=>{ void reloadFresh(); }})));
+  if (n) rows.push(h("div",{class:"adm-notice"+(n.kind==="published"?" info":""),role:"status"},h("span",{text:n.text}),
+    h("button",{class:"btn sm",type:"button",text:"OK",onclick:()=>{ Store.notice=null; drawNotice(); }})));
+  if (rows.length){ el.className="adm-notices"; el.append(...rows); }
+}
+/* Reload fresh: the studio again from the server, or the live site in a new tab (studiofresh.js). */
+function freshMenu(){
+  askConfirm({title:"Reload fresh",titleAr:"إعادة تحميل جديدة",msg:"Load the studio again straight from the server. Your changes are saved first, and nothing old kept by this browser is used.\nOr open the live site the same way, to see exactly what visitors get.",
+    yesLabel:"Reload the studio",noLabel:"Close",yes:()=>{ void reloadFresh(); },
+    extra:h("button",{class:"btn",type:"button",text:"Open the live site fresh",onclick:()=>{ void liveFresh(); }})});
+}
+async function liveFresh(){
+  openLiveFresh(Store.draft&&Store.draft.site&&Store.draft.site.homePage||"");
+  const lag=await staticCopyLag();
+  if (lag) toast("The quick copy of the site is from "+lag.copy+", the last Publish from "+lag.live+". Visitors on a slow connection may see the older one until the copy is rebuilt.");
+}
+/* Publish: first a check at the press (store.ts publishCheck): nothing new → say so; changes from another window or
+   device, or a Publish made elsewhere → show what goes live and where it came from; only this window's changes → go. */
 async function doPublish(){
+  const chk=await publishCheck();
+  updateTop();
+  if (!chk) return; // could not save, or the "Changed on another device" window is open
+  if (chk.plan==="nothing"){
+    askConfirm({title:"Nothing new to publish",titleAr:"لا شيء جديد للنشر",msg:"This draft is already live"+(chk.liveFrom?" (published "+chk.liveFrom+").":".")+"\nNothing was published again.",
+      yesLabel:"Open the live site fresh",noLabel:"OK",yes:()=>{ void liveFresh(); }});
+    return;
+  }
+  if (chk.plan==="ask"){
+    const list=changeList(Store.draft,Store.live), lines=[];
+    if (chk.liveElsewhere) lines.push("The live site was published "+chk.liveFrom+", after this window opened.");
+    if (chk.draftFrom&&!/^(in this window|at )/.test(chk.draftFrom)) lines.push("The last change to this draft was saved "+chk.draftFrom+".");
+    else if (chk.tookOthers) lines.push("This draft includes changes made in another window or on another device.");
+    else lines.push("Check what goes live before publishing.");
+    lines.push(list.length===1?"1 change will go live:":list.length+" changes will go live:");
+    askConfirm({title:"Publish these changes?",titleAr:"نشر هذه التغييرات؟",msg:lines.join("\n"),yesLabel:"Publish",noLabel:"Not now",yes:()=>{ void publishNow(); },
+      extra:h("ul",{class:"pub-list"},...list.slice(0,8).map(c=>h("li",{text:c.what+" · "+c.where})),list.length>8?h("li",{text:"…and "+(list.length-8)+" more (What changed? shows them all)"}):null)});
+    return;
+  }
+  await publishNow();
+}
+/* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
+async function publishNow(){
   const go=async()=>{ if (await publishDraft()) toast(Store.siteId?"Published. Visitors of this site now see this version.":"Published. Visitors now see this version."); updateTop(); };
   const n=publishWarning(Store.draft);
   if (!n){ await go(); return; }

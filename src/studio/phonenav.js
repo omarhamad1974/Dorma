@@ -69,7 +69,7 @@ const phoneMq = () => matchMedia('(max-width:900px)');
 
 /**
  * @param root  the studio element (.adm)
- * @param api   { panels, groups, admin, store, openPanel, publish, viewSite, previewDraft, newMenu, preview, toggleMode, modeLabel, signOut, toast, badges }
+ * @param api   { panels, groups, admin, store, openPanel, publish, fresh, viewSite, previewDraft, newMenu, preview, toggleMode, modeLabel, signOut, toast, badges }
  */
 export function mountWayfinding(root, api) {
   const A = api.admin, body = () => root.querySelector('#admBody');
@@ -388,6 +388,7 @@ export function mountWayfinding(root, api) {
         h('button', { class: 'btn', type: 'button', html: I.home + 'Quick mode and search', onclick: () => openStart() }),
         h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
         h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }),
+        api.fresh ? h('button', { class: 'btn', type: 'button', text: 'Reload fresh', onclick: () => { closeSheet(); api.fresh(); } }) : null,
         root.querySelector('.vc-fab') ? h('button', { class: 'btn', type: 'button', html: I.mic + 'Voice commands', onclick: () => { closeSheet(); const f = root.querySelector('.vc-fab'); if (f) f.click(); } }) : null,
         h('button', { class: 'btn', type: 'button', text: api.modeLabel(), onclick: () => { api.toggleMode(); closeSheet(); } }),
         api.signOut ? h('button', { class: 'btn', type: 'button', text: 'Sign out', onclick: () => { closeSheet(); api.signOut(); } }) : null),
@@ -411,6 +412,7 @@ export function mountWayfinding(root, api) {
       diff && api.cantPublish && api.cantPublish().length ? h('p', { class: 'wf-note', text: 'Your role can\'t publish these yet. Send them for approval: the owner is told and publishes them.' }) : null,
       diff ? h('div', { class: 'wf-pub' },
         h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }),
+        api.fresh ? h('button', { class: 'btn', type: 'button', text: 'Reload fresh', onclick: () => { closeSheet(); api.fresh(); } }) : null,
         api.cantPublish && api.cantPublish().length
           ? h('button', { class: 'btn primary', type: 'button', html: I.publish + 'Send for approval', onclick: async () => { closeSheet(); await api.requestApproval(); } })
           : h('button', { class: 'btn primary', type: 'button', disabled: st ? true : null, html: I.publish + (st ? 'Saving…' : 'Publish'), onclick: async e => { e.currentTarget.disabled = true; await api.publish(); closeSheet(); countChanges(); } })) : null

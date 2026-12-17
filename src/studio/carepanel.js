@@ -6,12 +6,13 @@
    safety copies) with labels, pins, compare, download and "Put in draft". */
 import './care.css';
 import { h, clone } from './core';
-import { Store, Social, Proposals, listVersions, versionConfig, restoreVersion, saveSnapshot, updateVersion, deleteVersion, replaceDraft, databaseSize, keepAliveLog, pingNow, backupExtras, loadProposals, saveProposal, scheduleSocialSave } from './store';
+import { Store, Social, Proposals, listVersions, versionConfig, restoreVersion, siteOtherCopy, swapSiteOtherCopy, saveSnapshot, updateVersion, deleteVersion, replaceDraft, databaseSize, keepAliveLog, pingNow, backupExtras, loadProposals, saveProposal, scheduleSocialSave } from './store';
 import { normalizeSocial } from './social';
 import { IC, card, toast, touch, openPanel, F, confirmInline, goToSlot, updateTop, nameLabelsCard } from './admin';
 import { CHECKS, LEVELS, runHealth, webLinks } from './health';
 import { buildBackup, backupFileName, readBackup, summaryText, missingProposals, KIND_NAME, fmtSize, clampKeep, compareConfigs } from './backup';
 import { REPO_URL } from '../config';
+import { askConfirm } from './confirmdlg';
 
 const FREE_DB = 500 * 1024 * 1024; // Supabase free plan database size
 const PAUSE_DAYS = 7;               // Supabase pauses a free project after about a week without activity
@@ -192,6 +193,18 @@ function panelBackups(body) {
       h("button", { class: "btn", type: "button", html: IC.upload + "Bring back from a file", onclick: () => file.click() }), file),
     h("p", { class: "hint", style: "margin:0", text: exp ? "Last downloaded on this computer: " + when(exp) + "." : "No backup downloaded on this computer yet." }),
     result));
+
+  /* ---------- other sites: the copy replaced by "Keep mine" on another device (store.ts siteOtherCopy) ---------- */
+  if (Store.siteId && Store.mode === "db") {
+    const oc = h("div", {}, h("p", { class: "mono", text: "Loading…" }));
+    body.append(card("Copy replaced from another device", oc));
+    void siteOtherCopy().then(c => { oc.textContent = "";
+      if (!c) { oc.append(h("p", { class: "hint", style: "margin:0", text: "Nothing here. When \u201cKeep mine and replace theirs\u201d is chosen after an edit on two devices, the other copy is kept here." })); return; }
+      oc.append(h("p", { class: "hint", style: "margin:0", text: "The other device's copy, replaced " + when(c.at) + ". Putting it back swaps it with the draft as it is now, so you can swap again." }),
+        h("div", { class: "bk-acts" }, h("button", { class: "btn", type: "button", text: "Put it back in the draft", onclick: e => { const b = e.currentTarget; askConfirm({ msg: "Put the replaced copy back in the draft? The draft as it is now is kept here instead.", yesLabel: "Put it back", noLabel: "Keep", yes: async () => {
+          b.disabled = true; if (await swapSiteOtherCopy()) { touch({ theme: true }); toast("The other copy is now the draft. Check it, then Publish."); openPanel("backups"); } else { b.disabled = false; toast("Couldn't swap them. Nothing was changed."); } } }); } })));
+    });
+  }
 
   /* ---------- versions ---------- */
   if (Store.mode !== "db") { body.append(card("Version history", h("p", { class: "hint", style: "margin:0", text: "Version history needs the online studio. This copy saves in the browser only; use Download backup to keep copies." }))); return; }
