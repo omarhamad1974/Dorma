@@ -147,7 +147,7 @@ export function readDesignRef(r: DesignRefRequest, json: unknown): DesignLean | 
   });
   const order = (Array.isArray(o.order) ? o.order : []).map(String).filter((x) => r.choices.kind.includes(x)).slice(0, 8);
   if (order.length >= 3) lean.order = order;
-  if (o.level === 'tidy' || o.level === 'bold' || o.level === 'wow') lean.level = o.level as string;
+  if (o.level === 'tidy' || o.level === 'bold' || o.level === 'wow' || o.level === 'wild') lean.level = o.level as string;
   if (!Object.keys(lean).length) return { error: 'empty' };
   const plain = (v: unknown, n: number) => cut(v, n).replace(/\s+/g, ' ').trim();
   return { summary: plain(o.summary, 300), name: plain(o.name, 60) || 'Reference style', lean };
