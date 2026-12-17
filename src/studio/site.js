@@ -30,6 +30,7 @@ import { imageFx, sectionMotion, modalIn, modalOut } from './motionfx';
 import { fxPreview } from './fx';
 import { cardDescHidden, hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor, itemTextVars, iconSpec, iconHolder } from './extras';
 import { itemImage, itemTextLook } from './itemlook';
+import { decoForScale } from './typescale';
 import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
 import { MORE_SECTIONS } from './moresections';
 import { expandBlocks, resolvePlacement } from './blocks';
@@ -875,7 +876,7 @@ function fillModal(md,panel){
         ul.append(h("li",{"data-anim":"","data-label":labelKey(sv.anchor||sv.title)},NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,h("div",{},h("h3",{class:"h3"},title),img,sv.text?richText("p",{},sv.text):null,subList,
           open&&L.label?h("button",{class:"arrow-link",type:"button",html:esc(L.label)+ARROW_SVG,onclick:open}):null))); });
       (cols?body:main).append(ul);
-      itemTextVars(ul,itemTextLook(decoFor(cfg),md)); ul.classList.add("it-look");
+      itemTextVars(ul,itemTextLook(decoForScale(cfg,decoFor(cfg)),md)); ul.classList.add("it-look");
       $$(":scope > li .h3",ul).forEach((hd,i)=>{ const spec=iconSpec(cfg,svs[i],md,true); if (spec) iconHolder(hd).set(spec); });
       if (cols){ panel.classList.add("svc-cols"); if (more) main.append(more); body.prepend(main); }
     }

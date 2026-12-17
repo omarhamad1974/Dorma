@@ -108,7 +108,7 @@ const STARTER = {
     flow: { text: "", accent: "", sep: "" },        // every flow unless the flow has its own colours
     slide: { title: "", text: "", accent: "", headerText: "" }, // every carousel slide unless the carousel or slide has its own
     /* Type: sizes are multipliers of the built-in sizes (1 = as designed). Empty fonts follow Headings / Body above. */
-    type: { titleSize: 1, titleFont: "", titleWeight: "", headingSize: 1, headingFont: "", headingWeight: 500, subFont: "", subSize: 1, bodySize: 1, labelFont: "", labelSize: 1, arabic: "IBM Plex Sans Arabic", hand: "Caveat", handAr: "Aref Ruqaa" },
+    type: { titleSize: 1, titleFont: "", titleWeight: "", headingSize: 1, headingFont: "", headingWeight: 500, subFont: "", subSize: 1, bodySize: 1, labelFont: "", labelSize: 1, arabic: "IBM Plex Sans Arabic", hand: "Caveat", handAr: "Aref Ruqaa", scale: { preset: "", base: 17, top: 6, phone: "gentle" } },
     /* Every section unless a section is set to Custom (Pages → section → Look). */
     sections: { pad: 1, padPhone: "", padTop: "", padBottom: "", width: 1320, bg: "", bgAlpha: 0, titleSize: 1, subSize: 1, bgfx: { type: "none", color: "", opacity: 0.4, speed: 1 },
       /* Section edge shapes (edges.js): the top and bottom edge of every section; each section can use its own. */
@@ -628,6 +628,8 @@ function normalize(c){
   /* Service icons added after the first saves (Digital Marketing, Events, Event accessories, Production): older saves get them too. */
   if (Array.isArray(out.icons)&&c.bottomBar==null) BAR_ICONS.forEach(x=>{ if (!out.icons.some(i=>i&&i.id===x.id)) out.icons.push({...x}); }); // phone bottom menu icons (bottombar.js)
   ["i-megaphone","i-calendar","i-rollup","i-factory"].forEach(id=>{ if (Array.isArray(out.icons)&&!out.icons.some(x=>x&&x.id===id)){ const x=STARTER.icons.find(i=>i.id===id); if (x) out.icons.push({...x}); } });
+  /* Title and text scale (typescale.js): older saves start "As designed" (no preset), so the site looks the same until one is picked. */
+  if (out.theme&&out.theme.type&&typeof out.theme.type==="object"){ const sc=out.theme.type.scale; out.theme.type.scale={preset:"",base:17,top:6,phone:"gentle",...(sc&&typeof sc==="object"?sc:{})}; }
   migrateMedia(out);
   ensureCategory(out,UNCLASSIFIED); // every site keeps its own Unclassified category
   moveLooksToTree(out); // a service's icon and colour live on its tree entry (servicelook.js), not on its page

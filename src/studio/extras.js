@@ -5,6 +5,7 @@ import { $, $$, h, esc, richText, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle
 import { SHAPES } from './motionfx';
 import { hideEyebrows } from './eyebrows';
 import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from './itemlook';
+import { decoForScale } from './typescale';
 
 /* ================= SECTION EXTRAS =================
    Things the admin can add to any section without code (studio: Pages → section → "Icon, text, logo and button"):
@@ -220,7 +221,7 @@ function sectionExtras(cfg,sec,el,page){
     const IH=ITEM_HEADS[sec.type];
     if (IH){ const items=(sec.items||[]).filter(it=>it&&(!IH[1]||!it.hidden)), heads=$$(IH[0],el);
       heads.forEach((hd,i)=>{ const spec=iconSpec(cfg,items[i],sec,true); if (spec) iconHolder(hd).set(spec); }); }
-    if (LIST_TYPES.has(sec.type)) itemTextVars(el,itemTextLook(decoFor(cfg),sec));
+    if (LIST_TYPES.has(sec.type)) itemTextVars(el,itemTextLook(decoForScale(cfg,decoFor(cfg)),sec));
     placeBlocks(cfg,sec,el);
     cardHover(cfg,sec,el); cardLook(cfg,sec,el,page);
   } catch(e){ console.error("section extras",sec.type,e); }

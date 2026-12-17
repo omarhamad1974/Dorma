@@ -697,6 +697,15 @@ The familiar round green WhatsApp button in a bottom corner of every page. Visit
 - **Logo**: white, colour, silver and **all-white** logo (every part white, the stripes too, made from another version), your own SVG versions, and for each place (header, menu, footer, loader, **modal header**) the version and a **Size**: Small, Medium, Large or Exact (your own height in px). Logo blocks in sections and the Logo section have the same Small, Medium, Large choice.
 - **Brand and languages**: brand name, footer, home page, header button, forms and enquiries (where form messages go, the thank-you message and Dorma's email), languages (English, Arabic or both) and numbering, the page loader, page titles, and copying or pasting all settings as text (backup files and versions are under Site care).
 
+### Title and text scale (Design → Text → Title and text scale)
+One body text size and one step give every title and text on the site a clear order, so carousel titles, section titles, service titles and card text always sit in proportion.
+- **Pick a scale**: **As designed** (each part keeps its designed size; the site starts here), **Gentle** (×1.2), **Balanced** (×1.25), **Strong** (×1.333) or **Dramatic** (×1.5). Each level is one step bigger than the one below.
+- **Levels**, biggest first: carousel and banner titles › section titles › service titles › card titles › sub-service titles › short paragraphs under titles › body text › text in cards and under services › captions and labels.
+- **Body text size on computers** (14–20 px), **Biggest titles** (Moderate, Large, Very large, Huge: how far above body text the carousel and banner titles go) and **On phones** (Gentler steps, recommended, so big titles don't overwhelm small screens; or Same steps). Sizes grow smoothly from phone to computer.
+- **How the sizes line up**: every level in English and Arabic, with its computer and phone size; switch between Computer and Phone.
+- While a scale is on, the size sliders under Titles, Text sizes and Items in lists wait; they apply again with **As designed**.
+- **Places with their own sizes**: pages, pop-ups, sections, carousels and slides set to their own title or text size show **Custom**. Their size multiplies the scale there. **Back to scale** clears only the sizes (colours, fonts and words stay); **Put every place back on the scale** does all of them. Undo brings them back. The same badge and button sit beside the size fields of a section's Look, a page's Text and icons, a pop-up's Look and a carousel's or slide's look.
+
 ### Titles and title icons (Design → Text → Titles, and Design → Icons)
 - **Carousel and hero titles**: **Font** (empty = the Headings font from Design → Colours), **Size** (1 = as designed), **Weight** (Light to Extra bold; empty = same as section titles) and **Colour**.
 - **Section titles**: **Font**, **Size**, **Weight** and **Colour** for the title of every other section. The weight and colour also apply to card and modal titles.

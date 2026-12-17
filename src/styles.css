@@ -2090,3 +2090,32 @@ html:not(.sec-lines) .site-foot{border-top:0}
 .cat-build.is-fresh{border-color:var(--accent,#f5c400);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#f5c400) 25%,transparent)}
 .cat-build .hint{flex-basis:100%;margin:0}
 .cat-build-n{display:inline-flex;align-items:center;gap:6px}
+
+/* ================= TYPE SCALE (Design → Text → Title and text scale, typescale.js) =================
+   Only while a scale is chosen (html.tsc). Each level is one variable (--sc-hero … --sc-caption), fluid from phone to computer.
+   A page, modal, section, carousel or slide with its own size still works: its size (--ts-*, --md-ts, --it-*) multiplies the scale there.
+   Scoped to the site and its pop-ups (#main, #modalRoot) so the studio's own text never changes. */
+html.tsc :where(#main,#modalRoot) :is(.hs .display,.hc .title){font-size:calc(var(--sc-hero) * var(--ts-title,1))}
+html.tsc :where(#main,#modalRoot) .bn .bn-title{font-size:calc(var(--sc-hero) * var(--ts-title,1))}
+html.tsc :where(#main,#modalRoot) .cta .display{font-size:calc(var(--sc-hero) * .85 * var(--ts-h,1))}
+html.tsc :where(#main,#modalRoot) .nw-title{font-size:calc(var(--sc-section) * var(--ts-h,1))}
+html.tsc :where(#main,#modalRoot) .h2{font-size:calc(var(--sc-section) * var(--ts-h,1))}
+html.tsc :where(#main,#modalRoot) .m-title{font-size:calc(var(--sc-section) * var(--md-ts,var(--ts-h,1)))}
+html.tsc :where(#main,#modalRoot) .about .big{font-size:calc(var(--sc-service) * var(--ts-h,1))}
+html.tsc :where(#main,#modalRoot) .h3{font-size:calc(var(--sc-card) * var(--ts-h,1))}
+html.tsc :where(#main,#modalRoot) .prose h2{font-size:calc(var(--sc-service) * var(--ts-h,1))}
+html.tsc :where(#main,#modalRoot) .prose h3{font-size:calc(var(--sc-subservice) * var(--ts-h,1))}
+html.tsc :where(#main,#modalRoot) .prose blockquote{font-size:calc(var(--sc-subservice) * var(--ts-body,1))}
+/* services lists: group (service) titles › service names (sub-services) › their sub-items and pills */
+html.tsc :where(#main,#modalRoot) .sv .sv-gh .sv-gt .h3,html.tsc :where(#main,#modalRoot) .sv .sv-tab>span,
+html.tsc :where(#main,#modalRoot) .sv .sv-hub-c .h3,html.tsc :where(#main,#modalRoot) .sv .sv-tin .h3{font-size:calc(var(--sc-service) * var(--it-gs,var(--ts-h,1)))}
+html.tsc :where(#main,#modalRoot) .sv :is(.sv-t b,.sv-mos-h b,.sv-hub-p b),html.tsc :where(#main,#modalRoot) .dv-t b{font-size:calc(var(--sc-subservice) * var(--it-ts,1))}
+html.tsc :where(#main,#modalRoot) .sv .sv-rows li.sub .sv-t b{font-size:calc(var(--sc-small) * var(--it-ts,1))}
+html.tsc :where(#main,#modalRoot) .sv :is(.sv-name,.sv-chip){font-size:calc(var(--sc-small) * var(--it-xs,1))}
+html.tsc :where(#main,#modalRoot) .it-ts :is(.acc-btn,.card,.cat-card) .h3,html.tsc :where(#main,#modalRoot) .m-services.it-ts .h3{font-size:calc(var(--sc-card) * var(--it-ts))}
+/* text */
+html.tsc :where(#main,#modalRoot) .lede{font-size:calc(var(--sc-lede) * var(--ts-sub,1))}
+html.tsc :where(#main,#modalRoot) :is(.prose,.detail p){font-size:calc(var(--sc-body) * var(--ts-body,1))}
+html.tsc :where(#main,#modalRoot) :is(.dv-t small,.sv-t small,.card p,.cat-card p,.acc-panel p,.fb-txt p,.ft-item p,.bk-step p,.bt-txt p,.nw-sum){font-size:calc(var(--sc-small) * var(--it-xs,var(--ts-body,1)))}
+html.tsc :where(#main,#modalRoot) .qt blockquote{font-size:calc(var(--sc-subservice) * var(--ts-body,1))}
+html.tsc :where(#main,#modalRoot) :is(.eyebrow,.cap){font-size:calc(var(--sc-caption) * var(--ts-label,1))}
