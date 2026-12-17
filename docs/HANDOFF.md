@@ -49,6 +49,16 @@ Omar wants to keep for later.
 | **Video / image server** | Later idea: move videos (and maybe images) to an image/video server or Cloudflare R2. Pictures are stored as a path plus one base address, so a move mostly means copying files and changing that address and the upload target. |
 | **Multi-device leftovers** | Social plan and presentations are last-write-wins for some fields; extra sites' "Keep mine" makes no backup copy. |
 
+## ChatGPT brief (17 Dec): Omar's do / don't do
+
+ChatGPT's review of Dorma (A01–A06, V01–V06, S01–S03, C01–C09, D01–D05, T01–T10 + live-site problems) was checked
+against the code and sorted easy / medium / hard in [`chatgpt-brief-review.md`](chatgpt-brief-review.md).
+Omar decides item by item; build nothing until the item says **Do**.
+
+| Item | Decision | Note |
+| --- | --- | --- |
+| Live-site fixes ("New page" in menu, "Sings" typo, دورما in English text, empty header quote label) | Asking | |
+
 ## Standing rules from Omar
 
 - **Free only.** No paid services or heavy frameworks; free tiers and free libraries.
