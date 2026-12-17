@@ -6,6 +6,7 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB, Admin } from './admin';
 import { categoryEditor, createFromServices, hasServices, serviceGlance } from './catpanel';
+import { serviceCheckCard } from './servicecheckpanel';
 import { catUse, catFamily, groupByDivision, shownCategories, catDepth } from './libcats';
 import { TREE_PLAN, hasServiceTree, previewTree, applyTree } from './servicetree';
 import { serviceLookSettings } from './servicelook';
@@ -41,6 +42,8 @@ export function panelCategories(body) {
   const glanceCard = card('Your services tree at a glance', glanceSlot);
   { const g = serviceGlance(D, svcEd); if (g) glanceSlot.append(g); else glanceCard.hidden = true; }
   body.append(glanceCard);
+  /* every service's texts: written in English and Arabic? shown on the site? (servicecheck.js) */
+  { const ck = serviceCheckCard(D, svcEd, redraw); if (ck) body.append(card('Check every service\'s texts', ck)); }
   body.append(card(h('span', { class: 'grow' }, 'Services'), tools,
     h('p', { class: 'hint', style: 'margin:0', text: 'Your services tree: company › service group › service. Each service is edited here once: its icon, colour, short line, cover and sentences (open "Icon, colour…" on its row). Make from this builds a page, a pop-up, a carousel or a section from any service, and it keeps following the tree. Sits: which one it is under; its whole branch moves with it. Its page: the page about it. The arrow on a company or group folds it; Fold all and Unfold all are at the top of the list.' }),
     svcEd));

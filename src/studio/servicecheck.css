@@ -1,0 +1,32 @@
+/* Services and categories → Check every service's texts (servicecheckpanel.js) */
+.sck{display:grid;gap:10px}
+.sck-sum{display:flex;flex-wrap:wrap;gap:6px}
+.sck-chip{border:1px solid var(--faint,rgba(127,127,127,.3));border-radius:999px;padding:4px 10px;background:transparent;color:inherit;font:inherit;font-size:.82rem;cursor:pointer;min-height:32px}
+.sck-chip.warn b{color:#e0a020}
+.sck-chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.sck-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sck-find{flex:1;min-width:160px}
+.sck-f{display:inline-flex;gap:6px;align-items:center}
+.sck-wrap{overflow-x:auto;max-height:70vh;overflow-y:auto;border:1px solid var(--faint,rgba(127,127,127,.25));border-radius:10px}
+.sck-t{border-collapse:collapse;width:100%;font-size:.85rem}
+.sck-t th,.sck-t td{padding:6px 8px;border-bottom:1px solid var(--faint,rgba(127,127,127,.18));text-align:center;vertical-align:middle}
+.sck-t thead th{position:sticky;top:0;background:var(--panel,#1b1d22);z-index:1;font-weight:600;font-size:.78rem;cursor:help}
+.sck-t th.sck-name{text-align:start;font-weight:400;min-width:180px}
+.sck-name b,.sck-name small{display:block}
+.sck-name small{font-family:var(--font-ar,inherit);opacity:.75}
+.sck-t tr.lv1 .sck-name{padding-inline-start:20px}.sck-t tr.lv2 .sck-name{padding-inline-start:36px}.sck-t tr.lv3 .sck-name{padding-inline-start:52px}
+.sck-t tr.lv0 .sck-name b{font-weight:700}
+.sck-t tr.is-off{opacity:.5}
+.sck-c{cursor:help;white-space:nowrap}
+.sck-m{display:inline-grid;place-items:center;min-width:28px;height:24px;border-radius:6px;font-size:.75rem;font-weight:700}
+.sck-c.full .sck-m{background:rgba(60,180,110,.18);color:#3cb46e}
+.sck-c.noAr .sck-m,.sck-c.noEn .sck-m{background:rgba(224,160,32,.2);color:#e0a020}
+.sck-c.empty .sck-m{background:rgba(220,70,70,.14);color:#dc4646}
+.sck-c.opt.empty .sck-m{background:transparent;color:inherit;opacity:.4}
+.sck-c.opt{opacity:.8}
+.sck-eye{margin-inline-start:3px;opacity:.6}
+.sck-where{white-space:nowrap;font-size:.8rem}
+.sck-no{color:#dc4646}.sck-on{opacity:.85;cursor:help}.sck-off{opacity:.7}
+.sck-fill{align-items:center;gap:10px;flex-wrap:wrap}
+@media (max-width:640px){.sck-t{font-size:.78rem}.sck-t th,.sck-t td{padding:5px 4px}.sck-t th.sck-name{min-width:130px}}
+.sck-note{font-size:.85rem;opacity:.8}
