@@ -11,3 +11,4 @@
 .adm .cmp-row.kept .cmp-st{background:var(--accent-soft,rgba(255,203,8,.18));color:var(--fg)}
 .adm .cmp-w{flex:1 1 220px;min-width:0;font-size:.9rem}
 .adm .cmp-btns{display:flex;gap:6px;margin-inline-start:auto}
+.adm .cmp-tag{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}

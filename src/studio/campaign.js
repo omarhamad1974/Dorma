@@ -14,6 +14,7 @@
 import { pageFromCategory } from './servicesfill';
 import { applyQuick, formPlaces } from './ctaquick';
 import { newEntry, buildCaption, PLATFORMS, SOCIAL_DEFAULTS } from './social';
+import { cleanTag } from './campaigntags';
 
 export const CAMPAIGN_GOALS = [['enquiries', 'More enquiries'], ['launch', 'Launch a service'], ['season', 'An event or a season'], ['known', 'Be known for this service']];
 export const CAMPAIGN_PIECES = [['page', 'A landing page'], ['article', 'A news article'], ['posts', 'A post for each network'], ['carousel', 'A carousel post'], ['video', 'A short video post']];
@@ -28,6 +29,14 @@ const plain = (v) => (isObj(v) ? v.en || v.ar || '' : String(v || '')).replace(/
 const isoDay = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
 const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDay(d); };
 const dayOk = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/** A campaign tag for links (?c=…) that no other campaign uses: the name as a tag, then -2, -3… (campaigntags.js). */
+export function freeTag(cfg, name) {
+  const used = new Set((cfg.campaigns || []).map((c) => c && c.tag).filter(Boolean));
+  const base = cleanTag(name).slice(0, 36) || 'campaign';
+  let t = base, n = 2; while (used.has(t)) t = base + '-' + n++;
+  return t;
+}
 
 /** A brief with every key, cleaned. */
 export function normalizeBrief(b = {}) {
@@ -87,7 +96,7 @@ export function makeCampaign(cfg, brief, { uid, today = isoDay(new Date()), soci
   if (issues.length) return { campaign: null, entries: [], issues };
   const c = cfg.categories.find((x) => x.id === b.service);
   const id = uid('cmp');
-  const camp = { id, name: b.name, brief: clone(b), made: today, pieces: [] };
+  const camp = { id, name: b.name, tag: freeTag(cfg, b.name || id), brief: clone(b), made: today, pieces: [] };
   const want = new Set(b.pieces);
   /* the landing page */
   if (want.has('page')) {

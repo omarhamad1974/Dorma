@@ -12,6 +12,7 @@ import { normalizeSocial } from './social';
 import { seoSlug } from './libtools';
 export { normalize };
 import { clone } from './core';
+import { currentTag, rememberTag, tagFromUrl, withoutTag } from './campaigntags';
 import { Site, renderSite } from './site';
 import { renderAdmin } from './admin';
 import { leaveStudioText } from './comfort';
@@ -1116,7 +1117,7 @@ export async function loadBadges(): Promise<typeof Badges> {
    Visitors send a message through submit_enquiry() (0007_inbox_proposal_alerts.sql), which filters bots and
    limits how many messages one sender can send. Only editors can read the table. Offline, messages stay in this
    browser so the Inbox can still be tried out. */
-export interface Enquiry { id: string; created_at: string; kind: 'contact' | 'quote' | 'proposal'; status: 'new' | 'read' | 'archived'; name: string; email: string; phone: string; company: string; service: string; quantity: string; deadline: string; message: string; lang: string | null; page: string; proposal_id: string | null; proposal_slug: string; client: string; replied_at: string | null; site?: string | null }
+export interface Enquiry { id: string; created_at: string; kind: 'contact' | 'quote' | 'proposal'; status: 'new' | 'read' | 'archived'; name: string; email: string; phone: string; company: string; service: string; quantity: string; deadline: string; message: string; lang: string | null; page: string; proposal_id: string | null; proposal_slug: string; client: string; replied_at: string | null; site?: string | null; campaign?: string | null }
 export interface EnquiryForm { site?: string; kind: 'contact' | 'quote'; name: string; email: string; phone?: string; company?: string; service?: string; quantity?: string; deadline?: string; message?: string; lang?: string; page?: string; proposal?: string; website?: string; elapsed: number }
 const ENQ_COLS = 'id, created_at, kind, status, name, email, phone, company, service, quantity, deadline, message, lang, page, proposal_id, proposal_slug, client, replied_at';
 const localEnquiries = (): Enquiry[] => (LS.get('dorma.enquiries') as Enquiry[]) || [];
@@ -1126,12 +1127,13 @@ export async function submitEnquiry(f: EnquiryForm): Promise<{ ok: boolean; code
     if (f.website || f.elapsed < 2500) return { ok: true };
     const row: Enquiry = { id: String(Date.now()) + Math.random().toString(16).slice(2), created_at: new Date().toISOString(), kind: f.proposal ? 'proposal' : f.kind,
       status: 'new', name: f.name, email: f.email, phone: f.phone || '', company: f.company || '', service: f.service || '', quantity: f.quantity || '', deadline: f.deadline || '',
-      message: f.message || '', lang: f.lang || null, page: f.page || '', proposal_id: null, proposal_slug: f.proposal || '', client: '', replied_at: null };
+      message: f.message || '', lang: f.lang || null, page: f.page || '', proposal_id: null, proposal_slug: f.proposal || '', client: '', replied_at: null, campaign: visitorTag() || null };
     LS.set('dorma.enquiries', [row, ...localEnquiries()].slice(0, 500));
     return { ok: true, code: 'offline' };
   }
   try {
-    const { data, error } = await db().rpc('submit_enquiry', { p: Store.siteId ? { ...f, site: Store.siteId } : f });
+    const p = Store.siteId ? { ...f, site: Store.siteId } : f;
+    const { data, error } = await sendTagged('enquiry', p, 'submit_enquiry');
     if (error) return { ok: false, code: 'unreachable' };
     return (data as { ok: boolean; code?: string }) || { ok: false, code: 'unreachable' };
   } catch { return { ok: false, code: 'unreachable' }; }
@@ -1140,7 +1142,8 @@ export async function listEnquiries(): Promise<{ rows: Enquiry[]; where: 'db' | 
   if (Store.mode === 'db') {
     // another site's Inbox reads only its own messages; Dorma's reads every site's and shows its own first (inboxpanel.js)
     const read = (cols: string) => { const q = db().from('enquiries').select(cols); return (Store.siteId ? q.eq('site', Store.siteId) : q).order('created_at', { ascending: false }).limit(1000); };
-    let { data, error }: { data: unknown; error: unknown } = await read(ENQ_COLS + ', site');
+    let { data, error }: { data: unknown; error: unknown } = await read(ENQ_COLS + ', site, campaign');
+    if (error) ({ data, error } = await read(ENQ_COLS + ', site')); // before 0026_sales_pipeline.sql
     if (error && !Store.siteId) ({ data, error } = await read(ENQ_COLS)); // before 0019_enquiry_sites.sql
     if (error && Store.siteId) return { rows: [], where: 'db' }; // never show Dorma's messages on another site
     if (!error) return { rows: (data as Enquiry[]) || [], where: 'db' };
@@ -1168,7 +1171,7 @@ export async function deleteEnquiries(ids: string[], where: 'db' | 'local'): Pro
 export interface WishLine { id: string; qty: number; moq?: number; title?: unknown; type?: string; unit?: unknown; sku?: string; priceFrom?: unknown; priceTo?: unknown; priceNote?: unknown; media?: string }
 export interface Wishlist { id: string; created_at: string; updated_at: string; sent_at: string | null; status: 'draft' | 'new' | 'seen' | 'quoted' | 'closed'; client_id: string | null; account_id: string | null;
   name: string; email: string; phone: string; company: string; note: string; items: WishLine[]; lang: string | null; page: string; staff_note: string; site?: string | null;
-  proposal_id?: string | null; catalogue?: string; assigned_to?: string | null }
+  proposal_id?: string | null; catalogue?: string; assigned_to?: string | null; campaign?: string | null }
 export interface WishSend { token?: string; items: Array<{ id: string; qty: number }>; name?: string; email?: string; phone?: string; company?: string; note?: string; lang?: string; page?: string; website?: string; elapsed?: number; site?: string; for?: string }
 const WISH_COLS = 'id, created_at, updated_at, sent_at, status, client_id, account_id, name, email, phone, company, note, items, lang, page, staff_note, site';
 const WISH_COLS_CAT = WISH_COLS + ', proposal_id, catalogue, assigned_to'; // 0022_catalogues.sql
@@ -1181,12 +1184,12 @@ export async function wishSend(f: WishSend, lines?: WishLine[]): Promise<{ ok: b
     const t = new Date().toISOString();
     const row: Wishlist = { id: String(Date.now()) + Math.random().toString(16).slice(2), created_at: t, updated_at: t, sent_at: t, status: 'new', client_id: null, account_id: null,
       name: f.name || '', email: f.email || '', phone: f.phone || '', company: f.company || '', note: f.note || '', items: lines || f.items, lang: f.lang || null, page: f.page || '', staff_note: '', site: Store.siteId || null,
-      ...(f.for ? { catalogue: 'for/' + f.for } : {}) };
+      campaign: visitorTag() || null, ...(f.for ? { catalogue: 'for/' + f.for } : {}) };
     LS.set('dorma.wishlists', [row, ...localWishlists()].slice(0, 500));
     return { ok: true, code: 'offline' };
   }
   try {
-    const { data, error } = await db().rpc('wishlist_send', { p: Store.siteId ? { ...f, site: Store.siteId } : f });
+    const { data, error } = await sendTagged('wishlist', Store.siteId ? { ...f, site: Store.siteId } : f, 'wishlist_send');
     if (error) return { ok: false, code: 'unreachable' };
     return (data as { ok: boolean; code?: string }) || { ok: false, code: 'unreachable' };
   } catch { return { ok: false, code: 'unreachable' }; }
@@ -1203,7 +1206,8 @@ export async function wishSave(token: string, items: Array<{ id: string; qty: nu
 export async function listWishlists(): Promise<{ rows: Wishlist[]; where: 'db' | 'local'; missing?: boolean }> {
   if (Store.mode === 'db') {
     const read = (cols: string) => db().from('wishlists').select(cols).order('updated_at', { ascending: false }).limit(1000) as unknown as Promise<{ data: unknown; error: { message?: string } | null }>;
-    let { data, error } = await read(WISH_COLS_CAT);
+    let { data, error } = await read(WISH_COLS_CAT + ', campaign');
+    if (error && /campaign/.test(error.message || '')) ({ data, error } = await read(WISH_COLS_CAT)); // before 0026_sales_pipeline.sql
     // before the catalogues update reaches the database, the newer columns are not there yet
     if (error && /proposal_id|catalogue|assigned_to/.test(error.message || '')) ({ data, error } = await read(WISH_COLS));
     if (!error) return { rows: (data as Wishlist[]) || [], where: 'db' };
@@ -1516,6 +1520,95 @@ export async function rfqSaveAnswer(id: string, answer: Config, send: boolean): 
   const { data, error } = await db().rpc('rfq_answer', { p_id: id, p_answer: answer, p_send: send });
   if (error) return { ok: false, code: /fetch|network/i.test(error.message) ? 'unreachable' : 'bad' };
   return data as { ok: boolean; code?: string; status?: string };
+}
+
+/* ---------- campaign tags and results (0026_sales_pipeline.sql, campaigntags.js) ----------
+   A visitor who arrives through a link with ?c=<tag> counts once per browser session; the tag is kept in this browser
+   for 30 days and a message or wish list sent later carries it (send_tagged). Nothing personal is stored. */
+const tagStore = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } } };
+/** The campaign tag this visitor came with ('' when none). */
+export const visitorTag = (): string => currentTag(tagStore);
+/** On the public site: take ?c=<tag> from the address, remember it, count the visit once a session, tidy the address. */
+export function catchCampaignTag(): void {
+  const tag = tagFromUrl(location.href); if (!tag) return;
+  try { history.replaceState(history.state, '', withoutTag(location.href)); } catch { /* the address keeps the tag */ }
+  rememberTag(tagStore, tag);
+  try { if (sessionStorage.getItem('dorma.cmpSeen.' + tag)) return; sessionStorage.setItem('dorma.cmpSeen.' + tag, '1'); } catch { /* count anyway */ }
+  void countVisit(tag);
+}
+export async function countVisit(tag: string): Promise<boolean> {
+  if (Store.mode !== 'db') { const k = 'dorma.cmpVisits', all = (LS.get(k) as Record<string, number>) || {}, key = new Date().toISOString().slice(0, 10) + '|' + tag; all[key] = (all[key] || 0) + 1; LS.set(k, all); return true; }
+  try { const { data, error } = await db().rpc('count_visit', { p_tag: tag, p_site: Store.siteId || '' }); return !error && !!data; } catch { return false; }
+}
+/** A form or wish list with the visitor's tag (send_tagged), or the plain function when there is no tag or 0026 isn't there yet. */
+async function sendTagged(what: 'enquiry' | 'wishlist', p: unknown, plain: string): Promise<{ data: unknown; error: unknown }> {
+  const tag = visitorTag();
+  if (tag) {
+    const r = await db().rpc('send_tagged', { p_what: what, p, p_tag: tag });
+    if (!r.error) return r;
+  }
+  return db().rpc(plain, { p });
+}
+export interface CampaignRow { tag: string; visits: number; messages: number; wishlists: number; deals: number; won: number }
+/** Visits, messages, wish lists and deals per tag between two days. missing = the database update isn't there yet. */
+export async function campaignResults(from: string, to: string): Promise<{ rows: CampaignRow[]; missing?: boolean; error?: string; where: 'db' | 'local' }> {
+  if (Store.mode === 'db' && Store.canEdit) {
+    const { data, error } = await db().rpc('campaign_results', { p_from: from, p_to: to, p_site: Store.siteId || '' });
+    if (!error) return { rows: (data as CampaignRow[]) || [], where: 'db' };
+    if (/campaign_results|schema cache|does not exist/i.test(error.message || '')) return { rows: [], missing: true, where: 'db' };
+    return { rows: [], error: rpcErr(error), where: 'db' };
+  }
+  // offline: this browser's counts, messages and wish lists
+  const by = new Map<string, CampaignRow>(); const row = (t: string) => { const r = by.get(t) || { tag: t, visits: 0, messages: 0, wishlists: 0, deals: 0, won: 0 }; by.set(t, r); return r; };
+  const inRange = (d: string) => d >= from && d <= to;
+  Object.entries((LS.get('dorma.cmpVisits') as Record<string, number>) || {}).forEach(([k, n]) => { const [d, t] = k.split('|'); if (inRange(d)) row(t).visits += n; });
+  localEnquiries().forEach((e) => { if (e.campaign && inRange(e.created_at.slice(0, 10))) row(e.campaign).messages++; });
+  localWishlists().forEach((w) => { if (w.campaign && inRange((w.sent_at || w.created_at).slice(0, 10))) row(w.campaign).wishlists++; });
+  localDeals().forEach((d) => { if (d.campaign && inRange(String(d.created_at || '').slice(0, 10))) { row(d.campaign).deals++; if (d.stage === 'won') row(d.campaign).won++; } });
+  return { rows: [...by.values()], where: 'local' };
+}
+
+/* ---------- sales pipeline (studio → Clients → Sales pipeline; 0026_sales_pipeline.sql, pipeline.js) ---------- */
+export interface DealRow { id: string; site: string | null; stage: string; title: string; client_id: string | null; source: string; source_id: string; campaign: string | null;
+  value: number | null; currency: string; pos: number; data: Config; closed_at: string | null; created_at?: string | null; updated_at?: string | null }
+export const Deals = {
+  rows: null as DealRow[] | null, where: 'local' as 'db' | 'local', missing: false,
+  status: 'saved' as Status, message: '', timers: {} as Record<string, ReturnType<typeof setTimeout>>, listeners: [] as Array<() => void>,
+};
+const DEAL_COLS = 'id, site, stage, title, client_id, source, source_id, campaign, value, currency, pos, data, closed_at, created_at, updated_at';
+function dealStatus(st: Status, msg = ''): void { Deals.status = st; Deals.message = msg; Deals.listeners.forEach((f) => f()); }
+const localDeals = (): DealRow[] => (LS.get('dorma.deals') as DealRow[]) || [];
+export async function loadDeals(force = false): Promise<DealRow[]> {
+  if (Deals.rows && !force) return Deals.rows;
+  if (Store.mode === 'db' && Store.canEdit) {
+    const q = db().from('deals').select(DEAL_COLS);
+    const { data, error } = await (Store.siteId ? q.eq('site', Store.siteId) : q.is('site', null)).order('pos');
+    if (!error) { Deals.rows = (data || []) as DealRow[]; Deals.where = 'db'; Deals.missing = false; return Deals.rows; }
+    Deals.missing = /does not exist|relation|schema cache/i.test(error.message || '');
+  }
+  Deals.where = 'local'; Deals.rows = localDeals(); return Deals.rows;
+}
+export function scheduleDealSave(row: DealRow): void {
+  dealStatus('pending'); clearTimeout(Deals.timers[row.id]);
+  Deals.timers[row.id] = setTimeout(() => { void saveDeal(row); }, 700);
+}
+export async function saveDeal(row: DealRow): Promise<boolean> {
+  clearTimeout(Deals.timers[row.id]); dealStatus('saving');
+  try {
+    if (Deals.where === 'db') {
+      const { id, site, stage, title, client_id, source, source_id, campaign, value, currency, pos, data, closed_at } = row;
+      const { error } = await db().from('deals').upsert({ id, site: Store.siteId || site || null, stage, title: (title || '').slice(0, 200) || 'New deal', client_id, source, source_id, campaign, value, currency, pos, data: clone(data), closed_at });
+      if (error) throw error;
+    } else LS.set('dorma.deals', Deals.rows);
+    dealStatus('saved'); return true;
+  } catch (e) { dealStatus('error', saveError(e as { code?: string; message?: string })); return false; }
+}
+export async function deleteDeal(row: DealRow): Promise<boolean> {
+  clearTimeout(Deals.timers[row.id]);
+  if (Deals.where === 'db') { const { error } = await db().from('deals').delete().eq('id', row.id); if (error) return false; }
+  Deals.rows = (Deals.rows || []).filter((r) => r.id !== row.id);
+  if (Deals.where === 'local') LS.set('dorma.deals', Deals.rows);
+  return true;
 }
 
 /* ================= ROUTER ================= */

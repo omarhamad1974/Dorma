@@ -11,6 +11,8 @@ import { PLATFORMS, PLATFORM_NAME } from './social';
 import { serviceChoices } from './servicesfill';
 import { CAMPAIGN_GOALS, CAMPAIGN_PIECES, CAMPAIGN_CTAS, normalizeBrief, briefIssues, makeCampaign, keepPiece, dropPiece, dropCampaign, livePieces, campaignCounts } from './campaign';
 import './campaign.css';
+import { siteUrl } from './seo';
+import { tagLink } from './campaigntags';
 
 /* the brief being written (kept while the studio is open) */
 let BRIEF = null;
@@ -84,6 +86,8 @@ function reviewCard(D, camp, redraw) {
   const b = camp.brief || {};
   return card(h('span', { class: 'grow' }, camp.name + ' · ' + n.kept + ' of ' + n.all + ' kept'),
     h('p', { class: 'hint', style: 'margin:0', text: [plain(b.message), b.start ? 'from ' + b.start : '', b.end ? 'to ' + b.end : ''].filter(Boolean).join(' · ') }),
+    camp.tag ? h('div', { class: 'cmp-tag' }, h('span', { class: 'hint', text: 'Link to share (counts in Social → Campaign results): ' }), (() => { const pg = camp.pieces.find((p) => p.kind === 'page'); const url = tagLink(siteUrl(D), { page: pg ? pg.ref : '', tag: camp.tag, site: Store.siteId || '' });
+      return h('button', { type: 'button', class: 'btn sm', text: 'Copy the #' + camp.tag + ' link', title: url, onclick: async () => { try { await navigator.clipboard.writeText(url); toast('Link copied.'); } catch { toast(url); } } }); })()) : null,
     h('p', { class: 'hint', style: 'margin:0', text: 'Kept pages stay out of the menu and articles stay unpublished until you change that; social posts stay planned in the calendar.' }),
     list,
     h('div', { class: 'cmp-acts' },

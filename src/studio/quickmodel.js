@@ -42,6 +42,8 @@ export const TILES = [
   { id: 'postPictures', label: 'Post pictures', panel: 'socialImage', icon: 'social' },
   { id: 'carouselPosts', label: 'Carousel posts', panel: 'socialCarousel', icon: 'social' },
   { id: 'campaignTile', label: 'Campaign builder', panel: 'campaigns', icon: 'social' },
+  { id: 'campaignResultsTile', label: 'Campaign results', panel: 'campaignResults', icon: 'social' },
+  { id: 'pipelineTile', label: 'Sales pipeline', panel: 'pipeline', icon: 'clients' },
   { id: 'blocks', label: 'Saved blocks', panel: 'blockLib', icon: 'outline' },
   { id: 'seoTile', label: 'Google and sharing', panel: 'seo', icon: 'search' },
   { id: 'brand', label: 'Brand and languages', panel: 'site', icon: 'lang' },
