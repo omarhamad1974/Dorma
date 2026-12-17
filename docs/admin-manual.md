@@ -1005,6 +1005,16 @@ Fade the edges of pictures into the page instead of a hard rectangle.
 - **Arabic**: the start side, end side and corner styles mirror on Arabic pages.
 - It works on pictures and videos in sections and pop-ups. Full-screen hero backgrounds are not feathered. A Photo only section with its own mask keeps that mask. Soft edges can be combined with a shape, a reveal and a hover.
 
+### Photo looks: blend, glow, black and white, duotone, frosted frame, cut-out
+Live effects the browser draws on your photos, so there is no need to make a new picture in Photoshop. The photo file stays as it is.
+- **Where**: the site default is **Design → Pictures → Photo looks** (pictures in sections and pop-ups). A section sets its own under **More options → Photo look**; on a Hero, Banner or Hero carousel this changes the big background picture. One picture can have its own look everywhere it shows: **Library → the picture → Photo look and cut-out**. Empty values follow the level above (picture, then section, then site). Heroes and banners stay natural unless their section or the picture sets a look.
+- **Colour of the photo**: Natural, Black and white, Two colours (duotone: pick the colour of the shadows and of the highlights; empty = page background and pop colour), Warm old photo (sepia), Soft quiet colours, Rich strong colours.
+- **Blend the photo with a colour**: the photo melts into a colour (empty = the page background): darker (multiply), lighter (screen), soft or strong mix, light and shade on the colour (luminosity), or a tint.
+- **Colour glow**: soft colour glows over the photo, or a soft colour light around the picture. Two colours (empty = pop colour and hover colour) and a size from 10 to 100. A glow around the picture does not show with soft edges or a shape, and full-screen backgrounds use the glow over the photo.
+- **Frosted glass frame**: a thin or wide see-through glass frame around the picture (not on full-screen backgrounds). It looks best over glows or a busy background.
+- **Cut-out subject**: in the Library open a picture and press **Cut out the subject**. Pick *People and portraits* (quicker) or *Any subject* (products and objects; slower). It runs free on your computer: nothing is sent anywhere, and the first time it downloads the cut-out tool, which the browser then keeps. The cut-out is saved next to the photo. Then choose a backdrop under **Cut-out subject**: plain colour, colour glows, glows with orbit rings, the photo blurred behind, or the photo behind in black and white with the subject in colour. Pictures without a cut-out show the whole photo. **Remove the cut-out** goes back to the whole photo.
+- **Arabic**: glows, rings and the glow around a picture mirror on Arabic pages.
+
 ### Enlarged photos (Design → Pictures → Enlarged photos)
 - What opens when a visitor clicks a picture in a photo grid or a 3D slider. **Full-screen viewer with pinch and zoom** (the default): swipe between pictures, pinch or double-tap to zoom, the arrow keys and Escape, the caption and the count (3 / 12). **Simple**: one photo over the page, as before.
 - Settings: background colour and strength, **Show the count**, and (Advanced) how far a double-tap zooms. A set that holds videos or scenes opens in the simple viewer.

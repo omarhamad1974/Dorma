@@ -27,6 +27,7 @@ import { applyTextVars, pageText, modalText } from './textlook';
 import { JUMP, arrive, jumpTo, labelKey } from './jump';
 import { sectionFx } from './fx';
 import { imageFx, sectionMotion, modalIn, modalOut } from './motionfx';
+import { applyPhotoLooks, lookForSlide } from './photolooksite'; // photo looks: blend, glows, frosted frame, black and white, duotone, cut-out (photolook.js)
 import { fxPreview } from './fx';
 import { cardDescHidden, hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor, itemTextVars, iconSpec, iconHolder } from './extras';
 import { itemImage, itemTextLook } from './itemlook';
@@ -257,6 +258,7 @@ function decorateSection(cfg,sec,el,page){
     el._motion=(opts)=>{ try { imageFx(cfg,sec,el,opts); sectionMotion(cfg,sec,el,opts); } catch(e){ console.error("section animation",sec.type,e); } }; }
   sectionExtras(cfg,sec,el,page); // heading icons, logo and button blocks, heading style and entrance, card hover (extras.js)
   try { applyCardGroup(sec,el); } catch(e){ console.error("card group",sec.type,e); } // where several cards sit and how tall they are (cardgroup.js)
+  applyPhotoLooks(cfg,sec,el); // Library picture → section → Design → Pictures (heroes and banners: picture and section only)
   applyDeskLayout(sec,el,page&&page.sections); // Pages → section → More options → Desktop and tablet layout (split, bento, tablet columns)
   if (sec.previewOnly) el.prepend(h("p",{class:"preview-only mono",text:ui("Preview only: fictional sample, not shown to visitors")}));
 }
@@ -281,7 +283,7 @@ const SECTIONS={
     if (cfg.theme.grain) root.append(h("div",{class:"grain"}));
     // Colours and filter: slide → carousel → global slide style.
     const LK=slides.map(s=>slideLook(cfg,sec,s)); loadFonts(LK.map(L=>L.titleFont).filter(Boolean));
-    const S=slides.map((s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||""; const node=mediaNode(cfg,mid,{w:1920,hh:1080}); if (node) par.append(node); el.append(par);
+    const S=slides.map((s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||""; const raw=mediaNode(cfg,mid,{w:1920,hh:1080}); if (raw) par.append(raw); const node=raw?lookForSlide(cfg,sec,mid,par)||raw:null; el.append(par);
       const L=LK[i]; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
       if (node){ const ov=L.overlay?(L.overlay.mode==="none"?null:overlayEl(cfg,mid,L.overlay)):overlayEl(cfg,mid); if (ov) el.append(ov); } stage.append(el); return {el,par,node}; });
     const head=()=>$(".site-head");
@@ -927,6 +929,7 @@ function animateModalIn(cfg,panel,scrim){
   const base=modalIn(cfg,tl,panel,style);
   /* pictures inside the modal (and in its sections) use the image reveal and shape */
   imageFx(cfg,MS.md,panel,{now:base+.1});
+  try { applyPhotoLooks(cfg,MS.md,panel,{ownOnly:true}); } catch(e){ console.error("photo looks",e); }
   try { mountSubs(cfg,panel); } catch(e){ console.error("subtitles",e); }
   // Timing values count from when the modal starts opening; the defaults keep the original stagger.
   const shift=base-.75, T=MS.md&&MS.md.timing;

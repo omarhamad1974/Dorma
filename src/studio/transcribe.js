@@ -10,7 +10,8 @@ const SR = 16000;
 let LIB = null;
 const PIPES = new Map();
 
-async function lib() {
+/** Transformers.js, loaded once (also used by cutout.js for the subject cut-out). */
+export async function lib() {
   if (!LIB) LIB = import(/* @vite-ignore */ LIB_URL).catch(e => { LIB = null; throw e; });
   return LIB;
 }
