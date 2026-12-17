@@ -57,14 +57,21 @@ Omar wants to keep for later.
 ## ChatGPT brief phases 4–6: where the build stands (thread "Build studio and design phases 4 to 6")
 
 Omar asked (17 Dec) for phases 4, then 5, then 6, one PR each, merged after each phase once checks pass.
-Phases 1–3 (publishing, enquiries, sales) may be built by another thread; check `git log` before relying on them.
+Then (17 Dec evening) Omar asked for phase 3, then phase 2, merged after each.
+
+| Phase | State | Files |
+| --- | --- | --- |
+| **3** S01 sales pipeline · C09 campaign results | PR open (merge when checks pass) | Migration `0026_sales_pipeline.sql` (`deals`, `campaign_visits`, `count_visit`, `send_tagged`, `campaign_results`, `enquiries/wishlists.campaign`); `pipeline.js`, `pipelinepanel.js`, `campaigntags.js`, `campaignresultspanel.js`. S01 was planned after V02: a phase 2 brief (enquiry kind `brief`) needs no pipeline change, `fromEnquiry` already names it "Project brief". |
+| **2** V02 brief form (no uploads) · V01 what are you planning · C04 related items · V04 materials explorer | Next | Plan in the "ChatGPT brief" table. V02 must add `brief` to the `enquiries.kind` check and to `submit_enquiry`. |
+
+Phase 1 (T03, T04) is not asked for yet.
 
 | Phase | State | Files (see CLAUDE.md for details) |
 | --- | --- | --- |
 | **4** A01 workspaces · A02 where each setting comes from | **Merged** (#170) | `workspaces.js`, `quickmodel.js` extra tiles, `admin.js drawSide`, `settingsource.js`, `sourcepanel.js` |
 | **5** D05 motion levels · D02 section backgrounds · D03 page themes | **Merged** (#171) | `motionlevel.js`, `motionlevelsite.js`, `backdrops.js`, `backdropsite.js`, `pagethemes.js`, `designphase5panel.js`; `settingsource.js` has chains for them |
 | **6a** A03 free layout editor (Omar: free layout first, own PR) | **Merged** (#172) | `freelayout.js` (pure rules), `freelayoutsite.js`, `freelayout.css`, `freelayoutpanel.js` + `.css`; section type `freeLayout`, field kind `freeLayout` in admin.js `F` |
-| **6b** C01 campaign builder | PR after 6a (merge when checks pass) | `campaign.js` (pure), `campaignpanel.js`, `campaign.css`; tab `campaigns` in the Social area and the Marketing workspace, `cfg.campaigns` |
+| **6b** C01 campaign builder | **Merged** (#173) | `campaign.js` (pure), `campaignpanel.js`, `campaign.css`; tab `campaigns` in the Social area and the Marketing workspace, `cfg.campaigns` |
 
 **Phase 6 plan (to continue later if this thread stops):**
 - **C01 Campaign builder** (one PR): a tab "Campaign builder" in the Social area (and the Marketing workspace in `workspaces.js`). One brief: a service from the tree, goal, who it is for, offer or message (never invented numbers), dates, languages. Pure model `campaign.js` (plan of pieces, `cfg.campaigns` list with id/name/brief/pieces/status), UI `campaignpanel.js`. Pieces reuse what exists: landing page (`servicesfill.js pageFromCategory`), news article (blank post + ai-write), captions per platform (Social One click / AI captions), carousel post, video template (Social → Video templates). Everything is made as drafts on a review list (Keep / Drop each, one Undo) before it joins the site; pieces carry the campaign id (and C09 link tags if phase 3 built them). Free Gemini only.

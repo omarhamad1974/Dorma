@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './styles.css';
 import { initLoader, finishLoader } from './loader';
-import { Store, initStore, normalize, route } from './studio/store';
+import { Store, initStore, normalize, route, catchCampaignTag } from './studio/store';
 import { bootEmbed, isEmbed } from './studio/embed';
 import { setLang } from './studio/core';
 import { siteParam, ownAddress } from './config';
@@ -41,6 +41,7 @@ async function boot(): Promise<void> {
   const fallback = setTimeout(() => { if (!Store.live) { Store.live = normalize(null); route(); finishLoader(Store.live); } }, 6000);
   try { await initStore(); } catch (e) { console.error('Could not load the site settings', e); Store.live = Store.live || normalize(null); }
   clearTimeout(fallback);
+  if (location.hash !== '#admin') catchCampaignTag(); // ?c=<tag>: which campaign link brought this visitor (campaigntags.js)
   addEventListener('hashchange', route);
   route();
   finishLoader(Store.live);
