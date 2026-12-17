@@ -555,6 +555,10 @@ const SECTION_TYPES = {
     ["media","media","Animation from the Library (upload the \"Lottie JSON\" file from LottieFiles)",{wide:true,kinds:["lottie"],noun:"animations",noAuto:true}],["url","text","…or a link to a Lottie .json file (https)",{wide:true,adv:true}],
     ["play","select","How it plays",{options:LOTTIE_PLAY}],["speed","range","Speed",{min:.25,max:3,step:.05}],["size","number","Size in px",{min:40,step:10}],["phone","number","Size on phones in px (empty = same)",{optional:true,min:40,step:10}],
     ["side","select","Words",{options:[["none","Under the animation"],["end","Beside it, animation at the end"],["start","Beside it, animation at the start"]]}],["align","select","Align",{options:OPT.blockAlign}],["button","button","Button (empty label hides it)"]] },
+  /* Free layout: boxes placed anywhere on a grid, per screen size (freelayout.js, freelayoutsite.js, freelayoutpanel.js) */
+  freeLayout: { label:"Free layout (place anything anywhere)", aka:["Free layout","Free layout editor","Canvas","Grid layout","Drag and drop layout","Overlap"], fields:[["eyebrow","text","Eyebrow (optional)"],["title","text","Heading (optional)",{wide:true}],
+    ["boxes","freeLayout","Layout",{wide:true}],
+    ["rowH","number","Row height on computers and tablets (px)",{min:16,max:400,step:4}],["rowPhone","number","Row height on phones (px)",{min:16,max:400,step:4,adv:true}],["gap","number","Space between boxes (px)",{min:0,max:80,step:2,adv:true}]] },
   hero3d: { label:"3D hero (moving picture)", aka:["3D hero","WebGL hero","Moving picture hero","Wave hero","OGL"], fields:[["eyebrow","text","Eyebrow"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],
     ["media","media","Picture (a photo works best)",{wide:true}],["effect","select","Effect",{options:HERO3D_EFFECTS}],["strength","range","Strength",{min:0,max:3,step:.1}],["speed","range","Speed",{min:0,max:3,step:.1}],
     ["height","select","Height",{options:OPT.heights}],["align","select","Words",{options:[["start","Start"],["center","Centre"]]}],["shade","range","Dark shade behind the words",{min:0,max:1,step:.05}],
@@ -611,6 +615,7 @@ const SECTION_BLANK = {
   marquee:()=>({eyebrow:"",title:"",text:"",source:"pick",categories:[],order:"newest",limit:0,items:[],speed:"normal",dir:"start",rows:1,look:"plain",sep:"none",height:56,phone:"",gap:56,gray:false,fade:true,pause:true,scrollBoost:false,tilt:0,bleed:true,bg:"",color:""}),
   bento:()=>({eyebrow:"",title:"",text:"",cols:4,phoneCols:2,rowH:220,gap:14,look:"overlay",hover:"zoom",round:true,items:[]}),
   slider3d:()=>JSON.parse(JSON.stringify(SLIDER_BLANK)), lottie:()=>JSON.parse(JSON.stringify(LOTTIE_BLANK)), hero3d:()=>JSON.parse(JSON.stringify(HERO3D_BLANK)),
+  freeLayout:()=>({eyebrow:"",title:"",boxes:[],rowH:64,rowPhone:56,gap:16}),
   block:()=>({blockId:""})
 };
 

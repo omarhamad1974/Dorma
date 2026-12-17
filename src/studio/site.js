@@ -27,6 +27,7 @@ import { setReduce } from './core';
 import { applyLevel, maxWait } from './motionlevel';
 import { contentFirst } from './motionlevelsite';
 import { applyBackdrops } from './backdropsite';
+import { freeLayoutSection } from './freelayoutsite';
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { filterCategories, inCategory } from './libcats';
 import { applyTextVars, pageText, modalText } from './textlook';
@@ -712,7 +713,9 @@ const SECTIONS={
   /* 3D slider (Swiper), Lottie animation, 3D hero (OGL): their libraries load only on pages that use them */
   slider3d(cfg,sec){ return slider3dSection(cfg,sec,{posts:visiblePosts(cfg),dispose:f=>Site.disposers.push(f)}); },
   lottie(cfg,sec){ return lottieSection(cfg,sec,{h,eyebrowEl,emphasize,buttonEl,mediaItem,mediaUrl,plain}); },
-  hero3d(cfg,sec){ return hero3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); }
+  hero3d(cfg,sec){ return hero3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
+  /* Free layout: boxes anywhere on a grid, per screen size (freelayoutsite.js) */
+  freeLayout:freeLayoutSection
 };
 function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 
