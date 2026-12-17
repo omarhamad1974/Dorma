@@ -54,7 +54,8 @@ Static animated site plus an editing studio (`/#admin`). Vite + plain TS/JS, GSA
 | `supabase/migrations/` | Numbered SQL (`00NN_name.sql`), RLS in each. SQL tests in `supabase/tests/`. |
 | `supabase/functions/` | Edge functions (Deno): `ai-write` (Gemini), `deliver`, `rebuild`, `stock-search`, `team`. |
 | `scripts/` | `prerender.mjs` (static pages on Publish), `library-index.mjs` (lists `public/library/`), `sites.mjs`. |
-| `public/library/` | Media library files (categorised). `public/templates/`, `public/brand/`. |
+| `public/library/` | Media library files (categorised). `public/templates/`. |
+| `public/brand/` | Built-in Dorma logos. Served from Supabase Storage `media/brand/` (`config.ts` `BRAND_BASE`, `seo.js` `BRAND_LOGO_URL`, loader `<img>` in `index.html`); `supabase.yml` uploads this folder there on merge, and these copies are the fallback when Supabase can't be reached (`brandFallback`). |
 | `docs/admin-manual.md` | Editor manual. Update the MD when a studio feature changes; do NOT rebuild the PDF unless asked. |
 
 ## Rules for new work

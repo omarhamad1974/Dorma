@@ -6,6 +6,7 @@
 import { cueAt, cueText, SUB_SCALE } from './subtitles';
 import { mediaItem, mediaUrl, mediaNode, overlayFor, logoVersionUrl, versionUrl, hexRgb } from './core';
 import { CMYK, partAt, musicLevel } from './maker';
+import { brandFallback } from '../config';
 import { countText } from './videofx';
 
 /* ---------- small helpers ---------- */
@@ -25,7 +26,7 @@ const BLEND = { normal:"source-over", multiply:"multiply", screen:"screen", over
 
 function loadImg(url){
   return new Promise(res=>{ if (!url){ res(null); return; } const i=new Image(); i.crossOrigin="anonymous"; i.decoding="async";
-    i.onload=()=>res(i); i.onerror=()=>res(null); i.src=url; });
+    i.onload=()=>res(i); i.onerror=()=>{ const fb=brandFallback(i.src); if (fb) i.src=fb; else res(null); }; i.src=url; });
 }
 const sizeOf = img => img ? { w:img.naturalWidth||img.videoWidth||img.width||1, h:img.naturalHeight||img.videoHeight||img.height||1 } : { w:1, h:1 };
 

@@ -17,6 +17,17 @@ export const online = (): boolean => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 export const MEDIA_BUCKET = 'media';
 
 /**
+ * The built-in Dorma logos (dorma-logo.png, dorma-logo-white.png). They live in Supabase Storage, media/brand/, like
+ * every other picture; the Supabase workflow uploads public/brand/ there on merge. The copies in public/brand/ stay
+ * as a quiet fallback: if Supabase can't be reached (paused, offline build), the picture switches to them.
+ */
+export const BRAND_FALLBACK: string = `${env.BASE_URL}brand/`;
+export const BRAND_BASE: string = SUPABASE_URL ? `${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/brand/` : BRAND_FALLBACK;
+/** The GitHub copy of a built-in logo address in Supabase, or "" for any other address. */
+export const brandFallback = (url: string): string =>
+  BRAND_BASE !== BRAND_FALLBACK && typeof url === 'string' && url.startsWith(BRAND_BASE) ? BRAND_FALLBACK + url.slice(BRAND_BASE.length) : '';
+
+/**
  * Where library files live. For now they are committed to public/library/ in the GitHub repo and
  * served with the site. To move them (for example to a CDN or Supabase Storage), copy the files with
  * the same folder layout and set VITE_LIBRARY_BASE to the new address; saved settings keep working
