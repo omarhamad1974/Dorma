@@ -355,6 +355,7 @@ export function applyBrand(cfg, brand, { colours = true } = {}) {
   cfg.site.footer = bi('© ' + year + ' ' + b.name, b.nameAr ? '© ' + year + ' ' + b.nameAr : '');
   cfg.site.languages = b.languages; cfg.site.defaultLang = b.languages === 'ar' ? 'ar' : b.languages === 'en' ? 'en' : b.defaultLang;
   cfg.site.quoteEmail = b.email;
+  cfg.site.contact = { phone: b.phone, whatsapp: b.whatsapp, email: b.email }; // what empty Call / WhatsApp / email buttons use (contact.js)
   cfg.site.logo = b.logo; cfg.site.logoLight = b.logoLight || '';
   cfg.site.logoMode = b.logo ? 'image' : 'text';
   if (isObj(cfg.site.logos)) { cfg.site.logos.white = ''; cfg.site.logos.colour = ''; cfg.site.logos.versions = []; }

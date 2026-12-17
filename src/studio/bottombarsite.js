@@ -28,7 +28,7 @@ export function barEl(cfg, opts = {}) {
   const on = activeIndex(items, opts.pageId);
   let lifted = false;
   items.forEach((it, i) => {
-    const a = it.action || {}, href = contactHref(a);
+    const a = it.action || {}, href = contactHref(a, cfg);
     const label = typeof it.label === 'string' ? it.label : (it.label && (it.label.en || it.label.ar)) || '';
     const hl = !!it.highlight && !lifted; if (hl) lifted = true;
     const ic = it.icon ? iconSvg(cfg, it.icon) : '';

@@ -35,7 +35,7 @@ export function barFor(cfg) {
 export function itemWorks(cfg, a) {
   if (!a || !a.type || a.type === 'none') return false;
   if (PLAIN_TYPES.has(a.type)) return true;
-  if (CONTACT_TYPES.has(a.type)) return !!contactHref(a);
+  if (CONTACT_TYPES.has(a.type)) return !!contactHref(a, cfg);
   const t = String(a.target ?? '').trim(); if (!t) return false;
   if (a.type === 'page') return (cfg.pages || []).some(p => p && p.id === t);
   if (a.type === 'modal') return (cfg.modals || []).some(m => m && m.id === t);

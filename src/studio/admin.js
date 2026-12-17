@@ -76,7 +76,8 @@ import { typeChips, typeGroup, inTypeGroup, badgeFor, fmtDuration, needsDuration
 import { folderCategory, folderWanted, shownCategories, isSubCategory, inCategory, levelMark, catDepth, catChain } from './libcats';
 import { panelInbox, panelInboxSettings } from './inboxpanel';
 import { mountWayfinding } from './phonenav';
-import { contactStatus } from './contact';
+import { contactStatus, siteContacts, siteTarget } from './contact';
+import { formPlaces, placeLabel, quickKind, applyQuick, formModal } from './ctaquick';
 import { panelBottomBar } from './barpanel';
 import { panelWaButton } from './wapanel';
 import { isLottieName, looksLottie, SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, VIEWER_KINDS, SHAPE_DEFAULTS } from './motionlibs';
@@ -421,7 +422,7 @@ const MEDIA_KINDS=new Set(["image","video","scene","article","pdf"]);
 function bilingual(obj,key,kind){
   const D=Store.draft; if (!D || D.site.languages==="en" || !D.site.languages) return false;
   if (!["text","area","strings","prose"].includes(kind) || MONO_KEYS.has(key) || Array.isArray(obj)) return false;
-  return !(obj===D.loader || obj===D.ai || obj===D.glossary || (obj && MEDIA_KINDS.has(obj.kind)) || (D.icons||[]).includes(obj)); // icon names and groups are studio words
+  return !(obj===D.loader || obj===D.ai || obj===D.site.contact || obj===D.glossary || (obj && MEDIA_KINDS.has(obj.kind)) || (D.icons||[]).includes(obj)); // icon names and groups are studio words
 }
 /** A saved colour's hover text: name, what it is for, hex. */
 const swatchTitle=s=>[s.name||"My colour",s.note,s.hex].filter(Boolean).join(" · ");
@@ -643,7 +644,7 @@ function actionEditor(a,onChange){
     if (a.section && !L.some(x=>x[0]===a.section)) s.append(h("option",{value:a.section,text:"Go to: "+a.section+" (label not found)",selected:true}));
     s.addEventListener("change",()=>{ if (s.value) a.section=s.value; else delete a.section; onChange(); }); secSel.append(s); styleIn(secSel); };
   const styleIn=el=>$$("select,input",el).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)");
-  const drawTarget=()=>{ tgt.textContent="";
+  const drawTarget=()=>{ tgt.textContent=""; secSel.textContent=""; if (a.type!=="page"&&a.type!=="modal") delete a.section;
     if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages,post:D.posts,doc:D.media.filter(m=>m.kind==="article"||m.kind==="pdf")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:(plain(x.name)||plain(x.title)||plain(x.label)||x.id)+(a.type==="modal"?" · Type "+x.type+((x.sections||[]).length?" · "+x.sections.length+" sections":""):"")}); if (a.target===x.id) o.selected=true; s.append(o); });
       if (!a.target && s.options[0]){ a.target=s.options[0].value; } s.addEventListener("change",()=>{ a.target=s.value; delete a.section; drawSec(); onChange(); }); tgt.append(s);
       const made=n=>{ a.target=n.id; delete a.section; drawTarget(); onChange(); touch(); };
@@ -655,17 +656,31 @@ function actionEditor(a,onChange){
         const n=makePage(D,"blank"); made(n); toast("New page made: "+plain(n.title)+". Edit it under Pages."); }}));
       drawSec(); }
     else if (a.type==="call"||a.type==="whatsapp"||a.type==="email"){ /* contact.js: a number or address, and an optional message or subject */
-      const em=a.type==="email", i=h("input",{type:em?"email":"tel",value:a.target||"",placeholder:em?"name@company.com":"+971 50 123 4567","aria-label":em?"Email address":"Phone number with country code",style:"width:100%"});
-      const ok=h("span",{class:"hint",style:"margin:0;white-space:nowrap"}); const chk=()=>{ const [st,n]=contactStatus(a); ok.textContent=st==="ok"?"✓":n; ok.style.color=st==="ok"?"var(--good,#5fd38d)":"var(--warn,#f0b44c)"; };
+      const em=a.type==="email", own=siteTarget(D,a.type), i=h("input",{type:em?"email":"tel",value:a.target||"",placeholder:own?(em?"Site's email: ":"Site's number: ")+own:(em?"name@company.com":"+971 50 123 4567"),title:"Empty uses the site's own "+(em?"email":"number")+" (Brand and languages → Your phone, WhatsApp and email). Type one here for this button only.","aria-label":em?"Email address":"Phone number with country code",style:"width:100%"});
+      const ok=h("span",{class:"hint",style:"margin:0;white-space:nowrap"}); const chk=()=>{ const [st,n]=contactStatus(a,D); ok.textContent=st==="ok"?(String(a.target||"").trim()?"✓":"✓ site's"):n==="No phone number"||n==="No email address"?n+" (set the site's under Brand and languages)":n; ok.style.color=st==="ok"?"var(--good,#5fd38d)":"var(--warn,#f0b44c)"; };
       i.addEventListener("input",()=>{ a.target=i.value.trim(); chk(); onChange(); }); tgt.append(i,ok); chk();
       if (a.type!=="call"){ const m=h("input",{type:"text",value:a.message||"",placeholder:em?"Subject (optional)":"Message already typed for them (optional)","aria-label":em?"Email subject":"WhatsApp message",style:"flex-basis:100%;width:100%"});
         m.addEventListener("input",()=>{ if (m.value.trim()) a.message=m.value; else delete a.message; onChange(); }); tgt.style.flexWrap="wrap"; tgt.append(m); } }
     else if (a.type==="slide"||a.type==="url"){ const i=h("input",{type:a.type==="slide"?"number":"text",value:a.target||"",placeholder:a.type==="url"?"https://…":"Slide number","aria-label":"Target",style:"width:100%"}); i.addEventListener("input",()=>{ a.target=i.value; onChange(); }); tgt.append(i); }
   };
   type.addEventListener("change",()=>{ a.type=type.value; a.target=""; delete a.section; delete a.message; drawTarget(); onChange(); });
-  $$("select,input",row).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:rgba(0,0,0,.25)");
-  row.append(type,tgt,secSel); drawTarget();
-  setTimeout(()=>$$("select,input",row).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)"));
+  $$("select:not(.chip),input",row).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:rgba(0,0,0,.25)");
+  /* Quick choices (ctaquick.js): Form · WhatsApp · Call. WhatsApp and Call use the site's own number unless one is typed below. */
+  const quick=h("div",{class:"act-quick",role:"group","aria-label":"Quick choices",style:"flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center"});
+  const drawQuick=()=>{ quick.textContent=""; const on=quickKind(a,D), places=formPlaces(D);
+    const set=(kind,place)=>{ applyQuick(a,kind,place); type.value=a.type; type._tpSync?.(); drawTarget(); styleIn(tgt); drawQuick(); onChange(); };
+    const form=h("select",{class:"chip"+(on==="form"?" on":""),style:"width:auto;flex:0 1 auto;max-width:240px","aria-label":"Open a form",title:"Open a pop-up or page that holds a form"},h("option",{value:"",text:on==="form"?"✓ Form":"Form…"}));
+    places.forEach((p,i)=>form.append(h("option",{value:String(i),text:placeLabel(p)})));
+    form.append(h("optgroup",{label:"No form yet?"},h("option",{value:"new:quote",text:"＋ New quote request pop-up"}),h("option",{value:"new:contact",text:"＋ New contact form pop-up"})));
+    form.addEventListener("change",()=>{ const v=form.value; form.value=""; if (!v) return;
+      if (v.startsWith("new:")){ const m=formModal(v.slice(4),uid,t=>SECTION_BLANK[t]()); D.modals.push(m); touch(); set("form",{type:"modal",target:m.id,section:""}); toast("New pop-up made with a form and attached: "+plain(m.name)+". Edit it with ✎ or under Modals."); return; }
+      set("form",places[+v]); });
+    const site=siteContacts(D);
+    const chip=(kind,label,num)=>h("button",{type:"button",class:"chip"+(on===kind?" on":""),"aria-pressed":String(on===kind),title:num?"Uses the site's number "+num+" (type another one below for this button only)":"Set the site's number under Brand and languages, or type one below",onclick:()=>set(kind),text:(on===kind?"✓ ":"")+label});
+    quick.append(h("span",{style:"font-size:.8rem;color:var(--muted)",text:"Quick:"}),form,chip("whatsapp","WhatsApp",site.whatsapp),chip("call","Call",site.phone)); };
+  row.append(quick,type,tgt,secSel); drawTarget(); drawQuick();
+  type.addEventListener("change",()=>drawQuick());
+  setTimeout(()=>$$("select:not(.chip),input",row).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)"));
   return row;
 }
 function mediaThumb(id){ const n=mediaNode(Store.draft,id,{w:240,hh:180,thumb:true}); return n||h("span",{text:"Missing"}); }
@@ -890,6 +905,15 @@ function formsCard(D){
     fieldsFor(D.site.forms,[["mode","select","Messages from the site's forms go to",{options:[["inbox","Studio Inbox (recommended)"],["email","The visitor's email app (nothing is saved)"]]}],["thanks","area","Thank-you message after sending",{wide:true,rows:2}]]),
     fieldsFor(D.site,[["quoteEmail","text","Dorma's email (email app fallback, and shown on printable proposals)",{placeholder:"name@company.com"}]]));
 }
+/* Brand and languages → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
+function contactCard(D){
+  if (!D.site.contact||typeof D.site.contact!=="object") D.site.contact={phone:"",whatsapp:"",email:""};
+  const now=siteContacts(D), got=h("p",{class:"act-uses",style:"margin:8px 0 0;font-size:.85rem;color:var(--muted)"});
+  const say=()=>{ const n=siteContacts(Store.draft); got.textContent="Buttons use now: Call "+(n.phone||"(none)")+" · WhatsApp "+(n.whatsapp||"(none)")+" · Email "+(n.email||"(none)"); };
+  const f=fieldsFor(D.site.contact,[["phone","text","Phone number for Call buttons",{noAi:true,placeholder:now.phone||"+971 50 123 4567"}],["whatsapp","text","WhatsApp number (empty = the phone number)",{noAi:true,placeholder:now.whatsapp||"+971 50 123 4567"}],["email","text","Email for email buttons",{noAi:true,placeholder:now.email||"name@company.com"}]],()=>say());
+  say();
+  return card("Your phone, WhatsApp and email",h("p",{class:"adm-intro",style:"margin:0"},"Type them once here. Every button set to Call, WhatsApp or Send an email with no number of its own uses these, so changing a number here changes it everywhere. Empty ones use the phone bottom menu's, the WhatsApp button's and the forms' email. Publish to apply."),f,got);
+}
 
 /* ---------- panels ---------- */
 /* Design → Brand and languages → Breadcrumbs (crumbs.js): the trail at the top of every page and modal */
@@ -929,6 +953,7 @@ function panelSite(body){
     h("div",{class:"fields"},F(D.site,"cta","button","Header button"))));
   body.append(card("Languages and numbering",h("p",{class:"adm-intro",text:"Choose the languages visitors can read. With both, a switch in the header lets them change language. When Arabic is on, every text box in the studio shows English and Arabic side by side. A language left empty shows the other language's text."}),
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
+  body.append(contactCard(D));
   body.append(crumbsCard(D));
   /* Other sites have no Backups tab, so the draft tools stay here for them. */
   if (Store.siteId) body.append(draftToolsCard("site"));
