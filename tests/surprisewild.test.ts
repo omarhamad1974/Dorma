@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalize, OPT, SECTION_TYPES } from '../src/studio/data';
-import { surprise, makePage, gather, makeSection } from '../src/studio/surprise';
+import { surprise, makePage, gather } from '../src/studio/surprise';
 import { levelOf, LEVELS, cleanLean } from '../src/studio/surprisewow';
 import { WILD_MOODS, WILD_PAGE_PLANS, wildDress, wildColours, varyColour, washFor, wildNeighbours, hslOf, hexFromHsl } from '../src/studio/surprisewild';
 
