@@ -22,6 +22,7 @@ import { applyServicesOff } from './serviceoff';
 import { applyServicesTree } from './servicesfill';
 import { applyBankLines } from './sentencebank'; // carousel slides that take their words from a category's sentence bank // Services sections that follow the services tree + their automatic pop-ups // services switched to Hidden for now (Pages and content → Categories) // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Categories)
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
+import { filterCategories, inCategory } from './libcats';
 import { applyTextVars, pageText, modalText } from './textlook';
 import { JUMP, arrive, jumpTo, labelKey } from './jump';
 import { sectionFx } from './fx';
@@ -468,12 +469,12 @@ const SECTIONS={
         h("h3",{class:"h3",text:p.title||""}),h("p",{text:p.excerpt||""}));
       list.append(a); return a; });
     const setCount=n=>count.innerHTML=`<b>${n}</b> ${ui("posts")}`; setCount(all.length);
-    if (sec.filters && !sec.category){
-      const cats=[...new Set(all.map(p=>p.category).filter(Boolean))];
+    if (sec.filters){ // with "Only this category", the buttons are its sub-categories; each also takes the posts under it
+      const cats=filterCategories(cfg,all.map(p=>p.category),{base:sec.category||""});
       if (cats.length>1){
         const labels=["All",...cats.map(c=>categoryLabel(cfg,c)||c)];
         const fake={id:"_bf",name:"Filter",separator:"dots3",size:"s",anim:{mode:"items",preset:"rise",duration:.6,stagger:.05,delay:0},items:labels.map((t,i)=>({id:"c"+i,kind:i?"text":"button",label:t,showIndex:false,action:A()}))};
-        const fc=renderFlow({...cfg,flows:[fake]},"_bf",{onItem:(i)=>{ fc.setActive(i,{fill:true}); const show=cards.filter(c=>i===0||c.dataset.cat===cats[i-1]); setCount(show.length);
+        const fc=renderFlow({...cfg,flows:[fake]},"_bf",{onItem:(i)=>{ fc.setActive(i,{fill:true}); const show=cards.filter(c=>i===0||inCategory(cfg,c.dataset.cat,cats[i-1])); setCount(show.length);
           gsap.to(cards,{autoAlpha:0,y:10,duration:.25,ease:"power2.in",onComplete(){ cards.forEach(c=>c.hidden=!show.includes(c)); gsap.fromTo(show,{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.6,ease:"power3.out",stagger:.06}); }}); }});
         fc.setActive(0,{fill:true}); fc.el.style.marginTop="24px"; w.append(fc.el);
       }

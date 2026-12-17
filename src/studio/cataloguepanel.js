@@ -15,6 +15,7 @@ import { askConfirm } from './confirmdlg';
 import { can } from './roles';
 import { CATALOGUE_BLANK, SELECTION_WORDS, LAYOUTS, FILTER_PLACES, PRODUCT_BLANK, catalogueName, catalogueSection, cataloguePlaces, productFromPage, productOfPage, priceText, typeName, snapshotStale, catalogueById } from './shop';
 import { productDetail, productTypeOptions } from './shoppanel';
+import { inCategory } from './libcats';
 import { makeCataloguePresentation, presentationsOf, takeCopy } from './catalogueoffer';
 import { proposalState } from './proposals';
 import { clientName } from './clients';
@@ -112,7 +113,7 @@ function pickProducts(D, c, onDone, onClose) {
   const draw = () => {
     list.textContent = '';
     const s = F.q.trim().toLowerCase();
-    const rows = D.products.filter((p) => !c.items.includes(p.id) && (!F.type || p.type === F.type) && (!s || [p.title, p.text, p.sku].map((x) => plain(x).toLowerCase()).some((t) => t.includes(s))));
+    const rows = D.products.filter((p) => !c.items.includes(p.id) && (!F.type || inCategory(D, p.type, F.type)) && (!s || [p.title, p.text, p.sku].map((x) => plain(x).toLowerCase()).some((t) => t.includes(s))));
     if (!rows.length) list.append(h('p', { class: 'hint', text: D.products.length ? 'No other products match.' : 'No products yet. Use New product, or add them in Products.' }));
     rows.forEach((p) => { const i = h('input', { type: 'checkbox' }); i.checked = ticked.has(p.id);
       i.addEventListener('change', () => { if (i.checked) ticked.add(p.id); else ticked.delete(p.id); addBtn.disabled = !ticked.size; addBtn.textContent = 'Add ' + ticked.size + (ticked.size === 1 ? ' product' : ' products'); });

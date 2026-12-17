@@ -182,7 +182,7 @@ export function newsMagazine(cfg, sec, posts, { flowFilter = null } = {}) {
 /* ---------- article page: related posts, previous and next ---------- */
 export function articleExtras(cfg, post, posts, { related = 3 } = {}) {
   const out = [];
-  const rel = relatedPosts(posts, post, related);
+  const rel = relatedPosts(posts, post, related, cfg);
   if (rel.length) out.push(h('h3', { class: 'eyebrow more-posts', 'data-rv': '', text: t('Related posts') }), h('div', { class: 'grid-cards post-grid nw-grid' }, ...rel.map((p) => storyCard(cfg, p))));
   const { newer, older } = neighbours(posts, post);
   if (newer || older) {

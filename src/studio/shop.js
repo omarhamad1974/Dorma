@@ -37,7 +37,7 @@ export const WISH_DEFAULTS = () => ({
 /** Product photo backdrop: photos sit on a tile of this colour and their white background takes the tile's colour
     (multiply blend), so products shot on white look the same everywhere. whole = show the whole product (no cropping). */
 export const BACKDROP_DEFAULTS = () => ({ on: false, color: '#f1f2f4', whole: true, pad: 6 });
-export const SHOP_DEFAULTS = () => ({ types: [], currency: '', showPrices: true, bands: [], ld: true, wish: WISH_DEFAULTS(), backdrop: BACKDROP_DEFAULTS() });
+export const SHOP_DEFAULTS = () => ({ types: [], currency: '', showPrices: true, bands: [], ld: true, catPics: true, wish: WISH_DEFAULTS(), backdrop: BACKDROP_DEFAULTS() });
 /** The backdrop to use, or null when it is off. The colour is a #rgb/#rrggbb hex (anything else falls back). */
 export function photoBackdrop(cfg) {
   const b = isObj(cfg && cfg.shop) && isObj(cfg.shop.backdrop) ? cfg.shop.backdrop : null;
@@ -67,6 +67,21 @@ export function normalizeShop(cfg) {
   cfg.shop.selection = { ...SELECTION_WORDS(), ...(isObj(cfg.shop.selection) ? cfg.shop.selection : {}) };
   cfg.catalogues = (Array.isArray(cfg.catalogues) ? cfg.catalogues : []).filter((c) => isObj(c) && typeof c.id === 'string').map(normalizeCatalogue);
   return cfg;
+}
+
+/** The Library pictures a product shows: its own; with none and "Products without photos take them from their
+    category" on (cfg.shop.catPics, the default), up to n pictures of its category and every category under it, the
+    same ones each time for the same product (a different start per product, so cards next to each other differ). */
+export function productPictures(cfg, p, n = 6) {
+  if (!isObj(p)) return [];
+  const byId = new Map((cfg.media || []).filter(isObj).map((m) => [m.id, m]));
+  const own = (p.media || []).filter((id) => id && (!byId.size || byId.has(id))); // a removed picture doesn't count as a photo
+  if (own.length || (p.videos || []).length || !p.type || (cfg.shop && cfg.shop.catPics === false)) return own;
+  const pool = (cfg.media || []).filter((m) => isObj(m) && !m.hidden && m.kind === 'image' && inCategory(cfg, m.category, p.type)).map((m) => m.id);
+  if (!pool.length) return [];
+  let k = 0; for (const ch of String(p.id || '')) k = (k * 31 + ch.charCodeAt(0)) >>> 0;
+  const start = k % pool.length;
+  return [...pool.slice(start), ...pool.slice(0, start)].slice(0, Math.max(1, n));
 }
 
 /** A product's category (or, in a save not yet moved over, its old Shop product type). */
@@ -239,7 +254,7 @@ export function productJsonLd(cfg, sections, { url = (id) => '', img = () => '',
     if (seen.has(p.id) || p.sample) return; seen.add(p.id);
     const o = { '@type': 'Product', name: P(p.title) };
     if (P(p.text)) o.description = P(p.text);
-    const im = img(p.media && p.media[0]); if (im) o.image = im;
+    const im = img(productPictures(cfg, p, 1)[0]); if (im) o.image = im;
     if (P(p.sku)) o.sku = P(p.sku);
     const tn = P(typeName(cfg, p.type)); if (tn) o.category = tn;
     const r = priceRange(p);

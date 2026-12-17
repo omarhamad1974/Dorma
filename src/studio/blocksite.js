@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { galleryPhotos, photoKey, faqJsonLd } from './blocks';
 import { $, $$, h, esc, ui, richText, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, captionFor, captionShown, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
 import { viewerWanted, openViewer } from './viewer';
+import { filterCategories, inCategory } from './libcats';
 
 const ratioCss = (r) => (/^\d+\/\d+$/.test(String(r || "")) ? String(r) : "4/3");
 const ratioNum = (r) => { const [a, b] = ratioCss(r).split("/"); return +a / +b || 4 / 3; };
@@ -59,8 +60,12 @@ function gallerySection(cfg, sec) {
     return fig; });
   grid.append(...items); setCount(items.length);
   if (by !== "none") {
-    const keys = [...new Set(items.map((x) => x._key).filter(Boolean))];
-    if (keys.length > 1) w.append(filterBar(keys.map((k) => [k, by === "category" ? categoryLabel(cfg, k) || k : k]), sec.allLabel, (v) => applyFilter(items, (x) => !v || x._key === v, (on) => setCount(on.length))));
+    /* by category: the ticked categories, or the sub-categories of the one it fills from; each takes the pictures under it */
+    const byCat = by === "category" && sec.source === "library";
+    const keys = byCat ? filterCategories(cfg, items.map((x) => x._key), { picked: Array.isArray(sec.categories) ? sec.categories : [] })
+      : [...new Set(items.map((x) => x._key).filter(Boolean))];
+    const hit = (x, v) => !v || x._key === v || (byCat && inCategory(cfg, x._key, v));
+    if (keys.length > 1) w.append(filterBar(keys.map((k) => [k, by === "category" ? categoryLabel(cfg, k) || k : k]), sec.allLabel, (v) => applyFilter(items, (x) => hit(x, v), (on) => setCount(on.length))));
   }
   if (count) w.append(count);
   w.append(grid);

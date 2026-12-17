@@ -11,7 +11,7 @@ import './shop.css';
 import { gsap } from 'gsap';
 import { $, $$, h, esc, richText, LANG, reduce, mediaBox, mediaItem, mediaNode, eyebrowEl, emphasize, renderProse, plain, ARROW_SVG, runAction } from './core';
 import { Store, wishGet, wishSave, wishSend } from './store';
-import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, photoBackdrop, MAX_QTY } from './shop';
+import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, photoBackdrop, productPictures, MAX_QTY } from './shop';
 import { youtubeId, embedUrl, thumbUrl } from './video';
 
 /* site.js hands these over (it imports this file, so this file can't import it back). */
@@ -129,7 +129,7 @@ function withBackdrop(cfg, el) {
 const RATIOS = { '1/1': 1, '4/3': 4 / 3, '3/4': 3 / 4, '16/9': 16 / 9 };
 const LAYOUTS = new Set(['grid', 'list', 'cards', 'compact', 'strip']);
 function picture(cfg, p, ratio, res = 700) {
-  const id = (p.media || []).find((m) => mediaItem(cfg, m)) || '';
+  const id = productPictures(cfg, p, 1).find((m) => mediaItem(cfg, m)) || '';
   const box = id ? mediaBox(cfg, id, { ratio, res, cls: 'sh-pic' }) : h('div', { class: 'ph sh-pic sh-nopic' }, h('span', { html: HEART }));
   box.style.aspectRatio = String(ratio); return box;
 }
@@ -228,7 +228,7 @@ export function openProduct(cfg, id, sec = {}) {
 export function productDetail(cfg, sec) {
   const p = productById(cfg, sec.product); if (!p) return null;
   const cur = String((cfg.shop && cfg.shop.currency) || '').trim();
-  const media = [...(p.media || []).filter((m) => mediaItem(cfg, m)).map((m) => ({ kind: 'lib', id: m })), ...(p.videos || []).map((u) => ({ kind: 'yt', id: youtubeId(u) })).filter((x) => x.id)];
+  const media = [...productPictures(cfg, p).filter((m) => mediaItem(cfg, m)).map((m) => ({ kind: 'lib', id: m })), ...(p.videos || []).map((u) => ({ kind: 'yt', id: youtubeId(u) })).filter((x) => x.id)];
   const stage = h('div', { class: 'pd-stage ph' }); stage.style.aspectRatio = '4/3';
   const show = (k) => {
     const it = media[k]; stage.textContent = ''; $$('.pd-thumb', thumbs).forEach((t, i) => t.setAttribute('aria-current', String(i === k)));
