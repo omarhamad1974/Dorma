@@ -4,7 +4,7 @@
    modals; and the Auto switch on single picture slots. The rules themselves are in smartfill.js. */
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
-import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB, Admin } from './admin';
+import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB, Admin, openLibraryFolders } from './admin';
 import { categoryEditor, createFromServices, hasServices, serviceGlance } from './catpanel';
 import { serviceCheckCard } from './servicecheckpanel';
 import { catUse, catFamily, groupByDivision, shownCategories, catDepth } from './libcats';
@@ -59,8 +59,8 @@ export function panelCategories(body) {
       hint: 'Any single item can still keep its own icon: open it and switch on "Keep this icon here".' }]
   ], () => touch())));
   body.append(card(h('span', { class: 'grow' }, 'Library folders'),
-    h('p', { class: 'hint', style: 'margin:0', text: 'Folders for files that are not services: backgrounds, client logos, office and production photos, documents, music. They sort the Library and fill pictures, and they never show up as services. Switch on "This is a service" on a main folder to move it, with everything under it, to Services.' }),
-    categoryEditor(() => {}, { full: true, only: 'other' })));
+    h('p', { class: 'hint', style: 'margin:0', text: 'Folders for files that are not services: backgrounds, client logos, office and production photos, documents, music. They sort the Library and fill pictures, and they never show up as services. They are edited in one place, the Library.' }),
+    h('button', { class: 'btn sm', type: 'button', text: 'Edit Library folders', onclick: () => openLibraryFolders() })));
   const old = oldCard(D, redraw); if (old) body.append(old);
   body.append(card('What is in each category', useTable(D)));
 }

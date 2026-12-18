@@ -31,7 +31,7 @@ export const TAB_SAY = {
   theme: 'Your palette and the colours of backgrounds and text.',
   text: 'Fonts and text sizes in English and Arabic.',
   iconLook: 'How icons look across the site.',
-  buttons: 'How buttons and flows look and move.',
+  buttons: 'How every button looks and glows.',
   pictures: 'Picture filters, captions and overlays for the whole site.',
   layout: 'Space between sections, widths and corners.',
   headerMenu: 'The bar at the top of every page and the full-screen menu.',
@@ -41,8 +41,8 @@ export const TAB_SAY = {
   waButton: 'The round WhatsApp button in a bottom corner of every page.',
   logo: 'Every logo version, where each one shows, and the loading screen.',
   blockLib: 'Page parts you made once and reuse anywhere.',
-  flows: 'Rows of steps or items that tell a story.',
-  modals: 'Windows that open over a page (modals).',
+  flows: 'Every flow\'s colours and animation, then each row of steps that tells a story.',
+  modals: 'Every pop-up\'s look and opening, then each window that opens over a page.',
   icons: 'Your icons for flows, buttons, titles and the bottom menu.',
   media: 'Every picture, video and file, sorted into categories.',
   missing: 'Places on the site still waiting for a picture.',
@@ -76,7 +76,7 @@ export const TAB_SAY = {
 export const OLD_NAMES = {
   connections: 'connections', carousels: 'carousels', blog: 'blog', shop: 'shop', import: 'import',
   langcheck: 'language check missing translations empty texts', ai: 'ai writing', glossary: 'ai glossary', aiArchive: 'ai archive', rfqSet: 'request settings',
-  inbox: 'inbox', inboxSet: 'form settings', site: 'site and titles brand and languages', outline: 'site outline page titles menu names', logo: 'loader loading screen',
+  inbox: 'inbox', inboxSet: 'form settings', buttons: 'buttons and flows', health: 'site check', headerMenu: 'header contact buttons', socialQuick: 'make a post', socialTemplates: 'videos', campaigns: 'campaigns', site: 'site and titles brand and languages', outline: 'site outline page titles menu names', logo: 'loader loading screen',
   blockLib: 'blocks', modals: 'modals', media: 'library', missing: 'missing images', stock: 'find photos', socialCal: 'calendar',
   socialSaved: 'saved', seo: 'search and sharing', backups: 'backup copy settings discard draft reset', sites: 'sites and kits',
   roles: 'roles', changelog: 'change log', studioOpts: 'name labels show 3 other designs'

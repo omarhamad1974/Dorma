@@ -392,7 +392,7 @@ export function mountWayfinding(root, api) {
     const toggle = (key, label, hint) => { const i = h('input', { type: 'checkbox', checked: S[key] ? true : null }); i.addEventListener('change', () => { write(PHONE_KEY, { ...phoneSettings(), [key]: i.checked }); if (key === 'focus' && !i.checked) setFocus(null); if (key === 'all') drawAllHint(); });
       return h('label', { class: 'wf-tog' }, i, h('span', {}, h('b', { text: label }), h('small', { text: hint }))); };
     openSheet('More', [
-      h('div', { class: 'wf-list' }, others.map(G => row(G[1], G[3].map(panelLabel).join(' · '), () => openGroup(G), I.chev, G[0] === 'inbox' && api.badges && api.badges().unread ? h('span', { class: 'adm-badge', text: String(api.badges().unread) }) : null))),
+      h('div', { class: 'wf-list' }, others.map(G => row(G[1], G[3].map(panelLabel).join(' · '), () => openGroup(G), I.chev, G[0] === 'clients' && api.badges && api.badges().unread ? h('span', { class: 'adm-badge', text: String(api.badges().unread) }) : null))),
       h('section', { class: 'wf-sec' }, h('h3', { html: '<span>Make something new</span>' }), nm),
       h('div', { class: 'wf-quick' },
         h('button', { class: 'btn', type: 'button', html: I.home + 'Quick mode and search', onclick: () => openStart() }),
