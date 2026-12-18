@@ -39,8 +39,8 @@ export function scopeFor(panel, where = '') {
     case 'bottomBar': return 'The bottom menu on phones (or the screens you chose), on every page except the ones you hide it on.';
     case 'pages': return where === 'section' ? 'Only this section, on this page.' : where === 'item' ? 'Only this item, in this section.' : 'Only this page.';
     case 'carousels': return where === 'all' ? 'Every carousel on the site. A carousel or slide set to its own value keeps it.' : where === 'slide' ? 'Only this slide.' : 'This carousel and all its slides (a slide set to its own value keeps it).';
-    case 'flows': return 'This flow, everywhere it is used: sections, modals and under carousels.';
-    case 'modals': return where === 'section' ? 'Only this section, inside this modal.' : 'This modal, from every button or link that opens it.';
+    case 'flows': if (where === 'all') return 'Every flow on the site. A flow set to its own value keeps it.'; return 'This flow, everywhere it is used: sections, modals and under carousels.';
+    case 'modals': return where === 'all' ? 'Every pop-up on the site. A pop-up set to its own value keeps it.' : where === 'section' ? 'Only this section, inside this modal.' : 'This modal, from every button or link that opens it.';
     case 'blockLib': return 'This saved block, and every linked copy of it on any page. Plain copies do not change.';
     case 'blog': return 'Only this post.';
     case 'shop': return 'The shop items and shop sections on the site.';

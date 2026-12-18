@@ -29,7 +29,7 @@ export const TILES = [
   /* more jobs, used by the workspaces (workspaces.js) and open to Choose my tiles */
   { id: 'styles', label: 'Styles and moods', panel: 'style', icon: 'design' },
   { id: 'textLook', label: 'Text', panel: 'text', icon: 'design' },
-  { id: 'buttonsLook', label: 'Buttons and flows', panel: 'buttons', icon: 'design' },
+  { id: 'buttonsLook', label: 'Buttons', panel: 'buttons', icon: 'design' },
   { id: 'picturesLook', label: 'Picture effects', panel: 'pictures', icon: 'design' },
   { id: 'motionLook', label: 'Motion', panel: 'motion', icon: 'design' },
   { id: 'services', label: 'Services', panel: 'categories', icon: 'content' },

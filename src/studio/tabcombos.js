@@ -1,0 +1,58 @@
+/* ================= TABS THAT SHARE ONE PLACE =================
+   Some tabs do one job together (making a post, checking the site, a list and its settings). The tab row shows them as
+   one tab; inside it a row of chips switches between the parts. Each part keeps its own key, so links, search,
+   permissions, workspaces and "Go there" still open the exact part (admin.js openPanel).
+   Pure: no DOM, so tests/tabcombos.test.ts can check it. */
+
+/** id, the tab's label, its parts [panel key, chip label] in order, and a one-line description for the tab. */
+export const COMBOS = [
+  { id: 'check', label: 'Site check', say: 'Everything that needs a look: problems, missing texts and missing pictures.',
+    parts: [['health', 'Health check'], ['langcheck', 'Missing texts'], ['missing', 'Missing pictures']] },
+  { id: 'messages', label: 'Messages', say: 'What visitors sent from the site\'s forms, and the form settings.',
+    parts: [['inbox', 'Messages'], ['inboxSet', 'Contact form settings']] },
+  { id: 'prices', label: 'Price requests', say: 'Prices asked from your team, and who receives them.',
+    parts: [['rfq', 'Price requests'], ['rfqSet', 'Settings']] },
+  { id: 'header', label: 'Header and contact buttons', say: 'The header, the menu, the WhatsApp button and the phone bottom menu.',
+    parts: [['headerMenu', 'Header and menu'], ['waButton', 'WhatsApp button'], ['bottomBar', 'Phone bottom menu']] },
+  { id: 'post', label: 'Make a post', say: 'One click, single posts, carousel posts and ads-only carousels.',
+    parts: [['socialQuick', 'One click'], ['social', 'Single post'], ['socialCarousel', 'Carousel post'], ['socialAds', 'Ads only carousel']] },
+  { id: 'videos', label: 'Videos', say: 'Ready video templates and the video maker.',
+    parts: [['socialTemplates', 'Video templates'], ['socialVideo', 'Video maker']] },
+  { id: 'campaign', label: 'Campaigns', say: 'Build a campaign, then see what each one brought in.',
+    parts: [['campaigns', 'Campaign builder'], ['campaignResults', 'Campaign results']] },
+];
+
+const BY_PART = new Map(COMBOS.flatMap((c) => c.parts.map(([k]) => [k, c])));
+
+/** The shared tab a panel key belongs to, or null. */
+export function comboOf(key) { return BY_PART.get(key) || null; }
+
+/**
+ * The parts of a shared tab that this person can open (ok = tabOk).
+ * @param {{ parts: string[][] }|null} combo
+ * @param {(key: string) => boolean} [ok]
+ * @returns {string[][]}
+ */
+export function partsShown(combo, ok = (_k) => true) { return combo ? combo.parts.filter(([k]) => ok(k)) : []; }
+
+/**
+ * The tab row for a list of panel keys: each shared tab once, where its first part stands.
+ * @returns {{ key: string, label: string|null, combo: object|null, keys: string[] }[]}
+ *   key: the part to open (the last one used, else the first allowed); label: null = the panel's own name.
+ * @param {string[]} keys
+ * @param {(key: string) => boolean} [ok]
+ * @param {Record<string, string>} [last]
+ */
+export function tabRow(keys, ok = (_k) => true, last = {}) {
+  const out = [], seen = new Set();
+  (keys || []).filter(ok).forEach((k) => {
+    const c = comboOf(k);
+    if (!c) { out.push({ key: k, label: null, combo: null, keys: [k] }); return; }
+    if (seen.has(c.id)) return;
+    seen.add(c.id);
+    const shown = partsShown(c, ok).map(([p]) => p).filter((p) => keys.includes(p));
+    const key = shown.includes(last[c.id]) ? last[c.id] : shown[0];
+    out.push({ key, label: shown.length > 1 ? c.label : null, combo: shown.length > 1 ? c : null, keys: shown });
+  });
+  return out;
+}

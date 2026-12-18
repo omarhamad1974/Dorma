@@ -108,7 +108,7 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
         [["headStyle","select","Heading style",{options:globalOpt(OPT.headStyles,G.headStyle)}],["headIn","select","Heading entrance",{options:[["","Global ("+(nameOf(OPT.headIn,G.headIn)||"site default")+")"],...OPT.headIn.filter(o=>o[0]!=="").concat([["keep","Site default (the block rises)"]])],adv:true}],
          ["cardHover","select","Card hover (cards, rows, items, chapters)",{options:globalOpt(OPT.cardHover,G.cardHover),adv:true}],
          ...CARD_LOOK_FIELDS(G)],()=>upd()),
-      h("p",{class:"hint",text:"Global means Design → Text, Icons, Buttons and flows (button look), Spacing and layout (card look) and Motion (card hover)."})
+      h("p",{class:"hint",text:"Global means Design → Text, Icons, Buttons (button look), Spacing and layout (card look) and Motion (card hover)."})
     );
   };
   draw();
