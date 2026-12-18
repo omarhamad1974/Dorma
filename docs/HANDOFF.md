@@ -43,6 +43,7 @@ Omar wants to keep for later.
 
 | Item | Status |
 | --- | --- |
+| **Studio settings reorganisation** (18 Dec) | Review of 65 tabs, 11 suggestions (Claude Doc "Studio settings: what to move for fewer clicks"). Items 1–5 built in the PR on branch `claude/project-thread-ctqum5` (stacked on PR #181): Site at a glance (`glance.js`, `glancepanel.js`), page editor opens on Sections + one "This page's look" card, section More options in 3 folds (Link and flow / Layout / Look), Hero slides → Every carousel, Brand and languages → Site basics in Pages and content. Items 6–11 (pop-ups/flows into Pages and content, one Site check tab, Messages into Clients, Social 12 → 7 tabs, contact buttons in Header and menu, each category list in one place) not started. |
 | **Draft save bug** (rev 0 → every save refused, "changed on another device" loop) | Draft fixed by SQL on 17 Dec. Code fix in **PR #164**, waiting for Omar's OK to merge. Tell Omar to close and reopen every studio window after. |
 | **Client hosting, packaging upgrade** | Omar asked (17 Dec). Offered: (1) content source choice: live from Supabase or files on the host (content + pictures packed in, refreshed on Publish); (2) "Test on my PC" double-click launcher in the ZIP; (3) switch to leave the studio out; (4) optional JSON history on GitHub (off, repo is public). **Waiting for Omar's choice.** |
 | **Client hosting, Final build** | Own Supabase for a client + data move. Not built; steps listed in the studio (`deliver.js FINAL_BUILD_STEPS`). |

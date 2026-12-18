@@ -103,7 +103,7 @@ function panelOutline(body){
         iconBtn(OIC.downOne, "Move page down", () => change("moved " + (plain(p.title) || p.id) + " down", () => nudge(D.pages, p, 1)), pi === D.pages.length - 1 ? "off" : ""),
         iconBtn(IC.eye, "Preview this page", () => previewPage(p)),
         iconBtn(IC.copy, "Duplicate page", () => { const c = change("duplicated " + (plain(p.title) || p.id), () => duplicatePage(D, p, () => uid("s"))); if (c){ OPEN.add(c.id); draw(); toast("Page duplicated as #" + c.id + ". It is not in the menu until you add it."); } }),
-        home ? iconBtn(IC.x, "The home page can't be removed", () => toast("This is the home page. Pick another home page under Design → Brand and languages first."), "off")
+        home ? iconBtn(IC.x, "The home page can't be removed", () => toast("This is the home page. Pick another home page under Pages and content → Site basics first."), "off")
           : iconBtn(IC.x, "Remove page", e => { const n = linksTo(D, p.id);
               confirmInline(head, "Remove the page “" + (plain(p.title) || p.id) + "” and its " + secs.length + " sections?" + (n ? " " + n + (n === 1 ? " button links" : " buttons link") + " to it and would lead nowhere." : "") + " You can undo this.",
                 () => change("removed the page " + (plain(p.title) || p.id), () => deletePage(D, p), "Page removed. Press Undo to bring it back."), "Remove"); }, "danger"),

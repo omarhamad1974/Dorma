@@ -87,7 +87,7 @@ describe('renamed tabs (tabinfo.js)', () => {
   it('still finds a tab by its old name, and every tab has a one-line description', async () => {
     const { searchIndex, searchFind } = await import('../src/studio/navmodel');
     const { TAB_SAY, OLD_NAMES } = await import('../src/studio/tabinfo');
-    const panels = [['site', 'Brand and languages'], ['stock', 'Free stock photos'], ['logo', 'Logo']];
+    const panels = [['site', 'Site basics'], ['stock', 'Free stock photos'], ['logo', 'Logo']];
     const idx = searchIndex({ pages: [] }, panels, []);
     expect(searchFind(idx, 'site and titles')[0].go.panel).toBe('site');
     expect(searchFind(idx, 'find photos')[0].go.panel).toBe('stock');

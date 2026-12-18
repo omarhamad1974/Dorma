@@ -157,7 +157,7 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
       else if (v && typeof v === 'object' && !isTx(v)) own(v, where, go, Array.isArray(obj) ? [...path, 'Item ' + (+k + 1)] : [...path, pretty(k)]);
     });
   };
-  own(cfg.site, ['Brand and languages'], { panel: 'site' });
+  own(cfg.site, ['Site basics'], { panel: 'site' });
   if (cfg.bottomBar && cfg.bottomBar.show) own(cfg.bottomBar, ['Phone bottom menu'], { panel: 'bottomBar' });
   if (cfg.waButton && cfg.waButton.show) own(cfg.waButton, ['WhatsApp button'], { panel: 'waButton' });
   return rows;

@@ -46,7 +46,7 @@ export const TILES = [
   { id: 'pipelineTile', label: 'Sales pipeline', panel: 'pipeline', icon: 'clients' },
   { id: 'blocks', label: 'Saved blocks', panel: 'blockLib', icon: 'outline' },
   { id: 'seoTile', label: 'Google and sharing', panel: 'seo', icon: 'search' },
-  { id: 'brand', label: 'Brand and languages', panel: 'site', icon: 'lang' },
+  { id: 'brand', label: 'Site basics', panel: 'site', icon: 'lang' },
   { id: 'otherSites', label: 'Other sites', panel: 'sites', icon: 'home' },
   { id: 'team', label: 'Team', panel: 'team', icon: 'clients' }
 ];

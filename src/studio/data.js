@@ -34,12 +34,12 @@ const STARTER = {
     brand: "Dorma Advertising",
     homePage: "home",
     cta: { label: T2("Request a Quote","اطلب عرض سعر"), action: A("modal","md-quote") },
-    contact: { phone: "", whatsapp: "", email: "" }, // Brand and languages → Your phone, WhatsApp and email: what empty Call / WhatsApp / email buttons use (contact.js siteContacts)
+    contact: { phone: "", whatsapp: "", email: "" }, // Site basics → Your phone, WhatsApp and email: what empty Call / WhatsApp / email buttons use (contact.js siteContacts)
     quoteEmail: "",      // Dorma's email: shown on printable proposals, and where requests go when forms use the email app
     forms: { mode: "inbox", thanks: T2("Thank you. Your message has reached us and we'll get back to you soon.","شكراً لك. وصلتنا رسالتك وسنعود إليك قريباً.") }, // site forms: inbox (saved to Studio → Inbox) | email (visitor's email app)
     footer: T2("© 2026 Dorma Advertising · Agency | Print & Production","© 2026 دورما للإعلان · خدمات الوكالة | الطباعة والإنتاج"),
     showStudioLink: true,
-    crumbs: { ...CRUMB_DEFAULTS, homeLabel: T2("Home","الرئيسية") }, // Design → Brand and languages → Breadcrumbs (crumbs.js)
+    crumbs: { ...CRUMB_DEFAULTS, homeLabel: T2("Home","الرئيسية") }, // Pages and content → Site basics → Breadcrumbs (crumbs.js)
     languages: "both",
     defaultLang: "en",
     showNumbers: false,
@@ -395,7 +395,7 @@ const SECTION_TYPES = {
     ["hud","toggle","Show counter and timecode"],
     ["controls","select","Arrows and dots",{options:OPT.heroControls,aka:["carousel arrows","slide arrows","overlay arrows"],hint:"Over the picture takes no room under the text. On phones the side arrows sit at the bottom, beside the dots."}],
     ["arrowsPhone","toggle","Show the arrows on phones",{adv:true,hint:"Off: phones show only the dots, and visitors swipe to change the slide."}],
-    ["timing","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. Empty follows the global slide timing (Design → Motion), shown in grey. Each slide can override these below."}],
+    ["timing","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. Empty follows the timing for every slide (Hero slides → Every carousel), shown in grey. Each slide can override these below."}],
     ["look","look","Colours, title and filter for this carousel",{level:"carousel"}],
     ["replayFlow","toggle","Replay the flow animation on every slide, even when it is the same flow"],
     ["sound","select","Sound of video slides",{options:SOUND,hint:"Muted is the default. With sound: browsers start a video muted, so visitors get a speaker button to hear it. Each slide can choose its own."}],
@@ -763,7 +763,7 @@ function mediaSlots(cfg,{all=false}={}){
    Starts from the image slots above (named places), then sweeps the rest of the site settings for any field that holds a
    library id (menu logo, loader, backgrounds…) and for [[id|caption]] written in text, so nothing that shows a picture is missed.
    Returns Map id → list of places (words). Hidden sections and draft posts count as used: the picture is still assigned there. */
-const USE_TOP={ site:"Brand and languages", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
+const USE_TOP={ site:"Site basics", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
 function mediaUsage(cfg){
   const ids=new Set((cfg.media||[]).map(m=>m&&m.id).filter(Boolean)), use=new Map(), seen=new WeakMap();
   const P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");

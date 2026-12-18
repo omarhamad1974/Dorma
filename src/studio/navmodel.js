@@ -47,7 +47,7 @@ const secGo = (p, s) => s.type === "heroCarousel" ? { panel: "carousels", sel: s
 
 /* Settings that are one block each: which tab edits them. */
 const KEY_PANEL = {
-  site: ["site", "Brand and languages"], theme: ["theme", "Design"], colorMode: ["theme", "Colours"], motion: ["motion", "Motion"],
+  site: ["site", "Site basics"], theme: ["theme", "Design"], colorMode: ["theme", "Colours"], motion: ["motion", "Motion"],
   loader: ["logo", "Loading screen"], bottomBar: ["bottomBar", "Phone bottom menu"], waButton: ["waButton", "WhatsApp button"], icons: ["icons", "Icon library"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
   uploads: ["media", "Picture optimizing"], stock: ["stock", "Free stock photos settings"], mockups: ["mockups", "Product mockups"], ai: ["ai", "AI writer settings"], glossary: ["glossary", "Approved wording"],
   proposalKit: ["proposals", "Proposal templates"], backups: ["backups", "Backup settings"], health: ["health", "Health check settings"],
