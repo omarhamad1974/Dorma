@@ -28,6 +28,10 @@ import { applyLevel, maxWait } from './motionlevel';
 import { contentFirst } from './motionlevelsite';
 import { applyBackdrops } from './backdropsite';
 import { freeLayoutSection } from './freelayoutsite';
+import { applyFrames } from './frames'; // picture frames: pill, arch, circle, blob, leaf (sec.imgfx.frame)
+import './frames.css';
+import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; // hero carousel: picture beside the words, slide bars, swipe button
+import './heroside.css';
 import { briefSection, plannerSection } from './briefsite';
 import { relatedSection, materialsSection } from './relatedsite';
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
@@ -273,6 +277,7 @@ function decorateSection(cfg,sec,el,page){
     el._motion=(opts)=>{ try { imageFx(cfg,sec,el,opts); sectionMotion(cfg,sec,el,opts); } catch(e){ console.error("section animation",sec.type,e); } }; }
   sectionExtras(cfg,sec,el,page); // heading icons, logo and button blocks, heading style and entrance, card hover (extras.js)
   try { applyCardGroup(sec,el); } catch(e){ console.error("card group",sec.type,e); } // where several cards sit and how tall they are (cardgroup.js)
+  try { applyFrames(sec,el); } catch(e){ console.error("frames",sec.type,e); }
   applyPhotoLooks(cfg,sec,el); // Library picture → section → Design → Pictures (heroes and banners: picture and section only)
   applyDeskLayout(sec,el,page&&page.sections); // Pages → section → More options → Desktop and tablet layout (split, bento, tablet columns)
   if (sec.previewOnly) el.prepend(h("p",{class:"preview-only mono",text:ui("Preview only: fictional sample, not shown to visitors")}));
@@ -298,9 +303,16 @@ const SECTIONS={
     if (cfg.theme.grain) root.append(h("div",{class:"grain"}));
     // Colours and filter: slide → carousel → global slide style.
     const LK=slides.map(s=>slideLook(cfg,sec,s)); loadFonts(LK.map(L=>L.titleFont).filter(Boolean));
-    const S=slides.map((s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||""; const raw=mediaNode(cfg,mid,{w:1920,hh:1080}); if (raw) par.append(raw); const node=raw?lookForSlide(cfg,sec,mid,par)||raw:null; el.append(par);
+    /* Picture beside the words (heroside.js): a big colour circle behind each slide's picture; a cut-out stands in front of it */
+    const SO=heroSideOpts(sec);
+    if (SO.side){ root.classList.add("hc-side","hs-"+SO.circle,"hs-"+SO.size); if (SO.color) root.style.setProperty("--hs-c",SO.color); if (SO.bg) root.style.setProperty("--hs-bg",SO.bg); }
+    const S=slides.map((s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||"";
+      const cut=cutoutFor(mid?mediaItem(cfg,mid):null,SO);
+      if (SO.side) el.append(h("span",{class:"hs-circle","aria-hidden":"true"}));
+      if (cut){ el.classList.add("is-cut"); const img=h("img",{src:cut,alt:"",decoding:"async"}); par.append(img); el.append(par); stage.append(el); return {el,par,node:img}; }
+      const raw=mediaNode(cfg,mid,{w:1920,hh:1080}); if (raw) par.append(raw); const node=raw?lookForSlide(cfg,sec,mid,par)||raw:null; el.append(par);
       const L=LK[i]; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
-      if (node){ const ov=L.overlay?(L.overlay.mode==="none"?null:overlayEl(cfg,mid,L.overlay)):overlayEl(cfg,mid); if (ov) el.append(ov); } stage.append(el); return {el,par,node}; });
+      if (node&&!SO.side){ const ov=L.overlay?(L.overlay.mode==="none"?null:overlayEl(cfg,mid,L.overlay)):overlayEl(cfg,mid); if (ov) el.append(ov); } stage.append(el); return {el,par,node}; });
     const head=()=>$(".site-head");
     const applyLook=i=>{ const L=LK[i], st=root.style;
       setVar(st,"--heading",L.title||null); setVar(st,"--slide-text",L.text||null); accentVars(st,L.accent); setVar(st,"--ov",L.shade!=null?String(L.shade):null);
@@ -319,6 +331,7 @@ const SECTIONS={
     const byId={}, FL=slides.map(s=>{ const id=slideFlowHidden(sec,s)?"":s.flowId||sec.flowId||""; if (!id) return null; if (byId[id]!==undefined) return byId[id];
       const c=renderFlow(cfg,id,{onItem:(j,it)=>runAction(cfg,it.action,{flow:c.flow,index:j,goSlide:go})}); return byId[id]=c; });
     const flowBox=h("div",{class:"hc-flow"}); content.append(flowBox);
+    if (plain(sec.nextLabel)) content.append(h("button",{class:"hc-swipe",type:"button",onclick:()=>next.click()},h("span",{class:"hs-ar",html:ARROW_SVG}),h("span",{text:plain(sec.nextLabel)})));
     const showFlow=i=>{ flowBox.textContent=""; const c=FL[i]; if (c) flowBox.append(c.el); };
     const playFlow=(i,base)=>{ const c=FL[i]; if (!c) return; const T=timing(i); c.play(0,base+T.flow,T.stagger); };
     const curEl=h("b",{text:"01"}), tc=h("span",{text:"00:00:00:00"}), scn=h("span",{text:"SC 01"});
@@ -342,23 +355,28 @@ const SECTIONS={
       if (soundWanted===false || (soundWanted===null && !active)){ v.muted=true; drawSnd(v); return; }
       v.muted=false; drawSnd(v); const pl=v.play(); if (pl&&pl.catch) pl.catch(()=>{ v.muted=true; drawSnd(v); v.play().catch(()=>{}); }); };
     sndBtn.addEventListener("click",()=>{ const v=vidOf(cur); if (!v) return; soundWanted=v.muted; setSound(cur); });
-    const foot=h("div",{class:"foot"},NUM.on?h("div",{class:"counter"},curEl,h("span",{text:"/ "+pad(S.length)})):h("span"),
+    /* Slide counter: the older numbers, bars with numbers (02 ━ ─ ─ 05, the current bar fills while the slide plays), or none */
+    const CS=counterStyle(sec), barNow=h("b",{text:"01"}), segs=h("span",{class:"segs","aria-hidden":"true"},S.map(()=>h("i")));
+    const setBars=i=>{ barNow.textContent=pad(i+1); barsPlan(S.length,i).forEach((st,j)=>{ const el=segs.children[j]; el.className=st; el.style.removeProperty("--p"); }); };
+    const barP=p=>{ const el=segs.children[cur]; if (el&&CS==="bars") el.style.setProperty("--p",String(Math.max(0,Math.min(1,p)))); };
+    const counterEl=CS==="bars"?h("div",{class:"hc-bars"},barNow,segs,h("span",{text:pad(S.length)})):CS==="none"||!NUM.on?h("span"):h("div",{class:"counter"},curEl,h("span",{text:"/ "+pad(S.length)}));
+    const foot=h("div",{class:"foot"},counterEl,
       sec.hud?h("div",{class:"tc mono"},h("span",{class:"rec"}),scn," · ",tc," · 2.39:1"):h("span"), h("div",{class:"arrows"},sndBtn,prev,dots,next));
     /* Arrows and dots (Carousels → Arrows and dots): over the picture on the sides (default), over the picture at the bottom,
        or the older bar under the text with a line above it. Phones always put side arrows at the bottom, beside the dots. */
-    const ctl=["sides","bottom","bar"].includes(sec.controls)?sec.controls:"sides";
+    const ctl=["sides","bottom","bar","none"].includes(sec.controls)?sec.controls:"sides";
     root.classList.add("hc-ctl-"+ctl); if (sec.arrowsPhone===false) root.classList.add("hc-no-ph-arrows");
     root.append(h("div",{class:"chrome"},h("div",{class:"wrap"},content,foot)));
     $(".eyebrow",root).style.cssText+=";";
     const style=document.createElement("style"); style.textContent=".hc .eyebrow::after{display:none}"; root.append(style);
 
-    const kb=i=>{ const n=S[i].node; if (!n || reduce || !M.kenBurns) return; const z=+M.kbZoom||1.18, dirs=[[-1.5,1],[1.5,0],[1,-1],[0,1]][i%4];
+    const kb=i=>{ const n=S[i].node; if (!n || reduce || !M.kenBurns || SO.side) return; const z=+M.kbZoom||1.18, dirs=[[-1.5,1],[1.5,0],[1,-1],[0,1]][i%4];
       gsap.fromTo(n,{scale:i%2?1.03:z,xPercent:dirs[0],yPercent:dirs[1]},{scale:i%2?z:1.03,xPercent:-dirs[0],yPercent:-dirs[1],duration:+M.kbDuration||10,ease:"sine.inOut",overwrite:true}); };
-    const setActive=i=>{ curEl.textContent=pad(i+1); scn.textContent=NUM.on?"SC "+pad(i+1):"SC"; [...dots.children].forEach((d,j)=>{ d.classList.toggle("on",j===i); d.setAttribute("aria-selected",j===i?"true":"false"); }); };
+    const setActive=i=>{ curEl.textContent=pad(i+1); if (CS==="bars") setBars(i); scn.textContent=NUM.on?"SC "+pad(i+1):"SC"; [...dots.children].forEach((d,j)=>{ d.classList.toggle("on",j===i); d.setAttribute("aria-selected",j===i?"true":"false"); }); };
     // A slide stays until the visitor moves on when the carousel does not autoplay or the slide is set to stay.
     const holds=i=>sec.autoplay===false || !!(slides[i]||{}).hold;
-    const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)) return; const dur=timing(i).duration*(reduce?1.6:1);
-      prog=gsap.fromTo({p:0},{p:0},{p:1,duration:dur,ease:"none",onComplete:()=>go((cur+1)%S.length,1)});
+    const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)){ barP(1); return; } const dur=timing(i).duration*(reduce?1.6:1);
+      const pp={p:0}; prog=gsap.to(pp,{p:1,duration:dur,ease:"none",onUpdate:()=>barP(pp.p),onComplete:()=>go((cur+1)%S.length,1)});
       if (modalIsOpen()) prog.pause(); };
     Site.pauseHero=()=>{ prog&&prog.pause(); const v=vidOf(cur); if (v&&!v.muted) v.pause(); }; Site.resumeHero=()=>{ prog&&prog.resume(); const v=vidOf(cur); if (v&&v.paused&&!reduce) v.play().catch(()=>{}); };
     const textIn=(delay=0)=>{ const s=slides[cur]; eyeIdx.textContent=pn(cur+1); eyeIdx.hidden=rule.hidden=!NUM.on; eyeTxt.textContent=s.eyebrow||""; lede.textContent=s.lede||"";

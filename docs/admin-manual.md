@@ -1121,6 +1121,21 @@ Add a section with **＋ → Free layout**. Instead of a fixed design, you place
 - Three screens: **Computer · 12 columns**, **Tablet · 6 columns**, **Phone · 4 columns**. Tablets and phones follow the computer layout until you move a box there; on phones the boxes stack in reading order, and decorations and panels behind words stay off. **Follow the computer layout** clears a screen's own places.
 - **Lay out the rest for me** (Tablet and Phone, shows once you have moved a box there): every box you have not moved on that screen goes into the free space around yours, in reading order and at its usual size, so nothing ends up on top of the boxes you placed. Undo brings it back.
 - *Advanced*: row height on phones and the gap between boxes. Arabic mirrors the columns.
+- **Ready designs** (an empty Free layout, and in the ＋ gallery): *Hero: cut-out person over a soft circle*, *Hero: three tall pill photos*, *Hero: photo in a soft blob*, *About: two arch photos*, *Call to action: cut-out person on a blue band*, *Services around a round photo*, *Photo collage in mixed frames*, *Client quote with a round photo* and *Team in arch photos*. Each comes with its own phone version. Words are samples in English and Arabic; the picture boxes are empty for your own photos.
+- **Picture frames**: a Picture box's **Frame** can be a tall pill, an arch (round top), a circle, a soft blob, a leaf or square corners, with a **Thin outline around the frame**. **Use the cut-out** shows only the person or object, with no background, standing on the box's bottom edge: cut the photo out first in Library → the picture → **Cut out the subject**. **Small decoration: leave it off phones** hides small pictures such as round avatars on phones.
+- **More shapes**: sparkle (four points), star, dot grid, soft blob, half circle and pill, beside the rectangle, rounded panel, circle, ring and line.
+- **Small card behind the words** on a Words box makes a badge (*Since 2000*): a panel card, the pop colour or a soft pop tint.
+
+### Picture frame for a section's pictures
+**More options → Look → Picture frame** gives every picture in a section a shape: tall pill, arch, circle, soft blob, leaf or square corners, with an optional thin outline. Full-screen pictures (heroes, banners, carousels) keep theirs.
+
+### Hero carousel: picture beside the words, slide bars and Swipe button
+In a Hero carousel's settings:
+- **Picture** → *Beside the words, in a big colour circle*: each slide's picture sits in a circle on a plain dark background. A picture with a cut-out stands in front of the circle instead. Choose what is **Behind the picture** (a filled circle, a thin ring or nothing), the **Circle colour** and the **Background colour**; *Advanced*: circle size and **Use the cut-out when a picture has one**.
+- **Slide counter** → *Bars with numbers*: 01 ━ ─ ─ 03 under the words; the current bar fills while the slide is on screen.
+- **Swipe button words**: a round arrow button with your words (for example *Next*) that moves to the next slide. Empty: no button.
+- **Arrows and dots** → *None*: visitors swipe, or use the Swipe button and the counter.
+- The ready-made **Hero carousel: cut-out person over a big circle (dark)** in the ＋ gallery sets all of this with three slides (Design, Print, Production) to fill with your photos.
 
 ### Motion level (Design → Motion → Motion level)
 One choice for how much the site moves: **Static** (nothing animates in or out; everything is there at once), **Subtle** (short, quiet fades, no exits), **Standard** (every motion setting as you chose it; the default) or **Cinematic** (slower, fuller entrances; sections and pictures without an entrance get one). A page can choose its own under Page theme. Your saved animation settings are never changed: switch back to Standard and they all return.

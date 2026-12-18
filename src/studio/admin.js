@@ -122,6 +122,7 @@ import { scaleOn } from './typescale';
 import { WORKSPACES, workspaceOf, groupsForWorkspace } from './workspaces';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
 import { freeLayoutEditor } from './freelayoutpanel';
+import { FRAMES, NO_FRAME_TYPES } from './frames';
 import { panelCampaigns } from './campaignpanel';
 import { panelPipeline } from './pipelinepanel';
 import { panelCampaignResults } from './campaignresultspanel';
@@ -1708,6 +1709,13 @@ function featherCard(m,onChange){
   draw(); setTimeout(play,200);
   return card("Soft edges",h("p",{class:"adm-intro",style:"margin:0",text:"Fade the edges of this picture into the page, in every section and pop-up where it shows (not as a full-screen hero background). Pick None to keep it sharp even where the site uses soft edges."}),h("div",{class:"img-prev-wrap"},box),fields);
 }
+/** A section's picture frame (frames.js): pill, arch, circle, blob, leaf or square, with an optional thin outline. */
+function frameFields(s){
+  s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
+  if (NO_FRAME_TYPES.has(s.type)) return null;
+  return h("div",{class:"fx-edit"},h("p",{class:"hint",text:"Picture frame: give this section's pictures a shape (tall pill, arch, circle, soft blob, leaf). Full-screen pictures keep theirs."}),
+    fieldsFor(s.imgfx,[["frame","select","Picture frame",{options:FRAMES,aka:["pill frame","arch frame","circle picture","blob","picture shape"]}],["frameLine","toggle","Thin outline around each picture"]],()=>touch()));
+}
 /** A section's soft edges for its pictures, with a live sample (empty follows Design → Pictures). */
 function featherFields(s){
   const D=Store.draft, G={feather:"none",featherSize:35,...(D.motion.imageFx||{})}; s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
@@ -3079,6 +3087,7 @@ function sectionExtras(s){
     bgGroup,
     edgeFields(s),
     photoLookSectionFields(s),
+    frameFields(s),
     featherFields(s),
     advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
       sectionAnimEditor(s.anim),imageFxEditor(s.imgfx,{feather:false})));
