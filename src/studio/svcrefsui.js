@@ -8,6 +8,7 @@
    Write with AI and Fill missing content add the reference of the service they are writing about (svcFor). */
 import { h } from './core';
 import { Store, callFunction, saveSnapshot } from './store';
+import { askAi, isFatal, isStopped, pause, stopper } from './aicall';
 import { card, toast, touch, openPanel } from './admin';
 import { askConfirm } from './confirmdlg';
 import { checkAi, aiEnabled, tuneBlock } from './ai';
@@ -20,7 +21,6 @@ import './svcrefs.css';
 import { lengthsLink } from './lengthspanel';
 
 const GAP_MS = 8000; // the AI service allows 8 requests a minute per editor
-const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const ar = (c) => (c && c.label && typeof c.label === 'object' ? c.label.ar || '' : '');
 const nameOf = (c) => labelOf(c) || ar(c) || c.id;
 const depth = (D, c) => Math.max(0, catChain(D, c.id).length - 1);
@@ -229,25 +229,26 @@ async function run(plan, out, opt, redraw) {
   if (plan.length > left) toast(`Today's AI allowance has ${left} requests left; the rest can be written tomorrow.`);
   out.textContent = '';
   const bar = h('div', { class: 'sr-bar' }, h('span', {})), msg = h('p', { class: 'hint' }), stop = h('button', { type: 'button', class: 'btn sm', text: 'Stop' });
-  const R = { stop: false };
-  stop.addEventListener('click', () => { R.stop = true; stop.disabled = true; msg.textContent = 'Stopping after this one…'; });
-  out.append(bar, msg, h('div', { class: 'ai-row' }, stop));
+  const S = stopper(), R = { get stop() { return S.stopped; } }, waitLine = h('p', { class: 'hint' });
+  stop.addEventListener('click', () => { S.stop(); stop.disabled = true; msg.textContent = 'Stopped. Showing what was written…'; });
+  out.append(bar, msg, waitLine, h('div', { class: 'ai-row' }, stop));
   const rows = [], fails = [], byId = new Map((D.categories || []).map((c) => [c && c.id, c]));
   for (let i = 0; i < plan.length && !R.stop; i++) {
     const c = byId.get(plan[i].id); if (!c) continue;
     msg.textContent = `Writing ${i + 1} of ${plan.length}: ${nameOf(c)}`; bar.firstChild.style.width = Math.round(i / plan.length * 100) + '%';
     const body = serviceRequest(D, c.id, plan[i].want, { note: opt.note, tune: opt.tune, general: opt.general, ai: D.ai,
       glossary: glossaryForRequest(D.glossary, nameOf(c) + '\n' + ar(c)) });
-    let r = await callFunction('ai-write', body);
-    if (!r.ok && r.code === 'minute_limit') { msg.textContent = 'Waiting a minute for the AI allowance…'; await wait(61000); r = await callFunction('ai-write', body); }
-    if (!r.ok) { fails.push(nameOf(c) + ': ' + (r.message || 'no answer')); if (['day_limit', 'no_key', 'not_editor', 'signed_out', 'not_deployed'].includes(r.code)) break; continue; }
+    const r = await askAi((b, signal) => callFunction('ai-write', b, { signal }), body, { signal: S.signal, onWait: (t) => { waitLine.textContent = t; } });
+    waitLine.textContent = '';
+    if (isStopped(r)) break;
+    if (!r.ok) { fails.push(nameOf(c) + ': ' + (r.message || 'no answer')); if (isFatal(r)) break; continue; }
     const f = r.fields || {};
     plan[i].want.forEach((k) => {
       const v = f[k]; if (!v) return;
       const now = k === 'nameAr' ? { en: '', ar: ar(c) } : pairText(c[{ short: 'short', brief: 'text', desc: 'desc' }[k]]);
       rows.push({ id: c.id, part: k, en: k === 'nameAr' ? '' : v.en || '', ar: k === 'nameAr' ? v : v.ar || '', now, use: true, refs: r.refs || [], notes: r.notes || [] });
     });
-    if (i < plan.length - 1 && !R.stop) await wait(GAP_MS);
+    if (i < plan.length - 1) await pause(GAP_MS, S.signal);
   }
   bar.firstChild.style.width = '100%';
   review(rows, fails, out, redraw);

@@ -23,6 +23,7 @@ served from Supabase with GitHub copies as fallback (PR #163). `public/library/`
 Omar wants to keep for later.
 
 ## Recently done (Dec 2026)
+- AI runs that write many places no longer hang (`aicall.js`): every function call has a 160 s limit and a Stop that cancels at once; busy/slow answers retry once, the minute limit waits with a countdown; a failed place is skipped, not the whole run; Fill missing → "Try again for the ones left". Used by fillpanel, svcrefsui, servicecheckpanel, sitearabicpanel, pagewide.
 
 - #157 Check every service's texts (EN/AR) · #158 categories behave the same everywhere
 - #159 Safe phone + PC editing (merge edits, Publish check, Reload fresh)

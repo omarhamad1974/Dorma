@@ -99,6 +99,7 @@ Deno.serve(async (req) => {
   }
   if (!PROVIDER_IDS.some((p) => have[p])) return fail('no_key', 'No AI key has been added yet. See Content → AI writing.');
 
+  const end = Date.now() + 140_000; // Supabase stops a function at about 150 s; reading reference pages counts too
   /* reference websites: read them now (public pages only); a page that can't be read is reported, not fatal */
   let notes: string[] = [];
   const reads = r || fill || svc || art;
@@ -119,7 +120,6 @@ Deno.serve(async (req) => {
     ? 'Describing pictures needs the Gemini or OpenRouter key (Groq cannot see pictures). See Content → AI writing.'
     : 'None of the AI services chosen in Content → AI writing has a key yet.');
 
-  const end = Date.now() + 140_000; // Supabase stops a function at about 150 s
   const skipped: Array<{ p: ProviderId; why: Outcome | 'timeout' | 'empty' }> = [];
   for (const p of order) {
     const models = p === 'gemini' ? geminiModels : modelsFor(p, Deno.env.get(PROVIDER_ENV[p].model));
