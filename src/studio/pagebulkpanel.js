@@ -51,7 +51,7 @@ export function pagesBulkCard(redraw) {
 
 function askDelete(redraw) {
   const D = Store.draft, im = deleteImpact(D, ST.sel);
-  if (!im.pages.length) { toast('The home page can’t be deleted. Pick another home page under Brand and languages first.'); return; }
+  if (!im.pages.length) { toast('The home page can’t be deleted. Pick another home page under Site basics first.'); return; }
   const lines = ['Delete ' + plural(im.pages.length, 'page', 'pages') + '?', im.pages.slice(0, 8).map(name).join(', ') + (im.pages.length > 8 ? ' and ' + (im.pages.length - 8) + ' more' : '') + '.'];
   if (im.home) lines.push('The home page (' + name(im.home) + ') stays: it can’t be deleted.');
   if (im.menu) lines.push(plural(im.menu, 'of them is', 'of them are') + ' in the menu and will leave it.');

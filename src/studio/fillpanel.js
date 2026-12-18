@@ -108,7 +108,7 @@ export function openFill(what, host, redraw){
       h("label", { class: "ai-f wide" }, h("span", { text: "What is this " + word + " about? (optional)" }), brief),
       h("div", { class: "fm-opts" },
         tick("english", "Write the missing English", "Empty English boxes are written new; a box with only Arabic gets English from it."),
-        tick("arabic", "Fill the missing Arabic from the English", opt.arabic || arabicOn() ? "Also for the English written now." : "The site is English only (Design → Brand and languages).", !arabicOn()),
+        tick("arabic", "Fill the missing Arabic from the English", opt.arabic || arabicOn() ? "Also for the English written now." : "The site is English only (Pages and content → Site basics).", !arabicOn()),
         tick("general", "Use general industry knowledge", "Explain printing, materials or marketing in general terms. Dorma facts still only come from your site."),
         tick("optional", "Also fill boxes that can stay empty", "Eyebrows, small labels, captions, bullet lists and button words. They are listed either way, just not ticked."),
         tick("hidden", "Include hidden sections and cards"),

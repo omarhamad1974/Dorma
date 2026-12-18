@@ -74,8 +74,8 @@ function textsView(body) {
     if (!res.off) whole.append(stepsCard(res.rows), siteArabicCard({ hidden: () => LC.hidden, onChange: onWhole }));
     list.inert = siteArabicBusy(); list.classList.toggle('pw-wait', siteArabicBusy());
     if (res.off) {
-      list.append(h('div', { class: 'miss-done' }, h('b', { text: 'Your site is in one language.' }), h('span', { text: ' Switch Site languages to "English and Arabic" under Design › Brand and languages, and this list shows every text that still needs its other language.' }),
-        h('button', { class: 'btn sm', type: 'button', text: 'Open Brand and languages', onclick: () => openPanel('site') })));
+      list.append(h('div', { class: 'miss-done' }, h('b', { text: 'Your site is in one language.' }), h('span', { text: ' Switch Site languages to "English and Arabic" under Pages and content › Site basics, and this list shows every text that still needs its other language.' }),
+        h('button', { class: 'btn sm', type: 'button', text: 'Open Site basics', onclick: () => openPanel('site') })));
       return;
     }
     rowsNow = res.rows;

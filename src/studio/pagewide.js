@@ -51,7 +51,7 @@ function drawTranslate(box, what, host, redraw){
   const word = what === "page" ? "page" : "modal";
   box.textContent = "";
   box.append(h("b", { class: "pw-sub", text: "Arabic from the English" }));
-  if (!arabicOn()){ box.append(h("p", { class: "hint pw-hint", text: "The site is English only, so there is no Arabic side to fill. Turn on Arabic under Design → Brand and languages → Languages first." })); return; }
+  if (!arabicOn()){ box.append(h("p", { class: "hint pw-hint", text: "The site is English only, so there is no Arabic side to fill. Turn on Arabic under Pages and content → Site basics → Languages first." })); return; }
   if (!aiEnabled()){ box.append(h("p", { class: "hint pw-hint", text: "AI writing is switched off under Writing help → AI writer." })); return; }
   const over = h("input", { type: "checkbox" });
   const { boxes, linked } = findBoxes(what, host, SECTION_TYPES);

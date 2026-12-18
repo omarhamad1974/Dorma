@@ -352,7 +352,7 @@ function entryRow(D,SS,e,redraw){
 function panelSocialSet(body){
   withSocial(body,()=>{
     const SS=S();
-    body.append(h("p",{class:"adm-intro",text:"How posts are written: the tone and template of each platform, the call to action, hashtags, carousel slides and the weekly rhythm. Arabic boxes appear when the site has Arabic (Design → Brand and languages)."}),saveNote());
+    body.append(h("p",{class:"adm-intro",text:"How posts are written: the tone and template of each platform, the call to action, hashtags, carousel slides and the weekly rhythm. Arabic boxes appear when the site has Arabic (Pages and content → Site basics)."}),saveNote());
     body.append(card("Link back to the site",h("div",{class:"fields"},
       sField(SS,"siteUrl","Site address",{wide:true,placeholder:SOCIAL_DEFAULTS.siteUrl,hint:"Every post links to its page on this address. Change it when the site moves to its own domain."}),
       sField(SS,"utm","Add tracking to links (utm_source = platform), to see visits from each platform in analytics",{kind:"toggle"}),

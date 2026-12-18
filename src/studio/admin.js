@@ -67,7 +67,7 @@ import { catalogueName } from './shop';
 import { panelWishlists } from './wishpanel';
 import { panelRfq, panelRfqSettings } from './rfqpanel';
 import { panelHealth, panelBackups } from './carepanel';
-import { panelSeo } from './seopanel';
+import { panelSeo, shareCard } from './seopanel';
 import { panelDeliver } from './deliverpanel';
 import { panelSites, siteSwitcher, startWizard } from './sitespanel';
 import { publishWarning } from './sitekits';
@@ -116,6 +116,7 @@ import { allLabels, addLabel, labelMany } from './labels';
 import { RHYTHMS } from './rhythm';
 import { openReplace } from './relinkdlg';
 import { scaleCard, scaleBadge } from './typescalepanel';
+import { glanceCard } from './glancepanel';
 import { scaleOn } from './typescale';
 import { WORKSPACES, workspaceOf, groupsForWorkspace } from './workspaces';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
@@ -158,9 +159,9 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Styles"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons and flows"],["pictures","Pictures"],["layout","Spacing and layout"],["headerMenu","Header and menu"],["motion","Motion"],["site","Brand and languages"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved blocks"],["flows","Flows"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["carousels","Hero slides"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service references"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Price request settings"],["shop","Products"],["catalogues","Catalogues"],["socialQuick","One click"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
+const PANELS=[["style","Styles"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons and flows"],["pictures","Pictures"],["layout","Spacing and layout"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site basics"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved blocks"],["flows","Flows"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["carousels","Hero slides"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service references"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Price request settings"],["shop","Products"],["catalogues","Catalogues"],["socialQuick","One click"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Pages and content","pages",["pages","carousels","blog","shop","catalogues","categories","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","langcheck","aiArchive"]],["clients","Clients","clients",["pipeline","clients","wishlists","proposals","rfq","rfqSet"]],["inbox","Messages","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","text","iconLook","buttons","pictures","layout","headerMenu","motion","logo","site","bottomBar","waButton"]],["blocks","Building blocks","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock","mockups"]],["social","Social","social",["socialQuick","campaigns","campaignResults","social","socialCal","socialTemplates","socialVideo","socialImage","socialCarousel","socialAds","socialSaved","socialSet"]],["care","Site care","care",["health","seo","backups","studioOpts"]],["hosting","Sites and hosting","hosting",["sites","deliver"]]];
+const GROUPS=[["content","Pages and content","pages",["site","pages","carousels","blog","shop","catalogues","categories","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","langcheck","aiArchive"]],["clients","Clients","clients",["pipeline","clients","wishlists","proposals","rfq","rfqSet"]],["inbox","Messages","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","text","iconLook","buttons","pictures","layout","headerMenu","motion","logo","bottomBar","waButton"]],["blocks","Building blocks","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock","mockups"]],["social","Social","social",["socialQuick","campaigns","campaignResults","social","socialCal","socialTemplates","socialVideo","socialImage","socialCarousel","socialAds","socialSaved","socialSet"]],["care","Site care","care",["health","seo","backups","studioOpts"]],["hosting","Sites and hosting","hosting",["sites","deliver"]]];
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site map"],["connections","Links and buttons"]); GROUPS.unshift(["outline","Site map","outline",["outline","connections"]]); IC.outline=OIC.outline;
 PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed what"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
@@ -697,8 +698,8 @@ function actionEditor(a,onChange){
         const n=makePage(D,"blank"); made(n); toast("New page made: "+plain(n.title)+". Edit it under Pages."); }}));
       drawSec(); }
     else if (a.type==="call"||a.type==="whatsapp"||a.type==="email"){ /* contact.js: a number or address, and an optional message or subject */
-      const em=a.type==="email", own=siteTarget(D,a.type), i=h("input",{type:em?"email":"tel",value:a.target||"",placeholder:own?(em?"Site's email: ":"Site's number: ")+own:(em?"name@company.com":"+971 50 123 4567"),title:"Empty uses the site's own "+(em?"email":"number")+" (Brand and languages → Your phone, WhatsApp and email). Type one here for this button only.","aria-label":em?"Email address":"Phone number with country code",style:"width:100%"});
-      const ok=h("span",{class:"hint",style:"margin:0;white-space:nowrap"}); const chk=()=>{ const [st,n]=contactStatus(a,D); ok.textContent=st==="ok"?(String(a.target||"").trim()?"✓":"✓ site's"):n==="No phone number"||n==="No email address"?n+" (set the site's under Brand and languages)":n; ok.style.color=st==="ok"?"var(--good,#5fd38d)":"var(--warn,#f0b44c)"; };
+      const em=a.type==="email", own=siteTarget(D,a.type), i=h("input",{type:em?"email":"tel",value:a.target||"",placeholder:own?(em?"Site's email: ":"Site's number: ")+own:(em?"name@company.com":"+971 50 123 4567"),title:"Empty uses the site's own "+(em?"email":"number")+" (Site basics → Your phone, WhatsApp and email). Type one here for this button only.","aria-label":em?"Email address":"Phone number with country code",style:"width:100%"});
+      const ok=h("span",{class:"hint",style:"margin:0;white-space:nowrap"}); const chk=()=>{ const [st,n]=contactStatus(a,D); ok.textContent=st==="ok"?(String(a.target||"").trim()?"✓":"✓ site's"):n==="No phone number"||n==="No email address"?n+" (set the site's under Site basics)":n; ok.style.color=st==="ok"?"var(--good,#5fd38d)":"var(--warn,#f0b44c)"; };
       i.addEventListener("input",()=>{ a.target=i.value.trim(); chk(); onChange(); }); tgt.append(i,ok); chk();
       if (a.type!=="call"){ const m=h("input",{type:"text",value:a.message||"",placeholder:em?"Subject (optional)":"Message already typed for them (optional)","aria-label":em?"Email subject":"WhatsApp message",style:"flex-basis:100%;width:100%"});
         m.addEventListener("input",()=>{ if (m.value.trim()) a.message=m.value; else delete a.message; onChange(); }); tgt.style.flexWrap="wrap"; tgt.append(m); } }
@@ -717,7 +718,7 @@ function actionEditor(a,onChange){
       if (v.startsWith("new:")){ const m=formModal(v.slice(4),uid,t=>SECTION_BLANK[t]()); D.modals.push(m); touch(); set("form",{type:"modal",target:m.id,section:""}); toast("New pop-up made with a form and attached: "+plain(m.name)+". Edit it with ✎ or under Modals."); return; }
       set("form",places[+v]); });
     const site=siteContacts(D);
-    const chip=(kind,label,num)=>h("button",{type:"button",class:"chip"+(on===kind?" on":""),"aria-pressed":String(on===kind),title:num?"Uses the site's number "+num+" (type another one below for this button only)":"Set the site's number under Brand and languages, or type one below",onclick:()=>set(kind),text:(on===kind?"✓ ":"")+label});
+    const chip=(kind,label,num)=>h("button",{type:"button",class:"chip"+(on===kind?" on":""),"aria-pressed":String(on===kind),title:num?"Uses the site's number "+num+" (type another one below for this button only)":"Set the site's number under Site basics, or type one below",onclick:()=>set(kind),text:(on===kind?"✓ ":"")+label});
     quick.append(h("span",{style:"font-size:.8rem;color:var(--muted)",text:"Quick:"}),form,chip("whatsapp","WhatsApp",site.whatsapp),chip("call","Call",site.phone)); };
   row.append(quick,type,tgt,secSel); drawTarget(); drawQuick();
   type.addEventListener("change",()=>drawQuick());
@@ -946,7 +947,7 @@ function formsCard(D){
     fieldsFor(D.site.forms,[["mode","select","Messages from the site's forms go to",{options:[["inbox","Studio Inbox (recommended)"],["email","The visitor's email app (nothing is saved)"]]}],["thanks","area","Thank-you message after sending",{wide:true,rows:2}]]),
     fieldsFor(D.site,[["quoteEmail","text","Dorma's email (email app fallback, and shown on printable proposals)",{placeholder:"name@company.com"}]]));
 }
-/* Brand and languages → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
+/* Site basics → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
 function contactCard(D){
   if (!D.site.contact||typeof D.site.contact!=="object") D.site.contact={phone:"",whatsapp:"",email:""};
   const now=siteContacts(D), got=h("p",{class:"act-uses",style:"margin:8px 0 0;font-size:.85rem;color:var(--muted)"});
@@ -957,7 +958,7 @@ function contactCard(D){
 }
 
 /* ---------- panels ---------- */
-/* Design → Brand and languages → Breadcrumbs (crumbs.js): the trail at the top of every page and modal */
+/* Pages and content → Site basics → Breadcrumbs (crumbs.js): the trail at the top of every page and modal */
 function crumbsCard(D){
   if (!D.site.crumbs||typeof D.site.crumbs!=="object") D.site.crumbs={show:true,inModals:true,onHome:false,current:true,homeLabel:"",sep:"chevron"};
   return card("Breadcrumbs",h("p",{class:"adm-intro",style:"margin:0",text:"A small trail at the top of every page (Home › Services) and every modal (Home › Services › the modal). Arabic pages show it right to left. A page or a modal can hide it for itself (Pages → a page, Modals → a modal), and a page can name a parent page to sit under."}),
@@ -989,13 +990,14 @@ function topOfPage(p){
 }
 function panelSite(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"The brand name, header button and footer appear on every page. Each page's name in the menu is set on the page itself (Pages and content → Pages, or Site map)."}));
+  body.append(h("p",{class:"adm-intro",text:"The words and facts every page uses: the brand name, home page, header button, footer, your phone, WhatsApp and email, the languages, breadcrumbs and what Google and shared links show. Each page's name in the menu is set on the page itself (Pages and content → Pages, or Site map). How the site looks is under Design."}));
   body.append(card("Brand and header",fieldsFor(D.site,[["brand","text","Brand name"],["footer","text","Footer text"],["homePage","page","Home page"],["showStudioLink","toggle","Studio button in the site header (only you see it, when signed in on that browser; publish to apply)"]]),
     h("div",{class:"fields"},F(D.site,"cta","button","Header button"))));
   body.append(card("Languages and numbering",h("p",{class:"adm-intro",text:"Choose the languages visitors can read. With both, a switch in the header lets them change language. When Arabic is on, every text box in the studio shows English and Arabic side by side. A language left empty shows the other language's text."}),
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
   body.append(contactCard(D));
   body.append(crumbsCard(D));
+  if (tabOk("seo")) body.append(shareCard(D,()=>openPanel("seo"))); // static pages and link previews are built for Dorma only
   /* Other sites have no Backups tab, so the draft tools stay here for them. */
   if (Store.siteId) body.append(draftToolsCard("site"));
   body.append(card("Moved from this tab",h("p",{class:"adm-intro",style:"margin:0"},"Looking for something that used to be here? ",
@@ -1218,6 +1220,8 @@ function ovHint(kind,{what="their own"}={}){
 }
 /** A short line pointing to another Design tab. */
 const seeTab=(text,key,label)=>h("p",{class:"hint",style:"margin:0"},text+" ",h("button",{type:"button",class:"linkish",text:label,onclick:()=>openPanel(key)}),".");
+/** Settings for every carousel live in Pages and content → Hero slides ("Every carousel"); Design points there. */
+const seeCarousels=text=>h("p",{class:"hint",style:"margin:0"},text+" are set once for every carousel in ",h("button",{type:"button",class:"linkish",text:"Pages and content → Hero slides → Every carousel",onclick:()=>{ Admin.sel.carousels=null; openPanel("carousels"); }}),".");
 const col=(o,k,label,fb,more={})=>F(o,k,"color",label,{optional:true,globalLabel:"Use designed",placeholder:"Designed",fallback:fb,...more});
 const rngT=(o,k,label,min,max)=>F(o,k,"range",label,{min,max,step:.05,theme:true});
 const selT=(o,k,label,options)=>F(o,k,"select",label,{options,theme:true});
@@ -1245,8 +1249,9 @@ function panelStyle(body){
   const go=(k,l,t)=>h("button",{class:"dz-tile",type:"button",onclick:()=>openPanel(k)},h("b",{text:l}),h("span",{text:t}));
   body.append(
     h("p",{class:"adm-intro",text:"The look of the whole site, one topic per tab. Every page, section, flow, carousel and modal follows these settings unless it uses its own; each tab says where that happens."}),
+    glanceCard(ovHint),
     card("Where to find each setting",h("div",{class:"dz-tiles"},
-      go("theme","Colours","Page, panels, accent, text, carousels, light mode"),go("text","Text","Fonts, title and text sizes, Arabic titles"),
+      go("theme","Colours","Page, panels, accent, text, light mode"),go("carousels","Every carousel","Slide timing, colours and filter (in Hero slides)"),go("text","Text","Fonts, title and text sizes, Arabic titles"),
       go("iconLook","Icons","One colour for every icon, services, sizes"),go("buttons","Buttons and flows","Button look, glow and flow button colours"),
       go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, backgrounds, cards and corners, pop-ups"),
       go("headerMenu","Header and menu","Header colours and the menu"),go("motion","Motion","Every animation and timing"))),
@@ -1269,11 +1274,7 @@ function coloursCards(D){
         F(T,"heading","color","Headings (also cards and modals)",{optional:true,globalLabel:"Same as text",placeholder:"Text",fallback:()=>T.fg}),
         col(ty,"subColor","Subtitles (the small line above titles)",()=>T.fg),col(ty,"textColor","Paragraph text",()=>T.fg)),
       ovHint("textLook",{what:"their own text colours or sizes"})),
-    card("Carousels and heroes",h("p",{class:"adm-intro",style:"margin:0",text:"Text on carousel and hero pictures. Empty follows the colours above."}),
-      fieldsFor(T.slide,[["title","color","Titles",{optional:true,placeholder:"Headings",globalLabel:"Same as section titles",fallback:()=>hexOk(T.heading)?T.heading:T.fg}],
-        ["text","color","Paragraph and eyebrow",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
-        ["accent","color","Accent (flow and glow)",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.accent}]],()=>touch({theme:true})),
-      ovHint("slides",{what:"their own carousel colours"})),
+    card("Carousels and heroes",seeCarousels("Text colours on carousel and hero pictures")),
     card("Light and dark mode",h("p",{class:"adm-intro",style:"margin:0",text:"Everything above is the dark mode. Visitors can switch with the sun and moon button in the header. Heroes and carousels stay dark in light mode because their text sits on pictures."}),
       fieldsFor(D.colorMode,[["default","select","Visitors start in",{options:OPT.colorModes}],["toggle","toggle","Show the switch in the header"]]),
       sub("Light mode colours"),
@@ -1377,7 +1378,7 @@ function panelPictures(body){
     card("Image filter",h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over every image and video. Any Library item, carousel or slide can turn it off or use its own."}),
       overlayEditor(T,"imageOverlay",{preview:true}),
       fieldsFor(T,[["overlayIntensity","range","Filter strength on every image (0 = off)",{min:0,max:1.5,step:.05,theme:true}],["overlay","range","Dark shade on heroes",{min:0,max:1.4,step:.01,theme:true,adv:true}],["imageBrightness","range","Image brightness",{min:.3,max:1.1,step:.01,theme:true,adv:true}],["grain","toggle","Film grain on heroes",{theme:true,adv:true}]])),
-    card("Carousel filter",h("p",{class:"adm-intro",style:"margin:0",text:"The filter on the home carousel and any other carousel."}),carouselFilterFields(),ovHint("slides",{what:"their own carousel filter or colours"}),styleCounts(D).slides?resetSlides():null),
+    card("Carousel filter",seeCarousels("The filter on the home carousel and any other carousel")),
     card("Captions",h("p",{class:"adm-intro",style:"margin:0",text:"The short line under a picture or video (chapters, banners, Photo only, Image and text, photo grids, the enlarged photo, modals and blog posts). Hiding keeps the words saved."}),
       fieldsFor(T,[["captions","select","Captions with pictures and videos",{options:[["show","Show"],["hide","Hide"]],theme:true}]],()=>touch({theme:true})),ovHint("captions",{what:"their own caption choice"})),
     card("Enlarged photos",h("p",{class:"adm-intro",style:"margin:0",text:"What opens when a visitor clicks a picture in a photo grid or a 3D slider. The full-screen viewer lets them swipe, pinch or double-tap to zoom, and use the arrow keys. A set with videos opens in the simple one."}),
@@ -1456,7 +1457,7 @@ function widthField(holder,{inherit=null,hint=""}={}){
 /* ---------- Header and menu ---------- */
 function panelHeaderMenu(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme;
-  body.append(h("p",{class:"adm-intro",text:"The bar with the logo and menu at the top of every page, and the full-screen menu. The logo itself is under Logo; the brand name is under Brand and languages, and each page's menu name is on the page itself."}),
+  body.append(h("p",{class:"adm-intro",text:"The bar with the logo and menu at the top of every page, and the full-screen menu. The logo itself is under Logo; the brand name is under Site basics, and each page's menu name is on the page itself."}),
     card("Header colours",headerFields(T.header),
       fieldsFor(T.slide,[["headerText","color","Header text over carousel slides",{optional:true,placeholder:"Header",globalLabel:"Use header",fallback:()=>hexOk(T.header.text)?T.header.text:T.fg}]],()=>touch({theme:true})),
       ovHint("headers",{what:"their own header colours"})),
@@ -1474,7 +1475,6 @@ function panelMotion(body){
   const play=()=>{ prev.textContent=""; gsap.globalTimeline.timeScale(+M.speed||1); const t=h("h3",{class:"display",style:"font-size:clamp(2rem,4.5vw,3.6rem)"}); prev.append(t,h("span",{class:"lbl-a",text:"Title reveal"})); revealTitle(D,t,"Ship it into the light",.1);
     const fl=renderFlow(D,(D.flows[0]||{}).id); if (fl){ prev.append(fl.el); fl.play(.3); } };
   Admin.refresh=play; play();
-  const timingF=F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."});
   body.append(h("p",{class:"adm-intro",text:"Every animation on the site in one place, from the overall speed to how pop-ups open."}),
     motionLevelCard(M,card),
     card(h("span",{},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay",onclick:play})),
@@ -1490,8 +1490,7 @@ function panelMotion(body){
     card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}]],()=>touch({theme:true})),ovHint("decoLook",{what:"their own card hover"}),
       seeTab("Card look, corners and padding are under","layout","Spacing and layout"),seeTab("Picture reveals and hover are under","pictures","Pictures"),seeTab("Icon animation is under","iconLook","Icons")),
     card("Flows",h("p",{class:"adm-intro",style:"margin:0",text:"How flow buttons arrive. Their colours are under Buttons and flows."}),flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})),
-    card("Carousels and slides",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
-      timingF),
+    card("Carousels and slides",seeCarousels("Slide transition, seconds per slide, slow zoom and the timing of every slide")),
     card("Pop-ups (modals)",h("p",{class:"adm-intro",style:"margin:0",text:"Opening and closing for every modal (each modal can use its own under Modals → Animation)."}),modalAnimEditor(M,{global:true}),ovHint("modalAnim",{what:"their own opening or closing"})));
 }
 
@@ -1749,7 +1748,7 @@ function modalAnimEditor(o,{global=false}={}){
    The whole layer can be saved as a named style and applied again later. */
 const goStyle=text=>h("div",{class:"go-style"},h("p",{class:"adm-intro",style:"margin:0",text}),h("button",{class:"btn sm",type:"button",html:IC.theme+"Open Design",onclick:()=>openPanel("style")}));
 /** The Design tab a "Use global" switch points to, from the words of its "what". */
-const gocTab=w=>/flow button col/.test(w)?"buttons":/animation/.test(w)?"motion":/modal|section look/.test(w)?"layout":/header/.test(w)?"headerMenu":/text/.test(w)?"text":/slide|carousel/.test(w)?"theme":"style";
+const gocTab=w=>/flow button col/.test(w)?"buttons":/animation/.test(w)?"motion":/modal|section look/.test(w)?"layout":/header/.test(w)?"headerMenu":/text/.test(w)?"text":/slide|carousel/.test(w)?"carousels":"style";
 /** "Use global" / "Custom" switch. The flag lives in holder.custom[key], or in holder[key][flag] when flag is given. */
 /** A line with the Site style / Custom badge and a Look button (pages and modals). */
 function lookLine(t,hint){ return h("div",{class:"ls-line"},lookBadge(t,{onChange:()=>openPanel(Admin.panel)}),h("button",{class:"btn sm",type:"button",text:"Make site default or reset…",onclick:()=>openLook(t,{onChange:()=>openPanel(Admin.panel)})}),h("span",{class:"hint",text:hint})); }
@@ -1814,7 +1813,7 @@ function lookEditor(obj,key,opts={},onChange=()=>{}){
       ["titleSize","number","Title size (1 = as designed)",{optional:true,min:.3,step:.05,placeholder:slide?"Carousel":"Global "+((T.type||{}).titleSize??1)}],
       ["titleWeight","select","Title weight",{options:[["",slide?"Carousel, then global":"Global"],...OPT.weights]}]],onChange);
     return [colours,scaleBadge(obj,slide?"slide":"section"),h("p",{class:"hint",style:"margin:4px 0 0",text:"Image filter for this "+(slide?"slide":"carousel")+". Pick a preset or your own colours; \"Use the carousel filter\" follows "+(slide?"the carousel, then ":"")+"the filter for every carousel."}),
-      overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Design → Pictures or the top of Carousels)."})];
+      overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Hero slides → Every carousel)."})];
   }});
 }
 function styleCounts(D){
@@ -1954,7 +1953,7 @@ function panelModals(body){
       const drawMedia=()=>{ mediaBoxEl.textContent=""; const n=m.type===2?3:1; m.media=m.media||[]; while (m.media.length<n) m.media.push(D.media[m.media.length%D.media.length]?.id||"");
         const f=h("div",{class:"fields"}); for (let k=0;k<n;k++) f.append(F(m.media,k,"media",n>1?"Gallery item "+(k+1):"Image or video",{wide:true})); mediaBoxEl.append(f); };
       drawMedia();
-      const base=[["name","text","Name in the studio",{rename:true}],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["hideLogo","toggle","Hide the Dorma logo in this modal's header (Design → Logo → Modal header sets it for all)"],["hideCrumbs","toggle","Hide the breadcrumbs in this modal (Design → Brand and languages → Breadcrumbs sets them for all)"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
+      const base=[["name","text","Name in the studio",{rename:true}],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["hideLogo","toggle","Hide the Dorma logo in this modal's header (Design → Logo → Modal header sets it for all)"],["hideCrumbs","toggle","Hide the breadcrumbs in this modal (Pages and content → Site basics → Breadcrumbs sets them for all)"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
       if (m.type===3) base.push(["flowId","flow","Flow inside the modal"]);
       if (m.type===4) base.push(...itemTextFields({...DECO_DEFAULTS,...((Store.draft.motion||{}).deco||{})})); if (m.type===4) base.push(["servicesLayout","select","Layout",{options:[["","List beside the modal picture"],["columns","Categories side by side (each with its own picture, no modal picture)"]]}],["services","list","Services or categories (each with a short brief and a link)",{ title:"title", hideable:true, fields:[["title","text","Title (a link when the link below has an action)"],["anchor","text","Label (buttons can open this modal at this service; empty uses the title)"],["image","media","Picture under the title (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],["text","area","Brief",{wide:true}],["subs","list","Services under it (optional, each a link)",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Title"],["action","action","On click (e.g. go to its page)"]], blank:()=>({title:"New service",action:A()}) }],["link","button","Link (the title and picture open it too; empty button text hides the button)"],...ITEM_ICON.filter(f=>f[0]==="headIcon"||f[0]==="headIconPos")], blank:()=>({title:"New service",text:"",link:{label:"Learn more",action:A()}}) }]);
       if (m.type===5){ const i=base.findIndex(x=>x[0]==="caption"); if (i>=0) base.splice(i,1); }
@@ -2081,12 +2080,27 @@ function copyForAds(secId){
   const a=makeAdCopy(Store.draft,secId); if (!a) return;
   Admin.sel.socialAds=a.id; touch(); openPanel("socialAds"); toast("Ads only copy made. Edit it freely: it never shows on the site.");
 }
+/** Hero slides → Every carousel: colours on the pictures, the filter, movement and the timing of every slide, in one card. */
+function everyCarouselCard(){
+  const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion; T.slide=T.slide&&typeof T.slide==="object"?T.slide:{};
+  const fold=(title,...kids)=>h("details",{class:"adv ec-fold"},h("summary",{text:title}),...kids);
+  return card(h("span",{class:"grow"},"Every carousel"),
+    h("p",{class:"adm-intro",style:"margin:0",text:"Set once for the home carousel and every other carousel. A carousel or one slide below can still use its own."}),
+    fold("Movement and timing",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
+      F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."})),
+    fold("Text colours on the pictures",h("p",{class:"hint",style:"margin:0",text:"Empty follows the site's colours (Design → Colours)."}),
+      fieldsFor(T.slide,[["title","color","Titles",{optional:true,placeholder:"Headings",globalLabel:"Same as section titles",fallback:()=>hexOk(T.heading)?T.heading:T.fg}],
+        ["text","color","Paragraph and eyebrow",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
+        ["accent","color","Accent (flow and glow)",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.accent}]],()=>touch({theme:true})),
+      ovHint("slides",{what:"their own carousel colours"})),
+    fold("Filter over the pictures",h("p",{class:"hint",style:"margin:0",text:"A colour or gradient over the pictures. To give one slide its own filter, open the slide below, set \"This slide's colours and filter\" to Custom and pick a preset."}),
+      carouselFilterFields(),ovHint("slides",{what:"their own carousel filter or colours"}),styleCounts(D).slides?resetSlides():null));
+}
 function panelCarousels(body){
   const D=Store.draft;
   const all=()=>D.pages.flatMap(p=>p.sections.filter(s=>s.type==="heroCarousel").map(s=>({id:s.id,s,p})));
-  body.append(h("p",{class:"adm-intro",text:"Settings for every carousel, then each carousel and its slides. A slide can stay up as long as you like, like a page: set its seconds on screen to any number, or turn on \"Stay on this slide\"."}),
-    goStyle("Transition, seconds per slide, zoom, the default slide timing and slide colours for every carousel are in Design (Colours, Motion and Pictures). Each carousel and slide below can follow them or use its own."));
-  body.append(card(h("span",{class:"grow"},"Image filter for every carousel"),h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over the pictures of the home carousel and any other carousel. To give one slide its own filter, open the slide below, set \"This slide's colours and filter\" to Custom and pick a preset."}),carouselFilterFields()));
+  body.append(h("p",{class:"adm-intro",text:"Settings for every carousel, then each carousel and its slides. A slide can stay up as long as you like, like a page: set its seconds on screen to any number, or turn on \"Stay on this slide\"."}));
+  body.append(everyCarouselCard());
   if (!all().length){ body.append(h("p",{class:"adm-intro",text:"No carousels yet. Add a Hero carousel section to a page under Pages."})); return; }
   const adsOk=tabOk("socialAds");
   masterDetail(body,{items:all,selKey:"carousels",label:x=>secTitle(x.s),kind:x=>(plain(x.p.title)||x.p.id)+(x.s.hidden?" · hidden":""),
@@ -2136,23 +2150,31 @@ function panelPages(body){
         const old=p.id; p.id=v; if (D.site.homePage===old) D.site.homePage=v;
         const fix=a=>{ if (a&&a.type==="page"&&a.target===old) a.target=v; }; JSON.stringify(D,(k,val)=>{ if (val&&typeof val==="object"&&val.type==="page") fix(val); return val; });
         Admin.sel.pages=v; slugHint.style.color=""; slugHint.textContent="Address updated."; touch(); redrawList(); });
-      const meta=fieldsFor(p,[["title","text","Title",{rename:true}],["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
+      const titleF=fieldsFor(p,[["title","text","Title",{rename:true}]],()=>redrawList());
+      const meta=fieldsFor(p,[["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
         ["parent","page","Parent page in the breadcrumbs (optional, e.g. Home › Services › this page)"],["hideCrumbs","toggle","Hide the breadcrumbs on this page"],
         ["category","category","Category (its sections follow it; pictures set to Auto pick from it)",{hint:"Pages and content → Categories holds the list."}]],()=>redrawList());
       meta.prepend(topOfPage(p));
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
       const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
+      /* The page's own look sits in one closed card under the sections; its parts fold inside it. */
+      const fold=(title,...kids)=>h("details",{},h("summary",{},title),...kids);
+      const st=lookStatus(D,{kind:"page",page:p});
+      const lookCard=card(h("span",{class:"grow"},"This page's look"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),
+        h("details",{class:"pl-look"},h("summary",{},h("span",{class:"pl-look-sum",text:(st.custom?"Uses its own: "+st.words.join(", "):"Follows the site style")+" · open to change this page's theme, rhythm, cards, text and header"})),
+          fold("Page theme (look, motion and background in one press)",...pageThemeCard(p,(t,...kids)=>kids,()=>openPanel("pages"))),
+          fold("Page rhythm",h("p",{class:"adm-intro",style:"margin:0",text:"How the sections of this page follow each other, so a long page does not look like the same box repeated. A section with its own background, spacing or layout keeps it; heroes, banners, photos and videos are left alone. Heading beside the content works from 1100px wide."}),fieldsFor(p,[["rhythm","select","Rhythm",{options:RHYTHMS}]],()=>{ if (!p.rhythm) delete p.rhythm; touch({theme:true}); })),
+          fold("Cards on this page",h("p",{class:"adm-intro",style:"margin:0",text:"Surface, corners and padding for every card on this page. A section or block can still choose its own."}),pageCardLook(p,D.motion&&D.motion.deco,()=>touch({theme:true}))),
+          fold("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text),scaleBadge(p,"page")]})),
+          fold("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]}))));
       return [
-        card(h("span",{class:"grow"},"Page"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
+        card(h("span",{class:"grow"},"Page"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),titleF,
+          h("details",{class:"pl-look"},h("summary",{},"Address, menu, breadcrumbs, top of the page and category"),meta)),
+        card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
+        lookCard,
         fillCard("page",p,()=>openPanel("pages"),card),
         pageWideCard("page",p,()=>openPanel("pages")),
-        card("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text),scaleBadge(p,"page")]})),
-        pageThemeCard(p,card,()=>openPanel("pages")),
-        card("Page rhythm",h("p",{class:"adm-intro",style:"margin:0",text:"How the sections of this page follow each other, so a long page does not look like the same box repeated. A section with its own background, spacing or layout keeps it; heroes, banners, photos and videos are left alone. Heading beside the content works from 1100px wide."}),fieldsFor(p,[["rhythm","select","Rhythm",{options:RHYTHMS}]],()=>{ if (!p.rhythm) delete p.rhythm; touch({theme:true}); })),
-        card("Cards on this page",h("p",{class:"adm-intro",style:"margin:0",text:"Surface, corners and padding for every card on this page. A section or block can still choose its own."}),pageCardLook(p,D.motion&&D.motion.deco,()=>touch({theme:true}))),
-        card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
-        card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
-        p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Brand and languages first."}):
+        p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Site basics first."}):
           h("div",{class:"row-btns",style:"display:flex;gap:8px;flex-wrap:wrap"},h("button",{class:"btn sm",type:"button",text:"Replace with another…",title:"Send every button that opens this page to another page or modal, then delete this one",onclick:()=>openReplace("page",p.id)}),h("button",{class:"btn danger sm",type:"button",text:"Delete page",onclick:e=>confirmInline(e.currentTarget,"Delete this page?",()=>{ D.pages.splice(D.pages.indexOf(p),1); touch(); openPanel("pages"); })}))
       ];
     }});
@@ -2983,7 +3005,7 @@ function sectionExtras(s){
   const drawBgColour=()=>{ bgColour.textContent="";
     if (s.style&&s.style.custom) bgColour.append(fieldsFor(s.style,[["bg","color","Background colour",{optional:true,placeholder:"Site's section colour",globalLabel:"Site's section colour"}],["bgAlpha","range","Background strength",{min:0,max:1,step:.05}]]),sectionPaletteRow(s.style,drawBgColour));
     else bgColour.append(h("p",{class:"hint",style:"margin:0"},"Colour: the site's section colour (Design → Spacing and layout → Section backgrounds). ",
-      h("button",{type:"button",class:"linkish",text:"Give this section its own colour",title:"Switches this section's Look below to Custom",onclick:()=>{ if (!s.style||typeof s.style!=="object") s.style={}; s.style.custom=true; touch({theme:true}); drawBgColour(); drawLook(); }}),
+      h("button",{type:"button",class:"linkish",text:"Give this section its own colour",title:"Switches this section's Look below to Custom",onclick:()=>{ if (!s.style||typeof s.style!=="object") s.style={}; s.style.custom=true; touch({theme:true}); drawBgColour(); drawLook(); drawSpace(); }}),
       " (this switches its Look below to Custom)."));
   };
   drawBgColour();
@@ -2994,39 +3016,54 @@ function sectionExtras(s){
     h("p",{class:"deco-h",text:"Moving effect"}),fxEditor(s.bgfx,{sec:s}),
     shapeFields(s));
   const lookBox=h("div",{});
-  const box=h("details",{class:"sec-more"},h("summary",{},h("b",{text:"More options"}),h("span",{text:" · label, flow under it, desktop and tablet layout, look, photo look, background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", animation"+(own?" (own)":"")})));
-  box.append(
+  /* Spacing and width belong to the section's Look (they only count while it is Custom), but they are shown under Layout.
+     Picking one while the Look follows the site switches the Look to Custom, as the Background colour link does. */
+  const SPACE=["pad","padPhone","padTop","padBottom","width"], space={};
+  SPACE.forEach(k=>Object.defineProperty(space,k,{enumerable:true,
+    get:()=>s.style&&s.style.custom?(s.style[k]??""):"",
+    set:v=>{ if (!s.style||typeof s.style!=="object") s.style={};
+      if (!s.style.custom){ if (v===""||v==null) return; SPACE.forEach(x=>{ if (x!==k) delete s.style[x]; }); s.style.custom=true; queueMicrotask(()=>{ drawLook(); drawBgColour(); }); }
+      s.style[k]=v; }}));
+  const spaceBox=h("div",{class:"sec-space"});
+  function drawSpace(){ spaceBox.textContent=""; spaceBox.append(
+    fieldsFor(space,[["pad","select","Spacing above and below",{options:[["","Global"],...OPT.pads]}],["padPhone","select","Spacing on phones (empty: same as above, or the site's phone spacing)",{options:[["","Same as above"],...OPT.padsPhone]}],
+      ["padTop","select","Space above this section",{options:[["","All of the spacing"],...OPT.padSides]}],["padBottom","select","Space below this section",{options:[["","All of the spacing"],...OPT.padSides]}]]),
+    widthField(space,{inherit:"Site default ("+widthLabel(G.width,"Wide (1320 px, normal)")+")",hint:"Make this section narrower or wider on a big screen. Phones are not changed."})); }
+  drawSpace();
+  const fold=(cls,title,sum,...kids)=>h("details",{class:"sec-more "+cls},h("summary",{},h("b",{text:title}),h("span",{text:" · "+sum})),...kids);
+  const linkBox=fold("sec-link","Link and flow","label, flow under this section",
     h("p",{class:"hint",text:"Label: buttons anywhere can open this page or modal and travel to this section (Action → Go to: label). It is also its link: #page/label."}),
     fieldsFor(s,[["anchor","text","Label (e.g. quote, services)"],["previewOnly","toggle","Preview only: a fictional sample shown in the draft preview, never to visitors",{adv:true}]]),
     h("p",{class:"hint",text:"Flow under this section: any flow, as a row, tabs or reveal panels."}),
-    fieldsFor(s.flowUnder,[["flowId","flow","Flow under this section"],["display","select","Behaviour",{options:[["","As set on the flow"],...OPT.flowDisplays]}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}]]),
-    bgGroup,
-    edgeFields(s),
-    advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
-      sectionAnimEditor(s.anim),imageFxEditor(s.imgfx,{feather:false})),
-    featherFields(s),
-    photoLookSectionFields(s),
+    fieldsFor(s.flowUnder,[["flowId","flow","Flow under this section"],["display","select","Behaviour",{options:[["","As set on the flow"],...OPT.flowDisplays]}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}]]));
+  const layoutBox=fold("sec-layout","Layout","spacing, width, desktop and tablet layout",
+    h("p",{class:"hint",text:"Spacing and width for this section. Empty follows Design → Spacing and layout. Picking one gives this section its own look (Look below switches to Custom)."}),
+    spaceBox,
     h("p",{class:"hint",text:"Desktop and tablet layout: put the heading beside the cards, make a bento grid, and set tablet columns. Phones are never changed. The split and the bento work on card grids, features, services, team, news and blocks (cards, team, steps)."}),
     fieldsFor(s.desk,[["split","select","Heading and content on wide screens (1100px and up)",{options:[["","Heading above the content (as now)"],["start","Heading on the start side, content beside it"],["end","Heading on the other side, content beside it"],["alt","Alternate sides: this section starts on one, the next one on the other"]]}],
       ["ratio","select","Width of the heading column",{options:[["35","About a third (35%)"],["30","Narrow (30%)"],["40","Wider (40%)"]],adv:true}],
       ["bento","toggle","Bento grid: one big tile and smaller ones around it (1100px and up)"],
       ["tabletCols","select","Card columns on tablets (768 to 1099px)",{options:[["","Automatic"],["1","1 column"],["2","2 columns"],["3","3 columns"]]}],
-      ["tabletPic","select","Picture and text on tablets (Chapters and About)",{options:[["","Stacked (as now)"],["beside","Side by side"]]}]]),
-    h("p",{class:"hint",text:"Look: spacing, width, colours, title and subtitle size and font for this section only."}),
-    lookBox);
-  function drawLook(){ lookBox.textContent=""; lookBox.append(globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",onChange:drawBgColour,body:()=>[fieldsFor(s.style,[
+      ["tabletPic","select","Picture and text on tablets (Chapters and About)",{options:[["","Stacked (as now)"],["beside","Side by side"]]}]]));
+  const lookFold=fold("sec-look","Look","colours, text sizes, background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", edges, photo look, animation"+(own?" (own)":""),
+    h("p",{class:"hint",text:"Colours, title and subtitle size and font for this section only."}),
+    lookBox,
+    bgGroup,
+    edgeFields(s),
+    photoLookSectionFields(s),
+    featherFields(s),
+    advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
+      sectionAnimEditor(s.anim),imageFxEditor(s.imgfx,{feather:false})));
+  function drawLook(){ lookBox.textContent=""; lookBox.append(globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",onChange:()=>{ drawBgColour(); drawSpace(); },body:()=>[fieldsFor(s.style,[
       ["title","color","Title colour",{optional:true,placeholder:"Global"}],["sub","color","Subtitle colour (small line above the title)",{optional:true,placeholder:"Global"}],["text","color","Text colour",{optional:true,placeholder:"Global"}],["accent","color","Accent",{optional:true,placeholder:"Global"}],
       ["titleSize","number","Title size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1"}],
-      ["pad","select","Spacing above and below",{options:[["","Global"],...OPT.pads]}],["padPhone","select","Spacing on phones (empty: same as above, or the site's phone spacing)",{options:[["","Same as above"],...OPT.padsPhone]}],
-      ["padTop","select","Space above this section",{options:[["","All of the spacing"],...OPT.padSides]}],["padBottom","select","Space below this section",{options:[["","All of the spacing"],...OPT.padSides]}],
       ["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
       ["bodySize","number","Body text size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],["titleFont","select","Title font",{options:[["","Global"],...OPT.fonts],adv:true}],["titleWeight","select","Title weight",{options:[["","Global"],...OPT.weights],adv:true}]]),
-      widthField(s.style,{inherit:"Site default ("+widthLabel(G.width,"Wide (1320 px, normal)")+")",hint:"Make this section narrower or wider on a big screen. Phones are not changed."}),
       scaleBadge(s,"section"),
-      h("p",{class:"hint",style:"margin:0",text:"The background colour is under Background above."}),
+      h("p",{class:"hint",style:"margin:0",text:"Spacing and width are under Layout above. The background colour is under Background below."}),
       h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]})); }
   drawLook();
-  return box;
+  return h("div",{class:"sec-more-set"},linkBox,layoutBox,lookFold);
 }
 export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
 export { edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

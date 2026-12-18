@@ -1,0 +1,16 @@
+/* Design → Styles → Site at a glance (glancepanel.js) */
+.adm .gl-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px 22px}
+.adm .gl-group{display:flex;flex-direction:column;gap:12px}
+.adm .gl-row{display:flex;flex-direction:column;gap:5px;min-width:0}
+.adm .gl-row>label{font-size:.86rem}
+.adm .gl-ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.adm .gl-ctl select{flex:1 1 180px;min-width:0}
+.adm .gl-ctl .linkish{font-size:.78rem;white-space:nowrap}
+/* Pages → a page: the page's look in one closed card, its parts folded inside */
+.adm .pl-look>details{border-top:1px solid var(--faint,rgba(128,128,128,.2));padding:8px 0}
+.adm .pl-look>details:first-of-type{border-top:0}
+.adm .pl-look>details>summary{cursor:pointer;font-weight:600}
+.adm .pl-look>details[open]>summary{margin-bottom:10px}
+.adm .pl-look-sum{font-size:.86rem;color:var(--muted)}
+/* Pages → a section: More options in three folds */
+.adm .sec-more+.sec-more{margin-top:6px}

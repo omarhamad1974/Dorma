@@ -8,7 +8,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 
 - Open the site with `#admin` at the end, type your editor **email** and **password** and press **Sign in**. Only people on the studio's team can open it (the owner adds them under **Team → People**); other accounts see *This account isn't an editor*. Each person sees only the tabs their role allows.
 - The side menu shows **Signed in as …** and **Sign out** at the bottom, and **Dark mode / Light mode** for the studio (this browser only).
-- **View site** (top bar) goes back to the public site, on the page you came from. When you are signed in, the site header can show a small **Studio** button that only you see: switch it on under **Design → Brand and languages → Brand and header** and Publish.
+- **View site** (top bar) goes back to the public site, on the page you came from. When you are signed in, the site header can show a small **Studio** button that only you see: switch it on under **Pages and content → Site basics → Brand and header** and Publish.
 - **＋ New…** (top bar) adds a page, section, flow, modal or post from any tab.
 
 ## Live preview while you edit
@@ -28,7 +28,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 
 ### How your site looks (all your defaults on one page)
 
-After setting the design defaults, see them all at work on one sample page: **Design** (also Design → Colours, Animation, Brand and languages) → **How your site looks → Show me**, or the squares icon in the Live preview's bar. The Live preview opens on a page of sample content, in groups, each with a title:
+After setting the design defaults, see them all at work on one sample page: **Design** (also Design → Colours, Animation, Site basics) → **How your site looks → Show me**, or the squares icon in the Live preview's bar. The Live preview opens on a page of sample content, in groups, each with a title:
 
 - **All your colours and text will look like this**: the site colours, My colours, and the page title, headings, subtitle, body text and Arabic text in their fonts and sizes.
 - **All your carousels will look like this**: a three-slide carousel with a flow under the text, using the slide colours, title reveal, slide change and timing.
@@ -66,11 +66,11 @@ Good to know:
 | Area | Tabs |
 |---|---|
 | **Site map** | Site map, Links and buttons (also the **Site map** button just before Live preview) |
-| **Pages and content** | Pages, Hero slides, News and articles, Products, Catalogues, Categories, Services, Import from a file |
+| **Pages and content** | Site basics (was Brand and languages: brand, home page, header button, contacts, languages, breadcrumbs, Google and shared links), Pages, Hero slides, News and articles, Products, Catalogues, Categories, Services, Import from a file |
 | **Writing help** | AI writer, Service references, Approved wording, Replace everywhere, Missing texts, Saved AI texts |
 | **Clients** | Clients and leads, Wish lists, Presentations, Price requests, Price request settings |
 | **Messages** | Messages, Contact form settings |
-| **Design** | Styles, Colours, Text, Icons, Buttons and flows, Pictures, Spacing and layout, Header and menu, Motion, Logo (with the Loading screen), Brand and languages, Phone bottom menu, WhatsApp button |
+| **Design** | Styles, Colours, Text, Icons, Buttons and flows, Pictures, Spacing and layout, Header and menu, Motion, Logo (with the Loading screen), Phone bottom menu, WhatsApp button |
 | **Building blocks** | Saved blocks, Flows, Pop-ups, Icon library |
 | **Library** | All files, Missing pictures, Free stock photos, Product mockups |
 | **Social** | One click, Create posts, Posting calendar, Video templates, Video maker, Post pictures, Carousel posts, Ads only carousels, Saved work, Social settings |
@@ -78,7 +78,7 @@ Good to know:
 | **Sites and hosting** | Other sites, Client hosting (owner only) |
 | **Team** (owner only) | People, Permissions, Who changed what |
 
-Every tab shows one line under its name saying what it is for. Several tabs were renamed in December 2026; search still finds them by their old names. Old to new: Outline → Site map, Connections → Links and buttons, Carousels → Hero slides, Blog → News and articles, Shop → Products, AI writing → AI writer, AI glossary → Approved wording, Language check → Missing translations → Missing texts, AI archive → Saved AI texts, Inbox → Messages, Form settings → Contact form settings, Site and titles → Brand and languages, Blocks → Saved blocks, Modals → Pop-ups, Library → All files, Missing images → Missing pictures, Find photos → Free stock photos, Calendar → Posting calendar, Saved → Saved work, Search and sharing → Google and sharing, Backups → Backups and versions, Sites and kits → Other sites, Roles → Permissions, Change log → Who changed what. What used to sit in Site and titles: the Loader is now **Loading screen** at the end of Design → Logo; form settings are only in Messages → Contact form settings; Name labels and Show 3 other designs are in Site care → Studio options; page names in the menu are set on each page (or in Site map); Copy settings, Discard draft and Reset are in Site care → Backups and versions.
+Every tab shows one line under its name saying what it is for. Several tabs were renamed in December 2026; search still finds them by their old names. Old to new: Outline → Site map, Connections → Links and buttons, Carousels → Hero slides, Blog → News and articles, Shop → Products, AI writing → AI writer, AI glossary → Approved wording, Language check → Missing translations → Missing texts, AI archive → Saved AI texts, Inbox → Messages, Form settings → Contact form settings, Site and titles → Brand and languages → Site basics, Blocks → Saved blocks, Modals → Pop-ups, Library → All files, Missing images → Missing pictures, Find photos → Free stock photos, Calendar → Posting calendar, Saved → Saved work, Search and sharing → Google and sharing, Backups → Backups and versions, Sites and kits → Other sites, Roles → Permissions, Change log → Who changed what. What used to sit in Site and titles: the Loader is now **Loading screen** at the end of Design → Logo; form settings are only in Messages → Contact form settings; Name labels and Show 3 other designs are in Site care → Studio options; page names in the menu are set on each page (or in Site map); Copy settings, Discard draft and Reset are in Site care → Backups and versions.
 
 Someone with a limited role sees only the tabs their role allows (see *Team, roles and change log*).
 
@@ -145,9 +145,9 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 ### Info icons and text sizes
 
 - **Long descriptions sit behind a small i**, next to the group title or the setting's name. Tap it to read what the setting does. Tap it again, press **Esc** or tap anywhere else to close it. Short hints (a few words) stay under their box.
-- **Changes:** in the same box says exactly what the setting affects: *the whole site* on Design, Design → Colours, Logo, Animation and Brand and languages; *only this page*; *only this section, on this page*; *only this slide*; *this flow, everywhere it is used*; *this modal, from every button or link that opens it*; *this saved block, and every linked copy*; and so on.
+- **Changes:** in the same box says exactly what the setting affects: *the whole site* on Design, Design → Colours, Logo, Animation and Site basics; *only this page*; *only this section, on this page*; *only this slide*; *this flow, everywhere it is used*; *this modal, from every button or link that opens it*; *this saved block, and every linked copy*; and so on.
 - **At the top of a tab** you see the first words of the description; the rest is behind the i.
-- A long note in brackets after a setting's name (for example *Hide the breadcrumbs in this modal (Design → Brand and languages → Breadcrumbs sets them for all)*) moves behind an i too, so the name stays short.
+- A long note in brackets after a setting's name (for example *Hide the breadcrumbs in this modal (Pages and content → Site basics → Breadcrumbs sets them for all)*) moves behind an i too, so the name stays short.
 - **Text sizes show what is what:** group titles are the biggest and bold, with a thin line under them while the group is open (a group inside a group is a step smaller), then item names (a section, a slide), then the small capitals of each setting, and the details are the smallest.
 - **Prefer to read everything at once?** Tap **Aa → Long descriptions → Shown in full**: every description is written out again under its setting (this browser only). **Behind ⓘ icons** brings the icons back.
 
@@ -180,10 +180,11 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - Each page is a stack of **sections**. Add a section or block anywhere with the **＋** between two sections, drag or **Move** to reorder, **hide** (stays saved, not shown), or **duplicate**. See *Building pages faster* below.
 - Section types: Hero, Hero carousel, Banner, Chapters, Numbers, About, Clients, Card grid, Accordion, Timeline, Flow strip, Wide banner, Division, Call to action, Feature list, Testimonials, Quote request form, Catalog, Blog posts, Text article, Image (one picture, was Photo only), Video (YouTube), Services, Logo, Photo grid, Cards, Picture and text, Questions and answers, Team, Logo wall, Steps, and Saved block (a linked block).
 - Inside each section: all text, images, buttons and what buttons do (open a modal, go to a page, open a post or article, go to a slide, open a link).
-- **More options** on a section: a label (so any button can jump to it), a flow under the section, a background effect, its animation, and its own look (spacing, width, background, title font and colours).
+- A page opens on its **Sections**. Above them only the **Page** card with the title; *Address, menu, breadcrumbs, top of the page and category* is one tap below the title. Under the sections, **This page's look** is one closed card: its line says *Follows the site style* or what the page uses of its own; open it for **Page theme**, **Page rhythm**, **Cards on this page**, **Text and icons on this page** and **Header on this page**. Fill missing content and the page-wide tools follow.
+- **More options** on a section are three folds: **Link and flow** (a label so any button can jump to it, a flow under the section), **Layout** (spacing above and below, spacing on phones, space above or below, width on computers, and the desktop and tablet layout) and **Look** (colours, title sizes and fonts, Background, Edge shapes, Photo look, soft edges and animation). Picking a spacing or width under Layout gives the section its own look (its Look switches to Custom).
 - **Header on this page** lets one page have its own header colours.
 
-### Breadcrumbs (Design → Brand and languages → Breadcrumbs)
+### Breadcrumbs (Pages and content → Site basics → Breadcrumbs)
 - A small trail under the header on every page (**Home › Print & Production › Printing & Finishing**) and at the top of every modal (**Home › Agency › Creative & Design**). Each step is a link; in a modal, the page link closes the modal first. Arabic pages show it right to left.
 - Settings for the whole site: **Show breadcrumbs on the pages**, **Show breadcrumbs in modals**, **Also on the home page** (off by default), **End with the name of the page or modal you are on**, **Name of the first link** (English and Arabic) and the mark **between the links** (chevron, slash, dot, arrow).
 - Per page (Pages → a page): **Parent page in the breadcrumbs** puts a page under another one; **Hide the breadcrumbs on this page**. Blog posts sit under the News page by themselves.
@@ -250,7 +251,7 @@ One press gives **one page** a whole look, built from settings the site already 
 - Under the tiles you can set the page's own **Motion level** (or *Same as the site*) and the **Background behind this page's sections** (or *Same as the site* / *None here*).
 - A section with its own card look, background or animation keeps it.
 
-### Desktop and tablet layout (Pages and content → Pages → a section → More options)
+### Desktop and tablet layout (Pages and content → Pages → a section → More options → Layout)
 - **Heading beside the content** (screens 1100px and up): the heading, small title and intro stay in a sticky column on one side while the cards scroll beside them. Choose start side, the other side, or *Alternate sides* (this section on one side, the next *Alternate* section on the other). The heading column can be narrow (30%), a third (35%) or wider (40%). Works on card grids, features, services, team, news, quotes and the Cards, Team and Steps blocks.
 - **Bento grid**: one big tile and smaller ones around it.
 - **Tablets (768 to 1099px)**: choose 1, 2 or 3 card columns, and keep Chapters and About with picture and text side by side.
@@ -318,6 +319,7 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 
 ### Carousels and slides (Pages and content → Hero slides)
 - All hero carousels in one place. Add, reorder, duplicate, hide slides.
+- **Every carousel** (first card): set once for every carousel on the site. *Movement and timing* (slide transition, seconds per slide, slow cinematic zoom, the timing of every slide), *Text colours on the pictures* (titles, paragraph and accent) and *Filter over the pictures*. A carousel or one slide can still use its own. Design → Colours, Pictures and Motion point here.
 - Each slide: picture, eyebrow, title, paragraph, its own flow, its own colours, title font, size and weight and filter (This slide's colours, title and filter), and its own timing. The carousel has the same under Colours, title and filter for this carousel; the global ones are in Design → Text → Titles.
 - **Seconds on screen has no maximum**, so a slide can act like a page. Or turn on **Stay on this slide until the visitor moves on**.
 - **Move to next slide automatically** can be turned off per carousel.
@@ -492,7 +494,7 @@ A presentation is a small website made for one client or lead: a **proposal**, a
 - **Opens:** how many times the client opened it and when (phone or computer, English or Arabic). Your own opens while signed in are not counted. **Reset count** clears them.
 - **New opens:** when a client opens a proposal, a yellow number appears on **Clients** and on the **Presentations** sub-tab, and the list shows "· 2 new". Open that proposal in the studio and the new opens count as seen. The studio checks every two minutes while it's open. (No email alert: that would need a paid or extra email service.)
 - **Version: Live or Frozen.** **Live** (the default) follows the published site: improve a service page, publish, and the proposal shows it. **Freeze this version** keeps a copy of the service pages, pictures, modals and flows the proposal uses, as they are published now, so later site edits don't change what the client agreed to. The badge next to **Version** (and "frozen" in the list) shows which mode each proposal is in. **Update the frozen copy** takes a fresh copy; **Go back to live** follows the site again. The brief, signature, client details and words stay editable while frozen; colours, fonts and the logo always follow the site. A service ticked after freezing shows live until you update the copy (the studio warns you).
-- **PDF:** **PDF (English)** / **PDF (Arabic)** open a clean white, A4 version with both logos, "Prepared for" and the client's name in large blue type, the date, the brief on its own page, the signature, a list of the services, each service's picture and text, the reference groups (pictures, plus PDFs and videos as links), the financial proposal with its link, related work and how to reach Dorma (the email under Brand and languages). Press **Save as PDF** and choose *Save as PDF* in the print window. Forms, buttons and animations are left out. The client also gets a **Save as PDF** link in the proposal's header (switch it off under *Languages, notes and copies*). The PDF link is `…/#for/<code>/pdf/en` or `/pdf/ar`.
+- **PDF:** **PDF (English)** / **PDF (Arabic)** open a clean white, A4 version with both logos, "Prepared for" and the client's name in large blue type, the date, the brief on its own page, the signature, a list of the services, each service's picture and text, the reference groups (pictures, plus PDFs and videos as links), the financial proposal with its link, related work and how to reach Dorma (the email under Site basics). Press **Save as PDF** and choose *Save as PDF* in the print window. Forms, buttons and animations are left out. The client also gets a **Save as PDF** link in the proposal's header (switch it off under *Languages, notes and copies*). The PDF link is `…/#for/<code>/pdf/en` or `/pdf/ar`.
 - **Request a Quote** on a proposal sends the message to **Inbox**, marked *Proposal* with the client's name and a link back to the proposal.
 - **Languages:** same as the site, English only, Arabic only, or both with a switch, and which language it opens in.
 - **Duplicate for another client** copies the services, texts and work, clears the client and switches the copy off so you can tune it first.
@@ -510,7 +512,7 @@ Messages people send from the site's forms: the **Contact form** section, the **
 - **Email alerts are not set up yet.** New messages show in the studio only. A free email alert is possible with a free Resend account; ask for it as a new task.
 
 ### Missing texts: everything that still needs English, Arabic or both (Writing help → Missing texts)
-One list of every text visitors can see that is missing something. It looks at page titles, sections and everything in them (items, cards, rows, slides, buttons, the call to action), pop-ups, flows, published news posts and the site's own words (footer, phone bottom menu). It shows only when the site is in **English and Arabic** (Design → Brand and languages → Site languages). This tab used to be called Missing translations; searching that name still finds it.
+One list of every text visitors can see that is missing something. It looks at page titles, sections and everything in them (items, cards, rows, slides, buttons, the call to action), pop-ups, flows, published news posts and the site's own words (footer, phone bottom menu). It shows only when the site is in **English and Arabic** (Pages and content → Site basics → Site languages). This tab used to be called Missing translations; searching that name still finds it.
 - **Three kinds of gap**, each a button with its count at the top: **No Arabic yet** (the English is there), **No English yet** (the Arabic is there) and **Empty** (neither language). **Everything** shows all three.
 - **Empty boxes** are only the ones a page normally fills: titles, paragraphs, panel texts. Boxes that can stay empty on purpose (eyebrows, small labels, captions, second buttons, a flow panel's button, which says "Explore" when empty) only show with **Include optional boxes**. Boxes for facts only you know (numbers, names, quotes, prices, links) are never listed as empty. Turn off **Show empty boxes** to see only translations.
 - **Show** (the drop-down beside the buttons) picks one page, pop-up, flow or post, with how many gaps each has. Long lists show 60 rows at a time, with **Show more** at the end.
@@ -695,8 +697,8 @@ A **block** is a ready-made part of a page that you make once and use on any pag
 
 ### Design (Design)
 Every global look setting lives in exactly one tab, one topic per tab. Under a setting that pages, sections, modals, flows, carousels, services or Library items can change for themselves, a line says **N places use their own … instead · Show**: open it to see those places, each with **Go there**. (See it all on one sample page with **How your site looks → Show me** at the top.)
-- **Styles**: a short map of the tabs below, one **Styles** card (the **Ready-made styles** first, then **Your saved styles**: save every Design setting under a name and switch back later), and the **Preview**.
-- **Colours**: Preview, palettes, My colours, **Page and accent** (page background, panels, accent, base text; under Advanced line and secondary text strength), **Text colours** (headings, subtitles, paragraph text), **Carousels and heroes** (title, paragraph and accent colours on carousel pictures) and **Light and dark mode** (where visitors start, the switch, and the light mode colours).
+- **Styles**: **Site at a glance** first: every choice that changes the whole site, one dropdown each, grouped as *Colours and text* (palette, titles font, text font, title and text sizes), *Cards and buttons* (card look, card corners, short descriptions on cards, button look), *Sections* (section background, section edges) and *Pictures and motion* (how much the site moves, captions, numbering). Each is the same setting as in its own tab (**More in …** opens it), and where pages or sections use their own, the list under the choice shows them. Then a short map of the tabs below, one **Styles** card (the **Ready-made styles** first, then **Your saved styles**: save every Design setting under a name and switch back later), and the **Preview**.
+- **Colours**: Preview, palettes, My colours, **Page and accent** (page background, panels, accent, base text; under Advanced line and secondary text strength), **Text colours** (headings, subtitles, paragraph text), **Carousels and heroes** (now a link: carousel colours are in Pages and content → Hero slides → Every carousel) and **Light and dark mode** (where visitors start, the switch, and the light mode colours).
 - **Text**: **Fonts** (titles, body, labels, Arabic; under Advanced subtitle and short paragraph fonts and handwriting), **Titles** (carousel and hero titles, section titles, pop-up title size, heading decoration, where Arabic titles start), **Text sizes** and **Items in lists** (the **Services: group title size**, for the company or group name over a Services list, which otherwise follows the heading size; and title and description size and title colour of service lists, cards, rows and accordions). A Services section can set its own group title size under its icon and list settings. Sub-services (the small chips under a service) show their own icon too when the section shows icons.
 - **Icons**: **Colour** (one colour for every icon, dark and light mode; under Advanced a different colour only for title icons, list item icons or flow buttons), **Your services** (each service's colour right here, and **Give every service the site icon colour**), **Size, place and movement** (title icons, item icons, icon animation) and a link to the **Icon library**.
 - **Buttons and flows**: the button look (the only place for it), button glow and the flow button colours.
@@ -705,12 +707,12 @@ Every global look setting lives in exactly one tab, one topic per tab. Under a s
   - Each setting has one place now. The section colour for light mode moved here from Colours → Light and dark mode; card look, corners, padding and short descriptions moved here from Motion; the strength sliders for sections, the header and pop-ups sit next to their colours (no longer in Fine-tune).
   - **Section spacing**: *Spacing above and below* sets the gap around every section on all screens. *Spacing on phones* sets it for phones only (None, Very tight 16 px, Tight 32 px, Compact 48 px, Normal 64 px, Roomy); leave it on *Same as above* to follow the first setting. In the Advanced box, *Space above sections* and *Space below sections* keep only a share of the spacing on one side (None, a quarter, half and so on).
   - Two sections that meet add their spaces together (the bottom of one plus the top of the next), so a phone with Normal spacing shows about 128 px of empty background between them.
-  - **One section only**: open the section → **More options** → **Look** → **Custom**. It has the same *Spacing above and below* and *Spacing on phones*, plus *Space above this section* and *Space below this section* (for example None below a video so the next section sits right under it).
+  - **One section only**: open the section → **More options** → **Layout**. It has the same *Spacing above and below* and *Spacing on phones*, plus *Space above this section* and *Space below this section* (for example None below a video so the next section sits right under it).
   - **Width on computers**: how wide the content of every section may get on a big screen: Full width (edge to edge, the side margins stay), Extra wide (1600 px), Wide (1320 px, the normal width), Medium (1100 px), Narrow (900 px) or Very narrow (720 px). The header and footer follow the site width too. Phones are never changed, because a phone is narrower than every choice. Choose **Exact width in px…** at the bottom of the list to type any other width (640 to 2400 px).
-  - **One section narrower or wider**: open the section → **More options** → **Look** → **Custom** → *Width on computers*. Leave it on *Site default* to follow Design. A picture and text section keeps its picture/text split inside the new width (set the split with *Picture and text widths*). Full-screen sections such as carousels, full-width photos and videos always fill the screen.
+  - **One section narrower or wider**: open the section → **More options** → **Layout** → *Width on computers*. Leave it on *Site default* to follow Design. A picture and text section keeps its picture/text split inside the new width (set the split with *Picture and text widths*). Full-screen sections such as carousels, full-width photos and videos always fill the screen.
 - **Header and menu**: header colours (also over carousel slides), header links and the full-screen menu.
-- **Motion**: every animation in one place: overall speed and easing, titles arriving, sections as you scroll (entrance, exit and the words inside), how cards and rows move under the pointer (their look is under Spacing and layout → Cards and corners), flows, carousels and slides (transition, seconds per slide, slow zoom, timing) and pop-ups opening and closing.
-- **Logo**, **Brand and languages** and **Phone bottom menu** are as before.
+- **Motion**: every animation in one place: overall speed and easing, titles arriving, sections as you scroll (entrance, exit and the words inside), how cards and rows move under the pointer (their look is under Spacing and layout → Cards and corners), flows and pop-ups opening and closing. Carousel transition, seconds per slide, slow zoom and slide timing are in Pages and content → Hero slides → Every carousel.
+- **Logo** and **Phone bottom menu** are as before. **Site basics** (was Brand and languages) moved to Pages and content.
 - **My colours** have a name and a description (*What it is for*, for example "Buttons, links and the Agency pages"). The colour panel lists each saved colour with its name, hex code and description; pointing at a small dot next to a colour box shows them too; and under a colour box the studio says which saved colour it uses.
 
 ### Phone bottom menu (Design → Phone bottom menu)
@@ -725,7 +727,7 @@ Buttons that stay at the bottom of the screen while visitors scroll, like an app
 
 ### Buttons that open a form, WhatsApp or a call (on every button)
 Any button on the site can open a form, a WhatsApp chat or a phone call: section buttons, the **Call to action** section, a section's **Button block**, card buttons, flow buttons (the buttons under a slide come from the slide's flow), buttons in pop-ups and the header button.
-- **Type your numbers once**: **Design → Brand and languages → Your phone, WhatsApp and email**. Every button set to Call, WhatsApp or Send an email that has no number of its own uses these, so changing a number there changes it on every such button. An empty WhatsApp number uses the phone number. While these are empty, buttons use the numbers of the phone bottom menu, the WhatsApp button and the forms' email. The line under the boxes shows which numbers buttons use now.
+- **Type your numbers once**: **Pages and content → Site basics → Your phone, WhatsApp and email**. Every button set to Call, WhatsApp or Send an email that has no number of its own uses these, so changing a number there changes it on every such button. An empty WhatsApp number uses the phone number. While these are empty, buttons use the numbers of the phone bottom menu, the WhatsApp button and the forms' email. The line under the boxes shows which numbers buttons use now.
 - **Quick choices**: at the top of every button's **What it does** are three choices. **Form** lists only the pop-ups and pages that hold a quote or contact form (a page's button travels straight to its form), and **＋ New quote request pop-up** or **＋ New contact form pop-up** makes one and attaches it. **WhatsApp** and **Call** set the button to the site's number. The choice the button already uses is ticked.
 - **One button with another number**: choose WhatsApp or Call and type the number in the box (the box shows the site's number in grey while it is empty). A WhatsApp button can also have a message already typed for the visitor.
 - **Ready-made parts** in the ＋ gallery (Calls to action): **WhatsApp band**, **Call band** and **Three ways to reach us** (three cards: send a request, chat on WhatsApp, call). Their WhatsApp and Call buttons use the site's numbers.
@@ -749,7 +751,7 @@ The familiar round green WhatsApp button in a bottom corner of every page. Visit
 - Carousels and heroes keep the slide colours (Design → Colours, Motion and Pictures, or the carousel's own look).
 - **Make every page use the global text and icons** (in the Text and icons group, when some pages use their own) switches them all back without losing their values.
 - **Logo**: white, colour, silver and **all-white** logo (every part white, the stripes too, made from another version), your own SVG versions, and for each place (header, menu, footer, loader, **modal header**) the version and a **Size**: Small, Medium, Large or Exact (your own height in px). Logo blocks in sections and the Logo section have the same Small, Medium, Large choice.
-- **Brand and languages**: brand name, footer, home page, header button, your phone, WhatsApp and email (used by every Call, WhatsApp and email button with no number of its own), forms and enquiries (where form messages go, the thank-you message and Dorma's email), languages (English, Arabic or both) and numbering, the page loader, page titles, and copying or pasting all settings as text (backup files and versions are under Site care).
+- **Site basics**: brand name, footer, home page, header button, your phone, WhatsApp and email (used by every Call, WhatsApp and email button with no number of its own), forms and enquiries (where form messages go, the thank-you message and Dorma's email), languages (English, Arabic or both) and numbering, the page loader, page titles, and copying or pasting all settings as text (backup files and versions are under Site care).
 
 ### Title and text scale (Design → Text → Title and text scale)
 One body text size and one step give every title and text on the site a clear order, so carousel titles, section titles, service titles and card text always sit in proportion.
@@ -1017,7 +1019,7 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 
 ### Sections (on scroll)
 - **Design → Section entrance and exit** sets it for all sections.
-- One section: **Pages → section → More options → Animation**.
+- One section: **Pages → section → More options → Look → Animation**.
 - **Entrance**: Rise, Fade, Scale up, Zoom in, Blur, Slide left or right, Tilt, Skew, Wipe, Circle opens, Open from the centre, Each part in turn.
 - **Exit** (as it scrolls away): Fade, Shrink, Blur, Parallax, Darken, Fold back, Slide away.
 - Set the entrance length, and **Replay entrance** to play it each time it scrolls into view.
@@ -1039,7 +1041,7 @@ Always check with **Preview draft** (most panels also have a **Replay** or **Pre
 - Visitors who prefer reduced motion see all of these at rest.
 
 ### Pictures: reveals, masks and hover
-- **Design → Pictures: masks, reveals and hover**, or per section under **More options → Animation**.
+- **Design → Pictures: masks, reveals and hover**, or per section under **More options → Look → Animation**.
 - **Reveal as it scrolls in**: Wipe, Circle, Diamond, Diagonal, Split, Opens from a line, Curtain, Blinds, Shutters, Tiles, CMYK print pass, Soft spotlight, Zoom out of a frame, Blur. Choose the direction, length and cover colour.
 - **Shape (mask kept on the picture)**: Rounded, Pill, Arch, Circle, Hexagon, Diamond, Slanted bottom, Cut corners, Leaf, Soft blob.
 - **When the pointer is over it**: Slow zoom, 3D tilt, Light follows the pointer, Black and white to colour, Lift with a glow.
@@ -1054,7 +1056,7 @@ Fade the edges of pictures into the page instead of a hard rectangle.
 
 ### Photo looks: blend, glow, black and white, duotone, frosted frame, cut-out
 Live effects the browser draws on your photos, so there is no need to make a new picture in Photoshop. The photo file stays as it is.
-- **Where**: the site default is **Design → Pictures → Photo looks** (pictures in sections and pop-ups). A section sets its own under **More options → Photo look**; on a Hero, Banner or Hero carousel this changes the big background picture. One picture can have its own look everywhere it shows: **Library → the picture → Photo look and cut-out**. Empty values follow the level above (picture, then section, then site). Heroes and banners stay natural unless their section or the picture sets a look.
+- **Where**: the site default is **Design → Pictures → Photo looks** (pictures in sections and pop-ups). A section sets its own under **More options → Look → Photo look**; on a Hero, Banner or Hero carousel this changes the big background picture. One picture can have its own look everywhere it shows: **Library → the picture → Photo look and cut-out**. Empty values follow the level above (picture, then section, then site). Heroes and banners stay natural unless their section or the picture sets a look.
 - **Colour of the photo**: Natural, Black and white, Two colours (duotone: pick the colour of the shadows and of the highlights; empty = page background and pop colour), Warm old photo (sepia), Soft quiet colours, Rich strong colours.
 - **Blend the photo with a colour**: the photo melts into a colour (empty = the page background): darker (multiply), lighter (screen), soft or strong mix, light and shade on the colour (luminosity), or a tint.
 - **Colour glow**: soft colour glows over the photo, or a soft colour light around the picture. Two colours (empty = pop colour and hover colour) and a size from 10 to 100. A glow around the picture does not show with soft edges or a shape, and full-screen backgrounds use the glow over the photo.
@@ -1075,14 +1077,14 @@ Live effects the browser draws on your photos, so there is no need to make a new
 - Override per Library item (**Colour overlay**), per carousel or per slide, or per linked item picture (**Colour filter over the picture**).
 
 ### Background effects (animated, behind a section)
-- Global: **Design → Spacing and layout → Section backgrounds → Moving effect**. One section: **More options → Background → Moving effect**.
+- Global: **Design → Spacing and layout → Section backgrounds → Moving effect**. One section: **More options → Look → Background → Moving effect**.
 - 26 effects, for example Contour lines, Orbits, Spotlight grid, Liquid colour, CMYK stripes, Waves, Halftone, Aurora, Ink in water, Print registration marks, Starfield, Ripples, Floating shapes. The picker plays each one.
 - Settings: colours (one, two, or Dorma CMYK), strength, speed, amount, size, direction, where it gathers, reacts to the mouse, and a veil so text stays readable.
 - They only run while the section is on screen.
 
 ### Section backgrounds (textures, patterns, gradients, halftone)
 **Design → Spacing and layout → Section backgrounds → Still pattern or texture** puts a still background behind every section's content. Pick a small sample: **Textures** (paper fibre, film grain, linen weave), **Patterns** (dots, grid, diagonal lines, checks, plus signs, crop marks, wavy lines), **Gradients** (soft glow, two-colour sweep, corner light, sunrise from below, mesh) or **Halftone** (dot fade, CMYK rosette, halftone corner). Then set the colours (empty = the site's pop colour and title colour), **Strength** and **Pattern size**; *Advanced* has the angle. Nothing moves and nothing downloads, so it never slows the page.
-- A page can choose its own (Pages → a page → Page theme), and a section too (**More options → Background → Still pattern or texture**, with *Same as the page* and *None here*). A section's own choice wins, then the page's, then the site's.
+- A page can choose its own (Pages → a page → Page theme), and a section too (**More options → Look → Background → Still pattern or texture**, with *Same as the page* and *None here*). A section's own choice wins, then the page's, then the site's.
 - It sits under a section's moving background effect, so both show. Heroes, carousels, banners, photos and videos only get a background when you choose one for that section.
 
 ### Project brief form and "What are you planning?" (Pages → Add section)
@@ -1110,7 +1112,7 @@ One choice for how much the site moves: **Static** (nothing animates in or out; 
 - Hovers, carousels, slide timing and flows keep their own settings.
 
 ### Section edge shapes (curved, slanted or torn section edges)
-- Site default: **Design → Spacing and layout → Section edges**. One section: **More options → Edge shapes** (also in **Edit on page**, under **Edge shapes**).
+- Site default: **Design → Spacing and layout → Section edges**. One section: **More options → Look → Edge shapes** (also in **Edit on page**, under **Edge shapes**).
 - Shapes for the **Top edge** and the **Bottom edge**: Straight, Wave, Curve (bulges out), Curve inward (scoop), Slant, Zigzag, Torn paper and CMYK stripe edge. The picker shows each one.
 - **Height in px** (70 by default), **Mirror left to right**, and under Advanced the **Height on phones** (60% of the computer height by default) and the three **CMYK stripe colours**.
 - On one section, **Site default** follows Design; **Straight (no shape)** keeps that section straight even when the site has a shape.
@@ -1123,7 +1125,7 @@ One choice for how much the site moves: **Static** (nothing animates in or out; 
 ### Smooth scrolling, paragraphs and moving shapes
 - **Smooth scrolling** (Design → Motion → Smooth scrolling): Off, Soft, Medium or Strong. With a mouse wheel or trackpad the page glides softly to a stop, which suits storytelling pages. Phones keep their own natural scrolling unless you tick **Also on phones and tablets** (Advanced). **Scroll distance per wheel turn** (Advanced) makes each turn of the wheel go further or less far. Pop-ups, the menu and the photo viewer keep their own scrolling. Off by default.
 - **Paragraphs arrive** (Design → Motion → Titles): All at once, Line by line or Word by word. Short paragraphs below the first screen rise in as they scroll into view. Arabic is split into lines or words, never letters, and screen readers read the paragraph whole.
-- **Moving shapes and lines** (Design → Spacing and layout → Section backgrounds → Moving shapes and lines; one section: **More options → Background → Moving shapes and lines**):
+- **Moving shapes and lines** (Design → Spacing and layout → Section backgrounds → Moving shapes and lines; one section: **More options → Look → Background → Moving shapes and lines**):
   - **Moving shape**: a soft blob that keeps changing, three CMYK blobs, a circle, square and triangle turning into each other, or an ink drop, behind the section. Choose the side (end, start or centre; Arabic pages mirror it), colour (empty uses the accent), strength, and under Advanced its size and speed.
   - **Line that draws itself as you scroll**: a wave, loops, a zigzag or three CMYK lines down the side of the section, drawing itself as the visitor scrolls through it. Choose the side, colour and (Advanced) thickness.
   - On one section, **Site default** follows Design and **None** turns it off there. Heroes (carousel, hero, 3D hero, page header) never get them.
@@ -1168,7 +1170,7 @@ One choice for how much the site moves: **Static** (nothing animates in or out; 
 ### Fine-tune the colours
 - Choose **Dark mode** or **Light mode**, then move a **Darker ↔ Lighter** slider for any colour (page, sections, panels, header, titles, text, pop colour). The middle (or **Middle**) is the palette colour again. Titles, text and the pop colour say how easy they are to read on the page as you move them. The small window on the left follows your changes.
 - How strongly sections, the header and pop-ups show over the page is set next to their colour: **Spacing and layout → Section backgrounds**, **Header and menu → Header colours** and **Spacing and layout → Pop-ups**.
-- **One section:** under the section's **More options → Background → Colour** (the section's Look set to Custom), the palette buttons (Section, Panel, Pop or Page colour) give the section that background in one press, and its own Darker ↔ Lighter slider.
+- **One section:** under the section's **More options → Look → Background → Colour** (the section's Look set to Custom), the palette buttons (Section, Panel, Pop or Page colour) give the section that background in one press, and its own Darker ↔ Lighter slider.
 
 ### Matching extra colours
 - Six colours that go with your palette, worked out from the pop colour with colour wheel rules: a lighter and a deeper pop, the opposite colour, two neighbours and a triad. Each shows its name in words and how easy it is to read on the dark and the light page. **Add to My colours** puts it next to every colour picker.

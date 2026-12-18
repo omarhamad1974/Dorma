@@ -56,7 +56,7 @@ export function waNumber(cfg) {
   const W = waFor(cfg);
   if (String(W.number || '').trim()) return String(W.number).trim();
   const b = barWhatsApp(cfg), own = b ? String(b.action.target || '').trim() : '';
-  return own || siteTarget(cfg, 'whatsapp'); // else the site's own WhatsApp number (Brand and languages, contact.js)
+  return own || siteTarget(cfg, 'whatsapp'); // else the site's own WhatsApp number (Site basics, contact.js)
 }
 
 /** The wa.me link with the ready message in the visitor's language, or "" when the number is missing or too short. */

@@ -77,9 +77,18 @@ function settingsCard(D) {
     ['prerender', 'toggle', 'Build static pages after every Publish (search engines, link previews, visitors without JavaScript)'],
     ['offline', 'toggle', 'Keep a copy of the content with the site (it opens with its real content when the database is slow or down)'],
     ['siteUrl', 'text', 'Site address (for search engines and shared links)', { placeholder: DEFAULT_SITE_URL, wide: true }],
-    ['description', 'area', 'Site description (search results and shared links, when a page has none of its own)', { wide: true }],
-    ['image', 'media', 'Share picture (when a page has no picture of its own)', { wide: true }]
-  ], () => {}), h('p', { class: 'hint', text: 'Change the address only if the site moves, for example to its own domain. Changes here go live with Publish.' }));
+  ], () => {}), h('p', { class: 'hint', text: 'Change the address only if the site moves, for example to its own domain. Changes here go live with Publish.' }),
+    h('p', { class: 'hint' }, 'The site description and share picture are in ', h('button', { type: 'button', class: 'linkish', text: 'Pages and content → Site basics', onclick: () => openPanel('site') }), '.'));
+}
+/** Pages and content → Site basics: what a search result or a shared link shows for the whole site (cfg.site.seo). */
+export function shareCard(D, more = null) {
+  const S = seoObj(D);
+  return card('Google and shared links', h('p', { class: 'adm-intro', style: 'margin:0', text: 'What a search result or a link shared on WhatsApp, LinkedIn or X shows, when a page has nothing of its own. Goes live with Publish.' }),
+    fieldsFor(S, [
+      ['description', 'area', 'Site description', { wide: true }],
+      ['image', 'media', 'Share picture', { wide: true }]
+    ], () => {}),
+    more ? h('p', { class: 'hint', style: 'margin:0' }, 'Each page\'s own description and picture, and the static pages: ', h('button', { type: 'button', class: 'linkish', text: 'Site care → Google and sharing', onclick: more }), '.') : null);
 }
 
 /* one page: in search or not, its own description and share picture, and how it looks in a search result */
