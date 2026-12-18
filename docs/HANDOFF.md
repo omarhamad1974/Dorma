@@ -46,7 +46,7 @@ Omar wants to keep for later.
 - **Studio settings reorganisation, items 1–5** (18 Dec, PR #183): Site at a glance (Design → Styles), pages open on their sections with one "This page's look" card, section More options in 3 folds (Link and flow / Layout / Look), Hero slides → Every carousel, Brand and languages → Site basics (first in Pages and content, with Google and shared links).
 - **Case study and Pricing or packages page starters** (18 Dec, PR #189, merged): ＋ New… → Page. Facts only Dorma can give read "[To be supplied by Dorma]" / "[تُضاف من قِبل دورما]"; packages say "Price on request". Templates `case-*`, `cta-similar`, `pricing-*`, `faq-pricing`; starters may set hero words (`starterHero`).
 
-- **Social files out of the main Library** (18 Dec, PR open, waiting for Omar's OK): files Social saves (label `social`, or category `social-media` and below; music excepted) are left out of the Library view, every picker and Auto pictures (`socialfiles.js`, `libFilter({social,look})`, `rulePool`, `catbuild`) until "Show social files" is ticked or the social category is opened. Social → Saved unchanged.
+- **Social files out of the main Library** (18 Dec, PR #192, merged): files Social saves (label `social`, or category `social-media` and below; music excepted) are left out of the Library view, every picker and Auto pictures (`socialfiles.js`, `libFilter({social,look})`, `rulePool`, `catbuild`) until "Show social files" is ticked or the social category is opened. Social → Saved unchanged.
 
 ## Pending plans and open ideas
 
