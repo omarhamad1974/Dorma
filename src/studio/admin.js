@@ -113,6 +113,7 @@ import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
 import { askConfirm } from './confirmdlg';
 import { allLabels, addLabel, labelMany } from './labels';
+import { withoutSocial, countSocial } from './socialfiles';
 import { RHYTHMS } from './rhythm';
 import { openReplace } from './relinkdlg';
 import { scaleCard, scaleBadge } from './typescalepanel';
@@ -737,7 +738,7 @@ function mediaThumb(id){ const n=mediaNode(Store.draft,id,{w:240,hh:180,thumb:tr
 /* Image picker. The field shows the current image large and clear, with a + that opens the library on the same category
    as that image (filters and search still work). Thumbnail size is remembered per browser; filters are shared by every picker. */
 /* Every picker opens on "Not used yet" so each library picture tends to be used once; the admin can switch to Used or All. */
-const PICK={ cat:"", q:"", use:"unused", kind:"" };
+const PICK={ cat:"", q:"", use:"unused", kind:"", social:false };
 const PICK_USE=[["unused","Not used yet"],["used","Already used"],["all","All images"]];
 const usedText=places=>"Used in "+places.length+(places.length===1?" place":" places")+":\n"+places.slice(0,8).join("\n")+(places.length>8?"\n…":"");
 const PICK_SIZES=[["s","Small",56],["m","Medium",84],["l","Large",130]];
@@ -752,15 +753,15 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
   const D=Store.draft, outer=h("div",{class:"media-pick-wrap"}), g=h("div",{class:"media-pick"}), countEl=h("span",{class:"media-pick-count"}), chosen=[];
   let usage=mediaUsage(D);
   const byUse=list=>PICK.use==="all"?list:list.filter(m=>(PICK.use==="used")===usage.has(m.id)||(multi?false:m.id===current)); // the current picture always stays in view
-  const pool=()=>byUse(libFilter(D.media,{kinds}));
+  const pool=()=>byUse(libFilter(D.media,{kinds,social:PICK.social,look:PICK.cat}));
   const use=h("div",{class:"media-pick-use",role:"group","aria-label":"Show"});
-  const drawUse=()=>{ use.textContent=""; const all=libFilter(D.media,{kinds}), nUsed=all.filter(m=>usage.has(m.id)).length;
+  const drawUse=()=>{ use.textContent=""; const all=libFilter(D.media,{kinds,social:PICK.social,look:PICK.cat}), nUsed=all.filter(m=>usage.has(m.id)).length;
     const n={unused:all.length-nUsed,used:nUsed,all:all.length};
     PICK_USE.forEach(([v,l])=>use.append(h("button",{type:"button",class:PICK.use===v?"on":"","aria-pressed":String(PICK.use===v),title:{unused:"Pictures not on any page, section, carousel, flow, modal or post yet",used:"Pictures already placed somewhere on the site",all:"Everything in the library"}[v],onclick:()=>{ PICK.use=v; draw(); }},l+" ",h("b",{text:String(n[v])})))); };
   const applySize=v=>{ const z=PICK_SIZES.find(x=>x[0]===v)||PICK_SIZES[0]; g.style.setProperty("--pick",z[2]+"px"); g.dataset.size=z[0]; };
   const cats=h("select",{"aria-label":"Category"});
-  const fillCats=()=>{ cats.textContent=""; const all=pool(); cats.append(h("option",{value:"",text:"All categories ("+all.length+")"}));
-    shownCategories(D,PICK.cat).forEach(c=>{ const n=all.filter(m=>inCategory(D,m.category,c.id)).length; if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:levelMark(D,c)+plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
+  const fillCats=()=>{ cats.textContent=""; const every=byUse(libFilter(D.media,{kinds,social:true})); cats.append(h("option",{value:"",text:"All categories ("+withoutSocial(D,every,{show:PICK.social}).length+")"}));
+    shownCategories(D,PICK.cat).forEach(c=>{ const n=withoutSocial(D,every,{show:PICK.social,cat:c.id}).filter(m=>inCategory(D,m.category,c.id)).length; /* the social category still lists, so it can be opened on purpose */ if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:levelMark(D,c)+plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
     if (cats.value!==PICK.cat) PICK.cat=cats.value; };
   cats.addEventListener("change",()=>{ PICK.cat=cats.value; draw(); });
   const q=h("input",{type:"search",placeholder:"Search name or tag","aria-label":"Search images",value:PICK.q}); q.addEventListener("input",()=>{ PICK.q=q.value; draw(); });
@@ -779,9 +780,12 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
     if (upKinds.length) outer.append(h("div",{class:"media-pick-up"},deviceUploadButton({ kinds:upKinds, multi, getCategory:()=>upCat, cls:"btn sm primary",
       onDone:added=>{ toast(uploadDoneText(added.length,{multi,itemName})); if (multi) onAdd(added.map(m=>m.id)); else onPick(added[0]); } }),
       h("span",{class:"mono",text:"into"}),sel)); }
-  outer.append(use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,countEl));
+  /* Social's own files are left out until asked for (or the social category is opened) */
+  const nSocial=countSocial(D,libFilter(D.media,{kinds,social:true}));
+  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and carousels made in Social. They're kept out of the pickers so they don't end up on the site by mistake."},h("input",{type:"checkbox",checked:PICK.social,onchange:e=>{ PICK.social=e.target.checked; draw(); }}),"Show social files ("+nSocial+")"):null;
+  outer.append(use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,socialT,countEl));
   const draw=()=>{ g.textContent=""; usage=mediaUsage(D); drawUse(); fillCats(); PICK.kind=typeGroup(PICK.kind); drawTypes();
-    const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
+    const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q,social:true}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
     countEl.textContent=list.length===all.length?all.length+" items":list.length+" of "+all.length;
     list.forEach(m=>{ const n=chosen.indexOf(m.id), on=multi?n>=0:current===m.id, places=usage.get(m.id)||[];
       const b=h("button",{type:"button",class:(on?"on":"")+(m.kind==="scene"?" is-ph":"")+(places.length?" is-used":" is-free"),title:plain(m.label)+(m.kind==="scene"?" (placeholder)":"")+"\n"+(places.length?usedText(places):"Not used anywhere yet"),"aria-label":plain(m.label)+(places.length?", used in "+places.length+(places.length===1?" place":" places"):", not used yet"),"aria-pressed":String(on)},isDoc(m)?docThumb(m):mediaThumb(m.id),h("span",{text:plain(m.label)}),kindBadge(m),
@@ -798,7 +802,7 @@ function mediaPicker(obj,key,opts,onChange){
   let open=false;
   const close=()=>{ open=false; drawer.hidden=true; drawer.textContent=""; drawCur(); };
   const toggle=()=>{ if (open){ close(); return; } open=true;
-    const c=slotCategory(D,obj[key]); if (c) PICK.cat=c; else if (opts.cat) PICK.cat=opts.cat; PICK.q=""; PICK.use="unused"; PICK.kind="";
+    const c=slotCategory(D,obj[key]); if (c) PICK.cat=c; else if (opts.cat) PICK.cat=opts.cat; PICK.q=""; PICK.use="unused"; PICK.kind=""; PICK.social=false;
     drawer.textContent=""; drawer.append(libBrowser({ ...(opts.kinds?{kinds:opts.kinds,noun:opts.noun||"items"}:{}), current:obj[key], onPick:m=>{ obj[key]=m.id; if (!Array.isArray(obj)) delete obj[key+"Auto"]; onChange(); close(); }, onClose:close })); drawer.hidden=false; drawCur(); };
   /* Upload from this device straight into this slot (the Library keeps it, in the slot's category) */
   const upBtn=()=>deviceUploadButton({ kinds:(opts.kinds||["image","video","lottie"]).filter(k=>k!=="scene"), getCategory:()=>slotCategory(D,obj[key])||opts.cat||"",
@@ -852,7 +856,7 @@ function listEditor(obj,key,opts,onChange){
   const mf=(opts.fields||[]).find(f=>f[1]==="media"), mk=mf&&mf[0];
   const thumb=mk?it=>{ const st=mediaState(it[mk]); return it[mk]&&st!=="missing"?h("span",{class:"sub-thumb"+(st?" st-"+st:""),title:st?STATE_TEXT[st]:""},mediaThumb(it[mk])):h("span",{class:"sub-thumb st-"+(st||"empty"),title:STATE_TEXT[st||"empty"],html:IC.plus}); }:null;
   const addFromLib=()=>{ const tray=h("div",{class:"lib-tray"});
-    const c=slotCategory(Store.draft,(arr.find(it=>it&&slotCategory(Store.draft,it[mk]))||{})[mk]); if (c) PICK.cat=c; PICK.q=""; PICK.use="unused"; PICK.kind="";
+    const c=slotCategory(Store.draft,(arr.find(it=>it&&slotCategory(Store.draft,it[mk]))||{})[mk]); if (c) PICK.cat=c; PICK.q=""; PICK.use="unused"; PICK.kind=""; PICK.social=false;
     tray.append(h("p",{class:"hint",style:"margin:0",text:"Pick the pictures in the order you want them. Each one becomes a new "+(opts.itemName||"item")+" at the end of the list."}),
       libBrowser({ multi:true, itemName:opts.itemName||"item", addLabel:"Add as "+(opts.itemName||"item")+"s", onClose:()=>tray.remove(), onAdd:ids=>{
         ids.forEach(id=>{ const it=opts.blank?opts.blank():{}; it[mk]=id; arr.push(it); }); draw(); onChange(); touch();
@@ -2224,7 +2228,7 @@ IC.blocks='<svg viewBox="0 0 24 24"><path d="M12 3 3 7.5 12 12l9-4.5z"/><path d=
 IC.edit='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 IC.link='<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 IC.check='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>';
-const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, use:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
+const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, social:false, use:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
 const LIB_PAGE=48; // library cards per page
 const NEWCAT={ id:"" }; // category for new uploads, articles and scenes, chosen in the Library
 let libIndex=null;
@@ -2252,9 +2256,11 @@ async function syncLibrary(quiet){
   else if (!quiet) toast("The library is up to date with GitHub.");
   return files;
 }
-function libFilter(list,{kinds,cat,q,hidden}){
+/** Library items that match. Social's own files (videos, post pictures, carousels) stay out unless social is on
+    or the category being looked at (look, else cat) is the social category. */
+function libFilter(list,{kinds,cat,q,hidden,social=false,look}){
   const qq=(q||"").trim().toLowerCase();
-  return list.filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(Store.draft,m.category,cat))&&(hidden||!m.hidden)
+  return withoutSocial(Store.draft,list,{show:social,cat:look===undefined?cat:look}).filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(Store.draft,m.category,cat))&&(hidden||!m.hidden)
     &&(!qq||[m.label,m.alt,m.summary,m.path,...(m.tags||[])].join(" ").toLowerCase().includes(qq)));
 }
 function categorySelect(value,onChange,{allLabel="All categories",style="",required=false,placeholder="Choose a category…",services=false}={}){
@@ -2450,14 +2456,16 @@ function panelMedia(body){
     sizeBtn.disabled=true; let n=0; for (const m of todo){ sizeBtn.textContent="Reading sizes "+(++n)+"/"+todo.length;
       try { const r=await fetch(mediaUrl(m),{method:"HEAD",cache:"no-store"}); const b=+r.headers.get("content-length"); if (r.ok&&b>0) m.bytes=b; } catch { /* the other site doesn't allow it */ } }
     sizeBtn.disabled=false; sizeBtn.textContent="Read missing sizes"; const got=todo.filter(m=>m.bytes).length; touch(); drawGrid(); toast(got===todo.length?"Read "+got+" sizes.":"Read "+got+" of "+todo.length+" sizes. Some linked sites don't say."); });
-  const filters=h("div",{class:"lib-filters"},h("span",{class:"cat-slot"}),useSel,sortSel,search,hiddenT);
+  const nSocial=countSocial(D,D.media);
+  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and carousels made in Social. They're kept out of this view and the pickers so they don't end up on the site by mistake. Opening the social media category shows them too, and Social → Saved always lists them."},h("input",{type:"checkbox",checked:LIB.social,onchange:e=>{ LIB.social=e.target.checked; drawKinds(); drawGrid(); }}),"Show social files ("+nSocial+")"):null;
+  const filters=h("div",{class:"lib-filters"},h("span",{class:"cat-slot"}),useSel,sortSel,search,hiddenT,socialT);
   const tools=h("div",{class:"lib-filters lib-tools"},selBtn,dupBtn,sizeBtn);
   /* Category strip: tap to show one category; drop pictures on it to move them there */
   const strip=h("div",{class:"cat-strip",role:"group","aria-label":"Categories. Drop pictures here to move them"});
   const bulk=h("div",{class:"lib-bulk",role:"region","aria-label":"Selected items"});
   const grid=h("div",{class:"lib-grid"}), det=h("div"), countEl=h("p",{class:"mono"}), libPager=h("div",{class:"lib-pager"});
   const drawKinds=()=>{ kinds.textContent=""; LIB.kind=typeGroup(LIB.kind);
-    const pool=libFilter(D.media,{cat:LIB.cat,hidden:LIB.hidden}); // counts follow the category, so a chip never promises what isn't there
+    const pool=libFilter(D.media,{cat:LIB.cat,hidden:LIB.hidden,social:LIB.social}); // counts follow the category, so a chip never promises what isn't there
     typeChips(pool,LIB.kind).forEach(c=>kinds.append(h("button",{type:"button",class:"chip type-chip t-"+(c.v||"all")+(c.on?" on":""),"aria-pressed":String(c.on),onclick:()=>{ LIB.kind=c.v; drawKinds(); drawGrid(); }},
       h("span",{class:"tc-ic","aria-hidden":"true",html:c.v?KIND_ICON[c.v]:""}),c.label+" ",h("b",{text:String(c.n)})))); };
   const drawFilters=()=>{ drawKinds();
@@ -2473,7 +2481,7 @@ function panelMedia(body){
         b.addEventListener("drop",e=>{ e.preventDefault(); b.classList.remove("drop"); const ids=dragIds(e), n=moveTo(ids,id);
           toast(n?"Moved "+(n===1?"1 item":n+" items")+" to "+categoryLabel(D,id)+".":"Already in "+categoryLabel(D,id)+"."); LIB.sel.clear(); drawGrid(); drawDetail(); }); }
       return b; };
-    strip.append(chip("","All",D.media.length));
+    strip.append(chip("","All",libFilter(D.media,{hidden:true,social:LIB.social}).length));
     /* the tree, opened along the chosen category: main categories always, then the branches above and under the
        chosen one; each chip counts everything under it */
     const path=new Set(catChain(D,LIB.cat).map(c=>c.id));
@@ -2489,7 +2497,7 @@ function panelMedia(body){
       categoryEditor(()=>{ drawStrip(); drawFilters(); drawGrid(); drawDetail(); },{only:"other"}));
     c.classList.add("fold","cat-ed-card"); catEd.append(c); }; // opened on purpose, so never folded
   let usage=mediaUsage(D), dupes=new Map();
-  const shownList=()=>{ let list=libFilter(D.media,{cat:LIB.cat,q:LIB.q,hidden:LIB.hidden}).filter(m=>inTypeGroup(m,LIB.kind)).filter(m=>!LIB.use||(LIB.use==="used")===usage.has(m.id));
+  const shownList=()=>{ let list=libFilter(D.media,{cat:LIB.cat,q:LIB.q,hidden:LIB.hidden,social:LIB.social}).filter(m=>inTypeGroup(m,LIB.kind)).filter(m=>!LIB.use||(LIB.use==="used")===usage.has(m.id));
     if (LIB.dupes) list=list.filter(m=>dupes.has(m.id));
     return sortMedia(list,LIB.sort,{index:libIndex,dupes,catLabel:c=>categoryLabel(D,c)}); };
   const drawBulk=()=>{ bulk.textContent=""; bulk.hidden=!LIB.selecting; if (!LIB.selecting) return;
@@ -2516,7 +2524,7 @@ function panelMedia(body){
     countEl.textContent=list.length+" of "+D.media.length+" items · "+free+" pictures not used on the site yet";
     if (!list.length) grid.append(h("p",{class:"adm-intro",text:LIB.dupes?"No duplicates found here.":"Nothing matches. Add files on GitHub (below), or change the filters."}));
     /* Pages of 48: a new filter starts at page 1; picking an item keeps its page */
-    const sig=[LIB.cat,LIB.kind,LIB.q,LIB.hidden,LIB.use,LIB.sort,LIB.dupes].join("|"); if (sig!==LIB.sig){ LIB.sig=sig; LIB.page=0; }
+    const sig=[LIB.cat,LIB.kind,LIB.q,LIB.hidden,LIB.social,LIB.use,LIB.sort,LIB.dupes].join("|"); if (sig!==LIB.sig){ LIB.sig=sig; LIB.page=0; }
     const I=pageInfo(list.length,LIB_PAGE,LIB.page); LIB.page=I.page; libPager.textContent="";
     const lp=pager({total:list.length,size:LIB_PAGE,page:LIB.page,all:LIB.all,noun:"items",onPage:n=>{ LIB.page=n; drawGrid(); countEl.scrollIntoView({behavior:"smooth",block:"start"}); },onAll:v=>{ LIB.all=v; drawGrid(); }});
     if (lp){ libPager.append(lp); countEl.append(" · page "+(I.page+1)+" of "+I.pages); }

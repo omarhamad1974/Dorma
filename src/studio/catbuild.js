@@ -12,6 +12,7 @@
 import { catFamily, childCategories } from './libcats';
 import { pickLine } from './sentencebank';
 import { makePicker } from './smartfill';
+import { socialCats, isSocialFile, opensSocial } from './socialfiles';
 import { SECTION_TYPES } from './data';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -73,7 +74,8 @@ export function buildEntries(cfg, catId, n, { seed = '', kinds = 'image' } = {})
   const rule = (cid) => ({ cats: [cid], kinds, order: 'newest', unusedFirst: true, seed: seed + cid });
   // one pool per category under it (each with its whole family), plus the category's own pictures
   const pools = kids.map((k) => ({ cat: k.id, ids: [] }));
-  const ownIds = (cfg.media || []).filter((m) => m && !m.hidden && m.category === catId).map((m) => m.id);
+  const sfam = socialCats(cfg), social = opensSocial(cfg, catId, sfam);
+  const ownIds = (cfg.media || []).filter((m) => m && !m.hidden && m.category === catId && (social || !isSocialFile(m, sfam))).map((m) => m.id);
   const famOf = new Map(kids.map((k) => [k.id, catFamily(cfg, k.id)]));
   const ordered = pick.take(rule(catId), Math.min(500, (cfg.media || []).length)); // every picture once, unused first
   const seen = new Set(), all = ordered.filter((id) => !seen.has(id) && seen.add(id));
