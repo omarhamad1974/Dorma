@@ -46,6 +46,8 @@ export const DORMA_SERVICES = () => [
 /* Every template starts from the section's own defaults (SECTION_BLANK) and adds sample words, in English and Arabic, to replace.
    No invented clients, numbers or results: samples say what goes where. Icons are ids from Design → Icons (missing ones just don't show). */
 const W = T2("Write the answer here.", "اكتب الإجابة هنا.");
+/** The placeholder for a fact only Dorma can give (case studies, pricing). */
+const TBS = T2("[To be supplied by Dorma]", "[تُضاف من قِبل دورما]");
 const LINE = T2("One or two lines about it.", "سطر أو سطران عنه.");
 const QUOTE_BTN = (en = "Request a quote", ar = "اطلب عرض سعر") => ({ label: T2(en, ar), action: A("modal", "md-quote") });
 export const TEMPLATES = [
@@ -269,6 +271,40 @@ export const TEMPLATES = [
     make: () => ({ eyebrow: T2("Offers", "العروض"), title: T2("Current offers", "العروض الحالية"), cols: 3, style: "boxed", filters: true,
       items: [["Print offer", "عرض طباعة", "Print", "طباعة"], ["Giveaways offer", "عرض الهدايا", "Giveaways", "هدايا"], ["Design offer", "عرض تصميم", "Design", "تصميم"]]
         .map(([en, ar, ten, tar]) => card(T2(en, ar), T2("What is included and until when.", "ما يشمله العرض وحتى متى."), { tag: T2(ten, tar), button: QUOTE_BTN("Ask about it", "اسأل عنه") })) }) },
+  /* ---- case study and pricing parts (page starters "casestudy" and "pricing"). Every fact is a placeholder for Dorma to fill:
+     no client, result, number or price is made up. ---- */
+  { id: "case-overview", group: "text", type: "imageText", label: "Case study: the project at a glance", hint: "A picture of the finished work beside the project name and its facts: client, sector, services, year. Fill in only what you may share.",
+    make: () => ({ eyebrow: T2("Case study", "دراسة حالة"), title: T2("The project at a glance", "المشروع في لمحة"),
+      text: T2("Two or three lines: who the client is and what they asked for. [To be supplied by Dorma]", "سطران أو ثلاثة: من هو العميل وماذا طلب. [تُضاف من قِبل دورما]"),
+      bullets: [["Client", "العميل"], ["Sector", "القطاع"], ["Services", "الخدمات"], ["Year", "السنة"]].map(([en, ar]) => T2(en + ": " + TBS.en, ar + ": " + TBS.ar)),
+      side: "left", split: "50", ratio: "4/3" }) },
+  { id: "case-story", group: "cards", type: "features", label: "Case study: challenge, approach, outcome", hint: "The story in three short parts. Write only what really happened, and leave out anything the client hasn't approved.",
+    make: () => ({ eyebrow: T2("The story", "القصة"), title: T2("From brief to finished work", "من الموجز إلى العمل المنجز"), cols: 3,
+      items: [["The challenge", "التحدي", "i-idea"], ["Our approach", "طريقتنا", "i-pen"], ["The outcome", "النتيجة", "i-check"]].map(([en, ar, icon]) => ({ title: T2(en, ar), text: TBS, icon })) }) },
+  { id: "case-gallery", group: "photos", type: "gallery", label: "Case study: the finished work (photos)", hint: "A mosaic of the project's own photos, the first one big. Pick them from the Library; click to enlarge.",
+    make: () => ({ eyebrow: T2("The work", "العمل"), title: T2("The finished work", "العمل المنجز"), source: "pick", filterBy: "none", layout: "mosaic", cols: 4, ratio: "1/1", captions: "hover", lightbox: true }) },
+  { id: "case-results", group: "text", type: "article", label: "Case study: what was delivered", hint: "Headings ready for what the client received and what changed. Use real, approved facts only; hide it if there is nothing to say yet.",
+    make: () => ({ eyebrow: T2("Delivered", "ما تم تسليمه"), title: T2("What the client received", "ما استلمه العميل"),
+      body: T2("## What we delivered\n\n- " + TBS.en + "\n- " + TBS.en + "\n\n## What changed for the client\n\n" + TBS.en + " Only real, approved results: no estimates.",
+        "## ما سلّمناه\n\n- " + TBS.ar + "\n- " + TBS.ar + "\n\n## ما الذي تغيّر لدى العميل\n\n" + TBS.ar + " نتائج حقيقية ومعتمدة فقط، دون تقديرات.") }) },
+  { id: "case-quote", group: "people", type: "quotes", label: "Case study: the client's words", hint: "One quote from the client, in their own words and with their permission. Hide it if you don't have one.",
+    make: () => ({ eyebrow: T2("In the client's words", "بكلمات العميل"), items: [{ quote: T2("The client's own words, with their permission. [To be supplied by Dorma]", "كلمات العميل كما قالها وبإذنه. [تُضاف من قِبل دورما]"), name: T2("Name [To be supplied by Dorma]", "الاسم [تُضاف من قِبل دورما]"), role: T2("Company", "الشركة") }] }) },
+  { id: "cta-similar", group: "action", type: "cta", label: "Planning something similar? (quote button)", hint: "Ends a case study: a short line and a Request a quote button.",
+    make: () => ({ title: T2("Planning something similar?", "تخطّط لمشروع مشابه؟"), text: T2("Tell us about it and we'll reply with a quote.", "أخبرنا عنه وسنرسل لك عرض سعر."), button: QUOTE_BTN(), size: "l", style: "solid", align: "center", in: "rise" }) },
+  { id: "pricing-included", group: "offers", type: "features", label: "Pricing: what every package includes", hint: "Short items with an icon: what comes with every package. Write only what Dorma really includes; delete the rest.",
+    make: () => ({ eyebrow: T2("Packages", "الباقات"), title: T2("Included in every package", "مشمول في كل باقة"), cols: 4,
+      items: ["i-check", "i-check", "i-check", "i-check"].map((icon, i) => ({ title: T2("Item " + (i + 1) + " " + TBS.en, "البند " + (i + 1) + " " + TBS.ar), text: "", icon })) }) },
+  { id: "pricing-how", group: "offers", type: "steps", label: "Pricing: how we price a job", hint: "Four steps from your request to a written quote. Adjust them to how Dorma really works.",
+    make: () => ({ eyebrow: T2("Pricing", "الأسعار"), title: T2("How we price a job", "كيف نسعّر العمل"), style: "cards", cols: 4,
+      items: [q(T2("Tell us what you need", "أخبرنا بما تحتاجه"), T2("Quantity, size, material and deadline.", "الكمية والمقاس والخامة والموعد.")),
+        q(T2("We work it out", "نحسب التكلفة"), T2("Each job is priced on its own details.", "يُسعَّر كل عمل حسب تفاصيله.")),
+        q(T2("You get a written quote", "تستلم عرض سعر مكتوباً"), T2("How long a quote stays valid: " + TBS.en, "مدة صلاحية العرض: " + TBS.ar)),
+        q(T2("You approve, we start", "توافق فنبدأ"), T2("Work starts once you approve the quote.", "يبدأ العمل بعد موافقتك على العرض."))] }) },
+  { id: "faq-pricing", group: "questions", type: "faq", label: "Pricing questions", hint: "The usual questions about prices, quotes and payment. The answers are left for Dorma to write.",
+    make: () => ({ eyebrow: T2("Pricing", "الأسعار"), title: T2("Questions about prices", "أسئلة عن الأسعار"), items: [
+      q(T2("What affects the price?", "ما الذي يؤثر على السعر؟"), TBS), q(T2("Can I get a quote for something not listed?", "هل يمكنني طلب عرض سعر لشيء غير مذكور؟"), TBS),
+      q(T2("Do prices include tax?", "هل الأسعار شاملة الضريبة؟"), TBS), q(T2("Do you ask for a deposit?", "هل تطلبون دفعة مقدّمة؟"), TBS),
+      q(T2("How long is a quote valid?", "ما مدة صلاحية عرض السعر؟"), TBS)] }) },
   /* ---- shop (products come from Pages and content → Products; sample products show only in the draft preview) ---- */
   { id: "shop-grid", group: "shop", type: "shop", label: "Shop: grid with filters on top", hint: "Product cards in a grid, with type and price filters and a search box above. Visitors add products to their wish list.",
     make: () => ({ eyebrow: T2("Shop", "المتجر"), title: T2("Our products", "منتجاتنا"), layout: "grid", filters: "top", cols: 3 }) },
@@ -419,8 +455,16 @@ export const PAGE_STARTERS = [
   { id: "contactpage", label: "Contact page (hero, picture and text, questions, contact form)", parts: ["image-right", "faq", "contact"] },
   { id: "newspage", label: "News page (hero, news page layout, call to action)", parts: ["news-page", "cta"] },
   { id: "shoppage", label: "Shop page (hero, products with filters, questions, call to action)", parts: ["shop-grid", "faq", "cta"] },
-  { id: "teampage", label: "Team page (hero, team, numbers, testimonials)", parts: ["team", "stats", "quotes"] }
+  { id: "teampage", label: "Team page (hero, team, numbers, testimonials)", parts: ["team", "stats", "quotes"] },
+  { id: "casestudy", label: "Case study page (hero, project at a glance, the story, steps, photos, what was delivered, client's words, call to action)",
+    parts: ["case-overview", "case-story", "steps-agency", "case-gallery", "case-results", "case-quote", "cta-similar"],
+    hero: () => ({ eyebrow: T2("Case study", "دراسة حالة"), title: T2("Project name", "اسم المشروع"), lede: T2("One line about the project. [To be supplied by Dorma]", "سطر واحد عن المشروع. [تُضاف من قِبل دورما]") }) },
+  { id: "pricing", label: "Pricing or packages page (hero, packages, what's included, how we price, questions, ways to reach us)",
+    parts: ["packages-3", "pricing-included", "pricing-how", "faq-pricing", "cta-three"],
+    hero: () => ({ eyebrow: T2("Pricing", "الأسعار"), title: T2("Packages and prices", "الباقات والأسعار"), lede: T2("Choose a package or ask for a quote made for your job.", "اختر باقة أو اطلب عرض سعر مخصّصاً لعملك.") }) }
 ];
+/** The words a page starter puts in its hero (eyebrow, title, line), or {} to keep the plain hero. */
+export function starterHero(id) { const st = PAGE_STARTERS.find((x) => x.id === id); return st && st.hero ? st.hero() : {}; }
 /** The sections of a page starter, after its hero. "@quote" is the quote request form. */
 export function starterSections(id) {
   const st = PAGE_STARTERS.find((x) => x.id === id); if (!st) return [];

@@ -88,7 +88,7 @@ import { isLottieName, looksLottie, SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KIN
 import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from './iconpanel';
 import { ensureIcon, packNotInSite, matchIcons } from './iconpack';
 import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
-import { addBlock, PAGE_STARTERS, starterSections, TEMPLATES, MODAL_TEMPLATES } from './blocks';
+import { addBlock, PAGE_STARTERS, starterSections, starterHero, TEMPLATES, MODAL_TEMPLATES } from './blocks';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
 import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
@@ -2898,7 +2898,7 @@ function makePage(D,kind="blank"){
   const sections=kind==="service"?[hero,{id:uid("s"),type:"features",anchor:"services",...SECTION_BLANK.features(),items:[{title:"First service",text:"",icon:""},{title:"Second service",text:"",icon:""},{title:"Third service",text:"",icon:""}]},quote()]
     :kind==="catalog"?[hero,{id:uid("s"),type:"catalog",...SECTION_BLANK.catalog()},quote()]
     :kind==="article"?[hero,{id:uid("s"),type:"article",...SECTION_BLANK.article()}]
-    :PAGE_STARTERS.some(x=>x.id===kind)?[hero,...starterSections(kind)]:[hero]; // page starters made of block templates (blocks.js)
+    :PAGE_STARTERS.some(x=>x.id===kind)?[Object.assign(hero,starterHero(kind)),...starterSections(kind)]:[hero]; // page starters made of block templates (blocks.js)
   const p={id,title:"New page",nav:kind==="blank",layout:"cinematic",sections}; D.pages.push(p); return p;
 }
 const TEMPLATES_NEW=()=>TEMPLATES.map(t=>h("option",{value:"block:"+t.id,text:t.label}));
