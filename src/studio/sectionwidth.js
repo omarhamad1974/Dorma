@@ -43,3 +43,19 @@ export function widthOptions(current, { inherit = null } = {}) {
   if (isNum(current) && !WIDTHS.some((x) => x[0] === clampWidth(current))) out.push([+current, widthLabel(current)]);
   return out;
 }
+
+/** One width list with an "Exact width in px…" choice (Design → Spacing and layout, a section's Look).
+    Which choice a saved width shows as: a ready one, "" (follow the site) or "exact" for any other number. */
+/** @param {any} w */
+export function widthChoice(w) {
+  if (w === 'full') return 'full';
+  if (!isNum(w)) return '';
+  return WIDTHS.some((x) => x[0] === clampWidth(w)) ? String(clampWidth(w)) : 'exact';
+}
+/** The width to save when a choice is picked. "exact" keeps an exact number already there, else starts at 1200 px. */
+/** @param {string} choice @param {any} current */
+export function pickWidth(choice, current) {
+  if (choice === 'exact') return widthChoice(current) === 'exact' ? clampWidth(current) : 1200;
+  if (choice === 'full') return 'full';
+  return isNum(choice) ? clampWidth(choice) : '';
+}

@@ -26,3 +26,25 @@ describe('section width on computers', () => {
     expect(widthOptions('full').length).toBe(WIDTHS.length);
   });
 });
+
+describe('one width list with an exact choice', () => {
+  it('shows ready widths as themselves and any other number as exact', async () => {
+    const { widthChoice } = await import('../src/studio/sectionwidth.js');
+    expect(widthChoice('full')).toBe('full');
+    expect(widthChoice(1320)).toBe('1320');
+    expect(widthChoice('900')).toBe('900');
+    expect(widthChoice(1000)).toBe('exact');
+    expect(widthChoice('')).toBe('');
+    expect(widthChoice(undefined)).toBe('');
+  });
+  it('saves the same values as before', async () => {
+    const { pickWidth } = await import('../src/studio/sectionwidth.js');
+    expect(pickWidth('', 1320)).toBe('');
+    expect(pickWidth('full', 900)).toBe('full');
+    expect(pickWidth('1100', '')).toBe(1100);
+    expect(pickWidth('exact', 1000)).toBe(1000);
+    expect(pickWidth('exact', 1320)).toBe(1200);
+    expect(pickWidth('exact', '')).toBe(1200);
+    expect(pickWidth('exact', 99999)).toBe(2400);
+  });
+});

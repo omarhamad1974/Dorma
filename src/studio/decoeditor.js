@@ -108,29 +108,10 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
         [["headStyle","select","Heading style",{options:globalOpt(OPT.headStyles,G.headStyle)}],["headIn","select","Heading entrance",{options:[["","Global ("+(nameOf(OPT.headIn,G.headIn)||"site default")+")"],...OPT.headIn.filter(o=>o[0]!=="").concat([["keep","Site default (the block rises)"]])],adv:true}],
          ["cardHover","select","Card hover (cards, rows, items, chapters)",{options:globalOpt(OPT.cardHover,G.cardHover),adv:true}],
          ...CARD_LOOK_FIELDS(G)],()=>upd()),
-      h("p",{class:"hint",text:"Global means Design → Text, Icons and Motion."})
+      h("p",{class:"hint",text:"Global means Design → Text, Icons, Buttons and flows (button look), Spacing and layout (card look) and Motion (card hover)."})
     );
   };
   draw();
   return box;
 }
-/** Design → Global style → Headings, icons and cards. */
-function decoGlobal(M){
-  M.deco={...DECO_DEFAULTS,...(M.deco||{})};
-  return fieldsFor(M.deco,[["headStyle","select","Heading style",{options:OPT.headStyles}],["headIn","select","Heading entrance",{options:OPT.headIn,adv:true}],["cardHover","select","Card hover",{options:OPT.cardHover}],
-    ["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}],["cardLook","select","Card look (surface of cards)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}],["btnLook","select","Button look",{options:OPT.btnLook}],
-    ["iconAnim","select","Icon animation",{options:OPT.iconAnim}],
-    ["groupTitleSize","number","Services: group title size, the company or group name over its services (1 = usual; empty = follows the heading size)",{optional:true,min:.5,step:.05,placeholder:"1"}],
-    ["itemTitleSize","number","Service lists: item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],
-    ["itemTextSize","number","Service lists: item description size (1 = usual; empty = usual)",{optional:true,min:.4,step:.05,placeholder:"1"}],
-    ["itemTitleColor","color","Service lists: item title colour",{optional:true,placeholder:"Site default",globalLabel:"Site default"}],
-    ["itemIconColor","color","Service lists: item icon colour",{optional:true,placeholder:"Site default",globalLabel:"Site default"}],
-    ["itemIconPos","select","Service lists: item icon place",{options:[["","As set on each item (before the title)"],...ITEM_POS],preview:false}],
-    ["itemIconSize","range","Icon size on cards, rows and linked items (1 = as tall as the item's title)",{min:.3,max:8,step:.05}],
-    ["itemIconPhone","number","Item icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same",adv:true}],
-    ["itemImagePos","select","Linked item pictures: place",{options:OPT.itemImagePos}],
-    ["itemImageSize","number","Linked item pictures: size in px (width; behind the item: its height)",{min:40,step:10}],
-    ["itemImagePhone","number","Linked item pictures: size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],
-    ["itemImageShade","range","Linked item pictures: dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]]);
-}
-export { pageCardLook, decoEditor, decoGlobal, decoSummary, itemTextFields, ITEM_POS };
+export { pageCardLook, decoEditor, decoSummary, itemTextFields, ITEM_POS };
