@@ -52,7 +52,7 @@ import { STYLE_PAGE } from './styleguide';
 import { mountLivePreview, sectionInView } from './livepreview';
 import { applyStudioLook, stepItem } from './studiolook';
 import './studiolook.css';
-import { applyStudioText, comfortTools, mountComfort, closePop, revealEl, pager, pageInfo, advOn, advSummary } from './comfort';
+import { applyStudioText, comfortTools, mountComfort, closePop, openPop, revealEl, pager, pageInfo, advOn, advSummary } from './comfort';
 import { aiButton, aiEnabled, panelAI, panelArchive, toText, fromText } from './ai';
 import { panelGlossary } from './glossarypanel';
 import { panelSvcRefs } from './svcrefsui';
@@ -310,17 +310,44 @@ function updateTop(){
   top.append(...[h("h1",{},h("span",{class:"crumb",text:groupOf(Admin.panel)[1]}),(PANELS.find(p=>p[0]===Admin.panel)||[])[1]||"Studio"),
     Store.siteId?h("span",{class:"sk-tag",title:"You are editing another site, not Dorma. Switch sites at the top of the side bar.",text:"Site: "+((Store.siteInfo&&Store.siteInfo.name)||Store.siteId)}):null,
     h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"||st==="conflict"?"err":Store.mode==="local"?"local":""),role:st==="conflict"?"button":"status",tabindex:st==="conflict"?"0":null,style:st==="conflict"?"cursor:pointer":null,title:st==="conflict"?"Choose what to do with the draft from another device":null,onclick:st==="conflict"?()=>Store.onConflict&&Store.onConflict():null},h("i"),label),
-    diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"See what changed since the last Publish",text:"Draft differs from live · What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
+    diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"The draft differs from the live site. See what changed since the last Publish",html:"<span class=\"nl\">Not live yet · </span>What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
     canMake()?newMenu():null,
-    canMake()&&hasServices(Store.draft)?h("button",{class:"btn mk-top",type:"button",html:IC.plus+"<span>Create from services</span>",title:"Pick any company, service group or service from your services tree, then make a page, a pop-up, a carousel, tabs or a section from it",onclick:()=>createFromServices()}):null,
-    h("button",{class:"btn view-site",type:"button",title:"Back to the live site, on the page you came from",html:IC.site+"View site",onclick:viewSite}),
-    h("button",{class:"btn fresh-btn",type:"button",title:"Reload the studio, or open the live site, straight from the server (nothing old kept by this browser)",html:IC.fresh+"<span>Reload fresh</span>",onclick:()=>freshMenu()}),
-    h("button",{class:"btn"+(Admin.panel==="outline"?" on":""),type:"button",html:IC.outline+"Site map",title:"See the whole site as pages and sections",onclick:()=>openPanel("outline")}),
-    h("button",{class:"btn lp-toggle"+(LP&&LP.isOpen()?" on":""),type:"button","aria-pressed":LP&&LP.isOpen()?"true":"false",title:"A small window with the draft site that updates as you edit",html:IC.pv+"Live preview",onclick:()=>{ if (LP) LP.toggle(); }}),
-    h("button",{class:"btn",type:"button",html:IC.eye+"Preview draft",onclick:previewDraft}),
+    previewMenu(),
     diff&&cantPublish().length?h("button",{class:"btn primary",type:"button",html:IC.up+"Send for approval",title:"Your role can't publish "+cantPublish().map(areaName).join(", ")+". The owner is told and publishes it.",onclick:()=>askApproval()}):
-    h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:()=>doPublish()})].filter(Boolean)); // an empty slot (null) would show as the word "null"
+    h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:()=>doPublish()}),
+    moreMenu()].filter(Boolean)); // an empty slot (null) would show as the word "null"
   if (WF) WF.statusChanged();
+}
+/* The top bar keeps one row: Preview and More open small menus with the less used buttons (Site map is in the side bar,
+   Create from services in New…). */
+function topMenu(btn,rows){
+  btn.setAttribute("aria-haspopup","menu"); btn.setAttribute("aria-expanded","false");
+  btn.addEventListener("click",()=>{ const list=h("div",{class:"top-menu",role:"menu"},...rows().filter(Boolean).map(([icon,label,say,fn,on])=>
+    h("button",{type:"button",role:"menuitem",class:on?"on":null,onclick:()=>{ closePop(); fn(); }},h("span",{class:"tm-ic",html:icon}),h("span",{},h("b",{text:label}),say?h("small",{text:say}):null))));
+    openPop(btn,list,"pop-top"); });
+  return btn;
+}
+/* On computers the tab names stay on one line: the row scrolls sideways (mouse wheel too), fades at a hidden end,
+   and the open tab is scrolled into view. */
+function tabStrip(tabs){
+  const sync=()=>{ tabs.classList.toggle("more-l",tabs.scrollLeft>2); tabs.classList.toggle("more-r",tabs.scrollLeft+tabs.clientWidth<tabs.scrollWidth-2); };
+  tabs.addEventListener("scroll",sync,{passive:true});
+  tabs.addEventListener("wheel",e=>{ if (tabs.scrollWidth<=tabs.clientWidth+2||Math.abs(e.deltaX)>=Math.abs(e.deltaY)) return; e.preventDefault(); tabs.scrollLeft+=e.deltaY; },{passive:false});
+  requestAnimationFrame(()=>{ const on=tabs.querySelector("button.on");
+    if (on&&tabs.scrollWidth>tabs.clientWidth){ const l=on.offsetLeft-tabs.offsetLeft, r=l+on.offsetWidth; if (l<tabs.scrollLeft||r>tabs.scrollLeft+tabs.clientWidth) tabs.scrollLeft=Math.max(0,l-40); }
+    sync(); });
+}
+function previewMenu(){
+  const on=!!(LP&&LP.isOpen());
+  return topMenu(h("button",{class:"btn top-pv"+(on?" on":""),type:"button",title:"Live preview window, the whole draft, or the live site",html:IC.pv+"<span>Preview</span>"}),()=>[
+    [IC.pv,on?"Close the live preview":"Live preview","A small window with the draft that updates as you edit",()=>{ if (LP) LP.toggle(); updateTop(); },on],
+    [IC.eye,"Preview the whole draft","Opens the draft site in a new tab",previewDraft],
+    [IC.site,"View the live site","Back to the live site, on the page you came from",viewSite]]);
+}
+function moreMenu(){
+  return topMenu(h("button",{class:"btn top-more",type:"button",title:"More: reload fresh, site map","aria-label":"More",html:"<span aria-hidden=\"true\">⋯</span>"}),()=>[
+    [IC.fresh,"Reload fresh","Load the studio or the live site straight from the server",()=>freshMenu()],
+    [IC.outline,"Site map","The whole site as pages and sections",()=>openPanel("outline")]]);
 }
 /* The line under the top bar: the draft or the live site changed on another device, or a newer studio is out. */
 function drawNotice(){
@@ -427,6 +454,7 @@ function openPanel(k){
     /* tabs that do one job together show as one tab (tabcombos.js); chips inside it switch between the parts */
     tabRow(wsTabs,tabOk,lastPart).forEach(t=>{ const on=t.keys.includes(k), lbl=t.label||(PANELS.find(p=>p[0]===t.key)||[])[1];
       tabs.append(h("button",{type:"button",role:"tab","data-k":t.key,"aria-selected":on?"true":"false",class:on?"on":"",text:lbl,title:(t.combo?t.combo.say:tabSay(t.key))||null,onclick:()=>openPanel(t.key)})); });
+    tabStrip(tabs);
     /* the parts of a shared tab, as chips under the tab row (outside the body, which some panels redraw) */
     const combo=comboOf(k), parts=partsShown(combo,tabOk);
     if (combo&&parts.length>1){ lastPart[combo.id]=k;
@@ -2655,7 +2683,7 @@ function missingSlots(){ return mediaSlots(Store.draft,{all:true}).map(x=>({...x
 function goToSlot(go,box=null){ if (go.sel) Admin.sel[go.panel]=go.sel; Admin.openSec=go.section||""; openPanel(go.panel); if (box) revealBox(box).then(ok=>{ if (!ok&&go.section) toast("Opened its section. The box is inside it."); }); }
 function panelMissing(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"Every place on the site where a picture is still missing or is a placeholder: pages, sections, carousel slides, modals, flows, blog posts and the logo. Press + on a row to choose from the library (it opens on the right category), or Go there to edit it in place."}));
+  body.append(h("p",{class:"adm-intro",text:"Every place on the site where a picture is still missing or is a placeholder: pages, sections, carousel slides, modals, flows, blog posts and the logo. Press Choose a picture on a row to pick one from the library (it opens on the right category), or Go there to edit it in place."}));
   const chips=h("div",{class:"lib-kinds",role:"group","aria-label":"Show"}), sum=h("p",{class:"mono"}), list=h("div",{class:"miss-list"});
   const hid=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:MISS.hidden,onchange:e=>{ MISS.hidden=e.target.checked; draw(); }}),"Include hidden sections, drafts and old pages");
   let draw=()=>{ const all=missingSlots(), shown=all.filter(x=>MISS.hidden||!x.hidden);
@@ -2665,15 +2693,27 @@ function panelMissing(body){
     sum.textContent=rows.length?rows.length+" to complete"+(off&&!MISS.hidden?" · "+off+" more in hidden places":""):"";
     list.textContent="";
     if (!rows.length){ list.append(h("div",{class:"miss-done"},h("b",{text:"Nothing missing here."}),h("span",{text:off&&!MISS.hidden?" "+off+" more in hidden sections, drafts or old pages. Tick the box above to see them.":" Every picture on the site comes from the library."}))); return; }
-    const groups=new Map(); rows.forEach(x=>{ const g=x.where[0]; if (!groups.has(g)) groups.set(g,[]); groups.get(g).push(x); });
+    const byPlace=new Map(); rows.forEach(x=>{ const g=x.where[0]; if (!byPlace.has(g)) byPlace.set(g,[]); byPlace.get(g).push(x); });
+    /* places with a single missing picture share one card, so the list doesn't grow a card per place */
+    const groups=new Map(), single=[]; byPlace.forEach((items,g)=>{ if (items.length>1||byPlace.size===1) groups.set(g,items); else single.push(...items); });
+    if (single.length) groups.set("",single);
     groups.forEach((items,g)=>{ const go=items[0].go;
-      list.append(card(h("span",{class:"grow"},g+" · "+items.length),h("button",{class:"btn sm",type:"button",html:IC.eye+"Go there",onclick:()=>goToSlot({panel:go.panel,sel:go.sel})}),
+      list.append(card(h("span",{class:"grow"},(g||"Other places")+" · "+items.length),g?h("button",{class:"btn sm",type:"button",html:IC.eye+"Go there",onclick:()=>goToSlot({panel:go.panel,sel:go.sel})}):null,
         ...items.map(x=>{ const badge=h("span",{class:"miss-badge st-"+x.state,text:{empty:"No image",placeholder:"Placeholder",missing:"Removed",file:"File missing"}[x.state]});
-          const row=h("div",{class:"miss-row"+(x.hidden?" is-hidden":"")},
-            h("div",{class:"miss-where"},h("b",{text:x.where.slice(1).join(" › ")||g}),h("span",{},badge,x.hidden?h("span",{class:"mono",text:" · hidden from visitors"}):null),
-              h("button",{class:"btn sm",type:"button",text:"Go there",onclick:()=>goToSlot(x.go)})),
-            mediaPicker(x.obj,x.key,{allowNone:x.optional},()=>{ touch(); const st=mediaState(x.obj[x.key]); const ok=!st||(x.optional&&st==="empty");
-              badge.className="miss-badge "+(ok?"st-ok":"st-"+st); badge.textContent=ok?"Done":{empty:"No image",placeholder:"Placeholder",missing:"Removed",file:"File missing"}[st]; row.classList.toggle("is-done",ok); updateTop(); }));
+          /* one short row per place: thumbnail, where, state; the full picker opens only when asked (Change picture) */
+          const thumb=h("span",{class:"sub-thumb miss-thumb"},mediaThumb(x.obj[x.key]));
+          const slot=h("div",{class:"miss-pick",hidden:true});
+          const pickBtn=h("button",{class:"btn sm primary",type:"button",html:IC.plus+"Choose a picture","aria-expanded":"false"});
+          const row=h("div",{class:"miss-row miss-compact"+(x.hidden?" is-hidden":"")},
+            h("div",{class:"miss-line"},thumb,
+              h("div",{class:"miss-where"},h("b",{text:(g?x.where.slice(1):x.where).join(" › ")||g}),h("span",{},badge,x.hidden?h("span",{class:"mono",text:" · hidden from visitors"}):null)),
+              h("div",{class:"miss-acts"},pickBtn,h("button",{class:"btn sm",type:"button",text:"Go there",onclick:()=>goToSlot(x.go)}))),
+            slot);
+          pickBtn.addEventListener("click",()=>{ const open=slot.hidden;
+            if (open&&!slot.firstChild) slot.append(mediaPicker(x.obj,x.key,{allowNone:x.optional},()=>{ touch(); const st=mediaState(x.obj[x.key]); const ok=!st||(x.optional&&st==="empty");
+              badge.className="miss-badge "+(ok?"st-ok":"st-"+st); badge.textContent=ok?"Done":{empty:"No image",placeholder:"Placeholder",missing:"Removed",file:"File missing"}[st]; row.classList.toggle("is-done",ok);
+              thumb.textContent=""; thumb.append(mediaThumb(x.obj[x.key])); updateTop(); }));
+            slot.hidden=!open; pickBtn.setAttribute("aria-expanded",String(open)); pickBtn.innerHTML=(open?IC.x+"Close":IC.plus+"Choose a picture"); });
           return row; })));
     });
   };
@@ -2977,7 +3017,8 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?"Linked block":T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
         body:()=>s.type==="block"?placementBody(s,list,()=>{ drawSecs(); touch(); }):s.type==="heroCarousel"?h("div",{class:"fields"},h("p",{class:"adm-intro",style:"margin:0",text:"Carousel and slide settings have their own tab."}),
             h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.carousels+"Edit in Carousels",onclick:()=>{ Admin.sel.carousels=s.id; openPanel("carousels"); }})):
-          h("div",{class:"sec-body"},h("div",{class:"sec-fill"},fillButton("section",s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); })),secNameField(s,()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); }),saveAsBlockBar(s,list,drawSecs),s.type==="services"&&s.source!=="tree"?oldListBanner(s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); }):null,fieldsFor(s,T.fields),smartBox(s),decoEditor(s,{G:Store.draft.motion.deco}),sectionExtras(s)),
+          h("div",{class:"sec-body"},h("div",{class:"sec-fill"},fillButton("section",s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); })),s.type==="services"&&s.source!=="tree"?oldListBanner(s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); }):null,fieldsFor(s,secFields(T).main),
+            sectionExtras(s,{top:[secNameField(s,()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); }),saveAsBlockBar(s,list,drawSecs)],smart:smartBox(s,{open:true}),deco:decoEditor(s,{G:Store.draft.motion.deco}),timing:secFields(T).timing})),
         onRemove:()=>{ const j=idx(s); if (j>=0) list.splice(j,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
         onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});
@@ -3036,7 +3077,25 @@ function oldListBanner(s,redraw){
     h("button",{class:"btn sm primary",type:"button",text:"Switch to the tree",onclick:()=>{ s.source="tree"; if (s.category===undefined) s.category=""; if (!s.linkTo) s.linkTo="page"; touch(); redraw(); toast("It follows the services tree now. Pick where it starts from below, or leave it on the page's own category."); }}));
 }
 /** What every section can have: a label, a flow under it, its own look, a background effect, preview only. */
-function sectionExtras(s){
+/** A section's boxes, words first (Pages → a section): Number only while numbering is on (Site basics → Languages and
+   numbering), Timing sits in the Look fold. */
+function secFields(T){
+  const num=!!(Store.draft&&Store.draft.site&&Store.draft.site.showNumbers===true);
+  return { main:T.fields.filter(f=>!(f[0]==="num"&&!num)&&f[1]!=="timing"), timing:T.fields.filter(f=>f[1]==="timing") };
+}
+/* A fold keeps its rare settings out of sight: the closed "Advanced" rows inside it hide behind one line at the end
+   ("Show 3 advanced settings"), unless the Advanced switch in the tool row is on (it opens them all). */
+function advFoot(fold){
+  const btn=h("button",{type:"button",class:"linkish adv-foot"});
+  const count=()=>[...fold.querySelectorAll("details.adv")].filter(d=>!d.open&&!d.parentElement.closest("details.adv")).length;
+  const sync=()=>{ const n=count(); btn.hidden=!n||fold.classList.contains("adv-show");
+    btn.textContent="Show "+(n===1?"1 advanced setting group":n+" advanced setting groups"); };
+  btn.addEventListener("click",()=>{ fold.classList.add("adv-show"); sync(); });
+  fold.addEventListener("toggle",()=>{ if (fold.open) sync(); });
+  fold.append(btn); queueMicrotask(sync);
+  return fold;
+}
+function sectionExtras(s,{top=[],smart=null,deco=null,timing=[]}={}){
   const D=Store.draft, T=D.theme, G=T.sections||{}, GF=G.bgfx||{};
   s.flowUnder=s.flowUnder&&typeof s.flowUnder==="object"?s.flowUnder:{flowId:"",display:"",align:"start"};
   s.bgfx=s.bgfx&&typeof s.bgfx==="object"?s.bgfx:{type:"default"};
@@ -3075,11 +3134,13 @@ function sectionExtras(s){
     widthField(space,{inherit:"Site default ("+widthLabel(G.width,"Wide (1320 px, normal)")+")",hint:"Make this section narrower or wider on a big screen. Phones are not changed."})); }
   drawSpace();
   const fold=(cls,title,sum,...kids)=>h("details",{class:"sec-more "+cls},h("summary",{},h("b",{text:title}),h("span",{text:" · "+sum})),...kids);
-  const linkBox=fold("sec-link","Link and flow","label, flow under this section",
+  const linkBox=fold("sec-link",top.length||smart?"Name, link and category":"Link and flow",(top.length?"name in the studio, reuse on other pages, ":"")+"label, flow under this section"+(smart?", category and auto pictures":""),
+    ...top.filter(Boolean),
     h("p",{class:"hint",text:"Label: buttons anywhere can open this page or modal and travel to this section (Action → Go to: label). It is also its link: #page/label."}),
     fieldsFor(s,[["anchor","text","Label (e.g. quote, services)"],["previewOnly","toggle","Preview only: a fictional sample shown in the draft preview, never to visitors",{adv:true}]]),
     h("p",{class:"hint",text:"Flow under this section: any flow, as a row, tabs or reveal panels."}),
-    fieldsFor(s.flowUnder,[["flowId","flow","Flow under this section"],["display","select","Behaviour",{options:[["","As set on the flow"],...OPT.flowDisplays]}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}]]));
+    fieldsFor(s.flowUnder,[["flowId","flow","Flow under this section"],["display","select","Behaviour",{options:[["","As set on the flow"],...OPT.flowDisplays]}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}]]),
+    smart);
   const layoutBox=fold("sec-layout","Layout","spacing, width, desktop and tablet layout",
     h("p",{class:"hint",text:"Spacing and width for this section. Empty follows Design → Spacing and layout. Picking one gives this section its own look (Look below switches to Custom)."}),
     spaceBox,
@@ -3089,7 +3150,7 @@ function sectionExtras(s){
       ["bento","toggle","Bento grid: one big tile and smaller ones around it (1100px and up)"],
       ["tabletCols","select","Card columns on tablets (768 to 1099px)",{options:[["","Automatic"],["1","1 column"],["2","2 columns"],["3","3 columns"]]}],
       ["tabletPic","select","Picture and text on tablets (Chapters and About)",{options:[["","Stacked (as now)"],["beside","Side by side"]]}]]));
-  const lookFold=fold("sec-look","Look","colours, text sizes, background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", edges, photo look, animation"+(own?" (own)":""),
+  const lookFold=fold("sec-look","Look","colours, text sizes, background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", edges, photo look, animation"+(timing.length?", timing":"")+(own?" (own)":""),
     h("p",{class:"hint",text:"Colours, title and subtitle size and font for this section only."}),
     lookBox,
     bgGroup,
@@ -3097,6 +3158,8 @@ function sectionExtras(s){
     photoLookSectionFields(s),
     frameFields(s),
     featherFields(s),
+    timing.length?h("p",{class:"deco-h",text:"Timing"}):null,
+    timing.length?fieldsFor(s,timing):null,
     advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
       sectionAnimEditor(s.anim),imageFxEditor(s.imgfx,{feather:false})));
   function drawLook(){ lookBox.textContent=""; lookBox.append(globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",onChange:()=>{ drawBgColour(); drawSpace(); },body:()=>[fieldsFor(s.style,[
@@ -3108,7 +3171,7 @@ function sectionExtras(s){
       h("p",{class:"hint",style:"margin:0",text:"Spacing and width are under Layout above. The background colour is under Background below."}),
       h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]})); }
   drawLook();
-  return h("div",{class:"sec-more-set"},linkBox,layoutBox,lookFold);
+  return h("div",{class:"sec-more-set"},...[deco,linkBox,layoutBox,lookFold].filter(Boolean).map(advFoot));
 }
 export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
 export { openLibraryFolders, edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

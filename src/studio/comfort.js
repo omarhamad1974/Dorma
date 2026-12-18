@@ -153,7 +153,7 @@ export function pager({ total, size, page, all = false, noun = 'items', onPage, 
 /* ---------- the toolbar and popovers ---------- */
 let popEl = null, popAnchor = null;
 export function closePop() { if (popEl) { popEl.remove(); popEl = null; } if (popAnchor) { popAnchor.setAttribute('aria-expanded', 'false'); popAnchor = null; } }
-function openPop(anchor, content, cls = '') {
+export function openPop(anchor, content, cls = '') {
   const again = popAnchor === anchor; closePop(); if (again) return null;
   const host = anchor.closest('.adm') || document.body;
   popEl = h('div', { class: 'adm-pop ' + cls, role: 'dialog' }, content); popAnchor = anchor; anchor.setAttribute('aria-expanded', 'true');

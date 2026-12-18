@@ -67,6 +67,8 @@ function itemTextFields(G){
     ["itemIconPos","select","Item icon place",{options:[["","Global ("+((ITEM_POS.find(o=>o[0]===G.itemIconPos)||[])[1]||"as set on each item")+")"],...ITEM_POS],preview:false}]];
 }
 /** The editor for one section or carousel. */
+/* Native append would write an empty slot (null) as the word "null" */
+const appendAll=(el,...kids)=>el.append(...kids.flat().filter(k=>k!=null&&k!==false));
 function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
   G={...DECO_DEFAULTS,...G};
   const sum=h("span",{text:decoSummary(s)});
@@ -77,7 +79,7 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
     s.logoBlock={...LOGO_BLOCK(),...(s.logoBlock&&typeof s.logoBlock==="object"?s.logoBlock:{})};
     s.ctaBlock={...CTA_BLOCK(),...(s.ctaBlock&&typeof s.ctaBlock==="object"?s.ctaBlock:{})};
     const L=s.logoBlock, C=s.ctaBlock;
-    body.append(
+    appendAll(body,
       h("p",{class:"deco-h",text:"Icon by the title"}),
       h("p",{class:"hint",text:carousel?"Shows by every slide's title. A slide can use its own icon (Slides → Icon by the title). Icons are added under Design → Icons. Empty size, place and colour follow Design → Icons.":"Pick an icon to show before, after, above or below this section's title. Empty size, place and colour follow Design → Icons. Cards, rows and items can have their own (open each one). Icons are added under Design → Icons."}),
       fieldsFor(s,[["headIcon","icon","Icon",{wide:true}],["headIconPos","select","Position",{options:globalOpt(OPT.iconPos,G.iconPos)}],
