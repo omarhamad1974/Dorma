@@ -42,6 +42,7 @@ Omar wants to keep for later.
 - **Design tidy, one place per setting** (18 Dec, Omar chose "all 8 in one PR"): Section backgrounds card (colour + strength dark/light, still pattern, moving effect, shapes) and a section's More options → Background group; Cards and corners card in Spacing and layout; button look only in Buttons; strengths next to their colours (not in Fine-tune); type-scale hides old size sliders; one width list with Exact…; Moods + Saved styles = one Styles card; old `decoGlobal` removed. Same data keys, no migration. **PR #181, merged 18 Dec.**
 - **AI writer → Lengths and style** (18 Dec, PR #182, merged): English and Arabic word ranges for service short/detailed descriptions and carousel slide title/paragraph, sent by every AI writer; service style/note/general moved there from Missing texts.
 - **Studio settings reorganisation, items 1–5** (18 Dec, PR #183): Site at a glance (Design → Styles), pages open on their sections with one "This page's look" card, section More options in 3 folds (Link and flow / Layout / Look), Hero slides → Every carousel, Brand and languages → Site basics (first in Pages and content, with Google and shared links).
+- **Case study and Pricing or packages page starters** (18 Dec, PR #189, merged): ＋ New… → Page. Facts only Dorma can give read "[To be supplied by Dorma]" / "[تُضاف من قِبل دورما]"; packages say "Price on request". Templates `case-*`, `cta-similar`, `pricing-*`, `faq-pricing`; starters may set hero words (`starterHero`).
 
 ## Pending plans and open ideas
 
