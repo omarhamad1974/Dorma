@@ -24,7 +24,7 @@
 [dir="rtl"] .sec.cl-print :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){box-shadow:-6px 6px 0 0 var(--accent)}
 @media (prefers-reduced-motion:reduce){.sec.cl-lifted :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card),.sec.cl-lifted :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card):hover{transform:none}}
 
-/* Button look (Design → Buttons and flows, a page's or section's own): main buttons, call-to-action buttons and flow
+/* Button look (Design → Buttons, a page's or section's own): main buttons, call-to-action buttons and flow
    buttons inside the section. Class bl bl-<look> is set by extras.js cardLook() from btnLook. Text links stay links. */
 .sec.bl :is(.more,.cta-b:not(.arrow-link),.fi.k-button){transition:transform .3s,box-shadow .3s,background .3s,border-color .3s}
 .sec.bl-solid :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--accent);border-color:var(--accent);color:var(--ink,#040915);font-weight:600}
