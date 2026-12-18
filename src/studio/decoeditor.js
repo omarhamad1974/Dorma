@@ -14,7 +14,7 @@ const CTA_BLOCK=()=>({show:false,button:{label:"Get in touch",action:A()},text:"
 /** Card surface, corners and padding for a section or block, a page (page.deco) and, with G = null, the global defaults' own lists. */
 const withOff=l=>[...l,["none","Off here (cards as designed)"]];
 const descOpts=G=>[["","Global ("+(G.cardDesc==="hide"?"hidden":"shown")+")"],["show","Show them"],["hide","Hide them"]];
-const CARD_LOOK_FIELDS=G=>[["cardDesc","select","Short descriptions on cards",{options:descOpts(G)}],["cardLook","select","Card look",{options:withOff(globalOpt(OPT.cardLook,G.cardLook))}],["cardRound","select","Card corners",{options:withOff(globalOpt(OPT.cardRound,G.cardRound))}],["cardSpace","select","Card padding",{options:withOff(globalOpt(OPT.cardSpace,G.cardSpace))}],["btnLook","select","Button look",{options:[...globalOpt(OPT.btnLook,G.btnLook),["none","Off here (buttons as designed)"]]}]];
+const CARD_LOOK_FIELDS=G=>[["cardDesc","select","Short descriptions on cards",{options:descOpts(G)}],["cardLook","select","Card look",{options:withOff(globalOpt(OPT.cardLook,G.cardLook))}],["cardRound","select","Card corners",{options:withOff(globalOpt(OPT.cardRound,G.cardRound))}],["cardSpace","select","Card padding",{options:withOff(globalOpt(OPT.cardSpace,G.cardSpace))}],["cardSpacePhone","select","Card padding on phones",{options:[...globalOpt(OPT.cardSpacePhone,G.cardSpacePhone),["none","Off here (as designed on phones)"]],hint:"Phones only. Global follows Design → Cards and corners."}],["btnLook","select","Button look",{options:[...globalOpt(OPT.btnLook,G.btnLook),["none","Off here (buttons as designed)"]]}]];
 /** Page-wide card look: every section on the page that has none of its own follows it. */
 function pageCardLook(p,G,onChange){ p.deco=p.deco||{}; return fieldsFor(p.deco,CARD_LOOK_FIELDS({...DECO_DEFAULTS,...(G||{})}),()=>{ if (!Object.values(p.deco).some(v=>v)) delete p.deco; onChange&&onChange(); }); }
 
@@ -30,7 +30,7 @@ function decoSummary(s){
   if (!s.hideButtons&&s.ctaBlock&&s.ctaBlock.show&&s.ctaBlock.button&&s.ctaBlock.button.label) on.push("button");
   if (s.headStyle) on.push(nameOf(OPT.headStyles,s.headStyle).toLowerCase());
   if (s.cardHover) on.push("card hover");
-  if (s.cardLook||s.cardRound||s.cardSpace) on.push("card look");
+  if (s.cardLook||s.cardRound||s.cardSpace||s.cardSpacePhone) on.push("card look");
   if (s.btnLook) on.push("button look");
   if (s.cardDesc) on.push(s.cardDesc==="hide"?"card text hidden":"card text shown");
   return on.length?" · "+on.join(" · "):" · icon by the title, hide parts, logo, button, heading style";

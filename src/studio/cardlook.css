@@ -11,9 +11,23 @@
 /* corners: the card and the picture inside it follow */
 .sec.cr :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){border-radius:var(--cl-r);overflow:hidden}
 .sec.cr :is(.card,.post-card,.cat-card,.bk-card) .ph{border-radius:0}
-/* padding scales the card's own padding (1 = as designed) */
-.sec.cp :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card):not(.has-pic){padding:calc(clamp(16px,1.8vw,24px)*var(--cl-p))}
-.sec.cp :is(.bk-cb,.sv-wide-b){padding:calc(clamp(14px,1.6vw,22px)*var(--cl-p))}
+/* Card padding (cardpad.js): --cpk scales the room inside every kind of card (1 = as designed).
+   Computers use --cl-p (class cp), phones --cl-pp (class cpp). Cards that keep their words in an inner box
+   (services cards, wide, feature, panels, tiles, columns; boxed and outlined cards) multiply that box's own
+   padding by --cpk in mediasections.css / blocks.css, so the padding is never added twice. */
+@media (min-width:701px){ .sec.cp{--cpk:var(--cl-p,1)} }
+@media (max-width:700px){ .sec.cpp{--cpk:var(--cl-pp,1)} }
+/* cards whose design has no padding of their own get some once a padding is chosen */
+@media (min-width:701px){
+  .sec.cp :is(.card,.ft-item,.post-card,.cat-card):not(.has-pic):not(.sv-card):not(.sv-wd),.sec.cp .bk-cards:not(.cs-boxed):not(.cs-outline) .bk-card:not(.has-pic){padding:calc(clamp(16px,1.8vw,24px)*var(--cpk))}
+  .sec.cp .bk-cards:not(.cs-boxed):not(.cs-outline):not(.cs-overlay) .bk-card.has-pic .bk-cb{padding:0 calc(clamp(16px,1.8vw,24px)*var(--cpk)) calc(clamp(16px,1.8vw,24px)*var(--cpk))}
+}
+@media (max-width:700px){
+  .sec.cpp :is(.card,.ft-item,.post-card,.cat-card):not(.has-pic):not(.sv-card):not(.sv-wd),.sec.cpp .bk-cards:not(.cs-boxed):not(.cs-outline) .bk-card:not(.has-pic){padding:calc(16px*var(--cpk))}
+  .sec.cpp .bk-cards:not(.cs-boxed):not(.cs-outline):not(.cs-overlay) .bk-card.has-pic .bk-cb{padding:0 calc(16px*var(--cpk)) calc(16px*var(--cpk))}
+}
+/* feature rows are open lines by design (no room at the start); on a card surface the icon would touch the edge */
+.sec.cl:not(.cl-line) .ft-item{padding:calc(22px*var(--cpk,1)) calc(18px*var(--cpk,1)) calc(24px*var(--cpk,1))}
 /* lifted: raised on a soft shadow, rises a little more under the pointer */
 .sec.cl-lifted :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card){background:var(--panel);border:0;box-shadow:0 2px 6px rgba(0,0,0,.16),0 18px 38px -18px rgba(0,0,0,.6);transform:translateY(-2px);transition:transform .35s,box-shadow .35s}
 .sec.cl-lifted :is(.card,.ft-item,.qt,.post-card,.cat-card,.bk-card):hover{transform:translateY(-6px);box-shadow:0 4px 10px rgba(0,0,0,.18),0 28px 50px -20px rgba(0,0,0,.65)}

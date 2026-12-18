@@ -1055,7 +1055,7 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 @media (max-width:860px){.ft-grid.c3,.ft-grid.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.ft-grid.c2,.ft-grid.c3,.ft-grid.c4{grid-template-columns:1fr}}
 .qt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(16px,2vw,28px)}
-.qt{margin:0;padding:clamp(20px,2.4vw,30px);border:1px solid var(--faint);border-radius:var(--radius);background:var(--glass);display:flex;flex-direction:column;gap:18px}
+.qt{margin:0;padding:calc(clamp(20px,2.4vw,30px)*var(--cpk,1));border:1px solid var(--faint);border-radius:var(--radius);background:var(--glass);display:flex;flex-direction:column;gap:18px}
 .qt blockquote{margin:0;font-family:var(--display);font-weight:300;font-size:calc(clamp(1.1rem,1.6vw,1.35rem) * var(--ts-sub,1));line-height:1.4;letter-spacing:-.015em}
 .qt blockquote::before{content:"“";color:var(--accent);margin-inline-end:4px}
 [dir=rtl] .qt blockquote::before{content:"«"}

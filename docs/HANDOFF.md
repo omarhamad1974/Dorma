@@ -23,6 +23,7 @@ served from Supabase with GitHub copies as fallback (PR #163). `public/library/`
 Omar wants to keep for later.
 
 ## Recently done (Dec 2026)
+- Card padding works on every kind of card (no more Compact making some cards bigger) + **Card padding on phones** (`cardSpacePhone`, `cardpad.js`, `--cpk`); feature lists on a card look keep room round their icon. PR open (thread "Check card and section padding"). Section gap on computers (~280px at Normal) left to Omar's Design → Sections spacing.
 - AI runs that write many places no longer hang (`aicall.js`): every function call has a 160 s limit and a Stop that cancels at once; busy/slow answers retry once, the minute limit waits with a countdown; a failed place is skipped, not the whole run; Fill missing → "Try again for the ones left". Used by fillpanel, svcrefsui, servicecheckpanel, sitearabicpanel, pagewide.
 
 - Magic word ("Bingo"): voice or button, 3 designs made, 1 swapped in with Undo, levels section/block/carousel/flow/pop-up/page/title/cards/buttons (`magicword.js`, `pageedit.js magic`, `voice.js` ear). Carousel designs are thin.

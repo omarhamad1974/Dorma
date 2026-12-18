@@ -6,6 +6,7 @@ import { SHAPES } from './motionfx';
 import { hideEyebrows } from './eyebrows';
 import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from './itemlook';
 import { decoForScale } from './typescale';
+import { cardPadPlan } from './cardpad';
 
 /* ================= SECTION EXTRAS =================
    Things the admin can add to any section without code (studio: Pages → section → "Icon, text, logo and button"):
@@ -17,7 +18,7 @@ import { decoForScale } from './typescale';
    Two section types live here too: "Photo only" (mask shapes, opacity, filters) and "Logo".
    Every choice left empty follows Design → Global style → Headings, icons and cards (cfg.motion.deco). */
 
-const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardDesc:"", btnLook:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
+const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardSpacePhone:"", cardDesc:"", btnLook:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
 const ICON_POS=["before","after","above","below"];
 const decoFor=cfg=>({...DECO_DEFAULTS,...((cfg&&cfg.motion&&cfg.motion.deco)||{})});
 const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?glob:own;
@@ -151,7 +152,9 @@ function cardLook(cfg,sec,el,page){
   if (look&&look!=="none"){ el.classList.add("cl","cl-"+look); }
   if (round&&round!=="none"){ el.classList.add("cr"); el.style.setProperty("--cl-r",({sharp:"0px",soft:"10px",round:"22px",pill:"34px"})[round]||""); }
   if (btn&&btn!=="none") el.classList.add("bl","bl-"+btn);
-  if (space&&space!=="none"){ el.classList.add("cp"); el.style.setProperty("--cl-p",({compact:".7",roomy:"1.45"})[space]||"1"); }
+  const pad=cardPadPlan(space,get("cardSpacePhone")); // computers and phones each get their own factor (cardpad.js)
+  if (pad&&pad.desk!=null){ el.classList.add("cp"); el.style.setProperty("--cl-p",String(pad.desk)); }
+  if (pad&&pad.phone!=null){ el.classList.add("cpp"); el.style.setProperty("--cl-pp",String(pad.phone)); }
 }
 function cardHover(cfg,sec,el){
   const kind=pick(sec.cardHover,decoFor(cfg).cardHover); if (!kind||kind==="none") return;
