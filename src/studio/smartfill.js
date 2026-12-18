@@ -16,6 +16,7 @@
    fixed pictures. Pure: no DOM. */
 import { SECTION_TYPES, mediaUsage } from './data';
 import { catFamily } from './libcats';
+import { socialCats, isSocialFile, opensSocial } from './socialfiles';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const P = (v) => (v && typeof v === 'object' ? v.en || v.ar || '' : String(v ?? ''));
@@ -67,7 +68,8 @@ const hash = (s) => { let x = 2166136261; for (const ch of String(s)) { x ^= ch.
 export function rulePool(cfg, { cats = [], kinds = 'image', order = 'newest', tag = '', seed = '', soft = false } = {}) {
   const fam = new Set(); cats.filter(Boolean).forEach((c) => catFamily(cfg, c).forEach((x) => fam.add(x)));
   const want = String(P(tag) || '').trim().toLowerCase();
-  const pool = (w) => (cfg.media || []).map((m, i) => ({ m, i })).filter(({ m }) => m && m.id && !m.hidden && kindOk(m, kinds)
+  const sfam = socialCats(cfg), social = opensSocial(cfg, cats, sfam); // Social's own files only when a rule names the social category
+  const pool = (w) => (cfg.media || []).map((m, i) => ({ m, i })).filter(({ m }) => m && m.id && !m.hidden && kindOk(m, kinds) && (social || !isSocialFile(m, sfam))
     && (!fam.size || fam.has(m.category)) && (!w || (m.tags || []).some((t) => P(t).trim().toLowerCase() === w)));
   let lib = pool(want);
   if (want && soft && !lib.length) lib = pool(''); // an Auto rule never leaves a hole: with no labelled picture it uses the category as before
