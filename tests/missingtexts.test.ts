@@ -70,7 +70,8 @@ describe('service texts', () => {
     expect(wordCount('We plan, **print** and build.')).toBe(5);
     expect(wordCount('نطبع ونصمم')).toBe(2);
     expect(wordCount('')).toBe(0);
-    expect(partWords('text', { brief: [20, 30] })).toEqual([20, 30]);
+    expect(partWords('text', { svcWrite: { brief: [20, 30] } })).toEqual([20, 30]); // older saves
+    expect(partWords('text', { lengths: { brief: { en: [20, 30], ar: [15, 25] } } }, 'ar')).toEqual([15, 25]);
     expect(partWords('desc', {})).toEqual([100, 150]);
     expect(partWords('short', {})).toBe(null);
     expect(PARTS.map((p) => p.write)).toEqual(['nameAr', 'short', 'brief', 'desc']);

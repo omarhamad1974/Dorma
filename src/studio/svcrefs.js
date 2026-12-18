@@ -8,6 +8,7 @@
    the service of the section/page/pop-up being edited, else the services named in the text. */
 import { foldText } from './searchtext.js';
 import { catChain, isServiceCat, shownCategories, labelOf } from './libcats.js';
+import { textLengths } from './ailengths.js';
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const str = (v) => (typeof v === 'string' ? v : '');
@@ -344,8 +345,13 @@ export function writePlan(cfg, { parts = ['brief', 'desc'], only = 'empty', whic
     return { id: c.id, want };
   }).filter((x) => x.want.length);
 }
-/** The ai-write request for one service. */
-export function serviceRequest(cfg, id, want, { words = {}, note = '', tune = {}, general = false, ai = {}, glossary = null } = {}) {
+/** The service word ranges for serviceWrite: { words:{brief,desc} (English), wordsAr:{brief,desc} }. */
+export function svcWords(cfg) {
+  const L = textLengths(cfg && cfg.ai);
+  return { words: { brief: L.brief.en, desc: L.desc.en }, wordsAr: { brief: L.brief.ar, desc: L.desc.ar } };
+}
+/** The ai-write request for one service. The word ranges come from Writing help → AI writer → Lengths and style (cfg.ai.lengths). */
+export function serviceRequest(cfg, id, want, { note = '', tune = {}, general = false, ai = {}, glossary = null } = {}) {
   const byId = new Map((cfg.categories || []).filter(isObj).map((c) => [c.id, c]));
   const c = byId.get(id); if (!c) return null;
   const chain = catChain(cfg, id), up = chain.slice(1).map((x) => labelOf(x)).filter(Boolean).reverse().join(' › ');
@@ -353,7 +359,7 @@ export function serviceRequest(cfg, id, want, { words = {}, note = '', tune = {}
   const ref = refPrompt(cfg, refsToUse(cfg, { pick: id }));
   return {
     action: 'serviceWrite', service: { en: labelOf(c), ar: tx(c.label, 'ar'), level: Math.min(2, chain.length - 1), up, kids }, want,
-    now: { brief: pairOf(c.text), desc: pairOf(c.desc) }, words: { brief: words.brief || [25, 40], desc: words.desc || [100, 150] },
+    now: { brief: pairOf(c.text), desc: pairOf(c.desc) }, ...svcWords(cfg),
     svcRef: ref.text, refs: ref.urls, note, tune, general: !!general,
     brand: ai.brand || '', arabic: ai.arabic || '', avoid: ai.avoid || '', model: ai.model === 'lite' ? 'lite' : 'flash', order: ai.order || '',
     glossary,

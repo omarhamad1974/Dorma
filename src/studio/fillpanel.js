@@ -197,7 +197,7 @@ export function openFill(what, host, redraw){
       line.textContent = "English: request " + (i + 1) + " of " + writes.length;
       bar.firstChild.style.width = Math.round(done / total * 100) + "%";
       const w = writes[i];
-      const r = await call(writeRequest(w.batch, { context: w.context, brief: opt.brief, tune: st.tune, general: opt.general, ai: D.ai, glossary: D.glossary, svc: w.svc }));
+      const r = await call(writeRequest(w.batch, { context: w.context, brief: opt.brief, tune: st.tune, general: opt.general, ai: D.ai, glossary: D.glossary, svc: w.svc, cfg: D }));
       if (!r.ok) break;
       applyEnglish(w.batch, r.items || {});
       done++;
@@ -208,7 +208,7 @@ export function openFill(what, host, redraw){
       for (let i = 0; i < parts.length && !run.stop; i++){
         line.textContent = "Arabic: request " + (i + 1) + " of " + parts.length;
         bar.firstChild.style.width = Math.round(Math.min(done, total - 1) / total * 100) + "%";
-        const { body: rb, keeps } = batchRequest(parts[i], { context: what === "site" ? "Website: " + [...new Set(parts[i].map(b => b.row && b.row.box.top).filter(Boolean))].join(", ").slice(0, 200) : (what === "modal" ? "Pop-up window: " : "Website " + word + ": ") + name, ai: D.ai, glossary: D.glossary });
+        const { body: rb, keeps } = batchRequest(parts[i], { context: what === "site" ? "Website: " + [...new Set(parts[i].map(b => b.row && b.row.box.top).filter(Boolean))].join(", ").slice(0, 200) : (what === "modal" ? "Pop-up window: " : "Website " + word + ": ") + name, ai: D.ai, glossary: D.glossary, cfg: D });
         const r = await call(rb);
         if (!r.ok) break;
         const got = applyBatch(parts[i], r.items || {}, keeps, D.glossary);

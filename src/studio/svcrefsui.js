@@ -17,6 +17,7 @@ import { labelOf, catChain } from './libcats';
 import { parseRefs, matchEntries, applyImport, exportRefs, refsToUse, refPrompt, categoryOf, linkLoose, nameChanges, applyNames, namesToGlossary,
   serviceCats, refSettings, refCounts, cleanRef, hasRef, hostOf, writePlan, serviceRequest, applyWritten, WRITE_PARTS, MAX_LINKS } from './svcrefs';
 import './svcrefs.css';
+import { lengthsLink } from './lengthspanel';
 
 const GAP_MS = 8000; // the AI service allows 8 requests a minute per editor
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -188,7 +189,9 @@ function download(text, name) {
 }
 
 /* ---------- "Write every service" ---------- */
-const PREF = () => (Store.draft.ai.svcWrite = { parts: ['short', 'brief', 'desc', 'nameAr'], only: 'empty', which: 'ref', brief: [25, 40], desc: [100, 150], ...(Store.draft.ai.svcWrite || {}) });
+/* cfg.ai.svcWrite: what Write every service writes, and how service texts are written (style, note, general). Older saves
+   also hold brief/desc word ranges here: ailengths.js reads them until Lengths and style (cfg.ai.lengths) is changed. */
+const PREF = () => (Store.draft.ai.svcWrite = { parts: ['short', 'brief', 'desc', 'nameAr'], only: 'empty', which: 'ref', ...(Store.draft.ai.svcWrite || {}) });
 function writeCard(redraw) {
   const D = Store.draft, P = PREF(), box = card('Write every service');
   box.append(h('p', { class: 'adm-intro', text: 'One press writes each service\'s texts in English and Arabic from its own reference. Nothing changes until you check the list and press "Put the ticked ones in"; Undo puts everything back.' }));
@@ -198,10 +201,7 @@ function writeCard(redraw) {
     c.addEventListener('change', () => { P.parts = c.checked ? [...new Set([...P.parts, k])] : P.parts.filter((x) => x !== k); touch(); count(); });
     parts.append(h('label', { class: 'toggle fm-opt' }, c, h('span', {}, label, h('small', { text: hint }))));
   });
-  const num = (key, i, label) => { const inp = h('input', { type: 'number', min: 5, max: 400, step: 5, value: P[key][i], 'aria-label': label });
-    inp.addEventListener('change', () => { const v = Math.max(5, Math.min(400, +inp.value || P[key][i])); P[key] = i ? [P[key][0], Math.max(P[key][0], v)] : [v, Math.max(v, P[key][1])]; touch(); }); return inp; };
-  const words = h('div', { class: 'sr-words' }, h('span', { text: 'Short description' }), num('brief', 0, 'Short description, fewest words'), h('span', { text: 'to' }), num('brief', 1, 'Short description, most words'), h('span', { text: 'words · Longer' }),
-    num('desc', 0, 'Longer description, fewest words'), h('span', { text: 'to' }), num('desc', 1, 'Longer description, most words'), h('span', { text: 'words' }));
+  const words = lengthsLink(['brief', 'desc']); // the word ranges live in Writing help → AI writer → Lengths and style
   const choose = (key, opts) => { const s = h('select', { 'aria-label': key }, ...opts.map(([v, t]) => h('option', { value: v, text: t, selected: P[key] === v }))); s.addEventListener('change', () => { P[key] = s.value; touch(); count(); }); return s; };
   const only = choose('only', [['empty', 'Only where a text is missing'], ['all', 'Write them all again']]);
   const which = choose('which', [['ref', 'Services with a reference'], ['all', 'Every service']]);
@@ -236,7 +236,7 @@ async function run(plan, out, opt, redraw) {
   for (let i = 0; i < plan.length && !R.stop; i++) {
     const c = byId.get(plan[i].id); if (!c) continue;
     msg.textContent = `Writing ${i + 1} of ${plan.length}: ${nameOf(c)}`; bar.firstChild.style.width = Math.round(i / plan.length * 100) + '%';
-    const body = serviceRequest(D, c.id, plan[i].want, { words: { brief: P.brief, desc: P.desc }, note: opt.note, tune: opt.tune, general: opt.general, ai: D.ai,
+    const body = serviceRequest(D, c.id, plan[i].want, { note: opt.note, tune: opt.tune, general: opt.general, ai: D.ai,
       glossary: glossaryForRequest(D.glossary, nameOf(c) + '\n' + ar(c)) });
     let r = await callFunction('ai-write', body);
     if (!r.ok && r.code === 'minute_limit') { msg.textContent = 'Waiting a minute for the AI allowance…'; await wait(61000); r = await callFunction('ai-write', body); }

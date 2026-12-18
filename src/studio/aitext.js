@@ -26,7 +26,7 @@ export const translateFrom = (text={}, pref) => pref && String(text[pref]||"").t
 
 /** The body sent to the ai-write edge function. */
 /** @param {{action:string, langs:string[], text:Record<string,any>, from?:string, brief?:string, field:object, context?:string, ai?:Record<string,any>, image?:any, general?:boolean, tune?:Record<string,any>, refs?:string[], glossary?:any}} o */
-export function requestBody({ action, langs, text, from, brief="", field, context="", ai={}, image=null, general, tune, refs, glossary=null, svc=null }){
+export function requestBody({ action, langs, text, from, brief="", field, context="", ai={}, image=null, general, tune, refs, glossary=null, svc=null, words=null }){
   const t={}; ["en","ar"].forEach(l=>{ const v=String(text?.[l]||""); if (v.trim()) t[l]=v; });
   return {
     action, langs: action==="translate" ? ["en","ar"] : langs, text: t,
@@ -39,6 +39,8 @@ export function requestBody({ action, langs, text, from, brief="", field, contex
     /* the service's own reference links first (Writing help → Service references), then the editor's, 3 pages at most */
     refs: [...new Set([...(svc&&svc.urls||[]), ...(refs || [])])].filter(u=>typeof u==="string" && /^https?:\/\//i.test(u.trim())).slice(0,3),
     svcRef: svc&&svc.text ? svc.text : "",
+    /* Writing help → AI writer → Lengths and style: { en:[lo,hi], ar:[lo,hi] } for this kind of box (ailengths.js boxWords) */
+    ...(words ? { words } : {}),
     /* Writing help → Approved wording: the entries named in this text first (the edge function writes them into the rules) */
     glossary: glossaryForRequest(glossary, [t.en, t.ar, brief, context, field&&field.label].filter(Boolean).join("\n")),
   };

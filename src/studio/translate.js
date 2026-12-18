@@ -7,6 +7,7 @@
 import { editSlots } from './pagetools';
 import { glossaryForRequest, checkGlossary } from '../../supabase/functions/ai-write/glossary';
 import { aiOrder } from './aitext';
+import { boxWords } from './ailengths.js';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const str = v => v == null ? "" : String(v);
@@ -151,10 +152,15 @@ export function batches(todo, { items = 20, chars = 6000 } = {}){
 
 /** The request body for one batch (the ai-write edge function, action translateBatch).
  * @param {any[]} batch
- * @param {{context?:string, ai?:Record<string,any>, glossary?:any}} [o] */
-export function batchRequest(batch, { context = "", ai = {}, glossary = null } = {}){
+ * @param {{context?:string, ai?:Record<string,any>, glossary?:any, cfg?:any}} [o] */
+export function batchRequest(batch, { context = "", ai = {}, glossary = null, cfg = null } = {}){
   const keeps = {};
-  const items = batch.map(b => { const p = protect(b.en.slice(0, 4000)); keeps[b.id] = p.keep; return { id: b.id, kind: b.kind, label: b.label, text: p.text }; });
+  const items = batch.map(b => { const p = protect(b.en.slice(0, 4000)); keeps[b.id] = p.keep;
+    /** @type {{id:any, kind:any, label:any, text:string, words?:number[]}} */
+    const it = { id: b.id, kind: b.kind, label: b.label, text: p.text };
+    /* Writing help → AI writer → Lengths and style: the Arabic range of a service description or a carousel slide title/paragraph */
+    const box = b.row && b.row.box ? b.row.box : b, w = b.words || (cfg && boxWords(cfg, box.obj, box.key)); if (w && w.ar) it.words = w.ar;
+    return it; });
   return { body: { action: "translateBatch", items, context: str(context).slice(0, 300), brand: ai.brand || "", arabic: ai.arabic || "", avoid: ai.avoid || "", model: ai.model === "lite" ? "lite" : "flash", order: aiOrder(ai),
     glossary: glossaryForRequest(glossary, batch.map(b => b.en).join("\n")) }, keeps };
 }
