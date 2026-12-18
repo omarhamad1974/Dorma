@@ -348,6 +348,35 @@ TEMPLATES.push({ id: "hero-circle-dark", group: "intro", type: "heroCarousel", l
       ["Print", "الطباعة", "Offset and digital printing, then cutting, binding and lamination.", "طباعة أوفست ورقمية، ثم القص والتجليد والتغليف."],
       ["Production", "الإنتاج", "Signage, display units and booths, made and installed.", "اللافتات ووحدات العرض والأجنحة، تصنيعًا وتركيبًا."]]
       .map(([en, ar, ten, tar]) => ({ eyebrow: T2("Dorma Advertising", "دورما للدعاية"), title: T2(en, ar), lede: T2(ten, tar), media: "" })) }) });
+/* Parts for the ready-made runs, pop-ups and page starters below (service at a glance, materials, project story, campaign,
+   trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
+const TBS_EN = TBS.en, TBS_AR = TBS.ar;
+TEMPLATES.push(
+  { id: "materials-soft", group: "text", type: "materials", label: "Materials showcase (soft-edged photos)", hint: "Your materials and finishes with filter chips, each photo fading softly into the page. Add the real materials, with their own photos and facts.",
+    make: () => ({ eyebrow: T2("Materials", "الخامات"), title: T2("Materials and finishes", "الخامات والتشطيبات"), text: T2("Pick what it is for to see the materials that suit it.", "اختر الاستخدام لترى الخامات المناسبة له."), filters: true,
+      filterLabel: T2("What is it for?", "لأي استخدام؟"), allLabel: T2("All", "الكل"), imgfx: { feather: "edges", featherSize: 30 },
+      items: [1, 2, 3].map((n) => ({ title: T2("Material name " + n, "اسم الخامة " + n), text: T2("One line about this material or finish.", "سطر عن هذه الخامة أو التشطيب."), media: "", uses: [], facts: [], services: [], action: A(), buttonText: T2("Ask about this finish", "اسأل عن هذا التشطيب") })) }) },
+  { id: "brief-finish", group: "action", type: "brief", label: "Ask about this finish (short brief form)", hint: "A short brief form after the materials: which finish, what it is for, how many and when. Answers arrive in Inbox.",
+    make: () => ({ anchor: "brief", eyebrow: T2("Ask about a finish", "اسأل عن تشطيب"), title: T2("Ask about this finish", "اسأل عن هذا التشطيب"), text: T2("Tell us which material or finish you like and what it is for. We reply with advice and a price.", "أخبرنا بالخامة أو التشطيب الذي أعجبك واستخدامه، وسنرد بنصيحة وسعر."),
+      pickText: T2("Which service is it for?", "لأي خدمة؟"), thanks: T2("Thank you. We will get back to you soon.", "شكراً لك. سنعود إليك قريباً."), hint: T2("", "") }) },
+  { id: "brief-campaign", group: "action", type: "brief", label: "Project brief form (start a project)", hint: "The step-by-step brief form: services, a few questions, contact details. Answers arrive in Inbox and on the Sales pipeline.",
+    make: () => ({ anchor: "brief", eyebrow: T2("Start a project", "ابدأ مشروعاً"), title: T2("Tell us about your project", "أخبرنا عن مشروعك"), text: T2("A few short steps. We will get back to you with ideas and a price.", "خطوات قليلة وقصيرة، ثم نعود إليك بالأفكار والسعر."),
+      pickText: T2("Which services do you need?", "ما الخدمات التي تحتاجها؟"), thanks: T2("Thank you. Your brief has reached us and we will get back to you soon.", "شكراً لك. وصلنا وصف مشروعك وسنعود إليك قريباً."), hint: T2("", "") }) },
+  { id: "planner-tiles", group: "action", type: "planner", label: "What are you planning? (tiles to a brief)", hint: "Tiles for what the visitor is planning; each shows the services that help, then opens the brief form with them picked. Pick the services for each tile.",
+    make: () => ({ eyebrow: T2("Ideas", "أفكار"), title: T2("What are you planning?", "ماذا تخطط؟"), text: T2("Pick what you are working on and see the services that help.", "اختر ما تعمل عليه لترى الخدمات التي تساعدك."), briefButton: true, briefPage: "", briefLabel: T2("Start a brief with these", "ابدأ وصف مشروع بهذه الخدمات"),
+      items: [["An exhibition", "معرض"], ["A new shop or office", "متجر أو مكتب جديد"], ["An event", "فعالية"], ["Gifts for clients or staff", "هدايا للعملاء أو الموظفين"]].map(([en, ar]) => ({ title: T2(en, ar), text: T2("", ""), services: [], media: "", icon: "", button: T2("", "") })) }) },
+  { id: "project-steps", group: "numbers", type: "steps", label: "Project story: from brief to delivery", hint: "How the project went, step by step along a line. Change the words to this project's own story.",
+    make: () => ({ eyebrow: T2("The project", "المشروع"), title: T2("From brief to delivery", "من الموجز إلى التسليم"), style: "line",
+      items: [q(T2("The brief", "الموجز"), T2("What the client asked for.", "ما طلبه العميل.")), q(T2("The idea", "الفكرة"), T2("How we answered it.", "كيف استجبنا له.")),
+        q(T2("Production", "الإنتاج"), T2("How it was printed and built.", "كيف طُبع ونُفّذ.")), q(T2("Delivery", "التسليم"), T2("Where and when it went up.", "أين ومتى رُكّب."))] }) },
+  { id: "related-auto", group: "cards", type: "related", label: "You may also like (fills itself)", hint: "Services, pages and news that share this page's category, found by themselves.",
+    make: () => ({ eyebrow: T2("See also", "انظر أيضاً"), title: T2("You may also like", "قد يعجبك أيضاً"), text: T2("", "") }) },
+  { id: "cta-whatsapp-offer", group: "offers", type: "cta", label: "Ask about the offer on WhatsApp", hint: "A line and a glowing WhatsApp button with a message about the offer ready to send. Uses the site's WhatsApp number.",
+    make: () => ({ title: T2("Questions about the offer?", "أسئلة عن العرض؟"), text: T2("Message us on WhatsApp and we will reply soon.", "راسلنا عبر واتساب وسنرد عليك قريباً."), button: { label: T2("Ask on WhatsApp", "اسأل عبر واتساب"), action: { type: "whatsapp", target: "", message: T2("Hello, I would like to know more about your offer.", "مرحباً، أود معرفة المزيد عن عرضكم.") } }, size: "l", style: "site", align: "center", in: "rise", loop: "glow" }) },
+  { id: "strip-offer", group: "offers", type: "marquee", label: "Moving strip for an offer (links to its pop-up)", hint: "A bright moving strip announcing the offer. Set each word's link to Open modal → your offer pop-up (Seasonal offer pop-up in Ready-made modals).",
+    make: () => ({ look: "plain", sep: "star", height: 56, speed: "normal", bg: "#ffcb08", color: "#0b1630",
+      items: [T2("Seasonal offer", "عرض موسمي"), T2("See the offer", "شاهد العرض"), T2("Ends: " + TBS_EN, "ينتهي: " + TBS_AR)].map((t) => ({ media: "", text: t, icon: "", action: A() })) }) },
+);
 export const templateById = (id) => TEMPLATES.find((t) => t.id === id) || null;
 /* ---------- ready-made modals: a whole pop-up (modal with sections) in one go ----------
    parts: template ids, in order. Shown in the ＋ gallery when making a new modal (Ready-made modals). */
@@ -361,7 +390,10 @@ export const MODAL_TEMPLATES = [
   { id: "mt-faq", label: "Questions pop-up", hint: "Printing questions, then a Request a quote band.", name: "Questions", parts: ["faq-print", "cta-quote"] },
   { id: "mt-before-after", label: "Before and after pop-up", hint: "Before and after pictures, a short write-up and a quote button.", name: "Before and after", parts: ["before-after", "image-third", "cta-quote"] },
   { id: "mt-shop", label: "Shop pop-up", hint: "A product grid with filters, then a short invitation to ask about anything else.", name: "Shop", parts: ["shop-grid", "cta-talk"] },
-  { id: "mt-about", label: "About us pop-up", hint: "The short statement, milestones and the team.", name: "About us", parts: ["about-statement", "story", "team-round"] }
+  { id: "mt-about", label: "About us pop-up", hint: "The short statement, milestones and the team.", name: "About us", parts: ["about-statement", "story", "team-round"] },
+  { id: "mt-seasonal", label: "Seasonal offer pop-up", hint: "A poster with a photo, the offer and a star badge (end date to write), then a WhatsApp button. Open it from the offer's moving strip.", name: "Seasonal offer", parts: ["fl-poster-offer", "cta-whatsapp-offer"] },
+  { id: "mt-project", label: "Project story pop-up", hint: "Before and after, the project's steps, its photos and the client's words.", name: "Project story", parts: ["compare", "project-steps", "gallery-latest", "quotes"] },
+  { id: "mt-material", label: "Material or finish pop-up", hint: "The materials with soft-edged photos and the Ask about this finish form.", name: "Materials", parts: ["materials-soft", "brief-finish"] }
 ];
 /** The sections of a ready-made modal (fresh ids; the first is the modal's start). */
 export function modalTemplateSections(id) {
@@ -471,7 +503,15 @@ export const PAGE_STARTERS = [
     hero: () => ({ eyebrow: T2("Case study", "دراسة حالة"), title: T2("Project name", "اسم المشروع"), lede: T2("One line about the project. [To be supplied by Dorma]", "سطر واحد عن المشروع. [تُضاف من قِبل دورما]") }) },
   { id: "pricing", label: "Pricing or packages page (hero, packages, what's included, how we price, questions, ways to reach us)",
     parts: ["packages-3", "pricing-included", "pricing-how", "faq-pricing", "cta-three"],
-    hero: () => ({ eyebrow: T2("Pricing", "الأسعار"), title: T2("Packages and prices", "الباقات والأسعار"), lede: T2("Choose a package or ask for a quote made for your job.", "اختر باقة أو اطلب عرض سعر مخصّصاً لعملك.") }) }
+    hero: () => ({ eyebrow: T2("Pricing", "الأسعار"), title: T2("Packages and prices", "الباقات والأسعار"), lede: T2("Choose a package or ask for a quote made for your job.", "اختر باقة أو اطلب عرض سعر مخصّصاً لعملك.") }) },
+  { id: "glancepage", label: "Service at a glance (picture and details, before and after, related, WhatsApp)", parts: ["service-detail", "compare", "related-auto", "cta-whatsapp"] },
+  { id: "materialspage", label: "Materials showcase (materials with soft photos, Ask about this finish)", parts: ["materials-soft", "brief-finish"] },
+  { id: "projectpage", label: "Project story (before and after, steps, photos, client quote)", parts: ["compare", "project-steps", "gallery-latest", "quotes"] },
+  { id: "campaignpage", label: "Campaign landing (cut-out hero, What are you planning?, brief form, WhatsApp)", noHero: true, parts: ["fl-hero-cutout", "planner-tiles", "brief-campaign", "cta-whatsapp"] },
+  { id: "offerpage", label: "Seasonal offer page (offer poster, moving strip, WhatsApp)", noHero: true, parts: ["fl-poster-offer", "strip-offer", "cta-whatsapp-offer"] },
+  { id: "thankspage", label: "Thank you page (after a form: next steps, WhatsApp, more to see)", parts: ["steps", "cta-whatsapp", "related-auto"] },
+  { id: "soonpage", label: "Coming soon page (poster, WhatsApp)", noHero: true, parts: ["fl-poster-overlap", "cta-whatsapp"] },
+  { id: "eventpage2", label: "Exhibition or event landing (poster, planner, numbers, brief form)", noHero: true, parts: ["fl-poster-ring", "planner-tiles", "stats-since", "brief-campaign"] }
 ];
 /** The words a page starter puts in its hero (eyebrow, title, line), or {} to keep the plain hero. */
 export function starterHero(id) { const st = PAGE_STARTERS.find((x) => x.id === id); return st && st.hero ? st.hero() : {}; }

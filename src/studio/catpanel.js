@@ -235,13 +235,13 @@ function makeDialog(D, c0) {
     lastDepth = catDepth(D, c.id);
     if (!page.s.dataset.touched && c.page && pages.some((p) => p.id === c.page)) page.s.value = c.page;
     design.f.hidden = w === "carousel" || w === "tabs" || (!kids && w !== "section");
-    opens.f.hidden = !kids && (w === "page" || w === "popup");
+    opens.f.hidden = !kids && (w === "page" || w === "popup" || w === "glance");
     page.f.hidden = w !== "section" && w !== "carousel" && w !== "tabs";
     levels.f.hidden = !kids; subF.hidden = !kids;
     if (w === "carousel") { page.s.querySelector("option[value='']")?.remove(); page.s.prepend(h("option", { value: "", text: c.page ? "Its page" : "A new page about it" })); if (!page.s.dataset.touched) page.s.value = ""; }
     else { page.s.querySelector("option[value='']")?.remove(); if (!page.s.value && pages[0]) page.s.value = pages[0].id; }
     const o = opens.s.querySelector("option[value='here']"); if (o) o.disabled = w === "carousel"; if (w === "carousel" && opens.s.value === "here") opens.s.value = "popup";
-    note.textContent = { page: "A new page: a banner, " + (kids ? "its services in the design you pick, " : "") + "and a gallery of its work.", popup: "A new pop-up with its name, " + (kids ? "its services, " : "") + "and its pictures. Open it from any button: Open modal.",
+    note.textContent = { page: "A new page: a banner, " + (kids ? "its services in the design you pick, " : "") + "and a gallery of its work.", glance: "A new page at a glance: a banner with its short line, its detailed description with its icon, " + (kids ? "its services, " : "") + "a before and after to fill, related items, a gallery of its work and a WhatsApp band naming it.", popup: "A new pop-up with its name, " + (kids ? "its services, " : "") + "and its pictures. Open it from any button: Open modal.",
       carousel: "A carousel with one slide per service under it, at the top of the page.", tabs: "A Services section in the Tabs design: one tab per group, its services inside, added at the end of the page you pick.",
       section: "A Services section about it, added at the end of the page you pick." }[w] + " It follows the tree: a service added later shows by itself."; };
   page.s.addEventListener("change", () => { page.s.dataset.touched = "1"; });

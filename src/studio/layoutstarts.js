@@ -134,6 +134,48 @@ const DESIGNS = {
       ];
     }),
   ],
+  /* ---------- posters: bold arrangements, each with its own phone version ---------- */
+  /* Huge words running over a big photo, a colour circle and sparkles. */
+  'poster-overlap': (B) => [
+    B.shape(P(9, 1, 4, 4), P(3, 1, 2, 2), 'circle', YELLOW, 0.9, { phoneHide: false }),
+    B.pic(P(8, 1, 5, 7), P(1, 4, 4, 4), '', { round: true }),
+    B.sparkle(P(12, 6, 1, 1), MAGENTA, 0.8), B.sparkle(P(5, 1, 1, 1)),
+    B.words(P(1, 2, 8, 4), P(1, 1, 4, 3), T('Made to be *seen*', 'صُنع *ليُرى*'), 'xl', { valign: 'center' }),
+    B.words(P(1, 6, 4, 1), P(1, 8, 4, 1), T('Design, print and production for brands that want to stand out.', 'تصميم وطباعة وإنتاج لعلامات تريد أن تتميّز.')),
+    B.button(P(1, 7, 3, 1), P(1, 9, 4, 1), QUOTE()),
+  ],
+  /* "Since 2000": a big year beside an arch photo. */
+  'poster-since': (B) => [
+    B.shape(P(6, 5, 2, 3), null, 'dots', '', 0.5),
+    B.pic(P(8, 1, 5, 7), P(1, 4, 4, 5), 'arch', { outline: true }),
+    B.sparkle(P(7, 1, 1, 1), YELLOW, 0.9),
+    B.words(P(1, 2, 7, 1), P(1, 1, 4, 1), T('Dorma Advertising, since', 'دورما للدعاية، منذ'), 'xs'),
+    B.words(P(1, 3, 7, 3), P(1, 2, 4, 2), T('*2000*', '*2000*'), 'xl', { valign: 'center' }),
+    B.words(P(1, 6, 6, 1), P(1, 9, 4, 1), T('Ideas, design, printing and production under one roof.', 'الأفكار والتصميم والطباعة والإنتاج تحت سقف واحد.')),
+  ],
+  /* A title in the middle of a ring, with round photos around it. */
+  'poster-ring': (B) => [
+    B.shape(P(3, 1, 8, 8), null, 'ring', '', 0.4),
+    B.shape(P(4, 2, 6, 6), P(1, 1, 4, 4), 'circle', '', 0.1, { phoneHide: false }),
+    B.pic(P(1, 1, 2, 2), P(1, 5, 2, 2), 'circle', { outline: true }),
+    B.pic(P(11, 1, 2, 2), P(3, 5, 2, 2), 'circle', { outline: true }),
+    B.pic(P(1, 7, 2, 2), null, 'circle', { outline: true, decor: true }),
+    B.pic(P(11, 7, 2, 2), null, 'circle', { outline: true, decor: true }),
+    B.sparkle(P(10, 2, 1, 1), YELLOW, 0.9), B.sparkle(P(3, 7, 1, 1)),
+    B.words(P(4, 3, 6, 3), P(1, 1, 4, 3), T('One team, *every step*', 'فريق واحد، *كل خطوة*'), 'l', { align: 'center' }),
+    B.button(P(5, 6, 4, 1), P(1, 4, 4, 1), QUOTE(), { align: 'center' }),
+  ],
+  /* An offer: a photo in a tall pill, a star badge and a button. Dates and prices are left for you to write. */
+  'poster-offer': (B) => [
+    B.shape(P(8, 1, 5, 7), null, 'circle', '', 0.14),
+    B.pic(P(9, 1, 3, 7), P(1, 5, 2, 5), 'pill', { outline: true }),
+    B.shape(P(11, 5, 2, 2), P(3, 5, 2, 2), 'star', YELLOW, 1, { phoneHide: false }),
+    B.words(P(11, 5, 2, 2), P(3, 5, 2, 2), T('Offer', 'عرض'), 'm', { align: 'center', color: '#0b1630' }),
+    B.words(P(1, 2, 3, 1), P(1, 1, 3, 1), T('Seasonal offer', 'عرض موسمي'), 'xs', { chip: 'soft', align: 'center' }),
+    B.words(P(1, 3, 7, 2), P(1, 2, 4, 2), T('Write the offer in one line', 'اكتب العرض في سطر واحد'), 'l', { valign: 'end' }),
+    B.words(P(1, 5, 4, 1), P(3, 7, 2, 2), T('Offer ends: [To be supplied by Dorma]', 'ينتهي العرض: [تُضاف من قِبل دورما]'), 's', { chip: 'panel' }),
+    B.button(P(1, 6, 3, 1), P(1, 10, 4, 1), QUOTE('Ask about the offer', 'اسأل عن العرض')),
+  ],
 };
 
 /** The ready-made designs: [id, label, hint, group, section settings]. group = the template gallery group (blocks.js). */
@@ -147,6 +189,10 @@ export const LAYOUT_DESIGNS = [
   ['gallery-collage', 'Photo collage in mixed frames', 'Your photos in a pill, an arch, a circle, a blob and a leaf, with sparkles and a dot grid.', 'photos', { rowH: 64 }],
   ['quote-avatar', 'Client quote with a round photo', "A client's own words, their round photo and name, with a ring and a colour circle.", 'people', { rowH: 64 }],
   ['team-arches', 'Team in arch photos', 'Three arch-shaped photos with a name and a role under each.', 'people', { rowH: 64 }],
+  ['poster-overlap', 'Poster: huge words over a photo', 'Very big words running over a large photo, with a colour circle and sparkles.', 'intro', { rowH: 72 }],
+  ['poster-since', 'Poster: Since 2000', 'The year Dorma began, very big, beside an arch photo.', 'intro', { rowH: 64 }],
+  ['poster-ring', 'Poster: words inside a ring', 'A title and a button in the middle of a ring, with round photos around it.', 'intro', { rowH: 64 }],
+  ['poster-offer', 'Poster: seasonal offer', 'A photo in a tall pill, a star badge and your offer. The end date says [To be supplied by Dorma] until you write it.', 'offers', { rowH: 64 }],
 ];
 export const DESIGN_IDS = LAYOUT_DESIGNS.map((d) => d[0]);
 
