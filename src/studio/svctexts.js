@@ -2,6 +2,8 @@
    Writing help → Missing texts → Services (svctextspanel.js): the texts of each service, in the order they are
    edited there, which Write every service part writes each one (svcrefs.js WRITE_PARTS), and the word counts. */
 
+import { textLengths } from './ailengths.js';
+
 /** key: where it lives on the service (cfg.categories entry). write: the serviceWrite part. long: a paragraph box. */
 export const PARTS = [
   { key: 'label', write: 'nameAr', label: 'Name', long: false, hint: 'The AI writes only a missing Arabic name; the English name is yours.' },
@@ -16,9 +18,8 @@ export function wordCount(s) {
   return t ? t.split(/\s+/).filter(Boolean).length : 0;
 }
 
-/** The word range asked for a part ([min, max]) from the settings (cfg.ai.svcWrite brief/desc), or null. */
-export function partWords(key, prefs = {}) {
-  if (key === 'text') return Array.isArray(prefs.brief) ? prefs.brief : [25, 40];
-  if (key === 'desc') return Array.isArray(prefs.desc) ? prefs.desc : [100, 150];
-  return null;
+/** The word range asked for a part in one language ([min, max]) from Writing help → AI writer → Lengths and style, or null. */
+export function partWords(key, ai = {}, lang = 'en') {
+  const part = key === 'text' ? 'brief' : key === 'desc' ? 'desc' : '';
+  return part ? textLengths(ai)[part][lang === 'ar' ? 'ar' : 'en'] : null;
 }

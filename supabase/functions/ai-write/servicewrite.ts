@@ -14,6 +14,8 @@ export interface SvcRequest {
   /** what the service already says (kept as a starting point and for facts) */
   now: { brief: { en: string; ar: string }; desc: { en: string; ar: string } };
   words: { brief: [number, number]; desc: [number, number] };
+  /** the Arabic ranges (Writing help → AI writer → Lengths and style); the English ones when not sent */
+  wordsAr: { brief: [number, number]; desc: [number, number] };
   svcRef: string; note: string; tune: Tune; general: boolean;
   brand: string; arabic: string; avoid: string; glossary?: string;
   refUrls: string[]; refs?: RefPage[];
@@ -39,8 +41,10 @@ export function cleanService(body: unknown): SvcRequest | string {
   if (!want.length) return 'Tick at least one thing to write.';
   const n = (b.now && typeof b.now === 'object' ? b.now : {}) as Record<string, unknown>;
   const w = (b.words && typeof b.words === 'object' ? b.words : {}) as Record<string, unknown>;
+  const wa = (b.wordsAr && typeof b.wordsAr === 'object' ? b.wordsAr : {}) as Record<string, unknown>;
+  const words = { brief: range(w.brief, [25, 40]), desc: range(w.desc, [100, 150]) };
   return { action: 'serviceWrite', service, want: [...new Set(want)], now: { brief: pair(n.brief), desc: pair(n.desc) },
-    words: { brief: range(w.brief, [25, 40]), desc: range(w.desc, [100, 150]) },
+    words, wordsAr: { brief: range(wa.brief, words.brief), desc: range(wa.desc, words.desc) },
     svcRef: cut(b.svcRef, LIMITS.svcRef), note: cut(b.note, LIMITS.brief).trim(), tune: cleanTune(b.tune), general: b.general === true,
     brand: cut(b.brand, LIMITS.brand), arabic: cut(b.arabic, LIMITS.short), avoid: cut(b.avoid, LIMITS.short), refUrls: cleanUrls(b.refs) };
 }
@@ -68,6 +72,12 @@ export function serviceSystem(r: SvcRequest): string {
   return rules.join('\n');
 }
 
+/** "25 to 40 words in each language", or "25 to 40 words in English and 20 to 30 words in Arabic". */
+export function svcWords(r: SvcRequest, k: 'brief' | 'desc'): string {
+  const en = r.words[k], ar = (r.wordsAr || r.words)[k];
+  return en[0] === ar[0] && en[1] === ar[1] ? `${en[0]} to ${en[1]} words in each language` : `${en[0]} to ${en[1]} words in English and ${ar[0]} to ${ar[1]} words in Arabic`;
+}
+
 export function serviceUser(r: SvcRequest): string {
   const s = r.service, out: string[] = [];
   out.push(`SERVICE: ${[s.en, s.ar].filter(Boolean).join(' | ')} — ${LEVEL[s.level]}${s.up ? ', part of ' + s.up : ''}.`);
@@ -80,8 +90,8 @@ export function serviceUser(r: SvcRequest): string {
   refLines(out, r.refs);
   out.push('WRITE:');
   if (r.want.includes('short')) out.push('- short: a short name for tight spaces (menus, tabs, small cards), 1 to 3 words. Keep a well-known abbreviation (SEO, UV) where people use one; otherwise a shorter form of the name. Arabic too.');
-  if (r.want.includes('brief')) out.push(`- brief: a short description, ${r.words.brief[0]} to ${r.words.brief[1]} words in each language, one or two sentences, plain text.`);
-  if (r.want.includes('desc')) out.push(`- desc: a longer description, ${r.words.desc[0]} to ${r.words.desc[1]} words in each language, one or two plain paragraphs separated by a blank line, no headings or lists.`);
+  if (r.want.includes('brief')) out.push(`- brief: a short description, ${svcWords(r, 'brief')}, one or two sentences, plain text.`);
+  if (r.want.includes('desc')) out.push(`- desc: a longer description, ${svcWords(r, 'desc')}, one or two plain paragraphs separated by a blank line, no headings or lists.`);
   if (r.want.includes('nameAr')) out.push('- nameAr: the service\'s name in Arabic, as an Egyptian business buyer would search for it (2 to 6 words, no full stop).');
   return out.join('\n');
 }

@@ -1,9 +1,9 @@
 /* ================= STUDIO › WRITING HELP › MISSING TEXTS › SERVICES =================
    Each service's own texts in one place, in English and Arabic:
      Name (c.label), Short name (c.short, optional), Short description (c.text), Detailed description (c.desc).
-   1. How they are written: style and tone, words for the short and the detailed description, general knowledge and
-      a note for every service. Kept in cfg.ai.svcWrite and used by every service writer (here, Write every service in
-      Service references, and Fill the gaps in Services and categories).
+   1. How they are written: a line naming the word ranges, with a link to Writing help → AI writer → Lengths and style
+      (lengthspanel.js), where the English and Arabic ranges (cfg.ai.lengths), the style, the note for every service and
+      general knowledge (cfg.ai.svcWrite) are set for every service writer.
    2. Write everything missing: the Write every service run (svcrefsui.js) for the gaps only, with its check list and
       Undo. Words already written are kept; only the empty language is filled.
    3. One card per service: write or correct each text right here; "Write with AI" fills one text (the Arabic is
@@ -22,20 +22,22 @@ import { serviceRequest, writePlan, KEY } from './svcrefs';
 import { writeServices, svcPrefs } from './svcrefsui';
 import { translateOne } from './missingai';
 import { wordCount, partWords, PARTS } from './svctexts';
+import { lengthsLink } from './lengthspanel';
+import { rangeText, lengthLine, textLengths } from './ailengths';
 
 const UI = { filter: 'gaps', q: '', open: new Set() };
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/></svg>';
 const arabicSite = () => { const l = Store.draft && Store.draft.site && Store.draft.site.languages; return l === 'both' || l === 'ar'; };
 
-/** The settings every service writer uses (cfg.ai.svcWrite): style, general knowledge, note, words. */
+/** The settings every service writer uses (cfg.ai.svcWrite): style, general knowledge, note. The lengths are in cfg.ai.lengths (ailengths.js). */
 export function svcStyle(D) {
   const P = svcPrefs();
-  return { tune: clone(P.style || (D.ai && D.ai.style) || {}), general: P.general == null ? !!(D.ai && D.ai.general) : !!P.general, note: P.note || '', words: { brief: P.brief, desc: P.desc } };
+  return { tune: clone(P.style || (D.ai && D.ai.style) || {}), general: P.general == null ? !!(D.ai && D.ai.general) : !!P.general, note: P.note || '' };
 }
 
 export function servicesView(body, redrawAll) {
   const D = Store.draft, two = arabicSite();
-  body.append(settingsCard(D), allCard(D, redrawAll));
+  body.append(settingsCard(), allCard(D, redrawAll));
   const rows = serviceCheck(D);
   if (!rows.length) { body.append(h('div', { class: 'miss-done' }, h('b', { text: 'There are no services yet.' }), h('span', { text: ' Make your services tree under Pages and content → Services and categories.' }), h('button', { class: 'btn sm', type: 'button', text: 'Open Services and categories', onclick: () => openPanel('categories') }))); return; }
   const byId = new Map((D.categories || []).filter((c) => c && c.id).map((c) => [c.id, c]));
@@ -55,29 +57,9 @@ export function servicesView(body, redrawAll) {
   draw();
 }
 
-/* ---------- 1. how they are written ---------- */
-function settingsCard(D) {
-  const P = svcPrefs(), S = svcStyle(D);
-  const st = { tune: S.tune, presetId: '', refs: new Set(), extra: '', open: false };
-  const save = () => { P.style = clone(st.tune); touch(); };
-  const holder = h('div');
-  const drawTune = () => holder.replaceChildren(tuneBlock(st, arabicSite() ? ['en', 'ar'] : ['en'], () => { save(); drawTune(); }, { refs: false }));
-  holder.addEventListener('change', save); holder.addEventListener('input', save);
-  drawTune();
-  const num = (key, i, label) => { const inp = h('input', { type: 'number', min: 5, max: 400, step: 5, value: P[key][i], 'aria-label': label });
-    inp.addEventListener('change', () => { const v = Math.max(5, Math.min(400, +inp.value || P[key][i])); P[key] = i ? [P[key][0], Math.max(P[key][0], v)] : [v, Math.max(v, P[key][1])]; inp.value = P[key][i]; touch(); }); return inp; };
-  const general = h('input', { type: 'checkbox', checked: S.general || null });
-  general.addEventListener('change', () => { P.general = general.checked; touch(); });
-  const note = h('textarea', { rows: 2, placeholder: 'Optional, for every service: e.g. mention that design and production are under one roof.', 'aria-label': 'Note for every service' });
-  note.value = S.note; note.addEventListener('input', () => { P.note = note.value; touch(); });
-  const d = h('details', { class: 'st-set' }, h('summary', {}, h('b', { text: 'How service texts are written' }), h('span', { text: ' · short ' + P.brief.join('–') + ' words, detailed ' + P.desc.join('–') + ' words' })),
-    h('p', { class: 'hint', text: 'Used every time a service text is written with AI: here, in Write every service and in Fill the gaps.' }),
-    h('div', { class: 'sr-words' }, h('span', { text: 'Short description' }), num('brief', 0, 'Short description, fewest words'), h('span', { text: 'to' }), num('brief', 1, 'Short description, most words'), h('span', { text: 'words' })),
-    h('div', { class: 'sr-words' }, h('span', { text: 'Detailed description' }), num('desc', 0, 'Detailed description, fewest words'), h('span', { text: 'to' }), num('desc', 1, 'Detailed description, most words'), h('span', { text: 'words' })),
-    holder,
-    h('label', { class: 'ai-f wide' }, h('span', { text: 'A note for every service (optional)' }), note),
-    h('label', { class: 'toggle' }, general, h('span', { text: 'Use general industry knowledge (facts about Dorma still only from your site and notes)' })));
-  return d;
+/* ---------- 1. how they are written: in Writing help → AI writer → Lengths and style ---------- */
+function settingsCard() {
+  return lengthsLink(['brief', 'desc']);
 }
 
 /* ---------- 2. write everything missing ---------- */
@@ -117,11 +99,12 @@ function goToService(c, key) {
 }
 
 function partRow(D, c, part, two) {
-  const P = svcPrefs(), key = part.key;
+  const key = part.key;
   const row = h('div', { class: 'st-part' });
   const get = () => pairOf(c[key] ?? (key === 'label' ? c.id : ''));
   const set = (l, v) => { const cur = get(); const nv = { ...cur, [l]: v }; c[key] = key === 'label' || two || nv.ar ? nv : nv.en; touch(); };
-  const range = partWords(part.key, P);
+  const range = (l) => partWords(part.key, D.ai, l);
+  const lens = textLengths(D.ai), lpart = key === 'text' ? 'brief' : key === 'desc' ? 'desc' : '';
   const boxes = {};
   const counter = (l) => h('small', { class: 'st-count' });
   const box = (l) => {
@@ -130,7 +113,8 @@ function partRow(D, c, part, two) {
     el.value = get()[l]; el.placeholder = l === 'ar' ? 'اكتب النص العربي هنا' : 'Write the English here';
     el.setAttribute('aria-label', part.label + (l === 'ar' ? ' in Arabic' : ' in English'));
     const cnt = counter(l);
-    const upd = () => { const n = wordCount(el.value); cnt.textContent = range && el.value.trim() ? n + ' words (aim ' + range.join('–') + ')' : ''; cnt.classList.toggle('off', !!(range && n && (n < range[0] * 0.8 || n > range[1] * 1.2))); };
+    const rg = range(l);
+    const upd = () => { const n = wordCount(el.value); cnt.textContent = rg && el.value.trim() ? n + ' words (aim ' + rangeText(rg) + ')' : ''; cnt.classList.toggle('off', !!(rg && n && (n < rg[0] * 0.8 || n > rg[1] * 1.2))); };
     el.addEventListener('input', () => { set(l, el.value); upd(); state(); });
     boxes[l] = { el, upd }; upd();
     return h('div', { class: 'lc-col' }, h('small', { class: 'mono', text: l === 'ar' ? 'العربية' : 'English' }), long ? expandable(el, c.id + ' › ' + part.label, {}) : el, cnt);
@@ -164,7 +148,7 @@ function partRow(D, c, part, two) {
           const v = get(); ['en', 'ar'].forEach((l) => { if (boxes[l]) { boxes[l].el.value = v[l]; boxes[l].upd(); } }); state(); aiLine.hidden = true; } })));
   }
   const cols = h('div', { class: 'lc-pair' + (two && key !== 'label' ? '' : key === 'label' ? '' : ' one') }, box('en'), two ? box('ar') : null);
-  row.append(h('div', { class: 'miss-where' }, h('b', { text: part.label + (range ? ' · ' + range.join('–') + ' words' : '') }), badge,
+  row.append(h('div', { class: 'miss-where' }, h('b', { text: part.label + (lpart ? ' · ' + (two ? lengthLine(lens, lpart) : rangeText(lens[lpart].en) + ' words') : '') }), badge,
     h('span', { class: 'lc-acts' }, aiBtn)), part.hint ? h('small', { class: 'hint', text: part.hint }) : null, cols, aiLine);
   state();
   return row;
@@ -180,13 +164,13 @@ async function writePart(D, c, part, { again = false, note = '', two = true } = 
   const cur = pairOf(c[part.key] ?? (part.key === 'label' ? c.id : ''));
   if (part.key === 'label' && !again && cur.ar.trim()) return { ...out, why: 'It has its name in both languages.' };
   if (!again && cur.en.trim() && two && !cur.ar.trim() && part.key !== 'label') {
-    const r = await translateOne(cur.en, { kind: part.long ? 'area' : 'text', label: part.label, where: 'Service: ' + cur.en });
+    const r = await translateOne(cur.en, { kind: part.long ? 'area' : 'text', label: part.label, where: 'Service: ' + cur.en, words: { ar: partWords(part.key, D.ai, 'ar') } });
     return { ...out, ar: r.ar, why: r.why };
   }
   const st = await checkAi();
   if (st.state !== 'ready') return { ...out, why: st.message || STATUS_TEXT[st.state] || STATUS_TEXT.error };
   const S = svcStyle(D), want = part.write;
-  const body = serviceRequest(D, c.id, [want], { words: S.words, note: [S.note, note].filter(Boolean).join('\n'), tune: S.tune, general: S.general, ai: D.ai || {},
+  const body = serviceRequest(D, c.id, [want], { note: [S.note, note].filter(Boolean).join('\n'), tune: S.tune, general: S.general, ai: D.ai || {},
     glossary: glossaryForRequest(D.glossary, cur.en + '\n' + cur.ar) });
   if (!body) return { ...out, why: 'This service is no longer in the tree.' };
   const r = await callFunction('ai-write', body);

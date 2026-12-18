@@ -49,7 +49,7 @@ export async function writeOneBox(row, { note = '' } = {}) {
     if (!r0) { out.why = 'This box holds facts only you know (numbers, names, prices), so the AI leaves it to you.'; return out; }
     const context = pageContext(others, [note ? 'What the editor wants here: ' + note : '']);
     const svc = svcFor(D, { obj: row.obj, text: context });
-    const r = await call(writeRequest([r0], { context, brief: note, tune: pref.style || {}, general: pref.general !== false, ai: D.ai || {}, glossary: D.glossary, svc }));
+    const r = await call(writeRequest([r0], { context, brief: note, tune: pref.style || {}, general: pref.general !== false, ai: D.ai || {}, glossary: D.glossary, svc, cfg: D }));
     if (!r.ok) return out;
     const got = applyEnglish([r0], r.items || {});
     if (!got.done.length) { out.why = r0.why || 'No English came back.'; return out; }
@@ -67,7 +67,7 @@ export async function writeOneBox(row, { note = '' } = {}) {
 
 async function arabic(part, out, call, each = () => {}) {
   const D = Store.draft;
-  const { body, keeps } = batchRequest(part, { context: 'Website: ' + (part[0].where || ''), ai: D.ai || {}, glossary: D.glossary });
+  const { body, keeps } = batchRequest(part, { context: 'Website: ' + (part[0].where || ''), ai: D.ai || {}, glossary: D.glossary, cfg: D });
   const r = await call(body);
   if (!r.ok) return out;
   const got = applyBatch(part, r.items || {}, keeps, D.glossary);
@@ -76,13 +76,13 @@ async function arabic(part, out, call, each = () => {}) {
   return out;
 }
 
-/** Arabic for one English text (translateBatch), or { ar:'', why }. kind: 'text' | 'area'. */
-export async function translateOne(en, { kind = 'text', label = 'Text', where = '' } = {}) {
+/** Arabic for one English text (translateBatch), or { ar:'', why }. kind: 'text' | 'area'. words: { ar:[lo,hi] } from Lengths and style. */
+export async function translateOne(en, { kind = 'text', label = 'Text', where = '', words = null } = {}) {
   const out = { en: '', ar: '', gap: false, why: '' };
   const st = await checkAi();
   if (st.state !== 'ready') { out.why = st.message || STATUS_TEXT[st.state] || STATUS_TEXT.error; return out; }
   const tmp = { v: { en, ar: '' } };
-  const parts = batches([{ id: 'x', obj: tmp, key: 'v', kind, label, where, en: String(en || ''), ar: '' }]);
+  const parts = batches([{ id: 'x', obj: tmp, key: 'v', kind, label, where, en: String(en || ''), ar: '', words }]);
   if (!parts.length) { out.why = 'There is no English to translate.'; return out; }
   return arabic(parts[0], out, async (body) => { const r = await callFunction('ai-write', body); if (!r.ok) out.why = r.message || 'The AI service didn\'t answer.'; return r; });
 }
