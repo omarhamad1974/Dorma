@@ -24,6 +24,7 @@ Omar wants to keep for later.
 
 ## Recently done (Dec 2026)
 
+- Magic word ("Bingo"): voice or button, 3 designs made, 1 swapped in with Undo, levels section/block/carousel/flow/pop-up/page/title/cards/buttons (`magicword.js`, `pageedit.js magic`, `voice.js` ear). Carousel designs are thin.
 - #157 Check every service's texts (EN/AR) · #158 categories behave the same everywhere
 - #159 Safe phone + PC editing (merge edits, Publish check, Reload fresh)
 - #160 Palette from photo/logo, card + button looks, 7 Moods · #161 Title and text scale
