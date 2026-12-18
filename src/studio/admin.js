@@ -274,7 +274,7 @@ async function renderAdmin(){
     toggleMode:()=>setStudioMode(studioMode()==="light"?"dark":"light"),modeLabel:()=>studioMode()==="light"?"Dark studio":"Light studio",
     signOut:Store.mode==="db"?async()=>{ await signOut(); route(); }:null});
   if (VC) VC.stop();
-  VC=mountVoice($(".adm"),{openPanel,admin:Admin,wf:()=>WF,lp:()=>LP,undo:()=>stepHistory(-1),redo:()=>stepHistory(1),preview:previewDraft,toast,panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),
+  VC=mountVoice($(".adm"),{openPanel,magic:(l,o)=>PE&&PE.magic?PE.magic(l,o):{ok:false,say:"Edit on page is not ready yet."},admin:Admin,wf:()=>WF,lp:()=>LP,undo:()=>stepHistory(-1),redo:()=>stepHistory(1),preview:previewDraft,toast,panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),
     publish:async()=>{ if (cantPublish().length){ await askApproval(""); return; } await doPublish(); }});
   Store.listeners=[updateTop,()=>LP&&LP.changed()];
   Admin.openLive=()=>{ if (!LP) return; if (!LP.isOpen()) LP.toggle(); else LP.panelChanged(); }; // Blocks → Preview

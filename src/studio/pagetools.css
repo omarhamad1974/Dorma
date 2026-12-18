@@ -180,3 +180,8 @@
 .adm .pb-row .grow{display:flex;flex-direction:column;min-width:0}
 .adm .pb-row small{opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm .cdlg-x select{width:100%;margin-top:4px}
+/* the magic word (magicword.js): its toast wraps on phones, the "Bingo!" button in Edit on page */
+.pe-undo.pe-magic{flex-wrap:wrap;gap:8px}
+.pe-undo.pe-magic>span{flex:1 1 220px}
+.pe-undo.pe-magic .btn+.btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);font-weight:600}
+.pe-magic-b{border-color:var(--accent);font-weight:700}

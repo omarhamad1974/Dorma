@@ -160,8 +160,8 @@ export function designSources(cfg) {
   return out;
 }
 /* ---------- variations of the section's own look (when few templates fit) ---------- */
-/** Settings that change what shows or how it behaves, not the look: never varied. */
-const NOT_LOOK = new Set(['pick', 'sort', 'prices', 'open', 'filterBy', 'show', 'form', 'source', 'category', 'version', 'phoneFirst', 'valign', 'fit', 'effect', 'in', 'loop', 'mask', 'captions']);
+/** Settings that change what shows or how it behaves, not the look: never varied (the services tree's levels, links and words too). */
+const NOT_LOOK = new Set(['levels', 'linkTo', 'lineFrom', 'order', 'kind', 'kinds', 'sound', 'play', 'pick', 'sort', 'prices', 'open', 'filterBy', 'show', 'form', 'source', 'category', 'version', 'phoneFirst', 'valign', 'fit', 'effect', 'in', 'loop', 'mask', 'captions']);
 const LOOK_TOGGLES = new Set(['flip', 'round', 'gray']);
 /**
  * Looks made from the section's own settings (types: data.js SECTION_TYPES): one setting changed at a time, e.g.
