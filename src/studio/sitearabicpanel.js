@@ -11,6 +11,7 @@
    The plain helpers are in sitearabic.js and translate.js. */
 import { h } from './core';
 import { Store, callFunction, saveSnapshot } from './store';
+import { askAi, isFatal, isStopped, pause, stopper } from './aicall';
 import { card, toast, touch, updateTop } from './admin';
 import { SECTION_TYPES } from './data';
 import { checkAi, aiEnabled } from './ai';
@@ -22,11 +23,10 @@ import { askConfirm } from './confirmdlg';
 import './pagewide.css';
 
 const GAP_MS = 8000; // between batches: the AI service allows 8 requests a minute per editor
-const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const p = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 /* one run at a time for the whole studio; the card redraws from this when the panel is opened again */
-const RUN = { busy: false, mode: '', line: '', pct: 0, stop: false, last: null };
+const RUN = { busy: false, mode: '', line: '', pct: 0, stop: false, last: null, halt: null };
 const UI = { el: null, hidden: () => false, onChange: () => {} };
 
 /** true while a whole-site run is going */
@@ -112,7 +112,8 @@ async function start(mode, cont = false) {
   if (st.limit && st.used >= st.limit) { toast('All of today\'s AI requests are used. They reset at midnight (UTC); come back then and press Continue.'); return; }
   const resume = mode === 'all' ? (res || { done: [], hidden: withHidden, at: Date.now() }) : null;
   if (resume) writeResume(resume);
-  Object.assign(RUN, { busy: true, mode, line: 'Saving a safety copy first…', pct: 0, stop: false, last: null });
+  const S = stopper();
+  Object.assign(RUN, { busy: true, mode, line: 'Saving a safety copy first…', pct: 0, stop: false, last: null, halt: () => { RUN.stop = true; S.stop(); } });
   UI.onChange(true); draw();
   const safe = Store.mode === 'db' ? await saveSnapshot(mode === 'all' ? 'Before updating all Arabic' : 'Before filling all missing Arabic', 'auto') : false;
   const parts = plan.parts, before = [], all = { filled: [], failed: [], check: [], words: [] };
@@ -122,28 +123,31 @@ async function start(mode, cont = false) {
     if (RUN.stop) break;
     set('Batch ' + (i + 1) + ' of ' + parts.length + ' · ' + all.filled.length + ' filled so far', Math.round(i / parts.length * 100));
     const { body, keeps } = batchRequest(parts[i], { context: batchContext(parts[i]), ai: Store.draft.ai || {}, glossary: Store.draft.glossary, cfg: Store.draft });
-    let r = await callFunction('ai-write', body);
-    if (!r.ok && r.code === 'minute_limit') { set('Waiting a minute for the AI allowance…', RUN.pct); await wait(61000); r = await callFunction('ai-write', body); }
-    if (!r.ok) { error = r.message || 'The AI service didn\'t answer.'; if (r.used != null) used = r.used; parts.slice(i).flat().forEach((b) => all.failed.push({ box: b, why: 'Not sent: ' + error })); break; }
+    const line = RUN.line;
+    const r = await askAi((b, signal) => callFunction('ai-write', b, { signal }), body, { signal: S.signal, onWait: (t) => set(t, RUN.pct) });
+    if (isStopped(r)) break;
+    if (!r.ok && isFatal(r)) { error = r.message || 'The AI service didn\'t answer.'; if (r.used != null) used = r.used; parts.slice(i).flat().forEach((b) => all.failed.push({ box: b, why: 'Not sent: ' + error })); break; }
+    set(line, RUN.pct);
+    if (!r.ok) { parts[i].forEach((b) => all.failed.push({ box: b, why: 'Not written: ' + (r.message || 'the AI didn\'t answer') })); error = 'Some batches got no answer from the AI. Continue tries them again.'; if (i < parts.length - 1) await pause(GAP_MS, S.signal); continue; }
     used = r.used ?? used; limit = r.limit ?? limit;
     keepBefore(parts[i], before);
     const got = applyBatch(parts[i], r.items || {}, keeps, Store.draft.glossary);
     all.filled.push(...got.filled); all.failed.push(...got.failed); all.check.push(...got.check); all.words.push(...got.words);
     if (got.filled.length) { touch(); if (resume) { got.filled.forEach((b) => resume.done.push(boxPrint(b))); writeResume(resume); } }
-    if (i < parts.length - 1 && !RUN.stop) await wait(GAP_MS);
+    if (i < parts.length - 1) await pause(GAP_MS, S.signal);
   }
   const stopped = RUN.stop;
   if (stopped) { const seen = new Set([...all.filled, ...all.failed.map((f) => f.box)]); plan.todo.filter((b) => !seen.has(b)).forEach((b) => all.failed.push({ box: b, why: 'Stopped before this one' })); }
   const unfinished = stopped || !!error;
   if (resume && !unfinished) writeResume(null);
-  Object.assign(RUN, { busy: false, stop: false, last: { mode, before, safe, all, kept: plan.kept.length, used, limit, error, stopped, unfinished, skipped: plan.skipped } });
+  Object.assign(RUN, { busy: false, stop: false, halt: null, last: { mode, before, safe, all, kept: plan.kept.length, used, limit, error, stopped, unfinished, skipped: plan.skipped } });
   try { updateTop(); } catch { /* studio closed */ }
   UI.onChange(false); draw();
   toast(all.filled.length ? p(all.filled.length, 'text', 'texts') + ' got Arabic. Read it before you publish.' : 'No Arabic was filled.');
 }
 
 function drawRunning(el) {
-  const stopBtn = h('button', { class: 'btn sm', type: 'button', text: RUN.stop ? 'Stopping after this batch…' : 'Stop after this batch', disabled: RUN.stop, onclick: () => { RUN.stop = true; stopBtn.disabled = true; stopBtn.textContent = 'Stopping after this batch…'; } });
+  const stopBtn = h('button', { class: 'btn sm', type: 'button', text: RUN.stop ? 'Stopping…' : 'Stop', title: 'Stops now. The Arabic already filled stays.', disabled: RUN.stop, onclick: () => { if (RUN.halt) RUN.halt(); else RUN.stop = true; stopBtn.disabled = true; stopBtn.textContent = 'Stopping…'; } });
   const bar = h('div', { class: 'pw-bar' }, h('i'));
   bar.firstChild.style.width = RUN.pct + '%';
   el.append(h('b', { class: 'pw-sub', text: RUN.mode === 'all' ? 'Updating all Arabic' : 'Filling all missing Arabic' }), bar,

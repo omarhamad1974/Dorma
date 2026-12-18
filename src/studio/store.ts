@@ -2,6 +2,7 @@
    live  = what visitors see (site_config row 'live')
    draft = what the studio is editing (row 'draft', autosaved), published to live on demand
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
+import { FN_TIMEOUT_MS, STOPPED as AI_STOPPED, TIMED_OUT as AI_TIMED_OUT } from './aicall';
 import { syncAction, isDraftChanged, CONFLICT_MSG, deviceKind, makeStamp, fromText, fromElsewhere, publishPlan, needsTimeout, REST_TIMEOUT_MS, makeLoopGuard, LOOP_MSG } from './draftsync';
 import { merge3, patchInPlace, same } from './draftmerge';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
@@ -1243,18 +1244,35 @@ export async function requestRebuild(action: 'run' | 'status' = 'run'): Promise<
   } catch { return { ok: false, code: 'unreachable', message: "Couldn't reach the rebuild service." }; }
 }
 export interface FnReply { ok: boolean; code?: string; message?: string; [k: string]: unknown }
-export async function callFunction(name: string, body: Record<string, unknown>): Promise<FnReply> {
+/** Calls an edge function. It never waits for ever: after timeoutMs (FN_TIMEOUT_MS, a little longer than the
+ * function itself may run) it answers code 'timeout', and when signal is aborted (a Stop button) code 'stopped'. */
+export async function callFunction(name: string, body: Record<string, unknown>, { signal, timeoutMs = FN_TIMEOUT_MS }: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<FnReply> {
   if (Store.mode !== 'db') return { ok: false, code: 'offline', message: 'AI writing needs the online studio (this copy saves in the browser only).' };
   if (!Store.session) return { ok: false, code: 'signed_out', message: 'Sign in to the studio to use AI writing.' };
+  if (signal?.aborted) return { ...AI_STOPPED };
+  const ctl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
+  const onStop = (): void => ctl.abort();
+  signal?.addEventListener('abort', onStop, { once: true });
+  /* answers as soon as the time is up or Stop is pressed, even if the request itself never settles */
+  const gaveUp = new Promise<FnReply>((ok) => ctl.signal.addEventListener('abort', () => ok(timedOut ? { ...AI_TIMED_OUT } : { ...AI_STOPPED }), { once: true }));
+  const ask = async (): Promise<FnReply> => {
+    try {
+      const { data, error } = await db().functions.invoke(name, { body, signal: ctl.signal });
+      if (!error) return (data as FnReply) || { ok: false, code: 'empty', message: 'No answer came back. Try again.' };
+      const status = (error as { context?: Response }).context?.status;
+      if (status === 404) return { ok: false, code: 'not_deployed', message: 'The AI writing service is not set up on Supabase yet.' };
+      if (status === 546 || status === 504) return { ok: false, code: 'gemini_down', message: 'The AI took too long to answer. Try again in a moment.' };
+      return { ok: false, code: 'unreachable', message: "Couldn't reach the AI writing service. Check your connection and try again." };
+    } catch {
+      return { ok: false, code: 'unreachable', message: "Couldn't reach the AI writing service. Check your connection and try again." };
+    }
+  };
   try {
-    const { data, error } = await db().functions.invoke(name, { body });
-    if (!error) return (data as FnReply) || { ok: false, code: 'empty', message: 'No answer came back. Try again.' };
-    const status = (error as { context?: Response }).context?.status;
-    if (status === 404) return { ok: false, code: 'not_deployed', message: 'The AI writing service is not set up on Supabase yet.' };
-    if (status === 546 || status === 504) return { ok: false, code: 'gemini_down', message: 'The AI took too long to answer. Try again in a moment.' };
-    return { ok: false, code: 'unreachable', message: "Couldn't reach the AI writing service. Check your connection and try again." };
-  } catch {
-    return { ok: false, code: 'unreachable', message: "Couldn't reach the AI writing service. Check your connection and try again." };
+    return await Promise.race([ask(), gaveUp]);
+  } finally {
+    clearTimeout(timer); signal?.removeEventListener('abort', onStop);
   }
 }
 

@@ -34,7 +34,7 @@ export function checkAi(force=false){
   if (AI.checking && !force) return AI.checking;
   if (!force && AI.status.state!=="unknown") return Promise.resolve(AI.status);
   AI.status = { state:"unknown" }; AI.listeners.forEach(f=>f());
-  AI.checking = callFunction(FN,{ action:"status" }).then(r=>{ AI.status=statusOf(r); AI.checking=null; AI.listeners.forEach(f=>f()); return AI.status; });
+  AI.checking = callFunction(FN,{ action:"status" },{ timeoutMs: 30000 }).then(r=>{ AI.status=statusOf(r); AI.checking=null; AI.listeners.forEach(f=>f()); return AI.status; });
   return AI.checking;
 }
 export const aiEnabled = () => !!(Store.draft && Store.draft.ai && Store.draft.ai.enabled!==false);
