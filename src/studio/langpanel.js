@@ -159,11 +159,21 @@ function textsView(body) {
       return long ? expandable(box, label + (lang === 'ar' ? ' (Arabic)' : ' (English)'), { rich: r.kind === 'prose' || (r.kind === 'area' && RICH_KEYS.has(r.key)) }) : box;
     };
     const col = (small, el) => h('div', { class: 'lc-col' }, h('small', { class: 'mono', text: small }), el);
-    const pair = both
+    /* the boxes to type in open under the row only when asked (Type it) or when Write with AI fills them */
+    let pair = null;
+    const typeBtn = h('button', { class: 'btn sm lc-type', type: 'button', text: 'Type it', 'aria-expanded': 'false' });
+    const showPair = (open = true) => {
+      if (open && !pair) { pair = makePair(); row.insertBefore(pair, aiLine); }
+      if (pair) pair.hidden = !open;
+      typeBtn.setAttribute('aria-expanded', String(open)); typeBtn.textContent = open ? 'Close' : 'Type it';
+    };
+    typeBtn.addEventListener('click', () => { showPair(!pair || pair.hidden); if (pair && !pair.hidden) (boxes.en || boxes.ar)?.focus(); });
+    const makePair = () => both
       ? h('div', { class: 'lc-pair' }, col('English', makeBox('en')), col('العربية', makeBox('ar')))
       : h('div', { class: 'lc-pair' },
         col(r.need === 'ar' ? 'English' : 'العربية', h('div', { class: 'lc-have', dir: r.need === 'ar' ? 'ltr' : 'rtl', lang: r.need === 'ar' ? 'en' : 'ar', text: r.text })),
         col(r.need === 'ar' ? 'العربية' : 'English', makeBox(r.need)));
+    const snippet = !both && r.text ? h('p', { class: 'lc-snip', dir: r.need === 'ar' ? 'ltr' : 'rtl', lang: r.need === 'ar' ? 'en' : 'ar', text: r.text.length > 160 ? r.text.slice(0, 157) + '…' : r.text }) : null;
 
     /* Write with AI for this one box: the words go in at once; Undo puts the box back, Again writes it again */
     const aiLine = h('div', { class: 'lc-ai', hidden: true });
@@ -173,6 +183,7 @@ function textsView(body) {
       if (!aiEnabled()) { toast('Write with AI is switched off. Switch it on in Writing help → AI writer.'); return; }
       aiBtn.disabled = true; aiLine.hidden = false; aiLine.replaceChildren(h('span', { class: 'ai-note', text: 'Writing…' }));
       if (before === null) before = JSON.parse(JSON.stringify(r.obj[r.key] ?? ''));
+      showPair(true);
       const got = await writeOneBox(r, { note });
       aiBtn.disabled = false;
       if (!got.en && !got.ar) { aiLine.replaceChildren(h('span', { class: 'ai-warn', text: got.why || 'Nothing came back. Try again in a minute.' })); return; }
@@ -194,10 +205,10 @@ function textsView(body) {
       h('div', { class: 'miss-where' }, h('b', { text: [...r.where.slice(1), r.field].join(' › ') || r.field }),
         h('span', {}, badge, r.hidden ? h('span', { class: 'mono', text: ' · hidden from visitors' }) : null),
         h('span', { class: 'lc-acts' },
-          aiBtn,
+          aiBtn, typeBtn,
           canPreview && r.sec && r.text ? h('button', { class: 'btn sm', type: 'button', text: 'On the page', title: 'Show this part in the live preview', onclick: () => showInPreview(rowsNow, g, r.sec, r) }) : null,
           h('button', { class: 'btn sm', type: 'button', text: 'Go there', title: 'Opens this exact box in its editor', onclick: () => goToBox(r) }))),
-      pair, aiLine);
+      snippet || '', aiLine);
     return row;
   }
   body.append(whole,

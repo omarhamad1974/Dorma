@@ -46,3 +46,7 @@
 .st-count{opacity:.75}
 .st-count.off{color:var(--warn,#f0b44c);opacity:1}
 .lc-pair.one{grid-template-columns:1fr}
+/* one short row per text: what it says now, the actions; the boxes open under it (Type it, or after Write with AI) */
+.lc-row .lc-snip{margin:0;font-size:.84rem;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.lc-row .lc-snip[dir=rtl]{text-align:right}
+.lc-row .lc-pair[hidden]{display:none}
