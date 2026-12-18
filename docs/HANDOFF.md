@@ -37,6 +37,7 @@ Omar wants to keep for later.
 - ChatGPT brief phase 5 (Design, PR after #170): D05 motion levels + content never waits, D02 section backgrounds library, D03 page themes
 - Photo looks (blend, glows, frosted frame, black and white, duotone, cut-out subject): PR open, waiting for Omar's OK
 - **Missing texts** (Writing help, 17 Dec, Omar: "build all three, merge each"): #178 one list of missing English / Arabic / empty boxes with exact Go there and Write with AI per box; #179 "Fill everything that is missing" (English first, then Arabic, whole site or one place) + Services view (style and word ranges for every service writer, Write everything missing, Write with AI / Again with a note / Undo per text). #179 also fixed Fill missing content's English step (broken since #155). Not yet tried with real Gemini answers.
+- **Design tidy, one place per setting** (18 Dec, Omar chose "all 8 in one PR"): Section backgrounds card (colour + strength dark/light, still pattern, moving effect, shapes) and a section's More options → Background group; Cards and corners card in Spacing and layout; button look only in Buttons; strengths next to their colours (not in Fine-tune); type-scale hides old size sliders; one width list with Exact…; Moods + Saved styles = one Styles card; old `decoGlobal` removed. Same data keys, no migration. PR open, waiting for Omar's OK
 
 ## Pending plans and open ideas
 

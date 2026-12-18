@@ -1,8 +1,8 @@
-/* Design → Styles → Moods: one press changes colours, fonts, shapes and motion together (moods.js), with Undo.
+/* Design → Styles → Styles (ready-made looks): one press changes colours, fonts, shapes and motion together (moods.js), with Undo.
    Each tile shows the mood's colours in a small sample written in its own title font, and what it changes in words. */
 import { h, applyTheme, loadFonts } from './core';
 import { Store } from './store';
-import { card, touch, toast, openPanel } from './admin';
+import { touch, toast, openPanel } from './admin';
 import { MOODS, applyMood, restoreMood, moodLines, moodInUse } from './moods';
 import { PALETTE, colourWords } from './palettes';
 
@@ -25,15 +25,15 @@ function use(m) {
   const D = Store.draft, snap = applyMood(D, m); if (!snap) return;
   UNDO = { snap, name: m.name };
   applyTheme(D); touch({ theme: true });
-  toast('"' + m.name + '" is on the draft: colours, fonts, shapes and motion. Undo is at the top of Moods.'); redraw();
+  toast('"' + m.name + '" is on the draft: colours, fonts, shapes and motion. Undo is at the top of Styles.'); redraw();
 }
 function undo() {
   if (!UNDO) return; restoreMood(Store.draft, UNDO.snap); UNDO = null;
   applyTheme(Store.draft); touch({ theme: true }); toast('Your look is back.'); redraw();
 }
 
-/** The Moods card. */
-export function moodsCard() {
+/** The ready-made looks (moods) with their Undo bar, shown first in Design → Styles → Styles. */
+export function moodsParts() {
   const D = Store.draft, now = moodInUse(D);
   loadFonts(MOODS.flatMap(m => [m.fonts.display, m.fonts.body, m.fonts.arabic]));
   const grid = h('div', { class: 'md-grid' }, ...MOODS.map(m => {
@@ -43,11 +43,9 @@ export function moodsCard() {
       sample(m),
       h('p', { class: 'pq-note', text: m.words }),
       h('dl', { class: 'md-lines' }, ...moodLines(m).flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
-      h('div', { class: 'pq-actions' }, h('button', { class: 'btn sm' + (on ? '' : ' primary'), type: 'button', text: on ? 'In use' : 'Use this mood', onclick: () => use(m) })));
+      h('div', { class: 'pq-actions' }, h('button', { class: 'btn sm' + (on ? '' : ' primary'), type: 'button', text: on ? 'In use' : 'Use this style', onclick: () => use(m) })));
   }));
   const undoBar = UNDO ? h('div', { class: 'pq-undo', role: 'status' }, h('span', { text: '"' + UNDO.name + '" is in place.' }),
     h('button', { class: 'btn sm primary', type: 'button', text: 'Undo: bring my look back', onclick: undo })) : null;
-  return card('Moods',
-    h('p', { class: 'adm-intro', style: 'margin:0', text: 'A mood changes the whole look in one press: colours for dark and light mode, fonts for English and Arabic, card and button looks, corners, section edges and how things move. Your words and pictures stay as they are, and pages, sections and items set to their own look keep it. Afterwards you can still change any part in the other Design tabs. Save your look first under Saved styles if you want to keep it.' }),
-    undoBar, grid);
+  return [undoBar, grid];
 }

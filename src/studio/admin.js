@@ -1,7 +1,7 @@
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
 import { palettesCard, fineTuneCard, matchingCard, sectionPaletteRow } from './palettespanel';
-import { moodsCard } from './moodspanel';
+import { moodsParts } from './moodspanel';
 import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
 import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
@@ -11,7 +11,7 @@ import { panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
 import { IMPORTERS, buildIcons } from './mdimport';
-import { widthOptions, widthLabel } from './sectionwidth';
+import { widthLabel, WIDTHS, clampWidth, widthChoice, pickWidth } from './sectionwidth';
 import { LIGHT_DORMA, ITEM_ICON, A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
 import { decoEditor, itemTextFields, ITEM_POS, pageCardLook } from './decoeditor';
 import { overridePlaces } from './overrides';
@@ -1203,7 +1203,7 @@ function styleDefaults(D){
   T.sections={pad:1,width:1320,bg:"",bgAlpha:0,titleSize:1,subSize:1,...(T.sections||{})}; T.sections.bgfx={...FX_DEFAULTS,...(T.sections.bgfx||{})};
   T.sections={...SHAPE_DEFAULTS,edgeTop:"none",edgeBottom:"none",edgeSize:70,edgeFlip:false,edgePhone:.6,...T.sections}; if (!Array.isArray(T.sections.edgeStripes)||T.sections.edgeStripes.length!==3) T.sections.edgeStripes=STRIPE_DEFAULTS.slice();
   M.imageFx={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",feather:"none",featherSize:35,...(M.imageFx||{})}; M.sectionFx={in:"none",out:"none",duration:1,...(M.sectionFx||{})}; if (!M.modalClose) M.modalClose="auto";
-  D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",sectionBg:"",headerBg:"",heroHeader:"light",...(T.light||{})};
+  D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",sectionBg:"",sectionAlpha:1,headerBg:"",heroHeader:"light",...(T.light||{})};
   T.modals={width:980,bg:"",bgAlpha:.88,corners:true,scan:true,blur:4,dim:.3,titleSize:1,...(T.modals||{})};
   T.header={bg:"#040915",bgAlpha:0,text:"",link:"",accent:"",...(T.header||{})}; T.flow={...(T.flow||{})}; T.slide={...(T.slide||{})}; T.type=T.type||{};
   M.flow={mode:"items",preset:"rise",duration:.8,stagger:.06,delay:0,...(M.flow||{})}; M.slideTiming={...(M.slideTiming||{})}; D.styles=Array.isArray(D.styles)?D.styles:[];
@@ -1248,12 +1248,13 @@ function panelStyle(body){
     card("Where to find each setting",h("div",{class:"dz-tiles"},
       go("theme","Colours","Page, panels, accent, text, carousels, light mode"),go("text","Text","Fonts, title and text sizes, Arabic titles"),
       go("iconLook","Icons","One colour for every icon, services, sizes"),go("buttons","Buttons and flows","Button look, glow and flow button colours"),
-      go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, modals, corners, background effect"),
+      go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, backgrounds, cards and corners, pop-ups"),
       go("headerMenu","Header and menu","Header colours and the menu"),go("motion","Motion","Every animation and timing"))),
-    moodsCard(),
+    card("Styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style changes the whole look in one press: colours for dark and light mode, fonts for English and Arabic, card and button looks, corners, section edges and how things move. Your words and pictures stay as they are, and pages, sections and items set to their own look keep it. Afterwards you can still change any part in the other Design tabs."}),
+      sub("Ready-made styles"),...moodsParts(),
+      sub("Your saved styles"),h("p",{class:"hint",style:"margin:0",text:"Save the look you have now to come back to it later. A saved style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion)."}),list,saveRow),
     card("Preview",pv.el),
-    (()=>{ const wrap=h("div",{}), draw=()=>{ wrap.textContent=""; wrap.append(customPlacesCard(draw)); }; draw(); return card("Site style or custom",h("p",{class:"adm-intro",style:"margin:0",text:"Pages, pop-ups and sections show a Site style or Custom badge in the studio. Here is every place that uses its own look."}),wrap); })(),
-    card("Saved styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion). Applying one never changes items set to Custom."}),list,saveRow));
+    (()=>{ const wrap=h("div",{}), draw=()=>{ wrap.textContent=""; wrap.append(customPlacesCard(draw)); }; draw(); return card("Site style or custom",h("p",{class:"adm-intro",style:"margin:0",text:"Pages, pop-ups and sections show a Site style or Custom badge in the studio. Here is every place that uses its own look."}),wrap); })());
 }
 
 /* ---------- Colours ---------- */
@@ -1277,9 +1278,9 @@ function coloursCards(D){
       fieldsFor(D.colorMode,[["default","select","Visitors start in",{options:OPT.colorModes}],["toggle","toggle","Show the switch in the header"]]),
       sub("Light mode colours"),
       fieldsFor(T.light,[["ink","color","Page background"],["panel","color","Panels and modals"],["fg","color","Text"],["accent","color","Accent (buttons, glow, highlights)"],["heading","color","Headings",{optional:true,placeholder:"Text",globalLabel:"Same as text",fallback:()=>T.light.fg,adv:true}],
-        ["sectionBg","color","Section background",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>T.light.ink}],["heroHeader","select","Header over a hero or carousel",{options:[["dark","Dark, with the white logo (like the hero)"],["light","Light, with the colour logo"]]}],["headerBg","color","Header background",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>T.light.ink,adv:true}],
+        ["heroHeader","select","Header over a hero or carousel",{options:[["dark","Dark, with the white logo (like the hero)"],["light","Light, with the colour logo"]]}],["headerBg","color","Header background",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>T.light.ink,adv:true}],
         ["sub","color","Subtitles",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}],["text","color","Paragraph text",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}]],()=>touch({theme:true})),
-      h("p",{class:"hint",style:"margin:0",text:"The dark mode's section colour is not used in light mode. Leave Section background empty to show the page colour."}),
+      seeTab("The section colour for light mode is under","layout","Spacing and layout → Section backgrounds"),
       h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},h("button",{type:"button",class:"btn sm",text:"Use Dorma light colours",title:"Navy text on white, Dorma blue headings, buttons and icons",
         onclick:e=>confirmInline(e.currentTarget.parentNode,"Replace the light mode colours with Dorma's?",()=>{ Object.assign(T.light,clone(LIGHT_DORMA)); touch({theme:true}); toast("Dorma light colours in place."); const y=scrollY; openPanel(Admin.panel); requestAnimationFrame(()=>scrollTo(0,y)); },"Replace")})),
       seeTab("The icon colour in light mode is under","iconLook","Icons"),
@@ -1290,24 +1291,24 @@ function coloursCards(D){
 /* ---------- Text ---------- */
 function panelText(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, ty=T.type, G=D.motion.deco;
-  const fonts=lbl=>[["",lbl],...OPT.fonts];
+  const fonts=lbl=>[["",lbl],...OPT.fonts], sc=scaleOn(D);
   body.append(h("p",{class:"adm-intro",text:"Fonts and sizes for every word on the site. Colours of text are under Colours. Any page (Pages → Text and icons on this page), modal (Modals → Look) or section (More options → Look) can use its own."}),
     scaleCard(),
     card("Fonts",fieldsFor(T,[["display","select","Titles and headings font",{options:OPT.fonts,theme:true}],["body","select","Body font",{options:OPT.fonts,theme:true}],["mono","select","Labels font",{options:OPT.monos,theme:true}]]),
       fieldsFor(ty,[["arabic","select","Arabic text font",{options:OPT.arabicFonts,theme:true}],["labelFont","select","Subtitles and labels font",{options:[["","Same as labels font"],...OPT.fonts,...OPT.monos],theme:true,adv:true}],
         ["subFont","select","Short paragraphs font",{options:[["","Same as body"],...OPT.fonts],theme:true,adv:true}],["hand","select","Handwriting (animated notes)",{options:OPT.handFonts,theme:true,adv:true}],["handAr","select","Arabic handwriting (animated notes)",{options:OPT.handArFonts,theme:true,adv:true}]])),
-    card("Titles",scaleOn(D)?h("p",{class:"hint",style:"margin:0",text:"The title and text scale above sets the sizes now. The size sliders here apply again if you choose \"As designed\"."}):null,
+    card("Titles",sc?h("p",{class:"hint",style:"margin:0",text:"The title and text scale above sets every size now, so only fonts and weights are here. Choose \"As designed\" to set sizes one by one again."}):null,
       sub("Carousel and hero titles"),
-      h("div",{class:"fields"},selT(ty,"titleFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),rngT(ty,"titleSize","Size (1 = as designed)",.5,1.6),selT(ty,"titleWeight","Weight",[["","Same as section titles"],...OPT.weights])),
+      h("div",{class:"fields"},selT(ty,"titleFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),sc?null:rngT(ty,"titleSize","Size (1 = as designed)",.5,1.6),selT(ty,"titleWeight","Weight",[["","Same as section titles"],...OPT.weights])),
       sub("Section titles"),
-      h("div",{class:"fields"},selT(ty,"headingFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),rngT(ty,"headingSize","Size (1 = as designed)",.5,1.6),selT(ty,"headingWeight","Weight (also cards and modals)",OPT.weights),
-        F(T.modals,"titleSize","range","Pop-up (modal) title size",{min:.5,max:1.6,step:.05,theme:true})),
+      h("div",{class:"fields"},selT(ty,"headingFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),sc?null:rngT(ty,"headingSize","Size (1 = as designed)",.5,1.6),selT(ty,"headingWeight","Weight (also cards and modals)",OPT.weights),
+        sc?null:F(T.modals,"titleSize","range","Pop-up (modal) title size",{min:.5,max:1.6,step:.05,theme:true})),
       fieldsFor(G,[["headStyle","select","Heading decoration",{options:OPT.headStyles}]],()=>touch({theme:true})),
       sub("Arabic titles"),
       h("div",{class:"fields"},selT(ty,"arTitles","Where Arabic titles start",[["","Always on the right"],["follow","Follow the section"]])),
       ovHint("slides",{what:"their own carousel titles"})),
-    card("Text sizes",scaleOn(D)?h("p",{class:"hint",style:"margin:0",text:"Set by the title and text scale above while it is on."}):null,h("div",{class:"fields"},rngT(ty,"subSize","Short paragraphs under titles",.7,1.6),rngT(ty,"bodySize","Body text",.7,1.5),rngT(ty,"labelSize","Subtitles and labels",.7,1.6)),
-      ovHint("textLook",{what:"their own text sizes or colours"})),
+    ...(sc?[]:[card("Text sizes",h("div",{class:"fields"},rngT(ty,"subSize","Short paragraphs under titles",.7,1.6),rngT(ty,"bodySize","Body text",.7,1.5),rngT(ty,"labelSize","Subtitles and labels",.7,1.6)),
+      ovHint("textLook",{what:"their own text sizes or colours"}))]),
     card("Items in lists",h("p",{class:"adm-intro",style:"margin:0",text:"Service lists, linked items, cards, rows and accordions: the size of the group titles over Services lists, and the size and colour of each item's title and description."}),
       fieldsFor(G,[["groupTitleSize","number","Services: group title size, the company or group name over its services (1 = usual; empty = follows the heading size)",{optional:true,min:.5,step:.05,placeholder:"1"}],
         ["itemTitleSize","number","Item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],
@@ -1391,13 +1392,16 @@ function panelPictures(body){
 
 /* ---------- Spacing and layout ---------- */
 function panelLayout(body){
-  const D=Store.draft; styleDefaults(D); const T=D.theme;
-  body.append(h("p",{class:"adm-intro",text:"How much room things take: sections, pop-ups (modals) and corners, and the background behind sections."}),
-    card("Sections",fieldsFor(T.sections,[["pad","select","Spacing above and below",{options:OPT.pads,theme:true}],["padPhone","select","Spacing on phones",{options:[["","Same as above"],...OPT.padsPhone],theme:true}],["padTop","select","Space above sections",{options:[["","All of the spacing"],...OPT.padSides],theme:true,adv:true}],["padBottom","select","Space below sections",{options:[["","All of the spacing"],...OPT.padSides],theme:true,adv:true}],["width","select","Width on computers",{options:widthOptions(T.sections.width),theme:true,preview:false,hint:"How wide the content of every section may get on a big screen. Phones are not changed. A section can use its own width (its Look → Custom)."}],["width","number","Exact width in px (computers)",{min:640,step:20,theme:true,adv:true}],["bg","color","Background colour",{optional:true,placeholder:"None",globalLabel:"None",fallback:()=>T.ink}],["bgAlpha","range","Background strength",{min:0,max:1,step:.05,theme:true,adv:true}]]),
-      fieldsFor(T,[["radius","range","Corner radius (cards, pictures, buttons)",{min:0,max:16,step:1,theme:true}]]),
+  const D=Store.draft; styleDefaults(D); const T=D.theme, G=D.motion.deco;
+  body.append(h("p",{class:"adm-intro",text:"How much room things take, the backgrounds behind sections, cards and corners, and pop-ups (modals)."}),
+    card("Sections",fieldsFor(T.sections,[["pad","select","Spacing above and below",{options:OPT.pads,theme:true}],["padPhone","select","Spacing on phones",{options:[["","Same as above"],...OPT.padsPhone],theme:true}],["padTop","select","Space above sections",{options:[["","All of the spacing"],...OPT.padSides],theme:true,adv:true}],["padBottom","select","Space below sections",{options:[["","All of the spacing"],...OPT.padSides],theme:true,adv:true}]]),
+      widthField(T.sections,{hint:"How wide the content of every section may get on a big screen. Phones are not changed. A section can use its own width (its Look → Custom)."}),
       ovHint("sectionLook",{what:"their own look"})),
-    card("Background effect",h("p",{class:"adm-intro",style:"margin:0",text:"For every section that has none of its own."}),fxEditor(T.sections.bgfx,{global:true}),ovHint("sectionFx",{what:"their own background effect"})),
-    card("Section backgrounds",h("p",{class:"adm-intro",style:"margin:0",text:"A still texture, pattern, gradient or halftone behind every section's content. Nothing moves and nothing downloads. A page (Pages → Page theme) or a section (More options) can choose its own. It sits under a section's moving background effect, so both show. Heroes, carousels, banners, photos and videos only get one they choose themselves."}),backdropPicker(T.sections,"backdrop",{mode:"site"})),
+    sectionBackgroundsCard(D),
+    card("Cards and corners",h("p",{class:"adm-intro",style:"margin:0",text:"Corner radius rounds every corner on the site: cards, pictures and buttons. Card corners, if you choose one, wins for cards only. How cards move when the pointer is over them is under Motion."}),
+      fieldsFor(T,[["radius","range","Corner radius (cards, pictures, buttons)",{min:0,max:16,step:1,theme:true}]]),
+      fieldsFor(G,[["cardLook","select","Card look (surface)",{options:OPT.cardLook}],["cardRound","select","Card corners (empty follows the corner radius)",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}],["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}]],()=>touch({theme:true})),
+      ovHint("decoLook",{what:"their own card look"}),seeTab("The button look is under","buttons","Buttons and flows")),
     card("Section edges",h("p",{class:"adm-intro",style:"margin:0",text:"The top and bottom edge of every section: straight, or a wave, curve, slant, zigzag, torn paper or CMYK stripe edge. The shape shows where two sections look different (a background colour, a picture or a background effect). Each section can choose its own under More options → Edge shapes."}),
       fieldsFor(T.sections,[["edgeTop","select","Top edge",{options:OPT.edgeShapes,theme:true}],["edgeBottom","select","Bottom edge",{options:OPT.edgeShapes,theme:true}],
         ["edgeSize","number","Height in px",{min:10,max:400,step:5,theme:true}],["edgeFlip","toggle","Mirror left to right (Arabic pages are mirrored too)",{theme:true}],
@@ -1406,15 +1410,47 @@ function panelLayout(body){
       advBox(["CMYK stripe colours"],h("p",{class:"hint",style:"margin:0",text:"The three bands of the CMYK stripe edge, closest to the edge first."}),
         fieldsFor(T.sections.edgeStripes,[[0,"color","First band (cyan)"],[1,"color","Second band (magenta)"],[2,"color","Third band (yellow)"]],()=>touch({theme:true}))),
       ovHint("sectionEdges",{what:"their own edge shapes"})),
-    card("Moving shapes and lines",h("p",{class:"adm-intro",style:"margin:0",text:"Behind every section that has none of its own: a soft shape that keeps slowly changing, and a line down the side that draws itself as visitors scroll. Each section can choose its own under More options → Moving shapes and lines. Visitors who ask their phone for less motion see them still."}),
-      fieldsFor(T.sections,[["shape","select","Moving shape",{options:SHAPE_KINDS,theme:true,preview:false}],["shapeSide","select","Shape sits",{options:SHAPE_SIDES,theme:true,preview:false}],
-        ["shapeColor","color","Shape colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["shapeAlpha","range","Shape strength",{min:.05,max:1,step:.05,theme:true}],
-        ["shapeSize","number","Shape size in px",{min:80,max:1200,step:20,theme:true,adv:true}],["shapeSpeed","range","Shape speed",{min:.2,max:4,step:.1,theme:true,adv:true}],
-        ["line","select","Line that draws itself as you scroll",{options:LINE_KINDS,theme:true,preview:false}],["lineSide","select","Line sits",{options:SHAPE_SIDES,theme:true,preview:false}],
-        ["lineColor","color","Line colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["lineWidth","range","Line thickness (px)",{min:1,max:16,step:1,theme:true,adv:true}]],()=>touch({theme:true}))),
-    card("Pop-ups (modals)",fieldsFor(T.modals,[["width","number","Width in px",{min:420,step:20,theme:true}],["bg","color","Panel colour",{optional:true,placeholder:"Panels",globalLabel:"Use panels",fallback:()=>T.panel}],["bgAlpha","range","Panel strength",{min:0,max:1,step:.02,theme:true,adv:true}],
+    card("Pop-ups (modals)",fieldsFor(T.modals,[["width","number","Width in px",{min:420,step:20,theme:true}],["bg","color","Panel colour",{optional:true,placeholder:"Panels",globalLabel:"Use panels",fallback:()=>T.panel}],["bgAlpha","range","Panel strength (0 = see-through)",{min:0,max:1,step:.02,theme:true}],
         ["blur","range","Blur behind (px)",{min:0,max:16,step:1,adv:true}],["dim","range","Page brightness behind",{min:0,max:1,step:.05,adv:true}],["corners","toggle","Corner marks",{adv:true}],["scan","toggle","Scan lines",{adv:true}]]),
+      seeTab("The pop-up title size is under","text","Text"),
       ovHint("modalLook",{what:"their own look"})));
+}
+/** Design → Spacing and layout → Section backgrounds: every layer behind the sections in one card
+    (colour and strength for dark and light, still pattern, moving effect, moving shapes and lines). */
+function sectionBackgroundsCard(D){
+  const T=D.theme, S=T.sections, L=T.light;
+  return card("Section backgrounds",h("p",{class:"adm-intro",style:"margin:0",text:"Everything behind every section's content, from the bottom layer up: a colour, a still pattern, a moving effect, and moving shapes and lines. A page (Pages → Page theme) or a section (More options → Background) can use its own. Heroes, carousels, banners, photos and videos only get a pattern they choose themselves. Palettes under Colours fill in the colours here in one press."}),
+    sub("Colour"),
+    fieldsFor(S,[["bg","color","Section colour (dark mode)",{optional:true,placeholder:"None",globalLabel:"None",fallback:()=>T.ink}],["bgAlpha","range","Strength in dark mode (0 = see-through, the page shows)",{min:0,max:1,step:.05,theme:true}]],()=>touch({theme:true})),
+    fieldsFor(L,[["sectionBg","color","Section colour (light mode)",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>L.ink}],["sectionAlpha","range","Strength in light mode",{min:0,max:1,step:.05,theme:true}]],()=>touch({theme:true})),
+    h("p",{class:"hint",style:"margin:0",text:"The dark mode's section colour is not used in light mode. Leave the light one empty to show the page colour."}),
+    sub("Still pattern or texture"),
+    h("p",{class:"hint",style:"margin:0",text:"A texture, pattern, gradient or halftone. Nothing moves and nothing downloads."}),
+    backdropPicker(S,"backdrop",{mode:"site"}),
+    sub("Moving effect"),
+    h("p",{class:"hint",style:"margin:0",text:"An animated background for every section that has none of its own. It runs only while the section is on screen."}),
+    fxEditor(S.bgfx,{global:true}),ovHint("sectionFx",{what:"their own background effect"}),
+    sub("Moving shapes and lines"),
+    h("p",{class:"hint",style:"margin:0",text:"A soft shape that keeps slowly changing, and a line down the side that draws itself as visitors scroll. Visitors who ask their phone for less motion see them still."}),
+    fieldsFor(S,[["shape","select","Moving shape",{options:SHAPE_KINDS,theme:true,preview:false}],["shapeSide","select","Shape sits",{options:SHAPE_SIDES,theme:true,preview:false}],
+      ["shapeColor","color","Shape colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["shapeAlpha","range","Shape strength",{min:.05,max:1,step:.05,theme:true}],
+      ["shapeSize","number","Shape size in px",{min:80,max:1200,step:20,theme:true,adv:true}],["shapeSpeed","range","Shape speed",{min:.2,max:4,step:.1,theme:true,adv:true}],
+      ["line","select","Line that draws itself as you scroll",{options:LINE_KINDS,theme:true,preview:false}],["lineSide","select","Line sits",{options:SHAPE_SIDES,theme:true,preview:false}],
+      ["lineColor","color","Line colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["lineWidth","range","Line thickness (px)",{min:1,max:16,step:1,theme:true,adv:true}]],()=>touch({theme:true})));
+}
+/** Width on computers: one list of ready widths, with "Exact width in px…" opening a number box.
+    `inherit` adds a first "follow the site" choice (one section). Saves holder.width as before (sectionwidth.js). */
+function widthField(holder,{inherit=null,hint=""}={}){
+  const wrap=h("div",{class:"field"}), id=uid("f");
+  const sel=h("select",{id}), num=h("input",{type:"number",min:"640",max:"2400",step:"20","aria-label":"Exact width in px",style:"margin-top:6px"});
+  const draw=()=>{ const cur=holder.width, now=widthChoice(cur); sel.textContent="";
+    [...(inherit?[["",inherit]]:[]),...WIDTHS,["exact",now==="exact"?widthLabel(cur):"Exact width in px…"]].forEach(([v,l])=>sel.append(h("option",{value:String(v),text:l,selected:String(v)===now})));
+    num.hidden=now!=="exact"; num.value=now==="exact"?String(clampWidth(cur)):""; };
+  sel.addEventListener("change",()=>{ holder.width=pickWidth(sel.value,holder.width); draw(); touch({theme:true}); if (sel.value==="exact") num.focus(); });
+  num.addEventListener("change",()=>{ if (num.value===""||isNaN(+num.value)) return; holder.width=clampWidth(num.value); draw(); touch({theme:true}); });
+  draw();
+  wrap.append(h("label",{for:id,text:"Width on computers"}),sel,num); if (hint) wrap.append(h("span",{class:"hint",text:hint}));
+  return wrap;
 }
 
 /* ---------- Header and menu ---------- */
@@ -1451,8 +1487,8 @@ function panelMotion(body){
     card("Sections as you scroll",h("p",{class:"adm-intro",style:"margin:0",text:"The whole section's entrance and exit, and how the words and pictures inside it arrive."}),
       fieldsFor(M,[["scrollReveal","select","Words and pictures inside a section",{options:OPT.scrollReveal}]]),
       sectionAnimEditor(M.sectionFx,{global:true}),ovHint("sectionAnim",{what:"their own entrance or exit"})),
-    card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}],["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}],["cardLook","select","Card look (surface)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}],["btnLook","select","Button look",{options:OPT.btnLook}]],()=>touch({theme:true})),ovHint("decoLook",{what:"their own card look"}),
-      seeTab("Picture reveals and hover are under","pictures","Pictures"),seeTab("Icon animation is under","iconLook","Icons")),
+    card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}]],()=>touch({theme:true})),ovHint("decoLook",{what:"their own card hover"}),
+      seeTab("Card look, corners and padding are under","layout","Spacing and layout"),seeTab("Picture reveals and hover are under","pictures","Pictures"),seeTab("Icon animation is under","iconLook","Icons")),
     card("Flows",h("p",{class:"adm-intro",style:"margin:0",text:"How flow buttons arrive. Their colours are under Buttons and flows."}),flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})),
     card("Carousels and slides",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
       timingF),
@@ -2941,18 +2977,31 @@ function sectionExtras(s){
   s.desk=s.desk&&typeof s.desk==="object"?s.desk:{};
   s.anim=s.anim&&typeof s.anim==="object"?s.anim:{}; s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
   const own=Object.keys(ownOnly(s.anim)).length+Object.keys(ownOnly(s.imgfx)).length;
-  const box=h("details",{class:"sec-more"},h("summary",{},h("b",{text:"More options"}),h("span",{text:" · label, flow under it, desktop and tablet layout, look, photo look, background effect"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", animation"+(own?" (own)":"")})));
+  /* Background: every layer behind this section in one group (colour, still pattern, moving effect, moving shapes and lines).
+     The colour belongs to the section's Look, so it only counts while the Look is Custom (as before). */
+  const bgColour=h("div",{class:"bg-colour"});
+  const drawBgColour=()=>{ bgColour.textContent="";
+    if (s.style&&s.style.custom) bgColour.append(fieldsFor(s.style,[["bg","color","Background colour",{optional:true,placeholder:"Site's section colour",globalLabel:"Site's section colour"}],["bgAlpha","range","Background strength",{min:0,max:1,step:.05}]]),sectionPaletteRow(s.style,drawBgColour));
+    else bgColour.append(h("p",{class:"hint",style:"margin:0"},"Colour: the site's section colour (Design → Spacing and layout → Section backgrounds). ",
+      h("button",{type:"button",class:"linkish",text:"Give this section its own colour",title:"Switches this section's Look below to Custom",onclick:()=>{ if (!s.style||typeof s.style!=="object") s.style={}; s.style.custom=true; touch({theme:true}); drawBgColour(); drawLook(); }}),
+      " (this switches its Look below to Custom)."));
+  };
+  drawBgColour();
+  const bgGroup=h("details",{class:"adv bg-group"},h("summary",{text:"Background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+((s.backdrop&&s.backdrop.kind)||s.shape||s.line?" (own)":"")}),
+    h("p",{class:"hint",text:"Everything behind this section, from the bottom layer up. Empty or Site default follows Design → Spacing and layout → Section backgrounds."}),
+    h("p",{class:"deco-h",text:"Colour"}),bgColour,
+    h("p",{class:"deco-h",text:"Still pattern or texture"}),backdropPicker(s,"backdrop",{mode:"section"}),
+    h("p",{class:"deco-h",text:"Moving effect"}),fxEditor(s.bgfx,{sec:s}),
+    shapeFields(s));
+  const lookBox=h("div",{});
+  const box=h("details",{class:"sec-more"},h("summary",{},h("b",{text:"More options"}),h("span",{text:" · label, flow under it, desktop and tablet layout, look, photo look, background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", animation"+(own?" (own)":"")})));
   box.append(
     h("p",{class:"hint",text:"Label: buttons anywhere can open this page or modal and travel to this section (Action → Go to: label). It is also its link: #page/label."}),
     fieldsFor(s,[["anchor","text","Label (e.g. quote, services)"],["previewOnly","toggle","Preview only: a fictional sample shown in the draft preview, never to visitors",{adv:true}]]),
     h("p",{class:"hint",text:"Flow under this section: any flow, as a row, tabs or reveal panels."}),
     fieldsFor(s.flowUnder,[["flowId","flow","Flow under this section"],["display","select","Behaviour",{options:[["","As set on the flow"],...OPT.flowDisplays]}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}]]),
-    h("p",{class:"hint",text:"Background effect: animated SVG behind the section (it runs only while the section is on screen)."}),
-    fxEditor(s.bgfx,{sec:s}),
-    h("p",{class:"hint",text:"Section background: a still texture, pattern, gradient or halftone behind this section (Design → Spacing and layout sets the site's)."}),
-    backdropPicker(s,"backdrop",{mode:"section"}),
+    bgGroup,
     edgeFields(s),
-    shapeFields(s),
     advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
       sectionAnimEditor(s.anim),imageFxEditor(s.imgfx,{feather:false})),
     featherFields(s),
@@ -2963,17 +3012,20 @@ function sectionExtras(s){
       ["bento","toggle","Bento grid: one big tile and smaller ones around it (1100px and up)"],
       ["tabletCols","select","Card columns on tablets (768 to 1099px)",{options:[["","Automatic"],["1","1 column"],["2","2 columns"],["3","3 columns"]]}],
       ["tabletPic","select","Picture and text on tablets (Chapters and About)",{options:[["","Stacked (as now)"],["beside","Side by side"]]}]]),
-    h("p",{class:"hint",text:"Look: spacing, width, background, title and subtitle size and font for this section only."}),
-    globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",body:()=>[fieldsFor(s.style,[
+    h("p",{class:"hint",text:"Look: spacing, width, colours, title and subtitle size and font for this section only."}),
+    lookBox);
+  function drawLook(){ lookBox.textContent=""; lookBox.append(globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",onChange:drawBgColour,body:()=>[fieldsFor(s.style,[
       ["title","color","Title colour",{optional:true,placeholder:"Global"}],["sub","color","Subtitle colour (small line above the title)",{optional:true,placeholder:"Global"}],["text","color","Text colour",{optional:true,placeholder:"Global"}],["accent","color","Accent",{optional:true,placeholder:"Global"}],
-      ["bg","color","Background colour",{optional:true,placeholder:"None"}],["titleSize","number","Title size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1"}],
+      ["titleSize","number","Title size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1"}],
       ["pad","select","Spacing above and below",{options:[["","Global"],...OPT.pads]}],["padPhone","select","Spacing on phones (empty: same as above, or the site's phone spacing)",{options:[["","Same as above"],...OPT.padsPhone]}],
-      ["padTop","select","Space above this section",{options:[["","All of the spacing"],...OPT.padSides]}],["padBottom","select","Space below this section",{options:[["","All of the spacing"],...OPT.padSides]}],["width","select","Width on computers",{options:widthOptions(s.style&&s.style.width,{inherit:"Site default ("+widthLabel(G.width,"Wide (1320 px, normal)")+")"}),preview:false,hint:"Make this section narrower or wider on a big screen. Phones are not changed."}],["width","number","Exact width in px (empty follows the site)",{optional:true,min:640,step:20,placeholder:G.width==="full"?"Full":String(G.width??1320),adv:true}],
-      ["bgAlpha","range","Background strength",{min:0,max:1,step:.05,adv:true}],["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
+      ["padTop","select","Space above this section",{options:[["","All of the spacing"],...OPT.padSides]}],["padBottom","select","Space below this section",{options:[["","All of the spacing"],...OPT.padSides]}],
+      ["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
       ["bodySize","number","Body text size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],["titleFont","select","Title font",{options:[["","Global"],...OPT.fonts],adv:true}],["titleWeight","select","Title weight",{options:[["","Global"],...OPT.weights],adv:true}]]),
+      widthField(s.style,{inherit:"Site default ("+widthLabel(G.width,"Wide (1320 px, normal)")+")",hint:"Make this section narrower or wider on a big screen. Phones are not changed."}),
       scaleBadge(s,"section"),
-      sectionPaletteRow(s.style),
-      h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]}));
+      h("p",{class:"hint",style:"margin:0",text:"The background colour is under Background above."}),
+      h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]})); }
+  drawLook();
   return box;
 }
 export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
