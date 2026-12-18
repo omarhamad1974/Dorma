@@ -13,6 +13,7 @@
 /* The section defaults (data.js SECTION_BLANK), handed over by data.js so this file imports nothing but libcats.js
    (proposals.js and seo.js use it too, and data.js imports proposals.js). */
 import { inCategory } from "./libcats"; // pure, imports nothing
+import { LAYOUT_DESIGNS, designSection } from "./layoutstarts"; // pure, imports nothing
 let SECTION_BLANK = {};
 export function setSectionBlanks(b) { SECTION_BLANK = b || {}; }
 
@@ -302,6 +303,15 @@ export const TEMPLATES = [
   { id: "quote-form", group: "action", type: "quote", label: "Quote request form", hint: "Service, quantity and deadline. Requests go to Studio → Inbox.",
     make: () => ({ eyebrow: T2("Request a quote", "اطلب عرض سعر"), title: T2("Tell us about your project", "أخبرنا عن مشروعك"), text: T2("We reply with a quote as soon as we can.", "سنرد عليك بعرض سعر في أقرب وقت."), hint: T2("", "") }) }
 ];
+/* Ready-made Free layout designs (layoutstarts.js): heroes and sections with cut-out people, pill and arch photos, circles and sparkles. */
+LAYOUT_DESIGNS.forEach(([id, label, hint, group]) => TEMPLATES.push({ id: "fl-" + id, group, type: "freeLayout", label, hint, make: () => designSection(id, rid) }));
+/* Dark hero carousel: each slide's picture (its cut-out when it has one) over a big colour circle, a Swipe button and the slide bars. */
+TEMPLATES.push({ id: "hero-circle-dark", group: "intro", type: "heroCarousel", label: "Hero carousel: cut-out person over a big circle (dark)", hint: "Slides with the picture beside the words in a big colour circle, a round Swipe button and a 01 ━ ─ ─ 03 counter. Cut each photo out first (Library → the picture → Cut out the subject); without a cut-out the photo sits inside the circle.",
+  make: () => ({ layout: "side", sideShape: "circle", sideColor: "#ed0677", sideSize: "m", counter: "bars", controls: "none", hud: false, nextLabel: T2("Next", "التالي"), autoplay: true,
+    slides: [["Design", "التصميم", "Brand identities, campaigns and print-ready artwork.", "هويات العلامات والحملات والتصاميم الجاهزة للطباعة."],
+      ["Print", "الطباعة", "Offset and digital printing, then cutting, binding and lamination.", "طباعة أوفست ورقمية، ثم القص والتجليد والتغليف."],
+      ["Production", "الإنتاج", "Signage, display units and booths, made and installed.", "اللافتات ووحدات العرض والأجنحة، تصنيعًا وتركيبًا."]]
+      .map(([en, ar, ten, tar]) => ({ eyebrow: T2("Dorma Advertising", "دورما للدعاية"), title: T2(en, ar), lede: T2(ten, tar), media: "" })) }) });
 export const templateById = (id) => TEMPLATES.find((t) => t.id === id) || null;
 /* ---------- ready-made modals: a whole pop-up (modal with sections) in one go ----------
    parts: template ids, in order. Shown in the ＋ gallery when making a new modal (Ready-made modals). */

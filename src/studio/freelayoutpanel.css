@@ -24,3 +24,11 @@
 .adm .fle-ic svg{width:100%;height:100%}
 .adm .fle-grip{position:absolute;inset-inline-end:0;bottom:0;width:18px;height:18px;background:var(--accent);border-start-start-radius:8px;cursor:nwse-resize;touch-action:none}
 .adm .fle-ed{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--faint);border-radius:10px}
+.adm .fle-sh:has(svg){background:none;color:color-mix(in srgb,var(--c) 70%,transparent);display:flex}
+.adm .fle-sh svg{width:100%;height:100%}
+.adm .fle-sh.s-dots{background:radial-gradient(color-mix(in srgb,var(--c) 60%,transparent) 1.2px,transparent 1.6px) 0 0/8px 8px}
+.adm .fle-sh.s-pill{border-radius:999px}
+.adm .fle-box .fr-pill{border-radius:999px}.adm .fle-box .fr-arch{border-radius:999px 999px 6px 6px}
+.adm .fle-box .fr-circle{border-radius:50%;aspect-ratio:1;width:auto!important;max-width:100%;margin:auto}
+.adm .fle-box .fr-leaf{border-radius:46% 4px 46% 4px}.adm .fle-box .fr-blob{border-radius:42% 58% 55% 45% / 48% 40% 60% 52%}
+.adm .fle-box img.fr-cut{object-fit:contain}

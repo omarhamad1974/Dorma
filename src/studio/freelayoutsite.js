@@ -2,9 +2,11 @@
    Section "Free layout" (freelayout.js): a grid with 12 columns on computers, 6 on tablets and 4 on phones; every box
    sits where the editor put it on each screen (CSS variables --fl-d / --fl-t / --fl-p hold its grid-area), later boxes
    on top. Arabic pages mirror by themselves. */
-import { h, emphasize, eyebrowEl, buttonEl, mediaBox, iconSvg, hexOk, plain } from './core';
-import { layoutFor, gridArea, rowsUsed } from './freelayout';
+import { h, emphasize, eyebrowEl, buttonEl, mediaBox, mediaItem, iconSvg, hexOk, plain } from './core';
+import { layoutFor, gridArea, rowsUsed, SHAPE_IDS, FRAME_IDS } from './freelayout';
+import { shapeSvg } from './frames';
 import './freelayout.css';
+import './frames.css';
 
 const num = (v, d, a, b) => { const n = +v; return v === '' || v == null || isNaN(n) ? d : Math.max(a, Math.min(b, n)); };
 
@@ -16,16 +18,26 @@ function boxEl(cfg, b) {
     const tag = size === 'xl' || size === 'l' ? 'h2' : size === 'm' ? 'h3' : 'p';
     el.append(h(tag, { class: 'fl-t fl-' + size, html: emphasize(plain(b.text)).replace(/\n/g, '<br>') }));
     if (hexOk(b.color)) el.style.setProperty('--fl-c', b.color);
+    if (['panel', 'pop', 'soft'].includes(b.chip)) el.classList.add('fl-chip', 'fl-chip-' + b.chip); // a small card behind the words (badges)
   } else if (b.kind === 'picture') {
-    if (b.media) { const m = mediaBox(cfg, b.media, { ratio: 1, res: 1400, cls: 'fl-ph' }); el.append(m); }
+    // Use the cut-out: the subject alone (Library → the picture → Cut out the subject), standing on the box's bottom edge
+    const m = b.media ? mediaItem(cfg, b.media) : null, cut = b.cut && m && typeof m.cutout === 'string' && m.cutout;
+    if (cut) { el.classList.add('fl-cut'); el.append(h('img', { class: 'fl-subject', src: m.cutout, alt: plain(m.alt || m.title || ''), loading: 'lazy', decoding: 'async' })); }
+    else if (b.media) { const mb = mediaBox(cfg, b.media, { ratio: 1, res: 1400, cls: 'fl-ph' }); el.append(mb); }
     else el.append(h('div', { class: 'fl-empty', 'aria-hidden': 'true' }));
-    if (b.fit === 'contain') el.classList.add('fl-contain');
-    if (b.round !== false) el.classList.add('fl-round');
+    if (!cut) {
+      if (b.fit === 'contain') el.classList.add('fl-contain');
+      const fr = FRAME_IDS.includes(b.frame) ? b.frame : '';
+      if (fr) el.classList.add('pf', 'pf-' + fr); else if (b.round !== false) el.classList.add('fl-round');
+      if (b.outline) el.classList.add('pf-line'); // a thin outline just outside the frame
+    }
+    if (b.decor) el.setAttribute('aria-hidden', 'true');
   } else if (b.kind === 'button') {
     const btn = buttonEl(cfg, b.button, 'more fl-btn'); if (btn) el.append(btn);
   } else if (b.kind === 'shape') {
-    const sh = ['rect', 'round', 'circle', 'line', 'ring'].includes(b.shape) ? b.shape : 'round';
+    const sh = SHAPE_IDS.includes(b.shape) ? b.shape : 'round';
     el.classList.add('fl-sh-' + sh); el.setAttribute('aria-hidden', 'true');
+    const svg = shapeSvg(sh); if (svg) el.append(h('span', { class: 'fl-svg', html: svg }));
     el.style.setProperty('--fl-c', hexOk(b.color) ? b.color : 'var(--accent)');
     el.style.setProperty('--fl-o', String(num(b.opacity, 0.25, 0, 1)));
     if (b.panel) el.classList.add('fl-panel');

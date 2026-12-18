@@ -12,7 +12,14 @@ export const SCREENS = [['desk', 'Computer', 12], ['tab', 'Tablet', 6], ['phone'
 export const COLS = { desk: 12, tab: 6, phone: 4 };
 export const BOX_KINDS = [['text', 'Words'], ['picture', 'Picture'], ['button', 'Button'], ['shape', 'Shape'], ['icon', 'Icon']];
 export const TEXT_SIZES = [['xl', 'Very big title'], ['l', 'Title'], ['m', 'Sub-title'], ['s', 'Paragraph'], ['xs', 'Small label']];
-export const SHAPES = [['rect', 'Rectangle'], ['round', 'Rounded panel'], ['circle', 'Circle'], ['line', 'Line'], ['ring', 'Ring']];
+export const SHAPES = [['rect', 'Rectangle'], ['round', 'Rounded panel'], ['circle', 'Circle'], ['line', 'Line'], ['ring', 'Ring'],
+  ['sparkle', 'Sparkle (four points)'], ['star', 'Star'], ['dots', 'Dot grid'], ['blob', 'Soft blob'], ['half', 'Half circle'], ['pill', 'Pill']];
+export const SHAPE_IDS = SHAPES.map((s) => s[0]);
+/** Picture frames (a picture box's outline): free layout boxes and every picture in a section (frames.js). */
+export const FRAMES = [['', 'As designed (rounded corners)'], ['square', 'Square corners'], ['pill', 'Tall pill'], ['arch', 'Arch (round top)'], ['circle', 'Circle'], ['blob', 'Soft blob'], ['leaf', 'Leaf (two round corners)']];
+export const FRAME_IDS = FRAMES.map((f) => f[0]).filter(Boolean);
+/** A small coloured card behind words (badges, labels): none, the site's panel, the pop colour, or a soft pop tint. */
+export const CHIPS = [['', 'None'], ['panel', 'Panel card'], ['pop', 'Pop colour'], ['soft', 'Soft pop tint']];
 export const MAX_ROWS = 60;
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const int = (v, d) => { const n = Math.round(+v); return isNaN(n) ? d : n; };
@@ -33,6 +40,9 @@ export function readingOrder(boxes) {
     .sort((x, y) => x.p.r - y.p.r || x.p.c - y.p.c || x.i - y.i).map((x) => x.b);
 }
 
+/** Left off phones unless placed there by hand: decorative shapes, glass panels and small decorative pictures (decor). */
+export const offPhones = (b) => !!b && b.phoneHide !== false && (b.kind === 'shape' ? !!(b.decor || b.panel) : !!b.decor);
+
 /** The phone places worked out from the computer layout: stacked, full width; words take one row that grows with them, pictures up to 4 rows. */
 function stacked(boxes, cols) {
   const out = new Map(); let r = 1;
@@ -40,7 +50,7 @@ function stacked(boxes, cols) {
     const d = clampPlace(b.at && b.at.desk, 12);
     // text and buttons take one row that grows with the words; pictures keep up to 4 rows
     const h = b.kind === 'picture' ? Math.max(2, Math.min(4, d.h)) : b.kind === 'shape' ? Math.min(2, d.h) : b.kind === 'icon' ? Math.min(2, d.h) : 1;
-    if (b.kind === 'shape' && b.phoneHide !== false && (b.decor || b.panel)) return; // decorations and panels behind words stay off phones
+    if (offPhones(b)) return; // decorations and panels behind words stay off phones
     out.set(b, { c: 1, r, w: cols, h }); r += h;
   });
   return out;
@@ -131,7 +141,7 @@ export function newBox(kind, boxes, uid) {
   const r = (boxes && boxes.length) ? rowsUsed(boxes, 'desk') + 1 : 1;
   const base = { id: uid('fb'), kind: BOX_KINDS.some((k) => k[0] === kind) ? kind : 'text', at: { desk: { c: 1, r, w: kind === 'button' ? 3 : kind === 'icon' ? 1 : 6, h: kind === 'picture' ? 4 : kind === 'icon' || kind === 'button' ? 1 : 2 } } };
   if (base.kind === 'text') Object.assign(base, { text: { en: 'Your words here', ar: 'اكتب هنا' }, size: 'l', align: 'start', valign: 'center' });
-  if (base.kind === 'picture') Object.assign(base, { media: '', fit: 'cover', round: true });
+  if (base.kind === 'picture') Object.assign(base, { media: '', fit: 'cover', round: true, frame: '', outline: false, cut: false });
   if (base.kind === 'button') Object.assign(base, { button: { label: { en: 'Get in touch', ar: 'تواصل معنا' }, action: { type: 'none', target: '' } }, align: 'start', valign: 'center' });
   if (base.kind === 'shape') Object.assign(base, { shape: 'round', color: '', opacity: 0.25, decor: true });
   if (base.kind === 'icon') Object.assign(base, { icon: '', color: '', align: 'center', valign: 'center' });

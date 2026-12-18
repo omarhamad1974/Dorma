@@ -1,0 +1,49 @@
+/* ================= HERO CAROUSEL · PICTURE BESIDE THE WORDS (heroside.js) ================= */
+.hc-side{--hs-cd:min(40vw,64vh);--hs-x:7%;--hs-top:calc(50% - var(--hs-cd) / 2 + 4vh)}
+.hc-side.hs-s{--hs-cd:min(32vw,52vh)}
+.hc-side.hs-l{--hs-cd:min(46vw,74vh);--hs-x:4%}
+.hc-side .slide{background:radial-gradient(55% 70% at 72% 58%,color-mix(in srgb,var(--hs-c,var(--accent)) 16%,transparent),transparent 72%),var(--hs-bg,var(--ink))}
+[dir=rtl] .hc-side .slide{background:radial-gradient(55% 70% at 28% 58%,color-mix(in srgb,var(--hs-c,var(--accent)) 16%,transparent),transparent 72%),var(--hs-bg,var(--ink))}
+.hc-side .hs-circle{position:absolute;z-index:0;width:var(--hs-cd);height:var(--hs-cd);top:var(--hs-top);inset-inline-end:var(--hs-x);border-radius:50%;background:var(--hs-c,var(--accent));box-shadow:0 0 120px -20px color-mix(in srgb,var(--hs-c,var(--accent)) 60%,transparent)}
+.hc-side.hs-ring .hs-circle{background:none;border:2px solid var(--hs-c,var(--accent));box-shadow:none}
+.hc-side.hs-none .hs-circle{display:none}
+/* a photo without a cut-out sits inside the circle */
+.hc-side .slide .par{inset:auto;top:var(--hs-top);inset-inline-end:var(--hs-x);width:var(--hs-cd);height:var(--hs-cd);border-radius:50%;overflow:hidden;z-index:1}
+.hc-side .slide .par>*{filter:var(--pl-filter,none)}
+/* a cut-out person stands in front of the circle, from near the top to the bottom edge */
+.hc-side .slide.is-cut .par{border-radius:0;overflow:visible;top:calc(var(--hs-top) - var(--hs-cd) * .16);bottom:0;height:auto;width:calc(var(--hs-cd) * 1.12);inset-inline-end:calc(var(--hs-x) - var(--hs-cd) * .06)}
+.hc-side .slide.is-cut .par>*{object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 24px 40px rgba(0,0,0,.35)) var(--pl-filter,)}
+.hc-side .shade-hero{display:none}
+.hc-side .chrome{justify-content:center;padding-top:clamp(70px,10vh,110px)}
+.hc-side .content{max-width:min(560px,44vw)}
+.hc-side .title{font-size:calc(clamp(2.4rem,5.6vw,6rem) * var(--ts-title,1));max-width:10ch}
+html.tsc .hc-side .title{font-size:calc(var(--sc-hero) * .8 * var(--ts-title,1))}
+.hc-side .lede{max-width:44ch}
+@media (max-width:767px){
+  .hc-side{--hs-cd:min(70vw,38vh);--hs-top:13vh;--hs-x:calc(50% - var(--hs-cd) / 2)}
+  .hc-side.hs-s{--hs-cd:min(58vw,32vh)}.hc-side.hs-l{--hs-cd:min(80vw,44vh);--hs-x:calc(50% - var(--hs-cd) / 2)}
+  .hc-side .slide.is-cut .par{top:calc(var(--hs-top) - var(--hs-cd) * .22);bottom:auto;height:calc(var(--hs-cd) * 1.22);width:calc(var(--hs-cd) * 1.25);inset-inline-end:calc(50% - var(--hs-cd) * .625)}
+  .hc-side .slide{background:var(--hs-bg,var(--ink))}
+  .hc-side .shade-hero{display:block;background:linear-gradient(0deg,var(--hs-bg,var(--ink)) 0%,var(--hs-bg,var(--ink)) 34%,transparent 52%)}
+  .hc-side .chrome{justify-content:flex-end}
+  .hc-side .content{max-width:none}
+  .hc-side .title{font-size:calc(clamp(2.2rem,11vw,3.4rem) * var(--ts-title,1))}
+}
+/* slide counter with bars */
+.hc-bars{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums}
+.hc-bars b{color:var(--fg);font-weight:500}
+.hc-bars .segs{display:flex;gap:6px}
+.hc-bars .segs i{position:relative;overflow:hidden;width:clamp(20px,3.4vw,46px);height:3px;border-radius:3px;background:color-mix(in srgb,var(--fg) 22%,transparent)}
+.hc-bars .segs i::after{content:"";position:absolute;inset:0;background:var(--fg);transform-origin:left center;transform:scaleX(var(--p,0))}
+[dir=rtl] .hc-bars .segs i::after{transform-origin:right center}
+.hc-bars .segs i.done{--p:1}
+/* round Swipe button with words */
+.hc-swipe{display:inline-flex;align-items:center;gap:14px;align-self:flex-start;padding:0;border:0;background:none;color:var(--fg);font:inherit;font-size:.92rem;cursor:pointer}
+.hc-swipe .hs-ar{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--fg) 55%,transparent);transition:border-color .3s,transform .3s}
+.hc-swipe:hover .hs-ar,.hc-swipe:focus-visible .hs-ar{border-color:var(--hover,var(--accent));transform:translateX(4px)}
+[dir=rtl] .hc-swipe:hover .hs-ar{transform:translateX(-4px)}
+.hc-swipe .hs-ar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5}
+[dir=rtl] .hc-swipe .hs-ar svg{transform:scaleX(-1)}
+/* arrows and dots: None (only swipe, the Swipe button and the counter) */
+.hc-ctl-none :is(.hc-prev,.hc-next,.hc-dots){display:none}
+.hc-ctl-none .foot{border-top:0}

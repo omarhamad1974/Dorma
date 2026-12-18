@@ -9,7 +9,9 @@ import { h, plain, uid, mediaItem, mediaUrl, iconSvg, hexOk } from './core';
 import { Store } from './store';
 import { Admin, fieldsFor, touch } from './admin';
 import { askConfirm } from './confirmdlg';
-import { SCREENS, COLS, BOX_KINDS, TEXT_SIZES, SHAPES, STARTS, layoutFor, rowsUsed, moveBy, resizeBy, setPlace, placeFor, resetScreen, restack, newBox, duplicateBox, snapSteps, startLayout, gridArea, layOutRest } from './freelayout';
+import { SCREENS, COLS, BOX_KINDS, TEXT_SIZES, SHAPES, FRAMES, CHIPS, STARTS, layoutFor, rowsUsed, moveBy, resizeBy, setPlace, placeFor, resetScreen, restack, newBox, duplicateBox, snapSteps, startLayout, gridArea, layOutRest } from './freelayout';
+import { LAYOUT_DESIGNS, designBoxes } from './layoutstarts';
+import { shapeSvg } from './frames';
 import './freelayoutpanel.css';
 
 const ROW = 34, GAP = 6; // the editor's own small grid
@@ -52,6 +54,11 @@ export function freeLayoutEditor(sec, { onChange = () => {} } = {}) {
       BOX_KINDS.map(([k, l]) => h('button', { type: 'button', class: 'btn sm', text: '＋ ' + l, onclick: () => { before(); const b = newBox(k, boxes, uid); boxes.push(b); st.pick = b.id; changed(); } }))));
     if (!boxes.length) root.append(h('div', { class: 'fle-bar' }, h('span', { class: 'fle-k', text: 'Start from' }),
       STARTS.filter((s) => s[0] !== 'blank').map(([k, l]) => h('button', { type: 'button', class: 'btn sm', text: l, onclick: () => { before(); boxes.push(...startLayout(k, uid)); st.pick = boxes[0] ? boxes[0].id : ''; changed(); } }))));
+    if (!boxes.length) root.append(h('div', { class: 'fle-bar' }, h('span', { class: 'fle-k', text: 'Ready designs' }),
+      LAYOUT_DESIGNS.map(([k, l, hint, , more]) => h('button', { type: 'button', class: 'btn sm', text: l, title: hint, onclick: () => { before();
+        boxes.push(...designBoxes(k, uid)); Object.entries(more || {}).forEach(([key, v]) => { if (key === 'style') { if (!sec.style || !sec.style.custom) sec.style = JSON.parse(JSON.stringify(v)); } else sec[key] = v; });
+        st.pick = boxes[0] ? boxes[0].id : ''; changed(); } }))),
+      h('p', { class: 'hint', style: 'margin:0', text: 'Ready designs come with their own phone version. Pick your photos in each picture box; for a cut-out person, cut the photo out first (Library → the picture → Cut out the subject).' }));
     const b = picked();
     if (b) root.append(boxEditor(b));
     else if (boxes.length) root.append(h('p', { class: 'hint', text: 'Tap a box in the grid to pick it.' }));
@@ -115,8 +122,10 @@ export function freeLayoutEditor(sec, { onChange = () => {} } = {}) {
 
   function preview(b) {
     const D = Store.draft;
-    if (b.kind === 'picture') { const m = b.media ? mediaItem(D, b.media) : null, u = m && m.kind === 'image' ? mediaUrl(m) : ''; return u ? h('img', { src: u, alt: '', draggable: 'false' }) : h('span', { class: 'fle-w', text: 'Picture' }); }
-    if (b.kind === 'shape') { const s = h('span', { class: 'fle-sh s-' + (b.shape || 'round') }); s.style.setProperty('--c', hexOk(b.color) ? b.color : 'var(--accent)'); return s; }
+    if (b.kind === 'picture') { const m = b.media ? mediaItem(D, b.media) : null, u = m && m.kind === 'image' ? (b.cut && m.cutout ? m.cutout : mediaUrl(m)) : '';
+      const fr = b.cut ? 'cut' : b.frame || '';
+      return u ? h('img', { src: u, alt: '', draggable: 'false', class: fr ? 'fr-' + fr : null }) : h('span', { class: 'fle-w' + (fr ? ' fr-' + fr : ''), text: b.cut ? 'Cut-out' : 'Picture' }); }
+    if (b.kind === 'shape') { const svg = shapeSvg(b.shape), s = h('span', { class: 'fle-sh s-' + (b.shape || 'round'), html: svg || null }); s.style.setProperty('--c', hexOk(b.color) ? b.color : 'var(--accent)'); return s; }
     if (b.kind === 'icon') { const svg = b.icon ? iconSvg(D, b.icon) : ''; return svg ? h('span', { class: 'fle-ic', html: svg }) : h('span', { class: 'fle-w', text: 'Icon' }); }
     if (b.kind === 'button') return h('span', { class: 'fle-btn', text: boxLabel(b) });
     return h('span', { class: 'fle-w sz-' + (b.size || 'l'), text: boxLabel(b) });
@@ -136,8 +145,15 @@ export function freeLayoutEditor(sec, { onChange = () => {} } = {}) {
       nudge(b.hidden ? 'Show' : 'Hide', () => { b.hidden = !b.hidden; }),
       h('button', { type: 'button', class: 'btn sm ghost', text: 'Delete', onclick: () => askConfirm({ msg: 'Delete this ' + KIND_NAME[b.kind].toLowerCase() + ' box? ' + boxLabel(b), yes: () => { before(); boxes.splice(boxes.indexOf(b), 1); st.pick = boxes[0] ? boxes[0].id : ''; changed(); } }) })));
     const f = (list) => fieldsFor(b, list, () => { onChange(); redrawSoon(); });
-    if (b.kind === 'text') ed.append(f([['text', 'area', 'Words (*star* highlights a word)', { wide: true }], ['size', 'select', 'Size', { options: TEXT_SIZES }], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }], ['color', 'color', 'Colour', { optional: true, placeholder: 'As designed' }]]));
-    if (b.kind === 'picture') ed.append(f([['media', 'media', 'Picture', { wide: true }], ['fit', 'select', 'Fit', { options: [['cover', 'Fill the box (crop)'], ['contain', 'Whole picture']] }], ['round', 'toggle', 'Rounded corners']]));
+    if (b.kind === 'text') ed.append(f([['text', 'area', 'Words (*star* highlights a word)', { wide: true }], ['size', 'select', 'Size', { options: TEXT_SIZES }], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }], ['color', 'color', 'Colour', { optional: true, placeholder: 'As designed' }],
+      ['chip', 'select', 'Small card behind the words (badges)', { options: CHIPS }]]));
+    if (b.kind === 'picture') {
+      const m = b.media ? mediaItem(Store.draft, b.media) : null;
+      ed.append(f([['media', 'media', 'Picture', { wide: true }], ['frame', 'select', 'Frame', { options: FRAMES, aka: ['pill', 'arch', 'circle frame', 'blob'] }], ['outline', 'toggle', 'Thin outline around the frame'],
+        ['fit', 'select', 'Fit', { options: [['cover', 'Fill the box (crop)'], ['contain', 'Whole picture']] }], ['round', 'toggle', 'Rounded corners (when the frame is As designed)'],
+        ['cut', 'toggle', 'Use the cut-out (the person or object alone, no background)'], ['decor', 'toggle', 'Small decoration: leave it off phones']]));
+      if (b.cut && !(m && m.cutout)) ed.append(h('p', { class: 'hint', text: m ? 'This picture has no cut-out yet: Library → the picture → Cut out the subject. Until then the whole photo shows.' : 'Pick a picture, then cut it out in Library → the picture → Cut out the subject.' }));
+    }
     if (b.kind === 'button') ed.append(f([['button', 'button', 'Button'], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }]]));
     if (b.kind === 'shape') ed.append(f([['shape', 'select', 'Shape', { options: SHAPES }], ['color', 'color', 'Colour', { optional: true, placeholder: 'Pop colour' }], ['opacity', 'range', 'Strength', { min: 0.05, max: 1, step: 0.05 }], ['panel', 'toggle', 'Glass panel (the site\'s panel colour)'], ['decor', 'toggle', 'Decoration only: leave it off phones']]));
     if (b.kind === 'icon') ed.append(f([['icon', 'icon', 'Icon', { wide: true }], ['color', 'color', 'Colour', { optional: true, placeholder: 'Pop colour' }], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }]]));

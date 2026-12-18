@@ -27,6 +27,22 @@
 .fl-shape.fl-panel{background:color-mix(in srgb,var(--panel) calc(var(--fl-o,.9)*100%),transparent);backdrop-filter:blur(8px);border:1px solid var(--faint)}
 .fl-ic{display:inline-flex;width:100%;height:100%;max-width:120px;max-height:120px;color:var(--fl-c,var(--accent))}
 .fl-ic svg{width:100%;height:100%}
+/* small shapes drawn as SVG (frames.js shapeSvg): sparkle, star, blob, half circle; dots and pill with CSS */
+.fl-sh-sparkle,.fl-sh-star,.fl-sh-blob,.fl-sh-half,.fl-sh-dots{background:none}
+.fl-svg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:color-mix(in srgb,var(--fl-c) calc(var(--fl-o,.7)*100%),transparent)}
+.fl-svg svg{width:100%;height:100%;display:block}
+.fl-sh-dots{background-image:radial-gradient(color-mix(in srgb,var(--fl-c) calc(var(--fl-o,.5)*100%),transparent) 1.7px,transparent 2.2px);background-size:16px 16px;background-position:center}
+.fl-sh-pill{border-radius:999px}
+/* words on a small card (badges, labels) */
+.fl-chip{padding:clamp(10px,1.2vw,16px) clamp(14px,1.6vw,22px);border-radius:calc(var(--radius,10px)*1.2);box-shadow:0 10px 30px -14px rgba(0,0,0,.35)}
+.fl-chip .fl-t{line-height:1.15}
+.fl-chip-panel{background:var(--panel);border:1px solid var(--faint)}
+.fl-chip-pop{background:var(--accent);--fl-c:var(--on-accent,#0b1630)}
+.fl-chip-pop .fl-t em,.fl-chip-pop .fl-t .hl{color:inherit}
+.fl-chip-soft{background:color-mix(in srgb,var(--accent) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+/* a cut-out person: the subject alone, standing on the bottom edge, may reach outside the box */
+.fl-picture.fl-cut{overflow:visible}
+.fl-subject{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 18px 30px rgba(0,0,0,.18))}
 @media (min-width:1100px){.fl-off-d{display:none}}
 @media (min-width:768px) and (max-width:1099px){.fl-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.fl-box{grid-area:var(--fl-t)}.fl-off-t{display:none}}
 @media (max-width:767px){.fl-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(var(--fl-row-p,56px),auto)}.fl-box{grid-area:var(--fl-p)}.fl-off-p{display:none}}
