@@ -34,6 +34,7 @@ export const CHAINS = [
   C('cardLook', 'Card look', 'Headings and cards', 'opt', 'cardLook', 'layout', [['section', 'cardLook'], ['page', 'deco.cardLook'], ['site', 'motion.deco.cardLook']]),
   C('cardRound', 'Card corners', 'Headings and cards', 'opt', 'cardRound', 'layout', [['section', 'cardRound'], ['page', 'deco.cardRound'], ['site', 'motion.deco.cardRound']]),
   C('cardSpace', 'Card padding', 'Headings and cards', 'opt', 'cardSpace', 'layout', [['section', 'cardSpace'], ['page', 'deco.cardSpace'], ['site', 'motion.deco.cardSpace']]),
+  C('cardSpacePhone', 'Card padding on phones', 'Headings and cards', 'opt', 'cardSpacePhone', 'layout', [['section', 'cardSpacePhone'], ['page', 'deco.cardSpacePhone'], ['site', 'motion.deco.cardSpacePhone']]),
   C('cardDesc', 'Short descriptions on cards', 'Headings and cards', 'opt', 'cardDesc', 'layout', [['section', 'cardDesc'], ['page', 'deco.cardDesc'], ['site', 'motion.deco.cardDesc']]),
   C('cardHover', 'Card hover', 'Headings and cards', 'opt', 'cardHover', 'motion', [['section', 'cardHover'], ['site', 'motion.deco.cardHover']]),
   C('btnLook', 'Button look', 'Headings and cards', 'opt', 'btnLook', 'buttons', [['section', 'btnLook'], ['page', 'deco.btnLook'], ['site', 'motion.deco.btnLook']]),

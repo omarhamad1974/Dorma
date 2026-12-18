@@ -63,12 +63,12 @@ button.bk-card{cursor:pointer}
 .bk-card .arrow-link{align-self:flex-start;margin-top:4px}
 .bk-ic{width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:var(--glass);border:1px solid var(--faint);color:var(--icon-c,var(--accent))}
 .bk-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5}
-.cs-boxed .bk-card{padding:clamp(14px,1.6vw,20px);background:var(--panel);border:1px solid var(--faint);border-radius:calc(var(--radius) + 6px)}
-.cs-outline .bk-card{padding:clamp(18px,2vw,26px);border:1px solid var(--faint);border-radius:calc(var(--radius) + 6px);transition:border-color .3s}
+.cs-boxed .bk-card{padding:calc(clamp(14px,1.6vw,20px)*var(--cpk,1));background:var(--panel);border:1px solid var(--faint);border-radius:calc(var(--radius) + 6px)}
+.cs-outline .bk-card{padding:calc(clamp(18px,2vw,26px)*var(--cpk,1));border:1px solid var(--faint);border-radius:calc(var(--radius) + 6px);transition:border-color .3s}
 .cs-outline .bk-card:hover{border-color:var(--accent)}
 .cs-overlay .bk-card.has-pic{gap:0;overflow:hidden;border-radius:var(--radius)}
 .cs-overlay .bk-card.has-pic .ph{border-radius:var(--radius)}
-.cs-overlay .bk-card.has-pic .bk-cb{position:absolute;inset:auto 0 0 0;padding:clamp(16px,2vw,24px);background:linear-gradient(to top,rgba(0,0,0,.78),transparent);color:#fff}
+.cs-overlay .bk-card.has-pic .bk-cb{position:absolute;inset:auto 0 0 0;padding:calc(clamp(16px,2vw,24px)*var(--cpk,1));background:linear-gradient(to top,rgba(0,0,0,.78),transparent);color:#fff}
 .cs-overlay .bk-card.has-pic .bk-cb p{color:rgba(255,255,255,.82)}
 .cs-overlay .bk-card.has-pic :is(.h3,.arrow-link){color:#fff}
 .al-center.bk-cards .bk-card{align-items:center;text-align:center}
