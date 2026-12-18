@@ -177,3 +177,23 @@ describe('bigger template set and ready-made modals', () => {
     s.items.slice(1).forEach((it: Any) => expect(it.value).toBe(0));
   });
 });
+
+describe('case study and pricing page starters', () => {
+  const words = (o: Any, out: Any[] = []): Any[] => { if (o && typeof o === 'object') { if ('en' in o && 'ar' in o) out.push(o); else Object.values(o).forEach((v) => words(v, out)); } return out; };
+  it('are listed with their parts and hero words in English and Arabic', async () => {
+    const { starterHero } = await import('../src/studio/blocks');
+    for (const id of ['casestudy', 'pricing']) {
+      expect(PAGE_STARTERS.some((p: Any) => p.id === id), id).toBe(true);
+      const all = [starterHero(id), ...starterSections(id)];
+      const w = words(all);
+      expect(w.length, id).toBeGreaterThan(10);
+      w.forEach((t: Any) => { expect(String(t.en).trim(), id).not.toBe(''); expect(String(t.ar).trim(), id).not.toBe(''); });
+    }
+    expect(starterHero('portfolio')).toEqual({});
+  });
+  it('make up no prices or results: facts are placeholders', () => {
+    const text = JSON.stringify([...starterSections('casestudy'), ...starterSections('pricing')]);
+    expect(text).toContain('[To be supplied by Dorma]');
+    expect(text).not.toMatch(/\$|€|£|AED|SAR|QAR|KWD|USD|\d+\s?%/);
+  });
+});
