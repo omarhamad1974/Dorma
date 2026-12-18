@@ -160,6 +160,8 @@ const PAGE={
   pricing:svg(P(0,0,120,22,0)+nav()+T(12,11,40,5)+[0,1,2].map(i=>`<rect x="${10+i*35}" y="${i===1?25:27}" width="31" height="${i===1?28:26}" rx="3" fill="rgba(238,242,251,.07)" stroke="${i===1?C.ac:"none"}" stroke-width="1"/>`+L(15+i*35,32,14,C.ac)+T(15+i*35,37,20,4)+L(15+i*35,44,20)+B(15+i*35,48,21)).join("")+[0,1,2,3].map(i=>cir(14+i*26,61,2,C.ac)+L(18+i*26,60,16,C.fg)).join("")+[0,1].map(rw=>r(10,67+rw*6,100,.8,C.fa,0)+L(10,69+rw*6,36,C.fg)).join("")),
   teampage:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+[0,1,2,3].map(i=>cir(22+i*25,38,7,C.pic)+L(14+i*25,49,16,C.fg)).join("")+[0,1,2].map(i=>T(14+i*34,58,16,6)).join("")+L(10,70,60,C.mu)),
 };
+/* Page starters added with the hero templates (blocks.js): drawn from the nearest existing drawing */
+Object.assign(PAGE,{glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage});
 const FLOWDISP={
   row:svg(T(10,14,44,4)+[0,1,2].map(i=>B(10+i*36,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(38+i*36,39.3):"")).join("")+`<path d="M22 46 v10 h12" stroke="${C.ac}" fill="none" stroke-width="1.1"/>`+O(36,52,30,12)+L(40,57,18)),
   reveal:svg(T(10,10,44,4)+[0,1,2].map(i=>r(10+i*36,22,26,6,i===1?C.ac:"rgba(238,242,251,.22)",3)+(i<2?dots3(40+i*36,25):"")).join("")+r(10,38,30,30,C.fa,2)+P(45,38,30,30)+r(80,38,30,30,C.fa,2)),

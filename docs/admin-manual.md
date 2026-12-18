@@ -1126,6 +1126,15 @@ Add a section with **＋ → Free layout**. Instead of a fixed design, you place
 - **More shapes**: sparkle (four points), star, dot grid, soft blob, half circle and pill, beside the rectangle, rounded panel, circle, ring and line.
 - **Small card behind the words** on a Words box makes a badge (*Since 2000*): a panel card, the pop colour or a soft pop tint.
 
+- **Posters** (also in Ready designs): *huge words over a photo*, *Since 2000*, *words inside a ring* and *seasonal offer* (a photo in a tall pill and a star badge; the end date says [To be supplied by Dorma] until you write it).
+
+### Ready-made runs, pop-ups and page starters (Dec 2026)
+- **Recipes** in the ＋ gallery (several sections in one go): *Service at a glance* (details, before and after, related, WhatsApp), *Materials showcase* (materials with soft-edged photos, then **Ask about this finish**), *Project story strip* (before and after, the project's steps, its photos, the client's words), *Campaign landing* (cut-out hero, What are you planning?, project brief form, WhatsApp), *Trust band* (client logos from a Library category, numbers since 2000, services gliding past) and *Seasonal offer* (moving strip, offer poster, WhatsApp).
+- **Ready-made modals**: *Seasonal offer pop-up*, *Project story pop-up*, *Material or finish pop-up*. To open the offer pop-up from the moving strip, set each word's link to **Open modal** → the offer pop-up.
+- **New page starters** (＋ New → Page): Service at a glance, Materials showcase, Project story, Campaign landing, Seasonal offer page, Thank you page (after a form), Coming soon page, Exhibition or event landing. The campaign, offer, coming soon and event starters begin with their own Free layout hero instead of the plain one.
+- **Create from services → A service page at a glance** makes the page from the services tree in one press: a banner with the service's short line, its detailed description with its icon, its services when it has any, a before and after to fill, related items, a gallery of its work and a WhatsApp band naming the service.
+- Facts only Dorma can give (offer dates, real figures) stay as *[To be supplied by Dorma]* or *(put the real number)*.
+
 ### Picture frame for a section's pictures
 **More options → Look → Picture frame** gives every picture in a section a shape: tall pill, arch, circle, soft blob, leaf or square corners, with an optional thin outline. Full-screen pictures (heroes, banners, carousels) keep theirs.
 

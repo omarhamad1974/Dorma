@@ -217,9 +217,28 @@ export function pageFromCategory(cfg, c, uid, opts = {}) {
   if (has(c.desc)) sections.push({ id: uid('s'), type: 'about', num: '', eyebrow: T2('About this service', 'عن الخدمة'), text: clone(c.desc), media: '', link: { label: '', action: { type: 'none', target: '' } } });
   if (childCategories(cfg, c.id).length) sections.push({ id: uid('s'), type: 'services', source: 'tree', category: '', linkTo: opts.opens || 'page', levels: opts.levels || '', eyebrow: T2('Services', 'الخدمات'), title: T2('What we do', 'ماذا نقدّم'), text: '',
     layout: opts.layout || (catDepth(cfg, c.id) === 0 ? 'columns' : 'cards'), showText: true, showIcons: true, showPics: true, groups: [] });
+  if (opts.glance) sections.push(...glanceParts(cfg, c, uid)); // Service at a glance: before and after, related, WhatsApp
   sections.push({ id: uid('s'), type: 'gallery', eyebrow: T2('Previous work', 'أعمال سابقة'), title: T2('Our work', 'من أعمالنا'), text: '', source: 'library', categories: [], onlyTag: '', limit: 12, photos: [],
     filterBy: childCategories(cfg, c.id).length ? 'category' : 'none', allLabel: T2('All', 'الكل'), layout: 'masonry', cols: 3, phoneCols: 2, ratio: '1/1', gap: 12, captions: 'hover', lightbox: true, count: false });
+  if (opts.glance) sections.push(glanceWhatsApp(c, uid));
+  if (opts.glance) { const about = sections.find((x) => x.type === 'about'); if (about && c.icon) about.headIcon = c.icon; } // the service's own icon by its description
   return { id, title: clone(c.label), nav: false, layout: 'cinematic', category: c.id, sections };
+}
+
+/** Service at a glance (Create from services → A service page at a glance): a before and after slider to fill, related items. */
+function glanceParts(cfg, c, uid) {
+  return [
+    { id: uid('s'), type: 'beforeAfter', eyebrow: T2('Before and after', 'قبل وبعد'), title: T2('What changed', 'ما الذي تغيّر'), text: '', media: '', image: '', kicker: '', sub: '', labels: true, dir: 'x', start: 50, handle: 'circle', hover: false, nudge: true, ratio: '4/3', width: 'narrow', align: 'center', round: true, phoneFull: true, caption: [] },
+    { id: uid('s'), type: 'related', eyebrow: T2('See also', 'انظر أيضاً'), title: T2('You may also like', 'قد يعجبك أيضاً'), text: '', from: c.id, showServices: true, showPages: true, showNews: true, showProducts: true, limit: 6, items: [], showText: true, kindLabels: true },
+  ];
+}
+/** A Quick WhatsApp band naming the service (the site's own WhatsApp number). */
+function glanceWhatsApp(c, uid) {
+  const name = (l) => (l && typeof l === 'object' ? l : { en: String(l || ''), ar: String(l || '') });
+  const n = name(c.label);
+  return { id: uid('s'), type: 'cta', title: T2('Questions about ' + (n.en || n.ar) + '?', 'أسئلة عن ' + (n.ar || n.en) + '؟'), text: T2('Message us on WhatsApp and we will reply soon.', 'راسلنا عبر واتساب وسنرد عليك قريباً.'),
+    button: { label: T2('Chat on WhatsApp', 'تواصل عبر واتساب'), action: { type: 'whatsapp', target: '', message: T2('Hello, I would like to know more about ' + (n.en || n.ar) + '.', 'مرحباً، أود معرفة المزيد عن ' + (n.ar || n.en) + '.') } },
+    size: 'l', style: 'site', align: 'center', in: 'rise', loop: 'glow' };
 }
 
 /**
@@ -254,7 +273,7 @@ export function carouselFromCategory(cfg, c, uid, opts = {}) {
 }
 
 /* ---------- "Make from this" (studio, Pages and content → Categories) ---------- */
-export const MAKE_WHAT = [['page', 'A page'], ['popup', 'A pop-up'], ['carousel', 'A carousel'], ['tabs', 'Tabs on a page (one tab per group)'], ['section', 'A section on a page']];
+export const MAKE_WHAT = [['page', 'A page'], ['glance', 'A service page at a glance (icon, descriptions, before and after, WhatsApp)'], ['popup', 'A pop-up'], ['carousel', 'A carousel'], ['tabs', 'Tabs on a page (one tab per group)'], ['section', 'A section on a page']];
 
 /**
  * Every entry of the services tree, in tree order, for "Create from services" to pick from: a company, a service group
@@ -315,6 +334,7 @@ function makeOne(cfg, c, o, uid) {
     (pg.sections = pg.sections || []).push(sec);
     return { ok: true, panel: 'pages', sel: pg.id, section: sec.id, msg: 'Added a Services section about ' + name + ' at the end of ' + labelEn(pg.title) + '. It follows the tree.' };
   }
+  if (o.what === 'glance') o.glance = true;
   const pg = pageFromCategory(cfg, c, uid, o); (cfg.pages = cfg.pages || []).push(pg); const first = !c.page; if (first) c.page = pg.id;
   return { ok: true, panel: 'pages', sel: pg.id, msg: 'Made the page ' + name + (first ? ', now its page' : '') + '. It\'s not in the menu yet.' };
 }

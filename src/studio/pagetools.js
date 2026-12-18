@@ -312,7 +312,13 @@ export const RECIPES = [
   { id: 'r-work', label: 'Work run: photo grid with filters, logos, call to action', hint: 'Show projects, who you worked with, then invite a message.', parts: ['gallery-filter', 'logo-wall', 'cta'] },
   { id: 'r-event', label: 'Event run: picture and text, steps, mosaic, call to action', hint: 'For an event or activation: the idea, the plan, the photos, the ask.', parts: ['image-big', 'steps-cards', 'gallery-mosaic', 'cta'] },
   { id: 'r-contact', label: 'Contact run: questions, contact form', hint: 'Answer the common questions before the form.', parts: ['faq', 'contact'] },
-  { id: 'r-quote', label: 'Quote run: steps, quote request form', hint: 'How ordering works, then the quote form.', parts: ['steps', '@quote'] }
+  { id: 'r-quote', label: 'Quote run: steps, quote request form', hint: 'How ordering works, then the quote form.', parts: ['steps', '@quote'] },
+  { id: 'r-glance', label: 'Service at a glance: details, before and after, related, WhatsApp', hint: 'One service: picture and what is included, a before and after, related items and a WhatsApp band. For a page that fills itself from the services tree, use Create from services → A service page at a glance.', parts: ['service-detail', 'compare', 'related-auto', 'cta-whatsapp'] },
+  { id: 'r-materials', label: 'Materials showcase: materials, Ask about this finish', hint: 'Materials with filter chips and soft-edged photos, then a short brief form.', parts: ['materials-soft', 'brief-finish'] },
+  { id: 'r-project', label: 'Project story strip: before and after, steps, photos, quote', hint: 'Before and after, how it went, the photos (set the gallery to the project\'s Library category) and the client\'s words.', parts: ['compare', 'project-steps', 'gallery-latest', 'quotes'] },
+  { id: 'r-campaign', label: 'Campaign landing: cut-out hero, planner, brief form, WhatsApp', hint: 'Everything a campaign page needs, top to bottom.', parts: ['fl-hero-cutout', 'planner-tiles', 'brief-campaign', 'cta-whatsapp'] },
+  { id: 'r-trust', label: 'Trust band: client logos, numbers since 2000, moving services', hint: 'A logo strip that fills from a Library category, the numbers band (put real figures) and the services gliding past.', parts: ['logo-marquee', 'stats-since', 'strip-words'] },
+  { id: 'r-offer', label: 'Seasonal offer: moving strip, offer poster, WhatsApp', hint: 'A moving strip, the offer poster and a WhatsApp button. The end date says [To be supplied by Dorma] until you write it.', parts: ['strip-offer', 'fl-poster-offer', 'cta-whatsapp-offer'] }
 ];
 /** The sections of a recipe (fresh ids). blanks = SECTION_BLANK. */
 export function recipeSections(id, blanks) {
