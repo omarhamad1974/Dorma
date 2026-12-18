@@ -90,7 +90,7 @@ async function run(box, what, host, redraw, overwrite){
     if (stop.now) break;
     line.textContent = "Batch " + (i + 1) + " of " + parts.length + " · " + all.filled.length + " filled so far";
     bar.firstChild.style.width = Math.round(i / parts.length * 100) + "%";
-    const { body, keeps } = batchRequest(parts[i], { context: (what === "page" ? "Website page: " : "Pop-up window: ") + name, ai: Store.draft.ai || {}, glossary: Store.draft.glossary });
+    const { body, keeps } = batchRequest(parts[i], { context: (what === "page" ? "Website page: " : "Pop-up window: ") + name, ai: Store.draft.ai || {}, glossary: Store.draft.glossary, cfg: Store.draft });
     let r = await callFunction("ai-write", body);
     if (!r.ok && r.code === "minute_limit"){ line.textContent = "Waiting a minute for the AI allowance…"; await wait(61000); r = await callFunction("ai-write", body); }
     if (!r.ok){ error = r.message || "The AI service didn't answer."; parts.slice(i).flat().forEach(b => all.failed.push({ box: b, why: "Not sent: " + error })); break; }

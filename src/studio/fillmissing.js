@@ -12,6 +12,7 @@ import { readBox, planArabic, hasWords, SKIP_KEYS } from './translate';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { GAP } from '../../supabase/functions/ai-write/prompt';
 import { aiOrder } from './aitext';
+import { boxWords } from './ailengths.js';
 
 const str = v => v == null ? "" : String(v);
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -117,9 +118,17 @@ export function writeBatches(rows, { items = 12, chars = 5000 } = {}){
   return out;
 }
 
-/** The request body for one writing batch (ai-write, action writeBatch). */
-export function writeRequest(batch, { context = "", brief = "", tune = {}, general = false, ai = {}, glossary = null, svc = null } = {}){
-  const items = batch.map(r => ({ id: r.id, kind: r.box.kind, label: r.box.label, where: r.box.where, near: str(r.near), ar: r.step === "fromAr" ? str(r.box.ar).slice(0, 4000) : "" }));
+/** The request body for one writing batch (ai-write, action writeBatch). cfg: the draft, for the set lengths (ailengths.js).
+ * @param {any[]} batch
+ * @param {{context?:string, brief?:string, tune?:any, general?:boolean, ai?:Record<string,any>, glossary?:any, svc?:any, cfg?:any}} [o] */
+export function writeRequest(batch, { context = "", brief = "", tune = {}, general = false, ai = {}, glossary = null, svc = null, cfg = null } = {}){
+  const items = batch.map(r => {
+    /** @type {any} */
+    const it = { id: r.id, kind: r.box.kind, label: r.box.label, where: r.box.where, near: str(r.near), ar: r.step === "fromAr" ? str(r.box.ar).slice(0, 4000) : "" };
+    /* Writing help → AI writer → Lengths and style: a service description or a carousel slide title/paragraph */
+    const w = r.box.words || (cfg && boxWords(cfg, r.box.obj, r.box.key)); if (w && w.en) it.words = w.en;
+    return it;
+  });
   return { action: "writeBatch", items, context: str(context).slice(0, 5000), brief: str(brief).slice(0, 1500), tune: tune || {}, general: !!general,
     brand: ai.brand || "", arabic: ai.arabic || "", avoid: ai.avoid || "", model: ai.model === "lite" ? "lite" : "flash", order: aiOrder(ai),
     glossary: glossaryForRequest(glossary, [context, ...items.map(i => i.near + "\n" + i.ar)].join("\n")),

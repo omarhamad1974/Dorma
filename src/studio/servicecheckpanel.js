@@ -14,6 +14,7 @@ import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { serviceRequest, applyWritten } from './svcrefs';
 import { svcPrefs } from './svcrefsui';
 import { batches, batchRequest, applyBatch } from './translate';
+import { boxWords } from './ailengths';
 import { serviceCheck, checkCounts, CHECK_FIELDS, CHECK_FILTERS, passes, notShownWhy, gapPlan, checkCsv, pairOf } from './servicecheck';
 import { foldText } from './searchtext';
 import './servicecheck.css';
@@ -107,8 +108,8 @@ async function runFill(D, plan, out, done) {
   for (const w of plan.write) {
     if (R.stop) break; const c = byId.get(w.id); if (!c) continue;
     msg.textContent = `Writing ${++step} of ${total}: ${plain(pairOf(c.label).en) || c.id}`; bar.firstChild.style.width = Math.round(step / total * 100) + '%';
-    const P = svcPrefs(); // Writing help → Missing texts → Services: How service texts are written
-    const body = serviceRequest(D, c.id, w.want, { ai: D.ai || {}, tune: { ...(P.style || (D.ai && D.ai.style) || {}) }, words: { brief: P.brief, desc: P.desc }, note: P.note || '', general: P.general == null ? !!(D.ai && D.ai.general) : !!P.general, glossary: glossaryForRequest(D.glossary, pairOf(c.label).en) });
+    const P = svcPrefs(); // Writing help → AI writer → Lengths and style: how service texts are written (lengths: cfg.ai.lengths)
+    const body = serviceRequest(D, c.id, w.want, { ai: D.ai || {}, tune: { ...(P.style || (D.ai && D.ai.style) || {}) }, note: P.note || '', general: P.general == null ? !!(D.ai && D.ai.general) : !!P.general, glossary: glossaryForRequest(D.glossary, pairOf(c.label).en) });
     const r = await call(body);
     if (!r.ok) { fails.push((pairOf(c.label).en || c.id) + ': ' + (r.message || 'no answer')); if (['day_limit', 'no_key', 'not_editor', 'signed_out', 'not_deployed'].includes(r.code)) { R.stop = true; break; } continue; }
     const f = r.fields || {};
@@ -118,7 +119,7 @@ async function runFill(D, plan, out, done) {
   }
   /* 2. only Arabic missing: translate the English (the English stays as it is) */
   const boxes = R.stop ? [] : plan.translate.map((t, i) => { const c = byId.get(t.id); if (!c) return null; const now = pairOf(c[t.key]);
-    return { id: 'b' + i, obj: { v: c[t.key] }, key: 'v', kind: 'text', label: LABEL[t.key === 'label' ? 'name' : t.key] || t.key, en: now.en, ar: '', cat: c.id, field: t.key, now }; }).filter((b) => b && b.en);
+    return { id: 'b' + i, obj: { v: c[t.key] }, key: 'v', kind: 'text', label: LABEL[t.key === 'label' ? 'name' : t.key] || t.key, en: now.en, ar: '', cat: c.id, field: t.key, now, words: boxWords(D, c, t.key) }; }).filter((b) => b && b.en);
   for (const part of batches(boxes)) {
     if (R.stop) break;
     msg.textContent = `Translating ${++step} of ${total}`; bar.firstChild.style.width = Math.round(step / total * 100) + '%';

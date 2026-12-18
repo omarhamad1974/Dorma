@@ -35,6 +35,36 @@ export interface WriteRequest {
   glossary?: string;
   /** Writing help → Service references: the brief, notes and house rules of the service this text is about (built in the studio, svcrefs.js) */
   svcRef?: string;
+  /** Writing help → AI writer → Lengths and style: the word ranges set for this kind of box (a service description, a carousel slide title…) */
+  words?: Words;
+}
+
+/** Word ranges per language: [fewest, most]. */
+export type Words = Partial<Record<Lang, [number, number]>>;
+
+/** One [fewest, most] range of 1 to 500 words, or undefined. */
+export function cleanRange(v: unknown): [number, number] | undefined {
+  if (!Array.isArray(v) || v.length < 2) return undefined;
+  const lo = Math.round(Number(v[0])), hi = Math.round(Number(v[1]));
+  if (!(lo >= 1 && lo <= 500 && hi >= lo && hi <= 500)) return undefined;
+  return [lo, hi];
+}
+
+/** Word ranges for English and Arabic, or undefined when neither is usable. */
+export function cleanWords(v: unknown): Words | undefined {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>, out: Words = {};
+  (['en', 'ar'] as Lang[]).forEach((l) => { const r = cleanRange(o[l]); if (r) out[l] = r; });
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** "3 to 8 words" (or "5 words"). */
+export const wordsText = (r: [number, number]): string => (r[0] === r[1] ? `${r[0]} words` : `${r[0]} to ${r[1]} words`);
+
+/** The LENGTH rule for the languages written, e.g. "English: 3 to 8 words. Arabic: 2 to 6 words." */
+export function wordsRule(w: Words | undefined, langs: Lang[]): string {
+  if (!w) return '';
+  const parts = langs.filter((l) => w[l]).map((l) => `${LANG_NAME[l]}: ${wordsText(w[l]!)}`);
+  return parts.length ? 'LENGTH (set by the editor for this kind of box; it comes before any other length choice): ' + parts.join('. ') + '.' : '';
 }
 
 export interface RefPage { url: string; title: string; text: string }
@@ -188,6 +218,7 @@ export function cleanRequest(body: unknown): WriteRequest | string {
     tune: cleanTune(b.tune),
     refUrls: cleanUrls(b.refs),
     svcRef: cut(b.svcRef, LIMITS.svcRef),
+    words: cleanWords(b.words),
   };
   const img = b.image as Record<string, unknown> | null | undefined;
   if (img && typeof img.data === 'string' && /^image\/(jpeg|png|webp)$/.test(String(img.mime))) {
@@ -219,8 +250,10 @@ export function systemPrompt(r: WriteRequest): string {
     'ARABIC. Modern Standard Arabic that reads naturally to Gulf business readers. Never translate word for word: say the same thing the way an Arabic copywriter would. ' +
       'Write Dorma as دورما. Keep the same meaning, facts and length as the English.',
   ];
-  const style = tuneRules(resize(r) ? { ...r.tune, length: undefined, words: undefined } : r.tune, r.field.kind, r.langs);
+  const len = sized(r) ? wordsRule(r.words, r.action === 'translate' ? r.langs.filter((l) => l !== r.from) : r.langs) : '';
+  const style = tuneRules(resize(r) || len ? { ...r.tune, length: undefined, words: undefined } : r.tune, r.field.kind, r.langs);
   if (style.length) rules.push('STYLE (the editor\'s choices for this text; they override the general voice above):\n- ' + style.join('\n- '));
+  if (len) rules.push(len);
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
   if (r.glossary) rules.push(r.glossary);
@@ -290,6 +323,9 @@ export function refLines(out: string[], refs?: RefPage[]): void {
   refs.forEach((p, i) => out.push(`[Reference ${i + 1}] ${p.title ? p.title + ' — ' : ''}${p.url}`, p.text));
   out.push('');
 }
+
+/** The set word ranges apply when writing, improving and translating (Shorten, Make it longer and Describe set their own length). */
+const sized = (r: WriteRequest) => !!r.words && (r.action === 'write' || r.action === 'improve' || r.action === 'translate');
 
 /** Shorten and Make it longer set the length themselves, so the Length style choice is left out for them. */
 const resize = (r: WriteRequest) => r.action === 'shorten' || r.action === 'lengthen';
@@ -373,7 +409,7 @@ export function tidy(s: string, kind: Kind): string {
    The studio sends the filled English boxes of one page or modal in small batches (one request = one use of the
    daily allowance). Links, picture tokens and similar are swapped for ⟦1⟧ markers by the studio before sending
    (src/studio/translate.js) and put back after, so they can't be changed. */
-export interface BatchItem { id: string; kind: Kind; label: string; text: string }
+export interface BatchItem { id: string; kind: Kind; label: string; text: string; words?: [number, number] }
 export interface BatchRequest { action: 'translateBatch'; items: BatchItem[]; context: string; brand: string; arabic: string; avoid: string; glossary?: string }
 export const BATCH_LIMITS = { items: 30, chars: 9000 };
 
@@ -390,7 +426,9 @@ export function cleanBatch(body: unknown): BatchRequest | string {
     const id = cut(o.id, 40), text = cut(o.text, LIMITS.text);
     if (!id || !text.trim()) continue;
     total += text.length;
-    items.push({ id, kind: KINDS.includes(o.kind as Kind) ? (o.kind as Kind) : 'area', label: cut(o.label, 200) || 'Text', text });
+    const it: BatchItem = { id, kind: KINDS.includes(o.kind as Kind) ? (o.kind as Kind) : 'area', label: cut(o.label, 200) || 'Text', text };
+    const w = cleanRange(o.words); if (w) it.words = w;
+    items.push(it);
   }
   if (!items.length) return 'There is nothing to translate.';
   if (total > BATCH_LIMITS.chars) return 'That batch is too long. Send fewer boxes at a time.';
@@ -430,7 +468,7 @@ export function batchUser(r: BatchRequest): string {
   const out: string[] = [];
   if (r.context) out.push(`WHERE: ${r.context}`, '');
   out.push(`BOXES (${r.items.length}):`);
-  r.items.forEach((it) => out.push('', `[id ${it.id}] ${it.label} — ${KIND_RULE[it.kind]}`, it.text));
+  r.items.forEach((it) => out.push('', `[id ${it.id}] ${it.label} — ${KIND_RULE[it.kind]}${it.words ? `; the Arabic in ${wordsText(it.words)} (set by the editor: keep the meaning, say it in that many words)` : ''}`, it.text));
   return out.join('\n');
 }
 
@@ -471,7 +509,7 @@ export function readBatch(r: BatchRequest, json: unknown): { items: Record<strin
    The Arabic side is filled afterwards by the existing translateBatch action.
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
 
-export interface FillItem { id: string; kind: Kind; label: string; where: string; near: string; ar: string }
+export interface FillItem { id: string; kind: Kind; label: string; where: string; near: string; ar: string; words?: [number, number] }
 export interface FillRequest {
   action: 'writeBatch'; items: FillItem[]; context: string; brief: string; tune: Tune; general: boolean;
   brand: string; arabic: string; avoid: string; glossary?: string;
@@ -492,6 +530,7 @@ export function cleanFill(body: unknown): FillRequest | string {
     const id = cut(o.id, 40); if (!id) continue;
     const it: FillItem = { id, kind: KINDS.includes(o.kind as Kind) ? (o.kind as Kind) : 'area', label: cut(o.label, 200) || 'Text',
       where: cut(o.where, 300), near: cut(o.near, FILL_LIMITS.near), ar: cut(o.ar, LIMITS.text) };
+    const w = cleanRange(o.words); if (w) it.words = w;
     total += it.near.length + it.ar.length + it.label.length + it.where.length;
     items.push(it);
   }
@@ -540,7 +579,7 @@ export function fillUser(r: FillRequest): string {
   refLines(out, r.refs);
   out.push(`BOXES TO FILL (${r.items.length}):`);
   r.items.forEach((it) => {
-    out.push('', `[id ${it.id}] ${it.where ? it.where + ' › ' : ''}${it.label} — ${FILL_KIND_RULE[it.kind]}`);
+    out.push('', `[id ${it.id}] ${it.where ? it.where + ' › ' : ''}${it.label} — ${FILL_KIND_RULE[it.kind]}${it.words ? `; LENGTH: ${wordsText(it.words)} (set by the editor)` : ''}`);
     if (it.near) out.push(`Near it: ${it.near}`);
     if (it.ar) out.push(`ARABIC (put into English): ${it.ar}`);
   });

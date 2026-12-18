@@ -121,7 +121,7 @@ async function start(mode, cont = false) {
   for (let i = 0; i < parts.length; i++) {
     if (RUN.stop) break;
     set('Batch ' + (i + 1) + ' of ' + parts.length + ' · ' + all.filled.length + ' filled so far', Math.round(i / parts.length * 100));
-    const { body, keeps } = batchRequest(parts[i], { context: batchContext(parts[i]), ai: Store.draft.ai || {}, glossary: Store.draft.glossary });
+    const { body, keeps } = batchRequest(parts[i], { context: batchContext(parts[i]), ai: Store.draft.ai || {}, glossary: Store.draft.glossary, cfg: Store.draft });
     let r = await callFunction('ai-write', body);
     if (!r.ok && r.code === 'minute_limit') { set('Waiting a minute for the AI allowance…', RUN.pct); await wait(61000); r = await callFunction('ai-write', body); }
     if (!r.ok) { error = r.message || 'The AI service didn\'t answer.'; if (r.used != null) used = r.used; parts.slice(i).flat().forEach((b) => all.failed.push({ box: b, why: 'Not sent: ' + error })); break; }
