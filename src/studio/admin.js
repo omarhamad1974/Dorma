@@ -43,6 +43,8 @@ import { panelVideo, panelPostImages, panelSaved } from './makerpanel';
 import { panelVideoTemplates } from './vtpanel';
 import { watermarkCard, watermarkMany } from './watermarkpanel';
 import { canWatermark } from './watermark';
+import { pictureEditCard } from './picturepanel';
+import { canEditPicture } from './pictureedit';
 import { panelMockups, mockupCard } from './mockuppanel';
 import { POST_KINDS, postState, kindOf as postKind, byNewest, upcoming, toLocalInput, fromLocalInput, untilText } from './schedule';
 import { typePicker, kindOf, registerLists } from './typepick';
@@ -2658,6 +2660,7 @@ function panelMedia(body){
       fetch(mediaUrl(m)).then(r=>r.ok?r.arrayBuffer():null).then(buf=>{ if (!buf) return; const n=pdfPages(buf); if (n){ m.pages=n; if (!m.bytes) m.bytes=buf.byteLength; touch(); if (Admin.sel.media===m.id) drawDetail(); drawGrid(); } }).catch(()=>{ /* the other site doesn't allow it */ }); }
     if (m.kind==="pdf") det.append(card("Words clients see",h("p",{class:"adm-intro",style:"margin:0",text:"Shown on the PDF's tile in proposal references. Empty title = the name above."}),
       h("div",{class:"fields"},seoF(m,"title","text","Title on the tile",{wide:true}),seoF(m,"caption","text","Short line under it (optional)",{wide:true}))));
+    if (canEditPicture(m)) det.append(pictureEditCard(m,{onSaved:()=>{ drawGrid(); },onReplaced:()=>{ drawGrid(); drawDetail(); }})); // crop, turn, enhance (picturepanel.js)
     if (canWatermark(m)) det.append(watermarkCard(m,{onSaved:()=>{ drawGrid(); }}));
     if (m.kind==="image") det.append(mockupCard(m));
     if (m.kind==="video"&&!m.embed&&mediaUrl(m)) det.append(subtitlesCard(m)); // spoken-word subtitles, free in the browser (subspanel.js)

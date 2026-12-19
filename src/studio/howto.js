@@ -36,6 +36,8 @@ export const HOWTO = [
     steps: ['Site check → Missing texts.', 'Go there opens each missing box.', 'Fill the gaps with AI or type them.'], go: { panel: 'langcheck' } },
   { group: 'Words and pictures', id: 'add-photos', title: 'Add pictures or videos', words: 'photo picture image video upload library',
     steps: ['Pages and content → All files, then Upload (or drop files in).', 'Pick a category so they can be used automatically.', 'In a section, choose a picture from the Library.'], go: { panel: 'media' } },
+  { group: 'Words and pictures', id: 'edit-picture', title: 'Crop, turn or brighten a picture', words: 'crop rotate turn flip brightness contrast enhance sharpen edit picture photo resize',
+    steps: ['Pages and content → All files, then open the picture.', 'In Edit this picture: drag the crop box, turn or flip it, or move the Enhance sliders (Auto enhance does it for you).', 'Press Save as a copy (the original stays) or Replace this picture.'], go: { panel: 'media' } },
   { group: 'Words and pictures', id: 'label-pictures', title: 'Label pictures so only chosen ones are picked automatically', words: 'label labels auto rules category random picture',
     steps: ['All files → tick several pictures → Label….', 'In a section\'s Auto rules choose Only pictures labelled.'], go: { panel: 'media' } },
   { group: 'Words and pictures', id: 'stock', title: 'Find free stock photos', words: 'stock free photo unsplash pexels',

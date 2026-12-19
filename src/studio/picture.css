@@ -1,0 +1,26 @@
+/* Library › Edit this picture (picturepanel.js) */
+.pe-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.pe-cols{grid-template-columns:1fr}}
+.pe-stage-box{background:repeating-conic-gradient(#8882 0 25%,#0000 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;justify-content:center}
+.pe-stage{position:relative;display:inline-block;line-height:0;overflow:hidden;max-width:100%;border-radius:6px;touch-action:none}
+.pe-cv{max-width:100%;max-height:460px;width:auto;height:auto;display:block}
+.pe-box{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.6) inset;cursor:move;touch-action:none;outline:none;
+  background:
+    linear-gradient(#fff4,#fff4) 33.33% 0/1px 100% no-repeat,linear-gradient(#fff4,#fff4) 66.66% 0/1px 100% no-repeat,
+    linear-gradient(#fff4,#fff4) 0 33.33%/100% 1px no-repeat,linear-gradient(#fff4,#fff4) 0 66.66%/100% 1px no-repeat}
+.pe-box:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pe-box.whole{box-shadow:none}
+.pe-h{position:absolute;width:20px;height:20px;background:#fff;border:2px solid var(--accent,#0a7);border-radius:4px;box-sizing:border-box;touch-action:none}
+.pe-h-nw{left:-2px;top:-2px;cursor:nwse-resize}.pe-h-ne{right:-2px;top:-2px;cursor:nesw-resize}
+.pe-h-sw{left:-2px;bottom:-2px;cursor:nesw-resize}.pe-h-se{right:-2px;bottom:-2px;cursor:nwse-resize}
+.pe-h-n{left:calc(50% - 10px);top:-2px;cursor:ns-resize}.pe-h-s{left:calc(50% - 10px);bottom:-2px;cursor:ns-resize}
+.pe-h-w{top:calc(50% - 10px);left:-2px;cursor:ew-resize}.pe-h-e{top:calc(50% - 10px);right:-2px;cursor:ew-resize}
+@media (pointer:coarse){.pe-h{width:28px;height:28px}.pe-h-n,.pe-h-s{left:calc(50% - 14px)}.pe-h-w,.pe-h-e{top:calc(50% - 14px)}}
+.pe-ctl{display:grid;gap:12px}
+.pe-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pe-chip.on{border-color:var(--accent);background:var(--accent-soft)}
+.pe-suffix{display:flex;gap:8px;flex-wrap:wrap}
+.pe-suffix input{flex:1;min-width:140px}
+.pe-card details.adv{margin-top:12px}
+.pe-ctl .field output{font-variant-numeric:tabular-nums;margin-inline-start:6px;color:var(--muted)}
+.pe-ctl .field input[type=range]{width:100%}
