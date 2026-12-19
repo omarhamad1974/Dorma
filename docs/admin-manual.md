@@ -34,6 +34,7 @@ After setting the design defaults, see them all at work on one sample page: **De
 - **All your carousels will look like this**: a three-slide carousel with a flow under the text, using the slide colours, title reveal, slide change and timing.
 - **All your page openings**, **titles and text**, **sections**, **blocks**, **flows** (as a row, as tabs and as parts to reveal), **buttons** and **modals** (tap a button to open a sample modal).
 - **Your defaults at a glance**: every default the page follows, in one list (colours, type, sections, pictures, carousels, flows, modals, buttons and menu).
+- **Hero carousel height:** open the carousel's section in Pages and use **Height** (Full screen, Tall, Large, Medium, Small) or type an **Exact height in px**, which replaces the choice. Empty keeps full screen. It is never taller than the visitor's screen, so phones stay safe.
 
 Good to know:
 - It follows the **draft**: change any setting in Design and the page updates within a second, before anything is published. **Play the animations again** at the top replays the entrances where you are.
@@ -601,7 +602,7 @@ Keep a writing reference for every service: a short **writing brief** (what to e
 
 **Write every service** fills the services in one go, in English and Arabic, from each one's reference:
 - Tick what to write: **Short name** (for menus, tabs and small cards, e.g. SEO), **Short description** (its card, pop-up and page banner; 25 to 40 words by default), **Longer description** (its pop-up, "Opens right here" panel and pages made from it; 100 to 150 words) and **Arabic name** (only for services with none). Change the word counts if you like.
-- Choose **Only where a text is missing** or **Write them all again**, and **Services with a reference** or **Every service**. The line under it says how many AI requests it takes (one per service, about 8 a minute).
+- Choose **Only where a text is missing** or **Write them all again**, and **Services with a reference** or **Every service**. Choose **Only the services I pick** to rewrite just a few: a search box and a tick list appear (ticking a group also ticks the services under it, which you can untick one by one), with **Tick all shown** and **Clear**. It switches to **Write them all again** for you, so the picked services' old texts are replaced once you put the new ones in. The line under it says how many AI requests it takes (one per service, about 8 a minute).
 - Nothing changes until you check the list: edit or untick any text, then **Put the ticked ones in**. A safety copy goes to Backups first, and **Undo** at the top of the tab puts the old texts back.
 - A Services section shows short names when **Use short names** is on (its Advanced settings).
 
