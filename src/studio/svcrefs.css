@@ -34,3 +34,5 @@
 .sr-col textarea{width:100%}
 .sr-run{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .sr-nm [dir=rtl]{margin-inline-start:.6em;opacity:.85}
+
+.sr-pick{margin:.5rem 0}.sr-picklist{max-height:16rem;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;padding:.4rem .6rem;margin-top:.4rem}.sr-picklist .fm-opt{display:flex;white-space:pre}

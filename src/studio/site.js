@@ -53,7 +53,7 @@ import { newsSlider, newsMagazine, articleExtras } from './newsviews';
 import { SHOP_SECTIONS, shopHooks, wishMount, shopData, closeDrawer } from './shopsite';
 import { crumbTrail } from './crumbs';
 import { crumbsNav } from './crumbsite';
-import { bannerHeight, isLight } from './banner';
+import { bannerHeight, isLight, carouselHeight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
 import { waButton } from './wabuttonsite';
@@ -298,6 +298,7 @@ const SECTIONS={
   heroCarousel(cfg,sec){
     const slides=(sec.slides||[]).filter(s=>s&&!s.hidden); if (!slides.length) return null; // hidden slides are skipped
     const M=cfg.motion, root=h("section",{class:"hc","aria-roledescription":"carousel","aria-label":ui("Featured")});
+    { const ch=carouselHeight(sec); if (ch){ root.style.height=ch; root.style.minHeight="0"; root.classList.add("hc-short"); } } // Pages → hero carousel → Height
     const stage=h("div",{class:"stage"}), wipe=h("div",{class:"wipe"});
     root.append(stage,wipe,h("div",{class:"shade-hero"}));
     if (cfg.theme.grain) root.append(h("div",{class:"grain"}));

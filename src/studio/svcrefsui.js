@@ -191,9 +191,11 @@ function download(text, name) {
 /* ---------- "Write every service" ---------- */
 /* cfg.ai.svcWrite: what Write every service writes, and how service texts are written (style, note, general). Older saves
    also hold brief/desc word ranges here: ailengths.js reads them until Lengths and style (cfg.ai.lengths) is changed. */
+/* the services ticked in "Only the services I pick" (kept for this visit only) */
+const PICKED = new Set();
 const PREF = () => (Store.draft.ai.svcWrite = { parts: ['short', 'brief', 'desc', 'nameAr'], only: 'empty', which: 'ref', ...(Store.draft.ai.svcWrite || {}) });
 function writeCard(redraw) {
-  const D = Store.draft, P = PREF(), box = card('Write every service');
+  const D = Store.draft, P = PREF(), box = card('Write every service'), picked = PICKED;
   box.append(h('p', { class: 'adm-intro', text: 'One press writes each service\'s texts in English and Arabic from its own reference. Nothing changes until you check the list and press "Put the ticked ones in"; Undo puts everything back.' }));
   const parts = h('div', { class: 'sr-parts' });
   WRITE_PARTS.forEach(([k, label, hint]) => {
@@ -204,18 +206,42 @@ function writeCard(redraw) {
   const words = lengthsLink(['brief', 'desc']); // the word ranges live in Writing help → AI writer → Lengths and style
   const choose = (key, opts) => { const s = h('select', { 'aria-label': key }, ...opts.map(([v, t]) => h('option', { value: v, text: t, selected: P[key] === v }))); s.addEventListener('change', () => { P[key] = s.value; touch(); count(); }); return s; };
   const only = choose('only', [['empty', 'Only where a text is missing'], ['all', 'Write them all again']]);
-  const which = choose('which', [['ref', 'Services with a reference'], ['all', 'Every service']]);
+  const which = choose('which', [['ref', 'Services with a reference'], ['all', 'Every service'], ['pick', 'Only the services I pick']]);
+  const pickBox = h('div', { class: 'sr-pick' });
+  const drawPick = () => {
+    pickBox.hidden = P.which !== 'pick'; if (pickBox.hidden) return;
+    const cats = serviceCats(D).filter((c) => !c.off), kidsOf = (id) => cats.filter((x) => x.parent === id);
+    const below = (id) => kidsOf(id).flatMap((k) => [k.id, ...below(k.id)]);
+    const q = h('input', { type: 'search', placeholder: 'Search services', 'aria-label': 'Search services' });
+    const list = h('div', { class: 'sr-picklist' });
+    const sum = h('small', { class: 'hint' });
+    const paint = () => {
+      const t = q.value.trim().toLowerCase();
+      list.replaceChildren(...cats.filter((c) => !t || (nameOf(c) + ' ' + ar(c)).toLowerCase().includes(t)).map((c) => {
+        const cb = h('input', { type: 'checkbox', checked: picked.has(c.id) || null });
+        cb.addEventListener('change', () => { const ids = [c.id, ...below(c.id)]; ids.forEach((i) => (cb.checked ? picked.add(i) : picked.delete(i))); paint(); count(); });
+        const n = below(c.id).length;
+        return h('label', { class: 'toggle fm-opt' }, cb, h('span', {}, indent(D, c) + nameOf(c), n ? h('small', { text: ' ticking it also ticks its ' + n + ' below' }) : null));
+      }));
+      sum.textContent = picked.size + ' ticked';
+    };
+    q.addEventListener('input', paint);
+    pickBox.replaceChildren(h('div', { class: 'ai-row' }, q, h('button', { type: 'button', class: 'btn sm', text: 'Tick all shown', onclick: () => { [...list.querySelectorAll('input')].forEach((i) => { if (!i.checked) i.click(); }); } }),
+      h('button', { type: 'button', class: 'btn sm', text: 'Clear', onclick: () => { picked.clear(); paint(); count(); } })), sum, list);
+    paint();
+  };
+  which.addEventListener('change', () => { if (P.which === 'pick') { P.only = 'all'; only.value = 'all'; } drawPick(); });
   const note = h('textarea', { rows: 2, placeholder: 'Optional note for every service, e.g. mention that design and production are under one roof.', 'aria-label': 'Note' });
   const st = { tune: { ...(D.ai.style || {}) }, presetId: '', refs: new Set(), extra: '', open: false };
   const general = h('input', { type: 'checkbox', checked: D.ai.general === true || null });
   const line = h('p', { class: 'hint' });
   const go = h('button', { type: 'button', class: 'btn primary', text: 'Write every service' });
-  const plan = () => writePlan(D, { parts: P.parts, only: P.only, which: P.which, arabic: arabicSite() });
+  const plan = () => writePlan(D, { parts: P.parts, only: P.only, which: P.which, arabic: arabicSite(), ids: [...picked] });
   function count() { const p = plan(); line.textContent = p.length ? `${p.length} service${p.length > 1 ? 's' : ''} to write: ${p.length} AI request${p.length > 1 ? 's' : ''}, about ${Math.ceil(p.length * GAP_MS / 60000)} minute${p.length * GAP_MS > 60000 ? 's' : ''}.` : 'Nothing to write with these choices.'; go.disabled = !p.length; }
-  count();
+  count(); drawPick();
   const out = h('div', { class: 'sr-run' });
   go.addEventListener('click', () => run(plan(), out, { note: note.value, tune: st.tune, general: general.checked }, redraw));
-  box.append(parts, words, h('div', { class: 'ai-row' }, only, which), note, tuneBlock(st, arabicSite() ? ['en', 'ar'] : ['en'], () => {}, { refs: false }),
+  box.append(parts, words, h('div', { class: 'ai-row' }, only, which), pickBox, note, tuneBlock(st, arabicSite() ? ['en', 'ar'] : ['en'], () => {}, { refs: false }),
     h('label', { class: 'toggle' }, general, h('span', { text: 'Use general industry knowledge (facts about Dorma still only from your site and notes)' })), line, h('div', { class: 'ai-row' }, go), out);
   return box;
 }

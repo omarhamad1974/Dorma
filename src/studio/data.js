@@ -7,7 +7,7 @@ import { CARD_ARRANGE } from './cardarrange';
 import { kitDefaults } from './proposals';
 import { setSectionBlanks } from './blocks';
 import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
-import { BANNER_HEIGHTS, bannerBlank } from './banner';
+import { BANNER_HEIGHTS, CAROUSEL_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
 import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
 import { WA_DEFAULTS } from './wabutton';
@@ -392,6 +392,7 @@ const ACTION_FIELDS = [["action","action","Action"]];
 const SECTION_TYPES = {
   heroCarousel: { label:"Hero carousel", fields:[
     ["flowId","flow","Default flow (for slides without their own)"],["defaultMedia","media","Default image (for slides without their own)",{wide:true}],
+    ["height","select","Height",{options:CAROUSEL_HEIGHTS}],["heightPx","number","Exact height in px (optional, replaces Height)",{optional:true,min:200,max:1400,step:1}],
     ["autoplay","toggle","Move to next slide automatically",{hint:"Off: each slide stays until the visitor uses the arrows, dots or swipe."}],
     ["hud","toggle","Show counter and timecode"],
     ["controls","select","Arrows and dots",{options:OPT.heroControls,aka:["carousel arrows","slide arrows","overlay arrows"],hint:"Over the picture takes no room under the text. On phones the side arrows sit at the bottom, beside the dots."}],

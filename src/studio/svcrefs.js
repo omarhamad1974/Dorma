@@ -335,8 +335,9 @@ const filled = (v) => { const p = pairOf(v); return { en: !!p.en.trim(), ar: !!p
  * opts: { parts: ['short','brief','desc','nameAr'], only: 'empty'|'all', which: 'ref'|'all', arabic: true }
  * Returns [{ id, want }] in tree order (services with nothing to write are left out).
  */
-export function writePlan(cfg, { parts = ['brief', 'desc'], only = 'empty', which = 'ref', arabic = true } = {}) {
-  return serviceCats(cfg).filter((c) => !c.off && (which === 'all' || hasRef(c))).map((c) => {
+export function writePlan(cfg, { parts = ['brief', 'desc'], only = 'empty', which = 'ref', arabic = true, ids = /** @type {string[]} */ ([]) } = {}) {
+  const pick = new Set(ids); // which 'pick': only the services ticked by hand (with or without a reference)
+  return serviceCats(cfg).filter((c) => !c.off && (which === 'pick' ? pick.has(c.id) : which === 'all' || hasRef(c))).map((c) => {
     const want = parts.filter((p) => {
       if (p === 'nameAr') return arabic && !pairOf(c.label).ar.trim();
       if (only === 'all') return true;
