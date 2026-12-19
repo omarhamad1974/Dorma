@@ -1,3 +1,4 @@
+import { doneLine } from "./pubtime";
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
 import { palettesCard, fineTuneCard, matchingCard, sectionPaletteRow } from './palettespanel';
@@ -315,6 +316,7 @@ function updateTop(){
     previewMenu(),
     diff&&cantPublish().length?h("button",{class:"btn primary",type:"button",html:IC.up+"Send for approval",title:"Your role can't publish "+cantPublish().map(areaName).join(", ")+". The owner is told and publishes it.",onclick:()=>askApproval()}):
     h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:()=>doPublish()}),
+    WF?h("button",{class:"btn",type:"button",title:"How do I…? Common jobs in a few steps","aria-label":"How do I…?",text:"?",onclick:()=>WF.openHowto()}):null,
     moreMenu()].filter(Boolean)); // an empty slot (null) would show as the word "null"
   if (WF) WF.statusChanged();
 }
@@ -374,6 +376,7 @@ async function liveFresh(){
 /* Publish: first a check at the press (store.ts publishCheck): nothing new → say so; changes from another window or
    device, or a Publish made elsewhere → show what goes live and where it came from; only this window's changes → go. */
 async function doPublish(){
+  Store.pubStart=Date.now();
   const chk=await publishCheck();
   updateTop();
   if (!chk) return; // could not save, or the "Changed on another device" window is open
@@ -397,7 +400,7 @@ async function doPublish(){
 }
 /* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
 async function publishNow(){
-  const go=async()=>{ if (await publishDraft()) toast(Store.siteId?"Published. Visitors of this site now see this version.":"Published. Visitors now see this version."); updateTop(); };
+  const go=async()=>{ if (await publishDraft()) toast((Store.siteId?"Published. Visitors of this site now see this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); };
   const n=publishWarning(Store.draft);
   if (!n){ await go(); return; }
   let close=null;

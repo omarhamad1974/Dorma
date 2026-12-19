@@ -18,6 +18,7 @@ import { Site, renderSite } from './site';
 import { renderAdmin } from './admin';
 import { leaveStudioText } from './comfort';
 import { renderProposal } from './proposalsite';
+import { dataBytes, addRecord } from './pubtime';
 import { renderClientPortal } from './clientsite';
 import { OWNER_PERMS, cleanPerms, configAreas, missing, refusalText } from './roles';
 
@@ -47,6 +48,9 @@ export const Store = {
   /** True while visitors see the copy shipped with the site (Supabase was slow or unreachable). */
   fromCopy: false,
   /** The last rebuild request after a Publish (studio → Site care → Google and sharing). */
+  /** Timings of the last Publishes (pubtime.js), newest last; kept in this browser. */
+  pubLog: [] as any[],
+  pubStart: 0,
   rebuild: null as null | { at: number; reply: { ok: boolean; code?: string; message?: string } },
   draftAt: 0,
   /** The draft's revision this studio loaded (migration 0024). null = the database has no revision yet: no checks. 0 = no draft saved yet. */
@@ -296,8 +300,12 @@ export async function saveDraft(): Promise<void> {
   if (Store.queued) { Store.queued = false; void saveDraft(); }
 }
 
+const LOGKEY = 'dorma.pubLog';
+function readLog(): any[] { try { const v = JSON.parse(localStorage.getItem(LOGKEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
+function writeLog(l: any[]) { try { localStorage.setItem(LOGKEY, JSON.stringify(l)); } catch { /* storage blocked */ } }
 export async function publishDraft(): Promise<boolean> {
-  await saveDraft();
+  const t0 = Date.now(), t00 = Store.pubStart && t0 - Store.pubStart < 120000 ? Store.pubStart : t0; Store.pubStart = 0;
+  await saveDraft(); const t1 = Date.now();
   if (Store.status === 'error') return false;
   if (Store.conflict) { if (Store.onConflict) Store.onConflict(); return false; }
   try {
@@ -308,9 +316,11 @@ export async function publishDraft(): Promise<boolean> {
       const { error } = await db().rpc('publish_draft', args);
       if (error) throw error;
     } else LS.set('dorma.live', Store.draft);
+    const t2 = Date.now(), rec: any = { at: t2, bytes: dataBytes(Store.draft), checkMs: t0 - t00, saveMs: t1 - t0, liveMs: t2 - t1, totalMs: t2 - t00 };
+    Store.pubLog = addRecord(Store.pubLog.length ? Store.pubLog : readLog(), rec); writeLog(Store.pubLog);
     Store.live = clone(Store.draft); Store.liveAt = Date.now(); Store.tookOthers = false; Store.liveDevice = myStamp(); setStatus('published');
     if (Store.notice && Store.notice.kind === 'published') Store.notice = null;
-    if (Store.mode === 'db') void requestRebuild().then((r) => { Store.rebuild = { at: Date.now(), reply: r }; });
+    if (Store.mode === 'db') { const tr = Date.now(); void requestRebuild().then((r) => { Store.rebuild = { at: Date.now(), reply: r }; rec.rebuildMs = Date.now() - tr; writeLog(Store.pubLog); }); }
     return true;
   } catch (e) {
     if (isDraftChanged(e)) { await markConflict(); if (Store.onConflict) Store.onConflict(); return false; }

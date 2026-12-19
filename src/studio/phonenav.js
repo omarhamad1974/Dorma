@@ -11,6 +11,8 @@
    Recent and pinned places and the phone settings are kept in this browser only. Pure logic is in navmodel.js. */
 import { changeList, searchIndex, searchFind, pushRecent, togglePin, isPinned, stillThere, goKey, CHANGE_WORD } from './navmodel';
 import { TILES, MAX_TILES, tilesFor, toggleTile, moveTile, tileCount } from './quickmodel';
+import { searchHowto, groupHowto } from './howto';
+import './howto.css';
 import { WORKSPACES, workspaceOf, workspaceTiles, workspacePanels } from './workspaces';
 import { tabSay } from './tabinfo';
 import './phonenav.css';
@@ -306,6 +308,7 @@ export function mountWayfinding(root, api) {
   }
   const row = (label, where, onclick, icon = I.chev, extra = null) => h('button', { class: 'wf-row', type: 'button', onclick }, h('span', { class: 'wf-row-t' }, h('b', { text: label }), where ? h('small', { text: where }) : null), extra, h('span', { class: 'wf-row-i', html: icon }));
 
+  const allowedPanel = k => api.panels.some(p => p[0] === k);
   function openStart() {
     const D = api.store.Store.draft;
     const pins = stillThere(D, read(PIN_KEY, [])), recent = stillThere(D, read(RECENT_KEY, [])).slice(0, 8);
@@ -316,7 +319,9 @@ export function mountWayfinding(root, api) {
       const q = input.value.trim(); home.hidden = !!q; results.textContent = '';
       if (!q) return;
       index = index || searchIndex(D, api.panels, api.groups);
-      const found = searchFind(index, q, 40);
+      const found = searchFind(index, q, 40), tips = searchHowto(q, allowedPanel).slice(0, 3);
+      tips.forEach(x => results.append(row('How do I… ' + x.title.charAt(0).toLowerCase() + x.title.slice(1), 'How-to · ' + x.steps[0], () => openHowto(x.id), I.chev)));
+      if (!found.length && tips.length) return;
       if (!found.length) { results.append(h('p', { class: 'wf-none', text: 'Nothing found for “' + q + '”. Try another word, or Find on a tab for settings inside it.' })); return; }
       found.forEach(e => results.append(row(e.label, e.kind + (e.where ? ' · ' + e.where : ''), () => go(e.go))));
     };
@@ -331,6 +336,8 @@ export function mountWayfinding(root, api) {
         h('span', { class: 'wf-tile-i', html: I[t.icon] || I.chev }), h('b', { text: t.label }), n ? h('span', { class: 'adm-badge', 'aria-label': n + ' new', text: n > 99 ? '99+' : String(n) }) : null); };
     const tapEdit = api.preview ? h('button', { type: 'button', class: 'wf-tapedit', onclick: () => { closeSheet(); api.preview(); } },
       h('span', { class: 'wf-tile-i', html: I.pick }), h('span', { class: 'wf-row-t' }, h('b', { text: 'Tap to edit' }), h('small', { text: 'Open the site and tap what you want to change' })), h('span', { class: 'wf-row-i', html: I.chev })) : null;
+    const howtoBtn = h('button', { type: 'button', class: 'wf-tapedit wf-howto', onclick: () => openHowto() },
+      h('span', { class: 'wf-tile-i', html: I.search }), h('span', { class: 'wf-row-t' }, h('b', { text: 'How do I…?' }), h('small', { text: 'Common jobs in a few steps, with a button that takes you there' })), h('span', { class: 'wf-row-i', html: I.chev }));
     /* Workspaces: My tiles, or the tiles and tabs of one kind of work (workspaces.js). The same choice as the sidebar's. */
     const ws = api.workspace ? api.workspace() : '', W = workspaceOf(ws);
     const wsRow = api.setWorkspace ? h('div', { class: 'wf-ws', role: 'group', 'aria-label': 'Workspace' },
@@ -349,10 +356,34 @@ export function mountWayfinding(root, api) {
       h('button', { type: 'button', class: 'btn sm', text: 'Show every area', onclick: () => { api.setWorkspace(''); openStart(); } }))
       : h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>All settings</span>' }), h('div', { class: 'wf-areas' },
       api.groups.map(G => h('button', { type: 'button', 'data-g': G[0], class: 'wf-area' + (G[0] === groupOf(A.panel)[0] ? ' on' : ''), onclick: () => openGroup(G) }, h('b', { text: G[1] }), h('small', { text: G[3].map(panelLabel).join(' · ') })))));
-    home.append(...[wsRow, wsSay, tapEdit, tiles, waiting,
+    home.append(...[wsRow, wsSay, tapEdit, howtoBtn, tiles, waiting,
       pins.length ? sec('Pinned', I.star, pins, '') : null, recent.length ? sec('Recent', I.clock, recent.slice(0, 4), '') : null,
       areas, quick].filter(Boolean));
     openSheet('Quick mode', [h('label', { class: 'wf-search-box', html: I.search }, input), results, home], 'is-start');
+    setTimeout(() => { if (!phoneMq().matches) input.focus(); }, 60);
+  }
+  /* How do I…?: the common jobs in a few steps (howto.js). `open` unfolds one answer. */
+  function openHowto(open) {
+    const input = h('input', { type: 'search', class: 'wf-search', placeholder: 'Search, e.g. hero height', 'aria-label': 'Search how-to answers', autocomplete: 'off' });
+    const list = h('div', { class: 'wf-howto-list' });
+    const draw = () => {
+      const found = searchHowto(input.value, allowedPanel); list.textContent = '';
+      if (!found.length) { list.append(h('p', { class: 'wf-none', text: 'Nothing matches. Try one or two plain words, or use the search in Quick mode to find a setting.' })); return; }
+      groupHowto(found).forEach(([g, items]) => {
+        list.append(h('h3', { class: 'wf-howto-g', text: g }));
+        items.forEach(x => {
+          const d = h('details', { class: 'wf-howto-i', open: x.id === open || (input.value.trim() && found.length <= 3) ? '' : null },
+            h('summary', { text: x.title }),
+            h('ol', {}, ...x.steps.map(s => h('li', { text: s }))),
+            h('button', { type: 'button', class: 'btn primary sm', text: 'Take me there', onclick: () => go(x.go) }));
+          list.append(d);
+        });
+      });
+    };
+    let t = 0; input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(draw, 120); });
+    draw();
+    const back = h('button', { type: 'button', class: 'btn sm', html: I.home + 'Quick mode', onclick: () => openStart() });
+    openSheet('How do I…?', [h('label', { class: 'wf-search-box', html: I.search }, input), list, h('div', { class: 'wf-quick' }, back)], 'is-howto');
     setTimeout(() => { if (!phoneMq().matches) input.focus(); }, 60);
   }
   /* Choose my tiles: tick up to MAX_TILES jobs for Quick mode and put them in order. Kept in this browser. */
@@ -460,7 +491,7 @@ export function mountWayfinding(root, api) {
     panelChanged() { lastEl = null; if (focusCard) { clearHidden(); focusCard = null; root.classList.remove('wf-focus'); } drawCrumbs(); drawTabs(); drawTabPick(); drawAllHint(); countChanges(); },
     /** After a save, publish or any edit (the top bar redraws). */
     statusChanged() { drawStatus(); countChanges(); drawTabs(); },
-    go, goPick, openStart, openChanges,
+    go, goPick, openStart, openChanges, openHowto,
     /** The first time the studio opens on a phone: Quick mode, if wanted. */
     firstOpen() { if (opened) return; opened = true; let seen = false; try { seen = sessionStorage.getItem('dorma.startShown') === '1'; sessionStorage.setItem('dorma.startShown', '1'); } catch { /* storage blocked */ } if (!seen && phoneMq().matches && phoneSettings().start) openStart(); },
     stop() { closeSheet(); dock.remove(); crumbs.remove(); document.removeEventListener('studio:changes', onChangesAsked); }

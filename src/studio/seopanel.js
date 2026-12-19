@@ -2,6 +2,7 @@
    The static pages built after every Publish (scripts/prerender.mjs): whether they are up to date, Update now, and
    what search engines and link previews (WhatsApp, LinkedIn, X…) show for the site and for each page.
    Settings: cfg.site.seo (seo.js). Changes here go live with Publish, then the next build. */
+import { summary as pubSummary } from './pubtime';
 import './care.css';
 import { h, plain } from './core';
 import { Store, requestRebuild } from './store';
@@ -46,6 +47,7 @@ function statusCard() {
     }
     if (run) lines.append(h('p', { class: 'hint' }, 'Latest GitHub build: ', h('b', { text: run.status === 'completed' ? (run.conclusion === 'success' ? 'finished' : run.conclusion || 'finished') : run.status === 'in_progress' ? 'running now' : 'waiting to start' }), ' · ' + ago(run.created_at) + ' · ', h('a', { href: run.html_url, target: '_blank', rel: 'noopener', text: 'open' })));
     if (Store.rebuild) lines.append(h('p', { class: 'hint', text: 'After your last Publish (' + ago(new Date(Store.rebuild.at).toISOString()) + '): ' + (Store.rebuild.reply.ok ? 'a build was started.' : Store.rebuild.reply.code === 'setup' ? 'picked up by the 15-minute check.' : Store.rebuild.reply.message || 'no build started.') }));
+    { const pt = pubSummary(Store.pubLog); if (pt.lines.length) lines.append(h('div', { class: 'hint' }, h('b', { text: 'How long Publish takes' }), ...pt.lines.map(t => h('p', { text: t })), h('p', { text: pt.advice }))); }
     const bar = h('div', { class: 'seo-bar' },
       h('button', { class: 'btn primary sm', type: 'button', text: 'Update now', onclick: async e => {
         const b = e.currentTarget; b.disabled = true; const r = await requestRebuild('run'); b.disabled = false;

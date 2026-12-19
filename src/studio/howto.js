@@ -1,0 +1,91 @@
+/* ================= STUDIO · "HOW DO I…?" =================
+   The most common jobs in plain words: a few short steps and a button that opens the exact tab.
+   Shown from Quick mode (phonenav.js), from the ? button in the top bar and in Quick mode's search results.
+   No DOM and no AI: a list, a search and a check that every answer points at a tab that exists (tests/howto.test.ts).
+   When a tab is renamed or removed, change its `go.panel` here (the test fails until you do). */
+
+/** group, id, title (the question), words (extra search words), steps (short sentences), go ({panel} = where "Take me there" opens). */
+export const HOWTO = [
+  /* Look of the site */
+  { group: 'Look', id: 'section-look', title: 'Change the look of a section', words: 'colour color background spacing padding style design',
+    steps: ['Pages and content → Pages, then pick the page.', 'Open the section in the list.', 'Change its colours, spacing, width and animation there. Anything you leave alone follows the page and the site.', 'Copy look / Paste look in the section menu moves a whole look to another section.'], go: { panel: 'pages' } },
+  { group: 'Look', id: 'part-look', title: 'Change just one part of a section (a title, a card, a button)', words: 'part heading card button edit this tap preview',
+    steps: ['Open the live preview and switch on Edit page.', 'Tap the part you want. Choose how much to change: the part itself, the card around it or the whole section.', 'The editor opens on that part with the cursor in the right box.'], go: { panel: 'pages' } },
+  { group: 'Look', id: 'colours', title: 'Change the site colours', words: 'colour color theme brand dark light palette',
+    steps: ['Design → Colours.', 'Pick a palette or change single colours for light and dark mode.', 'Press Publish when the preview looks right.'], go: { panel: 'theme' } },
+  { group: 'Look', id: 'fonts', title: 'Change fonts, sizes or the mood of the whole site', words: 'font text size mood style typography',
+    steps: ['Design → Styles for ready-made moods.', 'Design → Text for fonts and sizes.', 'Check the phone width before you publish.'], go: { panel: 'style' } },
+  { group: 'Look', id: 'cards', title: 'Change how cards look, or align them in the centre', words: 'card cards corners padding height align centre center equal shadow',
+    steps: ['For the whole site: Design → Spacing and layout → Cards and corners.', 'For one page or one section: open it and use its card options (look, padding, equal height, alignment).', 'Card alignment centre only shows when the last row is not full.'], go: { panel: 'layout' } },
+  { group: 'Look', id: 'spacing', title: 'Change spacing and width between sections', words: 'space gap padding width wide narrow rhythm calm bold editorial',
+    steps: ['Whole site: Design → Spacing and layout → Sections.', 'One page: open the page and choose its Page rhythm (Calm, Bold or Editorial).', 'One section: set its own spacing in the section editor.'], go: { panel: 'layout' } },
+  { group: 'Look', id: 'hero-height', title: 'Change the height of a hero or hero carousel', words: 'hero banner carousel height tall short full screen px',
+    steps: ['Pages and content → Pages, open the page, then the hero or carousel section.', 'Use Height (Full screen, Tall, Large, Medium, Small) or type an Exact height in px.', 'It is never taller than the visitor\'s screen.'], go: { panel: 'pages' } },
+  { group: 'Look', id: 'buttons', title: 'Change how buttons look', words: 'button buttons shape colour hover',
+    steps: ['Design → Buttons for the look of every button.', 'A single button\'s words and link are changed in the section it sits in.'], go: { panel: 'buttons' } },
+  { group: 'Look', id: 'menu', title: 'Change the menu or the top of the page', words: 'menu header navigation logo links',
+    steps: ['Design → Header and menu for the menu, its style and the header button.', 'A page\'s place in the menu is set on the page itself (or in Site map).', 'Logo: Design → Logo.'], go: { panel: 'headerMenu' } },
+  /* Words and pictures */
+  { group: 'Words and pictures', id: 'short-text', title: 'Show or hide the short description on cards', words: 'description hide show short text cards services excerpt',
+    steps: ['Whole site: Design → Spacing and layout → Cards and corners.', 'One page, section or single service: open it and use its short-description switch.', 'Publish to make it live.'], go: { panel: 'layout' } },
+  { group: 'Words and pictures', id: 'ai-text', title: 'Write or improve a text with AI', words: 'ai write rewrite improve translate arabic',
+    steps: ['In any text box press the AI button beside it.', 'Choose the style and length, read the suggestion and press Use this.', 'For bigger jobs: Writing help → AI writer.'], go: { panel: 'ai' } },
+  { group: 'Words and pictures', id: 'service-texts', title: 'Rewrite the texts of a few services with AI', words: 'service services description short long reference write every overwrite',
+    steps: ['Writing help → Service references → Write every service.', 'Choose Only the services I pick, tick the services, and choose Write them all again.', 'Check the new texts, then press Put the ticked ones in. Undo brings the old ones back.'], go: { panel: 'svcRefs' } },
+  { group: 'Words and pictures', id: 'missing-translation', title: 'Find and fill missing Arabic or English texts', words: 'arabic english translation missing language',
+    steps: ['Site check → Missing texts.', 'Go there opens each missing box.', 'Fill the gaps with AI or type them.'], go: { panel: 'langcheck' } },
+  { group: 'Words and pictures', id: 'add-photos', title: 'Add pictures or videos', words: 'photo picture image video upload library',
+    steps: ['Pages and content → All files, then Upload (or drop files in).', 'Pick a category so they can be used automatically.', 'In a section, choose a picture from the Library.'], go: { panel: 'media' } },
+  { group: 'Words and pictures', id: 'label-pictures', title: 'Label pictures so only chosen ones are picked automatically', words: 'label labels auto rules category random picture',
+    steps: ['All files → tick several pictures → Label….', 'In a section\'s Auto rules choose Only pictures labelled.'], go: { panel: 'media' } },
+  { group: 'Words and pictures', id: 'stock', title: 'Find free stock photos', words: 'stock free photo unsplash pexels',
+    steps: ['Pages and content → Free stock photos.', 'Search, pick, and it is saved to your Library.'], go: { panel: 'stock' } },
+  { group: 'Words and pictures', id: 'news', title: 'Add a news post or article', words: 'news blog article post write',
+    steps: ['Pages and content → News and articles.', 'Use the card at the top to write the whole article with AI, or add a post by hand.', 'Posts stay drafts until you Publish.'], go: { panel: 'blog' } },
+  /* Pages and links */
+  { group: 'Pages and links', id: 'new-page', title: 'Add a new page', words: 'new page add create',
+    steps: ['＋ New… at the top → Page.', 'Name it, choose where it sits in the menu and add sections.'], go: { panel: 'pages' } },
+  { group: 'Pages and links', id: 'replace-page', title: 'Replace an old page or pop-up with a new one', words: 'replace old page modal popup retarget links delete',
+    steps: ['Open the old page and use Replace with another….', 'Pick the new page: buttons and links are moved over.', 'The old one is deleted after you confirm.'], go: { panel: 'pages' } },
+  { group: 'Pages and links', id: 'links', title: 'Change where a button or link goes', words: 'link button url address connection',
+    steps: ['Open the section that holds the button and change its Link.', 'Links and buttons lists every one in one place.'], go: { panel: 'pages' } },
+  { group: 'Pages and links', id: 'reorder', title: 'Move, hide or delete a section', words: 'move order reorder hide delete remove section up down',
+    steps: ['Pages and content → Pages → the page.', 'Use the arrows or drag to move; the section menu has Hide and Delete.', 'Deleting asks first, and Undo brings it back.'], go: { panel: 'pages' } },
+  { group: 'Pages and links', id: 'services', title: 'Edit services and categories', words: 'services category group company tree',
+    steps: ['Pages and content → Services and categories.', 'Open a service to change its name, descriptions, picture and reference.'], go: { panel: 'categories' } },
+  { group: 'Pages and links', id: 'hero-slides', title: 'Change the hero slides', words: 'hero carousel slides slider',
+    steps: ['Pages and content → Hero slides.', 'Pick the carousel, then edit, add or reorder its slides.'], go: { panel: 'carousels' } },
+  /* Publishing and safety */
+  { group: 'Publishing and safety', id: 'publish', title: 'Publish my changes', words: 'publish live go live draft',
+    steps: ['Press Publish at the top. What changed? shows the list first.', 'The message says how long it took. The site rebuild follows within a minute or two.'], go: { panel: 'seo' } },
+  { group: 'Publishing and safety', id: 'undo', title: 'Undo a mistake or restore an older version', words: 'undo restore backup earlier version revert',
+    steps: ['Ctrl+Z (or the Undo arrow) goes back step by step.', 'Section menu → Earlier versions… restores one section.', 'Site care → Backups and versions restores the whole site.'], go: { panel: 'backups' } },
+  { group: 'Publishing and safety', id: 'two-devices', title: 'Work from a phone and a computer without losing changes', words: 'phone pc device sync conflict another window',
+    steps: ['Both save to the same draft and are merged.', 'If two devices changed the same thing, a window asks which to keep.', 'Reload fresh (⋯ menu) if the studio says a newer version is ready.'], go: { panel: 'backups' } },
+  { group: 'Publishing and safety', id: 'check', title: 'Check the site for problems', words: 'health check broken missing errors seo',
+    steps: ['Site check → Health check lists what to fix, with a Go there button for each.', 'Google and sharing covers search titles, pictures and the sitemap.'], go: { panel: 'health' } },
+  { group: 'Publishing and safety', id: 'replace-everywhere', title: 'Change a word or name everywhere', words: 'replace everywhere find word name rename',
+    steps: ['Writing help → Replace everywhere.', 'Type the old and new words, check the list and apply. Undo is at the top.'], go: { panel: 'replace' } },
+  { group: 'Publishing and safety', id: 'social', title: 'Make social posts from a news post or page', words: 'social post video one click instagram facebook linkedin',
+    steps: ['Social → Make a post → One click.', 'Pick the news post or page and press Make everything.'], go: { panel: 'socialQuick' } },
+];
+
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** The answers that match what was typed (every word must appear), best first; all of them in order when the box is empty. `allowed(panel)` hides jobs the role cannot open. */
+export function searchHowto(q, allowed = /** @type {(p: string) => boolean} */ (() => true), list = HOWTO) {
+  const words = norm(q).split(' ').filter(Boolean), ok = list.filter((x) => allowed(x.go.panel));
+  if (!words.length) return ok;
+  const score = (x) => {
+    const t = norm(x.title), all = t + ' ' + norm(x.words) + ' ' + norm(x.group) + ' ' + norm(x.steps.join(' '));
+    let s = 0;
+    for (const w of words) { const stem = w.length > 3 ? w.replace(/(ing|es|s)$/, '') : w; if (!all.includes(stem)) return -1; s += t.includes(stem) ? 3 : norm(x.words).includes(stem) ? 2 : 1; }
+    return s;
+  };
+  return ok.map((x) => [x, score(x)]).filter((p) => p[1] > 0).sort((a, b) => b[1] - a[1]).map((p) => p[0]);
+}
+/** Group the answers for display: [[group, [answers]]], in the list's order. */
+export function groupHowto(list) {
+  const m = new Map(); list.forEach((x) => { if (!m.has(x.group)) m.set(x.group, []); m.get(x.group).push(x); });
+  return [...m];
+}
