@@ -30,6 +30,8 @@ What each line means:
   It uses the newest picture in that category (and the ones under it; pictures marked For the website first
   when the site is set to use only those). If several slides name the same category, each takes the next picture.
 
+  Phone image: (optional, same choices as Image) a tall picture shown instead of Image on phones.
+
 Everything above the first --- line is ignored, so you can keep these notes.
 
 ---
