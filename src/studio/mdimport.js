@@ -109,7 +109,7 @@ function listOf(e){ if (!e) return []; if (e.items.length) return e.items.map(i=
 /** A new flow from "- [Label](target)" lines. Each line can have "Detail:" and "Icon:" lines under it. */
 function flowFromItems(cfg,items,name){
   const fid="f-"+(slug(name,20)||"flow")+"-"+rid();
-  const f={ id:fid, name, separator:"dots3", size:"m", progress:false, anim:{ ...(cfg.motion&&cfg.motion.flow||{ mode:"items", preset:"rise", duration:.8, stagger:.06, delay:0 }) }, custom:{ anim:false, colors:false }, colors:{},
+  const f={ id:fid, name, separator:"none", size:"m", progress:false, anim:{ ...(cfg.motion&&cfg.motion.flow||{ mode:"items", preset:"rise", duration:.8, stagger:.06, delay:0 }) }, custom:{ anim:false, colors:false }, colors:{},
     items:items.map((it,j)=>flowItem(cfg,it,j)).filter(Boolean) };
   (cfg.flows=cfg.flows||[]).push(f); return f;
 }
@@ -206,7 +206,7 @@ const FLOW_FIELDS=[["name","text","Name",{aka:["flow"]}],["separator","select","
 function buildFlows(cfg,text,opts={}){
   cfg.flows=cfg.flows||[]; const counts={added:0,updated:0}, test=keyTest(FLOW_FIELDS);
   const r=eachBlock(text,b=>parseBlock(b,{known:test}),(entries,w)=>{
-    const ctx=ctxFor(cfg,opts,counts,w); const f={ name:"", separator:"dots3", size:"m" };
+    const ctx=ctxFor(cfg,opts,counts,w); const f={ name:"", separator:"none", size:"m" };
     fill(f,FLOW_FIELDS.slice(0,3),entries,ctx,w); unknownKeys(entries,test,w,"flow");
     const name=plainTx(f.name)||"Imported flow", it=findEntry(entries,names(FLOW_FIELDS[3]));
     const items=(it?it.items:[]).map((x,j)=>flowItem(cfg,x,j)).filter(Boolean);

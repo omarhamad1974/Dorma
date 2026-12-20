@@ -33,6 +33,10 @@ function partHidden(sec, slot, hostEyebrows, hostGalleryTitles) {
   const it = slot.obj;
   if (it && typeof it === 'object') {
     if (it.hideText && ['text', 'bullets', 'lede'].includes(k)) return true;
+    if (Array.isArray(sec.slides) && sec.slides.includes(it)) { // a carousel slide: the carousel's own "on every slide" switches
+      if (sec.hideSlideText && k === 'lede') return true;
+      if (sec.hideSlideSub && k === 'eyebrow') return true;
+    }
     if (it.hideSub && ((ITEM_SUB[sec.type] || []).includes(k) || k === 'eyebrow')) return true;
   }
   return false;

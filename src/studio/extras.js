@@ -50,7 +50,7 @@ function hideParts(sec,opts={}){
   if (opts.eyebrows) sec=hideEyebrows(sec);
   if (opts.cardDesc) sec=hideCardDesc({...sec});
   const items=Array.isArray(sec.items)&&sec.items.some(it=>it&&(it.hideSub||it.hideText));
-  const slides=Array.isArray(sec.slides)&&sec.slides.some(s=>s&&(s.hideSub||s.hideText));
+  const slides=Array.isArray(sec.slides)&&(sec.hideSlideSub||sec.hideSlideText||sec.slides.some(s=>s&&(s.hideSub||s.hideText)));
   if (!sec.hideSub && !sec.hideTitle && !sec.hideText && !items && !slides) return sec;
   const s={...sec};
   if (s.hideSub){ s.eyebrow=""; s.num=""; if (s.type==="banner"||s.type==="photo") s.caption=[]; }
@@ -60,7 +60,7 @@ function hideParts(sec,opts={}){
     if (c.hideSub) (ITEM_SUB[s.type]||[]).forEach(k=>{ c[k]=Array.isArray(c[k])?[]:""; });
     if (c.hideText){ c.text=""; if (s.type==="chapters") c.bullets=[]; }
     return c; });
-  if (slides) s.slides=s.slides.map(sl=>sl&&(sl.hideSub||sl.hideText)?{...sl,eyebrow:sl.hideSub?"":sl.eyebrow,lede:sl.hideText?"":sl.lede}:sl);
+  if (slides) s.slides=s.slides.map(sl=>{ if (!sl) return sl; const hs=sec.hideSlideSub||sl.hideSub, ht=sec.hideSlideText||sl.hideText; return hs||ht?{...sl,eyebrow:hs?"":sl.eyebrow,lede:ht?"":sl.lede}:sl; });
   return s;
 }
 

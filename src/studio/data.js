@@ -395,6 +395,7 @@ const ITEM_HIDE=(sub="Hide the subtitle")=>[["hideSub","toggle",sub],["hideText"
 const ACTION_FIELDS = [["action","action","Action"]];
 const SECTION_TYPES = {
   heroCarousel: { label:"Hero carousel", fields:[
+    ["hideSlideSub","toggle","Hide the eyebrow on every slide",{aka:["hide eyebrows carousel","hide subtitle slides"]}],["hideSlideText","toggle","Hide the short paragraph on every slide",{aka:["hide subtitles carousel","hide paragraph slides"]}],
     ["flowId","flow","Default flow (for slides without their own)"],["defaultMedia","media","Default image (for slides without their own)",{wide:true}],
     ["height","select","Height",{options:CAROUSEL_HEIGHTS}],["heightPx","number","Exact height in px (optional, replaces Height)",{optional:true,min:200,max:1400,step:1}],
     ["autoplay","toggle","Move to next slide automatically",{hint:"Off: each slide stays until the visitor uses the arrows, dots or swipe."}],

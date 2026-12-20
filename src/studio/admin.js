@@ -2936,8 +2936,8 @@ function lookCard(){
    New flows, modals and pages can be made from the "New" menu at the top of the studio, from any flow picker,
    and from any button's action (Open modal / Go to page → New). Pages come from simple templates. */
 function makeFlow(D,name="New flow"){
-  const f={id:uid("f"),name,separator:"dots3",size:"m",progress:false,display:"row",design:"row",center:"",spin:false,details:true,numbers:false,anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
-    items:[{id:uid("x"),kind:"button",label:"First",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null},{id:uid("x"),kind:"text",label:"Second",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}]};
+  const f={id:uid("f"),name,separator:"none",size:"m",progress:false,display:"row",design:"row",center:"",spin:false,details:true,numbers:false,anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
+    items:[{id:uid("x"),kind:"button",label:"First",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null},{id:uid("x"),kind:"button",label:"Second",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}]};
   D.flows.push(f); return f;
 }
 function makeModal(D,type=1){
