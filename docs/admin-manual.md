@@ -261,6 +261,12 @@ Phones are never changed.
 ### Replacing a page or pop-up with a new one (Pages and content → Pages → a page, and Pages and content → Pop-ups → a modal)
 Make the new page or pop-up first, then open the old one and press **Replace with another…** next to Delete. Pick the new one (a page or a pop-up; a button that opened a page can open a pop-up instead). Every button, card, flow item and link that opened the old one now opens the new one. Tick what you want: delete the old one afterwards, the new page takes the old one's place in the menu and breadcrumb, and (same kind only) the new one takes the old web address so links from outside the site keep working. One Undo brings everything back. If the old one was the home page, the new page becomes the home page.
 
+### For the website mark (Library)
+- Mark the pictures and videos that are approved for the site. Open one → **For the website**, or tick several (**Select**) → **For the website** (and **Remove mark** to undo). Marked ones show a green **✓ Site** badge, and the Library has a filter **Marked or not / Marked For the website / Not marked yet**. Combine it with **Used or not → Already used** to find pictures the site uses that you haven't approved.
+- **Design → Pictures → Pictures for the website → Automatic pictures use → Only pictures marked For the website** makes Auto pictures, service covers and service pop-ups pick only marked pictures. A category with no marked picture keeps using all its pictures, so nothing goes blank. Pictures you pick by hand are never blocked.
+- **Site check → Health check** shows one line when you have started marking and the site still uses unmarked pictures ("N pictures on the site are not marked For the website").
+- This mark is separate from **Labels**, which still work for *Only pictures labelled…*.
+
 ### Page or pop-up first? Choosing how a service opens (three levels)
 Three places decide whether tapping a service opens **its page directly** or **a pop-up first** (the pop-up shows its pictures and a button to its page, shown only when that page exists). From strongest to weakest:
 1. **A Services section or carousel set to "Ignore it"** (More options → **Each service's own choice**): every card here follows that section's own **Each service opens** setting.
@@ -269,8 +275,9 @@ Three places decide whether tapping a service opens **its page directly** or **a
 If nothing is chosen, the section's **Each service opens** setting decides. Sections set to **Right here** or **Nothing** always keep their own choice.
 
 ### Eyebrows and pop-up buttons for the whole site (Design → Spacing and layout)
-A card **Eyebrows and pop-up buttons** has two site-wide switches. Both keep every word and button saved, so choosing the first option again brings them back.
+A card **Eyebrows and pop-up buttons** has three site-wide switches. Both keep every word and button saved, so choosing the first option again brings them back.
 - **Eyebrows**: **Hide them on the whole site** removes the small line above titles (and its number) from every section, carousel slide, card label and pop-up. A page or pop-up can still hide only its own (see below), and a section can hide its own subtitle.
+- **Titles of photo galleries** (for example **Our work** / من أعمالنا): **Hide them on the whole site** removes the heading of every Photo grid and 3D slider, on pages and in pop-ups. A section can still hide only its own title with **Hide the title**.
 - **Button at the bottom of pop-ups**: **Hide it on every pop-up** removes the bottom button (for example **See the service**), including the automatic service pop-ups. Press **Publish** afterwards; the public site updates about 3 minutes later.
 
 ### Eyebrows and Arabic for the whole page or modal (Pages and content → Pages → a page, and Pages and content → Pop-ups → a modal)
@@ -568,6 +575,7 @@ Press the expand button in the corner of a long text box (a paragraph, panel tex
 
 ### Import (Pages and content → Import from a file)
 - Bring in pages, sections, slides, flows, modals, posts or library names from a Markdown file, with a preview first. **Download template** gives a filled-in example.
+- **Carousel slides: picture from a category.** In the slides file, write `Image: category:uv-printing` (the category's id or its name in English or Arabic; `service:` works the same). The slide takes the newest picture of that Library category and the ones under it. When several slides name the same category, each takes the next picture, so they don't all repeat one. With **Pictures for the website** set to only marked pictures, marked ones come first. A category that doesn't exist, or has no pictures yet, shows a warning in the preview and the slide keeps the default image.
 
 ### Write with AI (Writing help → AI writer)
 - A small **AI** button sits in the corner of the text boxes all over the studio (titles, paragraphs, lists, blog posts, buttons, Library alt text and SEO). It opens a window where you can:
