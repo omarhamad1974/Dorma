@@ -103,7 +103,7 @@ import { mountPageEdit } from './pageedit';
 import { askDraftConflict } from './conflictdlg';
 import { reloadFresh, openLiveFresh, watchStudioVersion, staticCopyLag } from './studiofresh';
 import { changeList } from './navmodel';
-import { pageWideCard } from './pagewide';
+import { pageWideCard, pageOpensCard } from './pagewide';
 import { fillCard, fillButton } from './fillpanel';
 import { richBar, markKeys } from './richedit';
 import { RICH_KEYS } from './richtext';
@@ -2020,6 +2020,7 @@ function panelModals(body){
         card(h("span",{class:"grow"},"Content"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview modal",onclick:()=>openModal(D,m.id)}),fieldsFor(m,base,(v,k)=>{ if (k==="type"){ openPanel("modals"); } else redrawList(); })),
         fillCard("modal",m,()=>openPanel("modals"),card),
         pageWideCard("modal",m,()=>openPanel("modals")),
+        pageOpensCard("modal",m),
         m.type!==5?card("Media",mediaBoxEl):null,
         card("Category and auto pictures",smartBox(m,{kind:"modal",open:true})),
         card(h("span",{class:"grow"},m.type===5?"Sections inside this modal · ＋ to add anywhere, drag or Move to reorder":"Sections below the "+(["","picture","gallery","flow","services"][m.type]||"content")+" · ＋ to add blocks, drag or Move to reorder"),
@@ -2247,6 +2248,7 @@ function panelPages(body){
         lookCard,
         fillCard("page",p,()=>openPanel("pages"),card),
         pageWideCard("page",p,()=>openPanel("pages")),
+        pageOpensCard("page",p),
         p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Site basics first."}):
           h("div",{class:"row-btns",style:"display:flex;gap:8px;flex-wrap:wrap"},h("button",{class:"btn sm",type:"button",text:"Replace with another…",title:"Send every button that opens this page to another page or modal, then delete this one",onclick:()=>openReplace("page",p.id)}),h("button",{class:"btn danger sm",type:"button",text:"Delete page",onclick:e=>confirmInline(e.currentTarget,"Delete this page?",()=>{ D.pages.splice(D.pages.indexOf(p),1); touch(); openPanel("pages"); })}))
       ];
