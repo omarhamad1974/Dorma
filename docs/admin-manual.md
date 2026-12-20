@@ -261,6 +261,13 @@ Phones are never changed.
 ### Replacing a page or pop-up with a new one (Pages and content → Pages → a page, and Pages and content → Pop-ups → a modal)
 Make the new page or pop-up first, then open the old one and press **Replace with another…** next to Delete. Pick the new one (a page or a pop-up; a button that opened a page can open a pop-up instead). Every button, card, flow item and link that opened the old one now opens the new one. Tick what you want: delete the old one afterwards, the new page takes the old one's place in the menu and breadcrumb, and (same kind only) the new one takes the old web address so links from outside the site keep working. One Undo brings everything back. If the old one was the home page, the new page becomes the home page.
 
+### Page or pop-up first? Choosing how a service opens (three levels)
+Three places decide whether tapping a service opens **its page directly** or **a pop-up first** (the pop-up shows its pictures and a button to its page, shown only when that page exists). From strongest to weakest:
+1. **A Services section or carousel set to "Ignore it"** (More options → **Each service's own choice**): every card here follows that section's own **Each service opens** setting.
+2. **The page or pop-up** (Pages and content → Pages → a page → card **Services on this page**, same on a pop-up): **Services here open → Their pages directly / A pop-up first**. Empty leaves it to the next level. It applies to every Services section and carousel on that page.
+3. **The service itself** (Pages and content → Services and categories → open the service → **When someone taps this service**: As the section says / Its page / A pop-up first).
+If nothing is chosen, the section's **Each service opens** setting decides. Sections set to **Right here** or **Nothing** always keep their own choice.
+
 ### Eyebrows and pop-up buttons for the whole site (Design → Spacing and layout)
 A card **Eyebrows and pop-up buttons** has two site-wide switches. Both keep every word and button saved, so choosing the first option again brings them back.
 - **Eyebrows**: **Hide them on the whole site** removes the small line above titles (and its number) from every section, carousel slide, card label and pop-up. A page or pop-up can still hide only its own (see below), and a section can hide its own subtitle.
