@@ -70,6 +70,19 @@ export function opensFor(sectionLinkTo, c, sec, force) {
   return c && isMode(c.opens) ? c.opens : sectionLinkTo;
 }
 
+/** What a button for one service should open (used by the slides import: [UV printing](service:uv-printing)): its page or its automatic
+ *  pop-up, following the service's own "When someone taps this service" choice. Returns { action, warn }; warn is "" when all is well. */
+export function serviceAction(cfg, c) {
+  if (!c) return { action: { type: 'none', target: '' }, warn: 'no service with that id or name' };
+  const pageOk = c.page && (cfg.pages || []).some((p) => p && p.id === c.page);
+  const popupOk = hasPictures(cfg, c) || hasKids(cfg, c);
+  const wantPopup = c.opens === 'popup';
+  if (wantPopup && popupOk) return { action: { type: 'modal', target: popupId(c) }, warn: '' };
+  if (pageOk) return { action: { type: 'page', target: c.page }, warn: '' };
+  if (popupOk) return { action: { type: 'modal', target: popupId(c) }, warn: '' };
+  return { action: { type: 'none', target: '' }, warn: 'it has no page, no pictures and no services under it, so the button does nothing' };
+}
+
 /** The category a tree section starts from: its own, else its page's or pop-up's. */
 const startOf = (sec, ownerCat) => (typeof sec.category === 'string' && sec.category) || ownerCat || '';
 
@@ -187,6 +200,7 @@ export function treeSlides(cfg, sec, ownerCat = '', force = '') {
 export function applyServicesTree(cfg) {
   if (!isObj(cfg)) return cfg;
   const need = new Set(), flows = []; let any = false;
+  (cfg.flows || []).forEach((f) => ((f && f.items) || []).forEach((it) => { const t = it && it.action && it.action.type === 'modal' && /^_svc-/.test(it.action.target || '') ? it.action.target.slice(5) : ''; if (t) { need.add(t); any = true; } })); // buttons made by the slides import that open a service pop-up
   const pageCat = (p) => (p && p.category) || ((cfg.categories || []).find((c) => c && c.page && p && c.page === p.id) || {}).id || '';
   const fill = (list, ownerCat, force = '') => {
     if (!Array.isArray(list)) return list;

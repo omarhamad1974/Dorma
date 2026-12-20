@@ -18,6 +18,7 @@
 
 import { catFamily } from "./libcats";
 import { preferMarked } from "./webmark";
+import { serviceAction } from "./servicesfill";
 
 const KEYS = {
   "image":"image", "picture":"image", "background":"image",
@@ -42,14 +43,14 @@ function labelValue(raw){
 }
 
 /** Reads one flow line: "- [Label](target)" or "- Label". */
-function parseFlowLine(line){
+function parseFlowLine(line,{plainButton=false}={}){
   const body = line.replace(/^\s*[-*+]\s+/,"").trim();
   if (!body) return null;
   const m = body.match(/^\[([^\]]+)\]\(\s*([^)\s]*)\s*\)\s*(.*)$/);
-  if (!m) return { kind:"text", label:labelValue(body), action:{type:"none",target:""} };
+  if (!m) return { kind:plainButton?"button":"text", label:labelValue(body), action:{type:"none",target:""} };
   const [, label, target] = m;
   let type="none", t="";
-  const tm = target.match(/^(modal|page|post|slide|doc|link|url):(.*)$/i);
+  const tm = target.match(/^(modal|page|post|slide|doc|link|url|service):(.*)$/i);
   if (tm){ type = tm[1].toLowerCase(); t = tm[2].trim(); if (type==="link") type="url"; }
   else if (/^https?:\/\//i.test(target) || /^mailto:|^tel:/i.test(target)){ type="url"; t=target; }
   else if (target){ type="modal"; t=target; }
@@ -68,7 +69,7 @@ function parseSlidesMd(text){
     block.split("\n").forEach(raw=>{
       const line=raw.replace(/\s+$/,"");
       if (!line.trim() || /^\s*>/.test(line) || /^\s*<!--.*-->\s*$/.test(line)) return;
-      if (inFlow && /^\s*[-*+]\s+/.test(line)){ const it=parseFlowLine(line); if (it){ s.flow.push(it); any=true; } return; }
+      if (inFlow && /^\s*[-*+]\s+/.test(line)){ const it=parseFlowLine(line,{plainButton:true}); if (it){ s.flow.push(it); any=true; } return; }
       const km=line.match(/^\s*(?:#+\s*)?([A-Za-z][A-Za-z _()-]*?)\s*:\s*(.*)$/);
       const key=km && KEYS[km[1].trim().toLowerCase()];
       if (key){ inFlow = key==="flow"; last=key; if (key!=="flow"){ s[key]=km[2].trim(); if (s[key]) any=true; } return; }
@@ -116,8 +117,17 @@ function resolveImage(cfg,ref,{knownPaths=null,taken=null}={}){
   return { missing:true };
 }
 
-/** Adds the parsed slides to a carousel section. mode: "append" | "replace". Returns a short summary. */
-/** @param {any} cfg @param {any} sec @param {any[]} slides @param {{mode?: string, knownPaths?: Set<string>|null}} [opts] */
+/** service:<id or name> (English or Arabic) -> the service's page or its automatic pop-up. Other actions pass through. */
+function resolveService(cfg,a){
+  if (!a || a.type!=="service") return { action:a, warn:"" };
+  const q=String(a.target||"").trim().toLowerCase(); const cats=cfg.categories||[];
+  const txt=t=>String(t&&typeof t==="object"?[t.en,t.ar].filter(Boolean).join("|"):t||"").toLowerCase();
+  const c=cats.find(x=>x&&String(x.id).toLowerCase()===q)||cats.find(x=>x&&txt(x.label).split("|").includes(q));
+  const r=serviceAction(cfg,c);
+  return { ...r, icon:c&&c.icon&&(cfg.icons||[]).some(i=>i&&i.id===c.icon)?c.icon:"" }; // the service's own icon goes on its button
+}
+/** Adds the parsed slides to a carousel section. mode: "append" | "replace". Returns a short summary.
+ *  @param {any} cfg @param {any} sec @param {any[]} slides @param {{mode?: string, knownPaths?: Set<string>|null}} [opts] */
 function applySlidesImport(cfg,sec,slides,{mode="append",knownPaths=null}={}){
   cfg.flows=cfg.flows||[]; cfg.media=cfg.media||[]; const taken=new Set();
   const out=[]; let flows=0, added=0, missing=0;
@@ -136,7 +146,7 @@ function applySlidesImport(cfg,sec,slides,{mode="append",knownPaths=null}={}){
       const fid="f-"+(slug(s.title)||"slide")+"-"+rid();
       cfg.flows.push({ id:fid, name:"Slide: "+(s.title||"Slide "+(i+1)), separator:"none", size:"m", progress:false,
         anim:{ mode:"items", preset:"rise", duration:.8, stagger:.06, delay:0 }, custom:{ anim:false, colors:false }, colors:{},
-        items:s.flow.map((it,j)=>({ id:"i"+(j+1)+rid().slice(0,3), kind:it.kind, label:it.label, icon:"", svg:"", showIndex:false, detail:"", action:it.action, anim:null })) });
+        items:s.flow.map((it,j)=>{ const rs=resolveService(cfg,it.action); return { id:"i"+(j+1)+rid().slice(0,3), kind:it.kind, label:it.label, icon:rs.icon||"", svg:"", showIndex:false, detail:"", action:rs.action, anim:null }; }) });
       slide.flowId=fid; flows++;
     }
     out.push(slide);
@@ -145,4 +155,4 @@ function applySlidesImport(cfg,sec,slides,{mode="append",knownPaths=null}={}){
   return { slides:out.length, flows, addedMedia:added, missingImages:missing };
 }
 
-export { parseSlidesMd, parseFlowLine, resolveImage, applySlidesImport };
+export { parseSlidesMd, parseFlowLine, resolveImage, resolveService, applySlidesImport };

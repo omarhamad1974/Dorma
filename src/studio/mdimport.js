@@ -7,7 +7,7 @@
      - Lines starting with ">" are comments.
    build(cfg, text, opts) changes cfg and reports what it did, so the studio runs it on a copy for the preview
    and on the draft for the real import. Pure functions, no DOM: easy to test. */
-import { parseFlowLine, resolveImage, parseSlidesMd, applySlidesImport } from './mdslides';
+import { parseFlowLine, resolveImage, resolveService, parseSlidesMd, applySlidesImport } from './mdslides';
 import { parseMediaLink } from './libtools';
 import { OPT, SECTION_TYPES, SECTION_BLANK, A, defaultCategory, ensureCategory } from './data';
 
@@ -360,6 +360,7 @@ function buildSlides(cfg,text,opts={}){
   if (!sec) return { records:[], warnings:["Pick a carousel to add the slides to."], summary:"" };
   const kp=opts.knownPaths??null;
   const taken=new Set(); const records=slides.map((x,i)=>{ const img=resolveImage(cfg,x.image,{knownPaths:kp,taken}); const w=[...x.warnings]; if (img.missing) w.push(img.why==="category"?`Image "${x.image}": no Library category with that id or name, so the default image is used.`:img.why==="empty"?`Image "${x.image}": that category has no pictures yet, so the default image is used.`:`Image "${x.image}" isn't in the Library yet, so the default image is used.`); if (x.phone){ const pm=resolveImage(cfg,x.phone,{knownPaths:kp,taken:new Set()}); if (pm.missing) w.push(`Phone image "${x.phone}" isn't in the Library, so this slide has no separate phone picture.`); }
+    (x.flow||[]).forEach((it)=>{ if (it.action&&it.action.type==="service"){ const r=resolveService(cfg,it.action); if (r.warn) w.push(`Button "${it.label&&it.label.en||it.label}": service "${it.action.target}": ${r.warn}.`); } });
     return { title:x.title||"(no title)", meta:`Slide ${i+1}`+(x.eyebrow?" · "+x.eyebrow:"")+(x.seconds?` · ${x.seconds}s`:""), text:x.subtitle, image:img.id||"", chips:x.flow.map(f=>plainTx(f.label)), warnings:w }; });
   if (!slides.length) return { records, warnings, summary:"" };
   const res=applySlidesImport(cfg,sec,slides,{mode:opts.mode==="replace"?"replace":"append",knownPaths:kp});
