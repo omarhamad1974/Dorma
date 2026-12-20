@@ -261,6 +261,11 @@ Phones are never changed.
 ### Replacing a page or pop-up with a new one (Pages and content → Pages → a page, and Pages and content → Pop-ups → a modal)
 Make the new page or pop-up first, then open the old one and press **Replace with another…** next to Delete. Pick the new one (a page or a pop-up; a button that opened a page can open a pop-up instead). Every button, card, flow item and link that opened the old one now opens the new one. Tick what you want: delete the old one afterwards, the new page takes the old one's place in the menu and breadcrumb, and (same kind only) the new one takes the old web address so links from outside the site keep working. One Undo brings everything back. If the old one was the home page, the new page becomes the home page.
 
+### Eyebrows and pop-up buttons for the whole site (Design → Spacing and layout)
+A card **Eyebrows and pop-up buttons** has two site-wide switches. Both keep every word and button saved, so choosing the first option again brings them back.
+- **Eyebrows**: **Hide them on the whole site** removes the small line above titles (and its number) from every section, carousel slide, card label and pop-up. A page or pop-up can still hide only its own (see below), and a section can hide its own subtitle.
+- **Button at the bottom of pop-ups**: **Hide it on every pop-up** removes the bottom button (for example **See the service**), including the automatic service pop-ups. Press **Publish** afterwards; the public site updates about 3 minutes later.
+
 ### Eyebrows and Arabic for the whole page or modal (Pages and content → Pages → a page, and Pages and content → Pop-ups → a modal)
 A card **Eyebrows and Arabic for the whole page** (or **whole modal**) sits right under the page's or modal's own settings.
 - **Hide all eyebrows on this page** (or modal): one switch hides every eyebrow on it, with its number: each section's eyebrow, each carousel slide's eyebrow, each card's small label, and in a modal its small label too. The words stay saved, so switching it off shows them all again. It shows straight away in Live preview and on the static pages made on Publish. **Outline** shows **Eyebrows** or **Eyebrows hidden** on each page; tap it to switch. A single section or slide can still hide its own (Icon, text, logo and button → Hide the subtitle).
