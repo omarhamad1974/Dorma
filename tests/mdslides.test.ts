@@ -8,7 +8,7 @@ describe('carousel Markdown import', () => {
   it('reads the downloadable template', () => {
     const { slides, warnings } = parseSlidesMd(template);
     expect(warnings).toEqual([]);
-    expect(slides.length).toBe(3);
+    expect(slides.length).toBe(4);
     expect(slides[0]).toMatchObject({ eyebrow: 'Exhibitions', title: 'Put your brand where people experience it', seconds: '9' });
     expect(slides[0].flow.map((f: { label: unknown }) => f.label)).toEqual(['See our booths', 'Talk to us', 'Concept to build']);
     expect(slides[1].image).toBe('');
@@ -45,19 +45,49 @@ describe('carousel Markdown import', () => {
     const flowsBefore = cfg.flows.length;
     const { slides } = parseSlidesMd(template);
     const r = applySlidesImport(cfg, sec, slides, { mode: 'append', knownPaths: new Set() });
-    expect(r).toMatchObject({ slides: 3, flows: 3, missingImages: 1 });
-    expect(sec.slides.length).toBe(4);
-    expect(cfg.flows.length).toBe(flowsBefore + 3);
+    expect(r).toMatchObject({ slides: 4, flows: 4, missingImages: 2 });
+    expect(sec.slides.length).toBe(5);
+    expect(cfg.flows.length).toBe(flowsBefore + 4);
     const s1 = sec.slides[1] as { flowId: string; media: string; timing: { duration: number } };
     expect(cfg.flows.find((f: { id: string }) => f.id === s1.flowId)).toBeTruthy();
     expect(s1.media).toBe('');
     expect(s1.timing.duration).toBe(9);
     expect((sec.slides[3] as { media: string }).media).toBe('m-city');
     applySlidesImport(cfg, sec, slides, { mode: 'replace' });
-    expect(sec.slides.length).toBe(3);
+    expect(sec.slides.length).toBe(4);
   });
 
   it('explains an empty or wrong file', () => {
     expect(parseSlidesMd('just text').warnings[0]).toMatch(/No slides/);
+  });
+});
+
+describe('Image: category:…', () => {
+  const mk = (): any => ({
+    categories: [{ id: 'uv', label: { en: 'UV printing', ar: 'طباعة UV' }, parent: '' }, { id: 'uv-sub', label: 'Sub', parent: 'uv' }, { id: 'empty', label: 'Empty', parent: '' }],
+    media: [
+      { id: 'm1', kind: 'image', category: 'uv', added: '2026-01-01', label: 'one' },
+      { id: 'm2', kind: 'image', category: 'uv-sub', added: '2026-01-02', label: 'two' },
+      { id: 'm3', kind: 'image', category: 'uv', added: '2026-01-03', label: 'three', hidden: true }
+    ], flows: []
+  });
+  it('picks the newest picture of the category, its sub-categories included, skipping hidden ones', () => {
+    expect(resolveImage(mk(), 'category:uv')).toMatchObject({ id: 'm2' });
+    expect(resolveImage(mk(), 'service:UV printing')).toMatchObject({ id: 'm2' });
+    expect(resolveImage(mk(), 'category: طباعة UV')).toMatchObject({ id: 'm2' });
+  });
+  it('slides naming the same category take the next picture', () => {
+    const cfg = mk(), sec: any = { slides: [] };
+    const slide = (n: number) => ({ title: 'T' + n, image: 'category:uv', flow: [], warnings: [] } as any);
+    applySlidesImport(cfg, sec, [slide(1), slide(2), slide(3)], { mode: 'replace' });
+    expect(sec.slides.map((s: any) => s.media)).toEqual(['m2', 'm1', 'm2']);
+  });
+  it('unknown or empty category is reported as missing', () => {
+    expect(resolveImage(mk(), 'category:nope')).toMatchObject({ missing: true, why: 'category' });
+    expect(resolveImage(mk(), 'category:empty')).toMatchObject({ missing: true, why: 'empty' });
+  });
+  it('prefers pictures marked For the website when the site asks for it', () => {
+    const cfg = mk(); cfg.motion = { deco: { picsMarked: 'only' } }; cfg.media[0].forSite = true;
+    expect(resolveImage(cfg, 'category:uv')).toMatchObject({ id: 'm1' });
   });
 });

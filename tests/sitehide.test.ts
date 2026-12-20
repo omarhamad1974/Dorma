@@ -69,3 +69,17 @@ describe('each service chooses: its page or a pop-up first', () => {
     expect(r.flows.length).toBeGreaterThan(0);
   });
 });
+
+import { galleryTitlesHidden, withoutGalleryTitle } from '../src/studio/eyebrows';
+describe('site-wide gallery titles', () => {
+  const on = { motion: { deco: { galleryTitles: 'hide' } } }, off = { motion: { deco: {} } };
+  const g = { type: 'gallery', title: { en: 'Our work', ar: 'من أعمالنا' } };
+  it('off by default, on with "hide"', () => { expect(galleryTitlesHidden(off)).toBe(false); expect(galleryTitlesHidden(on)).toBe(true); });
+  it('empties only gallery-type titles and never changes the saved section', () => {
+    expect(withoutGalleryTitle(on, g).title).toBe('');
+    expect(g.title.en).toBe('Our work');
+    expect(withoutGalleryTitle(off, g)).toBe(g);
+    const cards = { type: 'cards', title: 'x' }; expect(withoutGalleryTitle(on, cards)).toBe(cards);
+    expect(withoutGalleryTitle(on, { type: 'slider3d', title: 't' }).title).toBe('');
+  });
+});
