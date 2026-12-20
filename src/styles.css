@@ -124,6 +124,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hc .stage{position:absolute;inset:-2%;z-index:0}
 .hc .slide{position:absolute;inset:0;overflow:hidden;visibility:hidden}
 .hc .slide .par{position:absolute;inset:0}
+.hc .slide .par > .pic-phone{display:none}
+@media (max-width:760px){.hc .slide .par > .pic-phone{display:block}.hc .slide .par > .pic-desk{display:none}}
 .hc .slide .par > *{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(var(--img-bright,.74)) contrast(1.1) saturate(.92) var(--pl-filter,);will-change:transform}
 .hc .wipe{position:absolute;top:0;bottom:0;left:100%;width:1px;z-index:3;background:var(--accent);box-shadow:0 0 18px 2px var(--accent-glow);opacity:0;pointer-events:none}
 .shade-hero{position:absolute;inset:0;z-index:1;pointer-events:none;background:
