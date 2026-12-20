@@ -135,14 +135,14 @@ describe('enhance', () => {
   });
   it('auto enhance adds contrast to a flat picture and lightens a dark one', () => {
     const flat: number[] = []; for (let i = 0; i < 400; i++) { const v = 100 + (i % 10); flat.push(...px(v, v, v)); }
-    const a = autoEnhance(flat); expect(a.contrast).toBeGreaterThan(20);
+    const a: any = autoEnhance(flat); expect(a.contrast).toBeGreaterThan(20);
     const dark: number[] = []; for (let i = 0; i < 400; i++) { const v = (i % 100) * 0.6; dark.push(...px(v, v, v)); }
-    expect(autoEnhance(dark).brightness).toBeGreaterThan(10);
+    expect((autoEnhance(dark) as any).brightness).toBeGreaterThan(10);
     const bright: number[] = []; for (let i = 0; i < 400; i++) { const v = 150 + (i % 100) * 1; bright.push(...px(v, v, v)); }
-    expect(autoEnhance(bright).brightness).toBeLessThan(0);
+    expect((autoEnhance(bright) as any).brightness).toBeLessThan(0);
   });
   it('auto enhance on an empty picture is a gentle default', () => {
-    const a = autoEnhance([]); expect(a.contrast).toBe(0); expect(a.sharpness).toBe(25);
+    const a: any = autoEnhance([]); expect(a.contrast).toBe(0); expect(a.sharpness).toBe(25);
   });
 });
 
