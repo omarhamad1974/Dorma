@@ -25,6 +25,11 @@ What each line means:
     - Label                       plain text with no action
   For an Arabic label, write both with a bar between them: [Concepts | مفاهيم](modal:md-concepts)
 
+  To take the picture from a Library category (or a service), write category:<id or name>, for example
+    Image: category:uv-printing
+  It uses the newest picture in that category (and the ones under it; pictures marked For the website first
+  when the site is set to use only those). If several slides name the same category, each takes the next picture.
+
 Everything above the first --- line is ignored, so you can keep these notes.
 
 ---
@@ -56,3 +61,11 @@ Title: What are you planning next?
 Subtitle: Tell us what you want to achieve.
 Flow:
 - [Let's talk](modal:md-quote)
+
+---
+Image: category:uv-printing
+Eyebrow: UV printing
+Title: Print on almost any surface
+Subtitle: The picture comes from the newest photo in the UV printing category of the Library.
+Flow:
+- [See the service](page:uv-printing)
