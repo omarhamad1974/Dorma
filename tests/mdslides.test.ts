@@ -102,3 +102,53 @@ describe('Phone image', () => {
     expect(sec.slides[0].media).toBe('m-wide'); expect(sec.slides[0].mobileMedia).toBe('m-tall');
   });
 });
+
+import { resolveService } from '../src/studio/mdslides';
+import { applyServicesTree } from '../src/studio/servicesfill';
+describe('Flow button: [Label](service:…)', () => {
+  const mk = (): any => ({
+    categories: [
+      { id: 'uv', label: { en: 'UV printing', ar: 'طباعة UV' }, parent: '', page: 'p-uv' },
+      { id: 'off', label: 'Offset', parent: '', page: 'p-off', opens: 'popup' },
+      { id: 'bare', label: 'Bare', parent: '' },
+      { id: 'pics', label: 'Pics', parent: '' },
+    ],
+    pages: [{ id: 'p-uv' }, { id: 'p-off' }], modals: [], flows: [],
+    media: [{ id: 'm1', kind: 'image', category: 'off' }, { id: 'm2', kind: 'image', category: 'pics' }],
+  });
+  it('is parsed as a service target', () => {
+    expect(parseFlowLine('- [UV printing](service:uv-printing)')).toMatchObject({ kind: 'button', action: { type: 'service', target: 'uv-printing' } });
+  });
+  it('opens the page, or the automatic pop-up when the service asks for it or has no page', () => {
+    expect(resolveService(mk(), { type: 'service', target: 'uv' }).action).toEqual({ type: 'page', target: 'p-uv' });
+    expect(resolveService(mk(), { type: 'service', target: 'طباعة UV' }).action).toEqual({ type: 'page', target: 'p-uv' });
+    expect(resolveService(mk(), { type: 'service', target: 'Offset' }).action).toEqual({ type: 'modal', target: '_svc-off' });
+    expect(resolveService(mk(), { type: 'service', target: 'pics' }).action).toEqual({ type: 'modal', target: '_svc-pics' });
+  });
+  it('warns when there is nothing to open or no such service', () => {
+    expect(resolveService(mk(), { type: 'service', target: 'bare' }).warn).toMatch(/does nothing/);
+    expect(resolveService(mk(), { type: 'service', target: 'nope' }).warn).toMatch(/no service/);
+  });
+  it('other actions pass through untouched', () => {
+    const a = { type: 'page', target: 'x' }; expect(resolveService(mk(), a).action).toBe(a);
+  });
+  it('an imported slide gets the real action, and the pop-up exists when the site is built', () => {
+    const cfg = mk(), sec: any = { slides: [] };
+    applySlidesImport(cfg, sec, [{ title: 'A', image: '', flow: [parseFlowLine('- [Offset](service:offset)')], warnings: [] }] as any, { mode: 'replace' });
+    const f = cfg.flows[0]; expect(f.items[0].action).toEqual({ type: 'modal', target: '_svc-off' });
+    expect(applyServicesTree(cfg).modals.some((m: any) => m.id === '_svc-off')).toBe(true);
+  });
+});
+
+describe('Slide buttons: always buttons, service buttons carry the service icon', () => {
+  it('a plain line under Flow is a button (not text) in slides, but still text in the flows import', () => {
+    expect(parseSlidesMd('n\n---\nTitle: A\nFlow:\n- Concept to build\n').slides[0].flow[0]).toMatchObject({ kind: 'button', label: 'Concept to build' });
+    expect(parseFlowLine('- Concept to build')).toMatchObject({ kind: 'text' });
+  });
+  it('a service button gets the service icon when the icon exists', () => {
+    const cfg: any = { categories: [{ id: 'uv', label: 'UV', parent: '', page: 'p', icon: 'i-print' }, { id: 'nx', label: 'NX', parent: '', page: 'p', icon: 'gone' }], pages: [{ id: 'p' }], icons: [{ id: 'i-print' }], flows: [], media: [] };
+    const sec: any = { slides: [] };
+    applySlidesImport(cfg, sec, [{ title: 'A', image: '', flow: [parseFlowLine('- [UV](service:uv)'), parseFlowLine('- [NX](service:nx)'), parseFlowLine('- [Home](page:p)')], warnings: [] }] as any, { mode: 'replace' });
+    expect(cfg.flows[0].items.map((i: any) => i.icon)).toEqual(['i-print', '', '']);
+  });
+});
