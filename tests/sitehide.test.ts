@@ -83,3 +83,22 @@ describe('site-wide gallery titles', () => {
     expect(withoutGalleryTitle(on, { type: 'slider3d', title: 't' }).title).toBe('');
   });
 });
+
+import { languageGaps } from '../src/studio/langcheck';
+import { SECTION_TYPES } from '../src/studio/data';
+describe('carousel: hide on every slide', () => {
+  const site = (extra: any): any => ({
+    site: { languages: 'both', homePage: 'home' }, modals: [], flows: [], posts: [], blocks: [],
+    pages: [{ id: 'home', title: { en: 'Home', ar: 'الرئيسية' }, sections: [
+      { id: 'c', type: 'heroCarousel', ...extra, slides: [{ eyebrow: { en: 'New', ar: '' }, title: { en: 'T', ar: 'ع' }, lede: { en: 'Short', ar: '' } }] }] }]
+  });
+  const keys = (cfg: any) => languageGaps(cfg, SECTION_TYPES, {}).rows.map((r: any) => r.key);
+  it('without the switches the slide texts need Arabic', () => {
+    expect(keys(site({}))).toEqual(expect.arrayContaining(['eyebrow', 'lede']));
+  });
+  it('with the switches those texts are no longer listed', () => {
+    expect(keys(site({ hideSlideSub: true }))).not.toContain('eyebrow');
+    expect(keys(site({ hideSlideText: true }))).not.toContain('lede');
+    expect(keys(site({ hideSlideSub: true }))).toContain('lede');
+  });
+});
