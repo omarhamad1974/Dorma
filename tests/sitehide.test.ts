@@ -31,3 +31,41 @@ describe('service pop-up button', () => {
     expect((servicePopup({ categories: [cat], pages: [{ id: 'p-print' }] } as any, { ...cat, page: '' } as any) as any).more.label).toBeFalsy();
   });
 });
+
+import { opensFor, treeGroups, treeSlides, applyServicesTree } from '../src/studio/servicesfill';
+describe('each service chooses: its page or a pop-up first', () => {
+  const cats = [
+    { id: 'co', label: 'Co', kind: 'service', parent: '' },
+    { id: 'off', label: 'Offset', parent: 'co', page: 'p-off', cover: '', opens: 'popup' },
+    { id: 'dig', label: 'Digital', parent: 'co', page: 'p-dig' }
+  ];
+  const cfg: any = { categories: cats, pages: [{ id: 'p-off' }, { id: 'p-dig' }], media: [{ id: 'm1', kind: 'image', category: 'off' }, { id: 'm2', kind: 'image', category: 'dig' }] };
+  it('opensFor: service, page and section choices', () => {
+    expect(opensFor('page', { opens: 'popup' })).toBe('popup');
+    expect(opensFor('popup', { opens: 'page' })).toBe('page');
+    expect(opensFor('page', {})).toBe('page');
+    expect(opensFor('none', { opens: 'popup' })).toBe('none');
+    expect(opensFor('here', { opens: 'page' })).toBe('here');
+    expect(opensFor('page', { opens: 'popup' }, {}, 'page')).toBe('page');          // the page's choice beats the service's
+    expect(opensFor('page', {}, {}, 'popup')).toBe('popup');
+    expect(opensFor('page', { opens: 'popup' }, { ownChoice: 'ignore' }, 'popup')).toBe('page'); // the section ignores both
+    expect(opensFor('here', {}, {}, 'popup')).toBe('here');
+  });
+  it('a page can force pop-ups for every service on it', () => {
+    const c2: any = { ...cfg, pages: [{ id: 'p-off' }, { id: 'p-dig' }, { id: 'home', sections: [{ id: 's', type: 'services', source: 'tree', category: 'co', linkTo: 'page', levels: 1 }], svcOpens: 'popup' }] };
+    const out: any = applyServicesTree(c2);
+    const items = out.pages.find((p: any) => p.id === 'home').sections[0].groups.flatMap((g: any) => g.items);
+    expect(items.every((i: any) => i.action.type === 'modal')).toBe(true);
+  });
+  it('card actions follow each service', () => {
+    const g = treeGroups(cfg, { type: 'services', source: 'tree', category: 'co', linkTo: 'page', levels: 1 }, '');
+    const items = g.groups.flatMap((x: any) => x.items);
+    const by = (t: string) => items.find((i: any) => i._cat === t).action;
+    expect(by('dig')).toEqual({ type: 'page', target: 'p-dig' });
+    expect(by('off').type).toBe('modal');
+  });
+  it('carousel slides follow each service too', () => {
+    const r = treeSlides(cfg, { type: 'heroCarousel', source: 'tree', category: 'co', linkTo: 'page' }, '');
+    expect(r.flows.length).toBeGreaterThan(0);
+  });
+});
