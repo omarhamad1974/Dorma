@@ -21,6 +21,7 @@ import { preferMarked } from "./webmark";
 
 const KEYS = {
   "image":"image", "picture":"image", "background":"image",
+  "phone image":"phone", "image on phones":"phone", "mobile image":"phone", "phone picture":"phone", "picture on phones":"phone",
   "eyebrow":"eyebrow", "label":"eyebrow",
   "title":"title", "title (arabic)":"title_ar", "title ar":"title_ar", "title_ar":"title_ar", "arabic title":"title_ar",
   "subtitle":"subtitle", "sub-title":"subtitle", "text":"subtitle", "paragraph":"subtitle",
@@ -62,7 +63,7 @@ function parseSlidesMd(text){
   if (blocks.length<2) return { slides:[], warnings:["No slides found. Start each slide with a line of three dashes (---), as in the template."] };
   const slides=[];
   blocks.slice(1).forEach(block=>{
-    const s={ image:"", eyebrow:"", title:"", title_ar:"", subtitle:"", subtitle_ar:"", seconds:"", flow:[], warnings:[] };
+    const s={ image:"", phone:"", eyebrow:"", title:"", title_ar:"", subtitle:"", subtitle_ar:"", seconds:"", flow:[], warnings:[] };
     let inFlow=false, any=false, last=null;
     block.split("\n").forEach(raw=>{
       const line=raw.replace(/\s+$/,"");
@@ -126,6 +127,10 @@ function applySlidesImport(cfg,sec,slides,{mode="append",knownPaths=null}={}){
     if (img.id) slide.media=img.id;
     else if (img.add){ const id="m-"+(slug(img.add.label)||"img")+"-"+rid(); cfg.media.push({ id, ...img.add }); slide.media=id; added++; }
     else if (img.missing) missing++;
+    if (s.phone){ const pm=resolveImage(cfg,s.phone,{knownPaths,taken:new Set()});
+      if (pm.id) slide.mobileMedia=pm.id;
+      else if (pm.add){ const id="m-"+(slug(pm.add.label)||"img")+"-"+rid(); cfg.media.push({ id, ...pm.add }); slide.mobileMedia=id; added++; }
+      else if (pm.missing) missing++; }
     if (+s.seconds>0) slide.timing={ duration:+s.seconds };
     if (s.flow.length){
       const fid="f-"+(slug(s.title)||"slide")+"-"+rid();
