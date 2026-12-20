@@ -18,7 +18,7 @@ import { cardPadPlan } from './cardpad';
    Two section types live here too: "Photo only" (mask shapes, opacity, filters) and "Logo".
    Every choice left empty follows Design → Global style → Headings, icons and cards (cfg.motion.deco). */
 
-const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardSpacePhone:"", cardDesc:"", eyebrowsOff:"", modalMore:"", btnLook:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
+const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardSpacePhone:"", cardDesc:"", eyebrowsOff:"", picsMarked:"", galleryTitles:"", modalMore:"", btnLook:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
 const ICON_POS=["before","after","above","below"];
 const decoFor=cfg=>({...DECO_DEFAULTS,...((cfg&&cfg.motion&&cfg.motion.deco)||{})});
 const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?glob:own;

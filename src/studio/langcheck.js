@@ -6,7 +6,7 @@
    (Hide title / text / small label / buttons), pages and modals nothing opens, and draft posts are left out, and can be
    included with a switch. No DOM and no network, so tests/langcheck.test.ts can check it. */
 import { editSlots } from './pagetools';
-import { siteEyebrowsHidden } from './eyebrows';
+import { siteEyebrowsHidden, galleryTitlesHidden, GALLERY_TITLE_TYPES } from './eyebrows';
 import { SKIP_KEYS, readBox, modalFields } from './translate';
 import { connections } from './connections';
 import { boxRole } from './fillmissing';
@@ -20,12 +20,12 @@ const words = (s) => hasLatin(s) || hasArabic(s);
 
 /* parts a section, item or slide hides with Hide title / Hide small label / Hide text (extras.js hideParts) */
 const ITEM_SUB = { chapters: ['caption'], accordion: ['tags'], quotes: ['role'] };
-function partHidden(sec, slot, hostEyebrows) {
+function partHidden(sec, slot, hostEyebrows, hostGalleryTitles) {
   const k = slot.key;
   if (slot.parent && slot.pkey && (sec.hideButtons || slot.parent.hideButtons || (slot.owners || []).some((o) => o && o.item && o.item.hideButtons))) return true; // Hide the buttons (hidebuttons.js)
   if (hostEyebrows && ['eyebrow', 'kicker'].includes(k)) return true;
   if (slot.obj === sec) {
-    if (sec.hideTitle && k === 'title') return true;
+    if ((sec.hideTitle || (hostGalleryTitles && GALLERY_TITLE_TYPES.includes(sec.type))) && k === 'title') return true;
     if (sec.hideSub && ['eyebrow', 'num', 'caption'].includes(k)) return true;
     if (sec.hideText && ['text', 'lede', 'body'].includes(k)) return true;
     return false;
@@ -110,7 +110,7 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
     const name = P(s.title) || P(s.eyebrow) || T.label || s.type;
     const hid = base.hidden || !!sec.hidden;
     const b2 = { ...base, go, where: [...where, name], sec: sec.id, hidden: hid };
-    editSlots(s, T.fields, []).forEach((slot) => add({ ...slot, hidden: slot.hidden || partHidden(s, slot, hostEyebrows) }, b2));
+    editSlots(s, T.fields, []).forEach((slot) => add({ ...slot, hidden: slot.hidden || partHidden(s, slot, hostEyebrows, galleryTitlesHidden(cfg)) }, b2));
     const cta = s.ctaBlock && typeof s.ctaBlock === 'object' ? s.ctaBlock : null;
     if (cta && (cta.show || withHidden)) {
       const b3 = s.hideButtons || !cta.show ? { ...b2, hidden: true } : b2;

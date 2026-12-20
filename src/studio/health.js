@@ -7,6 +7,7 @@
    Every issue has a stable id, so the editor can ignore it (cfg.health.ignore) and it stays ignored. */
 import { buttonHiddenAt } from './hidebuttons';
 import { postLive } from './schedule';
+import { unmarkedInUse } from './webmark';
 import { CONTACT_TYPES, contactStatus } from './contact';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
 import { resolvePlacement, brokenPlacements } from './blocks';
@@ -152,6 +153,11 @@ function checkImages(cfg, add) {
   if (ph.length) add({ id: "img:placeholder", check: "images", level: "info", title: ph.length + (ph.length === 1 ? " place still shows" : " places still show") + " a placeholder scene", detail: "Generated scenes are fine as backgrounds; swap them for real work where it matters.", where: "Library › Missing pictures", go: { panel: "missing" }, count: ph.length });
 }
 
+/** Once some pictures are marked "For the website", the ones the site uses that are not marked are listed as one line. */
+function checkMarks(cfg, add) {
+  const u = unmarkedInUse(cfg, mediaUsage(cfg));
+  if (u.length) add({ id: "img:unmarked", check: "images", level: "info", title: u.length + (u.length === 1 ? " picture on the site is" : " pictures on the site are") + " not marked For the website", detail: "In the Library, filter Used on the site and Not marked, tick them and press For the website, or replace them.", where: "Library", go: { panel: "media" }, count: u.length });
+}
 function checkMedia(cfg, add, usage, langs) {
   const bigKB = Math.max(100, Number(cfg.health && cfg.health.bigFileKB) || 1500);
   (cfg.media || []).forEach((m, i) => {
@@ -243,7 +249,7 @@ function runHealth(cfg) {
   const add = x => { if (seen.has(x.id)) { const o = all.find(y => y.id === x.id); if (o) o.count = (o.count || 1) + 1; return; } seen.add(x.id); all.push({ hidden: false, ...x }); };
   const l = cfg && cfg.site && cfg.site.languages, langs = l === "ar" ? ["ar"] : l === "both" ? ["en", "ar"] : ["en"];
   if (!cfg || typeof cfg !== "object") return { issues: [], ignored: [], counts: { error: 0, warn: 0, info: 0 } };
-  checkLinks(cfg, add); checkImages(cfg, add); checkMedia(cfg, add, mediaUsage(cfg), langs); checkArabic(cfg, add, langs);
+  checkLinks(cfg, add); checkImages(cfg, add); checkMedia(cfg, add, mediaUsage(cfg), langs); checkMarks(cfg, add); checkArabic(cfg, add, langs);
   checkPages(cfg, add); checkSettings(cfg, add); checkHidden(cfg, add); checkBlocks(cfg, add);
   const ign = new Set(cfg.health && Array.isArray(cfg.health.ignore) ? cfg.health.ignore : []);
   const visible = all.filter(x => !x.hidden);

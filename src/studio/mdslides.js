@@ -2,7 +2,9 @@
    Format (see public/templates/carousel-slides.md):
      - Anything before the first line of three dashes (---) is notes and is skipped.
      - Each block after a --- is one slide, written as "Key: value" lines.
-       Keys: Image, Eyebrow, Title, Title (Arabic), Subtitle, Subtitle (Arabic), Seconds, Flow.
+       Image: a Library file path, name or id, an https:// link, or category:<category id or name> (service:<name> works too) for the
+       newest picture of that Library category; each slide naming it takes the next one.
+     Keys: Image, Eyebrow, Title, Title (Arabic), Subtitle, Subtitle (Arabic), Seconds, Flow.
      - After "Flow:", each "- " line is one flow item:
          - [Label](modal:md-id)      opens a modal
          - [Label](page:agency)      goes to a page
@@ -13,6 +15,9 @@
        Arabic label: [English | العربية].
      - Lines starting with ">" are comments.
    Pure functions, no DOM: easy to test. */
+
+import { catFamily } from "./libcats";
+import { preferMarked } from "./webmark";
 
 const KEYS = {
   "image":"image", "picture":"image", "background":"image",
@@ -80,8 +85,25 @@ function parseSlidesMd(text){
 
 /** Finds a library item for "Image:", or describes one to add. Returns {id} | {add:{...}} | {missing:true} | {} (empty = default image). */
 /** @param {any} cfg @param {string} ref @param {{knownPaths?: Set<string>|null}} [opts] */
-function resolveImage(cfg,ref,{knownPaths=null}={}){
+/** "category:uv-printing" (or "service:UV printing"): a picture from that Library category (or the ones under it): the newest, preferring
+ *  ones marked For the website when the site asks for that; each slide that names it takes the next one (taken keeps them apart). */
+function pickFromCategory(cfg,name,taken){
+  const q=String(name||"").trim().toLowerCase(); if (!q) return { missing:true, why:"category" };
+  const txt=t=>String(t&&typeof t==="object"?[t.en,t.ar].filter(Boolean).join("|"):t||"").toLowerCase();
+  const cats=cfg.categories||[];
+  const cat=cats.find(c=>c&&String(c.id).toLowerCase()===q) || cats.find(c=>c&&txt(c.label).split("|").includes(q));
+  if (!cat) return { missing:true, why:"category" };
+  const fam=catFamily(cfg,cat.id);
+  const pool=preferMarked(cfg,(cfg.media||[]).filter(m=>m&&m.id&&!m.hidden&&m.kind==="image"&&fam.has(m.category)))
+    .slice().sort((a,b)=>String(b.added||"").localeCompare(String(a.added||"")));
+  if (!pool.length) return { missing:true, why:"empty", category:cat.id };
+  const m=pool.find(x=>!taken||!taken.has(x.id))||pool[0]; if (taken) taken.add(m.id);
+  return { id:m.id, label:m.label||m.id };
+}
+/** @param {any} cfg @param {any} ref @param {{knownPaths?: Set<string>|null, taken?: Set<string>|null}} [opts] */
+function resolveImage(cfg,ref,{knownPaths=null,taken=null}={}){
   const r=String(ref||"").trim(); if (!r) return {};
+  const cm=r.match(/^(?:category|service)\s*:\s*(.+)$/i); if (cm) return pickFromCategory(cfg,cm[1],taken);
   const media=cfg.media||[], low=r.toLowerCase();
   const hit=media.find(m=>m.id===r) || media.find(m=>m.path && (m.path===r || m.path.toLowerCase()===low.replace(/^\/?(public\/)?library\//,""))) ||
     media.find(m=>m.url && m.url===r) || media.find(m=>typeof m.label==="string" && m.label.toLowerCase()===low);
@@ -96,11 +118,11 @@ function resolveImage(cfg,ref,{knownPaths=null}={}){
 /** Adds the parsed slides to a carousel section. mode: "append" | "replace". Returns a short summary. */
 /** @param {any} cfg @param {any} sec @param {any[]} slides @param {{mode?: string, knownPaths?: Set<string>|null}} [opts] */
 function applySlidesImport(cfg,sec,slides,{mode="append",knownPaths=null}={}){
-  cfg.flows=cfg.flows||[]; cfg.media=cfg.media||[];
+  cfg.flows=cfg.flows||[]; cfg.media=cfg.media||[]; const taken=new Set();
   const out=[]; let flows=0, added=0, missing=0;
   slides.forEach((s,i)=>{
     const slide={ eyebrow:s.eyebrow||"", title:bi(s.title,s.title_ar), lede:bi(s.subtitle,s.subtitle_ar), media:"" };
-    const img=resolveImage(cfg,s.image,{knownPaths});
+    const img=resolveImage(cfg,s.image,{knownPaths,taken});
     if (img.id) slide.media=img.id;
     else if (img.add){ const id="m-"+(slug(img.add.label)||"img")+"-"+rid(); cfg.media.push({ id, ...img.add }); slide.media=id; added++; }
     else if (img.missing) missing++;

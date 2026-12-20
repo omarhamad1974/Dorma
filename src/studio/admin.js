@@ -116,6 +116,7 @@ import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
 import { askConfirm } from './confirmdlg';
 import { allLabels, addLabel, labelMany } from './labels';
+import { isMarked, markMany, markFilter } from './webmark';
 import { withoutSocial, countSocial } from './socialfiles';
 import { RHYTHMS } from './rhythm';
 import { openReplace } from './relinkdlg';
@@ -1419,6 +1420,8 @@ const resetSlides=()=>h("button",{class:"btn sm",type:"button",text:"Make every 
 function panelPictures(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion, G=M.deco;
   body.append(h("p",{class:"adm-intro",text:"Everything about pictures and videos: the colour filter, captions, how pictures appear and the pictures on linked items."}),
+    card("Pictures for the website",h("p",{class:"adm-intro",style:"margin:0",text:"In the Library, mark the pictures and videos that are approved for the site (open one → For the website, or tick several → For the website). This setting then lets the automatic ones use only those. Where a category has no marked picture, all its pictures stay in use so nothing goes blank."}),
+      fieldsFor(G,[["picsMarked","select","Automatic pictures use",{options:OPT.picsMarked,aka:["only marked pictures","website approved pictures","for the website only"]}]])),
     card("Image filter",h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over every image and video. Any Library item, carousel or slide can turn it off or use its own."}),
       overlayEditor(T,"imageOverlay",{preview:true}),
       fieldsFor(T,[["overlayIntensity","range","Filter strength on every image (0 = off)",{min:0,max:1.5,step:.05,theme:true}],["overlay","range","Dark shade on heroes",{min:0,max:1.4,step:.01,theme:true,adv:true}],["imageBrightness","range","Image brightness",{min:.3,max:1.1,step:.01,theme:true,adv:true}],["grain","toggle","Film grain on heroes",{theme:true,adv:true}]])),
@@ -1447,8 +1450,9 @@ function panelLayout(body){
       fieldsFor(T,[["radius","range","Corner radius (cards, pictures, buttons)",{min:0,max:16,step:1,theme:true}]]),
       fieldsFor(G,[["cardLook","select","Card look (surface)",{options:OPT.cardLook}],["cardRound","select","Card corners (empty follows the corner radius)",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace,hint:"The room inside every kind of card: services, features, testimonials, news, boxed cards. As designed keeps each design's own padding."}],["cardSpacePhone","select","Card padding on phones",{options:OPT.cardSpacePhone,aka:["phone card padding","card padding phone","mobile padding"],hint:"Same as computers follows the choice above. Phones are narrow, so Compact or Tight leaves more room for the words."}],["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}]],()=>touch({theme:true})),
       ovHint("decoLook",{what:"their own card look"}),seeTab("The button look is under","buttons","Buttons")),
-    card("Eyebrows and pop-up buttons",h("p",{class:"adm-intro",style:"margin:0",text:"Two switches for the whole site. Hiding keeps every word and button saved, so switching back shows them again. A page or pop-up can also hide its own eyebrows (Pages and content → Pages or Pop-ups), and a section can hide its own subtitle."}),
+    card("Eyebrows and pop-up buttons",h("p",{class:"adm-intro",style:"margin:0",text:"Three switches for the whole site. Hiding keeps every word and button saved, so switching back shows them again. A page or pop-up can also hide its own eyebrows (Pages and content → Pages or Pop-ups), and a section can hide its own subtitle."}),
       fieldsFor(G,[["eyebrowsOff","select","Eyebrows (the small line above titles)",{options:OPT.siteEyebrows,aka:["hide eyebrows","hide subtitles","hide all eyebrows","no eyebrows"],hint:"Hide on the whole site: sections, carousel slides, card labels and the small label in pop-ups."}],
+        ["galleryTitles","select","Titles of photo galleries (e.g. Our work / من أعمالنا)",{options:OPT.galleryTitles,aka:["hide our work","hide من أعمالنا","hide gallery title","no gallery heading"],hint:"Hide the heading of every Photo grid and 3D slider, on pages and in pop-ups. A section can still hide only its own title (Icon, text, logo and button → Hide the title)."}],
         ["modalMore","select","Button at the bottom of pop-ups (e.g. See the service)",{options:OPT.modalMore,aka:["hide pop-up button","hide see the service","hide modal button","pop-up more button"],hint:"Hide on every pop-up, including the automatic service pop-ups."}]])),
     card("Section edges",h("p",{class:"adm-intro",style:"margin:0",text:"The top and bottom edge of every section: straight, or a wave, curve, slant, zigzag, torn paper or CMYK stripe edge. The shape shows where two sections look different (a background colour, a picture or a background effect). Each section can choose its own under More options → Edge shapes."}),
       fieldsFor(T.sections,[["edgeTop","select","Top edge",{options:OPT.edgeShapes,theme:true}],["edgeBottom","select","Bottom edge",{options:OPT.edgeShapes,theme:true}],
@@ -2266,7 +2270,7 @@ IC.blocks='<svg viewBox="0 0 24 24"><path d="M12 3 3 7.5 12 12l9-4.5z"/><path d=
 IC.edit='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 IC.link='<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 IC.check='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>';
-const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, social:false, use:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
+const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, social:false, use:"", mark:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
 const LIB_PAGE=48; // library cards per page
 const NEWCAT={ id:"" }; // category for new uploads, articles and scenes, chosen in the Library
 let libIndex=null;
@@ -2483,6 +2487,8 @@ function panelMedia(body){
   const hiddenT=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:LIB.hidden,onchange:e=>{ LIB.hidden=e.target.checked; drawStrip(); drawKinds(); drawGrid(); }}),"Show hidden");
   const useSel=h("select",{"aria-label":"Used on the site"},...[["","Used or not"],["unused","Not used yet"],["used","Already used"]].map(([v,l])=>h("option",{value:v,text:l,selected:LIB.use===v})));
   useSel.addEventListener("change",()=>{ LIB.use=useSel.value; drawGrid(); });
+  const markSel=h("select",{"aria-label":"For the website mark",title:"Pictures and videos you have marked as approved for the website"},...[["","Marked or not"],["marked","Marked For the website"],["unmarked","Not marked yet"]].map(([v,l])=>h("option",{value:v,text:l,selected:LIB.mark===v})));
+  markSel.addEventListener("change",()=>{ LIB.mark=markSel.value; drawGrid(); });
   const sortSel=h("select",{"aria-label":"Sort by",title:"Sort by"},...SORTS.map(([v,l])=>h("option",{value:v,text:"Sort: "+l,selected:LIB.sort===v})));
   sortSel.addEventListener("change",()=>{ LIB.sort=sortSel.value; drawGrid(); });
   const dupBtn=h("button",{type:"button",class:"chip",title:"Pictures and videos with exactly the same file size, the same file name or the same link"});
@@ -2496,7 +2502,7 @@ function panelMedia(body){
     sizeBtn.disabled=false; sizeBtn.textContent="Read missing sizes"; const got=todo.filter(m=>m.bytes).length; touch(); drawGrid(); toast(got===todo.length?"Read "+got+" sizes.":"Read "+got+" of "+todo.length+" sizes. Some linked sites don't say."); });
   const nSocial=countSocial(D,D.media);
   const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and carousels made in Social. They're kept out of this view and the pickers so they don't end up on the site by mistake. Opening the social media category shows them too, and Social → Saved always lists them."},h("input",{type:"checkbox",checked:LIB.social,onchange:e=>{ LIB.social=e.target.checked; drawKinds(); drawGrid(); }}),"Show social files ("+nSocial+")"):null;
-  const filters=h("div",{class:"lib-filters"},h("span",{class:"cat-slot"}),useSel,sortSel,search,hiddenT,socialT);
+  const filters=h("div",{class:"lib-filters"},h("span",{class:"cat-slot"}),useSel,markSel,sortSel,search,hiddenT,socialT);
   const tools=h("div",{class:"lib-filters lib-tools"},selBtn,dupBtn,sizeBtn);
   /* Category strip: tap to show one category; drop pictures on it to move them there */
   const strip=h("div",{class:"cat-strip",role:"group","aria-label":"Categories. Drop pictures here to move them"});
@@ -2535,7 +2541,7 @@ function panelMedia(body){
       categoryEditor(()=>{ drawStrip(); drawFilters(); drawGrid(); drawDetail(); },{only:"other"}));
     c.classList.add("fold","cat-ed-card"); catEd.append(c); }; // opened on purpose, so never folded
   let usage=mediaUsage(D), dupes=new Map();
-  const shownList=()=>{ let list=libFilter(D.media,{cat:LIB.cat,q:LIB.q,hidden:LIB.hidden,social:LIB.social}).filter(m=>inTypeGroup(m,LIB.kind)).filter(m=>!LIB.use||(LIB.use==="used")===usage.has(m.id));
+  const shownList=()=>{ let list=libFilter(D.media,{cat:LIB.cat,q:LIB.q,hidden:LIB.hidden,social:LIB.social}).filter(m=>inTypeGroup(m,LIB.kind)).filter(m=>!LIB.use||(LIB.use==="used")===usage.has(m.id)).filter(m=>markFilter(m,LIB.mark));
     if (LIB.dupes) list=list.filter(m=>dupes.has(m.id));
     return sortMedia(list,LIB.sort,{index:libIndex,dupes,catLabel:c=>categoryLabel(D,c)}); };
   const drawBulk=()=>{ bulk.textContent=""; bulk.hidden=!LIB.selecting; if (!LIB.selecting) return;
@@ -2548,6 +2554,7 @@ function panelMedia(body){
       n?(()=>{ const ls=allLabels(D.media), s=h("select",{"aria-label":"Label the selected items"},h("option",{value:"",text:"Label…"}),...ls.map(l=>h("option",{value:l.label,text:l.label})),h("option",{value:"\u0000new",text:"＋ New label…"}));
         const apply=(on)=>{ let w=s.value; if (!w){ toast("Pick a label first."); s.focus(); return; } if (w==="\u0000new"){ w=(prompt("New label (e.g. Hero, Team, Office)")||"").trim(); if (!w) return; } const k=labelMany(D.media,ids,w,on); touch(); drawGrid(); toast((on?"Labelled ":"Label removed from ")+k+(k===1?" item":" items")+" · "+w); };
         return h("span",{class:"bulk-move"},s,h("button",{class:"btn sm primary",type:"button",text:"Add label",onclick:()=>apply(true)}),h("button",{class:"btn sm",type:"button",text:"Remove",onclick:()=>apply(false)})); })():null,
+      n?h("span",{class:"bulk-move"},h("button",{class:"btn sm primary",type:"button",text:"For the website",title:"Marks the ticked pictures and videos as approved for the website",onclick:()=>{ const k=markMany(D.media,ids,true); touch(); drawGrid(); toast(k?"Marked "+k+(k===1?" item":" items")+" For the website.":"Already marked."); }}),h("button",{class:"btn sm",type:"button",text:"Remove mark",onclick:()=>{ const k=markMany(D.media,ids,false); touch(); drawGrid(); toast(k?"Mark removed from "+k+(k===1?" item":" items")+".":"None were marked."); }})):null,
       n&&ids.some(id=>canWatermark(D.media.find(x=>x.id===id)))?h("button",{class:"btn sm",type:"button",text:"Add the logo",title:"Makes a copy of each ticked picture with this site's logo on it (settings: open one picture → Add the logo). The originals stay as they are.",onclick:async e=>{ e.currentTarget.disabled=true; await watermarkMany(ids,{onDone:()=>{ LIB.sel.clear(); drawGrid(); }}); }}):null,
       n?h("button",{class:"btn sm",type:"button",text:"Hide",title:"Hidden items stay where they're used but leave the pickers",onclick:()=>{ ids.forEach(id=>{ const m=D.media.find(x=>x.id===id); if (m) m.hidden=true; }); touch(); LIB.sel.clear(); drawGrid(); toast("Hidden. Tick Show hidden to see them again."); }}):null,
       n?h("button",{class:"btn sm danger",type:"button",text:"Delete",onclick:e=>deleteItems(e.currentTarget,ids)}):null,
@@ -2562,7 +2569,7 @@ function panelMedia(body){
     countEl.textContent=list.length+" of "+D.media.length+" items · "+free+" pictures not used on the site yet";
     if (!list.length) grid.append(h("p",{class:"adm-intro",text:LIB.dupes?"No duplicates found here.":"Nothing matches. Add files on GitHub (below), or change the filters."}));
     /* Pages of 48: a new filter starts at page 1; picking an item keeps its page */
-    const sig=[LIB.cat,LIB.kind,LIB.q,LIB.hidden,LIB.social,LIB.use,LIB.sort,LIB.dupes].join("|"); if (sig!==LIB.sig){ LIB.sig=sig; LIB.page=0; }
+    const sig=[LIB.cat,LIB.kind,LIB.q,LIB.hidden,LIB.social,LIB.use,LIB.mark,LIB.sort,LIB.dupes].join("|"); if (sig!==LIB.sig){ LIB.sig=sig; LIB.page=0; }
     const I=pageInfo(list.length,LIB_PAGE,LIB.page); LIB.page=I.page; libPager.textContent="";
     const lp=pager({total:list.length,size:LIB_PAGE,page:LIB.page,all:LIB.all,noun:"items",onPage:n=>{ LIB.page=n; drawGrid(); countEl.scrollIntoView({behavior:"smooth",block:"start"}); },onAll:v=>{ LIB.all=v; drawGrid(); }});
     if (lp){ libPager.append(lp); countEl.append(" · page "+(I.page+1)+" of "+I.pages); }
@@ -2570,7 +2577,7 @@ function panelMedia(body){
       const c=h("button",{class:"lib-card"+(on?" on":"")+(m.hidden?" is-hidden":"")+(dg?" is-dupe":""),type:"button",draggable:"true","aria-pressed":LIB.selecting?String(on):null,onclick:()=>{
           if (LIB.selecting){ if (LIB.sel.has(m.id)) LIB.sel.delete(m.id); else LIB.sel.add(m.id); drawGrid(); return; }
           Admin.sel.media=m.id; drawGrid(); drawDetail(); det.scrollIntoView({behavior:"smooth",block:"nearest"}); }},
-        h("div",{class:"thumb"},isDoc(m)?docThumb(m):mediaThumb(m.id),isDoc(m)?null:overlayEl(D,m.id),kindBadge(m),LIB.selecting?h("i",{class:"lib-tick"+(on?" on":""),"aria-hidden":"true"}):null,dg?h("em",{class:"dupe-tag",title:"Possible duplicate: "+dg.reason+" as "+(dg.ids.length-1)+" other"+(dg.ids.length>2?"s":""),text:"Twin ×"+dg.ids.length}):null),
+        h("div",{class:"thumb"},isDoc(m)?docThumb(m):mediaThumb(m.id),isDoc(m)?null:overlayEl(D,m.id),kindBadge(m),isMarked(m)?h("em",{class:"web-tag",title:"Marked For the website",text:"✓ Site"}):null,LIB.selecting?h("i",{class:"lib-tick"+(on?" on":""),"aria-hidden":"true"}):null,dg?h("em",{class:"dupe-tag",title:"Possible duplicate: "+dg.reason+" as "+(dg.ids.length-1)+" other"+(dg.ids.length>2?"s":""),text:"Twin ×"+dg.ids.length}):null),
         h("div",{class:"meta"},h("span",{text:plain(m.label)}),h("small",{text:[{scene:"Scene",image:"Image",video:"Video",audio:"Music",article:"Article",pdf:"PDF"+(m.pages?" · "+m.pages+(m.pages===1?" page":" pages"):"")}[m.kind]||m.kind,categoryLabel(D,m.category)||"No category",m.path?"GitHub":m.embed?(m.embed.provider==="youtube"?"YouTube":"Vimeo"):m.ext?"Link":m.url?"Supabase":"",b?fmtBytes(b):""].filter(Boolean).join(" · ")+(libMissing(m)?" · file missing":"")+(m.kind==="article"?"":usage.has(m.id)?" · used"+(usage.get(m.id).length>1?" ×"+usage.get(m.id).length:""):" · not used yet")})));
       c.addEventListener("dragstart",e=>{ const ids=LIB.selecting&&LIB.sel.has(m.id)?[...LIB.sel]:[m.id]; e.dataTransfer.setData("application/x-dorma-media",JSON.stringify(ids)); e.dataTransfer.effectAllowed="move"; strip.classList.add("dragging"); });
       c.addEventListener("dragend",()=>strip.classList.remove("dragging"));
@@ -2632,7 +2639,7 @@ function panelMedia(body){
   }
   const drawDetail=()=>{ det.textContent=""; const m=D.media.find(x=>x.id===Admin.sel.media); if (!m) return;
     const pv=h("div",{class:"ph",style:"aspect-ratio:16/9;max-width:560px"}); const redraw=()=>{ pv.textContent=""; const n=m.kind==="audio"&&mediaUrl(m)?h("div",{class:"lib-audio"},docThumb(m),h("audio",{controls:true,preload:"none",src:mediaUrl(m)})):isDoc(m)?docThumb(m):mediaNode(D,m.id,{w:960,hh:540}); if (n) pv.append(n); const ov=isDoc(m)?null:overlayEl(D,m.id); if (ov) pv.append(ov); if (!isDoc(m)) paintLook(pv,photoLookFor(D,null,m.id),{mid:m.id,cfg:D}); };
-    const common=[["label","text",m.kind==="article"?"Title":"Name"],["category","category","Category (required)",{required:true}],["tags","strings","Labels (one per line): Auto pictures can use only the ones you label"]];
+    const common=[["label","text",m.kind==="article"?"Title":"Name"],["category","category","Category (required)",{required:true}],["forSite","toggle","For the website (approved to appear on the site)"],["tags","strings","Labels (one per line): Auto pictures can use only the ones you label"]];
     let schema=common;
     if (m.kind==="scene") schema=common.concat([["scene","select","Scene",{options:OPT.scenes}],["fx","range","Focus left–right",{min:0,max:1,step:.01}],["fy","range","Focus top–bottom",{min:0,max:1,step:.01}],["zoom","range","Crop zoom",{min:1,max:3,step:.05}],["animate","toggle","Plays as a video (slow motion loop)"]]);
     else if (m.kind==="pdf") schema=common.concat([["pages","number","Pages (read from the file; correct it if it's wrong)",{optional:true}],["cover","media","Cover picture (optional: shown on its tile in proposals instead of the PDF icon)",{wide:true,allowNone:true}]]);

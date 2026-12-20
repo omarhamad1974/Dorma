@@ -42,7 +42,7 @@ import { sectionFx } from './fx';
 import { imageFx, sectionMotion, modalIn, modalOut } from './motionfx';
 import { applyPhotoLooks, lookForSlide } from './photolooksite'; // photo looks: blend, glows, frosted frame, black and white, duotone, cut-out (photolook.js)
 import { fxPreview } from './fx';
-import { siteEyebrowsHidden, modalMoreHidden } from './eyebrows';
+import { siteEyebrowsHidden, modalMoreHidden, withoutGalleryTitle } from './eyebrows';
 import { cardDescHidden, hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor, itemTextVars, iconSpec, iconHolder } from './extras';
 import { itemImage, itemTextLook } from './itemlook';
 import { decoForScale } from './typescale';
@@ -257,6 +257,7 @@ function buildSection(cfg,sec,page){
   const rhythmBase=sec; sec=rhythmSec(page,sec); // Pages → a page → Page rhythm (Editorial: heading column on alternating sides)
   if (sec.mediaHidden) sec={...sec,media:""}; // Pages → section → image → Hide on the site
   sec=hideButtons(sec,SECTION_TYPES); // Icon, text, logo and button → Hide the buttons (section, each card or item, each slide): the words stay saved
+  sec=withoutGalleryTitle(cfg,sec); // Design → Spacing and layout → "Titles of photo galleries"
   sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)||siteEyebrowsHidden(cfg),cardDesc:cardDescHidden(cfg,sec,page)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
   let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
   if (el) try { decorateSection(cfg,sec,el,page); } catch(e){ console.error("section extras",sec.type,e); }

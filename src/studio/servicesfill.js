@@ -11,6 +11,7 @@
    counting everything under it) and opens, by sec.linkTo: "page" its page (c.page), else an automatic pop-up of its
    pictures; "popup" always the pop-up; "none" nothing. Automatic pop-ups are added to the copy as "_svc-<id>".
    Runs on a copy in site.js renderSite (before applySmart, so the pop-up galleries fill too, and before applyServicesOff). Pure; tests/servicesfill.test.ts. */
+import { preferMarked } from './webmark';
 import { childCategories, topCategories, catFamily, catDepth, shownCategories, isServiceCat } from './libcats';
 import { bannerBlank } from './banner';
 import { pickLine } from './sentencebank';
@@ -26,7 +27,7 @@ export const OPENS = [['here', 'On the same page, below the cards'], ['popup', '
 /** Pictures of a category (and everything under it), newest first, for "Opens right here". */
 export function picsOf(cfg, c, n = 6) {
   const fam = catFamily(cfg, c.id);
-  return (cfg.media || []).filter((m) => m && !m.hidden && m.kind === 'image' && fam.has(m.category))
+  return preferMarked(cfg, (cfg.media || []).filter((m) => m && !m.hidden && m.kind === 'image' && fam.has(m.category)))
     .sort((a, b) => String(b.added || '').localeCompare(String(a.added || ''))).slice(0, n).map((m) => m.id);
 }
 const isService = (cfg, c) => { let r = c, n = 0; const m = new Map((cfg.categories || []).map((x) => [x && x.id, x])); while (r && r.parent && m.get(r.parent) && n++ < 4) r = m.get(r.parent); return !!(r && r.kind === 'service'); };
@@ -36,7 +37,7 @@ export function coverOf(cfg, c) {
   if (!c) return '';
   if (c.cover && (cfg.media || []).some((m) => m && m.id === c.cover)) return c.cover;
   const fam = catFamily(cfg, c.id);
-  const pics = (cfg.media || []).filter((m) => m && !m.hidden && m.kind === 'image' && fam.has(m.category));
+  const pics = preferMarked(cfg, (cfg.media || []).filter((m) => m && !m.hidden && m.kind === 'image' && fam.has(m.category))).slice();
   pics.sort((a, b) => String(b.added || '').localeCompare(String(a.added || '')));
   return pics.length ? pics[0].id : '';
 }
@@ -56,11 +57,24 @@ const hasKids = (cfg, c) => (cfg.categories || []).some((x) => x && x.parent ===
 export const LEVELS = [['', 'All levels'], ['1', 'One level (the next one only)'], ['2', 'Two levels'], ['3', 'Three levels']];
 export const levelsOf = (sec) => ([1, 2, 3].includes(+((sec && sec.levels) || 0)) ? +sec.levels : 0);
 
+/** How one service opens. Order: a section set to "Ignore each service's choice" uses its own setting; else the page's or pop-up's
+ *  "Services here open" (force: "page" or "popup"); else the service's own choice (c.opens); else the section's "Each service opens".
+ *  Only sections that open a page or a pop-up are affected: "Right here" and "Nothing" stay as the section says. */
+export const SERVICE_OPENS = [['', 'As the section says'], ['page', 'Its page'], ['popup', 'A pop-up first (with a button to its page)']];
+export const PAGE_OPENS = [['', 'Each service decides (or its section)'], ['page', 'Their pages directly'], ['popup', 'A pop-up first, with a button to the page']];
+const isMode = (v) => v === 'page' || v === 'popup';
+export function opensFor(sectionLinkTo, c, sec, force) {
+  if (!(sectionLinkTo === 'page' || sectionLinkTo === 'popup')) return sectionLinkTo;
+  if (sec && sec.ownChoice === 'ignore') return sectionLinkTo;
+  if (isMode(force)) return force;
+  return c && isMode(c.opens) ? c.opens : sectionLinkTo;
+}
+
 /** The category a tree section starts from: its own, else its page's or pop-up's. */
 const startOf = (sec, ownerCat) => (typeof sec.category === 'string' && sec.category) || ownerCat || '';
 
 /** The groups a tree section shows, plus the categories that need an automatic pop-up. */
-export function treeGroups(cfg, sec, ownerCat = '') {
+export function treeGroups(cfg, sec, ownerCat = '', force = '') {
   const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
   const off = new Set(); (cfg.categories || []).forEach((c) => { if (c && c.off) catFamily(cfg, c.id).forEach((x) => off.add(x)); });
   const kids = (id) => childCategories(cfg, id).filter((c) => !off.has(c.id));
@@ -75,7 +89,7 @@ export function treeGroups(cfg, sec, ownerCat = '') {
   const action = (c) => {
     if (linkTo === 'none') return { type: 'none', target: '' };
     if (linkTo === 'here') return { type: 'here', target: c.id };
-    return deep(c, linkTo);
+    return deep(c, opensFor(linkTo, c, sec, force));
   };
   const L = levelsOf(sec);
   const here = linkTo === 'here', nPics = Math.max(0, Math.min(12, Number(sec.herePics) || 6));
@@ -147,14 +161,15 @@ const flowFor = (cfg, id, label, action) => ({ id, name: 'Service button', auto:
   anim: { ...((cfg.motion && cfg.motion.flow) || {}) }, custom: { anim: false, colors: false }, colors: {},
   items: [{ id: id + '-b', kind: 'button', label, icon: '', svg: '', showIndex: false, detail: '', action, anim: null }] });
 /** A tree carousel's slides (one per service: its cover, group, name, short line, a button to it) and the flows and pop-ups they need. */
-export function treeSlides(cfg, sec, ownerCat = '') {
-  const linkTo = sec.linkTo === 'here' ? 'popup' : LINK_TO.some((x) => x[0] === sec.linkTo) ? sec.linkTo : 'page'; // a carousel has nothing "below the cards": its own pop-up
+export function treeSlides(cfg, sec, ownerCat = '', force = '') {
+  const sectionLink = sec.linkTo === 'here' ? 'popup' : LINK_TO.some((x) => x[0] === sec.linkTo) ? sec.linkTo : 'page'; // a carousel has nothing "below the cards": its own pop-up
   const label = isObj(sec.linkLabel) && (sec.linkLabel.en || sec.linkLabel.ar) ? sec.linkLabel : typeof sec.linkLabel === 'string' && sec.linkLabel ? sec.linkLabel : T2('See the service', 'عرض الخدمة');
   const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
   const popups = new Set(), flows = [];
   const lineFrom = ['bank', 'short', 'none'].includes(sec.lineFrom) ? sec.lineFrom : 'bank';
   const slides = treeServices(cfg, startOf(sec, ownerCat), levelsOf(sec)).map((c, k) => {
     let action = null;
+    const linkTo = opensFor(sectionLink, c, sec, force);
     if (linkTo === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) action = { type: 'page', target: c.page };
     else if (linkTo !== 'none' && (hasPictures(cfg, c) || hasKids(cfg, c))) { popups.add(c.id); action = { type: 'modal', target: popupId(c) }; }
     else if (linkTo !== 'none' && c.page) action = { type: 'page', target: c.page };
@@ -173,18 +188,18 @@ export function applyServicesTree(cfg) {
   if (!isObj(cfg)) return cfg;
   const need = new Set(), flows = []; let any = false;
   const pageCat = (p) => (p && p.category) || ((cfg.categories || []).find((c) => c && c.page && p && c.page === p.id) || {}).id || '';
-  const fill = (list, ownerCat) => {
+  const fill = (list, ownerCat, force = '') => {
     if (!Array.isArray(list)) return list;
     let changed = false;
     const out = list.map((s) => { if (!isObj(s) || s.source !== 'tree' || (s.type !== 'services' && s.type !== 'heroCarousel')) return s;
       changed = true; any = true;
-      if (s.type === 'heroCarousel') { const r = treeSlides(cfg, s, ownerCat); r.popups.forEach((id) => need.add(id)); flows.push(...r.flows);
+      if (s.type === 'heroCarousel') { const r = treeSlides(cfg, s, ownerCat, force); r.popups.forEach((id) => need.add(id)); flows.push(...r.flows);
         return r.slides.length ? { ...s, slides: r.slides } : { ...s, hidden: true }; }
-      const r = treeGroups(cfg, s, ownerCat); r.popups.forEach((id) => need.add(id)); return { ...s, groups: r.groups }; });
+      const r = treeGroups(cfg, s, ownerCat, force); r.popups.forEach((id) => need.add(id)); return { ...s, groups: r.groups }; });
     return changed ? out : list;
   };
-  const pages = (cfg.pages || []).map((p) => { if (!isObj(p)) return p; const s = fill(p.sections, pageCat(p)); return s === p.sections ? p : { ...p, sections: s }; });
-  const modals = (cfg.modals || []).map((m) => { if (!isObj(m)) return m; const s = fill(m.sections, m.category || ''); return s === m.sections ? m : { ...m, sections: s }; });
+  const pages = (cfg.pages || []).map((p) => { if (!isObj(p)) return p; const s = fill(p.sections, pageCat(p), p.svcOpens); return s === p.sections ? p : { ...p, sections: s }; });
+  const modals = (cfg.modals || []).map((m) => { if (!isObj(m)) return m; const s = fill(m.sections, m.category || '', m.svcOpens); return s === m.sections ? m : { ...m, sections: s }; });
   if (!any) return cfg;
   const have = new Set(modals.map((m) => m && m.id));
   /* automatic pop-ups list the services under them, which can need pop-ups of their own (at most four rounds: the tree's depth) */

@@ -13,6 +13,7 @@ import { Store, callFunction, saveSnapshot } from './store';
 import { askAi, isFatal, isStopped, pause, stopper } from "./aicall";
 import { card, F, toast, touch } from './admin';
 import { SECTION_TYPES } from './data';
+import { PAGE_OPENS } from './servicesfill';
 import { replaceInPlace } from './history';
 import { checkAi, aiEnabled } from './ai';
 import { STATUS_TEXT } from './aitext';
@@ -33,6 +34,14 @@ function eyebrowCount(what, host){
     (s.slides || []).forEach(sl => { if (sl && has(sl.eyebrow)) n++; });
     (s.items || []).forEach(it => { if (it && has(it.kicker)) n++; }); });
   return n;
+}
+
+/** "Services here open": one choice for every Services section and carousel on this page or pop-up. */
+export function pageOpensCard(what, host){
+  const word = what === "page" ? "page" : "pop-up";
+  return card("Services on this " + word,
+    h("p", { class: "hint", style: "margin:0 0 8px", text: "Choose whether the service cards and carousel slides on this " + word + " open their page directly or a pop-up first. Empty lets each service decide (Services and categories), else the section's own setting. A section can ignore this by ignoring each service's choice." }),
+    F(host, "svcOpens", "select", "Services here open", { options: PAGE_OPENS, aka: ["services open page or popup", "skip pop-up on this page", "open directly on this page"] }, () => { if (!host.svcOpens) delete host.svcOpens; touch(); }));
 }
 
 /** @param {"page"|"modal"} what  @param {any} host  @param {() => void} redraw  redraws the editor after Undo */

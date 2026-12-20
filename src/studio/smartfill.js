@@ -16,6 +16,7 @@
    fixed pictures. Pure: no DOM. */
 import { SECTION_TYPES, mediaUsage } from './data';
 import { catFamily } from './libcats';
+import { preferMarked } from './webmark';
 import { socialCats, isSocialFile, opensSocial } from './socialfiles';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -78,7 +79,7 @@ export function rulePool(cfg, { cats = [], kinds = 'image', order = 'newest', ta
   else if (order === 'az') lib.sort((a, b) => P(a.m.label).localeCompare(P(b.m.label)) || a.i - b.i);
   else if (order === 'shuffle') lib.sort((a, b) => hash(seed + a.m.id) - hash(seed + b.m.id) || a.i - b.i);
   else lib.sort((a, b) => added(b).localeCompare(added(a)) || a.i - b.i);
-  return lib.map((x) => x.m);
+  return preferMarked(cfg, lib.map((x) => x.m));
 }
 /**
  * A picker shared by every rule on the site, so auto slots share the pictures out: pictures not used anywhere

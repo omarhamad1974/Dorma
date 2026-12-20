@@ -145,7 +145,7 @@ const STARTER = {
     sectionFx: { in: "none", out: "none", duration: 1 },
     modalClose: "auto",
     /* Headings, icons and cards on every section (each section can use its own: Pages → section → Icon, text, logo and button). */
-    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardSpacePhone: "", cardDesc: "", eyebrowsOff: "", modalMore: "", btnLook: "", iconAnim: "pop", iconSize: 0.9 }
+    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardSpacePhone: "", cardDesc: "", eyebrowsOff: "", picsMarked: "", galleryTitles: "", modalMore: "", btnLook: "", iconAnim: "pop", iconSize: 0.9 }
   },
   /* Generated placeholder scenes. Replace them with real project photos in the studio (Images). */
   media: [
@@ -329,6 +329,8 @@ const OPT = {
   cardRound: [["","As designed"],["sharp","Square corners"],["soft","Slightly rounded"],["round","Rounded"],["pill","Very round"]],
   cardDesc: [["","Show them"],["hide","Hide them"]],
   siteEyebrows: [["","Show them"],["hide","Hide them on the whole site"]],
+  picsMarked: [["","Any picture in the right category"],["only","Only pictures marked For the website"]],
+  galleryTitles: [["","Show them"],["hide","Hide them on the whole site"]],
   modalMore: [["","Show it"],["hide","Hide it on every pop-up"]],
   cardSpace: [["","As designed"],["compact","Compact padding"],["roomy","Roomy padding"]],
   cardSpacePhone: [["","Same as computers"],["tight","Tight padding"],["compact","Compact padding"],["normal","Normal padding (as designed)"],["roomy","Roomy padding"]],

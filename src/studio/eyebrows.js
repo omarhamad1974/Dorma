@@ -13,4 +13,8 @@ export function hideEyebrows(sec){
    eyebrowsOff "hide" = no eyebrows anywhere; modalMore "hide" = no bottom button in any pop-up. Empty = as designed.
    The saved words and buttons are never changed. Pure: tested in tests/sitehide.test.ts. */
 export const siteEyebrowsHidden = cfg => !!(cfg && cfg.motion && cfg.motion.deco && cfg.motion.deco.eyebrowsOff === "hide");
+/** Site-wide "Titles of photo galleries": hides the heading of Photo grid and 3D slider sections (for example "Our work" / من أعمالنا). */
+export const GALLERY_TITLE_TYPES = ["gallery", "slider3d"];
+export const galleryTitlesHidden = cfg => !!(cfg && cfg.motion && cfg.motion.deco && cfg.motion.deco.galleryTitles === "hide");
+export const withoutGalleryTitle = (cfg, sec) => galleryTitlesHidden(cfg) && sec && GALLERY_TITLE_TYPES.includes(sec.type) && sec.title ? { ...sec, title: "" } : sec;
 export const modalMoreHidden = cfg => !!(cfg && cfg.motion && cfg.motion.deco && cfg.motion.deco.modalMore === "hide");
