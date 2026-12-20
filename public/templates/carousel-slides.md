@@ -32,6 +32,10 @@ What each line means:
 
   Phone image: (optional, same choices as Image) a tall picture shown instead of Image on phones.
 
+  A button can open a service from Services and categories: [UV printing](service:uv-printing), by the service's id or its name
+  (English or Arabic). It opens the service's page or its automatic pop-up, following that service's own choice, and shows that
+  service's icon. Every line under Flow is a button, also one with no link.
+
 Everything above the first --- line is ignored, so you can keep these notes.
 
 ---
