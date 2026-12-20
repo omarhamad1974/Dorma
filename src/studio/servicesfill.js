@@ -118,7 +118,7 @@ export function servicePopup(cfg, c) {
   const parent = (cfg.categories || []).find((x) => x && x.id === c.parent);
   const sub = hasKids(cfg, c) ? [{ id: '_svct-' + c.id, type: 'services', source: 'tree', category: c.id, levels: 1, noHead: true, linkTo: 'page', layout: 'cards', eyebrow: '', title: '', text: '', showText: true, showIcons: true, showPics: true, groups: [] }] : [];
   const pop = { id: popupId(c), name: c.label || c.id, type: 5, kicker: (parent && parent.label) || '', title: c.label || c.id, text: longOf(c), category: c.id, auto: true,
-    more: c.page ? { label: T2('See the service', 'عرض الخدمة'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } },
+    more: c.page && (cfg.pages || []).some((p) => p && p.id === c.page) ? { label: T2('See the service', 'عرض الخدمة'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } },
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
   if (!hasPictures(cfg, c)) pop.sections = [];
   pop.sections.unshift(...sub);

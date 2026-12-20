@@ -6,6 +6,7 @@
    (Hide title / text / small label / buttons), pages and modals nothing opens, and draft posts are left out, and can be
    included with a switch. No DOM and no network, so tests/langcheck.test.ts can check it. */
 import { editSlots } from './pagetools';
+import { siteEyebrowsHidden } from './eyebrows';
 import { SKIP_KEYS, readBox, modalFields } from './translate';
 import { connections } from './connections';
 import { boxRole } from './fillmissing';
@@ -118,19 +119,20 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
     }
   };
 
+  const siteEye = siteEyebrowsHidden(cfg);
   (cfg.pages || []).forEach((p) => {
     if (!p || typeof p !== 'object') return;
     const hidden = !isOpen('page', p.id) || /-previous$/.test(p.id);
     const base = { where: ['Page: ' + (P(p.title) || p.id)], go: { panel: 'pages', sel: p.id }, page: p.id, hidden };
     add({ obj: p, key: 'title', kind: 'text', label: 'Page title', path: ['Page title'] }, base);
-    (p.sections || []).forEach((s) => sectionRows(s, base, !!p.hideEyebrows));
+    (p.sections || []).forEach((s) => sectionRows(s, base, !!p.hideEyebrows || siteEye));
   });
   (cfg.modals || []).forEach((m) => {
     if (!m || typeof m !== 'object') return;
     const hidden = !isOpen('modal', m.id);
     const base = { where: ['Modal: ' + (P(m.name) || P(m.title) || m.id)], go: { panel: 'modals', sel: m.id }, modal: m.id, hidden };
-    editSlots(m, modalFields(m), []).forEach((slot) => add({ ...slot, hidden: slot.hidden || (m.hideEyebrows && slot.key === 'kicker') }, base));
-    (m.sections || []).forEach((s) => sectionRows(s, base, !!m.hideEyebrows));
+    editSlots(m, modalFields(m), []).forEach((slot) => add({ ...slot, hidden: slot.hidden || ((m.hideEyebrows || siteEye) && slot.key === 'kicker') }, base));
+    (m.sections || []).forEach((s) => sectionRows(s, base, !!m.hideEyebrows || siteEye));
   });
   (cfg.flows || []).forEach((f) => {
     if (!f || typeof f !== 'object') return;

@@ -42,6 +42,7 @@ import { sectionFx } from './fx';
 import { imageFx, sectionMotion, modalIn, modalOut } from './motionfx';
 import { applyPhotoLooks, lookForSlide } from './photolooksite'; // photo looks: blend, glows, frosted frame, black and white, duotone, cut-out (photolook.js)
 import { fxPreview } from './fx';
+import { siteEyebrowsHidden, modalMoreHidden } from './eyebrows';
 import { cardDescHidden, hideParts, sectionExtras, photoSection, logoSection, ctaSection, decoFor, itemTextVars, iconSpec, iconHolder } from './extras';
 import { itemImage, itemTextLook } from './itemlook';
 import { decoForScale } from './typescale';
@@ -256,7 +257,7 @@ function buildSection(cfg,sec,page){
   const rhythmBase=sec; sec=rhythmSec(page,sec); // Pages → a page → Page rhythm (Editorial: heading column on alternating sides)
   if (sec.mediaHidden) sec={...sec,media:""}; // Pages → section → image → Hide on the site
   sec=hideButtons(sec,SECTION_TYPES); // Icon, text, logo and button → Hide the buttons (section, each card or item, each slide): the words stay saved
-  sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows),cardDesc:cardDescHidden(cfg,sec,page)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
+  sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)||siteEyebrowsHidden(cfg),cardDesc:cardDescHidden(cfg,sec,page)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
   let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
   if (el) try { decorateSection(cfg,sec,el,page); } catch(e){ console.error("section extras",sec.type,e); }
   if (el&&page){ const rl=rhythmLook(page,rhythmBase); rl.classes.forEach(c=>el.classList.add(c)); Object.entries(rl.vars).forEach(([k,v])=>el.style.setProperty(k,v)); }
@@ -855,7 +856,7 @@ function openModal(cfg,id,ctx={}){
   } else { const panel=$(".panel",root); fillModal(md,panel); if (ctx.section) setTimeout(()=>jumpTo(ctx.section,{root:panel,scroller:panel}),reduce?0:350); }
 }
 function fillModal(md,panel){
-  if (md.hideEyebrows) md={...md,kicker:""}; // Modals → a modal → "Hide all eyebrows in this modal" (the words stay saved)
+  if (md.hideEyebrows||siteEyebrowsHidden(MS.cfg)) md={...md,kicker:""}; // Modals → a modal → "Hide all eyebrows in this modal" (the words stay saved)
   const cfg=MS.cfg; MS.md=md; panel.dataset.modal=md.id; MS.tweens.forEach(t=>t.kill()); MS.tweens=[];
   const LK=modalLook(cfg,md); MS.look=LK;
   panel.className="panel t"+md.type+(LK.corners===false?" no-corners":"")+(LK.scan===false?" no-scan":""); panel.textContent=""; panel.setAttribute("aria-label",(md.kicker?md.kicker+": ":"")+(md.title||""));
@@ -877,7 +878,7 @@ function fillModal(md,panel){
   const body=h("div",{class:"m-body"});
   const head=[md.kicker?h("p",{class:"eyebrow","data-anim":"","data-part":"eyebrow",text:md.kicker}):null,h("h2",{class:"m-title","data-anim":"","data-part":"title",text:md.title||""})];
   const text=md.text?richText("p",{class:"lede","data-anim":"","data-part":"text"},md.text):null;
-  const more=md.more&&md.more.label?h("button",{class:"more","data-anim":"","data-part":"more",type:"button",style:"margin-top:6px",html:esc(md.more.label)+ARROW_SVG,onclick:()=>{ const a=md.more.action; closeModal(); setTimeout(()=>runAction(cfg,a),reduce?0:500); }}):null;
+  const more=md.more&&md.more.label&&!modalMoreHidden(cfg)?h("button",{class:"more","data-anim":"","data-part":"more",type:"button",style:"margin-top:6px",html:esc(md.more.label)+ARROW_SVG,onclick:()=>{ const a=md.more.action; closeModal(); setTimeout(()=>runAction(cfg,a),reduce?0:500); }}):null;
   const media=md.media||[];
   if (md.type===5){
     // Sections: any page sections stacked inside the modal, each with its own label for buttons that travel to it
