@@ -1505,6 +1505,7 @@ html.menu-open{overflow:hidden}
 .lib-bulk select{padding:6px 9px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg,rgba(0,0,0,.25));color:var(--fg);font:inherit;font-size:.82rem}
 .lib-card[draggable=true]{cursor:grab}
 .lib-card.is-dupe{border-color:rgba(237,6,119,.55)}
+.lib-card .web-tag{position:absolute;inset:auto;bottom:6px;left:6px;z-index:2;width:auto;height:auto;padding:2px 7px;border-radius:100px;background:#0a8f5b;color:#fff;font:500 .6rem/1.4 var(--mono,monospace);letter-spacing:.06em;font-style:normal}
 .lib-card .dupe-tag{position:absolute;inset:auto;top:6px;left:6px;z-index:2;width:auto;height:auto;padding:2px 7px;border-radius:100px;background:#ed0677;color:#fff;font:500 .6rem/1.4 var(--mono,monospace);letter-spacing:.06em;font-style:normal}
 .lib-card .lib-tick{position:absolute;top:6px;right:6px;left:auto;bottom:auto;z-index:2;width:20px;height:20px;border-radius:6px;border:2px solid #fff;background:rgba(0,0,0,.35);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .lib-card .lib-tick.on{background:var(--accent);border-color:var(--accent)}
