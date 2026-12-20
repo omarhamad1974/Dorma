@@ -91,3 +91,14 @@ describe('Image: category:…', () => {
     expect(resolveImage(cfg, 'category:uv')).toMatchObject({ id: 'm1' });
   });
 });
+
+describe('Phone image', () => {
+  it('is read from the file and stored on the slide as mobileMedia', () => {
+    const cfg: any = { categories: [], media: [{ id: 'm-tall', kind: 'image', path: 'hero/tall.jpg', label: 'tall' }, { id: 'm-wide', kind: 'image', path: 'hero/wide.jpg', label: 'wide' }], flows: [] };
+    const parsed: any = parseSlidesMd('x\n---\nImage: hero/wide.jpg\nPhone image: hero/tall.jpg\nTitle: A\n');
+    expect(parsed.slides[0].phone).toBe('hero/tall.jpg');
+    const sec: any = { slides: [] };
+    applySlidesImport(cfg, sec, parsed.slides, { mode: 'replace', knownPaths: new Set(['hero/wide.jpg', 'hero/tall.jpg']) });
+    expect(sec.slides[0].media).toBe('m-wide'); expect(sec.slides[0].mobileMedia).toBe('m-tall');
+  });
+});
