@@ -12,6 +12,7 @@
 import { catFamily, childCategories } from './libcats';
 import { pickLine } from './sentencebank';
 import { makePicker } from './smartfill';
+import { markAllows } from './webmark';
 import { socialCats, isSocialFile, opensSocial } from './socialfiles';
 import { SECTION_TYPES } from './data';
 
@@ -96,7 +97,8 @@ export function buildEntries(cfg, catId, n, { seed = '', kinds = 'image' } = {})
   const groupOf = (cid) => { const c = cats.get(cid); const p = c && c.parent ? cats.get(c.parent) : null; return p ? T2(p.label) : EMPTY(); };
   const pageOf = (cid) => { const c = cats.get(cid); return c && c.page && (cfg.pages || []).some((p) => p && p.id === c.page) ? c.page : ''; };
   if (!picks.length) {
-    return kids.slice(0, n).map((k) => ({ media: k.cover || '', cat: k.id, group: T2(root.label), title: T2(k.label), text: words(k.id), page: pageOf(k.id) }));
+    const coverOk = (id) => !!id && markAllows(cfg, byId.get(id));
+    return kids.slice(0, n).map((k) => ({ media: coverOk(k.cover) ? k.cover : '', cat: k.id, group: T2(root.label), title: T2(k.label), text: words(k.id), page: pageOf(k.id) }));
   }
   return picks.map((id) => { const m = byId.get(id) || {}, cid = cats.has(m.category) ? m.category : catId, catLabel = T2((cats.get(cid) || root).label);
     // a picture's own title or caption (written in the Library) names it best; else the name of its category

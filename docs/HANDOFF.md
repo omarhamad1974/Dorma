@@ -23,6 +23,7 @@ served from Supabase with GitHub copies as fallback (PR #163). `public/library/`
 Omar wants to keep for later.
 
 ## Recently done (Dec 2026)
+- **Only "For the website" pictures** (21 Dec, Omar): `motion.deco.picsMarked` gains `strict` ("Only marked, never others": `preferMarked` returns marked ones even when none, `markAllows` skips an unmarked hand-set service cover and Build-from-category cover, `hasPictures` counts marked only). Health check now has one row per unmarked picture/video the site shows (`img:unmarked:<id>`, usage from the rendered site incl. Auto pictures and the services tree), with Fix it + **Mark it For the website** (`x.mark` in `carepanel.js`), and `img:nomarks` when the setting is on but nothing is marked. `tests/webmark.test.ts`.
 - **Real cause of the glued labels** (21 Dec): the link pattern `[Label](target)` rejected spaces in the target, so `[Photography & Videography | …](service:Photography & Videography)` did not match, and the whole line became the button text (stray `[`, `](service:…)`). Patterns in `mdslides.parseFlowLine` and `mdimport.buttonOf` now accept spaces. Tests in `tests/bilabel.test.ts`.
 - **Bilingual label fix** (21 Dec): `splitBilingual` in new `bilabel.js` (bar with or without spaces, full-width bar, Arabic-first swap) used by `mdslides.labelValue` and `mdimport.labelOf`; before, only ` | ` with spaces on both sides split, so `Label|عربي` landed whole in the English field. `tests/bilabel.test.ts`.
 - **Slides import: every Flow line is a button** (`parseFlowLine(line,{plainButton:true})`; the flows import still makes plain lines text) and `service:` buttons carry the service's `c.icon` when it exists in `cfg.icons`.
@@ -114,6 +115,67 @@ Phase 1 (T03, T04) is not asked for yet.
 - **A03 Free layout editor** (stage 1 built as 6a; Tablet/Phone "Lay out the rest for me" = `layOutRest` and circle/ring shapes fix added after; Omar chose to keep the computer layout as the base, not mobile-first; later stages: per-box animation, use inside pop-ups, Save as a block from the editor): a new section type `freeLayout` (`SECTION_TYPES` in data.js, renderer in a `freelayoutsite.js`): boxes (text, picture, button, shape, icon) placed on a CSS grid (12 columns computers, 6 tablets, 4 phones), each box with column/row/span per screen size, snap to the grid, overlap with an order (z). Pure rules in `freelayout.js` (place, move, resize, clamp, fill phone layout from desktop). Studio editor `freelayoutpanel.js`: drag/resize on a grid with snap (use `dragarm.js` on touch), screen size switch, "Save as a block". Bilingual text, RTL mirrors columns. Later stages: per-box animation, use inside pop-ups.
 
 **Upload hazard (happened 17 Dec):** Omar uploads files from zips by hand. A zip built from an old copy of `admin.js`, `site.js` or `docs/admin-manual.md` overwrites newer work (it reverted about 1,000 lines and many features once). Always build from a fresh clone of `main` just before making the zip, send only the files you changed, and re-check `main` after Omar uploads.
+
+## ChatGPT brief (17 Dec): Omar's do / don't do
+
+ChatGPT's review of Dorma (A01–A06, V01–V06, S01–S03, C01–C09, D01–D05, T01–T10 + live-site problems) was checked
+against the code and sorted easy / medium / hard in [`chatgpt-brief-review.md`](chatgpt-brief-review.md).
+Omar decides item by item; build nothing until the item says **Do**.
+
+| Item | Decision | Note |
+| --- | --- | --- |
+| Live-site fixes ("New page" in menu, "Sings" typo, دورما in English text, empty header quote label) | **Omar fixes himself** | Data only; no code needed |
+| A06 Launch checklist in Health check (easy) | Skipped (undecided) | |
+| C05 Saved picture sets in the Library (easy) | **Don't do** | |
+| C06 Picture source and licence notes (easy) | **Don't do** | |
+| C08 Old content reminder (easy) | **Don't do** | |
+| D01 EN + AR font pairings (easy; was design idea 2) | **Don't do** | |
+| T02 Page speed reports (easy) | **Don't do** | |
+| T07 Financial proposal PDFs to a private bucket (medium) | Later | Today they sit in the public `media` bucket |
+| T03 Keep the last good static pages when pre-render fails (medium) | **Do** | Build after the list is done |
+| T04 Clear Publish steps (saved → published → building → live) (medium) | **Do** | Build after the list is done |
+| T01 Automatic browser tests (medium) | Later | |
+| T05 Backups that include pictures and videos (ZIP download) (medium) | Later | |
+| T06 Phone/tablet picture sizes made on upload (medium) | Later | Supabase image resizing is paid; do it on upload |
+| T10 Recover interrupted work (medium) | Later | |
+| A01 Workspaces in Quick mode (Design, Content, Creative, Marketing, Sales, Site) (medium) | **Do** | Build after the list is done |
+| A02 Where each setting comes from + Reset to inherited, in Edit on page (medium) | **Do** | Build after the list is done |
+| A05 Draft vs live side by side + restore one section (medium) | Later | |
+| V01 "What are you planning?" needs → services, from the services tree (medium) | **Do** | Build after the list is done |
+| V02 Guided project brief form, EN/AR, per-service questions, to Inbox (medium) | **Do, no file uploads** | Build after the list is done |
+| V03 Public site search box (medium) | Later | |
+| V04 Materials and finishes explorer section (medium) | **Do** | Content (photos, texts) from Omar; never invent claims |
+| V06 Visitors save services/ideas and send as one enquiry (medium) | Later | |
+| C02/D04 Design suggestions that fit the content (medium) | Skipped (undecided) | |
+| C03 Separate phone and desktop crop per picture (medium) | Skipped (undecided) | |
+| C04 Related items across services, news, products (suggested from categories + by hand) (medium) | **Do** | Build after the list is done |
+| C07 Video maker queue/progress/less memory on phones (medium) | Later | |
+| C09 Campaign results: tagged links, visits and enquiries per tag, own free counter (medium) | **Do** | Real numbers only; needs a migration |
+| D02 Section backgrounds library: textures, patterns, gradients, halftone (medium; design idea 4) | **Do** | Build after the list is done |
+| D03 Page themes, one page only, Undo + Back to site style (medium; design idea 7) | **Do** | Build on Page rhythm and Moods, don't duplicate |
+| D05 Motion levels (Static/Subtle/Standard/Cinematic) + reduced motion, content never waits for animation (medium) | **Do** | Build after the list is done |
+| A03 Free layout editor per screen size, CSS grid, snap, save as block (hard; design idea 8) | **Do** | Big: build in stages |
+| A04 Selective publishing (hard) | Later | |
+| V05 Portfolio projects as one record (hard) | Later | |
+| S01 One sales pipeline (Inbox, leads, wish lists, price requests, quotes) (hard) | **Do** | After V02; new table + migration |
+| S02 Client approvals of quotes and artwork (hard) | Later | Needs S01 and T07 first |
+| S03 Production tracking (hard) | Later | After S01 |
+| C01 Campaign builder: one brief → page, article, captions, carousel, video, review before keeping (hard) | **Do** | Reuse existing tools; pairs with C09 tags |
+| T08 Each client on their own Supabase (Final build) (hard) | Later | Free plan = 2 projects per account |
+| T09 Versioned site kits (hard) | Later | |
+
+### Build plan for the "Do" items (Omar asked for phases, 17 Dec)
+
+Start each phase only after Omar says go. Phases 2–6 merged 17 Dec (#170–#176, see the table above); phase 1 not started. Each phase = one or two small PRs.
+
+| Phase | Items | Why this order |
+| --- | --- | --- |
+| **1 · Publishing you can trust** | T03 keep last good static pages · T04 clear Publish steps | Small, protect everything that follows |
+| **2 · More and better enquiries** | V02 guided brief form (no uploads) · V01 "What are you planning?" · C04 related items · V04 materials explorer | Visitor side first; V02 feeds the pipeline in phase 3. V04 needs Omar's photos and texts |
+| **3 · Sales** | S01 one sales pipeline · C09 campaign results | S01 needs V02; C09's link tags show where each deal came from |
+| **4 · Easier studio** | A01 workspaces · A02 where each setting comes from | A01's Sales workspace can include the phase 3 pipeline |
+| **5 · Design** | D05 motion levels · D02 section backgrounds · D03 page themes | D03 combines D02 backgrounds and D05 motion into page looks |
+| **6 · Big builds** | C01 campaign builder · A03 free layout editor | C01 uses C09 tags and V01/C04; A03 is the largest and riskiest, done in stages |
 
 ## Standing rules from Omar
 

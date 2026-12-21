@@ -11,7 +11,7 @@
    counting everything under it) and opens, by sec.linkTo: "page" its page (c.page), else an automatic pop-up of its
    pictures; "popup" always the pop-up; "none" nothing. Automatic pop-ups are added to the copy as "_svc-<id>".
    Runs on a copy in site.js renderSite (before applySmart, so the pop-up galleries fill too, and before applyServicesOff). Pure; tests/servicesfill.test.ts. */
-import { preferMarked } from './webmark';
+import { preferMarked, markAllows } from './webmark';
 import { childCategories, topCategories, catFamily, catDepth, shownCategories, isServiceCat } from './libcats';
 import { bannerBlank } from './banner';
 import { pickLine } from './sentencebank';
@@ -36,13 +36,13 @@ const isService = (cfg, c) => { let r = c, n = 0; const m = new Map((cfg.categor
 /** The newest picture filed under a category (or anything under it), or "". */
 export function coverOf(cfg, c) {
   if (!c) return '';
-  if (c.cover && (cfg.media || []).some((m) => m && m.id === c.cover)) return c.cover;
+  if (c.cover && (cfg.media || []).some((m) => m && m.id === c.cover && markAllows(cfg, m))) return c.cover;
   const fam = catFamily(cfg, c.id);
   const pics = preferMarked(cfg, (cfg.media || []).filter((m) => m && !m.hidden && m.kind === 'image' && fam.has(m.category))).slice();
   pics.sort((a, b) => String(b.added || '').localeCompare(String(a.added || '')));
   return pics.length ? pics[0].id : '';
 }
-const hasPictures = (cfg, c) => { const fam = catFamily(cfg, c.id); return (cfg.media || []).some((m) => m && !m.hidden && (m.kind === 'image' || m.kind === 'video') && fam.has(m.category)); };
+const hasPictures = (cfg, c) => { const fam = catFamily(cfg, c.id); return preferMarked(cfg, (cfg.media || []).filter((m) => m && !m.hidden && (m.kind === 'image' || m.kind === 'video') && fam.has(m.category))).length > 0; };
 const popupId = (c) => '_svc-' + c.id;
 /** Where a service's picture goes on its card inside its parent (c.cardPic): behind it, before it, after it, or none. */
 export const CARD_PICS = [['', 'As the section shows it'], ['bg', 'Behind it (background picture)'], ['before', 'Before it'], ['after', 'After it'], ['none', 'No picture']];

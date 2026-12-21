@@ -8,6 +8,7 @@ import './care.css';
 import { h, clone } from './core';
 import { Store, Social, Proposals, listVersions, versionConfig, restoreVersion, siteOtherCopy, swapSiteOtherCopy, saveSnapshot, updateVersion, deleteVersion, replaceDraft, databaseSize, keepAliveLog, pingNow, backupExtras, loadProposals, saveProposal, scheduleSocialSave } from './store';
 import { normalizeSocial } from './social';
+import { markMany } from './webmark';
 import { IC, card, toast, touch, openPanel, F, confirmInline, goToSlot, updateTop, nameLabelsCard } from './admin';
 import { CHECKS, LEVELS, runHealth, webLinks } from './health';
 import { buildBackup, backupFileName, readBackup, summaryText, missingProposals, KIND_NAME, fmtSize, clampKeep, compareConfigs } from './backup';
@@ -72,6 +73,7 @@ function issueRow(x, redraw) {
     h("div", { class: "hc-text" }, h("b", { text: x.title }), h("span", { class: "hc-where", text: x.where }), x.detail ? h("span", { class: "hint", text: x.detail }) : null),
     h("div", { class: "hc-acts" },
       x.go ? h("button", { class: "btn sm primary", type: "button", text: "Fix it", onclick: () => goToSlot(x.go) }) : null,
+      x.mark ? h("button", { class: "btn sm", type: "button", text: "Mark it For the website", title: "Marks this picture or video as approved for the website", onclick: () => { if (markMany(D.media, [x.mark], true)) { touch(); toast("Marked For the website."); } redraw(); } }) : null,
       h("button", { class: "btn sm", type: "button", text: ignored ? "Stop ignoring" : "Ignore", title: ignored ? "Show it in the list again" : "Hide this row from the list (saved with the site settings)", onclick: ignore })));
 }
 

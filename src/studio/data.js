@@ -329,7 +329,7 @@ const OPT = {
   cardRound: [["","As designed"],["sharp","Square corners"],["soft","Slightly rounded"],["round","Rounded"],["pill","Very round"]],
   cardDesc: [["","Show them"],["hide","Hide them"]],
   siteEyebrows: [["","Show them"],["hide","Hide them on the whole site"]],
-  picsMarked: [["","Any picture in the right category"],["only","Only pictures marked For the website"]],
+  picsMarked: [["","Any picture in the right category"],["only","Marked For the website first (all of a group when none are marked)"],["strict","Only marked For the website, never others (a place with none stays empty)"]],
   galleryTitles: [["","Show them"],["hide","Hide them on the whole site"]],
   modalMore: [["","Show it"],["hide","Hide it on every pop-up"]],
   popCta: [["","Off"],["on","Show on every service pop-up"]],
