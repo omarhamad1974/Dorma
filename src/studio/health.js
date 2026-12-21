@@ -7,10 +7,13 @@
    Every issue has a stable id, so the editor can ignore it (cfg.health.ignore) and it stays ignored. */
 import { buttonHiddenAt } from './hidebuttons';
 import { postLive } from './schedule';
-import { unmarkedInUse } from './webmark';
+import { unmarkedInUse, onlyMarkedOn, strictMarked, isMarked } from './webmark';
+import { applySmart } from './smartfill';
+import { applyServicesTree } from './servicesfill';
+import { applyServicesOff } from './serviceoff';
 import { CONTACT_TYPES, contactStatus } from './contact';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
-import { resolvePlacement, brokenPlacements } from './blocks';
+import { resolvePlacement, brokenPlacements, expandBlocks } from './blocks';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const blank = x => x == null || (typeof x === "string" && !x.trim()) || (Array.isArray(x) && !x.filter(s => typeof s === "string" ? s.trim() : s).length);
@@ -153,10 +156,24 @@ function checkImages(cfg, add) {
   if (ph.length) add({ id: "img:placeholder", check: "images", level: "info", title: ph.length + (ph.length === 1 ? " place still shows" : " places still show") + " a placeholder scene", detail: "Generated scenes are fine as backgrounds; swap them for real work where it matters.", where: "Library › Missing pictures", go: { panel: "missing" }, count: ph.length });
 }
 
-/** Once some pictures are marked "For the website", the ones the site uses that are not marked are listed as one line. */
+/** Where each picture and video shows on the site as visitors see it: hand-picked ones plus the ones Auto pictures,
+    the services tree and saved blocks put in (the same steps the site runs), minus services that are Hidden for now. */
+function shownUsage(cfg) {
+  try { return mediaUsage(applyServicesOff(applySmart(applyServicesTree(expandBlocks(cfg))))); } catch { return mediaUsage(cfg); }
+}
+/** Once some pictures are marked "For the website" (or automatic pictures are set to use marked ones), every picture or
+    video the site shows that is not marked gets its own row: where it shows, Fix it (opens it in the Library), Mark it. */
 function checkMarks(cfg, add) {
-  const u = unmarkedInUse(cfg, mediaUsage(cfg));
-  if (u.length) add({ id: "img:unmarked", check: "images", level: "info", title: u.length + (u.length === 1 ? " picture on the site is" : " pictures on the site are") + " not marked For the website", detail: "In the Library, filter Used on the site and Not marked, tick them and press For the website, or replace them.", where: "Library", go: { panel: "media" }, count: u.length });
+  const media = cfg.media || [], usage = shownUsage(cfg), u = unmarkedInUse(cfg, usage);
+  const on = onlyMarkedOn(cfg), strict = strictMarked(cfg);
+  if (on && !media.some(isMarked)) add({ id: "img:nomarks", check: "images", level: strict ? "error" : "warn", title: "Automatic pictures should use marked ones, but nothing is marked For the website", detail: strict ? "Automatic pictures stay empty until you mark some. In the Library, tick pictures and press For the website." : "Until you mark some, automatic pictures use every picture in their category.", where: "Library", go: { panel: "media" } });
+  u.forEach((m) => {
+    const i = media.indexOf(m), at = locate(cfg, [{ k: "media", v: media }, { k: i, v: m }]), places = usage.get(m.id) || [];
+    const kind = m.kind === "video" ? "Video" : "Picture";
+    add({ id: "img:unmarked:" + m.id, check: "images", level: on ? "warn" : "info", title: kind + " on the site is not marked For the website: " + (P(m.label) || m.id),
+      detail: "Shows in " + places.slice(0, 3).join("; ") + (places.length > 3 ? " and " + (places.length - 3) + " more" : "") + ". Mark it if it is approved, or open it to see where it is used and replace it.",
+      ...at, media: m.id, mark: m.id });
+  });
 }
 function checkMedia(cfg, add, usage, langs) {
   const bigKB = Math.max(100, Number(cfg.health && cfg.health.bigFileKB) || 1500);

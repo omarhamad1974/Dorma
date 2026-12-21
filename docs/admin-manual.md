@@ -265,8 +265,12 @@ Make the new page or pop-up first, then open the old one and press **Replace wit
 
 ### For the website mark (Library)
 - Mark the pictures and videos that are approved for the site. Open one → **For the website**, or tick several (**Select**) → **For the website** (and **Remove mark** to undo). Marked ones show a green **✓ Site** badge, and the Library has a filter **Marked or not / Marked For the website / Not marked yet**. Combine it with **Used or not → Already used** to find pictures the site uses that you haven't approved.
-- **Library → Pictures for the website (automatic ones) → Automatic pictures use → Only pictures marked For the website** makes Auto pictures, service covers and service pop-ups pick only marked pictures. A category with no marked picture keeps using all its pictures, so nothing goes blank. Pictures you pick by hand are never blocked.
-- **Site check → Health check** shows one line when you have started marking and the site still uses unmarked pictures ("N pictures on the site are not marked For the website").
+- **Library → Pictures for the website (automatic ones) → Automatic pictures use** has three choices:
+  - **Any picture in the right category** (the mark changes nothing).
+  - **Marked For the website first**: Auto pictures, service covers, service pop-ups, Build from a category and the slides import pick only marked pictures; a category with no marked picture keeps using all its pictures, so nothing goes blank.
+  - **Only marked For the website, never others**: the same places use marked pictures and videos only. A place whose category has none marked stays empty (it shows in Missing pictures), and a hand-set service cover that is not marked is skipped.
+  - Pictures you pick by hand are never blocked; the Health check lists them instead.
+- **Site check → Health check** lists every picture or video the site shows that is not marked, one row each, with where it shows (hand-picked and automatic ones, as visitors see the site). **Fix it** opens it in the Library (its **Used in** list shows every place); **Mark it For the website** approves it in one press. The rows appear once you have marked at least one file or turned the setting on, and are warnings while the setting is on. If the setting is on and nothing is marked yet, one row says so.
 - This mark is separate from **Labels**, which still work for *Only pictures labelled…*.
 
 ### Page or pop-up first? Choosing how a service opens (three levels)
