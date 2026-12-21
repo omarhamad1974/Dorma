@@ -7,6 +7,7 @@
      - Lines starting with ">" are comments.
    build(cfg, text, opts) changes cfg and reports what it did, so the studio runs it on a copy for the preview
    and on the draft for the real import. Pure functions, no DOM: easy to test. */
+import { splitBilingual } from './bilabel';
 import { parseFlowLine, resolveImage, resolveService, parseSlidesMd, applySlidesImport } from './mdslides';
 import { parseMediaLink } from './libtools';
 import { OPT, SECTION_TYPES, SECTION_BLANK, A, defaultCategory, ensureCategory } from './data';
@@ -100,11 +101,11 @@ function fixAction(cfg,a){
 }
 const actionOf=(cfg,target)=>{ const t=String(target||"").trim(); if (!t) return A(); return fixAction(cfg,{...parseFlowLine(`- [x](${t})`).action}); };
 function buttonOf(cfg,v){
-  const m=String(v||"").trim().match(/^\[([^\]]+)\]\(\s*([^)\s]*)\s*\)$/);
+  const m=String(v||"").trim().match(/^\[([^\]]+)\]\(\s*([^)]*?)\s*\)$/);
   if (!m) return { label:labelOf(v), action:A() };
   return { label:labelOf(m[1]), action:actionOf(cfg,m[2]) };
 }
-const labelOf=raw=>{ const [en,ar]=String(raw||"").split(/\s+\|\s+/); return bi((en||"").trim(),(ar||"").trim()); };
+const labelOf=raw=>{ const { en, ar }=splitBilingual(raw); return bi(en,ar); };
 function listOf(e){ if (!e) return []; if (e.items.length) return e.items.map(i=>i.text).filter(Boolean); const v=e.value.trim(); if (!v) return []; return v.split(v.includes("|")?/\s*\|\s*/:/\s*,\s*/).filter(Boolean); }
 /** A new flow from "- [Label](target)" lines. Each line can have "Detail:" and "Icon:" lines under it. */
 function flowFromItems(cfg,items,name){

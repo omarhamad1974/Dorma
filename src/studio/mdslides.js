@@ -18,6 +18,7 @@
 
 import { catFamily } from "./libcats";
 import { preferMarked } from "./webmark";
+import { splitBilingual } from "./bilabel";
 import { serviceAction } from "./servicesfill";
 
 const KEYS = {
@@ -38,15 +39,15 @@ const bi = (en,ar) => ar ? { en:en||"", ar } : (en||"");
 
 /** Splits "English | العربية" into a text value. */
 function labelValue(raw){
-  const [en,ar] = String(raw).split(/\s+\|\s+/);
-  return bi((en||"").trim(), (ar||"").trim());
+  const { en, ar } = splitBilingual(raw);
+  return bi(en, ar);
 }
 
 /** Reads one flow line: "- [Label](target)" or "- Label". */
 function parseFlowLine(line,{plainButton=false}={}){
   const body = line.replace(/^\s*[-*+]\s+/,"").trim();
   if (!body) return null;
-  const m = body.match(/^\[([^\]]+)\]\(\s*([^)\s]*)\s*\)\s*(.*)$/);
+  const m = body.match(/^\[([^\]]+)\]\(\s*([^)]*?)\s*\)\s*(.*)$/);
   if (!m) return { kind:plainButton?"button":"text", label:labelValue(body), action:{type:"none",target:""} };
   const [, label, target] = m;
   let type="none", t="";
