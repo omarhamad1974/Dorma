@@ -33,7 +33,7 @@ export const AREA_COLOURS = [
   ['media', 'Library', 'Yellow'],
   ['social', 'Social', 'Pink'],
   ['care', 'Site care', 'Cyan'],
-  ['hosting', 'Sites and hosting', 'Sky'],
+  ['hosting', 'Sites and hosting (old area, now in Site care)', 'Sky'],
   ['team', 'Team', 'Bronze'],
 ];
 export const areaKnown = g => AREA_COLOURS.some(a => a[0] === g);

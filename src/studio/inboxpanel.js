@@ -31,7 +31,7 @@ function draw(body) {
   const views = [["inbox", "Inbox", C.inbox], ["new", "Unread", C.new], ["archived", "Archived", C.archived], ["all", "All", C.all]];
   const find = h("input", { type: "search", class: "ib-find", placeholder: "Search name, email, company, message…", "aria-label": "Search messages", value: V.q });
   const kindSel = h("select", { "aria-label": "Type" }, ...[["all", "All types"], ["contact", "Contact"], ["quote", "Quote requests"], ["brief", "Project briefs"], ["proposal", "From proposals"]].map(([v, l]) => h("option", { value: v, text: l, selected: V.kind === v })));
-  // messages from other sites (Sites and hosting → Other sites) say which site sent them; "" is Dorma
+  // messages from other sites (Site care → Other sites) say which site sent them; "" is Dorma
   const sites = Store.siteId ? [] : [...new Set(V.rows.map(e => e.site || ""))].filter(Boolean).sort();
   if (Store.siteId) V.site = "all"; else if (V.site !== "all" && V.site !== "" && !sites.includes(V.site)) V.site = "";
   const siteSel = sites.length ? h("select", { "aria-label": "Site" }, ...[["all", "All sites"], ["", "Dorma"], ...sites.map(s => [s, s])].map(([v, l]) => h("option", { value: v, text: l, selected: V.site === v }))) : null;

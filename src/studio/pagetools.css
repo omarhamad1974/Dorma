@@ -185,3 +185,7 @@
 .pe-undo.pe-magic>span{flex:1 1 220px}
 .pe-undo.pe-magic .btn+.btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);font-weight:600}
 .pe-magic-b{border-color:var(--accent);font-weight:700}
+/* Other looks: how far to go (lookslevel.js) */
+.adm .pe-lvl{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.adm .pe-lvl-b{font:inherit;font-size:.8rem;padding:4px 10px;border-radius:999px;border:1px solid var(--faint);background:transparent;color:inherit;cursor:pointer}
+.adm .pe-lvl-b.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}

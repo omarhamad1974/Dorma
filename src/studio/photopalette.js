@@ -1,4 +1,4 @@
-/* Palette from a photo or logo (Design → Colours → Palettes). The picture's main colours are found in the browser
+/* Palette from a photo or logo (Design → Styles → Palettes). The picture's main colours are found in the browser
    (photopalettepanel.js draws it small on a canvas and hands the pixels here), then turned into ready palettes for dark
    AND light mode in the same shape as palettes.js, so they show, check, apply and save like every other palette.
    Every palette made here is fixed until it passes the same reading checks as the ready-made ones. Pure: no DOM. */

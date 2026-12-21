@@ -4,7 +4,7 @@
    The drawings live in iconpackdata.js (made by scripts/iconpack.mjs) and load with the studio only.
    - Every icon picker finds them by English or Arabic words ("طباعة", "banner", "stikr"…) next to the site's own icons.
    - Picking one copies it into the site (cfg.icons, id "d-<name>"), so the live site never needs this file and the
-     copy can be renamed or redrawn in Building blocks → Icon library like any other icon.
+     copy can be renamed or redrawn in Library → Icon library like any other icon.
    - suggestIcon gives a service (a category name in English and Arabic) the icon whose words fit it best.
    Pure: no DOM, so tests import it. */
 import { PACK_ROWS } from './iconpackdata';

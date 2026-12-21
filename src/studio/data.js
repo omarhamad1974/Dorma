@@ -48,7 +48,7 @@ const STARTER = {
     logo: "",
     logoHeight: 34,
     logos: JSON.parse(JSON.stringify(LOGO_DEFAULTS)),  // Design → Logo: versions (white, colour, silver, added SVGs) and where each is used
-    seo: { prerender: true, offline: true, siteUrl: "", description: "", image: "", pages: {} } // Site care → Google and sharing (seo.js)
+    seo: { prerender: true, offline: true, siteUrl: "", description: "", image: "", pages: {} } // Site basics → Google and sharing (seo.js)
   },
   /* Studio → Library → Free stock photos: free stock photo search (stock-search edge function). Rejected photos ("pexels:123") stay hidden. */
   stock: { ai: true, orientation: "any", colour: "any", providers: { pexels: true, pixabay: true, unsplash: true }, rejected: [] },

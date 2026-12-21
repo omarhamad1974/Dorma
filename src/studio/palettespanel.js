@@ -1,10 +1,10 @@
-/* Design → Colours → Palettes: ready-made palettes for dark AND light mode, each with two small quick-view windows
+/* Design → Styles → Palettes (moved from Colours 21 Dec): ready-made palettes for dark AND light mode, each with two small quick-view windows
    (page, header, section, title, text, panel, pop colour) and every colour in words. One press applies a palette,
    Undo puts the colours back. Then: lighter/darker and strength sliders, the hover colour, and matching extra
    colours. Rules and palettes: palettes.js (pure). */
 import { h, hexOk, applyTheme, clone } from './core';
 import { Store } from './store';
-import { card, touch, toast, openPanel, colorPanel } from './admin';
+import { card, touch, toast, openPanel, colorPanel, Admin } from './admin';
 import { askConfirm } from './confirmdlg';
 import { PALETTES, PALETTE_GROUPS, PALETTE_ROLES, paletteChecks, paletteScore, paletteWords, colourWords, contrast, readWords, hoverFor,
   matchingColours, usePalette, paletteFromTheme, upgradeSaved, inUse, tuneBase, tuneColour, tuneOf, roleColour, over, shade, sectionShade } from './palettes';
@@ -14,7 +14,7 @@ import './palettes.css';
 let UNDO = null;            // { theme, name }: the colours before the last palette
 let GROUP = 'all';          // filter chip
 let MODE = 'dark';          // fine-tune mode
-const redraw = () => { const y = scrollY; openPanel('theme'); requestAnimationFrame(() => scrollTo(0, y)); };
+const redraw = () => { const y = scrollY; openPanel(Admin.panel || 'style'); requestAnimationFrame(() => scrollTo(0, y)); };
 const rgbaOf = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 /** A very small window showing one mode of a palette: page, header, a section band with a title and text, a panel

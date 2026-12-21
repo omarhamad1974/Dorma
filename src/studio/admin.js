@@ -169,7 +169,7 @@ const IC={
 };
 const PANELS=[["style","Styles"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons"],["pictures","Pictures"],["layout","Spacing and layout"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site basics"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved blocks"],["flows","Flows"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["carousels","Hero slides"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service references"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Price request settings"],["shop","Products"],["catalogues","Catalogues"],["socialQuick","One click"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Pages and content","pages",["site","pages","carousels","modals","flows","blog","shop","catalogues","categories","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","aiArchive"]],["clients","Clients and messages","clients",["pipeline","inbox","inboxSet","clients","wishlists","proposals","rfq","rfqSet"]],["design","Design","theme",["style","theme","text","iconLook","buttons","pictures","layout","headerMenu","waButton","bottomBar","motion","logo"]],["blocks","Building blocks","flows",["blockLib","icons"]],["media","Library","media",["media","stock","mockups"]],["social","Social","social",["socialQuick","social","socialCarousel","socialAds","socialTemplates","socialVideo","socialImage","socialCal","campaigns","campaignResults","socialSaved","socialSet"]],["care","Site care","care",["health","langcheck","missing","seo","backups","studioOpts"]],["hosting","Sites and hosting","hosting",["sites","deliver"]]];
+const GROUPS=[["content","Pages and content","pages",["site","seo","pages","carousels","modals","flows","blog","shop","catalogues","categories","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","aiArchive"]],["clients","Clients and messages","clients",["clients","pipeline","inbox","inboxSet","wishlists","proposals","rfq","rfqSet"]],["design","Design","theme",["style","theme","text","iconLook","buttons","pictures","layout","headerMenu","waButton","bottomBar","motion","logo","studioOpts"]],["blocks","Building blocks","flows",["blockLib"]],["media","Library","media",["media","stock","mockups","icons"]],["social","Social","social",["socialQuick","social","socialCarousel","socialAds","socialImage","socialTemplates","socialVideo","socialCal","socialSaved","campaigns","campaignResults","socialSet"]],["care","Site care","care",["health","langcheck","missing","backups","sites","deliver"]]]; // 21 Dec (Omar): Icon library in Library, Sites and hosting in Site care, Google and sharing with Site basics, Studio options in Design
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site map"],["connections","Links and buttons"]); GROUPS.unshift(["outline","Site map","outline",["outline","connections"]]); IC.outline=OIC.outline;
 PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed what"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
@@ -1051,7 +1051,7 @@ function panelSite(body){
     ...[["Logo and loading screen","logo"],["Forms and enquiries","inboxSet"],["Name labels and Show 3 other designs","studioOpts"],["Page names in the menu","outline"]].filter(([,k])=>tabOk(k)).flatMap(([t,k],i)=>[i?" · ":"",h("button",{type:"button",class:"linkish",text:t,onclick:()=>openPanel(k)})]),
     !Store.siteId&&tabOk("backups")?[" · ",h("button",{type:"button",class:"linkish",text:"Copy settings and reset",onclick:()=>openPanel("backups")})]:null)));
 }
-/* Site care → Studio options: helpers that change only the studio (name labels on the site, Show 3 other designs). */
+/* Design → Studio options: helpers that change only the studio (name labels on the site, Show 3 other designs). */
 function panelStudioOpts(body){
   body.append(nameLabelsCard());
   body.append(otherDesignsCard(Store.draft));
@@ -1214,7 +1214,7 @@ function notEditor(){
       h("button",{class:"btn",type:"button",text:"Sign out",onclick:async()=>{ await signOut(); route(); }}),
       h("a",{class:"more",href:"#"+(Store.live?.site.homePage||"home"),html:"Back to the site"+ARROW_SVG}))));
 }
-/* Old dark-only palettes, kept as a list for older code; Design → Colours → Palettes now uses palettes.js (dark AND light). */
+/* Old dark-only palettes, kept as a list for older code; Design → Styles → Palettes now uses palettes.js (dark AND light). */
 const PALETTES=OLD_PALETTES.map(p=>[p.name,p.dark.pop,p.dark.page,p.dark.panel,p.dark.text]);
 function panelTheme(body){
   const T=Store.draft.theme;
@@ -1233,8 +1233,8 @@ function panelTheme(body){
     const fl=renderFlow(Store.draft,(Store.draft.flows[0]||{}).id); if (fl){ fl.setActive(0,{fill:true}); d.append(fl.el); } d.append(h("button",{class:"more",type:"button",html:"More"+ARROW_SVG})); prev.append(d,h("span",{class:"lbl-a",text:"Live preview"})); };
   Admin.refresh=drawPrev; drawPrev();
   styleDefaults(Store.draft);
-  body.append(h("p",{class:"adm-intro",text:"Every colour of the site, dark and light mode. A thing's own colours sit with it: icons under Icons, buttons under Buttons, the header under Header and menu, picture filters under Pictures."}),
-    palettesCard(),
+  body.append(h("p",{class:"adm-intro",text:"Fine colour editing for the site, dark and light mode. Ready-made palettes and Palette from a photo are in Styles. A thing's own colours sit with it: icons under Icons, buttons under Buttons, the header under Header and menu, picture filters under Pictures."}),
+    seeTab("Want a whole new set of colours in one press?","style","Design → Styles → Palettes"),
     fineTuneCard(),
     colourMapCard(),
     card("Preview",prev),
@@ -1299,14 +1299,15 @@ function panelStyle(body){
   body.append(
     h("p",{class:"adm-intro",text:"The look of the whole site, one topic per tab. Every page, section, flow, carousel and modal follows these settings unless it uses its own; each tab says where that happens."}),
     glanceCard(ovHint),
-    card("Where to find each setting",h("div",{class:"dz-tiles"},
-      go("theme","Colours","Page, panels, accent, text, light mode"),go("carousels","Every carousel","Slide timing, colours and filter (in Hero slides)"),go("text","Text","Fonts, title and text sizes, Arabic titles"),
-      go("iconLook","Icons","One colour for every icon, services, sizes"),go("buttons","Buttons","Button look and glow"),go("flows","Every flow","Flow colours and animation (in Flows)"),go("modals","Every pop-up","Pop-up look and opening (in Pop-ups)"),
-      go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, backgrounds, cards and corners, pop-ups"),
-      go("headerMenu","Header and menu","Header colours and the menu"),go("motion","Motion","Every animation and timing"))),
     card("Styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style changes the whole look in one press: colours for dark and light mode, fonts for English and Arabic, card and button looks, corners, section edges and how things move. Your words and pictures stay as they are, and pages, sections and items set to their own look keep it. Afterwards you can still change any part in the other Design tabs."}),
       sub("Ready-made styles"),...moodsParts(),
       sub("Your saved styles"),h("p",{class:"hint",style:"margin:0",text:"Save the look you have now to come back to it later. A saved style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion)."}),list,saveRow),
+    palettesCard(),
+    card("Where to find each setting",h("div",{class:"dz-tiles"},
+      go("theme","Colours","Fine colour editing, Where each colour goes"),go("carousels","Every carousel","Slide timing, colours and filter (in Hero slides)"),go("text","Text","Fonts, title and text sizes, Arabic titles"),
+      go("iconLook","Icons","One colour for every icon, services, sizes"),go("buttons","Buttons","Button look and glow"),go("flows","Every flow","Flow colours and animation (in Flows)"),go("modals","Every pop-up","Pop-up look and opening (in Pop-ups)"),
+      go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, backgrounds, cards and corners, pop-ups"),
+      go("headerMenu","Header and menu","Header colours and the menu"),go("motion","Motion","Every animation and timing"))),
     card("Preview",pv.el),
     (()=>{ const wrap=h("div",{}), draw=()=>{ wrap.textContent=""; wrap.append(customPlacesCard(draw)); }; draw(); return card("Site style or custom",h("p",{class:"adm-intro",style:"margin:0",text:"Pages, pop-ups and sections show a Site style or Custom badge in the studio. Here is every place that uses its own look."}),wrap); })());
 }
@@ -1403,7 +1404,7 @@ function panelIconLook(body){
       sub("Movement"),
       fieldsFor(G,[["iconAnim","select","Icon animation",{options:OPT.iconAnim}]],()=>touch({theme:true})),
       ovHint("decoLook",{what:"their own icon size, place or animation"})),
-    card("Icon library",h("p",{class:"hint",style:"margin:0"},"Upload your own SVG icons or pick free ones under ",h("button",{type:"button",class:"linkish",text:"Building blocks → Icon library",onclick:()=>openPanel("icons")}),".")));
+    card("Icon library",h("p",{class:"hint",style:"margin:0"},"Upload your own SVG icons or pick free ones under ",h("button",{type:"button",class:"linkish",text:"Library → Icon library",onclick:()=>openPanel("icons")}),".")));
 }
 
 /* ---------- Buttons and flows ---------- */
@@ -2219,12 +2220,8 @@ function panelAdCarousels(body){
 function panelPages(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview draft shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
-  body.append(h("div",{class:"mk-cta"},h("button",{class:"btn",type:"button",text:"✦ Surprise me",title:"New mixes of the studio's designs, motion and effects for a section, block, carousel, flow or page. Free, no AI.",onclick:()=>openSurprise({pageId:Admin.sel&&Admin.sel.pages})}),
-    h("span",{class:"hint",text:"Three fresh looks at a time for a section, a block, a carousel, a flow or a whole page, unlike what the site uses. Nothing changes until you pick one."})));
-  body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>Plan a page with me</span>",onclick:()=>openPagePlan()}),
-    h("span",{class:"hint",text:"Answer a few questions (what the page is for, which service, what visitors should do) and get a list of sections to tick. Built from the studio's own designs; Undo takes it back."})));
-  if (hasServices(D)) body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>Create from services</span>",onclick:()=>createFromServices()}),
-    h("span",{class:"hint",text:"Pick any part of your services tree and make a page, a pop-up, a carousel, tabs or a section from it. It keeps following the tree."})));
+  body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>New page</span>",onclick:()=>openNewPage()}),
+    h("span",{class:"hint",text:"Four ways in one window: plan it with me, from a service, a ready-made starter, or Surprise me."})));
   const several=pagesBulkButton(()=>openPanel("pages"));
   if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many pages to delete, duplicate, or put in or out of the menu in one go."})));
   const bulk=pagesBulkCard(()=>openPanel("pages")); if (bulk){ body.append(bulk); return; }
@@ -2987,21 +2984,35 @@ function makePage(D,kind="blank"){
     :PAGE_STARTERS.some(x=>x.id===kind)?(PAGE_STARTERS.find(x=>x.id===kind).noHero?starterSections(kind):[Object.assign(hero,starterHero(kind)),...starterSections(kind)]):[hero]; // page starters made of block templates (blocks.js); noHero = it starts with its own hero
   const p={id,title:"New page",nav:kind==="blank",layout:"cinematic",sections}; D.pages.push(p); return p;
 }
+/** ＋ New page: one window, four ways in (Omar 21 Dec): plan it with me, from a service, a ready-made starter, Surprise me. */
+function openNewPage(){
+  const D=Store.draft, svc=hasServices(D);
+  const door=(t,say,fn,off)=>h("button",{type:"button",class:"pp-tile np-door",disabled:off||null,onclick:fn},h("b",{text:t}),h("small",{text:off||say}));
+  const starters=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Pick a starter. It is made with sample words for you to change."}),
+    h("div",{class:"pp-tiles"},...PAGE_TEMPLATES.map(([v,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top. Undo takes it back."); }},h("b",{text:l.replace(/ \(.*$/,"")}),/\(/.test(l)?h("small",{text:l.replace(/^[^(]*\(/,"").replace(/\)$/,"")}):null))));
+  const doors=h("div",{class:"pp-tiles"},
+    door("Plan it with me","A few questions, then a list of sections to tick.",()=>{ close(); openPagePlan(); }),
+    door("From a service","A page that follows a service in your tree and keeps up with it.",()=>{ close(); createFromServices(); },svc?"":"Add services in Services and categories first."),
+    door("Ready-made starter","Service, catalogue, case study, pricing, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),
+    door("Surprise me","Three fresh page designs to pick from. Free, no AI.",()=>{ close(); openSurprise({kind:"page",pageId:Admin.sel&&Admin.sel.pages}); }));
+  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,starters],
+    yes:()=>{ const p=makePage(D,"blank"); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New blank page made. Undo takes it back."); }});
+}
 const TEMPLATES_NEW=()=>TEMPLATES.map(t=>h("option",{value:"block:"+t.id,text:t.label}));
 /** The "New" menu in the studio's top bar. */
 const D0=()=>Store.draft;
 function newMenu(){
   const s=h("select",{class:"new-menu","aria-label":"Make something new"},h("option",{value:"",text:"＋ New…"}),
     hasServices(D0())?h("optgroup",{label:"From your services"},h("option",{value:"svc:pick",text:"Create from services (page, pop-up, carousel, tabs, section)…"})):null,
-    h("optgroup",{label:"Surprise me (new mixes of designs, free)"},...[["section","A section"],["block","A saved block"],["carousel","A carousel"],["flow","A flow"],["page","A whole page"]].map(([v,l])=>h("option",{value:"sur:"+v,text:"Surprise me: "+l.toLowerCase()+"…"}))),
-    h("optgroup",{label:"Page"},h("option",{value:"plan:page",text:"Plan a page with me (a few questions, then suggested sections)…"}),...PAGE_TEMPLATES.map(([v,l])=>h("option",{value:"page:"+v,text:l}))),
+    h("optgroup",{label:"Surprise me (new mixes of designs, free)"},...[["section","A section"],["block","A saved block"],["carousel","A carousel"],["flow","A flow"]].map(([v,l])=>h("option",{value:"sur:"+v,text:"Surprise me: "+l.toLowerCase()+"…"}))),
+    h("optgroup",{label:"Page"},h("option",{value:"newpage:open",text:"New page… (plan it with me, from a service, a starter, Surprise me)"})),
     h("optgroup",{label:"Block (reusable part of a page)"},...TEMPLATES_NEW()),
     h("optgroup",{label:"Modal"},h("option",{value:"modal:ready",text:"Ready-made modal (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Modal built from blocks…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
     h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"}),
       h("option",{value:"flow:orbit",text:"Flow in a circle"}),h("option",{value:"flow:timeline",text:"Flow as a vertical timeline"}),h("option",{value:"flow:path",text:"Flow as a step path"})));
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="svc"){ createFromServices(); return; }
-    if (k==="plan"){ openPagePlan(); return; }
+    if (k==="newpage"){ openNewPage(); return; }
     if (k==="sur"){ openSurprise({kind:v}); return; }
     if (k==="page"){ const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top."); }
     else if (k==="block"){ const b=addBlock(D,{template:v}); if (!b) return; Admin.sel.blockLib=b.id; touch(); openPanel("blockLib"); toast("New block made. Change its words and pictures, then place it on any page."); }
