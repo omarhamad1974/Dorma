@@ -62,3 +62,18 @@ describe('call to action in service pop-ups', () => {
     expect(servicePopup(off, off.categories[1]).sections.some((s: any) => s.type === 'cta')).toBe(false);
   });
 });
+
+describe('sub-services in an automatic pop-up', () => {
+  it('a service three levels down lists the services under it, not itself', async () => {
+    const { applyServicesTree } = await import('../src/studio/servicesfill');
+    const cats: any = [{ id: 'co', label: 'Dorma', kind: 'service' }, { id: 'pr', label: 'Printing', parent: 'co' }, { id: 'pp', label: 'Post-Print', parent: 'pr' },
+      { id: 'lam', label: 'Lamination', parent: 'pp' }, { id: 'foil', label: 'Foiling', parent: 'pp' }];
+    const cfg: any = { categories: cats, pages: [], media: [], modals: [], motion: { deco: {} } };
+    const pop: any = servicePopup(cfg, cats[2]);
+    const sub = pop.sections[0];
+    expect(sub.direct).toBe(true);
+    const out: any = applyServicesTree({ ...cfg, pages: [{ id: 'p', sections: [{ id: 's', type: 'services', source: 'tree', category: 'pp', levels: 1, direct: true, noHead: true, linkTo: 'page', layout: 'cards', groups: [] }] }] });
+    const items = out.pages[0].sections[0].groups.flatMap((g: any) => g.items.map((i: any) => i.title));
+    expect(items).toEqual(['Lamination', 'Foiling']);
+  });
+});
