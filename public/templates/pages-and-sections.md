@@ -463,6 +463,11 @@ Materials:
 - Material: Material name
 
 ---
+Section: Paper sizes guide
+Eyebrow: Paper sizes
+Heading: Which size do you need?
+
+---
 Section: Free layout
 Eyebrow: Free layout
 Heading: Place anything anywhere

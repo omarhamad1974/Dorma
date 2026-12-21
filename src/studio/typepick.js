@@ -70,6 +70,7 @@ const SECTION={
   planner:svg(T(10,6,52,4)+[0,1,2,3].map(i=>r(10+i*25.5,15,22.5,22,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)+L(13+i*25.5,31,14,i===1?C.fg:C.mu)).join("")+O(10,42,100,32,3)+[0,1].map(i=>cir(18+i*48,52,3,C.ac)+L(24+i*48,51,30,C.fg)).join("")+B(14,63,30)),
   /* you may also like, materials explorer (relatedsite.js) */
   related:svg(T(10,6,44,4)+[0,1,2].map(i=>r(10+i*34,16,30,22,i===0?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)+L(12+i*34,44,14,C.ac)+L(12+i*34,50,24,C.fg)+L(12+i*34,55,20,C.mu)).join("")),
+  paperSizes:svg(T(10,6,40,4)+[[60,44],[42,31],[30,22],[21,15.5]].map(([hh,w],i)=>`<rect x="10" y="${74-hh}" width="${w}" height="${hh}" rx="1" fill="${i===2?"rgba(255,203,8,.3)":"none"}" stroke="${i===2?C.ac:C.mu}" stroke-width="1.1"/>`).join("")+T(70,30,30,6)+L(70,42,40,C.fg)+L(70,49,34)+B(70,58)),
   materials:svg(T(10,6,48,4)+[0,1,2].map(i=>r(10+i*20,14,17,6,i===0?C.ac:"rgba(238,242,251,.1)",3)).join("")+[0,1,2,3].map(i=>r(10+i*25.5,25,22.5,22,i===2?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)).join("")+O(10,52,100,22,3)+L(16,58,30,C.fg)+L(16,64,50,C.mu)),
   /* reusable block types (blocksite.js) */
   gallery:svg([0,1,2].map(i=>r(10+i*20,8,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2,3].map(c=>[0,1].map(rw=>P(10+c*25.5,18+rw*28,22.5,25)).join("")).join("")),
@@ -161,7 +162,7 @@ const PAGE={
   teampage:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+[0,1,2,3].map(i=>cir(22+i*25,38,7,C.pic)+L(14+i*25,49,16,C.fg)).join("")+[0,1,2].map(i=>T(14+i*34,58,16,6)).join("")+L(10,70,60,C.mu)),
 };
 /* Page starters added with the hero templates (blocks.js): drawn from the nearest existing drawing */
-Object.assign(PAGE,{glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage});
+Object.assign(PAGE,{papersizespage:PAGE.catalog,papertypespage:PAGE.catalog,glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage});
 const FLOWDISP={
   row:svg(T(10,14,44,4)+[0,1,2].map(i=>B(10+i*36,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(38+i*36,39.3):"")).join("")+`<path d="M22 46 v10 h12" stroke="${C.ac}" fill="none" stroke-width="1.1"/>`+O(36,52,30,12)+L(40,57,18)),
   reveal:svg(T(10,10,44,4)+[0,1,2].map(i=>r(10+i*36,22,26,6,i===1?C.ac:"rgba(238,242,251,.22)",3)+(i<2?dots3(40+i*36,25):"")).join("")+r(10,38,30,30,C.fa,2)+P(45,38,30,30)+r(80,38,30,30,C.fa,2)),

@@ -29,6 +29,7 @@ export function briefSection(cfg, sec, page) {
   function take(pick) {
     st.services = pick.services.filter((id) => services.some((s) => s.id === id));
     st.occasion = P(pick.occasion || ''); if (st.services.length && st.step === 0) st.step = 1;
+    if (pick.notes) st.notes = String(pick.notes).slice(0, 3000); // e.g. "Paper size: A4 (21 × 29.7 cm, portrait)" from the paper sizes guide
   }
   const t0 = Date.now();
   const trap = h('input', { name: 'website', type: 'text', tabindex: '-1', autocomplete: 'off' });

@@ -34,6 +34,7 @@ import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; //
 import './heroside.css';
 import { briefSection, plannerSection } from './briefsite';
 import { relatedSection, materialsSection } from './relatedsite';
+import { paperSizesSection } from './papersizesite'; // paper sizes guide (papersizes.js)
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { filterCategories, inCategory } from './libcats';
 import { applyTextVars, pageText, modalText } from './textlook';
@@ -745,7 +746,9 @@ const SECTIONS={
   planner:plannerSection,
   /* You may also like + Materials and finishes explorer (relatedsite.js) */
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
-  materials:materialsSection
+  materials:materialsSection,
+  /* Paper sizes guide: to-scale drawing of A4, A5, A3… (papersizesite.js) */
+  paperSizes:paperSizesSection
 };
 function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 
