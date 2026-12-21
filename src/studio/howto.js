@@ -47,6 +47,8 @@ export const HOWTO = [
   /* Pages and links */
   { group: 'Pages and links', id: 'new-page', title: 'Add a new page', words: 'new page add create',
     steps: ['＋ New… at the top → Page.', 'Name it, choose where it sits in the menu and add sections.'], go: { panel: 'pages' } },
+  { group: 'Pages and links', id: 'plan-page', title: 'Plan a page with help (suggested sections)', words: 'plan page wizard suggest sections help build guided questions',
+    steps: ['Pages → Plan a page with me (or ＋ New… → Page → Plan a page with me).', 'Answer: what the page is, which service, what visitors should do, what you have, how long.', 'Tick, move or swap the suggested sections, then Make the page. Undo takes it back.'], go: { panel: 'pages' } },
   { group: 'Pages and links', id: 'replace-page', title: 'Replace an old page or pop-up with a new one', words: 'replace old page modal popup retarget links delete',
     steps: ['Open the old page and use Replace with another….', 'Pick the new page: buttons and links are moved over.', 'The old one is deleted after you confirm.'], go: { panel: 'pages' } },
   { group: 'Pages and links', id: 'links', title: 'Change where a button or link goes', words: 'link button url address connection',

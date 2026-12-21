@@ -76,6 +76,7 @@ import { panelSites, siteSwitcher, startWizard } from './sitespanel';
 import { publishWarning } from './sitekits';
 import { panelStock } from './stock';
 import { categoryEditor, createFromServices, hasServices } from './catpanel';
+import { openPagePlan } from './pageplanpanel';
 import { openSurprise } from './surprisepanel';
 import { panelCategories, smartBox, buildRow, slotAuto } from './smartpanel';
 import { typeChips, typeGroup, inTypeGroup, badgeFor, fmtDuration, needsDuration } from './libkinds.js';
@@ -2220,6 +2221,8 @@ function panelPages(body){
   body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview draft shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
   body.append(h("div",{class:"mk-cta"},h("button",{class:"btn",type:"button",text:"✦ Surprise me",title:"New mixes of the studio's designs, motion and effects for a section, block, carousel, flow or page. Free, no AI.",onclick:()=>openSurprise({pageId:Admin.sel&&Admin.sel.pages})}),
     h("span",{class:"hint",text:"Three fresh looks at a time for a section, a block, a carousel, a flow or a whole page, unlike what the site uses. Nothing changes until you pick one."})));
+  body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>Plan a page with me</span>",onclick:()=>openPagePlan()}),
+    h("span",{class:"hint",text:"Answer a few questions (what the page is for, which service, what visitors should do) and get a list of sections to tick. Built from the studio's own designs; Undo takes it back."})));
   if (hasServices(D)) body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>Create from services</span>",onclick:()=>createFromServices()}),
     h("span",{class:"hint",text:"Pick any part of your services tree and make a page, a pop-up, a carousel, tabs or a section from it. It keeps following the tree."})));
   const several=pagesBulkButton(()=>openPanel("pages"));
@@ -2991,13 +2994,14 @@ function newMenu(){
   const s=h("select",{class:"new-menu","aria-label":"Make something new"},h("option",{value:"",text:"＋ New…"}),
     hasServices(D0())?h("optgroup",{label:"From your services"},h("option",{value:"svc:pick",text:"Create from services (page, pop-up, carousel, tabs, section)…"})):null,
     h("optgroup",{label:"Surprise me (new mixes of designs, free)"},...[["section","A section"],["block","A saved block"],["carousel","A carousel"],["flow","A flow"],["page","A whole page"]].map(([v,l])=>h("option",{value:"sur:"+v,text:"Surprise me: "+l.toLowerCase()+"…"}))),
-    h("optgroup",{label:"Page"},...PAGE_TEMPLATES.map(([v,l])=>h("option",{value:"page:"+v,text:l}))),
+    h("optgroup",{label:"Page"},h("option",{value:"plan:page",text:"Plan a page with me (a few questions, then suggested sections)…"}),...PAGE_TEMPLATES.map(([v,l])=>h("option",{value:"page:"+v,text:l}))),
     h("optgroup",{label:"Block (reusable part of a page)"},...TEMPLATES_NEW()),
     h("optgroup",{label:"Modal"},h("option",{value:"modal:ready",text:"Ready-made modal (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Modal built from blocks…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
     h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"}),
       h("option",{value:"flow:orbit",text:"Flow in a circle"}),h("option",{value:"flow:timeline",text:"Flow as a vertical timeline"}),h("option",{value:"flow:path",text:"Flow as a step path"})));
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="svc"){ createFromServices(); return; }
+    if (k==="plan"){ openPagePlan(); return; }
     if (k==="sur"){ openSurprise({kind:v}); return; }
     if (k==="page"){ const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top."); }
     else if (k==="block"){ const b=addBlock(D,{template:v}); if (!b) return; Admin.sel.blockLib=b.id; touch(); openPanel("blockLib"); toast("New block made. Change its words and pictures, then place it on any page."); }
