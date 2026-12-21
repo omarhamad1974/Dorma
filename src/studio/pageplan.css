@@ -1,0 +1,37 @@
+/* Plan a page with me (pageplanpanel.js): the studio window. */
+.cdlg.pp-dlg{width:min(640px,100%);gap:12px;overflow:hidden}
+.pp-dlg>*{flex-shrink:0}
+.pp-dlg>.pp-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding-inline-end:2px}
+.pp-kicker{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
+.pp-dots{display:flex;gap:6px}
+.pp-dots span{flex:1;height:4px;border-radius:4px;background:var(--faint)}
+.pp-dots span.done{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.pp-dots span.on{background:var(--accent)}
+
+.pp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.pp-tile{display:flex;flex-direction:column;gap:4px;text-align:start;padding:12px;border-radius:10px;border:1px solid var(--faint);background:transparent;color:inherit;cursor:pointer;font:inherit}
+.pp-tile small{opacity:.7;line-height:1.35}
+.pp-tile:hover{border-color:var(--accent)}
+.pp-tile.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pp-cat{width:100%;margin-top:8px}
+.pp-note{margin:10px 0 0;font-size:.9rem}
+.pp-have{display:grid;gap:6px;margin-top:8px}
+.pp-hv{display:flex!important;align-items:center;gap:8px}
+.pp-hv span{flex:1}
+.pp-n{opacity:.65;white-space:nowrap}
+.pp-th{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.pp-th select{width:100%}
+.pp-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.pp-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;border:1px solid var(--faint)}
+.pp-row.on{border-color:color-mix(in srgb,var(--accent) 55%,var(--faint))}
+.pp-row.cant{opacity:.55}
+.pp-rl{display:flex;align-items:flex-start;gap:8px;flex:1 1 240px;min-width:0;cursor:pointer}
+.pp-rl span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pp-rl small{opacity:.7}
+.pp-tools{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.pp-sw{max-width:220px}
+.pp-mv{width:30px;height:30px;border-radius:8px;border:1px solid var(--faint);background:transparent;color:inherit;cursor:pointer}
+.pp-mv:disabled{opacity:.3;cursor:default}
+.pp-b{align-items:center}
+.pp-gap{flex:1}
+@media (max-width:560px){.cdlg.pp-dlg{padding:16px}.pp-tiles{grid-template-columns:1fr 1fr}.pp-tile{padding:10px}.pp-tools{flex:1 1 100%;flex-wrap:nowrap}.pp-tools{min-width:0}.pp-sw{max-width:none;min-width:0;width:0;flex:1}.pp-row{min-width:0}}
