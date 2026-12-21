@@ -34,8 +34,12 @@ import { replaceInPlace } from './history';
 import { askConfirm } from './confirmdlg';
 import { iconSource, colourAllServices } from './iconsource';
 import { lookBadge, openLook } from './sitestylepanel';
+import { sourcesBox } from './sourcepanel';
 import { openDesignPicker } from './designpicker';
 import { designScene } from './designscene';
+import { magicWords, partDesigns, applyPartLook, pagePlan, carouselIn, flowIn, pickOne, levelName } from './magicword';
+import { applyPageTheme } from './pagethemes';
+import { voiceSettings } from './voicemodel';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -287,6 +291,121 @@ export function mountPageEdit(root, api) {
     if (solo) { if (after) after(); return; }
     const nl = locatePick(Store.draft, last) || loc; render(last, nl);
   }
+  /* ---------- the magic word (magicword.js, said through voice.js or pressed here) ----------
+     Three designs for the part, one picked at random, swapped in at once as one Undo step. "Again" brings new ones. */
+  const magicSeen = new Map();
+  let magicLevel = '';
+  const seenFor = (key) => { if (!magicSeen.has(key)) magicSeen.set(key, new Set()); return magicSeen.get(key); };
+  /** The first magic word as it is shown ("Bingo"). */
+  const magicName = () => { const ws = magicWords(voiceSettings(Store.draft)), w = ws.find((x) => /^[a-z ]+$/.test(x)) || ws[0] || 'bingo'; return w.charAt(0).toUpperCase() + w.slice(1); };
+  function magicToast(msg, { again, others }) {
+    document.querySelectorAll('.pe-undo').forEach((t) => t.remove());
+    const t = h('div', { class: 'pe-undo pe-magic', role: 'status' }, h('span', { text: msg }),
+      h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo(); } }),
+      h('button', { type: 'button', class: 'btn sm', text: 'Another', title: 'Three new designs, one picked (or say the magic word again)', onclick: () => { t.remove(); again(); } }),
+      others ? h('button', { type: 'button', class: 'btn sm', text: 'See the other 2', title: 'The two designs that were not picked, side by side', onclick: () => { t.remove(); others(); } }) : null);
+    document.body.append(t);
+    setTimeout(() => t.remove(), 9000);
+  }
+  /** Where the magic word works: the part tapped in Edit on page, else what the live preview shows. */
+  function magicWhere() {
+    if (panel && last) return last;
+    const lp = api.lp(), t = lp && lp.target ? lp.target() : null;
+    if (t && (t.page || t.modal)) return { page: t.page || '', modal: t.modal || '', sec: t.sec || '', flow: '', item: -1, part: 'section', text: '', mid: '' };
+    return null;
+  }
+  /** After a magic change: the preview and the open panel show it. */
+  function magicDone(msg, level, others) {
+    touch(); dirty = true;
+    if (panel && last) { const nl = locatePick(Store.draft, last); if (nl) render(last, nl); }
+    magicToast(msg, { again: () => magic(level, { again: true }), others });
+    return { ok: true, say: msg };
+  }
+  /** "See the other 2": the picker with the designs that were not used (Use swaps one in, Keep leaves it). */
+  function showOthers(loc, list) {
+    endDesigns();
+    des = { kind: loc.kind, target: targetOf(loc), list, seen: new Set(list.map((o) => o.sig)), at: 0, stack: false, solo: true, done: null, pick: null };
+    showPicker(loc);
+  }
+  /**
+   * The magic word. level: section, block, carousel, flow, popup, page, title, cards, buttons ('' = the part tapped).
+   * Returns { ok, say } for the Voice panel.
+   */
+  function magic(level = '', { again = false } = {}) {
+    const D = Store.draft, fail = (say) => { toast(say); return { ok: false, say }; };
+    if (!D) return fail('The draft is still loading.');
+    if (!designSettings(D).on) return fail('Other designs are switched off in Site care → Studio options, so the magic word has nothing to pick from.');
+    const d = magicWhere();
+    if (!d) return fail('Open the live preview first (or tap a part with Edit on page), then say it again.');
+    if (!level && again && magicLevel) level = magicLevel;
+    let loc = null; try { loc = locatePick(D, d); } catch { loc = null; }
+    if (!level) level = loc && loc.kind === 'flow' ? 'flow' : loc && loc.kind === 'modal' ? 'popup' : 'section';
+    magicLevel = level;
+    if (des) { const pk = des.pick; endDesigns(); if (pk) pk.close(true); }
+    const hostKey = d.modal ? 'modal:' + d.modal : 'page:' + d.page, list = (() => { try { return hostList(D, hostKey) || []; } catch { return []; } })();
+    const name = (sec) => secTitle(sec) || typeName(sec.type);
+
+    if (level === 'page') {
+      const page = !d.modal && (D.pages || []).find((p) => p.id === d.page);
+      if (!page) return fail(d.modal ? 'This is a pop-up: say the word with “pop-up” to change its look.' : 'Open a page in the preview first.');
+      if (!canShape('pages')) return fail('Your role can\'t change page designs.');
+      const seen = seenFor('p:' + page.id), plan = pagePlan(D, page, { types: SECTION_TYPES, seen });
+      if (!plan.theme && !plan.sections.length) return fail('No other designs for this page.');
+      beforeChange();
+      if (plan.theme) { applyPageTheme(page, plan.theme.id); seen.add(plan.theme.id); }
+      plan.sections.forEach(({ sec, design }) => replaceInPlace(sec, restyle(sec, design.type, design.look)));
+      return magicDone('Page redesigned: ' + (plan.theme ? 'theme “' + plan.theme.label + '”' : 'same theme') + (plan.sections.length ? ', ' + plan.sections.length + ' section' + (plan.sections.length === 1 ? '' : 's') + ' in a new design' : '') + '.', level, null);
+    }
+    if (level === 'popup') {
+      const m = d.modal && (D.modals || []).find((x) => x.id === d.modal);
+      if (!m) return fail('Open the pop-up in the preview first, then say it again.');
+      if (!canShape('modals')) return fail('Your role can\'t change pop-ups.');
+      const seen = seenFor('m:' + m.id), three = modalDesigns(D, m, { seen, opens: OPT.modalOpen || [] });
+      const o = pickOne(three); if (!o) return fail('No other looks for this pop-up yet.');
+      three.forEach((x) => seen.add(x.sig));
+      beforeChange(); replaceInPlace(m, restyleModal(m, o.look));
+      const ml = { kind: 'modal', modal: m }, rest = three.filter((x) => x !== o);
+      return magicDone('Pop-up: ' + o.label + '.', level, rest.length ? () => showOthers(ml, rest) : null);
+    }
+    if (level === 'flow') {
+      const f = loc && loc.kind === 'flow' ? loc.flow : flowIn(D, list, loc && loc.kind === 'section' ? loc.edit : null);
+      if (!f) return fail('No flow here. Tap a flow\'s buttons in the preview, then say it again.');
+      if (!canShape('flows')) return fail('Your role can\'t change flows.');
+      const seen = seenFor('f:' + f.id), three = flowDesigns(D, f, { seen });
+      const o = pickOne(three); if (!o) return fail('No other looks for this flow.');
+      three.forEach((x) => seen.add(x.sig));
+      beforeChange(); replaceInPlace(f, restyleFlow(f, o.look));
+      const fl = { kind: 'flow', flow: f, item: null, index: -1 }, rest = three.filter((x) => x !== o);
+      return magicDone('Flow “' + (f.name || f.id) + '”: ' + o.label + '.', level, rest.length ? () => showOthers(fl, rest) : null);
+    }
+    /* the rest work on a section: the one tapped or in view (the carousel: the page's first when this isn't one) */
+    let sl = loc && loc.kind === 'section' ? loc : null;
+    if (!sl && !d.sec && list.length && level !== 'carousel') { // nothing tapped and no section in view: the first one shown
+      const first = list.find((x) => x && !x.hidden); if (first) sl = locatePick(D, { ...d, sec: first.id, part: 'section', flow: '' });
+    }
+    if (level === 'carousel') {
+      const c = carouselIn(list, sl ? sl.sec : null);
+      if (!c) return fail('There is no carousel on this ' + (d.modal ? 'pop-up' : 'page') + '.');
+      sl = locatePick(D, { ...d, sec: c.id, part: 'section', flow: '' });
+    }
+    if (!sl) return fail('Tap a section in the preview first (Edit on page), then say it again.');
+    if (!sl.edit || sl.edit.type === 'block') return fail('This saved block is missing.');
+    if (!canShape(areaFor(sl))) return fail('Your role can\'t change the design here.');
+    const sec = sl.edit;
+    if (level === 'title' || level === 'cards' || level === 'buttons') {
+      const seen = seenFor(level + ':' + sec.id), three = partDesigns(sec, level, OPT, { seen });
+      const o = pickOne(three); if (!o) return fail('No other looks for this ' + level.replace(/s$/, '') + '.');
+      three.forEach((x) => seen.add(x.sig));
+      beforeChange(); applyPartLook(sec, o.set);
+      return magicDone(levelName(level) + ' of “' + name(sec) + '”: ' + (o.label || 'as designed') + '.' + (sl.linked ? ' It shows on every page with this block.' : ''), level, null);
+    }
+    const seen = seenFor('s:' + sec.id), three = sectionDesigns(D, sec, { seen, types: SECTION_TYPES });
+    const o = pickOne(three); if (!o) return fail(noDesignsText(sl));
+    three.forEach((x) => seen.add(x.sig));
+    beforeChange(); replaceInPlace(sec, restyle(sec, o.type, o.look));
+    const rest = three.filter((x) => x !== o);
+    return magicDone('“' + name(sec) + '” is now “' + o.label + '”.' + (sl.linked ? ' It shows on every page with this block.' : ''), level, rest.length ? () => showOthers(sl, rest) : null);
+  }
   /** The button, the "i", and the designs when they show. */
   function designsBox(loc) {
     if (!designSettings(Store.draft).on || !canShape(areaFor(loc))) return null;
@@ -299,6 +418,7 @@ export function mountPageEdit(root, api) {
       title: 'Other looks for this ' + (loc.kind === 'section' ? 'section' : loc.kind) + ', with the same words and pictures', onclick: () => { findDesigns(loc); render(last, loc); } });
     const row = h('div', { class: 'pe-des-row' }, go, info);
     if (open) row.append(h('button', { type: 'button', class: 'btn sm', text: 'Keep the current design', onclick: () => { endDesigns(); render(last, loc); } }));
+    else { const w = magicName(); row.append(h('button', { type: 'button', class: 'btn sm pe-magic-b', text: w + '!', title: 'Makes 3 designs, picks one and swaps it in now. Undo takes it back. You can also say “' + w + '” (Voice), or “' + w + ' title”, “' + w + ' page”, “' + w + ' flow”…', onclick: () => { magic(''); } })); }
     box.append(row, help);
     if (!open) return box;
     if (!des.list.length) {
@@ -411,6 +531,12 @@ export function mountPageEdit(root, api) {
     if (loc.kind === 'modal') looks.push(lookRow({ kind: 'modal', modal: loc.modal }, 'Pop-up look'));
     if (d.part === 'icon' && loc.kind === 'section' && hit && hit.owners && hit.owners.length) { const it = hit.owners[hit.owners.length - 1].item; if (it && typeof it === 'object') looks.push(lookRow({ kind: 'item', sec: loc.edit, item: it }, 'This item\'s look')); }
 
+    /* Where each setting comes from: this section → its page or pop-up → the site style (settingsource.js) */
+    let sources = null;
+    if (loc.kind === 'section' && loc.edit && loc.edit.type !== 'block' && (loc.host === 'page' || loc.host === 'modal')) {
+      const host = loc.host === 'page' ? D.pages.find((x) => x.id === loc.hostId) : D.modals.find((x) => x.id === loc.hostId);
+      if (host) sources = sourcesBox({ sec: loc.edit, host: { kind: loc.host, obj: host } }, { onChange: () => { dirty = true; } });
+    } else if (loc.kind === 'modal' && loc.modal) sources = sourcesBox({ host: { kind: 'modal', obj: loc.modal } }, { onChange: () => { dirty = true; } });
     /* Edge shapes of a page section (top and bottom edge); the preview redraws as they change */
     const edges = loc.kind === 'section' && loc.host === 'page' && loc.edit && loc.edit.type !== 'block' && !wordsOnly(Store.perms, 'pages')
       ? h('details', { class: 'pe-more pe-edges' }, h('summary', {}, h('b', { text: 'Edge shapes' }), h('span', { text: ' · ' + edgeWords(edgesFor(D, loc.edit)) })), edgeFields(loc.edit, () => { dirty = true; }))
@@ -428,7 +554,7 @@ export function mountPageEdit(root, api) {
     const head = h('div', { class: 'pe-head' },
       h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: title }), h('small', { text: where })),
       h('button', { type: 'button', class: 'pe-x', title: 'Close (Esc). Stops Edit on page', 'aria-label': 'Close', html: X, onclick: () => close() }));
-    const body = h('div', { class: 'pe-body' }, ...looks, d.part === 'icon' ? null : designs, note, main, edges, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
+    const body = h('div', { class: 'pe-body' }, ...looks, d.part === 'icon' ? null : designs, note, main, edges, sources, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
       h('p', { class: 'pe-tip', text: phone() ? 'Tap something else in the preview to change it.' : 'Tap something else in the preview to change it. The preview updates as you type.' }));
 
     const foot = h('div', { class: 'pe-foot' });
@@ -475,6 +601,8 @@ export function mountPageEdit(root, api) {
       endDesigns();
       findDesigns(loc, true, onDone);
     },
+    /** The magic word: three designs, one picked and swapped in now (magicword.js). Returns { ok, say }. */
+    magic,
     /** "Use this design" on one of the designs stacked in the preview. */
     useOpt(n) { if (!des || !last) return; const loc = locatePick(Store.draft, last); if (loc && targetOf(loc) === des.target) useDesign(loc, n); },
     /** An action from the bar on the picked part in the preview (embedtools.js). */

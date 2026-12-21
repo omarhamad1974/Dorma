@@ -195,3 +195,13 @@ describe('write every service', () => {
     expect(cleanService({ action: 'serviceWrite', service: {}, want: ['brief'] })).toMatch(/Which/);
   });
 });
+
+describe('writePlan: only the services I pick', () => {
+  it('writes just the ticked ones, even without a reference, and all texts again', () => {
+    const cfg: any = { categories: [{ id: 'a', label: { en: 'A', ar: 'أ' }, short: { en: 'x', ar: 'س' }, kind: 'service' }, { id: 'b', label: { en: 'B', ar: 'ب' }, short: { en: 'y', ar: 'ص' }, kind: 'service' }] };
+    const none: any[] = writePlan(cfg, { parts: ['short'], only: 'all', which: 'pick', ids: [] as string[] });
+    expect(none.length).toBe(0);
+    const p: any[] = writePlan(cfg, { parts: ['short'], only: 'all', which: 'pick', ids: ['b'] as string[] });
+    expect(p.map((x) => x.id)).toEqual(['b']);
+  });
+});

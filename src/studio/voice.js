@@ -20,6 +20,7 @@ import { aiOrder } from './aitext';
 import { searchIndex, searchFind } from './navmodel';
 import { voiceSettings, speechLang, punctuate, joinDictation, quickCommand, isYes, isNo, placesFrom, checkPlan, needsConfirm, isMove,
   ARABIC_VOICES, ENGLISH_VOICES, CONFIRM_OPTIONS } from './voicemodel';
+import { magicCommand, magicWords, MAGIC_HELP } from './magicword';
 
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 export const voiceSupported = () => !!SR;
@@ -144,7 +145,7 @@ export function doSet(el, c, v) {
 
 /* ================= mount ================= */
 /**
- * api: { openPanel, admin, wf()→Wayfinding, lp()→Live preview, undo, redo, publish()→Promise, preview, panels, groups, toast }
+ * api: { openPanel, magic(level,{again})→{ok,say} (pageedit.js), admin, wf()→Wayfinding, lp()→Live preview, undo, redo, publish()→Promise, preview, panels, groups, toast }
  */
 export function mountVoice(root, api) {
   const S = () => voiceSettings(Store.draft);
@@ -221,6 +222,9 @@ export function mountVoice(root, api) {
       if (isNo(said)) { st.pending = null; st.steps = []; st.phase = 'idle'; st.say = lang === 'ar' ? 'تم الإلغاء. لم يتغير شيء.' : 'Cancelled. Nothing changed.'; drawBar(); return; }
       st.pending = null; st.steps = [];
     }
+    /* the magic word ("Bingo", "Bingo page", "Bingo title"…): a new design for the part at once, Undo to take it back */
+    const mg = magicCommand(said, magicWords(S()));
+    if (mg) { const r = doMagic(mg); st.phase = 'done'; st.steps = []; st.say = r.say; st.changed = r.ok; drawBar(); sayAloud(r.say); return; }
     const q = quickCommand(said);
     if (q) {
       if (q.do === 'stop') { closeBar(); return; }
@@ -235,6 +239,27 @@ export function mountVoice(root, api) {
     }
     await askGemini(said);
   }
+  function doMagic(mg) { return api.magic ? api.magic(mg.level, { again: mg.again }) : { ok: false, say: 'The magic word works with the live preview.' }; }
+
+  /* ---------- the magic word, heard without pressing anything (while Edit on page is on) ----------
+     Only when switched on (ai.voice.magicListen): the browser listens while the preview's Edit on page is on and the
+     studio is on screen. Dictation and the Voice button take the microphone first; it carries on after them. */
+  let ear = null, earOff = false;
+  const picking = () => { const lp = api.lp && api.lp(); return !!(lp && lp.isPicking && lp.isPicking()); };
+  const earWanted = () => !!SR && !earOff && S().enabled && S().magicListen && !dict && !cmdRec && picking() && document.visibilityState === 'visible';
+  function earSync() {
+    const want = earWanted();
+    fab.classList.toggle('ear', !!ear);
+    if (want && !ear && !current) {
+      const me = listen({ lang: speechLang(lang, S()), continuous: true,
+        onFinal: t => { const mg = magicCommand(t, magicWords(S())); if (mg) doMagic(mg); },
+        onError: code => { earOff = true; api.toast((ERR[code] || 'Speech recognition stopped (' + code + ').') + ' Listening for the magic word is paused until the studio reloads.'); },
+        onEnd: () => { if (ear === me) ear = null; fab.classList.remove('ear'); } });
+      ear = me; if (ear) fab.classList.add('ear');
+    } else if (!want && ear) { const e = ear; ear = null; e.stop(); fab.classList.remove('ear'); }
+  }
+  const earTimer = setInterval(earSync, 1500);
+
   async function askGemini(said) {
     st.phase = 'thinking'; drawBar();
     const body = document.getElementById('admBody');
@@ -334,6 +359,7 @@ export function mountVoice(root, api) {
       ['Move around', '“Open the About page” · “Go to Colours” · “Open outline” · «افتح صفحة من نحن»'],
       ['Undo and more', '“Undo” · “Redo” · “Preview draft” · “Live preview” · “Publish” · «تراجع» · «انشر»'],
       ['Change things (AI)', '“Change the title to Print that sells” · “Turn off autoplay” · “Hide the third section” · “Translate the intro into Arabic” · «غيّر العنوان إلى…»'],
+      ['Magic word', '“' + magicWords(S()).join('”, “') + '” gives the part you are on a new design at once (3 made, 1 picked, Undo takes it back). Add a level: ' + MAGIC_HELP.map(x => x[1].replace(/ \(.*\)$/, '').toLowerCase()).join(', ') + '. Change the word under Writing help → AI writer → Voice control.'],
       ['Safety', 'You see every change before it happens: say “yes” or “no”, or tap. Publish always asks. Undo and Site care → Backups and versions bring things back.'],
       ['Browsers', 'Chrome and Edge work best, Safari works, Firefox has no speech recognition (type the command instead). The browser’s own speech service turns your voice into text; nothing is stored.'],
     ];
@@ -359,7 +385,7 @@ export function mountVoice(root, api) {
     refresh,
     open: () => openBar(true),
     stop() {
-      stopDictation(); if (cmdRec) cmdRec.stop();
+      stopDictation(); if (cmdRec) cmdRec.stop(); clearInterval(earTimer); if (ear) { ear.stop(); ear = null; }
       document.removeEventListener('focusin', onFocus); document.removeEventListener('focusout', onBlur);
       document.removeEventListener('keydown', onKey); document.removeEventListener('keydown', onEsc);
       removeEventListener('scroll', onMove, true); removeEventListener('resize', onMove);
@@ -387,6 +413,8 @@ export function voiceCard() {
       ['confirm', 'select', 'Before a change', { options: CONFIRM_OPTIONS, preview: false }],
       ['speak', 'toggle', 'Read the answers aloud'],
       ['english', 'select', 'English voice', { options: ENGLISH_VOICES, preview: false }],
+      ['magic', 'text', 'Magic word (one or more, with commas)', { placeholder: 'bingo, بينغو', hint: 'Say it while the live preview is open and the part you are on (the one you tapped in Edit on page, or the section in view) gets a new design at once: three are made, one is picked and swapped in, and Undo takes it back. Free, no AI. Add a level after the word: page, title, flow, carousel, pop-up, cards, buttons, block. Add a second spelling if the browser mishears it (for example “bingo, bing go”).' }],
+      ['magicListen', 'toggle', 'Listen for the magic word while Edit on page is on (no need to press Voice)', { hint: 'The browser keeps the microphone on while Edit on page is on and the studio is on screen; the Voice button shows a dot. Off: press Voice (Alt+V) and say the word.' }],
       ['arabic', 'select', 'Arabic voice', { options: ARABIC_VOICES, preview: false, hint: 'Pick the accent you speak; all of them write Modern Standard Arabic.' }],
     ], () => VOICE.me && VOICE.me.refresh()),
     h('div', { class: 'ai-btns', style: 'justify-content:flex-start' }, tryBtn),

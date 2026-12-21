@@ -12,6 +12,7 @@ import { readBox, planArabic, hasWords, SKIP_KEYS } from './translate';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { GAP } from '../../supabase/functions/ai-write/prompt';
 import { aiOrder } from './aitext';
+import { boxWords } from './ailengths.js';
 
 const str = v => v == null ? "" : String(v);
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -23,7 +24,7 @@ export const FACT_KEYS = new Set(["num","suffix","sector","since","work","code",
   "itemType","packageType","price","onlyTag","sub","value","phone","email","address","author","company","client"]);
 /** Boxes that can stay empty on purpose (an empty button label hides the button, an empty eyebrow shows none):
  * offered, but not ticked unless the editor asks for them. */
-export const OPTIONAL_KEYS = new Set(["eyebrow","kicker","caption","label","linkLabel","playLabel","hint","allLabel","subtitle","bullets","button","button2","more"]);
+export const OPTIONAL_KEYS = new Set(["eyebrow","kicker","caption","label","linkLabel","playLabel","hint","allLabel","subtitle","bullets","button","button2","more","ctaLabel"]);
 
 /** "main" (filled by default), "optional" (offered, not ticked) or "fact" (never written new). */
 export function boxRole(b){
@@ -117,9 +118,17 @@ export function writeBatches(rows, { items = 12, chars = 5000 } = {}){
   return out;
 }
 
-/** The request body for one writing batch (ai-write, action writeBatch). */
-export function writeRequest(batch, { context = "", brief = "", tune = {}, general = false, ai = {}, glossary = null, svc = null } = {}){
-  const items = batch.map(r => ({ id: r.id, kind: r.box.kind, label: r.box.label, where: r.box.where, near: str(r.near), ar: r.step === "fromAr" ? str(r.box.ar).slice(0, 4000) : "" }));
+/** The request body for one writing batch (ai-write, action writeBatch). cfg: the draft, for the set lengths (ailengths.js).
+ * @param {any[]} batch
+ * @param {{context?:string, brief?:string, tune?:any, general?:boolean, ai?:Record<string,any>, glossary?:any, svc?:any, cfg?:any}} [o] */
+export function writeRequest(batch, { context = "", brief = "", tune = {}, general = false, ai = {}, glossary = null, svc = null, cfg = null } = {}){
+  const items = batch.map(r => {
+    /** @type {any} */
+    const it = { id: r.id, kind: r.box.kind, label: r.box.label, where: r.box.where, near: str(r.near), ar: r.step === "fromAr" ? str(r.box.ar).slice(0, 4000) : "" };
+    /* Writing help → AI writer → Lengths and style: a service description or a carousel slide title/paragraph */
+    const w = r.box.words || (cfg && boxWords(cfg, r.box.obj, r.box.key)); if (w && w.en) it.words = w.en;
+    return it;
+  });
   return { action: "writeBatch", items, context: str(context).slice(0, 5000), brief: str(brief).slice(0, 1500), tune: tune || {}, general: !!general,
     brand: ai.brand || "", arabic: ai.arabic || "", avoid: ai.avoid || "", model: ai.model === "lite" ? "lite" : "flash", order: aiOrder(ai),
     glossary: glossaryForRequest(glossary, [context, ...items.map(i => i.near + "\n" + i.ar)].join("\n")),
@@ -177,10 +186,13 @@ export function planLine(c){
   return out.join(", ");
 }
 
-/** How many AI requests a run uses (writing batches, then translation batches of about 20 boxes). */
-export function requestsNeeded(rows, { arabic = true, translateItems = 20 } = {}){
+/** How many AI requests a run uses (writing batches, then translation batches of about 20 boxes).
+ * @param {any[]} rows  @param {{ arabic?: boolean, translateItems?: number, by?: ((r: any) => string) | null }} [o] */
+export function requestsNeeded(rows, { arabic = true, translateItems = 20, by = null } = {}){
   const on = rows.filter(r => r.on);
-  const w = writeBatches(on.filter(r => r.step !== "ar")).length;
+  /* by: a place for each row (the whole site writes one place at a time, so batches don't mix places) */
+  const groups = by ? [...new Set(on.map(by))].map(k => on.filter(r => by(r) === k)) : [on];
+  const w = groups.reduce((n, g) => n + writeBatches(g.filter(r => r.step !== "ar")).length, 0);
   const arN = arabic ? on.filter(r => r.step === "ar" || !str(r.box.ar).trim()).length : 0;
   return w + Math.ceil(arN / translateItems);
 }

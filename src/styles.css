@@ -124,6 +124,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hc .stage{position:absolute;inset:-2%;z-index:0}
 .hc .slide{position:absolute;inset:0;overflow:hidden;visibility:hidden}
 .hc .slide .par{position:absolute;inset:0}
+.hc .slide .par > .pic-phone{display:none}
+@media (max-width:760px){.hc .slide .par > .pic-phone{display:block}.hc .slide .par > .pic-desk{display:none}}
 .hc .slide .par > *{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(var(--img-bright,.74)) contrast(1.1) saturate(.92) var(--pl-filter,);will-change:transform}
 .hc .wipe{position:absolute;top:0;bottom:0;left:100%;width:1px;z-index:3;background:var(--accent);box-shadow:0 0 18px 2px var(--accent-glow);opacity:0;pointer-events:none}
 .shade-hero{position:absolute;inset:0;z-index:1;pointer-events:none;background:
@@ -1055,7 +1057,7 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 @media (max-width:860px){.ft-grid.c3,.ft-grid.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.ft-grid.c2,.ft-grid.c3,.ft-grid.c4{grid-template-columns:1fr}}
 .qt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(16px,2vw,28px)}
-.qt{margin:0;padding:clamp(20px,2.4vw,30px);border:1px solid var(--faint);border-radius:var(--radius);background:var(--glass);display:flex;flex-direction:column;gap:18px}
+.qt{margin:0;padding:calc(clamp(20px,2.4vw,30px)*var(--cpk,1));border:1px solid var(--faint);border-radius:var(--radius);background:var(--glass);display:flex;flex-direction:column;gap:18px}
 .qt blockquote{margin:0;font-family:var(--display);font-weight:300;font-size:calc(clamp(1.1rem,1.6vw,1.35rem) * var(--ts-sub,1));line-height:1.4;letter-spacing:-.015em}
 .qt blockquote::before{content:"“";color:var(--accent);margin-inline-end:4px}
 [dir=rtl] .qt blockquote::before{content:"«"}
@@ -1505,6 +1507,7 @@ html.menu-open{overflow:hidden}
 .lib-bulk select{padding:6px 9px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg,rgba(0,0,0,.25));color:var(--fg);font:inherit;font-size:.82rem}
 .lib-card[draggable=true]{cursor:grab}
 .lib-card.is-dupe{border-color:rgba(237,6,119,.55)}
+.lib-card .web-tag{position:absolute;inset:auto;bottom:6px;left:6px;z-index:2;width:auto;height:auto;padding:2px 7px;border-radius:100px;background:#0a8f5b;color:#fff;font:500 .6rem/1.4 var(--mono,monospace);letter-spacing:.06em;font-style:normal}
 .lib-card .dupe-tag{position:absolute;inset:auto;top:6px;left:6px;z-index:2;width:auto;height:auto;padding:2px 7px;border-radius:100px;background:#ed0677;color:#fff;font:500 .6rem/1.4 var(--mono,monospace);letter-spacing:.06em;font-style:normal}
 .lib-card .lib-tick{position:absolute;top:6px;right:6px;left:auto;bottom:auto;z-index:2;width:20px;height:20px;border-radius:6px;border:2px solid #fff;background:rgba(0,0,0,.35);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .lib-card .lib-tick.on{background:var(--accent);border-color:var(--accent)}
@@ -2119,3 +2122,61 @@ html.tsc :where(#main,#modalRoot) :is(.prose,.detail p){font-size:calc(var(--sc-
 html.tsc :where(#main,#modalRoot) :is(.dv-t small,.sv-t small,.card p,.cat-card p,.acc-panel p,.fb-txt p,.ft-item p,.bk-step p,.bt-txt p,.nw-sum){font-size:calc(var(--sc-small) * var(--it-xs,var(--ts-body,1)))}
 html.tsc :where(#main,#modalRoot) .qt blockquote{font-size:calc(var(--sc-subservice) * var(--ts-body,1))}
 html.tsc :where(#main,#modalRoot) :is(.eyebrow,.cap){font-size:calc(var(--sc-caption) * var(--ts-label,1))}
+
+/* ================= studio workspaces (workspaces.js): picker above the sidebar areas ================= */
+.adm-side .adm-areas{display:flex;flex-direction:column;gap:4px}
+.adm-side .adm-ws{display:flex;flex-direction:column;gap:4px;padding:0 4px 8px;margin-bottom:4px;border-bottom:1px solid var(--faint)}
+.adm-side .adm-ws-l{display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.adm-side .adm-ws-l select{font:inherit;font-family:var(--body,inherit);font-size:.85rem;letter-spacing:0;text-transform:none;padding:7px 8px;border-radius:8px;border:1px solid var(--faint);background:var(--panel);color:var(--fg)}
+.adm-side .adm-ws-say{font-size:.74rem;line-height:1.4;color:var(--muted)}
+
+/* ================= One-row studio head on computers (admin.js updateTop, previewMenu, moreMenu, tabStrip) =================
+   The trail and the action buttons share one row; the tab names share the next row with the tools and scroll sideways
+   instead of wrapping, so the head that stays on screen is about half as tall as before. */
+@media (min-width:901px){
+  .adm-head{display:flex;flex-wrap:wrap;align-items:stretch;background:color-mix(in srgb,var(--panel) 70%,var(--ink));border-bottom:1px solid var(--faint)}
+  .adm-head > *{flex:1 1 100%;min-width:0}
+  .adm-head > .wf-crumbs{flex:1 1 200px;border-bottom:0;background:none}
+  .adm-head > .adm-top{flex:0 1 auto;flex-wrap:nowrap;gap:8px;padding:6px clamp(12px,2vw,24px) 6px 8px;border-bottom:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .adm.light .adm-head > .adm-top{background:none}
+  .adm-head > .adm-top .status,.adm-head > .adm-top .wf-diff,.adm-head > .adm-top > span.mono{white-space:nowrap}
+  .adm-head > .adm-top .btn{padding-top:8px;padding-bottom:8px}
+  .adm-head > .adm-subtabs{flex-wrap:wrap;border-top:1px solid var(--faint);border-bottom:0;padding-top:6px;padding-bottom:6px;overflow:visible}
+  .adm-subtabs .tabs{flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none;order:1}
+  .adm-subtabs .tabs::-webkit-scrollbar{display:none}
+  .adm-subtabs .tabs.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+  .adm-subtabs .tabs.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
+  .adm-subtabs .tabs.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+  .adm-subtabs .adm-tools{order:2}
+  .adm-subtabs .qa-undo{order:3;margin-left:4px}
+  .adm-subtabs .tab-parts{order:4;flex-basis:100%}
+  /* Open all / Close all are inside Find, the smaller / bigger text inside Aa (as on phones) */
+  .adm-tools .tl-wide{display:none !important}
+  .adm-tools .tl-sizes .tl-size{border-radius:7px;margin-left:0}
+}
+@media (min-width:901px) and (max-width:1250px){ .adm-tools .tl:not(.tl-size)>span{display:none} .adm-head > .adm-top .top-pv span{display:none} }
+.adm .top-more{min-width:40px;justify-content:center;font-size:1.1rem;line-height:1}
+.adm .top-pv.on{border-color:var(--accent);background:var(--accent-soft)}
+.adm-pop.pop-top{width:min(320px,calc(100vw - 16px));padding:6px}
+.adm-pop .top-menu{display:flex;flex-direction:column;gap:2px}
+.adm-pop .top-menu button{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--fg);font:inherit;cursor:pointer}
+.adm-pop .top-menu button:hover,.adm-pop .top-menu button:focus-visible{background:var(--glass);outline:none}
+.adm-pop .top-menu button.on{background:var(--accent-soft)}
+.adm-pop .top-menu b{display:block;font-weight:600;font-size:.9rem}
+.adm-pop .top-menu small{display:block;color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:2px}
+.adm-pop .top-menu .tm-ic{flex:none;margin-top:2px}
+.adm-pop .top-menu .tm-ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:901px) and (max-width:1400px){ .adm-head > .adm-top .wf-diff .nl{display:none} }
+/* Section folds: closed Advanced rows wait behind one "Show … advanced setting groups" line (admin.js advFoot) */
+.adm .sec-more-set > .sec-more:not(.adv-show) details.adv:not([open]){display:none}
+.adm .sec-more-set .adv-foot{align-self:flex-start;font-size:.8rem;color:var(--muted)}
+.adm .sec-more-set .sec-link > .smart-box{border-style:solid;margin-top:4px}
+/* Site check → Missing pictures: one short row per place, the picker opens under it (admin.js panelMissing) */
+.miss-row.miss-compact{display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.miss-compact .miss-line{display:flex;align-items:center;gap:12px;min-width:0}
+.miss-compact .miss-thumb{flex:none;width:64px;height:42px;border-radius:6px;overflow:hidden;background:var(--glass);display:grid;place-items:center;font-size:.7rem;color:var(--muted)}
+.miss-compact .miss-thumb img,.miss-compact .miss-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.miss-compact .miss-where{flex:1 1 auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.miss-compact .miss-acts{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.miss-compact .miss-pick{padding:4px 0 6px 84px}
+@media (max-width:760px){ .miss-compact .miss-line{flex-wrap:wrap} .miss-compact .miss-acts{width:100%;justify-content:flex-start} .miss-compact .miss-pick{padding-left:0} }

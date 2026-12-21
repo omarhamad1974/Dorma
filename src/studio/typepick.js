@@ -63,6 +63,14 @@ const SECTION={
   slider3d:svg(T(38,6,44,4)+`<g opacity=".55"><path d="M10 22 L34 28 L34 62 L10 68Z" fill="${C.pic2}"/><path d="M110 22 L86 28 L86 62 L110 68Z" fill="${C.pic2}"/></g>`+P(36,18,48,52)+cir(54,76,1.6,C.mu)+cir(60,76,1.8,C.ac)+cir(66,76,1.6,C.mu)),
   lottie:svg(`<circle cx="60" cy="36" r="22" fill="rgba(42,143,224,.18)"/><path d="M44 40 q8 -18 16 0 t16 0" stroke="${C.ac}" stroke-width="3" fill="none" stroke-linecap="round"/>`+cir(52,28,3,C.mg)+cir(70,26,2.4,C.cy)+L(40,66,40,C.fg)+L(46,72,28)),
   hero3d:svg(`<defs><linearGradient id="tpH3" x1="0" x2="1"><stop offset="0" stop-color="${C.pic2}"/><stop offset=".5" stop-color="${C.pic}"/><stop offset="1" stop-color="${C.pic2}"/></linearGradient></defs><path d="M0 8 Q30 0 60 8 T120 8 V80 H0Z" fill="url(#tpH3)"/>`+`<path d="M0 60 Q30 50 60 60 T120 58 V80 H0Z" fill="${C.pic2}"/>`+dim+nav(12)+T(12,34,70,8)+L(12,48,52)+B(12,58,26)),
+  /* free layout (freelayoutsite.js): boxes placed on a grid, overlapping */
+  freeLayout:svg([0,1,2,3,4,5].map(i=>r(8+i*17.5,6,.6,68,C.fa,0)).join("")+P(10,14,58,46)+r(50,26,56,34,"rgba(238,242,251,.14)",3)+T(56,32,40,5)+L(56,42,34)+B(56,50,20)+`<circle cx="100" cy="66" r="8" fill="none" stroke="${C.mg}" stroke-width="1.6"/>`),
+  /* project brief form, what are you planning (briefsite.js) */
+  brief:svg(T(10,6,44,4)+[0,1,2,3].map(i=>cir(16+i*16,20,4,i<2?C.ac:C.fa)).join("")+r(16,19.4,48,1.2,C.fa,0)+[0,1,2].map(i=>r(10+i*34,32,30,10,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",5)).join("")+L(10,50,60)+O(10,55,100,10,3)+B(88,69,22)),
+  planner:svg(T(10,6,52,4)+[0,1,2,3].map(i=>r(10+i*25.5,15,22.5,22,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)+L(13+i*25.5,31,14,i===1?C.fg:C.mu)).join("")+O(10,42,100,32,3)+[0,1].map(i=>cir(18+i*48,52,3,C.ac)+L(24+i*48,51,30,C.fg)).join("")+B(14,63,30)),
+  /* you may also like, materials explorer (relatedsite.js) */
+  related:svg(T(10,6,44,4)+[0,1,2].map(i=>r(10+i*34,16,30,22,i===0?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)+L(12+i*34,44,14,C.ac)+L(12+i*34,50,24,C.fg)+L(12+i*34,55,20,C.mu)).join("")),
+  materials:svg(T(10,6,48,4)+[0,1,2].map(i=>r(10+i*20,14,17,6,i===0?C.ac:"rgba(238,242,251,.1)",3)).join("")+[0,1,2,3].map(i=>r(10+i*25.5,25,22.5,22,i===2?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)).join("")+O(10,52,100,22,3)+L(16,58,30,C.fg)+L(16,64,50,C.mu)),
   /* reusable block types (blocksite.js) */
   gallery:svg([0,1,2].map(i=>r(10+i*20,8,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2,3].map(c=>[0,1].map(rw=>P(10+c*25.5,18+rw*28,22.5,25)).join("")).join("")),
   cards:svg(T(10,8,40,4)+[0,1,2].map(i=>r(10+i*35,18,31,56,"rgba(238,242,251,.07)",3)+P(12+i*35,20,27,20)+L(13+i*35,45,22,C.fg)+L(13+i*35,51,24)+L(13+i*35,56,18)+B(13+i*35,63,16)).join("")),
@@ -148,8 +156,12 @@ const PAGE={
   contactpage:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+L(10,32,50,C.fg)+L(10,38,40)+P(70,29,40,20)+[0,1].map(rw=>r(10,55+rw*7,48,.8,C.fa,0)+L(10,57+rw*7,32,C.fg)).join("")+O(64,54,46,8)+O(64,65,46,8)+B(88,74,22)),
   newspage:svg(P(0,0,120,22,0)+nav()+T(12,11,36,5)+P(10,27,62,30)+T(14,48,34,4)+[0,1,2].map(i=>P(76,27+i*10,10,8)+L(89,30+i*10,22,C.fg)).join("")+[0,1,2].map(i=>P(10+i*34,61,31,12)).join("")+B(88,74,22)),
   shoppage:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+r(10,28,18,4,C.ac,2)+r(31,28,14,4,C.fa,2)+[0,1,2].map(c=>P(10+c*34,36,30,16)+L(10+c*34,55,20,C.fg)).join("")+r(10,64,100,8,C.fa,2)+B(44,74,32)),
+  casestudy:svg(P(0,0,120,22,0)+nav()+T(12,11,40,5)+P(10,26,40,20)+[0,1,2,3].map(i=>cir(58,29+i*5,1.2,C.ac)+L(62,28.4+i*5,30)).join("")+[0,1,2].map(i=>r(10+i*34,50,30,10,"rgba(238,242,251,.08)",2)+L(13+i*34,54,16,C.fg)).join("")+P(10,63,36,14,1.5)+P(48,63,16,6.5,1.5)+P(48,70.5,16,6.5,1.5)+`<text x="70" y="70" font-size="10" fill="${C.ac}" font-family="serif">“</text>`+L(77,66,20)+B(84,72,26)),
+  pricing:svg(P(0,0,120,22,0)+nav()+T(12,11,40,5)+[0,1,2].map(i=>`<rect x="${10+i*35}" y="${i===1?25:27}" width="31" height="${i===1?28:26}" rx="3" fill="rgba(238,242,251,.07)" stroke="${i===1?C.ac:"none"}" stroke-width="1"/>`+L(15+i*35,32,14,C.ac)+T(15+i*35,37,20,4)+L(15+i*35,44,20)+B(15+i*35,48,21)).join("")+[0,1,2,3].map(i=>cir(14+i*26,61,2,C.ac)+L(18+i*26,60,16,C.fg)).join("")+[0,1].map(rw=>r(10,67+rw*6,100,.8,C.fa,0)+L(10,69+rw*6,36,C.fg)).join("")),
   teampage:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+[0,1,2,3].map(i=>cir(22+i*25,38,7,C.pic)+L(14+i*25,49,16,C.fg)).join("")+[0,1,2].map(i=>T(14+i*34,58,16,6)).join("")+L(10,70,60,C.mu)),
 };
+/* Page starters added with the hero templates (blocks.js): drawn from the nearest existing drawing */
+Object.assign(PAGE,{glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage});
 const FLOWDISP={
   row:svg(T(10,14,44,4)+[0,1,2].map(i=>B(10+i*36,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(38+i*36,39.3):"")).join("")+`<path d="M22 46 v10 h12" stroke="${C.ac}" fill="none" stroke-width="1.1"/>`+O(36,52,30,12)+L(40,57,18)),
   reveal:svg(T(10,10,44,4)+[0,1,2].map(i=>r(10+i*36,22,26,6,i===1?C.ac:"rgba(238,242,251,.22)",3)+(i<2?dots3(40+i*36,25):"")).join("")+r(10,38,30,30,C.fa,2)+P(45,38,30,30)+r(80,38,30,30,C.fa,2)),

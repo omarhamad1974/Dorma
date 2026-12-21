@@ -47,7 +47,7 @@ const secGo = (p, s) => s.type === "heroCarousel" ? { panel: "carousels", sel: s
 
 /* Settings that are one block each: which tab edits them. */
 const KEY_PANEL = {
-  site: ["site", "Brand and languages"], theme: ["theme", "Design"], colorMode: ["theme", "Colours"], motion: ["motion", "Motion"],
+  site: ["site", "Site basics"], theme: ["theme", "Design"], colorMode: ["theme", "Colours"], motion: ["motion", "Motion"],
   loader: ["logo", "Loading screen"], bottomBar: ["bottomBar", "Phone bottom menu"], waButton: ["waButton", "WhatsApp button"], icons: ["icons", "Icon library"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
   uploads: ["media", "Picture optimizing"], stock: ["stock", "Free stock photos settings"], mockups: ["mockups", "Product mockups"], ai: ["ai", "AI writer settings"], glossary: ["glossary", "Approved wording"],
   proposalKit: ["proposals", "Proposal templates"], backups: ["backups", "Backup settings"], health: ["health", "Health check settings"],
@@ -132,7 +132,7 @@ const PANEL_WORDS = {
   categories: "categories category services service tree sub-services sub services service icons icon colours colour color each service library folders make from this خدمات فئات أيقونات", modals: "modals popup popups window", pages: "pages sections", carousels: "carousel slides hero", blog: "blog posts news articles",
   import: "import markdown file", ai: "ai write writing gemini", replace: "replace everywhere find and replace change word sentence rename wording whole site all pages استبدال تغيير كلمة",
   glossary: "glossary dictionary terms wording service names closing lines sign-off avoid words tone قاموس مصطلحات", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", clients: "clients leads customers contacts logins sign-in companies",
-  social: "social posts linkedin facebook instagram captions", socialCal: "calendar plan", socialVideo: "video reel maker", socialTemplates: "video templates reel wide portrait landscape vertical services quick make video", socialImage: "post pictures", socialQuick: "one click quick make everything news post pictures captions video ai", socialCarousel: "carousel swipe slides pdf linkedin document instagram",
+  social: "social posts linkedin facebook instagram captions", socialCal: "calendar plan", socialVideo: "video reel maker", socialTemplates: "video templates reel wide portrait landscape vertical services quick make video", socialImage: "post pictures", socialQuick: "one click quick make everything news post pictures captions video ai", socialCarousel: "carousel swipe slides pdf linkedin document instagram", pipeline: "sales pipeline deals board leads won lost quote follow up next step crm", campaignResults: "campaign results tagged link utm visits tracking analytics qr code statistics", campaigns: "campaign builder brief launch offer landing page promotion season marketing plan",
   socialSaved: "saved", socialSet: "social settings hashtags", health: "health check broken links problems", seo: "seo search google sharing static pages pre-render sitemap description share picture", backups: "backups versions restore history",
   inbox: "inbox messages enquiries contact", inboxSet: "form settings email thanks", outline: "outline tree structure", connections: "connections links buttons what opens"
 };

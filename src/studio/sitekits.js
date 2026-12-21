@@ -464,7 +464,7 @@ export function placeholders(cfg) {
     if (isObj(v)) Object.keys(v).forEach((k) => { if (k !== 'id' && k !== 'svg') walk(v[k], where, go); });
   };
   const site = cfg.site || {};
-  ['brand', 'footer', 'cta'].forEach((k) => walk(site[k], 'Brand and languages', { panel: 'site' }));
+  ['brand', 'footer', 'cta'].forEach((k) => walk(site[k], 'Site basics', { panel: 'site' }));
   (cfg.pages || []).forEach((p) => { if (!isObj(p)) return; const pw = 'Page: ' + (P(p.title) || p.id);
     walk(p.title, pw, { panel: 'pages', sel: p.id });
     (p.sections || []).forEach((s) => isObj(s) && walk(s, pw, { panel: 'pages', sel: p.id, section: s.id })); });

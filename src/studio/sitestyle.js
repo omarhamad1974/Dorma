@@ -88,6 +88,7 @@ const SECTION_DECO = [
   ['btnLook', DECO + 'btnLook', 'Button look', 'opt', 'btnLook'],
   ['cardRound', DECO + 'cardRound', 'Card corners', 'opt', 'cardRound'],
   ['cardSpace', DECO + 'cardSpace', 'Card padding', 'opt', 'cardSpace'],
+  ['cardSpacePhone', DECO + 'cardSpacePhone', 'Card padding on phones', 'opt', 'cardSpacePhone'],
   ['anim.in', 'motion.sectionFx.in', 'Entrance as it scrolls in', 'opt', 'sectionIn'],
   ['anim.out', 'motion.sectionFx.out', 'Exit as it leaves', 'opt', 'sectionOut'],
   ['anim.duration', 'motion.sectionFx.duration', 'Entrance and exit duration (s)', 'num'],
@@ -171,6 +172,13 @@ function ownSet(holder, path, how) {
   if (path.endsWith('bgAlpha')) { const bg = getPath(holder, path.replace(/bgAlpha$/, 'bg')); return set(v) && hexOk(bg); }
   return set(v);
 }
+/** An own value on a page, pop-up, section or item, or undefined when it follows the next level (its Custom switch off, or empty). */
+export function ownValue(holder, path, how, kind = 'section') {
+  if (!isObj(holder) || !gateOpen(holder, path, kind) || !ownSet(holder, path, how)) return undefined;
+  return getPath(holder, path);
+}
+/** Clears one own value (exported for settingsource.js "Use the inherited value"). */
+export function clearOwnValue(holder, path) { if (isObj(holder)) clearOwn(holder, path); }
 const rulesFor = (t) => {
   if (t.kind === 'page') return PAGE_RULES;
   if (t.kind === 'modal') return MODAL_RULES;
@@ -233,7 +241,7 @@ function areas(rows) {
     else if (id === 'bgfx') out.add('background effect');
     else if (/^item|^image/.test(id) || r.label.startsWith('Item')) out.add('item look');
     else if (/^headIcon|Icon/.test(id) || r.label.includes('Icon')) out.add('icons');
-    else if (/headStyle|headIn|cardHover|cardDesc|cardLook|cardRound|cardSpace|btnLook/.test(id)) out.add('heading style');
+    else if (/headStyle|headIn|cardHover|cardDesc|cardLook|cardRound|cardSpace|cardSpacePhone|btnLook/.test(id)) out.add('heading style');
     else if (r.how === 'color' || id.endsWith('overlay')) out.add('colours');
     else if (/Size|Font|Weight/i.test(id)) out.add('text sizes and fonts');
     else out.add('spacing and panel');

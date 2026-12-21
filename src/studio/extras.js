@@ -6,6 +6,7 @@ import { SHAPES } from './motionfx';
 import { hideEyebrows } from './eyebrows';
 import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from './itemlook';
 import { decoForScale } from './typescale';
+import { cardPadPlan } from './cardpad';
 
 /* ================= SECTION EXTRAS =================
    Things the admin can add to any section without code (studio: Pages → section → "Icon, text, logo and button"):
@@ -17,7 +18,7 @@ import { decoForScale } from './typescale';
    Two section types live here too: "Photo only" (mask shapes, opacity, filters) and "Logo".
    Every choice left empty follows Design → Global style → Headings, icons and cards (cfg.motion.deco). */
 
-const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardDesc:"", btnLook:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
+const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardSpacePhone:"", cardDesc:"", eyebrowsOff:"", picsMarked:"", galleryTitles:"", modalMore:"", popCta:"", btnLook:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
 const ICON_POS=["before","after","above","below"];
 const decoFor=cfg=>({...DECO_DEFAULTS,...((cfg&&cfg.motion&&cfg.motion.deco)||{})});
 const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?glob:own;
@@ -29,7 +30,7 @@ const ITEM_SUB={ chapters:["caption"], accordion:["tags"], quotes:["role"] };
 /* opts.eyebrows: the page or modal says "Hide all eyebrows" (Pages → a page → Page, Modals → a modal → Content).
    Every eyebrow and its number go, on the section, on each carousel slide and each card's small label; the words stay saved. */
 /* Short descriptions on cards: this section → its page (page.deco) → Design → Global style → Cards and rows. "hide" or "show"; empty follows the next level. */
-const CARD_DESC_TYPES=["grid","cards","features","steps","services"];
+const CARD_DESC_TYPES=["grid","cards","features","steps","services","blog"]; // blog: the news and blog cards' excerpt (CSS: .cd-off, cardlook.css)
 function cardDescHidden(cfg,sec,page){
   if (!sec||!CARD_DESC_TYPES.includes(sec.type)) return false;
   return pick(sec.cardDesc,pick(((page&&page.deco)||{}).cardDesc,decoFor(cfg).cardDesc))==="hide";
@@ -44,10 +45,12 @@ function hideCardDesc(s){
 }
 function hideParts(sec,opts={}){
   if (!sec || typeof sec!=="object") return sec;
+  if (Array.isArray(sec.groups)&&sec.groups.some(g=>g&&Array.isArray(g.items)&&g.items.some(i=>i&&i.hideText))) // a hand-typed service hides its own short line
+    sec={...sec,groups:sec.groups.map(g=>g&&Array.isArray(g.items)&&g.items.some(i=>i&&i.hideText)?{...g,items:g.items.map(i=>i&&i.hideText?{...i,text:""}:i)}:g)};
   if (opts.eyebrows) sec=hideEyebrows(sec);
   if (opts.cardDesc) sec=hideCardDesc({...sec});
   const items=Array.isArray(sec.items)&&sec.items.some(it=>it&&(it.hideSub||it.hideText));
-  const slides=Array.isArray(sec.slides)&&sec.slides.some(s=>s&&(s.hideSub||s.hideText));
+  const slides=Array.isArray(sec.slides)&&(sec.hideSlideSub||sec.hideSlideText||sec.slides.some(s=>s&&(s.hideSub||s.hideText)));
   if (!sec.hideSub && !sec.hideTitle && !sec.hideText && !items && !slides) return sec;
   const s={...sec};
   if (s.hideSub){ s.eyebrow=""; s.num=""; if (s.type==="banner"||s.type==="photo") s.caption=[]; }
@@ -57,7 +60,7 @@ function hideParts(sec,opts={}){
     if (c.hideSub) (ITEM_SUB[s.type]||[]).forEach(k=>{ c[k]=Array.isArray(c[k])?[]:""; });
     if (c.hideText){ c.text=""; if (s.type==="chapters") c.bullets=[]; }
     return c; });
-  if (slides) s.slides=s.slides.map(sl=>sl&&(sl.hideSub||sl.hideText)?{...sl,eyebrow:sl.hideSub?"":sl.eyebrow,lede:sl.hideText?"":sl.lede}:sl);
+  if (slides) s.slides=s.slides.map(sl=>{ if (!sl) return sl; const hs=sec.hideSlideSub||sl.hideSub, ht=sec.hideSlideText||sl.hideText; return hs||ht?{...sl,eyebrow:hs?"":sl.eyebrow,lede:ht?"":sl.lede}:sl; });
   return s;
 }
 
@@ -143,12 +146,15 @@ const CARDS=".card,.ft-item,.qt,.dv-row,.acc-row,.chapter figure,.post-card,.cat
 /** Card surface, corners and padding. Order: this section (or block) → its page (page.deco) → Design → Global style. Empty = as designed. */
 const CARD_LOOK_SEL=".card,.ft-item,.qt,.post-card,.cat-card,.bk-card";
 function cardLook(cfg,sec,el,page){
+  if (cardDescHidden(cfg,sec,page)) el.classList.add("cd-off"); // news and blog cards: their excerpt goes (cardlook.css)
   const G=decoFor(cfg), P=(page&&page.deco)||{}, get=k=>pick(sec[k],pick(P[k],G[k]));
   const look=get("cardLook"), round=get("cardRound"), space=get("cardSpace"), btn=get("btnLook");
   if (look&&look!=="none"){ el.classList.add("cl","cl-"+look); }
   if (round&&round!=="none"){ el.classList.add("cr"); el.style.setProperty("--cl-r",({sharp:"0px",soft:"10px",round:"22px",pill:"34px"})[round]||""); }
   if (btn&&btn!=="none") el.classList.add("bl","bl-"+btn);
-  if (space&&space!=="none"){ el.classList.add("cp"); el.style.setProperty("--cl-p",({compact:".7",roomy:"1.45"})[space]||"1"); }
+  const pad=cardPadPlan(space,get("cardSpacePhone")); // computers and phones each get their own factor (cardpad.js)
+  if (pad&&pad.desk!=null){ el.classList.add("cp"); el.style.setProperty("--cl-p",String(pad.desk)); }
+  if (pad&&pad.phone!=null){ el.classList.add("cpp"); el.style.setProperty("--cl-pp",String(pad.phone)); }
 }
 function cardHover(cfg,sec,el){
   const kind=pick(sec.cardHover,decoFor(cfg).cardHover); if (!kind||kind==="none") return;

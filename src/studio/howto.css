@@ -1,0 +1,6 @@
+/* How do I…? (howto.js, phonenav.js openHowto) */
+.wf-howto-g{margin:1rem 0 .3rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+.wf-howto-i{border:1px solid var(--line,#ddd);border-radius:10px;padding:.55rem .8rem;margin:.35rem 0}
+.wf-howto-i summary{cursor:pointer;font-weight:600}
+.wf-howto-i ol{margin:.6rem 0 .7rem;padding-inline-start:1.3rem;display:grid;gap:.3rem}
+.wf-howto{margin-top:.5rem}

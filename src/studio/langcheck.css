@@ -11,3 +11,42 @@
 .lc-have{padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--fg) 5%,transparent);font-size:.9rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:12em;overflow:auto}
 .lc-col textarea,.lc-col input{width:100%}
 @media (max-width:760px){ .lc-pair{grid-template-columns:1fr} }
+/* Missing texts (Writing help): filters, empty rows, Write with AI on one box */
+.lc-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lc-place{max-width:100%;min-width:0;flex:0 1 280px}
+.lc-switches{display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 0 4px}
+.lc-row.is-empty .lc-col small{opacity:.8}
+.lc-aibtn svg{width:14px;height:14px;fill:currentColor;margin-inline-end:4px;vertical-align:-2px}
+.lc-ai{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.lc-ai-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lc-note{flex:1 1 240px;min-width:0}
+.lc-more{align-self:center}
+@media (max-width:760px){ .lc-row .lc-acts{width:100%} .lc-row .lc-acts .btn{flex:1 1 auto} .lc-place{flex-basis:100%} }
+/* Go there: the exact box flashes when it is reached (reveal.js) */
+.adm .rv-flash{animation:rvFlash 2.4s ease-out;border-radius:8px}
+@keyframes rvFlash{0%,45%{box-shadow:0 0 0 3px #ffcb08,0 0 18px 2px rgba(255,203,8,.45)}100%{box-shadow:0 0 0 3px transparent}}
+.lc-steps{display:flex;flex-direction:column;gap:10px}
+.lc-steplist{margin:0;padding-inline-start:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.lc-steplist li{display:flex;flex-wrap:wrap;gap:4px}
+.lc-steps .btn svg{width:15px;height:15px;fill:currentColor;margin-inline-end:6px;vertical-align:-2px}
+/* Missing texts → Services (svctextspanel.js) */
+.lc-views{margin-bottom:12px}
+.st-set{border:1px solid var(--faint);border-radius:10px;padding:10px 14px;margin-bottom:14px;display:block}
+.st-set>summary{cursor:pointer}
+.st-set[open]{display:flex;flex-direction:column;gap:10px}
+.st-search{flex:1 1 220px;min-width:0}
+.st-list{display:flex;flex-direction:column;gap:8px}
+.st-svc{border:1px solid var(--faint);border-radius:10px;padding:8px 12px}
+.st-svc.has-gaps{border-inline-start:3px solid #ffcb08}
+.st-svc>summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.st-svc>summary::-webkit-details-marker{display:none}
+.st-name{flex:1 1 220px;min-width:0}
+.st-part{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--faint)}
+.st-part:first-of-type{margin-top:8px}
+.st-count{opacity:.75}
+.st-count.off{color:var(--warn,#f0b44c);opacity:1}
+.lc-pair.one{grid-template-columns:1fr}
+/* one short row per text: what it says now, the actions; the boxes open under it (Type it, or after Write with AI) */
+.lc-row .lc-snip{margin:0;font-size:.84rem;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.lc-row .lc-snip[dir=rtl]{text-align:right}
+.lc-row .lc-pair[hidden]{display:none}

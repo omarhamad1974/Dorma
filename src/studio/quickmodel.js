@@ -20,12 +20,35 @@ export const TILES = [
   { id: 'siteMap', label: 'Site map', panel: 'outline', icon: 'outline' },
   { id: 'colours', label: 'Colours', panel: 'theme', icon: 'design' },
   { id: 'logo', label: 'Logo', panel: 'logo', icon: 'design' },
-  { id: 'translations', label: 'Missing translations', panel: 'langcheck', icon: 'lang' },
+  { id: 'translations', label: 'Missing texts', panel: 'langcheck', icon: 'lang' },
   { id: 'calendar', label: 'Posting calendar', panel: 'socialCal', icon: 'clock' },
   { id: 'oneClick', label: 'One click social', panel: 'socialQuick', icon: 'social' },
   { id: 'wishLists', label: 'Wish lists', panel: 'wishlists', icon: 'clients', badge: 'wishes' },
   { id: 'health', label: 'Health check', panel: 'health', icon: 'care' },
-  { id: 'backups', label: 'Backups', panel: 'backups', icon: 'care' }
+  { id: 'backups', label: 'Backups', panel: 'backups', icon: 'care' },
+  /* more jobs, used by the workspaces (workspaces.js) and open to Choose my tiles */
+  { id: 'styles', label: 'Styles and moods', panel: 'style', icon: 'design' },
+  { id: 'textLook', label: 'Text', panel: 'text', icon: 'design' },
+  { id: 'buttonsLook', label: 'Buttons', panel: 'buttons', icon: 'design' },
+  { id: 'picturesLook', label: 'Picture effects', panel: 'pictures', icon: 'design' },
+  { id: 'motionLook', label: 'Motion', panel: 'motion', icon: 'design' },
+  { id: 'services', label: 'Services', panel: 'categories', icon: 'content' },
+  { id: 'popups', label: 'Pop-ups', panel: 'modals', icon: 'content' },
+  { id: 'library', label: 'Library', panel: 'media', icon: 'library' },
+  { id: 'stock', label: 'Free stock photos', panel: 'stock', icon: 'search' },
+  { id: 'mockupsTile', label: 'Product mockups', panel: 'mockups', icon: 'library' },
+  { id: 'videoTemplates', label: 'Video templates', panel: 'socialTemplates', icon: 'slides' },
+  { id: 'videoMaker', label: 'Video maker', panel: 'socialVideo', icon: 'slides' },
+  { id: 'postPictures', label: 'Post pictures', panel: 'socialImage', icon: 'social' },
+  { id: 'carouselPosts', label: 'Carousel posts', panel: 'socialCarousel', icon: 'social' },
+  { id: 'campaignTile', label: 'Campaign builder', panel: 'campaigns', icon: 'social' },
+  { id: 'campaignResultsTile', label: 'Campaign results', panel: 'campaignResults', icon: 'social' },
+  { id: 'pipelineTile', label: 'Sales pipeline', panel: 'pipeline', icon: 'clients' },
+  { id: 'blocks', label: 'Saved blocks', panel: 'blockLib', icon: 'outline' },
+  { id: 'seoTile', label: 'Google and sharing', panel: 'seo', icon: 'search' },
+  { id: 'brand', label: 'Site basics', panel: 'site', icon: 'lang' },
+  { id: 'otherSites', label: 'Other sites', panel: 'sites', icon: 'home' },
+  { id: 'team', label: 'Team', panel: 'team', icon: 'clients' }
 ];
 export const MAX_TILES = 8;
 export const DEFAULT_TILES = ['editPage', 'addNews', 'addPhotos', 'messages', 'clients', 'presentations', 'priceRequests', 'socialPost'];

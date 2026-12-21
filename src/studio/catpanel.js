@@ -5,7 +5,7 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin } from './admin';
 import { uid } from './core';
-import { makeFromCategory, MAKE_WHAT, OPENS, LEVELS, CARD_PICS, serviceChoices } from './servicesfill';
+import { makeFromCategory, MAKE_WHAT, OPENS, SERVICE_OPENS, LEVELS, CARD_PICS, serviceChoices } from './servicesfill';
 import { OPT } from './data';
 import { iconSvg } from './core';
 import './servicespanel.css';
@@ -16,6 +16,7 @@ import { offCount } from './serviceoff';
 import { lineCount } from './sentencebank';
 import { giveServiceIcons, planServiceIcons } from './iconpack';
 import { refEditor } from './svcrefsui';
+import { POP_CTA_CHOICES } from './popcta';
 import { hasRef } from './svcrefs';
 import { foldableIds, hiddenByFold, belowCount, foldToLevel, serviceOutline, outlineCounts, outlineText, outlineMatch, levelName } from './servicefold';
 
@@ -132,6 +133,15 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               F(c, "color", "color", "Colour", { optional: true, placeholder: "Site icon colour", globalLabel: "Use site icon colour" }, () => { if (!c.color) delete c.color; onChange(); }));
             const line = F(c, "text", "area", "Short description (its card, pop-up and page banner)", { wide: true }, () => onChange());
             const hideDesc = F(c, "hideDesc", "toggle", "Hide its short description on cards", { hint: "The description stays saved; its card, pop-up and page keep their own wording." }, () => { if (!c.hideDesc) delete c.hideDesc; onChange(); });
+            const opens = F(c, "opens", "select", "When someone taps this service", { options: SERVICE_OPENS, hint: "Its page opens the page straight away. A pop-up first shows its pictures and a button to its page. As the section says follows each Services section's \"Each service opens\". \"Right here\" and \"Nothing\" sections keep their own choice.", aka: ["opens page or pop-up", "open directly", "skip pop-up", "popup or page"] }, () => { if (!c.opens) delete c.opens; onChange(); });
+            /* the optional call to action at the bottom of its automatic pop-up (popcta.js) */
+            const own = c.popCtaOwn && typeof c.popCtaOwn === "object" ? c.popCtaOwn : { title: { en: "", ar: "" }, text: { en: "", ar: "" }, button: { label: "", action: { type: "none", target: "" } } };
+            const ownSave = () => { const t = (v) => !!v && (typeof v === "string" ? v.trim() : ((v.en || "").trim() || (v.ar || "").trim())); if (t(own.title) || t(own.text) || (own.button && t(own.button.label))) c.popCtaOwn = own; else delete c.popCtaOwn; onChange(); };
+            const popCta = h("div", { class: "fields" },
+              F(c, "popCta", "select", "Call to action at the bottom of its pop-up", { options: POP_CTA_CHOICES, wide: true, hint: "Applies to it and to everything under it, unless one of them chooses differently. Following means the category above it, then the site setting (Design → Spacing and layout)." }, () => { if (!c.popCta) delete c.popCta; onChange(); }),
+              F(own, "title", "text", "Its own heading (empty uses the site's)", { wide: true }, ownSave),
+              F(own, "text", "area", "Its own short line (empty uses the site's)", { wide: true }, ownSave),
+              F(own, "button", "button", "Its own button (empty uses the site's)", { wide: true }, ownSave));
             const short = F(c, "short", "text", "Short name for tight spaces (optional, e.g. SEO)", { wide: true, hint: "Shows on cards of Services sections with \"Use short names\" on." }, () => { onChange(); });
             const desc = F(c, "desc", "area", "Longer description (its pop-up, \"Opens right here\" panel and pages made from it)", { wide: true }, () => onChange());
             const refDet = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
@@ -144,7 +154,8 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               F(c, "cardPic", "select", "How it shows in its parent: its picture", { options: CARD_PICS, hint: "On its card in a Services section that follows the tree: a background picture behind its name, a picture before or after it, or none. Each section can switch these off (Advanced)." }, () => { if (!c.cardPic) delete c.cardPic; onChange(); }),
               F(c, "cardMedia", "media", "Picture for its card (empty: its cover)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cardMedia) delete c.cardMedia; onChange(); }),
               F(c, "cardShade", "number", "Darken its background picture (0 = none, 0.9 = almost black)", { min: 0, max: .9, step: .05, optional: true, placeholder: "Section's" }, () => { if (c.cardShade === "" || c.cardShade == null) delete c.cardShade; onChange(); }));
-            det.append(look, short, line, hideDesc, desc, refDet, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
+            const popPage = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta ? " ✓" : "") }), opens, popCta);
+            det.append(look, popPage, short, line, hideDesc, desc, refDet, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
           } else det.append(bank);
           row.append(det);
         }
@@ -179,6 +190,8 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
     const d = r.querySelector(".cat-ed-det"); if (d) d.open = true;
     r.scrollIntoView({ behavior: "smooth", block: "center" }); r.classList.add("cat-flash"); setTimeout(() => r.classList.remove("cat-flash"), 1800);
   };
+  /* Writing help → Missing texts → Services: "Go there" opens a service's row here */
+  if (only === 'service') Admin.revealService = box._reveal;
   armedSortable(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
     /* dragging reorders a category among its sisters (same parent); to put it under another one, use Sits */
     onEnd(e) { if (e.oldDraggableIndex === e.newDraggableIndex) return; const id = e.item && e.item.dataset.id, c = D.categories.find(x => x && x.id === id);
@@ -233,13 +246,13 @@ function makeDialog(D, c0) {
     lastDepth = catDepth(D, c.id);
     if (!page.s.dataset.touched && c.page && pages.some((p) => p.id === c.page)) page.s.value = c.page;
     design.f.hidden = w === "carousel" || w === "tabs" || (!kids && w !== "section");
-    opens.f.hidden = !kids && (w === "page" || w === "popup");
+    opens.f.hidden = !kids && (w === "page" || w === "popup" || w === "glance");
     page.f.hidden = w !== "section" && w !== "carousel" && w !== "tabs";
     levels.f.hidden = !kids; subF.hidden = !kids;
     if (w === "carousel") { page.s.querySelector("option[value='']")?.remove(); page.s.prepend(h("option", { value: "", text: c.page ? "Its page" : "A new page about it" })); if (!page.s.dataset.touched) page.s.value = ""; }
     else { page.s.querySelector("option[value='']")?.remove(); if (!page.s.value && pages[0]) page.s.value = pages[0].id; }
     const o = opens.s.querySelector("option[value='here']"); if (o) o.disabled = w === "carousel"; if (w === "carousel" && opens.s.value === "here") opens.s.value = "popup";
-    note.textContent = { page: "A new page: a banner, " + (kids ? "its services in the design you pick, " : "") + "and a gallery of its work.", popup: "A new pop-up with its name, " + (kids ? "its services, " : "") + "and its pictures. Open it from any button: Open modal.",
+    note.textContent = { page: "A new page: a banner, " + (kids ? "its services in the design you pick, " : "") + "and a gallery of its work.", glance: "A new page at a glance: a banner with its short line, its detailed description with its icon, " + (kids ? "its services, " : "") + "a before and after to fill, related items, a gallery of its work and a WhatsApp band naming it.", popup: "A new pop-up with its name, " + (kids ? "its services, " : "") + "and its pictures. Open it from any button: Open modal.",
       carousel: "A carousel with one slide per service under it, at the top of the page.", tabs: "A Services section in the Tabs design: one tab per group, its services inside, added at the end of the page you pick.",
       section: "A Services section about it, added at the end of the page you pick." }[w] + " It follows the tree: a service added later shows by itself."; };
   page.s.addEventListener("change", () => { page.s.dataset.touched = "1"; });

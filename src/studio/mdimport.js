@@ -7,7 +7,8 @@
      - Lines starting with ">" are comments.
    build(cfg, text, opts) changes cfg and reports what it did, so the studio runs it on a copy for the preview
    and on the draft for the real import. Pure functions, no DOM: easy to test. */
-import { parseFlowLine, resolveImage, parseSlidesMd, applySlidesImport } from './mdslides';
+import { splitBilingual } from './bilabel';
+import { parseFlowLine, resolveImage, resolveService, parseSlidesMd, applySlidesImport } from './mdslides';
 import { parseMediaLink } from './libtools';
 import { OPT, SECTION_TYPES, SECTION_BLANK, A, defaultCategory, ensureCategory } from './data';
 
@@ -100,16 +101,16 @@ function fixAction(cfg,a){
 }
 const actionOf=(cfg,target)=>{ const t=String(target||"").trim(); if (!t) return A(); return fixAction(cfg,{...parseFlowLine(`- [x](${t})`).action}); };
 function buttonOf(cfg,v){
-  const m=String(v||"").trim().match(/^\[([^\]]+)\]\(\s*([^)\s]*)\s*\)$/);
+  const m=String(v||"").trim().match(/^\[([^\]]+)\]\(\s*([^)]*?)\s*\)$/);
   if (!m) return { label:labelOf(v), action:A() };
   return { label:labelOf(m[1]), action:actionOf(cfg,m[2]) };
 }
-const labelOf=raw=>{ const [en,ar]=String(raw||"").split(/\s+\|\s+/); return bi((en||"").trim(),(ar||"").trim()); };
+const labelOf=raw=>{ const { en, ar }=splitBilingual(raw); return bi(en,ar); };
 function listOf(e){ if (!e) return []; if (e.items.length) return e.items.map(i=>i.text).filter(Boolean); const v=e.value.trim(); if (!v) return []; return v.split(v.includes("|")?/\s*\|\s*/:/\s*,\s*/).filter(Boolean); }
 /** A new flow from "- [Label](target)" lines. Each line can have "Detail:" and "Icon:" lines under it. */
 function flowFromItems(cfg,items,name){
   const fid="f-"+(slug(name,20)||"flow")+"-"+rid();
-  const f={ id:fid, name, separator:"dots3", size:"m", progress:false, anim:{ ...(cfg.motion&&cfg.motion.flow||{ mode:"items", preset:"rise", duration:.8, stagger:.06, delay:0 }) }, custom:{ anim:false, colors:false }, colors:{},
+  const f={ id:fid, name, separator:"none", size:"m", progress:false, anim:{ ...(cfg.motion&&cfg.motion.flow||{ mode:"items", preset:"rise", duration:.8, stagger:.06, delay:0 }) }, custom:{ anim:false, colors:false }, colors:{},
     items:items.map((it,j)=>flowItem(cfg,it,j)).filter(Boolean) };
   (cfg.flows=cfg.flows||[]).push(f); return f;
 }
@@ -206,7 +207,7 @@ const FLOW_FIELDS=[["name","text","Name",{aka:["flow"]}],["separator","select","
 function buildFlows(cfg,text,opts={}){
   cfg.flows=cfg.flows||[]; const counts={added:0,updated:0}, test=keyTest(FLOW_FIELDS);
   const r=eachBlock(text,b=>parseBlock(b,{known:test}),(entries,w)=>{
-    const ctx=ctxFor(cfg,opts,counts,w); const f={ name:"", separator:"dots3", size:"m" };
+    const ctx=ctxFor(cfg,opts,counts,w); const f={ name:"", separator:"none", size:"m" };
     fill(f,FLOW_FIELDS.slice(0,3),entries,ctx,w); unknownKeys(entries,test,w,"flow");
     const name=plainTx(f.name)||"Imported flow", it=findEntry(entries,names(FLOW_FIELDS[3]));
     const items=(it?it.items:[]).map((x,j)=>flowItem(cfg,x,j)).filter(Boolean);
@@ -359,7 +360,8 @@ function buildSlides(cfg,text,opts={}){
   const { slides, warnings }=parseSlidesMd(text), sec=findSection(cfg,opts.targetCarousel);
   if (!sec) return { records:[], warnings:["Pick a carousel to add the slides to."], summary:"" };
   const kp=opts.knownPaths??null;
-  const records=slides.map((x,i)=>{ const img=resolveImage(cfg,x.image,{knownPaths:kp}); const w=[...x.warnings]; if (img.missing) w.push(`Image "${x.image}" isn't in the Library yet, so the default image is used.`);
+  const taken=new Set(); const records=slides.map((x,i)=>{ const img=resolveImage(cfg,x.image,{knownPaths:kp,taken}); const w=[...x.warnings]; if (img.missing) w.push(img.why==="category"?`Image "${x.image}": no Library category with that id or name, so the default image is used.`:img.why==="empty"?`Image "${x.image}": that category has no pictures yet, so the default image is used.`:`Image "${x.image}" isn't in the Library yet, so the default image is used.`); if (x.phone){ const pm=resolveImage(cfg,x.phone,{knownPaths:kp,taken:new Set()}); if (pm.missing) w.push(`Phone image "${x.phone}" isn't in the Library, so this slide has no separate phone picture.`); }
+    (x.flow||[]).forEach((it)=>{ if (it.action&&it.action.type==="service"){ const r=resolveService(cfg,it.action); if (r.warn) w.push(`Button "${it.label&&it.label.en||it.label}": service "${it.action.target}": ${r.warn}.`); } });
     return { title:x.title||"(no title)", meta:`Slide ${i+1}`+(x.eyebrow?" · "+x.eyebrow:"")+(x.seconds?` · ${x.seconds}s`:""), text:x.subtitle, image:img.id||"", chips:x.flow.map(f=>plainTx(f.label)), warnings:w }; });
   if (!slides.length) return { records, warnings, summary:"" };
   const res=applySlidesImport(cfg,sec,slides,{mode:opts.mode==="replace"?"replace":"append",knownPaths:kp});

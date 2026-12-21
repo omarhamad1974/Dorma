@@ -16,6 +16,8 @@ import { DESCRIBE_KEYS, toText, fromText, defaultAction, translateFrom, requestB
   TUNE, TUNE_KEYS, tuneSummary, pickRefs, archiveEntry, filterArchive } from './aitext';
 import { checkGlossary, notesSummary } from '../../supabase/functions/ai-write/glossary';
 import { svcRefRow, svcFor } from './svcrefsui';
+import { lengthsCard, openLengths } from './lengthspanel';
+import { boxWords, rangeText } from './ailengths';
 
 const FN = "ai-write";
 const PROJECT = "uhytsroauemdkuanwdoh";
@@ -32,7 +34,7 @@ export function checkAi(force=false){
   if (AI.checking && !force) return AI.checking;
   if (!force && AI.status.state!=="unknown") return Promise.resolve(AI.status);
   AI.status = { state:"unknown" }; AI.listeners.forEach(f=>f());
-  AI.checking = callFunction(FN,{ action:"status" }).then(r=>{ AI.status=statusOf(r); AI.checking=null; AI.listeners.forEach(f=>f()); return AI.status; });
+  AI.checking = callFunction(FN,{ action:"status" },{ timeoutMs: 30000 }).then(r=>{ AI.status=statusOf(r); AI.checking=null; AI.listeners.forEach(f=>f()); return AI.status; });
   return AI.checking;
 }
 export const aiEnabled = () => !!(Store.draft && Store.draft.ai && Store.draft.ai.enabled!==false);
@@ -143,6 +145,8 @@ export function openAi(ctx){
   const start=ctx.get();
   let action=ctx.free?"write":defaultAction({ text:start, langs, canDescribe:!!imgUrl }), from=translateFrom(start), busy=false, result=null, general=D.ai.general===true, info=null, gl=null;
   const st={ tune:clone(D.ai.style||{}), presetId:"", refs:new Set(pickRefs(D.ai.refs)), extra:"", open:false, q:"", svc:"" };
+  /* Writing help → AI writer → Lengths and style: a service description or a carousel slide title/paragraph has set word ranges */
+  const words=ctx.obj&&ctx.key?boxWords(D,ctx.obj,ctx.key):null;
   /* Writing help → Service references: the service this box is about (its section's, page's or pop-up's), else one named in it */
   const svcText=()=>[ctx.label, ctx.group, body.dataset.brief||"", ...Object.values(ctx.get()||{})].join("\n");
 
@@ -181,6 +185,8 @@ export function openAi(ctx){
     /* general industry knowledge (offset, digital printing…) on top of the site's own facts */
     if (action!=="translate" && action!=="describe" && action!=="archive"){
       body.append(tuneBlock(st,langs,draw));
+      if (words) body.append(h("p",{class:"ai-note len-note"},"Length: "+langs.map(l=>(both?(l==="ar"?"Arabic ":"English "):"")+rangeText(words[l])).join(" · ")+" words, from Lengths and style. ",
+        h("button",{type:"button",class:"btn sm",text:"Change",onclick:()=>{ close(); openLengths(); }})));
       const sr=svcRefRow(D,st,{ obj:ctx.obj, text:svcText() }); if (sr) body.append(sr);
       const g=h("input",{type:"checkbox"}); g.checked=general; g.addEventListener("change",()=>{ general=g.checked; });
       body.append(h("label",{class:"ai-gen",title:"General explanations are allowed. Facts about Dorma (clients, results, numbers, what Dorma offers) still come only from your site and notes."},g,
@@ -240,7 +246,7 @@ export function openAi(ctx){
       }
       const r=await callFunction(FN,requestBody({ action, langs, text:ctx.get(), from, brief:brief?brief.value:"",
         field:{ label:ctx.label, group:ctx.group||"", kind:ctx.kind, key:ctx.key||"" }, context:ctx.free?"":nearby(ctx.root), ai:D.ai, image, general,
-        tune:(action==="translate"||action==="describe")?{}:st.tune, refs:(action==="translate"||action==="describe")?[]:pickRefs([...st.refs].map(url=>({url,on:true})),st.extra), glossary:D.glossary,
+        tune:(action==="translate"||action==="describe")?{}:st.tune, words, refs:(action==="translate"||action==="describe")?[]:pickRefs([...st.refs].map(url=>({url,on:true})),st.extra), glossary:D.glossary,
         svc:(action==="translate"||action==="describe")?null:svcFor(D,{ pick:st.svc, obj:ctx.obj, text:svcText()+"\n"+(brief?brief.value:"") }) }));
       busy=false;
       if (r.used!=null) AI.status={ ...AI.status, used:r.used, limit:r.limit||AI.status.limit };
@@ -337,6 +343,7 @@ export function panelAI(body){
   body.append(card("Default style",
     h("p",{class:"adm-intro",style:"margin:0",text:"How the AI writes unless you choose otherwise in the AI window. \"Fits the box\" lets it decide from the kind of box (a title stays short, a blog post is longer)."}),
     styleFields(D.ai.style)));
+  body.append(lengthsCard());
   body.append(card("Saved styles (presets)",presetsEditor()));
   body.append(card("Reference websites",refsEditor()));
   body.append(card("Try it",tryIt()));

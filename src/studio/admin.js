@@ -1,7 +1,8 @@
+import { doneLine } from "./pubtime";
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
 import { palettesCard, fineTuneCard, matchingCard, sectionPaletteRow } from './palettespanel';
-import { moodsCard } from './moodspanel';
+import { moodsParts } from './moodspanel';
 import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
 import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
@@ -11,7 +12,7 @@ import { panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
 import { IMPORTERS, buildIcons } from './mdimport';
-import { widthOptions, widthLabel } from './sectionwidth';
+import { widthLabel, WIDTHS, clampWidth, widthChoice, pickWidth } from './sectionwidth';
 import { LIGHT_DORMA, ITEM_ICON, A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
 import { decoEditor, itemTextFields, ITEM_POS, pageCardLook } from './decoeditor';
 import { overridePlaces } from './overrides';
@@ -42,6 +43,8 @@ import { panelVideo, panelPostImages, panelSaved } from './makerpanel';
 import { panelVideoTemplates } from './vtpanel';
 import { watermarkCard, watermarkMany } from './watermarkpanel';
 import { canWatermark } from './watermark';
+import { pictureEditCard } from './picturepanel';
+import { canEditPicture } from './pictureedit';
 import { panelMockups, mockupCard } from './mockuppanel';
 import { POST_KINDS, postState, kindOf as postKind, byNewest, upcoming, toLocalInput, fromLocalInput, untilText } from './schedule';
 import { typePicker, kindOf, registerLists } from './typepick';
@@ -52,7 +55,7 @@ import { STYLE_PAGE } from './styleguide';
 import { mountLivePreview, sectionInView } from './livepreview';
 import { applyStudioLook, stepItem } from './studiolook';
 import './studiolook.css';
-import { applyStudioText, comfortTools, mountComfort, closePop, revealEl, pager, pageInfo, advOn, advSummary } from './comfort';
+import { applyStudioText, comfortTools, mountComfort, closePop, openPop, revealEl, pager, pageInfo, advOn, advSummary } from './comfort';
 import { aiButton, aiEnabled, panelAI, panelArchive, toText, fromText } from './ai';
 import { panelGlossary } from './glossarypanel';
 import { panelSvcRefs } from './svcrefsui';
@@ -67,7 +70,7 @@ import { catalogueName } from './shop';
 import { panelWishlists } from './wishpanel';
 import { panelRfq, panelRfqSettings } from './rfqpanel';
 import { panelHealth, panelBackups } from './carepanel';
-import { panelSeo } from './seopanel';
+import { panelSeo, shareCard } from './seopanel';
 import { panelDeliver } from './deliverpanel';
 import { panelSites, siteSwitcher, startWizard } from './sitespanel';
 import { publishWarning } from './sitekits';
@@ -77,7 +80,7 @@ import { openSurprise } from './surprisepanel';
 import { panelCategories, smartBox, buildRow, slotAuto } from './smartpanel';
 import { typeChips, typeGroup, inTypeGroup, badgeFor, fmtDuration, needsDuration } from './libkinds.js';
 // Pages and content → Categories, auto pictures (smartfill.js)
-import { folderCategory, folderWanted, shownCategories, isSubCategory, inCategory, levelMark, catDepth, catChain } from './libcats';
+import { folderCategory, folderWanted, shownCategories, isSubCategory, inCategory, levelMark, catDepth, catChain, isServiceCat } from './libcats';
 import { panelInbox, panelInboxSettings } from './inboxpanel';
 import { mountWayfinding } from './phonenav';
 import { contactStatus, siteContacts, siteTarget } from './contact';
@@ -88,7 +91,7 @@ import { isLottieName, looksLottie, SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KIN
 import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from './iconpanel';
 import { ensureIcon, packNotInSite, matchIcons } from './iconpack';
 import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
-import { addBlock, PAGE_STARTERS, starterSections, TEMPLATES, MODAL_TEMPLATES } from './blocks';
+import { addBlock, PAGE_STARTERS, starterSections, starterHero, TEMPLATES, MODAL_TEMPLATES } from './blocks';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
 import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
@@ -100,7 +103,7 @@ import { mountPageEdit } from './pageedit';
 import { askDraftConflict } from './conflictdlg';
 import { reloadFresh, openLiveFresh, watchStudioVersion, staticCopyLag } from './studiofresh';
 import { changeList } from './navmodel';
-import { pageWideCard } from './pagewide';
+import { pageWideCard, pageOpensCard } from './pagewide';
 import { fillCard, fillButton } from './fillpanel';
 import { richBar, markKeys } from './richedit';
 import { RICH_KEYS } from './richtext';
@@ -112,9 +115,23 @@ import { CRUMB_SEPS } from './crumbs';
 import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
 import { askConfirm } from './confirmdlg';
+import { allLabels, addLabel, labelMany } from './labels';
+import { isMarked, markMany, markFilter } from './webmark';
+import { withoutSocial, countSocial } from './socialfiles';
+import { RHYTHMS } from './rhythm';
 import { openReplace } from './relinkdlg';
 import { scaleCard, scaleBadge } from './typescalepanel';
+import { glanceCard } from './glancepanel';
+import { tabRow, comboOf, partsShown } from './tabcombos';
 import { scaleOn } from './typescale';
+import { WORKSPACES, workspaceOf, groupsForWorkspace } from './workspaces';
+import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
+import { freeLayoutEditor } from './freelayoutpanel';
+import { FRAMES, NO_FRAME_TYPES } from './frames';
+import { panelCampaigns } from './campaignpanel';
+import { panelPipeline } from './pipelinepanel';
+import { panelCampaignResults } from './campaignresultspanel';
+import { markField, markCard, revealBox } from './reveal';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -149,21 +166,26 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Styles"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons and flows"],["pictures","Pictures"],["layout","Spacing and layout"],["headerMenu","Header and menu"],["motion","Motion"],["site","Brand and languages"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved blocks"],["flows","Flows"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["carousels","Hero slides"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service references"],["replace","Replace everywhere"],["langcheck","Missing translations"],["aiArchive","Saved AI texts"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Price request settings"],["shop","Products"],["catalogues","Catalogues"],["socialQuick","One click"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
+const PANELS=[["style","Styles"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons"],["pictures","Pictures"],["layout","Spacing and layout"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site basics"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved blocks"],["flows","Flows"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["carousels","Hero slides"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service references"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Price request settings"],["shop","Products"],["catalogues","Catalogues"],["socialQuick","One click"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Pages and content","pages",["pages","carousels","blog","shop","catalogues","categories","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","langcheck","aiArchive"]],["clients","Clients","clients",["clients","wishlists","proposals","rfq","rfqSet"]],["inbox","Messages","inbox",["inbox","inboxSet"]],["design","Design","theme",["style","theme","text","iconLook","buttons","pictures","layout","headerMenu","motion","logo","site","bottomBar","waButton"]],["blocks","Building blocks","flows",["blockLib","flows","modals","icons"]],["media","Library","media",["media","missing","stock","mockups"]],["social","Social","social",["socialQuick","social","socialCal","socialTemplates","socialVideo","socialImage","socialCarousel","socialAds","socialSaved","socialSet"]],["care","Site care","care",["health","seo","backups","studioOpts"]],["hosting","Sites and hosting","hosting",["sites","deliver"]]];
+const GROUPS=[["content","Pages and content","pages",["site","pages","carousels","modals","flows","blog","shop","catalogues","categories","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","aiArchive"]],["clients","Clients and messages","clients",["pipeline","inbox","inboxSet","clients","wishlists","proposals","rfq","rfqSet"]],["design","Design","theme",["style","theme","text","iconLook","buttons","pictures","layout","headerMenu","waButton","bottomBar","motion","logo"]],["blocks","Building blocks","flows",["blockLib","icons"]],["media","Library","media",["media","stock","mockups"]],["social","Social","social",["socialQuick","social","socialCarousel","socialAds","socialTemplates","socialVideo","socialImage","socialCal","campaigns","campaignResults","socialSaved","socialSet"]],["care","Site care","care",["health","langcheck","missing","seo","backups","studioOpts"]],["hosting","Sites and hosting","hosting",["sites","deliver"]]];
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site map"],["connections","Links and buttons"]); GROUPS.unshift(["outline","Site map","outline",["outline","connections"]]); IC.outline=OIC.outline;
 PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed what"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
 /* What the signed-in account may see: a tab is shown when its area is at least View (roles.js, enforced by the database). */
 /* Another site (?site=…): the tabs that belong to Dorma's business or to Dorma's own address stay with Dorma. */
-const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","social","socialQuick","socialCarousel","socialAds","socialCal","socialTemplates","socialVideo","socialImage","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
+const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","pipeline","social","socialQuick","campaigns","campaignResults","socialCarousel","socialAds","socialCal","socialTemplates","socialVideo","socialImage","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
 const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(Store.siteId&&DORMA_ONLY.has(k));
 const groupsShown=()=>GROUPS.map(g=>[g[0],g[1],g[2],g[3].filter(tabOk)]).filter(g=>g[3].length);
+/* Workspaces (workspaces.js): the sidebar and the tabs can show one kind of work only. Per person, in this browser. */
+const WS_KEY="dorma.workspace";
+const workspace=()=>{ let v=""; try { v=localStorage.getItem(WS_KEY)||""; } catch { /* storage blocked */ } return workspaceOf(v)?v:""; };
+function setWorkspace(id){ try { if (workspaceOf(id)) localStorage.setItem(WS_KEY,id); else localStorage.removeItem(WS_KEY); } catch { /* storage blocked */ } drawSide(); openPanel(Admin.panel); }
+const groupsInWs=()=>groupsForWorkspace(groupsShown(),workspace(),Admin.panel);
 const canMake=()=>panelLevel(Store.perms,"outline")==="edit"||panelLevel(Store.perms,"outline")==="publish"||["edit","publish"].includes(Store.perms&&Store.perms.blocks);
 const firstTab=()=>(groupsShown()[0]||[0,0,0,["pages"]])[3][0];
 const groupOf=k=>GROUPS.find(g=>g[3].includes(k))||GROUPS[0];
-const lastSub={};
+const lastSub={}, lastPart={}; // the last part opened in each shared tab (tabcombos.js)
 /* Studio light or dark mode: a per-person preference kept in this browser; until one is chosen it follows the device. */
 const studioMode=()=>{ let v=""; try { v=localStorage.getItem("dorma.studioMode")||""; } catch { /* storage blocked */ } return v==="light"||v==="dark"?v:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"); };
 function setStudioMode(m){ try { localStorage.setItem("dorma.studioMode",m); } catch { /* storage blocked */ }
@@ -227,10 +249,9 @@ async function renderAdmin(){
   startDraftWatch();
   watchStudioVersion(()=>{ Admin.newerStudio=true; drawNotice(); });
   if (!tabOk(Admin.panel)) Admin.panel=firstTab();
-  groupsShown().forEach(([g,l,icon,subs])=>{
-    const go=()=>openPanel(lastSub[g]||subs[0]);
-    side.append(h("button",{type:"button","data-g":g,html:IC[icon]+esc(l),onclick:go}));
-    mnav.append(h("button",{type:"button","data-g":g,text:l,onclick:go}));
+  side.append(h("div",{class:"adm-ws"}),h("div",{class:"adm-areas"}));
+  groupsShown().forEach(([g,l,,subs])=>{
+    mnav.append(h("button",{type:"button","data-g":g,text:l,onclick:()=>openPanel(lastSub[g]||subs[0])}));
   });
   side.append(h("div",{class:"grow"}),h("p",{class:"mono",style:"padding:0 10px;line-height:1.6;overflow-wrap:anywhere",html:Store.mode==="db"?"Signed in as<br>"+esc(signedInEmail())+(Store.isOwner?"":"<br><span class=\"role-tag\">Limited role</span>"):"Saved in this<br>browser only"}),
     h("button",{type:"button",id:"admMode",onclick:()=>setStudioMode(studioMode()==="light"?"dark":"light")}),
@@ -239,6 +260,7 @@ async function renderAdmin(){
   const body=h("div",{class:"adm-body",id:"admBody"}), sub=h("div",{class:"adm-subtabs",id:"admSub"});
   app.append(h("div",{class:"adm"},side,h("div",{class:"adm-main"},h("div",{class:"adm-head"},top,h("div",{id:"admNotice"}),mnav,sub),body)));
   drawNotice();
+  drawSide();
   setStudioMode(studioMode());
   if (CF) CF.stop(); CF=mountComfort($(".adm"),{body:()=>$("#admBody"),panel:()=>Admin.panel});
   if (PE) PE.close(true);
@@ -250,7 +272,7 @@ async function renderAdmin(){
   Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Outline: "3 other designs" on a section row (pageedit.js picker)
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
   if (WF) WF.stop();
-  WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
+  WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),workspace,setWorkspace,cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
     publish:()=>doPublish(),
     fresh:()=>freshMenu(),
     preview:()=>LP&&LP.pick(),badges:()=>Badges,
@@ -258,7 +280,7 @@ async function renderAdmin(){
     toggleMode:()=>setStudioMode(studioMode()==="light"?"dark":"light"),modeLabel:()=>studioMode()==="light"?"Dark studio":"Light studio",
     signOut:Store.mode==="db"?async()=>{ await signOut(); route(); }:null});
   if (VC) VC.stop();
-  VC=mountVoice($(".adm"),{openPanel,admin:Admin,wf:()=>WF,lp:()=>LP,undo:()=>stepHistory(-1),redo:()=>stepHistory(1),preview:previewDraft,toast,panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),
+  VC=mountVoice($(".adm"),{openPanel,magic:(l,o)=>PE&&PE.magic?PE.magic(l,o):{ok:false,say:"Edit on page is not ready yet."},admin:Admin,wf:()=>WF,lp:()=>LP,undo:()=>stepHistory(-1),redo:()=>stepHistory(1),preview:previewDraft,toast,panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),
     publish:async()=>{ if (cantPublish().length){ await askApproval(""); return; } await doPublish(); }});
   Store.listeners=[updateTop,()=>LP&&LP.changed()];
   Admin.openLive=()=>{ if (!LP) return; if (!LP.isOpen()) LP.toggle(); else LP.panelChanged(); }; // Blocks → Preview
@@ -268,6 +290,22 @@ async function renderAdmin(){
   { const g=takeStudioGo(); if (g) setTimeout(()=>WF&&WF.go(g),60); } // a name label on the site was tapped (namelabelsite.js)
   watchBadges();
 }
+/* The sidebar's areas, for the workspace chosen (or every area), and the Workspace picker above them. */
+function drawSide(){
+  const box=$(".adm-side .adm-areas"), wsBox=$(".adm-side .adm-ws"); if (!box||!wsBox) return;
+  const ws=workspace(), W=workspaceOf(ws);
+  const sel=h("select",{"aria-label":"Workspace: show only the tabs for one kind of work",title:W?W.say:"Every area of the studio"},
+    h("option",{value:"",text:"Everything"}),...WORKSPACES.map(w=>h("option",{value:w.id,text:w.label,selected:w.id===ws?true:null})));
+  sel.addEventListener("change",()=>setWorkspace(sel.value));
+  wsBox.textContent=""; wsBox.append(h("label",{class:"adm-ws-l"},h("span",{text:"Workspace"}),sel));
+  if (W) wsBox.append(h("small",{class:"adm-ws-say",text:W.say}));
+  box.textContent="";
+  groupsInWs().forEach(([g,l,icon,subs])=>{
+    box.append(h("button",{type:"button","data-g":g,html:IC[icon]+esc(l),onclick:()=>openPanel(subs.includes(lastSub[g])?lastSub[g]:subs[0])}));
+  });
+  const G=groupOf(Admin.panel); $$(".adm-side button[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g===G[0]));
+  drawBadges();
+}
 function updateTop(){
   const top=$("#admTop"); if (!top) return;
   const st=Store.status, label={saved:"Draft saved",pending:"Unsaved changes",saving:"Saving…",error:Store.statusMsg||"Couldn't save",published:"Published",conflict:Store.statusMsg||"Changed on another device"}[st]||"Draft saved";
@@ -276,17 +314,45 @@ function updateTop(){
   top.append(...[h("h1",{},h("span",{class:"crumb",text:groupOf(Admin.panel)[1]}),(PANELS.find(p=>p[0]===Admin.panel)||[])[1]||"Studio"),
     Store.siteId?h("span",{class:"sk-tag",title:"You are editing another site, not Dorma. Switch sites at the top of the side bar.",text:"Site: "+((Store.siteInfo&&Store.siteInfo.name)||Store.siteId)}):null,
     h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"||st==="conflict"?"err":Store.mode==="local"?"local":""),role:st==="conflict"?"button":"status",tabindex:st==="conflict"?"0":null,style:st==="conflict"?"cursor:pointer":null,title:st==="conflict"?"Choose what to do with the draft from another device":null,onclick:st==="conflict"?()=>Store.onConflict&&Store.onConflict():null},h("i"),label),
-    diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"See what changed since the last Publish",text:"Draft differs from live · What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
+    diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"The draft differs from the live site. See what changed since the last Publish",html:"<span class=\"nl\">Not live yet · </span>What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
     canMake()?newMenu():null,
-    canMake()&&hasServices(Store.draft)?h("button",{class:"btn mk-top",type:"button",html:IC.plus+"<span>Create from services</span>",title:"Pick any company, service group or service from your services tree, then make a page, a pop-up, a carousel, tabs or a section from it",onclick:()=>createFromServices()}):null,
-    h("button",{class:"btn view-site",type:"button",title:"Back to the live site, on the page you came from",html:IC.site+"View site",onclick:viewSite}),
-    h("button",{class:"btn fresh-btn",type:"button",title:"Reload the studio, or open the live site, straight from the server (nothing old kept by this browser)",html:IC.fresh+"<span>Reload fresh</span>",onclick:()=>freshMenu()}),
-    h("button",{class:"btn"+(Admin.panel==="outline"?" on":""),type:"button",html:IC.outline+"Site map",title:"See the whole site as pages and sections",onclick:()=>openPanel("outline")}),
-    h("button",{class:"btn lp-toggle"+(LP&&LP.isOpen()?" on":""),type:"button","aria-pressed":LP&&LP.isOpen()?"true":"false",title:"A small window with the draft site that updates as you edit",html:IC.pv+"Live preview",onclick:()=>{ if (LP) LP.toggle(); }}),
-    h("button",{class:"btn",type:"button",html:IC.eye+"Preview draft",onclick:previewDraft}),
+    previewMenu(),
     diff&&cantPublish().length?h("button",{class:"btn primary",type:"button",html:IC.up+"Send for approval",title:"Your role can't publish "+cantPublish().map(areaName).join(", ")+". The owner is told and publishes it.",onclick:()=>askApproval()}):
-    h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:()=>doPublish()})].filter(Boolean)); // an empty slot (null) would show as the word "null"
+    h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:()=>doPublish()}),
+    WF?h("button",{class:"btn",type:"button",title:"How do I…? Common jobs in a few steps","aria-label":"How do I…?",text:"?",onclick:()=>WF.openHowto()}):null,
+    moreMenu()].filter(Boolean)); // an empty slot (null) would show as the word "null"
   if (WF) WF.statusChanged();
+}
+/* The top bar keeps one row: Preview and More open small menus with the less used buttons (Site map is in the side bar,
+   Create from services in New…). */
+function topMenu(btn,rows){
+  btn.setAttribute("aria-haspopup","menu"); btn.setAttribute("aria-expanded","false");
+  btn.addEventListener("click",()=>{ const list=h("div",{class:"top-menu",role:"menu"},...rows().filter(Boolean).map(([icon,label,say,fn,on])=>
+    h("button",{type:"button",role:"menuitem",class:on?"on":null,onclick:()=>{ closePop(); fn(); }},h("span",{class:"tm-ic",html:icon}),h("span",{},h("b",{text:label}),say?h("small",{text:say}):null))));
+    openPop(btn,list,"pop-top"); });
+  return btn;
+}
+/* On computers the tab names stay on one line: the row scrolls sideways (mouse wheel too), fades at a hidden end,
+   and the open tab is scrolled into view. */
+function tabStrip(tabs){
+  const sync=()=>{ tabs.classList.toggle("more-l",tabs.scrollLeft>2); tabs.classList.toggle("more-r",tabs.scrollLeft+tabs.clientWidth<tabs.scrollWidth-2); };
+  tabs.addEventListener("scroll",sync,{passive:true});
+  tabs.addEventListener("wheel",e=>{ if (tabs.scrollWidth<=tabs.clientWidth+2||Math.abs(e.deltaX)>=Math.abs(e.deltaY)) return; e.preventDefault(); tabs.scrollLeft+=e.deltaY; },{passive:false});
+  requestAnimationFrame(()=>{ const on=tabs.querySelector("button.on");
+    if (on&&tabs.scrollWidth>tabs.clientWidth){ const l=on.offsetLeft-tabs.offsetLeft, r=l+on.offsetWidth; if (l<tabs.scrollLeft||r>tabs.scrollLeft+tabs.clientWidth) tabs.scrollLeft=Math.max(0,l-40); }
+    sync(); });
+}
+function previewMenu(){
+  const on=!!(LP&&LP.isOpen());
+  return topMenu(h("button",{class:"btn top-pv"+(on?" on":""),type:"button",title:"Live preview window, the whole draft, or the live site",html:IC.pv+"<span>Preview</span>"}),()=>[
+    [IC.pv,on?"Close the live preview":"Live preview","A small window with the draft that updates as you edit",()=>{ if (LP) LP.toggle(); updateTop(); },on],
+    [IC.eye,"Preview the whole draft","Opens the draft site in a new tab",previewDraft],
+    [IC.site,"View the live site","Back to the live site, on the page you came from",viewSite]]);
+}
+function moreMenu(){
+  return topMenu(h("button",{class:"btn top-more",type:"button",title:"More: reload fresh, site map","aria-label":"More",html:"<span aria-hidden=\"true\">⋯</span>"}),()=>[
+    [IC.fresh,"Reload fresh","Load the studio or the live site straight from the server",()=>freshMenu()],
+    [IC.outline,"Site map","The whole site as pages and sections",()=>openPanel("outline")]]);
 }
 /* The line under the top bar: the draft or the live site changed on another device, or a newer studio is out. */
 function drawNotice(){
@@ -313,6 +379,7 @@ async function liveFresh(){
 /* Publish: first a check at the press (store.ts publishCheck): nothing new → say so; changes from another window or
    device, or a Publish made elsewhere → show what goes live and where it came from; only this window's changes → go. */
 async function doPublish(){
+  Store.pubStart=Date.now();
   const chk=await publishCheck();
   updateTop();
   if (!chk) return; // could not save, or the "Changed on another device" window is open
@@ -336,7 +403,7 @@ async function doPublish(){
 }
 /* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
 async function publishNow(){
-  const go=async()=>{ if (await publishDraft()) toast(Store.siteId?"Published. Visitors of this site now see this version.":"Published. Visitors now see this version."); updateTop(); };
+  const go=async()=>{ if (await publishDraft()) toast((Store.siteId?"Published. Visitors of this site now see this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); };
   const n=publishWarning(Store.draft);
   if (!n){ await go(); return; }
   let close=null;
@@ -389,7 +456,15 @@ function openPanel(k){
   closePop();
   const sub=$("#admSub"); if (sub){ sub.textContent="";
     const tabs=h("span",{class:"tabs",role:"tablist"}); sub.append(tabs);
-    G[3].filter(tabOk).forEach(s=>tabs.append(h("button",{type:"button",role:"tab","data-k":s,"aria-selected":s===k?"true":"false",class:s===k?"on":"",text:(PANELS.find(p=>p[0]===s)||[])[1],title:tabSay(s)||null,onclick:()=>openPanel(s)})));
+    const wsTabs=(groupsForWorkspace([G],workspace(),k)[0]||G)[3];
+    /* tabs that do one job together show as one tab (tabcombos.js); chips inside it switch between the parts */
+    tabRow(wsTabs,tabOk,lastPart).forEach(t=>{ const on=t.keys.includes(k), lbl=t.label||(PANELS.find(p=>p[0]===t.key)||[])[1];
+      tabs.append(h("button",{type:"button",role:"tab","data-k":t.key,"aria-selected":on?"true":"false",class:on?"on":"",text:lbl,title:(t.combo?t.combo.say:tabSay(t.key))||null,onclick:()=>openPanel(t.key)})); });
+    tabStrip(tabs);
+    /* the parts of a shared tab, as chips under the tab row (outside the body, which some panels redraw) */
+    const combo=comboOf(k), parts=partsShown(combo,tabOk);
+    if (combo&&parts.length>1){ lastPart[combo.id]=k;
+      sub.append(h("div",{class:"tab-parts",role:"group","aria-label":combo.label},...parts.map(([p,l])=>h("button",{type:"button",class:"chip"+(p===k?" on":""),"aria-pressed":String(p===k),text:l,onclick:()=>openPanel(p)})))); }
     sub.append(comfortTools({body:()=>$("#admBody"),panel:()=>Admin.panel}));
     UT=undoTools({undo:()=>stepHistory(-1),redo:()=>stepHistory(1),can:()=>({undo:!!HIST&&(HIST.canUndo()||false),redo:!!HIST&&HIST.canRedo()})}); sub.append(UT); }
   const body=$("#admBody"); if (!body) return; body.textContent=""; body.className="adm-body p-"+k; disposePage();
@@ -401,7 +476,7 @@ function openPanel(k){
   if (tabSay(k)) body.append(h("p",{class:"tab-say",text:tabSay(k)})); // what this tab is for, in one line (tabinfo.js)
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
   if (G[0]==="design"&&LOOK_TABS.includes(k)) body.append(lookCard());
-  ({style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,waButton:panelWaButton,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,svcRefs:panelSvcRefs,replace:panelReplace,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,catalogues:panelCatalogues,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:body=>{ panelBackups(body); body.append(draftToolsCard("backups")); },studioOpts:panelStudioOpts,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
+  ({campaigns:panelCampaigns,pipeline:panelPipeline,campaignResults:panelCampaignResults,style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,waButton:panelWaButton,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,svcRefs:panelSvcRefs,replace:panelReplace,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,catalogues:panelCatalogues,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:body=>{ panelBackups(body); body.append(draftToolsCard("backups")); },studioOpts:panelStudioOpts,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.
@@ -409,7 +484,7 @@ function openPanel(k){
 function drawBadges(){
   const put=(el,n,what)=>{ if (!el) return; const old=el.querySelector(".adm-badge"); if (old) old.replaceWith(); if (n>0) el.append(h("span",{class:"adm-badge","aria-label":n+" "+what,title:n+" "+what,text:n>99?"99+":String(n)})); };
   $$(".adm-side button[data-g=inbox],.adm-mobile-nav button[data-g=inbox]").forEach(b=>put(b,Badges.unread,"unread"));
-  $$(".adm-side button[data-g=clients],.adm-mobile-nav button[data-g=clients]").forEach(b=>put(b,Badges.newOpens+Badges.wishes+Badges.rfq,Badges.rfq?"new prices, wish lists and presentation opens":Badges.wishes?"new wish lists and presentation opens":"new presentation opens"));
+  $$(".adm-side button[data-g=clients],.adm-mobile-nav button[data-g=clients]").forEach(b=>put(b,Badges.unread+Badges.newOpens+Badges.wishes+Badges.rfq,Badges.unread?"new messages, prices, wish lists and presentation opens":Badges.rfq?"new prices, wish lists and presentation opens":Badges.wishes?"new wish lists and presentation opens":"new presentation opens"));
   $$(".adm-side button[data-g=team],.adm-mobile-nav button[data-g=team]").forEach(b=>put(b,Badges.requests,"waiting for approval"));
   $$("#admSub .tabs button").forEach(b=>{ const t=b.dataset.k; if (t==="inbox") put(b,Badges.unread,"unread"); else if (t==="proposals") put(b,Badges.newOpens,"new opens"); else if (t==="wishlists") put(b,Badges.wishes,"new wish lists"); else if (t==="rfq") put(b,Badges.rfq,"new prices received"); else if (t==="changelog") put(b,Badges.requests,"waiting for approval"); });
 }
@@ -436,7 +511,9 @@ const swatchTitle=s=>[s.name||"My colour",s.note,s.hex].filter(Boolean).join(" �
 function drawNamed(el,hex){ el.textContent=""; const v=String(hex||"").toLowerCase(); if (!hexOk(v)) return;
   const s=((Store.draft&&Store.draft.theme.swatches)||[]).find(x=>String(x.hex||"").toLowerCase()===v&&(x.name||x.note)); if (!s) return;
   el.append(h("i",{style:"background:"+v}),h("b",{text:s.name||"My colour"})); if (s.note) el.append(h("span",{text:" · "+s.note})); }
-function F(obj,key,kind,label,opts={},onChange=()=>{}){
+/** One field for obj[key]. Marked for "Go there" (reveal.js), so Missing texts can open this exact box. */
+function F(obj,key,kind,label,opts={},onChange=()=>{}){ const el=F0(obj,key,kind,label,opts,onChange); if (!opts.lang) markField(obj,key,el); return el; }
+function F0(obj,key,kind,label,opts={},onChange=()=>{}){
   if (Admin.wordsOnly&&!opts.lang&&!WORD_KEYS.has(key)&&!MEDIA_KINDS.has(kind)) return h("div",{class:"field",hidden:true});
   if (!opts.lang && bilingual(obj,key,kind)) return biField(obj,key,kind,label,opts,onChange);
   if (!opts.lang && isTx(obj[key])){ // English-only site: edit the English text and keep any Arabic already written
@@ -498,10 +575,11 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
     /* several Library categories at once (Photo grid → Fills itself) */
     case "categories": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[];
       const box=h("div",{class:"cat-checks",role:"group","aria-label":label});
-      shownCategories(D,"").forEach(c=>{ const n=(D.media||[]).filter(m=>m&&inCategory(D,m.category,c.id)&&(m.kind==="image"||m.kind==="video")).length; const i=h("input",{type:"checkbox"}); i.checked=obj[key].includes(c.id);
+      shownCategories(D,"").filter(c=>!opts.services||isServiceCat(D,c.id)).forEach(c=>{ const n=opts.services?-1:(D.media||[]).filter(m=>m&&inCategory(D,m.category,c.id)&&(m.kind==="image"||m.kind==="video")).length; const i=h("input",{type:"checkbox"}); i.checked=obj[key].includes(c.id);
         i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==c.id); if (i.checked) a.push(c.id); set(a); });
-        const d=catDepth(D,c.id); box.append(h("label",{class:"toggle cat-check"+(d?" is-sub":""),style:d>1?"margin-inline-start:"+(18*d)+"px":""},i,(d?"› ":"")+plain(c.label)+" ("+n+")")); });
-      wrap.append(box,h("span",{class:"hint",text:"None ticked: the section's category (or its page's), else every picture in the Library."})); break; }
+        const d=catDepth(D,c.id); box.append(h("label",{class:"toggle cat-check"+(d?" is-sub":""),style:d>1?"margin-inline-start:"+(18*d)+"px":""},i,(d?"› ":"")+plain(c.label)+(n<0?"":" ("+n+")"))); });
+      if (opts.services&&!box.children.length) box.append(h("span",{class:"hint",text:"No services yet: add them in Pages and content → Services and categories."}));
+      wrap.append(box,opts.services?null:h("span",{class:"hint",text:"None ticked: the section's category (or its page's), else every picture in the Library."})); break; }
     /* a saved block (Building blocks → Saved blocks) */
     case "block": { const s=h("select",{id},h("option",{value:"",text:"Choose a saved block"})); (D.blocks||[]).forEach(b=>{ const o=h("option",{value:b.id,text:plain(b.name)||b.id}); if (obj[key]===b.id) o.selected=true; s.append(o); });
       s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }
@@ -509,7 +587,7 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
       shownCategories(Store.draft,"").forEach(c=>{ const ls=(c.lines||[]).filter(l=>l&&!l.hidden&&(plain(l.text)||"").trim()); if (!ls.length) return;
         const g=h("optgroup",{label:levelMark(Store.draft,c)+plain(c.label)}); ls.forEach(l=>g.append(h("option",{value:l.id,text:(plain(l.text)||"").slice(0,90),selected:obj[key]===l.id}))); s.append(g); });
       s.value=obj[key]||""; if (s.value!==(obj[key]||"")) s.value=""; s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }
-    case "category": { const s=categorySelect(obj[key]||"",v=>set(v),{allLabel:opts.emptyLabel||(opts.allowAll?"All categories":"No category"),required:!!opts.required}); s.id=id; wrap.append(s); break; }
+    case "category": { const s=categorySelect(obj[key]||"",v=>set(v),{allLabel:opts.emptyLabel||(opts.allowAll?"All categories":"No category"),required:!!opts.required,services:!!opts.services}); s.id=id; wrap.append(s); break; }
     case "date": { const i=h("input",{id,type:"date",value:obj[key]||""}); i.addEventListener("change",()=>set(i.value)); wrap.append(i); break; }
     case "prose": wrap.classList.add("wide"); wrap.append(proseField(obj,key,id,v=>set(v),opts.groupLabel?opts.groupLabel+" · "+label:label)); break;
     case "media": { /* a section's main image can also be hidden without removing it (section.mediaHidden) */
@@ -526,6 +604,7 @@ function F(obj,key,kind,label,opts={},onChange=()=>{}){
         i.addEventListener("input",()=>{ if (i.value==="") delete T[k]; else T[k]=Math.max(0,+i.value); onChange(T,key); touch(); });
         g.append(h("label",{class:"timing-cell"},h("span",{text:TIMING_PARTS[k]}),i)); });
       wrap.append(g); if (!opts.hint) wrap.append(h("span",{class:"hint",text:"Seconds from when this comes into view. Empty uses the default shown. Lower numbers come first, so you can change the order."})); break; }
+    case "freeLayout": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[]; wrap.append(freeLayoutEditor(obj,{onChange:()=>{ onChange(obj[key],key); touch(); }})); break; }
     case "list": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(listEditor(obj,key,opts,onChange)); break; }
     case "look": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(lookEditor(obj,key,opts,onChange)); break; }
     /* a colour filter of its own, or "as set in the Library" (Photo only sections) */
@@ -662,8 +741,8 @@ function actionEditor(a,onChange){
         const n=makePage(D,"blank"); made(n); toast("New page made: "+plain(n.title)+". Edit it under Pages."); }}));
       drawSec(); }
     else if (a.type==="call"||a.type==="whatsapp"||a.type==="email"){ /* contact.js: a number or address, and an optional message or subject */
-      const em=a.type==="email", own=siteTarget(D,a.type), i=h("input",{type:em?"email":"tel",value:a.target||"",placeholder:own?(em?"Site's email: ":"Site's number: ")+own:(em?"name@company.com":"+971 50 123 4567"),title:"Empty uses the site's own "+(em?"email":"number")+" (Brand and languages → Your phone, WhatsApp and email). Type one here for this button only.","aria-label":em?"Email address":"Phone number with country code",style:"width:100%"});
-      const ok=h("span",{class:"hint",style:"margin:0;white-space:nowrap"}); const chk=()=>{ const [st,n]=contactStatus(a,D); ok.textContent=st==="ok"?(String(a.target||"").trim()?"✓":"✓ site's"):n==="No phone number"||n==="No email address"?n+" (set the site's under Brand and languages)":n; ok.style.color=st==="ok"?"var(--good,#5fd38d)":"var(--warn,#f0b44c)"; };
+      const em=a.type==="email", own=siteTarget(D,a.type), i=h("input",{type:em?"email":"tel",value:a.target||"",placeholder:own?(em?"Site's email: ":"Site's number: ")+own:(em?"name@company.com":"+971 50 123 4567"),title:"Empty uses the site's own "+(em?"email":"number")+" (Site basics → Your phone, WhatsApp and email). Type one here for this button only.","aria-label":em?"Email address":"Phone number with country code",style:"width:100%"});
+      const ok=h("span",{class:"hint",style:"margin:0;white-space:nowrap"}); const chk=()=>{ const [st,n]=contactStatus(a,D); ok.textContent=st==="ok"?(String(a.target||"").trim()?"✓":"✓ site's"):n==="No phone number"||n==="No email address"?n+" (set the site's under Site basics)":n; ok.style.color=st==="ok"?"var(--good,#5fd38d)":"var(--warn,#f0b44c)"; };
       i.addEventListener("input",()=>{ a.target=i.value.trim(); chk(); onChange(); }); tgt.append(i,ok); chk();
       if (a.type!=="call"){ const m=h("input",{type:"text",value:a.message||"",placeholder:em?"Subject (optional)":"Message already typed for them (optional)","aria-label":em?"Email subject":"WhatsApp message",style:"flex-basis:100%;width:100%"});
         m.addEventListener("input",()=>{ if (m.value.trim()) a.message=m.value; else delete a.message; onChange(); }); tgt.style.flexWrap="wrap"; tgt.append(m); } }
@@ -682,7 +761,7 @@ function actionEditor(a,onChange){
       if (v.startsWith("new:")){ const m=formModal(v.slice(4),uid,t=>SECTION_BLANK[t]()); D.modals.push(m); touch(); set("form",{type:"modal",target:m.id,section:""}); toast("New pop-up made with a form and attached: "+plain(m.name)+". Edit it with ✎ or under Modals."); return; }
       set("form",places[+v]); });
     const site=siteContacts(D);
-    const chip=(kind,label,num)=>h("button",{type:"button",class:"chip"+(on===kind?" on":""),"aria-pressed":String(on===kind),title:num?"Uses the site's number "+num+" (type another one below for this button only)":"Set the site's number under Brand and languages, or type one below",onclick:()=>set(kind),text:(on===kind?"✓ ":"")+label});
+    const chip=(kind,label,num)=>h("button",{type:"button",class:"chip"+(on===kind?" on":""),"aria-pressed":String(on===kind),title:num?"Uses the site's number "+num+" (type another one below for this button only)":"Set the site's number under Site basics, or type one below",onclick:()=>set(kind),text:(on===kind?"✓ ":"")+label});
     quick.append(h("span",{style:"font-size:.8rem;color:var(--muted)",text:"Quick:"}),form,chip("whatsapp","WhatsApp",site.whatsapp),chip("call","Call",site.phone)); };
   row.append(quick,type,tgt,secSel); drawTarget(); drawQuick();
   type.addEventListener("change",()=>drawQuick());
@@ -693,7 +772,7 @@ function mediaThumb(id){ const n=mediaNode(Store.draft,id,{w:240,hh:180,thumb:tr
 /* Image picker. The field shows the current image large and clear, with a + that opens the library on the same category
    as that image (filters and search still work). Thumbnail size is remembered per browser; filters are shared by every picker. */
 /* Every picker opens on "Not used yet" so each library picture tends to be used once; the admin can switch to Used or All. */
-const PICK={ cat:"", q:"", use:"unused", kind:"" };
+const PICK={ cat:"", q:"", use:"unused", kind:"", social:false };
 const PICK_USE=[["unused","Not used yet"],["used","Already used"],["all","All images"]];
 const usedText=places=>"Used in "+places.length+(places.length===1?" place":" places")+":\n"+places.slice(0,8).join("\n")+(places.length>8?"\n…":"");
 const PICK_SIZES=[["s","Small",56],["m","Medium",84],["l","Large",130]];
@@ -708,15 +787,15 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
   const D=Store.draft, outer=h("div",{class:"media-pick-wrap"}), g=h("div",{class:"media-pick"}), countEl=h("span",{class:"media-pick-count"}), chosen=[];
   let usage=mediaUsage(D);
   const byUse=list=>PICK.use==="all"?list:list.filter(m=>(PICK.use==="used")===usage.has(m.id)||(multi?false:m.id===current)); // the current picture always stays in view
-  const pool=()=>byUse(libFilter(D.media,{kinds}));
+  const pool=()=>byUse(libFilter(D.media,{kinds,social:PICK.social,look:PICK.cat}));
   const use=h("div",{class:"media-pick-use",role:"group","aria-label":"Show"});
-  const drawUse=()=>{ use.textContent=""; const all=libFilter(D.media,{kinds}), nUsed=all.filter(m=>usage.has(m.id)).length;
+  const drawUse=()=>{ use.textContent=""; const all=libFilter(D.media,{kinds,social:PICK.social,look:PICK.cat}), nUsed=all.filter(m=>usage.has(m.id)).length;
     const n={unused:all.length-nUsed,used:nUsed,all:all.length};
     PICK_USE.forEach(([v,l])=>use.append(h("button",{type:"button",class:PICK.use===v?"on":"","aria-pressed":String(PICK.use===v),title:{unused:"Pictures not on any page, section, carousel, flow, modal or post yet",used:"Pictures already placed somewhere on the site",all:"Everything in the library"}[v],onclick:()=>{ PICK.use=v; draw(); }},l+" ",h("b",{text:String(n[v])})))); };
   const applySize=v=>{ const z=PICK_SIZES.find(x=>x[0]===v)||PICK_SIZES[0]; g.style.setProperty("--pick",z[2]+"px"); g.dataset.size=z[0]; };
   const cats=h("select",{"aria-label":"Category"});
-  const fillCats=()=>{ cats.textContent=""; const all=pool(); cats.append(h("option",{value:"",text:"All categories ("+all.length+")"}));
-    shownCategories(D,PICK.cat).forEach(c=>{ const n=all.filter(m=>inCategory(D,m.category,c.id)).length; if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:levelMark(D,c)+plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
+  const fillCats=()=>{ cats.textContent=""; const every=byUse(libFilter(D.media,{kinds,social:true})); cats.append(h("option",{value:"",text:"All categories ("+withoutSocial(D,every,{show:PICK.social}).length+")"}));
+    shownCategories(D,PICK.cat).forEach(c=>{ const n=withoutSocial(D,every,{show:PICK.social,cat:c.id}).filter(m=>inCategory(D,m.category,c.id)).length; /* the social category still lists, so it can be opened on purpose */ if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:levelMark(D,c)+plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
     if (cats.value!==PICK.cat) PICK.cat=cats.value; };
   cats.addEventListener("change",()=>{ PICK.cat=cats.value; draw(); });
   const q=h("input",{type:"search",placeholder:"Search name or tag","aria-label":"Search images",value:PICK.q}); q.addEventListener("input",()=>{ PICK.q=q.value; draw(); });
@@ -735,9 +814,12 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
     if (upKinds.length) outer.append(h("div",{class:"media-pick-up"},deviceUploadButton({ kinds:upKinds, multi, getCategory:()=>upCat, cls:"btn sm primary",
       onDone:added=>{ toast(uploadDoneText(added.length,{multi,itemName})); if (multi) onAdd(added.map(m=>m.id)); else onPick(added[0]); } }),
       h("span",{class:"mono",text:"into"}),sel)); }
-  outer.append(use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,countEl));
+  /* Social's own files are left out until asked for (or the social category is opened) */
+  const nSocial=countSocial(D,libFilter(D.media,{kinds,social:true}));
+  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and carousels made in Social. They're kept out of the pickers so they don't end up on the site by mistake."},h("input",{type:"checkbox",checked:PICK.social,onchange:e=>{ PICK.social=e.target.checked; draw(); }}),"Show social files ("+nSocial+")"):null;
+  outer.append(use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,socialT,countEl));
   const draw=()=>{ g.textContent=""; usage=mediaUsage(D); drawUse(); fillCats(); PICK.kind=typeGroup(PICK.kind); drawTypes();
-    const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
+    const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q,social:true}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
     countEl.textContent=list.length===all.length?all.length+" items":list.length+" of "+all.length;
     list.forEach(m=>{ const n=chosen.indexOf(m.id), on=multi?n>=0:current===m.id, places=usage.get(m.id)||[];
       const b=h("button",{type:"button",class:(on?"on":"")+(m.kind==="scene"?" is-ph":"")+(places.length?" is-used":" is-free"),title:plain(m.label)+(m.kind==="scene"?" (placeholder)":"")+"\n"+(places.length?usedText(places):"Not used anywhere yet"),"aria-label":plain(m.label)+(places.length?", used in "+places.length+(places.length===1?" place":" places"):", not used yet"),"aria-pressed":String(on)},isDoc(m)?docThumb(m):mediaThumb(m.id),h("span",{text:plain(m.label)}),kindBadge(m),
@@ -754,7 +836,7 @@ function mediaPicker(obj,key,opts,onChange){
   let open=false;
   const close=()=>{ open=false; drawer.hidden=true; drawer.textContent=""; drawCur(); };
   const toggle=()=>{ if (open){ close(); return; } open=true;
-    const c=slotCategory(D,obj[key]); if (c) PICK.cat=c; else if (opts.cat) PICK.cat=opts.cat; PICK.q=""; PICK.use="unused"; PICK.kind="";
+    const c=slotCategory(D,obj[key]); if (c) PICK.cat=c; else if (opts.cat) PICK.cat=opts.cat; PICK.q=""; PICK.use="unused"; PICK.kind=""; PICK.social=false;
     drawer.textContent=""; drawer.append(libBrowser({ ...(opts.kinds?{kinds:opts.kinds,noun:opts.noun||"items"}:{}), current:obj[key], onPick:m=>{ obj[key]=m.id; if (!Array.isArray(obj)) delete obj[key+"Auto"]; onChange(); close(); }, onClose:close })); drawer.hidden=false; drawCur(); };
   /* Upload from this device straight into this slot (the Library keeps it, in the slot's category) */
   const upBtn=()=>deviceUploadButton({ kinds:(opts.kinds||["image","video","lottie"]).filter(k=>k!=="scene"), getCategory:()=>slotCategory(D,obj[key])||opts.cat||"",
@@ -808,7 +890,7 @@ function listEditor(obj,key,opts,onChange){
   const mf=(opts.fields||[]).find(f=>f[1]==="media"), mk=mf&&mf[0];
   const thumb=mk?it=>{ const st=mediaState(it[mk]); return it[mk]&&st!=="missing"?h("span",{class:"sub-thumb"+(st?" st-"+st:""),title:st?STATE_TEXT[st]:""},mediaThumb(it[mk])):h("span",{class:"sub-thumb st-"+(st||"empty"),title:STATE_TEXT[st||"empty"],html:IC.plus}); }:null;
   const addFromLib=()=>{ const tray=h("div",{class:"lib-tray"});
-    const c=slotCategory(Store.draft,(arr.find(it=>it&&slotCategory(Store.draft,it[mk]))||{})[mk]); if (c) PICK.cat=c; PICK.q=""; PICK.use="unused"; PICK.kind="";
+    const c=slotCategory(Store.draft,(arr.find(it=>it&&slotCategory(Store.draft,it[mk]))||{})[mk]); if (c) PICK.cat=c; PICK.q=""; PICK.use="unused"; PICK.kind=""; PICK.social=false;
     tray.append(h("p",{class:"hint",style:"margin:0",text:"Pick the pictures in the order you want them. Each one becomes a new "+(opts.itemName||"item")+" at the end of the list."}),
       libBrowser({ multi:true, itemName:opts.itemName||"item", addLabel:"Add as "+(opts.itemName||"item")+"s", onClose:()=>tray.remove(), onAdd:ids=>{
         ids.forEach(id=>{ const it=opts.blank?opts.blank():{}; it[mk]=id; arr.push(it); }); draw(); onChange(); touch();
@@ -841,7 +923,7 @@ function subCard(item,{title,kind,body,onRemove,open,onDuplicate,onToggleHidden,
   const build=()=>{ if (built) return; built=true; b.append(body()); b.addEventListener("input",()=>{ t.textContent=title(); }); b.addEventListener("change",()=>{ t.textContent=title(); }); b.addEventListener("click",()=>setTimeout(syncThumb)); };
   head.addEventListener("click",e=>{ if (e.target.closest(".handle")) return; card.classList.toggle("closed"); if (!card.classList.contains("closed")) build(); });
   if (open) build();
-  card.append(head,b); card._open=()=>{ card.classList.remove("closed"); build(); };
+  card.append(head,b); card._open=()=>{ card.classList.remove("closed"); build(); }; markCard(item,card);
   return card;
 }
 /* Every "delete or keep?" question opens as a pop-up in the middle of the screen (confirmdlg.js), so it is seen
@@ -911,7 +993,7 @@ function formsCard(D){
     fieldsFor(D.site.forms,[["mode","select","Messages from the site's forms go to",{options:[["inbox","Studio Inbox (recommended)"],["email","The visitor's email app (nothing is saved)"]]}],["thanks","area","Thank-you message after sending",{wide:true,rows:2}]]),
     fieldsFor(D.site,[["quoteEmail","text","Dorma's email (email app fallback, and shown on printable proposals)",{placeholder:"name@company.com"}]]));
 }
-/* Brand and languages → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
+/* Site basics → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
 function contactCard(D){
   if (!D.site.contact||typeof D.site.contact!=="object") D.site.contact={phone:"",whatsapp:"",email:""};
   const now=siteContacts(D), got=h("p",{class:"act-uses",style:"margin:8px 0 0;font-size:.85rem;color:var(--muted)"});
@@ -922,7 +1004,7 @@ function contactCard(D){
 }
 
 /* ---------- panels ---------- */
-/* Design → Brand and languages → Breadcrumbs (crumbs.js): the trail at the top of every page and modal */
+/* Pages and content → Site basics → Breadcrumbs (crumbs.js): the trail at the top of every page and modal */
 function crumbsCard(D){
   if (!D.site.crumbs||typeof D.site.crumbs!=="object") D.site.crumbs={show:true,inModals:true,onHome:false,current:true,homeLabel:"",sep:"chevron"};
   return card("Breadcrumbs",h("p",{class:"adm-intro",style:"margin:0",text:"A small trail at the top of every page (Home › Services) and every modal (Home › Services › the modal). Arabic pages show it right to left. A page or a modal can hide it for itself (Pages → a page, Modals → a modal), and a page can name a parent page to sit under."}),
@@ -954,13 +1036,14 @@ function topOfPage(p){
 }
 function panelSite(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"The brand name, header button and footer appear on every page. Each page's name in the menu is set on the page itself (Pages and content → Pages, or Site map)."}));
+  body.append(h("p",{class:"adm-intro",text:"The words and facts every page uses: the brand name, home page, header button, footer, your phone, WhatsApp and email, the languages, breadcrumbs and what Google and shared links show. Each page's name in the menu is set on the page itself (Pages and content → Pages, or Site map). How the site looks is under Design."}));
   body.append(card("Brand and header",fieldsFor(D.site,[["brand","text","Brand name"],["footer","text","Footer text"],["homePage","page","Home page"],["showStudioLink","toggle","Studio button in the site header (only you see it, when signed in on that browser; publish to apply)"]]),
     h("div",{class:"fields"},F(D.site,"cta","button","Header button"))));
   body.append(card("Languages and numbering",h("p",{class:"adm-intro",text:"Choose the languages visitors can read. With both, a switch in the header lets them change language. When Arabic is on, every text box in the studio shows English and Arabic side by side. A language left empty shows the other language's text."}),
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
   body.append(contactCard(D));
   body.append(crumbsCard(D));
+  if (tabOk("seo")) body.append(shareCard(D,()=>openPanel("seo"))); // static pages and link previews are built for Dorma only
   /* Other sites have no Backups tab, so the draft tools stay here for them. */
   if (Store.siteId) body.append(draftToolsCard("site"));
   body.append(card("Moved from this tab",h("p",{class:"adm-intro",style:"margin:0"},"Looking for something that used to be here? ",
@@ -1149,7 +1232,7 @@ function panelTheme(body){
     const fl=renderFlow(Store.draft,(Store.draft.flows[0]||{}).id); if (fl){ fl.setActive(0,{fill:true}); d.append(fl.el); } d.append(h("button",{class:"more",type:"button",html:"More"+ARROW_SVG})); prev.append(d,h("span",{class:"lbl-a",text:"Live preview"})); };
   Admin.refresh=drawPrev; drawPrev();
   styleDefaults(Store.draft);
-  body.append(h("p",{class:"adm-intro",text:"Every colour of the site, dark and light mode. A thing's own colours sit with it: icons under Icons, buttons under Buttons and flows, the header under Header and menu, picture filters under Pictures."}),
+  body.append(h("p",{class:"adm-intro",text:"Every colour of the site, dark and light mode. A thing's own colours sit with it: icons under Icons, buttons under Buttons, the header under Header and menu, picture filters under Pictures."}),
     palettesCard(),
     fineTuneCard(),
     colourMapCard(),
@@ -1168,7 +1251,7 @@ function styleDefaults(D){
   T.sections={pad:1,width:1320,bg:"",bgAlpha:0,titleSize:1,subSize:1,...(T.sections||{})}; T.sections.bgfx={...FX_DEFAULTS,...(T.sections.bgfx||{})};
   T.sections={...SHAPE_DEFAULTS,edgeTop:"none",edgeBottom:"none",edgeSize:70,edgeFlip:false,edgePhone:.6,...T.sections}; if (!Array.isArray(T.sections.edgeStripes)||T.sections.edgeStripes.length!==3) T.sections.edgeStripes=STRIPE_DEFAULTS.slice();
   M.imageFx={reveal:"none",dir:"left",duration:1.2,color:"",shape:"none",hover:"none",feather:"none",featherSize:35,...(M.imageFx||{})}; M.sectionFx={in:"none",out:"none",duration:1,...(M.sectionFx||{})}; if (!M.modalClose) M.modalClose="auto";
-  D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",sectionBg:"",headerBg:"",heroHeader:"light",...(T.light||{})};
+  D.colorMode={default:"auto",toggle:true,...(D.colorMode||{})}; T.menu={mode:"auto",linkStyle:"underline",hover:"fade",upper:false,size:1,gap:30,open:"fade",items:"rise",align:"start",itemSize:1,numbers:false,bg:"",bgAlpha:.96,blur:12,fx:"none",logoBottom:true,logo:"",note:"",...(T.menu||{})}; T.light={ink:"#f4f6fb",panel:"#ffffff",fg:"#0b1630",heading:"",accent:"#0072bc",sectionBg:"",sectionAlpha:1,headerBg:"",heroHeader:"light",...(T.light||{})};
   T.modals={width:980,bg:"",bgAlpha:.88,corners:true,scan:true,blur:4,dim:.3,titleSize:1,...(T.modals||{})};
   T.header={bg:"#040915",bgAlpha:0,text:"",link:"",accent:"",...(T.header||{})}; T.flow={...(T.flow||{})}; T.slide={...(T.slide||{})}; T.type=T.type||{};
   M.flow={mode:"items",preset:"rise",duration:.8,stagger:.06,delay:0,...(M.flow||{})}; M.slideTiming={...(M.slideTiming||{})}; D.styles=Array.isArray(D.styles)?D.styles:[];
@@ -1183,6 +1266,10 @@ function ovHint(kind,{what="their own"}={}){
 }
 /** A short line pointing to another Design tab. */
 const seeTab=(text,key,label)=>h("p",{class:"hint",style:"margin:0"},text+" ",h("button",{type:"button",class:"linkish",text:label,onclick:()=>openPanel(key)}),".");
+/** Settings for every pop-up and every flow live at the top of their own tab (Pages and content); Design points there. */
+const seeEvery=(text,key,tab)=>h("p",{class:"hint",style:"margin:0"},text+" are set once in ",h("button",{type:"button",class:"linkish",text:"Pages and content → "+tab+" → Every "+(key==="modals"?"pop-up":"flow"),onclick:()=>{ Admin.sel[key]=null; openPanel(key); }}),".");
+/** Settings for every carousel live in Pages and content → Hero slides ("Every carousel"); Design points there. */
+const seeCarousels=text=>h("p",{class:"hint",style:"margin:0"},text+" are set once for every carousel in ",h("button",{type:"button",class:"linkish",text:"Pages and content → Hero slides → Every carousel",onclick:()=>{ Admin.sel.carousels=null; openPanel("carousels"); }}),".");
 const col=(o,k,label,fb,more={})=>F(o,k,"color",label,{optional:true,globalLabel:"Use designed",placeholder:"Designed",fallback:fb,...more});
 const rngT=(o,k,label,min,max)=>F(o,k,"range",label,{min,max,step:.05,theme:true});
 const selT=(o,k,label,options)=>F(o,k,"select",label,{options,theme:true});
@@ -1210,15 +1297,17 @@ function panelStyle(body){
   const go=(k,l,t)=>h("button",{class:"dz-tile",type:"button",onclick:()=>openPanel(k)},h("b",{text:l}),h("span",{text:t}));
   body.append(
     h("p",{class:"adm-intro",text:"The look of the whole site, one topic per tab. Every page, section, flow, carousel and modal follows these settings unless it uses its own; each tab says where that happens."}),
+    glanceCard(ovHint),
     card("Where to find each setting",h("div",{class:"dz-tiles"},
-      go("theme","Colours","Page, panels, accent, text, carousels, light mode"),go("text","Text","Fonts, title and text sizes, Arabic titles"),
-      go("iconLook","Icons","One colour for every icon, services, sizes"),go("buttons","Buttons and flows","Button look, glow and flow button colours"),
-      go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, modals, corners, background effect"),
+      go("theme","Colours","Page, panels, accent, text, light mode"),go("carousels","Every carousel","Slide timing, colours and filter (in Hero slides)"),go("text","Text","Fonts, title and text sizes, Arabic titles"),
+      go("iconLook","Icons","One colour for every icon, services, sizes"),go("buttons","Buttons","Button look and glow"),go("flows","Every flow","Flow colours and animation (in Flows)"),go("modals","Every pop-up","Pop-up look and opening (in Pop-ups)"),
+      go("pictures","Pictures","Image filter, captions, masks and hover"),go("layout","Spacing and layout","Sections, backgrounds, cards and corners, pop-ups"),
       go("headerMenu","Header and menu","Header colours and the menu"),go("motion","Motion","Every animation and timing"))),
-    moodsCard(),
+    card("Styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style changes the whole look in one press: colours for dark and light mode, fonts for English and Arabic, card and button looks, corners, section edges and how things move. Your words and pictures stay as they are, and pages, sections and items set to their own look keep it. Afterwards you can still change any part in the other Design tabs."}),
+      sub("Ready-made styles"),...moodsParts(),
+      sub("Your saved styles"),h("p",{class:"hint",style:"margin:0",text:"Save the look you have now to come back to it later. A saved style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion)."}),list,saveRow),
     card("Preview",pv.el),
-    (()=>{ const wrap=h("div",{}), draw=()=>{ wrap.textContent=""; wrap.append(customPlacesCard(draw)); }; draw(); return card("Site style or custom",h("p",{class:"adm-intro",style:"margin:0",text:"Pages, pop-ups and sections show a Site style or Custom badge in the studio. Here is every place that uses its own look."}),wrap); })(),
-    card("Saved styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion). Applying one never changes items set to Custom."}),list,saveRow));
+    (()=>{ const wrap=h("div",{}), draw=()=>{ wrap.textContent=""; wrap.append(customPlacesCard(draw)); }; draw(); return card("Site style or custom",h("p",{class:"adm-intro",style:"margin:0",text:"Pages, pop-ups and sections show a Site style or Custom badge in the studio. Here is every place that uses its own look."}),wrap); })());
 }
 
 /* ---------- Colours ---------- */
@@ -1233,18 +1322,14 @@ function coloursCards(D){
         F(T,"heading","color","Headings (also cards and modals)",{optional:true,globalLabel:"Same as text",placeholder:"Text",fallback:()=>T.fg}),
         col(ty,"subColor","Subtitles (the small line above titles)",()=>T.fg),col(ty,"textColor","Paragraph text",()=>T.fg)),
       ovHint("textLook",{what:"their own text colours or sizes"})),
-    card("Carousels and heroes",h("p",{class:"adm-intro",style:"margin:0",text:"Text on carousel and hero pictures. Empty follows the colours above."}),
-      fieldsFor(T.slide,[["title","color","Titles",{optional:true,placeholder:"Headings",globalLabel:"Same as section titles",fallback:()=>hexOk(T.heading)?T.heading:T.fg}],
-        ["text","color","Paragraph and eyebrow",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
-        ["accent","color","Accent (flow and glow)",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.accent}]],()=>touch({theme:true})),
-      ovHint("slides",{what:"their own carousel colours"})),
+    card("Carousels and heroes",seeCarousels("Text colours on carousel and hero pictures")),
     card("Light and dark mode",h("p",{class:"adm-intro",style:"margin:0",text:"Everything above is the dark mode. Visitors can switch with the sun and moon button in the header. Heroes and carousels stay dark in light mode because their text sits on pictures."}),
       fieldsFor(D.colorMode,[["default","select","Visitors start in",{options:OPT.colorModes}],["toggle","toggle","Show the switch in the header"]]),
       sub("Light mode colours"),
       fieldsFor(T.light,[["ink","color","Page background"],["panel","color","Panels and modals"],["fg","color","Text"],["accent","color","Accent (buttons, glow, highlights)"],["heading","color","Headings",{optional:true,placeholder:"Text",globalLabel:"Same as text",fallback:()=>T.light.fg,adv:true}],
-        ["sectionBg","color","Section background",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>T.light.ink}],["heroHeader","select","Header over a hero or carousel",{options:[["dark","Dark, with the white logo (like the hero)"],["light","Light, with the colour logo"]]}],["headerBg","color","Header background",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>T.light.ink,adv:true}],
+        ["heroHeader","select","Header over a hero or carousel",{options:[["dark","Dark, with the white logo (like the hero)"],["light","Light, with the colour logo"]]}],["headerBg","color","Header background",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>T.light.ink,adv:true}],
         ["sub","color","Subtitles",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}],["text","color","Paragraph text",{optional:true,placeholder:"Designed",globalLabel:"Use designed",fallback:()=>T.light.fg,adv:true}]],()=>touch({theme:true})),
-      h("p",{class:"hint",style:"margin:0",text:"The dark mode's section colour is not used in light mode. Leave Section background empty to show the page colour."}),
+      seeTab("The section colour for light mode is under","layout","Spacing and layout → Section backgrounds"),
       h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},h("button",{type:"button",class:"btn sm",text:"Use Dorma light colours",title:"Navy text on white, Dorma blue headings, buttons and icons",
         onclick:e=>confirmInline(e.currentTarget.parentNode,"Replace the light mode colours with Dorma's?",()=>{ Object.assign(T.light,clone(LIGHT_DORMA)); touch({theme:true}); toast("Dorma light colours in place."); const y=scrollY; openPanel(Admin.panel); requestAnimationFrame(()=>scrollTo(0,y)); },"Replace")})),
       seeTab("The icon colour in light mode is under","iconLook","Icons"),
@@ -1255,24 +1340,24 @@ function coloursCards(D){
 /* ---------- Text ---------- */
 function panelText(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, ty=T.type, G=D.motion.deco;
-  const fonts=lbl=>[["",lbl],...OPT.fonts];
+  const fonts=lbl=>[["",lbl],...OPT.fonts], sc=scaleOn(D);
   body.append(h("p",{class:"adm-intro",text:"Fonts and sizes for every word on the site. Colours of text are under Colours. Any page (Pages → Text and icons on this page), modal (Modals → Look) or section (More options → Look) can use its own."}),
     scaleCard(),
     card("Fonts",fieldsFor(T,[["display","select","Titles and headings font",{options:OPT.fonts,theme:true}],["body","select","Body font",{options:OPT.fonts,theme:true}],["mono","select","Labels font",{options:OPT.monos,theme:true}]]),
       fieldsFor(ty,[["arabic","select","Arabic text font",{options:OPT.arabicFonts,theme:true}],["labelFont","select","Subtitles and labels font",{options:[["","Same as labels font"],...OPT.fonts,...OPT.monos],theme:true,adv:true}],
         ["subFont","select","Short paragraphs font",{options:[["","Same as body"],...OPT.fonts],theme:true,adv:true}],["hand","select","Handwriting (animated notes)",{options:OPT.handFonts,theme:true,adv:true}],["handAr","select","Arabic handwriting (animated notes)",{options:OPT.handArFonts,theme:true,adv:true}]])),
-    card("Titles",scaleOn(D)?h("p",{class:"hint",style:"margin:0",text:"The title and text scale above sets the sizes now. The size sliders here apply again if you choose \"As designed\"."}):null,
+    card("Titles",sc?h("p",{class:"hint",style:"margin:0",text:"The title and text scale above sets every size now, so only fonts and weights are here. Choose \"As designed\" to set sizes one by one again."}):null,
       sub("Carousel and hero titles"),
-      h("div",{class:"fields"},selT(ty,"titleFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),rngT(ty,"titleSize","Size (1 = as designed)",.5,1.6),selT(ty,"titleWeight","Weight",[["","Same as section titles"],...OPT.weights])),
+      h("div",{class:"fields"},selT(ty,"titleFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),sc?null:rngT(ty,"titleSize","Size (1 = as designed)",.5,1.6),selT(ty,"titleWeight","Weight",[["","Same as section titles"],...OPT.weights])),
       sub("Section titles"),
-      h("div",{class:"fields"},selT(ty,"headingFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),rngT(ty,"headingSize","Size (1 = as designed)",.5,1.6),selT(ty,"headingWeight","Weight (also cards and modals)",OPT.weights),
-        F(T.modals,"titleSize","range","Pop-up (modal) title size",{min:.5,max:1.6,step:.05,theme:true})),
+      h("div",{class:"fields"},selT(ty,"headingFont","Font",fonts("Headings font ("+(T.display||"Sora")+")")),sc?null:rngT(ty,"headingSize","Size (1 = as designed)",.5,1.6),selT(ty,"headingWeight","Weight (also cards and modals)",OPT.weights),
+        sc?null:F(T.modals,"titleSize","range","Pop-up (modal) title size",{min:.5,max:1.6,step:.05,theme:true})),
       fieldsFor(G,[["headStyle","select","Heading decoration",{options:OPT.headStyles}]],()=>touch({theme:true})),
       sub("Arabic titles"),
       h("div",{class:"fields"},selT(ty,"arTitles","Where Arabic titles start",[["","Always on the right"],["follow","Follow the section"]])),
       ovHint("slides",{what:"their own carousel titles"})),
-    card("Text sizes",scaleOn(D)?h("p",{class:"hint",style:"margin:0",text:"Set by the title and text scale above while it is on."}):null,h("div",{class:"fields"},rngT(ty,"subSize","Short paragraphs under titles",.7,1.6),rngT(ty,"bodySize","Body text",.7,1.5),rngT(ty,"labelSize","Subtitles and labels",.7,1.6)),
-      ovHint("textLook",{what:"their own text sizes or colours"})),
+    ...(sc?[]:[card("Text sizes",h("div",{class:"fields"},rngT(ty,"subSize","Short paragraphs under titles",.7,1.6),rngT(ty,"bodySize","Body text",.7,1.5),rngT(ty,"labelSize","Subtitles and labels",.7,1.6)),
+      ovHint("textLook",{what:"their own text sizes or colours"}))]),
     card("Items in lists",h("p",{class:"adm-intro",style:"margin:0",text:"Service lists, linked items, cards, rows and accordions: the size of the group titles over Services lists, and the size and colour of each item's title and description."}),
       fieldsFor(G,[["groupTitleSize","number","Services: group title size, the company or group name over its services (1 = usual; empty = follows the heading size)",{optional:true,min:.5,step:.05,placeholder:"1"}],
         ["itemTitleSize","number","Item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],
@@ -1323,13 +1408,10 @@ function panelIconLook(body){
 /* ---------- Buttons and flows ---------- */
 function panelButtons(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion, cnt=styleCounts(D);
-  body.append(h("p",{class:"adm-intro",text:"The look of buttons and flow buttons. Their animation is under Motion; icon colours are under Icons."}),
+  body.append(h("p",{class:"adm-intro",text:"The look of every button. Icon colours are under Icons."}),
     card("Buttons",(()=>{ M.deco={...M.deco}; return fieldsFor(M.deco,[["btnLook","select","Button look (main, call-to-action and flow buttons in every section)",{options:OPT.btnLook,hint:"Lifted, Print style and Plain pill do not glow. A page or one section can use its own: Pages → section → Icon, text, logo and button."}]],()=>touch({theme:true})); })(),
       fieldsFor(M,[["buttonGlow","range","Button glow (0 = off)",{min:0,max:1,step:.05,theme:true}]]),ovHint("decoLook",{what:"their own button look"}),seeTab("Buttons use the pop colour from","theme","Colours")),
-    card("Flow buttons",h("p",{class:"adm-intro",style:"margin:0",text:cnt.flows?`${cnt.flows} of ${D.flows.length} flows use their own colours or animation (set under Flows).`:`All ${D.flows.length} flows follow these colours.`}),
-      flowColorFields(T.flow,()=>touch({theme:true}),{global:true,noIcon:true}),
-      ovHint("flowColours",{what:"their own flow colours"}),
-      cnt.flows?resetFlows():null));
+    card("Flow buttons",seeEvery("Flow button colours","flows","Flows")));
 }
 const resetFlows=()=>h("button",{class:"btn sm",type:"button",text:"Make every flow use the global style",onclick:e=>confirmInline(e.currentTarget,"Switch them all to Use global? Their custom values are kept, so you can switch one back.",()=>{ const n=resetOverrides(Store.draft,{flows:true,slides:false}); touch({theme:true}); openPanel(Admin.panel); toast(n?n+" switched to the global style.":"Everything already follows the global style."); },"Switch")});
 const resetSlides=()=>h("button",{class:"btn sm",type:"button",text:"Make every carousel and slide use the global style",onclick:e=>confirmInline(e.currentTarget,"Switch them all to Use global? Their custom values are kept, so you can switch one back.",()=>{ const n=resetOverrides(Store.draft,{flows:false,slides:true}); touch({theme:true}); openPanel(Admin.panel); toast(n?n+" switched to the global style.":"Everything already follows the global style."); },"Switch")});
@@ -1338,10 +1420,11 @@ const resetSlides=()=>h("button",{class:"btn sm",type:"button",text:"Make every 
 function panelPictures(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion, G=M.deco;
   body.append(h("p",{class:"adm-intro",text:"Everything about pictures and videos: the colour filter, captions, how pictures appear and the pictures on linked items."}),
+    card("Pictures for the website",seeTab("Which pictures the automatic ones may use is set at the top of the","media","Library")),
     card("Image filter",h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over every image and video. Any Library item, carousel or slide can turn it off or use its own."}),
       overlayEditor(T,"imageOverlay",{preview:true}),
       fieldsFor(T,[["overlayIntensity","range","Filter strength on every image (0 = off)",{min:0,max:1.5,step:.05,theme:true}],["overlay","range","Dark shade on heroes",{min:0,max:1.4,step:.01,theme:true,adv:true}],["imageBrightness","range","Image brightness",{min:.3,max:1.1,step:.01,theme:true,adv:true}],["grain","toggle","Film grain on heroes",{theme:true,adv:true}]])),
-    card("Carousel filter",h("p",{class:"adm-intro",style:"margin:0",text:"The filter on the home carousel and any other carousel."}),carouselFilterFields(),ovHint("slides",{what:"their own carousel filter or colours"}),styleCounts(D).slides?resetSlides():null),
+    card("Carousel filter",seeCarousels("The filter on the home carousel and any other carousel")),
     card("Captions",h("p",{class:"adm-intro",style:"margin:0",text:"The short line under a picture or video (chapters, banners, Photo only, Image and text, photo grids, the enlarged photo, modals and blog posts). Hiding keeps the words saved."}),
       fieldsFor(T,[["captions","select","Captions with pictures and videos",{options:[["show","Show"],["hide","Hide"]],theme:true}]],()=>touch({theme:true})),ovHint("captions",{what:"their own caption choice"})),
     card("Enlarged photos",h("p",{class:"adm-intro",style:"margin:0",text:"What opens when a visitor clicks a picture in a photo grid or a 3D slider. The full-screen viewer lets them swipe, pinch or double-tap to zoom, and use the arrow keys. A set with videos opens in the simple one."}),
@@ -1354,14 +1437,28 @@ function panelPictures(body){
       ["itemImagePhone","number","Size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],["itemImageShade","range","Dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]],()=>touch({theme:true}))));
 }
 
+/* the site's own words for the call to action in automatic service pop-ups (popcta.js) */
+function popCtaSite(D){ D.site=D.site||{}; const o=D.site.popCta; if (!o||typeof o!=="object") D.site.popCta={title:{en:"",ar:""},text:{en:"",ar:""},button:{label:"",action:A()}}; return D.site.popCta; }
 /* ---------- Spacing and layout ---------- */
 function panelLayout(body){
-  const D=Store.draft; styleDefaults(D); const T=D.theme;
-  body.append(h("p",{class:"adm-intro",text:"How much room things take: sections, pop-ups (modals) and corners, and the background behind sections."}),
-    card("Sections",fieldsFor(T.sections,[["pad","select","Spacing above and below",{options:OPT.pads,theme:true}],["padPhone","select","Spacing on phones",{options:[["","Same as above"],...OPT.padsPhone],theme:true}],["padTop","select","Space above sections",{options:[["","All of the spacing"],...OPT.padSides],theme:true,adv:true}],["padBottom","select","Space below sections",{options:[["","All of the spacing"],...OPT.padSides],theme:true,adv:true}],["width","select","Width on computers",{options:widthOptions(T.sections.width),theme:true,preview:false,hint:"How wide the content of every section may get on a big screen. Phones are not changed. A section can use its own width (its Look → Custom)."}],["width","number","Exact width in px (computers)",{min:640,step:20,theme:true,adv:true}],["bg","color","Background colour",{optional:true,placeholder:"None",globalLabel:"None",fallback:()=>T.ink}],["bgAlpha","range","Background strength",{min:0,max:1,step:.05,theme:true,adv:true}]]),
-      fieldsFor(T,[["radius","range","Corner radius (cards, pictures, buttons)",{min:0,max:16,step:1,theme:true}]]),
+  const D=Store.draft; styleDefaults(D); const T=D.theme, G=D.motion.deco;
+  body.append(h("p",{class:"adm-intro",text:"How much room things take, the backgrounds behind sections, cards and corners, and pop-ups (modals)."}),
+    card("Sections",fieldsFor(T.sections,[["pad","select","Spacing above and below",{options:OPT.pads,theme:true}],["padPhone","select","Spacing on phones",{options:[["","Same as above"],...OPT.padsPhone],theme:true}],["padTop","select","Space above sections",{options:[["","All of the spacing"],...OPT.padSides],theme:true,adv:true}],["padBottom","select","Space below sections",{options:[["","All of the spacing"],...OPT.padSides],theme:true,adv:true}]]),
+      widthField(T.sections,{hint:"How wide the content of every section may get on a big screen. Phones are not changed. A section can use its own width (its Look → Custom)."}),
       ovHint("sectionLook",{what:"their own look"})),
-    card("Background effect",h("p",{class:"adm-intro",style:"margin:0",text:"For every section that has none of its own."}),fxEditor(T.sections.bgfx,{global:true}),ovHint("sectionFx",{what:"their own background effect"})),
+    sectionBackgroundsCard(D),
+    card("Cards and corners",h("p",{class:"adm-intro",style:"margin:0",text:"Corner radius rounds every corner on the site: cards, pictures and buttons. Card corners, if you choose one, wins for cards only. How cards move when the pointer is over them is under Motion."}),
+      fieldsFor(T,[["radius","range","Corner radius (cards, pictures, buttons)",{min:0,max:16,step:1,theme:true}]]),
+      fieldsFor(G,[["cardLook","select","Card look (surface)",{options:OPT.cardLook}],["cardRound","select","Card corners (empty follows the corner radius)",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace,hint:"The room inside every kind of card: services, features, testimonials, news, boxed cards. As designed keeps each design's own padding."}],["cardSpacePhone","select","Card padding on phones",{options:OPT.cardSpacePhone,aka:["phone card padding","card padding phone","mobile padding"],hint:"Same as computers follows the choice above. Phones are narrow, so Compact or Tight leaves more room for the words."}],["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}]],()=>touch({theme:true})),
+      ovHint("decoLook",{what:"their own card look"}),seeTab("The button look is under","buttons","Buttons")),
+    card("Eyebrows and titles",h("p",{class:"adm-intro",style:"margin:0",text:"Two switches for the whole site. Hiding keeps every word saved, so switching back shows them again. A page or pop-up can also hide its own eyebrows (Pages and content → Pages or Pop-ups), and a section can hide its own subtitle."}),
+      fieldsFor(G,[["eyebrowsOff","select","Eyebrows (the small line above titles)",{options:OPT.siteEyebrows,aka:["hide eyebrows","hide subtitles","hide all eyebrows","no eyebrows"],hint:"Hide on the whole site: sections, carousel slides, card labels and the small label in pop-ups."}],
+        ["galleryTitles","select","Titles of photo galleries (e.g. Our work / من أعمالنا)",{options:OPT.galleryTitles,aka:["hide our work","hide من أعمالنا","hide gallery title","no gallery heading"],hint:"Hide the heading of every Photo grid and 3D slider, on pages and in pop-ups. A section can still hide its own title (Icon, text, logo and button → Hide the title)."}]])),
+    card("Service pop-ups",h("p",{class:"adm-intro",style:"margin:0",text:"The automatic pop-ups of the services (their pictures and sub-services). The bottom button and the call to action can be set for the whole site here. A category or a single service can choose its own call to action, and where a service opens (its page, or a pop-up first) is set in Services and categories → its row → Its pop-up and page. The most specific choice wins."}),
+      fieldsFor(G,[["modalMore","select","Button at the bottom of pop-ups (e.g. See the service)",{options:OPT.modalMore,aka:["hide pop-up button","hide see the service","hide modal button","pop-up more button"],hint:"Hide on every pop-up, including the automatic service pop-ups."}],
+        ["popCta","select","Call to action at the bottom of service pop-ups",{options:OPT.popCta,aka:["cta in pop-ups","call to action modal","request a quote in pop-up","button at the bottom of service pop-up"]}]]),
+      fieldsFor(popCtaSite(D),[["title","text","Call to action heading (empty uses: Have a project in mind?)",{wide:true}],["text","area","Short line under the heading (optional)",{wide:true}],["button","button","Button (empty uses the button in the site header)"]]),
+      seeTab("A service's own call to action is in","categories","Services and categories")),
     card("Section edges",h("p",{class:"adm-intro",style:"margin:0",text:"The top and bottom edge of every section: straight, or a wave, curve, slant, zigzag, torn paper or CMYK stripe edge. The shape shows where two sections look different (a background colour, a picture or a background effect). Each section can choose its own under More options → Edge shapes."}),
       fieldsFor(T.sections,[["edgeTop","select","Top edge",{options:OPT.edgeShapes,theme:true}],["edgeBottom","select","Bottom edge",{options:OPT.edgeShapes,theme:true}],
         ["edgeSize","number","Height in px",{min:10,max:400,step:5,theme:true}],["edgeFlip","toggle","Mirror left to right (Arabic pages are mirrored too)",{theme:true}],
@@ -1370,21 +1467,50 @@ function panelLayout(body){
       advBox(["CMYK stripe colours"],h("p",{class:"hint",style:"margin:0",text:"The three bands of the CMYK stripe edge, closest to the edge first."}),
         fieldsFor(T.sections.edgeStripes,[[0,"color","First band (cyan)"],[1,"color","Second band (magenta)"],[2,"color","Third band (yellow)"]],()=>touch({theme:true}))),
       ovHint("sectionEdges",{what:"their own edge shapes"})),
-    card("Moving shapes and lines",h("p",{class:"adm-intro",style:"margin:0",text:"Behind every section that has none of its own: a soft shape that keeps slowly changing, and a line down the side that draws itself as visitors scroll. Each section can choose its own under More options → Moving shapes and lines. Visitors who ask their phone for less motion see them still."}),
-      fieldsFor(T.sections,[["shape","select","Moving shape",{options:SHAPE_KINDS,theme:true,preview:false}],["shapeSide","select","Shape sits",{options:SHAPE_SIDES,theme:true,preview:false}],
-        ["shapeColor","color","Shape colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["shapeAlpha","range","Shape strength",{min:.05,max:1,step:.05,theme:true}],
-        ["shapeSize","number","Shape size in px",{min:80,max:1200,step:20,theme:true,adv:true}],["shapeSpeed","range","Shape speed",{min:.2,max:4,step:.1,theme:true,adv:true}],
-        ["line","select","Line that draws itself as you scroll",{options:LINE_KINDS,theme:true,preview:false}],["lineSide","select","Line sits",{options:SHAPE_SIDES,theme:true,preview:false}],
-        ["lineColor","color","Line colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["lineWidth","range","Line thickness (px)",{min:1,max:16,step:1,theme:true,adv:true}]],()=>touch({theme:true}))),
-    card("Pop-ups (modals)",fieldsFor(T.modals,[["width","number","Width in px",{min:420,step:20,theme:true}],["bg","color","Panel colour",{optional:true,placeholder:"Panels",globalLabel:"Use panels",fallback:()=>T.panel}],["bgAlpha","range","Panel strength",{min:0,max:1,step:.02,theme:true,adv:true}],
-        ["blur","range","Blur behind (px)",{min:0,max:16,step:1,adv:true}],["dim","range","Page brightness behind",{min:0,max:1,step:.05,adv:true}],["corners","toggle","Corner marks",{adv:true}],["scan","toggle","Scan lines",{adv:true}]]),
-      ovHint("modalLook",{what:"their own look"})));
+    card("Pop-ups (modals)",seeEvery("The width, panel colour, blur and corner marks of every pop-up","modals","Pop-ups")));
+}
+/** Design → Spacing and layout → Section backgrounds: every layer behind the sections in one card
+    (colour and strength for dark and light, still pattern, moving effect, moving shapes and lines). */
+function sectionBackgroundsCard(D){
+  const T=D.theme, S=T.sections, L=T.light;
+  return card("Section backgrounds",h("p",{class:"adm-intro",style:"margin:0",text:"Everything behind every section's content, from the bottom layer up: a colour, a still pattern, a moving effect, and moving shapes and lines. A page (Pages → Page theme) or a section (More options → Background) can use its own. Heroes, carousels, banners, photos and videos only get a pattern they choose themselves. Palettes under Colours fill in the colours here in one press."}),
+    sub("Colour"),
+    fieldsFor(S,[["bg","color","Section colour (dark mode)",{optional:true,placeholder:"None",globalLabel:"None",fallback:()=>T.ink}],["bgAlpha","range","Strength in dark mode (0 = see-through, the page shows)",{min:0,max:1,step:.05,theme:true}]],()=>touch({theme:true})),
+    fieldsFor(L,[["sectionBg","color","Section colour (light mode)",{optional:true,placeholder:"Page",globalLabel:"Same as the page",fallback:()=>L.ink}],["sectionAlpha","range","Strength in light mode",{min:0,max:1,step:.05,theme:true}]],()=>touch({theme:true})),
+    h("p",{class:"hint",style:"margin:0",text:"The dark mode's section colour is not used in light mode. Leave the light one empty to show the page colour."}),
+    sub("Still pattern or texture"),
+    h("p",{class:"hint",style:"margin:0",text:"A texture, pattern, gradient or halftone. Nothing moves and nothing downloads."}),
+    backdropPicker(S,"backdrop",{mode:"site"}),
+    sub("Moving effect"),
+    h("p",{class:"hint",style:"margin:0",text:"An animated background for every section that has none of its own. It runs only while the section is on screen."}),
+    fxEditor(S.bgfx,{global:true}),ovHint("sectionFx",{what:"their own background effect"}),
+    sub("Moving shapes and lines"),
+    h("p",{class:"hint",style:"margin:0",text:"A soft shape that keeps slowly changing, and a line down the side that draws itself as visitors scroll. Visitors who ask their phone for less motion see them still."}),
+    fieldsFor(S,[["shape","select","Moving shape",{options:SHAPE_KINDS,theme:true,preview:false}],["shapeSide","select","Shape sits",{options:SHAPE_SIDES,theme:true,preview:false}],
+      ["shapeColor","color","Shape colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["shapeAlpha","range","Shape strength",{min:.05,max:1,step:.05,theme:true}],
+      ["shapeSize","number","Shape size in px",{min:80,max:1200,step:20,theme:true,adv:true}],["shapeSpeed","range","Shape speed",{min:.2,max:4,step:.1,theme:true,adv:true}],
+      ["line","select","Line that draws itself as you scroll",{options:LINE_KINDS,theme:true,preview:false}],["lineSide","select","Line sits",{options:SHAPE_SIDES,theme:true,preview:false}],
+      ["lineColor","color","Line colour (empty uses the accent)",{optional:true,placeholder:"Accent",globalLabel:"Accent",theme:true}],["lineWidth","range","Line thickness (px)",{min:1,max:16,step:1,theme:true,adv:true}]],()=>touch({theme:true})));
+}
+/** Width on computers: one list of ready widths, with "Exact width in px…" opening a number box.
+    `inherit` adds a first "follow the site" choice (one section). Saves holder.width as before (sectionwidth.js). */
+function widthField(holder,{inherit=null,hint=""}={}){
+  const wrap=h("div",{class:"field"}), id=uid("f");
+  const sel=h("select",{id}), num=h("input",{type:"number",min:"640",max:"2400",step:"20","aria-label":"Exact width in px",style:"margin-top:6px"});
+  const draw=()=>{ const cur=holder.width, now=widthChoice(cur); sel.textContent="";
+    [...(inherit?[["",inherit]]:[]),...WIDTHS,["exact",now==="exact"?widthLabel(cur):"Exact width in px…"]].forEach(([v,l])=>sel.append(h("option",{value:String(v),text:l,selected:String(v)===now})));
+    num.hidden=now!=="exact"; num.value=now==="exact"?String(clampWidth(cur)):""; };
+  sel.addEventListener("change",()=>{ holder.width=pickWidth(sel.value,holder.width); draw(); touch({theme:true}); if (sel.value==="exact") num.focus(); });
+  num.addEventListener("change",()=>{ if (num.value===""||isNaN(+num.value)) return; holder.width=clampWidth(num.value); draw(); touch({theme:true}); });
+  draw();
+  wrap.append(h("label",{for:id,text:"Width on computers"}),sel,num); if (hint) wrap.append(h("span",{class:"hint",text:hint}));
+  return wrap;
 }
 
 /* ---------- Header and menu ---------- */
 function panelHeaderMenu(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme;
-  body.append(h("p",{class:"adm-intro",text:"The bar with the logo and menu at the top of every page, and the full-screen menu. The logo itself is under Logo; the brand name is under Brand and languages, and each page's menu name is on the page itself."}),
+  body.append(h("p",{class:"adm-intro",text:"The bar with the logo and menu at the top of every page, and the full-screen menu. The logo itself is under Logo; the brand name is under Site basics, and each page's menu name is on the page itself."}),
     card("Header colours",headerFields(T.header),
       fieldsFor(T.slide,[["headerText","color","Header text over carousel slides",{optional:true,placeholder:"Header",globalLabel:"Use header",fallback:()=>hexOk(T.header.text)?T.header.text:T.fg}]],()=>touch({theme:true})),
       ovHint("headers",{what:"their own header colours"})),
@@ -1402,8 +1528,8 @@ function panelMotion(body){
   const play=()=>{ prev.textContent=""; gsap.globalTimeline.timeScale(+M.speed||1); const t=h("h3",{class:"display",style:"font-size:clamp(2rem,4.5vw,3.6rem)"}); prev.append(t,h("span",{class:"lbl-a",text:"Title reveal"})); revealTitle(D,t,"Ship it into the light",.1);
     const fl=renderFlow(D,(D.flows[0]||{}).id); if (fl){ prev.append(fl.el); fl.play(.3); } };
   Admin.refresh=play; play();
-  const timingF=F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."});
   body.append(h("p",{class:"adm-intro",text:"Every animation on the site in one place, from the overall speed to how pop-ups open."}),
+    motionLevelCard(M,card),
     card(h("span",{},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay",onclick:play})),
     card("Overall",fieldsFor(M,[["speed","range","Overall speed",{min:.4,max:2,step:.05}],["ease","select","Easing",{options:OPT.ease}],["counters","toggle","Count numbers up"],["parallax","toggle","Mouse parallax on heroes"]])),
     card("Smooth scrolling",h("p",{class:"adm-intro",style:"margin:0",text:"Makes scrolling with a mouse wheel or trackpad glide softly to a stop, so storytelling sections feel calm and premium. Phones keep their own natural scrolling unless you turn it on for them too. Off for visitors who ask for less motion."}),
@@ -1414,12 +1540,11 @@ function panelMotion(body){
     card("Sections as you scroll",h("p",{class:"adm-intro",style:"margin:0",text:"The whole section's entrance and exit, and how the words and pictures inside it arrive."}),
       fieldsFor(M,[["scrollReveal","select","Words and pictures inside a section",{options:OPT.scrollReveal}]]),
       sectionAnimEditor(M.sectionFx,{global:true}),ovHint("sectionAnim",{what:"their own entrance or exit"})),
-    card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}],["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}],["cardLook","select","Card look (surface)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}],["btnLook","select","Button look",{options:OPT.btnLook}]],()=>touch({theme:true})),ovHint("decoLook",{what:"their own card look"}),
-      seeTab("Picture reveals and hover are under","pictures","Pictures"),seeTab("Icon animation is under","iconLook","Icons")),
-    card("Flows",h("p",{class:"adm-intro",style:"margin:0",text:"How flow buttons arrive. Their colours are under Buttons and flows."}),flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})),
-    card("Carousels and slides",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
-      timingF),
-    card("Pop-ups (modals)",h("p",{class:"adm-intro",style:"margin:0",text:"Opening and closing for every modal (each modal can use its own under Modals → Animation)."}),modalAnimEditor(M,{global:true}),ovHint("modalAnim",{what:"their own opening or closing"})));
+    card("Cards and rows",fieldsFor(G,[["cardHover","select","When the pointer is over a card or row",{options:OPT.cardHover}]],()=>touch({theme:true})),ovHint("decoLook",{what:"their own card hover"}),
+      seeTab("Card look, corners and padding are under","layout","Spacing and layout"),seeTab("Picture reveals and hover are under","pictures","Pictures"),seeTab("Icon animation is under","iconLook","Icons")),
+    card("Flows",seeEvery("How flow buttons arrive","flows","Flows")),
+    card("Carousels and slides",seeCarousels("Slide transition, seconds per slide, slow zoom and the timing of every slide")),
+    card("Pop-ups (modals)",seeEvery("Opening and closing of every pop-up","modals","Pop-ups")));
 }
 
 /* ---------- colour overlay editor ----------
@@ -1633,6 +1758,13 @@ function featherCard(m,onChange){
   draw(); setTimeout(play,200);
   return card("Soft edges",h("p",{class:"adm-intro",style:"margin:0",text:"Fade the edges of this picture into the page, in every section and pop-up where it shows (not as a full-screen hero background). Pick None to keep it sharp even where the site uses soft edges."}),h("div",{class:"img-prev-wrap"},box),fields);
 }
+/** A section's picture frame (frames.js): pill, arch, circle, blob, leaf or square, with an optional thin outline. */
+function frameFields(s){
+  s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
+  if (NO_FRAME_TYPES.has(s.type)) return null;
+  return h("div",{class:"fx-edit"},h("p",{class:"hint",text:"Picture frame: give this section's pictures a shape (tall pill, arch, circle, soft blob, leaf). Full-screen pictures keep theirs."}),
+    fieldsFor(s.imgfx,[["frame","select","Picture frame",{options:FRAMES,aka:["pill frame","arch frame","circle picture","blob","picture shape"]}],["frameLine","toggle","Thin outline around each picture"]],()=>touch()));
+}
 /** A section's soft edges for its pictures, with a live sample (empty follows Design → Pictures). */
 function featherFields(s){
   const D=Store.draft, G={feather:"none",featherSize:35,...(D.motion.imageFx||{})}; s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
@@ -1676,7 +1808,7 @@ function modalAnimEditor(o,{global=false}={}){
    The whole layer can be saved as a named style and applied again later. */
 const goStyle=text=>h("div",{class:"go-style"},h("p",{class:"adm-intro",style:"margin:0",text}),h("button",{class:"btn sm",type:"button",html:IC.theme+"Open Design",onclick:()=>openPanel("style")}));
 /** The Design tab a "Use global" switch points to, from the words of its "what". */
-const gocTab=w=>/flow button col/.test(w)?"buttons":/animation/.test(w)?"motion":/modal|section look/.test(w)?"layout":/header/.test(w)?"headerMenu":/text/.test(w)?"text":/slide|carousel/.test(w)?"theme":"style";
+const gocTab=w=>/flow/.test(w)?"flows":/modal|pop-up/.test(w)?"modals":/animation/.test(w)?"motion":/section look/.test(w)?"layout":/header/.test(w)?"headerMenu":/text/.test(w)?"text":/slide|carousel/.test(w)?"carousels":"style";
 /** "Use global" / "Custom" switch. The flag lives in holder.custom[key], or in holder[key][flag] when flag is given. */
 /** A line with the Site style / Custom badge and a Look button (pages and modals). */
 function lookLine(t,hint){ return h("div",{class:"ls-line"},lookBadge(t,{onChange:()=>openPanel(Admin.panel)}),h("button",{class:"btn sm",type:"button",text:"Make site default or reset…",onclick:()=>openLook(t,{onChange:()=>openPanel(Admin.panel)})}),h("span",{class:"hint",text:hint})); }
@@ -1741,7 +1873,7 @@ function lookEditor(obj,key,opts={},onChange=()=>{}){
       ["titleSize","number","Title size (1 = as designed)",{optional:true,min:.3,step:.05,placeholder:slide?"Carousel":"Global "+((T.type||{}).titleSize??1)}],
       ["titleWeight","select","Title weight",{options:[["",slide?"Carousel, then global":"Global"],...OPT.weights]}]],onChange);
     return [colours,scaleBadge(obj,slide?"slide":"section"),h("p",{class:"hint",style:"margin:4px 0 0",text:"Image filter for this "+(slide?"slide":"carousel")+". Pick a preset or your own colours; \"Use the carousel filter\" follows "+(slide?"the carousel, then ":"")+"the filter for every carousel."}),
-      overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Design → Pictures or the top of Carousels)."})];
+      overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Hero slides → Every carousel)."})];
   }});
 }
 function styleCounts(D){
@@ -1819,6 +1951,7 @@ function flowItemSchema(it){
 function panelFlows(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"A flow is a row of items separated by small marks. Draw it from buttons, plain text, icons or your own SVG, then choose its design (a row, a circle, a vertical timeline or a step path) and how it animates: as one piece or item by item, with optional settings per item. Any page section or Type 3 modal can use a flow."}),h("div",{class:"imp-links"},importLink("flows","Import flows from a file")));
+  body.append(everyFlowCard());
   masterDetail(body,{items:()=>D.flows,selKey:"flows",label:f=>f.name||f.id,kind:f=>f.items.length+" items",addLabel:"New flow",
     onAdd:()=>makeFlow(D),
     detail:(f,redrawList)=>{
@@ -1853,9 +1986,9 @@ function panelFlows(body){
           ["center","text","Words in the middle (Circle design; empty shows the item under the pointer)",{wide:true}],["spin","toggle","Circle turns slowly (stops when pointed at)"],
           ["details","toggle","Show each item's panel text (Circle, Vertical timeline and Step path)"],["numbers","toggle","Number the steps (Step path)"]],(v,k)=>{ redrawList(); if (["display","size","separator","design","center","spin","details","numbers"].includes(k)) drawPrev(); })),
         card("Build from a category",flowCatBox(f)),
-        card("Animation and timing",globalOrCustom(f,"anim",{what:"global flow animation (Design → Motion → Flows)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
+        card("Animation and timing",globalOrCustom(f,"anim",{what:"global flow animation (Flows → Every flow)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
           h("p",{class:"adm-intro",style:"font-size:.8rem",text:"Items with their own animation keep their settings in either mode when animating item by item."})),
-        card("Button colours",globalOrCustom(f,"colors",{what:"global flow button colours (Design → Buttons and flows)",onChange:drawPrev,body:()=>[flowColorFields(f.colors=f.colors||{},drawPrev)]})),
+        card("Button colours",globalOrCustom(f,"colors",{what:"global flow button colours (Flows → Every flow)",onChange:drawPrev,body:()=>[flowColorFields(f.colors=f.colors||{},drawPrev)]})),
         card("Items · drag to reorder",items),
         h("div",{},h("button",{class:"btn danger sm",type:"button",text:"Delete flow",onclick:e=>confirmInline(e.currentTarget,"Delete this flow? Sections using it will show no flow.",()=>{ D.flows.splice(D.flows.indexOf(f),1); touch(); openPanel("flows"); })}))
       ];
@@ -1874,6 +2007,7 @@ function panelModals(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Type 1 shows one image or video with a caption. Type 2 shows a gallery of three. Type 3 adds a flow whose items reveal detail text. Type 4 lists services, each with a short brief and a link to its page. Type 5 is made only of sections. Every type can also hold sections and blocks below its own content (＋ adds them), and every type has a More button. Open a modal from any flow item, card or button with the action \"Open modal\", where you can also make a new one."}),
     h("div",{class:"imp-links"},newModalMenu(D,m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made. Attach it to any button: action Open modal."); },{label:"＋ New modal from blocks or a type…"}),importLink("modals","Import modals from a file")));
+  body.append(everyPopupCard());
   masterDetail(body,{items:()=>D.modals,selKey:"modals",label:m=>m.name||m.title,kind:m=>"Type "+m.type+(m.type!==5&&(m.sections||[]).length?" + "+m.sections.length+" sections":"")+(lookStatus(D,{kind:"modal",modal:m}).custom?" · custom look":""),addLabel:"New modal",
     onAdd:()=>makeModal(D,1),
     detail:(m,redrawList)=>{
@@ -1881,7 +2015,7 @@ function panelModals(body){
       const drawMedia=()=>{ mediaBoxEl.textContent=""; const n=m.type===2?3:1; m.media=m.media||[]; while (m.media.length<n) m.media.push(D.media[m.media.length%D.media.length]?.id||"");
         const f=h("div",{class:"fields"}); for (let k=0;k<n;k++) f.append(F(m.media,k,"media",n>1?"Gallery item "+(k+1):"Image or video",{wide:true})); mediaBoxEl.append(f); };
       drawMedia();
-      const base=[["name","text","Name in the studio",{rename:true}],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["hideLogo","toggle","Hide the Dorma logo in this modal's header (Design → Logo → Modal header sets it for all)"],["hideCrumbs","toggle","Hide the breadcrumbs in this modal (Design → Brand and languages → Breadcrumbs sets them for all)"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
+      const base=[["name","text","Name in the studio",{rename:true}],["type","select","Type",{options:OPT.modalTypes}],["kicker","text","Small label"],["hideLogo","toggle","Hide the Dorma logo in this modal's header (Design → Logo → Modal header sets it for all)"],["hideCrumbs","toggle","Hide the breadcrumbs in this modal (Pages and content → Site basics → Breadcrumbs sets them for all)"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],["caption","strings",m.type===2?"Captions, one per gallery item":"Caption items, one per line (shown with the flow separators)",{wide:true}]];
       if (m.type===3) base.push(["flowId","flow","Flow inside the modal"]);
       if (m.type===4) base.push(...itemTextFields({...DECO_DEFAULTS,...((Store.draft.motion||{}).deco||{})})); if (m.type===4) base.push(["servicesLayout","select","Layout",{options:[["","List beside the modal picture"],["columns","Categories side by side (each with its own picture, no modal picture)"]]}],["services","list","Services or categories (each with a short brief and a link)",{ title:"title", hideable:true, fields:[["title","text","Title (a link when the link below has an action)"],["anchor","text","Label (buttons can open this modal at this service; empty uses the title)"],["image","media","Picture under the title (optional)",{wide:true,allowNone:true,hideKey:"imageHidden"}],["text","area","Brief",{wide:true}],["subs","list","Services under it (optional, each a link)",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Title"],["action","action","On click (e.g. go to its page)"]], blank:()=>({title:"New service",action:A()}) }],["link","button","Link (the title and picture open it too; empty button text hides the button)"],...ITEM_ICON.filter(f=>f[0]==="headIcon"||f[0]==="headIconPos")], blank:()=>({title:"New service",text:"",link:{label:"Learn more",action:A()}}) }]);
       if (m.type===5){ const i=base.findIndex(x=>x[0]==="caption"); if (i>=0) base.splice(i,1); }
@@ -1895,13 +2029,14 @@ function panelModals(body){
         card(h("span",{class:"grow"},"Content"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview modal",onclick:()=>openModal(D,m.id)}),fieldsFor(m,base,(v,k)=>{ if (k==="type"){ openPanel("modals"); } else redrawList(); })),
         fillCard("modal",m,()=>openPanel("modals"),card),
         pageWideCard("modal",m,()=>openPanel("modals")),
+        pageOpensCard("modal",m),
         m.type!==5?card("Media",mediaBoxEl):null,
         card("Category and auto pictures",smartBox(m,{kind:"modal",open:true})),
         card(h("span",{class:"grow"},m.type===5?"Sections inside this modal · ＋ to add anywhere, drag or Move to reorder":"Sections below the "+(["","picture","gallery","flow","services"][m.type]||"content")+" · ＋ to add blocks, drag or Move to reorder"),
           h("p",{class:"adm-intro",style:"margin:0",text:m.type===5?"Any page section or saved block can go in a modal. Give a section a label (More options) and any button can open this modal straight at it.":"Optional. Any page section or saved block can follow this modal's own content: a form, questions, logos, a call to action. Give one a label (More options) and a button can open the modal straight at it."}),
           ...(sx=>[sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))),
-        card("Look",lookLine({kind:"modal",modal:m},"Site style when this pop-up and its sections follow Design."),globalOrCustom(m,"look",{flag:"custom",what:"global modal look (Design → Spacing and layout → Pop-ups)",body:lookFields})),
-        card("Animation",h("p",{class:"adm-intro",style:"margin:0",text:"How this modal opens and closes. Global follows Design → Motion → Pop-ups."}),modalAnimEditor(m.anim=m.anim&&typeof m.anim==="object"?m.anim:{open:"",close:""})),
+        card("Look",lookLine({kind:"modal",modal:m},"Site style when this pop-up and its sections follow Design."),globalOrCustom(m,"look",{flag:"custom",what:"global modal look (Pop-ups → Every pop-up)",body:lookFields})),
+        card("Animation",h("p",{class:"adm-intro",style:"margin:0",text:"How this modal opens and closes. Global follows Pop-ups → Every pop-up."}),modalAnimEditor(m.anim=m.anim&&typeof m.anim==="object"?m.anim:{open:"",close:""})),
         card("More button",h("div",{class:"fields"},F(m,"more","button","More button"))),
         h("div",{class:"row-btns",style:"display:flex;gap:8px;flex-wrap:wrap"},h("button",{class:"btn sm",type:"button",text:"Replace with another…",title:"Send every button that opens this modal to another page or modal, then delete this one",onclick:()=>openReplace("modal",m.id)}),h("button",{class:"btn danger sm",type:"button",text:"Delete modal",onclick:e=>confirmInline(e.currentTarget,"Delete this modal?",()=>{ D.modals.splice(D.modals.indexOf(m),1); touch(); openPanel("modals"); })}))
       ];
@@ -1978,7 +2113,7 @@ function panelImport(body){
       h("button",{type:"button",class:"tpl-pick","aria-pressed":String(t.key===IMP.type),onclick:()=>{ IMP.type=t.key; draw(); }},h("b",{text:t.label}),h("span",{text:t.about})),
       h("a",{class:"tpl-dl",href:TPL(t.file),download:t.file,title:"Download "+t.file,"aria-label":"Download the "+t.label+" template",html:IC.down+"<span>"+esc(t.file)+"</span>"}))));
     slot.textContent=""; slot.append(card(h("span",{class:"grow"},"Import "+impType(IMP.type).label.toLowerCase()),importBox(IMP.type))); };
-  body.append(card("Templates",h("p",{class:"adm-intro",style:"margin:0",text:"Pick what to import, or download its template. Each template explains every line and shows a filled-in example; keep the notes at the top, they are skipped."}),grid),slot);
+  body.append(card("Templates",h("p",{class:"adm-intro",style:"margin:0",text:"Pick what to import, or download its template. Each template explains every line and shows a filled-in example; keep the notes at the top, they are skipped."}),grid,seeTab("Slides can also be imported inside a carousel, under","carousels","Carousels (pick it, then Import slides)")),slot);
   draw();
 }
 /* Carousels: every hero carousel on every page, with its slides, in one place. */
@@ -2000,7 +2135,7 @@ function carouselCards(s,redraw,{ad=false,top=null}={}){
     card("Category and auto pictures",smartBox(s,{kind:"carousel",open:true})),
     card("Icon, logo, button and title style",decoEditor(s,{carousel:true,G:M.deco})),
     card("Slides · drag to reorder or duplicate",F(s,"slides",slidesF[1],slidesF[2],slidesF[3],()=>redraw())),
-    ad?null:card(h("span",{class:"grow"},"Import slides from Markdown"),importBox("slides",{fixed:{carousel:s.id},done:()=>openPanel("carousels")}))
+    ad?null:card(h("span",{class:"grow"},"Import slides from Markdown"),importBox("slides",{fixed:{carousel:s.id},done:()=>openPanel("carousels")}),seeTab("Pages, posts, flows, pop-ups and the Library import from a file under","import","Import from a file"))
   ].filter(Boolean);
 }
 /** Makes an ads only copy of a carousel and opens it under Social → Ads only carousels. */
@@ -2008,12 +2143,47 @@ function copyForAds(secId){
   const a=makeAdCopy(Store.draft,secId); if (!a) return;
   Admin.sel.socialAds=a.id; touch(); openPanel("socialAds"); toast("Ads only copy made. Edit it freely: it never shows on the site.");
 }
+/** Pop-ups → Every pop-up: the look and the opening and closing of every pop-up, in one card. */
+function everyPopupCard(){
+  const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion;
+  const fold=(title,...kids)=>h("details",{class:"adv ec-fold"},h("summary",{text:title}),...kids);
+  return card(h("span",{class:"grow"},"Every pop-up"),
+    h("p",{class:"adm-intro",style:"margin:0",text:"Set once for every pop-up. One pop-up can still use its own (its Look and Animation below)."}),
+    fold("Look",fieldsFor(T.modals,[["width","number","Width in px",{min:420,step:20,theme:true}],["bg","color","Panel colour",{optional:true,placeholder:"Panels",globalLabel:"Use panels",fallback:()=>T.panel}],["bgAlpha","range","Panel strength (0 = see-through)",{min:0,max:1,step:.02,theme:true}],
+        ["blur","range","Blur behind (px)",{min:0,max:16,step:1,adv:true}],["dim","range","Page brightness behind",{min:0,max:1,step:.05,adv:true}],["corners","toggle","Corner marks",{adv:true}],["scan","toggle","Scan lines",{adv:true}]]),
+      seeTab("The pop-up title size is under","text","Design → Text"),ovHint("modalLook",{what:"their own look"})),
+    fold("Opening and closing",modalAnimEditor(M,{global:true}),ovHint("modalAnim",{what:"their own opening or closing"})));
+}
+/** Flows → Every flow: the colours of flow buttons and how flows arrive, in one card. */
+function everyFlowCard(){
+  const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion, cnt=styleCounts(D);
+  const fold=(title,...kids)=>h("details",{class:"adv ec-fold"},h("summary",{text:title}),...kids);
+  return card(h("span",{class:"grow"},"Every flow"),
+    h("p",{class:"adm-intro",style:"margin:0",text:cnt.flows?`Set once for every flow. ${cnt.flows} of ${D.flows.length} flows use their own colours or animation.`:`Set once for every flow. All ${D.flows.length} flows follow these.`}),
+    fold("Button colours",flowColorFields(T.flow,()=>touch({theme:true}),{global:true,noIcon:true}),ovHint("flowColours",{what:"their own flow colours"}),cnt.flows?resetFlows():null),
+    fold("How flows arrive",flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})));
+}
+/** Hero slides → Every carousel: colours on the pictures, the filter, movement and the timing of every slide, in one card. */
+function everyCarouselCard(){
+  const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion; T.slide=T.slide&&typeof T.slide==="object"?T.slide:{};
+  const fold=(title,...kids)=>h("details",{class:"adv ec-fold"},h("summary",{text:title}),...kids);
+  return card(h("span",{class:"grow"},"Every carousel"),
+    h("p",{class:"adm-intro",style:"margin:0",text:"Set once for the home carousel and every other carousel. A carousel or one slide below can still use its own."}),
+    fold("Movement and timing",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
+      F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."})),
+    fold("Text colours on the pictures",h("p",{class:"hint",style:"margin:0",text:"Empty follows the site's colours (Design → Colours)."}),
+      fieldsFor(T.slide,[["title","color","Titles",{optional:true,placeholder:"Headings",globalLabel:"Same as section titles",fallback:()=>hexOk(T.heading)?T.heading:T.fg}],
+        ["text","color","Paragraph and eyebrow",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
+        ["accent","color","Accent (flow and glow)",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.accent}]],()=>touch({theme:true})),
+      ovHint("slides",{what:"their own carousel colours"})),
+    fold("Filter over the pictures",h("p",{class:"hint",style:"margin:0",text:"A colour or gradient over the pictures. To give one slide its own filter, open the slide below, set \"This slide's colours and filter\" to Custom and pick a preset."}),
+      carouselFilterFields(),ovHint("slides",{what:"their own carousel filter or colours"}),styleCounts(D).slides?resetSlides():null));
+}
 function panelCarousels(body){
   const D=Store.draft;
   const all=()=>D.pages.flatMap(p=>p.sections.filter(s=>s.type==="heroCarousel").map(s=>({id:s.id,s,p})));
-  body.append(h("p",{class:"adm-intro",text:"Settings for every carousel, then each carousel and its slides. A slide can stay up as long as you like, like a page: set its seconds on screen to any number, or turn on \"Stay on this slide\"."}),
-    goStyle("Transition, seconds per slide, zoom, the default slide timing and slide colours for every carousel are in Design (Colours, Motion and Pictures). Each carousel and slide below can follow them or use its own."));
-  body.append(card(h("span",{class:"grow"},"Image filter for every carousel"),h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over the pictures of the home carousel and any other carousel. To give one slide its own filter, open the slide below, set \"This slide's colours and filter\" to Custom and pick a preset."}),carouselFilterFields()));
+  body.append(h("p",{class:"adm-intro",text:"Settings for every carousel, then each carousel and its slides. A slide can stay up as long as you like, like a page: set its seconds on screen to any number, or turn on \"Stay on this slide\"."}));
+  body.append(everyCarouselCard());
   if (!all().length){ body.append(h("p",{class:"adm-intro",text:"No carousels yet. Add a Hero carousel section to a page under Pages."})); return; }
   const adsOk=tabOk("socialAds");
   masterDetail(body,{items:all,selKey:"carousels",label:x=>secTitle(x.s),kind:x=>(plain(x.p.title)||x.p.id)+(x.s.hidden?" · hidden":""),
@@ -2063,21 +2233,32 @@ function panelPages(body){
         const old=p.id; p.id=v; if (D.site.homePage===old) D.site.homePage=v;
         const fix=a=>{ if (a&&a.type==="page"&&a.target===old) a.target=v; }; JSON.stringify(D,(k,val)=>{ if (val&&typeof val==="object"&&val.type==="page") fix(val); return val; });
         Admin.sel.pages=v; slugHint.style.color=""; slugHint.textContent="Address updated."; touch(); redrawList(); });
-      const meta=fieldsFor(p,[["title","text","Title",{rename:true}],["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
+      const titleF=fieldsFor(p,[["title","text","Title",{rename:true}]],()=>redrawList());
+      const meta=fieldsFor(p,[["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
         ["parent","page","Parent page in the breadcrumbs (optional, e.g. Home › Services › this page)"],["hideCrumbs","toggle","Hide the breadcrumbs on this page"],
         ["category","category","Category (its sections follow it; pictures set to Auto pick from it)",{hint:"Pages and content → Categories holds the list."}]],()=>redrawList());
       meta.prepend(topOfPage(p));
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
       const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
+      /* The page's own look sits in one closed card under the sections; its parts fold inside it. */
+      const fold=(title,...kids)=>h("details",{},h("summary",{},title),...kids);
+      const st=lookStatus(D,{kind:"page",page:p});
+      const lookCard=card(h("span",{class:"grow"},"This page's look"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),
+        h("details",{class:"pl-look"},h("summary",{},h("span",{class:"pl-look-sum",text:(st.custom?"Uses its own: "+st.words.join(", "):"Follows the site style")+" · open to change this page's theme, rhythm, cards, text and header"})),
+          fold("Page theme (look, motion and background in one press)",...pageThemeCard(p,(t,...kids)=>kids,()=>openPanel("pages"))),
+          fold("Page rhythm",h("p",{class:"adm-intro",style:"margin:0",text:"How the sections of this page follow each other, so a long page does not look like the same box repeated. A section with its own background, spacing or layout keeps it; heroes, banners, photos and videos are left alone. Heading beside the content works from 1100px wide."}),fieldsFor(p,[["rhythm","select","Rhythm",{options:RHYTHMS}]],()=>{ if (!p.rhythm) delete p.rhythm; touch({theme:true}); })),
+          fold("Cards on this page",h("p",{class:"adm-intro",style:"margin:0",text:"Surface, corners and padding for every card on this page. A section or block can still choose its own."}),pageCardLook(p,D.motion&&D.motion.deco,()=>touch({theme:true}))),
+          fold("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text),scaleBadge(p,"page")]})),
+          fold("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]}))));
       return [
-        card(h("span",{class:"grow"},"Page"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),meta),
+        card(h("span",{class:"grow"},"Page"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),titleF,
+          h("details",{class:"pl-look"},h("summary",{},"Address, menu, breadcrumbs, top of the page and category"),meta)),
+        card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
+        lookCard,
         fillCard("page",p,()=>openPanel("pages"),card),
         pageWideCard("page",p,()=>openPanel("pages")),
-        card("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"global text and icons (Design → Colours, Text and Icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, subtitles, paragraph text and icons on this page. Empty values follow the global ones. A section can still use its own (More options → Look)."}),textLookFields(p.text),scaleBadge(p,"page")]})),
-        card("Cards on this page",h("p",{class:"adm-intro",style:"margin:0",text:"Surface, corners and padding for every card on this page. A section or block can still choose its own."}),pageCardLook(p,D.motion&&D.motion.deco,()=>touch({theme:true}))),
-        card("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]})),
-        card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
-        p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Brand and languages first."}):
+        pageOpensCard("page",p),
+        p.id===D.site.homePage?h("p",{class:"adm-intro",text:"This is the home page, so it can't be deleted. Pick another home page under Site basics first."}):
           h("div",{class:"row-btns",style:"display:flex;gap:8px;flex-wrap:wrap"},h("button",{class:"btn sm",type:"button",text:"Replace with another…",title:"Send every button that opens this page to another page or modal, then delete this one",onclick:()=>openReplace("page",p.id)}),h("button",{class:"btn danger sm",type:"button",text:"Delete page",onclick:e=>confirmInline(e.currentTarget,"Delete this page?",()=>{ D.pages.splice(D.pages.indexOf(p),1); touch(); openPanel("pages"); })}))
       ];
     }});
@@ -2094,7 +2275,7 @@ IC.blocks='<svg viewBox="0 0 24 24"><path d="M12 3 3 7.5 12 12l9-4.5z"/><path d=
 IC.edit='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 IC.link='<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 IC.check='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>';
-const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, use:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
+const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, social:false, use:"", mark:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
 const LIB_PAGE=48; // library cards per page
 const NEWCAT={ id:"" }; // category for new uploads, articles and scenes, chosen in the Library
 let libIndex=null;
@@ -2122,16 +2303,18 @@ async function syncLibrary(quiet){
   else if (!quiet) toast("The library is up to date with GitHub.");
   return files;
 }
-function libFilter(list,{kinds,cat,q,hidden}){
+/** Library items that match. Social's own files (videos, post pictures, carousels) stay out unless social is on
+    or the category being looked at (look, else cat) is the social category. */
+function libFilter(list,{kinds,cat,q,hidden,social=false,look}){
   const qq=(q||"").trim().toLowerCase();
-  return list.filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(Store.draft,m.category,cat))&&(hidden||!m.hidden)
+  return withoutSocial(Store.draft,list,{show:social,cat:look===undefined?cat:look}).filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(Store.draft,m.category,cat))&&(hidden||!m.hidden)
     &&(!qq||[m.label,m.alt,m.summary,m.path,...(m.tags||[])].join(" ").toLowerCase().includes(qq)));
 }
-function categorySelect(value,onChange,{allLabel="All categories",style="",required=false,placeholder="Choose a category…"}={}){
+function categorySelect(value,onChange,{allLabel="All categories",style="",required=false,placeholder="Choose a category…",services=false}={}){
   const s=h("select",{"aria-label":"Category",style});
   if (!required) s.append(h("option",{value:"",text:allLabel}));
   else if (!value) s.append(h("option",{value:"",text:placeholder,disabled:true,selected:true}));
-  shownCategories(Store.draft,value).forEach(c=>{ const o=h("option",{value:c.id,text:levelMark(Store.draft,c)+plain(c.label)+(c.hidden?" (hidden)":"")}); if (c.id===value) o.selected=true; s.append(o); });
+  shownCategories(Store.draft,value).filter(c=>!services||isServiceCat(Store.draft,c.id)).forEach(c=>{ const o=h("option",{value:c.id,text:levelMark(Store.draft,c)+plain(c.label)+(c.hidden?" (hidden)":"")}); if (c.id===value) o.selected=true; s.append(o); });
   s.addEventListener("change",()=>onChange(s.value)); return s;
 }
 const DOC_ICON='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';
@@ -2226,6 +2409,9 @@ function panelMedia(body){
   let moved=0; D.media.forEach(m=>{ if (m&&m.kind==="article"&&m.path&&/\.pdf$/i.test(m.path)){ m.kind="pdf"; moved++; } }); if (moved) scheduleSave();
   LIB.sort="newest"; LIB.dupes=false; // every open starts newest first; other sorts stay one click away
   body.append(h("p",{class:"adm-intro",text:"Every image, video, background and article in one place, sorted into categories. Drag pictures onto a category to move them, tick several to move, hide or delete them together, and sort by size to find duplicates. Anything here can be picked wherever the studio asks for an image."}));
+  { const G=(styleDefaults(D),D.motion.deco);
+    body.append(card("Pictures for the website (automatic ones)",h("p",{class:"adm-intro",style:"margin:0",text:"In the Library, mark the pictures and videos that are approved for the site (open one → For the website, or tick several → For the website). This setting then lets the automatic ones use only those. Where a category has no marked picture, all its pictures stay in use so nothing goes blank."}),
+      fieldsFor(G,[["picsMarked","select","Automatic pictures use",{options:OPT.picsMarked,aka:["only marked pictures","website approved pictures","for the website only"]}]]))); }
   /* Every new item needs a category: uploads, links, articles and scenes go into the one chosen here (the GitHub folder decides for GitHub files). */
   const newCat=h("span",{class:"cat-new"});
   const drawNewCat=()=>{ newCat.textContent=""; const sel=categorySelect(NEWCAT.id,v=>{ NEWCAT.id=v; },{required:true}); sel.setAttribute("aria-label","Category for new items"); newCat.append(h("span",{class:"mono",text:"New items go into"}),sel); };
@@ -2309,6 +2495,8 @@ function panelMedia(body){
   const hiddenT=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:LIB.hidden,onchange:e=>{ LIB.hidden=e.target.checked; drawStrip(); drawKinds(); drawGrid(); }}),"Show hidden");
   const useSel=h("select",{"aria-label":"Used on the site"},...[["","Used or not"],["unused","Not used yet"],["used","Already used"]].map(([v,l])=>h("option",{value:v,text:l,selected:LIB.use===v})));
   useSel.addEventListener("change",()=>{ LIB.use=useSel.value; drawGrid(); });
+  const markSel=h("select",{"aria-label":"For the website mark",title:"Pictures and videos you have marked as approved for the website"},...[["","Marked or not"],["marked","Marked For the website"],["unmarked","Not marked yet"]].map(([v,l])=>h("option",{value:v,text:l,selected:LIB.mark===v})));
+  markSel.addEventListener("change",()=>{ LIB.mark=markSel.value; drawGrid(); });
   const sortSel=h("select",{"aria-label":"Sort by",title:"Sort by"},...SORTS.map(([v,l])=>h("option",{value:v,text:"Sort: "+l,selected:LIB.sort===v})));
   sortSel.addEventListener("change",()=>{ LIB.sort=sortSel.value; drawGrid(); });
   const dupBtn=h("button",{type:"button",class:"chip",title:"Pictures and videos with exactly the same file size, the same file name or the same link"});
@@ -2320,14 +2508,16 @@ function panelMedia(body){
     sizeBtn.disabled=true; let n=0; for (const m of todo){ sizeBtn.textContent="Reading sizes "+(++n)+"/"+todo.length;
       try { const r=await fetch(mediaUrl(m),{method:"HEAD",cache:"no-store"}); const b=+r.headers.get("content-length"); if (r.ok&&b>0) m.bytes=b; } catch { /* the other site doesn't allow it */ } }
     sizeBtn.disabled=false; sizeBtn.textContent="Read missing sizes"; const got=todo.filter(m=>m.bytes).length; touch(); drawGrid(); toast(got===todo.length?"Read "+got+" sizes.":"Read "+got+" of "+todo.length+" sizes. Some linked sites don't say."); });
-  const filters=h("div",{class:"lib-filters"},h("span",{class:"cat-slot"}),useSel,sortSel,search,hiddenT);
+  const nSocial=countSocial(D,D.media);
+  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and carousels made in Social. They're kept out of this view and the pickers so they don't end up on the site by mistake. Opening the social media category shows them too, and Social → Saved always lists them."},h("input",{type:"checkbox",checked:LIB.social,onchange:e=>{ LIB.social=e.target.checked; drawKinds(); drawGrid(); }}),"Show social files ("+nSocial+")"):null;
+  const filters=h("div",{class:"lib-filters"},h("span",{class:"cat-slot"}),useSel,markSel,sortSel,search,hiddenT,socialT);
   const tools=h("div",{class:"lib-filters lib-tools"},selBtn,dupBtn,sizeBtn);
   /* Category strip: tap to show one category; drop pictures on it to move them there */
   const strip=h("div",{class:"cat-strip",role:"group","aria-label":"Categories. Drop pictures here to move them"});
   const bulk=h("div",{class:"lib-bulk",role:"region","aria-label":"Selected items"});
   const grid=h("div",{class:"lib-grid"}), det=h("div"), countEl=h("p",{class:"mono"}), libPager=h("div",{class:"lib-pager"});
   const drawKinds=()=>{ kinds.textContent=""; LIB.kind=typeGroup(LIB.kind);
-    const pool=libFilter(D.media,{cat:LIB.cat,hidden:LIB.hidden}); // counts follow the category, so a chip never promises what isn't there
+    const pool=libFilter(D.media,{cat:LIB.cat,hidden:LIB.hidden,social:LIB.social}); // counts follow the category, so a chip never promises what isn't there
     typeChips(pool,LIB.kind).forEach(c=>kinds.append(h("button",{type:"button",class:"chip type-chip t-"+(c.v||"all")+(c.on?" on":""),"aria-pressed":String(c.on),onclick:()=>{ LIB.kind=c.v; drawKinds(); drawGrid(); }},
       h("span",{class:"tc-ic","aria-hidden":"true",html:c.v?KIND_ICON[c.v]:""}),c.label+" ",h("b",{text:String(c.n)})))); };
   const drawFilters=()=>{ drawKinds();
@@ -2343,7 +2533,7 @@ function panelMedia(body){
         b.addEventListener("drop",e=>{ e.preventDefault(); b.classList.remove("drop"); const ids=dragIds(e), n=moveTo(ids,id);
           toast(n?"Moved "+(n===1?"1 item":n+" items")+" to "+categoryLabel(D,id)+".":"Already in "+categoryLabel(D,id)+"."); LIB.sel.clear(); drawGrid(); drawDetail(); }); }
       return b; };
-    strip.append(chip("","All",D.media.length));
+    strip.append(chip("","All",libFilter(D.media,{hidden:true,social:LIB.social}).length));
     /* the tree, opened along the chosen category: main categories always, then the branches above and under the
        chosen one; each chip counts everything under it */
     const path=new Set(catChain(D,LIB.cat).map(c=>c.id));
@@ -2355,23 +2545,28 @@ function panelMedia(body){
   /* Category editor, opened from the strip, right under it */
   const catEd=h("div",{class:"cat-ed-slot"});
   const drawCatEd=()=>{ catEd.textContent=""; if (!LIB.editCats) return;
-    const c=card(h("span",{class:"grow"},"Edit categories"),h("button",{class:"btn sm",type:"button",text:"Done",onclick:()=>{ LIB.editCats=false; drawCatEd(); drawStrip(); }}),categoryEditor(()=>{ drawStrip(); drawFilters(); drawGrid(); drawDetail(); }));
+    const c=card(h("span",{class:"grow"},"Library folders"),h("button",{class:"btn sm",type:"button",text:"Done",onclick:()=>{ LIB.editCats=false; drawCatEd(); drawStrip(); }}),h("p",{class:"hint",style:"margin:0"},"Library folders sort your files: backgrounds, client logos, office and production photos, documents, music. Your services are edited in ",h("button",{type:"button",class:"linkish",text:"Pages and content → Services and categories",onclick:()=>openPanel("categories")}),"; they show in the Library filters too."),
+      categoryEditor(()=>{ drawStrip(); drawFilters(); drawGrid(); drawDetail(); },{only:"other"}));
     c.classList.add("fold","cat-ed-card"); catEd.append(c); }; // opened on purpose, so never folded
   let usage=mediaUsage(D), dupes=new Map();
-  const shownList=()=>{ let list=libFilter(D.media,{cat:LIB.cat,q:LIB.q,hidden:LIB.hidden}).filter(m=>inTypeGroup(m,LIB.kind)).filter(m=>!LIB.use||(LIB.use==="used")===usage.has(m.id));
+  const shownList=()=>{ let list=libFilter(D.media,{cat:LIB.cat,q:LIB.q,hidden:LIB.hidden,social:LIB.social}).filter(m=>inTypeGroup(m,LIB.kind)).filter(m=>!LIB.use||(LIB.use==="used")===usage.has(m.id)).filter(m=>markFilter(m,LIB.mark));
     if (LIB.dupes) list=list.filter(m=>dupes.has(m.id));
     return sortMedia(list,LIB.sort,{index:libIndex,dupes,catLabel:c=>categoryLabel(D,c)}); };
   const drawBulk=()=>{ bulk.textContent=""; bulk.hidden=!LIB.selecting; if (!LIB.selecting) return;
     const ids=[...LIB.sel].filter(id=>D.media.some(m=>m.id===id)), n=ids.length, shown=shownList();
     const to=categorySelect("",()=>{},{required:true,placeholder:"Move to…"}); to.setAttribute("aria-label","Move the selected items to");
-    bulk.append(h("b",{text:n?n+" selected":"Tick items below"}),
+    bulk.append(...[h("b",{text:n?n+" selected":"Tick items below"}),
       h("button",{class:"btn sm",type:"button",text:"Select all shown ("+shown.length+")",onclick:()=>{ shown.forEach(m=>LIB.sel.add(m.id)); drawGrid(); }}),
       n?h("button",{class:"btn sm",type:"button",text:"Clear",onclick:()=>{ LIB.sel.clear(); drawGrid(); }}):null,
       n?h("span",{class:"bulk-move"},to,h("button",{class:"btn sm primary",type:"button",text:"Move",onclick:()=>{ if (!to.value){ toast("Pick a category to move to."); to.focus(); return; } const k=moveTo(ids,to.value); toast(k?"Moved "+k+" to "+categoryLabel(D,to.value)+".":"They're already there."); LIB.sel.clear(); drawGrid(); drawDetail(); }})):null,
+      n?(()=>{ const ls=allLabels(D.media), s=h("select",{"aria-label":"Label the selected items"},h("option",{value:"",text:"Label…"}),...ls.map(l=>h("option",{value:l.label,text:l.label})),h("option",{value:"\u0000new",text:"＋ New label…"}));
+        const apply=(on)=>{ let w=s.value; if (!w){ toast("Pick a label first."); s.focus(); return; } if (w==="\u0000new"){ w=(prompt("New label (e.g. Hero, Team, Office)")||"").trim(); if (!w) return; } const k=labelMany(D.media,ids,w,on); touch(); drawGrid(); toast((on?"Labelled ":"Label removed from ")+k+(k===1?" item":" items")+" · "+w); };
+        return h("span",{class:"bulk-move"},s,h("button",{class:"btn sm primary",type:"button",text:"Add label",onclick:()=>apply(true)}),h("button",{class:"btn sm",type:"button",text:"Remove",onclick:()=>apply(false)})); })():null,
+      n?h("span",{class:"bulk-move"},h("button",{class:"btn sm primary",type:"button",text:"For the website",title:"Marks the ticked pictures and videos as approved for the website",onclick:()=>{ const k=markMany(D.media,ids,true); touch(); drawGrid(); toast(k?"Marked "+k+(k===1?" item":" items")+" For the website.":"Already marked."); }}),h("button",{class:"btn sm",type:"button",text:"Remove mark",onclick:()=>{ const k=markMany(D.media,ids,false); touch(); drawGrid(); toast(k?"Mark removed from "+k+(k===1?" item":" items")+".":"None were marked."); }})):null,
       n&&ids.some(id=>canWatermark(D.media.find(x=>x.id===id)))?h("button",{class:"btn sm",type:"button",text:"Add the logo",title:"Makes a copy of each ticked picture with this site's logo on it (settings: open one picture → Add the logo). The originals stay as they are.",onclick:async e=>{ e.currentTarget.disabled=true; await watermarkMany(ids,{onDone:()=>{ LIB.sel.clear(); drawGrid(); }}); }}):null,
       n?h("button",{class:"btn sm",type:"button",text:"Hide",title:"Hidden items stay where they're used but leave the pickers",onclick:()=>{ ids.forEach(id=>{ const m=D.media.find(x=>x.id===id); if (m) m.hidden=true; }); touch(); LIB.sel.clear(); drawGrid(); toast("Hidden. Tick Show hidden to see them again."); }}):null,
       n?h("button",{class:"btn sm danger",type:"button",text:"Delete",onclick:e=>deleteItems(e.currentTarget,ids)}):null,
-      h("span",{class:"hint",text:"Tip: drag pictures onto a category above to move them."})); };
+      h("span",{class:"hint",text:"Tip: drag pictures onto a category above to move them."})].filter(Boolean)); }; // (empty slots are null: append() would print them as the word "null")
   const drawGrid=()=>{ grid.textContent=""; usage=mediaUsage(D); dupes=findDuplicates(D.media.filter(m=>!m.hidden||LIB.hidden),{index:libIndex});
     const nd=new Set([...dupes.values()].map(g=>g.key)).size;
     dupBtn.className="chip"+(LIB.dupes?" on":""); dupBtn.textContent=(LIB.dupes?"Showing possible duplicates":"Possible duplicates")+" ("+dupes.size+(nd?" in "+nd+" groups":"")+")";
@@ -2382,7 +2577,7 @@ function panelMedia(body){
     countEl.textContent=list.length+" of "+D.media.length+" items · "+free+" pictures not used on the site yet";
     if (!list.length) grid.append(h("p",{class:"adm-intro",text:LIB.dupes?"No duplicates found here.":"Nothing matches. Add files on GitHub (below), or change the filters."}));
     /* Pages of 48: a new filter starts at page 1; picking an item keeps its page */
-    const sig=[LIB.cat,LIB.kind,LIB.q,LIB.hidden,LIB.use,LIB.sort,LIB.dupes].join("|"); if (sig!==LIB.sig){ LIB.sig=sig; LIB.page=0; }
+    const sig=[LIB.cat,LIB.kind,LIB.q,LIB.hidden,LIB.social,LIB.use,LIB.mark,LIB.sort,LIB.dupes].join("|"); if (sig!==LIB.sig){ LIB.sig=sig; LIB.page=0; }
     const I=pageInfo(list.length,LIB_PAGE,LIB.page); LIB.page=I.page; libPager.textContent="";
     const lp=pager({total:list.length,size:LIB_PAGE,page:LIB.page,all:LIB.all,noun:"items",onPage:n=>{ LIB.page=n; drawGrid(); countEl.scrollIntoView({behavior:"smooth",block:"start"}); },onAll:v=>{ LIB.all=v; drawGrid(); }});
     if (lp){ libPager.append(lp); countEl.append(" · page "+(I.page+1)+" of "+I.pages); }
@@ -2390,7 +2585,7 @@ function panelMedia(body){
       const c=h("button",{class:"lib-card"+(on?" on":"")+(m.hidden?" is-hidden":"")+(dg?" is-dupe":""),type:"button",draggable:"true","aria-pressed":LIB.selecting?String(on):null,onclick:()=>{
           if (LIB.selecting){ if (LIB.sel.has(m.id)) LIB.sel.delete(m.id); else LIB.sel.add(m.id); drawGrid(); return; }
           Admin.sel.media=m.id; drawGrid(); drawDetail(); det.scrollIntoView({behavior:"smooth",block:"nearest"}); }},
-        h("div",{class:"thumb"},isDoc(m)?docThumb(m):mediaThumb(m.id),isDoc(m)?null:overlayEl(D,m.id),kindBadge(m),LIB.selecting?h("i",{class:"lib-tick"+(on?" on":""),"aria-hidden":"true"}):null,dg?h("em",{class:"dupe-tag",title:"Possible duplicate: "+dg.reason+" as "+(dg.ids.length-1)+" other"+(dg.ids.length>2?"s":""),text:"Twin ×"+dg.ids.length}):null),
+        h("div",{class:"thumb"},isDoc(m)?docThumb(m):mediaThumb(m.id),isDoc(m)?null:overlayEl(D,m.id),kindBadge(m),isMarked(m)?h("em",{class:"web-tag",title:"Marked For the website",text:"✓ Site"}):null,LIB.selecting?h("i",{class:"lib-tick"+(on?" on":""),"aria-hidden":"true"}):null,dg?h("em",{class:"dupe-tag",title:"Possible duplicate: "+dg.reason+" as "+(dg.ids.length-1)+" other"+(dg.ids.length>2?"s":""),text:"Twin ×"+dg.ids.length}):null),
         h("div",{class:"meta"},h("span",{text:plain(m.label)}),h("small",{text:[{scene:"Scene",image:"Image",video:"Video",audio:"Music",article:"Article",pdf:"PDF"+(m.pages?" · "+m.pages+(m.pages===1?" page":" pages"):"")}[m.kind]||m.kind,categoryLabel(D,m.category)||"No category",m.path?"GitHub":m.embed?(m.embed.provider==="youtube"?"YouTube":"Vimeo"):m.ext?"Link":m.url?"Supabase":"",b?fmtBytes(b):""].filter(Boolean).join(" · ")+(libMissing(m)?" · file missing":"")+(m.kind==="article"?"":usage.has(m.id)?" · used"+(usage.get(m.id).length>1?" ×"+usage.get(m.id).length:""):" · not used yet")})));
       c.addEventListener("dragstart",e=>{ const ids=LIB.selecting&&LIB.sel.has(m.id)?[...LIB.sel]:[m.id]; e.dataTransfer.setData("application/x-dorma-media",JSON.stringify(ids)); e.dataTransfer.effectAllowed="move"; strip.classList.add("dragging"); });
       c.addEventListener("dragend",()=>strip.classList.remove("dragging"));
@@ -2452,11 +2647,12 @@ function panelMedia(body){
   }
   const drawDetail=()=>{ det.textContent=""; const m=D.media.find(x=>x.id===Admin.sel.media); if (!m) return;
     const pv=h("div",{class:"ph",style:"aspect-ratio:16/9;max-width:560px"}); const redraw=()=>{ pv.textContent=""; const n=m.kind==="audio"&&mediaUrl(m)?h("div",{class:"lib-audio"},docThumb(m),h("audio",{controls:true,preload:"none",src:mediaUrl(m)})):isDoc(m)?docThumb(m):mediaNode(D,m.id,{w:960,hh:540}); if (n) pv.append(n); const ov=isDoc(m)?null:overlayEl(D,m.id); if (ov) pv.append(ov); if (!isDoc(m)) paintLook(pv,photoLookFor(D,null,m.id),{mid:m.id,cfg:D}); };
-    const common=[["label","text",m.kind==="article"?"Title":"Name"],["category","category","Category (required)",{required:true}],["tags","strings","Tags (one per line)"]];
+    const common=[["label","text",m.kind==="article"?"Title":"Name"],["category","category","Category (required)",{required:true}],["forSite","toggle","For the website (approved to appear on the site)"],["tags","strings","Labels (one per line): Auto pictures can use only the ones you label"]];
     let schema=common;
     if (m.kind==="scene") schema=common.concat([["scene","select","Scene",{options:OPT.scenes}],["fx","range","Focus left–right",{min:0,max:1,step:.01}],["fy","range","Focus top–bottom",{min:0,max:1,step:.01}],["zoom","range","Crop zoom",{min:1,max:3,step:.05}],["animate","toggle","Plays as a video (slow motion loop)"]]);
     else if (m.kind==="pdf") schema=common.concat([["pages","number","Pages (read from the file; correct it if it's wrong)",{optional:true}],["cover","media","Cover picture (optional: shown on its tile in proposals instead of the PDF icon)",{wide:true,allowNone:true}]]);
     else if (m.kind==="audio") schema=common;
+    if (m.kind==="image"||(m.kind==="video"&&!m.embed)) schema=common.concat([["fx","range","Focus left–right (which part stays in view when a box crops this picture)",{min:0,max:1,step:.01,hint:"0 keeps the left edge, 1 keeps the right edge, 0.5 (the default) the middle. The preview shows the effect."}],["fy","range","Focus top–bottom",{min:0,max:1,step:.01,hint:"0 keeps the top, 1 the bottom. A face near the top: try 0.2."}]]);
     else if (m.kind==="article") schema=common.concat([["summary","area","Summary",{wide:true}],["link","text","Link (https://…), if it lives on another site",{wide:true}],["cover","media","Cover image",{wide:true,allowNone:true}]]);
     if (m.kind==="image"||m.kind==="video"||m.kind==="scene") schema=schema.concat([["captionMode","select","Caption on the site (site default: "+(D.theme.captions==="hide"?"hide":"show")+")",{options:OPT.captionModes}]]);
     const b=bytesOf(m,libIndex), dg=dupes.get(m.id);
@@ -2474,6 +2670,7 @@ function panelMedia(body){
     const credit=cr?h("p",{class:"hint",style:"margin:0;overflow-wrap:anywhere"},(cr.line||"Stock photo")+" · "+(cr.licence||"")+" · ",cr.pageUrl?h("a",{href:linkOk(cr.pageUrl),target:"_blank",rel:"noopener noreferrer",text:"original page"}):null):null;
     det.append(card(h("span",{class:"grow"},"Edit "+({article:"article",scene:"scene",video:"video",pdf:"PDF"}[m.kind]||"image")),pv,src,credit,
       fieldsFor(m,schema,(v,k)=>{ redraw(); drawGrid(); if (k==="category") toast("Moved to "+categoryLabel(D,m.category)+"."); }),
+      (()=>{ const ls=allLabels(D.media).filter(l=>!(m.tags||[]).some(t=>String(t).toLowerCase()===l.label.toLowerCase())); if (!ls.length) return null; const s=h("select",{"aria-label":"Add an existing label"},h("option",{value:"",text:"Add an existing label…"}),...ls.map(l=>h("option",{value:l.label,text:l.label+" ("+l.count+")"}))); s.addEventListener("change",()=>{ if (s.value&&addLabel(m,s.value)){ touch(); drawDetail(); drawGrid(); } }); return h("div",{class:"field"},s); })(),
       h("p",{class:"hint",text:"Use it in a blog post by writing [["+m.id+"|caption]] on its own line."}),
       twin,
       usage.has(m.id)?h("div",{class:"lib-used"},h("b",{text:"Used in "+usage.get(m.id).length+(usage.get(m.id).length===1?" place":" places")}),h("ul",{},...usage.get(m.id).map(w=>h("li",{text:w}))))
@@ -2484,6 +2681,7 @@ function panelMedia(body){
       fetch(mediaUrl(m)).then(r=>r.ok?r.arrayBuffer():null).then(buf=>{ if (!buf) return; const n=pdfPages(buf); if (n){ m.pages=n; if (!m.bytes) m.bytes=buf.byteLength; touch(); if (Admin.sel.media===m.id) drawDetail(); drawGrid(); } }).catch(()=>{ /* the other site doesn't allow it */ }); }
     if (m.kind==="pdf") det.append(card("Words clients see",h("p",{class:"adm-intro",style:"margin:0",text:"Shown on the PDF's tile in proposal references. Empty title = the name above."}),
       h("div",{class:"fields"},seoF(m,"title","text","Title on the tile",{wide:true}),seoF(m,"caption","text","Short line under it (optional)",{wide:true}))));
+    if (canEditPicture(m)) det.append(pictureEditCard(m,{onSaved:()=>{ drawGrid(); },onReplaced:()=>{ drawGrid(); drawDetail(); }})); // crop, turn, enhance (picturepanel.js)
     if (canWatermark(m)) det.append(watermarkCard(m,{onSaved:()=>{ drawGrid(); }}));
     if (m.kind==="image") det.append(mockupCard(m));
     if (m.kind==="video"&&!m.embed&&mediaUrl(m)) det.append(subtitlesCard(m)); // spoken-word subtitles, free in the browser (subspanel.js)
@@ -2508,10 +2706,11 @@ function panelMedia(body){
 const MISS={ state:"", hidden:false, any:false };
 const MISS_STATES=[["","Everything"],["empty","No image"],["placeholder","Placeholders"],["missing","Removed from library"],["file","File not on GitHub"]];
 function missingSlots(){ return mediaSlots(Store.draft,{all:true}).map(x=>({...x,state:x.state==="empty"?"empty":mediaState(x.obj[x.key])})).filter(x=>x.state&&!(x.optional&&x.state==="empty")); }
-function goToSlot(go){ if (go.sel) Admin.sel[go.panel]=go.sel; Admin.openSec=go.section||""; openPanel(go.panel); }
+/** Opens the editor of a place; with box ({obj,key,owners,parent,pkey,lang}) it also opens, scrolls to and flashes that exact box (reveal.js). */
+function goToSlot(go,box=null){ if (go.sel) Admin.sel[go.panel]=go.sel; Admin.openSec=go.section||""; openPanel(go.panel); if (box) revealBox(box).then(ok=>{ if (!ok&&go.section) toast("Opened its section. The box is inside it."); }); }
 function panelMissing(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"Every place on the site where a picture is still missing or is a placeholder: pages, sections, carousel slides, modals, flows, blog posts and the logo. Press + on a row to choose from the library (it opens on the right category), or Go there to edit it in place."}));
+  body.append(h("p",{class:"adm-intro",text:"Every place on the site where a picture is still missing or is a placeholder: pages, sections, carousel slides, modals, flows, blog posts and the logo. Press Choose a picture on a row to pick one from the library (it opens on the right category), or Go there to edit it in place."}));
   const chips=h("div",{class:"lib-kinds",role:"group","aria-label":"Show"}), sum=h("p",{class:"mono"}), list=h("div",{class:"miss-list"});
   const hid=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:MISS.hidden,onchange:e=>{ MISS.hidden=e.target.checked; draw(); }}),"Include hidden sections, drafts and old pages");
   let draw=()=>{ const all=missingSlots(), shown=all.filter(x=>MISS.hidden||!x.hidden);
@@ -2521,15 +2720,27 @@ function panelMissing(body){
     sum.textContent=rows.length?rows.length+" to complete"+(off&&!MISS.hidden?" · "+off+" more in hidden places":""):"";
     list.textContent="";
     if (!rows.length){ list.append(h("div",{class:"miss-done"},h("b",{text:"Nothing missing here."}),h("span",{text:off&&!MISS.hidden?" "+off+" more in hidden sections, drafts or old pages. Tick the box above to see them.":" Every picture on the site comes from the library."}))); return; }
-    const groups=new Map(); rows.forEach(x=>{ const g=x.where[0]; if (!groups.has(g)) groups.set(g,[]); groups.get(g).push(x); });
+    const byPlace=new Map(); rows.forEach(x=>{ const g=x.where[0]; if (!byPlace.has(g)) byPlace.set(g,[]); byPlace.get(g).push(x); });
+    /* places with a single missing picture share one card, so the list doesn't grow a card per place */
+    const groups=new Map(), single=[]; byPlace.forEach((items,g)=>{ if (items.length>1||byPlace.size===1) groups.set(g,items); else single.push(...items); });
+    if (single.length) groups.set("",single);
     groups.forEach((items,g)=>{ const go=items[0].go;
-      list.append(card(h("span",{class:"grow"},g+" · "+items.length),h("button",{class:"btn sm",type:"button",html:IC.eye+"Go there",onclick:()=>goToSlot({panel:go.panel,sel:go.sel})}),
+      list.append(card(h("span",{class:"grow"},(g||"Other places")+" · "+items.length),g?h("button",{class:"btn sm",type:"button",html:IC.eye+"Go there",onclick:()=>goToSlot({panel:go.panel,sel:go.sel})}):null,
         ...items.map(x=>{ const badge=h("span",{class:"miss-badge st-"+x.state,text:{empty:"No image",placeholder:"Placeholder",missing:"Removed",file:"File missing"}[x.state]});
-          const row=h("div",{class:"miss-row"+(x.hidden?" is-hidden":"")},
-            h("div",{class:"miss-where"},h("b",{text:x.where.slice(1).join(" › ")||g}),h("span",{},badge,x.hidden?h("span",{class:"mono",text:" · hidden from visitors"}):null),
-              h("button",{class:"btn sm",type:"button",text:"Go there",onclick:()=>goToSlot(x.go)})),
-            mediaPicker(x.obj,x.key,{allowNone:x.optional},()=>{ touch(); const st=mediaState(x.obj[x.key]); const ok=!st||(x.optional&&st==="empty");
-              badge.className="miss-badge "+(ok?"st-ok":"st-"+st); badge.textContent=ok?"Done":{empty:"No image",placeholder:"Placeholder",missing:"Removed",file:"File missing"}[st]; row.classList.toggle("is-done",ok); updateTop(); }));
+          /* one short row per place: thumbnail, where, state; the full picker opens only when asked (Change picture) */
+          const thumb=h("span",{class:"sub-thumb miss-thumb"},mediaThumb(x.obj[x.key]));
+          const slot=h("div",{class:"miss-pick",hidden:true});
+          const pickBtn=h("button",{class:"btn sm primary",type:"button",html:IC.plus+"Choose a picture","aria-expanded":"false"});
+          const row=h("div",{class:"miss-row miss-compact"+(x.hidden?" is-hidden":"")},
+            h("div",{class:"miss-line"},thumb,
+              h("div",{class:"miss-where"},h("b",{text:(g?x.where.slice(1):x.where).join(" › ")||g}),h("span",{},badge,x.hidden?h("span",{class:"mono",text:" · hidden from visitors"}):null)),
+              h("div",{class:"miss-acts"},pickBtn,h("button",{class:"btn sm",type:"button",text:"Go there",onclick:()=>goToSlot(x.go)}))),
+            slot);
+          pickBtn.addEventListener("click",()=>{ const open=slot.hidden;
+            if (open&&!slot.firstChild) slot.append(mediaPicker(x.obj,x.key,{allowNone:x.optional},()=>{ touch(); const st=mediaState(x.obj[x.key]); const ok=!st||(x.optional&&st==="empty");
+              badge.className="miss-badge "+(ok?"st-ok":"st-"+st); badge.textContent=ok?"Done":{empty:"No image",placeholder:"Placeholder",missing:"Removed",file:"File missing"}[st]; row.classList.toggle("is-done",ok);
+              thumb.textContent=""; thumb.append(mediaThumb(x.obj[x.key])); updateTop(); }));
+            slot.hidden=!open; pickBtn.setAttribute("aria-expanded",String(open)); pickBtn.innerHTML=(open?IC.x+"Close":IC.plus+"Choose a picture"); });
           return row; })));
     });
   };
@@ -2615,6 +2826,8 @@ function githubCard(){
     h("p",{class:"hint",text:"Images: jpg, png, webp, gif, avif, svg. Video: mp4 or webm. Articles: pdf. GitHub takes up to 25 MB per file, so compress videos first."}),rows);
 }
 /* Library › Categories (the editor lives in catpanel.js; the Library opens it from its category strip). */
+/** Library → Edit categories, opened from elsewhere (Services and categories points here for Library folders). */
+function openLibraryFolders(){ LIB.editCats=true; openPanel("media"); }
 function categoriesCard(onChange){ return card("Categories",categoryEditor(onChange)); }
 
 /* ================= BLOG ================= */
@@ -2732,8 +2945,8 @@ function lookCard(){
    New flows, modals and pages can be made from the "New" menu at the top of the studio, from any flow picker,
    and from any button's action (Open modal / Go to page → New). Pages come from simple templates. */
 function makeFlow(D,name="New flow"){
-  const f={id:uid("f"),name,separator:"dots3",size:"m",progress:false,display:"row",design:"row",center:"",spin:false,details:true,numbers:false,anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
-    items:[{id:uid("x"),kind:"button",label:"First",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null},{id:uid("x"),kind:"text",label:"Second",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}]};
+  const f={id:uid("f"),name,separator:"none",size:"m",progress:false,display:"row",design:"row",center:"",spin:false,details:true,numbers:false,anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
+    items:[{id:uid("x"),kind:"button",label:"First",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null},{id:uid("x"),kind:"button",label:"Second",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}]};
   D.flows.push(f); return f;
 }
 function makeModal(D,type=1){
@@ -2768,7 +2981,7 @@ function makePage(D,kind="blank"){
   const sections=kind==="service"?[hero,{id:uid("s"),type:"features",anchor:"services",...SECTION_BLANK.features(),items:[{title:"First service",text:"",icon:""},{title:"Second service",text:"",icon:""},{title:"Third service",text:"",icon:""}]},quote()]
     :kind==="catalog"?[hero,{id:uid("s"),type:"catalog",...SECTION_BLANK.catalog()},quote()]
     :kind==="article"?[hero,{id:uid("s"),type:"article",...SECTION_BLANK.article()}]
-    :PAGE_STARTERS.some(x=>x.id===kind)?[hero,...starterSections(kind)]:[hero]; // page starters made of block templates (blocks.js)
+    :PAGE_STARTERS.some(x=>x.id===kind)?(PAGE_STARTERS.find(x=>x.id===kind).noHero?starterSections(kind):[Object.assign(hero,starterHero(kind)),...starterSections(kind)]):[hero]; // page starters made of block templates (blocks.js); noHero = it starts with its own hero
   const p={id,title:"New page",nav:kind==="blank",layout:"cinematic",sections}; D.pages.push(p); return p;
 }
 const TEMPLATES_NEW=()=>TEMPLATES.map(t=>h("option",{value:"block:"+t.id,text:t.label}));
@@ -2831,7 +3044,8 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?"Linked block":T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
         body:()=>s.type==="block"?placementBody(s,list,()=>{ drawSecs(); touch(); }):s.type==="heroCarousel"?h("div",{class:"fields"},h("p",{class:"adm-intro",style:"margin:0",text:"Carousel and slide settings have their own tab."}),
             h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.carousels+"Edit in Carousels",onclick:()=>{ Admin.sel.carousels=s.id; openPanel("carousels"); }})):
-          h("div",{class:"sec-body"},h("div",{class:"sec-fill"},fillButton("section",s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); })),secNameField(s,()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); }),saveAsBlockBar(s,list,drawSecs),s.type==="services"&&s.source!=="tree"?oldListBanner(s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); }):null,fieldsFor(s,T.fields),smartBox(s),decoEditor(s,{G:Store.draft.motion.deco}),sectionExtras(s)),
+          h("div",{class:"sec-body"},h("div",{class:"sec-fill"},fillButton("section",s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); })),s.type==="services"&&s.source!=="tree"?oldListBanner(s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); }):null,fieldsFor(s,secFields(T).main),
+            sectionExtras(s,{top:[secNameField(s,()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); }),saveAsBlockBar(s,list,drawSecs)],smart:smartBox(s,{open:true}),deco:decoEditor(s,{G:Store.draft.motion.deco}),timing:secFields(T).timing})),
         onRemove:()=>{ const j=idx(s); if (j>=0) list.splice(j,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
         onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});
@@ -2890,45 +3104,101 @@ function oldListBanner(s,redraw){
     h("button",{class:"btn sm primary",type:"button",text:"Switch to the tree",onclick:()=>{ s.source="tree"; if (s.category===undefined) s.category=""; if (!s.linkTo) s.linkTo="page"; touch(); redraw(); toast("It follows the services tree now. Pick where it starts from below, or leave it on the page's own category."); }}));
 }
 /** What every section can have: a label, a flow under it, its own look, a background effect, preview only. */
-function sectionExtras(s){
+/** A section's boxes, words first (Pages → a section): Number only while numbering is on (Site basics → Languages and
+   numbering), Timing sits in the Look fold. */
+function secFields(T){
+  const num=!!(Store.draft&&Store.draft.site&&Store.draft.site.showNumbers===true);
+  return { main:T.fields.filter(f=>!(f[0]==="num"&&!num)&&f[1]!=="timing"), timing:T.fields.filter(f=>f[1]==="timing") };
+}
+/* A fold keeps its rare settings out of sight: the closed "Advanced" rows inside it hide behind one line at the end
+   ("Show 3 advanced settings"), unless the Advanced switch in the tool row is on (it opens them all). */
+function advFoot(fold){
+  const btn=h("button",{type:"button",class:"linkish adv-foot"});
+  const count=()=>[...fold.querySelectorAll("details.adv")].filter(d=>!d.open&&!d.parentElement.closest("details.adv")).length;
+  const sync=()=>{ const n=count(); btn.hidden=!n||fold.classList.contains("adv-show");
+    btn.textContent="Show "+(n===1?"1 advanced setting group":n+" advanced setting groups"); };
+  btn.addEventListener("click",()=>{ fold.classList.add("adv-show"); sync(); });
+  fold.addEventListener("toggle",()=>{ if (fold.open) sync(); });
+  fold.append(btn); queueMicrotask(sync);
+  return fold;
+}
+function sectionExtras(s,{top=[],smart=null,deco=null,timing=[]}={}){
   const D=Store.draft, T=D.theme, G=T.sections||{}, GF=G.bgfx||{};
   s.flowUnder=s.flowUnder&&typeof s.flowUnder==="object"?s.flowUnder:{flowId:"",display:"",align:"start"};
   s.bgfx=s.bgfx&&typeof s.bgfx==="object"?s.bgfx:{type:"default"};
   s.desk=s.desk&&typeof s.desk==="object"?s.desk:{};
   s.anim=s.anim&&typeof s.anim==="object"?s.anim:{}; s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
   const own=Object.keys(ownOnly(s.anim)).length+Object.keys(ownOnly(s.imgfx)).length;
-  const box=h("details",{class:"sec-more"},h("summary",{},h("b",{text:"More options"}),h("span",{text:" · label, flow under it, desktop and tablet layout, look, photo look, background effect"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", animation"+(own?" (own)":"")})));
-  box.append(
+  /* Background: every layer behind this section in one group (colour, still pattern, moving effect, moving shapes and lines).
+     The colour belongs to the section's Look, so it only counts while the Look is Custom (as before). */
+  const bgColour=h("div",{class:"bg-colour"});
+  const drawBgColour=()=>{ bgColour.textContent="";
+    if (s.style&&s.style.custom) bgColour.append(fieldsFor(s.style,[["bg","color","Background colour",{optional:true,placeholder:"Site's section colour",globalLabel:"Site's section colour"}],["bgAlpha","range","Background strength",{min:0,max:1,step:.05}]]),sectionPaletteRow(s.style,drawBgColour));
+    else bgColour.append(h("p",{class:"hint",style:"margin:0"},"Colour: the site's section colour (Design → Spacing and layout → Section backgrounds). ",
+      h("button",{type:"button",class:"linkish",text:"Give this section its own colour",title:"Switches this section's Look below to Custom",onclick:()=>{ if (!s.style||typeof s.style!=="object") s.style={}; s.style.custom=true; touch({theme:true}); drawBgColour(); drawLook(); drawSpace(); }}),
+      " (this switches its Look below to Custom)."));
+  };
+  drawBgColour();
+  const bgGroup=h("details",{class:"adv bg-group"},h("summary",{text:"Background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+((s.backdrop&&s.backdrop.kind)||s.shape||s.line?" (own)":"")}),
+    h("p",{class:"hint",text:"Everything behind this section, from the bottom layer up. Empty or Site default follows Design → Spacing and layout → Section backgrounds."}),
+    h("p",{class:"deco-h",text:"Colour"}),bgColour,
+    h("p",{class:"deco-h",text:"Still pattern or texture"}),backdropPicker(s,"backdrop",{mode:"section"}),
+    h("p",{class:"deco-h",text:"Moving effect"}),fxEditor(s.bgfx,{sec:s}),
+    shapeFields(s));
+  const lookBox=h("div",{});
+  /* Spacing and width belong to the section's Look (they only count while it is Custom), but they are shown under Layout.
+     Picking one while the Look follows the site switches the Look to Custom, as the Background colour link does. */
+  const SPACE=["pad","padPhone","padTop","padBottom","width"], space={};
+  SPACE.forEach(k=>Object.defineProperty(space,k,{enumerable:true,
+    get:()=>s.style&&s.style.custom?(s.style[k]??""):"",
+    set:v=>{ if (!s.style||typeof s.style!=="object") s.style={};
+      if (!s.style.custom){ if (v===""||v==null) return; SPACE.forEach(x=>{ if (x!==k) delete s.style[x]; }); s.style.custom=true; queueMicrotask(()=>{ drawLook(); drawBgColour(); }); }
+      s.style[k]=v; }}));
+  const spaceBox=h("div",{class:"sec-space"});
+  function drawSpace(){ spaceBox.textContent=""; spaceBox.append(
+    fieldsFor(space,[["pad","select","Spacing above and below",{options:[["","Global"],...OPT.pads]}],["padPhone","select","Spacing on phones (empty: same as above, or the site's phone spacing)",{options:[["","Same as above"],...OPT.padsPhone]}],
+      ["padTop","select","Space above this section",{options:[["","All of the spacing"],...OPT.padSides]}],["padBottom","select","Space below this section",{options:[["","All of the spacing"],...OPT.padSides]}]]),
+    widthField(space,{inherit:"Site default ("+widthLabel(G.width,"Wide (1320 px, normal)")+")",hint:"Make this section narrower or wider on a big screen. Phones are not changed."})); }
+  drawSpace();
+  const fold=(cls,title,sum,...kids)=>h("details",{class:"sec-more "+cls},h("summary",{},h("b",{text:title}),h("span",{text:" · "+sum})),...kids);
+  const linkBox=fold("sec-link",top.length||smart?"Name, link and category":"Link and flow",(top.length?"name in the studio, reuse on other pages, ":"")+"label, flow under this section"+(smart?", category and auto pictures":""),
+    ...top.filter(Boolean),
     h("p",{class:"hint",text:"Label: buttons anywhere can open this page or modal and travel to this section (Action → Go to: label). It is also its link: #page/label."}),
     fieldsFor(s,[["anchor","text","Label (e.g. quote, services)"],["previewOnly","toggle","Preview only: a fictional sample shown in the draft preview, never to visitors",{adv:true}]]),
     h("p",{class:"hint",text:"Flow under this section: any flow, as a row, tabs or reveal panels."}),
     fieldsFor(s.flowUnder,[["flowId","flow","Flow under this section"],["display","select","Behaviour",{options:[["","As set on the flow"],...OPT.flowDisplays]}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}]]),
-    h("p",{class:"hint",text:"Background effect: animated SVG behind the section (it runs only while the section is on screen)."}),
-    fxEditor(s.bgfx,{sec:s}),
-    edgeFields(s),
-    shapeFields(s),
-    advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
-      sectionAnimEditor(s.anim),imageFxEditor(s.imgfx,{feather:false})),
-    featherFields(s),
-    photoLookSectionFields(s),
+    smart);
+  const layoutBox=fold("sec-layout","Layout","spacing, width, desktop and tablet layout",
+    h("p",{class:"hint",text:"Spacing and width for this section. Empty follows Design → Spacing and layout. Picking one gives this section its own look (Look below switches to Custom)."}),
+    spaceBox,
     h("p",{class:"hint",text:"Desktop and tablet layout: put the heading beside the cards, make a bento grid, and set tablet columns. Phones are never changed. The split and the bento work on card grids, features, services, team, news and blocks (cards, team, steps)."}),
     fieldsFor(s.desk,[["split","select","Heading and content on wide screens (1100px and up)",{options:[["","Heading above the content (as now)"],["start","Heading on the start side, content beside it"],["end","Heading on the other side, content beside it"],["alt","Alternate sides: this section starts on one, the next one on the other"]]}],
       ["ratio","select","Width of the heading column",{options:[["35","About a third (35%)"],["30","Narrow (30%)"],["40","Wider (40%)"]],adv:true}],
       ["bento","toggle","Bento grid: one big tile and smaller ones around it (1100px and up)"],
       ["tabletCols","select","Card columns on tablets (768 to 1099px)",{options:[["","Automatic"],["1","1 column"],["2","2 columns"],["3","3 columns"]]}],
-      ["tabletPic","select","Picture and text on tablets (Chapters and About)",{options:[["","Stacked (as now)"],["beside","Side by side"]]}]]),
-    h("p",{class:"hint",text:"Look: spacing, width, background, title and subtitle size and font for this section only."}),
-    globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",body:()=>[fieldsFor(s.style,[
+      ["tabletPic","select","Picture and text on tablets (Chapters and About)",{options:[["","Stacked (as now)"],["beside","Side by side"]]}]]));
+  const lookFold=fold("sec-look","Look","colours, text sizes, background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", edges, photo look, animation"+(timing.length?", timing":"")+(own?" (own)":""),
+    h("p",{class:"hint",text:"Colours, title and subtitle size and font for this section only."}),
+    lookBox,
+    bgGroup,
+    edgeFields(s),
+    photoLookSectionFields(s),
+    frameFields(s),
+    featherFields(s),
+    timing.length?h("p",{class:"deco-h",text:"Timing"}):null,
+    timing.length?fieldsFor(s,timing):null,
+    advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
+      sectionAnimEditor(s.anim),imageFxEditor(s.imgfx,{feather:false})));
+  function drawLook(){ lookBox.textContent=""; lookBox.append(globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",onChange:()=>{ drawBgColour(); drawSpace(); },body:()=>[fieldsFor(s.style,[
       ["title","color","Title colour",{optional:true,placeholder:"Global"}],["sub","color","Subtitle colour (small line above the title)",{optional:true,placeholder:"Global"}],["text","color","Text colour",{optional:true,placeholder:"Global"}],["accent","color","Accent",{optional:true,placeholder:"Global"}],
-      ["bg","color","Background colour",{optional:true,placeholder:"None"}],["titleSize","number","Title size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1"}],
-      ["pad","select","Spacing above and below",{options:[["","Global"],...OPT.pads]}],["padPhone","select","Spacing on phones (empty: same as above, or the site's phone spacing)",{options:[["","Same as above"],...OPT.padsPhone]}],
-      ["padTop","select","Space above this section",{options:[["","All of the spacing"],...OPT.padSides]}],["padBottom","select","Space below this section",{options:[["","All of the spacing"],...OPT.padSides]}],["width","select","Width on computers",{options:widthOptions(s.style&&s.style.width,{inherit:"Site default ("+widthLabel(G.width,"Wide (1320 px, normal)")+")"}),preview:false,hint:"Make this section narrower or wider on a big screen. Phones are not changed."}],["width","number","Exact width in px (empty follows the site)",{optional:true,min:640,step:20,placeholder:G.width==="full"?"Full":String(G.width??1320),adv:true}],
-      ["bgAlpha","range","Background strength",{min:0,max:1,step:.05,adv:true}],["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
+      ["titleSize","number","Title size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1"}],
+      ["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
       ["bodySize","number","Body text size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],["titleFont","select","Title font",{options:[["","Global"],...OPT.fonts],adv:true}],["titleWeight","select","Title weight",{options:[["","Global"],...OPT.weights],adv:true}]]),
       scaleBadge(s,"section"),
-      sectionPaletteRow(s.style),
-      h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]}));
-  return box;
+      h("p",{class:"hint",style:"margin:0",text:"Spacing and width are under Layout above. The background colour is under Background below."}),
+      h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]})); }
+  drawLook();
+  return h("div",{class:"sec-more-set"},...[deco,linkBox,layoutBox,lookFold].filter(Boolean).map(advFoot));
 }
 export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
-export { edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };
+export { openLibraryFolders, edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

@@ -1,0 +1,14 @@
+/* Studio: section background picker and page theme tiles (designphase5panel.js) */
+.adm .bdp{display:flex;flex-direction:column;gap:6px}
+.adm .bdp-g{margin:6px 0 0;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.adm .bdp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.adm .bdp-t,.adm .pth-t{display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:6px;border-radius:10px;border:1px solid var(--faint);background:none;color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.adm .bdp-t small{font-size:.72rem;color:var(--muted);line-height:1.25}
+.adm .bdp-t.on,.adm .pth-t.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.adm .bdp-sw{display:block;height:48px;border-radius:6px;background:var(--ink,#111);border:1px solid var(--faint);overflow:hidden}
+.adm .pth-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.adm .pth-t b{font-size:.9rem}
+.adm .pth-t small{font-size:.76rem;color:var(--muted);line-height:1.35}
+.adm .pth-t .bdp-sw{height:56px}
+.adm .pth{display:flex;flex-direction:column;gap:10px}
+.adm .pth-acts{display:flex;gap:8px;flex-wrap:wrap}

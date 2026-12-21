@@ -8,6 +8,7 @@
    the service of the section/page/pop-up being edited, else the services named in the text. */
 import { foldText } from './searchtext.js';
 import { catChain, isServiceCat, shownCategories, labelOf } from './libcats.js';
+import { textLengths } from './ailengths.js';
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const str = (v) => (typeof v === 'string' ? v : '');
@@ -327,15 +328,16 @@ export const WRITE_PARTS = [
   ['desc', 'Longer description', 'Shown in its pop-up, in "Opens right here" panels and on pages made from it.'],
   ['nameAr', 'Arabic name (only where it has none)', 'Services already named in Arabic keep their name.'],
 ];
-const KEY = { short: 'short', brief: 'text', desc: 'desc' };
+export const KEY = { short: 'short', brief: 'text', desc: 'desc' };
 const filled = (v) => { const p = pairOf(v); return { en: !!p.en.trim(), ar: !!p.ar.trim() }; };
 /**
  * The services to write and what each one needs.
  * opts: { parts: ['short','brief','desc','nameAr'], only: 'empty'|'all', which: 'ref'|'all', arabic: true }
  * Returns [{ id, want }] in tree order (services with nothing to write are left out).
  */
-export function writePlan(cfg, { parts = ['brief', 'desc'], only = 'empty', which = 'ref', arabic = true } = {}) {
-  return serviceCats(cfg).filter((c) => !c.off && (which === 'all' || hasRef(c))).map((c) => {
+export function writePlan(cfg, { parts = ['brief', 'desc'], only = 'empty', which = 'ref', arabic = true, ids = /** @type {string[]} */ ([]) } = {}) {
+  const pick = new Set(ids); // which 'pick': only the services ticked by hand (with or without a reference)
+  return serviceCats(cfg).filter((c) => !c.off && (which === 'pick' ? pick.has(c.id) : which === 'all' || hasRef(c))).map((c) => {
     const want = parts.filter((p) => {
       if (p === 'nameAr') return arabic && !pairOf(c.label).ar.trim();
       if (only === 'all') return true;
@@ -344,8 +346,13 @@ export function writePlan(cfg, { parts = ['brief', 'desc'], only = 'empty', whic
     return { id: c.id, want };
   }).filter((x) => x.want.length);
 }
-/** The ai-write request for one service. */
-export function serviceRequest(cfg, id, want, { words = {}, note = '', tune = {}, general = false, ai = {}, glossary = null } = {}) {
+/** The service word ranges for serviceWrite: { words:{brief,desc} (English), wordsAr:{brief,desc} }. */
+export function svcWords(cfg) {
+  const L = textLengths(cfg && cfg.ai);
+  return { words: { brief: L.brief.en, desc: L.desc.en }, wordsAr: { brief: L.brief.ar, desc: L.desc.ar } };
+}
+/** The ai-write request for one service. The word ranges come from Writing help → AI writer → Lengths and style (cfg.ai.lengths). */
+export function serviceRequest(cfg, id, want, { note = '', tune = {}, general = false, ai = {}, glossary = null } = {}) {
   const byId = new Map((cfg.categories || []).filter(isObj).map((c) => [c.id, c]));
   const c = byId.get(id); if (!c) return null;
   const chain = catChain(cfg, id), up = chain.slice(1).map((x) => labelOf(x)).filter(Boolean).reverse().join(' › ');
@@ -353,7 +360,7 @@ export function serviceRequest(cfg, id, want, { words = {}, note = '', tune = {}
   const ref = refPrompt(cfg, refsToUse(cfg, { pick: id }));
   return {
     action: 'serviceWrite', service: { en: labelOf(c), ar: tx(c.label, 'ar'), level: Math.min(2, chain.length - 1), up, kids }, want,
-    now: { brief: pairOf(c.text), desc: pairOf(c.desc) }, words: { brief: words.brief || [25, 40], desc: words.desc || [100, 150] },
+    now: { brief: pairOf(c.text), desc: pairOf(c.desc) }, ...svcWords(cfg),
     svcRef: ref.text, refs: ref.urls, note, tune, general: !!general,
     brand: ai.brand || '', arabic: ai.arabic || '', avoid: ai.avoid || '', model: ai.model === 'lite' ? 'lite' : 'flash', order: ai.order || '',
     glossary,
@@ -363,7 +370,7 @@ export function serviceRequest(cfg, id, want, { words = {}, note = '', tune = {}
  * Puts the ticked results in. rows: [{ id, part, en, ar, use }] (part short|brief|desc|nameAr; nameAr uses ar).
  * Only the languages asked for are written; the other language is kept. Returns { n, undo }.
  */
-export function applyWritten(cfg, rows, { arabic = true } = {}) {
+export function applyWritten(cfg, rows, { arabic = true, fillOnly = false } = {}) {
   const byId = new Map((cfg.categories || []).filter(isObj).map((c) => [c.id, c]));
   const before = new Map(); let n = 0;
   rows.filter((r) => r.use).forEach((r) => {
@@ -371,7 +378,9 @@ export function applyWritten(cfg, rows, { arabic = true } = {}) {
     if (!before.has(c)) before.set(c, { label: c.label, text: c.text, short: c.short, desc: c.desc });
     if (r.part === 'nameAr') { if (r.ar && r.ar.trim()) { c.label = { en: labelOf(c), ar: r.ar.trim() }; n++; } return; }
     const k = KEY[r.part], cur = pairOf(c[k]);
-    const v = { en: (r.en || '').trim() || cur.en, ar: arabic ? (r.ar || '').trim() || cur.ar : cur.ar };
+    /* fillOnly: words already written stay as they are; only the empty language is filled */
+    const pick = (now, got) => (fillOnly && now.trim() ? now : (got || '').trim() || now);
+    const v = { en: pick(cur.en, r.en), ar: arabic ? pick(cur.ar, r.ar) : cur.ar };
     if (v.en || v.ar) { c[k] = v; n++; }
   });
   return { n, undo: () => before.forEach((b, c) => { ['label', 'text', 'short', 'desc'].forEach((k) => { if (b[k] === undefined) delete c[k]; else c[k] = b[k]; }); }) };

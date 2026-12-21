@@ -7,7 +7,7 @@ import { CARD_ARRANGE } from './cardarrange';
 import { kitDefaults } from './proposals';
 import { setSectionBlanks } from './blocks';
 import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
-import { BANNER_HEIGHTS, bannerBlank } from './banner';
+import { BANNER_HEIGHTS, CAROUSEL_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
 import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
 import { WA_DEFAULTS } from './wabutton';
@@ -34,12 +34,12 @@ const STARTER = {
     brand: "Dorma Advertising",
     homePage: "home",
     cta: { label: T2("Request a Quote","اطلب عرض سعر"), action: A("modal","md-quote") },
-    contact: { phone: "", whatsapp: "", email: "" }, // Brand and languages → Your phone, WhatsApp and email: what empty Call / WhatsApp / email buttons use (contact.js siteContacts)
+    contact: { phone: "", whatsapp: "", email: "" }, // Site basics → Your phone, WhatsApp and email: what empty Call / WhatsApp / email buttons use (contact.js siteContacts)
     quoteEmail: "",      // Dorma's email: shown on printable proposals, and where requests go when forms use the email app
     forms: { mode: "inbox", thanks: T2("Thank you. Your message has reached us and we'll get back to you soon.","شكراً لك. وصلتنا رسالتك وسنعود إليك قريباً.") }, // site forms: inbox (saved to Studio → Inbox) | email (visitor's email app)
     footer: T2("© 2026 Dorma Advertising · Agency | Print & Production","© 2026 دورما للإعلان · خدمات الوكالة | الطباعة والإنتاج"),
     showStudioLink: true,
-    crumbs: { ...CRUMB_DEFAULTS, homeLabel: T2("Home","الرئيسية") }, // Design → Brand and languages → Breadcrumbs (crumbs.js)
+    crumbs: { ...CRUMB_DEFAULTS, homeLabel: T2("Home","الرئيسية") }, // Pages and content → Site basics → Breadcrumbs (crumbs.js)
     languages: "both",
     defaultLang: "en",
     showNumbers: false,
@@ -132,7 +132,7 @@ const STARTER = {
     slideDuration: 7, buttonGlow: 0.45, transition: "wipe", titleReveal: "chars",
     modalOpen: "line", scrollReveal: "rise", parallax: true, counters: true,
     /* Smooth scrolling (Lenis, smoothscroll.js) and paragraphs arriving line by line or word by word (SplitText, textsplit.js): off until chosen */
-    smooth: "off", smoothPhones: false, smoothWheel: 1, textIn: "none",
+    smooth: "off", smoothPhones: false, smoothWheel: 1, textIn: "none", level: "", maxWait: 1.5,
     /* Enlarged photos: the full-screen viewer with pinch and zoom (PhotoSwipe, viewer.js) or the simple one */
     ...VIEWER_DEFAULTS,
     /* Global flow animation: every flow follows it unless that flow is set to its own animation. */
@@ -145,7 +145,7 @@ const STARTER = {
     sectionFx: { in: "none", out: "none", duration: 1 },
     modalClose: "auto",
     /* Headings, icons and cards on every section (each section can use its own: Pages → section → Icon, text, logo and button). */
-    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardDesc: "", btnLook: "", iconAnim: "pop", iconSize: 0.9 }
+    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardSpacePhone: "", cardDesc: "", eyebrowsOff: "", picsMarked: "", galleryTitles: "", modalMore: "", popCta: "", btnLook: "", iconAnim: "pop", iconSize: 0.9 }
   },
   /* Generated placeholder scenes. Replace them with real project photos in the studio (Images). */
   media: [
@@ -199,6 +199,7 @@ const STARTER = {
   surpriseRefs: [],
   /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
   adCarousels: [],
+  campaigns: [],  // Social → Campaign builder (campaign.js): { id, name, brief, pieces:[{kind,ref,status}], made }
   /* Shop: one product catalogue for the whole site and its settings (Pages and content → Products, shop.js) */
   products: [],
   shop: SHOP_DEFAULTS(),
@@ -293,7 +294,7 @@ const OPT = {
   smoothFeels: SMOOTH_FEELS, textIn: TEXT_IN, shapeKinds: SHAPE_KINDS, lineKinds: LINE_KINDS, shapeSides: SHAPE_SIDES, viewerKinds: VIEWER_KINDS,
   slider3dEffects: S3_EFFECTS, slider3dSources: SLIDER_SOURCES, lottiePlay: LOTTIE_PLAY, hero3dEffects: HERO3D_EFFECTS,
   presets: [["rise","Rise"],["fade","Fade"],["scale","Scale"],["blur","Blur"],["slideLeft","Slide from left"],["slideRight","Slide from right"],["flip","Flip"],["pop","Pop"],["none","None"]],
-  heroControls: [["sides","Over the picture: arrows on the left and right, dots at the bottom"],["bottom","Over the picture: arrows and dots together at the bottom"],["bar","Bar under the text, with a line above it"]],
+  heroControls: [["sides","Over the picture: arrows on the left and right, dots at the bottom"],["bottom","Over the picture: arrows and dots together at the bottom"],["bar","Bar under the text, with a line above it"],["none","None: visitors swipe, or use the Swipe button and the counter"]],
   separators: [["dots3","Three dots"],["dot","Single dot"],["line","Line"],["chevron","Chevron"],["none","None"]],
   kinds: [["button","Button"],["text","Text (optional icon before it)"],["icon","Icon only"],["note","Animated note (icon and handwriting)"],["svg","Custom SVG"]],
   sizes: [["s","Small"],["m","Medium"],["l","Large"]],
@@ -327,7 +328,13 @@ const OPT = {
   btnLook: [["","As designed (soft, glows)"],["solid","Solid pop colour"],["outline","Outline only"],["glass","Frosted glass"],["lifted","Lifted on a shadow"],["print","Print style (square, offset shadow)"],["pill","Plain pill (no glow)"]],
   cardRound: [["","As designed"],["sharp","Square corners"],["soft","Slightly rounded"],["round","Rounded"],["pill","Very round"]],
   cardDesc: [["","Show them"],["hide","Hide them"]],
+  siteEyebrows: [["","Show them"],["hide","Hide them on the whole site"]],
+  picsMarked: [["","Any picture in the right category"],["only","Only pictures marked For the website"]],
+  galleryTitles: [["","Show them"],["hide","Hide them on the whole site"]],
+  modalMore: [["","Show it"],["hide","Hide it on every pop-up"]],
+  popCta: [["","Off"],["on","Show on every service pop-up"]],
   cardSpace: [["","As designed"],["compact","Compact padding"],["roomy","Roomy padding"]],
+  cardSpacePhone: [["","Same as computers"],["tight","Tight padding"],["compact","Compact padding"],["normal","Normal padding (as designed)"],["roomy","Roomy padding"]],
   photoMasks: [["none","None (rectangle)"],["rounded","Rounded corners"],["pill","Pill"],["arch","Arch"],["circle","Circle or oval"],["hexagon","Hexagon"],["diamond","Diamond"],["slant","Slanted bottom"],["notch","Cut corners"],["leaf","Leaf"],["blob","Soft blob"],["frame","Frame (hole in the middle)"],
     ["fadeBottom","Fade out at the bottom"],["fadeTop","Fade out at the top"],["fadeSides","Fade out at the sides"],["soft","Soft oval (fades at every edge)"],["wave","Wave at the bottom"],["stripes","Diagonal stripes"],["halftone","Halftone dots (print)"],["word","Inside a word"]],
   photoRatios: [["21/9","Cinema 21:9"],["16/9","Wide 16:9"],["3/2","Photo 3:2"],["4/3","Classic 4:3"],["1/1","Square"],["4/5","Portrait 4:5"],["screen","Full screen height"]],
@@ -389,12 +396,22 @@ const ITEM_HIDE=(sub="Hide the subtitle")=>[["hideSub","toggle",sub],["hideText"
 const ACTION_FIELDS = [["action","action","Action"]];
 const SECTION_TYPES = {
   heroCarousel: { label:"Hero carousel", fields:[
-    ["flowId","flow","Default flow (for slides without their own)"],["defaultMedia","media","Default image (for slides without their own)",{wide:true}],
+    ["hideSlideSub","toggle","Hide the eyebrow on every slide",{aka:["hide eyebrows carousel","hide subtitle slides"]}],["hideSlideText","toggle","Hide the short paragraph on every slide",{aka:["hide subtitles carousel","hide paragraph slides"]}],
+    ["flowId","flow","Default flow (for slides without their own)"],["defaultMedia","media","Default image (for slides without their own)",{wide:true}],["defaultMobileMedia","media","Default picture on phones (optional: shown instead of the image on small screens)",{wide:true,kinds:["image"],allowNone:true,hint:"Make a tall version with Library → the picture → Edit this picture → crop 9:16 → Save as a copy. Slides with their own picture on phones use that instead."}],
+    ["height","select","Height",{options:CAROUSEL_HEIGHTS}],["heightPx","number","Exact height in px (optional, replaces Height)",{optional:true,min:200,max:1400,step:1}],
     ["autoplay","toggle","Move to next slide automatically",{hint:"Off: each slide stays until the visitor uses the arrows, dots or swipe."}],
     ["hud","toggle","Show counter and timecode"],
     ["controls","select","Arrows and dots",{options:OPT.heroControls,aka:["carousel arrows","slide arrows","overlay arrows"],hint:"Over the picture takes no room under the text. On phones the side arrows sit at the bottom, beside the dots."}],
     ["arrowsPhone","toggle","Show the arrows on phones",{adv:true,hint:"Off: phones show only the dots, and visitors swipe to change the slide."}],
-    ["timing","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. Empty follows the global slide timing (Design → Motion), shown in grey. Each slide can override these below."}],
+    ["counter","select","Slide counter",{options:[["","Numbers (01 / 05, when numbering is on)"],["bars","Bars with numbers (02 ━ ─ ─ 05): the current bar fills while the slide is on screen"],["none","None"]],aka:["slide counter","progress bar","slide bars","02 05"]}],
+    ["nextLabel","text","Swipe button words (empty: no button)",{placeholder:"Swipe right",aka:["swipe button","next button"],hint:"A round arrow button with these words under the text. It moves to the next slide."}],
+    ["layout","select","Picture",{options:[["","Full screen behind the words"],["side","Beside the words, in a big colour circle"]],aka:["picture beside","circle hero","cut-out hero"],hint:"Beside the words: each slide's picture sits in a circle on a plain dark background. A picture with a cut-out (Library → the picture → Cut out the subject) stands in front of the circle."}],
+    ["sideShape","select","Behind the picture (beside the words)",{options:[["circle","A filled circle"],["ring","A thin ring"],["none","Nothing"]]}],
+    ["sideColor","color","Circle colour (beside the words)",{optional:true,placeholder:"Pop colour"}],
+    ["sideBg","color","Background colour (beside the words)",{optional:true,placeholder:"The dark page colour"}],
+    ["sideSize","select","Circle size (beside the words)",{options:[["m","Medium"],["s","Small"],["l","Large"]],adv:true}],
+    ["useCutout","toggle","Use the cut-out when a picture has one (beside the words)",{adv:true}],
+    ["timing","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. Empty follows the timing for every slide (Hero slides → Every carousel), shown in grey. Each slide can override these below."}],
     ["look","look","Colours, title and filter for this carousel",{level:"carousel"}],
     ["replayFlow","toggle","Replay the flow animation on every slide, even when it is the same flow"],
     ["sound","select","Sound of video slides",{options:SOUND,hint:"Muted is the default. With sound: browsers start a video muted, so visitors get a speaker button to hear it. Each slide can choose its own."}],
@@ -402,10 +419,11 @@ const SECTION_TYPES = {
     ["source","select","Where the slides come from",{options:[["","Made here (the Slides below)"],["tree","The services tree (one slide per service, fills itself)"]],hint:"The services tree is under Pages and content → Categories. Each slide gets the service's cover picture, its group, name and short line, and a button to it. A new service adds a slide by itself and one set to Hidden for now leaves; the Slides below are then not used."}],
     ["category","category","Start from (services tree)",{emptyLabel:"The page's category, else every company",hint:"A company or a service group shows every service under it."}],
     ["levels","select","Levels to show (services tree)",{options:[["","The last level (one slide per service)"],["1","One level (the next one only)"],["2","Two levels down"]],aka:["how many levels","depth","levels"],hint:"One level makes a slide for each step right under where it starts, e.g. one per company, or one per service group under a company."}],
+    ["ownChoice","select","Each service's own choice (Services and categories)",{options:[["","Counts: a service can open its page or a pop-up"],["ignore","Ignore it: every slide here follows the setting above"]]}],
     ["linkTo","select","Each slide's button opens (services tree)",{options:[["page","Its page (a pop-up of its pictures when it has none)"],["popup","A pop-up of its pictures"],["none","No button"]]}],
     ["linkLabel","text","Words on the button (services tree)",{placeholder:"See the service"}],
     ["lineFrom","select","Words under each title (services tree)",{options:[["bank","A sentence from its sentence bank (else its short line)"],["short","Its short line"],["none","None"]],hint:"Sentence banks are under Pages and content → Categories: a few short sentences per category, in English and Arabic. Each slide gets a different one."}],
-    ["slides","list","Slides",{ itemName:"slide", title:"title", hideable:true, fields:[["media","media","Background image",{wide:true}],["eyebrow","text","Eyebrow"],["title","text","Title"],["lede","area","Short paragraph",{wide:true}],["bankLine","bankLine","Short paragraph from a sentence bank",{wide:true,hint:"Automatic takes a different sentence for each slide from the carousel's category (else the page's). A sentence picked here replaces the paragraph typed above. Sentence banks are under Pages and content → Categories."}],["flowId","flow","This slide's flow (buttons under the text; empty uses the default)"],["hold","toggle","Stay on this slide until the visitor moves on",{aka:["stay on this slide"]}],["timing","timing","This slide's timing",{parts:[["duration",null],["eyebrow",null],["title",null],["text",null],["flow",null],["stagger",null]],hint:"Seconds on screen (any length, no limit), and when each piece starts. Empty follows the carousel timing, then the global slide timing."}],["look","look","This slide's colours, title and filter",{level:"slide"}],...ITEM_ICON,["hideSub","toggle","Hide the eyebrow"],["hideText","toggle","Hide the short paragraph"],["hideButtons","toggle","Hide the buttons under the text (this slide's flow)",{hint:"The flow stays chosen: switch this off to bring the buttons back."}],["sound","select","Sound of this slide's video",{options:SLIDE_SOUND,hint:"Only for a video background. Empty follows the carousel."}],["volume","number","This slide's video volume, 0 to 1 (empty follows the carousel)",{min:0,max:1,step:.05,optional:true,placeholder:"Carousel",adv:true}]], blank:()=>({eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}) }]
+    ["slides","list","Slides",{ itemName:"slide", title:"title", hideable:true, fields:[["media","media","Background image",{wide:true}],["mobileMedia","media","Picture on phones (optional: shown instead of the background image on small screens)",{wide:true,kinds:["image"],allowNone:true}],["eyebrow","text","Eyebrow"],["title","text","Title"],["lede","area","Short paragraph",{wide:true}],["bankLine","bankLine","Short paragraph from a sentence bank",{wide:true,hint:"Automatic takes a different sentence for each slide from the carousel's category (else the page's). A sentence picked here replaces the paragraph typed above. Sentence banks are under Pages and content → Categories."}],["flowId","flow","This slide's flow (buttons under the text; empty uses the default)"],["hold","toggle","Stay on this slide until the visitor moves on",{aka:["stay on this slide"]}],["timing","timing","This slide's timing",{parts:[["duration",null],["eyebrow",null],["title",null],["text",null],["flow",null],["stagger",null]],hint:"Seconds on screen (any length, no limit), and when each piece starts. Empty follows the carousel timing, then the global slide timing."}],["look","look","This slide's colours, title and filter",{level:"slide"}],...ITEM_ICON,["hideSub","toggle","Hide the eyebrow"],["hideText","toggle","Hide the short paragraph"],["hideButtons","toggle","Hide the buttons under the text (this slide's flow)",{hint:"The flow stays chosen: switch this off to bring the buttons back."}],["sound","select","Sound of this slide's video",{options:SLIDE_SOUND,hint:"Only for a video background. Empty follows the carousel."}],["volume","number","This slide's video volume, 0 to 1 (empty follows the carousel)",{min:0,max:1,step:.05,optional:true,placeholder:"Carousel",adv:true}]], blank:()=>({eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}) }]
   ]},
   pageBanner: { label:"Banner (top of a page, instead of the hero)", aka:["Banner","Page banner","Top banner","Header banner"], fields:[["eyebrow","text","Eyebrow (optional)"],["title","text","Title",{wide:true}],["lede","area","Subtitle (optional)",{wide:true}],["button","button","Button (empty label hides it)"],
     ["media","media","Background picture (empty: the colour below)",{wide:true}],["bg","color","Background colour",{optional:true,placeholder:"Accent",globalLabel:"Accent"}],["fg","color","Text colour",{optional:true,placeholder:"White",globalLabel:"Auto"}],
@@ -442,6 +460,7 @@ const SECTION_TYPES = {
     ["source","select","Where the services come from",{options:[["","Typed here (old, not linked to the tree)"],["tree","The services tree (fills itself)"]],hint:"The services tree is under Pages and content → Categories. A new service shows by itself and one set to Hidden for now leaves by itself; the Groups below are then not used."}],
     ["category","category","Start from (services tree)",{emptyLabel:"The page's category, else every company",hint:"A company shows its service groups with their services; a service group shows its services."}],
     ["levels","select","Levels to show (services tree)",{options:[["","All levels"],["1","One level (the next one only)"],["2","Two levels"]],aka:["how many levels","depth","levels"],hint:"One level shows only the next step of the tree, e.g. on Home just the companies, or under a company just its service groups. Each card then opens its page, or a pop-up with its pictures, the services under it and a button to its page (see Each service opens)."}],
+    ["ownChoice","select","Each service's own choice (Services and categories)",{options:[["","Counts: a service can open its page or a pop-up"],["ignore","Ignore it: every card here follows the setting below"]]}],
     ["linkTo","select","Each service opens (services tree)",{options:[["page","Its page (a pop-up when it has none)"],["popup","A pop-up: its pictures, the services under it and a button to its page"],["here","Right here, below the cards (its pictures, short line and sub-services)"],["none","Nothing"]]}],
     ["picPlace","select","Each card's picture",{options:[["","As the design shows it"],["bg","Behind it (background picture)"],["before","Before it"],["after","After it"],["none","No picture"]],aka:["background picture","card background","picture place","image before","image after"],hint:"Cards, tabs, two columns and the expandable list. A service can choose its own under Pages and content → Services and categories (its row → How it shows in its parent), which wins over this."}],
     ["picShade","number","Darken background pictures (0 = none, 0.9 = almost black)",{min:0,max:.9,step:.05,optional:true,placeholder:"0.55",adv:true}],
@@ -449,7 +468,7 @@ const SECTION_TYPES = {
     ["herePics","number","Pictures when it opens right here",{min:0,max:12,step:1,optional:true,placeholder:"6",adv:true}],
     ["groups","list","Groups (e.g. Agency, Print & Production)",{ itemName:"group", title:"title", hideable:true, fields:[["title","text","Group name"],["text","area","Short line (optional)",{wide:true}],["icon","icon","Icon (optional)",{wide:true}],["media","media","Picture (optional)",{wide:true,allowNone:true}],
       ["button","button","Group button, e.g. More (empty label hides it)"],
-      ["items","list","Services",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Service name"],["text","area","Short line (optional)",{wide:true}],["action","action","On click"],["icon","icon","Icon (optional)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true}],["media","media","Picture (optional, cards)",{wide:true,allowNone:true}],["sub","toggle","Sub-service (shown under the one above)"]],
+      ["items","list","Services",{ itemName:"service", title:"title", hideable:true, fields:[["title","text","Service name"],["text","area","Short line (optional)",{wide:true}],["hideText","toggle","Hide this short line on its card",{hint:"The words stay saved."}],["action","action","On click"],["icon","icon","Icon (optional)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true}],["media","media","Picture (optional, cards)",{wide:true,allowNone:true}],["sub","toggle","Sub-service (shown under the one above)"]],
         blank:()=>({title:"New service",text:"",action:A(),icon:"",media:"",sub:false}) }]],
       blank:()=>({title:"New group",text:"",icon:"",media:"",button:{label:"",action:A()},items:[]}) }]] },
   logo: { label:"Logo (size and animation)", fields:[["version","logoVersion","Logo version"],["size","number","Height in px",{min:12,step:2}],["phone","number","Height on phones in px (empty = same)",{optional:true,min:12,step:2}],
@@ -555,6 +574,31 @@ const SECTION_TYPES = {
     ["media","media","Animation from the Library (upload the \"Lottie JSON\" file from LottieFiles)",{wide:true,kinds:["lottie"],noun:"animations",noAuto:true}],["url","text","…or a link to a Lottie .json file (https)",{wide:true,adv:true}],
     ["play","select","How it plays",{options:LOTTIE_PLAY}],["speed","range","Speed",{min:.25,max:3,step:.05}],["size","number","Size in px",{min:40,step:10}],["phone","number","Size on phones in px (empty = same)",{optional:true,min:40,step:10}],
     ["side","select","Words",{options:[["none","Under the animation"],["end","Beside it, animation at the end"],["start","Beside it, animation at the start"]]}],["align","select","Align",{options:OPT.blockAlign}],["button","button","Button (empty label hides it)"]] },
+  /* Free layout: boxes placed anywhere on a grid, per screen size (freelayout.js, freelayoutsite.js, freelayoutpanel.js) */
+  brief: { label:"Project brief form (step by step, to the Inbox)", aka:["Brief","Project brief","Guided form","Brief form","Questionnaire","Enquiry form"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],
+    ["services","categories","Services visitors can pick (none ticked = every service group)",{services:true,hint:"From Pages and content → Services and categories. With one service only, the first step is skipped."}],
+    ["pickOne","toggle","Visitors pick one service only"],["pickText","text","Question over the services (empty = \u201cWhich services do you need?\u201d)",{wide:true,adv:true}],
+    ["questions","list","Questions",{ itemName:"question", title:"q", hideable:true, fields:[["q","text","Question",{wide:true}],["kind","select","Answer",{options:[["text","Short answer"],["long","Longer answer"],["choice","Pick one"],["many","Pick several"],["number","Number"],["date","Date"]]}],["options","strings","Choices, one per line (for Pick one / Pick several)",{wide:true}],["required","toggle","Must be answered"],["for","category","Only when this service is picked",{emptyLabel:"Every brief",services:true}],["help","text","Small help under the question",{wide:true}]], blank:()=>({q:"New question",kind:"text",options:[],required:false,for:"",help:""}) }],
+    ["askQty","toggle","Ask the quantity"],["askDeadline","toggle","Ask when they need it"],["askPlace","toggle","Ask where it is for (city or venue)"],["askBudget","toggle","Ask the budget"],["budgets","strings","Budget choices, one per line (your own ranges; the question only shows when there are some)",{wide:true}],
+    ["thanks","area","Thank-you message after sending (empty = the standard one)",{wide:true}],["hint","area","Note on the last step (optional)",{wide:true}]] },
+  planner: { label:"What are you planning? (occasions → services → brief)", aka:["What are you planning","Planner","Occasions","Ideas by occasion","Needs"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],
+    ["items","list","Occasions",{ itemName:"occasion", title:"title", hideable:true, fields:[["title","text","Occasion (e.g. An exhibition)"],["text","area","A line about it",{wide:true}],["services","categories","Services for it",{services:true}],["media","media","Picture (optional)",{wide:true}],["icon","icon","Icon (when there is no picture)"],["button","text","Button text (empty = \u201cStart a brief with these\u201d)"]], blank:()=>({title:"New occasion",text:"",services:[],media:"",icon:"",button:""}) }],
+    ["briefButton","toggle","Show \u201cStart a brief\u201d (opens the project brief form with these services picked)"],["briefPage","page","Page with the project brief form (empty = this page, else the first page that has one)"],["briefLabel","text","Button text for every occasion",{adv:true}]] },
+  related: { label:"You may also like (related services, pages, news, products)", aka:["Related","Related items","You may also like","See also","More like this","Related services"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
+    ["from","category","Related to this category (empty = the page's own category)",{emptyLabel:"The page's category"}],
+    ["showServices","toggle","Show services (that have their own page)"],["showPages","toggle","Show pages"],["showNews","toggle","Show news posts"],["showProducts","toggle","Show products"],
+    ["limit","number","How many at most",{min:1,max:24,step:1,placeholder:"6"}],
+    ["items","list","Hand picks (shown first)",{ itemName:"pick", title:"title", hideable:true, fields:[["title","text","Title"],["text","area","A line about it",{wide:true}],["media","media","Picture",{wide:true}],["action","action","On click"]], blank:()=>({title:"New pick",text:"",media:"",action:{type:"none",target:""}}) }],
+    ["showText","toggle","Show the short line under each title",{adv:true}],["kindLabels","toggle","Show what each card is (Service, Page, News, Product)",{adv:true}]] },
+  materials: { label:"Materials and finishes explorer", aka:["Materials","Finishes","Materials explorer","Substrates","Papers","Media types","Swatches"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],
+    ["items","list","Materials",{ itemName:"material", title:"title", hideable:true, fields:[["title","text","Material (or finish)"],["text","area","About it, in your own words",{wide:true}],["media","media","Picture or swatch",{wide:true}],
+      ["uses","strings","Good for, one per line (these become the filter chips, e.g. Outdoor, Shop windows)",{wide:true}],["facts","strings","Facts, one per line as Label: value (only what you know for sure)",{wide:true}],
+      ["services","categories","Services that use it",{services:true}],["action","action","Button: on click (e.g. open the brief form page)"],["buttonText","text","Button text (empty = \u201cAsk about this\u201d)"]],
+      blank:()=>({title:"New material",text:"",media:"",uses:[],facts:[],services:[],action:{type:"none",target:""},buttonText:""}) }],
+    ["filters","toggle","Show the filter chips"],["filterLabel","text","Name of the filter (empty = \u201cGood for\u201d)"],["allLabel","text","Chip that shows everything (empty = \u201cAll\u201d)",{adv:true}]] },
+  freeLayout: { label:"Free layout (place anything anywhere)", aka:["Free layout","Free layout editor","Canvas","Grid layout","Drag and drop layout","Overlap"], fields:[["eyebrow","text","Eyebrow (optional)"],["title","text","Heading (optional)",{wide:true}],
+    ["boxes","freeLayout","Layout",{wide:true}],
+    ["rowH","number","Row height on computers and tablets (px)",{min:16,max:400,step:4}],["rowPhone","number","Row height on phones (px)",{min:16,max:400,step:4,adv:true}],["gap","number","Space between boxes (px)",{min:0,max:80,step:2,adv:true}]] },
   hero3d: { label:"3D hero (moving picture)", aka:["3D hero","WebGL hero","Moving picture hero","Wave hero","OGL"], fields:[["eyebrow","text","Eyebrow"],["title","text","Title",{wide:true}],["text","area","Short paragraph",{wide:true}],
     ["media","media","Picture (a photo works best)",{wide:true}],["effect","select","Effect",{options:HERO3D_EFFECTS}],["strength","range","Strength",{min:0,max:3,step:.1}],["speed","range","Speed",{min:0,max:3,step:.1}],
     ["height","select","Height",{options:OPT.heights}],["align","select","Words",{options:[["start","Start"],["center","Centre"]]}],["shade","range","Dark shade behind the words",{min:0,max:1,step:.05}],
@@ -611,6 +655,11 @@ const SECTION_BLANK = {
   marquee:()=>({eyebrow:"",title:"",text:"",source:"pick",categories:[],order:"newest",limit:0,items:[],speed:"normal",dir:"start",rows:1,look:"plain",sep:"none",height:56,phone:"",gap:56,gray:false,fade:true,pause:true,scrollBoost:false,tilt:0,bleed:true,bg:"",color:""}),
   bento:()=>({eyebrow:"",title:"",text:"",cols:4,phoneCols:2,rowH:220,gap:14,look:"overlay",hover:"zoom",round:true,items:[]}),
   slider3d:()=>JSON.parse(JSON.stringify(SLIDER_BLANK)), lottie:()=>JSON.parse(JSON.stringify(LOTTIE_BLANK)), hero3d:()=>JSON.parse(JSON.stringify(HERO3D_BLANK)),
+  brief:()=>({anchor:"brief",eyebrow:"Start a project",title:"Tell us about your project",text:"A few short steps. We will get back to you with ideas and a price.",services:[],pickOne:false,pickText:"",questions:[],askQty:true,askDeadline:true,askPlace:false,askBudget:false,budgets:[],thanks:"",hint:""}),
+  related:()=>({eyebrow:"See also",title:"You may also like",text:"",from:"",showServices:true,showPages:true,showNews:true,showProducts:true,limit:6,items:[],showText:true,kindLabels:true}),
+  materials:()=>({eyebrow:"Materials",title:"Materials and finishes",text:"Pick what it is for to see the materials that suit it.",items:[{title:"Material name",text:"",media:"",uses:[],facts:[],services:[],action:{type:"none",target:""},buttonText:""}],filters:true,filterLabel:"",allLabel:""}),
+  planner:()=>({eyebrow:"Ideas",title:"What are you planning?",text:"Pick what you are working on and see the services that help.",items:[{title:"An exhibition",text:"",services:[],media:"",icon:"",button:""},{title:"A new shop or office",text:"",services:[],media:"",icon:"",button:""},{title:"An event",text:"",services:[],media:"",icon:"",button:""},{title:"Gifts for clients or staff",text:"",services:[],media:"",icon:"",button:""}],briefButton:true,briefPage:"",briefLabel:""}),
+  freeLayout:()=>({eyebrow:"",title:"",boxes:[],rowH:64,rowPhone:56,gap:16}),
   block:()=>({blockId:""})
 };
 
@@ -708,7 +757,9 @@ function mediaSlots(cfg,{all=false}={}){
     const name=P(s.title)||P(s.eyebrow)||T.label, g={...go,section:s.id};
     if (s.type==="heroCarousel"){ const cg=go&&go.panel==="socialAds"?go:{panel:"carousels",sel:s.id};
       if (s.defaultMedia) add(s,"defaultMedia",[...where,name,"Default image"],cg,{hidden:hidden||s.hidden});
+      if (s.defaultMobileMedia) add(s,"defaultMobileMedia",[...where,name,"Default picture on phones"],cg,{hidden:hidden||s.hidden});
       (s.slides||[]).forEach((x,i)=>{ if (!x||typeof x!=="object") return; const sw=[...where,name,P(x.title)||"Slide "+(i+1)];
+        if (x.mobileMedia) add(x,"mobileMedia",[...sw,"Picture on phones"],cg,{hidden:hidden||s.hidden||x.hidden});
         if (!x.media && s.defaultMedia) return; // an empty slide shows the carousel's default image
         add(x,"media",[...sw,"Background image"],cg,{hidden:hidden||s.hidden||x.hidden}); });
       AUTO=was; return; }
@@ -732,7 +783,7 @@ function mediaSlots(cfg,{all=false}={}){
    Starts from the image slots above (named places), then sweeps the rest of the site settings for any field that holds a
    library id (menu logo, loader, backgrounds…) and for [[id|caption]] written in text, so nothing that shows a picture is missed.
    Returns Map id → list of places (words). Hidden sections and draft posts count as used: the picture is still assigned there. */
-const USE_TOP={ site:"Brand and languages", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
+const USE_TOP={ site:"Site basics", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
 function mediaUsage(cfg){
   const ids=new Set((cfg.media||[]).map(m=>m&&m.id).filter(Boolean)), use=new Map(), seen=new WeakMap();
   const P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");

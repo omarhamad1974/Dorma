@@ -21,6 +21,17 @@ export function bannerHeight(sec) {
   if (sec && sec.heightPx !== '' && sec.heightPx != null && Number.isFinite(n) && n > 0) return Math.max(160, Math.min(1000, Math.round(n)));
   return BANNER_PX[(sec && sec.height) || 'm'] || BANNER_PX.m;
 }
+/** Hero carousel height choices: empty = full screen as before. */
+export const CAROUSEL_HEIGHTS = [['', 'Full screen (as before)'], ['xl', 'Tall (about 80% of the screen)'], ['l', 'Large (about 640 px)'], ['m', 'Medium (about 480 px)'], ['s', 'Small (about 360 px)']];
+const CAROUSEL_PX = { l: 640, m: 480, s: 360 };
+/** The hero carousel's height as a CSS value, or "" to keep full screen. Never taller than the screen. */
+export function carouselHeight(sec) {
+  if (!sec) return '';
+  const n = +(sec.heightPx ?? '');
+  if (sec.heightPx !== '' && sec.heightPx != null && Number.isFinite(n) && n > 0) return 'min(' + Math.max(200, Math.min(1400, Math.round(n))) + 'px,100svh)';
+  if (sec.height === 'xl') return 'min(80svh,900px)';
+  return CAROUSEL_PX[sec.height] ? 'min(' + CAROUSEL_PX[sec.height] + 'px,100svh)' : '';
+}
 /** Is a colour light (so text and the header over it should be dark)? */
 export function isLight(hex) {
   if (typeof hex !== 'string' || !/^#[\da-f]{6}$/i.test(hex)) return false;

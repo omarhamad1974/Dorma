@@ -14,7 +14,7 @@ const CTA_BLOCK=()=>({show:false,button:{label:"Get in touch",action:A()},text:"
 /** Card surface, corners and padding for a section or block, a page (page.deco) and, with G = null, the global defaults' own lists. */
 const withOff=l=>[...l,["none","Off here (cards as designed)"]];
 const descOpts=G=>[["","Global ("+(G.cardDesc==="hide"?"hidden":"shown")+")"],["show","Show them"],["hide","Hide them"]];
-const CARD_LOOK_FIELDS=G=>[["cardDesc","select","Short descriptions on cards",{options:descOpts(G)}],["cardLook","select","Card look",{options:withOff(globalOpt(OPT.cardLook,G.cardLook))}],["cardRound","select","Card corners",{options:withOff(globalOpt(OPT.cardRound,G.cardRound))}],["cardSpace","select","Card padding",{options:withOff(globalOpt(OPT.cardSpace,G.cardSpace))}],["btnLook","select","Button look",{options:[...globalOpt(OPT.btnLook,G.btnLook),["none","Off here (buttons as designed)"]]}]];
+const CARD_LOOK_FIELDS=G=>[["cardDesc","select","Short descriptions on cards",{options:descOpts(G)}],["cardLook","select","Card look",{options:withOff(globalOpt(OPT.cardLook,G.cardLook))}],["cardRound","select","Card corners",{options:withOff(globalOpt(OPT.cardRound,G.cardRound))}],["cardSpace","select","Card padding",{options:withOff(globalOpt(OPT.cardSpace,G.cardSpace))}],["cardSpacePhone","select","Card padding on phones",{options:[...globalOpt(OPT.cardSpacePhone,G.cardSpacePhone),["none","Off here (as designed on phones)"]],hint:"Phones only. Global follows Design → Cards and corners."}],["btnLook","select","Button look",{options:[...globalOpt(OPT.btnLook,G.btnLook),["none","Off here (buttons as designed)"]]}]];
 /** Page-wide card look: every section on the page that has none of its own follows it. */
 function pageCardLook(p,G,onChange){ p.deco=p.deco||{}; return fieldsFor(p.deco,CARD_LOOK_FIELDS({...DECO_DEFAULTS,...(G||{})}),()=>{ if (!Object.values(p.deco).some(v=>v)) delete p.deco; onChange&&onChange(); }); }
 
@@ -30,7 +30,7 @@ function decoSummary(s){
   if (!s.hideButtons&&s.ctaBlock&&s.ctaBlock.show&&s.ctaBlock.button&&s.ctaBlock.button.label) on.push("button");
   if (s.headStyle) on.push(nameOf(OPT.headStyles,s.headStyle).toLowerCase());
   if (s.cardHover) on.push("card hover");
-  if (s.cardLook||s.cardRound||s.cardSpace) on.push("card look");
+  if (s.cardLook||s.cardRound||s.cardSpace||s.cardSpacePhone) on.push("card look");
   if (s.btnLook) on.push("button look");
   if (s.cardDesc) on.push(s.cardDesc==="hide"?"card text hidden":"card text shown");
   return on.length?" · "+on.join(" · "):" · icon by the title, hide parts, logo, button, heading style";
@@ -67,6 +67,8 @@ function itemTextFields(G){
     ["itemIconPos","select","Item icon place",{options:[["","Global ("+((ITEM_POS.find(o=>o[0]===G.itemIconPos)||[])[1]||"as set on each item")+")"],...ITEM_POS],preview:false}]];
 }
 /** The editor for one section or carousel. */
+/* Native append would write an empty slot (null) as the word "null" */
+const appendAll=(el,...kids)=>el.append(...kids.flat().filter(k=>k!=null&&k!==false));
 function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
   G={...DECO_DEFAULTS,...G};
   const sum=h("span",{text:decoSummary(s)});
@@ -77,7 +79,7 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
     s.logoBlock={...LOGO_BLOCK(),...(s.logoBlock&&typeof s.logoBlock==="object"?s.logoBlock:{})};
     s.ctaBlock={...CTA_BLOCK(),...(s.ctaBlock&&typeof s.ctaBlock==="object"?s.ctaBlock:{})};
     const L=s.logoBlock, C=s.ctaBlock;
-    body.append(
+    appendAll(body,
       h("p",{class:"deco-h",text:"Icon by the title"}),
       h("p",{class:"hint",text:carousel?"Shows by every slide's title. A slide can use its own icon (Slides → Icon by the title). Icons are added under Design → Icons. Empty size, place and colour follow Design → Icons.":"Pick an icon to show before, after, above or below this section's title. Empty size, place and colour follow Design → Icons. Cards, rows and items can have their own (open each one). Icons are added under Design → Icons."}),
       fieldsFor(s,[["headIcon","icon","Icon",{wide:true}],["headIconPos","select","Position",{options:globalOpt(OPT.iconPos,G.iconPos)}],
@@ -108,29 +110,10 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
         [["headStyle","select","Heading style",{options:globalOpt(OPT.headStyles,G.headStyle)}],["headIn","select","Heading entrance",{options:[["","Global ("+(nameOf(OPT.headIn,G.headIn)||"site default")+")"],...OPT.headIn.filter(o=>o[0]!=="").concat([["keep","Site default (the block rises)"]])],adv:true}],
          ["cardHover","select","Card hover (cards, rows, items, chapters)",{options:globalOpt(OPT.cardHover,G.cardHover),adv:true}],
          ...CARD_LOOK_FIELDS(G)],()=>upd()),
-      h("p",{class:"hint",text:"Global means Design → Text, Icons and Motion."})
+      h("p",{class:"hint",text:"Global means Design → Text, Icons, Buttons (button look), Spacing and layout (card look) and Motion (card hover)."})
     );
   };
   draw();
   return box;
 }
-/** Design → Global style → Headings, icons and cards. */
-function decoGlobal(M){
-  M.deco={...DECO_DEFAULTS,...(M.deco||{})};
-  return fieldsFor(M.deco,[["headStyle","select","Heading style",{options:OPT.headStyles}],["headIn","select","Heading entrance",{options:OPT.headIn,adv:true}],["cardHover","select","Card hover",{options:OPT.cardHover}],
-    ["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}],["cardLook","select","Card look (surface of cards)",{options:OPT.cardLook}],["cardRound","select","Card corners",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace}],["btnLook","select","Button look",{options:OPT.btnLook}],
-    ["iconAnim","select","Icon animation",{options:OPT.iconAnim}],
-    ["groupTitleSize","number","Services: group title size, the company or group name over its services (1 = usual; empty = follows the heading size)",{optional:true,min:.5,step:.05,placeholder:"1"}],
-    ["itemTitleSize","number","Service lists: item title size (1 = usual; empty = usual)",{optional:true,min:.5,step:.05,placeholder:"1"}],
-    ["itemTextSize","number","Service lists: item description size (1 = usual; empty = usual)",{optional:true,min:.4,step:.05,placeholder:"1"}],
-    ["itemTitleColor","color","Service lists: item title colour",{optional:true,placeholder:"Site default",globalLabel:"Site default"}],
-    ["itemIconColor","color","Service lists: item icon colour",{optional:true,placeholder:"Site default",globalLabel:"Site default"}],
-    ["itemIconPos","select","Service lists: item icon place",{options:[["","As set on each item (before the title)"],...ITEM_POS],preview:false}],
-    ["itemIconSize","range","Icon size on cards, rows and linked items (1 = as tall as the item's title)",{min:.3,max:8,step:.05}],
-    ["itemIconPhone","number","Item icon size on phones (empty = same)",{optional:true,min:.2,step:.1,placeholder:"Same",adv:true}],
-    ["itemImagePos","select","Linked item pictures: place",{options:OPT.itemImagePos}],
-    ["itemImageSize","number","Linked item pictures: size in px (width; behind the item: its height)",{min:40,step:10}],
-    ["itemImagePhone","number","Linked item pictures: size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],
-    ["itemImageShade","range","Linked item pictures: dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]]);
-}
-export { pageCardLook, decoEditor, decoGlobal, decoSummary, itemTextFields, ITEM_POS };
+export { pageCardLook, decoEditor, decoSummary, itemTextFields, ITEM_POS };

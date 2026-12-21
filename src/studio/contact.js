@@ -27,7 +27,7 @@ export function mailHref(v, subject = '') {
 }
 const str = v => String(v ?? '').trim();
 
-/** The site's own phone, WhatsApp number and email (Brand and languages → Your phone, WhatsApp and email, cfg.site.contact).
+/** The site's own phone, WhatsApp number and email (Site basics → Your phone, WhatsApp and email, cfg.site.contact).
     A button set to Call, WhatsApp or Send an email with nothing typed uses these. Empty ones fall back to what the site
     already has: the phone bottom menu's buttons, the floating WhatsApp button and the forms' email. WhatsApp falls back to the phone. */
 export function siteContacts(cfg) {
@@ -64,7 +64,7 @@ export function contactHref(a, cfg) {
     With cfg, an empty one is fine when the site has its own number or email. */
 export function contactStatus(a, cfg) {
   const own = str(a && a.target), t = contactTarget(a, cfg), site = !own && !!t;
-  const where = ' (the site\'s own, under Brand and languages)';
+  const where = ' (the site\'s own, under Site basics)';
   if (a.type === 'email') return !t ? ['empty', 'No email address'] : emailOk(t) ? ['ok', ''] : ['warn', "This email address doesn't look right" + (site ? where : '')];
   return !t ? ['empty', 'No phone number'] : phoneOk(t) ? ['ok', ''] : ['warn', 'This phone number looks too short' + (site ? where : '')];
 }

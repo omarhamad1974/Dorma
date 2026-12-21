@@ -4,7 +4,7 @@
    modals; and the Auto switch on single picture slots. The rules themselves are in smartfill.js. */
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
-import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB, Admin } from './admin';
+import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB, Admin, openLibraryFolders } from './admin';
 import { categoryEditor, createFromServices, hasServices, serviceGlance } from './catpanel';
 import { serviceCheckCard } from './servicecheckpanel';
 import { catUse, catFamily, groupByDivision, shownCategories, catDepth } from './libcats';
@@ -15,6 +15,7 @@ import { askConfirm } from './confirmdlg';
 import { uid } from './core';
 import { SECTION_TYPES, mediaUsage } from './data';
 import { buildWhat, suggestCount, buildFromCategory } from './catbuild';
+import { allLabels } from './labels';
 import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, findSection, ownerCategory, pageCategory, previewSection, previewModal, freezeSection, freezeModal, LOGO_TYPES, logoFill } from './smartfill';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -58,8 +59,8 @@ export function panelCategories(body) {
       hint: 'Any single item can still keep its own icon: open it and switch on "Keep this icon here".' }]
   ], () => touch())));
   body.append(card(h('span', { class: 'grow' }, 'Library folders'),
-    h('p', { class: 'hint', style: 'margin:0', text: 'Folders for files that are not services: backgrounds, client logos, office and production photos, documents, music. They sort the Library and fill pictures, and they never show up as services. Switch on "This is a service" on a main folder to move it, with everything under it, to Services.' }),
-    categoryEditor(() => {}, { full: true, only: 'other' })));
+    h('p', { class: 'hint', style: 'margin:0', text: 'Folders for files that are not services: backgrounds, client logos, office and production photos, documents, music. They sort the Library and fill pictures, and they never show up as services. They are edited in one place, the Library.' }),
+    h('button', { class: 'btn sm', type: 'button', text: 'Edit Library folders', onclick: () => openLibraryFolders() })));
   const old = oldCard(D, redraw); if (old) body.append(old);
   body.append(card('What is in each category', useTable(D)));
 }
@@ -181,7 +182,7 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
     const schema = [['on', 'toggle', 'Fill the ' + what + ' from the category, by themselves', { hint: 'New pictures you add to the category show up after the next Publish. Pictures you picked by hand stay.' }]];
     if (!a.on) schema.push(['off', 'toggle', 'Leave empty pictures empty', { adv: true, hint: 'Off (the default): pictures this ' + (kind === 'section' ? 'section' : kind) + ' needs and has none of come from its category, or its page\'s.' }]);
     if (a.on) {
-      schema.push(['category', 'category', 'Take them from', { emptyLabel: 'The category above' }], ['kinds', 'select', 'What it uses', { options: AUTO_KINDS }], ['order', 'select', 'Order', { options: AUTO_ORDERS }],
+      schema.push(['category', 'category', 'Take them from', { emptyLabel: 'The category above' }], ['kinds', 'select', 'What it uses', { options: AUTO_KINDS }], ['tag', 'select', 'Only pictures labelled', { options: [['', 'Any label'], ...allLabels(Store.draft.media).map((l) => [l.label, l.label + ' (' + l.count + ')'])], hint: 'Label pictures in the Library (open one, or tick several → Label). The site then picks only from those; with none labelled it uses the whole category.' }], ['order', 'select', 'Order', { options: AUTO_ORDERS }],
         ['unusedFirst', 'toggle', 'Pictures not used elsewhere on the site first']);
       if (kind === 'carousel') schema.push(['every', 'toggle', 'Every slide, not only the ones without a picture']);
     }
@@ -264,5 +265,6 @@ export function slotAuto(obj, key, redraw) {
     h('b', { text: 'Auto: picked from ' + (r.category ? catName(D, r.category) : 'the section\'s or page\'s category') }),
     h('small', { text: 'Worked out when the site shows it, pictures not used elsewhere first. A picture you pick by hand replaces the rule.' }),
     h('div', { class: 'field' }, h('label', { text: 'Category' }), sel),
+    h('div', { class: 'field' }, h('label', { text: 'Only pictures labelled' }), (() => { const s = h('select', { 'aria-label': 'Only pictures labelled' }, h('option', { value: '', text: 'Any label' }), ...allLabels(D.media).map((l) => h('option', { value: l.label, text: l.label + ' (' + l.count + ')', selected: r.tag === l.label }))); s.addEventListener('change', () => { if (s.value) r.tag = s.value; else delete r.tag; touch(); redraw(); }); return s; })()),
     h('div', { class: 'mp-actions' }, h('button', { class: 'btn sm', type: 'button', text: 'Stop auto', onclick: () => { delete obj[rk]; touch(); redraw(); } }))) };
 }

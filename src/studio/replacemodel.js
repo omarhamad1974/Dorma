@@ -174,7 +174,7 @@ export function findEverywhere(cfg, from) {
   list('products').forEach((x) => walk(x, ['Product: ' + (P(x.title) || P(x.name) || x.id)], { panel: 'shop' }));
   list('categories').forEach((c) => walk(c, ['Category: ' + (P(c.label) || c.id)], { panel: 'categories' }));
   list('media').forEach((m) => walk(m, ['Library: ' + (P(m.label) || m.id)], { panel: 'media', sel: m.id }));
-  [['site', 'Brand and languages', 'site'], ['bottomBar', 'Phone bottom menu', 'bottomBar'], ['shop', 'Shop settings', 'shop'], ['proposalKit', 'Presentation templates', 'proposals']]
+  [['site', 'Site basics', 'site'], ['bottomBar', 'Phone bottom menu', 'bottomBar'], ['shop', 'Shop settings', 'shop'], ['proposalKit', 'Presentation templates', 'proposals']]
     .forEach(([k, name, panel]) => { if (cfg[k] && typeof cfg[k] === 'object') walk(cfg[k], [name], { panel }); });
   return rows;
 }

@@ -11,6 +11,7 @@ psql -d t -f supabase/tests/clients.sql                  # client sign-ins, priv
 psql -d t -f supabase/tests/rfq.sql                      # price requests: the receiver sees only their own, files, Pricing only
 psql -d t -f supabase/tests/wishlists.sql                # wish lists from the shop and from other sites
 psql -d t -f supabase/tests/catalogues.sql               # catalogue client links: selections checked against the copy sent
+psql -d t -f supabase/tests/pipeline.sql                 # campaign tags, visit counts, results, deals (0026)
 ```
 
 Each step prints its label and the result; the expected refusals show as `ERROR: not allowed: …`.

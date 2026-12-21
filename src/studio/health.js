@@ -7,6 +7,7 @@
    Every issue has a stable id, so the editor can ignore it (cfg.health.ignore) and it stays ignored. */
 import { buttonHiddenAt } from './hidebuttons';
 import { postLive } from './schedule';
+import { unmarkedInUse } from './webmark';
 import { CONTACT_TYPES, contactStatus } from './contact';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
 import { resolvePlacement, brokenPlacements } from './blocks';
@@ -71,7 +72,7 @@ function locate(cfg, path) {
     const p = rest[0].v || {}; words.push("Blog: " + (P(p.title) || p.slug || p.id)); go = { panel: "blog", sel: p.id }; hidden = !p.published; rest.splice(0, 1);
   } else if (k === "media" && rest[0]) {
     const m = rest[0].v || {}; words.push("Library: " + (P(m.label) || m.id)); go = { panel: "media", sel: m.id }; rest.splice(0, 1);
-  } else if (k === "site") { words.push("Brand and languages"); if (rest[0] && rest[0].k === "logos") go = { panel: "logo" }; }
+  } else if (k === "site") { words.push("Site basics"); if (rest[0] && rest[0].k === "logos") go = { panel: "logo" }; }
   else if (k === "menu") words.push("Menu");
   else if (k === "bottomBar") { words.push("Phone bottom menu"); go = { panel: "bottomBar" }; if (rest[0] && rest[0].k === "items" && rest[1]) { const it = rest[1].v || {}; words.push("Button: " + (P(it.label) || rest[1].k + 1)); hidden = hidden || !!it.hidden || !(cfg.bottomBar && cfg.bottomBar.show); rest.splice(0, 2); } }
   else if (k) words.push(pretty(k));
@@ -113,7 +114,7 @@ function checkLinks(cfg, add) {
     const issue = (level, title, detail) => add({ id, check: "links", level, title, detail, ...at });
     if (o.type === "url") { if (!t) issue("warn", "“Open link” has no address", "Type the web address, or set the button to Nothing."); else if (!urlOk(t)) issue("warn", "This web address doesn't look right", t); return; }
     if (o.type === "slide") return;
-    if (CONTACT_TYPES.has(o.type)) { const [st, note] = contactStatus(o, cfg); if (st !== "ok") issue("warn", st === "empty" ? "“" + ({ call: "Call", whatsapp: "WhatsApp", email: "Send an email" })[o.type] + "” has no " + (o.type === "email" ? "address" : "number") : note, st === "empty" ? "Type it in, set the site's own number and email under Brand and languages, or set the button to Nothing." : t); return; }
+    if (CONTACT_TYPES.has(o.type)) { const [st, note] = contactStatus(o, cfg); if (st !== "ok") issue("warn", st === "empty" ? "“" + ({ call: "Call", whatsapp: "WhatsApp", email: "Send an email" })[o.type] + "” has no " + (o.type === "email" ? "address" : "number") : note, st === "empty" ? "Type it in, set the site's own number and email under Site basics, or set the button to Nothing." : t); return; }
     if (!t) { issue("warn", "No " + { page: "page", modal: "modal", post: "blog post", doc: "article" }[o.type] + " chosen", "The button does nothing until one is picked."); return; }
     if (o.type === "page") {
       const p = pages.get(t); if (!p) { issue("error", "Goes to a page that no longer exists", "Page “" + t + "”."); return; }
@@ -152,6 +153,11 @@ function checkImages(cfg, add) {
   if (ph.length) add({ id: "img:placeholder", check: "images", level: "info", title: ph.length + (ph.length === 1 ? " place still shows" : " places still show") + " a placeholder scene", detail: "Generated scenes are fine as backgrounds; swap them for real work where it matters.", where: "Library › Missing pictures", go: { panel: "missing" }, count: ph.length });
 }
 
+/** Once some pictures are marked "For the website", the ones the site uses that are not marked are listed as one line. */
+function checkMarks(cfg, add) {
+  const u = unmarkedInUse(cfg, mediaUsage(cfg));
+  if (u.length) add({ id: "img:unmarked", check: "images", level: "info", title: u.length + (u.length === 1 ? " picture on the site is" : " pictures on the site are") + " not marked For the website", detail: "In the Library, filter Used on the site and Not marked, tick them and press For the website, or replace them.", where: "Library", go: { panel: "media" }, count: u.length });
+}
 function checkMedia(cfg, add, usage, langs) {
   const bigKB = Math.max(100, Number(cfg.health && cfg.health.bigFileKB) || 1500);
   (cfg.media || []).forEach((m, i) => {
@@ -197,7 +203,7 @@ function checkArabic(cfg, add, langs) {
   // the site-wide texts
   const S = cfg.site || {};
   [["footer", S.footer, "Footer"], ["cta", S.cta && S.cta.label, "Header button"]].forEach(([k, v, name]) => {
-    if (need(v)) groups.set("site:" + k, { at: { go: { panel: "site" }, where: "Brand and languages", hidden: false }, fields: [name] });
+    if (need(v)) groups.set("site:" + k, { at: { go: { panel: "site" }, where: "Site basics", hidden: false }, fields: [name] });
   });
   groups.forEach((g, key) => add({ id: "ar:" + key, check: "arabic", level: "warn", title: g.fields.length + (g.fields.length === 1 ? " text has" : " texts have") + " no Arabic", detail: g.fields.slice(0, 6).join(", ") + (g.fields.length > 6 ? " and " + (g.fields.length - 6) + " more" : ""), ...g.at, count: g.fields.length }));
 }
@@ -233,8 +239,8 @@ function checkSettings(cfg, add) {
   const S = cfg.site || {};
   const hasQuote = (cfg.pages || []).some(p => (p && p.sections || []).some(s => s && (s.type === "quote" || s.type === "contact") && !s.hidden)) || (cfg.modals || []).some(m => m && (m.sections || []).some(s => s && (s.type === "quote" || s.type === "contact")));
   const viaEmail = (S.forms && S.forms.mode) === "email";
-  if (hasQuote && viaEmail && !String(S.quoteEmail || "").trim()) add({ id: "set:quoteEmail", check: "settings", level: "warn", title: "Quote requests have nowhere to go", detail: "Forms use the email app, but no email is set. Set it under Brand and languages, or send forms to the Inbox.", where: "Brand and languages", go: { panel: "site" } });
-  if (S.homePage && !(cfg.pages || []).some(p => p && p.id === S.homePage)) add({ id: "set:home", check: "settings", level: "error", title: "The home page doesn't exist", detail: "Choose the home page under Brand and languages.", where: "Brand and languages", go: { panel: "site" } });
+  if (hasQuote && viaEmail && !String(S.quoteEmail || "").trim()) add({ id: "set:quoteEmail", check: "settings", level: "warn", title: "Quote requests have nowhere to go", detail: "Forms use the email app, but no email is set. Set it under Site basics, or send forms to the Inbox.", where: "Site basics", go: { panel: "site" } });
+  if (S.homePage && !(cfg.pages || []).some(p => p && p.id === S.homePage)) add({ id: "set:home", check: "settings", level: "error", title: "The home page doesn't exist", detail: "Choose the home page under Site basics.", where: "Site basics", go: { panel: "site" } });
 }
 
 /** All issues, newest rules first in each check. ignored = issues the editor chose to ignore. */
@@ -243,7 +249,7 @@ function runHealth(cfg) {
   const add = x => { if (seen.has(x.id)) { const o = all.find(y => y.id === x.id); if (o) o.count = (o.count || 1) + 1; return; } seen.add(x.id); all.push({ hidden: false, ...x }); };
   const l = cfg && cfg.site && cfg.site.languages, langs = l === "ar" ? ["ar"] : l === "both" ? ["en", "ar"] : ["en"];
   if (!cfg || typeof cfg !== "object") return { issues: [], ignored: [], counts: { error: 0, warn: 0, info: 0 } };
-  checkLinks(cfg, add); checkImages(cfg, add); checkMedia(cfg, add, mediaUsage(cfg), langs); checkArabic(cfg, add, langs);
+  checkLinks(cfg, add); checkImages(cfg, add); checkMedia(cfg, add, mediaUsage(cfg), langs); checkMarks(cfg, add); checkArabic(cfg, add, langs);
   checkPages(cfg, add); checkSettings(cfg, add); checkHidden(cfg, add); checkBlocks(cfg, add);
   const ign = new Set(cfg.health && Array.isArray(cfg.health.ignore) ? cfg.health.ignore : []);
   const visible = all.filter(x => !x.hidden);

@@ -10,8 +10,10 @@
    The plain helpers (which boxes, batches, checks) are in translate.js. */
 import { h, esc, clone } from './core';
 import { Store, callFunction, saveSnapshot } from './store';
+import { askAi, isFatal, isStopped, pause, stopper } from "./aicall";
 import { card, F, toast, touch } from './admin';
 import { SECTION_TYPES } from './data';
+import { PAGE_OPENS } from './servicesfill';
 import { replaceInPlace } from './history';
 import { checkAi, aiEnabled } from './ai';
 import { STATUS_TEXT } from './aitext';
@@ -21,7 +23,6 @@ import './pagewide.css';
 
 const GAP_MS = 8000; // between batches: the AI service allows 8 requests a minute per editor
 const LAST = new WeakMap(); // the last result per page or modal, shown again after the editor redraws
-const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const plainName = v => v && typeof v === "object" ? (v.en || v.ar || "") : String(v || "");
 const arabicOn = () => { const l = Store.draft && Store.draft.site && Store.draft.site.languages; return l === "both" || l === "ar"; };
 
@@ -33,6 +34,14 @@ function eyebrowCount(what, host){
     (s.slides || []).forEach(sl => { if (sl && has(sl.eyebrow)) n++; });
     (s.items || []).forEach(it => { if (it && has(it.kicker)) n++; }); });
   return n;
+}
+
+/** "Services here open": one choice for every Services section and carousel on this page or pop-up. */
+export function pageOpensCard(what, host){
+  const word = what === "page" ? "page" : "pop-up";
+  return card("Services on this " + word,
+    h("p", { class: "hint", style: "margin:0 0 8px", text: "Choose whether the service cards and carousel slides on this " + word + " open their page directly or a pop-up first. Empty lets each service decide (Services and categories), else the section's own setting. A section can ignore this by ignoring each service's choice." }),
+    F(host, "svcOpens", "select", "Services here open", { options: PAGE_OPENS, aka: ["services open page or popup", "skip pop-up on this page", "open directly on this page"] }, () => { if (!host.svcOpens) delete host.svcOpens; touch(); }));
 }
 
 /** @param {"page"|"modal"} what  @param {any} host  @param {() => void} redraw  redraws the editor after Undo */
@@ -51,7 +60,7 @@ function drawTranslate(box, what, host, redraw){
   const word = what === "page" ? "page" : "modal";
   box.textContent = "";
   box.append(h("b", { class: "pw-sub", text: "Arabic from the English" }));
-  if (!arabicOn()){ box.append(h("p", { class: "hint pw-hint", text: "The site is English only, so there is no Arabic side to fill. Turn on Arabic under Design → Brand and languages → Languages first." })); return; }
+  if (!arabicOn()){ box.append(h("p", { class: "hint pw-hint", text: "The site is English only, so there is no Arabic side to fill. Turn on Arabic under Pages and content → Site basics → Languages first." })); return; }
   if (!aiEnabled()){ box.append(h("p", { class: "hint pw-hint", text: "AI writing is switched off under Writing help → AI writer." })); return; }
   const over = h("input", { type: "checkbox" });
   const { boxes, linked } = findBoxes(what, host, SECTION_TYPES);
@@ -77,8 +86,9 @@ async function run(box, what, host, redraw, overwrite){
   const parts = batches(plan.todo);
   box.textContent = "";
   const bar = h("div", { class: "pw-bar" }, h("i")), line = h("p", { class: "hint pw-hint", text: "Saving a safety copy first…" });
-  const stop = { now: false }, stopBtn = h("button", { class: "btn sm", type: "button", text: "Stop after this batch", onclick: () => { stop.now = true; stopBtn.disabled = true; } });
-  box.append(h("b", { class: "pw-sub", text: "Filling the Arabic" }), bar, line, h("div", { class: "pw-acts" }, stopBtn));
+  const S = stopper(), stop = { get now(){ return S.stopped; } }, waitLine = h("p", { class: "hint pw-hint" });
+  const stopBtn = h("button", { class: "btn sm", type: "button", text: "Stop", title: "Stops now. The Arabic already filled stays.", onclick: () => { S.stop(); stopBtn.disabled = true; } });
+  box.append(h("b", { class: "pw-sub", text: "Filling the Arabic" }), bar, line, waitLine, h("div", { class: "pw-acts" }, stopBtn));
   const before = clone(host);
   /* the boxes below still show the old words until the editor redraws: keep them out of reach meanwhile */
   const cardEl = box.closest(".card-a"), others = cardEl && cardEl.parentNode ? [...cardEl.parentNode.children].filter(x => x !== cardEl) : [];
@@ -90,15 +100,17 @@ async function run(box, what, host, redraw, overwrite){
     if (stop.now) break;
     line.textContent = "Batch " + (i + 1) + " of " + parts.length + " · " + all.filled.length + " filled so far";
     bar.firstChild.style.width = Math.round(i / parts.length * 100) + "%";
-    const { body, keeps } = batchRequest(parts[i], { context: (what === "page" ? "Website page: " : "Pop-up window: ") + name, ai: Store.draft.ai || {}, glossary: Store.draft.glossary });
-    let r = await callFunction("ai-write", body);
-    if (!r.ok && r.code === "minute_limit"){ line.textContent = "Waiting a minute for the AI allowance…"; await wait(61000); r = await callFunction("ai-write", body); }
-    if (!r.ok){ error = r.message || "The AI service didn't answer."; parts.slice(i).flat().forEach(b => all.failed.push({ box: b, why: "Not sent: " + error })); break; }
+    const { body, keeps } = batchRequest(parts[i], { context: (what === "page" ? "Website page: " : "Pop-up window: ") + name, ai: Store.draft.ai || {}, glossary: Store.draft.glossary, cfg: Store.draft });
+    const r = await askAi((b, signal) => callFunction("ai-write", b, { signal }), body, { signal: S.signal, onWait: t => { waitLine.textContent = t; } });
+    waitLine.textContent = "";
+    if (isStopped(r)) break;
+    if (!r.ok && isFatal(r)){ error = r.message || "The AI service didn't answer."; parts.slice(i).flat().forEach(b => all.failed.push({ box: b, why: "Not sent: " + error })); break; }
+    if (!r.ok){ parts[i].forEach(b => all.failed.push({ box: b, why: "Not written: " + (r.message || "the AI didn't answer") })); error = "Some batches got no answer from the AI. Press the button again to fill the rest."; if (i < parts.length - 1) await pause(GAP_MS, S.signal); continue; }
     used = r.used ?? used; limit = r.limit ?? limit;
     const got = applyBatch(parts[i], r.items || {}, keeps, Store.draft.glossary);
     all.filled.push(...got.filled); all.failed.push(...got.failed); all.check.push(...got.check); all.words.push(...got.words);
     if (got.filled.length) touch();
-    if (i < parts.length - 1 && !stop.now) await wait(GAP_MS);
+    if (i < parts.length - 1) await pause(GAP_MS, S.signal);
   }
   if (stop.now){ const done = new Set([...all.filled, ...all.failed.map(f => f.box)]); plan.todo.filter(b => !done.has(b)).forEach(b => all.failed.push({ box: b, why: "Stopped before this one" })); }
   bar.firstChild.style.width = "100%";

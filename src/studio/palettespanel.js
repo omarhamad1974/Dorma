@@ -6,8 +6,8 @@ import { h, hexOk, applyTheme, clone } from './core';
 import { Store } from './store';
 import { card, touch, toast, openPanel, colorPanel } from './admin';
 import { askConfirm } from './confirmdlg';
-import { PALETTES, PALETTE_GROUPS, PALETTE_ROLES, STRENGTHS, paletteChecks, paletteScore, paletteWords, colourWords, contrast, readWords, hoverFor,
-  matchingColours, usePalette, paletteFromTheme, upgradeSaved, inUse, tuneBase, tuneColour, tuneOf, roleColour, strengthOf, setStrength, over, shade, sectionShade } from './palettes';
+import { PALETTES, PALETTE_GROUPS, PALETTE_ROLES, paletteChecks, paletteScore, paletteWords, colourWords, contrast, readWords, hoverFor,
+  matchingColours, usePalette, paletteFromTheme, upgradeSaved, inUse, tuneBase, tuneColour, tuneOf, roleColour, over, shade, sectionShade } from './palettes';
 import { photoPaletteCard } from './photopalettepanel';
 import './palettes.css';
 
@@ -126,14 +126,6 @@ function roleSlider(T, mode, r, after) {
   return h('div', { class: 'pt-row' }, h('div', { class: 'pt-name' }, sw, h('b', { text: r.label }), words, read),
     h('div', { class: 'pt-slide' }, h('span', { text: 'Darker' }), i, h('span', { text: 'Lighter' }), reset));
 }
-function strengthSlider(T, mode, s, after) {
-  const v = strengthOf(T, mode, s), out = h('output', { text: Math.round(v * 100) + '%' });
-  const i = h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(v), 'aria-label': s.label + ' strength' });
-  i.addEventListener('input', () => { setStrength(T, mode, s, +i.value); out.textContent = Math.round(+i.value * 100) + '%'; after(); });
-  i.addEventListener('change', () => touch({ theme: true }));
-  return h('div', { class: 'pt-row' }, h('div', { class: 'pt-name' }, h('b', { text: s.label + ' strength' }), h('small', { class: 'pt-what', text: s.what + (mode === 'light' && !s.light ? ' Shared with dark mode.' : '') })),
-    h('div', { class: 'pt-slide' }, h('span', { text: 'See-through' }), i, h('span', { text: 'Solid' }), out));
-}
 function hoverRow(T, mode, after) {
   const L = mode === 'light' ? (T.light = T.light || {}) : T, page = roleColour(T, mode, 'page'), pop = roleColour(T, mode, 'pop');
   const own = hexOk(L.hover), hv = own ? L.hover : hoverFor(pop, page);
@@ -152,9 +144,9 @@ export function fineTuneCard() {
   const modes = h('div', { class: 'pq-chips', role: 'group', 'aria-label': 'Mode to change' }, ...[['dark', 'Dark mode'], ['light', 'Light mode']].map(([id, l]) =>
     h('button', { type: 'button', class: 'chip' + (MODE === id ? ' on' : ''), 'aria-pressed': MODE === id ? 'true' : 'false', text: l, onclick: () => { MODE = id; redraw(); } })));
   const rows = h('div', { class: 'pt-rows' }, ...PALETTE_ROLES.map(r => roleSlider(T, MODE, r, drawView)),
-    hoverRow(T, MODE, drawView), ...STRENGTHS.map(s => strengthSlider(T, MODE, s, drawView)));
+    hoverRow(T, MODE, drawView));
   return card('Fine-tune the colours',
-    h('p', { class: 'adm-intro', style: 'margin:0', text: 'Make any colour a little lighter or darker, and choose how strongly sections, the header and pop-ups show over the page. The sliders start from ' + (base.name ? 'the palette "' + base.name + '"' : 'your colours') + '; the middle is that colour again. Text and titles say how easy they are to read on the page.' }),
+    h('p', { class: 'adm-intro', style: 'margin:0', text: 'Make any colour a little lighter or darker. How strongly sections, the header and pop-ups show over the page sits next to their colour: Spacing and layout → Section backgrounds, Header and menu → Header colours, and Spacing and layout → Pop-ups. The sliders start from ' + (base.name ? 'the palette "' + base.name + '"' : 'your colours') + '; the middle is that colour again. Text and titles say how easy they are to read on the page.' }),
     modes, h('div', { class: 'pt-wrap' }, view, rows));
 }
 

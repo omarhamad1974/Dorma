@@ -20,13 +20,13 @@ import { findBoxes, batches, batchRequest, applyBatch } from './translate';
 import { fillPlan, planCounts, planLine, STEP_WORDS, pageContext, writeBatches, writeRequest, applyEnglish, arabicBoxes, rowReady, resetRow, keepRows, requestsNeeded } from './fillmissing';
 import { GAP } from '../../supabase/functions/ai-write/prompt';
 import { svcFor } from './svcrefsui';
+import { askAi, isFatal, isStopped, pause, stopper } from './aicall';
 import './fillpanel.css';
 
 const GAP_MS = 8000; // between requests: the AI service allows 8 a minute per editor
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
-const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const plain = v => v && typeof v === "object" ? (v.en || v.ar || "") : String(v || "");
-const WORD = { page: "page", modal: "pop-up", section: "section" };
+const WORD = { page: "page", modal: "pop-up", section: "section", site: "site" };
 const arabicOn = () => { const l = Store.draft && Store.draft.site && Store.draft.site.languages; return l === "both" || l === "ar"; };
 
 /** The button (used on the page and pop-up card and on each section). */
@@ -46,6 +46,7 @@ export function fillCard(what, host, redraw, card){
 }
 
 function hostName(what, host){
+  if (what === "site") return host.name || "";
   const n = plain(host.title) || plain(host.name) || host.id || "";
   if (what === "section"){ const T = SECTION_TYPES[host.type]; return (T ? T.label : "Section") + (n ? ": " + n : ""); }
   return n;
@@ -54,6 +55,7 @@ function hostName(what, host){
 /** Words that tell the AI what the place is about: its name and, for a page, its category. */
 function extraContext(what, host){
   const D = Store.draft, out = [];
+  if (what === "site") return out;
   if (what === "page") out.push("Page: " + plain(host.title));
   else if (what === "modal") out.push("Pop-up window: " + plain(host.title || host.name));
   else {
@@ -78,7 +80,7 @@ export function openFill(what, host, redraw){
   let plan = null, run = null;
 
   const back = h("div", { class: "ai-back" }), dlg = h("div", { class: "ai-dlg fm", role: "dialog", "aria-modal": "true", "aria-label": "Fill missing content" });
-  const close = () => { if (run && run.busy){ run.stop = true; } removeEventListener("keydown", onKey); back.remove(); open = null; };
+  const close = () => { if (run && run.busy && run.halt) run.halt(); removeEventListener("keydown", onKey); back.remove(); open = null; };
   const onKey = e => { if (e.key === "Escape" && !(run && run.busy)){ e.preventDefault(); close(); } };
   addEventListener("keydown", onKey); back.addEventListener("pointerdown", e => { if (e.target === back && !(run && run.busy)) close(); });
   open = { close };
@@ -106,7 +108,7 @@ export function openFill(what, host, redraw){
       h("label", { class: "ai-f wide" }, h("span", { text: "What is this " + word + " about? (optional)" }), brief),
       h("div", { class: "fm-opts" },
         tick("english", "Write the missing English", "Empty English boxes are written new; a box with only Arabic gets English from it."),
-        tick("arabic", "Fill the missing Arabic from the English", opt.arabic || arabicOn() ? "Also for the English written now." : "The site is English only (Design → Brand and languages).", !arabicOn()),
+        tick("arabic", "Fill the missing Arabic from the English", opt.arabic || arabicOn() ? "Also for the English written now." : "The site is English only (Pages and content → Site basics).", !arabicOn()),
         tick("general", "Use general industry knowledge", "Explain printing, materials or marketing in general terms. Dorma facts still only come from your site."),
         tick("optional", "Also fill boxes that can stay empty", "Eyebrows, small labels, captions, bullet lists and button words. They are listed either way, just not ticked."),
         tick("hidden", "Include hidden sections and cards"),
@@ -121,7 +123,7 @@ export function openFill(what, host, redraw){
 
   /* ---------- 2. the list ---------- */
   function makePlan(){
-    const { boxes, linked } = findBoxes(what, host, SECTION_TYPES);
+    const { boxes, linked } = what === "site" ? { boxes: host.boxes(opt.hidden), linked: 0 } : findBoxes(what, host, SECTION_TYPES);
     plan = { ...fillPlan(boxes, { english: opt.english, arabic: opt.arabic && arabicOn(), optional: opt.optional, hidden: opt.hidden }), linked, boxes };
   }
   function drawList(){
@@ -130,7 +132,7 @@ export function openFill(what, host, redraw){
     const info = h("p", { class: "fm-sum" });
     const go = h("button", { class: "btn primary", type: "button" });
     const sync = () => {
-      const c = planCounts(rows), need = requestsNeeded(rows, { arabic: opt.arabic });
+      const c = planCounts(rows), need = requestsNeeded(rows, { arabic: opt.arabic, by: what === "site" ? r => r.box.top : null });
       info.textContent = c.total ? planLine(c) + ". This uses about " + need + " of today's AI requests." : "Nothing is ticked.";
       go.textContent = c.total ? "Write " + c.total + (c.total === 1 ? " box" : " boxes") : "Nothing to write"; go.disabled = !c.total;
     };
@@ -164,55 +166,71 @@ export function openFill(what, host, redraw){
   }
 
   /* ---------- 3. writing ---------- */
-  async function startRun(){
+  /* again: only the boxes the last run left (Try again on the check step); the rest keep their new words */
+  async function startRun(again){
     const st0 = await checkAi();
     if (st0.state !== "ready"){ toast(st0.message || STATUS_TEXT[st0.state] || STATUS_TEXT.error); return; }
-    const rows = plan.rows.filter(r => r.on);
+    const allRows = again && run ? run.rows : plan.rows.filter(r => r.on);
+    const rows = again ? allRows.filter(r => !rowReady(r)) : allRows;
     rows.forEach(resetRow);
-    run = { busy: true, stop: false, used: null, limit: null, error: "", words: [], check: [] };
+    const S = stopper();
+    run = { busy: true, get stop(){ return S.stopped; }, halt: S.stop, used: run && again ? run.used : null, limit: run && again ? run.limit : null, error: "", words: again && run ? run.words : [], check: again && run ? run.check : [], rows: allRows };
     step(3); body.textContent = "";
-    const bar = h("div", { class: "pw-bar" }, h("i")), line = h("p", { class: "ai-note", text: "Starting…" });
-    const stopBtn = h("button", { class: "btn sm", type: "button", text: "Stop after this request", onclick: () => { run.stop = true; stopBtn.disabled = true; } });
-    body.append(h("b", { text: "Writing" }), bar, line, h("div", { class: "ai-row" }, stopBtn));
-    const writes = writeBatches(rows.filter(r => r.step !== "ar"));
-    const context = pageContext(plan.boxes, extraContext(what, host));
+    const bar = h("div", { class: "pw-bar" }, h("i")), line = h("p", { class: "ai-note", text: "Starting…" }), wait = h("p", { class: "hint" });
+    const stopBtn = h("button", { class: "btn sm", type: "button", text: "Stop", title: "Stops now. What is already written stays for you to check.", onclick: () => { S.stop(); stopBtn.disabled = true; } });
+    body.append(h("b", { text: "Writing" }), bar, line, wait, h("div", { class: "ai-row" }, stopBtn));
+    /* the whole site (Writing help → Missing texts): one place at a time, each with its own words as context */
+    const tops = what === "site" ? [...new Set(rows.map(r => r.box.top))] : [null];
+    const writes = [];
+    tops.forEach(top => {
+      const mine = top == null ? rows : rows.filter(r => r.box.top === top);
+      const context = pageContext(top == null ? plan.boxes : plan.boxes.filter(b => b.top === top), top == null ? extraContext(what, host) : [top]);
+      const svc = svcFor(D, { obj: top == null ? host : null, text: context });
+      writeBatches(mine.filter(r => r.step !== "ar")).forEach(batch => writes.push({ batch, context, svc }));
+    });
     const total = writes.length + Math.max(1, Math.ceil(rows.length / 20));
     let done = 0;
+    /* one request: a time limit, one retry when the AI is busy, a counted wait for the minute allowance, Stop at once.
+       A request that still fails leaves only its own boxes empty; the others go on, unless nothing can work (no key, daily limit). */
     const call = async body => {
-      let r = await callFunction("ai-write", body);
-      if (!r.ok && r.code === "minute_limit"){ line.textContent = "Waiting a minute for the AI allowance…"; await wait(61000); r = await callFunction("ai-write", body); }
-      if (r.ok){ run.used = r.used ?? run.used; run.limit = r.limit ?? run.limit; } else run.error = r.message || "The AI service didn't answer.";
+      const r = await askAi((b, signal) => callFunction("ai-write", b, { signal }), body, { signal: S.signal, onWait: t => { wait.textContent = t; } });
+      wait.textContent = "";
+      if (r.ok){ run.used = r.used ?? run.used; run.limit = r.limit ?? run.limit; }
+      else if (isFatal(r)) run.error = r.message || "The AI service didn't answer.";
       return r;
     };
+    const miss = (list, r) => { if (!isStopped(r)) list.forEach(x => { if (!x.why) x.why = "Not written: " + (r.message || "the AI didn't answer"); }); };
     for (let i = 0; i < writes.length && !run.stop && !run.error; i++){
       line.textContent = "English: request " + (i + 1) + " of " + writes.length;
       bar.firstChild.style.width = Math.round(done / total * 100) + "%";
-      const r = await call(writeRequest(writes[i], { context, brief: opt.brief, tune: st.tune, general: opt.general, ai: D.ai, glossary: D.glossary, svc }));
-      if (!r.ok) break;
-      applyEnglish(writes[i], r.items || {});
+      const w = writes[i];
+      const r = await call(writeRequest(w.batch, { context: w.context, brief: opt.brief, tune: st.tune, general: opt.general, ai: D.ai, glossary: D.glossary, svc: w.svc, cfg: D }));
       done++;
-      if (!run.stop) await wait(GAP_MS);
+      if (!r.ok){ miss(w.batch, r); continue; }
+      applyEnglish(w.batch, r.items || {});
+      if (i < writes.length - 1) await pause(GAP_MS, S.signal);
     }
     if (opt.arabic && arabicOn() && !run.stop && !run.error){
       const parts = batches(arabicBoxes(rows));
-      for (let i = 0; i < parts.length && !run.stop; i++){
+      if (parts.length && writes.length) await pause(GAP_MS, S.signal);
+      for (let i = 0; i < parts.length && !run.stop && !run.error; i++){
         line.textContent = "Arabic: request " + (i + 1) + " of " + parts.length;
         bar.firstChild.style.width = Math.round(Math.min(done, total - 1) / total * 100) + "%";
-        const { body: rb, keeps } = batchRequest(parts[i], { context: (what === "modal" ? "Pop-up window: " : "Website " + word + ": ") + name, ai: D.ai, glossary: D.glossary });
+        const { body: rb, keeps } = batchRequest(parts[i], { context: what === "site" ? "Website: " + [...new Set(parts[i].map(b => b.row && b.row.box.top).filter(Boolean))].join(", ").slice(0, 200) : (what === "modal" ? "Pop-up window: " : "Website " + word + ": ") + name, ai: D.ai, glossary: D.glossary, cfg: D });
         const r = await call(rb);
-        if (!r.ok) break;
+        done++;
+        if (!r.ok){ if (!isStopped(r)) parts[i].forEach(b => { if (b.row.step === "ar"){ if (!b.row.why) b.row.why = "Not written: " + (r.message || "the AI didn't answer"); } else b.row.arWhy = r.message || "the AI didn't answer"; }); continue; }
         const got = applyBatch(parts[i], r.items || {}, keeps, D.glossary);
         got.filled.forEach(b => { b.row.ar = b.ar; });
         got.failed.forEach(f => { if (f.box.row.step === "ar") f.box.row.why = f.why; else f.box.row.arWhy = f.why; });
         run.check.push(...got.check); run.words.push(...got.words);
-        done++;
-        if (i < parts.length - 1 && !run.stop) await wait(GAP_MS);
+        if (i < parts.length - 1) await pause(GAP_MS, S.signal);
       }
     }
     rows.forEach(r => { if (!r.why && !rowReady(r)) r.why = run.error ? "Not sent: " + run.error : run.stop ? "Stopped before this one" : "Nothing came back"; });
     run.busy = false;
     bar.firstChild.style.width = "100%";
-    drawReview(rows);
+    drawReview(allRows);
   }
 
   /* ---------- 4. check and keep ---------- */
@@ -240,13 +258,16 @@ export function openFill(what, host, redraw){
     }
     const failed = rows.filter(r => !rowReady(r));
     if (failed.length) body.append(h("details", { class: "pw-list", open: failed.length <= 5 }, h("summary", { text: failed.length + (failed.length === 1 ? " box was" : " boxes were") + " left as they were" }),
-      h("ul", {}, ...failed.map(r => h("li", {}, h("span", { class: "pw-where", text: r.box.where + " › " + r.box.label }), h("span", { text: r.why }))))));
+      h("ul", {}, ...failed.map(r => h("li", {}, h("span", { class: "pw-where", text: r.box.where + " › " + r.box.label }), h("span", { text: r.why }))))),
+      h("div", { class: "ai-row" }, h("button", { class: "btn sm", type: "button", text: "Try again for the " + (failed.length === 1 ? "one" : failed.length) + " left",
+        title: "Asks the AI again for these boxes only. The ones above keep their new words.", onclick: () => startRun(true) })));
     if (run.check.length) body.append(h("details", { class: "pw-list", open: true }, h("summary", { text: "Check the numbers in " + run.check.length + (run.check.length === 1 ? " box" : " boxes") }),
       h("ul", {}, ...run.check.map(c => h("li", {}, h("span", { class: "pw-where", text: c.box.where + " › " + c.box.label }), h("span", { text: "The Arabic may be missing " + c.numbers.join(", ") + "." }))))));
     keep.onclick = async () => {
       keep.disabled = true;
       const safe = Store.mode === "db" ? await saveSnapshot("Before Fill missing content: " + word + " " + String(name).slice(0, 60), "auto") : false;
-      const before = clone(host);
+      /* Undo: the whole page, pop-up or section; for the whole site only the boxes this run changes */
+      const before = what === "site" ? ready.filter(r => r.on).map(r => ({ obj: r.box.obj, key: r.box.key, v: clone(r.box.obj[r.box.key] ?? null) })) : clone(host);
       const n = keepRows(ready);
       touch(); redraw();
       drawDone(n, before, safe);
@@ -262,7 +283,9 @@ export function openFill(what, host, redraw){
     body.append(h("b", { text: n + (n === 1 ? " box filled" : " boxes filled") }),
       h("p", { class: "ai-note", text: (safe ? "A safety copy is in Site care → Backups and versions. " : "") + "The " + word + " now shows the new words. Undo puts it back exactly as it was." }),
       h("div", { class: "ai-foot" }, h("span", {}), h("div", { class: "ai-row" },
-        h("button", { class: "btn", type: "button", text: "Undo", onclick: e => { if (undone) return; undone = true; replaceInPlace(host, clone(before)); touch(); redraw(); e.currentTarget.disabled = true; toast("The " + word + " is back as it was."); } }),
+        h("button", { class: "btn", type: "button", text: "Undo", onclick: e => { if (undone) return; undone = true;
+          if (what === "site") before.forEach(b => { if (b.v == null) delete b.obj[b.key]; else b.obj[b.key] = clone(b.v); }); else replaceInPlace(host, clone(before));
+          touch(); redraw(); e.currentTarget.disabled = true; toast("The " + word + " is back as it was."); } }),
         h("button", { class: "btn primary", type: "button", text: "Done", onclick: close }))));
   }
 

@@ -7,18 +7,20 @@
    before anything changes, then Undo. Edit opens the service's row in the list below. Rules: servicecheck.js. */
 import { h, plain } from './core';
 import { Store, callFunction, saveSnapshot } from './store';
+import { askAi, isFatal, isStopped, pause, stopper } from './aicall';
 import { toast, touch } from './admin';
 import { checkAi, aiEnabled } from './ai';
 import { STATUS_TEXT } from './aitext';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { serviceRequest, applyWritten } from './svcrefs';
+import { svcPrefs } from './svcrefsui';
 import { batches, batchRequest, applyBatch } from './translate';
+import { boxWords } from './ailengths';
 import { serviceCheck, checkCounts, CHECK_FIELDS, CHECK_FILTERS, passes, notShownWhy, gapPlan, checkCsv, pairOf } from './servicecheck';
 import { foldText } from './searchtext';
 import './servicecheck.css';
 
 const GAP_MS = 8000; // the AI service allows 8 requests a minute per editor
-const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const S = { filter: 'gaps', q: '', undo: null }; // kept while the tab redraws
 const STATE_WORD = { full: 'written', noAr: 'Arabic missing', noEn: 'English missing', empty: 'empty' };
 const MARK = { full: '✓', noAr: 'EN', noEn: 'AR', empty: '–' };
@@ -94,39 +96,43 @@ async function runFill(D, plan, out, done) {
   if (status && status.state && status.state !== 'ready') { out.append(h('p', { class: 'ai-warn', text: STATUS_TEXT[status.state] || 'AI writing is not ready.' })); return; }
   const arabic = ['both', 'ar'].includes((D.site && D.site.languages) || 'both');
   const byId = new Map((D.categories || []).map((c) => [c && c.id, c]));
-  const bar = h('div', { class: 'sr-bar' }, h('span', {})), msg = h('p', { class: 'hint' }), R = { stop: false };
-  const stop = h('button', { type: 'button', class: 'btn sm', text: 'Stop', onclick: () => { R.stop = true; stop.disabled = true; msg.textContent = 'Stopping after this one…'; } });
-  out.append(bar, msg, h('div', { class: 'ai-row' }, stop));
+  const S = stopper(), bar = h('div', { class: 'sr-bar' }, h('span', {})), msg = h('p', { class: 'hint' }), waitLine = h('p', { class: 'hint' });
+  const R = { quit: false, get stop() { return this.quit || S.stopped; }, set stop(v) { this.quit = v; } };
+  const stop = h('button', { type: 'button', class: 'btn sm', text: 'Stop', onclick: () => { S.stop(); stop.disabled = true; msg.textContent = 'Stopped. Showing what was written…'; } });
+  out.append(bar, msg, waitLine, h('div', { class: 'ai-row' }, stop));
   const rows = [], fails = [];
   const total = plan.write.length + Math.ceil(plan.translate.length / 20);
   let step = 0;
-  const call = async (body) => { let r = await callFunction('ai-write', body);
-    if (!r.ok && r.code === 'minute_limit') { msg.textContent = 'Waiting a minute for the AI allowance…'; await wait(61000); r = await callFunction('ai-write', body); } return r; };
+  const call = async (body) => { const r = await askAi((b, signal) => callFunction('ai-write', b, { signal }), body, { signal: S.signal, onWait: (t) => { waitLine.textContent = t; } });
+    waitLine.textContent = ''; return r; };
   /* 1. English missing: write it (and its Arabic) from the service's reference */
   for (const w of plan.write) {
     if (R.stop) break; const c = byId.get(w.id); if (!c) continue;
     msg.textContent = `Writing ${++step} of ${total}: ${plain(pairOf(c.label).en) || c.id}`; bar.firstChild.style.width = Math.round(step / total * 100) + '%';
-    const body = serviceRequest(D, c.id, w.want, { ai: D.ai || {}, tune: { ...((D.ai && D.ai.style) || {}) }, glossary: glossaryForRequest(D.glossary, pairOf(c.label).en) });
+    const P = svcPrefs(); // Writing help → AI writer → Lengths and style: how service texts are written (lengths: cfg.ai.lengths)
+    const body = serviceRequest(D, c.id, w.want, { ai: D.ai || {}, tune: { ...(P.style || (D.ai && D.ai.style) || {}) }, note: P.note || '', general: P.general == null ? !!(D.ai && D.ai.general) : !!P.general, glossary: glossaryForRequest(D.glossary, pairOf(c.label).en) });
     const r = await call(body);
-    if (!r.ok) { fails.push((pairOf(c.label).en || c.id) + ': ' + (r.message || 'no answer')); if (['day_limit', 'no_key', 'not_editor', 'signed_out', 'not_deployed'].includes(r.code)) { R.stop = true; break; } continue; }
+    if (isStopped(r)) break;
+    if (!r.ok) { fails.push((pairOf(c.label).en || c.id) + ': ' + (r.message || 'no answer')); if (isFatal(r)) { R.stop = true; break; } continue; }
     const f = r.fields || {};
     w.want.forEach((k) => { const v = f[k]; if (!v) return; const key = { short: 'short', brief: 'text', desc: 'desc' }[k];
       rows.push({ id: c.id, part: k, key, en: v.en || '', ar: v.ar || '', now: pairOf(c[key]), use: true }); });
-    await wait(GAP_MS);
+    await pause(GAP_MS, S.signal);
   }
   /* 2. only Arabic missing: translate the English (the English stays as it is) */
   const boxes = R.stop ? [] : plan.translate.map((t, i) => { const c = byId.get(t.id); if (!c) return null; const now = pairOf(c[t.key]);
-    return { id: 'b' + i, obj: { v: c[t.key] }, key: 'v', kind: 'text', label: LABEL[t.key === 'label' ? 'name' : t.key] || t.key, en: now.en, ar: '', cat: c.id, field: t.key, now }; }).filter((b) => b && b.en);
+    return { id: 'b' + i, obj: { v: c[t.key] }, key: 'v', kind: 'text', label: LABEL[t.key === 'label' ? 'name' : t.key] || t.key, en: now.en, ar: '', cat: c.id, field: t.key, now, words: boxWords(D, c, t.key) }; }).filter((b) => b && b.en);
   for (const part of batches(boxes)) {
     if (R.stop) break;
     msg.textContent = `Translating ${++step} of ${total}`; bar.firstChild.style.width = Math.round(step / total * 100) + '%';
     const { body, keeps } = batchRequest(part, { context: 'Service names and descriptions of the services tree', ai: D.ai || {}, glossary: D.glossary });
     const r = await call(body);
-    if (!r.ok) { fails.push('Arabic: ' + (r.message || 'no answer')); if (['day_limit', 'no_key', 'not_editor', 'signed_out', 'not_deployed'].includes(r.code)) break; continue; }
+    if (isStopped(r)) break;
+    if (!r.ok) { fails.push('Arabic: ' + (r.message || 'no answer')); if (isFatal(r)) break; continue; }
     const got = applyBatch(part, r.items || {}, keeps, D.glossary); // writes into the scratch copies only
     got.failed.forEach((x) => fails.push(x.box.label + ' (' + x.box.en.slice(0, 40) + '): ' + x.why));
     got.filled.forEach((b) => rows.push({ id: b.cat, part: b.field === 'label' ? 'nameAr' : { short: 'short', text: 'brief', desc: 'desc' }[b.field], key: b.field, en: b.field === 'label' ? '' : b.en, ar: pairOf(b.obj.v).ar, now: b.now, use: true, arOnly: true }));
-    await wait(GAP_MS);
+    await pause(GAP_MS, S.signal);
   }
   bar.firstChild.style.width = '100%';
   review(D, rows, fails, out, arabic, done);

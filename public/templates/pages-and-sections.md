@@ -439,6 +439,35 @@ Effect: Waving print sheet
 Height: Tall
 
 ---
+Section: Project brief form
+Heading: Tell us about your project
+Ask the quantity: yes
+Ask when they need it: yes
+
+---
+Section: What are you planning?
+Heading: What are you planning?
+Occasions:
+- Occasion: An exhibition
+- Occasion: A new shop or office
+
+---
+Section: You may also like
+Eyebrow: See also
+Heading: You may also like
+
+---
+Section: Materials and finishes explorer
+Heading: Materials and finishes
+Materials:
+- Material: Material name
+
+---
+Section: Free layout
+Eyebrow: Free layout
+Heading: Place anything anywhere
+
+---
 Section: Steps
 Heading: How it works
 Style: Numbered line

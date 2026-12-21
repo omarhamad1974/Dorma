@@ -8,6 +8,7 @@
    Write with AI and Fill missing content add the reference of the service they are writing about (svcFor). */
 import { h } from './core';
 import { Store, callFunction, saveSnapshot } from './store';
+import { askAi, isFatal, isStopped, pause, stopper } from './aicall';
 import { card, toast, touch, openPanel } from './admin';
 import { askConfirm } from './confirmdlg';
 import { checkAi, aiEnabled, tuneBlock } from './ai';
@@ -17,9 +18,9 @@ import { labelOf, catChain } from './libcats';
 import { parseRefs, matchEntries, applyImport, exportRefs, refsToUse, refPrompt, categoryOf, linkLoose, nameChanges, applyNames, namesToGlossary,
   serviceCats, refSettings, refCounts, cleanRef, hasRef, hostOf, writePlan, serviceRequest, applyWritten, WRITE_PARTS, MAX_LINKS } from './svcrefs';
 import './svcrefs.css';
+import { lengthsLink } from './lengthspanel';
 
 const GAP_MS = 8000; // the AI service allows 8 requests a minute per editor
-const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const ar = (c) => (c && c.label && typeof c.label === 'object' ? c.label.ar || '' : '');
 const nameOf = (c) => labelOf(c) || ar(c) || c.id;
 const depth = (D, c) => Math.max(0, catChain(D, c.id).length - 1);
@@ -188,9 +189,13 @@ function download(text, name) {
 }
 
 /* ---------- "Write every service" ---------- */
-const PREF = () => (Store.draft.ai.svcWrite = { parts: ['short', 'brief', 'desc', 'nameAr'], only: 'empty', which: 'ref', brief: [25, 40], desc: [100, 150], ...(Store.draft.ai.svcWrite || {}) });
+/* cfg.ai.svcWrite: what Write every service writes, and how service texts are written (style, note, general). Older saves
+   also hold brief/desc word ranges here: ailengths.js reads them until Lengths and style (cfg.ai.lengths) is changed. */
+/* the services ticked in "Only the services I pick" (kept for this visit only) */
+const PICKED = new Set();
+const PREF = () => (Store.draft.ai.svcWrite = { parts: ['short', 'brief', 'desc', 'nameAr'], only: 'empty', which: 'ref', ...(Store.draft.ai.svcWrite || {}) });
 function writeCard(redraw) {
-  const D = Store.draft, P = PREF(), box = card('Write every service');
+  const D = Store.draft, P = PREF(), box = card('Write every service'), picked = PICKED;
   box.append(h('p', { class: 'adm-intro', text: 'One press writes each service\'s texts in English and Arabic from its own reference. Nothing changes until you check the list and press "Put the ticked ones in"; Undo puts everything back.' }));
   const parts = h('div', { class: 'sr-parts' });
   WRITE_PARTS.forEach(([k, label, hint]) => {
@@ -198,24 +203,45 @@ function writeCard(redraw) {
     c.addEventListener('change', () => { P.parts = c.checked ? [...new Set([...P.parts, k])] : P.parts.filter((x) => x !== k); touch(); count(); });
     parts.append(h('label', { class: 'toggle fm-opt' }, c, h('span', {}, label, h('small', { text: hint }))));
   });
-  const num = (key, i, label) => { const inp = h('input', { type: 'number', min: 5, max: 400, step: 5, value: P[key][i], 'aria-label': label });
-    inp.addEventListener('change', () => { const v = Math.max(5, Math.min(400, +inp.value || P[key][i])); P[key] = i ? [P[key][0], Math.max(P[key][0], v)] : [v, Math.max(v, P[key][1])]; touch(); }); return inp; };
-  const words = h('div', { class: 'sr-words' }, h('span', { text: 'Short description' }), num('brief', 0, 'Short description, fewest words'), h('span', { text: 'to' }), num('brief', 1, 'Short description, most words'), h('span', { text: 'words · Longer' }),
-    num('desc', 0, 'Longer description, fewest words'), h('span', { text: 'to' }), num('desc', 1, 'Longer description, most words'), h('span', { text: 'words' }));
+  const words = lengthsLink(['brief', 'desc']); // the word ranges live in Writing help → AI writer → Lengths and style
   const choose = (key, opts) => { const s = h('select', { 'aria-label': key }, ...opts.map(([v, t]) => h('option', { value: v, text: t, selected: P[key] === v }))); s.addEventListener('change', () => { P[key] = s.value; touch(); count(); }); return s; };
   const only = choose('only', [['empty', 'Only where a text is missing'], ['all', 'Write them all again']]);
-  const which = choose('which', [['ref', 'Services with a reference'], ['all', 'Every service']]);
+  const which = choose('which', [['ref', 'Services with a reference'], ['all', 'Every service'], ['pick', 'Only the services I pick']]);
+  const pickBox = h('div', { class: 'sr-pick' });
+  const drawPick = () => {
+    pickBox.hidden = P.which !== 'pick'; if (pickBox.hidden) return;
+    const cats = serviceCats(D).filter((c) => !c.off), kidsOf = (id) => cats.filter((x) => x.parent === id);
+    const below = (id) => kidsOf(id).flatMap((k) => [k.id, ...below(k.id)]);
+    const q = h('input', { type: 'search', placeholder: 'Search services', 'aria-label': 'Search services' });
+    const list = h('div', { class: 'sr-picklist' });
+    const sum = h('small', { class: 'hint' });
+    const paint = () => {
+      const t = q.value.trim().toLowerCase();
+      list.replaceChildren(...cats.filter((c) => !t || (nameOf(c) + ' ' + ar(c)).toLowerCase().includes(t)).map((c) => {
+        const cb = h('input', { type: 'checkbox', checked: picked.has(c.id) || null });
+        cb.addEventListener('change', () => { const ids = [c.id, ...below(c.id)]; ids.forEach((i) => (cb.checked ? picked.add(i) : picked.delete(i))); paint(); count(); });
+        const n = below(c.id).length;
+        return h('label', { class: 'toggle fm-opt' }, cb, h('span', {}, indent(D, c) + nameOf(c), n ? h('small', { text: ' ticking it also ticks its ' + n + ' below' }) : null));
+      }));
+      sum.textContent = picked.size + ' ticked';
+    };
+    q.addEventListener('input', paint);
+    pickBox.replaceChildren(h('div', { class: 'ai-row' }, q, h('button', { type: 'button', class: 'btn sm', text: 'Tick all shown', onclick: () => { [...list.querySelectorAll('input')].forEach((i) => { if (!i.checked) i.click(); }); } }),
+      h('button', { type: 'button', class: 'btn sm', text: 'Clear', onclick: () => { picked.clear(); paint(); count(); } })), sum, list);
+    paint();
+  };
+  which.addEventListener('change', () => { if (P.which === 'pick') { P.only = 'all'; only.value = 'all'; } drawPick(); });
   const note = h('textarea', { rows: 2, placeholder: 'Optional note for every service, e.g. mention that design and production are under one roof.', 'aria-label': 'Note' });
   const st = { tune: { ...(D.ai.style || {}) }, presetId: '', refs: new Set(), extra: '', open: false };
   const general = h('input', { type: 'checkbox', checked: D.ai.general === true || null });
   const line = h('p', { class: 'hint' });
   const go = h('button', { type: 'button', class: 'btn primary', text: 'Write every service' });
-  const plan = () => writePlan(D, { parts: P.parts, only: P.only, which: P.which, arabic: arabicSite() });
+  const plan = () => writePlan(D, { parts: P.parts, only: P.only, which: P.which, arabic: arabicSite(), ids: [...picked] });
   function count() { const p = plan(); line.textContent = p.length ? `${p.length} service${p.length > 1 ? 's' : ''} to write: ${p.length} AI request${p.length > 1 ? 's' : ''}, about ${Math.ceil(p.length * GAP_MS / 60000)} minute${p.length * GAP_MS > 60000 ? 's' : ''}.` : 'Nothing to write with these choices.'; go.disabled = !p.length; }
-  count();
+  count(); drawPick();
   const out = h('div', { class: 'sr-run' });
   go.addEventListener('click', () => run(plan(), out, { note: note.value, tune: st.tune, general: general.checked }, redraw));
-  box.append(parts, words, h('div', { class: 'ai-row' }, only, which), note, tuneBlock(st, arabicSite() ? ['en', 'ar'] : ['en'], () => {}, { refs: false }),
+  box.append(parts, words, h('div', { class: 'ai-row' }, only, which), pickBox, note, tuneBlock(st, arabicSite() ? ['en', 'ar'] : ['en'], () => {}, { refs: false }),
     h('label', { class: 'toggle' }, general, h('span', { text: 'Use general industry knowledge (facts about Dorma still only from your site and notes)' })), line, h('div', { class: 'ai-row' }, go), out);
   return box;
 }
@@ -229,25 +255,26 @@ async function run(plan, out, opt, redraw) {
   if (plan.length > left) toast(`Today's AI allowance has ${left} requests left; the rest can be written tomorrow.`);
   out.textContent = '';
   const bar = h('div', { class: 'sr-bar' }, h('span', {})), msg = h('p', { class: 'hint' }), stop = h('button', { type: 'button', class: 'btn sm', text: 'Stop' });
-  const R = { stop: false };
-  stop.addEventListener('click', () => { R.stop = true; stop.disabled = true; msg.textContent = 'Stopping after this one…'; });
-  out.append(bar, msg, h('div', { class: 'ai-row' }, stop));
+  const S = stopper(), R = { get stop() { return S.stopped; } }, waitLine = h('p', { class: 'hint' });
+  stop.addEventListener('click', () => { S.stop(); stop.disabled = true; msg.textContent = 'Stopped. Showing what was written…'; });
+  out.append(bar, msg, waitLine, h('div', { class: 'ai-row' }, stop));
   const rows = [], fails = [], byId = new Map((D.categories || []).map((c) => [c && c.id, c]));
   for (let i = 0; i < plan.length && !R.stop; i++) {
     const c = byId.get(plan[i].id); if (!c) continue;
     msg.textContent = `Writing ${i + 1} of ${plan.length}: ${nameOf(c)}`; bar.firstChild.style.width = Math.round(i / plan.length * 100) + '%';
-    const body = serviceRequest(D, c.id, plan[i].want, { words: { brief: P.brief, desc: P.desc }, note: opt.note, tune: opt.tune, general: opt.general, ai: D.ai,
+    const body = serviceRequest(D, c.id, plan[i].want, { note: opt.note, tune: opt.tune, general: opt.general, ai: D.ai,
       glossary: glossaryForRequest(D.glossary, nameOf(c) + '\n' + ar(c)) });
-    let r = await callFunction('ai-write', body);
-    if (!r.ok && r.code === 'minute_limit') { msg.textContent = 'Waiting a minute for the AI allowance…'; await wait(61000); r = await callFunction('ai-write', body); }
-    if (!r.ok) { fails.push(nameOf(c) + ': ' + (r.message || 'no answer')); if (['day_limit', 'no_key', 'not_editor', 'signed_out', 'not_deployed'].includes(r.code)) break; continue; }
+    const r = await askAi((b, signal) => callFunction('ai-write', b, { signal }), body, { signal: S.signal, onWait: (t) => { waitLine.textContent = t; } });
+    waitLine.textContent = '';
+    if (isStopped(r)) break;
+    if (!r.ok) { fails.push(nameOf(c) + ': ' + (r.message || 'no answer')); if (isFatal(r)) break; continue; }
     const f = r.fields || {};
     plan[i].want.forEach((k) => {
       const v = f[k]; if (!v) return;
       const now = k === 'nameAr' ? { en: '', ar: ar(c) } : pairText(c[{ short: 'short', brief: 'text', desc: 'desc' }[k]]);
       rows.push({ id: c.id, part: k, en: k === 'nameAr' ? '' : v.en || '', ar: k === 'nameAr' ? v : v.ar || '', now, use: true, refs: r.refs || [], notes: r.notes || [] });
     });
-    if (i < plan.length - 1 && !R.stop) await wait(GAP_MS);
+    if (i < plan.length - 1) await pause(GAP_MS, S.signal);
   }
   bar.firstChild.style.width = '100%';
   review(rows, fails, out, redraw);
@@ -274,7 +301,7 @@ function review(rows, fails, out, redraw) {
   const keep = h('button', { type: 'button', class: 'btn primary', text: 'Put the ticked ones in', onclick: async () => {
     keep.disabled = true;
     if (Store.mode === 'db') await saveSnapshot('Before Write every service', 'auto');
-    const r = applyWritten(D, rows, { arabic: two });
+    const r = applyWritten(D, rows, { arabic: two, fillOnly: PREF().only === 'empty' });
     lastUndo = { what: `Wrote ${r.n} text${r.n === 1 ? '' : 's'} for the services.`, undo: r.undo };
     touch(); toast(lastUndo.what + ' Check them in Services and categories.'); redraw();
   } });
@@ -283,3 +310,5 @@ function review(rows, fails, out, redraw) {
       h('button', { type: 'button', class: 'btn', text: 'Open Services and categories', onclick: () => openPanel('categories') })));
 }
 
+/* used by Writing help → Missing texts → Services (svctextspanel.js) */
+export { run as writeServices, PREF as svcPrefs };
