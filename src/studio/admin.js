@@ -1420,8 +1420,7 @@ const resetSlides=()=>h("button",{class:"btn sm",type:"button",text:"Make every 
 function panelPictures(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion, G=M.deco;
   body.append(h("p",{class:"adm-intro",text:"Everything about pictures and videos: the colour filter, captions, how pictures appear and the pictures on linked items."}),
-    card("Pictures for the website",h("p",{class:"adm-intro",style:"margin:0",text:"In the Library, mark the pictures and videos that are approved for the site (open one → For the website, or tick several → For the website). This setting then lets the automatic ones use only those. Where a category has no marked picture, all its pictures stay in use so nothing goes blank."}),
-      fieldsFor(G,[["picsMarked","select","Automatic pictures use",{options:OPT.picsMarked,aka:["only marked pictures","website approved pictures","for the website only"]}]])),
+    card("Pictures for the website",seeTab("Which pictures the automatic ones may use is set at the top of the","media","Library")),
     card("Image filter",h("p",{class:"adm-intro",style:"margin:0",text:"A colour or gradient over every image and video. Any Library item, carousel or slide can turn it off or use its own."}),
       overlayEditor(T,"imageOverlay",{preview:true}),
       fieldsFor(T,[["overlayIntensity","range","Filter strength on every image (0 = off)",{min:0,max:1.5,step:.05,theme:true}],["overlay","range","Dark shade on heroes",{min:0,max:1.4,step:.01,theme:true,adv:true}],["imageBrightness","range","Image brightness",{min:.3,max:1.1,step:.01,theme:true,adv:true}],["grain","toggle","Film grain on heroes",{theme:true,adv:true}]])),
@@ -1452,13 +1451,14 @@ function panelLayout(body){
       fieldsFor(T,[["radius","range","Corner radius (cards, pictures, buttons)",{min:0,max:16,step:1,theme:true}]]),
       fieldsFor(G,[["cardLook","select","Card look (surface)",{options:OPT.cardLook}],["cardRound","select","Card corners (empty follows the corner radius)",{options:OPT.cardRound}],["cardSpace","select","Card padding",{options:OPT.cardSpace,hint:"The room inside every kind of card: services, features, testimonials, news, boxed cards. As designed keeps each design's own padding."}],["cardSpacePhone","select","Card padding on phones",{options:OPT.cardSpacePhone,aka:["phone card padding","card padding phone","mobile padding"],hint:"Same as computers follows the choice above. Phones are narrow, so Compact or Tight leaves more room for the words."}],["cardDesc","select","Short descriptions on cards",{options:OPT.cardDesc}]],()=>touch({theme:true})),
       ovHint("decoLook",{what:"their own card look"}),seeTab("The button look is under","buttons","Buttons")),
-    card("Eyebrows and pop-up buttons",h("p",{class:"adm-intro",style:"margin:0",text:"Three switches for the whole site. Hiding keeps every word and button saved, so switching back shows them again. A page or pop-up can also hide its own eyebrows (Pages and content → Pages or Pop-ups), and a section can hide its own subtitle."}),
+    card("Eyebrows and titles",h("p",{class:"adm-intro",style:"margin:0",text:"Two switches for the whole site. Hiding keeps every word saved, so switching back shows them again. A page or pop-up can also hide its own eyebrows (Pages and content → Pages or Pop-ups), and a section can hide its own subtitle."}),
       fieldsFor(G,[["eyebrowsOff","select","Eyebrows (the small line above titles)",{options:OPT.siteEyebrows,aka:["hide eyebrows","hide subtitles","hide all eyebrows","no eyebrows"],hint:"Hide on the whole site: sections, carousel slides, card labels and the small label in pop-ups."}],
-        ["galleryTitles","select","Titles of photo galleries (e.g. Our work / من أعمالنا)",{options:OPT.galleryTitles,aka:["hide our work","hide من أعمالنا","hide gallery title","no gallery heading"],hint:"Hide the heading of every Photo grid and 3D slider, on pages and in pop-ups. A section can still hide only its own title (Icon, text, logo and button → Hide the title)."}],
-        ["modalMore","select","Button at the bottom of pop-ups (e.g. See the service)",{options:OPT.modalMore,aka:["hide pop-up button","hide see the service","hide modal button","pop-up more button"],hint:"Hide on every pop-up, including the automatic service pop-ups."}]])),
-    card("Call to action in service pop-ups",h("p",{class:"adm-intro",style:"margin:0",text:"A heading, a short line and a button at the bottom of the automatic service pop-ups. Switch it on here for all of them, then turn it off or on for a whole category or a single service (Pages and content → Services and categories → the row's details). The most specific choice wins."}),
-      fieldsFor(G,[["popCta","select","Call to action at the bottom",{options:OPT.popCta,aka:["cta in pop-ups","call to action modal","request a quote in pop-up","button at the bottom of service pop-up"]}]]),
-      fieldsFor(popCtaSite(D),[["title","text","Heading (empty uses: Have a project in mind?)",{wide:true}],["text","area","Short line under the heading (optional)",{wide:true}],["button","button","Button (empty uses the button in the site header)"]])),
+        ["galleryTitles","select","Titles of photo galleries (e.g. Our work / من أعمالنا)",{options:OPT.galleryTitles,aka:["hide our work","hide من أعمالنا","hide gallery title","no gallery heading"],hint:"Hide the heading of every Photo grid and 3D slider, on pages and in pop-ups. A section can still hide its own title (Icon, text, logo and button → Hide the title)."}]])),
+    card("Service pop-ups",h("p",{class:"adm-intro",style:"margin:0",text:"The automatic pop-ups of the services (their pictures and sub-services). The bottom button and the call to action can be set for the whole site here. A category or a single service can choose its own call to action, and where a service opens (its page, or a pop-up first) is set in Services and categories → its row → Its pop-up and page. The most specific choice wins."}),
+      fieldsFor(G,[["modalMore","select","Button at the bottom of pop-ups (e.g. See the service)",{options:OPT.modalMore,aka:["hide pop-up button","hide see the service","hide modal button","pop-up more button"],hint:"Hide on every pop-up, including the automatic service pop-ups."}],
+        ["popCta","select","Call to action at the bottom of service pop-ups",{options:OPT.popCta,aka:["cta in pop-ups","call to action modal","request a quote in pop-up","button at the bottom of service pop-up"]}]]),
+      fieldsFor(popCtaSite(D),[["title","text","Call to action heading (empty uses: Have a project in mind?)",{wide:true}],["text","area","Short line under the heading (optional)",{wide:true}],["button","button","Button (empty uses the button in the site header)"]]),
+      seeTab("A service's own call to action is in","categories","Services and categories")),
     card("Section edges",h("p",{class:"adm-intro",style:"margin:0",text:"The top and bottom edge of every section: straight, or a wave, curve, slant, zigzag, torn paper or CMYK stripe edge. The shape shows where two sections look different (a background colour, a picture or a background effect). Each section can choose its own under More options → Edge shapes."}),
       fieldsFor(T.sections,[["edgeTop","select","Top edge",{options:OPT.edgeShapes,theme:true}],["edgeBottom","select","Bottom edge",{options:OPT.edgeShapes,theme:true}],
         ["edgeSize","number","Height in px",{min:10,max:400,step:5,theme:true}],["edgeFlip","toggle","Mirror left to right (Arabic pages are mirrored too)",{theme:true}],
@@ -2113,7 +2113,7 @@ function panelImport(body){
       h("button",{type:"button",class:"tpl-pick","aria-pressed":String(t.key===IMP.type),onclick:()=>{ IMP.type=t.key; draw(); }},h("b",{text:t.label}),h("span",{text:t.about})),
       h("a",{class:"tpl-dl",href:TPL(t.file),download:t.file,title:"Download "+t.file,"aria-label":"Download the "+t.label+" template",html:IC.down+"<span>"+esc(t.file)+"</span>"}))));
     slot.textContent=""; slot.append(card(h("span",{class:"grow"},"Import "+impType(IMP.type).label.toLowerCase()),importBox(IMP.type))); };
-  body.append(card("Templates",h("p",{class:"adm-intro",style:"margin:0",text:"Pick what to import, or download its template. Each template explains every line and shows a filled-in example; keep the notes at the top, they are skipped."}),grid),slot);
+  body.append(card("Templates",h("p",{class:"adm-intro",style:"margin:0",text:"Pick what to import, or download its template. Each template explains every line and shows a filled-in example; keep the notes at the top, they are skipped."}),grid,seeTab("Slides can also be imported inside a carousel, under","carousels","Carousels (pick it, then Import slides)")),slot);
   draw();
 }
 /* Carousels: every hero carousel on every page, with its slides, in one place. */
@@ -2135,7 +2135,7 @@ function carouselCards(s,redraw,{ad=false,top=null}={}){
     card("Category and auto pictures",smartBox(s,{kind:"carousel",open:true})),
     card("Icon, logo, button and title style",decoEditor(s,{carousel:true,G:M.deco})),
     card("Slides · drag to reorder or duplicate",F(s,"slides",slidesF[1],slidesF[2],slidesF[3],()=>redraw())),
-    ad?null:card(h("span",{class:"grow"},"Import slides from Markdown"),importBox("slides",{fixed:{carousel:s.id},done:()=>openPanel("carousels")}))
+    ad?null:card(h("span",{class:"grow"},"Import slides from Markdown"),importBox("slides",{fixed:{carousel:s.id},done:()=>openPanel("carousels")}),seeTab("Pages, posts, flows, pop-ups and the Library import from a file under","import","Import from a file"))
   ].filter(Boolean);
 }
 /** Makes an ads only copy of a carousel and opens it under Social → Ads only carousels. */
@@ -2409,6 +2409,9 @@ function panelMedia(body){
   let moved=0; D.media.forEach(m=>{ if (m&&m.kind==="article"&&m.path&&/\.pdf$/i.test(m.path)){ m.kind="pdf"; moved++; } }); if (moved) scheduleSave();
   LIB.sort="newest"; LIB.dupes=false; // every open starts newest first; other sorts stay one click away
   body.append(h("p",{class:"adm-intro",text:"Every image, video, background and article in one place, sorted into categories. Drag pictures onto a category to move them, tick several to move, hide or delete them together, and sort by size to find duplicates. Anything here can be picked wherever the studio asks for an image."}));
+  { const G=(styleDefaults(D),D.motion.deco);
+    body.append(card("Pictures for the website (automatic ones)",h("p",{class:"adm-intro",style:"margin:0",text:"In the Library, mark the pictures and videos that are approved for the site (open one → For the website, or tick several → For the website). This setting then lets the automatic ones use only those. Where a category has no marked picture, all its pictures stay in use so nothing goes blank."}),
+      fieldsFor(G,[["picsMarked","select","Automatic pictures use",{options:OPT.picsMarked,aka:["only marked pictures","website approved pictures","for the website only"]}]]))); }
   /* Every new item needs a category: uploads, links, articles and scenes go into the one chosen here (the GitHub folder decides for GitHub files). */
   const newCat=h("span",{class:"cat-new"});
   const drawNewCat=()=>{ newCat.textContent=""; const sel=categorySelect(NEWCAT.id,v=>{ NEWCAT.id=v; },{required:true}); sel.setAttribute("aria-label","Category for new items"); newCat.append(h("span",{class:"mono",text:"New items go into"}),sel); };
