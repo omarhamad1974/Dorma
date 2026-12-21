@@ -133,7 +133,8 @@ export function treeGroups(cfg, sec, ownerCat = '', force = '') {
   } else if (off.has(start.id)) groups = [];
   else {
     const d = catDepth(cfg, start.id);
-    if (d === 0) groups = kids(start.id).map((g) => group(g, kids(g.id).map((s) => item(s))));
+    if (sec.direct) groups = [group(start, kids(start.id).map((s) => item(s)))]; // a service's own pop-up: the services directly under it, at any depth
+    else if (d === 0) groups = kids(start.id).map((g) => group(g, kids(g.id).map((s) => item(s))));
     else if (d === 1) groups = [group(start, kids(start.id).map((s) => item(s)))];
     else { const g = byId.get(start.parent); groups = g ? [group(g, [item(start)])] : []; }
   }
@@ -144,7 +145,7 @@ export function treeGroups(cfg, sec, ownerCat = '', force = '') {
 /** An automatic pop-up for one service: its name, short line, its pictures, and a button to its page when it has one. */
 export function servicePopup(cfg, c) {
   const parent = (cfg.categories || []).find((x) => x && x.id === c.parent);
-  const sub = hasKids(cfg, c) ? [{ id: '_svct-' + c.id, type: 'services', source: 'tree', category: c.id, levels: 1, noHead: true, linkTo: 'page', layout: 'cards', eyebrow: '', title: '', text: '', showText: true, showIcons: true, showPics: true, groups: [] }] : [];
+  const sub = hasKids(cfg, c) ? [{ id: '_svct-' + c.id, type: 'services', source: 'tree', category: c.id, levels: 1, direct: true, noHead: true, linkTo: 'page', layout: 'cards', eyebrow: '', title: '', text: '', showText: true, showIcons: true, showPics: true, groups: [] }] : [];
   const pop = { id: popupId(c), name: c.label || c.id, type: 5, kicker: (parent && parent.label) || '', title: c.label || c.id, text: longOf(c), category: c.id, auto: true,
     more: c.page && (cfg.pages || []).some((p) => p && p.id === c.page) ? { label: T2('See the service', 'عرض الخدمة'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } },
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
