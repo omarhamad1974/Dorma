@@ -17,6 +17,7 @@ import { lineCount } from './sentencebank';
 import { giveServiceIcons, planServiceIcons } from './iconpack';
 import { refEditor } from './svcrefsui';
 import { POP_CTA_CHOICES } from './popcta';
+import { SVC_BUTTONS, svcButton, tidySvcButton } from './svcbuttons';
 import { hasRef } from './svcrefs';
 import { foldableIds, hiddenByFold, belowCount, foldToLevel, serviceOutline, outlineCounts, outlineText, outlineMatch, levelName } from './servicefold';
 
@@ -138,7 +139,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
             const own = c.popCtaOwn && typeof c.popCtaOwn === "object" ? c.popCtaOwn : { title: { en: "", ar: "" }, text: { en: "", ar: "" }, button: { label: "", action: { type: "none", target: "" } } };
             const ownSave = () => { const t = (v) => !!v && (typeof v === "string" ? v.trim() : ((v.en || "").trim() || (v.ar || "").trim())); if (t(own.title) || t(own.text) || (own.button && t(own.button.label))) c.popCtaOwn = own; else delete c.popCtaOwn; onChange(); };
             const popCta = h("div", { class: "fields" },
-              F(c, "popCta", "select", "Call to action at the bottom of its pop-up", { options: POP_CTA_CHOICES, wide: true, hint: "Applies to it and to everything under it, unless one of them chooses differently. Following means the category above it, then the site setting (Design → Spacing and layout)." }, () => { if (!c.popCta) delete c.popCta; onChange(); }),
+              F(c, "popCta", "select", "Call to action at the bottom of its pop-up", { options: POP_CTA_CHOICES, wide: true, hint: "Applies to it and to everything under it, unless one of them chooses differently. Following means the category above it, then the site setting (Pages and content → Pop-ups → Service pop-ups)." }, () => { if (!c.popCta) delete c.popCta; onChange(); }),
               F(own, "title", "text", "Its own heading (empty uses the site's)", { wide: true }, ownSave),
               F(own, "text", "area", "Its own short line (empty uses the site's)", { wide: true }, ownSave),
               F(own, "button", "button", "Its own button (empty uses the site's)", { wide: true }, ownSave));
@@ -154,7 +155,13 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               F(c, "cardPic", "select", "How it shows in its parent: its picture", { options: CARD_PICS, hint: "On its card in a Services section that follows the tree: a background picture behind its name, a picture before or after it, or none. Each section can switch these off (Advanced)." }, () => { if (!c.cardPic) delete c.cardPic; onChange(); }),
               F(c, "cardMedia", "media", "Picture for its card (empty: its cover)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cardMedia) delete c.cardMedia; onChange(); }),
               F(c, "cardShade", "number", "Darken its background picture (0 = none, 0.9 = almost black)", { min: 0, max: .9, step: .05, optional: true, placeholder: "Section's" }, () => { if (c.cardShade === "" || c.cardShade == null) delete c.cardShade; onChange(); }));
-            const popPage = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta ? " ✓" : "") }), opens, popCta);
+            /* its own buttons: "More" on its group of cards, and the button to its page (svcbuttons.js) */
+            const btns = h("div", { class: "fields" }, ...Object.keys(SVC_BUTTONS).flatMap((which) => {
+              const S = SVC_BUTTONS[which], now = svcButton(c, which), o = { off: now.hidden, label: now.own ? { ...(c[S.key].label || {}) } : { en: "", ar: "" } };
+              const save = () => { c[S.key] = { off: !!o.off, label: { ...o.label } }; tidySvcButton(c, which); onChange(); };
+              return [F(o, "off", "toggle", "Hide its " + S.name, {}, save), F(o, "label", "text", "Words of its " + S.name + " (empty: " + S.def.en + ")", { wide: true, noAi: true }, save)];
+            }));
+            const popPage = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn ? " ✓" : "") }), opens, popCta, btns);
             det.append(look, popPage, short, line, hideDesc, desc, refDet, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
           } else det.append(bank);
           row.append(det);

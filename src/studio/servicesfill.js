@@ -16,6 +16,7 @@ import { childCategories, topCategories, catFamily, catDepth, shownCategories, i
 import { bannerBlank } from './banner';
 import { pickLine } from './sentencebank';
 import { popCtaSection } from './popcta';
+import { svcButton } from './svcbuttons';
 /* a service's longer description (c.desc, Writing help → Service references) and short name (c.short) */
 const has = (v) => (typeof v === 'string' ? !!v.trim() : !!(v && typeof v === 'object' && ((v.en || '').trim() || (v.ar || '').trim())));
 const longOf = (c) => (has(c.desc) ? c.desc : c.text || '');
@@ -112,11 +113,11 @@ export function treeGroups(cfg, sec, ownerCat = '', force = '') {
   const item = (c, sub = false) => {
     const it = { title: (sec.shortNames && has(c.short) ? c.short : c.label) || c.id, text: c.hideDesc ? '' : (c.text || ''), action: action(c), icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), sub, _cat: c.id };
     const lk = sec.ownLooks === false ? null : cardLook(cfg, c); if (lk) it.look = lk;
-    if (here) { it.pics = picsOf(cfg, c, nPics); it.line = (has(c.desc) ? c.desc : c.text) || pickLine(cfg, c.id, 0, sec.id || '') || ''; if (hasPage(c)) { it.page = c.page; it.pageLabel = T2('See the service', 'عرض الخدمة'); }
+    if (here) { it.pics = picsOf(cfg, c, nPics); it.line = (has(c.desc) ? c.desc : c.text) || pickLine(cfg, c.id, 0, sec.id || '') || ''; if (hasPage(c) && !svcButton(c, 'page').hidden) { it.page = c.page; it.pageLabel = svcButton(c, 'page').label; }
       if (shallow) it.kids = kids(c.id).map((k) => ({ title: k.label || k.id, icon: k.icon || '', iconColor: k.color || '', action: deep(k, 'page'), _cat: k.id })); }
     return it;
   };
-  const more = (c) => (c.page && (cfg.pages || []).some((p) => p && p.id === c.page) && sec.groupMore !== false ? { label: T2('More', 'المزيد'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } });
+  const more = (c) => { const b = svcButton(c, 'more'); return c.page && (cfg.pages || []).some((p) => p && p.id === c.page) && sec.groupMore !== false && !b.hidden ? { label: b.label, action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } }; }; // the service's own words or Hide (svcbuttons.js)
   const group = (c, items) => ({ title: c.label || c.id, text: c.text || '', icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), button: more(c), items, _cat: c.id });
   const start = byId.get(startOf(sec, ownerCat));
   let groups;
@@ -147,7 +148,7 @@ export function servicePopup(cfg, c) {
   const parent = (cfg.categories || []).find((x) => x && x.id === c.parent);
   const sub = hasKids(cfg, c) ? [{ id: '_svct-' + c.id, type: 'services', source: 'tree', category: c.id, levels: 1, direct: true, noHead: true, linkTo: 'page', layout: 'cards', eyebrow: '', title: '', text: '', showText: true, showIcons: true, showPics: true, groups: [] }] : [];
   const pop = { id: popupId(c), name: c.label || c.id, type: 5, kicker: (parent && parent.label) || '', title: c.label || c.id, text: longOf(c), category: c.id, auto: true,
-    more: c.page && (cfg.pages || []).some((p) => p && p.id === c.page) ? { label: T2('See the service', 'عرض الخدمة'), action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } },
+    more: c.page && (cfg.pages || []).some((p) => p && p.id === c.page) && !svcButton(c, 'page').hidden ? { label: svcButton(c, 'page').label, action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } },
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
   if (!hasPictures(cfg, c)) pop.sections = [];
   pop.sections.unshift(...sub);
