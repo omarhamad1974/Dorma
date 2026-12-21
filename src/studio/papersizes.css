@@ -1,0 +1,28 @@
+/* ================= PAPER SIZES GUIDE (papersizesite.js) ================= */
+.ps-head{margin-bottom:clamp(18px,3vw,32px)}
+.ps-body{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(18px,3vw,40px);align-items:start}
+.ps-stage{position:relative}
+.ps-svg{display:block;width:100%;height:auto;max-height:58vh;overflow:visible}
+.ps-r{cursor:pointer;outline:none}
+.ps-r rect{fill:color-mix(in srgb,var(--fg) 4%,transparent);stroke:color-mix(in srgb,var(--fg) 45%,transparent);stroke-width:1.2;transition:fill .25s,stroke .25s}
+.ps-r text{fill:var(--muted);font-family:var(--display);font-weight:600;pointer-events:none;transition:fill .25s}
+.ps-r:hover rect,.ps-r:focus-visible rect{stroke:var(--accent)}
+.ps-r.on rect{fill:color-mix(in srgb,var(--accent) 26%,transparent);stroke:var(--accent);stroke-width:2.2}
+.ps-r.on text{fill:var(--fg)}
+.ps-side{display:flex;flex-direction:column;gap:18px}
+.ps-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ps-orient{display:inline-flex;gap:6px;margin-inline-start:auto}
+.ps-o{display:inline-block;width:9px;height:12px;border:1.5px solid currentColor;border-radius:1.5px;margin-inline-end:6px;vertical-align:-1px}
+.ps-o-landscape{width:12px;height:9px;vertical-align:0}
+.ps-panel{display:flex;flex-direction:column;gap:6px;padding:clamp(16px,2.6vw,26px);border-radius:calc(var(--radius,10px) + 4px);border:1px solid var(--faint)}
+.ps-panel:empty{display:none}
+.ps-name{font-family:var(--display);font-size:clamp(2.4rem,6vw,4rem);line-height:1;font-weight:700;color:var(--accent)}
+.ps-info{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.ps-info .lede{margin:0}
+.ps-main{margin:0;font-size:clamp(1.3rem,2.6vw,1.8rem)}.ps-main b{font-family:var(--display);font-weight:600}.ps-main span{color:var(--muted)}
+.ps-also,.ps-rel{margin:0;color:var(--muted);font-family:var(--mono);font-size:.86rem;direction:ltr;unicode-bidi:isolate}
+[dir=rtl] .ps-rel{direction:rtl}
+.ps-main b{direction:ltr;unicode-bidi:isolate}
+.ps-good{margin:0;color:var(--muted)}.ps-good b{color:var(--fg);font-weight:600}
+.ps-note{margin-top:18px;color:var(--muted);font-size:.86rem}
+@media (max-width:899px){.ps-body{grid-template-columns:1fr}.ps-svg{max-height:52vh}}

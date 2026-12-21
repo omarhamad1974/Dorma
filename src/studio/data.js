@@ -17,6 +17,7 @@ import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories
 import { SOUND, SLIDE_SOUND } from './adcarousels';
 import { SERVICE_LOOK_DEFAULTS, moveLooksToTree } from './servicelook';
 import { SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, SHAPE_DEFAULTS, SLIDER_EFFECTS as S3_EFFECTS, SLIDER_SOURCES, SLIDER_BLANK, VIEWER_KINDS, VIEWER_DEFAULTS, LOTTIE_PLAY, LOTTIE_BLANK, HERO3D_EFFECTS, HERO3D_BLANK } from './motionlibs';
+import { A_SIZES, sizeEntry } from './papersizes';
 /* ================= STARTER TEMPLATE =================
    The site renders entirely from one settings object. This is the starter
    template the studio falls back to before anything has been saved. */
@@ -596,6 +597,16 @@ const SECTION_TYPES = {
       ["services","categories","Services that use it",{services:true}],["action","action","Button: on click (e.g. open the brief form page)"],["buttonText","text","Button text (empty = \u201cAsk about this\u201d)"]],
       blank:()=>({title:"New material",text:"",media:"",uses:[],facts:[],services:[],action:{type:"none",target:""},buttonText:""}) }],
     ["filters","toggle","Show the filter chips"],["filterLabel","text","Name of the filter (empty = \u201cGood for\u201d)"],["allLabel","text","Chip that shows everything (empty = \u201cAll\u201d)",{adv:true}]] },
+  paperSizes: { label:"Paper sizes guide (A4, A5, A3… drawn to scale)", aka:["Paper sizes","Sizes","Paper size guide","A4","A5","A3","ISO sizes","Envelope sizes","مقاسات الورق"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],
+    ["sizes","list","Sizes (width and height in centimetres)",{ itemName:"size", title:"name", hideable:true, fields:[["name","text","Name (e.g. A4)"],["w","number","Width in cm (short side)",{min:0.1,max:500,step:0.1}],["h","number","Height in cm (long side)",{min:0.1,max:500,step:0.1}],
+      ["uses","strings","Good for, one per line (e.g. Flyers, Menus)",{wide:true}],["text","area","A line about it (optional)",{wide:true}]],
+      blank:()=>({name:"New size",w:21,h:29.7,uses:[],text:"",hidden:false}) }],
+    ["start","text","Size shown first (its name; empty = A4)"],["view","select","Drawing",{options:[["nested","Inside each other, from one corner"],["row","Side by side"]]}],
+    ["orient","select","Starts as",{options:[["portrait","Portrait (standing)"],["landscape","Landscape (lying)"]]}],["orientSwitch","toggle","Visitors can switch portrait / landscape"],
+    ["buttonText","text","Button text (empty = \u201cAsk about this size\u201d)"],["briefHere","toggle","The button fills the brief form on this page, when the page has one"],
+    ["action","action","Otherwise the button opens (e.g. the page with your brief form; empty = no button)"],["services","categories","Service to pick in the brief form (optional)",{services:true}],
+    ["unit","select","Main unit",{options:[["cm","Centimetres (cm)"],["mm","Millimetres (mm)"],["in","Inches (in)"]],adv:true}],["alsoUnits","select","Also show",{options:[["","Nothing else"],["mm","Millimetres"],["in","Inches"],["mm,in","Millimetres and inches"]],adv:true}],
+    ["relations","toggle","Show \u201cHalf of A3 · Double A5\u201d",{adv:true}],["goodLabel","text","Name of the uses line (empty = \u201cGood for\u201d)",{adv:true}],["note","text","Small note under the drawing (optional)",{wide:true,adv:true}]] },
   freeLayout: { label:"Free layout (place anything anywhere)", aka:["Free layout","Free layout editor","Canvas","Grid layout","Drag and drop layout","Overlap"], fields:[["eyebrow","text","Eyebrow (optional)"],["title","text","Heading (optional)",{wide:true}],
     ["boxes","freeLayout","Layout",{wide:true}],
     ["rowH","number","Row height on computers and tablets (px)",{min:16,max:400,step:4}],["rowPhone","number","Row height on phones (px)",{min:16,max:400,step:4,adv:true}],["gap","number","Space between boxes (px)",{min:0,max:80,step:2,adv:true}]] },
@@ -659,6 +670,7 @@ const SECTION_BLANK = {
   related:()=>({eyebrow:"See also",title:"You may also like",text:"",from:"",showServices:true,showPages:true,showNews:true,showProducts:true,limit:6,items:[],showText:true,kindLabels:true}),
   materials:()=>({eyebrow:"Materials",title:"Materials and finishes",text:"Pick what it is for to see the materials that suit it.",items:[{title:"Material name",text:"",media:"",uses:[],facts:[],services:[],action:{type:"none",target:""},buttonText:""}],filters:true,filterLabel:"",allLabel:""}),
   planner:()=>({eyebrow:"Ideas",title:"What are you planning?",text:"Pick what you are working on and see the services that help.",items:[{title:"An exhibition",text:"",services:[],media:"",icon:"",button:""},{title:"A new shop or office",text:"",services:[],media:"",icon:"",button:""},{title:"An event",text:"",services:[],media:"",icon:"",button:""},{title:"Gifts for clients or staff",text:"",services:[],media:"",icon:"",button:""}],briefButton:true,briefPage:"",briefLabel:""}),
+  paperSizes:()=>({eyebrow:"Paper sizes",title:"Standard paper sizes",text:"Tap a size to see its measurements and what it is good for.",sizes:A_SIZES.map(sizeEntry),start:"A4",view:"nested",orient:"portrait",orientSwitch:true,buttonText:"",briefHere:true,action:{type:"none",target:""},services:[],unit:"cm",alsoUnits:"",relations:true,goodLabel:"",note:""}),
   freeLayout:()=>({eyebrow:"",title:"",boxes:[],rowH:64,rowPhone:56,gap:16}),
   block:()=>({blockId:""})
 };
