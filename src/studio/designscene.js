@@ -6,6 +6,7 @@
    - A flow is shown in the first section that uses it (alone on the preview page), or in a plain flow strip.
    - A modal is opened over the home page with its new look. */
 import { restyle, restyleFlow, restyleModal } from './restyle';
+import { restyleAt } from './lookslevel';
 
 /** The page id used for the preview page (never saved). */
 export const SCENE_PAGE = 'design-preview';
@@ -47,7 +48,7 @@ export function designScene(draft, target, design) {
     cfg.modals = (cfg.modals || []).map((x) => (x && x.id === m.id ? m : x));
     return { cfg, page: (cfg.site && cfg.site.homePage) || ((cfg.pages || [])[0] || {}).id || '', modal: m.id };
   }
-  const sec = design ? restyle(target.edit, design.type, design.look) : clone(target.edit);
+  const sec = design ? restyleAt(target.edit, design) : clone(target.edit);
   alonePage(cfg, sec);
   return { cfg, page: SCENE_PAGE, modal: '' };
 }

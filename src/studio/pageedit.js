@@ -15,7 +15,7 @@
      designs show stacked under it in the preview, each with "Use this design"; a flow's or modal's are swapped in one at a
      time. The picker (designpicker.js) opens by itself with Now and the 3 designs side by side as small live previews;
      Site map (Outline) opens the same picker for a section row (designsFor). Nothing changes until one is used, and that
-     can be undone. On/off: Site care → Studio options.
+     can be undone. On/off: Design → Studio options.
    Where the boxes are is found by pagetools.js (editSlots, matchText, matchMedia, locatePick). On a phone the panel is a
    sheet over the lower part of the preview. */
 import { h, plain } from './core';
@@ -30,6 +30,7 @@ import { openQuickAdd, shortName } from './quickadd';
 import { partLevels, startLevel, levelActs, levelIndex, itemDepth, removeLevel, duplicateLevel, addItemAfter, toggleHidden, gapIndex } from './previewparts';
 import { hostList } from './pagetools';
 import { designSettings, sectionDesigns, flowDesigns, modalDesigns, restyle, restyleFlow, restyleModal, canMix } from './restyle';
+import { restyleAt, atLevel, LOOK_LEVELS, lookLevel } from './lookslevel';
 import { replaceInPlace } from './history';
 import { askConfirm } from './confirmdlg';
 import { iconSource, colourAllServices } from './iconsource';
@@ -50,7 +51,7 @@ const AREA = { page: 'pages', modal: 'modals', block: 'blockLib' };
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor"/></svg>';
 const typeName = (t) => ((SECTION_TYPES[t] || {}).label || t).replace(/\s*\(.*\)$/, '');
 /** The help behind the "i" next to Show 3 other designs. */
-const DES_HELP = 'Shows this part in three other looks, picked at random from the ready-made templates and your saved blocks (for a flow or modal: the looks of your other flows or modals, and a few ready ones). They are filled with this part\'s own words in English and Arabic, its pictures, links and timing. A section\'s designs show under it in the preview; a flow\'s or modal\'s show in its place, one at a time. Nothing changes until you press Use this design, and Undo puts it back. Press 3 more for new ones. Switch it off, or keep to the same kind of section, in Site care → Studio options.';
+const DES_HELP = 'Close to mine, Surprise or Wild says how far the looks go: Surprise and Wild add livelier motion, headings, edges and backgrounds (colours and fonts never change). Shows this part in three other looks, picked at random from the ready-made templates and your saved blocks (for a flow or modal: the looks of your other flows or modals, and a few ready ones). They are filled with this part\'s own words in English and Arabic, its pictures, links and timing. A section\'s designs show under it in the preview; a flow\'s or modal\'s show in its place, one at a time. Nothing changes until you press Use this design, and Undo puts it back. Press 3 more for new ones. Switch it off, or keep to the same kind of section, in Design → Studio options.';
 
 /**
  * @param {HTMLElement} root the studio (.adm)
@@ -61,6 +62,7 @@ export function mountPageEdit(root, api) {
   let panel = null, dirty = false, last = null, closing = false, act = null;
   /* "Show 3 other designs": { kind, target, list, seen, at, linked } while they show; null otherwise */
   let des = null;
+  let lookLvl = (() => { try { return lookLevel(localStorage.getItem('dorma.lookLevel')); } catch (e) { return 'close'; } })(); // Other looks: Close to mine / Surprise / Wild
   const phone = () => matchMedia('(max-width:900px)').matches;
   /** May this person change the structure (add, move, delete) in this area: edit or publish, and more than words only. */
   const canShape = (area) => { const lv = panelLevel(Store.perms, area); return (lv === 'edit' || lv === 'publish') && !wordsOnly(Store.perms, area); };
@@ -228,7 +230,8 @@ export function mountPageEdit(root, api) {
   /** Three (more) designs for what is in the panel now. */
   function findDesigns(loc, solo = false, done = null) {
     const D = Store.draft, t = targetOf(loc), keep = des && des.target === t ? des : null, seen = keep ? keep.seen : new Set();
-    const list = loc.kind === 'flow' ? flowDesigns(D, loc.flow, { seen }) : loc.kind === 'modal' ? modalDesigns(D, loc.modal, { seen, opens: OPT.modalOpen || [] }) : sectionDesigns(D, loc.edit, { seen, types: SECTION_TYPES });
+    const base = loc.kind === 'flow' ? flowDesigns(D, loc.flow, { seen }) : loc.kind === 'modal' ? modalDesigns(D, loc.modal, { seen, opens: OPT.modalOpen || [] }) : sectionDesigns(D, loc.edit, { seen, types: SECTION_TYPES });
+    const list = loc.kind === 'section' ? atLevel(base, lookLvl) : base; // Other looks: how far to go (lookslevel.js)
     if (list.length && list.every((o) => seen.has(o.sig))) seen.clear(); // every design was shown: start over
     list.forEach((o) => seen.add(o.sig));
     des = { kind: loc.kind, target: t, list, seen, at: 0, stack: loc.kind === 'section' && !!loc.list, solo: !!(keep && keep.solo) || !!solo, done: keep ? keep.done : done, pick: keep ? keep.pick : null };
@@ -267,7 +270,7 @@ export function mountPageEdit(root, api) {
       const cfg = cloneJ(Store.draft);
       if (d.kind === 'flow') { const i = cfg.flows.findIndex((f) => f.id === loc.flow.id), o = d.list[d.at]; if (i >= 0 && o) cfg.flows[i] = restyleFlow(loc.flow, o.look); return { cfg, key: 'f' + d.at }; }
       if (d.kind === 'modal') { const i = cfg.modals.findIndex((m) => m.id === loc.modal.id), o = d.list[d.at]; if (i >= 0 && o) cfg.modals[i] = restyleModal(loc.modal, o.look); return { cfg, modal: loc.modal.id, key: 'm' + d.at }; }
-      const make = (o, id) => { const x = restyle(loc.edit, o.type, o.look); x.id = id; delete x.anchor; x.hidden = false; return x; };
+      const make = (o, id) => { const x = restyleAt(loc.edit, o); x.id = id; delete x.anchor; x.hidden = false; return x; };
       if (!d.stack) { const b = (cfg.blocks || []).find((x) => x.id === loc.hostId), o = d.list[d.at]; if (b && o) b.section = make(o, b.section.id); return { cfg, key: 'b' + d.at }; }
       const list = loc.host === 'modal' ? ((cfg.modals.find((m) => m.id === loc.hostId) || {}).sections) : ((cfg.pages.find((p) => p.id === loc.hostId) || {}).sections);
       const id = loc.sec.id, i = list ? list.findIndex((x) => x.id === id) : -1;
@@ -283,7 +286,7 @@ export function mountPageEdit(root, api) {
     beforeChange();
     if (loc.kind === 'flow') replaceInPlace(loc.flow, restyleFlow(loc.flow, o.look));
     else if (loc.kind === 'modal') replaceInPlace(loc.modal, restyleModal(loc.modal, o.look));
-    else replaceInPlace(loc.edit, restyle(loc.edit, o.type, o.look));
+    else replaceInPlace(loc.edit, restyleAt(loc.edit, o));
     const solo = des.solo, after = des.done;
     if (solo) { const pk = des.pick; des = null; if (pk) pk.close(true); } else endDesigns();
     touch(); if (!solo) dirty = true;
@@ -334,7 +337,7 @@ export function mountPageEdit(root, api) {
   function magic(level = '', { again = false } = {}) {
     const D = Store.draft, fail = (say) => { toast(say); return { ok: false, say }; };
     if (!D) return fail('The draft is still loading.');
-    if (!designSettings(D).on) return fail('Other designs are switched off in Site care → Studio options, so the magic word has nothing to pick from.');
+    if (!designSettings(D).on) return fail('Other designs are switched off in Design → Studio options, so the magic word has nothing to pick from.');
     const d = magicWhere();
     if (!d) return fail('Open the live preview first (or tap a part with Edit on page), then say it again.');
     if (!level && again && magicLevel) level = magicLevel;
@@ -408,18 +411,20 @@ export function mountPageEdit(root, api) {
   }
   /** The button, the "i", and the designs when they show. */
   function designsBox(loc) {
+    const lvlRow = loc.kind === 'section' ? h('div', { class: 'pe-lvl', role: 'radiogroup', 'aria-label': 'How different' }, ...LOOK_LEVELS.map(([v, l]) => h('button', { type: 'button', class: 'pe-lvl-b' + (lookLvl === v ? ' on' : ''), role: 'radio', 'aria-checked': String(lookLvl === v), text: l,
+      title: v === 'close' ? 'Ready designs with the same words and pictures' : v === 'surprise' ? 'Ready designs plus livelier motion, headings and backgrounds (Surprise me)' : 'Everything the studio can do, mixed boldly', onclick: () => { lookLvl = v; try { localStorage.setItem('dorma.lookLevel', v); } catch (e) { /* blocked */ } if (des && des.target === targetOf(loc)) findDesigns(loc); render(last, loc); } }))) : null;
     if (!designSettings(Store.draft).on || !canShape(areaFor(loc))) return null;
     if (loc.kind === 'section' && (!loc.edit || loc.edit.type === 'block')) return null;
     const box = h('div', { class: 'pe-des' });
     const help = h('p', { class: 'pe-des-help', hidden: true, text: DES_HELP });
-    const info = h('button', { type: 'button', class: 'pe-i', 'aria-label': 'About Show 3 other designs', 'aria-expanded': 'false', title: 'What does this do?', text: 'i', onclick: () => { help.hidden = !help.hidden; info.setAttribute('aria-expanded', String(!help.hidden)); } });
+    const info = h('button', { type: 'button', class: 'pe-i', 'aria-label': 'About Other looks', 'aria-expanded': 'false', title: 'What does this do?', text: 'i', onclick: () => { help.hidden = !help.hidden; info.setAttribute('aria-expanded', String(!help.hidden)); } });
     const open = des && des.target === targetOf(loc);
-    const go = h('button', { type: 'button', class: 'btn sm' + (open ? '' : ' primary'), html: SPARK + '<span>' + (open ? '3 more designs' : 'Show 3 other designs') + '</span>',
+    const go = h('button', { type: 'button', class: 'btn sm' + (open ? '' : ' primary'), html: SPARK + '<span>' + (open ? '3 more looks' : 'Other looks') + '</span>',
       title: 'Other looks for this ' + (loc.kind === 'section' ? 'section' : loc.kind) + ', with the same words and pictures', onclick: () => { findDesigns(loc); render(last, loc); } });
     const row = h('div', { class: 'pe-des-row' }, go, info);
     if (open) row.append(h('button', { type: 'button', class: 'btn sm', text: 'Keep the current design', onclick: () => { endDesigns(); render(last, loc); } }));
     else { const w = magicName(); row.append(h('button', { type: 'button', class: 'btn sm pe-magic-b', text: w + '!', title: 'Makes 3 designs, picks one and swaps it in now. Undo takes it back. You can also say “' + w + '” (Voice), or “' + w + ' title”, “' + w + ' page”, “' + w + ' flow”…', onclick: () => { magic(''); } })); }
-    box.append(row, help);
+    box.append(row, lvlRow, help);
     if (!open) return box;
     if (!des.list.length) {
       box.append(h('p', { class: 'pe-note', text: noDesignsText(loc) }));
@@ -591,7 +596,7 @@ export function mountPageEdit(root, api) {
         @param {{ page?: string, modal?: string, sec: string }} at */
     designsFor(at, onDone) {
       const D = Store.draft; if (!D || !at) return;
-      if (!designSettings(D).on) { toast('Show 3 other designs is switched off. Switch it on in Site care → Studio options.'); return; }
+      if (!designSettings(D).on) { toast('Show 3 other designs is switched off. Switch it on in Design → Studio options.'); return; }
       const d = { page: at.page || '', modal: at.modal || '', sec: at.sec, flow: at.flow || '', item: -1, part: at.flow ? 'flow' : 'section', text: '', mid: '' };
       const loc = locatePick(D, d);
       if (!loc) { toast('That part is not there any more.'); return; }

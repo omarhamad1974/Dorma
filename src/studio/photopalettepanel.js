@@ -1,15 +1,15 @@
-/* Design → Colours → Palettes → "Palette from a photo or logo": pick a Library picture, the site logo or a picture
+/* Design → Styles → Palettes → "Palette from a photo or logo": pick a Library picture, the site logo or a picture
    from this device (it is read here in the browser and never uploaded), see its main colours in words, then use or
    save one of the palettes made from them. Rules: photopalette.js (pure). */
 import { h, mediaUrl, lightLogoUrl, plain } from './core';
 import { Store } from './store';
-import { touch, toast, openPanel, libBrowser } from './admin';
+import { touch, toast, openPanel, libBrowser, Admin } from './admin';
 import { mainColours, palettesFromColours } from './photopalette';
 import { tile } from './palettespanel';
 
 /* What was read last, kept while the studio is open: { label, url, colours, palettes, error } */
 let PHOTO = null;
-const redraw = () => { const y = scrollY; openPanel('theme'); requestAnimationFrame(() => scrollTo(0, y)); };
+const redraw = () => { const y = scrollY; openPanel(Admin.panel || 'style'); requestAnimationFrame(() => scrollTo(0, y)); };
 
 /** The pixels of a picture, drawn small (at most 160 px) so it is quick. */
 export function readPicture(url) {

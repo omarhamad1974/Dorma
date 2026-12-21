@@ -1,4 +1,4 @@
-/* How long a Publish takes, and how big the site data is (Site care → Google and sharing → "How long Publish takes").
+/* How long a Publish takes, and how big the site data is (Site basics → Google and sharing → "How long Publish takes").
    Pure helpers, no DOM: the timings are taken in store.ts publishDraft and shown by seopanel.js and the Published message. */
 
 /** "850 ms", "2.4 s", "1 min 5 s" */

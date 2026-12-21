@@ -47,7 +47,7 @@ export const Store = {
   liveAt: 0,
   /** True while visitors see the copy shipped with the site (Supabase was slow or unreachable). */
   fromCopy: false,
-  /** The last rebuild request after a Publish (studio → Site care → Google and sharing). */
+  /** The last rebuild request after a Publish (studio → Pages and content → Site basics → Google and sharing). */
   /** Timings of the last Publishes (pubtime.js), newest last; kept in this browser. */
   pubLog: [] as any[],
   pubStart: 0,
@@ -144,7 +144,7 @@ export const allowed = (area: string, need: string): boolean => Store.mode === '
 /* ---------- the copy of the published site that ships with it (site-data.json) ----------
    Written by the pre-render step after every Publish (scripts/prerender.mjs). Visitors start from it when Supabase is
    slow or unreachable, so the site still opens with its real content if the database is paused or down.
-   Studio → Site care → Google and sharing → "Keep a copy of the content with the site". */
+   Studio → Pages and content → Site basics → Google and sharing → "Keep a copy of the content with the site". */
 interface Baked { config: Config; updated_at: string }
 async function bakedCopy(): Promise<Baked | null> {
   try {
@@ -709,7 +709,7 @@ async function socialFromElsewhere(): Promise<boolean> {
   return false;
 }
 
-/* ---------- more sites and site kits (studio → Sites and hosting → Other sites; migration 0016) ----------
+/* ---------- more sites and site kits (studio → Site care → Other sites; migration 0016) ----------
    Dorma stays in site_config. Every other site is one row of the table "sites" (draft, live, the live copy before the
    last Publish) and opens at the same address with ?site=<id>. Kits saved from a site are rows of "site_kits".
    Offline (or before the migration) both stay in this browser. */
@@ -833,7 +833,7 @@ export async function deleteKit(id: string): Promise<boolean> {
   const all = localKits(); delete all[id]; LS.set(KITS_KEY, all); return true;
 }
 
-/* ---------- client hosting (studio → Sites and hosting → Client hosting, owner only) ----------
+/* ---------- client hosting (studio → Site care → Client hosting, owner only) ----------
    The client sites the site is built for live in their own owner-only row (delivery_plan, migration 0014), never
    published with the site. Offline, or until the table exists, they stay in this browser. Upload passwords are never
    kept here: the edge function "deliver" saves them as encrypted GitHub secrets. */
@@ -1240,7 +1240,7 @@ export async function deleteWishlist(id: string, where: 'db' | 'local'): Promise
 /* ---------- edge functions (studio → Write with AI) ----------
    Calls a Supabase edge function as the signed-in editor. Always resolves: app-level problems come back as
    { ok: false, code, message } so the studio can explain them in plain words. */
-/* ---------- static pages (studio → Site care → Google and sharing) ----------
+/* ---------- static pages (studio → Pages and content → Site basics → Google and sharing) ----------
    After a Publish the studio asks the "rebuild" edge function to start the GitHub build that pre-renders the pages.
    Without its GitHub token that call says "setup", and the scheduled check picks the Publish up within 15 minutes. */
 export async function requestRebuild(action: 'run' | 'status' = 'run'): Promise<FnReply> {

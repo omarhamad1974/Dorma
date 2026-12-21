@@ -1,4 +1,4 @@
-/* Design → Colours → Palettes (palettespanel.js) */
+/* Design → Styles → Palettes (palettespanel.js) */
 .pq-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .pq-chips .chip{padding:6px 12px;border-radius:100px;border:1px solid var(--faint);background:var(--glass);color:var(--fg);cursor:pointer;font-size:.8rem}
 .pq-chips .chip.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;font-weight:600}

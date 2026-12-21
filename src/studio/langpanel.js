@@ -42,6 +42,15 @@ export function goToBox(r, lang = '') {
   goToSlot(r.go, { obj: r.obj, key: r.key, owners: r.owners, parent: r.parent, pkey: r.pkey, lang: lang || (r.need === 'both' ? 'en' : r.need) });
 }
 
+/** Opens Site care → Site check → Missing texts on its Services view: the one place for service texts (21 Dec, Omar). */
+export function openServiceTexts() { LC.view = 'services'; openPanel('langcheck'); }
+
+/** A small card that sends the editor to Missing texts → Services (used where the old service-text tools were). */
+export function serviceTextsLink(title, words) {
+  return card(title, h('p', { class: 'hint', style: 'margin:0 0 8px', text: words }),
+    h('button', { class: 'btn', type: 'button', text: 'Open Missing texts → Services', onclick: openServiceTexts }));
+}
+
 export function panelLangCheck(body) {
   /* two views: the site's texts, and each service's own texts (svctextspanel.js) */
   const tabs = h('div', { class: 'lib-kinds lc-views', role: 'tablist', 'aria-label': 'What to check' });

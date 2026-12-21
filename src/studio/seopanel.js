@@ -90,7 +90,7 @@ export function shareCard(D, more = null) {
       ['description', 'area', 'Site description', { wide: true }],
       ['image', 'media', 'Share picture', { wide: true }]
     ], () => {}),
-    more ? h('p', { class: 'hint', style: 'margin:0' }, 'Each page\'s own description and picture, and the static pages: ', h('button', { type: 'button', class: 'linkish', text: 'Site care → Google and sharing', onclick: more }), '.') : null);
+    more ? h('p', { class: 'hint', style: 'margin:0' }, 'Each page\'s own description and picture, and the static pages: ', h('button', { type: 'button', class: 'linkish', text: 'Site basics → Google and sharing', onclick: more }), '.') : null);
 }
 
 /* one page: in search or not, its own description and share picture, and how it looks in a search result */

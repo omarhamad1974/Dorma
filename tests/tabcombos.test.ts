@@ -11,11 +11,17 @@ describe('tabs that share one place (tabcombos.js)', () => {
   });
 
   it('shows a shared tab once, where its first part stands, opening the last part used', () => {
-    const keys = ['pipeline', 'inbox', 'inboxSet', 'clients', 'rfq', 'rfqSet'];
+    const keys = ['proposals', 'inbox', 'inboxSet', 'wishlists', 'rfq', 'rfqSet'];
     const row = tabRow(keys);
-    expect(row.map((r) => r.key)).toEqual(['pipeline', 'inbox', 'clients', 'rfq']);
+    expect(row.map((r) => r.key)).toEqual(['proposals', 'inbox', 'wishlists', 'rfq']);
     expect(row[1].label).toBe('Messages');
     expect(tabRow(keys, () => true, { messages: 'inboxSet' })[1].key).toBe('inboxSet');
+  });
+
+  it('joins Clients and leads with the Sales pipeline as Clients and deals (21 Dec)', () => {
+    const row = tabRow(['clients', 'pipeline', 'inbox']);
+    expect(row.map((r) => r.key)).toEqual(['clients', 'inbox']);
+    expect(row[0].label).toBe('Clients and deals');
   });
 
   it('leaves out parts a person cannot open, and a lone part keeps its own name', () => {

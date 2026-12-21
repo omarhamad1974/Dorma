@@ -9,7 +9,7 @@ import { h, clone } from './core';
 import { Store, Social, Proposals, listVersions, versionConfig, restoreVersion, siteOtherCopy, swapSiteOtherCopy, saveSnapshot, updateVersion, deleteVersion, replaceDraft, databaseSize, keepAliveLog, pingNow, backupExtras, loadProposals, saveProposal, scheduleSocialSave } from './store';
 import { normalizeSocial } from './social';
 import { markMany } from './webmark';
-import { IC, card, toast, touch, openPanel, F, confirmInline, goToSlot, updateTop, nameLabelsCard } from './admin';
+import { IC, card, toast, touch, openPanel, F, confirmInline, goToSlot, updateTop } from './admin';
 import { CHECKS, LEVELS, runHealth, webLinks } from './health';
 import { buildBackup, backupFileName, readBackup, summaryText, missingProposals, KIND_NAME, fmtSize, clampKeep, compareConfigs } from './backup';
 import { REPO_URL } from '../config';
@@ -37,7 +37,7 @@ function panelHealth(body) {
   const D = Store.draft;
   body.append(h("p", { class: "adm-intro", text: "Everything on the site that needs attention, checked in the draft. Each row says where it is; Fix it opens that place in the studio. Hidden sections and draft blog posts are left out of the checks, except in Hidden things. Ignore a row you're happy with and it stays out of the list." }));
   const out = h("div", { class: "hc-wrap" });
-  body.append(siteCard(), nameLabelsCard(), out);
+  body.append(siteCard(), out); // name labels switch: Design → Studio options only (21 Dec, Omar)
   const draw = () => {
     out.textContent = "";
     const R = runHealth(D), list = HV.showIgnored ? R.ignored : R.issues;

@@ -19,7 +19,8 @@ import { STATUS_TEXT } from './aitext';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { serviceCheck, pairOf } from './servicecheck';
 import { serviceRequest, writePlan, KEY } from './svcrefs';
-import { writeServices, svcPrefs } from './svcrefsui';
+import { writeServices, svcPrefs, writeCard } from './svcrefsui';
+import { serviceCheckCard } from './servicecheckpanel';
 import { translateOne } from './missingai';
 import { wordCount, partWords, PARTS } from './svctexts';
 import { lengthsLink } from './lengthspanel';
@@ -55,6 +56,11 @@ export function servicesView(body, redrawAll) {
   }
   body.append(h('div', { class: 'lib-filters lc-filters' }, chips, search), list);
   draw();
+  /* the old "Check every service's texts" table and "Write every service" now live here only (21 Dec, Omar) */
+  const fold = (title, inner) => { const d = h('details', { class: 'st-more' }, h('summary', { text: title })); if (inner) d.append(inner); return d; };
+  const table = serviceCheckCard(D, null, redrawAll);
+  if (table) body.append(fold('Table of every service: where each text shows, download as CSV, Fill the gaps', table));
+  body.append(fold('Write several services again (pick services, rewrite their texts)', writeCard(redrawAll)));
 }
 
 /* ---------- 1. how they are written: in Writing help → AI writer → Lengths and style ---------- */

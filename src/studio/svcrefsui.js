@@ -11,6 +11,7 @@ import { Store, callFunction, saveSnapshot } from './store';
 import { askAi, isFatal, isStopped, pause, stopper } from './aicall';
 import { card, toast, touch, openPanel } from './admin';
 import { askConfirm } from './confirmdlg';
+import { serviceTextsLink } from './langpanel';
 import { checkAi, aiEnabled, tuneBlock } from './ai';
 import { STATUS_TEXT } from './aitext';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
@@ -180,7 +181,8 @@ export function panelSvcRefs(body) {
   body.append(all);
 
   /* 5. write every service */
-  body.append(writeCard(redraw));
+  /* writing every service now lives in Missing texts → Services (21 Dec, Omar); writeCard is shown there */
+  body.append(serviceTextsLink('Write every service', 'Writing every service\'s texts from these references is in Missing texts → Services: Write everything missing, or one service at a time.'));
 }
 
 function download(text, name) {
@@ -311,4 +313,4 @@ function review(rows, fails, out, redraw) {
 }
 
 /* used by Writing help → Missing texts → Services (svctextspanel.js) */
-export { run as writeServices, PREF as svcPrefs };
+export { run as writeServices, PREF as svcPrefs, writeCard };

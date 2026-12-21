@@ -41,7 +41,7 @@ export const REPO_BRANCH = 'main';
 
 /**
  * Which site this page shows. Dorma is the default (no ?site=); every other site made in the studio
- * (Sites and hosting → Other sites) opens at the same address with ?site=<id>, and its studio at ?site=<id>#admin.
+ * (Site care → Other sites) opens at the same address with ?site=<id>, and its studio at ?site=<id>#admin.
  */
 export function siteParam(): string {
   try {

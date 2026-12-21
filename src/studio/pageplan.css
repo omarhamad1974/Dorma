@@ -35,3 +35,7 @@
 .pp-b{align-items:center}
 .pp-gap{flex:1}
 @media (max-width:560px){.cdlg.pp-dlg{padding:16px}.pp-tiles{grid-template-columns:1fr 1fr}.pp-tile{padding:10px}.pp-tools{flex:1 1 100%;flex-wrap:nowrap}.pp-tools{min-width:0}.pp-sw{max-width:none;min-width:0;width:0;flex:1}.pp-row{min-width:0}}
+/* ＋ New page window (admin.js openNewPage): four doors in the confirm window */
+.cdlg:has(.np-door){width:min(640px,100%)}
+.np-door:disabled{opacity:.5;cursor:default}
+.np-starters .pp-tiles{margin-top:8px}
