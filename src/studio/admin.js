@@ -1441,6 +1441,15 @@ function panelPictures(body){
 
 /* the site's own words for the call to action in automatic service pop-ups (popcta.js) */
 function popCtaSite(D){ D.site=D.site||{}; const o=D.site.popCta; if (!o||typeof o!=="object") D.site.popCta={title:{en:"",ar:""},text:{en:"",ar:""},button:{label:"",action:A()}}; return D.site.popCta; }
+/** Pages and content → Pop-ups → Service pop-ups (moved from Design → Spacing and layout, 21 Dec, Omar): the bottom button
+    of every pop-up and the call to action of the automatic service pop-ups. */
+function servicePopupsCard(D){ const G=D.motion.deco;
+  return card("Service pop-ups",h("p",{class:"adm-intro",style:"margin:0",text:"The automatic pop-ups of the services (their pictures and sub-services). The bottom button and the call to action can be set for the whole site here. A category or a single service can choose its own call to action, and where a service opens (its page, or a pop-up first) is set in Services and categories → its row → Its pop-up and page. The most specific choice wins."}),
+    fieldsFor(G,[["modalMore","select","Button at the bottom of pop-ups (e.g. See the service)",{options:OPT.modalMore,aka:["hide pop-up button","hide see the service","hide modal button","pop-up more button"],hint:"Hide on every pop-up, including the automatic service pop-ups."}],
+      ["popCta","select","Call to action at the bottom of service pop-ups",{options:OPT.popCta,aka:["cta in pop-ups","call to action modal","request a quote in pop-up","button at the bottom of service pop-up"]}]]),
+    fieldsFor(popCtaSite(D),[["title","text","Call to action heading (empty uses: Have a project in mind?)",{wide:true}],["text","area","Short line under the heading (optional)",{wide:true}],["button","button","Button (empty uses the button in the site header)"]]),
+    seeTab("A service's own call to action is in","categories","Services and categories"));
+}
 /* ---------- Spacing and layout ---------- */
 function panelLayout(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, G=D.motion.deco;
@@ -1456,11 +1465,6 @@ function panelLayout(body){
     card("Eyebrows and titles",h("p",{class:"adm-intro",style:"margin:0",text:"Two switches for the whole site. Hiding keeps every word saved, so switching back shows them again. A page or pop-up can also hide its own eyebrows (Pages and content → Pages or Pop-ups), and a section can hide its own subtitle."}),
       fieldsFor(G,[["eyebrowsOff","select","Eyebrows (the small line above titles)",{options:OPT.siteEyebrows,aka:["hide eyebrows","hide subtitles","hide all eyebrows","no eyebrows"],hint:"Hide on the whole site: sections, carousel slides, card labels and the small label in pop-ups."}],
         ["galleryTitles","select","Titles of photo galleries (e.g. Our work / من أعمالنا)",{options:OPT.galleryTitles,aka:["hide our work","hide من أعمالنا","hide gallery title","no gallery heading"],hint:"Hide the heading of every Photo grid and 3D slider, on pages and in pop-ups. A section can still hide its own title (Icon, text, logo and button → Hide the title)."}]])),
-    card("Service pop-ups",h("p",{class:"adm-intro",style:"margin:0",text:"The automatic pop-ups of the services (their pictures and sub-services). The bottom button and the call to action can be set for the whole site here. A category or a single service can choose its own call to action, and where a service opens (its page, or a pop-up first) is set in Services and categories → its row → Its pop-up and page. The most specific choice wins."}),
-      fieldsFor(G,[["modalMore","select","Button at the bottom of pop-ups (e.g. See the service)",{options:OPT.modalMore,aka:["hide pop-up button","hide see the service","hide modal button","pop-up more button"],hint:"Hide on every pop-up, including the automatic service pop-ups."}],
-        ["popCta","select","Call to action at the bottom of service pop-ups",{options:OPT.popCta,aka:["cta in pop-ups","call to action modal","request a quote in pop-up","button at the bottom of service pop-up"]}]]),
-      fieldsFor(popCtaSite(D),[["title","text","Call to action heading (empty uses: Have a project in mind?)",{wide:true}],["text","area","Short line under the heading (optional)",{wide:true}],["button","button","Button (empty uses the button in the site header)"]]),
-      seeTab("A service's own call to action is in","categories","Services and categories")),
     card("Section edges",h("p",{class:"adm-intro",style:"margin:0",text:"The top and bottom edge of every section: straight, or a wave, curve, slant, zigzag, torn paper or CMYK stripe edge. The shape shows where two sections look different (a background colour, a picture or a background effect). Each section can choose its own under More options → Edge shapes."}),
       fieldsFor(T.sections,[["edgeTop","select","Top edge",{options:OPT.edgeShapes,theme:true}],["edgeBottom","select","Bottom edge",{options:OPT.edgeShapes,theme:true}],
         ["edgeSize","number","Height in px",{min:10,max:400,step:5,theme:true}],["edgeFlip","toggle","Mirror left to right (Arabic pages are mirrored too)",{theme:true}],
@@ -1469,7 +1473,8 @@ function panelLayout(body){
       advBox(["CMYK stripe colours"],h("p",{class:"hint",style:"margin:0",text:"The three bands of the CMYK stripe edge, closest to the edge first."}),
         fieldsFor(T.sections.edgeStripes,[[0,"color","First band (cyan)"],[1,"color","Second band (magenta)"],[2,"color","Third band (yellow)"]],()=>touch({theme:true}))),
       ovHint("sectionEdges",{what:"their own edge shapes"})),
-    card("Pop-ups (modals)",seeEvery("The width, panel colour, blur and corner marks of every pop-up","modals","Pop-ups")));
+    card("Pop-ups (modals)",seeEvery("The width, panel colour, blur and corner marks of every pop-up","modals","Pop-ups"),
+      h("p",{class:"hint",style:"margin:0"},"The bottom button and call to action of the automatic service pop-ups are in ",h("button",{type:"button",class:"linkish",text:"Pages and content → Pop-ups → Service pop-ups",onclick:()=>{ Admin.sel.modals=null; openPanel("modals"); }}),".")));
 }
 /** Design → Spacing and layout → Section backgrounds: every layer behind the sections in one card
     (colour and strength for dark and light, still pattern, moving effect, moving shapes and lines). */
@@ -2009,7 +2014,7 @@ function panelModals(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Type 1 shows one image or video with a caption. Type 2 shows a gallery of three. Type 3 adds a flow whose items reveal detail text. Type 4 lists services, each with a short brief and a link to its page. Type 5 is made only of sections. Every type can also hold sections and blocks below its own content (＋ adds them), and every type has a More button. Open a modal from any flow item, card or button with the action \"Open modal\", where you can also make a new one."}),
     h("div",{class:"imp-links"},newModalMenu(D,m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New modal made. Attach it to any button: action Open modal."); },{label:"＋ New modal from blocks or a type…"}),importLink("modals","Import modals from a file")));
-  body.append(everyPopupCard());
+  body.append(everyPopupCard(), servicePopupsCard(D));
   masterDetail(body,{items:()=>D.modals,selKey:"modals",label:m=>m.name||m.title,kind:m=>"Type "+m.type+(m.type!==5&&(m.sections||[]).length?" + "+m.sections.length+" sections":"")+(lookStatus(D,{kind:"modal",modal:m}).custom?" · custom look":""),addLabel:"New modal",
     onAdd:()=>makeModal(D,1),
     detail:(m,redrawList)=>{

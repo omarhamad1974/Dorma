@@ -113,7 +113,7 @@ export function servicesSection(cfg, sec) {
   const arrow = (a) => (isAct(a) ? h('span', { class: 'sv-go', html: ARROW_SVG }) : null);
   const ic = (it, cls = 'sv-ic') => { const x = icon(it.icon); return x ? h('span', { class: cls, html: x, style: svcColor(it) }) : null; };
   const words = (it, tag = 'small') => h('span', { class: 'sv-t' }, h('b', { text: it.title || '' }), showText && it.text ? richText(tag, {}, it.text) : null);
-  const chips = (subs, cls = 'sv-subs') => (subs.length ? h('div', { class: cls }, ...subs.map((x) => go('span', x.action, 'sv-chip', ic(x, 'sv-ic sv-chic'), h('span', { text: x.title || '' })))) : null); // sub-services show their own icon too
+  const chips = (subs, cls = 'sv-subs') => (subs.length ? h('div', { class: cls }, ...subs.map((x) => tagSvc(x, go('span', x.action, 'sv-chip', ic(x, 'sv-ic sv-chic'), h('span', { text: x.title || '' }))))) : null); // sub-services show their own icon too
   /* where a card's picture goes: the service's own look (its tree entry), else the section's (sec.picPlace), else the design's */
   const PLACES = ['bg', 'before', 'after', 'none'];
   const secShade = sec.picShade === '' || sec.picShade == null || !isFinite(+sec.picShade) ? .55 : Math.max(0, Math.min(.9, +sec.picShade));
@@ -121,7 +121,10 @@ export function servicesSection(cfg, sec) {
     return { p: own ? own.place : PLACES.includes(sec.picPlace) ? sec.picPlace : '', media: (own && own.media) || (it && it.media) || '', shade: own && own.shade != null ? own.shade : secShade }; };
   const pic = (it, ratio, res) => (showPics && it.media ? mediaBox(cfg, it.media, { ratio, res }) : null);
   const cardPic = (it, ratio, res) => (placeOf(it).p ? null : pic(it, ratio, res)); // cards: the service's own picture place wins
+  /* which service a card or button shows, for Edit on page (embed.js describePick → svcbuttons.js svcFromPick) */
+  const tagSvc = (it, el, btn = '') => { if (el && el.dataset && it && it._cat) { el.dataset.svc = it._cat; if (btn) el.dataset.svcbtn = btn; } return el; };
   const dress = (it, el, ratio = 4 / 3) => {
+    tagSvc(it, el);
     const { p, media, shade } = placeOf(it); if (!p || p === 'none' || !media || !el || !el.classList) return el;
     const box = mediaBox(cfg, media, { ratio, res: p === 'bg' ? 900 : 600 });
     if (p === 'bg') { el.classList.add('sv-bgp'); el.style.setProperty('--sv-shade', String(shade)); el.prepend(h('span', { class: 'sv-bgp-i', 'aria-hidden': 'true' }, box)); }
@@ -141,7 +144,7 @@ export function servicesSection(cfg, sec) {
     const tabs = [];
     const pick = (k, focus) => tabs.forEach((t, j) => { const on = j === k; t.b.setAttribute('aria-selected', String(on)); t.b.tabIndex = on ? 0 : -1; t.p.hidden = !on; if (on && focus) t.b.focus(); if (on && !t.seen) { t.seen = true; gsap.fromTo(t.p.querySelectorAll('.sv-card'), { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .5, stagger: .05, ease: ease(cfg) }); } });
     groups.forEach((g, k) => {
-      const tree = serviceTree(g.items), more = buttonEl(cfg, g.button);
+      const tree = serviceTree(g.items), more = tagSvc(g, buttonEl(cfg, g.button), 'more');
       const b = h('button', { type: 'button', role: 'tab', id: id + '-t' + k, 'aria-controls': id + '-p' + k, class: 'sv-tab' }, ic(g, 'sv-gic'), h('span', { text: g.title || '' }), h('small', { text: String(tree.length) }));
       const grid = h('div', { class: 'sv-cgrid' }, ...tree.map(({ item, subs }) => { const ph = cardPic(item, 4 / 3, 700);
         return h('div', { class: 'sv-card card' + (ph ? ' has-pic' : '') + (placeOf(item).p ? ' pl-' + placeOf(item).p : '') }, dress(item, go('div', item.action, 'sv-cardmain', ph, !ph ? ic(item) : null, words(item), arrow(item.action))), chips(subs)); }));
@@ -155,7 +158,7 @@ export function servicesSection(cfg, sec) {
   }
 
   if (layout !== 'tabs') groups.forEach((g, gi) => {
-    const tree = serviceTree(g.items), more = buttonEl(cfg, g.button);
+    const tree = serviceTree(g.items), more = tagSvc(g, buttonEl(cfg, g.button), 'more');
     if (layout === 'columns') {
       const ul = h('ul', { class: 'sv-rows' });
       tree.forEach(({ item, subs }) => [item, ...subs].forEach((it, k) => {
@@ -168,7 +171,7 @@ export function servicesSection(cfg, sec) {
         grid.append(h('div', { class: 'sv-card card' + (ph ? ' has-pic' : '') + (placeOf(item).p ? ' pl-' + placeOf(item).p : '') }, dress(item, go('div', item.action, 'sv-cardmain', ph, !ph ? ic(item) : null, words(item), arrow(item.action))), chips(subs))); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
     } else if (layout === 'tiles') {
-      const names = h('ul', { class: 'sv-names' }, ...tree.map(({ item }) => h('li', {}, go('span', item.action, 'sv-name', h('span', { text: item.title || '' })))));
+      const names = h('ul', { class: 'sv-names' }, ...tree.map(({ item }) => h('li', {}, tagSvc(item, go('span', item.action, 'sv-name', h('span', { text: item.title || '' }))))));
       const bg = showPics && g.media ? mediaBox(cfg, g.media, { ratio: 4 / 5, res: 1000 }) : null;
       const tile = h('article', { class: 'sv-tile' + (bg ? ' has-pic' : ''), 'data-rv': '' }, bg, h('div', { class: 'sv-tin' }, groupHead(g), names, more));
       if (more && isAct(g.button && g.button.action)) { tile.classList.add('clickable'); tile.addEventListener('click', (e) => { if (!e.target.closest('button')) runAction(cfg, g.button.action); }); }
@@ -256,7 +259,7 @@ export function servicesSection(cfg, sec) {
       const subs = own.length ? own : (it.kids || []); // the level below, when the section shows fewer levels
       const pics = (it.pics || []).filter(Boolean);
       const close = h('button', { type: 'button', class: 'sv-here-x', 'aria-label': ui('Close'), html: '&times;', onclick: () => { hereBox.hidden = true; } });
-      const page = it.page ? buttonEl(cfg, { label: it.pageLabel || '→', action: { type: 'page', target: it.page } }) : null;
+      const page = it.page ? tagSvc(it, buttonEl(cfg, { label: it.pageLabel || '→', action: { type: 'page', target: it.page } }), 'page') : null;
       hereBox.append(h('article', { class: 'sv-hd', 'data-svd': it.action.target, hidden: '' }, close,
         h('div', { class: 'sv-hd-t' }, ic(it, 'sv-gic'), h('h3', { class: 'h3', text: it.title || '' })),
         it.line || it.text ? richText('p', { class: 'sv-hd-l' }, it.line || it.text) : null,

@@ -33,6 +33,8 @@ import { designSettings, sectionDesigns, flowDesigns, modalDesigns, restyle, res
 import { restyleAt, atLevel, LOOK_LEVELS, lookLevel } from './lookslevel';
 import { replaceInPlace } from './history';
 import { askConfirm } from './confirmdlg';
+import { SVC_BUTTONS, svcButton, tidySvcButton, svcFromPick } from './svcbuttons';
+import { POP_CTA_CHOICES } from './popcta';
 import { iconSource, colourAllServices } from './iconsource';
 import { lookBadge, openLook } from './sitestylepanel';
 import { sourcesBox } from './sourcepanel';
@@ -496,6 +498,49 @@ export function mountPageEdit(root, api) {
     return wrap;
   }
 
+  /** A tap on a card, button or pop-up that fills itself from the services tree: what it shows is saved on the service,
+      so the change stays after every refresh (svcbuttons.js). loc: the section it sits in, when there is one. */
+  function renderService(d, sv, loc) {
+    const D = Store.draft, c = (D.categories || []).find((x) => x && x.id === sv.id);
+    if (!c) return false;
+    const name = P(c.label) || c.id, hasPage = !!(c.page && (D.pages || []).some((p) => p && p.id === c.page));
+    const changed = () => { touch(); dirty = true; };
+    const btnBox = (which) => {
+      const s = SVC_BUTTONS[which], now = svcButton(c, which), o = { off: now.hidden, label: now.own ? { ...(c[s.key].label || {}) } : { en: '', ar: '' } };
+      const save = () => { c[s.key] = { off: !!o.off, label: { ...o.label } }; tidySvcButton(c, which); changed(); };
+      return h('div', { class: 'pe-svc-btn' + (sv.btn === which ? ' on' : '') }, h('p', { class: 'pe-k', text: s.name }),
+        F(o, 'off', 'toggle', 'Hide this button for “' + name + '” (its words stay saved)', {}, save),
+        F(o, 'label', 'text', 'Its words (empty: ' + s.def.en + ' / ' + s.def.ar + ')', { wide: true, noAi: true }, save));
+    };
+    const order = sv.btn === 'more' ? ['more', 'page'] : ['page', 'more'];
+    const buttons = hasPage ? order.map(btnBox) : [h('p', { class: 'pe-note', text: '“' + name + '” has no page yet, so it shows no More or See the service button. Give it a page in Services and categories (Its page).' })];
+    const what = sv.popup ? (sv.popup === c.id ? 'its automatic pop-up' : 'a card in the automatic pop-up of another service') : sv.btn ? 'a button made from it' : 'its card';
+    const head = h('div', { class: 'pe-head' },
+      h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: name }), h('small', { text: 'Service · ' + what })),
+      h('button', { type: 'button', class: 'pe-x', title: 'Close (Esc). Stops Edit on page', 'aria-label': 'Close', html: X, onclick: () => close() }));
+    const toggleWords = (k, label) => F(c, k, 'toggle', label, {}, () => { if (!c[k]) delete c[k]; changed(); });
+    const body = h('div', { class: 'pe-body' },
+      h('p', { class: 'pe-note', text: 'This fills itself from your services tree. Changes here are saved on the service “' + name + '”, so they stay after every refresh and show everywhere it appears.' }),
+      h('div', { class: 'pe-svc-btns' }, ...buttons),
+      h('details', { class: 'pe-more', open: !sv.btn || null }, h('summary', {}, h('b', { text: 'Its words' })),
+        F(c, 'label', 'text', 'Name', { wide: true, noAi: true }, changed),
+        F(c, 'text', 'area', 'Short description (its card, pop-up and page banner)', { wide: true }, changed),
+        toggleWords('hideDesc', 'Hide its short description on cards'),
+        F(c, 'desc', 'area', 'Longer description (its pop-up and "Opens right here")', { wide: true }, changed)),
+      h('details', { class: 'pe-more', open: sv.popup ? true : null }, h('summary', {}, h('b', { text: 'Its pop-up' })),
+        F(c, 'popCta', 'select', 'Call to action at the bottom of its pop-up', { options: POP_CTA_CHOICES, wide: true }, () => { if (!c.popCta) delete c.popCta; changed(); }),
+        h('p', { class: 'pe-tip' }, 'The look of every pop-up is in ', h('button', { type: 'button', class: 'linkish', text: 'Pages and content → Pop-ups', onclick: () => { close(true); Admin.sel.modals = null; openPanel('modals'); } }), '.')),
+      h('p', { class: 'pe-tip', text: 'Its icon, colour, card picture and the rest are in its row in Services and categories.' }));
+    const foot = h('div', { class: 'pe-foot' },
+      h('button', { type: 'button', class: 'btn sm', html: IC.edit + 'Open the service', title: 'Pages and content → Services and categories, at this service', onclick: () => { close(true); openPanel('categories'); setTimeout(() => { if (Admin.revealService) Admin.revealService(c.id); }, 150); } }),
+      loc ? h('button', { type: 'button', class: 'btn sm', text: 'The whole section', title: 'The section these cards sit in', onclick: () => render({ ...d, svc: '', svcBtn: '', part: 'section' }, loc) }) : null);
+    const p = h('aside', { class: 'pe pe-svc', role: 'dialog', 'aria-label': 'Edit on page: ' + name }, head, body, foot);
+    p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    if (panel) panel.replaceWith(p); else { root.append(p); addEventListener('resize', place); }
+    panel = p; place();
+    return true;
+  }
+
   function render(d, loc, focus = null) {
     const D = Store.draft;
     let title = '', where = '', slots = [], structure = false, note = null, sec = null, kind = 'section';
@@ -587,6 +632,9 @@ export function mountPageEdit(root, api) {
       const D = Store.draft; if (!D || !d) return false;
       if (isStylePage(d.page)) { toast('This is the sample page "How your site looks". Its words are samples; change the look under Design.'); return true; }
       const loc = locatePick(D, d);
+      /* a service card or button, or an automatic service pop-up: changes are kept on the service (svcbuttons.js) */
+      const sv = d.part === 'icon' || d.flow ? null : svcFromPick(d);
+      if (sv) { const lv = panelLevel(Store.perms, 'categories'); if (lv === 'edit' || lv === 'publish') { last = d; if (renderService(d, sv, loc && loc.kind === 'section' ? loc : null)) return true; } }
       const area = !loc ? '' : loc.kind === 'flow' ? 'flows' : loc.kind === 'section' ? AREA[loc.host] : loc.kind === 'modal' && designSettings(D).on && canShape('modals') ? 'modals' : '';
       if (!loc || !area || panelLevel(Store.perms, area) === 'view' || panelLevel(Store.perms, area) === 'none') { close(true); api.goPick(d); return false; }
       last = d; render(d, loc);

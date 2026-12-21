@@ -154,10 +154,14 @@ const ICON_SEL = '.sv-ic,.sv-gic,.hi-ic,.mq-ic,.bt-ic,.tb-ic,.bk-ic,.ft-mark';
 const ICON_ROW = '.sv-row,.sv-cardmain,.sv-gh,.sv-chip,.sv-name,.dv-row,.dv-t,.ft-item,.acc-btn,.card,.cat-card,.mq-it,.bt-tile,li,article,button,a';
 /** Where the tapped element is in the settings: page, section, modal or flow, and what kind of part it is. */
 export function describePick(el, pageId) {
-  const out = { page: pageId || '', sec: '', modal: '', flow: '', item: -1, part: 'section', text: '', mid: '' };
+  const out = { page: pageId || '', sec: '', modal: '', flow: '', item: -1, part: 'section', text: '', mid: '', svc: '', svcBtn: '', more: false };
   if (!el || !el.closest) return out;
   const modal = el.closest('[data-modal]'); if (modal) out.modal = modal.dataset.modal;
   const sec = el.closest('[id^="sec-"]'); if (sec) out.sec = sec.id.slice(4);
+  /* a card or button that fills itself from the services tree, or the button at the bottom of a pop-up (svcbuttons.js) */
+  const sb = el.closest('[data-svcbtn]'), sv = sb || el.closest('[data-svc]');
+  if (sv) { out.svc = sv.dataset.svc || ''; if (sb) out.svcBtn = sb.dataset.svcbtn || ''; }
+  if (el.closest('[data-part="more"]') && modal) out.more = true;
   const fi = el.closest('.fi'), flow = el.closest('[data-flow]');
   if (fi && flow) { out.flow = flow.dataset.flow; out.item = [...flow.querySelectorAll('.fi')].indexOf(fi); out.part = 'flow'; out.text = clean(fi.textContent); return out; }
   /* an icon (by a row, card, title or service): the words of the row it sits in find the item */
