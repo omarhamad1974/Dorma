@@ -1438,6 +1438,8 @@ function panelPictures(body){
       ["itemImagePhone","number","Size on phones in px (empty = same)",{optional:true,min:40,step:10,placeholder:"Same",adv:true}],["itemImageShade","range","Dark shade when behind the item",{min:0,max:.95,step:.05,adv:true}]],()=>touch({theme:true}))));
 }
 
+/* the site's own words for the call to action in automatic service pop-ups (popcta.js) */
+function popCtaSite(D){ D.site=D.site||{}; const o=D.site.popCta; if (!o||typeof o!=="object") D.site.popCta={title:{en:"",ar:""},text:{en:"",ar:""},button:{label:"",action:A()}}; return D.site.popCta; }
 /* ---------- Spacing and layout ---------- */
 function panelLayout(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, G=D.motion.deco;
@@ -1454,6 +1456,9 @@ function panelLayout(body){
       fieldsFor(G,[["eyebrowsOff","select","Eyebrows (the small line above titles)",{options:OPT.siteEyebrows,aka:["hide eyebrows","hide subtitles","hide all eyebrows","no eyebrows"],hint:"Hide on the whole site: sections, carousel slides, card labels and the small label in pop-ups."}],
         ["galleryTitles","select","Titles of photo galleries (e.g. Our work / من أعمالنا)",{options:OPT.galleryTitles,aka:["hide our work","hide من أعمالنا","hide gallery title","no gallery heading"],hint:"Hide the heading of every Photo grid and 3D slider, on pages and in pop-ups. A section can still hide only its own title (Icon, text, logo and button → Hide the title)."}],
         ["modalMore","select","Button at the bottom of pop-ups (e.g. See the service)",{options:OPT.modalMore,aka:["hide pop-up button","hide see the service","hide modal button","pop-up more button"],hint:"Hide on every pop-up, including the automatic service pop-ups."}]])),
+    card("Call to action in service pop-ups",h("p",{class:"adm-intro",style:"margin:0",text:"A heading, a short line and a button at the bottom of the automatic service pop-ups. Switch it on here for all of them, then turn it off or on for a whole category or a single service (Pages and content → Services and categories → the row's details). The most specific choice wins."}),
+      fieldsFor(G,[["popCta","select","Call to action at the bottom",{options:OPT.popCta,aka:["cta in pop-ups","call to action modal","request a quote in pop-up","button at the bottom of service pop-up"]}]]),
+      fieldsFor(popCtaSite(D),[["title","text","Heading (empty uses: Have a project in mind?)",{wide:true}],["text","area","Short line under the heading (optional)",{wide:true}],["button","button","Button (empty uses the button in the site header)"]])),
     card("Section edges",h("p",{class:"adm-intro",style:"margin:0",text:"The top and bottom edge of every section: straight, or a wave, curve, slant, zigzag, torn paper or CMYK stripe edge. The shape shows where two sections look different (a background colour, a picture or a background effect). Each section can choose its own under More options → Edge shapes."}),
       fieldsFor(T.sections,[["edgeTop","select","Top edge",{options:OPT.edgeShapes,theme:true}],["edgeBottom","select","Bottom edge",{options:OPT.edgeShapes,theme:true}],
         ["edgeSize","number","Height in px",{min:10,max:400,step:5,theme:true}],["edgeFlip","toggle","Mirror left to right (Arabic pages are mirrored too)",{theme:true}],

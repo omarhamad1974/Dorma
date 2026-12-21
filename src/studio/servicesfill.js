@@ -15,6 +15,7 @@ import { preferMarked } from './webmark';
 import { childCategories, topCategories, catFamily, catDepth, shownCategories, isServiceCat } from './libcats';
 import { bannerBlank } from './banner';
 import { pickLine } from './sentencebank';
+import { popCtaSection } from './popcta';
 /* a service's longer description (c.desc, Writing help → Service references) and short name (c.short) */
 const has = (v) => (typeof v === 'string' ? !!v.trim() : !!(v && typeof v === 'object' && ((v.en || '').trim() || (v.ar || '').trim())));
 const longOf = (c) => (has(c.desc) ? c.desc : c.text || '');
@@ -149,6 +150,7 @@ export function servicePopup(cfg, c) {
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
   if (!hasPictures(cfg, c)) pop.sections = [];
   pop.sections.unshift(...sub);
+  const cta = popCtaSection(cfg, c); if (cta) pop.sections.push(cta); // the optional call to action at the bottom (popcta.js)
   return pop;
 }
 
