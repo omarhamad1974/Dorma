@@ -30,6 +30,7 @@ import { applyBackdrops } from './backdropsite';
 import { freeLayoutSection } from './freelayoutsite';
 import { applyFrames } from './frames'; // picture frames: pill, arch, circle, blob, leaf (sec.imgfx.frame)
 import './frames.css';
+import { picLabel } from './piclabelsite'; // editors only: each carousel picture's category (Hero slides → Every carousel)
 import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; // hero carousel: picture beside the words, slide bars, swipe button
 import './heroside.css';
 import { briefSection, plannerSection } from './briefsite';
@@ -373,12 +374,13 @@ const SECTIONS={
     const ctl=["sides","bottom","bar","none"].includes(sec.controls)?sec.controls:"sides";
     root.classList.add("hc-ctl-"+ctl); if (sec.arrowsPhone===false) root.classList.add("hc-no-ph-arrows");
     root.append(h("div",{class:"chrome"},h("div",{class:"wrap"},content,foot)));
+    const SRC=slides.map(s=>picLabel(cfg,s.media||sec.defaultMedia||"",{preview:Site.preview,phone:SO.side?"":s.mobileMedia||sec.defaultMobileMedia||""})); SRC.forEach(el=>{ if (el){ el.hidden=true; root.append(el); } });
     $(".eyebrow",root).style.cssText+=";";
     const style=document.createElement("style"); style.textContent=".hc .eyebrow::after{display:none}"; root.append(style);
 
     const kb=i=>{ const n=S[i].node; if (!n || reduce || !M.kenBurns || SO.side) return; const z=+M.kbZoom||1.18, dirs=[[-1.5,1],[1.5,0],[1,-1],[0,1]][i%4];
       gsap.fromTo(n,{scale:i%2?1.03:z,xPercent:dirs[0],yPercent:dirs[1]},{scale:i%2?z:1.03,xPercent:-dirs[0],yPercent:-dirs[1],duration:+M.kbDuration||10,ease:"sine.inOut",overwrite:true}); };
-    const setActive=i=>{ curEl.textContent=pad(i+1); if (CS==="bars") setBars(i); scn.textContent=NUM.on?"SC "+pad(i+1):"SC"; [...dots.children].forEach((d,j)=>{ d.classList.toggle("on",j===i); d.setAttribute("aria-selected",j===i?"true":"false"); }); };
+    const setActive=i=>{ SRC.forEach((el,j)=>{ if (el) el.hidden=j!==i; }); curEl.textContent=pad(i+1); if (CS==="bars") setBars(i); scn.textContent=NUM.on?"SC "+pad(i+1):"SC"; [...dots.children].forEach((d,j)=>{ d.classList.toggle("on",j===i); d.setAttribute("aria-selected",j===i?"true":"false"); }); };
     // A slide stays until the visitor moves on when the carousel does not autoplay or the slide is set to stay.
     const holds=i=>sec.autoplay===false || !!(slides[i]||{}).hold;
     const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)){ barP(1); return; } const dur=timing(i).duration*(reduce?1.6:1);
@@ -498,7 +500,7 @@ const SECTIONS={
     w.append(grid); return h("section",{class:"sec"},w);
   },
   blog(cfg,sec){
-    if (sec.style==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page)});
+    if (sec.style==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page),preview:Site.preview});
     if (sec.style==="magazine"){ const posts=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)); const lim=+sec.limit||0; return newsMagazine(cfg,sec,lim>0?posts.slice(0,lim):posts,{flowFilter:sec.category?null:box=>magazineFilter(cfg,box)}); }
     const all=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)).slice(0,Math.max(1,+sec.limit||12));
     const w=h("div",{class:"wrap"}), head=h("div",{class:"head-row","data-rv":""},h("h2",{class:"h2",text:sec.title||""}));
@@ -737,7 +739,7 @@ const SECTIONS={
   /* Tabs, Before and after, Moving strip, Tile grid (moresections.js) */
   ...MORE_SECTIONS,
   /* 3D slider (Swiper), Lottie animation, 3D hero (OGL): their libraries load only on pages that use them */
-  slider3d(cfg,sec){ return slider3dSection(cfg,sec,{posts:visiblePosts(cfg),dispose:f=>Site.disposers.push(f)}); },
+  slider3d(cfg,sec){ return slider3dSection(cfg,sec,{posts:visiblePosts(cfg),dispose:f=>Site.disposers.push(f),preview:Site.preview}); },
   lottie(cfg,sec){ return lottieSection(cfg,sec,{h,eyebrowEl,emphasize,buttonEl,mediaItem,mediaUrl,plain}); },
   hero3d(cfg,sec){ return hero3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
   /* Free layout: boxes anywhere on a grid, per screen size (freelayoutsite.js) */

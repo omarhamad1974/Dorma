@@ -10,6 +10,7 @@
 import './newsviews.css';
 import { gsap } from 'gsap';
 import { EFFECTS, sliderPosts, magazinePlan, relatedPosts, neighbours, readMinutes } from './news';
+import { picLabel } from './piclabelsite';
 import { h, ui, LANG, ARROW_SVG, fmtDate, categoryLabel, mediaBox, mediaNode, overlayEl, captionEl, reduce } from './core';
 
 /* ---------- words (Arabic kept here, so this file stands on its own) ---------- */
@@ -47,7 +48,7 @@ function header(sec, n) {
  * opts.onDispose(fn): called with a clean-up for timers and listeners when the page changes.
  * opts.blogHome: the page id of the News page (for "See all").
  */
-export function newsSlider(cfg, sec, posts, { onDispose = () => {}, blogHome = '' } = {}) {
+export function newsSlider(cfg, sec, posts, { onDispose = () => {}, blogHome = '', preview = false } = {}) {
   const list = sliderPosts(posts, sec), w = h('div', { class: 'wrap' });
   if (sec.title || sec.eyebrow) {
     const head = h('div', { class: 'head-row nw-head', 'data-rv': '' }, h('h2', { class: 'h2', text: sec.title || '' }));
@@ -66,7 +67,7 @@ export function newsSlider(cfg, sec, posts, { onDispose = () => {}, blogHome = '
       h('h3', { class: 'nw-title', text: p.title || '' }),
       sec.excerpt !== false && p.excerpt ? h('p', { class: 'nw-sum', text: p.excerpt }) : null,
       h('a', { class: 'more nw-go', href: href(p), html: t('Read the story') + ARROW_SVG }));
-    return h('article', { class: 'nw-slide' + (i ? '' : ' on'), 'aria-roledescription': 'slide', 'aria-label': (i + 1) + ' / ' + list.length, 'aria-hidden': i ? 'true' : 'false' }, pic, h('div', { class: 'nw-shade' }), txt);
+    return h('article', { class: 'nw-slide' + (i ? '' : ' on'), 'aria-roledescription': 'slide', 'aria-label': (i + 1) + ' / ' + list.length, 'aria-hidden': i ? 'true' : 'false' }, pic, h('div', { class: 'nw-shade' }), txt, picLabel(cfg, p.cover, { preview }));
   });
   stage.append(...slides);
   const bar = h('i', { class: 'nw-bar' }), track = h('span', { class: 'nw-track', 'aria-hidden': 'true' }, bar);

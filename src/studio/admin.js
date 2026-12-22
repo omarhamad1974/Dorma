@@ -117,6 +117,7 @@ import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
 import { askConfirm } from './confirmdlg';
 import { allLabels, addLabel, labelMany } from './labels';
+import { picLabelsOn, setPicLabels } from './piclabels'; // Hero slides → Show each picture's category
 import { isMarked, markMany, markFilter } from './webmark';
 import { withoutSocial, countSocial, isSocialFile, socialCats } from './socialfiles';
 import { RHYTHMS } from './rhythm';
@@ -2190,6 +2191,9 @@ function panelCarousels(body){
   const D=Store.draft;
   const all=()=>D.pages.flatMap(p=>p.sections.filter(s=>s.type==="heroCarousel").map(s=>({id:s.id,s,p})));
   body.append(h("p",{class:"adm-intro",text:"Settings for every carousel, then each carousel and its slides. A slide can stay up as long as you like, like a page: set its seconds on screen to any number, or turn on \"Stay on this slide\"."}));
+  body.append(card("Where the pictures come from",
+    h("label",{class:"toggle"},h("input",{type:"checkbox",checked:picLabelsOn(),onchange:e=>setPicLabels(e.target.checked)}),"Show each picture's category on the slides"),
+    h("p",{class:"hint",style:"margin:0",text:"A yellow label on every slide with the picture's Library category, its name, and whether it is marked For the website. Hero carousels, 3D sliders and the news slider show it, in the previews and on the live site while you are signed in. Visitors never see it. It is remembered on this device only, so there is nothing to publish."})));
   body.append(everyCarouselCard());
   if (!all().length){ body.append(h("p",{class:"adm-intro",text:"No carousels yet. Add a Hero carousel section to a page under Pages."})); return; }
   const adsOk=tabOk("socialAds");

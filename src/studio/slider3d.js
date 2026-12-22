@@ -9,6 +9,7 @@ import './slider3d.css';
 import { h, ui, mediaBox, mediaItem, mediaUrl, eyebrowEl, emphasize, runAction, plain, reduce, captionShown, fmtDate, categoryLabel } from './core';
 import { galleryPhotos } from './blocks';
 import { sliderOptions } from './motionlibs';
+import { picLabel } from './piclabelsite';
 import { openViewer, viewerWanted } from './viewer';
 
 let lib = null;
@@ -26,7 +27,7 @@ export function sliderSlides(cfg, sec, posts = []) {
   return (sec.items || []).filter((x) => x && !x.hidden && x.media).map((x) => ({ media: x.media, title: plain(x.title), text: plain(x.text), action: x.action, caption: '' }));
 }
 
-export function slider3dSection(cfg, sec, { posts = [], dispose = () => {} } = {}) {
+export function slider3dSection(cfg, sec, { posts = [], dispose = () => {}, preview = false } = {}) {
   const slides = sliderSlides(cfg, sec, posts);
   const w = h('div', { class: 'wrap' });
   const head = h('div', { class: 's3-head', 'data-rv': '' }); const eb = eyebrowEl('', sec.eyebrow); if (eb) head.append(eb);
@@ -47,7 +48,7 @@ export function slider3dSection(cfg, sec, { posts = [], dispose = () => {} } = {
     const pic = mediaBox(cfg, s.media, { ratio: ratioNum(sec.ratio), res: 1200 });
     const txt = sec.captions !== false && (s.title || s.text || s.caption) ? h('div', { class: 's3-txt' }, s.title ? h('h3', { class: 's3-t', text: s.title }) : s.caption ? h('p', { class: 's3-t', text: s.caption }) : null, s.text ? h('p', { class: 's3-x', text: s.text }) : null) : null;
     const go = s.href ? 'link' : isAct(s.action) ? 'act' : canEnlarge ? 'zoom' : '';
-    const el = h(go === 'link' ? 'a' : go ? 'button' : 'div', { class: 's3-card', href: go === 'link' ? s.href : null, type: go && go !== 'link' ? 'button' : null, 'aria-label': go === 'zoom' ? (s.title || s.caption || ui('Photo')) + ' · ' + ui('Enlarge') : null }, pic, txt);
+    const el = h(go === 'link' ? 'a' : go ? 'button' : 'div', { class: 's3-card', href: go === 'link' ? s.href : null, type: go && go !== 'link' ? 'button' : null, 'aria-label': go === 'zoom' ? (s.title || s.caption || ui('Photo')) + ' · ' + ui('Enlarge') : null }, pic, txt, picLabel(cfg, s.media, { preview }));
     if (go === 'act') el.addEventListener('click', () => runAction(cfg, s.action));
     if (go === 'zoom') el.addEventListener('click', () => { if (!box._moved) openViewer(cfg, viewList, i); });
     wrapper.append(h('div', { class: 'swiper-slide', 'aria-label': (i + 1) + ' / ' + slides.length }, el));
