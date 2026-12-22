@@ -65,6 +65,17 @@ export function backdropFor(cfg, sec, page) {
   return { bd: null, from: '' };
 }
 
+/** Does this section or page use its own backdrop (or "None here") instead of the site's? Heroes and the like never follow the site, so they don't count. */
+export const ownBackdrop = (o) => !!cleanBackdrop(o && o.backdrop) && !NO_INHERIT.has(o.type);
+/** Every page and section follows the site's backdrop again (heroes and the like keep what they chose). Returns how many changed. */
+export function followSiteBackdrop(cfg) {
+  let n = 0;
+  const clear = (o) => { if (ownBackdrop(o)) { delete o.backdrop; n++; } };
+  ((cfg && cfg.pages) || []).forEach((p) => { if (!p) return; clear(p); (p.sections || []).forEach(clear); });
+  ((cfg && cfg.modals) || []).forEach((m) => { if (m) (m.sections || []).forEach(clear); });
+  return n;
+}
+
 const enc = (svg) => 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27') + '")';
 /* Colours inside SVG pictures can't read CSS variables: a hex is used, else a neutral grey that the layer's opacity softens. */
 const solid = (c, d = '#808080') => (hexOk(c) ? c : d);
