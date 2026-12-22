@@ -87,9 +87,14 @@ describe('Health check: pictures not marked For the website', () => {
     expect(rows[0].mark).toBe('b'); expect(rows[0].level).toBe('info');
     expect(rows[0].detail).toMatch(/Home/); expect(rows[0].go).toEqual({ panel: 'media', sel: 'b' });
   });
-  it('is a warning when automatic pictures are set to use marked ones', () => {
-    const rows = runHealth(site('strict')).issues.filter((x: any) => x.id.startsWith('img:unmarked'));
+  it('is a warning when automatic pictures prefer marked ones', () => {
+    const rows = runHealth(site('only')).issues.filter((x: any) => x.id.startsWith('img:unmarked'));
     expect(rows[0].level).toBe('warn');
+  });
+  it('"Only marked": the hand-picked file is kept back, so its row says that instead', () => {
+    const rows = runHealth(site('strict')).issues;
+    expect(rows.some((x: any) => x.id.startsWith('img:unmarked'))).toBe(false);
+    expect(rows.find((x: any) => x.id === 'img:held:b')).toMatchObject({ level: 'warn', mark: 'b' });
   });
   it('setting on but nothing marked: one clear row', () => {
     const cfg = site('strict'); cfg.media.forEach((m: any) => delete m.forSite);

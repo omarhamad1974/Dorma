@@ -9,6 +9,7 @@ import { buttonHiddenAt } from './hidebuttons';
 import { postLive } from './schedule';
 import { unmarkedInUse, onlyMarkedOn, strictMarked, isMarked } from './webmark';
 import { applySmart } from './smartfill';
+import { holdUnmarked } from './markfill';
 import { applyServicesTree } from './servicesfill';
 import { applyServicesOff } from './serviceoff';
 import { CONTACT_TYPES, contactStatus } from './contact';
@@ -159,14 +160,23 @@ function checkImages(cfg, add) {
 /** Where each picture and video shows on the site as visitors see it: hand-picked ones plus the ones Auto pictures,
     the services tree and saved blocks put in (the same steps the site runs), minus services that are Hidden for now. */
 function shownUsage(cfg) {
-  try { return mediaUsage(applyServicesOff(applySmart(applyServicesTree(expandBlocks(cfg))))); } catch { return mediaUsage(cfg); }
+  try { const r = holdUnmarked(applySmart(applyServicesTree(expandBlocks(cfg)))); return { usage: mediaUsage(applyServicesOff(r.cfg)), held: r.held }; } catch { return { usage: mediaUsage(cfg), held: new Map() }; }
 }
 /** Once some pictures are marked "For the website" (or automatic pictures are set to use marked ones), every picture or
     video the site shows that is not marked gets its own row: where it shows, Fix it (opens it in the Library), Mark it. */
 function checkMarks(cfg, add) {
-  const media = cfg.media || [], usage = shownUsage(cfg), u = unmarkedInUse(cfg, usage);
+  const media = cfg.media || [], { usage, held } = shownUsage(cfg), u = unmarkedInUse(cfg, usage).filter((m) => !held.has(m.id));
   const on = onlyMarkedOn(cfg), strict = strictMarked(cfg);
   if (on && !media.some(isMarked)) add({ id: "img:nomarks", check: "images", level: strict ? "error" : "warn", title: "Automatic pictures should use marked ones, but nothing is marked For the website", detail: strict ? "Automatic pictures stay empty until you mark some. In the Library, tick pictures and press For the website." : "Until you mark some, automatic pictures use every picture in their category.", where: "Library", go: { panel: "media" } });
+  /* "Only marked, never others": hand-picked files the site keeps back because they are not marked (markfill.js) */
+  if (held.size) { const picked = mediaUsage(cfg);
+    held.forEach((to, id) => {
+      const i = media.findIndex((m) => m && m.id === id), m = media[i], places = picked.get(id) || [], empty = to.filter((x) => !x).length;
+      const kind = m.kind === "video" ? "video" : "picture";
+      add({ id: "img:held:" + id, check: "images", level: "warn", title: "Your chosen " + kind + " is not shown, because it is not marked For the website: " + (P(m.label) || id),
+        detail: (places.length ? "Chosen in " + places.slice(0, 3).join("; ") + (places.length > 3 ? " and " + (places.length - 3) + " more" : "") + ". " : "") + (empty ? "Nothing marked could take its place" + (empty < to.length ? " everywhere" : "") + ", so it is left empty." : "A marked one from its category shows instead.") + " Mark it to show it, or choose another.",
+        ...locate(cfg, [{ k: "media", v: media }, { k: i, v: m }]), media: id, mark: id });
+    }); }
   u.forEach((m) => {
     const i = media.indexOf(m), at = locate(cfg, [{ k: "media", v: media }, { k: i, v: m }]), places = usage.get(m.id) || [];
     const kind = m.kind === "video" ? "Video" : "Picture";

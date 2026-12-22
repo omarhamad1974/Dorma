@@ -50,7 +50,7 @@ export const CARD_PICS = [['', 'As the section shows it'], ['bg', 'Behind it (ba
 /** A service's own card look { place, media, shade }, or null when it follows the section. */
 export function cardLook(cfg, c) {
   if (!c || !['bg', 'before', 'after', 'none'].includes(c.cardPic)) return null;
-  const media = c.cardMedia && (cfg.media || []).some((m) => m && m.id === c.cardMedia) ? c.cardMedia : coverOf(cfg, c);
+  const media = c.cardMedia && (cfg.media || []).some((m) => m && m.id === c.cardMedia && markAllows(cfg, m)) ? c.cardMedia : coverOf(cfg, c);
   const sh = Number(c.cardShade);
   return { place: c.cardPic, media, shade: c.cardShade === '' || c.cardShade == null || !isFinite(sh) ? null : Math.max(0, Math.min(.9, sh)) };
 }

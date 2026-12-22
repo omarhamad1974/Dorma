@@ -8,6 +8,7 @@
    their own tables, not in the site settings, and are private. */
 import { connections } from './connections';
 import { postLive } from './schedule';
+import { markAllows } from './webmark';
 import { resolvePlacement } from './blocks';
 import { applyServicesOff } from './serviceoff';
 
@@ -113,11 +114,12 @@ function firstText(cfg, page, lang) {
   }
   return '';
 }
-function firstMedia(cfg, page) {
+function firstMedia(cfg, page) { // under "Only marked" an unmarked picture isn't the page's share picture either
+  const ok = (id) => !!id && markAllows(cfg, (cfg.media || []).find((m) => m && m.id === id));
   for (const s of secsOf(cfg, page)) {
     if (!s || s.hidden || s.previewOnly) continue;
-    if (s.media) return s.media;
-    if (Array.isArray(s.slides)) { const sl = s.slides.find(x => x && !x.hidden && x.media); if (sl) return sl.media; }
+    if (ok(s.media)) return s.media;
+    if (Array.isArray(s.slides)) { const sl = s.slides.find(x => x && !x.hidden && ok(x.media)); if (sl) return sl.media; }
   }
   return '';
 }
