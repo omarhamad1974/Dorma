@@ -16,6 +16,7 @@ import './howto.css';
 import { WORKSPACES, workspaceOf, workspaceTiles, workspacePanels } from './workspaces';
 import { tabSay } from './tabinfo';
 import './phonenav.css';
+import './phonefit.css'; // last, so it wins over each panel's own widths
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
