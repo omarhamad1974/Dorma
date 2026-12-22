@@ -7,7 +7,7 @@ import { h, esc, plain } from './core';
 import { Store, Social, scheduleSocialSave } from './store';
 import { IC, card, toast, openPanel, mediaPicker } from './admin';
 import { saveNote, withSocial, LANG_NAME } from './socialpanel';
-import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, styleColors, archiveItem, makerFileName } from './maker';
+import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, styleColors, archiveItem, makerFileName, edgeMargins } from './maker';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, canvasBlob } from './makerart';
 import { addToLibrary, MK, choice, chips, slider, colourRow, logoOptions, download } from './makerpanel';
 import { CAROUSEL_SIZES, PICTURE_USE, NUMBERS, normalizeCarousel, carouselSources, slidesFor, slideNumber, slideImage, layoutFor, jpegPdf } from './carousel';
@@ -26,17 +26,17 @@ function useSource(C,src){ C.source=src.key; C.name=src.label.en||src.label.ar||
 /** Draws one slide at full size. */
 function drawSlide(g,W,H,C,slides,i,look,img,f,D,lang){
   const s=slides[i], rtl=lang==="ar", num=slideNumber(C,slides,i,lang), id=slideImage(C,slides,i);
-  drawCard(g,W,H,{ layout:layoutFor(C,s.role), img, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,C.overlays), eyebrow:num, title:(s.title[lang]||"").trim(), text:(s.text[lang]||"").trim(), cta:"", rtl, logoSpot:C.logoSpot },look);
-  const m=Math.min(W,H);
+  const swipe=s.role==="cover"&&slides.length>1?(C.swipe[lang]||"").trim():"";
+  drawCard(g,W,H,{ layout:layoutFor(C,s.role), img, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,C.overlays), eyebrow:num, title:(s.title[lang]||"").trim(), text:(s.text[lang]||"").trim(), cta:"", rtl, logoSpot:C.logoSpot, foot:swipe?Math.min(W,H)*.09:0 },look);
+  const m=Math.min(W,H), edge=edgeMargins(W,H,look.edgeSpace);
   /* dots: one per slide, this one long */
   if (C.dots&&slides.length>1){ const d=m*.012, gap=d*1.4, long=d*3.2, total=(slides.length-1)*(d+gap)+long, y=H-m*.045;
     let x=(W-total)/2; g.save(); g.fillStyle="rgba(3,7,18,.35)"; const pad=d*1.2; roundRectPath(g,x-pad,y-d/2-pad*.6,total+pad*2,d+pad*1.2,(d+pad*1.2)/2); g.fill();
     const order=rtl?slides.map((_,k)=>slides.length-1-k):slides.map((_,k)=>k);
     order.forEach(k=>{ const w=k===i?long:d; g.fillStyle=k===i?look.accent:"rgba(255,255,255,.75)"; roundRectPath(g,x,y-d/2,w,d,d/2); g.fill(); x+=w+gap; }); g.restore(); }
   /* swipe hint on the cover */
-  const sw=(C.swipe[lang]||"").trim();
-  if (sw&&s.role==="cover"&&slides.length>1){ g.save(); const fs=m*.03; g.font=`600 ${Math.round(fs)}px "${rtl?look.arabic:look.body}", system-ui, sans-serif`;
-    const t=sw+(rtl?"  ‹‹":"  ››"), tw=g.measureText(t).width, ph=fs*2, pw=tw+fs*1.6, x=rtl?m*.055:W-m*.055-pw, y=H-m*.1-ph;
+  if (swipe){ g.save(); const fs=m*.03; g.font=`600 ${Math.round(fs)}px "${rtl?look.arabic:look.body}", system-ui, sans-serif`;
+    const t=swipe+(rtl?"  ‹‹":"  ››"), tw=g.measureText(t).width, ph=fs*2, pw=tw+fs*1.6, x=rtl?edge.x:W-edge.x-pw, y=H-edge.y-ph;
     g.fillStyle=look.accent; roundRectPath(g,x,y,pw,ph,ph/2); g.fill(); g.fillStyle=look.onAccent; g.textBaseline="middle"; g.textAlign="center"; g.direction=rtl?"rtl":"ltr"; g.fillText(t,x+pw/2,y+ph/2); g.restore(); }
 }
 function roundRectPath(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
@@ -45,7 +45,7 @@ function roundRectPath(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w
 async function renderAll(D,C,lang){
   const [,,W,H]=CAROUSEL_SIZES.find(s=>s[0]===C.size)||CAROUSEL_SIZES[0];
   const colors=styleColors(D,C.style,C.custom); await loadFontsFor(colors);
-  const look=lookFrom(colors,await loadLogos(D,C.logo,{accent:colors.accent}),C.logoSize);
+  const look=lookFrom(colors,await loadLogos(D,C.logo,{accent:colors.accent}),C.logoSize,C.edgeSpace);
   const out=[];
   for (let i=0;i<C.slides.length;i++){
     const id=slideImage(C,C.slides,i), key=id+"@"+W+"x"+H;
@@ -120,6 +120,7 @@ function panelCarousel(body){
         C.style==="custom"?h("div",{class:"field wide"},colourRow(C.custom,refresh)):null,
         choice(C,"logo","Logo",logoOptions(D),{onChange:refresh}),
         choice(C,"logoSpot","Logo spot",LOGO_SPOTS,{onChange:refresh}),
+        slider(C,"edgeSpace","Space around the edges (logo and words)",{min:.5,max:2,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
         slider(C,"logoSize","Logo size",{min:.4,max:2.5,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:C.dots,onchange:e=>{ C.dots=e.target.checked; save(); refresh(); }}),"Dots showing where you are")),
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:C.overlays,onchange:e=>{ C.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlays")),

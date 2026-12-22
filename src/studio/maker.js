@@ -195,7 +195,7 @@ function slidesFromStory(story,{ text="lede", timing=true }={}){
 /* ---------- video settings ---------- */
 const VIDEO_DEFAULTS = {
   name:"", size:"vertical", lang:"en", layout:"full", anim:"zoom", motion:"auto", textAnim:"fade", look:"", stepLine:true, style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" },
-  logo:"auto", logoAnim:"grow", logoSpot:"tr", logoSize:1, overlays:true,
+  logo:"auto", logoAnim:"grow", logoSpot:"tr", logoSize:1, edgeSpace:1, overlays:true,
   intro:{ on:true, seconds:2.5, line:T("","") },
   slides:[],                                // [{key, title{en,ar}, text{en,ar}, showText, image}]
   showText:true, auto:true, perSlide:3.5, length:20,
@@ -210,6 +210,15 @@ const VIDEO_DEFAULTS = {
 };
 const LIMITS = { min:5, max:180, slideMin:1.5, slideMax:20, introMin:1, introMax:8, outroMin:1.5, outroMax:10 };
 
+/** "Space around the edges": 1 = the usual margin, from half of it to twice as much. */
+const EDGE_SPACE = { min:.5, max:2 };
+const edgeSpaceOf = o => clamp(o&&o.edgeSpace,EDGE_SPACE.min,EDGE_SPACE.max,1);
+/** The empty margin the logo and the words keep from the edges of a W×H picture, in pixels. Networks and phone apps
+    crop a little when they show a post, so wide pictures get more at the sides and tall ones more at the top and bottom. */
+function edgeMargins(W,H,space=1){
+  const m=Math.min(W,H), k=edgeSpaceOf({edgeSpace:space});
+  return { x:Math.max(m*.1,W*.08)*k, y:Math.max(m*.095,H*.065)*k };
+}
 function normalizeVideo(v){
   const D=VIDEO_DEFAULTS; v=isObj(v)?v:{};
   const o={
@@ -218,7 +227,7 @@ function normalizeVideo(v){
     look:lookOf(v.look)?v.look:"", stepLine:v.stepLine!==false,
     style:STYLES[v.style]?v.style:D.style, custom:{...D.custom,...(isObj(v.custom)?v.custom:{})},
     logo:typeof v.logo==="string"&&v.logo?v.logo:"auto", logoAnim:oneOf(v.logoAnim,LOGO_ANIMS,D.logoAnim), logoSpot:oneOf(v.logoSpot,LOGO_SPOTS,D.logoSpot),
-    logoSize:clamp(v.logoSize,.4,2.5,1), overlays:v.overlays!==false,
+    logoSize:clamp(v.logoSize,.4,2.5,1), edgeSpace:edgeSpaceOf(v), overlays:v.overlays!==false,
     subs:v.subs==="off"?"off":"auto", subsAt:["bottom","top","middle"].includes(v.subsAt)?v.subsAt:"bottom", subsSize:["s","m","l"].includes(v.subsSize)?v.subsSize:"",
     intro:{ on:!(isObj(v.intro)&&v.intro.on===false), seconds:clamp(isObj(v.intro)?v.intro.seconds:null,LIMITS.introMin,LIMITS.introMax,D.intro.seconds), line:tx(isObj(v.intro)?v.intro.line:"") },
     slides:(Array.isArray(v.slides)?v.slides:[]).filter(isObj).map(s=>({ key:String(s.key||""), title:tx(s.title), text:tx(s.text), showText:s.showText!==false, image:typeof s.image==="string"?s.image:"", after:typeof s.after==="string"?s.after:"",
@@ -319,7 +328,7 @@ const NETS = PLATFORMS.map(p=>p[0]);
 const POST_DEFAULTS = {
   name:"", source:"", lang:"en", style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" },
   image:"", eyebrow:T("",""), title:T("",""), text:T("",""), cta:T("",""), overlays:true,
-  logo:"auto", logoSize:1, nets:["linkedin","facebook","instagram"],
+  logo:"auto", logoSize:1, edgeSpace:1, nets:["linkedin","facebook","instagram"],
   per:{ linkedin:{ layout:"band", format:"landscape", logoSpot:"tr" }, facebook:{ layout:"full", format:"landscape", logoSpot:"tr" }, instagram:{ layout:"split", format:"portrait", logoSpot:"bc" } },
   captions:{ linkedin:T("",""), facebook:T("",""), instagram:T("","") }
 };
@@ -330,7 +339,7 @@ function normalizePost(p){
   const caps={}; NETS.forEach(n=>{ caps[n]=tx(isObj(p.captions)?p.captions[n]:""); });
   return { name:String(p.name||""), source:String(p.source||""), lang:p.lang==="ar"?"ar":"en", style:STYLES[p.style]?p.style:D.style, custom:{...D.custom,...(isObj(p.custom)?p.custom:{})},
     image:typeof p.image==="string"?p.image:"", eyebrow:tx(p.eyebrow), title:tx(p.title), text:tx(p.text), cta:tx(p.cta), overlays:p.overlays!==false,
-    logo:typeof p.logo==="string"&&p.logo?p.logo:"auto", logoSize:clamp(p.logoSize,.4,2.5,1),
+    logo:typeof p.logo==="string"&&p.logo?p.logo:"auto", logoSize:clamp(p.logoSize,.4,2.5,1), edgeSpace:edgeSpaceOf(p),
     nets:(Array.isArray(p.nets)?p.nets:D.nets).filter(n=>NETS.includes(n)), per, captions:caps, template:typeof p.template==="string"?p.template:"" };
 }
 
@@ -360,21 +369,21 @@ const POST_TEMPLATES = [
 /** A design saved by the editor from the Post pictures screen. */
 function templateFrom(P,name){
   const per={}; NETS.forEach(n=>{ per[n]={...P.per[n]}; });
-  return { id:"tp-"+Date.now().toString(36)+(seq++).toString(36), name:String(name||"My design").slice(0,60), own:true, style:P.style, custom:{...P.custom}, logo:P.logo, logoSize:P.logoSize, overlays:P.overlays, per };
+  return { id:"tp-"+Date.now().toString(36)+(seq++).toString(36), name:String(name||"My design").slice(0,60), own:true, style:P.style, custom:{...P.custom}, logo:P.logo, logoSize:P.logoSize, edgeSpace:P.edgeSpace, overlays:P.overlays, per };
 }
 function normalizeTemplate(t){
   if (!isObj(t)||typeof t.id!=="string") return null;
   const per={}; NETS.forEach(n=>{ const x=isObj(t.per)&&isObj(t.per[n])?t.per[n]:{}, d=POST_DEFAULTS.per[n];
     per[n]={ layout:oneOf(x.layout,LAYOUTS,d.layout), format:(FORMATS[n]||[]).some(f=>f[0]===x.format)?x.format:d.format, logoSpot:oneOf(x.logoSpot,LOGO_SPOTS,d.logoSpot) }; });
   return { id:t.id, name:String(t.name||"My design"), own:true, style:STYLES[t.style]?t.style:"site", custom:{...POST_DEFAULTS.custom,...(isObj(t.custom)?t.custom:{})},
-    logo:typeof t.logo==="string"&&t.logo?t.logo:"auto", logoSize:clamp(t.logoSize,.4,2.5,1), overlays:t.overlays!==false, per };
+    logo:typeof t.logo==="string"&&t.logo?t.logo:"auto", logoSize:clamp(t.logoSize,.4,2.5,1), edgeSpace:edgeSpaceOf(t), overlays:t.overlays!==false, per };
 }
 /** Puts a template's look on the post picture settings. Words and picture are kept; an empty small line or button gets the template's. */
 function applyTemplate(P,t){
   if (!t) return P;
   P.style=STYLES[t.style]?t.style:P.style;
   if (t.custom) P.custom={...P.custom,...t.custom};
-  if (t.logo) P.logo=t.logo; if (t.logoSize) P.logoSize=t.logoSize; if (typeof t.overlays==="boolean") P.overlays=t.overlays;
+  if (t.logo) P.logo=t.logo; if (t.logoSize) P.logoSize=t.logoSize; if (t.edgeSpace) P.edgeSpace=t.edgeSpace; if (typeof t.overlays==="boolean") P.overlays=t.overlays;
   NETS.forEach(n=>{ if (t.per&&t.per[n]) P.per[n]={...P.per[n],...t.per[n]}; });
   ["eyebrow","cta"].forEach(k=>{ if (t[k]) ["en","ar"].forEach(l=>{ if (!(P[k][l]||"").trim()) P[k][l]=t[k][l]||""; }); });
   P.template=t.id;
@@ -408,7 +417,7 @@ function makerFileName(parts){
   return parts.map(p=>String(p||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")).filter(Boolean).join("-").slice(0,80)||"dorma-social";
 }
 
-export { DUO_LAYOUTS, SLIDE_LAYOUTS, SECOND_PIC, PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
+export { edgeSpaceOf, edgeMargins, DUO_LAYOUTS, SLIDE_LAYOUTS, SECOND_PIC, PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
   VIDEO_SIZES, LAYOUTS, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, CMYK, LIMITS, isLight, styleColors,
   makerSources, VIDEO_DEFAULTS, normalizeVideo, slideFrom, videoTimeline, partAt, videoBitrate, VIDEO_TYPES, pickVideoType, musicLevel, RECORD_MODES, recordModeFor, frameTimes,
   NETS, POST_DEFAULTS, normalizePost, MAKER_DEFAULTS, normalizeMaker, archiveItem, makerFileName };
