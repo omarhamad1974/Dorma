@@ -6,7 +6,7 @@
    The settings (which pictures, their templates, the video, the colours) are in the social plan and edited in
    Social settings › One click. This file has no DOM code (tests/quickpost.test.ts); the screen is quickpanel.js. */
 import { socialSources, firstSentence, shorten, inLang, stripMd, postLink, FORMATS } from './social';
-import { LAYOUTS, LOGO_SPOTS, STYLES, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LIMITS } from './maker';
+import { LAYOUTS, LOGO_SPOTS, STYLES, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LIMITS, edgeSpaceOf } from './maker';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
 const T = (en="",ar="") => ({en,ar});
@@ -28,7 +28,7 @@ const CAPTION_WAYS = [["ai","Write them with AI (from the site's words if AI isn
 const VIDEO_LANGS = [["first","The site's first language"],["each","One video in each language"]];
 
 const QUICK_DEFAULTS = {
-  style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" }, logo:"auto", logoSize:1, overlays:true,
+  style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" }, logo:"auto", logoSize:1, edgeSpace:1, overlays:true,
   pictures:QUICK_PICTURES, eyebrow:"kind", textOn:true, cta:T("Read more","اقرأ المزيد"),
   captions:"ai",
   video:{ on:true, size:"vertical", layout:"full", anim:"zoom", slides:4, perSlide:3, langs:"first", music:"", volume:.8,
@@ -46,7 +46,7 @@ function normalizeQuick(q){
   const D=QUICK_DEFAULTS; q=isObj(q)?q:{}; const v=isObj(q.video)?q.video:{};
   return {
     style:STYLES[q.style]?q.style:D.style, custom:{...D.custom,...(isObj(q.custom)?q.custom:{})},
-    logo:typeof q.logo==="string"&&q.logo?q.logo:"auto", logoSize:clamp(q.logoSize,.4,2.5,1), overlays:q.overlays!==false,
+    logo:typeof q.logo==="string"&&q.logo?q.logo:"auto", logoSize:clamp(q.logoSize,.4,2.5,1), edgeSpace:edgeSpaceOf(q), overlays:q.overlays!==false,
     pictures:(Array.isArray(q.pictures)?q.pictures:D.pictures).map(normalizePicture).slice(0,12),
     eyebrow:oneOf(q.eyebrow,EYEBROWS,D.eyebrow), textOn:q.textOn!==false, cta:isObj(q.cta)?tx(q.cta):{...D.cta},
     captions:oneOf(q.captions,CAPTION_WAYS,D.captions),
@@ -115,7 +115,7 @@ function quickVideo(cfg,S,Q,src,lang){
   if (slides.length<V.slides) (src.points||[]).filter(p=>p&&(p.en||p.ar)).slice(0,V.slides-slides.length).forEach((p,i)=>slides.push({ key:src.key+"@"+i, title:{...p}, text:T(), showText:false, image:pic(slides.length), seconds:"" }));
   const link=postLink(S,src.link,"").replace(/^https?:\/\//,"").replace(/\/$/,"");
   return { name:(src.title.en||src.title.ar||"Post")+" · video", size:V.size, lang, layout:V.layout, anim:V.anim, style:Q.style, custom:{...Q.custom},
-    logo:Q.logo, logoAnim:"grow", logoSpot:"tr", logoSize:Q.logoSize, overlays:Q.overlays,
+    logo:Q.logo, logoAnim:"grow", logoSpot:"tr", logoSize:Q.logoSize, edgeSpace:Q.edgeSpace, overlays:Q.overlays,
     intro:{ on:V.intro, seconds:2.5, line:T() }, slides, showText:true, auto:true, perSlide:V.perSlide, length:20,
     outro:{ on:true, seconds:3.5, title:{...V.outro}, line:{ en:link, ar:link }, image:"", showLogo:true },
     music:V.music, volume:V.volume, musicStart:0, fadeOut:true, from:null, stepsTitle:T() };

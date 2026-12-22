@@ -98,7 +98,7 @@ function sampleWords(){
   return SAMPLE;
 }
 /* the settings an own template keeps */
-const LOOK_KEYS = ["layout","anim","motion","textAnim","style","custom","size","logo","logoAnim","logoSpot","logoSize","overlays","perSlide","showText"];
+const LOOK_KEYS = ["layout","anim","motion","textAnim","style","custom","size","logo","logoAnim","logoSpot","logoSize","edgeSpace","overlays","perSlide","showText"];
 let seq=0;
 /** Saves the video's look and ad words as an own template. */
 function adTemplateFrom(v,name){

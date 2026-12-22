@@ -5,7 +5,7 @@
    music mixed with Web Audio. Settings and timing come from maker.js. */
 import { cueAt, cueText, SUB_SCALE } from './subtitles';
 import { mediaItem, mediaUrl, mediaNode, overlayFor, logoVersionUrl, versionUrl, hexRgb } from './core';
-import { CMYK, partAt, musicLevel } from './maker';
+import { CMYK, partAt, musicLevel, edgeMargins } from './maker';
 import { brandFallback } from '../config';
 import { countText } from './videofx';
 
@@ -184,8 +184,8 @@ function animLines(g,p,{x,y,align,rtl,ta,t,W,base=1,accent="#ffcb08"}){
   g.restore();
 }
 /** Measures and draws eyebrow, title, text and call to action in a box. anchor: top | middle | bottom. align: start | center. */
-function words(g,box,c,L,a,{color,accent,align="start",anchor="bottom",big=1,dim=.82,draw=true}={}){
-  const m=Math.min(box.W,box.H), rtl=!!c.rtl, fam=rtl?L.arabic:L.display, famB=rtl?L.arabic:L.body;
+function words(g,box,c,L,a,{color,accent,align="start",anchor="bottom",big=1,dim=.82,draw=true,fit=1}={}){
+  const m=Math.min(box.W,box.H)*fit, rtl=!!c.rtl, fam=rtl?L.arabic:L.display, famB=rtl?L.arabic:L.body;
   const maxW=box.w, parts=[];
   const gap=m*.022;
   if (c.eyebrow) parts.push({ k:"eyebrow", ...fitText(g,c.eyebrow.toUpperCase?(rtl?c.eyebrow:c.eyebrow.toUpperCase()):c.eyebrow,{maxW,size:m*.03,min:m*.022,lines:1,weight:600,fam:famB}), lh:1.3, color:accent, alpha:a.title });
@@ -197,6 +197,8 @@ function words(g,box,c,L,a,{color,accent,align="start",anchor="bottom",big=1,dim
   const heightOf=p=>p.pill?p.size*2.1:p.lines.length*p.size*p.lh;
   const total=parts.reduce((s,p,i)=>s+heightOf(p)+(i?gap*(p.k==="cta"?1.6:1):0),0)+(bar?bar+gap*1.6:0);
   if (!draw) return total;
+  /* more words than the box holds: everything a little smaller, so nothing runs into the margins or over the logo */
+  if (total>box.h+1&&fit>.55) return words(g,box,c,L,a,{color,accent,align,anchor,big,dim,fit:fit*.94});
   let y=anchor==="bottom"?box.y+box.h-total:anchor==="middle"?box.y+(box.h-total)/2:box.y;
   const xStart=align==="center"?box.x+box.w/2:rtl?box.x+box.w:box.x;
   g.save(); g.textBaseline="top"; g.direction=rtl?"rtl":"ltr"; g.textAlign=align==="center"?"center":rtl?"right":"left";
@@ -233,24 +235,31 @@ const logoFor = (L,onLight) => L.logoFixed || (onLight?L.logoColour:L.logoWhite)
 function behind(layout,spot,W,H,rtl,hasImg){
   if (!hasImg) return "panel";
   if (layout==="full"||layout==="duo"||layout==="pip") return "photo";
-  if (layout==="bold"||layout==="quote"||layout==="frame"||layout==="steps"||layout==="spotlight") return "panel";
+  if (onFrame(layout,spot,W,H,rtl,hasImg)) return "photo";
+  if (layout==="poster"||layout==="bold"||layout==="quote"||layout==="frame"||layout==="steps"||layout==="spotlight") return "panel";
   if (layout==="reveal"||layout==="offer") return "photo";
   if (layout==="stripe") return spot[0]==="t"?"photo":"panel";
-  if (layout==="poster") return spot[0]==="t"?"panel":"photo";
   const top=spot[0]==="t";
   if (layout==="band") return top?"photo":"panel";
   if (layout==="split"){ if (W>H*1.1){ const side=spot[1]; return side==="c"?"photo":(side==="l")!==rtl?"photo":"panel"; } return top?"photo":"panel"; }
   return "panel";
 }
-function drawLogo(g,W,H,L,spot,{alpha=1,layout="full",rtl=false,hasImg=true,scale=1}={}){
-  if (!spot||spot==="none") return;
+/** Which logo goes in the corner and its size. */
+function logoBox(W,H,L,spot,{layout="full",rtl=false,hasImg=true,scale=1}={}){
+  if (!spot||spot==="none") return { w:0, h:0 };
   const onLight=behind(layout,spot,W,H,rtl,hasImg)==="panel"&&L.light;
-  const lg=logoFor(L,onLight); if (!lg||!lg.img) return;
+  const lg=logoFor(L,onLight); if (!lg||!lg.img) return { w:0, h:0 };
   const m=Math.min(W,H), k=(L.logoSize||1)*scale, maxW=m*.26*k, maxH=m*.1*k;
   let w=maxW, h=w/lg.ratio; if (h>maxH){ h=maxH; w=h*lg.ratio; }
-  const pad=m*.055, col=spot[1], row=spot[0];
-  const x=col==="l"?pad:col==="r"?W-pad-w:(W-w)/2, y=row==="t"?pad:H-pad-h;
-  g.save(); g.globalAlpha=clamp01(alpha); try { g.drawImage(lg.img,x,y,w,h); } catch { /* not ready */ } g.restore();
+  return { img:lg.img, w, h };
+}
+/** In the wide frame design the corner on the picture's side lies on the picture itself. */
+const onFrame = (layout,spot,W,H,rtl,hasImg) => layout==="frame"&&hasImg&&W>H*1.1&&spot[1]===(rtl?"l":"r");
+function drawLogo(g,W,H,L,spot,{alpha=1,layout="full",rtl=false,hasImg=true,scale=1}={}){
+  const { img, w, h }=logoBox(W,H,L,spot,{layout,rtl,hasImg,scale}); if (!img) return;
+  const e=edgeMargins(W,H,L.edgeSpace), inset=onFrame(layout,spot,W,H,rtl,hasImg)?Math.min(W,H)*.04:0, px=e.x+inset, py=e.y+inset;
+  const x=spot[1]==="l"?px:spot[1]==="r"?W-px-w:(W-w)/2, y=spot[0]==="t"?py:H-py-h;
+  g.save(); g.globalAlpha=clamp01(alpha); try { g.drawImage(img,x,y,w,h); } catch { /* not ready */ } g.restore();
 }
 
 /* ---------- the layouts ----------
@@ -259,129 +268,130 @@ function drawLogo(g,W,H,L,spot,{alpha=1,layout="full",rtl=false,hasImg=true,scal
 const DONE = { img:1, imgDx:0, imgAlpha:1, panel:1, title:1, text:1, cta:1, logo:1, prog:1 };
 function drawCard(g,W,H,c,L,a=DONE){
   a={...DONE,...a};
-  const m=Math.min(W,H), M=m*.075, rtl=!!c.rtl, img=c.img, wide=W>H*1.1;
+  const m=Math.min(W,H), M=m*.075, { x:X, y:Y }=edgeMargins(W,H,L.edgeSpace), rtl=!!c.rtl, img=c.img, wide=W>H*1.1;
   const to=a.aimQ>0?{ x:c.aim?c.aim.x:(c.fx??.5), y:c.aim?c.aim.y:(c.fy??.5), q:a.aimQ }:null;
   const pic=(x,y,w,h)=>{ cover(g,img,x,y,w,h,{scale:a.img,fx:clamp01((c.fx??.5)+(a.fxd||0)),fy:clamp01((c.fy??.5)+(a.fyd||0)),dx:a.imgDx*w,dy:(a.imgDy||0)*h,alpha:a.imgAlpha,to}); if (c.overlay) drawOverlay(g,c.overlay,x,y,w,h,rtl);
     if (a.shine>0&&a.shine<1) shine(g,x,y,w,h,a.shine,rtl); };
-  const logoTop=(c.logoSpot||"").startsWith("t"), logoBottom=(c.logoSpot||"").startsWith("b"), logoRoom=m*.15;
+  const logoTop=(c.logoSpot||"").startsWith("t"), logoBottom=(c.logoSpot||"").startsWith("b"), logoRoom=Math.max(m*.15,logoBox(W,H,L,c.logoSpot,{layout:c.layout,rtl,hasImg:!!img}).h+m*.05);
+  const head=Y+(logoTop?logoRoom:0), foot=Y+Math.max(logoBottom?logoRoom:0,c.foot||0);   // where words may start and must stop
   let layout=c.layout||"full";
   if (!img&&["full","band","split","frame","poster","stripe","reveal","duo","pip"].includes(layout)) layout="bold";
   g.save();
   if (layout==="full"){
     g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86);
-    words(g,{x:M,y:M+(logoTop?logoRoom:0),w:W-2*M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
+    words(g,{x:X,y:head,w:W-2*X,h:H-head-foot,W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
   }
   else if (layout==="band"){
-    const tw=W-2*M, need=words(g,{x:M,y:0,w:tw,h:H,W,H},c,L,a,{draw:false})+2*M+(logoBottom?logoRoom*.8:0);
+    const tw=W-2*X, need=words(g,{x:X,y:0,w:tw,h:H,W,H},c,L,a,{draw:false})+M+foot;
     const bh=Math.max(H*.3,Math.min(H*.62,need)), off=(1-E.out(a.panel))*bh;
     fillBg(g,W,H,L); pic(0,0,W,H-bh+off+2);
     g.fillStyle=L.bg; g.fillRect(0,H-bh+off,W,bh);
     g.fillStyle=L.accent; const sw=W*E.out(a.panel); g.fillRect(rtl?W-sw:0,H-bh+off-m*.012,sw,m*.012);
-    words(g,{x:M,y:H-bh+off+M,w:tw,h:bh-2*M-(logoBottom?logoRoom*.8:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle",bar:false});
+    words(g,{x:X,y:H-bh+off+M,w:tw,h:bh-M-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle",bar:false});
   }
   else if (layout==="split"){
     fillBg(g,W,H,L);
     if (wide){ const iw=W*.5, ix=rtl?W-iw:0, tx=rtl?0:iw; pic(ix,0,iw,H);
       const pw=(W-iw)*E.out(a.panel); g.fillStyle=L.bg; g.fillRect(rtl?tx+(W-iw)-pw:tx,0,pw,H);
-      words(g,{x:tx+M,y:M+(logoTop?logoRoom:0),w:W-iw-2*M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
-    else { const ih=H*.52; pic(0,0,W,ih); const ph=(H-ih)*E.out(a.panel); g.fillStyle=L.bg; g.fillRect(0,ih,W,ph);
+      words(g,{x:rtl?X:tx+M,y:head,w:W-iw-M-X,h:H-head-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
+    else { const need=words(g,{x:X,y:0,w:W-2*X,h:H,W,H},c,L,a,{draw:false})+M+foot, ih=H-Math.max(H*.48,Math.min(H*.64,need)); pic(0,0,W,ih); const ph=(H-ih)*E.out(a.panel); g.fillStyle=L.bg; g.fillRect(0,ih,W,ph);
       g.fillStyle=L.accent; g.fillRect(rtl?W-W*E.out(a.panel)*.3:0,ih,W*E.out(a.panel)*.3,m*.012);
-      words(g,{x:M,y:ih+M,w:W-2*M,h:H-ih-2*M-(logoBottom?logoRoom*.8:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
+      words(g,{x:X,y:ih+M,w:W-2*X,h:H-ih-M-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
   }
   else if (layout==="frame"){
     fillBg(g,W,H,L);
     const r=m*.03;
-    if (wide){ const iw=W*.5, ix=rtl?M:W-M-iw, iy=M, ih=H-2*M;
+    if (wide){ const iw=W*.5, ix=rtl?X:W-X-iw, iy=Y, ih=H-2*Y;
       g.save(); g.globalAlpha=E.out(a.panel); roundRect(g,ix,iy,iw,ih,r); g.clip(); pic(ix,iy,iw,ih); g.restore();
-      words(g,{x:rtl?ix+iw+M:M,y:M+(logoTop?logoRoom:0),w:W-iw-3*M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
-    else { const iy=M+(logoTop?logoRoom:0), ih=H*.5-(logoTop?logoRoom*.5:0), iw=W-2*M;
-      g.save(); g.globalAlpha=E.out(a.panel); roundRect(g,M,iy,iw,ih,r); g.clip(); pic(M,iy,iw,ih); g.restore();
-      words(g,{x:M,y:iy+ih+M*.9,w:iw,h:H-iy-ih-M*1.9-(logoBottom?logoRoom*.8:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
+      words(g,{x:rtl?ix+iw+M:X,y:head,w:W-iw-2*X-M,h:H-head-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
+    else { const iy=head, iw=W-2*X, need=words(g,{x:X,y:0,w:iw,h:H,W,H},c,L,a,{draw:false}), ih=Math.max(H*.24,Math.min(H*.5-(logoTop?logoRoom*.5:0),H-iy-M*.7-foot-need));
+      g.save(); g.globalAlpha=E.out(a.panel); roundRect(g,X,iy,iw,ih,r); g.clip(); pic(X,iy,iw,ih); g.restore();
+      words(g,{x:X,y:iy+ih+M*.7,w:iw,h:H-iy-ih-M*.7-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
   }
   else if (layout==="bold"){
     fillBg(g,W,H,L);
     /* three CMYK bands across the far corner */
     g.save(); const e=E.out(a.panel), bw=m*.05; g.translate(rtl?0:W,H); g.rotate(rtl?Math.PI/4:-Math.PI/4); g.translate(0,(1-e)*m*.5);
     CMYK.forEach((col,i)=>{ g.fillStyle=col; g.fillRect(-W*2,-m*.27+i*bw*1.35,W*4,bw); }); g.restore();
-    words(g,{x:M,y:M+(logoTop?logoRoom:0),w:W-2*M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle",big:1.3});
+    words(g,{x:X,y:head,w:W-2*X,h:H-head-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle",big:1.3});
   }
   else if (layout==="quote"){
     fillBg(g,W,H,L);
     g.save(); g.fillStyle=L.accent; g.globalAlpha=.9*E.out(a.panel); g.font=fontOf(700,m*.42,"Georgia"); g.textBaseline="top"; g.textAlign=rtl?"right":"left";
-    g.fillText(rtl?"”":"“",rtl?W-M*.8:M*.8,M*.2+(logoTop?logoRoom*.6:0)); g.restore();
+    g.fillText(rtl?"”":"“",rtl?W-X:X,Y*.5+(logoTop?logoRoom*.6:0)); g.restore();
     const q={...c,quote:true,title:"",text:c.text||c.title,bar:false};
     const nameLine=c.text&&c.title?c.title:"";
-    const box={x:M,y:M+m*.25+(logoTop?logoRoom*.4:0),w:W-2*M,h:H-2*M-m*.25-(logoTop?logoRoom*.4:0)-(logoBottom?logoRoom:0)-(nameLine?m*.09:0),W,H};
+    const quoteTop=Y+m*.23+(logoTop?logoRoom*.4:0), box={x:X,y:quoteTop,w:W-2*X,h:H-quoteTop-foot-(nameLine||c.cta?m*.09+(c.cta?m*.08:0):0),W,H};
     words(g,box,{...q,cta:""},L,a,{color:L.text,accent:L.accent,anchor:"middle"});
-    if (nameLine||c.cta) words(g,{x:M,y:box.y+box.h,w:W-2*M,h:m*.09+(c.cta?m*.08:0),W,H},{rtl,eyebrow:"",title:"",text:"",cta:c.cta,bar:false,eyebrowLine:nameLine,...(nameLine?{eyebrow:"— "+nameLine}:{})},L,a,{color:L.text,accent:L.accent,anchor:"top"});
+    if (nameLine||c.cta) words(g,{x:X,y:box.y+box.h,w:W-2*X,h:m*.09+(c.cta?m*.08:0),W,H},{rtl,eyebrow:"",title:"",text:"",cta:c.cta,bar:false,eyebrowLine:nameLine,...(nameLine?{eyebrow:"— "+nameLine}:{})},L,a,{color:L.text,accent:L.accent,anchor:"top"});
   }
   else if (layout==="poster"){
     /* big title on the colour at the top, the picture in a rounded box below, CMYK stripes along its top edge */
     fillBg(g,W,H,L);
-    const top=M+(logoTop?logoRoom:0), px=M, pw=W-2*M, r=m*.03, bot=logoBottom?logoRoom:M*.6;
-    const need=words(g,{x:M,y:top,w:W-2*M,h:H,W,H},c,L,a,{draw:false,big:1.15});
+    const top=head, px=X, pw=W-2*X, r=m*.03, bot=foot;
+    const need=words(g,{x:X,y:top,w:W-2*X,h:H,W,H},c,L,a,{draw:false,big:1.15});
     const py=Math.max(H*(wide?.45:.4),Math.min(H*.66,top+need+m*.08)), ph=H-py-bot;
     const e=E.out(a.panel);
     g.save(); g.globalAlpha=e; roundRect(g,px,py+(1-e)*m*.05,pw,ph,r); g.clip(); pic(px,py+(1-e)*m*.05,pw,ph); g.restore();
     const sw=pw*.36*e, sh=m*.014, ins=m*.035; CMYK.forEach((col,i)=>{ const w2=sw*(1-i*.18); g.fillStyle=col; g.fillRect(rtl?px+pw-ins-w2:px+ins,py+ins+i*sh*1.6,w2,sh); });
-    words(g,{x:M,y:top,w:W-2*M,h:py-top-m*.05,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle",big:1.15});
+    words(g,{x:X,y:top,w:W-2*X,h:py-top-m*.05,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle",big:1.15});
   }
   else if (layout==="stripe"){
     /* the picture fills it; a slanted colour panel comes in from the bottom (or the side on wide pictures) with three CMYK stripes on its edge */
     g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H);
-    const e=E.out(a.panel), k=m*.22;
+    const e=E.out(a.panel), k=m*.22, tall=wide?0:Math.max(H*.46,Math.min(H*.64,words(g,{x:X,y:0,w:W-2*X,h:H,W,H},c,L,a,{draw:false})+m*.12+foot));
     g.save(); if (rtl){ g.translate(W,0); g.scale(-1,1); }
     if (wide){ const pw=W*.55*e, x0=W-pw;
       g.fillStyle=L.bg; g.beginPath(); g.moveTo(x0+k,0); g.lineTo(W,0); g.lineTo(W,H); g.lineTo(x0-k*.2,H); g.closePath(); g.fill();
       CMYK.forEach((col,i)=>{ const o=m*(.02+i*.024); g.fillStyle=col; g.beginPath(); g.moveTo(x0+k-o,0); g.lineTo(x0+k-o+m*.016,0); g.lineTo(x0-k*.2-o+m*.016,H); g.lineTo(x0-k*.2-o,H); g.closePath(); g.fill(); }); }
-    else { const ph=H*.46*e, y0=H-ph;
+    else { const ph=tall*e, y0=H-ph;
       g.fillStyle=L.bg; g.beginPath(); g.moveTo(0,y0+k*.5); g.lineTo(W,y0-k*.2); g.lineTo(W,H); g.lineTo(0,H); g.closePath(); g.fill();
       CMYK.forEach((col,i)=>{ const o=m*(.02+i*.024); g.fillStyle=col; g.beginPath(); g.moveTo(0,y0+k*.5-o); g.lineTo(W,y0-k*.2-o); g.lineTo(W,y0-k*.2-o+m*.016); g.lineTo(0,y0+k*.5-o+m*.016); g.closePath(); g.fill(); }); }
     g.restore();
-    if (wide){ const x0=rtl?M:W*.48; words(g,{x:x0,y:M+(logoTop?logoRoom:0),w:W*.52-2*M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
-    else { const y0=H-H*.46+m*.12; words(g,{x:M,y:y0,w:W-2*M,h:H-y0-M-(logoBottom?logoRoom*.8:0),W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
+    if (wide){ const inner=W*.45+m*.27; words(g,{x:rtl?X:inner,y:head,w:W-inner-X,h:H-head-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
+    else { const y0=H-tall+m*.12; words(g,{x:X,y:y0,w:W-2*X,h:H-y0-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
   }
   else if (layout==="steps"){
     /* every step's title in a list; done ones dim with a tick, this one lit in the accent, the next ones faint */
     if (img){ g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); g.fillStyle="rgba(3,7,18,.72)"; g.fillRect(0,0,W,H); } else fillBg(g,W,H,L);
     const onPhoto=!!img, col=onPhoto?"#ffffff":L.text, fam=rtl?L.arabic:L.display, famB=rtl?L.arabic:L.body;
     const steps=c.steps||[], cur=Math.max(0,Math.min(steps.length-1,c.cur||0)), win=7, first=Math.max(0,Math.min(cur-3,steps.length-win)), shown=steps.slice(first,first+win);
-    let y=M+(logoTop?logoRoom:0);
+    let y=head;
     g.save(); g.textBaseline="top"; g.direction=rtl?"rtl":"ltr"; g.textAlign=rtl?"right":"left";
-    if (c.stepsTitle){ const ft=fitText(g,c.stepsTitle,{maxW:W-2*M,size:m*.06,min:m*.04,lines:2,weight:700,fam}); g.font=fontOf(700,ft.size,fam); g.fillStyle=col;
-      ft.lines.forEach((ln,j)=>g.fillText(ln,rtl?W-M:M,y+j*ft.size*1.15)); y+=ft.lines.length*ft.size*1.15+m*.02;
-      g.fillStyle=L.accent; g.fillRect(rtl?W-M-m*.11:M,y,m*.11,m*.008); y+=m*.05; }
-    const listW=wide?W*.46:W-2*M, bottom=H-M-(logoBottom?logoRoom:0), room=(c.text&&!wide?(bottom-y)*.62:bottom-y);
+    if (c.stepsTitle){ const ft=fitText(g,c.stepsTitle,{maxW:W-2*X,size:m*.06,min:m*.04,lines:2,weight:700,fam}); g.font=fontOf(700,ft.size,fam); g.fillStyle=col;
+      ft.lines.forEach((ln,j)=>g.fillText(ln,rtl?W-X:X,y+j*ft.size*1.15)); y+=ft.lines.length*ft.size*1.15+m*.02;
+      g.fillStyle=L.accent; g.fillRect(rtl?W-X-m*.11:X,y,m*.11,m*.008); y+=m*.05; }
+    const listW=wide?W*.5-X:W-2*X, bottom=H-foot, room=(c.text&&!wide?(bottom-y)*.62:bottom-y);
     const rowH=Math.min(m*(wide?.1:.15),room/Math.max(1,shown.length)), num=rowH*.62;
     if (!c.text||wide) y+=Math.max(0,(room-rowH*shown.length)/2);
     if (c.stepLine!==false&&shown.length>1){
       /* a line joins the numbers: done steps are joined in the accent, the line to this step draws in as it lights up */
-      const lx=rtl?W-M-num/2:M+num/2, cyOf=j=>y+j*rowH+rowH*.4;
+      const lx=rtl?W-X-num/2:X+num/2, cyOf=j=>y+j*rowH+rowH*.4;
       g.save(); g.lineWidth=Math.max(2,m*.005); g.lineCap="round";
       for (let j=0;j<shown.length-1;j++){ const i=first+j+1, y1=cyOf(j)+num/2+m*.006, y2=cyOf(j+1)-num/2-m*.006; if (y2<=y1) continue;
         g.globalAlpha=.28; g.strokeStyle=onPhoto?"#ffffff":L.text; g.beginPath(); g.moveTo(lx,y1); g.lineTo(lx,y2); g.stroke();
         const q=i<cur?1:i===cur?E.inOut(a.panel):0;
         if (q>0){ g.globalAlpha=1; g.strokeStyle=L.accent; g.beginPath(); g.moveTo(lx,y1); g.lineTo(lx,y1+(y2-y1)*q); g.stroke(); } }
       g.restore(); }
-    shown.forEach((st,j)=>{ const i=first+j, state=i<cur?"done":i===cur?"now":"next", ry=y+j*rowH, cx=rtl?W-M-num/2:M+num/2;
+    shown.forEach((st,j)=>{ const i=first+j, state=i<cur?"done":i===cur?"now":"next", ry=y+j*rowH, cx=rtl?W-X-num/2:X+num/2;
       g.globalAlpha=state==="next"?.35:state==="done"?.6:1;
-      if (state==="now"){ const q=clamp01(a.title); g.fillStyle=rgba(L.accent,.18*q); roundRect(g,rtl?W-M-listW:M-num*.2,ry-rowH*.08,listW+num*.2,rowH*.96,rowH*.3); g.fill(); }
+      if (state==="now"){ const q=clamp01(a.title); g.fillStyle=rgba(L.accent,.18*q); roundRect(g,rtl?W-X-listW:X-num*.2,ry-rowH*.08,listW+num*.2,rowH*.96,rowH*.3); g.fill(); }
       g.beginPath(); g.arc(cx,ry+rowH*.4,num/2,0,Math.PI*2); g.fillStyle=state==="next"?"rgba(255,255,255,0)":L.accent; g.fill(); g.lineWidth=Math.max(1,m*.003); g.strokeStyle=L.accent; g.stroke();
       g.fillStyle=state==="next"?col:L.onAccent; g.textAlign="center"; g.font=fontOf(700,num*.5,famB); g.fillText(state==="done"?"✓":String(i+1),cx,ry+rowH*.4-num*.27);
-      g.textAlign=rtl?"right":"left"; const tx0=rtl?W-M-num*1.35:M+num*1.35;
+      g.textAlign=rtl?"right":"left"; const tx0=rtl?W-X-num*1.35:X+num*1.35;
       const ft=fitText(g,st.title||"",{maxW:listW-num*1.5,size:rowH*.42,min:rowH*.28,lines:1,weight:state==="now"?700:500,fam}); g.font=fontOf(ft.weight,ft.size,fam);
       g.fillStyle=state==="now"?(onPhoto||!L.light?"#ffffff":L.text):col; g.fillText(ft.lines[0]||"",tx0,ry+rowH*.4-ft.size*.6); });
     g.globalAlpha=1; g.restore();
-    if (c.text){ const tb=wide?{x:rtl?M:W*.54,y:M+(logoTop?logoRoom:0),w:W*.46-2*M+M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H}
-        :{x:M,y:y+shown.length*rowH+m*.04,w:W-2*M,h:H-(y+shown.length*rowH+m*.04)-M-(logoBottom?logoRoom:0),W,H};
+    if (c.text){ const tb=wide?{x:rtl?X:W*.54,y:head,w:W*.46-X,h:H-head-foot,W,H}
+        :{x:X,y:y+shown.length*rowH+m*.04,w:W-2*X,h:H-(y+shown.length*rowH+m*.04)-foot,W,H};
       words(g,tb,{rtl,eyebrow:"",title:"",text:c.text,cta:"",bar:false},L,a,{color:col,accent:L.accent,anchor:wide?"middle":"top",dim:.92,big:1.15}); }
   }
   else if (layout==="spotlight"){
     /* a soft glow in the accent, the picture in a rounded frame growing in, CMYK stripes on its corner, words below */
     fillBg(g,W,H,L);
-    const e=E.out(a.panel), top=M+(logoTop?logoRoom:0), bot=logoBottom?logoRoom:M*.4, r=m*.035;
-    const need=words(g,{x:M,y:0,w:wide?W*.42:W-2*M,h:H,W,H},c,L,a,{draw:false,big:1.05});
-    const box=wide?{x:rtl?W-M-W*.5:M,y:top,w:W*.5,h:H-top-bot}:{x:M,y:top,w:W-2*M,h:Math.max(H*.34,H-top-bot-need-m*.08)};
+    const e=E.out(a.panel), top=head, bot=foot, r=m*.035;
+    const need=words(g,{x:X,y:0,w:wide?W*.42:W-2*X,h:H,W,H},c,L,a,{draw:false,big:1.05});
+    const box=wide?{x:rtl?W-X-W*.5:X,y:top,w:W*.5,h:H-top-bot}:{x:X,y:top,w:W-2*X,h:Math.max(H*.24,H-top-bot-need-m*.08)};
     const cx=box.x+box.w/2, cy=box.y+box.h/2;
     const glow=g.createRadialGradient(cx,cy,0,cx,cy,Math.max(box.w,box.h)*.75); glow.addColorStop(0,rgba(L.accent,.35*e)); glow.addColorStop(1,rgba(L.accent,0));
     g.fillStyle=glow; g.fillRect(0,0,W,H);
@@ -391,7 +401,7 @@ function drawCard(g,W,H,c,L,a=DONE){
     roundRect(g,box.x,box.y,box.w,box.h,r); g.clip(); pic(box.x,box.y,box.w,box.h);
     const sw=box.w*.34, sh=m*.014, ins=m*.035; CMYK.forEach((col,i)=>{ const w2=sw*(1-i*.18); g.fillStyle=col; g.fillRect(rtl?box.x+ins:box.x+box.w-ins-w2,box.y+box.h-ins-(3-i)*sh*1.6,w2,sh); });
     g.restore();
-    const wb=wide?{x:rtl?M:box.x+box.w+M,y:top,w:W-box.w-3*M,h:H-top-bot}:{x:M,y:box.y+box.h+m*.05,w:W-2*M,h:H-box.y-box.h-m*.05-bot};
+    const wb=wide?{x:rtl?X:box.x+box.w+M,y:top,w:W-box.w-2*X-M,h:H-top-bot}:{x:X,y:box.y+box.h+m*.05,w:W-2*X,h:H-box.y-box.h-m*.05-bot};
     words(g,{...wb,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:wide?"middle":"top",big:1.05});
   }
   else if (layout==="reveal"){
@@ -407,10 +417,10 @@ function drawCard(g,W,H,c,L,a=DONE){
     scrim(g,0,0,W,H,.45,.85);
     /* labels: before (fading out as it goes) and after (fading in) */
     const lab=(text,side,alpha)=>{ if (!text||alpha<=0) return; g.save(); g.globalAlpha=clamp01(alpha); g.font=fontOf(700,m*.032,rtl?L.arabic:L.body); g.textBaseline="middle"; g.direction=rtl?"rtl":"ltr";
-      const tw=g.measureText(text).width, ph=m*.065, pw=tw+m*.06, y=M+(logoTop?logoRoom:0), x=side==="start"?(rtl?W-M-pw:M):(rtl?M:W-M-pw);
+      const tw=g.measureText(text).width, ph=m*.065, pw=tw+m*.06, y=head, x=side==="start"?(rtl?W-X-pw:X):(rtl?X:W-X-pw);
       g.fillStyle=side==="start"?"rgba(3,7,18,.7)":L.accent; roundRect(g,x,y,pw,ph,ph/2); g.fill(); g.fillStyle=side==="start"?"#ffffff":L.onAccent; g.textAlign="center"; g.fillText(text,x+pw/2,y+ph/2); g.restore(); };
     if (c.after){ lab(c.beforeLabel,"start",a.title*(1-step(q,.6,.4))); lab(c.afterLabel,"end",step(q,.1,.4)); }
-    words(g,{x:M,y:M+(logoTop?logoRoom:0)+m*.1,w:W-2*M,h:H-2*M-(logoTop?logoRoom:0)-m*.1-(logoBottom?logoRoom:0),W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
+    words(g,{x:X,y:head+m*.1,w:W-2*X,h:H-head-m*.1-foot,W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
   }
   else if (layout==="offer"){
     /* the picture behind (or the colour), CMYK bands across a corner, the badge over a big title, the end date in a
@@ -420,8 +430,8 @@ function drawCard(g,W,H,c,L,a=DONE){
     g.save(); g.translate(rtl?W:0,0); g.rotate(rtl?Math.PI/4:-Math.PI/4); g.translate(0,-(1-e)*m*.4);
     CMYK.forEach((cc,i)=>{ g.fillStyle=cc; g.fillRect(-W*2,m*.2+i*bw*1.35,W*4,bw); }); g.restore();
     const sr=m*.13, logoSide=(c.logoSpot||"")[1], stampRight=rtl?logoSide==="r":logoSide!=="r";
-    let stampY=M+(logoTop&&((c.logoSpot||"")[1]==="c")?logoRoom:0);
-    if (c.ends){ const sx=stampRight?W-M-sr:M+sr, sy=stampY+sr, k=E.back(step(a.panel,.15,.9));
+    let stampY=Y+(logoTop&&((c.logoSpot||"")[1]==="c")?logoRoom:0);
+    if (c.ends){ const sx=stampRight?W-X-sr:X+sr, sy=stampY+sr, k=E.back(step(a.panel,.15,.9));
       g.save(); g.translate(sx,sy); g.scale(k,k); g.rotate((rtl?1:-1)*.12);
       g.beginPath(); g.arc(0,0,sr,0,Math.PI*2); g.fillStyle=L.accent; g.fill();
       g.lineWidth=m*.006; g.strokeStyle=L.onAccent; g.setLineDash([m*.012,m*.01]); g.lineDashOffset=-(a.prog||0)*m*.3; g.beginPath(); g.arc(0,0,sr*.86,0,Math.PI*2); g.stroke(); g.setLineDash([]);
@@ -429,15 +439,15 @@ function drawCard(g,W,H,c,L,a=DONE){
       const f1=fitText(g,c.endsLabel||"",{maxW:sr*1.4,size:sr*.26,min:sr*.16,lines:1,weight:600,fam:rtl?L.arabic:L.body}); g.font=fontOf(600,f1.size,f1.fam); if (c.endsLabel) g.fillText(f1.lines[0]||"",0,-sr*.3);
       const f2=fitText(g,c.ends,{maxW:sr*1.5,size:sr*.42,min:sr*.2,lines:1,weight:800,fam:rtl?L.arabic:L.display}); g.font=fontOf(800,f2.size,f2.fam); g.fillText(f2.lines[0]||"",0,sr*.12);
       g.restore(); }
-    const top=Math.max(M+(logoTop?logoRoom:0),c.ends?stampY+sr*2+m*.04:0);
+    const top=Math.max(head,c.ends?stampY+sr*2+m*.04:0);
     const card={...c,eyebrow:"",bar:false};
-    const h0=words(g,{x:M,y:top,w:W-2*M,h:H,W,H},card,L,a,{draw:false,big:1.3}), badgeH=c.badge?m*.075:0;
-    const bottom=H-M-(logoBottom?logoRoom:0), y0=Math.max(top+badgeH,bottom-h0-(wide?0:m*.06));
+    const h0=words(g,{x:X,y:top,w:W-2*X,h:H,W,H},card,L,a,{draw:false,big:1.3}), badgeH=c.badge?m*.075:0;
+    const bottom=H-foot, y0=Math.max(top+badgeH,bottom-h0-(wide?0:m*.06));
     if (c.badge){ const pulse=1+.035*Math.sin((a.prog||0)*Math.PI*6); g.save(); g.globalAlpha=clamp01(a.title*1.5); g.font=fontOf(800,m*.034,rtl?L.arabic:L.body); g.direction=rtl?"rtl":"ltr";
-      const lbl=rtl?c.badge:c.badge.toUpperCase(), tw=g.measureText(lbl).width, ph=m*.064, pw=tw+m*.06, bx=rtl?W-M-pw:M, by=y0-badgeH;
+      const lbl=rtl?c.badge:c.badge.toUpperCase(), tw=g.measureText(lbl).width, ph=m*.064, pw=tw+m*.06, bx=rtl?W-X-pw:X, by=y0-badgeH;
       g.translate(bx+pw/2,by+ph/2); g.scale(pulse,pulse); g.rotate((rtl?1:-1)*.03); g.fillStyle="#ffffff"; roundRect(g,-pw/2,-ph/2,pw,ph,m*.01); g.fill();
       g.fillStyle="#0b1630"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(lbl,0,0); g.restore(); }
-    words(g,{x:M,y:y0,w:W-2*M,h:bottom-y0,W,H},card,L,a,{color:col,accent:L.accent,anchor:"top",big:1.3,dim:.92});
+    words(g,{x:X,y:y0,w:W-2*X,h:bottom-y0,W,H},card,L,a,{color:col,accent:L.accent,anchor:"top",big:1.3,dim:.92});
   }
   else if (layout==="duo"){
     /* split screen: two pictures side by side (stacked on tall videos); the second slides in and a line grows between them */
@@ -449,22 +459,22 @@ function drawCard(g,W,H,c,L,a=DONE){
     else { const hh=(H-gap)/2; pic(0,0,W,hh); two2(0,H-hh+(1-e)*hh,W,hh);
       g.fillStyle=L.accent; const lw=W*e; g.fillRect(rtl?W-lw:0,H/2-gap/2,lw,gap); }
     scrim(g,0,0,W,H,.4,.88);
-    words(g,{x:M,y:M+(logoTop?logoRoom:0),w:W-2*M,h:H-2*M-(logoTop?logoRoom:0)-(logoBottom?logoRoom:0),W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
+    words(g,{x:X,y:head,w:W-2*X,h:H-head-foot,W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
   }
   else if (layout==="pip"){
     /* picture in picture: the big picture fills it; the small one pops in, framed, in a top corner away from the logo */
     g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86);
-    let wordsTop=M+(logoTop?logoRoom:0);
+    let wordsTop=head;
     if (c.after){
-      const pw=wide?W*.3:W*.46, ph=pw*(wide?.68:1.15), ls=(c.logoSpot||"")[1], side=ls==="r"?"l":ls==="l"?"r":(rtl?"l":"r");
-      const px=side==="r"?W-M-pw:M, py=M+(logoTop&&ls==="c"?logoRoom:0), k=.55+.45*E.back(a.panel), bd=m*.008, r=m*.022;
+      const pw=wide?W*.3:W*.46, ph=Math.min(pw*(wide?.68:1.15),H*.36), ls=(c.logoSpot||"")[1], side=ls==="r"?"l":ls==="l"?"r":(rtl?"l":"r");
+      const px=side==="r"?W-X-pw:X, py=Y+(logoTop&&ls==="c"?logoRoom:0), k=.55+.45*E.back(a.panel), bd=m*.008, r=m*.022;
       g.save(); g.globalAlpha=clamp01(a.panel*1.8); g.translate(px+pw/2,py+ph/2); g.scale(k,k); g.rotate((1-E.out(a.panel))*(side==="r"?.1:-.1)); g.translate(-pw/2,-ph/2);
       g.shadowColor="rgba(0,0,0,.45)"; g.shadowBlur=m*.04; g.shadowOffsetY=m*.012; g.fillStyle="#ffffff"; roundRect(g,-bd,-bd,pw+bd*2,ph+bd*2,r+bd); g.fill(); g.shadowColor="transparent";
       roundRect(g,0,0,pw,ph,r); g.clip(); cover(g,c.after,0,0,pw,ph,{scale:1.03+.05*(a.prog||0),fx:c.afx??.5,fy:c.afy??.5}); if (c.afterOverlay) drawOverlay(g,c.afterOverlay,0,0,pw,ph,rtl);
       g.restore();
       if (!wide) wordsTop=Math.max(wordsTop,py+ph+M*.8);
     }
-    words(g,{x:M,y:wordsTop,w:W-2*M,h:H-M-wordsTop-(logoBottom?logoRoom:0),W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
+    words(g,{x:X,y:wordsTop,w:W-2*X,h:H-wordsTop-foot,W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
   }
   g.restore();
   if (c.sticker&&c.sticker.on&&c.sticker.text) drawSticker(g,W,H,c.sticker,L,a,rtl);
@@ -475,7 +485,7 @@ function drawCard(g,W,H,c,L,a=DONE){
 const STICKER_FILL = { yellow:"#ffcb08", magenta:"#ed0677", cyan:"#00aeef", white:"#ffffff" };
 /** A sticker (New, Offer, -20%…) that pops onto the slide after half a second and wobbles gently. */
 function drawSticker(g,W,H,st,L,a,rtl){
-  const m=Math.min(W,H), M=m*.075, r=m*.11*(st.size||1), spot=st.spot||"tr", fill=STICKER_FILL[st.colour]||L.accent, ink=isLightHex(fill)?"#0b1630":"#ffffff";
+  const m=Math.min(W,H), { x:X, y:Y }=edgeMargins(W,H,L.edgeSpace), r=m*.11*(st.size||1), spot=st.spot||"tr", fill=STICKER_FILL[st.colour]||L.accent, ink=isLightHex(fill)?"#0b1630":"#ffffff";
   const local=a.local??99, k=E.back(step(local,.5,.55)); if (k<=0) return;
   const wob=st.spin===false?0:Math.sin(local*2.4)*.07, fam=rtl?L.arabic:L.display;
   const right=spot[1]==="r", row=spot[0];
@@ -489,7 +499,7 @@ function drawSticker(g,W,H,st,L,a,rtl){
     const ft=fitText(g,rtl?st.text:st.text.toUpperCase(),{maxW:bw*.5,size:bh*.55,min:bh*.3,lines:1,weight:800,fam}); g.font=fontOf(800,ft.size,fam); g.fillText(ft.lines[0]||"",0,cy+bh*.03);
     g.restore(); return;
   }
-  const x=right?W-M-r:M+r, y=row==="t"?M+r+m*.02:row==="m"?H*.42:H-M-r-m*.14;
+  const x=right?W-X-r:X+r, y=row==="t"?Y+r+m*.02:row==="m"?H*.42:H-Y-r-m*.14;
   g.translate(x,y); g.rotate((right?.18:-.18)+wob); g.scale(k,k);
   g.shadowColor="rgba(0,0,0,.32)"; g.shadowBlur=m*.025; g.shadowOffsetY=m*.008; g.fillStyle=fill;
   if (st.shape==="burst"){ const n=16; g.beginPath(); for (let i=0;i<n*2;i++){ const rr=i%2?r*.8:r, an=i*Math.PI/n; g.lineTo(Math.cos(an)*rr,Math.sin(an)*rr); } g.closePath(); g.fill(); }
@@ -547,7 +557,7 @@ function drawOutro(g,W,H,R,local,dur){
   const lg=o.showLogo?logoFor(L,!onPhoto&&L.light):null;
   let lw=0, lh=0; if (lg&&lg.img){ lw=Math.min(W*.5,m*.5)*Math.min(1.4,L.logoSize||1); lh=lw/lg.ratio; if (lh>m*.2){ lh=m*.2; lw=lh*lg.ratio; } }
   const card={ rtl, title:o.title, text:o.line, eyebrow:"", cta:o.cta||"", bar:true };
-  const tH=words(g,{x:m*.08,y:0,w:W-m*.16,h:H,W,H},card,L,DONE,{draw:false,align:"center",big:1.05});
+  const tH=words(g,{x:edgeMargins(W,H,L.edgeSpace).x,y:0,w:W-2*edgeMargins(W,H,L.edgeSpace).x,h:H,W,H},card,L,DONE,{draw:false,align:"center",big:1.05});
   /* contact lines under the message: phone, WhatsApp, website (numbers always read left to right) */
   const C=o.contact||{}, LBL=rtl?{ phone:"اتصل", whatsapp:"واتساب", web:"" }:{ phone:"Call", whatsapp:"WhatsApp", web:"" };
   const rows=["phone","whatsapp","web"].filter(k=>(C[k]||"").trim()).map(k=>({ k, label:LBL[k], value:C[k].trim() }));
@@ -555,7 +565,7 @@ function drawOutro(g,W,H,R,local,dur){
   const block=lh+(lh?m*.07:0)+tH+cH, y0=(H-block)/2;
   if (lg&&lg.img){ const q=E.out(step(local,0,.7)); g.save(); g.globalAlpha=q; g.drawImage(lg.img,(W-lw)/2,y0+(1-q)*m*.03,lw,lh); g.restore(); }
   const a={ panel:E.out(step(local,.3,.8)), title:E.out(step(local,.35,.7)), text:E.out(step(local,.65,.7)), cta:E.out(step(local,.9,.6)) };
-  words(g,{x:m*.08,y:y0+lh+(lh?m*.07:0),w:W-m*.16,h:tH,W,H},card,L,{...DONE,...a,ta:R.ta||"fade",local:local-.1},{color,accent:L.accent,align:"center",anchor:"top",big:1.05,dim:.92});
+  words(g,{x:edgeMargins(W,H,L.edgeSpace).x,y:y0+lh+(lh?m*.07:0),w:W-2*edgeMargins(W,H,L.edgeSpace).x,h:tH,W,H},card,L,{...DONE,...a,ta:R.ta||"fade",local:local-.1},{color,accent:L.accent,align:"center",anchor:"top",big:1.05,dim:.92});
   rows.forEach((row,j)=>{ const q=E.out(step(local,1.1+j*.2,.6)); if (q<=0) return;
     const y=y0+lh+(lh?m*.07:0)+tH+m*.06+j*rowH+(1-q)*m*.02, fs=m*.036;
     g.save(); g.globalAlpha=q; g.textBaseline="middle";
@@ -897,8 +907,8 @@ async function loadFontsFor(look){
   await Promise.all(fams.flatMap(f=>[400,500,600,700].map(w=>document.fonts.load(fontOf(w,40,f),"Aa أب").catch(()=>null))));
 }
 /** The look for drawing: colours, fonts, logos. */
-function lookFrom(colors,logos,logoSize){
-  return { ...colors, onAccent:colors.accent&&isLightHex(colors.accent)?"#0b1630":"#ffffff", logoSize,
+function lookFrom(colors,logos,logoSize,edgeSpace=1){
+  return { ...colors, onAccent:colors.accent&&isLightHex(colors.accent)?"#0b1630":"#ffffff", logoSize, edgeSpace,
     logoFixed:logos.fixed||null, logoWhite:logos.white||null, logoColour:logos.colour||null };
 }
 const isLightHex = hex => { const c=hexRgb(hex); return !!c && (0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255>.6; };

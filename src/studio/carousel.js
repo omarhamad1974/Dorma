@@ -5,7 +5,7 @@
    Settings live in the social plan (maker.carousel). No DOM code here (tests/carousel.test.ts); the screen and the
    drawing are in carouselpanel.js. jpegPdf writes the PDF itself, so no PDF library is needed. */
 import { inLang, stripMd, socialSources, postLink, firstSentence, shorten } from './social';
-import { storySources, LAYOUTS, LOGO_SPOTS, STYLES } from './maker';
+import { storySources, LAYOUTS, LOGO_SPOTS, STYLES, edgeSpaceOf } from './maker';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
 const T = (en="",ar="") => ({en,ar});
@@ -20,7 +20,7 @@ const PICTURE_USE = [["each","Each slide's own picture (the cover's when it has 
 const NUMBERS = [["count","02 / 07"],["step","Step 2"],["none","No numbers"]];
 
 const CAROUSEL_DEFAULTS = {
-  size:"portrait", lang:"en", style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" }, logo:"auto", logoSize:1, overlays:true,
+  size:"portrait", lang:"en", style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" }, logo:"auto", logoSize:1, edgeSpace:1, overlays:true,
   coverLayout:"poster", stepLayout:"split", endLayout:"bold", pictures:"each", numbers:"count", logoSpot:"tr",
   dots:true, swipe:T("Swipe","اسحب"), cover:true, end:true,
   source:"", name:"", slides:[]          // [{ role:"cover"|"step"|"end", title{en,ar}, text{en,ar}, image }]
@@ -30,7 +30,7 @@ function normalizeSlide(s){ s=isObj(s)?s:{}; return { role:["cover","step","end"
 function normalizeCarousel(c){
   const D=CAROUSEL_DEFAULTS; c=isObj(c)?c:{};
   return { size:oneOf(c.size,CAROUSEL_SIZES,D.size), lang:c.lang==="ar"?"ar":"en", style:STYLES[c.style]?c.style:D.style, custom:{...D.custom,...(isObj(c.custom)?c.custom:{})},
-    logo:typeof c.logo==="string"&&c.logo?c.logo:"auto", logoSize:clamp(c.logoSize,.4,2.5,1), overlays:c.overlays!==false,
+    logo:typeof c.logo==="string"&&c.logo?c.logo:"auto", logoSize:clamp(c.logoSize,.4,2.5,1), edgeSpace:edgeSpaceOf(c), overlays:c.overlays!==false,
     coverLayout:oneOf(c.coverLayout,LAYOUTS,D.coverLayout), stepLayout:oneOf(c.stepLayout,LAYOUTS,D.stepLayout), endLayout:oneOf(c.endLayout,LAYOUTS,D.endLayout),
     pictures:oneOf(c.pictures,PICTURE_USE,D.pictures), numbers:oneOf(c.numbers,NUMBERS,D.numbers), logoSpot:oneOf(c.logoSpot,LOGO_SPOTS,D.logoSpot),
     dots:c.dots!==false, swipe:isObj(c.swipe)?tx(c.swipe):{...D.swipe}, cover:c.cover!==false, end:c.end!==false,

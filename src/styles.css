@@ -503,6 +503,8 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .lib-card.on{border-color:var(--accent)}
 .lib-card .thumb{position:relative;aspect-ratio:16/10;background:#0a0b12}
 .lib-card .thumb > *{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* finished social posts: the whole picture, so its margins show as they are */
+.lib-card .thumb.whole > :is(img,video,canvas),.adm .ph.whole > :is(img,video,canvas){object-fit:contain}
 .lib-card .meta{padding:8px 10px;display:flex;justify-content:space-between;gap:8px;font-size:.8rem}
 .lib-card .meta small{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
 .icon-tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border:1px solid var(--faint);border-radius:9px;background:rgba(0,0,0,.2);cursor:pointer;font-size:.76rem;color:var(--muted)}

@@ -85,7 +85,7 @@ async function runAll(D,S,Q,src,langs,ui){
     /* 1. pictures */
     const s1=step("Drawing the pictures…");
     const colors=styleColors(D,Q.style,Q.custom); await loadFontsFor(colors);
-    const look=lookFrom(colors,await loadLogos(D,Q.logo,{accent:colors.accent}),Q.logoSize);
+    const look=lookFrom(colors,await loadLogos(D,Q.logo,{accent:colors.accent}),Q.logoSize,Q.edgeSpace);
     const img=src.image?await drawableFor(D,src.image,2000,2000):null, f=focusOf(D,src.image);
     for (const p of quickPlan(Q,langs)){
       const w=quickWords(D,Q,src,p.lang), cv=document.createElement("canvas"); cv.width=p.w; cv.height=p.h;
@@ -217,6 +217,7 @@ function settingsCard(D,Q,langs,redraw){
       choice(Q,"style","Colours",STYLE_LIST,{onChange:redraw,hint:Q.style==="site"?"From Design › Colours.":""}),
       Q.style==="custom"?h("div",{class:"field wide"},colourRow(Q.custom,()=>{})):null,
       choice(Q,"logo","Logo",logoOptions(D)),
+      slider(Q,"edgeSpace","Space around the edges (logo and words)",{min:.5,max:2,step:.1,fmt:x=>Math.round(x*100)+"%"}),
       slider(Q,"logoSize","Logo size",{min:.4,max:2.5,step:.1,fmt:x=>Math.round(x*100)+"%"}),
       choice(Q,"eyebrow","Small line above the title",EYEBROWS),
       h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:Q.textOn,onchange:e=>{ Q.textOn=e.target.checked; save(); }}),"Put the first sentence on the picture")),

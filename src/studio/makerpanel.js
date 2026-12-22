@@ -160,7 +160,7 @@ async function buildVideo(D,v,sources){
   const colors=styleColors(D,v.style,v.custom);
   await loadFontsFor(colors);
   const logos=await loadLogos(D,v.logo,{frames:v.logoAnim==="draw",accent:colors.accent});
-  const look=lookFrom(colors,logos,v.logoSize);
+  const look=lookFrom(colors,logos,v.logoSize,v.edgeSpace);
   const byKey=new Map(sources.map(s=>[s.key,s]));
   const steps=v.layout==="steps"?v.slides.map(s=>({ title:(s.title[lang]||"").trim() })):null;
   const stepsTitle=v.layout==="steps"?((v.stepsTitle[lang]||"").trim()||(v.from&&v.from.label[lang])||""):"";
@@ -281,6 +281,7 @@ function panelVideo(body){
         v.intro.on?slider(v.intro,"seconds","Opening length",{min:LIMITS.introMin,max:LIMITS.introMax,step:.5,unit:" s",onChange:()=>{ refresh(); drawLength(); }}):null,
         v.intro.on?line(v.intro,"line",lang,"Line under the logo (optional)",{placeholder:lang==="ar"?"وكالة إعلانية | طباعة وإنتاج":"Agency | Printing & Production",onChange:refresh,group:"Video opening"}):null,
         choice(v,"logoSpot","Small logo on the slides",LOGO_SPOTS,{onChange:refresh}),
+        slider(v,"edgeSpace","Space around the edges (logo and words)",{min:.5,max:2,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
         slider(v,"logoSize","Logo size",{min:.4,max:2.5,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}))));
 
       /* 4. length */
@@ -427,7 +428,7 @@ function panelVideo(body){
         const titles=v.slides.map(x=>(x.title[lang]||"").trim()).filter(Boolean), steps=(titles.length>1?titles:[1,2,3,4].map(n=>(rtl?"شريحة ":"Slide ")+n)).slice(0,6).map(x=>({title:x}));
         drawCard(g,W,H,{ layout, img, after:img2, fx:.5, fy:.5, rtl, logoSpot:S.logoSpot||"tr", title:layout==="quote"?(rtl?"اسم العميل":"Client's name"):(titles[0]||(rtl?"العنوان هنا":"Your title here")),
           text:layout==="quote"?(rtl?"كلمات العميل الحقيقية تظهر هنا.":"Your client's real words appear here."):"", cta:["steps","reveal"].includes(layout)?"":w(A.cta), badge:layout==="offer"?w(A.badge):"",
-          beforeLabel:w(A.before||{en:"Before",ar:"قبل"}), afterLabel:w(A.after||{en:"After",ar:"بعد"}), steps, cur:1, stepsTitle:"" },lookFrom(colors,logos,S.logoSize||v.logoSize),{prog:.5});
+          beforeLabel:w(A.before||{en:"Before",ar:"قبل"}), afterLabel:w(A.after||{en:"After",ar:"بعد"}), steps, cur:1, stepsTitle:"" },lookFrom(colors,logos,S.logoSize||v.logoSize,S.edgeSpace||v.edgeSpace),{prog:.5});
       }
     }
     /* ---- start from a slider or flow ---- */
@@ -573,6 +574,7 @@ function panelPostImages(body){
         choice(P,"style","Colours",STYLE_LIST,{onChange:()=>{ drawLeft(); refresh(); },hint:P.style==="site"?"From Design › Colours.":""}),
         P.style==="custom"?h("div",{class:"field wide"},colourRow(P.custom,refresh)):null,
         choice(P,"logo","Logo",logoOptions(D),{onChange:refresh}),
+        slider(P,"edgeSpace","Space around the edges (logo and words)",{min:.5,max:2,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
         slider(P,"logoSize","Logo size",{min:.4,max:2.5,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:P.overlays,onchange:e=>{ P.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlay")))));
       /* networks */
@@ -640,7 +642,7 @@ function panelPostImages(body){
       if (!P.nets.length){ right.append(h("p",{class:"hint",text:"Pick at least one network."})); return; }
       const colors=styleColors(D,P.style,P.custom); await loadFontsFor(colors);
       const logos=await loadLogos(D,P.logo,{accent:colors.accent}); if (my!==tok) return;
-      const look=lookFrom(colors,logos,P.logoSize);
+      const look=lookFrom(colors,logos,P.logoSize,P.edgeSpace);
       const img=P.image?await (PS.cache.get(P.image)||(PS.cache.set(P.image,drawableFor(D,P.image,2000,2000)),PS.cache.get(P.image))):null; if (my!==tok) return;
       const f=focusOf(D,P.image), lang=P.lang, rtl=lang==="ar";
       P.nets.forEach(n=>{

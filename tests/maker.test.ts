@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalize } from '../src/studio/data';
 import { normalizeSocial } from '../src/studio/social';
-import { makerSources, normalizeVideo, normalizeMaker, normalizePost, videoTimeline, partAt, videoBitrate, pickVideoType, musicLevel, styleColors, slideFrom, archiveItem, makerFileName, LIMITS } from '../src/studio/maker';
+import { makerSources, normalizeVideo, normalizeMaker, normalizePost, videoTimeline, partAt, videoBitrate, pickVideoType, musicLevel, styleColors, slideFrom, archiveItem, makerFileName, LIMITS, edgeMargins } from '../src/studio/maker';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -161,5 +161,25 @@ describe('ready post designs', () => {
     const t = templateFrom(P, 'Monday');
     const m = normalizeMaker({ templates: [t, { nope: 1 }] });
     expect(m.templates).toHaveLength(1); expect(m.templates[0].per.facebook.layout).toBe('stripe'); expect(m.templates[0].style).toBe('blue');
+  });
+});
+
+describe('space around the edges', () => {
+  it('keeps the logo and words well inside every size', () => {
+    [[1200, 627], [1200, 630], [1080, 1080], [1080, 1350], [1080, 1920], [1920, 1080]].forEach(([w, h]) => {
+      const e = edgeMargins(w, h);
+      expect(e.x / w).toBeGreaterThanOrEqual(0.08);
+      expect(e.y / h).toBeGreaterThanOrEqual(0.065);
+    });
+  });
+  it('follows the setting, fills older saves and stays in range', () => {
+    expect(edgeMargins(1080, 1080, 1.5).x).toBeCloseTo(edgeMargins(1080, 1080).x * 1.5);
+    expect(normalizePost({}).edgeSpace).toBe(1);
+    expect(normalizeVideo({}).edgeSpace).toBe(1);
+    expect(normalizePost({ edgeSpace: 9 }).edgeSpace).toBe(2);
+  });
+  it('is kept in a saved design', () => {
+    const t = templateFrom(normalizePost({ edgeSpace: 1.4 }), 'Roomy');
+    expect((applyTemplate(normalizePost({}), t) as Any).edgeSpace).toBe(1.4);
   });
 });
