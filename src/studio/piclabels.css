@@ -1,0 +1,13 @@
+/* Editor-only labels on carousel pictures: where each picture comes from (piclabelsite.js) */
+.pic-src{display:none}
+.pic-labels .pic-src:not([hidden]){display:block;position:absolute;top:12px;inset-inline-start:12px;max-width:calc(100% - 24px);z-index:5;pointer-events:none}
+.pic-src-in{display:flex;flex-direction:column;gap:2px;padding:7px 11px;border-radius:8px;background:#ffcb08;color:#14161f;font-size:13px;line-height:1.3;text-align:start;text-shadow:none;letter-spacing:0;box-shadow:0 2px 12px rgba(0,0,0,.35)}
+.pic-src-in b{font-weight:700}
+.pic-src-in span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pic-src-in .pic-src-mark{align-self:flex-start;max-width:100%;margin-top:3px;padding:2px 7px;border-radius:5px;background:#a3182f;color:#fff;font-weight:600}
+.pic-src-in .pic-src-mark.yes{background:#0d6b3c}
+.pic-src .on-phone{display:none}
+/* Hero carousel: below the site header and the breadcrumbs */
+.pic-labels .hc>.pic-src{top:calc(env(safe-area-inset-top,0px) + 124px);inset-inline-start:clamp(16px,2.4vw,32px);max-width:min(420px,calc(100% - 32px))}
+.pic-labels .hc.hc-short>.pic-src{top:calc(env(safe-area-inset-top,0px) + 92px)}
+@media (max-width:760px){.pic-src .on-phone{display:flex}.pic-src .on-desk{display:none}}

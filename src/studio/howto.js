@@ -59,6 +59,8 @@ export const HOWTO = [
     steps: ['Pages and content → Services and categories.', 'Open a service to change its name, descriptions, picture and reference.'], go: { panel: 'categories' } },
   { group: 'Pages and links', id: 'hero-slides', title: 'Change the hero slides', words: 'hero carousel slides slider',
     steps: ['Pages and content → Hero slides.', 'Pick the carousel, then edit, add or reorder its slides.'], go: { panel: 'carousels' } },
+  { group: 'Pages and links', id: 'slide-picture-source', title: 'See which category a slide\'s picture comes from', words: 'carousel slider image source label category marked for the website',
+    steps: ['Pages and content → Hero slides → Where the pictures come from.', 'Turn on "Show each picture\'s category on the slides", then open the preview or the live site.', 'Only you see the labels. Turn it off when you are done.'], go: { panel: 'carousels' } },
   /* Publishing and safety */
   { group: 'Publishing and safety', id: 'publish', title: 'Publish my changes', words: 'publish live go live draft',
     steps: ['Press Publish at the top. What changed? shows the list first.', 'The message says how long it took. The site rebuild follows within a minute or two.'], go: { panel: 'seo' } },

@@ -354,7 +354,8 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 
 ### Carousels and slides (Pages and content → Hero slides)
 - All hero carousels in one place. Add, reorder, duplicate, hide slides.
-- **Every carousel** (first card): set once for every carousel on the site. *Movement and timing* (slide transition, seconds per slide, slow cinematic zoom, the timing of every slide), *Text colours on the pictures* (titles, paragraph and accent) and *Filter over the pictures*. A carousel or one slide can still use its own. Design → Colours, Pictures and Motion point here.
+- **Where the pictures come from** (first card): turn on **Show each picture's category on the slides** to see a yellow label on every slide with the picture's Library category, its name, and whether it is marked **For the website**. It works on hero carousels, 3D sliders and the news slider, in the previews and on the live site while you are signed in. Visitors never see it, there is nothing to publish, and it is remembered on that device only.
+- **Every carousel** (next card): set once for every carousel on the site. *Movement and timing* (slide transition, seconds per slide, slow cinematic zoom, the timing of every slide), *Text colours on the pictures* (titles, paragraph and accent) and *Filter over the pictures*. A carousel or one slide can still use its own. Design → Colours, Pictures and Motion point here.
 - Each slide: picture, eyebrow, title, paragraph, its own flow, its own colours, title font, size and weight and filter (This slide's colours, title and filter), and its own timing. The carousel has the same under Colours, title and filter for this carousel; the global ones are in Design → Text → Titles.
 - **Seconds on screen has no maximum**, so a slide can act like a page. Or turn on **Stay on this slide until the visitor moves on**.
 - **Move to next slide automatically** can be turned off per carousel.
