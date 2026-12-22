@@ -1,0 +1,20 @@
+/* ================= THE STUDIO STAYS INSIDE THE PHONE SCREEN =================
+   One row wider than the screen makes a phone zoom the whole studio out, and the page then slides sideways with the bottom
+   bar off the edge. So on phones: rows wrap, columns may shrink below their longest word, and whatever is still too wide is
+   cut at the edge instead of widening the page. Text boxes are at least 16px, because an iPhone zooms in on smaller ones
+   when they are tapped and stays zoomed. */
+@media (max-width:900px){
+  .adm .adm-main{min-width:0;overflow-x:clip}
+  .adm .adm-body :is(.pr-view,.row-tools){flex-wrap:wrap;max-width:100%}
+  .adm .adm-body .btn{max-width:100%;white-space:normal}
+  .adm .adm-body :is(input,select,textarea){max-width:100%}
+  .adm .adm-body :is(.mk-cols,.bb-top,.fields,.len-row,.len-rows,.imp-in,.imp-go,.cat-use-row,.cols,.card-a)>*{min-width:0}
+  .adm .adm-body .cat-use-row>*{overflow-wrap:anywhere}
+  .adm :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea,[contenteditable=true]){font-size:max(16px,.88rem) !important}
+}
+/* Rows of sections and slides have the most buttons: on a narrow phone the eye alone says Shown or Hidden, so the name keeps its room */
+@media (max-width:480px){
+  .adm .sub-item>.sub-head{gap:4px}
+  .adm .sub-item>.sub-head .t{min-width:3em}
+  .adm .sub-item>.sub-head .vis-pill span{display:none}
+}
