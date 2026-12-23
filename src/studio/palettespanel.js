@@ -168,21 +168,4 @@ export function matchingCard() {
     list);
 }
 
-/** Section Look → Custom: the section's own background a little lighter or darker than the site's section colour,
-    or one of the palette colours in one press. */
-export function sectionPaletteRow(style, onChange = () => {}) {
-  const T = Store.draft.theme, light = document.documentElement.classList.contains('mode-light');
-  const cur = paletteFromTheme(T).dark, siteSec = cur.section;
-  const out = h('span', { class: 'pt-words' });
-  const show = () => { out.textContent = hexOk(style.bg) ? colourWords(style.bg) + ' ' + style.bg : 'no colour of its own'; };
-  show();
-  const i = h('input', { type: 'range', min: '-1', max: '1', step: '0.05', value: String(+style.bgShade || 0), 'aria-label': 'Section background: darker or lighter' });
-  i.addEventListener('input', () => { sectionShade(style, siteSec, +i.value); if (!(+style.bgAlpha > 0)) style.bgAlpha = 1; show(); });
-  i.addEventListener('change', () => { touch(); onChange(); });
-  const use = (label, hex) => h('button', { type: 'button', class: 'btn sm', onclick: () => { style.bgBase = hex; style.bgShade = 0; style.bg = hex; if (!(+style.bgAlpha > 0)) style.bgAlpha = 1; i.value = '0'; show(); touch(); onChange(); } }, dot(hex), label);
-  return h('div', { class: 'pt-sec' },
-    h('p', { class: 'hint', style: 'margin:0', text: 'Background from the palette (dark mode colours' + (light ? '; this section keeps them in light mode too' : '') + '):' }),
-    h('div', { class: 'pq-actions' }, use('Section colour', siteSec), use('Panel colour', cur.panel), use('Pop colour', cur.pop), use('Page colour', cur.page)),
-    h('div', { class: 'pt-slide' }, h('span', { text: 'Darker' }), i, h('span', { text: 'Lighter' })), out);
-}
 export { shade };

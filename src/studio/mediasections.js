@@ -198,14 +198,14 @@ export function servicesSection(cfg, sec) {
     } else if (layout === 'mosaic') { /* a mosaic of picture cards; hovering (or tapping on phones) shows its line and sub-services */
       const grid = h('div', { class: 'sv-mos' + (tree.length >= 4 ? ' has-big' : '') });
       tree.forEach(({ item, subs }) => { const ph = pic(item, 1, 900);
-        grid.append(h('article', { class: 'sv-mos-i' + (ph ? ' has-pic' : '') }, ph, go('div', item.action, 'sv-mos-m', h('span', { class: 'sv-mos-h' }, !ph ? ic(item) : null, h('b', { text: item.title || '' }), arrow(item.action))),
+        grid.append(h('article', { class: 'sv-mos-i' + (ph ? ' has-pic' : '') }, ph, tagSvc(item, go('div', item.action, 'sv-mos-m', h('span', { class: 'sv-mos-h' }, !ph ? ic(item) : null, h('b', { text: item.title || '' }), arrow(item.action)))),
           (showText && item.text) || subs.length ? h('div', { class: 'sv-mos-o' }, showText && item.text ? richText('small', {}, item.text) : null, chips(subs)) : null)); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
     } else if (layout === 'wide') { /* wide cards: the picture beside the words, two or three across on a wide screen */
       const grid = h('div', { class: 'sv-wgrid' });
       tree.forEach(({ item, subs }) => { const ph = pic(item, 4 / 3, 800);
         grid.append(h('div', { class: 'sv-wd card' + (ph ? ' has-pic' : '') },
-          go('div', item.action, 'sv-wide-m', ph, h('span', { class: 'sv-wide-b' }, ic(item), words(item), arrow(item.action))), chips(subs))); });
+          tagSvc(item, go('div', item.action, 'sv-wide-m', ph, h('span', { class: 'sv-wide-b' }, ic(item), words(item), arrow(item.action)))), chips(subs))); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
     } else if (layout === 'zigzag') { /* rows that alternate: the picture on one side, the words on the other */
       const rows = h('div', { class: 'sv-zzl' });
@@ -221,14 +221,14 @@ export function servicesSection(cfg, sec) {
       tree.forEach(({ item, subs }, k) => { const big = k === 0 && tree.length > 2, ph = big ? pic(item, 1, 1200) : null;
         grid.append(h('article', { class: 'sv-feat' + (big ? ' big' : '') + (ph ? ' has-pic' : '') },
           ph ? h('span', { class: 'sv-feat-i', 'aria-hidden': 'true' }, ph) : null,
-          go('div', item.action, 'sv-feat-m', h('span', { class: 'sv-feat-b' }, ic(item), words(item), arrow(item.action))), chips(subs))); });
+          tagSvc(item, go('div', item.action, 'sv-feat-m', h('span', { class: 'sv-feat-b' }, ic(item), words(item), arrow(item.action)))), chips(subs))); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), grid));
     } else if (layout === 'panels') { /* tall picture panels side by side; the one under the pointer opens to show its words */
       const row = h('div', { class: 'sv-pnl' }), on = (k) => [...row.children].forEach((x, j) => x.classList.toggle('on', j === k));
       tree.forEach(({ item, subs }, k) => { const ph = pic(item, 3 / 4, 1000);
         const p = h('article', { class: 'sv-pn' + (k === 0 ? ' on' : '') + (ph ? ' has-pic' : ''), tabindex: '0' },
           ph ? h('span', { class: 'sv-pn-i', 'aria-hidden': 'true' }, ph) : null,
-          h('div', { class: 'sv-pn-b' }, go('div', item.action, 'sv-pn-h', ic(item), h('b', { text: item.title || '' }), arrow(item.action)),
+          h('div', { class: 'sv-pn-b' }, tagSvc(item, go('div', item.action, 'sv-pn-h', ic(item), h('b', { text: item.title || '' }), arrow(item.action))),
             (showText && item.text) || subs.length ? h('div', { class: 'sv-pn-x' }, showText && item.text ? richText('p', {}, item.text) : null, chips(subs)) : null));
         p.addEventListener('pointerenter', () => on(k)); p.addEventListener('focusin', () => on(k)); p.addEventListener('click', () => on(k)); row.append(p); });
       box.append(h('div', { class: 'sv-group', 'data-rv': '' }, h('div', { class: 'sv-grow' }, groupHead(g), more), row));

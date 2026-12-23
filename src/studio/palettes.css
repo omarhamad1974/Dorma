@@ -54,8 +54,6 @@
 .pt-slide{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--muted)}
 
 .pt-slide output{min-width:3em;text-align:end}
-.pt-sec{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-top:1px solid var(--faint);margin-top:6px}
-.pt-sec .btn .pq-dot{width:12px;height:12px}
 /* matching colours */
 .pm-list{display:flex;flex-direction:column;gap:2px;margin-top:8px}
 .pm-row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--faint)}

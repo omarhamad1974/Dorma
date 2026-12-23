@@ -13,10 +13,16 @@ const IC = {
   plus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   hide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20 20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  bg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z" fill="currentColor"/></svg>',
   bin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
-const ACT_IC = { addAfter: IC.plus, addAbove: IC.plus, addBelow: IC.plus, duplicate: IC.copy, hide: IC.hide, remove: IC.bin };
+const ACT_IC = { bg: IC.bg, addAfter: IC.plus, addAbove: IC.plus, addBelow: IC.plus, duplicate: IC.copy, hide: IC.hide, remove: IC.bin };
 
+/** The card under the finger (quickbgsite.js marks them): its place in the section's list, or the service it shows. */
+export function cardAt(t) {
+  const c = t && t.closest ? t.closest('[data-carditem],[data-cardsvc]') : null;
+  return { card: c && c.dataset.carditem != null ? +c.dataset.carditem : -1, cardSvc: (c && c.dataset.cardsvc) || '' };
+}
 /** Sections drawn at the top level of the page, or of the open modal when one is open (the page is behind it then). */
 export function topSections(doc = document) {
   const modal = [...doc.querySelectorAll('#modalRoot [data-modal]')].find((m) => m.getClientRects().length);

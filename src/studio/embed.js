@@ -5,7 +5,7 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Store, normalize } from './store';
 import { Site, renderSite, openModal } from './site';
-import { mountEmbedTools } from './embedtools';
+import { mountEmbedTools, cardAt } from './embedtools';
 import { normText } from './pagetools';
 
 export const isEmbed = () => { try { return new URLSearchParams(location.search).has('dpreview') && window.parent !== window; } catch { return false; } };
@@ -102,7 +102,7 @@ export function bootEmbed() {
     if (!picking || ours(e)) return; e.preventDefault(); e.stopPropagation();
     if (e.target.closest && e.target.closest('.dp-opt')) return; // one of the "other designs" shown under the section: chosen with its own button
     const el = pickTarget(e.target); light(null); mark(el); tapEl = el; tapPath = pathOf(el); tools.tapped();
-    window.parent.postMessage({ type: 'dorma:pick', ...describePick(el || e.target, page()) }, location.origin);
+    window.parent.postMessage({ type: 'dorma:pick', ...describePick(el || e.target, page()), ...cardAt(e.target) }, location.origin);
   }, true);
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;

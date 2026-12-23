@@ -114,6 +114,16 @@ The studio has many settings, so it always shows where you are and how to get ba
 
 Open the **Live preview** (the *Preview* button on a phone) and tap **Edit on page** in its bar, then tap any text or picture on the page. A panel opens beside the preview with exactly that box, ready to type in (see *Building pages faster* below). **Full editor** in the panel opens the usual editor for it, with the matching box blinking yellow; the header, menu and footer always open their own editor in Design. Start also has **Edit on page**.
 
+**Background: a section, its cards or one card.** Tap a section or a card, then press **Background** on the bar over it (or open the **Background** box at the top of the panel). The same box is the first thing in every section in Pages, pop-ups and saved blocks.
+
+- **What to change:** **Section**, **All cards** (every card in that section) or **This card**. One card's own background wins over All cards. In a Services section that fills itself, *This card* is that service in this section only.
+- **Colour:** the site's own colours first, then My colours. **More…** opens the colour wheel. **Darker ↔ Lighter** changes the colour you picked, and **See-through ↔ Solid** sets how strong a section's colour is.
+- **Picture or video:** choose one from the Library or upload it. It covers the colour. Then set a dark or light **shade** over it, how strong the shade is, and a **blur**.
+- **Change the words to dark or light so they stay readable** is on for every new background. Switch it off to keep the site's text colours.
+- **Pattern, texture or gradient** (sections only) is the still background described under *Section backgrounds*.
+- **Put everything back to the site's look** clears the section's colour, picture and pattern and its cards' backgrounds. Undo brings them back.
+- Heroes, carousels and banners already have their own big picture, so they have no Section choice here. Service cards that are a full photo with words over it keep their photo.
+
 **Where each setting comes from.** For a section (or a pop-up) the panel has a folding box **Where each setting comes from**. A section uses its own setting first, then its page's (or pop-up's), then the site style in Design. The box lists each look setting (colours, text sizes and fonts, title and text scale, heading style, card look, corners, padding, button look, spacing, width, page rhythm, entrance and exit, picture reveal, hover, soft edges, photo look, background effect, edge shapes) with the value in use and a label saying where it comes from: **This section**, **This page**, **This pop-up**, **Site style** or **As designed** (nothing set anywhere). Hold the pointer on a row to see every level.
 - At first it lists only the settings set on this section or page. Tick **Show every setting** to see the ones that follow the site style too.
 - **Use the inherited value** takes away this section's (or page's) own value, so the next level shows through. It is one Undo step.
@@ -1179,14 +1189,14 @@ Live effects the browser draws on your photos, so there is no need to make a new
 - Override per Library item (**Colour overlay**), per carousel or per slide, or per linked item picture (**Colour filter over the picture**).
 
 ### Background effects (animated, behind a section)
-- Global: **Design → Spacing and layout → Section backgrounds → Moving effect**. One section: **More options → Look → Background → Moving effect**.
+- Global: **Design → Spacing and layout → Section backgrounds → Moving effect**. One section: **More options → Look → Moving background → Moving effect**.
 - 26 effects, for example Contour lines, Orbits, Spotlight grid, Liquid colour, CMYK stripes, Waves, Halftone, Aurora, Ink in water, Print registration marks, Starfield, Ripples, Floating shapes. The picker plays each one.
 - Settings: colours (one, two, or Dorma CMYK), strength, speed, amount, size, direction, where it gathers, reacts to the mouse, and a veil so text stays readable.
 - They only run while the section is on screen.
 
 ### Section backgrounds (textures, patterns, gradients, halftone)
 **Design → Spacing and layout → Section backgrounds → Still pattern or texture** puts a still background behind every section's content. Pick a small sample: **Textures** (paper fibre, film grain, linen weave), **Patterns** (dots, grid, diagonal lines, checks, plus signs, crop marks, wavy lines), **Gradients** (soft glow, two-colour sweep, corner light, sunrise from below, mesh) or **Halftone** (dot fade, CMYK rosette, halftone corner). Then set the colours (empty = the site's pop colour and title colour), **Strength** and **Pattern size**; *Advanced* has the angle. Nothing moves and nothing downloads, so it never slows the page.
-- A page can choose its own (Pages → a page → Page theme), and a section too (**More options → Look → Background → Still pattern or texture**, with *Same as the page* and *None here*). A section's own choice wins, then the page's, then the site's.
+- A page can choose its own (Pages → a page → Page theme), and a section too (**Background → Pattern, texture or gradient** at the top of the section, with *Same as the page* and *None here*). A section's own choice wins, then the page's, then the site's.
 - **Changed it and nothing happened?** A page theme (such as Calm paper) gives its page its own background. Under the picker, **N places use their own pattern or texture · Show** lists every page and section that does, with **Go there**, and **Use the site's background everywhere** makes them all follow the site (with Undo).
 - It sits under a section's moving background effect, so both show. Heroes, carousels, banners, photos and videos only get a background when you choose one for that section.
 
@@ -1291,7 +1301,7 @@ One choice for how much the site moves: **Static** (nothing animates in or out; 
 ### Smooth scrolling, paragraphs and moving shapes
 - **Smooth scrolling** (Design → Motion → Smooth scrolling): Off, Soft, Medium or Strong. With a mouse wheel or trackpad the page glides softly to a stop, which suits storytelling pages. Phones keep their own natural scrolling unless you tick **Also on phones and tablets** (Advanced). **Scroll distance per wheel turn** (Advanced) makes each turn of the wheel go further or less far. Pop-ups, the menu and the photo viewer keep their own scrolling. Off by default.
 - **Paragraphs arrive** (Design → Motion → Titles): All at once, Line by line or Word by word. Short paragraphs below the first screen rise in as they scroll into view. Arabic is split into lines or words, never letters, and screen readers read the paragraph whole.
-- **Moving shapes and lines** (Design → Spacing and layout → Section backgrounds → Moving shapes and lines; one section: **More options → Look → Background → Moving shapes and lines**):
+- **Moving shapes and lines** (Design → Spacing and layout → Section backgrounds → Moving shapes and lines; one section: **More options → Look → Moving background → Moving shapes and lines**):
   - **Moving shape**: a soft blob that keeps changing, three CMYK blobs, a circle, square and triangle turning into each other, or an ink drop, behind the section. Choose the side (end, start or centre; Arabic pages mirror it), colour (empty uses the accent), strength, and under Advanced its size and speed.
   - **Line that draws itself as you scroll**: a wave, loops, a zigzag or three CMYK lines down the side of the section, drawing itself as the visitor scrolls through it. Choose the side, colour and (Advanced) thickness.
   - On one section, **Site default** follows Design and **None** turns it off there. Heroes (carousel, hero, 3D hero, page header) never get them.
@@ -1336,7 +1346,7 @@ One choice for how much the site moves: **Static** (nothing animates in or out; 
 ### Fine-tune the colours
 - Choose **Dark mode** or **Light mode**, then move a **Darker ↔ Lighter** slider for any colour (page, sections, panels, header, titles, text, pop colour). The middle (or **Middle**) is the palette colour again. Titles, text and the pop colour say how easy they are to read on the page as you move them. The small window on the left follows your changes.
 - How strongly sections, the header and pop-ups show over the page is set next to their colour: **Spacing and layout → Section backgrounds**, **Header and menu → Header colours** and **Spacing and layout → Pop-ups**.
-- **One section:** under the section's **More options → Look → Background → Colour** (the section's Look set to Custom), the palette buttons (Section, Panel, Pop or Page colour) give the section that background in one press, and its own Darker ↔ Lighter slider.
+- **One section:** open **Background** at the top of the section (or on the bar in Edit on page): the site's colours in one press, and Darker ↔ Lighter.
 
 ### Matching extra colours
 - Six colours that go with your palette, worked out from the pop colour with colour wheel rules: a lighter and a deeper pop, the opposite colour, two neighbours and a triad. Each shows its name in words and how easy it is to read on the dark and the light page. **Add to My colours** puts it next to every colour picker.

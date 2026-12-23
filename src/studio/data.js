@@ -811,7 +811,12 @@ function mediaSlots(cfg,{all=false}={}){
         if (!x.media && s.defaultMedia) return; // an empty slide shows the carousel's default image
         add(x,"media",[...sw,"Background image"],cg,{hidden:hidden||s.hidden||x.hidden}); });
       AUTO=was; return; }
-    walkFields(s,T.fields,[...where,name],g,hidden||!!s.hidden); AUTO=was; });
+    walkFields(s,T.fields,[...where,name],g,hidden||!!s.hidden); AUTO=was;
+    /* pictures behind the section, its cards or one card (quickbg.js) */
+    const back=(o,l)=>{ if (o&&typeof o==="object"&&o.media) add(o,"media",[...where,name,l],g,{optional:true,hidden:hidden||!!s.hidden}); };
+    back(s.bgPic,"Background picture"); back(s.cardBg,"Picture behind the cards");
+    if (Array.isArray(s.items)) s.items.forEach((it,i)=>back(it&&it.cardBg,"Picture behind "+(P(it&&it.title)||"card "+(i+1))));
+    Object.values(s.cardOwn&&typeof s.cardOwn==="object"?s.cardOwn:{}).forEach(o=>back(o,"Picture behind one card")); });
   (cfg.pages||[]).forEach(p=>{ if (!p||typeof p!=="object") return; walkSections(p.sections,["Page: "+(P(p.title)||p.id)],{panel:"pages",sel:p.id},p.nav===false&&/-previous/.test(p.id)); });
   (cfg.modals||[]).forEach(m=>{ if (!m||typeof m!=="object") return; AUTO=!!(m.autoPics&&m.autoPics.on); const w=["Modal: "+(m.name||P(m.title)||m.id)], go={panel:"modals",sel:m.id};
     if (m.type===4){ /* service list: a picture beside it (list layout) and an optional picture per service */

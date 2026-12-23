@@ -32,6 +32,7 @@ import { setReduce } from './core';
 import { applyLevel, maxWait } from './motionlevel';
 import { contentFirst } from './motionlevelsite';
 import { applyBackdrops } from './backdropsite';
+import { applyQuickBg } from './quickbgsite';
 import { freeLayoutSection } from './freelayoutsite';
 import { applyFrames } from './frames'; // picture frames: pill, arch, circle, blob, leaf (sec.imgfx.frame)
 import './frames.css';
@@ -305,6 +306,7 @@ function decorateSection(cfg,sec,el,page){
   try { applyCardGroup(sec,el); } catch(e){ console.error("card group",sec.type,e); } // where several cards sit and how tall they are (cardgroup.js)
   try { applyFrames(sec,el); } catch(e){ console.error("frames",sec.type,e); }
   applyPhotoLooks(cfg,sec,el); // Library picture → section → Design → Pictures (heroes and banners: picture and section only)
+  try { applyQuickBg(cfg,sec,el); } catch(e){ console.error("background",sec.type,e); } // the Background box: section picture, card colours and pictures (quickbgsite.js)
   applyDeskLayout(sec,el,page&&page.sections); // Pages → section → More options → Desktop and tablet layout (split, bento, tablet columns)
   if (sec.previewOnly) el.prepend(h("p",{class:"preview-only mono",text:ui("Preview only: fictional sample, not shown to visitors")}));
 }

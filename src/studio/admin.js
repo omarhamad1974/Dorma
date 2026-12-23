@@ -3,7 +3,8 @@ import { WORD_KEYS_CAROUSEL } from './herowords';
 import { doneLine } from "./pubtime";
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
-import { palettesCard, fineTuneCard, matchingCard, sectionPaletteRow } from './palettespanel';
+import { palettesCard, fineTuneCard, matchingCard } from './palettespanel';
+import { backgroundBox } from './quickbgpanel';
 import { moodsParts } from './moodspanel';
 import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
@@ -3123,8 +3124,8 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?"Linked block":T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
         body:()=>s.type==="block"?placementBody(s,list,()=>{ drawSecs(); touch(); }):s.type==="heroCarousel"?h("div",{class:"fields"},h("p",{class:"adm-intro",style:"margin:0",text:"Carousel and slide settings have their own tab."}),
             h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.carousels+"Edit in Carousels",onclick:()=>{ Admin.sel.carousels=s.id; openPanel("carousels"); }})):
-          h("div",{class:"sec-body"},h("div",{class:"sec-fill"},fillButton("section",s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); })),s.type==="services"&&s.source!=="tree"?oldListBanner(s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); }):null,fieldsFor(s,secFields(T).main),
-            sectionExtras(s,{top:[secNameField(s,()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); }),saveAsBlockBar(s,list,drawSecs)],smart:smartBox(s,{open:true}),deco:decoEditor(s,{G:Store.draft.motion.deco}),timing:secFields(T).timing})),
+          h("div",{class:"sec-body"},...withBackground(s,ex=>[h("div",{class:"sec-fill"},fillButton("section",s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); })),s.type==="services"&&s.source!=="tree"?oldListBanner(s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); }):null,fieldsFor(s,secFields(T).main),
+            ex({top:[secNameField(s,()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); }),saveAsBlockBar(s,list,drawSecs)],smart:smartBox(s,{open:true}),deco:decoEditor(s,{G:Store.draft.motion.deco}),timing:secFields(T).timing})])),
         onRemove:()=>{ const j=idx(s); if (j>=0) list.splice(j,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
         onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});
@@ -3201,27 +3202,23 @@ function advFoot(fold){
   fold.append(btn); queueMicrotask(sync);
   return fold;
 }
-function sectionExtras(s,{top=[],smart=null,deco=null,timing=[]}={}){
+/** The Background box (quickbgpanel.js) above everything else of a section, kept in step with its Look below.
+    body(ex): the section's own fields; ex(options) draws sectionExtras. */
+function withBackground(s,body){
+  let extras=null; const box=backgroundBox(s,{onChange:()=>extras&&extras._sync()});
+  const rest=body(o=>(extras=sectionExtras(s,{...o,onLook:()=>box&&box._draw()})));
+  return [box,...rest];
+}
+function sectionExtras(s,{onLook=()=>{},top=[],smart=null,deco=null,timing=[]}={}){
   const D=Store.draft, T=D.theme, G=T.sections||{}, GF=G.bgfx||{};
   s.flowUnder=s.flowUnder&&typeof s.flowUnder==="object"?s.flowUnder:{flowId:"",display:"",align:"start"};
   s.bgfx=s.bgfx&&typeof s.bgfx==="object"?s.bgfx:{type:"default"};
   s.desk=s.desk&&typeof s.desk==="object"?s.desk:{};
   s.anim=s.anim&&typeof s.anim==="object"?s.anim:{}; s.imgfx=s.imgfx&&typeof s.imgfx==="object"?s.imgfx:{};
   const own=Object.keys(ownOnly(s.anim)).length+Object.keys(ownOnly(s.imgfx)).length;
-  /* Background: every layer behind this section in one group (colour, still pattern, moving effect, moving shapes and lines).
-     The colour belongs to the section's Look, so it only counts while the Look is Custom (as before). */
-  const bgColour=h("div",{class:"bg-colour"});
-  const drawBgColour=()=>{ bgColour.textContent="";
-    if (s.style&&s.style.custom) bgColour.append(fieldsFor(s.style,[["bg","color","Background colour",{optional:true,placeholder:"Site's section colour",globalLabel:"Site's section colour"}],["bgAlpha","range","Background strength",{min:0,max:1,step:.05}]]),sectionPaletteRow(s.style,drawBgColour));
-    else bgColour.append(h("p",{class:"hint",style:"margin:0"},"Colour: the site's section colour (Design → Spacing and layout → Section backgrounds). ",
-      h("button",{type:"button",class:"linkish",text:"Give this section its own colour",title:"Switches this section's Look below to Custom",onclick:()=>{ lookStyle(s).custom=true; touch({theme:true}); drawBgColour(); drawLook(); drawSpace(); }}),
-      " (this switches its Look below to Custom)."));
-  };
-  drawBgColour();
-  const bgGroup=h("details",{class:"adv bg-group"},h("summary",{text:"Background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+((s.backdrop&&s.backdrop.kind)||s.shape||s.line?" (own)":"")}),
-    h("p",{class:"hint",text:"Everything behind this section, from the bottom layer up. Empty or Site default follows Design → Spacing and layout → Section backgrounds."}),
-    h("p",{class:"deco-h",text:"Colour"}),bgColour,
-    h("p",{class:"deco-h",text:"Still pattern or texture"}),backdropPicker(s,"backdrop",{mode:"section"}),
+  /* What moves behind this section. Its colour, picture and still pattern are in the Background box at the top (quickbgpanel.js). */
+  const bgGroup=h("details",{class:"adv bg-group"},h("summary",{text:"Moving background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+(s.shape||s.line?" (own)":"")}),
+    h("p",{class:"hint",text:"What moves behind this section. Its colour, picture and pattern are in Background, at the top of the section. Site default follows Design → Spacing and layout → Section backgrounds."}),
     h("p",{class:"deco-h",text:"Moving effect"}),fxEditor(s.bgfx,{sec:s}),
     shapeFields(s));
   const lookBox=h("div",{});
@@ -3231,7 +3228,7 @@ function sectionExtras(s,{top=[],smart=null,deco=null,timing=[]}={}){
   SPACE.forEach(k=>Object.defineProperty(space,k,{enumerable:true,
     get:()=>s.style&&s.style.custom?(s.style[k]??""):"",
     set:v=>{ lookStyle(s);
-      if (!s.style.custom){ if (v===""||v==null) return; SPACE.forEach(x=>{ if (x!==k) delete s.style[x]; }); s.style.custom=true; queueMicrotask(()=>{ drawLook(); drawBgColour(); }); }
+      if (!s.style.custom){ if (v===""||v==null) return; SPACE.forEach(x=>{ if (x!==k) delete s.style[x]; }); s.style.custom=true; queueMicrotask(()=>{ drawLook(); onLook(); }); }
       s.style[k]=v; }}));
   const spaceBox=h("div",{class:"sec-space"});
   function drawSpace(){ spaceBox.textContent=""; spaceBox.append(
@@ -3256,7 +3253,7 @@ function sectionExtras(s,{top=[],smart=null,deco=null,timing=[]}={}){
       ["bento","toggle","Bento grid: one big tile and smaller ones around it (1100px and up)"],
       ["tabletCols","select","Card columns on tablets (768 to 1099px)",{options:[["","Automatic"],["1","1 column"],["2","2 columns"],["3","3 columns"]]}],
       ["tabletPic","select","Picture and text on tablets (Chapters and About)",{options:[["","Stacked (as now)"],["beside","Side by side"]]}]]));
-  const lookFold=fold("sec-look","Look","colours, text sizes, background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", edges, photo look, animation"+(timing.length?", timing":"")+(own?" (own)":""),
+  const lookFold=fold("sec-look","Look","colours, text sizes, moving background"+(s.bgfx.type&&s.bgfx.type!=="default"?" ("+fxName(s.bgfx.type)+")":"")+", edges, photo look, animation"+(timing.length?", timing":"")+(own?" (own)":""),
     h("p",{class:"hint",text:"Colours, title and subtitle size and font for this section only."}),
     lookBox,
     bgGroup,
@@ -3268,16 +3265,18 @@ function sectionExtras(s,{top=[],smart=null,deco=null,timing=[]}={}){
     timing.length?fieldsFor(s,timing):null,
     advBox(["Section entrance and exit","picture masks, reveals and hover"],h("p",{class:"hint",text:"Animation: how this section enters and leaves, and how its pictures are masked and revealed. Empty values follow Design → Pictures and Motion."}),
       sectionAnimEditor(s.anim),imageFxEditor(s.imgfx,{feather:false})));
-  function drawLook(){ lookBox.textContent=""; lookBox.append(globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",onChange:()=>{ drawBgColour(); drawSpace(); },body:()=>[fieldsFor(s.style,[
+  function drawLook(){ lookBox.textContent=""; lookBox.append(globalOrCustom(s,"style",{flag:"custom",what:"global section look (Design → Spacing and layout, Colours and Text)",onChange:()=>{ onLook(); drawSpace(); },body:()=>[fieldsFor(s.style,[
       ["title","color","Title colour",{optional:true,placeholder:"Global"}],["sub","color","Subtitle colour (small line above the title)",{optional:true,placeholder:"Global"}],["text","color","Text colour",{optional:true,placeholder:"Global"}],["accent","color","Accent",{optional:true,placeholder:"Global"}],
       ["titleSize","number","Title size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1"}],
       ["subSize","number","Short paragraph size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],
       ["bodySize","number","Body text size (1 = normal)",{optional:true,min:.4,step:.05,placeholder:"1",adv:true}],["titleFont","select","Title font",{options:[["","Global"],...OPT.fonts],adv:true}],["titleWeight","select","Title weight",{options:[["","Global"],...OPT.weights],adv:true}]]),
       scaleBadge(s,"section"),
-      h("p",{class:"hint",style:"margin:0",text:"Spacing and width are under Layout above. The background colour is under Background below."}),
+      h("p",{class:"hint",style:"margin:0",text:"Spacing and width are under Layout above. The background colour is in Background, at the top of the section."}),
       h("p",{class:"hint",style:"margin:0",text:"The icon by the title (size, position, colour) is under Icon, text, logo and button. Global title settings: Design → Text → Titles, and Design → Icons."})]})); }
   drawLook();
-  return h("div",{class:"sec-more-set"},...[deco,linkBox,layoutBox,lookFold].filter(Boolean).map(advFoot));
+  const set=h("div",{class:"sec-more-set"},...[deco,linkBox,layoutBox,lookFold].filter(Boolean).map(advFoot));
+  set._sync=()=>{ drawLook(); drawSpace(); }; // the Background box changed the Look
+  return set;
 }
-export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
+export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, withBackground, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
 export { whenField, fmtWhen, openLibraryFolders, edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

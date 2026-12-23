@@ -243,7 +243,7 @@ export function locatePick(cfg, d) {
 /* ---------- copy and paste the look of a section or a page ---------- */
 /** What "look" means for a section: its own colours, sizes and fonts, animation, picture effects, background effect,
     heading style, icon placement, timing and edge shapes. Words, pictures, buttons and the flow under it are never copied. */
-export const LOOK_KEYS = ['style', 'anim', 'imgfx', 'bgfx', 'headStyle', 'headIn', 'cardHover', 'cardDesc', 'cardLook', 'cardRound', 'cardSpace', 'cardSpacePhone', 'btnLook', 'headIconPos', 'headIconSize', 'headIconPhone', 'headIconColor', 'headIconAnim', 'timing', 'edgeTop', 'edgeBottom', 'edgeSize', 'edgeFlip'];
+export const LOOK_KEYS = ['style', 'bgPic', 'cardBg', 'anim', 'imgfx', 'bgfx', 'headStyle', 'headIn', 'cardHover', 'cardDesc', 'cardLook', 'cardRound', 'cardSpace', 'cardSpacePhone', 'btnLook', 'headIconPos', 'headIconSize', 'headIconPhone', 'headIconColor', 'headIconAnim', 'timing', 'edgeTop', 'edgeBottom', 'edgeSize', 'edgeFlip'];
 /** A page's look: layout, its own text and icon colours, its own header. */
 export const PAGE_LOOK_KEYS = ['layout', 'text', 'header'];
 const copyJson = (v) => JSON.parse(JSON.stringify(v));
@@ -267,6 +267,7 @@ export function lookSummary(clip) {
   const L = clip.look, out = [];
   if (clip.kind === 'page') { if (L.layout) out.push('layout'); if (L.text && L.text.custom) out.push('own text colours'); if (L.header && L.header.custom) out.push('own header'); return out.join(', ') || 'global look'; }
   if (L.style && L.style.custom) out.push('own colours and sizes');
+  if (L.bgPic || L.cardBg) out.push('background');
   if (L.anim && Object.keys(L.anim).length || L.imgfx && Object.keys(L.imgfx).length) out.push('animation');
   if (L.bgfx && L.bgfx.type && L.bgfx.type !== 'default') out.push('background effect');
   if (L.headStyle || L.headIn) out.push('heading style');
