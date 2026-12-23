@@ -69,6 +69,8 @@ export const HOWTO = [
     steps: ['Pages and content → Services and categories.', 'Open a service to change its name, descriptions, picture and reference.'], go: { panel: 'categories' } },
   { group: 'Pages and links', id: 'hero-slides', title: 'Change the hero slides', words: 'hero carousel slides slider',
     steps: ['Pages and content → Hero slides.', 'Pick the carousel, then edit, add or reorder its slides.'], go: { panel: 'carousels' } },
+  { group: 'Pages and links', id: 'slide-ideas', title: 'Get ideas for new slides', words: 'carousel hero slides suggest ai write generate ideas services chatgpt',
+    steps: ['Pages and content → Hero slides, then pick the carousel.', 'In Slide ideas, choose one or more services and press Suggest slides.', 'Tick the ideas you like and press Add. They join the carousel hidden: press the eye on a slide to show it.'], go: { panel: 'carousels' } },
   { group: 'Pages and links', id: 'slide-text-position', title: 'Centre the text or hide the title on slides', words: 'carousel hero title two columns side by side beside vertical middle without centre center align alignment flow buttons hide show subtitle eyebrow short paragraph',
     steps: ['Pages and content → Hero slides, then pick the carousel.', 'In Words on the slides, choose Text position, Flow place (under or beside the text), Flow position and Height on the picture, and switch the title, subtitle or short paragraph off or on.', 'To change only one slide, open it under Slides: it has the same choices.'], go: { panel: 'carousels' } },
   { group: 'Pages and links', id: 'slide-picture-source', title: 'See which category a slide\'s picture comes from', words: 'carousel slider image source label category marked for the website',

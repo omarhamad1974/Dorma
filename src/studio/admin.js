@@ -63,6 +63,7 @@ import { applyStudioText, comfortTools, mountComfort, closePop, openPop, revealE
 import { aiButton, aiEnabled, panelAI, panelArchive, toText, fromText } from './ai';
 import { panelGlossary } from './glossarypanel';
 import { panelSvcRefs } from './svcrefsui';
+import { slideIdeasCard } from "./slideideaspanel";
 import { articleCard, articleSectionsCard } from './articlepanel';
 import { mountVoice } from './voice';
 import { DESCRIBE_KEYS } from './aitext';
@@ -2179,6 +2180,7 @@ function carouselCards(s,redraw,{ad=false,top=null}={}){
     card("Category and auto pictures",smartBox(s,{kind:"carousel",open:true})),
     card("Icon, logo, button and title style",decoEditor(s,{carousel:true,G:M.deco})),
     card("Slides · drag to reorder or duplicate",F(s,"slides",slidesF[1],slidesF[2],slidesF[3],()=>redraw())),
+    slideIdeasCard(s,()=>openPanel(ad?"socialAds":"carousels")),
     ad?null:card(h("span",{class:"grow"},"Import slides from Markdown"),importBox("slides",{fixed:{carousel:s.id},done:()=>openPanel("carousels")}),seeTab("Pages, posts, flows, pop-ups and the Library import from a file under","import","Import from a file"))
   ].filter(Boolean);
 }
