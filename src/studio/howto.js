@@ -28,6 +28,8 @@ export const HOWTO = [
   { group: 'Look', id: 'menu', title: 'Change the menu or the top of the page', words: 'menu header navigation logo links',
     steps: ['Design → Header and menu for the menu, its style and the header button.', 'A page\'s place in the menu is set on the page itself (or in Site map).', 'Logo: Design → Logo.'], go: { panel: 'headerMenu' } },
   /* Words and pictures */
+  { group: 'Words and pictures', id: 'logo-products', title: 'Let visitors see their logo on giveaways', words: 'giveaway gift gifts product products mug logo preview mockup client visitor calibrate corners shop',
+    steps: ['Pages and content → Products → Logo on the products. Switch it on and tick the category, for example Giveaways.', 'Add products from Library pictures, using photos with no logo on them.', 'Tap each product, drag the four corners onto the part that takes the logo, place our logo, then press Use this for every logo.', 'Products wait off the site until this is done. Publish when they are ready.'], go: { panel: 'shop' } },
   { group: 'Words and pictures', id: 'short-text', title: 'Show or hide the short description on cards', words: 'description hide show short text cards services excerpt',
     steps: ['Whole site: Design → Spacing and layout → Cards and corners.', 'One page, section or single service: open it and use its short-description switch.', 'Publish to make it live.'], go: { panel: 'layout' } },
   { group: 'Words and pictures', id: 'ai-text', title: 'Write or improve a text with AI', words: 'ai write rewrite improve translate arabic',

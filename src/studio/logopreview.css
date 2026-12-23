@@ -1,0 +1,21 @@
+/* "See your logo on these products" (logopreviewsite.js). Logical properties: Arabic mirrors on its own. */
+.lp-bar{margin:0 0 clamp(18px,2.4vw,28px);padding:14px 16px;border:1px solid var(--accent-line);border-radius:var(--radius);background:var(--accent-soft)}
+.lp-in{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.lp-chip{flex:0 0 auto;display:grid;place-items:center;width:84px;height:52px;padding:6px;border-radius:10px;background:#fff;box-sizing:border-box}
+.lp-chip.dark{background:#22252b}
+.lp-chip.up{width:52px;background:transparent;border:1px dashed var(--accent-line);color:var(--accent)}
+.lp-chip img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.lp-chip svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lp-txt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lp-txt b{font-weight:600;color:var(--fg)}
+.lp-txt small{color:var(--muted);font-size:.84rem;line-height:1.45}
+.lp-btns{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.lp-add{min-height:42px;font-size:.88rem}
+.lp-link{border:0;background:none;padding:8px 2px;color:var(--fg);font:500 .84rem/1.2 var(--body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.lp-link:hover{color:var(--accent)}
+.lp-link:focus-visible,.lp-add:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.lp-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.lp-status{margin:8px 0 0;font-size:.84rem;color:var(--fg)}
+.lp-status:empty{display:none}
+.lp-bar{position:relative}
+.lp-bar.compact{margin:0;padding:12px}

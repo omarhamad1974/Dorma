@@ -723,6 +723,7 @@ function normalize(c){
   moveLooksToTree(out); // a service's icon and colour live on its tree entry (servicelook.js), not on its page
   migrateLogos(out,c);
   migrateNews(out);
+  if (c.mockups&&typeof c.mockups==="object"&&!Array.isArray(c.mockups)) out.mockups=c.mockups; // product photos and their print areas (mockup.js, logopreview.js)
   normalizeShop(out);
   normalizeNeeds(out);
   normalizePrint(out);
