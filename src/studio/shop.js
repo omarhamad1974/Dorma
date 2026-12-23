@@ -12,6 +12,7 @@
    (supabase/migrations/0013_shop_wishlists.sql), so this file only decides what the site shows. */
 
 import { shownCategories, inCategory, catChain } from './libcats';
+import { LOGO_DEFAULTS, normalizeLogo, logoHeld } from './logopreview';
 const P = (v) => (v && typeof v === 'object' ? v.en || v.ar || '' : String(v ?? ''));
 const T2 = (en, ar) => ({ en, ar });
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
@@ -37,7 +38,7 @@ export const WISH_DEFAULTS = () => ({
 /** Product photo backdrop: photos sit on a tile of this colour and their white background takes the tile's colour
     (multiply blend), so products shot on white look the same everywhere. whole = show the whole product (no cropping). */
 export const BACKDROP_DEFAULTS = () => ({ on: false, color: '#f1f2f4', whole: true, pad: 6 });
-export const SHOP_DEFAULTS = () => ({ types: [], currency: '', showPrices: true, bands: [], ld: true, catPics: true, wish: WISH_DEFAULTS(), backdrop: BACKDROP_DEFAULTS() });
+export const SHOP_DEFAULTS = () => ({ types: [], currency: '', showPrices: true, bands: [], ld: true, catPics: true, wish: WISH_DEFAULTS(), backdrop: BACKDROP_DEFAULTS(), logo: LOGO_DEFAULTS() });
 /** The backdrop to use, or null when it is off. The colour is a #rgb/#rrggbb hex (anything else falls back). */
 export function photoBackdrop(cfg) {
   const b = isObj(cfg && cfg.shop) && isObj(cfg.shop.backdrop) ? cfg.shop.backdrop : null;
@@ -59,7 +60,7 @@ export const SHOP_SECTION_BLANK = () => ({
 /** Fills gaps in older saves: the shop settings and every product's fields. Changes cfg in place. */
 export function normalizeShop(cfg) {
   const d = SHOP_DEFAULTS(), s = isObj(cfg.shop) ? cfg.shop : {};
-  cfg.shop = { ...d, ...s, wish: { ...d.wish, ...(isObj(s.wish) ? s.wish : {}) }, backdrop: { ...d.backdrop, ...(isObj(s.backdrop) ? s.backdrop : {}) } };
+  cfg.shop = { ...d, ...s, wish: { ...d.wish, ...(isObj(s.wish) ? s.wish : {}) }, backdrop: { ...d.backdrop, ...(isObj(s.backdrop) ? s.backdrop : {}) }, logo: normalizeLogo(s.logo) };
   cfg.shop.types = (Array.isArray(cfg.shop.types) ? cfg.shop.types : []).filter((t) => isObj(t) && typeof t.id === 'string');
   cfg.shop.bands = (Array.isArray(cfg.shop.bands) ? cfg.shop.bands : []).filter(isObj);
   cfg.products = (Array.isArray(cfg.products) ? cfg.products : []).filter((p) => isObj(p) && typeof p.id === 'string')
@@ -186,9 +187,12 @@ export function bandLabel(b, cur, ui = (s) => s) {
 }
 
 /* ---------- which products a section shows ---------- */
-/** The products a Shop section shows, in order. Hidden ones never; samples only in the draft preview. */
+/** Visitors can see this product: not hidden, not a sample, and its logo set up when it carries one (logopreview.js).
+    A client's presentation shows the copy it was made with. */
+export const productLive = (cfg, p) => !!p && !p.hidden && !p.sample && (!!cfg.__proposal || !logoHeld(cfg, p));
+/** The products a Shop section shows, in order. Hidden ones never; samples and products still waiting for their logo only in the draft preview. */
 export function shopProducts(cfg, sec, { preview = false } = {}) {
-  const all = (cfg.products || []).filter((p) => p && !p.hidden && (preview || !p.sample));
+  const all = (cfg.products || []).filter((p) => p && !p.hidden && (preview || productLive(cfg, p)));
   let list;
   const by = () => new Map(all.map((p) => [p.id, p]));
   if (sec.source === 'pick') { const m = by(); list = (sec.picks || []).map((id) => m.get(id)).filter(Boolean); }
@@ -239,7 +243,7 @@ export function wishAdd(lines, p, qty, { replace = false } = {}) {
 export function wishClean(cfg, lines, { preview = false } = {}) {
   const seen = new Set();
   return (Array.isArray(lines) ? lines : []).filter((l) => l && typeof l.id === 'string').map((l) => {
-    const p = productById(cfg, l.id); if (!p || p.hidden || (p.sample && !preview) || seen.has(l.id)) return null;
+    const p = productById(cfg, l.id); if (!p || p.hidden || (!preview && !productLive(cfg, p)) || seen.has(l.id)) return null;
     seen.add(l.id); return { id: l.id, qty: cleanQty(p, l.qty) };
   }).filter(Boolean).slice(0, 100);
 }
@@ -332,9 +336,9 @@ export function normalizeCatalogue(c) {
 export const catalogueById = (cfg, id) => (id && (cfg.catalogues || []).find((c) => c && c.id === id)) || null;
 /** The catalogue's name in the studio: its own name, else its title, else "Untitled catalogue". */
 export const catalogueName = (c) => (c && (String(c.name || '').trim() || P(c.title).trim())) || 'Untitled catalogue';
-/** The catalogue's products in its order (hidden and missing ones left out; samples only when asked). */
+/** The catalogue's products in its order (hidden, missing and waiting-for-their-logo ones left out; samples only when asked). */
 export function catalogueProducts(cfg, cat, { samples = false } = {}) {
-  const by = new Map((cfg.products || []).filter((p) => p && !p.hidden && (samples || !p.sample)).map((p) => [p.id, p]));
+  const by = new Map((cfg.products || []).filter((p) => p && !p.hidden && (samples || productLive(cfg, p))).map((p) => [p.id, p]));
   return ((cat && cat.items) || []).map((id) => by.get(id)).filter(Boolean);
 }
 /** A Shop section showing this catalogue with its own look (for pages and for presentations). */

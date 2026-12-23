@@ -13,6 +13,8 @@ import { $, $$, h, esc, richText, LANG, reduce, mediaBox, mediaItem, mediaNode, 
 import { Store, wishGet, wishSave, wishSend } from './store';
 import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, photoBackdrop, productPictures, MAX_QTY } from './shop';
 import { youtubeId, embedUrl, thumbUrl } from './video';
+import { needsLogo, readySetup, logoHeld, logoState } from './logopreview';
+import { paintLogo, logoBar, hasLogo } from './logopreviewsite';
 
 /* site.js hands these over (it imports this file, so this file can't import it back). */
 const S = { openModal: null, closeModal: null, Site: null };
@@ -38,7 +40,7 @@ const W = {
   asClient: T('Sending as', 'الإرسال باسم'), signIn: T('Already a client? Sign in', 'عميل لدينا؟ سجّل الدخول'), signInOnly: T('Sign in to send your wish list.', 'سجّل الدخول لإرسال قائمة رغباتك.'),
   saved: T('Saved to your account', 'محفوظة في حسابك'), earlier: T('Your earlier lists', 'قوائمك السابقة'), lines: T('products', 'منتجات'),
   st: { new: T('Sent', 'أُرسلت'), seen: T('Seen by Dorma', 'اطّلعت عليها دورما'), quoted: T('Quoted', 'أُرسل عرض السعر'), closed: T('Closed', 'مغلقة') },
-  sample: T('Sample (preview only)', 'نموذج (للمعاينة فقط)'), previewNote: T('Shop: no products yet. Add them in Pages and content → Products.', 'Shop: no products yet. Add them in Pages and content → Products.'),
+  sample: T('Sample (preview only)', 'نموذج (للمعاينة فقط)'), waiting: T('Waiting for its logo setup (preview only)', 'بانتظار إعداد الشعار (للمعاينة فقط)'), previewNote: T('Shop: no products yet. Add them in Pages and content → Products.', 'Shop: no products yet. Add them in Pages and content → Products.'),
   previewSend: T('Draft preview: products that are not published yet can\'t be sent.', 'Draft preview: products that are not published yet can\'t be sent.'),
   photo: T('Photo', 'صورة'), video: T('Video', 'فيديو'), count: T('items in your wish list', 'منتجات في قائمة رغباتك')
 };
@@ -131,8 +133,11 @@ const LAYOUTS = new Set(['grid', 'list', 'cards', 'compact', 'strip']);
 function picture(cfg, p, ratio, res = 700) {
   const id = productPictures(cfg, p, 1).find((m) => mediaItem(cfg, m)) || '';
   const box = id ? mediaBox(cfg, id, { ratio, res, cls: 'sh-pic' }) : h('div', { class: 'ph sh-pic sh-nopic' }, h('span', { html: HEART }));
+  withLogo(cfg, p, id, $('img', box));
   box.style.aspectRatio = String(ratio); return box;
 }
+/** The visitor's logo (or ours, as the example) on a product photo whose logo is set up (logopreview.js). */
+function withLogo(cfg, p, mediaId, img, size = 800) { if (img && needsLogo(cfg, p) && readySetup(cfg, mediaId)) paintLogo(img, cfg, mediaId, size); }
 export function shopSection(cfg, sec) {
   if (cfg.__proposal) useScope(forCatalogue(cfg) ? cfg.__proposal.slug : '');
   const list = shopProducts(cfg, sec, { preview: preview() });
@@ -141,6 +146,7 @@ export function shopSection(cfg, sec) {
   if (sec.title) head.append(h('h2', { class: 'h2', text: sec.title }));
   if (sec.text) head.append(richText('p', { class: 'lede' }, sec.text, { emph: true }));
   if (head.children.length) wrap.append(head);
+  if (list.some((p) => logoState(cfg, p) === 'ready')) wrap.append(logoBar(cfg));
   if (!list.length) {
     if (!preview()) { s.hidden = true; return s; }
     wrap.append(h('p', { class: 'sh-empty mono', text: w(W.previewNote) })); return s;
@@ -204,7 +210,7 @@ function productCard(cfg, sec, p, { layout, ratio, cur }) {
   const meta = tn ? h('p', { class: 'sh-type mono', text: tn }) : null;
   const text = sec.showText !== false && plain(p.text) ? h('p', { class: 'sh-text', text: plain(p.text) }) : null;
   const priceEl = h('p', { class: 'sh-price' }, price);
-  const sample = p.sample ? h('span', { class: 'sh-sample mono', text: w(W.sample) }) : null;
+  const sample = p.sample ? h('span', { class: 'sh-sample mono', text: w(W.sample) }) : preview() && !cfg.__proposal && logoHeld(cfg, p) ? h('span', { class: 'sh-sample mono', text: w(W.waiting) }) : null;
   const add = sec.wish !== false && wishOn(cfg) ? addRow(cfg, p) : h('button', { type: 'button', class: 'arrow-link', html: esc(w(W.details)) + ARROW_SVG, onclick: open });
   if (layout === 'compact') {
     const thumb = picture(cfg, p, 1, 160); thumb.addEventListener('click', open); thumb.classList.add('sh-go');
@@ -233,7 +239,7 @@ export function productDetail(cfg, sec) {
   const show = (k) => {
     const it = media[k]; stage.textContent = ''; $$('.pd-thumb', thumbs).forEach((t, i) => t.setAttribute('aria-current', String(i === k)));
     if (!it) { stage.append(h('span', { class: 'sh-nopic', html: HEART })); return; }
-    if (it.kind === 'lib') { const n = mediaNode(cfg, it.id, { w: 1400, hh: 1050 }); if (n) { stage.append(n); if (n.tagName === 'VIDEO') { n.controls = true; n.muted = true; } } }
+    if (it.kind === 'lib') { const n = mediaNode(cfg, it.id, { w: 1400, hh: 1050 }); if (n) { stage.append(n); withLogo(cfg, p, it.id, n.tagName === 'IMG' ? n : null, 1400); if (n.tagName === 'VIDEO') { n.controls = true; n.muted = true; } } }
     else {
       const cover = h('img', { src: thumbUrl(it.id, 'hq'), alt: '', loading: 'lazy' });
       const play = h('button', { type: 'button', class: 'pd-play', 'aria-label': w(W.video), html: '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>' });
@@ -246,6 +252,7 @@ export function productDetail(cfg, sec) {
   if (media.length > 1) media.forEach((it, k) => {
     const label = w(it.kind === 'yt' || (mediaItem(cfg, it.id) || {}).kind === 'video' ? W.video : W.photo) + ' ' + (k + 1);
     const inner = it.kind === 'lib' ? mediaNode(cfg, it.id, { w: 200, hh: 150, thumb: true }) : h('img', { src: thumbUrl(it.id, 'hq'), alt: '', loading: 'lazy' });
+    if (it.kind === 'lib' && inner && inner.tagName === 'IMG') withLogo(cfg, p, it.id, inner);
     if (inner && inner.tagName === 'VIDEO') { inner.autoplay = false; inner.removeAttribute('autoplay'); inner.pause && inner.pause(); }
     const b = h('button', { type: 'button', class: 'pd-thumb' + (it.kind === 'yt' || (inner && inner.tagName === 'VIDEO') ? ' vid' : ''), 'aria-label': label, onclick: () => show(k) }, inner);
     thumbs.append(b);
@@ -262,6 +269,7 @@ export function productDetail(cfg, sec) {
   fact(w(W.type), plain(typeName(cfg, p.type)));
   fact(w(W.code), plain(p.sku));
   info.append(facts);
+  if (logoState(cfg, p) === 'ready') info.append(logoBar(cfg, { compact: true }));
   if (sec.wish !== false && wishOn(cfg)) {
     info.append(addRow(cfg, p, { big: true }), h('button', { type: 'button', class: 'arrow-link pd-openwish', html: esc(wl(cfg, 'openLabel', W.open)) + ARROW_SVG, onclick: () => { S.closeModal && S.closeModal(); setTimeout(() => openDrawer(cfg), reduce ? 0 : 450); } }));
   }
@@ -348,6 +356,12 @@ export function closeDrawer(instant) {
   gsap.to($('.wish-panel', sh), { xPercent: LANG.cur === 'ar' ? -100 : 100, duration: 0.35, ease: 'power2.in', onComplete: done });
 }
 
+/** The visitor tried their own logo on something in the list: the team should ask for the file (it was never sent). */
+function logoNote(cfg, note) {
+  if (!hasLogo() || !WL.lines.some((l) => logoState(cfg, productById(cfg, l.id)) === 'ready')) return note;
+  const add = '[Saw their own logo on the products. Ask for the logo file.]';
+  return (note ? note.slice(0, 1990 - add.length) + '\n' : '') + add;
+}
 function sendForm(cfg, wish, t0, redraw) {
   const cat = forCatalogue(cfg) ? cfg.__proposal : null; // a catalogue presentation: the client is known, a name is enough
   const c = client(), guestsOk = cat ? cat.catalogue.guests !== false : wish.guests !== false;
@@ -374,7 +388,7 @@ function sendForm(cfg, wish, t0, redraw) {
     }
     busy = true; send.disabled = true; status.textContent = w(W.sending);
     const lines = WL.lines.map((l) => ({ id: l.id, qty: l.qty }));
-    const r = await wishSend({ token: c ? c.token : '', items: lines, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), note: v('note'),
+    const r = await wishSend({ token: c ? c.token : '', items: lines, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), note: logoNote(cfg, v('note')),
       lang: cfg.__lang || LANG.cur, page: location.hash.slice(1), website: v('website'), elapsed: Date.now() - t0, ...(cat ? { for: cat.slug } : {}) },
     WL.lines.map((l) => { const p = productById(cfg, l.id) || {}; return { id: l.id, qty: l.qty, title: p.title, type: p.type, moq: minQty(p), unit: p.unit, priceFrom: p.priceFrom, priceTo: p.priceTo }; }));
     busy = false; send.disabled = false;

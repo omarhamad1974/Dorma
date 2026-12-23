@@ -7,6 +7,7 @@
      products with quantities and sends the selection; it arrives in Clients → Wish lists, marked for a team member.
    Catalogues are saved with the site settings (Publish puts page sections live); presentations save at once.
    Model: shop.js (catalogues part). Presentation side: catalogueoffer.js. Site: shopsite.js. */
+import { logoHeld, logoState, STATE_WORDS } from './logopreview';
 import './shoppanel.css';
 import { h, plain, mediaNode } from './core';
 import { Store, loadProposals, Clients, loadClients, scheduleProposalSave } from './store';
@@ -75,8 +76,8 @@ function productsCard(D, c, ch) {
     const list = h('ol', { class: 'cat-items' });
     c.items.forEach((id, i) => {
       const p = byId.get(id), pic = (p.media || [])[0];
-      const flags = [p.hidden ? 'hidden: not shown' : '', p.sample ? 'sample: not shown' : '', p.page ? 'service' : '', p.catOnly ? 'only in catalogues' : ''].filter(Boolean).join(' · ');
-      const row = h('li', { class: 'cat-item' + (p.hidden || p.sample ? ' off' : '') },
+      const flags = [p.hidden ? 'hidden: not shown' : '', p.sample ? 'sample: not shown' : '', p.page ? 'service' : '', p.catOnly ? 'only in catalogues' : '', logoHeld(D, p) ? STATE_WORDS[logoState(D, p)] + ': not shown' : ''].filter(Boolean).join(' · ');
+      const row = h('li', { class: 'cat-item' + (p.hidden || p.sample || logoHeld(D, p) ? ' off' : '') },
         h('span', { class: 'cat-pic' }, pic ? (mediaNode(D, pic, { w: 120, hh: 120, thumb: true }) || '') : ''),
         h('span', { class: 'cat-txt' }, h('b', { text: plain(p.title) || 'Untitled product' }), h('small', { text: [plain(typeName(D, p.type)), priceText(p, cur), (p.media || []).length + ' photos/videos', flags].filter(Boolean).join(' · ') })));
       if (canEdit()) row.append(h('span', { class: 'row-tools' },

@@ -1,0 +1,17 @@
+/* Studio: Products → Logo on the products (logosetup.js). The placement editor's styles are in mockup.css. */
+.ls-box,.ls-step,.ls-cur{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ls-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.ls-item,.ls-ph{display:flex;flex-direction:column;gap:5px;padding:6px;border:1px solid var(--line,var(--faint));border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:.84rem;text-align:start;cursor:pointer;min-width:0}
+.ls-item.on,.ls-ph.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ls-item span:not(.ls-pic){overflow-wrap:anywhere}
+.ls-item small,.ls-ph small{color:var(--muted);font-size:.74rem}
+.ls-item:not(.ok) small{color:var(--fg);font-weight:600}
+.ls-pic{display:block;aspect-ratio:4/3;border-radius:7px;overflow:hidden;background:#8882}
+.ls-pic > *{width:100%;height:100%;object-fit:cover;display:block}
+.ls-photos{display:flex;flex-wrap:wrap;gap:8px}
+.ls-ph{width:104px}
+.ls-ph img{width:100%;height:68px;object-fit:cover;border-radius:6px;display:block}
+.ls-cur{padding-top:14px;border-top:1px solid var(--line,var(--faint))}
+.ls-cur h4{margin:0;font-size:1rem}
+.ls-how{margin:0;padding-inline-start:20px;font-size:.88rem;display:flex;flex-direction:column;gap:3px}
+.ls-sq{width:min(100%,260px);height:auto;border-radius:8px;display:block}
