@@ -7,14 +7,14 @@ import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin
 import { uid } from './core';
 import { makeFromCategory, MAKE_WHAT, OPENS, SERVICE_OPENS, LEVELS, CARD_PICS, serviceChoices } from './servicesfill';
 import { OPT } from './data';
-import { iconSvg } from './core';
+import { iconSvg, sanitizeSvg } from './core';
 import './servicespanel.css';
 import { askConfirm } from './confirmdlg';
 import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryParent, setCategoryKind, canSetParent, childCategories, shownCategories, catDepth, isServiceCat, orderSiblings, levelMark, catChain, catFamily } from './libcats';
 import { armedSortable } from './dragarm.js';
 import { offCount } from './serviceoff';
 import { lineCount } from './sentencebank';
-import { giveServiceIcons, planServiceIcons } from './iconpack';
+import { giveServiceIcons, planServiceIcons, packIcon } from './iconpack';
 import { refEditor } from './svcrefsui';
 import { POP_CTA_CHOICES } from './popcta';
 import { SVC_BUTTONS, svcButton, tidySvcButton } from './svcbuttons';
@@ -37,6 +37,22 @@ const writeJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } c
 let FOLD = null, FOLD_SITE = null;
 const folded = () => { if (!FOLD || FOLD_SITE !== foldKey()) { FOLD_SITE = foldKey(); FOLD = new Set(readJ(FOLD_SITE, [])); } return FOLD; };
 const saveFold = () => writeJ(foldKey(), [...folded()]);
+/* "Two-tone icons for your services": every service with its icon now and the two-tone one that fits its name (iconpack.js,
+   style "duo"). Nothing changes until Use the ticked ones is pressed; Undo then sits at the top of the list. */
+function duoIconsBox(D, svcs, plan, apply, close) {
+  const off = new Set(), byId = new Map(svcs.map((c) => [c.id, c]));
+  const use = h("button", { class: "btn sm primary", type: "button", onclick: () => apply(plan.map((x) => x.id).filter((id) => !off.has(id))) });
+  const say = () => { const n = plan.length - off.size; use.textContent = "Use the " + n + " ticked"; use.disabled = !n; };
+  const list = h("div", { class: "duo-list" }, ...plan.map(({ id, icon }) => { const c = byId.get(id), p = packIcon(icon);
+    const tick = h("input", { type: "checkbox", checked: true }); tick.addEventListener("change", () => { if (tick.checked) off.delete(id); else off.add(id); say(); });
+    return h("label", { class: "duo-row", title: p.label }, tick, h("span", { class: "svc-sw", "aria-hidden": "true", html: c.icon ? iconSvg(D, c.icon) : "" }), h("span", { class: "duo-to", "aria-hidden": "true", text: "→" }),
+      h("span", { class: "svc-sw duo-new", style: c.color ? "color:" + c.color : null, "aria-hidden": "true", html: sanitizeSvg(p.svg) }), h("span", { class: "duo-name", text: plain(c.label) })); }));
+  say();
+  return h("div", { class: "duo-box", role: "group", "aria-label": "Two-tone icons for your services" },
+    h("p", { class: "hint", style: "margin:0", text: "Compare the icon now (left) with the matching two-tone one (right). Untick any you want to keep as they are. The change is in your draft until you Publish." }),
+    list, h("div", { class: "pick-row" }, use, h("button", { class: "btn sm", type: "button", text: "Close", onclick: close })));
+}
+let duoOpen = false;
 function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
   const D = Store.draft, box = h("div", { class: "cat-ed" }), list = h("div", { class: "cat-ed-list", role: "list" }), top = h("div", { class: "cat-ed-top" });
   const changed = () => { touch(); draw(); onChange(); };
@@ -50,7 +66,10 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
       const svcs = allRows.filter((c) => isServiceCat(D, c.id)), n = planServiceIcons(svcs).length;
       if (n) top.append(h("button", { class: "btn sm", type: "button", html: IC.plus + "<span>Give " + n + (n === 1 ? " service" : " services") + " without an icon a suitable one</span>",
         title: "Picks a built-in icon from each name (English or Arabic). Change any of them after, under Icon, colour…", onclick: () => { lastIcons = giveServiceIcons(D, svcs); changed(); toast("Gave " + lastIcons.n + " services an icon. Undo is at the top."); } }));
+      const duo = planServiceIcons(svcs, { all: true, style: "duo" });
+      if (duo.length) top.append(h("button", { class: "btn sm", type: "button", "aria-expanded": String(duoOpen), text: "Two-tone icons for your services…", title: "See a matching two-tone icon next to each service's icon, then choose", onclick: () => { duoOpen = !duoOpen; draw(); } }));
       if (lastIcons) top.append(h("button", { class: "btn sm", type: "button", text: "Undo the " + lastIcons.n + " new icons", onclick: () => { lastIcons.undo(); lastIcons = null; changed(); toast("Put the icons back as they were."); } }));
+      if (duo.length && duoOpen) top.append(duoIconsBox(D, svcs, duo, (ids) => { lastIcons = giveServiceIcons(D, svcs, { all: true, style: "duo", only: ids }); duoOpen = false; changed(); toast("Gave " + lastIcons.n + " services a two-tone icon. Undo is at the top."); }, () => { duoOpen = false; draw(); }));
     }
     /* Pages and content → Categories shows two lists: Services (the tree) and Library folders (everything else) */
     const rows = only ? allRows.filter((c) => (only === "service") === isServiceCat(D, c.id)) : allRows;
