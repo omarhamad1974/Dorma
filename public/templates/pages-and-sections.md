@@ -471,6 +471,14 @@ Materials:
 - Material: Material name
 
 ---
+Section: Coming soon
+Small line above the title: Limited time
+Title: Your offer here
+Text under it: One clear line about the offer.
+Words on the WhatsApp button: Ask about this offer
+Show the last day: yes
+
+---
 Section: Paper sizes guide
 Eyebrow: Paper sizes
 Heading: Which size do you need?

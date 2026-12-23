@@ -67,7 +67,8 @@ import { bannerHeight, isLight, carouselHeight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
 import { waButton } from './wabuttonsite';
-import { holdingOn } from './holding';
+import { insteadNow, isSpot, hiddenBy, coverIn } from './spotlight'; // Spotlight pages: a temporary page instead of the site or before it
+import { spotCover, spotBars } from './spotsite';
 import { isStylePage, styleGuideCfg } from './styleguide';
 import { adById, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
@@ -76,7 +77,7 @@ import { SG_SECTIONS, sgLabel } from './styleguidesite';
 const noPicBg=cfg=>hexOk(cfg.theme.bg)&&!isLight(cfg.theme.bg)?cfg.theme.bg:"#0b1b33";
 
 /* ================= SITE RENDERER ================= */
-const Site = { cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null };
+const Site = { cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null, /** @type {null|(() => void)} go on from a Spotlight page to the site (store.ts route) */ leaveSpot:null };
 function disposePage(){
   Site.disposers.splice(0).forEach(f=>{ try{ f(); }catch(e){} });
   if (ScrollTrigger) ScrollTrigger.getAll().forEach(t=>t.kill());
@@ -113,11 +114,13 @@ function renderSite(cfg,pageId){
   if (!page){ app.append(h("div",{class:"denied"},h("div",{},h("p",{class:"lede",text:ui("This site has no pages yet.")})))); return; }
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
   const sections=page.sections.filter(s=>!s.hidden && (!s.previewOnly || Site.preview)); // hidden in the studio = not shown to visitors; preview-only = draft preview only
-  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner");
+  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover");
+  /* Pages → a Spotlight page: no header, menu, breadcrumbs or footer; a cover needs the dark colours for its pictures and silver logo */
+  const spot=isSpot(page)&&!cfg.__proposal?spotBars(cfg,page):null; if (spot&&coverIn(page)) applyTheme(cfg,{mode:"dark"});
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
-  app.append(siteHeader(cfg,page,{overHero:!!heroFirst&&!lightTop}));
+  if (!spot) app.append(siteHeader(cfg,page,{overHero:!!heroFirst&&!lightTop}));
   /* Breadcrumbs under the header (Pages and content → Site basics → Breadcrumbs; a page can hide them) */
-  const crumbs=crumbsNav(cfg,crumbTrail(cfg,page,{blogHome:blogHome(cfg),homeWord:ui("Home")}),{cls:"crumbs-page"});
+  const crumbs=spot?null:crumbsNav(cfg,crumbTrail(cfg,page,{blogHome:blogHome(cfg),homeWord:ui("Home")}),{cls:"crumbs-page"});
   if (crumbs) app.append(h("div",{class:"crumbs-bar"+(heroFirst&&!lightTop?" over":"")+(page.layout==="console"?" in-console":"")},h("div",{class:"wrap"},crumbs)));
   const main=h("main",{id:"main"});
   { const pt=pageText(page); if (pt) loadFonts(applyTextVars(main,pt)); } // Pages → page → Text and icons on this page
@@ -140,9 +143,14 @@ function renderSite(cfg,pageId){
   if (!heroFirst && page.layout!=="console") main.style.paddingTop=crumbs?"150px":"110px";
   if (crumbs) main.classList.add("has-crumbs");
   const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
-  app.append(main, h("footer",{class:"wrap site-foot"},footLogo,h("span",{class:"mono",text:cfg.site.footer||""}),h("span",{class:"mono",html:`<b>${esc(page.title||"")}</b>`})));
-  bottomBar(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Phone bottom menu (bottombarsite.js)
-  waButton(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → WhatsApp button (wabuttonsite.js)
+  if (spot){
+    app.append(h("div",{class:"spot-page"+(sections.length===1&&first.type==="spotCover"?" spot-solo":""),"data-spot":page.id},spot.top,main,spot.foot,spot.cont));
+    if (hiddenBy({pages:[page]})&&!Site.preview&&!document.querySelector('meta[name="robots"]')) document.head.append(h("meta",{name:"robots",content:"noindex","data-for":"spotlight"})); // the next page takes it away again
+  } else {
+    app.append(main, h("footer",{class:"wrap site-foot"},footLogo,h("span",{class:"mono",text:cfg.site.footer||""}),h("span",{class:"mono",html:`<b>${esc(page.title||"")}</b>`})));
+    bottomBar(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Phone bottom menu (bottombarsite.js)
+    waButton(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → WhatsApp button (wabuttonsite.js)
+  }
   if (Site.preview) app.append(studioPill(cfg));
   if (cfg.__proposal && Site.forDecorate) Site.forDecorate(cfg,app,page); // client proposal: header band and footer link (proposalsite.js)
   requestAnimationFrame(()=>{ afterRender(cfg,page); goToSection(); });
@@ -228,7 +236,7 @@ function watchDeviceMode(){ if (deviceWatch||typeof matchMedia==="undefined") re
   matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{ const cfg=Site.cfg; if (!cfg||location.hash.slice(1)==="admin") return; applyTheme(cfg,{mode:siteMode(cfg)}); const head=$(".site-head"); if (head) toneHeader(cfg,head); }); }
 function siteHeader(cfg,page,{overHero=false}={}){
   const nav=h("nav",{class:"site-nav","aria-label":ui("Main")});
-  (cfg.pages||[]).filter(p=>p.nav).forEach(p=>{ const a=h("a",{href:"#"+p.id,text:p.title}); if (p.id===page.id || (page.isPost && p.id===blogHome(cfg))) a.setAttribute("aria-current","page"); a.addEventListener("click",()=>nav.classList.remove("open")); nav.append(a); });
+  (cfg.pages||[]).filter(p=>p.nav&&!isSpot(p)).forEach(p=>{ const a=h("a",{href:"#"+p.id,text:p.title}); if (p.id===page.id || (page.isPost && p.id===blogHome(cfg))) a.setAttribute("aria-current","page"); a.addEventListener("click",()=>nav.classList.remove("open")); nav.append(a); });
   const home=cfg.site.logoMode==="text"
     ? h("a",{class:"brand",href:"#"+(cfg.site.homePage||"home")},h("span",{class:"mark"}),cfg.site.brand||"")
     : h("a",{class:"brand brand-logo",href:"#"+(cfg.site.homePage||"home"),"aria-label":cfg.site.brand||"Home"},logoNode(cfg,"header","dark",{alt:cfg.site.brand||""}));
@@ -257,7 +265,8 @@ function studioPill(cfg){
   if (Site.preview){
     box.append(h("span",{class:"draft-flag",text:ui("Draft preview")}), h("button",{class:"pill",type:"button",text:ui("Back to studio"),onclick:()=>{ location.hash="admin"; }}));
   } else {
-    if (Store.canEdit && holdingOn(Store.live)) box.append(h("a",{class:"pill hold-flag",href:"#coming-soon",title:ui("Visitors see the Coming soon page. Only the signed-in team sees this."),text:ui("Hidden from visitors")}));
+    const sp=Store.canEdit?insteadNow(Store.live):null;
+    if (sp) box.append(h("a",{class:"pill hold-flag",href:"#"+sp.id,title:ui("Visitors see a Spotlight page instead. Only the signed-in team sees this."),text:ui("Hidden from visitors")}));
     if (Store.canEdit && cfg.site.showStudioLink!==false)
     // Only editors signed in on this browser see it; visitors never do. Small, no animation.
     box.append(h("a",{class:"pill studio-go",href:"#admin",title:ui("Open studio"),"aria-label":ui("Open studio"),
@@ -776,7 +785,9 @@ const SECTIONS={
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   materials:materialsSection,
   /* Paper sizes guide: to-scale drawing of A4, A5, A3… (papersizesite.js) */
-  paperSizes:paperSizesSection
+  paperSizes:paperSizesSection,
+  /* Spotlight pages → the cover (spotsite.js) */
+  spotCover
 };
 function fmtNum(v,dec,year){ v=+v||0; dec=+dec||0; return dec?v.toFixed(dec):year?String(Math.round(v)):Math.round(v).toLocaleString("en-US"); }
 

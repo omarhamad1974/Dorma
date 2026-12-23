@@ -72,6 +72,7 @@ const SECTION={
   planner:svg(T(10,6,52,4)+[0,1,2,3].map(i=>r(10+i*25.5,15,22.5,22,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)+L(13+i*25.5,31,14,i===1?C.fg:C.mu)).join("")+O(10,42,100,32,3)+[0,1].map(i=>cir(18+i*48,52,3,C.ac)+L(24+i*48,51,30,C.fg)).join("")+B(14,63,30)),
   /* you may also like, materials explorer (relatedsite.js) */
   related:svg(T(10,6,44,4)+[0,1,2].map(i=>r(10+i*34,16,30,22,i===0?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)+L(12+i*34,44,14,C.ac)+L(12+i*34,50,24,C.fg)+L(12+i*34,55,20,C.mu)).join("")),
+  spotCover:svg(P(0,0,120,80,0)+dim+r(44,20,32,7,C.fg,2)+T(34,35,52,6)+L(42,46,36)+B(46,55,28)),
   paperSizes:svg(T(10,6,40,4)+[[60,44],[42,31],[30,22],[21,15.5]].map(([hh,w],i)=>`<rect x="10" y="${74-hh}" width="${w}" height="${hh}" rx="1" fill="${i===2?"rgba(255,203,8,.3)":"none"}" stroke="${i===2?C.ac:C.mu}" stroke-width="1.1"/>`).join("")+T(70,30,30,6)+L(70,42,40,C.fg)+L(70,49,34)+B(70,58)),
   materials:svg(T(10,6,48,4)+[0,1,2].map(i=>r(10+i*20,14,17,6,i===0?C.ac:"rgba(238,242,251,.1)",3)).join("")+[0,1,2,3].map(i=>r(10+i*25.5,25,22.5,22,i===2?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)).join("")+O(10,52,100,22,3)+L(16,58,30,C.fg)+L(16,64,50,C.mu)),
   /* reusable block types (blocksite.js) */
