@@ -8,7 +8,7 @@
 import { buttonHiddenAt } from './hidebuttons';
 import { postLive } from './schedule';
 import { unmarkedInUse, onlyMarkedOn, strictMarked, isMarked } from './webmark';
-import { applySmart } from './smartfill';
+import { applySmart, postCovers } from './smartfill';
 import { holdUnmarked } from './markfill';
 import { applyServicesTree } from './servicesfill';
 import { applyServicesOff } from './serviceoff';
@@ -149,7 +149,7 @@ function webLinks(cfg) {
 }
 
 function checkImages(cfg, add) {
-  const slots = mediaSlots(cfg).filter(x => !x.hidden);
+  const auto = postCovers(cfg), slots = mediaSlots(cfg).filter(x => !x.hidden && !(x.key === 'cover' && auto.has(x.obj.id))); // articles with an automatic cover miss nothing
   const n = st => slots.filter(x => x.state === st && !(x.optional && st === "empty"));
   slots.filter(x => x.state === "missing").forEach(x => add({ id: "img:missing:" + x.where.join("›"), check: "images", level: "error", title: "Picture removed from the library", detail: "Pick another picture.", where: x.where.join(" › "), go: x.go }));
   const empty = n("empty"), ph = n("placeholder");

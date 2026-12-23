@@ -17,6 +17,7 @@
 import { SECTION_TYPES, mediaUsage } from './data';
 import { catFamily } from './libcats';
 import { preferMarked } from './webmark';
+import { byNewest } from './schedule';
 import { socialCats, isSocialFile, opensSocial } from './socialfiles';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -125,6 +126,35 @@ export function logoCount(cfg, cats) {
   return { shown: on.size, left: all.filter((m) => !on.has(m.id)).map((m) => m.id) };
 }
 
+/* ---------- article covers ---------- */
+/** Where an article without a cover looks for one: its own category (with everything under it), then the groups above it.
+    A company at the top of the services tree is too wide (a packaging story would show a vehicle), so it is never used. */
+function coverChain(cfg, cat) {
+  const by = new Map((cfg.categories || []).filter((c) => c && c.id).map((c) => [c.id, c])), out = [];
+  for (let c = by.get(cat); c && !out.includes(c.id); c = c.parent ? by.get(c.parent) : null) if (c.id === cat || c.parent || c.kind !== 'service') out.push(c.id);
+  return out;
+}
+/**
+ * The automatic covers: Map(post id → picture id) for every post with a category and no cover of its own (or one that
+ * left the Library). Newest posts choose first, and two posts never share a picture while another one is left.
+ * Off for the site (motion.deco.postCovers "off") or for one post (p.noAutoCover).
+ */
+export function postCovers(cfg) {
+  const out = new Map(), deco = cfg && cfg.motion && cfg.motion.deco; if (!cfg || (deco && deco.postCovers === 'off')) return out;
+  const has = new Set((cfg.media || []).map((m) => m && m.id)), posts = (cfg.posts || []).filter(isObj), own = (p) => !!p.cover && has.has(p.cover);
+  const taken = new Set(posts.filter(own).map((p) => p.cover));
+  posts.filter((p) => !own(p) && p.category && !p.noAutoCover).sort(byNewest).forEach((p) => {
+    const ids = coverChain(cfg, p.category).flatMap((c) => rulePool(cfg, { cats: [c] }).map((m) => m.id));
+    const id = ids.find((x) => !taken.has(x)) || ids[0]; if (id) { taken.add(id); out.set(p.id, id); }
+  });
+  return out;
+}
+/** The posts as the site shows them, with their automatic covers (the saved posts are left alone). */
+export function withPostCovers(cfg) {
+  const m = postCovers(cfg);
+  return m.size ? (cfg.posts || []).map((p) => (isObj(p) && m.has(p.id) ? { ...p, cover: m.get(p.id) } : p)) : (cfg && cfg.posts) || [];
+}
+
 /* ---------- filling ---------- */
 const ruleFrom = (a, cat, seed) => ({ cats: [a.category || cat].filter(Boolean), kinds: a.kinds || 'image', order: a.order || 'newest', unusedFirst: a.unusedFirst !== false, tag: a.tag || '', soft: true, seed });
 /** Empty picture slots inside an object, following its section fields: [obj, key] pairs, hidden items and hidden pictures left out.
@@ -211,7 +241,8 @@ export function hasSmart(cfg) {
  * The site with every rule worked out: a copy of pages, modals and blocks with the pictures filled in (cfg itself is
  * left alone). In the same order as the site: pages, then modals, then saved blocks.
  */
-export function applySmart(cfg) {
+export function applySmart(site) {
+  const posts = site ? withPostCovers(site) : [], cfg = site && posts !== site.posts && posts.length ? { ...site, posts } : site; // articles without a cover
   if (!cfg || !hasSmart(cfg)) return cfg;
   const out = { ...cfg, pages: JSON.parse(JSON.stringify(cfg.pages || [])), modals: JSON.parse(JSON.stringify(cfg.modals || [])), blocks: JSON.parse(JSON.stringify(cfg.blocks || [])) };
   const pick = makePicker(out, { used: new Set(mediaUsage(cfg).keys()) });

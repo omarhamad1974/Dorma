@@ -147,7 +147,7 @@ const STARTER = {
     sectionFx: { in: "none", out: "none", duration: 1 },
     modalClose: "auto",
     /* Headings, icons and cards on every section (each section can use its own: Pages → section → Icon, text, logo and button). */
-    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardSpacePhone: "", cardDesc: "", eyebrowsOff: "", picsMarked: "", galleryTitles: "", modalMore: "", popCta: "", btnLook: "", iconAnim: "pop", iconSize: 0.9 }
+    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardSpacePhone: "", cardDesc: "", eyebrowsOff: "", picsMarked: "", postCovers: "", galleryTitles: "", modalMore: "", popCta: "", btnLook: "", iconAnim: "pop", iconSize: 0.9 }
   },
   /* Generated placeholder scenes. Replace them with real project photos in the studio (Images). */
   media: [
@@ -331,6 +331,7 @@ const OPT = {
   cardRound: [["","As designed"],["sharp","Square corners"],["soft","Slightly rounded"],["round","Rounded"],["pill","Very round"]],
   cardDesc: [["","Show them"],["hide","Hide them"]],
   siteEyebrows: [["","Show them"],["hide","Hide them on the whole site"]],
+  postCovers: [["","Automatic: a picture from the article's category"],["off","Leave it without a picture"]],
   picsMarked: [["","Any picture in the right category"],["only","Marked For the website first (all of a group when none are marked)"],["strict","Only marked For the website, never others (a place with none stays empty)"]],
   galleryTitles: [["","Show them"],["hide","Hide them on the whole site"]],
   modalMore: [["","Show it"],["hide","Hide it on every pop-up"]],
