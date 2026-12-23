@@ -15,6 +15,7 @@ import { widthVar } from './sectionwidth';
 import { goSection } from './jump';
 import { handBrief } from './briefpick';
 import { contactHref } from './contact';
+import { waIcon } from './waicon';
 import { isRich, richHtml } from './richtext';
 import { scaleOn, scaleVars } from './typescale';
 
@@ -412,7 +413,7 @@ const icColor=it=>/^#[\da-f]{3,8}$/i.test(it&&it.iconColor||"")?"color:"+it.icon
 function flowItemEl(cfg,flow,it,i){
   const kind=it.kind||"button";
   const b=h("button",{class:"fi k-"+kind,type:"button"});
-  const iconMarkup = kind==="svg"?sanitizeSvg(it.svg):(it.icon?iconSvg(cfg,it.icon):"");
+  const iconMarkup = kind==="svg"?sanitizeSvg(it.svg):(it.icon?iconSvg(cfg,it.icon):"")||waIcon(cfg,it.action); // opens WhatsApp and has no icon of its own: the WhatsApp logo
   if (kind==="note"){
     /* Animated note: the icon draws itself and the label is written beside it in a handwriting font, with a scribbled underline. */
     b.append(h("span",{class:"ic note-ic",html:iconMarkup||iconSvg(cfg,"i-pen")||'<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>'}));
@@ -552,7 +553,7 @@ function flowBlock(cfg,flowId,{display="",onAction=null}={}){
     const p=h("div",{class:"fb-panel"+(it.media?" has-media":""),"data-i":String(i),role:mode==="tabs"?"tabpanel":"region","aria-label":it.label||""});
     if (it.media){ const mb=mediaBox(cfg,it.media,{ratio:16/10,res:900}); mb.classList.add("fb-media"); p.append(mb); }
     const tx=h("div",{class:"fb-txt"},h("small",{class:"mono",text:it.label||""}),it.detail?richText("p",{},it.detail):null);
-    if (go) tx.append(h("button",{class:"more",type:"button",html:esc(it.ctaLabel||ui("Explore"))+ARROW_SVG,onclick:()=>act(it)}));
+    if (go) tx.append(h("button",{class:"more",type:"button",html:waIcon(cfg,it.action)+esc(it.ctaLabel||ui("Explore"))+ARROW_SVG,onclick:()=>act(it)}));
     p.append(tx); return p; };
   let cur=-1; const done=new Set(), panels=[];
   const fl=renderFlow(cfg,flowId,{onItem:(i)=>show(i,true)});
@@ -608,7 +609,7 @@ function runAction(cfg,action,ctx={}){
 }
 function buttonEl(cfg,btn,cls="more"){
   if (!btn || !btn.label) return null;
-  const b=h("button",{class:cls,type:"button",html:esc(btn.label)+ARROW_SVG});
+  const b=h("button",{class:cls,type:"button",html:waIcon(cfg,btn.action)+esc(btn.label)+ARROW_SVG});
   b.addEventListener("click",()=>runAction(cfg,btn.action)); return b;
 }
 /* Numbering (01, 02 ... counters, badges, step labels) shows only when Site → Show numbering is on. */
