@@ -84,6 +84,8 @@ Omar wants to keep for later.
 
 ## Pending plans and open ideas
 
+- **Solution finder** (23 Dec). Phase 1 = the Client needs tab, the By need / By service section and Request a quote (approved by Omar). After the merge the Home section, the ten needs and the quote page go into the draft for him to review; the hero carousel stays exactly as it is. Phase 2 (site search, Solutions page, Health check warnings) and phase 3 (needs in carousels and service pages, import/export, counting) wait for his go.
+
 | Item | Status |
 | --- | --- |
 | **Picture editor in the Library** (Omar asked 19 Dec; **phase 1 built 19 Dec**, phase 2 pending) | Free, in the browser (canvas), no AI. Phase 1 (done): open a picture in the Library → crop (free, 16:9, 4:3, 1:1, 9:16, 4:5), rotate/flip, enhance (brightness, contrast, saturation, warmth, sharpness, Auto enhance, Reset), live preview, **Save as a copy** (default) or Replace (asks first). Phase 2 (pending): apply the same enhance to several pictures, and "Edit before upload" with a resize option (e.g. longest side 2400 px). Notes: pictures only, not videos; shrink very large photos (over ~12 MP) to a working size first; respect phone camera rotation (EXIF); copies appear next to the original and **Used in** still works; the Library's existing focus point / crop zoom and the logo-copy step (watermark) are the models to reuse. |

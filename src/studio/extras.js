@@ -291,7 +291,7 @@ function ctaSection(cfg,sec){
   const al=ALIGNS.has(sec.align)?sec.align:"start";
   const w=h("div",{class:"wrap cta cta-al-"+al,"data-rv":""});
   const txt=h("div",{class:"cta-txt"}); if (sec.title) txt.append(h("h2",{class:"display",text:sec.title})); if (sec.text) txt.append(richText("p",{class:"lede"},sec.text));
-  w.append(txt);
+  if (!sec.bare || txt.childElementCount) w.append(txt); // bare = only a button (automatic pop-ups), so it starts where the text starts
   const b=ctaBlock(cfg,{button:sec.button,size:sec.size||"m",style:styleKind(sec)||"site",align:al,in:sec.in||"none",loop:sec.loop||"none",delay:sec.delay},{cls:"cb cb-sec"}); if (b) w.append(b);
   return h("section",{class:"sec"},w);
 }

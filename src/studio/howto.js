@@ -57,6 +57,8 @@ export const HOWTO = [
     steps: ['Open the section that holds the button and change its Link.', 'Links and buttons lists every one in one place.'], go: { panel: 'pages' } },
   { group: 'Pages and links', id: 'reorder', title: 'Move, hide or delete a section', words: 'move order reorder hide delete remove section up down',
     steps: ['Pages and content → Pages → the page.', 'Use the arrows or drag to move; the section menu has Hide and Delete.', 'Deleting asks first, and Undo brings it back.'], go: { panel: 'pages' } },
+  { group: 'Pages and links', id: 'needs', title: 'Add a client need to the solution finder', words: 'solutions needs finder by need by service quote',
+    steps: ['Pages and content → Client needs → Add a need.', 'Write what the client wants to do and one short line.', 'Add the services that help and drag them into order. The first three show on the card.'], go: { panel: 'needs' } },
   { group: 'Pages and links', id: 'services', title: 'Edit services and categories', words: 'services category group company tree',
     steps: ['Pages and content → Services and categories.', 'Open a service to change its name, descriptions, picture and reference.'], go: { panel: 'categories' } },
   { group: 'Pages and links', id: 'hero-slides', title: 'Change the hero slides', words: 'hero carousel slides slider',

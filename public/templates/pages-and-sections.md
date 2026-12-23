@@ -445,6 +445,10 @@ Ask the quantity: yes
 Ask when they need it: yes
 
 ---
+Section: Solution finder
+Heading: What can we help you with?
+
+---
 Section: What are you planning?
 Heading: What are you planning?
 Occasions:

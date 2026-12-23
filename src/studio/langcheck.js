@@ -151,6 +151,11 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
       add({ obj: it, key: 'ctaLabel', kind: 'text', label: 'Panel button label', path: [nm, 'Panel button label'] }, base);
     });
   });
+  (cfg.needs || []).forEach((n) => { // client needs (needs.js): the solution finder's cards and pop-ups
+    if (!n || typeof n !== 'object') return;
+    const base = { where: ['Client need: ' + (P(n.title) || n.id)], go: { panel: 'needs', sel: n.id }, hidden: !!n.hidden };
+    [['title', 'text', 'Name'], ['text', 'area', 'Short line'], ['desc', 'area', 'Longer text']].forEach(([key, kind, label]) => add({ obj: n, key, kind, label, path: [label] }, base));
+  });
   (cfg.posts || []).forEach((p) => {
     if (!p || typeof p !== 'object') return;
     const base = { where: ['Blog: ' + (P(p.title) || p.slug || p.id)], go: { panel: 'blog', sel: p.id }, hidden: !p.published };

@@ -1155,6 +1155,15 @@ Live effects the browser draws on your photos, so there is no need to make a new
 - **Changed it and nothing happened?** A page theme (such as Calm paper) gives its page its own background. Under the picker, **N places use their own pattern or texture · Show** lists every page and section that does, with **Go there**, and **Use the site's background everywhere** makes them all follow the site (with Undo).
 - It sits under a section's moving background effect, so both show. Heroes, carousels, banners, photos and videos only get a background when you choose one for that section.
 
+### Client needs and the solution finder (Pages and content → Client needs)
+
+- **A client need** is something a client wants to do, such as *Opening or renovating a store*. It has a name, one short line and the **services that help**. The services come from Services and categories, so you never write one twice.
+- **Add a need**, or start with **Add ready examples** (ten common needs in English and Arabic). Drag needs into order; drag the services inside a need too. The first three services show on its card, all of them show in its pop-up.
+- **Picture:** leave it empty to use the picture of the first service that has one. With no picture at all the card shows an icon.
+- A need marked **To check** has something missing. Open it to read what.
+- **Where the finder shows:** press **Put the finder on Home, under the carousel**, or on any page press ＋ and choose **Solution finder**. Visitors switch between **By need** and **By service**. In the section you choose which side comes first, how many cards show before *Show all* (phones start with 4), and what each card shows.
+- **Request a quote** opens the page with your Project brief form, with the services already picked. **Make a Request a quote page** makes that page for you. The same card has the button's words, a switch for the button in service pop-ups, and a switch to turn it off everywhere.
+
 ### Project brief form and "What are you planning?" (Pages → Add section)
 - **Project brief form** asks a visitor in short steps: **What you need** (pick services from your services tree; leave **Services to offer** empty to show your main service groups, or switch **Only one service** on), **A few questions**, **Your details**, then **Check and send**. No file uploads.
 - **Questions:** add your own in **Questions** (short text, long text, number, choices, one choice, yes/no, date). **Ask for** = Every brief, or only when a service (or anything under it) is picked. Mark **Must be answered** where needed. The switches **Ask quantity**, **Ask when it is needed** and **Ask where it is for** add ready questions; **Ask budget** shows only when you type budget ranges (Dorma's own words, never invented prices).

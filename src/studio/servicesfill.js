@@ -17,6 +17,7 @@ import { bannerBlank } from './banner';
 import { pickLine } from './sentencebank';
 import { popCtaSection } from './popcta';
 import { svcButton } from './svcbuttons';
+import { shownNeeds, needServices, needPicture, needPopupId, quoteButton, quoteSection, ON_CARD } from './needs';
 /* a service's longer description (c.desc, Writing help → Service references) and short name (c.short) */
 const has = (v) => (typeof v === 'string' ? !!v.trim() : !!(v && typeof v === 'object' && ((v.en || '').trim() || (v.ar || '').trim())));
 const longOf = (c) => (has(c.desc) ? c.desc : c.text || '');
@@ -44,6 +45,8 @@ export function coverOf(cfg, c) {
   return pics.length ? pics[0].id : '';
 }
 const hasPictures = (cfg, c) => { const fam = catFamily(cfg, c.id); return preferMarked(cfg, (cfg.media || []).filter((m) => m && !m.hidden && (m.kind === 'image' || m.kind === 'video') && fam.has(m.category))).length > 0; };
+/* a service opens something when it has pictures, services under it, or words to read (then: its text and Request a quote) */
+const hasContent = (cfg, c) => hasPictures(cfg, c) || (cfg.categories || []).some((x) => x && x.parent === c.id && !x.off) || has(c.desc) || has(c.text);
 const popupId = (c) => '_svc-' + c.id;
 /** Where a service's picture goes on its card inside its parent (c.cardPic): behind it, before it, after it, or none. */
 export const CARD_PICS = [['', 'As the section shows it'], ['bg', 'Behind it (background picture)'], ['before', 'Before it'], ['after', 'After it'], ['none', 'No picture']];
@@ -77,12 +80,12 @@ export function opensFor(sectionLinkTo, c, sec, force) {
 export function serviceAction(cfg, c) {
   if (!c) return { action: { type: 'none', target: '' }, warn: 'no service with that id or name' };
   const pageOk = c.page && (cfg.pages || []).some((p) => p && p.id === c.page);
-  const popupOk = hasPictures(cfg, c) || hasKids(cfg, c);
+  const popupOk = hasContent(cfg, c);
   const wantPopup = c.opens === 'popup';
   if (wantPopup && popupOk) return { action: { type: 'modal', target: popupId(c) }, warn: '' };
   if (pageOk) return { action: { type: 'page', target: c.page }, warn: '' };
   if (popupOk) return { action: { type: 'modal', target: popupId(c) }, warn: '' };
-  return { action: { type: 'none', target: '' }, warn: 'it has no page, no pictures and no services under it, so the button does nothing' };
+  return { action: { type: 'none', target: '' }, warn: 'it has no page, no pictures, no text and no services under it, so the button does nothing' };
 }
 
 /** The category a tree section starts from: its own, else its page's or pop-up's. */
@@ -98,7 +101,7 @@ export function treeGroups(cfg, sec, ownerCat = '', force = '') {
   /* its page, else its automatic pop-up (its pictures and the services under it, with a button to its page) */
   const deep = (c, mode) => {
     if (mode === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) return { type: 'page', target: c.page };
-    if (hasPictures(cfg, c) || hasKids(cfg, c)) { popups.add(c.id); return { type: 'modal', target: popupId(c) }; }
+    if (hasContent(cfg, c)) { popups.add(c.id); return { type: 'modal', target: popupId(c) }; }
     return c.page ? { type: 'page', target: c.page } : { type: 'none', target: '' };
   };
   const action = (c) => {
@@ -152,10 +155,42 @@ export function servicePopup(cfg, c) {
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
   if (!hasPictures(cfg, c)) pop.sections = [];
   pop.sections.unshift(...sub);
+  const ask = ((cfg.site || {}).quoteAsk || {}).inServices !== false && quoteSection(cfg, '_svcq-' + c.id, [c.id], ''); if (ask) pop.sections.push(ask); // Request a quote with this service picked (needs.js)
   const cta = popCtaSection(cfg, c); if (cta) pop.sections.push(cta); // the optional call to action at the bottom (popcta.js)
   return pop;
 }
 
+
+/* ---------- Solution finder: client needs and service groups (needs.js) ---------- */
+/** One service as a card or button: its name, short line, icon, picture and what it opens. */
+function serviceItem(cfg, c, popups, force = '') {
+  const page = c.page && (cfg.pages || []).some((p) => p && p.id === c.page) && opensFor('page', c, null, force) === 'page';
+  if (!page) popups.add(c.id);
+  return { title: c.label || c.id, text: c.hideDesc ? '' : c.text || '', icon: c.icon || '', iconColor: c.color || '', media: coverOf(cfg, c), action: page ? { type: 'page', target: c.page } : { type: 'modal', target: popupId(c) }, _cat: c.id };
+}
+/** What a finder section shows: { needCards, serviceCards } and the pop-ups of services they open. */
+export function finderCards(cfg, sec, force = '') {
+  const popups = new Set(), quote = (ids, what) => (sec.showQuote === false ? null : quoteButton(cfg, ids, what));
+  const needCards = shownNeeds(cfg).map((n) => { const list = needServices(cfg, n), first = list.slice(0, ON_CARD);
+    const page = n.page && (cfg.pages || []).some((p) => p && p.id === n.page);
+    return { id: n.id, title: n.title, text: n.text, icon: n.icon || (list.find((c) => c.icon) || {}).icon || '', iconColor: '', media: needPicture(cfg, n, (c) => coverOf(cfg, c)),
+      action: page ? { type: 'page', target: n.page } : { type: 'modal', target: needPopupId(n) }, items: first.map((c) => serviceItem(cfg, c, popups, force)), quote: quote(list.map((c) => c.id), n.title) }; });
+  const off = new Set(); (cfg.categories || []).forEach((c) => { if (c && c.off) catFamily(cfg, c.id).forEach((x) => off.add(x)); });
+  const kids = (id) => childCategories(cfg, id).filter((c) => !off.has(c.id));
+  const serviceCards = topCategories(cfg).filter((c) => c.kind === 'service' && !off.has(c.id)).flatMap((co) => (kids(co.id).length ? kids(co.id) : [co]))
+    .map((g) => ({ id: g.id, ...serviceItem(cfg, g, popups, force), items: kids(g.id).map((c) => serviceItem(cfg, c, popups, force)), quote: quote([g.id], '') }));
+  return { needCards, serviceCards, popups };
+}
+/** The automatic pop-up of a need: its words, its services as cards, their pictures and Request a quote. */
+export function needPopup(cfg, n, popups) {
+  const list = needServices(cfg, n), items = list.map((c) => serviceItem(cfg, c, popups)), ids = list.map((c) => c.id);
+  const pics = preferMarked(cfg, (cfg.media || []).filter((m) => m && !m.hidden && m.kind === 'image' && ids.some((id) => catFamily(cfg, id).has(m.category))));
+  const sections = [];
+  if (items.length) sections.push({ id: '_needs-' + n.id, type: 'services', layout: 'cards', eyebrow: '', title: T2('Services that help', 'خدمات تساعدك'), text: '', showText: true, showIcons: true, showPics: true, groups: [{ title: '', text: '', icon: '', iconColor: '', media: '', button: { label: '', action: { type: 'none', target: '' } }, items }] });
+  if (pics.length > items.length) sections.push({ id: '_needg-' + n.id, type: 'gallery', source: 'library', categories: ids, limit: 9, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: T2('Examples', 'أمثلة') });
+  const ask = quoteSection(cfg, '_needq-' + n.id, ids, n.title); if (ask) sections.unshift(ask);
+  return { id: needPopupId(n), name: n.title, type: 5, kicker: '', title: n.title, text: has(n.desc) ? n.desc : n.text, auto: true, more: { label: '', action: { type: 'none', target: '' } }, sections };
+}
 
 /* ---------- Carousels that follow the tree ---------- */
 /** The services a tree carousel shows, in tree order: everything at the lowest level under its start (a service shows itself). */
@@ -188,7 +223,7 @@ export function treeSlides(cfg, sec, ownerCat = '', force = '') {
     let action = null;
     const linkTo = opensFor(sectionLink, c, sec, force);
     if (linkTo === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) action = { type: 'page', target: c.page };
-    else if (linkTo !== 'none' && (hasPictures(cfg, c) || hasKids(cfg, c))) { popups.add(c.id); action = { type: 'modal', target: popupId(c) }; }
+    else if (linkTo !== 'none' && hasContent(cfg, c)) { popups.add(c.id); action = { type: 'modal', target: popupId(c) }; }
     else if (linkTo !== 'none' && c.page) action = { type: 'page', target: c.page };
     const g = byId.get(c.parent), fid = '_svcf-' + (sec.id || 's') + '-' + c.id;
     if (action) flows.push(flowFor(cfg, fid, label, action));
@@ -203,13 +238,15 @@ export function treeSlides(cfg, sec, ownerCat = '', force = '') {
  */
 export function applyServicesTree(cfg) {
   if (!isObj(cfg)) return cfg;
-  const need = new Set(), flows = []; let any = false;
+  const need = new Set(), flows = []; let any = false, finder = false;
   (cfg.flows || []).forEach((f) => ((f && f.items) || []).forEach((it) => { const t = it && it.action && it.action.type === 'modal' && /^_svc-/.test(it.action.target || '') ? it.action.target.slice(5) : ''; if (t) { need.add(t); any = true; } })); // buttons made by the slides import that open a service pop-up
   const pageCat = (p) => (p && p.category) || ((cfg.categories || []).find((c) => c && c.page && p && c.page === p.id) || {}).id || '';
   const fill = (list, ownerCat, force = '') => {
     if (!Array.isArray(list)) return list;
     let changed = false;
-    const out = list.map((s) => { if (!isObj(s) || s.source !== 'tree' || (s.type !== 'services' && s.type !== 'heroCarousel')) return s;
+    const out = list.map((s) => {
+      if (isObj(s) && s.type === 'finder') { changed = true; any = true; finder = true; const r = finderCards(cfg, s, force); r.popups.forEach((id) => need.add(id)); return { ...s, needCards: r.needCards, serviceCards: r.serviceCards }; }
+      if (!isObj(s) || s.source !== 'tree' || (s.type !== 'services' && s.type !== 'heroCarousel')) return s;
       changed = true; any = true;
       if (s.type === 'heroCarousel') { const r = treeSlides(cfg, s, ownerCat, force); r.popups.forEach((id) => need.add(id)); flows.push(...r.flows);
         return r.slides.length ? { ...s, slides: r.slides } : { ...s, hidden: true }; }
@@ -220,6 +257,7 @@ export function applyServicesTree(cfg) {
   const modals = (cfg.modals || []).map((m) => { if (!isObj(m)) return m; const s = fill(m.sections, m.category || '', m.svcOpens); return s === m.sections ? m : { ...m, sections: s }; });
   if (!any) return cfg;
   const have = new Set(modals.map((m) => m && m.id));
+  if (finder) shownNeeds(cfg).forEach((n) => modals.push(needPopup(cfg, n, need)));
   /* automatic pop-ups list the services under them, which can need pop-ups of their own (at most four rounds: the tree's depth) */
   for (let round = 0; round < 4 && need.size; round++) {
     const now = [...need]; need.clear();

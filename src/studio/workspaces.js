@@ -12,7 +12,7 @@ export const WORKSPACES = [
     panels: ['style', 'theme', 'text', 'iconLook', 'buttons', 'pictures', 'layout', 'headerMenu', 'motion', 'logo', 'bottomBar', 'waButton', 'studioOpts', 'blockLib', 'icons'] },
   { id: 'content', label: 'Content', say: 'Pages, services, news, products and the words on them.',
     tiles: ['editPage', 'addNews', 'services', 'heroSlides', 'products', 'popups', 'translations', 'siteMap'],
-    panels: ['outline', 'connections', 'site', 'seo', 'pages', 'carousels', 'categories', 'blog', 'shop', 'catalogues', 'modals', 'flows', 'import', 'ai', 'svcRefs', 'glossary', 'replace', 'langcheck', 'aiArchive'] },
+    panels: ['outline', 'connections', 'site', 'seo', 'pages', 'carousels', 'categories', 'needs', 'blog', 'shop', 'catalogues', 'modals', 'flows', 'import', 'ai', 'svcRefs', 'glossary', 'replace', 'langcheck', 'aiArchive'] },
   { id: 'creative', label: 'Creative', say: 'Pictures, videos, mockups and ready-made designs.',
     tiles: ['addPhotos', 'library', 'stock', 'mockupsTile', 'videoTemplates', 'videoMaker', 'postPictures', 'blocks'],
     panels: ['media', 'missing', 'stock', 'mockups', 'icons', 'blockLib', 'socialTemplates', 'socialVideo', 'socialImage', 'socialSaved'] },

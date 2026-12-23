@@ -13,6 +13,7 @@ export const TAB_SAY = {
   shop: 'Products, prices and wish list options for Shop sections.',
   catalogues: 'Choices of products for a page or to send to a client.',
   categories: 'The one list of categories that sorts pictures, posts and products.',
+  needs: 'What clients want to do, each pointing to the services that help.',
   services: 'Each service with its icon and colour, shown everywhere it appears.',
   import: 'Bring in pages or slides written in a text file.',
   langcheck: 'Every text missing its English, its Arabic or both, with a way to write it or go to it.',
