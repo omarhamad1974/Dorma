@@ -1,4 +1,5 @@
 import { styleKind, lookStyle } from './secstyle';
+import { WORD_KEYS_CAROUSEL } from './herowords';
 import { doneLine } from "./pubtime";
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
@@ -2135,17 +2136,18 @@ function carouselFieldSets(){
   const M=Store.draft.motion;
   // Timing boxes show the global slide timing in grey, so an empty box says what it will use.
   const G=M.slideTiming||{}, withGlobal=f=>f[1]!=="timing"?f:[f[0],f[1],f[2],{...f[3],parts:f[3].parts.map(([k,d])=>[k,k==="duration"?(+M.slideDuration||7):(G[k]??d)])}];
-  const T=SECTION_TYPES.heroCarousel, setF=T.fields.filter(f=>f[0]!=="slides").map(withGlobal), sf=T.fields.find(f=>f[0]==="slides"), slidesF=[sf[0],sf[1],sf[2],{...sf[3],fields:sf[3].fields.map(withGlobal)}];
-  return { setF, slidesF };
+  const T=SECTION_TYPES.heroCarousel, wordsF=T.fields.filter(f=>WORD_KEYS_CAROUSEL.includes(f[0])), setF=T.fields.filter(f=>f[0]!=="slides"&&!WORD_KEYS_CAROUSEL.includes(f[0])).map(withGlobal), sf=T.fields.find(f=>f[0]==="slides"), slidesF=[sf[0],sf[1],sf[2],{...sf[3],fields:sf[3].fields.map(withGlobal)}];
+  return { setF, wordsF, slidesF };
 }
 /** The cards that edit one carousel (Pages and content → Hero slides, and Social → Ads only carousels). */
 function carouselCards(s,redraw,{ad=false,top=null}={}){
-  const M=Store.draft.motion, { setF, slidesF }=carouselFieldSets();
+  const M=Store.draft.motion, { setF, wordsF, slidesF }=carouselFieldSets();
   if (s.autoplay===undefined) s.autoplay=true;
   return [
     card(h("span",{class:"grow"},top?top.title:"Carousel"),top&&top.buttons.length?h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},...top.buttons):null,
       secNameField(s,()=>redraw()),ad?h("p",{class:"hint",style:"margin:0",text:adFrom(Store.draft,s)+". Changes here never touch the site."}):F(s,"hidden","toggle","Hide this carousel from visitors",{},()=>redraw()),
       ad?F(s,"linkPage","page","Page your posts link to (and where One click and captions send people)",{},()=>redraw()):null,fieldsFor(s,setF,()=>redraw())),
+    card("Words on the slides",h("p",{class:"hint",style:"margin:0",text:"Where the text and the flow sit, and which lines show, on every slide. Open a slide below to change only that one."}),fieldsFor(s,wordsF)),
     card("Category and auto pictures",smartBox(s,{kind:"carousel",open:true})),
     card("Icon, logo, button and title style",decoEditor(s,{carousel:true,G:M.deco})),
     card("Slides · drag to reorder or duplicate",F(s,"slides",slidesF[1],slidesF[2],slidesF[3],()=>redraw())),

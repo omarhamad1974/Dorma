@@ -1,4 +1,6 @@
 import { styleKind } from './secstyle';
+import { slidePlaces, titleHidden } from './herowords';
+import './herowords.css';
 import { applyEdges } from './edgesite';
 import { applyCardGroup } from './cardgroup';
 import { applyDeskLayout } from './desklayout';
@@ -327,14 +329,18 @@ const SECTIONS={
       const L=LK[i]; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
       if (node&&!SO.side){ const ov=L.overlay?(L.overlay.mode==="none"?null:overlayEl(cfg,mid,L.overlay)):overlayEl(cfg,mid); if (ov) el.append(ov); } stage.append(el); return {el,par,node}; });
     const head=()=>$(".site-head");
-    const applyLook=i=>{ const L=LK[i], st=root.style;
+    /* Where the words and the flow sit (herowords.js): the slide's own choice, else the carousel's */
+    const PL=slides.map(s=>{ const id=s.flowId||sec.flowId; return slidePlaces(sec,s,{hasFlow:!slideFlowHidden(sec,s)&&!!id&&(cfg.flows||[]).some(f=>f.id===id),hasWords:!!(plain(s.eyebrow)||plain(s.lede)||(plain(s.title)&&!titleHidden(sec,s)))}); });
+    const place=i=>{ const p=PL[i]; ["start","center","end"].forEach(k=>{ root.classList.toggle("hcw-"+k,p.words===k); root.classList.toggle("hcf-"+k,p.flow===k); }); ["middle","top"].forEach(k=>root.classList.toggle("hcv-"+k,p.height===k)); root.classList.toggle("hcb",!!p.beside); root.classList.toggle("hcb-before",p.beside==="before");
+      if (p.words==="start") title.style.removeProperty("text-align"); else title.style.setProperty("text-align",p.words,"important"); }; // stronger than "Arabic titles always on the right"
+    const applyLook=i=>{ const L=LK[i], st=root.style; place(i);
       setVar(st,"--heading",L.title||null); setVar(st,"--slide-text",L.text||null); accentVars(st,L.accent); setVar(st,"--ov",L.shade!=null?String(L.shade):null);
       setVar(st,"--title-font",L.titleFont?`"${L.titleFont}","IBM Plex Sans Arabic",system-ui,sans-serif`:null); setVar(st,"--ts-title",L.titleSize!=null?String(L.titleSize):null); setVar(st,"--fw-title",L.titleWeight!=null?String(L.titleWeight):null);
       const hd=head(); if (hd){ setVar(hd.style,"--head-fg",L.headerText||hd._base||null); setVar(hd.style,"--head-link",L.headerText?L.headerText:(hd._baseLink||null)); } };
     const eyeIdx=h("span",{text:"01",style:"color:var(--accent)"}), eyeTxt=h("span",{class:"txt"}), rule=h("span",{style:"width:56px;height:1px;background:var(--faint);transform-origin:left;display:inline-block"});
     const eyebrow=h("p",{class:"eyebrow",style:"--x:0"},eyeIdx,rule,eyeTxt); eyebrow.classList.add("no-after"); eyebrow.style.setProperty("gap","14px");
     const title=h("h1",{class:"title"}), lede=h("p",{class:"lede"});
-    const content=h("div",{class:"content","aria-live":"polite"},eyebrow,title,lede);
+    const content=h("div",{class:"content","aria-live":"polite"},h("div",{class:"hc-words"},eyebrow,title,lede));
     let cur=0, busy=false, prog=null, t0=performance.now();
     // Timing: each slide can override the section's reveal times (seconds after the slide's text starts) and its duration.
     const timing=i=>{ const st=(slides[i]||{}).timing, T=sec.timing, G=M.slideTiming||{}, c=(k,d)=>cue(st,k,cue(T,k,cue(G,k,d)));
@@ -393,11 +399,16 @@ const SECTIONS={
       const pp={p:0}; prog=gsap.to(pp,{p:1,duration:dur,ease:"none",onUpdate:()=>barP(pp.p),onComplete:()=>go((cur+1)%S.length,1)});
       if (modalIsOpen()) prog.pause(); };
     Site.pauseHero=()=>{ prog&&prog.pause(); const v=vidOf(cur); if (v&&!v.muted) v.pause(); }; Site.resumeHero=()=>{ prog&&prog.resume(); const v=vidOf(cur); if (v&&v.paused&&!reduce) v.play().catch(()=>{}); };
+    /* Two columns: a title with a word wider than its column shrinks until it fits, so it never runs into the flow */
+    const fitTitle=()=>{ title.style.removeProperty("--hc-fit"); if (!PL[cur].beside) return; const w=title.clientWidth, sw=title.scrollWidth; if (w&&sw>w+1) title.style.setProperty("--hc-fit",String(Math.max(.3,w/sw*.98))); };
+    onWin("resize",fitTitle);
     const textIn=(delay=0)=>{ const s=slides[cur]; eyeIdx.textContent=pn(cur+1); eyeIdx.hidden=rule.hidden=!NUM.on; eyeTxt.textContent=s.eyebrow||""; lede.textContent=s.lede||"";
       if (root._onSlide) root._onSlide(s); // this slide's icon by the title (extras.js)
+      // lines that are empty or hidden take no room, so the rest sits exactly where it was placed
+      eyebrow.style.display=plain(s.eyebrow)||NUM.on?"":"none"; lede.style.display=plain(s.lede)?"":"none"; (title.closest(".hi")||title).classList.toggle("hc-no-title",titleHidden(sec,s)||!plain(s.title));
       const T=timing(cur), tl=gsap.timeline({delay});
       if (!reduce){ gsap.set([eyeIdx,eyeTxt],{yPercent:100,autoAlpha:0}); gsap.set(lede,{y:18,autoAlpha:0}); gsap.set(title,{autoAlpha:0}); }
-      tl.add(()=>{ gsap.set(title,{autoAlpha:1}); revealTitle(cfg,title,s.title||"",0); },T.title);
+      tl.add(()=>{ gsap.set(title,{autoAlpha:1}); title.style.removeProperty("--hc-fit"); revealTitle(cfg,title,s.title||"",0); fitTitle(); },T.title);
       if (!reduce){ tl.fromTo(rule,{scaleX:0},{scaleX:1,duration:.9,ease:ease(cfg)},Math.max(0,T.eyebrow-.05)).fromTo([eyeIdx,eyeTxt],{yPercent:100,autoAlpha:0},{yPercent:0,autoAlpha:1,duration:.7,ease:"power3.out",stagger:.08},T.eyebrow)
         .fromTo(lede,{y:18,autoAlpha:0,filter:"blur(8px)"},{y:0,autoAlpha:1,filter:"blur(0px)",duration:1,ease:"power3.out"},T.text); }
       tl.to({},{duration:reduce?0:1.1},Math.max(T.title,T.text,T.eyebrow));
@@ -418,7 +429,7 @@ const SECTIONS={
       else tl.fromTo(b.el,{clipPath:dir>0?"inset(0% 0% 0% 100%)":"inset(0% 100% 0% 0%)"},{clipPath:"inset(0% 0% 0% 0%)",duration:D,ease:E},0)
             .fromTo(b.par,{xPercent:12*dir},{xPercent:0,duration:D,ease:E},0).to(a.par,{xPercent:-8*dir,duration:D,ease:E},0)
             .fromTo(wipe,{left:dir>0?"100%":"0%",opacity:1},{left:dir>0?"0%":"100%",duration:D,ease:E},0).to(wipe,{opacity:0,duration:.3},1.25);
-      if (FL[from]!==FL[n] && !reduce) tl.to(flowBox,{autoAlpha:0,y:-8,duration:.35,ease:"power2.in"},0);
+      if ((FL[from]!==FL[n]||PL[from].flow!==PL[n].flow||PL[from].height!==PL[n].height||PL[from].beside!==PL[n].beside) && !reduce) tl.to(flowBox,{autoAlpha:0,y:-8,duration:.35,ease:"power2.in"},0);
       tl.add(()=>{ const changed=FL[from]!==FL[n]; applyLook(n); showFlow(n); gsap.set(flowBox,{autoAlpha:1,y:0}); textIn(); t0=performance.now(); if (changed||sec.replayFlow) playFlow(n,0); },.75);
     }
     prev.addEventListener("click",()=>go((cur-1+S.length)%S.length,-1));
