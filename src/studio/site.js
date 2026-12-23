@@ -247,7 +247,7 @@ function siteHeader(cfg,page,{overHero=false}={}){
   const langs=siteLangs(cfg), other=langs.find(l=>l!==cfg.__lang);
   const lang=langs.length>1&&other?h("button",{class:"pill lang-pill",type:"button",lang:other,"aria-label":other==="ar"?"عرض الموقع بالعربية":"View the site in English",text:LANGS[other],onclick:()=>{ setLang(other); dispatchEvent(new HashChangeEvent("hashchange")); }}):null;
   const modeBtn=(cfg.colorMode||{}).toggle!==false?h("button",{class:"pill mode-pill",type:"button",onclick:()=>switchMode(cfg,siteMode(cfg)==="light"?"dark":"light")}):null;
-  const head=h("header",{class:"site-head"},h("div",{class:"wrap"},home,nav,h("div",{style:"display:flex;gap:10px;align-items:center"},lang,modeBtn,sp,cta,menu)));
+  const head=h("header",{class:"site-head"},h("div",{class:"wrap"},home,nav,h("div",{class:"head-tools"},lang,modeBtn,sp,cta,menu)));
   /* menu: header link style and the full-screen menu */
   const MN=menuFor(cfg);
   head.classList.add("menu-"+(MN.mode==="overlay"?"overlay":"auto"),"ls-"+(MN.linkStyle||"underline"),"lh-"+(MN.hover||"fade")); if (MN.upper) head.classList.add("nav-upper");

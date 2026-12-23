@@ -102,6 +102,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* ---------- site chrome ---------- */
 .site-head{position:absolute;top:0;left:0;right:0;z-index:30}
 .site-head .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-block:calc(24px + env(safe-area-inset-top,0px)) 24px}
+.head-tools{display:flex;gap:10px;align-items:center}
 .brand{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:600;font-size:.92rem;letter-spacing:.32em;text-transform:uppercase;text-decoration:none}
 .mark{width:22px;height:22px;border:1.5px solid var(--fg);border-radius:50%;position:relative;flex:none}
 .mark::after{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:1.5px;margin-left:-.75px;background:var(--accent)}
@@ -971,6 +972,13 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 /* The header is not a section: it keeps at least the standard width, and the logo never shrinks away when the links are long. */
 .site-head .wrap{max-width:max(1320px,var(--wrap-w,1320px))}
 .site-head .brand{flex-shrink:0}
+/* The header row always fits the phone: when it was a few pixels too wide the whole page became wider than the screen,
+   and in Arabic that showed as a thin strip beside the carousel. */
+@media (max-width:860px){.site-head .wrap{gap:12px}.site-head .brand{flex-shrink:1;min-width:0}.site-head .brand-logo :is(.logo-mk,img){max-width:100%}.site-head .head-tools{flex:none}}
+@media (max-width:400px){.site-head .head-tools{gap:7px}.site-head .lang-pill{padding-inline:13px}}
+@media (max-width:350px){.site-head .head-tools{gap:5px}.site-head .lang-pill{padding-inline:8px}.site-head :is(.menu-btn,.mode-pill,.pill.studio-go){width:34px;height:34px}}
+/* Nothing in the page itself can push it wider than the screen either. */
+#main{overflow-x:clip}
 /* Section spacing (spacing.js): --sec-pad on every screen, --sec-pad-ph on phones, --sec-top/--sec-bot = share above/below */
 .sec{--sp:var(--sec-pad,1);--sp-base:clamp(64px,10vw,140px);padding-block:calc(var(--sp-base) * var(--sp) * var(--sec-top,1)) calc(var(--sp-base) * var(--sp) * var(--sec-bot,1));background:var(--sec-bg,transparent)}
 @media (max-width:700px){.sec{--sp:var(--sec-pad-ph,var(--sec-pad,1))}}
