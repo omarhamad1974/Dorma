@@ -30,3 +30,8 @@ verify_jwt = false
 # encrypted GitHub secrets. Checks the caller is the owner itself (public.is_owner()).
 [functions.deliver]
 verify_jwt = false
+
+# Studio → Social → Post now: posts through Buffer. Checks the caller's Social level itself (public.can()); the
+# Buffer key is kept in public.social_connection, readable only with the service key Supabase gives every function.
+[functions.social-post]
+verify_jwt = false
