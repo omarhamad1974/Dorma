@@ -1657,6 +1657,7 @@ html.menu-open{overflow:hidden}
 .adm .md-rows{display:flex;flex-direction:column;gap:2px}
 .adm .md-rows .li:nth-child(even):not(.on){background:color-mix(in srgb,var(--fg) 3.5%,transparent)}
 .adm .md-rows .li:nth-child(even):not(.on):hover{background:var(--glass)}
+.adm .md-group{margin:12px 6px 4px;font-size:.78rem;font-weight:600;color:var(--muted)}
 .adm .md-none{margin:6px;font-size:.82rem;color:var(--muted)}
 @media (min-width:901px){ .cols{grid-template-columns:clamp(240px,15rem,38%) minmax(0,1fr)} .cols .list{top:calc(var(--adm-stick) + 10px);max-height:calc(100vh - var(--adm-stick) - 20px)} }
 /* on a phone, and on wide screens unless "List on the left" is chosen, the list is a dropdown: see studio/studiolook.css */

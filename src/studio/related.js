@@ -49,7 +49,7 @@ export function relatedItems(cfg, sec = {}, { page = null, posts = null, preview
   const out = [];
   (sec.items || []).filter((x) => x && !x.hidden && (str(x.title) || x.media)).forEach((x, i) => out.push({ kind: 'pick', id: 'pick-' + i, title: x.title, text: x.text || '', media: x.media || '', icon: x.icon || '', action: x.action || null, score: 100 }));
   if (!from) return out.slice(0, limit);
-  const off = offSet(cfg), pages = new Map((cfg.pages || []).filter((p) => p && p.id).map((p) => [p.id, p]));
+  const off = offSet(cfg), pages = new Map((cfg.pages || []).filter((p) => p && p.id && !p.spot).map((p) => [p.id, p]));
   const here = page && page.id, used = new Set(here ? [here] : []);
   const add = (it) => { if (it.score > 0) out.push(it); };
   if (kinds.includes('services')) (cfg.categories || []).forEach((c) => {

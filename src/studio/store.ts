@@ -21,8 +21,7 @@ import { leaveStudioText } from './comfort';
 import { renderProposal } from './proposalsite';
 import { dataBytes, addRecord } from './pubtime';
 import { renderClientPortal } from './clientsite';
-import { holdingOn, seesSite } from './holding';
-import { renderHolding } from './holdingsite';
+import { insteadNow, isSpot, seenKey, seesSite, spotDue, spotGate, spotOf, spotState } from './spotlight';
 import { OWNER_PERMS, cleanPerms, configAreas, missing, refusalText } from './roles';
 
 // The settings object is free-form JSON shaped like STARTER.
@@ -50,7 +49,7 @@ export const Store = {
   liveAt: 0,
   /** True while visitors see the copy shipped with the site (Supabase was slow or unreachable). */
   fromCopy: false,
-  /** Store.live is only the Coming soon page's part of the settings (holding.js holdingCopy): never edit or save it. */
+  /** Store.live is only a Spotlight page's part of the settings (spotlight.js spotCopy): never edit or save it. */
   stub: false,
   /** The last rebuild request after a Publish (studio → Pages and content → Site basics → Google and sharing). */
   /** Timings of the last Publishes (pubtime.js), newest last; kept in this browser. */
@@ -181,7 +180,7 @@ async function loadLive(sb: SupabaseClient, signedIn: boolean): Promise<void> {
   if (soon === 'late') void liveP.then((row) => { // Supabase answered late: take a newer Publish, and show it if the visitor hasn't started reading
     if (!row || Date.parse(row.updated_at) === Store.liveAt) return;
     use(row); Store.fromCopy = false;
-    const h = location.hash.slice(1), hold = holdingOn(Store.live) && !document.querySelector('.hold'); // just switched on: always switch
+    const h = location.hash.slice(1), sp = seesSite(Store) ? null : insteadNow(Store.live), hold = !!sp && !document.querySelector(`[data-spot="${sp.id}"]`); // just switched on: always switch
     if ((hold || scrollY < 40) && (hold || !document.querySelector('#modalRoot .panel')) && h !== 'admin' && !/^(for|client|rfq)(\/|$)/.test(h)) route();
   });
 }
@@ -1694,6 +1693,15 @@ export async function deleteDeal(row: DealRow): Promise<boolean> {
    Without a "#…" in the address, that is the page to show; links inside the site keep using "#…". */
 const START_PATH = typeof location !== 'undefined' ? location.pathname : '';
 export const staticRoute = (): string => (location.pathname === START_PATH && document.documentElement.dataset.route) || '';
+/* A Spotlight page shown before the site: the address it is showing at, and whether this visitor went on to the site. */
+const gate: { id: string | null; passed: boolean } = { id: null, passed: false };
+const SEEN = (): string => 'dorma.spot' + (Store.siteId ? '.' + Store.siteId : '');
+type Seen = Record<string, number>;
+const seenList = (s: Storage): Seen => { try { const v = JSON.parse(s.getItem(SEEN()) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+const seenAt = (p: { id: string }, visit = false): number => { try { return +seenList(visit ? sessionStorage : localStorage)[seenKey(p)] || 0; } catch { return 0; } };
+function markSeen(p: { id: string }): void {
+  for (const k of ['localStorage', 'sessionStorage'] as const) try { const s = window[k]; s.setItem(SEEN(), JSON.stringify({ ...seenList(s), [seenKey(p)]: Date.now() })); } catch { /* storage blocked */ }
+}
 export function route(): void {
   const id = (location.hash || '').slice(1) || staticRoute();
   document.querySelectorAll('.nm-bar').forEach((n) => n.remove()); // name labels' bar (namelabelsite.js): the site draws it again
@@ -1704,9 +1712,21 @@ export function route(): void {
   if (dormaOnly && (id === 'client' || /^client\//.test(id))) { leaveStudioText(); renderClientPortal(id); return; }
   if (dormaOnly && (id === 'rfq' || /^rfq\//.test(id))) { leaveStudioText(); void import('./rfqsite').then((m) => m.renderRfq(id)); return; }
   leaveStudioText(); // the studio's text size is for the studio only
-  /* Pages and content → Site basics → Coming soon page: visitors get that page at every address, the team sees the site */
-  if (id === 'coming-soon' && Store.canEdit) { Site.preview = false; renderHolding(Store.draft || Store.live, { preview: true }); return; }
-  if (holdingOn(Store.live) && !seesSite(Store)) { Site.preview = false; renderHolding(Store.live); return; }
+  /* Spotlight pages (spotlight.js): visitors see one instead of the site or before it; the team sees the site and
+     opens the page itself as a preview */
+  const own = ((Store.live && Store.live.pages) || []).concat((Store.canEdit && Store.draft && Store.draft.pages) || []).find((p: { id: string }) => p && p.id === id && isSpot(p));
+  if (own && Store.canEdit) { Site.leaveSpot = null; Site.preview = true; renderSite(Store.draft || Store.live || normalize(null), id); return; }
+  if (Site.preview && !Store.draft) Site.preview = false; // a Spotlight page's preview is over
+  if (gate.id !== null && gate.id !== id) { gate.id = null; gate.passed = true; } // a link on the page led on to the site
+  const sp = spotGate(Store.live, { id, team: seesSite(Store), passed: gate.passed, copy: Store.stub, due: (p: { id: string }) => gate.id === id || spotDue(spotOf(p).often, seenAt(p), Date.now(), seenAt(p, true) > 0) });
+  if (sp) {
+    const before = spotOf(sp).mode === 'before';
+    if (before) { if (gate.id === null) markSeen(sp); gate.id = id; }
+    (Site as { leaveSpot: null | (() => void) }).leaveSpot = before ? () => { gate.id = null; gate.passed = true; route(); } : null;
+    Site.preview = false; renderSite(Store.live, sp.id); return;
+  }
+  gate.id = null; Site.leaveSpot = null;
+  if (own && spotState(own) !== 'live') { renderSite(Store.live, ''); return; } // its time is over (or hasn't come)
   // Remember the page the editor was on, so the studio's "View site" brings them back to it.
   try { sessionStorage.setItem('dorma.lastPage', id); } catch { /* storage blocked */ }
   if (Site.preview && Store.draft) { renderSite(Store.draft, id); return; }

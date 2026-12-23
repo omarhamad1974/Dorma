@@ -8,6 +8,7 @@
    their own tables, not in the site settings, and are private. */
 import { connections } from './connections';
 import { postLive } from './schedule';
+import { isSpot, spotOf, spotPages } from './spotlight';
 import { markAllows } from './webmark';
 import { withPostCovers } from './smartfill';
 import { resolvePlacement } from './blocks';
@@ -80,7 +81,7 @@ export function seoPages(cfg, now = Date.now()) {
   const S = seoOf(cfg), home = (cfg.site && cfg.site.homePage) || 'home', out = [];
   let reach = null;
   try { const c = connections(cfg); reach = new Map(c.reverse.filter(x => x.type === 'page').map(x => [x.id, x])); } catch { reach = new Map(); }
-  const pages = (cfg.pages || []).filter(p => p && pageIdOk(p.id) && Array.isArray(p.sections));
+  const pages = (cfg.pages || []).filter(p => p && !isSpot(p) && pageIdOk(p.id) && Array.isArray(p.sections)); // Spotlight pages (spotlight.js) come and go: no static page
   const homeId = pages.some(p => p.id === home) ? home : pages[0] && pages[0].id;
   pages.forEach(p => {
     const o = S.pages[p.id] || {}, r = reach.get(p.id), isHome = p.id === homeId;
@@ -210,5 +211,7 @@ export function needsRebuild(deployed, liveAt, cfg, now = Date.now()) {
   const built = Date.parse(deployed.built_at);
   const due = ((cfg && cfg.posts) || []).filter(p => p && p.published).flatMap(p => [p.publishAt, p.hideAt]).map(t => Date.parse(t || '')).filter(t => Number.isFinite(t) && t > built && t <= now);
   if (due.length) return { yes: true, why: 'A scheduled post appeared or came down' };
+  const spots = spotPages(cfg).map(spotOf).filter(s => s.on && s.hide && s.mode !== 'before').flatMap(s => [s.from, s.to]).map(t => Date.parse(t || '')).filter(t => t > built && t <= now);
+  if (spots.length) return { yes: true, why: 'A Spotlight page that keeps the site private started or ended' };
   return { yes: false, why: 'Up to date' };
 }

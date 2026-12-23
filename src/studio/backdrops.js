@@ -39,7 +39,7 @@ export const BACKDROPS = [
 export const BACKDROP_OPTIONS = [['', 'None'], ...BACKDROPS.map(([id, label, g]) => [id, (BACKDROP_GROUPS.find((x) => x[0] === g) || [])[1] + ': ' + label])];
 export const BACKDROP_DEFAULTS = { kind: '', color: '', color2: '', strength: 35, size: 100, angle: 135 };
 const KINDS = new Set(BACKDROPS.map((b) => b[0]));
-const NO_INHERIT = new Set(['hero', 'heroCarousel', 'hero3d', 'forCover', 'pageBanner', 'banner', 'photo', 'video', 'slider3d', 'lottie', 'marquee', 'block']);
+const NO_INHERIT = new Set(['hero', 'heroCarousel', 'hero3d', 'forCover', 'spotCover', 'pageBanner', 'banner', 'photo', 'video', 'slider3d', 'lottie', 'marquee', 'block']);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const hexOk = (v) => typeof v === 'string' && /^#([\da-f]{3}|[\da-f]{6})$/i.test(v);
 const clamp = (v, a, b, d) => { const n = +v; return v === '' || v == null || isNaN(n) ? d : Math.max(a, Math.min(b, n)); };

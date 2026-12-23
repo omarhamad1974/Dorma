@@ -11,7 +11,7 @@
    Every page still loads the normal site script, which takes over as before (modals, flows, carousels, the news
    schedule, the language switch). Client presentations (#for/…) and client sign-ins (#client) are never built.
 
-   While the Coming soon page is on (src/studio/holding.js) every address gets that page instead, kept out of
+   While a Spotlight page keeps the site private (src/studio/spotlight.js) every address gets that page instead, kept out of
    search, and site-data.json holds only what that page needs.
 
    Safe: everything is written to a separate folder first and copied into dist/ only when the whole run worked. If
@@ -27,8 +27,8 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, cpSync, sta
 import { join, extname, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fromSupabase, fromSite } from './livedata.mjs';
-import { holdingOn, holdingCopy } from '../src/studio/holding.js';
-import { holdingPlan, holdingSitemap, holdingRobots } from '../src/studio/holdingbuild.js';
+import { hiddenBy, spotCopy, moveHolding } from '../src/studio/spotlight.js';
+import { spotPlan, spotSitemap, spotRobots } from '../src/studio/spotbuild.js';
 import { buildPlan, sitemapXml, robotsTxt, seoOf, withSiteUrl } from '../src/studio/seo.js';
 
 const DIST = process.env.DIST || 'dist';
@@ -97,8 +97,9 @@ async function main() {
   }
   // PRERENDER_DEFAULT_URL (scripts/sites.mjs): a site's own address, used when its Search and sharing has none of its own
   data.config = withSiteUrl(data.config, process.env.PRERENDER_SITE_URL || (seoOf(data.config).siteUrl ? '' : process.env.PRERENDER_DEFAULT_URL || ''));
-  const hold = holdingOn(data.config), cfg = hold ? holdingCopy(data.config) : data.config, S = seoOf(cfg), built_at = new Date().toISOString();
-  const plan = hold ? holdingPlan(data.config) : buildPlan(cfg);
+  data.config = moveHolding(structuredClone(data.config)); // published before Spotlight pages
+  const spot = hiddenBy(data.config), hold = !!spot, cfg = hold ? spotCopy(data.config, spot) : data.config, S = seoOf(cfg), built_at = new Date().toISOString();
+  const plan = hold ? spotPlan(data.config, spot) : buildPlan(cfg);
   const stage = join(tmpdir(), 'dorma-prerender-' + process.pid);
   rmSync(stage, { recursive: true, force: true }); mkdirSync(stage, { recursive: true });
   const write = (p, s) => { const f = join(stage, p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, s); };
@@ -142,8 +143,8 @@ async function main() {
       }
     } finally { await browser.close(); srv.close(); }
     if (!manifest.pages.length || manifest.errors.length > manifest.pages.length) throw new Error('Too many pages failed: ' + JSON.stringify(manifest.errors.slice(0, 3)));
-    write('sitemap.xml', hold ? holdingSitemap(cfg) : sitemapXml(cfg, plan.entries, data.updated_at));
-    write('robots.txt', hold ? holdingRobots() : robotsTxt(cfg));
+    write('sitemap.xml', hold ? spotSitemap(cfg) : sitemapXml(cfg, plan.entries, data.updated_at));
+    write('robots.txt', hold ? spotRobots() : robotsTxt(cfg));
   }
   manifest.seconds = Math.round((Date.now() - t0) / 1000);
   write('prerender.json', JSON.stringify(manifest, null, 1));

@@ -9,7 +9,8 @@ import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
 import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
-import { holdingOf, holdingOn, suggestPictures } from './holding';
+import { hiddenBy, insteadNow, isSpot } from './spotlight';
+import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotlight pages: a temporary page instead of the site or before it
 import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval } from './store';
 import { panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
@@ -373,8 +374,9 @@ function drawNotice(){
     h("button",{class:"btn sm primary",type:"button",text:"Reload now",onclick:()=>{ void reloadFresh(); }})));
   if (n) rows.push(h("div",{class:"adm-notice"+(n.kind==="published"?" info":""),role:"status"},h("span",{text:n.text}),
     h("button",{class:"btn sm",type:"button",text:"OK",onclick:()=>{ Store.notice=null; drawNotice(); }})));
-  if (holdingOn(Store.live)) rows.push(h("div",{class:"adm-notice info",role:"status"},h("span",{text:"Visitors see the Coming soon page. Only the signed-in team sees the site."}),
-    tabOk("site")?h("button",{class:"btn sm",type:"button",text:"Change",onclick:()=>openPanel("site")}):null));
+  const sp=insteadNow(Store.live);
+  if (sp) rows.push(h("div",{class:"adm-notice info",role:"status"},h("span",{text:"Visitors see “"+(plain(sp.title)||sp.id)+"” instead of the site. Only the signed-in team sees the site."}),
+    tabOk("pages")&&Store.draft&&Store.draft.pages.some(p=>p.id===sp.id)?h("button",{class:"btn sm",type:"button",text:"Change",onclick:()=>{ Admin.sel.pages=sp.id; openPanel("pages"); }}):null));
   if (rows.length){ el.className="adm-notices"; el.append(...rows); }
 }
 /* Reload fresh: the studio again from the server, or the live site in a new tab (studiofresh.js). */
@@ -400,9 +402,10 @@ async function doPublish(opened=false){
       yesLabel:"Open the live site fresh",noLabel:"OK",yes:()=>{ void liveFresh(); }});
     return;
   }
-  /* An older version or a pasted copy can turn the Coming soon page off without anyone noticing */
-  if (holdingOn(Store.live)&&!holdingOn(Store.draft)&&!opened){
-    askConfirm({title:"Open the site to everyone?",titleAr:"فتح الموقع للجميع؟",msg:"The Coming soon page is on now and off in this draft. After Publish every visitor sees the real site.",yesLabel:"Publish and open the site",noLabel:"Not now",yes:()=>{ void doPublish(true); }});
+  /* An older version or a pasted copy can turn a page that keeps the site private off without anyone noticing */
+  const hid=hiddenBy(Store.live);
+  if (hid&&!hiddenBy(Store.draft)&&!opened){
+    askConfirm({title:"Open the site to everyone?",titleAr:"فتح الموقع للجميع؟",msg:"The site is private now, behind “"+(plain(hid.title)||hid.id)+"”, and not in this draft. After Publish visitors can see the real site.",yesLabel:"Publish and open the site",noLabel:"Not now",yes:()=>{ void doPublish(true); }});
     return;
   }
   if (chk.plan==="ask"){
@@ -420,7 +423,7 @@ async function doPublish(opened=false){
 }
 /* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
 async function publishNow(){
-  const go=async()=>{ if (await publishDraft()) toast((Store.siteId?"Published. Visitors of this site now see this version.":holdingOn(Store.draft)?"Published. Visitors see the Coming soon page, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site") openPanel("site"); };
+  const go=async()=>{ if (await publishDraft()) toast((Store.siteId?"Published. Visitors of this site now see this version.":insteadNow(Store.draft)?"Published. Visitors see “"+(plain(insteadNow(Store.draft).title)||"the Spotlight page")+"”, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site"||Admin.panel==="pages"&&Store.draft.pages.some(p=>p.id===Admin.sel.pages&&isSpot(p))) openPanel(Admin.panel); };
   const n=publishWarning(Store.draft);
   if (!n){ await go(); return; }
   let close=null;
@@ -622,6 +625,7 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
         i.addEventListener("input",()=>{ if (i.value==="") delete T[k]; else T[k]=Math.max(0,+i.value); onChange(T,key); touch(); });
         g.append(h("label",{class:"timing-cell"},h("span",{text:TIMING_PARTS[k]}),i)); });
       wrap.append(g); if (!opts.hint) wrap.append(h("span",{class:"hint",text:"Seconds from when this comes into view. Empty uses the default shown. Lower numbers come first, so you can change the order."})); break; }
+    case "spotPics": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(spotPics(obj,key,()=>{ onChange(obj[key],key); touch(); })); break; }
     case "freeLayout": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[]; wrap.append(freeLayoutEditor(obj,{onChange:()=>{ onChange(obj[key],key); touch(); }})); break; }
     case "list": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(listEditor(obj,key,opts,onChange)); break; }
     case "look": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(lookEditor(obj,key,opts,onChange)); break; }
@@ -962,7 +966,7 @@ function card(title,...kids){ return h("section",{class:"card-a"},h("h2",{},titl
    On a phone the list folds into one row showing the item being edited; tap it to choose another. */
 const LIST_PAGE=12, MD={};
 const textOf=x=>x==null?"":typeof x==="object"&&x.nodeType?x.textContent:plain(x);
-function masterDetail(body,{items,selKey,label,kind,onAdd,addLabel,detail}){
+function masterDetail(body,{items,selKey,label,kind,group,onAdd,addLabel,detail}){
   const st=MD[selKey]=MD[selKey]||{page:0,q:"",all:false};
   /* The list is a dropdown (studiolook.js): one row with the item being edited, ‹ › to step through, and the list opens below it.
      With "List on the left" chosen (wide screens only) it shows as before, beside the editor. */
@@ -992,7 +996,8 @@ function masterDetail(body,{items,selKey,label,kind,onAdd,addLabel,detail}){
     const cur=all.find(x=>x.id===Admin.sel[selKey]);
     head.textContent=""; head.append(...[h("span",{class:"md-cur",text:cur?textOf(label(cur)):"Choose…"}),cur&&kind&&textOf(kind(cur))!==textOf(label(cur))?h("span",{class:"md-kind",text:textOf(kind(cur))}):null,h("small",{title:"Where this one is in the list",text:cur?(all.indexOf(cur)+1)+" of "+all.length:all.length+(all.length===1?" item":" items")}),h("i",{"aria-hidden":"true"})].filter(Boolean));
     prev.disabled=next.disabled=all.length<2;
-    (st.all?sh:sh.slice(I.start,I.end)).forEach(x=>rows.append(h("button",{class:"li"+(x.id===Admin.sel[selKey]?" on":""),type:"button","aria-current":x.id===Admin.sel[selKey]?"true":null,onclick:()=>choose(x.id)},label(x),kind?h("small",{text:kind(x)}):null)));
+    let grp=""; // group(x): a small heading where the group changes (Pages → Spotlight pages)
+    (st.all?sh:sh.slice(I.start,I.end)).forEach(x=>{ const g=group?group(x):""; if (g!==grp){ grp=g; if (g) rows.append(h("p",{class:"md-group",text:g})); } rows.append(h("button",{class:"li"+(x.id===Admin.sel[selKey]?" on":""),type:"button","aria-current":x.id===Admin.sel[selKey]?"true":null,onclick:()=>choose(x.id)},label(x),kind?h("small",{text:kind(x)}):null)); });
     if (!sh.length) rows.append(h("p",{class:"md-none",text:"Nothing matches “"+st.q+"”."}));
     const p=pager({total:sh.length,size:LIST_PAGE,page:st.page,all:st.all,compact:true,noun:"items",onPage:n=>{ st.page=n; drawList(); },onAll:v=>{ st.all=v; drawList(); }}); if (p) pg.append(p);
     if (onAdd) addSlot.append(h("button",{class:"btn sm",type:"button",style:"margin-top:6px",html:IC.plus+esc(addLabel),onclick:()=>{ const n=onAdd(); st.q=""; find.value=""; touch(); choose(n.id); }}));
@@ -1016,31 +1021,12 @@ function formsCard(D){
     fieldsFor(D.site,[["quoteEmail","text","Dorma's email (email app fallback, and shown on printable proposals)",{placeholder:"name@company.com"}]]));
 }
 /* Site basics → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
-/* Pages and content → Site basics → Coming soon page (holding.js): visitors see one page, the signed-in team the real site */
-function holdingCard(D){
-  const X=D.site.holding=holdingOf(D), pics=h("div",{class:"hold-picks"}), tray=h("div"), state=h("p",{class:"adm-intro",style:"margin:0"}), wa=h("p",{class:"hint",style:"margin:0"});
-  const say=()=>{ const n=siteContacts(D).whatsapp; wa.textContent=!X.whatsapp?"":n?"The WhatsApp button opens a chat with "+n+". Change the number below, in Your phone, WhatsApp and email.":"No WhatsApp number yet, so the button is not shown. Type it below, in Your phone, WhatsApp and email.";
-    const live=holdingOn(Store.live), on=X.on===true;
-    state.textContent=live&&on?"On now: visitors see this page, and signed-in team members see the real site.":live?"Still on for visitors. Publish to open the site to everyone.":on?"Not live yet. Publish and every address of the site shows this page. Other changes in your draft are published too, but only the team can see them.":"Off: visitors see the site."; };
-  const mv=(i,d)=>{ const [x]=X.pictures.splice(i,1); X.pictures.splice(i+d,0,x); touch(); draw(); };
-  const draw=()=>{ pics.replaceChildren(...X.pictures.map((id,i)=>{ const m=(D.media||[]).find(x=>x.id===id), name=m?plain(m.label)||"Picture":"Missing picture";
-      return h("div",{class:"hold-pick"},m?mediaThumb(id):null,h("div",{},
-        h("button",{type:"button",class:"btn sm",text:"←",title:"Earlier","aria-label":"Move "+name+" earlier",disabled:i===0,onclick:()=>mv(i,-1)}),
-        h("button",{type:"button",class:"btn sm",text:"→",title:"Later","aria-label":"Move "+name+" later",disabled:i===X.pictures.length-1,onclick:()=>mv(i,1)}),
-        h("button",{type:"button",class:"btn sm",text:"×",title:"Take out of the slider","aria-label":"Take "+name+" out of the slider",onclick:()=>{ X.pictures.splice(i,1); touch(); draw(); }}))); }));
-    if (!X.pictures.length) pics.append(h("p",{class:"hint",style:"margin:0",text:"No pictures yet: the page shows the logo and the words on the dark background."})); };
-  const add=ids=>{ X.pictures=[...new Set([...X.pictures,...ids])]; tray.textContent=""; touch(); draw(); };
-  say(); draw();
-  return card("Coming soon page",h("p",{class:"adm-intro",style:"margin:0",text:"While you work on the site, visitors see one page instead, whatever link they open. Anyone signed in to the studio on their browser sees the real site. Private links (presentations, client sign-in, price requests) keep working."}),
-    fieldsFor(X,[["on","toggle","Show visitors the Coming soon page (goes on and off with Publish)"]],say),state,
-    fieldsFor(X,[["title","text","Title",{wide:true}],["text","area","Text under it",{wide:true}]],()=>{}),
-    h("b",{text:"Pictures in the slider"}),pics,
-    h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},
-      h("button",{type:"button",class:"btn sm",html:IC.plus+"Add from the Library",onclick:()=>{ if (tray.firstChild){ tray.textContent=""; return; } tray.replaceChildren(libBrowser({multi:true,itemName:"picture",addLabel:"Add to the slider",kinds:["image"],onClose:()=>{ tray.textContent=""; },onAdd:add})); }}),
-      h("button",{type:"button",class:"btn sm",text:"Pick for me",title:"The home page slides' pictures, then pictures marked For the website",onclick:()=>{ const ids=suggestPictures(D); if (ids.length) add(ids); else toast("No home slide or For the website pictures found. Add them from the Library."); }})),tray,
-    fieldsFor(X,[["logo","select","Logo",{options:[["silver","Silver, with a light passing over it"],["header","The header's logo"]]}],["whatsapp","toggle","WhatsApp button"],["contacts","toggle","Call and email buttons"],["signIn","toggle","Show a small Team sign in link at the bottom"],
-      ["seconds","number","Seconds each picture stays",{min:2,max:60,adv:true}],["dim","number","How dark the pictures are (%)",{min:0,max:95,adv:true}],["shine","number","Seconds for each pass of the light on the silver logo (0 = none)",{min:0,max:20,adv:true}]],()=>say()),wa,
-    h("div",{},h("button",{type:"button",class:"btn",text:"Preview the page",onclick:()=>{ location.hash="coming-soon"; }})));
+/* Site basics → where the Coming soon page went (23 Dec): it is a Spotlight page in the Pages list */
+function spotLinkCard(D){
+  const list=D.pages.filter(isSpot), open=p=>{ Admin.sel.pages=p.id; openPanel("pages"); };
+  return card("Coming soon and other Spotlight pages",h("p",{class:"adm-intro",style:"margin:0",text:"A temporary page visitors see instead of the site or before it: Coming soon, a seasonal greeting, a big offer. They are edited in Pages, at the top of the list."}),
+    h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},...list.map(p=>h("button",{type:"button",class:"btn sm",text:(plain(p.title)||p.id)+" · "+spotWord(p),onclick:()=>open(p)})),
+      h("button",{type:"button",class:"btn sm",html:IC.plus+"New Spotlight page",onclick:()=>openNewPage("spot")})));
 }
 function contactCard(D){
   if (!D.site.contact||typeof D.site.contact!=="object") D.site.contact={phone:"",whatsapp:"",email:""};
@@ -1089,7 +1075,8 @@ function panelSite(body){
     h("div",{class:"fields"},F(D.site,"cta","button","Header button"))));
   body.append(card("Languages and numbering",h("p",{class:"adm-intro",text:"Choose the languages visitors can read. With both, a switch in the header lets them change language. When Arabic is on, every text box in the studio shows English and Arabic side by side. A language left empty shows the other language's text."}),
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
-  body.append(holdingCard(D),contactCard(D));
+  if (tabOk("pages")) body.append(spotLinkCard(D));
+  body.append(contactCard(D));
   body.append(crumbsCard(D));
   if (tabOk("seo")) body.append(shareCard(D,()=>openPanel("seo"))); // static pages and link previews are built for Dorma only
   /* Other sites have no Backups tab, so the draft tools stay here for them. */
@@ -2279,11 +2266,12 @@ function panelPages(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview draft shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
   body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>New page</span>",onclick:()=>openNewPage()}),
-    h("span",{class:"hint",text:"Four ways in one window: plan it with me, from a service, a ready-made starter, or Surprise me."})));
+    h("span",{class:"hint",text:"Five ways in one window: plan it with me, from a service, a ready-made starter, a Spotlight page, or Surprise me."})));
   const several=pagesBulkButton(()=>openPanel("pages"));
   if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many pages to delete, duplicate, or put in or out of the menu in one go."})));
   const bulk=pagesBulkCard(()=>openPanel("pages")); if (bulk){ body.append(bulk); return; }
-  masterDetail(body,{items:()=>D.pages,selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":"")+(lookStatus(D,{kind:"page",page:p}).custom?" · custom look":""); },addLabel:"New page",
+  if (!D.pages.some(p=>p.id===Admin.sel.pages)) Admin.sel.pages=(D.pages.find(p=>p.id===D.site.homePage)||D.pages[0]||{}).id; // Spotlight pages come first in the list, the home page is what opens
+  masterDetail(body,{items:()=>[...D.pages.filter(isSpot),...D.pages.filter(p=>!isSpot(p))],group:p=>isSpot(p)?"Spotlight pages (temporary)":D.pages.some(isSpot)?"Pages of the site":"",selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ if (isSpot(p)) return "Spotlight · "+spotWord(p); const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":"")+(lookStatus(D,{kind:"page",page:p}).custom?" · custom look":""); },addLabel:"New page",
     onAdd:()=>makePage(D,"blank"),
     detail:(p,redrawList)=>{
       const slug=h("input",{type:"text",value:p.id,id:uid("f")}), slugHint=h("span",{class:"hint",text:"Used in the address after #. Lowercase letters, numbers and hyphens."});
@@ -2292,10 +2280,10 @@ function panelPages(body){
         const fix=a=>{ if (a&&a.type==="page"&&a.target===old) a.target=v; }; JSON.stringify(D,(k,val)=>{ if (val&&typeof val==="object"&&val.type==="page") fix(val); return val; });
         Admin.sel.pages=v; slugHint.style.color=""; slugHint.textContent="Address updated."; touch(); redrawList(); });
       const titleF=fieldsFor(p,[["title","text","Title",{rename:true}]],()=>redrawList());
-      const meta=fieldsFor(p,[["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
+      const meta=isSpot(p)?h("div",{class:"fields"}):fieldsFor(p,[["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
         ["parent","page","Parent page in the breadcrumbs (optional, e.g. Home › Services › this page)"],["hideCrumbs","toggle","Hide the breadcrumbs on this page"],
         ["category","category","Category (its sections follow it; pictures set to Auto pick from it)",{hint:"Pages and content → Categories holds the list."}]],()=>redrawList());
-      meta.prepend(topOfPage(p));
+      if (!isSpot(p)) meta.prepend(topOfPage(p));
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
       const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
       /* The page's own look sits in one closed card under the sections; its parts fold inside it. */
@@ -2310,7 +2298,8 @@ function panelPages(body){
           fold("Header on this page",globalOrCustom(p,"header",{what:"global header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]}))));
       return [
         card(h("span",{class:"grow"},"Page"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),titleF,
-          h("details",{class:"pl-look"},h("summary",{},"Address, menu, breadcrumbs, top of the page and category"),meta)),
+          h("details",{class:"pl-look"},h("summary",{},isSpot(p)?"Address":"Address, menu, breadcrumbs, top of the page and category"),meta)),
+        isSpot(p)?spotCard(p,redrawList):null,
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
         lookCard,
         fillCard("page",p,()=>openPanel("pages"),card),
@@ -3053,19 +3042,23 @@ function makePage(D,kind="blank"){
     :PAGE_STARTERS.some(x=>x.id===kind)?(PAGE_STARTERS.find(x=>x.id===kind).noHero?starterSections(kind):[Object.assign(hero,starterHero(kind)),...starterSections(kind)]):[hero]; // page starters made of block templates (blocks.js); noHero = it starts with its own hero
   const p={id,title:"New page",nav:kind==="blank",layout:"cinematic",sections}; D.pages.push(p); return p;
 }
-/** ＋ New page: one window, four ways in (Omar 21 Dec): plan it with me, from a service, a ready-made starter, Surprise me. */
-function openNewPage(){
+/** ＋ New page: one window (Omar 21 Dec): plan it with me, from a service, a ready-made starter, Surprise me. */
+function openNewPage(start){
   const D=Store.draft, svc=hasServices(D);
   const door=(t,say,fn,off)=>h("button",{type:"button",class:"pp-tile np-door",disabled:off||null,onclick:fn},h("b",{text:t}),h("small",{text:off||say}));
   const starters=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Pick a starter. It is made with sample words for you to change."}),
     h("div",{class:"pp-tiles"},...PAGE_TEMPLATES.map(([v,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top. Undo takes it back."); }},h("b",{text:l.replace(/ \(.*$/,"")}),/\(/.test(l)?h("small",{text:l.replace(/^[^(]*\(/,"").replace(/\)$/,"")}):null))));
+  const spots=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"It starts switched off. Set its dates and words, then turn it on and Publish."}),
+    spotTiles(p=>{ close(); Admin.sel.pages=p.id; openPanel("pages"); toast("New Spotlight page made, switched off. Undo takes it back."); }));
   const doors=h("div",{class:"pp-tiles"},
     door("Plan it with me","A few questions, then a list of sections to tick.",()=>{ close(); openPagePlan(); }),
     door("From a service","A page that follows a service in your tree and keeps up with it.",()=>{ close(); createFromServices(); },svc?"":"Add services in Services and categories first."),
     door("Ready-made starter","Service, catalogue, case study, pricing, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),
+    door("Spotlight page","A temporary page instead of the site or before it: Coming soon, a greeting, a big offer.",()=>{ doors.hidden=true; spots.hidden=false; }),
     door("Surprise me","Three fresh page designs to pick from. Free, no AI.",()=>{ close(); openSurprise({kind:"page",pageId:Admin.sel&&Admin.sel.pages}); }));
-  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,starters],
+  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,starters,spots],
     yes:()=>{ const p=makePage(D,"blank"); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New blank page made. Undo takes it back."); }});
+  if (start==="spot"){ doors.hidden=true; spots.hidden=false; }
 }
 const TEMPLATES_NEW=()=>TEMPLATES.map(t=>h("option",{value:"block:"+t.id,text:t.label}));
 /** The "New" menu in the studio's top bar. */
@@ -3285,4 +3278,4 @@ function sectionExtras(s,{top=[],smart=null,deco=null,timing=[]}={}){
   return h("div",{class:"sec-more-set"},...[deco,linkBox,layoutBox,lookFold].filter(Boolean).map(advFoot));
 }
 export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
-export { openLibraryFolders, edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };
+export { whenField, fmtWhen, openLibraryFolders, edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

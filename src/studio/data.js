@@ -10,7 +10,7 @@ import { setSectionBlanks } from './blocks';
 import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
 import { BANNER_HEIGHTS, CAROUSEL_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
-import { HOLDING_DEFAULTS } from './holding';
+import { COVER_DEFAULTS, moveHolding } from './spotlight';
 import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
 import { WA_DEFAULTS } from './wabutton';
 import { WIDTHS as SEC_WIDTHS } from './sectionwidth';
@@ -53,7 +53,6 @@ const STARTER = {
     logo: "",
     logoHeight: 34,
     logos: JSON.parse(JSON.stringify(LOGO_DEFAULTS)),  // Design → Logo: versions (white, colour, silver, added SVGs) and where each is used
-    holding: HOLDING_DEFAULTS(), // Site basics → Coming soon page (holding.js)
     seo: { prerender: true, offline: true, siteUrl: "", description: "", image: "", pages: {} } // Site basics → Google and sharing (seo.js)
   },
   /* Studio → Library → Free stock photos: free stock photo search (stock-search edge function). Rejected photos ("pexels:123") stay hidden. */
@@ -621,6 +620,11 @@ const SECTION_TYPES = {
     ["filters","toggle","Show the filter chips"],["filterLabel","text","Name of the filter (empty = \u201cGood for\u201d)"],["allLabel","text","Chip that shows everything (empty = \u201cAll\u201d)",{adv:true}],
     ["buttonText","text","Button for every material (empty = \u201cAsk about this\u201d)"],["action","action","That button opens (a WhatsApp message or a brief form gets the material's name written in; empty = no button)"],
     ["briefHere","toggle","That button fills the brief form on this page, when the page has one"],["itemWord","text","What one is called in the message (e.g. Print on; empty = \u201cMaterial\u201d)",{adv:true}]] },
+  spotCover: { label:"Spotlight cover (logo, words and buttons over changing pictures)", aka:["Coming soon","Spotlight","Greeting","Offer","Announcement","Splash","Under construction","صفحة قريبًا"], fields:[["logo","select","Logo",{options:[["silver","Silver, with a light passing over it"],["header","The header's logo"],["none","No logo"]]}],
+    ["eyebrow","text","Small line above the title"],["title","text","Title",{wide:true}],["text","area","Text under it",{wide:true}],["pictures","spotPics","Pictures in the slider",{wide:true}],
+    ["button","button","Button"],["whatsapp","toggle","WhatsApp button"],["whatsappText","text","Words on the WhatsApp button"],["contacts","toggle","Call and email buttons"],["showEnd","toggle","Show the last day (from the page's end date)"],
+    ["align","select","Words",{options:[["center","In the middle"],["start","At the start of the line"]]}],["place","select","Height on the screen",{options:[["middle","Middle"],["bottom","Bottom"]]}],["frame","toggle","Fine line around the screen"],
+    ["seconds","number","Seconds each picture stays",{min:2,max:60,adv:true}],["dim","number","How dark the pictures are (%)",{min:0,max:95,adv:true}],["shine","number","Seconds for each pass of the light on the silver logo (0 = none)",{min:0,max:20,adv:true}]] },
   paperSizes: { label:"Paper sizes guide (A4, A5, A3… drawn to scale)", aka:["Paper sizes","Sizes","Paper size guide","A4","A5","A3","ISO sizes","Envelope sizes","مقاسات الورق"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],
     ["sizes","list","Sizes (width and height in centimetres)",{ itemName:"size", title:"name", hideable:true, fields:[["name","text","Name (e.g. A4)"],["w","number","Width in cm (short side)",{min:0.1,max:500,step:0.1}],["h","number","Height in cm (long side)",{min:0.1,max:500,step:0.1}],
       ["uses","strings","Good for, one per line (e.g. Flyers, Menus)",{wide:true}],["text","area","A line about it (optional)",{wide:true}]],
@@ -697,6 +701,7 @@ const SECTION_BLANK = {
   finder:()=>({eyebrow:"",title:"What can we help you with?",text:"",show:"both",first:"needs",limit:8,morePage:"",showPics:true,showText:true,showItems:true,showQuote:true,needLabel:"",serviceLabel:"",moreLabel:""}),
   planner:()=>({eyebrow:"Ideas",title:"What are you planning?",text:"Pick what you are working on and see the services that help.",items:[{title:"An exhibition",text:"",services:[],media:"",icon:"",button:""},{title:"A new shop or office",text:"",services:[],media:"",icon:"",button:""},{title:"An event",text:"",services:[],media:"",icon:"",button:""},{title:"Gifts for clients or staff",text:"",services:[],media:"",icon:"",button:""}],briefButton:true,briefPage:"",briefLabel:""}),
   paperSizes:()=>({eyebrow:"Paper sizes",title:"Standard paper sizes",text:"Tap a size to see its measurements and what it is good for.",sizes:A_SIZES.map(sizeEntry),start:"A4",view:"nested",orient:"portrait",orientSwitch:true,buttonText:"",briefHere:true,action:{type:"none",target:""},services:[],unit:"cm",alsoUnits:"",relations:true,goodLabel:"",note:""}),
+  spotCover:()=>COVER_DEFAULTS(),
   freeLayout:()=>({eyebrow:"",title:"",boxes:[],rowH:64,rowPhone:56,gap:16}),
   block:()=>({blockId:""})
 };
@@ -725,6 +730,7 @@ function normalize(c){
   moveLooksToTree(out); // a service's icon and colour live on its tree entry (servicelook.js), not on its page
   migrateLogos(out,c);
   migrateNews(out);
+  moveHolding(out); // the first Coming soon page is now a Spotlight page (spotlight.js)
   if (c.mockups&&typeof c.mockups==="object"&&!Array.isArray(c.mockups)) out.mockups=c.mockups; // product photos and their print areas (mockup.js, logopreview.js)
   normalizeShop(out);
   normalizeNeeds(out);

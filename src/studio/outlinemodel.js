@@ -49,7 +49,7 @@ function duplicatePage(cfg, page, newId){
   const c = copyJson(page);
   c.id = freeId(cfg.pages, page.id + "-copy");
   c.title = withCopyTitle(page.title);
-  c.nav = false;
+  c.nav = false; if (c.spot) c.spot.on = false; // a copied Spotlight page starts switched off
   c.sections = (c.sections || []).map(s => ({ ...s, id: newId() }));
   cfg.pages.splice(cfg.pages.indexOf(page) + 1, 0, c);
   return c;
