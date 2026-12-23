@@ -16,6 +16,7 @@ import { childCategories, topCategories, catFamily, catDepth, shownCategories, i
 import { bannerBlank } from './banner';
 import { pickLine } from './sentencebank';
 import { popCtaSection } from './popcta';
+import { guideSection } from './svcguide';
 import { svcButton } from './svcbuttons';
 /* a service's longer description (c.desc, Writing help → Service references) and short name (c.short) */
 const has = (v) => (typeof v === 'string' ? !!v.trim() : !!(v && typeof v === 'object' && ((v.en || '').trim() || (v.ar || '').trim())));
@@ -152,6 +153,7 @@ export function servicePopup(cfg, c) {
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
   if (!hasPictures(cfg, c)) pop.sections = [];
   pop.sections.unshift(...sub);
+  const guide = guideSection(cfg, c); if (guide) pop.sections.push(guide); // a card to a helpful page, such as the paper guide (svcguide.js)
   const cta = popCtaSection(cfg, c); if (cta) pop.sections.push(cta); // the optional call to action at the bottom (popcta.js)
   return pop;
 }

@@ -45,3 +45,10 @@ export function materialGaps(sec) {
   return shownMaterials(sec).map((it) => ({ title: str(it.title), missing: [!it.media && 'picture', !str(it.text).trim() && 'a line about it', !(it.uses || []).some((u) => key(u)) && 'what it is good for'].filter(Boolean) }))
     .filter((r) => r.missing.length);
 }
+
+/** Drawn papers: a small CSS sheet shown on a card when it has no picture (item.paper). Purely decorative. */
+export const PAPER_LOOKS = [['', 'None (plain tint)'], ['gloss', 'Gloss (shiny)'], ['matte', 'Matte (smooth, no shine)'], ['offset', 'Uncoated (writing paper)'], ['duplex', 'Duplex (white front, grey back)'],
+  ['ivory', 'White card'], ['board', 'Thick board'], ['kraft', 'Kraft (brown)'], ['sticker', 'Sticker (peeling corner)'], ['news', 'Newsprint']];
+export const paperLook = (it) => (it && !it.media && PAPER_LOOKS.some(([k]) => k && k === it.paper) ? it.paper : '');
+/** What a material's button does: its own action, else the section's one button for every material. */
+export const materialAction = (sec, it) => { const ok = (a) => !!(a && a.type && a.type !== 'none'); return ok(it && it.action) ? it.action : ok(sec && sec.action) ? sec.action : null; };

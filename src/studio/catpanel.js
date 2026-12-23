@@ -18,6 +18,7 @@ import { giveServiceIcons, planServiceIcons } from './iconpack';
 import { refEditor } from './svcrefsui';
 import { POP_CTA_CHOICES } from './popcta';
 import { SVC_BUTTONS, svcButton, tidySvcButton } from './svcbuttons';
+import { tidyGuide } from "./svcguide";
 import { hasRef } from './svcrefs';
 import { foldableIds, hiddenByFold, belowCount, foldToLevel, serviceOutline, outlineCounts, outlineText, outlineMatch, levelName } from './servicefold';
 
@@ -143,6 +144,13 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               F(own, "title", "text", "Its own heading (empty uses the site's)", { wide: true }, ownSave),
               F(own, "text", "area", "Its own short line (empty uses the site's)", { wide: true }, ownSave),
               F(own, "button", "button", "Its own button (empty uses the site's)", { wide: true }, ownSave));
+            /* a card to a helpful page in its pop-up and those of everything under it (svcguide.js) */
+            const gd = c.guide && typeof c.guide === "object" ? c.guide : { title: { en: "", ar: "" }, text: { en: "", ar: "" }, icon: "", action: { type: "none", target: "" } };
+            const gdSave = () => { c.guide = gd; tidyGuide(c); onChange(); };
+            const guide = h("div", { class: "fields" },
+              F(gd, "title", "text", "Helpful guide in its pop-up: title (e.g. Which size and paper?)", { wide: true, hint: "One card that opens a page, such as the paper guide. It also shows in the pop-ups of everything under this one, unless one has its own guide." }, gdSave),
+              F(gd, "text", "area", "Helpful guide: a short line", { wide: true }, gdSave), F(gd, "icon", "icon", "Helpful guide: icon", { wide: true }, gdSave), F(gd, "action", "action", "Helpful guide: opens", {}, gdSave),
+              F(c, "guideOff", "toggle", "No helpful guide here (nor under it)", {}, () => { tidyGuide(c); onChange(); }));
             const short = F(c, "short", "text", "Short name for tight spaces (optional, e.g. SEO)", { wide: true, hint: "Shows on cards of Services sections with \"Use short names\" on." }, () => { onChange(); });
             const desc = F(c, "desc", "area", "Longer description (its pop-up, \"Opens right here\" panel and pages made from it)", { wide: true }, () => onChange());
             const refDet = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
@@ -161,7 +169,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               const save = () => { c[S.key] = { off: !!o.off, label: { ...o.label } }; tidySvcButton(c, which); onChange(); };
               return [F(o, "off", "toggle", "Hide its " + S.name, {}, save), F(o, "label", "text", "Words of its " + S.name + " (empty: " + S.def.en + ")", { wide: true, noAi: true }, save)];
             }));
-            const popPage = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn ? " ✓" : "") }), opens, popCta, btns);
+            const popPage = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn || c.guide || c.guideOff ? " ✓" : "") }), opens, popCta, guide, btns);
             det.append(look, popPage, short, line, hideDesc, desc, refDet, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
           } else det.append(bank);
           row.append(det);
