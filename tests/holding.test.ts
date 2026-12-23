@@ -18,6 +18,11 @@ describe('Coming soon page', () => {
     expect(holdingOn({ site: {} })).toBe(false);
     expect(holdingOf({ site: { holding: { on: true, seconds: 0, dim: 'x', pictures: [null, 'a'] } } })).toMatchObject({ on: true, title: { en: 'Coming soon' }, seconds: 2, dim: 60, pictures: ['a'] });
   });
+  it('keeps the words typed for the WhatsApp button, also in the static copy', () => {
+    expect(holdingOf({ site: { holding: { on: true } } }).whatsappText).toEqual({ en: 'Get in touch', ar: 'تواصل معنا' });
+    const c = site(); c.site.holding.whatsappText = { en: 'Chat', ar: 'دردشة' };
+    expect((holdingCopy(c) as { site: { holding: { whatsappText: unknown } } }).site.holding.whatsappText).toEqual({ en: 'Chat', ar: 'دردشة' });
+  });
   it('shows the real site to the team only', () => {
     expect(seesSite({})).toBe(false);
     expect(seesSite({ canEdit: false, perms: {} })).toBe(false); // signed in as a client

@@ -16,6 +16,7 @@ export const HOLDING_DEFAULTS = () => ({
   logo: 'silver',   // silver (the Silver logo from Design → Logo with a light passing over it) | header (the header's logo)
   shine: 5,         // seconds between two passes of the light, 0 = no light
   whatsapp: true,   // WhatsApp button with the site's own number (Site basics → Your phone, WhatsApp and email)
+  whatsappText: { en: 'Get in touch', ar: 'تواصل معنا' }, // the words on it (empty: "WhatsApp")
   contacts: false,  // Call and email buttons too
   signIn: true,     // the small "Team sign in" at the bottom
 });

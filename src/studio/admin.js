@@ -1033,7 +1033,7 @@ function holdingCard(D){
   say(); draw();
   return card("Coming soon page",h("p",{class:"adm-intro",style:"margin:0",text:"While you work on the site, visitors see one page instead, whatever link they open. Anyone signed in to the studio on their browser sees the real site. Private links (presentations, client sign-in, price requests) keep working."}),
     fieldsFor(X,[["on","toggle","Show visitors the Coming soon page (goes on and off with Publish)"]],say),state,
-    fieldsFor(X,[["title","text","Title",{wide:true}],["text","area","Text under it",{wide:true}]],()=>{}),
+    fieldsFor(X,[["title","text","Title",{wide:true}],["text","area","Text under it",{wide:true}],["whatsappText","text","Words on the WhatsApp button",{wide:true}]],()=>{}),
     h("b",{text:"Pictures in the slider"}),pics,
     h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},
       h("button",{type:"button",class:"btn sm",html:IC.plus+"Add from the Library",onclick:()=>{ if (tray.firstChild){ tray.textContent=""; return; } tray.replaceChildren(libBrowser({multi:true,itemName:"picture",addLabel:"Add to the slider",kinds:["image"],onClose:()=>{ tray.textContent=""; },onAdd:add})); }}),

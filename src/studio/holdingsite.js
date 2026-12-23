@@ -74,7 +74,7 @@ export function renderHolding(full, { preview = false } = {}) {
   const again = () => (preview ? renderHolding(full, { preview }) : void dispatchEvent(new HashChangeEvent('hashchange')));
   const links = [H.whatsapp && 'whatsapp', H.contacts && 'call', H.contacts && 'email'].filter(Boolean).map((type) => {
     const a = { type, target: { call: C.phone, whatsapp: C.whatsapp, email: C.email }[type] }, href = contactHref(a, cfg);
-    return href ? h('a', { class: 'more', href, target: type === 'whatsapp' ? '_blank' : null, rel: 'noopener', html: waIcon(cfg, a) + '<span>' + esc(w(type)) + '</span>' }) : null;
+    return href ? h('a', { class: 'more', href, target: type === 'whatsapp' ? '_blank' : null, rel: 'noopener', html: waIcon(cfg, a) + '<span>' + esc((type === 'whatsapp' && H.whatsappText) || w(type)) + '</span>' }) : null;
   }).filter(Boolean);
   const page = h('div', { class: 'hold' + (pics ? ' has-pic' : ''), style: '--hold-s:' + H.seconds + 's;--hold-dim:' + H.dim + '%' },
     h('div', { class: 'hold-bg', 'aria-hidden': 'true' }, pics),
