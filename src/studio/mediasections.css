@@ -323,7 +323,7 @@ button.sv-zz-h{font:inherit;color:inherit;background:none;border:0;padding:0;cur
 .sv-feat.has-pic .sv-ic,.sv-feat.has-pic .sv-go{color:#fff}
 .sv-feat.has-pic .sv-chip{color:#fff;border-color:rgba(255,255,255,.4)}
 .sv-feat-m{display:flex;width:100%;flex:1;text-align:start}
-button.sv-feat-m{border:0}
+button:is(.sv-feat-m,.sv-wide-m){border:0;padding:0;background:none;color:inherit} /* else the browser's own grey button covers the card's colour and picture */
 .sv-feat-b{display:flex;flex-direction:column;gap:10px;padding:calc(clamp(16px,1.8vw,24px)*var(--cpk,1));width:100%;min-width:0}
 .sv-feat:not(.big) .sv-feat-b{justify-content:flex-start}
 .sv-feat.big .sv-t b{font-size:clamp(1.4rem,2.6vw,2.2rem)}

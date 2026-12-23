@@ -43,6 +43,8 @@ import { designScene } from './designscene';
 import { magicWords, partDesigns, applyPartLook, pagePlan, carouselIn, flowIn, pickOne, levelName } from './magicword';
 import { applyPageTheme } from './pagethemes';
 import { voiceSettings } from './voicemodel';
+import { backgroundBox } from './quickbgpanel';
+import { canSectionBg, canItemBg } from './quickbg';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -50,6 +52,7 @@ const DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13
 const P = (v) => plain(v) || '';
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const AREA = { page: 'pages', modal: 'modals', block: 'blockLib' };
+const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z" fill="currentColor"/></svg>';
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor"/></svg>';
 const typeName = (t) => ((SECTION_TYPES[t] || {}).label || t).replace(/\s*\(.*\)$/, '');
 /** The help behind the "i" next to Show 3 other designs. */
@@ -154,7 +157,7 @@ export function mountPageEdit(root, api) {
 
   /* ---------- add, duplicate, hide and delete: the level chips and action buttons ---------- */
   /** The chips (Heading · Card 2 · Section) and the actions for the level picked. Also drives the bar in the preview. */
-  function partsBar(d, loc, hit, sec, focus) {
+  function partsBar(d, loc, hit, sec, focus, bg = null) {
     const areaOf = (l) => (loc.kind === 'flow' ? 'flows' : l.kind === 'section' ? AREA[loc.host] : loc.linked ? 'blockLib' : AREA[loc.host]);
     const levels = partLevels(loc, hit).filter((l) => !(l.kind === 'section' && loc.host === 'block') && canShape(areaOf(l) || 'pages'));
     if (!levels.length) { act = null; lpLevel(null); return null; }
@@ -164,13 +167,16 @@ export function mountPageEdit(root, api) {
     const chips = h('div', { class: 'pe-lv', role: 'radiogroup', 'aria-label': 'Change which part' }, h('span', { class: 'pe-lv-k', text: 'Change:' }));
     const acts = h('div', { class: 'pe-acts' });
     const linkedNote = h('p', { class: 'pe-note', hidden: true, text: 'Part of a linked saved block: this changes the block on every page that shows it.' });
+    /* Background (quickbgpanel.js) comes first on a section and on a card */
+    const bgAct = (l) => (bg && l && (l.kind === 'section' ? canSectionBg(loc.edit) : l.kind === 'item' && !l.flow && canItemBg(loc.edit, l.item)) ? [['bg', 'Background', 'Colour or picture behind this ' + (l.kind === 'section' ? 'section' : l.name)]] : []);
+    const actsOf = (l) => [...bgAct(l), ...levelActs(l)];
     const draw = () => {
       const l = levels[at];
       chips.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === at); b.setAttribute('aria-checked', String(i === at)); });
       acts.textContent = '';
-      const list = levelActs(l);
+      const list = actsOf(l);
       list.forEach(([a, label, hint]) => {
-        const b = h('button', { type: 'button', class: 'btn sm' + (a === 'remove' ? ' danger' : a.startsWith('add') ? ' primary' : ''), title: hint, html: (a.startsWith('add') ? IC.plus : a === 'duplicate' ? IC.copy : a === 'hide' ? IC.eyeOff : IC.x) + '<span>' + label + '</span>' });
+        const b = h('button', { type: 'button', class: 'btn sm' + (a === 'remove' ? ' danger' : a.startsWith('add') ? ' primary' : ''), title: hint, html: (a === 'bg' ? DROP : a.startsWith('add') ? IC.plus : a === 'duplicate' ? IC.copy : a === 'hide' ? IC.eyeOff : IC.x) + '<span>' + label + '</span>' });
         b.addEventListener('click', () => ask(a));
         acts.append(b);
       });
@@ -189,6 +195,7 @@ export function mountPageEdit(root, api) {
     };
     const run = (a) => {
       const l = levels[at]; if (!l) return;
+      if (a === 'bg') { bg(l); return; }
       beforeChange();
       const done = (msg) => { touch(); dirty = true; undoToast(msg); };
       const again = (focusObj) => { const nl = locatePick(Store.draft, last); if (nl) render(last, nl, focusObj); else gone('Done.'); };
@@ -196,10 +203,10 @@ export function mountPageEdit(root, api) {
         const msg = removeLevel(l); if (!msg) { toast('Already gone.'); return; }
         done(msg);
         if (l.kind === 'section' || l.flow) { gone(msg); return; }
-        last = { ...last, part: 'section', text: '', mid: '' }; again();
+        last = { ...last, part: 'section', text: '', mid: '', card: -1 }; again();
       } else if (a === 'duplicate') {
         const c = duplicateLevel(l); if (!c) return;
-        if (l.kind === 'section') { done('Section duplicated. The copy is right below.'); Admin.focusSec && Admin.focusSec(c.id); last = { ...last, sec: c.id, part: 'section', text: '', mid: '' }; again(); }
+        if (l.kind === 'section') { done('Section duplicated. The copy is right below.'); Admin.focusSec && Admin.focusSec(c.id); last = { ...last, sec: c.id, part: 'section', text: '', mid: '', card: -1 }; again(); }
         else { done(cap(l.name) + ' duplicated. The copy is right after it.'); if (l.flow) { last = { ...last, item: levelIndex(l) + 1 }; again(); } else again(c); }
       } else if (a === 'addAfter') {
         const n = addItemAfter(l); if (!n) return;
@@ -214,11 +221,11 @@ export function mountPageEdit(root, api) {
           beforeChange();
           const i = levelIndex(l); insertAt(list, i < 0 ? list.length : i + (below ? 1 : 0), ns); ns = Array.isArray(ns) ? ns[0] : ns;
           touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '” ' + (below ? 'below' : 'above') + '.');
-          last = { ...last, sec: ns.id, part: 'section', text: '', mid: '' }; again();
+          last = { ...last, sec: ns.id, part: 'section', text: '', mid: '', card: -1 }; again();
         } });
       }
     };
-    act = (a) => { if (levelActs(levels[at]).some((x) => x[0] === a)) ask(a); };
+    act = (a) => { if (actsOf(levels[at]).some((x) => x[0] === a)) ask(a); };
     box.append(chips, acts, linkedNote);
     draw();
     return box;
@@ -316,7 +323,7 @@ export function mountPageEdit(root, api) {
   function magicWhere() {
     if (panel && last) return last;
     const lp = api.lp(), t = lp && lp.target ? lp.target() : null;
-    if (t && (t.page || t.modal)) return { page: t.page || '', modal: t.modal || '', sec: t.sec || '', flow: '', item: -1, part: 'section', text: '', mid: '' };
+    if (t && (t.page || t.modal)) return { page: t.page || '', modal: t.modal || '', sec: t.sec || '', flow: '', item: -1, part: 'section', text: '', mid: '', card: -1 };
     return null;
   }
   /** After a magic change: the preview and the open panel show it. */
@@ -521,6 +528,7 @@ export function mountPageEdit(root, api) {
     const toggleWords = (k, label) => F(c, k, 'toggle', label, {}, () => { if (!c[k]) delete c[k]; changed(); });
     const body = h('div', { class: 'pe-body' },
       h('p', { class: 'pe-note', text: 'This fills itself from your services tree. Changes here are saved on the service “' + name + '”, so they stay after every refresh and show everywhere it appears.' }),
+      loc && loc.edit && canShape(loc.linked || loc.host === 'block' ? 'blockLib' : AREA[loc.host]) ? backgroundBox(loc.edit, { svc: d.cardSvc === c.id ? { id: c.id, name } : null, at: d.cardSvc === c.id ? 'one' : 'cards', onChange: () => { dirty = true; } }) : null,
       h('div', { class: 'pe-svc-btns' }, ...buttons),
       h('details', { class: 'pe-more', open: !sv.btn || null }, h('summary', {}, h('b', { text: 'Its words' })),
         F(c, 'label', 'text', 'Name', { wide: true, noAi: true }, changed),
@@ -570,7 +578,20 @@ export function mountPageEdit(root, api) {
     let hit = d.part === 'image' ? matchPicture(slots, d.mid) : d.part === 'section' ? null : matchText(slots, d.text);
     if (!hit && d.part === 'image') { const ms = slots.filter((s) => s.media); if (ms.length === 1) hit = ms[0]; }
     if (focus) hit = slots.find((s) => !s.media && s.obj === focus) || slots.find((s) => !s.media && (s.owners || []).some((o) => o.item === focus)) || hit; // a card or row just added
-    const parts = loc.kind === 'modal' ? null : partsBar(d, loc, hit, sec, focus);
+    /* Background: the section, all its cards or the card that was tapped. Open when the section itself or the empty part of a card was tapped. */
+    let bgBox = null;
+    const canBg = loc.kind === 'section' && loc.edit && loc.edit.type !== 'block' && canShape(loc.linked || loc.host === 'block' ? 'blockLib' : AREA[loc.host]);
+    const drawBg = (item, at, open) => backgroundBox(loc.edit, { item, at, open, onChange: () => { dirty = true; } });
+    if (canBg) {
+      const own = (hit && hit.owners && hit.owners.length ? hit.owners.map((o) => o.item) : []).find((it) => canItemBg(loc.edit, it)) || (!hit && d.card >= 0 && canItemBg(loc.edit) ? loc.edit.items[d.card] : null) || null;
+      bgBox = drawBg(own, own ? 'one' : 'section', d.part === 'section' && !focus);
+    }
+    const showBg = (l) => {
+      if (!bgBox) return;
+      const nb = drawBg(l.kind === 'item' ? l.item : null, l.kind === 'item' ? 'one' : 'section', true); if (!nb) return;
+      bgBox.replaceWith(nb); bgBox = nb; nb.scrollIntoView({ block: 'nearest' }); const s = nb.querySelector('summary'); if (s) s.focus({ preventScroll: true });
+    };
+    const parts = loc.kind === 'modal' ? null : partsBar(d, loc, hit, sec, focus, bgBox ? showBg : null);
     const designs = designsBox(loc);
     /* Site style or Custom for what was tapped: the section (or pop-up), and a tapped item's own icon look */
     const again = () => { dirty = true; const nl = locatePick(Store.draft, last) || loc; render(last, nl); };
@@ -604,7 +625,7 @@ export function mountPageEdit(root, api) {
     const head = h('div', { class: 'pe-head' },
       h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: title }), h('small', { text: where })),
       h('button', { type: 'button', class: 'pe-x', title: 'Close (Esc). Stops Edit on page', 'aria-label': 'Close', html: X, onclick: () => close() }));
-    const body = h('div', { class: 'pe-body' }, ...looks, d.part === 'icon' ? null : designs, note, main, edges, sources, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
+    const body = h('div', { class: 'pe-body' }, d.part === 'section' || !hit ? bgBox : null, ...(d.part === 'section' || !hit ? [] : [main, bgBox]), ...looks, d.part === 'icon' ? null : designs, note, d.part === 'section' || !hit ? main : null, edges, sources, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
       h('p', { class: 'pe-tip', text: phone() ? 'Tap something else in the preview to change it.' : 'Tap something else in the preview to change it. The preview updates as you type.' }));
 
     const foot = h('div', { class: 'pe-foot' });
@@ -672,7 +693,7 @@ export function mountPageEdit(root, api) {
         beforeChange();
         insertAt(list, gapIndex(list, g), ns); ns = Array.isArray(ns) ? ns[0] : ns;
         touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '”.');
-        last = { page: g.page || '', modal: g.modal || '', sec: ns.id, flow: '', item: -1, part: 'section', text: '', mid: '' };
+        last = { page: g.page || '', modal: g.modal || '', sec: ns.id, flow: '', item: -1, part: 'section', text: '', mid: '', card: -1 };
         const nl = locatePick(Store.draft, last); if (nl) render(last, nl);
       } });
     },
