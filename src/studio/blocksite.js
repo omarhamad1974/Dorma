@@ -2,6 +2,7 @@
    How the block section types look on the site: Photo grid (filters, click to enlarge), Cards, Image and text,
    Questions and answers, Team, Logo wall and Steps. Their settings are in data.js (SECTION_TYPES); templates and
    linked blocks are in blocks.js. Everything here works the same on a page, in a modal and in a saved block. */
+import { styleKind } from './secstyle';
 import './blocks.css';
 import { gsap } from 'gsap';
 import { galleryPhotos, photoKey, faqJsonLd } from './blocks';
@@ -108,7 +109,7 @@ function simpleLightbox(cfg, photos, order, start) {
 /* ---------- Cards ---------- */
 function cardsSection(cfg, sec) {
   const w = h("div", { class: "wrap" }), head = headOf(sec); if (head) w.append(head);
-  const style = ["plain", "boxed", "overlay", "outline"].includes(sec.style) ? sec.style : "boxed";
+  const style = ["plain", "boxed", "overlay", "outline"].includes(styleKind(sec)) ? styleKind(sec) : "boxed";
   const grid = h("div", { class: "bk-cards cs-" + style + " ar-" + arrangeOf(sec.arrange) + " al-" + (sec.align === "center" ? "center" : "start") }); grid.style.setProperty("--cols", String(clampN(sec.cols, 1, 4, 3)));
   const items = (sec.items || []).filter((c) => c && !c.hidden).map((c) => {
     const act = c.button && c.button.action && c.button.action.type && c.button.action.type !== "none";
@@ -187,9 +188,12 @@ function logoWallSection(cfg, sec) {
     return act ? h("button", { type: "button", class: "bk-logo", onclick: () => runAction(cfg, it.action) }, img) : h("span", { class: "bk-logo" }, img); };
   const items = sec.source === "library" ? (Array.isArray(sec.smartIds) ? sec.smartIds : []).map((id) => ({ media: id, name: "" }))
     : (sec.items || []).filter((x) => x && !x.hidden && (x.media || x.name));
-  const box = h("div", { class: "bk-lw st-" + (sec.style === "marquee" ? "marquee" : "grid") + " al-" + (["start", "end"].includes(sec.align) ? sec.align : "center") + (sec.gray !== false ? " gray" : ""), "data-rv": "" });
+  const box = h("div", { class: "bk-lw st-" + (styleKind(sec) === "marquee" ? "marquee" : "grid") + " al-" + (["start", "end"].includes(sec.align) ? sec.align : "center") + (sec.gray !== false ? " gray" : ""), "data-rv": "" });
   box.style.setProperty("--lh", hh + "px"); box.style.setProperty("--lhp", ph + "px"); box.style.setProperty("--cols", String(clampN(sec.cols, 2, 6, 5)));
-  if (sec.style === "marquee" && items.length) { const t = h("div", { class: "track bk-track" }); for (let k = 0; k < 2; k++) items.forEach((it) => t.append(logo(it))); box.append(t); t._dir = 1; }
+  if (styleKind(sec) === "marquee" && items.length) { // two equal halves, each long enough for a wide screen, so a few logos also loop without a gap
+    const t = h("div", { class: "track bk-track" }), times = Math.max(1, Math.ceil(16 / items.length));
+    for (let k = 0; k < times * 2; k++) items.forEach((it) => { const el = logo(it); if (k) { el.setAttribute("aria-hidden", "true"); if (el.tagName === "BUTTON") el.tabIndex = -1; } t.append(el); });
+    box.append(t); t._dir = 1; }
   else items.forEach((it) => box.append(logo(it)));
   w.append(box); return h("section", { class: "sec bk-sec lw-sec" }, w);
 }
@@ -197,7 +201,7 @@ function logoWallSection(cfg, sec) {
 /* ---------- Steps ---------- */
 function stepsSection(cfg, sec) {
   const w = h("div", { class: "wrap" }), head = headOf(sec); if (head) w.append(head);
-  const list = h("ol", { class: "bk-steps st-" + (sec.style === "cards" ? "cards" : "line") }); list.style.setProperty("--cols", String(clampN(sec.cols, 1, 5, 4)));
+  const list = h("ol", { class: "bk-steps st-" + (styleKind(sec) === "cards" ? "cards" : "line") }); list.style.setProperty("--cols", String(clampN(sec.cols, 1, 5, 4)));
   (sec.items || []).filter((x) => x && !x.hidden).forEach((it, i) => { const ic = it.icon ? iconSvg(cfg, it.icon) : "";
     list.append(h("li", { class: "bk-step" }, h("span", { class: "bk-n", html: ic || `<b>${pad(i + 1)}</b>` }), h("h3", { class: "h3", text: it.title || "" }), it.text ? richText("p",{},it.text) : null)); });
   w.append(list);

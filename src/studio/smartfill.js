@@ -100,7 +100,7 @@ export function makePicker(cfg, { used } = {}) {
 
 /* ---------- logo walls and moving strips ---------- */
 export const LOGO_TYPES = ['logoWall', 'marquee'];
-const hasOwnItems = (sec) => (Array.isArray(sec.items) ? sec.items : []).some((it) => isObj(it) && !it.hidden && (it.media || P(it.text).trim() || P(it.name).trim() || it.icon));
+export const hasOwnItems = (sec) => (Array.isArray(sec.items) ? sec.items : []).some((it) => isObj(it) && !it.hidden && (it.media || P(it.text).trim() || P(it.name).trim() || it.icon));
 /**
  * The categories a Logo wall or Moving strip fills itself from, or null when it shows the items added by hand.
  * - "What moves / Logos: from Library categories": the ticked categories, else the section's (or page's) category.
@@ -114,6 +114,15 @@ export function logoFill(sec, pageCat = '') {
   if (hasOwnItems(sec)) return null;
   const cats = ticked.length ? ticked : [typeof sec.category === 'string' ? sec.category : ''].filter(Boolean);
   return cats.length ? cats : null;
+}
+
+/** How many pictures a Logo wall or Moving strip shows from a category, and the ones the site leaves out because they
+    aren't marked For the website: { shown, left } (left = their ids). */
+export function logoCount(cfg, cats) {
+  const list = [].concat(cats || []).filter(Boolean); if (!list.length) return { shown: 0, left: [] };
+  const on = new Set(rulePool(cfg, { cats: list }).map((m) => m.id));
+  const all = rulePool({ ...cfg, motion: {} }, { cats: list }); // motion.deco.picsMarked holds the "only marked" choice
+  return { shown: on.size, left: all.filter((m) => !on.has(m.id)).map((m) => m.id) };
 }
 
 /* ---------- filling ---------- */

@@ -11,6 +11,7 @@
      picture or a colour, with a small label, heading, text and an optional click.
    Every section starts by itself (on a page, in a modal, in the live preview), so nothing here needs site.js to call it.
    Settings: data.js SECTION_TYPES (tabs, beforeAfter, marquee, bento); templates: blocks.js; previews: typepick.js. */
+import { styleKind } from './secstyle';
 import './moresections.css';
 import { gsap } from 'gsap';
 import { stripItems, tileSizes } from './moremodel';
@@ -49,7 +50,7 @@ export const TAB_STYLES = ['line', 'pills', 'cards', 'side'];
 /* a service's own colour (Pages and content → Services, servicelook.js sets it.iconColor) */
 const svcColor = (it) => (/^#[\da-f]{3,8}$/i.test((it && it.iconColor) || '') ? 'color:' + it.iconColor : null);
 export function tabsSection(cfg, sec) {
-  const items = visible(sec.items), style = pick(sec.style, TAB_STYLES, 'line');
+  const items = visible(sec.items), style = pick(styleKind(sec), TAB_STYLES, 'line');
   const picSide = pick(sec.picSide, ['end', 'start', 'top', 'none'], 'end'), fx = pick(sec.effect, ['fade', 'slide', 'rise', 'wipe'], 'slide');
   const align = pick(sec.align, ['start', 'center'], 'start'), ratio = /^\d+\/\d+$/.test(String(sec.ratio || '')) ? sec.ratio : '4/3';
   const w = h('div', { class: 'wrap' }), top = head(sec, 'al-' + align); if (top) w.append(top);

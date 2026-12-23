@@ -1,3 +1,4 @@
+import { styleKind } from './secstyle';
 import { applyEdges } from './edgesite';
 import { applyCardGroup } from './cardgroup';
 import { applyDeskLayout } from './desklayout';
@@ -494,7 +495,7 @@ const SECTIONS={
   },
   stats(cfg,sec){
     const w=h("div",{class:"wrap"}), eb=eyebrowEl(sec.num,sec.eyebrow); if (eb){ eb.style.marginBottom="28px"; w.append(eb); }
-    const style=sec.style||"band", grid=h("div",{class:"st-"+style});
+    const style=styleKind(sec)||"band", grid=h("div",{class:"st-"+style});
     (sec.items||[]).forEach(it=>{
       const num=h("span",{class:"count","data-to":it.value,"data-dec":it.decimals||0,"data-year":it.year?"1":null,text:fmtNum(it.value,it.decimals,it.year)});
       const strong=h("strong",{},num, style==="band"&&it.suffix?h("sup",{text:it.suffix}):(it.suffix||""));
@@ -506,15 +507,15 @@ const SECTIONS={
     w.append(grid); return h("section",{class:"sec"},w);
   },
   blog(cfg,sec){
-    if (sec.style==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page),preview:Site.preview});
-    if (sec.style==="magazine"){ const posts=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)); const lim=+sec.limit||0; return newsMagazine(cfg,sec,lim>0?posts.slice(0,lim):posts,{flowFilter:sec.category?null:box=>magazineFilter(cfg,box)}); }
+    if (styleKind(sec)==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page),preview:Site.preview});
+    if (styleKind(sec)==="magazine"){ const posts=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)); const lim=+sec.limit||0; return newsMagazine(cfg,sec,lim>0?posts.slice(0,lim):posts,{flowFilter:sec.category?null:box=>magazineFilter(cfg,box)}); }
     const all=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)).slice(0,Math.max(1,+sec.limit||12));
     const w=h("div",{class:"wrap"}), head=h("div",{class:"head-row","data-rv":""},h("h2",{class:"h2",text:sec.title||""}));
     const count=h("span",{class:"mono"}); head.append(count); w.append(head);
     if (!all.length){ w.append(h("p",{class:"lede",text:ui("New posts are on the way.")})); return h("section",{class:"sec"},w); }
-    const list=h("div",{class:sec.style==="list"?"post-list":"grid-cards post-grid"});
+    const list=h("div",{class:styleKind(sec)==="list"?"post-list":"grid-cards post-grid"});
     const cards=all.map(p=>{ const a=h("a",{class:"card post-card",href:"#post/"+encodeURIComponent(p.slug||p.id),"data-cat":p.category||"","data-rv":""},
-        sec.style==="list"?null:mediaBox(cfg,p.cover,{ratio:16/10,res:800}),
+        styleKind(sec)==="list"?null:mediaBox(cfg,p.cover,{ratio:16/10,res:800}),
         captionEl([fmtDate(p.date),categoryLabel(cfg,p.category)].filter(Boolean)),
         h("h3",{class:"h3",text:p.title||""}),h("p",{class:"post-ex",text:p.excerpt||""}));
       list.append(a); return a; });
@@ -556,10 +557,10 @@ const SECTIONS={
     const w=h("div",{class:"wrap"}), eb=eyebrowEl(sec.num,sec.eyebrow); if (eb){ eb.dataset.rv=""; eb.style.marginBottom="28px"; w.append(eb); }
     const items=sec.items||[], wm=(c,i)=>h("span",{class:"wm v"+(i%4),text:c.name||""});
     const s=h("section",{class:"sec"},w);
-    if (sec.style==="marquee"){
+    if (styleKind(sec)==="marquee"){
       [1,-1].forEach((d,row)=>{ const t=h("div",{class:"track"}); const list=row?[...items].reverse():items; for (let k=0;k<2;k++) list.forEach((c,i)=>t.append(wm(c,i+row)));
         s.append(h("div",{class:"marquee"},t)); t._dir=d; });
-    } else if (sec.style==="table"){
+    } else if (styleKind(sec)==="table"){
       w.append(h("div",{class:"tablewrap","data-rv":""},h("table",{},h("thead",{},h("tr",{},["Client","Sector","Since","Work"].map(x=>h("th",{scope:"col",text:x})))),
         h("tbody",{},items.map(c=>h("tr",{},h("td",{text:c.name||""}),h("td",{class:"m",text:c.sector||""}),h("td",{text:c.since||""}),h("td",{class:"m",text:c.work||""})))))));
     } else w.append(h("div",{class:"cl-grid","data-rv":""},items.map(wm)));
@@ -823,9 +824,9 @@ function afterRender(cfg,page){
 /* Preview draft shows every post; visitors see published posts whose time has come (and not passed: schedule.js). */
 function visiblePosts(cfg){ return (cfg.posts||[]).filter(p=>p&&(Site.preview||postLive(p))).slice().sort(byNewest); }
 /** The Blog posts section of the news page (the one a visitor goes back to), for its article settings. */
-function blogSection(cfg){ const pg=(cfg.pages||[]).find(p=>p.id===blogHome(cfg)); return pg?pg.sections.find(s=>s.type==="blog"&&!s.hidden&&s.style!=="slider")||pg.sections.find(s=>s.type==="blog"):null; }
+function blogSection(cfg){ const pg=(cfg.pages||[]).find(p=>p.id===blogHome(cfg)); return pg?pg.sections.find(s=>s.type==="blog"&&!s.hidden&&styleKind(s)!=="slider")||pg.sections.find(s=>s.type==="blog"):null; }
 /** Where a slider's "See all" goes: the page with a full Blog posts list (not this one). */
-function newsPage(cfg,here){ const pg=(cfg.pages||[]).find(p=>p!==here&&p.sections.some(s=>s.type==="blog"&&!s.hidden&&s.style!=="slider")); return pg?pg.id:""; }
+function newsPage(cfg,here){ const pg=(cfg.pages||[]).find(p=>p!==here&&p.sections.some(s=>s.type==="blog"&&!s.hidden&&styleKind(s)!=="slider")); return pg?pg.id:""; }
 /** The category buttons above a news page: they narrow its category rows. */
 function magazineFilter(cfg,box){
   const rows=[...box.querySelectorAll(".nw-group")], cats=rows.map(r=>r.dataset.cat).filter(c=>c&&c!=="*");
@@ -836,7 +837,7 @@ function magazineFilter(cfg,box){
     gsap.to(rows,{autoAlpha:0,y:10,duration:.25,ease:"power2.in",onComplete(){ rows.forEach(r=>r.hidden=!show.includes(r)); gsap.fromTo(show,{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.6,ease:"power3.out",stagger:.08}); }}); }});
   fc.setActive(0,{fill:true}); fc.el.style.marginTop="40px"; return fc.el;
 }
-function blogHome(cfg){ const has=f=>(cfg.pages||[]).find(p=>p.sections.some(s=>s.type==="blog"&&f(s))); const pg=has(s=>!s.hidden&&s.style!=="slider")||has(()=>true); return pg?pg.id:(cfg.site.homePage||"home"); }
+function blogHome(cfg){ const has=f=>(cfg.pages||[]).find(p=>p.sections.some(s=>s.type==="blog"&&f(s))); const pg=has(s=>!s.hidden&&styleKind(s)!=="slider")||has(()=>true); return pg?pg.id:(cfg.site.homePage||"home"); }
 function postPage(cfg,pageId){
   const m=/^post\/(.+)$/.exec(pageId||""); if (!m) return null;
   let slug=m[1]; try { slug=decodeURIComponent(slug); } catch(e){}

@@ -9,6 +9,7 @@
    - Fonts are NEVER touched: no font key is ever set (tested).
    - Still true on a Wild page: heroes stay one clean screen, no picture effects on heroes, at most five sections with something
      moving behind, and never three neighbours in a row. */
+import { styleKind } from './secstyle';
 import { choose, any, wowDress, wowTouches, WOW_MOODS } from './surprisewow';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -96,7 +97,7 @@ export function wildDress(s, md, rng, o = {}) {
   if (s.type === 'cards' && Array.isArray(s.items) && s.items.length >= 3) s.arrange = any(md.arrange && md.arrange.length ? md.arrange : ALL_ARRANGE, rng);
   /* a very large title on some sections (never on a hero) and a colour variation; the title and text colours stay the site's, and no font is touched */
   if (!hero && rng() < 0.6) s.btnLook = any(md.btn && md.btn.length ? md.btn : ALL_BTN, rng);
-  const st = isObj(s.style) ? { ...s.style } : {};
+  const st = { ...(isObj(s.style) ? s.style : styleKind(s) ? { kind: styleKind(s) } : {}) };
   let own = false;
   if (!hero && rng() < (md.big == null ? 0.25 : md.big)) { st.titleSize = any([1.4, 1.6, 1.8], rng); own = true; }
   if (!hero) { const c = rng() < (md.wash == null ? 0.5 : md.wash) ? wildColours(colors, rng) : null; if (c) { st.accent = c.accent; st.bg = c.bg; st.bgAlpha = c.bgAlpha; own = true; } }

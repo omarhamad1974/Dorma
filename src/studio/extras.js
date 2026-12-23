@@ -1,3 +1,4 @@
+import { styleKind } from './secstyle';
 import './cardlook.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -291,7 +292,7 @@ function ctaSection(cfg,sec){
   const w=h("div",{class:"wrap cta cta-al-"+al,"data-rv":""});
   const txt=h("div",{class:"cta-txt"}); if (sec.title) txt.append(h("h2",{class:"display",text:sec.title})); if (sec.text) txt.append(richText("p",{class:"lede"},sec.text));
   w.append(txt);
-  const b=ctaBlock(cfg,{button:sec.button,size:sec.size||"m",style:sec.style||"site",align:al,in:sec.in||"none",loop:sec.loop||"none",delay:sec.delay},{cls:"cb cb-sec"}); if (b) w.append(b);
+  const b=ctaBlock(cfg,{button:sec.button,size:sec.size||"m",style:styleKind(sec)||"site",align:al,in:sec.in||"none",loop:sec.loop||"none",delay:sec.delay},{cls:"cb cb-sec"}); if (b) w.append(b);
   return h("section",{class:"sec"},w);
 }
 

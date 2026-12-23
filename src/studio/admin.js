@@ -1,3 +1,4 @@
+import { styleKind, lookStyle } from './secstyle';
 import { doneLine } from "./pubtime";
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
@@ -517,6 +518,7 @@ function drawNamed(el,hex){ el.textContent=""; const v=String(hex||"").toLowerCa
 /** One field for obj[key]. Marked for "Go there" (reveal.js), so Missing texts can open this exact box. */
 function F(obj,key,kind,label,opts={},onChange=()=>{}){ const el=F0(obj,key,kind,label,opts,onChange); if (!opts.lang) markField(obj,key,el); return el; }
 function F0(obj,key,kind,label,opts={},onChange=()=>{}){
+  if (key==="style"&&kind==="select"&&obj.style&&typeof obj.style==="object"){ obj=obj.style; key="kind"; } // a section's Style word, kept inside its own Look (secstyle.js)
   if (Admin.wordsOnly&&!opts.lang&&!WORD_KEYS.has(key)&&!MEDIA_KINDS.has(kind)) return h("div",{class:"field",hidden:true});
   if (!opts.lang && bilingual(obj,key,kind)) return biField(obj,key,kind,label,opts,onChange);
   if (!opts.lang && isTx(obj[key])){ // English-only site: edit the English text and keep any Arabic already written
@@ -1825,7 +1827,7 @@ const gocTab=w=>/flow/.test(w)?"flows":/modal|pop-up/.test(w)?"modals":/animatio
 function lookLine(t,hint){ return h("div",{class:"ls-line"},lookBadge(t,{onChange:()=>openPanel(Admin.panel)}),h("button",{class:"btn sm",type:"button",text:"Make site default or reset…",onclick:()=>openLook(t,{onChange:()=>openPanel(Admin.panel)})}),h("span",{class:"hint",text:hint})); }
 function globalOrCustom(holder,key,{what="settings",flag=null,body,onChange=()=>{}}){
   const get=()=>flag?!!(holder[key]&&holder[key][flag]):!!(holder.custom&&holder.custom[key]);
-  const put=v=>{ if (flag){ if (!holder[key]||typeof holder[key]!=="object") holder[key]={}; holder[key][flag]=v; } else { if (!holder.custom||typeof holder.custom!=="object") holder.custom={}; holder.custom[key]=v; } };
+  const put=v=>{ if (flag){ if (key==="style") lookStyle(holder); else if (!holder[key]||typeof holder[key]!=="object") holder[key]={}; holder[key][flag]=v; } else { if (!holder.custom||typeof holder.custom!=="object") holder.custom={}; holder.custom[key]=v; } };
   const wrap=h("div",{class:"goc"});
   const draw=()=>{ wrap.textContent=""; const on=get(), opt=(v,l)=>h("button",{type:"button",role:"radio","aria-checked":String(on===v),class:on===v?"on":"",text:l,onclick:()=>{ if (on===v) return; put(v); onChange(); touch({theme:true}); draw(); }});
     wrap.append(h("div",{class:"seg",role:"radiogroup","aria-label":what},opt(false,"Use global"),opt(true,"Custom")));
@@ -2849,7 +2851,7 @@ const todayIso=()=>new Date().toISOString().slice(0,10);
 function blankPost(D,kind="article"){ let n=1; while (D.posts.some(p=>p.slug==="new-post-"+n)) n++; const p={id:uid("p"),slug:"new-post-"+n,kind,title:"New post",date:todayIso(),category:"",tags:[],author:D.site.brand||"",cover:"",excerpt:"",body:"",published:false,publishAt:"",hideAt:""}; D.posts.push(p); return p; }
 function panelBlog(body){
   const D=Store.draft;
-  const onPage=D.pages.find(p=>p.sections.some(s=>s.type==="blog"&&!s.hidden&&s.style!=="slider"))||D.pages.find(p=>p.sections.some(s=>s.type==="blog"));
+  const onPage=D.pages.find(p=>p.sections.some(s=>s.type==="blog"&&!s.hidden&&styleKind(s)!=="slider"))||D.pages.find(p=>p.sections.some(s=>s.type==="blog"));
   body.append(h("p",{class:"adm-intro",text:"Write posts here. Published posts appear on every page that has a Blog posts section"+(onPage?" (now: "+plain(onPage.title)+")":"; add one under Pages")+", newest first, each at its own address. Drafts are only visible in Preview draft."}),h("div",{class:"imp-links"},importLink("posts","Import posts from a file")));
   body.append(comingUp(D),newsSetup(D),articleCard());
   const sorted=()=>D.posts.slice().sort(byNewest);
@@ -2877,7 +2879,7 @@ function panelBlog(body){
 /* ---------- news slider on Home and the News page layout (newsviews.js) in one press each ---------- */
 function newsSetup(D){
   const home=D.pages.find(p=>p.id===D.site.homePage)||D.pages[0], blogs=D.pages.flatMap(p=>p.sections.filter(s=>s.type==="blog").map(s=>[p,s]));
-  const slider=home&&home.sections.find(s=>s.type==="blog"&&s.style==="slider"), list=blogs.find(([p,s])=>s.style!=="slider");
+  const slider=home&&home.sections.find(s=>s.type==="blog"&&styleKind(s)==="slider"), list=blogs.find(([p,s])=>styleKind(s)!=="slider");
   const box=h("div",{class:"imp-links",style:"display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px"});
   if (home&&!slider) box.append(h("button",{class:"btn sm",type:"button",text:"Add a news slider to "+plain(home.title),title:"Puts a Blog posts section in Slider style on the home page. A section there labelled \"news\" is hidden (not deleted) and the slider takes its place, heading and label.",onclick:()=>{
     const old=home.sections.find(s=>s.anchor==="news"&&s.type!=="blog"&&!s.hidden), at=old?home.sections.indexOf(old)+1:home.sections.length;
@@ -3163,7 +3165,7 @@ function sectionExtras(s,{top=[],smart=null,deco=null,timing=[]}={}){
   const drawBgColour=()=>{ bgColour.textContent="";
     if (s.style&&s.style.custom) bgColour.append(fieldsFor(s.style,[["bg","color","Background colour",{optional:true,placeholder:"Site's section colour",globalLabel:"Site's section colour"}],["bgAlpha","range","Background strength",{min:0,max:1,step:.05}]]),sectionPaletteRow(s.style,drawBgColour));
     else bgColour.append(h("p",{class:"hint",style:"margin:0"},"Colour: the site's section colour (Design → Spacing and layout → Section backgrounds). ",
-      h("button",{type:"button",class:"linkish",text:"Give this section its own colour",title:"Switches this section's Look below to Custom",onclick:()=>{ if (!s.style||typeof s.style!=="object") s.style={}; s.style.custom=true; touch({theme:true}); drawBgColour(); drawLook(); drawSpace(); }}),
+      h("button",{type:"button",class:"linkish",text:"Give this section its own colour",title:"Switches this section's Look below to Custom",onclick:()=>{ lookStyle(s).custom=true; touch({theme:true}); drawBgColour(); drawLook(); drawSpace(); }}),
       " (this switches its Look below to Custom)."));
   };
   drawBgColour();
@@ -3179,7 +3181,7 @@ function sectionExtras(s,{top=[],smart=null,deco=null,timing=[]}={}){
   const SPACE=["pad","padPhone","padTop","padBottom","width"], space={};
   SPACE.forEach(k=>Object.defineProperty(space,k,{enumerable:true,
     get:()=>s.style&&s.style.custom?(s.style[k]??""):"",
-    set:v=>{ if (!s.style||typeof s.style!=="object") s.style={};
+    set:v=>{ lookStyle(s);
       if (!s.style.custom){ if (v===""||v==null) return; SPACE.forEach(x=>{ if (x!==k) delete s.style[x]; }); s.style.custom=true; queueMicrotask(()=>{ drawLook(); drawBgColour(); }); }
       s.style[k]=v; }}));
   const spaceBox=h("div",{class:"sec-space"});

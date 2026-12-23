@@ -11,7 +11,7 @@
    Pure: no DOM. tests/catbuild.test.ts. */
 import { catFamily, childCategories } from './libcats';
 import { pickLine } from './sentencebank';
-import { makePicker } from './smartfill';
+import { makePicker, LOGO_TYPES, logoCount } from './smartfill';
 import { markAllows } from './webmark';
 import { socialCats, isSocialFile, opensSocial } from './socialfiles';
 import { SECTION_TYPES } from './data';
@@ -130,6 +130,11 @@ export function buildFromCategory(cfg, obj, kind, catId, n, uid = (p) => p + Mat
   if (kind === 'section' && obj.type === 'services') {
     obj.source = 'tree'; obj.category = catId;
     return { ok: true, n: 0, msg: 'This Services section now follows ' + name + ' in the services tree: its services, pictures and short lines fill in by themselves.' };
+  }
+  if (kind === 'section' && LOGO_TYPES.includes(obj.type)) { // follows the category instead of fixing today's logos
+    obj.source = 'library'; obj.category = catId; obj.categories = [];
+    const k = logoCount(cfg, catId);
+    return { ok: true, n: k.shown, msg: 'Shows every picture in ' + name + ' (' + k.shown + ' now), and follows it from here on.' };
   }
   if (kind === 'carousel' && obj.source === 'tree') return { ok: false, n: 0, msg: 'This carousel already follows the services tree and fills itself.' };
   const E = buildEntries(cfg, catId, n, { seed });
