@@ -2,6 +2,7 @@
    (page, header, section, title, text, panel, pop colour) and every colour in words. One press applies a palette,
    Undo puts the colours back. Then: lighter/darker and strength sliders, the hover colour, and matching extra
    colours. Rules and palettes: palettes.js (pure). */
+import { copyWith, tryTile } from './trypanel';
 import { h, hexOk, applyTheme, clone } from './core';
 import { Store } from './store';
 import { card, touch, toast, openPanel, colorPanel, Admin } from './admin';
@@ -78,13 +79,16 @@ export function tile(p, { saved = null, extra = null } = {}) {
   const more = h('details', { class: 'pq-more' }, h('summary', { text: 'Colours in words' }), ...(light ? wordsTable(p) : [h('p', { class: 'hint', text: paletteWords(p.dark) })]));
   const use = h('button', { class: 'btn sm' + (on ? '' : ' primary'), type: 'button', text: on ? 'In use' : 'Use this palette', onclick: () => applyOne(p, name) });
   const rm = saved ? h('button', { class: 'btn sm', type: 'button', text: 'Remove', onclick: () => askConfirm({ msg: 'Remove the saved palette "' + name + '"? The site colours do not change.', yes: () => { saved(); touch(); redraw(); } }) }) : null;
-  return h('article', { class: 'pq-tile' + (on ? ' on' : '') },
+  const el = h('article', { class: 'pq-tile' + (on ? ' on' : '') });
+  const go = tryTile(el, { id: p.id || name, label: name, family: 'look', now: on, copy: () => copyWith(c => usePalette(c.theme, p)), use: () => applyOne(p, name) });
+  el.append(...[
     h('div', { class: 'pq-top' }, h('strong', { text: name }), badges),
     h('div', { class: 'pq-pair' }, quickView(p.dark, { label: name + ', dark mode' }), light ? quickView(p.light, { light: true, label: name + ', light mode' }) : null),
     ratioBar(p.dark),
     h('p', { class: 'pq-note', text: p.note || paletteWords(p.dark) }),
     h('p', { class: 'pq-sum' }, h('b', { text: 'Dark: ' }), paletteWords(p.dark), light ? h('br') : null, light ? h('b', { text: 'Light: ' }) : null, light ? paletteWords(p.light) : null),
-    more, h('div', { class: 'pq-actions' }, use, rm, extra));
+    more, h('div', { class: 'pq-actions' }, use, h('button', { class: 'btn sm', type: 'button', text: 'Try it', title: 'See it on your site first. Nothing changes until you press Use this.', onclick: go }), rm, extra)]);
+  return el;
 }
 
 /** The Palettes card. */

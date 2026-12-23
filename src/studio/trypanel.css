@@ -1,0 +1,58 @@
+/* Try before you pick (trypanel.js): the floating preview, and the small card drawings of the lists (typepick.js) */
+.try-panel{position:fixed;z-index:9010;display:flex;flex-direction:column;background:var(--panel,#0d1526);color:var(--fg);border:1px solid var(--accent-line);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.5);overflow:hidden}
+.try-panel[hidden]{display:none}
+.try-panel.is-top{border-radius:0 0 16px 16px;border-width:0 0 1px;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
+.try-panel.is-passive:not(.is-held){pointer-events:none}
+.try-head,.try-foot{display:flex;align-items:center;gap:8px;padding:8px 10px;flex:none}
+.try-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.try-name b{font-size:.88rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.try-name small{font-size:.72rem;color:var(--muted)}
+.try-tools{display:flex;gap:4px;flex:none}
+.try-t{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;border:1px solid transparent;background:none;color:var(--fg);cursor:pointer;opacity:.7}
+.try-t svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.try-t:hover,.try-t[aria-pressed=true]{opacity:1;border-color:var(--faint);background:var(--accent-soft)}
+.try-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--dk-ink,#05060a)}
+.try-frame{position:absolute;top:0;border:0;transform-origin:0 0;opacity:0;transition:opacity .2s}
+.try-stage.is-ready .try-frame{opacity:1}
+.try-stage.is-ready .try-wait{display:none}
+.try-wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--dk-muted,#aab);font-size:.85rem}
+.try-say{flex:1;min-width:0;font-size:.74rem;color:var(--muted)}
+.try-foot .btn{min-height:38px}
+.is-passive:not(.is-held) .try-foot .btn{visibility:hidden}
+@media (max-width:899px){.try-head{padding:6px 10px}.try-foot{padding:6px 10px 8px}.try-foot .btn{min-height:44px;flex:1;justify-content:center}.try-say:empty{display:none}.try-t{width:40px;height:40px}}
+.tp-tile.held{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.tp-pop.has-try:not(.sheet) .tp-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.is-trying{outline:2px solid var(--accent);outline-offset:2px}
+
+/* the drawings: the site's own dark colours, title font, first card title and first picture (--tk-pic) */
+.tp-sc.tk{display:grid;place-items:center;background:var(--dk-ink,#0b1528);color:var(--dk-fg,#eef2fb)}
+.tk-card{--r:3px;--p:6%;position:relative;width:62%;display:flex;flex-direction:column;box-sizing:border-box;border-radius:var(--r);overflow:hidden;background:var(--dk-panel);border:1px solid var(--dk-faint)}
+.tk-pic{height:26cqh;background:var(--tk-pic,linear-gradient(160deg,#2a8fe0,#0d3f7a)) center/cover}
+.tk-in{display:flex;flex-direction:column;gap:4cqh;padding:var(--tk-pad,6cqh 7cqw)}
+.tk-in span{display:block}
+.tk-title{font:600 9cqw/1.15 var(--display,sans-serif);color:var(--dk-heading,var(--dk-fg));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-line{height:3cqh;border-radius:2px;background:var(--dk-muted);opacity:.6}
+.tk-line.s{width:65%}
+.tk-flat .tk-card{border-color:transparent}
+.tk-outline .tk-card{background:transparent}
+.tk-glass .tk-card{background:var(--dk-glass)}
+.tk-glass{background:radial-gradient(circle at 25% 25%,var(--dk-accent-line),transparent 45%),var(--dk-ink)!important}
+.tk-shadow .tk-card{border-color:transparent;box-shadow:0 8cqh 14cqh -6cqh #000}
+.tk-accent .tk-card{border-top:2.5px solid var(--dk-accent)}
+.tk-line-look .tk-card{background:transparent;border-width:0 0 1px;border-radius:0}
+.tk-lifted .tk-card{border-color:transparent;box-shadow:0 2px 3px rgba(0,0,0,.4),0 9cqh 12cqh -5cqh #000;transform:translateY(-4%)}
+.tk-print .tk-card{border:1.5px solid var(--dk-muted);border-radius:0;box-shadow:4px 4px 0 var(--dk-accent)}
+.tk-sharp .tk-card{--r:0}.tk-soft .tk-card{--r:4px}.tk-round .tk-card{--r:9px}.tk-pill .tk-card{--r:15px}
+.tk-tight{--tk-pad:2cqh 3cqw}.tk-compact{--tk-pad:4cqh 5cqw}.tk-roomy{--tk-pad:10cqh 12cqw}
+.tk-nodesc .tk-line{display:none}
+.tk-phone .tk-card{width:44%}
+.tk-btn{padding:6cqh 9cqw;border-radius:100px;font:600 8.5cqw/1 var(--display,sans-serif);border:1px solid var(--dk-accent-line);color:var(--dk-fg);background:var(--dk-accent-soft);box-shadow:0 0 10px -2px var(--dk-accent-glow)}
+.tk-b-solid .tk-btn{background:var(--dk-accent);border-color:var(--dk-accent);color:var(--dk-ink);box-shadow:none}
+.tk-b-outline .tk-btn{background:transparent;border:1.5px solid var(--dk-accent);box-shadow:none}
+.tk-b-glass .tk-btn{background:var(--dk-glass);border-color:var(--dk-faint);box-shadow:none}
+.tk-b-lifted .tk-btn{background:var(--dk-panel);border-color:transparent;box-shadow:0 5cqh 9cqh -3cqh #000}
+.tk-b-print .tk-btn{background:var(--dk-accent);color:var(--dk-ink);border-radius:0;border-color:var(--dk-accent);box-shadow:3px 3px 0 var(--dk-fg)}
+.tk-b-pill .tk-btn{box-shadow:none}
+.tk-photo{position:relative;width:64%;height:70%;border-radius:4px;background:var(--tk-pic,linear-gradient(160deg,#2a8fe0,#0d3f7a)) center/cover}
+.tk-swatch{display:flex;align-items:stretch;place-items:stretch}
+.tk-swatch span{flex:1}.tk-swatch span.p{flex:.6}.tk-swatch span.w{flex:2.4}

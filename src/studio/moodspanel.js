@@ -5,6 +5,7 @@ import { Store } from './store';
 import { touch, toast, openPanel } from './admin';
 import { MOODS, applyMood, restoreMood, moodLines, moodInUse } from './moods';
 import { PALETTE, colourWords } from './palettes';
+import { copyWith, tryTile } from './trypanel';
 
 let UNDO = null; // { snap, name }
 const redraw = () => { const y = scrollY; openPanel('style'); requestAnimationFrame(() => scrollTo(0, y)); };
@@ -38,12 +39,16 @@ export function moodsParts() {
   loadFonts(MOODS.flatMap(m => [m.fonts.display, m.fonts.body, m.fonts.arabic]));
   const grid = h('div', { class: 'md-grid' }, ...MOODS.map(m => {
     const on = now === m.id;
-    return h('article', { class: 'md-tile' + (on ? ' on' : '') },
+    const el = h('article', { class: 'md-tile' + (on ? ' on' : '') });
+    const go = tryTile(el, { id: m.id, label: m.name, family: 'look', now: on, copy: () => copyWith(c => applyMood(c, m)), use: () => use(m) });
+    el.append(...[
       h('div', { class: 'pq-top' }, h('strong', { text: m.name }), on ? h('span', { class: 'pq-b on', text: 'In use' }) : null),
       sample(m),
       h('p', { class: 'pq-note', text: m.words }),
       h('dl', { class: 'md-lines' }, ...moodLines(m).flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
-      h('div', { class: 'pq-actions' }, h('button', { class: 'btn sm' + (on ? '' : ' primary'), type: 'button', text: on ? 'In use' : 'Use this style', onclick: () => use(m) })));
+      h('div', { class: 'pq-actions' }, h('button', { class: 'btn sm' + (on ? '' : ' primary'), type: 'button', text: on ? 'In use' : 'Use this style', onclick: () => use(m) }),
+        h('button', { class: 'btn sm', type: 'button', text: 'Try it', title: 'See it on your site first. Nothing changes until you press Use this.', onclick: go }))].filter(Boolean));
+    return el;
   }));
   const undoBar = UNDO ? h('div', { class: 'pq-undo', role: 'status' }, h('span', { text: '"' + UNDO.name + '" is in place.' }),
     h('button', { class: 'btn sm primary', type: 'button', text: 'Undo: bring my look back', onclick: undo })) : null;
