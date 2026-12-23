@@ -33,6 +33,7 @@ export const TILES = [
   { id: 'picturesLook', label: 'Picture effects', panel: 'pictures', icon: 'design' },
   { id: 'motionLook', label: 'Motion', panel: 'motion', icon: 'design' },
   { id: 'services', label: 'Services', panel: 'categories', icon: 'content' },
+  { id: 'needsTile', label: 'Client needs', panel: 'needs', icon: 'content' },
   { id: 'popups', label: 'Pop-ups', panel: 'modals', icon: 'content' },
   { id: 'library', label: 'Library', panel: 'media', icon: 'library' },
   { id: 'stock', label: 'Free stock photos', panel: 'stock', icon: 'search' },

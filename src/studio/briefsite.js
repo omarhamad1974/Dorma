@@ -5,7 +5,7 @@
             opens the page that has one, through sessionStorage PICK_KEY). */
 import './brief.css';
 import { gsap } from 'gsap';
-import { h, ui, esc, plain, eyebrowEl, emphasize, richText, mediaBox, iconSvg, hexOk, ARROW_SVG, reduce } from './core';
+import { LANG, h, ui, esc, plain, eyebrowEl, emphasize, richText, mediaBox, iconSvg, hexOk, ARROW_SVG, reduce } from './core';
 import { submitEnquiry } from './store';
 import { briefServices, questionsFor, generalQuestions, missingOn, briefPayload, plannerServices, briefTarget, BRIEF_STEPS, PICK_EVENT, PICK_KEY } from './brief';
 
@@ -22,12 +22,15 @@ const serviceIcon = (cfg, s) => (s.icon ? h('span', { class: 'bf-ic', style: hex
 
 /* ---------- the brief form ---------- */
 export function briefSection(cfg, sec, page) {
-  const services = briefServices(cfg, sec.services).map((s) => ({ ...s, label: P(s.label), text: P(s.text) }));
+  const say = (s) => ({ ...s, label: P(s.label), text: P(s.text) });
+  const services = briefServices(cfg, sec.services).map(say);
   const st = { step: 0, services: [], answers: {}, contact: {}, notes: '', occasion: '', sent: false };
   // a pick from "What are you planning?" on another page
   try { const pick = JSON.parse(sessionStorage.getItem(PICK_KEY) || 'null'); if (pick && Array.isArray(pick.services)) { sessionStorage.removeItem(PICK_KEY); take(pick); } } catch { /* nothing picked */ }
   function take(pick) {
-    st.services = pick.services.filter((id) => services.some((s) => s.id === id));
+    /* a picked service the form doesn't list (it lists service groups unless told otherwise) joins the list, so no pick is lost */
+    const more = pick.services.filter((id) => !services.some((s) => s.id === id)); if (more.length) services.unshift(...briefServices(cfg, more).map(say));
+    st.services = pick.services.filter((id) => services.some((s) => s.id === id)); if (sec.pickOne) st.services = st.services.slice(0, 1);
     st.occasion = P(pick.occasion || ''); if (st.services.length && st.step === 0) st.step = 1;
     if (pick.notes) st.notes = String(pick.notes).slice(0, 3000); // e.g. "Paper size: A4 (21 × 29.7 cm, portrait)" from the paper sizes guide
   }
@@ -76,6 +79,8 @@ export function briefSection(cfg, sec, page) {
   }
   function questionsStep() {
     const qs = allQs(), wrap = h('div', { class: 'bf-qs' });
+    if (st.services.length && services.length > 1) wrap.append(h('p', { class: 'bf-picked' }, ui('What you need') + ': ', h('b', { text: services.filter((s) => st.services.includes(s.id)).map((s) => s.label).join(LANG.cur === 'ar' ? '، ' : ', ') }),
+      h('button', { type: 'button', class: 'bf-back', text: ui('Change'), onclick: () => { st.step = 0; draw(true); } })));
     qs.forEach((q) => {
       const id = 'bf-' + sec.id + '-' + q.id, v = st.answers[q.id];
       const lab = h('span', { class: 'bf-q', text: q.q + (q.required ? ' *' : '') });
@@ -100,6 +105,8 @@ export function briefSection(cfg, sec, page) {
   }
   function contactStep() {
     const wrap = h('div', { class: 'bf-qs' });
+    if (st.services.length && services.length > 1) wrap.append(h('p', { class: 'bf-picked' }, ui('What you need') + ': ', h('b', { text: services.filter((s) => st.services.includes(s.id)).map((s) => s.label).join(LANG.cur === 'ar' ? '، ' : ', ') }),
+      h('button', { type: 'button', class: 'bf-back', text: ui('Change'), onclick: () => { st.step = 0; draw(true); } })));
     [['name', 'Your name', 'text', true], ['company', 'Company', 'text'], ['email', 'Email', 'email'], ['phone', 'Phone', 'tel']].forEach(([k, l, type, req]) => {
       const id = 'bf-' + sec.id + '-' + k, i = h('input', { id, type, maxlength: '200', autocomplete: k === 'name' ? 'name' : k === 'company' ? 'organization' : k === 'phone' ? 'tel' : 'email' });
       i.value = st.contact[k] || ''; i.addEventListener('input', () => { st.contact[k] = i.value; });

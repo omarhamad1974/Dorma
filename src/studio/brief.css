@@ -4,7 +4,7 @@
 .bf-steps{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;counter-reset:none}
 .bf-steps li{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem}
 .bf-steps b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--faint);font-family:var(--mono);font-size:.75rem}
-.bf-steps li.on{color:var(--fg)}.bf-steps li.on b{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#111)}
+.bf-steps li.on{color:var(--fg)}.bf-steps li.on b{background:var(--accent);border-color:var(--accent);color:var(--ink,#040915)}
 .bf-steps li.done b{border-color:var(--accent);color:var(--accent)}
 .bf-ask{margin:0 0 12px;font-size:1.05rem}
 .bf-occ{margin:0 0 8px;color:var(--accent);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase}
@@ -24,6 +24,7 @@
 .bf-note{grid-column:1/-1;margin:0;color:var(--muted);font-size:.9rem}
 .bf-sum{white-space:pre-wrap;font:inherit;margin:0 0 10px;padding:14px 16px;border-radius:var(--radius,10px);border:1px dashed var(--faint);line-height:1.6}
 .bf-go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:22px}
+.bf-picked{margin:0 0 18px;color:var(--muted)}.bf-picked b{color:var(--fg);font-weight:600}.bf-picked .bf-back{margin-inline-start:8px;padding:6px 0}
 .bf-back{background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .bf-status{margin:0;font-size:.78rem;color:var(--muted)}
 .bf-done{display:flex;flex-direction:column;align-items:flex-start;gap:18px}
