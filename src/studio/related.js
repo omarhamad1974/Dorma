@@ -46,7 +46,7 @@ export function relatedItems(cfg, sec = {}, { page = null, posts = null, preview
   const limit = Math.max(1, Math.min(24, +sec.limit || 6));
   const from = (typeof sec.from === 'string' && sec.from) || pageCategory(cfg, page);
   const out = [];
-  (sec.items || []).filter((x) => x && !x.hidden && (str(x.title) || x.media)).forEach((x, i) => out.push({ kind: 'pick', id: 'pick-' + i, title: x.title, text: x.text || '', media: x.media || '', action: x.action || null, score: 100 }));
+  (sec.items || []).filter((x) => x && !x.hidden && (str(x.title) || x.media)).forEach((x, i) => out.push({ kind: 'pick', id: 'pick-' + i, title: x.title, text: x.text || '', media: x.media || '', icon: x.icon || '', action: x.action || null, score: 100 }));
   if (!from) return out.slice(0, limit);
   const off = offSet(cfg), pages = new Map((cfg.pages || []).filter((p) => p && p.id).map((p) => [p.id, p]));
   const here = page && page.id, used = new Set(here ? [here] : []);

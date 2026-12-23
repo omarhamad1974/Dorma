@@ -4,9 +4,9 @@
    a button that hands the size to the project brief form (on this page, or the page the button opens). */
 import './papersizes.css';
 import { gsap } from 'gsap';
-import { h, ui, esc, plain, eyebrowEl, emphasize, richText, ARROW_SVG, reduce, runAction, LANG } from './core';
+import { h, ui, esc, plain, eyebrowEl, emphasize, richText, ARROW_SVG, reduce, LANG } from './core';
 import { shownSizes, unitsFor, sizeText, relations, layoutSizes, startIndex, briefNote } from './papersizes';
-import { PICK_EVENT, PICK_KEY } from './brief';
+import { askTarget, askAbout } from './asksite';
 
 const P = (v) => plain(v == null ? '' : v);
 const NS = 'http://www.w3.org/2000/svg';
@@ -58,16 +58,12 @@ export function paperSizesSection(cfg, sec) {
       chips.append(sw);
     }
   };
-  const target = () => {
-    if (sec.briefHere !== false && document.querySelector('.brief-sec')) return 'here';
-    return sec.action && sec.action.type && sec.action.type !== 'none' ? 'action' : '';
-  };
   const drawPanel = (anim) => {
     panel.textContent = ''; const s = list[st.open]; if (!s) return;
     const rel = relations(s, list);
     const relLine = [rel.halfOf ? ui('Half of') + ' ' + rel.halfOf : '', rel.doubleOf ? ui('Double') + ' ' + rel.doubleOf : ''].filter(Boolean).join(' · ');
     const uses = (s.uses || []).map(P).filter(Boolean);
-    const go = target();
+    const go = askTarget(sec.action, sec.briefHere !== false);
     panel.append(
       h('div', { class: 'ps-name', text: P(s.name) }),
       h('div', { class: 'ps-info' },
@@ -78,10 +74,7 @@ export function paperSizesSection(cfg, sec) {
         uses.length ? h('p', { class: 'ps-good' }, h('b', { text: (P(sec.goodLabel) || ui('Good for')) + ': ' }), uses.join(', ')) : null,
         go ? h('button', { type: 'button', class: 'more', html: esc(P(sec.buttonText) || ui('Ask about this size')) + ARROW_SVG, onclick: () => {
           const note = briefNote(s, main, st.orient, { size: ui('Paper size'), unit: unitWord(main), orient: st.orient === 'landscape' ? ui('Landscape') : ui('Portrait') });
-          const pickData = { services: Array.isArray(sec.services) ? sec.services.slice() : [], notes: note };
-          if (go === 'here') { dispatchEvent(new CustomEvent(PICK_EVENT, { detail: pickData })); const f = document.querySelector('.brief-sec'); if (f) f.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); return; }
-          try { sessionStorage.setItem(PICK_KEY, JSON.stringify(pickData)); } catch { /* the form opens empty */ }
-          runAction(cfg, sec.action);
+          askAbout(cfg, { action: sec.action, briefHere: sec.briefHere !== false, note, services: sec.services });
         } }) : null));
     if (anim && !reduce) gsap.fromTo(panel.children, { y: 10, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.4, stagger: 0.05, ease: 'power3.out' });
   };
