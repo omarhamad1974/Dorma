@@ -1,0 +1,20 @@
+/* Social › Connections and Post now (postnowpanel.js) */
+.adm .pn-con,.adm .pn-key{display:flex;flex-direction:column;gap:12px}
+.adm .pn-steps{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px;font-size:.86rem;line-height:1.5}
+.adm .pn-steps a{color:var(--accent);text-decoration:underline}
+.adm .pn-row{display:flex;gap:8px;flex-wrap:wrap}
+.adm .pn-row input{flex:1;min-width:min(220px,100%);padding:10px 12px;border:1px solid var(--faint);border-radius:8px;background:var(--glass);color:var(--fg);font:inherit}
+.adm .pn-pages{display:flex;flex-direction:column;gap:8px}
+.adm .pn-page{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--faint);border-radius:8px}
+.adm .pn-page .grow{display:flex;flex-direction:column;gap:3px;min-width:0}
+.adm .pn-page small{color:var(--muted);font-size:.78rem;line-height:1.45}
+.adm .pn-dot{flex:none;width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--warn)}
+.adm .pn-page.ok .pn-dot{background:#3ccf8e}
+.adm .pn-more summary{cursor:pointer;font-size:.84rem;color:var(--muted)}
+.adm .pn-more[open]>summary{margin-bottom:12px}
+.adm .pn-more .btn.danger{margin-top:12px}
+.adm .pn-send{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.adm .pn-send p{margin:0}
+.adm .pn-send .soc-warn{flex:1 1 100%}
+.adm .pn-pic{display:block;max-width:100%;max-height:min(38vh,320px);margin:10px auto;border-radius:8px}
+.adm .pn-text{max-height:22vh;overflow:auto;white-space:pre-wrap;unicode-bidi:plaintext;overflow-wrap:anywhere;padding:10px 12px;border:1px solid var(--faint);border-radius:8px;font-size:.86rem;line-height:1.5}

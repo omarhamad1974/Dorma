@@ -16,15 +16,16 @@ export const AREAS = [
   ['proposals', 'Presentations', 'Presentations, proposals and offers for clients, and their templates'],
   ['clients', 'Clients and leads', 'Client and lead details, logins for clients'],
   ['rfq', 'Price requests', 'Requests for prices sent to a team member, and their answers'],
-  ['social', 'Social', 'Social posts, calendar and video maker'],
+  ['social', 'Social', 'Social posts, calendar and video maker. Publish also allows Post now'],
   ['inbox', 'Inbox', 'Messages from the site forms'],
   ['ai', 'AI writing', 'Write with AI and its archive'],
   ['care', 'Site care', 'Health check and backups']
 ];
 export const AREA_IDS = AREAS.map(a => a[0]);
 export const LEVELS = [['none', 'None'], ['view', 'View'], ['edit', 'Edit'], ['publish', 'Publish']];
+/* Social: Publish = may press Post now (public posts); Edit = prepares them. */
 /* Areas whose changes go live with Publish. In the others, Edit already takes effect (they are not part of the site settings). */
-export const PUBLISHED_AREAS = new Set(['words', 'pages', 'blocks', 'blog', 'shop', 'design', 'library']);
+export const PUBLISHED_AREAS = new Set(['words', 'pages', 'blocks', 'blog', 'shop', 'design', 'library', 'social']);
 const RANK = { none: 0, view: 1, edit: 2, publish: 3 };
 export const rank = l => RANK[l] || 0;
 export const areaName = id => (AREAS.find(a => a[0] === id) || [id, id])[1];

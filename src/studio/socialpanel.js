@@ -3,7 +3,7 @@
    hashtags, a link back, a picture cropped to each platform's size and carousel slide text, all ready to copy.
    Calendar: plan posts on the weekly rhythm and mark them drafted, scheduled or posted.
    Social settings: tones and templates per platform, hashtag sets, carousel slides and the weekly rhythm.
-   Everything here is the studio's own text work: no AI service and no automatic posting (yet). */
+   Post now (postnowpanel.js) sends one calendar entry to its page through Buffer; nothing goes out by itself. */
 import { $$, h, esc, plain, mediaItem, mediaUrl, mediaNode, overlayEl } from './core';
 import { Store, Social, loadSocial, scheduleSocialSave } from './store';
 import { Site } from './site';
@@ -21,6 +21,7 @@ import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, TOPICS, TOPIC_NAME, STATUS
 import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import { PLATFORM_AI } from './socialai';
 import { openCarousel } from './carouselpanel';
+import { connectionsCard, postNowRow } from './postnowpanel';
 
 const DAYS = ["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const PLAT_IC = {
@@ -90,21 +91,28 @@ function cropPreview(D,id,plat,fmtKey){
   box.append(h("span",{class:"soc-size mono",text:label+" · "+w+"×"+hh}));
   return box;
 }
-/** Draws the picture at the platform size and saves it as a JPG. Library and uploaded pictures only. */
+/** The picture drawn at the platform size, as a JPG blob. Throws when it can't be drawn. */
+async function cropBlob(D,id,plat,fmtKey){
+  const [,,w,hh]=formatOf(plat,fmtKey), m=mediaItem(D,id);
+  const c=document.createElement("canvas"); c.width=w; c.height=hh; const g=c.getContext("2d");
+  if (m.kind==="scene"){ const n=mediaNode(D,id,{w,hh}); g.drawImage(n,0,0); }
+  else {
+    const img=new Image(); img.crossOrigin="anonymous"; img.decoding="async";
+    await new Promise((res,rej)=>{ img.onload=res; img.onerror=rej; img.src=mediaUrl(m); });
+    const f=focusOf(m), k=Math.max(w/img.naturalWidth,hh/img.naturalHeight), sw=w/k, sh=hh/k;
+    g.fillStyle="#fff"; g.fillRect(0,0,w,hh); // see-through pictures: white, not black
+    g.drawImage(img,(img.naturalWidth-sw)*f.x,(img.naturalHeight-sh)*f.y,sw,sh,0,0,w,hh);
+  }
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.9)); if (!blob) throw new Error("no blob");
+  return blob;
+}
+/** Saves the picture at the platform size as a JPG. Library and uploaded pictures only. */
 async function downloadCrop(D,id,plat,fmtKey,name){
   const [,,w,hh]=formatOf(plat,fmtKey), m=id?mediaItem(D,id):null;
   if (!m){ toast("Pick a picture first."); return; }
   if (m.kind==="video"||m.kind==="article"){ toast("Pick a picture: videos can't be cropped here."); return; }
-  const c=document.createElement("canvas"); c.width=w; c.height=hh; const g=c.getContext("2d");
   try {
-    if (m.kind==="scene"){ const n=mediaNode(D,id,{w,hh}); g.drawImage(n,0,0); }
-    else {
-      const img=new Image(); img.crossOrigin="anonymous"; img.decoding="async";
-      await new Promise((res,rej)=>{ img.onload=res; img.onerror=rej; img.src=mediaUrl(m); });
-      const f=focusOf(m), k=Math.max(w/img.naturalWidth,hh/img.naturalHeight), sw=w/k, sh=hh/k;
-      g.drawImage(img,(img.naturalWidth-sw)*f.x,(img.naturalHeight-sh)*f.y,sw,sh,0,0,w,hh);
-    }
-    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.9)); if (!blob) throw new Error("no blob");
+    const blob=await cropBlob(D,id,plat,fmtKey);
     const a=h("a",{href:URL.createObjectURL(blob),download:(name||"dorma-post")+"-"+plat+"-"+w+"x"+hh+".jpg"}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     toast("Picture saved at "+w+"×"+hh+".");
   } catch { toast("Couldn't make the picture. Try another one, or download it from the Library."); }
@@ -119,7 +127,7 @@ function pickSource(key,{date=""}={}){ COMP.aiNote=""; COMP.key=key; COMP.sets=n
 function panelSocial(body){
   withSocial(body,()=>{
     const D=Store.draft, sources=socialSources(D);
-    body.append(h("p",{class:"adm-intro",text:"Pick a page, section, blog post, catalog item or flow. Its own words become posts for each platform, in English and Arabic, with hashtags, a link back and a picture at the right size. Edit anything before copying. Nothing is posted for you."}),saveNote());
+    body.append(h("p",{class:"adm-intro",text:"Pick a page, section, blog post, catalog item or flow. Its own words become posts for each platform, in English and Arabic, with hashtags, a link back and a picture at the right size. Edit anything before copying, or add it to the calendar and press Post now there."}),saveNote());
     const list=h("div",{class:"soc-pick"}), det=h("div",{class:"soc-det"});
     const q=h("input",{type:"search",placeholder:"Search","aria-label":"Search the site's content",value:COMP.q});
     const ty=h("select",{"aria-label":"Kind"}); TYPE_FILTER.forEach(([v,l])=>ty.append(h("option",{value:v,text:l,selected:COMP.type===v})));
@@ -341,9 +349,9 @@ function entryRow(D,SS,e,redraw){
     L.forEach(l=>{ if (!e.slides[l]) return; const t=h("textarea",{class:"soc-text",rows:6}); t.value=e.slides[l]; if (l==="ar"){ t.dir="rtl"; t.lang="ar"; } t.addEventListener("input",()=>{ e.slides[l]=t.value; save(); });
       sc.append(h("div",{class:"soc-cap"},h("div",{class:"soc-cap-head"},h("b",{text:"Carousel slides · "+LANG_NAME[l]}),h("span",{class:"grow"}),copyBtn(()=>t.value)),t)); });
     ed.append(sc); }
-  ed.append(pic,meta,h("div",{class:"soc-actions"},
+  ed.append(pic,meta,postNowRow(e,{ langs:L, redraw, makePicture:x=>cropBlob(D,x.image,x.platform,x.format) }),h("div",{class:"soc-actions"},
     e.source?h("button",{class:"btn sm",type:"button",text:"Open in Create posts",onclick:()=>{ pickSource(e.source,{date:e.date}); openPanel("social"); }}):null,
-    h("button",{class:"btn sm",type:"button",html:IC.copy+"Duplicate",onclick:()=>{ const c={...JSON.parse(JSON.stringify(e)),id:newEntry({date:e.date,platform:e.platform}).id,status:"planned",externalId:"",postedAt:"",url:""}; SS.posts.push(c); CAL.open=c.id; save(); redraw(); }}),
+    h("button",{class:"btn sm",type:"button",html:IC.copy+"Duplicate",onclick:()=>{ const c={...JSON.parse(JSON.stringify(e)),id:newEntry({date:e.date,platform:e.platform}).id,status:"planned",externalId:"",postedAt:"",url:"",send:null}; SS.posts.push(c); CAL.open=c.id; save(); redraw(); }}),
     h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:ev=>confirmInline(ev.currentTarget,"Delete this planned post?",()=>{ SS.posts.splice(SS.posts.indexOf(e),1); save(); redraw(); },"Delete")})));
   row.append(ed); return row;
 }
@@ -357,6 +365,7 @@ function panelSocialSet(body){
       sField(SS,"siteUrl","Site address",{wide:true,placeholder:SOCIAL_DEFAULTS.siteUrl,hint:"Every post links to its page on this address. Change it when the site moves to its own domain."}),
       sField(SS,"utm","Add tracking to links (utm_source = platform), to see visits from each platform in analytics",{kind:"toggle"}),
       sField(SS,"bullet","Bullet for points",{placeholder:"•"}))));
+    body.append(connectionsCard());
     PLATFORMS.forEach(([p,name])=>{
       const P=SS.platforms[p];
       const tplBox=h("div",{class:"field wide"});
@@ -421,7 +430,7 @@ function panelSocialSet(body){
     body.append(card("Weekly rhythm",h("p",{class:"adm-intro",style:"margin:0",text:"The days you post on and what each day is about. The calendar marks these days and suggests site content with these topics, starting with what hasn't been posted lately."}),
       sField(SS,"weeks","Weeks the calendar shows",{kind:"number",min:1,max:12,step:1}),rh));
     body.append(card("Where this is kept",h("p",{class:"adm-intro",style:"margin:0",text:Social.where==="db"
-      ?"In the studio database, in its own editors-only table. It is never published with the site and Publish doesn't touch it. Posting is done by you: copy the text, save the picture and post it on each platform. The calendar is ready for automatic posting later (each entry is one post on one platform)."
+      ?"In the studio database, in its own editors-only table. It is never published with the site and Publish doesn't touch it. Each entry is one post on one platform: press Post now on it, or copy the text, save the picture and post it yourself."
       :Store.mode==="db"?"In this browser for now: the database table for the social plan arrives when this update is merged. Everything here moves to the database automatically the next time the studio opens after that."
       :"In this browser only (offline studio)."})));
   });
