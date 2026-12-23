@@ -367,6 +367,10 @@ function moreMenu(){
     [IC.fresh,"Reload fresh","Load the studio or the live site straight from the server",()=>freshMenu()],
     [IC.outline,"Site map","The whole site as pages and sections",()=>openPanel("outline")]]);
 }
+/* The "Visitors see …" line can be hidden, per site and Spotlight page, on this device. */
+const spotLineKey=()=>"dorma.spotLine"+(Store.siteId?"."+Store.siteId:"");
+const spotLineHidden=()=>{ try { return localStorage.getItem(spotLineKey())||""; } catch { return ""; } };
+function setSpotLineHidden(id){ try { if (id) localStorage.setItem(spotLineKey(),id); else localStorage.removeItem(spotLineKey()); } catch { /* storage blocked */ } }
 /* The line under the top bar: the draft or the live site changed on another device, or a newer studio is out. */
 function drawNotice(){
   const el=$("#admNotice"); if (!el) return;
@@ -376,9 +380,10 @@ function drawNotice(){
     h("button",{class:"btn sm primary",type:"button",text:"Reload now",onclick:()=>{ void reloadFresh(); }})));
   if (n) rows.push(h("div",{class:"adm-notice"+(n.kind==="published"?" info":""),role:"status"},h("span",{text:n.text}),
     h("button",{class:"btn sm",type:"button",text:"OK",onclick:()=>{ Store.notice=null; drawNotice(); }})));
-  const sp=insteadNow(Store.live);
-  if (sp) rows.push(h("div",{class:"adm-notice info",role:"status"},h("span",{text:"Visitors see “"+(plain(sp.title)||sp.id)+"” instead of the site. Only the signed-in team sees the site."}),
-    tabOk("pages")&&Store.draft&&Store.draft.pages.some(p=>p.id===sp.id)?h("button",{class:"btn sm",type:"button",text:"Change",onclick:()=>{ Admin.sel.pages=sp.id; openPanel("pages"); }}):null));
+  const sp=insteadNow(Store.live); if (Store.live&&!sp) setSpotLineHidden(""); // switched off: the next time tells again
+  if (sp&&spotLineHidden()!==sp.id) rows.push(h("div",{class:"adm-notice info spot-line",role:"status"},h("span",{text:"Visitors see “"+(plain(sp.title)||sp.id)+"” instead of the site."}),
+    tabOk("pages")&&Store.draft&&Store.draft.pages.some(p=>p.id===sp.id)?h("button",{class:"btn sm",type:"button",text:"Change",onclick:()=>{ Admin.sel.pages=sp.id; openPanel("pages"); }}):null,
+    h("button",{class:"btn sm",type:"button",text:"Hide",title:"Hide this line on this device","aria-label":"Hide this line",onclick:()=>{ setSpotLineHidden(sp.id); drawNotice(); toast("Line hidden on this device. Pages → Spotlight pages still shows what visitors see."); }})));
   if (rows.length){ el.className="adm-notices"; el.append(...rows); }
 }
 /* Reload fresh: the studio again from the server, or the live site in a new tab (studiofresh.js). */
