@@ -51,4 +51,4 @@
 .cat-edit-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
 .adm .lib-filters :is(select,input[type=search]),.adm .cat-new select{background:var(--field-bg)}
 @media (max-width:600px){.lib-filters select{flex:1 1 40%;min-width:0}}
-@media (max-width:600px){.lib-grid[data-size=m]{grid-template-columns:repeat(2,minmax(0,1fr))}.cat-ed-more select{max-width:100%;min-width:0}}
+@media (max-width:600px){.lib-grid[data-size=m]{grid-template-columns:repeat(2,minmax(0,1fr))}.cat-ed-row>.cat-ed-more{min-width:0;max-width:100%;flex-basis:100%}.cat-ed-more select{width:min(100%,240px);min-width:0}}
