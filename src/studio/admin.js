@@ -9,6 +9,7 @@ import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
 import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
+import { holdingOf, holdingOn, suggestPictures } from './holding';
 import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval } from './store';
 import { panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
@@ -371,6 +372,8 @@ function drawNotice(){
     h("button",{class:"btn sm primary",type:"button",text:"Reload now",onclick:()=>{ void reloadFresh(); }})));
   if (n) rows.push(h("div",{class:"adm-notice"+(n.kind==="published"?" info":""),role:"status"},h("span",{text:n.text}),
     h("button",{class:"btn sm",type:"button",text:"OK",onclick:()=>{ Store.notice=null; drawNotice(); }})));
+  if (holdingOn(Store.live)) rows.push(h("div",{class:"adm-notice info",role:"status"},h("span",{text:"Visitors see the Coming soon page. Only the signed-in team sees the site."}),
+    tabOk("site")?h("button",{class:"btn sm",type:"button",text:"Change",onclick:()=>openPanel("site")}):null));
   if (rows.length){ el.className="adm-notices"; el.append(...rows); }
 }
 /* Reload fresh: the studio again from the server, or the live site in a new tab (studiofresh.js). */
@@ -386,7 +389,7 @@ async function liveFresh(){
 }
 /* Publish: first a check at the press (store.ts publishCheck): nothing new → say so; changes from another window or
    device, or a Publish made elsewhere → show what goes live and where it came from; only this window's changes → go. */
-async function doPublish(){
+async function doPublish(opened=false){
   Store.pubStart=Date.now();
   const chk=await publishCheck();
   updateTop();
@@ -394,6 +397,11 @@ async function doPublish(){
   if (chk.plan==="nothing"){
     askConfirm({title:"Nothing new to publish",titleAr:"لا شيء جديد للنشر",msg:"This draft is already live"+(chk.liveFrom?" (published "+chk.liveFrom+").":".")+"\nNothing was published again.",
       yesLabel:"Open the live site fresh",noLabel:"OK",yes:()=>{ void liveFresh(); }});
+    return;
+  }
+  /* An older version or a pasted copy can turn the Coming soon page off without anyone noticing */
+  if (holdingOn(Store.live)&&!holdingOn(Store.draft)&&!opened){
+    askConfirm({title:"Open the site to everyone?",titleAr:"فتح الموقع للجميع؟",msg:"The Coming soon page is on now and off in this draft. After Publish every visitor sees the real site.",yesLabel:"Publish and open the site",noLabel:"Not now",yes:()=>{ void doPublish(true); }});
     return;
   }
   if (chk.plan==="ask"){
@@ -411,7 +419,7 @@ async function doPublish(){
 }
 /* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
 async function publishNow(){
-  const go=async()=>{ if (await publishDraft()) toast((Store.siteId?"Published. Visitors of this site now see this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); };
+  const go=async()=>{ if (await publishDraft()) toast((Store.siteId?"Published. Visitors of this site now see this version.":holdingOn(Store.draft)?"Published. Visitors see the Coming soon page, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site") openPanel("site"); };
   const n=publishWarning(Store.draft);
   if (!n){ await go(); return; }
   let close=null;
@@ -1003,6 +1011,32 @@ function formsCard(D){
     fieldsFor(D.site,[["quoteEmail","text","Dorma's email (email app fallback, and shown on printable proposals)",{placeholder:"name@company.com"}]]));
 }
 /* Site basics → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
+/* Pages and content → Site basics → Coming soon page (holding.js): visitors see one page, the signed-in team the real site */
+function holdingCard(D){
+  const X=D.site.holding=holdingOf(D), pics=h("div",{class:"hold-picks"}), tray=h("div"), state=h("p",{class:"adm-intro",style:"margin:0"}), wa=h("p",{class:"hint",style:"margin:0"});
+  const say=()=>{ const n=siteContacts(D).whatsapp; wa.textContent=!X.whatsapp?"":n?"The WhatsApp button opens a chat with "+n+". Change the number below, in Your phone, WhatsApp and email.":"No WhatsApp number yet, so the button is not shown. Type it below, in Your phone, WhatsApp and email.";
+    const live=holdingOn(Store.live), on=X.on===true;
+    state.textContent=live&&on?"On now: visitors see this page, and signed-in team members see the real site.":live?"Still on for visitors. Publish to open the site to everyone.":on?"Not live yet. Publish and every address of the site shows this page. Other changes in your draft are published too, but only the team can see them.":"Off: visitors see the site."; };
+  const mv=(i,d)=>{ const [x]=X.pictures.splice(i,1); X.pictures.splice(i+d,0,x); touch(); draw(); };
+  const draw=()=>{ pics.replaceChildren(...X.pictures.map((id,i)=>{ const m=(D.media||[]).find(x=>x.id===id), name=m?plain(m.label)||"Picture":"Missing picture";
+      return h("div",{class:"hold-pick"},m?mediaThumb(id):null,h("div",{},
+        h("button",{type:"button",class:"btn sm",text:"←",title:"Earlier","aria-label":"Move "+name+" earlier",disabled:i===0,onclick:()=>mv(i,-1)}),
+        h("button",{type:"button",class:"btn sm",text:"→",title:"Later","aria-label":"Move "+name+" later",disabled:i===X.pictures.length-1,onclick:()=>mv(i,1)}),
+        h("button",{type:"button",class:"btn sm",text:"×",title:"Take out of the slider","aria-label":"Take "+name+" out of the slider",onclick:()=>{ X.pictures.splice(i,1); touch(); draw(); }}))); }));
+    if (!X.pictures.length) pics.append(h("p",{class:"hint",style:"margin:0",text:"No pictures yet: the page shows the logo and the words on the dark background."})); };
+  const add=ids=>{ X.pictures=[...new Set([...X.pictures,...ids])]; tray.textContent=""; touch(); draw(); };
+  say(); draw();
+  return card("Coming soon page",h("p",{class:"adm-intro",style:"margin:0",text:"While you work on the site, visitors see one page instead, whatever link they open. Anyone signed in to the studio on their browser sees the real site. Private links (presentations, client sign-in, price requests) keep working."}),
+    fieldsFor(X,[["on","toggle","Show visitors the Coming soon page (goes on and off with Publish)"]],say),state,
+    fieldsFor(X,[["title","text","Title",{wide:true}],["text","area","Text under it",{wide:true}]],()=>{}),
+    h("b",{text:"Pictures in the slider"}),pics,
+    h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},
+      h("button",{type:"button",class:"btn sm",html:IC.plus+"Add from the Library",onclick:()=>{ if (tray.firstChild){ tray.textContent=""; return; } tray.replaceChildren(libBrowser({multi:true,itemName:"picture",addLabel:"Add to the slider",kinds:["image"],onClose:()=>{ tray.textContent=""; },onAdd:add})); }}),
+      h("button",{type:"button",class:"btn sm",text:"Pick for me",title:"The home page slides' pictures, then pictures marked For the website",onclick:()=>{ const ids=suggestPictures(D); if (ids.length) add(ids); else toast("No home slide or For the website pictures found. Add them from the Library."); }})),tray,
+    fieldsFor(X,[["logo","select","Logo",{options:[["silver","Silver, with a light passing over it"],["header","The header's logo"]]}],["whatsapp","toggle","WhatsApp button"],["contacts","toggle","Call and email buttons"],["signIn","toggle","Show a small Team sign in link at the bottom"],
+      ["seconds","number","Seconds each picture stays",{min:2,max:60,adv:true}],["dim","number","How dark the pictures are (%)",{min:0,max:95,adv:true}],["shine","number","Seconds for each pass of the light on the silver logo (0 = none)",{min:0,max:20,adv:true}]],()=>say()),wa,
+    h("div",{},h("button",{type:"button",class:"btn",text:"Preview the page",onclick:()=>{ location.hash="coming-soon"; }})));
+}
 function contactCard(D){
   if (!D.site.contact||typeof D.site.contact!=="object") D.site.contact={phone:"",whatsapp:"",email:""};
   const now=siteContacts(D), got=h("p",{class:"act-uses",style:"margin:8px 0 0;font-size:.85rem;color:var(--muted)"});
@@ -1050,7 +1084,7 @@ function panelSite(body){
     h("div",{class:"fields"},F(D.site,"cta","button","Header button"))));
   body.append(card("Languages and numbering",h("p",{class:"adm-intro",text:"Choose the languages visitors can read. With both, a switch in the header lets them change language. When Arabic is on, every text box in the studio shows English and Arabic side by side. A language left empty shows the other language's text."}),
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
-  body.append(contactCard(D));
+  body.append(holdingCard(D),contactCard(D));
   body.append(crumbsCard(D));
   if (tabOk("seo")) body.append(shareCard(D,()=>openPanel("seo"))); // static pages and link previews are built for Dorma only
   /* Other sites have no Backups tab, so the draft tools stay here for them. */

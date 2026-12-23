@@ -38,7 +38,10 @@ async function boot(): Promise<void> {
   initLoader();
   staticPageLinks();
   // Never leave visitors on the loader: after 6 s show the starter site and keep loading.
-  const fallback = setTimeout(() => { if (!Store.live) { Store.live = normalize(null); route(); finishLoader(Store.live); } }, 6000);
+  const fallback = setTimeout(() => {
+    if (!Store.live && document.documentElement.dataset.holding != null) { document.getElementById('loader')?.remove(); return; } // the Coming soon page is already underneath
+    if (!Store.live) { Store.live = normalize(null); route(); finishLoader(Store.live); }
+  }, 6000);
   try { await initStore(); } catch (e) { console.error('Could not load the site settings', e); Store.live = Store.live || normalize(null); }
   clearTimeout(fallback);
   if (location.hash !== '#admin') catchCampaignTag(); // ?c=<tag>: which campaign link brought this visitor (campaigntags.js)
@@ -50,10 +53,10 @@ async function boot(): Promise<void> {
 /* The pre-render step opens the built site in a browser with the published settings and asks for each page in turn. */
 async function bootPrerender(cfg: unknown): Promise<void> {
   document.getElementById('loader')?.remove();
-  const { renderSite } = await import('./studio/site');
+  const [{ renderSite }, { holdingOn }, { renderHolding }] = await Promise.all([import('./studio/site'), import('./studio/holding'), import('./studio/holdingsite')]);
   Store.live = normalize(cfg);
   const w = window as unknown as Record<string, unknown>;
-  w.__dormaRender = (id: string, lang: string) => { setLang(lang); renderSite(Store.live, id); };
+  w.__dormaRender = (id: string, lang: string) => { setLang(lang); if (holdingOn(Store.live)) renderHolding(Store.live); else renderSite(Store.live, id); };
   w.__dormaReady = true;
 }
 

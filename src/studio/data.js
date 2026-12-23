@@ -10,6 +10,7 @@ import { setSectionBlanks } from './blocks';
 import { NEWS_STYLES, SLIDER_EFFECTS, NEWS_BLANK } from './news';
 import { BANNER_HEIGHTS, CAROUSEL_HEIGHTS, bannerBlank } from './banner';
 import { CRUMB_DEFAULTS } from './crumbs';
+import { HOLDING_DEFAULTS } from './holding';
 import { BAR_DEFAULTS, BAR_STARTERS, BAR_ICONS } from './bottombar';
 import { WA_DEFAULTS } from './wabutton';
 import { WIDTHS as SEC_WIDTHS } from './sectionwidth';
@@ -51,6 +52,7 @@ const STARTER = {
     logo: "",
     logoHeight: 34,
     logos: JSON.parse(JSON.stringify(LOGO_DEFAULTS)),  // Design → Logo: versions (white, colour, silver, added SVGs) and where each is used
+    holding: HOLDING_DEFAULTS(), // Site basics → Coming soon page (holding.js)
     seo: { prerender: true, offline: true, siteUrl: "", description: "", image: "", pages: {} } // Site basics → Google and sharing (seo.js)
   },
   /* Studio → Library → Free stock photos: free stock photo search (stock-search edge function). Rejected photos ("pexels:123") stay hidden. */

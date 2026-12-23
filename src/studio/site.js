@@ -66,6 +66,7 @@ import { bannerHeight, isLight, carouselHeight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
 import { waButton } from './wabuttonsite';
+import { holdingOn } from './holding';
 import { isStylePage, styleGuideCfg } from './styleguide';
 import { adById, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
@@ -254,7 +255,9 @@ function studioPill(cfg){
   const box=h("div",{class:"studio-pill"+(Site.preview?" floating":"")});
   if (Site.preview){
     box.append(h("span",{class:"draft-flag",text:ui("Draft preview")}), h("button",{class:"pill",type:"button",text:ui("Back to studio"),onclick:()=>{ location.hash="admin"; }}));
-  } else if (Store.canEdit && cfg.site.showStudioLink!==false){
+  } else {
+    if (Store.canEdit && holdingOn(Store.live)) box.append(h("a",{class:"pill hold-flag",href:"#coming-soon",title:ui("Visitors see the Coming soon page. Only the signed-in team sees this."),text:ui("Hidden from visitors")}));
+    if (Store.canEdit && cfg.site.showStudioLink!==false)
     // Only editors signed in on this browser see it; visitors never do. Small, no animation.
     box.append(h("a",{class:"pill studio-go",href:"#admin",title:ui("Open studio"),"aria-label":ui("Open studio"),
       html:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5l.6-2.8 7.6-7.6 2.2 2.2-7.6 7.6zM9.6 4.2l2.2 2.2"/></svg><span>'+esc(ui("Studio"))+'</span>'}));

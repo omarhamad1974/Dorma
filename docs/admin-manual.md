@@ -184,6 +184,13 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **More options** on a section are three folds: **Link and flow** (a label so any button can jump to it, a flow under the section), **Layout** (spacing above and below, spacing on phones, space above or below, width on computers, and the desktop and tablet layout) and **Look** (colours, title sizes and fonts, Background, Edge shapes, Photo look, soft edges and animation). Picking a spacing or width under Layout gives the section its own look (its Look switches to Custom).
 - **Header on this page** lets one page have its own header colours.
 
+### Coming soon page (Pages and content → Site basics → Coming soon page)
+- While you work on the site, visitors see one page instead, whatever link they open: the logo, a title, a line of text, a WhatsApp button and slow full-screen pictures. Turn on **Show visitors the Coming soon page** and **Publish**. Turn it off and Publish to open the site; the studio asks first, so an older version can't open it by accident.
+- **You see the real site** on any browser where you are signed in to the studio. On another device, press **Team sign in** at the bottom of the page and use your studio email and password. The header then shows **Hidden from visitors**, and the studio has a line at the top while the page is on. Client sign-ins don't open the site.
+- **Pictures in the slider:** *Add from the Library* (pick several), *Pick for me* (the home slides' pictures, then those marked For the website), arrows to reorder, × to take one out. Advanced: seconds each picture stays, how dark they are, the light on the logo.
+- **Logo:** the silver logo (set up in Design → Logo) with a light passing over it, or the header's logo. The **WhatsApp button** uses the number in *Your phone, WhatsApp and email*, just below.
+- Private links (presentations, client sign-in, price requests) keep working. Search engines are told not to list the page. The change shows at once for visitors; the ready-made pages follow a few minutes after Publish.
+
 ### Breadcrumbs (Pages and content → Site basics → Breadcrumbs)
 - A small trail under the header on every page (**Home › Print & Production › Printing & Finishing**) and at the top of every modal (**Home › Agency › Creative & Design**). Each step is a link; in a modal, the page link closes the modal first. Arabic pages show it right to left.
 - Settings for the whole site: **Show breadcrumbs on the pages**, **Show breadcrumbs in modals**, **Also on the home page** (off by default), **End with the name of the page or modal you are on**, **Name of the first link** (English and Arabic) and the mark **between the links** (chevron, slash, dot, arrow).

@@ -76,6 +76,8 @@ export const HOWTO = [
     steps: ['Press Publish at the top. What changed? shows the list first.', 'The message says how long it took. The site rebuild follows within a minute or two.'], go: { panel: 'seo' } },
   { group: 'Publishing and safety', id: 'undo', title: 'Undo a mistake or restore an older version', words: 'undo restore backup earlier version revert',
     steps: ['Ctrl+Z (or the Undo arrow) goes back step by step.', 'Section menu → Earlier versions… restores one section.', 'Site care → Backups and versions restores the whole site.'], go: { panel: 'backups' } },
+  { group: 'Publishing and safety', id: 'coming-soon', title: 'Hide the site behind a Coming soon page', words: 'under construction holding page maintenance private hide visitors client password offline',
+    steps: ['Pages and content → Site basics → Coming soon page.', 'Turn it on, choose the pictures of the slider, and Publish.', 'Visitors see that page at every link. Sign in with your studio email and password to see the real site.'], go: { panel: 'site' } },
   { group: 'Publishing and safety', id: 'two-devices', title: 'Work from a phone and a computer without losing changes', words: 'phone pc device sync conflict another window',
     steps: ['Both save to the same draft and are merged.', 'If two devices changed the same thing, a window asks which to keep.', 'Reload fresh (⋯ menu) if the studio says a newer version is ready.'], go: { panel: 'backups' } },
   { group: 'Publishing and safety', id: 'check', title: 'Check the site for problems', words: 'health check broken missing errors seo',
