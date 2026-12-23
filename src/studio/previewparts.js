@@ -16,7 +16,7 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export const SECTION_HIDE = { title: 'hideTitle', eyebrow: 'hideSub', num: 'hideSub', text: 'hideText', lede: 'hideText' };
 /* Buttons (a slot with a parent): the holder's hideButtons switch (hidebuttons.js). A section's switch hides all its buttons. */
 /** Parts of a list item with a hide switch, when the item's own settings have that switch. */
-export const ITEM_HIDE = { text: 'hideText', bullets: 'hideText', lede: 'hideText', caption: 'hideSub', tags: 'hideSub', role: 'hideSub', eyebrow: 'hideSub' };
+export const ITEM_HIDE = { title: 'hideTitle', text: 'hideText', bullets: 'hideText', lede: 'hideText', caption: 'hideSub', tags: 'hideSub', role: 'hideSub', eyebrow: 'hideSub' };
 const hasField = (fields, key) => (fields || []).some((f) => Array.isArray(f) && f[0] === key);
 
 /**

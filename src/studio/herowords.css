@@ -1,0 +1,50 @@
+/* ================= HERO CAROUSEL · WHERE THE WORDS SIT (herowords.js) ================= */
+.hc:is(.hcw-center,.hcw-end) :is(.hc-words>*,.hc-swipe){align-self:var(--hcw)}
+.hc.hcw-center{--hcw:center}.hc.hcw-end{--hcw:flex-end}
+.hc.hcw-center .content{margin-inline:auto;text-align:center}
+.hc.hcw-end .content{margin-inline-start:auto;text-align:end}
+.hc.hcw-center :is(.hi-above,.hi-below){align-items:center}
+.hc.hcw-end :is(.hi-above,.hi-below){align-items:flex-end}
+/* the picture's dark side follows the words, so they stay readable */
+.hc.hcw-center:not(.hc-side) .shade-hero{background:
+  radial-gradient(75% 90% at 50% 70%,rgba(5,6,10,calc(.62*var(--ov,1))) 0%,rgba(5,6,10,calc(.3*var(--ov,1))) 60%,rgba(5,6,10,calc(.1*var(--ov,1))) 100%),
+  linear-gradient(0deg,rgba(5,6,10,calc(.85*var(--ov,1))) 0%,rgba(5,6,10,0) 42%),
+  linear-gradient(180deg,rgba(5,6,10,calc(.55*var(--ov,1))) 0%,rgba(5,6,10,0) 22%)}
+.hc.hcw-end:not(.hc-side) .shade-hero{background:
+  linear-gradient(270deg,rgba(5,6,10,calc(.7*var(--ov,1))) 0%,rgba(5,6,10,calc(.3*var(--ov,1))) 50%,rgba(5,6,10,calc(.05*var(--ov,1))) 100%),
+  linear-gradient(0deg,rgba(5,6,10,calc(.85*var(--ov,1))) 0%,rgba(5,6,10,0) 42%),
+  linear-gradient(180deg,rgba(5,6,10,calc(.55*var(--ov,1))) 0%,rgba(5,6,10,0) 22%)}
+[dir=rtl] .hc.hcw-end:not(.hc-side) .shade-hero{transform:scaleX(-1)}
+/* the flow under the words */
+.hc.hcf-start .hc-flow{text-align:start}
+.hc:is(.hcf-center,.hcf-end) .hc-flow{display:flex;flex-direction:column;align-items:var(--hcf)}
+.hc.hcf-center{--hcf:center}.hc.hcf-end{--hcf:flex-end}
+.hc:is(.hcf-center,.hcf-end) .hc-flow>*{max-width:100%}
+.hc:is(.hcf-center,.hcf-end) .hc-flow>.flow:not(.fd-timeline){justify-content:var(--hcf)}
+.hc .hc-flow .fd-timeline{text-align:start}
+/* how high the words sit: the slide counter and arrows stay at the bottom */
+.hc:is(.hcv-middle,.hcv-top):not(.hc-side) .chrome{padding-top:clamp(84px,12vh,120px)}
+.hc:is(.hcv-middle,.hcv-top):not(.hc-side) .chrome>.wrap{flex:1;min-height:0;display:flex;flex-direction:column}
+.hc:is(.hcv-middle,.hcv-top):not(.hc-side) .content{width:100%;margin-bottom:auto}
+.hc.hcv-middle:not(.hc-side) .content{margin-top:auto}
+/* a hidden title keeps its words for screen readers and search */
+.hc .hc-no-title{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* text and flow in two columns, from 900px; narrower screens keep the flow under the words */
+.hc-words{display:contents}
+@media (min-width:900px){
+  .hc.hcb .content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(40px,6vw,104px);align-items:center;max-width:none}
+  .hc.hcb .content>*{grid-column:1/-1;min-width:0}
+  .hc.hcb .hc-words{grid-column:1;display:flex;flex-direction:column;gap:clamp(16px,2.4vh,26px)}
+  .hc.hcb .hc-flow{grid-column:2}
+  .hc.hcb-before .hc-words{grid-column:2}
+  .hc.hcb-before .hc-flow{grid-column:1}
+  .hc.hcb .content{grid-auto-flow:dense}
+  .hc.hcb .title .w{white-space:nowrap} /* never break a word in two: the title shrinks instead (site.js fitTitle) */
+  .hc.hcb .title{max-width:100%;font-size:calc(clamp(2.4rem,5vw,5.4rem)*var(--ts-title,1)*var(--hc-fit,1))}
+  html.tsc .hc.hcb .title{font-size:calc(var(--sc-hero)*.72*var(--ts-title,1)*var(--hc-fit,1))}
+  .hc.hcb .lede{max-width:min(46ch,100%)}
+  .hc.hcb:not(.hc-side) .shade-hero{transform:none;background:
+    linear-gradient(0deg,rgba(5,6,10,calc(.5*var(--ov,1))),rgba(5,6,10,calc(.5*var(--ov,1)))),
+    linear-gradient(0deg,rgba(5,6,10,calc(.8*var(--ov,1))) 0%,rgba(5,6,10,0) 42%),
+    linear-gradient(180deg,rgba(5,6,10,calc(.55*var(--ov,1))) 0%,rgba(5,6,10,0) 22%)}
+}

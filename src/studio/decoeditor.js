@@ -91,7 +91,7 @@ function decoEditor(s,{carousel=false,G=DECO_DEFAULTS}={}){
         h("p",{class:"hint",text:"Make the item names bigger, the descriptions smaller, and give titles and icons their own colour. Empty follows Design → Text, Icons and Motion."}),
         fieldsFor(s,itemTextFields(G),()=>upd())]:[]),
       h("p",{class:"deco-h",text:"Hide parts (they stay saved, so you can bring them back)"}),
-      carousel?h("p",{class:"hint",text:"Hide a slide's eyebrow, paragraph or buttons on that slide (Slides → Hide the eyebrow, Hide the short paragraph, Hide the buttons under the text)."}):null,
+      carousel?h("p",{class:"hint",text:"Hide the subtitle or paragraph on every slide in Words on the slides above, or on one slide (Slides → Hide the subtitle, Hide the short paragraph, Hide the buttons under the text)."}):null,
       fieldsFor(s,[...(carousel?[]:[["hideSub","toggle","Hide the subtitle (eyebrow and small labels)"],["hideTitle","toggle","Hide the title"],["hideText","toggle","Hide the text (paragraph)"]]),
         ["hideButtons","toggle",carousel?"Hide the buttons (the button block below and the buttons under every slide)":"Hide the buttons (e.g. Request a quote, Get in touch: this section's buttons, the button block below and the buttons on its cards)",{aka:["hide button","hide call to action","hide cta"]}]],()=>{ upd(); draw(); }),
       carousel?null:h("p",{class:"hint",text:"Each card, accordion row, chapter or item has its own Hide the subtitle, Hide the text and Hide the button switches."}),
