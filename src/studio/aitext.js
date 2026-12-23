@@ -83,19 +83,20 @@ export function filterArchive(items=[], q="", tag=""){
 }
 
 /** Plain-language status for the studio, from the edge function's status answer (or an error). */
-/** Writing help → AI writer → "When Gemini is busy": the order of AI services to try (sent with every request). */
+/** Writing help → AI writer → "When Gemini is busy": the order of AI services to try (sent with every request). Mistral is
+    always last, except with "Gemini only", so saved choices keep their value. */
 export const AI_ORDERS = [
-  ["gemini,groq,openrouter","Try Groq, then OpenRouter (recommended)"],
-  ["gemini,openrouter,groq","Try OpenRouter, then Groq"],
-  ["groq,gemini,openrouter","Groq first (fastest), then Gemini, then OpenRouter"],
+  ["gemini,groq,openrouter","Try Groq, then OpenRouter, then Mistral (recommended)"],
+  ["gemini,openrouter,groq","Try OpenRouter, then Groq, then Mistral"],
+  ["groq,gemini,openrouter","Groq first (fastest), then Gemini, OpenRouter and Mistral"],
   ["gemini","Gemini only: just say it is busy"],
 ];
-export const aiOrder = (ai={}) => AI_ORDERS.some(o=>o[0]===ai.order) ? ai.order : AI_ORDERS[0][0];
-export const AI_NAMES = { gemini:"Gemini", groq:"Groq", openrouter:"OpenRouter" };
+export const aiOrder = (ai={}) => { const o = AI_ORDERS.some(x=>x[0]===ai.order) ? ai.order : AI_ORDERS[0][0]; return o==="gemini" ? o : o+",mistral"; };
+export const AI_NAMES = { gemini:"Gemini", groq:"Groq", openrouter:"OpenRouter", mistral:"Mistral" };
 
 /** "Gemini ✓ · Groq ✓ · OpenRouter: no key yet", in the chosen order. */
 export function providersLine(have={}, order=AI_ORDERS[0][0]){
-  const ids=[...new Set([...String(order).split(","),"gemini","groq","openrouter"])].filter(p=>AI_NAMES[p]);
+  const ids=[...new Set([...String(order).split(","),"gemini","groq","openrouter","mistral"])].filter(p=>AI_NAMES[p]);
   return ids.map(p=>AI_NAMES[p]+(have[p]?" ✓":": no key yet")).join(" · ");
 }
 
@@ -115,7 +116,7 @@ export function statusOf(r){
 export const STATUS_TEXT = {
   unknown: "Checking…",
   ready: "Ready. AI writing is connected.",
-  no_key: "Almost there: add your free Gemini key (steps below). Groq and OpenRouter keys are optional backups.",
+  no_key: "Almost there: add your free Gemini key (steps below). Groq, OpenRouter and Mistral keys are optional backups.",
   not_deployed: "The AI writing service isn't on Supabase yet. It goes live when this update is merged; then add your key.",
   offline: "AI writing needs the online studio (this copy saves in the browser only).",
   signed_out: "Sign in to the studio to use AI writing.",

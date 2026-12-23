@@ -1,7 +1,8 @@
 /* ================= STUDIO › NEWS AND ARTICLES › CREATE AN ARTICLE =================
    1. The "Create an article" card: type, tone, length, category, topic, notes and a main link. The AI writes the title, the
       short text and the article in English (ai-write action articleWrite), from the category's own writing reference,
-      the global reference links and the main link. A cover picture is picked from the category's Library pictures.
+      the global reference links and the main link, in Dorma's article template (headings, lists, a closing line, tags), then puts it into Arabic. A cover
+      picture is picked from the category's Library pictures. "Suggest topics" gives ideas the site has no article about yet.
    2. The Sections card, on every post: each paragraph is a section with its own AI button; between sections the editor can
       insert a Library picture or video, a button or link, or a picture picked from the category. Pictures and buttons go
       into the post's body ([[id|caption]] and [[button:Label|target]]), so nothing else in the site changes.
@@ -16,14 +17,17 @@ import { aiButton, checkAi, aiEnabled } from './ai';
 import { STATUS_TEXT, TUNE, aiOrder, viaNote, pickRefs } from './aitext';
 import { svcFor } from './svcrefsui';
 import { makePicker, rulePool } from './smartfill';
+import { askAi, stopper } from './aicall';
+import { isServiceCat } from './libcats';
+import { lengthsLink } from './lengthspanel';
 import { askConfirm } from './confirmdlg';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
-import { ARTICLE_TYPES, ARTICLE_LENGTHS, FORM_BLANK, cleanForm, kindFor, normalizeLink, mergeRefs, refSummary, articleRequest,
+import { ARTICLE_TYPES, ARTICLE_LENGTHS, ARTICLE_LAYOUTS, FORM_BLANK, lengthHint, topicsRequest, cleanForm, kindFor, normalizeLink, mergeRefs, refSummary, articleRequest,
   sectionsOf, insertBlock, replaceBlock, removeBlock, moveBlock, changeBoth, mediaToken, buttonToken, articleFields, translateSource,
   bodyFromTranslation, txGet, txSet, wordCount, madeNote, slugFor } from './articlemodel';
 
 const TONES = TUNE.tone.options;                    // [key, label, rule]
-const AS = { form: null, lang: 'en', busy: false, msg: '' };
+const AS = { form: null, lang: 'en', busy: false, msg: '', topics: [], stop: null };
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const siteL = () => (Store.draft.site && Store.draft.site.languages) || 'en';
 const isBoth = () => siteL() === 'both';
@@ -36,7 +40,7 @@ function formState(D) {
 }
 /** The choices kept for next time (the topic, notes and link are for one article only). */
 function remember(D) {
-  const f = AS.form; D.ai = D.ai || {}; D.ai.article = { type: f.type, tone: f.tone, length: f.length, category: f.category }; touch();
+  const f = AS.form; D.ai = D.ai || {}; D.ai.article = { type: f.type, tone: f.tone, length: f.length, layout: f.layout, arabic: f.arabic, category: f.category }; touch();
 }
 
 /* ---------- what the AI will use ---------- */
@@ -71,6 +75,8 @@ async function aiReady() {
   if (!aiEnabled()) return 'AI writing is switched off (Writing help → AI writer).';
   const st = await checkAi(); return st.state === 'ready' ? '' : (STATUS_TEXT[st.state] || 'AI writing is not ready.') + (st.message ? ' ' + st.message : '');
 }
+/** One request with retries; the Stop button (AS.stop) cancels it at once. */
+const ask = (body, say) => askAi((b, signal) => callFunction('ai-write', b, { signal }), body, { signal: AS.stop && AS.stop.signal, onWait: say });
 const failText = (r) => (r && r.message) || 'The AI could not write this. Try again in a moment.';
 
 /** Writes the English article and either makes a new post (into = null) or replaces the English parts of one. */
@@ -79,7 +85,7 @@ async function writeEnglish(D, form, into, say) {
   const R = refsFor(D, form), topic = form.topic.trim();
   const body = articleRequest(form, { ai: D.ai, mode: 'write', lang: 'en', categoryName: catNames(D, form.category), svcRef: R.svc ? R.svc.text : '', refUrls: R.urls,
     glossary: glossaryForRequest(D.glossary, [topic, form.notes].join('\n')), order: aiOrder(D.ai) });
-  const r = await callFunction('ai-write', body);
+  const r = await ask(body, say);
   if (!r || !r.ok) { say(failText(r)); return null; }
   const a = articleFields(r.article), L = siteL();
   if (!a.title || !a.body) { say('The AI answer was empty. Try again.'); return null; }
@@ -92,6 +98,7 @@ async function writeEnglish(D, form, into, say) {
   }
   p.title = txSet(into ? p.title : '', 'en', a.title, L); p.excerpt = txSet(into ? p.excerpt : '', 'en', a.excerpt, L); p.body = txSet(into ? p.body : '', 'en', a.body, L);
   if (into && L !== 'en') { p.title.ar = ''; p.excerpt.ar = ''; p.body.ar = ''; }       // the Arabic belonged to the old English
+  if (a.tags.length && !(p.tags || []).length) p.tags = a.tags;
   p.made = madeNote(form);
   const notes = (r.notes || []).filter(Boolean);
   return { post: p, via: viaNote(r), notes, refs: (r.refs || []).length };
@@ -102,14 +109,24 @@ async function translateArabic(D, p, say) {
   const src = translateSource(p);
   if (!src.title && !src.excerpt && !src.paragraphs.length) { say('Write the English article first.'); return false; }
   const why = await aiReady(); if (why) { say(why); return false; }
-  const m = p.made || {}, form = { ...FORM_BLANK(), type: m.type || 'news', tone: m.tone || 'auto', length: m.length || 'medium', topic: m.topic || src.title };
-  const r = await callFunction('ai-write', articleRequest(form, { ai: D.ai, mode: 'translate', lang: 'ar', from: src, categoryName: catNames(D, p.category),
-    glossary: glossaryForRequest(D.glossary, [src.title, src.excerpt, ...src.paragraphs].join('\n')), order: aiOrder(D.ai) }));
+  const m = p.made || {}, form = { ...FORM_BLANK(), type: m.type || 'news', tone: m.tone || 'auto', length: m.length || 'medium', layout: m.layout || 'headings', topic: m.topic || src.title };
+  const r = await ask(articleRequest(form, { ai: D.ai, mode: 'translate', lang: 'ar', from: src, categoryName: catNames(D, p.category),
+    glossary: glossaryForRequest(D.glossary, [src.title, src.excerpt, ...src.paragraphs].join('\n')), order: aiOrder(D.ai) }), say);
   if (!r || !r.ok) { say(failText(r)); return false; }
   const a = r.article, ar = bodyFromTranslation(txGet(p.body, 'en'), a.paragraphs), L = siteL();
   if (!ar) { say('The Arabic came back with a different number of sections. Press Translate again.'); return false; }
   p.title = txSet(p.title, 'ar', a.title, L); p.excerpt = txSet(p.excerpt, 'ar', a.excerpt, L); p.body = txSet(p.body, 'ar', ar, L);
   return true;
+}
+
+/** Five ideas for the chosen service (or for any service), leaving out what the site already has an article about. */
+async function suggestTopics(D, form, hint, say) {
+  const why = await aiReady(); if (why) { say(why); return null; }
+  const svc = svcFor(D, { pick: form.category || '', text: '' });
+  const services = (D.categories || []).filter((c) => c && c.id && !c.off && isServiceCat(D, c.id)).map((c) => catName(D, c.id));
+  const r = await ask(topicsRequest(D, { ai: D.ai, categoryName: catNames(D, form.category), svcRef: form.category && svc ? svc.text : '', services, hint, order: aiOrder(D.ai) }), say);
+  if (!r || !r.ok) { say(failText(r)); return null; }
+  return r.topics || [];
 }
 
 /* ================= THE "CREATE AN ARTICLE" CARD ================= */
@@ -119,7 +136,7 @@ export function articleCard() {
   const used = h('p', { class: 'hint ar-info' }), pic = h('p', { class: 'hint ar-info' });
   const info = () => { used.textContent = usedLine(D, F); pic.textContent = pictureLine(D, F); };
   const say = (t) => { AS.msg = t; status.textContent = t; };
-  const field = (label, el, hint, wide) => h('div', { class: 'field' + (wide ? ' wide' : '') }, h('label', { text: label }), el, hint ? h('span', { class: 'hint', text: hint }) : null);
+  const field = (label, el, hint, wide) => h('div', { class: 'field' + (wide ? ' wide' : '') }, h('label', { text: label }), ...[].concat(el), hint ? h('span', { class: 'hint', text: hint }) : null);
   const sel = (key, list, hintFn) => {
     const s = h('select', { 'aria-label': key }, ...list.map(([k, l]) => h('option', { value: k, text: l, selected: F[key] === k })));
     const hint = h('span', { class: 'hint', text: hintFn(F[key]) });
@@ -128,8 +145,10 @@ export function articleCard() {
   };
   const type = sel('type', ARTICLE_TYPES.map((t) => [t[0], t[1]]), (k) => (ARTICLE_TYPES.find((t) => t[0] === k) || [])[3] || '');
   const tone = sel('tone', TONES.map((t) => [t[0], t[1]]), (k) => (k === 'auto' ? 'The Dorma voice from your brand notes.' : ''));
-  const len = sel('length', ARTICLE_LENGTHS.map((l) => [l[0], l[1]]), (k) => (ARTICLE_LENGTHS.find((l) => l[0] === k) || [])[2] || '');
-  const catSel = categorySelect(F.category, (v) => { F.category = v; remember(D); info(); }, { allLabel: 'No category', placeholder: 'Choose a category…' });
+  const len = sel('length', ARTICLE_LENGTHS.map((l) => [l[0], l[1]]), (k) => lengthHint(D.ai, k, F.layout));
+  const layout = sel('layout', ARTICLE_LAYOUTS.map((l) => [l[0], l[1]]), (k) => (ARTICLE_LAYOUTS.find((l) => l[0] === k) || [])[2] || '');
+  layout.s.addEventListener('change', () => { len.hint.textContent = lengthHint(D.ai, F.length, F.layout); });
+  const catSel = categorySelect(F.category, (v) => { F.category = v; AS.topics = []; drawIdeas(); remember(D); info(); }, { allLabel: 'No category', placeholder: 'Choose a category…' });
   const topic = h('input', { type: 'text', value: F.topic, placeholder: 'e.g. New laser cutting machine now in our workshop', 'aria-label': 'Topic', maxlength: 300 });
   topic.addEventListener('input', () => { F.topic = topic.value; });
   topic.addEventListener('change', info);
@@ -138,25 +157,59 @@ export function articleCard() {
   const link = h('input', { type: 'text', value: F.link, placeholder: 'https://… (a page the article is about)', 'aria-label': 'Main reference link' });
   link.addEventListener('input', () => { F.link = link.value; });
   link.addEventListener('change', () => { const u = normalizeLink(link.value); if (link.value.trim() && !u) say('That main link is not a web address, so it will not be used.'); info(); });
+  /* ----- topic ideas ----- */
+  const ideas = h('div', { class: 'ar-ideas' });
+  const drawIdeas = () => {
+    ideas.replaceChildren(...AS.topics.map((t) => h('button', { type: 'button', class: 'ar-idea' + (F.topic === t.topic ? ' on' : ''), 'aria-pressed': String(F.topic === t.topic), onclick: () => {
+      F.topic = t.topic; topic.value = t.topic; if (F.type !== t.type) { F.type = t.type; type.s.value = t.type; type.s.dispatchEvent(new Event('change')); }
+      drawIdeas(); info(); } }, h('b', { text: t.topic }), t.why ? h('span', { text: t.why }) : null)));
+    ideas.hidden = !AS.topics.length;
+  };
+  const suggest = h('button', { class: 'btn sm', type: 'button', text: 'Suggest topics', title: 'Ideas for this service that the site has no article about yet' });
+  suggest.addEventListener('click', () => busy(suggest, 'Thinking of topics…', async () => {
+    const typed = F.topic.trim(), hint = AS.topics.some((t) => t.topic === typed) ? '' : typed;
+    const got = await suggestTopics(D, F, hint, say); if (!got) return;
+    AS.topics = got; drawIdeas(); say('Pick a topic, change it if you like, then press Write the article.');
+  }));
+  const both = isBoth(), ar = h('input', { type: 'checkbox', checked: F.arabic || null });
+  ar.addEventListener('change', () => { F.arabic = ar.checked; remember(D); });
+
+  /* ----- one request at a time, with Stop ----- */
+  const stop = h('button', { class: 'btn', type: 'button', text: 'Stop', hidden: true, onclick: () => { if (AS.stop) AS.stop.stop(); } });
+  async function busy(btn, msg, fn) {
+    if (AS.busy) return;
+    AS.busy = true; AS.stop = stopper(); go.disabled = suggest.disabled = true; stop.hidden = false; say(msg);
+    try { await fn(); } finally { AS.busy = false; AS.stop = null; go.disabled = suggest.disabled = false; stop.hidden = true; }
+  }
   const go = h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'Write the article' });
   go.addEventListener('click', async () => {
     if (AS.busy) return;
     if (!F.topic.trim()) { say('What is the article about? Write the topic first.'); topic.focus(); return; }
-    AS.busy = true; go.disabled = true; say('Reading the references and writing… this takes up to a minute.');
-    let res = null;
-    try { res = await writeEnglish(D, F, null, say); } finally { AS.busy = false; go.disabled = false; }
+    let res = null, arabic = '';
+    await busy(go, 'Reading the references and writing the English… this takes up to a minute.', async () => {
+      res = await writeEnglish(D, F, null, say); if (!res) return;
+      touch();                                               // the English is kept whatever happens to the Arabic
+      if (!both || !F.arabic) return;
+      say('The English is ready. Now the Arabic…');
+      let why = '';
+      arabic = (await translateArabic(D, res.post, (t) => { why = t; say(t); })) ? 'The Arabic is ready too: switch to it above the sections.'
+        : 'The Arabic is not there yet (' + why.replace(/\.$/, '') + '). Press Translate to Arabic under Article sections.';
+    });
     if (!res) return;
     const p = res.post;
-    AS.lang = 'en'; AS.msg = 'Done. The article is a draft (not published). Tune anything below; the live preview follows your changes.' + (res.notes.length ? ' ' + res.notes.join(' ') : '') + (res.via ? ' ' + res.via : '');
+    AS.topics = [];
+    AS.lang = 'en'; AS.msg = 'Done. The article is a draft (not published). Tune anything below; the live preview follows your changes.' + (arabic ? ' ' + arabic : '') + (res.notes.length ? ' ' + res.notes.join(' ') : '') + (res.via ? ' ' + res.via : '');
     F.topic = ''; F.notes = ''; F.link = '';
     Admin.sel.blog = p.id; touch(); openPanel('blog'); if (Admin.openLive) Admin.openLive();
   });
   box.append(
-    h('p', { class: 'adm-intro', text: 'Choose what kind of article, then give a topic. The AI writes the title, the short text and the article in sections, using the category\'s own writing reference, your global references and the main link. It starts as a draft: you see it, tune it and publish it.' }),
-    h('div', { class: 'fields' }, field('Type', type.s, null), field('Tone', tone.s, null), field('Length', len.s, null), field('Category', catSel, null)),
+    h('p', { class: 'adm-intro', text: 'Choose a service and press Suggest topics, or type your own topic. The AI writes the title, the short text, the article and its tags, in English and then Arabic, using the category\'s own writing reference, your global references and the main link. It starts as a draft: you see it, tune it and publish it.' }),
+    h('div', { class: 'fields' }, field('Type', [type.s, type.hint], null), field('Tone', [tone.s, tone.hint], null), field('Length', [len.s, len.hint], null), field('Layout', [layout.s, layout.hint], null), field('Category (service)', catSel, null)),
+    h('div', { class: 'row ar-suggest' }, suggest, h('span', { class: 'hint', text: 'Five ideas your site has no article about yet. Type a word or two in Topic first to steer them.' })), ideas,
     h('div', { class: 'fields' }, field('Topic', topic, 'One line: what is it about?', true), field('Notes (optional)', notes, null, true), field('Main reference link (optional)', link, 'Read first, together with the category\'s and the global references.', true)),
-    used, pic, h('div', { class: 'row ar-go' }, go), status);
-  info();
+    both ? h('label', { class: 'toggle ar-both' }, ar, h('span', { text: 'Write the Arabic too' })) : null,
+    used, pic, h('div', { class: 'row ar-go' }, go, stop), status, lengthsLink(['artShort', 'artMedium', 'artLong']));
+  info(); drawIdeas();
   return card('Create an article with AI', box);
 }
 
