@@ -44,3 +44,4 @@
 .adm .qb-slide input{width:100%;min-width:0}
 .adm .qb-more > summary{cursor:pointer;font-size:.88rem;font-weight:600;padding:4px 0}
 .adm .qb-acts{display:flex;flex-wrap:wrap;gap:6px}
+.adm .qb .hint{font-size:.82rem;color:var(--muted)}
