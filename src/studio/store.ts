@@ -3,6 +3,7 @@
    draft = what the studio is editing (row 'draft', autosaved), published to live on demand
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
 import { FN_TIMEOUT_MS, STOPPED as AI_STOPPED, TIMED_OUT as AI_TIMED_OUT } from './aicall';
+import { jobPrice } from './printforms';
 import { syncAction, isDraftChanged, CONFLICT_MSG, deviceKind, makeStamp, fromText, fromElsewhere, publishPlan, needsTimeout, REST_TIMEOUT_MS, makeLoopGuard, LOOP_MSG } from './draftsync';
 import { merge3, patchInPlace, same } from './draftmerge';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
@@ -1600,6 +1601,49 @@ export async function campaignResults(from: string, to: string): Promise<{ rows:
   localWishlists().forEach((w) => { if (w.campaign && inRange((w.sent_at || w.created_at).slice(0, 10))) row(w.campaign).wishlists++; });
   localDeals().forEach((d) => { if (d.campaign && inRange(String(d.created_at || '').slice(0, 10))) { row(d.campaign).deals++; if (d.stage === 'won') row(d.campaign).won++; } });
   return { rows: [...by.values()], where: 'local' };
+}
+
+/* ---------- print order forms (0028_print_forms.sql, printforms.js) ----------
+   Rates are private: only the studio reads the table; visitors ask print_quote() for the price of one job. */
+type PrintJob = { product: string; qty: number | null; picks: Config };
+export const PrintRates = { rows: null as Record<string, Config> | null, where: 'local' as 'db' | 'local', missing: false, status: 'saved' as Status, message: '', timers: {} as Record<string, ReturnType<typeof setTimeout>>, listeners: [] as Array<() => void> };
+const localRates = (): Record<string, Config> => (LS.get('dorma.printRates') as Record<string, Config>) || {};
+function rateStatus(st: Status, msg = ''): void { PrintRates.status = st; PrintRates.message = msg; PrintRates.listeners.forEach((f) => f()); }
+export async function loadPrintRates(force = false): Promise<Record<string, Config>> {
+  if (PrintRates.rows && !force) return PrintRates.rows;
+  PrintRates.missing = false;
+  if (Store.mode === 'db' && Store.canEdit) {
+    const { data, error } = await db().from('print_rates').select('product, data').eq('site', Store.siteId || '');
+    PrintRates.where = 'db'; PrintRates.missing = !!error;
+    PrintRates.rows = Object.fromEntries(((data || []) as { product: string; data: Config }[]).map((r) => [r.product, r.data]));
+    return PrintRates.rows;
+  }
+  PrintRates.where = 'local'; PrintRates.rows = localRates(); return PrintRates.rows;
+}
+/** Saves one product's rates a moment after the last change. They work at once: rates are not part of Publish. */
+export function schedulePrintRates(product: string, data: Config): void {
+  (PrintRates.rows = PrintRates.rows || {})[product] = data;
+  rateStatus('pending'); clearTimeout(PrintRates.timers[product]);
+  PrintRates.timers[product] = setTimeout(() => { void savePrintRates(product, data); }, 700);
+}
+export async function savePrintRates(product: string, data: Config): Promise<boolean> {
+  clearTimeout(PrintRates.timers[product]); rateStatus('saving');
+  try {
+    if (PrintRates.where === 'db') {
+      const { error } = await db().from('print_rates').upsert({ site: Store.siteId || '', product, data: clone(data), updated_at: new Date().toISOString() });
+      if (error) throw error;
+    } else LS.set('dorma.printRates', PrintRates.rows);
+    rateStatus('saved'); return true;
+  } catch (e) { rateStatus('error', saveError(e as { code?: string; message?: string })); return false; }
+}
+/** The estimate for one job, or null = "We'll send you a price". */
+export async function printQuote(job: PrintJob, product: Config): Promise<number | null> {
+  if (Store.mode !== 'db') return jobPrice(product, localRates()[job.product], job);
+  try {
+    const { data, error } = await db().rpc('print_quote', { p: { ...job, site: Store.siteId || '', ...(Store.canEdit ? { draft: true } : {}) } });
+    const n = error || !data ? null : (data as { price: number | null }).price;
+    return n == null ? null : Number(n);
+  } catch { return null; }
 }
 
 /* ---------- sales pipeline (studio → Clients → Sales pipeline; 0026_sales_pipeline.sql, pipeline.js) ---------- */

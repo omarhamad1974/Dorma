@@ -61,6 +61,8 @@ export const HOWTO = [
     steps: ['Open the section that holds the button and change its Link.', 'Links and buttons lists every one in one place.'], go: { panel: 'pages' } },
   { group: 'Pages and links', id: 'reorder', title: 'Move, hide or delete a section', words: 'move order reorder hide delete remove section up down',
     steps: ['Pages and content → Pages → the page.', 'Use the arrows or drag to move; the section menu has Hide and Delete.', 'Deleting asks first, and Undo brings it back.'], go: { panel: 'pages' } },
+  { group: 'Pages and links', id: 'print-prices', title: 'Give an instant price for a print product', words: 'print order form price quote rates business cards brochures envelopes instant',
+    steps: ['Pages and content → Print order forms, then open the product.', 'Under Instant price, choose what the price depends on and fill the table. Type 0 for a choice that costs nothing extra.', 'Switch Show an instant price on, check it in the preview, then Publish.'], go: { panel: 'printForms' } },
   { group: 'Pages and links', id: 'needs', title: 'Add a client need to the solution finder', words: 'solutions needs finder by need by service quote',
     steps: ['Pages and content → Client needs → Add a need.', 'Write what the client wants to do and one short line.', 'Add the services that help and drag them into order. The first three show on the card.'], go: { panel: 'needs' } },
   { group: 'Pages and links', id: 'services', title: 'Edit services and categories', words: 'services category group company tree',
