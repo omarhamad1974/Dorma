@@ -158,6 +158,7 @@ function applyTheme(cfg,{mode="dark"}={}){
   /* titles (Design → Titles and title icons): carousel and hero titles and section titles can each have their own font and weight */
   setVar(r,"--fw-title",num(ty.titleWeight,null)==null?null:String(+ty.titleWeight)); setVar(r,"--title-font",fontStack(ty.titleFont,fb)); setVar(r,"--head-font",fontStack(ty.headingFont,fb));
   r.setProperty("--ts-sub",String(num(ty.subSize,1))); r.setProperty("--ts-body",String(num(ty.bodySize,1))); r.setProperty("--ts-label",String(num(ty.labelSize,1)));
+  r.setProperty("--ar-line",String(Math.max(1,Math.min(2,num(ty.arLine,1.3))))); // space between the lines of Arabic titles
   setVar(r,"--sub-font",fontStack(ty.subFont,fb)); setVar(r,"--label-font",fontStack(ty.labelFont,fb));
   r.setProperty("--hand",`"${ty.hand||"Caveat"}","${ty.handAr||"Aref Ruqaa"}",cursive`);
   loadFonts([t.display,t.body,t.mono,ty.subFont,ty.labelFont,ty.titleFont,ty.headingFont,ty.arabic,ty.hand||"Caveat",ty.handAr||"Aref Ruqaa"]);

@@ -646,6 +646,8 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 [dir="rtl"] body *{letter-spacing:0!important;text-transform:none!important}
 [dir="rtl"] .arrow svg,[dir="rtl"] .more svg,[dir="rtl"] .arrow-link svg,[dir="rtl"] .m-nav svg,[dir="rtl"] .btn-arrow svg{transform:scaleX(-1)}
 [dir="rtl"] .lede,[dir="rtl"] p{line-height:1.8}
+/* Arabic letters reach higher and lower than Latin ones: titles get their own line height (Design → Text → Titles → Arabic titles) */
+html[dir="rtl"] body :is(h1,h2,h3,.display,.title,.h2,.h3,.m-title,.bn-title,.nw-title,.rt-title,.about .big,.tv-to,.fl-t,.fd-hub-t,.s3-t,.dv-t b,.sv-t b,.sv-mos-h b,.sv-idx-m b,.sv-zz-h b,.sv-pn-h b,.sv-num-h b):not(.adm *){line-height:var(--ar-line,1.3)}
 [dir="rtl"] .eyebrow,[dir="rtl"] .mono,[dir="rtl"] .pill,[dir="rtl"] .cap,[dir="rtl"] small,[dir="rtl"] .m-head{font-family:"IBM Plex Sans Arabic",var(--body)}
 /* Text without an Arabic version falls back to English: let each paragraph take its own direction */
 [dir="rtl"] p,[dir="rtl"] li,[dir="rtl"] .h3{unicode-bidi:plaintext}

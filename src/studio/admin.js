@@ -1405,7 +1405,7 @@ function panelText(body){
         sc?null:F(T.modals,"titleSize","range","Pop-up title size",{min:.5,max:1.6,step:.05,theme:true})),
       fieldsFor(G,[["headStyle","select","Heading decoration",{options:OPT.headStyles}]],()=>touch({theme:true})),
       sub("Arabic titles"),
-      h("div",{class:"fields"},selT(ty,"arTitles","Where Arabic titles start",[["","Always on the right"],["follow","Follow the section"]])),
+      h("div",{class:"fields"},selT(ty,"arTitles","Where Arabic titles start",[["","Always on the right"],["follow","Follow the section"]]),rngT(ty,"arLine","Space between the lines (1.3 = recommended)",1,2)),
       ovHint("slides",{what:"their own carousel titles"})),
     ...(sc?[]:[card("Text sizes",h("div",{class:"fields"},rngT(ty,"subSize","Short paragraphs under titles",.7,1.6),rngT(ty,"bodySize","Body text",.7,1.5),rngT(ty,"labelSize","Small lines and labels",.7,1.6)),
       ovHint("textLook",{what:"their own text sizes or colours"}))]));
