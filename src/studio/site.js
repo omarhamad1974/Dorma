@@ -38,6 +38,7 @@ import { picLabel } from './piclabelsite'; // editors only: each carousel pictur
 import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; // hero carousel: picture beside the words, slide bars, swipe button
 import './heroside.css';
 import { briefSection, plannerSection } from './briefsite';
+import { finderSection } from './findersite';
 import { relatedSection, materialsSection } from './relatedsite';
 import { paperSizesSection } from './papersizesite'; // paper sizes guide (papersizes.js)
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
@@ -764,6 +765,7 @@ const SECTIONS={
   freeLayout:freeLayoutSection,
   brief:briefSection,
   planner:plannerSection,
+  finder:finderSection,
   /* You may also like + Materials and finishes explorer (relatedsite.js) */
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   materials:materialsSection,

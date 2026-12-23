@@ -200,10 +200,15 @@ function removeCategory(cfg, id, to = "") {
   kids.forEach(c => { if (to && to !== c.id && canSetParent(cfg, c.id, to)) c.parent = to; else if (up && canSetParent(cfg, c.id, up)) c.parent = up; else delete c.parent; });
   L.splice(i, 0, cat);
   refs.forEach(([o, k]) => { o[k] = to; });
+  /* Client needs name services in a list: they follow to the new home when it is a service, else let go of it */
+  const wasNeeds = (cfg.needs || []).filter(n => n && Array.isArray(n.services) && n.services.includes(id)).map(n => [n, n.services]);
+  const next = to && isServiceCat(cfg, to) ? to : "";
+  wasNeeds.forEach(([n, l]) => { n.services = [...new Set(l.map(x => x === id ? next : x).filter(Boolean))]; });
   chained.forEach(k => { cfg.catMoved[k] = to; });
   L.splice(i, 1);
   cfg.catMoved[id] = to;
   const undo = () => {
+    wasNeeds.forEach(([n, l]) => { n.services = l; });
     kids.forEach(c => { c.parent = id; });
     refs.forEach(([o, k]) => { o[k] = id; });
     chained.forEach(k => { cfg.catMoved[k] = id; });
