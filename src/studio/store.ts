@@ -21,6 +21,8 @@ import { leaveStudioText } from './comfort';
 import { renderProposal } from './proposalsite';
 import { dataBytes, addRecord } from './pubtime';
 import { renderClientPortal } from './clientsite';
+import { holdingOn, seesSite } from './holding';
+import { renderHolding } from './holdingsite';
 import { OWNER_PERMS, cleanPerms, configAreas, missing, refusalText } from './roles';
 
 // The settings object is free-form JSON shaped like STARTER.
@@ -48,6 +50,8 @@ export const Store = {
   liveAt: 0,
   /** True while visitors see the copy shipped with the site (Supabase was slow or unreachable). */
   fromCopy: false,
+  /** Store.live is only the Coming soon page's part of the settings (holding.js holdingCopy): never edit or save it. */
+  stub: false,
   /** The last rebuild request after a Publish (studio → Pages and content → Site basics → Google and sharing). */
   /** Timings of the last Publishes (pubtime.js), newest last; kept in this browser. */
   pubLog: [] as any[],
@@ -146,7 +150,7 @@ export const allowed = (area: string, need: string): boolean => Store.mode === '
    Written by the pre-render step after every Publish (scripts/prerender.mjs). Visitors start from it when Supabase is
    slow or unreachable, so the site still opens with its real content if the database is paused or down.
    Studio → Pages and content → Site basics → Google and sharing → "Keep a copy of the content with the site". */
-interface Baked { config: Config; updated_at: string }
+interface Baked { config: Config; updated_at: string; holding?: boolean }
 async function bakedCopy(): Promise<Baked | null> {
   try {
     const r = await fetch(new URL('site-data.json', document.baseURI).href, { cache: 'no-cache' });
@@ -160,11 +164,11 @@ type LiveRow = { config: Config; updated_at: string } | null;
 async function loadLive(sb: SupabaseClient, signedIn: boolean): Promise<void> {
   const liveP: Promise<LiveRow> = Promise.resolve(sb.from('site_config').select('config, updated_at').eq('id', 'live').maybeSingle())
     .then(({ data, error }) => (error || !data ? null : (data as LiveRow)), () => null);
-  const use = (row: { config: Config; updated_at: string }) => { Store.live = normalize(row.config); Store.liveAt = Date.parse(row.updated_at) || 0; };
+  const use = (row: { config: Config; updated_at: string }) => { Store.live = normalize(row.config); Store.liveAt = Date.parse(row.updated_at) || 0; Store.stub = !!(row as Baked).holding; };
   if (signedIn) { // the studio compares against the database itself
     const row = await liveP;
     if (row) { use(row); return; }
-    const b = await bakedCopy(); Store.live = normalize(b ? b.config : null); Store.liveAt = b ? Date.parse(b.updated_at) || 0 : 0; return;
+    const b = await bakedCopy(); Store.live = normalize(b ? b.config : null); Store.liveAt = b ? Date.parse(b.updated_at) || 0 : 0; Store.stub = !!(b && b.holding); return;
   }
   const bakedP = bakedCopy();
   const first = await Promise.race([liveP.then((r) => ({ k: 'live' as const, r })), bakedP.then((b) => ({ k: 'baked' as const, b }))]);
@@ -177,8 +181,8 @@ async function loadLive(sb: SupabaseClient, signedIn: boolean): Promise<void> {
   if (soon === 'late') void liveP.then((row) => { // Supabase answered late: take a newer Publish, and show it if the visitor hasn't started reading
     if (!row || Date.parse(row.updated_at) === Store.liveAt) return;
     use(row); Store.fromCopy = false;
-    const h = location.hash.slice(1);
-    if (scrollY < 40 && !document.querySelector('#modalRoot .panel') && h !== 'admin' && !/^(for|client|rfq)(\/|$)/.test(h)) route();
+    const h = location.hash.slice(1), hold = holdingOn(Store.live) && !document.querySelector('.hold'); // just switched on: always switch
+    if ((hold || scrollY < 40) && (hold || !document.querySelector('#modalRoot .panel')) && h !== 'admin' && !/^(for|client|rfq)(\/|$)/.test(h)) route();
   });
 }
 
@@ -215,6 +219,7 @@ export async function loadDraft(): Promise<Config> {
     const hasRev = !q.error;
     if (q.error) q = await db().from('site_config').select('config, updated_at').eq('id', 'draft').maybeSingle(); // the revision column is not there yet
     const { data, error } = q as { data: { config: Config; updated_at: string; rev?: number; device?: string } | null; error: unknown };
+    if (Store.stub && (error || !data)) throw new Error('The database did not answer. Reload in a moment.'); // never start a draft from the Coming soon copy
     Store.draftDevice = (data && data.device) || ''; Store.tookOthers = false;
     Store.draft = !error && data ? normalize(data.config) : clone(Store.live);
     Store.draftAt = data ? Date.parse(data.updated_at) : 0;
@@ -1333,6 +1338,7 @@ export async function signIn(email: string, password: string): Promise<string | 
   }
   const { data } = await db().auth.getSession();
   Store.session = data.session; await checkEditor(); Store.draft = null;
+  if (Store.stub) await loadLive(db(), true);
   return null;
 }
 export async function signOut(): Promise<void> {
@@ -1698,6 +1704,9 @@ export function route(): void {
   if (dormaOnly && (id === 'client' || /^client\//.test(id))) { leaveStudioText(); renderClientPortal(id); return; }
   if (dormaOnly && (id === 'rfq' || /^rfq\//.test(id))) { leaveStudioText(); void import('./rfqsite').then((m) => m.renderRfq(id)); return; }
   leaveStudioText(); // the studio's text size is for the studio only
+  /* Pages and content → Site basics → Coming soon page: visitors get that page at every address, the team sees the site */
+  if (id === 'coming-soon' && Store.canEdit) { Site.preview = false; renderHolding(Store.draft || Store.live, { preview: true }); return; }
+  if (holdingOn(Store.live) && !seesSite(Store)) { Site.preview = false; renderHolding(Store.live); return; }
   // Remember the page the editor was on, so the studio's "View site" brings them back to it.
   try { sessionStorage.setItem('dorma.lastPage', id); } catch { /* storage blocked */ }
   if (Site.preview && Store.draft) { renderSite(Store.draft, id); return; }

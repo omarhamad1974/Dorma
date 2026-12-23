@@ -11,6 +11,9 @@
    Every page still loads the normal site script, which takes over as before (modals, flows, carousels, the news
    schedule, the language switch). Client presentations (#for/…) and client sign-ins (#client) are never built.
 
+   While the Coming soon page is on (src/studio/holding.js) every address gets that page instead, kept out of
+   search, and site-data.json holds only what that page needs.
+
    Safe: everything is written to a separate folder first and copied into dist/ only when the whole run worked. If
    anything fails, dist/ is left exactly as the normal build made it, and the workflow deploys that.
 
@@ -24,6 +27,8 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, cpSync, sta
 import { join, extname, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fromSupabase, fromSite } from './livedata.mjs';
+import { holdingOn, holdingCopy } from '../src/studio/holding.js';
+import { holdingPlan, holdingSitemap, holdingRobots } from '../src/studio/holdingbuild.js';
 import { buildPlan, sitemapXml, robotsTxt, seoOf, withSiteUrl } from '../src/studio/seo.js';
 
 const DIST = process.env.DIST || 'dist';
@@ -60,11 +65,11 @@ function capture() {
 
 const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-function compose(tpl, row, got, origin, defaultLangPrefixed, paths) {
+function compose(tpl, row, got, origin, defaultLangPrefixed, paths, hold) {
   const depth = row.path.split('/').filter(Boolean).length;
   const fix = (s) => s.split(origin + '/').join('').split(origin).join('');
   let out = tpl;
-  const htmlAttrs = [`lang="${row.lang}"`, `dir="${row.meta.dir}"`, `data-route="${attr(row.route)}"`, defaultLangPrefixed ? `data-lang="${row.lang}"` : '', 'data-prerendered=""',
+  const htmlAttrs = [`lang="${row.lang}"`, `dir="${row.meta.dir}"`, `data-route="${attr(row.route)}"`, defaultLangPrefixed ? `data-lang="${row.lang}"` : '', 'data-prerendered=""', hold ? 'data-holding=""' : '',
     got.html.style ? `style="${attr(got.html.style)}"` : '', got.html.class ? `class="${attr(got.html.class)}"` : '', got.html.theme ? `data-theme="${attr(got.html.theme)}"` : '', got.html.mode ? `data-mode="${attr(got.html.mode)}"` : ''].filter(Boolean).join(' ');
   const need = (re, what) => { if (!re.test(out)) throw new Error('index.html has no ' + what); };
   need(/<html[^>]*>/, '<html>'); need(/<meta charset="utf-8">/, 'charset'); need(/<div id="app"><\/div>/, '#app'); need(/<\/head>/, '</head>');
@@ -92,14 +97,14 @@ async function main() {
   }
   // PRERENDER_DEFAULT_URL (scripts/sites.mjs): a site's own address, used when its Search and sharing has none of its own
   data.config = withSiteUrl(data.config, process.env.PRERENDER_SITE_URL || (seoOf(data.config).siteUrl ? '' : process.env.PRERENDER_DEFAULT_URL || ''));
-  const cfg = data.config, S = seoOf(cfg), built_at = new Date().toISOString();
-  const plan = buildPlan(cfg);
+  const hold = holdingOn(data.config), cfg = hold ? holdingCopy(data.config) : data.config, S = seoOf(cfg), built_at = new Date().toISOString();
+  const plan = hold ? holdingPlan(data.config) : buildPlan(cfg);
   const stage = join(tmpdir(), 'dorma-prerender-' + process.pid);
   rmSync(stage, { recursive: true, force: true }); mkdirSync(stage, { recursive: true });
   const write = (p, s) => { const f = join(stage, p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, s); };
-  const manifest = { built_at, updated_at: data.updated_at, source, prerender: plan.on, offline: S.offline !== false, pages: [], errors: [] };
+  const manifest = { built_at, updated_at: data.updated_at, source, prerender: plan.on, holding: hold, offline: S.offline !== false, pages: [], errors: [] };
 
-  if (S.offline !== false) write('site-data.json', JSON.stringify({ updated_at: data.updated_at, built_at, config: cfg }));
+  if (S.offline !== false || hold) write('site-data.json', JSON.stringify({ updated_at: data.updated_at, built_at, ...(hold ? { holding: true } : {}), config: cfg }));
 
   if (plan.on) {
     const tpl = readFileSync(join(DIST, 'index.html'), 'utf8');
@@ -127,7 +132,7 @@ async function main() {
           const prefixed = multi && row.path.startsWith(row.lang + '/');
           const paths = new Map(plan.rows.filter((r) => r.lang === row.lang).map((r) => [r.route, r.path]));
           paths.set((cfg.site && cfg.site.homePage) || 'home', paths.get(''));
-          write(row.path + 'index.html', compose(tpl, row, got, origin, prefixed, paths));
+          write(row.path + 'index.html', compose(tpl, row, got, origin, prefixed, paths, hold));
           manifest.pages.push({ path: row.path, id: row.id, lang: row.lang, include: row.include, title: row.meta.title, bytes: got.app.length });
           console.log('✓ /' + row.path + (row.include ? '' : '  (not in search)'));
         } catch (e) {
@@ -137,8 +142,8 @@ async function main() {
       }
     } finally { await browser.close(); srv.close(); }
     if (!manifest.pages.length || manifest.errors.length > manifest.pages.length) throw new Error('Too many pages failed: ' + JSON.stringify(manifest.errors.slice(0, 3)));
-    write('sitemap.xml', sitemapXml(cfg, plan.entries, data.updated_at));
-    write('robots.txt', robotsTxt(cfg));
+    write('sitemap.xml', hold ? holdingSitemap(cfg) : sitemapXml(cfg, plan.entries, data.updated_at));
+    write('robots.txt', hold ? holdingRobots() : robotsTxt(cfg));
   }
   manifest.seconds = Math.round((Date.now() - t0) / 1000);
   write('prerender.json', JSON.stringify(manifest, null, 1));
