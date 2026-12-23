@@ -194,3 +194,6 @@
 .pe-svc-btn{border:1px solid var(--line,rgba(127,127,127,.25));border-radius:10px;padding:8px 10px}
 .pe-svc-btn.on{border-color:var(--accent,#0072bc);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#0072bc) 25%,transparent)}
 .pe-svc-btn .pe-k{margin:0 0 4px}
+/* Select several pages / posts: the bar stays clear of the Voice button, and on phones of the bottom menu; the Preview pill waits until Done */
+.adm .pb-card .qa-bulk{bottom:76px}
+@media (max-width:900px){ .adm .pb-card .qa-bulk{bottom:calc(125px + env(safe-area-inset-bottom,0px))} .adm:has(.pb-card) .lp-fab{display:none} }
