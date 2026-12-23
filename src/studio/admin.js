@@ -122,7 +122,8 @@ import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName
 import { askConfirm } from './confirmdlg';
 import { allLabels, addLabel, labelMany } from './labels';
 import { picLabelsOn, setPicLabels } from './piclabels'; // Hero slides → Show each picture's category
-import { isMarked, markMany, markFilter } from './webmark';
+import { isMarked, markMany, markFilter, strictMarked } from './webmark';
+import { postCovers } from './smartfill';
 import { withoutSocial, countSocial, isSocialFile, socialCats } from './socialfiles';
 import { RHYTHMS } from './rhythm';
 import { openReplace } from './relinkdlg';
@@ -2724,7 +2725,7 @@ function panelMedia(body){
    same + picker (opening on the same category), or "Go there" opens the page, carousel, modal, flow or post. */
 const MISS={ state:"", hidden:false, any:false };
 const MISS_STATES=[["","Everything"],["empty","No image"],["placeholder","Placeholders"],["missing","Removed from library"],["file","File not on GitHub"]];
-function missingSlots(){ return mediaSlots(Store.draft,{all:true}).map(x=>({...x,state:x.state==="empty"?"empty":mediaState(x.obj[x.key])})).filter(x=>x.state&&!(x.optional&&x.state==="empty")); }
+function missingSlots(){ const auto=postCovers(Store.draft); return mediaSlots(Store.draft,{all:true}).filter(x=>!(x.key==="cover"&&auto.has(x.obj.id))).map(x=>({...x,state:x.state==="empty"?"empty":mediaState(x.obj[x.key])})).filter(x=>x.state&&!(x.optional&&x.state==="empty")); }
 /** Opens the editor of a place; with box ({obj,key,owners,parent,pkey,lang}) it also opens, scrolls to and flashes that exact box (reveal.js). */
 function goToSlot(go,box=null){ if (go.sel) Admin.sel[go.panel]=go.sel; Admin.openSec=go.section||""; openPanel(go.panel); if (box) revealBox(box).then(ok=>{ if (!ok&&go.section) toast("Opened its section. The box is inside it."); }); }
 function panelMissing(body){
@@ -2854,13 +2855,13 @@ const todayIso=()=>new Date().toISOString().slice(0,10);
 /** A new, unpublished post added to the draft (Blog's New post, and Quick mode's Add news). */
 function blankPost(D,kind="article"){ let n=1; while (D.posts.some(p=>p.slug==="new-post-"+n)) n++; const p={id:uid("p"),slug:"new-post-"+n,kind,title:"New post",date:todayIso(),category:"",tags:[],author:D.site.brand||"",cover:"",excerpt:"",body:"",published:false,publishAt:"",hideAt:""}; D.posts.push(p); return p; }
 function panelBlog(body){
-  const D=Store.draft;
+  const D=Store.draft; styleDefaults(D);
   const onPage=D.pages.find(p=>p.sections.some(s=>s.type==="blog"&&!s.hidden&&styleKind(s)!=="slider"))||D.pages.find(p=>p.sections.some(s=>s.type==="blog"));
   body.append(h("p",{class:"adm-intro",text:"Write posts here. Published posts appear on every page that has a Blog posts section"+(onPage?" (now: "+plain(onPage.title)+")":"; add one under Pages")+", newest first, each at its own address. Drafts are only visible in Preview draft."}),h("div",{class:"imp-links"},importLink("posts","Import posts from a file")));
   const several=postsBulkButton(()=>openPanel("blog"));
   if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many posts to delete, duplicate, publish or unpublish in one go."})));
   const bulk=postsBulkCard(()=>openPanel("blog")); if (bulk){ body.append(bulk); return; }
-  body.append(comingUp(D),newsSetup(D),articleCard());
+  body.append(comingUp(D),newsSetup(D),articleCard(),card("Articles without a cover",fieldsFor(D.motion.deco,[["postCovers","select","When an article has no cover picture",{options:OPT.postCovers,wide:true,hint:"The picture comes from the article's own category first, then from the group it is in. It follows Library → Pictures for the website.",aka:["automatic cover","article cover","news cover"]}]])));
   const sorted=()=>D.posts.slice().sort(byNewest);
   const stateWord=p=>{ const st=postState(p); return st==="draft"?"Draft · ":st==="scheduled"?"Scheduled "+fmtWhen(p.publishAt)+" · ":st==="ended"?"Taken down · ":""; };
   masterDetail(body,{items:sorted,selKey:"blog",label:p=>(postKind(p)==="news"?"News: ":"")+(plain(p.title)||"Untitled"),kind:p=>stateWord(p)+(fmtDate(p.date)||"No date"),addLabel:"New post",
@@ -2868,8 +2869,15 @@ function panelBlog(body){
     detail:(p,redrawList)=>{
       const slug=h("input",{type:"text",value:p.slug||"",id:uid("f")}), hint=h("span",{class:"hint",text:"The post's address: #post/"+(p.slug||"")});
       slug.addEventListener("change",()=>{ const v=slugify(slug.value); if (!v||D.posts.some(x=>x!==p&&x.slug===v)){ hint.textContent="That address is taken or empty."; hint.style.color="var(--bad)"; slug.value=p.slug; return; } p.slug=v; slug.value=v; hint.style.color=""; hint.textContent="The post's address: #post/"+v; touch(); });
-      const meta=fieldsFor(p,[["title","text","Title",{wide:true,rename:true}],["kind","select","Kind",{options:POST_KINDS}],["published","toggle","Published (visible to visitors)"],["featured","toggle","Featured",{hint:"The big story at the top of the News page, and first in a news slider set to show Featured posts."}],["date","date","Date"],["category","category","Category"],["author","text","Author"],["tags","strings","Tags (one per line)"],["excerpt","area","Short summary for the list",{wide:true}],["cover","media","Cover image",{wide:true,allowNone:true}]],
-        (v,k)=>{ if (k==="title"&&/^new-post-\d+$/.test(p.slug||"")){ const s=slugify(p.title); if (s&&!D.posts.some(x=>x!==p&&x.slug===s)){ p.slug=s; slug.value=s; hint.textContent="The post's address: #post/"+s; } } redrawList(); });
+      const meta=fieldsFor(p,[["title","text","Title",{wide:true,rename:true}],["kind","select","Kind",{options:POST_KINDS}],["published","toggle","Published (visible to visitors)"],["featured","toggle","Featured",{hint:"The big story at the top of the News page, and first in a news slider set to show Featured posts."}],["date","date","Date"],["category","category","Category"],["author","text","Author"],["tags","strings","Tags (one per line)"],["excerpt","area","Short summary for the list",{wide:true}],["cover","media","Cover image",{wide:true,allowNone:true}],["noAutoCover","toggle","No automatic cover for this post"]],
+        (v,k)=>{ if (k==="cover"||k==="category"||k==="noAutoCover") drawAuto(); if (k==="title"&&/^new-post-\d+$/.test(p.slug||"")){ const s=slugify(p.title); if (s&&!D.posts.some(x=>x!==p&&x.slug===s)){ p.slug=s; slug.value=s; hint.textContent="The post's address: #post/"+s; } } redrawList(); });
+      const autoBox=h("div",{class:"field wide"}); // what an article without a cover shows on the site
+      const drawAuto=()=>{ autoBox.textContent=""; const own=p.cover&&D.media.some(m=>m.id===p.cover); if (own){ autoBox.hidden=true; return; } autoBox.hidden=false;
+        const id=postCovers(D).get(p.id), n=id&&mediaNode(D,id,{w:240,hh:150});
+        const why=p.noAutoCover||(D.motion.deco||{}).postCovers==="off"?"No cover: automatic covers are off"+(p.noAutoCover?" for this post.":" (News and articles, at the top).")
+          :!p.category?"No cover yet. Choose a category and the site takes a cover from its pictures.":id?"Automatic cover from its category. Pick a cover above to use your own.":strictMarked(D)?"No cover: no picture in this category or its group is marked For the website (Library).":"No cover: this category has no pictures yet.";
+        if (n){ n.style.width="100%"; n.style.height="100%"; n.style.objectFit="cover"; } if (n) autoBox.append(h("div",{class:"auto-cover",style:"width:160px;aspect-ratio:16/10;overflow:hidden;border-radius:8px;position:relative"},n)); autoBox.append(h("span",{class:"hint",text:why})); };
+      drawAuto(); meta.append(autoBox);
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,hint));
       return [
         card(h("span",{class:"grow"},"Post"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview post",onclick:()=>{ Site.preview=true; location.hash="post/"+encodeURIComponent(p.slug||p.id); }}),meta),

@@ -9,6 +9,7 @@
 import { connections } from './connections';
 import { postLive } from './schedule';
 import { markAllows } from './webmark';
+import { withPostCovers } from './smartfill';
 import { resolvePlacement } from './blocks';
 import { applyServicesOff } from './serviceoff';
 
@@ -89,7 +90,7 @@ export function seoPages(cfg, now = Date.now()) {
       why: o.index === 'yes' ? 'Always included' : o.index === 'no' ? 'Left out by you' : isHome ? 'Home page' : auto ? (r.inMenu ? 'In the menu' : 'Opened from the site') : 'Nothing on the site opens it' });
   });
   const blogShown = pages.some(p => p.sections.some(s => s && s.type === 'blog' && !s.hidden));
-  (cfg.posts || []).filter(p => p && postLive(p, now)).forEach(p => {
+  withPostCovers(cfg).filter(p => p && postLive(p, now)).forEach(p => {
     const slug = p.slug || p.id; if (!slugOk(slug)) return;
     const o = S.pages['post/' + slug] || {};
     const include = o.index === 'no' ? false : true;
