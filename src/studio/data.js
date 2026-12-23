@@ -15,6 +15,7 @@ import { WA_DEFAULTS } from './wabutton';
 import { WIDTHS as SEC_WIDTHS } from './sectionwidth';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { normalizeNeeds } from './needs';
+import { normalizePrint } from './printforms';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 import { SOUND, SLIDE_SOUND } from './adcarousels';
 import { SERVICE_LOOK_DEFAULTS, moveLooksToTree } from './servicelook';
@@ -595,6 +596,10 @@ const SECTION_TYPES = {
   planner: { label:"What are you planning? (occasions → services → brief)", aka:["What are you planning","Planner","Occasions","Ideas by occasion","Needs"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],
     ["items","list","Occasions",{ itemName:"occasion", title:"title", hideable:true, fields:[["title","text","Occasion (e.g. An exhibition)"],["text","area","A line about it",{wide:true}],["services","categories","Services for it",{services:true}],["media","media","Picture (optional)",{wide:true}],["icon","icon","Icon (when there is no picture)"],["button","text","Button text (empty = \u201cStart a brief with these\u201d)"]], blank:()=>({title:"New occasion",text:"",services:[],media:"",icon:"",button:""}) }],
     ["briefButton","toggle","Show \u201cStart a brief\u201d (opens the project brief form with these services picked)"],["briefPage","page","Page with the project brief form (empty = this page, else the first page that has one)"],["briefLabel","text","Button text for every occasion",{adv:true}]] },
+  printForms: { label:"Print order forms (tick boxes per product, instant price)", aka:["Print order forms","Print order form","Print form","Order printing","Instant quote","Business cards","Brochures"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true,hint:"The products, their choices and their prices are in Pages and content → Print order forms."}],
+    ["product","printProduct","Shows"],["several","toggle","Visitors can add several products to one request"],["advise","toggle","Offer \u201cNot sure, advise me\u201d on every question"],["showPics","toggle","Show product pictures"],
+    ["askDesign","toggle","Ask if the design is ready"],["askDate","toggle","Ask when they need it"],["askNotes","toggle","Ask for anything else to know"],
+    ["pickText","text","Question over the products (empty = \u201cWhat would you like to print?\u201d)",{wide:true,adv:true}],["thanks","area","Thank-you message after sending (empty = the standard one)",{wide:true,adv:true}],["hint","area","Note above the send button (optional)",{wide:true,adv:true}]] },
   finder: { label:"Solution finder (By need · By service)", aka:["Solution finder","Finder","By need","By service","What can we help you with","Client needs","Solutions"], fields:[["eyebrow","text","Eyebrow"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true,hint:"The needs come from Pages and content → Client needs, and the services from Services and categories."}],
     ["show","select","Shows",{options:[["both","Needs and services, in two tabs"],["needs","Needs only"],["services","Services only"]]}],["first","select","Tab that is open first",{options:[["needs","By need"],["services","By service"]]}],
     ["limit","number","Cards before \u201cShow all\u201d (phones start with 4)",{min:2,max:24,step:1,placeholder:"8"}],["morePage","page","\u201cShow all\u201d opens this page (empty = the rest shows right here)"],
@@ -686,6 +691,7 @@ const SECTION_BLANK = {
   brief:()=>({anchor:"brief",eyebrow:"Start a project",title:"Tell us about your project",text:"A few short steps. We will get back to you with ideas and a price.",services:[],pickOne:false,pickText:"",questions:[],askQty:true,askDeadline:true,askPlace:false,askBudget:false,budgets:[],thanks:"",hint:""}),
   related:()=>({eyebrow:"See also",title:"You may also like",text:"",from:"",showServices:true,showPages:true,showNews:true,showProducts:true,limit:6,items:[],showText:true,kindLabels:true}),
   materials:()=>({eyebrow:"Materials",title:"Materials and finishes",text:"Pick what it is for to see the materials that suit it.",items:[{title:"Material name",text:"",media:"",uses:[],facts:[],services:[],action:{type:"none",target:""},buttonText:""}],filters:true,filterLabel:"",allLabel:"",buttonText:"",briefHere:true,action:{type:"none",target:""},itemWord:""}),
+  printForms:()=>({eyebrow:"",title:"Order your printing",text:"Choose a product, tick what you need and send it to us.",product:"",several:true,advise:true,showPics:true,askDesign:true,askDate:true,askNotes:true,pickText:"",thanks:"",hint:""}),
   finder:()=>({eyebrow:"",title:"What can we help you with?",text:"",show:"both",first:"needs",limit:8,morePage:"",showPics:true,showText:true,showItems:true,showQuote:true,needLabel:"",serviceLabel:"",moreLabel:""}),
   planner:()=>({eyebrow:"Ideas",title:"What are you planning?",text:"Pick what you are working on and see the services that help.",items:[{title:"An exhibition",text:"",services:[],media:"",icon:"",button:""},{title:"A new shop or office",text:"",services:[],media:"",icon:"",button:""},{title:"An event",text:"",services:[],media:"",icon:"",button:""},{title:"Gifts for clients or staff",text:"",services:[],media:"",icon:"",button:""}],briefButton:true,briefPage:"",briefLabel:""}),
   paperSizes:()=>({eyebrow:"Paper sizes",title:"Standard paper sizes",text:"Tap a size to see its measurements and what it is good for.",sizes:A_SIZES.map(sizeEntry),start:"A4",view:"nested",orient:"portrait",orientSwitch:true,buttonText:"",briefHere:true,action:{type:"none",target:""},services:[],unit:"cm",alsoUnits:"",relations:true,goodLabel:"",note:""}),
@@ -720,6 +726,7 @@ function normalize(c){
   if (c.mockups&&typeof c.mockups==="object"&&!Array.isArray(c.mockups)) out.mockups=c.mockups; // product photos and their print areas (mockup.js, logopreview.js)
   normalizeShop(out);
   normalizeNeeds(out);
+  normalizePrint(out);
   shopTypesToCategories(out); // the Shop's own product types joined the site's one category list (Pages and content → Categories)
   return out;
 }

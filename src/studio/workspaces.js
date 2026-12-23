@@ -12,7 +12,7 @@ export const WORKSPACES = [
     panels: ['style', 'theme', 'text', 'iconLook', 'buttons', 'pictures', 'layout', 'headerMenu', 'motion', 'logo', 'bottomBar', 'waButton', 'studioOpts', 'blockLib', 'icons'] },
   { id: 'content', label: 'Content', say: 'Pages, services, news, products and the words on them.',
     tiles: ['editPage', 'addNews', 'services', 'heroSlides', 'products', 'popups', 'translations', 'siteMap'],
-    panels: ['outline', 'connections', 'site', 'seo', 'pages', 'carousels', 'categories', 'needs', 'blog', 'shop', 'catalogues', 'modals', 'flows', 'import', 'ai', 'svcRefs', 'glossary', 'replace', 'langcheck', 'aiArchive'] },
+    panels: ['outline', 'connections', 'site', 'seo', 'pages', 'carousels', 'categories', 'needs', 'blog', 'shop', 'printForms', 'catalogues', 'modals', 'flows', 'import', 'ai', 'svcRefs', 'glossary', 'replace', 'langcheck', 'aiArchive'] },
   { id: 'creative', label: 'Creative', say: 'Pictures, videos, mockups and ready-made designs.',
     tiles: ['addPhotos', 'library', 'stock', 'mockupsTile', 'videoTemplates', 'videoMaker', 'postPictures', 'blocks'],
     panels: ['media', 'missing', 'stock', 'mockups', 'icons', 'blockLib', 'socialTemplates', 'socialVideo', 'socialImage', 'socialSaved'] },
@@ -21,7 +21,7 @@ export const WORKSPACES = [
     panels: ['socialQuick', 'campaigns', 'campaignResults', 'social', 'socialCarousel', 'socialAds', 'socialCal', 'socialTemplates', 'socialVideo', 'socialImage', 'socialSaved', 'socialSet', 'blog', 'seo', 'catalogues'] },
   { id: 'sales', label: 'Sales', say: 'Messages, clients, presentations, price requests and wish lists.',
     tiles: ['pipelineTile', 'messages', 'clients', 'presentations', 'priceRequests', 'wishLists', 'catalogues', 'products'],
-    panels: ['pipeline', 'inbox', 'clients', 'proposals', 'rfq', 'wishlists', 'catalogues', 'shop', 'inboxSet', 'rfqSet'] },
+    panels: ['pipeline', 'inbox', 'clients', 'proposals', 'rfq', 'wishlists', 'catalogues', 'shop', 'printForms', 'inboxSet', 'rfqSet'] },
   { id: 'site', label: 'Site', say: 'Brand, health, backups, Google, other sites and the team.',
     tiles: ['health', 'backups', 'brand', 'seoTile', 'siteMap', 'translations', 'otherSites', 'team'],
     panels: ['site', 'health', 'seo', 'backups', 'studioOpts', 'sites', 'deliver', 'team', 'roles', 'changelog', 'outline', 'connections'] }

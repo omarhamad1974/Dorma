@@ -1,0 +1,36 @@
+/* ================= PRINT ORDER FORMS (printformsite.js, printformspanel.js) ================= */
+.pf{border:1px solid var(--faint);border-radius:calc(var(--radius,10px) + 4px);padding:clamp(16px,3vw,32px);background:color-mix(in srgb,var(--panel,var(--bg)) 70%,transparent);scroll-margin-top:90px}
+.pf h3:focus{outline:none}
+.pf-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.pf-card{display:flex;flex-direction:column;gap:6px;text-align:start;padding:16px;border-radius:calc(var(--radius,10px) + 2px);border:1px solid var(--faint);background:transparent;color:var(--fg);font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
+.pf-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pf-card b{font-family:var(--display);font-size:1.15rem;font-weight:600}.pf-card small{color:var(--muted);font-size:.9rem;line-height:1.5}
+.pf .pn-ic{display:inline-flex;width:36px;height:36px;color:var(--accent);flex:none}.pf .pn-ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.pf-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 16px;margin-bottom:22px}.pf-head>div{flex:1;min-width:200px}.pf-head .h3,.pf-head .lede{margin:0}.pf-head .lede{margin-top:4px}
+.pf-tick i{width:16px;height:16px;border:1.5px solid var(--muted);border-radius:4px;flex:none;display:grid;place-items:center}
+.pf-tick.on i{background:var(--accent);border-color:var(--accent)}
+.pf-tick.on i::after{content:"";width:4px;height:8px;border:solid var(--ink,#040915);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.bf-field input.pf-other{width:170px;flex:none;padding:7px 13px;border-radius:99px;font-size:.92rem}
+.bf-field.bf-miss .pf-tick i{border-color:#e5484d}
+.pf-price{margin-top:22px;padding:14px 18px;border-radius:var(--radius,10px);border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);display:flex;flex-direction:column;gap:4px}
+.pf-price[hidden]{display:none}.pf-price p{margin:0}.pf-price small,.pf-soft{color:var(--muted)}
+.pf-sum{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}.pf-sum b{font-size:1.35rem}.pf-total b{font-size:1.1rem}
+.pf-more{margin-top:14px;padding:8px 0}
+.pf-you{margin:28px 0 16px}
+.pf-basket{margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--faint)}.pf-basket h4{margin:0 0 8px;font-size:1rem}
+.pf-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:10px 0}.pf-line>div{flex:1 1 200px;min-width:0}.pf-line small{display:block;color:var(--muted)}
+/* studio */
+.pfe-g{border:1px solid var(--faint);border-radius:8px;padding:12px;margin:0 0 10px;background:var(--field-bg)}
+.pfe-opts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pfe-o{display:flex;align-items:center;gap:6px}.pfe-o input{flex:1;min-width:0}
+.pfe-tools{display:flex;gap:2px;justify-content:flex-end}
+.pfe-tools .x,.pfe-o .x{width:32px;height:34px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center;flex:none}
+.pfe-tools .x svg,.pfe-o .x svg{width:13px;height:13px;stroke:currentColor;stroke-width:1.6;fill:none}
+.pfe-tools .x:disabled{opacity:.3}
+.pfe-scroll{overflow-x:auto;max-width:100%;margin:6px 0 14px}
+.pfe-t{border-collapse:collapse;min-width:100%}.pfe-t th,.pfe-t td{padding:4px 6px;text-align:start;font-weight:400;white-space:nowrap}.pfe-t th[scope=col]{color:var(--muted);font-size:.85rem}
+.pfe-t input{width:96px;min-width:96px}
+.pfe-by{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+@media (max-width:600px){.pf-cards{grid-template-columns:1fr 1fr;gap:10px}.pf-card{padding:12px}.pf-card small{display:none}
+.pfe-o{display:grid;grid-template-columns:1fr 32px 32px;padding-bottom:6px;border-bottom:1px solid var(--faint)}.pfe-o input{grid-column:1;width:100%}.pfe-o input:first-child{grid-row:1}.pfe-o .x{grid-row:1}
+.pfe-t :is(th[scope=row],td:first-child){position:sticky;inset-inline-start:0;z-index:1;white-space:normal;min-width:104px;max-width:128px;background:var(--panel)}.pfe-t th[scope=col]:first-child{position:sticky;inset-inline-start:0;z-index:1;background:var(--panel)}}
