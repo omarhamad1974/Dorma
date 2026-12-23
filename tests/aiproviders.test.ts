@@ -103,13 +103,25 @@ describe('when to move on', () => {
 
 describe('studio side', () => {
   it('sends the chosen order and shows who answered', () => {
-    expect(aiOrder({})).toBe('gemini,groq,openrouter');
+    expect(aiOrder({})).toBe('gemini,groq,openrouter,mistral');
     expect(aiOrder({ order: 'gemini' })).toBe('gemini');
-    expect(aiOrder({ order: 'nonsense' })).toBe('gemini,groq,openrouter');
-    expect(requestBody({ action: 'write', langs: ['en'], text: {}, brief: 'x', field: { label: 'T', kind: 'text' }, ai: { order: 'gemini,openrouter,groq' } }).order).toBe('gemini,openrouter,groq');
-    expect(providersLine({ gemini: true, groq: true }, 'gemini,groq,openrouter')).toBe('Gemini ✓ · Groq ✓ · OpenRouter: no key yet');
+    expect(aiOrder({ order: 'nonsense' })).toBe('gemini,groq,openrouter,mistral');
+    expect(requestBody({ action: 'write', langs: ['en'], text: {}, brief: 'x', field: { label: 'T', kind: 'text' }, ai: { order: 'gemini,openrouter,groq' } }).order).toBe('gemini,openrouter,groq,mistral');
+    expect(providersLine({ gemini: true, groq: true }, 'gemini,groq,openrouter')).toBe('Gemini ✓ · Groq ✓ · OpenRouter: no key yet · Mistral: no key yet');
     expect(viaNote({ provider: 'gemini', providerName: 'Gemini', via: '' })).toBe('');
     expect(viaNote({ provider: 'groq', providerName: 'Groq', via: 'Gemini was busy, so Groq wrote this.' })).toMatch(/Groq wrote/);
     expect(viaNote({ provider: 'groq', providerName: 'Groq', via: '' })).toBe('Written by Groq.');
+  });
+});
+
+describe('Mistral, the last backup', () => {
+  it('comes last, asks for JSON and never gets pictures', () => {
+    const have = { ...all, mistral: true };
+    expect(providerOrder(undefined, have)).toEqual(['gemini', 'groq', 'openrouter', 'mistral']);
+    expect(providerOrder(undefined, have, { image: true })).not.toContain('mistral');
+    const g = { contents: [{ parts: [{ text: 'Hi' }] }], generationConfig: { responseMimeType: 'application/json' } };
+    expect(chatBody(g as never, 'mistral', 'mistral-small-latest')).toMatchObject({ model: 'mistral-small-latest', response_format: { type: 'json_object' } });
+    expect(outcomeOf(400, { object: 'error', message: 'Invalid model: x' })).toBe('next_model');
+    expect(outcomeOf(429, { message: 'Requests rate limit exceeded' })).toBe('busy');
   });
 });

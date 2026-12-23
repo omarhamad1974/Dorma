@@ -1,38 +1,43 @@
 /* AI services for "Write with AI", in the order the studio asks for (Content → AI writing → "When Gemini is busy").
-   Gemini goes first. When it is busy (429, 5xx, no answer in time) the same request goes to Groq, then OpenRouter,
+   Gemini goes first. When it is busy (429, 5xx, no answer in time) the same request goes to Groq, OpenRouter, then Mistral,
    using only their free plans. A service without a key is skipped.
 
-   Groq and OpenRouter speak the OpenAI "chat completions" format. Rather than writing every prompt three times,
+   Groq, OpenRouter and Mistral speak the OpenAI "chat completions" format. Rather than writing every prompt three times,
    the Gemini request body (prompt.ts / command.ts) is turned into a chat request here, and the chat answer is turned
    back into Gemini's shape, so readReply / readBatch / readCommand and the studio's glossary checks work unchanged.
    Pure: no Deno, no network (index.ts does the fetch), so it is tested in tests/aiproviders.test.ts. */
 
-export type ProviderId = 'gemini' | 'groq' | 'openrouter';
-export const PROVIDER_IDS: ProviderId[] = ['gemini', 'groq', 'openrouter'];
-export const PROVIDER_NAME: Record<ProviderId, string> = { gemini: 'Gemini', groq: 'Groq', openrouter: 'OpenRouter' };
+export type ProviderId = 'gemini' | 'groq' | 'openrouter' | 'mistral';
+export const PROVIDER_IDS: ProviderId[] = ['gemini', 'groq', 'openrouter', 'mistral'];
+export const PROVIDER_NAME: Record<ProviderId, string> = { gemini: 'Gemini', groq: 'Groq', openrouter: 'OpenRouter', mistral: 'Mistral' };
 /** The edge function secrets holding each key (and an optional model name to try first). */
 export const PROVIDER_ENV: Record<ProviderId, { key: string; model: string }> = {
   gemini: { key: 'GEMINI_API_KEY', model: 'GEMINI_MODEL' },
   groq: { key: 'GROQ_API_KEY', model: 'GROQ_MODEL' },
   openrouter: { key: 'OPENROUTER_API_KEY', model: 'OPENROUTER_MODEL' },
+  mistral: { key: 'MISTRAL_API_KEY', model: 'MISTRAL_MODEL' },
 };
-export const DEFAULT_ORDER: ProviderId[] = ['gemini', 'groq', 'openrouter'];
+export const DEFAULT_ORDER: ProviderId[] = ['gemini', 'groq', 'openrouter', 'mistral'];
 
 /* Free models, checked December 2026 (console.groq.com/docs/models, openrouter.ai/collections/free-models).
    Groq: gpt-oss-120b writes the best Arabic of Groq's free production models; Llama 3.3 70B is the spare.
    Groq has no picture model on its production list, so "Describe this picture" skips Groq.
    OpenRouter: its free list changes every few weeks, so "openrouter/free" lets OpenRouter pick a free model that can
-   do what the request needs (pictures included). Only ":free" models or the free router are ever used: no charges. */
+   do what the request needs (pictures included). Only ":free" models or the free router are ever used: no charges.
+   Mistral: its free plan needs a phone number, no card, and is limited by requests, not by model. "-latest" names follow
+   its newest release. Not used for pictures. */
 export const CHAT_MODELS: Record<Exclude<ProviderId, 'gemini'>, string[]> = {
   groq: ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'],
   openrouter: ['openrouter/free'],
+  mistral: ['mistral-large-latest', 'mistral-small-latest'],
 };
 export const CHAT_URL: Record<Exclude<ProviderId, 'gemini'>, string> = {
   groq: 'https://api.groq.com/openai/v1/chat/completions',
   openrouter: 'https://openrouter.ai/api/v1/chat/completions',
+  mistral: 'https://api.mistral.ai/v1/chat/completions',
 };
 /** Seconds to wait for each service before trying the next one (the whole function must finish within ~150 s). */
-export const WAIT_S: Record<ProviderId, number> = { gemini: 45, groq: 30, openrouter: 45 };
+export const WAIT_S: Record<ProviderId, number> = { gemini: 45, groq: 30, openrouter: 45, mistral: 45 };
 
 /** The order to try, from the studio's setting (array or "gemini,groq"), keeping only services that have a key. */
 export function providerOrder(raw: unknown, have: Partial<Record<ProviderId, boolean>>, opts: { image?: boolean } = {}): ProviderId[] {
@@ -40,7 +45,7 @@ export function providerOrder(raw: unknown, have: Partial<Record<ProviderId, boo
   const seen = new Set<ProviderId>();
   for (const x of list) { const id = String(x).trim().toLowerCase() as ProviderId; if (PROVIDER_IDS.includes(id)) seen.add(id); }
   const order = seen.size ? [...seen] : DEFAULT_ORDER;
-  return order.filter((p) => have[p] && !(opts.image && p === 'groq'));
+  return order.filter((p) => have[p] && !(opts.image && (p === 'groq' || p === 'mistral')));
 }
 
 /** Only free OpenRouter models: the free router, or an id ending in ":free". Anything else is dropped. */
@@ -98,6 +103,7 @@ export function chatBody(g: GeminiBody, p: Exclude<ProviderId, 'gemini'>, model:
     temperature: gc.temperature ?? 0.7,
     max_tokens: gc.maxOutputTokens ?? 4096,
   };
+  if (p === 'mistral' && json) body.response_format = { type: 'json_object' };
   if (p === 'groq') {
     if (json) body.response_format = { type: 'json_object' };
     if (/gpt-oss/.test(model)) body.reasoning_effort = 'low'; // plain copywriting needs little thinking; keeps it quick
@@ -130,11 +136,11 @@ export type Outcome = 'ok' | 'next_model' | 'busy' | 'bad_key' | 'error';
 /** What an HTTP answer means for the fallback: use it, try the next model of this service, or move to the next service. */
 export function outcomeOf(status: number, json: unknown): Outcome {
   const err = (json as { error?: { message?: string; code?: unknown } } | null)?.error;
-  const msg = String(err?.message || '');
+  const msg = String(err?.message || (json as { message?: unknown } | null)?.message || ''); // Mistral puts the message at the top
   if (status === 404) return 'next_model'; // that model was retired or has no free host right now
   if (status === 401 || status === 403 || (status === 400 && /api key|api_key|unauthori[sz]ed/i.test(msg))) return 'bad_key';
   if (status === 429 || status === 408 || status >= 500) return 'busy';
-  if (status === 400 && /json_validate|json|model.*(not|no longer)|decommission|does not exist|not found/i.test(msg)) return 'next_model';
+  if (status === 400 && /json_validate|json|model.*(not|no longer)|decommission|does not exist|not found|invalid model/i.test(msg)) return 'next_model';
   if (status === 413) return 'next_model'; // the request was too big for this model
   if (status >= 400) return 'error';
   if (err) return /rate|limit|busy|overload|capacity|unavailable/i.test(msg) ? 'busy' : 'error'; // OpenRouter can answer 200 with an error

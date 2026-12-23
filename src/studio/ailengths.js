@@ -15,18 +15,24 @@ export const LENGTH_PARTS = [
   { id: 'desc', label: 'Service detailed description', hint: 'Its pop-up, "Opens right here" panels and pages made from it.', def: [100, 150] },
   { id: 'slideTitle', label: 'Carousel slide title', hint: 'The big title on each hero carousel slide.', def: [3, 8] },
   { id: 'slideText', label: 'Carousel slide short paragraph', hint: 'The line under a slide\'s title.', def: [12, 25] },
+  /* articles are written in English and then translated, so they have one range (enOnly) */
+  { id: 'artShort', label: 'Short article', hint: 'News and articles → Create an article with AI.', def: [120, 180], max: 1500, enOnly: true },
+  { id: 'artMedium', label: 'Medium article', hint: 'About the length of the articles on the site.', def: [280, 380], max: 1500, enOnly: true },
+  { id: 'artLong', label: 'Long article', hint: 'For a full guide.', def: [500, 700], max: 1500, enOnly: true },
 ];
 export const WORDS_MIN = 1, WORDS_MAX = 400;
+/** The most words a text may be set to. */
+export const wordsMax = (part) => (LENGTH_PARTS.find((p) => p.id === part) || {}).max || WORDS_MAX;
 
-const okRange = (r) => Array.isArray(r) && r.length === 2 && r.every((n) => Number.isFinite(+n) && +n >= WORDS_MIN && +n <= WORDS_MAX) && +r[0] <= +r[1];
+const okRange = (r, max = WORDS_MAX) => Array.isArray(r) && r.length === 2 && r.every((n) => Number.isFinite(+n) && +n >= WORDS_MIN && +n <= max) && +r[0] <= +r[1];
 
 /** A tidy [fewest, most] range: whole numbers within limits, fewest never above most. Falls back to `def`. */
-export function cleanRange(r, def) {
+export function cleanRange(r, def, max = WORDS_MAX) {
   if (!Array.isArray(r)) return def.slice();
   let lo = Math.round(+r[0]), hi = Math.round(+r[1]);
   if (!Number.isFinite(lo)) lo = def[0];
   if (!Number.isFinite(hi)) hi = def[1];
-  lo = Math.max(WORDS_MIN, Math.min(WORDS_MAX, lo)); hi = Math.max(WORDS_MIN, Math.min(WORDS_MAX, hi));
+  lo = Math.max(WORDS_MIN, Math.min(max, lo)); hi = Math.max(WORDS_MIN, Math.min(max, hi));
   return lo <= hi ? [lo, hi] : [lo, lo];
 }
 
@@ -39,8 +45,8 @@ export function textLengths(ai) {
   LENGTH_PARTS.forEach((p) => {
     const own = L[p.id] && typeof L[p.id] === 'object' ? L[p.id] : {};
     const base = okRange(old[p.id]) ? old[p.id].map(Number) : p.def; // brief / desc from older saves
-    const en = okRange(own.en) ? own.en.map(Number) : base;
-    out[p.id] = { en: en.slice(), ar: okRange(own.ar) ? own.ar.map(Number) : en.slice() };
+    const en = okRange(own.en, p.max) ? own.en.map(Number) : base;
+    out[p.id] = { en: en.slice(), ar: okRange(own.ar, p.max) ? own.ar.map(Number) : en.slice() };
   });
   return out;
 }
@@ -49,7 +55,7 @@ export function textLengths(ai) {
 export function setLength(ai, part, lang, range) {
   const all = textLengths(ai), p = LENGTH_PARTS.find((x) => x.id === part);
   if (!p || (lang !== 'en' && lang !== 'ar')) return ai.lengths;
-  all[part][lang] = cleanRange(range, all[part][lang]);
+  all[part][lang] = cleanRange(range, all[part][lang], p.max);
   ai.lengths = all;
   return all;
 }

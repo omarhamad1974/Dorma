@@ -47,7 +47,7 @@ export const HOWTO = [
   { group: 'Words and pictures', id: 'stock', title: 'Find free stock photos', words: 'stock free photo unsplash pexels',
     steps: ['Pages and content → Free stock photos.', 'Search, pick, and it is saved to your Library.'], go: { panel: 'stock' } },
   { group: 'Words and pictures', id: 'news', title: 'Add a news post or article', words: 'news blog article post write',
-    steps: ['Pages and content → News and articles.', 'Use the card at the top to write the whole article with AI, or add a post by hand.', 'Posts stay drafts until you Publish.'], go: { panel: 'blog' } },
+    steps: ['Pages and content → News and articles.', 'In the card at the top, choose a service and press Suggest topics, or type your own topic.', 'Press Write the article: English, Arabic and tags in one go. Or add a post by hand.', 'Posts stay drafts until you Publish.'], go: { panel: 'blog' } },
   { group: 'Words and pictures', id: 'news-several', title: 'Delete or publish several posts at once', words: 'news blog articles posts bulk select multiple many remove unpublish duplicate',
     steps: ['Pages and content → News and articles → Select several posts.', 'Tick the posts, or press All.', 'Press Delete, Duplicate, Mark published or Back to draft in the bar.', 'Press Publish to update the site.'], go: { panel: 'blog' } },
   /* Pages and links */

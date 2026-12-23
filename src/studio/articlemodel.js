@@ -6,6 +6,8 @@
    Between two sections the editor can insert a Library picture or video ([[id|caption]], as the Body box already does)
    or a button ([[button:Label|target]], shown by renderProse in core.js). */
 
+import { textLengths, rangeText } from './ailengths';
+
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const isTx = (v) => isObj(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => k === 'en' || k === 'ar');
 
@@ -13,18 +15,32 @@ const isTx = (v) => isObj(v) && Object.keys(v).length > 0 && Object.keys(v).ever
 export const ARTICLE_TYPES = [
   ['news', 'News story', 'news', 'What happened, the details and why it matters.'],
   ['announcement', 'Announcement', 'news', 'Something new: what it is, who it helps, what to do next.'],
-  ['howto', 'How-to guide', 'article', 'One step per section, in order, with a tip at the end.'],
+  ['howto', 'How-to guide', 'article', 'Practical advice in order, with things the reader can check.'],
   ['case', 'Case study', 'article', 'The situation, what was done and what came of it (only facts you give).'],
   ['event', 'Event recap', 'news', 'What the event was, the highlights and what is next.'],
 ];
 export const ARTICLE_LENGTHS = [
-  ['short', 'Short', '3 sections, about 150 words'],
-  ['medium', 'Medium', '5 sections, about 330 words'],
-  ['long', 'Long', '7 sections, about 600 words'],
+  ['short', 'Short', '2 headings', '3 paragraphs'],
+  ['medium', 'Medium', '3 or 4 headings', '5 paragraphs'],
+  ['long', 'Long', '4 to 6 headings', '7 paragraphs'],
 ];
+export const ARTICLE_LAYOUTS = [
+  ['headings', 'Headings and lists', 'An opening, headings with short text and lists, a closing line to contact Dorma, and tags.'],
+  ['plain', 'Plain paragraphs', 'Paragraphs only, no headings or lists.'],
+];
+const LENGTH_PART = { short: 'artShort', medium: 'artMedium', long: 'artLong' };
+/** The word range a length means (Writing help → AI writer → Lengths and style). */
+export const articleWords = (ai, length) => textLengths(ai)[LENGTH_PART[length] || 'artMedium'].en;
+/** "3 or 4 headings, 280–380 words" */
+export function lengthHint(ai, length, layout) {
+  const l = ARTICLE_LENGTHS.find((x) => x[0] === length) || ARTICLE_LENGTHS[1];
+  return (layout === 'plain' ? l[3] : l[2]) + ', ' + rangeText(articleWords(ai, length)) + ' words';
+}
+/** The Gemini model for articles: Flash unless "The same as above" is chosen. */
+export const articleModel = (ai) => (ai && ai.articleModel === 'same' && ai.model === 'lite' ? 'lite' : 'flash');
 export const kindFor = (type) => (ARTICLE_TYPES.find((t) => t[0] === type) || ARTICLE_TYPES[0])[2];
 
-export const FORM_BLANK = () => ({ type: 'news', tone: 'auto', length: 'medium', category: '', topic: '', notes: '', link: '' });
+export const FORM_BLANK = () => ({ type: 'news', tone: 'auto', length: 'medium', layout: 'headings', arabic: true, category: '', topic: '', notes: '', link: '' });
 /** A form read back from saved settings (the last choices are remembered in cfg.ai.article), with anything odd replaced. */
 export function cleanForm(f, toneKeys = []) {
   const b = FORM_BLANK(), o = isObj(f) ? f : {};
@@ -32,6 +48,7 @@ export function cleanForm(f, toneKeys = []) {
     type: ARTICLE_TYPES.some((t) => t[0] === o.type) ? o.type : b.type,
     tone: o.tone === 'auto' || toneKeys.includes(o.tone) ? o.tone : b.tone,
     length: ARTICLE_LENGTHS.some((l) => l[0] === o.length) ? o.length : b.length,
+    layout: ARTICLE_LAYOUTS.some((l) => l[0] === o.layout) ? o.layout : b.layout, arabic: o.arabic !== false,
     category: typeof o.category === 'string' ? o.category : '',
     topic: typeof o.topic === 'string' ? o.topic : '', notes: typeof o.notes === 'string' ? o.notes : '', link: typeof o.link === 'string' ? o.link : '',
   };
@@ -66,12 +83,19 @@ export function articleRequest(form, ctx = {}) {
   const ai = ctx.ai || {}, f = form || FORM_BLANK();
   return {
     action: 'articleWrite', mode: ctx.mode === 'translate' ? 'translate' : 'write', lang: ctx.lang === 'ar' ? 'ar' : 'en',
-    type: f.type, tone: f.tone, length: f.length, topic: String(f.topic || '').trim(), notes: String(f.notes || '').trim(),
+    type: f.type, tone: f.tone, length: f.length, layout: f.layout === 'plain' ? 'plain' : 'headings', words: articleWords(ai, f.length), topic: String(f.topic || '').trim(), notes: String(f.notes || '').trim(),
     category: { en: (ctx.categoryName && ctx.categoryName.en) || '', ar: (ctx.categoryName && ctx.categoryName.ar) || '' },
     svcRef: ctx.svcRef || '', refs: ctx.refUrls || [], from: ctx.from,
     brand: ai.brand || '', arabic: ai.arabic || '', avoid: ai.avoid || '', general: ai.general === true,
-    model: ai.model === 'lite' ? 'lite' : 'flash', order: ctx.order, glossary: ctx.glossary || null,
+    model: articleModel(ai), order: ctx.order, glossary: ctx.glossary || null,
   };
+}
+/** The body for ai-write's "articleTopics". ctx: { ai, categoryName, svcRef, services (names, when no category), order } */
+export function topicsRequest(cfg, ctx = {}) {
+  const ai = ctx.ai || {}, name = ctx.categoryName || {};
+  const have = ((cfg && cfg.posts) || []).map((p) => txGet(p && p.title, 'en').trim() || txGet(p && p.title, 'ar').trim()).filter(Boolean);
+  return { action: 'articleTopics', count: 5, category: { en: name.en || '', ar: name.ar || '' }, hint: String(ctx.hint || '').trim(), have, services: name.en || name.ar ? [] : ctx.services || [],
+    svcRef: ctx.svcRef || '', brand: ai.brand || '', avoid: ai.avoid || '', model: articleModel(ai), order: ctx.order };
 }
 
 /* ---------- a body as sections ---------- */
@@ -138,10 +162,10 @@ export function changeBoth(body, lang, siteLanguages, fn) {
 }
 
 /* ---------- the written article ---------- */
-/** The article as the AI wrote it → the post's fields for one language. Returns { title, excerpt, body } (strings). */
+/** The article as the AI wrote it → the post's fields for one language. Returns { title, excerpt, body } (strings) and tags. */
 export function articleFields(ans) {
   const a = isObj(ans) ? ans : {};
-  return { title: String(a.title || '').trim(), excerpt: String(a.excerpt || '').trim(), body: joinBlocks(Array.isArray(a.paragraphs) ? a.paragraphs : []) };
+  return { title: String(a.title || '').trim(), excerpt: String(a.excerpt || '').trim(), body: joinBlocks(Array.isArray(a.paragraphs) ? a.paragraphs : []), tags: Array.isArray(a.tags) ? a.tags.filter((t) => typeof t === 'string' && t.trim()) : [] };
 }
 /** The English article to translate: title, short text and the written paragraphs (pictures and buttons stay out). */
 export function translateSource(post) {
@@ -161,7 +185,7 @@ export function bodyFromTranslation(bodyEn, paragraphs) {
 export const wordCount = (text) => textBlocks(text).join(' ').replace(/[#*_>`\-]/g, ' ').split(/\s+/).filter(Boolean).length;
 
 /** What to remember on the post about how it was made (for "Write it again"). */
-export const madeNote = (form) => ({ type: form.type, tone: form.tone, length: form.length, topic: String(form.topic || '').trim(), link: normalizeLink(form.link) });
+export const madeNote = (form) => ({ type: form.type, tone: form.tone, length: form.length, layout: form.layout, topic: String(form.topic || '').trim(), link: normalizeLink(form.link) });
 
 /** A post address (slug) from an English title that no other post has: "new-laser-cutter", "new-laser-cutter-2"… */
 export function slugFor(title, taken = []) {

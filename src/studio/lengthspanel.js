@@ -1,6 +1,6 @@
 /* ================= STUDIO › WRITING HELP › AI WRITER › LENGTHS AND STYLE =================
    One place for the lengths every AI writer follows (ailengths.js, cfg.ai.lengths), English and Arabic separately:
-   a service's short and detailed description, a carousel slide's title and short paragraph. Under them, how service
+   a service's short and detailed description, a carousel slide's title and short paragraph, an article's three lengths. Under them, how service
    texts are written (style, a note for every service, general knowledge: cfg.ai.svcWrite), which used to sit only in
    Missing texts → Services. lengthsLink() is the short line other tabs show, with a button that opens this card. */
 import { h, clone } from './core';
@@ -8,7 +8,7 @@ import { Store } from './store';
 import { card, touch, openPanel } from './admin';
 import { tuneBlock } from './ai';
 import { svcPrefs } from './svcrefsui';
-import { LENGTH_PARTS, WORDS_MIN, WORDS_MAX, textLengths, setLength, lengthLine } from './ailengths';
+import { LENGTH_PARTS, WORDS_MIN, wordsMax, textLengths, setLength, lengthLine } from './ailengths';
 
 export const LENGTHS_ID = 'ai-lengths';
 const arabicSite = () => { const l = Store.draft && Store.draft.site && Store.draft.site.languages; return l === 'both' || l === 'ar'; };
@@ -22,7 +22,7 @@ export function openLengths() {
 /** A short line naming the lengths in use, with a button to change them (Missing texts → Services, Write every service). */
 export function lengthsLink(parts = ['brief', 'desc']) {
   const L = textLengths(Store.draft.ai);
-  const names = { brief: 'Short description', desc: 'Detailed description', slideTitle: 'Slide title', slideText: 'Slide paragraph' };
+  const names = { brief: 'Short description', desc: 'Detailed description', slideTitle: 'Slide title', slideText: 'Slide paragraph', artShort: 'Short', artMedium: 'Medium', artLong: 'Long' };
   return h('div', { class: 'len-link' },
     h('span', {}, h('b', { text: 'Lengths and style: ' }), parts.map((p) => names[p] + ' ' + lengthLine(L, p)).join(' · ') + '.'),
     h('button', { class: 'btn sm', type: 'button', text: 'Change in AI writer', title: 'Writing help → AI writer → Lengths and style', onclick: openLengths }));
@@ -33,7 +33,7 @@ export function lengthsCard() {
   const D = Store.draft, ai = D.ai || (D.ai = {});
   const two = arabicSite();
   const num = (part, lang, i, label) => {
-    const inp = h('input', { type: 'number', min: WORDS_MIN, max: WORDS_MAX, step: 1, value: textLengths(ai)[part][lang][i], 'aria-label': label });
+    const inp = h('input', { type: 'number', min: WORDS_MIN, max: wordsMax(part), step: 1, value: textLengths(ai)[part][lang][i], 'aria-label': label });
     inp.addEventListener('change', () => {
       const cur = textLengths(ai)[part][lang], v = +inp.value || cur[i];
       const next = i ? [Math.min(cur[0], v), v] : [v, Math.max(v, cur[1])];
@@ -53,7 +53,7 @@ export function lengthsCard() {
     ...LENGTH_PARTS.map((p) => h('div', { class: 'len-row' },
       h('span', { class: 'len-name' }, h('b', { text: p.label }), h('small', { class: 'hint', text: p.hint })),
       h('span', { class: 'len-en' }, pair(p.id, 'en', p.label + ' in English')),
-      two ? h('span', { class: 'len-ar' }, pair(p.id, 'ar', p.label + ' in Arabic'), sameAr(p.id)) : null)));
+      two && !p.enOnly ? h('span', { class: 'len-ar' }, pair(p.id, 'ar', p.label + ' in Arabic'), sameAr(p.id)) : null)));
 
   /* how service texts are written: style, note, general knowledge (cfg.ai.svcWrite) */
   const P = svcPrefs();

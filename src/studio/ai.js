@@ -23,6 +23,7 @@ const FN = "ai-write";
 const PROJECT = "uhytsroauemdkuanwdoh";
 const KEY_URL = "https://aistudio.google.com/app/apikey";
 const GROQ_URL = "https://console.groq.com/keys";
+const MISTRAL_URL = "https://console.mistral.ai/api-keys";
 const OPENROUTER_URL = "https://openrouter.ai/settings/keys";
 const SECRETS_URL = `https://supabase.com/dashboard/project/${PROJECT}/functions/secrets`;
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
@@ -330,6 +331,7 @@ export function panelAI(body){
     ["enabled","toggle","Show the AI buttons beside text boxes"],
     ["general","toggle","Use general industry knowledge by default (how offset or digital printing works, materials, finishing…). Facts about Dorma still come only from the site and the notes below"],
     ["model","select","Gemini model",{options:[["flash","Gemini Flash: better writing (recommended)"],["lite","Gemini Flash-Lite: lighter, more free uses per day"]],preview:false}],
+    ["articleModel","select","Gemini model for articles",{options:[["flash","Gemini Flash: better writing (recommended)"],["same","The same as above"]],preview:false,hint:"Used by News and articles → Create an article with AI. When Flash is out of free uses, Flash-Lite is tried next."}],
     ["order","select","When Gemini is busy",{options:AI_ORDERS,preview:false}],
   ])));
   body.append(voiceCard());
@@ -461,10 +463,11 @@ function setupSteps(open){
   ol.append(h("li",{},h("b",{text:"Add it to Supabase. "}),"Open ",h("a",{href:SECRETS_URL,target:"_blank",rel:"noopener",text:"Supabase → Edge Functions → Secrets"}),". Add a secret named ",h("code",{text:"GEMINI_API_KEY"})," ",copy("GEMINI_API_KEY")," and paste the key as its value, then press ",h("b",{text:"Save"}),"."));
   ol.append(h("li",{},h("b",{text:"Check. "}),"Come back here and press ",h("b",{text:"Check again"}),". When it says Ready, the AI buttons work."));
   d.append(ol);
-  d.append(h("p",{},h("b",{text:"Optional backups for when Gemini is busy. "}),"Both are free and need no card. The studio tries them automatically, in the order chosen under Settings, and the same notes and AI glossary rules apply. Add one or both:"));
+  d.append(h("p",{},h("b",{text:"Optional backups for when Gemini is busy. "}),"All three are free and need no card. The studio tries them automatically, in the order chosen under Settings, and the same notes and AI glossary rules apply. Add any of them:"));
   const ol2=h("ol",{});
   ol2.append(h("li",{},h("b",{text:"Groq (fast). "}),"Open ",h("a",{href:GROQ_URL,target:"_blank",rel:"noopener",text:"Groq console → API Keys"}),", sign in (Google sign-in works), press ",h("b",{text:"Create API Key"}),", give it a name such as Dorma and copy it. In ",h("a",{href:SECRETS_URL,target:"_blank",rel:"noopener",text:"Supabase → Edge Functions → Secrets"}),", add ",h("code",{text:"GROQ_API_KEY"})," ",copy("GROQ_API_KEY")," with the key as its value. Groq can't look at pictures, so picture descriptions skip it."));
   ol2.append(h("li",{},h("b",{text:"OpenRouter (many free models). "}),"Open ",h("a",{href:OPENROUTER_URL,target:"_blank",rel:"noopener",text:"OpenRouter → Keys"}),", sign in, press ",h("b",{text:"Create API Key"}),", leave the credit limit empty and copy the key. In Supabase Secrets, add ",h("code",{text:"OPENROUTER_API_KEY"})," ",copy("OPENROUTER_API_KEY"),". The studio only ever uses OpenRouter's free models, so nothing is charged even if a card is added there later."));
+  ol2.append(h("li",{},h("b",{text:"Mistral (last resort). "}),"Open ",h("a",{href:MISTRAL_URL,target:"_blank",rel:"noopener",text:"Mistral → API keys"}),", sign up, choose the free ",h("b",{text:"Experiment"})," plan (it asks for a phone number, not a card), create a key and copy it. In Supabase Secrets, add ",h("code",{text:"MISTRAL_API_KEY"})," ",copy("MISTRAL_API_KEY"),". It isn't used for picture descriptions. On the free plan Mistral may use what you send to train its models."));
   ol2.append(h("li",{},"Press ",h("b",{text:"Check again"}),". The Status card lists which services have a key."));
   d.append(ol2);
   d.append(h("p",{class:"ai-note",text:"Good to know: on Google's free tier, Google may use what you send to improve its services, so don't paste private or confidential information. The free allowance has daily and per-minute limits; if you reach them, the studio says so and you can try again later. The studio also stops at 150 requests per editor per day."}));

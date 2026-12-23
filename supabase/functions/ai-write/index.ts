@@ -1,13 +1,14 @@
 /* Supabase edge function "ai-write": the studio's "Write with AI".
    The AI keys live only here, as edge function secrets (never in the repo or the browser).
-   Gemini answers first; when it is busy, the same request goes to Groq, then OpenRouter (free plans only, providers.ts).
+   Gemini answers first; when it is busy, the same request goes to Groq, OpenRouter, then Mistral (free plans only, providers.ts).
    Only signed-in studio editors can use it, with a daily and per-minute limit per editor (public.ai_take, migration 0003).
 
    Secrets (Supabase dashboard → Edge Functions → Secrets):
      GEMINI_API_KEY     from Google AI Studio (free)
      GROQ_API_KEY       optional backup, from console.groq.com (free plan)
      OPENROUTER_API_KEY optional backup, from openrouter.ai (free models only)
-     GEMINI_MODEL / GROQ_MODEL / OPENROUTER_MODEL  optional model names to try first
+     MISTRAL_API_KEY    optional backup, from console.mistral.ai (free plan)
+     GEMINI_MODEL / GROQ_MODEL / OPENROUTER_MODEL / MISTRAL_MODEL  optional model names to try first
      AI_DAILY_LIMIT     optional, uses per editor per day (default 150)
      AI_MINUTE_LIMIT    optional, uses per editor per minute (default 8)
    Deployed by the "Supabase" GitHub workflow on merge to main. */
@@ -18,7 +19,7 @@ import { cleanGlossary, glossaryPrompt } from './glossary.ts';
 import { cleanCommand, commandBody, readCommand } from './command.ts';
 import { cleanDesignRef, designRefBody, readDesignRef } from './designref.ts';
 import { cleanService, serviceBody, readService } from './servicewrite.ts';
-import { cleanArticle, articleBody, readArticle } from './articlewrite.ts';
+import { cleanArticle, articleBody, readArticle, cleanTopics, topicsBody, readTopics } from './articlewrite.ts';
 
 import { PROVIDER_ENV, PROVIDER_IDS, PROVIDER_NAME, CHAT_URL, WAIT_S, providerOrder, modelsFor, chatBody, fromChat, hasImage, outcomeOf, viaLine,
   type ProviderId, type Outcome } from './providers.ts';
@@ -79,7 +80,10 @@ Deno.serve(async (req) => {
   /* articleWrite: one news or blog article (title, short text, paragraphs) from a type, tone, length, category reference and links, or its English put into Arabic (studio → News and articles → Create an article); one use */
   const art = body?.action === 'articleWrite' ? cleanArticle(body) : null;
   if (typeof art === 'string') return fail('bad_request', art);
-  const r = batch || cmd || fill || ref || svc || art ? null : cleanRequest(body);
+  /* articleTopics: a few article ideas for a service that the site hasn't covered yet (the same card); one use */
+  const top = body?.action === 'articleTopics' ? cleanTopics(body) : null;
+  if (typeof top === 'string') return fail('bad_request', top);
+  const r = batch || cmd || fill || ref || svc || art || top ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
@@ -112,12 +116,14 @@ Deno.serve(async (req) => {
   }
 
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';
-  const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : MODELS[choice];
-  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : art ? articleBody(art, model) : ref ? designRefBody(ref, model) : geminiBody(r!, model);
+  const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : [...MODELS[choice]];
+  /* articles ask for Flash; its free uses are counted apart from Flash-Lite's, so Lite is tried before the other services */
+  if ((art || top) && choice === 'flash') geminiModels.push(...MODELS.lite);
+  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : art ? articleBody(art, model) : top ? topicsBody(top, model) : ref ? designRefBody(ref, model) : geminiBody(r!, model);
   const image = hasImage(gBody('x') as Parameters<typeof hasImage>[0]);
   const order = providerOrder(body.order, have, { image });
   if (!order.length) return fail('no_key', image
-    ? 'Describing pictures needs the Gemini or OpenRouter key (Groq cannot see pictures). See Content → AI writing.'
+    ? 'Describing pictures needs the Gemini or OpenRouter key (the others are not used for pictures). See Content → AI writing.'
     : 'None of the AI services chosen in Content → AI writing has a key yet.');
 
   const skipped: Array<{ p: ProviderId; why: Outcome | 'timeout' | 'empty' }> = [];
@@ -141,6 +147,7 @@ Deno.serve(async (req) => {
       const raw = await res.json().catch(() => null);
       const o = outcomeOf(res.status, raw);
       if (o === 'next_model') { why = 'error'; continue; }
+      if (o === 'busy' && p === 'gemini' && (art || top) && model !== models[models.length - 1]) { why = o; continue; }
       if (o !== 'ok') { why = o; console.warn(`ai-write: ${p} ${model} → ${res.status} ${o}`); break; }
       const json = p === 'gemini' ? raw : fromChat(raw);
       const who = PROVIDER_NAME[p], via = viaLine(p, skipped), extra = { provider: p, providerName: who, model, via, used: t.used, limit: dayLimit };
@@ -173,6 +180,11 @@ Deno.serve(async (req) => {
         const got = readArticle(art, json);
         if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to write this article. Try another topic or wording.`); why = 'empty'; break; }
         return reply({ ok: true, article: got.article, ...extra, refs: (art.refs || []).map((x) => ({ url: x.url, title: x.title })), notes });
+      }
+      if (top) {
+        const got = readTopics(top, json);
+        if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to suggest topics. Try another service or hint.`); why = 'empty'; break; }
+        return reply({ ok: true, topics: got.topics, ...extra });
       }
       const out = readReply(r!, json);
       if ('error' in out) { if (out.error === 'blocked') return fail('blocked', `${who} declined to write this. Try rewording the brief.`); why = 'empty'; break; }

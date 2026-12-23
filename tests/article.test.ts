@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cleanArticle, articleSystem, articleUser, articleBody, readArticle, LENGTH_PLAN, type ArticleRequest } from '../supabase/functions/ai-write/articlewrite';
+import { cleanArticle, articleSystem, articleUser, articleBody, readArticle, LENGTH_PLAN, cleanTopics, topicsBody, readTopics, type ArticleRequest } from '../supabase/functions/ai-write/articlewrite';
 import { GAP } from '../supabase/functions/ai-write/prompt';
 import {
   ARTICLE_TYPES, kindFor, cleanForm, FORM_BLANK, normalizeLink, mergeRefs, refSummary, articleRequest,
   splitBlocks, joinBlocks, blockInfo, sectionsOf, textBlocks, mediaToken, buttonToken, insertBlock, replaceBlock, removeBlock, moveBlock, changeBoth,
-  txGet, txSet, articleFields, translateSource, bodyFromTranslation, wordCount, slugFor,
+  txGet, txSet, articleFields, translateSource, bodyFromTranslation, wordCount, slugFor, topicsRequest, lengthHint, articleModel,
 } from '../src/studio/articlemodel';
 
 const req = (b: Record<string, unknown>): ArticleRequest => {
@@ -105,7 +105,7 @@ describe('article form and references', () => {
   });
   it('builds the request for the AI service', () => {
     const b = articleRequest({ ...FORM_BLANK(), topic: ' Laser ', type: 'howto', link: '' }, { ai: { brand: 'B', model: 'lite' }, categoryName: { en: 'Cutting', ar: 'قص' }, svcRef: 'REF', refUrls: ['https://a.org'] });
-    expect(b).toMatchObject({ action: 'articleWrite', mode: 'write', lang: 'en', type: 'howto', topic: 'Laser', svcRef: 'REF', refs: ['https://a.org'], brand: 'B', model: 'lite', category: { en: 'Cutting', ar: 'قص' } });
+    expect(b).toMatchObject({ action: 'articleWrite', mode: 'write', lang: 'en', type: 'howto', topic: 'Laser', svcRef: 'REF', refs: ['https://a.org'], brand: 'B', model: 'flash', layout: 'headings', words: [280, 380], category: { en: 'Cutting', ar: 'قص' } });
   });
 });
 
@@ -155,8 +155,8 @@ describe('article sections', () => {
 
 describe('written article and translation', () => {
   it('turns the AI answer into post fields', () => {
-    expect(articleFields({ title: ' T ', excerpt: 'E', paragraphs: ['a', 'b'] })).toEqual({ title: 'T', excerpt: 'E', body: 'a\n\nb' });
-    expect(articleFields(null)).toEqual({ title: '', excerpt: '', body: '' });
+    expect(articleFields({ title: ' T ', excerpt: 'E', paragraphs: ['a', 'b'] })).toEqual({ title: 'T', excerpt: 'E', body: 'a\n\nb', tags: [] });
+    expect(articleFields(null)).toEqual({ title: '', excerpt: '', body: '', tags: [] });
   });
   it('sends only the written sections to translate and puts them back around the pictures', () => {
     const post = { title: 'T', excerpt: 'E', body: { en: 'A\n\n[[m_1|]]\n\nB\n\n[[button:Ask|home]]', ar: '' } };
@@ -171,5 +171,59 @@ describe('written article and translation', () => {
     expect(slugFor('New Laser Cutter!', [])).toBe('new-laser-cutter');
     expect(slugFor('New Laser Cutter!', ['new-laser-cutter', 'new-laser-cutter-2'])).toBe('new-laser-cutter-3');
     expect(slugFor('الليزر', [])).toBe('article');
+  });
+});
+
+describe('the article template (headings and lists)', () => {
+  const parts = { title: 'Choosing a finish.', excerpt: 'Short.', opening: 'A finish changes a piece.',
+    sections: [
+      { heading: '## Start with the look:', paragraphs: ['Gloss reflects.', 'Matte is calmer.'], bullets: [], after: '' },
+      { heading: 'Test it', paragraphs: ['Check:'], bullets: ['- Dark areas.', '• Small text.'], after: 'Then decide.' },
+      { heading: 'Empty one', paragraphs: [], bullets: [] }],
+    closing: 'Share your artwork with Dorma.', tags: ['Matte', 'matte', '#Gloss', 'Print, Finishing', 'a', 'b', 'c'] };
+  it('turns the parts into the same blocks the studio already uses', () => {
+    const got = readArticle(req({ layout: 'headings' }), reply(parts)) as any;
+    expect(got.article.paragraphs).toEqual(['A finish changes a piece.', '## Start with the look', 'Gloss reflects.', 'Matte is calmer.', '## Test it', 'Check:', '- Dark areas.\n- Small text.', 'Then decide.', 'Share your artwork with Dorma.']);
+    expect(got.article.title).toBe('Choosing a finish');
+    expect(got.article.tags).toEqual(['Matte', 'Gloss', 'Print Finishing', 'a', 'b']);
+    expect(articleFields(got.article).body).toContain('\n\n## Test it\n\nCheck:\n\n- Dark areas.\n- Small text.');
+  });
+  it('refuses an answer without headings, and older studios still get paragraphs', () => {
+    expect(readArticle(req({ layout: 'headings' }), reply({ title: 'T', opening: 'x', sections: [], closing: 'y' }))).toEqual({ error: 'empty' });
+    expect(req({}).layout).toBe('plain');
+  });
+  it('asks for parts, the set words and a closing about Dorma', () => {
+    const r = req({ layout: 'headings', words: [250, 300] }), s = articleSystem(r), b = articleBody(r, 'x') as any;
+    expect(s).toContain('250 to 300 words'); expect(s).toContain('3 to 4 sections'); expect(s).toMatch(/closing: .*Dorma/);
+    expect(b.generationConfig.responseSchema.required).toContain('sections');
+    expect(req({ words: [5, 1] }).words).toBeUndefined();
+  });
+  it('keeps headings and lists in the Arabic even when the AI drops the marks', () => {
+    const r = req({ mode: 'translate', from: { title: 'T', excerpt: '', paragraphs: ['Open.', '## Test it', '- One\n- Two'] } });
+    const got = readArticle(r, reply({ title: 'ع', excerpt: '', paragraphs: ['## مقدمة', 'اختبر', '• واحد\n٢. اثنان'] })) as any;
+    expect(got.article.paragraphs).toEqual(['مقدمة', '## اختبر', '- واحد\n- اثنان']);
+  });
+  it('shows the length and uses Flash for articles unless told otherwise', () => {
+    expect(lengthHint({}, 'medium', 'headings')).toBe('3 or 4 headings, 280–380 words');
+    expect(lengthHint({ lengths: { artLong: { en: [900, 1200] } } }, 'long', 'plain')).toBe('7 paragraphs, 900–1200 words');
+    expect(articleModel({ model: 'lite' })).toBe('flash'); expect(articleModel({ model: 'lite', articleModel: 'same' })).toBe('lite');
+  });
+});
+
+describe('topic ideas', () => {
+  const cfg = { posts: [{ title: { en: 'Matte or Gloss?', ar: '' } }, { title: 'Plain title' }] };
+  it('sends the titles the site has, and services only when none is chosen', () => {
+    const one = topicsRequest(cfg, { ai: { brand: 'B' }, categoryName: { en: 'Printing', ar: '' }, services: ['A', 'B'] });
+    expect(one).toMatchObject({ have: ['Matte or Gloss?', 'Plain title'], services: [], category: { en: 'Printing' } });
+    expect(topicsRequest(cfg, { services: ['A'] }).services).toEqual(['A']);
+    expect(cleanTopics({ action: 'articleTopics' })).toMatch(/Choose a service/);
+  });
+  it('drops ideas the site already has, repeats and empty ones', () => {
+    const r = cleanTopics({ ...topicsRequest(cfg, { categoryName: { en: 'Printing', ar: '' } }) });
+    if (typeof r === 'string') throw new Error(r);
+    expect(JSON.stringify(topicsBody(r, 'x'))).toContain('Matte or Gloss?');
+    const got = readTopics(r, reply({ topics: [{ topic: 'matte or gloss' }, { topic: '"How to brief a box."', why: 'Helps.', type: 'case' }, { topic: 'How to brief a box' }, {}] }));
+    expect(got).toEqual({ topics: [{ topic: 'How to brief a box', why: 'Helps.', type: 'howto' }] });
+    expect(readTopics(r, reply({ topics: [] }))).toEqual({ error: 'empty' });
   });
 });
