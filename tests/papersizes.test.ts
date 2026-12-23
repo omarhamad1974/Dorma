@@ -63,7 +63,7 @@ describe('paper sizes guide', () => {
   });
 
   it('hands a clear line to the brief form', () => {
-    expect(briefNote({ name: 'A4', w: 21, h: 29.7 })).toBe('Paper size: A4 (21 × 29.7 cm, portrait)');
+    expect(briefNote({ name: 'A4', w: 21, h: 29.7 })).toBe('Print size: A4 (21 × 29.7 cm, portrait)');
     expect(briefNote({ name: { en: 'A5', ar: 'A5' }, w: 14.8, h: 21 }, 'cm', 'landscape', { size: 'مقاس الورق', unit: 'سم', orient: 'عرضي' })).toBe('مقاس الورق: A5 (21 × 14.8 سم، عرضي)');
   });
 

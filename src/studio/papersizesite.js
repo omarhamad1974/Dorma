@@ -73,8 +73,8 @@ export function paperSizesSection(cfg, sec) {
         relLine && sec.relations !== false ? h('p', { class: 'ps-rel', text: relLine }) : null,
         P(s.text) ? richText('p', { class: 'lede' }, P(s.text)) : null,
         uses.length ? h('p', { class: 'ps-good' }, h('b', { text: (P(sec.goodLabel) || ui('Good for')) + ': ' }), uses.join(', ')) : null,
-        go ? h('button', { type: 'button', class: 'more', html: (go === 'action' ? waIcon(cfg, sec.action) : '') + esc(P(sec.buttonText) || ui('Ask about this size')) + ARROW_SVG, onclick: () => {
-          const note = briefNote(s, main, st.orient, { size: ui('Paper size'), unit: unitWord(main), orient: st.orient === 'landscape' ? ui('Landscape') : ui('Portrait') });
+        go ? h('button', { type: 'button', class: 'more', html: (go === 'action' ? waIcon(cfg, sec.action) : '') + esc(P(sec.buttonText) || ui('Ask about printing this size')) + ARROW_SVG, onclick: () => {
+          const note = briefNote(s, main, st.orient, { size: P(sec.itemWord) || ui('Print size'), unit: unitWord(main), orient: st.orient === 'landscape' ? ui('Landscape') : ui('Portrait') });
           askAbout(cfg, { action: sec.action, briefHere: sec.briefHere !== false, note, services: sec.services });
         } }) : null));
     if (anim && !reduce) gsap.fromTo(panel.children, { y: 10, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.4, stagger: 0.05, ease: 'power3.out' });
