@@ -3,6 +3,7 @@ import './cardlook.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { $, $$, h, esc, richText, ARROW_SVG, iconSvg, hexOk, reduce, revealTitle, runAction, logoFor, logoHtml, siteMode, captionEl, captionFor, mediaBox, mediaItem, mediaUrl, overlayEl, LOGO_SIZES } from './core';
+import { waIcon } from './waicon';
 import { SHAPES } from './motionfx';
 import { hideEyebrows } from './eyebrows';
 import { ITEM_LOOK_DEFAULTS, itemIconSize, titleIconPhone, itemTextLook } from './itemlook';
@@ -189,7 +190,7 @@ function logoBlock(cfg,o,{tone="dark",cls="lb"}={}){
 function ctaBlock(cfg,o,{cls="cb"}={}){
   o=o||{}; const btn=o.button||{}; if (!btn.label) return null;
   const style=o.style||"site", size=o.size||"m";
-  const b=h("button",{type:"button",class:(style==="link"?"arrow-link":"more")+" cta-b cta-"+style+" cta-"+size,html:esc(btn.label)+ARROW_SVG,onclick:()=>runAction(cfg,btn.action)});
+  const b=h("button",{type:"button",class:(style==="link"?"arrow-link":"more")+" cta-b cta-"+style+" cta-"+size,html:waIcon(cfg,btn.action)+esc(btn.label)+ARROW_SVG,onclick:()=>runAction(cfg,btn.action)});
   const wrap=h("span",{class:"fx-b fx-in-"+(o.in||"rise")+" fx-loop-"+(o.loop||"none")},b);
   const box=h("div",{class:cls+" al-"+(ALIGNS.has(o.align)?o.align:"start")},o.text?richText("p",{class:"cb-t"},o.text):null,wrap);
   arrive(wrap,o.delay);

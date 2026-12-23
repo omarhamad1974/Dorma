@@ -1421,7 +1421,7 @@ function panelIconLook(body){
 function panelButtons(body){
   const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion, cnt=styleCounts(D);
   body.append(h("p",{class:"adm-intro",text:"The look of every button. Icon colours are under Icons."}),
-    card("Buttons",(()=>{ M.deco={...M.deco}; return fieldsFor(M.deco,[["btnLook","select","Button look (main, call-to-action and flow buttons in every section)",{options:OPT.btnLook,hint:"Lifted, Print style and Plain pill do not glow. A page or one section can use its own: Pages → section → Icon, text, logo and button."}]],()=>touch({theme:true})); })(),
+    card("Buttons",(()=>{ M.deco={...M.deco}; return fieldsFor(M.deco,[["btnLook","select","Button look (main, call-to-action and flow buttons in every section)",{options:OPT.btnLook,hint:"Lifted, Print style and Plain pill do not glow. A page or one section can use its own: Pages → section → Icon, text, logo and button."}],["waIcon","select","WhatsApp icon on buttons that open WhatsApp",{options:OPT.waIcon,hint:"Added by itself beside the words of every button that opens a WhatsApp chat, so visitors know where it goes. A flow item with an icon of its own keeps that one."}]],()=>touch({theme:true})); })(),
       fieldsFor(M,[["buttonGlow","range","Button glow (0 = off)",{min:0,max:1,step:.05,theme:true}]]),ovHint("decoLook",{what:"their own button look"}),seeTab("Buttons use the pop colour from","theme","Colours")),
     card("Flow buttons",seeEvery("Flow button colours","flows","Flows")));
 }

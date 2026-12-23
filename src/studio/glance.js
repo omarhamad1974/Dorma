@@ -43,6 +43,8 @@ export const GLANCE_ROWS = [
     options: () => OPT.cardDesc, get: (cfg) => str(deco(cfg).cardDesc), set: (cfg, v) => { deco(cfg).cardDesc = v; } },
   { id: 'btnLook', group: 'Cards and buttons', label: 'Button look', tab: 'buttons', ov: 'decoLook', theme: true,
     options: () => OPT.btnLook, get: (cfg) => str(deco(cfg).btnLook), set: (cfg, v) => { deco(cfg).btnLook = v; } },
+  { id: 'waIcon', group: 'Cards and buttons', label: 'WhatsApp icon on buttons that open WhatsApp', tab: 'buttons', theme: true,
+    options: () => OPT.waIcon, get: (cfg) => str(deco(cfg).waIcon), set: (cfg, v) => { deco(cfg).waIcon = v; } },
   { id: 'backdrop', group: 'Sections', label: 'Section background (texture, pattern or gradient)', tab: 'layout', ov: 'backdrop', theme: true,
     options: () => BACKDROP_OPTIONS,
     get: (cfg) => { const b = box(theme(cfg), 'sections').backdrop; return isObj(b) ? str(b.kind) : ''; },

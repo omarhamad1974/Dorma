@@ -23,6 +23,8 @@ export const HOWTO = [
     steps: ['Pages and content → Pages, open the page, then the hero or carousel section.', 'Use Height (Full screen, Tall, Large, Medium, Small) or type an Exact height in px.', 'It is never taller than the visitor\'s screen.'], go: { panel: 'pages' } },
   { group: 'Look', id: 'buttons', title: 'Change how buttons look', words: 'button buttons shape colour hover',
     steps: ['Design → Buttons for the look of every button.', 'A single button\'s words and link are changed in the section it sits in.'], go: { panel: 'buttons' } },
+  { group: 'Look', id: 'wa-icon', title: 'Show or hide the WhatsApp icon on buttons', words: 'whatsapp icon logo button chat green',
+    steps: ['Every button that opens WhatsApp shows the WhatsApp icon by itself.', 'Design → Buttons → WhatsApp icon: the button\'s own colour, WhatsApp green, or no icon.', 'Publish to make it live.'], go: { panel: 'buttons' } },
   { group: 'Look', id: 'menu', title: 'Change the menu or the top of the page', words: 'menu header navigation logo links',
     steps: ['Design → Header and menu for the menu, its style and the header button.', 'A page\'s place in the menu is set on the page itself (or in Site map).', 'Logo: Design → Logo.'], go: { panel: 'headerMenu' } },
   /* Words and pictures */

@@ -9,6 +9,7 @@
 import './mediasections.css';
 import { gsap } from 'gsap';
 import { h, ui, richText, ease, mediaNode, mediaItem, mediaBox, captionFor, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, ARROW_SVG, plain, pad } from './core';
+import { waIcon } from './waicon';
 import { youtubeId, youtubeStart, isShort, embedUrl, thumbUrl, sizeKey } from './video';
 
 const SPLITS = ['33', '40', '50', '60', '67'];
@@ -110,7 +111,7 @@ export function servicesSection(cfg, sec) {
   };
   const fire = (a, from) => (a.type === 'here' ? openHere(a.target, from) : runAction(cfg, a));
   const go = (tag, a, cls, ...kids) => isAct(a) ? h('button', { type: 'button', class: cls, onclick: (e) => { e.stopPropagation(); fire(a, e.currentTarget); } }, ...kids) : h(tag, { class: cls }, ...kids);
-  const arrow = (a) => (isAct(a) ? h('span', { class: 'sv-go', html: ARROW_SVG }) : null);
+  const arrow = (a) => (isAct(a) ? h('span', { class: 'sv-go', html: waIcon(cfg, a) || ARROW_SVG }) : null);
   const ic = (it, cls = 'sv-ic') => { const x = icon(it.icon); return x ? h('span', { class: cls, html: x, style: svcColor(it) }) : null; };
   const words = (it, tag = 'small') => h('span', { class: 'sv-t' }, h('b', { text: it.title || '' }), showText && it.text ? richText(tag, {}, it.text) : null);
   const chips = (subs, cls = 'sv-subs') => (subs.length ? h('div', { class: cls }, ...subs.map((x) => tagSvc(x, go('span', x.action, 'sv-chip', ic(x, 'sv-ic sv-chic'), h('span', { text: x.title || '' }))))) : null); // sub-services show their own icon too
