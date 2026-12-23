@@ -12,6 +12,8 @@ import { IC, card, toast, touch, openPanel, fieldsFor, masterDetail, libBrowser,
 import { shownCategories, levelMark } from './libcats';
 import { PRODUCT_BLANK, priceText, typeName, sampleProducts, minQty } from './shop';
 import { youtubeId, thumbUrl } from './video';
+import { logoCard, logoProductCard } from './logosetup';
+import { logoState, STATE_WORDS } from './logopreview';
 
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -51,10 +53,12 @@ export function panelShop(body) {
     onclick: () => { const l = sampleProducts(D); Admin.sel.products = l[0].id; touch(); toast('Added 4 sample products. They show only in Preview draft until you untick Sample.'); openPanel('shop'); } }));
   wrap.append(tools);
   if (!D.products.length) wrap.append(h('p', { class: 'adm-intro', text: 'No products yet. Press New product, or add four samples to try the layouts.' }));
-  const kind = (p) => [plain(typeName(D, p.type)) || 'No category', priceText(p, D.shop.currency || ''), p.catOnly ? 'only in catalogues' : '', p.sample ? 'sample' : '', p.hidden ? 'hidden' : ''].filter(Boolean).join(' · ');
+  const kind = (p) => [plain(typeName(D, p.type)) || 'No category', priceText(p, D.shop.currency || ''), p.catOnly ? 'only in catalogues' : '', p.sample ? 'sample' : '', p.hidden ? 'hidden' : '', { photo: STATE_WORDS.photo, setup: STATE_WORDS.setup }[logoState(D, p)]].filter(Boolean).join(' · ');
   masterDetail(wrap, { items: () => D.products, selKey: 'products', label: (p) => plain(p.title) || 'Untitled product', kind, addLabel: 'New product',
     onAdd: canEdit() ? () => { const p = PRODUCT_BLANK(); D.products.push(p); return p; } : null,
     detail: (p, redrawList) => productDetail(D, p, redrawList, typeOpts) });
+
+  body.append(logoCard(D));
 
   /* ---------- categories (they used to be the Shop's own product types) ---------- */
   body.append(card('Product categories', h('p', { class: 'adm-intro', style: 'margin:0' },
@@ -116,6 +120,7 @@ export function productDetail(D, p, redrawList, typeOpts, { back = 'shop' } = {}
     ['unit', 'text', 'Unit (e.g. piece, box of 100)'], ['priceNote', 'text', 'Price words (e.g. "On request", "incl. printing")'],
     ['moq', 'number', 'Minimum order (MOQ, optional): visitors can\'t ask for fewer', { optional: true, min: 1, step: 1 }], ['hidePrice', 'toggle', 'Hide this product\'s price everywhere']], ch)));
   out.push(card('Photos and videos', mediaList(D, p), fieldsFor(p, [['videos', 'strings', 'YouTube links (one per line; they show after the photos)', { wide: true }]], ch)));
+  const lg = logoProductCard(D, p); if (lg) out.push(lg);
   const pageOpts = [['', 'None'], ...(D.pages || []).filter((x) => x && x.id && !String(x.id).startsWith('for/')).map((x) => [x.id, (plain(x.title) || x.id) + (x.nav ? '' : ' (service page)')])];
   out.push(card('Service page', fieldsFor(p, [['page', 'select', 'Its service page (a button in the pop-up opens it)', { options: pageOpts, preview: false }]], ch),
     h('p', { class: 'hint', text: 'Products made from a service in Catalogues keep the page here. The button opens the page on the site.' })));

@@ -588,7 +588,7 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
         i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==c.id); if (i.checked) a.push(c.id); set(a); });
         const d=catDepth(D,c.id); box.append(h("label",{class:"toggle cat-check"+(d?" is-sub":""),style:d>1?"margin-inline-start:"+(18*d)+"px":""},i,(d?"› ":"")+plain(c.label)+(n<0?"":" ("+n+")"))); });
       if (opts.services&&!box.children.length) box.append(h("span",{class:"hint",text:"No services yet: add them in Pages and content → Services and categories."}));
-      wrap.append(box,opts.services?null:h("span",{class:"hint",text:"None ticked: the section's category (or its page's), else every picture in the Library."})); break; }
+      wrap.append(box,opts.services||opts.noHint?null:h("span",{class:"hint",text:"None ticked: the section's category (or its page's), else every picture in the Library."})); break; }
     /* a saved block (Building blocks → Saved blocks) */
     case "block": { const s=h("select",{id},h("option",{value:"",text:"Choose a saved block"})); (D.blocks||[]).forEach(b=>{ const o=h("option",{value:b.id,text:plain(b.name)||b.id}); if (obj[key]===b.id) o.selected=true; s.append(o); });
       s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }

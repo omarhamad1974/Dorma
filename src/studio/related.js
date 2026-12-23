@@ -4,6 +4,7 @@
    each with a button action) come first; the rest follow by how near their category is (same 10, under/over 6,
    same main group 4), then by kind order.
    sec = { from (category id, '' = the page's own), showServices/showPages/showNews/showProducts, limit, items:[{title,text,media,action}] }. */
+import { productLive } from './shop';
 import { catChain, catFamily, isServiceCat } from './libcats';
 
 export const RELATED_KINDS = [['services', 'Services'], ['pages', 'Pages'], ['news', 'News posts'], ['products', 'Products']];
@@ -69,7 +70,7 @@ export function relatedItems(cfg, sec = {}, { page = null, posts = null, preview
     add({ kind: 'news', id: p.slug || p.id, title: p.title || '', text: p.excerpt || '', media: p.cover || '', href: '#post/' + encodeURIComponent(p.slug || p.id), cat: p.category, score: nearness(cfg, from, p.category) });
   });
   if (kinds.includes('products')) (cfg.products || []).forEach((p) => {
-    if (!p || p.hidden || (p.sample && !preview) || !p.type || off.has(p.type)) return;
+    if (!p || p.hidden || (!preview && !productLive(cfg, p)) || !p.type || off.has(p.type)) return;
     add({ kind: 'products', id: p.id, title: p.title || '', text: p.text || '', media: (Array.isArray(p.media) && p.media[0]) || '', product: p.id, cat: p.type, score: nearness(cfg, from, p.type) });
   });
   const rank = (k) => (k === 'pick' ? -1 : kinds.indexOf(k));

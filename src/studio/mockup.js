@@ -83,7 +83,8 @@ export function normalizePhoto(p) {
     fit: oneOf(p.fit, MOCK_FITS, D.fit),
     scale: p.fit === "fill" && p.v !== 2 ? 100 : clamp(p.scale, 10, 300, D.scale),   // before v2, "fill" ignored the size
     dx: clamp(p.dx, -1, 1, 0), dy: clamp(p.dy, -1, 1, 0), rot: clamp(p.rot, -180, 180, 0),
-    hidden: p.hidden === true, v: 2
+    hidden: p.hidden === true, v: 2,
+    ...(p.ready === true ? { ready: true } : {})   // approved for the Shop's logo preview (logopreview.js)
   };
 }
 /** The site's mockup settings with every gap filled (older saves have none). */
