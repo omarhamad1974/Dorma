@@ -1,0 +1,114 @@
+# Two-tone: services
+own:print-colours|Print and production|print production printing colours cmyk registration factory manufacturing|طباعة تصنيع انتاج الوان مطبعة
+ph:printer|Commercial printing|commercial printing finishing printer print press|طباعة تجارية تقفيل طابعة مطبعة
+own:digital-print|Digital printing|digital printing short run copies screen to paper|طباعة رقمية ديجيتال نسخ
+own:offset-press|Offset printing|offset printing press rollers cylinders|طباعة اوفست ماكينة رولات
+own:binding|Print finishing and binding|print finishing binding post print lamination die cutting embossing notebook book|تقفيل مطبوعات تجليد تشطيب نوتة كتاب
+own:wide-printer|Large format and specialty printing|large format specialty printing wide roll plotter|مقاسات كبيرة طباعة متخصصة بلوتر رول
+own:billboard|Large format printing|large format billboard banner outdoor hoarding|طباعة مقاسات كبيرة بانر اعلان خارجي يونيبول
+own:uv-lamp|UV printing|uv printing flatbed ultraviolet lamp curing|طباعة اشعة فوق بنفسجية يو في
+own:cut-sticker|Stickers and labels|print cut stickers labels decal kiss cut contour|طباعة قص استيكرات ملصقات ليبل
+own:transfer-sticker|UV DTF transfer sticker|uv dtf transfer stickers cup wrap crystal label|ملصقات نقل كوب
+own:hanging-sign|Signage and branding|signage branding sign shop sign|لافتات هوية بصرية يافطة
+ph:signpost|Wayfinding|wayfinding signage directional direction signs|لوحات ارشادية لافتات اتجاهات
+ph:storefront|Shop and office branding|shop office branding store retail in-store shopfront|متاجر مكاتب هوية محل واجهة
+own:wrapped-van|Vehicle and fleet branding|vehicle fleet branding wrap van car truck|مركبات اساطيل تغليف سيارات عربيات
+ph:identification-badge|Exhibitions, events and activations|exhibitions events activations badge pass conference|معارض فعاليات تنشيط بادج مؤتمر
+own:booth|Exhibition booth|booth design production stand pavilion exhibition|اجنحة معارض تنفيذ بوث جناح
+own:event-setup|Event and activation setup|event activation setup roll up flag beach flag stand accessories|تجهيزات فعاليات تنشيط رول اب علم
+ph:calendar-check|Bookings and reservations|bookings reservations booking calendar date|حجوزات حجز موعد
+ph:chalkboard-teacher|Ushering and training|ushering training ushers hostess trainer workshop|مضيفون تدريب منظمين ورشة
+own:sound-light|Sound and lighting|sound lighting interpretation audio speaker stage translation|صوت اضاءة ترجمة سماعات مسرح
+own:invitation|Invitations and reception|invitations reception invitation card envelope wedding|دعوات استقبال دعوة كارت ظرف
+ph:package|Packaging|packaging package box carton|تغليف كرتونة علبة
+own:box-bag|Boxes and bags|boxes bags custom box paper bag carrier|علب اكياس صندوق شنط
+own:sleeve|Sleeves and inserts|sleeves inserts wrap belly band|اغلفة ورقية حشوات داخلية سليف
+ph:gift|Giveaways and personalisation|giveaways personalization personalisation gift promotional|هدايا دعائية تخصيص هدية
+own:gift-set|Corporate gifts|corporate gifts packages mug notebook set business|هدايا باقات شركات مج نوتة
+own:printed-tee|DTF and textile printing|dtf printing textile branding t-shirt garment uniform|طباعة dtf منسوجات تيشيرت ملابس
+own:laser|Laser cutting and engraving|laser cutting engraving cut engrave|قص حفر ليزر
+ph:megaphone|Agency services|agency services advertising campaign announcement|وكالة اعلان حملة ميجافون
+ph:palette|Creative and design|creative design art colours|ابداع تصميم الوان
+ph:pen-nib|Graphic design and identity|graphic design identity logo vector|تصميم جرافيكس هوية شعار
+ph:note-pencil|Copy and script writing|copy script writing copywriting content text|كتابة محتوى اعلاني سيناريو نص
+ph:camera|Photography and videography|photography videography photo camera shoot|تصوير فوتوغرافي فيديو كاميرا
+ph:target|Digital marketing|digital marketing target ads campaign audience|تسويق رقمي هدف اعلانات
+ph:devices|Websites and mobile apps|websites mobile apps web app responsive phone|مواقع الكترونية تطبيقات هواتف
+ph:chats-circle|Social media|social media management comments community|ادارة حسابات تواصل اجتماعي سوشيال
+ph:film-slate|Video editing and motion graphics|video editing motion graphics montage animation|مونتاج فيديو موشن جرافيك
+own:search-rank|SEO|seo search engine ranking google|محركات بحث ظهور سيو
+# Two-tone: products and details
+ph:t-shirt|T-shirt|t-shirt tee shirt|تيشيرت قميص
+ph:hoodie|Hoodie|hoodie sweatshirt|هودي
+ph:baseball-cap|Cap|cap hat|كاب قبعة
+ph:tote|Tote bag|tote bag cloth bag|شنطة قماش
+ph:handbag|Paper bag|paper bag carrier|شنطة ورق كيس
+ph:shopping-bag|Shopping bag|shopping bag|شنطة تسوق كيس
+ph:backpack|Backpack|backpack bag|شنطة ظهر
+ph:coffee|Mug|mug cup coffee|مج كوب
+ph:umbrella|Umbrella|umbrella|شمسية مظلة
+ph:key|Keychain|keychain key ring|ميدالية مفاتيح
+ph:usb|USB|usb flash drive|فلاشة
+ph:pen|Pen|pen ballpoint|قلم
+ph:notebook|Notebook|notebook agenda diary|نوتة اجندة دفتر
+ph:book-open|Brochure|brochure catalogue booklet magazine|بروشور كتالوج كتيب مجلة
+ph:cards|Business cards|business cards visiting|كروت شخصية
+ph:file-text|Flyer|flyer letterhead leaflet sheet|فلاير منشور ورق مراسلات
+ph:folder|Folder|folder presentation|فولدر حافظة
+ph:envelope|Envelope|envelope mail|ظرف
+ph:receipt|Receipt|receipt invoice bill|فاتورة ايصال
+ph:calendar|Calendar|calendar desk wall|نتيجة تقويم
+ph:certificate|Certificate|certificate diploma|شهادة
+ph:trophy|Trophy|trophy award shield|كاس درع جائزة
+ph:medal|Medal|medal award|ميدالية
+ph:tag|Tag|tag price hang|تاج سعر
+ph:barcode|Barcode|barcode product|باركود
+ph:qr-code|QR code|qr code scan|كيو ار كود
+ph:stamp|Stamp|stamp rubber seal|ختم
+ph:swatches|Swatches|swatches pantone paper samples|بانتون عينات
+ph:scissors|Scissors|scissors trim|مقص
+ph:ruler|Ruler|ruler size measure|مسطرة مقاس
+ph:drop-half|Ink|ink drop|حبر
+ph:paint-roller|Paint roller|paint roller wall|رول دهان
+ph:paint-brush-broad|Brush|brush paint|فرشاة
+ph:spray-bottle|Spray|spray bottle|سبراي
+ph:panorama|Banner|banner panorama wide|بانر
+ph:flag-banner|Flag|flag pennant|علم
+ph:frame-corners|Frame|frame poster|برواز بوستر
+ph:picture-in-picture|Screen|screen display|شاشة عرض
+ph:lightbulb|Light box|light box idea lamp|لايت بوكس فكرة
+ph:buildings|Building|building company office|مبنى شركة
+ph:wall|Wall|wall wallpaper|حائط ورق حائط
+ph:truck|Delivery|delivery truck shipping|توصيل شحن
+ph:car-profile|Car|car vehicle|سيارة عربية
+ph:tent|Tent|tent outdoor event|خيمة
+ph:ticket|Ticket|ticket entry|تذكرة
+ph:microphone-stage|Stage microphone|microphone stage speaker|ميكروفون
+ph:headphones|Headphones|headphones interpretation|سماعة ترجمة فورية
+ph:confetti|Celebration|celebration party confetti|احتفال
+ph:users-three|Team|team people audience|فريق ناس
+ph:map-pin|Location|location address map|عنوان موقع خريطة
+ph:presentation-chart|Presentation|presentation meeting|عرض تقديمي
+ph:handshake|Partnership|partnership deal client|شراكة اتفاق عميل
+ph:seal-check|Quality|quality approved guarantee|جودة اعتماد
+ph:lightning|Fast|fast express urgent|سريع مستعجل
+ph:clock-countdown|Deadline|deadline time turnaround|وقت موعد تسليم
+ph:gear|Production|production settings|انتاج اعدادات
+ph:factory|Factory|factory workshop|مصنع ورشة
+ph:cube|3D|3d cube model render|ثلاثي الابعاد مجسم
+ph:video-camera|Video|video camera film|كاميرا فيديو
+ph:drone|Drone|drone aerial|درون تصوير جوي
+ph:image|Photo|photo picture image|صورة
+ph:play-circle|Play|play video|تشغيل
+ph:music-notes|Music|music audio jingle|موسيقى
+ph:chart-line-up|Growth|growth results analytics|نمو نتايج تحليل
+ph:cursor-click|Clicks|click ads|نقرات
+ph:envelope-open|Email campaign|email newsletter|ايميل بريد
+ph:thumbs-up|Likes|like social|اعجاب
+ph:heart|Heart|heart love|قلب
+ph:globe|Global|globe world website|عالم موقع
+ph:shopping-cart|Online shop|online shop cart ecommerce|متجر الكتروني سلة
+ph:magic-wand|Effects|effects magic|تاثيرات
+ph:crown|Premium|premium luxury|فاخر مميز
+ph:leaf|Eco-friendly|eco green recycled|صديق للبيئة
+ph:phone-call|Call|call phone|اتصال تليفون

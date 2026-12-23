@@ -97,3 +97,12 @@
 .svc-gl-row.lv3{font-size:.92rem}
 .svc-gl-row.lv3 .svc-gl-en{font-weight:400}
 @media (max-width:640px){.cat-ed-row.is-sub{margin-inline-start:14px}.cat-ed-row.is-sub.lv2{margin-inline-start:28px}.cat-ed-row.is-sub.lv3{margin-inline-start:42px}}
+/* Two-tone icons for your services: icon now → matching two-tone icon, tick to use */
+.duo-box{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--faint);border-radius:12px}
+.duo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:6px;max-height:min(60vh,520px);overflow:auto}
+.duo-row{display:flex;align-items:center;gap:10px;min-width:0;padding:6px;border-radius:10px;cursor:pointer}
+.duo-row:hover{background:rgba(127,127,127,.1)}
+.duo-row input{flex:none}
+.duo-row .svc-sw:not(.duo-new){opacity:.6}
+.duo-to{flex:none;opacity:.6}
+.duo-name{min-width:0;overflow-wrap:anywhere;line-height:1.3}

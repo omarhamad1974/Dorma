@@ -31,7 +31,7 @@ function builtInBox(D, done) {
   gs.addEventListener('change', () => { ST.bgroup = gs.value; draw(); });
   draw();
   wrap.append(h('h3', { text: 'Built-in icons for print and advertising work' }), h('div', { class: 'pick-row' }, q, gs, allBtn), res,
-    h('p', { class: 'hint', style: 'margin:0', text: 'Tabler Icons, MIT licence: free on a business website. One tap copies an icon into your icons. Icon pickers find these too when you type a word.' }));
+    h('p', { class: 'hint', style: 'margin:0', text: 'The two-tone ones are drawn for Dorma or come from Phosphor Icons; the line ones from Tabler Icons (both MIT licence: free on a business website). One tap copies an icon into your icons. Icon pickers find these too when you type a word.' }));
   return wrap;
 }
 

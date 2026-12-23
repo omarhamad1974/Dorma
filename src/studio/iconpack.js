@@ -5,13 +5,22 @@
    - Every icon picker finds them by English or Arabic words ("طباعة", "banner", "stikr"…) next to the site's own icons.
    - Picking one copies it into the site (cfg.icons, id "d-<name>"), so the live site never needs this file and the
      copy can be renamed or redrawn in Library → Icon library like any other icon.
+   - Two styles: "line" (Tabler) and "duo" (two-tone: a soft tint under the line; iconpackduo.js, made by
+     scripts/iconpack-duo.mjs from Dorma's own drawings and Phosphor Icons, MIT; ids "d2-<name>").
    - suggestIcon gives a service (a category name in English and Arabic) the icon whose words fit it best.
    Pure: no DOM, so tests import it. */
 import { PACK_ROWS } from './iconpackdata';
+import { DUO_ROWS } from './iconpackduo';
 import { foldText, fuzzyFind } from './searchtext';
 
 export const PACK_PREFIX = 'd-';
-export const PACK = PACK_ROWS.map(([n, label, group, en, ar, inner]) => ({ id: PACK_PREFIX + n, label, group, en, ar, svg: '<svg viewBox="0 0 24 24">' + inner + '</svg>' }));
+export const DUO_PREFIX = 'd2-';
+const LINE = PACK_ROWS.map(([n, label, group, en, ar, inner]) => ({ id: PACK_PREFIX + n, label, group, en, ar, style: 'line', source: 'Tabler Icons', licence: 'MIT', svg: '<svg viewBox="0 0 24 24">' + inner + '</svg>' }));
+/* Phosphor icons are filled shapes on a 256 grid: the wrapper paints them, whatever line style the site's icons have */
+const DUO = DUO_ROWS.map(([src, n, label, group, en, ar, inner]) => ({ id: DUO_PREFIX + n, label, group, en, ar, style: 'duo',
+  ...(src === 'own' ? { source: 'Drawn for Dorma' } : { source: 'Phosphor Icons', licence: 'MIT' }),
+  svg: src === 'own' ? '<svg viewBox="0 0 24 24">' + inner + '</svg>' : '<svg viewBox="0 0 256 256"><g fill="currentColor" stroke="none">' + inner + '</g></svg>' }));
+export const PACK = [...DUO, ...LINE];
 export const PACK_GROUPS = [...new Set(PACK.map((x) => x.group))];
 const BY_ID = new Map(PACK.map((x) => [x.id, x]));
 
@@ -24,7 +33,7 @@ export function ensureIcon(D, id) {
   D.icons = Array.isArray(D.icons) ? D.icons : [];
   if (D.icons.some((i) => i && i.id === id)) return id;
   const p = BY_ID.get(id); if (!p) return '';
-  D.icons.push({ id: p.id, label: p.label, svg: p.svg, group: p.group, source: 'Tabler Icons', licence: 'MIT' });
+  D.icons.push({ id: p.id, label: p.label, svg: p.svg, group: p.group, source: p.source, ...(p.licence ? { licence: p.licence } : {}) });
   return id;
 }
 
@@ -58,13 +67,12 @@ const STOP = new Set(['and', 'the', 'of', 'for', 'services', 'service', 'solutio
 
 /* each built-in icon's own words, and how many icons share each word (a word many icons have, like "printing", says less) */
 const OWN = new Map(PACK.map((p) => [p.id, { all: foldText(p.label + ' ' + p.en + ' ' + p.ar).split(' ') }]));
-const DF = new Map();
-OWN.forEach(({ all }) => new Set(all).forEach((w) => DF.set(w, (DF.get(w) || 0) + 1)));
-const rare = (w) => 1 / Math.sqrt(DF.get(w) || 1);
+const DF = { line: new Map(), duo: new Map() };
+PACK.forEach((p) => new Set(OWN.get(p.id).all).forEach((w) => DF[p.style].set(w, (DF[p.style].get(w) || 0) + 1)));
 
 /** How well a built-in icon's words fit a name (0 = not at all). Whole words count most, then word starts. */
 function fit(p, nameWords) {
-  const { all } = OWN.get(p.id);
+  const { all } = OWN.get(p.id), rare = (w) => 1 / Math.sqrt(DF[p.style].get(w) || 1);
   let s = 0;
   nameWords.forEach((w) => {
     if (all.includes(w)) s += 3 * rare(w);
@@ -75,6 +83,7 @@ function fit(p, nameWords) {
 
 /**
  * The built-in icon that fits a service best, from its name ({ en, ar } or text). '' when nothing fits.
+ * opts.style: 'line' (default) or 'duo' (two-tone).
  * opts.avoid: ids already given to other services, used only when nothing else fits as well.
  */
 export function suggestIcon(name, opts = {}) {
@@ -83,29 +92,32 @@ export function suggestIcon(name, opts = {}) {
   if (!words.length) return '';
   const avoid = new Set(opts.avoid || []);
   let best = '', score = 0;
-  PACK.forEach((p) => { const s = fit(p, words) - (avoid.has(p.id) ? 0.5 : 0); if (s > score) { score = s; best = p.id; } });
+  (opts.style === 'duo' ? DUO : LINE).forEach((p) => { const s = fit(p, words) - (avoid.has(p.id) ? 0.5 : 0); if (s > score) { score = s; best = p.id; } });
   return score >= 0.9 ? best : '';
 }
 
 /**
  * Icons for services that have none: [{ id, icon }] for each category in `cats` (the services tree, in order) without
  * c.icon whose name fits a built-in icon. Each icon goes to one service while others fit as well (so a group's
- * services don't all get the same picture). opts.all: also services that have an icon already.
+ * services don't all get the same picture). opts.all: also services that have an icon already. opts.style: 'line' or
+ * 'duo'; left out, new icons follow the style most services already have.
  */
 export function planServiceIcons(cats, opts = {}) {
-  const used = (cats || []).map((c) => c && c.icon).filter(Boolean);
+  const have = (cats || []).map((c) => c && c.icon).filter(Boolean), used = opts.all ? [] : have.slice();
+  const style = opts.style || (have.filter((id) => String(id).startsWith(DUO_PREFIX)).length * 2 > have.length ? 'duo' : 'line');
   const plan = [];
   (cats || []).forEach((c) => {
     if (!c || !c.id || (c.icon && !opts.all)) return;
-    const icon = suggestIcon(c.label, { avoid: used });
-    if (icon && icon !== c.icon) { plan.push({ id: c.id, icon }); used.push(icon); }
+    const icon = suggestIcon(c.label, { avoid: used, style });
+    if (icon) used.push(icon);
+    if (icon && icon !== c.icon) plan.push({ id: c.id, icon });
   });
   return plan;
 }
 
-/** Applies planServiceIcons to the draft: copies the icons into the site and sets them. Returns { n, undo }. */
+/** Applies planServiceIcons to the draft (opts.only: just these service ids): copies the icons into the site and sets them. Returns { n, undo }. */
 export function giveServiceIcons(D, cats, opts = {}) {
-  const plan = planServiceIcons(cats, opts), before = [], hadIcons = ((D && D.icons) || []).map((i) => i && i.id);
+  const plan = planServiceIcons(cats, opts).filter((x) => !opts.only || opts.only.includes(x.id)), before = [], hadIcons = ((D && D.icons) || []).map((i) => i && i.id);
   plan.forEach(({ id, icon }) => { const c = cats.find((x) => x && x.id === id); if (!c) return; before.push([c, c.icon]); ensureIcon(D, icon); c.icon = icon; });
   return { n: before.length, undo: () => { before.forEach(([c, v]) => { if (v) c.icon = v; else delete c.icon; }); D.icons = (D.icons || []).filter((i) => i && (hadIcons.includes(i.id) || !packIcon(i.id) || (D.categories || []).some((c) => c && c.icon === i.id))); } };
 }
