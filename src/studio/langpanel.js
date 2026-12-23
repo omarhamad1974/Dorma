@@ -224,7 +224,7 @@ function textsView(body) {
     h('div', { class: 'lib-filters lc-filters' }, chips, place),
     h('div', { class: 'lc-switches' },
       tog('empty', 'Show empty boxes', 'Boxes with no words in either language'),
-      tog('optional', 'Include optional boxes', 'Eyebrows, small labels, captions and second buttons that can stay empty on purpose'),
+      tog('optional', 'Include optional boxes', 'Small lines above titles, labels, captions and second buttons that can stay empty on purpose'),
       tog('hidden', 'Include hidden parts and drafts', 'Hidden sections and cards, pages nothing opens, draft posts')),
     sum, list);
   draw();

@@ -70,7 +70,7 @@ export function panelBottomBar(body) {
         const missing = B.items.map(x => x.icon).filter(id => id && !(D.icons || []).some(ic => ic.id === id));
         drawList(); upd(); touch(); toast(missing.length ? 'Buttons replaced. Some icons are missing; pick them on each button.' : 'Buttons replaced. Fill in the phone numbers and pages they open.'); };
       if (B.items.length) confirmInline(e.currentTarget.parentNode, 'Replace the ' + B.items.length + ' buttons with this set?', go, 'Replace'); else go(); } })));
-  body.append(card('Buttons', h('p', { class: 'hint', style: 'margin:0', text: 'Pages, modals, calls, WhatsApp, email, links, the menu or back to the top.' }), starters, list,
+  body.append(card('Buttons', h('p', { class: 'hint', style: 'margin:0', text: 'Pages, pop-ups, calls, WhatsApp, email, links, the menu or back to the top.' }), starters, list,
     h('p', { class: 'hint', style: 'margin:0' }, 'Need another icon? ', h('button', { type: 'button', class: 'linkish', text: 'Add icons or SVG files', onclick: () => openPanel('icons') }), ' (they show up in every icon picker).')));
   drawList();
 

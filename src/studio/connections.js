@@ -13,7 +13,7 @@ const ACTION_TYPES = new Set(["modal", "page", "post", "doc", "slide", "url", "c
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const P = v => isTx(v) ? (String(v.en ?? "").trim() ? v.en : (v.ar ?? "")) : (v == null ? "" : String(v));
 const PARTS = ["site", "menu", "pages", "modals", "flows", "posts", "bottomBar"];
-const TYPE_NAME = { page: "Page", modal: "Modal", post: "Blog post", doc: "Article", url: "Link", slide: "Slide", flow: "Flow", call: "Call", whatsapp: "WhatsApp", email: "Email", menu: "Site menu", top: "Back to top" };
+const TYPE_NAME = { page: "Page", modal: "Pop-up", post: "Blog post", doc: "Article", url: "Link", slide: "Slide", flow: "Flow", call: "Call", whatsapp: "WhatsApp", email: "Email", menu: "Site menu", top: "Back to top" };
 
 function walk(v, path, fn){
   if (!v || typeof v !== "object") return;
@@ -93,7 +93,7 @@ function connections(cfg){
   const addGroup = (name, go, kind) => { if (!groups.has(name)) groups.set(name, { name, go, kind, links: [] }); return groups.get(name); };
   addGroup("Site basics", { panel: "site" }, "site");
   (cfg.pages || []).forEach(p => p && addGroup("Page: " + (P(p.title) || p.id), { panel: "pages", sel: p.id }, "page"));
-  (cfg.modals || []).forEach(m => m && addGroup("Modal: " + (P(m.name) || P(m.title) || m.id), { panel: "modals", sel: m.id }, "modal"));
+  (cfg.modals || []).forEach(m => m && addGroup("Pop-up: " + (P(m.name) || P(m.title) || m.id), { panel: "modals", sel: m.id }, "modal"));
   (cfg.flows || []).forEach(f => f && addGroup("Flow: " + (P(f.name) || f.id), { panel: "flows", sel: f.id }, "flow"));
   links.forEach(l => addGroup(l.from.group, l.from.groupGo, "other").links.push(l));
   /* reverse: everything that opens each target */

@@ -10,15 +10,15 @@ const num = (v, d) => (v === '' || v == null || isNaN(+v) ? d : +v);
 export const ROLES = [
   { id: 'ink', label: 'Page background', what: 'The colour behind everything. Sections and the header show it too when they have no colour of their own.',
     dark: ['ink'], light: ['light', 'ink'] },
-  { id: 'panel', label: 'Panels and cards', what: 'Boxes that sit on top of the page: cards, pop-ups (modals), flow detail boxes, the wish list and the phone bottom menu.',
+  { id: 'panel', label: 'Panels and cards', what: 'Boxes that sit on top of the page: cards, pop-ups, flow detail boxes, the wish list and the phone bottom menu.',
     dark: ['panel'], light: ['light', 'panel'] },
-  { id: 'accent', label: 'Accent', what: 'The colour that invites a click: the glow and edge of buttons, highlighted words (between *stars*), the number before a subtitle, the active step of a flow, links, and icons that have no colour of their own.',
+  { id: 'accent', label: 'Accent', what: 'The colour that invites a click: the glow and edge of buttons, highlighted words (between *stars*), the number before a small line, the active step of a flow, links, and icons that have no colour of their own.',
     dark: ['accent'], light: ['light', 'accent'] },
-  { id: 'fg', label: 'Base text', what: 'Menu links, words on buttons, labels and thin lines. Headings, subtitles and paragraphs use it too when they have no colour of their own.',
+  { id: 'fg', label: 'Base text', what: 'Menu links, words on buttons, labels and thin lines. Headings, small lines and paragraphs use it too when they have no colour of their own.',
     dark: ['fg'], light: ['light', 'fg'] },
   { id: 'heading', label: 'Headings', what: 'Section titles, card titles and pop-up titles.', follows: 'fg',
     dark: ['heading'], light: ['light', 'heading'] },
-  { id: 'sub', label: 'Subtitles', what: 'The small line above a title (the eyebrow).', follows: 'fg', soft: true,
+  { id: 'sub', label: 'Small lines above titles', what: 'The small line above a title.', follows: 'fg', soft: true,
     dark: ['type', 'subColor'], light: ['light', 'sub'] },
   { id: 'text', label: 'Paragraph text', what: 'Paragraphs in sections, cards and pop-ups.', follows: 'fg', soft: true,
     dark: ['type', 'textColor'], light: ['light', 'text'] },
@@ -33,7 +33,7 @@ export const ROLE = Object.fromEntries(ROLES.map(r => [r.id, r]));
 
 /** The parts of the sample page, with words for the label on each. */
 export const PARTS = {
-  page: 'Page', header: 'Header', menu: 'Menu links', section: 'Section', eyebrow: 'Subtitle', eyebrowNum: 'Subtitle number',
+  page: 'Page', header: 'Header', menu: 'Menu links', section: 'Section', eyebrow: 'Small line above the title', eyebrowNum: 'Small line number',
   heading: 'Heading', text: 'Paragraph', highlight: 'Highlighted words', button: 'Button edge and glow', buttonText: 'Button words',
   flowActive: 'Active flow step', flowStep: 'Flow step', line: 'Lines', card: 'Card', cardIcon: 'Icon', cardTitle: 'Card title',
   cardText: 'Card text', modal: 'Pop-up', modalTitle: 'Pop-up title'

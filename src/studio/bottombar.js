@@ -1,5 +1,5 @@
 /* ================= PHONE BOTTOM MENU (pure) =================
-   Studio → Design → Phone bottom menu (cfg.bottomBar). A row of buttons stuck to the bottom of the screen on phones
+   Studio → Design → Header, logo and menus → Phone bottom menu (cfg.bottomBar). A row of buttons stuck to the bottom of the screen on phones
    (or tablets, or every screen): each with an icon, an English and Arabic label, and what it does (a page, a modal,
    a call, WhatsApp, an email, a link, the site menu, back to the top). One button can stand out.
    The site draws it in bottombarsite.js. No DOM here, so it is tested (tests/bottombar.test.ts). */

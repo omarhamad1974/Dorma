@@ -136,7 +136,7 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
   (cfg.modals || []).forEach((m) => {
     if (!m || typeof m !== 'object') return;
     const hidden = !isOpen('modal', m.id);
-    const base = { where: ['Modal: ' + (P(m.name) || P(m.title) || m.id)], go: { panel: 'modals', sel: m.id }, modal: m.id, hidden };
+    const base = { where: ['Pop-up: ' + (P(m.name) || P(m.title) || m.id)], go: { panel: 'modals', sel: m.id }, modal: m.id, hidden };
     editSlots(m, modalFields(m), []).forEach((slot) => add({ ...slot, hidden: slot.hidden || ((m.hideEyebrows || siteEye) && slot.key === 'kicker') }, base));
     (m.sections || []).forEach((s) => sectionRows(s, base, !!m.hideEyebrows || siteEye));
   });

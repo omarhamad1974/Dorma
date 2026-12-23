@@ -14,8 +14,12 @@ export const COMBOS = [
     parts: [['inbox', 'Messages'], ['inboxSet', 'Contact form settings']] },
   { id: 'prices', label: 'Price requests', say: 'Prices asked from your team, and who receives them.',
     parts: [['rfq', 'Price requests'], ['rfqSet', 'Settings']] },
-  { id: 'header', label: 'Header and contact buttons', say: 'The header, the menu, the WhatsApp button and the phone bottom menu.',
-    parts: [['headerMenu', 'Header and menu'], ['waButton', 'WhatsApp button'], ['bottomBar', 'Phone bottom menu']] },
+  { id: 'textIcons', label: 'Text and icons', say: 'Fonts, title and text sizes, and how every icon looks.',
+    parts: [['text', 'Text'], ['iconLook', 'Icons']] },
+  { id: 'cards', label: 'Cards and buttons', say: 'The small parts inside a section: cards, rows, linked items and buttons.',
+    parts: [['cards', 'Cards'], ['buttons', 'Buttons']] },
+  { id: 'header', label: 'Header, logo and menus', say: 'The header, its menu and button, the logo, the phone menu and WhatsApp.',
+    parts: [['headerMenu', 'Header and menu'], ['logo', 'Logo'], ['bottomBar', 'Phone bottom menu'], ['waButton', 'WhatsApp button']] },
   { id: 'post', label: 'Make a post', say: 'One click, single posts, carousel posts, ads-only carousels and post pictures.',
     parts: [['socialQuick', 'One click'], ['social', 'Single post'], ['socialCarousel', 'Carousel post'], ['socialAds', 'Ads only carousel'], ['socialImage', 'Post pictures']] },
   { id: 'plan', label: 'Calendar and saved', say: 'When each post goes out, and everything you made, ready to reuse.',
@@ -61,4 +65,27 @@ export function tabRow(keys, ok = (_k) => true, last = {}) {
     out.push({ key, label: shown.length > 1 ? c.label : null, combo: shown.length > 1 ? c : null, keys: shown });
   });
   return out;
+}
+
+/** Small headings over the tabs of an area with many of them: area → [heading, its panel keys]. */
+export const TAB_HEADS = {
+  content: [['Pages', ['pages', 'carousels', 'modals', 'flows']], ['Services', ['categories', 'needs']],
+    ['Shop', ['shop', 'printForms', 'catalogues']], ['News', ['blog']], ['Set-up', ['site', 'seo', 'import']]],
+};
+/**
+ * A tab row (or plain keys on phones) sorted under its headings. No headings for the area, or tabs under one heading
+ * only (a workspace may show fewer): one group without a name. A tab no heading knows goes last, under More.
+ * @template T
+ * @param {string} area
+ * @param {T[]} row
+ * @param {(t: any) => string} [keyOf]
+ * @returns {[string, T[]][]}
+ */
+export function tabHeads(area, row, keyOf = (t) => t.key) {
+  const H = TAB_HEADS[area]; if (!H) return [['', row]];
+  const out = H.map(([l, keys]) => [l, row.filter((t) => keys.includes(keyOf(t)))]);
+  const rest = row.filter((t) => !H.some(([, keys]) => keys.includes(keyOf(t))));
+  if (rest.length) out.push(['More', rest]);
+  const full = out.filter((g) => g[1].length);
+  return /** @type {any} */ (full.length > 1 ? full : [['', row]]);
 }

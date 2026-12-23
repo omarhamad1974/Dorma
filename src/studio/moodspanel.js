@@ -1,4 +1,4 @@
-/* Design → Styles → Styles (ready-made looks): one press changes colours, fonts, shapes and motion together (moods.js), with Undo.
+/* Design → Whole look → Styles (ready-made looks): one press changes colours, fonts, shapes and motion together (moods.js), with Undo.
    Each tile shows the mood's colours in a small sample written in its own title font, and what it changes in words. */
 import { h, applyTheme, loadFonts } from './core';
 import { Store } from './store';
@@ -32,7 +32,7 @@ function undo() {
   applyTheme(Store.draft); touch({ theme: true }); toast('Your look is back.'); redraw();
 }
 
-/** The ready-made looks (moods) with their Undo bar, shown first in Design → Styles → Styles. */
+/** The ready-made looks (moods) with their Undo bar, shown first in Design → Whole look → Styles. */
 export function moodsParts() {
   const D = Store.draft, now = moodInUse(D);
   loadFonts(MOODS.flatMap(m => [m.fonts.display, m.fonts.body, m.fonts.arabic]));

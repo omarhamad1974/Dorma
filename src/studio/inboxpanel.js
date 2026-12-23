@@ -139,7 +139,7 @@ function panelInboxSettings(body, formsCard) {
     h("li", { text: "One visitor can send up to 5 messages in 10 minutes, one email address up to 5 an hour, and the whole site up to 300 a day." }),
     h("li", { text: "The Inbox keeps the newest 5,000 messages." }))));
   body.append(card("Adding a contact form", h("p", { class: "adm-intro", style: "margin:0" },
-    "Add a Contact form section to any page (Pages and content → Pages → Add section → Contact form). Quote request forms on service pages, catalogs and the Request a Quote modal already send to the Inbox, and a quote request sent from a client proposal shows which proposal it came from.")));
+    "Add a Contact form section to any page (Pages and content → Pages → Add section → Contact form). Quote request forms on service pages, catalogs and the Request a Quote pop-up already send to the Inbox, and a quote request sent from a client proposal shows which proposal it came from.")));
 }
 
 export { panelInbox, panelInboxSettings };

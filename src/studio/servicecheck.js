@@ -3,7 +3,7 @@
    whether it is written in English and in Arabic, and whether the site shows it anywhere.
    The texts of a service (all on its tree entry, cfg.categories):
      name (c.label), short name (c.short), short description (c.text, the line on its cards),
-     longer description (c.desc), AI brief (c.ref.brief / briefAr, Writing help → Service references, never shown),
+     longer description (c.desc), AI brief (c.ref.brief / briefAr, Writing help → Service facts for AI, never shown),
      sentences (c.lines, the sentence bank for tree carousels and videos).
    "Shown" is read from the site as visitors get it: the tree Services sections and carousels filled in, their automatic
    pop-ups added, and services that are Hidden for now taken out (servicesfill applyServicesTree, serviceoff applyServicesOff),
@@ -28,7 +28,7 @@ export const CHECK_FIELDS = [
   { key: 'short', label: 'Short name', short: 'Short', core: false, hint: 'Optional. Shows only on cards of Services sections that have "Use short names" on.' },
   { key: 'text', label: 'Short description', short: 'Short desc.', core: true, hint: 'The line on its cards and group headings, and on tree carousel slides when it has no sentences.' },
   { key: 'desc', label: 'Longer description', short: 'Long desc.', core: true, hint: 'Shows in its automatic pop-up and in "Opens right here" panels (the short description shows there when this is empty).' },
-  { key: 'brief', label: 'AI brief', short: 'AI brief', core: false, ai: true, hint: 'From Writing help → Service references. Never shown to visitors: the AI writes the texts above from it.' },
+  { key: 'brief', label: 'AI brief', short: 'AI brief', core: false, ai: true, hint: 'From Writing help → Service facts for AI. Never shown to visitors: the AI writes the texts above from it.' },
   { key: 'lines', label: 'Sentences', short: 'Sentences', core: false, hint: 'Optional. Short sentences for carousels that follow the tree and for video templates. A service with none borrows its group\'s.' },
 ];
 

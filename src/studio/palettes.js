@@ -1,4 +1,4 @@
-/* Ready-made colour palettes (Design → Styles → Palettes). One press sets every main colour of the site for dark AND
+/* Ready-made colour palettes (Design → Whole look → Palettes). One press sets every main colour of the site for dark AND
    light mode: page, sections (colour + how strongly they show over the page), panels, titles, text, header and one
    pop colour (the old "Accent": buttons, links, highlights, hover). Each palette follows 60-30-10: the page about 60%,
    sections and panels about 30%, the pop colour about 10%.

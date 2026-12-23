@@ -1,7 +1,7 @@
 /* ================= STUDIO › MOTION LEVELS, SECTION BACKGROUNDS, PAGE THEMES =================
    - motionLevelCard(M): Design → Motion → Motion level (motion.level, motion.maxWait).
    - backdropPicker(holder, {mode}): a grid of small samples to pick a still section background, then colours, strength,
-     size and angle. mode 'site' (Design → Spacing and layout, theme.sections.backdrop), 'page' (page.backdrop) or
+     size and angle. mode 'site' (Design → Sections, theme.sections.backdrop), 'page' (page.backdrop) or
      'section' (sec.backdrop). Page and section have "Follow …" (empty) and "None here" ({kind:'none'}).
    - pageThemeCard(page): Pages → a page → Page theme: tiles, Apply (Undo), Back to site style, and the page's own
      motion level and background.

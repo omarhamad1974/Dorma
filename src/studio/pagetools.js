@@ -46,9 +46,9 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
   return out;
 }
 /** Group names, in the order the gallery shows them. */
-export const GALLERY_GROUPS = [['recent', 'Used lately'], ['modals', 'Ready-made modals (a whole pop-up)'], ['mine', 'My saved blocks'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
+export const GALLERY_GROUPS = [['recent', 'Used lately'], ['modals', 'Ready-made pop-ups'], ['mine', 'My saved blocks'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
 /** The filter chips over the gallery. */
-export const GALLERY_FILTERS = [['all', 'All'], ['modal', 'Ready-made modals'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved blocks'], ['section', 'Plain sections']];
+export const GALLERY_FILTERS = [['all', 'All'], ['modal', 'Ready-made pop-ups'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved blocks'], ['section', 'Plain sections']];
 
 const words = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** The topic chips (Intros, Photos, Services…): only topics that have entries among those given, in gallery order. */
@@ -118,7 +118,7 @@ export function moveTargets(cfg, sec) {
   const out = [];
   ((cfg && cfg.pages) || []).forEach((p) => { if (p && typeof p === 'object') out.push({ key: 'page:' + p.id, kind: 'page', id: p.id, label: 'Page · ' + (P(p.title) || p.id) }); });
   if (!(sec && sec.type === 'heroCarousel'))
-    ((cfg && cfg.modals) || []).forEach((m) => { if (m && typeof m === 'object') out.push({ key: 'modal:' + m.id, kind: 'modal', id: m.id, label: 'Modal · ' + (m.name || P(m.title) || m.id) }); });
+    ((cfg && cfg.modals) || []).forEach((m) => { if (m && typeof m === 'object') out.push({ key: 'modal:' + m.id, kind: 'modal', id: m.id, label: 'Pop-up · ' + (m.name || P(m.title) || m.id) }); });
   return out;
 }
 /** The section list of a page or modal ("page:<id>" / "modal:<id>"), made if missing. */
@@ -265,7 +265,7 @@ export function pasteLook(obj, clip) {
 export function lookSummary(clip) {
   if (!clip || !clip.look) return '';
   const L = clip.look, out = [];
-  if (clip.kind === 'page') { if (L.layout) out.push('layout'); if (L.text && L.text.custom) out.push('own text colours'); if (L.header && L.header.custom) out.push('own header'); return out.join(', ') || 'global look'; }
+  if (clip.kind === 'page') { if (L.layout) out.push('layout'); if (L.text && L.text.custom) out.push('own text colours'); if (L.header && L.header.custom) out.push('own header'); return out.join(', ') || 'whole-site look'; }
   if (L.style && L.style.custom) out.push('own colours and sizes');
   if (L.bgPic || L.cardBg) out.push('background');
   if (L.anim && Object.keys(L.anim).length || L.imgfx && Object.keys(L.imgfx).length) out.push('animation');
@@ -274,7 +274,7 @@ export function lookSummary(clip) {
   if (L.headIconPos || L.headIconSize || L.headIconColor || L.headIconAnim) out.push('icon placement');
   if (L.timing && Object.keys(L.timing).length) out.push('timing');
   if (['edgeTop', 'edgeBottom', 'edgeSize', 'edgeFlip'].some((k) => L[k] !== undefined && L[k] !== '')) out.push('edge shapes');
-  return out.join(', ') || 'global look';
+  return out.join(', ') || 'whole-site look';
 }
 
 /* ---------- several sections at once ---------- */

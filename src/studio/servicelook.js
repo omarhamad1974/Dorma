@@ -7,7 +7,7 @@
    change the icon once in Pages and content → Services and every place follows.
    A pop-up's title icon is modal.titleIcon / titleIconColor (headIcon there colours a Services pop-up's items).
    Where it shows and what wins: cfg.site.serviceLook (SERVICE_LOOK_DEFAULTS). An item with ownIcon keeps its own.
-   Since the services tree (Pages and content → Categories), a service's one record is its tree entry: c.icon and c.color
+   Since the services tree (Pages and content → Services and categories), a service's one record is its tree entry: c.icon and c.color
    on a category under a company marked Service. Its page is c.page and its pop-ups are the ones about it (modal.category,
    the automatic "_svc-<id>" ones, or one that names its page). Pages marked by hand (page.service) that no tree entry
    links to still work: they are "old" services, listed in Categories so they can be linked to the tree.

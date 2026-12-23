@@ -869,7 +869,7 @@ export async function deliverCall(action: string, body: Record<string, unknown> 
   } catch { return { ok: false, code: 'unreachable', message: "Couldn't reach the delivery service." }; }
 }
 
-/* ---------- client proposals (studio → Clients → Presentations; site → #for/<code>) ----------
+/* ---------- client proposals (studio → Clients and messages → Presentations; site → #for/<code>) ----------
    Each proposal is a row in its own table (0005_proposals.sql), saved as soon as it changes, like the social plan.
    Visitors never read the table: openProposal() asks the database for one proposal by its code, which also counts
    the open. Offline (or before the table exists) proposals stay in this browser. */
@@ -1114,7 +1114,7 @@ export async function markOpensSeen(id: string): Promise<boolean> {
 }
 
 /* ---------- studio badges ----------
-   Unread messages (Inbox) and proposal opens nobody has looked at yet (Clients → Presentations). */
+   Unread messages (Inbox) and proposal opens nobody has looked at yet (Clients and messages → Presentations). */
 export const Badges = { unread: 0, newOpens: 0, requests: 0, wishes: 0, rfq: 0, at: 0, listeners: [] as Array<() => void> };
 export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
@@ -1179,7 +1179,7 @@ export async function deleteEnquiries(ids: string[], where: 'db' | 'local'): Pro
   void loadBadges(); return true;
 }
 
-/* ---------- wish lists (site shop → studio → Clients → Wish lists) ----------
+/* ---------- wish lists (site shop → studio → Clients and messages → Wish lists) ----------
    Visitors send through wishlist_send(); a signed-in client also keeps the list they are choosing with wishlist_save()
    (0013_shop_wishlists.sql; 0018: a list from another site is checked against that site's products and keeps its id
    in `site`). The database copies names and prices from the published products. Only the studio
@@ -1418,7 +1418,7 @@ export const isMediaUrl = (u: unknown): u is string =>
   typeof u === 'string' && online() && u.startsWith(`${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/`);
 
 
-/* ---------- price requests (studio → Clients → Price requests; site → #rfq/<id>; 0015_rfq.sql) ----------
+/* ---------- price requests (studio → Clients and messages → Price requests; site → #rfq/<id>; 0015_rfq.sql) ----------
    The studio writes a request to one team member; that person signs in on #rfq/<id> and fills in prices.
    The database lets the receiver read only their own requests and change only their answer (rfq_answer).
    Files go to the private "rfq" bucket and open through signed links that last an hour. */
@@ -1645,7 +1645,7 @@ export async function printQuote(job: PrintJob, product: Config): Promise<number
   } catch { return null; }
 }
 
-/* ---------- sales pipeline (studio → Clients → Sales pipeline; 0026_sales_pipeline.sql, pipeline.js) ---------- */
+/* ---------- sales pipeline (studio → Clients and messages → Sales pipeline; 0026_sales_pipeline.sql, pipeline.js) ---------- */
 export interface DealRow { id: string; site: string | null; stage: string; title: string; client_id: string | null; source: string; source_id: string; campaign: string | null;
   value: number | null; currency: string; pos: number; data: Config; closed_at: string | null; created_at?: string | null; updated_at?: string | null }
 export const Deals = {

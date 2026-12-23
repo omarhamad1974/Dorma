@@ -27,7 +27,7 @@ import { applyMarkedOnly } from './markfill';
 import { applyServiceLooks } from './servicelook';
 import { applyServicesOff } from './serviceoff';
 import { applyServicesTree } from './servicesfill';
-import { applyBankLines } from './sentencebank'; // carousel slides that take their words from a category's sentence bank // Services sections that follow the services tree + their automatic pop-ups // services switched to Hidden for now (Pages and content → Categories) // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Categories)
+import { applyBankLines } from './sentencebank'; // carousel slides that take their words from a category's sentence bank // Services sections that follow the services tree + their automatic pop-ups // services switched to Hidden for now (Pages and content → Services and categories) // one icon and colour per service (Pages and content → Services) // pictures set to Auto from a category (Pages and content → Services and categories)
 import { setReduce } from './core';
 import { applyLevel, maxWait } from './motionlevel';
 import { contentFirst } from './motionlevelsite';
@@ -137,9 +137,9 @@ function renderSite(cfg,pageId){
   } else {
     const built=[];
     sections.forEach((sec,i)=>{ if (sec._sg&&Site.preview) main.append(sgLabel(sec._sg,{first:i===0})); const el=buildSection(cfg,sec,page); if (el){ el.id="sec-"+sec.id; main.append(el); built.push({sec,el}); } });
-    try { applyBackdrops(cfg,built,page,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section backgrounds",e); } // Design → Spacing and layout → Section backgrounds (backdropsite.js)
-    try { applyEdges(cfg,built,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section edges",e); } // Design → Spacing and layout → Section edges (edgesite.js)
-    try { Site.disposers.push(applyShapes(cfg,built,{rtl:document.documentElement.dir==="rtl",reduce,ST:ScrollTrigger})); } catch(e){ console.error("moving shapes",e); } // Design → Spacing and layout → Moving shapes and lines (shapesite.js)
+    try { applyBackdrops(cfg,built,page,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section backgrounds",e); } // Design → Sections → Section backgrounds (backdropsite.js)
+    try { applyEdges(cfg,built,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section edges",e); } // Design → Sections → Section edges (edgesite.js)
+    try { Site.disposers.push(applyShapes(cfg,built,{rtl:document.documentElement.dir==="rtl",reduce,ST:ScrollTrigger})); } catch(e){ console.error("moving shapes",e); } // Design → Sections → Moving shapes and lines (shapesite.js)
   }
   if (!heroFirst && page.layout!=="console") main.style.paddingTop=crumbs?"150px":"110px";
   if (crumbs) main.classList.add("has-crumbs");
@@ -149,8 +149,8 @@ function renderSite(cfg,pageId){
     if (hiddenBy({pages:[page]})&&!Site.preview&&!document.querySelector('meta[name="robots"]')) document.head.append(h("meta",{name:"robots",content:"noindex","data-for":"spotlight"})); // the next page takes it away again
   } else {
     app.append(main, h("footer",{class:"wrap site-foot"},footLogo,h("span",{class:"mono",text:cfg.site.footer||""}),h("span",{class:"mono",html:`<b>${esc(page.title||"")}</b>`})));
-    bottomBar(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Phone bottom menu (bottombarsite.js)
-    waButton(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → WhatsApp button (wabuttonsite.js)
+    bottomBar(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Header, logo and menus → Phone bottom menu (bottombarsite.js)
+    waButton(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Header, logo and menus → WhatsApp button (wabuttonsite.js)
   }
   if (Site.preview) app.append(studioPill(cfg));
   if (cfg.__proposal && Site.forDecorate) Site.forDecorate(cfg,app,page); // client proposal: header band and footer link (proposalsite.js)
@@ -165,7 +165,7 @@ function goToSection(){
   scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-off),behavior:"auto"});
 }
 /* ================= MENU =================
-   Design → Global style → Menu (cfg.theme.menu). The header links (style of the current page mark, letter case, size,
+   Design → Menu (cfg.theme.menu). The header links (style of the current page mark, letter case, size,
    spacing, hover) and the full-screen menu opened by the menu button: its background, blur, an optional animated effect,
    how it opens, how its links arrive, numbers, alignment, and the logo and a line of text at the bottom.
    "Menu button on every screen" uses the full-screen menu on computers too. */
@@ -220,7 +220,7 @@ function toneHeader(cfg,head){
   /* in light mode the header over a hero stays dark unless Design → Colours → Light mode → "Header over a hero" is Light */
   const light=siteMode(cfg)==="light", heroLight=((cfg.theme||{}).light||{}).heroHeader!=="dark", overDark=head._overHero&&!(light&&heroLight), dark=!light||overDark;
   head.classList.toggle("tone-dark",light&&dark); head.classList.toggle("tone-light",!dark);
-  /* Design → Logo: each place has its own version for dark pages, light pages and (header) over a hero */
+  /* Design → Header, logo and menus → Logo: each place has its own version for dark pages, light pages and (header) over a hero */
   const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
   const ml=head.querySelector(".menu-logo"); if (ml) ml.replaceWith(logoNode(cfg,"menu",dark?"dark":"light",{alt:cfg.site.brand||"",cls:"menu-logo"}));
   const fl=$(".site-foot .foot-logo"); if (fl) fl.replaceWith(logoNode(cfg,"footer",light?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}));
@@ -282,8 +282,8 @@ function buildSection(cfg,sec,page){
   const rhythmBase=sec; sec=rhythmSec(page,sec); // Pages → a page → Page rhythm (Editorial: heading column on alternating sides)
   if (sec.mediaHidden) sec={...sec,media:""}; // Pages → section → image → Hide on the site
   sec=hideButtons(sec,SECTION_TYPES); // Icon, text, logo and button → Hide the buttons (section, each card or item, each slide): the words stay saved
-  sec=withoutGalleryTitle(cfg,sec); // Design → Spacing and layout → "Titles of photo galleries"
-  sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)||siteEyebrowsHidden(cfg),cardDesc:cardDescHidden(cfg,sec,page)}); // Pages → section → Icon, text, logo and button → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
+  sec=withoutGalleryTitle(cfg,sec); // Design → Sections → "Titles of photo galleries"
+  sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)||siteEyebrowsHidden(cfg),cardDesc:cardDescHidden(cfg,sec,page)}); // Pages → section → Cards and buttons → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
   let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
   if (el) try { decorateSection(cfg,sec,el,page); } catch(e){ console.error("section extras",sec.type,e); }
   if (el&&page){ const rl=rhythmLook(page,rhythmBase); rl.classes.forEach(c=>el.classList.add(c)); Object.entries(rl.vars).forEach(([k,v])=>el.style.setProperty(k,v)); }
@@ -307,7 +307,7 @@ function decorateSection(cfg,sec,el,page){
   try { applyFrames(sec,el); } catch(e){ console.error("frames",sec.type,e); }
   applyPhotoLooks(cfg,sec,el); // Library picture → section → Design → Pictures (heroes and banners: picture and section only)
   try { applyQuickBg(cfg,sec,el); } catch(e){ console.error("background",sec.type,e); } // the Background box: section picture, card colours and pictures (quickbgsite.js)
-  applyDeskLayout(sec,el,page&&page.sections); // Pages → section → More options → Desktop and tablet layout (split, bento, tablet columns)
+  applyDeskLayout(sec,el,page&&page.sections); // Pages → section → Layout (split, bento, tablet columns)
   if (sec.previewOnly) el.prepend(h("p",{class:"preview-only mono",text:ui("Preview only: fictional sample, not shown to visitors")}));
 }
 
@@ -361,7 +361,7 @@ const SECTIONS={
     let cur=0, busy=false, prog=null, t0=performance.now();
     // Timing: each slide can override the section's reveal times (seconds after the slide's text starts) and its duration.
     const timing=i=>{ const st=(slides[i]||{}).timing, T=sec.timing, G=M.slideTiming||{}, c=(k,d)=>cue(st,k,cue(T,k,cue(G,k,d)));
-      // Slide → carousel → global slide timing (Design → Global style). Default story order: title, paragraph 0.5s later, then the flow item by item.
+      // Slide → carousel → global slide timing (Design). Default story order: title, paragraph 0.5s later, then the flow item by item.
       return { eyebrow:c("eyebrow",.05), title:c("title",0), text:c("text",.5), flow:c("flow",1.5), stagger:c("stagger",.2), duration:cue(st,"duration",0)||(+M.slideDuration||7) }; };
     // Each slide has its own flow (or the section's default flow). Flows open modals, pages or links; they never move the slides.
     const byId={}, FL=slides.map(s=>{ const id=slideFlowHidden(sec,s)?"":s.flowId||sec.flowId||""; if (!id) return null; if (byId[id]!==undefined) return byId[id];
@@ -697,7 +697,7 @@ const SECTIONS={
     (sec.items||[]).filter(q=>q&&!q.hidden).forEach(q=>g.append(h("figure",{class:"qt","data-rv":""},h("blockquote",{text:q.quote||""}),h("figcaption",{},h("b",{text:q.name||""}),q.role?h("span",{class:"mono",text:q.role}):null))));
     w.append(g); return h("section",{class:"sec quotes"},w);
   },
-  /* Quote request and contact forms. By default (Messages → Contact form settings) a message is saved to Studio → Inbox through
+  /* Quote request and contact forms. By default (Messages → Contact form settings) a message is saved to Clients and messages → Messages through
      submit_enquiry(); bots are dropped by a hidden field and a minimum fill-in time, and the database limits how many
      messages one sender can send. If the Inbox can't be reached, or forms are set to "email app", the visitor's email
      app opens with the message filled in (or it can be copied). On a client proposal the proposal goes along. */
@@ -914,7 +914,7 @@ function fillModal(md,panel){
   { const mt=modalText(md); if (mt) loadFonts(applyTextVars(panel,mt)); else panel.classList.remove("sub-c","tx-c"); } // Modals → Look: text and icon colours, sizes, fonts
   panel.append(h("span",{class:"scan"}),...["a","b","c","d"].map(c=>h("span",{class:"corner "+c})));
   const multi=MS.seq.length>1;
-  /* The Dorma logo in every modal header (Design → Logo → Modal header); a modal can switch it off for itself */
+  /* The Dorma logo in every modal header (Design → Header, logo and menus → Logo → Modal header); a modal can switch it off for itself */
   const mlp=((cfg.site.logos||{}).places||{}).modal, mLogo=(!mlp||mlp.show!==false)&&!md.hideLogo?logoNode(cfg,"modal",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"m-logo"}):null;
   panel.append(h("header",{class:"m-head","data-anim":""},h("span",{class:"m-brand"},mLogo,h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`})),
     h("span",{class:"m-kind",text:ui(["","Media","Gallery","Flow","Services"][md.type]||"")}),

@@ -19,7 +19,7 @@ describe('overridePlaces', () => {
   it('lists every place with its own icon colour, with where to go', () => {
     const list = overridePlaces(cfg, 'iconColour');
     expect(list.map((x: any) => x.label)).toEqual([
-      'Service · Printing', 'Home · What we do · item icon colour', 'Home · What we do · 1 item', 'Page · Home', 'Modal · Agency', 'Flow · Home flow']);
+      'Service · Printing', 'Home · What we do · item icon colour', 'Home · What we do · 1 item', 'Page · Home', 'Pop-up · Agency', 'Flow · Home flow']);
     expect(list[1]).toMatchObject({ panel: 'pages', sel: 'home', section: 's1' });
     expect(list[0].panel).toBe('categories');
   });

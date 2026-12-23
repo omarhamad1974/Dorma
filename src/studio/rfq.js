@@ -1,5 +1,5 @@
 /* ================= PRICE REQUESTS (RFQ) · MODEL =================
-   Pure helpers for studio → Clients → Price requests and the receiver's page #rfq/<id> (no DOM, tested in
+   Pure helpers for studio → Clients and messages → Price requests and the receiver's page #rfq/<id> (no DOM, tested in
    tests/rfq.test.ts). A row is { id, no, status, client_id, assignee, data, answer } (0015_rfq.sql).
    data   = what the studio asks: client, date, due, title, brief, note, currency, items, files.
    answer = what the receiver fills in (saved by the database function rfq_answer): lines, days, note, files.
@@ -74,7 +74,7 @@ export function copyRfq(r, id, today = new Date().toISOString().slice(0, 10)) {
   return normalizeRfq({ id, status: 'draft', client_id: n.client_id, assignee: n.assignee, data: { ...n.data, date: today, due: '' }, answer: {} });
 }
 
-/* ---------- the settings (site settings key "rfqKit", studio → Clients → Price request settings) ---------- */
+/* ---------- the settings (site settings key "rfqKit", studio → Clients and messages → Price request settings) ---------- */
 export const KIT_DEFAULTS = { prefix: 'RFQ-', currency: 'EGP', receiver: '', note: '', message: { en: '', ar: '' }, uploads: true, lang: 'both' };
 export function rfqKit(k) {
   const s = isObj(k) ? k : {}, m = isObj(s.message) ? s.message : {};

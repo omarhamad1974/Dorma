@@ -3,8 +3,8 @@
    new products made here, or services (a product made from a service page, keeping a link to it). Each product keeps
    its one price range, photos and videos (Products). A catalogue can:
    - go on any page: a Shop section set to "One of my catalogues" (added here or with ＋ on a page);
-   - go to a client: a presentation of kind "catalogue" (Clients → Presentations) where the client filters, ticks
-     products with quantities and sends the selection; it arrives in Clients → Wish lists, marked for a team member.
+   - go to a client: a presentation of kind "catalogue" (Clients and messages → Presentations) where the client filters, ticks
+     products with quantities and sends the selection; it arrives in Clients and messages → Wish lists, marked for a team member.
    Catalogues are saved with the site settings (Publish puts page sections live); presentations save at once.
    Model: shop.js (catalogues part). Presentation side: catalogueoffer.js. Site: shopsite.js. */
 import { logoHeld, logoState, STATE_WORDS } from './logopreview';
@@ -34,7 +34,7 @@ export async function panelCatalogues(body) {
   body.append(h('p', { class: 'adm-intro' },
     'A catalogue is a choice of products in your order: products you already have, new ones you make here, or services. Each product keeps its own photos, videos and one price range (',
     h('button', { type: 'button', class: 'linkish', text: 'Products', onclick: () => openPanel('shop') }), '). Put a catalogue on any page, or send it to a client: they filter, tick what they want with quantities and send it back. ',
-    'Their selection arrives in ', h('button', { type: 'button', class: 'linkish', text: 'Clients → Wish lists', onclick: () => openPanel('wishlists') }), '.'));
+    'Their selection arrives in ', h('button', { type: 'button', class: 'linkish', text: 'Clients and messages → Wish lists', onclick: () => openPanel('wishlists') }), '.'));
   body.append(h('p', { class: 'hint', text: 'Catalogue names and titles are saved with the site settings. Keep private notes about a client in their presentation, not here.' }));
   const add = () => { const c = CATALOGUE_BLANK(); c.name = 'Catalogue ' + (D.catalogues.length + 1); D.catalogues.push(c); V.open = ''; V.adding = ''; return c; };
   if (canEdit()) body.append(h('div', { class: 'pr-tools' }, h('button', { class: 'btn primary sm', type: 'button', html: IC.plus + 'New catalogue',
@@ -193,7 +193,7 @@ function sendCard(D, c) {
     Admin.sel.proposal = r.id; openPanel('proposals');
   });
   box.append(h('div', { class: 'pr-tools' }, pick, name, go),
-    h('p', { class: 'hint', text: 'Makes a presentation of kind Catalogue in Clients → Presentations with its own link (or the client\'s sign-in). It keeps a copy of the catalogue, so it works before Publish.' }));
+    h('p', { class: 'hint', text: 'Makes a presentation of kind Catalogue in Clients and messages → Presentations with its own link (or the client\'s sign-in). It keeps a copy of the catalogue, so it works before Publish.' }));
   return card('Send to a client', box);
 }
 

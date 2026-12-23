@@ -9,7 +9,7 @@ import { Store, Social, loadSocial, scheduleSocialSave } from './store';
 import { Site } from './site';
 import { shownCategories, levelMark } from './libcats';
 import { IC, card, toast, openPanel, mediaPicker, confirmInline } from './admin';
-/* Topics: the Social ones plus the categories of the site's one list (Pages and content → Categories) */
+/* Topics: the Social ones plus the categories of the site's one list (Pages and content → Services and categories) */
 const catTopics=()=>Store.draft?shownCategories(Store.draft).map(c=>[c.id,levelMark(Store.draft,c)+plain(c.label)]):[];
 const allTopics=()=>[...TOPICS,...catTopics()];
 const topicName=k=>TOPIC_NAME[k]||(catTopics().find(x=>x[0]===k)||[])[1]||k||"";

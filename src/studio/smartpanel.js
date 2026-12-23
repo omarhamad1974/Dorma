@@ -2,6 +2,8 @@
    The site's one category list (shared by the Library, blog, shop, pages, sections, carousels and modals), with
    main and sub-categories and each category's page; a "Category and auto pictures" box for sections, carousels and
    modals; and the Auto switch on single picture slots. The rules themselves are in smartfill.js. */
+import { markBadge } from './catdrop';
+import { markCounts } from './libcount';
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, categorySelect, mediaThumb, LIB, Admin, openLibraryFolders } from './admin';
@@ -22,11 +24,11 @@ import { markMany } from './webmark';
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const catName = (D, id) => (id ? plain(categoryLabel(D, id)) || id : '');
 
-/* ---------- Pages and content → Categories ---------- */
+/* ---------- Pages and content → Services and categories ---------- */
 let lastGroup = null; // undo for "Group under Agency and Printing & Production"
 export function panelCategories(body) {
   const D = Store.draft;
-  body.append(h('p', { class: 'adm-intro', text: 'One category list for the whole site. Library pictures and videos, blog posts, products, pages, sections, carousels and modals all use it, so a Print page, a Print gallery and Print products belong together. A section set to a category (or on a page that has one) can fill its pictures by itself from that category in the Library: open the section and use "Category and auto pictures".' }));
+  body.append(h('p', { class: 'adm-intro', text: 'One category list for the whole site. Library pictures and videos, blog posts, products, pages, sections, carousels and pop-ups all use it, so a Print page, a Print gallery and Print products belong together. A section set to a category (or on a page that has one) can fill its pictures by itself from that category in the Library: open the section and use "Category and auto pictures".' }));
   const redraw = () => openPanel('categories');
   const grouped = D.categories.some((c) => c && c.parent);
   const tools = h('div', { class: 'row-tools' });
@@ -73,7 +75,7 @@ function oldCard(D, redraw) {
   const box = card(h('span', { class: 'grow' }, 'Old, not linked to the tree' + (list.length ? ' (' + list.length + ')' : '')));
   if (lastOld) box.append(h('button', { class: 'btn sm', type: 'button', text: 'Undo: ' + lastOld.label, onclick: () => { lastOld.undo(); lastOld = null; touch(); redraw(); toast('Put back as it was.'); } }));
   if (!list.length) { box.append(h('p', { class: 'hint', text: 'Every service list follows the tree now.' })); return box; }
-  box.append(h('p', { class: 'adm-intro', text: 'These lists were typed by hand before the services tree, so a new service doesn\'t show in them and a hidden one doesn\'t leave. Switch each to the tree (it then fills itself) or remove it. A pop-up can only be removed once nothing opens it any more (see Outline → Connections).' }));
+  box.append(h('p', { class: 'adm-intro', text: 'These lists were typed by hand before the services tree, so a new service doesn\'t show in them and a hidden one doesn\'t leave. Switch each to the tree (it then fills itself) or remove it. A pop-up can only be removed once nothing opens it any more (see Site map → What opens what).' }));
   const svcCats = shownCategories(D, '', { all: true }).filter((c) => c && c.id && catDepth(D, c.id) < 4 && (c.kind === 'service' || catRootKind(D, c.id)));
   list.forEach((e) => {
     const catSel = h('select', { 'aria-label': 'Start from' }, h('option', { value: '', text: e.kind === 'page' ? 'Pick its tree entry…' : 'Start from: the page\'s own, else every company' }));
@@ -89,7 +91,7 @@ function oldCard(D, redraw) {
       lastOld = { label: (e.kind === 'page' ? 'link ' : 'switch ') + e.name, undo: r.undo }; touch(); redraw();
       toast(e.kind === 'page' ? e.name + ' is linked to the tree: its icon and colour are on the tree entry now.' : e.name + ' follows the tree now. Undo is at the top of this box.'); } });
     const rmWhy = e.kind === 'modal' && e.opens ? e.opens + (e.opens === 1 ? ' link still opens it' : ' links still open it') : '';
-    const rm = h('button', { class: 'btn sm danger', type: 'button', text: e.kind === 'page' ? 'Not a service' : 'Remove', disabled: !!rmWhy || null, title: rmWhy ? rmWhy + ': change those first (Outline → Connections shows them).' : '',
+    const rm = h('button', { class: 'btn sm danger', type: 'button', text: e.kind === 'page' ? 'Not a service' : 'Remove', disabled: !!rmWhy || null, title: rmWhy ? rmWhy + ': change those first (Site map → What opens what shows them).' : '',
       onclick: () => askConfirm({ msg: e.kind === 'page' ? 'Stop treating the page "' + e.name + '" as a service? The page stays.' : 'Remove the ' + kindWord.toLowerCase() + ' "' + e.name + '"?', yesLabel: e.kind === 'page' ? 'Remove' : 'Remove',
         yes: () => { const r = removeOld(D, e); if (!r.ok) { toast(r.why === 'opened' ? 'Something still opens it.' : 'That didn\'t work.'); return false; }
           lastOld = { label: 'remove ' + e.name, undo: r.undo }; touch(); redraw(); toast('Removed. Undo is at the top of this box.'); } }) });
@@ -133,7 +135,7 @@ function treeCard(D, redraw) {
 
 function useTable(D) {
   const used = mediaUsage(D), t = h('div', { class: 'cat-use' });
-  const head = h('div', { class: 'cat-use-row head' }, ...['Category', 'Photos', 'Videos', 'Not used yet', 'Posts', 'Products', 'Pages and sections'].map((x) => h('b', { text: x })));
+  const head = h('div', { class: 'cat-use-row head' }, ...['Category', 'Photos', 'Videos', 'For the website', 'Not used yet', 'Posts', 'Products', 'Pages and sections'].map((x) => h('b', { text: x })));
   t.append(head);
   const secCount = (id) => { let n = 0; const look = (list) => (list || []).forEach((s) => { if (s && (s.category === id || (Array.isArray(s.categories) && s.categories.includes(id)))) n++; });
     (D.pages || []).forEach((p) => { if (p && pageCategory(D, p) === id) n++; look(p && p.sections); }); (D.modals || []).forEach((m) => { if (m && m.category === id) n++; look(m && m.sections); }); return n; };
@@ -142,10 +144,10 @@ function useTable(D) {
     const ph = items.filter((m) => m.kind === 'image'), vd = items.filter((m) => m.kind === 'video'), free = [...ph, ...vd].filter((m) => !used.has(m.id)).length;
     t.append(h('div', { class: 'cat-use-row' + (d ? ' is-sub lv' + d : '') },
       h('button', { type: 'button', class: 'linkish', text: (d ? '› ' : '') + plain(c.label), title: 'Show it in the Library', onclick: () => { LIB.cat = c.id; LIB.kind = ''; LIB.q = ''; openPanel('media'); } }),
-      h('span', { text: String(ph.length) }), h('span', { text: String(vd.length) }), h('span', { text: String(free) }),
+      h('span', { text: String(ph.length) }), h('span', { text: String(vd.length) }), markBadge(markCounts(items)), h('span', { text: String(free) }),
       h('span', { text: String(u.posts) }), h('span', { text: String(u.products) }), h('span', { text: String(secCount(c.id)) })));
   });
-  t.append(h('p', { class: 'hint', text: 'A category counts the pictures in every category under it too. "Not used yet" are the pictures no page, section or modal shows: auto pictures take those first.' }));
+  t.append(h('p', { class: 'hint', text: 'A category counts the pictures in every category under it too. "Not used yet" are the pictures no page, section or pop-up shows: auto pictures take those first.' }));
   return t;
 }
 
@@ -174,13 +176,13 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
       const fol = followName();
       body.append(h('div', { class: 'field' }, h('label', { text: 'Category' }),
         categorySelect(obj.category || '', (v) => { if (v) obj.category = v; else delete obj.category; if (logos) obj.categories = []; justPicked = !!v; touch(); draw(); }, { allLabel: fol ? 'Follow the page (' + fol + ')' : 'No category' }),
-        h('span', { class: 'hint', text: kind === 'modal' ? 'Sections in this modal follow it unless they have their own.' : 'Pictures it needs and has none of come from it by themselves. Empty follows the page.' })));
+        h('span', { class: 'hint', text: kind === 'modal' ? 'Sections in this pop-up follow it unless they have their own.' : 'Pictures it needs and has none of come from it by themselves. Empty follows the page.' })));
     }
     const cat = obj.category || followId();
     if (logos) { body.append(logoRow(obj, cat, { fresh: justPicked, onDone: () => { justPicked = false; draw(); } })); if (logoFill(obj, followId())) body.append(previewStrip(obj, kind, draw)); return; }
     if (cat && obj.source !== 'tree' && buildWhat(kind, obj.type) !== null) { body.append(buildRow(obj, kind, cat, { fresh: justPicked, onDone: () => { justPicked = false; draw(); } })); }
     obj.autoPics = isObj(obj.autoPics) ? { ...AUTO_BLANK(), ...obj.autoPics } : AUTO_BLANK();
-    const a = obj.autoPics, what = kind === 'carousel' ? 'slides without a picture' : kind === 'modal' ? 'empty pictures of this modal' : 'empty pictures in this section';
+    const a = obj.autoPics, what = kind === 'carousel' ? 'slides without a picture' : kind === 'modal' ? 'empty pictures of this pop-up' : 'empty pictures in this section';
     const schema = [['on', 'toggle', 'Fill the ' + what + ' from the category, by themselves', { hint: 'New pictures you add to the category show up after the next Publish. Pictures you picked by hand stay.' }]];
     if (!a.on) schema.push(['off', 'toggle', 'Leave empty pictures empty', { adv: true, hint: 'Off (the default): pictures this ' + (kind === 'section' ? 'section' : kind) + ' needs and has none of come from its category, or its page\'s.' }]);
     if (a.on) {

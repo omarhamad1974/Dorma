@@ -32,7 +32,7 @@ export function sectionMenuItems(s, list, redraw) {
       writeClip(copyLook(s, { from: secTitle(s) })); toast('Look copied from “' + secTitle(s) + '”: ' + lookSummary(readClip()) + '. Open another section’s menu → Paste look.'); } },
     { label: clip ? 'Paste look from “' + short(clip.from) + '”' : 'Paste look', disabled: !clip || linked, hint: clip ? 'Gives this section: ' + lookSummary(clip) : 'Copy a look first', run: () => {
       if (pasteLook(s, readClip())) { touch(); redraw(); toast('Look pasted. Undo puts it back.'); } else toast('This section already has that look.'); } },
-    { label: 'Paste look on every section here', disabled: !clip, hint: 'Every section on this page or modal (not linked blocks or carousels)', run: () => {
+    { label: 'Paste look on every section here', disabled: !clip, hint: 'Every section on this page or pop-up (not linked blocks or carousels)', run: () => {
       const c = readClip(); let n = 0; list.forEach((x) => { if (x.type !== 'block' && x.type !== 'heroCarousel' && pasteLook(x, c)) n++; });
       touch(); redraw(); toast(n ? 'Look pasted on ' + n + (n === 1 ? ' section' : ' sections') + '. Undo puts it back.' : 'They all have that look already.'); } },
     { label: lookStatus(Store.draft, { kind: 'section', sec: s }).custom ? 'Custom look: make it the site default or reset…' : 'Look: follows the site style…', disabled: linked, hint: linked ? 'A linked block takes its look from the block (Blocks tab)' : 'See its own look settings, make them the site default, or reset it to the site style', run: () => openLook({ kind: 'section', sec: s }, { onChange: redraw }) },

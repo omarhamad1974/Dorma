@@ -240,7 +240,7 @@ async function drawVersions(list) {
         const c = await versionConfig(v.id); if (!c) { toast("Couldn't load that version."); return; }
         const d = compareConfigs(c, Store.draft);
         diffBox.replaceChildren(d.length ? h("ul", {}, ...d.map(x => h("li", { text: x.area + ": " + [x.added ? x.added + " added" : "", x.removed ? x.removed + " removed" : "", x.changed ? (x.added || x.removed ? x.changed + " changed" : x.changed > 1 ? x.changed + " changed" : "changed") : ""].filter(Boolean).join(", ") + " in the draft since then" })))
-          : h("p", { class: "hint", style: "margin:0", text: "The draft has the same pages, modals, flows, posts, library and design as this version." })); } }),
+          : h("p", { class: "hint", style: "margin:0", text: "The draft has the same pages, pop-ups, flows, posts, library and design as this version." })); } }),
       h("button", { class: "btn sm", type: "button", html: IC.down + "Download", onclick: async () => { const c = await versionConfig(v.id); if (!c) { toast("Couldn't load that version."); return; }
         download(backupFileName(Store.draft.site.brand, new Date(Date.parse(v.published_at)), "version-" + v.id), c); } }),
       h("button", { class: "btn sm primary", type: "button", text: "Put in draft", onclick: e => confirmInline(e.currentTarget.parentNode, "Replace the draft with this version? A safety copy of the current draft is saved first. Publish afterwards to make it live.", async () => {

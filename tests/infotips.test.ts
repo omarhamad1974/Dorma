@@ -13,7 +13,7 @@ describe('info icons', () => {
     expect(scopeFor('pages')).toBe('Only this page.');
     expect(scopeFor('carousels', 'slide')).toBe('Only this slide.');
     expect(scopeFor('flows')).toMatch(/everywhere it is used/);
-    expect(scopeFor('modals', 'section')).toMatch(/inside this modal/);
+    expect(scopeFor('modals', 'section')).toMatch(/inside this pop-up/);
     expect(scopeFor('blockLib')).toMatch(/linked copy/);
     expect(scopeFor('unknown')).toBe('');
   });

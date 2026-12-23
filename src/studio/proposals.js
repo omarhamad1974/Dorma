@@ -3,9 +3,10 @@
    client's logo, the date, a welcome message, a card per service, related work and a contact button) and one page
    per chosen service. Service pages are the main site's own pages (by id), so editing and publishing a service page
    updates every proposal that shows it. Proposals are stored in their own table (see 0005_proposals.sql), never in
-   the public site settings. Nothing here touches the page; the site and the studio import { postLive } from './schedule';
-import these helpers. */
+   the public site settings. Nothing here touches the page; the site and the studio
+   import these helpers. */
 
+import { postLive } from './schedule';
 import { expandBlocks } from './blocks';
 import { normalizeBlocks, normalizeGroups, normalizeFinancial, refSections, withCopies, refKind, pdfMeta, isPdf } from './proposalrefs';
 import { SELECTION_WORDS } from './shop';

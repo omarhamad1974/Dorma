@@ -1,7 +1,7 @@
 /* ================= SERVICES TREE · DORMA'S PLAN =================
    Pure (imports only libcats.js; tested in tests/servicetree.test.ts).
 
-   Pages and content → Categories → "Make the services tree" moves Dorma's categories into the three-level services tree
+   Pages and content → Services and categories → "Make the services tree" moves Dorma's categories into the three-level services tree
    Omar approved on 11 Dec 2026, updated 12 Dec (company › service group › service), with one Undo:
    - the two divisions become the companies and are marked Service (kind "service"),
    - existing categories that match a group are renamed and moved under their company (their pictures, posts and

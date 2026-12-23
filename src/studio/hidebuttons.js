@@ -1,5 +1,5 @@
 /* ================= HIDE THE BUTTONS =================
-   Pages → section → Icon, text, logo and button → "Hide the buttons", and the same switch on every card, row,
+   Pages → section → Cards and buttons → "Hide the buttons", and the same switch on every card, row,
    chapter, item or person that has a button of its own, and on each carousel slide.
    - A section's switch hides its own buttons (e.g. "Request a quote"), its call-to-action button block and the
      buttons on its cards and items. On a hero carousel it also hides the flow buttons under every slide's text.

@@ -59,7 +59,7 @@ export function lookBox() {
   const draw = () => { box.textContent = '';
     const ls = listStyle(), co = coloursOn();
     const opt = (on, label, hint, act) => h('button', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', class: 'look-opt' + (on ? ' on' : ''), onclick: () => { act(); draw(); } }, h('b', { text: label }), h('small', { text: hint }));
-    box.append(h('p', { class: 'find-h', text: 'Lists of pages, modals, flows, blocks…' }),
+    box.append(h('p', { class: 'find-h', text: 'Lists of pages, pop-ups, flows, blocks…' }),
       h('div', { class: 'look-opts', role: 'radiogroup', 'aria-label': 'How lists are shown' },
         opt(ls === 'drop', 'Dropdown', 'One row above the editor; the editor gets the full width', () => setListStyle('drop')),
         opt(ls === 'side', 'List on the left', 'The whole list beside the editor (phones always use the dropdown)', () => setListStyle('side'))),

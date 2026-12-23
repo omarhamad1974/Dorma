@@ -121,7 +121,7 @@ export function panelGlossary(body){
       const have = new Set(g.terms.filter(t => t.kind === "avoid").map(t => t.en.toLowerCase()));
       const add = words.filter(w => !have.has(w.toLowerCase())).map(w => cleanTerm({ en: /[؀-ۿ]/.test(w) ? "" : w, ar: /[؀-ۿ]/.test(w) ? w : "", kind: "avoid", group: "general" })).filter(Boolean);
       g.terms.push(...add); save(); paint(); move.disabled = true; toast(add.length ? add.length + " words added. Add what to write instead for each, and they are swapped automatically." : "They are already in the glossary."); } });
-    body.append(card("Words to avoid from AI writing", h("p", { class: "ai-note", text: "AI writing → What the AI should know has a list of words to avoid: " + D.ai.avoid }), h("div", { class: "ai-btns", style: "justify-content:flex-start" }, move)));
+    body.append(card("Words to avoid from AI writing", h("p", { class: "ai-note", text: "Writing help → AI writer → What the AI should know has a list of words to avoid: " + D.ai.avoid }), h("div", { class: "ai-btns", style: "justify-content:flex-start" }, move)));
   }
 
   /* ---------- closing lines ---------- */

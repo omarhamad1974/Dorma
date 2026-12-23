@@ -44,7 +44,7 @@ export function widthOptions(current, { inherit = null } = {}) {
   return out;
 }
 
-/** One width list with an "Exact width in px…" choice (Design → Spacing and layout, a section's Look).
+/** One width list with an "Exact width in px…" choice (Design → Sections, a section's Look).
     Which choice a saved width shows as: a ready one, "" (follow the site) or "exact" for any other number. */
 /** @param {any} w */
 export function widthChoice(w) {

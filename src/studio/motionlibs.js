@@ -2,8 +2,8 @@
    Pure, DOM-free rules for the free libraries added in PR "animation and gallery libraries", so tests can import them:
    - Smooth scrolling (Lenis): Design → Motion → Smooth scrolling (cfg.motion.smooth, smoothPhones).
    - Paragraphs arrive line by line or word by word (GSAP SplitText): Design → Motion → Titles (cfg.motion.textIn).
-   - Moving shapes (GSAP MorphSVG) and a line that draws itself as you scroll (GSAP DrawSVG): Design → Spacing and layout
-     → Moving shapes and lines (cfg.theme.sections.shape…, line…), and per section under More options.
+   - Moving shapes (GSAP MorphSVG) and a line that draws itself as you scroll (GSAP DrawSVG): Design → Sections
+     → Moving shapes and lines (cfg.theme.sections.shape…, line…), and per section in its own settings.
    - 3D slider (Swiper): section type slider3d.
    - Full-screen photo viewer with pinch to zoom (PhotoSwipe): Design → Pictures → Enlarged photos (cfg.motion.viewer).
    - Animations from LottieFiles (lottie-web): Library kind "lottie" (.json) and section type lottie.
@@ -57,7 +57,7 @@ export const SHAPE_PATHS = {
 };
 SHAPE_PATHS.cmyk = SHAPE_PATHS.blob;
 
-/** A section's shapes and line: its own settings where set, else the site default (Design → Spacing and layout). */
+/** A section's shapes and line: its own settings where set, else the site default (Design → Sections). */
 export function shapesFor(cfg, sec = {}) {
   const G = { ...SHAPE_DEFAULTS, ...(((cfg && cfg.theme) || {}).sections || {}) }, s = sec || {};
   const own = (k) => (s[k] !== '' && s[k] != null ? s[k] : G[k]);

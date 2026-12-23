@@ -23,7 +23,7 @@ export function sgLabel(g, { first = false } = {}) {
 
 const SW = [
   ['Background', '--ink'], ['Panels', '--panel'], ['Text', '--fg'], ['Accent', '--accent'], ['Headings', '--heading'],
-  ['Subtitles', '--sub-c', '--fg'], ['Body text', '--text-c', '--fg'], ['Icons', '--icon-c', '--accent']
+  ['Small lines above titles', '--sub-c', '--fg'], ['Body text', '--text-c', '--fg'], ['Icons', '--icon-c', '--accent']
 ];
 function coloursSection(cfg) {
   const grid = h('div', { class: 'sg-sw' });
@@ -35,11 +35,11 @@ function coloursSection(cfg) {
 }
 function typeSection() {
   return h('section', { class: 'sec sg-sec' }, h('div', { class: 'wrap sg-type' },
-    h('p', { class: 'eyebrow', text: 'Eyebrow · label' }),
+    h('p', { class: 'eyebrow', text: 'Small line · label' }),
     h('h1', { class: 'display', text: 'Page title' }),
     h('h2', { class: 'h2', text: 'Section heading' }),
     h('h3', { class: 'h3', text: 'Card or item title' }),
-    h('p', { class: 'lede', text: 'A subtitle or short paragraph sits under the heading, in the subtitle font and size.' }),
+    h('p', { class: 'lede', text: 'A short paragraph sits under the heading, in its own font and size.' }),
     h('p', { class: 'sg-body', text: 'Body text is what most paragraphs use. It follows the body font, size and colour set for the whole site.' }),
     h('p', { class: 'sg-ar', dir: 'rtl', lang: 'ar', text: 'هكذا يظهر النص العربي في موقعك، بالخط والحجم المحددين للغة العربية.' })));
 }

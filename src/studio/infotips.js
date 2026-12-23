@@ -34,13 +34,13 @@ export const shouldTuck = (text) => clean(text).length >= LONG;
 export function scopeFor(panel, where = '') {
   const site = 'The whole site. Pages, sections and items set to their own custom value keep it.';
   switch (panel) {
-    case 'style': case 'theme': case 'text': case 'iconLook': case 'buttons': case 'pictures': case 'layout': case 'headerMenu': case 'site': case 'motion': case 'logo': return site;
+    case 'style': case 'theme': case 'text': case 'iconLook': case 'buttons': case 'pictures': case 'layout': case 'cards': case 'headerMenu': case 'site': case 'motion': case 'logo': return site;
     case 'waButton': return 'The round WhatsApp button, on every page except the ones you hide it on.';
     case 'bottomBar': return 'The bottom menu on phones (or the screens you chose), on every page except the ones you hide it on.';
     case 'pages': return where === 'section' ? 'Only this section, on this page.' : where === 'item' ? 'Only this item, in this section.' : 'Only this page.';
     case 'carousels': return where === 'all' ? 'Every carousel on the site. A carousel or slide set to its own value keeps it.' : where === 'slide' ? 'Only this slide.' : 'This carousel and all its slides (a slide set to its own value keeps it).';
-    case 'flows': if (where === 'all') return 'Every flow on the site. A flow set to its own value keeps it.'; return 'This flow, everywhere it is used: sections, modals and under carousels.';
-    case 'modals': return where === 'all' ? 'Every pop-up on the site. A pop-up set to its own value keeps it.' : where === 'section' ? 'Only this section, inside this modal.' : 'This modal, from every button or link that opens it.';
+    case 'flows': if (where === 'all') return 'Every flow on the site. A flow set to its own value keeps it.'; return 'This flow, everywhere it is used: sections, pop-ups and under carousels.';
+    case 'modals': return where === 'all' ? 'Every pop-up on the site. A pop-up set to its own value keeps it.' : where === 'section' ? 'Only this section, inside this pop-up.' : 'This pop-up, from every button or link that opens it.';
     case 'blockLib': return 'This saved block, and every linked copy of it on any page. Plain copies do not change.';
     case 'blog': return 'Only this post.';
     case 'shop': return 'The shop items and shop sections on the site.';
@@ -136,7 +136,7 @@ export function tuckDescriptions(root, panel) {
     btn._tips.push(el); el.classList.add('it-tucked');
   });
 }
-/** A long bracketed note at the end of a setting's name: "Hide the logo (Design → Logo sets it for all)" → ["Hide the logo", "Design → Logo sets it for all"]. */
+/** A long bracketed note at the end of a setting's name: "Hide the logo (Design → Header, logo and menus → Logo sets it for all)" → ["Hide the logo", "Design → Header, logo and menus → Logo sets it for all"]. */
 export function splitLabel(text) {
   const m = /^([\s\S]*?\S)\s*\(([^()]{16,})\)\s*$/.exec(String(text || ''));
   if (!m || clean(m[1]).length < 3 || /^e\.g\./i.test(m[2].trim())) return null;

@@ -46,18 +46,18 @@ export function pageOpensCard(what, host){
 
 /** @param {"page"|"modal"} what  @param {any} host  @param {() => void} redraw  redraws the editor after Undo */
 export function pageWideCard(what, host, redraw){
-  const word = what === "page" ? "page" : "modal";
+  const word = what === "page" ? "page" : "pop-up";
   const n = eyebrowCount(what, host);
-  const eyeHint = h("p", { class: "hint pw-hint", text: n ? n + (n === 1 ? " eyebrow is" : " eyebrows are") + " filled in on this " + word + ". Hiding keeps the words, so switching it off shows them again. One section or slide can still hide its own (Icon, text, logo and button)." : "No eyebrows are filled in on this " + word + " yet. The switch also covers any you add later." });
-  const eye = F(host, "hideEyebrows", "toggle", "Hide all eyebrows on this " + word, {}, () => { touch(); });
+  const eyeHint = h("p", { class: "hint pw-hint", text: n ? n + (n === 1 ? " small line is" : " small lines are") + " filled in on this " + word + ". Hiding keeps the words, so switching it off shows them again. One section or slide can still hide its own (Icon, text, logo and button)." : "No small lines are filled in on this " + word + " yet. The switch also covers any you add later." });
+  const eye = F(host, "hideEyebrows", "toggle", "Hide all small lines above titles on this " + word, {}, () => { touch(); });
   const tr = h("div", { class: "pw-tr" });
   const last = LAST.get(host);
   if (last) results(tr, last); else drawTranslate(tr, what, host, redraw);
-  return card(h("span", { class: "grow" }, "Eyebrows and Arabic for the whole " + word), h("div", { class: "pw" }, h("div", { class: "pw-eye" }, eye, eyeHint), tr));
+  return card(h("span", { class: "grow" }, "Small lines and Arabic for the whole " + word), h("div", { class: "pw" }, h("div", { class: "pw-eye" }, eye, eyeHint), tr));
 }
 
 function drawTranslate(box, what, host, redraw){
-  const word = what === "page" ? "page" : "modal";
+  const word = what === "page" ? "page" : "pop-up";
   box.textContent = "";
   box.append(h("b", { class: "pw-sub", text: "Arabic from the English" }));
   if (!arabicOn()){ box.append(h("p", { class: "hint pw-hint", text: "The site is English only, so there is no Arabic side to fill. Turn on Arabic under Pages and content → Site basics → Languages first." })); return; }
@@ -77,7 +77,7 @@ function drawTranslate(box, what, host, redraw){
 }
 
 async function run(box, what, host, redraw, overwrite){
-  const word = what === "page" ? "page" : "modal", name = plainName(host.title) || plainName(host.name) || host.id;
+  const word = what === "page" ? "page" : "pop-up", name = plainName(host.title) || plainName(host.name) || host.id;
   const { boxes, linked } = findBoxes(what, host, SECTION_TYPES);
   const plan = planArabic(boxes, { overwrite });
   if (!plan.todo.length){ toast("Nothing to translate on this " + word + "."); return; }
@@ -120,7 +120,7 @@ async function run(box, what, host, redraw, overwrite){
 }
 
 function results(box, { what, host, redraw, before, safe, all, kept, linked, used, limit, error }){
-  const word = what === "page" ? "page" : "modal";
+  const word = what === "page" ? "page" : "pop-up";
   box.textContent = "";
   const undone = { yes: false };
   const undo = h("button", { class: "btn sm", type: "button", text: "Undo: put the " + word + " back as it was", onclick: () => {

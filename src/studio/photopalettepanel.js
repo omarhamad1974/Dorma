@@ -1,4 +1,4 @@
-/* Design → Styles → Palettes → "Palette from a photo or logo": pick a Library picture, the site logo or a picture
+/* Design → Whole look → Palettes → "Palette from a photo or logo": pick a Library picture, the site logo or a picture
    from this device (it is read here in the browser and never uploaded), see its main colours in words, then use or
    save one of the palettes made from them. Rules: photopalette.js (pure). */
 import { h, mediaUrl, lightLogoUrl, plain } from './core';

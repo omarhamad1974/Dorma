@@ -1,6 +1,6 @@
 /* ================= STUDIO → PHOTO LOOKS =================
    The same fields at three levels, each with a live sample picture:
-   Design → Pictures (site default: pictures in sections and pop-ups), Pages → a section → More options (its pictures
+   Design → Pictures (site default: pictures in sections and pop-ups), Pages → a section → Pictures (its pictures
    and its hero, banner or carousel background), Library → a picture (everywhere it shows) with Cut out the subject.
    Rules: photolook.js. Drawing: photolooksite.js. Cut-out: cutout.js. */
 import { h, mediaBox, mediaUrl } from './core';
@@ -68,11 +68,11 @@ export function photoLookFields(holder, key, { level = 'section', mediaId = '', 
 export function photoLookSiteCard() {
   const D = Store.draft; D.motion.imageFx = D.motion.imageFx || {};
   return card('Photo looks: blend, glow, black and white, duotone, frosted frame',
-    h('p', { class: 'adm-intro', style: 'margin:0', text: 'Live effects the browser draws on your photos, no Photoshop needed. This site default is for pictures in sections and pop-ups. Heroes, banners and carousels use the look set on that section (More options → Photo look) or on the picture itself in the Library. A picture with a cut-out subject can sit on colour glows or orbit rings.' }),
+    h('p', { class: 'adm-intro', style: 'margin:0', text: 'Live effects the browser draws on your photos, no Photoshop needed. This site default is for pictures in sections and pop-ups. Heroes, banners and carousels use the look set on that section (Pictures → Photo look) or on the picture itself in the Library. A picture with a cut-out subject can sit on colour glows or orbit rings.' }),
     photoLookFields(D.motion.imageFx, 'look', { level: 'site', onChange: () => touch() }));
 }
 
-/** Pages → a section → More options. */
+/** Pages → a section → Pictures. */
 export function photoLookSectionFields(s) {
   s.imgfx = s.imgfx && typeof s.imgfx === 'object' ? s.imgfx : {};
   return h('div', {},

@@ -2,7 +2,7 @@
    One body text size and one ratio give every title and text size on the site, so titles everywhere sit in a clear order:
    carousel and banner titles › section titles › service titles › card titles › sub-service titles › short paragraphs ›
    body text › text in cards and under services › captions and labels.
-   - Design → Text → Title and text scale: cfg.theme.type.scale { preset, base, top, phone }.
+   - Design → Text and icons → Text → Title and text scale: cfg.theme.type.scale { preset, base, top, phone }.
      preset '' = off (the site keeps its designed sizes), else gentle 1.2 · balanced 1.25 · strong 1.33 · dramatic 1.5.
      base = body text size on computers (px). top = steps from body text to the biggest titles (Advanced).
      phone 'gentle' (default) = phones use a softer ratio so big titles don't overwhelm small screens; 'same' = same ratio.
@@ -98,13 +98,13 @@ export function scaleVars(cfg) {
 const SECTION_SIZES = [['style', 'titleSize', 'Title size'], ['style', 'subSize', 'Short paragraph size'], ['style', 'bodySize', 'Body text size'],
   ['', 'groupTitleSize', 'Services group title size'], ['', 'itemTitleSize', 'Item title size'], ['', 'itemTextSize', 'Item description size']];
 const CAROUSEL_SIZES = [['look', 'titleSize', 'Slide title size']];
-const PAGE_SIZES = [['text', 'headingSize', 'Heading size'], ['text', 'subSize', 'Short paragraph size'], ['text', 'bodySize', 'Body text size'], ['text', 'labelSize', 'Subtitle and label size']];
-const MODAL_SIZES = [['look', 'titleSize', 'Heading size'], ['look', 'subSize', 'Short paragraph size'], ['look', 'bodySize', 'Body text size'], ['look', 'labelSize', 'Subtitle and label size'],
+const PAGE_SIZES = [['text', 'headingSize', 'Heading size'], ['text', 'subSize', 'Short paragraph size'], ['text', 'bodySize', 'Body text size'], ['text', 'labelSize', 'Small line and label size']];
+const MODAL_SIZES = [['look', 'titleSize', 'Heading size'], ['look', 'subSize', 'Short paragraph size'], ['look', 'bodySize', 'Body text size'], ['look', 'labelSize', 'Small line and label size'],
   ['', 'groupTitleSize', 'Services group title size'], ['', 'itemTitleSize', 'Item title size'], ['', 'itemTextSize', 'Item description size']];
 /* Design-wide size multipliers that the scale takes the place of while it is on */
 export const GLOBAL_SIZES = [
   ['theme.type.titleSize', 'Carousel and hero title size'], ['theme.type.headingSize', 'Section title size'], ['theme.modals.titleSize', 'Pop-up title size'],
-  ['theme.type.subSize', 'Short paragraph size'], ['theme.type.bodySize', 'Body text size'], ['theme.type.labelSize', 'Subtitle and label size'],
+  ['theme.type.subSize', 'Short paragraph size'], ['theme.type.bodySize', 'Body text size'], ['theme.type.labelSize', 'Small line and label size'],
   ['motion.deco.groupTitleSize', 'Services group title size'], ['motion.deco.itemTitleSize', 'Item title size'], ['motion.deco.itemTextSize', 'Item description size'],
 ];
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);

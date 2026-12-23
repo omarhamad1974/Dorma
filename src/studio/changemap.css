@@ -1,0 +1,48 @@
+/* Design → Whole look → What do you want to change? (changemappanel.js) */
+.adm .cg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr);gap:18px;align-items:start}
+.cg-site{border:1px solid var(--faint);border-radius:12px;overflow:hidden;font-family:var(--c-body);user-select:none}
+.cg-p{cursor:pointer;position:relative;border-radius:6px;outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s}
+.cg-p:focus-visible,.cg-p:hover:not(:has(.cg-p:hover)){outline-color:color-mix(in srgb,#ec008c 60%,transparent)}
+.cg-p.on{outline-color:#ec008c}
+.cg-page{background:var(--c-ink);color:var(--c-fg);padding:0 0 12px;display:flex;flex-direction:column;gap:12px;outline-offset:-3px;border-radius:12px}
+.cg-head{display:flex;align-items:center;gap:14px;padding:10px 14px;border-bottom:1px solid var(--c-line);font-size:.74rem;outline-offset:-3px}
+.cg-logo{font:800 .84rem/1 var(--c-display);margin-inline-end:auto;padding:6px 4px;color:var(--c-fg)}
+.cg-hbtn{border:1px solid var(--c-accent);border-radius:99px;padding:4px 10px}
+.cg-hero{margin:0 14px;padding:20px 16px;border-radius:8px;color:#fff;background:linear-gradient(120deg,#0b1630,#123a6b 60%,#0072bc);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.cg-hero > b{font:700 1.1rem/1.2 var(--c-display)}
+.cg-steps{display:flex;align-items:center;gap:8px;font-size:.74rem;padding:5px 6px}
+.cg-steps i{width:16px;height:1px;background:currentColor;opacity:.6}
+.cg-sec{margin:0 14px;padding:14px;border:1px dashed var(--c-line);border-radius:8px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.cg-small{font-size:.66rem;letter-spacing:.1em;padding:3px 4px;color:var(--c-accent)}
+.cg-title{font:600 1.2rem/1.2 var(--c-display);color:var(--c-heading);padding:2px 4px}
+.cg-text{font-size:.8rem;color:var(--c-text);padding:3px 4px}
+.cg-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.cg-cardwrap{display:grid}
+.cg-card{background:var(--c-panel);border:1px solid var(--c-line);padding:10px;display:flex;flex-direction:column;gap:5px;font-size:.72rem;color:var(--c-text)}
+.cg-card b{font-size:.8rem;color:var(--c-heading)}
+.cg-ic{width:20px;height:20px;border:2px solid var(--c-icon);border-radius:6px;align-self:flex-start}
+.cg-pic{display:grid;place-items:center;min-height:78px;font-size:.74rem;color:#fff;background:linear-gradient(135deg,#0072bc,#ec008c)}
+.cg-btn{background:var(--c-accent);color:var(--c-ink);font-size:.78rem;font-weight:600;padding:8px 16px;border-radius:99px;margin-top:4px}
+.cg-pop{align-self:center;background:var(--c-panel);border:1px solid var(--c-line);box-shadow:0 10px 30px -12px rgba(0,0,0,.5);padding:10px 18px;display:flex;flex-direction:column;gap:2px;font-size:.72rem;text-align:center}
+.cg-pop b{color:var(--c-heading);font-size:.8rem}
+.cg-wa{margin:0 14px;display:flex;align-items:center;justify-content:space-between;font-size:.72rem;padding:6px 10px;border-top:1px solid var(--c-line)}
+.cg-wa i{width:24px;height:24px;border-radius:50%;background:#25d366}
+.adm .cg-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.adm .cg-t{font-size:1.1rem}
+.adm .cg-say{margin:0;color:var(--muted);font-size:.88rem}
+.adm .cg-tip{margin:4px 0 0;color:var(--muted);font-size:.84rem;line-height:1.5}
+.adm .cg-go{display:flex;flex-direction:column;gap:6px}
+.adm .cg-go .btn{justify-content:space-between;width:100%;text-align:start;min-height:42px;white-space:normal}
+.adm .cg-go .btn i{font-style:normal;font-size:1.2em;opacity:.6}
+.adm .cg-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+@media (max-width:900px){.adm .cg{grid-template-columns:minmax(0,1fr)}}
+
+/* Small headings over the tabs of Pages and content (tabcombos.js TAB_HEADS) */
+@media (min-width:901px){
+  .adm-head > .adm-subtabs:has(.tab-heads){row-gap:4px}
+  .adm-subtabs .tabs.tab-heads{flex:1 0 100%;flex-wrap:wrap;gap:4px 14px;overflow:visible;-webkit-mask-image:none;mask-image:none}
+}
+.adm-subtabs .tab-head{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
+.adm-subtabs .tab-head > small{flex-basis:100%;padding-inline-start:12px;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.adm-subtabs .tab-head + .tab-head{border-inline-start:1px solid var(--faint);padding-inline-start:10px}
+.adm-subtabs .tab-head button{padding:5px 10px}

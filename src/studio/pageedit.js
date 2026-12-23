@@ -3,7 +3,7 @@
    (English and Arabic side by side when the site has both), already filled in. Typing updates the preview a moment later.
    - Tap something else and the panel switches to it; the preview keeps listening until the panel is closed.
    - "All words and pictures in this section" lists every other box of that section, for when the tap was near but not on it.
-   - Edge shapes: a page section's own top and bottom edge (wave, curve, slant…), as in More options.
+   - Edge shapes: a page section's own top and bottom edge (wave, curve, slant…), as in its Background and edges fold.
    - Section tools: move up or down, add a section or block below (the quick-add gallery), hide, open the full editor.
    - Linked saved blocks are edited in the block itself (every place that shows it changes), and the panel says so.
    - Add, duplicate, hide and delete at every level of what was tapped: the part itself (a heading, a button, a picture),
@@ -56,7 +56,7 @@ const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.4 6
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor"/></svg>';
 const typeName = (t) => ((SECTION_TYPES[t] || {}).label || t).replace(/\s*\(.*\)$/, '');
 /** The help behind the "i" next to Show 3 other designs. */
-const DES_HELP = 'Close to mine, Surprise or Wild says how far the looks go: Surprise and Wild add livelier motion, headings, edges and backgrounds (colours and fonts never change). Shows this part in three other looks, picked at random from the ready-made templates and your saved blocks (for a flow or modal: the looks of your other flows or modals, and a few ready ones). They are filled with this part\'s own words in English and Arabic, its pictures, links and timing. A section\'s designs show under it in the preview; a flow\'s or modal\'s show in its place, one at a time. Nothing changes until you press Use this design, and Undo puts it back. Press 3 more for new ones. Switch it off, or keep to the same kind of section, in Design → Studio options.';
+const DES_HELP = 'Close to mine, Surprise or Wild says how far the looks go: Surprise and Wild add livelier motion, headings, edges and backgrounds (colours and fonts never change). Shows this part in three other looks, picked at random from the ready-made templates and your saved blocks (for a flow or pop-up: the looks of your other flows or pop-ups, and a few ready ones). They are filled with this part\'s own words in English and Arabic, its pictures, links and timing. A section\'s designs show under it in the preview; a flow\'s or pop-up\'s show in its place, one at a time. Nothing changes until you press Use this design, and Undo puts it back. Press 3 more for new ones. Switch it off, or keep to the same kind of section, in Design → Studio options.';
 
 /**
  * @param {HTMLElement} root the studio (.adm)
@@ -268,7 +268,7 @@ export function mountPageEdit(root, api) {
     });
   }
   function noDesignsText(loc) {
-    return loc.kind === 'flow' ? 'No other looks to show for this flow.' : loc.kind === 'modal' ? 'No other looks to show for this modal yet. Give another modal its own look (Building blocks → Pop-ups → Look) and it shows up here.' : 'No other designs saved for a ' + typeName(loc.edit.type).toLowerCase() + ' section' + (canMix(loc.edit.type) ? ' that can hold all of its words and pictures' : '') + '. Save a section like this as a block (section menu → Save as block) and it shows up here.';
+    return loc.kind === 'flow' ? 'No other looks to show for this flow.' : loc.kind === 'modal' ? 'No other looks to show for this pop-up yet. Give another pop-up its own look (Pages and content → Pop-ups → Look) and it shows up here.' : 'No other designs saved for a ' + typeName(loc.edit.type).toLowerCase() + ' section' + (canMix(loc.edit.type) ? ' that can hold all of its words and pictures' : '') + '. Save a section like this as a block (section menu → Save as block) and it shows up here.';
   }
   /** Puts the designs in the preview: stacked under the section, or the one picked swapped in (flow, modal, saved block page). */
   function showDesigns(loc) {
@@ -484,7 +484,7 @@ export function mountPageEdit(root, api) {
             h('button', { type: 'button', class: 'btn sm', text: 'Give every service this colour', title: 'Every service gets the colour above (empty: every service uses the site icon colour)',
               onclick: () => askConfirm({ msg: 'Give every service the colour ' + (src.service.color || 'of the site icons') + '? Each service can still be changed on its own later.', yesLabel: 'Use for all', noLabel: 'Keep',
                 yes: () => { beforeChange(); const n = colourAllServices(D, src.service.color); touch(); dirty = true; undoToast(n ? n + ' services changed.' : 'Every service already has this colour.'); draw(); } }) }),
-            h('button', { type: 'button', class: 'btn sm', text: 'All services', title: 'Pages and content → Categories', onclick: () => { close(true); openPanel('categories'); } }),
+            h('button', { type: 'button', class: 'btn sm', text: 'All services', title: 'Pages and content → Services and categories', onclick: () => { close(true); openPanel('categories'); } }),
             h('button', { type: 'button', class: 'btn sm', text: 'Use its own icon here', title: 'This one place stops following the service',
               onclick: () => { beforeChange(); src.obj.ownIcon = true; touch(); dirty = true; undoToast('This place keeps its own icon now.'); draw(); } })),
           h('details', { class: 'pe-ic-pick' }, h('summary', {}, 'Change the icon of “' + name + '”'), fieldsFor(src.service, [['icon', 'icon', 'Icon', { wide: true }]], redraw)));
@@ -494,12 +494,12 @@ export function mountPageEdit(root, api) {
           h('details', { class: 'pe-ic-pick' }, h('summary', {}, 'Change the icon of ' + what), fieldsFor(src.obj, [[src.iconKey, 'icon', 'Icon', { wide: true }]], redraw)));
         if (src.obj.ownIcon) wrap.append(h('div', { class: 'pe-ic-acts' }, h('button', { type: 'button', class: 'btn sm', text: 'Follow its service again',
           onclick: () => { beforeChange(); delete src.obj.ownIcon; touch(); dirty = true; draw(); } })));
-        if (src.kind === 'item' && at.sec) wrap.append(fieldsFor(at.sec, [['itemIconColor', 'color', 'Every item icon in this section', { optional: true, placeholder: 'Global', globalLabel: 'Use global', fallback: siteIcon }]], redraw));
+        if (src.kind === 'item' && at.sec) wrap.append(fieldsFor(at.sec, [['itemIconColor', 'color', 'Every item icon in this section', { optional: true, placeholder: 'Site default', globalLabel: 'Use site default', fallback: siteIcon }]], redraw));
       }
       wrap.append(fieldsFor(D.theme, [['iconColor', 'color', 'Every icon on the site', { optional: true, placeholder: 'Accent', globalLabel: 'Use the accent colour', fallback: () => D.theme.accent, theme: true }]], () => { touch({ theme: true }); redraw(); }));
       drawList();
       wrap.append(h('details', { class: 'pe-ic-from' }, h('summary', {}, 'Where this colour comes from'),
-        h('p', { class: 'pe-tip', text: 'The first one that is set shows; the ones under it are covered. Light mode has its own icon colour (Design → Icons).' }), list));
+        h('p', { class: 'pe-tip', text: 'The first one that is set shows; the ones under it are covered. Light mode has its own icon colour (Design → Text and icons → Icons).' }), list));
     };
     draw();
     return wrap;
@@ -555,7 +555,7 @@ export function mountPageEdit(root, api) {
     if (des && des.target !== targetOf(loc)) endDesigns();
     if (loc.kind === 'modal') {
       const m = loc.modal;
-      title = m.name || P(m.title) || 'Modal'; where = 'Modal · Type ' + m.type; kind = 'modal';
+      title = m.name || P(m.title) || 'Pop-up'; where = 'Pop-up · Type ' + m.type; kind = 'modal';
       slots = editSlots(m, [['kicker', 'text', 'Small label'], ['title', 'text', 'Title', { wide: true }], ['text', 'area', 'Short paragraph', { wide: true }]]);
     } else if (loc.kind === 'flow') {
       const f = loc.flow, it = loc.item;
@@ -567,7 +567,7 @@ export function mountPageEdit(root, api) {
       sec = loc.sec; const edit = loc.edit, T = SECTION_TYPES[edit.type] || { fields: [] };
       title = secTitle(sec) || T.label || 'Section';
       if (loc.host === 'page') { const p = D.pages.find((x) => x.id === loc.hostId); where = 'Page · ' + (p ? P(p.title) || p.id : loc.hostId) + ' · section ' + (loc.index + 1) + ' of ' + loc.list.length; }
-      else if (loc.host === 'modal') { const m = D.modals.find((x) => x.id === loc.hostId); where = 'Modal · ' + (m ? m.name || P(m.title) || m.id : loc.hostId) + ' · section ' + (loc.index + 1) + ' of ' + loc.list.length; }
+      else if (loc.host === 'modal') { const m = D.modals.find((x) => x.id === loc.hostId); where = 'Pop-up · ' + (m ? m.name || P(m.title) || m.id : loc.hostId) + ' · section ' + (loc.index + 1) + ' of ' + loc.list.length; }
       else where = 'Saved block · ' + P(loc.block && loc.block.name);
       slots = editSlots(edit, T.fields);
       if (loc.linked) note = h('p', { class: 'pe-note', text: 'This is a linked saved block. Changes here change the block itself, on every page that shows it.' });
@@ -620,7 +620,7 @@ export function mountPageEdit(root, api) {
       main.append(iconBox({ flowItem: loc.item, flow: loc.flow }));
     }
     if (hit) main.append(fieldBox(hit, { picked: d.part !== 'icon' }));
-    else main.append(h('p', { class: 'pe-miss', text: d.part === 'section' ? 'You tapped the section itself. Its words and pictures are below.' : d.part === 'image' ? 'This picture is set somewhere else (the section\'s look or the Library). Its other pictures and words are below.' : 'This text comes from somewhere else (a flow, a label or a global setting), or it was changed by the site. The section\'s words are below.' }));
+    else main.append(h('p', { class: 'pe-miss', text: d.part === 'section' ? 'You tapped the section itself. Its words and pictures are below.' : d.part === 'image' ? 'This picture is set somewhere else (the section\'s look or the Library). Its other pictures and words are below.' : 'This text comes from somewhere else (a flow, a label or a whole-site setting), or it was changed by the site. The section\'s words are below.' }));
 
     const head = h('div', { class: 'pe-head' },
       h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: title }), h('small', { text: where })),

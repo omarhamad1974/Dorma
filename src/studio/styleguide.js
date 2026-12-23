@@ -4,7 +4,7 @@
    A page that exists only in the studio's live preview (#_style). It is never saved in the draft, never published and
    never pre-rendered: site.js builds it on the fly, and only while the site runs as the draft preview (Site.preview).
    It shows sample content, in English and Arabic, with nothing set to Custom, so every part follows the site's
-   current defaults (Design → Global style, Colours and type, Animation, Site basics):
+   current defaults (Design, Colours and type, Animation, Site basics):
    "All your carousels will look like this", "All your sections…", flows, buttons, modals, blocks, colours and type.
    Each group starts with a label band (sec._sg) saying what it shows and where its defaults are changed.
 
@@ -27,12 +27,12 @@ export const SG_GROUPS = [
   { key: 'colours', title: 'All your colours and text will look like this', note: 'Site colours, My colours, fonts and text sizes.', panel: 'theme', change: 'Colours' },
   { key: 'carousels', title: 'All your carousels will look like this', note: 'Slide colours, title reveal, slide change, timing and the flow under the text.', panel: 'carousels', change: 'Every carousel' },
   { key: 'pages', title: 'All your page openings will look like this', note: 'The page banner and the page header with a picture, with the header and breadcrumbs above them.', panel: 'headerMenu', change: 'Header and menu' },
-  { key: 'titles', title: 'All your titles and text will look like this', note: 'Eyebrows, headings, highlighted words, paragraphs, lists and quotes.', panel: 'text', change: 'Text' },
-  { key: 'sections', title: 'All your sections will look like this', note: 'Section spacing, width and background, heading style, icons, pictures and their entrance.', panel: 'layout', change: 'Spacing and layout' },
-  { key: 'blocks', title: 'All your blocks will look like this', note: 'Cards, picture and text, photo grids, questions and steps, as made from the block templates.', panel: 'layout', change: 'Spacing and layout' },
-  { key: 'flows', title: 'All your flows will look like this', note: 'The same flow shown as a row, as tabs and as parts to reveal. Flow colours come from Flows → Every flow, their animation too.', panel: 'flows', change: 'Every flow' },
+  { key: 'titles', title: 'All your titles and text will look like this', note: 'Small lines, headings, highlighted words, paragraphs, lists and quotes.', panel: 'text', change: 'Text' },
+  { key: 'sections', title: 'All your sections will look like this', note: 'Section spacing, width and background, heading style, icons, pictures and their entrance.', panel: 'layout', change: 'Sections' },
+  { key: 'blocks', title: 'All your blocks will look like this', note: 'Cards, picture and text, photo grids, questions and steps, as made from the block templates.', panel: 'cards', change: 'Cards and buttons' },
+  { key: 'flows', title: 'All your flows will look like this', note: 'The same flow shown as a row, as tabs and as parts to reveal. Flow colours come from Step buttons (flows) → Every flow, their animation too.', panel: 'flows', change: 'Every flow' },
   { key: 'buttons', title: 'All your buttons will look like this', note: 'Big, solid and text-link buttons with the glow that invites a click.', panel: 'buttons', change: 'Buttons' },
-  { key: 'modals', title: 'All your modals will look like this', note: 'Tap a button to open a sample modal: its width, background, corners and opening animation.', panel: 'modals', change: 'Every pop-up' },
+  { key: 'modals', title: 'All your pop-ups will look like this', note: 'Tap a button to open a sample modal: its width, background, corners and opening animation.', panel: 'modals', change: 'Every pop-up' },
   { key: 'settings', title: 'Your defaults at a glance', note: 'Every default this page follows, in one list. Change any of them and this page updates.', panel: 'style', change: 'Styles' }
 ];
 
@@ -63,13 +63,13 @@ export function sampleFlows(pics) {
 
 /** Sample modals, with no look of their own: they follow Global style → Modals. */
 export function sampleModals(pics) {
-  const media = { id: SG.media, name: 'Sample modal (picture)', type: 1, kicker: T2('Sample modal', 'نافذة تجريبية'), title: T2('A title for this pop-up', 'عنوان لهذه النافذة'),
-    text: T2('A short paragraph about the service or project. The picture, caption and button sit where they will on every modal of this kind.', 'فقرة قصيرة عن الخدمة أو المشروع. الصورة والتعليق والزر في أماكنها كما ستظهر في كل نافذة من هذا النوع.'),
+  const media = { id: SG.media, name: 'Sample pop-up (picture)', type: 1, kicker: T2('Sample pop-up', 'نافذة تجريبية'), title: T2('A title for this pop-up', 'عنوان لهذه النافذة'),
+    text: T2('A short paragraph about the service or project. The picture, caption and button sit where they will on every pop-up of this kind.', 'فقرة قصيرة عن الخدمة أو المشروع. الصورة والتعليق والزر في أماكنها كما ستظهر في كل نافذة من هذا النوع.'),
     media: [pics[0]], caption: [T2('Caption', 'تعليق')], flowId: SG.row, more: { label: T2('More', 'المزيد'), action: A() } };
   const parts = ['service-detail', 'steps', 'cta-talk'].map((t) => sectionFromTemplate(t)).filter(Boolean);
   parts.forEach((s, i) => { s.id = '_sgm' + i; fillPics(s, pics, i); sampleLinks(s); });
   if (parts[0]) parts[0].anchor = 'start';
-  const sections = { id: SG.sections, name: 'Sample modal (sections)', type: 5, kicker: T2('Sample modal', 'نافذة تجريبية'), title: T2('A modal made of sections', 'نافذة مكوّنة من أقسام'), text: T2('', ''), media: [], caption: [], flowId: '', sections: parts, more: { label: T2('', ''), action: A() } };
+  const sections = { id: SG.sections, name: 'Sample pop-up (sections)', type: 5, kicker: T2('Sample pop-up', 'نافذة تجريبية'), title: T2('A pop-up made of sections', 'نافذة مكوّنة من أقسام'), text: T2('', ''), media: [], caption: [], flowId: '', sections: parts, more: { label: T2('', ''), action: A() } };
   return [media, sections];
 }
 
@@ -134,8 +134,8 @@ export function styleSections(cfg) {
   ]);
   add('buttons', [make('cta', { button: { label: T2('Get in touch', 'تواصل معنا'), action: A('modal', SG.media) } }), make('cta-quote', { button: { label: T2('Request a quote', 'اطلب عرض سعر'), action: A('modal', SG.sections) } }), make('cta-talk', { button: { label: T2('Talk to us', 'تحدّث معنا'), action: A('modal', SG.media) } })]);
   add('modals', [make('image-right', {
-    title: T2('Open a sample modal', 'افتح نافذة تجريبية'), text: T2('Each button opens a modal with sample content, so you can see how every modal opens and looks.', 'كل زر يفتح نافذة بمحتوى تجريبي، لترى كيف تُفتح كل نافذة وكيف تبدو.'),
-    media: P(2), bullets: [], button: { label: T2('Modal with a picture', 'نافذة مع صورة'), action: A('modal', SG.media) }, button2: { label: T2('Modal with sections', 'نافذة من أقسام'), action: A('modal', SG.sections) } })]);
+    title: T2('Open a sample pop-up', 'افتح نافذة تجريبية'), text: T2('Each button opens a pop-up with sample content, so you can see how every pop-up opens and looks.', 'كل زر يفتح نافذة بمحتوى تجريبي، لترى كيف تُفتح كل نافذة وكيف تبدو.'),
+    media: P(2), bullets: [], button: { label: T2('Pop-up with a picture', 'نافذة مع صورة'), action: A('modal', SG.media) }, button2: { label: T2('Pop-up with sections', 'نافذة من أقسام'), action: A('modal', SG.sections) } })]);
   add('settings', [own('_sgSettings', {})]);
   out.forEach(sampleLinks);
   return out;
@@ -161,14 +161,14 @@ export function defaultsSummary(cfg) {
   const IF = M.imageFx || {}, SF = M.sectionFx || {}, DE = M.deco || {}, MN = T.menu || {}, L = T.light || {}, CM = (cfg && cfg.colorMode) || {};
   const C = (label, v, follows) => [label, col(v, follows), v || ''];
   return [
-    { group: 'Colours', panel: 'theme', rows: [C('Background (dark mode)', T.ink), C('Panels (dark mode)', T.panel), C('Text (dark mode)', T.fg), C('Accent (dark mode)', T.accent), C('Headings', T.heading, 'Text'), C('Subtitles', ty.subColor, 'Text'), C('Body text', ty.textColor, 'Text'), C('Icons', T.iconColor, 'Accent'),
+    { group: 'Colours', panel: 'theme', rows: [C('Background (dark mode)', T.ink), C('Panels (dark mode)', T.panel), C('Text (dark mode)', T.fg), C('Accent (dark mode)', T.accent), C('Headings', T.heading, 'Text'), C('Small lines above titles', ty.subColor, 'Text'), C('Body text', ty.textColor, 'Text'), C('Icons', T.iconColor, 'Accent'),
       ['Visitors start in', CM.default === 'light' ? 'light mode' : CM.default === 'dark' ? 'dark mode' : 'their device\'s mode'], C('Light mode background', L.ink), C('Light mode accent', L.accent)] },
     { group: 'Type', panel: 'text', rows: [['Headings font', ty.titleFont || T.display || 'Sora'], ['Body font', T.body || 'Sora'], ['Arabic font', ty.arabic || 'IBM Plex Sans Arabic'], ['Page title size', times(ty.titleSize)], ['Heading size', times(ty.headingSize)], ['Subtitle size', times(ty.subSize)], ['Body size', times(ty.bodySize)], ['Label size', times(ty.labelSize)]] },
     { group: 'Sections', panel: 'layout', rows: [['Spacing', times(S.pad)], ['Spacing on phones', S.padPhone === '' || S.padPhone == null ? 'same' : times(S.padPhone)], ['Width on computers', widthLabel(S.width, 'Wide (1320 px, normal)')], C('Background', S.bg, 'page'), ['Background effect', (S.bgfx && S.bgfx.type) || 'none'], ['Edge shapes', edgeWords(siteEdges(cfg))], ['Heading style', DE.headStyle || 'none'], ['Card hover', DE.cardHover || 'none'], ['Icon animation', DE.iconAnim || 'pop'], ['Entrance', SF.in || 'none'], ['Exit', SF.out || 'none']] },
     { group: 'Pictures', panel: 'pictures', rows: [['Reveal', IF.reveal || 'none'], ['Shape', IF.shape || 'none'], ['Hover', IF.hover || 'none'], ['Colour overlay', (T.imageOverlay && T.imageOverlay.mode) || 'none'], ['Brightness', times(num(T.imageBrightness, 0.8))], ['Captions', T.captions === 'hide' ? 'hidden' : 'shown']] },
     { group: 'Carousels', panel: 'carousels', rows: [['Slide on screen', sec(num(M.slideDuration, 7))], ['Slide change', M.transition || 'wipe'], ['Title reveal', M.titleReveal || 'chars'], ['Slow zoom on pictures', on(M.kenBurns !== false)], ['Title starts at', sec(num(ST.title, 0))], ['Text starts at', sec(num(ST.text, 0.5))], ['Flow starts at', sec(num(ST.flow, 1.5))], C('Slide title colour', (T.slide || {}).title, 'Text')] },
     { group: 'Flows', panel: 'flows', rows: [['Animation', (F.mode || 'items') + ', ' + (F.preset || 'rise')], ['Length', sec(num(F.duration, 0.8))], ['Gap between items', sec(num(F.stagger, 0.06))], C('Text', (T.flow || {}).text, 'Text'), C('Accent', (T.flow || {}).accent, 'Accent')] },
-    { group: 'Modals', panel: 'modals', rows: [['Width', num(MD.width, 980) + ' px'], C('Background', MD.bg, 'Panels'), ['Corners', on(MD.corners !== false)], ['Blur behind', num(MD.blur, 4) + ' px'], ['Opens with', M.modalOpen || 'line'], ['Closes with', M.modalClose || 'auto']] },
+    { group: 'Pop-ups', panel: 'modals', rows: [['Width', num(MD.width, 980) + ' px'], C('Background', MD.bg, 'Panels'), ['Corners', on(MD.corners !== false)], ['Blur behind', num(MD.blur, 4) + ' px'], ['Opens with', M.modalOpen || 'line'], ['Closes with', M.modalClose || 'auto']] },
     { group: 'Buttons and menu', panel: 'headerMenu', rows: [['Button glow', times(num(M.buttonGlow, 0.45))], ['Menu links', MN.linkStyle || 'underline'], ['Menu opens with', MN.open || 'fade'], ['Animation speed', times(num(M.speed, 1))], ['Scroll reveal', M.scrollReveal || 'rise']] }
   ];
 }

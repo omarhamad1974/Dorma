@@ -38,7 +38,7 @@ const LEVELS = { error: "Broken", warn: "To fix", info: "Good to know" };
 const ACTION_TYPES = new Set(["modal", "page", "post", "doc", "slide", "url", "call", "whatsapp", "email"]);
 /* Visitor text keys checked for Arabic. Names, codes, prices and links are left alone. */
 const TEXT_KEYS = new Set(["title", "eyebrow", "lede", "text", "label", "detail", "excerpt", "body", "caption", "bullets", "quote", "role", "footer", "hint", "summary", "sub", "subtitle", "brief"]);
-const FIELD_NAME = { lede: "Short paragraph", text: "Text", title: "Title", eyebrow: "Eyebrow", body: "Text", excerpt: "Summary", detail: "Detail", caption: "Caption", bullets: "Bullet points", quote: "Quote", role: "Role", footer: "Footer", hint: "Note", summary: "Summary", sub: "Subtitle", subtitle: "Subtitle", brief: "Brief" };
+const FIELD_NAME = { lede: "Short paragraph", text: "Text", title: "Title", eyebrow: "Small line above the title", body: "Text", excerpt: "Summary", detail: "Detail", caption: "Caption", bullets: "Bullet points", quote: "Quote", role: "Role", footer: "Footer", hint: "Note", summary: "Summary", sub: "Small line above the title", subtitle: "Small line above the title", brief: "Brief" };
 
 /** A web address the site can open: https/http, mailto:, tel:, an in-site #address or a path. */
 function urlOk(u) {
@@ -64,7 +64,7 @@ function locate(cfg, path) {
       rest.splice(0, 3);
     } else rest.splice(0, 1);
   } else if (k === "modals" && rest[0]) {
-    const m = rest[0].v || {}; words.push("Modal: " + (m.name || P(m.title) || m.id)); go = { panel: "modals", sel: m.id };
+    const m = rest[0].v || {}; words.push("Pop-up: " + (m.name || P(m.title) || m.id)); go = { panel: "modals", sel: m.id };
     if (rest[1] && rest[1].k === "sections" && rest[2]) { const s = rest[2].v || {}; words.push(sectionName(s)); hidden = hidden || !!s.hidden; rest.splice(0, 3); }
     else rest.splice(0, 1);
   } else if (k === "blocks" && rest[0]) {
@@ -124,8 +124,8 @@ function checkLinks(cfg, add) {
       const p = pages.get(t); if (!p) { issue("error", "Goes to a page that no longer exists", "Page “" + t + "”."); return; }
       if (o.section && !pageLabels(p).has(o.section)) issue("warn", "Goes to a section label that isn't on the page", "Label “" + o.section + "” on " + (P(p.title) || p.id) + ".");
     } else if (o.type === "modal") {
-      const m = modals.get(t); if (!m) { issue("error", "Opens a modal that no longer exists", "Modal “" + t + "”."); return; }
-      if (o.section && !modalLabels(m).has(o.section)) issue("warn", "Goes to a section label that isn't in the modal", "Label “" + o.section + "”.");
+      const m = modals.get(t); if (!m) { issue("error", "Opens a pop-up that no longer exists", "Pop-up “" + t + "”."); return; }
+      if (o.section && !modalLabels(m).has(o.section)) issue("warn", "Goes to a section label that isn't in the pop-up", "Label “" + o.section + "”.");
     } else if (o.type === "post") {
       const p = posts.get(t); if (!p) issue("error", "Opens a blog post that no longer exists", "Post “" + t + "”.");
       else if (!p.published) issue("warn", "Opens a blog post that isn't published", P(p.title) || t);

@@ -1,4 +1,4 @@
-/* Logo defaults (Design → Logo), kept free of imports so data.js and core.js can both use them. */
+/* Logo defaults (Design → Header, logo and menus → Logo), kept free of imports so data.js and core.js can both use them. */
 export const SILVER_PRESETS={
   classic:["#868b92","#f4f5f7","#a4a9b0","#e6e8eb","#767b82"],
   bright:["#bfc5cc","#ffffff","#d5d9de","#f6f7f9","#adb3ba"],

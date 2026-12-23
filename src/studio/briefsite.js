@@ -1,5 +1,5 @@
 /* ================= SITE: PROJECT BRIEF FORM + WHAT ARE YOU PLANNING? (brief.js) =================
-   brief:   a step-by-step form (services → questions → contact → check and send) that sends to Studio → Inbox
+   brief:   a step-by-step form (services → questions → contact → check and send) that sends to Clients and messages → Messages
             (submitEnquiry, kind 'brief'). Bots: hidden field + minimum time, as the other forms.
    planner: occasion tiles; tapping one shows its services and "Start a brief" (picks them in the brief form here, or
             opens the page that has one, through sessionStorage PICK_KEY). */

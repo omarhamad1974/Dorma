@@ -47,7 +47,7 @@ export const DORMA_SERVICES = () => [
 ];
 
 /* Every template starts from the section's own defaults (SECTION_BLANK) and adds sample words, in English and Arabic, to replace.
-   No invented clients, numbers or results: samples say what goes where. Icons are ids from Design → Icons (missing ones just don't show). */
+   No invented clients, numbers or results: samples say what goes where. Icons are ids from Design → Text and icons → Icons (missing ones just don't show). */
 const W = T2("Write the answer here.", "اكتب الإجابة هنا.");
 /** The placeholder for a fact only Dorma can give (case studies, pricing). */
 const TBS = T2("[To be supplied by Dorma]", "[تُضاف من قِبل دورما]");
@@ -55,7 +55,7 @@ const LINE = T2("One or two lines about it.", "سطر أو سطران عنه.");
 const QUOTE_BTN = (en = "Request a quote", ar = "اطلب عرض سعر") => ({ label: T2(en, ar), action: A("modal", "md-quote") });
 export const TEMPLATES = [
   /* ---- intros and headers ---- */
-  { id: "hero-page", group: "intro", type: "hero", label: "Page header with a picture", hint: "A compact opening for an inner page: eyebrow, heading, a short line and one button over a picture.",
+  { id: "hero-page", group: "intro", type: "hero", label: "Page header with a picture", hint: "A compact opening for an inner page: small line, heading, a short line and one button over a picture.",
     make: () => ({ eyebrow: T2("Our services", "خدماتنا"), title: T2("A clear heading for this page", "عنوان واضح لهذه الصفحة"), lede: T2("One sentence that says what the visitor will find here.", "جملة واحدة تقول للزائر ما سيجده هنا."), height: "compact", button: QUOTE_BTN() }) },
   { id: "hero-full", group: "intro", type: "hero", label: "Full-screen opening", hint: "A big first screen with one strong line. For the home page or a campaign page.",
     make: () => ({ eyebrow: T2("Dorma Advertising", "دورما للدعاية"), title: T2("Ideas, design, print and production", "أفكار وتصميم وطباعة وإنتاج"), lede: T2("Write one line about what you do best.", "اكتب سطرًا واحدًا عن أفضل ما تقدّمه."), height: "full", button: { label: T2("See our work", "شاهد أعمالنا"), action: A() } }) },
@@ -120,7 +120,7 @@ export const TEMPLATES = [
   { id: "cards-4-icons", group: "cards", type: "cards", label: "Four cards with icons", hint: "Small icon on top instead of a picture. Good for services or values.",
     make: () => ({ title: T2("Why work with us", "لماذا تعمل معنا"), cols: 4, style: "outline", align: "center",
       items: [["Ideas", "الأفكار", "i-idea"], ["Care", "الاهتمام", "i-care"], ["Commitment", "الالتزام", "i-check"], ["Teamwork", "العمل المشترك", "i-link"]].map(([en, ar, icon]) => card(T2(en, ar), T2("A short line.", "سطر قصير."), { icon })) }) },
-  { id: "cards-overlay", group: "cards", type: "cards", label: "Picture cards (text over the picture)", hint: "Big pictures with the heading on top. Each card can open a page or modal.",
+  { id: "cards-overlay", group: "cards", type: "cards", label: "Picture cards (text over the picture)", hint: "Big pictures with the heading on top. Each card can open a page or pop-up.",
     make: () => ({ title: T2("Explore", "استكشف"), cols: 3, style: "overlay", ratio: "4/5", items: [card(T2("First", "الأولى"), "", { whole: true }), card(T2("Second", "الثانية"), "", { whole: true }), card(T2("Third", "الثالثة"), "", { whole: true })] }) },
   { id: "cards-filter", group: "cards", type: "cards", label: "Cards with filter buttons", hint: "Give each card a tag; buttons above filter the cards.",
     make: () => ({ title: T2("Projects", "المشاريع"), cols: 3, style: "plain", filters: true, items: [card(T2("Project one", "المشروع الأول"), "", { tag: T2("Print", "طباعة") }), card(T2("Project two", "المشروع الثاني"), "", { tag: T2("Events", "فعاليات") }), card(T2("Project three", "المشروع الثالث"), "", { tag: T2("Print", "طباعة") })] }) },
@@ -324,7 +324,7 @@ export const TEMPLATES = [
     make: () => ({ title: T2("Have a project in mind?", "لديك مشروع في بالك؟"), button: { label: T2("Get in touch", "تواصل معنا"), action: A() } }) },
   { id: "cta-quote", group: "action", type: "cta", label: "Request a quote band", hint: "A centred line and a big Request a quote button that opens the quote form.",
     make: () => ({ title: T2("Ready to print?", "جاهز للطباعة؟"), text: T2("Tell us what you need and we'll reply with a quote.", "أخبرنا بما تحتاجه وسنرسل لك عرض سعر."), button: QUOTE_BTN(), size: "xl", style: "solid", align: "center", in: "rise" }) },
-  { id: "cta-talk", group: "action", type: "cta", label: "Talk to us (text link)", hint: "A quieter ending: a line and a text link with an arrow. Set where it goes (a page, a modal or a link).",
+  { id: "cta-talk", group: "action", type: "cta", label: "Talk to us (text link)", hint: "A quieter ending: a line and a text link with an arrow. Set where it goes (a page, a pop-up or a link).",
     make: () => ({ title: T2("Not sure where to start?", "لا تعرف من أين تبدأ؟"), text: T2("Tell us about your idea; we'll suggest the next step.", "أخبرنا بفكرتك وسنقترح الخطوة التالية."), button: { label: T2("Talk to us", "تحدّث معنا"), action: A() }, size: "m", style: "link", align: "start" }) },
   /* WhatsApp and Call buttons leave the number empty: they use the site's own (Site basics → Your phone, WhatsApp and email) */
   { id: "cta-whatsapp", group: "action", type: "cta", label: "WhatsApp band (chat with us)", hint: "A line and a big glowing WhatsApp button. It uses the site's WhatsApp number unless you type another.",
@@ -337,8 +337,8 @@ export const TEMPLATES = [
         card(T2("Chat on WhatsApp", "تواصل عبر واتساب"), T2("Quick questions, quick answers.", "أسئلة سريعة وإجابات أسرع."), { icon: "i-whatsapp", button: { label: T2("Open WhatsApp", "افتح واتساب"), action: { type: "whatsapp", target: "", message: "" } } }),
         card(T2("Call us", "اتصل بنا"), T2("Talk to the team directly.", "تحدّث مع الفريق مباشرة."), { icon: "i-phone", button: { label: T2("Call now", "اتصل الآن"), action: { type: "call", target: "" } } })] }) },
   { id: "logo", group: "action", type: "logo", label: "Logo (size and position)", hint: "The logo at any size, aligned left, centre or right, with an entrance.", make: () => ({}) },
-  { id: "contact", group: "action", type: "contact", label: "Contact form", hint: "Messages go to Studio → Inbox.", make: () => ({}) },
-  { id: "quote-form", group: "action", type: "quote", label: "Quote request form", hint: "Service, quantity and deadline. Requests go to Studio → Inbox.",
+  { id: "contact", group: "action", type: "contact", label: "Contact form", hint: "Messages go to Clients and messages → Messages.", make: () => ({}) },
+  { id: "quote-form", group: "action", type: "quote", label: "Quote request form", hint: "Service, quantity and deadline. Requests go to Clients and messages → Messages.",
     make: () => ({ eyebrow: T2("Request a quote", "اطلب عرض سعر"), title: T2("Tell us about your project", "أخبرنا عن مشروعك"), text: T2("We reply with a quote as soon as we can.", "سنرد عليك بعرض سعر في أقرب وقت."), hint: T2("", "") }) }
 ];
 /* Ready-made Free layout designs (layoutstarts.js): heroes and sections with cut-out people, pill and arch photos, circles and sparkles. */
@@ -396,7 +396,7 @@ TEMPLATES.push(
       pickText: T2("Which services do you need?", "ما الخدمات التي تحتاجها؟"), thanks: T2("Thank you. Your brief has reached us and we will get back to you soon.", "شكراً لك. وصلنا وصف مشروعك وسنعود إليك قريباً."), hint: T2("", "") }) },
   { id: "print-forms", group: "action", type: "printForms", label: "Print order forms (tick boxes per product, instant price)", hint: "Business cards, brochures, envelopes and more: visitors tick size, paper and finishing, choose a quantity and send the request. Products and prices are in Pages and content → Print order forms.",
     make: () => ({ eyebrow: T2("Printing", "الطباعة"), title: T2("Order your printing", "اطلب مطبوعاتك"), text: T2("Choose a product, tick what you need and send it to us.", "اختر المنتج وحدد ما تحتاجه ثم أرسله إلينا."), product: "", several: true, advise: true, showPics: true, askDesign: true, askDate: true, askNotes: true, pickText: T2("", ""), thanks: T2("", ""), hint: T2("", "") }) },
-  { id: "finder", group: "action", type: "finder", label: "Solution finder (By need · By service)", hint: "Two tabs: what the visitor wants to do, and your service groups. Fills itself from Client needs and Services and categories.",
+  { id: "finder", group: "action", type: "finder", label: "Solution finder (By need · By service)", hint: "Two tabs: what the visitor wants to do, and your service groups. Fills itself from Solution finder and Services and categories.",
     make: () => ({ eyebrow: T2("", ""), title: T2("What can we help you with?", "كيف يمكننا مساعدتك؟"), text: T2("Choose what you are planning, or go straight to a service.", "اختر ما تخطط له، أو انتقل مباشرة إلى الخدمة."), show: "both", first: "needs", limit: 8, morePage: "", showPics: true, showText: true, showItems: true, showQuote: true, needLabel: T2("", ""), serviceLabel: T2("", ""), moreLabel: T2("", "") }) },
   { id: "planner-tiles", group: "action", type: "planner", label: "What are you planning? (tiles to a brief)", hint: "Tiles for what the visitor is planning; each shows the services that help, then opens the brief form with them picked. Pick the services for each tile.",
     make: () => ({ eyebrow: T2("Ideas", "أفكار"), title: T2("What are you planning?", "ماذا تخطط؟"), text: T2("Pick what you are working on and see the services that help.", "اختر ما تعمل عليه لترى الخدمات التي تساعدك."), briefButton: true, briefPage: "", briefLabel: T2("Start a brief with these", "ابدأ وصف مشروع بهذه الخدمات"),
@@ -409,7 +409,7 @@ TEMPLATES.push(
     make: () => ({ eyebrow: T2("See also", "انظر أيضاً"), title: T2("You may also like", "قد يعجبك أيضاً"), text: T2("", "") }) },
   { id: "cta-whatsapp-offer", group: "offers", type: "cta", label: "Ask about the offer on WhatsApp", hint: "A line and a glowing WhatsApp button with a message about the offer ready to send. Uses the site's WhatsApp number.",
     make: () => ({ title: T2("Questions about the offer?", "أسئلة عن العرض؟"), text: T2("Message us on WhatsApp and we will reply soon.", "راسلنا عبر واتساب وسنرد عليك قريباً."), button: { label: T2("Ask on WhatsApp", "اسأل عبر واتساب"), action: { type: "whatsapp", target: "", message: T2("Hello, I would like to know more about your offer.", "مرحباً، أود معرفة المزيد عن عرضكم.") } }, size: "l", style: "site", align: "center", in: "rise", loop: "glow" }) },
-  { id: "strip-offer", group: "offers", type: "marquee", label: "Moving strip for an offer (links to its pop-up)", hint: "A bright moving strip announcing the offer. Set each word's link to Open modal → your offer pop-up (Seasonal offer pop-up in Ready-made modals).",
+  { id: "strip-offer", group: "offers", type: "marquee", label: "Moving strip for an offer (links to its pop-up)", hint: "A bright moving strip announcing the offer. Set each word's link to Open pop-up → your offer pop-up (Seasonal offer pop-up in Ready-made pop-ups).",
     make: () => ({ look: "plain", sep: "star", height: 56, speed: "normal", bg: "#ffcb08", color: "#0b1630",
       items: [T2("Seasonal offer", "عرض موسمي"), T2("See the offer", "شاهد العرض"), T2("Ends: " + TBS_EN, "ينتهي: " + TBS_AR)].map((t) => ({ media: "", text: t, icon: "", action: A() })) }) },
 );
@@ -420,7 +420,7 @@ export const MODAL_TEMPLATES = [
   { id: "mt-service", label: "Service detail pop-up", hint: "Picture with what's included, the icons list, the steps and a quote button. Use one per service.", name: "Service detail", parts: ["service-detail", "service-features", "steps-print", "cta-quote"] },
   { id: "mt-gallery", label: "Project gallery pop-up", hint: "A heading, a masonry photo wall you fill with the project's photos, and a quote button.", name: "Project gallery", parts: ["gallery-masonry", "cta-quote"] },
   { id: "mt-video", label: "Video pop-up", hint: "A YouTube video with a heading, then a short invitation.", name: "Video", parts: ["video-head", "cta-talk"] },
-  { id: "mt-quote", label: "Quote request pop-up", hint: "How ordering works in four steps, then the quote form. Requests go to Studio → Inbox.", name: "Quote request", parts: ["steps", "quote-form"] },
+  { id: "mt-quote", label: "Quote request pop-up", hint: "How ordering works in four steps, then the quote form. Requests go to Clients and messages → Messages.", name: "Quote request", parts: ["steps", "quote-form"] },
   { id: "mt-contact", label: "Contact pop-up", hint: "The contact form with a few common questions above it.", name: "Contact", parts: ["faq", "contact"] },
   { id: "mt-offer", label: "Offer pop-up", hint: "The offer band, the packages and the quote form.", name: "Offer", parts: ["offer-band", "packages-3", "quote-form"] },
   { id: "mt-faq", label: "Questions pop-up", hint: "Printing questions, then a Request a quote band.", name: "Questions", parts: ["faq-print", "cta-quote"] },
@@ -505,7 +505,7 @@ export function brokenPlacements(cfg) {
   const out = [];
   const look = (list, where, go) => (list || []).forEach((s) => { if (s && s.type === "block" && !blockById(cfg, s.blockId)) out.push({ where, go: { ...go, section: s.id }, section: s }); });
   (cfg.pages || []).forEach((p) => p && look(p.sections, "Page: " + (P(p.title) || p.id), { panel: "pages", sel: p.id }));
-  (cfg.modals || []).forEach((m) => m && look(m.sections, "Modal: " + (m.name || P(m.title) || m.id), { panel: "modals", sel: m.id }));
+  (cfg.modals || []).forEach((m) => m && look(m.sections, "Pop-up: " + (m.name || P(m.title) || m.id), { panel: "modals", sel: m.id }));
   return out;
 }
 /** Deleting a block: each linked place becomes a copy, so no page loses content. Returns how many places were copied. */

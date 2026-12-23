@@ -9,6 +9,7 @@
    - "What changed": the list of edits not live yet, each one tappable, with Publish
    - "Edit this" from the live preview: tap text, a picture or a button to open its editor
    Recent and pinned places and the phone settings are kept in this browser only. Pure logic is in navmodel.js. */
+import { tabHeads } from './tabcombos';
 import { changeList, searchIndex, searchFind, pushRecent, togglePin, isPinned, stillThere, goKey, CHANGE_WORD } from './navmodel';
 import { TILES, MAX_TILES, tilesFor, toggleTile, moveTile, tileCount } from './quickmodel';
 import { searchHowto, groupHowto } from './howto';
@@ -137,7 +138,7 @@ export function mountWayfinding(root, api) {
     remember(p, steps);
   }
   function remember(p, steps) {
-    if (steps.length < 4 && !['proposals', 'clients', 'inbox', 'health', 'backups', 'theme', 'text', 'iconLook', 'buttons', 'pictures', 'layout', 'headerMenu', 'logo', 'site', 'motion', 'style'].includes(A.panel)) return; // tabs with a list are remembered once something is chosen
+    if (steps.length < 4 && !['proposals', 'clients', 'inbox', 'health', 'backups', 'theme', 'text', 'iconLook', 'buttons', 'pictures', 'layout', 'cards', 'headerMenu', 'logo', 'site', 'motion', 'style'].includes(A.panel)) return; // tabs with a list are remembered once something is chosen
     const k = goKey(p.go); if (k === lastPlace) return; lastPlace = k;
     write(RECENT_KEY, pushRecent(read(RECENT_KEY, []), p));
   }
@@ -415,7 +416,8 @@ export function mountWayfinding(root, api) {
     ]);
   }
   function openGroup(G) {
-    openSheet(G[1], [h('div', { class: 'wf-list' }, G[3].map(k => row(panelLabel(k), (k === A.panel ? 'You are here · ' : '') + tabSay(k), () => { closeSheet(); setFocus(null); api.openPanel(k); }, I.chev, k === A.panel ? h('span', { class: 'wf-here' }) : null)))]);
+    const tab = k => row(panelLabel(k), (k === A.panel ? 'You are here · ' : '') + tabSay(k), () => { closeSheet(); setFocus(null); api.openPanel(k); }, I.chev, k === A.panel ? h('span', { class: 'wf-here' }) : null);
+    openSheet(G[1], tabHeads(G[0], G[3], k => k).map(([head, keys]) => head ? h('section', { class: 'wf-sec' }, h('h3', {}, h('span', { text: head })), h('div', { class: 'wf-list' }, keys.map(tab))) : h('div', { class: 'wf-list' }, keys.map(tab))));
   }
   function openMore() {
     const S = phoneSettings();

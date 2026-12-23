@@ -1,4 +1,4 @@
-/* Design → Styles → Palettes (moved from Colours 21 Dec): ready-made palettes for dark AND light mode, each with two small quick-view windows
+/* Design → Whole look → Palettes (moved from Colours 21 Dec): ready-made palettes for dark AND light mode, each with two small quick-view windows
    (page, header, section, title, text, panel, pop colour) and every colour in words. One press applies a palette,
    Undo puts the colours back. Then: lighter/darker and strength sliders, the hover colour, and matching extra
    colours. Rules and palettes: palettes.js (pure). */
@@ -146,7 +146,7 @@ export function fineTuneCard() {
   const rows = h('div', { class: 'pt-rows' }, ...PALETTE_ROLES.map(r => roleSlider(T, MODE, r, drawView)),
     hoverRow(T, MODE, drawView));
   return card('Fine-tune the colours',
-    h('p', { class: 'adm-intro', style: 'margin:0', text: 'Make any colour a little lighter or darker. How strongly sections, the header and pop-ups show over the page sits next to their colour: Spacing and layout → Section backgrounds, Header and menu → Header colours, and Spacing and layout → Pop-ups. The sliders start from ' + (base.name ? 'the palette "' + base.name + '"' : 'your colours') + '; the middle is that colour again. Text and titles say how easy they are to read on the page.' }),
+    h('p', { class: 'adm-intro', style: 'margin:0', text: 'Make any colour a little lighter or darker. How strongly sections, the header and pop-ups show over the page sits next to their colour: Sections → Section backgrounds, Header and menu → Header colours, and Sections → Pop-ups. The sliders start from ' + (base.name ? 'the palette "' + base.name + '"' : 'your colours') + '; the middle is that colour again. Text and titles say how easy they are to read on the page.' }),
     modes, h('div', { class: 'pt-wrap' }, view, rows));
 }
 

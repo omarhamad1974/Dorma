@@ -37,7 +37,7 @@ describe('language check', () => {
   it('lists shown texts missing a language, and leaves hidden ones out', () => {
     const { rows } = languageGaps(site(), SECTION_TYPES);
     const names = rows.map((r) => r.where[0] + ' | ' + r.field + ' | ' + r.need);
-    expect(names).toContain('Page: Home | Eyebrow | ar');
+    expect(names).toContain('Page: Home | Small line above the title | ar');
     expect(names.some((n) => /Subtitle|paragraph|Lede/i.test(n) && n.endsWith('| en'))).toBe(true);
     expect(rows.some((r) => r.text === 'Get a quote')).toBe(true);
     expect(rows.some((r) => r.text === 'Tell us more')).toBe(true); // m1 is opened by the hero button

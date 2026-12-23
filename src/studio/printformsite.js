@@ -1,5 +1,5 @@
 /* ================= SITE: PRINT ORDER FORMS (printforms.js) =================
-   Product cards → one form with tick boxes for that product → contact details → Studio → Inbox (kind 'brief').
+   Product cards → one form with tick boxes for that product → contact details → Clients and messages → Messages (kind 'brief').
    Several products can go in one request. The estimate comes from the database (printQuote), never from the page. */
 import './brief.css';
 import './printforms.css';

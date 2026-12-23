@@ -35,7 +35,7 @@ function signInBox() {
   return box;
 }
 
-/** The logo, large (H.logo): silver with a light passing over it (Design → Logo → Silver logo sets the silver), or the header's. */
+/** The logo, large (H.logo): silver with a light passing over it (Design → Header, logo and menus → Logo → Silver logo sets the silver), or the header's. */
 function logo(cfg, H) {
   if (H.logo === 'none') return null;
   let spec = logoFor(cfg, 'header', 'dark');

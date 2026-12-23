@@ -39,7 +39,7 @@ const norm = s => foldText(s || "");
 const typeName = t => { const T = SECTION_TYPES[t]; return T ? String(T.label).replace(/\s*\(.*$/, "") : ""; };
 const secName = s => P(s && s.title) || P(s && s.eyebrow) || (s && s.slides && s.slides[0] && P(s.slides[0].title)) || typeName(s && s.type) || "Section";
 const pageName = p => P(p && p.title) || (p && p.id) || "Page";
-const modalName = m => (m && m.name) || P(m && m.title) || (m && m.id) || "Modal";
+const modalName = m => (m && m.name) || P(m && m.title) || (m && m.id) || "Pop-up";
 const flowName = f => (f && f.name) || (f && f.id) || "Flow";
 const postName = p => P(p && p.title) || (p && (p.slug || p.id)) || "Post";
 const mediaName = m => P(m && m.label) || (m && m.id) || "Library item";
@@ -89,9 +89,9 @@ function changeList(draft, live) {
   if (pg.moved) add("moved", "Menu order of pages", "Pages", { panel: "outline" });
 
   const md = diffList(D.modals, L.modals);
-  md.added.forEach(m => add("added", "Modal “" + modalName(m) + "”", "Modals", { panel: "modals", sel: m.id }));
-  md.removed.forEach(m => add("removed", "Modal “" + modalName(m) + "”", "Modals", { panel: "modals" }));
-  md.changed.forEach(([m]) => add("changed", "Modal “" + modalName(m) + "”", "Modals", { panel: "modals", sel: m.id }));
+  md.added.forEach(m => add("added", "Pop-up “" + modalName(m) + "”", "Pop-ups", { panel: "modals", sel: m.id }));
+  md.removed.forEach(m => add("removed", "Pop-up “" + modalName(m) + "”", "Pop-ups", { panel: "modals" }));
+  md.changed.forEach(([m]) => add("changed", "Pop-up “" + modalName(m) + "”", "Pop-ups", { panel: "modals", sel: m.id }));
 
   const fl = diffList(D.flows, L.flows);
   fl.added.forEach(f => add("added", "Flow “" + flowName(f) + "”", "Flows", { panel: "flows", sel: f.id }));
@@ -126,8 +126,9 @@ const PANEL_WORDS = {
   site: "coming soon spotlight site title brand header footer languages arabic english home page breadcrumbs numbering", motion: "animation motion speed slide duration transition entrance timing smooth scrolling lenis paragraphs line by line split text",
   style: "global style styles saved styles look preview site style custom look reset to site style make site default custom places", text: "text fonts font type typography title titles heading headings sizes size arabic titles list items",
   iconLook: "icons icon colour color colours icon size service icons title icons أيقونات", buttons: "buttons button glow flow buttons flow colours",
-  pictures: "pictures images photos filter overlay captions caption masks reveal hover brightness grain enlarge viewer zoom pinch photoswipe lightbox", layout: "spacing layout width padding sections background effect modals popups corners radius moving shapes blob morph line draws",
-  headerMenu: "header menu navigation links full-screen menu burger",  media: "library pictures images photos videos upload pdf music categories",
+  pictures: "pictures images photos filter overlay captions caption masks reveal hover brightness grain enlarge viewer zoom pinch photoswipe lightbox", layout: "spacing layout width padding sections background effect section moving shapes blob morph line draws",
+  cards: "cards card corners radius padding shadow look hover short descriptions list items linked pictures",
+  headerMenu: "header button call to action header menu navigation links full-screen menu burger",  media: "library pictures images photos videos upload pdf music categories",
   missing: "missing images placeholders", stock: "find photos stock unsplash pexels", mockups: "product mockups mockup mug t-shirt tshirt notebook roll-up rollup stand business cards flyer brochure bag sign billboard put logo on product photo نموذج كوب", icons: "icons svg upload import free icon sets logos", bottomBar: "phone bottom menu bar sticky tab bar dock mobile buttons call whatsapp quick links", waButton: "whatsapp button floating round green chat bubble corner wa.me واتساب زر", flows: "flows steps strip items",
   printForms: "print order forms business cards brochures flyers booklets envelopes instant quote price rates quantity finishing paper size نماذج طلب الطباعة أسعار بطاقات بروشورات",
   needs: "client needs solutions solution finder by need by service situations what clients want request a quote button حلول احتياجات العملاء",
@@ -165,8 +166,8 @@ function searchIndex(D, panels = [], groups = []) {
     (p.sections || []).forEach(s => push(secName(s), "Page " + pageName(p), typeName(s.type) ? "Section · " + typeName(s.type) : "Section", secGo(p, s), clip(textIn(s).join(" ")) + " " + (P(s.anchor) || "")));
   });
   (D && D.modals || []).forEach(m => {
-    push(modalName(m), "Modal", "Modal", { panel: "modals", sel: m.id }, clip(textIn({ title: m.title, text: m.text, kicker: m.kicker }).join(" ")));
-    (m.sections || []).forEach(s => push(secName(s), "Modal " + modalName(m), "Section", { panel: "modals", sel: m.id, section: s.id }, clip(textIn(s).join(" "))));
+    push(modalName(m), "Pop-up", "Pop-up", { panel: "modals", sel: m.id }, clip(textIn({ title: m.title, text: m.text, kicker: m.kicker }).join(" ")));
+    (m.sections || []).forEach(s => push(secName(s), "Pop-up " + modalName(m), "Section", { panel: "modals", sel: m.id, section: s.id }, clip(textIn(s).join(" "))));
   });
   (D && D.flows || []).forEach(f => {
     push(flowName(f), "Flow", "Flow", { panel: "flows", sel: f.id });

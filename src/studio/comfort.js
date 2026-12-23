@@ -74,6 +74,7 @@ export const FOLD_KEY = 'dorma.fold';
 /** Groups most editors seldom open: they start folded until opened once. */
 export const RARE_GROUPS = ['header on this page', 'look', 'animation', 'more button', 'backup', 'published versions', 'added versions',
   'picture optimizing', 'add files on github', 'add by link', 'categories', 'seo', 'templates', 'where this is kept', 'saved styles',
+  'where service icons show', 'what is in each category',
   'silver logo', 'light and dark mode', 'quote requests', 'hashtag sets', 'link back to the site'];
 export const normTitle = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
 export const foldKey = (panel, title) => panel + '|' + normTitle(title).slice(0, 80);

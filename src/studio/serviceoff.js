@@ -1,5 +1,5 @@
 /* ================= SERVICES "HIDDEN FOR NOW" =================
-   A category in the services tree can be switched to "Hidden for now" (c.off = true) in Pages and content → Categories.
+   A category in the services tree can be switched to "Hidden for now" (c.off = true) in Pages and content → Services and categories.
    Then that service, and every service under it, disappears from the site until it is switched back on:
    - its page (c.page, or a page whose own category is in it) leaves the site, the menu and the search-engine pages,
    - its pop-up (modal.servicePage, "md-<page id>", or a pop-up whose category is in it) leaves the site,

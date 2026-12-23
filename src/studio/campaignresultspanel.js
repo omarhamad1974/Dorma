@@ -69,5 +69,5 @@ async function drawResults(box, D) {
   box.append(h('div', { class: 'cr-wrap' }, h('table', { class: 'cr-table' },
     h('thead', {}, h('tr', {}, ...['Tag', 'Visits', 'Messages', 'Wish lists', 'Deals', 'Won', 'Got in touch'].map((t) => h('th', { text: t })))),
     h('tbody', {}, ...rows.map((o) => tr(o))), h('tfoot', {}, tr(total)))));
-  box.append(h('p', { class: 'hint', style: 'margin:8px 0 0', text: 'Visits count once per browser session and tag. "Got in touch" = messages and wish lists for every 100 visits. Deals are the ones on Clients → Sales pipeline that carry the tag.' }));
+  box.append(h('p', { class: 'hint', style: 'margin:8px 0 0', text: 'Visits count once per browser session and tag. "Got in touch" = messages and wish lists for every 100 visits. Deals are the ones on Clients and messages → Sales pipeline that carry the tag.' }));
 }

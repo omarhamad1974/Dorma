@@ -1,5 +1,5 @@
 /* ================= FLOATING WHATSAPP BUTTON (pure) =================
-   Studio → Design → WhatsApp button (cfg.waButton). The round green button in a bottom corner of every page that opens
+   Studio → Design → Header, logo and menus → WhatsApp button (cfg.waButton). The round green button in a bottom corner of every page that opens
    a WhatsApp chat with the business, on phones and computers. Separate from the phone bottom menu (bottombar.js):
    where that menu shows, this button sits above it, or steps aside when the menu already has a WhatsApp button.
    The site draws it in wabuttonsite.js. No DOM here, so it is tested (tests/wabutton.test.ts). */

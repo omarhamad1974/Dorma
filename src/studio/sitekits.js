@@ -468,7 +468,7 @@ export function placeholders(cfg) {
   (cfg.pages || []).forEach((p) => { if (!isObj(p)) return; const pw = 'Page: ' + (P(p.title) || p.id);
     walk(p.title, pw, { panel: 'pages', sel: p.id });
     (p.sections || []).forEach((s) => isObj(s) && walk(s, pw, { panel: 'pages', sel: p.id, section: s.id })); });
-  (cfg.modals || []).forEach((m) => isObj(m) && walk(m, 'Modal: ' + (m.name || P(m.title) || m.id), { panel: 'modals', sel: m.id }));
+  (cfg.modals || []).forEach((m) => isObj(m) && walk(m, 'Pop-up: ' + (m.name || P(m.title) || m.id), { panel: 'modals', sel: m.id }));
   (cfg.flows || []).forEach((f) => isObj(f) && walk(f.items, 'Flow: ' + (f.name || f.id), { panel: 'flows', sel: f.id }));
   (cfg.blocks || []).forEach((b) => isObj(b) && walk(b.section, 'Block: ' + (P(b.name) || b.id), { panel: 'blockLib', sel: b.id }));
   return out;

@@ -1,5 +1,5 @@
 /* ================= PHONE BOTTOM MENU (site) =================
-   Draws cfg.bottomBar (Studio → Design → Phone bottom menu) at the bottom of the screen. Settings and rules: bottombar.js. */
+   Draws cfg.bottomBar (Studio → Design → Header, logo and menus → Phone bottom menu) at the bottom of the screen. Settings and rules: bottombar.js. */
 import { h, iconSvg, runAction, hexOk, rgba, setVar } from './core';
 import { Site } from './site';
 import { BAR_WIDTHS, barFor, barItems, barShows, activeIndex, barHeight } from './bottombar';

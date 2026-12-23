@@ -19,7 +19,7 @@ import { popCtaSection } from './popcta';
 import { guideSection } from './svcguide';
 import { svcButton } from './svcbuttons';
 import { shownNeeds, needServices, needPicture, needPopupId, quoteButton, quoteSection, ON_CARD } from './needs';
-/* a service's longer description (c.desc, Writing help → Service references) and short name (c.short) */
+/* a service's longer description (c.desc, Writing help → Service facts for AI) and short name (c.short) */
 const has = (v) => (typeof v === 'string' ? !!v.trim() : !!(v && typeof v === 'object' && ((v.en || '').trim() || (v.ar || '').trim())));
 const longOf = (c) => (has(c.desc) ? c.desc : c.text || '');
 
@@ -345,7 +345,7 @@ export function carouselFromCategory(cfg, c, uid, opts = {}) {
     flowId: '', autoplay: true, hud: false, controls: 'sides', arrowsPhone: true, timing: {}, replayFlow: false, slides: [] };
 }
 
-/* ---------- "Make from this" (studio, Pages and content → Categories) ---------- */
+/* ---------- "Make from this" (studio, Pages and content → Services and categories) ---------- */
 export const MAKE_WHAT = [['page', 'A page'], ['glance', 'A service page at a glance (icon, descriptions, before and after, WhatsApp)'], ['popup', 'A pop-up'], ['carousel', 'A carousel'], ['tabs', 'Tabs on a page (one tab per group)'], ['section', 'A section on a page']];
 
 /**
@@ -391,7 +391,7 @@ function makeOne(cfg, c, o, uid) {
   const pageOf = (id) => (cfg.pages || []).find((p) => p && p.id === id);
   if (o.what === 'popup') {
     const md = modalFromCategory(cfg, c, uid, o); (cfg.modals = cfg.modals || []).push(md);
-    return { ok: true, panel: 'modals', sel: md.id, msg: 'Made the pop-up ' + name + '. Open it from any button: action Open modal.' };
+    return { ok: true, panel: 'modals', sel: md.id, msg: 'Made the pop-up ' + name + '. Open it from any button: action Open pop-up.' };
   }
   if (o.what === 'carousel') {
     const car = carouselFromCategory(cfg, c, uid, o); let pg = pageOf(o.pageId) || pageOf(c.page), made = false;

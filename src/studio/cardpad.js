@@ -1,4 +1,4 @@
-/* Card padding (Design → Cards and corners, a page's look, a section's look): one scale for the room inside
+/* Card padding (Design → Cards and buttons, a page's look, a section's look): one scale for the room inside
    every kind of card, with its own choice for phones. Pure: extras.js cardLook() turns the result into classes
    and CSS variables, cardlook.css / mediasections.css / blocks.css multiply each card's designed padding by it. */
 
