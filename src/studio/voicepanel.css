@@ -1,0 +1,8 @@
+/* Voiceover card (voicepanel.js) */
+.vo-msg:empty{display:none}
+.vo-secs{font-size:.8em;opacity:.75;text-align:end}
+.mk-slide .mk-row>select{flex:1 1 170px;min-width:0;max-width:100%}
+.vo-own{margin-top:8px}
+.vo-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}
+.vo-time{display:grid;gap:4px;font-size:.85em}
+.vo-time input{width:100%}

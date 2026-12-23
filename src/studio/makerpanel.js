@@ -23,6 +23,9 @@ import { makerSubs, subsOf, SUB_PLACES, SUB_SIZES } from './subtitles';
 import { looksField, aimField } from './videofxpanel';
 import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, canvasBlob, drawCard, smoothOk } from './makerart';
+import { VOICE_CAT, voOf } from './voiceover';
+import { videoSound } from './voicesound';
+import { voiceCard } from './voicepanel';
 import './maker.css';
 
 const MAX_BYTES = 25*1024*1024;
@@ -32,7 +35,7 @@ const MK = () => { const S=SS(); if (!S.maker||!S.maker._ok){ S.maker=normalizeM
 const siteLangs = () => { const l=Store.draft&&Store.draft.site.languages; return l==="ar"?["ar"]:l==="both"?["en","ar"]:["en"]; };
 const fmtS = s => (Math.round(s*10)/10).toFixed(1).replace(/\.0$/,"")+" s";
 const debounce = (fn,ms) => { let t=0; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
-const audioItems = D => (D.media||[]).filter(m=>m&&m.kind==="audio"&&!m.hidden&&mediaUrl(m));
+const audioItems = D => (D.media||[]).filter(m=>m&&m.kind==="audio"&&!m.hidden&&m.category!==VOICE_CAT&&mediaUrl(m));   // voices are kept apart from music
 
 /* ---------- small fields ---------- */
 let fid=0;
@@ -122,12 +125,12 @@ async function addToLibrary(file,{kind,label,category}){
   const m={ id:"m-"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), label, kind, assetId:r.id, url:r.url, category:cat, tags:["social"], alt:"", bytes:file.size, added:new Date().toISOString() };
   D.media.push(m); touch(); return m;
 }
+const audioType = f => f.type||({mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg"})[(f.name.split(".").pop()||"").toLowerCase()]||"audio/mpeg";
 function musicUpload(onDone){
   const up=h("input",{type:"file",accept:"audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/webm,.mp3,.m4a,.aac,.wav,.ogg",hidden:true});
   up.addEventListener("change",async()=>{ const f=up.files&&up.files[0]; up.value=""; if (!f) return;
     try { toast("Uploading "+f.name+"…"); const label=f.name.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ").trim()||"Music";
-      const type=f.type||({mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg"})[(f.name.split(".").pop()||"").toLowerCase()]||"audio/mpeg";
-      const m=await addToLibrary(new File([f],f.name,{type}),{kind:"audio",label,category:MK().categories.music});
+      const m=await addToLibrary(new File([f],f.name,{type:audioType(f)}),{kind:"audio",label,category:MK().categories.music});
       if (m){ toast("Added "+label+" to the Library (Music)."); onDone(m); } }
     catch(e){ toast("Upload failed: "+(e&&e.message||"try again")+(/mime|type/i.test(e&&e.message||"")?". The music file types arrive with this update's database change.":"")); } });
   return [up,h("button",{class:"btn sm",type:"button",html:IC.up+"Upload music",title:"MP3, M4A, WAV or OGG, up to 25 MB. Only music you have the right to use.",onclick:()=>up.click()})];
@@ -147,6 +150,25 @@ function clipStartField(D,s,id,onChange=()=>{}){
   return h("div",{class:"field wide mk-clipstart"},h("label",{},"Start the clip at ",out),h("div",{class:"mk-clip-row"},vid,r),h("span",{class:"hint",text:"Drag to the moment the clip should start. If the slide is longer than the rest of the clip, it plays again from this point."}));
 }
 function download(blob,name){ const a=h("a",{href:URL.createObjectURL(blob),download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+
+/** The music of a video: track, upload, volume, start and fade (Video maker and Video templates). */
+function musicCard(v,{ title="Music", refresh, redraw }){
+  const D=Store.draft, tracks=audioItems(D), [up,upBtn]=musicUpload(m=>{ v.music=m.id; save(); redraw(); });
+  const listen=h("audio",{controls:true,preload:"none",class:"mk-audio",src:v.music&&mediaItem(D,v.music)?mediaUrl(mediaItem(D,v.music)):null});
+  return card(title,h("p",{class:"adm-intro",style:"margin:0",text:"Only music you upload to the Library (Music). Use tracks you have the right to use: social networks mute or remove videos with music they can't clear."}),
+    h("div",{class:"fields"},
+      choice(v,"music","Track",[["","No music"],...tracks.map(m=>[m.id,plain(m.label)])],{onChange:()=>{ VS.audio={id:"",buf:null}; redraw(); },hint:tracks.length?"":"No music in the Library yet: upload a track."}),
+      h("div",{class:"field"},h("label",{text:"Add a track"}),h("div",{class:"mk-row"},upBtn,up)),
+      v.music?slider(v,"volume","Volume",{min:0,max:1,step:.05,fmt:x=>Math.round(x*100)+"%",onChange:refresh}):null,
+      v.music?h("div",{class:"field"},h("label",{text:"Start the music at (seconds into the track)"}),(()=>{ const n=h("input",{type:"number",min:0,step:.5,value:v.musicStart}); n.addEventListener("input",()=>{ v.musicStart=Math.max(0,+n.value||0); save(); refresh(); }); return n; })()):null,
+      v.music?h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.fadeOut,onchange:e=>{ v.fadeOut=e.target.checked; save(); refresh(); }}),"Fade out at the end")):null,
+      v.music?h("div",{class:"field wide"},listen):null));
+}
+/** The sound of a video, ready to play or record: the music, and the voices mixed over it (voicesound.js). note(text): something didn't load. */
+async function soundOf(D,v,tl,note=()=>{}){
+  let music=null; if (v.music){ try { music=await musicBuffer(D,v.music); } catch { note("The music file didn't load, so there is no music."); } }
+  return videoSound(D,v,tl,music,{ onMissing:n=>note(n+(n===1?" voice file":" voice files")+" didn't load, so "+(n===1?"that scene is":"those scenes are")+" silent.") });
+}
 
 /* ================= VIDEO MAKER ================= */
 const VS = { player:null, rendering:null, result:null, adding:false, story:false, adPick:"", q:"", cache:new Map(), audio:{ id:"", buf:null } };
@@ -173,11 +195,11 @@ async function buildVideo(D,v,sources){
       cta:["steps","reveal"].includes(layout)?"":w("cta"), rtl, logoSpot:v.logoSpot, steps, cur:i, stepsTitle,
       after, afx:af.fx, afy:af.fy, afterOverlay:after?overlayOf(D,s.after,v.overlays):null, beforeLabel:w("before"), afterLabel:w("after"),
       badge:layout==="offer"?w("badge"):"", ends:layout==="offer"?fmtEnds(A.ends,lang):"", endsLabel:w("endsLabel"),
-      anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", clipStart:+s.clipStart||0, subs:makerSubs(D,id,v), sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
+      anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", clipStart:+s.clipStart||0, subs:makerSubs(D,id,v), vo:voOf(v,s), sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
   const oImg=v.outro.image?await cachedDrawable(D,v.outro.image,W,H):null, of=focusOf(D,v.outro.image);
-  return { w:W, h:H, tl:videoTimeline(v), look, cards, rtl, anim:v.anim, motion:v.motion, ta:v.textAnim, logoAnim:v.logoAnim, count:v.ad.count, intro:{ line:(v.intro.line[lang]||"").trim() },
+  return { w:W, h:H, tl:videoTimeline(v), look, cards, rtl, anim:v.anim, motion:v.motion, ta:v.textAnim, logoAnim:v.logoAnim, count:v.ad.count, voice:v.voice.on&&v.voice.caption?v.voice:null, intro:{ line:(v.intro.line[lang]||"").trim(), vo:voOf(v,v.intro) },
     outro:{ title:(v.outro.title[lang]||"").trim(), line:(v.outro.line[lang]||"").trim(), img:oImg, fx:of.fx, fy:of.fy, showLogo:v.outro.showLogo,
-      cta:(v.outro.cta[lang]||"").trim(), contact:{...v.outro.contact} } };
+      cta:(v.outro.cta[lang]||"").trim(), contact:{...v.outro.contact}, vo:voOf(v,v.outro) } };
 }
 async function musicBuffer(D,id){
   if (!id) return null; if (VS.audio.id===id&&VS.audio.buf) return VS.audio.buf;
@@ -198,21 +220,22 @@ function panelVideo(body){
     const stage=h("div",{class:"mk-stage"}), cv=h("canvas",{class:"mk-canvas","aria-label":"Video preview"}), status=h("p",{class:"mk-status mono",role:"status"});
     const playB=h("button",{class:"btn sm primary",type:"button",text:"▶ Play"}), scrub=h("input",{type:"range",min:0,max:1,step:.01,value:0,"aria-label":"Time"}), time=h("span",{class:"mono mk-time"});
     stage.append(cv); right.append(card(h("span",{class:"grow"},"Preview"),stage,h("div",{class:"mk-transport"},playB,scrub,time),status));
-    playB.addEventListener("click",()=>{ const p=VS.player; if (!p) return; if (p.playing()) p.pause(); else p.play(); });
-    scrub.addEventListener("input",()=>{ VS.player&&VS.player.seek(+scrub.value); });
-    let tok=0;
+    playB.addEventListener("click",()=>{ const p=VS.player; if (!p) return; stopAt=0; if (p.playing()) p.pause(); else p.play(); });
+    scrub.addEventListener("input",()=>{ stopAt=0; VS.player&&VS.player.seek(+scrub.value); });
+    let tok=0, stopAt=0;
+    const playScene=(a,b)=>{ const p=VS.player; if (!p) return; p.pause(); p.seek(a); stopAt=b-.03; p.play(); stage.scrollIntoView({block:"nearest",behavior:"smooth"}); };
     async function preview(){
       const my=++tok; status.textContent="Getting the pictures ready…";
       try {
         const R=await buildVideo(D,normalizeVideo(v),sources); if (my!==tok) return;
         const scale=Math.min(1,720/Math.max(R.w,R.h)); cv.width=Math.round(R.w*scale); cv.height=Math.round(R.h*scale);
         if (VS.player){ VS.player.destroy(); VS.player=null; }
-        let audio=null; if (v.music){ try { audio=await musicBuffer(D,v.music); } catch { status.textContent="The music file didn't load, so the preview is silent."; } }
+        const notes=[], sound=await soundOf(D,normalizeVideo(v),R.tl,t=>notes.push(t));
         if (my!==tok) return;
         const off=document.createElement("canvas"); off.width=R.w; off.height=R.h;   // drawn full size, copied smaller
-        VS.player=scaledPlayer(cv,off,R,{ audio, volume:v.volume, musicStart:v.musicStart, fadeOut:v.fadeOut, onTime:t=>{ scrub.max=String(R.tl.total); scrub.value=String(t); time.textContent=fmtS(t)+" / "+fmtS(R.tl.total); playB.textContent=VS.player&&VS.player.playing()?"❚❚ Pause":"▶ Play"; } });
+        VS.player=scaledPlayer(cv,off,R,{ ...sound, onTime:t=>{ if (stopAt&&t>=stopAt&&VS.player&&VS.player.playing()){ stopAt=0; VS.player.pause(); } scrub.max=String(R.tl.total); scrub.value=String(t); time.textContent=fmtS(t)+" / "+fmtS(R.tl.total); playB.textContent=VS.player&&VS.player.playing()?"❚❚ Pause":"▶ Play"; } });
         const miss=["steps","bold"].includes(v.layout)?0:R.cards.filter(c=>!c.img).length;
-        status.textContent=[VIDEO_SIZES.find(s=>s[0]===v.size)[1].split(" · ")[0]+" · "+R.w+"×"+R.h, fmtS(R.tl.total), miss?miss+(miss===1?" slide has":" slides have")+" no picture that can go in a video (big words instead)":""].filter(Boolean).join(" · ");
+        status.textContent=[VIDEO_SIZES.find(s=>s[0]===v.size)[1].split(" · ")[0]+" · "+R.w+"×"+R.h, fmtS(R.tl.total), miss?miss+(miss===1?" slide has":" slides have")+" no picture that can go in a video (big words instead)":"",...notes].filter(Boolean).join(" · ");
       } catch(e){ status.textContent="Couldn't draw the preview: "+(e&&e.message||"try again"); }
     }
 
@@ -307,20 +330,10 @@ function panelVideo(body){
         o.on?slider(o,"seconds","Closing length",{min:LIMITS.outroMin,max:LIMITS.outroMax,step:.5,unit:" s",onChange:()=>{ refresh(); drawLength(); }}):null,
         o.on?h("div",{class:"field wide"},h("label",{text:"Picture behind it (optional)"}),mediaPicker(o,"image",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),o.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ o.image=""; save(); redraw(); }}):null):null)));
 
-      /* 6. music */
-      const tracks=audioItems(D);
-      const [up,upBtn]=musicUpload(m=>{ v.music=m.id; save(); redraw(); });
-      const listen=h("audio",{controls:true,preload:"none",class:"mk-audio",src:v.music&&mediaItem(D,v.music)?mediaUrl(mediaItem(D,v.music)):null});
-      left.append(card("6. Music",h("p",{class:"adm-intro",style:"margin:0",text:"Only music you upload to the Library (Music). Use tracks you have the right to use: social networks mute or remove videos with music they can't clear."}),
-        h("div",{class:"fields"},
-          choice(v,"music","Track",[["","No music"],...tracks.map(m=>[m.id,plain(m.label)])],{onChange:()=>{ VS.audio={id:"",buf:null}; redraw(); },hint:tracks.length?"":"No music in the Library yet: upload a track."}),
-          h("div",{class:"field"},h("label",{text:"Add a track"}),h("div",{class:"mk-row"},upBtn,up)),
-          v.music?slider(v,"volume","Volume",{min:0,max:1,step:.05,fmt:x=>Math.round(x*100)+"%",onChange:refresh}):null,
-          v.music?h("div",{class:"field"},h("label",{text:"Start the music at (seconds into the track)"}),(()=>{ const n=h("input",{type:"number",min:0,step:.5,value:v.musicStart}); n.addEventListener("input",()=>{ v.musicStart=Math.max(0,+n.value||0); save(); refresh(); }); return n; })()):null,
-          v.music?h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.fadeOut,onchange:e=>{ v.fadeOut=e.target.checked; save(); refresh(); }}),"Fade out at the end")):null,
-          v.music?h("div",{class:"field wide"},listen):null)));
+      /* 6. music, 7. voiceover */
+      left.append(musicCard(v,{ title:"6. Music", refresh, redraw }), voiceCard(v,{ refresh, redraw, playScene, onLength:drawLength }));
 
-      /* 7. make it */
+      /* 8. make it */
       left.append(makeCard());
     }
 
@@ -484,11 +497,11 @@ function panelVideo(body){
         try {
           msg.textContent="Getting everything ready…";
           const nv=normalizeVideo(v), R=await buildVideo(D,nv,sources);
-          let audio=null; if (nv.music){ try { audio=await musicBuffer(D,nv.music); } catch { toast("The music didn't load, so the video is silent."); } }
-          const bitrate=videoBitrate(R.tl.total,{audio:!!audio});
+          const sound=await soundOf(D,nv,R.tl,toast);
+          const bitrate=videoBitrate(R.tl.total,{audio:!!sound.audio});
           let mode=modeOf(nv), word=mode==="smooth"?"Making it frame by frame…":"Recording…";
           msg.textContent=word;
-          const r=await recordVideo(R,{ mode, audio, volume:nv.volume, musicStart:nv.musicStart, fadeOut:nv.fadeOut, type, bitrate, signal,
+          const r=await recordVideo(R,{ mode, ...sound, type, bitrate, signal,
             onNote:m=>{ toast(m); mode="live"; word="Recording…"; },
             onProgress:t=>{ prog.firstChild.style.width=(t/R.tl.total*100).toFixed(1)+"%"; msg.textContent=word+" "+fmtS(t)+" of "+fmtS(R.tl.total); } });
           if (!r){ msg.textContent="Stopped."; return; }
@@ -725,4 +738,4 @@ function savedCard(D,M,plan,a,redraw){
         h("button",{class:"btn sm danger",type:"button",text:"Remove",onclick:ev=>confirmInline(ev.currentTarget,"Remove from Saved? The file stays in the Library.",()=>{ M.archive.splice(M.archive.indexOf(a),1); save(); redraw(); },"Remove")}))));
 }
 
-export { modeOf, modeHint, recordModeField, panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };
+export { musicCard, soundOf, audioType, modeOf, modeHint, recordModeField, panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };
