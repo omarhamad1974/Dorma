@@ -4,6 +4,7 @@
    Nothing is sent to an outside service: the finished file is saved to the Library and kept in the Social archive.
    This file has no DOM code (settings, defaults, timing, sizes), so it is tested on its own (tests/maker.test.ts).
    The drawing lives in makerart.js and the studio screens in makerpanel.js. */
+import { styleKind } from './secstyle';
 import { inLang, stripMd, socialSources, FORMATS, PLATFORMS } from './social';
 import { adCarousels, adName } from './adcarousels';
 import { AD_DEFAULTS, normalizeAd, normalizeAdTemplate } from './adtemplates';
@@ -172,7 +173,7 @@ function storySources(cfg){
         return { key:"qs:"+p.id+":"+s.id+":"+(it.id||i), title:{ en:who("en"), ar:who("ar") }, text:q, eyebrow:{en:"",ar:""}, flowLine:{en:"",ar:""}, image:it.image||it.media||"", seconds:"" }; }).filter(x=>hasTx(x.text));
       if (slides.length) out.push({ key:"qt:"+p.id+":"+s.id, kind:"quotes", group:"Testimonials", label:hasTx(plainTx(s.name))?plainTx(s.name):{ en:"Testimonials · "+(page.en||p.id), ar:page.ar?"آراء العملاء · "+page.ar:"" }, page:p.id, slides });
     }
-    if (s.type==="blog"&&s.style==="slider"){
+    if (s.type==="blog"&&styleKind(s)==="slider"){
       const n=Math.max(1,+s.limit||5), posts=(cfg.posts||[]).filter(po=>po&&po.published!==false).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).slice(0,n);
       const slides=posts.map(po=>({ key:"np:"+(po.id||po.slug), title:plainTx(po.title), text:plainTx(po.excerpt), eyebrow:{en:"",ar:""}, flowLine:{en:"",ar:""}, image:po.cover||"", seconds:+s.duration>0?+s.duration:6 })).filter(x=>hasTx(x.title));
       if (slides.length) out.push({ key:"news:"+p.id+":"+s.id, kind:"news", group:"News sliders", label:{ en:"News slider · "+(page.en||p.id), ar:page.ar?"شريط الأخبار · "+page.ar:"" }, page:p.id, slides });

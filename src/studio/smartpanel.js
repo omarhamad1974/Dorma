@@ -16,7 +16,8 @@ import { uid } from './core';
 import { SECTION_TYPES, mediaUsage } from './data';
 import { buildWhat, suggestCount, buildFromCategory } from './catbuild';
 import { allLabels } from './labels';
-import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, findSection, ownerCategory, pageCategory, previewSection, previewModal, freezeSection, freezeModal, LOGO_TYPES, logoFill } from './smartfill';
+import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, findSection, ownerCategory, pageCategory, previewSection, previewModal, freezeSection, freezeModal, LOGO_TYPES, logoFill, logoCount, hasOwnItems } from './smartfill';
+import { markMany } from './webmark';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const catName = (D, id) => (id ? plain(categoryLabel(D, id)) || id : '');
@@ -158,6 +159,7 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
   const D = Store.draft;
   const T = kind === 'section' ? SECTION_TYPES[obj.type] : null, ownField = !!(T && T.fields.some((f) => f[0] === 'category'));
   const followName = () => { if (kind === 'modal') return ''; const w = findSection(D, obj.id); const c = ownerCategory(D, w); return c ? catName(D, c) : ''; };
+  const logos = kind === 'section' && LOGO_TYPES.includes(obj.type);
   const box = h('details', { class: 'sec-more smart-box' }); box.open = open || !!(lastBuild && lastBuild.obj === obj);
   const sum = h('summary', {}); box.append(sum);
   const followId = () => { if (kind === 'modal') return ''; return ownerCategory(D, findSection(D, obj.id)); };
@@ -171,12 +173,12 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
     if (!ownField) {
       const fol = followName();
       body.append(h('div', { class: 'field' }, h('label', { text: 'Category' }),
-        categorySelect(obj.category || '', (v) => { if (v) obj.category = v; else delete obj.category; justPicked = !!v; touch(); draw(); }, { allLabel: fol ? 'Follow the page (' + fol + ')' : 'No category' }),
+        categorySelect(obj.category || '', (v) => { if (v) obj.category = v; else delete obj.category; if (logos) obj.categories = []; justPicked = !!v; touch(); draw(); }, { allLabel: fol ? 'Follow the page (' + fol + ')' : 'No category' }),
         h('span', { class: 'hint', text: kind === 'modal' ? 'Sections in this modal follow it unless they have their own.' : 'Pictures it needs and has none of come from it by themselves. Empty follows the page.' })));
     }
     const cat = obj.category || followId();
+    if (logos) { body.append(logoRow(obj, cat, { fresh: justPicked, onDone: () => { justPicked = false; draw(); } })); if (logoFill(obj, followId())) body.append(previewStrip(obj, kind, draw)); return; }
     if (cat && obj.source !== 'tree' && buildWhat(kind, obj.type) !== null) { body.append(buildRow(obj, kind, cat, { fresh: justPicked, onDone: () => { justPicked = false; draw(); } })); }
-    if (kind === 'section' && LOGO_TYPES.includes(obj.type)) body.append(h('p', { class: 'hint', text: logoFill(obj, '') ? 'This ' + (obj.type === 'logoWall' ? 'logo wall' : 'strip') + ' fills itself: every picture in the category shows, and logos you add to that Library category appear by themselves. Add logos by hand below to stop it.' : 'Tip: leave the logo list empty and pick a category here (or set "Logos" to fill itself) and every logo in that Library category shows by itself.' }));
     obj.autoPics = isObj(obj.autoPics) ? { ...AUTO_BLANK(), ...obj.autoPics } : AUTO_BLANK();
     const a = obj.autoPics, what = kind === 'carousel' ? 'slides without a picture' : kind === 'modal' ? 'empty pictures of this modal' : 'empty pictures in this section';
     const schema = [['on', 'toggle', 'Fill the ' + what + ' from the category, by themselves', { hint: 'New pictures you add to the category show up after the next Publish. Pictures you picked by hand stay.' }]];
@@ -187,11 +189,39 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
       if (kind === 'carousel') schema.push(['every', 'toggle', 'Every slide, not only the ones without a picture']);
     }
     body.append(fieldsFor(a, schema, () => draw()));
-    if (a.on || hasSlotRules(obj) || (obj.type === 'gallery' && obj.source === 'library') || (kind === 'section' && logoFill(obj, ''))) body.append(previewStrip(obj, kind, draw));
+    if (a.on || hasSlotRules(obj) || (obj.type === 'gallery' && obj.source === 'library')) body.append(previewStrip(obj, kind, draw));
   };
   draw();
   return box;
 }
+/* ---------- Logo wall and Moving strip: what the category fills in ---------- */
+/** Says how many pictures the category puts in (and which ones the "Only marked" choice keeps out, with a button to
+    mark them), or offers to follow the category when the section still shows items added by hand. */
+function logoRow(obj, cat, { fresh = false, onDone = () => {} } = {}) {
+  const D = Store.draft, fill = logoFill(obj, cat), box = h('div', { class: 'cat-build' + (fresh && !fill ? ' is-fresh' : '') });
+  const what = obj.type === 'logoWall' ? 'logo' : 'picture', n = (x) => x + ' ' + what + (x === 1 ? '' : 's');
+  const cats = fill && fill.length ? fill : [cat].filter(Boolean), names = cats.map((c) => catName(D, c)).join(', ');
+  if (!cats.length) { box.append(h('span', { class: 'hint', text: 'Pick a category and every ' + what + ' in it shows here by itself, also the ones you add to it later.' })); return box; }
+  const { shown, left } = logoCount(D, cats);
+  if (fill) box.append(h('b', { text: 'Shows ' + n(shown) + ' from ' + names + ' by itself' }));
+  else {
+    const mine = hasOwnItems(obj);
+    box.append(h('b', { text: mine ? 'It shows the items added by hand below, not the category' : 'Fill it from ' + names + '?' }),
+      h('button', { class: 'btn sm primary', type: 'button', text: 'Show every ' + what + ' in ' + names, onclick: () => {
+        const before = JSON.parse(JSON.stringify(obj)), r = buildFromCategory(D, obj, 'section', cat, 1, uid);
+        if (!r.ok) { toast(r.msg); return; }
+        lastBuild = { obj, before }; touch(); onDone(); redrawAround(obj, 'section'); toast(r.msg); } }));
+    if (mine) box.append(h('span', { class: 'hint', text: 'The items added by hand stay saved: set "' + (obj.type === 'logoWall' ? 'Logos' : 'What moves') + '" back to the ones you add to see them again.' }));
+  }
+  if (left.length) box.append(h('span', { style: 'flex-basis:100%;font-size:.84rem', text: n(left.length) + ' in ' + names + (left.length === 1 ? ' is' : ' are') + ' left out: the site shows only files marked For the website.' }),
+    h('button', { class: 'btn sm', type: 'button', text: 'Mark ' + (left.length === 1 ? 'it' : 'all ' + left.length) + ' For the website', onclick: () => { const k = markMany(D.media, left); touch(); onDone(); toast(n(k) + ' marked For the website.'); } }));
+  if (lastBuild && lastBuild.obj === obj) box.append(undoBuild(obj, 'section', onDone));
+  return box;
+}
+/** Undo for the last build of this part. */
+const undoBuild = (obj, kind, onDone) => h('button', { class: 'btn sm', type: 'button', text: 'Undo the build', onclick: () => {
+  const b = lastBuild.before; lastBuild = null;
+  Object.keys(obj).forEach((k) => delete obj[k]); Object.assign(obj, b); touch(); onDone(); redrawAround(obj, kind); toast('Put back as it was.'); } });
 /* ---------- "Build it from the category": asks only how many, then fills pictures and words ---------- */
 /**
  * kind: 'carousel' | 'section' | 'flow' | 'modal'. fresh: the category was just picked (the row stands out).
@@ -214,9 +244,7 @@ export function buildRow(obj, kind, cat, { fresh = false, onDone = () => {} } = 
     lastBuild = { obj, before };
     touch(); onDone(); redrawAround(obj, kind); toast(r.msg);
   };
-  if (lastBuild && lastBuild.obj === obj) row.append(h('button', { class: 'btn sm', type: 'button', text: 'Undo the build', onclick: () => {
-    const b = lastBuild.before; lastBuild = null;
-    Object.keys(obj).forEach((k) => delete obj[k]); Object.assign(obj, b); touch(); onDone(); redrawAround(obj, kind); toast('Put back as it was.'); } }));
+  if (lastBuild && lastBuild.obj === obj) row.append(undoBuild(obj, kind, onDone));
   return row;
 }
 /** Draws the tab again so the new slides, cards or items show, keeping the place and the open section. */

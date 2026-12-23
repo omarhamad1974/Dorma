@@ -17,6 +17,7 @@
    - A mix whose fingerprint (kind, layout, entrance, title style, background effect, edges) is already on the site is
      tried again, so what comes out differs from what is there.
    - Columns follow the number of items (3 or 6 items → 3 columns, 4 or 8 → 4, 2 → 2). */
+import { styleKind } from './secstyle';
 import { TEMPLATES, blankSection } from './blocks';
 import { restyle, lookOf, FLOW_LOOKS } from './restyle';
 import { childCategories, isServiceCat } from './libcats';
@@ -201,8 +202,8 @@ export function makeSection(M, type, { rng = Math.random, types = null, uid = (p
   }
   if (!WOW_KINDS.has(type)) s.id = uid('s');
   const pics = type === 'gallery' || type === 'bento' || type === 'imageText' || type === 'division' || type === 'slider3d' || type === 'marquee' || ((s.items || []).some((it) => it && (it.media || it.image)));
-  if (lv === 'wild') { const cut = CUT_OK.has(type) && !(type === 'cards' && s.style === 'overlay'); wildTouches(s, M, md, rng, uid, flows); wildDress(s, md, rng, { pics: pics && type !== 'photo' && type !== 'marquee', button: M.button, cut, colors: M.colors }); }
-  else if (lv === 'wow') { wowTouches(s, M, md, rng, uid, flows); wowDress(s, md, rng, { pics: pics && type !== 'photo' && type !== 'marquee', button: M.button, cut: CUT_OK.has(type) && !(type === 'cards' && s.style === 'overlay') }); }
+  if (lv === 'wild') { const cut = CUT_OK.has(type) && !(type === 'cards' && styleKind(s) === 'overlay'); wildTouches(s, M, md, rng, uid, flows); wildDress(s, md, rng, { pics: pics && type !== 'photo' && type !== 'marquee', button: M.button, cut, colors: M.colors }); }
+  else if (lv === 'wow') { wowTouches(s, M, md, rng, uid, flows); wowDress(s, md, rng, { pics: pics && type !== 'photo' && type !== 'marquee', button: M.button, cut: CUT_OK.has(type) && !(type === 'cards' && styleKind(s) === 'overlay') }); }
   else dress(s, md, rng, { pics: pics && type !== 'photo', maxLoud: lv === 'tidy' ? 1 : 2 });
   return s;
 }
@@ -311,7 +312,7 @@ const LAYOUT_KEYS = ['layout', 'style', 'look', 'cols', 'side', 'split', 'height
 /** A short fingerprint of how a section looks (its kind, layout and effects). */
 export function mixSig(s) {
   if (!s) return '';
-  const lay = LAYOUT_KEYS.map((k) => (typeof s[k] === 'string' || typeof s[k] === 'number' ? s[k] : '')).join(',');
+  const lay = LAYOUT_KEYS.map((k) => (k === 'style' ? styleKind(s) : typeof s[k] === 'string' || typeof s[k] === 'number' ? s[k] : '')).join(',');
   return [s.type, lay, (s.anim && s.anim.in) || '', s.headStyle || '', (s.bgfx && s.bgfx.type) || '', s.edgeTop || '', s.edgeBottom || '', (s.imgfx && (s.imgfx.reveal || '') + (s.imgfx.shape || '') + (s.imgfx.feather || '')) || ''].join('|');
 }
 /** Fingerprints of every section on the site (pages, modals, saved blocks). */

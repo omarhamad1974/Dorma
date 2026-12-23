@@ -4,6 +4,7 @@
    - Reorder: move a section up, down, to the top or bottom, or to another page or modal.
    - Edit on page: a tap on text or a picture in the live preview finds the matching box in the settings.
    Only blocks.js is imported (it imports nothing itself). Section types come in as a parameter. */
+import { styleKind, setStyleKind } from './secstyle';
 import { TEMPLATES, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
 import { canon } from './navmodel';
 
@@ -255,8 +256,9 @@ export function copyLook(obj, { kind = 'section', from = '' } = {}) {
 /** Puts a copied look on a section or page. Keys the copy doesn't have go back to following the global style. Returns true when something changed. */
 export function pasteLook(obj, clip) {
   if (!obj || !clip || !clip.look) return false;
-  const keys = clip.kind === 'page' ? PAGE_LOOK_KEYS : LOOK_KEYS, before = JSON.stringify(keys.map((k) => obj[k]));
+  const keys = clip.kind === 'page' ? PAGE_LOOK_KEYS : LOOK_KEYS, before = JSON.stringify(keys.map((k) => obj[k])), kind = styleKind(obj);
   keys.forEach((k) => { if (k in clip.look) obj[k] = copyJson(clip.look[k]); else delete obj[k]; });
+  if (clip.kind !== 'page' && clip.type !== obj.type) setStyleKind(obj, kind); // another kind of section's Style (grid, cards…) means nothing here
   return JSON.stringify(keys.map((k) => obj[k])) !== before;
 }
 /** A readable list of what a copied look holds ("own colours, animation, timing"). */
