@@ -12,6 +12,9 @@ import { undoToast } from './sitestylepanel';
 import { MOTION_LEVELS, PAGE_MOTION_LEVELS } from './motionlevel';
 import { BACKDROPS, BACKDROP_GROUPS, cleanBackdrop, backdropCss, backdropOpacity, backdropWords } from './backdrops';
 import { PAGE_THEMES, applyPageTheme, clearPageTheme, themeWords } from './pagethemes';
+import { Store } from './store';
+import { locate, tryCopy } from './trymodel';
+import { copyWith, tryTile } from './trypanel';
 import './backdrops.css';
 import './designphase5.css';
 
@@ -49,14 +52,20 @@ export function backdropPicker(holder, key, { mode = 'site', onChange = () => {}
   const draw = () => {
     box.textContent = '';
     const cur = cleanBackdrop(holder[key]), now = cur ? cur.kind : '';
-    const tile = (kind, label) => h('button', { type: 'button', class: 'bdp-t' + (now === kind ? ' on' : ''), 'aria-pressed': now === kind ? 'true' : 'false', title: label,
-      onclick: () => {
-        before();
-        if (!kind) delete holder[key];
-        else if (kind === 'none') holder[key] = { kind: 'none' };
-        else holder[key] = { ...(cur && cur.kind !== 'none' ? cur : { strength: 35, size: 100, angle: 135 }), kind };
-        changed();
-      } }, sample(kind, cur), h('small', { text: label }));
+    const put = (kind) => {
+      if (!kind) delete holder[key];
+      else if (kind === 'none') holder[key] = { kind: 'none' };
+      else holder[key] = { ...(cur && cur.kind !== 'none' ? cur : { strength: 35, size: 100, angle: 135 }), kind };
+    };
+    const back = () => { const had = Object.prototype.hasOwnProperty.call(holder, key), was = holder[key]; return () => { if (had) holder[key] = was; else delete holder[key]; }; };
+    const where = locate(Store.draft, holder);
+    /* pointing at a sample shows it on the site first (trypanel.js); a click keeps it there until Use this */
+    const tile = (kind, label) => {
+      const el = h('button', { type: 'button', class: 'bdp-t' + (now === kind ? ' on' : ''), 'aria-pressed': now === kind ? 'true' : 'false', title: label }, sample(kind, cur), h('small', { text: label }));
+      const use = () => { before(); put(kind); changed(); };
+      el.addEventListener('click', where.level === 'none' ? use : tryTile(el, { id: kind, label, family: 'backdrop', where, now: now === kind, copy: () => tryCopy(Store.draft, () => put(kind), back()), use }));
+      return el;
+    };
     const first = mode === 'site' ? [['', 'None']] : [['', mode === 'page' ? 'Same as the site' : 'Same as the page'], ['none', 'None here']];
     box.append(h('div', { class: 'bdp-grid' }, first.map(([k, l]) => tile(k, l))));
     BACKDROP_GROUPS.forEach(([g, gl]) => box.append(h('p', { class: 'bdp-g', text: gl }), h('div', { class: 'bdp-grid' }, BACKDROPS.filter((b) => b[2] === g).map(([k, l]) => tile(k, l)))));
@@ -79,9 +88,12 @@ export function pageThemeCard(p, card, onChange = () => {}) {
   const draw = () => {
     body.textContent = '';
     body.append(h('p', { class: 'adm-intro', style: 'margin:0', text: 'Give this page a whole look in one press: its rhythm, its cards and buttons, a background behind its sections and how much it moves. Colours and fonts stay the site\'s. Sections with their own settings keep them. Now: ' + themeWords(p) + '.' }));
-    body.append(h('div', { class: 'pth-grid' }, PAGE_THEMES.map((t) => h('button', { type: 'button', class: 'pth-t' + (p.pageTheme === t.id ? ' on' : ''), 'aria-pressed': p.pageTheme === t.id ? 'true' : 'false',
-      onclick: () => { before(); const snap = applyPageTheme(p, t.id); touch({ theme: true }); redraw(); if (snap) undoToast('This page now uses ' + t.label + '.'); } },
-    sample(t.set.backdrop.kind, t.set.backdrop), h('b', { text: t.label }), h('small', { text: t.say })))));
+    body.append(h('div', { class: 'pth-grid' }, PAGE_THEMES.map((t) => {
+      const on = p.pageTheme === t.id, el = h('button', { type: 'button', class: 'pth-t' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false' }, sample(t.set.backdrop.kind, t.set.backdrop), h('b', { text: t.label }), h('small', { text: t.say }));
+      const use = () => { before(); const snap = applyPageTheme(p, t.id); touch({ theme: true }); redraw(); if (snap) undoToast('This page now uses ' + t.label + '.'); };
+      el.addEventListener('click', tryTile(el, { id: t.id, label: t.label, family: 'page', where: { level: 'page', page: p.id }, now: on, copy: () => copyWith((c) => { const q = (c.pages || []).find((x) => x.id === p.id); if (q) applyPageTheme(q, t.id); }), use }));
+      return el;
+    })));
     body.append(h('div', { class: 'pth-acts' },
       h('button', { type: 'button', class: 'btn sm', text: 'Back to site style', disabled: p.pageTheme || p.rhythm || p.backdrop || p.motionLevel || (p.deco && Object.keys(p.deco).length) ? null : true,
         onclick: () => { before(); const snap = clearPageTheme(p); touch({ theme: true }); redraw(); undoToast('This page follows the site style again.'); void snap; } })));

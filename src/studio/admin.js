@@ -37,7 +37,7 @@ import { FX, FX_OPTIONS, FX_DEFAULTS, fxPreview } from './fx';
 import { previewImage, previewSection, previewModal } from './motionfx';
 import { featherFor } from './feather';
 import { photoLookSiteCard, photoLookSectionFields, photoLookCard } from './photolookpanel'; // photo looks: blend, glow, black and white, duotone, frosted frame, cut-out
-import { photoLookFor } from './photolook';
+import { photoLookFor, PHOTO_TONES, PHOTO_BLENDS, PHOTO_GLOWS, PHOTO_GLASS } from './photolook';
 import { paintLook } from './photolooksite';
 import { panelSocial, panelSocialCal, panelSocialSet } from './socialpanel';
 import { panelQuick, openQuick } from './quickpanel';
@@ -52,7 +52,9 @@ import { pictureEditCard } from './picturepanel';
 import { canEditPicture } from './pictureedit';
 import { panelMockups, mockupCard } from './mockuppanel';
 import { POST_KINDS, postState, kindOf as postKind, byNewest, upcoming, toLocalInput, fromLocalInput, untilText } from './schedule';
-import { typePicker, kindOf, registerLists } from './typepick';
+import { typePicker, kindOf, registerLists, registerList, setTileLook } from './typepick';
+import { FAMILIES } from './trymodel';
+import { openTry, stopTry, tileLook, tryField } from './trypanel';
 import { panelOutline, OIC } from './outline';
 import { tabSay } from './tabinfo';
 import { panelConnections } from './connpanel';
@@ -287,6 +289,7 @@ async function renderAdmin(){
   Admin.focusSec=id=>LP&&LP.focus(id);
   Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Outline: "3 other designs" on a section row (pageedit.js picker)
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
+  Admin.tryLive=build=>{ if (!LP||!LP.isOpen()) return; if (build) LP.override({build}); else if (Admin.tryOn) LP.override(null); Admin.tryOn=!!build; }; // a choice being tried (trypanel.js) also shows in the open Live preview
   if (WF) WF.stop();
   WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),workspace,setWorkspace,cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
     publish:()=>doPublish(),
@@ -480,7 +483,7 @@ function openPanel(k){
   if (k==="services") k="categories"; // the services are the tree in Categories now (one record per service)
   if (!PANELS.some(p=>p[0]===k)) k="pages";
   if (!tabOk(k)) k=firstTab();
-  if (cpClose) cpClose(); stopPreviews(); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); Admin.panel=k; Admin.refresh=null; const G=groupOf(k); lastSub[G[0]]=k;
+  if (cpClose) cpClose(); stopPreviews(); stopTry(); setTileLook(tileLook(Store.draft)); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); Admin.panel=k; Admin.refresh=null; const G=groupOf(k); lastSub[G[0]]=k;
   $$(".adm-side button[data-g],.adm-mobile-nav button[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g===G[0]));
   applyStudioLook($(".adm"),G[0]); // area colour and list style (studiolook.js)
   closePop();
@@ -591,7 +594,9 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       s.addEventListener("change",()=>{ const v=(opts.options||[]).map(o=>Array.isArray(o)?o[0]:o).find(v=>String(v)===s.value); set(v,opts.theme?{theme:true}:undefined); });
       /* lists of types (effects, animations, layouts…) open a visual picker with a preview of each choice */
       const pk=opts.preview===false?"":opts.preview||kindOf(opts.options);
-      wrap.append(pk?typePicker(s,{kind:pk,fx:fxTile}):s); break; }
+      /* looks (cards, buttons, titles, pictures, edges…): each choice shows in the floating preview before it is picked (trypanel.js) */
+      const live=pk&&FAMILIES[pk]&&opts.live!==false?tryField(obj,key,FAMILIES[pk],pk,opts.options):null; if (live) live.start=openTry;
+      wrap.append(pk?typePicker(s,{kind:pk,fx:fxTile,live}):s); break; }
     case "toggle": {
       wrap.textContent=""; const i=h("input",{id,type:"checkbox"}); i.checked=!!obj[key];
       i.addEventListener("change",()=>set(i.checked,opts.theme?{theme:true}:undefined)); wrap.append(h("label",{class:"toggle",for:id},i,label)); break; }
@@ -1760,6 +1765,7 @@ const debounce=(fn,ms=160)=>{ let t; return (...a)=>{ clearTimeout(t); t=setTime
 const ownOnly=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>v!==""&&v!=null&&v!=="default"));
 const fxName=v=>v==="none"?"None":(FX[v]||{}).label||v;
 OPT.bgfx=FX_OPTIONS;
+registerList(FRAMES,"frame"); registerList(RHYTHMS,"rhythm"); registerList(PHOTO_TONES,"photoTone"); registerList(PHOTO_BLENDS,"photoBlend"); registerList(PHOTO_GLOWS,"photoGlow"); registerList(PHOTO_GLASS,"photoGlass");
 registerLists(OPT,{fxGroups:Object.fromEntries(Object.entries(FX).map(([k,v])=>[k,v.group]))});
 /** Plays a background effect inside a picker tile. */
 const fxTile=(box,type)=>fxPreview(box,{...FX_DEFAULTS,type,opacity:.85},{eyebrow:"Dorma"});

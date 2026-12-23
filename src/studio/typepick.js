@@ -455,6 +455,30 @@ function edgeShapeThumb(v){
   const bands=v==="cmyk"?stripePaths(v).map((p,i)=>`<path fill="${[C.cy,C.mg,C.ac][i]}" d="${p.replace(/(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)/g,(m,x,y)=>X(+x)+","+Y(+y))}"/>`).join(""):"";
   return thumb(svg(r(10,8,100,64,C.fa,0)+`<path d="${d}" fill="${C.pic}"/>`+bands+L(22,18,60,C.fg)+L(22,26,40)));
 }
+/* ---------- cards and buttons in the site's own colours, title font, first card title and picture (trypanel.css .tk-…) ---------- */
+let TILE={ title:"Card title", pic:"" };
+/** The site's own words and picture for these drawings (trypanel.js tileLook). */
+function setTileLook(t){ TILE={ title:"Card title", pic:"", ...(t||{}) }; }
+const escT=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tkPic=()=>TILE.pic?` style="--tk-pic:url('${escT(encodeURI(TILE.pic).replace(/'/g,"%27"))}')"`:"";
+const tk=(cls,body)=>`<span class="tp-sc tk ${cls}"${tkPic()}>${body}</span>`;
+const tkCard=(cls="")=>tk(cls,`<span class="tk-card"><span class="tk-pic"></span><span class="tk-in"><span class="tk-title">${escT(TILE.title)}</span><span class="tk-line"></span><span class="tk-line s"></span></span></span>`);
+const oneOf=(list,f)=>v=>list.includes(v)?f(v):null;
+const cardLookT=oneOf(["","flat","outline","solid","glass","shadow","accent","line","lifted","print"],v=>tkCard(v?"tk-"+(v==="line"?"line-look":v):""));
+const cardRoundT=oneOf(["","sharp","soft","round","pill"],v=>tkCard(v?"tk-"+v:""));
+const cardSpaceT=oneOf(["","tight","compact","normal","roomy"],v=>tkCard(v?"tk-"+v:""));
+const cardSpacePhoneT=oneOf(["","tight","compact","normal","roomy"],v=>tkCard("tk-phone"+(v?" tk-"+v:"")));
+const cardDescT=oneOf(["","show","hide"],v=>tkCard(v==="hide"?"tk-nodesc":""));
+const btnLookT=oneOf(["","solid","outline","glass","lifted","print","pill"],v=>tk(v?"tk-b-"+v:"",`<span class="tk-btn">Button</span>`));
+const photoT=(css="",wrap="")=>tk("",`<span class="tk-photo" style="${css}">${wrap}</span>`);
+const FRAME_T={ "":"border-radius:6px", square:"border-radius:0", pill:"width:36%;border-radius:999px", arch:"width:46%;border-radius:999px 999px 5px 5px", circle:"width:auto;aspect-ratio:1;border-radius:50%", blob:"width:52%;border-radius:58% 42% 38% 62%/48% 58% 42% 52%", leaf:"width:54%;border-radius:46% 5px 46% 5px" };
+const TONE_T={ none:"", bw:"filter:grayscale(1)", duotone:"filter:grayscale(1) sepia(1) hue-rotate(170deg) saturate(3)", sepia:"filter:sepia(.75)", muted:"filter:saturate(.5) contrast(.9)", vivid:"filter:saturate(1.7) contrast(1.1)" };
+const mixT=v=>`<span style="position:absolute;inset:0;background:var(--dk-accent);mix-blend-mode:${v}"></span>`;
+const GLOW_T={ none:["",""], inside:["",`<span style="position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,var(--dk-accent),transparent 60%);opacity:.7"></span>`], around:["box-shadow:0 0 18px 2px var(--dk-accent)",""] };
+const GLASS_T={ none:"", thin:"outline:4px solid rgba(255,255,255,.22)", thick:"outline:9px solid rgba(255,255,255,.2)" };
+const at=(m,k)=>Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;
+const RHYTHM_T={ "":[0,0,0], calm:[0,1,0], bold:[0,2,0], editorial:[0,1,0] };
+const rhythmT=v=>{ const a=at(RHYTHM_T,v); if (!a) return null; return thumb(svg(a.map((t,i)=>{ const y=4+i*25, big=v==="bold", side=v==="editorial"; return (t?r(0,y,120,24,t===2?"rgba(255,203,8,.4)":"rgba(238,242,251,.12)",0):"")+(side?T(i%2?82:10,y+6,28,5)+L(i%2?10:48,y+7,62)+L(i%2?10:48,y+13,50):T(10,y+4,big?70:44,big?7:4)+L(10,y+14,90)); }).join(""))); };
 /* ---------- which preview goes with which list ---------- */
 const st=(map)=>v=>map[v]?thumb(map[v]):null;
 const KINDS={
@@ -465,14 +489,21 @@ const KINDS={
   sectionIn:v=>sectionAnim(v,"in"), sectionOut:v=>sectionAnim(v,"out"),
   iconPos:st(ICONPOS), iconAnim, blockIn, blockLoop, headStyle, headIn, cardHover:cardHoverPrev, photoMask, ctaStyle,
   imageReveal, imageShape, imageHover, edgeShape:edgeShapeThumb, featherStyle:featherThumb, preset:presetAnim, menuOpen, menuItems, menuHover, transition, titleReveal, scrollReveal, ease:easeAnim, bgfx:fxGlyph,
+  cardLook:cardLookT, cardRound:cardRoundT, cardSpace:cardSpaceT, cardSpacePhone:cardSpacePhoneT, cardDesc:cardDescT, btnLook:btnLookT, rhythm:rhythmT,
+  frame:v=>at(FRAME_T,v)==null?null:photoT(FRAME_T[v]), photoTone:v=>at(TONE_T,v)==null?null:photoT(TONE_T[v]),
+  photoBlend:v=>["none","multiply","screen","soft-light","overlay","luminosity","color"].includes(v)?photoT("",v==="none"?"":mixT(v)):null,
+  photoGlow:v=>at(GLOW_T,v)?photoT(...GLOW_T[v]):null, photoGlass:v=>at(GLASS_T,v)==null?null:photoT(GLASS_T[v]),
   /* the studio's "New" menu: page templates, modal types and flows in one list */
   create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?(FLOWDESIGN[x]&&x!=="row"?KINDS.flowDesign(x):KINDS.flowDisplay(x)):k==="block"?KINDS.template(x):null; },
   /* block templates (Building blocks → Saved blocks, Pages → Add from a template) */
   template:v=>TEMPLATE[v]?thumb(TEMPLATE[v]):TPL_TYPES[v]&&SECTION[TPL_TYPES[v]]?thumb(SECTION[TPL_TYPES[v]]):null,
 };
-/** The preview for one choice, as HTML (empty string when that choice has none). */
-function previewHtml(kind,value){
+/* In these lists the empty choice is a look of its own ("As designed"), unless its words say it follows the site. */
+const EMPTY_IS_LOOK=new Set(["cardLook","cardRound","cardSpace","cardSpacePhone","cardDesc","btnLook","frame","rhythm"]);
+/** The preview for one choice, as HTML (empty string when that choice has none). label = the choice's words. */
+function previewHtml(kind,value,label=""){
   const v=value==null?"":String(value);
+  if (v===""&&EMPTY_IS_LOOK.has(kind)&&!/^(site default|follow|same as the)/i.test(label)) return KINDS[kind]("");
   if (v===""||v==="default") return thumb(GLOBAL);
   const f=KINDS[kind]; const out=f?f(v):null;
   if (out) return out;
@@ -488,9 +519,11 @@ function registerLists(OPT,{fxGroups=null,...extra}={}){
     sectionIn:"sectionIn", sectionOut:"sectionOut", modalOpen:"modalOpen", modalClose:"modalClose", menuModes:"menuMode", menuLinkStyles:"linkStyle", menuHover:"menuHover",
     menuOpen:"menuOpen", menuItems:"menuItems", transition:"transition", titleReveal:"titleReveal", scrollReveal:"scrollReveal", ease:"ease", colorModes:"colorMode",
     fxPalettes:"palette", fxDirs:"fxDir", dirs4:"dir4", fxPos:"fxPos", fxSoften:"fxSoften", bgfx:"bgfx",
-    iconPos:"iconPos", iconAnim:"iconAnim", blockIn:"blockIn", blockLoop:"blockLoop", headStyles:"headStyle", headIn:"headIn", cardHover:"cardHover", photoMasks:"photoMask", ctaStyles:"ctaStyle", flowDesigns:"flowDesign", tabStyles:"tabStyle", edgeShapes:"edgeShape", featherStyles:"featherStyle", ...extra };
+    iconPos:"iconPos", iconAnim:"iconAnim", blockIn:"blockIn", blockLoop:"blockLoop", headStyles:"headStyle", headIn:"headIn", cardHover:"cardHover", photoMasks:"photoMask", ctaStyles:"ctaStyle", cardLook:"cardLook", cardRound:"cardRound", cardSpace:"cardSpace", cardSpacePhone:"cardSpacePhone", cardDesc:"cardDesc", btnLook:"btnLook", flowDesigns:"flowDesign", tabStyles:"tabStyle", edgeShapes:"edgeShape", featherStyles:"featherStyle", ...extra };
   Object.entries(map).forEach(([k,kind])=>{ const list=OPT[k]; if (Array.isArray(list)) list.forEach(o=>{ if (o&&typeof o==="object") LISTS.set(o,kind); }); });
 }
+/** Marks one list kept outside OPT (picture frames, photo looks, page rhythm). */
+function registerList(list,kind){ (list||[]).forEach(o=>{ if (o&&typeof o==="object") LISTS.set(o,kind); }); }
 /** Which preview kind fits these options (or "" for an ordinary dropdown). */
 function kindOf(options){
   const n={}; let best="", hi=0;
@@ -503,9 +536,12 @@ let OPEN=null;
 /**
  * Turns a <select> into a visual picker. The select stays in the DOM (hidden) and is the source of truth.
  * opts.kind: which previews; opts.fx(box,type): plays a live background effect in a tile (returns a stop function);
+ * opts.live: shows the choice under the pointer in the floating preview (trypanel.js), and a click holds it there until "Use this";
+ * opts.draw(value): the drawing of a choice, for lists built on the spot (palettes);
  * opts.action: a menu that runs an action and goes back to its placeholder (the "New" menu).
  */
-function typePicker(sel,{kind,fx=null,action=false}={}){
+function typePicker(sel,{kind,fx=null,action=false,live=null,draw=null}={}){
+  const pvOf=(v,label)=>draw?draw(v):previewHtml(kind,v,label);
   const wrap=document.createElement("div"); wrap.className="tp"+(action?" tp-action":"");
   const btn=document.createElement("button"); btn.type="button"; btn.className="tp-btn"+(sel.className?" "+sel.className:"");
   btn.setAttribute("aria-haspopup","listbox"); btn.setAttribute("aria-expanded","false");
@@ -515,7 +551,7 @@ function typePicker(sel,{kind,fx=null,action=false}={}){
   sel.tabIndex=-1; sel.setAttribute("aria-hidden","true"); sel.classList.add("tp-native");
   const items=()=>{ const out=[]; [...sel.children].forEach(c=>{ if (c.tagName==="OPTGROUP") [...c.children].forEach(o=>out.push({o,group:c.label})); else out.push({o:c,group:""}); }); return out; };
   const sync=()=>{ const o=sel.options[sel.selectedIndex]; const v=o?o.value:"";
-    const pv=action&&v===""?"":previewHtml(kind,v);
+    const pv=action&&v===""?"":pvOf(v,o?o.text:"");
     btn.innerHTML=(pv?`<span class="tp-mini">${pv}</span>`:"")+`<span class="tp-name"></span><svg class="tp-chev" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
     btn.querySelector(".tp-name").textContent=o?o.text:""; };
   sel._tpSync=sync; sync();
@@ -523,17 +559,19 @@ function typePicker(sel,{kind,fx=null,action=false}={}){
   btn.addEventListener("keydown",e=>{ if (e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); open(); } });
   wrap.append(btn,sel);
 
-  let pop=null, stopFx=null;
-  function close(focus=true){ if (!pop) return; if (stopFx){ stopFx(); stopFx=null; } pop.remove(); pop=null; OPEN=null; btn.setAttribute("aria-expanded","false");
-    document.removeEventListener("pointerdown",outside,true); window.removeEventListener("resize",onResize); document.removeEventListener("scroll",place,true); if (focus) btn.focus(); }
-  const outside=e=>{ if (pop&&!pop.contains(e.target)&&!btn.contains(e.target)) close(false); };
+  let pop=null, stopFx=null, ctl=null, dwell=0;
+  function close(focus=true){ if (!pop) return; if (stopFx){ stopFx(); stopFx=null; } clearTimeout(dwell); if (ctl){ ctl.close(); ctl=null; } pop.remove(); pop=null; OPEN=null; btn.setAttribute("aria-expanded","false");
+    document.removeEventListener("pointerdown",outside,true); window.removeEventListener("resize",onResize); document.removeEventListener("scroll",onScroll,true); if (focus) btn.focus(); }
+  const outside=e=>{ if (pop&&!pop.contains(e.target)&&!btn.contains(e.target)&&!(ctl&&ctl.el.contains(e.target))) close(false); };
   const onResize=()=>place();
+  const onScroll=e=>{ if (!(pop&&e.target!==document&&pop.contains(e.target))) place(); }; // scrolling inside the list itself never moves it
   function pick(value){ const changed=sel.value!==value; sel.value=value; if (changed||action) sel.dispatchEvent(new Event("change",{bubbles:true})); sync(); close(); }
   function place(){ if (!pop) return; const vw=window.innerWidth, vh=window.innerHeight, rc=btn.getBoundingClientRect();
-    if (vw<640){ Object.assign(pop.style,{left:"0px",right:"0px",top:"auto",bottom:"0px",width:"auto",maxHeight:Math.round(vh*.8)+"px"}); pop.classList.add("sheet"); return; }
-    pop.classList.remove("sheet"); const w=Math.min(action?560:640,vw-24), below=vh-rc.bottom-12, above=rc.top-12, up=below<320&&above>below;
+    if (vw<(live?900:640)){ const g=pop.querySelector(".tp-grid"), y=g?g.scrollTop:0; Object.assign(pop.style,{left:"0px",right:"0px",top:"auto",bottom:"0px",width:"auto",maxHeight:Math.round(vh*.8)+"px"}); pop.classList.add("sheet");
+      if (ctl){ ctl.place(); const top=ctl.topHeight(); if (top){ pop.style.maxHeight="none"; pop.style.top=(top+8)+"px"; } if (g&&g.scrollTop!==y) g.scrollTop=y; } return; } // the list stays where it was scrolled to
+    pop.classList.remove("sheet"); const w=Math.min(action?560:live?380:640,vw-24), below=vh-rc.bottom-12, above=rc.top-12, up=below<320&&above>below;
     Object.assign(pop.style,{width:w+"px",left:Math.max(12,Math.min(rc.left,vw-w-12))+"px",right:"auto",maxHeight:Math.max(220,Math.min(520,up?above:below))+"px"});
-    if (up){ pop.style.top="auto"; pop.style.bottom=(vh-rc.top+6)+"px"; } else { pop.style.bottom="auto"; pop.style.top=(rc.bottom+6)+"px"; } }
+    if (up){ pop.style.top="auto"; pop.style.bottom=(vh-rc.top+6)+"px"; } else { pop.style.bottom="auto"; pop.style.top=(rc.bottom+6)+"px"; } if (ctl) ctl.place(); }
   function open(){
     if (OPEN) OPEN.close(false);
     const list=items().filter(x=>!(action&&x.o.value===""));
@@ -550,21 +588,27 @@ function typePicker(sel,{kind,fx=null,action=false}={}){
       if (group&&group!==lastGroup){ const g=document.createElement("div"); g.className="tp-group"; g.textContent=group; g.dataset.group=group; grid.append(g); lastGroup=group; }
       const t=document.createElement("div"); t.className="tp-tile"; t.id=lid+"-"+i; t.setAttribute("role","option"); t.dataset.value=o.value; t.dataset.group=group;
       const on=!action&&o.value===sel.value; t.setAttribute("aria-selected",on?"true":"false");
-      const pv=previewHtml(kind,o.value);
+      const pv=pvOf(o.value,o.text);
       t.innerHTML=`<span class="tp-th">${pv||`<span class="tp-sc tp-plain"><b>${(o.text||"?").trim().charAt(0)}</b></span>`}</span><span class="tp-lab"></span>`;
       t.querySelector(".tp-lab").textContent=o.text;
-      t.addEventListener("click",()=>pick(o.value));
-      t.addEventListener("pointerenter",()=>setActive(t,false));
+      t.addEventListener("click",()=>{ if (live) hold(t); else pick(o.value); });
+      if (live) t.addEventListener("dblclick",()=>pick(o.value));
+      t.addEventListener("pointerenter",e=>{ if (!live||e.pointerType==="mouse"||!e.pointerType) setActive(t,false,true); });
       grid.append(t); tiles.push(t);
     });
     pop.append(head,grid,empty);
+    let held=null;
+    const now=sel.value, showTry=(t,ms)=>{ clearTimeout(dwell); if (!ctl||!t) return; dwell=setTimeout(()=>{ if (ctl) ctl.show(t.dataset.value,t.querySelector(".tp-lab").textContent,{held:t===held,now:t.dataset.value===now}); },ms); };
+    const hold=t=>{ if (held) held.classList.remove("held"); held=t; t.classList.add("held"); setActive(t,false); showTry(t,0); };
+    if (live) grid.addEventListener("pointerleave",()=>{ if (held&&active!==held) setActive(held,false); }); // back to the one that was clicked
     if (list.length<=6) head.classList.add("tp-head-min");
     (wrap.closest(".adm")||document.body).append(pop); OPEN={wrap,close}; btn.setAttribute("aria-expanded","true");
-    place(); document.addEventListener("pointerdown",outside,true); window.addEventListener("resize",onResize); document.addEventListener("scroll",place,true);
+    if (live){ pop.classList.add("has-try"); ctl=live.start({...live,where:live.where(),beside:()=>pop?pop.getBoundingClientRect():null,onUse:v=>pick(v),onCancel:()=>close()}); }
+    place(); document.addEventListener("pointerdown",outside,true); window.addEventListener("resize",onResize); document.addEventListener("scroll",onScroll,true);
     let active=null;
-    function setActive(t,scroll=true){ if (active===t) return; if (active) active.classList.remove("on"); active=t; if (stopFx){ stopFx(); stopFx=null; }
+    function setActive(t,scroll=true,pointer=false){ if (active===t) return; if (active) active.classList.remove("on"); active=t; if (stopFx){ stopFx(); stopFx=null; }
       if (!t){ q.removeAttribute("aria-activedescendant"); return; }
-      t.classList.add("on"); q.setAttribute("aria-activedescendant",t.id); if (scroll) t.scrollIntoView({block:"nearest"});
+      t.classList.add("on"); q.setAttribute("aria-activedescendant",t.id); showTry(t,pointer?130:0); if (scroll) t.scrollIntoView({block:"nearest"});
       if (fx&&kind==="bgfx"){ const v=t.dataset.value; if (v&&v!=="none"&&v!=="default"){ const box=t.querySelector(".tp-sc"); if (box){ box.classList.add("tp-live"); const s=fx(box,v); stopFx=()=>{ try { s&&s(); } catch(e){} box.classList.remove("tp-live"); }; } } } }
     const shown=()=>tiles.filter(t=>!t.hidden);
     const filter=()=>{ const s=q.value.trim().toLowerCase(); tiles.forEach(t=>{ t.hidden=!!s&&!(t.textContent.toLowerCase().includes(s)||(t.dataset.group||"").toLowerCase().includes(s)); });
@@ -582,7 +626,7 @@ function typePicker(sel,{kind,fx=null,action=false}={}){
       else if (e.key==="End"&&!q.value) mv(vis.length);
       else if (e.key==="Enter"){ e.preventDefault(); if (active) pick(active.dataset.value); }
       else if (e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); close(); }
-      else if (e.key==="Tab"){ close(false); } });
+      else if (e.key==="Tab"){ if (ctl){ e.preventDefault(); if (active) hold(active); ctl.useBtn.focus({preventScroll:true}); } else close(false); } });
     pop.addEventListener("keydown",e=>{ if (e.key==="Escape"&&e.target!==q){ e.preventDefault(); close(); } });
     setActive(tiles.find(t=>t.getAttribute("aria-selected")==="true")||tiles[0]||null);
     /* on a phone the keyboard would cover the sheet: only put the cursor in the search box on bigger screens */
@@ -592,4 +636,4 @@ function typePicker(sel,{kind,fx=null,action=false}={}){
   return wrap;
 }
 
-export { typePicker, previewHtml, kindOf, registerLists, registerTemplates, KINDS };
+export { typePicker, previewHtml, kindOf, registerLists, registerList, setTileLook, registerTemplates, KINDS };

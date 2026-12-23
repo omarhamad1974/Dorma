@@ -19,3 +19,4 @@
 .adm #admSub .tab-parts{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;order:5}
 .adm #admSub .tab-parts .chip{border-radius:100px;border:1px solid var(--faint);padding:5px 12px;font-size:.8rem}
 .adm #admSub .tab-parts .chip.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--fg)}
+.adm .gl-ctl .tp{flex:1 1 180px;min-width:0}
