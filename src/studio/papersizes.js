@@ -103,7 +103,7 @@ export function startIndex(sec, list) {
 /** The line handed to the brief form's notes: "Paper size: A4 (21 × 29.7 cm, portrait)". */
 export function briefNote(s, unit = 'cm', orient = 'portrait', words = {}) {
   const w = { size: 'Paper size', unit: { cm: 'cm', mm: 'mm', in: 'in' }[unit] || unit, orient: orient === 'landscape' ? 'landscape' : 'portrait', ...words };
-  return w.size + ': ' + str(s.name) + ' (' + sizeText(s, unit, orient) + ' ' + w.unit + ', ' + w.orient + ')';
+  return w.size + ': ' + str(s.name) + ' (' + sizeText(s, unit, orient) + ' ' + w.unit + (/[\u0600-\u06FF]/.test(w.orient) ? '، ' : ', ') + w.orient + ')';
 }
 
 /** Studio check: sizes with a missing or zero side, and repeated names. */

@@ -24,7 +24,7 @@ const serviceIcon = (cfg, s) => (s.icon ? h('span', { class: 'bf-ic', style: hex
 export function briefSection(cfg, sec, page) {
   const say = (s) => ({ ...s, label: P(s.label), text: P(s.text) });
   const services = briefServices(cfg, sec.services).map(say);
-  const st = { step: 0, services: [], answers: {}, contact: {}, notes: '', occasion: '', sent: false };
+  const st = { step: 0, services: [], answers: {}, contact: {}, notes: '', asked: '', occasion: '', sent: false };
   // a pick from "What are you planning?" on another page
   try { const pick = JSON.parse(sessionStorage.getItem(PICK_KEY) || 'null'); if (pick && Array.isArray(pick.services)) { sessionStorage.removeItem(PICK_KEY); take(pick); } } catch { /* nothing picked */ }
   function take(pick) {
@@ -32,7 +32,7 @@ export function briefSection(cfg, sec, page) {
     const more = pick.services.filter((id) => !services.some((s) => s.id === id)); if (more.length) services.unshift(...briefServices(cfg, more).map(say));
     st.services = pick.services.filter((id) => services.some((s) => s.id === id)); if (sec.pickOne) st.services = st.services.slice(0, 1);
     st.occasion = P(pick.occasion || ''); if (st.services.length && st.step === 0) st.step = 1;
-    if (pick.notes) st.notes = String(pick.notes).slice(0, 3000); // e.g. "Paper size: A4 (21 × 29.7 cm, portrait)" from the paper sizes guide
+    if (pick.notes) st.asked = st.notes = String(pick.notes).slice(0, 3000); // e.g. "Paper size: A4 (21 × 29.7 cm, portrait)" from the paper sizes guide
   }
   const t0 = Date.now();
   const trap = h('input', { name: 'website', type: 'text', tabindex: '-1', autocomplete: 'off' });
@@ -43,7 +43,7 @@ export function briefSection(cfg, sec, page) {
 
   function draw(focus) {
     box.textContent = ''; status.textContent = '';
-    if (st.sent) { box.append(h('div', { class: 'bf-done' }, h('h3', { class: 'h3', text: P(sec.thanks) || ui('Thank you. Your brief has reached us and we will get back to you soon.') })), h('button', { type: 'button', class: 'more', html: esc(ui('Send another brief')) + ARROW_SVG, onclick: () => { Object.assign(st, { step: 0, services: [], answers: {}, contact: {}, notes: '', occasion: '', sent: false }); draw(true); } })); return; }
+    if (st.sent) { box.append(h('div', { class: 'bf-done' }, h('h3', { class: 'h3', text: P(sec.thanks) || ui('Thank you. Your brief has reached us and we will get back to you soon.') })), h('button', { type: 'button', class: 'more', html: esc(ui('Send another brief')) + ARROW_SVG, onclick: () => { Object.assign(st, { step: 0, services: [], answers: {}, contact: {}, notes: '', asked: '', occasion: '', sent: false }); draw(true); } })); return; }
     if (services.length === 1 && !st.services.length) st.services = [services[0].id];
     const list = steps(), cur = list[Math.min(st.step, list.length - 1)];
     box.append(h('ol', { class: 'bf-steps', 'aria-label': ui('Steps') }, ...list.map((s, i) => h('li', { class: i === st.step ? 'on' : i < st.step ? 'done' : '', 'aria-current': i === st.step ? 'step' : null }, h('b', { text: String(i + 1) }), h('span', { text: ui(STEP_NAMES[s]) })))));
@@ -75,7 +75,9 @@ export function briefSection(cfg, sec, page) {
       const b = h('button', { type: 'button', class: 'bf-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => {
         st.services = st.services.includes(s.id) ? st.services.filter((x) => x !== s.id) : sec.pickOne ? [s.id] : [...st.services, s.id]; draw(false); } }, serviceIcon(cfg, s), h('span', { text: s.label }));
       wrap.append(b); });
-    return h('div', {}, st.occasion ? h('p', { class: 'bf-occ mono', text: ui('Planning') + ': ' + st.occasion }) : null, h('p', { class: 'bf-ask', text: P(sec.pickText) || ui(sec.pickOne ? 'Which service do you need?' : 'Which services do you need? Pick one or more.') }), wrap);
+    /* the size or paper picked in the guide, shown from the first step (it sits in the notes on the next one) */
+    const asked = st.asked && st.notes.includes(st.asked) ? st.asked : '';
+    return h('div', {}, asked ? h('p', { class: 'bf-picked' }, h('b', { text: asked })) : null, st.occasion ? h('p', { class: 'bf-occ mono', text: ui('Planning') + ': ' + st.occasion }) : null, h('p', { class: 'bf-ask', text: P(sec.pickText) || ui(sec.pickOne ? 'Which service do you need?' : 'Which services do you need? Pick one or more.') }), wrap);
   }
   function questionsStep() {
     const qs = allQs(), wrap = h('div', { class: 'bf-qs' });
