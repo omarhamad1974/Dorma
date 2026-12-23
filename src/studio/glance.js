@@ -1,5 +1,5 @@
 /* ================= SITE AT A GLANCE =================
-   Design → Styles → "Site at a glance": every choice that changes the whole site, one dropdown each, on one screen.
+   Design → Whole look → "Site at a glance": every choice that changes the whole site, one dropdown each, on one screen.
    Each row reads and writes the same keys as its own Design tab (no new data), so the topic tabs keep the detail.
    Pure: no DOM, so tests/glance.test.ts can check it. The card is drawn by glancepanel.js. */
 import { OPT } from './data';
@@ -35,11 +35,11 @@ export const GLANCE_ROWS = [
     options: () => [['', 'As designed'], ...PRESETS.map((p) => [p.id, p.label + ': ' + p.hint.toLowerCase()])],
     get: (cfg) => str((isObj(theme(cfg).type) && isObj(theme(cfg).type.scale) && theme(cfg).type.scale.preset) || ''),
     set: (cfg, v) => { const t = box(theme(cfg), 'type'); t.scale = { ...SCALE_DEFAULTS, ...(isObj(t.scale) ? t.scale : {}), preset: v }; } },
-  { id: 'cardLook', group: 'Cards and buttons', label: 'Card look', tab: 'layout', ov: 'decoLook', theme: true,
+  { id: 'cardLook', group: 'Cards and buttons', label: 'Card look', tab: 'cards', ov: 'decoLook', theme: true,
     options: () => OPT.cardLook, get: (cfg) => str(deco(cfg).cardLook), set: (cfg, v) => { deco(cfg).cardLook = v; } },
-  { id: 'cardRound', group: 'Cards and buttons', label: 'Card corners', tab: 'layout', ov: 'decoLook', theme: true,
+  { id: 'cardRound', group: 'Cards and buttons', label: 'Card corners', tab: 'cards', ov: 'decoLook', theme: true,
     options: () => OPT.cardRound, get: (cfg) => str(deco(cfg).cardRound), set: (cfg, v) => { deco(cfg).cardRound = v; } },
-  { id: 'cardDesc', group: 'Cards and buttons', label: 'Short descriptions on cards', tab: 'layout', ov: 'decoLook', theme: true,
+  { id: 'cardDesc', group: 'Cards and buttons', label: 'Short descriptions on cards', tab: 'cards', ov: 'decoLook', theme: true,
     options: () => OPT.cardDesc, get: (cfg) => str(deco(cfg).cardDesc), set: (cfg, v) => { deco(cfg).cardDesc = v; } },
   { id: 'btnLook', group: 'Cards and buttons', label: 'Button look', tab: 'buttons', ov: 'decoLook', theme: true,
     options: () => OPT.btnLook, get: (cfg) => str(deco(cfg).btnLook), set: (cfg, v) => { deco(cfg).btnLook = v; } },

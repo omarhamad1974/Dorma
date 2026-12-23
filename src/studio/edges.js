@@ -2,9 +2,9 @@
    The top and bottom edge of a section can be a shape instead of a straight line: wave, curve, curve inward, slant,
    zigzag, torn paper or a CMYK stripe edge. The section is cut along the shape and slides a little over its
    neighbour, so what shows past the edge is really the next (or previous) section: its colour, picture or effect.
-   - Site default: Design → Spacing and layout → Section edges (cfg.theme.sections.edgeTop, edgeBottom, edgeSize,
+   - Site default: Design → Sections → Section edges (cfg.theme.sections.edgeTop, edgeBottom, edgeSize,
      edgeFlip, edgeStripes).
-   - One section: Pages → section → More options → Edge shapes (sec.edgeTop, edgeBottom, edgeSize, edgeFlip).
+   - One section: Pages → section → Background and edges (sec.edgeTop, edgeBottom, edgeSize, edgeFlip).
      "" follows the site default; "none" means a straight edge for this section even when the site has a shape.
    - Flip mirrors the shape left to right. In Arabic (right to left) every shape is mirrored again, so a slant that
      rises to the right in English rises to the left in Arabic.

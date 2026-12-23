@@ -1,9 +1,9 @@
 /* ================= TEXT AND ICON LOOK =================
    Global colours for headings, subtitles, text and icons, with overrides on a page, a section or a modal.
-   - Global: Design → Global style → Text and icons (cfg.theme.heading, cfg.theme.type.subColor / textColor, cfg.theme.iconColor;
+   - Global: Design → Text and icons (cfg.theme.heading, cfg.theme.type.subColor / textColor, cfg.theme.iconColor;
      sizes and fonts in cfg.theme.type). Light mode has its own (cfg.theme.light.heading / sub / text / icon).
    - Page: Pages → page → Text and icons on this page (page.text {custom, ...TEXT_KEYS}).
-   - Section: Pages → section → More options → Look (section.style {custom, title, sub, text, icon, ...}).
+   - Section: Pages → section → Text and icons (section.style {custom, title, sub, text, icon, ...}).
    - Modal: Modals → Look (modal.look {custom, heading, sub, text, icon, ...}).
    Each level sets CSS variables on its own element, so the nearest one wins: section → page or modal → global → designed colours.
    Empty values follow the level above. Pure: the site and the tests use textVarsFor(); applyTextVars() writes them. */
@@ -65,7 +65,7 @@ export function countTextOwn(cfg) {
    Pure helpers for the caption switch and the carousel title look (the site uses them through core.js). */
 
 /** Whether the caption shows with one Library picture or video: its own choice (Library → Caption on the site: "show" or "hide"),
-    else the site default (Design → Global style → Captions: cfg.theme.captions "hide" hides them all). */
+    else the site default (Design → Captions: cfg.theme.captions "hide" hides them all). */
 export function captionShown(cfg, mid) {
   const m = mid && cfg && Array.isArray(cfg.media) ? cfg.media.find(x => x && x.id === mid) : null, own = m && m.captionMode;
   if (own === 'show') return true;

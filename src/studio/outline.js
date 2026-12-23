@@ -86,9 +86,9 @@ function panelOutline(body){
       onclick: e => { e.stopPropagation(); change((p.nav ? "took " : "put ") + (plain(p.title) || p.id) + (p.nav ? " out of the menu" : " in the menu"), () => { p.nav = !p.nav; }); } });
     /* Pages → a page → "Hide all eyebrows on this page": the words stay saved */
     const eyePill = h("button", { class: "vis-pill ol-eyes", type: "button", "aria-pressed": p.hideEyebrows ? "true" : "false",
-      title: p.hideEyebrows ? "Every eyebrow on this page is hidden (the words are kept). Tap to show them" : "Eyebrows are shown on this page. Tap to hide them all (the words are kept)",
-      html: (p.hideEyebrows ? IC.eyeOff : IC.eye) + "<span>" + (p.hideEyebrows ? "Eyebrows hidden" : "Eyebrows") + "</span>",
-      onclick: e => { e.stopPropagation(); change((p.hideEyebrows ? "showed the eyebrows on " : "hid the eyebrows on ") + (plain(p.title) || p.id), () => { p.hideEyebrows = !p.hideEyebrows; }); } });
+      title: p.hideEyebrows ? "Every small line above a title on this page is hidden (the words are kept). Tap to show them" : "Small lines are shown on this page. Tap to hide them all (the words are kept)",
+      html: (p.hideEyebrows ? IC.eyeOff : IC.eye) + "<span>" + (p.hideEyebrows ? "Small lines hidden" : "Small lines") + "</span>",
+      onclick: e => { e.stopPropagation(); change((p.hideEyebrows ? "showed the small lines above titles on " : "hid the small lines above titles on ") + (plain(p.title) || p.id), () => { p.hideEyebrows = !p.hideEyebrows; }); } });
     const head = h("div", { class: "ol-phead" },
       h("span", { class: "handle ol-grip", html: IC.grip, title: "Drag to reorder pages", "aria-hidden": "true" }),
       fold,

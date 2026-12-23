@@ -133,7 +133,7 @@ function lightTheme(t){ const L=t.light||{}, ok=hexOk;
 function applyTheme(cfg,{mode="dark"}={}){
   const dark=cfg.theme, light=mode==="light", root=document.documentElement;
   root.classList.toggle("mode-light",light); root.classList.toggle("mode-dark",!light); root.classList.toggle("ar-follow",(cfg.theme.type||{}).arTitles==="follow"); root.style.colorScheme=light?"light":"dark";
-  /* Lines between sections (Design → Spacing and layout → Section edges): off by default, the edge shapes separate sections. */
+  /* Lines between sections (Design → Sections → Section edges): off by default, the edge shapes separate sections. */
   root.classList.toggle("sec-lines",!!((cfg.theme.sections||{}).lines));
   /* dark copies for parts that stay dark (heroes, carousels, a header over a hero) */
   { const r=root.style; r.setProperty("--dk-ink",dark.ink); r.setProperty("--dk-panel",dark.panel); r.setProperty("--dk-fg",dark.fg); r.setProperty("--dk-accent",dark.accent);
@@ -145,7 +145,7 @@ function applyTheme(cfg,{mode="dark"}={}){
   r.setProperty("--site-ink",t.ink); r.setProperty("--site-panel",t.panel); r.setProperty("--site-fg",t.fg); r.setProperty("--site-accent",t.accent);
   r.setProperty("--site-muted",rgba(t.fg,t.mutedOpacity)); r.setProperty("--site-faint",rgba(t.fg,t.lineOpacity)); r.setProperty("--site-glass",rgba(t.fg,.05));
   r.setProperty("--muted",rgba(t.fg,t.mutedOpacity)); r.setProperty("--faint",rgba(t.fg,t.lineOpacity)); r.setProperty("--glass",rgba(t.fg,.05));
-  /* hover (Design → Styles → Palettes): the palette's own, else worked out from the pop colour (palettes.js hoverFor) */
+  /* hover (Design → Whole look → Palettes): the palette's own, else worked out from the pop colour (palettes.js hoverFor) */
   r.setProperty("--hover",hexOk(t.hover)?t.hover:hoverFor(t.accent,t.ink));
   r.setProperty("--accent-soft",rgba(t.accent,.12)); r.setProperty("--accent-line",rgba(t.accent,.55)); r.setProperty("--accent-glow",rgba(t.accent,.5));
   r.setProperty("--display",`"${t.display}",${fb}`); r.setProperty("--body",`"${t.body}",${fb}`); r.setProperty("--btn-glow",rgba(t.accent,Math.max(0,Math.min(1,cfg.motion.buttonGlow??.45))*.75)); r.setProperty("--btn-glow-on",(+(cfg.motion.buttonGlow??.45))>0?"1":"0");
@@ -155,14 +155,14 @@ function applyTheme(cfg,{mode="dark"}={}){
   headerVars(r,t.header||{});
   /* type: sizes multiply the built-in sizes; fonts for subtitles and labels follow Body and Labels when empty */
   r.setProperty("--ts-title",String(num(ty.titleSize,1))); r.setProperty("--ts-h",String(num(ty.headingSize,1))); r.setProperty("--fw-h",String(num(ty.headingWeight,500)));
-  /* titles (Design → Global style → Titles and title icons): carousel and hero titles and section titles can each have their own font and weight */
+  /* titles (Design → Titles and title icons): carousel and hero titles and section titles can each have their own font and weight */
   setVar(r,"--fw-title",num(ty.titleWeight,null)==null?null:String(+ty.titleWeight)); setVar(r,"--title-font",fontStack(ty.titleFont,fb)); setVar(r,"--head-font",fontStack(ty.headingFont,fb));
   r.setProperty("--ts-sub",String(num(ty.subSize,1))); r.setProperty("--ts-body",String(num(ty.bodySize,1))); r.setProperty("--ts-label",String(num(ty.labelSize,1)));
   setVar(r,"--sub-font",fontStack(ty.subFont,fb)); setVar(r,"--label-font",fontStack(ty.labelFont,fb));
   r.setProperty("--hand",`"${ty.hand||"Caveat"}","${ty.handAr||"Aref Ruqaa"}",cursive`);
   loadFonts([t.display,t.body,t.mono,ty.subFont,ty.labelFont,ty.titleFont,ty.headingFont,ty.arabic,ty.hand||"Caveat",ty.handAr||"Aref Ruqaa"]);
   sectionVars(r,t.sections||{}); modalVars(r,t.modals||{});
-  /* type scale (Design → Text → Title and text scale, typescale.js): one size per level; while it is on, Design's size multipliers give way to it */
+  /* type scale (Design → Text and icons → Text → Title and text scale, typescale.js): one size per level; while it is on, Design's size multipliers give way to it */
   { const on=scaleOn(cfg); root.classList.toggle("tsc",on); Object.entries(scaleVars(cfg)).forEach(([k,v])=>setVar(r,k,v));
     if (on){ ["--ts-title","--ts-h","--ts-sub","--ts-body","--ts-label"].forEach(k=>r.setProperty(k,"1")); r.removeProperty("--md-ts"); } }
   /* text and icon colours (Global style → Text and icons); light mode uses its own so a light text colour never lands on a light page */
@@ -261,7 +261,7 @@ if (typeof document!=="undefined") document.addEventListener("error",e=>{ const 
   if (t instanceof HTMLImageElement && !t.dataset.brandFb){ const fb=brandFallback(t.currentSrc||t.src); if (fb){ t.dataset.brandFb="1"; t.src=fb; } } },true);
 import { SILVER_PRESETS, LOGO_DEFAULTS, LOGO_SIZES, logoSize } from './logos';
 /* ================= LOGO VERSIONS AND PLACES =================
-   Design → Logo (cfg.site.logos). Versions: the white logo (dark backgrounds), the colour logo (light backgrounds),
+   Design → Header, logo and menus → Logo (cfg.site.logos). Versions: the white logo (dark backgrounds), the colour logo (light backgrounds),
    a silver one made from another version with a gradient mask (works with PNG and SVG alike), and any SVG or library
    image added in the studio. Each place (header, header over a hero, full-screen menu, footer, loader) picks a version
    for dark and light backgrounds and has its own size on computers and on phones. "auto" = white on dark, colour on light. */
@@ -503,7 +503,7 @@ function renderFlow(cfg,flowId,opts={}){
 /* ---------- timing (storytelling) ----------
    Sections and modals can carry timing:{eyebrow,title,text,media,flow,more,...}: the second each piece starts,
    counted from when the section comes into view or the modal opens. Empty = the built-in default. */
-const TIMING_PARTS = { eyebrow:"Eyebrow", title:"Title", text:"Text", media:"Image or video", flow:"Flow", stagger:"Gap between flow items", detail:"Flow detail", more:"Button", duration:"Seconds on screen" };
+const TIMING_PARTS = { eyebrow:"Small line above the title", title:"Title", text:"Text", media:"Image or video", flow:"Flow", stagger:"Gap between flow items", detail:"Flow detail", more:"Button", duration:"Seconds on screen" };
 function cue(t,key,def){ const v=t&&t[key]; return v===""||v==null||isNaN(+v)?def:Math.max(0,+v); }
 function animateFlow(cfg,ctl,extraDelay=0,at=null,stagger=null){
   const a=flowAnim(cfg,ctl.flow);

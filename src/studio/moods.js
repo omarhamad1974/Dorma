@@ -1,4 +1,4 @@
-/* Mood presets (Design → Styles → Styles, "Ready-made styles"): one press changes colours, fonts, shapes and motion together. Each mood is a
+/* Mood presets (Design → Whole look → Styles, "Ready-made styles"): one press changes colours, fonts, shapes and motion together. Each mood is a
    ready palette (palettes.js), an English + Arabic font pair, card and button looks, corners, section edges and how
    things move. Pages, sections and items set to Custom keep their own looks; site text is never touched.
    Undo: moodSnapshot() before, restoreMood() after. Pure: no DOM, so tests can import it. */

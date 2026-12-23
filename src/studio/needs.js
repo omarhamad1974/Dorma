@@ -2,7 +2,7 @@
    One list, cfg.needs, next to the services tree: what the client wants to do ("Opening a store"), each pointing at the
    services that help. A need never copies a service: names, texts, pictures and pages stay on the services tree.
    { id, title, text, desc, services: [category ids, in order; the first three show on cards], media, icon, page, hidden }
-   - Edited in Pages and content → Client needs (needspanel.js).
+   - Edited in Pages and content → Solution finder (needspanel.js).
    - Shown by the section `finder` (findersite.js): By Need cards and By Service cards. servicesfill.js applyServicesTree
      fills the section (needCards, serviceCards) and adds the pop-ups "_need-<id>" each time the site is drawn.
    - "Request a quote" (cfg.site.quoteAsk): opens the page holding the Project brief form with the services picked. The

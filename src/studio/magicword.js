@@ -14,7 +14,7 @@
      cards     the section's card surface, corners and hover
      buttons   the section's button look
    Not possible on their own: one card or item inside a section (cards share their section's design), one word,
-   one picture (Photo looks do that, under Library or the section), and the whole site (Design → Styles → Moods).
+   one picture (Photo looks do that, under Library or the section), and the whole site (Design → Whole look → Styles).
 
    Settings: draft ai.voice.magic (words, comma separated) and ai.voice.magicListen (listen while Edit on page is on).
    Pure: no DOM. Tested in tests/magicword.test.ts. */

@@ -112,7 +112,7 @@ export function tuneBlock(st,langs,onChange,{refs=true}={}){
   ps.addEventListener("change",()=>{ st.presetId=ps.value; const p=(D.ai.presets||[]).find(x=>x.id===ps.value); st.tune=clone({...D.ai.style,...(p?p.style:{})}); onChange(); });
   const saveP=h("button",{type:"button",class:"btn sm",text:"Save as preset",onclick:()=>{
     const name="My style "+((D.ai.presets||[]).length+1);
-    const p={ id:"pr-"+Date.now().toString(36), name, style:clone(st.tune) }; D.ai.presets=[...(D.ai.presets||[]),p]; st.presetId=p.id; touchAi(); toast("Saved as \""+name+"\". Rename it under AI writing → Saved styles."); onChange(); }});
+    const p={ id:"pr-"+Date.now().toString(36), name, style:clone(st.tune) }; D.ai.presets=[...(D.ai.presets||[]),p]; st.presetId=p.id; touchAi(); toast("Saved as \""+name+"\". Rename it under Writing help → AI writer → Saved styles."); onChange(); }});
   grid.append(h("label",{class:"ai-f wide"},h("span",{text:"Preset"}),h("div",{class:"ai-row"},ps,saveP)));
   TUNE_KEYS.forEach(k=>{
     if (k==="arabicStyle" && !langs.includes("ar")) return;
@@ -148,7 +148,7 @@ export function openAi(ctx){
   const st={ tune:clone(D.ai.style||{}), presetId:"", refs:new Set(pickRefs(D.ai.refs)), extra:"", open:false, q:"", svc:"" };
   /* Writing help → AI writer → Lengths and style: a service description or a carousel slide title/paragraph has set word ranges */
   const words=ctx.obj&&ctx.key?boxWords(D,ctx.obj,ctx.key):null;
-  /* Writing help → Service references: the service this box is about (its section's, page's or pop-up's), else one named in it */
+  /* Writing help → Service facts for AI: the service this box is about (its section's, page's or pop-up's), else one named in it */
   const svcText=()=>[ctx.label, ctx.group, body.dataset.brief||"", ...Object.values(ctx.get()||{})].join("\n");
 
   const back=h("div",{class:"ai-back"}), dlg=h("div",{class:"ai-dlg",role:"dialog","aria-modal":"true","aria-label":"Write with AI"});

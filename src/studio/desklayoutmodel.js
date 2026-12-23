@@ -1,5 +1,5 @@
 /* ================= DESKTOP AND TABLET LAYOUT: the plain rules (no DOM, so tests can import it) =================
-   Pages → a section → More options → Desktop and tablet layout. Stored on the section as `desk`:
+   Pages → a section → Layout. Stored on the section as `desk`:
      split      ""      the heading sits over the content (as before)
                 "start" the heading column is on the start side, content beside it (the end side in Arabic)
                 "end"   the heading column is on the end side

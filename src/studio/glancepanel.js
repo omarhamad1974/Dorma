@@ -7,7 +7,7 @@ import { Store } from './store';
 import { card, openPanel, touch } from './admin';
 import { glanceRows, setGlance, GLANCE_GROUPS } from './glance';
 
-const TAB_WORDS = { theme: 'Colours', text: 'Text', layout: 'Spacing and layout', buttons: 'Buttons', motion: 'Motion', pictures: 'Pictures', site: 'Site basics' };
+const TAB_WORDS = { theme: 'Colours', text: 'Text', layout: 'Sections', cards: 'Cards', buttons: 'Buttons', motion: 'Motion', pictures: 'Pictures', site: 'Site basics' };
 let seq = 0;
 
 /** @param {(kind: string, opts: object) => Node|null} ovHint "N places use their own" list from admin.js */

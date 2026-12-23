@@ -1,6 +1,6 @@
 /* ================= WHATSAPP ICON ON BUTTONS (pure) =================
    Every button that opens a WhatsApp chat shows the WhatsApp logo beside its words, so visitors know where it goes.
-   Studio → Design → Buttons (cfg.motion.deco.waIcon): '' = on, in the button's own colour; 'green' = on, WhatsApp green;
+   Studio → Design → Cards and buttons → Buttons (cfg.motion.deco.waIcon): '' = on, in the button's own colour; 'green' = on, WhatsApp green;
    'off' = no icon. A flow item with an icon of its own keeps it. Styled in wabutton.css (.wa-bi). */
 import { WA_LOGO } from './wabutton';
 

@@ -11,7 +11,7 @@ import { h, plain } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, confirmInline, masterDetail, Admin, withBackground, secTitle } from './admin';
 import { SECTION_TYPES } from './data';
-import { decoEditor } from './decoeditor';
+import { decoParts } from './decoeditor';
 import { typePicker, registerTemplates } from './typepick';
 import { TEMPLATES, TEMPLATE_TYPES, BLOCK_GROUPS, groupName, addBlock, sectionFromTemplate, placement, copyOf, blockById, blockUses, deleteBlock, duplicateBlock } from './blocks';
 
@@ -39,7 +39,7 @@ const usesText = (D, b) => { const u = blockUses(D, b.id); return u.length ? "On
 /* ---------- the Blocks tab ---------- */
 export function panelBlocks(body) {
   const D = Store.draft; D.blocks = Array.isArray(D.blocks) ? D.blocks : [];
-  body.append(h("p", { class: "adm-intro", text: "A block is a part of a page you make once and use anywhere: a photo grid, a row of cards, a picture with text, questions and answers, a team, a logo wall and more. Start from a template, change the words and pictures, then place it on any page or modal. Placed linked, it changes everywhere when you edit it here. Placed as a copy, each page keeps its own." }));
+  body.append(h("p", { class: "adm-intro", text: "A block is a part of a page you make once and use anywhere: a photo grid, a row of cards, a picture with text, questions and answers, a team, a logo wall and more. Start from a template, change the words and pictures, then place it on any page or pop-up. Placed linked, it changes everywhere when you edit it here. Placed as a copy, each page keeps its own." }));
   const start = card(h("span", { class: "grow" }, "Start a new block from a template"),
     h("p", { class: "adm-intro", style: "margin:0", text: "Each template comes with sample words to replace, and a sensible look you can change. Tip: on a page, any section can also be saved as a block (open the section → Save as block)." }),
     h("div", { class: "blk-start" }, templatePicker({ label: "＋ New block from a template…", onPick: (tid) => { const b = addBlock(D, { template: tid }); if (!b) return; Admin.sel.blockLib = b.id; touch(); openPanel("blockLib"); toast("New block made. Change its words and pictures, then place it on a page."); } })));
@@ -53,14 +53,14 @@ function blockDetail(D, b, redrawList) {
   if (!T) return [h("p", { class: "adm-intro", text: "This block's type isn't known to this studio version." })];
   const uses = h("div", { class: "blk-uses" });
   const drawUses = () => { uses.textContent = ""; const u = blockUses(D, b.id);
-    if (!u.length) uses.append(h("p", { class: "hint", style: "margin:0", text: "Not on any page or modal yet. Place it below." }));
-    u.forEach((x) => uses.append(h("div", { class: "blk-use" }, h("span", { class: "k", text: x.kind === "page" ? "Page" : "Modal" }), h("b", { text: x.title }), x.hidden ? h("span", { class: "warn", text: " · hidden there" }) : null,
+    if (!u.length) uses.append(h("p", { class: "hint", style: "margin:0", text: "Not on any page or pop-up yet. Place it below." }));
+    u.forEach((x) => uses.append(h("div", { class: "blk-use" }, h("span", { class: "k", text: x.kind === "page" ? "Page" : "Pop-up" }), h("b", { text: x.title }), x.hidden ? h("span", { class: "warn", text: " · hidden there" }) : null,
       h("button", { class: "btn sm", type: "button", text: "Open", onclick: () => { Admin.sel[x.kind === "page" ? "pages" : "modals"] = x.id; Admin.openSec = x.section; openPanel(x.kind === "page" ? "pages" : "modals"); } })))); };
   drawUses();
   /* place it on a page or a modal */
-  const where = h("select", { "aria-label": "Page or modal" });
+  const where = h("select", { "aria-label": "Page or pop-up" });
   D.pages.forEach((p) => where.append(h("option", { value: "page:" + p.id, text: "Page · " + (P(p.title) || p.id) })));
-  D.modals.forEach((m) => where.append(h("option", { value: "modal:" + m.id, text: "Modal · " + (m.name || P(m.title) || m.id) })));
+  D.modals.forEach((m) => where.append(h("option", { value: "modal:" + m.id, text: "Pop-up · " + (m.name || P(m.title) || m.id) })));
   const placeIt = (linked) => { const [k, id] = where.value.split(":"); const host = k === "page" ? D.pages.find((p) => p.id === id) : D.modals.find((m) => m.id === id); if (!host) return;
     host.sections = Array.isArray(host.sections) ? host.sections : []; host.sections.push(linked ? placement(b.id) : copyOf(b)); touch(); drawUses(); redrawList();
     toast(linked ? "Placed at the end of " + (P(host.title) || host.name || id) + ", linked. Drag it into place under Pages." : "A copy was added at the end of " + (P(host.title) || host.name || id) + "."); };
@@ -72,9 +72,9 @@ function blockDetail(D, b, redrawList) {
     card(h("span", { class: "grow" }, "Block"), fieldsFor(b, [["name", "text", "Name in the studio", { rename: true }], ["group", "select", "Group", { options: groups, preview: false }], ["note", "text", "Note for the team (optional)", { wide: true }]], () => redrawList())),
     card("Preview", h("div", { class: "blk-place" }, h("p", { class: "hint", style: "margin:0;flex:1 1 260px", text: "Live preview shows this block on its own, exactly as visitors will see it, and updates while you edit. Switch it to phone width to check phones." }),
       h("button", { class: "btn sm primary", type: "button", html: IC.pv + "Show in Live preview", onclick: () => Admin.openLive && Admin.openLive() }))),
-    card("Used on", uses, h("p", { class: "hint", style: "margin:6px 0 0", text: "Place it on another page or a modal:" }), place),
+    card("Used on", uses, h("p", { class: "hint", style: "margin:6px 0 0", text: "Place it on another page or a pop-up:" }), place),
     card(h("span", { class: "grow" }, "Content and look · " + T.label),
-      h("div", { class: "sec-body" }, ...withBackground(s, (ex) => [fieldsFor(s, T.fields.filter((f) => f[1] !== "timing")), ex({ smart: smartBox(s, { open: true }), deco: decoEditor(s, { G: D.motion.deco }), timing: T.fields.filter((f) => f[1] === "timing") })]))),
+      h("div", { class: "sec-body" }, ...withBackground(s, (ex) => [fieldsFor(s, T.fields.filter((f) => f[1] !== "timing")), ex({ smart: smartBox(s, { open: true }), deco: decoParts(s, { G: D.motion.deco }), timing: T.fields.filter((f) => f[1] === "timing") })]))),
     h("div", { class: "blk-danger" },
       h("button", { class: "btn sm", type: "button", html: IC.copy + "Duplicate block", onclick: () => { const c = duplicateBlock(D, b.id); if (!c) return; Admin.sel.blockLib = c.id; touch(); openPanel("blockLib"); toast("Block duplicated. The copy isn't placed anywhere yet."); } }),
       h("button", { class: "btn danger sm", type: "button", text: "Delete block", onclick: (e) => confirmInline(e.currentTarget, "Delete this block? Pages that show it keep a copy of it, so nothing disappears.", () => { const n = deleteBlock(D, b.id); touch(); openPanel("blockLib"); toast(n ? "Block deleted. " + n + (n === 1 ? " place keeps" : " places keep") + " a copy." : "Block deleted."); }) }))
@@ -112,7 +112,7 @@ export function placementBody(s, list, redraw) {
     b ? h("div", { class: "blk-place" },
       h("button", { class: "btn sm primary", type: "button", html: IC.edit + "Edit the block", onclick: () => { Admin.sel.blockLib = b.id; openPanel("blockLib"); } }),
       h("button", { class: "btn sm", type: "button", html: IC.copy + "Unlink: make it a copy here", title: "This page gets its own copy to edit; the saved block stays as it is", onclick: (e) => confirmInline(e.currentTarget, "Make this place its own copy? Later edits to the saved block won't show here.", () => { const i = list.indexOf(s); if (i >= 0) list[i] = copyOf(b, s); touch(); redraw(); toast("This place now has its own copy."); }, "Make a copy") })) : null,
-    h("p", { class: "hint", style: "margin:0", text: "This place keeps its own Shown / Hidden switch and label (More options)." }),
+    h("p", { class: "hint", style: "margin:0", text: "This place keeps its own Shown / Hidden switch and label (Name, link and category)." }),
     fieldsFor(s, [["anchor", "text", "Label here (optional; empty uses the block's)"]]));
 }
 /** "Save as block" for a section on a page: keeps the section, or swaps it for the linked block. */

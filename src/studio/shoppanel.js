@@ -1,6 +1,6 @@
 /* ================= STUDIO › CONTENT › SHOP =================
    The product catalogue for the whole site (cfg.products) and the shop settings (cfg.shop): product types, currency,
-   prices on or off (product categories come from Pages and content → Categories), price ranges for the filter, the wish list's words and who may send one, search-engine data.
+   prices on or off (product categories come from Pages and content → Services and categories), price ranges for the filter, the wish list's words and who may send one, search-engine data.
    Each product: name, short line, full description, type, price range, unit, minimum order (MOQ), its own price
    on or off, a code, photos and videos from the Library, YouTube links, hidden, sample.
    Products go live with Publish. Shop sections (Pages, Blocks, the ＋ gallery) choose which of them they show.
@@ -27,7 +27,7 @@ function shopPlaces(D) {
     if (sec && sec.type === 'shop') out.push({ where: where + ' · ' + (plain(sec.title) || plain(sec.eyebrow) || 'Shop section'), go, sec, hidden: !!(s.hidden || sec.hidden) });
   });
   (D.pages || []).forEach((p) => look(p.sections, 'Page: ' + (plain(p.title) || p.id), () => { Admin.sel.pages = p.id; openPanel('pages'); }));
-  (D.modals || []).forEach((m) => look(m.sections, 'Modal: ' + (m.name || plain(m.title) || m.id), () => { Admin.sel.modals = m.id; openPanel('modals'); }));
+  (D.modals || []).forEach((m) => look(m.sections, 'Pop-up: ' + (m.name || plain(m.title) || m.id), () => { Admin.sel.modals = m.id; openPanel('modals'); }));
   (D.blocks || []).forEach((b) => { if (b.section && b.section.type === 'shop') out.push({ where: 'Block: ' + plain(b.name), go: () => { Admin.sel.blockLib = b.id; openPanel('blockLib'); }, sec: b.section, hidden: false }); });
   return out;
 }
@@ -37,7 +37,7 @@ export function panelShop(body) {
   body.append(h('p', { class: 'adm-intro' },
     'Your products, added once and shown by any Shop section (add one with ＋ on a page: Shop and products). Visitors filter them, open a product to see every photo and video, ',
     'choose a quantity (never under the minimum order) and send a wish list. Wish lists arrive under ',
-    h('button', { type: 'button', class: 'linkish', text: 'Clients → Wish lists', onclick: () => openPanel('wishlists') }), '. Publish to put product changes live.'));
+    h('button', { type: 'button', class: 'linkish', text: 'Clients and messages → Wish lists', onclick: () => openPanel('wishlists') }), '. Publish to put product changes live.'));
   body.append(h('p', { class: 'hint' }, 'To choose products for one page or one client, make a catalogue in ', h('button', { type: 'button', class: 'linkish', text: 'Pages and content → Catalogues', onclick: () => openPanel('catalogues') }), '.'));
   const places = shopPlaces(D);
   body.append(card('Where products show',
@@ -45,7 +45,7 @@ export function panelShop(body) {
       : h('p', { class: 'adm-intro', style: 'margin:0', text: 'No Shop section yet. On a page, press ＋ and choose a template under "Shop and products" (grid, list with side filters, large cards, compact catalogue or a featured strip).' })));
 
   /* ---------- products ---------- */
-  /* A product's category comes from the site's one list (Pages and content → Categories); sub-categories show under their main one */
+  /* A product's category comes from the site's one list (Pages and content → Services and categories); sub-categories show under their main one */
   const typeOpts = () => productTypeOptions(D);
   const wrap = h('div'); body.append(card('Products (' + D.products.length + ')', wrap));
   const tools = h('div', { class: 'pr-tools' });
@@ -63,7 +63,7 @@ export function panelShop(body) {
   /* ---------- categories (they used to be the Shop's own product types) ---------- */
   body.append(card('Product categories', h('p', { class: 'adm-intro', style: 'margin:0' },
     'Products use the site\'s one category list, the same one as the Library, the blog, pages and sections. Visitors filter by the categories your products are in, in the list\'s order. Add, rename or reorder them in ',
-    h('button', { type: 'button', class: 'linkish', text: 'Pages and content → Categories', onclick: () => openPanel('categories') }), '.')));
+    h('button', { type: 'button', class: 'linkish', text: 'Pages and content → Services and categories', onclick: () => openPanel('categories') }), '.')));
 
   /* ---------- prices ---------- */
   const bands = h('div', { class: 'shop-types' });

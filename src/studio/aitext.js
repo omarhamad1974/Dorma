@@ -36,7 +36,7 @@ export function requestBody({ action, langs, text, from, brief="", field, contex
     general: general==null ? ai.general===true : !!general,
     image: action==="describe" ? image : null,
     tune: tune || ai.style || {},
-    /* the service's own reference links first (Writing help → Service references), then the editor's, 3 pages at most */
+    /* the service's own reference links first (Writing help → Service facts for AI), then the editor's, 3 pages at most */
     refs: [...new Set([...(svc&&svc.urls||[]), ...(refs || [])])].filter(u=>typeof u==="string" && /^https?:\/\//i.test(u.trim())).slice(0,3),
     svcRef: svc&&svc.text ? svc.text : "",
     /* Writing help → AI writer → Lengths and style: { en:[lo,hi], ar:[lo,hi] } for this kind of box (ailengths.js boxWords) */

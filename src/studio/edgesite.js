@@ -2,8 +2,8 @@
    Cuts each page section along its top and bottom edge shape (edges.js) with a CSS mask, and slides it over its
    neighbour by the edge height, so what shows past the cut is the neighbour itself (its colour, picture or effect).
    The section gets the same extra room inside so its words never sit in the cut. A CMYK stripe edge adds three
-   coloured bands along the cut. Arabic mirrors every shape. Settings: Design → Spacing and layout → Section edges,
-   and Pages → section → More options → Edge shapes. */
+   coloured bands along the cut. Arabic mirrors every shape. Settings: Design → Sections → Section edges,
+   and Pages → section → Background and edges. */
 import { pageEdges, edgeMask, stripeSvg } from './edges';
 
 const CLS = ['edged', 'edge-t', 'edge-b', 'over-t', 'over-b'];

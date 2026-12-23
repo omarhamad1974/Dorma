@@ -6,12 +6,12 @@
 
 /** Areas a role can have a level in, in the order the studio shows them. */
 export const AREAS = [
-  ['words', 'Text and pictures', 'The words and picture choices on pages, sections, modals, flows and site titles'],
+  ['words', 'Text and pictures', 'The words and picture choices on pages, sections, pop-ups, flows and site titles'],
   ['pages', 'Pages and outline', 'Add, remove and reorder pages and sections, the menu, carousels and section settings'],
-  ['blocks', 'Blocks, flows, modals and icons', 'Reusable blocks and the building blocks buttons open'],
+  ['blocks', 'Blocks, flows, pop-ups and icons', 'Reusable blocks and the building blocks buttons open'],
   ['blog', 'Blog', 'Blog posts'],
   ['shop', 'Shop', 'Products, product types, prices and the wish list settings'],
-  ['design', 'Design', 'Colours, fonts, logo, animation, global style and site settings'],
+  ['design', 'Design', 'Colours, fonts, logo, animation, site style and site settings'],
   ['library', 'Library', 'Upload, sort and remove pictures, videos and PDFs'],
   ['proposals', 'Presentations', 'Presentations, proposals and offers for clients, and their templates'],
   ['clients', 'Clients and leads', 'Client and lead details, logins for clients'],
@@ -43,7 +43,7 @@ export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(n
 /** Which area each studio tab belongs to. A tab is shown when the account can at least view its area. */
 export const PANEL_AREA = {
   outline: 'pages', connections: 'pages', categories: 'library', services: 'pages', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', wishlists: 'clients', shop: 'shop', catalogues: 'shop', printForms: 'shop',
-  import: 'pages', langcheck: 'words', replace: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', text: 'design', iconLook: 'design', buttons: 'design', pictures: 'design', layout: 'design', headerMenu: 'design', logo: 'design',
+  import: 'pages', langcheck: 'words', replace: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', text: 'design', iconLook: 'design', buttons: 'design', pictures: 'design', layout: 'design', cards: 'design', headerMenu: 'design', logo: 'design',
   motion: 'design', needs: 'design', site: 'design', studioOpts: 'design', bottomBar: 'design', waButton: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library', mockups: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialTemplates: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', socialAds: 'social', campaigns: 'social', campaignResults: 'social', pipeline: 'clients',
   health: 'care', seo: 'design', deliver: 'team', sites: 'team', backups: 'care', team: 'team', roles: 'team', changelog: 'team'

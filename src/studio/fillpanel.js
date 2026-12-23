@@ -110,7 +110,7 @@ export function openFill(what, host, redraw){
         tick("english", "Write the missing English", "Empty English boxes are written new; a box with only Arabic gets English from it."),
         tick("arabic", "Fill the missing Arabic from the English", opt.arabic || arabicOn() ? "Also for the English written now." : "The site is English only (Pages and content → Site basics).", !arabicOn()),
         tick("general", "Use general industry knowledge", "Explain printing, materials or marketing in general terms. Dorma facts still only come from your site."),
-        tick("optional", "Also fill boxes that can stay empty", "Eyebrows, small labels, captions, bullet lists and button words. They are listed either way, just not ticked."),
+        tick("optional", "Also fill boxes that can stay empty", "Small lines above titles, labels, captions, bullet lists and button words. They are listed either way, just not ticked."),
         tick("hidden", "Include hidden sections and cards"),
         tick("remember", "Remember this style as my default")),
       h("div", { class: "ai-foot" }, h("span", { class: "ai-note", text: "Next you see every box it will fill, before anything is written." }),
@@ -158,7 +158,7 @@ export function openFill(what, host, redraw){
       h("ul", {}, ...facts.map(b => h("li", {}, h("span", { class: "pw-where", text: b.where + " › " + b.label })))),
       h("p", { class: "hint", text: "Numbers, names, quotes, prices, codes and links only Dorma knows." })));
     if (hiddenLeft) notes.push(h("p", { class: "hint", text: hiddenLeft + (hiddenLeft === 1 ? " box is" : " boxes are") + " in hidden sections or cards and left alone. Go back to include them." }));
-    if (linked) notes.push(h("p", { class: "hint", text: linked + (linked === 1 ? " linked block is" : " linked blocks are") + " shared with other pages and left alone. Fill " + (linked === 1 ? "it" : "them") + " under Blocks." }));
+    if (linked) notes.push(h("p", { class: "hint", text: linked + (linked === 1 ? " linked block is" : " linked blocks are") + " shared with other pages and left alone. Fill " + (linked === 1 ? "it" : "them") + " under Saved blocks." }));
     go.onclick = () => startRun();
     body.append(...notes, info, h("div", { class: "ai-foot" }, h("span", { class: "ai-note", text: "Nothing changes until you check the new words in the next step." }),
       h("div", { class: "ai-row" }, h("button", { class: "btn", type: "button", text: "Back", onclick: drawStyle }), go)));

@@ -132,7 +132,7 @@ export function writeRequest(batch, { context = "", brief = "", tune = {}, gener
   return { action: "writeBatch", items, context: str(context).slice(0, 5000), brief: str(brief).slice(0, 1500), tune: tune || {}, general: !!general,
     brand: ai.brand || "", arabic: ai.arabic || "", avoid: ai.avoid || "", model: ai.model === "lite" ? "lite" : "flash", order: aiOrder(ai),
     glossary: glossaryForRequest(glossary, [context, ...items.map(i => i.near + "\n" + i.ar)].join("\n")),
-    /* Writing help → Service references: the reference of the service this place is about, and its links (3 pages at most) */
+    /* Writing help → Service facts for AI: the reference of the service this place is about, and its links (3 pages at most) */
     ...(svc && svc.text ? { svcRef: svc.text, refs: (svc.urls || []).slice(0, 3) } : {}) };
 }
 

@@ -1,0 +1,53 @@
+/* Library: category drop-down, For the website counts, picture size (catdrop.js, libcount.js) */
+.cat-drop-box{position:relative;flex:1 1 340px;max-width:560px;min-width:0}
+.cat-drop-btn,.cat-drop-row{display:grid;align-items:center;gap:10px;width:100%;text-align:start;font:inherit;color:var(--fg);cursor:pointer}
+.cat-drop-btn{grid-template-columns:minmax(0,1fr) auto auto 18px;padding:8px 11px;min-height:40px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);font-size:.86rem}
+.cat-drop-btn:is(:hover,[aria-expanded=true]){border-color:var(--accent)}
+.cd-chev svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.cd-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-n{font-weight:600;font-variant-numeric:tabular-nums;text-align:end}
+.cat-drop-list{position:absolute;z-index:40;inset:calc(100% + 6px) auto auto 0;width:100%;max-height:min(60vh,460px);overflow:auto;padding:6px;border-radius:10px;border:1px solid var(--faint);background:var(--panel);box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.cat-drop-list[hidden]{display:none}
+.cd-head,.cat-drop-row{grid-template-columns:minmax(0,1fr) 44px 178px}
+.cd-head{display:grid;gap:10px;margin:0;padding:4px 10px 6px;font-size:.72rem;color:var(--muted)}
+.cd-head span:nth-child(2){text-align:end}
+.cat-drop-row{padding:7px 10px;border:0;border-radius:7px;background:none;font-size:.84rem}
+.cat-drop-row:hover{background:var(--accent-soft)}
+.cat-drop-row.on{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.cat-drop-row.drop{outline:2px solid var(--accent);background:var(--accent-line)}
+.cat-drop-row.is-hidden{opacity:.55}
+.cat-drop-row.lv0 .cd-name{font-weight:600}
+.cat-drop-row.lv1 .cd-name{padding-inline-start:16px}
+.cat-drop-row.lv2 .cd-name{padding-inline-start:32px}
+.cat-drop-row.lv3 .cd-name{padding-inline-start:48px}
+/* dragging pictures: the list stays in reach however far down the grid they came from */
+.cat-drop-box.dragging .cat-drop-list{position:fixed;inset:90px 16px auto auto;width:min(480px,46vw);max-height:calc(100vh - 120px);border-color:var(--accent)}
+.mk-badge{display:inline-flex;align-items:center;gap:7px;font-size:.74rem;white-space:nowrap;color:var(--muted)}
+.mk-badge.is-some,.mk-badge.is-all{color:var(--fg)}
+.mk-bar{flex:none;width:34px;height:6px;border-radius:9px;background:linear-gradient(90deg,#0a8f5b var(--mk,0%),color-mix(in srgb,var(--fg) 18%,transparent) 0)}
+/* picture size */
+.lib-sizes{display:flex;align-items:center;gap:8px;margin-inline-start:auto;font-size:.8rem;color:var(--muted)}
+.lib-sizes .media-pick-size button{min-width:36px}
+.lib-grid[data-size]{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--lib-w,180px)),1fr))}
+.lib-grid[data-size=s]{gap:8px}
+.lib-grid[data-size=s] .meta{padding:5px 7px;font-size:.7rem}
+.lib-grid[data-size=s] .meta>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-grid[data-size=s] .meta small,.lib-grid[data-size=s] .kind-badge,.lib-grid[data-size=s] .thumb>.kind-badge{display:none}
+/* What is in each category: one more column */
+.cat-use .mk-badge{white-space:normal}
+/* icon choice: one line until it is opened */
+.icon-now{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.icon-now .in-sw{display:grid;place-items:center;width:38px;height:38px;border-radius:8px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)}
+.icon-now .in-sw svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.icon-pick-wrap .icon-pick{max-height:236px;overflow:auto;padding:2px}
+@media (max-width:600px){
+  .cat-drop-box{flex-basis:100%}
+  .cat-drop-btn{grid-template-columns:minmax(0,1fr) auto auto 18px;gap:8px}
+  .cd-head,.cat-drop-row{grid-template-columns:minmax(0,1fr) 34px 142px;gap:8px}
+  .cat-drop-row .mk-bar,.cat-drop-btn .mk-bar{display:none}
+  .lib-sizes{margin-inline-start:0}
+}
+.cat-edit-btn{display:inline-flex;align-items:center;gap:6px;color:var(--fg)}
+.cat-edit-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
+.adm .lib-filters :is(select,input[type=search]),.adm .cat-new select{background:var(--field-bg)}
+@media (max-width:600px){.lib-filters select{flex:1 1 40%;min-width:0}}

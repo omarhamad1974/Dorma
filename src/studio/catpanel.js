@@ -72,7 +72,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
       if (lastIcons) top.append(h("button", { class: "btn sm", type: "button", text: "Undo the " + lastIcons.n + " new icons", onclick: () => { lastIcons.undo(); lastIcons = null; changed(); toast("Put the icons back as they were."); } }));
       if (duo.length && duoOpen) top.append(duoIconsBox(D, svcs, duo, (ids) => { lastIcons = giveServiceIcons(D, svcs, { all: true, style: "duo", only: ids }); duoOpen = false; changed(); toast("Gave " + lastIcons.n + " services a two-tone icon. Undo is at the top."); }, () => { duoOpen = false; draw(); }));
     }
-    /* Pages and content → Categories shows two lists: Services (the tree) and Library folders (everything else) */
+    /* Pages and content → Services and categories shows two lists: Services (the tree) and Library folders (everything else) */
     const rows = only ? allRows.filter((c) => (only === "service") === isServiceCat(D, c.id)) : allRows;
     /* fold and unfold: a company, service group or main folder hides everything under it */
     const FD = folded(), canFold = new Set(foldableIds(D, rows)), gone = hiddenByFold(D, rows, FD);
@@ -117,7 +117,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
       row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), fold, name,
         h("span", { class: "cat-ed-meta" }, h("code", { title: "Its id and GitHub folder (public/library/" + c.id + "). It never changes, so pictures already on the site keep working.", text: c.id }), h("span", { text: useText(u) })),
         h("span", { class: "cat-ed-btns" }, up, dn, off, hide, rm));
-      /* Pages and content → Categories: which main category it sits under, and the page about it (pages without a category of
+      /* Pages and content → Services and categories: which main category it sits under, and the page about it (pages without a category of
          their own follow the category that names them, so their Auto pictures come from it) */
       if (full) {
         /* where it sits: any category it fits under (services have four levels, other categories two); its branch moves with it */
@@ -232,7 +232,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
       if (!c) { draw(); return; }
       const order = [...list.querySelectorAll(".cat-ed-row")].map(r => r.dataset.id).filter(x => { const k = D.categories.find(y => y && y.id === x); return k && (k.parent || "") === (c.parent || ""); });
       if (orderSiblings(D, order)) changed(); else draw(); } });
-  if (!full) box.append(h("p", { class: "hint", text: "Where each category sits (services have up to four levels: company › service group › service › type), its kind and its page are set under Pages and content → Categories." }));
+  if (!full) box.append(h("p", { class: "hint", text: "Where each category sits (services have up to four levels: company › service group › service › type), its kind and its page are set under Pages and content → Services and categories." }));
   if (!only) box.append(h("p", { class: "adm-intro", text: "Rename, reorder, hide or remove categories here, with Arabic when the site has it. Renaming changes only the name people see: the grey id stays the same, so every picture already on the site keeps working. Hidden categories leave the studio's lists and pickers but their items stay on the site. Removing one moves what's in it to another category first, and Undo puts it back until you reload the studio. A new category works straight away for uploads, links and moves; a GitHub folder is only needed if you add files on GitHub." }));
   box.append(top, list);
   return box;
@@ -286,7 +286,7 @@ function makeDialog(D, c0) {
     if (w === "carousel") { page.s.querySelector("option[value='']")?.remove(); page.s.prepend(h("option", { value: "", text: c.page ? "Its page" : "A new page about it" })); if (!page.s.dataset.touched) page.s.value = ""; }
     else { page.s.querySelector("option[value='']")?.remove(); if (!page.s.value && pages[0]) page.s.value = pages[0].id; }
     const o = opens.s.querySelector("option[value='here']"); if (o) o.disabled = w === "carousel"; if (w === "carousel" && opens.s.value === "here") opens.s.value = "popup";
-    note.textContent = { page: "A new page: a banner, " + (kids ? "its services in the design you pick, " : "") + "and a gallery of its work.", glance: "A new page at a glance: a banner with its short line, its detailed description with its icon, " + (kids ? "its services, " : "") + "a before and after to fill, related items, a gallery of its work and a WhatsApp band naming it.", popup: "A new pop-up with its name, " + (kids ? "its services, " : "") + "and its pictures. Open it from any button: Open modal.",
+    note.textContent = { page: "A new page: a banner, " + (kids ? "its services in the design you pick, " : "") + "and a gallery of its work.", glance: "A new page at a glance: a banner with its short line, its detailed description with its icon, " + (kids ? "its services, " : "") + "a before and after to fill, related items, a gallery of its work and a WhatsApp band naming it.", popup: "A new pop-up with its name, " + (kids ? "its services, " : "") + "and its pictures. Open it from any button: Open pop-up.",
       carousel: "A carousel with one slide per service under it, at the top of the page.", tabs: "A Services section in the Tabs design: one tab per group, its services inside, added at the end of the page you pick.",
       section: "A Services section about it, added at the end of the page you pick." }[w] + " It follows the tree: a service added later shows by itself."; };
   page.s.addEventListener("change", () => { page.s.dataset.touched = "1"; });

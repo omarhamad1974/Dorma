@@ -143,7 +143,7 @@ export function moveButton({ list, index, here, onMoved, extra = null }) {
     const item = (label, dis, fn, hint) => h('button', { type: 'button', role: 'menuitem', disabled: dis || null, title: hint || null, text: label, onclick: () => { closeMenu(); fn(); } });
     const go = (to) => { const t = moveWithin(list, index(), to); if (t >= 0) onMoved(t, {}); };
     const targets = moveTargets(Store.draft, s).filter((t) => t.key !== here);
-    const sel = h('select', { 'aria-label': 'Move to another page or modal' }, h('option', { value: '', text: 'Move to another page or modal…' }), ...targets.map((t) => h('option', { value: t.key, text: t.label })));
+    const sel = h('select', { 'aria-label': 'Move to another page or pop-up' }, h('option', { value: '', text: 'Move to another page or pop-up…' }), ...targets.map((t) => h('option', { value: t.key, text: t.label })));
     sel.addEventListener('change', () => { const key = sel.value; if (!key) return; const moved = moveToHost(Store.draft, list, index(), key); closeMenu(); if (moved) onMoved(-1, { to: key, label: (targets.find((t) => t.key === key) || {}).label || '' }); });
     MENU = h('div', { class: 'qa-menu', role: 'menu' },
       item('Move up', i <= 0, () => go('up')), item('Move down', i >= n - 1, () => go('down')),

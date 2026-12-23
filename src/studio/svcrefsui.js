@@ -46,7 +46,7 @@ export function svcRefRow(D, st, { obj = null, text = '' } = {}) {
     ...withRef.map((c) => h('option', { value: c.id, text: indent(D, c) + nameOf(c), selected: st.svc === c.id })),
     h('option', { value: 'none', text: 'Don\'t use one', selected: st.svc === 'none' }));
   sel.addEventListener('change', () => { st.svc = sel.value; });
-  return h('label', { class: 'ai-f wide sr-pick', title: 'The writing brief, links and notes you keep for this service (Writing help → Service references). The AI follows them and reads up to 3 of the links.' },
+  return h('label', { class: 'ai-f wide sr-pick', title: 'The writing brief, links and notes you keep for this service (Writing help → Service facts for AI). The AI follows them and reads up to 3 of the links.' },
     h('span', { text: 'Service reference' }), sel);
 }
 

@@ -99,7 +99,7 @@ export function untilWords(to, lang) {
 
 /* ================= THE COVER (section type spotCover) ================= */
 export const COVER_DEFAULTS = () => ({
-  logo: 'silver',   // silver (Design → Logo → Silver logo, with a light passing over it) | header (the header's logo) | none
+  logo: 'silver',   // silver (Design → Header, logo and menus → Logo → Silver logo, with a light passing over it) | header (the header's logo) | none
   eyebrow: '',
   title: { en: 'Coming soon', ar: 'قريبًا' },
   text: { en: 'Our new website is on its way.', ar: 'موقعنا الجديد في الطريق إليكم.' },

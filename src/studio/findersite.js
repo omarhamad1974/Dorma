@@ -1,5 +1,5 @@
 /* ================= SITE: SOLUTION FINDER (needs.js) =================
-   Section `finder`: "By need" cards (Pages and content → Client needs) and "By service" cards (the service groups with
+   Section `finder`: "By need" cards (Pages and content → Solution finder) and "By service" cards (the service groups with
    their services), in two tabs. A card opens its pop-up or page; its services open directly; "Request a quote" takes the
    services to the Project brief form. servicesfill.js fills sec.needCards and sec.serviceCards before the site is drawn. */
 import './finder.css';

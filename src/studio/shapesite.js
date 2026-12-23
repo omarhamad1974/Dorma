@@ -1,7 +1,7 @@
 /* ================= MOVING SHAPES AND DRAWING LINES · SITE =================
    Behind a section: a soft shape that keeps changing (GSAP MorphSVG) and/or a line down its side that draws itself as
-   the visitor scrolls (GSAP DrawSVG). Site default: Design → Spacing and layout → Moving shapes and lines
-   (cfg.theme.sections.shape…, line…); each section can choose its own under More options. Both plugins load only on
+   the visitor scrolls (GSAP DrawSVG). Site default: Design → Sections → Moving shapes and lines
+   (cfg.theme.sections.shape…, line…); each section can choose its own in its own settings. Both plugins load only on
    pages that use them. Visitors who ask for less motion see the shape still and the line already drawn.
    Rules: motionlibs.js shapesFor, SHAPE_PATHS, linePath. */
 import { gsap } from 'gsap';

@@ -1,5 +1,5 @@
 /* ================= STUDIO › TITLE AND TEXT SCALE =================
-   Design → Text → "Title and text scale": pick a ratio (Gentle, Balanced, Strong, Dramatic) and one body text size;
+   Design → Text and icons → Text → "Title and text scale": pick a ratio (Gentle, Balanced, Strong, Dramatic) and one body text size;
    every title and text level follows. The ladder shows every level in English and Arabic, on computers or phones.
    "Places with their own sizes" lists pages, pop-ups, sections and slides set to Custom sizes, each with Back to scale.
    scaleBadge() puts the same Custom badge + Back to scale beside a place's own size fields.
@@ -22,7 +22,7 @@ function scaleBox(D) {
 }
 const redraw = () => { const y = scrollY; openPanel(Admin.panel); requestAnimationFrame(() => scrollTo(0, y)); };
 
-/** The card at the top of Design → Text. */
+/** The card at the top of Design → Text and icons → Text. */
 export function scaleCard() {
   const D = Store.draft, S = scaleBox(D), now = scaleOf(D);
   const set = (k, v) => { before(); S[k] = v; touch({ theme: true }); redraw(); };
@@ -115,7 +115,7 @@ export function scaleBadge(o, kind, onChange = () => {}) {
     if (!scaleOf(Store.draft).preset) { wrap.hidden = true; return; }
     const p = placeFor(o, kind);
     wrap.hidden = false;
-    if (!p.sizes.length) { wrap.append(h('span', { class: 'tsc-badge off', text: 'On the scale' }), h('small', { text: 'Sizes follow Design → Text → Title and text scale.' })); return; }
+    if (!p.sizes.length) { wrap.append(h('span', { class: 'tsc-badge off', text: 'On the scale' }), h('small', { text: 'Sizes follow Design → Text and icons → Text → Title and text scale.' })); return; }
     wrap.append(h('span', { class: 'tsc-badge', text: 'Custom size' }), h('small', { text: p.sizes.map((s) => s.label.toLowerCase() + ' ×' + s.value).join(', ') + ' on top of the scale' }),
       h('button', { type: 'button', class: 'btn sm', text: 'Back to scale', onclick: () => { before(); backToScale(p); touch({ theme: true }); onChange(); redraw(); undoToast('Sizes follow the scale again.'); } }));
   };

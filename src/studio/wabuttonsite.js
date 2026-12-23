@@ -1,5 +1,5 @@
 /* ================= FLOATING WHATSAPP BUTTON (site) =================
-   Draws cfg.waButton (Studio → Design → WhatsApp button) in a bottom corner of the page. Rules: wabutton.js. */
+   Draws cfg.waButton (Studio → Design → Header, logo and menus → WhatsApp button) in a bottom corner of the page. Rules: wabutton.js. */
 import { h, iconSvg, hexOk, setVar } from './core';
 import { waFor, waShows, waLink, waSide, waBarMode, waSize, waText, WA_LOGO } from './wabutton';
 import './wabutton.css';

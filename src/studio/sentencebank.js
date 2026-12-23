@@ -1,6 +1,6 @@
 /* ================= SENTENCE BANK =================
    Each category can keep a few short sentences in English and Arabic (c.lines = [{ id, text:{en,ar}, hidden? }],
-   Pages and content → Categories). They are the words for carousels and videos:
+   Pages and content → Services and categories). They are the words for carousels and videos:
    - a Hero carousel that follows the services tree takes one per slide from each service (sec.lineFrom: "bank"
      (default; the short line when a service has none), "short" or "none");
    - any hand-made carousel slide can take one: slide.bankLine = "auto" (one from the slide's category, else the

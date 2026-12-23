@@ -23,7 +23,7 @@ const at = (s, w, extra = '') => ({ label: w.host + ' · ' + secName(s) + (extra
 
 const ITEM_KEYS = [['items', 'headIconColor'], ['items', 'iconColor']];
 
-/** Places with their own icon colour (beats Design → Icons → Every icon). */
+/** Places with their own icon colour (beats Design → Text and icons → Icons → Every icon). */
 function iconColour(cfg) {
   const out = [];
   ((cfg.pages) || []).forEach((p) => { if (p && isObj(p.service) && p.service.on !== false && hexOk(p.service.color)) out.push({ label: 'Service · ' + pageName(p), panel: 'categories' }); });
@@ -37,7 +37,7 @@ function iconColour(cfg) {
     if (n) out.push(at(s, w, n + (n === 1 ? ' item' : ' items')));
   });
   ((cfg.pages) || []).forEach((p) => { if (p && isObj(p.text) && p.text.custom && hexOk(p.text.icon)) out.push({ label: 'Page · ' + pageName(p), panel: 'pages', sel: p.id }); });
-  ((cfg.modals) || []).forEach((m) => { if (m && isObj(m.look) && m.look.custom && hexOk(m.look.icon)) out.push({ label: 'Modal · ' + modalName(m), panel: 'modals', sel: m.id }); });
+  ((cfg.modals) || []).forEach((m) => { if (m && isObj(m.look) && m.look.custom && hexOk(m.look.icon)) out.push({ label: 'Pop-up · ' + modalName(m), panel: 'modals', sel: m.id }); });
   ((cfg.flows) || []).forEach((f) => { if (f && isObj(f.custom) && f.custom.colors && isObj(f.colors) && hexOk(f.colors.icon)) out.push({ label: 'Flow · ' + (f.name || f.id), panel: 'flows', sel: f.id }); });
   return out;
 }
@@ -45,7 +45,7 @@ function iconColour(cfg) {
 function textLook(cfg) {
   const out = [];
   ((cfg.pages) || []).forEach((p) => { if (p && isObj(p.text) && p.text.custom) out.push({ label: 'Page · ' + pageName(p), panel: 'pages', sel: p.id }); });
-  ((cfg.modals) || []).forEach((m) => { if (m && isObj(m.look) && m.look.custom) out.push({ label: 'Modal · ' + modalName(m), panel: 'modals', sel: m.id }); });
+  ((cfg.modals) || []).forEach((m) => { if (m && isObj(m.look) && m.look.custom) out.push({ label: 'Pop-up · ' + modalName(m), panel: 'modals', sel: m.id }); });
   eachSection(cfg, (s, w) => { if (isObj(s.style) && s.style.custom) out.push(at(s, w)); });
   return out;
 }
@@ -86,7 +86,7 @@ function slides(cfg) {
 }
 /** Modals with their own look or opening and closing. */
 function modals(cfg, which) {
-  return ((cfg.modals) || []).filter((m) => m && (which === 'anim' ? has(m.anim) : isObj(m.look) && m.look.custom)).map((m) => ({ label: 'Modal · ' + modalName(m), panel: 'modals', sel: m.id }));
+  return ((cfg.modals) || []).filter((m) => m && (which === 'anim' ? has(m.anim) : isObj(m.look) && m.look.custom)).map((m) => ({ label: 'Pop-up · ' + modalName(m), panel: 'modals', sel: m.id }));
 }
 /** Library items that show or hide their caption on their own. */
 function captions(cfg) {

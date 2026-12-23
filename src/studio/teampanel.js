@@ -127,7 +127,7 @@ function panelRoles(body) {
   draw();
 }
 function roleEditor(r, redraw) {
-  if (r.id === 'pricing') return card('Pricing only', h('p', { class: 'tm-note', text: 'For people who only price requests (Clients → Price requests). They sign in at #rfq and see only the requests sent to them: no studio, no site draft, no other requests, no Library. This role can\'t be changed.' }));
+  if (r.id === 'pricing') return card('Pricing only', h('p', { class: 'tm-note', text: 'For people who only price requests (Clients and messages → Price requests). They sign in at #rfq and see only the requests sent to them: no studio, no site draft, no other requests, no Library. This role can\'t be changed.' }));
   if (r.builtin) return card('Owner', h('p', { class: 'tm-note', text: 'The owner can do everything, including the team, roles and undoing other people\'s edits. This role can\'t be changed. The team always keeps at least one owner.' }));
   const R = { ...r, perms: cleanPerms(r.perms) };
   let timer = 0;

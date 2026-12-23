@@ -180,7 +180,7 @@ function wizard(redraw) {
       nameIn, input('Name (Arabic)', B.nameAr, (v) => { B.nameAr = v; }, { dir: 'rtl', placeholder: 'مثال: عيادة النور' }),
       input('Short line (English)', B.line, (v) => { B.line = v; }, { wide: true, placeholder: 'What the business does, in a few words', hint: 'Used for search engines and the AI writing notes.' }),
       input('About the business (for the AI, optional)', B.about, (v) => { B.about = v; }, { area: true, wide: true, placeholder: 'A few facts: services, place, since when, who it helps. Write AI fills the [placeholder] words from this later.' }),
-      h('div', { class: 'field wide' }, h('label', { text: 'Logo (optional)' }), logoBox, h('p', { class: 'hint', text: 'From this site\'s Library. Add more logo versions later under Design → Logo.' })),
+      h('div', { class: 'field wide' }, h('label', { text: 'Logo (optional)' }), logoBox, h('p', { class: 'hint', text: 'From this site\'s Library. Add more logo versions later under Design → Header, logo and menus → Logo.' })),
       colour('Main colour', B.colour, fb1, (v) => { B.colour = v; }), colour('Second colour', B.colour2, fb2, (v) => { B.colour2 = v; }),
       select('Languages', B.languages, [['both', 'English and Arabic'], ['en', 'English only'], ['ar', 'Arabic only']], (v) => { B.languages = v; redraw(); }),
       B.languages === 'both' ? select('Opens in', B.defaultLang, [['en', 'English'], ['ar', 'Arabic']], (v) => { B.defaultLang = v; }) : null,
@@ -207,7 +207,7 @@ function wizard(redraw) {
       drawStrip();
       rows.append(h('div', { class: 'sk-slot' }, select(s.label, W.slots[s.key] || '', opts, (v) => { W.slots[s.key] = v; drawStrip(); }, { wide: true }), strip));
     });
-    add(h('p', { class: 'adm-intro', text: 'Each picture place of the kit fills itself from one Library category: carousels, page headers, cards, tile grids and photo grids. Pictures nobody uses yet come first. The chosen categories and their pictures are copied into the new site\'s Library list (the files stay where they are). Change any of it later under Pages and content → Categories, or Freeze a part to keep its pictures.' }), rows);
+    add(h('p', { class: 'adm-intro', text: 'Each picture place of the kit fills itself from one Library category: carousels, page headers, cards, tile grids and photo grids. Pictures nobody uses yet come first. The chosen categories and their pictures are copied into the new site\'s Library list (the files stay where they are). Change any of it later under Pages and content → Services and categories, or Freeze a part to keep its pictures.' }), rows);
   }
 
   if (stepName === 'Address and check') {

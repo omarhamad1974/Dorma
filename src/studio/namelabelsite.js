@@ -49,6 +49,6 @@ export function pageLabels(cfg, page, main) {
 export function modalLabels(cfg, md, panel) {
   if (!panel || !labelsWanted()) return;
   clear(panel);
-  panel.append(tag('Modal', modalName(md), modalGo(md.id), '', md.id));
+  panel.append(tag('Pop-up', modalName(md), modalGo(md.id), '', md.id));
   sectionTags(cfg, md.sections, { kind: 'modal', id: md.id }, panel);
 }

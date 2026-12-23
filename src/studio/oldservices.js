@@ -1,7 +1,7 @@
 /* ================= OLD SERVICE LISTS (not linked to the services tree) =================
    Before the services tree, services were typed by hand in three places: Services sections with their own groups,
    "Services" pop-ups (type 4, a hand-made list) and pages marked as a service by hand (page.service). They still work,
-   but they don't follow the tree, so Pages and content → Categories lists them as "Old, not linked to the tree" and offers:
+   but they don't follow the tree, so Pages and content → Services and categories lists them as "Old, not linked to the tree" and offers:
    - a section: Switch to the tree (it then fills itself; its typed groups are kept, unused, so Undo is exact) or Remove,
    - a pop-up: Switch to the tree (it becomes a sections pop-up with a tree Services section first) or Remove, but only
      once nothing opens it any more (Connections),

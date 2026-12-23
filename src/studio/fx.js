@@ -4,7 +4,7 @@ import { hexOk, plain, reduce } from './core';
 
 /* ================= SECTION BACKGROUND EFFECTS =================
    An animated SVG layer behind a section's content, chosen per section (Pages → section → Background effect)
-   or for every section (Design → Global style → Every section). Each effect uses GSAP with SVG drawing, masks and
+   or for every section (Design → Every section). Each effect uses GSAP with SVG drawing, masks and
    filters, runs only while its section is on screen, and stays still for visitors who prefer reduced motion.
 
    Every effect takes the same settings; the studio shows the ones that matter for the chosen effect (FX[type].ctrl):

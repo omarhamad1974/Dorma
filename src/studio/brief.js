@@ -1,7 +1,7 @@
 /* ================= PROJECT BRIEF + WHAT ARE YOU PLANNING? (ChatGPT brief V02, V01) =================
    V02 Project brief form (section type `brief`): a step-by-step form. 1 the services (from the services tree),
    2 questions (the section's own: for every brief or only when a service is picked), plus quantity, deadline, budget
-   and place when switched on, 3 contact details, 4 check and send. It reaches Studio → Inbox as a message of kind
+   and place when switched on, 3 contact details, 4 check and send. It reaches Clients and messages → Messages as a message of kind
    'brief' (submit_enquiry, 0027_project_briefs.sql) with the answers both as text and as `brief` JSON, and from there
    the Sales pipeline. No file uploads (Omar's choice: storage is the free 1 GB).
    V01 What are you planning? (section type `planner`): tiles for occasions (an exhibition, a new shop, gifts…), each

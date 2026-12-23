@@ -28,13 +28,13 @@ function putPath(o, path, v) {
    how: color · num · text · bool · opt (a choice; the panel turns it into words with the option list) · obj */
 const TEXT_RULES = (box) => [
   [box + '.heading', 'theme.heading', 'Headings and titles colour', 'color'],
-  [box + '.sub', 'theme.type.subColor', 'Subtitle colour', 'color'],
+  [box + '.sub', 'theme.type.subColor', 'Small line colour', 'color'],
   [box + '.text', 'theme.type.textColor', 'Paragraph text colour', 'color'],
   [box + '.icon', 'theme.iconColor', 'Icon colour', 'color'],
 ];
 const SECTION_STYLE = [
   ['style.title', 'theme.heading', 'Title colour', 'color'],
-  ['style.sub', 'theme.type.subColor', 'Subtitle colour', 'color'],
+  ['style.sub', 'theme.type.subColor', 'Small line colour', 'color'],
   ['style.text', 'theme.type.textColor', 'Text colour', 'color'],
   ['style.icon', 'theme.iconColor', 'Icon colour', 'color'],
   ['style.accent', 'theme.accent', 'Accent colour', 'color'],
@@ -111,7 +111,7 @@ const PAGE_RULES = [
   ['text.headingSize', 'theme.type.headingSize', 'Heading size', 'num'],
   ['text.subSize', 'theme.type.subSize', 'Short paragraph size', 'num'],
   ['text.bodySize', 'theme.type.bodySize', 'Body text size', 'num'],
-  ['text.labelSize', 'theme.type.labelSize', 'Subtitle and label size', 'num'],
+  ['text.labelSize', 'theme.type.labelSize', 'Small line and label size', 'num'],
   ['text.headingFont', 'theme.type.headingFont', 'Heading font', 'text'],
   ['text.bodyFont', 'theme.body', 'Body font', 'text'],
   ['header.bg', 'theme.header.bg', 'Header background', 'color'],
@@ -125,7 +125,7 @@ const MODAL_RULES = [
   ['look.titleSize', 'theme.modals.titleSize', 'Heading size', 'num'],
   ['look.subSize', 'theme.type.subSize', 'Short paragraph size', 'num'],
   ['look.bodySize', 'theme.type.bodySize', 'Body text size', 'num'],
-  ['look.labelSize', 'theme.type.labelSize', 'Subtitle and label size', 'num'],
+  ['look.labelSize', 'theme.type.labelSize', 'Small line and label size', 'num'],
   ['look.titleFont', 'theme.type.headingFont', 'Heading font', 'text'],
   ['look.bodyFont', 'theme.body', 'Body font', 'text'],
   ['look.width', 'theme.modals.width', 'Pop-up width (px)', 'num'],

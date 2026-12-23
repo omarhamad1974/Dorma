@@ -2,7 +2,7 @@
    Sizes for the icon by each card, row, chapter or linked item, and an optional picture from the Library on each
    linked item (Division sections, e.g. the service lists).
    Every setting is chosen in this order: the item itself → the section ("Icon, text, logo and button" →
-   "Icons and pictures on the items") → Design → Global style → Headings, icons and cards (cfg.motion.deco).
+   "Icons and pictures on the items") → Design → Headings, icons and cards (cfg.motion.deco).
    Pure functions only (no page or library code), so they can be tested on their own. */
 
 /** The global defaults, kept in cfg.motion.deco next to the other icon settings. "" = not set. */

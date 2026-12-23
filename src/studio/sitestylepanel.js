@@ -3,7 +3,7 @@
    "Look of …": every own look setting with what Design has now, and two buttons:
    - Make the ticked ones the site default (they go into Design; this place follows Design again),
    - Reset to site style (every own look setting goes; words and pictures stay).
-   Both are one Undo step and show a toast with Undo. Design → Styles has "Reset every place to site style".
+   Both are one Undo step and show a toast with Undo. Design → Whole look has "Reset every place to site style".
    The model is in sitestyle.js. */
 import { h, plain } from './core';
 import { Store } from './store';
@@ -138,7 +138,7 @@ export function resetSections(list) {
   return own.length;
 }
 
-/** Design → Styles: every place with its own look, with Look and "Reset every place to site style". */
+/** Design → Whole look: every place with its own look, with Look and "Reset every place to site style". */
 export function customPlacesCard(redraw) {
   const D = Store.draft, list = customPlaces(D), box = h('div', { class: 'ls-all' });
   if (!list.length) { box.append(h('p', { class: 'hint', style: 'margin:0', text: 'Every page, pop-up and section follows the site style. Nothing uses its own look.' })); return box; }

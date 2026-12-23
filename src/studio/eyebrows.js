@@ -9,7 +9,7 @@ export function hideEyebrows(sec){
   return s;
 }
 
-/* Design → Spacing and layout → "Eyebrows and pop-up buttons": two site-wide switches kept in cfg.motion.deco.
+/* Design → Sections → "Eyebrows and pop-up buttons": two site-wide switches kept in cfg.motion.deco.
    eyebrowsOff "hide" = no eyebrows anywhere; modalMore "hide" = no bottom button in any pop-up. Empty = as designed.
    The saved words and buttons are never changed. Pure: tested in tests/sitehide.test.ts. */
 export const siteEyebrowsHidden = cfg => !!(cfg && cfg.motion && cfg.motion.deco && cfg.motion.deco.eyebrowsOff === "hide");

@@ -85,7 +85,7 @@ export function findBoxes(what, host, types){
   if (what === "section") addSec(host);
   else {
     if (what === "page") raw.push({ obj: host, key: "title", kind: "text", label: "Page title", path: ["Page"] });
-    else raw.push(...editSlots(host, modalFields(host), ["Modal"]));
+    else raw.push(...editSlots(host, modalFields(host), ["Pop-up"]));
     (Array.isArray(host.sections) ? host.sections : []).forEach(addSec);
   }
   const boxes = [], seen = new WeakMap(); // the same box can be reached twice: count it once

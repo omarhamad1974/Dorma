@@ -12,7 +12,7 @@ const copyJson = (v) => JSON.parse(JSON.stringify(v));
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** Parts of a section that have a "hide" switch already (Pages → section → Icon, text, logo and button). */
+/** Parts of a section that have a "hide" switch already (Pages → section → Cards and buttons). */
 export const SECTION_HIDE = { title: 'hideTitle', eyebrow: 'hideSub', num: 'hideSub', text: 'hideText', lede: 'hideText' };
 /* Buttons (a slot with a parent): the holder's hideButtons switch (hidebuttons.js). A section's switch hides all its buttons. */
 /** Parts of a list item with a hide switch, when the item's own settings have that switch. */

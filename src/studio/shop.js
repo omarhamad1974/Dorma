@@ -4,7 +4,7 @@
    Products are one catalogue for the whole site: cfg.products = [{ id:"p-xxxxxx", title, text, body, type, priceFrom, priceTo,
    priceNote, unit, moq, hidePrice, media:[library ids, photos and videos], videos:[YouTube links], sku, link (https, "More information"), linkLabel, hidden, sample }].
    Shop settings: cfg.shop = { currency, showPrices, bands:[{ id, min, max }], wish:{…}, ld }.
-   A product's "type" is a category id from the site's one category list (cfg.categories, Pages and content → Categories). Older
+   A product's "type" is a category id from the site's one category list (cfg.categories, Pages and content → Services and categories). Older
    saves had product types of the Shop's own (cfg.shop.types); shopTypesToCategories() moves them into the list once.
    A Shop section (type "shop") shows some of them: all, some categories, or picked ones, in one of five layouts.
    Sample products show only in the studio's draft preview, never to visitors (and the database refuses them in a wish list).
@@ -209,7 +209,7 @@ export function shopProducts(cfg, sec, { preview = false } = {}) {
   const lim = +sec.limit || 0; if (lim > 0) list = list.slice(0, lim);
   return list;
 }
-/** The categories used by these products, in the order of Pages and content → Categories (sub-categories after their main one). */
+/** The categories used by these products, in the order of Pages and content → Services and categories (sub-categories after their main one). */
 export function typesIn(cfg, list) {
   const used = new Set((list || []).map((p) => p.type).filter(Boolean));
   // a main category gets its own button when the products span two or more of its parts (itself or its sub-categories)

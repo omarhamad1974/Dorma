@@ -140,7 +140,7 @@ function linkCard(r, changed, redrawList) {
   drawStats();
   const statusOpts = [["live", "Live: the link works"], ["off", "Off: the link shows that it isn't available"], ["archived", "Archived: off, kept in the archive to reuse"]];
   const accessOpts = [["link", "Anyone with the link"], ["account", "Only the client's sign-ins (and the studio)"]];
-  const accessHint = () => r.access === "account" ? (r.client_id ? "They sign in at " + location.pathname.replace(/\/$/, "") + "/#client with a sign-in from Clients → their page → Sign-ins." : "Link a client first (in Client below), or nobody outside the studio can open it.") : "Old links keep working this way.";
+  const accessHint = () => r.access === "account" ? (r.client_id ? "They sign in at " + location.pathname.replace(/\/$/, "") + "/#client with a sign-in from Clients and messages → their page → Sign-ins." : "Link a client first (in Client below), or nobody outside the studio can open it.") : "Old links keep working this way.";
   const ah = h("span", { class: "hint", text: accessHint() });
   return card(h("span", { class: "grow" }, "Link and status"),
     h("div", { class: "pr-linkrow" }, link,
@@ -172,7 +172,7 @@ function versionCard(r, d, changed) {
   const fz = d.frozen, missing = notInFrozen(d), kb = Math.round(snapshotBytes(fz) / 1024);
   const badge = h("span", { class: "pr-mode " + (fz ? "frozen" : "live"), text: fz ? "Frozen · " + when(fz.at) : "Live · follows the published site" });
   const body = fz
-    ? [h("p", { class: "adm-intro", style: "margin:0", text: "This client sees the service pages, pictures, modals and flows as they were published when you froze it. Edits to the main site don't change it. The welcome, client details and the words on this page can still be changed. Colours, fonts and the logo follow the main site." }),
+    ? [h("p", { class: "adm-intro", style: "margin:0", text: "This client sees the service pages, pictures, pop-ups and flows as they were published when you froze it. Edits to the main site don't change it. The welcome, client details and the words on this page can still be changed. Colours, fonts and the logo follow the main site." }),
        missing.length ? h("p", { class: "pr-warn", text: "Added after freezing, so shown live: " + missing.map(id => { const p = (live.pages || []).find(x => x.id === id); return p ? plain(p.title) || id : id; }).join(", ") + ". Use Update the frozen copy to include it." }) : null,
        h("p", { class: "hint", text: "Frozen copy: " + fz.pages.length + (fz.pages.length === 1 ? " page" : " pages") + ", " + fz.media.length + " library items, about " + kb + " KB." }),
        h("div", { class: "pr-actions" },
@@ -208,7 +208,7 @@ function clientCard(r, d, changed) {
   return card("Client",
     h("div", { class: "fields" },
       h("div", { class: "field wide" }, h("label", { for: "pr-client", text: "Client or lead (from Clients)" }), pick,
-        h("span", { class: "hint", text: (Clients.rows || []).length ? "Picking one fills in their name and logo, lists this presentation on their page and lets their sign-ins open it." : "Add clients and leads in Clients → Clients and leads, then pick one here." })),
+        h("span", { class: "hint", text: (Clients.rows || []).length ? "Picking one fills in their name and logo, lists this presentation on their page and lets their sign-ins open it." : "Add clients and leads in Clients and messages → Clients and leads, then pick one here." })),
       F(d, "kind", "select", "What it is", { options: PRESENTATION_KINDS }, () => { changed(); setTimeout(() => openPanel("proposals"), 0); }),
       nameField(c, onName),
       F(c, "logo", "media", "Client logo (from the Library)", { wide: true, cat: "brand" }, () => { const m = c.logo ? mediaItem(Store.draft, c.logo) : null; c.logoSrc = (m && mediaUrl(m)) || ""; changed(); }),
@@ -260,7 +260,7 @@ function servicesCard(r, d, changed) {
     box.append(chosen, h("p", { class: "bi-label", text: "Choose services" }), pick);
   };
   draw();
-  return card("Services", h("p", { class: "adm-intro", style: "margin:0", text: "Each ticked page becomes a page of the proposal, with the same sections, modals and flows as on the main site. Untick sections the client doesn't need. Buttons to pages outside the proposal open the full website." }), box);
+  return card("Services", h("p", { class: "adm-intro", style: "margin:0", text: "Each ticked page becomes a page of the proposal, with the same sections, pop-ups and flows as on the main site. Untick sections the client doesn't need. Buttons to pages outside the proposal open the full website." }), box);
 }
 
 /** A word the client sees (e.g. "Prepared for"), filled with the default until changed. */
@@ -424,7 +424,7 @@ function signCard(r, d, changed) {
     sg.show ? h("div", { class: "pr-actions" }, h("button", { class: "btn sm", type: "button", text: "Save as my default", title: "New proposals start with this sender, company and place", onclick: saveDefault })) : null);
 }
 
-/* Clients → Presentations → Templates and signature: the brief templates and the defaults for new proposals. */
+/* Clients and messages → Presentations → Templates and signature: the brief templates and the defaults for new proposals. */
 function kitPanel(body) {
   const K = kit(), touchKit = () => scheduleSave();
   body.append(h("p", { class: "adm-intro" }, "Templates are ready-made briefs. A new proposal starts with the default one, and any proposal can switch to another under Brief → Use template, then edit its own copy. Changing a template here doesn't change proposals that already used it. Templates are saved with the site settings, like the AI writing presets."));
@@ -477,7 +477,7 @@ export { panelProposals, esc };
 
 /* ================= REFERENCES AND FINANCIAL PDF =================
    Saved reference groups live in the studio settings (proposalKit.refGroups) and are made once in
-   Clients → Presentations → Reference groups. A proposal adds as many as it needs; each one is copied into the proposal,
+   Clients and messages → Presentations → Reference groups. A proposal adds as many as it needs; each one is copied into the proposal,
    so later edits to the saved group don't change what a client already has (Update from the saved group brings
    them in when wanted). */
 const REF_PICK_KINDS = ["image", "video", "pdf", "article"];
@@ -525,7 +525,7 @@ function itemsEditor(list, changed) {
   draw(); return box;
 }
 
-/* ---------- Clients → Presentations → Reference groups ---------- */
+/* ---------- Clients and messages → Presentations → Reference groups ---------- */
 function groupsPanel(body) {
   const touchKit = () => { scheduleSave(); };
   const all = groups(), act = all.filter(g => !g.archived), arc = all.filter(g => g.archived);

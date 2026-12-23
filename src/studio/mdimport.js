@@ -228,18 +228,18 @@ function buildModals(cfg,text,opts={}){
   cfg.modals=cfg.modals||[]; const counts={added:0,updated:0}, test=keyTest(MODAL_FIELDS);
   const r=eachBlock(text,b=>parseBlock(b,{known:test}),(entries,w)=>{
     const ctx=ctxFor(cfg,opts,counts,w); const pre=findEntry(entries,names(MODAL_FIELDS[0]));
-    ctx.name="Modal: "+(pre&&pre.value||"imported");
+    ctx.name="Pop-up: "+(pre&&pre.value||"imported");
     const m={ id:"md-"+rid(), name:"", type:1, kicker:"", title:"", text:"", media:[], caption:[], flowId:"", more:{label:"More",action:A()} };
     fill(m,MODAL_FIELDS.filter(f=>f[0]!=="media"),entries,ctx,w); unknownKeys(entries,test,w,"modal");
     const me=findEntry(entries,names(MODAL_FIELDS[5])), refs=listOf(me);
-    m.media=refs.map(ref=>{ const id=mediaOf(cfg,ref,ctx); if (!id) w.push(`Image "${ref}" isn't in the Library yet. Pick it on the modal later.`); return id; }).filter(Boolean);
+    m.media=refs.map(ref=>{ const id=mediaOf(cfg,ref,ctx); if (!id) w.push(`Image "${ref}" isn't in the Library yet. Pick it on the pop-up later.`); return id; }).filter(Boolean);
     const need=+m.type===2?3:1; if (m.media.length<need) w.push(+m.type===2?"Type 2 shows three images; the studio fills the missing ones from the Library.":"No image yet; the studio uses the first Library image.");
     if (+m.type===3 && !m.flowId) w.push("Type 3 needs a flow. Add Flow: with its items.");
     if (+m.type===4 && !(m.services||[]).length) w.push("Type 4 lists services. Add Services: with one item per service.");
-    m.name=plainTx(m.name)||plainTx(m.title)||"Imported modal";
+    m.name=plainTx(m.name)||plainTx(m.title)||"Imported pop-up";
     const same=opts.mode==="update"&&cfg.modals.find(x=>norm(x.name)===norm(m.name));
     if (same){ assignGiven(same,m,[...present(entries,MODAL_FIELDS),"name"]); counts.updated++; } else { cfg.modals.push(m); counts.added++; }
-    return { title:m.name, meta:(same?"Updates the modal":"New modal")+" · Type "+m.type+(m.kicker?" · "+plainTx(m.kicker):""), text:plainTx(m.title), image:m.media[0], chips:(Array.isArray(m.caption)?m.caption:[]).map(plainTx) };
+    return { title:m.name, meta:(same?"Updates the pop-up":"New pop-up")+" · Type "+m.type+(m.kicker?" · "+plainTx(m.kicker):""), text:plainTx(m.title), image:m.media[0], chips:(Array.isArray(m.caption)?m.caption:[]).map(plainTx) };
   });
   return { ...r, summary:sumUp(counts,"modal") };
 }
@@ -386,8 +386,8 @@ const IMPORTERS=[
     modes:[["add","Add as new posts"],["update","Update posts with the same address"]], about:"One block per post: title, date, category, tags, cover, summary and the full text under Body." },
   { key:"flows", label:"Flows", file:"flows.md", build:buildFlows,
     modes:[["add","Add as new flows"],["update","Update flows with the same name"]], about:"One block per flow: its name, separator, size and items (buttons, plain text, icons) with optional detail text." },
-  { key:"modals", label:"Modals", file:"modals.md", build:buildModals,
-    modes:[["add","Add as new modals"],["update","Update modals with the same name"]], about:"One block per modal: type, title, text, images, captions, a flow for Type 3 and the More button." },
+  { key:"modals", label:"Pop-ups", file:"modals.md", build:buildModals,
+    modes:[["add","Add as new pop-ups"],["update","Update pop-ups with the same name"]], about:"One block per pop-up: type, title, text, images, captions, a flow for Type 3 and the More button." },
   { key:"library", label:"Library items", file:"library.md", build:buildLibrary,
     modes:[["add","Add new items (skip files already in the Library)"],["update","Add new items and update existing ones"]], about:"Names, categories, tags and descriptions for files on GitHub, links to uploads, articles and scenes." },
   { key:"colours", label:"Colours and palettes", file:"colours.md", build:buildColours,

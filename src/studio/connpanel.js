@@ -12,17 +12,17 @@ import './outline.css';
 const ST = { mode: "forward", q: "" };
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M13 6l6 6-6 6"/></svg>';
 const STATUS = { broken: "Leads nowhere", empty: "Nothing chosen", warn: "Check" };
-const TYPE_ORDER = [["page", "Pages"], ["modal", "Modals"], ["flow", "Flows"], ["post", "Blog posts"], ["doc", "Library articles"]];
+const TYPE_ORDER = [["page", "Pages"], ["modal", "Pop-ups"], ["flow", "Flows"], ["post", "Blog posts"], ["doc", "Library articles"]];
 
 function panelConnections(body){
   const D = Store.draft;
   let C = connections(D);
   const sum = h("p", { class: "ol-sum", role: "status" });
   const modes = h("div", { class: "lib-kinds cn-modes", role: "group", "aria-label": "Show" });
-  const q = h("input", { type: "search", class: "cn-q", placeholder: "Search buttons, pages, modals, flows…", "aria-label": "Search connections", value: ST.q });
+  const q = h("input", { type: "search", class: "cn-q", placeholder: "Search buttons, pages, pop-ups, flows…", "aria-label": "Search connections", value: ST.q });
   const out = h("div", { class: "cn-out" });
   body.append(
-    h("p", { class: "adm-intro", text: "What opens what on your site: the menu, every button, card and flow item, and the page, modal, post or link it opens. A section that shows a flow lists that flow's items under it. Press Edit here to change the button or item, or Open to edit what it opens." }),
+    h("p", { class: "adm-intro", text: "What opens what on your site: the menu, every button, card and flow item, and the page, pop-up, post or link it opens. A section that shows a flow lists that flow's items under it. Press Edit here to change the button or item, or Open to edit what it opens." }),
     h("div", { class: "ol-bar" }, sum), h("div", { class: "cn-tools" }, modes, q), out);
   q.addEventListener("input", () => { ST.q = q.value; draw(); });
 

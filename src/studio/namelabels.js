@@ -46,7 +46,7 @@ export function sectionName(cfg, sec, types) {
   return { kind: sec.type === 'heroCarousel' ? 'Carousel' : typeLabel(sec, types), text: short(name), id: sec.id, full: name };
 }
 export const flowName = (cfg, id) => { const f = ((cfg && cfg.flows) || []).find((x) => x && x.id === id); return short(f ? txt(f.name) || f.id : id); };
-export const modalName = (md) => short(txt(md && md.name) || txt(md && md.title) || (md && md.id) || 'Modal');
+export const modalName = (md) => short(txt(md && md.name) || txt(md && md.title) || (md && md.id) || 'Pop-up');
 
 /* Per-browser switch and the hand-over to the studio. */
 const KEY = 'dorma.nameLabels', GO = 'dorma.studioGo';

@@ -55,7 +55,7 @@ function quickOfferCard(onCreate, onCancel) {
         h("div", { class: "field" }, h("label", { for: "of-en", text: "Name (English)" }), en),
         h("div", { class: "field" }, h("label", { for: "of-ar", text: "الاسم بالعربية" }), ar),
         h("div", { class: "field" }, h("label", { for: "of-kind", text: "Save them as" }), kind)),
-        h("p", { class: "hint", text: "They are added to Clients → Clients and leads, where you can add their logo and contact details later." }));
+        h("p", { class: "hint", text: "They are added to Clients and messages → Clients and leads, where you can add their logo and contact details later." }));
       setTimeout(() => en.focus(), 0);
     }
     if (st.mode === "general") body.append(h("p", { class: "hint", text: "No client name on the offer: it shows “Price offer” with Dorma's logo. Good for a price list you send to several people." }));
@@ -231,7 +231,7 @@ function priceCard(r, d, changed, env) {
     go);
 }
 
-/* ---------- Clients → Presentations → Offer settings ---------- */
+/* ---------- Clients and messages → Presentations → Offer settings ---------- */
 function offerKitPanel(body) {
   const K = offerKit(), touch = () => scheduleSave();
   body.append(h("p", { class: "adm-intro" }, "Defaults for new price offers, and your saved payment terms and notes. They are saved with the site settings (like the brief templates). Changing them never changes offers you already made."));

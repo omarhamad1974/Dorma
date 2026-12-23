@@ -18,7 +18,7 @@ import { cardPadPlan } from './cardpad';
    - heading styles (gradient, shimmer, glow, outline, marker, underline, CMYK offset), heading entrances
      (letters, words, blur, typewriter) and card hover effects.
    Two section types live here too: "Photo only" (mask shapes, opacity, filters) and "Logo".
-   Every choice left empty follows Design → Global style → Headings, icons and cards (cfg.motion.deco). */
+   Every choice left empty follows Design → Headings, icons and cards (cfg.motion.deco). */
 
 const DECO_DEFAULTS={ headStyle:"none", headIn:"", cardHover:"none", cardLook:"", cardRound:"", cardSpace:"", cardSpacePhone:"", cardDesc:"", eyebrowsOff:"", picsMarked:"", postCovers:"", galleryTitles:"", modalMore:"", popCta:"", btnLook:"", iconAnim:"pop", iconSize:.9, iconPhone:"", iconPos:"before", iconColor:"", ...ITEM_LOOK_DEFAULTS };
 const ICON_POS=["before","after","above","below"];
@@ -31,7 +31,7 @@ const pick=(own,glob)=>own===undefined||own===null||own===""||own==="default"?gl
 const ITEM_SUB={ chapters:["caption"], accordion:["tags"], quotes:["role"] };
 /* opts.eyebrows: the page or modal says "Hide all eyebrows" (Pages → a page → Page, Modals → a modal → Content).
    Every eyebrow and its number go, on the section, on each carousel slide and each card's small label; the words stay saved. */
-/* Short descriptions on cards: this section → its page (page.deco) → Design → Global style → Cards and rows. "hide" or "show"; empty follows the next level. */
+/* Short descriptions on cards: this section → its page (page.deco) → Design → Cards and rows. "hide" or "show"; empty follows the next level. */
 const CARD_DESC_TYPES=["grid","cards","features","steps","services","blog"]; // blog: the news and blog cards' excerpt (CSS: .cd-off, cardlook.css)
 function cardDescHidden(cfg,sec,page){
   if (!sec||!CARD_DESC_TYPES.includes(sec.type)) return false;
@@ -145,7 +145,7 @@ function typewriter(el,text){
 }
 /* Card hover: lift, glow, tilt, zoom, border, shine on cards, rows, chapters and items. */
 const CARDS=".card,.ft-item,.qt,.dv-row,.acc-row,.chapter figure,.post-card,.cat-card,.photo-box";
-/** Card surface, corners and padding. Order: this section (or block) → its page (page.deco) → Design → Global style. Empty = as designed. */
+/** Card surface, corners and padding. Order: this section (or block) → its page (page.deco) → Design. Empty = as designed. */
 const CARD_LOOK_SEL=".card,.ft-item,.qt,.post-card,.cat-card,.bk-card";
 function cardLook(cfg,sec,el,page){
   if (cardDescHidden(cfg,sec,page)) el.classList.add("cd-off"); // news and blog cards: their excerpt goes (cardlook.css)

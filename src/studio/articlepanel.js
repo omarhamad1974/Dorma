@@ -203,7 +203,7 @@ export function articleCard() {
     Admin.sel.blog = p.id; touch(); openPanel('blog'); if (Admin.openLive) Admin.openLive();
   });
   box.append(
-    h('p', { class: 'adm-intro', text: 'Choose a service and press Suggest topics, or type your own topic. The AI writes the title, the short text, the article and its tags, in English and then Arabic, using the category\'s own writing reference, your global references and the main link. It starts as a draft: you see it, tune it and publish it.' }),
+    h('p', { class: 'adm-intro', text: 'Choose a service and press Suggest topics, or type your own topic. The AI writes the title, the short text, the article and its tags, in English and then Arabic, using the category\'s own writing reference, your general references and the main link. It starts as a draft: you see it, tune it and publish it.' }),
     h('div', { class: 'fields' }, field('Type', [type.s, type.hint], null), field('Tone', [tone.s, tone.hint], null), field('Length', [len.s, len.hint], null), field('Layout', [layout.s, layout.hint], null), field('Category (service)', catSel, null)),
     h('div', { class: 'row ar-suggest' }, suggest, h('span', { class: 'hint', text: 'Five ideas your site has no article about yet. Type a word or two in Topic first to steer them.' })), ideas,
     h('div', { class: 'fields' }, field('Topic', topic, 'One line: what is it about?', true), field('Notes (optional)', notes, null, true), field('Main reference link (optional)', link, 'Read first, together with the category\'s and the global references.', true)),

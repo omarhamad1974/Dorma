@@ -78,7 +78,7 @@ const clampKeep = v => Math.min(100, Math.max(5, Math.round(Number(v) || 30)));
 function compareConfigs(a, b) {
   const out = [];
   const byId = list => new Map((Array.isArray(list) ? list : []).filter(x => x && x.id).map(x => [x.id, JSON.stringify(x)]));
-  [["pages", "Pages"], ["modals", "Modals"], ["flows", "Flows"], ["posts", "Blog posts"], ["media", "Library items"]].forEach(([k, name]) => {
+  [["pages", "Pages"], ["modals", "Pop-ups"], ["flows", "Flows"], ["posts", "Blog posts"], ["media", "Library items"]].forEach(([k, name]) => {
     const A = byId(a && a[k]), B = byId(b && b[k]); let added = 0, removed = 0, changed = 0;
     B.forEach((v, id) => { if (!A.has(id)) added++; else if (A.get(id) !== v) changed++; });
     A.forEach((_, id) => { if (!B.has(id)) removed++; });

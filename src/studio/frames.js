@@ -1,7 +1,7 @@
 /* ================= PICTURE FRAMES AND SMALL SHAPES =================
    Frames give a picture a shape: tall pill, arch (round top), circle, soft blob, leaf, square corners. Used by Free layout
    picture boxes (box.frame, box.outline) and by every picture in a section (sec.imgfx.frame, sec.imgfx.frameLine:
-   Pages → a section → More options → Look → Picture frame). Heroes, banners and full-screen backgrounds keep their shape.
+   Pages → a section → Pictures → Picture frame). Heroes, banners and full-screen backgrounds keep their shape.
    Small decorative shapes for Free layout (sparkle, star, dot grid, blob, half circle) are drawn here as tiny SVGs.
    The rules are pure; applyFrames only adds classes (styles in frames.css). Tested in tests/frames.test.ts. */
 import { FRAMES, FRAME_IDS } from './freelayout';

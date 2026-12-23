@@ -4,7 +4,7 @@
    over them) and short words that already exist for it:
    - the title of each one is the picture's own title or caption from the Library, else the name of the category the
      picture sits in (a service, a service group…), with the category (or its group) as the small label above;
-   - the line under it is one of that category's sentences (Pages and content → Categories → Sentences; a category with
+   - the line under it is one of that category's sentences (Pages and content → Services and categories → Sentences; a category with
      none borrows its parent's), else its short line (c.text). Nothing is made up: when there are no words, it stays empty.
    Everything it writes is ordinary content: edit, move or delete it afterwards. Undo is in the studio.
    A Services section (and a Hero carousel) can also follow the services tree, which keeps filling itself.

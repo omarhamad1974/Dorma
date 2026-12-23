@@ -1,6 +1,6 @@
 /* ================= STUDIO › PRESENTATIONS › CATALOGUE =================
    A presentation of kind "catalogue": the client opens the link, filters the catalogue's products, ticks the ones
-   they want with quantities and sends the selection. It arrives in Clients → Wish lists, marked with this
+   they want with quantities and sends the selection. It arrives in Clients and messages → Wish lists, marked with this
    presentation, the catalogue and the team member chosen here.
    The presentation keeps a copy of the catalogue (shop.js catalogueSnapshot) so it works before Publish and the
    client keeps seeing what was sent; "Update the client's copy" takes a new one. Model: shop.js, proposals.js. */
@@ -73,7 +73,7 @@ export function catalogueCard(r, d, changed) {
   guests.addEventListener("change", () => { C.guests = guests.checked; changed(); });
   box.append(
     h("div", { class: "field wide" }, h("label", { for: pick.id, text: "Catalogue" }), pick, h("span", { class: "hint", text: "Prices, photos and words come from the products (one price everywhere). Change them in Products, then update the client's copy." })),
-    h("div", { class: "field wide" }, h("label", { for: people.id, text: "Selections go to" }), people, h("span", { class: "hint", text: "The selection lands in Clients → Wish lists marked for them (they need access to Clients). They can filter \"For me\"." })),
+    h("div", { class: "field wide" }, h("label", { for: people.id, text: "Selections go to" }), people, h("span", { class: "hint", text: "The selection lands in Clients and messages → Wish lists marked for them (they need access to Clients). They can filter \"For me\"." })),
     h("label", { class: "toggle field wide", for: guests.id }, guests, h("span", { text: "Anyone with the link can send a selection (with their name). Off: only the client's sign-ins (set Who can open it to sign-in only)." })));
   draw();
   return card("Catalogue", box, info,
