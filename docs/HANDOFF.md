@@ -1,6 +1,6 @@
 # Dorma handoff: read this first
 
-A short note for any new Claude session (any account) picking up Dorma work. Last updated **17 Dec 2026**.
+A short note for any new Claude session (any account) picking up Dorma work. Last updated **23 Dec 2026**. Start with **Future plans at a glance** below; the long lists after it are the detail.
 Update the "Recently done" and "Pending" lists whenever a PR merges or a plan changes, and keep the copy in the
 project files (`dorma/handoff.md`) the same as this file.
 
@@ -21,6 +21,46 @@ For how the code is laid out, see [`CLAUDE.md`](../CLAUDE.md). For the editor's 
 pictures in Supabase Storage (588 files, 228 MB of the free 1 GB), plus 20 Unsplash hotlinks. Built-in logos are
 served from Supabase with GitHub copies as fallback (PR #163). `public/library/` has 10 empty category folders that
 Omar wants to keep for later.
+
+## Future plans at a glance (23 Dec 2026)
+
+Short list of everything still open. Nothing here is approved to build unless the row says so; ask Omar first.
+
+**Waiting on Omar (his side)**
+
+| Item | What he needs to do |
+| --- | --- |
+| Try the new AI tools | Write a first real article (News and articles → Create an article with AI), slide ideas and a voiceover, and say how they compare with ChatGPT. Optional: add `MISTRAL_API_KEY` in Supabase as the last free backup writer. Check his ElevenLabs plan allows commercial use. |
+| Print order forms | Draft is set up (ten products, page `order-print`). He enters his own rates, switches on "Show an instant price" per product, then Publishes. |
+| Giveaways page | Draft page `giveaways` is ready but the shop has 0 products. Once he adds products, link the need "giveaways" to the page and decide on the menu. |
+| Clean start leftovers | Group B (223 stored files not in any Library: show him the list first, storage deletes can't be undone) and group D. 18 services have no picture marked For the website. Arabic service names await his check. |
+| Two-tone service icons | Built (PR 212); he presses *Two-tone icons for your services…* after seeing the preview. |
+
+**Parked by Omar (do later, only when he says)**
+
+| Item | Note |
+| --- | --- |
+| Move Dorma's site to his cPanel hosting (dorma-adv.com) | On hold (23 Dec). Steps were given; gaps: no `.htaccess` in the build, no automatic re-upload after Publish. GitHub Pages stays as backup. |
+| Make the repo private | Only after the cPanel move works **and** he is on a paid GitHub plan (free Pages needs a public repo). Keep it public until then. |
+| Client's own database (Final build) | Separate Supabase per client with their data moved across. Free plan allows 2 projects per account. |
+| Client hosting package upgrade | Content as files on the host, "Test on my PC" launcher, leave the studio out, optional JSON history on GitHub. Offered 17 Dec, no choice yet. |
+
+**Planned ideas, not approved yet**
+
+| Item | Note |
+| --- | --- |
+| Several branches | E.g. one agency and two print houses, each with its own address, phone and map. Not on the Coming soon page. |
+| Full security review | Offered 23 Dec, not answered. Known weak spots: public repo; published settings are readable with the public key. |
+| Solution finder phases 2 and 3 | Site search, Solutions page + menu, Health check warnings; then needs in carousels and service pages, import/export, counting. |
+| Publishing you can trust (ChatGPT brief phase 1) | T03 keep the last good static pages when pre-render fails; T04 clear Publish steps. Marked **Do** but not started. |
+| Picture editor phase 2 | Same enhance on several pictures; edit before upload with resize. |
+| Giveaways and print extras | One quote list for both, supplier price request from a list, branding method per line, date and occasion, logos from client sign-ins. |
+| AI writing recipes | One short recipe per kind of box (rules + EN + AR example). Parked. |
+| Plan a page with me, phase B | Type one sentence and free Gemini picks the answers. |
+| Studio tidy leftovers | Review 2 items 4–7 (Buttons and icons tab, Pages tab start, fewer sidebar areas, Voice control in Studio options); header button doesn't follow Button look. |
+| Media | 222 unused files (73 MB) to delete from a list he ticks; copy the 20 Unsplash hotlinks into Supabase (undecided); later an image/video server or Cloudflare R2. |
+| Service page template | One-page service template (banner, pictures/video, work gallery with hearts, favourites → WhatsApp). Mock-up only. |
+| "Later" items from the ChatGPT brief | See the table near the end (browser tests, backups with pictures, phone picture sizes, selective publishing, portfolio records, approvals, production tracking…). |
 
 ## Recently done (Dec 2026)
 - **Articles, slide ideas, video voiceover** (23 Dec, Omar approved all three, articles first, and OKed merging each when done; plan: https://claude.ai/artifact/VsgP5MqADABW87WSxcHqis). **Step 1 done:** Create an article writes his ChatGPT template (`layout:'headings'`: the AI answers in parts, `articlewrite.ts flattenParts` turns them into `## ` / `- ` blocks), tags, Arabic in the same press, **Suggest topics** (ai-write action `articleTopics`), article lengths (`ai.lengths.artShort/artMedium/artLong`), `ai.articleModel` (Flash), Mistral as the last free backup (`MISTRAL_API_KEY`, not added yet). Not compared with ChatGPT yet. **Step 2 done:** Slide ideas card on every hero carousel (`slideideas.js`, `slideideaspanel.js`, ai-write action `slideIdeas`; ideas join as hidden slides with Undo). **Step 3 done:** voiceover in Video maker and Video templates (`voiceover.js` rules, `voicesound.js` mix, `voicepanel.js` card): a sentence and a voice file per scene, EN and AR apart, many files at once by number, scene length follows the voice, music ducks under it, timing per video or per scene. Voices are made outside the studio (ElevenLabs); its free plan has no commercial licence, so Omar should check his plan. **Next:** hear from Omar how the first real articles, slide ideas and voices turn out.
@@ -98,7 +138,6 @@ Omar wants to keep for later.
 | **Picture editor in the Library** (Omar asked 19 Dec; **phase 1 built 19 Dec**, phase 2 pending) | Free, in the browser (canvas), no AI. Phase 1 (done): open a picture in the Library → crop (free, 16:9, 4:3, 1:1, 9:16, 4:5), rotate/flip, enhance (brightness, contrast, saturation, warmth, sharpness, Auto enhance, Reset), live preview, **Save as a copy** (default) or Replace (asks first). Phase 2 (pending): apply the same enhance to several pictures, and "Edit before upload" with a resize option (e.g. longest side 2400 px). Notes: pictures only, not videos; shrink very large photos (over ~12 MP) to a working size first; respect phone camera rotation (EXIF); copies appear next to the original and **Used in** still works; the Library's existing focus point / crop zoom and the logo-copy step (watermark) are the models to reuse. |
 | **Studio settings reorganisation** (18 Dec) | Review of 65 tabs, 11 suggestions (Claude Doc "Studio settings: what to move for fewer clicks"). Items 1–5 merged in PR #183: Site at a glance (`glance.js`, `glancepanel.js`), page editor opens on Sections + one "This page's look" card, section More options in 3 folds (Link and flow / Layout / Look), Hero slides → Every carousel, Brand and languages → Site basics in Pages and content. Items 6–11 merged in PR #185 (18 Dec): pop-ups/flows in Pages and content with Every pop-up / Every flow, shared tabs with chips (`tabcombos.js`: Site check, Messages in Clients and messages, Price requests, Header and contact buttons, Make a post, Videos, Campaigns), Library folders edited only in Library. Not done: the small tidy-ups (Import tab, My studio menu). |
 | **AI writing recipes** (Omar, 18 Dec) | Parked idea, **not started; build only when Omar asks.** One recipe per kind of box (service short and detailed description, carousel slide title, and so on): rules + one approved English example + one Modern Standard Arabic example for Egyptian buyers. Edited in Writing help → AI writer → Recipes, sent with every AI request (free Gemini); keep recipes short so prompts stay small. Builds on Lengths and style (`ailengths.js`, PR #182), which already sets the word ranges per kind of box. |
-| **Draft save bug** (rev 0 → every save refused, "changed on another device" loop) | Draft fixed by SQL on 17 Dec. Code fix in **PR #164**, waiting for Omar's OK to merge. Tell Omar to close and reopen every studio window after. |
 | **Client hosting, packaging upgrade** | Omar asked (17 Dec). Offered: (1) content source choice: live from Supabase or files on the host (content + pictures packed in, refreshed on Publish); (2) "Test on my PC" double-click launcher in the ZIP; (3) switch to leave the studio out; (4) optional JSON history on GitHub (off, repo is public). **Waiting for Omar's choice.** |
 | **Client hosting, Final build** | Own Supabase for a client + data move. Not built; steps listed in the studio (`deliver.js FINAL_BUILD_STEPS`). |
 | **More sites, stage 2** | AI fills a kit's `[placeholders]` from the brand text. Not asked yet. Stage 1 + 3 are live. |
@@ -107,7 +146,7 @@ Omar wants to keep for later.
 | **Header button** | Doesn't follow the new Button look yet (small gap from #160). |
 | **Unused media** | 222 files (73 MB) in Supabase not used anywhere. Plan: a list Omar ticks himself before anything is deleted. |
 | **Unsplash** | 20 pictures are hotlinked (Unsplash's rule). Possible option to copy them into Supabase. Not decided. |
-| **Design ideas 2, 4–8** (17 Dec list) | 2 Font pairings EN+AR · 4 Section backgrounds (textures, patterns, gradients, halftone) · 5 Scroll effects per element · 6 Hover effects library · 7 Page themes · 8 Free layout grid. Not started; ask Omar first. |
+| **Design ideas 2, 4–8** (17 Dec list) | 2 Font pairings: Don't do (Omar). 4 Section backgrounds, 7 Page themes, 8 Free layout: built (#171, #172). 5 Scroll effects per element and 6 Hover effects library: not started; ask first. |
 | **Video / image server** | Later idea: move videos (and maybe images) to an image/video server or Cloudflare R2. Pictures are stored as a path plus one base address, so a move mostly means copying files and changing that address and the upload target. |
 | **Multi-device leftovers** | Social plan and presentations are last-write-wins for some fields; extra sites' "Keep mine" makes no backup copy. |
 
