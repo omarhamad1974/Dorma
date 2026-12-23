@@ -98,7 +98,7 @@ import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
 import { sectionMenuItems, bulkBar, pageLookButtons, undoTools } from './sectiontools';
 import { pagesBulkButton, pagesBulkCard } from './pagebulkpanel';
-import { lookBadge, openLook, customPlacesCard } from './sitestylepanel';
+import { lookBadge, openLook, customPlacesCard, undoToast } from './sitestylepanel';
 import { lookStatus } from './sitestyle';
 import { mountPageEdit } from './pageedit';
 import { askDraftConflict } from './conflictdlg';
@@ -128,6 +128,7 @@ import { tabRow, comboOf, partsShown } from './tabcombos';
 import { scaleOn } from './typescale';
 import { WORKSPACES, workspaceOf, groupsForWorkspace } from './workspaces';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
+import { followSiteBackdrop } from './backdrops';
 import { freeLayoutEditor } from './freelayoutpanel';
 import { FRAMES, NO_FRAME_TYPES } from './frames';
 import { panelCampaigns } from './campaignpanel';
@@ -1264,7 +1265,9 @@ function ovHint(kind,{what="their own"}={}){
   const list=overridePlaces(Store.draft,kind); if (!list.length) return null;
   const n=list.length, ul=h("ul",{class:"ov-list"});
   list.slice(0,80).forEach(x=>ul.append(h("li",{},h("span",{text:x.label}),h("button",{class:"btn sm",type:"button",text:"Go there",onclick:()=>goToSlot({panel:x.panel,sel:x.sel,section:x.section})}))));
-  return h("details",{class:"ov-hint"},h("summary",{},h("b",{text:n+(n===1?" place uses ":" places use ")+what}),h("span",{text:" instead · Show"})),ul);
+  return h("details",{class:"ov-hint"},h("summary",{},h("b",{text:n+(n===1?" place uses ":" places use ")+what}),h("span",{text:" instead · Show"})),ul,
+    kind==="backdrop"?h("button",{class:"btn sm",type:"button",style:"margin-top:8px",text:"Use the site's background everywhere",title:"Pages and sections drop their own pattern or texture and follow the site's choice. Heroes, carousels and photos keep theirs.",
+      onclick:()=>{ if (Admin.hist) Admin.hist.commit(); followSiteBackdrop(Store.draft); touch({theme:true}); openPanel(Admin.panel); undoToast("Every page and section now follows the site's background."); }}):null);
 }
 /** A short line pointing to another Design tab. */
 const seeTab=(text,key,label)=>h("p",{class:"hint",style:"margin:0"},text+" ",h("button",{type:"button",class:"linkish",text:label,onclick:()=>openPanel(key)}),".");
@@ -1488,7 +1491,7 @@ function sectionBackgroundsCard(D){
     h("p",{class:"hint",style:"margin:0",text:"The dark mode's section colour is not used in light mode. Leave the light one empty to show the page colour."}),
     sub("Still pattern or texture"),
     h("p",{class:"hint",style:"margin:0",text:"A texture, pattern, gradient or halftone. Nothing moves and nothing downloads."}),
-    backdropPicker(S,"backdrop",{mode:"site"}),
+    backdropPicker(S,"backdrop",{mode:"site"}),ovHint("backdrop",{what:"their own pattern or texture"}),
     sub("Moving effect"),
     h("p",{class:"hint",style:"margin:0",text:"An animated background for every section that has none of its own. It runs only while the section is on screen."}),
     fxEditor(S.bgfx,{global:true}),ovHint("sectionFx",{what:"their own background effect"}),

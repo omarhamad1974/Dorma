@@ -2,7 +2,9 @@
    Design tabs show "Overridden in N places · Show" under a global setting: the pages, sections, modals, flows,
    carousels, services and Library items that use their own value instead. Each place says where to go to change it:
    { label, panel, sel, section } (the studio opens panel, selects sel and opens the section).
-   Pure: no DOM, no studio imports. Tested in tests/overrides.test.ts. */
+   Pure: no DOM. Tested in tests/overrides.test.ts. */
+
+import { ownBackdrop, backdropWords } from './backdrops';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const hexOk = (c) => typeof c === 'string' && /^#[\da-f]{3,8}$/i.test(c);
@@ -51,6 +53,12 @@ function textLook(cfg) {
 function sectionLook(cfg) { const out = []; eachSection(cfg, (s, w) => { if (isObj(s.style) && s.style.custom) out.push(at(s, w)); }); return out; }
 /** Sections with their own background effect. */
 function sectionFx(cfg) { const out = []; eachSection(cfg, (s, w) => { if (isObj(s.bgfx) && s.bgfx.type && s.bgfx.type !== 'default') out.push(at(s, w)); }); return out; }
+/** Pages (often through a page theme) and sections with their own still pattern or texture, or "None here". */
+function backdrop(cfg) {
+  const out = ((cfg.pages) || []).filter((p) => p && ownBackdrop(p)).map((p) => ({ label: 'Page · ' + pageName(p) + ' · ' + backdropWords(p.backdrop), panel: 'pages', sel: p.id }));
+  eachSection(cfg, (s, w) => { if (ownBackdrop(s)) out.push(at(s, w, backdropWords(s.backdrop))); });
+  return out;
+}
 /** Sections with their own top or bottom edge shape, its height or mirroring. */
 const EDGE_KEYS = ['edgeTop', 'edgeBottom', 'edgeSize', 'edgeFlip'];
 function sectionEdges(cfg) { const out = []; eachSection(cfg, (s, w) => { if (EDGE_KEYS.some((k) => s[k] !== undefined && s[k] !== '' && s[k] !== null && s[k] !== 'default')) out.push(at(s, w)); }); return out; }
@@ -87,7 +95,7 @@ function captions(cfg) {
 /** Pages with their own header colours. */
 function headers(cfg) { return ((cfg.pages) || []).filter((p) => p && isObj(p.header) && p.header.custom).map((p) => ({ label: 'Page · ' + pageName(p), panel: 'pages', sel: p.id })); }
 
-const WHAT = { iconColour, textLook, sectionLook, sectionFx, sectionEdges, sectionAnim, imageFx, decoLook, slides, captions, headers,
+const WHAT = { iconColour, textLook, sectionLook, sectionFx, backdrop, sectionEdges, sectionAnim, imageFx, decoLook, slides, captions, headers,
   flowColours: (c) => flows(c, 'colors'), flowAnim: (c) => flows(c, 'anim'), modalLook: (c) => modals(c, 'look'), modalAnim: (c) => modals(c, 'anim') };
 export const OVERRIDE_KINDS = Object.keys(WHAT);
 

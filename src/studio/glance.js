@@ -43,7 +43,7 @@ export const GLANCE_ROWS = [
     options: () => OPT.cardDesc, get: (cfg) => str(deco(cfg).cardDesc), set: (cfg, v) => { deco(cfg).cardDesc = v; } },
   { id: 'btnLook', group: 'Cards and buttons', label: 'Button look', tab: 'buttons', ov: 'decoLook', theme: true,
     options: () => OPT.btnLook, get: (cfg) => str(deco(cfg).btnLook), set: (cfg, v) => { deco(cfg).btnLook = v; } },
-  { id: 'backdrop', group: 'Sections', label: 'Section background (texture, pattern or gradient)', tab: 'layout', theme: true,
+  { id: 'backdrop', group: 'Sections', label: 'Section background (texture, pattern or gradient)', tab: 'layout', ov: 'backdrop', theme: true,
     options: () => BACKDROP_OPTIONS,
     get: (cfg) => { const b = box(theme(cfg), 'sections').backdrop; return isObj(b) ? str(b.kind) : ''; },
     set: (cfg, v) => { const S = box(theme(cfg), 'sections'); S.backdrop = { ...BACKDROP_DEFAULTS, ...(isObj(S.backdrop) ? S.backdrop : {}), kind: v }; } },
