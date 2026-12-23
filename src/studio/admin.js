@@ -99,6 +99,7 @@ import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
 import { sectionMenuItems, bulkBar, pageLookButtons, undoTools } from './sectiontools';
 import { pagesBulkButton, pagesBulkCard } from './pagebulkpanel';
+import { postsBulkButton, postsBulkCard } from './postbulkpanel';
 import { lookBadge, openLook, customPlacesCard, undoToast } from './sitestylepanel';
 import { lookStatus } from './sitestyle';
 import { mountPageEdit } from './pageedit';
@@ -2853,6 +2854,9 @@ function panelBlog(body){
   const D=Store.draft;
   const onPage=D.pages.find(p=>p.sections.some(s=>s.type==="blog"&&!s.hidden&&styleKind(s)!=="slider"))||D.pages.find(p=>p.sections.some(s=>s.type==="blog"));
   body.append(h("p",{class:"adm-intro",text:"Write posts here. Published posts appear on every page that has a Blog posts section"+(onPage?" (now: "+plain(onPage.title)+")":"; add one under Pages")+", newest first, each at its own address. Drafts are only visible in Preview draft."}),h("div",{class:"imp-links"},importLink("posts","Import posts from a file")));
+  const several=postsBulkButton(()=>openPanel("blog"));
+  if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many posts to delete, duplicate, publish or unpublish in one go."})));
+  const bulk=postsBulkCard(()=>openPanel("blog")); if (bulk){ body.append(bulk); return; }
   body.append(comingUp(D),newsSetup(D),articleCard());
   const sorted=()=>D.posts.slice().sort(byNewest);
   const stateWord=p=>{ const st=postState(p); return st==="draft"?"Draft · ":st==="scheduled"?"Scheduled "+fmtWhen(p.publishAt)+" · ":st==="ended"?"Taken down · ":""; };
