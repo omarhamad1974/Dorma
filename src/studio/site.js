@@ -17,6 +17,7 @@ import { postLive, byNewest, sectionShows } from './schedule';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { gsap } from 'gsap';
 import { $, $$, richText, ARROW_SVG, applyTheme, buttonEl, captionEl, captionFor, categoryLabel, ease, emphasize, esc, eyebrowEl, fmtDate, h, ioEase, isMoving, mediaBox, mediaNode, overlayEl, pad, reduce, renderFlow, renderProse, revealTitle, runAction, cue, NUM, accentVars, headerVars, setVar, slideLook, hexOk, pn, LANGS, siteLangs, setLang, localize, ui, iconSvg, rgba, siteMode, setSiteMode, logoNode, SHOWN, mediaUrl } from './core';
+import { waIcon } from './waicon';
 import { mediaJsonLd } from './libtools';
 import { Store, submitEnquiry } from './store';
 import { A, SECTION_TYPES } from './data';
@@ -231,7 +232,7 @@ function siteHeader(cfg,page,{overHero=false}={}){
     ? h("a",{class:"brand",href:"#"+(cfg.site.homePage||"home")},h("span",{class:"mark"}),cfg.site.brand||"")
     : h("a",{class:"brand brand-logo",href:"#"+(cfg.site.homePage||"home"),"aria-label":cfg.site.brand||"Home"},logoNode(cfg,"header","dark",{alt:cfg.site.brand||""}));
   const menu=h("button",{class:"menu-btn",type:"button","aria-label":ui("Menu"),"aria-expanded":"false","aria-haspopup":"dialog",html:'<svg viewBox="0 0 16 16"><path d="M2 5h12M2 11h12"/></svg>'});
-  const cta=cfg.site.cta&&cfg.site.cta.label?h("button",{class:"pill cta-pill",type:"button",text:cfg.site.cta.label,onclick:()=>runAction(cfg,cfg.site.cta.action)}):null;
+  const cta=cfg.site.cta&&cfg.site.cta.label?h("button",{class:"pill cta-pill",type:"button",html:waIcon(cfg,cfg.site.cta.action)+esc(cfg.site.cta.label),onclick:()=>runAction(cfg,cfg.site.cta.action)}):null;
   const sp=Site.preview?null:studioPill(cfg);
   const langs=siteLangs(cfg), other=langs.find(l=>l!==cfg.__lang);
   const lang=langs.length>1&&other?h("button",{class:"pill lang-pill",type:"button",lang:other,"aria-label":other==="ar"?"عرض الموقع بالعربية":"View the site in English",text:LANGS[other],onclick:()=>{ setLang(other); dispatchEvent(new HashChangeEvent("hashchange")); }}):null;
@@ -561,7 +562,7 @@ const SECTIONS={
   about(cfg,sec){
     const left=h("div",{class:"txt","data-rv":""}); const eb=eyebrowEl(sec.num,sec.eyebrow); if (eb) left.append(eb);
     left.append(richText("p",{class:"big"},sec.text||"",{emph:true}));
-    if (sec.link&&sec.link.label){ left.append(h("button",{class:"arrow-link",type:"button",html:esc(sec.link.label)+ARROW_SVG,onclick:()=>runAction(cfg,sec.link.action)})); }
+    if (sec.link&&sec.link.label){ left.append(h("button",{class:"arrow-link",type:"button",html:waIcon(cfg,sec.link.action)+esc(sec.link.label)+ARROW_SVG,onclick:()=>runAction(cfg,sec.link.action)})); }
     const g=h("div",{class:"wrap about"+(sec.media?picSplit(sec.split):" no-media")},left);
     if (sec.media){ const b=mediaBox(cfg,sec.media,{ratio:.75,cls:"kb-scrub",res:900}); b.dataset.rv=""; g.append(b); }
     return h("section",{class:"sec"},g);
@@ -647,7 +648,7 @@ const SECTIONS={
       const ul=h("ul",{class:"dv-items"});
       const G=decoFor(cfg);
       items.forEach((it,i)=>{ const act=it.action&&it.action.type&&it.action.type!=="none", im=itemImage(G,sec,it), pic=im?itemPicture(cfg,im):null, at=p=>im&&im.pos===p?pic:null;
-        const inner=[NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,at("before"),h("span",{class:"dv-t"},h("b",{text:it.title||""}),at("title"),it.text?richText("small",{},it.text):null,at("below")),at("after"),act?h("span",{class:"dv-go",html:ARROW_SVG}):null];
+        const inner=[NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,at("before"),h("span",{class:"dv-t"},h("b",{text:it.title||""}),at("title"),it.text?richText("small",{},it.text):null,at("below")),at("after"),act?h("span",{class:"dv-go",html:waIcon(cfg,it.action)||ARROW_SVG}):null];
         const cls="dv-row"+(im?" has-img img-"+im.pos:"");
         const row=act?h("button",{type:"button",class:cls,onclick:()=>runAction(cfg,it.action)},...inner):h("div",{class:cls},...inner);
         if (im) itemPictureVars(row,im);
@@ -908,7 +909,7 @@ function fillModal(md,panel){
   const body=h("div",{class:"m-body"});
   const head=[md.kicker?h("p",{class:"eyebrow","data-anim":"","data-part":"eyebrow",text:md.kicker}):null,h("h2",{class:"m-title","data-anim":"","data-part":"title",text:md.title||""})];
   const text=md.text?richText("p",{class:"lede","data-anim":"","data-part":"text"},md.text):null;
-  const more=md.more&&md.more.label&&!modalMoreHidden(cfg)?h("button",{class:"more","data-anim":"","data-part":"more",type:"button",style:"margin-top:6px",html:esc(md.more.label)+ARROW_SVG,onclick:()=>{ const a=md.more.action; closeModal(); setTimeout(()=>runAction(cfg,a),reduce?0:500); }}):null;
+  const more=md.more&&md.more.label&&!modalMoreHidden(cfg)?h("button",{class:"more","data-anim":"","data-part":"more",type:"button",style:"margin-top:6px",html:waIcon(cfg,md.more.action)+esc(md.more.label)+ARROW_SVG,onclick:()=>{ const a=md.more.action; closeModal(); setTimeout(()=>runAction(cfg,a),reduce?0:500); }}):null;
   const media=md.media||[];
   if (md.type===5){
     // Sections: any page sections stacked inside the modal, each with its own label for buttons that travel to it
@@ -946,9 +947,9 @@ function fillModal(md,panel){
         if (img&&open){ img.classList.add("svc-img-go"); img.setAttribute("role","link"); img.tabIndex=-1; img.addEventListener("click",open); }
         const subs=(sv.subs||[]).filter(x=>x&&!x.hidden&&(x.title||"")!=="");
         const subList=subs.length?h("ul",{class:"svc-subs"},...subs.map(x=>{ const o=go(x.action);
-          return h("li",{},o?h("button",{class:"arrow-link",type:"button",html:esc(x.title)+ARROW_SVG,onclick:o}):h("span",{text:x.title})); })):null;
+          return h("li",{},o?h("button",{class:"arrow-link",type:"button",html:waIcon(cfg,x.action)+esc(x.title)+ARROW_SVG,onclick:o}):h("span",{text:x.title})); })):null;
         ul.append(h("li",{"data-anim":"","data-label":labelKey(sv.anchor||sv.title)},NUM.on?h("span",{class:"mono",text:pad(i+1)}):null,h("div",{},h("h3",{class:"h3"},title),img,sv.text?richText("p",{},sv.text):null,subList,
-          open&&L.label?h("button",{class:"arrow-link",type:"button",html:esc(L.label)+ARROW_SVG,onclick:open}):null))); });
+          open&&L.label?h("button",{class:"arrow-link",type:"button",html:waIcon(cfg,L.action)+esc(L.label)+ARROW_SVG,onclick:open}):null))); });
       (cols?body:main).append(ul);
       itemTextVars(ul,itemTextLook(decoForScale(cfg,decoFor(cfg)),md)); ul.classList.add("it-look");
       $$(":scope > li .h3",ul).forEach((hd,i)=>{ const spec=iconSpec(cfg,svs[i],md,true); if (spec) iconHolder(hd).set(spec); });

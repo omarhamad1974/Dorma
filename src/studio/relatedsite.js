@@ -6,6 +6,7 @@ import './brief.css';
 import './related.css';
 import { gsap } from 'gsap';
 import { h, ui, esc, plain, eyebrowEl, emphasize, richText, mediaBox, iconSvg, hexOk, ARROW_SVG, reduce, runAction } from './core';
+import { waIcon } from './waicon';
 import { openProduct } from './shopsite';
 import { relatedItems } from './related';
 import { shownMaterials, materialFilters, filterMaterials, factPairs, paperLook, materialAction } from './materials';
@@ -89,7 +90,7 @@ export function materialsSection(cfg, sec) {
         facts.length ? h('dl', { class: 'mt-facts' }, ...facts.flatMap((f) => [h('dt', { text: P(f.label) }), h('dd', { text: P(f.value) })])) : null,
         (it.uses || []).length ? h('p', { class: 'mt-good' }, h('b', { text: ui('Good for') + ': ' }), (it.uses || []).map(P).filter(Boolean).join(', ')) : null,
         svc.length ? h('div', { class: 'mt-svcs' }, h('small', { text: ui('Used in') }), ...svc.map((s) => s.page ? h('a', { class: 'bf-chip sm', href: '#' + s.page }, P(s.label)) : h('span', { class: 'bf-chip sm' }, P(s.label)))) : null,
-        go ? h('button', { type: 'button', class: 'more', html: esc(P(it.buttonText) || P(sec.buttonText) || ui('Ask about this')) + ARROW_SVG,
+        go ? h('button', { type: 'button', class: 'more', html: (go === 'action' ? waIcon(cfg, act) : '') + esc(P(it.buttonText) || P(sec.buttonText) || ui('Ask about this')) + ARROW_SVG,
           onclick: () => askAbout(cfg, { action: act, briefHere: sec.briefHere !== false && act !== it.action, note: (P(sec.itemWord) || ui('Material')) + ': ' + P(it.title), services: it.services }) }) : null));
     if (!reduce) gsap.fromTo(panel.children, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.45, stagger: 0.06, ease: 'power3.out' });
     if (typeof panel.scrollIntoView === 'function' && matchMedia('(max-width: 767px)').matches) panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });

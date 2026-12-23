@@ -12,6 +12,7 @@ psql -d t -f supabase/tests/rfq.sql                      # price requests: the r
 psql -d t -f supabase/tests/wishlists.sql                # wish lists from the shop and from other sites
 psql -d t -f supabase/tests/catalogues.sql               # catalogue client links: selections checked against the copy sent
 psql -d t -f supabase/tests/pipeline.sql                 # campaign tags, visit counts, results, deals (0026)
+psql -d t -f supabase/tests/printforms.sql               # print prices: private rates, quotes, forged prices dropped (0028)
 ```
 
 Each step prints its label and the result; the expected refusals show as `ERROR: not allowed: …`.

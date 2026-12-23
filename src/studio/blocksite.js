@@ -7,6 +7,7 @@ import './blocks.css';
 import { gsap } from 'gsap';
 import { galleryPhotos, photoKey, faqJsonLd } from './blocks';
 import { $, $$, h, esc, ui, richText, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, captionFor, captionShown, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
+import { waIcon } from './waicon';
 import { viewerWanted, openViewer } from './viewer';
 import { arrangeOf } from './cardarrange';
 import './cardarrange.css';
@@ -116,7 +117,7 @@ function cardsSection(cfg, sec) {
     const pic = c.media ? mediaBox(cfg, c.media, { ratio: ratioNum(sec.ratio), res: 800 }) : null; if (pic) pic.style.aspectRatio = ratioCss(sec.ratio);
     const ic = !c.media && c.icon ? iconSvg(cfg, c.icon) : "";
     const body = h("div", { class: "bk-cb" }, c.kicker ? h("p", { class: "mono bk-kick", text: c.kicker }) : null, h("h3", { class: "h3", text: c.title || "" }), c.text ? richText("p",{},c.text) : null,
-      !c.whole ? buttonEl(cfg, c.button, "arrow-link") : act && c.button.label ? h("span", { class: "arrow-link", html: esc(c.button.label) + ARROW_SVG }) : null);
+      !c.whole ? buttonEl(cfg, c.button, "arrow-link") : act && c.button.label ? h("span", { class: "arrow-link", html: waIcon(cfg, c.button.action) + esc(c.button.label) + ARROW_SVG }) : null);
     const el = h(c.whole && act ? "button" : "article", { class: "bk-card card" + (pic ? " has-pic" : "") + (ic ? " has-ic" : ""), type: c.whole && act ? "button" : null, "data-rv": "" }, pic, ic ? h("span", { class: "bk-ic", html: ic }) : null, body);
     if (c.whole && act) el.addEventListener("click", () => runAction(cfg, c.button.action));
     el._key = words(c.tag); return el; });
