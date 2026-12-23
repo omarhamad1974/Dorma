@@ -9,6 +9,7 @@ import { inLang, stripMd, socialSources, FORMATS, PLATFORMS } from './social';
 import { adCarousels, adName } from './adcarousels';
 import { AD_DEFAULTS, normalizeAd, normalizeAdTemplate } from './adtemplates';
 import { lookOf, aimOf } from './videofx';
+import { VOICE_DEFAULTS, normalizeVoice, normalizeVo, voNeed } from './voiceover';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
 const T = (en="",ar="") => ({en,ar});
@@ -204,6 +205,7 @@ const VIDEO_DEFAULTS = {
     cta:T("",""), contact:{ phone:"", whatsapp:"", web:"" } },   // end card: a button and contact lines (empty: not shown)
   subs:"auto", subsAt:"bottom", subsSize:"",          // spoken-word subtitles on clips that have them (Library → the video → Subtitles from speech)
   music:"", volume:.8, musicStart:0, fadeOut:true,
+  voice:VOICE_DEFAULTS,                     // voiceover: a sentence and a voice file per scene (scene.vo, voiceover.js)
   record:"",                                // how it is made: "" = the studio default, "live" = recorded in real time, "smooth" = frame by frame
   from:null,                                // the slider or flow it was made from: {key, kind, label{en,ar}, text, timing}
   stepsTitle:T("",""),                      // the heading over the list for "Steps light up one by one"
@@ -230,19 +232,19 @@ function normalizeVideo(v){
     logo:typeof v.logo==="string"&&v.logo?v.logo:"auto", logoAnim:oneOf(v.logoAnim,LOGO_ANIMS,D.logoAnim), logoSpot:oneOf(v.logoSpot,LOGO_SPOTS,D.logoSpot),
     logoSize:clamp(v.logoSize,.4,2.5,1), edgeSpace:edgeSpaceOf(v), overlays:v.overlays!==false,
     subs:v.subs==="off"?"off":"auto", subsAt:["bottom","top","middle"].includes(v.subsAt)?v.subsAt:"bottom", subsSize:["s","m","l"].includes(v.subsSize)?v.subsSize:"",
-    intro:{ on:!(isObj(v.intro)&&v.intro.on===false), seconds:clamp(isObj(v.intro)?v.intro.seconds:null,LIMITS.introMin,LIMITS.introMax,D.intro.seconds), line:tx(isObj(v.intro)?v.intro.line:"") },
+    intro:{ on:!(isObj(v.intro)&&v.intro.on===false), seconds:clamp(isObj(v.intro)?v.intro.seconds:null,LIMITS.introMin,LIMITS.introMax,D.intro.seconds), line:tx(isObj(v.intro)?v.intro.line:""), vo:normalizeVo(isObj(v.intro)?v.intro.vo:null) },
     slides:(Array.isArray(v.slides)?v.slides:[]).filter(isObj).map(s=>({ key:String(s.key||""), title:tx(s.title), text:tx(s.text), showText:s.showText!==false, image:typeof s.image==="string"?s.image:"", after:typeof s.after==="string"?s.after:"",
-      anim:s.anim?oneOf(s.anim,SLIDE_ANIMS,""):"", motion:s.motion?oneOf(s.motion,PIC_MOTIONS,""):"", textAnim:s.textAnim?oneOf(s.textAnim,TEXT_ANIMS,""):"", layout:s.layout?oneOf(s.layout,SLIDE_LAYOUTS,""):"", aim:aimOf(s), sticker:normalizeSticker(s.sticker), clipStart:clamp(s.clipStart,0,3600,0), seconds:s.seconds===""||s.seconds==null?"":clamp(s.seconds,LIMITS.slideMin,LIMITS.slideMax,"") })),
+      anim:s.anim?oneOf(s.anim,SLIDE_ANIMS,""):"", motion:s.motion?oneOf(s.motion,PIC_MOTIONS,""):"", textAnim:s.textAnim?oneOf(s.textAnim,TEXT_ANIMS,""):"", layout:s.layout?oneOf(s.layout,SLIDE_LAYOUTS,""):"", aim:aimOf(s), sticker:normalizeSticker(s.sticker), clipStart:clamp(s.clipStart,0,3600,0), seconds:s.seconds===""||s.seconds==null?"":clamp(s.seconds,LIMITS.slideMin,LIMITS.slideMax,""), vo:normalizeVo(s.vo) })),
     showText:v.showText!==false, auto:v.auto!==false, perSlide:clamp(v.perSlide,LIMITS.slideMin,LIMITS.slideMax,D.perSlide), length:clamp(v.length,LIMITS.min,LIMITS.max,D.length),
     outro:{ ...D.outro, ...(isObj(v.outro)?v.outro:{}) },
-    music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.volume), musicStart:clamp(v.musicStart,0,3600,0), fadeOut:v.fadeOut!==false,
+    music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.volume), musicStart:clamp(v.musicStart,0,3600,0), fadeOut:v.fadeOut!==false, voice:normalizeVoice(v.voice),
     record:oneOf(v.record,RECORD_MODES,""),
     from:isObj(v.from)&&typeof v.from.key==="string"?{ key:v.from.key, kind:String(v.from.kind||""), label:tx(v.from.label), text:oneOf(v.from.text,STORY_TEXT,"lede"), timing:v.from.timing!==false }:null,
     stepsTitle:tx(v.stepsTitle), ad:normalizeAd(v.ad)
   };
   const oc=isObj(o.outro.contact)?o.outro.contact:{}, str=x=>typeof x==="string"?x.slice(0,120):"";
   o.outro={ on:o.outro.on!==false, seconds:clamp(o.outro.seconds,LIMITS.outroMin,LIMITS.outroMax,D.outro.seconds), title:tx(o.outro.title), line:tx(o.outro.line), image:typeof o.outro.image==="string"?o.outro.image:"", showLogo:o.outro.showLogo!==false,
-    cta:tx(o.outro.cta), contact:{ phone:str(oc.phone), whatsapp:str(oc.whatsapp), web:str(oc.web) } };
+    cta:tx(o.outro.cta), contact:{ phone:str(oc.phone), whatsapp:str(oc.whatsapp), web:str(oc.web) }, vo:normalizeVo(o.outro.vo) };
   return o;
 }
 /** "How to make the video": [key, label, hint]. "" follows the studio default (Live recording unless changed). */
@@ -264,7 +266,7 @@ function frameTimes(total,fps=30){
   return out;
 }
 /** A new slide from a source: its title and text in both languages, its picture. */
-function slideFrom(src){ return { key:src.key, title:{...src.title}, text:{...src.text}, showText:true, image:"", seconds:"" }; }
+function slideFrom(src){ return { key:src.key, title:{...src.title}, text:{...src.text}, showText:true, image:"", seconds:"", vo:normalizeVo() }; }
 /** Phone, WhatsApp and website for the end card, found on the site: the first Call and WhatsApp button actions
     (bottom menu, buttons) and the Social settings' website. Empty when the site has none. */
 function contactFromSite(cfg,siteUrl=""){
@@ -278,13 +280,24 @@ function contactFromSite(cfg,siteUrl=""){
 
 /** The video's parts and when each starts: [{type:"intro"|"slide"|"outro", start, dur, index?}], total seconds.
     Automatic length: each slide gets perSlide seconds (or its own). Set length: the slides share what the opening and
-    closing leave, never less than 1.5 s each; when even that doesn't fit, the opening and closing get shorter. */
+    closing leave, never less than 1.5 s each; when even that doesn't fit, the opening and closing get shorter.
+    With a voiceover a scene is never shorter than its voice and pauses, so the video can come out longer than the set length. */
 function videoTimeline(v){
   v=normalizeVideo(v);
   const n=v.slides.length;
   let intro=v.intro.on?v.intro.seconds:0, outro=v.outro.on?v.outro.seconds:0;
-  let per=v.slides.map(s=>s.seconds===""?v.perSlide:+s.seconds);
-  if (!v.auto){
+  const need=v.slides.map(s=>voNeed(v,s)), nIn=intro?voNeed(v,v.intro):0, nOut=outro?voNeed(v,v.outro):0, talks=nIn>0||nOut>0||need.some(x=>x>0);
+  /* a scene with a voice lasts as long as its voice, unless it was given more seconds */
+  let per=v.slides.map((s,i)=>s.seconds===""?(need[i]||v.perSlide):Math.max(+s.seconds,need[i]));
+  intro=Math.max(intro,nIn); outro=Math.max(outro,nOut);
+  if (!v.auto&&talks){                                     // the voices come first; the scenes without one share what is left
+    const least=per.map((x,i)=>Math.max(LIMITS.slideMin,need[i])), fixed=per.map(()=>false); let room=v.length-intro-outro;
+    for (let again=true;again;){ again=false;
+      const free=per.map((_,i)=>i).filter(i=>!fixed[i]), own=free.reduce((a,i)=>a+per[i],0), left=room-per.reduce((a,_,i)=>a+(fixed[i]?least[i]:0),0), k=own>0?left/own:0;
+      free.forEach(i=>{ if (per[i]*k<least[i]){ fixed[i]=true; again=true; } });
+      if (!again) per=per.map((x,i)=>fixed[i]?least[i]:x*k); }
+  }
+  else if (!v.auto){
     const total=v.length, own=per.reduce((a,b)=>a+b,0);
     let room=total-intro-outro;
     if (n && room<n*LIMITS.slideMin){                      // squeeze the opening and closing first

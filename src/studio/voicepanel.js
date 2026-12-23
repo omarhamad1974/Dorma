@@ -1,0 +1,108 @@
+/* The Voiceover card in Social › Video maker and Video templates (rules in voiceover.js, sound in voicesound.js):
+   the sentence of each scene, its voice file, one or many files at once, and the timing for the whole video or one scene. */
+import './voicepanel.css';
+import { h, plain, mediaItem, mediaUrl } from './core';
+import { Store, scheduleSocialSave } from './store';
+import { IC, card, toast, touch } from './admin';
+import { copyText, LANG_NAME } from './socialpanel';
+import { addToLibrary, audioType, choice, slider, line, fmtS } from './makerpanel';
+import { voiceBuffer } from './voicesound';
+import { videoTimeline } from './maker';
+import { VOICE_CAT, VO_TIMING, VO_REVEAL, VO_PLACES, VO_LOOKS, VO_SIZES, VOICE_DEFAULTS, normalizeVo, normalizeVoice, hasOwnTiming, autoTiming, voScenes, voOf, matchFiles, allLines } from './voiceover';
+
+const save = () => scheduleSocialSave();
+const ACCEPT = "audio/*,.mp3,.m4a,.aac,.wav,.ogg";
+export const voiceItems = D => (D.media||[]).filter(m=>m&&m.kind==="audio"&&m.category===VOICE_CAT&&mediaUrl(m));
+const nn = n => String(n).padStart(2,"0");
+
+/** Puts a Library voice file on a scene and notes how long it is. */
+async function setVoice(D,vo,lang,id){
+  vo.file[lang]=id; vo.secs[lang]=0; if (!id) return true;
+  const b=await voiceBuffer(D,id); if (b) vo.secs[lang]=Math.round(b.duration*100)/100; return !!b;
+}
+/** Uploads one voice file to the Library, in its own category. */
+async function uploadVoice(f){
+  const label=f.name.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ").trim()||"Voice";
+  return addToLibrary(new File([f],f.name,{type:audioType(f)}),{ kind:"audio", label, category:VOICE_CAT });
+}
+function filePick({ multiple=false, onFiles }){
+  const i=h("input",{type:"file",accept:ACCEPT,multiple:multiple||null,hidden:true});
+  i.addEventListener("change",()=>{ const f=[...(i.files||[])]; i.value=""; if (f.length) onFiles(f); }); return i;
+}
+
+/**
+ * @param {any} v the video  @param {{ refresh:()=>void, redraw:()=>void, playScene:(start:number,end:number)=>void, onLength?:()=>void }} o
+ * refresh: draw the preview again; redraw: draw the settings and the preview again; onLength: the video's length changed.
+ */
+export function voiceCard(v,{ refresh, redraw, playScene, onLength=()=>{} }){
+  const D=Store.draft, lang=v.lang==="ar"?"ar":"en";
+  if (!v.voice||typeof v.voice.delay!=="number") v.voice=normalizeVoice(v.voice);
+  const G=v.voice, scenes=voScenes(v); scenes.forEach(s=>{ if (!s.obj.vo||!s.obj.vo.secs) s.obj.vo=normalizeVo(s.obj.vo); });
+  const soft=()=>{ save(); refresh(); onLength(); };
+  const head=h("p",{class:"adm-intro",style:"margin:0",text:"A short sentence and a voice for each scene. Make the voices outside the studio (for example in ElevenLabs), then add the files here. Each scene lasts as long as its voice, and the music goes down while it speaks."});
+  const on=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:G.on||null,onchange:e=>{ G.on=e.target.checked; save(); redraw(); }}),"Use a voiceover");
+  if (!G.on) return card("Voiceover",head,on);
+
+  /* ----- the whole video ----- */
+  const msg=h("p",{class:"hint vo-msg",role:"status"});
+  const many=filePick({ multiple:true, onFiles:files=>addMany(files) });
+  async function addMany(files){
+    const m=matchFiles(files,scenes,lang); let done=0; const bad=[];
+    if (!m.pairs.length){ msg.textContent=m.by==="number"?"No scene has those numbers. The numbers are beside each sentence below.":"Write the sentences first, or start each file's name with its scene number (01, 02…)."; return; }
+    for (const p of m.pairs){ const s=scenes.find(x=>x.key===p.key); msg.textContent="Adding "+p.file.name+" to scene "+nn(s.n)+" ("+(done+bad.length+1)+" of "+m.pairs.length+")…";
+      try { const it=await uploadVoice(p.file); if (it&&await setVoice(D,s.obj.vo,lang,it.id)) done++; else bad.push(p.file.name); } catch { bad.push(p.file.name); } }
+    save(); redraw();
+    toast([done+(done===1?" voice added":" voices added")+(m.by==="order"?" in order: listen to check each one is on its own scene.":"."),bad.length?"These didn't work: "+bad.join(", ")+".":"",m.left.length?"No scene for: "+m.left.map(f=>f.name).join(", ")+".":""].filter(Boolean).join(" "));
+  }
+  const fromSlides=()=>{ let n=0; scenes.forEach(s=>{ const o=s.obj, vo=o.vo; if (vo.line[lang].trim()) return; const get=k=>((o[k]&&o[k][lang])||"").trim(), t=(s.key==="outro"?get("title"):get("text")||get("title"))||(s.key==="intro"?get("line"):""); if (t){ vo.line[lang]=t; n++; } });
+    save(); redraw(); toast(n?n+(n===1?" sentence":" sentences")+" filled from the slides. Change any of them.":"Every scene with words has a sentence already."); };
+  const tools=h("div",{class:"mk-row"},
+    h("button",{class:"btn sm",type:"button",text:"Fill the empty ones from the slides",onclick:fromSlides}),
+    h("button",{class:"btn sm",type:"button",text:"Copy all sentences",title:"One paragraph for each scene, in "+LANG_NAME[lang],onclick:()=>{ const t=allLines(v,lang); if (!t){ toast("No sentences yet."); return; } copyText(t); }}),
+    h("button",{class:"btn sm primary",type:"button",html:IC.up+"Add several voice files",onclick:()=>many.click()}),many);
+
+  /* ----- one row for each scene ----- */
+  const list=h("div",{class:"mk-slides"}), lib=voiceItems(D);
+  const slots=[];
+  const lengths=()=>{ const tl=videoTimeline(v); slots.forEach(f=>f(tl)); };
+  scenes.forEach(s=>{
+    const vo=s.obj.vo, id=vo.file[lang], item=id?mediaItem(D,id):null;
+    const name=s.key==="intro"?"Opening":s.key==="outro"?"Closing":((s.obj.title&&s.obj.title[lang])||"Slide "+s.n);
+    const long=h("span",{class:"mono vo-secs"});
+    const part=tl=>tl.parts.find(p=>s.key===p.type||(p.type==="slide"&&p.index===s.key));
+    slots.push(tl=>{ const x=voOf(v,s.obj), p=part(tl); long.textContent=(x&&x.file?"voice "+fmtS(x.secs)+" · ":x?"no voice yet, about "+fmtS(x.secs)+" · ":"")+(p?"scene "+fmtS(p.dur):""); });
+    const up=filePick({ onFiles:async f=>{ msg.textContent="Uploading "+f[0].name+"…"; try { const it=await uploadVoice(f[0]); if (!it){ msg.textContent=""; return; } const ok=await setVoice(D,vo,lang,it.id); save(); redraw(); toast(ok?"Voice added to scene "+nn(s.n)+".":"The file was added, but this browser can't read its sound."); } catch(e){ msg.textContent="Upload failed: "+(e&&e.message||"try again"); } } });
+    const pick=h("select",{"aria-label":"Voice file of scene "+s.n},h("option",{value:"",text:"No voice file"}),
+      id&&!item?h("option",{value:id,text:"(no longer in the Library)",selected:true}):null,
+      ...lib.map(m=>h("option",{value:m.id,text:plain(m.label),selected:m.id===id||null})));
+    pick.addEventListener("change",async()=>{ await setVoice(D,vo,lang,pick.value); save(); redraw(); });
+    const own=hasOwnTiming(vo), box=h("div",{class:"vo-times"});
+    const drawTimes=()=>box.replaceChildren(...VO_TIMING.map(([k,label,lo,hi,step,unit])=>{ const i=h("input",{type:"number",min:lo,max:hi,step,value:vo[k],placeholder:String(G[k]),"aria-label":label});
+      i.addEventListener("input",()=>{ vo[k]=i.value===""?"":Math.max(lo,Math.min(hi,+i.value)); soft(); lengths(); }); return h("label",{class:"vo-time"},h("span",{text:label+" ("+unit.trim()+")"}),i); }));
+    drawTimes();
+    const row=h("div",{class:"mk-slide"},h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:nn(s.n)}),h("b",{class:"grow",text:name}),long),
+      line(vo,"line",lang,"Sentence",{ area:true, rows:2, group:"Video voiceover", onChange:()=>{ soft(); lengths(); } }),
+      h("div",{class:"mk-row"},pick,h("button",{class:"btn sm",type:"button",html:IC.up+(id?"Another file":"Add the voice"),onclick:()=>up.click()}),up,
+        h("button",{class:"btn sm",type:"button",text:"Copy",title:"Copy this sentence",onclick:()=>{ const t=vo.line[lang].trim(); if (t) copyText(t); else toast("Write the sentence first."); }}),
+        h("button",{class:"btn sm",type:"button",text:"▶ This scene",title:"Play only this scene, with its voice",onclick:()=>{ const p=part(videoTimeline(v)); if (p) playScene(p.start,p.start+p.dur); }})),
+      h("details",{class:"mk-fx vo-own",open:own||null},h("summary",{text:"Timing of this scene"+(own?" · its own":"")}),
+        h("p",{class:"hint",style:"margin:0 0 8px",text:"Empty: the same as the whole video."}),box,
+        h("button",{class:"btn sm",type:"button",text:"Back to automatic",onclick:()=>{ autoTiming(vo); drawTimes(); soft(); lengths(); }})));
+    list.append(row);
+  });
+  if (!scenes.length) list.append(h("p",{class:"hint",text:"Add a slide first."}));
+  lengths();
+
+  const times=h("div",{class:"fields"}); const drawAll=()=>times.replaceChildren(...VO_TIMING.map(([k,label,lo,hi,step,unit,hint])=>slider(G,k,label,{ min:lo, max:hi, step, unit, hint, onChange:()=>{ soft(); lengths(); } })),
+    h("div",{class:"field wide"},h("button",{class:"btn sm",type:"button",text:"Back to automatic",title:"The usual timing for the whole video",onclick:()=>{ autoTiming(G,true); drawAll(); soft(); lengths(); }})));
+  drawAll();
+  return card("Voiceover",head,on,tools,
+    h("p",{class:"hint",style:"margin:0",text:"In "+LANG_NAME[lang]+": the other language keeps its own sentences and voices. To add many files at once, start each name with its scene number (01, 02…)."}),msg,list,
+    h("details",{class:"mk-fx",open:VO_TIMING.some(([k])=>G[k]!==VOICE_DEFAULTS[k])||null},h("summary",{text:"Timing and speed of every scene"}),times),
+    h("details",{class:"mk-fx"},h("summary",{text:"Sound and the sentence on screen"}),h("div",{class:"fields"},
+      slider(G,"volume","Voice volume",{ min:0, max:1.5, step:.05, fmt:x=>Math.round(x*100)+"%", onChange:refresh }),
+      slider(G,"duck","Music while the voice speaks",{ min:0, max:1, step:.05, fmt:x=>Math.round(x*100)+"%", hint:"Of the music's own volume. 100% = it doesn't go down.", onChange:refresh }),
+      h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:G.caption||null,onchange:e=>{ G.caption=e.target.checked; save(); redraw(); }}),"Show the sentence on screen")),
+      ...(G.caption?[choice(G,"reveal","How the sentence arrives",VO_REVEAL,{onChange:refresh}),choice(G,"at","Where it sits",VO_PLACES,{onChange:refresh}),
+        choice(G,"look","Its look",VO_LOOKS,{onChange:refresh}),choice(G,"size","Its size",VO_SIZES,{onChange:refresh})]:[]))));
+}

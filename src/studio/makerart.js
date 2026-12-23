@@ -6,6 +6,7 @@
 import { cueAt, cueText, SUB_SCALE } from './subtitles';
 import { mediaItem, mediaUrl, mediaNode, overlayFor, logoVersionUrl, versionUrl, hexRgb } from './core';
 import { CMYK, partAt, musicLevel, edgeMargins } from './maker';
+import { shownLetters } from './voiceover';
 import { brandFallback } from '../config';
 import { countText } from './videofx';
 
@@ -598,11 +599,29 @@ function slideAnim(kind,local,dur,{motion="auto",ta="fade",index=0}={}){
 }
 const cardAnim = (R,c,part,local) => slideAnim(c.anim||R.anim,local,part.dur,{ motion:c.motion||R.motion||"auto", ta:c.ta||R.ta||"fade", index:part.index||0 });
 function drawPart(g,W,H,R,part,local){
-  if (part.type==="intro") return drawIntro(g,W,H,R,local,part.dur);
-  if (part.type==="outro") return drawOutro(g,W,H,R,local,part.dur);
+  if (part.type==="intro"){ drawIntro(g,W,H,R,local,part.dur); drawVoiceLine(g,W,H,R,R.intro&&R.intro.vo,local); return; }
+  if (part.type==="outro"){ drawOutro(g,W,H,R,local,part.dur); drawVoiceLine(g,W,H,R,R.outro&&R.outro.vo,local); return; }
   const c=R.cards[part.index]; if (!c){ fillBg(g,W,H,R.look); return; }
   drawCard(g,W,H,c,R.look,cardAnim(R,c,part,local));
   if (c.subs&&isVideoEl(c.img)) drawSubs(g,W,H,c,R.look,c.img.currentTime||0);
+  drawVoiceLine(g,W,H,R,c.vo,local);
+}
+/** The voiceover's sentence (R.voice = where, look, size, how it arrives; vo = voOf the scene). The lines keep their place while the words arrive. */
+function drawVoiceLine(g,W,H,R,vo,local){
+  const V=R.voice; if (!V||!vo||!vo.line) return;
+  let left=shownLetters(vo,local,V.reveal); if (!left) return;
+  const L=R.look, m=Math.min(W,H), ar=/[\u0600-\u06FF]/.test(vo.line), fam=ar?L.arabic:L.body, M=edgeMargins(W,H,L.edgeSpace);
+  const f=fitText(g,vo.line,{maxW:Math.min(W-2*M.x,m*1.35),size:m*(SUB_SCALE[V.size]||SUB_SCALE.m)*1.25,min:m*.03,lines:4,weight:600,fam});
+  g.save(); g.font=fontOf(600,f.size,fam); g.textBaseline="middle"; g.direction=ar?"rtl":"ltr"; g.textAlign=ar?"right":"left";
+  g.globalAlpha*=clamp01((local-Math.max(0,vo.delay+vo.show))/.25);
+  const lh=f.size*(ar?1.6:1.4), pad=f.size*.45, bh=f.lines.length*lh, y0=V.at==="top"?Math.max(M.y*1.9,H*.12):V.at==="middle"?(H-bh)/2:H*(W>H?.63:.74)-bh;   // the lower part stays above the slide title
+  f.lines.forEach((ln,i)=>{ if (left<=0) return;
+    const now=ln.slice(0,left).trimEnd(); left-=ln.length+1;
+    const full=g.measureText(ln).width, w=g.measureText(now).width, x=ar?W/2+full/2:W/2-full/2, y=y0+i*lh+lh/2;
+    if (V.look!=="shadow"){ g.fillStyle=V.look==="accent"?(L.accent||"#ffcb08"):"rgba(0,0,0,.72)"; roundRect(g,(ar?x-w:x)-pad,y-lh/2,w+pad*2,lh+.5,f.size*.22); g.fill(); }
+    else { g.shadowColor="rgba(0,0,0,.95)"; g.shadowBlur=f.size*.35; g.shadowOffsetY=f.size*.06; }
+    g.fillStyle=V.look==="accent"?(L.onAccent||"#0b1630"):"#ffffff"; g.fillText(now,x,y); g.shadowColor="transparent"; });
+  g.restore();
 }
 /** Spoken-word subtitles of a slide clip (Library → the video → Subtitles from speech), at the clip's own time. */
 function drawSubs(g,W,H,c,L,t){
@@ -917,14 +936,14 @@ const overlayOf = (cfg,id,on) => on&&id ? overlayFor(cfg,id) : null;
 
 /* ---------- playing and recording ---------- */
 /** Plays a video on a canvas (with its music) for the preview. Returns { play, pause, seek, playing, time, destroy }. */
-function player(canvas,R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, onTime=()=>{} }={}){
+function player(canvas,R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, mixed=false, onTime=()=>{} }={}){
   const g=canvas.getContext("2d"); let t=0, raf=0, t0=0, on=false, ac=null, src=null, gain=null;
   const draw=()=>{ const tt=Math.min(t,R.tl.total-.001); syncVideos(R,tt,on,()=>drawFrame(g,R,Math.min(t,R.tl.total-.001))); drawFrame(g,R,tt); onTime(t); };
   const stopAudio=()=>{ try { src&&src.stop(); } catch { /* already stopped */ } src=null; };
   const startAudio=()=>{ if (!audio) return; try {
     ac=ac||new AudioContext(); if (ac.state==="suspended") ac.resume();
-    src=ac.createBufferSource(); src.buffer=audio; src.loop=true; gain=ac.createGain(); src.connect(gain).connect(ac.destination);
-    const now=ac.currentTime; for (let s=0;s<=R.tl.total-t;s+=.1) gain.gain.setValueAtTime(musicLevel(t+s,R.tl.total,volume,fadeOut),now+s);
+    src=ac.createBufferSource(); src.buffer=audio; src.loop=!mixed; gain=ac.createGain(); src.connect(gain).connect(ac.destination);
+    const now=ac.currentTime; for (let s=0;s<=R.tl.total-t;s+=.1) gain.gain.setValueAtTime(mixed?1:musicLevel(t+s,R.tl.total,volume,fadeOut),now+s);
     src.start(now,(musicStart+t)%Math.max(.1,audio.duration)); } catch { /* sound can't play here */ } };
   const loop=now=>{ if (!on) return; t=(now-t0)/1000; if (t>=R.tl.total){ t=R.tl.total; draw(); pause(); return; } draw(); raf=requestAnimationFrame(loop); };
   function play(){ if (on) return; if (t>=R.tl.total-.05) t=0; on=true; t0=performance.now()-t*1000; startAudio(); raf=requestAnimationFrame(loop); }
@@ -957,7 +976,7 @@ async function recordVideo(R,opts){
   return r?{ ...r, mode:"live" }:null;
 }
 /** Records the video in real time. Returns { blob, type, ext }. */
-async function recordLive(R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, type, bitrate, onProgress=()=>{}, signal={aborted:false} }){
+async function recordLive(R,{ audio=null, volume=.8, musicStart=0, fadeOut=true, mixed=false, type, bitrate, onProgress=()=>{}, signal={aborted:false} }){
   const c=document.createElement("canvas"); c.width=R.w; c.height=R.h; const g=c.getContext("2d");
   syncVideos(R,0,false); await new Promise(r=>setTimeout(r,150));   // clips parked on their first frame before the first picture is drawn
   drawFrame(g,R,0);
@@ -965,10 +984,10 @@ async function recordLive(R,{ audio=null, volume=.8, musicStart=0, fadeOut=true,
   let ac=null, src=null;
   if (audio){
     ac=new AudioContext(); if (ac.state==="suspended") await ac.resume();
-    src=ac.createBufferSource(); src.buffer=audio; src.loop=true;
+    src=ac.createBufferSource(); src.buffer=audio; src.loop=!mixed;   // mixed: the whole video's sound, already at its levels (voicesound.js)
     const gain=ac.createGain(), dest=ac.createMediaStreamDestination(); src.connect(gain).connect(dest);
     dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
-    const now=ac.currentTime+.05; for (let s=0;s<=R.tl.total+.2;s+=.1) gain.gain.setValueAtTime(musicLevel(s,R.tl.total,volume,fadeOut),now+s);
+    const now=ac.currentTime+.05; for (let s=0;s<=R.tl.total+.2;s+=.1) gain.gain.setValueAtTime(mixed?1:musicLevel(s,R.tl.total,volume,fadeOut),now+s);
     src.start(now,musicStart%Math.max(.1,audio.duration));
   }
   const rec=new MediaRecorder(stream,{ mimeType:type.type, videoBitsPerSecond:bitrate, audioBitsPerSecond:audio?128000:undefined });

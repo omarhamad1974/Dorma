@@ -92,6 +92,8 @@ export const HOWTO = [
     steps: ['Writing help → Replace everywhere.', 'Type the old and new words, check the list and apply. Undo is at the top.'], go: { panel: 'replace' } },
   { group: 'Publishing and safety', id: 'social', title: 'Make social posts from a news post or page', words: 'social post video one click instagram facebook linkedin',
     steps: ['Social → Make a post → One click.', 'Pick the news post or page and press Make everything.'], go: { panel: 'socialQuick' } },
+  { group: 'Publishing and safety', id: 'video-voiceover', title: 'Add a voice to a video', words: 'voiceover voice over narration elevenlabs speech sound sentence caption timing sync background music reel',
+    steps: ['Social → Videos → Video maker (or Video templates), then open Voiceover and turn it on.', 'Write a sentence for each scene and make the voices, for example in ElevenLabs.', 'Press Add several voice files. Start each file name with its scene number (01, 02…).', 'Press This scene to listen. Change the pauses and speeds under Timing if you like.'], go: { panel: 'socialVideo' } },
 ];
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff ]+/g, ' ').replace(/\s+/g, ' ').trim();

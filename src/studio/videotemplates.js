@@ -16,6 +16,7 @@ import { makePicker } from './smartfill';
 import { childCategories, catFamily, labelOf } from './libcats';
 import { socialSources } from './social';
 import { pickLine } from './sentencebank';
+import { voNeed } from './voiceover';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
 const T = (en="",ar="") => ({en,ar});
@@ -202,7 +203,7 @@ function fillSlides(cfg,p,o={}){
     const was=old.get(s.key); if (!was||!s.key) return;
     if (was.title.en||was.title.ar) s.title={...was.title};
     if (p.showText&&(was.text.en||was.text.ar)) s.text={...was.text};
-    ["seconds","anim","motion","textAnim","layout","sticker"].forEach(k=>{ s[k]=was[k]; });
+    ["seconds","anim","motion","textAnim","layout","sticker","vo"].forEach(k=>{ s[k]=was[k]; });
     if (p.kept[s.key]){ s.image=was.image; s.after=was.after; s.clipStart=was.clipStart; s.aim=was.aim; kept.add(s.key); }
   });
   /* forget hand picks of slides that are gone */
@@ -250,8 +251,10 @@ function unkeepPick(p,s){ if (s&&s.key&&p.kept) delete p.kept[s.key]; return p; 
 function fitTotal(p){
   const v=p.video, on=p.timeBy==="total";
   if (!on) return { on, per:v.perSlide, total:videoTimeline(v).total, exact:true };
-  const ends=(v.intro.on?v.intro.seconds:0)+(v.outro.on?v.outro.seconds:0);
-  const own=v.slides.filter(s=>s.seconds!=="").reduce((a,s)=>a+(+s.seconds),0), free=v.slides.filter(s=>s.seconds==="").length;
+  /* scenes with a voice last as long as the voice; only the others share the time */
+  const ends=(v.intro.on?Math.max(v.intro.seconds,voNeed(v,v.intro)):0)+(v.outro.on?Math.max(v.outro.seconds,voNeed(v,v.outro)):0);
+  const set=s=>s.seconds!==""||voNeed(v,s)>0;
+  const own=v.slides.filter(set).reduce((a,s)=>a+Math.max(+s.seconds||0,voNeed(v,s)),0), free=v.slides.filter(s=>!set(s)).length;
   if (free){ const per=(p.total-ends-own)/free; v.perSlide=Math.round(clamp(per,LIMITS.slideMin,LIMITS.slideMax,v.perSlide)*10)/10; }
   v.auto=true;
   const total=videoTimeline(v).total;

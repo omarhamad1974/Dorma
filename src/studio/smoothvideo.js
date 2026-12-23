@@ -42,7 +42,7 @@ async function pickFormat(w,h,bitrate,withAudio){
 
 /** Makes the video frame by frame. drawAt(g,t) draws the frame for time t (and may wait for clips to reach it).
     Returns { blob, type, ext } or null when stopped. Throws when this browser can't do it. */
-async function renderSmooth(R,{ drawAt, audio=null, volume=.8, musicStart=0, fadeOut=true, bitrate, fps=30, onProgress=()=>{}, signal={aborted:false} }){
+async function renderSmooth(R,{ drawAt, audio=null, volume=.8, musicStart=0, fadeOut=true, mixed=false, bitrate, fps=30, onProgress=()=>{}, signal={aborted:false} }){
   if (!smoothSupported()) throw new Error("This browser can't make smooth videos");
   const total=R.tl.total;
   const pick=await pickFormat(R.w,R.h,bitrate,!!audio);
@@ -55,7 +55,7 @@ async function renderSmooth(R,{ drawAt, audio=null, volume=.8, musicStart=0, fad
   if (audio&&pick.audio){ asrc=new AudioBufferSource({ codec:pick.audio, bitrate:128000 }); out.addAudioTrack(asrc); }
   await out.start();
   try {
-    if (asrc){ const mixed=await mixMusic(audio,total,{ volume, musicStart, fadeOut }); await asrc.add(mixed); asrc.close(); }
+    if (asrc){ await asrc.add(mixed?audio:await mixMusic(audio,total,{ volume, musicStart, fadeOut })); asrc.close(); }
     const times=frameTimes(total,fps), dt=1/fps;
     for (let i=0;i<times.length;i++){
       if (signal.aborted){ await out.cancel(); return null; }
