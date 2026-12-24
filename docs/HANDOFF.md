@@ -1,6 +1,6 @@
 # Dorma handoff: read this first
 
-A short note for any new Claude session (any account) picking up Dorma work. Last updated **23 Dec 2026**. Start with **Future plans at a glance** below; the long lists after it are the detail.
+A short note for any new Claude session (any account) picking up Dorma work. Last updated **24 Dec 2026**. Start with **Future plans at a glance** below; the long lists after it are the detail.
 Update the "Recently done" and "Pending" lists whenever a PR merges or a plan changes, and keep the copy in the
 project files (`dorma/handoff.md`) the same as this file.
 
@@ -51,7 +51,6 @@ Short list of everything still open. Nothing here is approved to build unless th
 
 | Item | Note |
 | --- | --- |
-| Several branches | E.g. one agency and two print houses, each with its own address, phone and map. Not on the Coming soon page. |
 | Full security review | Offered 23 Dec, not answered. Known weak spots: public repo; published settings are readable with the public key. |
 | Solution finder phases 2 and 3 | Site search, Solutions page + menu, Health check warnings; then needs in carousels and service pages, import/export, counting. |
 | Publishing you can trust (ChatGPT brief phase 1) | T03 keep the last good static pages when pre-render fails; T04 clear Publish steps. Marked **Do** but not started. |
@@ -65,6 +64,7 @@ Short list of everything still open. Nothing here is approved to build unless th
 | "Later" items from the ChatGPT brief | See the table near the end (browser tests, backups with pictures, phone picture sizes, selective publishing, portfolio records, approvals, production tracking…). |
 
 ## Recently done (Dec 2026)
+- **Company branches** (24 Dec, Omar: "allow entering the company branches and address and map for each branch"): Site basics → Branches (`cfg.branches`) and the section `branches` (cards with a map each, or a list beside one large map). Google's free embed with no key; the address, coordinates or the Embed a map code place the pin. Omar still has to type his real branches. `branches.js`, `branchsite.js`, `branchpanel.js`.
 - **Preview before you pick, stage 1** (23 Dec, Omar: see how a card look would look before choosing it, close to the list or floating, no scrolling): lists of looks open as drawn tiles with a floating preview of the site beside them (top of the screen on phones); nothing is saved until Use this. Covers card look, corners, padding, descriptions and hover, button look, heading styles, picture shapes, frames, soft edges and photo looks, section edges and backgrounds, page rhythm, palettes, ready-made styles, page themes and Site at a glance; site, page and section level. `trymodel.js`, `trypanel.js`, `typepick.js` `live`.
 - **Studio names and levels, round 3** (23 Dec, Omar: "a clear path when something needs to be changed"; he approved all eight suggestions): Design tabs named by what you see (Whole look, Colours, Text and icons, Sections, Cards and buttons, Pictures, Header/logo/menus, Motion, Studio options), the same names on the folds inside every section, a sample page to tap (`changemap.js`), headings over the tabs of Pages and content (`TAB_HEADS`), the header button beside the header, one word per thing (pop-up, small line above the title, site default). Icon lists fold to one line until needed; the Library has a category drop-down with "6 of 24 for the website" (`catdrop.js`, `libcount.js`) and S/M/L pictures. Data keys unchanged; old names still work in studio search.
 - **Arabic title lines and header width** (23 Dec, Omar): `theme.type.arLine` (1.3, Design → Text → Titles → Arabic titles) = line height of every Arabic title, `--ar-line`; English titles unchanged. PR 230: the phone header always fits the screen (it was 4px too wide in Arabic and showed a strip beside the carousel).

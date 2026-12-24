@@ -8,6 +8,7 @@
    their own tables, not in the site settings, and are private. */
 import { connections } from './connections';
 import { postLive } from './schedule';
+import { branchPlaces } from './branches';
 import { isSpot, spotOf, spotPages } from './spotlight';
 import { markAllows } from './webmark';
 import { withPostCovers } from './smartfill';
@@ -146,6 +147,7 @@ export function jsonLd(cfg, entry, meta) {
   const org = { '@type': 'Organization', '@id': base + '#org', name: meta.brand, url: base, logo: BRAND_LOGO_URL };
   const desc = tx(S.description, lang); if (desc) org.description = clip(desc, 300);
   const email = cfg.site && cfg.site.quoteEmail; if (email && /^[^\s@]+@[^\s@]+$/.test(email)) org.email = email;
+  const places = branchPlaces(cfg, lang); if (places.length) org.location = places; // Site basics → Branches
   const site = { '@type': 'WebSite', '@id': base + '#site', url: base, name: meta.brand, publisher: { '@id': base + '#org' }, inLanguage: siteLangs(cfg) };
   const graph = [org, site];
   if (entry.kind === 'post') {

@@ -156,6 +156,11 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
     const base = { where: ['Client need: ' + (P(n.title) || n.id)], go: { panel: 'needs', sel: n.id }, hidden: !!n.hidden };
     [['title', 'text', 'Name'], ['text', 'area', 'Short line'], ['desc', 'area', 'Longer text']].forEach(([key, kind, label]) => add({ obj: n, key, kind, label, path: [label] }, base));
   });
+  (cfg.branches || []).forEach((b) => { // company branches (branches.js)
+    if (!b || typeof b !== 'object') return;
+    const base = { where: ['Branch: ' + (P(b.title) || b.id)], go: { panel: 'branches', sel: b.id }, hidden: !!b.hidden };
+    [['title', 'text', 'Name'], ['what', 'text', 'What it is'], ['address', 'area', 'Address'], ['hours', 'area', 'Working hours']].forEach(([key, kind, label]) => { if (P(b[key])) add({ obj: b, key, kind, label, path: [label] }, base); }); // empty ones are the editor's own facts, never something to write
+  });
   (((cfg.shop || {}).print || {}).products || []).forEach((p) => { // print order forms (printforms.js)
     const nm = P(p.title) || p.id, base = { where: ['Print order form: ' + nm], go: { panel: 'printForms', sel: p.id }, hidden: !!p.hidden };
     [['title', 'text', 'Name'], ['text', 'area', 'Short line']].forEach(([key, kind, label]) => add({ obj: p, key, kind, label, path: [label] }, base));

@@ -438,6 +438,7 @@ export function kitFromSite(cfg, { keepPosts = false, keepProducts = false } = {
   const out = clone(cfg);
   if (!keepPosts) out.posts = [];
   if (!keepProducts) out.products = [];
+  out.branches = []; // addresses and numbers belong to one business
   if (isObj(out.stock)) out.stock.rejected = [];
   if (isObj(out.ai)) out.ai.refs = [];
   if (isObj(out.site)) { delete out.site.kit; if (isObj(out.site.seo)) out.site.seo = { ...out.site.seo, siteUrl: '' }; }

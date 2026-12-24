@@ -24,7 +24,7 @@ export const LIGHT_SHADE = '#ffffff';
 /** Sections that are a full picture already: their own picture is the background. */
 const FULL = new Set(['hero', 'heroCarousel', 'hero3d', 'forCover', 'spotCover', 'pageBanner', 'banner', 'block']);
 /** Sections made of cards. */
-const CARDS = new Set(['grid', 'cards', 'features', 'quotes', 'catalog', 'blog', 'team', 'steps', 'bento', 'services', 'shop', 'related', 'materials', 'finder', 'printForms']);
+const CARDS = new Set(['grid', 'cards', 'features', 'quotes', 'catalog', 'blog', 'team', 'steps', 'bento', 'services', 'shop', 'related', 'materials', 'finder', 'printForms', 'branches']);
 /** Sections whose cards are typed one by one (sec.items), so one card can have its own. */
 const ITEMS = new Set(['grid', 'cards', 'features', 'quotes', 'catalog', 'team', 'steps', 'bento']);
 

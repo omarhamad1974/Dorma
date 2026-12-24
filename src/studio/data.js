@@ -16,6 +16,7 @@ import { WA_DEFAULTS } from './wabutton';
 import { WIDTHS as SEC_WIDTHS } from './sectionwidth';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { normalizeNeeds } from './needs';
+import { normalizeBranches, BRANCH_LAYOUTS, MAP_LOOKS, MAP_HEIGHTS, MAP_LOADS } from './branches';
 import { normalizePrint } from './printforms';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 import { SOUND, SLIDE_SOUND } from './adcarousels';
@@ -206,6 +207,7 @@ const STARTER = {
   surpriseRefs: [],
   /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
   adCarousels: [],
+  branches: [], // Pages and content → Site basics → Branches (branches.js): { id, title, what, address, phone, phone2, whatsapp, email, hours, map, zoom, media, hidden }
   needs: [],  // Pages and content → Solution finder (needs.js): { id, name, text, desc, services:[category ids], media, icon, page, hidden }
   campaigns: [],  // Social → Campaign builder (campaign.js): { id, name, brief, pieces:[{kind,ref,status}], made }
   /* Shop: one product catalogue for the whole site and its settings (Pages and content → Products, shop.js) */
@@ -607,6 +609,11 @@ const SECTION_TYPES = {
     ["limit","number","Cards before \u201cShow all\u201d (phones start with 4)",{min:2,max:24,step:1,placeholder:"8"}],["morePage","page","\u201cShow all\u201d opens this page (empty = the rest shows right here)"],
     ["showPics","toggle","Show pictures (off = icons)"],["showText","toggle","Show the short line on each card"],["showItems","toggle","Show the services on each card"],["showQuote","toggle","Show \u201cRequest a quote\u201d on each card"],
     ["needLabel","text","Name of the first tab (empty = \u201cBy need\u201d)",{adv:true}],["serviceLabel","text","Name of the second tab (empty = \u201cBy service\u201d)",{adv:true}],["moreLabel","text","Words on \u201cShow all\u201d",{adv:true}]] },
+  branches: { label:"Branches (address, phone, hours and map)", aka:["Branches","Locations","Our locations","Offices","Address","Map","Google map","Find us","Where we are","فروعنا","العنوان","الخريطة"], fields:[["eyebrow","text","Small line above the title"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],
+    ["only","branches","Which branches"],["layout","select","Design",{options:BRANCH_LAYOUTS,preview:false}],
+    ["showMap","toggle","Show the map"],["mapHeight","select","Map height",{options:MAP_HEIGHTS,preview:false}],["mapLook","select","Map colours",{options:MAP_LOOKS,preview:false}],["mapLoad","select","The map loads",{options:MAP_LOADS,preview:false,adv:true,hint:"The map comes from Google, so Google sees the visit once it loads."}],
+    ["showPics","toggle","Show the photo"],["showHours","toggle","Show the working hours"],["showDirections","toggle","Directions button"],["showCall","toggle","Call button"],["showWhatsapp","toggle","WhatsApp button (for branches with a WhatsApp number)"],
+    ["directionsText","text","Words on the Directions button (empty = \u201cDirections\u201d)",{adv:true}]] },
   related: { label:"You may also like (related services, pages, news, products)", aka:["Related","Related items","You may also like","See also","More like this","Related services"], fields:[["eyebrow","text","Small line above the title"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
     ["from","category","Related to this category (empty = the page's own category)",{emptyLabel:"The page's category"}],
     ["showServices","toggle","Show services (that have their own page)"],["showPages","toggle","Show pages"],["showNews","toggle","Show news posts"],["showProducts","toggle","Show products"],
@@ -699,6 +706,7 @@ const SECTION_BLANK = {
   related:()=>({eyebrow:"See also",title:"You may also like",text:"",from:"",showServices:true,showPages:true,showNews:true,showProducts:true,limit:6,items:[],showText:true,kindLabels:true}),
   materials:()=>({eyebrow:"Materials",title:"Materials and finishes",text:"Pick what it is for to see the materials that suit it.",items:[{title:"Material name",text:"",media:"",uses:[],facts:[],services:[],action:{type:"none",target:""},buttonText:""}],filters:true,filterLabel:"",allLabel:"",buttonText:"",briefHere:true,action:{type:"none",target:""},itemWord:""}),
   printForms:()=>({eyebrow:"",title:"Order your printing",text:"Choose a product, tick what you need and send it to us.",product:"",several:true,advise:true,showPics:true,askDesign:true,askDate:true,askNotes:true,pickText:"",thanks:"",hint:""}),
+  branches:()=>({eyebrow:"",title:"Our branches",text:"",only:[],layout:"cards",showMap:true,mapHeight:"m",mapLook:"",mapLoad:"auto",showPics:true,showHours:true,showDirections:true,showCall:true,showWhatsapp:true,directionsText:""}),
   finder:()=>({eyebrow:"",title:"What can we help you with?",text:"",show:"both",first:"needs",limit:8,morePage:"",showPics:true,showText:true,showItems:true,showQuote:true,needLabel:"",serviceLabel:"",moreLabel:""}),
   planner:()=>({eyebrow:"Ideas",title:"What are you planning?",text:"Pick what you are working on and see the services that help.",items:[{title:"An exhibition",text:"",services:[],media:"",icon:"",button:""},{title:"A new shop or office",text:"",services:[],media:"",icon:"",button:""},{title:"An event",text:"",services:[],media:"",icon:"",button:""},{title:"Gifts for clients or staff",text:"",services:[],media:"",icon:"",button:""}],briefButton:true,briefPage:"",briefLabel:""}),
   paperSizes:()=>({eyebrow:"Paper sizes",title:"Standard paper sizes",text:"Tap a size to see its measurements and what it is good for.",sizes:A_SIZES.map(sizeEntry),start:"A4",view:"nested",orient:"portrait",orientSwitch:true,buttonText:"",briefHere:true,action:{type:"none",target:""},services:[],unit:"cm",alsoUnits:"",relations:true,goodLabel:"",note:""}),
@@ -735,6 +743,7 @@ function normalize(c){
   if (c.mockups&&typeof c.mockups==="object"&&!Array.isArray(c.mockups)) out.mockups=c.mockups; // product photos and their print areas (mockup.js, logopreview.js)
   normalizeShop(out);
   normalizeNeeds(out);
+  normalizeBranches(out);
   normalizePrint(out);
   shopTypesToCategories(out); // the Shop's own product types joined the site's one category list (Pages and content → Services and categories)
   return out;
@@ -836,7 +845,7 @@ function mediaSlots(cfg,{all=false}={}){
    Starts from the image slots above (named places), then sweeps the rest of the site settings for any field that holds a
    library id (menu logo, loader, backgrounds…) and for [[id|caption]] written in text, so nothing that shows a picture is missed.
    Returns Map id → list of places (words). Hidden sections and draft posts count as used: the picture is still assigned there. */
-const USE_TOP={ needs:"Client needs", site:"Site basics", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
+const USE_TOP={ needs:"Client needs", branches:"Branches", site:"Site basics", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
 function mediaUsage(cfg){
   const ids=new Set((cfg.media||[]).map(m=>m&&m.id).filter(Boolean)), use=new Map(), seen=new WeakMap();
   const P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");

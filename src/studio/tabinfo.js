@@ -40,6 +40,7 @@ export const TAB_SAY = {
   headerMenu: 'The bar at the top of every page, its button and the full-screen menu.',
   motion: 'Overall speed, smooth scrolling and how titles arrive.',
   site: 'Brand name, home page, contacts, languages and sharing.',
+  branches: 'Every place you work from: address, numbers, hours and map.',
   bottomBar: 'The buttons fixed at the bottom of phones.',
   waButton: 'The round WhatsApp button in a bottom corner of every page.',
   logo: 'Every logo version, where each one shows, and the loading screen.',
