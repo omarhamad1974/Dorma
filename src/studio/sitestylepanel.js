@@ -96,7 +96,7 @@ export function openLook(t, { onChange = () => {} } = {}) {
         body.append(h('p', { class: 'ls-tip', text: 'Colours go to the dark mode. Light mode keeps its own heading, text and icon colours (Design → Colours → Light mode).' }));
     } else body.append(h('p', { class: 'ls-tip', text: t.kind === 'page' || t.kind === 'modal' ? 'This ' + kw + ' itself has no own look settings.' : 'No own look settings here: it shows exactly as Design says.' }));
     if (t.kind === 'section' && st.items) body.append(h('p', { class: 'ls-tip', text: st.items + (st.items === 1 ? ' item in it has' : ' items in it have') + ' their own icon or picture look. Reset clears them too.' }));
-    if (t.kind === 'section' && st.slides) body.append(h('p', { class: 'ls-tip', text: st.slides + (st.slides === 1 ? ' slide has' : ' slides have') + ' their own look (Hero slides). Reset clears them too.' }));
+    if (t.kind === 'section' && st.slides) body.append(h('p', { class: 'ls-tip', text: st.slides + (st.slides === 1 ? ' slide has' : ' slides have') + ' their own look. Reset clears them too.' }));
     if ((t.kind === 'page' || t.kind === 'modal') && st.sections) {
       const list = sectionsWithOwnLook((t.page || t.modal).sections);
       body.append(h('p', { class: 'ls-k', text: 'Sections here with their own look (' + list.length + ')' }));

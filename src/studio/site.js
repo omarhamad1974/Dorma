@@ -36,7 +36,7 @@ import { applyQuickBg } from './quickbgsite';
 import { freeLayoutSection } from './freelayoutsite';
 import { applyFrames } from './frames'; // picture frames: pill, arch, circle, blob, leaf (sec.imgfx.frame)
 import './frames.css';
-import { picLabel } from './piclabelsite'; // editors only: each carousel picture's category (Hero slides → Every carousel)
+import { picLabel } from './piclabelsite'; // editors only: each carousel picture's category (Design → Carousels)
 import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; // hero carousel: picture beside the words, slide bars, swipe button
 import './heroside.css';
 import { briefSection, plannerSection } from './briefsite';

@@ -1,5 +1,5 @@
 import { styleKind, lookStyle } from './secstyle';
-import { WORD_KEYS_CAROUSEL } from './herowords';
+import { carouselFolds, carouselPlace, placeNow } from './carouselfields';
 import { doneLine } from "./pubtime";
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
@@ -19,7 +19,7 @@ import { Site, closeModal, disposePage, openModal } from './site';
 import { IMPORTERS, buildIcons } from './mdimport';
 import { widthLabel, WIDTHS, clampWidth, widthChoice, pickWidth } from './sectionwidth';
 import { LIGHT_DORMA, ITEM_ICON, A, OPT, OV_PRESETS, SECTION_BLANK, SECTION_TYPES, STARTER, snapshotStyle, applyStyle, resetOverrides, defaultCategory, ensureCategory, mediaSlots, mediaUsage, slotCategory } from './data';
-import { decoEditor, decoParts, itemTextFields, ITEM_POS, pageCardLook } from './decoeditor';
+import { decoParts, itemTextFields, ITEM_POS, pageCardLook } from './decoeditor';
 import { overridePlaces } from './overrides';
 import { siteEdges, edgesFor, edgeWords, STRIPE_DEFAULTS } from './edges';
 import { serviceRecords, serviceLookSettings } from './servicelook';
@@ -129,7 +129,7 @@ import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
 import { askConfirm } from './confirmdlg';
 import { allLabels, addLabel, labelMany } from './labels';
-import { picLabelsOn, setPicLabels } from './piclabels'; // Hero slides → Show each picture's category
+import { picLabelsOn, setPicLabels } from './piclabels'; // Design → Carousels → Show each picture's category
 import { isMarked, markMany, markFilter, strictMarked } from './webmark';
 import { postCovers } from './smartfill';
 import { withoutSocial, countSocial, isSocialFile, socialCats } from './socialfiles';
@@ -185,9 +185,9 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Whole look"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons"],["pictures","Pictures"],["layout","Sections"],["cards","Cards"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site basics"],["branches","Branches"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved blocks"],["flows","Step buttons (flows)"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["needs","Solution finder"],["printForms","Print order forms"],["carousels","Hero slides"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service facts for AI"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Price request settings"],["shop","Products"],["catalogues","Catalogues"],["socialQuick","One click"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
+const PANELS=[["style","Whole look"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons"],["pictures","Pictures"],["layout","Sections"],["cards","Cards"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site basics"],["branches","Branches"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved blocks"],["flows","Step buttons (flows)"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["needs","Solution finder"],["printForms","Print order forms"],["carousels","Carousels"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service facts for AI"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Price request settings"],["shop","Products"],["catalogues","Catalogues"],["socialQuick","One click"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Pages and content","pages",["pages","carousels","modals","flows","categories","needs","shop","printForms","catalogues","blog","site","branches","seo","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","aiArchive"]],["clients","Clients and messages","clients",["clients","pipeline","inbox","inboxSet","wishlists","proposals","rfq","rfqSet"]],["design","Design","theme",["style","theme","text","iconLook","layout","cards","buttons","pictures","headerMenu","logo","bottomBar","waButton","motion","studioOpts"]],["blocks","Building blocks","flows",["blockLib"]],["media","Library","media",["media","stock","mockups","icons"]],["social","Social","social",["socialQuick","social","socialCarousel","socialAds","socialImage","socialTemplates","socialVideo","socialCal","socialSaved","campaigns","campaignResults","socialSet"]],["care","Site care","care",["health","langcheck","missing","backups","sites","deliver"]]]; // 21 Dec (Omar): Icon library in Library, Sites and hosting in Site care, Google and sharing with Site basics, Studio options in Design
+const GROUPS=[["content","Pages and content","pages",["pages","modals","flows","categories","needs","shop","printForms","catalogues","blog","site","branches","seo","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","aiArchive"]],["clients","Clients and messages","clients",["clients","pipeline","inbox","inboxSet","wishlists","proposals","rfq","rfqSet"]],["design","Design","theme",["style","theme","text","iconLook","layout","cards","buttons","pictures","carousels","headerMenu","logo","bottomBar","waButton","motion","studioOpts"]],["blocks","Building blocks","flows",["blockLib"]],["media","Library","media",["media","stock","mockups","icons"]],["social","Social","social",["socialQuick","social","socialCarousel","socialAds","socialImage","socialTemplates","socialVideo","socialCal","socialSaved","campaigns","campaignResults","socialSet"]],["care","Site care","care",["health","langcheck","missing","backups","sites","deliver"]]]; // 21 Dec (Omar): Icon library in Library, Sites and hosting in Site care, Google and sharing with Site basics, Studio options in Design
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site map"],["connections","What opens what"]); GROUPS.unshift(["outline","Site map","outline",["outline","connections"]]); IC.outline=OIC.outline;
 PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed what"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
@@ -482,6 +482,8 @@ function secInView(){
 }
 function openPanel(k){
   if (k==="services") k="categories"; // the services are the tree in Categories now (one record per service)
+  /* a carousel is edited on its page; "carousels" alone is Design → Carousels */
+  if (k==="carousels"&&Admin.sel.carousels){ const at=carouselPlace(Store.draft,Admin.sel.carousels); Admin.sel.carousels=null; if (at){ k=at.panel; Admin.sel.pages=at.sel; Admin.openSec=at.section; } }
   if (!PANELS.some(p=>p[0]===k)) k="pages";
   if (!tabOk(k)) k=firstTab();
   if (cpClose) cpClose(); stopPreviews(); stopTry(); setTileLook(tileLook(Store.draft)); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); Admin.panel=k; Admin.refresh=null; const G=groupOf(k); lastSub[G[0]]=k;
@@ -1337,8 +1339,8 @@ function ovHint(kind,{what="their own"}={}){
 const seeTab=(text,key,label)=>h("p",{class:"hint",style:"margin:0"},text+" ",h("button",{type:"button",class:"linkish",text:label,onclick:()=>openPanel(key)}),".");
 /** Settings for every pop-up and every flow live at the top of their own tab (Pages and content); Design points there. */
 const seeEvery=(text,key,tab)=>h("p",{class:"hint",style:"margin:0"},text+" are set once in ",h("button",{type:"button",class:"linkish",text:"Pages and content → "+tab+" → Every "+(key==="modals"?"pop-up":"flow"),onclick:()=>{ Admin.sel[key]=null; openPanel(key); }}),".");
-/** Settings for every carousel live in Pages and content → Hero slides ("Every carousel"); Design points there. */
-const seeCarousels=text=>h("p",{class:"hint",style:"margin:0"},text+" are set once for every carousel in ",h("button",{type:"button",class:"linkish",text:"Pages and content → Hero slides → Every carousel",onclick:()=>{ Admin.sel.carousels=null; openPanel("carousels"); }}),".");
+/** Settings for every carousel live in Design → Carousels ("Every carousel"). */
+const seeCarousels=text=>h("p",{class:"hint",style:"margin:0"},text+" are set once for every carousel in ",h("button",{type:"button",class:"linkish",text:"Design → Carousels → Every carousel",onclick:()=>{ Admin.sel.carousels=null; openPanel("carousels"); }}),".");
 const col=(o,k,label,fb,more={})=>F(o,k,"color",label,{optional:true,globalLabel:"Use designed",placeholder:"Designed",fallback:fb,...more});
 const rngT=(o,k,label,min,max)=>F(o,k,"range",label,{min,max,step:.05,theme:true});
 const selT=(o,k,label,options)=>F(o,k,"select",label,{options,theme:true});
@@ -1528,8 +1530,8 @@ function panelLayout(body){
     card("How sections arrive",h("p",{class:"adm-intro",style:"margin:0",text:"The whole section's entrance and exit, and how the words and pictures inside it arrive."}),
       fieldsFor(M,[["scrollReveal","select","Words and pictures inside a section",{options:OPT.scrollReveal}]]),
       sectionAnimEditor(M.sectionFx,{global:true}),ovHint("sectionAnim",{what:"their own entrance or exit"})),
-    card("Hero slides, pop-ups and step buttons",h("p",{class:"hint",style:"margin:0",text:"These three have their own whole-site settings, beside their lists in Pages and content."}),
-      seeCarousels("Timing, colours and filter of hero slides"),seeEvery("The width, panel colour, blur and corner marks of pop-ups","modals","Pop-ups"),seeEvery("Colours and animation of step buttons","flows","Step buttons (flows)")));
+    card("Carousels, pop-ups and step buttons",h("p",{class:"hint",style:"margin:0",text:"These three have their own whole-site settings."}),
+      seeCarousels("Timing, colours and filter of slides"),seeEvery("The width, panel colour, blur and corner marks of pop-ups","modals","Pop-ups"),seeEvery("Colours and animation of step buttons","flows","Step buttons (flows)")));
 }
 /** Design → Sections → Section backgrounds: every layer behind the sections in one card
     (colour and strength for dark and light, still pattern, moving effect, moving shapes and lines). */
@@ -1954,7 +1956,7 @@ function lookEditor(obj,key,opts={},onChange=()=>{}){
       ["titleSize","number","Title size (1 = as designed)",{optional:true,min:.3,step:.05,placeholder:slide?"Carousel":"Site default "+((T.type||{}).titleSize??1)}],
       ["titleWeight","select","Title weight",{options:[["",slide?"Carousel, then site default":"Site default"],...OPT.weights]}]],onChange);
     return [colours,scaleBadge(obj,slide?"slide":"section"),h("p",{class:"hint",style:"margin:4px 0 0",text:"Image filter for this "+(slide?"slide":"carousel")+". Pick a preset or your own colours; \"Use the carousel filter\" follows "+(slide?"the carousel, then ":"")+"the filter for every carousel."}),
-      overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Hero slides → Every carousel)."})];
+      overlayEditor(L,"overlay",{allowDefault:true,onChange,defaultLabel:"Use the carousel filter",defaultHint:"Follows "+(slide?"this carousel's filter when it has one, then ":"")+"the filter for every carousel (Design → Carousels)."})];
   }});
 }
 function styleCounts(D){
@@ -2132,7 +2134,7 @@ const secNameField=(s,onName)=>{ const f=F(s,"name","text","Name in the studio",
 const TPL=f=>`${import.meta.env.BASE_URL}templates/${f}`;
 const IMP={ type:"slides" };
 const impType=k=>IMPORTERS.find(t=>t.key===k)||IMPORTERS[0];
-const IMP_GO={ slides:"carousels", pages:"pages", posts:"blog", flows:"flows", modals:"modals", library:"media", colours:"theme", icons:"icons" };
+const IMP_GO={ slides:"pages", pages:"pages", posts:"blog", flows:"flows", modals:"modals", library:"media", colours:"theme", icons:"icons" };
 /** A small button that opens Import with this content type picked. */
 const importLink=(type,label="Import from a file")=>h("button",{class:"btn sm imp-link",type:"button",html:IC.upload+esc(label),title:"Import from a Markdown file, with a preview first",onclick:()=>{ IMP.type=type; if (type==="pages"&&Admin.sel.pages) IMP.page=Admin.sel.pages; openPanel("import"); }});
 const knownPaths=()=>libIndex?new Set(libIndex.files.map(f=>f.path)):null; // null: the file list couldn't be read, so every path is accepted
@@ -2197,29 +2199,40 @@ function panelImport(body){
   body.append(card("Templates",h("p",{class:"adm-intro",style:"margin:0",text:"Pick what to import, or download its template. Each template explains every line and shows a filled-in example; keep the notes at the top, they are skipped."}),grid,seeTab("Slides can also be imported inside a carousel, under","carousels","Carousels (pick it, then Import slides)")),slot);
   draw();
 }
-/* Carousels: every hero carousel on every page, with its slides, in one place. */
+/* A carousel is a section like the others (carouselfields.js): its slides, then the same folds, right on its page. */
 function carouselFieldSets(){
   const M=Store.draft.motion;
   // Timing boxes show the global slide timing in grey, so an empty box says what it will use.
   const G=M.slideTiming||{}, withGlobal=f=>f[1]!=="timing"?f:[f[0],f[1],f[2],{...f[3],parts:f[3].parts.map(([k,d])=>[k,k==="duration"?(+M.slideDuration||7):(G[k]??d)])}];
-  const T=SECTION_TYPES.heroCarousel, wordsF=T.fields.filter(f=>WORD_KEYS_CAROUSEL.includes(f[0])), setF=T.fields.filter(f=>f[0]!=="slides"&&!WORD_KEYS_CAROUSEL.includes(f[0])).map(withGlobal), sf=T.fields.find(f=>f[0]==="slides"), slidesF=[sf[0],sf[1],sf[2],{...sf[3],fields:sf[3].fields.map(withGlobal)}];
-  return { setF, wordsF, slidesF };
+  return carouselFolds(SECTION_TYPES.heroCarousel.fields.map(f=>f[0]==="slides"?[f[0],f[1],f[2],{...f[3],fields:f[3].fields.map(withGlobal)}]:withGlobal(f)));
 }
-/** The cards that edit one carousel (Pages and content → Hero slides, and Social → Ads only carousels). */
-function carouselCards(s,redraw,{ad=false,top=null}={}){
-  const M=Store.draft.motion, { setF, wordsF, slidesF }=carouselFieldSets();
+/** Everything about one carousel: on its page (Pages → the section) and in Social → Ads only carousels.
+    again: draws it anew and leaves it open. onName: its name or first title changed. top: more rows for the last fold. */
+function carouselBody(s,{again,onName=()=>{},top=[],actions=[],ad=false}){
+  const K=carouselFieldSets(), tree=s.source==="tree", deco=decoParts(s,{G:Store.draft.motion.deco,carousel:true});
   if (s.autoplay===undefined) s.autoplay=true;
-  return [
-    card(h("span",{class:"grow"},top?top.title:"Carousel"),top&&top.buttons.length?h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},...top.buttons):null,
-      secNameField(s,()=>redraw()),ad?h("p",{class:"hint",style:"margin:0",text:adFrom(Store.draft,s)+". Changes here never touch the site."}):F(s,"hidden","toggle","Hide this carousel from visitors",{},()=>redraw()),
-      ad?F(s,"linkPage","page","Page your posts link to (and where One click and captions send people)",{},()=>redraw()):null,fieldsFor(s,setF,()=>redraw())),
-    card("Words on the slides",h("p",{class:"hint",style:"margin:0",text:"Where the text and the flow sit, and which lines show, on every slide. Open a slide below to change only that one."}),fieldsFor(s,wordsF)),
-    card("Category and auto pictures",smartBox(s,{kind:"carousel",open:true})),
-    card("Icon, logo, button and title style",decoEditor(s,{carousel:true,G:M.deco})),
-    card("Slides · drag to reorder or duplicate",F(s,"slides",slidesF[1],slidesF[2],slidesF[3],()=>redraw())),
-    slideIdeasCard(s,()=>openPanel(ad?"socialAds":"carousels")),
-    ad?null:card(h("span",{class:"grow"},"Import slides from Markdown"),importBox("slides",{fixed:{carousel:s.id},done:()=>openPanel("carousels")}),seeTab("Pages, posts, flows, pop-ups and the Library import from a file under","import","Import from a file"))
-  ].filter(Boolean);
+  const fold=(title,sum,...kids)=>h("details",{class:"sec-more"},h("summary",{},h("b",{text:title}),h("span",{text:" · "+sum})),...kids.filter(Boolean));
+  /* a card made elsewhere (Slide ideas), as a fold */
+  const asFold=(c,sum)=>c?fold(c.querySelector("h2").textContent,sum,...[...c.children].slice(1)):null;
+  const source=fold("Where the slides come from",tree?"your services tree, one slide per service":"made here",fieldsFor(s,K.source,(v,k)=>{ if (k==="source") again(); }));
+  if (tree) source.open=true;
+  const slides=K.slides[0], own=(list,rest)=>list.length?list.join(", ")+" (own)":rest, REST={text:"colours, title, filter over the pictures, icons",cards:"button here, hide the buttons",logo:"picture beside the words, default pictures, a logo here"};
+  const W=deco.words(), folds={ text:fold("Text and icons",own(W.text,REST.text),fieldsFor(s,K.text),deco.text), cards:fold("Cards and buttons",own(W.cards,REST.cards),deco.cards), logo:fold("Pictures",own(W.logo,REST.logo),fieldsFor(s,K.pictures),deco.logo) };
+  deco.on(w=>Object.keys(folds).forEach(k=>{ folds[k].querySelector(":scope > summary > span").textContent=" · "+own(w[k],REST[k]); }));
+  const set=h("div",{class:"sec-more-set"},...[
+    fold("Words on the slides","where the text and the flow sit, which lines show",h("p",{class:"hint",text:"For every slide. Open a slide above to change only that one."}),fieldsFor(s,K.words)),
+    folds.text,folds.cards,folds.logo,
+    fold("Motion","timing, automatic slides, sound",fieldsFor(s,K.motion),seeCarousels("Slide transition, slow zoom and seconds per slide")),
+    fold("Layout","height, arrows, dots and counter",fieldsFor(s,K.layout)),
+    fold("Name, link and category",(top.length?"name in the studio, ":"")+"default flow, category and auto pictures",...top,fieldsFor(s,K.link),smartBox(s,{kind:"carousel",open:true}))
+  ].map(advFoot));
+  return h("div",{class:"sec-body"},
+    actions.length?h("div",{class:"sec-fill",style:"gap:8px;flex-wrap:wrap"},...actions):null,
+    tree?source:null,
+    h("div",{},tree?h("p",{class:"hint",style:"margin:0 0 6px",text:"Not used while the slides come from your services tree. They are kept here."}):null,F(s,"slides",slides[1],"Slides · drag to reorder",slides[3],()=>onName())),
+    asFold(slideIdeasCard(s,again),"ready suggestions from your services"),
+    ad?null:h("details",{class:"sec-more"},h("summary",{},h("b",{text:"Import slides from Markdown"}),h("span",{text:" · from a file"})),importBox("slides",{fixed:{carousel:s.id},done:again})),
+    tree?null:source,set);
 }
 /** Makes an ads only copy of a carousel and opens it under Social → Ads only carousels. */
 function copyForAds(secId){
@@ -2246,12 +2259,12 @@ function everyFlowCard(){
     fold("Button colours",flowColorFields(T.flow,()=>touch({theme:true}),{global:true,noIcon:true}),ovHint("flowColours",{what:"their own flow colours"}),cnt.flows?resetFlows():null),
     fold("How flows arrive",flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})));
 }
-/** Hero slides → Every carousel: colours on the pictures, the filter, movement and the timing of every slide, in one card. */
+/** Design → Carousels → Every carousel: colours on the pictures, the filter, movement and the timing of every slide, in one card. */
 function everyCarouselCard(){
   const D=Store.draft; styleDefaults(D); const T=D.theme, M=D.motion; T.slide=T.slide&&typeof T.slide==="object"?T.slide:{};
   const fold=(title,...kids)=>h("details",{class:"adv ec-fold"},h("summary",{text:title}),...kids);
   return card(h("span",{class:"grow"},"Every carousel"),
-    h("p",{class:"adm-intro",style:"margin:0",text:"Set once for the home carousel and every other carousel. A carousel or one slide below can still use its own."}),
+    h("p",{class:"adm-intro",style:"margin:0",text:"Set once for the home carousel and every other carousel. A carousel or one slide can still use its own, on its page."}),
     fold("Movement and timing",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
       F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."})),
     fold("Text colours on the pictures",h("p",{class:"hint",style:"margin:0",text:"Empty follows the site's colours (Design → Colours)."}),
@@ -2259,23 +2272,20 @@ function everyCarouselCard(){
         ["text","color","Paragraph and small line",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
         ["accent","color","Accent (flow and glow)",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.accent}]],()=>touch({theme:true})),
       ovHint("slides",{what:"their own carousel colours"})),
-    fold("Filter over the pictures",h("p",{class:"hint",style:"margin:0",text:"A colour or gradient over the pictures. To give one slide its own filter, open the slide below, set \"This slide's colours and filter\" to Custom and pick a preset."}),
+    fold("Filter over the pictures",h("p",{class:"hint",style:"margin:0",text:"A colour or gradient over the pictures. To give one slide its own filter, open the slide on its page, set \"This slide's colours and filter\" to Custom and pick a preset."}),
       carouselFilterFields(),ovHint("slides",{what:"their own carousel filter or colours"}),styleCounts(D).slides?resetSlides():null));
 }
+/** Design → Carousels: what every carousel shares. One carousel and its slides are edited on its page, like any section. */
 function panelCarousels(body){
   const D=Store.draft;
-  const all=()=>D.pages.flatMap(p=>p.sections.filter(s=>s.type==="heroCarousel").map(s=>({id:s.id,s,p})));
-  body.append(h("p",{class:"adm-intro",text:"Settings for every carousel, then each carousel and its slides. A slide can stay up as long as you like, like a page: set its seconds on screen to any number, or turn on \"Stay on this slide\"."}));
+  const all=D.pages.flatMap(p=>(p.sections||[]).filter(s=>s.type==="heroCarousel").map(s=>({s,p})));
+  body.append(everyCarouselCard());
+  body.append(card("Your carousels",h("p",{class:"adm-intro",style:"margin:0",text:all.length?"Each carousel is a section on its page. Open it there to change its slides and its own settings.":"No carousels yet. Add a Hero carousel section to a page under Pages."}),
+    ...all.map(({s,p})=>h("div",{style:"display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap"},h("span",{},h("b",{text:secTitle(s)}),h("span",{class:"hint",text:" · "+(plain(p.title)||p.id)+" · "+(s.source==="tree"?"from your services":(s.slides||[]).length+((s.slides||[]).length===1?" slide":" slides"))+(s.hidden?" · hidden":"")})),
+      h("button",{class:"btn sm",type:"button",html:IC.edit+"Edit on its page",onclick:()=>goToSlot({panel:"pages",sel:p.id,section:s.id})})))));
   body.append(card("Where the pictures come from",
     h("label",{class:"toggle"},h("input",{type:"checkbox",checked:picLabelsOn(),onchange:e=>setPicLabels(e.target.checked)}),"Show each picture's category on the slides"),
     h("p",{class:"hint",style:"margin:0",text:"A yellow label on every slide with the picture's Library category, its name, and whether it is marked For the website. Hero carousels, 3D sliders and the news slider show it, in the previews and on the live site while you are signed in. Visitors never see it. It is remembered on this device only, so there is nothing to publish."})));
-  body.append(everyCarouselCard());
-  if (!all().length){ body.append(h("p",{class:"adm-intro",text:"No carousels yet. Add a Hero carousel section to a page under Pages."})); return; }
-  const adsOk=tabOk("socialAds");
-  masterDetail(body,{items:all,selKey:"carousels",label:x=>secTitle(x.s),kind:x=>(plain(x.p.title)||x.p.id)+(x.s.hidden?" · hidden":""),
-    detail:({s,p},redraw)=>carouselCards(s,redraw,{top:{title:"Carousel on "+(plain(p.title)||p.id),buttons:[
-      adsOk?h("button",{class:"btn sm",type:"button",html:IC.copy+"Copy for ads only",title:"A copy you can change freely for ads (Social → Ads only carousels). It never shows on the site.",onclick:()=>copyForAds(s.id)}):null,
-      h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:()=>{ Admin.sel.pages=p.id; Site.preview=true; if (location.hash.slice(1)===p.id) route(); else location.hash=p.id; }})].filter(Boolean)}})});
 }
 /* Social → Ads only carousels: copies of site carousels made for ads (adcarousels.js). They are never shown on the site;
    Video maker, Carousel posts, Create posts and One click can start from them. */
@@ -2290,16 +2300,19 @@ function panelAdCarousels(body){
   if (!adCarousels(D).length){ body.append(h("p",{class:"adm-intro",text:"No ads only carousels yet. Pick a carousel above and press Copy it for ads."})); return; }
   const preview=a=>{ Site.preview=true; const k="_ad/"+a.id; if (location.hash.slice(1)===k) route(); else location.hash=k; };
   masterDetail(body,{items:()=>adCarousels(D),selKey:"socialAds",label:a=>adName(a),kind:a=>(a.slides||[]).filter(x=>x&&!x.hidden).length+" slides · not on the site",
-    detail:(a,redraw)=>carouselCards(a,redraw,{ad:true,top:{title:"Ads only carousel",buttons:[
+    detail:(a,redraw)=>[card("Ads only carousel",h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},...[
       h("button",{class:"btn sm",type:"button",html:IC.eye+"Full screen",title:"Shows this carousel on its own, full screen, in the draft preview. Visitors never see it.",onclick:()=>preview(a)}),
       h("button",{class:"btn sm",type:"button",html:IC.copy+"Duplicate",onclick:()=>copyForAds(a.id)}),
-      h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:()=>askConfirm({msg:"Delete the ads only carousel “"+adName(a)+"”? Videos and pictures you already made from it stay in Saved.",yesLabel:"Delete",yes:()=>{ deleteAd(D,a.id); touch(); openPanel("socialAds"); toast("Ads only carousel deleted."); }})})]}}).flatMap((c,i)=>i===0?[c,
-      card("Preview while you build",adPreview(a,{onShape:()=>touch()}))]:[c]).concat([
+      h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:()=>askConfirm({msg:"Delete the ads only carousel “"+adName(a)+"”? Videos and pictures you already made from it stay in Saved.",yesLabel:"Delete",yes:()=>{ deleteAd(D,a.id); touch(); openPanel("socialAds"); toast("Ads only carousel deleted."); }})})]),
+        secNameField(a,()=>redraw()),h("p",{class:"hint",style:"margin:0",text:adFrom(D,a)+". Changes here never touch the site."}),
+        F(a,"linkPage","page","Page your posts link to (and where One click and captions send people)",{},()=>redraw())),
+      card("Preview while you build",adPreview(a,{onShape:()=>touch()})),
+      card("Slides and settings",carouselBody(a,{ad:true,again:()=>openPanel("socialAds"),onName:()=>redraw()})),
       card("Use it",h("p",{class:"hint",style:"margin:0",text:"Each tool lists it under Ads only carousels. In Video maker press \"Make it from a slider or flow\" and pick it."}),
         h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},
           h("button",{class:"btn sm",type:"button",text:"Make a video",onclick:()=>{ openPanel("socialVideo"); toast("Press \"Make it from a slider or flow\" and pick “Ads only · "+adName(a)+"”."); }}),
           h("button",{class:"btn sm",type:"button",text:"Make carousel posts",onclick:()=>{ if (Social.data) openCarousel("ad:"+a.id); else openPanel("socialCarousel"); }}),
-          h("button",{class:"btn sm",type:"button",text:"One click posts",onclick:()=>openQuick("ad:"+a.id)})))])});
+          h("button",{class:"btn sm",type:"button",text:"One click posts",onclick:()=>openQuick("ad:"+a.id)})))]});
 }
 function panelPages(body){
   const D=Store.draft;
@@ -2786,7 +2799,7 @@ const MISS={ state:"", hidden:false, any:false };
 const MISS_STATES=[["","Everything"],["empty","No image"],["placeholder","Placeholders"],["missing","Removed from library"],["file","File not on GitHub"]];
 function missingSlots(){ const auto=postCovers(Store.draft); return mediaSlots(Store.draft,{all:true}).filter(x=>!(x.key==="cover"&&auto.has(x.obj.id))).map(x=>({...x,state:x.state==="empty"?"empty":mediaState(x.obj[x.key])})).filter(x=>x.state&&!(x.optional&&x.state==="empty")); }
 /** Opens the editor of a place; with box ({obj,key,owners,parent,pkey,lang}) it also opens, scrolls to and flashes that exact box (reveal.js). */
-function goToSlot(go,box=null){ if (go.sel) Admin.sel[go.panel]=go.sel; Admin.openSec=go.section||""; openPanel(go.panel); if (box) revealBox(box).then(ok=>{ if (!ok&&go.section) toast("Opened its section. The box is inside it."); }); }
+function goToSlot(go,box=null){ go=placeNow(Store.draft,go); if (go.sel) Admin.sel[go.panel]=go.sel; Admin.openSec=go.section||""; openPanel(go.panel); if (box) revealBox(box).then(ok=>{ if (!ok&&go.section) toast("Opened its section. The box is inside it."); }); }
 function panelMissing(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Every place on the site where a picture is still missing or is a placeholder: pages, sections, carousel slides, pop-ups, flows, blog posts and the logo. Press Choose a picture on a row to pick one from the library (it opens on the right category), or Go there to edit it in place."}));
@@ -3149,11 +3162,13 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   const drawSecs=()=>{ secs.textContent=""; secs.classList.toggle("qa-selecting",selecting); drawVis();
     list.forEach((s,i)=>{ const T=SECTION_TYPES[s.type]; if (!T) return;
       secs.append(gapButton("Add a section here: "+where(i).toLowerCase(),()=>addAt(idx(s))));
+      const reopen=()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); };
+      const rename=()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); };
       const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?"Linked block":T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
-        body:()=>s.type==="block"?placementBody(s,list,()=>{ drawSecs(); touch(); }):s.type==="heroCarousel"?h("div",{class:"fields"},h("p",{class:"adm-intro",style:"margin:0",text:"Carousel and slide settings have their own tab."}),
-            h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.carousels+"Edit in Hero slides",onclick:()=>{ Admin.sel.carousels=s.id; openPanel("carousels"); }})):
-          h("div",{class:"sec-body"},...withBackground(s,ex=>[h("div",{class:"sec-fill"},fillButton("section",s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); })),s.type==="services"&&s.source!=="tree"?oldListBanner(s,()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); }):null,fieldsFor(s,secFields(T).main),
-            ex({top:[secNameField(s,()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); }),saveAsBlockBar(s,list,drawSecs)],smart:smartBox(s,{open:true}),deco:decoParts(s,{G:Store.draft.motion.deco}),timing:secFields(T).timing})])),
+        body:()=>s.type==="block"?placementBody(s,list,()=>{ drawSecs(); touch(); }):s.type==="heroCarousel"?carouselBody(s,{again:reopen,onName:rename,top:[secNameField(s,rename)],
+            actions:[tabOk("socialAds")?h("button",{class:"btn sm",type:"button",html:IC.copy+"Copy for ads only",title:"A copy you can change freely for ads (Social → Ads only carousels). It never shows on the site.",onclick:()=>copyForAds(s.id)}):null,fillButton("section",s,reopen)].filter(Boolean)}):
+          h("div",{class:"sec-body"},...withBackground(s,ex=>[h("div",{class:"sec-fill"},fillButton("section",s,reopen)),s.type==="services"&&s.source!=="tree"?oldListBanner(s,reopen):null,fieldsFor(s,secFields(T).main),
+            ex({top:[secNameField(s,rename),saveAsBlockBar(s,list,drawSecs)],smart:smartBox(s,{open:true}),deco:decoParts(s,{G:Store.draft.motion.deco}),timing:secFields(T).timing})])),
         onRemove:()=>{ const j=idx(s); if (j>=0) list.splice(j,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
         onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});

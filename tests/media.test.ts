@@ -57,7 +57,7 @@ describe('mediaSlots (Missing images)', () => {
     const slots = mediaSlots(cfg()).filter((x: Any) => x.where[0] === 'Page: Home');
     expect(slots.map((x: Any) => x.state)).toEqual(['empty', 'placeholder', 'missing', 'placeholder']);
     expect(slots[0].go).toEqual({ panel: 'pages', sel: 'home', section: 's1' });
-    expect(slots[3].go).toEqual({ panel: 'carousels', sel: 's5' });
+    expect(slots[3].go).toMatchObject({ panel: 'pages', section: 's5' });
     expect(slots[3].where).toContain('One');
   });
 

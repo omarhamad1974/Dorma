@@ -75,7 +75,7 @@ describe('Make from this', () => {
     const md = makeFromCategory(c, c.categories[0], { what: 'popup', opens: 'popup', layout: 'tabs' }, uid);
     expect(c.modals.find((m: any) => m.id === md.sel).sections[0]).toMatchObject({ linkTo: 'popup', layout: 'tabs' });
     const car = makeFromCategory(c, c.categories[0], { what: 'carousel', opens: 'here' }, uid);
-    expect(car.panel).toBe('carousels');
+    expect(car).toMatchObject({ panel: 'pages', sel: 'print' }); expect(car.section).toBeTruthy();
     expect(c.pages.find((p: any) => p.id === 'print').sections[0]).toMatchObject({ type: 'heroCarousel', linkTo: 'page', category: 'print' });
     expect(makeFromCategory(c, c.categories[0], { what: 'section', pageId: 'nope' }, uid).ok).toBe(false);
     const sec = makeFromCategory(c, c.categories[1], { what: 'section', pageId: 'home', opens: 'popup', layout: 'hub' }, uid);

@@ -69,7 +69,7 @@ export function tabRow(keys, ok = (_k) => true, last = {}) {
 
 /** Small headings over the tabs of an area with many of them: area → [heading, its panel keys]. */
 export const TAB_HEADS = {
-  content: [['Pages', ['pages', 'carousels', 'modals', 'flows']], ['Services', ['categories', 'needs']],
+  content: [['Pages', ['pages', 'modals', 'flows']], ['Services', ['categories', 'needs']],
     ['Shop', ['shop', 'printForms', 'catalogues']], ['News', ['blog']], ['Set-up', ['site', 'branches', 'seo', 'import']]],
 };
 /**

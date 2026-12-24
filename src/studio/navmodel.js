@@ -43,7 +43,7 @@ const modalName = m => (m && m.name) || P(m && m.title) || (m && m.id) || "Pop-u
 const flowName = f => (f && f.name) || (f && f.id) || "Flow";
 const postName = p => P(p && p.title) || (p && (p.slug || p.id)) || "Post";
 const mediaName = m => P(m && m.label) || (m && m.id) || "Library item";
-const secGo = (p, s) => s.type === "heroCarousel" ? { panel: "carousels", sel: s.id } : { panel: "pages", sel: p.id, section: s.id };
+const secGo = (p, s) => ({ panel: "pages", sel: p.id, section: s.id });
 
 /* Settings that are one block each: which tab edits them. */
 const KEY_PANEL = {
@@ -133,7 +133,7 @@ const PANEL_WORDS = {
   printForms: "print order forms business cards brochures flyers booklets envelopes instant quote price rates quantity finishing paper size نماذج طلب الطباعة أسعار بطاقات بروشورات",
   branches: "branches branch locations location offices address addresses map google maps pin directions opening working hours find us فروع الفروع العنوان الخريطة",
   needs: "client needs solutions solution finder by need by service situations what clients want request a quote button حلول احتياجات العملاء",
-  categories: "categories category services service tree sub-services sub services service icons icon colours colour color each service library folders make from this خدمات فئات أيقونات", modals: "modals popup popups window", pages: "pages sections", carousels: "carousel slides hero", blog: "blog posts news articles",
+  categories: "categories category services service tree sub-services sub services service icons icon colours colour color each service library folders make from this خدمات فئات أيقونات", modals: "modals popup popups window", pages: "pages sections", carousels: "every carousel slides hero slides slider timing transition slow zoom", blog: "blog posts news articles",
   import: "import markdown file", ai: "ai write writing gemini", replace: "replace everywhere find and replace change word sentence rename wording whole site all pages استبدال تغيير كلمة",
   glossary: "glossary dictionary terms wording service names closing lines sign-off avoid words tone قاموس مصطلحات", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", clients: "clients leads customers contacts logins sign-in companies",
   social: "social posts linkedin facebook instagram captions", socialCal: "calendar plan", socialVideo: "video reel maker", socialTemplates: "video templates reel wide portrait landscape vertical services quick make video", socialImage: "post pictures", socialQuick: "one click quick make everything news post pictures captions video ai", socialCarousel: "carousel swipe slides pdf linkedin document instagram", pipeline: "sales pipeline deals board leads won lost quote follow up next step crm", campaignResults: "campaign results tagged link utm visits tracking analytics qr code statistics", campaigns: "campaign builder brief launch offer landing page promotion season marketing plan",

@@ -427,7 +427,7 @@ const SECTION_TYPES = {
     ["sideBg","color","Background colour (beside the words)",{optional:true,placeholder:"The dark page colour"}],
     ["sideSize","select","Circle size (beside the words)",{options:[["m","Medium"],["s","Small"],["l","Large"]],adv:true}],
     ["useCutout","toggle","Use the cut-out when a picture has one (beside the words)",{adv:true}],
-    ["timing","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. Empty follows the timing for every slide (Hero slides → Every carousel), shown in grey. Each slide can override these below."}],
+    ["timing","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. Empty follows the timing for every slide (Design → Carousels), shown in grey. Each slide can override these below."}],
     ["look","look","Colours, title and filter for this carousel",{level:"carousel"}],
     ["replayFlow","toggle","Replay the flow animation on every slide, even when it is the same flow"],
     ["sound","select","Sound of video slides",{options:SOUND,hint:"Muted is the default. With sound: browsers start a video muted, so visitors get a speaker button to hear it. Each slide can choose its own."}],
@@ -812,7 +812,7 @@ function mediaSlots(cfg,{all=false}={}){
       walkFields(it,o.fields,[...where,(P(it[o.title])||label+" "+(i+1))],go,hidden||!!it.hidden); }); }); };
   const walkSections=(list,where,go,hidden)=>(list||[]).forEach(s=>{ if (!s||typeof s!=="object") return; const T=SECTION_TYPES[s.type]; if (!T) return; const was=AUTO; AUTO=was||!!(s.autoPics&&s.autoPics.on);
     const name=P(s.title)||P(s.eyebrow)||T.label, g={...go,section:s.id};
-    if (s.type==="heroCarousel"){ const cg=go&&go.panel==="socialAds"?go:{panel:"carousels",sel:s.id};
+    if (s.type==="heroCarousel"){ const cg=go&&go.panel==="socialAds"?go:g;
       if (s.defaultMedia) add(s,"defaultMedia",[...where,name,"Default image"],cg,{hidden:hidden||s.hidden});
       if (s.defaultMobileMedia) add(s,"defaultMobileMedia",[...where,name,"Default picture on phones"],cg,{hidden:hidden||s.hidden});
       (s.slides||[]).forEach((x,i)=>{ if (!x||typeof x!=="object") return; const sw=[...where,name,P(x.title)||"Slide "+(i+1)];
