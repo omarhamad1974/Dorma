@@ -1532,7 +1532,7 @@ html.menu-open{overflow:hidden}
 .fill-row .grow{flex:1;min-width:0}
 
 /* ================= STUDIO LIVE PREVIEW (livepreview.js) =================
-   Floating window, docked beside the studio on wide screens (.adm.lp-split), or a bottom sheet on phones. */
+   Floating window, docked beside the studio on wide screens (.adm.lp-split), or the whole screen on phones. */
 .adm .lp{position:fixed;z-index:55;display:flex;flex-direction:column;min-width:0;background:var(--panel);border:1px solid var(--faint);border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.2)}
 .adm .lp[hidden],.adm .lp-fab[hidden],.adm .lp-b[hidden]{display:none}
 .adm .lp-bar{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--faint);background:color-mix(in srgb,var(--panel) 80%,var(--ink));cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;flex:none}
@@ -1563,7 +1563,7 @@ html.menu-open{overflow:hidden}
 .adm .lp[data-layout="split"] .lp-edge{display:block}
 .adm .lp-toggle.on{border-color:var(--accent);background:var(--accent-soft)}
 .adm .lp-toggle svg,.adm .lp-fab svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-/* phones: a button opens the preview as a sheet from the bottom */
+/* phones: a button opens the preview over the whole screen */
 .adm .lp-fab{position:fixed;z-index:55;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:stretch;border-radius:100px;border:1px solid var(--accent);background:var(--panel);color:var(--fg);box-shadow:0 14px 40px -10px rgba(0,0,0,.7);overflow:hidden}
 .adm .lp-fab-b{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;background:none;color:inherit;font:inherit;font-size:.84rem;cursor:pointer}
 .adm .lp-fab-b.full{border-left:1px solid var(--line,rgba(127,127,127,.3));padding:0 14px}
@@ -1571,8 +1571,17 @@ html.menu-open{overflow:hidden}
 .adm .lp-fab-b:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 .adm .lp-fab svg{flex:none}
 @media (max-width:360px){.adm .lp-fab-b.full span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
-.adm .lp[data-layout="sheet"]{left:0;right:0;bottom:0;height:min(78vh,78dvh);border-radius:16px 16px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
-.adm .lp[data-layout="sheet"] .lp-bar{cursor:default}
+.adm .lp[data-layout="sheet"]{inset:0;border-radius:0;border-width:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.adm .lp[data-layout="sheet"] .lp-bar{cursor:default;padding:6px 8px}
+/* one bar that fits a narrow phone: bigger buttons, no title, and only the width that is not on now */
+.adm .lp[data-layout="sheet"] .lp-t,.adm .lp[data-layout="sheet"] .lp-b.dev[aria-pressed="true"]{display:none}
+.adm .lp[data-layout="sheet"] .lp-tools{flex:1;justify-content:space-between}
+.adm .lp[data-layout="sheet"] .lp-b{height:40px}
+.adm .lp[data-layout="sheet"] .lp-b:not(.pick){width:40px;flex:0 1 40px}
+.adm .lp[data-layout="sheet"] .lp-b.pick{white-space:nowrap;flex:none}
+/* only the page in the preview scrolls: not the studio behind it */
+html:has(.adm .lp[data-layout="sheet"]:not([hidden])){overflow:hidden}
+.dpreview{overscroll-behavior:contain}
 .adm .lp[data-layout="sheet"] .lp-resize{display:none}
 @media (max-width:900px){.adm.lp-split{padding-right:0}}
 /* the site inside the preview window */

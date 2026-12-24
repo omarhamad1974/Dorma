@@ -90,7 +90,7 @@ export function mountEmbedTools({ post, page, selected, mark }) {
   function drawBar() {
     disarm();
     bar.textContent = '';
-    if (!on || !spec || !spec.acts || !spec.acts.length) { bar.remove(); return; }
+    if (!on || !spec || !spec.acts || !spec.acts.length || spec.quiet) { bar.remove(); return; } // quiet: a phone, where the studio's panel under the page has the same buttons
     const lab = document.createElement('span'); lab.className = 'dp-bar-l'; lab.textContent = spec.label || ''; bar.append(lab);
     spec.acts.forEach(([act, label, hint]) => {
       const b = button('dp-bar-b' + (act === 'remove' ? ' danger' : ''), (ACT_IC[act] || '') + '<span>' + label + '</span>', hint || label, (btn) => {
@@ -102,12 +102,12 @@ export function mountEmbedTools({ post, page, selected, mark }) {
   }
   function disarm() { clearTimeout(armT); if (armed) { armed.classList.remove('armed'); if (armed.dataset.was) armed.innerHTML = armed.dataset.was; } armed = null; }
   function placeBar() {
-    if (!bar.isConnected) return;
+    if (!bar.isConnected && !(on && spec && spec.quiet)) return;
     const t = findTarget();
     if (t !== target) { target = t; if (spec) mark(t); }
     if (!t) { bar.style.visibility = 'hidden'; return; }
-    let r = t.getBoundingClientRect(); const bh = bar.offsetHeight || 40, bw = bar.offsetWidth || 200, vw = document.documentElement.clientWidth, vh = viewH();
-    if (bring) { bring = false; if (r.top < bh + 12 || r.top > vh * 0.6) { scrollBy(0, r.top - Math.min(vh * 0.3, bh + 24)); r = t.getBoundingClientRect(); } } // the picked part comes into the part of the preview that shows
+    let r = t.getBoundingClientRect(); const bh = spec && spec.quiet ? 0 : bar.offsetHeight || 40, bw = bar.offsetWidth || 200, vw = document.documentElement.clientWidth, vh = viewH();
+    if (bring) { bring = false; if (spec.quiet ? r.bottom < 80 || r.top > vh - 80 : r.top < bh + 12 || r.top > vh * 0.6) { scrollBy(0, r.top - Math.min(vh * 0.3, bh + 24)); r = t.getBoundingClientRect(); } } // the picked part comes into the part of the preview that shows
     if (r.bottom < 0 || r.top > vh) { bar.style.visibility = 'hidden'; return; }
     let y;
     if (spec.kind === 'section') { const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dp-k')) || 1; y = Math.max(r.top, 6) + 36 * k; } // inside the section, clear of its "+ Add section here" line
