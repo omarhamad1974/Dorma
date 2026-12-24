@@ -3,7 +3,7 @@
    - It loads this same site in a frame (?dpreview=1, see embed.js) and sends it the draft a moment after each change.
    - It follows what you are editing: the selected page, the section you click on, the carousel, blog post or modal.
    - Drag it by its bar, resize it from the corner, minimise it, switch between computer and phone width,
-     or dock it beside the studio on wide screens. On phones it opens as a sheet from the bottom.
+     or dock it beside the studio on wide screens. On phones it fills the screen, and the studio behind it stays still until it is closed.
    - Where it sits, its size and its settings are kept in this browser only (localStorage "dorma.livePreview").
    Nothing is sent while the window is closed or minimised, so editing stays as fast as before. */
 /* A small element helper of its own, so this file loads without the rest of the studio (and can be tested alone). */

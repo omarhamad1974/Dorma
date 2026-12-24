@@ -96,7 +96,21 @@
 .adm .pe-foot{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--faint)}
 .adm .pe-foot .btn svg{width:15px;height:15px}
 .adm .pe-foot .btn:last-child{margin-inline-start:auto}
-.adm .pe.pe-sheet{left:0 !important;right:0 !important;bottom:0 !important;top:auto !important;width:auto !important;max-height:50vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);z-index:9000}
+.adm .pe-grab{display:none}
+/* phones: over the lower part of the preview, small / half / tall (pesheet.js). The panel scrolls as one, between its title bar and its bottom row. */
+.adm .pe.pe-sheet{left:0 !important;right:0 !important;bottom:0 !important;top:auto !important;width:auto !important;max-height:50vh;max-height:50dvh;border-radius:18px 18px 0 0;overflow:hidden auto;overscroll-behavior:contain;z-index:9000}
+.adm .pe-sheet[data-size="tall"]{height:calc(100vh - 56px);height:calc(100dvh - 56px);max-height:none}
+.adm .pe-sheet.is-dragging{max-height:none;user-select:none;-webkit-user-select:none}
+.adm .pe-sheet>*{flex:none}
+.adm .pe-sheet>.pe-body{flex:1 0 auto;overflow:visible}
+.adm .pe-sheet>.pe-head{position:sticky;top:0;z-index:5;padding-top:20px;background:var(--panel);touch-action:none;cursor:grab}
+.adm .pe-sheet>.pe-foot{position:sticky;bottom:0;z-index:5;background:var(--panel);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.adm .pe-sheet[data-size="small"]:not(.is-dragging)>:not(.pe-head){display:none}
+.adm .pe-sheet[data-size="small"]>.pe-head{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.adm .pe-sheet .pe-grab{display:grid;place-items:start center;position:absolute;top:0;left:50%;width:120px;height:26px;margin-left:-60px;padding:8px 0 0;border:0;background:none;cursor:grab;touch-action:none}
+.adm .pe-grab i{width:44px;height:5px;border-radius:5px;background:var(--muted)}
+.adm .pe-grab:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:8px}
+.adm .pe-sheet .pe-x{width:42px;height:42px}
 
 /* recipe tiles: the first parts stacked like a page; section menu extras; bulk selection */
 .adm .qa-th.qa-stack{display:flex;flex-direction:column;gap:2px;background:#0b1528}

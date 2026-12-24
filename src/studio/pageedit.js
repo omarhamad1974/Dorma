@@ -17,7 +17,7 @@
      Site map (Outline) opens the same picker for a section row (designsFor). Nothing changes until one is used, and that
      can be undone. On/off: Design → Studio options.
    Where the boxes are is found by pagetools.js (editSlots, matchText, matchMedia, locatePick). On a phone the panel is a
-   sheet over the lower part of the preview. */
+   sheet over the lower part of the preview: small, half or tall (pesheet.js). */
 import { h, plain } from './core';
 import { Store } from './store';
 import { SECTION_TYPES, OPT } from './data';
@@ -45,6 +45,7 @@ import { applyPageTheme } from './pagethemes';
 import { voiceSettings } from './voicemodel';
 import { backgroundBox } from './quickbgpanel';
 import { canSectionBg, canItemBg } from './quickbg';
+import { mountSheet } from './pesheet';
 
 const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -69,6 +70,14 @@ export function mountPageEdit(root, api) {
   let des = null;
   let lookLvl = (() => { try { return lookLevel(localStorage.getItem('dorma.lookLevel')); } catch (e) { return 'close'; } })(); // Other looks: Close to mine / Surprise / Wild
   const phone = () => matchMedia('(max-width:900px)').matches;
+  let sheet = null, sheetSize = 'half'; // phones: the panel's height, kept while Edit on page is used
+  /** Puts a freshly drawn panel on screen, in place of the one that was there. */
+  function show(p) {
+    if (sheet) sheet.stop();
+    if (panel) panel.replaceWith(p); else { root.append(p); addEventListener('resize', place); }
+    panel = p; sheet = mountSheet(p, { size: () => sheetSize, onSize: (s) => { sheetSize = s; }, onMoved: () => place() });
+    place();
+  }
   /** May this person change the structure (add, move, delete) in this area: edit or publish, and more than words only. */
   const canShape = (area) => { const lv = panelLevel(Store.perms, area); return (lv === 'edit' || lv === 'publish') && !wordsOnly(Store.perms, area); };
   const lpLevel = (spec) => { const lp = api.lp(); if (lp && lp.level) lp.level(spec); };
@@ -96,6 +105,7 @@ export function mountPageEdit(root, api) {
   function close(silent = false) {
     if (!panel || closing) return;
     closing = true; act = null; lpLevel(null); endDesigns(); { const lp = api.lp(); if (lp && lp.cover) lp.cover(0); }
+    if (sheet) { sheet.stop(); sheet = null; }
     panel.remove(); panel = null; removeEventListener('resize', place);
     const lp = api.lp(); if (lp && lp.isPicking && lp.isPicking()) lp.stopPick();
     /* the studio screen behind may show the same boxes: draw it again so it has the new words */
@@ -181,7 +191,7 @@ export function mountPageEdit(root, api) {
         acts.append(b);
       });
       linkedNote.hidden = !(loc.linked && l.kind !== 'section');
-      lpLevel({ kind: l.kind, depth: itemDepth(levels, at), label: l.label, sec: sec ? sec.id : '', acts: list });
+      lpLevel({ kind: l.kind, depth: itemDepth(levels, at), label: l.label, sec: sec ? sec.id : '', acts: list, quiet: phone() });
     };
     levels.forEach((l, i) => chips.append(h('button', { type: 'button', role: 'radio', class: 'pe-chip', text: l.label, title: l.kind === 'section' ? 'The whole section' : l.kind === 'item' ? 'This ' + l.name + ' and everything in it' : 'Only this part', onclick: () => { at = i; draw(); } })));
     /* Delete asks first, in the "delete or keep?" pop-up in the middle of the screen (hiding a part needs no question). */
@@ -544,8 +554,7 @@ export function mountPageEdit(root, api) {
       loc ? h('button', { type: 'button', class: 'btn sm', text: 'The whole section', title: 'The section these cards sit in', onclick: () => render({ ...d, svc: '', svcBtn: '', part: 'section' }, loc) }) : null);
     const p = h('aside', { class: 'pe pe-svc', role: 'dialog', 'aria-label': 'Edit on page: ' + name }, head, body, foot);
     p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
-    if (panel) panel.replaceWith(p); else { root.append(p); addEventListener('resize', place); }
-    panel = p; place();
+    show(p);
     return true;
   }
 
@@ -641,8 +650,7 @@ export function mountPageEdit(root, api) {
 
     const p = h('aside', { class: 'pe', role: 'dialog', 'aria-label': 'Edit on page: ' + title }, head, parts, body, foot);
     p.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest('.tp-pop')) { e.stopPropagation(); close(); } });
-    if (panel) panel.replaceWith(p); else { root.append(p); addEventListener('resize', place); }
-    panel = p; place();
+    show(p);
     const first = main.querySelector('input,textarea');
     if (first && !phone()) setTimeout(() => { first.focus({ preventScroll: true }); if (first.select && first.value && first.value.length < 200) first.select(); }, 30);
   }
@@ -651,6 +659,7 @@ export function mountPageEdit(root, api) {
     /** A tap in the preview. true keeps Edit on page listening; false hands over to the full editor. */
     open(d) {
       const D = Store.draft; if (!D || !d) return false;
+      if (sheetSize === 'small') sheetSize = 'half'; // a tap on a part opens the panel again
       if (isStylePage(d.page)) { toast('This is the sample page "How your site looks". Its words are samples; change the look under Design.'); return true; }
       const loc = locatePick(D, d);
       /* a service card or button, or an automatic service pop-up: changes are kept on the service (svcbuttons.js) */
