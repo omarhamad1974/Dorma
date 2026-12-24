@@ -6,7 +6,7 @@ import { h, $$, mediaNode, overlayEl, setVar, rgba } from './core';
 import { cleanBg, cardBgFor, canCardBg, canItemBg, canSectionBg, wordsOn, sectionWordsOn, toneVars, withoutOwn } from './quickbg';
 import './quickbg.css';
 
-const CARD_SEL = '.card,.ft-item,.qt,.bk-person,.bk-step,.bt-tile,.sv-col,.sv-tile,.sv-mos-i,.sv-feat,.sv-pn,.sv-acc-g,.sh-card,.rl-card,.mt-card,.pf-card';
+const CARD_SEL = '.card,.ft-item,.qt,.bk-person,.bk-step,.bt-tile,.sv-col,.sv-tile,.sv-mos-i,.sv-feat,.sv-pn,.sv-acc-g,.sh-card,.rl-card,.mt-card,.pf-card,.br-card';
 /* cards that are a photo with white words over it: the photo is their background */
 const PHOTO_CARD = '.sv-tile.has-pic,.sv-mos-i.has-pic,.sv-feat.has-pic,.sv-pn.has-pic,.bt-overlay .bt-tile.has-pic,.cs-overlay .bk-card.has-pic,.sv-card.pl-bg';
 /* service designs where one card is one service */

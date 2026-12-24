@@ -479,6 +479,10 @@ Words on the WhatsApp button: Ask about this offer
 Show the last day: yes
 
 ---
+Section: Branches
+Heading: Our branches
+
+---
 Section: Paper sizes guide
 Eyebrow: Paper sizes
 Heading: Which size do you need?

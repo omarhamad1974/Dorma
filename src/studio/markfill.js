@@ -59,6 +59,7 @@ export function holdUnmarked(cfg) {
   };
   const out = { ...cfg };
   LISTS.forEach((k) => { if (Array.isArray(cfg[k])) out[k] = walk(cfg[k], true); });
+  if (Array.isArray(cfg.branches)) out.branches = walk(cfg.branches, false); // a branch's own photo: never swapped for another place
   return { cfg: held.size ? out : cfg, held };
 }
 /** The settings as the site draws them under "Only marked". */

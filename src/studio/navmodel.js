@@ -47,7 +47,7 @@ const secGo = (p, s) => s.type === "heroCarousel" ? { panel: "carousels", sel: s
 
 /* Settings that are one block each: which tab edits them. */
 const KEY_PANEL = {
-  site: ["site", "Site basics"], theme: ["theme", "Design"], colorMode: ["theme", "Colours"], motion: ["motion", "Motion"],
+  site: ["site", "Site basics"], branches: ["branches", "Branches"], theme: ["theme", "Design"], colorMode: ["theme", "Colours"], motion: ["motion", "Motion"],
   loader: ["logo", "Loading screen"], bottomBar: ["bottomBar", "Phone bottom menu"], waButton: ["waButton", "WhatsApp button"], icons: ["icons", "Icon library"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
   uploads: ["media", "Picture optimizing"], stock: ["stock", "Free stock photos settings"], mockups: ["mockups", "Product mockups"], ai: ["ai", "AI writer settings"], glossary: ["glossary", "Approved wording"],
   proposalKit: ["proposals", "Proposal templates"], backups: ["backups", "Backup settings"], health: ["health", "Health check settings"],
@@ -131,6 +131,7 @@ const PANEL_WORDS = {
   headerMenu: "header button call to action header menu navigation links full-screen menu burger",  media: "library pictures images photos videos upload pdf music categories",
   missing: "missing images placeholders", stock: "find photos stock unsplash pexels", mockups: "product mockups mockup mug t-shirt tshirt notebook roll-up rollup stand business cards flyer brochure bag sign billboard put logo on product photo نموذج كوب", icons: "icons svg upload import free icon sets logos", bottomBar: "phone bottom menu bar sticky tab bar dock mobile buttons call whatsapp quick links", waButton: "whatsapp button floating round green chat bubble corner wa.me واتساب زر", flows: "flows steps strip items",
   printForms: "print order forms business cards brochures flyers booklets envelopes instant quote price rates quantity finishing paper size نماذج طلب الطباعة أسعار بطاقات بروشورات",
+  branches: "branches branch locations location offices address addresses map google maps pin directions opening working hours find us فروع الفروع العنوان الخريطة",
   needs: "client needs solutions solution finder by need by service situations what clients want request a quote button حلول احتياجات العملاء",
   categories: "categories category services service tree sub-services sub services service icons icon colours colour color each service library folders make from this خدمات فئات أيقونات", modals: "modals popup popups window", pages: "pages sections", carousels: "carousel slides hero", blog: "blog posts news articles",
   import: "import markdown file", ai: "ai write writing gemini", replace: "replace everywhere find and replace change word sentence rename wording whole site all pages استبدال تغيير كلمة",
