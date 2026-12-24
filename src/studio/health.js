@@ -60,7 +60,7 @@ function locate(cfg, path) {
     const p = rest[0].v || {}; words.push("Page: " + (P(p.title) || p.id)); go = { panel: "pages", sel: p.id };
     if (rest[1] && rest[1].k === "sections" && rest[2]) {
       const s = rest[2].v || {}; words.push(sectionName(s)); hidden = hidden || !!s.hidden;
-      go = s.type === "heroCarousel" ? { panel: "carousels", sel: s.id } : { panel: "pages", sel: p.id, section: s.id };
+      go = { panel: "pages", sel: p.id, section: s.id };
       rest.splice(0, 3);
     } else rest.splice(0, 1);
   } else if (k === "modals" && rest[0]) {

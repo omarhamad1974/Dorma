@@ -8,7 +8,7 @@ export const TAB_SAY = {
   outline: 'Every page and its sections, in the order visitors see them.',
   connections: 'What each menu link, button and card opens.',
   pages: 'Edit a page and the sections on it.',
-  carousels: 'Every carousel\'s timing, colours and filter, then each carousel and slide.',
+  carousels: 'What every carousel shares. Slides are edited on their own page.',
   blog: 'Write, schedule and publish news posts.',
   shop: 'Products, prices and wish list options for Shop sections.',
   catalogues: 'Choices of products for a page or to send to a client.',

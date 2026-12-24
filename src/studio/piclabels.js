@@ -1,5 +1,5 @@
 /* ================= WHERE EACH SLIDE'S PICTURE COMES FROM =================
-   A temporary helper for the editor (Pages and content → Hero slides → Every carousel → Show each picture's category):
+   A temporary helper for the editor (Design → Carousels → Show each picture's category):
    carousels show a small label with the picture's Library category, its name and whether it is marked For the website, so it is clear which folder it came from.
    It is remembered in this browser only (localStorage), never saved with the site and never published. It shows only
    in the draft previews and to signed-in editors on the live site: visitors never see it.

@@ -42,24 +42,24 @@ export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(n
 
 /** Which area each studio tab belongs to. A tab is shown when the account can at least view its area. */
 export const PANEL_AREA = {
-  outline: 'pages', connections: 'pages', categories: 'library', services: 'pages', pages: 'words', carousels: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', wishlists: 'clients', shop: 'shop', catalogues: 'shop', printForms: 'shop',
-  import: 'pages', langcheck: 'words', replace: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', text: 'design', iconLook: 'design', buttons: 'design', pictures: 'design', layout: 'design', cards: 'design', headerMenu: 'design', logo: 'design',
+  outline: 'pages', connections: 'pages', categories: 'library', services: 'pages', pages: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', wishlists: 'clients', shop: 'shop', catalogues: 'shop', printForms: 'shop',
+  import: 'pages', langcheck: 'words', replace: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', text: 'design', iconLook: 'design', buttons: 'design', pictures: 'design', carousels: 'design', layout: 'design', cards: 'design', headerMenu: 'design', logo: 'design',
   motion: 'design', needs: 'design', branches: 'design', site: 'design', studioOpts: 'design', bottomBar: 'design', waButton: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library', mockups: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialTemplates: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', socialAds: 'social', campaigns: 'social', campaignResults: 'social', pipeline: 'clients',
   health: 'care', seo: 'design', deliver: 'team', sites: 'team', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
 };
 /** On these tabs, an account with only "Text and pictures" sees the words and pictures but not the structure. */
-export const WORDS_TABS = new Set(['pages', 'carousels', 'modals', 'flows', 'blockLib']);
+export const WORDS_TABS = new Set(['pages', 'modals', 'flows', 'blockLib']);
 export const panelArea = k => PANEL_AREA[k] || 'design';
 export function panelLevel(perms, k) {
   const a = panelArea(k);
-  if (WORDS_TABS.has(k)) { const other = k === 'pages' || k === 'carousels' ? 'pages' : 'blocks'; return rank(perms && perms[other]) > rank(perms && perms.words) ? perms[other] : (perms && perms.words) || 'none'; }
+  if (WORDS_TABS.has(k)) { const other = k === 'pages' ? 'pages' : 'blocks'; return rank(perms && perms[other]) > rank(perms && perms.words) ? perms[other] : (perms && perms.words) || 'none'; }
   return (perms && perms[a]) || 'none';
 }
 /** True when, on this tab, the account may change words and pictures but not the structure around them. */
 export function wordsOnly(perms, k) {
   if (!WORDS_TABS.has(k)) return false;
-  const other = k === 'pages' || k === 'carousels' ? 'pages' : 'blocks';
+  const other = k === 'pages' ? 'pages' : 'blocks';
   return can(perms, 'words', 'edit') && !can(perms, other, 'edit');
 }
 

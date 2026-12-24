@@ -4,7 +4,7 @@ import { OPT, A } from './data';
 import { DECO_DEFAULTS } from './extras';
 
 /* ================= STUDIO: ICON, TEXT, LOGO AND BUTTON =================
-   The fields of every section (Pages → section → Text and icons, Cards and buttons, Pictures) and carousel (Hero slides).
+   The fields of every section (Pages → section → Text and icons, Cards and buttons, Pictures) and carousel, on its page.
    The site defaults are in Design. The site side is extras.js. */
 const nameOf=(list,v)=>((list.find(o=>String(o[0])===String(v))||[])[1])||"";
 const globalOpt=(list,v)=>[["","Site default ("+(nameOf(list,v)||"none")+")"],...list.filter(o=>o[0]!=="")];
@@ -36,8 +36,6 @@ function decoWords(s){
   if (s.cardDesc) cards.push(s.cardDesc==="hide"?"card text hidden":"card text shown");
   return {text,cards,logo};
 }
-function decoSummary(s){ const w=decoWords(s), on=[...w.text,...w.logo,...w.cards];
-  return on.length?" · "+on.join(" · "):" · icon by the title, hide parts, logo, button, heading style"; }
 
 /* Section types whose cards, rows, chapters or items can have their own icon, and the one whose items can have a picture. */
 const ICON_ITEMS=new Set(["chapters","grid","accordion","division","catalog"]), PICTURE_ITEMS=new Set(["division"]);
@@ -121,17 +119,9 @@ function drawDeco(s,G,carousel,parts,upd){
 }
 /** One section's fields as three boxes, for the folds Text and icons, Cards and buttons, and Pictures (admin.js sectionExtras).
     on(cb): called with {text, cards, logo} words whenever a summary changes. */
-function decoParts(s,{G=DECO_DEFAULTS}={}){
+function decoParts(s,{G=DECO_DEFAULTS,carousel=false}={}){
   const mk=()=>h("div",{class:"deco-body"}), parts={text:mk(),cards:mk(),logo:mk()}; let cb=()=>{};
-  drawDeco(s,{...DECO_DEFAULTS,...G},false,parts,()=>cb(decoWords(s)));
+  drawDeco(s,{...DECO_DEFAULTS,...G},carousel,parts,()=>cb(decoWords(s)));
   return {...parts,words:()=>decoWords(s),on:f=>{ cb=f; }};
 }
-/** A carousel's fields in one box. */
-function decoEditor(s,{G=DECO_DEFAULTS}={}){
-  const sum=h("span",{text:decoSummary(s)}), body=h("div",{class:"deco-body"}), mk=()=>h("div",{class:"deco-body"}), parts={text:mk(),logo:mk(),cards:mk()};
-  const box=h("details",{class:"sec-more sec-deco"},h("summary",{},h("b",{text:"Icon, text, logo and button"}),sum),body);
-  body.append(parts.text,parts.logo,parts.cards);
-  drawDeco(s,{...DECO_DEFAULTS,...G},true,parts,()=>{ sum.textContent=decoSummary(s); });
-  return box;
-}
-export { pageCardLook, decoEditor, decoParts, decoSummary, itemTextFields, ITEM_POS };
+export { pageCardLook, decoParts, itemTextFields, ITEM_POS };

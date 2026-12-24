@@ -79,8 +79,8 @@ function slides(cfg) {
   ((cfg.pages) || []).forEach((p) => p && (p.sections || []).forEach((s) => {
     if (!isObj(s) || s.type !== 'heroCarousel') return;
     const nm = pageName(p) + ' · ' + secName(s);
-    if (isObj(s.look) && s.look.custom) out.push({ label: nm, panel: 'carousels', sel: s.id });
-    (s.slides || []).forEach((x, i) => { if (isObj(x) && isObj(x.look) && x.look.custom) out.push({ label: nm + ' · slide ' + (i + 1), panel: 'carousels', sel: s.id }); });
+    if (isObj(s.look) && s.look.custom) out.push({ label: nm, panel: 'pages', sel: p.id, section: s.id });
+    (s.slides || []).forEach((x, i) => { if (isObj(x) && isObj(x.look) && x.look.custom) out.push({ label: nm + ' · slide ' + (i + 1), panel: 'pages', sel: p.id, section: s.id }); });
   }));
   return out;
 }

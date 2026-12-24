@@ -162,7 +162,7 @@ export function findEverywhere(cfg, from) {
     walk(own, at, { panel: 'pages', sel: p.id });
     (sections || []).forEach((s) => {
       if (!s || typeof s !== 'object') return;
-      const go = s.type === 'heroCarousel' ? { panel: 'carousels', sel: s.id } : { panel: 'pages', sel: p.id, section: s.id };
+      const go = { panel: 'pages', sel: p.id, section: s.id };
       walk(s, [...at, secName(s)], go);
     });
   });

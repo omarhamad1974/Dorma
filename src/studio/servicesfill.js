@@ -398,7 +398,7 @@ function makeOne(cfg, c, o, uid) {
     if (!pg) { pg = pageFromCategory(cfg, c, uid, o); pg.sections = pg.sections.filter((x) => x.type !== 'pageBanner'); (cfg.pages = cfg.pages || []).push(pg); if (!c.page) c.page = pg.id; made = true; }
     const ban = pg.sections.findIndex((x) => x && x.type === 'pageBanner'); if (ban === 0) pg.sections[0].hidden = true;
     pg.sections.unshift(car);
-    return { ok: true, panel: 'carousels', sel: car.id, msg: 'Made a carousel of ' + name + ' at the top of ' + (made ? 'a new page, ' : 'the page ') + labelEn(pg.title) + (ban === 0 ? ' (its banner is hidden, not deleted).' : '.') };
+    return { ok: true, panel: 'pages', sel: pg.id, section: car.id, msg: 'Made a carousel of ' + name + ' at the top of ' + (made ? 'a new page, ' : 'the page ') + labelEn(pg.title) + (ban === 0 ? ' (its banner is hidden, not deleted).' : '.') };
   }
   if (o.what === 'section') {
     const pg = pageOf(o.pageId); if (!pg) return { ok: false, msg: 'Pick the page it goes on.' };

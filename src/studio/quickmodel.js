@@ -3,7 +3,8 @@
    Each person chooses and orders their own tiles; they are kept in this browser only.
    A tile only shows when the person's role can open its tab. No DOM here, so it can be tested. */
 
-/** Every tile that can be chosen: id, words on the tile, the tab it opens, an icon name and, for some, a job to do there. */
+/** Every tile that can be chosen: id, words on the tile, the tab it opens, an icon name and, for some, a job to do there
+    or the first section of a type to open (first). */
 export const TILES = [
   { id: 'editPage', label: 'Edit a page', panel: 'pages', icon: 'content' },
   { id: 'addNews', label: 'Add news', panel: 'blog', icon: 'plus', act: 'newPost' },
@@ -13,7 +14,7 @@ export const TILES = [
   { id: 'presentations', label: 'Presentations', panel: 'proposals', icon: 'present', badge: 'newOpens' },
   { id: 'priceRequests', label: 'Price requests', panel: 'rfq', icon: 'price', badge: 'rfq' },
   { id: 'socialPost', label: 'Social post', panel: 'social', icon: 'social' },
-  { id: 'heroSlides', label: 'Hero slides', panel: 'carousels', icon: 'slides' },
+  { id: 'heroSlides', label: 'Hero slides', panel: 'pages', first: 'heroCarousel', icon: 'slides' },
   { id: 'products', label: 'Products', panel: 'shop', icon: 'shop' },
   { id: 'catalogues', label: 'Catalogues', panel: 'catalogues', icon: 'shop' },
   { id: 'news', label: 'News and articles', panel: 'blog', icon: 'news' },

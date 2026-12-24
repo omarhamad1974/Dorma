@@ -12,7 +12,7 @@ describe('name labels', () => {
   });
   it('opens a linked block in Blocks, a carousel in Carousels, a modal section in its modal', () => {
     expect(sectionGo({ kind: 'page', id: 'home' }, { id: 's1', type: 'cta', _block: 'b1' }, cfg)).toEqual({ panel: 'blockLib', sel: 'b1', rename: true });
-    expect(sectionGo({ kind: 'page', id: 'home' }, { id: 'c1', type: 'heroCarousel' }, cfg)).toEqual({ panel: 'carousels', sel: 'c1', rename: true });
+    expect(sectionGo({ kind: 'page', id: 'home' }, { id: 'c1', type: 'heroCarousel' }, cfg)).toEqual({ panel: 'pages', sel: 'home', section: 'c1', rename: true });
     expect(sectionGo({ kind: 'modal', id: 'md-1' }, { id: 's2', type: 'about' }, cfg)).toEqual({ panel: 'modals', sel: 'md-1', section: 's2', rename: true });
   });
   it('opens a blog post in Blog', () => {

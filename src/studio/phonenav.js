@@ -11,6 +11,7 @@
    Recent and pinned places and the phone settings are kept in this browser only. Pure logic is in navmodel.js. */
 import { tabHeads } from './tabcombos';
 import { changeList, searchIndex, searchFind, pushRecent, togglePin, isPinned, stillThere, goKey, CHANGE_WORD } from './navmodel';
+import { placeNow } from './carouselfields';
 import { TILES, MAX_TILES, tilesFor, toggleTile, moveTile, tileCount } from './quickmodel';
 import { searchHowto, groupHowto } from './howto';
 import './howto.css';
@@ -236,6 +237,7 @@ export function mountWayfinding(root, api) {
   /* ---------- going to a place ---------- */
   function go(g) {
     if (!g || !g.panel) return;
+    g = placeNow(api.store.Store.draft, g); // carousels are on their page
     closeSheet(); setFocus(null); lastEl = null;
     if (g.sel) A.sel[g.panel] = g.sel;
     if (g.section) A.openSec = g.section;
@@ -270,7 +272,7 @@ export function mountWayfinding(root, api) {
     } else if (d.sec) {
       const p = (D.pages || []).find(x => (x.sections || []).some(s => s.id === d.sec));
       const s = p && p.sections.find(x => x.id === d.sec);
-      if (s) g = s.type === 'heroCarousel' ? { panel: 'carousels', sel: s.id } : { panel: 'pages', sel: p.id, section: s.id };
+      if (s) g = { panel: 'pages', sel: p.id, section: s.id };
     } else if (d.page) {
       const p = (D.pages || []).find(x => x.id === d.page); if (p) g = { panel: 'pages', sel: p.id };
     }
@@ -334,7 +336,7 @@ export function mountWayfinding(root, api) {
       list.length ? h('div', { class: 'wf-list' }, list.map(p => row(p.label, p.where, () => go(p.go)))) : h('p', { class: 'wf-none', text: empty }));
     const allowed = k => api.panels.some(p => p[0] === k), badges = api.badges ? api.badges() : {};
     const tile = t => { const n = tileCount(t, badges);
-      return h('button', { type: 'button', class: 'wf-tile', 'data-tile': t.id, onclick: () => { closeSheet(); setFocus(null); if (t.act && api[t.act]) api[t.act](); else go({ panel: t.panel }); } },
+      return h('button', { type: 'button', class: 'wf-tile', 'data-tile': t.id, onclick: () => { closeSheet(); setFocus(null); if (t.act && api[t.act]) api[t.act](); else go({ panel: t.panel, first: t.first }); } },
         h('span', { class: 'wf-tile-i', html: I[t.icon] || I.chev }), h('b', { text: t.label }), n ? h('span', { class: 'adm-badge', 'aria-label': n + ' new', text: n > 99 ? '99+' : String(n) }) : null); };
     const tapEdit = api.preview ? h('button', { type: 'button', class: 'wf-tapedit', onclick: () => { closeSheet(); api.preview(); } },
       h('span', { class: 'wf-tile-i', html: I.pick }), h('span', { class: 'wf-row-t' }, h('b', { text: 'Tap to edit' }), h('small', { text: 'Open the site and tap what you want to change' })), h('span', { class: 'wf-row-i', html: I.chev })) : null;

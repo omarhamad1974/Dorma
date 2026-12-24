@@ -30,7 +30,6 @@ let seeded = false;
 /** Jump to design: opens the studio tab where this page or section is edited, with it selected and open. */
 function jumpPage(p){ Admin.sel.pages = p.id; openPanel("pages"); }
 function jumpSection(p, s){
-  if (s.type === "heroCarousel"){ Admin.sel.carousels = s.id; openPanel("carousels"); return; }
   Admin.sel.pages = p.id; Admin.openSec = s.id; openPanel("pages");
 }
 function previewPage(p){ Site.preview = true; Admin.sel.pages = p.id; location.hash = p.id; }
@@ -146,7 +145,7 @@ function panelOutline(body){
         iconBtn(IC.x, "Remove section", () => { const n = s.anchor ? linksTo(D, p.id, s.anchor) : 0;
           confirmInline(li.lastElementChild, "Remove “" + name + "”?" + (n ? " " + n + (n === 1 ? " button travels" : " buttons travel") + " to it and would stop at the top of the page." : "") + " You can undo this.",
             () => change("removed " + name, () => { secs.splice(secs.indexOf(s), 1); }, "Section removed. Press Undo to bring it back."), "Remove"); }, "danger"),
-        h("button", { class: "btn sm ol-jump", type: "button", html: OIC.jump + "Jump to design", title: s.type === "heroCarousel" ? "Edit in Pages and content → Hero slides" : "Edit in Pages and content → Pages", onclick: () => jumpSection(p, s) })));
+        h("button", { class: "btn sm ol-jump", type: "button", html: OIC.jump + "Jump to design", title: "Edit in Pages and content → Pages", onclick: () => jumpSection(p, s) })));
     return li;
   }
 

@@ -9,10 +9,10 @@ import { TILES, MAX_TILES } from './quickmodel';
 export const WORKSPACES = [
   { id: 'design', label: 'Design', say: 'Colours, text, buttons, pictures, motion and the logo.',
     tiles: ['styles', 'colours', 'textLook', 'buttonsLook', 'picturesLook', 'motionLook', 'logo', 'editPage'],
-    panels: ['style', 'theme', 'text', 'iconLook', 'layout', 'cards', 'buttons', 'pictures', 'headerMenu', 'logo', 'bottomBar', 'waButton', 'motion', 'studioOpts', 'blockLib', 'icons'] },
+    panels: ['style', 'theme', 'text', 'iconLook', 'layout', 'cards', 'buttons', 'pictures', 'carousels', 'headerMenu', 'logo', 'bottomBar', 'waButton', 'motion', 'studioOpts', 'blockLib', 'icons'] },
   { id: 'content', label: 'Content', say: 'Pages, services, news, products and the words on them.',
     tiles: ['editPage', 'addNews', 'services', 'heroSlides', 'products', 'popups', 'translations', 'siteMap'],
-    panels: ['outline', 'connections', 'site', 'branches', 'seo', 'pages', 'carousels', 'categories', 'needs', 'blog', 'shop', 'printForms', 'catalogues', 'modals', 'flows', 'import', 'ai', 'svcRefs', 'glossary', 'replace', 'langcheck', 'aiArchive'] },
+    panels: ['outline', 'connections', 'site', 'branches', 'seo', 'pages', 'categories', 'needs', 'blog', 'shop', 'printForms', 'catalogues', 'modals', 'flows', 'import', 'ai', 'svcRefs', 'glossary', 'replace', 'langcheck', 'aiArchive'] },
   { id: 'creative', label: 'Creative', say: 'Pictures, videos, mockups and ready-made designs.',
     tiles: ['addPhotos', 'library', 'stock', 'mockupsTile', 'videoTemplates', 'videoMaker', 'postPictures', 'blocks'],
     panels: ['media', 'missing', 'stock', 'mockups', 'icons', 'blockLib', 'socialTemplates', 'socialVideo', 'socialImage', 'socialSaved'] },

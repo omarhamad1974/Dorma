@@ -53,8 +53,8 @@ describe('findEverywhere', () => {
     const rows = findEverywhere(c, 'الانتاج');
     expect(rows.length).toBe(8);
     expect(rows.map((r) => r.where[0])).toContain('Pop-up: Print');
-    const slide = rows.find((r) => r.go.panel === 'carousels');
-    expect(slide && slide.go.sel).toBe('h1');
+    const slide = rows.find((r) => r.go.section === 'h1');
+    expect(slide && slide.go).toEqual({ panel: 'pages', sel: 'home', section: 'h1' });
     const bullet = rows.find((r) => r.idx === 0);
     expect(bullet && bullet.text).toBe('انتاج سريع');
     expect(rows.some((r) => r.go.panel === 'site')).toBe(true);

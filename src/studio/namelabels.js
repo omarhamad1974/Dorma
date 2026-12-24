@@ -12,7 +12,6 @@ export function sectionGo(host, sec, cfg) {
   if (sec._block) return { panel: 'blockLib', sel: sec._block, rename: true };
   if (host && host.kind === 'post') return { panel: 'blog', sel: host.id, rename: true };
   if (host && host.kind === 'modal') return { panel: 'modals', sel: host.id, section: sec.id, rename: true };
-  if (sec.type === 'heroCarousel') return { panel: 'carousels', sel: sec.id, rename: true };
   const page = host && (((cfg && cfg.pages) || []).find((p) => p && p.id === host.id));
   return page ? { panel: 'pages', sel: page.id, section: sec.id, rename: true } : null;
 }
