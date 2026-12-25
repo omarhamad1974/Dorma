@@ -155,6 +155,7 @@ import { freeLayoutEditor } from './freelayoutpanel';
 import { FRAMES, NO_FRAME_TYPES } from './frames';
 import { panelCampaigns } from './campaignpanel';
 import { panelPipeline } from './pipelinepanel';
+import { panelDish, boardOnly, dishBadge } from './dishboard';
 import { panelCampaignResults } from './campaignresultspanel';
 import { markField, markCard, revealBox } from './reveal';
 
@@ -196,10 +197,11 @@ const PANELS=[["style","Whole look"],["theme","Colours"],["text","Text"],["iconL
 const GROUPS=[["content","Pages and content","pages",["pages","modals","flows","categories","needs","shop","printForms","catalogues","blog","site","branches","seo","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","aiArchive"]],["clients","Clients and messages","clients",["clients","pipeline","inbox","inboxSet","wishlists","proposals","rfq","rfqSet"]],["design","Design","theme",["style","theme","text","iconLook","layout","cards","buttons","pictures","carousels","headerMenu","logo","bottomBar","waButton","motion","studioOpts"]],["blocks","Building blocks","flows",["blockLib"]],["media","Library","media",["media","stock","mockups","icons"]],["social","Social","social",["socialQuick","social","socialCarousel","socialAds","socialImage","socialTemplates","socialVideo","socialCal","socialSaved","campaigns","campaignResults","socialSet"]],["care","Site care","care",["health","langcheck","missing","backups","sites","deliver"]]]; // 21 Dec (Omar): Icon library in Library, Sites and hosting in Site care, Google and sharing with Site basics, Studio options in Design
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site map"],["connections","What opens what"]); GROUPS.unshift(["outline","Site map","outline",["outline","connections"]]); IC.outline=OIC.outline;
+PANELS.push(["dish","Dish of the Day"]); GROUPS.push(["dish","Dish of the Day","dish",["dish"]]); IC.dish='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>'; // the team board (dishboard.js)
 PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed what"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
 /* What the signed-in account may see: a tab is shown when its area is at least View (roles.js, enforced by the database). */
 /* Another site (?site=…): the tabs that belong to Dorma's business or to Dorma's own address stay with Dorma. */
-const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","pipeline","social","socialQuick","campaigns","campaignResults","socialCarousel","socialAds","socialCal","socialTemplates","socialVideo","socialImage","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
+const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","pipeline","dish","social","socialQuick","campaigns","campaignResults","socialCarousel","socialAds","socialCal","socialTemplates","socialVideo","socialImage","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
 const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(Store.siteId&&DORMA_ONLY.has(k));
 const groupsShown=()=>GROUPS.map(g=>[g[0],g[1],g[2],g[3].filter(tabOk)]).filter(g=>g[3].length);
 /* Workspaces (workspaces.js): the sidebar and the tabs can show one kind of work only. Per person, in this browser. */
@@ -215,7 +217,7 @@ const lastSub={}, lastPart={}; // the last part opened in each shared tab (tabco
 const studioMode=()=>{ let v=""; try { v=localStorage.getItem("dorma.studioMode")||""; } catch { /* storage blocked */ } return v==="light"||v==="dark"?v:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"); };
 function setStudioMode(m){ try { localStorage.setItem("dorma.studioMode",m); } catch { /* storage blocked */ }
   const a=$(".adm"); if (a) a.classList.toggle("light",m==="light"); document.documentElement.style.colorScheme=m; const b=$("#admMode"); if (b) b.innerHTML=(m==="light"?IC.moon+"Dark mode":IC.sun+"Light mode"); }
-const Admin={ panel:"pages", sel:{}, refresh:null, liveChanged(){ updateTop(); } };
+const Admin={ panel:"pages", sel:{}, refresh:null, dishOnly:false, liveChanged(){ updateTop(); } };
 let assetsApi=null;
 let LP=null; // the floating live preview (livepreview.js)
 let CF=null; // reading comfort: folding groups, Find, text size (comfort.js)
@@ -311,7 +313,7 @@ async function renderAdmin(){
   Store.listeners=[updateTop,()=>LP&&LP.changed()];
   Admin.openLive=()=>{ if (!LP) return; if (!LP.isOpen()) LP.toggle(); else LP.panelChanged(); }; // Blocks → Preview
   openPanel(Admin.panel);
-  WF.firstOpen();
+  if (location.hash!=="#dish") WF.firstOpen(); // #dish opens on the team board, nothing over it
   backFromPreview();
   { const g=takeStudioGo(); if (g) setTimeout(()=>WF&&WF.go(g),60); } // a name label on the site was tapped (namelabelsite.js)
   watchBadges();
@@ -492,7 +494,7 @@ function openPanel(k){
   if (k==="carousels"&&Admin.sel.carousels){ const at=carouselPlace(Store.draft,Admin.sel.carousels); Admin.sel.carousels=null; if (at){ k=at.panel; Admin.sel.pages=at.sel; Admin.openSec=at.section; } }
   if (!PANELS.some(p=>p[0]===k)) k="pages";
   if (!tabOk(k)) k=firstTab();
-  if (cpClose) cpClose(); stopPreviews(); stopTry(); setTileLook(tileLook(Store.draft)); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); Admin.panel=k; Admin.refresh=null; const G=groupOf(k); lastSub[G[0]]=k;
+  if (cpClose) cpClose(); stopPreviews(); stopTry(); setTileLook(tileLook(Store.draft)); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); Admin.panel=k; Admin.refresh=null; if (k!=="dish") boardOnly(false); else if (Admin.dishOnly){ Admin.dishOnly=false; boardOnly(true); } const G=groupOf(k); lastSub[G[0]]=k;
   $$(".adm-side button[data-g],.adm-mobile-nav button[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g===G[0]));
   applyStudioLook($(".adm"),G[0]); // area colour and list style (studiolook.js)
   closePop();
@@ -520,7 +522,7 @@ function openPanel(k){
   if (tabSay(k)) body.append(h("p",{class:"tab-say",text:tabSay(k)})); // what this tab is for, in one line (tabinfo.js)
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
   if (G[0]==="design"&&LOOK_TABS.includes(k)) body.append(lookCard());
-  ({campaigns:panelCampaigns,pipeline:panelPipeline,campaignResults:panelCampaignResults,style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,cards:panelCards,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,waButton:panelWaButton,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,needs:panelNeeds,branches:panelBranches,printForms:panelPrintForms,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,svcRefs:panelSvcRefs,replace:panelReplace,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,catalogues:panelCatalogues,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:body=>{ panelBackups(body); body.append(draftToolsCard("backups")); },studioOpts:panelStudioOpts,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
+  ({dish:panelDish,campaigns:panelCampaigns,pipeline:panelPipeline,campaignResults:panelCampaignResults,style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,cards:panelCards,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,waButton:panelWaButton,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,needs:panelNeeds,branches:panelBranches,printForms:panelPrintForms,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,svcRefs:panelSvcRefs,replace:panelReplace,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,catalogues:panelCatalogues,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:body=>{ panelBackups(body); body.append(draftToolsCard("backups")); },studioOpts:panelStudioOpts,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.
@@ -529,14 +531,16 @@ function drawBadges(){
   const put=(el,n,what)=>{ if (!el) return; const old=el.querySelector(".adm-badge"); if (old) old.replaceWith(); if (n>0) el.append(h("span",{class:"adm-badge","aria-label":n+" "+what,title:n+" "+what,text:n>99?"99+":String(n)})); };
   $$(".adm-side button[data-g=inbox],.adm-mobile-nav button[data-g=inbox]").forEach(b=>put(b,Badges.unread,"unread"));
   $$(".adm-side button[data-g=clients],.adm-mobile-nav button[data-g=clients]").forEach(b=>put(b,Badges.unread+Badges.newOpens+Badges.wishes+Badges.rfq,Badges.unread?"new messages, prices, wish lists and presentation opens":Badges.rfq?"new prices, wish lists and presentation opens":Badges.wishes?"new wish lists and presentation opens":"new presentation opens"));
+  $$(".adm-side button[data-g=dish],.adm-mobile-nav button[data-g=dish]").forEach(b=>put(b,Badges.dish,"new on the team board"));
   $$(".adm-side button[data-g=team],.adm-mobile-nav button[data-g=team]").forEach(b=>put(b,Badges.requests,"waiting for approval"));
   $$("#admSub .tabs button").forEach(b=>{ const t=b.dataset.k; if (t==="inbox") put(b,Badges.unread,"unread"); else if (t==="proposals") put(b,Badges.newOpens,"new opens"); else if (t==="wishlists") put(b,Badges.wishes,"new wish lists"); else if (t==="rfq") put(b,Badges.rfq,"new prices received"); else if (t==="changelog") put(b,Badges.requests,"waiting for approval"); });
 }
 let badgeTimer=0;
 function watchBadges(){
   Badges.listeners=[drawBadges]; void loadBadges();
+  const dishNews=()=>{ if (Admin.panel!=="dish") void dishBadge().then(n=>{ Badges.dish=n; drawBadges(); }); else { Badges.dish=0; drawBadges(); } }; setTimeout(dishNews,4000);
   clearInterval(badgeTimer);
-  badgeTimer=setInterval(()=>{ if (!$(".adm")) { clearInterval(badgeTimer); return; } if (document.visibilityState==="visible") void loadBadges(); },120e3);
+  badgeTimer=setInterval(()=>{ if (!$(".adm")) { clearInterval(badgeTimer); return; } if (document.visibilityState==="visible") void loadBadges(); dishNews(); },120e3);
 }
 
 /* ---------- generic field engine ---------- */
@@ -1279,12 +1283,13 @@ function loaderCard(){
   redraw(); return c;
 }
 function signInForm(){
+  const ar=Admin.dishOnly, t=(en,a)=>ar?a:en; // #dish, the team board, is in Arabic
   const email=h("input",{type:"email",autocomplete:"username",required:true,id:"si-email"}), pw=h("input",{type:"password",autocomplete:"current-password",required:true,id:"si-pw"});
-  const msg=h("p",{class:"mono",role:"alert",style:"color:var(--bad);min-height:1.2em"}), go=h("button",{class:"btn primary",type:"submit",html:"Sign in"+ARROW_SVG});
-  const form=h("form",{class:"signin"},h("span",{class:"mark"}),h("h1",{class:"h3",text:"Studio sign-in"}),h("p",{class:"lede",text:"Only editors can open the studio."}),
-    h("label",{for:"si-email",text:"Email"}),email,h("label",{for:"si-pw",text:"Password"}),pw,msg,go,
-    h("a",{class:"more",href:"#"+(Store.live?.site.homePage||"home"),html:"Back to the site"+ARROW_SVG}));
-  form.addEventListener("submit",async e=>{ e.preventDefault(); go.disabled=true; msg.textContent=""; const err=await signIn(email.value.trim(),pw.value); go.disabled=false; if (err){ msg.textContent=err; return; } route(); });
+  const msg=h("p",{class:"mono",role:"alert",style:"color:var(--bad);min-height:1.2em"}), go=h("button",{class:"btn primary",type:"submit",html:t("Sign in","دخول")+(ar?"":ARROW_SVG)});
+  const form=h("form",{class:"signin",dir:ar?"rtl":null,lang:ar?"ar":null},h("span",{class:"mark"}),h("h1",{class:"h3",text:t("Studio sign-in","طبق اليوم")}),h("p",{class:"lede",text:t("Only editors can open the studio.","سجّل الدخول بحسابك في فريق دورما.")}),
+    h("label",{for:"si-email",text:t("Email","البريد الإلكتروني")}),email,h("label",{for:"si-pw",text:t("Password","كلمة المرور")}),pw,msg,go,
+    h("a",{class:"more",href:"#"+(Store.live?.site.homePage||"home"),html:t("Back to the site"+ARROW_SVG,"العودة إلى الموقع")}));
+  form.addEventListener("submit",async e=>{ e.preventDefault(); go.disabled=true; msg.textContent=""; const err=await signIn(email.value.trim(),pw.value); go.disabled=false; if (err){ msg.textContent=t(err,/match an account/.test(err)?"البريد أو كلمة المرور غير صحيحة.":"تعذّر الدخول. تحقّق من الاتصال وحاول مرة أخرى."); return; } route(); });
   return h("div",{class:"denied"},form);
 }
 function notEditor(){

@@ -51,6 +51,7 @@
 .adm [data-g=outline],.adm[data-area=outline]{--g:#94a3b8;--area:#94a3b8}
 .adm [data-g=content],.adm[data-area=content]{--g:#3b82f6;--area:#3b82f6}
 .adm [data-g=clients],.adm[data-area=clients]{--g:#14b8a6;--area:#14b8a6}
+.adm [data-g=dish],.adm[data-area=dish]{--g:#f5b301;--area:#f5b301}
 .adm [data-g=inbox],.adm[data-area=inbox]{--g:#f97316;--area:#f97316}
 .adm [data-g=design],.adm[data-area=design]{--g:#8b5cf6;--area:#8b5cf6}
 .adm [data-g=blocks],.adm[data-area=blocks]{--g:#22c55e;--area:#22c55e}

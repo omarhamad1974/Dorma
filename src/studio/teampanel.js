@@ -36,6 +36,8 @@ function roleSelect(value, onChange, { disabled = false } = {}) {
 function loginMessage(email, password, role = '') {
   if (role === 'pricing') return 'Hello,\n\nDorma will send you price requests on its website.\n\nSign in: ' + siteUrl() + '#rfq\nEmail: ' + email + '\nPassword: ' + password +
     '\n\nYou will see only the requests sent to you. Please keep this password private.\n';
+  if (role === 'dish') return 'مرحبًا،\n\nأصبح لديك حساب على لوحة الفريق «طبق اليوم».\n\nالرابط: ' + siteUrl() + '#dish\nالبريد الإلكتروني: ' + email + '\nكلمة المرور: ' + password +
+    '\n\nيُرجى الحفاظ على سرية كلمة المرور.\n';
   return 'Hello,\n\nYou now have access to the Dorma website studio.\n\nOpen: ' + siteUrl() + '#admin\nEmail: ' + email + '\nPassword: ' + password +
     '\n\nPlease keep this password private. The studio only shows you the parts your role allows.\n';
 }

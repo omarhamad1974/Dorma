@@ -6,7 +6,7 @@
 import { h } from './core';
 
 let OPEN = null;
-const DANGER = /^(remove|delete|discard|move and remove|clear|reset|replace)/i;
+const DANGER = /^(remove|delete|discard|move and remove|clear|reset|replace|حذف)/i;
 
 /**
  * Ask before a change that can't easily be taken back.
@@ -48,7 +48,7 @@ export function askConfirm({ msg, yes, yesLabel = 'Remove', noLabel = 'Keep', ex
   const box = h('div', { class: 'cdlg', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': id + '-t', 'aria-describedby': id + '-m' },
     h('div', { class: 'cdlg-head' },
       h('span', { class: 'cdlg-ic' + (danger ? ' danger' : ''), 'aria-hidden': 'true', text: danger ? '!' : title ? '+' : '?' }),
-      h('div', { class: 'cdlg-t', id: id + '-t' }, h('b', { text: title || (danger ? 'Delete or keep?' : 'Are you sure?') }), h('span', { class: 'cdlg-ar', lang: 'ar', dir: 'rtl', text: title ? titleAr : danger ? 'حذف أم إبقاء؟' : 'هل أنت متأكد؟' }))),
+      h('div', { class: 'cdlg-t', id: id + '-t' }, h('b', { text: title || (danger ? 'Delete or keep?' : 'Are you sure?') }), title && !titleAr ? null : h('span', { class: 'cdlg-ar', lang: 'ar', dir: 'rtl', text: title ? titleAr : danger ? 'حذف أم إبقاء؟' : 'هل أنت متأكد؟' }))),
     h('div', { class: 'cdlg-m', id: id + '-m' }, ...lines.map((l) => h('p', { dir: 'auto', text: l }))),
     extra ? h('div', { class: 'cdlg-x' }, ...[].concat(extra)) : null,
     h('div', { class: 'cdlg-b' }, noBtn, yesBtn));
