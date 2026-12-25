@@ -151,7 +151,7 @@ function tableHero(cfg, sec, page) {
   const first = page && (page.sections || []).find((x) => x && !x.hidden) === sec;
   const eb = eyebrowEl('', P(sec.eyebrow)), title = P(sec.title) ? h(first ? 'h1' : 'h2', { class: 'h2', html: emphasize(P(sec.title)) }) : null;
   const acts = h('div', { class: 'tb-acts' }, btn(cfg, sec.button), buttonEl(cfg, sec.button2 && P(sec.button2.label) ? sec.button2 : null, 'arrow-link'));
-  const txt = h('div', { class: 'txt tb-hero-t', 'data-rv': '' }, eb, title, P(sec.text) ? richText('p', { class: 'lede' }, P(sec.text)) : null, acts.childElementCount && !sec.hideButtons ? acts : null);
+  const txt = h('div', { class: 'txt tb-hero-t' + (P(sec.title).length > 26 ? ' long' : ''), 'data-rv': '' }, eb, title, P(sec.text) ? richText('p', { class: 'lede' }, P(sec.text)) : null, acts.childElementCount && !sec.hideButtons ? acts : null);
   const shape = ['blob', 'circle', 'arch', 'round'].includes(sec.shape) ? sec.shape : 'blob';
   return shell(cfg, sec, 'tb-hero' + (sec.flip ? ' tb-flip' : ''), h('div', { class: 'wrap tb-hero-in' + (sec.media ? '' : ' no-pic') }, txt, sec.media ? h('figure', { class: 'tb-shape tb-s-' + shape }, pic(cfg, sec.media, { ratio: 1, res: 1200 })) : null));
 }

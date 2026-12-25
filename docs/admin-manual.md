@@ -284,7 +284,7 @@ Three whole looks. Each has its own opening, services, pictures, contact, header
 
 **Choose one:** *Design → Whole look → Three site styles*.
 - **A new page**: press **Home or landing**, **About** or **Service** under the style. It is made with sample words and stays out of the menu until you put it there. *New page → One of three site styles* does the same.
-- **A page you have**: choose it in **Use it on a page…** (or open the page → *This page's look → Page theme*). Each part becomes the matching part of the new style, and its words, pictures, buttons and lists move with it. Ordinary sections stay as they are. **Undo** takes it back, and going back to the first style brings its own settings back. Read the opening words after a move: some openings have a line the other style does not, and it starts with sample words.
+- **A page you have**: choose it in **Use it on a page…** (or open the page → *This page's look → Page theme*). Each part becomes the matching part of the new style, and its words, pictures, buttons and lists move with it. A standard opening, services list and contact become the style's own; other ordinary sections keep their layout. **Undo** takes it back, and going back to the first style brings its own settings back. Read the opening words after a move: some openings have a line the other style does not, and it starts with sample words.
 - **Its colours and titles**: four colours and the title font of a style, for every page that uses it. Empty colours follow the site.
 
 **On press parts:** Prints itself (opening), Very big title with a wide picture, One sentence that inks in, Swatch book, Prints that pile up, Loose sheets (mission, vision, values), Words beside a picture that follows them (service page), Tear-off ticket contact.
@@ -292,6 +292,13 @@ Three whole looks. Each has its own opening, services, pictures, contact, header
 **On the street parts:** Walk in through your name (opening; one short word is best), Full-screen picture with a giant title, Pictures along a road, Giant list of services, Full screens one after the other (about, mission, vision), Tall panels that open wide, Giant contact lines.
 
 The services parts fill themselves from *Services and categories*. An opening with no picture takes the cover of a service. Picture names are off. **Numbers** has a matching style, *Giant numbers*. Visitors who ask for less motion see the finished picture and all words at once.
+
+**One style on every page.** *Use one style on all pages* (top of the same card) does it in one press:
+1. Pick the style.
+2. Choose which standard parts turn into the style's own: **Openings** (a Hero or Hero carousel at the top), **Services** (lists that fill from Services and categories, and the Solution finder) and **Contact** (the contact form, or the call to action that closes a page). Words, pictures and buttons move along. Every other section keeps its layout and takes the style's colours and titles.
+3. Untick any page you want to leave out, then press the button. Undo takes it all back, and visitors see nothing until you Publish.
+
+Good to know: a Hero carousel becomes one big opening made from its first shown slide. The other slides are kept, not deleted: *Back to the standard look* (same place) or a page's *Back to site style* brings every old part back, with the words you have now. Hand-typed service lists, hidden sections, saved blocks, forms and special pages such as Coming soon are left as they are. Choosing a style for one page works the same way.
 
 ### The "On the table" look (big shapes, solid colours, things to play with)
 A friendly, hands-on look for whole pages. It uses four colours: the pop colour, white, the dark colour and the section colour. They come from your site and can be changed.

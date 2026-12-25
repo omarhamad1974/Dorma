@@ -31,7 +31,7 @@ html.sk-press[dir=rtl] #main .sec :is(.h2,.h3){letter-spacing:0;line-height:1.3}
 /* big title, wide picture */
 .sec.ps-intro{padding-bottom:0}.sec.ps-intro.no-pic{padding-bottom:calc(var(--sp-base)*.6)}
 .sec.ps-intro .h2{font-size:calc(clamp(2.6rem,8vw,7.4rem)*var(--ts-title,1));max-width:13ch}
-.ps-intro .lede{max-width:52ch;margin-top:24px}.ps-intro .tb-acts{margin-top:28px}
+.ps-intro .eyebrow{margin-bottom:22px}.ps-intro .lede{max-width:52ch;margin-top:24px}.ps-intro .tb-acts{margin-top:28px}
 #main>.ps-intro:first-child{padding-top:170px}
 .ps-wide{margin:clamp(40px,6vw,90px) 0 0;height:78vh;overflow:hidden;position:relative}.ps-wide .ph{position:absolute;inset:0 0 auto;height:120%;aspect-ratio:auto;transform:translateY(var(--y,0))}.ps-wide .ph>*{width:100%;height:100%;object-fit:cover}
 /* a sentence that inks in */
@@ -93,3 +93,6 @@ html.sk-press:not(.ml-static) #modalRoot .panel{animation:ps-feed .65s cubic-bez
   #main>.ps-follow:first-child{padding-top:76px}#main>.ps-intro:first-child{padding-top:130px}.ps-wide{height:52vh}
 }
 @media (prefers-reduced-motion:reduce){html.sk-press #modalRoot .panel{animation:none}.ps-sw,.ps-stick .ph{transition:none}.ps-pr,.ps-sh{position:relative;top:auto}}
+
+/* step buttons (flows) in a pale colour of their own could not be read on white paper; those over a picture keep it */
+html.sk-press #main .sec .flow{--flow-fg:var(--fg)!important;--flow-sep:var(--muted)!important;--flow-ic:var(--accent)!important;--flow-on:var(--fg)!important}
