@@ -41,7 +41,7 @@ Short list of everything still open. Nothing here is approved to build unless th
 
 | Item | Note |
 | --- | --- |
-| Move Dorma's site to his cPanel hosting (dorma-adv.com) | On hold (23 Dec). Steps were given; gaps: no `.htaccess` in the build, no automatic re-upload after Publish. GitHub Pages stays as backup. |
+| Move Dorma's site to his cPanel hosting (dorma-adv.com) | On hold (23 Dec). Steps were given. The ZIP now carries `.htaccess` (https, one address, fresh pages; `src/studio/htaccess.js`, `scripts/htaccess.mjs`, 25 Dec). Gap: no automatic re-upload after Publish. GitHub Pages stays as backup. |
 | Make the repo private | Only after the cPanel move works **and** he is on a paid GitHub plan (free Pages needs a public repo). Keep it public until then. |
 | Client's own database (Final build) | Separate Supabase per client with their data moved across. Free plan allows 2 projects per account. |
 | Client hosting package upgrade | Content as files on the host, "Test on my PC" launcher, leave the studio out, optional JSON history on GitHub. Offered 17 Dec, no choice yet. |

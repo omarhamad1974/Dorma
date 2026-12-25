@@ -11,6 +11,8 @@ name: Deliver to client hosting
 #   3. Optional upload to the client's hosting by FTP, FTPS or SFTP. The login is the encrypted secret DELIVER_<TARGET>
 #      (JSON: method, host, port, user, password, dir, verify), saved from the studio; it never appears in the logs.
 #      Files on the server are added or replaced; "clean" also removes files inside that folder the site no longer has.
+#   The ZIP also holds .htaccess files for Apache hosting (cPanel): https only, one address (www or not), fresh pages
+#   after every upload (scripts/htaccess.mjs, rules in src/studio/htaccess.js).
 #
 # The live GitHub Pages site is not touched. The "Final build" (a Supabase database of the client's own) is a later step.
 run-name: Deliver ${{ inputs.target }} → ${{ inputs.site_url }}
@@ -103,6 +105,8 @@ jobs:
         run: |
           echo "::warning::The static pages were not built this time. The client's site still works (content loads from Supabase), but search engines see less. Build again later."
           echo "Static pages were not built this time: the site works, search engines see less. Build again later." >> "$GITHUB_STEP_SUMMARY"
+      - name: Server settings for the hosting (.htaccess)
+        run: npx vite-node scripts/htaccess.mjs "$CLIENT_URL" dist
       - name: Make the ZIP
         run: |
           echo "{\"target\":\"$TARGET\",\"site\":\"${SITE:-dorma}\",\"site_url\":\"$CLIENT_URL\",\"built_at\":\"$(date -u +%FT%TZ)\",\"commit\":\"$GITHUB_SHA\"}" > dist/delivery.json
