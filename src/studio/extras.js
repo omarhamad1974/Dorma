@@ -129,7 +129,7 @@ function mainHeading(el,type){
 function styleHeading(cfg,sec,head){
   const D=decoFor(cfg), st=pick(sec.headStyle,D.headStyle), how=pick(sec.headIn,D.headIn);
   if (st&&st!=="none"){ head.classList.add("hst","hst-"+st); if (st==="cmyk") head.dataset.text=head.textContent; if (st==="marker"||st==="underline") arrive(head); }
-  if (!how || how==="keep" || reduce || head.closest(".hc,.hs")) return; // hero titles already have their own reveal (Design → Animation)
+  if (!how || how==="keep" || reduce || head.closest(".hc,.hs,.tb-ask")) return; // hero titles already have their own reveal (Design → Animation); "I need help with…" changes with the choice
   const text=head.textContent; if (!text.trim()) return;
   gsap.set(head,{autoAlpha:0});
   whenSeen(head,()=>{ gsap.set(head,{autoAlpha:1});

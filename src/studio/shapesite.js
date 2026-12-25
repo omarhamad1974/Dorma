@@ -12,7 +12,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => v != null && n.setAttribute(k, String(v))); return n; };
 const hex = (v) => (/^#[0-9a-f]{3,8}$/i.test(String(v || '')) ? v : '');
 let plugins = null;
-const HEROES = new Set(['heroCarousel', 'hero', 'hero3d', 'pageBanner', 'forCover']); // heroes have their own picture and motion
+const HEROES = new Set(['heroCarousel', 'hero', 'hero3d', 'pageBanner', 'forCover', 'tableHero', 'tableAsk', 'tableDoors']); // heroes have their own picture and motion
 const loadPlugins = () => plugins || (plugins = Promise.all([import('gsap/MorphSVGPlugin'), import('gsap/DrawSVGPlugin')]).then(([m, d]) => { gsap.registerPlugin(m.MorphSVGPlugin, d.DrawSVGPlugin); return true; }));
 
 /** Adds the shapes and lines to the sections just drawn. built: [{sec, el}]. Returns a function that stops them. */

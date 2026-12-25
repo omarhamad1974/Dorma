@@ -13,6 +13,7 @@ import { MOTION_LEVELS, PAGE_MOTION_LEVELS } from './motionlevel';
 import { BACKDROPS, BACKDROP_GROUPS, cleanBackdrop, backdropCss, backdropOpacity, backdropWords } from './backdrops';
 import { PAGE_THEMES, applyPageTheme, clearPageTheme, themeWords } from './pagethemes';
 import { Store } from './store';
+import { TABLE_FONTS, tableColours } from './tablemodel';
 import { locate, tryCopy } from './trymodel';
 import { copyWith, tryTile } from './trypanel';
 import './backdrops.css';
@@ -97,6 +98,11 @@ export function pageThemeCard(p, card, onChange = () => {}) {
     body.append(h('div', { class: 'pth-acts' },
       h('button', { type: 'button', class: 'btn sm', text: 'Back to site style', disabled: p.pageTheme || p.rhythm || p.backdrop || p.motionLevel || (p.deco && Object.keys(p.deco).length) ? null : true,
         onclick: () => { before(); const snap = clearPageTheme(p); touch({ theme: true }); redraw(); undoToast('This page follows the site style again.'); void snap; } })));
+    if (p.skin === 'table') { const T = Store.draft.theme, t = T.table && typeof T.table === 'object' ? T.table : (T.table = {}), now = tableColours({ ...T, table: {} }); // the four colours and the title font, for every page with this look
+      body.append(h('p', { class: 'deco-h', text: 'On the table: colours and titles (every page with this look)' }), fieldsFor(t, [
+        ['pop', 'color', 'Pop colour', { optional: true, placeholder: 'Site pop colour ' + now.pop }], ['paper', 'color', 'White parts', { optional: true, placeholder: 'White' }],
+        ['deep', 'color', 'Dark colour', { optional: true, placeholder: 'Site page colour ' + now.deep }], ['ground', 'color', 'Section colour', { optional: true, placeholder: 'Site section colour ' + now.ground }],
+        ['font', 'select', 'Titles', { options: TABLE_FONTS, preview: false }]], () => touch({ theme: true }))); }
     body.append(h('p', { class: 'deco-h', text: 'Motion on this page' }), fieldsFor(p, [['motionLevel', 'select', 'Motion level', { options: PAGE_MOTION_LEVELS }]], () => { if (!p.motionLevel) delete p.motionLevel; touch({ theme: true }); }));
     body.append(h('p', { class: 'deco-h', text: 'Background behind this page\'s sections' }), backdropPicker(p, 'backdrop', { mode: 'page' }));
   };
