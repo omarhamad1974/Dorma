@@ -1,0 +1,43 @@
+/* 3D object on scroll (turn3dsite.js) */
+.t3{position:relative;padding:0}
+.t3-stage{pointer-events:none}
+.t3-words{max-width:30rem}
+.t3-words .h2{margin:0}
+.t3-words .lede{margin:1rem 0 0}
+.t3-btn{margin-top:1.6rem}
+.t3-still{aspect-ratio:1;background:none}
+.t3-still>img,.t3-still>canvas{object-fit:contain}
+/* moving: the stage stays, the words pass */
+.t3-live .t3-stage{position:sticky;top:0;height:100vh;height:100svh;margin-bottom:-100vh;margin-bottom:-100svh;overflow:hidden}
+.t3-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s}
+.t3-on .t3-canvas{opacity:1}
+.t3-spin{inset:auto;left:50%;top:50%;border-radius:var(--radius,12px)}
+.t3-spin.soft{-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent)}
+.t3-live .t3-still{position:absolute;left:50%;top:50%;width:min(38vw,56vh);transform:translate(-50%,-50%);transition:opacity .4s}
+.t3-live.t3-on .t3-still{opacity:0}
+.t3-live .t3-stops{position:relative;z-index:1}
+.t3-live .t3-stop{min-height:100vh;min-height:100svh;display:grid;align-items:center;padding:12vh 0}
+.t3-one .t3-stop{align-items:start}
+.t3-live.t3-one .t3-stop{min-height:220vh}
+.t3-live.t3-one .t3-words{position:sticky;top:36vh}
+.t3-live.t3-one .t3-stop>.wrap{height:100%}
+.t3-stop>.wrap{width:100%}
+.t3-start .t3-words{margin-inline-end:auto}
+.t3-end .t3-words{margin-inline-start:auto}
+.t3-center .t3-words{margin-inline:auto;text-align:center}
+.t3-live .t3-center{align-items:end}
+.t3-start .t3-words,.t3-end .t3-words{width:min(30rem,42%)}
+/* still: the picture first, then every stop as an ordinary block */
+.t3-flat{padding:clamp(56px,9vw,120px) 0}
+.t3-flat .t3-stage{width:min(460px,80%);margin:0 auto clamp(28px,5vw,56px)}
+.t3-flat.t3-bare .t3-stage{display:none}
+.t3-flat .t3-stop{padding:clamp(18px,3vw,36px) 0}
+.t3-flat .t3-words{width:min(36rem,100%);max-width:none;margin-inline:auto}
+@media (max-width:767px){
+  .t3-live .t3-stop,.t3-live .t3-center{align-items:end;padding:0 0 max(13vh,96px)}
+  .t3-start .t3-words,.t3-end .t3-words{width:100%;max-width:none}
+  .t3-live .t3-words{padding-top:54vh;opacity:var(--t3-o,1)}
+  .t3-live.t3-one .t3-stop{align-items:start;padding:0}
+  .t3-live.t3-one .t3-words{top:0}
+  .t3-live .t3-still{top:31%;width:min(62vw,40vh)}
+}

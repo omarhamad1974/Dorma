@@ -13,6 +13,7 @@ import { paragraphsIn } from './textsplit';
 import { slider3dSection } from './slider3d';
 import { lottieSection, lottieCleanup } from './lottiesite';
 import { hero3dSection } from './hero3d';
+import { turn3dSection } from './turn3dsite';
 import { postLive, byNewest, sectionShows } from './schedule';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { gsap } from 'gsap';
@@ -786,6 +787,7 @@ const SECTIONS={
   ...MORE_SECTIONS,
   /* 3D slider (Swiper), Lottie animation, 3D hero (OGL): their libraries load only on pages that use them */
   slider3d(cfg,sec){ return slider3dSection(cfg,sec,{posts:visiblePosts(cfg),dispose:f=>Site.disposers.push(f),preview:Site.preview}); },
+  turn3d(cfg,sec){ return turn3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
   lottie(cfg,sec){ return lottieSection(cfg,sec,{h,eyebrowEl,emphasize,buttonEl,mediaItem,mediaUrl,plain}); },
   hero3d(cfg,sec){ return hero3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
   /* Free layout: boxes anywhere on a grid, per screen size (freelayoutsite.js) */

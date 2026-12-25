@@ -148,6 +148,7 @@ import { STYLES } from './stylekit';
 import { starterDrawing } from './typepick';
 import { siteStylesCard, makeStylePage } from './stylespanel';
 import { pageChangeCard } from './pagechangepanel';
+import { glbIssue, isModelName } from './turn3d';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
 import { followSiteBackdrop } from './backdrops';
 import { freeLayoutEditor } from './freelayoutpanel';
@@ -771,9 +772,10 @@ function biField(obj,key,kind,label,opts,onChange){
   return withAi(wrap,obj,key,kind,label,opts,onChange,["en","ar"]);
 }
 /* Fields marked {adv:true} go into a closed "Advanced" box at the end of the group (Main and Advanced; the toolbar switch opens them all). */
-function fieldsFor(obj,schema,onChange){ const g=h("div",{class:"fields"}), adv=[];
-  schema.filter(Boolean).forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); if (o&&o.rename) el.dataset.rename="1"; if (o&&o.adv) adv.push([el,l]); else g.append(el); });
+function fieldsFor(obj,schema,onChange){ const g=h("div",{class:"fields"}), adv=[], whens=[]; // o.when(obj): the setting only shows while it applies
+  schema.filter(Boolean).forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); if (o&&o.rename) el.dataset.rename="1"; if (o&&o.when) whens.push([el,o.when]); if (o&&o.adv) adv.push([el,l]); else g.append(el); });
   if (adv.length) g.append(advBox(adv.map(a=>a[1]),h("div",{class:"fields"},...adv.map(a=>a[0]))));
+  if (whens.length){ const show=()=>whens.forEach(([el,when])=>{ el.style.display=when(obj)?"":"none"; }); show(); g.addEventListener("change",()=>queueMicrotask(show)); }
   return g; }
 /** A closed box of advanced settings (labels: the setting names shown in its summary). */
 function advBox(labels,...kids){ const d=h("details",{class:"adv"},h("summary",{},h("span",{text:advSummary(labels)})),...kids); d.open=advOn(); return d; }
@@ -843,7 +845,7 @@ const usedText=places=>"Used in "+places.length+(places.length===1?" place":" pl
 const PICK_SIZES=[["s","Small",56],["m","Medium",84],["l","Large",130]];
 const pickSize=()=>{ try { const v=localStorage.getItem("dorma.pickSize"); return PICK_SIZES.some(z=>z[0]===v)?v:"m"; } catch { return "m"; } };
 function setPickSize(v){ try { localStorage.setItem("dorma.pickSize",v); } catch { /* storage blocked */ } }
-const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", article:"Article", pdf:"PDF", audio:"Music", lottie:"Animation (Lottie)" };
+const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", article:"Article", pdf:"PDF", audio:"Music", lottie:"Animation (Lottie)", model:"3D model" };
 /** What is wrong with the image a field points at, in words ("" when it is fine). */
 function mediaState(id){ const D=Store.draft; if (!id) return "empty"; const m=D.media.find(x=>x.id===id); if (!m) return "missing"; if (m.kind==="scene") return "placeholder"; if (libMissing(m)) return "file"; return ""; }
 const STATE_TEXT={ empty:"No image yet", missing:"Picked image was removed from the library", placeholder:"Placeholder: replace with a real photo", file:"File not found on GitHub" };
@@ -913,7 +915,7 @@ function mediaPicker(obj,key,opts,onChange){
       h("div",{class:"mp-actions"},h("button",{class:"btn sm",type:"button",html:IC.plus+"Pick one by hand instead",onclick:toggle}),upBtn()))); return; }
     const pv=h("button",{type:"button",class:"mp-pv"+(m?"":" empty")+(st?" st-"+st:""),title:"Choose from the library","aria-label":(m?"Change "+plain(m.label):"Choose an image")+" from the library","aria-expanded":String(open)});
     pv.addEventListener("click",toggle); if (opts.hideKey&&obj[opts.hideKey]) pv.classList.add("is-hidden");
-    if (m){ pv.append(m.kind==="article"?docThumb(m):(mediaNode(D,m.id,{w:640,hh:360})||h("span",{class:"mp-empty",text:"Can't show this file"}))); const ov=m.kind==="article"?null:overlayEl(D,m.id); if (ov) pv.append(ov); }
+    if (m){ pv.append(m.kind==="article"||m.kind==="model"?docThumb(m):(mediaNode(D,m.id,{w:640,hh:360})||h("span",{class:"mp-empty",text:"Can't show this file"}))); const ov=m.kind==="article"||m.kind==="model"?null:overlayEl(D,m.id); if (ov) pv.append(ov); }
     else pv.append(h("span",{class:"mp-empty",text:id?"Missing":"No image"}));
     pv.append(h("span",{class:"mp-plus",html:open?IC.x:IC.plus,"aria-hidden":"true"}));
     const info=h("div",{class:"mp-info"},
@@ -2433,13 +2435,14 @@ const DOC_ICON='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M1
 const AUDIO_TYPES={ mp3:"audio/mpeg", m4a:"audio/mp4", aac:"audio/aac", wav:"audio/wav", ogg:"audio/ogg", oga:"audio/ogg", weba:"audio/webm" };
 const isAudioFile=f=>/^audio\//.test(f.type||"")||/\.(mp3|m4a|aac|wav|ogg|oga|weba)$/i.test(f.name||"");
 const MUSIC_ICON='<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
-function docThumb(m){ const D=Store.draft; if (m.kind==="audio") return h("span",{class:"doc-thumb is-audio",html:MUSIC_ICON},h("b",{text:"Music"})); if (m.cover){ const n=mediaNode(D,m.cover,{w:240,hh:180}); if (n) return n; } return h("span",{class:"doc-thumb"+(m.kind==="pdf"?" is-pdf":""),html:DOC_ICON},m.kind==="pdf"?h("b",{text:"PDF"}):null); }
-const isDoc=m=>!!m&&(m.kind==="article"||m.kind==="pdf"||m.kind==="audio");
+const MODEL_ICON='<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>';
+function docThumb(m){ const D=Store.draft; if (m.kind==="model") return h("span",{class:"doc-thumb is-model",html:MODEL_ICON},h("b",{text:"3D"})); if (m.kind==="audio") return h("span",{class:"doc-thumb is-audio",html:MUSIC_ICON},h("b",{text:"Music"})); if (m.cover){ const n=mediaNode(D,m.cover,{w:240,hh:180}); if (n) return n; } return h("span",{class:"doc-thumb"+(m.kind==="pdf"?" is-pdf":""),html:DOC_ICON},m.kind==="pdf"?h("b",{text:"PDF"}):null); }
+const isDoc=m=>!!m&&(m.kind==="article"||m.kind==="pdf"||m.kind==="audio"||m.kind==="model");
 /* Type badge on every Library and picker thumbnail: picture, video (with its length), music (with its length), PDF, article, scene. */
 const KIND_ICON={
   image:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/></svg>',
   video:'<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
-  audio:MUSIC_ICON, doc:DOC_ICON, pdf:DOC_ICON, article:DOC_ICON,
+  audio:MUSIC_ICON, model:MODEL_ICON, doc:DOC_ICON, pdf:DOC_ICON, article:DOC_ICON,
   scene:'<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>' };
 const DUR_WAIT=[], DUR_TRIED=new Set(); let durBusy=0; // tried once per visit, even when the file can't say
 /** Reads a video's or song's length from the file once (only the header is fetched), keeps it on the item and fills every badge for it. */
@@ -2479,7 +2482,8 @@ async function uploadImagesToLibrary(files,opts={}){
   for (const f of files){ const kind=uploadKind(f,kinds);
     if (!kind){ toast(f.name+(kinds.includes("video")?" isn't a picture or a video this place can show.":" isn't a picture.")); continue; }
     try { const label=prettyName(f.name); let m=null;
-      if (kind==="lottie"){
+      if (kind==="model"){ m=await uploadModel(f,cat); if (!m) continue; }
+      else if (kind==="lottie"){
         if (f.size>MAX_UPLOAD_BYTES){ toast(f.name+" is over the 25 MB limit."); continue; }
         let j=null; try { j=JSON.parse(await f.text()); } catch { /* not JSON */ }
         if (!looksLottie(j)){ toast(f.name+" is not a Lottie animation. On LottieFiles, download the \"Lottie JSON\" file."); continue; }
@@ -2500,6 +2504,14 @@ async function uploadImagesToLibrary(files,opts={}){
       D.media.push(m); out.push(m); scheduleSave(); updateTop(); toast("Uploaded "+f.name+" to the Library ("+(plain(categoryLabel(D,cat))||"no category")+")");
     } catch(e){ toast("Upload failed: "+(e&&e.message||"try a smaller file")); } }
   return out;
+}
+/** A 3D model (.glb, for the "3D object on scroll" section) goes up as it is, after a check that the site can open it. */
+async function uploadModel(f,cat){
+  if (f.size>MAX_UPLOAD_BYTES){ toast(f.name+" is "+fmtBytes(f.size)+", over the 25 MB limit. Ask for a lighter version of the model."); return null; }
+  const bad=glbIssue(await f.arrayBuffer()); if (bad){ toast(f.name+" "+bad); return null; }
+  toast("Uploading "+f.name+(f.size>5*1024*1024?" ("+fmtBytes(f.size)+": visitors on phones will wait for it, so a lighter one is better)":""));
+  const r=await (assetsApi||media()).upload(new File([f],f.name,{type:"model/gltf-binary"}),prettyName(f.name));
+  return {id:uid("m"),label:prettyName(f.name),kind:"model",assetId:r.id,url:r.url,category:cat,tags:[],bytes:f.size,added:new Date().toISOString()};
 }
 /** "Upload from this device" button: opens the phone's photo library / camera or the computer's files, uploads into
     the Library and hands the new items back (onDone). getCategory is read at press time so a nearby category choice counts. */
@@ -2529,11 +2541,12 @@ function panelMedia(body){
   const drawNewCat=()=>{ newCat.textContent=""; const sel=categorySelect(NEWCAT.id,v=>{ NEWCAT.id=v; },{required:true}); sel.setAttribute("aria-label","Category for new items"); newCat.append(h("span",{class:"mono",text:"New items go into"}),sel); };
   if (!NEWCAT.id || !D.categories.some(c=>c.id===NEWCAT.id)) NEWCAT.id=uploadCategory({categories:D.categories}); // nothing chosen: Unclassified
   const needCat=()=>{ if (NEWCAT.id && D.categories.some(c=>c.id===NEWCAT.id)) return NEWCAT.id; toast("Choose a category for the new item first."); const s=$("select",newCat); if (s){ s.focus(); s.classList.add("need"); setTimeout(()=>s.classList.toggle("need",false),1600); } return ""; };
-  const up=h("input",{type:"file",accept:"image/*,video/mp4,video/webm,application/pdf,.pdf,audio/*,.mp3,.m4a,.aac,.wav,.ogg,.json,application/json",multiple:true,hidden:true});
+  const up=h("input",{type:"file",accept:"image/*,video/mp4,video/webm,application/pdf,.pdf,audio/*,.mp3,.m4a,.aac,.wav,.ogg,.json,application/json,.glb,model/gltf-binary",multiple:true,hidden:true});
   up.addEventListener("change",async()=>{ const cat=needCat(); if (!cat){ up.value=""; return; }
     const files=[...up.files]; up.value=""; const keep=UPL.original; UPL.original=false; const results=[];
     for (const f of files){ try {
       if (isAudioFile(f)){ const m=await uploadAudio(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
+      if (isModelName(f.name)){ const m=await uploadModel(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
       if (isLottieName(f.name)){ const m=await uploadLottie(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not a Lottie animation"}); continue; }
       if (/\.pdf$/i.test(f.name)||f.type==="application/pdf"){ const m=await uploadPdf(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
       toast((keep?"Uploading ":"Optimizing ")+f.name);

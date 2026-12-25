@@ -63,6 +63,8 @@ const SECTION={
   slider3d:svg(T(38,6,44,4)+`<g opacity=".55"><path d="M10 22 L34 28 L34 62 L10 68Z" fill="${C.pic2}"/><path d="M110 22 L86 28 L86 62 L110 68Z" fill="${C.pic2}"/></g>`+P(36,18,48,52)+cir(54,76,1.6,C.mu)+cir(60,76,1.8,C.ac)+cir(66,76,1.6,C.mu)),
   lottie:svg(`<circle cx="60" cy="36" r="22" fill="rgba(42,143,224,.18)"/><path d="M44 40 q8 -18 16 0 t16 0" stroke="${C.ac}" stroke-width="3" fill="none" stroke-linecap="round"/>`+cir(52,28,3,C.mg)+cir(70,26,2.4,C.cy)+L(40,66,40,C.fg)+L(46,72,28)),
   hero3d:svg(`<defs><linearGradient id="tpH3" x1="0" x2="1"><stop offset="0" stop-color="${C.pic2}"/><stop offset=".5" stop-color="${C.pic}"/><stop offset="1" stop-color="${C.pic2}"/></linearGradient></defs><path d="M0 8 Q30 0 60 8 T120 8 V80 H0Z" fill="url(#tpH3)"/>`+`<path d="M0 60 Q30 50 60 60 T120 58 V80 H0Z" fill="${C.pic2}"/>`+dim+nav(12)+T(12,34,70,8)+L(12,48,52)+B(12,58,26)),
+  /* 3D object on scroll (turn3dsite.js) */
+  turn3d:svg(`<path d="M66 24 l22 -8 20 8 v32 l-20 9 -22 -9z" fill="${C.pic2}"/><path d="M66 24 l22 9 v32 l-22 -9z" fill="${C.ac}"/><path d="M88 33 l20 -9 v32 l-20 9z" fill="${C.pic}"/><path d="M70 72 q18 6 36 -1 m-5 -3 l5 3 -3 5" stroke="${C.ac}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`+T(10,26,40,5)+L(10,37,40)+L(10,43,34)+B(10,53,22)),
   /* free layout (freelayoutsite.js): boxes placed on a grid, overlapping */
   freeLayout:svg([0,1,2,3,4,5].map(i=>r(8+i*17.5,6,.6,68,C.fa,0)).join("")+P(10,14,58,46)+r(50,26,56,34,"rgba(238,242,251,.14)",3)+T(56,32,40,5)+L(56,42,34)+B(56,50,20)+`<circle cx="100" cy="66" r="8" fill="none" stroke="${C.mg}" stroke-width="1.6"/>`),
   /* project brief form, what are you planning (briefsite.js) */

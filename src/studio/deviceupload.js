@@ -9,6 +9,7 @@ export function uploadAccept(kinds = ["image"]) {
   if (k.has("image") || k.has("scene")) out.push("image/*");
   if (k.has("video")) out.push("video/mp4", "video/webm", "video/quicktime", ".mp4", ".webm", ".mov", ".m4v");
   if (k.has("lottie")) out.push(".json", "application/json");
+  if (k.has("model")) out.push(".glb", "model/gltf-binary");
   return out.join(",") || "image/*";
 }
 
@@ -19,6 +20,7 @@ export function uploadKind(file, kinds = ["image"]) {
   const k = new Set(kinds), type = String(file && file.type || ""), name = String(file && file.name || "");
   if (type.startsWith("image/")) return k.has("image") || k.has("scene") ? "image" : "";
   if (type.startsWith("video/") || (!type && VIDEO_EXT.test(name))) return k.has("video") ? "video" : "";
+  if (/\.glb$/i.test(name) || type === "model/gltf-binary") return k.has("model") ? "model" : "";
   if (/\.json$/i.test(name) || type === "application/json") return k.has("lottie") ? "lottie" : "";
   return "";
 }

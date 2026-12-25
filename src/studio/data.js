@@ -1,4 +1,5 @@
 import { EDGE_SHAPES } from './edges';
+import { T3_FACES, T3_NEEDS, T3_KINDS, T3_SIDES, stopBlank, turn3dBlank } from './turn3d';
 import { PAGE_CHANGES, PAGE_CHANGE_DEFAULTS } from './pagechange';
 import { addButtonSwitches } from './hidebuttons';
 import { FEATHER_STYLES } from './feather';
@@ -307,7 +308,7 @@ const OPT = {
   colorModes: [["auto","Follow the visitor's device"],["dark","Dark"],["light","Light"]],
   scrollReveal: [["rise","Rise"],["fade","Fade"],["none","None"]],
   smoothFeels: SMOOTH_FEELS, textIn: TEXT_IN, shapeKinds: SHAPE_KINDS, lineKinds: LINE_KINDS, shapeSides: SHAPE_SIDES, viewerKinds: VIEWER_KINDS,
-  pageChanges: PAGE_CHANGES, slider3dEffects: S3_EFFECTS, slider3dSources: SLIDER_SOURCES, lottiePlay: LOTTIE_PLAY, hero3dEffects: HERO3D_EFFECTS,
+  pageChanges: PAGE_CHANGES, slider3dEffects: S3_EFFECTS, slider3dSources: SLIDER_SOURCES, lottiePlay: LOTTIE_PLAY, hero3dEffects: HERO3D_EFFECTS, turn3dKinds: T3_KINDS,
   presets: [["rise","Rise"],["fade","Fade"],["scale","Scale"],["blur","Blur"],["slideLeft","Slide from left"],["slideRight","Slide from right"],["flip","Flip"],["pop","Pop"],["none","None"]],
   heroControls: [["sides","Over the picture: arrows on the left and right, dots at the bottom"],["bottom","Over the picture: arrows and dots together at the bottom"],["bar","Bar under the text, with a line above it"],["none","None: visitors swipe, or use the Swipe button and the counter"]],
   separators: [["dots3","Three dots"],["dot","Single dot"],["line","Line"],["chevron","Chevron"],["none","None"]],
@@ -595,6 +596,18 @@ const SECTION_TYPES = {
     ["media","media","Animation from the Library (upload the \"Lottie JSON\" file from LottieFiles)",{wide:true,kinds:["lottie"],noun:"animations",noAuto:true}],["url","text","…or a link to a Lottie .json file (https)",{wide:true,adv:true}],
     ["play","select","How it plays",{options:LOTTIE_PLAY}],["speed","range","Speed",{min:.25,max:3,step:.05}],["size","number","Size in px",{min:40,step:10}],["phone","number","Size on phones in px (empty = same)",{optional:true,min:40,step:10}],
     ["side","select","Words",{options:[["none","Under the animation"],["end","Beside it, animation at the end"],["start","Beside it, animation at the start"]]}],["align","select","Align",{options:OPT.blockAlign}],["button","button","Button (empty label hides it)"]] },
+  /* 3D object on scroll (turn3dsite.js, turn3dgl.js, turn3dframes.js; rules in turn3d.js) */
+  turn3d: { label:"3D object on scroll", aka:["3D object","Rotating object","Turning product","Product 360","360 view","Turntable","Helmet","GLB model","Scroll story"], fields:[["eyebrow","text","Small line above the first title (optional)"],
+    ["kind","select","The object",{options:T3_KINDS,preview:false,hint:"The ready shapes carry your own artwork. Turntable video: film the product turning once, all the way round, in 5 to 15 seconds, on a plain background with the phone standing still."}],
+    ["art","media","Artwork on the front (box, bag, can, mug, book, poster)",{when:T3_NEEDS.art,wide:true,allowNone:true,noAuto:true,kinds:["image","scene"],noun:"pictures"}],["art2","media","Artwork on the back (box, bag, book, poster; empty: the front again on a box or bag, plain on a book or poster)",{when:T3_NEEDS.back,wide:true,allowNone:true,noAuto:true,kinds:["image"],noun:"pictures",adv:true}],
+    ["color","color","Colour of the object",{when:T3_NEEDS.shape}],
+    ["video","media","Turntable video (for \"My turntable video\")",{when:T3_NEEDS.video,wide:true,allowNone:true,noAuto:true,kinds:["video"],noun:"videos"}],["model","media","3D model (for \"My 3D model\": a .glb file, up to 25 MB; under 5 MB opens fastest)",{when:T3_NEEDS.model,wide:true,allowNone:true,noAuto:true,kinds:["model"],noun:"3D models"}],
+    ["stops","list","Stops (what visitors read while it turns)",{ itemName:"stop", title:"title", hideable:true, fields:[["title","text","Title",{wide:true}],["text","area","Text",{wide:true}],["side","select","Words",{options:T3_SIDES,preview:false,hint:"The object stands on the other side. On phones the object is above and the words below."}],
+      ["face","select","The object here",{options:T3_FACES,preview:false}],["zoom","range","Size here",{min:.5,max:1.8,step:.05}],["button","button","Button (empty label hides it)"]], blank:()=>stopBlank("New stop","") }],
+    ["turns","range","Full turns from the first stop to the last",{min:0,max:5,step:.25}],["size","range","Size of the object",{min:.4,max:1.8,step:.05}],["start","range","Angle at the start (degrees)",{min:-180,max:180,step:5}],["tilt","range","Seen from above (degrees)",{min:-30,max:45,step:1}],
+    ["phones","toggle","Moves on phones too (off: the still picture)"],["shine","range","Shine",{min:0,max:1,step:.05,adv:true}],["shadow","toggle","Shadow under it",{adv:true}],["pointer","toggle","Leans towards the mouse",{adv:true}],
+    ["frames","number","Turntable video: pictures taken from it (more = smoother, slower to load)",{when:T3_NEEDS.video,min:12,max:90,step:6,adv:true}],["soft","toggle","Turntable video: fade its edges into the page",{when:T3_NEEDS.video,adv:true}],
+    ["still","media","Still picture (for visitors who ask for less motion, and while it loads; empty: the artwork)",{wide:true,allowNone:true,noAuto:true,kinds:["image"],noun:"pictures",adv:true}]] },
   /* Free layout: boxes placed anywhere on a grid, per screen size (freelayout.js, freelayoutsite.js, freelayoutpanel.js) */
   brief: { label:"Project brief form (step by step, to the Inbox)", aka:["Brief","Project brief","Guided form","Brief form","Questionnaire","Enquiry form"], fields:[["eyebrow","text","Small line above the title"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true}],
     ["services","categories","Services visitors can pick (none ticked = every service group)",{services:true,hint:"From Pages and content → Services and categories. With one service only, the first step is skipped."}],
@@ -736,7 +749,7 @@ const SECTION_BLANK = {
   beforeAfter:()=>({eyebrow:"",title:"",text:"",media:"",image:"",kicker:"",sub:"",labels:true,dir:"x",start:50,handle:"circle",hover:false,nudge:true,ratio:"16/9",width:"page",align:"center",round:true,phoneFull:true,caption:[]}),
   marquee:()=>({eyebrow:"",title:"",text:"",source:"pick",categories:[],order:"newest",limit:0,items:[],speed:"normal",dir:"start",rows:1,look:"plain",sep:"none",height:56,phone:"",gap:56,gray:false,fade:true,pause:true,scrollBoost:false,tilt:0,bleed:true,bg:"",color:""}),
   bento:()=>({eyebrow:"",title:"",text:"",cols:4,phoneCols:2,rowH:220,gap:14,look:"overlay",hover:"zoom",round:true,items:[]}),
-  slider3d:()=>JSON.parse(JSON.stringify(SLIDER_BLANK)), lottie:()=>JSON.parse(JSON.stringify(LOTTIE_BLANK)), hero3d:()=>JSON.parse(JSON.stringify(HERO3D_BLANK)),
+  slider3d:()=>JSON.parse(JSON.stringify(SLIDER_BLANK)), lottie:()=>JSON.parse(JSON.stringify(LOTTIE_BLANK)), hero3d:()=>JSON.parse(JSON.stringify(HERO3D_BLANK)), turn3d:()=>turn3dBlank(),
   brief:()=>({anchor:"brief",eyebrow:"Start a project",title:"Tell us about your project",text:"A few short steps. We will get back to you with ideas and a price.",services:[],pickOne:false,pickText:"",questions:[],askQty:true,askDeadline:true,askPlace:false,askBudget:false,budgets:[],thanks:"",hint:""}),
   related:()=>({eyebrow:"See also",title:"You may also like",text:"",from:"",showServices:true,showPages:true,showNews:true,showProducts:true,limit:6,items:[],showText:true,kindLabels:true}),
   materials:()=>({eyebrow:"Materials",title:"Materials and finishes",text:"Pick what it is for to see the materials that suit it.",items:[{title:"Material name",text:"",media:"",uses:[],facts:[],services:[],action:{type:"none",target:""},buttonText:""}],filters:true,filterLabel:"",allLabel:"",buttonText:"",briefHere:true,action:{type:"none",target:""},itemWord:""}),
