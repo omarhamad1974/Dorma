@@ -6,6 +6,10 @@
    section comes near) and turn3dframes.js (turntable videos). No DOM. Tested in tests/turn3d.test.ts. */
 
 export const T3_KINDS = [['box', 'Product box'], ['bag', 'Paper bag'], ['can', 'Can or jar'], ['mug', 'Mug'], ['book', 'Book or catalogue'], ['sheet', 'Poster or sheet'], ['video', 'My turntable video'], ['model', 'My 3D model (.glb file)']];
+/** How an uploaded model stands. Many are made lying flat, which would show only their edge. */
+export const T3_STANDS = [['', 'Automatic (one that lies flat is stood up)'], ['made', 'The way it was made'], ['up', 'Stood up, its top facing visitors'], ['under', 'Stood up, its underside facing visitors']];
+/** The angle (degrees) that stands a model up; box = its size as made [w, h, d]. */
+export const standAngle = (stands, [w = 0, h = 0, d = 0] = []) => stands === 'up' ? 90 : stands === 'under' ? -90 : stands === 'made' ? 0 : h < 0.3 * Math.min(w, d) ? 90 : 0;
 /** Which settings each kind of object uses, so the studio only shows those (fieldsFor `when`). */
 const kindOf = (s) => (s && s.kind) || 'box';
 export const T3_NEEDS = { art: (s) => !['video', 'model'].includes(kindOf(s)), back: (s) => ['box', 'bag', 'book', 'sheet'].includes(kindOf(s)), video: (s) => kindOf(s) === 'video', model: (s) => kindOf(s) === 'model', shape: (s) => kindOf(s) !== 'video' };
@@ -13,7 +17,7 @@ export const T3_SIDES = [['start', 'Start side (left in English, right in Arabic
 export const T3_FACES = [['', 'Keep turning'], ['front', 'Stop at the front'], ['side', 'Stop at a side'], ['back', 'Stop at the back']];
 /** One stop. */
 export const stopBlank = (title = '', text = '', side = 'start') => ({ title, text, side, face: '', zoom: 1, button: { label: '', action: { type: 'none', target: '' } } });
-export const turn3dBlank = () => ({ kind: 'box', art: '', art2: '', color: '#f3f1ea', video: '', model: '', still: '', turns: 1, start: -25, tilt: 8, size: 1, shine: 0.35, shadow: true, pointer: true, frames: 48, soft: false, phones: true,
+export const turn3dBlank = () => ({ kind: 'box', art: '', art2: '', color: '#f3f1ea', video: '', model: '', stands: '', credit: '', still: '', turns: 1, start: -25, tilt: 8, size: 1, shine: 0.35, shadow: true, pointer: true, frames: 48, soft: false, phones: true,
   stops: [stopBlank('A heading for the first stop', 'A few lines about it.', 'start'), stopBlank('What to look at next', 'The object turns and moves aside while visitors scroll.', 'end'), stopBlank('One last thing', 'End with a button if you like.', 'start')] });
 
 const pick = (v, list, d) => (list.some((x) => x[0] === v) ? v : d);
@@ -25,7 +29,7 @@ export function turn3dSettings(sec = {}) {
   const s = sec || {}, stops = (Array.isArray(s.stops) ? s.stops : []).filter((x) => x && !x.hidden)
     .map((x) => ({ ...x, side: pick(x.side, T3_SIDES, 'start'), face: pick(x.face, T3_FACES, ''), zoom: clamp(x.zoom, 0.5, 1.8, 1) }));
   return { kind: pick(s.kind, T3_KINDS, 'box'), color: hex(s.color) ? s.color : '#f3f1ea', turns: clamp(s.turns, 0, 5, 1), start: clamp(s.start, -180, 180, -25), tilt: clamp(s.tilt, -30, 45, 8),
-    size: clamp(s.size, 0.4, 1.8, 1), shine: clamp(s.shine, 0, 1, 0.35), shadow: s.shadow !== false, pointer: s.pointer !== false, frames: Math.round(clamp(s.frames, 12, 90, 48)), soft: !!s.soft, phones: s.phones !== false,
+    size: clamp(s.size, 0.4, 1.8, 1), shine: clamp(s.shine, 0, 1, 0.35), shadow: s.shadow !== false, pointer: s.pointer !== false, frames: Math.round(clamp(s.frames, 12, 90, 48)), soft: !!s.soft, stands: pick(s.stands, T3_STANDS, ''), phones: s.phones !== false,
     stops: stops.length ? stops : [{ ...stopBlank(), zoom: 1 }] };
 }
 /** Is there something to show for this kind? (A shape always has its colour.) */

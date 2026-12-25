@@ -2,7 +2,7 @@
    Builds the ready shapes (box, bag, can, mug, book, sheet) with the editor's artwork on them, or opens a .glb file, and
    draws the object at the angle and place it is told. Loaded only when a turn3d section comes near the screen. */
 import { Renderer, Camera, Transform, Program, Mesh, Geometry, Plane, Cylinder, Torus, Texture, GLTFLoader, Vec3 } from 'ogl';
-import { copies } from './turn3d';
+import { copies, standAngle } from './turn3d';
 
 const VERTEX = `
 attribute vec3 position, normal; attribute vec2 uv;
@@ -133,10 +133,13 @@ async function model(gl, M, url, S) {
   g.traverse((n) => { if (!n.geometry) return;
     const p = (n.program && n.program.gltfMaterial) || {}, f = p.baseColorFactor || [1, 1, 1, 1], tex = p.baseColorTexture && p.baseColorTexture.texture;
     const q = M.part(n.geometry, { color: tex || p.baseColorFactor ? f.slice(0, 3).map((x) => Math.pow(x, 1 / 2.2)) : rgb(S.color), map: tex || null, both: true, gloss: S.shine * (p.roughnessFactor == null ? 0.7 : 1.2 - p.roughnessFactor) }); n.program = q.program;
-    complete(n.geometry); const b = n.geometry.attributes.position; if (!b.min || !b.max) return;
-    for (let i = 0; i < 8; i++) { v.set((i & 1 ? b.max : b.min)[0], (i & 2 ? b.max : b.min)[1], (i & 4 ? b.max : b.min)[2]).applyMatrix4(n.worldMatrix); [v.x, v.y, v.z].forEach((x, k) => { lo[k] = Math.min(lo[k], x); hi[k] = Math.max(hi[k], x); }); } });
+    complete(n.geometry); });
+  const measure = () => { lo.fill(1e9); hi.fill(-1e9); g.updateMatrixWorld(true); g.traverse((n) => { const b = n.geometry && n.geometry.attributes.position; if (!b || !b.min || !b.max) return;
+    for (let i = 0; i < 8; i++) { v.set((i & 1 ? b.max : b.min)[0], (i & 2 ? b.max : b.min)[1], (i & 4 ? b.max : b.min)[2]).applyMatrix4(n.worldMatrix); [v.x, v.y, v.z].forEach((x, k) => { lo[k] = Math.min(lo[k], x); hi[k] = Math.max(hi[k], x); }); } }); return hi.map((x, i) => x - lo[i]); };
+  const up = standAngle(S.stands, measure()); if (up) { g.rotation.x = up * R; measure(); }
   const big = Math.max(hi[1] - lo[1], Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) * 0.8); if (!(big > 0) || big > 1e8) throw new Error('empty model');
-  const k = 1.7 / big, mid = new Transform(); g.position.set(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -(lo[2] + hi[2]) / 2); g.setParent(mid); mid.scale.set(k); const o = new Transform(); mid.setParent(o); return o;
+  const k = 1.7 / big, mid = new Transform(); g.position.set(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -(lo[2] + hi[2]) / 2); g.setParent(mid); mid.scale.set(k); const o = new Transform(); mid.setParent(o);
+  o.base = (hi[1] - lo[1]) * k / 2; return o; // base: from its middle down to where it stands (the shadow)
 }
 
 /**
@@ -159,7 +162,7 @@ export async function scene3d({ S, art = null, back = null, url = '' }) {
     view: () => see,
     draw({ turn, tilt, x, y, k, lift = 0 }) {
       object.rotation.y = turn * R; holder.rotation.x = tilt * R; holder.position.set(x, y + lift, 0); holder.scale.set(k);
-      if (floor) { floor.position.set(x, y - 0.98 * k, 0); floor.scale.set(k * (1 - lift), k * (1 - lift), 1); floor.rotation.x = (-90 + tilt * 0.9 + 4) * R; }
+      if (floor) { floor.position.set(x, y - ((object.base || 0.85) + 0.13) * k, 0); floor.scale.set(k * (1 - lift), k * (1 - lift), 1); floor.rotation.x = (-90 + tilt * 0.9 + 4) * R; }
       renderer.render({ scene: world, camera });
     },
     dispose() { try { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } catch { /* gone */ } gl.canvas.remove(); },

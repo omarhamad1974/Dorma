@@ -36,7 +36,8 @@ export function turn3dSection(cfg, sec, { dispose = () => {} } = {}) {
     const b = buttonEl(cfg, s.button); if (b) w.append(h('div', { class: 't3-btn' }, b));
     return h('div', { class: 't3-stop t3-' + s.side }, h('div', { class: 'wrap' }, w));
   });
-  const root = h('section', { class: 't3' + (live ? ' t3-live' : ' t3-flat') + (n < 2 ? ' t3-one' : '') + (box ? '' : ' t3-bare'), 'data-kind': S.kind }, stage, h('div', { class: 't3-stops' }, stops));
+  const root = h('section', { class: 't3' + (live ? ' t3-live' : ' t3-flat') + (n < 2 ? ' t3-one' : '') + (box ? '' : ' t3-bare'), 'data-kind': S.kind }, stage, h('div', { class: 't3-stops' }, stops),
+    sec.credit ? h('div', { class: 't3-credit' }, h('div', { class: 'wrap' }, richText('p', {}, sec.credit))) : null);
   if (live) root._after = () => start(cfg, sec, S, root, stage, dispose);
   return root;
 }

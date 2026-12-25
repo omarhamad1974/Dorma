@@ -63,6 +63,17 @@ describe('3D object on scroll', () => {
   });
 });
 
+describe('how a model stands', () => {
+  it('stands up only one that lies flat, unless told otherwise', async () => {
+    const { standAngle } = await import('../src/studio/turn3d.js');
+    expect(standAngle('', [342, 14, 210])).toBe(90);
+    expect(standAngle('', [60, 200, 60])).toBe(0);
+    expect(standAngle('', [300, 150, 200])).toBe(0);
+    expect(standAngle('made', [342, 14, 210])).toBe(0);
+    expect(standAngle('under', [60, 200, 60])).toBe(-90);
+  });
+});
+
 describe('settings shown for each object', () => {
   it('asks only for what the object uses', async () => {
     const { T3_NEEDS } = await import('../src/studio/turn3d.js');

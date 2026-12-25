@@ -1,5 +1,5 @@
 import { EDGE_SHAPES } from './edges';
-import { T3_FACES, T3_NEEDS, T3_KINDS, T3_SIDES, stopBlank, turn3dBlank } from './turn3d';
+import { T3_FACES, T3_NEEDS, T3_STANDS, T3_KINDS, T3_SIDES, stopBlank, turn3dBlank } from './turn3d';
 import { PAGE_CHANGES, PAGE_CHANGE_DEFAULTS } from './pagechange';
 import { addButtonSwitches } from './hidebuttons';
 import { FEATHER_STYLES } from './feather';
@@ -602,7 +602,7 @@ const SECTION_TYPES = {
     ["art","media","Artwork on the front (box, bag, can, mug, book, poster)",{when:T3_NEEDS.art,wide:true,allowNone:true,noAuto:true,kinds:["image","scene"],noun:"pictures"}],["art2","media","Artwork on the back (box, bag, book, poster; empty: the front again on a box or bag, plain on a book or poster)",{when:T3_NEEDS.back,wide:true,allowNone:true,noAuto:true,kinds:["image"],noun:"pictures",adv:true}],
     ["color","color","Colour of the object",{when:T3_NEEDS.shape}],
     ["video","media","Turntable video (for \"My turntable video\")",{when:T3_NEEDS.video,wide:true,allowNone:true,noAuto:true,kinds:["video"],noun:"videos"}],["model","media","3D model (for \"My 3D model\": a .glb file, up to 25 MB; under 5 MB opens fastest)",{when:T3_NEEDS.model,wide:true,allowNone:true,noAuto:true,kinds:["model"],noun:"3D models"}],
-    ["stops","list","Stops (what visitors read while it turns)",{ itemName:"stop", title:"title", hideable:true, fields:[["title","text","Title",{wide:true}],["text","area","Text",{wide:true}],["side","select","Words",{options:T3_SIDES,preview:false,hint:"The object stands on the other side. On phones the object is above and the words below."}],
+    ["stands","select","How the model stands",{when:T3_NEEDS.model,options:T3_STANDS,preview:false}],["credit","text","Credit line under the section (optional)",{wide:true,when:T3_NEEDS.model,hint:"Free models often ask you to name their maker. On Sketchfab, copy the credit from the model's download window."}],["stops","list","Stops (what visitors read while it turns)",{ itemName:"stop", title:"title", hideable:true, fields:[["title","text","Title",{wide:true}],["text","area","Text",{wide:true}],["side","select","Words",{options:T3_SIDES,preview:false,hint:"The object stands on the other side. On phones the object is above and the words below."}],
       ["face","select","The object here",{options:T3_FACES,preview:false}],["zoom","range","Size here",{min:.5,max:1.8,step:.05}],["button","button","Button (empty label hides it)"]], blank:()=>stopBlank("New stop","") }],
     ["turns","range","Full turns from the first stop to the last",{min:0,max:5,step:.25}],["size","range","Size of the object",{min:.4,max:1.8,step:.05}],["start","range","Angle at the start (degrees)",{min:-180,max:180,step:5}],["tilt","range","Seen from above (degrees)",{min:-30,max:45,step:1}],
     ["phones","toggle","Moves on phones too (off: the still picture)"],["shine","range","Shine",{min:0,max:1,step:.05,adv:true}],["shadow","toggle","Shadow under it",{adv:true}],["pointer","toggle","Leans towards the mouse",{adv:true}],

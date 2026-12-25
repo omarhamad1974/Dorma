@@ -27,6 +27,8 @@
 .t3-center .t3-words{margin-inline:auto;text-align:center}
 .t3-live .t3-center{align-items:end}
 .t3-start .t3-words,.t3-end .t3-words{width:min(30rem,42%)}
+.t3-credit{position:relative;z-index:1;padding:0 0 14px;font-size:.75rem;opacity:.65}
+.t3-credit p{margin:0}
 /* still: the picture first, then every stop as an ordinary block */
 .t3-flat{padding:clamp(56px,9vw,120px) 0}
 .t3-flat .t3-stage{width:min(460px,80%);margin:0 auto clamp(28px,5vw,56px)}
