@@ -19,7 +19,8 @@ const rtl = () => document.documentElement.dir === 'rtl';
 const first = (sec, page) => !!page && (page.sections || []).find((x) => x && !x.hidden) === sec;
 const shell = (cfg, sec, cls, ...kids) => { const s = h('section', { class: 'sec tb-sec ss ' + cls }, ...kids), t = styleTone(sec); paint(cfg, s, t, 'street'); if (!t) s.classList.add('tb-bare'); return s; };
 const buttons = (cfg, sec) => { if (sec.hideButtons) return null; const a = h('div', { class: 'tb-acts' }, btn(cfg, sec.button), buttonEl(cfg, sec.button2 && P(sec.button2.label) ? sec.button2 : null, 'arrow-link')); return a.childElementCount ? a : null; };
-const words = (cfg, sec, page) => h('div', { class: 'ss-say' }, eyebrowEl('', P(sec.eyebrow)), P(sec.title) ? h(first(sec, page) ? 'h1' : 'h2', { class: 'h2', html: emphasize(P(sec.title)) }) : null, P(sec.text) ? richText('p', { class: 'lede' }, P(sec.text)) : null, buttons(cfg, sec));
+/* a long title takes a size that still leaves the header, the paragraph and the button on the screen */
+const words = (cfg, sec, page) => h('div', { class: 'ss-say' + (P(sec.title).length > 26 ? ' long' : '') }, eyebrowEl('', P(sec.eyebrow)), P(sec.title) ? h(first(sec, page) ? 'h1' : 'h2', { class: 'h2', html: emphasize(P(sec.title)) }) : null, P(sec.text) ? richText('p', { class: 'lede' }, P(sec.text)) : null, buttons(cfg, sec));
 const svg = (tag, a) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.entries(a || {}).forEach(([k, v]) => n.setAttribute(k, String(v))); return n; };
 const face = (px) => { const s = getComputedStyle(document.documentElement).getPropertyValue('--display').trim() || 'sans-serif'; return `900 ${px}px ${s}`; };
 
@@ -103,7 +104,7 @@ function streetFull(cfg, sec, page) {
 
 /* ---------- panels ---------- */
 function streetPanels(cfg, sec) {
-  const items = stackItems(sec); if (!items.length) return null; const t = head(sec), row = h('div', { class: 'ss-panels' }), s = shell(cfg, sec, 'ss-panels-sec', t ? h('div', { class: 'wrap ss-full-h' }, t) : null, row);
+  const items = stackItems(sec); if (!items.length) return null; const t = head(sec), row = h('div', { class: 'ss-panels' + (items.length > 4 ? ' many' : '') }), s = shell(cfg, sec, 'ss-panels-sec', t ? h('div', { class: 'wrap ss-full-h' }, t) : null, row);
   const open = (n) => [...row.children].forEach((x) => { const on = x === n; x.classList.toggle('on', on); x.querySelector('.ss-pn-b').setAttribute('aria-expanded', String(on)); });
   items.forEach((it) => { const p = h('div', { class: 'ss-pn', 'data-svc': it._cat || null }, it.media ? mediaBox(cfg, it.media, { ratio: 3 / 4, res: 1200 }) : null, h('button', { type: 'button', class: 'ss-pn-b', 'aria-expanded': 'false', 'aria-label': P(it.title), onclick: () => open(p) }),
     h('div', { class: 'ss-pn-t' }, h('h3', { class: 'h3', text: P(it.title) }), h('div', { class: 'ss-pn-more' }, h('div', {}, P(it.text) ? richText('p', {}, P(it.text)) : null, sec.hideButtons || it.hideButtons || !isAction(it.action) ? null : go(cfg, P(it.label) || P(sec.moreLabel) || ui('See more'), it.action)))));

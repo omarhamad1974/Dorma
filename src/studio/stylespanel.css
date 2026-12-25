@@ -7,3 +7,7 @@ button.sty-t{cursor:pointer}button.sty-t:is(:hover,:focus-visible){border-color:
 .sty-t small{line-height:1.45;color:var(--muted)}.sty-t .sty-best{color:inherit}
 .sty-l{margin:4px 0 0;font-weight:600}.sty-b{display:flex;flex-wrap:wrap;gap:6px}.sty-b .btn{flex:1 1 auto;min-height:40px}
 .sty-t select{width:100%;min-height:42px}.sty-own summary{cursor:pointer;padding:8px 0}
+.sty-all{border:1px solid var(--faint);border-radius:14px;background:var(--glass);padding:4px 12px}.sty-all>summary{cursor:pointer;font-weight:700;padding:11px 0}
+.sty-all-b{display:flex;flex-direction:column;gap:10px;padding:2px 0 12px}.sty-all .chips{display:flex;flex-wrap:wrap;gap:8px}.sty-all .chips .btn{min-height:42px}.sty-all .pb-list{max-height:min(46vh,420px);overflow:auto}
+.sty-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sty-go{min-height:46px}
+.adm .sty-all .pb-row small{white-space:normal;overflow:visible}
