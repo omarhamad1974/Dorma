@@ -17,6 +17,7 @@ import { toneVars } from './quickbg';
 import { galleryPhotos } from './blocks';
 import { siteContacts } from './contact';
 import { tableColours, toneOf, turnTone, spot, tidyCols, stackItems, isAction } from './tablemodel';
+import { STYLES, styleColours, styleOf } from './stylekit';
 import { waIcon } from './waicon';
 import { preferMarked } from './webmark';
 
@@ -27,12 +28,12 @@ const isRtl = () => typeof document !== 'undefined' && document.documentElement.
 let N = 0;
 
 /** Paints an element in one of the four colours and gives its words, lines and buttons readable ones. */
-export function paint(cfg, el, tone) {
+export function paint(cfg, el, tone, id = 'table') {
   if (!tone) return el;
-  const c = tableColours(cfg.theme)[tone]; if (!c) return el;
+  const col = styleColours(cfg.theme, id), c = col[tone]; if (!c) return el;
   const t = toneVars(cfg.theme, c); Object.entries(t.vars).forEach(([k, v]) => el.style.setProperty(k, v));
   /* white and yellow are light: the filled button takes the dark colour there, the pop colour elsewhere */
-  const col = tableColours(cfg.theme), btn = t.light ? col.deep : col.pop, bt = toneVars(cfg.theme, btn);
+  const btn = t.light ? col.deep : col.pop, bt = toneVars(cfg.theme, btn);
   el.style.setProperty('--tb', c); el.style.setProperty('--tb-btn', btn); el.style.setProperty('--tb-btn-fg', bt.vars['--fg']);
   el.classList.add('tb-tone', 'tb-' + tone); return el;
 }
@@ -41,14 +42,14 @@ function shell(cfg, sec, cls, ...kids) {
   paint(cfg, s, toneOf(sec)); if (!toneOf(sec)) s.classList.add('tb-bare');
   return s;
 }
-function head(sec, cls = '') {
+export function head(sec, cls = '') {
   const box = h('div', { class: 'txt tb-head' + (cls ? ' ' + cls : ''), 'data-rv': '' }), eb = eyebrowEl('', P(sec.eyebrow)); if (eb) box.append(eb);
   if (P(sec.title)) box.append(h('h2', { class: 'h2', html: emphasize(P(sec.title)) }));
   if (P(sec.text)) box.append(richText('p', { class: 'lede' }, P(sec.text)));
   return box.childElementCount ? box : null;
 }
-const btn = (cfg, b) => { const e = buttonEl(cfg, b && P(b.label) ? { ...b, label: P(b.label) } : null, 'more tb-btn'); return e; };
-const go = (cfg, label, action, cls = 'more tb-btn') => h('button', { type: 'button', class: cls, html: waIcon(cfg, action) + esc(label) + ARROW_SVG, onclick: () => runAction(cfg, action) });
+export const btn = (cfg, b) => { const e = buttonEl(cfg, b && P(b.label) ? { ...b, label: P(b.label) } : null, 'more tb-btn'); return e; };
+export const go = (cfg, label, action, cls = 'more tb-btn') => h('button', { type: 'button', class: cls, html: waIcon(cfg, action) + esc(label) + ARROW_SVG, onclick: () => runAction(cfg, action) });
 const pic = (cfg, id, o) => mediaBox(cfg, id, o);
 
 /* ---------- I need help with … ---------- */
@@ -204,9 +205,33 @@ export const TABLE_SECTIONS = { tableAsk, tableDoors, tableDesk, tableTalk, tabl
 export function paintNumbers(cfg, sec, el) {
   paint(cfg, el, toneOf(sec)); el.classList.add('tb-sec'); [...el.querySelectorAll('.st-shapes > div')].forEach((c, i) => paint(cfg, c, turnTone(i, toneOf(sec)))); return el;
 }
-/** The page's skin: a class on <html>, so its header and its pop-ups take the look too. */
+/** The page's skin: a class on <html>, so its header and its pop-ups take the look too (On the table, On press, On the street: stylekit.js). */
 export function applySkin(cfg, page) {
-  const on = !!page && page.skin === 'table', root = document.documentElement, t = (cfg.theme && cfg.theme.table) || {}; root.classList.toggle('sk-table', on);
-  const own = on && t.font !== 'site'; root.classList.toggle('sk-font', own); if (own) loadFonts(['Alexandria', 'Unbounded']);
-  const c = tableColours(cfg.theme); Object.entries(c).forEach(([k, v]) => (on ? root.style.setProperty('--sk-' + k, v) : root.style.removeProperty('--sk-' + k)));
+  const st = styleOf(page && page.skin), root = document.documentElement, t = (st && cfg.theme && cfg.theme[st.id]) || {};
+  STYLES.forEach((x) => root.classList.toggle('sk-' + x.id, x === st));
+  const own = !!st && t.font !== 'site'; root.classList.toggle('sk-font', own); if (own) loadFonts(st.fonts);
+  const c = st ? styleColours(cfg.theme, st.id) : null;
+  ['pop', 'paper', 'deep', 'ground'].forEach((k) => (c ? root.style.setProperty('--sk-' + k, c[k]) : root.style.removeProperty('--sk-' + k)));
+  /* On press and On the street also give ordinary sections, the menu bar and pop-ups their ground, with words you can read on it */
+  let tag = document.getElementById('sk-vars'); if (!tag) { tag = document.createElement('style'); tag.id = 'sk-vars'; document.head.append(tag); }
+  const css = (bg) => Object.entries(toneVars(cfg.theme, bg).vars).map(([k, v]) => k + ':' + v).join(';'), base = st && st.id !== 'table' ? c[st.id === 'press' ? 'paper' : 'deep'] : '';
+  tag.textContent = base ? `html.sk-${st.id} :is(#main,.crumbs-bar,.site-head,#modalRoot .panel){${css(base)}}html.sk-${st.id} #main{color:var(--fg)}html.sk-${st.id} .site-foot{${css(c.deep)}}` : ''; // the foot stands on the dark colour in both
+}
+/** Runs fn(0 to 1) while a tall section passes the screen, until the section leaves the page. */
+export function scrub(el, fn) {
+  let wait = 0;
+  const run = () => { wait = 0; if (!el.isConnected) { stop(); return; } const r = el.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) return; fn(Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - innerHeight)))); };
+  const on = () => { if (!wait) wait = requestAnimationFrame(run); };
+  const stop = () => { removeEventListener('scroll', on); removeEventListener('resize', on); };
+  addEventListener('scroll', on, { passive: true }); addEventListener('resize', on); fn(0); run();
+}
+/** The ways to reach you, as plain parts each style lays out: [{ kind, el }]. */
+export function contactWays(cfg, sec, form, formCls) {
+  const c = siteContacts(cfg), out = [];
+  const way = (kind, show, value, label) => { if (show === false || !value) return; const a = { type: kind, target: '' };
+    out.push({ kind, el: h('button', { type: 'button', class: 'st-way', onclick: () => runAction(cfg, a) }, h('b', { html: waIcon(cfg, a) + esc(label) }), h('span', { dir: 'ltr', text: value })) }); };
+  way('whatsapp', sec.showWhatsapp, c.whatsapp, P(sec.waLabel) || ui('WhatsApp us')); way('call', sec.showCall, c.phone, P(sec.callLabel) || ui('Call us')); way('email', sec.showEmail, c.email, P(sec.emailLabel) || ui('Email us'));
+  const f = sec.showForm !== false && form ? form() : null;
+  if (f) out.push({ kind: 'form', el: h('details', { class: 'st-way tb-form' + (formCls ? ' ' + formCls : ''), open: sec.formOpen ? '' : null }, h('summary', {}, h('b', { text: P(sec.formLabel) || ui('Write to us here') })), f) });
+  return out;
 }

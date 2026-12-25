@@ -103,13 +103,15 @@ const rgba=(hex,a)=>`rgba(${hexRgb(hex).join(",")},${a})`;
 /* ---------- fonts ----------
    index.html loads the starter fonts. Any other font picked in the studio is loaded from Google Fonts when it is first used. */
 const PRELOADED=new Set(["Sora","IBM Plex Sans Arabic","Space Grotesk","Manrope","Unbounded","Inter","JetBrains Mono","IBM Plex Mono"]);
+/* title fonts of the three styles (stylekit.js): only the heavy weights they use */
+const FONT_AX={"Sora 800":"Sora:wght@600;800","Almarai 800":"Almarai:wght@400;800","Archivo 80":"Archivo:wdth,wght@80,700;80,900","Cairo 900":"Cairo:wght@700;900"};
 const FONT_W={"Outfit":"300;400;500;600","Syne":"400;500;600;700","Archivo":"300;400;500;600","Poppins":"300;400;500;600","Fraunces":"300;400;500;600","Playfair Display":"400;500;600","Cairo":"300;400;500;600","Tajawal":"300;400;500","Noto Kufi Arabic":"300;400;500;600","Readex Pro":"300;400;500;600","Almarai":"300;400","Alexandria":"300;400;500;600","Caveat":"400;500;600","Kalam":"300;400","Marhey":"400;500;600","Reem Kufi Ink":""};
 const fontsAsked=new Set();
 function loadFonts(names){
   if (typeof document==="undefined") return;
   names.filter(n=>typeof n==="string"&&/^[A-Za-z0-9 ]{2,40}$/.test(n)&&!PRELOADED.has(n)&&!fontsAsked.has(n)).forEach(n=>{ fontsAsked.add(n);
     const w=FONT_W[n], l=document.createElement("link"); l.rel="stylesheet";
-    l.href="https://fonts.googleapis.com/css2?family="+n.replace(/ /g,"+")+(w?":wght@"+w:"")+"&display=swap"; document.head.append(l); });
+    l.href="https://fonts.googleapis.com/css2?family="+(FONT_AX[n]||n.replace(/ /g,"+")+(w?":wght@"+w:""))+"&display=swap"; document.head.append(l); });
 }
 const fontStack=(n,fb)=>n?`"${n}",${fb}`:null;
 /* ---------- dark and light mode ----------

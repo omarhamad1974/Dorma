@@ -22,12 +22,16 @@ export const PAGE_THEMES = [
     set: { rhythm: 'calm', deco: { cardLook: 'outline', cardRound: 'sharp', cardSpace: 'compact', btnLook: 'outline' }, backdrop: { kind: 'grid', strength: 18 }, motionLevel: 'standard' } },
   { id: 'warm', label: 'Warm glow', say: 'Soft shadows, rounded cards, a glow of the pop colour, gentle motion.',
     set: { rhythm: 'calm', deco: { cardLook: 'shadow', cardRound: 'round', cardSpace: 'roomy', btnLook: 'lifted' }, backdrop: { kind: 'glow', strength: 35 }, motionLevel: 'subtle' } },
+  { id: 'press', label: 'On press', say: 'White paper, ink colours, big bold titles, pictures that print in. Made for print and production pages.',
+    set: { rhythm: '', deco: { cardLook: 'print', cardRound: 'sharp', cardSpace: 'roomy', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'press' } },
+  { id: 'street', label: 'On the street', say: 'Dark, huge and wide: giant titles, full-screen pictures and pop-ups. Made for signage, outdoor and events.',
+    set: { rhythm: '', deco: { cardLook: 'flat', cardRound: 'sharp', cardSpace: 'roomy', btnLook: '' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'street' } },
   { id: 'table', label: 'On the table', say: 'Friendly and hands-on: big round titles, solid colour parts, soft pop-ups. Made for agency and client need pages.',
     set: { rhythm: '', deco: { cardLook: 'solid', cardRound: 'pill', cardSpace: 'roomy', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'table' } },
   { id: 'quiet', label: 'Quiet and still', say: 'No rhythm, flat cards, no background, nothing moves. Good for long reading.',
     set: { rhythm: '', deco: { cardLook: 'flat', cardRound: 'soft', cardSpace: '', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'static' } },
 ];
-const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme', 'skin']; // skin: a look that also dresses the header and pop-ups (tablesite.js applySkin)
+const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme', 'skin']; // skin: a look that also dresses the header and pop-ups (tablesite.js applySkin; stylekit.js holds the three styles)
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 

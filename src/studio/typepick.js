@@ -68,6 +68,22 @@ const SECTION={
   /* project brief form, what are you planning (briefsite.js) */
   brief:svg(T(10,6,44,4)+[0,1,2,3].map(i=>cir(16+i*16,20,4,i<2?C.ac:C.fa)).join("")+r(16,19.4,48,1.2,C.fa,0)+[0,1,2].map(i=>r(10+i*34,32,30,10,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",5)).join("")+L(10,50,60)+O(10,55,100,10,3)+B(88,69,22)),
   printForms:svg(T(10,6,44,4)+[0,1,2,3].map(i=>O(10+i*18,18,6,6,1.5)+L(18+i*18,20,8)).join("")+[0,1,2].map(i=>O(10+i*24,32,6,6,1.5)+L(18+i*24,34,13)).join("")+O(10,46,100,12,3)+T(16,50,30,4)+B(88,69,22)),
+  /* On press (presssite.js) and On the street (streetsite.js) */
+  pressHero:svg(r(0,0,120,80,"#fff",0)+`<g style="mix-blend-mode:multiply"><rect x="14" y="10" width="74" height="46" fill="#19b5e8"/><rect x="24" y="15" width="74" height="46" fill="#ee2a8a" style="mix-blend-mode:multiply"/><rect x="34" y="20" width="74" height="46" fill="#ffd21f" style="mix-blend-mode:multiply"/></g>`+r(8,58,56,8,"#0b1528")+r(8,69,34,5,"#0b1528")),
+  pressIntro:svg(r(0,0,120,80,"#fff",0)+r(8,10,86,9,"#0b1528")+r(8,22,66,9,"#0b1528")+r(8,36,24,6,"#0b1528",3)+P(0,48,120,32,0)),
+  pressState:svg(r(0,0,120,80,"#fff",0)+[[8,14,40],[52,14,46],[8,30,58],[70,30,34],[8,46,30],[42,46,52],[8,62,44]].map(([x,y,w],i)=>`<rect x="${x}" y="${y}" width="${w}" height="9" fill="#0b1528" opacity="${i<3?1:i===3?.55:.16}"/>`).join("")),
+  pressFan:svg(r(0,0,120,80,C.ac,0)+r(8,8,40,6,"#0b1528")+r(72,8,34,3,"#0b1528")+[-3,-2,-1,1,2,3,0].map(i=>`<g transform="rotate(${i*13} 60 104) translate(0 ${i===0?-5:0})"><rect x="49" y="30" width="22" height="54" fill="#fff" stroke="rgba(11,21,40,.25)" stroke-width=".6"/><rect x="51" y="32" width="18" height="26" fill="${i%2?C.pic:C.bl}"/></g>`).join("")),
+  pressSheets:svg(r(0,0,120,80,"#fff",0)+[[-5,6],[4,12],[-2,20]].map(([a,y])=>`<g transform="rotate(${a} 60 ${y+26})">`+r(18,y,84,52,"#fff",1)+`<rect x="18" y="${y}" width="84" height="52" fill="none" stroke="rgba(11,21,40,.35)" stroke-width=".7"/>`+P(21,y+3,78,46,0)+`</g>`).join("")),
+  pressCards:svg(r(0,0,120,80,C.ac,0)+[[8,-4],[44,3],[80,6]].map(([x,a])=>`<g transform="rotate(${a} ${x+16} 40)">`+r(x,14,33,52,"#fff",0)+P(x+2.5,16.5,28,22,0)+r(x+3,43,20,4,"#0b1528")+r(x+3,51,26,2,"rgba(11,21,40,.5)")+r(x+3,56,22,2,"rgba(11,21,40,.5)")+`</g>`).join("")),
+  pressFollow:svg(r(0,0,120,80,"#fff",0)+P(0,0,56,80,0)+r(64,10,46,6,"#0b1528")+r(64,20,38,2.4,"rgba(11,21,40,.5)")+r(64,42,36,5,"#0b1528")+r(64,51,44,2.4,"rgba(11,21,40,.5)")+r(64,58,20,6,"#0b1528",3)),
+  pressContact:svg(r(0,0,120,80,"#0b2a52",0)+r(10,10,100,60,"#fff",0)+[0,1,2,3,4].map(i=>cir(10,16+i*12,3,"#0b2a52")+cir(110,16+i*12,3,"#0b2a52")).join("")+r(20,18,60,6,"#0b1528")+r(20,34,36,14,C.ac)+`<rect x="62" y="34" width="36" height="14" fill="none" stroke="#0b1528"/><rect x="20" y="53" width="78" height="10" fill="none" stroke="#0b1528"/>`),
+  streetGate:svg(r(0,0,120,80,C.ac,0)+`<text x="60" y="52" text-anchor="middle" font-size="36" font-weight="900" textLength="100" lengthAdjust="spacingAndGlyphs" fill="${C.pic}" font-family="sans-serif">NAME</text>`+r(10,64,34,3,"#0b1528")),
+  streetHero:svg(P(0,0,120,80,0)+dim+r(8,34,92,13,C.fg)+r(8,50,58,13,C.fg)+r(8,68,26,6,C.ac)),
+  streetRoad:svg(r(0,0,120,80,C.ac,0)+r(6,28,20,8,"#0b1528")+r(6,39,16,8,"#0b1528")+P(34,20,28,44,0)+P(68,10,34,34,0)+P(108,24,28,40,0)+`<path d="M100 72h12m-4-4 4 4-4 4" stroke="#0b1528" stroke-width="1.6" fill="none"/>`),
+  streetList:svg([[8,72],[23,92],[38,60],[53,84],[68,50]].map(([y,w],i)=>r(8,y,w,10,i===1?C.ac:C.fg)).join("")+`<g transform="rotate(5 90 36)">`+P(72,22,36,27,0)+`</g>`),
+  streetFull:svg(P(0,0,120,48,0)+`<rect width="120" height="48" fill="rgba(4,9,21,.45)"/>`+r(8,24,60,9,C.fg)+L(8,38,46)+P(0,50,120,30,0)+`<rect y="50" width="120" height="30" fill="rgba(4,9,21,.55)"/>`+r(8,62,44,9,C.fg)),
+  streetPanels:svg(P(0,0,18,80,0)+P(20,0,58,80,0)+P(80,0,18,80,0)+P(100,0,20,80,0)+r(26,52,38,7,C.fg)+L(26,63,42,C.fg)+r(26,69,18,5,C.ac)),
+  streetContact:svg(r(0,0,120,80,C.ac,0)+r(8,8,84,10,"#0b1528")+[28,44,60].map((y,i)=>r(8,y,104,1.6,"#0b1528",0)+r(8,y+4.5,[52,34,70][i],7,"#0b1528")+(i<2?r(84,y+6,28,3,"#0b1528"):"")).join("")),
   /* On the table look (tablesite.js) */
   tableAsk:svg(T(8,14,40,7)+r(8,25,50,7,C.ac)+[0,1,2,3].map(i=>r(8+(i%2)*27,40+(i>>1)*10,24,7,i===0?C.ac:C.fg,3.5)).join("")+`<g transform="rotate(4 90 26)">`+P(68,10,44,30,6)+`</g>`+cir(76,56,12,C.pic)+`<g transform="rotate(-5 100 60)">`+P(86,48,28,20,5)+`</g>`),
   tableDoors:svg(r(0,0,62,80,C.ac,0)+r(62,0,58,80,C.fg,0)+r(8,14,36,7,"#0b1528")+r(70,14,32,7,"#0b1528")+[0,1,2,3].map(i=>r(8+(i%2)*24,46+(i>>1)*13,21,9,"#0b1528",4.5)).join("")+[0,1].map(i=>r(70,46+i*13,30,9,"#0b1528",4.5)).join("")),
@@ -177,7 +193,7 @@ const PAGE={
   teampage:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+[0,1,2,3].map(i=>cir(22+i*25,38,7,C.pic)+L(14+i*25,49,16,C.fg)).join("")+[0,1,2].map(i=>T(14+i*34,58,16,6)).join("")+L(10,70,60,C.mu)),
 };
 /* Page starters added with the hero templates (blocks.js): drawn from the nearest existing drawing */
-Object.assign(PAGE,{papersizespage:PAGE.catalog,papertypespage:PAGE.catalog,glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage,tablehome:SECTION.tableAsk,tableabout:SECTION.tableTalk,tableservice:SECTION.tableHero});
+Object.assign(PAGE,{papersizespage:PAGE.catalog,papertypespage:PAGE.catalog,glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage,tablehome:SECTION.tableAsk,tableabout:SECTION.tableTalk,tableservice:SECTION.tableHero,presshome:SECTION.pressHero,pressabout:SECTION.pressCards,pressservice:SECTION.pressFollow,streethome:SECTION.streetGate,streetabout:SECTION.streetFull,streetservice:SECTION.streetHero});
 const FLOWDISP={
   row:svg(T(10,14,44,4)+[0,1,2].map(i=>B(10+i*36,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(38+i*36,39.3):"")).join("")+`<path d="M22 46 v10 h12" stroke="${C.ac}" fill="none" stroke-width="1.1"/>`+O(36,52,30,12)+L(40,57,18)),
   reveal:svg(T(10,10,44,4)+[0,1,2].map(i=>r(10+i*36,22,26,6,i===1?C.ac:"rgba(238,242,251,.22)",3)+(i<2?dots3(40+i*36,25):"")).join("")+r(10,38,30,30,C.fa,2)+P(45,38,30,30)+r(80,38,30,30,C.fa,2)),
@@ -648,4 +664,8 @@ function typePicker(sel,{kind,fx=null,action=false,live=null,draw=null}={}){
   return wrap;
 }
 
+/** The drawing of a section type, as markup ('' when there is none). */
+export const sectionDrawing=(type)=>SECTION[type]||'';
+/** The drawing of a ready page (page starter). */
+export const starterDrawing=(id)=>PAGE[id]||'';
 export { typePicker, previewHtml, kindOf, registerLists, registerList, setTileLook, registerTemplates, KINDS };

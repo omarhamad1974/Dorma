@@ -41,6 +41,9 @@ import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; //
 import './heroside.css';
 import { briefSection, plannerSection } from './briefsite';
 import { finderSection } from './findersite';
+import { PRESS_SECTIONS, pressContact } from './presssite'; // the On press look (stylekit.js)
+import { STREET_SECTIONS, streetContact } from './streetsite'; // the On the street look (stylekit.js)
+import { STYLE_OPENERS } from './stylekit';
 import { TABLE_SECTIONS, tableContact, paintNumbers, applySkin } from './tablesite'; // the On the table look (tablemodel.js)
 import { branchesSection } from './branchsite'; // company branches (branches.js)
 import { pinBranches } from './branches';
@@ -119,7 +122,7 @@ function renderSite(cfg,pageId){
   applySkin(cfg,page); // Pages → a page → Page theme → On the table: the page's header and pop-ups (tablesite.js)
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
   const sections=page.sections.filter(s=>!s.hidden && (!s.previewOnly || Site.preview)); // hidden in the studio = not shown to visitors; preview-only = draft preview only
-  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover"||first.type==="tableHero"||first.type==="tableAsk");
+  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover"||first.type==="tableHero"||first.type==="tableAsk"||STYLE_OPENERS.has(first.type));
   /* Pages → a Spotlight page: no header, menu, breadcrumbs or footer; a cover needs the dark colours for its pictures and silver logo */
   const spot=isSpot(page)&&!cfg.__proposal?spotBars(cfg,page):null; if (spot&&coverIn(page)) applyTheme(cfg,{mode:"dark"});
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
@@ -225,7 +228,7 @@ function toneHeader(cfg,head){
   const light=siteMode(cfg)==="light", heroLight=((cfg.theme||{}).light||{}).heroHeader!=="dark", overDark=head._overHero&&!(light&&heroLight), dark=!light||overDark;
   head.classList.toggle("tone-dark",light&&dark); head.classList.toggle("tone-light",!dark);
   /* Design → Header, logo and menus → Logo: each place has its own version for dark pages, light pages and (header) over a hero */
-  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",Site.page&&Site.page.skin==="table"?"dark":!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
+  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",Site.page&&Site.page.skin==="press"?"light":Site.page&&(Site.page.skin==="table"||Site.page.skin==="street")?"dark":!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
   const ml=head.querySelector(".menu-logo"); if (ml) ml.replaceWith(logoNode(cfg,"menu",dark?"dark":"light",{alt:cfg.site.brand||"",cls:"menu-logo"}));
   const fl=$(".site-foot .foot-logo"); if (fl) fl.replaceWith(logoNode(cfg,"footer",light?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}));
   const b=head.querySelector(".mode-pill"); if (b){ const l=ui(light?"Switch to dark mode":"Switch to light mode"); b.innerHTML=light?MOON:SUN; b.setAttribute("aria-label",l); b.title=l; }
@@ -326,6 +329,10 @@ function itemPictureVars(row,im){
   row.style.setProperty("--dv-w",im.size+"px"); if (im.phone) row.style.setProperty("--dv-wp",im.phone+"px");
   if (im.pos==="bg") row.style.setProperty("--dv-shade",String(im.shade));
 }
+/** The page's site style, if it has one (stylekit.js): its pop-ups stand on that style's own ground, whatever the mode. */
+const skinOf=()=>(Site.page&&Site.page.skin)||"";
+/** The short form inside a contact part of the three styles. */
+const shortForm=(cfg,sec,page)=>SECTIONS.quote(cfg,{id:sec.id,type:"quote",form:sec.form==="contact"?"contact":"quote",eyebrow:"",title:"",text:"",service:"",hint:sec.hint||""},page);
 const SECTIONS={
   heroCarousel(cfg,sec){
     const slides=(sec.slides||[]).filter(s=>s&&!s.hidden); if (!slides.length) return null; // hidden slides are skipped
@@ -788,8 +795,10 @@ const SECTIONS={
   finder:finderSection,
   branches(cfg,sec){ return branchesSection(cfg,sec,{preview:Site.preview}); },
   /* On the table look: choices, doors, photos to move, conversation, piled cards, chat contact… (tablesite.js) */
-  ...TABLE_SECTIONS,
-  tableContact(cfg,sec,page){ return tableContact(cfg,sec,{form:()=>SECTIONS.quote(cfg,{id:sec.id,type:"quote",form:sec.form==="contact"?"contact":"quote",eyebrow:"",title:"",text:"",service:"",hint:sec.hint||""},page)}); },
+  ...TABLE_SECTIONS, ...PRESS_SECTIONS, ...STREET_SECTIONS,
+  tableContact(cfg,sec,page){ return tableContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  pressContact(cfg,sec,page){ return pressContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  streetContact(cfg,sec,page){ return streetContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
   printForms:printFormsSection,
   /* You may also like + Materials and finishes explorer (relatedsite.js) */
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
@@ -923,7 +932,7 @@ function fillModal(md,panel){
   panel.append(h("span",{class:"scan"}),...["a","b","c","d"].map(c=>h("span",{class:"corner "+c})));
   const multi=MS.seq.length>1;
   /* The Dorma logo in every modal header (Design → Header, logo and menus → Logo → Modal header); a modal can switch it off for itself */
-  const mlp=((cfg.site.logos||{}).places||{}).modal, mLogo=(!mlp||mlp.show!==false)&&!md.hideLogo?logoNode(cfg,"modal",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"m-logo"}):null;
+  const mlp=((cfg.site.logos||{}).places||{}).modal, mLogo=(!mlp||mlp.show!==false)&&!md.hideLogo?logoNode(cfg,"modal",skinOf()==="press"?"light":skinOf()==="street"?"dark":siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"m-logo"}):null;
   panel.append(h("header",{class:"m-head","data-anim":""},h("span",{class:"m-brand"},mLogo,h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`})),
     h("span",{class:"m-kind",text:ui(["","Media","Gallery","Flow","Services"][md.type]||"")}),
     h("button",{class:"m-close",type:"button","aria-label":ui("Close"),html:'<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',onclick:()=>closeModal()})));

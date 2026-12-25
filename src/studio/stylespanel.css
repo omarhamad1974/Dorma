@@ -1,0 +1,9 @@
+/* Three site styles (stylespanel.js) */
+.sty{display:flex;flex-direction:column;gap:14px}
+.sty-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.sty-t{display:flex;flex-direction:column;gap:7px;min-width:0;padding:12px;border:1px solid var(--faint);border-radius:14px;background:var(--glass);color:inherit;font:inherit;text-align:start}
+button.sty-t{cursor:pointer}button.sty-t:is(:hover,:focus-visible){border-color:var(--accent)}.sty-t.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.sty-pic{display:block;border-radius:8px;overflow:hidden;background:#0b1528}.sty-pic svg{display:block;width:100%;height:auto}
+.sty-t small{line-height:1.45;color:var(--muted)}.sty-t .sty-best{color:inherit}
+.sty-l{margin:4px 0 0;font-weight:600}.sty-b{display:flex;flex-wrap:wrap;gap:6px}.sty-b .btn{flex:1 1 auto;min-height:40px}
+.sty-t select{width:100%;min-height:42px}.sty-own summary{cursor:pointer;padding:8px 0}

@@ -483,6 +483,66 @@ Section: Branches
 Heading: Our branches
 
 ---
+Section: Prints itself
+Title at the end: It ends in your hands
+
+---
+Section: Very big title with a wide picture
+Title: Say it in one line
+
+---
+Section: One sentence that inks in while scrolling
+The sentence: One team, one roof
+
+---
+Section: Swatch book
+Heading: Say it in one line
+
+---
+Section: Prints that pile up
+Heading: Say it in one line
+
+---
+Section: Loose sheets
+Heading: Say it in one line
+
+---
+Section: Words beside a picture that follows them
+Title at the top: Say it in one line
+
+---
+Section: Tear-off ticket contact
+Heading: Say it in one line
+
+---
+Section: Walk in through your name
+Title at the end: Be seen
+
+---
+Section: Full-screen picture with a giant title
+Title: Say it in one line
+
+---
+Section: Pictures along a road
+Heading: Say it in one line
+
+---
+Section: Giant list of services
+Heading: Say it in one line
+
+---
+Section: Full screens, one after the other
+Heading: Say it in one line
+
+---
+Section: Tall panels that open wide
+Heading: Say it in one line
+
+---
+Section: Giant contact lines
+Heading: Say it in one line
+
+---
 Section: I need help with
 Start of the title: I need help with
 

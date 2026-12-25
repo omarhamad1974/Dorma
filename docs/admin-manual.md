@@ -270,14 +270,32 @@ One choice for the whole page, so a long page does not look like the same box re
 
 ### Page theme (Pages and content → Pages → a page → Page theme)
 One press gives **one page** a whole look, built from settings the site already has: its Page rhythm, the cards and buttons on the page, a still background behind its sections, and how much it moves. Colours and fonts stay the site's (Moods in Design → Whole look change those for the whole site).
-- Themes: **Calm studio**, **Print shop**, **Editorial**, **Showcase**, **Blueprint**, **Warm glow**, **Quiet and still** and **On the table** (see below). Each tile shows its background and says what it does. The card says which theme the page uses now, with *(changed)* when you changed a part of it by hand afterwards.
+- Themes: **Calm studio**, **Print shop**, **Editorial**, **Showcase**, **Blueprint**, **Warm glow**, **Quiet and still**. The three site styles sit above them (see below). Each tile shows its background and says what it does. The card says which theme the page uses now, with *(changed)* when you changed a part of it by hand afterwards.
 - After a press, the toast has **Undo**. **Back to site style** takes every part of the theme away again; the page's other settings stay.
 - Under the tiles you can set the page's own **Motion level** (or *Same as the site*) and the **Background behind this page's sections** (or *Same as the site* / *None here*).
 - A section with its own card look, background or animation keeps it.
 
+### Three site styles: On press, On the street, On the table
+Three whole looks. Each has its own opening, services, pictures, contact, header and pop-ups, in English and Arabic, on computers and phones.
+
+- **On press**: white paper, ink colours, big bold titles. The opening picture prints in colour by colour, services open like a colour swatch book. Good for print and production.
+- **On the street**: dark, huge and wide. Visitors walk in through your name, past pictures along a road, to giant service names. Good for signage, outdoor and events.
+- **On the table**: friendly and hands-on (next part). Good for the agency side and client needs.
+
+**Choose one:** *Design → Whole look → Three site styles*.
+- **A new page**: press **Home or landing**, **About** or **Service** under the style. It is made with sample words and stays out of the menu until you put it there. *New page → One of three site styles* does the same.
+- **A page you have**: choose it in **Use it on a page…** (or open the page → *This page's look → Page theme*). Each part becomes the matching part of the new style, and its words, pictures, buttons and lists move with it. Ordinary sections stay as they are. **Undo** takes it back, and going back to the first style brings its own settings back. Read the opening words after a move: some openings have a line the other style does not, and it starts with sample words.
+- **Its colours and titles**: four colours and the title font of a style, for every page that uses it. Empty colours follow the site.
+
+**On press parts:** Prints itself (opening), Very big title with a wide picture, One sentence that inks in, Swatch book, Prints that pile up, Loose sheets (mission, vision, values), Words beside a picture that follows them (service page), Tear-off ticket contact.
+
+**On the street parts:** Walk in through your name (opening; one short word is best), Full-screen picture with a giant title, Pictures along a road, Giant list of services, Full screens one after the other (about, mission, vision), Tall panels that open wide, Giant contact lines.
+
+The services parts fill themselves from *Services and categories*. An opening with no picture takes the cover of a service. Picture names are off. **Numbers** has a matching style, *Giant numbers*. Visitors who ask for less motion see the finished picture and all words at once.
+
 ### The "On the table" look (big shapes, solid colours, things to play with)
 A friendly, hands-on look for whole pages. It uses four colours: the pop colour, white, the dark colour and the section colour. They come from your site and can be changed.
-- **Start a page with it**: New page → a ready-made starter → **Home, About or Service page, On the table**. On a page you already have: *Page theme → On the table* gives it the big round titles, the header and the pop-ups of this look; your sections stay, and you add the new ones with ＋. Undo and *Back to site style* work as for the other themes.
+- **Start a page with it**: New page → One of three site styles → **On the table** → Home, About or Service. On a page you already have: *Page theme → On the table* gives it the big round titles, the header and the pop-ups of this look; your sections stay, and you add the new ones with ＋. Undo and *Back to site style* work as for the other themes.
 - **Its colours and title font** are under the theme tiles while a page uses it. They count for every page with this look.
 - **Sections** (each has its own *Colour*):
   - **I need help with…**: visitors pick a need; the title, the answer and three photos change with it. Filled from *Client needs*; choose which ones and how many.
