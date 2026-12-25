@@ -3,13 +3,34 @@
    (optimized, SEO file names) and straight into the slot. These helpers decide what the file box accepts,
    what kind each file is, and which Library category it lands in. No DOM here, so tests can import it. */
 
-/** What the file box offers, from the kinds the picker shows. No `capture`, so phones offer the photo library and the camera. */
-export function uploadAccept(kinds = ["image"]) {
+/** Everything the Library's own upload button takes. */
+export const LIBRARY_ACCEPT = "image/*,video/mp4,video/webm,application/pdf,.pdf,audio/*,.mp3,.m4a,.aac,.wav,.ogg,.json,application/json,.glb,model/gltf-binary,application/octet-stream";
+/** The filter for a box that takes 3D models. Phones grey out .glb files behind any filter (Android gives them no type of
+    their own), so on touch screens there is none: the studio checks each file after it is picked instead. */
+export const modelAccept = (accept, touch) => (touch ? "" : accept);
+/** Is it a 3D model? By name, or by its first letters: some phones hand a file over without its .glb ending. */
+export async function isModelFile(file) {
+  if (/\.glb$/i.test(file.name || "")) return true;
+  if (file.type && !/octet-stream|gltf/i.test(file.type)) return false;
+  try { return new TextDecoder().decode(await file.slice(0, 4).arrayBuffer()) === "glTF"; } catch { return false; }
+}
+/** Why the Library can't take a file, in plain words ("" = it can). 3D models are looked at before this. */
+export function libraryRefuses(file) {
+  const type = String(file.type || ""), name = String(file.name || "");
+  if (/\.(zip|gltf|bin|fbx|obj|blend|stl|usdz)$/i.test(name) || /zip/.test(type)) return "can't be used. For a 3D model, download the GLB version (one single .glb file) and upload that.";
+  if (/^(image|video|audio)\//.test(type) || type === "application/pdf" || type === "application/json" || /\.(jpe?g|png|webp|gif|avif|heic|heif|svg|mp4|m4v|webm|mov|mp3|m4a|aac|wav|ogg|pdf|json)$/i.test(name)) return "";
+  return "isn't a kind of file the Library takes.";
+}
+
+/** What the file box offers, from the kinds the picker shows. No `capture`, so phones offer the photo library and the camera.
+    touch: a phone or tablet (see modelAccept). */
+export function uploadAccept(kinds = ["image"], touch = false) {
   const k = new Set(kinds), out = [];
+  if (k.has("model") && touch) return modelAccept("", true);
   if (k.has("image") || k.has("scene")) out.push("image/*");
   if (k.has("video")) out.push("video/mp4", "video/webm", "video/quicktime", ".mp4", ".webm", ".mov", ".m4v");
   if (k.has("lottie")) out.push(".json", "application/json");
-  if (k.has("model")) out.push(".glb", "model/gltf-binary");
+  if (k.has("model")) out.push(".glb", "model/gltf-binary", "application/octet-stream");
   return out.join(",") || "image/*";
 }
 
