@@ -78,6 +78,11 @@ describe('a service with its own kind of pop-up', () => {
     expect(m.sections[0].type).toBe('tablePick'); expect(m.sections.some((s: Any) => s.type === 'services')).toBe(false); expect(m.needs).toBeUndefined();
     m.sections[0].items.forEach((it: Any) => expect(out.modals.some((x: Any) => x.id === it.action.target), it._cat).toBe(true));
   });
+  it('shows the short line once a pop-up has something to try', () => {
+    const extra = { text: T('Short', 'قصير'), desc: T('Long words', 'كلام طويل') };
+    expect(popup(set('s1', extra), 's1').text).toEqual(extra.desc);
+    expect(popup(set('s1', { ...extra, popKind: 'name' }), 's1').text).toEqual(extra.text);
+  });
   it('does not use a deleted picture', () => { const c = set('s1', { popKind: 'compare', pop: { before: 'a', after: 'gone' } }); expect(popKindSection(c, c.categories[2], treeHelp(c, new Set()))).toBeNull(); });
   it('leaves nothing empty behind, and its words are in Missing texts', () => {
     const c: Any = { popKind: '', pop: popBlank() }; tidyPop(c); expect(c).toEqual({});

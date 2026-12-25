@@ -289,7 +289,7 @@ A friendly, hands-on look for whole pages. It uses four colours: the pop colour,
   - **Chat contact**: WhatsApp, call, email and a short form that opens in place. The numbers come from Site basics.
   - **Your name on it**, **Pick one** and **Photo steps**: small things to try, also used inside pop-ups.
   - **Numbers → Style → Big shapes** draws the figures in coloured shapes.
-- **A different pop-up for each service**: Services and categories → a service → *Its pop-up and page* → **What its pop-up lets people do**: *Compare* (slide from before to after), *Pick one* (the picture follows the choice), *Your name on it* or *Steps*. If a picture or a choice is missing, a line says what to add and the pop-up stays as before. This works on every page, with or without the look.
+- **A different pop-up for each service**: Services and categories → a service → *Its pop-up and page* → **What its pop-up lets people do**: *Compare* (slide from before to after), *Pick one* (the picture follows the choice), *Your name on it* or *Steps*. If a picture or a choice is missing, a line says what to add and the pop-up stays as before. These pop-ups show the service's short description instead of the long one, so the part to try is seen at once. This works on every page, with or without the look.
 - Visitors who ask their phone or computer for less motion see everything without the movement.
 
 ### Desktop and tablet layout (Pages and content → Pages → a section → More options → Layout)

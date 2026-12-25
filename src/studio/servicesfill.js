@@ -158,7 +158,7 @@ export function servicePopup(cfg, c) {
   if (!hasPictures(cfg, c)) pop.sections = [];
   const extra = new Set(), kind = popKindSection(cfg, c, treeHelp(cfg, extra)); // its own kind of pop-up (c.popKind): compare, pick one, your name on it, steps
   if (!(kind && kind.type === 'tablePick' && kind.items.some((x) => x._cat))) pop.sections.unshift(...sub); // choices made of the services under it replace their cards
-  if (kind) { pop.sections.unshift(kind); pop.kind = c.popKind; if (extra.size) pop.needs = [...extra]; }
+  if (kind) { pop.sections.unshift(kind); if (has(c.text)) pop.text = c.text; /* the short line, so the part to try is seen at once */ pop.kind = c.popKind; if (extra.size) pop.needs = [...extra]; }
   const guide = guideSection(cfg, c); if (guide) pop.sections.push(guide); // a card to a helpful page, such as the paper guide (svcguide.js)
   const ask = ((cfg.site || {}).quoteAsk || {}).inServices !== false && quoteSection(cfg, '_svcq-' + c.id, [c.id], ''); if (ask) pop.sections.push(ask); // Request a quote with this service picked (needs.js)
   const cta = popCtaSection(cfg, c); if (cta) pop.sections.push(cta); // the optional call to action at the bottom (popcta.js)
