@@ -428,6 +428,10 @@ Effect: Coverflow (pictures turn towards you)
 Slides: Pictures from Library categories (fills itself)
 
 ---
+Section: 3D object on scroll
+The object: Product box
+
+---
 Section: Animation
 Heading: Ideas that move
 Words: Beside it, animation at the end
