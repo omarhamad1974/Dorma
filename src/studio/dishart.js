@@ -25,6 +25,7 @@ export const ICON = {
   bell: i('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>'),
   sound: i('<path d="M4 10v4h4l5 4V6l-5 4zM17 9a4 4 0 0 1 0 6"/>'), mute: i('<path d="M4 10v4h4l5 4V6l-5 4zM17 10l4 4M21 10l-4 4"/>'),
   full: i('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), plates: i('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>'),
+  out: i('<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>'),
   close: i('<path d="M6 6l12 12M18 6 6 18"/>'), plus: i('<path d="M12 5v14M5 12h14"/>'), idea: i('<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.700-1 1.500-1 2H9c0-.5-.3-1.300-1-2z"/>'),
   note: i('<path d="M5 4h14v11l-5 5H5zM14 20v-5h5"/>'), link: i('<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>'),
   file: i('<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>'), send: i('<path d="M4 12 20 4l-5 16-4-7z"/>'), guest: i('<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6 1.500 0 3 .5 4 1.300M18 13v7M14.500 16.500 18 13l3.500 3.500"/>'),

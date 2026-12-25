@@ -22,7 +22,7 @@ import { renderProposal } from './proposalsite';
 import { dataBytes, addRecord } from './pubtime';
 import { renderClientPortal } from './clientsite';
 import { insteadNow, isSpot, seenKey, seesSite, spotDue, spotGate, spotOf, spotState } from './spotlight';
-import { OWNER_PERMS, cleanPerms, configAreas, missing, refusalText } from './roles';
+import { OWNER_PERMS, loginAddress, cleanPerms, configAreas, missing, refusalText } from './roles';
 
 // The settings object is free-form JSON shaped like STARTER.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -40,6 +40,8 @@ export const Store = {
   /** Levels per area for the signed-in account (roles.js). The owner has everything; offline counts as owner. */
   perms: null as Record<string, string> | null,
   isOwner: false,
+  /** A temporary guest account (0032): the only thing it opens is its upload page (dishdrop.js renderGuest). */
+  guest: null as null | { ok: boolean; name: string; until: string },
   /** The draft as last saved, to tell which areas an unsaved change touches. */
   savedDraft: null as Config,
   /** Called when the database refused a save (role not allowed): the studio reloads the draft. */
@@ -134,12 +136,14 @@ function setStatus(s: Status, msg = ''): void {
 }
 
 async function checkEditor(): Promise<void> {
+  Store.guest = null;
   if (!Store.session) { Store.canEdit = false; Store.perms = null; Store.isOwner = false; return; }
   const [ed, pm] = await Promise.all([db().rpc('is_editor'), db().rpc('my_perms')]);
   Store.canEdit = !ed.error && ed.data === true;
   if (pm.error) { Store.perms = Store.canEdit ? { ...OWNER_PERMS } : null; Store.isOwner = Store.canEdit; return; } // before migration 0010: every editor is an owner
   const p = pm.data as Record<string, string> | null;
   Store.isOwner = !!p && p.team === 'publish';
+  if (!Store.canEdit && (!p || !Object.keys(p).length)) { const g = await db().rpc('dish_guest_me'); Store.guest = g.error ? null : (g.data as typeof Store.guest); }
   Store.perms = p ? (Store.isOwner ? { ...OWNER_PERMS } : cleanPerms(p)) : null;
 }
 /** May the signed-in account do this? (offline: yes) */
@@ -496,7 +500,7 @@ export async function requestApproval(note: string): Promise<boolean> {
 /* ---------- team: members, roles, change log (studio → Team, owner only) ----------
    Accounts are made by the edge function "team" (it holds the service key); roles and the log are plain tables
    guarded by row level security (migration 0010). */
-export interface Member { user_id: string; email: string; name: string; role: string; disabled: boolean; last_sign_in_at?: string | null; created_at?: string | null; me?: boolean }
+export interface Member { user_id: string; expires_at?: string | null; email: string; name: string; role: string; disabled: boolean; last_sign_in_at?: string | null; created_at?: string | null; me?: boolean }
 export interface Role { id: string; name: string; note: string; perms: Record<string, string>; builtin: boolean }
 export interface LogRow { id: number; at: string; started_at: string; email: string; kind: 'edit' | 'publish' | 'request' | 'restore'; areas: string[]; saves: number; note: string; version_id: number | null; done: boolean }
 export async function teamCall(action: string, body: Record<string, unknown> = {}): Promise<FnReply> {
@@ -1329,9 +1333,9 @@ export async function deleteArchive(id: string): Promise<boolean> {
 
 /* ---------- sign-in (editors) ---------- */
 export async function signIn(email: string, password: string): Promise<string | null> {
-  const { error } = await db().auth.signInWithPassword({ email, password });
+  const { error } = await db().auth.signInWithPassword({ email: loginAddress(email), password }); // an email or a username
   if (error) {
-    if (/invalid/i.test(error.message)) return 'That email and password don\'t match an account.';
+    if (/invalid/i.test(error.message)) return 'That sign-in and password don\'t match an account.';
     if (/fetch|network/i.test(error.message)) return 'Couldn\'t reach the server. Check your connection and try again.';
     return error.message;
   }
@@ -1341,7 +1345,7 @@ export async function signIn(email: string, password: string): Promise<string | 
   return null;
 }
 export async function signOut(): Promise<void> {
-  await db().auth.signOut(); Store.session = null; Store.canEdit = false; Store.perms = null; Store.isOwner = false; Store.draft = null; Social.data = null; Proposals.rows = null;
+  await db().auth.signOut(); Store.session = null; Store.guest = null; Store.canEdit = false; Store.perms = null; Store.isOwner = false; Store.draft = null; Social.data = null; Proposals.rows = null;
 }
 export const signedInEmail = (): string => Store.session?.user?.email || '';
 

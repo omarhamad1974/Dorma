@@ -58,10 +58,10 @@ export function spotClashes(cfg, p, now = Date.now()) {
   }).map((o) => { const list = spotPages(cfg), first = list.indexOf(p) < list.indexOf(o) ? firstOf(p, o) : firstOf(o, p); return { page: o, wins: first === o }; });
 }
 
-/** Who always sees the real site: anyone with a studio role. Client sign-ins and visitors don't. */
+/** Who always sees the real site: anyone with a studio role. Client sign-ins, board-only accounts and visitors don't. */
 /** @param {{ canEdit?: boolean, perms?: Record<string, string> | null }} who */
 export function seesSite({ canEdit = false, perms = null } = {}) {
-  return !!canEdit || (!!perms && Object.values(perms).some((v) => v && v !== 'none'));
+  return !!canEdit || (!!perms && Object.entries(perms).some(([k, v]) => k !== 'dish' && v && v !== 'none'));
 }
 
 /* ---------- how often one visitor sees a page shown before the site ---------- */

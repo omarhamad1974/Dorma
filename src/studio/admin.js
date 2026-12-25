@@ -13,7 +13,7 @@ import { gsap } from 'gsap';
 import { hiddenBy, insteadNow, isSpot } from './spotlight';
 import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotlight pages: a temporary page instead of the site or before it
 import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval } from './store';
-import { panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
+import { boardOnlyPerms, loginName, panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
 import { IMPORTERS, buildIcons } from './mdimport';
@@ -250,11 +250,21 @@ function watchUndoKeys(){ if (undoKeys) return; undoKeys=true;
     e.preventDefault(); stepHistory(k==="y"||e.shiftKey?1:-1); }); }
 
 let renderTok=0;
+/* An account for the team board alone: the board, sound, news and Sign out. No draft is loaded and no studio is built. */
+function renderBoard(app){
+  const cfg=Store.live||normalize(null); app.textContent=""; Store.draft=null; Store.listeners=[]; clearInterval(badgeTimer);
+  applyTheme(cfg); setDocLang("ar"); document.title="طبق اليوم";
+  const body=h("div",{class:"adm-body",id:"admBody"});
+  app.append(h("div",{class:"adm dsh-only dsh-app"},h("main",{class:"adm-main",id:"main"},body)));
+  panelDish(body,{signOut:async()=>{ await signOut(); route(); }});
+}
 async function renderAdmin(){
   const tok=++renderTok; setDocLang("en");
   disposePage(); closeModal(true);
   const app=$("#app");
   applyStudioText();
+  if (Store.mode==="db"&&boardOnlyPerms(Store.perms)){ Admin.dishOnly=true; Admin.panel="dish"; renderBoard(app); return; } // an account for the team board alone (roles.js)
+  if (Store.guest){ void import("./dishdrop").then(m=>m.renderGuest()); return; } // a temporary guest: only the upload page
   if (!Store.canEdit){ app.textContent=""; app.append(Store.session?notEditor():signInForm()); return; }
   try { await loadDraft(); }
   catch(e){ app.textContent=""; app.append(h("div",{class:"adm-missing-site",style:"padding:40px;max-width:640px"},h("h1",{text:"This site isn't here"}),
@@ -280,7 +290,7 @@ async function renderAdmin(){
   groupsShown().forEach(([g,l,,subs])=>{
     mnav.append(h("button",{type:"button","data-g":g,text:l,onclick:()=>openPanel(lastSub[g]||subs[0])}));
   });
-  side.append(h("div",{class:"grow"}),h("p",{class:"mono",style:"padding:0 10px;line-height:1.6;overflow-wrap:anywhere",html:Store.mode==="db"?"Signed in as<br>"+esc(signedInEmail())+(Store.isOwner?"":"<br><span class=\"role-tag\">Limited role</span>"):"Saved in this<br>browser only"}),
+  side.append(h("div",{class:"grow"}),h("p",{class:"mono",style:"padding:0 10px;line-height:1.6;overflow-wrap:anywhere",html:Store.mode==="db"?"Signed in as<br>"+esc(loginName(signedInEmail()))+(Store.isOwner?"":"<br><span class=\"role-tag\">Limited role</span>"):"Saved in this<br>browser only"}),
     h("button",{type:"button",id:"admMode",onclick:()=>setStudioMode(studioMode()==="light"?"dark":"light")}),
     Store.mode==="db"?h("button",{type:"button",html:IC.x+"Sign out",onclick:async()=>{ await signOut(); route(); }}):"");
   const top=h("div",{class:"adm-top",id:"admTop"});
@@ -1286,17 +1296,17 @@ function loaderCard(){
 }
 function signInForm(){
   const ar=Admin.dishOnly, t=(en,a)=>ar?a:en; // #dish, the team board, is in Arabic
-  const email=h("input",{type:"email",autocomplete:"username",required:true,id:"si-email"}), pw=h("input",{type:"password",autocomplete:"current-password",required:true,id:"si-pw"});
+  const email=h("input",{type:"text",autocomplete:"username",autocapitalize:"none",spellcheck:"false",dir:"ltr",required:true,id:"si-email"}), pw=h("input",{type:"password",autocomplete:"current-password",required:true,id:"si-pw"});
   const msg=h("p",{class:"mono",role:"alert",style:"color:var(--bad);min-height:1.2em"}), go=h("button",{class:"btn primary",type:"submit",html:t("Sign in","دخول")+(ar?"":ARROW_SVG)});
   const form=h("form",{class:"signin",dir:ar?"rtl":null,lang:ar?"ar":null},h("span",{class:"mark"}),h("h1",{class:"h3",text:t("Studio sign-in","طبق اليوم")}),h("p",{class:"lede",text:t("Only editors can open the studio.","سجّل الدخول بحسابك في فريق دورما.")}),
-    h("label",{for:"si-email",text:t("Email","البريد الإلكتروني")}),email,h("label",{for:"si-pw",text:t("Password","كلمة المرور")}),pw,msg,go,
+    h("label",{for:"si-email",text:t("Email or username","اسم المستخدم أو البريد الإلكتروني")}),email,h("label",{for:"si-pw",text:t("Password","كلمة المرور")}),pw,msg,go,
     h("a",{class:"more",href:"#"+(Store.live?.site.homePage||"home"),html:t("Back to the site"+ARROW_SVG,"العودة إلى الموقع")}));
-  form.addEventListener("submit",async e=>{ e.preventDefault(); go.disabled=true; msg.textContent=""; const err=await signIn(email.value.trim(),pw.value); go.disabled=false; if (err){ msg.textContent=t(err,/match an account/.test(err)?"البريد أو كلمة المرور غير صحيحة.":"تعذّر الدخول. تحقّق من الاتصال وحاول مرة أخرى."); return; } route(); });
+  form.addEventListener("submit",async e=>{ e.preventDefault(); go.disabled=true; msg.textContent=""; const err=await signIn(email.value.trim(),pw.value); go.disabled=false; if (err){ msg.textContent=t(err,/match an account/.test(err)?"اسم المستخدم أو كلمة المرور غير صحيحة.":"تعذّر الدخول. تحقّق من الاتصال وحاول مرة أخرى."); return; } route(); });
   return h("div",{class:"denied"},form);
 }
 function notEditor(){
   return h("div",{class:"denied"},h("div",{},h("span",{class:"mark"}),h("h1",{class:"h3",text:"This account isn't an editor"}),
-    h("p",{class:"lede",text:"You're signed in as "+signedInEmail()+". Ask the site owner to add you as an editor, then reload this page."}),
+    h("p",{class:"lede",text:"You're signed in as "+loginName(signedInEmail())+". Ask the site owner to add you as an editor, then reload this page."}),
     h("p",{class:"lede",text:"Were you sent a price request? Open it from the link you were sent, or see all of yours here."}),
     h("div",{style:"display:flex;gap:12px;flex-wrap:wrap;justify-content:center"},
       h("a",{class:"btn primary",href:"#rfq",text:"My price requests"}),
@@ -2431,11 +2441,11 @@ function libFilter(list,{kinds,cat,q,hidden,social=false,look}){
   return withoutSocial(Store.draft,list,{show:social,cat:look===undefined?cat:look}).filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(Store.draft,m.category,cat))&&(hidden||!m.hidden)
     &&(!qq||[m.label,m.alt,m.summary,m.path,...(m.tags||[])].join(" ").toLowerCase().includes(qq)));
 }
-function categorySelect(value,onChange,{allLabel="All categories",style="",required=false,placeholder="Choose a category…",services=false}={}){
+function categorySelect(value,onChange,{cfg=Store.draft,allLabel="All categories",style="",required=false,placeholder="Choose a category…",services=false}={}){
   const s=h("select",{"aria-label":"Category",style});
   if (!required) s.append(h("option",{value:"",text:allLabel}));
   else if (!value) s.append(h("option",{value:"",text:placeholder,disabled:true,selected:true}));
-  shownCategories(Store.draft,value).filter(c=>!services||isServiceCat(Store.draft,c.id)).forEach(c=>{ const o=h("option",{value:c.id,text:levelMark(Store.draft,c)+plain(c.label)+(c.hidden?" (hidden)":"")}); if (c.id===value) o.selected=true; s.append(o); });
+  shownCategories(cfg,value).filter(c=>!services||isServiceCat(cfg,c.id)).forEach(c=>{ const o=h("option",{value:c.id,text:levelMark(cfg,c)+plain(c.label)+(c.hidden?" (hidden)":"")}); if (c.id===value) o.selected=true; s.append(o); });
   s.addEventListener("change",()=>onChange(s.value)); return s;
 }
 const DOC_ICON='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';

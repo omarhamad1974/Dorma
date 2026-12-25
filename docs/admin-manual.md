@@ -6,7 +6,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 
 ## Signing in and getting around
 
-- Open the site with `#admin` at the end, type your editor **email** and **password** and press **Sign in**. Only people on the studio's team can open it (the owner adds them under **Team → People**); other accounts see *This account isn't an editor*. Each person sees only the tabs their role allows.
+- Open the site with `#admin` at the end, type your editor **email** (or username) and **password** and press **Sign in**. Only people on the studio's team can open it (the owner adds them under **Team → People**); other accounts see *This account isn't an editor*. Each person sees only the tabs their role allows.
 - The side menu shows **Signed in as …** and **Sign out** at the bottom, and **Dark mode / Light mode** for the studio (this browser only).
 - **View site** (top bar) goes back to the public site, on the page you came from. When you are signed in, the site header can show a small **Studio** button that only you see: switch it on under **Pages and content → Site basics → Brand and header** and Publish.
 - **＋ New…** (top bar) adds a page, section, flow, modal or post from any tab.
@@ -1089,7 +1089,7 @@ At the top, **Site connection and backups** shows:
 
 ### Team, roles and change log (Team, owner only)
 Hand parts of the studio to other people, each with exactly the rights they need. The database checks every change, so a person can never do more than their role allows, even outside the studio.
-- **People:** everyone who can use the studio, with their role. **Add a person**: their email, a name, a role, then either **set a password** (you get a ready-to-send message) or **email an invite** (Supabase sends a few invites per hour on the free plan). Change a role any time; **Turn off** stops someone at once; **New password**; **Remove**. You can't remove or demote yourself, and there is always at least one owner.
+- **People:** everyone who can use the studio, with their role. **Add a person**: their email, or just a username (English letters and numbers, for someone without an email), a name, a role, then either **set a password** (you get a ready-to-send message) or **email an invite** (Supabase sends a few invites per hour on the free plan). Change a role any time; **Turn off** stops someone at once; **Sign-in details** sets a new password, or changes their username or email (start with a username, put in their real email later); **Remove**. You can't remove or demote yourself, and there is always at least one owner.
 - **Roles:** each role is a list of areas, each at **None**, **View**, **Edit** or **Publish**. Areas: Text and pictures, Pages and outline, Flows, modals and icons, Blog, Shop, Design, Library, Presentations, Clients and leads, Price requests, Social, Inbox, AI writing, Site care. Built-in roles to start from: *Content editor* (text, pictures and blog, publishes; no design or outline), *Library helper*, *Social and presentations*, *Viewer*. Change them, **Duplicate** one, or make a **New role**. *Owner* and *Pricing only* (people who only answer price requests at `…/#rfq`, with no studio at all) are fixed.
 - **What a role does in the studio:** tabs a role can't view are hidden. With **Text and pictures** but not **Pages and outline**, the Pages tab shows only words and pictures (no adding, removing, moving or section settings). With **View**, everything is visible but greyed. A change outside the role is refused and the draft goes back to how it was.
 - **Send for approval:** someone who can edit but not publish sees **Send for approval** instead of Publish. You get a number on **Team → Change log**, look at the changes (Preview draft, What changed) and Publish them yourself.
@@ -1145,10 +1145,13 @@ Press the blue **طبق اليوم** button in the studio's top bar, or in Quick
 - **Add** a task, a note or an idea in the box under a plate. Tap it to open it: status, whose plate, priority (one or two chillies), expected date, details, links, files and chat.
 - **Pass a task on** by dragging it to another plate with a mouse, or with *On whose plate* inside the task. A task is always on one plate only.
 - **Where are we now** shows every task as one piece of the bar. Tap a colour to see only those.
-- **Files** go straight into the Library folder chosen on the task.
+- **Asking for help.** Set a task to *تحتاج مساعدة* (needs help) and the others see a yellow **سآخذها أنا** (I'll take it) button on it. Whoever presses it first gets the task on their plate, already marked as being worked on, and it shows under everyone's bell.
+- **Files** (pictures, videos, PDFs, 25 MB each at most) stay on the task. To keep one in the Library too, choose a category in **أضف إلى المكتبة…** (Add to the Library) under it. If someone without Library rights does this, the file waits there, hidden from the site, until you press *Approve for use*. Deleting a task deletes its files, except those in the Library.
 - **Guest upload link** (inside a task): anyone with the link can add files to that task and see nothing else. It ends after the days you choose (14 unless changed, 90 at most), and you can switch it off at any time. Guests' files stay hidden from the site until someone presses *Approve for use*.
+- **See what each person sees** (owner): plate button at the top → *شاهد كما يرى* beside a name. The board shows as that person has it, only to look, until *العودة إلى لوحتي*. It assumes the role *Dish of the Day*.
 - **Bell and sounds.** The bell shows what others did. Notices on the device appear only while the studio is open. The speaker button turns sounds off.
-- **People.** Team → People: give the role *Dish of the Day* to someone who should see only this board and the Library.
+- **People.** Team → People: add someone with an email or just a username, and the role *Dish of the Day*, for a person who should see only this board. Wherever they sign in, they get the board alone, like a small app of its own: no studio, no site draft, no Library, no messages or clients. The database refuses them everything else too.
+- **A temporary guest account.** Team → People → role *Guest (adds files only)*, with how long it works (1 to 90 days). The guest signs in at `#dish` and sees one page: pick a category, or *Not sure* for Unclassified, and add images or paste links. Nothing else. On the board, **من الضيوف** (From guests) shows you their images to approve and their links. After its end date the account opens nothing; choose *New end date…* beside the name to give it more time.
 
 The board saves by itself. It has nothing to do with Publish and visitors never see it.
 

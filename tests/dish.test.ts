@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stateOf, dueWords, plateView, whereNow, safeUrl, readLink, linkParts, guestItems, linkState, newsSince, newsWords, moveWords, dayOf } from '../src/studio/dish.js';
+import { canTake, stateOf, dueWords, plateView, whereNow, safeUrl, readLink, linkParts, guestItems, linkState, newsSince, newsWords, moveWords, dayOf } from '../src/studio/dish.js';
 
 const today = '2026-12-25';
 const t = (id: string, o: any = {}) => ({ id, plate_id: 'a', kind: 'task', title: id, status: 'new', due: null, category: '', pos: 0, created_at: '2026-12-01T00:00:00Z', created_by: 'me', author: 'Me', ...o });
@@ -47,7 +47,7 @@ describe('Dish of the Day', () => {
   it('guest files go hidden into the task\'s folder, once', () => {
     const f = { id: '11111111-2222-3333-4444-555555555555', task_id: 'x', guest: true, ready: true, lib_id: null, path: 'guest/a.jpg', name: 'Shop_front.jpg', mime: 'image/jpeg', bytes: 9, created_at: 'z' };
     const cfg = { categories: [{ id: 'unclassified' }, { id: 'signs' }], media: [] as any[] };
-    const [g] = guestItems(cfg, [f, { ...f, ready: false }, { ...f, lib_id: 'm' }, { ...f, guest: false }], [t('x', { category: 'signs' })], (p: string) => 'u/' + p);
+    const [g] = guestItems(cfg, [f, { ...f, ready: false }, { ...f, lib_id: 'm' }], [t('x', { category: 'signs' })], (p: string) => 'u/' + p);
     expect(g.item).toMatchObject({ kind: 'image', category: 'signs', hidden: true, url: 'u/guest/a.jpg', label: 'Shop front' });
     cfg.media.push(g.item); expect(guestItems(cfg, [f], [t('x')], String)[0].item).toBeNull();
     expect(guestItems({ categories: cfg.categories, media: [] }, [f], [t('x', { category: 'gone' })], String)[0].item!.category).toBe('unclassified');
@@ -70,5 +70,18 @@ describe('Dish of the Day', () => {
     const plates = [{ name: 'Omar', name_ar: 'عمر' }, { name: 'Ahmed', name_ar: '' }];
     expect(moveWords('Omar → Ahmed', plates, 'ar')).toBe('عمر ← Ahmed');
     expect(moveWords('Omar → Ahmed', plates, 'en')).toBe('Omar → Ahmed');
+  });
+  it('files what guests send, and a team file only when someone chose the Library; leaves links alone', () => {
+    const cfg = { categories: [{ id: 'unclassified' }, { id: 'signs' }], media: [] as any[] };
+    const f = { id: 'a1b2c3d4-0000-4000-8000-000000000001', task_id: null, category: 'signs', guest: true, ready: true, lib_id: null, path: 'guest/a.webp', name: 'a.webp', mime: 'image/webp', bytes: 5, created_at: '2026-12-25T10:00:00Z', author: 'Sam' };
+    const out = guestItems(cfg, [f, { ...f, id: 'b', guest: false, task_id: 'x' }, { ...f, id: 'stays', guest: false, task_id: 'x', category: '' }, { ...f, id: 'd', task_id: 'x', category: '' }, { ...f, id: 'c', path: '', mime: '', url: 'https://x.com' }], [t('x', { category: 'signs' })], String);
+    expect(out.map((o) => [o.file, o.item!.category, o.item!.hidden, o.item!.fromGuest])).toEqual([[f.id, 'signs', true, true], ['b', 'signs', true, true], ['d', 'signs', true, true]]);
+    const [n] = newsSince({ files: [f] } as any, 'me', '2026-12-25T09:00:00Z');
+    expect(newsWords(n, 'en')).toBe('Sam added to the Library: a.webp');
+  });
+  it('lets the others take a task that needs help', () => {
+    const task = t('x', { plate_id: 'a', status: 'help' });
+    expect(canTake(task, { id: 'b' })).toBe(true);
+    expect([canTake(task, { id: 'a' }), canTake(task, undefined), canTake({ ...task, status: 'cooking' }, { id: 'b' }), canTake({ ...task, kind: 'idea' }, { id: 'b' })]).toEqual([false, false, false, false]);
   });
 });
