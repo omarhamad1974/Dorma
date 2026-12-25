@@ -22,10 +22,12 @@ export const PAGE_THEMES = [
     set: { rhythm: 'calm', deco: { cardLook: 'outline', cardRound: 'sharp', cardSpace: 'compact', btnLook: 'outline' }, backdrop: { kind: 'grid', strength: 18 }, motionLevel: 'standard' } },
   { id: 'warm', label: 'Warm glow', say: 'Soft shadows, rounded cards, a glow of the pop colour, gentle motion.',
     set: { rhythm: 'calm', deco: { cardLook: 'shadow', cardRound: 'round', cardSpace: 'roomy', btnLook: 'lifted' }, backdrop: { kind: 'glow', strength: 35 }, motionLevel: 'subtle' } },
+  { id: 'table', label: 'On the table', say: 'Friendly and hands-on: big round titles, solid colour parts, soft pop-ups. Made for agency and client need pages.',
+    set: { rhythm: '', deco: { cardLook: 'solid', cardRound: 'pill', cardSpace: 'roomy', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'table' } },
   { id: 'quiet', label: 'Quiet and still', say: 'No rhythm, flat cards, no background, nothing moves. Good for long reading.',
     set: { rhythm: '', deco: { cardLook: 'flat', cardRound: 'soft', cardSpace: '', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'static' } },
 ];
-const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme'];
+const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme', 'skin']; // skin: a look that also dresses the header and pop-ups (tablesite.js applySkin)
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
@@ -46,13 +48,14 @@ export function applyPageTheme(page, id) {
   if (Object.keys(deco).length) page.deco = deco; else delete page.deco;
   page.backdrop = cleanBackdrop(t.set.backdrop) || { kind: 'none' };
   if (t.set.motionLevel && t.set.motionLevel !== 'standard') page.motionLevel = t.set.motionLevel; else delete page.motionLevel;
+  if (t.set.skin) page.skin = t.set.skin; else delete page.skin;
   page.pageTheme = t.id;
   return snap;
 }
 /** "Back to site style": the page follows the site again for everything a theme sets. Returns the Undo snapshot. */
 export function clearPageTheme(page) {
   const snap = snapshot(page);
-  ['rhythm', 'backdrop', 'motionLevel', 'pageTheme'].forEach((k) => delete page[k]);
+  ['rhythm', 'backdrop', 'motionLevel', 'pageTheme', 'skin'].forEach((k) => delete page[k]);
   if (isObj(page.deco)) { ['cardLook', 'cardRound', 'cardSpace', 'btnLook'].forEach((k) => delete page.deco[k]); if (!Object.values(page.deco).some((v) => v !== '' && v != null)) delete page.deco; }
   return snap;
 }

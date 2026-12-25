@@ -19,6 +19,8 @@ import { refEditor } from './svcrefsui';
 import { POP_CTA_CHOICES } from './popcta';
 import { SVC_BUTTONS, svcButton, tidySvcButton } from './svcbuttons';
 import { tidyGuide } from "./svcguide";
+import { POP_KINDS, popBlank, popKindNote, tidyPop } from "./tablemodel";
+import { treeHelp } from "./servicesfill";
 import { hasRef } from './svcrefs';
 import { foldableIds, hiddenByFold, belowCount, foldToLevel, serviceOutline, outlineCounts, outlineText, outlineMatch, levelName } from './servicefold';
 
@@ -188,7 +190,18 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               const save = () => { c[S.key] = { off: !!o.off, label: { ...o.label } }; tidySvcButton(c, which); onChange(); };
               return [F(o, "off", "toggle", "Hide its " + S.name, {}, save), F(o, "label", "text", "Words of its " + S.name + " (empty: " + S.def.en + ")", { wide: true, noAi: true }, save)];
             }));
-            const popPage = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn || c.guide || c.guideOff ? " ✓" : "") }), opens, popCta, guide, btns);
+            /* its own kind of pop-up: compare, pick one, your name on it, steps (tablemodel.js) */
+            const pk = Object.assign(popBlank(), c.pop && typeof c.pop === "object" ? c.pop : {}), pkBox = h("div", { class: "fields" });
+            const pkSave = () => { c.pop = pk; tidyPop(c); say(); onChange(); }, pkNote = h("p", { class: "hint", style: "margin:0", role: "status" });
+            const say = () => { pkNote.textContent = popKindNote(D, c, treeHelp(D, new Set())); };
+            const PKF = { compare: [["before", "media", "Before picture", { wide: true, noAuto: true }], ["after", "media", "After picture", { wide: true, noAuto: true }], ["beforeLabel", "text", "Words on the before side (empty: Before)"], ["afterLabel", "text", "Words on the after side (empty: After)"]],
+              pick: [["items", "list", "Choices (none = the services under it)", { itemName: "choice", title: "title", hideable: true, fields: [["title", "text", "Name"], ["text", "area", "A line about it", { wide: true }], ["media", "media", "Picture", { wide: true, noAuto: true }]], blank: () => ({ id: uid("pk"), title: "New choice", text: "", media: "" }) }]],
+              name: [["media", "media", "Picture to write on (empty: its cover)", { wide: true, noAuto: true, allowNone: true }], ["plate", "text", "Words shown before anyone types (empty: Your name)"], ["ask", "text", "Line over the box (empty: Type a name to see it here)"]],
+              steps: [["items", "list", "Steps", { itemName: "step", title: "title", hideable: true, fields: [["title", "text", "Step"], ["text", "area", "A line about it", { wide: true }], ["media", "media", "Picture", { wide: true, noAuto: true, allowNone: true }]], blank: () => ({ id: uid("pk"), title: "New step", text: "", media: "" }) }]] };
+            const pkDraw = () => { pkBox.textContent = ""; pkBox.append(F(c, "popKind", "select", "What its pop-up lets people do", { options: POP_KINDS, preview: false, wide: true, hint: "The automatic pop-up of this service starts with it. Its pictures, buttons and texts stay below." }, () => { tidyPop(c); pkDraw(); onChange(); }), pkNote,
+              ...(PKF[c.popKind] || []).map(([k, kind, label, o]) => F(pk, k, kind, label, o || {}, pkSave))); say(); };
+            pkDraw();
+            const popPage = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn || c.guide || c.guideOff || c.popKind ? " ✓" : "") }), opens, pkBox, popCta, guide, btns);
             det.append(look, popPage, short, line, hideDesc, desc, refDet, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
           } else det.append(bank);
           row.append(det);

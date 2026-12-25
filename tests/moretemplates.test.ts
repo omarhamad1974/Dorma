@@ -15,7 +15,7 @@ describe('the 7 extra templates and special cases', () => {
   });
   it('starters that bring their own hero start with it', () => {
     PAGE_STARTERS.filter((p: any) => p.noHero).forEach((p: any) => {
-      const first: any = starterSections(p.id)[0]; expect(['freeLayout', 'heroCarousel'], p.id).toContain(first.type);
+      const first: any = starterSections(p.id)[0]; expect(['freeLayout', 'heroCarousel', 'tableAsk', 'tableTalk', 'tableHero'], p.id).toContain(first.type);
     });
   });
   it('keeps facts only Dorma can give as placeholders', () => {

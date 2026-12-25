@@ -483,6 +483,46 @@ Section: Branches
 Heading: Our branches
 
 ---
+Section: I need help with
+Start of the title: I need help with
+
+---
+Section: Two doors
+Heading over the doors: Two teams, one roof
+
+---
+Section: Photos on the table
+Heading: Go on, move things around
+
+---
+Section: Conversation
+Heading: Who are we?
+
+---
+Section: Piled cards
+Heading: What we do
+
+---
+Section: Soft shape
+Title: Say it in one line
+
+---
+Section: Chat contact
+Heading: So, what are you planning?
+
+---
+Section: Your name on it
+Heading: Your name on it
+
+---
+Section: Pick one
+Heading: Which one suits you?
+
+---
+Section: Photo steps
+Heading: How it is made
+
+---
 Section: Paper sizes guide
 Eyebrow: Paper sizes
 Heading: Which size do you need?

@@ -1,6 +1,6 @@
 # Dorma handoff: read this first
 
-A short note for any new Claude session (any account) picking up Dorma work. Last updated **24 Dec 2026**. Start with **Future plans at a glance** below; the long lists after it are the detail.
+A short note for any new Claude session (any account) picking up Dorma work. Last updated **25 Dec 2026**. Start with **Future plans at a glance** below; the long lists after it are the detail.
 Update the "Recently done" and "Pending" lists whenever a PR merges or a plan changes, and keep the copy in the
 project files (`dorma/handoff.md`) the same as this file.
 
@@ -64,6 +64,7 @@ Short list of everything still open. Nothing here is approved to build unless th
 | "Later" items from the ChatGPT brief | See the table near the end (browser tests, backups with pictures, phone picture sizes, selective publishing, portfolio records, approvals, production tracking…). |
 
 ## Recently done (Dec 2026)
+- **"On the table" page look** (25 Dec, Omar: the site is flat, he wants a creative, untraditional one; he picked this from three playable styles): a page theme with its own ten sections, header, fonts and pop-up look, plus four kinds of service pop-up (before/after, pick one, name on it, steps). `tablemodel.js`, `tablesite.js`, `table.css`. The live pages are not changed: he applies it page by page. Long-term goal behind it: one client brief form → site v1 → v2 (next step, not started). Photos on the site are temporary, so nothing calls them Dorma's work and photo names are off.
 - **Edit on page on phones: no more stacked windows** (24 Dec, Omar: stuck scrolling with three windows over each other): the preview fills the phone screen and the studio behind it does not scroll; the panel has three heights (`pesheet.js`: small, half, tall) and scrolls as one; the action bar on the page is not drawn on phones (`quiet` in the level message). Computers unchanged.
 - **Carousels are sections** (24 Dec, Omar: "treat carousels as the rest of the site items", no jumping to a separate tab): the Hero slides tab is gone; a Hero carousel opens on its page with its slides first and the same folds as other sections (`carouselfields.js`, `carouselBody` in admin.js). What every carousel shares moved to Design → Carousels. Search, Go there, Site map, Full editor, name labels and old pinned places open it on its page (`placeNow`). Still different: a carousel can't go in a pop-up or be saved as a block from its menu.
 - **Company branches** (24 Dec, Omar: "allow entering the company branches and address and map for each branch"): Site basics → Branches (`cfg.branches`) and the section `branches` (cards with a map each, or a list beside one large map). Google's free embed with no key; the address, coordinates or the Embed a map code place the pin. Omar still has to type his real branches. `branches.js`, `branchsite.js`, `branchpanel.js`.

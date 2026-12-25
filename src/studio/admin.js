@@ -143,6 +143,7 @@ import { LIB_SIZES, libSize, markCounts, markWords, setLibSize, sizePx } from '.
 import { tabRow, comboOf, partsShown, tabHeads } from './tabcombos';
 import { scaleOn } from './typescale';
 import { WORKSPACES, workspaceOf, groupsForWorkspace } from './workspaces';
+import { applyPageTheme } from './pagethemes';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
 import { followSiteBackdrop } from './backdrops';
 import { freeLayoutEditor } from './freelayoutpanel';
@@ -673,6 +674,13 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
         i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==b.id); if (i.checked) a.push(b.id); set(a); });
         box.append(h("label",{class:"toggle cat-check"},i,(plain(b.title)||"New branch")+(b.hidden?" (hidden)":""))); });
       wrap.append(box,h("span",{class:"hint"},(D.branches||[]).length?"None ticked: every branch. ":"No branches yet. ",h("button",{type:"button",class:"linkish",text:"Open Site basics → Branches",onclick:()=>openPanel("branches")}))); break; }
+    /* I need help with…: which client needs (Pages and content → Solution finder) */
+    case "needs": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[];
+      const box=h("div",{class:"cat-checks",role:"group","aria-label":label});
+      (D.needs||[]).forEach(n=>{ const i=h("input",{type:"checkbox"}); i.checked=obj[key].includes(n.id);
+        i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==n.id); if (i.checked) a.push(n.id); set(a); });
+        box.append(h("label",{class:"toggle cat-check"},i,(plain(n.title)||"New need")+(n.hidden?" (hidden)":""))); });
+      wrap.append(box,h("span",{class:"hint"},(D.needs||[]).length?"None ticked: every need. ":"No needs yet. ",h("button",{type:"button",class:"linkish",text:"Open Solution finder",onclick:()=>openPanel("needs")}))); break; }
     /* Shop sections: which catalogue (Pages and content → Catalogues) */
     case "catalogue": { const s=h("select",{id}); s.append(h("option",{value:"",text:(D.catalogues||[]).length?"Choose a catalogue":"No catalogues yet"}));
       (D.catalogues||[]).forEach(c=>{ const o=h("option",{value:c.id,text:catalogueName(c)+" ("+(c.items||[]).length+")"}); if (obj[key]===c.id) o.selected=true; s.append(o); });
@@ -3084,7 +3092,7 @@ function makePage(D,kind="blank"){
     :kind==="catalog"?[hero,{id:uid("s"),type:"catalog",...SECTION_BLANK.catalog()},quote()]
     :kind==="article"?[hero,{id:uid("s"),type:"article",...SECTION_BLANK.article()}]
     :PAGE_STARTERS.some(x=>x.id===kind)?(PAGE_STARTERS.find(x=>x.id===kind).noHero?starterSections(kind):[Object.assign(hero,starterHero(kind)),...starterSections(kind)]):[hero]; // page starters made of block templates (blocks.js); noHero = it starts with its own hero
-  const p={id,title:"New page",nav:kind==="blank",layout:"cinematic",sections}; D.pages.push(p); return p;
+  const p={id,title:"New page",nav:kind==="blank",layout:"cinematic",sections}; const st=PAGE_STARTERS.find(x=>x.id===kind); if (st&&st.theme) applyPageTheme(p,st.theme); D.pages.push(p); return p;
 }
 /** ＋ New page: one window (Omar 21 Dec): plan it with me, from a service, a ready-made starter, Surprise me. */
 function openNewPage(start){

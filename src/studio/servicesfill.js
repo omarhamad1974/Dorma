@@ -18,6 +18,7 @@ import { pickLine } from './sentencebank';
 import { popCtaSection } from './popcta';
 import { guideSection } from './svcguide';
 import { svcButton } from './svcbuttons';
+import { TABLE_FILLED, fillTable, popKindSection } from './tablemodel';
 import { shownNeeds, needServices, needPicture, needPopupId, quoteButton, quoteSection, ON_CARD } from './needs';
 /* a service's longer description (c.desc, Writing help → Service facts for AI) and short name (c.short) */
 const has = (v) => (typeof v === 'string' ? !!v.trim() : !!(v && typeof v === 'object' && ((v.en || '').trim() || (v.ar || '').trim())));
@@ -155,7 +156,9 @@ export function servicePopup(cfg, c) {
     more: c.page && (cfg.pages || []).some((p) => p && p.id === c.page) && !svcButton(c, 'page').hidden ? { label: svcButton(c, 'page').label, action: { type: 'page', target: c.page } } : { label: '', action: { type: 'none', target: '' } },
     sections: [{ id: '_svcg-' + c.id, type: 'gallery', source: 'library', categories: [c.id], limit: 12, filterBy: 'none', layout: 'grid', cols: 3, phoneCols: 2, ratio: '1/1', gap: 10, captions: 'none', lightbox: true, title: '' }] };
   if (!hasPictures(cfg, c)) pop.sections = [];
-  pop.sections.unshift(...sub);
+  const extra = new Set(), kind = popKindSection(cfg, c, treeHelp(cfg, extra)); // its own kind of pop-up (c.popKind): compare, pick one, your name on it, steps
+  if (!(kind && kind.type === 'tablePick' && kind.items.some((x) => x._cat))) pop.sections.unshift(...sub); // choices made of the services under it replace their cards
+  if (kind) { pop.sections.unshift(kind); if (has(c.text)) pop.text = c.text; /* the short line, so the part to try is seen at once */ pop.kind = c.popKind; if (extra.size) pop.needs = [...extra]; }
   const guide = guideSection(cfg, c); if (guide) pop.sections.push(guide); // a card to a helpful page, such as the paper guide (svcguide.js)
   const ask = ((cfg.site || {}).quoteAsk || {}).inServices !== false && quoteSection(cfg, '_svcq-' + c.id, [c.id], ''); if (ask) pop.sections.push(ask); // Request a quote with this service picked (needs.js)
   const cta = popCtaSection(cfg, c); if (cta) pop.sections.push(cta); // the optional call to action at the bottom (popcta.js)
@@ -182,6 +185,16 @@ export function finderCards(cfg, sec, force = '') {
   const serviceCards = topCategories(cfg).filter((c) => c.kind === 'service' && !off.has(c.id)).flatMap((co) => (kids(co.id).length ? kids(co.id) : [co]))
     .map((g) => ({ id: g.id, ...serviceItem(cfg, g, popups, force), items: kids(g.id).map((c) => serviceItem(cfg, c, popups, force)), quote: quote([g.id], '') }));
   return { needCards, serviceCards, popups };
+}
+/** What the "On the table" sections and pop-up kinds need from the tree (tablemodel.js). popups collects the pop-ups their buttons open. */
+export function treeHelp(cfg, popups, ownerCat = '', force = '') {
+  const off = new Set(); (cfg.categories || []).forEach((c) => { if (c && c.off) catFamily(cfg, c.id).forEach((x) => off.add(x)); });
+  const kids = (id) => childCategories(cfg, id).filter((c) => !off.has(c.id));
+  const byId = (id) => (cfg.categories || []).find((c) => c && c.id === id && !off.has(id)) || null;
+  return { ownerCat, popups, kids, byId, cover: (c) => coverOf(cfg, c), companies: () => topCategories(cfg).filter((c) => c.kind === 'service' && !off.has(c.id)), item: (c) => serviceItem(cfg, c, popups, force),
+    needCards: () => { const r = finderCards(cfg, {}, force); r.popups.forEach((id) => popups.add(id)); return r.needCards; },
+    needPics: (id, n) => { const need = shownNeeds(cfg).find((x) => x.id === id); if (!need) return []; // its own picture, then one per service, then more of theirs
+      const list = needServices(cfg, need); return [...new Set([needPicture(cfg, need, (c) => coverOf(cfg, c)), ...list.map((c) => coverOf(cfg, c)), ...list.flatMap((c) => picsOf(cfg, c, 3))].filter(Boolean))].slice(0, n); } };
 }
 /** The automatic pop-up of a need: its words, its services as cards, their pictures and Request a quote. */
 export function needPopup(cfg, n, popups) {
@@ -248,6 +261,7 @@ export function applyServicesTree(cfg) {
     let changed = false;
     const out = list.map((s) => {
       if (isObj(s) && s.type === 'finder') { changed = true; any = true; finder = true; const r = finderCards(cfg, s, force); r.popups.forEach((id) => need.add(id)); return { ...s, needCards: r.needCards, serviceCards: r.serviceCards }; }
+      if (isObj(s) && TABLE_FILLED.has(s.type)) { const out = fillTable(cfg, s, treeHelp(cfg, need, ownerCat, force)); if (out === s) return s; changed = true; any = true; if (s.type === 'tableAsk') finder = true; return out; }
       if (!isObj(s) || s.source !== 'tree' || (s.type !== 'services' && s.type !== 'heroCarousel')) return s;
       changed = true; any = true;
       if (s.type === 'heroCarousel') { const r = treeSlides(cfg, s, ownerCat, force); r.popups.forEach((id) => need.add(id)); flows.push(...r.flows);
@@ -263,7 +277,7 @@ export function applyServicesTree(cfg) {
   /* automatic pop-ups list the services under them, which can need pop-ups of their own (at most four rounds: the tree's depth) */
   for (let round = 0; round < 4 && need.size; round++) {
     const now = [...need]; need.clear();
-    (cfg.categories || []).forEach((c) => { if (c && now.includes(c.id) && !have.has(popupId(c))) { const m = servicePopup(cfg, c); have.add(m.id); m.sections = fill(m.sections, c.id); modals.push(m); } });
+    (cfg.categories || []).forEach((c) => { if (c && now.includes(c.id) && !have.has(popupId(c))) { const m = servicePopup(cfg, c); have.add(m.id); (m.needs || []).forEach((id) => need.add(id)); delete m.needs; m.sections = fill(m.sections, c.id); modals.push(m); } });
   }
   const out = { ...cfg, pages, modals };
   if (flows.length) out.flows = [...(cfg.flows || []), ...flows];

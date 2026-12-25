@@ -156,6 +156,13 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
     const base = { where: ['Client need: ' + (P(n.title) || n.id)], go: { panel: 'needs', sel: n.id }, hidden: !!n.hidden };
     [['title', 'text', 'Name'], ['text', 'area', 'Short line'], ['desc', 'area', 'Longer text']].forEach(([key, kind, label]) => add({ obj: n, key, kind, label, path: [label] }, base));
   });
+  (cfg.categories || []).forEach((c) => { // a service's own kind of pop-up (tablemodel.js)
+    const p = c && c.popKind && c.pop; if (!p || typeof p !== 'object') return;
+    const base = { where: ['Service: ' + (P(c.label) || c.id), 'Its pop-up'], go: { panel: 'categories', sel: c.id }, hidden: !!c.off };
+    const keys = { compare: [['beforeLabel', 'text', 'Before words'], ['afterLabel', 'text', 'After words']], name: [['plate', 'text', 'Words on the picture'], ['ask', 'text', 'Line over the box']] }[c.popKind] || [];
+    keys.forEach(([key, kind, label]) => { if (P(p[key])) add({ obj: p, key, kind, label, path: [label] }, base); }); // empty = the built-in words
+    if (c.popKind === 'pick' || c.popKind === 'steps') (p.items || []).forEach((it) => { if (!it || typeof it !== 'object') return; [['title', 'text', 'Name'], ['text', 'area', 'Line']].forEach(([key, kind, label]) => { if (P(it[key])) add({ obj: it, key, kind, label, path: [P(it.title) || label, label] }, { ...base, hidden: base.hidden || !!it.hidden }); }); });
+  });
   (cfg.branches || []).forEach((b) => { // company branches (branches.js)
     if (!b || typeof b !== 'object') return;
     const base = { where: ['Branch: ' + (P(b.title) || b.id)], go: { panel: 'branches', sel: b.id }, hidden: !!b.hidden };

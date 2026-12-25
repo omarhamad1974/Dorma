@@ -41,6 +41,7 @@ import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; //
 import './heroside.css';
 import { briefSection, plannerSection } from './briefsite';
 import { finderSection } from './findersite';
+import { TABLE_SECTIONS, tableContact, paintNumbers, applySkin } from './tablesite'; // the On the table look (tablemodel.js)
 import { branchesSection } from './branchsite'; // company branches (branches.js)
 import { pinBranches } from './branches';
 import { printFormsSection } from './printformsite';
@@ -115,9 +116,10 @@ function renderSite(cfg,pageId){
   if (page){ const L=applyLevel(cfg,page); cfg=L.cfg; page=L.page; Site.cfg=cfg; setReduce(L.level==="static"); }
   const app=$("#app"); app.textContent=""; scrollTo(0,0); smoothTop();
   if (!page){ app.append(h("div",{class:"denied"},h("div",{},h("p",{class:"lede",text:ui("This site has no pages yet.")})))); return; }
+  applySkin(cfg,page); // Pages → a page → Page theme → On the table: the page's header and pop-ups (tablesite.js)
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
   const sections=page.sections.filter(s=>!s.hidden && (!s.previewOnly || Site.preview)); // hidden in the studio = not shown to visitors; preview-only = draft preview only
-  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover");
+  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover"||first.type==="tableHero"||first.type==="tableAsk");
   /* Pages → a Spotlight page: no header, menu, breadcrumbs or footer; a cover needs the dark colours for its pictures and silver logo */
   const spot=isSpot(page)&&!cfg.__proposal?spotBars(cfg,page):null; if (spot&&coverIn(page)) applyTheme(cfg,{mode:"dark"});
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
@@ -223,7 +225,7 @@ function toneHeader(cfg,head){
   const light=siteMode(cfg)==="light", heroLight=((cfg.theme||{}).light||{}).heroHeader!=="dark", overDark=head._overHero&&!(light&&heroLight), dark=!light||overDark;
   head.classList.toggle("tone-dark",light&&dark); head.classList.toggle("tone-light",!dark);
   /* Design → Header, logo and menus → Logo: each place has its own version for dark pages, light pages and (header) over a hero */
-  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
+  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",Site.page&&Site.page.skin==="table"?"dark":!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
   const ml=head.querySelector(".menu-logo"); if (ml) ml.replaceWith(logoNode(cfg,"menu",dark?"dark":"light",{alt:cfg.site.brand||"",cls:"menu-logo"}));
   const fl=$(".site-foot .foot-logo"); if (fl) fl.replaceWith(logoNode(cfg,"footer",light?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}));
   const b=head.querySelector(".mode-pill"); if (b){ const l=ui(light?"Switch to dark mode":"Switch to light mode"); b.innerHTML=light?MOON:SUN; b.setAttribute("aria-label",l); b.title=l; }
@@ -534,7 +536,7 @@ const SECTIONS={
       if (style==="meters"){ const segs=h("div",{class:"segs"}); const on=Math.round((+it.meter||0)/5); for (let k=0;k<20;k++) segs.append(h("i",{class:k<on?"on":""})); cell.append(segs); }
       grid.append(cell);
     });
-    w.append(grid); return h("section",{class:"sec"},w);
+    w.append(grid); const s=h("section",{class:"sec"},w); return style==="shapes"?paintNumbers(cfg,sec,s):s;
   },
   blog(cfg,sec){
     if (styleKind(sec)==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page),preview:Site.preview});
@@ -785,6 +787,9 @@ const SECTIONS={
   planner:plannerSection,
   finder:finderSection,
   branches(cfg,sec){ return branchesSection(cfg,sec,{preview:Site.preview}); },
+  /* On the table look: choices, doors, photos to move, conversation, piled cards, chat contact… (tablesite.js) */
+  ...TABLE_SECTIONS,
+  tableContact(cfg,sec,page){ return tableContact(cfg,sec,{form:()=>SECTIONS.quote(cfg,{id:sec.id,type:"quote",form:sec.form==="contact"?"contact":"quote",eyebrow:"",title:"",text:"",service:"",hint:sec.hint||""},page)}); },
   printForms:printFormsSection,
   /* You may also like + Materials and finishes explorer (relatedsite.js) */
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },

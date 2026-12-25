@@ -270,10 +270,27 @@ One choice for the whole page, so a long page does not look like the same box re
 
 ### Page theme (Pages and content → Pages → a page → Page theme)
 One press gives **one page** a whole look, built from settings the site already has: its Page rhythm, the cards and buttons on the page, a still background behind its sections, and how much it moves. Colours and fonts stay the site's (Moods in Design → Whole look change those for the whole site).
-- Themes: **Calm studio**, **Print shop**, **Editorial**, **Showcase**, **Blueprint**, **Warm glow** and **Quiet and still**. Each tile shows its background and says what it does. The card says which theme the page uses now, with *(changed)* when you changed a part of it by hand afterwards.
+- Themes: **Calm studio**, **Print shop**, **Editorial**, **Showcase**, **Blueprint**, **Warm glow**, **Quiet and still** and **On the table** (see below). Each tile shows its background and says what it does. The card says which theme the page uses now, with *(changed)* when you changed a part of it by hand afterwards.
 - After a press, the toast has **Undo**. **Back to site style** takes every part of the theme away again; the page's other settings stay.
 - Under the tiles you can set the page's own **Motion level** (or *Same as the site*) and the **Background behind this page's sections** (or *Same as the site* / *None here*).
 - A section with its own card look, background or animation keeps it.
+
+### The "On the table" look (big shapes, solid colours, things to play with)
+A friendly, hands-on look for whole pages. It uses four colours: the pop colour, white, the dark colour and the section colour. They come from your site and can be changed.
+- **Start a page with it**: New page → a ready-made starter → **Home, About or Service page, On the table**. On a page you already have: *Page theme → On the table* gives it the big round titles, the header and the pop-ups of this look; your sections stay, and you add the new ones with ＋. Undo and *Back to site style* work as for the other themes.
+- **Its colours and title font** are under the theme tiles while a page uses it. They count for every page with this look.
+- **Sections** (each has its own *Colour*):
+  - **I need help with…**: visitors pick a need; the title, the answer and three photos change with it. Filled from *Client needs*; choose which ones and how many.
+  - **Two doors**: your companies side by side with their services. Empty = filled from the services tree.
+  - **Photos on the table**: photos to drag around, and a button that tidies them up. Photo names are off; switch them on if you want them.
+  - **Conversation**: questions and answers as chat bubbles (good for who we are, mission and vision).
+  - **Piled cards**: big service cards that stack while scrolling. From the services tree, or your own.
+  - **Words beside a soft shape**: the top of a service page, with one clear button.
+  - **Chat contact**: WhatsApp, call, email and a short form that opens in place. The numbers come from Site basics.
+  - **Your name on it**, **Pick one** and **Photo steps**: small things to try, also used inside pop-ups.
+  - **Numbers → Style → Big shapes** draws the figures in coloured shapes.
+- **A different pop-up for each service**: Services and categories → a service → *Its pop-up and page* → **What its pop-up lets people do**: *Compare* (slide from before to after), *Pick one* (the picture follows the choice), *Your name on it* or *Steps*. If a picture or a choice is missing, a line says what to add and the pop-up stays as before. These pop-ups show the service's short description instead of the long one, so the part to try is seen at once. This works on every page, with or without the look.
+- Visitors who ask their phone or computer for less motion see everything without the movement.
 
 ### Desktop and tablet layout (Pages and content → Pages → a section → More options → Layout)
 - **Heading beside the content** (screens 1100px and up): the heading, small title and intro stay in a sticky column on one side while the cards scroll beside them. Choose start side, the other side, or *Alternate sides* (this section on one side, the next *Alternate* section on the other). The heading column can be narrow (30%), a third (35%) or wider (40%). Works on card grids, features, services, team, news, quotes and the Cards, Team and Steps blocks.

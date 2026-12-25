@@ -68,6 +68,17 @@ const SECTION={
   /* project brief form, what are you planning (briefsite.js) */
   brief:svg(T(10,6,44,4)+[0,1,2,3].map(i=>cir(16+i*16,20,4,i<2?C.ac:C.fa)).join("")+r(16,19.4,48,1.2,C.fa,0)+[0,1,2].map(i=>r(10+i*34,32,30,10,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",5)).join("")+L(10,50,60)+O(10,55,100,10,3)+B(88,69,22)),
   printForms:svg(T(10,6,44,4)+[0,1,2,3].map(i=>O(10+i*18,18,6,6,1.5)+L(18+i*18,20,8)).join("")+[0,1,2].map(i=>O(10+i*24,32,6,6,1.5)+L(18+i*24,34,13)).join("")+O(10,46,100,12,3)+T(16,50,30,4)+B(88,69,22)),
+  /* On the table look (tablesite.js) */
+  tableAsk:svg(T(8,14,40,7)+r(8,25,50,7,C.ac)+[0,1,2,3].map(i=>r(8+(i%2)*27,40+(i>>1)*10,24,7,i===0?C.ac:C.fg,3.5)).join("")+`<g transform="rotate(4 90 26)">`+P(68,10,44,30,6)+`</g>`+cir(76,56,12,C.pic)+`<g transform="rotate(-5 100 60)">`+P(86,48,28,20,5)+`</g>`),
+  tableDoors:svg(r(0,0,62,80,C.ac,0)+r(62,0,58,80,C.fg,0)+r(8,14,36,7,"#0b1528")+r(70,14,32,7,"#0b1528")+[0,1,2,3].map(i=>r(8+(i%2)*24,46+(i>>1)*13,21,9,"#0b1528",4.5)).join("")+[0,1].map(i=>r(70,46+i*13,30,9,"#0b1528",4.5)).join("")),
+  tableDesk:svg(T(8,6,44,4)+B(90,5,22)+[[10,20,-7],[44,16,5],[80,22,-4],[24,46,6],[62,46,-6]].map(([x,y,a])=>`<g transform="rotate(${a} ${x+15} ${y+12})">`+r(x-1.5,y-1.5,33,27,C.fg,1)+P(x,y,30,20,0)+`</g>`).join("")),
+  tableTalk:svg(r(8,8,62,16,C.fg,7)+r(40,29,72,18,C.ac,7)+r(8,52,54,16,C.fg,7)+r(14,14,40,4,"#0b1528")+r(48,35,54,3,"#0b1528")+r(48,41,38,3,"#0b1528")+r(14,58,34,4,"#0b1528")),
+  tableStack:svg(r(8,6,104,60,C.ac,8)+r(8,14,104,60,C.bl,8)+r(8,22,104,54,C.fg,8)+r(16,34,34,6,"#0b1528")+r(16,45,28,3,"#0b1528")+r(16,56,20,8,C.ac,4)+P(62,22,50,54,8)),
+  tableHero:svg(T(10,20,44,7)+T(10,31,34,7)+L(10,46,42)+B(10,56,26)+`<path d="M88 12c18 0 24 14 22 30s-12 28-28 26-22-14-20-30 10-26 26-26Z" fill="${C.pic}"/>`+cir(96,28,5,C.ac)),
+  tableContact:svg(r(0,0,120,80,"rgba(255,203,8,.25)",0)+r(8,8,66,18,C.fg,8)+r(15,14,46,5,"#0b1528")+r(62,32,50,13,C.bl,6)+r(72,48,40,13,"#0b1528",6)+r(56,64,56,12,C.fg,6)),
+  tableTry:svg(P(12,8,96,50,6)+`<g transform="rotate(-3 60 44)">`+r(34,36,52,14,C.fg,4)+`<text x="60" y="46.5" text-anchor="middle" font-size="9" font-weight="700" fill="#0b1528" font-family="sans-serif">Name</text></g>`+O(12,64,60,10,5)),
+  tablePick:svg(P(12,6,96,46,6)+[0,1,2].map(i=>r(12+i*30,58,26,10,i===1?C.ac:C.fa,5)).join("")),
+  tableLine:svg([0,1,2].map(i=>P(8+i*36,12+(i%2)*8,32,26,6)+L(8+i*36,44+(i%2)*8,24,C.fg)+L(8+i*36,50+(i%2)*8,28)).join("")),
   branches:svg(T(36,6,48,4)+[0,1,2].map(i=>O(10+i*34.5,16,31,56)+r(13+i*34.5,21,18,3,C.fg)+L(13+i*34.5,28,24)+L(13+i*34.5,33,20)+r(10.6+i*34.5,42,29.8,29.4,"rgba(42,143,224,.28)",1.5)+cir(25.5+i*34.5,55,3.4,C.ac)).join("")),
   finder:svg(T(36,6,48,4)+r(34,15,25,8,C.ac,4)+r(61,15,25,8,C.fa,4)+[0,1,2,3].map(i=>P(10+i*25.5,28,22.5,18)+r(10+i*25.5,46,22.5,24,"rgba(238,242,251,.1)",2)+L(13+i*25.5,51,15,C.fg)+L(13+i*25.5,57,12)+L(13+i*25.5,62,12)).join("")),
   planner:svg(T(10,6,52,4)+[0,1,2,3].map(i=>r(10+i*25.5,15,22.5,22,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)+L(13+i*25.5,31,14,i===1?C.fg:C.mu)).join("")+O(10,42,100,32,3)+[0,1].map(i=>cir(18+i*48,52,3,C.ac)+L(24+i*48,51,30,C.fg)).join("")+B(14,63,30)),
@@ -166,7 +177,7 @@ const PAGE={
   teampage:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+[0,1,2,3].map(i=>cir(22+i*25,38,7,C.pic)+L(14+i*25,49,16,C.fg)).join("")+[0,1,2].map(i=>T(14+i*34,58,16,6)).join("")+L(10,70,60,C.mu)),
 };
 /* Page starters added with the hero templates (blocks.js): drawn from the nearest existing drawing */
-Object.assign(PAGE,{papersizespage:PAGE.catalog,papertypespage:PAGE.catalog,glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage});
+Object.assign(PAGE,{papersizespage:PAGE.catalog,papertypespage:PAGE.catalog,glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage,tablehome:SECTION.tableAsk,tableabout:SECTION.tableTalk,tableservice:SECTION.tableHero});
 const FLOWDISP={
   row:svg(T(10,14,44,4)+[0,1,2].map(i=>B(10+i*36,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(38+i*36,39.3):"")).join("")+`<path d="M22 46 v10 h12" stroke="${C.ac}" fill="none" stroke-width="1.1"/>`+O(36,52,30,12)+L(40,57,18)),
   reveal:svg(T(10,10,44,4)+[0,1,2].map(i=>r(10+i*36,22,26,6,i===1?C.ac:"rgba(238,242,251,.22)",3)+(i<2?dots3(40+i*36,25):"")).join("")+r(10,38,30,30,C.fa,2)+P(45,38,30,30)+r(80,38,30,30,C.fa,2)),
