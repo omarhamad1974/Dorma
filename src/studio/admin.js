@@ -29,7 +29,7 @@ import Sortable from 'sortablejs';
 import { armedSortable } from './dragarm.js';
 import { loaderLogo, markHtml, previewLoader } from '../loader';
 import { optimizeImage, uploadSettings, fmtBytes, UPLOAD_FORMATS, MAX_UPLOAD_BYTES } from './optimize';
-import { uploadAccept, uploadKind, videoUploadType, uploadCategory, uploadDoneText } from './deviceupload';
+import { LIBRARY_ACCEPT, isModelFile, libraryRefuses, modelAccept, uploadAccept, uploadKind, videoUploadType, uploadCategory, uploadDoneText } from './deviceupload';
 import { labelKey } from './jump';
 import { PDF_MAX_BYTES, PDF_BIG_BYTES, pdfPages } from './proposalrefs';
 import { borrowedMedia, makeOwnCopies, SORTS, sortMedia, findDuplicates, bytesOf, fileNameOf, extOf, seoSlug, renamedAssetPath, parseMediaLink, linkOk, planFill } from './libtools';
@@ -2479,8 +2479,8 @@ async function uploadImagesToLibrary(files,opts={}){
   const kinds=opts.kinds||["image"];
   const cat=uploadCategory({slotCat:opts.category||"",newCat:NEWCAT.id,categories:D.categories});
   const out=[];
-  for (const f of files){ const kind=uploadKind(f,kinds);
-    if (!kind){ toast(f.name+(kinds.includes("video")?" isn't a picture or a video this place can show.":" isn't a picture.")); continue; }
+  for (const f of files){ const kind=kinds.includes("model")&&await isModelFile(f)?"model":uploadKind(f,kinds);
+    if (!kind){ toast(f.name+(kinds.includes("model")&&!kinds.includes("image")?" "+(libraryRefuses(f)||"isn't a 3D model. Pick a .glb file."):kinds.includes("video")?" isn't a picture or a video this place can show.":" isn't a picture.")); continue; }
     try { const label=prettyName(f.name); let m=null;
       if (kind==="model"){ m=await uploadModel(f,cat); if (!m) continue; }
       else if (kind==="lottie"){
@@ -2507,6 +2507,7 @@ async function uploadImagesToLibrary(files,opts={}){
 }
 /** A 3D model (.glb, for the "3D object on scroll" section) goes up as it is, after a check that the site can open it. */
 async function uploadModel(f,cat){
+  if (!isModelName(f.name)) f=new File([f],(f.name||"model").replace(/\.[^.]*$/,"")+".glb");
   if (f.size>MAX_UPLOAD_BYTES){ toast(f.name+" is "+fmtBytes(f.size)+", over the 25 MB limit. Ask for a lighter version of the model."); return null; }
   const bad=glbIssue(await f.arrayBuffer()); if (bad){ toast(f.name+" "+bad); return null; }
   toast("Uploading "+f.name+(f.size>5*1024*1024?" ("+fmtBytes(f.size)+": visitors on phones will wait for it, so a lighter one is better)":""));
@@ -2516,7 +2517,7 @@ async function uploadModel(f,cat){
 /** "Upload from this device" button: opens the phone's photo library / camera or the computer's files, uploads into
     the Library and hands the new items back (onDone). getCategory is read at press time so a nearby category choice counts. */
 function deviceUploadButton({ kinds=["image"], multi=false, getCategory=()=>"", onDone, label="Upload from this device", cls="btn sm" }={}){
-  const input=h("input",{type:"file",accept:uploadAccept(kinds),multiple:multi,hidden:true,"aria-hidden":"true",tabindex:"-1"});
+  const input=h("input",{type:"file",accept:uploadAccept(kinds,coarse())||null,multiple:multi,hidden:true,"aria-hidden":"true",tabindex:"-1"});
   const btn=h("button",{class:cls+" up-device",type:"button",html:IC.up+label,title:"Pick "+(multi?"one or more files":"a file")+" from this phone or computer. "+(multi?"They go":"It goes")+" into the Library"+(kinds.includes("image")?" (pictures optimized first)":"")+" and straight in here."});
   btn.addEventListener("click",()=>{ if (!(assetsApi||media())){ toast("Sign in online to upload from this device."); return; } input.click(); });
   input.addEventListener("change",async()=>{ const files=[...input.files]; input.value=""; if (!files.length) return;
@@ -2541,13 +2542,14 @@ function panelMedia(body){
   const drawNewCat=()=>{ newCat.textContent=""; const sel=categorySelect(NEWCAT.id,v=>{ NEWCAT.id=v; },{required:true}); sel.setAttribute("aria-label","Category for new items"); newCat.append(h("span",{class:"mono",text:"New items go into"}),sel); };
   if (!NEWCAT.id || !D.categories.some(c=>c.id===NEWCAT.id)) NEWCAT.id=uploadCategory({categories:D.categories}); // nothing chosen: Unclassified
   const needCat=()=>{ if (NEWCAT.id && D.categories.some(c=>c.id===NEWCAT.id)) return NEWCAT.id; toast("Choose a category for the new item first."); const s=$("select",newCat); if (s){ s.focus(); s.classList.add("need"); setTimeout(()=>s.classList.toggle("need",false),1600); } return ""; };
-  const up=h("input",{type:"file",accept:"image/*,video/mp4,video/webm,application/pdf,.pdf,audio/*,.mp3,.m4a,.aac,.wav,.ogg,.json,application/json,.glb,model/gltf-binary",multiple:true,hidden:true});
+  const up=h("input",{type:"file",accept:modelAccept(LIBRARY_ACCEPT,coarse())||null,multiple:true,hidden:true});
   up.addEventListener("change",async()=>{ const cat=needCat(); if (!cat){ up.value=""; return; }
     const files=[...up.files]; up.value=""; const keep=UPL.original; UPL.original=false; const results=[];
     for (const f of files){ try {
       if (isAudioFile(f)){ const m=await uploadAudio(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
-      if (isModelName(f.name)){ const m=await uploadModel(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
+      if (await isModelFile(f)){ const m=await uploadModel(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
       if (isLottieName(f.name)){ const m=await uploadLottie(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not a Lottie animation"}); continue; }
+      { const no=libraryRefuses(f); if (no){ toast(f.name+" "+no); results.push({name:f.name,error:"not uploaded"}); continue; } }
       if (/\.pdf$/i.test(f.name)||f.type==="application/pdf"){ const m=await uploadPdf(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
       toast((keep?"Uploading ":"Optimizing ")+f.name);
       const o=await optimizeImage(f,D.uploads,{keepOriginal:keep});
