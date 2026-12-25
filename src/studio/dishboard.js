@@ -11,16 +11,21 @@ import { toast, categorySelect, Admin } from './admin';
 import { askConfirm } from './confirmdlg';
 import { optimizeImage } from './optimize';
 import { dateWords, newsSince, ENGLISH_ON, STATUSES, PRIORITIES, priorityWord, stateWord, plateWord, stateOf, dueWords, dayOf, plateView, whereNow, readLink, linkParts, linkState, canTake, newsWords, moveWords, foodOf, sideSpot } from './dish';
-import { Dish, canDish, loadDish, loadChat, addTask as addTask_, changeTask as changeTask_, takeTask as takeTask_, removeTask as removeTask_, say as say_, unsay as unsay_, savePlate, removePlate, saveAvatar as saveAvatar_, toLibrary as toLibrary_, removeFile as removeFile_, fileGuests, addLink as addLink_, switchLink as switchLink_, news as news_, newsSeen as newsSeen_, newToPop, publicUrl } from './dishstore';
+import { Dish, canDish, loadDish, loadChat, addTask as addTask_, changeTask as changeTask_, takeTask as takeTask_, removeTask as removeTask_, say as say_, unsay as unsay_, savePlate, removePlate, saveSound, saveAvatar as saveAvatar_, toLibrary as toLibrary_, removeFile as removeFile_, fileGuests, addLink as addLink_, switchLink as switchLink_, news as news_, newsSeen as newsSeen_, newToPop, publicUrl } from './dishstore';
 import { FOODS, ICON, CHILLI } from './dishart';
 import { sendFile } from './dishsend';
-import { play, soundOn, setSound } from './dishsound';
+import { play, soundOn, setSound, readClip, hasOwn } from './dishsound';
+import { MOMENTS, CLIP_FILE, newsSound } from './dishclip';
 
 const L = (en, ar) => ({ en, ar });
 const W = {
   title: L('Dish of the Day', 'طبق اليوم'), now: L('Where are we now', 'أين نحن الآن'), served: L('served', 'تم تقديمها'), of: L('of', 'من'),
   noTasks: L('No tasks yet. Put the first one on a plate.', 'لا توجد مهام بعد. ضع أول مهمة على طبق.'),
-  sound: L('Sounds', 'الأصوات'), on: L('on', 'مفعّلة'), off: L('off', 'متوقفة'), news: L('Notifications', 'الإشعارات'), noNews: L('Nothing new.', 'لا جديد.'), browser: L('Also show them on this device while the studio is open', 'إظهارها على هذا الجهاز أيضًا أثناء فتح الاستوديو'),
+  sound: L('Sounds', 'الأصوات'), ownSay: L('Your own notification sounds: 2 to 3 seconds each, MP3 or a voice recording. “Any notification” plays for everything without its own sound. A task can have its own sound too, inside the task.', 'أصواتك الخاصة للإشعارات: من ثانيتين إلى 3 ثوانٍ، ملف MP3 أو تسجيل صوتي. «أي إشعار» يعمل لكل ما ليس له صوت خاص. ويمكن أن يكون لكل مهمة صوتها من داخل المهمة.'),
+  m_any: L('Any notification', 'أي إشعار'), m_urgent: L('An urgent task', 'مهمة عاجلة'), m_task: L('Sound of this task', 'صوت هذه المهمة'), usual: L('The usual notification sound', 'صوت الإشعار المعتاد'),
+  m_help: L('Someone needs help', 'أحدهم يحتاج مساعدة'), m_mine: L('A task came to your plate', 'وصلت مهمة إلى طبقك'), m_serve: L('A task was served', 'تم تقديم مهمة'),
+  builtIn: L('Built-in sound', 'الصوت الأساسي'), listen: L('Listen', 'استمع'), upSound: L('Upload a sound', 'رفع صوت'), newSound: L('Replace', 'استبدال'), oldSound: L('Back to the built-in sound', 'العودة إلى الصوت الأساسي'),
+  sLong: L('Too long: 5 seconds at most.', 'الملف طويل: 5 ثوانٍ كحد أقصى.'), sBad: L("This file can't be read as a sound.", 'تعذرت قراءة هذا الملف كصوت.'), sSaved: L('Sound saved.', 'تم حفظ الصوت.'), on: L('on', 'مفعّلة'), off: L('off', 'متوقفة'), news: L('Notifications', 'الإشعارات'), noNews: L('Nothing new.', 'لا جديد.'), browser: L('Also show them on this device while the studio is open', 'إظهارها على هذا الجهاز أيضًا أثناء فتح الاستوديو'),
   blocked: L('This browser blocks notices from this site. Allow them in the browser\'s site settings.', 'المتصفح يمنع الإشعارات من هذا الموقع. اسمح بها من إعدادات الموقع في المتصفح.'),
   full: L('Board only', 'اللوحة فقط'), leave: L('Back to the studio', 'العودة إلى الاستوديو'), plates: L('Plates and people', 'الأطباق والأشخاص'),
   task: L('Task', 'مهمة'), note: L('Note', 'ملاحظة'), idea: L('Idea', 'فكرة'), addTask: L('Add a task…', 'أضف مهمة…'), addNote: L('Write a note…', 'اكتب ملاحظة…'), addIdea: L('Share an idea…', 'شارك فكرة…'), add: L('Add', 'إضافة'),
@@ -148,7 +153,7 @@ function bellBox() {
 const noticesOn = () => { try { return !!window.Notification && Notification.permission === 'granted' && localStorage.getItem('dorma.dishNotices') === 'on'; } catch { return false; } };
 /** New things from others: a small sound, and a notice from the browser when the person allowed it. */
 function popNews() {
-  const fresh = newToPop(); if (!fresh.length) return; if (!V.first) play('note');
+  const fresh = newToPop(); if (!fresh.length) return; if (!V.first) play(newsSound(fresh, hasOwn));
   if (!noticesOn() || document.visibilityState === 'visible' && ROOT && ROOT.isConnected) return;
   fresh.slice(0, 3).forEach((n) => { try { const x = new Notification(w('title'), { body: newsText(n), tag: 'dish-' + n.id }); x.onclick = () => { window.focus(); x.close(); }; } catch { /* phones without a service worker can't */ } });
 }
@@ -283,6 +288,7 @@ function openSheet() {
     isTask ? part('dsh-ab', w('about'), about) : null,
     part('dsh-links', w('links'), h('div', { class: 'dsh-linkbox' })),
     isTask ? part('dsh-files', w('files'), h('div', { class: 'dsh-filebox' })) : null,
+    isTask && own() ? taskSound(t) : null,
     isTask && can ? part('dsh-guests', w('guests'), h('div', { class: 'dsh-guestbox' })) : null,
     part('dsh-chat', w('chat'), h('div', { class: 'dsh-says', 'aria-live': 'polite' }), can ? chatForm(t) : null),
     h('p', { class: 'dsh-by' }, h('bdi', { text: t.author }), t.author ? ' · ' : '', h('bdi', { text: dateWords(t.created_at, lang()) })),
@@ -413,5 +419,20 @@ function setTable() {
   });
   const n = h('input', { type: 'text', maxlength: 60, dir: 'auto', placeholder: w('name'), 'aria-label': w('name') });
   box.append(h('form', { class: 'dsh-prow new', onsubmit: async (e) => { e.preventDefault(); if (!n.value.trim()) return; V.plates = true; if (!(await savePlate({ name: n.value, pos: Date.now() / 1000 }))) { fail(); return; } play('drop'); draw(); ROOT.querySelector('.dsh-prow.new input')?.focus(); } }, n, h('button', { type: 'submit', class: 'dsh-b main', text: w('addPlate') })));
+  box.append(h('h3', { text: w('sound') }), h('p', { text: w('ownSay') }), ...MOMENTS.map((m) => soundRow(m)));
   return box;
+}
+const taskSound = (t) => { const row = soundRow(t.id, t, () => row.replaceWith(taskSound(t))); return row; };
+/** One kind of notification, or one task (the owner's): listen, upload its own short clip, or go back to the usual sound. */
+function soundRow(m, task = null, redraw = draw) {
+  const own = Dish.sounds.find((x) => x.moment === m), name = w(task ? 'm_task' : 'm_' + m), general = !task && m !== 'any' && hasOwn('any'), usual = task || general ? w('usual') : w('builtIn');
+  const inp = h('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.wav,.aac,.ogg', hidden: true }), up = h('button', { type: 'button', class: 'dsh-b sm', text: own ? w('newSound') : w('upSound'), 'aria-label': (own ? w('newSound') : w('upSound')) + ': ' + name, onclick: () => inp.click() });
+  inp.addEventListener('change', async () => {
+    const f = inp.files[0]; inp.value = ''; if (!f) return; up.disabled = true; let audio = '';
+    try { if (f.size > CLIP_FILE) throw new Error('long'); audio = await readClip(f); } catch (e) { up.disabled = false; toast(w(e?.message === 'long' ? 'sLong' : 'sBad')); return; }
+    if (!(await saveSound(m, { name: f.name, audio, task_id: task ? task.id : null }))) { up.disabled = false; fail(); return; }
+    toast(w('sSaved')); play(m, true); redraw();
+  });
+  return h('div', { class: 'dsh-prow dsh-srow', 'data-moment': m }, task && !own ? null : btn('dsh-ic', w('listen') + ': ' + name, ICON.sound, () => play(!own && general ? 'any' : m, true)), h('span', {}, h('b', { text: name }), h('small', { dir: 'auto', text: own ? own.name : usual })), inp, up,
+    own ? btn('dsh-x', w('oldSound') + ': ' + name, ICON.close, () => ask('Go back to the built-in sound? Your clip is deleted.', 'العودة إلى الصوت الأساسي؟ سيُحذف ملفك.', async () => { if (!(await saveSound(m, null))) fail(); redraw(); })) : null);
 }

@@ -73,3 +73,10 @@ reset role; select 'removed for good', public.dish_member_remove(id) ->> 'drop' 
 set role authenticated; select set_config('test.uid','00000000-0000-0000-0000-0000000000a1',false);
 select 'offered for price requests', count(*) from json_array_elements(public.rfq_people()) x where x ->> 'role' in ('dish','guest');
 reset role;
+set role authenticated; select set_config('test.uid','00000000-0000-0000-0000-0000000000a1',false);
+select 'the owner adds a sound'; insert into public.dish_sounds (moment, audio) values ('any', 'data:audio/wav;base64,UklGRg==');
+insert into public.dish_sounds (moment, task_id, audio) select id::text, id, 'data:audio/wav;base64,UklGRg==' from public.dish_tasks limit 1;
+select 'sound with a wrong key (refused)'; insert into public.dish_sounds (moment, audio) values ('x', 'data:audio/wav;base64,UklGRg==');
+select set_config('test.uid','00000000-0000-0000-0000-0000000000a2',false); select 'board-only hears', count(*) from public.dish_sounds;
+select 'board-only changes sounds (refused, 0)'; insert into public.dish_sounds (moment, audio) values ('help', 'data:audio/wav;base64,UklGRg=='); with d as (delete from public.dish_sounds returning 1) select 'deleted', count(*) from d;
+select set_config('test.uid','00000000-0000-0000-0000-0000000000a3',false); select 'guest hears', count(*) from public.dish_sounds; reset role;
