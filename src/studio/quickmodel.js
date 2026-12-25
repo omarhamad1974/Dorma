@@ -53,7 +53,7 @@ export const TILES = [
   { id: 'brand', label: 'Site basics', panel: 'site', icon: 'lang' },
   { id: 'otherSites', label: 'Other sites', panel: 'sites', icon: 'home' },
   { id: 'team', label: 'Team', panel: 'team', icon: 'clients' },
-  { id: 'dishTile', label: 'Dish of the Day', panel: 'dish', icon: 'clients', badge: 'dish' }
+  { id: 'dishTile', label: 'Dish of the Day', panel: 'dish', icon: 'dish', badge: 'dish' }
 ];
 export const MAX_TILES = 8;
 export const DEFAULT_TILES = ['editPage', 'addNews', 'addPhotos', 'messages', 'clients', 'presentations', 'priceRequests', 'socialPost'];

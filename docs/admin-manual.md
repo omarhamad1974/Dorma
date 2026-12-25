@@ -1139,7 +1139,7 @@ Put this site on a client's own hosting, with the client's web address, from a b
 
 ### Dish of the Day (طبق اليوم): the team's board
 
-Studio → **Dish of the Day**, or open the site's address with `#dish` at the end for the board alone. It is in Arabic.
+Press the blue **طبق اليوم** button in the studio's top bar, or in Quick mode on the phone. It is also in the sidebar as **Dish of the Day**. Or open the site's address with `#dish` at the end for the board alone. It is in Arabic.
 
 - **Plates.** One plate per person. The band takes the colour of the most pressing task: blue not started, yellow in progress, pink needs help, red late, green all served. The owner adds plates, names and photos with the plate button at the top, and links each plate to a studio account. Each person can change their own photo.
 - **Add** a task, a note or an idea in the box under a plate. Tap it to open it: status, whose plate, priority (one or two chillies), expected date, details, links, files and chat.

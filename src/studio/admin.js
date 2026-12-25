@@ -343,6 +343,7 @@ function updateTop(){
     Store.siteId?h("span",{class:"sk-tag",title:"You are editing another site, not Dorma. Switch sites at the top of the side bar.",text:"Site: "+((Store.siteInfo&&Store.siteInfo.name)||Store.siteId)}):null,
     h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"||st==="conflict"?"err":Store.mode==="local"?"local":""),role:st==="conflict"?"button":"status",tabindex:st==="conflict"?"0":null,style:st==="conflict"?"cursor:pointer":null,title:st==="conflict"?"Choose what to do with the draft from another device":null,onclick:st==="conflict"?()=>Store.onConflict&&Store.onConflict():null},h("i"),label),
     diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"The draft differs from the live site. See what changed since the last Publish",html:"<span class=\"nl\">Not live yet · </span>What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
+    tabOk("dish")&&Admin.panel!=="dish"?h("button",{class:"btn dish-btn",type:"button",title:"Dish of the Day: the team's board","aria-label":"Dish of the Day",html:IC.dish+'<span lang="ar">طبق اليوم</span>',onclick:()=>openPanel("dish")}):null, // the team board, one press away
     canMake()?newMenu():null,
     previewMenu(),
     diff&&cantPublish().length?h("button",{class:"btn primary",type:"button",html:IC.up+"Send for approval",title:"Your role can't publish "+cantPublish().map(areaName).join(", ")+". The owner is told and publishes it.",onclick:()=>askApproval()}):
@@ -350,6 +351,7 @@ function updateTop(){
     WF?h("button",{class:"btn",type:"button",title:"How do I…? Common jobs in a few steps","aria-label":"How do I…?",text:"?",onclick:()=>WF.openHowto()}):null,
     moreMenu()].filter(Boolean)); // an empty slot (null) would show as the word "null"
   if (WF) WF.statusChanged();
+  drawBadges();
 }
 /* The top bar keeps one row: Preview and More open small menus with the less used buttons (Site map is in the side bar,
    Create from services in New…). */
@@ -531,7 +533,7 @@ function drawBadges(){
   const put=(el,n,what)=>{ if (!el) return; const old=el.querySelector(".adm-badge"); if (old) old.replaceWith(); if (n>0) el.append(h("span",{class:"adm-badge","aria-label":n+" "+what,title:n+" "+what,text:n>99?"99+":String(n)})); };
   $$(".adm-side button[data-g=inbox],.adm-mobile-nav button[data-g=inbox]").forEach(b=>put(b,Badges.unread,"unread"));
   $$(".adm-side button[data-g=clients],.adm-mobile-nav button[data-g=clients]").forEach(b=>put(b,Badges.unread+Badges.newOpens+Badges.wishes+Badges.rfq,Badges.unread?"new messages, prices, wish lists and presentation opens":Badges.rfq?"new prices, wish lists and presentation opens":Badges.wishes?"new wish lists and presentation opens":"new presentation opens"));
-  $$(".adm-side button[data-g=dish],.adm-mobile-nav button[data-g=dish]").forEach(b=>put(b,Badges.dish,"new on the team board"));
+  $$(".adm-top .dish-btn,.adm-side button[data-g=dish],.adm-mobile-nav button[data-g=dish]").forEach(b=>put(b,Badges.dish,"new on the team board"));
   $$(".adm-side button[data-g=team],.adm-mobile-nav button[data-g=team]").forEach(b=>put(b,Badges.requests,"waiting for approval"));
   $$("#admSub .tabs button").forEach(b=>{ const t=b.dataset.k; if (t==="inbox") put(b,Badges.unread,"unread"); else if (t==="proposals") put(b,Badges.newOpens,"new opens"); else if (t==="wishlists") put(b,Badges.wishes,"new wish lists"); else if (t==="rfq") put(b,Badges.rfq,"new prices received"); else if (t==="changelog") put(b,Badges.requests,"waiting for approval"); });
 }
