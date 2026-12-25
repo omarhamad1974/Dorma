@@ -31,6 +31,7 @@ export const AREA_COLOURS = [
   ['design', 'Design', 'Violet'],
   ['blocks', 'Building blocks', 'Green'],
   ['media', 'Library', 'Yellow'],
+  ['dish', 'Dish of the Day', 'Gold'],
   ['social', 'Social', 'Pink'],
   ['care', 'Site care', 'Cyan'],
   ['hosting', 'Sites and hosting (old area, now in Site care)', 'Sky'],

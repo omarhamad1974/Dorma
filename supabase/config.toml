@@ -35,3 +35,8 @@ verify_jwt = false
 # Buffer key is kept in public.social_connection, readable only with the service key Supabase gives every function.
 [functions.social-post]
 verify_jwt = false
+
+# The guest upload page of the Dish of the Day board (#drop/<token>). Guests have no account: the function checks the
+# link's secret itself (public.dish_drop_*), and only it may call those database functions.
+[functions.dish-drop]
+verify_jwt = false

@@ -1137,6 +1137,21 @@ Put this site on a client's own hosting, with the client's web address, from a b
 
 ---
 
+### Dish of the Day (طبق اليوم): the team's board
+
+Studio → **Dish of the Day**, or open the site's address with `#dish` at the end for the board alone. It is in Arabic.
+
+- **Plates.** One plate per person. The band takes the colour of the most pressing task: blue not started, yellow in progress, pink needs help, red late, green all served. The owner adds plates, names and photos with the plate button at the top, and links each plate to a studio account. Each person can change their own photo.
+- **Add** a task, a note or an idea in the box under a plate. Tap it to open it: status, whose plate, priority (one or two chillies), expected date, details, links, files and chat.
+- **Pass a task on** by dragging it to another plate with a mouse, or with *On whose plate* inside the task. A task is always on one plate only.
+- **Where are we now** shows every task as one piece of the bar. Tap a colour to see only those.
+- **Files** go straight into the Library folder chosen on the task.
+- **Guest upload link** (inside a task): anyone with the link can add files to that task and see nothing else. It ends after the days you choose (14 unless changed, 90 at most), and you can switch it off at any time. Guests' files stay hidden from the site until someone presses *Approve for use*.
+- **Bell and sounds.** The bell shows what others did. Notices on the device appear only while the studio is open. The speaker button turns sounds off.
+- **People.** Team → People: give the role *Dish of the Day* to someone who should see only this board and the Library.
+
+The board saves by itself. It has nothing to do with Publish and visitors never see it.
+
 ## 2. What you cannot edit in the studio
 
 These need a code change or a change in GitHub or Supabase. Ask for them as a new task.

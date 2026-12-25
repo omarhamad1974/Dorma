@@ -31,7 +31,7 @@ const clamp = (v, lo, hi, d) => { const n = +v; return v !== '' && v != null && 
  */
 export function pageAt(cfg, address) {
   const id = String(address || '');
-  if (/^(admin|for|client|rfq|_blk|_ad)(\/|$)/.test(id)) return null;
+  if (/^(admin|for|client|rfq|drop|dish|_blk|_ad)(\/|$)/.test(id)) return null;
   const pages = (cfg && cfg.pages) || [];
   if (/^post\//.test(id)) { const p = ((cfg && cfg.posts) || []).find((x) => x && (x.slug || x.id) === id.slice(5)); return { id, title: (p && p.title) || '' }; }
   const exact = pages.find((p) => p.id === id);

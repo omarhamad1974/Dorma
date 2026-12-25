@@ -16,7 +16,7 @@ export { normalize };
 import { clone } from './core';
 import { currentTag, rememberTag, tagFromUrl, withoutTag } from './campaigntags';
 import { Site, renderSite } from './site';
-import { renderAdmin } from './admin';
+import { Admin, renderAdmin } from './admin';
 import { leaveStudioText } from './comfort';
 import { renderProposal } from './proposalsite';
 import { dataBytes, addRecord } from './pubtime';
@@ -121,7 +121,7 @@ const timedFetch: typeof fetch = (input, init) => {
   return fetch(input, { ...init, signal: ctl.signal }).finally(() => clearTimeout(t));
 };
 let client: SupabaseClient | null = null;
-function db(): SupabaseClient {
+export function db(): SupabaseClient {
   if (!client) client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     global: { fetch: timedFetch },
@@ -181,7 +181,7 @@ async function loadLive(sb: SupabaseClient, signedIn: boolean): Promise<void> {
     if (!row || Date.parse(row.updated_at) === Store.liveAt) return;
     use(row); Store.fromCopy = false;
     const h = location.hash.slice(1), sp = seesSite(Store) ? null : insteadNow(Store.live), hold = !!sp && !document.querySelector(`[data-spot="${sp.id}"]`); // just switched on: always switch
-    if ((hold || scrollY < 40) && (hold || !document.querySelector('#modalRoot .panel')) && h !== 'admin' && !/^(for|client|rfq)(\/|$)/.test(h)) route();
+    if ((hold || scrollY < 40) && (hold || !document.querySelector('#modalRoot .panel')) && h !== 'admin' && !/^(for|client|rfq|drop|dish)(\/|$)/.test(h)) route();
   });
 }
 
@@ -1115,7 +1115,7 @@ export async function markOpensSeen(id: string): Promise<boolean> {
 
 /* ---------- studio badges ----------
    Unread messages (Inbox) and proposal opens nobody has looked at yet (Clients and messages → Presentations). */
-export const Badges = { unread: 0, newOpens: 0, requests: 0, wishes: 0, rfq: 0, at: 0, listeners: [] as Array<() => void> };
+export const Badges = { unread: 0, newOpens: 0, requests: 0, wishes: 0, rfq: 0, dish: 0, at: 0, listeners: [] as Array<() => void> };
 export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
     const { data, error } = await db().rpc('studio_badges');
@@ -1705,12 +1705,14 @@ function markSeen(p: { id: string }): void {
 export function route(): void {
   const id = (location.hash || '').slice(1) || staticRoute();
   document.querySelectorAll('.nm-bar').forEach((n) => n.remove()); // name labels' bar (namelabelsite.js): the site draws it again
-  if (id === 'admin') { Site.preview = false; void renderAdmin(); return; }
+  if (id === 'dish' && !Store.siteId) { Admin.panel = 'dish'; Admin.dishOnly = true; Site.preview = false; void renderAdmin(); return; } // the team board alone (dishboard.js)
+  if (id === 'admin') { Admin.dishOnly = false; Site.preview = false; void renderAdmin(); return; }
   // presentations, client sign-in and price requests are Dorma's: another site's address never opens them
   const dormaOnly = !Store.siteId;
   if (dormaOnly && /^for\//.test(id)) { leaveStudioText(); void renderProposal(id); return; }
   if (dormaOnly && (id === 'client' || /^client\//.test(id))) { leaveStudioText(); renderClientPortal(id); return; }
   if (dormaOnly && (id === 'rfq' || /^rfq\//.test(id))) { leaveStudioText(); void import('./rfqsite').then((m) => m.renderRfq(id)); return; }
+  if (dormaOnly && /^drop\//.test(id)) { leaveStudioText(); void import('./dishdrop').then((m) => m.renderDrop(id)); return; } // a guest's upload page
   leaveStudioText(); // the studio's text size is for the studio only
   /* Spotlight pages (spotlight.js): visitors see one instead of the site or before it; the team sees the site and
      opens the page itself as a preview */
