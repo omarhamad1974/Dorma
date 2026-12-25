@@ -49,6 +49,7 @@ const I = {
   star: '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9-4.3-4.1 5.9-.8z"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   x: '<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',
+  dish: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>',
   pick: '<svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>',
   publish: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
@@ -340,6 +341,10 @@ export function mountWayfinding(root, api) {
         h('span', { class: 'wf-tile-i', html: I[t.icon] || I.chev }), h('b', { text: t.label }), n ? h('span', { class: 'adm-badge', 'aria-label': n + ' new', text: n > 99 ? '99+' : String(n) }) : null); };
     const tapEdit = api.preview ? h('button', { type: 'button', class: 'wf-tapedit', onclick: () => { closeSheet(); api.preview(); } },
       h('span', { class: 'wf-tile-i', html: I.pick }), h('span', { class: 'wf-row-t' }, h('b', { text: 'Tap to edit' }), h('small', { text: 'Open the site and tap what you want to change' })), h('span', { class: 'wf-row-i', html: I.chev })) : null;
+    /* the team's board has its own button here, whatever tiles the person chose */
+    const dish = allowed('dish') ? h('button', { type: 'button', class: 'wf-tapedit wf-dish', onclick: () => { closeSheet(); setFocus(null); api.openPanel('dish'); } },
+      h('span', { class: 'wf-tile-i', html: I.dish }), h('span', { class: 'wf-row-t' }, h('b', { lang: 'ar', text: 'طبق اليوم' }), h('small', { text: 'Dish of the Day: the team\'s board' })),
+      badges.dish > 0 ? h('span', { class: 'adm-badge', 'aria-label': badges.dish + ' new', text: badges.dish > 99 ? '99+' : String(badges.dish) }) : null, h('span', { class: 'wf-row-i', html: I.chev })) : null;
     const howtoBtn = h('button', { type: 'button', class: 'wf-tapedit wf-howto', onclick: () => openHowto() },
       h('span', { class: 'wf-tile-i', html: I.search }), h('span', { class: 'wf-row-t' }, h('b', { text: 'How do I…?' }), h('small', { text: 'Common jobs in a few steps, with a button that takes you there' })), h('span', { class: 'wf-row-i', html: I.chev }));
     /* Workspaces: My tiles, or the tiles and tabs of one kind of work (workspaces.js). The same choice as the sidebar's. */
@@ -360,7 +365,7 @@ export function mountWayfinding(root, api) {
       h('button', { type: 'button', class: 'btn sm', text: 'Show every area', onclick: () => { api.setWorkspace(''); openStart(); } }))
       : h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>All settings</span>' }), h('div', { class: 'wf-areas' },
       api.groups.map(G => h('button', { type: 'button', 'data-g': G[0], class: 'wf-area' + (G[0] === groupOf(A.panel)[0] ? ' on' : ''), onclick: () => openGroup(G) }, h('b', { text: G[1] }), h('small', { text: G[3].map(panelLabel).join(' · ') })))));
-    home.append(...[wsRow, wsSay, tapEdit, howtoBtn, tiles, waiting,
+    home.append(...[wsRow, wsSay, dish, tapEdit, howtoBtn, tiles, waiting,
       pins.length ? sec('Pinned', I.star, pins, '') : null, recent.length ? sec('Recent', I.clock, recent.slice(0, 4), '') : null,
       areas, quick].filter(Boolean));
     openSheet('Quick mode', [h('label', { class: 'wf-search-box', html: I.search }, input), results, home], 'is-start');
