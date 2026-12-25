@@ -7,27 +7,19 @@
    - POP_KINDS / popKindSection(): a service's own kind of pop-up (c.popKind, c.pop): compare, pick one, your name on it, steps.
    Tested in tests/tablestyle.test.ts. No DOM. */
 
+import { styleColours } from './stylekit';
+
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const hex = (v) => typeof v === 'string' && /^#[\da-f]{6}$/i.test(v);
 const has = (v) => (typeof v === 'string' ? !!v.trim() : isObj(v) && !!(String(v.en || '').trim() || String(v.ar || '').trim()));
 const T2 = (en, ar) => ({ en, ar });
 const NONE = () => ({ type: 'none', target: '' });
 const act = (a) => isObj(a) && !!a.type && a.type !== 'none';
 
 export const TONES = [['', 'Automatic'], ['pop', 'Pop colour'], ['paper', 'White'], ['deep', 'Dark colour'], ['ground', 'Section colour'], ['none', 'No colour (the page shows through)']];
-export const TABLE_FONTS = [['', 'Big and round (Unbounded, Alexandria for Arabic)'], ['site', 'The site\'s own title font']];
 export const HERO_SHAPES = [['blob', 'Soft moving shape'], ['circle', 'Circle'], ['arch', 'Arch'], ['round', 'Rounded picture']];
 
-/** The four colours in use: the site's own, or the ones chosen for this style. */
-export function tableColours(theme) {
-  const t = theme || {}, own = isObj(t.table) ? t.table : {}, sec = isObj(t.sections) ? t.sections : {};
-  return {
-    pop: hex(own.pop) ? own.pop : hex(t.accent) ? t.accent : '#ffcb08',
-    paper: hex(own.paper) ? own.paper : '#ffffff',
-    deep: hex(own.deep) ? own.deep : hex(t.ink) ? t.ink : '#002a52',
-    ground: hex(own.ground) ? own.ground : hex(sec.bg) ? sec.bg : hex(t.panel) ? t.panel : '#2a47b0',
-  };
-}
+/** The four colours in use: the site's own, or the ones chosen for this style (stylekit.js). */
+export const tableColours = (theme) => styleColours(theme, 'table');
 /** What each section stands on when its colour is left on Automatic. */
 const AUTO = { tableAsk: 'ground', tableDesk: 'deep', tableTalk: 'ground', tableStack: 'paper', tableHero: 'ground', tableContact: 'pop', tableTry: 'ground', tablePick: 'pop', tableLine: 'paper', stats: 'paper' };
 /** The tone a section stands on ('' = none). */

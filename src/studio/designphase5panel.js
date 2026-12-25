@@ -13,7 +13,8 @@ import { MOTION_LEVELS, PAGE_MOTION_LEVELS } from './motionlevel';
 import { BACKDROPS, BACKDROP_GROUPS, cleanBackdrop, backdropCss, backdropOpacity, backdropWords } from './backdrops';
 import { PAGE_THEMES, applyPageTheme, clearPageTheme, themeWords } from './pagethemes';
 import { Store } from './store';
-import { TABLE_FONTS, tableColours } from './tablemodel';
+import { styleOf } from './stylekit';
+import { styleFields, styleTiles } from './stylespanel';
 import { locate, tryCopy } from './trymodel';
 import { copyWith, tryTile } from './trypanel';
 import './backdrops.css';
@@ -89,7 +90,8 @@ export function pageThemeCard(p, card, onChange = () => {}) {
   const draw = () => {
     body.textContent = '';
     body.append(h('p', { class: 'adm-intro', style: 'margin:0', text: 'Give this page a whole look in one press: its rhythm, its cards and buttons, a background behind its sections and how much it moves. Colours and fonts stay the site\'s. Sections with their own settings keep them. Now: ' + themeWords(p) + '.' }));
-    body.append(h('div', { class: 'pth-grid' }, PAGE_THEMES.map((t) => {
+    body.append(h('p', { class: 'deco-h', text: 'Three site styles' }), h('p', { class: 'hint', style: 'margin:0', text: 'Each has its own sections, header and pop-ups. Press one: the page\'s words, pictures and buttons move with it. Undo takes it back.' }), styleTiles(p, redraw), h('p', { class: 'deco-h', text: 'Or a lighter look for ordinary sections' }));
+    body.append(h('div', { class: 'pth-grid' }, PAGE_THEMES.filter((t) => !t.set.skin).map((t) => {
       const on = p.pageTheme === t.id, el = h('button', { type: 'button', class: 'pth-t' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false' }, sample(t.set.backdrop.kind, t.set.backdrop), h('b', { text: t.label }), h('small', { text: t.say }));
       const use = () => { before(); const snap = applyPageTheme(p, t.id); touch({ theme: true }); redraw(); if (snap) undoToast('This page now uses ' + t.label + '.'); };
       el.addEventListener('click', tryTile(el, { id: t.id, label: t.label, family: 'page', where: { level: 'page', page: p.id }, now: on, copy: () => copyWith((c) => { const q = (c.pages || []).find((x) => x.id === p.id); if (q) applyPageTheme(q, t.id); }), use }));
@@ -98,11 +100,7 @@ export function pageThemeCard(p, card, onChange = () => {}) {
     body.append(h('div', { class: 'pth-acts' },
       h('button', { type: 'button', class: 'btn sm', text: 'Back to site style', disabled: p.pageTheme || p.rhythm || p.backdrop || p.motionLevel || (p.deco && Object.keys(p.deco).length) ? null : true,
         onclick: () => { before(); const snap = clearPageTheme(p); touch({ theme: true }); redraw(); undoToast('This page follows the site style again.'); void snap; } })));
-    if (p.skin === 'table') { const T = Store.draft.theme, t = T.table && typeof T.table === 'object' ? T.table : (T.table = {}), now = tableColours({ ...T, table: {} }); // the four colours and the title font, for every page with this look
-      body.append(h('p', { class: 'deco-h', text: 'On the table: colours and titles (every page with this look)' }), fieldsFor(t, [
-        ['pop', 'color', 'Pop colour', { optional: true, placeholder: 'Site pop colour ' + now.pop }], ['paper', 'color', 'White parts', { optional: true, placeholder: 'White' }],
-        ['deep', 'color', 'Dark colour', { optional: true, placeholder: 'Site page colour ' + now.deep }], ['ground', 'color', 'Section colour', { optional: true, placeholder: 'Site section colour ' + now.ground }],
-        ['font', 'select', 'Titles', { options: TABLE_FONTS, preview: false }]], () => touch({ theme: true }))); }
+    if (styleOf(p.skin)) body.append(h('p', { class: 'deco-h', text: styleOf(p.skin).label + ': colours and titles (every page with this style)' }), styleFields(p.skin));
     body.append(h('p', { class: 'deco-h', text: 'Motion on this page' }), fieldsFor(p, [['motionLevel', 'select', 'Motion level', { options: PAGE_MOTION_LEVELS }]], () => { if (!p.motionLevel) delete p.motionLevel; touch({ theme: true }); }));
     body.append(h('p', { class: 'deco-h', text: 'Background behind this page\'s sections' }), backdropPicker(p, 'backdrop', { mode: 'page' }));
   };
