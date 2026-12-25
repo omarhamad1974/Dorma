@@ -4,6 +4,7 @@
 import { Store, db, media, myUserId, saveDraft, allowed, signedInEmail } from './store';
 import { MEDIA_BUCKET, SUPABASE_URL } from '../config';
 import { guestItems, newsSince } from './dish';
+import { ownSounds } from './dishsound';
 
 export interface Plate { id: string; name: string; name_ar: string; user_id: string | null; avatar: string; pos: number }
 export interface DishTask { id: string; plate_id: string; kind: string; title: string; about: string; status: string; priority: number; due: string | null; category: string;
@@ -11,10 +12,11 @@ export interface DishTask { id: string; plate_id: string; kind: string; title: s
 export interface DishNote { id: number; task_id: string; kind: string; text: string; user_id: string | null; author: string; created_at: string }
 export interface DishFile { id: string; task_id: string | null; category?: string; url?: string; link_id: string | null; guest: boolean; ready: boolean; path: string; name: string; mime: string; bytes: number; lib_id: string | null; author: string; created_at: string }
 export interface DishLink { id: string; task_id: string; token: string; message: string; expires_at: string; off: boolean; max_files: number; created_at: string }
+export interface DishSound { moment: string; task_id: string | null; name: string; updated_at: string }
 type Rows = { plates: Plate[]; tasks: DishTask[]; notes: DishNote[]; files: DishFile[]; links: DishLink[] };
 const NONE = (): Rows => ({ plates: [], tasks: [], notes: [], files: [], links: [] });
 
-export const Dish = { ...NONE(), me: '', loaded: false, missing: false, error: '' };
+export const Dish = { ...NONE(), sounds: [] as DishSound[], me: '', loaded: false, missing: false, error: '' };
 const KEY = 'dorma.dish';
 const local = (): boolean => Store.mode !== 'db';
 const keep = (): void => { try { localStorage.setItem(KEY, JSON.stringify({ plates: Dish.plates, tasks: Dish.tasks, notes: Dish.notes, files: Dish.files, links: Dish.links })); } catch { /* storage blocked */ } };
@@ -40,7 +42,29 @@ export async function loadDish(): Promise<boolean> {
   ]);
   const bad = p.error || t.error || n.error || f.error || l.error;
   if (bad) { Dish.missing = /does not exist|relation|schema cache/i.test(bad.message || ''); Dish.error = bad.message || 'error'; return false; }
+  void loadSounds();
   Object.assign(Dish, { plates: p.data || [], tasks: t.data || [], notes: (n.data || []).slice().reverse(), files: (f.data || []).slice().reverse(), links: l.data || [], loaded: true, missing: false, error: '' });
+  return true;
+}
+/* the owner's own notification sounds: their list comes apart from the board, so a problem here never stops it */
+async function loadSounds(): Promise<void> {
+  const { data, error } = await db().from('dish_sounds').select('moment, task_id, name, updated_at'); if (error) return;
+  Dish.sounds = (data || []) as DishSound[]; ownSounds(Dish.sounds, clip);
+}
+const clips: Record<string, string> = {}; // offline only
+async function clip(moment: string): Promise<string> {
+  if (local()) return clips[moment] || '';
+  const { data } = await db().from('dish_sounds').select('audio').eq('moment', moment).maybeSingle(); return data?.audio || '';
+}
+/** Gives a kind of notification, or a task (its id), its own sound; null = back to the usual one. */
+export async function saveSound(moment: string, c: { name: string; audio: string; task_id: string | null } | null): Promise<boolean> {
+  const at = now();
+  if (!local()) {
+    const t = db().from('dish_sounds'), { data, error } = await (c ? t.upsert({ moment, task_id: c.task_id, name: c.name.slice(0, 200), audio: c.audio, updated_at: at }) : t.delete().eq('moment', moment)).select('moment');
+    if (error || !data?.length) return false;
+  } else if (c) clips[moment] = c.audio;
+  Dish.sounds = Dish.sounds.filter((x) => x.moment !== moment); ownSounds(Dish.sounds, clip); // the old sound is dropped before the new one comes in
+  if (c) { Dish.sounds.push({ moment, task_id: c.task_id, name: c.name, updated_at: at }); ownSounds(Dish.sounds, clip); }
   return true;
 }
 /** Every line of one task's chat (the board itself reads only the latest thousand lines). */
