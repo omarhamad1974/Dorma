@@ -120,6 +120,11 @@
 .dsh-go svg{width:22px;height:22px}.dsh[dir=rtl] .dsh-chat .dsh-go svg{transform:scaleX(-1)}
 .dsh-ghost{position:fixed;z-index:80;pointer-events:none}
 
+.dsh-as{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin-bottom:18px;padding:10px 14px;border-radius:16px;background:#ffd21f;color:var(--ink2)}
+.dsh-as .dsh-face{background:#fff}
+.dsh-as p{flex:1;min-width:180px;font-weight:600}
+.dsh-name .dsh-face.lg{width:58px;height:58px;font-size:1.3rem}
+
 /* one task */
 .dsh-scrim{position:fixed;inset:0;z-index:70;background:rgba(8,18,64,.55);animation:dsh-fade .2s}
 .dsh-sheet{position:fixed;z-index:71;inset-block:0;inset-inline-end:0;width:min(520px,100%);background:#fff;color:var(--ink2);overflow:auto;overscroll-behavior:contain;padding:18px clamp(16px,3vw,26px) calc(30px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px;animation:dsh-slide .28s cubic-bezier(.2,.8,.3,1)}
@@ -219,3 +224,6 @@
 /* signing in at #dish: Arabic letters must stay joined and start on the right */
 .signin[dir=rtl] :is(label,button,.btn,h1,h2,p){letter-spacing:0;text-transform:none;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}
 .signin[dir=rtl] label{display:block;text-align:right}
+/* a board-only account and a signed-in guest */
+.dsh .dsh-from{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.dsh-from>*{grid-column:1}.dsh-from .dsh-link{margin:0;flex-wrap:wrap}.dsh-from .dsh-link a{flex:1 1 50%}.dsh-from .dsh-link small{color:var(--soft)}
+.dsh-card .dsh-by-in select{width:100%}

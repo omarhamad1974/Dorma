@@ -9,7 +9,7 @@ import './team.css';
 import { h } from './core';
 import { Store, loadBadges, teamCall, listRoles, saveRole, deleteRole, changeLog, undoChange, markRequestDone } from './store';
 import { IC, card, toast, confirmInline, openPanel, renderAdmin } from './admin';
-import { AREAS, LEVELS, PUBLISHED_AREAS, areaName, cleanPerms, makePassword, passwordOk, emailOk, roleId, roleSummary } from './roles';
+import { AREAS, LEVELS, PUBLISHED_AREAS, GUEST_DAYS, areaName, cleanPerms, daysOn, makePassword, passwordOk, emailOk, usernameOk, loginAddress, loginName, isUsername, roleId, roleSummary } from './roles';
 
 const when = t => { const d = Date.parse(t || ''); return isNaN(d) ? '' : new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 const ago = t => { const ms = Date.now() - Date.parse(t || ''); if (isNaN(ms)) return 'never'; const m = Math.round(ms / 60000);
@@ -33,12 +33,21 @@ function roleSelect(value, onChange, { disabled = false } = {}) {
   s.addEventListener('change', () => onChange(s.value));
   return s;
 }
-function loginMessage(email, password, role = '') {
-  if (role === 'pricing') return 'Hello,\n\nDorma will send you price requests on its website.\n\nSign in: ' + siteUrl() + '#rfq\nEmail: ' + email + '\nPassword: ' + password +
+/** How long a guest's sign-in works. value 0 = "New end date…" on someone already here. */
+function daysSelect(value, onChange) {
+  const s = h('select', { class: 'tm-role', 'aria-label': 'Works for' }, value ? null : h('option', { value: '', text: 'New end date…', selected: true }), ...GUEST_DAYS.map(d => h('option', { value: d, text: d === 1 ? 'Works for 1 day' : 'Works for ' + d + ' days', selected: d === value || null })));
+  s.addEventListener('change', () => { if (s.value) onChange(+s.value); });
+  return s;
+}
+function loginMessage(address, password, role = '', until = '') {
+  const email = loginName(address), user = isUsername(address), word = user ? 'Username: ' : 'Email: ';
+  if (role === 'pricing') return 'Hello,\n\nDorma will send you price requests on its website.\n\nSign in: ' + siteUrl() + '#rfq\n' + word + email + '\nPassword: ' + password +
     '\n\nYou will see only the requests sent to you. Please keep this password private.\n';
-  if (role === 'dish') return 'مرحبًا،\n\nأصبح لديك حساب على لوحة الفريق «طبق اليوم».\n\nالرابط: ' + siteUrl() + '#dish\nالبريد الإلكتروني: ' + email + '\nكلمة المرور: ' + password +
+  if (role === 'guest') return 'مرحبًا،\n\nيمكنك إضافة الصور والروابط لفريق دورما من هذه الصفحة.\n\nالرابط: ' + siteUrl() + '#dish\n' + (user ? 'اسم المستخدم: ' : 'البريد الإلكتروني: ') + email + '\nكلمة المرور: ' + password +
+    (until ? '\nمتاح حتى: ' + new Date(until).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : '') + '\n\nيُرجى الحفاظ على سرية كلمة المرور.\n';
+  if (role === 'dish') return 'مرحبًا،\n\nأصبح لديك حساب على لوحة الفريق «طبق اليوم».\n\nالرابط: ' + siteUrl() + '#dish\n' + (user ? 'اسم المستخدم: ' : 'البريد الإلكتروني: ') + email + '\nكلمة المرور: ' + password +
     '\n\nيُرجى الحفاظ على سرية كلمة المرور.\n';
-  return 'Hello,\n\nYou now have access to the Dorma website studio.\n\nOpen: ' + siteUrl() + '#admin\nEmail: ' + email + '\nPassword: ' + password +
+  return 'Hello,\n\nYou now have access to the Dorma website studio.\n\nOpen: ' + siteUrl() + '#admin\n' + word + email + '\nPassword: ' + password +
     '\n\nPlease keep this password private. The studio only shows you the parts your role allows.\n';
 }
 
@@ -52,9 +61,9 @@ function panelTeam(body) {
     if (!TM.members) { list.append(h('p', { class: 'tm-note', text: TM.error || 'Loading…' })); return; }
     TM.members.forEach(m => list.append(memberRow(m, draw)));
   };
-  addBox.append(addForm(async () => { await loadTeam(true); draw(); }));
+  const form = addForm(async () => { await loadTeam(true); draw(); }); addBox.append(form);
   draw();
-  loadTeam(true).then(draw);
+  loadTeam(true).then(() => { draw(); form._draw(); }); // the roles to pick from have arrived
 }
 function memberRow(m, redraw) {
   const role = (TM.roles || []).find(r => r.id === m.role);
@@ -64,48 +73,58 @@ function memberRow(m, redraw) {
   const onOff = h('button', { class: 'vis-pill tm-onoff', type: 'button', disabled: m.me || null, title: m.me ? 'This is you' : m.disabled ? 'Turned off: can\'t sign in. Tap to turn on' : 'Can sign in. Tap to turn off',
     html: (m.disabled ? IC.eyeOff : IC.eye) + '<span>' + (m.disabled ? 'Off' : 'On') + '</span>', onclick: () => act('update', { disabled: !m.disabled }, m.disabled ? 'Turned on. They can sign in again.' : 'Turned off. They are signed out within the hour and can\'t sign back in.') });
   row.append(
-    h('div', { class: 'tm-who' }, h('b', { text: m.name || m.email }), h('small', { text: (m.name ? m.email + ' · ' : '') + 'last signed in ' + ago(m.last_sign_in_at) + (m.me ? ' · you' : '') })),
+    h('div', { class: 'tm-who' }, h('b', { text: m.name || loginName(m.email) }), h('small', { text: (m.name ? loginName(m.email) + ' · ' : '') + 'last signed in ' + ago(m.last_sign_in_at) + (m.me ? ' · you' : '') + (m.role === 'guest' && m.expires_at ? ' · ' + (Date.parse(m.expires_at) > Date.now() ? 'until ' : 'ended ') + when(m.expires_at) : '') })),
     h('div', { class: 'tm-ctrl' },
+      m.role === 'guest' ? daysSelect(0, v => act('update', { until: daysOn(v) }, 'New end date saved.')) : null,
       roleSelect(m.role, v => act('update', { role: v }, 'Role changed. It applies the next time they open the studio.'), { disabled: m.me }),
       onOff,
-      h('button', { class: 'btn sm', type: 'button', text: 'New password', onclick: () => { pwBox.hidden = !pwBox.hidden; } }),
-      m.me ? null : h('button', { class: 'x', type: 'button', title: 'Remove from the team', 'aria-label': 'Remove from the team', html: IC.x, onclick: e => confirmInline(e.currentTarget.closest('.tm-row'), 'Remove ' + (m.name || m.email) + ' from the studio? Their sign-in is turned off.', () => act('remove', {}, 'Removed from the team.')) })),
-    role ? h('p', { class: 'tm-sum', text: roleSummary(role.id === 'owner' ? Object.fromEntries(AREAS.map(a => [a[0], 'publish'])) : role.perms) }) : null,
+      h('button', { class: 'btn sm', type: 'button', text: 'Sign-in details', onclick: () => { pwBox.hidden = !pwBox.hidden; } }),
+      m.me ? null : h('button', { class: 'x', type: 'button', title: 'Remove from the team', 'aria-label': 'Remove from the team', html: IC.x, onclick: e => confirmInline(e.currentTarget.closest('.tm-row'), 'Remove ' + (m.name || loginName(m.email)) + ' from the studio? Their sign-in is turned off.', () => act('remove', {}, 'Removed from the team.')) })),
+    role ? h('p', { class: 'tm-sum', text: role.builtin && role.note ? role.note : roleSummary(role.id === 'owner' ? Object.fromEntries(AREAS.map(a => [a[0], 'publish'])) : role.perms) }) : null,
     pwBox);
   const pw = h('input', { type: 'text', value: makePassword(), 'aria-label': 'New password', autocomplete: 'off', spellcheck: 'false' });
   pwBox.append(pw, h('button', { class: 'btn sm', type: 'button', text: 'Another', onclick: () => { pw.value = makePassword(); } }),
     h('button', { class: 'btn sm primary', type: 'button', text: 'Set this password', onclick: async () => { if (!passwordOk(pw.value)) { toast('Use 10 to 72 characters.'); return; }
-      if (await act('password', { password: pw.value })) copy(loginMessage(m.email, pw.value, m.role), 'Password set. A message with the sign-in details is copied, ready to send.'); } }));
+      if (await act('password', { password: pw.value })) copy(loginMessage(m.email, pw.value, m.role, m.expires_at), 'Password set. A message with the sign-in details is copied, ready to send.'); } }));
+  if (!m.me) { // a username now, their real email later
+    const login = h('input', { type: 'text', value: loginName(m.email), 'aria-label': 'Email or username', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
+    pwBox.append(login, h('button', { class: 'btn sm', type: 'button', text: 'Change email or username', onclick: () => { const bad = badLogin(login.value); if (bad) { toast(bad); return; } const a = loginAddress(login.value); if (a !== m.email) void act('login', { email: a }, 'Changed. They sign in with it from now on; the password stays.'); } }));
+  }
   return row;
 }
+/** Why a typed email or username can't be used ('' = fine). */
+const badLogin = v => (String(v).includes('@') ? emailOk(v) : usernameOk(v)) ? '' : 'Type an email, or a username of 3 to 30 English letters and numbers with no spaces.';
 function addForm(done) {
-  const f = { email: '', name: '', role: 'editor', password: makePassword(), how: 'password' };
+  const f = { email: '', name: '', role: 'editor', password: makePassword(), how: 'password', days: 7 };
   const box = h('div', { class: 'tm-add' });
   const draw = () => {
     box.textContent = '';
-    const email = h('input', { type: 'email', value: f.email, placeholder: 'name@example.com', autocomplete: 'off', oninput: e => { f.email = e.target.value.trim(); } });
+    const email = h('input', { type: 'text', value: f.email, placeholder: 'name@example.com or a username', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', oninput: e => { f.email = e.target.value.trim(); } });
     const name = h('input', { type: 'text', value: f.name, placeholder: 'Their name (optional)', oninput: e => { f.name = e.target.value; } });
     const pw = h('input', { type: 'text', value: f.password, autocomplete: 'off', spellcheck: 'false', oninput: e => { f.password = e.target.value; } });
     const how = (v, l, hint) => h('label', { class: 'tm-how' }, h('input', { type: 'radio', name: 'tm-how', checked: f.how === v || null, onchange: () => { f.how = v; draw(); } }), h('span', {}, h('b', { text: l }), h('small', { text: hint })));
     const go = h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'Add to the team', onclick: async () => {
-      if (!emailOk(f.email)) { toast('That email address doesn\'t look right.'); return; }
+      const user = !!f.email && !f.email.includes('@'), address = loginAddress(f.email);
+      if (badLogin(f.email)) { toast(badLogin(f.email)); return; }
+      if (user && f.how === 'invite') { toast('A username can\'t get an email. Choose “I set a password and send it”.'); return; }
+      if ((TM.members || []).some(m => String(m.email).toLowerCase() === address.toLowerCase())) { toast(user ? 'That username is taken. Pick another.' : 'That person is already on the team.'); return; }
       if (f.how === 'password' && !passwordOk(f.password)) { toast('The password needs 10 to 72 characters.'); return; }
-      go.disabled = true;
-      const r = await teamCall('add', { email: f.email, name: f.name, role: f.role, password: f.how === 'password' ? f.password : undefined, invite: f.how === 'invite', redirect: siteUrl() + (f.role === 'pricing' ? '#rfq' : '#admin') });
+      go.disabled = true; const until = f.role === 'guest' ? daysOn(f.days) : undefined;
+      const r = await teamCall('add', { email: address, name: f.name, role: f.role, until, password: f.how === 'password' ? f.password : undefined, invite: f.how === 'invite', redirect: siteUrl() + (f.role === 'pricing' ? '#rfq' : f.role === 'dish' || f.role === 'guest' ? '#dish' : '#admin') });
       go.disabled = false;
       if (!r.ok) { toast(r.message || 'That did not work.'); return; }
-      if (f.how === 'password') { await copy(loginMessage(f.email, f.password, f.role), 'Added. A message with the sign-in details is copied, ready to send.'); }
+      if (f.how === 'password') { await copy(loginMessage(address, f.password, f.role, until), 'Added. A message with the sign-in details is copied, ready to send.'); }
       else toast('Added. Supabase emails them an invite link.');
       Object.assign(f, { email: '', name: '', password: makePassword() }); draw(); done();
     } });
     box.append(
-      h('div', { class: 'tm-grid' }, h('label', {}, h('span', { text: 'Email' }), email), h('label', {}, h('span', { text: 'Name' }), name), h('label', {}, h('span', { text: 'Role' }), roleSelect(f.role, v => { f.role = v; }))),
+      h('div', { class: 'tm-grid' }, h('label', {}, h('span', { text: 'Email or username' }), email), h('label', {}, h('span', { text: 'Name' }), name), h('label', {}, h('span', { text: 'Role' }), roleSelect(f.role, v => { f.role = v; draw(); })), f.role === 'guest' ? h('label', {}, h('span', { text: 'How long' }), daysSelect(f.days, v => { f.days = v; })) : null),
       h('div', { class: 'tm-hows' }, how('password', 'I set a password and send it', 'Most reliable. After adding, a ready-to-send message is copied for you.'),
         how('invite', 'Email them an invite link', 'Sent by Supabase\'s free mailer, a few emails an hour. They pick their own password.')),
       f.how === 'password' ? h('div', { class: 'tm-pw' }, pw, h('button', { class: 'btn sm', type: 'button', text: 'Another', onclick: () => { f.password = makePassword(); draw(); } })) : null,
       go);
   };
-  draw();
+  draw(); box._draw = draw;
   return box;
 }
 
@@ -130,6 +149,8 @@ function panelRoles(body) {
 }
 function roleEditor(r, redraw) {
   if (r.id === 'pricing') return card('Pricing only', h('p', { class: 'tm-note', text: 'For people who only price requests (Clients and messages → Price requests). They sign in at #rfq and see only the requests sent to them: no studio, no site draft, no other requests, no Library. This role can\'t be changed.' }));
+  if (r.id === 'dish' || r.id === 'guest') return card(r.name, h('p', { class: 'tm-note', text: r.id === 'dish' ? 'They sign in at #dish and get the team board alone: tasks, notes, ideas and files. No studio, no site draft, no Library, no messages or clients. Their files wait in the task\'s Library folder until you approve them. This role can\'t be changed; for the board plus something else, make a new role.'
+    : 'A temporary sign-in with an end date. They sign in at #dish and can only pick a category (or Unclassified) and add images or links. Images wait for your approval; links show on the team board under From guests. They can\'t see the board, the Library or the studio. This role can\'t be changed.' }));
   if (r.builtin) return card('Owner', h('p', { class: 'tm-note', text: 'The owner can do everything, including the team, roles and undoing other people\'s edits. This role can\'t be changed. The team always keeps at least one owner.' }));
   const R = { ...r, perms: cleanPerms(r.perms) };
   let timer = 0;
@@ -168,7 +189,7 @@ function panelChangeLog(body) {
     const rows = await changeLog(200); out.textContent = '';
     const open = rows.filter(r => r.kind === 'request' && !r.done);
     if (open.length) out.append(card('Waiting for your approval', ...open.map(r => h('div', { class: 'tm-req' },
-      h('div', { class: 'tm-who' }, h('b', { text: r.email }), h('small', { text: when(r.at) + ' · ' + r.areas.map(areaName).join(', ') + (r.note ? ' · “' + r.note + '”' : '') })),
+      h('div', { class: 'tm-who' }, h('b', { text: loginName(r.email) }), h('small', { text: when(r.at) + ' · ' + r.areas.map(areaName).join(', ') + (r.note ? ' · “' + r.note + '”' : '') })),
       h('div', { class: 'tm-ctrl' },
         h('button', { class: 'btn sm primary', type: 'button', text: 'Review and publish', title: 'Shows what changed, with Publish', onclick: () => document.dispatchEvent(new CustomEvent('studio:changes')) }),
         h('button', { class: 'btn sm', type: 'button', text: 'Dismiss', onclick: async () => { await markRequestDone(r.id); await loadBadges(); draw(); } }))))));
@@ -176,10 +197,10 @@ function panelChangeLog(body) {
     const tbl = h('div', { class: 'tm-rows' });
     rows.forEach(r => tbl.append(h('div', { class: 'tm-lr k-' + r.kind + (r.kind === 'request' && !r.done ? ' is-open' : '') },
       h('span', { class: 'tm-when', text: when(r.at) }),
-      h('span', { class: 'tm-who' }, h('b', { text: r.email || 'Someone' }), h('small', { text: KIND[r.kind] + (r.saves > 1 ? ' · ' + r.saves + ' saves' : '') + (r.note ? ' · ' + r.note : '') })),
+      h('span', { class: 'tm-who' }, h('b', { text: loginName(r.email) || 'Someone' }), h('small', { text: KIND[r.kind] + (r.saves > 1 ? ' · ' + r.saves + ' saves' : '') + (r.note ? ' · ' + r.note : '') })),
       h('span', { class: 'tm-areas' }, ...r.areas.map(a => h('i', { text: areaName(a) }))),
       r.version_id && r.kind === 'edit' ? h('button', { class: 'btn sm', type: 'button', text: 'Undo', title: 'Put the draft back to just before these edits', onclick: e => confirmInline(e.currentTarget.closest('.tm-lr'),
-        'Put the draft back to how it was before ' + (r.email || 'these edits') + ' started (' + when(r.started_at || r.at) + ')? Later edits are undone too; a copy of the current draft is kept in Backups.',
+        'Put the draft back to how it was before ' + (loginName(r.email) || 'these edits') + ' started (' + when(r.started_at || r.at) + ')? Later edits are undone too; a copy of the current draft is kept in Backups.',
         async () => { if (await undoChange(r.id)) { toast('Done. The draft is back to before those edits. Publish when ready.'); await renderAdmin(); openPanel('changelog'); } else toast('That copy is no longer kept, so this can\'t be undone here. See Site care → Backups and versions.'); }, 'Undo') }) : h('span', {}))));
     out.append(card('Changes', tbl));
   };

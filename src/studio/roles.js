@@ -16,7 +16,7 @@ export const AREAS = [
   ['proposals', 'Presentations', 'Presentations, proposals and offers for clients, and their templates'],
   ['clients', 'Clients and leads', 'Client and lead details, logins for clients'],
   ['rfq', 'Price requests', 'Requests for prices sent to a team member, and their answers'],
-  ['dish', 'Dish of the Day', 'The team board: tasks, notes, ideas, files and guest upload links. Files also need Library: Edit'],
+  ['dish', 'Dish of the Day', 'The team board: tasks, notes, ideas, files and guest upload links. Alone, it opens only the board'],
   ['social', 'Social', 'Social posts, calendar and video maker. Publish also allows Post now'],
   ['inbox', 'Inbox', 'Messages from the site forms'],
   ['ai', 'AI writing', 'Write with AI and its archive'],
@@ -39,6 +39,8 @@ export function cleanPerms(p) {
   for (const a of AREA_IDS) { const v = p && p[a]; if (v && RANK[v]) out[a] = v; }
   return out;
 }
+/** The team board and nothing else: such an account never sees the studio (mirrors board_only_perms, 0032). */
+export const boardOnlyPerms = (p) => !!p && rank(p.dish) > 0 && Object.keys(p).every(a => a === 'dish' || !rank(p[a]));
 export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(need) && rank(need) > 0;
 
 /** Which area each studio tab belongs to. A tab is shown when the account can at least view its area. */
@@ -128,14 +130,27 @@ export function refusalText(msg) {
 }
 
 /* ---------- people ---------- */
+/** A guest's sign-in works for one of these many days. */
+export const GUEST_DAYS = [1, 3, 7, 14, 30, 90];
+export const daysOn = (d, now = Date.now()) => new Date(now + d * 864e5).toISOString();
 /** A password people can read out and type: three short words of letters and digits, 14+ characters. */
-export function makePassword(rand = Math.random) {
+export function makePassword(rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) {
   const a = 'abcdefghjkmnpqrstuvwxyz', d = '23456789';
   const part = n => Array.from({ length: n }, () => a[Math.floor(rand() * a.length)]).join('');
   return part(4) + '-' + Array.from({ length: 4 }, () => d[Math.floor(rand() * d.length)]).join('') + '-' + part(4);
 }
 export const passwordOk = p => typeof p === 'string' && p.length >= 10 && p.length <= 72;
 export const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
+/* A username instead of an email. Supabase needs an address for every account, so a username is kept as
+   <username>@team.invalid: ".invalid" can never receive mail, so nobody can ask for a new password by email.
+   The owner sets a new one in Team → People. */
+const USER_AT = '@team.invalid';
+export const usernameOk = u => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(String(u || '').trim().toLowerCase());
+/** What was typed at sign-in (an email or a username) as the account's address. */
+export const loginAddress = v => { const s = String(v || '').trim(); return !s || s.includes('@') ? s : s.toLowerCase() + USER_AT; };
+/** The account's address as people know it: a username without the hidden ending, an email as it is. */
+export const loginName = a => { const s = String(a || ''); return s.endsWith(USER_AT) ? s.slice(0, -USER_AT.length) : s; };
+export const isUsername = a => String(a || '').endsWith(USER_AT);
 /** A role id from its name: "Sales team" → "sales-team" (unique against the list). */
 export function roleId(name, list = []) {
   let b = String(name || 'role').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'role';

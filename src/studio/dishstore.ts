@@ -9,7 +9,7 @@ export interface Plate { id: string; name: string; name_ar: string; user_id: str
 export interface DishTask { id: string; plate_id: string; kind: string; title: string; about: string; status: string; priority: number; due: string | null; category: string;
   links: { url: string; label: string }[]; pos: number; created_by: string | null; author: string; created_at: string; served_at?: string | null }
 export interface DishNote { id: number; task_id: string; kind: string; text: string; user_id: string | null; author: string; created_at: string }
-export interface DishFile { id: string; task_id: string; link_id: string | null; guest: boolean; ready: boolean; path: string; name: string; mime: string; bytes: number; lib_id: string | null; author: string; created_at: string }
+export interface DishFile { id: string; task_id: string | null; category?: string; url?: string; link_id: string | null; guest: boolean; ready: boolean; path: string; name: string; mime: string; bytes: number; lib_id: string | null; author: string; created_at: string }
 export interface DishLink { id: string; task_id: string; token: string; message: string; expires_at: string; off: boolean; max_files: number; created_at: string }
 type Rows = { plates: Plate[]; tasks: DishTask[]; notes: DishNote[]; files: DishFile[]; links: DishLink[] };
 const NONE = (): Rows => ({ plates: [], tasks: [], notes: [], files: [], links: [] });
@@ -35,7 +35,7 @@ export async function loadDish(): Promise<boolean> {
     c.from('dish_plates').select('id, name, name_ar, user_id, avatar, pos').order('pos').order('created_at'),
     c.from('dish_tasks').select('id, plate_id, kind, title, about, status, priority, due, category, links, pos, created_by, author, created_at, served_at').order('created_at', { ascending: false }).limit(1000),
     c.from('dish_notes').select('id, task_id, kind, text, user_id, author, created_at').order('id', { ascending: false }).limit(1000),
-    c.from('dish_files').select('id, task_id, link_id, guest, ready, path, name, mime, bytes, lib_id, author, created_at').order('created_at', { ascending: false }).limit(1000),
+    c.from('dish_files').select('id, task_id, link_id, guest, ready, path, name, mime, bytes, lib_id, author, created_at, category, url').order('created_at', { ascending: false }).limit(1000),
     canDish() ? c.from('dish_links').select('id, task_id, token, message, expires_at, off, max_files, created_at').order('created_at') : Promise.resolve({ data: [], error: null }),
   ]);
   const bad = p.error || t.error || n.error || f.error || l.error;

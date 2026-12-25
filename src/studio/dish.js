@@ -110,8 +110,8 @@ export function guestItems(cfg, files, rows, urlOf) {
   const cats = new Set((cfg.categories || []).map((c) => c && c.id)), have = new Set((cfg.media || []).map((m) => m && m.id));
   const task = new Map((rows || []).map((t) => [t.id, t])), out = [];
   (files || []).forEach((f) => {
-    if (!f.guest || !f.ready || f.lib_id) return;
-    const t = task.get(f.task_id), kind = libKind(f.mime); if (!t || !kind) return;
+    if (!f.ready || f.lib_id) return;
+    const t = task.get(f.task_id) || (f.category ? { category: f.category, title: '' } : null), kind = libKind(f.mime); if (!t || !kind) return; // a signed-in guest picks the category; a link has no kind
     const id = libIdFor(f);
     out.push({ file: f.id, id, item: have.has(id) ? null : { id, label: String(f.name).replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[-_]+/g, ' ').trim() || t.title, kind, assetId: f.path, url: urlOf(f.path),
       category: cats.has(t.category) ? t.category : cats.has('unclassified') ? 'unclassified' : ((cfg.categories || [])[0] || {}).id || '', tags: [], alt: '', bytes: f.bytes, hidden: true, fromGuest: true, added: f.created_at } });
@@ -133,7 +133,7 @@ export function newsSince(/** @type {any} */ { plates = [], tasks = [], notes = 
   const add = (id, at, type, t, who, text, by) => { if (t && after(at)) out.push({ id, at, type, task: t, who, by, text, mine: !!my && t.plate_id === my.id }); };
   notes.forEach((n) => { if (n.user_id !== me) add('n' + n.id, n.created_at, n.kind === 'move' ? 'pass' : n.kind, task.get(n.task_id), n.author, n.text, n.user_id); });
   tasks.forEach((t) => { if (t.created_by !== me) add('t' + t.id, t.created_at, 'add', t, t.author, t.title, t.created_by); });
-  files.forEach((f) => { if (f.guest && f.ready) add('f' + f.id, f.created_at, 'file', task.get(f.task_id), f.author, f.name); });
+  files.forEach((f) => { if (f.guest && f.ready) add('f' + f.id, f.created_at, 'file', task.get(f.task_id) || (f.category ? { id: '', title: '', kind: 'guest' } : null), f.author, f.name); });
   return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 /** One notification in words. */
@@ -142,6 +142,7 @@ export function newsWords(n, lang) {
   if (n.type === 'say') return who + (ar ? ' كتب في ' : ' wrote on ') + t + ': ' + n.text.slice(0, 120);
   if (n.type === 'pass') return t + (ar ? ' انتقلت: ' : ' moved: ') + n.text;
   if (n.type === 'status') return who + ': ' + t + ' · ' + stateWord(n.text, lang);
+  if (n.type === 'file' && !n.task.id) return who + (ar ? ' أضاف إلى المكتبة: ' : ' added to the Library: ') + n.text;
   if (n.type === 'file') return who + (ar ? ' أرسل ملفًا إلى ' : ' sent a file for ') + t;
   return who + (n.task.kind === 'task' ? (ar ? ' أضاف مهمة ' : ' added a task ') : n.task.kind === 'idea' ? (ar ? ' أضاف فكرة ' : ' added an idea ') : (ar ? ' ترك ملاحظة ' : ' left a note ')) + t;
 }

@@ -7,6 +7,7 @@ import './clientsite.css';
 import './rfq.css';
 import { $, h, LANG, setLang, setDocLang, applyTheme, brandLogoUrl, fmtDate } from './core';
 import { Store, normalize, route, signIn, signOut, signedInEmail, rfqOpen, rfqMine, rfqSaveAnswer, rfqUpload, rfqRemoveFile, rfqFileLinks } from './store';
+import { loginName } from './roles';
 import { robots } from './proposalsite';
 import { rfqData, rfqAnswer, rfqNumber, lineTotal, answerTotal, money, isImage, fileSize, filePath, rfqKit } from './rfq';
 import { optimizeImage, MAX_UPLOAD_BYTES } from './optimize';
@@ -17,7 +18,7 @@ const W = {
   request: T('Price request', 'طلب تسعير'),
   signIn: T('Sign in', 'تسجيل الدخول'),
   intro: T('Sign in with your Dorma team email and password to see the request and fill in your prices.', 'سجّل الدخول ببريدك وكلمة المرور في فريق دورما لرؤية الطلب وإدخال أسعارك.'),
-  email: T('Email', 'البريد الإلكتروني'), pass: T('Password', 'كلمة المرور'), show: T('Show', 'إظهار'), hide: T('Hide', 'إخفاء'),
+  email: T('Email or username', 'البريد الإلكتروني أو اسم المستخدم'), pass: T('Password', 'كلمة المرور'), show: T('Show', 'إظهار'), hide: T('Hide', 'إخفاء'),
   wait: T('Signing in…', 'جارٍ تسجيل الدخول…'), loading: T('Loading…', 'جارٍ التحميل…'),
   forgot: T('Forgot your password? Ask Dorma for a new one.', 'نسيت كلمة المرور؟ اطلب كلمة جديدة من دورما.'),
   out: T('Sign out', 'تسجيل الخروج'), signedAs: T('Signed in as', 'مسجّل الدخول باسم'),
@@ -42,7 +43,7 @@ const W = {
   closed: T('This request is closed. You can read it, but prices can no longer be changed.', 'هذا الطلب مُغلق. يمكنك قراءته، لكن لا يمكن تعديل الأسعار.'),
   answered: T('Prices sent', 'تم إرسال الأسعار'), waiting: T('Waiting for your prices', 'بانتظار أسعارك'), closedS: T('Closed', 'مُغلق'),
   unsaved: T('You have changes that aren\'t saved yet.', 'لديك تعديلات لم تُحفظ بعد.'), bad: T('Couldn\'t save. Try again.', 'تعذّر الحفظ. حاول مرة أخرى.'),
-  wrong: T('That email and password don\'t match an account.', 'البريد وكلمة المرور لا يطابقان أي حساب.')
+  wrong: T('That sign-in and password don\'t match an account.', 'بيانات الدخول وكلمة المرور لا يطابقان أي حساب.')
 };
 const w = v => (v && typeof v === 'object' ? (LANG.cur === 'ar' ? v.ar || v.en : v.en || v.ar) : v) || '';
 const STATE = { dirty: false };
@@ -59,12 +60,12 @@ function frame(content) {
       h('img', { class: 'rq-brand', src: brandLogoUrl(cfg), alt: (cfg.site && cfg.site.brand) || 'Dorma' }),
       h('span', { class: 'grow' }),
       h('button', { type: 'button', class: 'rq-lang', lang: other, text: other === 'ar' ? 'العربية' : 'English', onclick: () => { if (STATE.dirty && !confirm(w(W.unsaved))) return; STATE.dirty = false; setLang(other); route(); } }),
-      Store.session ? h('button', { type: 'button', class: 'rq-lang', text: w(W.out), title: w(W.signedAs) + ' ' + signedInEmail(), onclick: async () => { STATE.dirty = false; await signOut(); route(); } }) : null),
+      Store.session ? h('button', { type: 'button', class: 'rq-lang', text: w(W.out), title: w(W.signedAs) + ' ' + loginName(signedInEmail()), onclick: async () => { STATE.dirty = false; await signOut(); route(); } }) : null),
     h('main', { class: 'rq-main' }, content));
 }
 
 function signInForm() {
-  const email = h('input', { type: 'email', name: 'email', autocomplete: 'username', required: true, maxlength: '200' });
+  const email = h('input', { type: 'text', name: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: '200' });
   const pass = h('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true, maxlength: '72' });
   const eye = h('button', { type: 'button', class: 'cl-eye', text: w(W.show), onclick: () => { const on = pass.type === 'password'; pass.type = on ? 'text' : 'password'; eye.textContent = w(on ? W.hide : W.show); } });
   const msg = h('p', { class: 'cl-msg', role: 'alert' });
