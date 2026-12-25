@@ -9,6 +9,8 @@ export const HOWTO = [
   /* Look of the site */
   { group: 'Look', id: 'background', title: 'Change the background of a section or a card (colour or picture)', words: 'colour color background bg image picture photo video section card cards box fill texture pattern behind',
     steps: ['Open the preview, press Edit on page and tap the section or the card.', 'Press Background on the bar. Pick Section, All cards or This card.', 'Tap a colour, or choose a picture or video. The words turn dark or light by themselves so they stay readable.', 'The same Background box is at the top of every section in Pages and content → Pages.'], go: { panel: 'pages' } },
+  { group: 'Look', id: 'page-change', title: 'Animate the way one page changes into another', words: 'transition transitions between pages curtain ink wipe cover animation',
+    steps: ['Design → Motion → Page changes: point at a tile to see it, press it to choose it.', 'Set its colour, what shows on it and how long it takes.', 'For one page only: Pages → the page → Page theme → Page change.'], go: { panel: 'motion' } },
   { group: 'Look', id: 'section-look', title: 'Change the look of a section', words: 'colour color background spacing padding style design',
     steps: ['Pages and content → Pages, then pick the page.', 'Open the section in the list.', 'Change its colours, spacing, width and animation there. Anything you leave alone follows the page and the site.', 'Copy look / Paste look in the section menu moves a whole look to another section.'], go: { panel: 'pages' } },
   { group: 'Look', id: 'part-look', title: 'Change just one part of a section (a title, a card, a button)', words: 'part heading card button edit this tap preview',

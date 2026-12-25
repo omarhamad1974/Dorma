@@ -1333,6 +1333,14 @@ One choice for how much the site moves: **Static** (nothing animates in or out; 
 - **Words and pictures never wait for an animation.** Once a section has been on screen for a moment, anything an animation still hides is shown. *Advanced → Longest wait for an animation* sets that moment (1.5 seconds by default).
 - Hovers, carousels, slide timing and flows keep their own settings.
 
+### Page changes (Design → Motion → Page changes)
+What visitors see on the way from one page to another: a cover closes over the screen, the page changes behind it, and it opens on the new page. The site does not reload, so nothing flashes white.
+- **Styles**: Straight away (no animation, the default), Curved curtain rising, Slanted sweep across, Columns one after the other, Ink spreading from where they clicked, Closing and opening through a shape (circle, ink drop, diamond or star), Three colour sheets like print plates, and Soft fade. Point at a tile to see it small; press it to choose it and play it over the studio. **Play it** plays it again.
+- **Colour of the cover** (empty: the accent), **On the cover** (the logo, the name of the page they are going to, or nothing), **How long it takes** and **Also on phones**.
+- **One page on its own**: Pages → the page → Page theme → *Motion on this page* → **Page change**. It plays on the way *to* that page. *Same as the site* follows Design.
+- The Live preview plays it too when you follow a link in it. Links to a part of the same page never play it.
+- Visitors who ask their device for less motion, and pages set to **Static**, never get it.
+
 ### Section edge shapes (curved, slanted or torn section edges)
 - Site default: **Design → Sections → Section edges**. One section: **More options → Look → Edge shapes** (also in **Edit on page**, under **Edge shapes**).
 - Shapes for the **Top edge** and the **Bottom edge**: Straight, Wave, Curve (bulges out), Curve inward (scoop), Slant, Zigzag, Torn paper and CMYK stripe edge. The picker shows each one.

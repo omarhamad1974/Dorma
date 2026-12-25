@@ -38,7 +38,7 @@ export const CHANGE_PARTS = [
   { id: 'contact', label: 'WhatsApp and phone menu', say: 'The round button and the bar at the bottom of phones.', go: [
     ['WhatsApp button', 'waButton', ''], ['Phone bottom menu', 'bottomBar', '']] },
   { id: 'page', label: 'Whole page', say: 'What is behind and around everything.', go: [
-    ['Page colours', 'theme', 'Page and accent'], ['Light and dark mode', 'theme', 'Light and dark mode'], ['A ready-made style', 'style', 'Styles'], ['How much the site moves', 'motion', '']] },
+    ['Page colours', 'theme', 'Page and accent'], ['Light and dark mode', 'theme', 'Light and dark mode'], ['A ready-made style', 'style', 'Styles'], ['How much the site moves', 'motion', ''], ['How one page changes into another', 'motion', 'Page changes']] },
 ];
 export const changePart = (id) => CHANGE_PARTS.find((p) => p.id === id) || null;
 /** The settings of a part this person may open. */
