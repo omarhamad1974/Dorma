@@ -7,8 +7,13 @@ import { bootEmbed, isEmbed } from './studio/embed';
 import { setLang } from './studio/core';
 import { siteParam, ownAddress } from './config';
 import { tidyFreshUrl } from './studio/studiofresh';
+import { Site } from './studio/site';
+import { goPage } from './studio/pagechangesite';
 
 gsap.registerPlugin(ScrollTrigger);
+
+/* The address changed: draw its page, with the site's page change if it has one (Design → Motion → Page changes). */
+const go = (): void => goPage({ cfg: Site.preview && Store.draft ? Store.draft : Store.live, now: Site.page, draw: route });
 
 /* A pre-rendered page (scripts/prerender.mjs) lives at its own address (about/, ar/about/) and has <base href> pointing
    at the site's root, so "#…" links resolve to the root page. Follow them here without reloading: the address becomes
@@ -25,10 +30,10 @@ function staticPageLinks(): void {
     if (location.pathname === base.pathname) return; // already on the root page: the browser handles "#…"
     e.preventDefault();
     history.pushState(null, '', base.pathname + a.getAttribute('href'));
-    path = location.pathname; route();
+    path = location.pathname; go();
   });
   // Back and forward between the pre-rendered address and the root one (same-address "#…" changes are hashchange's job).
-  addEventListener('popstate', () => { if (location.pathname !== path) { path = location.pathname; route(); } });
+  addEventListener('popstate', () => { if (location.pathname !== path) { path = location.pathname; go(); } });
 }
 
 async function boot(): Promise<void> {
@@ -45,7 +50,7 @@ async function boot(): Promise<void> {
   try { await initStore(); } catch (e) { console.error('Could not load the site settings', e); Store.live = Store.live || normalize(null); }
   clearTimeout(fallback);
   if (location.hash !== '#admin') catchCampaignTag(); // ?c=<tag>: which campaign link brought this visitor (campaigntags.js)
-  addEventListener('hashchange', route);
+  addEventListener('hashchange', go);
   route();
   finishLoader(Store.live);
 }

@@ -1,4 +1,5 @@
 import { EDGE_SHAPES } from './edges';
+import { PAGE_CHANGES, PAGE_CHANGE_DEFAULTS } from './pagechange';
 import { addButtonSwitches } from './hidebuttons';
 import { FEATHER_STYLES } from './feather';
 import { FLOWS, MODALS, PAGES, POSTS, SITE_MAP } from './content';
@@ -143,6 +144,8 @@ const STARTER = {
     modalOpen: "line", scrollReveal: "rise", parallax: true, counters: true,
     /* Smooth scrolling (Lenis, smoothscroll.js) and paragraphs arriving line by line or word by word (SplitText, textsplit.js): off until chosen */
     smooth: "off", smoothPhones: false, smoothWheel: 1, textIn: "none", level: "", maxWait: 1.5,
+    /* What visitors see on the way from one page to another (pagechange.js). Off until chosen; a page can have its own (page.pageChange) */
+    pageChange: { ...PAGE_CHANGE_DEFAULTS },
     /* Enlarged photos: the full-screen viewer with pinch and zoom (PhotoSwipe, viewer.js) or the simple one */
     ...VIEWER_DEFAULTS,
     /* Global flow animation: every flow follows it unless that flow is set to its own animation. */
@@ -304,7 +307,7 @@ const OPT = {
   colorModes: [["auto","Follow the visitor's device"],["dark","Dark"],["light","Light"]],
   scrollReveal: [["rise","Rise"],["fade","Fade"],["none","None"]],
   smoothFeels: SMOOTH_FEELS, textIn: TEXT_IN, shapeKinds: SHAPE_KINDS, lineKinds: LINE_KINDS, shapeSides: SHAPE_SIDES, viewerKinds: VIEWER_KINDS,
-  slider3dEffects: S3_EFFECTS, slider3dSources: SLIDER_SOURCES, lottiePlay: LOTTIE_PLAY, hero3dEffects: HERO3D_EFFECTS,
+  pageChanges: PAGE_CHANGES, slider3dEffects: S3_EFFECTS, slider3dSources: SLIDER_SOURCES, lottiePlay: LOTTIE_PLAY, hero3dEffects: HERO3D_EFFECTS,
   presets: [["rise","Rise"],["fade","Fade"],["scale","Scale"],["blur","Blur"],["slideLeft","Slide from left"],["slideRight","Slide from right"],["flip","Flip"],["pop","Pop"],["none","None"]],
   heroControls: [["sides","Over the picture: arrows on the left and right, dots at the bottom"],["bottom","Over the picture: arrows and dots together at the bottom"],["bar","Bar under the text, with a line above it"],["none","None: visitors swipe, or use the Swipe button and the counter"]],
   separators: [["dots3","Three dots"],["dot","Single dot"],["line","Line"],["chevron","Chevron"],["none","None"]],
@@ -956,7 +959,7 @@ function migrateFlow(f,g={}){
    A saved style is a snapshot of the global layer (colours, type, header, image filter, flow and slide defaults, animation).
    Per-item custom settings are not part of it, so applying a style never wipes a flow or slide that has its own look. */
 const STYLE_THEME=["iconColor","accent","ink","panel","fg","heading","mutedOpacity","lineOpacity","display","body","mono","radius","grain","overlay","imageBrightness","imageOverlay","overlayIntensity","header","flow","slide","type","sections","modals","light","menu"];
-const STYLE_MOTION=["speed","ease","titleReveal","scrollReveal","smooth","smoothPhones","textIn","viewer","modalOpen","buttonGlow","transition","slideDuration","kenBurns","kbZoom","kbDuration","parallax","counters","flow","slideTiming","imageFx","sectionFx","modalClose","deco"];
+const STYLE_MOTION=["speed","ease","titleReveal","scrollReveal","smooth","smoothPhones","textIn","viewer","modalOpen","buttonGlow","transition","slideDuration","kenBurns","kbZoom","kbDuration","parallax","counters","flow","slideTiming","imageFx","sectionFx","modalClose","deco","pageChange"];
 const pickKeys=(o,ks)=>JSON.parse(JSON.stringify(Object.fromEntries(ks.filter(k=>o&&o[k]!==undefined).map(k=>[k,o[k]]))));
 function snapshotStyle(cfg,name){ return { id:"st-"+Math.random().toString(36).slice(2,8), name:name||"My style", savedAt:new Date().toISOString(), theme:pickKeys(cfg.theme,STYLE_THEME), motion:pickKeys(cfg.motion,STYLE_MOTION) }; }
 function applyStyle(cfg,st){

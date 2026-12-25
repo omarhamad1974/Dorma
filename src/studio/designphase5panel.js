@@ -13,6 +13,7 @@ import { MOTION_LEVELS, PAGE_MOTION_LEVELS } from './motionlevel';
 import { BACKDROPS, BACKDROP_GROUPS, cleanBackdrop, backdropCss, backdropOpacity, backdropWords } from './backdrops';
 import { PAGE_THEMES, applyPageTheme, clearPageTheme, themeWords } from './pagethemes';
 import { Store } from './store';
+import { PAGE_CHANGES_OWN } from './pagechange';
 import { styleOf } from './stylekit';
 import { styleFields, styleTiles } from './stylespanel';
 import { locate, tryCopy } from './trymodel';
@@ -101,7 +102,7 @@ export function pageThemeCard(p, card, onChange = () => {}) {
       h('button', { type: 'button', class: 'btn sm', text: 'Back to site style', disabled: p.pageTheme || p.rhythm || p.backdrop || p.motionLevel || (p.deco && Object.keys(p.deco).length) ? null : true,
         onclick: () => { before(); const snap = clearPageTheme(p); touch({ theme: true }); redraw(); undoToast('This page follows the site style again.'); void snap; } })));
     if (styleOf(p.skin)) body.append(h('p', { class: 'deco-h', text: styleOf(p.skin).label + ': colours and titles (every page with this style)' }), styleFields(p.skin));
-    body.append(h('p', { class: 'deco-h', text: 'Motion on this page' }), fieldsFor(p, [['motionLevel', 'select', 'Motion level', { options: PAGE_MOTION_LEVELS }]], () => { if (!p.motionLevel) delete p.motionLevel; touch({ theme: true }); }));
+    body.append(h('p', { class: 'deco-h', text: 'Motion on this page' }), fieldsFor(p, [['motionLevel', 'select', 'Motion level', { options: PAGE_MOTION_LEVELS }], ['pageChange', 'select', 'Page change (on the way to this page)', { options: PAGE_CHANGES_OWN, preview: false, hint: 'Colours, speed and logo are the site\'s: Design → Motion → Page changes.' }]], () => { if (!p.motionLevel) delete p.motionLevel; if (!p.pageChange) delete p.pageChange; touch({ theme: true }); }));
     body.append(h('p', { class: 'deco-h', text: 'Background behind this page\'s sections' }), backdropPicker(p, 'backdrop', { mode: 'page' }));
   };
   draw();

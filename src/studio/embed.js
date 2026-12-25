@@ -7,6 +7,7 @@ import { Store, normalize } from './store';
 import { Site, renderSite, openModal } from './site';
 import { mountEmbedTools, cardAt } from './embedtools';
 import { normText } from './pagetools';
+import { goPage } from './pagechangesite';
 
 export const isEmbed = () => { try { return new URLSearchParams(location.search).has('dpreview') && window.parent !== window; } catch { return false; } };
 
@@ -36,7 +37,7 @@ export function bootEmbed() {
     const el = document.getElementById('sec-' + id); if (el) el.scrollIntoView({ block: 'start' });
   }));
   addEventListener('dorma:replay', () => draw(true)); // style preview (styleguidesite.js): play the animations again where you are
-  addEventListener('hashchange', () => { if ((location.hash || '').slice(1) === 'admin') { history.replaceState(null, '', '#'); } draw(false); });
+  addEventListener('hashchange', () => { if ((location.hash || '').slice(1) === 'admin') { history.replaceState(null, '', '#'); } goPage({ cfg: Store.draft, now: Site.page, draw: () => draw(false) }); });
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
     const d = e.data; if (!d || d.type !== 'dorma:preview') return;

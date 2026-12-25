@@ -147,6 +147,7 @@ import { applyPageTheme } from './pagethemes';
 import { STYLES } from './stylekit';
 import { starterDrawing } from './typepick';
 import { siteStylesCard, makeStylePage } from './stylespanel';
+import { pageChangeCard } from './pagechangepanel';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
 import { followSiteBackdrop } from './backdrops';
 import { freeLayoutEditor } from './freelayoutpanel';
@@ -1626,7 +1627,7 @@ function panelMotion(body){
     const fl=renderFlow(D,(D.flows[0]||{}).id); if (fl){ prev.append(fl.el); fl.play(.3); } };
   Admin.refresh=play; play();
   body.append(h("p",{class:"adm-intro",text:"Every animation on the site in one place, from the overall speed to how pop-ups open."}),
-    motionLevelCard(M,card),
+    motionLevelCard(M,card), pageChangeCard(M,card),
     card(h("span",{},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay",onclick:play})),
     card("Overall",fieldsFor(M,[["speed","range","Overall speed",{min:.4,max:2,step:.05}],["ease","select","Easing",{options:OPT.ease}],["counters","toggle","Count numbers up"],["parallax","toggle","Mouse parallax on heroes"]])),
     card("Smooth scrolling",h("p",{class:"adm-intro",style:"margin:0",text:"Makes scrolling with a mouse wheel or trackpad glide softly to a stop, so storytelling sections feel calm and premium. Phones keep their own natural scrolling unless you turn it on for them too. Off for visitors who ask for less motion."}),
