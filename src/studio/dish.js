@@ -72,6 +72,9 @@ export function whereNow(rows, today) {
   return { total: tasks.length, by, pct: tasks.length ? Math.round(by.served / tasks.length * 100) : 0 };
 }
 
+/** "I'll take it": a task that needs help, on someone else's plate, for a person who has a plate of their own. */
+export const canTake = (t, mine) => !!mine && isTask(t) && t.status === 'help' && t.plate_id !== mine.id;
+
 /* ---------- links ---------- */
 /** A web address that is safe to open ("dorma.com/a" gets https://), or ''. */
 export function safeUrl(s) {
@@ -97,21 +100,21 @@ export function linkParts(text) {
   return out;
 }
 
-/* ---------- guest files into the Library ---------- */
+/* ---------- files into the Library ---------- */
 /** The Library kind of a stored file. */
 export const libKind = (mime) => (/^image\//.test(mime) ? 'image' : /^video\//.test(mime) ? 'video' : mime === 'application/pdf' ? 'pdf' : '');
 export const libIdFor = (file) => 'm-g' + String(file.id).replace(/-/g, '').slice(0, 14);
 /**
- * Guest files that are not in the Library yet, as Library items in their task's folder. They arrive hidden: nothing a
- * guest sends can appear on the site (by hand or through an automatic rule) before a team member approves it.
+ * Files on their way to the Library: every guest's file, and a team member's only when someone chose "Add to the
+ * Library" (f.category). They arrive hidden: nothing sent here can appear on the site (by hand or through an automatic rule) before a team member approves it.
  * The same file always gets the same id, so two studios open at once can't add it twice.
  */
 export function guestItems(cfg, files, rows, urlOf) {
   const cats = new Set((cfg.categories || []).map((c) => c && c.id)), have = new Set((cfg.media || []).map((m) => m && m.id));
   const task = new Map((rows || []).map((t) => [t.id, t])), out = [];
   (files || []).forEach((f) => {
-    if (!f.ready || f.lib_id) return;
-    const t = task.get(f.task_id) || (f.category ? { category: f.category, title: '' } : null), kind = libKind(f.mime); if (!t || !kind) return; // a signed-in guest picks the category; a link has no kind
+    if (!f.ready || f.lib_id || (!f.guest && !f.category)) return;
+    const on = task.get(f.task_id), t = f.category ? { category: f.category, title: on ? on.title : '' } : on, kind = libKind(f.mime); if (!t || !kind) return; // a link has no kind
     const id = libIdFor(f);
     out.push({ file: f.id, id, item: have.has(id) ? null : { id, label: String(f.name).replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[-_]+/g, ' ').trim() || t.title, kind, assetId: f.path, url: urlOf(f.path),
       category: cats.has(t.category) ? t.category : cats.has('unclassified') ? 'unclassified' : ((cfg.categories || [])[0] || {}).id || '', tags: [], alt: '', bytes: f.bytes, hidden: true, fromGuest: true, added: f.created_at } });

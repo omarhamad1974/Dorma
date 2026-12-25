@@ -103,6 +103,8 @@
 .dsh-list small{flex:none;color:var(--soft);font-size:.84rem}.dsh-list small.late{color:var(--late);font-weight:700}
 .dsh-list .s-served>span{color:var(--soft);text-decoration:line-through}
 .dsh-c{display:flex;align-items:center;gap:3px}.dsh-c svg{width:15px;height:15px}
+.dsh .dsh-take{display:block;width:100%;min-height:44px;padding:9px 14px;border-radius:12px;background:#ffd21f;color:var(--ink2);font-weight:700;text-align:center}
+.dsh .dsh-take:hover{background:#ffdd55}.dsh .dsh-list .dsh-take{margin:2px 0 6px}
 .dsh .dsh-list .dsh-more{justify-content:center;color:var(--tb);font-weight:600}
 .dsh-napkins{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
 .dsh .dsh-napkins button{display:grid;gap:6px;align-content:start;text-align:start;padding:10px 12px 12px;background:#f3f5fc;color:var(--ink2);min-height:74px;font-size:.93rem;border-radius:3px 3px 18px 3px;transition:transform .15s}
@@ -227,3 +229,4 @@
 /* a board-only account and a signed-in guest */
 .dsh .dsh-from{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.dsh-from>*{grid-column:1}.dsh-from .dsh-link{margin:0;flex-wrap:wrap}.dsh-from .dsh-link a{flex:1 1 50%}.dsh-from .dsh-link small{color:var(--soft)}
 .dsh-card .dsh-by-in select{width:100%}
+.dsh .dsh-lib{width:100%;min-height:40px;padding:6px 8px;font-size:.88rem;border-radius:10px}.dsh-gcat{display:grid;gap:4px;margin:10px 0}

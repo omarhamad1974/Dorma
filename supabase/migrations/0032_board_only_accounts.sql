@@ -1,8 +1,8 @@
 -- Accounts for the team board (طبق اليوم, Dish of the Day) and temporary guests.
 -- 1. Board-only. A role with the board and nothing else reaches only the board:
 -- not the site draft, its versions, the other sites, the Library, the roles, price requests or any other list.
--- Their files still arrive in the Library: through the edge function "dish-drop", then filed (hidden, waiting for
--- approval) by the studio of someone with Library rights. Mirrors: boardOnlyPerms in src/studio/roles.js.
+--    Files they add stay on the task. Adding one to the Library is a choice, made per file (dish_to_library); the studio
+--    of someone with Library rights then files it there, hidden until approved. Mirrors: boardOnlyPerms in src/studio/roles.js.
 -- 2. Guest (role "guest", always with an end date). A guest sees one page: pick a category and add images or links.
 --    No table can be read or changed with a guest's sign-in; everything goes through "dish-drop".
 
@@ -78,10 +78,9 @@ alter table public.dish_files
 alter table public.dish_files drop constraint if exists dish_files_place;
 alter table public.dish_files add constraint dish_files_place check (task_id is not null or category <> '');
 
-/* Naming a Library file on a task needs Library rights; everyone else sends files through the edge function. */
+/* Every file comes in through the edge function now, so nobody can write a file row by hand. */
 drop policy if exists "Dish files: add" on public.dish_files;
-create policy "Dish files: add" on public.dish_files for insert to authenticated
-  with check ((select public.can('dish', 'edit')) and (select public.can('library', 'edit')) and not guest and task_id is not null);
+revoke insert (task_id, path, name, mime, bytes, lib_id) on public.dish_files from authenticated;
 create or replace function public.dish_file_add() returns trigger
 language plpgsql set search_path = ''
 as $$ begin if not new.guest and auth.uid() is not null then new.author := public.dish_author(); end if; return new; end $$;
@@ -171,6 +170,26 @@ begin
   update public.dish_files set ready = true, bytes = (m ->> 'size')::bigint where id = f.id;
   return json_build_object('ok', true);
 end $$;
+/** Takes a file off a task. One that never went to the Library is removed for good ("drop": its path). */
+create or replace function public.dish_member_remove(p_id uuid) returns json
+language plpgsql security definer set search_path = ''
+as $$
+declare f public.dish_files;
+begin
+  delete from public.dish_files where id = p_id and (ready or created_at < now() - interval '3 hours') returning * into f;
+  if f.id is null then return json_build_object('ok', false, 'code', 'missing'); end if;
+  return json_build_object('ok', true, 'drop', case when f.lib_id is null and f.path ~ '^(team|guest)/' then f.path end);
+end $$;
+/** "Add to the Library": a team member picks a category for a file on a task ('' = changed their mind). */
+create or replace function public.dish_to_library(p_id uuid, p_category text) returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.can('dish', 'edit') then raise exception 'not allowed: dish' using errcode = '42501'; end if;
+  if p_category <> '' and not (public.can('library', 'edit') or public.dish_category_ok(p_category)) then return false; end if;
+  update public.dish_files set category = left(p_category, 80) where id = p_id and ready and lib_id is null and task_id is not null and path <> '';
+  return found;
+end $$;
 create or replace function public.dish_drop_sweep() returns json
 language sql security definer set search_path = ''
 as $$ with d as (delete from public.dish_files where not ready and created_at < now() - interval '3 hours' returning path)
@@ -183,6 +202,10 @@ revoke all on function public.dish_note_file(uuid, uuid, text, boolean, text, te
 revoke all on function public.dish_member_take(uuid, uuid, text, text, bigint) from public, anon, authenticated;
 revoke all on function public.dish_guest_take(uuid, text, text, text, bigint, text) from public, anon, authenticated;
 revoke all on function public.dish_member_done(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.dish_member_remove(uuid) from public, anon, authenticated;
+revoke all on function public.dish_to_library(uuid, text) from public, anon;
+grant execute on function public.dish_member_remove(uuid) to service_role;
+grant execute on function public.dish_to_library(uuid, text) to authenticated;
 grant execute on function public.dish_guest_me() to authenticated;
 grant execute on function public.dish_member_take(uuid, uuid, text, text, bigint) to service_role;
 grant execute on function public.dish_guest_take(uuid, text, text, text, bigint, text) to service_role;

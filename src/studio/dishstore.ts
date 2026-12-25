@@ -71,7 +71,16 @@ export async function changeTask(t: DishTask, patch: Partial<DishTask>): Promise
   if (!error && data && data.length) return true;
   Object.assign(t, before); return false;
 }
+/** "I'll take it": the task moves to that plate and is being worked on. 'gone' = someone else was quicker. */
+export async function takeTask(t: DishTask, plateId: string): Promise<'' | 'gone' | 'failed'> {
+  const patch = { plate_id: plateId, status: 'cooking' };
+  if (local()) return (await changeTask(t, patch)) ? '' : 'failed';
+  const { data, error } = await db().from('dish_tasks').update(patch).eq('id', t.id).eq('plate_id', t.plate_id).eq('status', 'help').select('id');
+  if (error) return 'failed'; if (!data?.length) return 'gone';
+  Object.assign(t, patch); return '';
+}
 export async function removeTask(t: DishTask): Promise<boolean> {
+  if (!local()) for (const f of Dish.files.filter((x) => x.task_id === t.id && x.path && !x.lib_id)) await removeFile(f); // their stored files go too
   if (!local()) { const { data, error } = await db().from('dish_tasks').delete().eq('id', t.id).select('id'); if (error || !data?.length) return false; }
   Dish.tasks = Dish.tasks.filter((x) => x.id !== t.id); if (local()) keep(); return true;
 }
@@ -106,23 +115,22 @@ export async function removePlate(p: Plate): Promise<boolean> {
   Dish.plates = Dish.plates.filter((x) => x.id !== p.id); if (local()) keep(); return true;
 }
 
-/* files */
-interface LibItem { id: string; label?: string; url?: string; assetId?: string; bytes?: number; kind: string }
-/** Notes on the task that these Library items belong to it. */
-export async function addFiles(taskId: string, items: LibItem[]): Promise<boolean> {
-  const mime = (m: LibItem) => { const u = (m.url || '').toLowerCase(); return m.kind === 'pdf' ? 'application/pdf' : m.kind === 'video' ? (/\.webm$/.test(u) ? 'video/webm' : 'video/mp4') : 'image/' + (/\.(png|webp|gif|avif)$/.exec(u)?.[1] || 'jpeg'); };
-  const rows = items.map((m) => ({ task_id: taskId, path: m.assetId || '', name: (m.label || 'File').slice(0, 160), mime: mime(m), bytes: m.bytes || 0, lib_id: m.id }));
-  if (!rows.length) return true;
-  const { data, error } = await db().from('dish_files').insert(rows).select('id, task_id, link_id, guest, ready, path, name, mime, bytes, lib_id, author, created_at');
-  if (error) return false; Dish.files.push(...((data || []) as DishFile[])); return true;
-}
-/** Takes a file off the task. It stays in the Library. */
+/* files: they stay on the task; the Library is a choice */
+/** Takes a file off the task. One that isn't in the Library is deleted for good. */
 export async function removeFile(f: DishFile): Promise<boolean> {
-  const { data, error } = await db().from('dish_files').delete().eq('id', f.id).select('id'); if (error || !data?.length) return false;
+  if (local()) return false;
+  if (f.lib_id || !f.path) { const { data, error } = await db().from('dish_files').delete().eq('id', f.id).select('id'); if (error || !data?.length) return false; }
+  else { const { data, error } = await db().functions.invoke('dish-drop', { body: { action: 'member-remove', id: f.id } }); if (error || !data?.ok) return false; }
   Dish.files = Dish.files.filter((x) => x.id !== f.id); return true;
 }
+/** "Add to the Library": notes the category; fileGuests (here, or in the studio of someone with Library rights) files it. */
+export async function toLibrary(f: DishFile, category: string): Promise<boolean> {
+  if (local()) return false;
+  const { data, error } = await db().rpc('dish_to_library', { p_id: f.id, p_category: category }); if (error || data !== true) return false;
+  f.category = category; return true;
+}
 let filing = false;
-/** Puts guests' new files into the Library folder of their task (hidden until approved). Returns how many went in. */
+/** Puts guests' files, and files someone chose for the Library, into their category (hidden until approved). Returns how many went in. */
 export async function fileGuests(): Promise<number> {
   if (filing || local() || !Store.draft || Store.conflict || !canDish() || !allowed('library', 'edit') || !media()) return 0;
   const list = guestItems(Store.draft, Dish.files, Dish.tasks, publicUrl); if (!list.length) return 0;

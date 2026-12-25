@@ -65,6 +65,11 @@ select 'ended guest, member as guest', public.dish_guest_take('00000000-0000-000
 reset role;
 insert into storage.objects (bucket_id, name, metadata) select 'media', path, '{"mimetype":"image/png","size":9}' from public.dish_files where user_id = '00000000-0000-0000-0000-0000000000a2';
 select 'finishing someone else''s, own', public.dish_member_done('00000000-0000-0000-0000-0000000000a3', id) ->> 'code', public.dish_member_done('00000000-0000-0000-0000-0000000000a2', id) ->> 'ok' from public.dish_files where user_id = '00000000-0000-0000-0000-0000000000a2';
+set role authenticated; select set_config('test.uid','00000000-0000-0000-0000-0000000000a2',false);
+select 'to the Library: hidden category, a real one', public.dish_to_library(id,'gone'), public.dish_to_library(id,'signs') from public.dish_files where user_id = '00000000-0000-0000-0000-0000000000a2';
+select 'marks it as filed (refused)'; update public.dish_files set lib_id = 'm-1' where user_id = '00000000-0000-0000-0000-0000000000a2'; select 'filed', count(lib_id) from public.dish_files;
+select set_config('test.uid','00000000-0000-0000-0000-0000000000a3',false); select 'guest to the Library (refused)'; select public.dish_to_library('20000000-0000-0000-0000-0000000000a1','signs');
+reset role; select 'removed for good', public.dish_member_remove(id) ->> 'drop' = path from public.dish_files where user_id = '00000000-0000-0000-0000-0000000000a2';
 set role authenticated; select set_config('test.uid','00000000-0000-0000-0000-0000000000a1',false);
 select 'offered for price requests', count(*) from json_array_elements(public.rfq_people()) x where x ->> 'role' in ('dish','guest');
 reset role;

@@ -8,8 +8,8 @@
      open  → { token } the page's words and how much room is left
      start → { token, name, type, size, by } a one-time upload address for one file (Supabase signed upload)
      done  → { token, id } checks what arrived; a file of another kind or size is removed again
-   For a signed-in member of the board without Library rights (0032_board_only_accounts.sql), checked with their own sign-in:
-     member-start → { task, name, type, size }    member-done → { id }
+   For a signed-in member of the board (0032_board_only_accounts.sql), checked with their own sign-in:
+     member-start → { task, name, type, size }    member-done → { id }    member-remove → { id }
    For a signed-in guest (role "guest", until its end date): images or links into a category
      guest-start → { category, name, type, size }   guest-link → { category, url, name }   guest-done → { id } */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -52,6 +52,7 @@ async function member(req: Request, body: Record<string, unknown>, url: string, 
   const { data, error } = action === 'member-start' ? await db.rpc('dish_member_take', { ...file, p_task: String(body.task || '') })
     : action === 'guest-start' ? await db.rpc('dish_guest_take', { ...file, p_category: String(body.category || '') })
     : action === 'guest-link' ? await db.rpc('dish_guest_take', { ...file, p_mime: '', p_bytes: 0, p_category: String(body.category || ''), p_url: String(body.url || ' ').slice(0, 2001) })
+    : action === 'member-remove' ? await db.rpc('dish_member_remove', { p_id: String(body.id || '') })
     : /-done$/.test(action) ? await db.rpc('dish_member_done', { p_user: who.user.id, p_id: String(body.id || '') }) : { data: null, error: true };
   if (error) return reply({ ok: false, code: 'setup' });
   return /-start$/.test(action) ? address(db, data as Answer) : arrived(db, data as Answer);
