@@ -46,9 +46,11 @@ export function materialGaps(sec) {
     .filter((r) => r.missing.length);
 }
 
-/** Drawn papers: a small CSS sheet shown on a card when it has no picture (item.paper). Purely decorative. */
+/** Drawn papers: a small CSS sheet shown on a card when it has no picture (item.paper), and the sheet of the 3D look. Purely decorative. */
 export const PAPER_LOOKS = [['', 'None (plain tint)'], ['gloss', 'Gloss (shiny)'], ['matte', 'Matte (smooth, no shine)'], ['offset', 'Uncoated (writing paper)'], ['duplex', 'Duplex (white front, grey back)'],
-  ['ivory', 'White card'], ['board', 'Thick board'], ['kraft', 'Kraft (brown)'], ['sticker', 'Sticker (peeling corner)'], ['news', 'Newsprint']];
+  ['ivory', 'White card'], ['board', 'Thick board'], ['kraft', 'Kraft (brown)'], ['sticker', 'Sticker (peeling corner)'], ['news', 'Newsprint'],
+  ['vinyl', 'Sticker vinyl'], ['banner', 'Banner'], ['mesh', 'Mesh banner'], ['canvas', 'Canvas'], ['foam', 'Foam board'], ['acrylic', 'Acrylic (clear edge)'],
+  ['mlam', 'Finish: matte lamination'], ['glam', 'Finish: gloss lamination'], ['uv', 'Finish: spot gloss (UV)'], ['foil', 'Finish: gold foil'], ['silver', 'Finish: silver foil'], ['emboss', 'Finish: embossing']];
 export const paperLook = (it) => (it && !it.media && PAPER_LOOKS.some(([k]) => k && k === it.paper) ? it.paper : '');
 /** What a material's button does: its own action, else the section's one button for every material. */
 export const materialAction = (sec, it) => { const ok = (a) => !!(a && a.type && a.type !== 'none'); return ok(it && it.action) ? it.action : ok(sec && sec.action) ? sec.action : null; };

@@ -92,6 +92,7 @@ import { autoPopupOk } from './servicesfill';
 import { panelNeeds } from './needspanel';
 import { panelBranches } from './branchpanel';
 import { panelPrintForms } from './printformspanel';
+import { addStandard } from './printforms';
 import { panelCategories, smartBox, buildRow, slotAuto } from './smartpanel';
 import { typeChips, typeGroup, inTypeGroup, badgeFor, fmtDuration, needsDuration } from './libkinds.js';
 // Pages and content → Services and categories, auto pictures (smartfill.js)
@@ -702,7 +703,8 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       wrap.append(box,h("span",{class:"hint"},list.length?"":(kind==="productTypes"?"No categories yet. ":"No products yet. "),h("button",{type:"button",class:"linkish",text:kind==="productTypes"?"Open Pages and content → Services and categories":"Open Pages and content → Products",onclick:()=>openPanel(kind==="productTypes"?"categories":"shop")})));
       break; }
     /* Print order forms: every product, or one (Pages and content → Print order forms) */
-    case "printProduct": { const s=h("select",{id}); s.append(h("option",{value:"",text:"Every product, as cards to choose from"}));
+    case "printProduct": { if (obj[key]&&!Admin.readOnly&&!(((D.shop||{}).print||{}).products||[]).some(p=>p.id===obj[key])&&addStandard(D,[obj[key]])) touch(); // a ready section that names a standard product adds it
+      const s=h("select",{id}); s.append(h("option",{value:"",text:"Every product, as cards to choose from"}));
       (((D.shop||{}).print||{}).products||[]).forEach(p=>{ const o=h("option",{value:p.id,text:"Only "+(plain(p.title)||p.id)+(p.hidden?" (hidden)":"")}); if (obj[key]===p.id) o.selected=true; s.append(o); });
       s.addEventListener("change",()=>set(s.value)); wrap.append(s,h("span",{class:"hint"},h("button",{type:"button",class:"linkish",text:"Open Print order forms",onclick:()=>openPanel("printForms")}))); break; }
     /* Branches section: every branch, or the ticked ones (Site basics → Branches) */

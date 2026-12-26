@@ -31,10 +31,12 @@ export function cleanQtys(v) {
 
 export const OPTION_BLANK = () => ({ id: rid('o'), label: T2('', ''), hidden: false });
 export const GROUP_BLANK = () => ({ id: rid('g'), label: T2('New question', 'سؤال جديد'), help: '', kind: 'one', required: false, hidden: false, options: [OPTION_BLANK()] });
-export const PRINT_BLANK = () => ({ id: rid('pf'), title: T2('New print product', 'منتج مطبوع جديد'), text: '', media: '', icon: '', service: '', hidden: false, instant: false, groups: [], qtys: [100, 250, 500, 1000], otherQty: true });
+export const PRINT_BLANK = () => ({ id: rid('pf'), title: T2('New print product', 'منتج مطبوع جديد'), text: '', media: '', icon: '', service: '', hidden: false, instant: false, v3: {}, groups: [], qtys: [100, 250, 500, 1000], otherQty: true });
 
 /** Fills gaps in older saves. Changes cfg.shop in place. */
+const SWITCHES = { look: '', tryLogo: true, inks: true, scale: true, tryTitle: '' };
 export function normalizePrint(cfg) {
+  (Array.isArray(cfg.pages) ? cfg.pages : []).forEach((q) => (Array.isArray(q && q.sections) ? q.sections : []).forEach((s) => { if (s && s.type === 'printForms') Object.keys(SWITCHES).forEach((k) => { if (s[k] === undefined) s[k] = SWITCHES[k]; }); })); // sections saved before the 3D look
   if (!isObj(cfg.shop)) cfg.shop = {};
   const p = isObj(cfg.shop.print) ? cfg.shop.print : {};
   cfg.shop.print = p;
@@ -52,7 +54,8 @@ export function normalizePrint(cfg) {
 export const printProducts = (cfg) => (((cfg && cfg.shop) || {}).print || {}).products || [];
 /** What visitors see: products not hidden (only = one product's id), with their shown questions and choices. */
 export function shownProducts(cfg, only = '') {
-  return printProducts(cfg).filter((p) => p && !p.hidden && (!only || p.id === only)).map((p) => ({ ...p, groups: shownGroups(p) }));
+  const all = printProducts(cfg), ready = only && !all.some((p) => p && p.id === only) ? STANDARD().filter((p) => p.id === only) : []; // a ready 3D section shows its standard product before it is on the list
+  return [...all, ...ready].filter((p) => p && !p.hidden && (!only || p.id === only)).map((p) => ({ ...p, groups: shownGroups(p) }));
 }
 export const shownGroups = (p) => (p.groups || []).filter((g) => g && !g.hidden).map((g) => ({ ...g, options: (g.options || []).filter((o) => o && !o.hidden) }))
   .filter((g) => (g.kind !== 'one' && g.kind !== 'many') || g.options.length);
@@ -156,8 +159,8 @@ export function printPayload(cfg, jobs, state, { words = (s) => s, lang = '', pa
 /* ---------- the standard products (general print-trade options, no prices; Omar edits them) ---------- */
 const SIZE = { a3: ['A3 (29.7 × 42 cm)', 'A3 (29.7 × 42 سم)'], a4: ['A4 (21 × 29.7 cm)', 'A4 (21 × 29.7 سم)'], a5: ['A5 (14.8 × 21 cm)', 'A5 (14.8 × 21 سم)'], a6: ['A6 (10.5 × 14.8 cm)', 'A6 (10.5 × 14.8 سم)'],
   a2: ['A2 (42 × 59.4 cm)', 'A2 (42 × 59.4 سم)'], a1: ['A1 (59.4 × 84.1 cm)', 'A1 (59.4 × 84.1 سم)'] };
-const PAPER = { gloss: ['Gloss coated', 'كوشيه لامع'], matte: ['Matte coated', 'كوشيه مط'], offset: ['Offset', 'ورق طبع (أوفست)'], ivory: ['Bristol / ivory', 'بريستول / آيفوري'], kraft: ['Kraft', 'كرافت'], sticker: ['Sticker paper', 'ورق استيكر'], vinyl: ['Sticker vinyl', 'فينيل لاصق'] };
-const FIN = { mlam: ['Matte lamination', 'سلوفان مط'], glam: ['Gloss lamination', 'سلوفان لامع'], round: ['Rounded corners', 'زوايا دائرية'], uv: ['Spot UV', 'سبوت يو في'], foil: ['Foil', 'بصمة فويل'], emboss: ['Embossing', 'طباعة بارزة'] };
+const PAPER = { gloss: ['Gloss coated', 'كوشيه لامع'], matte: ['Matte coated', 'كوشيه مط'], offset: ['Offset', 'ورق طبع (أوفست)'], ivory: ['Bristol / ivory', 'بريستول / آيفوري'], kraft: ['Kraft', 'كرافت'], sticker: ['Sticker paper', 'ورق استيكر'], vinyl: ['Sticker vinyl', 'فينيل لاصق'], banner: ['Banner', 'بانر'], mesh: ['Mesh banner', 'بانر شبكي'], canvas: ['Canvas', 'كانفاس'], foam: ['Foam board', 'فوم بورد'] };
+const FIN = { mlam: ['Matte lamination', 'سلوفان مط'], glam: ['Gloss lamination', 'سلوفان لامع'], round: ['Rounded corners', 'زوايا دائرية'], uv: ['Spot UV', 'سبوت يو في'], foil: ['Foil', 'بصمة فويل'], emboss: ['Embossing', 'طباعة بارزة'], eyelets: ['Metal eyelets', 'عيون معدنية'] };
 const SIDES = [['s1', 'One side', 'وجه واحد'], ['s2', 'Two sides', 'وجهان']];
 const BIND = [['staple', 'Stapled', 'تدبيس'], ['glue', 'Glued spine', 'تجليد بالغراء'], ['wire', 'Wire', 'تجليد سلك']];
 const from = (map, ids) => ids.map((id) => [id, ...map[id]]);
@@ -191,10 +194,12 @@ export const STANDARD = () => [
   ['stickers', 'Stickers and labels', 'الاستيكرات والملصقات', 'Any shape, on sheets, on rolls or cut one by one.', 'أي شكل، على أفرخ أو رولات أو مقصوصة قطعة قطعة.', [100, 250, 500, 1000, 5000],
     [{ ...group('size', 'Size (width × height in cm)', 'المقاس (العرض × الارتفاع بالسم)', [], 'text', true) }, group('shape', 'Shape', 'الشكل', [['round', 'Round', 'دائري'], ['square', 'Square', 'مربع'], ['rect', 'Rectangle', 'مستطيل'], ['cut', 'Cut to shape', 'قص حسب الشكل']], 'one', true), paper(['sticker', 'vinyl'], 'paper', 'Material', 'الخامة'),
       group('supply', 'Supplied as', 'التسليم', [['sheets', 'On sheets', 'على أفرخ'], ['rolls', 'On rolls', 'على رولات'], ['single', 'Cut one by one', 'قطعة قطعة']], 'one', true), finish(['mlam', 'glam'])]],
+  ['large', 'Banners and large prints', 'البانرات والمطبوعات الكبيرة', 'Made to your size, for walls, events and shop fronts.', 'بالمقاس الذي تحتاجه، للحوائط والفعاليات والواجهات.', [1, 2, 5, 10, 20],
+    [{ ...group('size', 'Size (width × height in cm)', 'المقاس (العرض × الارتفاع بالسم)', [], 'text', true) }, paper(['banner', 'mesh', 'canvas', 'vinyl', 'foam'], 'paper', 'Material', 'الخامة'), finish(['eyelets', 'mlam', 'glam'])]],
 ].map(([id, en, ar, ten, tar, qtys, groups]) => ({ ...PRINT_BLANK(), id: 'pf-' + id, title: T2(en, ar), text: T2(ten, tar), qtys, groups }));
 
 /** Which service of the tree a standard product belongs to (the first that exists on this site). */
-const SERVICE = { stickers: ['print-cut'], booklets: ['offset-printing'], reports: ['digital-printing'], posters: ['large-format-printing'] };
+const SERVICE = { stickers: ['print-cut'], booklets: ['offset-printing'], reports: ['digital-printing'], posters: ['large-format-printing'], large: ['large-format-printing'] };
 /** Adds the standard products the site doesn't have yet (ids = only these). → how many were added */
 export function addStandard(cfg, ids = null) {
   normalizePrint(cfg);
