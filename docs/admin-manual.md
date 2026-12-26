@@ -1334,12 +1334,21 @@ Live effects the browser draws on your photos, so there is no need to make a new
 ### Print order forms and instant prices (Pages and content → Print order forms)
 
 - Each thing you print has its own **order form**: visitors tick the size, paper and finishing, choose a quantity, and send the request with their name and phone or email. It arrives in **Inbox** as a *Project brief* and shows on the Sales pipeline. Visitors can put several products in one request.
-- **Add the ten standard products** (business cards, flyers, brochures, booklets, reports, folders, letterheads, envelopes, posters, stickers) and change them, or **Add your own product**. The choices are common print options, so take out anything you don't offer. Drag to reorder; hide what you don't need now.
+- **Add the standard products** (business cards, flyers, brochures, booklets, reports, folders, letterheads, envelopes, posters, stickers, banners and large prints) and change them, or **Add your own product**. The choices are common print options, so take out anything you don't offer. Drag to reorder; hide what you don't need now.
 - In a product, each **question** has its choices in English and Arabic. *Pick one*, *Tick several*, *A number* (such as pages) or *A short answer*. The eye hides a question or a choice without deleting it. Type the **quantities** with commas between them.
 - **Make a print order page** makes a page with every product. It is not in the menu until you switch that on. On any page, ＋ → **Print order forms** adds the section; it can show every product or only one.
 - **Instant price:** choose what the price depends on (one or two questions, such as size), then fill in the **total price for each quantity**. Under it, write what each other choice adds, for each piece or once per order. **Type 0 when a choice costs nothing extra.** Then switch **Show an instant price on this form** on and Publish.
 - A choice without a price, another quantity, or *Not sure, advise me* shows **We'll send you a price**. The studio lists what is still empty.
 - **Your price table is private.** Visitors only see the estimate for what they tick. Prices save at once, without Publish, and are not part of Backups and versions. The request in your Inbox shows the estimate the client saw.
+
+### Choosing print in 3D (Pages → Add section, search for 3D)
+
+- In the 3D order form visitors answer **one question at a time beside a 3D model that shows the answer**: the size beside a pen or a person, a booklet that gets thicker with its pages and opens to show the paper, the binding from the side, each fold opening, foil and gloss that catch the light, and piles that grow with the quantity. They can turn it, try colours and see their own logo on it (the logo stays on their device).
+- **Ready sections:** *Choose your print in 3D* (every product), one for booklets, brochures, business cards, folders, stickers, posters, and banners and large prints; *Paper sizes in 3D*, *Large print sizes in 3D*; *Paper types*, *Finishing* and *Large print materials in 3D*. Two ready pages in New page: *Order your print in 3D* and *Large prints*.
+- **A section you already have** keeps its look. Open it and set **Look** to 3D (order forms, paper sizes, materials and finishes).
+- **The request, the prices and the Inbox work exactly as before.** Visitors can switch to *Show as a simple form*, and a phone or browser that can't draw 3D gets the tick boxes by itself.
+- **In Print order forms**, each product has an **In 3D** part: what it is (worked out from its questions), your own picture for the front and the inside pages, the name and colour of the sample design. Under each question, **In 3D: what it changes** says what the question does on the model, what each choice looks like, and the line under each choice. Leave them empty for the ready ones.
+- The words under the choices are general descriptions. The large print sizes and materials are examples: change or take out what you don't offer.
 
 ### Project brief form and "What are you planning?" (Pages → Add section)
 - **Project brief form** asks a visitor in short steps: **What you need** (pick services from your services tree; leave **Services to offer** empty to show your main service groups, or switch **Only one service** on), **A few questions**, **Your details**, then **Check and send**. No file uploads.

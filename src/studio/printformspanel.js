@@ -9,6 +9,7 @@ import { IC, Admin, card, toast, touch, openPanel, fieldsFor, subCard } from './
 import { armedSortable } from './dragarm';
 import { askConfirm } from './confirmdlg';
 import { TEMPLATES } from './blocks';
+import { V_KINDS, V_ROLES, kindOf, looksOf, roleOf, valueOf } from './printvisual';
 import { KINDS, MAX_BY, STANDARD, PRINT_BLANK, GROUP_BLANK, OPTION_BLANK, normalizePrint, addStandard, cleanQtys, cleanRates, rate, rateRows, rateGaps, shownGroups } from './printforms';
 
 const redraw = () => openPanel('printForms');
@@ -20,7 +21,7 @@ const lab = (v) => plain(v) || (v && typeof v === 'object' ? v.en || v.ar : '') 
 export function panelPrintForms(body) {
   const D = Store.draft; normalizePrint(D);
   const S = D.shop.print, list = S.products;
-  body.append(h('p', { class: 'adm-intro', text: 'One order form for each thing you print. Visitors tick the size, paper and finishing, choose a quantity and send the request to your Inbox. A product with prices also shows an instant estimate.' }));
+  body.append(h('p', { class: 'adm-intro', text: 'One order form for each thing you print. Visitors choose the size, paper and finishing, in 3D or with tick boxes, pick a quantity and send the request to your Inbox. A product with prices also shows an instant estimate.' }));
 
   const box = h('div', { class: 'sub-list' });
   list.forEach((p, i) => box.append(subCard(p, { title: () => lab(p.title) || 'New product', kind: p.instant ? 'Instant price' : '', open: Admin.sel.printForms === p.id,
@@ -30,11 +31,11 @@ export function panelPrintForms(body) {
     onDuplicate: () => { const c = { ...clone(p), id: uid('pf'), instant: false }; list.splice(i + 1, 0, c); Admin.sel.printForms = c.id; touch(); redraw(); toast('Copied. Prices are not copied.'); },
     onRemove: () => { list.splice(i, 1); touch(); redraw(); } })));
   if (list.length > 1) armedSortable(box, { handle: '.handle', draggable: '.sub-item', animation: 180, ghostClass: 'sortable-ghost', onEnd: (e) => { if (e.oldIndex === e.newIndex) return; const [m] = list.splice(e.oldIndex, 1); list.splice(e.newIndex, 0, m); touch(); redraw(); } });
-  if (!list.length) box.append(h('p', { class: 'hint', text: 'No products yet. Start with the ten standard ones and change them, or add your own.' }));
+  if (!list.length) box.append(h('p', { class: 'hint', text: 'No products yet. Start with the standard ones and change them, or add your own.' }));
   const left = STANDARD().filter((s) => !list.some((p) => p.id === s.id));
   const pick = left.length && list.length ? h('select', { 'aria-label': 'Add a standard product' }, h('option', { value: '', text: '＋ Add a standard product…' }), ...left.map((s) => h('option', { value: s.id, text: s.title.en }))) : null;
   if (pick) pick.addEventListener('change', () => { if (!pick.value) return; addStandard(D, [pick.value]); Admin.sel.printForms = pick.value; touch(); redraw(); });
-  const add = h('div', { class: 'sub-add' }, !list.length ? h('button', { class: 'btn sm primary', type: 'button', text: 'Add the ten standard products', onclick: () => { const n = addStandard(D); touch(); redraw(); toast(n + ' products added. Take out anything you don\'t offer.'); } }) : null,
+  const add = h('div', { class: 'sub-add' }, !list.length ? h('button', { class: 'btn sm primary', type: 'button', text: 'Add the standard products', onclick: () => { const n = addStandard(D); touch(); redraw(); toast(n + ' products added. Take out anything you don\'t offer.'); } }) : null,
     h('button', { class: 'btn sm', type: 'button', html: IC.plus + 'Add your own product', onclick: () => { const p = PRINT_BLANK(); p.groups = [{ ...GROUP_BLANK(), label: { en: 'Size', ar: 'المقاس' }, required: true }]; list.push(p); Admin.sel.printForms = p.id; touch(); redraw(); } }), pick);
   body.append(card('Products', h('p', { class: 'hint', style: 'margin:0 0 10px', text: 'Shown in this order. Drag to reorder.' }), box, editable() ? add : null));
 
@@ -53,9 +54,28 @@ function detail(D, p) {
   wrap.append(fieldsFor(p, [['title', 'text', 'Name', { wide: true }], ['text', 'area', 'One short line', { wide: true }], ['media', 'media', 'Picture', { wide: true, allowNone: true }], ['icon', 'icon', 'Icon (when there is no picture)', { adv: true }], ['service', 'category', 'Service it belongs to', { services: true, emptyLabel: 'None', adv: true }]], () => touch()),
     h('div', { class: 'field wide' }, h('span', { class: 'lbl', text: 'Questions and choices' }), groups),
     h('div', { class: 'fields' }, h('div', { class: 'field wide' }, h('span', { class: 'lbl', text: 'Quantities, with commas between them' }), qty)),
-    fieldsFor(p, [['otherQty', 'toggle', 'Visitors can type another quantity (you price it yourself)']], () => touch()), rates);
+    fieldsFor(p, [['otherQty', 'toggle', 'Visitors can type another quantity (you price it yourself)']], () => touch()), visualBox(p), rates);
   drawGroups(); drawRates();
   return wrap;
+}
+
+const kindName = (v) => (V_KINDS.find((k) => k[0] === v) || ['', 'nothing'])[1];
+/** How the product looks in the 3D order form. Worked out from its questions; everything here can stay empty. */
+function visualBox(p) {
+  if (!p.v3 || typeof p.v3 !== 'object') p.v3 = {}; const box = h('div', { class: 'field wide' }), draw = () => { box.textContent = ''; const auto = kindOf({ ...p, v3: {} }), now = kindOf(p);
+    box.append(h('span', { class: 'lbl', text: 'In 3D' }), h('p', { class: 'hint', text: p.v3.kind ? '' : auto ? 'Shown as: ' + kindName(auto) + '. Worked out from its questions.' : 'Its questions don\'t say what it looks like, so visitors get tick boxes. Choose an object below to show it in 3D.' }),
+      fieldsFor(p.v3, [['kind', 'select', 'What it is', { options: V_KINDS, preview: false, wide: true }], ...(now ? [['cover', 'media', 'Picture on the front (empty = a sample design in your colours)', { wide: true, allowNone: true }], ...(now === 'booklet' ? [['inside', 'media', 'Picture on the inside pages', { wide: true, allowNone: true }]] : []), ['name', 'text', 'Name printed on it (empty = the site\'s name)', { adv: true }], ['color', 'color', 'Colour of the sample design (empty = the site\'s colour)', { adv: true }]] : [])], (v, k) => { touch(); if (k === 'kind') draw(); })); }; draw(); return box;
+}
+/** What a question and its choices change on the 3D object, and the line under each choice. */
+function lookBox(g) {
+  const box = h('details', { class: 'pfe-look' }, h('summary', { text: 'In 3D: what it changes, and a line under each choice' })), inner = h('div'); box.append(inner);
+  const draw = () => { inner.textContent = ''; const auto = roleOf({ ...g, shows: '' }), role = roleOf(g), list = looksOf(role), L = langs(Store.draft);
+    inner.append(fieldsFor(g, [['shows', 'select', 'This question changes', { options: V_ROLES.map(([v, l]) => (v ? [v, l] : ['', 'Automatic' + (auto ? ' (' + (V_ROLES.find((r) => r[0] === auto) || ['', ''])[1].toLowerCase() + ')' : ' (nothing)')])), preview: false, wide: true }]], () => { touch(); draw(); }));
+    if (g.kind === 'one' || g.kind === 'many') g.options.forEach((o) => { const row = h('div', { class: 'pfe-o pfe-l' }, h('b', { text: lab(o.label) || 'Choice' }));
+      if (list.length) { const a = valueOf(role, { ...o, shows: '' }), s = h('select', { 'aria-label': 'What ' + (lab(o.label) || 'this choice') + ' looks like' }, h('option', { value: '', text: 'Automatic (' + ((list.find((x) => x[0] === a) || ['', 'plain'])[1]).toLowerCase() + ')' }), ...list.map(([v, l]) => h('option', { value: v, text: l }))); s.value = o.shows || ''; s.addEventListener('change', () => { o.shows = s.value; touch(); }); row.append(s); }
+      L.forEach((l) => { const i = h('input', { type: 'text', dir: l === 'ar' ? 'rtl' : 'ltr', value: (o.help && typeof o.help === 'object' ? o.help[l] : l === 'en' ? o.help : '') || '', placeholder: l === 'ar' ? 'سطر تحت الاختيار' : 'Line under it (empty = a ready one)', 'aria-label': 'Line under ' + (lab(o.label) || 'the choice') + (l === 'ar' ? ', Arabic' : ', English') });
+        i.addEventListener('input', () => { o.help = { en: '', ar: '', ...(o.help && typeof o.help === 'object' ? o.help : { en: o.help || '' }), [l]: i.value }; touch(); }); row.append(i); }); inner.append(row); }); };
+  box.addEventListener('toggle', () => { if (box.open) draw(); }); return box;
 }
 
 function groupBox(D, p, g, i, redrawGroups, changed) {
@@ -75,7 +95,7 @@ function groupBox(D, p, g, i, redrawGroups, changed) {
   el.append(h('div', { class: 'pfe-tools' }, x('↑', 'Move up', () => move(-1), i === 0), x('↓', 'Move down', () => move(1), i === p.groups.length - 1),
     x(g.hidden ? IC.eyeOff : IC.eye, g.hidden ? 'Hidden. Show it' : 'Shown. Hide it', () => { g.hidden = !g.hidden; redrawGroups(); changed(); }),
     x(IC.x, 'Remove', () => askConfirm({ msg: 'Remove the question “' + (lab(g.label) || 'New question') + '” and its choices?', yes: () => { p.groups.splice(i, 1); redrawGroups(); changed(); } }))),
-  fieldsFor(g, [['label', 'text', g.hidden ? 'Question (hidden)' : 'Question', { wide: true }], ['kind', 'select', 'Answer', { options: KINDS, preview: false }], ['required', 'toggle', 'Must be answered'], ['help', 'text', 'Small help under the question', { wide: true, adv: true }]], (v, k) => { if (k === 'kind') drawOpts(); if (k === 'label') touch(); else changed(); }), opts);
+  fieldsFor(g, [['label', 'text', g.hidden ? 'Question (hidden)' : 'Question', { wide: true }], ['kind', 'select', 'Answer', { options: KINDS, preview: false }], ['required', 'toggle', 'Must be answered'], ['help', 'text', 'Small help under the question', { wide: true, adv: true }]], (v, k) => { if (k === 'kind') drawOpts(); if (k === 'label') touch(); else changed(); }), opts, lookBox(g));
   return el;
 }
 
@@ -133,7 +153,7 @@ function placesCard(D) {
 }
 function makePrintPage(D) {
   let id = 'order-print', k = 2; while (D.pages.some((p) => p && p.id === id)) id = 'order-print-' + k++;
-  const t = TEMPLATES.find((x) => x.id === 'print-forms');
+  const t = TEMPLATES.find((x) => x.id === 'print-3d');
   D.pages.push({ id, title: { en: 'Order your printing', ar: 'اطلب مطبوعاتك' }, nav: false, layout: 'cinematic', category: '', sections: [{ id: uid('s'), type: t.type, ...clone(t.make()) }] });
   return id;
 }
