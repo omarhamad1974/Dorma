@@ -270,26 +270,40 @@ One choice for the whole page, so a long page does not look like the same box re
 
 ### Page theme (Pages and content → Pages → a page → Page theme)
 One press gives **one page** a whole look, built from settings the site already has: its Page rhythm, the cards and buttons on the page, a still background behind its sections, and how much it moves. Colours and fonts stay the site's (Moods in Design → Whole look change those for the whole site).
-- Themes: **Calm studio**, **Print shop**, **Editorial**, **Showcase**, **Blueprint**, **Warm glow**, **Quiet and still**. The three site styles sit above them (see below). Each tile shows its background and says what it does. The card says which theme the page uses now, with *(changed)* when you changed a part of it by hand afterwards.
+- Themes: **Calm studio**, **Print shop**, **Editorial**, **Showcase**, **Blueprint**, **Warm glow**, **Quiet and still**. The seven site styles sit above them (see below). Each tile shows its background and says what it does. The card says which theme the page uses now, with *(changed)* when you changed a part of it by hand afterwards.
 - After a press, the toast has **Undo**. **Back to site style** takes every part of the theme away again; the page's other settings stay.
 - Under the tiles you can set the page's own **Motion level** (or *Same as the site*) and the **Background behind this page's sections** (or *Same as the site* / *None here*).
 - A section with its own card look, background or animation keeps it.
 
-### Three site styles: On press, On the street, On the table
-Three whole looks. Each has its own opening, services, pictures, contact, header and pop-ups, in English and Arabic, on computers and phones.
+### Site styles: seven whole looks
+Seven whole looks. Each has its own opening, services, cards, pictures, contact, header and pop-ups, in English and Arabic, on computers and phones.
 
 - **On press**: white paper, ink colours, big bold titles. The opening picture prints in colour by colour, services open like a colour swatch book. Good for print and production.
 - **On the street**: dark, huge and wide. Visitors walk in through your name, past pictures along a road, to giant service names. Good for signage, outdoor and events.
 - **On the table**: friendly and hands-on (next part). Good for the agency side and client needs.
+- **On screen**: dark and cinematic, with wide letters. Your pictures turn on a cube, a frame opens into a full scene, services play like scenes of a film. Good for the agency, film, photography and design.
+- **On show**: light and soft, like a product launch. A 3D model stands in front of a giant title, services have a model beside them, pictures stand on shelves. Good for exhibitions, displays, packaging and giveaways.
+- **On the wall**: loud colour blocks and simple shapes. One poster breaks into your services, service names fall into place, posters slide past each other. Good for campaigns, offers and events.
+- **On the cover**: calm and elegant, like a printed magazine: a cover with your name, a contents page, spreads, a postcard to write to you. Good for corporate clients, case studies and news.
 
-**Choose one:** *Design → Whole look → Three site styles*.
-- **A new page**: press **Home or landing**, **About** or **Service** under the style. It is made with sample words and stays out of the menu until you put it there. *New page → One of three site styles* does the same.
+**Choose one:** *Design → Whole look → Site styles*.
+- **A new page**: press **Home or landing**, **About** or **Service** under the style. It is made with sample words and stays out of the menu until you put it there. *New page → One of seven site styles* does the same.
 - **A page you have**: choose it in **Use it on a page…** (or open the page → *This page's look → Page theme*). Each part becomes the matching part of the new style, and its words, pictures, buttons and lists move with it. A standard opening, services list and contact become the style's own; other ordinary sections keep their layout. **Undo** takes it back, and going back to the first style brings its own settings back. Read the opening words after a move: some openings have a line the other style does not, and it starts with sample words.
 - **Its colours and titles**: four colours and the title font of a style, for every page that uses it. Empty colours follow the site.
 
 **On press parts:** Prints itself (opening), Very big title with a wide picture, One sentence that inks in, Swatch book, Prints that pile up, Loose sheets (mission, vision, values), Words beside a picture that follows them (service page), Tear-off ticket contact.
 
 **On the street parts:** Walk in through your name (opening; one short word is best), Full-screen picture with a giant title, Pictures along a road, Giant list of services, Full screens one after the other (about, mission, vision), Tall panels that open wide, Giant contact lines.
+
+**On screen parts:** Turning cube of your pictures (opening; visitors can turn it, and the button names the service in front), A frame that opens into a full scene (page opening), Picture tiles that open, Services as scenes of a film, Frames that open like curtains, Cards in a spotlight, Contact beside an open form.
+
+**On show parts:** Giant title behind a 3D model (opening), Title in a soft panel with a model or picture, Services with a 3D model beside them, Product tiles (a service's own model, else its picture), Pictures standing on shelves, Rounded colour cards, Soft contact panel. The models and the artwork on them are chosen as in the other 3D sections.
+
+**On the wall parts:** A poster that breaks into your services (opening), Title among blocks of colour, Services that fall into place, Chequerboard of pictures and words, Posters sliding past each other, Three posters, Contact as big colour blocks. This style has one more colour to set, *Fourth colour*, for blocks and shapes.
+
+**On the cover parts:** Magazine cover (opening; empty name = your brand name), Article opening, Contents page of your services, Services as magazine spreads, Pictures laid out like a magazine, Three columns, Postcard contact.
+
+**Carousel in the page's style** works on every page. It takes the look of the page's style by itself, or pick one: film, cards in a row, posters, magazine, or wide. Its slides are your services, pictures from the Library, or ones you add. Visitors drag it or use the arrows; *Moves by itself* is off until you type the seconds.
 
 The services parts fill themselves from *Services and categories*. An opening with no picture takes the cover of a service. Picture names are off. **Numbers** has a matching style, *Giant numbers*. Visitors who ask for less motion see the finished picture and all words at once.
 
@@ -302,7 +316,7 @@ Good to know: a Hero carousel becomes one big opening made from its first shown 
 
 ### The "On the table" look (big shapes, solid colours, things to play with)
 A friendly, hands-on look for whole pages. It uses four colours: the pop colour, white, the dark colour and the section colour. They come from your site and can be changed.
-- **Start a page with it**: New page → One of three site styles → **On the table** → Home, About or Service. On a page you already have: *Page theme → On the table* gives it the big round titles, the header and the pop-ups of this look; your sections stay, and you add the new ones with ＋. Undo and *Back to site style* work as for the other themes.
+- **Start a page with it**: New page → One of seven site styles → **On the table** → Home, About or Service. On a page you already have: *Page theme → On the table* gives it the big round titles, the header and the pop-ups of this look; your sections stay, and you add the new ones with ＋. Undo and *Back to site style* work as for the other themes.
 - **Its colours and title font** are under the theme tiles while a page uses it. They count for every page with this look.
 - **Sections** (each has its own *Colour*):
   - **I need help with…**: visitors pick a need; the title, the answer and three photos change with it. Filled from *Client needs*; choose which ones and how many.

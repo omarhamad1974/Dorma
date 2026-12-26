@@ -1,5 +1,5 @@
 /* ================= ONE STYLE ON EVERY PAGE · RULES (pure) =================
-   Puts one of the three site styles (stylekit.js) on many pages in one press, and turns the main standard parts of a page
+   Puts one of the site styles (stylekit.js) on many pages in one press, and turns the main standard parts of a page
    into that style's own:
    - the opening: the first shown part, when it is a Hero or a Hero carousel;
    - the services: Services sections that fill from the services tree, and the Solution finder;
@@ -8,7 +8,7 @@
    look in page.stdLook, so backToStandard() brings them back with any words changed since. Hidden parts, linked blocks and
    every other section stay as they are and only take the style's look. Tested in tests/styleall.test.ts. No DOM. */
 import { snapshot, restore, applyPageTheme, clearPageTheme } from './pagethemes';
-import { matchType, styleOf, styleOfType, pageStyle, switchStyle } from './stylekit';
+import { JOB_STYLES, matchType, styleOf, styleOfType, pageStyle, switchStyle } from './stylekit';
 import { quoteButton } from './needs';
 import { isSpot } from './spotlight';
 
@@ -25,7 +25,7 @@ const WORDS = { hero: { eyebrow: 'eyebrow', title: 'title', text: 'lede', media:
 const PLAIN = { eyebrow: 'eyebrow', title: 'title', text: 'text' };
 const KEEP = ['id', 'name', 'hidden', 'anchor'];
 /** How many services each list can show. */
-const MOST = { tableStack: 12, pressFollow: 12, pressFan: 12, streetPanels: 8, streetList: 16 };
+const MOST = { tableStack: 12, pressFollow: 12, pressFan: 12, streetPanels: 8, streetList: 16, showServices: 14, ...Object.fromEntries(JOB_STYLES.flatMap((id) => [[id + 'Detail', 12], ...(id === 'show' ? [] : [[id + 'Services', id === 'wall' ? 14 : 16]])])) };
 
 const shown = (s) => isObj(s) && !s.hidden && !s.previewOnly;
 const slideOf = (sec) => (Array.isArray(sec.slides) ? sec.slides : []).find((s) => isObj(s) && !s.hidden) || null;
@@ -52,7 +52,7 @@ export function standardParts(cfg, page) {
     if (!shown(s)) return;
     if (s.type === 'finder' || (s.type === 'services' && s.source === 'tree')) { const n = countServices(cfg, s.type === 'finder' ? '' : s.category || page.category); if (n > 0 && n <= 16) out.push({ i, part: 'services' }); }
   });
-  if (!list.some((s) => shown(s) && (/^(press|street|table)Contact$/.test(s.type) || ['brief', 'printForms'].includes(s.type)))) {
+  if (!list.some((s) => shown(s) && ((styleOfType(s.type) && /Contact$/.test(s.type)) || ['brief', 'printForms'].includes(s.type)))) {
     let c = list.findIndex((s) => shown(s) && s.type === 'contact');
     if (c < 0) { const last = list.map((s, i) => (shown(s) ? i : -1)).filter((i) => i >= 0).pop(); if (last > first && list[last].type === 'cta' && !list[last].bare) c = last; }
     if (c >= 0) out.push({ i: c, part: 'contact' });
@@ -66,7 +66,7 @@ export function typeFor(cfg, page, sec, part, id) {
   if (part === 'open') { const home = page.id === ((cfg.site || {}).homePage || 'home') || sec.type === 'heroCarousel'; return matchType(home && (id !== 'table' || (cfg.needs || []).some((n) => isObj(n) && !n.hidden)) ? 'tableAsk' : 'tableHero', id); }
   if (sec.type === 'finder') return matchType('tableDoors', id);
   const n = countServices(cfg, sec.category || page.category), t = matchType('tableStack', id);
-  return n > MOST[t] ? { street: 'streetList', press: 'pressFan', table: 'tableStack' }[id] : t;
+  return n > MOST[t] ? { street: 'streetList', press: 'pressFan', table: 'tableStack' }[id] || matchType('tableDoors', id) : t;
 }
 
 /**

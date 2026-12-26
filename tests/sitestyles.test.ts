@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { STYLES, MATCHES, styleColours, styleTone, styleOfType, matchType, restyleSection, switchStyle, fillStyle, pageStyle } from '../src/studio/stylekit.js';
+import { STYLES, MATCHES, styleColours, styleTone, styleOfType, blockTone, matchType, restyleSection, switchStyle, fillStyle, pageStyle } from '../src/studio/stylekit.js';
 import { STYLE_TYPES, STYLE_BLANK } from '../src/studio/styletypes.js';
 import { SECTION_TYPES, SECTION_BLANK, normalize } from '../src/studio/data.js';
 import { TEMPLATES, PAGE_STARTERS, starterSections } from '../src/studio/blocks.js';
@@ -15,7 +15,7 @@ const cfg = (sections: Any[], page: Any = {}): Any => ({ site: { quoteAsk: { off
   media: [['a', 's1'], ['b', 's2'], ['c', 's3']].map(([id, category]) => ({ id, category, kind: 'image', label: id })), pages: [{ id: 'home', title: 'Home', sections, ...page }] });
 const fill = (sec: Any, page: Any = {}) => { const out: Any = applyServicesTree(cfg([sec], page)); return { sec: out.pages[0].sections[0], out }; };
 
-describe('three site styles', () => {
+describe('the site styles', () => {
   it('each has a page theme, three ready pages that open in it, and a drawing for every part', () => {
     STYLES.forEach((st: Any) => { const th: Any = PAGE_THEMES.find((t: Any) => t.id === st.id); expect(th.set.skin).toBe(st.id); expect(st.pages.length).toBe(3);
       st.pages.forEach(([id]: Any) => { const s: Any = PAGE_STARTERS.find((x: Any) => x.id === id); expect(s.theme, id).toBe(st.id); expect(starterSections(id).length).toBe(s.parts.length);
@@ -37,6 +37,16 @@ describe('three site styles', () => {
     expect(fill({ id: 'x', type: 'streetList', source: 'tree' }).sec.stackCards.map((c: Any) => c._cat)).toEqual(['g']);
     expect(fill({ id: 'x', type: 'streetList', source: 'tree' }, { category: 'g' }).sec.stackCards.length).toBe(2);
   });
+  it('the newer styles fill the same way, and the carousel follows any of them', () => {
+    ['screenOpen', 'screenServices', 'screenDetail', 'showDetail', 'wallOpen', 'wallServices', 'wallDetail', 'coverOpen', 'coverServices', 'coverDetail', 'styleSlides'].forEach((type) => { const { sec, out } = fill({ id: 'x', type, source: 'tree', category: 'g' });
+      expect(sec.stackCards.map((c: Any) => c._cat), type).toEqual(['s1', 's2']); sec.stackCards.forEach((c: Any) => expect(out.modals.some((m: Any) => m.id === c.action.target), type).toBe(true)); });
+    expect(styleOfType('styleSlides')).toBe(''); expect(styleOfType('screenOpen')).toBe('screen'); expect(styleOfType('showcase')).toBe('');
+    const slides = [{ title: 'Mine' }]; expect(fill({ id: 'x', type: 'styleSlides', source: 'pick', items: slides }).sec.items).toMatchObject(slides);
+  });
+  it('On the wall has a fourth colour, and neighbouring blocks never share one', () => {
+    expect(styleColours({}, 'wall').extra).toBe('#ed0677'); expect(styleColours({ wall: { extra: '#00aa88' } }, 'wall').extra).toBe('#00aa88');
+    const t = [0, 1, 2, 3, 4, 5, 6].map((n) => blockTone(n, '')); t.slice(1).forEach((x, i) => expect(x, String(i)).not.toBe(t[i])); [0, 1, 2, 3, 4].forEach((n) => expect(blockTone(n, 'pop')).not.toBe('pop'));
+  });
   it('an empty picture takes a service picture, a chosen one stays', () => {
     expect(fill({ id: 'x', type: 'pressHero', media: '' }).sec.media).toBeTruthy(); expect(fill({ id: 'x', type: 'pressHero', media: 'mine' }).sec.media).toBe('mine');
     const s = fill({ id: 'x', type: 'streetFull', items: [{ title: 'A' }, { title: 'B', media: 'mine' }] }, { category: 'g' }).sec; expect(s.items[0].media).toBeTruthy(); expect(s.items[1].media).toBe('mine');
@@ -45,7 +55,7 @@ describe('three site styles', () => {
 });
 
 describe('moving a page from one style to another', () => {
-  it('every part has a match in each style', () => { MATCHES.forEach((row: Any) => { expect(row.map(styleOfType)).toEqual(['table', 'press', 'street']); STYLES.forEach((s: Any) => expect(matchType(row[0], s.id)).toBeTruthy()); }); });
+  it('every part has a match in each style', () => { MATCHES.forEach((row: Any) => { expect(row.map(styleOfType)).toEqual(['table', 'press', 'street', 'screen', 'show', 'wall', 'cover']); STYLES.forEach((s: Any) => expect(matchType(row[0], s.id)).toBeTruthy()); }); });
   it('words, pictures, buttons and lists go along, and coming back brings everything back', () => {
     const act = { type: 'whatsapp', target: '' };
     const page: Any = { id: 'p', sections: [{ id: 'a', type: 'tableHero', ...make('tableHero'), title: T('My title', 'عنواني'), media: 'pic', button: { label: 'Go', action: act }, tone: 'deep', hidden: true },

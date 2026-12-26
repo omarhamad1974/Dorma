@@ -211,11 +211,11 @@ export function applySkin(cfg, page) {
   STYLES.forEach((x) => root.classList.toggle('sk-' + x.id, x === st));
   const own = !!st && t.font !== 'site'; root.classList.toggle('sk-font', own); if (own) loadFonts(st.fonts);
   const c = st ? styleColours(cfg.theme, st.id) : null;
-  ['pop', 'paper', 'deep', 'ground'].forEach((k) => (c ? root.style.setProperty('--sk-' + k, c[k]) : root.style.removeProperty('--sk-' + k)));
-  /* On press and On the street also give ordinary sections, the menu bar and pop-ups their ground, with words you can read on it */
+  ['pop', 'paper', 'deep', 'ground', 'extra'].forEach((k) => (c && c[k] ? root.style.setProperty('--sk-' + k, c[k]) : root.style.removeProperty('--sk-' + k)));
+  /* Every style but On the table also gives ordinary sections, the menu bar and pop-ups their ground, with words you can read on it */
   let tag = document.getElementById('sk-vars'); if (!tag) { tag = document.createElement('style'); tag.id = 'sk-vars'; document.head.append(tag); }
-  const css = (bg) => Object.entries(toneVars(cfg.theme, bg).vars).map(([k, v]) => k + ':' + v).join(';'), base = st && st.id !== 'table' ? c[st.id === 'press' ? 'paper' : 'deep'] : '';
-  tag.textContent = base ? `html.sk-${st.id} :is(#main,.crumbs-bar,.site-head,#modalRoot .panel){${css(base)}}html.sk-${st.id} #main{color:var(--fg)}html.sk-${st.id} .site-foot{${css(c.deep)}}` : ''; // the foot stands on the dark colour in both
+  const css = (bg) => Object.entries(toneVars(cfg.theme, bg).vars).map(([k, v]) => k + ':' + v).join(';'), base = st && st.base ? c[st.base] : '';
+  tag.textContent = base ? `html.sk-${st.id} :is(#main,.crumbs-bar,.site-head,#modalRoot .panel){${css(base)}}html.sk-${st.id} #main{color:var(--fg)}html.sk-${st.id} .site-foot{${css(c.deep)};background:${c.deep};box-shadow:0 0 0 100vmax ${c.deep};clip-path:inset(0 -100vmax)}` : ''; // the foot stands on the dark colour in both
 }
 /** Runs fn(0 to 1) while a tall section passes the screen, until the section leaves the page. */
 export function scrub(el, fn) {

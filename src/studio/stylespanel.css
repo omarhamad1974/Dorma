@@ -1,4 +1,4 @@
-/* Three site styles (stylespanel.js) */
+/* Site styles (stylespanel.js) */
 .sty{display:flex;flex-direction:column;gap:14px}
 .sty-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
 .sty-t{display:flex;flex-direction:column;gap:7px;min-width:0;padding:12px;border:1px solid var(--faint);border-radius:14px;background:var(--glass);color:inherit;font:inherit;text-align:start}

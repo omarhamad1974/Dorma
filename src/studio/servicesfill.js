@@ -19,7 +19,7 @@ import { popCtaSection } from './popcta';
 import { guideSection } from './svcguide';
 import { svcButton } from './svcbuttons';
 import { STYLE_FILLED, fillStyle } from './stylekit';
-import { fillMenu } from './modelsections';
+import { fillMenu, serviceModel } from './modelsections';
 import { TABLE_FILLED, fillTable, popKindSection } from './tablemodel';
 import { shownNeeds, needServices, needPicture, needPopupId, quoteButton, quoteSection, ON_CARD } from './needs';
 /* a service's longer description (c.desc, Writing help → Service facts for AI) and short name (c.short) */
@@ -264,7 +264,7 @@ export function applyServicesTree(cfg) {
     const out = list.map((s) => {
       if (isObj(s) && s.type === 'finder') { changed = true; any = true; finder = true; const r = finderCards(cfg, s, force); r.popups.forEach((id) => need.add(id)); return { ...s, needCards: r.needCards, serviceCards: r.serviceCards }; }
       if (isObj(s) && TABLE_FILLED.has(s.type)) { const out = fillTable(cfg, s, treeHelp(cfg, need, ownerCat, force)); if (out === s) return s; changed = true; any = true; if (s.type === 'tableAsk') finder = true; return out; }
-      if (isObj(s) && STYLE_FILLED.has(s.type)) { changed = true; any = true; return fillStyle(s, treeHelp(cfg, need, ownerCat, force)); }
+      if (isObj(s) && STYLE_FILLED.has(s.type)) { changed = true; any = true; return fillStyle(s, treeHelp(cfg, need, ownerCat, force), (id) => serviceModel(cfg, id)); }
       if (isObj(s) && s.type === 'modelMenu' && s.source !== 'pick') { changed = true; any = true; return fillMenu(cfg, s, treeHelp(cfg, need, ownerCat, force)); }
       if (!isObj(s) || s.source !== 'tree' || (s.type !== 'services' && s.type !== 'heroCarousel')) return s;
       changed = true; any = true;

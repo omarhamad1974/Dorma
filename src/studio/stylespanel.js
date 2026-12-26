@@ -1,5 +1,5 @@
-/* ================= STUDIO › THE THREE SITE STYLES =================
-   One place to choose On press, On the street or On the table (stylekit.js):
+/* ================= STUDIO › SITE STYLES =================
+   One place to choose a site style (STYLES in stylekit.js):
    - siteStylesCard(): Design → Whole look. A tile per style; its buttons make a page in that style, move a page to it, or
      open its colours and titles.
    - styleTiles(page): the same tiles for one page (Pages → a page → Page theme): one press moves the page.
@@ -36,7 +36,7 @@ export function leaveStyle(page, after = () => {}) {
 export function makeStylePage(kind) {
   before(); const p = makePage(Store.draft, kind); Admin.sel.pages = p.id; touch(); openPanel('pages'); toast('New page made, not in the menu yet. Change its title and words. Undo takes it back.');
 }
-const DRAW = { press: 'pressHero', street: 'streetGate', table: 'tableAsk' };
+const DRAW = { press: 'pressHero', street: 'streetGate', table: 'tableAsk', screen: 'screenOpen', show: 'showOpen', wall: 'wallOpen', cover: 'coverOpen' };
 const face = (st, on) => [h('span', { class: 'sty-pic', html: sectionDrawing(DRAW[st.id]) || '' }), h('b', { text: st.label + (on ? ' · in use' : '') }), h('small', { text: st.say }), h('small', { class: 'sty-best', text: st.best })];
 
 /** The tiles for one page. */
@@ -47,8 +47,9 @@ export function styleTiles(page, after) {
 /** The style's four colours and its title font, for every page in that style. */
 export function styleFields(id, after = () => {}) {
   const T = Store.draft.theme, t = T[id] && typeof T[id] === 'object' ? T[id] : (T[id] = {}), now = styleColours({ ...T, [id]: {} }, id);
-  return fieldsFor(t, [['pop', 'color', 'Pop colour', { optional: true, placeholder: 'Site pop colour ' + now.pop }], ['paper', 'color', id === 'press' ? 'Paper' : 'White parts', { optional: true, placeholder: 'White' }],
-    ['deep', 'color', 'Dark colour', { optional: true, placeholder: 'Site page colour ' + now.deep }], ['ground', 'color', 'Section colour', { optional: true, placeholder: 'Site section colour ' + now.ground }],
+  return fieldsFor(t, [['pop', 'color', 'Pop colour', { optional: true, placeholder: 'Site pop colour ' + now.pop }], ['paper', 'color', ['press', 'show', 'wall', 'cover'].includes(id) ? 'Paper (the page)' : 'White parts', { optional: true, placeholder: now.paper }],
+    ['deep', 'color', 'Dark colour', { optional: true, placeholder: (id === 'screen' || id === 'cover' ? '' : 'Site page colour ') + now.deep }], ['ground', 'color', 'Section colour', { optional: true, placeholder: 'Site section colour ' + now.ground }],
+    ...(now.extra ? [['extra', 'color', 'Fourth colour (blocks and shapes)', { optional: true, placeholder: now.extra }]] : []),
     ['font', 'select', 'Titles', { options: styleFonts(id), preview: false }]], () => { touch({ theme: true }); after(); });
 }
 const ALL = { open: false, id: '', off: new Set(), parts: new Set(PARTS.map(([k]) => k)) };
@@ -82,12 +83,12 @@ function allPages(redraw) {
   };
   draw(); return box;
 }
-/** Design → Whole look → Three site styles. */
+/** Design → Whole look → Site styles. */
 export function siteStylesCard() {
   const wrap = h('div', { class: 'sty' });
   const draw = () => {
     const pages = (Store.draft.pages || []).filter((p) => !isSpot(p)); wrap.textContent = '';
-    wrap.append(h('p', { class: 'adm-intro', style: 'margin:0', text: 'Three whole looks, each with its own opening, services, pictures, contact and pop-ups. Make a new page in one, or move a page you have: its words, pictures and buttons go with it. Pages can use different styles.' }), allPages(draw));
+    wrap.append(h('p', { class: 'adm-intro', style: 'margin:0', text: 'Seven whole looks, each with its own opening, services, cards, carousel, pictures, contact and pop-ups. Make a new page in one, or move a page you have: its words, pictures and buttons go with it. Pages can use different styles.' }), allPages(draw));
     wrap.append(h('div', { class: 'sty-grid' }, STYLES.map((st) => {
       const used = pages.filter((p) => pageStyle(p) === st.id), sel = h('select', { 'aria-label': 'Page to move to ' + st.label }, h('option', { value: '', text: 'Use it on a page…' }), ...pages.map((p) => h('option', { value: p.id, disabled: pageStyle(p) === st.id || null, text: (plain(p.title) || p.id) + (pageStyle(p) === st.id ? ' (has it)' : '') })));
       sel.addEventListener('change', () => { const p = pages.find((x) => x.id === sel.value); if (p) useStyle(p, st.id, draw); });
@@ -96,5 +97,5 @@ export function siteStylesCard() {
         h('details', { class: 'sty-own' }, h('summary', { text: 'Its colours and titles' }), styleFields(st.id)));
     })));
   };
-  draw(); return card('Three site styles', wrap);
+  draw(); return card('Site styles', wrap);
 }

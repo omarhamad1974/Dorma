@@ -46,7 +46,12 @@ import { briefSection, plannerSection } from './briefsite';
 import { finderSection } from './findersite';
 import { PRESS_SECTIONS, pressContact } from './presssite'; // the On press look (stylekit.js)
 import { STREET_SECTIONS, streetContact } from './streetsite'; // the On the street look (stylekit.js)
-import { STYLE_OPENERS } from './stylekit';
+import { STYLE_OPENERS, styleOf } from './stylekit';
+import { SCREEN_SECTIONS, screenContact } from './screensite'; // On screen
+import { SHOW_SECTIONS, showContact } from './showsite'; // On show
+import { WALL_SECTIONS, wallContact } from './wallsite'; // On the wall
+import { COVER_SECTIONS, coverContact } from './coversite'; // On the cover
+import { styleSlides } from './slidesite'; // the carousel that follows the page's style
 import { TABLE_SECTIONS, tableContact, paintNumbers, applySkin } from './tablesite'; // the On the table look (tablemodel.js)
 import { branchesSection } from './branchsite'; // company branches (branches.js)
 import { pinBranches } from './branches';
@@ -231,7 +236,7 @@ function toneHeader(cfg,head){
   const light=siteMode(cfg)==="light", heroLight=((cfg.theme||{}).light||{}).heroHeader!=="dark", overDark=head._overHero&&!(light&&heroLight), dark=!light||overDark;
   head.classList.toggle("tone-dark",light&&dark); head.classList.toggle("tone-light",!dark);
   /* Design → Header, logo and menus → Logo: each place has its own version for dark pages, light pages and (header) over a hero */
-  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",Site.page&&Site.page.skin==="press"?"light":Site.page&&(Site.page.skin==="table"||Site.page.skin==="street")?"dark":!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
+  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",skinLogo()?skinLogo():!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
   const ml=head.querySelector(".menu-logo"); if (ml) ml.replaceWith(logoNode(cfg,"menu",dark?"dark":"light",{alt:cfg.site.brand||"",cls:"menu-logo"}));
   const fl=$(".site-foot .foot-logo"); if (fl) fl.replaceWith(logoNode(cfg,"footer",light?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}));
   const b=head.querySelector(".mode-pill"); if (b){ const l=ui(light?"Switch to dark mode":"Switch to light mode"); b.innerHTML=light?MOON:SUN; b.setAttribute("aria-label",l); b.title=l; }
@@ -334,7 +339,9 @@ function itemPictureVars(row,im){
 }
 /** The page's site style, if it has one (stylekit.js): its pop-ups stand on that style's own ground, whatever the mode. */
 const skinOf=()=>(Site.page&&Site.page.skin)||"";
-/** The short form inside a contact part of the three styles. */
+/** The logo a site style needs in its header and pop-ups: the dark-page one, or the one for white paper. */
+const skinLogo=()=>{ const st=styleOf(skinOf()); return st?(st.base==="paper"?"light":"dark"):""; };
+/** The short form inside a contact part of the site styles. */
 const shortForm=(cfg,sec,page)=>SECTIONS.quote(cfg,{id:sec.id,type:"quote",form:sec.form==="contact"?"contact":"quote",eyebrow:"",title:"",text:"",service:"",hint:sec.hint||""},page);
 const SECTIONS={
   heroCarousel(cfg,sec){
@@ -800,10 +807,14 @@ const SECTIONS={
   branches(cfg,sec){ return branchesSection(cfg,sec,{preview:Site.preview}); },
   /* On the table look: choices, doors, photos to move, conversation, piled cards, chat contact… (tablesite.js) */
   ...Object.fromEntries(MODEL_SECTIONS.map(t=>[t,(cfg,sec,page)=>modelSection(cfg,sec,{page,dispose:f=>Site.disposers.push(f)})])),
-  ...TABLE_SECTIONS, ...PRESS_SECTIONS, ...STREET_SECTIONS,
+  ...TABLE_SECTIONS, ...PRESS_SECTIONS, ...STREET_SECTIONS, ...SCREEN_SECTIONS, ...Object.fromEntries(Object.entries(SHOW_SECTIONS).map(([t,draw])=>[t,(cfg,sec,page)=>draw(cfg,sec,page,{dispose:f=>Site.disposers.push(f)})])), ...WALL_SECTIONS, ...COVER_SECTIONS, styleSlides,
   tableContact(cfg,sec,page){ return tableContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
   pressContact(cfg,sec,page){ return pressContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
   streetContact(cfg,sec,page){ return streetContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  screenContact(cfg,sec,page){ return screenContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  showContact(cfg,sec,page){ return showContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  wallContact(cfg,sec,page){ return wallContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  coverContact(cfg,sec,page){ return coverContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
   printForms:printFormsSection,
   /* You may also like + Materials and finishes explorer (relatedsite.js) */
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
@@ -937,7 +948,7 @@ function fillModal(md,panel){
   panel.append(h("span",{class:"scan"}),...["a","b","c","d"].map(c=>h("span",{class:"corner "+c})));
   const multi=MS.seq.length>1;
   /* The Dorma logo in every modal header (Design → Header, logo and menus → Logo → Modal header); a modal can switch it off for itself */
-  const mlp=((cfg.site.logos||{}).places||{}).modal, mLogo=(!mlp||mlp.show!==false)&&!md.hideLogo?logoNode(cfg,"modal",skinOf()==="press"?"light":skinOf()==="street"?"dark":siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"m-logo"}):null;
+  const mlp=((cfg.site.logos||{}).places||{}).modal, mLogo=(!mlp||mlp.show!==false)&&!md.hideLogo?logoNode(cfg,"modal",skinOf()!=="table"&&skinLogo()?skinLogo():siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"m-logo"}):null;
   panel.append(h("header",{class:"m-head","data-anim":""},h("span",{class:"m-brand"},mLogo,h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`})),
     h("span",{class:"m-kind",text:ui(["","Media","Gallery","Flow","Services"][md.type]||"")}),
     h("button",{class:"m-close",type:"button","aria-label":ui("Close"),html:'<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',onclick:()=>closeModal()})));

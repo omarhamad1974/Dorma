@@ -28,10 +28,18 @@ export const PAGE_THEMES = [
     set: { rhythm: '', deco: { cardLook: 'flat', cardRound: 'sharp', cardSpace: 'roomy', btnLook: '' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'street' } },
   { id: 'table', label: 'On the table', say: 'Friendly and hands-on: big round titles, solid colour parts, soft pop-ups. Made for agency and client need pages.',
     set: { rhythm: '', deco: { cardLook: 'solid', cardRound: 'pill', cardSpace: 'roomy', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'table' } },
+  { id: 'screen', label: 'On screen', say: 'Dark and cinematic: a turning cube of pictures, scenes, spotlights. Made for the agency, film and photography.',
+    set: { rhythm: '', deco: { cardLook: 'glass', cardRound: 'soft', cardSpace: 'roomy', btnLook: '' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'screen' } },
+  { id: 'show', label: 'On show', say: 'Light and spacious like a product launch, with 3D models. Made for exhibitions, displays and packaging.',
+    set: { rhythm: '', deco: { cardLook: 'solid', cardRound: 'round', cardSpace: 'roomy', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'show' } },
+  { id: 'wall', label: 'On the wall', say: 'Loud print colours, simple shapes, posters that break and slide. Made for campaigns, offers and events.',
+    set: { rhythm: '', deco: { cardLook: 'solid', cardRound: 'sharp', cardSpace: 'roomy', btnLook: '' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'wall' } },
+  { id: 'cover', label: 'On the cover', say: 'Calm and elegant like a printed magazine. Made for corporate clients, case studies and news.',
+    set: { rhythm: '', deco: { cardLook: 'line', cardRound: 'sharp', cardSpace: 'roomy', btnLook: 'outline' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'cover' } },
   { id: 'quiet', label: 'Quiet and still', say: 'No rhythm, flat cards, no background, nothing moves. Good for long reading.',
     set: { rhythm: '', deco: { cardLook: 'flat', cardRound: 'soft', cardSpace: '', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'static' } },
 ];
-const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme', 'skin']; // skin: a look that also dresses the header and pop-ups (tablesite.js applySkin; stylekit.js holds the three styles)
+const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme', 'skin']; // skin: a look that also dresses the header and pop-ups (tablesite.js applySkin; stylekit.js holds the site styles)
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
