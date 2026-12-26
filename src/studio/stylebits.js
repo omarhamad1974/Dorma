@@ -9,7 +9,7 @@ import { paint, btn, go } from './tablesite';
 export const P = (v) => plain(v == null ? '' : v);
 export const cl = (x) => Math.max(0, Math.min(1, x));
 export const rtl = () => document.documentElement.dir === 'rtl';
-export const isFirst = (sec, page) => !!page && (page.sections || []).find((x) => x && !x.hidden) === sec;
+export const isFirst = (sec, page) => { const f = page && (page.sections || []).find((x) => x && !x.hidden); return !!f && (f === sec || (!!f.id && f.id === sec.id)); }; // by id too: the page's rhythm and motion level hand over copies
 /** The section itself, on its own colour, or on the page when it has none. */
 export function shell(cfg, sec, cls, ...kids) {
   const s = h('section', { class: 'sec tb-sec sx ' + cls }, ...kids), t = styleTone(sec); paint(cfg, s, t, styleOfType(sec.type)); if (!t) s.classList.add('tb-bare'); return s;

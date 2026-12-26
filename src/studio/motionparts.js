@@ -30,3 +30,11 @@ export function screenList(sec, pictures = []) {
   const pool = pictures.filter((m) => ![sec.computer, sec.tablet, sec.phone].includes(m)); let n = 0;
   return ['computer', 'tablet', 'phone'].filter((k) => sec[k + 'Off'] !== true).map((kind) => ({ kind, media: sec[kind] || pool[n++] || '' }));
 }
+
+/** Places for `n` dots that fill a box in even rows: { cols, rows, gap, at: [{x, y}] } in the same units as the box, never more than n. */
+export function boxPlaces(n, { x, y, w, h }) {
+  if (n < 1 || !(w > 0) || !(h > 0)) return { cols: 0, rows: 0, gap: 0, at: [] };
+  const cols = Math.max(1, Math.floor(Math.sqrt((n * w) / h))), rows = Math.max(1, Math.floor(n / cols)), at = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) at.push({ x: x + ((c + .5) * w) / cols, y: y + ((r + .5) * h) / rows });
+  return { cols, rows, gap: Math.min(w / cols, h / rows), at };
+}

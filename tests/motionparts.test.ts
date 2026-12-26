@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dotPlaces, dotColour, dotSource, screenList } from '../src/studio/motionparts.js';
+import { boxPlaces, dotPlaces, dotColour, dotSource, screenList } from '../src/studio/motionparts.js';
 import { applyServicesTree } from '../src/studio/servicesfill.js';
 
 type Any = any;
@@ -28,5 +28,11 @@ describe('device screens and printed cards', () => {
   it('printed cards fill from the services tree', () => {
     const c: Any = { site: {}, motion: { deco: {} }, flows: [], modals: [], needs: [], media: [], categories: [{ id: 'co', kind: 'service', label: 'Co' }, { id: 'a', parent: 'co', label: 'A' }, { id: 'b', parent: 'co', label: 'B' }], pages: [{ id: 'home', sections: [{ id: 'x', type: 'styleReveal', source: 'tree', limit: 8 }] }] };
     expect((applyServicesTree(c) as Any).pages[0].sections[0].stackCards.map((x: Any) => x._cat)).toEqual(['a', 'b']);
+  });
+});
+describe('dots that become a video', () => {
+  it('fill the box evenly, stay inside it and never need more dots than there are', () => {
+    for (const [n, w, h] of [[1900, 300, 533], [4600, 1080, 607], [7, 50, 50]]) { const p = boxPlaces(n, { x: 10, y: 20, w, h }); expect(p.at.length).toBe(p.cols * p.rows); expect(p.at.length).toBeLessThanOrEqual(n); expect(p.at.length).toBeGreaterThan(n * .85 - 4); p.at.forEach((d) => { expect(d.x).toBeGreaterThan(10); expect(d.x).toBeLessThan(10 + w); expect(d.y).toBeGreaterThan(20); expect(d.y).toBeLessThan(20 + h); }); }
+    expect(boxPlaces(0, { x: 0, y: 0, w: 1, h: 1 }).at).toEqual([]);
   });
 });

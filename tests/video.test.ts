@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { youtubeId, youtubeStart, embedUrl, thumbUrl, isShort, sizeKey } from '../src/studio/video';
+import { youtubeId, youtubeStart, embedUrl, thumbUrl, videoOf, playerNews, isShort, sizeKey } from '../src/studio/video';
 import { TEMPLATES, DORMA_SERVICES } from '../src/studio/blocks';
 import { SECTION_TYPES, SECTION_BLANK, OPT } from '../src/studio/data';
 
@@ -42,5 +42,22 @@ describe('new sections and templates', () => {
     expect(g.map((x) => x.title.en)).toEqual(['Dorma Agency', 'Print & Production']);
     g.forEach((x) => x.items.forEach((it) => { expect(it.title.en && it.title.ar).toBeTruthy(); expect(it.action.type).toBe('page'); expect(it.action.target).not.toMatch(/demo/); }));
     expect(g[1].items.filter((it) => it.sub).length).toBe(3);
+  });
+});
+
+describe('a section with a choice of video', () => {
+  const cfg: any = { media: [{ id: 'v', kind: 'video', url: 'x.mp4' }, { id: 'y', kind: 'video', embed: { provider: 'youtube', id: 'dQw4w9WgXcQ' } }, { id: 'vi', kind: 'video', embed: { provider: 'vimeo', id: '1' } }, { id: 'p', kind: 'image' }] };
+  it('takes the YouTube link, its start time, or a Library video', () => {
+    expect(videoOf(cfg, { url: 'https://youtu.be/dQw4w9WgXcQ?t=12' })).toEqual({ kind: 'youtube', id: 'dQw4w9WgXcQ', start: 12 });
+    expect(videoOf(cfg, { url: 'https://youtu.be/dQw4w9WgXcQ?t=12', start: 3 })).toMatchObject({ start: 3 });
+    expect(videoOf(cfg, { from: 'file', clip: 'v' })).toMatchObject({ kind: 'file', media: { id: 'v' } }); expect(videoOf(cfg, { from: 'file', clip: 'y' })).toMatchObject({ kind: 'youtube' });
+    ['vi', 'p', 'gone', ''].forEach((clip) => expect(videoOf(cfg, { from: 'file', clip })).toBeNull()); expect(videoOf(cfg, { url: 'https://example.com' })).toBeNull();
+  });
+  it('reads what the player says and ignores everything else', () => {
+    expect(playerNews('{"event":"infoDelivery","info":{"playerState":1,"muted":true}}')).toEqual({ state: 1, muted: true }); expect(playerNews({ event: 'onStateChange', info: 0 })).toEqual({ state: 0 });
+    ['hello', '{"event":"infoDelivery","info":{"currentTime":3}}', '{"event":"other","info":1}', null, 5].forEach((x) => expect(playerNews(x as any)).toBeNull());
+  });
+  it('can be steered from the page only when asked', () => {
+    expect(embedUrl('dQw4w9WgXcQ', { api: true, origin: 'https://a.test' })).toContain('enablejsapi=1&origin=https%3A%2F%2Fa.test'); expect(embedUrl('dQw4w9WgXcQ')).not.toContain('enablejsapi');
   });
 });
