@@ -32,6 +32,7 @@ export function atLevel(list, level, rng = Math.random) {
 // The section with a design (and its level dressing) applied: a new object, the saved one untouched.
 /** @param {any} sec @param {any} o @returns {any} */
 export function restyleAt(sec, o) {
+  if (o && typeof o.make === 'function') return o.make(); // a design that builds its own section (magicstyles.js)
   const x = restyle(sec, o.type, o.look);
   const d = o && o.dress;
   if (!d) return x;

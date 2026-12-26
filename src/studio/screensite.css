@@ -49,7 +49,7 @@ html.sk-screen #main .sec .h2 em{font-style:normal;color:var(--sk-pop)}
 /* spotlight */
 .sc-cards{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px}
 .sc-card{--x:50%;--y:0px;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:clamp(24px,2.6vw,40px);min-height:clamp(230px,24vw,350px);justify-content:flex-end;border-radius:10px;border:1px solid color-mix(in srgb,var(--fg) 16%,transparent);background:radial-gradient(420px circle at var(--x) var(--y),color-mix(in srgb,var(--sk-pop,var(--accent)) 30%,transparent),transparent 70%),color-mix(in srgb,var(--fg) 5%,transparent)}
-.sec.sx .sc-card .h3{font-size:calc(clamp(1.4rem,2.2vw,2.2rem)*var(--ts-h,1))}.sc-card p{line-height:1.55;opacity:.9}.sc-card .ph{align-self:stretch;margin-bottom:auto;border-radius:6px}
+.sec.sx .sc-card .h3{font-size:calc(clamp(1.4rem,2.2vw,2.2rem)*var(--ts-h,1))}.sc-card p{line-height:1.55;opacity:.9}.sc-card .ph{align-self:stretch;aspect-ratio:16/10;margin-bottom:auto;border-radius:6px}
 /* contact */
 .sc-cg{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,6vw,110px);align-items:start}.sc-cg.one{grid-template-columns:minmax(0,760px)}
 .sec.sc-contact .tb-head .h2{font-size:calc(clamp(2.3rem,5vw,5rem)*var(--ts-h,1))}

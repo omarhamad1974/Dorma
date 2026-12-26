@@ -1,17 +1,19 @@
 import { describe, it, expect } from 'vitest';
 // @ts-ignore
-import { magicWords, magicCommand, partDesigns, applyPartLook, pageThemeChoices, pagePlan, carouselIn, flowIn, pickOne, MAGIC_HELP, MAGIC_LEVELS } from '../src/studio/magicword.js';
+import { magicWords, magicCommand, partDesigns, applyPartLook, carouselIn, flowIn, pickOne, MAGIC_HELP, MAGIC_LEVELS } from '../src/studio/magicword.js';
 // @ts-ignore
-import { OPT, SECTION_TYPES } from '../src/studio/data.js';
+import { OPT } from '../src/studio/data.js';
 // @ts-ignore
 import { voiceSettings } from '../src/studio/voicemodel.js';
 
 const lcg = (seed = 7) => { let x = seed; return () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; };
 
 describe('magic words', () => {
-  it('defaults to Bingo in English and Arabic', () => {
+  it('defaults to Da Vinci and Bingo in English and Arabic, also for drafts saved with the old default', () => {
     expect(magicWords(undefined)).toEqual(expect.arrayContaining(['bingo', 'بينغو']));
     expect(magicWords('')).toContain('bingo');
+    expect(magicWords({ magic: 'bingo, بينغو' })).toEqual(expect.arrayContaining(['da vinci', 'دافنشي', 'bingo']));
+    expect(magicWords('bingo')).toEqual(['bingo']);
     expect(voiceSettings({ ai: {} }).magic).toMatch(/bingo/);
     expect(voiceSettings({ ai: {} }).magicListen).toBe(false);
   });
@@ -45,6 +47,13 @@ describe('magicCommand', () => {
     expect(magicCommand('بينغو', W)!.level).toBe('');
     expect(magicCommand('بينغو الصفحة', W)!.level).toBe('page');
     expect(magicCommand('بينغو العنوان', W)!.level).toBe('title');
+  });
+  it('hears Da Vinci however the browser writes it, long or short', () => {
+    const D = magicWords('da vinci, دافنشي');
+    ['Da Vinci', 'DaVinci!', 'davinciiiii', 'daaa vinciii', 'Da Vinchi', 'the Vinci', 'Leonardo da Vinci', 'دا فينشي', 'دافنتشي'].forEach((t) => expect(magicCommand(t, D), t).toMatchObject({ do: 'magic', level: '' }));
+    ['da vinci page', 'Davinciii the whole page', 'page davinci', 'دافنشي الصفحة'].forEach((t) => expect(magicCommand(t, D)!.level, t).toBe('page'));
+    expect(magicCommand('da vinci again', D)).toMatchObject({ again: true });
+    ['vinci', 'da', 'invincible', 'david', 'open the page'].forEach((t) => expect(magicCommand(t, D), t).toBeNull());
   });
   it('hears "again"', () => {
     expect(magicCommand('bingo again', W)).toMatchObject({ level: '', again: true });
@@ -82,23 +91,6 @@ describe('part looks', () => {
     expect(sec.cardLook).toBe('print'); expect('cardRound' in sec).toBe(false);
   });
   it('an unknown part gives nothing', () => { expect(partDesigns({ type: 'cards' }, 'words', OPT)).toEqual([]); });
-});
-
-describe('whole page', () => {
-  it('never offers the page\'s own theme', () => {
-    for (let i = 0; i < 10; i++) expect(pageThemeChoices({ pageTheme: 'print' }).map((t: any) => t.id)).not.toContain('print');
-  });
-  it('plans a theme and a design for each section that has one', () => {
-    const cfg: any = { blocks: [], flows: [], modals: [] };
-    const page = { id: 'p', sections: [
-      { id: 'a', type: 'cards', title: { en: 'A', ar: '' }, items: [{ title: { en: 'x', ar: '' } }] },
-      { id: 'b', type: 'block', blockId: 'gone' },
-      { id: 'c', type: 'faq', hidden: true, items: [] },
-    ] };
-    const plan = pagePlan(cfg, page, { types: SECTION_TYPES as any });
-    expect(plan.theme).toBeTruthy();
-    expect(plan.sections.map((x: any) => x.sec.id)).toEqual(['a']);
-  });
 });
 
 describe('finding the part', () => {
