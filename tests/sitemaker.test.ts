@@ -44,6 +44,24 @@ describe('three home pages', () => {
   });
 });
 
+describe('what it takes from the site', () => {
+  const words = (s: any) => JSON.stringify(s.pages.find((p: any) => p.id === 'about').sections);
+  it('never copies words nobody has written yet, and finds the values in a flow', () => {
+    const c = site(); c.pages = [{ id: 'x', title: T('New page'), sections: [{ id: 'a', type: 'cards', items: [{ title: T('Our mission'), text: T('Write your mission here.', 'اكتب رسالتك هنا.') }, { title: T('Our values'), text: T('Write your values here.') }] }] }];
+    expect(words(build(c, briefFrom(c, 'agency')))).not.toMatch(/Write your|mission/);
+    c.pages.push({ id: 'about', title: T('About'), sections: [{ id: 'f', type: 'flowStrip', flowId: 'mvv' }] }); c.flows = [{ id: 'mvv', items: [{ id: '1', label: T('Mission'), detail: T('Finish what we start') }, { id: '2', label: T('Values'), detail: T('Care') }] }];
+    expect(words(build(c, briefFrom(c, 'agency')))).toMatch(/Finish what we start/);
+  });
+  it('leaves the print shop out of an agency site only when there is another address', () => {
+    const c = site({ branches: [{ id: 'o', title: T('Head office') }, { id: 'p', title: T('Printing plant') }] }), ids = (x: any) => build(x, briefFrom(x, 'agency')).branches.map((b: any) => b.id);
+    expect(ids(c)).toEqual(['o']); c.branches.shift(); expect(ids(c)).toEqual(['p']);
+  });
+  it('gives neighbouring service pages a different side and a different way to the next service', () => {
+    const c = site(), s = build(c, briefFrom(c, 'agency')), has = (id: string, t: string) => s.pages.find((p: any) => p.id === 'svc-' + id).sections.some((x: any) => x.type === t);
+    expect(has('design', 'cards')).toBe(true); expect(has('copy', 'modelGallery')).toBe(true);
+  });
+});
+
 describe('the whole site', () => {
   const c = site(), b = briefFrom(c, 'agency'), types = new Set(Object.keys(SECTION_TYPES));
   it('uses only sections the studio can edit, whatever the home page', () => {
