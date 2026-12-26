@@ -15,16 +15,19 @@ import { Dish, canDish, loadDish, loadChat, addTask as addTask_, changeTask as c
 import { FOODS, ICON, CHILLI } from './dishart';
 import { sendFile } from './dishsend';
 import { play, soundOn, setSound, readClip, hasOwn } from './dishsound';
-import { MOMENTS, CLIP_FILE, newsSound } from './dishclip';
+import { MOMENTS, CLIP_FILE, CLIP_SECS, newsSound, wavBytes } from './dishclip';
+import { recordButton, canRecord } from './recorder';
 
 const L = (en, ar) => ({ en, ar });
 const W = {
   title: L('Dish of the Day', 'طبق اليوم'), now: L('Where are we now', 'أين نحن الآن'), served: L('served', 'تم تقديمها'), of: L('of', 'من'),
   noTasks: L('No tasks yet. Put the first one on a plate.', 'لا توجد مهام بعد. ضع أول مهمة على طبق.'),
-  sound: L('Sounds', 'الأصوات'), ownSay: L('Your own notification sounds: 2 to 3 seconds each, MP3 or a voice recording. “Any notification” plays for everything without its own sound. A task can have its own sound too, inside the task.', 'أصواتك الخاصة للإشعارات: من ثانيتين إلى 3 ثوانٍ، ملف MP3 أو تسجيل صوتي. «أي إشعار» يعمل لكل ما ليس له صوت خاص. ويمكن أن يكون لكل مهمة صوتها من داخل المهمة.'),
+  sound: L('Sounds', 'الأصوات'), ownSay: L('Your own notification sounds: 2 to 3 seconds each. Record them here, or upload an MP3. “Any notification” plays for everything without its own sound. A task can have its own sound too, inside the task.', 'أصواتك الخاصة للإشعارات: من ثانيتين إلى 3 ثوانٍ. سجّلها هنا أو ارفع ملف MP3. «أي إشعار» يعمل لكل ما ليس له صوت خاص. ويمكن أن يكون لكل مهمة صوتها من داخل المهمة.'),
   m_any: L('Any notification', 'أي إشعار'), m_urgent: L('An urgent task', 'مهمة عاجلة'), m_task: L('Sound of this task', 'صوت هذه المهمة'), usual: L('The usual notification sound', 'صوت الإشعار المعتاد'),
   m_help: L('Someone needs help', 'أحدهم يحتاج مساعدة'), m_mine: L('A task came to your plate', 'وصلت مهمة إلى طبقك'), m_serve: L('A task was served', 'تم تقديم مهمة'),
   builtIn: L('Built-in sound', 'الصوت الأساسي'), listen: L('Listen', 'استمع'), upSound: L('Upload a sound', 'رفع صوت'), newSound: L('Replace', 'استبدال'), oldSound: L('Back to the built-in sound', 'العودة إلى الصوت الأساسي'),
+  r_record: L('Record', 'تسجيل'), r_wait: L('Opening the microphone…', 'جارٍ تشغيل الميكروفون…'), r_speak: L('Speak now (5 seconds at most)', 'تحدّث الآن (5 ثوانٍ كحد أقصى)'), r_stop: L('Stop', 'إيقاف'), r_cancel: L('Cancel', 'إلغاء'), r_making: L('One moment…', 'لحظة من فضلك…'), r_use: L('Use this one', 'استخدم هذا التسجيل'), r_again: L('Record again', 'سجّل مرة أخرى'), r_saving: L('Saving…', 'جارٍ الحفظ…'), r_listen: L('Your recording', 'تسجيلك'), r_name: L('Recording', 'تسجيل صوتي'),
+  r_blocked: L('The microphone is not allowed for this site. Tap the icon beside the address, open Permissions, allow the Microphone, then press Record again.', 'الميكروفون غير مسموح لهذا الموقع. اضغط الأيقونة بجانب العنوان، ثم الأذونات، واسمح بالميكروفون، ثم اضغط تسجيل مرة أخرى.'), r_none: L('No microphone was found on this device.', 'لم يتم العثور على ميكروفون في هذا الجهاز.'), r_busy: L('Another app is using the microphone. Close it and press Record again.', 'تطبيق آخر يستخدم الميكروفون. أغلقه ثم اضغط تسجيل مرة أخرى.'), r_failed: L('That didn\'t work. Try again.', 'لم ينجح ذلك. حاول مرة أخرى.'), r_empty: L('Nothing was heard. Check the microphone and speak closer to it.', 'لم يُسمع أي صوت. تحقّق من الميكروفون وتحدّث بالقرب منه.'),
   sLong: L('Too long: 5 seconds at most.', 'الملف طويل: 5 ثوانٍ كحد أقصى.'), sBad: L("This file can't be read as a sound.", 'تعذرت قراءة هذا الملف كصوت.'), sSaved: L('Sound saved.', 'تم حفظ الصوت.'), on: L('on', 'مفعّلة'), off: L('off', 'متوقفة'), news: L('Notifications', 'الإشعارات'), noNews: L('Nothing new.', 'لا جديد.'), browser: L('Also show them on this device while the studio is open', 'إظهارها على هذا الجهاز أيضًا أثناء فتح الاستوديو'),
   blocked: L('This browser blocks notices from this site. Allow them in the browser\'s site settings.', 'المتصفح يمنع الإشعارات من هذا الموقع. اسمح بها من إعدادات الموقع في المتصفح.'),
   full: L('Board only', 'اللوحة فقط'), leave: L('Back to the studio', 'العودة إلى الاستوديو'), plates: L('Plates and people', 'الأطباق والأشخاص'),
@@ -433,6 +436,10 @@ function soundRow(m, task = null, redraw = draw) {
     if (!(await saveSound(m, { name: f.name, audio, task_id: task ? task.id : null }))) { up.disabled = false; fail(); return; }
     toast(w('sSaved')); play(m, true); redraw();
   });
-  return h('div', { class: 'dsh-prow dsh-srow', 'data-moment': m }, task && !own ? null : btn('dsh-ic', w('listen') + ': ' + name, ICON.sound, () => play(!own && general ? 'any' : m, true)), h('span', {}, h('b', { text: name }), h('small', { dir: 'auto', text: own ? own.name : usual })), inp, up,
-    own ? btn('dsh-x', w('oldSound') + ': ' + name, ICON.close, () => ask('Go back to the built-in sound? Your clip is deleted.', 'العودة إلى الصوت الأساسي؟ سيُحذف ملفك.', async () => { if (!(await saveSound(m, null))) fail(); redraw(); })) : null);
+  const words = Object.fromEntries(Object.keys(W).filter((k) => k.startsWith('r_')).map((k) => [k.slice(2), w(k)]));
+  const rec = canRecord() ? recordButton({ words, name, cls: 'dsh-b sm', main: 'main', maxSecs: CLIP_SECS - .2,
+    make: async (blob) => { try { const audio = await readClip(blob); return { audio, blob: new Blob([wavBytes(audio)], { type: 'audio/wav' }) }; } catch (e) { if (e?.message === 'empty') return null; throw e; } },
+    use: async (take) => { if (!(await saveSound(m, { name: words.name, audio: take.audio, task_id: task ? task.id : null }))) return false; toast(w('sSaved')); redraw(); return true; } }) : null;
+  return h('div', { class: 'dsh-prow dsh-srow', 'data-moment': m }, task && !own ? null : btn('dsh-ic', w('listen') + ': ' + name, ICON.sound, () => play(!own && general ? 'any' : m, true)), h('span', {}, h('b', { text: name }), h('small', { dir: 'auto', text: own ? own.name : usual })), inp, rec && rec.button, up,
+    own ? btn('dsh-x', w('oldSound') + ': ' + name, ICON.close, () => ask('Go back to the built-in sound? Your clip is deleted.', 'العودة إلى الصوت الأساسي؟ سيُحذف ملفك.', async () => { if (!(await saveSound(m, null))) fail(); redraw(); })) : null, rec && rec.box);
 }
