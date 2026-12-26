@@ -27,13 +27,13 @@ describe('name labels', () => {
     expect(sectionName(cfg, { id: 'a2', type: 'about' }, SECTION_TYPES).text).toBe(SECTION_TYPES.about.label);
     expect(sectionName(cfg, { id: 'c1', type: 'heroCarousel', slides: [{ title: 'Print that sells' }] }, SECTION_TYPES)).toMatchObject({ kind: 'Carousel', text: 'Print that sells' });
     const b = sectionName(cfg, { id: 'x', type: 'cta', _block: 'b1' }, SECTION_TYPES);
-    expect(b.kind).toBe('Block'); expect(b.text).toBe('Contact strip'); expect(b.id).toBe('b1');
+    expect(b.kind).toBe('Saved section'); expect(b.text).toBe('Contact strip'); expect(b.id).toBe('b1');
     expect(flowName(cfg, 'f1')).toBe('Services flow');
     expect(modalName({ id: 'md-q', name: 'Quote form' })).toBe('Quote form');
   });
   it('matches the studio name for placed blocks and falls back to the automatic name', () => {
     expect(studioSectionName({ type: 'block', blockId: 'b1' }, SECTION_TYPES, cfg.blocks)).toBe('↻ Contact strip');
-    expect(studioSectionName({ type: 'block', blockId: 'gone' }, SECTION_TYPES, cfg.blocks)).toBe('↻ Missing saved block');
+    expect(studioSectionName({ type: 'block', blockId: 'gone' }, SECTION_TYPES, cfg.blocks)).toBe('↻ Missing saved section');
     expect(autoSectionName({ type: 'about', eyebrow: 'Since 2000' }, SECTION_TYPES)).toBe('Since 2000');
   });
 });

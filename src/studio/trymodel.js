@@ -3,7 +3,7 @@
    floating preview shows the choice under the pointer on a real part of the site. The draft is never changed here.
 
    - FAMILIES: which lists get a preview, and what kind of section shows that choice best (cards, buttons, titles…).
-   - locate(cfg, obj): where the setting being changed lives: a section, a page, a pop-up, a saved block or the site.
+   - locate(cfg, obj): where the setting being changed lives: a section, a page, a pop-up, a saved section or the site.
    - tryCopy(cfg, change, undo): a copy of the draft with the choice in it (the change is made, copied and taken back).
    - tryScene(cfg, where, family): that copy with one extra page holding only the part that shows the choice. */
 import { sectionFromTemplate } from './blocks';

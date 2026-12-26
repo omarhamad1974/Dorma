@@ -107,7 +107,7 @@ export function pathFor(cfg, entry, lang) {
   return pre + (entry.route ? entry.route + '/' : '');
 }
 
-/* Linked blocks count with their saved content (page.sections may hold { type:"block" } places). */
+/* Linked saved sections count with their saved content (page.sections may hold { type:"block" } places). */
 const secsOf = (cfg, page) => (page.sections || []).map(s => resolvePlacement(cfg, s)).filter(Boolean);
 function firstText(cfg, page, lang) {
   for (const s of secsOf(cfg, page)) {

@@ -152,7 +152,7 @@ function pickService(D, c, onDone, onClose) {
 function pagesCard(D, c) {
   const places = cataloguePlaces(D, c.id);
   const box = h('div');
-  box.append(places.length ? h('ul', { class: 'shop-places' }, ...places.map((x) => h('li', {}, h('button', { type: 'button', class: 'linkish', text: (x.kind === 'page' ? 'Page: ' : x.kind === 'modal' ? 'Pop-up: ' : 'Block: ') + x.where,
+  box.append(places.length ? h('ul', { class: 'shop-places' }, ...places.map((x) => h('li', {}, h('button', { type: 'button', class: 'linkish', text: (x.kind === 'page' ? 'Page: ' : x.kind === 'modal' ? 'Pop-up: ' : 'Saved section: ') + x.where,
     onclick: () => { if (x.kind === 'page') { Admin.sel.pages = x.id; openPanel('pages'); } else if (x.kind === 'modal') { Admin.sel.modals = x.id; openPanel('modals'); } else { Admin.sel.blockLib = x.id; openPanel('blockLib'); } } }), x.hidden ? ' (hidden)' : '')))
     : h('p', { class: 'hint', text: 'Not on any page yet.' }));
   if (canEdit()) {

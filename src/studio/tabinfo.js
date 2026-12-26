@@ -47,7 +47,7 @@ export const TAB_SAY = {
   bottomBar: 'The buttons fixed at the bottom of phones.',
   waButton: 'The round WhatsApp button in a bottom corner of every page.',
   logo: 'Every logo version, where each one shows, and the loading screen.',
-  blockLib: 'Page parts you made once and reuse anywhere.',
+  blockLib: 'Sections you saved to use again. Edit one here and it changes everywhere it is linked.',
   flows: 'Rows of steps that tell a story: the look of every row, then each one.',
   modals: 'Every pop-up\'s look and opening, then each window that opens over a page.',
   icons: 'Your icons for flows, buttons, titles and the bottom menu.',

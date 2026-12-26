@@ -32,7 +32,7 @@ describe('news: select several posts', () => {
     const im = postsImpact(cfg(), ['p1', 'p2']);
     expect(im.live).toBe(1);
     expect(im.links.map((l: any) => l.target).sort()).toEqual(['p1', 'p2']);
-    expect(im.links.some((l: any) => /Block/.test(l.where))).toBe(true);
+    expect(im.links.some((l: any) => /Saved section/.test(l.where))).toBe(true);
     expect(postsImpact(cfg(), ['p1']).links).toHaveLength(2); // Two stays, so its link counts
   });
   it('deletes and sends links to the news page', () => {

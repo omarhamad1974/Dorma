@@ -28,14 +28,14 @@ export function sectionMenuItems(s, list, redraw) {
   const clip = readClip(), linked = s.type === 'block';
   const items = [
     'line',
-    { label: 'Copy look', disabled: linked, hint: linked ? 'A linked block takes its look from the block (Blocks tab)' : 'Colours, sizes, animation, effects, heading style and timing', run: () => {
+    { label: 'Copy look', disabled: linked, hint: linked ? 'A linked saved section takes its look from its own settings (Saved sections)' : 'Colours, sizes, animation, effects, heading style and timing', run: () => {
       writeClip(copyLook(s, { from: secTitle(s) })); toast('Look copied from “' + secTitle(s) + '”: ' + lookSummary(readClip()) + '. Open another section’s menu → Paste look.'); } },
     { label: clip ? 'Paste look from “' + short(clip.from) + '”' : 'Paste look', disabled: !clip || linked, hint: clip ? 'Gives this section: ' + lookSummary(clip) : 'Copy a look first', run: () => {
       if (pasteLook(s, readClip())) { touch(); redraw(); toast('Look pasted. Undo puts it back.'); } else toast('This section already has that look.'); } },
-    { label: 'Paste look on every section here', disabled: !clip, hint: 'Every section on this page or pop-up (not linked blocks or carousels)', run: () => {
+    { label: 'Paste look on every section here', disabled: !clip, hint: 'Every section on this page or pop-up (not linked saved sections or carousels)', run: () => {
       const c = readClip(); let n = 0; list.forEach((x) => { if (x.type !== 'block' && x.type !== 'heroCarousel' && pasteLook(x, c)) n++; });
       touch(); redraw(); toast(n ? 'Look pasted on ' + n + (n === 1 ? ' section' : ' sections') + '. Undo puts it back.' : 'They all have that look already.'); } },
-    { label: lookStatus(Store.draft, { kind: 'section', sec: s }).custom ? 'Custom look: make it the site default or reset…' : 'Look: follows the site style…', disabled: linked, hint: linked ? 'A linked block takes its look from the block (Blocks tab)' : 'See its own look settings, make them the site default, or reset it to the site style', run: () => openLook({ kind: 'section', sec: s }, { onChange: redraw }) },
+    { label: lookStatus(Store.draft, { kind: 'section', sec: s }).custom ? 'Custom look: make it the site default or reset…' : 'Look: follows the site style…', disabled: linked, hint: linked ? 'A linked saved section takes its look from its own settings (Saved sections)' : 'See its own look settings, make them the site default, or reset it to the site style', run: () => openLook({ kind: 'section', sec: s }, { onChange: redraw }) },
     'line',
     { label: 'Earlier versions…', hint: 'Put this section back as it was earlier, or as it is on the published site', run: () => openVersions(s, redraw) },
   ];
@@ -48,7 +48,7 @@ const hhmm = (ms) => { try { return new Date(ms).toLocaleTimeString([], { hour: 
 /** What differs between two versions, in words ("title, cards, look"). */
 function differs(a, b) {
   const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]), out = [];
-  const name = { title: 'heading', eyebrow: 'eyebrow', lede: 'short paragraph', text: 'text', items: 'items', slides: 'slides', media: 'picture', button: 'button', style: 'look', anim: 'animation', hidden: 'shown or hidden', anchor: 'label', bgfx: 'background effect', timing: 'timing', num: 'number', logoBlock: 'logo', ctaBlock: 'button block', flowUnder: 'flow under it', headIcon: 'icon', imgfx: 'picture effects', bullets: 'bullet points', caption: 'caption' };
+  const name = { title: 'heading', eyebrow: 'eyebrow', lede: 'short paragraph', text: 'text', items: 'items', slides: 'slides', media: 'picture', button: 'button', style: 'look', anim: 'animation', hidden: 'shown or hidden', anchor: 'label', bgfx: 'background effect', timing: 'timing', num: 'number', logoBlock: 'logo', ctaBlock: 'buttons', flowUnder: 'flow under it', headIcon: 'icon', imgfx: 'picture effects', bullets: 'bullet points', caption: 'caption' };
   const cv = (x) => JSON.stringify(canon({ v: x }).v ?? null);
   keys.forEach((k) => {
     if (k === 'id' || cv(a && a[k]) === cv(b && b[k])) return;
@@ -99,7 +99,7 @@ export function bulkBar(list, sel, { host = '', redraw, done }) {
     targets.length ? mv : null,
     clip ? btn('Paste look', () => go(() => picked.filter((s) => s.type !== 'block' && s.type !== 'heroCarousel' && pasteLook(s, clip)).length, (k) => 'Look pasted on ' + k + '.'), { title: 'From “' + clip.from + '”: ' + lookSummary(clip) }) : null,
     btn('Reset to site style', (e) => confirmInline(e.currentTarget, 'Reset ' + n + (n === 1 ? ' section' : ' sections') + ' to the site style?\nTheir own colours, sizes, icons and effects go. Words and pictures stay. Undo brings them back.', () => { if (resetSections(picked)) redraw(); }, 'Reset'), { title: 'The picked sections drop their own look and follow Design again (words and pictures stay)' }),
-    btn('Save as blocks', () => go(() => picked.filter(canBeBlock).map((s) => addBlock(D, { section: s, name: secTitle(s) })).filter(Boolean).length, (k) => k ? k + ' saved as blocks (the sections stay here). Find them in the ＋ gallery under My saved blocks.' : 'These can’t be blocks (carousels and linked blocks).'), { icon: IC.blocks }),
+    btn('Save to use later', () => go(() => picked.filter(canBeBlock).map((s) => addBlock(D, { section: s, name: secTitle(s) })).filter(Boolean).length, (k) => k ? k + ' saved to use later (the sections stay here too). Find them in the ＋ gallery under My saved sections.' : 'These can’t be saved (carousels and linked saved sections).'), { icon: IC.blocks }),
     btn('Remove', (e) => confirmInline(e.currentTarget, 'Remove ' + n + (n === 1 ? ' section' : ' sections') + '? Undo brings them back.', () => go(() => bulkRemove(list, sel), (g) => { g.forEach((s) => sel.delete(s.id)); return g.length + ' removed. Undo brings them back.'; })), { danger: true }),
     h('button', { type: 'button', class: 'btn sm primary', text: 'Done', onclick: done }));
   return bar;

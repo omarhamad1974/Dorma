@@ -207,8 +207,8 @@ const STARTER = {
   ],
   flows: FLOWS,
   modals: MODALS,
-  /* Building blocks → Saved blocks: saved sections (photo grid, cards, questions…) placed on any page or modal. A page holds
-     {type:"block",blockId} for a linked block (edited in one place) or a plain copy of the section. See blocks.js. */
+  /* Saved sections: saved sections (photo grid, cards, questions…) placed on any page or modal. A page holds
+     {type:"block",blockId} for a linked saved section (edited in one place) or a plain copy of the section. See blocks.js. */
   blocks: [],
   davinci: { sections: [], styles: [] }, // designs kept from Design → Da Vinci (davinci.js, davincistyle.js)
   /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
@@ -337,7 +337,7 @@ const OPT = {
   ctaSizes: [["s","Small"],["m","Medium"],["l","Large"],["xl","Extra large"]],
   ctaStyles: [["site","Site button (soft, glows)"],["solid","Solid accent"],["outline","Outline"],["ring","Glowing ring"],["link","Text with an arrow"]],
   headStyles: [["none","As designed"],["gradient","Gradient (text colour to accent)"],["shimmer","Shimmer (light runs through)"],["glow","Glow"],["outline","Outline letters"],["marker","Marker highlight"],["underline","Underline draws in"],["cmyk","CMYK print offset"]],
-  headIn: [["","Site default (the block rises)"],["chars","Letter by letter"],["words","Word by word"],["lines","Line by line"],["blur","Blur in"],["type","Typewriter"],["fade","Fade up"]],
+  headIn: [["","Site default (the section rises)"],["chars","Letter by letter"],["words","Word by word"],["lines","Line by line"],["blur","Blur in"],["type","Typewriter"],["fade","Fade up"]],
   cardArrange: CARD_ARRANGE,
   cardHover: [["none","None"],["lift","Lift with a shadow"],["glow","Glow"],["tilt","3D tilt with the pointer"],["zoom","Picture zooms"],["border","Accent border"],["shine","Light sweeps across"]],
   cardLook: [["","As designed"],["flat","Flat panel (no border)"],["outline","Outline only"],["solid","Solid panel with a border"],["glass","Frosted glass"],["shadow","Soft shadow, no border"],["accent","Accent bar on top"],["line","Underline only (open rows)"],["lifted","Lifted (raised on a shadow, rises more under the pointer)"],["print","Print style (offset pop-colour shadow, crop marks, square)"]],
@@ -530,6 +530,7 @@ const SECTION_TYPES = {
   imageText: { label:"Image and text", fields:[["eyebrow","text","Small line above the title"],["title","text","Heading",{wide:true}],["text","area","Text (wrap words in *stars* to highlight)",{wide:true}],["bullets","strings","Bullet points (one per line, optional)",{wide:true}],
     ["button","button","Button (empty label hides it)"],["button2","button","Second button (optional)"],["media","media","Picture or video",{wide:true}],["side","select","Picture side",{options:OPT.mediaSides}],
     ["split","select","Picture and text widths",{options:OPT.splits,hint:"How much of the row the picture takes. On phones the picture and text stack."}],["ratio","select","Picture shape",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],["valign","select","Text sits",{options:[["center","In the middle"],["start","At the top"]]}],
+    ["flowId","flow","Flow beside the picture (optional)",{hint:"Shows under the words, on the side the picture leaves free. It is edited once under Step buttons (flows)."}],["flowDisplay","select","How the flow behaves",{options:[["","As set on the flow"],...OPT.flowDisplays],when:o=>!!o.flowId}],["flowOnly","toggle","Only the flow beside the picture (the words stay saved)",{when:o=>!!o.flowId}],
     ["phoneFirst","select","On phones show first",{options:[["media","The picture"],["text","The text"]]}],["caption","strings","Caption under the picture (optional)",{wide:true}]] },
   faq: { label:"Questions and answers (FAQ)", fields:[["eyebrow","text","Small line above the title"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
     ["items","list","Questions",{ itemName:"question", title:"title", hideable:true, fields:[["title","text","Question",{wide:true}],["text","area","Answer",{wide:true}]], blank:()=>({title:"New question?",text:""}) }],
@@ -703,7 +704,7 @@ const SECTION_TYPES = {
     ["media","media","Picture (a photo works best)",{wide:true}],["effect","select","Effect",{options:HERO3D_EFFECTS}],["strength","range","Strength",{min:0,max:3,step:.1}],["speed","range","Speed",{min:0,max:3,step:.1}],
     ["height","select","Height",{options:OPT.heights}],["align","select","Words",{options:[["start","Start"],["center","Centre"]]}],["shade","range","Dark shade behind the words",{min:0,max:1,step:.05}],
     ["button","button","Button (empty label hides it)"],["button2","button","Second button (empty label hides it)"]] },
-  /* A saved block placed here: it shows the block as saved under Building blocks → Saved blocks. Edit it there and every place changes. */
+  /* A saved section placed here: it shows the block as saved under Saved sections. Edit it there and every place changes. */
   shop: { label:"Shop (products with filters and a wish list)", aka:["Shop","Products","Store"], fields:[["eyebrow","text","Small line above the title"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
     ["source","select","Products",{options:SHOP_SOURCES,hint:"Products are added once, under Pages and content → Products, and can show in any number of shop sections."}],["types","productTypes","Product categories (for \"Only some categories\")"],["picks","products","Products I pick (in the order you tick them)"],["catalogue","catalogue","Catalogue (for \"One of my catalogues\")"],
     ["layout","select","Layout",{options:SHOP_LAYOUTS}],["filters","select","Filters",{options:FILTER_PLACES}],["search","toggle","Search box"],["cols","select","Columns (grid)",{options:[["2","2"],["3","3"],["4","4"],["5","5"]]}],
@@ -713,7 +714,7 @@ const SECTION_TYPES = {
   picks: { label:"Your picks (what visitors hearted, then ask about it)", aka:["Favourites","Favorites","My picks","Wish list on the page","Ask about my picks","Selected products"], fields:[["eyebrow","text","Small line above the title"],["title","text","Heading (once something is picked)",{wide:true,hint:"Put this under a Shop section. Each visitor sees only their own picks. The list is the same one as the wish list button."}],["text","area","Short paragraph (once something is picked, optional)",{wide:true}],
     ["emptyTitle","text","Title when nothing is picked",{wide:true}],["emptyText","area","Text when nothing is picked",{wide:true}],["showSend","toggle","Button that opens the list to send it"],["sendLabel","text","Words on it (empty = the wish list's own)",{when:o=>o.showSend!==false}],
     ["showWhatsapp","toggle","Button that asks on WhatsApp, with the picks written in"],["waLabel","text","Words on it (empty = \u201cAsk on WhatsApp\u201d)",{when:o=>o.showWhatsapp!==false}],["waMessage","text","First line of the WhatsApp message",{wide:true,when:o=>o.showWhatsapp!==false}]] },
-  block: { label:"Saved block (linked)", fields:[["blockId","block","Saved block"]] }
+  block: { label:"Saved section (linked)", fields:[["blockId","block","Saved section"]] }
 };
 addButtonSwitches(SECTION_TYPES); // "Hide the button(s)" on every card, row, chapter, item or person that has a button (hidebuttons.js)
 /* Cards in a group, on every section that shows several cards in a grid: where they sit when the last row is not full, and how tall they are (cardgroup.js).
@@ -750,7 +751,7 @@ const SECTION_BLANK = {
   article:()=>({num:"",eyebrow:"",title:"",body:"Write here. Leave an empty line between paragraphs."}),
   gallery:()=>({eyebrow:"",title:"Our work",text:"",source:"library",categories:[],onlyTag:"",limit:0,photos:[],filterBy:"category",allLabel:T2("All","الكل"),layout:"grid",cols:4,phoneCols:2,ratio:"1/1",gap:12,captions:"hover",lightbox:true,count:false}),
   cards:()=>({eyebrow:"",title:"What we offer",text:"",cols:3,style:"boxed",ratio:"4/3",align:"start",filters:false,items:[]}),
-  imageText:()=>({eyebrow:"",title:"A heading for this part",text:"A few lines about it.",bullets:[],button:{label:"",action:A()},button2:{label:"",action:A()},media:"",side:"left",split:"50",ratio:"4/3",valign:"center",phoneFirst:"media",caption:[]}),
+  imageText:()=>({eyebrow:"",title:"A heading for this part",text:"A few lines about it.",bullets:[],button:{label:"",action:A()},button2:{label:"",action:A()},media:"",side:"left",split:"50",ratio:"4/3",valign:"center",flowId:"",flowDisplay:"",flowOnly:false,phoneFirst:"media",caption:[]}),
   faq:()=>({eyebrow:T2("Questions","أسئلة"),title:"Questions and answers",text:"",items:[],open:"first",multi:false,cols:1,search:false,schema:true}),
   team:()=>({eyebrow:"",title:"Our team",text:"",cols:4,shape:"portrait",items:[]}),
   logoWall:()=>({eyebrow:"",title:"",style:"grid",cols:5,height:48,phone:"",align:"center",gray:true,source:"pick",categories:[],order:"az",limit:0,items:[]}),
@@ -902,7 +903,7 @@ function mediaSlots(cfg,{all=false}={}){
       if (m.servicesLayout!=="columns"){ m.media=Array.isArray(m.media)?m.media:[]; add(m.media,0,[...w,"Image or video"],go,{optional:true}); }
       (m.services||[]).forEach((sv,i)=>{ if (sv&&typeof sv==="object"&&sv.image) add(sv,"image",[...w,P(sv.title)||"Service "+(i+1),"Picture under the title"],go,{optional:true,hidden:!!sv.hidden||!!sv.imageHidden}); }); } else if (m.type!==5){ const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } }
     AUTO=false; walkSections(m.sections,w,go,false); });
-  (cfg.blocks||[]).forEach(b=>{ if (b&&typeof b==="object"&&b.section&&typeof b.section==="object") walkSections([b.section],["Block: "+(P(b.name)||b.id)],{panel:"blockLib",sel:b.id},false); });
+  (cfg.blocks||[]).forEach(b=>{ if (b&&typeof b==="object"&&b.section&&typeof b.section==="object") walkSections([b.section],["Saved section: "+(P(b.name)||b.id)],{panel:"blockLib",sel:b.id},false); });
   (cfg.adCarousels||[]).forEach(a=>{ if (a&&typeof a==="object") walkSections([a],["Ads only carousel"],{panel:"socialAds",sel:a.id},false); });
   (cfg.flows||[]).forEach(f=>{ if (!f||typeof f!=="object") return; (f.items||[]).forEach((it,i)=>{ if (it&&typeof it==="object"&&it.media) add(it,"media",["Flow: "+(f.name||f.id),P(it.label)||"Item "+(i+1),"Panel image"],{panel:"flows",sel:f.id},{optional:true}); }); });
   (cfg.posts||[]).forEach(p=>{ if (!p||typeof p!=="object") return; add(p,"cover",["Blog: "+(P(p.title)||p.slug||p.id),"Cover image"],{panel:"blog",sel:p.id},{optional:!p.published,hidden:!p.published}); });
@@ -925,7 +926,7 @@ function mediaUsage(cfg){
   const pretty=k=>String(k).replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
   const label=path=>{ const [top,...rest]=path; let head;
     if (["pages","modals","flows","posts","blocks"].includes(top.k) && rest.length){ const it=rest[0].v||{}, t=P(it.title)||P(it.name)||it.slug||it.id||"";
-      head={pages:"Page: ",modals:"Pop-up: ",flows:"Flow: ",posts:"Blog: ",blocks:"Block: "}[top.k]+t; rest.shift(); }
+      head={pages:"Page: ",modals:"Pop-up: ",flows:"Flow: ",posts:"Blog: ",blocks:"Saved section: "}[top.k]+t; rest.shift(); }
     else head=USE_TOP[top.k]||pretty(top.k);
     return [head,...rest.filter(x=>!/^\d+$/.test(String(x.k))).map(x=>pretty(x.k))].join(" › "); };
   const walk=(v,path,parent,key)=>{

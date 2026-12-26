@@ -37,7 +37,7 @@ import { contentFirst } from './motionlevelsite';
 import { applyBackdrops } from './backdropsite';
 import { applyQuickBg } from './quickbgsite';
 import { applyFresh } from './freshsite';
-import { freeLayoutSection } from './freelayoutsite';
+import { freeLayoutSection, setInner } from './freelayoutsite';
 import { applyFrames } from './frames'; // picture frames: pill, arch, circle, blob, leaf (sec.imgfx.frame)
 import './frames.css';
 import { picLabel } from './piclabelsite'; // editors only: each carousel picture's category (Design → Carousels)
@@ -76,6 +76,7 @@ import { decoForScale } from './typescale';
 import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
 import { MORE_SECTIONS } from './moresections';
 import { expandBlocks, resolvePlacement } from './blocks';
+import { withInside, takeInside, fitsInside } from './insidebox';
 import { picSplit, videoSection, servicesSection } from './mediasections';
 import { newsSlider, newsMagazine, articleExtras } from './newsviews';
 import { SHOP_SECTIONS, shopHooks, wishMount, shopData, closeDrawer } from './shopsite';
@@ -108,13 +109,14 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
-  cfg=localize(pinBranches(applyServiceLooks(applyServicesOff(applyMarkedOnly(applySmart(applyBankLines(applyServicesTree(expandBlocks(cfg))))))))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Building blocks → Saved blocks) show as their saved section
+  cfg=takeInside(localize(pinBranches(applyServiceLooks(applyServicesOff(applyMarkedOnly(applySmart(applyBankLines(applyServicesTree(withInside(expandBlocks(cfg))))))))))); // saved sections inside Free layout boxes: insidebox.js
+  NUM.on=cfg.site.showNumbers===true; // linked saved sections (Saved sections) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   smoothScroll(cfg,{preview:Site.preview}); // Design → Motion → Smooth scrolling (smoothscroll.js, Lenis)
   // "#page/label" opens the page and travels to the section with that label
   // (page ids can hold "/" themselves, e.g. a proposal's "for/acme-k7p2/packaging": the longest matching page id wins)
-  /* Studio → Blocks: the live preview shows one saved block on its own (#_blk/<block id>, draft preview only) */
-  const bm=Site.preview&&/^_blk\/(.+)$/.exec(pageId||"");
+  /* Studio → Saved sections: the live preview shows one on its own (#_blk/<id>, draft preview only), without the header, menus and footer */
+  const bm=Site.preview&&/^_blk\/(.+)$/.exec(pageId||""); document.documentElement.classList.toggle("blk-only",!!bm);
   if (bm){ const b=(cfg.blocks||[]).find(x=>x&&x.id===bm[1]); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:b?b.name:"",nav:false,layout:"cinematic",sections:b?[resolvePlacement(cfg,{id:"_bp",type:"block",blockId:b.id})].filter(Boolean):[]}]}; Site.cfg=cfg; }
   /* Social → Ads only carousels: never on the site; the studio's draft preview shows one on its own (#_ad/<id>) */
   const adId=Site.preview?adPreviewId(pageId):null;
@@ -309,6 +311,8 @@ function buildSection(cfg,sec,page){
   if (el) el.dataset.sid=sec.id; // name labels (namelabelsite.js) find the section by it
   return el;
 }
+/* A section inside a Free layout box (freelayoutsite.js): drawn like any other, but a tap in Edit on page picks the Free layout around it. */
+setInner((cfg,sec)=>{ if (!fitsInside(sec)) return null; const el=buildSection(cfg,sec,null); if (el) delete el.dataset.sid; return el; });
 /* Things every section can have, whatever its type (Pages → section → Label, Flow under this section, Look, Background effect). */
 function decorateSection(cfg,sec,el,page){
   el.dataset.label=labelKey(sec.anchor)||sec.id; el.dataset.type=sec.type;
@@ -922,7 +926,7 @@ function postPage(cfg,pageId){
 const MS={ open:false, tl:null, tweens:[], seq:[], idx:0, opener:null, cfg:null };
 const modalIsOpen=()=>MS.open;
 function openModal(cfg,id,ctx={}){
-  cfg=localize(pinBranches(expandBlocks(cfg))); NUM.on=cfg.site.showNumbers===true;
+  cfg=takeInside(localize(pinBranches(withInside(expandBlocks(cfg))))); NUM.on=cfg.site.showNumbers===true;
   const md=(cfg.modals||[]).find(m=>m.id===id); if (!md) return;
   MS.cfg=cfg; MS.opener=document.activeElement;
   MS.seq = ctx.flow ? ctx.flow.items.filter(it=>it.action&&it.action.type==="modal"&&(cfg.modals||[]).some(m=>m.id===it.action.target)).map(it=>it.action.target) : [id];

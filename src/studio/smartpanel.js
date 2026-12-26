@@ -273,7 +273,7 @@ function previewStrip(obj, kind, redraw) {
 
 /* ---------- the Auto switch on one picture slot ---------- */
 let siteObjs = null, siteAt = 0, siteOf = null;
-/** Is this object part of a page, modal or saved block (where rules are worked out)? Cached for a moment. */
+/** Is this object part of a page, modal or saved section (where rules are worked out)? Cached for a moment. */
 export function inSite(obj) {
   const D = Store.draft; if (!D || !obj || typeof obj !== 'object') return false;
   if (!siteObjs || siteOf !== D || Date.now() - siteAt > 1500) {

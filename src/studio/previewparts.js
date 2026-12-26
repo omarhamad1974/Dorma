@@ -3,7 +3,7 @@
    from the smallest to the largest:
      a part      (a heading, a paragraph, a button, a picture)   → hide it or take it away
      an item     (a card, a row, a slide, a person, a flow item)  → add one after it, duplicate, hide, delete
-     the section (or a placed saved block)                        → add one above or below, duplicate, hide, delete
+     the section (or a placed saved section)                        → add one above or below, duplicate, hide, delete
    Nested lists give one level per list ("Column 2", then "Card 1" inside it).
    Every change goes through the studio's Undo. Pure: no DOM and no studio imports, so it can be tested. */
 
@@ -58,7 +58,7 @@ export function partLevels(loc, slot = null) {
   });
   if (loc.kind === 'flow' && loc.item && loc.flow && Array.isArray(loc.flow.items))
     out.push({ kind: 'item', list: loc.flow.items, item: loc.item, label: 'Flow item ' + (loc.index + 1), name: 'flow item', opts: {}, hideable: false, flow: true });
-  if (loc.kind === 'section' && Array.isArray(loc.list)) out.push({ kind: 'section', list: loc.list, sec: loc.sec, label: loc.linked ? 'Saved block (this place)' : 'Section' });
+  if (loc.kind === 'section' && Array.isArray(loc.list)) out.push({ kind: 'section', list: loc.list, sec: loc.sec, label: loc.linked ? 'Saved section (this place)' : 'Section' });
   return out;
 }
 
@@ -83,7 +83,7 @@ export function levelActs(l) {
       ...(l.hideable ? [['hide', l.item.hidden ? 'Show' : 'Hide', 'Hide this ' + n + ' from visitors (it stays in the settings)']] : []),
       ['remove', 'Delete', 'Delete this ' + n]];
   }
-  return [['addAbove', 'Add above', 'Add a section or block above this one'], ['addBelow', 'Add below', 'Add a section or block below this one'],
+  return [['addAbove', 'Add above', 'Add a section above this one'], ['addBelow', 'Add below', 'Add a section below this one'],
     ['duplicate', 'Duplicate', 'A copy of this section right below it'], ['hide', 'Hide', 'Hide this section from visitors (show it again in the section list)'], ['remove', 'Delete', 'Delete this section']];
 }
 
