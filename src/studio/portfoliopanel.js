@@ -1,0 +1,264 @@
+/* ================= STUDIO › CLIENTS › PORTFOLIO PDF =================
+   Makes a printable portfolio from the services tree and the Library. Settings on one side, the real pages on the other.
+   Rules: portfolio.js. The pages: portfoliodoc.js + portfolio.css (drawn in a frame here, and in a tab of their own to
+   save as PDF through the browser's print window). Rows live in the presentations table with data.kind 'portfolio' and are
+   always switched off, so no visitor can open one. Changes save straight away; nothing here touches the site. */
+import './portfoliopanel.css';
+import css from './portfolio.css?inline';
+import { h, plain, clone, uid, mediaItem, mediaUrl, logoVersionUrl } from './core';
+import { Store, Proposals, loadProposals, Clients, loadClients, saveProposal, scheduleProposalSave, deleteProposal } from './store';
+import { IC, PICK, card, toast, openPanel, F, fieldsFor, masterDetail, Admin, libBrowser } from './admin';
+import { askConfirm } from './confirmdlg';
+import { newCode, normalizeProposal } from './proposals';
+import { normalizeClient, clientName } from './clients';
+import { allLabels } from './labels';
+import { inCategory } from './libcats';
+import { styleColours } from './stylekit';
+import { TEMPLATES, DENSITY, PER_SERVICE, LANG_OPTS, WORDS, isPortfolio, normalizePortfolio, portfolioNotes, pagesOf, photosFor, unitsOf, moveUnit, serviceTree, chosenServices, servicePool,
+  siteWords, setWords, contactOf, dpiAt, quality, fileName, photoScale } from './portfolio';
+import { portfolioHtml, placedPhotos, fitPages } from './portfoliodoc';
+
+const SHOP_DPI = 0, SHARE_DPI = 220; // 0 = the photo's full size
+const V = { open: '', add: '', page: {}, fold: {} };
+const rowsOf = () => (Proposals.rows || []).filter(isPortfolio);
+const id = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+const nameOf = (r) => { const p = r.data.portfolio || {}, c = plain(r.data.client && r.data.client.name); return p.name || c || 'Portfolio for anyone'; };
+const kindOf = (r) => { const p = normalizePortfolio(r.data.portfolio); return TEMPLATES.find((t) => t.id === p.style).label + ' · ' + (p.lang === 'ar' ? 'Arabic' : 'English'); };
+const again = () => openPanel('portfolio');
+
+/* ---------- list ---------- */
+function newRow(portfolio) {
+  const data = normalizeProposal({ kind: 'portfolio', portfolio: normalizePortfolio(portfolio) });
+  return { id: id(), slug: newCode('portfolio', (Proposals.rows || []).map((r) => r.slug)), data, status: 'off', expires_on: null, searchable: false, access: 'link', client_id: null, created_at: new Date().toISOString() };
+}
+async function addRow(row, say) {
+  (Proposals.rows || (Proposals.rows = [])).unshift(row);
+  if (!(await saveProposal(row))) { Proposals.rows = Proposals.rows.filter((r) => r !== row); toast(Proposals.message || "Couldn't save the portfolio."); return; }
+  Admin.sel.portfolio = row.id; V.open = ''; toast(say); again();
+}
+export async function panelPortfolio(body) {
+  body.append(h('p', { class: 'adm-intro', text: 'Loading portfolios…' }));
+  await Promise.all([loadProposals(), loadClients().catch(() => [])]); if (!body.isConnected) return;
+  Clients.rows = (Clients.rows || []).map(normalizeClient);
+  body.textContent = '';
+  const ro = Admin.readOnly, list = rowsOf();
+  body.append(h('p', { class: 'adm-intro', text: 'A portfolio is a PDF of your work to send to a client. It starts from your services, their texts and the photos you labelled. What you change here stays in this portfolio: the site stays as it is.' }), saveNote());
+  if (!ro) body.append(h('div', { class: 'pr-tools' }, h('button', { class: 'btn primary sm', type: 'button', html: IC.plus + 'New portfolio', onclick: () => void addRow(newRow({}), 'Portfolio made from your services. Change anything you like.') })));
+  if (!list.length) { body.append(card('No portfolios yet', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Press New portfolio. All its pages are filled for you, then you pick the look, the services and the photos.' }))); return; }
+  masterDetail(body, { items: rowsOf, selKey: 'portfolio', label: nameOf, kind: kindOf, detail: (r, redrawList) => detail(r, redrawList) });
+}
+function saveNote() {
+  const el = h('p', { class: 'soc-save mono', role: 'status' });
+  const draw = () => { const st = Proposals.status; el.textContent = (st === 'saving' || st === 'pending' ? 'Saving… · ' : st === 'error' ? (Proposals.message || "Couldn't save") + ' · ' : '') + (Proposals.where === 'db' ? 'Saved in the studio, only your team sees it' : 'Saved in this browser only (offline copy)'); el.classList.toggle('err', st === 'error'); };
+  draw(); Proposals.listeners = [draw]; return el;
+}
+
+/* ---------- one portfolio ---------- */
+function detail(r, redrawList) {
+  const D = Store.draft, p = r.data.portfolio = normalizePortfolio(r.data.portfolio), c = r.data.client;
+  const pv = preview(r, p), pages = h('div', { class: 'pf-units' }), services = h('div', { class: 'pf-tree' });
+  /** what: 'words' keeps the lists as they are (someone is typing), anything else redraws them. */
+  const changed = (what) => { scheduleProposalSave(r); redrawList(); if (what !== 'words') { drawServices(); drawPages(); } pv.draw(); };
+  const drawServices = () => servicesList(D, p, services, changed);
+  const drawPages = () => pagesList(D, r, p, pages, changed, pv);
+  drawServices(); drawPages(); pv.draw(true);
+  return h('div', { class: 'pf-cols' },
+    h('div', { class: 'pf-set' },
+      card('Who it is for', clientFields(r, p, c, changed), rowButtons(r, p)),
+      card('Template and colours', lookFields(D, p, changed)),
+      card('Services and photos', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Tick what this client should see. The number is how many photos each one can use.' }), services, photoFields(D, p, changed)),
+      card('Pages', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Move, hide or edit each part. Start with the cover photo: it is the first thing the client sees.' }), pages, addPage(p, changed)),
+      card('Your contact details', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Shown on the last page. Empty boxes use the ones in Site basics.' }), contactFields(D, p, changed))),
+    pv.el);
+}
+
+function clientFields(r, p, c, changed) {
+  const pick = h('select', { id: 'pf-client' }, h('option', { value: '', text: 'Nobody in particular, or type the name below' }),
+    ...(Clients.rows || []).map((x) => h('option', { value: x.id, selected: x.id === r.client_id || null, text: clientName(x) + (x.kind === 'lead' ? ' (lead)' : '') })));
+  pick.addEventListener('change', () => { const x = (Clients.rows || []).find((y) => y.id === pick.value);
+    r.client_id = x ? x.id : null;
+    if (x) { c.name = { en: x.name || '', ar: x.data.name.ar || '' }; c.logo = x.data.logo.id || ''; c.logoSrc = x.data.logo.src || ''; c.logoBg = x.data.logo.bg || 'white'; }
+    changed(); again(); });
+  return h('div', { class: 'fields' },
+    h('div', { class: 'field wide' }, h('label', { for: 'pf-client', text: 'Client or lead' }), pick),
+    F(c, 'name', 'text', 'Name on the cover (empty = none)', { wide: true, noAi: true }, () => changed('words')),
+    F(c, 'logo', 'media', 'Their logo (from the Library)', { wide: true, cat: 'brand' }, () => { const m = c.logo ? mediaItem(Store.draft, c.logo) : null; c.logoSrc = (m && mediaUrl(m)) || ''; changed('words'); }),
+    F(c, 'logoBg', 'select', 'Behind their logo', { options: [['white', 'White tile (for colour or dark logos)'], ['none', 'Nothing (for white logos)']] }, () => changed('words')),
+    F(p, 'lang', 'select', 'Language of the PDF', { options: LANG_OPTS }, () => { changed(); }),
+    F(p, 'name', 'text', 'Name in the studio (only you see it)', { noAi: true }, () => changed('words')));
+}
+function rowButtons(r, p) {
+  if (Admin.readOnly) return null;
+  return h('div', { class: 'pf-acts' },
+    h('button', { class: 'btn sm', type: 'button', html: IC.copy + 'Duplicate for another client', onclick: () => { const n = newRow(clone(p)); n.data.portfolio.name = ''; void addRow(n, 'Copied without the client. Pick the new one.'); } }),
+    h('button', { class: 'btn sm', type: 'button', html: IC.x + 'Delete', onclick: () => askConfirm({ msg: 'Delete the portfolio “' + nameOf(r) + '”? Your photos and services stay as they are.', yesLabel: 'Delete',
+      yes: async () => { if (await deleteProposal(r)) { toast('Portfolio deleted'); again(); } else toast("Couldn't delete it. Try again."); } }) }));
+}
+function lookFields(D, p, changed) {
+  const box = h('div', { class: 'pf-looks', role: 'radiogroup', 'aria-label': 'Template' }), cols = h('div', {});
+  const draw = () => { box.textContent = '';
+    TEMPLATES.forEach((t) => box.append(h('button', { type: 'button', role: 'radio', class: 'pf-look' + (p.style === t.id ? ' on' : ''), 'aria-checked': String(p.style === t.id), onclick: () => { p.style = t.id; draw(); changed(); } },
+      h('i', { class: 'pf-art a-' + t.id, 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('b', { text: t.label }), h('span', { text: t.say }))));
+    const s = styleColours(D.theme, p.style), o = (k) => ({ optional: true, fallback: s[k], globalLabel: "Use the style's colour", placeholder: 'Style' }), done = () => changed('words');
+    cols.textContent = ''; cols.append(fieldsFor(p.colours, [['pop', 'color', 'Main colour', o('pop')], ['paper', 'color', 'Light colour (paper)', o('paper')], ['deep', 'color', 'Dark colour (words)', o('deep')]], done)); };
+  draw();
+  return h('div', { class: 'pf-stack' }, box, cols);
+}
+function photoFields(D, p, changed) {
+  const labels = allLabels(D.media).map((x) => x.label), opts = [['', 'Every photo of the service'], ...labels.map((l) => [l, 'Only photos labelled “' + l + '”'])];
+  if (p.label && !labels.some((l) => l === p.label)) opts.push([p.label, 'Only photos labelled “' + p.label + '” (none yet)']);
+  return fieldsFor(p, [['label', 'select', 'Photos to use', { options: opts, wide: true }], ['perService', 'select', 'Photos per service', { options: PER_SERVICE }], ['density', 'select', 'Photos on a page', { options: DENSITY }],
+    ['numbers', 'toggle', "Show the site's numbers on the About page"], ['clients', 'toggle', 'Add a page of client logos']], () => changed());
+}
+function contactFields(D, p, changed) {
+  const site = contactOf(D, { ...p, contact: { person: {}, phone: '', whatsapp: '', email: '', web: '' } });
+  return fieldsFor(p.contact, [['person', 'text', 'Person to ask for', { wide: true, noAi: true }], ...[['phone', 'Phone'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['web', 'Website']].map(([k, l]) => [k, 'text', l, { placeholder: site[k], lang: 'en', noAi: true }])], () => changed('words'));
+}
+
+/* ---------- services ---------- */
+function servicesList(D, p, box, changed) {
+  const chosen = chosenServices(D, p).map((c) => c.id); box.textContent = '';
+  serviceTree(D).forEach(({ c, depth }) => {
+    const on = chosen.includes(c.id), n = servicePool(D, p, c.id, chosen).length;
+    const i = h('input', { type: 'checkbox' }); i.checked = on;
+    i.addEventListener('change', () => { const set = new Set(chosen); if (i.checked) set.add(c.id); else set.delete(c.id); p.services = [...set]; changed(); });
+    box.append(h('label', { class: 'pf-svc d' + Math.min(depth, 3) + (n ? '' : ' none') }, i, h('span', { text: plain(c.label) }), h('small', { text: n ? n + (n === 1 ? ' photo' : ' photos') : 'no photos' })));
+  });
+  if (p.services) box.append(h('button', { type: 'button', class: 'btn sm', text: 'Back to the main services', onclick: () => { p.services = null; changed(); } }));
+}
+
+/* ---------- pages ---------- */
+const UNIT = { cover: 'Cover', about: 'About', contents: 'Contents', clients: 'Client logos', contact: 'Contact' };
+function pagesList(D, r, p, box, changed, pv) {
+  const units = unitsOf(D, p), pics = photosFor(D, p), pages = pagesOf(D, p, r.data.client), placed = placedPhotos(p, pages);
+  box.textContent = '';
+  units.forEach((u, i) => {
+    const nos = pages.filter((x) => x.unit === u.id).map((x) => x.no), list = pics[u.id] || [], open = V.open === r.id + u.id;
+    const title = u.kind === 'service' ? plain(p.own[u.id] && p.own[u.id].title.en ? p.own[u.id].title : u.c.label) : u.kind === 'extra' ? plain(p.own[u.id] && p.own[u.id].title) || 'Page of your own' : UNIT[u.kind];
+    const act = (label, html, on, off) => h('button', { type: 'button', class: 'btn sm', title: label, 'aria-label': label + ': ' + title, html, disabled: off || null, onclick: on });
+    box.append(h('div', { class: 'pf-unit' + (u.hidden ? ' off' : '') + (open ? ' open' : '') },
+      h('div', { class: 'pf-row' },
+        h('button', { type: 'button', class: 'pf-name', 'aria-expanded': String(open), onclick: () => { V.open = open ? '' : r.id + u.id; V.add = ''; pagesList(D, r, p, box, changed, pv); if (!open && nos[0]) pv.go(nos[0]); } },
+          h('b', { text: title }), h('small', { text: u.hidden ? 'Hidden' : (nos.length > 1 ? 'Pages ' + nos[0] + ' to ' + nos[nos.length - 1] : 'Page ' + nos[0]) + (['contact'].includes(u.kind) ? '' : list.length ? '' : ' · no photo') })),
+        act('Move up', '&#8593;', () => { if (moveUnit(D, p, u.id, -1)) changed(); }, i < 2),
+        act('Move down', '&#8595;', () => { if (moveUnit(D, p, u.id, 1)) changed(); }, i < 1 || i === units.length - 1),
+        h('button', { type: 'button', class: 'btn sm', text: u.hidden ? 'Show' : 'Hide', 'aria-label': (u.hidden ? 'Show: ' : 'Hide: ') + title, onclick: () => { p.hide = u.hidden ? p.hide.filter((x) => x !== u.id) : [...p.hide, u.id]; changed(); } })),
+      open ? unitEditor(D, r, p, u, list, placed, changed, () => pagesList(D, r, p, box, changed, pv)) : null));
+  });
+}
+function addPage(p, changed) {
+  if (Admin.readOnly) return null;
+  return h('button', { type: 'button', class: 'btn sm', html: IC.plus + 'Add a page of your own', onclick: () => { const u = uid('x'); p.extra.push(u); p.own[u] = { title: { ...WORDS.extra }, text: { en: '', ar: '' }, media: [], captions: {} }; V.open = Admin.sel.portfolio + u; changed(); } });
+}
+const ONE = ['cover', 'about', 'contents'];
+const SAY = { good: 'Prints well', fair: 'Prints fine', soft: 'Small for print' };
+function unitEditor(D, r, p, u, list, placed, changed, redraw) {
+  const site = siteWords(D, u), o = p.own[u.id] || {}, now = { title: { en: '', ar: '' }, text: { en: '', ar: '' } }, box = h('div', { class: 'pf-edit' });
+  ['title', 'text'].forEach((k) => { const v = o[k] || {}; now[k] = { en: v.en || site[k].en, ar: v.ar || site[k].ar }; });
+  const typed = () => { setWords(p, u, site, now); changed('words'); };
+  const own = !!(o.title && (o.title.en || o.title.ar || o.text.en || o.text.ar)), words = u.kind !== 'contents' && u.kind !== 'clients';
+  box.append(fieldsFor(now, [['title', 'text', 'Title', { wide: true }], words ? ['text', 'area', u.kind === 'cover' ? 'Line under the title (optional)' : 'Text', { wide: true, rich: false }] : null], typed));
+  if (own && u.kind !== 'extra') box.append(h('button', { type: 'button', class: 'btn sm', text: "Back to the site's words", onclick: () => { p.own[u.id].title = { en: '', ar: '' }; p.own[u.id].text = { en: '', ar: '' }; changed(); } }));
+  if (u.kind !== 'contact') box.append(photosEditor(D, p, u, list, placed, changed, redraw));
+  if (u.kind === 'extra') box.append(h('button', { type: 'button', class: 'btn sm', html: IC.x + 'Delete this page', onclick: () => askConfirm({ msg: 'Delete this page from the portfolio? Its photos stay in the Library.', yesLabel: 'Delete', yes: () => { p.extra = p.extra.filter((x) => x !== u.id); delete p.own[u.id]; V.open = ''; changed(); } }) }));
+  return box;
+}
+function photosEditor(D, p, u, list, placed, changed, redraw) {
+  const one = ONE.includes(u.kind), key = u.id, grid = h('div', { class: 'pf-photos' + (one ? ' one' : '') }), auto = !(p.own[key] && p.own[key].media);
+  const rec = () => (p.own[key] = p.own[key] || { title: { en: '', ar: '' }, text: { en: '', ar: '' }, captions: {} });
+  const put = (ids) => { rec().media = ids; changed(); };
+  const ids = list.map((m) => m.id);
+  list.forEach((m, i) => {
+    const q = placed.find((x) => x.unit === key && x.m === m), ql = q && quality(dpiAt(m, q.w, q.h));
+    const cap = { x: (o => o && (o.en || o.ar) ? o : m.title && plain(m.title) ? m.title : m.caption || '')(p.own[key] && p.own[key].captions[m.id]) };
+    cap.x = typeof cap.x === 'string' ? { en: cap.x, ar: '' } : { en: cap.x.en || '', ar: cap.x.ar || '' };
+    const swap = (d) => { const n = ids.slice(), j = i + d; [n[i], n[j]] = [n[j], n[i]]; put(n); };
+    const b = (label, html, on, off) => h('button', { type: 'button', class: 'btn sm', title: label, 'aria-label': label, html, disabled: off || null, onclick: on });
+    grid.append(h('figure', { class: 'pf-photo' }, h('img', { src: mediaUrl(m), alt: plain(m.label) || '', loading: 'lazy' }),
+      ql ? h('em', { class: 'q-' + ql, text: SAY[ql] }) : null,
+      one || u.kind === 'clients' && !list.length ? null : h('div', { class: 'pf-pbtn' }, b('Earlier', '&#8249;', () => swap(-1), !i), b('Later', '&#8250;', () => swap(1), i === list.length - 1), b('Take out', IC.x, () => put(ids.filter((x) => x !== m.id)))),
+      one || u.kind === 'clients' ? null : F(cap.x, p.lang, 'text', p.lang === 'ar' ? 'Caption (Arabic)' : 'Caption', { noAi: true, lang: p.lang }, () => { rec().captions[m.id] = cap.x; changed('words'); })));
+  });
+  const drawer = h('div', { class: 'pf-drawer' }), was = { ...PICK };
+  const close = () => { Object.assign(PICK, was); V.add = ''; drawer.textContent = ''; };
+  const openPick = () => { /* starts on the same photos the page fills itself with: this service, this label */
+    const cat = u.c && D.media.some((m) => m.kind === 'image' && inCategory(D, m.category, u.c.id)) ? u.c.id : '';
+    Object.assign(PICK, { use: 'all', kind: '', cat: u.kind === 'clients' ? p.clientsCat : cat, q: u.kind === 'clients' || !p.label ? '' : p.label });
+    drawer.textContent = ''; drawer.append(libBrowser({ kinds: ['image'], noun: 'photos', upload: false, ...(one ? { current: ids[0], onPick: (m) => { close(); put([m.id]); } } : { multi: true, addLabel: 'Add', onAdd: (more) => { close(); put([...ids, ...more.filter((x) => !ids.includes(x))]); } }), onClose: close }));
+    drawer.scrollIntoView({ block: 'nearest' }); };
+  return h('div', { class: 'pf-pics' }, h('b', { text: one ? 'Photo' : 'Photos' + (list.length ? ' (' + list.length + ')' : '') }), list.length ? grid : h('p', { class: 'adm-intro', style: 'margin:0', text: 'No photos yet.' }),
+    h('div', { class: 'pf-acts' }, h('button', { type: 'button', class: 'btn sm primary', html: (one ? IC.media : IC.plus) + (one ? 'Choose the photo' : 'Add photos'), onclick: openPick }),
+      one && list.length ? h('button', { type: 'button', class: 'btn sm', text: 'No photo', onclick: () => put([]) }) : null,
+      !auto && u.kind !== 'extra' ? h('button', { type: 'button', class: 'btn sm', text: 'Back to automatic photos', onclick: () => { delete p.own[key].media; changed(); } }) : null), drawer);
+}
+
+/* ---------- the pages, drawn ---------- */
+const abs = (u) => { try { return u ? new URL(u, location.href).href : ''; } catch { return ''; } };
+function options(p, c, extra) {
+  const D = Store.draft, W = Object.fromEntries(['phone', 'whatsapp', 'email', 'web', 'both'].map((k) => [k, WORDS[k][p.lang]])), lg = c.logo ? mediaItem(D, c.logo) : null;
+  return { css, words: W, src: (m) => abs(mediaUrl(m)), logos: { light: abs(logoVersionUrl(D, 'colour')), dark: abs(logoVersionUrl(D, 'white')) }, clientLogo: abs((lg && mediaUrl(lg)) || c.logoSrc), clientBg: c.logoBg, ...extra };
+}
+function preview(r, p) {
+  const frame = h('iframe', { class: 'pf-frame', title: 'The pages of the PDF', tabindex: '-1' }), stage = h('div', { class: 'pf-stage' }, frame), notes = h('div', { class: 'pf-notes' }), count = h('span', { class: 'pf-count', role: 'status' });
+  const PW = 297 / 25.4 * 96, PH = 210 / 25.4 * 96; let pages = [], timer = 0, last = [], long = [];
+  const at = () => Math.max(1, Math.min(pages.length, V.page[r.id] || 1));
+  const size = () => { const w = stage.clientWidth; if (!w) return; frame.style.width = PW + 'px'; frame.style.height = PH + 'px'; frame.style.transform = 'scale(' + w / PW + ')'; stage.style.height = Math.floor(w * PH / PW) + 'px'; };
+  const show = () => { const d = frame.contentDocument, n = at(); if (!d || !d.body) return; d.querySelectorAll('.sheet').forEach((s) => { s.style.visibility = +s.dataset.no === n ? '' : 'hidden'; s.style.position = 'absolute'; s.style.top = '0'; });
+    count.textContent = 'Page ' + n + ' of ' + pages.length; prev.disabled = n <= 1; next.disabled = n >= pages.length; };
+  const go = (n) => { V.page[r.id] = n; show(); };
+  const prev = h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Previous page', html: '&#8249;', onclick: () => go(at() - 1) }), next = h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Next page', html: '&#8250;', onclick: () => go(at() + 1) });
+  const drawNotes = () => { const all = [...portfolioNotes(pages, placedPhotos(p, pages)), ...long.map((n) => ({ page: n, text: 'Page ' + n + ': the text is too long for the page. Shorten it.' }))]; notes.textContent = '';
+    if (!all.length) { notes.append(h('p', { class: 'ok', text: 'Nothing to fix. Every page has its photos and texts.' })); return; }
+    const d = h('details', { open: V.fold.notes || null }, h('summary', { text: all.length + (all.length === 1 ? ' thing' : ' things') + ' to look at before sending' }), h('ul', {}, ...all.map((x) => h('li', {}, h('button', { type: 'button', class: 'linkish', text: x.text, onclick: () => go(x.page) })))));
+    d.addEventListener('toggle', () => { V.fold.notes = d.open; }); notes.append(d); };
+  const fit = () => { const d = frame.contentDocument; if (!d || !d.body) return; long = fitPages(d); drawNotes(); };
+  const paint = () => {
+    pages = pagesOf(Store.draft, p, r.data.client);
+    const doc = new DOMParser().parseFromString(portfolioHtml(Store.draft, p, r.data.client, options(p, r.data.client, { pages })), 'text/html'), d = frame.contentDocument;
+    if (!d) return;
+    /* only the pages that changed are replaced, so typing doesn't make the photos blink */
+    const now = [...doc.querySelectorAll('.sheet')].map((s) => s.outerHTML);
+    [...d.documentElement.attributes].forEach((a) => d.documentElement.removeAttribute(a.name)); [...doc.documentElement.attributes].forEach((a) => d.documentElement.setAttribute(a.name, a.value));
+    if (d.head.dataset.f !== p.style + p.lang) { d.head.innerHTML = doc.head.innerHTML; d.head.dataset.f = p.style + p.lang; }
+    const sheets = [...d.querySelectorAll('.sheet')];
+    now.forEach((s, i) => { if (last[i] === s && sheets[i]) return; const t = d.createElement('div'); t.innerHTML = s; if (sheets[i]) sheets[i].replaceWith(t.firstChild); else d.body.append(t.firstChild); });
+    sheets.slice(now.length).forEach((s) => s.remove()); last = now;
+    d.body.style.overflow = 'hidden'; show(); fit(); (d.fonts ? d.fonts.ready : Promise.resolve()).then(() => setTimeout(fit, 60));
+  };
+  const draw = (first) => { clearTimeout(timer); timer = setTimeout(() => { if (frame.isConnected) { size(); paint(); } }, first ? 0 : 350); };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(size).observe(stage);
+  const busy = h('p', { class: 'pf-busy', role: 'status' });
+  const save = (shop) => void savePdf(r, p, shop, (t) => { busy.textContent = t; });
+  const el = h('aside', { class: 'pf-pv' }, stage, h('div', { class: 'pf-nav' }, prev, count, next),
+    h('div', { class: 'pf-acts' }, h('button', { type: 'button', class: 'btn primary', html: IC.down + 'Save as PDF', onclick: () => save(false) }), h('button', { type: 'button', class: 'btn sm', title: 'Photos at full size, 3 mm of extra colour around the page and cut marks', text: 'For the print shop', onclick: () => save(true) })), busy, notes);
+  return { el, draw, go };
+}
+
+/* ---------- Save as PDF ---------- */
+/** A photo as a JPEG at the size it needs (keeps the PDF light); its own address when that can't be done. */
+async function jpeg(url, k, q) {
+  try {
+    const im = new Image(); im.crossOrigin = 'anonymous'; im.src = url + (url.includes('?') ? '&' : '?') + 'pf=1'; await im.decode(); // its own address: a copy cached without permission to read pixels would fail
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const x = c.getContext('2d'); if (!x) return url; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', q)); return b ? URL.createObjectURL(b) : url;
+  } catch { return url; }
+}
+async function savePdf(r, p, shop, say) {
+  const w = window.open('', '_blank'); if (!w) { toast('The browser stopped the new tab. Allow pop-ups for the studio, then press it again.'); return; }
+  w.document.write('<!DOCTYPE html><title>Portfolio</title><body style="font:16px system-ui;padding:40px;background:#14181f;color:#fff">Getting the photos ready…</body>');
+  const D = Store.draft, c = r.data.client, pages = pagesOf(D, p, c), need = photoScale(placedPhotos(p, pages), shop ? SHOP_DPI : SHARE_DPI), made = new Map(), jobs = [...need.values()]; let done = 0;
+  const work = async () => { for (let j = jobs.pop(); j; j = jobs.pop()) { made.set(j.m.id, await jpeg(abs(mediaUrl(j.m)), j.k, shop ? 0.95 : 0.86)); say('Getting the photos ready… ' + ++done + ' of ' + need.size); if (w.closed) return; } };
+  await Promise.all([work(), work(), work(), work()]); say('');
+  const drop = () => made.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+  if (w.closed) { drop(); return; }
+  const o = options(p, c, { pages, shop, title: fileName(D, p, c, shop) }), src = o.src; o.src = (m) => made.get(m.id) || src(m);
+  const d = w.document; d.open(); d.write(portfolioHtml(D, p, c, o)); d.close(); d.body.classList.add('own');
+  const btn = d.createElement('button'); btn.type = 'button'; btn.textContent = 'Save as PDF'; btn.addEventListener('click', () => w.print());
+  const t = d.createElement('span'); t.textContent = 'In the window that opens, choose “Save as PDF” as the printer. Leave the margins on Default and switch Background graphics on. Chrome or Edge on a computer gives the best result.';
+  const bar = d.createElement('div'); bar.className = 'pf-bar'; bar.append(btn, t); d.body.prepend(bar);
+  /* photos and fonts, but never waiting more than ten seconds for a slow one */
+  await Promise.race([new Promise((ok) => setTimeout(ok, 10000)), Promise.all([...[...d.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; }))), d.fonts ? d.fonts.ready.catch(() => null) : null])]);
+  if (w.closed) { drop(); return; }
+  fitPages(d); w.addEventListener('pagehide', drop); w.focus(); setTimeout(() => { if (!w.closed) w.print(); }, 300);
+}
