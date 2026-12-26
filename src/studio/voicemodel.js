@@ -58,7 +58,7 @@ const PHRASES = [
   ['undo', /^(undo|undo that|go back|take that back|تراجع|تراجع عن ذلك|الغاء اخر تغيير)$/],
   ['redo', /^(redo|redo that|اعادة|اعد|اعادة التغيير)$/],
   ['publish', /^(publish|publish (it|now|the site|the changes|changes)|انشر|نشر|انشر الان|انشر الموقع|انشر التغييرات)$/],
-  ['preview', /^(preview|preview (the )?draft|show (the )?draft|معاينة|معاينة المسودة|اعرض المسودة)$/],
+  ['preview', /^(preview|((open|show) )?(the )?full page( preview)?|preview (the )?draft|show (the )?draft|معاينة|معاينة المسودة|الصفحة كاملة|اعرض المسودة)$/],
   ['livePreview', /^((open |show |close |hide )?(the )?live preview|المعاينة المباشرة|افتح المعاينة المباشرة)$/],
   ['outline', /^((open |show |go to )?(the )?outline|المخطط|افتح المخطط)$/],
   ['help', /^(help|what can i say|what can you do|مساعدة|ماذا اقول|ماذا يمكنني ان اقول)$/],
@@ -91,7 +91,7 @@ export function placesFrom(index, max = 300) {
 
 /* ---------- checking and describing a plan ---------- */
 const clip = (s, n = 70) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-const SIMPLE = { undo: 'Undo the last change', redo: 'Redo', preview: 'Show Preview draft', livePreview: 'Open or close the live preview', outline: 'Open Outline', publish: 'Publish the draft to the live site' };
+const SIMPLE = { undo: 'Undo the last change', redo: 'Redo', preview: 'Show the draft full page', livePreview: 'Open or close the live preview', outline: 'Open Outline', publish: 'Publish the draft to the live site' };
 /** Steps that only move around the studio, so they can run without asking. */
 export const isMove = s => ['go', 'tab', 'outline', 'livePreview', 'preview', 'find'].includes(s.do) || (s.do === 'click' && s.open === true);
 

@@ -891,7 +891,7 @@ function afterRender(cfg,page){
 
 /* ================= MODALS ================= */
 /* ---------- blog routes: #post/<slug> ---------- */
-/* Preview draft shows every post; visitors see published posts whose time has come (and not passed: schedule.js). */
+/* the full page preview shows every post; visitors see published posts whose time has come (and not passed: schedule.js). */
 function visiblePosts(cfg){ return (cfg.posts||[]).filter(p=>p&&(Site.preview||postLive(p))).slice().sort(byNewest); }
 /** The Blog posts section of the news page (the one a visitor goes back to), for its article settings. */
 function blogSection(cfg){ const pg=(cfg.pages||[]).find(p=>p.id===blogHome(cfg)); return pg?pg.sections.find(s=>s.type==="blog"&&!s.hidden&&styleKind(s)!=="slider")||pg.sections.find(s=>s.type==="blog"):null; }

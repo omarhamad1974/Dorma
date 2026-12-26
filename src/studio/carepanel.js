@@ -185,7 +185,7 @@ function panelBackups(body) {
           if (socialBox.checked && r.social) { Social.data = normalizeSocial(r.social); scheduleSocialSave(); }
           let n = 0; if (propBox.checked) for (const p of addProps) { const row = { status: "off", expires_on: null, searchable: true, ...p, id: p.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + n) };
             (Proposals.rows = Proposals.rows || []).unshift(row); if (await saveProposal(row)) n++; }
-          touch({ theme: true }); toast("The file is now the draft" + (n ? " and " + n + " proposal" + (n === 1 ? " was" : "s were") + " added" : "") + ". Check it with Preview draft, then Publish."); openPanel("backups"); } }),
+          touch({ theme: true }); toast("The file is now the draft" + (n ? " and " + n + " proposal" + (n === 1 ? " was" : "s were") + " added" : "") + ". Check it with Preview → Full page, then Publish."); openPanel("backups"); } }),
         h("button", { class: "btn", type: "button", text: "Cancel", onclick: () => { result.textContent = ""; } }))));
   });
   body.append(card("Download and bring back",

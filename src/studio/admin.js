@@ -313,7 +313,7 @@ async function renderAdmin(){
   if (PE) PE.close(true);
   /* Edit on page: a tap in the live preview opens a side panel with that text or picture (pageedit.js); "Open full editor" there uses Wayfinding's goPick */
   PE=mountPageEdit($(".adm"),{lp:()=>LP,goPick:d=>WF&&WF.goPick(d),flowFields:flowItemSchema});
-  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),pickGaps:()=>PE.gaps(),onLook:()=>showLook(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
+  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),pickGaps:()=>PE.gaps(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
   Admin.undo=()=>stepHistory(-1); // Edit on page: the Undo on its toasts
   Admin.focusSec=id=>LP&&LP.focus(id);
   Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Site map: Da Vinci on a section row (pageedit.js picker)
@@ -394,9 +394,10 @@ function tabStrip(tabs){
 }
 function previewMenu(){
   const on=!!(LP&&LP.isOpen());
-  return topMenu(h("button",{class:"btn top-pv"+(on?" on":""),type:"button",title:"Live preview window, the whole draft, or the live site",html:IC.pv+"<span>Preview</span>"}),()=>[
+  return topMenu(h("button",{class:"btn top-pv"+(on?" on":""),type:"button",title:"Live preview window, the full page, how your site looks, or the live site",html:IC.pv+"<span>Preview</span>"}),()=>[
     [IC.pv,on?"Close the live preview":"Live preview","A small window with the draft that updates as you edit",()=>{ if (LP) LP.toggle(); updateTop(); },on],
-    [IC.eye,"Preview the whole draft","Opens the draft site in a new tab",previewDraft],
+    [IC.eye,"Full page","The draft site over the whole window. Back to studio brings you back",()=>previewDraft()],
+    [IC.pv,"How your site looks","Every default at work on one sample page",showLook],
     [IC.site,"View the live site","Back to the live site, on the page you came from",viewSite]]);
 }
 function moreMenu(){
@@ -543,7 +544,7 @@ function openPanel(k){
   else if (wo) body.append(h("p",{class:"role-note",html:IC.pages+"<span>You can change the words and pictures here. Adding, removing, moving or restyling sections is for the owner.</span>"}));
   if (tabSay(k)) body.append(h("p",{class:"tab-say",text:tabSay(k)})); // what this tab is for, in one line (tabinfo.js)
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
-  if (G[0]==="design"&&LOOK_TABS.includes(k)) body.append(lookCard());
+  if (k==="style") body.append(lookCard());
   ({dish:panelDish,davinci:panelDaVinci,portfolio:panelPortfolio,campaigns:panelCampaigns,pipeline:panelPipeline,campaignResults:panelCampaignResults,style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,cards:panelCards,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,waButton:panelWaButton,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,needs:panelNeeds,branches:panelBranches,printForms:panelPrintForms,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,svcRefs:panelSvcRefs,replace:panelReplace,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,printCosts:panelPrintCosts,wishlists:panelWishlists,shop:panelShop,catalogues:panelCatalogues,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:body=>{ panelBackups(body); body.append(draftToolsCard("backups")); },studioOpts:panelStudioOpts,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
@@ -1402,7 +1403,6 @@ const sub=t=>h("p",{class:"deco-h",style:"margin:6px 0 0",text:t});
 /* ---------- Styles: preview and saved styles ---------- */
 function panelStyle(body){
   const D=Store.draft; styleDefaults(D);
-  const pv=stylePreview(D); Admin.refresh=pv.draw;
   const list=h("div",{class:"styles-list"});
   const drawList=()=>{ list.textContent="";
     if (!D.styles.length) list.append(h("p",{class:"hint",style:"margin:0",text:"No saved styles yet."}));
@@ -1427,7 +1427,6 @@ function panelStyle(body){
       sub("Ready-made styles"),...moodsParts(),
       sub("Your saved styles"),h("p",{class:"hint",style:"margin:0",text:"Save the look you have now to come back to it later. A saved style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion)."}),list,saveRow),
     palettesCard(),
-    card("Preview",pv.el),
     (()=>{ const wrap=h("div",{}), draw=()=>{ wrap.textContent=""; wrap.append(customPlacesCard(draw)); }; draw(); return card("Site style or custom",h("p",{class:"adm-intro",style:"margin:0",text:"Pages, pop-ups and sections show a Site style or Custom badge in the studio. Here is every place that uses its own look."}),wrap); })());
 }
 
@@ -1657,7 +1656,7 @@ function panelHeaderMenu(body){
     card("Full-screen menu",fieldsFor(T.menu,[["open","select","Opening",{options:OPT.menuOpen}],["items","select","Links arrive",{options:OPT.menuItems}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}],["itemSize","range","Link size",{min:.6,max:1.8,step:.05}],["numbers","toggle","Numbers before links"],
         ["bg","color","Background",{optional:true,placeholder:"Page",globalLabel:"Use page background",fallback:()=>T.ink}],["bgAlpha","range","Background strength",{min:0,max:1,step:.02}],["blur","range","Blur behind (px)",{min:0,max:30,step:1}],
         ["fx","select","Animated background",{options:FX_OPTIONS}],["logoBottom","toggle","Logo at the bottom (version and size: Design → Header, logo and menus → Logo)"],["note","text","Line at the bottom (e.g. phone or tagline)"]]),
-      h("p",{class:"hint",style:"margin:0",text:"Preview draft and press the menu button to see it (make the window narrow, or choose Menu button on every screen)."})));
+      h("p",{class:"hint",style:"margin:0",text:"Open Preview → Full page and press the menu button to see it (make the window narrow, or choose Menu button on every screen)."})));
 }
 
 /* ---------- Motion: every animation and timing ---------- */
@@ -2018,21 +2017,6 @@ function styleCounts(D){
   let slides=0; (D.pages||[]).forEach(p=>(p.sections||[]).forEach(s=>{ if (s.type!=="heroCarousel") return; if (s.look&&s.look.custom) slides++; (s.slides||[]).forEach(x=>{ if (x&&x.look&&x.look.custom) slides++; }); }));
   return {flows,slides};
 }
-function stylePreview(D){
-  const box=h("div",{class:"style-prev"});
-  const draw=()=>{ box.textContent=""; const T=D.theme, S=T.slide||{};
-    const id=(()=>{ for (const p of D.pages) for (const s of p.sections||[]) for (const x of [...(s.slides||[]),s]) { const m=x&&x.media&&D.media.find(y=>y.id===x.media); if (m&&m.kind!=="article") return m.id; } return (D.media.find(m=>m.kind!=="article")||{}).id; })();
-    const bg=h("div",{class:"sp-bg"}); const n=id?mediaNode(D,id,{w:960,hh:540}):null; if (n) bg.append(n); const so=S.overlay&&S.overlay.mode&&S.overlay.mode!=="default"?S.overlay:null, ov=id?(so?(so.mode==="none"?null:overlayEl(D,id,so)):overlayEl(D,id)):null; if (ov) bg.append(ov); bg.append(h("div",{class:"shade-hero"}));
-    const nav=h("nav",{class:"site-nav"},h("a",{href:"#",onclick:e=>e.preventDefault(),"aria-current":"page",text:"Home"}),h("a",{href:"#",onclick:e=>e.preventDefault(),text:"Agency"}),h("a",{href:"#",onclick:e=>e.preventDefault(),text:"Contact"}));
-    const head=h("header",{class:"site-head"},h("div",{class:"wrap"},h("span",{class:"brand"},h("span",{class:"mark"}),plain(D.site.brand)||"Dorma"),nav));
-    const content=h("div",{class:"sp-content"},h("p",{class:"eyebrow sp-eb",text:"Your style"}),h("h3",{class:"display",style:"font-size:clamp(1.8rem,3.4vw,2.8rem)",text:"Every slide, one look"}),h("p",{class:"lede",text:"Paragraph text in the slide colour. Change anything on the left and it shows here."}));
-    const fl=renderFlow(D,(D.flows.find(f=>!(f.custom&&f.custom.colors))||D.flows[0]||{}).id); if (fl){ fl.setActive(0,{fill:true}); content.append(fl.el); }
-    const hc=h("div",{class:"sp-hc"},bg,head,content);
-    const st=hc.style; if (hexOk(S.title)) st.setProperty("--heading",S.title); if (hexOk(S.text)) st.setProperty("--slide-text",S.text);
-    if (hexOk(S.accent)){ st.setProperty("--accent",S.accent); }
-    box.append(hc,h("span",{class:"lbl-a",text:"Live preview"})); };
-  draw(); return {el:box,draw};
-}
 /** The image filter for every carousel (the home carousel and any other). Slides and carousels set to Custom can use their own. */
 function carouselFilterFields(){
   const T=Store.draft.theme; T.slide=T.slide&&typeof T.slide==="object"?T.slide:{};
@@ -2370,7 +2354,7 @@ function panelAdCarousels(body){
 }
 function panelPages(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview draft shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
+  body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview → Full page shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
   body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>New page</span>",onclick:()=>openNewPage()}),
     h("span",{class:"hint",text:"Six ways in one window: one of the seven site styles, plan it with me, from a service, a ready-made starter, a Spotlight page, or Da Vinci."})));
   const several=pagesBulkButton(()=>openPanel("pages"));
@@ -2403,7 +2387,7 @@ function panelPages(body){
           fold("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"site default text and icons (Design → Colours, and Text and icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, small lines, paragraph text and icons on this page. Empty values follow the site default. A section can still use its own (Text and icons)."}),textLookFields(p.text),scaleBadge(p,"page")]})),
           fold("Header on this page",globalOrCustom(p,"header",{what:"site default header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]}))));
       return [
-        card(h("span",{class:"grow"},"Page"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),titleF,
+        card(h("span",{class:"grow"},"Page"),titleF,
           h("details",{class:"pl-look"},h("summary",{},isSpot(p)?"Address":"Address, menu, breadcrumbs, top of the page and category"),meta)),
         isSpot(p)?spotCard(p,redrawList):null,
         card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
@@ -3006,7 +2990,7 @@ function blankPost(D,kind="article"){ let n=1; while (D.posts.some(p=>p.slug==="
 function panelBlog(body){
   const D=Store.draft; styleDefaults(D);
   const onPage=D.pages.find(p=>p.sections.some(s=>s.type==="blog"&&!s.hidden&&styleKind(s)!=="slider"))||D.pages.find(p=>p.sections.some(s=>s.type==="blog"));
-  body.append(h("p",{class:"adm-intro",text:"Write posts here. Published posts appear on every page that has a Blog posts section"+(onPage?" (now: "+plain(onPage.title)+")":"; add one under Pages")+", newest first, each at its own address. Drafts are only visible in Preview draft."}),h("div",{class:"imp-links"},importLink("posts","Import posts from a file")));
+  body.append(h("p",{class:"adm-intro",text:"Write posts here. Published posts appear on every page that has a Blog posts section"+(onPage?" (now: "+plain(onPage.title)+")":"; add one under Pages")+", newest first, each at its own address. Drafts are only visible in Preview → Full page."}),h("div",{class:"imp-links"},importLink("posts","Import posts from a file")));
   const several=postsBulkButton(()=>openPanel("blog"));
   if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many posts to delete, duplicate, publish or unpublish in one go."})));
   const bulk=postsBulkCard(()=>openPanel("blog")); if (bulk){ body.append(bulk); return; }
@@ -3106,7 +3090,6 @@ function proseField(obj,key,id,set,label="Text"){
 /* ================= HOW YOUR SITE LOOKS =================
    One sample page in the live preview with every default at work: carousels, page openings, titles, sections, blocks,
    flows, buttons, modals, colours and type (styleguide.js). It lives only in the preview: never saved, never published. */
-const LOOK_TABS=["style","theme","motion","site"];
 function showLook(){ if (LP) LP.showPage(STYLE_PAGE); }
 /** Design → Colours: opens "Where each colour goes" (colourmapui.js), dark and light side by side, each colour changeable there. */
 function colourMapCard(){
