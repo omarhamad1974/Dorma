@@ -20,7 +20,7 @@ import './stylespanel.css';
 const before = () => { if (Admin.hist) Admin.hist.commit(); };
 /** A fresh part with its ready words, for switchStyle. */
 export const styleMake = (type) => { const t = TEMPLATES.find((x) => x.type === type); return { ...(SECTION_BLANK[type] ? SECTION_BLANK[type]() : {}), ...(t ? t.make() : {}) }; };
-const blank = (type) => (SECTION_BLANK[type] ? SECTION_BLANK[type]() : {});
+export const blank = (type) => (SECTION_BLANK[type] ? SECTION_BLANK[type]() : {});
 const HOW = { make: styleMake, blank };
 const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 /** Puts a page in a style, from a button: its look and its parts, saved in the draft with one Undo. */

@@ -796,18 +796,19 @@ Your dictionary for everything the AI writes or translates: service names, brand
 - **Settings** (Writing help → AI writer → **Voice control**): voice control on or off, AI commands on or off, **Before a change** (ask before every change, or only before Publish), **Read the answers aloud**, and the **English voice** and **Arabic voice** (UAE, Saudi, Egypt, Jordan, Lebanon, Kuwait, Qatar accents; all write Modern Standard Arabic). **Try a command** opens the Voice panel.
 - **Browsers:** Chrome and Edge work best; Safari works; Firefox has no speech recognition (type commands instead). The first time, the browser asks to use the microphone: press **Allow**. The browser's own free speech service turns your voice into text; the studio records and stores nothing.
 
-### Magic word: a new design at once ("Bingo")
-- Say your **magic word** while the live preview is open and the part you are on gets a new design straight away: the studio makes three designs, picks one, swaps it in and shows **Undo · Another · See the other 2**. Free, no AI. The word is **Bingo** (or **بينغو**) until you change it.
-- **Which part:** the one you tapped with **Edit on page**; with nothing tapped, the section in view on the page shown (else the page's first section). The Edit on page panel also has a **Bingo!** button next to **Show 3 other designs** that does the same.
+### Magic word: a new design at once ("Da Vinci")
+- Say your **magic word** while the live preview is open and the part you are on gets a new design straight away: the studio makes three designs, picks one, swaps it in and shows **Undo · Another · See the other 2**. Free, no AI. The word is **Da Vinci** (or **دافنشي**; **Bingo** still works) until you change it. Stretching it is fine: "daviiinciii". Type the word in the settings; there is nothing to record.
+- **Which part:** the one you tapped with **Edit on page**; with nothing tapped, the section in view on the page shown (else the page's first section). The Edit on page panel also has a **Da Vinci!** button next to **Show 3 other designs** that does the same.
 - **How far it goes:** say a level after the word.
-  - **"Bingo"** or **"Bingo section"**: the section (another template, saved block, or one of its own settings changed). A flow item or a pop-up you tapped changes that flow or pop-up instead.
-  - **"Bingo block"**: a linked saved block; the new design shows on every page that has it.
-  - **"Bingo carousel"**: the hero carousel you are on, else the page's first one (few designs so far: save a carousel as a block to add more).
-  - **"Bingo flow"**: the flow you tapped, or the section's flow: size, marks, layout (row, circle, timeline, step path) and animation. The buttons stay.
-  - **"Bingo pop-up"**: the pop-up open in the preview: its panel look and how it opens.
-  - **"Bingo page"**: a new page theme and a new design for every section on the page, as one Undo.
-  - **"Bingo title"**, **"Bingo cards"**, **"Bingo buttons"**: just the section's heading style and entrance, card surface/corners/hover, or button look.
-  - **"Bingo again"** (or **Another**) makes three new ones for the same level. Arabic works too: «بينغو العنوان»، «بينغو الصفحة».
+  - **"Da Vinci"** or **"Da Vinci section"**: the section, mostly in one of the newer designs: a **Modern design**, one of the seven **site styles** (openings, services from your list, cards, small picture grids and the contact part), or a **moving or 3D part**. Older templates and saved blocks wait under **See the other 2**. All words, pictures and buttons of cards and lists move along. An opening made from a carousel shows its first slide, and the message says so; the carousel is kept. A flow item or a pop-up you tapped changes that flow or pop-up instead.
+  - **"Da Vinci block"**: a linked saved block; the new design shows on every page that has it.
+  - **"Da Vinci carousel"**: the hero carousel you are on, else the page's first one (few designs so far: save a carousel as a block to add more).
+  - **"Da Vinci flow"**: the flow you tapped, or the section's flow: size, marks, layout (row, circle, timeline, step path) and animation. The buttons stay.
+  - **"Da Vinci pop-up"**: the pop-up open in the preview: its panel look and how it opens.
+  - **"Da Vinci page"**: usually another **site style** (On press, On the street, On the table, On screen, On show, On the wall, On the cover) with its own parts, sometimes an ordinary page theme, plus a new design for the other sections, as one Undo. The ordinary parts are kept, so **Back to the standard look** (Design → Whole look → Use one style on all pages) works later. Hidden sections and saved blocks are left alone.
+  - In a pop-up or a saved block only the Modern designs and older templates are used; the big parts are made for pages. A page gets one 3D or moving-dots part at most from the section word.
+  - **"Da Vinci title"**, **"Da Vinci cards"**, **"Da Vinci buttons"**: just the section's heading style and entrance, card surface/corners/hover, or button look.
+  - **"Da Vinci again"** (or **Another**) makes three new ones for the same level. Arabic works too: «دافنشي العنوان»، «دافنشي الصفحة».
 - **Not possible on their own:** one card or item inside a section (cards share their section's design), one word, one picture (use Photo looks), the whole site (use Design → Whole look → Moods).
 - **Settings** (Writing help → AI writer → Voice control): **Magic word** (one or more, with commas; add a second spelling if the browser mishears it) and **Listen for the magic word while Edit on page is on**. With that on you don't need to press Voice: the Voice button shows a red dot while it listens. Off (the default): press **Voice** (Alt+V) and say the word, or type it.
 

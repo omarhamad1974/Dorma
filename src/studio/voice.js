@@ -225,7 +225,7 @@ export function mountVoice(root, api) {
       if (isNo(said)) { st.pending = null; st.steps = []; st.phase = 'idle'; st.say = lang === 'ar' ? 'تم الإلغاء. لم يتغير شيء.' : 'Cancelled. Nothing changed.'; drawBar(); return; }
       st.pending = null; st.steps = [];
     }
-    /* the magic word ("Bingo", "Bingo page", "Bingo title"…): a new design for the part at once, Undo to take it back */
+    /* the magic word ("Da Vinci", "Da Vinci page", "Da Vinci title"…): a new design for the part at once, Undo to take it back */
     const mg = magicCommand(said, magicWords(S()));
     if (mg) { const r = doMagic(mg); st.phase = 'done'; st.steps = []; st.say = r.say; st.changed = r.ok; drawBar(); sayAloud(r.say); return; }
     const q = quickCommand(said);
@@ -416,7 +416,7 @@ export function voiceCard() {
       ['confirm', 'select', 'Before a change', { options: CONFIRM_OPTIONS, preview: false }],
       ['speak', 'toggle', 'Read the answers aloud'],
       ['english', 'select', 'English voice', { options: ENGLISH_VOICES, preview: false }],
-      ['magic', 'text', 'Magic word (one or more, with commas)', { placeholder: 'bingo, بينغو', hint: 'Say it while the live preview is open and the part you are on (the one you tapped in Edit on page, or the section in view) gets a new design at once: three are made, one is picked and swapped in, and Undo takes it back. Free, no AI. Add a level after the word: page, title, flow, carousel, pop-up, cards, buttons, block. Add a second spelling if the browser mishears it (for example “bingo, bing go”).' }],
+      ['magic', 'text', 'Magic word (one or more, with commas)', { placeholder: 'da vinci, دافنشي', hint: 'Say it while the live preview is open and the part you are on (the one you tapped in Edit on page, or the section in view) gets a new design at once: three are made, one is picked and swapped in, and Undo takes it back. Free, no AI. Add a level after the word: page, title, flow, carousel, pop-up, cards, buttons, block. Add a second spelling if the browser mishears it (for example “hoppa, hopper”). Stretching the word (“daviiinci”) is fine.' }],
       ['magicListen', 'toggle', 'Listen for the magic word while Edit on page is on (no need to press Voice)', { hint: 'The browser keeps the microphone on while Edit on page is on and the studio is on screen; the Voice button shows a dot. Off: press Voice (Alt+V) and say the word.' }],
       ['arabic', 'select', 'Arabic voice', { options: ARABIC_VOICES, preview: false, hint: 'Pick the accent you speak; all of them write Modern Standard Arabic.' }],
     ], () => VOICE.me && VOICE.me.refresh()),

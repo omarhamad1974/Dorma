@@ -29,7 +29,7 @@ import { editSlots, matchText, matchMedia as matchPicture, locatePick, moveWithi
 import { openQuickAdd, shortName } from './quickadd';
 import { partLevels, startLevel, levelActs, levelIndex, itemDepth, removeLevel, duplicateLevel, addItemAfter, toggleHidden, gapIndex } from './previewparts';
 import { hostList } from './pagetools';
-import { designSettings, sectionDesigns, flowDesigns, modalDesigns, restyle, restyleFlow, restyleModal, canMix } from './restyle';
+import { designSettings, sectionDesigns, flowDesigns, modalDesigns, restyleFlow, restyleModal, canMix } from './restyle';
 import { restyleAt, atLevel, LOOK_LEVELS, lookLevel } from './lookslevel';
 import { replaceInPlace } from './history';
 import { askConfirm } from './confirmdlg';
@@ -40,8 +40,9 @@ import { lookBadge, openLook } from './sitestylepanel';
 import { sourcesBox } from './sourcepanel';
 import { openDesignPicker } from './designpicker';
 import { designScene } from './designscene';
-import { magicWords, partDesigns, applyPartLook, pagePlan, carouselIn, flowIn, pickOne, levelName } from './magicword';
-import { applyPageTheme } from './pagethemes';
+import { magicWords, partDesigns, applyPartLook, carouselIn, flowIn, pickOne, levelName } from './magicword';
+import { magicDesigns, magicPage, NEWER } from './magicstyles';
+import { styleMake, blank as styleBlank } from './stylespanel';
 import { voiceSettings } from './voicemodel';
 import { backgroundBox } from './quickbgpanel';
 import { canSectionBg, canItemBg } from './quickbg';
@@ -263,7 +264,7 @@ export function mountPageEdit(root, api) {
     const live = () => (des && des.target === d.target ? des : null);
     const target = loc.kind === 'flow' ? { kind: 'flow', flow: loc.flow } : loc.kind === 'modal' ? { kind: 'modal', modal: loc.modal } : { kind: 'section', edit: loc.edit };
     const cur = loc.kind === 'section' ? loc.edit.type : '';
-    const list = d.list.map((o) => ({ label: o.label, sub: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : 'Saved ' + loc.kind) + (cur && o.type !== cur ? ' · changes to: ' + typeName(o.type) : '') }));
+    const list = d.list.map((o) => ({ label: o.label, sub: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : 'Saved ' + loc.kind) + (cur && o.type !== cur ? ' · changes to: ' + typeName(o.type) : '') }));
     if (d.pick) { d.pick.update({ list }); return; }
     const name = loc.kind === 'flow' ? 'Flow · ' + (loc.flow.name || loc.flow.id) : loc.kind === 'modal' ? 'Pop-up · ' + (loc.modal.name || P(loc.modal.title) || loc.modal.id) : typeName(loc.edit.type) + ' · ' + (secTitle(loc.sec) || typeName(loc.edit.type));
     d.pick = openDesignPicker({
@@ -318,8 +319,8 @@ export function mountPageEdit(root, api) {
   const magicSeen = new Map();
   let magicLevel = '';
   const seenFor = (key) => { if (!magicSeen.has(key)) magicSeen.set(key, new Set()); return magicSeen.get(key); };
-  /** The first magic word as it is shown ("Bingo"). */
-  const magicName = () => { const ws = magicWords(voiceSettings(Store.draft)), w = ws.find((x) => /^[a-z ]+$/.test(x)) || ws[0] || 'bingo'; return w.charAt(0).toUpperCase() + w.slice(1); };
+  /** The first magic word as it is shown ("Da Vinci"). */
+  const magicName = () => { const ws = magicWords(voiceSettings(Store.draft)), w = ws.find((x) => /^[a-z ]+$/.test(x)) || ws[0] || 'bingo'; return w.replace(/(^| )[a-z]/g, (c) => c.toUpperCase()); };
   function magicToast(msg, { again, others }) {
     document.querySelectorAll('.pe-undo').forEach((t) => t.remove());
     const t = h('div', { class: 'pe-undo pe-magic', role: 'status' }, h('span', { text: msg }),
@@ -371,12 +372,10 @@ export function mountPageEdit(root, api) {
       const page = !d.modal && (D.pages || []).find((p) => p.id === d.page);
       if (!page) return fail(d.modal ? 'This is a pop-up: say the word with “pop-up” to change its look.' : 'Open a page in the preview first.');
       if (!canShape('pages')) return fail('Your role can\'t change page designs.');
-      const seen = seenFor('p:' + page.id), plan = pagePlan(D, page, { types: SECTION_TYPES, seen });
-      if (!plan.theme && !plan.sections.length) return fail('No other designs for this page.');
-      beforeChange();
-      if (plan.theme) { applyPageTheme(page, plan.theme.id); seen.add(plan.theme.id); }
-      plan.sections.forEach(({ sec, design }) => replaceInPlace(sec, restyle(sec, design.type, design.look)));
-      return magicDone('Page redesigned: ' + (plan.theme ? 'theme “' + plan.theme.label + '”' : 'same theme') + (plan.sections.length ? ', ' + plan.sections.length + ' section' + (plan.sections.length === 1 ? '' : 's') + ' in a new design' : '') + '.', level, null);
+      const seen = seenFor('p:' + page.id), next = JSON.parse(JSON.stringify(page)), r = magicPage(D, next, { make: styleMake, blank: styleBlank, seen, types: SECTION_TYPES });
+      if (!r.look) return fail('No other designs for this page.');
+      beforeChange(); seen.add(r.look.id); replaceInPlace(page, next);
+      return magicDone('Page redesigned: “' + r.look.label + '”' + (r.changed ? ', ' + r.changed + ' section' + (r.changed === 1 ? '' : 's') + ' in a new design' : '') + '.' + (r.loses ? ' ' + r.loses + '.' : ''), level, null);
     }
     if (level === 'popup') {
       const m = d.modal && (D.modals || []).find((x) => x.id === d.modal);
@@ -421,12 +420,13 @@ export function mountPageEdit(root, api) {
       beforeChange(); applyPartLook(sec, o.set);
       return magicDone(levelName(level) + ' of “' + name(sec) + '”: ' + (o.label || 'as designed') + '.' + (sl.linked ? ' It shows on every page with this block.' : ''), level, null);
     }
-    const seen = seenFor('s:' + sec.id), three = sectionDesigns(D, sec, { seen, types: SECTION_TYPES });
-    const o = pickOne(three); if (!o) return fail(noDesignsText(sl));
+    const seen = seenFor('s:' + sec.id), page = !d.modal && !sl.linked && sl.host === 'page' ? (D.pages || []).find((p) => p.id === sl.hostId) || null : null;
+    const three = magicDesigns(D, page, sec, { make: styleMake, blank: styleBlank, seen, types: SECTION_TYPES }), was = name(sec);
+    const o = pickOne(three.filter((x) => NEWER.has(x.from))) || pickOne(three); // a newer design goes in; an older one waits under See the other 2 if (!o) return fail(noDesignsText(sl));
     three.forEach((x) => seen.add(x.sig));
-    beforeChange(); replaceInPlace(sec, restyle(sec, o.type, o.look));
+    beforeChange(); replaceInPlace(sec, restyleAt(sec, o));
     const rest = three.filter((x) => x !== o);
-    return magicDone('“' + name(sec) + '” is now “' + o.label + '”.' + (sl.linked ? ' It shows on every page with this block.' : ''), level, rest.length ? () => showOthers(sl, rest) : null);
+    return magicDone('“' + was + '” is now “' + o.label + '”.' + (o.loses ? ' ' + o.loses + '.' : '') + (sl.linked ? ' It shows on every page with this block.' : ''), level, rest.length ? () => showOthers(sl, rest) : null);
   }
   /** The button, the "i", and the designs when they show. */
   function designsBox(loc) {
@@ -457,7 +457,7 @@ export function mountPageEdit(root, api) {
       const other = cur && o.type !== cur;
       const li = h('li', { class: 'pe-des-o' + (!des.stack && des.at === i ? ' on' : '') },
         h('div', { class: 'pe-des-t' }, h('b', { text: 'Design ' + (i + 1) }), h('span', { text: o.label }),
-          h('small', { text: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : 'Saved ' + loc.kind) + (other ? ' · changes to: ' + typeName(o.type) : '') })),
+          h('small', { text: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : 'Saved ' + loc.kind) + (other ? ' · changes to: ' + typeName(o.type) : '') })),
         h('div', { class: 'pe-des-b' },
           des.stack ? null : h('button', { type: 'button', class: 'btn sm', text: des.at === i ? 'Showing' : 'Preview', disabled: des.at === i || null, onclick: () => { des.at = i; showDesigns(loc); render(last, loc); } }),
           h('button', { type: 'button', class: 'btn sm primary', text: 'Use this design', onclick: () => useDesign(loc, i + 1) })));
