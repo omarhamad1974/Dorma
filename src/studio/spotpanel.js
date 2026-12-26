@@ -48,7 +48,7 @@ export function spotCard(p, redraw) {
   say(); draw();
   return card('Spotlight page', h('p', { class: 'adm-intro', style: 'margin:0', text: 'A temporary page visitors see instead of the site or before it. Anyone signed in to the studio on their browser sees the real site, so use the preview to look at it.' }),
     fieldsFor(S, [['on', 'toggle', 'Show this page to visitors (goes on and off with Publish)']], changed), state, clash, box,
-    h('div', {}, h('button', { type: 'button', class: 'btn', html: IC.eye + 'Preview the page', onclick: () => previewDraft() })));
+    h('div', {}, h('button', { type: 'button', class: 'btn', html: IC.eye + 'Full page', onclick: () => previewDraft() })));
 }
 
 /** Field kind "spotPics": the pictures of a cover, in order. */

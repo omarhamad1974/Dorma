@@ -360,7 +360,7 @@ export function mountVoice(root, api) {
     const rows = [
       ['Dictate', 'Click in any text box and press its mic (or Alt+M). Say “comma”, “full stop”, “new line”. Arabic boxes listen in Arabic: «فاصلة»، «نقطة»، «سطر جديد».'],
       ['Move around', '“Open the About page” · “Go to Colours” · “Open outline” · «افتح صفحة من نحن»'],
-      ['Undo and more', '“Undo” · “Redo” · “Preview draft” · “Live preview” · “Publish” · «تراجع» · «انشر»'],
+      ['Undo and more', '“Undo” · “Redo” · “Full page” · “Live preview” · “Publish” · «تراجع» · «انشر»'],
       ['Change things (AI)', '“Change the title to Print that sells” · “Turn off autoplay” · “Hide the third section” · “Translate the intro into Arabic” · «غيّر العنوان إلى…»'],
       ['Magic word', '“' + magicWords(S()).join('”, “') + '” gives the part you are on a new design at once (3 made, 1 picked, Undo takes it back). Add a level: ' + MAGIC_HELP.map(x => x[1].replace(/ \(.*\)$/, '').toLowerCase()).join(', ') + '. Change the word under Writing help → AI writer → Voice control.'],
       ['Safety', 'You see every change before it happens: say “yes” or “no”, or tap. Publish always asks. Undo and Site care → Backups and versions bring things back.'],
