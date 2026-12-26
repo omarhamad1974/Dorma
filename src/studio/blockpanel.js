@@ -13,7 +13,7 @@ import { IC, card, toast, touch, openPanel, fieldsFor, confirmInline, masterDeta
 import { SECTION_TYPES } from './data';
 import { decoParts } from './decoeditor';
 import { typePicker, registerTemplates } from './typepick';
-import { TEMPLATES, TEMPLATE_TYPES, BLOCK_GROUPS, groupName, addBlock, sectionFromTemplate, placement, copyOf, blockById, blockUses, deleteBlock, duplicateBlock } from './blocks';
+import { shownTemplates, TEMPLATE_TYPES, BLOCK_GROUPS, groupName, addBlock, sectionFromTemplate, placement, copyOf, blockById, blockUses, deleteBlock, duplicateBlock } from './blocks';
 
 registerTemplates(TEMPLATE_TYPES);
 
@@ -27,7 +27,7 @@ export const canBeBlock = (s) => !!s && !NOT_BLOCKS.has(s.type) && !!SECTION_TYP
 export function templatePicker({ label = "＋ From a template…", onPick, only = null }) {
   const s = h("select", { "aria-label": "Add from a template" }, h("option", { value: "", text: label }));
   BLOCK_GROUPS.filter((g) => g[0] !== "mine").forEach(([g, gl]) => {
-    const list = TEMPLATES.filter((t) => t.group === g && (!only || only(t))); if (!list.length) return;
+    const list = shownTemplates().filter((t) => t.group === g && (!only || only(t))); if (!list.length) return;
     s.append(h("optgroup", { label: gl }, ...list.map((t) => h("option", { value: t.id, text: t.label }))));
   });
   s.addEventListener("change", () => { const v = s.value; s.value = ""; s._tpSync && s._tpSync(); if (v) onPick(v); });

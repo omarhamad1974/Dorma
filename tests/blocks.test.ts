@@ -189,7 +189,7 @@ describe('case study and pricing page starters', () => {
       expect(w.length, id).toBeGreaterThan(10);
       w.forEach((t: Any) => { expect(String(t.en).trim(), id).not.toBe(''); expect(String(t.ar).trim(), id).not.toBe(''); });
     }
-    expect(starterHero('portfolio')).toEqual({});
+    expect(starterHero('thankspage')).toEqual({});
   });
   it('make up no prices or results: facts are placeholders', () => {
     const text = JSON.stringify([...starterSections('casestudy'), ...starterSections('pricing')]);

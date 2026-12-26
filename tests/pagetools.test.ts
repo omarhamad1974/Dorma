@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { galleryEntries, searchGallery, groupGallery, pushRecentKey, sectionForEntry, insertAt, moveWithin, moveTargets, moveToHost, hostList, editSlots, matchText, matchMedia, locatePick, normText } from '../src/studio/pagetools';
 import { SECTION_TYPES, SECTION_BLANK, normalize } from '../src/studio/data';
-import { addBlock, placement, TEMPLATES } from '../src/studio/blocks';
+import { addBlock, placement, shownTemplates } from '../src/studio/blocks';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -13,7 +13,7 @@ describe('quick add gallery', () => {
     const D = fresh(); const b: Any = addBlock(D, { template: 'faq' }); b.name = 'Our questions';
     const all = galleryEntries(D, SECTION_TYPES);
     expect(all.filter((e) => e.kind === 'block').map((e) => e.id)).toEqual([b.id]);
-    expect(all.filter((e) => e.kind === 'template').length).toBe(TEMPLATES.length);
+    expect(all.filter((e) => e.kind === 'template').length).toBe(shownTemplates().length);
     expect(all.some((e) => e.key === 's:block')).toBe(false);
     expect(all.some((e) => e.key === 's:heroCarousel')).toBe(true);
   });

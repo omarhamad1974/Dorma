@@ -5,7 +5,7 @@
    - Edit on page: a tap on text or a picture in the live preview finds the matching box in the settings.
    Only blocks.js is imported (it imports nothing itself). Section types come in as a parameter. */
 import { styleKind, setStyleKind } from './secstyle';
-import { TEMPLATES, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
+import { TEMPLATES, shownTemplates, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
 import { canon } from './navmodel';
 
 const P = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.en || v.ar || '' : String(v ?? ''));
@@ -32,7 +32,7 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
     out.push({ key: 'b:' + b.id, kind: 'block', id: b.id, group: 'mine', label: P(b.name) || 'Untitled block', type: b.section.type,
       hint: (types[b.section.type] || {}).label || '', words: [P(b.note), (types[b.section.type] || {}).label].join(' ') });
   });
-  TEMPLATES.forEach((t) => {
+  shownTemplates().forEach((t) => {
     if (!types[t.type] || skipType(t.type, inModal)) return;
     out.push({ key: 't:' + t.id, kind: 'template', id: t.id, group: t.group, label: t.label, type: t.type, hint: t.hint || '', words: (types[t.type] || {}).label || '' });
   });

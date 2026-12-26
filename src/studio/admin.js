@@ -103,7 +103,8 @@ import { isLottieName, looksLottie, SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KIN
 import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from './iconpanel';
 import { ensureIcon, packNotInSite, matchIcons } from './iconpack';
 import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
-import { addBlock, PAGE_STARTERS, starterSections, starterHero, TEMPLATES, MODAL_TEMPLATES } from './blocks';
+import { FRESH_OPTIONS } from './fresh';
+import { addBlock, PAGE_STARTERS, starterSections, starterHero, shownTemplates, MODAL_TEMPLATES } from './blocks';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
 import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
@@ -1823,7 +1824,7 @@ const debounce=(fn,ms=160)=>{ let t; return (...a)=>{ clearTimeout(t); t=setTime
 const ownOnly=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>v!==""&&v!=null&&v!=="default"));
 const fxName=v=>v==="none"?"None":(FX[v]||{}).label||v;
 OPT.bgfx=FX_OPTIONS;
-registerList(FRAMES,"frame"); registerList(RHYTHMS,"rhythm"); registerList(PHOTO_TONES,"photoTone"); registerList(PHOTO_BLENDS,"photoBlend"); registerList(PHOTO_GLOWS,"photoGlow"); registerList(PHOTO_GLASS,"photoGlass");
+registerList(FRAMES,"frame"); Object.values(FRESH_OPTIONS).forEach(l=>registerList(l,"fresh")); registerList(RHYTHMS,"rhythm"); registerList(PHOTO_TONES,"photoTone"); registerList(PHOTO_BLENDS,"photoBlend"); registerList(PHOTO_GLOWS,"photoGlow"); registerList(PHOTO_GLASS,"photoGlass");
 registerLists(OPT,{fxGroups:Object.fromEntries(Object.entries(FX).map(([k,v])=>[k,v.group]))});
 /** Plays a background effect inside a picker tile. */
 const fxTile=(box,type)=>fxPreview(box,{...FX_DEFAULTS,type,opacity:.85},{eyebrow:"Dorma"});
@@ -3177,7 +3178,7 @@ function openNewPage(start){
     yes:()=>{ const p=makePage(D,"blank"); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New blank page made. Undo takes it back."); }});
   if (start==="spot"){ doors.hidden=true; spots.hidden=false; }
 }
-const TEMPLATES_NEW=()=>TEMPLATES.map(t=>h("option",{value:"block:"+t.id,text:t.label}));
+const TEMPLATES_NEW=()=>shownTemplates().map(t=>h("option",{value:"block:"+t.id,text:t.label}));
 /** The "New" menu in the studio's top bar. */
 const D0=()=>Store.draft;
 function newMenu(){

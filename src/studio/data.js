@@ -2,6 +2,7 @@ import { EDGE_SHAPES } from './edges';
 import { T3_FACES, T3_NEEDS, T3_STANDS, T3_KINDS, T3_SIDES, stopBlank, turn3dBlank } from './turn3d';
 import { PAGE_CHANGES, PAGE_CHANGE_DEFAULTS } from './pagechange';
 import { addButtonSwitches } from './hidebuttons';
+import { FRESH, freshFields } from './fresh';
 import { FEATHER_STYLES } from './feather';
 import { FLOWS, MODALS, PAGES, POSTS, SITE_MAP } from './content';
 import { LOGO_DEFAULTS } from './logos';
@@ -718,6 +719,8 @@ const CARD_GROUP_FIELDS=[
   ["cardHeight","select","Card heights",{options:[["","All the same height (automatic)"],["own","Each as tall as its own content"]],aka:["equal height","same height","card height"],hint:"Automatic makes every card in the group as tall as the tallest one, even when their words differ, and keeps buttons at the bottom."}]];
 ["services","cards","grid","team","steps","blog","catalog"].forEach(t=>{ const T=SECTION_TYPES[t]; if (!T||!Array.isArray(T.fields)) return;
   const at=T.fields.findIndex(f=>Array.isArray(f)&&f[1]==="list"); T.fields.splice(at<0?T.fields.length:at,0,...CARD_GROUP_FIELDS); });
+/* The modern design of an ordinary section and its colours (fresh.js), just before the section's first list. */
+Object.keys(FRESH).forEach(t=>{ const T=SECTION_TYPES[t], at=T.fields.findIndex(f=>f[1]==="list"||f[1]==="services"); T.fields.splice(at<0?T.fields.length:at,0,...freshFields(t)); });
 const SECTION_BLANK = {
   heroCarousel:()=>({flowId:"",autoplay:true,hud:true,controls:"sides",arrowsPhone:true,timing:{},replayFlow:false,slides:[{eyebrow:"New",title:"New slide",lede:"",media:"m-nebula"}]}),
   pageBanner:()=>bannerBlank(),
@@ -776,6 +779,7 @@ const SECTION_BLANK = {
   freeLayout:()=>({eyebrow:"",title:"",boxes:[],rowH:64,rowPhone:56,gap:16}),
   block:()=>({blockId:""})
 };
+Object.keys(FRESH).forEach(t=>{ const make=SECTION_BLANK[t]; SECTION_BLANK[t]=()=>({...make(),fresh:""}); }); // so changing to an ordinary design switches the modern one off (restyle.js)
 
 setSectionBlanks(SECTION_BLANK); // block templates start from these (blocks.js)
 

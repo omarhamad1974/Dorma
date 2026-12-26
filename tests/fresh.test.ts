@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest';
+import { FRESH, FRESH_OPTIONS, freshOf, freshColours, freshFields, turnColour } from '../src/studio/fresh.js';
+import { SECTION_TYPES, SECTION_BLANK, STARTER, normalize } from '../src/studio/data.js';
+import { TEMPLATES, shownTemplates, sectionFromTemplate, PAGE_STARTERS, starterSections, starterHero } from '../src/studio/blocks.js';
+import { restyle, lookOf } from '../src/studio/restyle.js';
+import { previewHtml } from '../src/studio/typepick.js';
+import { contrast } from '../src/studio/palettes.js';
+import { toneVars } from '../src/studio/quickbg.js';
+type Any = any;
+const make = (id: string): Any => sectionFromTemplate(id);
+
+describe('modern designs of the ordinary sections', () => {
+  it('leaves sections made before as they are', () => {
+    for (const t of Object.keys(FRESH)) {
+      expect(freshOf({ type: t }), t).toBe(''); expect(freshOf({ type: t, ...(SECTION_BLANK as Any)[t]() }), t).toBe('');
+      expect(freshOf({ type: t, fresh: 'nothing' })).toBe('');
+    }
+    expect(freshOf({ type: 'services', layout: 'hub', fresh: 'bold' })).toBe('');
+    expect(freshOf({ type: 'services', layout: 'tiles', fresh: 'bold' })).toBe('bold');
+  });
+  it('every design has a studio setting, a name and a drawing, and a ready section uses it', () => {
+    const used = new Set(TEMPLATES.map((t: Any) => t.type + ':' + (t.make().fresh || '')));
+    for (const [t, list] of Object.entries(FRESH) as Any) {
+      expect((SECTION_TYPES as Any)[t].fields.some((f: Any) => f[0] === 'fresh' && f[3].options === (FRESH_OPTIONS as Any)[t]), t).toBe(true);
+      for (const [id] of list) { expect(previewHtml('fresh', id), id).toContain('<svg'); expect(used.has(t + ':' + id), t + ':' + id).toBe(true); }
+    }
+    const f: Any = freshFields('cards'); expect(f[1][3].when({ type: 'cards' })).toBe(false); expect(f[1][3].when({ type: 'cards', fresh: 'solid' })).toBe(true);
+  });
+  it('the ready sections keep their design when saved, and it can be switched off', () => {
+    const c: Any = structuredClone(STARTER); c.pages[0].sections = [make('cards-3')]; normalize(c);
+    expect(freshOf(c.pages[0].sections[0])).toBe('solid');
+  });
+  it('Show 3 other designs brings and removes a modern design, and keeps the words', () => {
+    const old: Any = { ...make('cards-filter'), id: 'x', title: 'Mine' }; expect(freshOf(old)).toBe('');
+    const now: Any = restyle(old, 'cards', lookOf(make('cards-3'))); expect(freshOf(now)).toBe('solid'); expect(now.title).toBe('Mine');
+    expect(freshOf(restyle(now, 'cards', lookOf(make('cards-filter'))))).toBe('');
+  });
+  it('always gives three different colours, with words you can read on each', () => {
+    const themes: Any[] = [STARTER.theme, {}, { accent: '#ffffff' }, { accent: '#0072bc', light: { accent: '#0072bc' } }];
+    for (const t of themes) for (const paint of ['', 'calm', 'orange', 'own']) for (const skin of ['', 'wall', 'cover']) {
+      const col = freshColours(t, { freshPaint: paint, freshA: '#112233' }, skin); expect(col).toHaveLength(3); expect(new Set(col).size).toBe(3);
+      col.forEach((c) => expect(contrast(toneVars(t, c).vars['--fg'], c), c).toBeGreaterThan(4.2));
+    }
+    expect(freshColours(STARTER.theme, { freshPaint: 'own', freshA: '#112233' })[0]).toBe('#112233');
+    expect(freshColours(STARTER.theme, {})).toEqual(['#ffc93c', '#0072bc', '#ed0677']);
+  });
+  it('turns the colours from card to card', () => {
+    expect([0, 1, 2, 3].map((n) => turnColour('solid', n, 4))).toEqual([0, 1, 2, 0]);
+    expect([0, 1, 2].map((n) => turnColour('podium', n, 3))).toEqual([-1, 0, -1]);
+    expect([0, 1, 2, 3, 4].map((n) => turnColour('blocks', n, 5))).toEqual([0, -1, 1, -1, 2]);
+  });
+});
+describe('fewer, better ready sections and pages', () => {
+  it('near-copies leave the lists but keep working', () => {
+    const folded = TEMPLATES.filter((t: Any) => t.folded).map((t: Any) => t.id); expect(folded).toHaveLength(9);
+    folded.forEach((id: string) => { expect(make(id), id).toBeTruthy(); expect(shownTemplates().some((t: Any) => t.id === id)).toBe(false); });
+  });
+  it('the rebuilt pages open with a modern opening or their own', () => {
+    for (const id of ['portfolio', 'about', 'services2', 'faqpage', 'landing', 'eventpage', 'contactpage', 'newspage', 'shoppage', 'teampage', 'printhome', 'agencyhome', 'exhibitionpage', 'productpage', 'campaignbold']) {
+      const p: Any = PAGE_STARTERS.find((x: Any) => x.id === id); expect(p, id).toBeTruthy();
+      expect(starterSections(id).length, id).toBe(p.parts.length); expect(p.noHero || !!(starterHero(id) as Any).fresh, id).toBe(true); expect(previewHtml('pageTemplate', id), id).toContain('<svg');
+    }
+  });
+});
