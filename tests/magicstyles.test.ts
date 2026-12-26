@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newDesigns, magicDesigns, magicPage, plainCards, smallGallery, nextLook, SHOWPIECES } from '../src/studio/magicstyles.js';
+import { newDesigns, designsAt, magicDesigns, magicPage, plainCards, smallGallery, nextLook, SHOWPIECES } from '../src/studio/magicstyles.js';
 import { restyleAt } from '../src/studio/lookslevel.js';
 import { backToStandard, canGoBack } from '../src/studio/styleall.js';
 import { STYLES, styleOf, styleOfType } from '../src/studio/stylekit.js';
@@ -25,6 +25,32 @@ const site = (): Any => ({ site: { homePage: 'home', brand: 'Dorma', quoteAsk: {
     { ...blank('contact'), id: 'k', type: 'contact', title: 'Talk' }] }] });
 const sec = (c: Any, id: string) => c.pages[0].sections.find((s: Any) => s.id === id);
 const froms = (l: Any[]) => [...new Set(l.map((x) => x.from))].sort();
+
+describe('the Da Vinci button on the page', () => {
+  const wordsOf = (x: Any) => [x.title, ...x.items.map((i: Any) => i.title)];
+  it('gives three designs at every level, the same each time they are drawn, with every word kept', () => {
+    ['close', 'fresh', 'wild'].forEach((lv) => ['h', 's', 'c'].forEach((id) => {
+      const c = site(), s = sec(c, id), was = JSON.stringify(c), l = designsAt(c, c.pages[0], s, lv, { ...how, rng: lcg(3) });
+      expect(l.length, lv + id).toBe(3); expect(new Set(l.map((d) => d.sig)).size).toBe(3);
+      l.forEach((d) => { const x = restyleAt(s, d); expect(x).toEqual(restyleAt(s, d)); expect(x.id).toBe(id); if (id === 'c' && x.items) expect(wordsOf(x)).toEqual(wordsOf(s)); });
+      expect(JSON.stringify(c)).toBe(was);
+    }));
+  });
+  it('close keeps to ordinary designs, fresh and wild bring site styles and moving parts', () => {
+    const c = site(), all = (lv: string) => { const out = new Set<string>(); for (let i = 0; i < 25; i++) designsAt(c, c.pages[0], sec(c, 'c'), lv, { ...how, rng: lcg(i + 1) }).forEach((d) => out.add(d.from)); return out; };
+    const close = all('close'); expect(close.has('style') || close.has('motion') || close.has('davinci')).toBe(false); expect(close.has('modern')).toBe(true);
+    expect(all('fresh').has('style')).toBe(true); expect(all('wild').has('style')).toBe(true);
+  });
+  it('Three more brings designs that were not shown yet', () => {
+    const c = site(), seen = new Set<string>(), o = { ...how, seen, rng: lcg(5) }, a = designsAt(c, c.pages[0], sec(c, 'c'), 'fresh', o);
+    a.forEach((d) => { seen.add(d.sig); if (d.base) seen.add(d.base); });
+    const was = new Set(a.map((d) => d.base || d.sig)); designsAt(c, c.pages[0], sec(c, 'c'), 'fresh', o).forEach((d) => expect(was.has(d.base || d.sig)).toBe(false));
+  });
+  it('a saved block gets no page-only parts, and a linked block or unknown section gets nothing', () => {
+    const c = site(); designsAt(c, null, sec(c, 'c'), 'fresh', how).forEach((d) => expect(['style', 'motion', 'davinci']).not.toContain(d.from));
+    expect(designsAt(c, c.pages[0], { id: 'b', type: 'block' }, 'wild', how)).toEqual([]);
+  });
+});
 
 describe('newer designs for one section', () => {
   it('offers modern designs, site styles and moving parts, each a real section type', () => {

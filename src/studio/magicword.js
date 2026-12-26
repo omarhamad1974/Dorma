@@ -1,8 +1,8 @@
 /* ================= MAGIC WORD · MODEL =================
-   Say your own magic word ("Da Vinci" or "Bingo" unless you choose another) while the live preview is open, and the part you
+   Say your magic word ("Da Vinci" unless you choose another) while the live preview is open, and the part you
    are on gets a new design at once: the studio makes three designs, picks one of them, swaps it in and shows Undo.
-   Free: no AI. The designs come from magicstyles.js (modern designs, the seven site styles, moving and 3D parts) and from
-   what "Show 3 other designs" (restyle.js) and Page themes (pagethemes.js) offer.
+   Free: no AI. The designs are the same ones the Da Vinci button on the page offers (magicstyles.js: modern designs, the
+   seven site styles, moving and 3D parts, templates and saved blocks), and Page themes (pagethemes.js).
 
    How far it goes (say the magic word, then the level; nothing after it means the section):
      section   the section you tapped, or the one in view            (modern designs, site styles, moving and 3D parts, templates, saved blocks)
@@ -20,16 +20,22 @@
    Settings: draft ai.voice.magic (words, comma separated) and ai.voice.magicListen (listen while Edit on page is on).
    Pure: no DOM. Tested in tests/magicword.test.ts. */
 
-export const MAGIC_DEFAULT = 'da vinci, دافنشي, bingo, بينغو';
-/** What the studio offered before Da Vinci: a draft that still has it gets today's words. */
-const OLD_DEFAULT = 'bingo, بينغو';
+export const MAGIC_DEFAULT = 'da vinci, دافنشي';
+/** The word before Da Vinci: retired, so it is left out wherever a draft still has it. */
+const RETIRED = new Set(['bingo', 'بينغو']);
 const norm = (s) => String(s || '').toLowerCase().replace(/[.,!?؟،"'“”«»_-]/g, ' ').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 
-/** The magic words from the setting ("bingo, hoppa"): cleaned, longest first, never empty. */
+/** The magic words from the setting ("da vinci, hoppa"): cleaned, longest first, never empty. */
 export function magicWords(v) {
   const raw = v && typeof v === 'object' ? v.magic : v;
-  const list = String(raw == null || !String(raw).trim() || String(raw).trim() === OLD_DEFAULT ? MAGIC_DEFAULT : raw).split(/[,،\n]/).map(norm).filter(Boolean);
-  return [...new Set(list.length ? list : ['bingo'])].sort((a, b) => b.length - a.length);
+  const read = (s) => String(s).split(/[,،\n]/).map(norm).filter((w) => w && !RETIRED.has(w));
+  const list = read(raw == null ? '' : raw);
+  return [...new Set(list.length ? list : read(MAGIC_DEFAULT))].sort((a, b) => b.length - a.length);
+}
+/** The setting as it is shown in its box: without the retired word, today's words when nothing else is left. */
+export function tidyMagic(v) {
+  const parts = String(v == null ? '' : v).split(/[,،\n]/).map((s) => s.trim()).filter(Boolean), keep = parts.filter((s) => !RETIRED.has(norm(s)));
+  return keep.length === parts.length && keep.length ? String(v) : keep.length ? keep.join(', ') : MAGIC_DEFAULT;
 }
 
 /* How browsers tend to write a word they don't expect. */
@@ -61,7 +67,7 @@ const AGAIN = /\b(again|another|more|one more)\b|مره اخري|كمان|ثان
 export const levelName = (k) => (MAGIC_LEVELS.find((l) => l[0] === k) || [k, 'The section'])[1];
 
 /**
- * Is this the magic word? "Bingo", "bingo page", "bingo the title", "page bingo", «بينغو العنوان».
+ * Is this the magic word? "Da Vinci", "da vinci page", "da vinci the title", "page da vinci", «دافنشي العنوان».
  * Returns { do: 'magic', level, again, word } or null. Long sentences that only mention the word don't count.
  */
 export function magicCommand(said, words = magicWords(MAGIC_DEFAULT)) {

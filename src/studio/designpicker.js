@@ -1,4 +1,4 @@
-/* ================= "SHOW 3 OTHER DESIGNS" · THE PICKER =================
+/* ================= DA VINCI · THE PICKER =================
    A window over the studio that shows the part as it looks now and in its 3 other designs, each drawn in its own small
    live preview, side by side on a computer and one at a time (with Now · 1 · 2 · 3) on a phone. So the editor sees how
    each one looks before choosing. Computer or phone width can be switched. Nothing changes until "Use this design".
@@ -30,6 +30,8 @@ let OPEN = null;
  * @param {{ label: string, done: string, onUse: (i: number) => boolean }} [o.alt] a second button on each design that keeps the window open
  *                                       (Surprise me: "Save as a block"); onUse returns true when it worked
  * @param {boolean} [o.tall]            computers: the designs side by side in one row, so a whole section shows
+ * @param {{ list: [string, string][], value: string, say?: string, on: (v: string) => void }} [o.levels] "How far to go": chips over the previews;
+ *                                       on() makes new designs and calls update()
  * @param {boolean} [o.langs]           shows an English / Arabic switch over the previews
  * @returns {{ update(o: { list: any[] }): void, close(): void }}
  */
@@ -101,6 +103,7 @@ export function openDesignPicker(o) {
       h('div', { class: 'dpk-ttl' }, h('b', { text: o.head || 'Pick a design' }), h('span', { text: o.title }), o.note ? h('small', { text: o.note }) : null),
       h('div', { class: 'dpk-tools' },
         h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'Preview width' }, devBtn('desktop', 'Computer'), devBtn('phone', 'Phone')),
+        o.levels ? h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'How far to go' }, ...o.levels.list.map(([v, l]) => h('button', { type: 'button', class: 'btn sm' + (o.levels.value === v ? ' on' : ''), 'aria-pressed': String(o.levels.value === v), text: l, onclick: () => { if (o.levels.value === v) return; o.levels.value = v; drawHead(); o.levels.on(v); } }))) : null,
         o.langs ? h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'Preview language' }, ...[['en', 'English'], ['ar', 'العربية']].map(([v, l]) => h('button', { type: 'button', class: 'btn sm' + (lang === v ? ' on' : ''), 'aria-pressed': String(lang === v), text: l, onclick: () => { lang = v; drawHead(); frames.forEach((F) => F.send()); } }))) : null,
         o.onMore && list.length ? h('button', { type: 'button', class: 'btn sm', text: o.moreLabel || '3 more designs', onclick: () => o.onMore() }) : null,
         h('button', { type: 'button', class: 'dpk-x', 'aria-label': 'Close and keep it as it is', title: 'Close (Esc): keeps it as it is', text: '×', onclick: () => close() })));

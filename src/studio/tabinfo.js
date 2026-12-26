@@ -87,7 +87,7 @@ export const OLD_NAMES = {
   inbox: 'inbox', inboxSet: 'form settings', buttons: 'buttons and flows', health: 'site check', headerMenu: 'header contact buttons', socialQuick: 'make a post', socialTemplates: 'videos', campaigns: 'campaigns', site: 'site and titles brand and languages', outline: 'site outline page titles menu names', logo: 'loader loading screen',
   blockLib: 'blocks', modals: 'modals', media: 'library', missing: 'missing images', stock: 'find photos', socialCal: 'calendar',
   socialSaved: 'saved', seo: 'search and sharing', backups: 'backup copy settings discard draft reset', sites: 'sites and kits',
-  roles: 'roles', changelog: 'change log', studioOpts: 'name labels show 3 other designs'
+  roles: 'roles', changelog: 'change log', studioOpts: 'name labels da vinci on the page other designs'
 };
 
 export const tabSay = k => TAB_SAY[k] || '';

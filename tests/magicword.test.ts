@@ -9,44 +9,47 @@ import { voiceSettings } from '../src/studio/voicemodel.js';
 const lcg = (seed = 7) => { let x = seed; return () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; };
 
 describe('magic words', () => {
-  it('defaults to Da Vinci and Bingo in English and Arabic, also for drafts saved with the old default', () => {
-    expect(magicWords(undefined)).toEqual(expect.arrayContaining(['bingo', 'بينغو']));
-    expect(magicWords('')).toContain('bingo');
-    expect(magicWords({ magic: 'bingo, بينغو' })).toEqual(expect.arrayContaining(['da vinci', 'دافنشي', 'bingo']));
-    expect(magicWords('bingo')).toEqual(['bingo']);
-    expect(voiceSettings({ ai: {} }).magic).toMatch(/bingo/);
+  it('defaults to Da Vinci in English and Arabic, and the retired word is gone from older drafts too', () => {
+    expect([...magicWords(undefined)].sort()).toEqual(['da vinci', 'دافنشي'].sort());
+    expect(magicWords('')).toContain('da vinci');
+    expect(magicWords({ magic: 'bingo, بينغو' })).toEqual(magicWords(undefined));
+    expect(magicWords('Bingo')).toEqual(magicWords(undefined));
+    expect(magicWords('hoppa, bingo')).toEqual(['hoppa']);
+    expect(voiceSettings({ ai: { voice: { magic: 'da vinci, دافنشي, bingo, بينغو' } } }).magic).toBe('da vinci, دافنشي');
+    expect(voiceSettings({ ai: { voice: { magic: 'Hoppa , hopper' } } }).magic).toBe('Hoppa , hopper');
+    expect(magicCommand('bingo')).toBeNull();
     expect(voiceSettings({ ai: {} }).magicListen).toBe(false);
   });
   it('takes the editor\'s own words, commas and case ignored', () => {
-    expect(magicWords({ magic: 'Hoppa, Bingo!' })).toEqual(['hoppa', 'bingo']);
+    expect(magicWords({ magic: 'Hoppa, Shazam!' })).toEqual(['shazam', 'hoppa']);
     expect(magicWords('abracadabra ، هوبا')).toEqual(['abracadabra', 'هوبا']);
   });
 });
 
 describe('magicCommand', () => {
-  const W = magicWords('bingo, hoppa, بينغو');
+  const W = magicWords('shazam, hoppa, هوبا');
   it('hears the word alone', () => {
-    expect(magicCommand('Bingo!', W)).toMatchObject({ do: 'magic', level: '' });
+    expect(magicCommand('Shazam!', W)).toMatchObject({ do: 'magic', level: '' });
     expect(magicCommand('hoppa', W)).toMatchObject({ level: '', word: 'hoppa' });
   });
   it('hears the level before or after the word', () => {
-    expect(magicCommand('bingo page', W)!.level).toBe('page');
-    expect(magicCommand('bingo the whole page', W)!.level).toBe('page');
-    expect(magicCommand('title bingo', W)!.level).toBe('title');
-    expect(magicCommand('bingo heading', W)!.level).toBe('title');
-    expect(magicCommand('bingo flow', W)!.level).toBe('flow');
-    expect(magicCommand('bingo pop-up', W)!.level).toBe('popup');
-    expect(magicCommand('bingo popup', W)!.level).toBe('popup');
-    expect(magicCommand('bingo carousel', W)!.level).toBe('carousel');
-    expect(magicCommand('bingo cards', W)!.level).toBe('cards');
-    expect(magicCommand('bingo buttons', W)!.level).toBe('buttons');
-    expect(magicCommand('bingo block', W)!.level).toBe('block');
-    expect(magicCommand('bingo section', W)!.level).toBe('section');
+    expect(magicCommand('shazam page', W)!.level).toBe('page');
+    expect(magicCommand('shazam the whole page', W)!.level).toBe('page');
+    expect(magicCommand('title shazam', W)!.level).toBe('title');
+    expect(magicCommand('shazam heading', W)!.level).toBe('title');
+    expect(magicCommand('shazam flow', W)!.level).toBe('flow');
+    expect(magicCommand('shazam pop-up', W)!.level).toBe('popup');
+    expect(magicCommand('shazam popup', W)!.level).toBe('popup');
+    expect(magicCommand('shazam carousel', W)!.level).toBe('carousel');
+    expect(magicCommand('shazam cards', W)!.level).toBe('cards');
+    expect(magicCommand('shazam buttons', W)!.level).toBe('buttons');
+    expect(magicCommand('shazam block', W)!.level).toBe('block');
+    expect(magicCommand('shazam section', W)!.level).toBe('section');
   });
   it('hears Arabic', () => {
-    expect(magicCommand('بينغو', W)!.level).toBe('');
-    expect(magicCommand('بينغو الصفحة', W)!.level).toBe('page');
-    expect(magicCommand('بينغو العنوان', W)!.level).toBe('title');
+    expect(magicCommand('هوبا', W)!.level).toBe('');
+    expect(magicCommand('هوبا الصفحة', W)!.level).toBe('page');
+    expect(magicCommand('هوبا العنوان', W)!.level).toBe('title');
   });
   it('hears Da Vinci however the browser writes it, long or short', () => {
     const D = magicWords('da vinci, دافنشي');
@@ -62,12 +65,12 @@ describe('magicCommand', () => {
     expect(magicCommand('da vinci page', D)!.level).toBe('page');
   });
   it('hears "again"', () => {
-    expect(magicCommand('bingo again', W)).toMatchObject({ level: '', again: true });
+    expect(magicCommand('shazam again', W)).toMatchObject({ level: '', again: true });
   });
   it('ignores other words and long sentences that only mention it', () => {
     expect(magicCommand('undo', W)).toBeNull();
-    expect(magicCommand('bingos', W)).toBeNull();
-    expect(magicCommand('we played bingo last night with all of the team', W)).toBeNull();
+    expect(magicCommand('shazams', W)).toBeNull();
+    expect(magicCommand('we played shazam last night with all of the team', W)).toBeNull();
   });
   it('every level has help', () => {
     expect(MAGIC_HELP.map((x: any) => x[0]).sort()).toEqual(MAGIC_LEVELS.map((x: any) => x[0]).sort());
