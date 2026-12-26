@@ -39,6 +39,8 @@ export const stillOf = (sec) => sec.still || (['video', 'model'].includes(sec.ki
 /** May the object move for this visitor? */
 export const turn3dOk = ({ webgl = false, reduce = false, saveData = false, phone = false, phones = true, kind = 'box' } = {}) => !reduce && !saveData && !(phone && !phones) && (kind === 'video' || webgl);
 
+/** Which model stands there at each stop: the stop's own, else the one before it, else the section's. [index of the stop that brings it, -1 = the section's]. */
+export const modelPlan = (stops) => { let now = -1; return stops.map((s, i) => { if (s.model) now = i; return now; }); };
 const FACE = { front: 0, side: 90, back: 180 };
 /**
  * The angle (degrees) at each stop. The object always turns the same way: a stop that shows a side waits for the next

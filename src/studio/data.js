@@ -20,6 +20,7 @@ import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { normalizeNeeds } from './needs';
 import { TONES, HERO_SHAPES } from './tablemodel';
 import { STYLE_TYPES, STYLE_BLANK } from './styletypes';
+import { MODEL_TYPES, MODEL_BLANK, isReadyRef } from './modelsections';
 import { normalizeBranches, BRANCH_LAYOUTS, MAP_LOOKS, MAP_HEIGHTS, MAP_LOADS } from './branches';
 import { normalizePrint } from './printforms';
 import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
@@ -603,7 +604,7 @@ const SECTION_TYPES = {
     ["color","color","Colour of the object",{when:T3_NEEDS.shape}],
     ["video","media","Turntable video (for \"My turntable video\")",{when:T3_NEEDS.video,wide:true,allowNone:true,noAuto:true,kinds:["video"],noun:"videos"}],["model","media","3D model (for \"My 3D model\": a .glb file, up to 25 MB; under 5 MB opens fastest)",{when:T3_NEEDS.model,wide:true,allowNone:true,noAuto:true,kinds:["model"],noun:"3D models"}],
     ["skins","modelArt","Artwork on the model (in this section only)",{when:T3_NEEDS.model,wide:true,from:"model"}],["stands","select","How the model stands",{when:T3_NEEDS.model,options:T3_STANDS,preview:false}],["credit","text","Credit line under the section (optional)",{wide:true,when:T3_NEEDS.model,hint:"Free models often ask you to name their maker. On Sketchfab, copy the credit from the model's download window."}],["stops","list","Stops (what visitors read while it turns)",{ itemName:"stop", title:"title", hideable:true, fields:[["title","text","Title",{wide:true}],["text","area","Text",{wide:true}],["side","select","Words",{options:T3_SIDES,preview:false,hint:"The object stands on the other side. On phones the object is above and the words below."}],
-      ["face","select","The object here",{options:T3_FACES,preview:false}],["zoom","range","Size here",{min:.5,max:1.8,step:.05}],["button","button","Button (empty label hides it)"]], blank:()=>stopBlank("New stop","") }],
+      ["face","select","The object here",{options:T3_FACES,preview:false}],["zoom","range","Size here",{min:.5,max:1.8,step:.05}],["button","button","Button (empty label hides it)"],["model","media","Another 3D model from this stop on (optional, for \"My 3D model\")",{wide:true,allowNone:true,noAuto:true,kinds:["model"],noun:"3D models"}],["skins","modelArt","Artwork on that model (here only)",{when:o=>!!o.model,wide:true,from:"model"}]], blank:()=>stopBlank("New stop","") }],
     ["turns","range","Full turns from the first stop to the last",{min:0,max:5,step:.25}],["size","range","Size of the object",{min:.4,max:1.8,step:.05}],["start","range","Angle at the start (degrees)",{min:-180,max:180,step:5}],["tilt","range","Seen from above (degrees)",{min:-30,max:45,step:1}],
     ["phones","toggle","Moves on phones too (off: the still picture)"],["shine","range","Shine",{min:0,max:1,step:.05,adv:true}],["shadow","toggle","Shadow under it",{adv:true}],["pointer","toggle","Leans towards the mouse",{adv:true}],
     ["frames","number","Turntable video: pictures taken from it (more = smoother, slower to load)",{when:T3_NEEDS.video,min:12,max:90,step:6,adv:true}],["soft","toggle","Turntable video: fade its edges into the page",{when:T3_NEEDS.video,adv:true}],
@@ -629,6 +630,8 @@ const SECTION_TYPES = {
     ["needLabel","text","Name of the first tab (empty = \u201cBy need\u201d)",{adv:true}],["serviceLabel","text","Name of the second tab (empty = \u201cBy service\u201d)",{adv:true}],["moreLabel","text","Words on \u201cShow all\u201d",{adv:true}]] },
   /* On press and On the street looks (stylekit.js, styletypes.js, presssite.js, streetsite.js) */
   ...STYLE_TYPES,
+  /* sections with 3D models (modelsections.js, modelsite.js) */
+  ...MODEL_TYPES,
   /* On the table look (tablemodel.js, tablesite.js): friendly, hands-on parts on solid colours */
   tableAsk: { label:"I need help with… (visitors pick a need)", aka:["I want to","I need help with","Need picker","Needs hero","On the table"], fields:[["eyebrow","text","Small line above the title (optional)"],["lead","text","Start of the title (empty = “I need help with”; the need follows it)",{wide:true,hint:"The needs, their words, services and pictures come from Pages and content → Solution finder."}],
     ["only","needs","Which needs"],["limit","number","How many needs at most",{min:1,max:12,step:1,placeholder:"8"}],["photos","number","Photos beside the words (0 to 3)",{min:0,max:3,step:1}],["tone","select","Colour of this part",{options:TONES,preview:false,hint:"The four colours come from your site. Change them in Pages → a page → Page theme, under On the table."}],
@@ -754,7 +757,7 @@ const SECTION_BLANK = {
   related:()=>({eyebrow:"See also",title:"You may also like",text:"",from:"",showServices:true,showPages:true,showNews:true,showProducts:true,limit:6,items:[],showText:true,kindLabels:true}),
   materials:()=>({eyebrow:"Materials",title:"Materials and finishes",text:"Pick what it is for to see the materials that suit it.",items:[{title:"Material name",text:"",media:"",uses:[],facts:[],services:[],action:{type:"none",target:""},buttonText:""}],filters:true,filterLabel:"",allLabel:"",buttonText:"",briefHere:true,action:{type:"none",target:""},itemWord:""}),
   printForms:()=>({eyebrow:"",title:"Order your printing",text:"Choose a product, tick what you need and send it to us.",product:"",several:true,advise:true,showPics:true,askDesign:true,askDate:true,askNotes:true,pickText:"",thanks:"",hint:""}),
-  ...STYLE_BLANK,
+  ...STYLE_BLANK, ...MODEL_BLANK,
   tableAsk:()=>({eyebrow:"",lead:"",only:[],limit:8,photos:3,tone:"",showSee:true,quoteLabel:"",seeLabel:"",follow:true}),
   tableDoors:()=>({eyebrow:"",title:"",text:"",items:[],showPics:true}),
   tableDesk:()=>({eyebrow:"",title:"Go on, move things around",text:"",source:"library",categories:[],onlyTag:"",limit:8,photos:[],names:false,start:"mess",showTidy:true,tidyLabel:"",messLabel:"",tone:""}),
@@ -861,7 +864,7 @@ function mediaSlots(cfg,{all=false}={}){
   const out=[], lib=new Map((cfg.media||[]).map(m=>[m&&m.id,m])), P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");
   /* A picture left to a rule (Auto from the category, or a part whose empty pictures fill themselves) isn't missing (smartfill.js) */
   let AUTO=false;
-  const add=(obj,key,where,go,o={})=>{ const id=obj[key], m=id?lib.get(id):null;
+  const add=(obj,key,where,go,o={})=>{ const id=obj[key], m=id?lib.get(id):null; if (id&&!m&&isReadyRef(id)) return; // a ready 3D model named by its file
     if (!id && (AUTO || (obj[key+"Auto"]&&typeof obj[key+"Auto"]==="object"&&obj[key+"Auto"].smart===true))) return;
     const state=!id?(o.optional?"":"empty"):!m?"missing":m.kind==="scene"?"placeholder":"";
     if (state || (all && id)) out.push({obj,key,where,go,state,hidden:!!o.hidden,optional:!!o.optional,note:o.note||""}); };

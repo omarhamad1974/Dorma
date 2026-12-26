@@ -17,13 +17,17 @@ const W = {
   empty: T('This picture looks empty. Please try another file.', 'تبدو هذه الصورة فارغة. يرجى تجربة ملف آخر.'), big: T('This file is too large. Please use one under 15 MB.', 'هذا الملف كبير جداً. يرجى استخدام ملف أقل من 15 ميغابايت.')
 };
 const w = (v) => (v && typeof v === 'object' ? (LANG.cur === 'ar' ? v.ar || v.en : v.en || v.ar) : v) || '';
-const KEY = 'dorma.logo' + (Store.siteId ? ':' + Store.siteId : ''), SIDE = 900, MAX_BYTES = 15 * 1024 * 1024;
+const KEY = () => 'dorma.logo' + (Store.siteId ? ':' + Store.siteId : ''), SIDE = 900, MAX_BYTES = 15 * 1024 * 1024;
 
 /* ---------- the visitor's logo ---------- */
 const V = { logo: null, raw: null, cleared: false, ver: 0, ready: Promise.resolve(), listeners: new Set() };
 const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('bad')); i.src = src; });
 const canvas = (cw, ch) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
 export const hasLogo = () => !!V.logo;
+/** The visitor's logo once it is ready to draw ({ img, w, h, light }), or null. */
+export const visitorLogo = async () => { await V.ready; return V.logo && V.logo.img ? V.logo : null; };
+/** Runs f whenever the visitor adds, changes or removes a logo. Returns what stops it. */
+export const onLogo = (f) => { V.listeners.add(f); return () => V.listeners.delete(f); };
 
 /** The picked file as a trimmed logo ready to draw: { img (canvas), w, h, light }. */
 function finish(raw, drop) {
@@ -36,7 +40,7 @@ function finish(raw, drop) {
 }
 function setLogo(logo) {
   V.logo = logo; V.ver++;
-  try { if (logo) localStorage.setItem(KEY, JSON.stringify({ src: logo.src, light: logo.light })); else localStorage.removeItem(KEY); } catch { /* full or blocked: this visit only */ }
+  try { if (logo) localStorage.setItem(KEY(), JSON.stringify({ src: logo.src, light: logo.light })); else localStorage.removeItem(KEY()); } catch { /* full or blocked: this visit only */ }
   V.listeners.forEach((f) => { try { f(); } catch { /* a closed pop-up */ } });
   repaint();
 }
@@ -50,13 +54,14 @@ async function takeFile(file) {
     const r = finish(raw, true); V.raw = raw; V.cleared = r.cleared; setLogo(r.logo);
   } finally { URL.revokeObjectURL(url); }
 }
-(function restore() {
-  if (typeof localStorage === 'undefined') return;
-  let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* start empty */ }
-  if (!s || typeof s.src !== 'string' || !s.src.startsWith('data:image/png')) return;
+/* Read once every module is there (Store is not ready while they load), and before anything asks for V.ready. */
+V.ready = Promise.resolve().then(() => {
+  if (typeof localStorage === 'undefined') return undefined;
+  let s = null; try { s = JSON.parse(localStorage.getItem(KEY()) || 'null'); } catch { /* start empty */ }
+  if (!s || typeof s.src !== 'string' || !s.src.startsWith('data:image/png') || V.logo) return undefined;
   V.logo = { img: null, w: 1, h: 1, light: +s.light || 0, src: s.src };
-  V.ready = loadImg(s.src).then((i) => { if (V.logo && V.logo.src === s.src) V.logo = { ...V.logo, img: i, w: i.naturalWidth, h: i.naturalHeight }; }).catch(() => { V.logo = null; });
-})();
+  return loadImg(s.src).then((i) => { if (V.logo && V.logo.src === s.src) V.logo = { ...V.logo, img: i, w: i.naturalWidth, h: i.naturalHeight }; }).catch(() => { V.logo = null; });
+});
 
 /* ---------- drawing on the photos ---------- */
 const ENTRIES = new Set(), MADE = new Map();
@@ -103,9 +108,9 @@ async function make(e, given) {
 
 /* ---------- the bar ---------- */
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
-/** "See your logo on these products": add, change or remove the logo. compact = inside a product's pop-up. */
-export function logoBar(cfg, { compact = false } = {}) {
-  const l = { ...LOGO_DEFAULTS(), ...((cfg.shop && cfg.shop.logo) || {}) };
+/** "See your logo on these products": add, change or remove the logo. compact = inside a product's pop-up; words = other { title, text, note } (3D models, modelsite.js). */
+export function logoBar(cfg, { compact = false, words = {} } = {}) {
+  const l = { ...LOGO_DEFAULTS(), ...((cfg.shop && cfg.shop.logo) || {}), ...words };
   const bar = h('div', { class: 'lp-bar' + (compact ? ' compact' : ''), role: 'group', 'aria-label': w(l.title), 'data-rv': compact ? null : '' });
   const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml,.svg', class: 'lp-file', tabindex: '-1', 'aria-hidden': 'true' });
   const status = h('p', { class: 'lp-status', role: 'status', 'aria-live': 'polite' }), body = h('div', { class: 'lp-in' });
@@ -128,7 +133,7 @@ export function logoBar(cfg, { compact = false } = {}) {
   let was = false;
   const follow = () => { if (bar.isConnected) was = true; else if (was) { V.listeners.delete(follow); return; } draw(); };
   V.listeners.add(follow); setTimeout(() => { was = was || bar.isConnected; }, 0);
-  void V.ready.then(() => { if (!V.logo) draw(); });
+  void V.ready.then(draw);
   bar.append(body, file, status);
   return bar;
 }

@@ -13,7 +13,7 @@ const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 
 /* ---------- quick add: the gallery ---------- */
 /** Section types that are not offered: a linked block is added from "My saved blocks"; a carousel can't go in a modal. */
-const skipType = (k, inModal) => k === 'block' || (inModal && (k === 'heroCarousel' || k === 'hero3d' || k === 'turn3d'));
+const skipType = (k, inModal) => k === 'block' || (inModal && (k === 'heroCarousel' || k === 'hero3d' || k === 'turn3d' || k === 'modelHero' || k === 'modelMenu'));
 
 /**
  * Everything the "+" gallery offers, as flat entries.

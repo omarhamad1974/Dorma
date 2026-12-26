@@ -13,7 +13,7 @@ export function sectionFrame(sec) {
   return { frame: FRAME_IDS.includes(fx.frame) ? fx.frame : '', line: !!fx.frameLine && FRAME_IDS.includes(fx.frame) };
 }
 /** Section types whose pictures are full-screen backgrounds or logos: frames never apply. */
-export const NO_FRAME_TYPES = new Set(['hero', 'heroCarousel', 'hero3d', 'pageBanner', 'forCover', 'video', 'logoWall', 'marquee', 'logo', 'freeLayout', 'slider3d', 'lottie', 'turn3d']);
+export const NO_FRAME_TYPES = new Set(['hero', 'heroCarousel', 'hero3d', 'pageBanner', 'forCover', 'video', 'logoWall', 'marquee', 'logo', 'freeLayout', 'slider3d', 'lottie', 'turn3d', 'modelHero', 'modelGallery', 'modelTour', 'modelMenu']);
 
 /** Adds the frame classes to a built section's pictures (not full-screen ones, not inside a carousel). Returns how many. */
 export function applyFrames(sec, el) {

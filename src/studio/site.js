@@ -14,6 +14,8 @@ import { slider3dSection } from './slider3d';
 import { lottieSection, lottieCleanup } from './lottiesite';
 import { hero3dSection } from './hero3d';
 import { turn3dSection } from './turn3dsite';
+import { modelSection } from './modelsite';
+import { MODEL_SECTIONS } from './modelsections';
 import { postLive, byNewest, sectionShows } from './schedule';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { gsap } from 'gsap';
@@ -123,7 +125,7 @@ function renderSite(cfg,pageId){
   applySkin(cfg,page); // Pages → a page → Page theme → On the table: the page's header and pop-ups (tablesite.js)
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
   const sections=page.sections.filter(s=>!s.hidden && (!s.previewOnly || Site.preview)); // hidden in the studio = not shown to visitors; preview-only = draft preview only
-  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover"||first.type==="tableHero"||first.type==="tableAsk"||STYLE_OPENERS.has(first.type));
+  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover"||first.type==="tableHero"||first.type==="tableAsk"||first.type==="modelHero"||STYLE_OPENERS.has(first.type));
   /* Pages → a Spotlight page: no header, menu, breadcrumbs or footer; a cover needs the dark colours for its pictures and silver logo */
   const spot=isSpot(page)&&!cfg.__proposal?spotBars(cfg,page):null; if (spot&&coverIn(page)) applyTheme(cfg,{mode:"dark"});
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
@@ -797,6 +799,7 @@ const SECTIONS={
   finder:finderSection,
   branches(cfg,sec){ return branchesSection(cfg,sec,{preview:Site.preview}); },
   /* On the table look: choices, doors, photos to move, conversation, piled cards, chat contact… (tablesite.js) */
+  ...Object.fromEntries(MODEL_SECTIONS.map(t=>[t,(cfg,sec,page)=>modelSection(cfg,sec,{page,dispose:f=>Site.disposers.push(f)})])),
   ...TABLE_SECTIONS, ...PRESS_SECTIONS, ...STREET_SECTIONS,
   tableContact(cfg,sec,page){ return tableContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
   pressContact(cfg,sec,page){ return pressContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
