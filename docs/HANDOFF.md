@@ -41,6 +41,7 @@ Short list of everything still open. Nothing here is approved to build unless th
 
 | Item | Note |
 | --- | --- |
+| Two versions of every picture (high-res and low-res) | Omar, 26 Dec: every Library picture keeps a small version for the site and a high-res one beside it, and the Portfolio PDF's *For the print shop* picks the high-res one by itself. Today the studio has *Keep originals* at upload, which stores one file only. Check storage first (free plan: 1 GB in total). Hook: `portfoliopanel.js savePdf` (`jpeg(abs(mediaUrl(…)))`) and `dpiAt` for the quality notes. |
 | Move Dorma's site to his cPanel hosting (dorma-adv.com) | On hold (23 Dec). Steps were given; gaps: no `.htaccess` in the build, no automatic re-upload after Publish. GitHub Pages stays as backup. |
 | Make the repo private | Only after the cPanel move works **and** he is on a paid GitHub plan (free Pages needs a public repo). Keep it public until then. |
 | Client's own database (Final build) | Separate Supabase per client with their data moved across. Free plan allows 2 projects per account. |
