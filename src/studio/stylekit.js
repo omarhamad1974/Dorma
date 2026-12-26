@@ -70,7 +70,7 @@ export function styleTone(sec) {
 }
 
 /* ---------- sections that fill themselves ---------- */
-const CARDS = new Set(['pressFan', 'pressFollow', 'streetList', 'streetPanels', ...jobs('Services', 'Detail'), 'screenOpen', 'wallOpen', 'coverOpen', 'styleSlides']);
+const CARDS = new Set(['pressFan', 'pressFollow', 'streetList', 'streetPanels', ...jobs('Services', 'Detail'), 'screenOpen', 'wallOpen', 'coverOpen', 'styleSlides', 'styleReveal']);
 const LEAD = new Set(['pressHero', 'pressIntro', 'pressFollow', 'streetGate', 'streetHero', 'screenIntro', 'wallIntro', 'coverOpen', 'coverIntro']);
 const TURNS = new Set(['pressCards', 'streetFull']);
 export const STYLE_FILLED = new Set([...CARDS, ...LEAD, ...TURNS]);
