@@ -4,15 +4,15 @@
    loads, a still picture stands there and every word is readable. */
 import { gsap } from 'gsap';
 import './turn3d.css';
-import { h, buttonEl, deviceReduce, eyebrowEl, emphasize, mediaBox, mediaItem, mediaUrl, reduce, richText, sceneCanvas } from './core';
-import { frameAt, hasObject, poseAt, stillOf, turn3dOk, turn3dSettings, turnPlan } from './turn3d';
+import { h, buttonEl, deviceReduce, eyebrowEl, emphasize, mediaBox, mediaItem, mediaUrl, modelThumb, reduce, richText, sceneCanvas } from './core';
+import { frameAt, hasObject, modelSkins, poseAt, stillOf, turn3dOk, turn3dSettings, turnPlan } from './turn3d';
 import { scrub } from './tablesite';
 
 const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2') || !!document.createElement('canvas').getContext('webgl'); } catch { return false; } };
 const isPhone = () => matchMedia('(max-width: 767px)').matches;
 
 /** A Library picture ready to be put on the object: { image, ratio } or null. */
-async function picture(cfg, id) {
+export async function picture(cfg, id) {
   const m = id && mediaItem(cfg, id); if (!m) return null;
   if (m.kind === 'scene') { const c = sceneCanvas(m.scene); return { image: c, ratio: c.width / c.height }; }
   const u = m.kind === 'image' && mediaUrl(m); if (!u) return null;
@@ -23,10 +23,19 @@ async function picture(cfg, id) {
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return { image: c, ratio: c.width / c.height };
 }
 
+/** The pictures for a model's surfaces, ready to draw (turn3dgl.js model). */
+export async function skinPictures(cfg, m, sec) {
+  const parts = new Map(((m && m.parts) || []).map((p) => [p.name, p])), out = {};
+  await Promise.all(Object.entries(modelSkins(m, sec)).map(async ([k, s]) => { const p = await picture(cfg, s.media); if (p) out[k] = { ...p, surface: (parts.get(k) || {}).ratio || 0, fit: s.fit, color: s.color }; }));
+  return out;
+}
+/** The section's settings with what the model itself says about how it stands. */
+export const standing = (S, m) => { const stands = S.stands || (m && m.stands) || ''; return { ...S, stands, tilt: S.tilt + (stands === 'table' ? 26 : 0) }; };
+
 export function turn3dSection(cfg, sec, { dispose = () => {} } = {}) {
-  const S = turn3dSettings(sec), n = S.stops.length;
+  const S0 = turn3dSettings(sec), S = S0.kind === 'model' ? standing(S0, mediaItem(cfg, sec.model)) : S0, n = S.stops.length;
   const live = hasObject(sec) && !window['__DORMA_PRERENDER__'] && turn3dOk({ webgl: webgl(), reduce: reduce || deviceReduce, saveData: !!(navigator['connection'] && navigator['connection'].saveData), phone: isPhone(), phones: S.phones, kind: S.kind });
-  const still = stillOf(sec), box = still ? mediaBox(cfg, still, { ratio: 1, res: 1200, cls: 't3-still' }) : null;
+  const still = stillOf(sec), box = still ? mediaBox(cfg, still, { ratio: 1, res: 1200, cls: 't3-still' }) : S.kind === 'model' && modelThumb(mediaItem(cfg, sec.model)) ? h('div', { class: 't3-still' }, h('img', { src: modelThumb(mediaItem(cfg, sec.model)), alt: '', loading: 'lazy', decoding: 'async' })) : null;
   const stage = h('div', { class: 't3-stage', 'aria-hidden': 'true' }, box);
   const stops = S.stops.map((s, i) => {
     const w = h('div', { class: 't3-words' });
@@ -63,7 +72,8 @@ function start(cfg, sec, S, root, stage, dispose) {
       } else {
         const [gl, art, back] = await Promise.all([import('./turn3dgl'), S.kind === 'model' ? null : picture(cfg, sec.art), S.kind === 'model' ? null : picture(cfg, sec.art2)]); if (!on) return;
         const m = S.kind === 'model' ? mediaItem(cfg, sec.model) : null;
-        const sc = await gl.scene3d({ S, art, back, url: m ? mediaUrl(m) : '' }); if (!on) { sc.dispose(); return; }
+        const skins = m ? await skinPictures(cfg, m, sec) : {}; if (!on) return;
+        const sc = await gl.scene3d({ S, art, back, url: m ? mediaUrl(m) : '', skins }); if (!on) { sc.dispose(); return; }
         scene = sc; sc.canvas.className = 't3-canvas'; stage.append(sc.canvas); size(); frame(0, 16); root.classList.add('t3-on');
       }
     } catch (e) { if (on) fail(e); }

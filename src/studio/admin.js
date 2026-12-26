@@ -8,7 +8,7 @@ import { backgroundBox } from './quickbgpanel';
 import { moodsParts } from './moodspanel';
 import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
-import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
+import { libraryUrl, mediaUrl, modelThumb, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
 import { hiddenBy, insteadNow, isSpot } from './spotlight';
 import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotlight pages: a temporary page instead of the site or before it
@@ -148,7 +148,10 @@ import { STYLES } from './stylekit';
 import { starterDrawing } from './typepick';
 import { siteStylesCard, makeStylePage } from './stylespanel';
 import { pageChangeCard } from './pagechangepanel';
-import { glbIssue, isModelName } from './turn3d';
+import { glbIssue, isModelName, modelParts } from './turn3d';
+import { modelCard, artworkRows } from './modelpanel';
+import { modelShot } from './modelview';
+import { MODELS_CATEGORY, MODELS_LABEL, addReadyModels, missingReady, readyItem, readyModel } from './readymodels';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
 import { followSiteBackdrop } from './backdrops';
 import { freeLayoutEditor } from './freelayoutpanel';
@@ -669,6 +672,11 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       wrap.append(g); if (!opts.hint) wrap.append(h("span",{class:"hint",text:"Seconds from when this comes into view. Empty uses the default shown. Lower numbers come first, so you can change the order."})); break; }
     case "spotPics": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(spotPics(obj,key,()=>{ onChange(obj[key],key); touch(); })); break; }
     case "freeLayout": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[]; wrap.append(freeLayoutEditor(obj,{onChange:()=>{ onChange(obj[key],key); touch(); }})); break; }
+    case "modelArt": { /* pictures on the chosen 3D model, for this section only (modelpanel.js) */
+      lab.removeAttribute("for"); wrap.classList.add("wide"); const slot=h("div"); wrap.append(slot); let was=null;
+      const draw=()=>{ const id=obj[opts.from||"model"]||""; if (id===was) return; was=id; const m=id&&D.media.find(x=>x.id===id);
+        slot.replaceChildren(m?artworkRows(D,m,obj,{ inherited:true, picker:modelPicker, colour:(c,cb)=>F(c,"color","color","Colour around it",{},cb), onChange:()=>{ onChange(obj[key],key); touch(); } }):h("p",{class:"hint",text:"Choose a 3D model first."})); };
+      draw(); queueMicrotask(()=>{ const g=wrap.closest(".fields"); if (g) ["change","click"].forEach(n=>g.addEventListener(n,()=>setTimeout(draw))); }); break; }
     case "list": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(listEditor(obj,key,opts,onChange)); break; }
     case "look": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(lookEditor(obj,key,opts,onChange)); break; }
     /* a colour filter of its own, or "as set in the Library" (Photo only sections) */
@@ -914,6 +922,8 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
   outer.append(h("div",{class:"mp-foot"},addBtn,onClose?h("button",{class:"btn sm",type:"button",text:multi?"Cancel":"Close",onclick:onClose}):null));
   return outer;
 }
+/** The picker for one surface of a 3D model: slot.media, pictures only. */
+const modelPicker=(slot,cb)=>mediaPicker(slot,"media",{kinds:["image"],noun:"pictures",allowNone:true,noAuto:true},cb);
 function mediaPicker(obj,key,opts,onChange){
   const D=Store.draft, outer=h("div",{class:"mp"}), cur=h("div",{class:"mp-cur"}), drawer=h("div",{class:"mp-drawer",hidden:true});
   let open=false;
@@ -2415,7 +2425,7 @@ const slugify=s=>String(plain(s)||"").toLowerCase().normalize("NFKD").replace(/[
 const ghUpload=cat=>`${REPO_URL}/upload/${REPO_BRANCH}/public/library/${encodeURIComponent(cat)}`;
 const ghNewFolder=cat=>`${REPO_URL}/new/${REPO_BRANCH}/public/library/${encodeURIComponent(cat)}?filename=.gitkeep`;
 const ghFile=path=>`${REPO_URL}/blob/${REPO_BRANCH}/public/library/${path.split("/").map(encodeURIComponent).join("/")}`;
-const libMissing=m=>!!(m.path&&libIndex&&!libIndex.files.some(f=>f.path===m.path));
+const libMissing=m=>!!(m.path&&!readyModel(m.path)&&libIndex&&!libIndex.files.some(f=>f.path===m.path));
 
 /* Adds files and folders found on GitHub that the library doesn't know yet. Returns how many were added. */
 async function syncLibrary(quiet){
@@ -2426,9 +2436,10 @@ async function syncLibrary(quiet){
   catch(e){ if (!quiet) toast("Couldn't read the library list from the site."); return 0; }
   let files=0;
   // A folder removed as a category in the studio stays removed; its new files go where its items were moved
-  (libIndex.folders||[]).forEach(f=>{ if (/^[a-z0-9][a-z0-9-]{0,40}$/.test(f) && folderWanted(D,f) && !D.categories.some(c=>c.id===f)) D.categories.push({id:f,label:prettyName(f)}); });
+  (libIndex.folders||[]).forEach(f=>{ if (/^[a-z0-9][a-z0-9-]{0,40}$/.test(f) && folderWanted(D,f) && !D.categories.some(c=>c.id===f)) D.categories.push({id:f,label:f===MODELS_CATEGORY?MODELS_LABEL:prettyName(f)}); });
   const ignore=new Set(Array.isArray(D.libIgnore)?D.libIgnore:[]);
   (libIndex.files||[]).forEach(f=>{ if (!libPathOk(f.path) || ignore.has(f.path) || D.media.some(m=>m.path===f.path||m.fromPath===f.path)) return;
+    const ready=readyModel(f.path); if (ready){ D.media.push(readyItem(ready,uid("m"),ensureCategory(D,folderCategory(D,f.category,f.kind)),f.modified)); files++; return; } // the ready 3D models come with their names and surfaces
     D.media.push({id:uid("m"),label:prettyName(f.path),kind:f.kind,path:f.path,category:ensureCategory(D,f.category?folderCategory(D,f.category,f.kind):defaultCategory({kind:f.kind})),tags:[],alt:"",summary:"",link:"",cover:"",bytes:+f.size||undefined,added:f.modified||undefined}); files++; });
   if (files){ scheduleSave(); toast(files===1?"1 new file from GitHub added to the library":files+" new files from GitHub added to the library"); }
   else if (!quiet) toast("The library is up to date with GitHub.");
@@ -2453,7 +2464,7 @@ const AUDIO_TYPES={ mp3:"audio/mpeg", m4a:"audio/mp4", aac:"audio/aac", wav:"aud
 const isAudioFile=f=>/^audio\//.test(f.type||"")||/\.(mp3|m4a|aac|wav|ogg|oga|weba)$/i.test(f.name||"");
 const MUSIC_ICON='<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
 const MODEL_ICON='<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>';
-function docThumb(m){ const D=Store.draft; if (m.kind==="model") return h("span",{class:"doc-thumb is-model",html:MODEL_ICON},h("b",{text:"3D"})); if (m.kind==="audio") return h("span",{class:"doc-thumb is-audio",html:MUSIC_ICON},h("b",{text:"Music"})); if (m.cover){ const n=mediaNode(D,m.cover,{w:240,hh:180}); if (n) return n; } return h("span",{class:"doc-thumb"+(m.kind==="pdf"?" is-pdf":""),html:DOC_ICON},m.kind==="pdf"?h("b",{text:"PDF"}):null); }
+function docThumb(m){ const D=Store.draft; if (m.kind==="model"&&modelThumb(m)) return h("span",{class:"doc-thumb is-model has-pic"},h("img",{src:modelThumb(m),alt:"",loading:"lazy",decoding:"async"})); if (m.kind==="model") return h("span",{class:"doc-thumb is-model",html:MODEL_ICON},h("b",{text:"3D"})); if (m.kind==="audio") return h("span",{class:"doc-thumb is-audio",html:MUSIC_ICON},h("b",{text:"Music"})); if (m.cover){ const n=mediaNode(D,m.cover,{w:240,hh:180}); if (n) return n; } return h("span",{class:"doc-thumb"+(m.kind==="pdf"?" is-pdf":""),html:DOC_ICON},m.kind==="pdf"?h("b",{text:"PDF"}):null); }
 const isDoc=m=>!!m&&(m.kind==="article"||m.kind==="pdf"||m.kind==="audio"||m.kind==="model");
 /* Type badge on every Library and picker thumbnail: picture, video (with its length), music (with its length), PDF, article, scene. */
 const KIND_ICON={
@@ -2526,11 +2537,15 @@ async function uploadImagesToLibrary(files,opts={}){
 async function uploadModel(f,cat){
   if (!isModelName(f.name)) f=new File([f],(f.name||"model").replace(/\.[^.]*$/,"")+".glb");
   if (f.size>MAX_UPLOAD_BYTES){ toast(f.name+" is "+fmtBytes(f.size)+", over the 25 MB limit. Ask for a lighter version of the model."); return null; }
-  const bad=glbIssue(await f.arrayBuffer()); if (bad){ toast(f.name+" "+bad); return null; }
+  const buf=await f.arrayBuffer(), bad=glbIssue(buf); if (bad){ toast(f.name+" "+bad); return null; }
   toast("Uploading "+f.name+(f.size>5*1024*1024?" ("+fmtBytes(f.size)+": visitors on phones will wait for it, so a lighter one is better)":""));
   const r=await (assetsApi||media()).upload(new File([f],f.name,{type:"model/gltf-binary"}),prettyName(f.name));
-  return {id:uid("m"),label:prettyName(f.name),kind:"model",assetId:r.id,url:r.url,category:cat,tags:[],bytes:f.size,added:new Date().toISOString()};
+  const m={id:uid("m"),label:prettyName(f.name),kind:"model",assetId:r.id,url:r.url,category:cat,tags:[],bytes:f.size,parts:modelParts(buf),added:new Date().toISOString()};
+  /* a still picture of it for its tile and for visitors without 3D (it can be taken again in the Library) */
+  try { const p=await (assetsApi||media()).upload(shotFile(await modelShot(Store.draft,m),m.label+" 3d"),m.label+" 3d"); m.thumb=p.url; m.thumbId=p.id; } catch(e){ console.warn("No picture of the model",e); }
+  return m;
 }
+const shotFile=(b,name)=>new File([b],slugify(name)+(b.type==="image/png"?".png":".webp"),{type:b.type});
 /** "Upload from this device" button: opens the phone's photo library / camera or the computer's files, uploads into
     the Library and hands the new items back (onDone). getCategory is read at press time so a nearby category choice counts. */
 function deviceUploadButton({ kinds=["image"], multi=false, getCategory=()=>"", onDone, label="Upload from this device", cls="btn sm" }={}){
@@ -2608,6 +2623,7 @@ function panelMedia(body){
     assetsApi?h("label",{class:"toggle",title:"Skip optimizing for the next upload only"},h("input",{type:"checkbox",checked:UPL.original,onchange:e=>{ UPL.original=e.target.checked; }}),"Keep originals"):null,
     h("button",{class:"btn",type:"button",html:IC.link+"Add by link",title:"Use a picture, video or PDF that lives on another site (a direct image, video or PDF link, YouTube or Vimeo) without uploading it",onclick:()=>{ if (linkSlot.firstChild){ linkSlot.textContent=""; return; } if (needCat()) linkSlot.append(linkForm()); }}),
     h("button",{class:"btn",type:"button",html:IC.plus+"Add article",onclick:()=>{ const cat=needCat(); if (!cat) return; const m={id:uid("m"),label:"New article",kind:"article",category:cat,tags:[],summary:"",link:"",cover:"",added:new Date().toISOString()}; D.media.push(m); Admin.sel.media=m.id; LIB.kind=""; touch(); draw(); }}),
+    missingReady(D).length?h("button",{class:"btn add-ready",type:"button",html:MODEL_ICON+"Add the ready 3D models",title:"Ten products with Dorma’s artwork on them (roll-up, backdrop, counter, booth, sign, bag and more). You can put your own pictures on each one.",onclick:e=>{ const made=addReadyModels(D,()=>uid("m"),new Date().toISOString()); e.currentTarget.remove(); if (!made.length) return; LIB.cat=made[0].category; LIB.kind="model"; touch(); draw(); toast(made.length+" 3D models added to "+categoryLabel(D,made[0].category)+"."); }}):null,
     importLink("library","Import names and tags from a file"),h("button",{class:"btn",type:"button",html:IC.plus+"Add generated scene",onclick:()=>{ const cat=needCat(); if (!cat) return; const m={id:uid("m"),label:"New scene",kind:"scene",scene:"nebula",fx:.5,fy:.5,zoom:1,category:cat,tags:[]}; D.media.push(m); Admin.sel.media=m.id; touch(); draw(); }}),up,newCat);
   /* ---------- add by link ---------- */
   function linkForm(){
@@ -2736,7 +2752,8 @@ function panelMedia(body){
       let failed=0;
       for (const m of items){
         if (m.assetId && assetsApi && assetsApi.owns(m.assetId) && !sharedHere(m)){ try { await assetsApi.delete(m.assetId); } catch { failed++; } } // another site's file stays: only this Library lets go of it
-        if (m.path && !D.libIgnore.includes(m.path)) D.libIgnore.push(m.path); // so Check GitHub doesn't bring it back
+        if (m.thumbId && assetsApi && assetsApi.owns(m.thumbId) && !D.media.some(x=>x!==m&&x.thumbId===m.thumbId)) assetsApi.delete(m.thumbId).catch(()=>{}); // a 3D model's still picture goes with it
+        if (m.path && !D.libIgnore.includes(m.path) && !D.media.some(x=>x!==m&&x.path===m.path)) D.libIgnore.push(m.path); // so Check GitHub doesn't bring it back
         if (m.fromPath && !D.libIgnore.includes(m.fromPath)) D.libIgnore.push(m.fromPath);
         const i=D.media.indexOf(m); if (i>=0) D.media.splice(i,1); LIB.sel.delete(m.id); }
       touch(); drawGrid(); drawDetail();
@@ -2804,7 +2821,7 @@ function panelMedia(body){
       h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:e=>deleteItems(e.currentTarget,[m.id])}));
     const cr=m.credit&&typeof m.credit==="object"?m.credit:null; // stock photo (Library › Free stock photos)
     const credit=cr?h("p",{class:"hint",style:"margin:0;overflow-wrap:anywhere"},(cr.line||"Stock photo")+" · "+(cr.licence||"")+" · ",cr.pageUrl?h("a",{href:linkOk(cr.pageUrl),target:"_blank",rel:"noopener noreferrer",text:"original page"}):null):null;
-    det.append(card(h("span",{class:"grow"},"Edit "+({article:"article",scene:"scene",video:"video",pdf:"PDF"}[m.kind]||"image")),pv,src,credit,
+    det.append(card(h("span",{class:"grow"},"Edit "+({article:"article",scene:"scene",video:"video",pdf:"PDF",model:"3D model"}[m.kind]||"image")),pv,src,credit,
       fieldsFor(m,schema,(v,k)=>{ redraw(); drawGrid(); if (k==="category") toast("Moved to "+categoryLabel(D,m.category)+"."); }),
       (()=>{ const ls=allLabels(D.media).filter(l=>!(m.tags||[]).some(t=>String(t).toLowerCase()===l.label.toLowerCase())); if (!ls.length) return null; const s=h("select",{"aria-label":"Add an existing label"},h("option",{value:"",text:"Add an existing label…"}),...ls.map(l=>h("option",{value:l.label,text:l.label+" ("+l.count+")"}))); s.addEventListener("change",()=>{ if (s.value&&addLabel(m,s.value)){ touch(); drawDetail(); drawGrid(); } }); return h("div",{class:"field"},s); })(),
       h("p",{class:"hint",text:"Use it in a blog post by writing [["+m.id+"|caption]] on its own line."}),
@@ -2812,6 +2829,9 @@ function panelMedia(body){
       usage.has(m.id)?h("div",{class:"lib-used"},h("b",{text:"Used in "+usage.get(m.id).length+(usage.get(m.id).length===1?" place":" places")}),h("ul",{},...usage.get(m.id).map(w=>h("li",{text:w}))))
         :h("p",{class:"lib-used is-free",text:"Not used anywhere on the site yet. Image pickers show it first."}),
       actions));
+    if (m.kind==="model") det.append(modelCard(D,m,{ card, toast, picker:modelPicker, colour:(c,cb)=>F(c,"color","color","Colour around it",{},cb),
+      upload:assetsApi?(b,name)=>assetsApi.upload(shotFile(b,name),name):null, drop:async id=>{ if (assetsApi.owns(id)&&!D.media.some(x=>x.thumbId===id)) await assetsApi.delete(id); },
+      onChange:()=>{ touch(); redraw(); drawGrid(); }, onCopy:()=>{ const c=clone(m); c.id=uid("m"); c.label=(plain(m.label)||"3D model")+" (copy)"; c.added=new Date().toISOString(); D.media.push(c); Admin.sel.media=c.id; touch(); draw(); toast("Copy made. Name it and put its artwork on."); } }));
     if (m.kind==="image"||m.kind==="video") det.append(seoCard(m));
     if (m.kind==="pdf"&&!+m.pages&&mediaUrl(m)&&!PDF_READ.has(m.id)){ PDF_READ.add(m.id); // GitHub and linked PDFs: read the page count once
       fetch(mediaUrl(m)).then(r=>r.ok?r.arrayBuffer():null).then(buf=>{ if (!buf) return; const n=pdfPages(buf); if (n){ m.pages=n; if (!m.bytes) m.bytes=buf.byteLength; touch(); if (Admin.sel.media===m.id) drawDetail(); drawGrid(); } }).catch(()=>{ /* the other site doesn't allow it */ }); }
@@ -2834,7 +2854,7 @@ function panelMedia(body){
   drawCatEd();
   body.append(...(Store.siteId?[ownCopiesCard(()=>{ drawGrid(); drawDetail(); })]:[]),bar,linkSlot,h("div",{class:"lib-filters"},catDrop.el,catBtn),catEd,kinds,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
   draw();
-  syncLibrary(true).then(n=>{ if (n){ touch(); } draw(); });
+  syncLibrary(true).then(n=>{ if (n){ touch(); } if (!missingReady(D).length) bar.querySelector(".add-ready")?.remove(); draw(); });
 }
 /* ================= MISSING IMAGES =================
    One list of every place on the site whose picture still needs attention: nothing picked, a placeholder scene,

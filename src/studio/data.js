@@ -602,7 +602,7 @@ const SECTION_TYPES = {
     ["art","media","Artwork on the front (box, bag, can, mug, book, poster)",{when:T3_NEEDS.art,wide:true,allowNone:true,noAuto:true,kinds:["image","scene"],noun:"pictures"}],["art2","media","Artwork on the back (box, bag, book, poster; empty: the front again on a box or bag, plain on a book or poster)",{when:T3_NEEDS.back,wide:true,allowNone:true,noAuto:true,kinds:["image"],noun:"pictures",adv:true}],
     ["color","color","Colour of the object",{when:T3_NEEDS.shape}],
     ["video","media","Turntable video (for \"My turntable video\")",{when:T3_NEEDS.video,wide:true,allowNone:true,noAuto:true,kinds:["video"],noun:"videos"}],["model","media","3D model (for \"My 3D model\": a .glb file, up to 25 MB; under 5 MB opens fastest)",{when:T3_NEEDS.model,wide:true,allowNone:true,noAuto:true,kinds:["model"],noun:"3D models"}],
-    ["stands","select","How the model stands",{when:T3_NEEDS.model,options:T3_STANDS,preview:false}],["credit","text","Credit line under the section (optional)",{wide:true,when:T3_NEEDS.model,hint:"Free models often ask you to name their maker. On Sketchfab, copy the credit from the model's download window."}],["stops","list","Stops (what visitors read while it turns)",{ itemName:"stop", title:"title", hideable:true, fields:[["title","text","Title",{wide:true}],["text","area","Text",{wide:true}],["side","select","Words",{options:T3_SIDES,preview:false,hint:"The object stands on the other side. On phones the object is above and the words below."}],
+    ["skins","modelArt","Artwork on the model (in this section only)",{when:T3_NEEDS.model,wide:true,from:"model"}],["stands","select","How the model stands",{when:T3_NEEDS.model,options:T3_STANDS,preview:false}],["credit","text","Credit line under the section (optional)",{wide:true,when:T3_NEEDS.model,hint:"Free models often ask you to name their maker. On Sketchfab, copy the credit from the model's download window."}],["stops","list","Stops (what visitors read while it turns)",{ itemName:"stop", title:"title", hideable:true, fields:[["title","text","Title",{wide:true}],["text","area","Text",{wide:true}],["side","select","Words",{options:T3_SIDES,preview:false,hint:"The object stands on the other side. On phones the object is above and the words below."}],
       ["face","select","The object here",{options:T3_FACES,preview:false}],["zoom","range","Size here",{min:.5,max:1.8,step:.05}],["button","button","Button (empty label hides it)"]], blank:()=>stopBlank("New stop","") }],
     ["turns","range","Full turns from the first stop to the last",{min:0,max:5,step:.25}],["size","range","Size of the object",{min:.4,max:1.8,step:.05}],["start","range","Angle at the start (degrees)",{min:-180,max:180,step:5}],["tilt","range","Seen from above (degrees)",{min:-30,max:45,step:1}],
     ["phones","toggle","Moves on phones too (off: the still picture)"],["shine","range","Shine",{min:0,max:1,step:.05,adv:true}],["shadow","toggle","Shadow under it",{adv:true}],["pointer","toggle","Leans towards the mouse",{adv:true}],
@@ -836,7 +836,7 @@ function migrateLogos(cfg,saved){
    An item without one goes to its GitHub folder, or a sensible default for its kind; a category an item names
    but the list lacks is added back, so nothing is ever lost or left uncategorised. */
 const UNCLASSIFIED="unclassified"; // default category for uploads with no other category chosen (every site has it)
-const KIND_CATEGORY={ image:UNCLASSIFIED, video:UNCLASSIFIED, scene:"backgrounds", article:"articles", pdf:"documents", audio:"music", lottie:UNCLASSIFIED };
+const KIND_CATEGORY={ image:UNCLASSIFIED, video:UNCLASSIFIED, scene:"backgrounds", article:"articles", pdf:"documents", audio:"music", lottie:UNCLASSIFIED, model:UNCLASSIFIED };
 const prettyCat=id=>String(id).replace(/[-_]+/g," ").trim().replace(/^./,c=>c.toUpperCase());
 function defaultCategory(m){
   if (m && typeof m.path==="string" && m.path.includes("/")) return m.path.split("/")[0];
@@ -927,7 +927,8 @@ function mediaUsage(cfg){
     else Object.keys(v).forEach(k=>walk(v[k],[...path,{k,v:v[k]}],v,k)); };
   Object.keys(cfg).forEach(k=>{ if (k==="media"||k==="categories"||k==="icons") return; walk(cfg[k],[{k,v:cfg[k]}],cfg,k); });
   /* Articles in the library can carry a cover picture, and their summaries can hold [[id]] too */
-  (cfg.media||[]).forEach(m=>{ if (m&&m.kind==="article"&&typeof m.summary==="string") for (const x of m.summary.matchAll(/\[\[([^\]|\s]+)/g)) put(x[1],"Library article: "+P(m.label)); });
+  (cfg.media||[]).forEach(m=>{ if (m&&m.kind==="model"&&m.skins) Object.values(m.skins).forEach(s=>{ if (s&&ids.has(s.media)) put(s.media,"On the 3D model: "+P(m.label)); });
+    if (m&&m.kind==="article"&&typeof m.summary==="string") for (const x of m.summary.matchAll(/\[\[([^\]|\s]+)/g)) put(x[1],"Library article: "+P(m.label)); });
   return use;
 }
 /** The category a slot's picker opens on: the current image's, else the category most used by its neighbours. */
