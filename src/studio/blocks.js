@@ -120,6 +120,12 @@ export const TEMPLATES = [
   /* ---- video ---- */
   { id: "video", group: "video", type: "video", label: "YouTube video", hint: "Paste a YouTube link. Shows a cover and a play button; YouTube loads only when pressed.", make: () => ({ width: "narrow" }) },
   { id: "video-head", group: "video", type: "video", label: "YouTube video with a heading", hint: "Heading and a short line above the video, page width.", make: () => ({ eyebrow: T2("Video", "فيديو"), title: T2("See how we work", "شاهد كيف نعمل"), width: "page" }) },
+  { id: "video-phone", group: "video", type: "stylePhoneVideo", label: "Your Short inside a phone", hint: "A phone that turns towards visitors and plays your video, with words beside it. Paste a YouTube link or pick a Library video.",
+    make: () => ({ title: T2("See us at *work*", "شاهدنا *نعمل*"), text: T2("One or two sentences about the video.", "جملة أو جملتان عن الفيديو."), button: QUOTE_BTN() }) },
+  { id: "video-dots", group: "video", type: "styleDotsVideo", label: "Your logo in dots becomes the video", hint: "Hundreds of dots form your logo, then fly into place and turn into your video. Paste a YouTube link or pick a Library video.",
+    make: () => ({ draw: "logo" }) },
+  { id: "video-dots-word", group: "video", type: "styleDotsVideo", label: "The word Watch becomes the video", hint: "The dots write Watch, visitors press the button, and the dots turn into your video.",
+    make: () => ({ draw: "word", word: T2("Watch", "شاهد"), opens: "press" }) },
   { id: "video-short", group: "video", type: "video", label: "YouTube Short (tall)", hint: "A tall 9:16 video, small and centred. Full width on phones.", make: () => ({ width: "small", ratio: "9/16" }) },
   /* ---- cards and lists ---- */
   { id: "cards-3", group: "cards", type: "cards", label: "Three cards", hint: "Picture, heading, text and a button on each card.",

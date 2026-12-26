@@ -738,6 +738,16 @@ Section: Photo steps
 Heading: How it is made
 
 ---
+Section: Video in a phone
+Title: See us at work
+YouTube link: https://www.youtube.com/shorts/dQw4w9WgXcQ
+
+---
+Section: Moving dots that become a video
+Title: Watch how it is made
+YouTube link: https://www.youtube.com/shorts/dQw4w9WgXcQ
+
+---
 Section: Paper sizes guide
 Eyebrow: Paper sizes
 Heading: Which size do you need?

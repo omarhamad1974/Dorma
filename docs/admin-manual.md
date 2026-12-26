@@ -312,6 +312,11 @@ Seven whole looks. Each has its own opening, services, cards, pictures, contact,
 - **Your work on a computer, tablet and phone**: choose a picture for each screen, or let empty ones fill from the Library. A long picture, such as a whole web page, rolls inside its screen while visitors scroll. Any device can be left out.
 - **Printed cards that reveal**: cards covered in ink that clears to show the picture, when the card comes into view or when visitors press it. Filled from your services, or your own cards.
 
+**Two ways to show a video** (Add a section → Video; ready designs *Your Short inside a phone*, *Your logo in dots becomes the video*, *The word Watch becomes the video*):
+- **Video in a phone**: your video plays inside a phone that turns towards visitors as they scroll. *Wide* lays the phone on its side. Choose black, silver or the site's bright colour, the soft light behind it, and where the words stand.
+- **Moving dots that become a video**: the dots form your logo or a word, then fly into place and turn into the video, by themselves or when visitors press the button. With your own cover picture the dots take its colours; YouTube does not let a page read its pictures.
+- In both, paste a YouTube link or choose a Library video (with a Library video nothing of YouTube shows). *By itself* starts it with the sound off, and visitors press *Sound on*. Pause and sound are our own buttons; the player's own bar is under Advanced. Until there is a video, only the draft preview shows the section.
+
 The services parts fill themselves from *Services and categories*. An opening with no picture takes the cover of a service. Picture names are off. **Numbers** has a matching style, *Giant numbers*. Visitors who ask for less motion see the finished picture and all words at once.
 
 **One style on every page.** *Use one style on all pages* (top of the same card) does it in one press:

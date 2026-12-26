@@ -28,7 +28,7 @@ export function designSettings(cfg) {
 /* ---------- what is content and what is look ---------- */
 /** Words, pictures, links and what fills a section: never taken from a template, always kept from the part. */
 const CONTENT = new Set(['num', 'eyebrow', 'title', 'lede', 'text', 'body', 'bullets', 'button', 'button2', 'link', 'media', 'items', 'groups', 'photos',
-  'slides', 'caption', 'url', 'cover', 'playLabel', 'start', 'quote', 'service', 'hint', 'form', 'source', 'categories', 'onlyTag', 'picks', 'types',
+  'slides', 'caption', 'url', 'from', 'clip', 'shape', 'cover', 'playLabel', 'start', 'quote', 'service', 'hint', 'form', 'source', 'categories', 'onlyTag', 'picks', 'types',
   'category', 'show', 'flowId', 'maskWord', 'action', 'headIcon', 'blockId', 'version', 'image', 'kicker', 'sub', 'subtitle', 'limit']);
 const isContent = (k, v) => CONTENT.has(k) || (k === 'filters' && Array.isArray(v)); // a catalog's filter names are words; a cards "filters" switch is look
 /** Who the section is and its own look and timing (pagetools LOOK_KEYS): always kept from the part. */
