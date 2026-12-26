@@ -97,6 +97,11 @@ export function standardAgain(sec) {
   if (!isObj(sec) || !isObj(sec.std)) return sec;
   const out = { ...copy(sec.std), id: sec.id };
   ['name', 'hidden', 'anchor'].forEach((k) => { if (sec[k] !== undefined && (k !== 'anchor' || out.anchor !== undefined)) out[k] = sec[k]; });
+  /* cards, pictures and slides that moved along one by one (magicstyles.js) go back the same way */
+  const merge = (now, old, map) => now.filter(isObj).map((x, i) => { const o = { ...(old[i] || {}) }; Object.entries(map).forEach(([from, to]) => { if (x[from] !== undefined && (has(x[from]) || o[to] !== undefined || isObj(x[from]))) o[to] = copy(x[from]); }); if (x.hidden) o.hidden = true; else delete o.hidden; return o; });
+  if (sec.source !== 'tree' && Array.isArray(sec.items) && ['cards', 'features'].includes(out.type)) out.items = merge(sec.items, sec.std.items || [], out.type === 'cards' ? { title: 'title', text: 'text', media: 'media', button: 'button' } : { title: 'title', text: 'text' });
+  if (out.type === 'gallery' && Array.isArray(sec.photos)) { out.photos = merge(sec.photos, sec.std.photos || [], { media: 'media', caption: 'caption' }); if (sec.source) out.source = sec.source; }
+  if (out.type === 'heroCarousel' && sec.source === 'pick' && Array.isArray(sec.items)) { out.slides = merge(sec.items, sec.std.slides || [], { title: 'title', text: 'lede', media: 'media', button: 'button' }); return out; }
   const car = out.type === 'heroCarousel', dst = car ? slideOf(out) : out;
   if (dst) Object.entries(car || out.type === 'hero' ? WORDS.hero : PLAIN).forEach(([from, to]) => { if (from === 'media' ? sec[from] : has(sec[from])) dst[to] = copy(sec[from]); });
   return out;
@@ -122,7 +127,7 @@ export function stylePage(cfg, page, id, { parts = ['open', 'services', 'contact
 /** Takes the style off a page: its look, and every part that was a standard one. Parts made in the style stay. */
 export function backToStandard(page) {
   if (!isObj(page)) return 0;
-  if (isObj(page.stdLook)) restore(page, page.stdLook); else clearPageTheme(page);
+  if (isObj(page.stdLook)) restore(page, page.stdLook); else if (pageStyle(page)) clearPageTheme(page); // one part changed by the magic word: the page's own theme stays
   delete page.stdLook;
   let n = 0; page.sections = (page.sections || []).map((s) => { const r = standardAgain(s); if (r !== s) n++; return r; });
   return n;

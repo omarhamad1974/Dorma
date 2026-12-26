@@ -1,15 +1,16 @@
 /* ================= MAGIC WORD · MODEL =================
-   Say your own magic word ("Bingo" unless you choose another) while the live preview is open, and the part you
+   Say your own magic word ("Da Vinci" or "Bingo" unless you choose another) while the live preview is open, and the part you
    are on gets a new design at once: the studio makes three designs, picks one of them, swaps it in and shows Undo.
-   Free: no AI. The designs come from what "Show 3 other designs" (restyle.js) and Page themes (pagethemes.js) offer.
+   Free: no AI. The designs come from magicstyles.js (modern designs, the seven site styles, moving and 3D parts) and from
+   what "Show 3 other designs" (restyle.js) and Page themes (pagethemes.js) offer.
 
    How far it goes (say the magic word, then the level; nothing after it means the section):
-     section   the section you tapped, or the one in view            (templates, saved blocks, its own settings)
+     section   the section you tapped, or the one in view            (modern designs, site styles, moving and 3D parts, templates, saved blocks)
      block     a linked saved block: changes it on every page        (same designs as a section)
      carousel  the hero carousel you are on, else the page's first one
      flow      the flow you tapped, else the section's flow, else the page's first flow
      pop-up    the pop-up open in the preview
-     page      a different page theme AND a new design for every section on the page
+     page      another site style or page theme AND a new design for the sections on the page
      title     the section's heading style and how it comes in
      cards     the section's card surface, corners and hover
      buttons   the section's button look
@@ -18,17 +19,29 @@
 
    Settings: draft ai.voice.magic (words, comma separated) and ai.voice.magicListen (listen while Edit on page is on).
    Pure: no DOM. Tested in tests/magicword.test.ts. */
-import { sectionDesigns } from './restyle';
-import { PAGE_THEMES } from './pagethemes';
 
-export const MAGIC_DEFAULT = 'bingo, بينغو';
+export const MAGIC_DEFAULT = 'da vinci, دافنشي, bingo, بينغو';
+/** What the studio offered before Da Vinci: a draft that still has it gets today's words. */
+const OLD_DEFAULT = 'bingo, بينغو';
 const norm = (s) => String(s || '').toLowerCase().replace(/[.,!?؟،"'“”«»_-]/g, ' ').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 
 /** The magic words from the setting ("bingo, hoppa"): cleaned, longest first, never empty. */
 export function magicWords(v) {
   const raw = v && typeof v === 'object' ? v.magic : v;
-  const list = String(raw == null || !String(raw).trim() ? MAGIC_DEFAULT : raw).split(/[,،\n]/).map(norm).filter(Boolean);
+  const list = String(raw == null || !String(raw).trim() || String(raw).trim() === OLD_DEFAULT ? MAGIC_DEFAULT : raw).split(/[,،\n]/).map(norm).filter(Boolean);
   return [...new Set(list.length ? list : ['bingo'])].sort((a, b) => b.length - a.length);
+}
+
+/* How browsers tend to write a word they don't expect. */
+const HEARD = { davinci: ['davinchi', 'davincci', 'davince', 'davincy', 'davenci', 'davenchi', 'thevinci', 'devinci', 'devinchi', 'davidvinci', 'leonardodavinci'], دافنشي: ['دافينشي', 'دافنتشي', 'دافينتشي', 'دفنشي', 'دافينسي', 'دافنسي', 'ليوناردودافنشي'] };
+/** A word as it sounds: no spaces, a long "daviiinciii" the same as a short one. */
+const sound = (s) => String(s).replace(/ /g, '').replace(/(.)\1+/g, '$1');
+const LISTS = new Map(Object.entries(HEARD).map(([k, v]) => [k, new Set([k, ...v].map(sound))]));
+/** Where the word is said in a list of spoken words: [first, last + 1], or null. */
+function findWord(said, w) {
+  const want = LISTS.get(sound(w)) || new Set([sound(w)]), most = w.split(' ').length + 2;
+  for (let n = most; n > 0; n--) for (let i = 0; i + n <= said.length; i++) if (want.has(sound(said.slice(i, i + n).join('')))) return [i, i + n];
+  return null;
 }
 
 /** The levels, in the order they are tried, with the words that name them (English and Arabic). */
@@ -54,9 +67,8 @@ export function magicCommand(said, words = magicWords(MAGIC_DEFAULT)) {
   const t = norm(said); if (!t) return null;
   for (const w of words) {
     if (!w) continue;
-    const at = (' ' + t + ' ').indexOf(' ' + w + ' ');
-    if (at < 0) continue;
-    const rest = (t.slice(0, at) + ' ' + t.slice(at + w.length)).replace(/\b(the|a|an|this one|please|now|do|on|for|to)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    const list = t.split(' '), at = findWord(list, w); if (!at) continue;
+    const rest = [...list.slice(0, at[0]), ...list.slice(at[1])].join(' ').replace(/\b(the|a|an|this one|please|now|do|on|for|to)\b/g, ' ').replace(/\s+/g, ' ').trim();
     if (rest.split(' ').filter(Boolean).length > 4) return null;
     const lv = MAGIC_LEVELS.find(([, , re]) => re.test(rest));
     return { do: 'magic', level: lv ? lv[0] : '', again: AGAIN.test(rest), word: w };
@@ -103,32 +115,6 @@ export function applyPartLook(sec, set) {
   return sec;
 }
 
-/* ---------- the whole page ---------- */
-/** Three page themes other than the page's own (pagethemes.js), at random. */
-export function pageThemeChoices(page, { n = 3, rng = Math.random, seen = new Set() } = {}) {
-  const cur = page && page.pageTheme;
-  const pool = PAGE_THEMES.filter((t) => t.id !== cur), fresh = pool.filter((t) => !seen.has(t.id));
-  const use = fresh.length >= n ? fresh : pool;
-  const a = use.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a.slice(0, n);
-}
-/**
- * A plan for a whole page: one page theme (of three) and, for every section that has other designs, one of its three.
- * Sections inside hidden or missing blocks are skipped. Returns { theme, sections: [{ sec, design }] } (designs as
- * sectionDesigns gives them: apply with restyle(sec, design.type, design.look)).
- */
-/** @param {any} cfg @param {any} page @param {{ rng?: () => number, types?: any, seen?: Set<string> }} [o] */
-export function pagePlan(cfg, page, { rng = Math.random, types = null, seen = new Set() } = {}) {
-  const theme = pickOne(pageThemeChoices(page, { rng, seen }), rng);
-  const sections = [];
-  ((page && page.sections) || []).forEach((sec) => {
-    if (!sec || sec.type === 'block' || sec.hidden) return;
-    const d = pickOne(sectionDesigns(cfg, sec, { n: 3, rng, types }), rng);
-    if (d) sections.push({ sec, design: d });
-  });
-  return { theme, sections };
-}
-
 /* ---------- finding the part to change ---------- */
 const CAROUSELS = new Set(['heroCarousel', 'slider3d']);
 /** The carousel to change: the section itself when it is one, else the first carousel among the sections. */
@@ -145,12 +131,12 @@ export function flowIn(cfg, sections, sec) {
 }
 /** What happens for each level, in plain words (the help in the Voice panel and the Voice control card). */
 export const MAGIC_HELP = [
-  ['section', 'Section (or say nothing after the word)', 'The section you tapped, or the one in view: another template, saved block or one of its own settings changed.'],
+  ['section', 'Section (or say nothing after the word)', 'The section you tapped, or the one in view: a modern design, a site style, a moving or 3D part, or an older template.'],
   ['block', 'Block', 'A linked saved block: the new design shows on every page that has it.'],
   ['carousel', 'Carousel', 'The hero carousel you are on, or the page\'s first carousel.'],
   ['flow', 'Flow', 'The flow you tapped, or the section\'s flow: its size, marks, layout and animation. The buttons stay.'],
   ['popup', 'Pop-up', 'The pop-up open in the preview: its panel look and how it opens.'],
-  ['page', 'Page', 'A new page theme and a new design for every section on the page, as one Undo.'],
+  ['page', 'Page', 'Another site style (On press, On the street…) or page theme, and a new design for its sections, as one Undo.'],
   ['title', 'Title', 'The section\'s heading style and how it comes in.'],
   ['cards', 'Cards', 'The section\'s card surface, corners and hover.'],
   ['buttons', 'Buttons', 'The section\'s button look.'],
