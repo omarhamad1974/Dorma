@@ -318,7 +318,7 @@ const OPT = {
   actions: [["none","Nothing"],["modal","Open pop-up"],["page","Go to page"],["post","Open blog post"],["doc","Open library article"],["slide","Go to slide"],["url","Open link"],["call","Call a phone number"],["whatsapp","WhatsApp chat"],["email","Send an email"],["menu","Open the site menu"],["top","Back to the top"]],
   layouts: [["cinematic","Cinematic"],["index","Index"],["console","Console (side menu)"]],
   heights: [["full","Full screen"],["tall","Tall"],["compact","Compact"]],
-  statStyles: [["band","Band"],["hud","HUD tiles"],["meters","Meters"],["shapes","Big shapes (On the table look)"],["giant","Giant numbers (On press and On the street looks)"]],
+  statStyles: [["band","Band"],["hud","HUD tiles"],["meters","Meters"],["shapes","Big shapes (On the table look)"],["giant","Giant numbers (site styles)"]],
   clientStyles: [["grid","Logo grid"],["marquee","Scrolling logos"],["table","Table"]],
   modalTypes: [[1,"Type 1 · Media"],[2,"Type 2 · Gallery"],[3,"Type 3 · Flow"],[4,"Type 4 · Service list"],[5,"Type 5 · Sections (any page sections, each with a label)"]],
   scenes: [["nebula","Nebula"],["ridges","Ridges"],["city","City"],["ocean","Ocean"]],
@@ -628,7 +628,7 @@ const SECTION_TYPES = {
     ["limit","number","Cards before \u201cShow all\u201d (phones start with 4)",{min:2,max:24,step:1,placeholder:"8"}],["morePage","page","\u201cShow all\u201d opens this page (empty = the rest shows right here)"],
     ["showPics","toggle","Show pictures (off = icons)"],["showText","toggle","Show the short line on each card"],["showItems","toggle","Show the services on each card"],["showQuote","toggle","Show \u201cRequest a quote\u201d on each card"],
     ["needLabel","text","Name of the first tab (empty = \u201cBy need\u201d)",{adv:true}],["serviceLabel","text","Name of the second tab (empty = \u201cBy service\u201d)",{adv:true}],["moreLabel","text","Words on \u201cShow all\u201d",{adv:true}]] },
-  /* On press and On the street looks (stylekit.js, styletypes.js, presssite.js, streetsite.js) */
+  /* the site styles (stylekit.js, styletypes.js) */
   ...STYLE_TYPES,
   /* sections with 3D models (modelsections.js, modelsite.js) */
   ...MODEL_TYPES,

@@ -1,11 +1,13 @@
-/* ================= ON PRESS AND ON THE STREET · THE STUDIO'S FIELDS (pure) =================
-   What the editor shows for each section of the two styles, and what a new one starts with (joined into SECTION_TYPES and
-   SECTION_BLANK in data.js). The parts are drawn by presssite.js and streetsite.js; rules in stylekit.js.
+/* ================= SITE STYLES · THE STUDIO'S FIELDS (pure) =================
+   What the editor shows for each section of the styles (On the table's own are in data.js), and what a new one starts with (joined into SECTION_TYPES and
+   SECTION_BLANK in data.js). The parts are drawn by presssite.js, streetsite.js, screensite.js, showsite.js,
+   wallsite.js, coversite.js and slidesite.js; rules in stylekit.js.
    Parts that do the same job in another style use the same keys, so switching a page's style keeps its words. */
 import { TONES } from './tablemodel';
+import { MODEL_BLANK, MODEL_TYPES } from './modelsections';
 
 const A = () => ({ type: 'none', target: '' }), W = { wide: true };
-const tone = (name) => ['tone', 'select', 'Colour of this part', { options: TONES, preview: false, hint: `The four colours come from your site. Change them in Design → Whole look → Three site styles, under ${name}.` }];
+const tone = (name) => ['tone', 'select', 'Colour of this part', { options: TONES, preview: false, hint: `The four colours come from your site. Change them in Design → Whole look → Site styles, under ${name}.` }];
 const EB = ['eyebrow', 'text', 'Small line above the title (optional)'], TX = ['text', 'area', 'Short paragraph (optional)', W];
 const BTN = [['button', 'button', 'Button (empty label hides it)'], ['button2', 'button', 'Second link (empty label hides it)', { adv: true }]];
 const PIC = ['media', 'media', 'Picture (none = the cover of your service, fills itself)', { wide: true, allowNone: true }];
@@ -17,12 +19,18 @@ const MORE = ['moreLabel', 'text', 'Button text (empty = “See more”)'];
 const PHOTOS = [['source', 'select', 'Pictures', { options: [['library', 'From Library categories (fills itself)'], ['pick', 'Pictures I add below']] }], ['categories', 'categories', 'Library categories (none ticked = every picture)'], ['onlyTag', 'text', 'Only pictures with this label (optional)'], ['limit', 'number', 'How many pictures', { min: 1, max: 16, step: 1 }],
   ['photos', 'list', 'Pictures (for “Pictures I add below”)', { itemName: 'picture', title: 'caption', hideable: true, fields: [['media', 'media', 'Picture', W], ['caption', 'text', 'Name (optional)']], blank: () => ({ media: '', caption: '' }) }],
   ['names', 'toggle', 'Show the name of each picture (its description or name in the Library)']];
-const SHEETS = (word) => ['items', 'list', word === 'sheet' ? 'Sheets' : 'Screens', { itemName: word, title: 'title', hideable: true, fields: [['title', 'text', 'Title', W], ['text', 'area', 'Text', W], ['media', 'media', 'Picture (none = one of your services, fills itself)', { wide: true, allowNone: true }], ['button', 'button', 'Button (empty label hides it)']], blank: () => ({ title: 'New ' + word, text: '', media: '', button: { label: '', action: A() } }) }];
+const SHEETS = (word) => ['items', 'list', { sheet: 'Sheets', screen: 'Screens', card: 'Cards', slide: 'Slides (for “Ones I add below”)' }[word], { itemName: word, title: 'title', hideable: true, fields: [['title', 'text', 'Title', W], ['text', 'area', 'Text', W], ['media', 'media', 'Picture (none = one of your services, fills itself)', { wide: true, allowNone: true }], ['button', 'button', 'Button (empty label hides it)']], blank: () => ({ title: 'New ' + word, text: '', media: '', button: { label: '', action: A() } }) }];
 const CONTACT = [['showWhatsapp', 'toggle', 'WhatsApp'], ['showCall', 'toggle', 'Call'], ['showEmail', 'toggle', 'Email'], ['showForm', 'toggle', 'A short form right here'], ['formOpen', 'toggle', 'The form starts open'],
   ['form', 'select', 'Form', { options: [['contact', 'Contact message'], ['quote', 'Quote request (service, quantity, deadline)']], preview: false }], ['hint', 'area', 'Note under the form (optional)', W],
   ['waLabel', 'text', 'Words for WhatsApp (empty = “WhatsApp us”)', { adv: true }], ['callLabel', 'text', 'Words for Call (empty = “Call us”)', { adv: true }], ['emailLabel', 'text', 'Words for Email (empty = “Email us”)', { adv: true }], ['formLabel', 'text', 'Words for the form (empty = “Write to us here”)', { adv: true }]];
 const P = tone('On press'), S = tone('On the street');
 const HEAD = [EB, ['title', 'text', 'Heading', W], TX];
+const TITLE = [EB, ['title', 'text', 'Title', W], TX, ...BTN];
+const N = { screen: tone('On screen'), show: tone('On show'), wall: tone('On the wall'), cover: tone('On the cover') };
+/* the parts of On show that are 3D sections keep the settings those have (modelsections.js) */
+const STAGE = MODEL_TYPES.modelHero.fields.filter(([k]) => !['eyebrow', 'title', 'text', 'button', 'button2', 'layout', 'flip'].includes(k));
+const JUST = (say) => [[...PIC.slice(0, 2), say, { wide: true, allowNone: true }]];
+export const SLIDE_LOOKS = [['', "The page's own style"], ['film', 'Film: wide frames, the middle one large'], ['shelf', 'Cards in a row: rounded, picture on top'], ['posters', 'Posters: tall, with a block of colour'], ['spread', 'Magazine: picture on one page, words on the other'], ['strip', 'Wide: edge to edge, very large titles']];
 
 export const STYLE_TYPES = {
   /* On press */
@@ -43,6 +51,46 @@ export const STYLE_TYPES = {
   streetFull: { label: 'Full screens, one after the other (about, mission, vision)', aka: ['Full screens', 'Full-screen story', 'Mission and vision', 'On the street'], fields: [...HEAD, SHEETS('screen'), S] },
   streetPanels: { label: 'Tall panels that open wide', aka: ['Panels', 'Expanding panels', 'Accordion pictures', 'On the street'], fields: [...HEAD, ...LIST(8), MORE, S] },
   streetContact: { label: 'Giant contact lines (WhatsApp, call, form)', aka: ['Giant contact', 'Big contact', 'On the street'], fields: [...HEAD, ...CONTACT, S] },
+  /* On screen */
+  screenOpen: { label: 'Turning cube of your pictures', aka: ['Picture cube', 'Cube hero', '3D cube', 'Hero', 'On screen'], fields: [...TITLE, ['spin', 'toggle', 'The cube turns by itself'], ...LIST(6), N.screen] },
+  screenIntro: { label: 'A frame that opens into a full scene', aka: ['Image portal', 'Portal', 'Growing picture', 'Page opening', 'On screen'], fields: [...TITLE, PIC, ['length', 'range', 'How long it takes to scroll through (screens)', { min: 1.6, max: 4, step: .2, adv: true }], N.screen] },
+  screenServices: { label: 'Picture tiles that open', aka: ['Service tiles', 'Picture tiles', 'Cinema tiles', 'On screen'], fields: [...HEAD, ...LIST(16), MORE, N.screen] },
+  screenDetail: { label: 'Services as scenes of a film', aka: ['Scenes', 'Full-screen story', 'Service film', 'On screen'], fields: [...HEAD, ...LIST(12), MORE, N.screen] },
+  screenWork: { label: 'Frames that open like curtains', aka: ['Work frames', 'Big pictures', 'Work gallery', 'On screen'], fields: [...HEAD, ...PHOTOS, N.screen] },
+  screenCards: { label: 'Cards in a spotlight (mission, vision, values)', aka: ['Spotlight cards', 'Dark cards', 'Mission and vision', 'On screen'], fields: [...HEAD, SHEETS('card'), N.screen] },
+  screenContact: { label: 'Contact beside an open form', aka: ['Dark contact form', 'On screen'], fields: [...HEAD, ...CONTACT, N.screen] },
+  /* On show */
+  showOpen: { label: 'Giant title behind a 3D model', aka: ['Product launch', 'Hero', 'On show'], fields: [...TITLE, ...STAGE, N.show] },
+  showIntro: { label: 'Title in a soft panel with a model or picture', aka: ['Panel hero', 'Page opening', 'On show'], fields: [...TITLE, ...JUST('Picture instead of the 3D model (optional)'), ['flip', 'toggle', 'Model on the other side'], ...STAGE, N.show] },
+  showServices: { label: 'Services with a 3D model beside them', aka: ['Services with models', 'On show'], fields: [...MODEL_TYPES.modelMenu.fields, N.show] },
+  showDetail: { label: 'Product tiles', aka: ['Product cards', 'Bento tiles', 'On show'], fields: [...HEAD, ...LIST(12), MORE, N.show] },
+  showWork: { label: 'Pictures standing on shelves', aka: ['Shelves', 'Shelf gallery', 'Work gallery', 'On show'], fields: [...HEAD, ...PHOTOS, N.show] },
+  showCards: { label: 'Rounded colour cards (mission, vision, values)', aka: ['Bento cards', 'Colour cards', 'Mission and vision', 'On show'], fields: [...HEAD, SHEETS('card'), N.show] },
+  showContact: { label: 'Soft contact panel (WhatsApp, call, form)', aka: ['Contact panel', 'Rounded contact', 'On show'], fields: [...HEAD, ...CONTACT, N.show] },
+  /* On the wall */
+  wallOpen: { label: 'A poster that breaks into your services', aka: ['Poster hero', 'Breaking poster', 'Poster menu', 'Hero', 'On the wall'], fields: [...TITLE, ...LIST(6), ['length', 'range', 'How long it takes to scroll through (screens)', { min: 1.6, max: 4, step: .2, adv: true }], N.wall] },
+  wallIntro: { label: 'Title among blocks of colour', aka: ['Colour blocks', 'Block hero', 'Page opening', 'On the wall'], fields: [...TITLE, PIC, N.wall] },
+  wallServices: { label: 'Services that fall into place', aka: ['Gravity menu', 'Falling blocks', 'Bouncing services', 'On the wall'], fields: [...HEAD, ...LIST(14), N.wall] },
+  wallDetail: { label: 'Chequerboard of pictures and words', aka: ['Checkerboard', 'Chequerboard', 'Picture and text tiles', 'On the wall'], fields: [...HEAD, ...LIST(12), MORE, N.wall] },
+  wallWork: { label: 'Posters sliding past each other', aka: ['Poster wall', 'Moving columns', 'Work gallery', 'On the wall'], fields: [...HEAD, ...PHOTOS, N.wall] },
+  wallCards: { label: 'Three posters (mission, vision, values)', aka: ['Poster cards', 'Mission and vision', 'On the wall'], fields: [...HEAD, SHEETS('card'), N.wall] },
+  wallContact: { label: 'Contact as big colour blocks', aka: ['Block contact', 'Colour contact', 'On the wall'], fields: [...HEAD, ...CONTACT, N.wall] },
+  /* On the cover */
+  coverOpen: { label: 'Magazine cover', aka: ['Cover hero', 'Magazine hero', 'Hero', 'On the cover'], fields: [['word', 'text', 'Name of the magazine (empty = your brand name)'], ...TITLE, PIC, ...LIST(5), N.cover] },
+  coverIntro: { label: 'Article opening (large title, text in columns)', aka: ['Article opening', 'Editorial title', 'Page opening', 'On the cover'], fields: [...TITLE, PIC, N.cover] },
+  coverServices: { label: 'Contents page of your services', aka: ['Contents', 'Table of contents', 'Services list', 'On the cover'], fields: [...HEAD, ...LIST(16), N.cover] },
+  coverDetail: { label: 'Services as magazine spreads', aka: ['Spreads', 'Picture and article', 'On the cover'], fields: [...HEAD, ...LIST(12), MORE, N.cover] },
+  coverWork: { label: 'Pictures laid out like a magazine', aka: ['Editorial gallery', 'Magazine pictures', 'Work gallery', 'On the cover'], fields: [...HEAD, ...PHOTOS, N.cover] },
+  coverCards: { label: 'Three columns (mission, vision, values)', aka: ['Columns', 'Mission and vision', 'On the cover'], fields: [...HEAD, SHEETS('card'), N.cover] },
+  coverContact: { label: 'Postcard contact (WhatsApp, call, form)', aka: ['Postcard', 'Letter', 'On the cover'], fields: [...HEAD, ...CONTACT, N.cover] },
+  /* any style */
+  styleSlides: { label: "Carousel in the page's style", aka: ['Carousel', 'Slider', 'Slides', 'Film strip', 'Poster carousel', 'Magazine carousel', 'Site styles'], fields: [...HEAD, ['look', 'select', 'Look', { options: SLIDE_LOOKS, preview: false }],
+    ['source', 'select', 'Slides', { options: [['tree', 'Your services (fills itself)'], ['library', 'Pictures from Library categories (fills itself)'], ['pick', 'Ones I add below']], preview: false }],
+    ['category', 'category', "Services under (empty = the page's category, or all of them)", { services: true, emptyLabel: "The page's category, or all", when: (o) => o.source === 'tree' }],
+    ['categories', 'categories', 'Library categories (none ticked = every picture)', { when: (o) => o.source === 'library' }], ['onlyTag', 'text', 'Only pictures with this label (optional)', { when: (o) => o.source === 'library' }],
+    ['names', 'toggle', 'Show the name of each picture (its description or name in the Library)', { when: (o) => o.source === 'library' }],
+    ['limit', 'number', 'How many at most', { min: 2, max: 16, step: 1, when: (o) => o.source !== 'pick' }], [...SHEETS('slide').slice(0, 3), { ...SHEETS('slide')[3], when: (o) => o.source === 'pick' }],
+    MORE, ['auto', 'number', 'Moves by itself every … seconds (0 = only when visitors move it)', { min: 0, max: 60, step: 1 }], tone('the style of the page')] },
 };
 
 const B = () => ({ label: '', action: A() }), H = () => ({ eyebrow: '', title: '', text: '' });
@@ -64,4 +112,33 @@ export const STYLE_BLANK = {
   streetFull: () => ({ ...H(), items: [], tone: '' }),
   streetPanels: () => ({ ...H(), ...list(5), moreLabel: '' }),
   streetContact: () => ({ ...H(), title: 'Where should people see you?', ...contact() }),
+  screenOpen: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), spin: true, ...list(6) }),
+  screenIntro: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), media: '', length: 2.4, tone: '' }),
+  screenServices: () => ({ ...H(), ...list(8), moreLabel: '' }),
+  screenDetail: () => ({ ...H(), ...list(6), moreLabel: '' }),
+  screenWork: () => ({ ...H(), ...photos(6) }),
+  screenCards: () => ({ ...H(), items: [], tone: '' }),
+  screenContact: () => ({ ...H(), title: 'What are you imagining?', ...contact(), formOpen: true }),
+  showOpen: () => { const m = MODEL_BLANK.modelHero(); delete m.layout; delete m.flip; return { ...m, skins: {}, title: 'A heading for this part', model: '3d-models/modular-exhibition-booth.glb', tone: '' }; },
+  showIntro: () => { const m = MODEL_BLANK.modelHero(); delete m.layout; return { ...m, skins: {}, title: 'A heading for this part', media: '', model: '3d-models/curved-popup-backdrop.glb', decor: 'none', tone: '' }; },
+  showServices: () => ({ ...MODEL_BLANK.modelMenu(), tone: '' }),
+  showDetail: () => ({ ...H(), ...list(8), moreLabel: '' }),
+  showWork: () => ({ ...H(), ...photos(8) }),
+  showCards: () => ({ ...H(), items: [], tone: '' }),
+  showContact: () => ({ ...H(), title: 'What shall we make for you?', ...contact() }),
+  wallOpen: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...list(6), length: 2.6 }),
+  wallIntro: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), media: '', tone: '' }),
+  wallServices: () => ({ ...H(), ...list(12) }),
+  wallDetail: () => ({ ...H(), ...list(6), moreLabel: '' }),
+  wallWork: () => ({ ...H(), ...photos(12) }),
+  wallCards: () => ({ ...H(), items: [], tone: '' }),
+  wallContact: () => ({ ...H(), title: 'Tell us what you need', ...contact() }),
+  coverOpen: () => ({ word: '', ...H(), title: 'A heading for this part', button: B(), button2: B(), media: '', ...list(4) }),
+  coverIntro: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), media: '', tone: '' }),
+  coverServices: () => ({ ...H(), ...list(12) }),
+  coverDetail: () => ({ ...H(), ...list(6), moreLabel: '' }),
+  coverWork: () => ({ ...H(), ...photos(7) }),
+  coverCards: () => ({ ...H(), items: [], tone: '' }),
+  coverContact: () => ({ ...H(), title: 'Write to us', ...contact() }),
+  styleSlides: () => ({ ...H(), look: '', source: 'tree', category: '', categories: [], onlyTag: '', names: false, limit: 8, items: [], moreLabel: '', auto: 0, tone: '' }),
 };

@@ -1,8 +1,10 @@
-/* ================= THREE SITE STYLES · RULES (pure) =================
-   On the table (tablemodel.js), On press and On the street: three whole looks a page can take. Each is a page theme
-   (pagethemes.js → page.skin) with its own sections, titles, header and pop-ups, drawn by tablesite.js, pressite.js and
-   streetsite.js. This file holds what they share:
-   - STYLES: name, one line, what each is good for, its ready pages, its fonts and its place in the settings (cfg.theme.<id>).
+/* ================= SITE STYLES · RULES (pure) =================
+   Seven whole looks a page can take: On press, On the street, On the table, On screen, On show, On the wall, On the cover.
+   Each is a page theme (pagethemes.js → page.skin) with its own sections, titles, header and pop-ups, drawn by presssite.js,
+   streetsite.js, tablesite.js, screensite.js, showsite.js, wallsite.js and coversite.js. This file holds what they share:
+   - STYLES: name, one line, what each is good for, its ready pages, its fonts, its place in the settings (cfg.theme.<id>),
+     the colour its pages stand on (base) and the colours it brings itself (own; the site's colours for the rest).
+   - JOBS: the seven parts of the four newer styles are named <style><job>, for example screenServices.
    - styleColours() / styleTone(): the four colours of a style and the one a section stands on.
    - fillStyle(): On press and On the street sections that fill themselves from the services tree (called by servicesfill.js).
    - switchStyle(): moves a page from one style to another: every part becomes the matching part of the other style and
@@ -16,23 +18,37 @@ const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))
 
 export const STYLES = [
   { id: 'press', label: 'On press', say: 'White paper, ink colours and big bold titles. Pictures print in layer by layer, services open like a colour swatch book.', best: 'Good for print and production pages.',
-    pages: [['presshome', 'Home or landing'], ['pressabout', 'About'], ['pressservice', 'Service']], fonts: ['Sora 800', 'Almarai 800'], fontLabel: 'Bold and tight (Sora, Almarai for Arabic)' },
+    pages: [['presshome', 'Home or landing'], ['pressabout', 'About'], ['pressservice', 'Service']], fonts: ['Sora 800', 'Almarai 800'], fontLabel: 'Bold and tight (Sora, Almarai for Arabic)', base: 'paper' },
   { id: 'street', label: 'On the street', say: 'Dark, huge and wide. Visitors walk in through your name, past your pictures along a road, to giant service names.', best: 'Good for signage, outdoor, events and a home page that surprises.',
-    pages: [['streethome', 'Home or landing'], ['streetabout', 'About'], ['streetservice', 'Service']], fonts: ['Archivo 80', 'Cairo 900'], fontLabel: 'Huge and narrow (Archivo, Cairo for Arabic)' },
+    pages: [['streethome', 'Home or landing'], ['streetabout', 'About'], ['streetservice', 'Service']], fonts: ['Archivo 80', 'Cairo 900'], fontLabel: 'Huge and narrow (Archivo, Cairo for Arabic)', base: 'deep' },
   { id: 'table', label: 'On the table', say: 'Friendly and hands-on. Visitors pick what they need, move photos around and read answers like a chat.', best: 'Good for the agency side and client needs.',
     pages: [['tablehome', 'Home or landing'], ['tableabout', 'About'], ['tableservice', 'Service']], fonts: ['Alexandria', 'Unbounded'], fontLabel: 'Big and round (Unbounded, Alexandria for Arabic)' },
+  { id: 'screen', label: 'On screen', say: 'Dark and cinematic. Your pictures turn on a cube, a frame opens into a full scene, services play like scenes of a film.', best: 'Good for the agency, film, photography and design.',
+    pages: [['screenhome', 'Home or landing'], ['screenabout', 'About'], ['screenservice', 'Service']], fonts: ['Syne 800', 'Readex Pro 600'], fontLabel: 'Wide and modern (Syne, Readex Pro for Arabic)', base: 'deep', own: { deep: '#121413', paper: '#f3efe6' } },
+  { id: 'show', label: 'On show', say: 'Light, soft and spacious, like a product launch. Your 3D models stand in front of a giant title and beside your services.', best: 'Good for exhibitions, displays, packaging and giveaways.',
+    pages: [['showhome', 'Home or landing'], ['showabout', 'About'], ['showservice', 'Service']], fonts: ['Outfit 700', 'Tajawal 800'], fontLabel: 'Clean and round (Outfit, Tajawal for Arabic)', base: 'paper', own: { paper: '#f5f6f8' } },
+  { id: 'wall', label: 'On the wall', say: 'Loud print colours and simple shapes. One poster breaks into your services, blocks fall into place, posters slide past.', best: 'Good for campaigns, offers, events and a young audience.',
+    pages: [['wallhome', 'Home or landing'], ['wallabout', 'About'], ['wallservice', 'Service']], fonts: ['Rubik 900', 'Lalezar'], fontLabel: 'Poster letters (Rubik, Lalezar for Arabic)', base: 'paper', own: { extra: '#ed0677' } },
+  { id: 'cover', label: 'On the cover', say: 'Calm and elegant, like a printed magazine: a cover, a contents page, wide pictures with captions, a postcard to write to you.', best: 'Good for corporate clients, reports, case studies and news.',
+    pages: [['coverhome', 'Home or landing'], ['coverabout', 'About'], ['coverservice', 'Service']], fonts: ['Fraunces 500', 'Amiri'], fontLabel: 'Magazine letters (Fraunces, Amiri for Arabic)', base: 'paper', own: { paper: '#f7f2e8', deep: '#211c17' } },
 ];
+export const JOBS = ['Open', 'Services', 'Work', 'Cards', 'Intro', 'Detail', 'Contact'];
+/** The four styles whose parts are named <style><job>. */
+export const JOB_STYLES = ['screen', 'show', 'wall', 'cover'];
+const jobs = (...names) => names.flatMap((n) => JOB_STYLES.map((id) => id + n));
 export const styleOf = (id) => STYLES.find((s) => s.id === id) || null;
 export const styleFonts = (id) => [['', (styleOf(id) || STYLES[2]).fontLabel], ['site', "The site's own title font"]];
 /** Parts that open a page with their own picture: the header sits over them and no shape moves behind them. */
-export const STYLE_OPENERS = new Set(['pressHero', 'pressIntro', 'pressFollow', 'streetGate', 'streetHero', 'streetFull', 'streetPanels']);
+export const STYLE_OPENERS = new Set(['pressHero', 'pressIntro', 'pressFollow', 'streetGate', 'streetHero', 'streetFull', 'streetPanels', ...jobs('Open', 'Intro'), 'screenDetail']);
 /** Which style a section type belongs to ('' = an ordinary section). */
-export const styleOfType = (type) => (/^(press|street|table)[A-Z]/.exec(String(type || '')) || [])[1] || '';
+export const styleOfType = (type) => (/^(press|street|table|screen|show|wall|cover)[A-Z]/.exec(String(type || '')) || [])[1] || '';
 
 /** The four colours of a style: the site's own, or the ones chosen for that style. */
 export function styleColours(theme, id = 'table') {
-  const t = theme || {}, own = isObj(t[id]) ? t[id] : {}, sec = isObj(t.sections) ? t.sections : {};
+  const t = theme || {}, st = STYLES.find((x) => x.id === id), own = { ...((st && st.own) || {}) }, sec = isObj(t.sections) ? t.sections : {};
+  Object.entries(isObj(t[id]) ? t[id] : {}).forEach(([k, v]) => { if (hex(v)) own[k] = v; });
   return {
+    ...(own.extra ? { extra: own.extra } : {}),
     pop: hex(own.pop) ? own.pop : hex(t.accent) ? t.accent : '#ffcb08',
     paper: hex(own.paper) ? own.paper : '#ffffff',
     deep: hex(own.deep) ? own.deep : hex(t.ink) ? t.ink : '#002a52',
@@ -40,7 +56,13 @@ export function styleColours(theme, id = 'table') {
   };
 }
 const AUTO = { pressHero: 'paper', pressIntro: 'paper', pressState: 'paper', pressFan: 'pop', pressSheets: 'paper', pressCards: 'pop', pressFollow: 'paper', pressContact: 'deep',
-  streetGate: 'pop', streetHero: 'deep', streetRoad: 'pop', streetList: 'deep', streetFull: 'deep', streetPanels: 'deep', streetContact: 'pop' };
+  streetGate: 'pop', streetHero: 'deep', streetRoad: 'pop', streetList: 'deep', streetFull: 'deep', streetPanels: 'deep', streetContact: 'pop',
+  screenOpen: 'deep', screenIntro: 'deep', screenServices: 'deep', screenDetail: 'deep', screenWork: 'paper', screenCards: 'deep', screenContact: 'deep',
+  showOpen: 'paper', showIntro: 'paper', showServices: 'paper', showDetail: 'paper', showWork: 'paper', showCards: 'paper', showContact: 'paper',
+  wallOpen: 'paper', wallIntro: 'paper', wallServices: 'pop', wallDetail: 'paper', wallWork: 'deep', wallCards: 'paper', wallContact: 'paper',
+  coverOpen: 'paper', coverIntro: 'paper', coverServices: 'paper', coverDetail: 'paper', coverWork: 'paper', coverCards: 'deep', coverContact: 'paper' };
+/** The colours of the wall's blocks, one after the other, never the one they stand on. */
+export const blockTone = (n, on = '') => { const L = ['ground', 'extra', 'pop', 'deep'].filter((x) => x !== on); return L[((n % L.length) + L.length) % L.length]; };
 /** The colour a section stands on ('' = none). */
 export function styleTone(sec) {
   const v = sec && sec.tone; if (v === 'none') return '';
@@ -48,8 +70,8 @@ export function styleTone(sec) {
 }
 
 /* ---------- sections that fill themselves ---------- */
-const CARDS = new Set(['pressFan', 'pressFollow', 'streetList', 'streetPanels']);
-const LEAD = new Set(['pressHero', 'pressIntro', 'pressFollow', 'streetGate', 'streetHero']);
+const CARDS = new Set(['pressFan', 'pressFollow', 'streetList', 'streetPanels', ...jobs('Services', 'Detail'), 'screenOpen', 'wallOpen', 'coverOpen', 'styleSlides']);
+const LEAD = new Set(['pressHero', 'pressIntro', 'pressFollow', 'streetGate', 'streetHero', 'screenIntro', 'wallIntro', 'coverOpen', 'coverIntro']);
 const TURNS = new Set(['pressCards', 'streetFull']);
 export const STYLE_FILLED = new Set([...CARDS, ...LEAD, ...TURNS]);
 /** The services a list section shows: those under its category, else under the page's, else every group of every company. */
@@ -60,11 +82,12 @@ export function styleServices(sec, H) {
 /**
  * One section with its services and, where no picture was chosen, a picture of your services.
  * @param {any} sec @param {{ ownerCat:string, byId:(id:string)=>any, kids:(id:string)=>any[], companies:()=>any[], cover:(c:any)=>string, item:(c:any)=>any }} H from servicesfill.js
+ * @param {(id:string)=>string} [model] the 3D model of a service (modelsections.js serviceModel)
  */
-export function fillStyle(sec, H) {
+export function fillStyle(sec, H, model) {
   if (!STYLE_FILLED.has(sec.type)) return sec;
   const out = { ...sec };
-  if (CARDS.has(sec.type) && sec.source === 'tree') out.stackCards = styleServices(sec, H).slice(0, Math.max(1, Math.min(16, +sec.limit || 8))).map((c) => H.item(c));
+  if (CARDS.has(sec.type) && sec.source === 'tree') out.stackCards = styleServices(sec, H).slice(0, Math.max(1, Math.min(16, +sec.limit || 8))).map((c) => (model && /^show/.test(sec.type) ? { ...H.item(c), model: model(c.id) } : H.item(c)));
   if ((LEAD.has(sec.type) && !sec.media) || TURNS.has(sec.type)) {
     const c = H.byId(H.ownerCat), pics = [...new Set([c ? H.cover(c) : '', ...styleServices({}, H).map(H.cover)].filter(Boolean))];
     if (LEAD.has(sec.type)) { if (pics[0]) out.media = pics[0]; }
@@ -74,11 +97,11 @@ export function fillStyle(sec, H) {
 }
 
 /* ---------- from one style to another ---------- */
-/** The same job in each style: [table, press, street]. */
+/** The same job in each style: [table, press, street, screen, show, wall, cover]. */
 export const MATCHES = [
   ['tableAsk', 'pressHero', 'streetGate'], ['tableDoors', 'pressFan', 'streetList'], ['tableDesk', 'pressSheets', 'streetRoad'], ['tableTalk', 'pressCards', 'streetFull'],
-  ['tableHero', 'pressIntro', 'streetHero'], ['tableStack', 'pressFollow', 'streetPanels'], ['tableContact', 'pressContact', 'streetContact']];
-const COL = { table: 0, press: 1, street: 2 };
+  ['tableHero', 'pressIntro', 'streetHero'], ['tableStack', 'pressFollow', 'streetPanels'], ['tableContact', 'pressContact', 'streetContact']].map((row, i) => [...row, ...JOB_STYLES.map((id) => id + JOBS[i])]);
+const COL = { table: 0, press: 1, street: 2, screen: 3, show: 4, wall: 5, cover: 6 };
 /** The matching section type in another style, or '' when that style has none. */
 export function matchType(type, id) { const row = MATCHES.find((r) => r.includes(type)); return row ? row[COL[id]] || '' : ''; }
 /** The Numbers style each look uses. */

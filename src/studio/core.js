@@ -103,8 +103,8 @@ const rgba=(hex,a)=>`rgba(${hexRgb(hex).join(",")},${a})`;
 /* ---------- fonts ----------
    index.html loads the starter fonts. Any other font picked in the studio is loaded from Google Fonts when it is first used. */
 const PRELOADED=new Set(["Sora","IBM Plex Sans Arabic","Space Grotesk","Manrope","Unbounded","Inter","JetBrains Mono","IBM Plex Mono"]);
-/* title fonts of the three styles (stylekit.js): only the heavy weights they use */
-const FONT_AX={"Sora 800":"Sora:wght@600;800","Almarai 800":"Almarai:wght@400;800","Archivo 80":"Archivo:wdth,wght@80,700;80,900","Cairo 900":"Cairo:wght@700;900"};
+/* title fonts of the site styles (stylekit.js): only the heavy weights they use */
+const FONT_AX={"Sora 800":"Sora:wght@600;800","Almarai 800":"Almarai:wght@400;800","Archivo 80":"Archivo:wdth,wght@80,700;80,900","Cairo 900":"Cairo:wght@700;900","Syne 800":"Syne:wght@600;800","Readex Pro 600":"Readex+Pro:wght@400;600","Outfit 700":"Outfit:wght@500;700","Tajawal 800":"Tajawal:wght@500;800","Rubik 900":"Rubik:wght@700;900","Fraunces 500":"Fraunces:opsz,wght@9..144,400;9..144,600"};
 const FONT_W={"Outfit":"300;400;500;600","Syne":"400;500;600;700","Archivo":"300;400;500;600","Poppins":"300;400;500;600","Fraunces":"300;400;500;600","Playfair Display":"400;500;600","Cairo":"300;400;500;600","Tajawal":"300;400;500","Noto Kufi Arabic":"300;400;500;600","Readex Pro":"300;400;500;600","Almarai":"300;400","Alexandria":"300;400;500;600","Caveat":"400;500;600","Kalam":"300;400","Marhey":"400;500;600","Reem Kufi Ink":""};
 const fontsAsked=new Set();
 function loadFonts(names){

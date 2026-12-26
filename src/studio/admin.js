@@ -2365,7 +2365,7 @@ function panelPages(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview draft shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
   body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>New page</span>",onclick:()=>openNewPage()}),
-    h("span",{class:"hint",text:"Six ways in one window: one of the three site styles, plan it with me, from a service, a ready-made starter, a Spotlight page, or Surprise me."})));
+    h("span",{class:"hint",text:"Six ways in one window: one of the seven site styles, plan it with me, from a service, a ready-made starter, a Spotlight page, or Surprise me."})));
   const several=pagesBulkButton(()=>openPanel("pages"));
   if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many pages to delete, duplicate, or put in or out of the menu in one go."})));
   const bulk=pagesBulkCard(()=>openPanel("pages")); if (bulk){ body.append(bulk); return; }
@@ -3164,10 +3164,10 @@ function openNewPage(start){
     h("div",{class:"pp-tiles"},...PAGE_TEMPLATES.map(([v,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top. Undo takes it back."); }},h("b",{text:l.replace(/ \(.*$/,"")}),/\(/.test(l)?h("small",{text:l.replace(/^[^(]*\(/,"").replace(/\)$/,"")}):null))));
   const spots=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"It starts switched off. Set its dates and words, then turn it on and Publish."}),
     spotTiles(p=>{ close(); Admin.sel.pages=p.id; openPanel("pages"); toast("New Spotlight page made, switched off. Undo takes it back."); }));
-  const styles=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Three whole looks. Pick a page: it comes with its sections, look and pop-ups. Colours are in Design → Whole look."}),
+  const styles=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Seven whole looks. Pick a page: it comes with its sections, look and pop-ups. Colours are in Design → Whole look."}),
     ...STYLES.map(st=>h("div",{class:"np-style"},h("b",{text:st.label}),h("small",{class:"hint",text:st.best}),h("div",{class:"pp-tiles"},...st.pages.map(([k,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); makeStylePage(k); }},h("span",{class:"sty-pic",html:starterDrawing(k)}),h("b",{text:l})))))));
   const doors=h("div",{class:"pp-tiles"},
-    door("One of three site styles","On press, On the street or On the table: a home, about or service page.",()=>{ doors.hidden=true; styles.hidden=false; }),
+    door("One of seven site styles","On press, On screen, On show, On the wall and more: a home, about or service page.",()=>{ doors.hidden=true; styles.hidden=false; }),
     door("Plan it with me","A few questions, then a list of sections to tick.",()=>{ close(); openPagePlan(); }),
     door("From a service","A page that follows a service in your tree and keeps up with it.",()=>{ close(); createFromServices(); },svc?"":"Add services in Services and categories first."),
     door("Ready-made starter","Service, catalogue, case study, pricing, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),

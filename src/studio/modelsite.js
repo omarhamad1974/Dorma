@@ -40,13 +40,18 @@ function modelHero(cfg, sec, { dispose, first }) {
   };
   return root;
 }
+/** Run it again whenever a font arrives late (the measured width changes with it), until the page is left. */
+export function onFonts(fit, el) {
+  const F = document.fonts; if (!F) return; if (F.ready) void F.ready.then(fit);
+  const late = () => { if (el.isConnected) fit(); else F.removeEventListener('loadingdone', late); }; if (F.addEventListener) F.addEventListener('loadingdone', late);
+}
 /** The very large title fills the width in one or two lines, whatever its length. */
 function fitGiant(root, title) {
-  const fit = () => { if (!title.isConnected) { ro.disconnect(); return; } const w = root.clientWidth * 0.94, max = Math.min(root.clientWidth * 0.24, innerHeight * (document.documentElement.dir === 'rtl' ? 0.23 : 0.32)); title.style.cssText = 'font-size:100px;white-space:nowrap;width:max-content'; const one = (100 * w) / Math.max(1, title.offsetWidth); title.style.width = '';
+  const fit = () => { if (!title.isConnected || !root.clientWidth || !innerHeight) return; const w = root.clientWidth * 0.94, max = Math.min(root.clientWidth * 0.24, innerHeight * (document.documentElement.dir === 'rtl' ? 0.23 : 0.32)); title.style.cssText = 'font-size:100px;white-space:nowrap;width:max-content'; const one = (100 * w) / Math.max(1, title.offsetWidth); title.style.width = '';
     const two = one < Math.min(92, root.clientWidth * 0.15); title.classList.toggle('two', two); title.style.whiteSpace = two ? 'normal' : 'nowrap';
     let size = Math.min(max, two ? one * 1.85 : one); title.style.fontSize = size + 'px'; for (let i = 0; two && i < 12 && title.scrollWidth > w + 1; i++) { size *= 0.93; title.style.fontSize = size + 'px'; }
-    root.style.setProperty('--gt', Math.round(title.offsetHeight * 0.52) + 'px'); }; // the model stands in front of its lower half
-  const ro = new ResizeObserver(fit); ro.observe(root); fit(); if (document.fonts && document.fonts.ready) void document.fonts.ready.then(fit);
+    root.style.setProperty('--gt', Math.round(title.offsetHeight * (innerWidth < innerHeight ? 0.8 : 0.52)) + 'px'); }; // the model stands in front of its lower half
+  const ro = new ResizeObserver(fit); ro.observe(root); fit(); onFonts(fit, title);
 }
 
 /* ---------- gallery ---------- */
