@@ -432,6 +432,23 @@ Section: 3D object on scroll
 The object: Product box
 
 ---
+Section: 3D opening (one large model)
+Title: Built to be noticed
+Layout: A very large title behind the model
+
+---
+Section: 3D model gallery (pick one to turn it)
+Heading: Our products in 3D
+
+---
+Section: 3D tour (points to tap on a model)
+Heading: Look around the booth
+
+---
+Section: 3D service menu (your services, each with a model)
+Heading: What we make
+
+---
 Section: Animation
 Heading: Ideas that move
 Words: Beside it, animation at the end

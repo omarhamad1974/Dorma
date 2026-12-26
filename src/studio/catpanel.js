@@ -177,6 +177,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
             const refDet = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
             refDet.addEventListener("toggle", () => { if (refDet.open && refDet.childNodes.length < 2) refDet.append(refEditor(c), h("button", { type: "button", class: "btn sm", text: "All service references", onclick: () => openPanel("svcRefs") })); });
             const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
+            const mod = F(c, "model", "media", "3D model (for the 3D service menu; empty: one that fits its name)", { wide: true, allowNone: true, noAuto: true, kinds: ["model"], noun: "3D models" }, () => { if (!c.model) delete c.model; onChange(); });
             const make = h("button", { class: "btn sm primary", type: "button", html: IC.plus + "<span>Make from this</span>",
               title: "Make a page, a pop-up, a carousel or a section from " + plain(c.label) + ". It follows the tree, so new services show by themselves.", onclick: () => makeDialog(D, c) });
             /* how it shows inside its parent's cards (servicesfill cardLook, mediasections dress) */
@@ -202,7 +203,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               ...(PKF[c.popKind] || []).map(([k, kind, label, o]) => F(pk, k, kind, label, o || {}, pkSave))); say(); };
             pkDraw();
             const popPage = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn || c.guide || c.guideOff || c.popKind ? " ✓" : "") }), opens, pkBox, popCta, guide, btns);
-            det.append(look, popPage, short, line, hideDesc, desc, refDet, cover, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
+            det.append(look, popPage, short, line, hideDesc, desc, refDet, cover, mod, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
           } else det.append(bank);
           row.append(det);
         }

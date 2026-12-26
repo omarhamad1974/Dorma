@@ -5,7 +5,8 @@
 import { gsap } from 'gsap';
 import './turn3d.css';
 import { h, buttonEl, deviceReduce, eyebrowEl, emphasize, mediaBox, mediaItem, mediaUrl, modelThumb, reduce, richText, sceneCanvas } from './core';
-import { frameAt, hasObject, modelSkins, poseAt, stillOf, turn3dOk, turn3dSettings, turnPlan } from './turn3d';
+import { modelOf } from './modelsections';
+import { frameAt, hasObject, modelPlan, modelSkins, poseAt, stillOf, turn3dOk, turn3dSettings, turnPlan } from './turn3d';
 import { scrub } from './tablesite';
 
 const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2') || !!document.createElement('canvas').getContext('webgl'); } catch { return false; } };
@@ -23,6 +24,7 @@ export async function picture(cfg, id) {
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return { image: c, ratio: c.width / c.height };
 }
 
+const ease3 = (t) => t * t * (3 - 2 * t);
 /** The pictures for a model's surfaces, ready to draw (turn3dgl.js model). */
 export async function skinPictures(cfg, m, sec) {
   const parts = new Map(((m && m.parts) || []).map((p) => [p.name, p])), out = {};
@@ -33,9 +35,9 @@ export async function skinPictures(cfg, m, sec) {
 export const standing = (S, m) => { const stands = S.stands || (m && m.stands) || ''; return { ...S, stands, tilt: S.tilt + (stands === 'table' ? 26 : 0) }; };
 
 export function turn3dSection(cfg, sec, { dispose = () => {} } = {}) {
-  const S0 = turn3dSettings(sec), S = S0.kind === 'model' ? standing(S0, mediaItem(cfg, sec.model)) : S0, n = S.stops.length;
+  const S0 = turn3dSettings(sec), S = S0.kind === 'model' ? standing(S0, modelOf(cfg, sec.model)) : S0, n = S.stops.length;
   const live = hasObject(sec) && !window['__DORMA_PRERENDER__'] && turn3dOk({ webgl: webgl(), reduce: reduce || deviceReduce, saveData: !!(navigator['connection'] && navigator['connection'].saveData), phone: isPhone(), phones: S.phones, kind: S.kind });
-  const still = stillOf(sec), box = still ? mediaBox(cfg, still, { ratio: 1, res: 1200, cls: 't3-still' }) : S.kind === 'model' && modelThumb(mediaItem(cfg, sec.model)) ? h('div', { class: 't3-still' }, h('img', { src: modelThumb(mediaItem(cfg, sec.model)), alt: '', loading: 'lazy', decoding: 'async' })) : null;
+  const still = stillOf(sec), box = still ? mediaBox(cfg, still, { ratio: 1, res: 1200, cls: 't3-still' }) : S.kind === 'model' && modelThumb(modelOf(cfg, sec.model)) ? h('div', { class: 't3-still' }, h('img', { src: modelThumb(modelOf(cfg, sec.model)), alt: '', loading: 'lazy', decoding: 'async' })) : null;
   const stage = h('div', { class: 't3-stage', 'aria-hidden': 'true' }, box);
   const stops = S.stops.map((s, i) => {
     const w = h('div', { class: 't3-words' });
@@ -55,6 +57,7 @@ export function turn3dSection(cfg, sec, { dispose = () => {} } = {}) {
 function start(cfg, sec, S, root, stage, dispose) {
   let on = true, near = false, seen = false, busy = false, progress = 0;
   const plan = turnPlan(S.stops, S), want = { x: 0, y: 0 }, at = { turn: plan[0], side: poseAt(S, 0, plan).side, zoom: S.stops[0].zoom, under: poseAt(S, 0, plan).under, px: 0, py: 0, t: 0 };
+  const who = modelPlan(S.stops), cast = new Map(); let flip = null, shown = -1; // other models at later stops
   let scene = null, spin = null, frames = null, size = () => {};
   const fail = (e) => { console.warn('3D object could not load', e); root.classList.replace('t3-live', 't3-flat'); stop(); };
   const load = async () => {
@@ -71,12 +74,19 @@ function start(cfg, sec, S, root, stage, dispose) {
         frames = (await readFrames(url, phone ? Math.min(36, S.frames) : S.frames, { max: phone ? 640 : 900, onFirst: first, alive: () => on })).frames;
       } else {
         const [gl, art, back] = await Promise.all([import('./turn3dgl'), S.kind === 'model' ? null : picture(cfg, sec.art), S.kind === 'model' ? null : picture(cfg, sec.art2)]); if (!on) return;
-        const m = S.kind === 'model' ? mediaItem(cfg, sec.model) : null;
+        const m = S.kind === 'model' ? modelOf(cfg, sec.model) : null;
         const skins = m ? await skinPictures(cfg, m, sec) : {}; if (!on) return;
         const sc = await gl.scene3d({ S, art, back, url: m ? mediaUrl(m) : '', skins }); if (!on) { sc.dispose(); return; }
-        scene = sc; sc.canvas.className = 't3-canvas'; stage.append(sc.canvas); size(); frame(0, 16); root.classList.add('t3-on');
+        scene = sc; sc.canvas.className = 't3-canvas'; stage.append(sc.canvas); size(); frame(0, 16); root.classList.add('t3-on'); if (m) void more(gl, sc.current());
       }
     } catch (e) { if (on) fail(e); }
+  };
+  /* the models of the later stops are made ready one after the other, once the first one stands there */
+  const more = async (gl, first) => {
+    cast.set(-1, { o: first, tilt: S.tilt });
+    for (const i of new Set(who)) { if (i < 0) continue; const st = S.stops[i], m = modelOf(cfg, st.model); if (!m) continue;
+      try { const S1 = standing({ ...S, stands: '', tilt: turn3dSettings(sec).tilt }, m), skins = await skinPictures(cfg, m, st); if (!on || !scene) return; const o = await scene.add({ S: S1, url: mediaUrl(m), skins }); if (!on || !scene) return; cast.set(i, { o, tilt: S1.tilt }); }
+      catch (e) { console.warn('A 3D model at a stop could not load', e); } }
   };
   let W = 0, H = 0;
   size = () => { W = stage.clientWidth; H = stage.clientHeight; if (scene && W && H) scene.size(W, H); };
@@ -87,8 +97,11 @@ function start(cfg, sec, S, root, stage, dispose) {
     at.turn += (p.turn - at.turn) * k; at.side += (p.side - at.side) * k; at.zoom += (p.zoom - at.zoom) * k; at.under += (p.under - at.under) * k; at.px += (want.x - at.px) * k; at.py += (want.y - at.py) * k; at.t += dt / 1000;
     const float = Math.sin(at.t * 1.1) * 0.018;
     if (scene) {
+      const to = who[Math.round(Math.max(0, Math.min(1, progress)) * (S.stops.length - 1))];
+      if (!flip && to !== shown && cast.has(to)) flip = { to, t: 0, done: false };
+      let k2 = 1, extra = 0; if (flip) { flip.t = Math.min(1, flip.t + dt / 640); const s = ease3(flip.t); k2 = 1 - 0.4 * Math.sin(Math.PI * s); if (!flip.done && s >= 0.5) { flip.done = true; shown = flip.to; scene.use(cast.get(shown).o); } extra = 180 * s - (flip.done ? 180 : 0); if (flip.t >= 1) flip = null; }
       const v = scene.view(), big = at.zoom * S.size * (phone ? Math.min(0.74, v.w * 0.42) : Math.min(1.12, v.w * 0.25));
-      scene.draw({ turn: at.turn + at.px * 10, tilt: S.tilt + at.py * 6, x: phone ? 0 : at.side * rtl * v.w * 0.235, y: phone ? v.h * 0.19 : v.h * (0.02 + 0.15 * at.under), k: big * (phone ? 1 : 1 - 0.28 * at.under), lift: float });
+      scene.draw({ turn: at.turn + extra + at.px * 10, tilt: (cast.has(shown) ? cast.get(shown).tilt : S.tilt) + at.py * 6, x: phone ? 0 : at.side * rtl * v.w * 0.235, y: phone ? v.h * 0.19 : v.h * (0.02 + 0.15 * at.under), k: big * k2 * (phone ? 1 : 1 - 0.28 * at.under), lift: float });
     } else if (spin) {
       if (frames) spin.put(frames[frameAt(at.turn, frames.length)]);
       const hh = Math.min(phone ? H * 0.46 : H * 0.72, (phone ? W * 0.86 : W * 0.44) / spin.ratio) * S.size * at.zoom * (phone ? 1 : 1 - 0.28 * at.under);

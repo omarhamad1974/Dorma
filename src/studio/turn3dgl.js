@@ -1,7 +1,7 @@
 /* ================= 3D OBJECT ON SCROLL · DRAWING (OGL) =================
    Builds the ready shapes (box, bag, can, mug, book, sheet) with the editor's artwork on them, or opens a .glb file, and
    draws the object at the angle and place it is told. Loaded only when a turn3d section comes near the screen. */
-import { Renderer, Camera, Transform, Program, Mesh, Geometry, Plane, Cylinder, Torus, Texture, GLTFLoader, Vec3 } from 'ogl';
+import { Renderer, Camera, Transform, Program, Mesh, Geometry, Plane, Cylinder, Torus, Texture, GLTFLoader, Raycast, Mat4, Vec3 } from 'ogl';
 import { artArea, copies, standAngle } from './turn3d';
 
 const VERTEX = `
@@ -130,6 +130,8 @@ function complete(geo) {
 
 /** How much of a glTF material you can't see through (1 = solid): clear plastic and glass, or an ordinary see-through colour. */
 const solid = (p) => { const t = p.extensions && p.extensions.KHR_materials_transmission; return t && t.transmissionFactor > 0 ? Math.max(0.12, 1 - 0.9 * t.transmissionFactor) : p.alphaMode === 'BLEND' && p.baseColorFactor ? Math.min(1, p.baseColorFactor[3]) : 1; };
+/** A picture as it lies on a surface of a model. */
+const layOf = (M, s) => ({ map: M.texture(s.image, false), area: artArea(s.ratio, s.surface, s.fit), color: s.color ? rgb(s.color) : [1, 1, 1] });
 /** A .glb file, in the middle and brought to the size of the ready shapes. skins: other pictures for its surfaces, by
     material name ({ image, ratio, surface, fit, color }). */
 async function model(gl, M, url, S, skins = {}) {
@@ -137,42 +139,70 @@ async function model(gl, M, url, S, skins = {}) {
   const roots = Array.isArray(gltf.scene) ? gltf.scene : [gltf.scene]; roots.forEach((r) => r && r.setParent(g)); g.updateMatrixWorld();
   /* its own pictures first, so it never shows up blank for a moment (a picture that can't be read doesn't hold it back) */
   await Promise.race([Promise.all((gltf.images || []).map((i) => i && i.ready)), new Promise((r) => setTimeout(r, 4000))]);
-  const laid = {}; Object.entries(skins).forEach(([k, s]) => { laid[k] = { map: M.texture(s.image, false), area: artArea(s.ratio, s.surface, s.fit), color: s.color ? rgb(s.color) : [1, 1, 1] }; });
+  const laid = {}, faces = {}; Object.entries(skins).forEach(([k, s]) => { laid[k] = layOf(M, s); });
   g.traverse((n) => { if (!n.geometry) return;
     const p = (n.program && n.program.gltfMaterial) || {}, f = p.baseColorFactor || [1, 1, 1, 1], tex = p.baseColorTexture && p.baseColorTexture.texture;
     const skin = laid[p.name], alpha = solid(p), glow = Math.min(1, 2.4 * Math.max(0, ...(p.emissiveFactor || [0]))), gloss = S.shine * (p.roughnessFactor == null ? 0.7 : 1.2 - p.roughnessFactor);
     const q = skin ? M.part(n.geometry, { ...skin, inside: true, both: true, gloss, glow }) : M.part(n.geometry, { alpha, glow, color: tex || p.baseColorFactor ? f.slice(0, 3).map((x) => Math.pow(x, 1 / 2.2)) : rgb(S.color), map: tex || null, both: true, gloss }); n.program = q.program;
+    if (p.name) { const u = q.program.uniforms; (faces[p.name] = faces[p.name] || []).push({ u, was: Object.fromEntries(['tMap', 'uHas', 'uArea', 'uInside', 'uColor'].map((x) => [x, u[x].value])) }); }
     complete(n.geometry); });
   const measure = () => { lo.fill(1e9); hi.fill(-1e9); g.updateMatrixWorld(true); g.traverse((n) => { const b = n.geometry && n.geometry.attributes.position; if (!b || !b.min || !b.max) return;
     for (let i = 0; i < 8; i++) { v.set((i & 1 ? b.max : b.min)[0], (i & 2 ? b.max : b.min)[1], (i & 4 ? b.max : b.min)[2]).applyMatrix4(n.worldMatrix); [v.x, v.y, v.z].forEach((x, k) => { lo[k] = Math.min(lo[k], x); hi[k] = Math.max(hi[k], x); }); } }); return hi.map((x, i) => x - lo[i]); };
   const up = standAngle(S.stands, measure()); if (up) { g.rotation.x = up * R; measure(); }
   const big = Math.max(hi[1] - lo[1], Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) * 0.8); if (!(big > 0) || big > 1e8) throw new Error('empty model');
   const k = 1.7 / big, mid = new Transform(); g.position.set(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -(lo[2] + hi[2]) / 2); g.setParent(mid); mid.scale.set(k); const o = new Transform(); mid.setParent(o);
-  o.base = (hi[1] - lo[1]) * k / 2; return o; // base: from its middle down to where it stands (the shadow)
+  o.faces = faces; o.base = (hi[1] - lo[1]) * k / 2; return o; // base: from its middle down to where it stands (the shadow)
 }
 
 /**
- * The scene on a canvas.
+ * The scene on a canvas. It holds one object, or several of which one shows (add, use).
+ * Points on an object are kept as [x, y, z, nx, ny, nz]: the place and the way its surface faces, in the object's own space.
  * @param {{ S: any, art?: any, back?: any, url?: string, skins?: any }} o  art/back: pictures ready to draw ({ image, ratio }); skins: see model()
- * @returns {Promise<{ canvas: HTMLCanvasElement, size: (w: number, h: number) => void, draw: (p: { turn: number, tilt: number, x: number, y: number, k: number, lift?: number }) => void, view: () => { w: number, h: number }, dispose: () => void }>}
  */
 export async function scene3d({ S, art = null, back = null, url = '', skins = {} }) {
   const renderer = new Renderer({ dpr: Math.min(2, window.devicePixelRatio || 1), alpha: true, antialias: true, premultipliedAlpha: true });
   const gl = renderer.gl, camera = new Camera(gl, { fov: 26, near: 0.1, far: 40 }); camera.position.set(0, 0, 7);
   const M = maker(gl, S.shine), ready = (a) => (a ? { map: M.texture(a.image), ratio: a.ratio } : null);
-  const world = new Transform(), object = S.kind === 'model' ? await model(gl, M, url, S, skins) : shape(gl, M, S.kind, S, ready(art), ready(back));
-  const holder = new Transform(); object.setParent(holder); holder.setParent(world);
-  let floor = null;
+  const make = (o) => (o.S.kind === 'model' ? model(gl, M, o.url, o.S, o.skins) : Promise.resolve(shape(gl, M, o.S.kind, o.S, ready(o.art), ready(o.back))));
+  const world = new Transform(), holder = new Transform(); holder.setParent(world);
+  let object = await make({ S, art, back, url, skins }), floor = null; object.setParent(holder);
   if (S.shadow) { floor = new Mesh(gl, { geometry: new Plane(gl, { width: 2.3, height: 1.5 }), program: new Program(gl, { vertex: SHADE_V, fragment: SHADE_F, transparent: true, depthWrite: false, cullFace: false }) }); floor.rotation.x = -90 * R; floor.setParent(world); }
-  const see = { w: 1, h: 1 };
+  const see = { w: 1, h: 1 }, a = new Vec3(), b = new Vec3();
   return {
     canvas: gl.canvas,
+    /** Another object, ready but not showing: { S, art, back, url, skins }. */
+    add: make,
+    /** The object that shows. */
+    current: () => object,
+    use(o) { if (!o || o === object) return; object.setParent(null); object = o; object.setParent(holder); },
+    /** Other pictures on a model's surfaces, straight away ({} = back to the ones it came with). */
+    skin(o, list = {}) {
+      Object.entries((o && o.faces) || {}).forEach(([name, meshes]) => { const s = list[name], l = s ? layOf(M, s) : null;
+        meshes.forEach(({ u, was }) => { if (u.tMap.own) gl.deleteTexture(u.tMap.own.texture); u.tMap.own = null; Object.entries(was).forEach(([k, v]) => { u[k].value = v; });
+          if (l) { u.tMap.value = l.map; u.uHas.value = 1; u.uArea.value = l.area; u.uInside.value = 1; u.uColor.value = l.color; } });
+        if (l && meshes[0]) meshes[0].u.tMap.own = l.map; });
+    },
     size(w, h) { renderer.setSize(w, h); camera.perspective({ aspect: w / h }); see.h = 2 * 7 * Math.tan((26 * R) / 2); see.w = see.h * (w / h); },
     view: () => see,
     draw({ turn, tilt, x, y, k, lift = 0 }) {
       object.rotation.y = turn * R; holder.rotation.x = tilt * R; holder.position.set(x, y + lift, 0); holder.scale.set(k);
       if (floor) { floor.position.set(x, y - ((object.base || 0.85) + 0.13) * k, 0); floor.scale.set(k * (1 - lift), k * (1 - lift), 1); floor.rotation.x = (-90 + tilt * 0.9 + 4) * R; }
       renderer.render({ scene: world, camera });
+    },
+    /** What is under the pointer (nx, ny from -1 to 1, up is 1): a point on the object, or null. */
+    pick(nx, ny) {
+      world.updateMatrixWorld(true); const ray = new Raycast(), list = []; ray.castMouse(camera, [nx, ny]); object.traverse((n) => { if (n.geometry && n.geometry.attributes.position) list.push(n); });
+      const packed = list.filter((n) => { const p = n.geometry.attributes.position; return !p.stride || p.stride === 12; }), hits = ray.intersectMeshes(packed, { cullFace: false, includeUV: false }), hit = hits[0]; if (!hit) return null;
+      const inv = new Mat4().inverse(object.worldMatrix), at = hit.hit.point.clone().applyMatrix4(inv), nor = hit.hit.normal ? hit.hit.normal.clone() : ray.direction.clone().scale(-1);
+      if (nor.dot(ray.direction) > 0) nor.scale(-1);
+      const end = hit.hit.point.clone().add(nor).applyMatrix4(inv).sub(at).normalize();
+      return [at.x, at.y, at.z, end.x, end.y, end.z].map((v) => Math.round(v * 1000) / 1000);
+    },
+    /** Where a point stands on the canvas: { x, y } from 0 to 1, and whether its side faces the visitor. */
+    spot(p) {
+      a.set(p[0], p[1], p[2]).applyMatrix4(object.worldMatrix); b.set(p[0] + p[3] * 0.1, p[1] + p[4] * 0.1, p[2] + p[5] * 0.1).applyMatrix4(object.worldMatrix).sub(a);
+      const front = b.x * (camera.position.x - a.x) + b.y * (camera.position.y - a.y) + b.z * (camera.position.z - a.z) > 0; camera.project(a);
+      return { x: (a.x + 1) / 2, y: (1 - a.y) / 2, front };
     },
     dispose() { try { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } catch { /* gone */ } gl.canvas.remove(); },
   };

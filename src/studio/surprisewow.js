@@ -112,7 +112,7 @@ export const WOW_MOODS = [
     bgfx: ['aurora', 'ink', 'bubbles', 'morph', 'goo', 'orbits'], moving: ['blob', 'cmyk'], line: ['wave', 'loop'], edge: ['wave', 'curveIn'], icon: ['float', 'glow'], flow: ['blur', 'rise'], cta: ['breathe', 'glow'] },
 ];
 const LOUD_HEAD = new Set(['gradient', 'shimmer', 'glow', 'cmyk', 'outline', 'marker']);
-const HEROES = new Set(['hero', 'pageBanner', 'heroCarousel', 'hero3d']);
+const HEROES = new Set(['hero', 'pageBanner', 'heroCarousel', 'hero3d', 'modelHero']);
 const ITEM_KINDS = new Set(['cards', 'features', 'steps', 'tabs', 'bento', 'division']);
 const CARD_KINDS = new Set(['cards', 'features', 'bento', 'tabs', 'services', 'steps']);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
