@@ -62,4 +62,5 @@ div.rl-card{cursor:default}div.rl-card:hover{transform:none}
 .mt-pick:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}.mt-pick.on{background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
 .mt-chip3{display:block;width:56px;height:56px;overflow:hidden;border-radius:10px}.mt-chip3:has(.pi){overflow:visible}
 @media (max-width:899px){.mt-3d{display:flex;flex-direction:column;align-items:stretch;gap:16px}.mt-view{position:sticky;top:64px;z-index:3}.mt-view .p3{height:min(40vh,340px);box-shadow:0 14px 24px -16px rgba(0,0,0,.5)}
+  .mt-side .mt-chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--pad,16px)*-1);padding-inline:var(--pad,16px)}.mt-side .mt-chips>*{flex:none}
   .mt-picks{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:calc(var(--pad,16px)*-1);padding-inline:var(--pad,16px)}.mt-pick{flex:0 0 84px}}
