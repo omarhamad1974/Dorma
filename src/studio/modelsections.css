@@ -55,6 +55,7 @@
 .md3-giant>span{display:block;text-align:center}
 .md3-l-behind:not(.md3-first) .md3-giant.md3-giant{top:clamp(24px,5vh,60px)}
 [dir=rtl] .md3 .md3-giant{letter-spacing:0;line-height:1.35}
+#main .md3-l-behind>.md3-giant{text-align:center!important}
 @media(min-width:768px){[dir=rtl] .md3-first .md3-giant.md3-giant{top:clamp(96px,16vh,170px)}}
 .md3-l-behind .md3-in{z-index:1}
 .md3-l-behind .md3-stage{height:clamp(340px,calc(100svh - var(--gt,12vh) - 250px),720px);margin-top:var(--gt,12vh)}

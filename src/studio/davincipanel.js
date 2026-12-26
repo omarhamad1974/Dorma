@@ -26,6 +26,7 @@ import { myStyles, keepStyle, styleDrawing, styleSig, wearStyle } from './davinc
 import { matter, jobsFor, stylePageOf, previewCopy, PREVIEW_PAGE } from './davincigallery';
 import { askBody, leanBody, takeDesigns, wantsAi, linkOk } from './davinciask';
 import { MAKES, makeOf, isMix, DV_LEVELS, dvLevel } from './davincimix';
+import { websiteCard } from './sitemakerpanel';
 
 const LAST = 'dorma.davinci.last';
 const recall = () => { try { return JSON.parse(localStorage.getItem(LAST) || '{}') || {}; } catch { return {}; } };
@@ -84,7 +85,7 @@ export function openDaVinci(o = {}) {
 }
 
 export function panelDaVinci(root) {
-  const box = h('div', { class: 'dvn' }); root.append(box);
+  const box = h('div', { class: 'dvn' }); root.append(websiteCard(), box);
   const draw = () => { box.replaceChildren(makerCard(draw), keptCard('section', draw), keptCard('style', draw)); };
   draw();
   if (start) { start = false; requestAnimationFrame(() => make(draw)); }

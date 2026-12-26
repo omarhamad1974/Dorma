@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { STARTER, SECTION_TYPES, normalize } from '../src/studio/data';
+import { FEELS, OPENINGS, briefFrom, buildWebsite, cleanBrief, leafServices, leftOut, makeHomes, planPages, rootsFor } from '../src/studio/sitemaker';
+import { OBJECTS } from '../src/studio/sitemakerwords';
+import { readyModel } from '../src/studio/readymodels';
+
+const T = (en: string, ar = '') => ({ en, ar });
+const NAMES: [string, string][] = [['design', 'Graphic design'], ['copy', 'Copywriting'], ['photo', 'Photography'], ['web', 'Websites'], ['social', 'Social media'], ['video', 'Video production'], ['seo', 'SEO']];
+function site(o: any = {}): any {
+  const c: any = normalize(JSON.parse(JSON.stringify(STARTER)));
+  c.categories = [{ id: 'agency', label: T('Agency', 'وكالة'), kind: 'service', desc: T('We plan and make.') }, { id: 'group', label: T('Brand'), parent: 'agency' }, ...NAMES.map(([id, en]) => ({ id, label: T(en, 'خ'), parent: 'group', text: T(en + ' text', 'نص'), desc: T(en + ' long text', 'نص طويل'), hideDesc: true })),
+    { id: 'print', label: T('Print'), kind: 'service' }, { id: 'cards', label: T('Business cards'), parent: 'print' }, { id: 'client-logos', label: T('Client logos') }, { id: 'office', label: T('Office') }];
+  c.media = [{ id: 'l1', kind: 'image', url: 'https://x.supabase.co/a.png', category: 'client-logos' }, { id: 'p1', kind: 'image', url: 'https://x.supabase.co/p.png', category: 'print' }, ...[1, 2, 3].map((n) => ({ id: 'w' + n, kind: 'image', url: 'https://x.supabase.co/w' + n + '.png', category: 'office', tags: ['Agency work'] }))];
+  c.pages = [{ id: 'home', title: T('Home'), sections: [{ id: 's', type: 'stats', items: [{ value: 12, label: T('People') }] }] }, { id: 'about-us', title: T('About'), sections: [{ id: 'v', type: 'features', items: [{ title: T('Mission'), text: T('Do it') }, { title: T('Vision'), text: T('See it') }] }] }];
+  c.site.contact = { phone: '+20 100', whatsapp: '+20 100', email: 'a@b.c' }; Object.assign(c, o); return c;
+}
+let n = 0; const uid = () => 'u' + ++n;
+const build = (c: any, b: any, seed = 1, o: any = {}) => normalize(buildWebsite(c, b, makeHomes(c, b, { seed })[0], { uid, ...o }));
+
+describe('the brief', () => {
+  it('is filled in from what the site knows', () => {
+    const c = site(), b = briefFrom(c, 'agency');
+    expect(b.services).toEqual(NAMES.map((x) => x[0])); expect(b.name.en).toMatch(/Agency$/); expect(b.logos).toBe('client-logos'); expect(b.workTag).toBe('');
+    expect(rootsFor(c).map((x: any) => x.id)).toEqual(['agency', 'group', 'print']); expect(leafServices(c, 'print').map((x: any) => x.id)).toEqual(['cards']);
+  });
+  it('turns odd answers into ones that work', () => {
+    const b = cleanBrief(site(), { root: 'agency', name: '', services: ['nope'], colours: ['red'], feel: ['bold', 'x', ...FEELS.map((f) => f[0])], level: 'lots', goal: 'x' });
+    expect(b.services).toHaveLength(7); expect(b.colours).toEqual(['#0072bc', '', '']); expect(b.feel).toHaveLength(3); expect(b.level).toBe('max'); expect(b.goal).toBe('brief'); expect(b.name.en).toBeTruthy();
+  });
+});
+
+describe('three home pages', () => {
+  const c = site(), b = briefFrom(c, 'agency');
+  it('differ in style and in opening, and come out the same for the same seed', () => {
+    for (let seed = 1; seed < 60; seed++) { const L = makeHomes(c, b, { seed }); expect(L).toHaveLength(3); expect(new Set(L.map((x) => x.style)).size).toBe(3); expect(new Set(L.map((x) => x.open)).size).toBe(3); }
+    expect(makeHomes(c, b, { seed: 5 })).toEqual(makeHomes(c, b, { seed: 5 }));
+  });
+  it('three more are never ones already shown', () => {
+    const seen = new Set(makeHomes(c, b, { seed: 2 }).map((x) => x.key)); makeHomes(c, b, { seed: 3, seen }).forEach((x) => expect(seen.has(x.key)).toBe(false));
+  });
+  it('have no 3D when none is wanted', () => {
+    const flat = { ...b, level: 'none' };
+    for (let seed = 1; seed < 30; seed++) makeHomes(c, flat, { seed }).forEach((x) => { expect(OPENINGS.find((o) => o.id === x.open)!.d3).toBe(false); const s = normalize(buildWebsite(c, flat, x, { uid })); expect(JSON.stringify(s.pages)).not.toMatch(/\.glb|"model(Hero|Menu|Tour|Gallery)"/); });
+  });
+});
+
+describe('the whole site', () => {
+  const c = site(), b = briefFrom(c, 'agency'), types = new Set(Object.keys(SECTION_TYPES));
+  it('uses only sections the studio can edit, whatever the home page', () => {
+    for (let seed = 1; seed < 40; seed++) makeHomes(c, b, { seed }).forEach((x) => normalize(buildWebsite(c, b, x, { uid })).pages.forEach((p: any) => { expect(p.sections.length).toBeGreaterThan(1); p.sections.forEach((s: any) => expect(types.has(s.type), s.type).toBe(true)); }));
+  });
+  it('leaves this site as it is and keeps nothing of it that was not asked for', () => {
+    const before = JSON.stringify(c), s = build(c, b);
+    expect(JSON.stringify(c)).toBe(before); expect(s.categories.some((x: any) => ['print', 'cards', 'office'].includes(x.id))).toBe(false); expect(s.media.some((m: any) => m.id === 'p1')).toBe(false); expect(s.media.some((m: any) => m.id === 'l1')).toBe(true);
+    expect(s.posts || []).toHaveLength(0);
+  });
+  it('has a page for every service, linked from the tree, with every link leading somewhere', () => {
+    const s = build(c, b), ids = new Set(s.pages.map((p: any) => p.id)); NAMES.forEach(([id]) => { expect(ids.has('svc-' + id)).toBe(true); expect(s.categories.find((x: any) => x.id === id)).toMatchObject({ page: 'svc-' + id, parent: 'agency' }); });
+    const walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.type === 'page' && v.target) expect(ids.has(v.target), v.target).toBe(true); Object.values(v).forEach(walk); } }; walk(s.pages); walk(s.site.cta);
+  });
+  it('gives a service without a picture one from its Library category, the marked one first', () => {
+    const c2 = site(); c2.media.push({ id: 'd1', kind: 'image', url: 'https://x.supabase.co/d1.png', category: 'design' }, { id: 'd2', kind: 'image', url: 'https://x.supabase.co/d2.png', category: 'design', forSite: true });
+    const s = build(c2, briefFrom(c2, 'agency')); expect(s.categories.find((x: any) => x.id === 'design').cover).toBe('d2'); expect(s.categories.find((x: any) => x.id === 'seo').cover || '').toBe('');
+  });
+  it('a page left out opens as a pop-up instead', () => {
+    const pages = planPages(c, b).map((p) => ({ ...p, on: p.id !== 'svc-seo' })), s = build(c, b, 1, { pages });
+    expect(s.pages.some((p: any) => p.id === 'svc-seo')).toBe(false); expect(JSON.stringify(s.pages)).not.toContain('"target":"svc-seo"'); expect(s.categories.find((x: any) => x.id === 'seo').page || '').toBe('');
+  });
+  it('invents nothing: no work page, numbers or values without real ones', () => {
+    const bare = site(); bare.pages = []; const s = build(bare, briefFrom(bare, 'agency')); expect(s.pages.some((p: any) => p.id === 'work')).toBe(false); expect(JSON.stringify(s.pages)).not.toContain('"stats"'); expect(leftOut(bare, briefFrom(bare, 'agency')).length).toBeGreaterThanOrEqual(3);
+    const w = build(c, { ...b, workTag: 'agency work' }); expect(w.pages.find((p: any) => p.id === 'work')).toBeTruthy(); expect(w.media.filter((m: any) => m.id.startsWith('w'))).toHaveLength(3);
+  });
+  it('another company’s site takes no phone, logo or address from this one', () => {
+    const s = build(c, { ...b, own: false }); expect(s.site.contact).toMatchObject({ phone: '', whatsapp: '', email: '' }); expect(s.site.logo || '').toBe(''); expect(JSON.stringify(s)).not.toContain('+20 100');
+  });
+  it('every object in the word list is a ready model', () => { Object.keys(OBJECTS).forEach((k) => expect(readyModel('3d-models/' + k + '.glb'), k).toBeTruthy()); });
+});

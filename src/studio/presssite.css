@@ -77,9 +77,9 @@ html.sk-press[dir=rtl] #main .sec :is(.h2,.h3){letter-spacing:0;line-height:1.3}
 .sec .st-giant strong{font:800 clamp(3rem,7vw,6.4rem)/1 var(--display);letter-spacing:-.05em;color:var(--fg);direction:ltr;unicode-bidi:isolate}[dir=rtl] .st-giant strong{text-align:right}
 .st-giant .mono{font:500 1.1rem/1.35 var(--body);letter-spacing:0;text-transform:none;color:var(--fg)}
 /* the page look: header and pop-ups */
-html.sk-press .site-head{background:var(--sk-paper);--head-fg:var(--sk-deep);--head-link:var(--sk-deep);color:var(--sk-deep)}
-html.sk-press .site-head :is(.pill,.menu-btn){background:transparent;color:var(--sk-deep);border-color:color-mix(in srgb,var(--sk-deep) 30%,transparent);backdrop-filter:none}
-html.sk-press .site-head .cta-pill{background:var(--sk-deep);color:var(--sk-paper);border-color:transparent}
+html.sk-press .site-head{background:var(--sk-paper);--head-fg:var(--sk-ink,var(--sk-deep));--head-link:var(--sk-ink,var(--sk-deep));color:var(--sk-ink,var(--sk-deep))}
+html.sk-press .site-head :is(.pill,.menu-btn){background:transparent;color:var(--sk-ink,var(--sk-deep));border-color:color-mix(in srgb,var(--sk-ink,var(--sk-deep)) 30%,transparent);backdrop-filter:none}
+html.sk-press .site-head .cta-pill{background:var(--sk-btn,var(--sk-deep));color:var(--sk-btnfg,var(--sk-paper));border-color:transparent}
 html.sk-press body{background:var(--sk-deep)}
 html.sk-press #modalRoot .scrim{background:color-mix(in srgb,var(--sk-pop) 92%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
 html.sk-press #modalRoot .panel{background:var(--sk-paper);border:0;border-radius:0;color:var(--fg);box-shadow:0 10px 60px rgba(0,30,60,.28)}

@@ -41,19 +41,19 @@
 /* Button look (Design → Buttons, a page's or section's own): main buttons, call-to-action buttons and flow
    buttons inside the section. Class bl bl-<look> is set by extras.js cardLook() from btnLook. Text links stay links. */
 .sec.bl :is(.more,.cta-b:not(.arrow-link),.fi.k-button){transition:transform .3s,box-shadow .3s,background .3s,border-color .3s}
-.sec.bl-solid :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--accent);border-color:var(--accent);color:var(--ink,#040915);font-weight:600}
-.sec.bl-solid :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{background:var(--hover,var(--accent));border-color:var(--hover,var(--accent))}
-.sec.bl-outline :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:transparent;border:1.5px solid var(--accent);color:var(--fg)}
-.sec.bl-outline :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{background:var(--accent-soft)}
-.sec.bl-glass :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--glass);border:1px solid var(--faint);color:var(--fg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.sec.bl-glass :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{border-color:var(--accent-line)}
-.sec.bl-lifted :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--panel);border:1px solid transparent;color:var(--fg);box-shadow:0 2px 5px rgba(0,0,0,.18),0 12px 26px -12px rgba(0,0,0,.6);animation:none}
-.sec.bl-lifted :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{transform:translateY(-3px);box-shadow:0 4px 8px rgba(0,0,0,.2),0 18px 34px -14px rgba(0,0,0,.65);border-color:var(--accent-line)}
-.sec.bl-print :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--accent);border:1.5px solid var(--accent);color:var(--ink,#040915);font-weight:700;border-radius:0;box-shadow:4px 4px 0 0 var(--fg);animation:none}
-.sec.bl-print :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{transform:translate(2px,2px);box-shadow:2px 2px 0 0 var(--fg)}
-[dir="rtl"] .sec.bl-print :is(.more,.cta-b:not(.arrow-link),.fi.k-button){box-shadow:-4px 4px 0 0 var(--fg)}
-.sec.bl-pill :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--fg);border-radius:100px;animation:none;box-shadow:none}
-.sec.bl-pill :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{background:var(--accent-line)}
+:is(.sec,.t3).bl-solid :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--accent);border-color:var(--accent);color:var(--ink,#040915);font-weight:600}
+:is(.sec,.t3).bl-solid :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{background:var(--hover,var(--accent));border-color:var(--hover,var(--accent))}
+:is(.sec,.t3).bl-outline :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:transparent;border:1.5px solid var(--accent);color:var(--fg)}
+:is(.sec,.t3).bl-outline :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{background:var(--accent-soft)}
+:is(.sec,.t3).bl-glass :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--glass);border:1px solid var(--faint);color:var(--fg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+:is(.sec,.t3).bl-glass :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{border-color:var(--accent-line)}
+:is(.sec,.t3).bl-lifted :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--panel);border:1px solid transparent;color:var(--fg);box-shadow:0 2px 5px rgba(0,0,0,.18),0 12px 26px -12px rgba(0,0,0,.6);animation:none}
+:is(.sec,.t3).bl-lifted :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{transform:translateY(-3px);box-shadow:0 4px 8px rgba(0,0,0,.2),0 18px 34px -14px rgba(0,0,0,.65);border-color:var(--accent-line)}
+:is(.sec,.t3).bl-print :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--accent);border:1.5px solid var(--accent);color:var(--ink,#040915);font-weight:700;border-radius:0;box-shadow:4px 4px 0 0 var(--fg);animation:none}
+:is(.sec,.t3).bl-print :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{transform:translate(2px,2px);box-shadow:2px 2px 0 0 var(--fg)}
+[dir="rtl"] :is(.sec,.t3).bl-print :is(.more,.cta-b:not(.arrow-link),.fi.k-button){box-shadow:-4px 4px 0 0 var(--fg)}
+:is(.sec,.t3).bl-pill :is(.more,.cta-b:not(.arrow-link),.fi.k-button){background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--fg);border-radius:100px;animation:none;box-shadow:none}
+:is(.sec,.t3).bl-pill :is(.more,.cta-b:not(.arrow-link),.fi.k-button):hover{background:var(--accent-line)}
 @media (prefers-reduced-motion:reduce){.sec.bl :is(.more,.cta-b,.fi.k-button):hover{transform:none}}
 
 /* short descriptions hidden for a news or blog section (extras.js cardDescHidden) */

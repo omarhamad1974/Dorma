@@ -33,7 +33,7 @@ html.sk-show .sec .md3-head{text-align:center;margin-inline:auto}html.sk-show #m
 .shw-ways{display:flex;flex-direction:column;gap:12px}.shw-ways .st-way{padding:18px 26px;border:0;border-radius:28px;background:color-mix(in srgb,var(--fg) 12%,transparent);transition:background-color .25s,transform .3s}.shw-ways .st-way b{font:600 clamp(1.1rem,1.5vw,1.35rem)/1.3 var(--body)}@media (hover:hover){.shw-ways button.st-way:hover{background:color-mix(in srgb,var(--fg) 22%,transparent);transform:translateY(-2px)}}
 /* the page look */
 html.sk-show .site-head{background:color-mix(in srgb,var(--sk-paper) 80%,transparent);backdrop-filter:blur(14px)}
-html.sk-show .site-head .cta-pill{background:var(--sk-deep);color:#fff;border-color:transparent;border-radius:99px}
+html.sk-show .site-head .cta-pill{background:var(--sk-btn,var(--sk-deep));color:var(--sk-btnfg,#fff);border-color:transparent;border-radius:99px}
 html.sk-show .sec .st-giant strong{font-size:clamp(3.6rem,8vw,8rem);font-weight:700;line-height:1}
 html.sk-show #modalRoot .panel{background:#fff;color:var(--fg);border:0;border-radius:32px;box-shadow:none}html.sk-show #modalRoot :is(.corner,.scan),html.sk-show #modalRoot .panel::before{display:none}
 @media (max-width:900px){.shw-panel,.shw-talk{grid-template-columns:minmax(0,1fr)}.shw-photo,.shw-flip .shw-photo{order:0}.shw-photo .ph{height:44vh}}

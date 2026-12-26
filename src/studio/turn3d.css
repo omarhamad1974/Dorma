@@ -31,6 +31,8 @@
 .t3-start .t3-words,.t3-end .t3-words{width:min(30rem,42%)}
 .t3-credit{position:relative;z-index:1;padding:0 0 14px;font-size:.75rem;opacity:.65}
 .t3-credit p{margin:0}
+/* first on the page: the moving stage runs up behind the header (site.js), a still one keeps clear of it */
+#main.t3-first>.t3-flat:first-child{padding-top:130px}
 /* still: the picture first, then every stop as an ordinary block */
 .t3-flat{padding:clamp(56px,9vw,120px) 0}
 .t3-flat .t3-stage{width:min(460px,80%);margin:0 auto clamp(28px,5vw,56px)}
@@ -38,7 +40,7 @@
 .t3-flat .t3-stop{padding:clamp(18px,3vw,36px) 0}
 .t3-flat .t3-words{width:min(36rem,100%);max-width:none;margin-inline:auto}
 @media (max-width:767px){
-  .t3-live .t3-stop,.t3-live .t3-center{align-items:end;padding:0 0 max(13vh,96px)}
+  .t3-live .t3-stop,.t3-live .t3-center{align-items:end;padding:0 0 max(15vh,128px)}
   .t3-start .t3-words,.t3-end .t3-words{width:100%;max-width:none}
   .t3-live .t3-words{padding-top:54vh;opacity:var(--t3-o,1)}
   .t3-live.t3-one .t3-stop{align-items:start;padding:0}
