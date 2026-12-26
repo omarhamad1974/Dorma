@@ -20,6 +20,7 @@ import { serviceModel } from './modelsections';
 import { rulePool } from './smartfill';
 import { isSpot } from './spotlight';
 import { davinciDesigns } from './davincigallery';
+import { atLevel, lookLevel, restyleAt } from './lookslevel';
 import { myStyles, wearStyle } from './davincistyle';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -159,6 +160,34 @@ export function magicDesigns(cfg, page, sec, { make, blank, seen = new Set(), rn
   const older = sectionDesigns(cfg, base, { n, seen, rng, types }).map((o) => ({ ...o, make: () => restyle(base, o.type, o.look) }));
   const unused = older.filter((o) => !seen.has(o.sig)), first = news.slice(0, unused.length || !fresh.length ? n - 1 : n);
   return [...first, ...unused, ...news.slice(first.length), ...older.filter((o) => seen.has(o.sig))].slice(0, n);
+}
+
+/**
+ * Three designs for the Da Vinci button on the page (and Site map), at a level:
+ *   close  the section's own modern designs, the older templates and saved blocks, as they are
+ *   fresh  the mix the magic word picks from: two of the newer designs and one older one, livelier
+ *   wild   one of the newer designs and two older ones dressed boldly
+ * Every design has make() → the section, so the preview and the one used are the same. `base` is the fingerprint without
+ * the dress: put it in `seen` beside `sig`, so "Three more" brings other designs and not the same one in another dress.
+ * @param {any} cfg @param {any} page null in a saved block or a pop-up @param {any} sec @param {any} level @param {any} o as in magicDesigns
+ * @returns {any[]}
+ */
+export function designsAt(cfg, page, sec, level, { make, blank, seen = new Set(), rng = Math.random, types = null, n = 3 }) {
+  if (!isObj(sec) || sec.type === 'block') return [];
+  const lv = lookLevel(level), base = copy(baseOf(sec));
+  /* the modern designs have their own list: a setting of theirs is not a design of its own */
+  const older = sectionDesigns(cfg, base, { n: n + 9, seen, rng, types }).filter((o) => !/^v:fresh/.test(o.key)).slice(0, n).map((o) => ({ ...o, base: o.sig }));
+  const dressed = (list) => atLevel(list, lv, rng).map((o) => ({ ...o, make: () => restyleAt(base, o) }));
+  const firstNew = (list) => [...shuffle(list.filter((x) => !seen.has(x.sig)), rng), ...shuffle(list.filter((x) => seen.has(x.sig)), rng)];
+  if (lv === 'close') {
+    const modern = firstNew(modernDesigns(base)), fresh = modern.filter((x) => !seen.has(x.sig)), unused = older.filter((x) => !seen.has(x.sig));
+    const lead = fresh.slice(0, unused.length ? 1 : n);
+    return [...lead, ...dressed(unused), ...fresh.slice(lead.length), ...modern.filter((x) => seen.has(x.sig)), ...dressed(older.filter((x) => seen.has(x.sig)))].slice(0, n);
+  }
+  const mix = magicDesigns(cfg, page, sec, { make, blank, seen, rng, types, n }), news = mix.filter((x) => NEWER.has(x.from));
+  const lead = lv === 'wild' ? news.slice(0, 1) : news.slice(0, n - 1);
+  const rest = dressed(older).slice(0, n - lead.length);
+  return [...lead, ...rest, ...news.slice(lead.length)].slice(0, n);
 }
 
 /* ---------- the whole page ---------- */

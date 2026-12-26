@@ -1,4 +1,4 @@
-/* "Show 3 other designs" picker (designpicker.js): Now and the 3 designs, each in its own small live preview */
+/* Da Vinci picker (designpicker.js): Now and the 3 designs, each in its own small live preview */
 .dpk-scrim{position:fixed;inset:0;z-index:9500;display:flex;align-items:stretch;justify-content:center;padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px));background:rgba(2,4,10,.66);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .dpk{width:min(1500px,100%);display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;border:1px solid var(--faint);background:var(--panel);color:var(--fg);box-shadow:0 40px 120px -20px rgba(0,0,0,.8);min-height:0}
 .dpk-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}

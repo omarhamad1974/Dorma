@@ -92,12 +92,20 @@ export function styleWords(s) {
   const g = [...new Set(s.grounds)].map(tokenWords), bd = BACKDROPS.find((b) => b[0] === s.backdrop.kind);
   return 'Sections in ' + (g.length > 1 ? g.slice(0, -1).join(', ') + ' and ' + g[g.length - 1] : g[0]) + (s.edge !== 'none' ? ', ' + ({ curveIn: 'scooped', wave: 'wavy', curve: 'curved', slant: 'slanted', zigzag: 'zigzag', torn: 'torn paper' }[s.edge]) + ' edges' : '') + (bd ? ', ' + bd[1].toLowerCase().replace('cmyk', 'CMYK') + ' behind' : '') + '.';
 }
-/** n new page styles, unlike each other. */
-export function makeStyles({ n = 3, rng = Math.random, seen = new Set() } = {}) {
+const STRONG = new Set(['pop', 'second']);
+/** Does a style suit a level: Close to mine = light or dark, quiet; Wild = a strong colour and shaped edges. */
+export function styleFits(style, level) {
+  const strong = style.grounds.some((g) => STRONG.has(g));
+  if (level === 'close') return !strong && ['none', 'curve', 'wave'].includes(style.edge) && style.motion !== 'cinematic';
+  if (level === 'wild') return strong && style.edge !== 'none';
+  return true;
+}
+/** n new page styles, unlike each other. level: close / fresh / wild. */
+export function makeStyles({ n = 3, rng = Math.random, seen = new Set(), level = 'fresh' } = {}) {
   const out = [], used = new Set(), any = (l) => l[Math.floor(rng() * l.length) % l.length];
-  for (let t = 0; t < 120 && out.length < n; t++) {
+  for (let t = 0; t < 400 && out.length < n; t++) {
     const [grounds, word] = any(SETS), F = any(FEEL), style = cleanStyle({ grounds, edge: any(F.edge), edgeSize: any([40, 60, 80]), head: any(F.head), hover: any(F.hover), anim: any(F.anim), rhythm: any(F.rhythm), card: any(F.card), round: any(F.round), space: any(['', 'roomy']), button: any(F.button), backdrop: { kind: any(F.bd), strength: any([20, 28, 36]) }, motion: any(F.motion) });
-    const sig = styleSig(style); if (seen.has(sig) || ((used.has(word) || used.has(F.w)) && t < 80)) continue;
+    const sig = styleSig(style); if (seen.has(sig) || (t < 300 && !styleFits(style, level)) || ((used.has(word) || used.has(F.w)) && t < 200)) continue;
     seen.add(sig); used.add(word); used.add(F.w); out.push({ name: word + ' ' + F.w, say: styleWords(style), by: 'rules', style });
   }
   return out;

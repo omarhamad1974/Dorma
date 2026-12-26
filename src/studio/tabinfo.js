@@ -31,7 +31,7 @@ export const TAB_SAY = {
   inbox: 'What visitors sent from the site\'s forms.',
   inboxSet: 'Where form messages go and what visitors see after sending.',
   style: 'Pick what to change, see every whole-site choice, and use ready-made styles.',
-  davinci: 'New sections and page styles made for you, kept in your templates.',
+  davinci: 'New sections, carousels, flows, whole pages and page styles, made for you.',
   theme: 'Your palette and the colours of backgrounds and text.',
   text: 'Fonts and text sizes in English and Arabic.',
   iconLook: 'How icons look across the site.',
@@ -87,7 +87,7 @@ export const OLD_NAMES = {
   inbox: 'inbox', inboxSet: 'form settings', buttons: 'buttons and flows', health: 'site check', headerMenu: 'header contact buttons', socialQuick: 'make a post', socialTemplates: 'videos', campaigns: 'campaigns', site: 'site and titles brand and languages', outline: 'site outline page titles menu names', logo: 'loader loading screen',
   blockLib: 'blocks', modals: 'modals', media: 'library', missing: 'missing images', stock: 'find photos', socialCal: 'calendar',
   socialSaved: 'saved', seo: 'search and sharing', backups: 'backup copy settings discard draft reset', sites: 'sites and kits',
-  roles: 'roles', changelog: 'change log', studioOpts: 'name labels show 3 other designs'
+  roles: 'roles', changelog: 'change log', studioOpts: 'name labels da vinci on the page other designs'
 };
 
 export const tabSay = k => TAB_SAY[k] || '';

@@ -87,7 +87,6 @@ import { publishWarning } from './sitekits';
 import { panelStock } from './stock';
 import { categoryEditor, createFromServices, hasServices } from './catpanel';
 import { openPagePlan } from './pageplanpanel';
-import { openSurprise } from './surprisepanel';
 import { panelDaVinci, openDaVinci } from './davincipanel';
 import { autoPopupOk } from './servicesfill';
 import { panelNeeds } from './needspanel';
@@ -314,10 +313,10 @@ async function renderAdmin(){
   if (PE) PE.close(true);
   /* Edit on page: a tap in the live preview opens a side panel with that text or picture (pageedit.js); "Open full editor" there uses Wayfinding's goPick */
   PE=mountPageEdit($(".adm"),{lp:()=>LP,goPick:d=>WF&&WF.goPick(d),flowFields:flowItemSchema});
-  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),onOptUse:n=>PE.useOpt(n),pickGaps:()=>PE.gaps(),onLook:()=>showLook(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
+  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),pickGaps:()=>PE.gaps(),onLook:()=>showLook(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
   Admin.undo=()=>stepHistory(-1); // Edit on page: the Undo on its toasts
   Admin.focusSec=id=>LP&&LP.focus(id);
-  Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Outline: "3 other designs" on a section row (pageedit.js picker)
+  Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Site map: Da Vinci on a section row (pageedit.js picker)
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
   Admin.tryLive=build=>{ if (!LP||!LP.isOpen()) return; if (build) LP.override({build}); else if (Admin.tryOn) LP.override(null); Admin.tryOn=!!build; }; // a choice being tried (trypanel.js) also shows in the open Live preview
   if (WF) WF.stop();
@@ -1139,12 +1138,12 @@ function nameLabelsCard(){
     h("div",{class:"fields"},h("div",{class:"field"},h("label",{class:"toggle",for:i.id},i,"Show name labels on the site (this browser only)"))),
     h("div",{},h("button",{class:"btn sm",type:"button",html:IC.site+"Open the site with labels",onclick:()=>{ setLabelsOn(true); i.checked=true; viewSite(); }})));
 }
-/* Edit on page → "Show 3 other designs" (pageedit.js, restyle.js): on/off for everyone who edits, and whether a section may become another kind */
+/* The Da Vinci button on the page (pageedit.js, magicstyles.js designsAt): on/off for everyone who edits, and whether a section may become another kind */
 function otherDesignsCard(D){
   const o=D.site.otherDesigns=D.site.otherDesigns&&typeof D.site.otherDesigns==="object"?D.site.otherDesigns:{};
   if (o.on===undefined) o.on=true; if (o.mix===undefined) o.mix=true;
-  return card("Edit on page: Show 3 other designs",h("p",{class:"adm-intro",style:"margin:0",text:"In the live preview's Edit on page, tap a section, block, flow or pop-up and press Show 3 other designs. It shows three other looks for it, picked at random from the ready-made templates and your saved blocks (for a flow or pop-up: your other flows or pop-ups and a few ready looks), filled with the same words in English and Arabic, pictures, links and timing. Use one, or press 3 more. Nothing changes until you use one, and Undo puts it back. Visitors never see this."}),
-    fieldsFor(o,[["on","toggle","Show 3 other designs button in Edit on page"],["mix","toggle","Also offer other kinds of section",{hint:"Only kinds that can show all its words and pictures, for example cards to steps, or a picture with text to a page header. Off: cards stay cards."}]]));
+  return card("Da Vinci on the page",h("p",{class:"adm-intro",style:"margin:0",text:"In the live preview's Edit on page, tap a section, block, flow or pop-up and press Da Vinci (also on every section in Site map). It shows three other designs for it, with the same words in English and Arabic, pictures and links. Use one, or press Three more. Saying “Da Vinci” picks one for you at once. Nothing changes until you use one, and Undo puts it back. Visitors never see this."}),
+    fieldsFor(o,[["on","toggle","Da Vinci button in Edit on page and Site map"],["mix","toggle","Also offer other kinds of section",{hint:"Only kinds that can show all its words and pictures, for example cards to steps, or a picture with text to a page header. Off: cards stay cards."}]]));
 }
 /* Pages → a page → Top of the page: the full hero, a shorter banner, or nothing (banner.js switchTop hides the other one, never deletes it) */
 function topOfPage(p){
@@ -1169,10 +1168,10 @@ function panelSite(body){
   /* Other sites have no Backups tab, so the draft tools stay here for them. */
   if (Store.siteId) body.append(draftToolsCard("site"));
   body.append(card("Moved from this tab",h("p",{class:"adm-intro",style:"margin:0"},"Looking for something that used to be here? ",
-    ...[["Header button","headerMenu"],["Logo and loading screen","logo"],["Forms and enquiries","inboxSet"],["Name labels and Show 3 other designs","studioOpts"],["Page names in the menu","outline"]].filter(([,k])=>tabOk(k)).flatMap(([t,k],i)=>[i?" · ":"",h("button",{type:"button",class:"linkish",text:t,onclick:()=>openPanel(k)})]),
+    ...[["Header button","headerMenu"],["Logo and loading screen","logo"],["Forms and enquiries","inboxSet"],["Name labels and Da Vinci on the page","studioOpts"],["Page names in the menu","outline"]].filter(([,k])=>tabOk(k)).flatMap(([t,k],i)=>[i?" · ":"",h("button",{type:"button",class:"linkish",text:t,onclick:()=>openPanel(k)})]),
     !Store.siteId&&tabOk("backups")?[" · ",h("button",{type:"button",class:"linkish",text:"Copy settings and reset",onclick:()=>openPanel("backups")})]:null)));
 }
-/* Design → Studio options: helpers that change only the studio (name labels on the site, Show 3 other designs). */
+/* Design → Studio options: helpers that change only the studio (name labels on the site, Da Vinci on the page). */
 function panelStudioOpts(body){
   body.append(nameLabelsCard());
   body.append(otherDesignsCard(Store.draft));
@@ -2373,7 +2372,7 @@ function panelPages(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview draft shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
   body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>New page</span>",onclick:()=>openNewPage()}),
-    h("span",{class:"hint",text:"Six ways in one window: one of the seven site styles, plan it with me, from a service, a ready-made starter, a Spotlight page, or Surprise me."})));
+    h("span",{class:"hint",text:"Six ways in one window: one of the seven site styles, plan it with me, from a service, a ready-made starter, a Spotlight page, or Da Vinci."})));
   const several=pagesBulkButton(()=>openPanel("pages"));
   if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many pages to delete, duplicate, or put in or out of the menu in one go."})));
   const bulk=pagesBulkCard(()=>openPanel("pages")); if (bulk){ body.append(bulk); return; }
@@ -3164,7 +3163,7 @@ function makePage(D,kind="blank"){
     :PAGE_STARTERS.some(x=>x.id===kind)?(PAGE_STARTERS.find(x=>x.id===kind).noHero?starterSections(kind):[Object.assign(hero,starterHero(kind)),...starterSections(kind)]):[hero]; // page starters made of block templates (blocks.js); noHero = it starts with its own hero
   const p={id,title:"New page",nav:kind==="blank",layout:"cinematic",sections}; const st=PAGE_STARTERS.find(x=>x.id===kind); if (st&&st.theme) applyPageTheme(p,st.theme); D.pages.push(p); return p;
 }
-/** ＋ New page: one window (Omar 21 Dec): plan it with me, from a service, a ready-made starter, Surprise me. */
+/** ＋ New page: one window (Omar 21 Dec): plan it with me, from a service, a ready-made starter, Da Vinci. */
 function openNewPage(start){
   const D=Store.draft, svc=hasServices(D);
   const door=(t,say,fn,off)=>h("button",{type:"button",class:"pp-tile np-door",disabled:off||null,onclick:fn},h("b",{text:t}),h("small",{text:off||say}));
@@ -3181,7 +3180,7 @@ function openNewPage(start){
     door("Ready-made starter","Service, catalogue, case study, pricing, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),
     door("Spotlight page","A temporary page instead of the site or before it: Coming soon, a greeting, a big offer.",()=>{ doors.hidden=true; spots.hidden=false; }),
     door("A Da Vinci page style","New whole-page looks nobody has yet, to keep and use on any page. Free.",()=>{ close(); openDaVinci({kind:"style"}); }),
-    door("Surprise me","Three fresh page designs to pick from. Free, no AI.",()=>{ close(); openSurprise({kind:"page",pageId:Admin.sel&&Admin.sel.pages}); }));
+    door("A whole page by Da Vinci","Three new pages to pick from, with your own words and pictures. Free.",()=>{ close(); openDaVinci({kind:"page"}); }));
   const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,styles,starters,spots],
     yes:()=>{ const p=makePage(D,"blank"); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New blank page made. Undo takes it back."); }});
   if (start==="spot"){ doors.hidden=true; spots.hidden=false; }
@@ -3192,9 +3191,8 @@ const D0=()=>Store.draft;
 function newMenu(){
   const s=h("select",{class:"new-menu","aria-label":"Make something new"},h("option",{value:"",text:"＋ New…"}),
     hasServices(D0())?h("optgroup",{label:"From your services"},h("option",{value:"svc:pick",text:"Create from services (page, pop-up, carousel, tabs, section)…"})):null,
-    h("optgroup",{label:"Surprise me (new mixes of designs, free)"},...[["section","A section"],["block","A saved block"],["carousel","A carousel"],["flow","A flow"]].map(([v,l])=>h("option",{value:"sur:"+v,text:"Surprise me: "+l.toLowerCase()+"…"}))),
-    h("optgroup",{label:"Da Vinci (new designs for your templates)"},h("option",{value:"dv:section",text:"A new section design…"}),h("option",{value:"dv:style",text:"A new page style…"})),
-    h("optgroup",{label:"Page"},h("option",{value:"newpage:open",text:"New page… (plan it with me, from a service, a starter, Surprise me)"})),
+    h("optgroup",{label:"Da Vinci (new designs, free)"},...[["section","A new section…"],["carousel","A new carousel…"],["flow","A new flow…"],["page","A whole new page…"],["style","A new page style…"]].map(([v,l])=>h("option",{value:"dv:"+v,text:l}))),
+    h("optgroup",{label:"Page"},h("option",{value:"newpage:open",text:"New page… (plan it with me, from a service, a starter, Da Vinci)"})),
     h("optgroup",{label:"Block (reusable part of a page)"},...TEMPLATES_NEW()),
     h("optgroup",{label:"Pop-up"},h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Pop-up built from blocks…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
     h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"}),
@@ -3202,7 +3200,6 @@ function newMenu(){
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="svc"){ createFromServices(); return; }
     if (k==="newpage"){ openNewPage(); return; }
-    if (k==="sur"){ openSurprise({kind:v}); return; }
     if (k==="dv"){ openDaVinci({kind:v}); return; }
     if (k==="page"){ const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top."); }
     else if (k==="block"){ const b=addBlock(D,{template:v}); if (!b) return; Admin.sel.blockLib=b.id; touch(); openPanel("blockLib"); toast("New block made. Change its words and pictures, then place it on any page."); }

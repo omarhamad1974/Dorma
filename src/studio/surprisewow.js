@@ -1,7 +1,7 @@
-/* ================= SURPRISE ME · LEVELS, WOW AND REFERENCES =================
-   Pure helpers (no DOM; tested in tests/surprisewow.test.ts) for the "How bold" choice of Surprise me:
+/* ================= DA VINCI · LEVELS, WOW AND REFERENCES =================
+   Pure helpers (no DOM; tested in tests/surprisewow.test.ts) for the "How bold" choice of Da Vinci:
    - Tidy: calm moods, at most one eye-catching effect per section.
-   - Bold: the mixes Surprise me has always made (at most two eye-catching effects).
+   - Bold: the mixes Da Vinci has always made (at most two eye-catching effects).
    - Wow: uses much more of what the studio can do, to present services and capabilities in fresh ways:
      the 3D slider, the moving-picture 3D hero, moving strips, a picture inside a word or a halftone mask, flows you can
      explore (tabs or reveal panels with pictures), flows under a section, a timeline, tile grids with big and wide tiles,

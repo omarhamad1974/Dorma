@@ -13,7 +13,7 @@
 .adm .dvn-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 .adm .dvn .mk-f{display:grid;gap:6px;min-width:0}
 .adm .dvn .mk-f>span{font-size:.86rem;color:var(--muted)}
-.adm .dvn :is(select,textarea,input[type=text]){width:100%;box-sizing:border-box}
+.adm .dvn :is(select,textarea,input[type=text],input[type=url]){width:100%;box-sizing:border-box}
 .adm .dvn-pic,.adm .dvn-go{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .adm .dvn-claude:has(:disabled){opacity:.7}
 .adm .dvn-status:empty{display:none}

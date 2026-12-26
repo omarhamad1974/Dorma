@@ -118,7 +118,7 @@
 .mk-clip-row input[type=range]{flex:1}
 .mk-clip{width:120px;max-height:90px;border-radius:6px;background:#000;object-fit:contain}
 
-/* one-tap looks and Surprise me (videofxpanel.js) */
+/* one-tap looks and Mix the effects (videofxpanel.js) */
 .mk-looks .chips{ margin-bottom:8px; }
 .mk-looks .mk-row{ gap:8px; flex-wrap:wrap; }
 /* "Zoom ends here": tap the picture */

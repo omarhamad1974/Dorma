@@ -1,14 +1,14 @@
-/* ================= OTHER LOOKS · HOW FAR TO GO =================
-   One "Other looks" button (Edit on page) gives three looks for a part with the same words and pictures. The level
-   says how far they go: "close" = the ready designs (restyle.js, as Show 3 other designs always did); "surprise" and
-   "wild" dress each of them with a Surprise me mood (surprisewow.js wowDress / surprisewild.js wildDress): motion,
+/* ================= DA VINCI · HOW FAR TO GO =================
+   The Da Vinci button on the page gives three designs for a part with the same words and pictures (designsAt in
+   magicstyles.js). The level says how far they go: "close" = as they are; "fresh" and "wild" dress the ordinary ones
+   with a mood (surprisewow.js wowDress / surprisewild.js wildDress): motion,
    heading styles, card hovers, edges, backgrounds. Colours and fonts are never changed. Pure; tests/lookslevel.test.ts. */
 import { restyle } from './restyle';
 import { WOW_MOODS, wowDress } from './surprisewow';
 import { WILD_MOODS, wildDress } from './surprisewild';
 
-export const LOOK_LEVELS = [['close', 'Close to mine'], ['surprise', 'Surprise'], ['wild', 'Wild']];
-export const lookLevel = (v) => (v === 'surprise' || v === 'wild' ? v : 'close');
+export const LOOK_LEVELS = [['close', 'Close to mine'], ['fresh', 'Fresh'], ['wild', 'Wild']];
+export const lookLevel = (v) => (v === 'surprise' ? 'fresh' : v === 'fresh' || v === 'wild' ? v : 'close');
 
 /** The same seed, the same numbers (so the preview and "Use this look" match). */
 export function seededRng(seed) {

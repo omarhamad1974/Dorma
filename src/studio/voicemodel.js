@@ -3,8 +3,10 @@
    the quick commands the studio understands by itself (no AI use), yes / no answers, and checking and
    describing the steps Gemini plans. No DOM here, so tests/voice.test.ts runs it in Node. */
 
+import { MAGIC_DEFAULT, tidyMagic } from './magicword';
+
 /** Settings, kept in the draft under ai.voice (Writing help → AI writer → Voice control). */
-export const VOICE_DEFAULTS = { enabled: true, commands: true, confirm: 'changes', speak: false, arabic: 'ar-AE', english: 'en-US', magic: 'da vinci, دافنشي, bingo, بينغو', magicListen: false };
+export const VOICE_DEFAULTS = { enabled: true, commands: true, confirm: 'changes', speak: false, arabic: 'ar-AE', english: 'en-US', magic: MAGIC_DEFAULT, magicListen: false };
 export const ARABIC_VOICES = [['ar-AE', 'Arabic (UAE)'], ['ar-SA', 'Arabic (Saudi Arabia)'], ['ar-EG', 'Arabic (Egypt)'], ['ar-JO', 'Arabic (Jordan)'], ['ar-LB', 'Arabic (Lebanon)'], ['ar-KW', 'Arabic (Kuwait)'], ['ar-QA', 'Arabic (Qatar)']];
 export const ENGLISH_VOICES = [['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['en-IN', 'English (India)'], ['en-AU', 'English (Australia)']];
 export const CONFIRM_OPTIONS = [['changes', 'Ask before every change (recommended)'], ['never', 'Only ask before Publish']];
@@ -13,6 +15,7 @@ export function voiceSettings(D) {
   const ai = D && D.ai; if (!ai) return { ...VOICE_DEFAULTS };
   const v = ai.voice && typeof ai.voice === 'object' && !Array.isArray(ai.voice) ? ai.voice : {};
   ai.voice = { ...VOICE_DEFAULTS, ...v };
+  ai.voice.magic = tidyMagic(ai.voice.magic);
   if (!ARABIC_VOICES.some(x => x[0] === ai.voice.arabic)) ai.voice.arabic = VOICE_DEFAULTS.arabic;
   if (!ENGLISH_VOICES.some(x => x[0] === ai.voice.english)) ai.voice.english = VOICE_DEFAULTS.english;
   if (!CONFIRM_OPTIONS.some(x => x[0] === ai.voice.confirm)) ai.voice.confirm = VOICE_DEFAULTS.confirm;
