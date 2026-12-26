@@ -15,7 +15,7 @@ import { onLogo, visitorLogo } from './logopreviewsite';
 
 const webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
 let can = null;
-const canDraw = () => { if (window['__DORMA_PRERENDER__'] || (navigator['connection'] && navigator['connection'].saveData)) return false; if (can == null) can = webgl(); return can; };
+export const canDraw = () => { if (window['__DORMA_PRERENDER__'] || (navigator['connection'] && navigator['connection'].saveData)) return false; if (can == null) can = webgl(); return can; };
 
 /** The visitor's logo laid out on every surface of a model. */
 function logoSkins(m, logo) {
