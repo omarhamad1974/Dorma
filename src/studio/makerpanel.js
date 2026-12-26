@@ -331,7 +331,7 @@ function panelVideo(body){
         o.on?h("div",{class:"field wide"},h("label",{text:"Picture behind it (optional)"}),mediaPicker(o,"image",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),o.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ o.image=""; save(); redraw(); }}):null):null)));
 
       /* 6. music, 7. voiceover */
-      left.append(musicCard(v,{ title:"6. Music", refresh, redraw }), voiceCard(v,{ refresh, redraw, playScene, onLength:drawLength }));
+      left.append(musicCard(v,{ title:"6. Music", refresh, redraw }), voiceCard(v,{ refresh, redraw, playScene, pause:()=>{ if (VS.player) VS.player.pause(); }, onLength:drawLength }));
 
       /* 8. make it */
       left.append(makeCard());

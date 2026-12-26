@@ -20,6 +20,7 @@ import { aiOrder } from './aitext';
 import { searchIndex, searchFind } from './navmodel';
 import { voiceSettings, speechLang, punctuate, joinDictation, quickCommand, isYes, isNo, placesFrom, checkPlan, needsConfirm, isMove,
   ARABIC_VOICES, ENGLISH_VOICES, CONFIRM_OPTIONS } from './voicemodel';
+import { recording } from './recorder';
 import { magicCommand, magicWords, MAGIC_HELP } from './magicword';
 
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
@@ -62,6 +63,8 @@ function listen({ lang, continuous = false, onInterim = () => {}, onFinal = () =
   try { rec.start(); } catch { onError('start'); onEnd(); return null; }
   current = me; return me;
 }
+/* the Record button (recorder.js) needs the microphone for itself */
+if (typeof window !== 'undefined') window.addEventListener('dorma:mic', () => { if (current) current.stop(); });
 
 /* ---------- typing into a box like a keyboard would (keeps the box's own undo and save) ---------- */
 function typeInto(el, text) {
@@ -246,7 +249,7 @@ export function mountVoice(root, api) {
      studio is on screen. Dictation and the Voice button take the microphone first; it carries on after them. */
   let ear = null, earOff = false;
   const picking = () => { const lp = api.lp && api.lp(); return !!(lp && lp.isPicking && lp.isPicking()); };
-  const earWanted = () => !!SR && !earOff && S().enabled && S().magicListen && !dict && !cmdRec && picking() && document.visibilityState === 'visible';
+  const earWanted = () => !!SR && !earOff && S().enabled && S().magicListen && !dict && !cmdRec && !recording() && picking() && document.visibilityState === 'visible';
   function earSync() {
     const want = earWanted();
     fab.classList.toggle('ear', !!ear);
