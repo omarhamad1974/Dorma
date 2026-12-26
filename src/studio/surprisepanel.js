@@ -97,7 +97,7 @@ const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); 
 
 /* ---------- "Inspired by": a site or screenshot the editor likes ---------- */
 /** A screenshot shrunk for sending (at most 1000 px wide and 2800 px tall, JPEG), as base64. */
-function shotData(file) {
+export function shotData(file) {
   return new Promise((ok, no) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {

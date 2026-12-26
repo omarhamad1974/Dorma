@@ -1,0 +1,24 @@
+/* Design → Da Vinci (davincipanel.js) */
+.adm .dvn{display:grid;gap:18px}
+.adm .dvn .card-a{display:grid;gap:14px;min-width:0;margin:0}
+.adm .dvn .card-a>*{min-width:0;margin-block:0}
+.adm .dvn-kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.adm .dvn-kind{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid var(--faint);background:none;color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.adm .dvn-kind small{color:var(--muted);line-height:1.4}
+.adm .dvn-kind.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.adm .dvn-part{display:grid;gap:8px}
+.adm .dvn-l{font-size:.86rem;color:var(--muted)}
+.adm .dvn-jobs{display:flex;flex-wrap:wrap;gap:8px}
+.adm .dvn-jobs .chip:disabled{opacity:.45;cursor:not-allowed}
+.adm .dvn-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.adm .dvn .mk-f{display:grid;gap:6px;min-width:0}
+.adm .dvn .mk-f>span{font-size:.86rem;color:var(--muted)}
+.adm .dvn :is(select,textarea,input[type=text]){width:100%;box-sizing:border-box}
+.adm .dvn-pic,.adm .dvn-go{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.adm .dvn-claude:has(:disabled){opacity:.7}
+.adm .dvn-status:empty{display:none}
+.adm .dvn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px}
+.adm .dvn-t{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;padding:10px;border:1px solid var(--faint);border-radius:12px;min-width:0}
+.adm .dvn-draw{display:block;aspect-ratio:3/2;border-radius:8px;overflow:hidden}
+.adm .dvn-draw svg,.adm .qa-tile.k-davinci .qa-th svg{display:block;width:100%;height:100%}
+.adm .dvn-t .row{display:flex;flex-wrap:wrap;gap:6px}

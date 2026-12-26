@@ -11,6 +11,7 @@ import { SECTION_BLANK, SECTION_TYPES } from './data';
 import { previewHtml } from './typepick';
 import { galleryEntries, galleryTopics, searchGallery, groupGallery, pushRecentKey, sectionForEntry, GALLERY_FILTERS, RECIPES, moveWithin, moveTargets, moveToHost } from './pagetools';
 import { MODAL_TEMPLATES } from './blocks';
+import { designById, specDrawing } from './davinci';
 import './pagetools.css';
 
 const RECENT_KEY = 'dorma.quickAddRecent';
@@ -28,7 +29,7 @@ let OPEN = null;
  *   where: a short line saying where the pick goes ("Between Hero and Services").
  *   newModal: also offers ready-made modals (a whole pop-up); filter: the chip to start on ("modal", "template"…).
  */
-export function openQuickAdd({ inModal = false, newModal = false, filter: startFilter = 'all', where = '', onAdd, root = null }) {
+export function openQuickAdd({ inModal = false, newModal = false, filter: startFilter = 'all', where = '', category = '', onAdd, root = null }) {
   if (OPEN) OPEN();
   const D = Store.draft, all = galleryEntries(D, SECTION_TYPES, { inModal, newModal });
   let filter = startFilter, q = '', topic = 'all';
@@ -39,12 +40,12 @@ export function openQuickAdd({ inModal = false, newModal = false, filter: startF
   const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey, true); OPEN = null; if (back && back.isConnected && back.focus) back.focus({ preventScroll: true }); };
   const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const pick = (entry, mode) => {
-    const sec = sectionForEntry(D, entry, SECTION_BLANK, mode); if (!sec) return;
+    const sec = sectionForEntry(D, entry, SECTION_BLANK, mode, category); if (!sec) return;
     saveRecent(pushRecentKey(readRecent(), entry.key));
     close(); onAdd(sec, entry, mode);
   };
   const tile = (e) => {
-    const pv = e.kind === 'recipe' ? recipeThumb(e.id) : e.kind === 'modal' ? modalThumb(e.id) : previewHtml(e.kind === 'template' ? 'template' : 'section', e.kind === 'template' ? e.id : e.type);
+    const pv = e.kind === 'davinci' ? specDrawing((designById(D, e.id) || {}).spec, D.theme) : e.kind === 'recipe' ? recipeThumb(e.id) : e.kind === 'modal' ? modalThumb(e.id) : previewHtml(e.kind === 'template' ? 'template' : 'section', e.kind === 'template' ? e.id : e.type);
     const t = h('div', { class: 'qa-tile k-' + e.kind },
       h('span', { class: 'qa-th' + (e.kind === 'recipe' ? ' qa-stack' : e.kind === 'modal' ? ' qa-stack qa-modal' : ''), html: pv || '<span class="tp-sc tp-plain"><b>' + (e.label || '?').charAt(0) + '</b></span>' }),
       h('span', { class: 'qa-lab', text: e.label }),

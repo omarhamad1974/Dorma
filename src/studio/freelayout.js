@@ -20,7 +20,7 @@ export const FRAMES = [['', 'As designed (rounded corners)'], ['square', 'Square
 export const FRAME_IDS = FRAMES.map((f) => f[0]).filter(Boolean);
 /** A small coloured card behind words (badges, labels): none, the site's panel, the pop colour, or a soft pop tint. */
 export const CHIPS = [['', 'None'], ['panel', 'Panel card'], ['pop', 'Pop colour'], ['soft', 'Soft pop tint']];
-export const MAX_ROWS = 60;
+export const MAX_ROWS = 160;
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const int = (v, d) => { const n = Math.round(+v); return isNaN(n) ? d : n; };
 

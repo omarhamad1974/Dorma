@@ -7,6 +7,8 @@
 /** group, id, title (the question), words (extra search words), steps (short sentences), go ({panel} = where "Take me there" opens). */
 export const HOWTO = [
   /* Look of the site */
+  { group: 'Look', id: 'da-vinci', title: 'Make a new section design or page style (Da Vinci)', words: 'da vinci davinci generate create invent new template templates layout style ai claude free دافنشي',
+    steps: ['Design → Da Vinci: choose A section or A page style, and what it is for.', 'If you like, say what you have in mind or add a picture you like. Press Make three.', 'Look at the three side by side, on computer and phone, in English and Arabic.', 'Press Add to my templates to keep one, or Use this design to put it on a page. Kept ones show in ＋ Add section under Made by Da Vinci.', 'You can also say “Da Vinci, make a new one”.'], go: { panel: 'davinci' } },
   { group: 'Look', id: 'background', title: 'Change the background of a section or a card (colour or picture)', words: 'colour color background bg image picture photo video section card cards box fill texture pattern behind',
     steps: ['Open the preview, press Edit on page and tap the section or the card.', 'Press Background on the bar. Pick Section, All cards or This card.', 'Tap a colour, or choose a picture or video. The words turn dark or light by themselves so they stay readable.', 'The same Background box is at the top of every section in Pages and content → Pages.'], go: { panel: 'pages' } },
   { group: 'Look', id: 'page-change', title: 'Animate the way one page changes into another', words: 'transition transitions between pages curtain ink wipe cover animation',

@@ -12,6 +12,8 @@ import { undoToast } from './sitestylepanel';
 import { MOTION_LEVELS, PAGE_MOTION_LEVELS } from './motionlevel';
 import { BACKDROPS, BACKDROP_GROUPS, cleanBackdrop, backdropCss, backdropOpacity, backdropWords } from './backdrops';
 import { PAGE_THEMES, applyPageTheme, clearPageTheme, themeWords } from './pagethemes';
+import { myStyles, wearStyle, styleDrawing } from './davincistyle';
+import './stylespanel.css';
 import { Store } from './store';
 import { PAGE_CHANGES_OWN } from './pagechange';
 import { styleOf } from './stylekit';
@@ -97,6 +99,13 @@ export function pageThemeCard(p, card, onChange = () => {}) {
       const on = p.pageTheme === t.id, el = h('button', { type: 'button', class: 'pth-t' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false' }, sample(t.set.backdrop.kind, t.set.backdrop), h('b', { text: t.label }), h('small', { text: t.say }));
       const use = () => { before(); const snap = applyPageTheme(p, t.id); touch({ theme: true }); redraw(); if (snap) undoToast('This page now uses ' + t.label + '.'); };
       el.addEventListener('click', tryTile(el, { id: t.id, label: t.label, family: 'page', where: { level: 'page', page: p.id }, now: on, copy: () => copyWith((c) => { const q = (c.pages || []).find((x) => x.id === p.id); if (q) applyPageTheme(q, t.id); }), use }));
+      return el;
+    })));
+    const kept = myStyles(Store.draft);
+    if (kept.length) body.append(h('p', { class: 'deco-h', text: 'Made by Da Vinci' }), h('div', { class: 'pth-grid' }, kept.map((e) => {
+      const on = p.pageTheme === 'dv:' + e.id, el = h('button', { type: 'button', class: 'pth-t' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false' }, h('span', { class: 'sty-pic', html: styleDrawing(e.style, Store.draft.theme) }), h('b', { text: e.name }), h('small', { text: e.say }));
+      const use = () => { before(); const snap = wearStyle(p, e); touch({ theme: true }); redraw(); if (snap) undoToast('This page now uses ' + e.name + '.'); };
+      el.addEventListener('click', tryTile(el, { id: 'dv:' + e.id, label: e.name, family: 'page', where: { level: 'page', page: p.id }, now: on, copy: () => copyWith((c) => { const q = (c.pages || []).find((x) => x.id === p.id); if (q) wearStyle(q, e); }), use }));
       return el;
     })));
     body.append(h('div', { class: 'pth-acts' },

@@ -11,6 +11,7 @@ import { snapshot, restore, applyPageTheme, clearPageTheme } from './pagethemes'
 import { JOB_STYLES, matchType, styleOf, styleOfType, pageStyle, switchStyle } from './stylekit';
 import { quoteButton } from './needs';
 import { isSpot } from './spotlight';
+import { plainAgain } from './davinci';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const has = (v) => (typeof v === 'string' ? !!v.trim() : isObj(v) && !!(String(v.en || '').trim() || String(v.ar || '').trim()));
@@ -95,6 +96,7 @@ export function convertPart(cfg, page, sec, part, id, make) {
 /** The standard part again, with the words as they are now. */
 export function standardAgain(sec) {
   if (!isObj(sec) || !isObj(sec.std)) return sec;
+  if (sec.type === 'freeLayout') { const p = plainAgain(sec); sec = p ? { ...sec, ...p } : { id: sec.id, name: sec.name, hidden: sec.hidden, std: sec.std }; } // a Da Vinci design (davinci.js): its words and pictures go back too
   const out = { ...copy(sec.std), id: sec.id };
   ['name', 'hidden', 'anchor'].forEach((k) => { if (sec[k] !== undefined && (k !== 'anchor' || out.anchor !== undefined)) out[k] = sec[k]; });
   /* cards, pictures and slides that moved along one by one (magicstyles.js) go back the same way */

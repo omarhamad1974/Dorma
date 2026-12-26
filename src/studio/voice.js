@@ -242,7 +242,7 @@ export function mountVoice(root, api) {
     }
     await askGemini(said);
   }
-  function doMagic(mg) { return api.magic ? api.magic(mg.level, { again: mg.again }) : { ok: false, say: 'The magic word works with the live preview.' }; }
+  function doMagic(mg) { if (mg.level === 'new') return api.maker ? api.maker({ kind: mg.kind, go: true }) : { ok: false, say: 'The Da Vinci maker is not ready yet.' }; return api.magic ? api.magic(mg.level, { again: mg.again }) : { ok: false, say: 'The magic word works with the live preview.' }; }
 
   /* ---------- the magic word, heard without pressing anything (while Edit on page is on) ----------
      Only when switched on (ai.voice.magicListen): the browser listens while the preview's Edit on page is on and the

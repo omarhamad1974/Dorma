@@ -197,6 +197,7 @@ function pickN(list, n, seen, rng) {
  */
 export function sectionDesigns(cfg, sec, { n = 3, seen = new Set(), rng = Math.random, mix, types = null } = {}) {
   if (!sec || !sec.type || sec.type === 'block') return [];
+  if (sec.type === 'freeLayout' && (sec.boxes || []).some((b) => b && (b.text || b.media))) return []; // its words live in its boxes: another layout would lose them
   const allowMix = mix === undefined ? designSettings(cfg).mix : mix;
   const cur = lookSig(sec), bySig = new Map(), extra = new Map();
   designSources(cfg).forEach((src) => {

@@ -146,12 +146,12 @@ export function freeLayoutEditor(sec, { onChange = () => {} } = {}) {
       h('button', { type: 'button', class: 'btn sm ghost', text: 'Delete', onclick: () => askConfirm({ msg: 'Delete this ' + KIND_NAME[b.kind].toLowerCase() + ' box? ' + boxLabel(b), yes: () => { before(); boxes.splice(boxes.indexOf(b), 1); st.pick = boxes[0] ? boxes[0].id : ''; changed(); } }) })));
     const f = (list) => fieldsFor(b, list, () => { onChange(); redrawSoon(); });
     if (b.kind === 'text') ed.append(f([['text', 'area', 'Words (*star* highlights a word)', { wide: true }], ['size', 'select', 'Size', { options: TEXT_SIZES }], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }], ['color', 'color', 'Colour', { optional: true, placeholder: 'As designed' }],
-      ['chip', 'select', 'Small card behind the words (badges)', { options: CHIPS }]]));
+      ['chip', 'select', 'Small card behind the words (badges)', { options: CHIPS }], ['action', 'action', 'When pressed', { adv: true }]]));
     if (b.kind === 'picture') {
       const m = b.media ? mediaItem(Store.draft, b.media) : null;
       ed.append(f([['media', 'media', 'Picture', { wide: true }], ['frame', 'select', 'Frame', { options: FRAMES, aka: ['pill', 'arch', 'circle frame', 'blob'] }], ['outline', 'toggle', 'Thin outline around the frame'],
         ['fit', 'select', 'Fit', { options: [['cover', 'Fill the box (crop)'], ['contain', 'Whole picture']] }], ['round', 'toggle', 'Rounded corners (when the frame is As designed)'],
-        ['cut', 'toggle', 'Use the cut-out (the person or object alone, no background)'], ['decor', 'toggle', 'Small decoration: leave it off phones']]));
+        ['cut', 'toggle', 'Use the cut-out (the person or object alone, no background)'], ['decor', 'toggle', 'Small decoration: leave it off phones'], ['action', 'action', 'When pressed', { adv: true }]]));
       if (b.cut && !(m && m.cutout)) ed.append(h('p', { class: 'hint', text: m ? 'This picture has no cut-out yet: Library → the picture → Cut out the subject. Until then the whole photo shows.' : 'Pick a picture, then cut it out in Library → the picture → Cut out the subject.' }));
     }
     if (b.kind === 'button') ed.append(f([['button', 'button', 'Button'], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }]]));

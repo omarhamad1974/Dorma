@@ -10,7 +10,7 @@ import { postLive } from './schedule';
 import { unmarkedInUse, onlyMarkedOn, strictMarked, isMarked } from './webmark';
 import { applySmart, postCovers } from './smartfill';
 import { holdUnmarked } from './markfill';
-import { applyServicesTree } from './servicesfill';
+import { applyServicesTree, autoPopupOk } from './servicesfill';
 import { applyServicesOff } from './serviceoff';
 import { CONTACT_TYPES, contactStatus } from './contact';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
@@ -124,7 +124,7 @@ function checkLinks(cfg, add) {
       const p = pages.get(t); if (!p) { issue("error", "Goes to a page that no longer exists", "Page “" + t + "”."); return; }
       if (o.section && !pageLabels(p).has(o.section)) issue("warn", "Goes to a section label that isn't on the page", "Label “" + o.section + "” on " + (P(p.title) || p.id) + ".");
     } else if (o.type === "modal") {
-      const m = modals.get(t); if (!m) { issue("error", "Opens a pop-up that no longer exists", "Pop-up “" + t + "”."); return; }
+      const m = modals.get(t); if (!m && autoPopupOk(cfg, t)) return; if (!m) { issue("error", "Opens a pop-up that no longer exists", "Pop-up “" + t + "”."); return; }
       if (o.section && !modalLabels(m).has(o.section)) issue("warn", "Goes to a section label that isn't in the pop-up", "Label “" + o.section + "”.");
     } else if (o.type === "post") {
       const p = posts.get(t); if (!p) issue("error", "Opens a blog post that no longer exists", "Post “" + t + "”.");

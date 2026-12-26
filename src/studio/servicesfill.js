@@ -52,6 +52,10 @@ const hasPictures = (cfg, c) => { const fam = catFamily(cfg, c.id); return prefe
 /* a service opens something when it has pictures, services under it, or words to read (then: its text and Request a quote) */
 const hasContent = (cfg, c) => hasPictures(cfg, c) || (cfg.categories || []).some((x) => x && x.parent === c.id && !x.off) || has(c.desc) || has(c.text);
 const popupId = (c) => '_svc-' + c.id;
+/** Has this service something to show in a pop-up of its own? */
+export const serviceHasContent = (cfg, c) => hasContent(cfg, c);
+/** An automatic service pop-up (_svc-<id>) whose service is still there: made while the site is drawn, so it is in no list. */
+export const autoPopupOk = (cfg, id) => /^_svc-/.test(String(id || '')) && (cfg.categories || []).some((c) => c && '_svc-' + c.id === id);
 /** Where a service's picture goes on its card inside its parent (c.cardPic): behind it, before it, after it, or none. */
 export const CARD_PICS = [['', 'As the section shows it'], ['bg', 'Behind it (background picture)'], ['before', 'Before it'], ['after', 'After it'], ['none', 'No picture']];
 /** A service's own card look { place, media, shade }, or null when it follows the section. */
@@ -257,6 +261,8 @@ export function applyServicesTree(cfg) {
   if (!isObj(cfg)) return cfg;
   const need = new Set(), flows = []; let any = false, finder = false;
   (cfg.flows || []).forEach((f) => ((f && f.items) || []).forEach((it) => { const t = it && it.action && it.action.type === 'modal' && /^_svc-/.test(it.action.target || '') ? it.action.target.slice(5) : ''; if (t) { need.add(t); any = true; } })); // buttons made by the slides import that open a service pop-up
+  /* Da Vinci designs (davinci.js): their pictures and names open a service's own pop-up */
+  [...(cfg.pages || []), ...(cfg.modals || [])].forEach((p) => ((p && p.sections) || []).forEach((s) => { if (s && s.type === 'freeLayout') (s.boxes || []).forEach((b) => { const a = b && (b.action || (b.button && b.button.action)), t = a && a.type === 'modal' && /^_svc-/.test(a.target || '') ? a.target.slice(5) : ''; if (t) { need.add(t); any = true; } }); }));
   const pageCat = (p) => (p && p.category) || ((cfg.categories || []).find((c) => c && c.page && p && c.page === p.id) || {}).id || '';
   const fill = (list, ownerCat, force = '') => {
     if (!Array.isArray(list)) return list;

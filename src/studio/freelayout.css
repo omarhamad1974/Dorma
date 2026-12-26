@@ -46,3 +46,16 @@
 @media (min-width:1100px){.fl-off-d{display:none}}
 @media (min-width:768px) and (max-width:1099px){.fl-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.fl-box{grid-area:var(--fl-t)}.fl-off-t{display:none}}
 @media (max-width:767px){.fl-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(var(--fl-row-p,56px),auto)}.fl-box{grid-area:var(--fl-p)}.fl-off-p{display:none}}
+/* words and pictures that open something */
+.fl-go{cursor:pointer}
+.fl-link{all:unset;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;box-decoration-break:clone}
+.fl-link:hover{text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.16em}
+.fl-link:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+.fl-picture.fl-go .fl-ph :is(img,video){transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.fl-picture.fl-go:hover .fl-ph :is(img,video){transform:scale(1.04)}
+@media (prefers-reduced-motion:reduce){.fl-picture.fl-go .fl-ph :is(img,video){transition:none}}
+/* words that stand on a card as wide as they are (davinci.js); on phones the card is left off */
+@media (min-width:768px){.fl-box.fl-pad{padding-inline:18px}.fl-button .fl-btn{white-space:nowrap}}
+@media (max-width:767px){.fl-box.fl-mid{align-items:center}}
+/* an opening made by Da Vinci stands first on its page: its background runs up behind the header */
+#main.dv-first>.fl-sec:first-of-type{border-top:110px solid transparent}

@@ -7,6 +7,7 @@
    - status: "ok" | "broken" (target gone) | "empty" (nothing chosen) | "warn" (e.g. unpublished post)
    - go: where it is edited in the studio, the shape goToSlot() takes ({ panel, sel, section }) */
 import { locate, urlOk } from './health';
+import { autoPopupOk } from './servicesfill';
 import { CONTACT_TYPES, PLAIN_TYPES, contactStatus } from './contact';
 
 const ACTION_TYPES = new Set(["modal", "page", "post", "doc", "slide", "url", "call", "whatsapp", "email", "menu", "top"]);
@@ -46,6 +47,7 @@ function linkStatus(T, type, target, cfg){
   if (type === "url") return !t ? ["empty", "No web address"] : urlOk(t) ? ["ok", ""] : ["warn", "This address doesn't look right"];
   if (!t) return ["empty", "Nothing chosen yet"];
   const x = T.get(type + ":" + t);
+  if (!x && type === "modal" && autoPopupOk(cfg, t)) return ["ok", ""];
   if (!x) return ["broken", TYPE_NAME[type] + " “" + t + "” no longer exists"];
   if (type === "post" && !x.published) return ["warn", "Blog post isn't published"];
   return ["ok", ""];

@@ -19,6 +19,8 @@ import { standardParts, convertPart, standardAgain, stylePage, backToStandard, c
 import { serviceModel } from './modelsections';
 import { rulePool } from './smartfill';
 import { isSpot } from './spotlight';
+import { davinciDesigns } from './davincigallery';
+import { myStyles, wearStyle } from './davincistyle';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const has = (v) => (typeof v === 'string' ? !!v.trim() : isObj(v) && !!(String(v.en || '').trim() || String(v.ar || '').trim()));
@@ -28,7 +30,7 @@ function shuffle(list, rng) { const a = list.slice(); for (let i = a.length - 1;
 const shownItems = (sec) => (Array.isArray(sec.items) ? sec.items : []).filter((x) => isObj(x) && !x.hidden);
 
 /** Where the newer designs come from (`from` of a design). */
-export const NEWER = new Set(['modern', 'style', 'motion']);
+export const NEWER = new Set(['modern', 'style', 'motion', 'davinci']);
 /** Heavy parts: a page has one of these at most. */
 export const SHOWPIECES = new Set(['modelHero', 'modelGallery', 'modelTour', 'modelMenu', 'turn3d', 'hero3d', 'styleDots', 'styleDotsVideo', 'showOpen', 'showIntro', 'showServices']);
 const MOST_CARDS = 6, MOST_PICS = 16, MOST_SLIDES = 12;
@@ -134,12 +136,12 @@ export function motionDesigns(cfg, page, sec, { blank, now = '' }) {
 export const baseOf = (sec) => (isObj(sec) && isObj(sec.std) ? standardAgain(sec) : sec);
 
 /** Every newer design this section can take. page: null in a saved block or a pop-up. */
-export function newDesigns(cfg, page, sec, { make, blank }) {
+export function newDesigns(cfg, page, sec, { make, blank, rng = Math.random }) {
   if (!isObj(sec) || sec.type === 'block') return [];
   const base = baseOf(sec), modern = modernDesigns(base);
   if (!page || !Array.isArray(page.sections) || isSpot(page) || !designSettings(cfg).mix) return modern;
   const on = { ...page, sections: page.sections.map((s) => (s && s.id === sec.id ? base : s)) }, o = { make, blank, now: sec.type };
-  return [...modern, ...styleDesigns(cfg, on, base, o), ...motionDesigns(cfg, on, base, o)];
+  return [...modern, ...styleDesigns(cfg, on, base, o), ...motionDesigns(cfg, on, base, o), ...davinciDesigns(cfg, base, { rng, now: sec.dvKey || '' })];
 }
 
 /**
@@ -149,9 +151,9 @@ export function newDesigns(cfg, page, sec, { make, blank }) {
  * @returns {any[]}
  */
 export function magicDesigns(cfg, page, sec, { make, blank, seen = new Set(), rng = Math.random, types = null, n = 3 }) {
-  const base = copy(baseOf(sec)), all = newDesigns(cfg, page, sec, { make, blank }), fresh = all.filter((x) => !seen.has(x.sig));
+  const base = copy(baseOf(sec)), all = newDesigns(cfg, page, sec, { make, blank, rng }), fresh = all.filter((x) => !seen.has(x.sig));
   /* a mix of kinds: one of each kind in turn, so seven styles don't crowd out the rest */
-  const kinds = shuffle(['modern', 'style', 'motion'], rng).map((k) => shuffle((fresh.length ? fresh : all).filter((x) => x.from === k), rng)), news = [];
+  const kinds = shuffle(['modern', 'style', 'motion', 'davinci'], rng).map((k) => shuffle((fresh.length ? fresh : all).filter((x) => x.from === k), rng)), news = [];
   while (kinds.some((k) => k.length)) kinds.forEach((k) => { if (k.length) news.push(k.shift()); });
   /* the older ones are tied to the section as it was before the change, so "See the other 2" still fits them */
   const older = sectionDesigns(cfg, base, { n, seen, rng, types }).map((o) => ({ ...o, make: () => restyle(base, o.type, o.look) }));
@@ -161,9 +163,9 @@ export function magicDesigns(cfg, page, sec, { make, blank, seen = new Set(), rn
 
 /* ---------- the whole page ---------- */
 /** Which look a page gets next: a site style about two times in three, never the one it has, unused ones first. */
-export function nextLook(page, { rng = Math.random, seen = new Set() } = {}) {
+export function nextLook(page, { rng = Math.random, seen = new Set(), mine = [] } = {}) {
   const now = page.pageTheme || pageStyle(page), own = (page.sections || []).some((s) => isObj(s) && styleOfType(s.type) && !isObj(s.std));
-  const pool = PAGE_THEMES.filter((t) => t.id !== now && t.id !== pageStyle(page)), styles = pool.filter((t) => styleOf(t.id)), plain = pool.filter((t) => !styleOf(t.id));
+  const pool = PAGE_THEMES.filter((t) => t.id !== now && t.id !== pageStyle(page)), styles = pool.filter((t) => styleOf(t.id)), plain = [...pool.filter((t) => !styleOf(t.id)), ...mine.filter((t) => 'dv:' + t.id !== now).map((t) => ({ id: 'dv:' + t.id, label: t.name + ' (Da Vinci)', kept: t }))];
   const from = (l) => { const f = l.filter((t) => !seen.has(t.id)); return pick(f.length ? f : l, rng); };
   if (isSpot(page)) return from(plain);
   return own || rng() < 0.67 ? from(styles) : from(plain); // a page made in a style has no ordinary parts to go back to
@@ -174,7 +176,7 @@ export function nextLook(page, { rng = Math.random, seen = new Set() } = {}) {
  * @param {any} cfg @param {any} page @param {any} o as in magicDesigns
  */
 export function magicPage(cfg, page, { make, blank, seen = new Set(), rng = Math.random, types = null }) {
-  const look = nextLook(page, { rng, seen }), before = new Map((page.sections || []).map((s) => [s && s.id, JSON.stringify(s)])); let loses = '';
+  const look = nextLook(page, { rng, seen, mine: myStyles(cfg) }), before = new Map((page.sections || []).map((s) => [s && s.id, JSON.stringify(s)])); let loses = '';
   if (!look) return { look: null, changed: 0, loses };
   const each = (fn) => { page.sections = (page.sections || []).map((s) => (isObj(s) && !s.hidden && s.type !== 'block' ? fn(s) || s : s)); };
   const st = styleOf(look.id);
@@ -184,7 +186,7 @@ export function magicPage(cfg, page, { make, blank, seen = new Set(), rng = Math
     each((s) => { if (styleOfType(s.type) || isObj(s.std)) return s; const c = styleCards(cfg, page, s, st.id, blank); if (c) return c; const d = pick(modernDesigns(s).filter((x) => !/:calm$/.test(x.key)), rng); return d ? d.make() : s; });
   } else {
     if (!isSpot(page) && (page.stdLook || (page.sections || []).some((s) => isObj(s) && isObj(s.std)))) backToStandard(page);
-    applyPageTheme(page, look.id);
+    if (look.kept) wearStyle(page, look.kept); else applyPageTheme(page, look.id);
     const first = (page.sections || []).find((s) => isObj(s) && !s.hidden); // the opening stays an opening, so a later style can still take it
     each((s) => { const m = modernDesigns(s), old = sectionDesigns(cfg, s, { n: 3, rng, types, ...(s === first ? { mix: false } : {}) }), d = m.length && (rng() < 0.6 || !old.length) ? pick(m, rng) : null, o = d ? null : pick(old, rng); return d ? d.make() : o ? restyle(s, o.type, o.look) : s; });
   }

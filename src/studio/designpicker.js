@@ -10,7 +10,7 @@ import './designpicker.css';
 const W = { desktop: 1280, phone: 390 };
 const MODE_KEY = 'dorma.designPicker.device';
 /* the site header and phone bars are hidden in the small previews, so the part itself is what shows */
-const FRAME_CSS = '.site-head,.site-foot,.bbar,.dp-pick-hint,#loader{display:none!important}html,body{scrollbar-width:thin}';
+const FRAME_CSS = '.site-head,.site-foot,.bbar,.wa-fab,.wa-bub,.dp-pick-hint,#loader{display:none!important}html,body{scrollbar-width:thin}';
 let OPEN = null;
 
 /**
@@ -25,14 +25,20 @@ let OPEN = null;
  * @param {string} [o.empty]              shown when there are no designs
  * @param {boolean} [o.noNow]            no "Now" card (Surprise me: something new, nothing to compare with)
  * @param {string} [o.head]               the window's heading (default "Pick a design")
+ * @param {string} [o.useLabel]          words on the main button of each design
  * @param {string} [o.moreLabel]          words on the "3 more designs" button
  * @param {{ label: string, done: string, onUse: (i: number) => boolean }} [o.alt] a second button on each design that keeps the window open
  *                                       (Surprise me: "Save as a block"); onUse returns true when it worked
+ * @param {boolean} [o.tall]            computers: the designs side by side in one row, so a whole section shows
+ * @param {boolean} [o.langs]           shows an English / Arabic switch over the previews
  * @returns {{ update(o: { list: any[] }): void, close(): void }}
  */
 export function openDesignPicker(o) {
   if (OPEN) OPEN.close(true);
   let list = o.list || [], done = false, at = 0; // at: the one shown on a phone (0 = now, 1..3 designs)
+  let lang = 'en';
+  /** What a preview shows, in the language of the switch. */
+  const sceneOf = (i) => { const s = o.scene(i); return o.langs ? { ...s, cfg: { ...s.cfg, site: { ...s.cfg.site, languages: lang } } } : s; };
   const narrow = () => matchMedia('(max-width:760px)').matches;
   let device = narrow() ? 'phone' : 'desktop'; // on a phone the designs show at phone width unless computer width was picked
   try { const k = localStorage.getItem(MODE_KEY); if (k === 'phone' || k === 'desktop') device = k; } catch { /* storage blocked */ }
@@ -53,13 +59,13 @@ export function openDesignPicker(o) {
     const F = { i, iframe, stage, ready: false, sent: '' };
     const send = () => {
       if (!F.ready || !iframe.contentWindow) return;
-      const s = o.scene(F.i), key = JSON.stringify([F.i, list[F.i] && list[F.i].label, s.page, s.modal]);
+      const s = sceneOf(F.i), key = JSON.stringify([F.i, lang, list[F.i] && list[F.i].label, s.page, s.modal]);
       if (key === F.sent) return; F.sent = key;
       iframe.contentWindow.postMessage({ type: 'dorma:preview', cfg: s.cfg, go: { page: s.page, modal: s.modal || null } }, location.origin);
       stage.classList.add('is-ready');
     };
     F.send = send;
-    iframe.addEventListener('load', () => { try { const d = iframe.contentDocument; d.head.append(Object.assign(d.createElement('style'), { textContent: FRAME_CSS })); } catch { /* not ready */ } });
+    iframe.addEventListener('load', () => { try { const d = iframe.contentDocument; d.head.append(Object.assign(d.createElement('style'), { textContent: FRAME_CSS + (o.tall ? '#main{padding-top:0!important}#main.dv-first>.fl-sec:first-of-type{border-top:0!important}' : '') })); } catch { /* not ready */ } });
     const s = o.scene(i);
     iframe.src = location.origin + location.pathname + '?dpreview=1#' + (s.page || '');
     frames.push(F);
@@ -81,7 +87,7 @@ export function openDesignPicker(o) {
   addEventListener('message', onMsg);
 
   /* ---------- drawing ---------- */
-  const useBtn = (i) => h('button', { type: 'button', class: 'btn primary', text: 'Use this design', onclick: () => { if (done) return; done = true; finish(); o.onUse(i); } });
+  const useBtn = (i) => h('button', { type: 'button', class: 'btn primary', text: o.useLabel || 'Use this design', onclick: () => { if (done) return; done = true; finish(); o.onUse(i); } });
   const altBtn = (i) => {
     if (!o.alt) return null;
     const b = h('button', { type: 'button', class: 'btn sm', text: o.alt.label, onclick: () => { if (b.disabled) return; if (o.alt.onUse(i)) { b.disabled = true; b.textContent = o.alt.done; } } });
@@ -95,6 +101,7 @@ export function openDesignPicker(o) {
       h('div', { class: 'dpk-ttl' }, h('b', { text: o.head || 'Pick a design' }), h('span', { text: o.title }), o.note ? h('small', { text: o.note }) : null),
       h('div', { class: 'dpk-tools' },
         h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'Preview width' }, devBtn('desktop', 'Computer'), devBtn('phone', 'Phone')),
+        o.langs ? h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'Preview language' }, ...[['en', 'English'], ['ar', 'العربية']].map(([v, l]) => h('button', { type: 'button', class: 'btn sm' + (lang === v ? ' on' : ''), 'aria-pressed': String(lang === v), text: l, onclick: () => { lang = v; drawHead(); frames.forEach((F) => F.send()); } }))) : null,
         o.onMore && list.length ? h('button', { type: 'button', class: 'btn sm', text: o.moreLabel || '3 more designs', onclick: () => o.onMore() }) : null,
         h('button', { type: 'button', class: 'dpk-x', 'aria-label': 'Close and keep it as it is', title: 'Close (Esc): keeps it as it is', text: '×', onclick: () => close() })));
   }
@@ -111,7 +118,7 @@ export function openDesignPicker(o) {
   }
   function draw() {
     grid.textContent = ''; chips.textContent = '';
-    box.classList.toggle('is-phone', device === 'phone');
+    box.classList.toggle('is-phone', device === 'phone'); box.classList.toggle('is-tall', !!o.tall); box.style.setProperty('--n', String(list.length + (o.noNow ? 0 : 1)));
     if (!list.length) { grid.append(h('p', { class: 'dpk-empty', text: o.empty || 'No other designs to show for this yet.' })); return; }
     const all = o.noNow ? list.map((_, i) => i) : [-1, ...list.map((_, i) => i)];
     if (narrow()) {

@@ -277,6 +277,17 @@ One press gives **one page** a whole look, built from settings the site already 
 - Under the tiles you can set the page's own **Motion level** (or *Same as the site*) and the **Background behind this page's sections** (or *Same as the site* / *None here*).
 - A section with its own card look, background or animation keeps it.
 
+### Da Vinci: new designs made for you (Design → Da Vinci)
+Makes sections and page styles the studio does not have yet, with your own colours, words and pictures. Nothing changes on the site until you use one.
+- **A section** or **A page style:** choose which. For a section also say what it is for: **An opening**, **Services or cards**, **Words and a picture**, **Pictures**, **Get in touch** or **An offer**. **Words and pictures from** fills it from a category or a page, or with sample words.
+- **Make three** shows three designs side by side. Switch between **Computer** and **Phone**, and **English** and **العربية**. **Three more** brings others.
+- **Use this design** puts it on the page you chose: an opening at the top, anything else at the end. A page style covers the whole page. **Undo** takes it back.
+- **Add to my templates** keeps a design. Section designs then show in **＋ Add section → Made by Da Vinci**; page styles show in a page's **Page theme** and in **Plan a page with me**. Rename or delete them at the bottom of the tab; pages that use one stay as they are.
+- **What do you have in mind?** is optional. Leave it empty and the studio mixes by its own rules, free and with no limit. Write an idea, or **Add a picture you like…**, and the free AI draws it; each three uses one of the day's free AI requests. Only the layout is taken from a picture, never its words, logo or colours.
+- **Use Claude (paid)** is off and locked until the site has its own Claude key.
+- A section made here is a **Free layout**: every box can be moved and edited like any other.
+- By voice: **"Da Vinci, make a new section"** or **"Da Vinci, new page style"** (Arabic: «دافنشي قسم جديد»).
+
 ### Site styles: seven whole looks
 Seven whole looks. Each has its own opening, services, cards, pictures, contact, header and pop-ups, in English and Arabic, on computers and phones.
 

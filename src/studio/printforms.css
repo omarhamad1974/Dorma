@@ -1,5 +1,5 @@
 /* ================= PRINT ORDER FORMS (printformsite.js, printformspanel.js) ================= */
-.pf{border:1px solid var(--faint);border-radius:calc(var(--radius,10px) + 4px);padding:clamp(16px,3vw,32px);background:color-mix(in srgb,var(--panel,var(--bg)) 70%,transparent);scroll-margin-top:90px}
+.pf:not(.ph,.fl-picture){border:1px solid var(--faint);border-radius:calc(var(--radius,10px) + 4px);padding:clamp(16px,3vw,32px);background:color-mix(in srgb,var(--panel,var(--bg)) 70%,transparent);scroll-margin-top:90px}
 .pf h3:focus{outline:none}
 .pf-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
 .pf-card{display:flex;flex-direction:column;gap:6px;text-align:start;padding:16px;border-radius:calc(var(--radius,10px) + 2px);border:1px solid var(--faint);background:transparent;color:var(--fg);font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
