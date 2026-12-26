@@ -359,7 +359,7 @@ export function mountWayfinding(root, api) {
     const quick = h('div', { class: 'wf-quick' },
       W ? null : h('button', { class: 'btn', type: 'button', html: I.tune + 'Choose my tiles', onclick: () => openTiles() }),
       h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
-      h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }));
+      h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }));
     const areas = W ? h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>' + esc(W.label) + ' tabs</span>' }),
       h('div', { class: 'wf-list' }, workspacePanels(ws, allowed).map(k => row(panelLabel(k), tabSay(k), () => { closeSheet(); setFocus(null); api.openPanel(k); }))),
       h('button', { type: 'button', class: 'btn sm', text: 'Show every area', onclick: () => { api.setWorkspace(''); openStart(); } }))
@@ -438,7 +438,7 @@ export function mountWayfinding(root, api) {
       h('div', { class: 'wf-quick' },
         h('button', { class: 'btn', type: 'button', html: I.home + 'Quick mode and search', onclick: () => openStart() }),
         h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
-        h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }),
+        h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }),
         api.fresh ? h('button', { class: 'btn', type: 'button', text: 'Reload fresh', onclick: () => { closeSheet(); api.fresh(); } }) : null,
         root.querySelector('.vc-fab') ? h('button', { class: 'btn', type: 'button', html: I.mic + 'Voice commands', onclick: () => { closeSheet(); const f = root.querySelector('.vc-fab'); if (f) f.click(); } }) : null,
         h('button', { class: 'btn', type: 'button', text: api.modeLabel(), onclick: () => { api.toggleMode(); closeSheet(); } }),
@@ -462,7 +462,7 @@ export function mountWayfinding(root, api) {
       list,
       diff && api.cantPublish && api.cantPublish().length ? h('p', { class: 'wf-note', text: 'Your role can\'t publish these yet. Send them for approval: the owner is told and publishes them.' }) : null,
       diff ? h('div', { class: 'wf-pub' },
-        h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }),
+        h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }),
         api.fresh ? h('button', { class: 'btn', type: 'button', text: 'Reload fresh', onclick: () => { closeSheet(); api.fresh(); } }) : null,
         api.cantPublish && api.cantPublish().length
           ? h('button', { class: 'btn primary', type: 'button', html: I.publish + 'Send for approval', onclick: async () => { closeSheet(); await api.requestApproval(); } })

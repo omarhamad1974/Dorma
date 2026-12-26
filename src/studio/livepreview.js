@@ -123,7 +123,6 @@ const IC = {
   min: '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',
   max: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
   x: '<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',
-  look: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="4"/><path d="M3 15h18M3 19h12"/></svg>',
   pick: '<svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>',
   full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
 };
@@ -162,9 +161,8 @@ export function mountLivePreview(root, api) {
   const sendPick = () => send({ type: 'dorma:pickmode', on: picking, gaps: picking && api.pickGaps ? api.pickGaps() : null });
   let scaleNow = 1;
   const title = h('span', { class: 'lp-t' }, h('i'), 'Live preview', h('small', { text: 'Draft' }));
-  const bLook = h('button', { class: 'lp-b look', type: 'button', title: 'How your site looks: every default on one sample page', 'aria-label': 'How your site looks', html: IC.look, onclick: () => api.onLook && api.onLook() });
   const bar = h('div', { class: 'lp-bar' }, title,
-    h('span', { class: 'lp-tools' }, bPick, bLook, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => set({ open: false }))));
+    h('span', { class: 'lp-tools' }, bPick, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => set({ open: false }))));
   const grip = h('span', { class: 'lp-resize', title: 'Drag to resize', 'aria-hidden': 'true' });
   const edge = h('span', { class: 'lp-edge', title: 'Drag to change the width', 'aria-hidden': 'true' });
   const win = h('section', { class: 'lp', 'aria-label': 'Live preview' }, bar, stage, grip, edge);

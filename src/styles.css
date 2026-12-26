@@ -828,16 +828,6 @@ a.btn{text-decoration:none}
 .style-row .chips i:first-child{margin-left:0}
 .style-row .x{width:28px;height:28px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
 .style-row .x svg{width:13px;height:13px;stroke:currentColor;stroke-width:1.6;fill:none}
-.style-prev{position:relative;border-radius:10px;overflow:hidden}
-.sp-hc{position:relative;min-height:340px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--site-ink,#040915);color:var(--site-fg,#eef2fa);--fg:var(--site-fg);--muted:var(--site-muted);--faint:var(--site-faint);--glass:var(--site-glass)}
-.sp-hc .sp-bg{position:absolute;inset:0}
-.sp-hc .sp-bg > canvas,.sp-hc .sp-bg > img,.sp-hc .sp-bg > video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(var(--img-bright,.8))}
-.sp-hc .site-head{position:absolute}
-.sp-hc .site-head .wrap{padding:14px 18px}
-.sp-hc .site-nav{display:flex;gap:18px}
-.sp-content{position:relative;z-index:2;padding:0 18px 22px;display:flex;flex-direction:column;gap:12px}
-.sp-content .eyebrow{color:var(--slide-text,var(--muted))}
-.sp-content .lede{color:var(--slide-text,var(--muted))}
 .style-row input[type=text],.style-save input[type=text],.cpanel input[type=text]{color-scheme:inherit;padding:8px 10px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font-size:.88rem}
 .style-row input[type=text]:focus,.style-save input[type=text]:focus,.cpanel input[type=text]:focus{outline:none;border-color:var(--accent)}
 .goc > .hint{font-size:.8rem;color:var(--muted);line-height:1.5}
@@ -1193,7 +1183,7 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .mode-pill{width:38px;height:38px;padding:0;display:grid;place-items:center}
 .mode-pill svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 /* in light mode heroes, carousels and a header over a hero keep the dark colours (their text sits on pictures) */
-.mode-light .hc,.mode-light .hs,.mode-light .site-head.tone-dark,.mode-light .sp-hc{--ink:var(--dk-ink);--panel:var(--dk-panel);--fg:var(--dk-fg);--muted:var(--dk-muted);--faint:var(--dk-faint);--glass:var(--dk-glass);--heading:var(--dk-heading);--accent:var(--dk-accent);--hover:var(--dk-hover);--accent-soft:var(--dk-accent-soft);--accent-line:var(--dk-accent-line);--accent-glow:var(--dk-accent-glow);color:var(--fg)}
+.mode-light .hc,.mode-light .hs,.mode-light .site-head.tone-dark{--ink:var(--dk-ink);--panel:var(--dk-panel);--fg:var(--dk-fg);--muted:var(--dk-muted);--faint:var(--dk-faint);--glass:var(--dk-glass);--heading:var(--dk-heading);--accent:var(--dk-accent);--hover:var(--dk-hover);--accent-soft:var(--dk-accent-soft);--accent-line:var(--dk-accent-line);--accent-glow:var(--dk-accent-glow);color:var(--fg)}
 .mode-light .site-head.tone-dark{--head-bg:var(--dk-head-bg,transparent);--head-fg:var(--dk-head-fg,var(--dk-fg));--head-link:var(--dk-head-link,var(--dk-muted));--head-accent:var(--dk-head-accent,var(--dk-accent))}
 .mode-light .hs{background:var(--dk-ink)}
 .site-nav.open{background:color-mix(in srgb,var(--ink) 96%,transparent)}

@@ -13,7 +13,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 
 ## Live preview while you edit
 
-**Live preview** (top bar, next to Preview draft) opens a small window with the **draft** site that updates by itself about half a second after each change. Visitors never see it, and nothing is published.
+**Live preview** (top bar → Preview) opens a small window with the **draft** site that updates by itself about half a second after each change. Visitors never see it, and nothing is published.
 
 - **It follows what you edit.** In Pages it shows the selected page, and jumps to a section when you click on that section's editor. In Carousels it shows the carousel's page, in Blog the selected post, in Modals it opens the selected modal. The target icon (**Follow what I edit**) turns this off, so the window stays where you are, and you can click around the preview like a visitor.
 - **Move and size it:** drag the bar to move it, drag the bottom-right corner to resize, double-click the bar (or the line button) to minimise it to just its bar.
@@ -28,7 +28,7 @@ An illustrated, large-print version of this manual (with screenshots, numbered s
 
 ### How your site looks (all your defaults on one page)
 
-After setting the design defaults, see them all at work on one sample page: **Design** (also Design → Colours, Animation, Site basics) → **How your site looks → Show me**, or the squares icon in the Live preview's bar. The Live preview opens on a page of sample content, in groups, each with a title:
+After setting the design defaults, see them all at work on one sample page: **Preview → How your site looks**, or **Design → Whole look → How your site looks → Show me**. The Live preview opens on a page of sample content, in groups, each with a title:
 
 - **All your colours and text will look like this**: the site colours, My colours, and the page title, headings, subtitle, body text and Arabic text in their fonts and sizes.
 - **All your carousels will look like this**: a three-slide carousel with a flow under the text, using the slide colours, title reveal, slide change and timing.
@@ -46,7 +46,7 @@ Good to know:
 ## The golden rule: Draft, Preview, Publish
 
 - Every change saves to the **draft** on its own ("Draft saved" at the top).
-- **Preview draft** shows the draft site. Visitors do not see it.
+- **Preview → Full page** shows the draft site over the whole window. Visitors do not see it. **Back to studio** brings you back.
 - **Publish** makes the draft live. Visitors see it right away.
 - Made a mistake after publishing? **Site care → Backups and versions** keeps every publish (the last 30 by default). Press **Put in draft** on an older one, check it, then Publish. A safety copy of your current draft is saved first.
 - **Working from more than one device?** The draft is one shared copy, and the studio never overwrites it by mistake.
@@ -99,7 +99,7 @@ The studio has many settings, so it always shows where you are and how to get ba
 
 ### On a phone
 
-- **Bottom bar, in thumb reach:** **Site map, Pages, Design, Library** and **More** (the other areas, ＋ New, Voice commands, View site, Preview draft, light or dark studio, Sign out). The area you are in is lit.
+- **Bottom bar, in thumb reach:** **Site map, Pages, Design, Library** and **More** (the other areas, ＋ New, Voice commands, View site, Preview → Full page, light or dark studio, Sign out). The area you are in is lit.
 - **Two taps to any tab:** tapping an area shows its tabs as a plain list, each with its one-line description. Inside a tab, the button at the top with the tab's name (for example *Colours · 2 of 12*) opens that list again. There is no sideways row of tabs on a phone.
 - **Rare settings stay out of the way:** the *Advanced* boxes are hidden on a phone, and a line at the end of the tab says so. Tap **Show all settings** there, or switch it on in **More → On this phone**, to see them.
 - **One floating button:** only **Preview · Full page** floats over the screen on a phone. Voice commands are in **More → Voice commands**.
@@ -476,7 +476,7 @@ Every section has a folding box **Icon, text, logo and button**, right under its
 - **Scheduling news (When it shows):** set **Show from** to a future date and time, switch on **Published** and press **Publish** once. The post stays hidden until that time and then appears on the site by itself: the site checks the time every time a page opens, so nothing has to run and nobody has to be online. **Hide after** (optional) takes it down by itself, for news that goes out of date. Times are in your computer's time zone.
 - **Coming up** at the top of the Blog tab lists the scheduled posts, soonest first. The post list shows *Scheduled 3 Dec 09:00*, *Draft* or *Taken down*.
 - **Plan a social post for that day** adds the post to Social → Calendar on the day it goes live, for each switched-on platform. **Make social posts (one click)** opens Social → One click on this post.
-- Good to know: a scheduled post is already in the published site data, so a technical person could find it early. Don't schedule anything secret. **Preview draft** shows scheduled posts as if their time had come.
+- Good to know: a scheduled post is already in the published site data, so a technical person could find it early. Don't schedule anything secret. **Preview → Full page** shows scheduled posts as if their time had come.
 
 ### Create an article with AI (Pages and content → News and articles)
 - **The card at the top** makes a whole article in one go, in the shape of the articles on the site: an opening, headings with short text and bullet lists, a closing line that invites the reader to contact Dorma, and 3 to 5 tags.
@@ -554,7 +554,7 @@ Give each service **one icon and one colour**, set once on its tree entry. They 
 
 ### Shop and products (Pages and content → Products, Pages → Shop section)
 Products added once and shown by any **Shop** section. Visitors filter them, open a product, choose a quantity and send a **wish list** (a request for a quote, no payment).
-- **Products:** **New product**, then the **name**, a **short line** for the card and the **full description** for its pop-up (English and Arabic side by side; `## Heading` and `- list` work), the **category**, an optional **code**, **price from / up to** (the same or empty for one price; empty for *Price on request*), **unit**, **price words** (On request, incl. printing), optional **minimum order (MOQ)**, **Hide this product's price everywhere**. **Add photos and videos from the Library** (the first is the card picture; reorder with ‹ ›) and **YouTube links** (shown after the photos). **Hidden** takes it off the site; **Sample** shows it only in Preview draft (never sent in a wish list); **Duplicate**, **Earlier**, **Later**, **Delete**. **Add 4 sample products** makes four marked samples to try the layouts. Publish to put product changes live.
+- **Products:** **New product**, then the **name**, a **short line** for the card and the **full description** for its pop-up (English and Arabic side by side; `## Heading` and `- list` work), the **category**, an optional **code**, **price from / up to** (the same or empty for one price; empty for *Price on request*), **unit**, **price words** (On request, incl. printing), optional **minimum order (MOQ)**, **Hide this product's price everywhere**. **Add photos and videos from the Library** (the first is the card picture; reorder with ‹ ›) and **YouTube links** (shown after the photos). **Hidden** takes it off the site; **Sample** shows it only in Preview → Full page (never sent in a wish list); **Duplicate**, **Earlier**, **Later**, **Delete**. **Add 4 sample products** makes four marked samples to try the layouts. Publish to put product changes live.
 - **Where products show:** every Shop section on pages, in modals and in blocks, each a link.
 - **Product categories:** products use the site's one category list (**Pages and content → Categories**). Visitors filter by the categories your products are in, in the list's order. Older Shop product types moved into that list by themselves, joining a category with the same English name.
 - **Prices:** **currency** (before every price), **Show prices on the site** (each Shop section and product can override it), and **price ranges** for the filter (none: the site makes up to four in round numbers).
@@ -565,7 +565,7 @@ Products added once and shown by any **Shop** section. Visitors filter them, ope
 - **On the site:** filters by type, price range and words; each card has its picture, type, name, short line, price, minimum order, a quantity box and **Add to wish list**. A product opens a pop-up with all its photos and videos (YouTube plays only when pressed), price, minimum order, type, code, quantity and the full description. A heart button with a count stays in the corner and opens the **wish list** panel: change quantities, remove, add a note, **Send wish list** with a name and an email or phone. Clients signed in at `#client` send it straight under their name, and their list is kept in their account while they choose. The quantity is never below the MOQ (checked again by the database), and names and prices in a sent list come from the published products. Arabic mirrors everything; phones get one or two columns and a full-width panel.
 
 **Logo on the products** (Pages and content → Products, its own card). Visitors add their logo and see it on the products, without signing in. The logo stays in the visitor's browser; it is never sent to you.
-- Turn on **Visitors can see their logo on the products** and tick the **categories** whose products carry a logo (for example Giveaways). Every product in them goes through the logo setup: until it is done, the product stays off the site, out of catalogues and out of wish lists. Preview draft still shows it, marked *Waiting for its logo setup*.
+- Turn on **Visitors can see their logo on the products** and tick the **categories** whose products carry a logo (for example Giveaways). Every product in them goes through the logo setup: until it is done, the product stays off the site, out of catalogues and out of wish lists. Preview → Full page still shows it, marked *Waiting for its logo setup*.
 - **Add products from Library pictures:** tick photos of plain products (no logo on them); each becomes a product with the picture's name and category. Add names, prices and minimum orders after.
 - **Set up each product once:** tap it in the list, drag the **four corners** onto the part that takes the logo, then **Move the design** to place and size our logo. Bend and wrap round suit mugs and bottles. The small picture shows the same place with a square logo. Press **Use this for every logo**; the next product opens. Every visitor's logo then lands in the same place and size, whole, never cropped. Visitors can't move it.
 - Only the **card picture** (the first in the list) must be set up. A product's other photos stay plain until you set them up too. The setup belongs to the photo, so Library → Product mockups shares it.
@@ -810,7 +810,7 @@ Your dictionary for everything the AI writes or translates: service names, brand
 ### Voice control (talk to the studio)
 - **Dictate into any text box.** Click in a text box: a small **mic** appears in its corner. Press it (or **Alt+M**) and speak; your words are typed where the cursor is. Press it again, press **Esc** or click elsewhere to stop. Arabic boxes listen in Arabic and English boxes in English. Say **comma**, **full stop**, **question mark**, **new line**, **new paragraph** (Arabic: **فاصلة**، **نقطة**، **علامة استفهام**، **سطر جديد**، **فقرة جديدة**) for punctuation. It saves like typing, and the browser's own undo (Ctrl+Z) works in the box.
 - **Speak a command.** Press **Voice** at the bottom left (or **Alt+V**), then speak. **EN / ع** switches the listening language; **i** shows examples; you can also type a command in the box at the bottom.
-  - Free and unlimited (understood by the studio itself): **"Undo"**, **"Redo"**, **"Open the About page"**, **"Go to Design → Colours"**, **"Open outline"**, **"Live preview"**, **"Preview draft"**, **"Publish"**, **"Help"**, and in Arabic **«تراجع»**، **«افتح صفحة من نحن»**، **«انشر»**.
+  - Free and unlimited (understood by the studio itself): **"Undo"**, **"Redo"**, **"Open the About page"**, **"Go to Design → Colours"**, **"Open outline"**, **"Live preview"**, **"Full page"**, **"Publish"**, **"Help"**, and in Arabic **«تراجع»**، **«افتح صفحة من نحن»**، **«انشر»**.
   - Changes, planned by AI (one Write with AI request each): **"Change the title to Print that sells"**, **"Turn off autoplay"**, **"Hide the third section"**, **"Move the contact section up"**, **"Translate the intro into Arabic"**, **«غيّر العنوان إلى…»**. Gemini only sees the controls on the screen you are on and the names of your pages, sections, modals and flows. If what you want is on another page, it opens it first and then plans the change there.
 - **Safety:** every change is listed first. Say **"yes"** (**«نعم»**) or **"no"** (**«لا»**), or tap **Yes, do it** or **Cancel**. Moving around runs straight away. **Publish always asks**, even with confirmations turned off. Afterwards, **Undo** (button, "undo" or Ctrl+Z) takes changes back, and Site care → Backups and versions keeps earlier versions.
 - **Settings** (Writing help → AI writer → **Voice control**): voice control on or off, AI commands on or off, **Before a change** (ask before every change, or only before Publish), **Read the answers aloud**, and the **English voice** and **Arabic voice** (UAE, Saudi, Egypt, Jordan, Lebanon, Kuwait, Qatar accents; all write Modern Standard Arabic). **Try a command** opens the Voice panel.
@@ -1152,7 +1152,7 @@ At the top, **Site connection and backups** shows:
 
 **Backups**
 - **Download backup**: one file with the draft, the live site, the Social plan and the presentations (clients and their sign-ins are not in the file). Pictures and videos are not in the file; they stay in the Library and the file keeps their names.
-- **Bring back from a file**: choose a backup file (or a downloaded version). The studio shows what's in it, then **Put it in the draft** replaces the draft, after saving a safety copy of the current draft. You can also replace the Social plan, and add back proposals that were deleted (existing proposals are never changed). Check with Preview draft, then Publish.
+- **Bring back from a file**: choose a backup file (or a downloaded version). The studio shows what's in it, then **Put it in the draft** replaces the draft, after saving a safety copy of the current draft. You can also replace the Social plan, and add back proposals that were deleted (existing proposals are never changed). Check with Preview → Full page, then Publish.
 - **Version history**: every Publish, every **Save a snapshot now** (give it a name, for example *Before the new home page*) and every safety copy. For each version: a name, **Pin** (a pinned version is never removed), **Compare with the draft** (what changed since), **Download**, **Put in draft** and **Delete**. The version visitors see now can't be deleted.
 - **Versions to keep**: 5 to 100 (30 by default). Older unpinned versions are removed when a new one is saved.
 
@@ -1161,7 +1161,7 @@ Hand parts of the studio to other people, each with exactly the rights they need
 - **People:** everyone who can use the studio, with their role. **Add a person**: their email, or just a username (English letters and numbers, for someone without an email), a name, a role, then either **set a password** (you get a ready-to-send message) or **email an invite** (Supabase sends a few invites per hour on the free plan). Change a role any time; **Turn off** stops someone at once; **Sign-in details** sets a new password, or changes their username or email (start with a username, put in their real email later); **Remove**. You can't remove or demote yourself, and there is always at least one owner.
 - **Roles:** each role is a list of areas, each at **None**, **View**, **Edit** or **Publish**. Areas: Text and pictures, Pages and outline, Flows, modals and icons, Blog, Shop, Design, Library, Presentations, Clients and leads, Price requests, Social, Inbox, AI writing, Site care. Built-in roles to start from: *Content editor* (text, pictures and blog, publishes; no design or outline), *Library helper*, *Social and presentations*, *Viewer*. Change them, **Duplicate** one, or make a **New role**. *Owner* and *Pricing only* (people who only answer price requests at `…/#rfq`, with no studio at all) are fixed.
 - **What a role does in the studio:** tabs a role can't view are hidden. With **Text and pictures** but not **Pages and outline**, the Pages tab shows only words and pictures (no adding, removing, moving or section settings). With **View**, everything is visible but greyed. A change outside the role is refused and the draft goes back to how it was.
-- **Send for approval:** someone who can edit but not publish sees **Send for approval** instead of Publish. You get a number on **Team → Change log**, look at the changes (Preview draft, What changed) and Publish them yourself.
+- **Send for approval:** someone who can edit but not publish sees **Send for approval** instead of Publish. You get a number on **Team → Change log**, look at the changes (Preview → Full page, What changed) and Publish them yourself.
 - **Change log:** who changed which areas and when (one line per person per 15 minutes of editing), publishes, and requests. Before each round of edits by someone else, a copy of the draft is saved, so **Undo** on their line puts the draft back to just before (a safety copy of the current draft is kept first, in Site care → Backups and versions).
 
 **Search and sharing** (Site basics → Google and sharing) looks after the **static pages**. After every Publish the site is also saved as ready-made pages: one per page, per published blog post and per language (Arabic pages are at `…/Dorma/ar/…`), plus `sitemap.xml`, `robots.txt` and a copy of the content. Visitors still see each Publish straight away; the static pages follow a few minutes later. They give each page its own address, title, text and picture in Google and in shared links (WhatsApp, LinkedIn, X), open without JavaScript, and keep the site showing its real content if the database is slow or paused.
@@ -1246,7 +1246,7 @@ These need a code change or a change in GitHub or Supabase. Ask for them as a ne
 
 **Where to set it once for everything:** Design and Design → Motion.
 **Where to change one thing:** open that item and pick *Custom*, or change a field that says *Global*.
-Always check with **Preview draft** (most panels also have a **Replay** or **Preview** button).
+Always check with **Preview → Full page** (most panels also have a **Replay** or **Preview** button).
 
 ### Timing (who appears when)
 - Timing fields are in **seconds from when the slide, section or modal starts**. Lower numbers come first. Empty uses the default shown in grey.
@@ -1541,4 +1541,4 @@ What visitors see on the way from one page to another: a cover closes over the s
 
 ---
 
-*Keep it storytelling: flows tell the slide's story, they are not slide navigation. When in doubt, Preview draft before you Publish.*
+*Keep it storytelling: flows tell the slide's story, they are not slide navigation. When in doubt, Preview → Full page before you Publish.*
