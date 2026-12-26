@@ -680,6 +680,18 @@ Section: Carousel in the page's style
 Heading: Say it in one line
 
 ---
+Section: Opening made of moving dots
+Title: Say it in one line
+
+---
+Section: Your work on a computer, tablet and phone
+Title: Say it in one line
+
+---
+Section: Printed cards that reveal
+Heading: Say it in one line
+
+---
 Section: I need help with
 Start of the title: I need help with
 

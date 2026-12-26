@@ -305,6 +305,11 @@ Seven whole looks. Each has its own opening, services, cards, pictures, contact,
 
 **Carousel in the page's style** works on every page. It takes the look of the page's style by itself, or pick one: film, cards in a row, posters, magazine, or wide. Its slides are your services, pictures from the Library, or ones you add. Visitors drag it or use the arrows; *Moves by itself* is off until you type the seconds.
 
+**Three moving sections** also work on every page and take its colours:
+- **Opening made of moving dots**: hundreds of dots fly in and form your brand name, a short word, your logo or a picture, and step aside for the pointer. A cut-out or a simple shape on a plain background works best as a picture.
+- **Your work on a computer, tablet and phone**: choose a picture for each screen, or let empty ones fill from the Library. A long picture, such as a whole web page, rolls inside its screen while visitors scroll. Any device can be left out.
+- **Printed cards that reveal**: cards covered in ink that clears to show the picture, when the card comes into view or when visitors press it. Filled from your services, or your own cards.
+
 The services parts fill themselves from *Services and categories*. An opening with no picture takes the cover of a service. Picture names are off. **Numbers** has a matching style, *Giant numbers*. Visitors who ask for less motion see the finished picture and all words at once.
 
 **One style on every page.** *Use one style on all pages* (top of the same card) does it in one press:

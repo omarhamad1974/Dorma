@@ -1,7 +1,7 @@
 /* ================= SITE STYLES · THE STUDIO'S FIELDS (pure) =================
    What the editor shows for each section of the styles (On the table's own are in data.js), and what a new one starts with (joined into SECTION_TYPES and
    SECTION_BLANK in data.js). The parts are drawn by presssite.js, streetsite.js, screensite.js, showsite.js,
-   wallsite.js, coversite.js and slidesite.js; rules in stylekit.js.
+   wallsite.js, coversite.js, slidesite.js and motionsite.js; rules in stylekit.js.
    Parts that do the same job in another style use the same keys, so switching a page's style keeps its words. */
 import { TONES } from './tablemodel';
 import { MODEL_BLANK, MODEL_TYPES } from './modelsections';
@@ -91,6 +91,16 @@ export const STYLE_TYPES = {
     ['names', 'toggle', 'Show the name of each picture (its description or name in the Library)', { when: (o) => o.source === 'library' }],
     ['limit', 'number', 'How many at most', { min: 2, max: 16, step: 1, when: (o) => o.source !== 'pick' }], [...SHEETS('slide').slice(0, 3), { ...SHEETS('slide')[3], when: (o) => o.source === 'pick' }],
     MORE, ['auto', 'number', 'Moves by itself every … seconds (0 = only when visitors move it)', { min: 0, max: 60, step: 1 }], tone('the style of the page')] },
+  styleDots: { label: 'Opening made of moving dots', aka: ['Particles', 'Particle logo', 'Dots', 'Logo in dots', 'Moving dots'], fields: [...TITLE, ['draw', 'select', 'The dots draw', { options: [['word', 'A word'], ['logo', 'Your logo'], ['picture', 'A picture']], preview: false }],
+    ['word', 'text', 'The word (empty = your brand name; one or two short words are best)', { when: (o) => !o.draw || o.draw === 'word' }], ['media', 'media', 'Picture (a cut-out or a simple shape on a plain background works best)', { wide: true, allowNone: true, when: (o) => o.draw === 'picture' }],
+    ['colour', 'select', 'Colours of the dots', { options: [['', 'From the logo or picture'], ['one', 'The text colour of the page']], preview: false, when: (o) => o.draw === 'logo' || o.draw === 'picture' }],
+    ['push', 'toggle', 'The dots step aside for the pointer or finger'], ['dot', 'range', 'Size of the dots', { min: 1.5, max: 5, step: .1, adv: true }], tone('the style of the page')] },
+  styleScreens: { label: 'Your work on a computer, tablet and phone', aka: ['Device screens', 'Devices', 'Website mock-up', 'App screens', 'Laptop and phone'], fields: [...TITLE, ['layout', 'select', 'Place of the words (computers)', { options: [['', 'Above the screens'], ['side', 'Beside the screens']], preview: false }], ['flip', 'toggle', 'Words on the other side', { when: (o) => o.layout === 'side' }],
+    ...[['computer', 'Computer'], ['tablet', 'Tablet'], ['phone', 'Phone']].flatMap(([k, n]) => [[k, 'media', n + ': picture (none = one from the Library categories below)', { wide: true, allowNone: true, when: (o) => !o[k + 'Off'] }], [k + 'Off', 'toggle', 'Leave out the ' + n.toLowerCase()]]),
+    ['categories', 'categories', 'Library categories for the empty screens (none ticked = every picture)'], ['roll', 'toggle', 'A long picture (a whole page, for example) rolls inside its screen'], tone('the style of the page')] },
+  styleReveal: { label: 'Printed cards that reveal (ink clears to show the picture)', aka: ['Reveal cards', 'Ink cards', 'Halftone cards', 'Printed cards', 'Hidden cards'], fields: [...HEAD, ['how', 'select', 'The ink clears', { options: [['', 'When the card comes into view'], ['press', 'When visitors press the card']], preview: false }],
+    ['source', 'select', 'Cards', { options: [['tree', 'Your services (fills itself)'], ['pick', 'Ones I add below']], preview: false }], ['category', 'category', "Services under (empty = the page's category, or all of them)", { services: true, emptyLabel: "The page's category, or all", when: (o) => o.source === 'tree' }],
+    ['limit', 'number', 'How many at most', { min: 2, max: 12, step: 1, when: (o) => o.source === 'tree' }], [...SHEETS('card').slice(0, 3), { ...SHEETS('card')[3], when: (o) => o.source === 'pick' }], MORE, tone('the style of the page')] },
 };
 
 const B = () => ({ label: '', action: A() }), H = () => ({ eyebrow: '', title: '', text: '' });
@@ -140,5 +150,8 @@ export const STYLE_BLANK = {
   coverWork: () => ({ ...H(), ...photos(7) }),
   coverCards: () => ({ ...H(), items: [], tone: '' }),
   coverContact: () => ({ ...H(), title: 'Write to us', ...contact() }),
+  styleDots: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), draw: 'word', word: '', media: '', colour: '', push: true, dot: 2.6, tone: '' }),
+  styleScreens: () => ({ ...H(), button: B(), button2: B(), layout: '', flip: false, computer: '', computerOff: false, tablet: '', tabletOff: false, phone: '', phoneOff: false, categories: [], roll: true, tone: '' }),
+  styleReveal: () => ({ ...H(), how: '', source: 'tree', category: '', limit: 8, items: [], moreLabel: '', tone: '' }),
   styleSlides: () => ({ ...H(), look: '', source: 'tree', category: '', categories: [], onlyTag: '', names: false, limit: 8, items: [], moreLabel: '', auto: 0, tone: '' }),
 };
