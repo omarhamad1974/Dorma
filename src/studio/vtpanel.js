@@ -227,7 +227,7 @@ function panelVideoTemplates(body){
         card(h("span",{class:"grow"},"2. What is it about"),about),
         card(h("span",{class:"grow"},"3. Timing and look"),len,look),
         card(h("span",{class:"grow"},"Slides"),h("span",{class:"mono",text:v.slides.length+(v.slides.length===1?" slide":" slides")}),h("p",{class:"hint",style:"margin:0 0 8px",text:"Change any title, picture, clip start or seconds. These stay until you pick other pictures or change what the video is about."}),slides),
-        musicCard(v,{ refresh, redraw:changed }), voiceCard(v,{ refresh, redraw:changed, playScene, onLength:drawLength }),
+        musicCard(v,{ refresh, redraw:changed }), voiceCard(v,{ refresh, redraw:changed, playScene, pause:()=>{ if (VTS.player) VTS.player.pause(); }, onLength:drawLength }),
         makeCard());
     }
 

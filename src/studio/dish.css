@@ -180,6 +180,7 @@
 .dsh-set{display:grid;gap:12px}.dsh-set h3{font:700 1.3rem/1.2 var(--display),"IBM Plex Sans Arabic",Tahoma,sans-serif}.dsh-set>p{color:var(--soft)}
 .dsh-prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dsh .dsh-prow>:is(input,select){flex:1 1 150px;width:auto}
 .dsh-srow{flex-wrap:nowrap}.dsh-srow>span{flex:1;min-width:0;display:grid}.dsh-srow small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.7;text-align:start}.dsh-srow>button{flex:none}
+.dsh-srow:has(>.rec-box:not([hidden])){flex-wrap:wrap}.dsh-srow>.rec-box{margin:0}
 .dsh .dsh-photo{position:relative;display:block;border-radius:50%}.dsh-photo i{position:absolute;bottom:-3px;inset-inline-end:-5px;width:26px;height:26px;padding:5px;border-radius:50%;background:var(--tb);color:#fff}
 
 /* board only */

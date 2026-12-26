@@ -112,8 +112,8 @@ export const HOWTO = [
     steps: ['Social → Make a post → One click.', 'Pick the news post or page and press Make everything.'], go: { panel: 'socialQuick' } },
   { group: 'Publishing and safety', id: 'post-now', title: 'Post to Facebook, Instagram or LinkedIn from the studio', words: 'post now buffer connect page facebook instagram linkedin share publish social key',
     steps: ['The first time: Social → Social settings → Connections, and follow the four steps.', 'Social → Calendar and saved → Posting calendar: open the post.', 'Press Post now, check the picture and text, and press Post now again.'], go: { panel: 'socialCal' } },
-  { group: 'Publishing and safety', id: 'video-voiceover', title: 'Add a voice to a video', words: 'voiceover voice over narration elevenlabs speech sound sentence caption timing sync background music reel',
-    steps: ['Social → Videos → Video maker (or Video templates), then open Voiceover and turn it on.', 'Write a sentence for each scene and make the voices, for example in ElevenLabs.', 'Press Add several voice files. Start each file name with its scene number (01, 02…).', 'Press This scene to listen. Change the pauses and speeds under Timing if you like.'], go: { panel: 'socialVideo' } },
+  { group: 'Publishing and safety', id: 'video-voiceover', title: 'Add a voice to a video', words: 'voiceover voice over record recording microphone mic speak narration elevenlabs speech sound sentence caption timing sync background music reel',
+    steps: ['Social → Videos → Video maker (or Video templates), then open Voiceover and turn it on.', 'Write a sentence for each scene, press Record beside it and say it. Listen, then press Use this one.', 'Or make the voices elsewhere, for example in ElevenLabs, and press Add several voice files. Start each file name with its scene number (01, 02…).', 'Press This scene to listen. Change the pauses and speeds under Timing if you like.'], go: { panel: 'socialVideo' } },
 ];
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff ]+/g, ' ').replace(/\s+/g, ' ').trim();
