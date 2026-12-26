@@ -52,7 +52,7 @@ function findWord(said, w) {
 
 /** The levels, in the order they are tried, with the words that name them (English and Arabic). */
 export const MAGIC_LEVELS = [
-  ['new', 'Something new', /\bnew (one|ones|section|sections|design|designs|style|styles|page|template)\b|\b(create|invent)\b|\bnew$|جديد|ابتكر|اخترع/],
+  ['new', 'Something new', /\bnew (one|carousel|slider|flow|ones|section|sections|design|designs|style|styles|page|template)\b|\b(create|invent)\b|\bnew$|جديد|ابتكر|اخترع/],
   ['page', 'The whole page', /\b(whole page|full page|page|all sections|every section)\b|صفحه|الصفحه/],
   ['popup', 'The pop-up', /\b(pop ?up|popup|modal|window)\b|نافذه|النافذه|بوب ?اب/],
   ['carousel', 'The carousel', /\b(carousel|slider|slides|hero)\b|كاروسيل|سلايدر|الشرائح/],
@@ -78,10 +78,18 @@ export function magicCommand(said, words = magicWords(MAGIC_DEFAULT)) {
     const rest = [...list.slice(0, at[0]), ...list.slice(at[1])].join(' ').replace(/\b(the|a|an|this one|please|now|do|on|for|to)\b/g, ' ').replace(/\s+/g, ' ').trim();
     if (rest.split(' ').filter(Boolean).length > 4) return null;
     const lv = MAGIC_LEVELS.find(([, , re]) => re.test(rest));
-    if (lv && lv[0] === 'new') return { do: 'magic', level: 'new', kind: /\b(page|pages|style|styles)\b|صفحه|الصفحه|ستايل|نمط/.test(rest) ? 'style' : 'section', again: false, word: w };
+    if (lv && lv[0] === 'new') return { do: 'magic', level: 'new', kind: newKind(rest), again: false, word: w };
     return { do: 'magic', level: lv ? lv[0] : '', again: AGAIN.test(rest), word: w };
   }
   return null;
+}
+
+/** What "make a new …" should make in Design → Da Vinci. */
+function newKind(rest) {
+  if (/\bstyles?\b|ستايل|نمط/.test(rest)) return 'style';
+  if (/\bcarousels?\b|\bsliders?\b|كاروسيل|سلايدر/.test(rest)) return 'carousel';
+  if (/\bflows?\b|خطوات/.test(rest)) return 'flow';
+  return /\bpages?\b|صفحه|الصفحه/.test(rest) ? 'page' : 'section';
 }
 
 /* ---------- picking one of three ---------- */
@@ -139,7 +147,7 @@ export function flowIn(cfg, sections, sec) {
 }
 /** What happens for each level, in plain words (the help in the Voice panel and the Voice control card). */
 export const MAGIC_HELP = [
-  ['new', 'Make a new one (or make a new page style)', 'Opens Design → Da Vinci and shows three designs nobody has yet, to use or keep in your templates.'],
+  ['new', 'Make a new one (or a new carousel, flow, page or page style)', 'Opens Design → Da Vinci and shows three new designs, to use or keep in your templates.'],
   ['section', 'Section (or say nothing after the word)', 'The section you tapped, or the one in view: a modern design, a site style, a moving or 3D part, or an older template.'],
   ['block', 'Block', 'A linked saved block: the new design shows on every page that has it.'],
   ['carousel', 'Carousel', 'The hero carousel you are on, or the page\'s first carousel.'],

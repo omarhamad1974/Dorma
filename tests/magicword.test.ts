@@ -61,7 +61,8 @@ describe('magicCommand', () => {
   it('hears "make a new one" and sends it to the Da Vinci maker', () => {
     const D = magicWords('da vinci, دافنشي');
     ['da vinci make a new one', 'da vinci new section', 'دافنشي قسم جديد'].forEach((t) => expect(magicCommand(t, D), t).toMatchObject({ level: 'new', kind: 'section' }));
-    ['da vinci new page style', 'da vinci create a style', 'دافنشي صفحة جديدة'].forEach((t) => expect(magicCommand(t, D), t).toMatchObject({ level: 'new', kind: 'style' }));
+    ['da vinci new page style', 'da vinci create a style', 'دافنشي نمط صفحة جديد'].forEach((t) => expect(magicCommand(t, D), t).toMatchObject({ level: 'new', kind: 'style' }));
+    ([['da vinci new carousel', 'carousel'], ['da vinci make a new flow', 'flow'], ['da vinci make a new page', 'page'], ['دافنشي صفحة جديدة', 'page']] as const).forEach(([t, kind]) => expect(magicCommand(t, D), t).toMatchObject({ level: 'new', kind }));
     expect(magicCommand('da vinci page', D)!.level).toBe('page');
   });
   it('hears "again"', () => {

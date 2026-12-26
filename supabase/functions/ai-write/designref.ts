@@ -1,7 +1,7 @@
-/* Design references for the studio's "Surprise me" (action "designRef" of the ai-write function).
+/* Design references for the studio's Da Vinci tab (action "designRef" of the ai-write function).
    The editor gives a site they like (a link) or a screenshot of one. The AI looks at its layout and feel only and
    answers with a "lean": lists of the studio's OWN option ids (moods, section kinds, page order, effects) that come
-   closest. Surprise me then mixes in that direction with the site's own colours, fonts, words and pictures.
+   closest. The studio then mixes in that direction with the site's own colours, fonts, words and pictures.
    Nothing is copied from the reference: no words, brand names, colours, logos or pictures come back.
    For a link, the page is read safely (fetchref.ts) and turned into a short outline of its structure (htmlOutline).
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
@@ -31,7 +31,8 @@ export function cleanDesignRef(body: unknown): DesignRefRequest | string {
     if (img.data.length > 1_500_000) return 'That screenshot is too large to send.';
     image = { mime: String(img.mime), data: img.data };
   }
-  if (!url && !image) return 'Give a link to a site or a screenshot of one.';
+  const note = cut(b.note, 300).trim();
+  if (!url && !image && !note) return 'Say what you have in mind, or give a link to a site or a picture of one.';
   const choices: Record<string, string[]> = {};
   const c = (b.choices && typeof b.choices === 'object' ? b.choices : {}) as Record<string, unknown>;
   Object.keys(c).slice(0, 30).forEach((k) => {
@@ -40,7 +41,7 @@ export function cleanDesignRef(body: unknown): DesignRefRequest | string {
     if (ids.length) choices[k] = ids;
   });
   if (!choices.kind || !choices.mood) return 'The studio did not send its options.';
-  return { action: 'designRef', url, image, note: cut(b.note, 300).trim(), choices };
+  return { action: 'designRef', url, image, note, choices };
 }
 
 /* ---------- a link: a short outline of the page's structure ---------- */
@@ -115,7 +116,7 @@ export function designRefBody(r: DesignRefRequest, model: string): Record<string
   const parts: Record<string, unknown>[] = [{ text: [
     r.image ? 'The screenshot of the reference site is attached.' : '',
     r.outline ? `Outline of the reference page:\n${r.outline}` : '',
-    r.note ? `What the editor likes about it: ${r.note}` : '',
+    r.note ? `${r.image || r.outline ? 'What the editor likes about it' : 'There is no reference this time, only what the editor has in mind'}: ${r.note}` : '',
     'Answer with the JSON object.',
   ].filter(Boolean).join('\n\n') }];
   if (r.image) parts.push({ inline_data: { mime_type: r.image.mime, data: r.image.data } });
