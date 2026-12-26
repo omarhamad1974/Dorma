@@ -4,6 +4,7 @@
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
 import { FN_TIMEOUT_MS, STOPPED as AI_STOPPED, TIMED_OUT as AI_TIMED_OUT } from './aicall';
 import { jobPrice } from './printforms';
+import { cleanCosts } from './printcost';
 import { syncAction, isDraftChanged, CONFLICT_MSG, deviceKind, makeStamp, fromText, fromElsewhere, publishPlan, needsTimeout, REST_TIMEOUT_MS, makeLoopGuard, LOOP_MSG } from './draftsync';
 import { merge3, patchInPlace, same } from './draftmerge';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
@@ -1647,6 +1648,40 @@ export async function printQuote(job: PrintJob, product: Config): Promise<number
     const n = error || !data ? null : (data as { price: number | null }).price;
     return n == null ? null : Number(n);
   } catch { return null; }
+}
+
+/* ---------- print price calculator (0034_print_costs.sql, printcost.js) ----------
+   What paper, presses and materials cost, and the margin. Never in the site settings; one row per list. */
+export const PrintCosts = { data: null as Config | null, history: [] as Config[], where: 'local' as 'db' | 'local', missing: false, status: 'saved' as Status, message: '', timers: {} as Record<string, ReturnType<typeof setTimeout>>, listeners: [] as Array<() => void> };
+const localCosts = (): Config => (LS.get('dorma.printCosts') as Config) || {};
+function costStatus(st: Status, msg = ''): void { PrintCosts.status = st; PrintCosts.message = msg; PrintCosts.listeners.forEach((f) => f()); }
+/** Loads the lists, fresh each time the tab opens unless a change is still being saved. */
+export async function loadPrintCosts(): Promise<Config> {
+  if (PrintCosts.data && PrintCosts.status !== 'saved') return PrintCosts.data;
+  PrintCosts.missing = false; let parts: Config = {};
+  if (Store.mode === 'db' && Store.canEdit) {
+    const { data, error } = await db().from('print_costs').select('part, data').eq('site', Store.siteId || '');
+    PrintCosts.where = 'db'; PrintCosts.missing = !!error;
+    parts = Object.fromEntries(((data || []) as { part: string; data: unknown }[]).map((r) => [r.part, r.data]));
+  } else { PrintCosts.where = 'local'; parts = localCosts(); }
+  PrintCosts.history = Array.isArray(parts.history) ? (parts.history as Config[]) : [];
+  PrintCosts.data = cleanCosts(parts); return PrintCosts.data!;
+}
+/** Saves one list (or 'history') a moment after its last change. */
+export function schedulePrintCosts(part: string, wait = 700): void {
+  costStatus('pending'); clearTimeout(PrintCosts.timers[part]);
+  PrintCosts.timers[part] = setTimeout(() => { delete PrintCosts.timers[part]; void savePrintCosts(part); }, wait);
+}
+async function savePrintCosts(part: string): Promise<void> {
+  costStatus('saving');
+  try {
+    const data = clone(part === 'history' ? PrintCosts.history : (PrintCosts.data as Config)[part]);
+    if (PrintCosts.where === 'db') {
+      const { error } = await db().from('print_costs').upsert({ site: Store.siteId || '', part, data, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    } else LS.set('dorma.printCosts', { ...localCosts(), [part]: data });
+    if (!Object.keys(PrintCosts.timers).length) costStatus('saved');
+  } catch (e) { costStatus('error', saveError(e as { code?: string; message?: string })); }
 }
 
 /* ---------- sales pipeline (studio → Clients and messages → Sales pipeline; 0026_sales_pipeline.sql, pipeline.js) ---------- */

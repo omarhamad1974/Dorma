@@ -38,6 +38,7 @@ export const TILES = [
   { id: 'motionLook', label: 'Motion', panel: 'motion', icon: 'design' },
   { id: 'services', label: 'Services', panel: 'categories', icon: 'content' },
   { id: 'printFormsTile', label: 'Print order forms', panel: 'printForms', icon: 'content' },
+  { id: 'printCostsTile', label: 'Print price calculator', panel: 'printCosts', icon: 'clients' },
   { id: 'needsTile', label: 'Solution finder', panel: 'needs', icon: 'content' },
   { id: 'popups', label: 'Pop-ups', panel: 'modals', icon: 'content' },
   { id: 'library', label: 'Library', panel: 'media', icon: 'library' },

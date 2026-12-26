@@ -1,0 +1,43 @@
+/* ================= PRINT PRICE CALCULATOR (printcostpanel.js) ================= */
+.pc{display:grid;gap:16px;min-width:0}.pc>*{min-width:0;margin:0}
+.pc-chips{display:flex;flex-wrap:wrap;gap:8px}.pc-chips .btn.on,.pc .btn.xs.on{border-color:var(--accent);background:var(--accent-soft,rgba(120,160,255,.14));color:var(--fg)}
+.pc-save:empty{display:none}.pc-save.bad{color:#e5484d}
+.pc-two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.pc-ask{display:grid;gap:14px;min-width:0}.pc-ask>*{margin:0}.pc-ask>select{justify-self:start;max-width:100%}.pc-paper{grid-column:1/-1}
+.pc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px 14px;align-items:end}
+.pc-grid .pc-f input,.pc-grid .pc-f select{width:100%}.pc-f{min-width:0;margin:0}
+.pc-fin{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px 16px}.pc-fin legend{padding:0;margin-bottom:8px}
+.pc-tick{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-height:34px}
+.pc-out{display:grid;gap:14px;border:1px solid var(--faint);border-radius:12px;padding:18px 20px;background:var(--field-bg);min-width:0}.pc-out>*{margin:0}
+.pc-price{display:flex;flex-direction:column;gap:2px}.pc-price b{font-size:2rem;line-height:1.15;font-variant-numeric:tabular-nums}.pc-price.wait b{font-size:1.4rem}.pc-price small,.pc-price span{color:var(--muted)}
+.pc-lines{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.pc-lines caption{text-align:start;margin-bottom:4px}
+.pc-lines th{font-weight:400;text-align:start}.pc-lines td{text-align:end;white-space:nowrap}.pc-lines th,.pc-lines td{padding:6px 0;border-top:1px solid var(--faint);vertical-align:top}
+.pc-lines small{display:block;color:var(--muted);font-size:.82rem;line-height:1.4}.pc-lines .sum th,.pc-lines .sum td,.pc-lines .on th,.pc-lines .on td{font-weight:700}
+.pc-qty th+th,.pc-qty td{text-align:end;padding-inline-start:10px}.pc-qty thead th{color:var(--muted);font-size:.85rem;border:0}.pc-qty td:last-child:not(:nth-child(3)){white-space:normal}
+.pc-gaps,.pc-used,.pc-notes,.pc-opts ul,.pc-hist,.pc-read ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.pc-gaps li{padding-inline-start:14px;position:relative}.pc-gaps li::before{content:"";position:absolute;inset-inline-start:0;top:.6em;width:6px;height:6px;border-radius:50%;background:#f5a623}
+.pc-gaps .linkish{text-align:start}
+.pc-opts li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;color:var(--muted)}.pc-opts li b{font-weight:400}.pc-opts li.on{color:var(--fg)}.pc-opts li.on b{font-weight:700}
+.pc-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pc-out .pc-row{margin:0}
+.pc-scroll{overflow-x:auto;max-width:100%}
+.pc-t{border-collapse:collapse;min-width:100%}.pc-t th{font-weight:400;color:var(--muted);font-size:.8rem;text-align:start;vertical-align:bottom;padding:4px 6px;min-width:84px;max-width:120px;line-height:1.3}.pc-t td{padding:4px 6px}
+.pc-t td input[type=text],.pc-t select,.pc textarea,.pc-ask>select{border:1px solid var(--faint);border-radius:7px;background:var(--field-bg);color:var(--fg);padding:8px 10px;font:inherit}
+.pc-t td input[type=text]{width:88px}.pc-t td.nm input{width:200px}.pc-t select{min-width:130px}
+.pc-t tr.off td:not(.pc-tools){opacity:.45}.pc-t tr.here td{background:var(--accent-soft,rgba(120,160,255,.14))}
+.pc-tools{white-space:nowrap}.pc-tools small{margin-inline-end:6px}.pc-tools .x,.pc-off .x{width:34px;height:34px;border:0;background:none;color:var(--muted);cursor:pointer;display:inline-grid;place-items:center;vertical-align:middle}.pc-tools .x svg,.pc-off .x svg{width:14px;height:14px;stroke:currentColor;stroke-width:1.6;fill:none}
+.pc textarea{width:100%;margin-top:10px}.pc-read{display:grid;gap:8px;margin-top:12px;padding:14px;border:1px solid var(--faint);border-radius:10px}.pc-read>*{margin:0}
+.pc-pre{white-space:pre-wrap;margin:0}
+.pc-old summary{cursor:pointer}.pc-old summary h2{display:inline;margin:0}.pc-old>:not(summary){margin-top:12px}.pc-hist li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pc-hist li span{flex:1 1 220px}
+.pc-offs{display:grid;gap:10px;margin-bottom:10px}.pc-off{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 34px;gap:10px;align-items:end}.pc-off input,.pc-off select{width:100%}
+@media (max-width:1100px){.pc-two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  .pc-out{padding:14px}.pc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pc-t,.pc-t tbody{display:block}.pc-t thead{display:none}
+  .pc-t tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:12px;margin-bottom:10px;border:1px solid var(--faint);border-radius:10px}
+  .pc-t td{padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-width:0}.pc-t tr.here td{background:none}.pc-t tr.here{border-color:var(--accent)}
+  .pc-t td::before{content:attr(data-l);font-size:.78rem;color:var(--muted);line-height:1.3}.pc-t td.nm,.pc-t td.pc-tools{grid-column:1/-1}.pc-t td.na{display:none}
+  .pc-t td input[type=text],.pc-t td.nm input,.pc-t select{width:100%;min-width:0}.pc-t td input[type=checkbox]{align-self:flex-start}
+  .pc-t td.pc-tools{flex-direction:row;align-items:center;justify-content:flex-end}.pc-t td.pc-tools::before{display:none}
+  .pc-off{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px}.pc-off .pc-f:first-child{grid-column:1/-1}
+}
+/* someone who may only look can still price a job and look through the lists */
+.adm.ro #admBody :is(.pc>.pc-chips button,.pc-two :is(input,select,button)){pointer-events:auto;opacity:1}

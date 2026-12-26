@@ -15,6 +15,7 @@ psql -d t -f supabase/tests/pipeline.sql                 # campaign tags, visit 
 psql -d t -f supabase/tests/printforms.sql               # print prices: private rates, quotes, forged prices dropped (0028)
 psql -d t -f supabase/tests/socialpost.sql               # Post now: the Buffer key is out of reach, an entry goes out once (0029)
 psql -d t -f supabase/tests/dish.sql                     # Dish of the Day: one plate per task, roles, guest links (0031)
+psql -d t -f supabase/tests/printcosts.sql              # print costs: the owner and roles with the area only (0034)
 ```
 
 Each step prints its label and the result; the expected refusals show as `ERROR: not allowed: …`.

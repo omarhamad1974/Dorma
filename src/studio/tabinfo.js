@@ -27,6 +27,7 @@ export const TAB_SAY = {
   portfolio: 'A PDF of your work, made from your services and photos.',
   rfq: 'Ask a team member to price a job.',
   rfqSet: 'Defaults for new price requests and the message sent with the link.',
+  printCosts: 'Work out what a print job costs and what to charge. Only people you allow see it.',
   inbox: 'What visitors sent from the site\'s forms.',
   inboxSet: 'Where form messages go and what visitors see after sending.',
   style: 'Pick what to change, see every whole-site choice, and use ready-made styles.',
