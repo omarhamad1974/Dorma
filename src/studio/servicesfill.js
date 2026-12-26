@@ -240,6 +240,25 @@ export function treeSlides(cfg, sec, ownerCat = '', force = '') {
   const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
   const popups = new Set(), flows = [];
   const lineFrom = ['bank', 'short', 'none'].includes(sec.lineFrom) ? sec.lineFrom : 'bank';
+  /* what a service opens from here, and the pop-up it needs */
+  const opens = (c) => {
+    const linkTo = opensFor(sectionLink, c, sec, force); if (linkTo === 'none') return null;
+    if (linkTo === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) return { type: 'page', target: c.page };
+    if (hasContent(cfg, c)) { popups.add(c.id); return { type: 'modal', target: popupId(c) }; }
+    return c.page ? { type: 'page', target: c.page } : null;
+  };
+  /* Steps that stay on the slide (stepslides.js): one slide per group, its services are the steps */
+  if (sec.steps === 'stay') {
+    const groups = new Map(); treeServices(cfg, startOf(sec, ownerCat), levelsOf(sec)).forEach((c) => { const g = byId.get(c.parent) || c; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); });
+    const slides = [...groups].map(([g, list], k) => {
+      const up = byId.get(g.parent), fid = '_svcf-' + (sec.id || 's') + '-' + g.id, f = flowFor(cfg, fid, label, null);
+      f.name = 'Service steps'; f.separator = 'dots3';
+      f.items = list.map((c) => ({ id: fid + '-' + c.id, kind: 'button', label: has(c.short) ? c.short : c.label || c.id, icon: c.icon || '', svg: '', showIndex: false, detail: c.hideDesc ? '' : c.text || '', media: coverOf(cfg, c), action: opens(c), ctaLabel: label, anim: null }));
+      flows.push(f);
+      return { eyebrow: (up && up.label) || '', title: g.label || g.id, lede: lineFrom === 'none' ? '' : (lineFrom === 'bank' && pickLine(cfg, g.id, k, sec.id || '')) || g.text || '', media: coverOf(cfg, g), flowId: fid, hideButtons: false, _cat: g.id };
+    });
+    return { slides, popups, flows };
+  }
   const slides = treeServices(cfg, startOf(sec, ownerCat), levelsOf(sec)).map((c, k) => {
     let action = null;
     const linkTo = opensFor(sectionLink, c, sec, force);

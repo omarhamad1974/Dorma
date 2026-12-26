@@ -43,6 +43,9 @@ import './frames.css';
 import { picLabel } from './piclabelsite'; // editors only: each carousel picture's category (Design → Carousels)
 import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; // hero carousel: picture beside the words, slide bars, swipe button
 import './heroside.css';
+import { changeOf, stepsStay, stepScene, nextMoment, STEP_TIMES } from './stepslides'; // hero carousel: steps that stay on the slide
+import { dotsOn, readable, ready, snapshot } from './dotschange'; // printed dots between pictures
+import './stepslides.css';
 import { briefSection, plannerSection } from './briefsite';
 import { finderSection } from './findersite';
 import { PRESS_SECTIONS, pressContact } from './presssite'; // the On press look (stylekit.js)
@@ -361,16 +364,19 @@ const SECTIONS={
     /* Picture beside the words (heroside.js): a big colour circle behind each slide's picture; a cut-out stands in front of it */
     const SO=heroSideOpts(sec);
     if (SO.side){ root.classList.add("hc-side","hs-"+SO.circle,"hs-"+SO.size); if (SO.color) root.style.setProperty("--hs-c",SO.color); if (SO.bg) root.style.setProperty("--hs-bg",SO.bg); }
-    const S=slides.map((s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||"";
+    const T=changeOf(M,sec), dotted=T==="dots"&&!SO.side, STAY=stepsStay(sec);
+    const makeSlide=(s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||"";
       const cut=cutoutFor(mid?mediaItem(cfg,mid):null,SO);
       if (SO.side) el.append(h("span",{class:"hs-circle","aria-hidden":"true"}));
-      if (cut){ el.classList.add("is-cut"); const img=h("img",{src:cut,alt:"",decoding:"async"}); par.append(img); el.append(par); stage.append(el); return {el,par,node:img}; }
+      if (cut){ el.classList.add("is-cut"); const img=h("img",{src:cut,alt:"",decoding:"async"}); par.append(img); el.append(par); stage.append(el); return {el,par,node:img,ov:null}; }
       const raw=mediaNode(cfg,mid,{w:1920,hh:1080}); if (raw) par.append(raw); const node=raw?lookForSlide(cfg,sec,mid,par)||raw:null; el.append(par);
       if (!raw&&!SO.side) el.style.background=noPicBg(cfg);
       const pmid=s.mobileMedia||sec.defaultMobileMedia||""; // a tall picture for phones (CSS swaps the two at the phone width)
       if (raw&&pmid&&pmid!==mid){ const pn=mediaNode(cfg,pmid,{w:1080,hh:1920}); if (pn&&pn.tagName==="IMG"){ raw.classList.add("pic-desk"); pn.classList.add("pic-phone"); par.append(pn); } }
-      const L=LK[i]; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
-      if (node&&!SO.side){ const ov=L.overlay?(L.overlay.mode==="none"?null:overlayEl(cfg,mid,L.overlay)):overlayEl(cfg,mid); if (ov) el.append(ov); } stage.append(el); return {el,par,node}; });
+      if (dotted) readable(par);
+      const L=LK[i]; let ov=null; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
+      if (node&&!SO.side){ ov=L.overlay?(L.overlay.mode==="none"?null:overlayEl(cfg,mid,L.overlay)):overlayEl(cfg,mid); if (ov) el.append(ov); } stage.append(el); return {el,par,node,ov}; };
+    const S=slides.map(makeSlide);
     const head=()=>$(".site-head");
     /* Where the words and the flow sit (herowords.js): the slide's own choice, else the carousel's */
     const PL=slides.map(s=>{ const id=s.flowId||sec.flowId; return slidePlaces(sec,s,{hasFlow:!slideFlowHidden(sec,s)&&!!id&&(cfg.flows||[]).some(f=>f.id===id),hasWords:!!(plain(s.eyebrow)||plain(s.lede)||(plain(s.title)&&!titleHidden(sec,s)))}); });
@@ -388,10 +394,21 @@ const SECTIONS={
     // Timing: each slide can override the section's reveal times (seconds after the slide's text starts) and its duration.
     const timing=i=>{ const st=(slides[i]||{}).timing, T=sec.timing, G=M.slideTiming||{}, c=(k,d)=>cue(st,k,cue(T,k,cue(G,k,d)));
       // Slide → carousel → global slide timing (Design). Default story order: title, paragraph 0.5s later, then the flow item by item.
-      return { eyebrow:c("eyebrow",.05), title:c("title",0), text:c("text",.5), flow:c("flow",1.5), stagger:c("stagger",.2), duration:cue(st,"duration",0)||(+M.slideDuration||7) }; };
+      return { eyebrow:c("eyebrow",.05), title:c("title",0), text:c("text",.5), flow:c("flow",1.5), stagger:c("stagger",.2), duration:cue(st,"duration",0)||(+M.slideDuration||7), first:c("first",STEP_TIMES.first), step:c("step",STEP_TIMES.step), change:c("change",STEP_TIMES.change) }; };
     // Each slide has its own flow (or the section's default flow). Flows open modals, pages or links; they never move the slides.
     const byId={}, FL=slides.map(s=>{ const id=slideFlowHidden(sec,s)?"":s.flowId||sec.flowId||""; if (!id) return null; if (byId[id]!==undefined) return byId[id];
-      const c=renderFlow(cfg,id,{onItem:(j,it)=>runAction(cfg,it.action,{flow:c.flow,index:j,goSlide:go})}); return byId[id]=c; });
+      const c=renderFlow(cfg,id,{onItem:(j,it)=>{ if (STAY&&c.scenes.length&&stp!==j) go(cur,1,j); else runAction(cfg,it.action,{flow:c.flow,index:j,goSlide:go}); }}); return byId[id]=c; });
+    /* Steps that stay on the slide (stepslides.js): each flow button has a picture, a line and a button of its own. Their big pictures load when their turn is near. */
+    let stp=-1; const lines=h("div",{class:"hc-say"}), goBox=h("div",{class:"hc-go"}), scenesOf=i=>(STAY&&FL[i]&&FL[i].scenes)||[], made={};
+    if (STAY){ const words=content.querySelector(".hc-words"); words.append(lines,goBox); lines.append(lede);
+      Object.values(byId).forEach(c=>{ if (!c) return; c.scenes=c.flow.items.map(it=>stepScene(cfg,it)); c.el.classList.add("hc-steps");
+        c.btns.forEach((b,j)=>{ const x=c.scenes[j], pic=x.media?mediaNode(cfg,x.media,{w:120,hh:120,thumb:true}):null, ic=b.querySelector(".ic"); if (b.matches(".k-button,.k-text")&&(pic||ic)){ if (pic&&pic.alt) pic.alt=""; b.prepend(h("span",{class:"th","aria-hidden":"true"},pic||h("span",{html:ic.innerHTML}))); } }); }); }
+    const scene=(i,j)=>{ const x=j>=0&&scenesOf(i)[j]; if (!x||!x.media||x.media===(slides[i].media||sec.defaultMedia)) return S[i]; const k=i+":"+j; return made[k]||(made[k]=makeSlide({...slides[i],media:x.media,mobileMedia:""},i)); };
+    const drawLines=i=>{ if (!STAY) return; [...lines.children].forEach(x=>{ if (x!==lede) x.remove(); }); scenesOf(i).forEach(x=>lines.append(h("p",{class:"hc-step"},x.label?h("b",{text:x.label+(/[.!?؟]$/.test(x.label)?"":".")}):null,x.line))); goBox.style.display=scenesOf(i).some(x=>x.action)?"":"none"; };
+    const showStep=(i,j,anim)=>{ if (!STAY) return; const list=scenesOf(i), x=list[j], ps=[...lines.querySelectorAll(".hc-step")]; ps.forEach((p,k)=>p.classList.toggle("on",k===j)); lede.style.visibility=x?"hidden":"";
+      goBox.textContent=""; if (x&&x.action) goBox.append(h("button",{class:"more",type:"button",html:waIcon(cfg,x.action)+esc(x.more||plain(sec.linkLabel)||ui("Explore"))+ARROW_SVG,onclick:()=>runAction(cfg,x.action,{goSlide:go})}));
+      if (FL[i]){ FL[i].setActive(j); const b=FL[i].btns[j], box=FL[i].el; if (b&&box.scrollWidth>box.clientWidth+4){ const B=b.getBoundingClientRect(), R=box.getBoundingClientRect(); box.scrollBy({left:B.left+B.width/2-R.left-R.width/2,behavior:reduce?"auto":"smooth"}); } }
+      if (x&&anim&&!reduce) gsap.fromTo([ps[j],goBox.firstChild].filter(Boolean),{y:12,opacity:0},{y:0,opacity:1,duration:.5,ease:"power3.out",stagger:.08,clearProps:"transform,opacity"}); };
     const flowBox=h("div",{class:"hc-flow"}); content.append(flowBox);
     if (plain(sec.nextLabel)) content.append(h("button",{class:"hc-swipe",type:"button",onclick:()=>next.click()},h("span",{class:"hs-ar",html:ARROW_SVG}),h("span",{text:plain(sec.nextLabel)})));
     const showFlow=i=>{ flowBox.textContent=""; const c=FL[i]; if (c) flowBox.append(c.el); };
@@ -433,13 +450,13 @@ const SECTIONS={
     $(".eyebrow",root).style.cssText+=";";
     const style=document.createElement("style"); style.textContent=".hc .eyebrow::after{display:none}"; root.append(style);
 
-    const kb=i=>{ const n=S[i].node; if (!n || reduce || !M.kenBurns || SO.side) return; const z=+M.kbZoom||1.18, dirs=[[-1.5,1],[1.5,0],[1,-1],[0,1]][i%4];
+    const kb=(i,sc=S[i])=>{ const n=sc.node; if (!n || reduce || !M.kenBurns || SO.side) return; const z=+M.kbZoom||1.18, dirs=[[-1.5,1],[1.5,0],[1,-1],[0,1]][i%4];
       gsap.fromTo(n,{scale:i%2?1.03:z,xPercent:dirs[0],yPercent:dirs[1]},{scale:i%2?z:1.03,xPercent:-dirs[0],yPercent:-dirs[1],duration:+M.kbDuration||10,ease:"sine.inOut",overwrite:true}); };
     const setActive=i=>{ SRC.forEach((el,j)=>{ if (el) el.hidden=j!==i; }); curEl.textContent=pad(i+1); if (CS==="bars") setBars(i); scn.textContent=NUM.on?"SC "+pad(i+1):"SC"; [...dots.children].forEach((d,j)=>{ d.classList.toggle("on",j===i); d.setAttribute("aria-selected",j===i?"true":"false"); }); };
     // A slide stays until the visitor moves on when the carousel does not autoplay or the slide is set to stay.
     const holds=i=>sec.autoplay===false || !!(slides[i]||{}).hold;
-    const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)){ barP(1); return; } const dur=timing(i).duration*(reduce?1.6:1);
-      const pp={p:0}; prog=gsap.to(pp,{p:1,duration:dur,ease:"none",onUpdate:()=>barP(pp.p),onComplete:()=>go((cur+1)%S.length,1)});
+    const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)){ barP(1); return; } const n=scenesOf(i).length, Q=timing(i), dur=(n?(stp<0?Q.first:Q.step):Q.duration)*(reduce?1.6:1);
+      const pp={p:0}; prog=gsap.to(pp,{p:1,duration:dur,ease:"none",onUpdate:()=>barP((stp+1+pp.p)/(n+1)),onComplete:()=>{ const nx=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); go(nx.slide,1,nx.step); }});
       if (modalIsOpen()) prog.pause(); };
     Site.pauseHero=()=>{ prog&&prog.pause(); const v=vidOf(cur); if (v&&!v.muted) v.pause(); }; Site.resumeHero=()=>{ prog&&prog.resume(); const v=vidOf(cur); if (v&&v.paused&&!reduce) v.play().catch(()=>{}); };
     /* Two columns: a title with a word wider than its column shrinks until it fits, so it never runs into the flow */
@@ -458,22 +475,38 @@ const SECTIONS={
       return tl; };
     const textOut=()=>reduce?gsap.timeline():gsap.timeline().to(title.children.length?$$(".c,.wi,.ln",title):title,{yPercent:-115,autoAlpha:title.classList.contains("split-chars")?1:0,duration:.55,ease:"power3.in",stagger:.01})
       .to([eyeIdx,eyeTxt],{yPercent:-100,autoAlpha:0,duration:.4,ease:"power2.in"},0).to(lede,{y:-12,autoAlpha:0,duration:.45,ease:"power2.in"},.05);
-    function go(n,dir){
-      if (busy||n===cur||!S[n]) return; busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
-      const from=cur, a=S[cur], b=S[n], T=M.transition, D=1.5, E=ioEase(cfg);
-      gsap.set(b.el,{zIndex:2,visibility:"visible",clipPath:"inset(0% 0% 0% 0%)",opacity:1,scale:1,xPercent:0}); gsap.set(a.el,{zIndex:1});
-      b.el.setAttribute("aria-hidden","false"); a.el.setAttribute("aria-hidden","true");
-      kb(n); cur=n; setActive(n); setSound(n);
-      const tl=gsap.timeline({onComplete(){ gsap.set(a.el,{visibility:"hidden",zIndex:0,opacity:1,scale:1,xPercent:0}); gsap.set(a.par,{xPercent:0}); busy=false; startProg(cur); }});
-      tl.add(textOut(),0);
-      if (reduce || T==="fade") tl.fromTo(b.el,{opacity:0},{opacity:1,duration:reduce?.6:1.4,ease:"power1.inOut"},0);
+    /* The printed dots: both pictures are painted as they stand, the dots run between them, and the real slide is under them at the end. */
+    let DOTS=null, dotCv=null;
+    const dotsTween=(a,b,n,j,D)=>{ if (!dotCv){ dotCv=h("canvas",{class:"hc-dotcv","aria-hidden":"true"}); stage.append(dotCv); DOTS=dotsOn(dotCv,{size:+sec.dotSize||1}); Site.disposers.push(()=>DOTS&&DOTS.end()); }
+      if (!DOTS||DOTS.lost) return null; const A=snapshot(a.par,stage), B=A&&snapshot(b.par,stage); if (!B) return null;
+      let at=[.5,.5]; const bt=j>=0&&FL[n]&&FL[n].btns[j]; if (bt&&bt.isConnected){ const R=bt.getBoundingClientRect(), F=stage.getBoundingClientRect(), w=Math.min(R.width/2,30); at=[((document.documentElement.dir==="rtl"?R.right-w:R.left+w)-F.left)/F.width,(R.top+Math.min(R.height/2,30)-F.top)/F.height]; }
+      try { DOTS.set(A,B,at); DOTS.draw(0); } catch { return null; }
+      dotCv.style.filter=b.node?getComputedStyle(b.node).filter:""; const ovs=h("div",{class:"hc-ovs"}), oa=a.ov&&a.ov.cloneNode(), ob=b.ov&&b.ov.cloneNode(); if (oa) ovs.append(oa); if (ob) ovs.append(ob); stage.append(ovs);
+      gsap.set(dotCv,{visibility:"visible",opacity:1}); gsap.set(b.el,{opacity:1}); const o={p:0}, t=gsap.timeline({onComplete(){ gsap.set(dotCv,{visibility:"hidden"}); ovs.remove(); }});
+      t.to(o,{p:1,duration:D,ease:"power1.inOut",onUpdate:()=>DOTS.draw(o.p)},0); if (oa) t.fromTo(oa,{opacity:1},{opacity:0,duration:D},0); if (ob) t.fromTo(ob,{opacity:0},{opacity:1,duration:D},0);
+      return t.to(dotCv,{opacity:0,duration:.25},D); };
+    let want=null;
+    const near=()=>{ if (!STAY) return; const x=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); scene(x.slide,x.step); }; // the next picture loads while this one is on screen
+    async function go(n,dir,st=-1){
+      if (!S[n]||(n===cur&&st===stp)) return; if (busy){ if (STAY) want=[n,dir,st]; return; } busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
+      const from=cur, a=scene(cur,stp), b=scene(n,st), same=n===cur, D=timing(n).change||.01, E=ioEase(cfg);
+      if (a!==b&&(dotted||STAY)&&!reduce){ await ready(b.par); if (!root.isConnected) return; }
+      if (a!==b) gsap.set(b.el,{zIndex:2,visibility:"visible",clipPath:"inset(0% 0% 0% 0%)",opacity:1,scale:1,xPercent:0}); if (a!==b) gsap.set(a.el,{zIndex:1});
+      a.el.setAttribute("aria-hidden","true"); b.el.setAttribute("aria-hidden","false");
+      cur=n; stp=st; if (!same) setActive(n); setSound(st<0?n:-1); const dots=a!==b&&dotted&&!reduce?dotsTween(a,b,n,st,D):null; if (a!==b) kb(n+st+1,b);
+      const tl=gsap.timeline({onComplete(){ if (a!==b) gsap.set(a.el,{visibility:"hidden",zIndex:0,opacity:1,scale:1,xPercent:0}); gsap.set(a.par,{xPercent:0}); busy=false; if (want){ const w=want; want=null; if (w[0]!==cur||w[2]!==stp){ go(...w); return; } } near(); startProg(cur); }});
+      if (!same) tl.add(textOut(),0);
+      if (a===b) tl.to({},{duration:.5},0);
+      else if (dots) tl.add(dots,0);
+      else if (reduce || T==="fade" || T==="dots") tl.fromTo(b.el,{opacity:0},{opacity:1,duration:reduce?.6:D-.1>0?D-.1:D,ease:"power1.inOut"},0);
       else if (T==="slide") tl.fromTo(b.el,{xPercent:100*dir},{xPercent:0,duration:D,ease:E},0).to(a.el,{xPercent:-35*dir,duration:D,ease:E},0);
       else if (T==="zoom") tl.fromTo(b.el,{opacity:0,scale:1.25},{opacity:1,scale:1,duration:D,ease:E},0).to(a.el,{scale:.9,opacity:0,duration:D,ease:E},0);
       else tl.fromTo(b.el,{clipPath:dir>0?"inset(0% 0% 0% 100%)":"inset(0% 100% 0% 0%)"},{clipPath:"inset(0% 0% 0% 0%)",duration:D,ease:E},0)
             .fromTo(b.par,{xPercent:12*dir},{xPercent:0,duration:D,ease:E},0).to(a.par,{xPercent:-8*dir,duration:D,ease:E},0)
-            .fromTo(wipe,{left:dir>0?"100%":"0%",opacity:1},{left:dir>0?"0%":"100%",duration:D,ease:E},0).to(wipe,{opacity:0,duration:.3},1.25);
+            .fromTo(wipe,{left:dir>0?"100%":"0%",opacity:1},{left:dir>0?"0%":"100%",duration:D,ease:E},0).to(wipe,{opacity:0,duration:.3},Math.max(0,D-.25));
+      if (same){ showStep(n,st,true); return; }
       if ((FL[from]!==FL[n]||PL[from].flow!==PL[n].flow||PL[from].height!==PL[n].height||PL[from].beside!==PL[n].beside) && !reduce) tl.to(flowBox,{autoAlpha:0,y:-8,duration:.35,ease:"power2.in"},0);
-      tl.add(()=>{ const changed=FL[from]!==FL[n]; applyLook(n); showFlow(n); gsap.set(flowBox,{autoAlpha:1,y:0}); textIn(); t0=performance.now(); if (changed||sec.replayFlow) playFlow(n,0); },.75);
+      tl.add(()=>{ const changed=FL[from]!==FL[n]; applyLook(n); showFlow(n); drawLines(n); showStep(n,st,false); gsap.set(flowBox,{autoAlpha:1,y:0}); textIn(); t0=performance.now(); if (changed||sec.replayFlow) playFlow(n,0); },Math.min(.75,D/2));
     }
     prev.addEventListener("click",()=>go((cur-1+S.length)%S.length,-1));
     next.addEventListener("click",()=>go((cur+1)%S.length,1));
@@ -489,7 +522,7 @@ const SECTIONS={
     root._after=()=>{
       gsap.set(S[0].el,{visibility:"visible"}); S[0].el.setAttribute("aria-hidden","false"); setActive(0); kb(0); applyLook(0); setSound(0);
       if (!reduce) gsap.from(S[0].el,{opacity:0,duration:1.6,ease:"power2.out"});
-      showFlow(0); playFlow(0,.35);
+      showFlow(0); drawLines(0); showStep(0,-1,false); near(); playFlow(0,.35);
       textIn(.35).eventCallback("onComplete",()=>startProg(0));
     };
     return root;

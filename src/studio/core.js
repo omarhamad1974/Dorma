@@ -508,7 +508,7 @@ function renderFlow(cfg,flowId,opts={}){
 /* ---------- timing (storytelling) ----------
    Sections and modals can carry timing:{eyebrow,title,text,media,flow,more,...}: the second each piece starts,
    counted from when the section comes into view or the modal opens. Empty = the built-in default. */
-const TIMING_PARTS = { eyebrow:"Small line above the title", title:"Title", text:"Text", media:"Image or video", flow:"Flow", stagger:"Gap between flow items", detail:"Flow detail", more:"Button", duration:"Seconds on screen" };
+const TIMING_PARTS = { eyebrow:"Small line above the title", title:"Title", text:"Text", media:"Image or video", flow:"Flow", stagger:"Gap between flow items", detail:"Flow detail", more:"Button", duration:"Seconds on screen", first:"Before the first step", step:"Each step stays", change:"Picture change takes" };
 function cue(t,key,def){ const v=t&&t[key]; return v===""||v==null||isNaN(+v)?def:Math.max(0,+v); }
 function animateFlow(cfg,ctl,extraDelay=0,at=null,stagger=null){
   const a=flowAnim(cfg,ctl.flow);

@@ -397,6 +397,9 @@ TEMPLATES.push({ id: "hero-circle-dark", group: "intro", type: "heroCarousel", l
       ["Print", "الطباعة", "Offset and digital printing, then cutting, binding and lamination.", "طباعة أوفست ورقمية، ثم القص والتجليد والتغليف."],
       ["Production", "الإنتاج", "Signage, display units and booths, made and installed.", "اللافتات ووحدات العرض والأجنحة، تصنيعًا وتركيبًا."]]
       .map(([en, ar, ten, tar]) => ({ eyebrow: T2("Dorma Advertising", "دورما للدعاية"), title: T2(en, ar), lede: T2(ten, tar), media: "" })) }) });
+/* The showy carousel: printed dots between pictures, and flow buttons that change the slide itself (stepslides.js). */
+TEMPLATES.push({ id: "hero-steps-dots", group: "intro", type: "heroCarousel", label: "Hero carousel: printed dots, steps that change the slide", hint: "One slide per service group. Its services are the steps: each one brings its picture in as printed dots, with its short line and a button. It fills itself from your services tree.",
+  make: () => ({ change: "dots", steps: "stay", source: "tree", linkTo: "page", controls: "bottom", counter: "none", hud: false, autoplay: true, wordsHeight: "bottom", slides: [] }) });
 /* Parts for the ready-made runs, pop-ups and page starters below (service at a glance, materials, project story, campaign,
    trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
 const TBS_EN = TBS.en, TBS_AR = TBS.ar;

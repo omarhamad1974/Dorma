@@ -496,7 +496,10 @@ function menuItems(v){ const p=MENU_ITEMS[v]; if (!p&&v!=="none") return null;
 function menuHover(v){ const p={fade:"hBright",line:"hLine",lift:"hRaise",glow:"hGlow"}[v]; if (!p) return null;
   const mid=v==="line"?`<i class="tp-lk on"><i class="tp-ul" style="${anim(p,"loop")}"></i></i>`:part("tp-lk on",anim(p,"loop"));
   return thumb(`<div class="tp-links"><i class="tp-lk"></i>${mid}<i class="tp-lk"></i></div>`+cursor()); }
-function transition(v){ const p={wipe:"wipe",fade:"fade",slide:"fromSide",zoom:"zoomThrough"}[v]; if (!p) return null;
+const DOT_MASK="radial-gradient(circle,#000 42%,transparent 46%) 0 0/9px 9px";
+function transition(v){
+  if (v==="dots") return thumb(sPic("inset:0")+["#00a0dc","#ed0677","#ffcb08"].map((c,i)=>part("tp-t",`inset:0;background:${c};mix-blend-mode:multiply;--i:${i};-webkit-mask:${DOT_MASK};mask:${DOT_MASK};mask-position:${i*3}px ${i*2}px;-webkit-mask-position:${i*3}px ${i*2}px;`+anim("zoomThrough"))).join(""));
+  const p={wipe:"wipe",fade:"fade",slide:"fromSide",zoom:"zoomThrough"}[v]; if (!p) return null;
   return thumb(sPic("inset:0")+sPic("inset:0;"+anim(p),"tp-pic-b")+(v==="wipe"?part("tp-wline",anim("fromSide")):"")); }
 function titleReveal(v){
   if (v==="chars") return thumb(`<div class="tp-title">${[...Array(8)].map((_,i)=>part("c",`--i:${i*.6};`+anim("rise"))).join("")}</div>`,"tp-light");
