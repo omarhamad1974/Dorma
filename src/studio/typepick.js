@@ -153,6 +153,35 @@ const SECTION={
   steps:svg(T(10,10,44,4)+r(18,36,84,1,C.fa,0)+[0,1,2,3].map(i=>cir(18+i*28,36.5,6,"#0b1528")+`<circle cx="${18+i*28}" cy="36.5" r="6" fill="none" stroke="${C.ac}" stroke-width="1.2"/><text x="${15.6+i*28}" y="39" font-size="6" fill="${C.ac}" font-family="monospace">${i+1}</text>`+L(10+i*28,50,18,C.fg)+L(10+i*28,56,14)).join("")),
   block:svg(`<path d="M30 28 l30 -14 l30 14 l-30 14 z" fill="rgba(255,203,8,.25)" stroke="${C.ac}" stroke-width="1.2"/><path d="M30 40 l30 14 l30 -14 M30 52 l30 14 l30 -14" fill="none" stroke="${C.mu}" stroke-width="1.2"/>`),
 };
+/* Modern designs of the ordinary sections (fresh.js), by design; the ready sections that use one show the same drawing. */
+const DK="#0b1528", COL=[C.ac,"#0072bc",C.mg], onCol=i=>i?"#fff":DK;
+const FRESHART={
+  split:svg(r(78,0,42,80,C.ac,0)+P(56,10,56,60,6)+T(8,24,40,7)+T(8,34,30,7)+L(8,46,34)+B(8,55,24)),
+  frame:svg(P(4,4,112,72,8)+`<rect x="4" y="4" width="112" height="72" rx="8" fill="rgba(4,9,21,.35)"/>`+r(12,36,92,11,C.fg)+r(12,50,64,11,C.fg)+L(12,67,34)+B(82,64,24)),
+  giant:svg(T(8,12,40,9)+r(51,11,26,11,C.ac,2)+T(80,12,30,9)+T(8,27,58,9)+r(69,26,43,11,"#0072bc",2)+T(8,42,46,9)+P(8,57,104,17,4)),
+  panel:svg(r(6,8,108,64,"#0072bc",7)+P(6,8,50,64,7)+T(64,18,40,7)+[36,47,58].map(y=>r(64,y-4,44,.8,"rgba(255,255,255,.4)",0)+r(64,y,30,4,"#fff",2)).join("")),
+  bold:svg([0,1].map(i=>r(6+i*56,8,52,64,COL[i],7)+r(12+i*56,16,34,8,onCol(i),2)+[36,46,56].map(y=>r(12+i*56,y-4,40,.7,onCol(i),0)+r(12+i*56,y,24,3.4,onCol(i),1.7)).join("")).join("")),
+  layer:svg(P(6,8,76,64,7)+r(56,20,58,42,"#0072bc",7)+r(63,28,38,6,"#fff",2)+r(63,39,40,2.4,"rgba(255,255,255,.7)")+r(63,44,32,2.4,"rgba(255,255,255,.7)")+r(63,51,18,6,"#fff",3)),
+  blocks:svg([0,1,2,3,4,5].map(i=>{ const c=i%2?null:(i/2)%3, x=6+(i%3)*37, y=8+(i>2?33:0); return r(x,y,34,30,c==null?"rgba(238,242,251,.12)":COL[c],5)+`<circle cx="${x+9}" cy="${y+9}" r="4" fill="none" stroke="${c==null?C.ac:onCol(c)}" stroke-width="1.5"/>`+r(x+5,y+21,20,3.6,c==null?C.fg:onCol(c),1.8); }).join("")),
+  solid:svg([0,1,2].map(i=>r(6+i*37,8,34,64,COL[i],6)+P(9+i*37,11,28,28,4)+r(10+i*37,48,22,5,onCol(i),2)+r(10+i*37,58,24,2.4,onCol(i))).join("")),
+  icons:svg([0,1,2,3].map(i=>r(5+i*28,12,26,56,"rgba(238,242,251,.12)",5)+cir(18+i*28,29,8.5,COL[i%3])+L(9+i*28,49,18,C.fg)+L(9+i*28,56,15)).join("")),
+  posters:svg([0,1,2].map(i=>P(6+i*37,i===1?14:6,34,60,5)+r(10+i*37,i===1?58:50,24,7,"#fff",2)).join("")),
+  podium:svg([0,1,2].map(i=>r(6+i*37,i===1?6:15,34,i===1?68:50,i===1?C.ac:"rgba(238,242,251,.12)",6)+r(12+i*37,i===1?26:28,22,6,i===1?DK:C.fg,2)+r(12+i*37,40,22,2.4,i===1?DK:C.mu)+r(13+i*37,52,20,6,i===1?DK:C.mu,3)).join("")),
+  tags:svg([0,1,2].map(i=>`<path d="M${6+i*37} 20l10-12h14l10 12v52h-34z" fill="${COL[i]}"/>`+cir(23+i*37,16,2.6,onCol(i))+P(10+i*37,26,26,20,2)+r(10+i*37,52,20,5,onCol(i),2)+r(10+i*37,62,16,2.4,onCol(i))).join("")),
+  stagger:svg([0,1,2].map(c=>[0,1].map(k=>P(6+c*37,(c===1?14:4)+k*33,34,30,4)).join("")).join("")),
+  wall:svg(r(0,0,120,80,"#040915",0)+[[6,6,34,40],[43,6,34,24],[80,6,34,34],[6,49,34,25],[43,33,34,41],[80,43,34,31]].map(([x,y,w,k])=>P(x,y,w,k,3)).join("")),
+  lead:svg(P(6,6,108,42,5)+[0,1,2,3].map(i=>P(6+i*27.6,52,25.2,22,4)).join("")),
+  bignum:svg([0,1,2,3].map(i=>r(6+i*28,14,24,1.4,C.fg,0)+`<text x="${5+i*28}" y="44" font-size="24" font-weight="800" textLength="24" lengthAdjust="spacingAndGlyphs" fill="${C.ac}" font-family="sans-serif">0${i+1}</text>`+L(6+i*28,54,18,C.fg)+L(6+i*28,61,20)).join("")),
+  stairs:svg([0,1,2].map(i=>r(6+i*36,38-i*14,36,34+i*14,COL[i],0)+cir(14+i*36,47-i*14,4,onCol(i))+r(11+i*36,62,20,5,onCol(i),2)).join("")),
+  years:svg(r(8,20,104,1.6,C.fg,0)+[0,1,2].map(i=>cir(11+i*36,20.8,4,COL[i])+`<text x="${7+i*36}" y="46" font-size="15" font-weight="700" fill="${C.fg}" font-family="sans-serif">${["2000","20··","now"][i]}</text>`+L(7+i*36,54,26)+L(7+i*36,60,20)).join("")),
+  tall:svg([0,1,2,3].map(i=>P(5+i*28,8,26,64,5)+cir(18+i*28,30,7,"rgba(255,255,255,.35)")+r(9+i*28,58,16,4,"#fff",2)+r(9+i*28,65,11,2.4,"rgba(255,255,255,.7)")).join("")),
+  voice:svg(`<text x="6" y="38" font-size="42" fill="${C.ac}" font-family="serif">“</text>`+T(8,32,100,8)+T(8,44,78,8)+L(8,62,26,C.fg)+L(8,68,18)),
+  tiles:svg([0,1,2,3,4,5,6,7].map(i=>r(6+(i%4)*27.6,14+(i>3?28:0),25,24,"#fff",4)+r(12+(i%4)*27.6,23+(i>3?28:0),13,6,["#0072bc",C.mg,"#3a3a3c",C.ac][i%4],2)).join("")),
+  block:svg(`<svg x="5" y="12" width="110" height="56" viewBox="0 0 110 56"><rect width="110" height="56" rx="8" fill="#0072bc"/><clipPath id="frb"><rect width="110" height="56" rx="8"/></clipPath><g clip-path="url(#frb)"><circle cx="92" cy="50" r="28" fill="${C.ac}"/><circle cx="66" cy="2" r="10" fill="${C.mg}"/></g></svg>`+T(13,28,44,7)+T(13,39,30,7)+r(84,48,22,8,"#fff",4)),
+  ticket:svg(`<path d="M4 16h112v18a7 7 0 0 0 0 14v18H4V48a7 7 0 0 0 0-14z" fill="${C.ac}"/><rect x="15" y="20" width="90" height="42" fill="none" stroke="${DK}" stroke-dasharray="3 2.4"/>`+r(32,29,56,8,DK,2)+r(45,46,30,9,DK,4.5)),
+  line:svg(r(6,10,108,1.6,C.fg,0)+T(8,22,70,11)+r(8,36,70,3,C.ac,0)+T(8,43,92,11)+r(8,57,92,3,C.ac,0)+L(88,68,22,C.fg)),
+  burst:svg(`<svg x="5" y="10" width="110" height="60" viewBox="-55 -30 110 60"><rect x="-55" y="-30" width="110" height="60" rx="8" fill="${C.mg}"/><g fill="rgba(255,255,255,.16)">`+[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>`<path d="M0 0L-7 -28L7 -28z" transform="rotate(${i*30}) scale(1.05)"/>`).join("")+`</g></svg>`+r(28,28,64,8,"#fff",2)+r(46,46,28,9,"#fff",4.5))
+};
 /* Block templates (blocks.js): a few get their own drawing; the rest use their section type's. */
 const TEMPLATE={
   "news-slider":svg(P(8,6,104,58)+r(8,6,104,58,"rgba(5,6,10,.45)",3)+r(8,6,46,1.4,C.ac,0)+r(16,30,22,4,C.ac,2)+T(16,38,60,5)+L(16,47,44)+B(16,52,22)+[0,1,2,3].map(i=>r(8+i*26,66,24,6,i?C.fa:"rgba(255,203,8,.35)",1)).join("")),
@@ -195,6 +224,8 @@ const TEMPLATE={
   "gallery-latest":svg(T(10,6,40,4)+[0,1,2].map(c=>[0,1].map(rw=>P(10+c*34,16+rw*28,30,24)).join("")).join("")),
   "news-latest":svg(T(10,6,40,4)+[0,1,2].map(i=>P(10+i*35,16,31,24)+L(10+i*35,45,14,C.ac)+L(10+i*35,51,28,C.fg)+L(10+i*35,57,24)+L(10+i*35,62,20)).join("")),
 };
+const FRESH_OF={"hero-page":"split", "hero-full":"frame", "about-statement":"giant", "division-intro":"panel", "gallery-latest":"stagger", "gallery-masonry":"wall", "gallery-mosaic":"lead", "services-columns":"bold", "services-cards":"bold", "services-tiles":"bold", "service-detail":"layer", "service-features":"blocks", "cards-3":"solid", "cards-4-icons":"icons", "cards-overlay":"posters", "features":"blocks", "image-left":"layer", "image-right":"layer", "team":"tall", "logo-wall":"tiles", "quotes":"voice", "steps":"bignum", "steps-cards":"stairs", "story":"years", "packages-3":"podium", "offer-band":"burst", "offer-cards":"tags", "cta":"block", "cta-quote":"ticket", "cta-talk":"line"};
+Object.entries(FRESH_OF).forEach(([id,design])=>{ TEMPLATE[id]=FRESHART[design]; });
 let TPL_TYPES={};
 /** Tells the pickers which section type each block template makes (blocks.js TEMPLATE_TYPES). */
 function registerTemplates(map){ TPL_TYPES=map||{}; }
@@ -234,6 +265,12 @@ const PAGE={
 };
 /* Page starters added with the hero templates (blocks.js): drawn from the nearest existing drawing */
 Object.assign(PAGE,{papersizespage:PAGE.catalog,papertypespage:PAGE.catalog,glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage,tablehome:SECTION.tableAsk,tableabout:SECTION.tableTalk,tableservice:SECTION.tableHero,presshome:SECTION.pressHero,pressabout:SECTION.pressCards,pressservice:SECTION.pressFollow,streethome:SECTION.streetGate,streetabout:SECTION.streetFull,streetservice:SECTION.streetHero,...Object.fromEntries(["screen","show","wall","cover"].flatMap(k=>[[k+"home",SECTION[k+"Open"]],[k+"about",SECTION[k+"Cards"]],[k+"service",SECTION[k+"Detail"]]]))});
+/* The rebuilt page starters: their opening above two of their parts. */
+const inner=(x)=>x.slice(x.indexOf(">")+1,x.lastIndexOf("</svg>")), mini=(art,x,y,w,hh)=>`<svg x="${x}" y="${y}" width="${w}" height="${hh}" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice">${inner(art)}</svg>`;
+Object.entries({ portfolio:["frame",SECTION.styleSlides,"stagger"], about:["split","giant","years"], services2:["split","bold","bignum"], faqpage:["split",SECTION.faq,SECTION.quote||SECTION.faq], landing:["frame","giant","posters"], eventpage:["frame","stairs","lead"],
+  contactpage:["split",SECTION.contact||SECTION.faq,"layer"], newspage:["split",TEMPLATE["news-page"],"line"], shoppage:["split","burst",TEMPLATE["shop-grid"]], teampage:["split","tall","voice"],
+  printhome:["frame",SECTION.styleReveal,"wall"], agencyhome:[SECTION.styleDots,"bold",SECTION.styleScreens], exhibitionpage:[SECTION.modelHero,SECTION.modelTour,"stairs"], productpage:[SECTION.modelHero,SECTION.modelGallery,"podium"], campaignbold:["frame","burst","posters"] })
+  .forEach(([id,parts])=>{ const [a,b,c]=parts.map(x=>FRESHART[x]||x); PAGE[id]=svg(mini(a,0,0,120,42)+mini(b,0,44,59,36)+mini(c,61,44,59,36)); });
 const FLOWDISP={
   row:svg(T(10,14,44,4)+[0,1,2].map(i=>B(10+i*36,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(38+i*36,39.3):"")).join("")+`<path d="M22 46 v10 h12" stroke="${C.ac}" fill="none" stroke-width="1.1"/>`+O(36,52,30,12)+L(40,57,18)),
   reveal:svg(T(10,10,44,4)+[0,1,2].map(i=>r(10+i*36,22,26,6,i===1?C.ac:"rgba(238,242,251,.22)",3)+(i<2?dots3(40+i*36,25):"")).join("")+r(10,38,30,30,C.fa,2)+P(45,38,30,30)+r(80,38,30,30,C.fa,2)),
@@ -564,6 +601,7 @@ const KINDS={
   /* the studio's "New" menu: page templates, modal types and flows in one list */
   create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?(FLOWDESIGN[x]&&x!=="row"?KINDS.flowDesign(x):KINDS.flowDisplay(x)):k==="block"?KINDS.template(x):null; },
   /* block templates (Building blocks → Saved blocks, Pages → Add from a template) */
+  fresh:v=>FRESHART[v]?thumb(FRESHART[v]):null,
   template:v=>TEMPLATE[v]?thumb(TEMPLATE[v]):TPL_TYPES[v]&&SECTION[TPL_TYPES[v]]?thumb(SECTION[TPL_TYPES[v]]):null,
 };
 /* In these lists the empty choice is a look of its own ("As designed"), unless its words say it follows the site. */
