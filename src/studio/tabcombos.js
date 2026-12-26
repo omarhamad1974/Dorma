@@ -24,8 +24,8 @@ export const COMBOS = [
     parts: [['socialQuick', 'One click'], ['social', 'Single post'], ['socialCarousel', 'Carousel post'], ['socialAds', 'Ads only carousel'], ['socialImage', 'Post pictures']] },
   { id: 'plan', label: 'Calendar and saved', say: 'When each post goes out, and everything you made, ready to reuse.',
     parts: [['socialCal', 'Posting calendar'], ['socialSaved', 'Saved work']] },
-  { id: 'basics', label: 'Site basics', say: 'The site\'s name, languages, numbers and branches, and how it looks on Google.',
-    parts: [['site', 'Name, languages and numbers'], ['branches', 'Branches'], ['seo', 'Google and sharing']] },
+  { id: 'basics', label: 'Site basics', say: 'Name, languages, numbers, branches, Google, and your print prices.',
+    parts: [['site', 'Name, languages and numbers'], ['branches', 'Branches'], ['seo', 'Google and sharing'], ['printCosts', 'Print prices']] },
   { id: 'videos', label: 'Videos', say: 'Ready video templates and the video maker.',
     parts: [['socialTemplates', 'Video templates'], ['socialVideo', 'Video maker']] },
   { id: 'campaign', label: 'Campaigns', say: 'Build a campaign, then see what each one brought in.',
@@ -70,7 +70,7 @@ export function tabRow(keys, ok = (_k) => true, last = {}) {
 /** Small headings over the tabs of an area with many of them: area → [heading, its panel keys]. */
 export const TAB_HEADS = {
   content: [['Pages', ['pages', 'modals', 'flows']], ['Services', ['categories', 'needs']],
-    ['Shop', ['shop', 'printForms', 'catalogues']], ['News', ['blog']], ['Set-up', ['site', 'branches', 'seo', 'import']]],
+    ['Shop', ['shop', 'printForms', 'catalogues']], ['News', ['blog']], ['Set-up', ['site', 'branches', 'seo', 'printCosts', 'import']]],
 };
 /**
  * A tab row (or plain keys on phones) sorted under its headings. No headings for the area, or tabs under one heading

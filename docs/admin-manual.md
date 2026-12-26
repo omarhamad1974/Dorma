@@ -67,7 +67,7 @@ Good to know:
 | Area | Tabs |
 |---|---|
 | **Site map** | Site map, What opens what (also the **Site map** button just before Live preview) |
-| **Pages and content** | Under small headings. **Pages:** Pages, Pop-ups, Step buttons (flows). **Services:** Services and categories, Solution finder. **Shop:** Products, Print order forms, Catalogues. **News:** News and articles. **Set-up:** Site basics (with Google and sharing), Import from a file |
+| **Pages and content** | Under small headings. **Pages:** Pages, Pop-ups, Step buttons (flows). **Services:** Services and categories, Solution finder. **Shop:** Products, Print order forms, Catalogues. **News:** News and articles. **Set-up:** Site basics (with Branches, Google and sharing, Print prices), Import from a file |
 | **Writing help** | AI writer, Service facts for AI, Approved wording, Replace everywhere, Saved AI texts |
 | **Clients and messages** | Clients and deals (chips: People · Board), Messages (chips: Messages · Contact form settings), Wish lists, Presentations, Portfolio PDF, Price requests (chips: Price requests · Settings) |
 | **Design** | One tab per thing you can see: **Whole look** (**What do you want to change?**: tap a part of a small sample page and press the setting, Site at a glance, ready-made styles, Palettes), **Colours**, **Text and icons**, **Sections** (spacing, backgrounds, titles, edges, how they arrive), **Cards and buttons**, **Pictures**, **Header, logo and menus** (header and its button, logo, phone bottom menu, WhatsApp button), **Motion**, **Studio options** |
@@ -608,6 +608,14 @@ One list of the people you work with (**clients**) and the people you may work w
 - **Presentations:** every presentation linked to them, and **New presentation for them**: it starts switched off, with their name, logo and services filled in, and set so only their sign-ins can open it.
 - **Sign-ins:** give a client or lead a **username and password**. The studio suggests a username from their name and a password; **Add sign-in** shows a ready-to-send message (English and Arabic, following the site's languages) with the link `…/#client`, the username and the password. **Copy the message** and send it by email or WhatsApp. The password is shown only then: it is stored scrambled (hashed), so nobody, not even you, can read it later. If they lose it, press **New password** (they are signed out everywhere and you get a new message to send). **Turn off** stops a sign-in at once; **Remove** deletes it. After five wrong passwords a sign-in pauses for 15 minutes.
 - **What the client sees:** at `…/#client` they sign in and get a page with their name and logo and the **live** presentations linked to them. Each opens like any presentation. They never see other clients or anything else in the studio. Opens made while signed in are counted as theirs.
+
+### Print price calculator (Pages and content → Site basics → Print prices)
+Works out what a print job costs you and what to charge. Only the owner sees it, and people whose role has **Print costs and prices** (Team → Permissions). It is never part of the site and saves by itself, without Publish.
+- **Your costs:** a list for papers, digital presses, offset presses, finishing, binding, large print materials and large print finishing. Type what you pay, before margin and VAT. The eye stops using a row without removing it. A cost you leave empty is never guessed: the price waits and names what is missing.
+- **Fill in a file:** download the file, fill it in, then **Read a filled file** (or paste it). You see what changes before anything is replaced. Reading a newer file later updates the costs it holds. The list you had is kept under **Older costs** with its date, to download or use again.
+- **Margin, VAT and discounts:** a percentage added to the cost, with its own value for offset and digital, booklets and large prints if you want; VAT; rounding (before VAT); your smallest order; discounts from a quantity.
+- **Price a job:** choose cards, flyers and brochures, booklets or large prints, then the size in cm, quantity, paper or material, printing and finishing. It picks the cheapest press, or only the one you choose. Under the price: every cost line, the other presses, and the price for other quantities. A job can have its own margin.
+- **Copy for a client** copies the job and its price in English or Arabic, without your costs or margin.
 
 ### Price requests (Clients → Price requests)
 A simple request for prices (RFQ) to **one person on the team**: you describe what the client needs, they fill in the prices. Nothing here is ever on the public site.
