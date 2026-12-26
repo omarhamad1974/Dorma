@@ -2,18 +2,18 @@
    Builds the ready shapes (box, bag, can, mug, book, sheet) with the editor's artwork on them, or opens a .glb file, and
    draws the object at the angle and place it is told. Loaded only when a turn3d section comes near the screen. */
 import { Renderer, Camera, Transform, Program, Mesh, Geometry, Plane, Cylinder, Torus, Texture, GLTFLoader, Vec3 } from 'ogl';
-import { copies, standAngle } from './turn3d';
+import { artArea, copies, standAngle } from './turn3d';
 
 const VERTEX = `
 attribute vec3 position, normal; attribute vec2 uv;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition;
 varying vec2 vUv; varying vec3 vN, vV;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vUv = uv; vN = mat3(modelMatrix) * normal; vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-/* soft studio light: a large lamp above and to the front, a little light from below, a highlight and a bright rim.
+/* soft studio light: a large lamp above and to the front, a softer one on the other side, a little light from below, a highlight and a bright rim.
    The artwork is laid on the base colour; outside its area (uArea) the base colour shows. */
 const FRAGMENT = `
 precision highp float;
-uniform sampler2D tMap; uniform vec3 uColor; uniform vec4 uArea; uniform float uHas, uShine, uInside;
+uniform sampler2D tMap; uniform vec3 uColor; uniform vec4 uArea; uniform float uHas, uShine, uInside, uAlpha, uGlow;
 varying vec2 vUv; varying vec3 vN, vV;
 void main(){
   vec3 v = normalize(vV), n = length(vN) > 0.001 ? normalize(vN) : v; if (dot(n, v) < 0.0) n = -n;
@@ -21,11 +21,13 @@ void main(){
   vec3 base = uColor;
   if (uHas > 0.5) { vec4 c = texture2D(tMap, q); float on = uInside > 0.5 ? step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) : 1.0; base = mix(base, c.rgb, c.a * on); }
   vec3 l = normalize(vec3(-0.45, 0.75, 0.85));
-  float d = max(dot(n, l), 0.0), sky = 0.5 + 0.5 * n.y;
-  vec3 col = base * (0.5 + 0.14 * sky + 0.56 * d);
+  float d = max(dot(n, l), 0.0), fill = max(dot(n, normalize(vec3(0.9, 0.3, 0.55))), 0.0), sky = 0.5 + 0.5 * n.y; // fill: a second, softer lamp so the artwork stays bright when its side turns away
+  vec3 col = base * (0.46 + 0.14 * sky + 0.52 * d + 0.24 * fill);
   float s = pow(max(dot(n, normalize(l + v)), 0.0), 48.0), soft = pow(max(dot(n, normalize(l + v)), 0.0), 8.0), rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   col += uShine * (0.55 * s + 0.12 * soft + 0.22 * rim);
-  gl_FragColor = vec4(col, 1.0);
+  col = mix(col, base * 1.04, uGlow);
+  float a = uAlpha < 1.0 ? min(1.0, uAlpha + 0.5 * s + 0.35 * rim) : 1.0; // clear material: its highlights and edges stay visible
+  gl_FragColor = vec4(col * a, a);
 }`;
 const SHADE_V = `attribute vec3 position; attribute vec2 uv; uniform mat4 modelViewMatrix, projectionMatrix; varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const SHADE_F = `precision highp float; varying vec2 vUv; void main(){ float d = length(vUv - 0.5) * 2.0; float a = pow(max(1.0 - d, 0.0), 1.8) * 0.42; gl_FragColor = vec4(vec3(0.0), a); }`;
@@ -37,10 +39,10 @@ const R = Math.PI / 180;
 /** Every part is a mesh with its own colour and, when it carries the artwork, its picture. */
 function maker(gl, shine) {
   const blank = new Texture(gl, { image: new Uint8Array([255, 255, 255, 255]), width: 1, height: 1, generateMipmaps: false });
-  const texture = (img) => { const t = new Texture(gl, { image: img, generateMipmaps: true, minFilter: gl.LINEAR_MIPMAP_LINEAR, anisotropy: 8, wrapS: gl.CLAMP_TO_EDGE, wrapT: gl.CLAMP_TO_EDGE }); return t; };
-  /** @param {any} geometry @param {{ color: number[], map?: any, area?: number[], inside?: boolean, both?: boolean, gloss?: number }} o */
-  const part = (geometry, { color, map = null, area = [0, 0, 1, 1], inside = false, both = false, gloss = shine }) => new Mesh(gl, { geometry, program: new Program(gl, { vertex: VERTEX, fragment: FRAGMENT, cullFace: both ? false : gl.BACK,
-    uniforms: { tMap: { value: map || blank }, uHas: { value: map ? 1 : 0 }, uColor: { value: color }, uArea: { value: area }, uInside: { value: inside ? 1 : 0 }, uShine: { value: gloss } } }) });
+  const texture = (img, flipY = true) => { const t = new Texture(gl, { image: img, flipY, generateMipmaps: true, minFilter: gl.LINEAR_MIPMAP_LINEAR, anisotropy: 8, wrapS: gl.CLAMP_TO_EDGE, wrapT: gl.CLAMP_TO_EDGE }); return t; };
+  /** @param {any} geometry @param {{ color: number[], map?: any, area?: number[], inside?: boolean, both?: boolean, gloss?: number, alpha?: number, glow?: number }} o */
+  const part = (geometry, { color, map = null, area = [0, 0, 1, 1], inside = false, both = false, gloss = shine, alpha = 1, glow = 0 }) => new Mesh(gl, { geometry, program: new Program(gl, { vertex: VERTEX, fragment: FRAGMENT, cullFace: both ? false : gl.BACK, transparent: alpha < 1, depthWrite: alpha >= 1,
+    uniforms: { tMap: { value: map || blank }, uHas: { value: map ? 1 : 0 }, uColor: { value: color }, uArea: { value: area }, uInside: { value: inside ? 1 : 0 }, uShine: { value: gloss }, uAlpha: { value: alpha }, uGlow: { value: glow } } }) });
   return { part, texture };
 }
 /** A flat panel w × h facing out along a direction, at a distance from the middle. */
@@ -126,13 +128,20 @@ function complete(geo) {
   geo.addAttribute('normal', { size: 3, data: out }); // still zero: the shader lights it from the front
 }
 
-/** A .glb file, in the middle and brought to the size of the ready shapes. */
-async function model(gl, M, url, S) {
+/** How much of a glTF material you can't see through (1 = solid): clear plastic and glass, or an ordinary see-through colour. */
+const solid = (p) => { const t = p.extensions && p.extensions.KHR_materials_transmission; return t && t.transmissionFactor > 0 ? Math.max(0.12, 1 - 0.9 * t.transmissionFactor) : p.alphaMode === 'BLEND' && p.baseColorFactor ? Math.min(1, p.baseColorFactor[3]) : 1; };
+/** A .glb file, in the middle and brought to the size of the ready shapes. skins: other pictures for its surfaces, by
+    material name ({ image, ratio, surface, fit, color }). */
+async function model(gl, M, url, S, skins = {}) {
   const gltf = await GLTFLoader.load(gl, url), g = new Transform(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], v = new Vec3();
   const roots = Array.isArray(gltf.scene) ? gltf.scene : [gltf.scene]; roots.forEach((r) => r && r.setParent(g)); g.updateMatrixWorld();
+  /* its own pictures first, so it never shows up blank for a moment (a picture that can't be read doesn't hold it back) */
+  await Promise.race([Promise.all((gltf.images || []).map((i) => i && i.ready)), new Promise((r) => setTimeout(r, 4000))]);
+  const laid = {}; Object.entries(skins).forEach(([k, s]) => { laid[k] = { map: M.texture(s.image, false), area: artArea(s.ratio, s.surface, s.fit), color: s.color ? rgb(s.color) : [1, 1, 1] }; });
   g.traverse((n) => { if (!n.geometry) return;
     const p = (n.program && n.program.gltfMaterial) || {}, f = p.baseColorFactor || [1, 1, 1, 1], tex = p.baseColorTexture && p.baseColorTexture.texture;
-    const q = M.part(n.geometry, { color: tex || p.baseColorFactor ? f.slice(0, 3).map((x) => Math.pow(x, 1 / 2.2)) : rgb(S.color), map: tex || null, both: true, gloss: S.shine * (p.roughnessFactor == null ? 0.7 : 1.2 - p.roughnessFactor) }); n.program = q.program;
+    const skin = laid[p.name], alpha = solid(p), glow = Math.min(1, 2.4 * Math.max(0, ...(p.emissiveFactor || [0]))), gloss = S.shine * (p.roughnessFactor == null ? 0.7 : 1.2 - p.roughnessFactor);
+    const q = skin ? M.part(n.geometry, { ...skin, inside: true, both: true, gloss, glow }) : M.part(n.geometry, { alpha, glow, color: tex || p.baseColorFactor ? f.slice(0, 3).map((x) => Math.pow(x, 1 / 2.2)) : rgb(S.color), map: tex || null, both: true, gloss }); n.program = q.program;
     complete(n.geometry); });
   const measure = () => { lo.fill(1e9); hi.fill(-1e9); g.updateMatrixWorld(true); g.traverse((n) => { const b = n.geometry && n.geometry.attributes.position; if (!b || !b.min || !b.max) return;
     for (let i = 0; i < 8; i++) { v.set((i & 1 ? b.max : b.min)[0], (i & 2 ? b.max : b.min)[1], (i & 4 ? b.max : b.min)[2]).applyMatrix4(n.worldMatrix); [v.x, v.y, v.z].forEach((x, k) => { lo[k] = Math.min(lo[k], x); hi[k] = Math.max(hi[k], x); }); } }); return hi.map((x, i) => x - lo[i]); };
@@ -144,14 +153,14 @@ async function model(gl, M, url, S) {
 
 /**
  * The scene on a canvas.
- * @param {{ S: any, art?: any, back?: any, url?: string }} o  art/back: pictures ready to draw ({ image, ratio })
+ * @param {{ S: any, art?: any, back?: any, url?: string, skins?: any }} o  art/back: pictures ready to draw ({ image, ratio }); skins: see model()
  * @returns {Promise<{ canvas: HTMLCanvasElement, size: (w: number, h: number) => void, draw: (p: { turn: number, tilt: number, x: number, y: number, k: number, lift?: number }) => void, view: () => { w: number, h: number }, dispose: () => void }>}
  */
-export async function scene3d({ S, art = null, back = null, url = '' }) {
-  const renderer = new Renderer({ dpr: Math.min(2, window.devicePixelRatio || 1), alpha: true, antialias: true, premultipliedAlpha: false });
+export async function scene3d({ S, art = null, back = null, url = '', skins = {} }) {
+  const renderer = new Renderer({ dpr: Math.min(2, window.devicePixelRatio || 1), alpha: true, antialias: true, premultipliedAlpha: true });
   const gl = renderer.gl, camera = new Camera(gl, { fov: 26, near: 0.1, far: 40 }); camera.position.set(0, 0, 7);
   const M = maker(gl, S.shine), ready = (a) => (a ? { map: M.texture(a.image), ratio: a.ratio } : null);
-  const world = new Transform(), object = S.kind === 'model' ? await model(gl, M, url, S) : shape(gl, M, S.kind, S, ready(art), ready(back));
+  const world = new Transform(), object = S.kind === 'model' ? await model(gl, M, url, S, skins) : shape(gl, M, S.kind, S, ready(art), ready(back));
   const holder = new Transform(); object.setParent(holder); holder.setParent(world);
   let floor = null;
   if (S.shadow) { floor = new Mesh(gl, { geometry: new Plane(gl, { width: 2.3, height: 1.5 }), program: new Program(gl, { vertex: SHADE_V, fragment: SHADE_F, transparent: true, depthWrite: false, cullFace: false }) }); floor.rotation.x = -90 * R; floor.setParent(world); }

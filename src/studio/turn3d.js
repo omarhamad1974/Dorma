@@ -7,9 +7,9 @@
 
 export const T3_KINDS = [['box', 'Product box'], ['bag', 'Paper bag'], ['can', 'Can or jar'], ['mug', 'Mug'], ['book', 'Book or catalogue'], ['sheet', 'Poster or sheet'], ['video', 'My turntable video'], ['model', 'My 3D model (.glb file)']];
 /** How an uploaded model stands. Many are made lying flat, which would show only their edge. */
-export const T3_STANDS = [['', 'Automatic (one that lies flat is stood up)'], ['made', 'The way it was made'], ['up', 'Stood up, its top facing visitors'], ['under', 'Stood up, its underside facing visitors']];
+export const T3_STANDS = [['', 'Automatic (one that lies flat is stood up)'], ['made', 'The way it was made'], ['up', 'Stood up, its top facing visitors'], ['under', 'Stood up, its underside facing visitors'], ['table', 'Lying on a table, seen from above']];
 /** The angle (degrees) that stands a model up; box = its size as made [w, h, d]. */
-export const standAngle = (stands, [w = 0, h = 0, d = 0] = []) => stands === 'up' ? 90 : stands === 'under' ? -90 : stands === 'made' ? 0 : h < 0.3 * Math.min(w, d) ? 90 : 0;
+export const standAngle = (stands, [w = 0, h = 0, d = 0] = []) => stands === 'up' ? 90 : stands === 'under' ? -90 : stands === 'made' || stands === 'table' ? 0 : h < 0.3 * Math.min(w, d) ? 90 : 0;
 /** Which settings each kind of object uses, so the studio only shows those (fieldsFor `when`). */
 const kindOf = (s) => (s && s.kind) || 'box';
 export const T3_NEEDS = { art: (s) => !['video', 'model'].includes(kindOf(s)), back: (s) => ['box', 'bag', 'book', 'sheet'].includes(kindOf(s)), video: (s) => kindOf(s) === 'video', model: (s) => kindOf(s) === 'model', shape: (s) => kindOf(s) !== 'video' };
@@ -76,6 +76,43 @@ export const frameAt = (turn, count) => { const f = Math.round(((((turn % 360) +
 export const copies = (art, body) => Math.max(1, Math.min(4, Math.round(body / (art || 1))));
 
 /* ---------- .glb files ---------- */
+/** The JSON part of a .glb. */
+const glbJson = (buffer) => JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, new DataView(buffer).getUint32(12, true))));
+/** "ARTWORK_Booth_back-wall.001" → "Booth back wall" */
+const partLabel = (name) => { const t = String(name).replace(/^ARTWORK_/i, '').replace(/\.\d+$/, '').replace(/[_-]+/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : 'Artwork'; };
+/**
+ * The surfaces of a model that can carry another picture: [{ name, label, ratio }]. A model made for it names them
+ * ARTWORK_…; in any other model they are the materials that already have a picture. ratio = width ÷ height of the
+ * surface (0 = not known: the picture is laid on as it is). [] when there is none, or the file can't be read.
+ */
+export function modelParts(buffer) {
+  let j; try { j = glbJson(buffer); } catch { return []; }
+  const mats = (j.materials || []).map((m, i) => ({ i, name: m.name || '', art: /^ARTWORK_/i.test(m.name || ''), pic: !!(m.pbrMetallicRoughness && m.pbrMetallicRoughness.baseColorTexture) })).filter((m) => m.name);
+  const own = mats.filter((m) => m.art), list = own.length ? own : mats.filter((m) => m.pic), seen = new Set();
+  return list.filter((m) => !seen.has(m.name) && seen.add(m.name)).map((m) => {
+    let ratio = 0, area = 0;
+    if (m.art) (j.meshes || []).forEach((me) => (me.primitives || []).forEach((p) => {
+      const a = p.material === m.i && p.attributes && (j.accessors || [])[p.attributes.POSITION]; if (!a || !a.max || !a.min) return;
+      const [x, y, z] = [0, 1, 2].map((k) => a.max[k] - a.min[k]), thin = Math.min(x, y, z), [w, h] = thin === z ? [x, y] : thin === y ? [x, z] : [z, y];
+      if (w > 0 && h > 0 && w * h > area) { area = w * h; ratio = Math.round((w / h) * 1000) / 1000; }
+    }));
+    return { name: m.name, label: partLabel(m.name), ratio };
+  });
+}
+/** Cover: the picture fills the surface, its edges cut. Contain: all of it shows, with the surface's colour around it. */
+export const T3_FITS = [['cover', 'Fill the surface'], ['contain', 'Show all of it']];
+/** Where the picture sits on its surface: [x, y, x scale, y scale] (the shader's uArea). art, surface = width ÷ height. */
+export function artArea(art, surface, fit = 'cover') {
+  if (!(art > 0) || !(surface > 0)) return [0, 0, 1, 1];
+  const wide = art > surface, k = wide ? surface / art : art / surface; // the smaller side's share
+  const [sx, sy] = fit === 'contain' ? (wide ? [1, 1 / k] : [1 / k, 1]) : (wide ? [k, 1] : [1, k]);
+  return [(1 - 1 / sx) / 2, (1 - 1 / sy) / 2, sx, sy];
+}
+/** The pictures on a model's surfaces: the section's own first, then the ones given to the model in the Library. */
+export function modelSkins(model, sec) {
+  const out = {}, put = (o) => Object.entries(o && typeof o === 'object' ? o : {}).forEach(([k, v]) => { if (v && v.media) out[k] = { media: v.media, fit: pick(v.fit, T3_FITS, 'cover'), color: hex(v.color) ? v.color : '' }; });
+  put(model && model.skins); put(sec && sec.skins); return out;
+}
 export const isModelName = (name) => /\.glb(\?|#|$)/i.test(String(name || ''));
 const CANT = { KHR_draco_mesh_compression: 1, EXT_meshopt_compression: 1, KHR_texture_basisu: 1 };
 /** What is wrong with a .glb file, in plain words ('' = it can be used). */
@@ -84,7 +121,7 @@ export function glbIssue(buffer) {
     const v = new DataView(buffer);
     if (v.byteLength < 20 || v.getUint32(0, true) !== 0x46546c67) return 'is not a .glb file. In your 3D program choose glTF Binary (.glb) when you export.';
     if (v.getUint32(4, true) < 2) return 'is an old kind of .glb. Export it again as glTF 2.0.';
-    const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, v.getUint32(12, true))));
+    const j = glbJson(buffer);
     if ((j.extensionsRequired || []).some((x) => CANT[x])) return 'is compressed in a way the site cannot open. Export it again with compression switched off.';
     if (!(j.meshes || []).length) return 'has no object in it.';
     if ([...(j.buffers || []), ...(j.images || [])].some((x) => x.uri && !/^data:/.test(x.uri))) return 'needs other files beside it. Export it as one single .glb file.';

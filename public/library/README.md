@@ -15,6 +15,7 @@ after a commit to `main`). Each folder is a category:
 | `gifts` | Gifts & Displays |
 | `backgrounds` | Backgrounds & Textures |
 | `articles` | Articles & Guides (PDF) |
+| `3d-models` | 3D models (`.glb`, each with a `.webp` picture of itself) |
 
 Images: jpg, png, webp, gif, avif, svg. Video: mp4, webm. Articles: pdf.
 GitHub's web upload takes files up to 25 MB; compress videos first (under 10 MB is a good target).
