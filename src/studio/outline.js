@@ -140,7 +140,7 @@ function panelOutline(body){
       h("div", { class: "ol-acts" },
         iconBtn(OIC.upOne, "Move section up", () => change("moved " + name + " up", () => nudge(secs, s, -1)), si === 0 ? "off" : ""),
         iconBtn(OIC.downOne, "Move section down", () => change("moved " + name + " down", () => nudge(secs, s, 1)), si === secs.length - 1 ? "off" : ""),
-        designsOn && Admin.otherDesigns ? h("button", { class: "btn sm ol-des", type: "button", html: OIC.spark + "<span>3 designs</span>", title: "Show 3 other designs: this section in 3 other looks side by side, then pick one", "aria-label": "Show 3 other designs for " + name, onclick: e => { e.stopPropagation(); Admin.otherDesigns({ page: p.id, sec: s.id }, () => draw()); } }) : null,
+        designsOn && Admin.otherDesigns ? h("button", { class: "btn sm ol-des", type: "button", html: OIC.spark + "<span>Da Vinci</span>", title: "Da Vinci: this section in three other designs side by side, then pick one", "aria-label": "Da Vinci: other designs for " + name, onclick: e => { e.stopPropagation(); Admin.otherDesigns({ page: p.id, sec: s.id }, () => draw()); } }) : null,
         iconBtn(IC.copy, "Duplicate section", () => change("duplicated " + name, () => duplicateSection(p, s, () => uid("s")), "Section duplicated. The copy is right below the original.")),
         iconBtn(IC.x, "Remove section", () => { const n = s.anchor ? linksTo(D, p.id, s.anchor) : 0;
           confirmInline(li.lastElementChild, "Remove “" + name + "”?" + (n ? " " + n + (n === 1 ? " button travels" : " buttons travel") + " to it and would stop at the top of the page." : "") + " You can undo this.",

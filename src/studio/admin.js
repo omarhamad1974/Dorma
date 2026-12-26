@@ -314,10 +314,10 @@ async function renderAdmin(){
   if (PE) PE.close(true);
   /* Edit on page: a tap in the live preview opens a side panel with that text or picture (pageedit.js); "Open full editor" there uses Wayfinding's goPick */
   PE=mountPageEdit($(".adm"),{lp:()=>LP,goPick:d=>WF&&WF.goPick(d),flowFields:flowItemSchema});
-  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),onOptUse:n=>PE.useOpt(n),pickGaps:()=>PE.gaps(),onLook:()=>showLook(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
+  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),pickGaps:()=>PE.gaps(),onLook:()=>showLook(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
   Admin.undo=()=>stepHistory(-1); // Edit on page: the Undo on its toasts
   Admin.focusSec=id=>LP&&LP.focus(id);
-  Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Outline: "3 other designs" on a section row (pageedit.js picker)
+  Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Site map: Da Vinci on a section row (pageedit.js picker)
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
   Admin.tryLive=build=>{ if (!LP||!LP.isOpen()) return; if (build) LP.override({build}); else if (Admin.tryOn) LP.override(null); Admin.tryOn=!!build; }; // a choice being tried (trypanel.js) also shows in the open Live preview
   if (WF) WF.stop();
@@ -1139,12 +1139,12 @@ function nameLabelsCard(){
     h("div",{class:"fields"},h("div",{class:"field"},h("label",{class:"toggle",for:i.id},i,"Show name labels on the site (this browser only)"))),
     h("div",{},h("button",{class:"btn sm",type:"button",html:IC.site+"Open the site with labels",onclick:()=>{ setLabelsOn(true); i.checked=true; viewSite(); }})));
 }
-/* Edit on page → "Show 3 other designs" (pageedit.js, restyle.js): on/off for everyone who edits, and whether a section may become another kind */
+/* The Da Vinci button on the page (pageedit.js, magicstyles.js designsAt): on/off for everyone who edits, and whether a section may become another kind */
 function otherDesignsCard(D){
   const o=D.site.otherDesigns=D.site.otherDesigns&&typeof D.site.otherDesigns==="object"?D.site.otherDesigns:{};
   if (o.on===undefined) o.on=true; if (o.mix===undefined) o.mix=true;
-  return card("Edit on page: Show 3 other designs",h("p",{class:"adm-intro",style:"margin:0",text:"In the live preview's Edit on page, tap a section, block, flow or pop-up and press Show 3 other designs. It shows three other looks for it, picked at random from the ready-made templates and your saved blocks (for a flow or pop-up: your other flows or pop-ups and a few ready looks), filled with the same words in English and Arabic, pictures, links and timing. Use one, or press 3 more. Nothing changes until you use one, and Undo puts it back. Visitors never see this."}),
-    fieldsFor(o,[["on","toggle","Show 3 other designs button in Edit on page"],["mix","toggle","Also offer other kinds of section",{hint:"Only kinds that can show all its words and pictures, for example cards to steps, or a picture with text to a page header. Off: cards stay cards."}]]));
+  return card("Da Vinci on the page",h("p",{class:"adm-intro",style:"margin:0",text:"In the live preview's Edit on page, tap a section, block, flow or pop-up and press Da Vinci (also on every section in Site map). It shows three other designs for it, with the same words in English and Arabic, pictures and links. Use one, or press Three more. Saying “Da Vinci” picks one for you at once. Nothing changes until you use one, and Undo puts it back. Visitors never see this."}),
+    fieldsFor(o,[["on","toggle","Da Vinci button in Edit on page and Site map"],["mix","toggle","Also offer other kinds of section",{hint:"Only kinds that can show all its words and pictures, for example cards to steps, or a picture with text to a page header. Off: cards stay cards."}]]));
 }
 /* Pages → a page → Top of the page: the full hero, a shorter banner, or nothing (banner.js switchTop hides the other one, never deletes it) */
 function topOfPage(p){
@@ -1169,10 +1169,10 @@ function panelSite(body){
   /* Other sites have no Backups tab, so the draft tools stay here for them. */
   if (Store.siteId) body.append(draftToolsCard("site"));
   body.append(card("Moved from this tab",h("p",{class:"adm-intro",style:"margin:0"},"Looking for something that used to be here? ",
-    ...[["Header button","headerMenu"],["Logo and loading screen","logo"],["Forms and enquiries","inboxSet"],["Name labels and Show 3 other designs","studioOpts"],["Page names in the menu","outline"]].filter(([,k])=>tabOk(k)).flatMap(([t,k],i)=>[i?" · ":"",h("button",{type:"button",class:"linkish",text:t,onclick:()=>openPanel(k)})]),
+    ...[["Header button","headerMenu"],["Logo and loading screen","logo"],["Forms and enquiries","inboxSet"],["Name labels and Da Vinci on the page","studioOpts"],["Page names in the menu","outline"]].filter(([,k])=>tabOk(k)).flatMap(([t,k],i)=>[i?" · ":"",h("button",{type:"button",class:"linkish",text:t,onclick:()=>openPanel(k)})]),
     !Store.siteId&&tabOk("backups")?[" · ",h("button",{type:"button",class:"linkish",text:"Copy settings and reset",onclick:()=>openPanel("backups")})]:null)));
 }
-/* Design → Studio options: helpers that change only the studio (name labels on the site, Show 3 other designs). */
+/* Design → Studio options: helpers that change only the studio (name labels on the site, Da Vinci on the page). */
 function panelStudioOpts(body){
   body.append(nameLabelsCard());
   body.append(otherDesignsCard(Store.draft));

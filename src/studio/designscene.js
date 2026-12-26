@@ -1,4 +1,4 @@
-/* ================= "SHOW 3 OTHER DESIGNS" · WHAT EACH PICTURE SHOWS =================
+/* ================= DA VINCI ON THE PAGE · WHAT EACH PICTURE SHOWS =================
    Pure helpers (no DOM; tested in tests/designscene.test.ts) for the design picker (designpicker.js): for the current look
    and for each of the 3 designs, a copy of the draft that shows only that part, so every option can be drawn in its own
    small preview side by side. The draft itself is never changed here.
@@ -20,16 +20,16 @@ export function sectionWithFlow(cfg, flowId) {
   return null;
 }
 
-const alonePage = (cfg, sec) => {
+const alonePage = (cfg, sec, category = '') => {
   const x = clone(sec); x.hidden = false; delete x.anchor; delete x.previewOnly;
   cfg.pages = (cfg.pages || []).filter((p) => p && p.id !== SCENE_PAGE);
-  cfg.pages.push({ id: SCENE_PAGE, title: { en: 'Design preview', ar: 'معاينة التصميم' }, nav: false, layout: 'cinematic', hideCrumbs: true, sections: [x] });
+  cfg.pages.push({ id: SCENE_PAGE, title: { en: 'Design preview', ar: 'معاينة التصميم' }, nav: false, layout: 'cinematic', hideCrumbs: true, ...(category ? { category } : {}), sections: [x] });
 };
 
 /**
  * What one picture in the picker shows.
  * @param {any} draft the studio draft (not changed)
- * @param {{ kind: 'section'|'flow'|'modal', edit?: any, flow?: any, modal?: any }} target what the designs are for
+ * @param {{ kind: 'section'|'flow'|'modal', edit?: any, flow?: any, modal?: any, category?: string }} target what the designs are for (category: the page's, so lists that follow it fill the same)
  * @param {any} [design] one design from sectionDesigns / flowDesigns / modalDesigns; empty for the current look
  * @returns {{ cfg: any, page: string, modal: string }}
  */
@@ -49,6 +49,6 @@ export function designScene(draft, target, design) {
     return { cfg, page: (cfg.site && cfg.site.homePage) || ((cfg.pages || [])[0] || {}).id || '', modal: m.id };
   }
   const sec = design ? restyleAt(target.edit, design) : clone(target.edit);
-  alonePage(cfg, sec);
+  alonePage(cfg, sec, target.category);
   return { cfg, page: SCENE_PAGE, modal: '' };
 }
