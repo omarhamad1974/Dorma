@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MODEL_BLANK, MODEL_SECTIONS, MODEL_TYPES, angleFor, fillMenu, galleryModels, logoPlace, menuItems, modelForWords, modelOf, offsetOf, pointAt, serviceModel, settleModel, stageSettings, tourPoints } from '../src/studio/modelsections';
+import { MODEL_BLANK, MODEL_SECTIONS, MODEL_TYPES, angleFor, fillMenu, galleryModels, logoPlace, menuItems, modelForWords, modelOf, offsetOf, pointAt, serviceModel, settleModel, stageSettings, swayStep, tourPoints } from '../src/studio/modelsections';
 import { SECTION_TYPES, mediaSlots, normalize } from '../src/studio/data';
 import { READY_MODELS } from '../src/studio/readymodels';
 import { modelPlan } from '../src/studio/turn3d';
@@ -20,17 +20,25 @@ describe('sections with 3D models', () => {
     c.media[0].skins = { a: { media: 'z' } }; expect(modelOf(c, BOOTH)!.skins).toBeTruthy(); expect(modelOf(c, 'm9')!.id).toBe('m9');
   });
   it('every ready design points at models that exist and is not reported as a missing picture', () => {
-    const paths = new Set(READY_MODELS.map((r) => r.path)), made = TEMPLATES.filter((t: any) => /^(model-|turn-models)/.test(t.id)); expect(made.length).toBe(8);
+    const paths = new Set(READY_MODELS.map((r) => r.path)), made = TEMPLATES.filter((t: any) => /^(model-|turn-models)/.test(t.id)); expect(made.length).toBe(10);
     const sections = made.map((t: any, i: number) => ({ id: 's' + i, ...(blankSection as any)(t.type), type: t.type, ...t.make() }));
-    sections.forEach((s: any) => [s.model, ...(s.stops || []).map((x: any) => x.model)].filter(Boolean).forEach((m) => expect(paths.has(m), m).toBe(true)));
+    sections.forEach((s: any) => [s.model, ...[...(s.stops || []), ...(s.items || [])].map((x: any) => x.model)].filter(Boolean).forEach((m) => expect(paths.has(m), m).toBe(true)));
     const c: any = normalize({ pages: [{ id: 'home', title: 'Home', sections }], media: [] } as any); expect((mediaSlots as any)(c).filter((x: any) => x.key === 'model' && x.state === 'missing')).toEqual([]);
     const tour: any = sections.find((s: any) => s.type === 'modelTour'); expect(tour.points.every((p: any) => pointAt(p))).toBe(true);
   });
+  it('a model that turns from side to side never shows its back', () => {
+    let a = -28, lo = a, hi = a; for (let t = 0; t < 30; t += 0.05) { a += swayStep(t, t + 0.05); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+    expect(hi).toBeLessThan(7); expect(lo).toBeGreaterThan(-63); expect(stageSettings({}).sway).toBe(false); expect((MODEL_BLANK as any).modelMenu().sway).toBe(true);
+  });
   it('picks a model for a service: its own, the one above it, or one its name suggests', () => {
-    const c: any = cfg(); expect(serviceModel(c, 'bo')).toBe(BOOTH); expect(serviceModel(c, 'sg')).toMatch(/lightbox/); expect(serviceModel(c, 'web')).toBe('');
+    const c: any = cfg(); expect(serviceModel(c, 'bo')).toBe(BOOTH); expect(serviceModel(c, 'sg')).toMatch(/lightbox/); expect(serviceModel(c, 'web')).toBe('3d-models/agency-laptop.glb');
     c.categories[2].model = BOOTH; expect(serviceModel(c, 'sg1')).toBe(BOOTH); c.categories[3].model = '3d-models/branded-paper-bag.glb'; expect(serviceModel(c, 'sg1')).toMatch(/bag/);
     c.categories[2].model = 'deleted'; delete c.categories[3].model; expect(serviceModel(c, 'sg')).toMatch(/lightbox/);
-    expect(modelForWords('Paper bags')).toMatch(/bag/); expect(modelForWords('Social media')).toBe('');
+    expect(modelForWords('Paper bags')).toMatch(/bag/); expect(modelForWords('Legal advice')).toBe('');
+    /* the agency's own services, and print work whose names come close */
+    const fits: any = { 'Creative & Design': 'pencil', 'Graphic Design & Identity': 'pencil', 'Copy & Script Writing': 'speech-bubble', 'Photography & Videography': 'camera', 'Digital Marketing': 'megaphone', 'Websites & Mobile Apps': 'laptop', 'Social Media Management': 'phone', 'Video Editing & Motion Graphics': 'clapperboard', SEO: 'magnifier' };
+    Object.entries(fits).forEach(([w, m]) => expect(modelForWords(w), w).toBe(`3d-models/agency-${m}.glb`));
+    ['Digital Printing', 'Outdoor Signs', 'Exhibition Booths', 'Packaging', 'Promotional Giveaways'].forEach((w) => expect(modelForWords(w), w).not.toMatch(/agency/));
   });
   it('the service menu fills itself and its services open', () => {
     const c: any = cfg({ pages: [{ id: 'home', title: 'Home', sections: [{ id: 'a', ...MODEL_BLANK.modelMenu(), type: 'modelMenu' }] }] }); c.categories[1].text = 'Built for you'; const s = (applyServicesTree as any)(c).pages[0].sections[0];

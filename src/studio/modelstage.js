@@ -10,7 +10,7 @@ import { gsap } from 'gsap';
 import { h, ui, deviceReduce, mediaBox, mediaUrl, modelThumb, reduce } from './core';
 import { turn3dSettings } from './turn3d';
 import { picture, skinPictures, standing } from './turn3dsite';
-import { angleFor, logoPlace, offsetOf } from './modelsections';
+import { angleFor, logoPlace, offsetOf, swayStep } from './modelsections';
 import { onLogo, visitorLogo } from './logopreviewsite';
 
 const webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
@@ -28,8 +28,8 @@ function logoSkins(m, logo) {
 
 /**
  * @param {any} cfg
- * @param {{ start?: number, tilt?: number, size?: number, shadow?: boolean, spin?: boolean, zoom?: number, tryLogo?: boolean, lean?: boolean, label?: string, enter?: boolean, fill?: number, dispose?: (f: () => void) => void, onFrame?: (s: any) => void, onTurn?: () => void }} o
- *   lean: follows the mouse a little; enter: arrives with a turn; fill: how much of the stage it takes (1 = usual)
+ * @param {{ start?: number, tilt?: number, size?: number, shadow?: boolean, spin?: boolean, sway?: boolean, zoom?: number, tryLogo?: boolean, lean?: boolean, label?: string, enter?: boolean, fill?: number, dispose?: (f: () => void) => void, onFrame?: (s: any) => void, onTurn?: () => void }} o
+ *   sway: turns from side to side instead of all the way round; lean: follows the mouse a little; enter: arrives with a turn; fill: how much of the stage it takes (1 = usual)
  * A thing to show: { m: Library model, skins } or { pic: Library picture } (drawn on a sheet).
  */
 export function modelStage(cfg, o = {}) {
@@ -39,7 +39,7 @@ export function modelStage(cfg, o = {}) {
   let thing = null, scene = null, S0 = null, run = 0, gone = false, near = false, seen = false, W = 0, H = 0, busy = null;
   const made = new Map(); // key → the object, drawn already
   const at = { turn: D2.start, tilt: D2.tilt, k: 1, x: 0, y: 0, px: 0, py: 0, t: 0 }, want = { turn: D2.start, tilt: D2.tilt, k: 1, px: 0, py: 0, point: null };
-  let spin = D2.spin !== false && !still, held = null, flip = null, dirty = true, touched = false, was = false;
+  let spin = D2.spin !== false && !still, held = null, flip = null, dirty = true, touched = false, was = false, swung = 0;
 
   const settings = (x) => (x.m ? standing(turn3dSettings({ kind: 'model', tilt: 0, start: 0, shadow: D2.shadow !== false }), x.m) : turn3dSettings({ kind: 'sheet', tilt: 0, shadow: D2.shadow !== false }));
   const key = (x) => (x.m ? x.m.id + JSON.stringify(x.skins || '') : 'p:' + (x.pic || ''));
@@ -70,7 +70,7 @@ export function modelStage(cfg, o = {}) {
     if (gone) return; if (el.isConnected) was = true; else if (was) { stop(); return; }
     if (!scene || !seen || !W || !H) return;
     const d = Math.min(80, dt), e = still ? 1 : 1 - Math.pow(0.004, d / 1000); at.t += d / 1000;
-    if (spin && !held && !want.point) { want.turn += d * 0.016; dirty = true; }
+    if (spin && !held && !want.point) { want.turn += D2.sway ? swayStep(swung, swung += d / 1000) : d * 0.016; dirty = true; }
     let k2 = 1, extra = 0;
     if (flip) { flip.t = Math.min(1, flip.t + d / 620); const q = flip.t, s = q * q * (3 - 2 * q); k2 = 1 - 0.34 * Math.sin(Math.PI * s); extra = 180 * s; if (!flip.done && s >= 0.5) { flip.done = true; scene.use(flip.r.o); S0 = flip.r.S; } if (flip.done) extra -= 180; if (q >= 1) flip = null; dirty = true; }
     const near0 = Math.abs(want.turn - at.turn) + Math.abs(want.tilt - at.tilt) + 40 * (Math.abs(want.k - at.k) + Math.abs(want.px - at.px) + Math.abs(want.py - at.py));

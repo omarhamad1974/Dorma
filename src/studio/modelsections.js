@@ -44,6 +44,9 @@ export function settleModel(cfg, ref, uid) {
 const file = (n) => MODELS_CATEGORY + '/' + n + '.glb';
 /** Words in a service's name that say which ready model shows it. The first line that fits wins. */
 const FITS = [
+  /* the agency's services first: "design" also contains "sign" */
+  [/\bseo\b|search engine/i, 'agency-magnifier'], [/social media/i, 'agency-phone'], [/video edit|montage|motion graphic|animation/i, 'agency-clapperboard'], [/photograph|videograph|\bfilming\b|photo shoot/i, 'agency-camera'],
+  [/copy\s?writ|script|content writ/i, 'agency-speech-bubble'], [/website|web design|\bapps?\b|e-?commerce/i, 'agency-laptop'], [/digital marketing|media buying|advertising campaign/i, 'agency-megaphone'], [/graphic design|visual identity|design & identity|logo design|brand identity|creative/i, 'agency-pencil'],
   [/roll[\s-]?up|pull[\s-]?up|banner/i, 'roll-up-banner'], [/backdrop|pop[\s-]?up|event|conference|stage|media wall/i, 'curved-popup-backdrop'], [/booth|exhibition|expo|trade show/i, 'modular-exhibition-booth'],
   [/counter|promot(er|ion)|activation|sampling/i, 'promotional-counter'], [/acrylic|plexi|menu stand|table[\s-]?top/i, 'acrylic-counter-display'], [/sign|light\s?box|letters|totem|illuminat/i, 'illuminated-lightbox-sign'],
   [/retail|point of sale|\bpos\b|gondola|display|shelf|stand/i, 'retail-floor-display'], [/bag/i, 'branded-paper-bag'], [/box|packag|carton|gift|giveaway/i, 'premium-rigid-gift-box'], [/note\s?book|diary|agenda|book|brochure|catalogue|print|stationery|offset|digital printing/i, 'hardcover-notebook'],
@@ -101,7 +104,7 @@ export function logoPlace(ratio, logoRatio, side = 1024) {
 const W = { wide: true }, EB = ['eyebrow', 'text', 'Small line above the title (optional)'], HEAD = [EB, ['title', 'text', 'Heading', W], ['text', 'area', 'Short paragraph (optional)', W]];
 const MODEL = (label = '3D model') => ['model', 'media', label, { wide: true, allowNone: true, noAuto: true, kinds: ['model'], noun: '3D models' }];
 const SKINS = ['skins', 'modelArt', 'Artwork on the model (here only)', { wide: true, from: 'model', when: (o) => !!o.model }];
-const MOVE = [['spin', 'toggle', 'Turns slowly by itself'], ['size', 'range', 'Size of the model', { min: .5, max: 1.6, step: .05 }], ['tilt', 'range', 'Seen from above (degrees)', { min: -10, max: 40, step: 1, adv: true }], ['shadow', 'toggle', 'Shadow under it', { adv: true }]];
+const MOVE = [['spin', 'toggle', 'Turns slowly by itself'], ['sway', 'toggle', 'Only from side to side (its front stays in view)', { when: (o) => o.spin !== false }], ['size', 'range', 'Size of the model', { min: .5, max: 1.6, step: .05 }], ['tilt', 'range', 'Seen from above (degrees)', { min: -10, max: 40, step: 1, adv: true }], ['shadow', 'toggle', 'Shadow under it', { adv: true }]];
 const LOGO = [['tryLogo', 'toggle', 'Visitors can see their own logo on it', { hint: 'They choose a file and see it on the model. It stays in their browser: nothing is sent to you.' }],
   ['tryTitle', 'text', 'Words over the logo button (empty = “See your logo on it”)', { wide: true, when: (o) => !!o.tryLogo }],
   ['quote', 'toggle', 'Request a quote button beside it (to your Project brief form)', { when: (o) => !!o.tryLogo }]];
@@ -123,16 +126,18 @@ export const MODEL_TYPES = {
     ['category', 'category', "Services under (empty = the page's category, or all of them)", { services: true, emptyLabel: "The page's category, or all", when: (o) => o.source !== 'pick', hint: 'Each service has a 3D model setting in Services and categories. Without one, a model that fits its name is used, else its picture.' }], ['limit', 'number', 'How many at most', { min: 2, max: 14, step: 1, when: (o) => o.source !== 'pick' }],
     ['items', 'list', 'Services (for “Ones I add below”)', { itemName: 'service', title: 'title', hideable: true, when: (o) => o.source === 'pick', fields: [['title', 'text', 'Name', W], ['text', 'area', 'A line about it', W], MODEL('3D model (none = the picture)'), ['media', 'media', 'Picture (when there is no model)', { wide: true, allowNone: true }], ['action', 'action', 'It opens']],
       blank: () => ({ title: 'New service', text: '', model: '', media: '', action: NONE() }) }],
-    ['moreLabel', 'text', 'Button text (empty = “See more”)'], ['flip', 'toggle', 'Model on the other side'], ['size', 'range', 'Size of the model', { min: .5, max: 1.6, step: .05 }], ['shadow', 'toggle', 'Shadow under it', { adv: true }]] },
+    ['moreLabel', 'text', 'Button text (empty = “See more”)'], ['flip', 'toggle', 'Model on the other side'], ['sway', 'toggle', 'Models only turn from side to side (their front stays in view)'], ['size', 'range', 'Size of the model', { min: .5, max: 1.6, step: .05 }], ['shadow', 'toggle', 'Shadow under it', { adv: true }]] },
 };
-const BASE = () => ({ eyebrow: '', title: '', text: '', spin: true, size: 1, tilt: 10, shadow: true, tryLogo: false, tryTitle: '', quote: true });
+const BASE = () => ({ eyebrow: '', title: '', text: '', spin: true, sway: false, size: 1, tilt: 10, shadow: true, tryLogo: false, tryTitle: '', quote: true });
 const BTN = (label = '') => ({ label, action: NONE() });
 export const MODEL_BLANK = {
   modelHero: () => ({ ...BASE(), title: 'Your title here', layout: 'side', flip: false, model: file('roll-up-banner'), start: -28, decor: 'ribbons', c1: '', c2: '', c3: '', button: BTN(), button2: BTN() }),
   modelGallery: () => ({ ...BASE(), layout: 'under', source: 'library', category: '', limit: 10, items: [] }),
   modelTour: () => ({ ...BASE(), spin: false, model: file('modular-exhibition-booth'), start: -28, zoom: 1.5, points: [] }),
-  modelMenu: () => ({ eyebrow: '', title: '', text: '', source: 'tree', category: '', limit: 8, items: [], moreLabel: '', flip: false, size: 1, shadow: true }),
+  modelMenu: () => ({ eyebrow: '', title: '', text: '', source: 'tree', category: '', limit: 8, items: [], moreLabel: '', flip: false, sway: true, size: 1, shadow: true }),
 };
+/** How many degrees a model that turns from side to side moves between two moments (seconds): 34 to each side of where it started. */
+export const swayStep = (from, to) => 34 * (Math.sin(to * 0.6) - Math.sin(from * 0.6));
 /** The settings of the stage for one section (see turn3d.js turn3dSettings for the drawing's own). */
-export const stageSettings = (sec) => ({ start: num(sec.start, -180, 180, -28), tilt: num(sec.tilt, -10, 40, 10), size: num(sec.size, 0.5, 1.6, 1), shadow: sec.shadow !== false, spin: sec.spin !== false, zoom: num(sec.zoom, 1, 2.4, 1.5) });
+export const stageSettings = (sec) => ({ start: num(sec.start, -180, 180, -28), tilt: num(sec.tilt, -10, 40, 10), size: num(sec.size, 0.5, 1.6, 1), shadow: sec.shadow !== false, spin: sec.spin !== false, sway: !!sec.sway, zoom: num(sec.zoom, 1, 2.4, 1.5) });
 export { T2 as words };

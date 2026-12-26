@@ -9,8 +9,8 @@ const file = (p: string) => { const b = readFileSync('public/library/' + p); ret
 const glb = (j: any) => { const t = new TextEncoder().encode(JSON.stringify(j)), b = new ArrayBuffer(20 + t.length), v = new DataView(b); v.setUint32(0, 0x46546c67, true); v.setUint32(4, 2, true); v.setUint32(12, t.length, true); new Uint8Array(b, 20).set(t); return b; };
 
 describe('ready 3D models', () => {
-  it('has ten, each a file the site can open, with its picture and the surfaces we say it has', () => {
-    expect(READY_MODELS).toHaveLength(10);
+  it('has ten products and eight agency objects, each a file the site can open, with its picture and the surfaces we say it has', () => {
+    expect(READY_MODELS).toHaveLength(18);
     READY_MODELS.forEach((r) => {
       const buf = file(r.path); expect(glbIssue(buf)).toBe(''); expect(statSync('public/library/' + r.path).size).toBe(r.bytes);
       expect(existsSync('public/library/' + r.path.replace('.glb', '.webp'))).toBe(true); expect(r.title.ar && r.caption.ar).toBeTruthy();
@@ -20,7 +20,7 @@ describe('ready 3D models', () => {
   });
   it('adds them once, in their own category', () => {
     let n = 0; const cfg: any = { categories: [], media: [], libIgnore: [READY_MODELS[0].path, 'print/a.jpg'] };
-    expect(addReadyModels(cfg, () => 'm' + n++)).toHaveLength(10); expect(cfg.categories).toEqual([{ id: MODELS_CATEGORY, label: '3D models' }]);
+    expect(addReadyModels(cfg, () => 'm' + n++)).toHaveLength(18); expect(cfg.categories).toEqual([{ id: MODELS_CATEGORY, label: '3D models' }]);
     expect(cfg.libIgnore).toEqual(['print/a.jpg']); expect(missingReady(cfg)).toHaveLength(0); expect(addReadyModels(cfg, () => 'x')).toHaveLength(0);
     cfg.media.pop(); expect(addReadyModels(cfg, () => 'y')).toHaveLength(1); expect(readyModel('print/a.glb')).toBe(null);
     const kept = normalize(cfg).media.find((m: any) => m.path === READY_MODELS[3].path); expect(kept.parts).toHaveLength(3); expect(kept.category).toBe(MODELS_CATEGORY);

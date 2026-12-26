@@ -3,14 +3,14 @@
    ordinary page content beside it, so it can be read, found and used without the 3D. */
 import './modelsections.css';
 import { gsap } from 'gsap';
-import { h, ui, plain, eyebrowEl, emphasize, richText, buttonEl, runAction, iconSvg, modelThumb, reduce, ARROW_SVG, esc } from './core';
+import { h, ui, plain, txt, eyebrowEl, emphasize, richText, buttonEl, runAction, iconSvg, modelThumb, reduce, ARROW_SVG, esc } from './core';
 import { waIcon } from './waicon';
 import { quoteButton } from './needs';
 import { galleryModels, menuItems, modelOf, pointAt, ribbonColours, stageSettings, tourPoints } from './modelsections';
 import { modelStage } from './modelstage';
 import { logoBar } from './logopreviewsite';
 
-const P = (v) => plain(v == null ? '' : v);
+const P = (v) => plain(v == null ? '' : txt(v)); // txt: a ready model that isn't in the Library still brings its names in both languages
 const isAct = (a) => !!a && !!a.type && a.type !== 'none';
 const head = (sec, T = 'h2') => { const b = h('div', { class: 'md3-head', 'data-rv': '' }, eyebrowEl('', P(sec.eyebrow)), P(sec.title) ? h(T, { class: 'h2', html: emphasize(P(sec.title)) }) : null, P(sec.text) ? richText('p', { class: 'lede' }, P(sec.text)) : null); return b.childElementCount ? b : null; };
 /** The logo button, and Request a quote for what is on the stage: quote() = { services, name }. */

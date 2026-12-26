@@ -1,5 +1,5 @@
 /* ================= READY 3D MODELS (pure) =================
-   Ten products Dorma makes, as .glb files in public/library/3d-models/ (each with a .webp picture of itself beside it).
+   Ten products Dorma makes and eight objects for the agency's services (made by scripts/agency-models.mjs), as .glb files in public/library/3d-models/ (each with a .webp picture of itself beside it).
    They reach a Library in the category "3D models": by themselves on Dorma's own site (syncLibrary), or with one press of
    "Add the ready 3D models" on any site. Sizes are approximate: the models are for showing, not production drawings.
    parts: what turn3d.js modelParts() reads from each file (tests/models3d.test.ts checks they still agree). */
@@ -18,6 +18,15 @@ export const READY_MODELS = [
   M('branded-paper-bag', 265936, 'Paper shopping bag', 'شنطة ورقية', 'About 32 × 12.5 × 36.5 cm', 'حوالي 32 × 12.5 × 36.5 سم', [P('Bag_print', 'Front and back', 0.901)]),
   M('premium-rigid-gift-box', 171992, 'Rigid gift box', 'علبة هدايا صلبة', 'About 31 × 23 × 9.5 cm', 'حوالي 31 × 23 × 9.5 سم', [P('GiftBox_lid', 'Lid', 1.333)], 'table'),
   M('hardcover-notebook', 202812, 'Hardcover notebook', 'نوت بوك بغلاف صلب', 'About A5', 'حوالي مقاس A5', [P('Notebook_cover', 'Cover', 0.7)]),
+  /* the agency's services */
+  M('agency-pencil', 92152, 'Pencil', 'قلم رصاص', 'Design and identity', 'التصميم والهوية', []),
+  M('agency-speech-bubble', 82468, 'Speech bubbles', 'فقاعات حوار', 'Copy and script writing', 'كتابة المحتوى والنصوص', [P('Bubble_face', 'Bubble', 1.581)]),
+  M('agency-camera', 240704, 'Camera', 'كاميرا', 'Photography and videography', 'التصوير الفوتوغرافي والفيديو', [P('Camera_screen', 'Screen on the back', 1.5)]),
+  M('agency-megaphone', 245524, 'Megaphone', 'مكبّر صوت', 'Digital marketing and campaigns', 'التسويق الرقمي والحملات', []),
+  M('agency-laptop', 215700, 'Laptop', 'لابتوب', 'Websites and apps', 'المواقع والتطبيقات', [P('Laptop_screen', 'Screen', 1.647)]),
+  M('agency-phone', 275676, 'Phone', 'هاتف', 'Social media', 'التواصل الاجتماعي', [P('Phone_screen', 'Screen', 0.465)]),
+  M('agency-clapperboard', 115780, 'Clapperboard', 'كلاكيت', 'Video editing and motion graphics', 'المونتاج والموشن جرافيك', [P('Clapper_board', 'Board', 1.678)]),
+  M('agency-magnifier', 108984, 'Magnifier and results', 'عدسة مكبّرة ونتائج', 'Search engines (SEO)', 'محركات البحث', []),
 ];
 export const readyModel = (path) => READY_MODELS.find((m) => m.path === path) || null;
 /** The Library item for a ready model. */
