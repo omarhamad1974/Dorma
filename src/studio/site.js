@@ -474,7 +474,7 @@ const SECTIONS={
       tl.to({},{duration:reduce?0:1.1},Math.max(T.title,T.text,T.eyebrow));
       return tl; };
     const textOut=()=>reduce?gsap.timeline():gsap.timeline().to(title.children.length?$$(".c,.wi,.ln",title):title,{yPercent:-115,autoAlpha:title.classList.contains("split-chars")?1:0,duration:.55,ease:"power3.in",stagger:.01})
-      .to([eyeIdx,eyeTxt],{yPercent:-100,autoAlpha:0,duration:.4,ease:"power2.in"},0).to(lede,{y:-12,autoAlpha:0,duration:.45,ease:"power2.in"},.05);
+      .to([eyeIdx,eyeTxt],{yPercent:-100,autoAlpha:0,duration:.4,ease:"power2.in"},0).to(lede.style.visibility==="hidden"?[...lines.querySelectorAll(".hc-step.on"),...goBox.children]:lede,{y:-12,autoAlpha:0,duration:.45,ease:"power2.in"},.05); // a step on screen: its line leaves, not the hidden paragraph
     /* The printed dots: both pictures are painted as they stand, the dots run between them, and the real slide is under them at the end. */
     let DOTS=null, dotCv=null;
     const dotsTween=(a,b,n,j,D)=>{ if (!dotCv){ dotCv=h("canvas",{class:"hc-dotcv","aria-hidden":"true"}); stage.append(dotCv); DOTS=dotsOn(dotCv,{size:+sec.dotSize||1}); Site.disposers.push(()=>DOTS&&DOTS.end()); }
