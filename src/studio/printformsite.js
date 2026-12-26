@@ -1,4 +1,5 @@
 /* ================= SITE: PRINT ORDER FORMS (printforms.js) =================
+   sec.look '3d' = the choices beside a 3D object that shows them (printbuilder.js); else tick boxes.
    Product cards → one form with tick boxes for that product → contact details → Clients and messages → Messages (kind 'brief').
    Several products can go in one request. The estimate comes from the database (printQuote), never from the page. */
 import './brief.css';
@@ -9,6 +10,10 @@ import { submitEnquiry, printQuote } from './store';
 import { missingOn } from './brief';
 import { ASK, shownProducts, tapOption, missingOnJob, jobLines, jobQty, printPayload } from './printforms';
 import { fmtMoney } from './shop';
+import { canPrint3d } from './printstage';
+import { printBuilder } from './printbuilder';
+import { kindOf } from './printvisual';
+import { thingArt } from './printicons';
 
 const P = (v) => plain(v == null ? '' : v);
 const DESIGN = ['Yes, it is ready', 'No, please design it for me'];
@@ -22,7 +27,15 @@ export function printFormsSection(cfg, sec, page) {
   const st = { jobs: [], job: products.length === 1 ? blank(products[0]) : null, contact: {}, date: '', design: '', notes: '', sent: false };
   const t0 = Date.now(), trap = h('input', { name: 'website', type: 'text', tabindex: '-1', autocomplete: 'off' });
   const box = h('div', { class: 'pf', 'data-rv': '' }), status = h('p', { class: 'bf-status mono', role: 'status', 'aria-live': 'polite' });
-  let missed = [];
+  let missed = [], no3d = false, builder = null; // builder: the 3D form of the open product, kept while the rest is drawn again
+  const in3d = (p, job) => sec.look === '3d' && !job.plain && !!kindOf(p) && canPrint3d();
+  const closeBuilder = () => { if (builder) { builder.b.stop(); builder = null; } };
+  /** The 3D form of this job, made once. */
+  function visual(p, job) {
+    if (builder && builder.job === job) { builder.b.refresh(); return builder.b.el; } closeBuilder();
+    builder = { job, b: printBuilder(cfg, sec, p, job, { missed: () => missed, plain: (failed) => { closeBuilder(); job.plain = true; no3d = no3d || !!failed; draw(); }, changed: (wait) => { missed = missed.filter((m) => missingOnJob(p, job).includes(m)); status.textContent = ''; reprice(job, wait); },
+      done: () => { missed = missingOnJob(p, job); if (missed.length) { builder.b.missing(missed); return; } const d = box.querySelector('.pf-you'); if (d) { d.tabIndex = -1; d.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); d.focus({ preventScroll: true }); } } }) }; return builder.b.el;
+  }
 
   const chip = (on, text, tap, key) => h('button', { type: 'button', class: 'bf-chip sm pf-tick' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-k': key, onclick: tap }, h('i', { 'aria-hidden': 'true' }), h('span', { text }));
   const field = (id, label, required, help, input, wide) => h('div', { class: 'bf-field' + (wide ? ' wide' : '') + (missed.includes(id) ? ' bf-miss' : ''), 'data-q': id, role: 'group', 'aria-label': label }, h('span', { class: 'bf-q', text: label + (required ? ' *' : '') }), help ? h('small', { text: help }) : null, input);
@@ -57,11 +70,12 @@ export function printFormsSection(cfg, sec, page) {
   function cards() {
     return h('div', {}, h('h3', { class: 'bf-ask', text: P(sec.pickText) || ui('What would you like to print?') }),
       h('div', { class: 'pf-cards' }, ...products.map((p) => h('button', { type: 'button', class: 'pf-card', onclick: () => { st.job = blank(p); missed = []; draw(); top(); } },
-        sec.showPics !== false && p.media ? mediaBox(cfg, p.media, { ratio: 4 / 3, res: 600 }) : p.icon ? h('span', { class: 'pn-ic', html: iconSvg(cfg, p.icon) || '' }) : null,
+        sec.showPics !== false && p.media ? mediaBox(cfg, p.media, { ratio: 4 / 3, res: 600 }) : sec.look === '3d' && sec.showPics !== false && kindOf(p) ? h('span', { class: 'pf-thing', html: thingArt(kindOf(p)) }) : p.icon ? h('span', { class: 'pn-ic', html: iconSvg(cfg, p.icon) || '' }) : null,
         h('b', { text: P(p.title) }), P(p.text) ? h('small', { text: P(p.text) }) : null))));
   }
   function form(p, job) {
     const wrap = h('div', { class: 'bf-qs' });
+    if (job.plain && !no3d) wrap.append(h('button', { type: 'button', class: 'bf-back pf-to3d', text: ui('Choose it in 3D'), onclick: () => { job.plain = false; draw(); } }));
     p.groups.forEach((g) => {
       const v = job.picks[g.id], name = P(g.label), set = (x) => { job.picks[g.id] = x; missed = missed.filter((m) => m !== g.id); };
       if (g.kind === 'number' || g.kind === 'text') {
@@ -90,6 +104,7 @@ export function printFormsSection(cfg, sec, page) {
     const j = st.job; if (!j) return true;
     if (move && st.jobs.length && !j.qty && !String(j.other).trim() && !Object.values(j.picks).some((v) => (Array.isArray(v) ? v.length : v))) { st.job = null; return true; }
     missed = missingOnJob(find(j.product), j);
+    if (missed.length && builder && builder.job === j) { builder.b.missing(missed); status.textContent = ui('Please answer the questions marked *.'); builder.b.el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); return false; }
     if (missed.length) { draw(); status.textContent = ui('Please answer the questions marked *.'); const f = box.querySelector('.bf-miss'); if (f) f.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); return false; }
     if (move) { st.jobs.push(j); st.job = null; } return true;
   }
@@ -106,14 +121,14 @@ export function printFormsSection(cfg, sec, page) {
     return wrap;
   }
   function draw() {
-    box.textContent = ''; status.textContent = '';
+    box.textContent = ''; status.textContent = ''; if (!st.job || (builder && builder.job !== st.job)) closeBuilder(); box.classList.toggle('pf-3d', !!st.job && in3d(find(st.job.product), st.job));
     if (!products.length) { box.append(h('p', { class: 'lede', text: ui('Print products are on the way.') })); return; }
     if (st.sent) { box.append(h('div', { class: 'bf-done' }, h('h3', { class: 'h3', text: P(sec.thanks) || ui('Thank you. Your print request has reached us and we will get back to you soon.') }),
       h('button', { type: 'button', class: 'more', html: esc(ui('Send another request')) + ARROW_SVG, onclick: () => { Object.assign(st, { jobs: [], job: products.length === 1 ? blank(products[0]) : null, date: '', design: '', notes: '', sent: false }); draw(); top(); } }))); return; }
     const p = st.job && find(st.job.product), b = basket(); if (b) box.append(b);
     if (p) {
       box.append(h('div', { class: 'pf-head' }, p.icon && !p.media ? h('span', { class: 'pn-ic', html: iconSvg(cfg, p.icon) || '' }) : null, h('div', {}, h('h3', { class: 'h3', text: P(p.title) }), P(p.text) ? h('p', { class: 'lede', text: P(p.text) }) : null),
-        products.length > 1 ? h('button', { type: 'button', class: 'bf-back', text: ui('Choose another product'), onclick: () => { st.job = null; missed = []; draw(); top(); } }) : null), form(p, st.job));
+        products.length > 1 ? h('button', { type: 'button', class: 'bf-back', text: ui('Choose another product'), onclick: () => { st.job = null; missed = []; draw(); top(); } }) : null), in3d(p, st.job) ? visual(p, st.job) : form(p, st.job));
     } else box.append(cards());
     if (!p && !st.jobs.length) return;
     drawPrice(); box.append(priceBox);
@@ -131,7 +146,7 @@ export function printFormsSection(cfg, sec, page) {
     missed = []; busy = true; status.textContent = ui('Sending…');
     const r = await submitEnquiry({ ...printPayload(cfg, [...st.jobs, ...(st.job ? [st.job] : [])], st, { words: ui, lang: cfg.__lang || LANG.cur || '', page: location.hash.slice(1) || (page && page.id) || '' }), website: trap.value, elapsed: Date.now() - t0 });
     busy = false;
-    if (r.ok) { st.sent = true; draw(); top(); if (!reduce) gsap.fromTo(box, { autoAlpha: 0.4 }, { autoAlpha: 1, duration: 0.5 }); return; }
+    if (r.ok) { st.sent = true; st.job = null; draw(); top(); if (!reduce) gsap.fromTo(box, { autoAlpha: 0.4 }, { autoAlpha: 1, duration: 0.5 }); return; }
     draw(); status.textContent = r.code === 'busy' ? ui('Too many messages were sent just now. Please try again later, or email us.') : r.code === 'missing' || r.code === 'email' ? ui('Please add your name and an email or phone number.') : ui('Your request could not be sent. Please try again, or email us.');
   }
   draw();

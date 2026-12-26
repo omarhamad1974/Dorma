@@ -44,10 +44,10 @@ describe('print order forms', () => {
     expect(p.message).toContain('1. Cards · Quantity: 100\nSize: A4\nFinishing: Lamination, Spot UV'); expect(p.message).toContain('Must: Not sure, advise me');
     expect(p.brief.print.map((x: any) => x.qty)).toEqual([100, null]);
   });
-  it('ten standard products, both languages, unique ids, no prices, added once', () => {
+  it('eleven standard products, both languages, unique ids, no prices, added once', () => {
     const cfg: any = { categories: [{ id: 'print' }] };
-    expect(addStandard(cfg)).toBe(10); expect(addStandard(cfg)).toBe(0); normalizePrint(cfg);
-    expect(shownProducts(cfg)).toHaveLength(10); expect(shownProducts(cfg, 'pf-cards')).toHaveLength(1);
+    expect(addStandard(cfg)).toBe(11); expect(addStandard(cfg)).toBe(0); normalizePrint(cfg);
+    expect(shownProducts(cfg)).toHaveLength(11); expect(shownProducts(cfg, 'pf-cards')).toHaveLength(1);
     STANDARD().forEach((p: any) => { expect(p.instant).toBe(false); expect(p.title.en && p.title.ar && p.text.ar).toBeTruthy(); expect(new Set(p.groups.map((g: any) => g.id)).size).toBe(p.groups.length);
       p.groups.forEach((g: any) => { expect(g.label.ar).toBeTruthy(); g.options.forEach((o: any) => expect(o.label.en && o.label.ar).toBeTruthy()); }); });
   });

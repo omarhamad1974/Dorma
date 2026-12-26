@@ -186,7 +186,22 @@ const FRESHART={
   burst:svg(`<svg x="5" y="10" width="110" height="60" viewBox="-55 -30 110 60"><rect x="-55" y="-30" width="110" height="60" rx="8" fill="${C.mg}"/><g fill="rgba(255,255,255,.16)">`+[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>`<path d="M0 0L-7 -28L7 -28z" transform="rotate(${i*30}) scale(1.05)"/>`).join("")+`</g></svg>`+r(28,28,64,8,"#fff",2)+r(46,46,28,9,"#fff",4.5))
 };
 /* Block templates (blocks.js): a few get their own drawing; the rest use their section type's. */
+const man3=x=>`<g fill="#6d7788"><circle cx="${x+5}" cy="27" r="3.6"/><path d="M${x} 33 q5 -3 10 0 v14 h-2 v18 h-2.4 v-16 h-1.2 v16 h-2.4 v-18 h-2z"/></g>`; // a person, for scale
 const TEMPLATE={
+  /* print in 3D (printstage.js): the object on a light table, with its questions beside it */
+  ...Object.fromEntries(Object.entries({
+    "print-3d":`<path d="M18 26 l24 -8 v38 l-24 8z" fill="${C.pic}"/><path d="M42 18 l24 8 v38 l-24 -8z" fill="#fff"/><path d="M46 28 l15 5 M46 34 l15 5 M46 40 l15 5" stroke="#8b93a3" stroke-width="1.4"/>`,
+    "print-3d-booklet":`<path d="M14 24 q14 -8 28 0 v38 q-14 -8 -28 0z" fill="${C.pic}"/><path d="M42 24 q14 -8 28 0 v38 q-14 -8 -28 0z" fill="#fff"/><path d="M47 30 q9 -4 18 0 M47 36 q9 -4 18 0 M47 42 q9 -4 18 0" stroke="#8b93a3" stroke-width="1.4" fill="none"/>`,
+    "print-3d-brochure":`<path d="M10 28 l20 -8 v36 l-20 8z" fill="${C.pic}"/><path d="M30 20 l20 8 v36 l-20 -8z" fill="#fff"/><path d="M50 28 l20 -8 v36 l-20 8z" fill="${C.ac}"/>`,
+    "print-3d-cards":`<path d="M14 40 l40 -12 14 22 -40 13z" fill="#fff"/><path d="M12 32 l40 -12 14 22 -40 13z" fill="${C.pic}"/>`+cir(54,38,4,C.ac),
+    "print-3d-folder":`<path d="M10 22 l30 -5 v44 l-30 5z" fill="${C.pic2}"/><path d="M40 17 l30 5 v44 l-30 -5z" fill="#eef2f8"/><path d="M40 45 l30 5 v16 l-30 -5z" fill="${C.pic}"/>`,
+    "print-3d-stickers":cir(28,40,18,"#f0e2b4")+cir(28,40,8,"#cdd3dc")+cir(58,32,9,C.mg)+cir(60,54,9,C.pic),
+    "print-3d-poster":man3(16)+`<rect x="42" y="18" width="24" height="34" fill="${C.pic}"/>`+cir(54,40,6,C.ac),
+    "print-3d-large":man3(10)+`<rect x="28" y="22" width="44" height="26" fill="${C.pic}"/>`+cir(60,35,7,C.ac),
+  }).map(([id,art])=>[id,svg(r(6,8,70,64,"#cfd6df",4)+art+T(82,14,30,5)+[0,1,2].map(i=>r(82,26+i*13,30,10,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.12)",3)).join("")+B(82,66,18))])),
+  "paper-sizes-3d":svg(r(6,8,70,64,"#cfd6df",4)+`<rect x="24" y="14" width="38" height="52" fill="none" stroke="${C.pic}" stroke-width="1"/><rect x="24" y="29" width="27" height="37" fill="${C.pic}"/><path d="M15 30 v32" stroke="#14233f" stroke-width="3" stroke-linecap="round"/>`+[0,1,2].map(i=>r(82+(i%2)*16,14+(i>>1)*11,13,8,i===1?C.ac:C.fa,4)).join("")+T(82,42,22,8)+L(82,56,30)+B(82,64,20)),
+  "print-sizes-3d":svg(r(6,8,70,64,"#cfd6df",4)+man3(10)+`<rect x="28" y="18" width="44" height="30" fill="${C.pic}"/><path d="M28 53 h44 M28 51 v4 M72 51 v4" stroke="#14233f" stroke-width="1.2"/>`+[0,1,2].map(i=>r(82,14+i*11,i===1?30:24,8,i===1?C.ac:C.fa,4)).join("")+T(82,50,26,6)+B(82,62,20)),
+  ...Object.fromEntries([["paper-types-3d",["#f7f6f2","#bd9160","#fffdf6","#d9d4c7"],"#bd9160"],["finishes-3d",["#ffcb3a","#e6ebf2","#14233f","#e8e4db"],"#14233f"],["large-materials-3d",["#ffffff","#f4f4f4","#f5f1e6","#a9dbe0"],"#ffffff"]].map(([id,cs,big],n)=>[id,svg(r(6,8,70,64,"#cfd6df",4)+`<path d="M26 20 l30 -5 6 46 -32 5z" fill="${big}"/>`+(n===1?`<path d="M34 30 l16 -3 2 14 -16 3z" fill="#ffcb3a"/>`:`<path d="M46 17 l6 -1 6 45 -6 1z" fill="#fff" opacity=".45"/>`)+cs.map((c,i)=>r(82+(i%2)*16,14+(i>>1)*17,13,14,c,2)).join("")+L(82,54,30,C.fg)+L(82,60,24)+B(82,66,18))])),
   "news-slider":svg(P(8,6,104,58)+r(8,6,104,58,"rgba(5,6,10,.45)",3)+r(8,6,46,1.4,C.ac,0)+r(16,30,22,4,C.ac,2)+T(16,38,60,5)+L(16,47,44)+B(16,52,22)+[0,1,2,3].map(i=>r(8+i*26,66,24,6,i?C.fa:"rgba(255,203,8,.35)",1)).join("")),
   "news-slider-featured":svg(P(8,10,104,48)+r(8,10,104,48,"rgba(5,6,10,.4)",3)+`<path d="M60 10v48" stroke="${C.ac}" stroke-width="1.2"/>`+T(16,34,50,5)+B(16,44,22)+[0,1,2].map(i=>r(8+i*35,62,33,6,i?C.fa:"rgba(255,203,8,.35)",1)).join("")),
   "news-page":svg(T(10,6,40,4)+P(10,14,64,40)+T(14,42,40,4)+[0,1,2,3].map(i=>P(78,14+i*10,10,8)+L(91,17+i*10,20,C.fg)).join("")+[0,1,2].map(i=>P(10+i*34,60,31,14)).join("")),
@@ -271,6 +286,7 @@ Object.assign(PAGE,{papersizespage:PAGE.catalog,papertypespage:PAGE.catalog,glan
 /* The rebuilt page starters: their opening above two of their parts. */
 const inner=(x)=>x.slice(x.indexOf(">")+1,x.lastIndexOf("</svg>")), mini=(art,x,y,w,hh)=>`<svg x="${x}" y="${y}" width="${w}" height="${hh}" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice">${inner(art)}</svg>`;
 Object.entries({ portfolio:["frame",SECTION.styleSlides,"stagger"], about:["split","giant","years"], services2:["split","bold","bignum"], faqpage:["split",SECTION.faq,SECTION.quote||SECTION.faq], landing:["frame","giant","posters"], eventpage:["frame","stairs","lead"],
+  print3dpage:["split",TEMPLATE["print-3d"],TEMPLATE["paper-types-3d"]], largepage:["split",TEMPLATE["print-sizes-3d"],TEMPLATE["print-3d-large"]],
   contactpage:["split",SECTION.contact||SECTION.faq,"layer"], newspage:["split",TEMPLATE["news-page"],"line"], shoppage:["split","burst",TEMPLATE["shop-grid"]], teampage:["split","tall","voice"],
   printhome:["frame",SECTION.styleReveal,"wall"], agencyhome:[SECTION.styleDots,"bold",SECTION.styleScreens], exhibitionpage:[SECTION.modelHero,SECTION.modelTour,"stairs"], productpage:[SECTION.modelHero,SECTION.modelGallery,"podium"], campaignbold:["frame","burst","posters"] })
   .forEach(([id,parts])=>{ const [a,b,c]=parts.map(x=>FRESHART[x]||x); PAGE[id]=svg(mini(a,0,0,120,42)+mini(b,0,44,59,36)+mini(c,61,44,59,36)); });
