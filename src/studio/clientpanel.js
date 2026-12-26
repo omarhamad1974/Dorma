@@ -4,6 +4,7 @@
    A sign-in (username and password) lets the client open #client on the site and see the presentations linked
    to them. Passwords are hashed in the database: the studio shows a new password once, in a message to send.
    Rows save as soon as they change (no Publish: clients are never part of the public site settings). */
+import { isPortfolio } from './portfolio';
 import './clients.css';
 import { h, plain, mediaItem, mediaUrl } from './core';
 import { Store, Clients, loadClients, scheduleClientSave, saveClient, deleteClient, Proposals, loadProposals, saveProposal,
@@ -59,7 +60,7 @@ function drawPanel(body) {
   }
   masterDetail(body, { items, selKey: 'client', label: r => clientName(r), kind: r => kindName(r.kind) + ' · ' + statusName(r.status) + presCount(r), detail: (r, redrawList) => detail(r, redrawList) });
 }
-const linked = r => (Proposals.rows || []).filter(p => p.client_id === r.id);
+const linked = r => (Proposals.rows || []).filter(p => p.client_id === r.id && !isPortfolio(p));
 const presCount = r => { const n = linked(r).length; return n ? ' · ' + n + (n === 1 ? ' presentation' : ' presentations') : ''; };
 
 /* ---------- one client ---------- */

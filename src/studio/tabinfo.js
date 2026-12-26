@@ -24,6 +24,7 @@ export const TAB_SAY = {
   clients: 'Contacts, logos, notes and client sign-ins.',
   wishlists: 'Products visitors chose and sent you.',
   proposals: 'Small private websites made for one client.',
+  portfolio: 'A PDF of your work, made from your services and photos.',
   rfq: 'Ask a team member to price a job.',
   rfqSet: 'Defaults for new price requests and the message sent with the link.',
   inbox: 'What visitors sent from the site\'s forms.',

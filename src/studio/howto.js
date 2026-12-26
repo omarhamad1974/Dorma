@@ -92,6 +92,8 @@ export const HOWTO = [
   { group: 'Pages and links', id: 'slide-picture-source', title: 'See which category a slide\'s picture comes from', words: 'carousel slider image source label category marked for the website',
     steps: ['Design → Carousels → Where the pictures come from.', 'Turn on "Show each picture\'s category on the slides", then open the preview or the live site.', 'Only you see the labels. Turn it off when you are done.'], go: { panel: 'carousels' } },
   /* Publishing and safety */
+  { group: 'Publishing and safety', id: 'portfolio-pdf', title: 'Make a portfolio PDF for a client', words: 'portfolio pdf profile brochure booklet company work print shop bleed illustrator send share',
+    steps: ['Open Clients and messages → Portfolio PDF and press New portfolio. The pages fill from your services and photos.', 'Pick the client, a template and the services to show.', 'Under Pages, choose the cover photo, change words and photos, move or hide pages.', 'Press Save as PDF, or For the print shop to add extra colour around the page and cut marks.'], go: { panel: 'portfolio' } },
   { group: 'Publishing and safety', id: 'publish', title: 'Publish my changes', words: 'publish live go live draft',
     steps: ['Press Publish at the top. What changed? shows the list first.', 'The message says how long it took. The site rebuild follows within a minute or two.'], go: { panel: 'seo' } },
   { group: 'Publishing and safety', id: 'undo', title: 'Undo a mistake or restore an older version', words: 'undo restore backup earlier version revert',

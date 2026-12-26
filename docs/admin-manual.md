@@ -69,7 +69,7 @@ Good to know:
 | **Site map** | Site map, What opens what (also the **Site map** button just before Live preview) |
 | **Pages and content** | Under small headings. **Pages:** Pages, Pop-ups, Step buttons (flows). **Services:** Services and categories, Solution finder. **Shop:** Products, Print order forms, Catalogues. **News:** News and articles. **Set-up:** Site basics (with Google and sharing), Import from a file |
 | **Writing help** | AI writer, Service facts for AI, Approved wording, Replace everywhere, Saved AI texts |
-| **Clients and messages** | Clients and deals (chips: People · Board), Messages (chips: Messages · Contact form settings), Wish lists, Presentations, Price requests (chips: Price requests · Settings) |
+| **Clients and messages** | Clients and deals (chips: People · Board), Messages (chips: Messages · Contact form settings), Wish lists, Presentations, Portfolio PDF, Price requests (chips: Price requests · Settings) |
 | **Design** | One tab per thing you can see: **Whole look** (**What do you want to change?**: tap a part of a small sample page and press the setting, Site at a glance, ready-made styles, Palettes), **Colours**, **Text and icons**, **Sections** (spacing, backgrounds, titles, edges, how they arrive), **Cards and buttons**, **Pictures**, **Header, logo and menus** (header and its button, logo, phone bottom menu, WhatsApp button), **Motion**, **Studio options** |
 | **Building blocks** | Saved blocks |
 | **Library** | All files (Library folders are edited here), Free stock photos, Product mockups, Icon library |
@@ -608,6 +608,17 @@ A simple request for prices (RFQ) to **one person on the team**: you describe wh
 
 ### Request settings (Clients → Price request settings)
 Defaults for new price requests: the **number** they start with (RFQ-0001, RFQ-0002…), the **currency**, the **usual team member**, whether the team member **can add pictures and files** to their answer, and a **note** shown on every new request. **Message with the link**: its language, and your own English and Arabic message (empty uses the built-in one) with fill-ins [name], [client], [number], [due], [link] (Arabic [الاسم] [العميل] [الرقم] [الموعد] [الرابط]). Changing these never changes requests already made.
+
+### Portfolio PDF (Clients → Portfolio PDF)
+Makes a PDF of your work to send to a client, from your services, their texts and your photos. Press **New portfolio** and every page is filled for you. What you change stays in that portfolio, the site stays as it is, and visitors never see it. Changes save straight away.
+- **Who it is for:** pick a client (their name and logo go on the cover) or type a name, and choose English or Arabic. **Duplicate for another client** copies everything except the client.
+- **Template and colours:** *On the cover* (like a magazine), *On press* (white paper, ink colours, big titles) or *On screen* (dark, led by the photos). Empty colours follow the site style with the same name.
+- **Services and photos:** tick the services to show. The number beside each is how many photos it can use. **Photos to use** starts on photos labelled *Dorma work*, so stock photos never look like your projects. Choose how many photos per service and per page, and whether to show the site's numbers and a page of client logos.
+- **Pages:** open a part to change its title, text, photos and captions, move it with the arrows or **Hide** it. Choose the cover photo first. **Add a page of your own** for anything else. **Back to the site's words** and **Back to automatic photos** undo your changes for that part.
+- **Your contact details:** shown on the last page. Empty boxes use Site basics.
+- **Beside the settings** are the real pages, with a list of things to look at before sending: services without photos, texts that are too long, photos too small to print sharp.
+- **Save as PDF** opens the pages in a new tab and the print window: choose *Save as PDF* as the printer, leave margins on Default, switch *Background graphics* on. Chrome or Edge on a computer works best.
+- **For the print shop** keeps photos at full size and adds 3 mm of extra colour around the page and cut marks. Colours are RGB: the print shop converts them to CMYK. Words stay real text, so Illustrator can open the file, but it splits paragraphs into lines. Change Arabic here, not in Illustrator.
 
 ### Presentations (Clients → Presentations)
 A presentation is a small website made for one client or lead: a **proposal**, a **price offer** (a quotation with items, VAT and validity, see below), a **showcase** of work, or anything else you want to show them, in the site's look. (They used to be called proposals; old links keep working.)

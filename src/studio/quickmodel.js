@@ -12,6 +12,7 @@ export const TILES = [
   { id: 'messages', label: 'Messages', panel: 'inbox', icon: 'inbox', badge: 'unread' },
   { id: 'clients', label: 'Clients and leads', panel: 'clients', icon: 'clients' },
   { id: 'presentations', label: 'Presentations', panel: 'proposals', icon: 'present', badge: 'newOpens' },
+  { id: 'portfolio', label: 'Portfolio PDF', panel: 'portfolio', icon: 'present' },
   { id: 'priceRequests', label: 'Price requests', panel: 'rfq', icon: 'price', badge: 'rfq' },
   { id: 'socialPost', label: 'Social post', panel: 'social', icon: 'social' },
   { id: 'heroSlides', label: 'Hero slides', panel: 'pages', first: 'heroCarousel', icon: 'slides' },
