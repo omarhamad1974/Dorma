@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
   /* writeBatch: the empty English boxes of one page, section or pop-up (studio → Fill missing content); one use per batch */
   const fill = body?.action === 'writeBatch' ? cleanFill(body) : null;
   if (typeof fill === 'string') return fail('bad_request', fill);
-  /* designRef: a site or screenshot the editor likes, read as a direction for Surprise me (layout and feel only); one use */
+  /* designRef: a site or screenshot the editor likes, read as a direction for Da Vinci (layout and feel only); one use */
   const ref = body?.action === 'designRef' ? cleanDesignRef(body) : null;
   if (typeof ref === 'string') return fail('bad_request', ref);
   /* serviceWrite: one service's short name, short and longer description in English and Arabic (Writing help → Service references); one use */
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
   /* slideIdeas: a few new slides for a hero carousel about the services picked (studio → a carousel → Slide ideas); one use */
   const sld = body?.action === 'slideIdeas' ? cleanSlideIdeas(body) : null;
   if (typeof sld === 'string') return fail('bad_request', sld);
-  /* davinci: new section layouts or page styles for the templates library, from an idea or a picture the editor likes (Design → Da Vinci); places and looks only, never words; one use */
+  /* davinci: new section layouts or page styles for the templates library, from an idea, a picture or a link the editor likes (Design → Da Vinci); places and looks only, never words; one use */
   const dv = body?.action === 'davinci' ? cleanDaVinci(body) : null;
   if (typeof dv === 'string') return fail('bad_request', dv);
   const r = batch || cmd || fill || ref || svc || art || top || sld || dv ? null : cleanRequest(body);
@@ -116,11 +116,12 @@ Deno.serve(async (req) => {
   let notes: string[] = [];
   const reads = r || fill || svc || art;
   if (reads?.refUrls?.length) { const got = await readRefs(reads.refUrls); reads.refs = got.pages; notes = got.notes; }
-  if (ref?.url) {
-    const u = cleanUrls([ref.url])[0];
+  const like = ref || dv;
+  if (like?.url) {
+    const u = cleanUrls([like.url])[0];
     const got = u ? await readOutline(u) : { note: 'That link is not a public web page.' };
-    if ('outline' in got) ref.outline = got.outline; else notes.push(got.note);
-    if (!ref.outline && !ref.image) return fail('ref_unreadable', `The page could not be read (${notes[0] || 'no answer'}). Try a screenshot of it instead.`, { notes });
+    if ('outline' in got) like.outline = got.outline; else notes.push(got.note);
+    if (!like.outline && !like.image) return fail('ref_unreadable', `The page could not be read (${notes[0] || 'no answer'}). Try a picture of it instead.`, { notes });
   }
 
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';

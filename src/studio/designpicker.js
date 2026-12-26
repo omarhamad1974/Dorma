@@ -23,12 +23,12 @@ let OPEN = null;
  * @param {() => void} [o.onMore]         "3 more designs"
  * @param {() => void} [o.onClose]        closed without choosing
  * @param {string} [o.empty]              shown when there are no designs
- * @param {boolean} [o.noNow]            no "Now" card (Surprise me: something new, nothing to compare with)
+ * @param {boolean} [o.noNow]            no "Now" card (Design → Da Vinci: something new, nothing to compare with)
  * @param {string} [o.head]               the window's heading (default "Pick a design")
  * @param {string} [o.useLabel]          words on the main button of each design
  * @param {string} [o.moreLabel]          words on the "3 more designs" button
  * @param {{ label: string, done: string, onUse: (i: number) => boolean }} [o.alt] a second button on each design that keeps the window open
- *                                       (Surprise me: "Save as a block"); onUse returns true when it worked
+ *                                       (Design → Da Vinci: "Add to my templates"); onUse returns true when it worked
  * @param {boolean} [o.tall]            computers: the designs side by side in one row, so a whole section shows
  * @param {{ list: [string, string][], value: string, say?: string, on: (v: string) => void }} [o.levels] "How far to go": chips over the previews;
  *                                       on() makes new designs and calls update()

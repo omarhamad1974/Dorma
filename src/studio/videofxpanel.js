@@ -1,11 +1,11 @@
-/* ================= STUDIO: ONE-TAP LOOKS, SURPRISE ME, AIMED ZOOM =================
+/* ================= STUDIO: ONE-TAP LOOKS, MIX THE EFFECTS, AIMED ZOOM =================
    Shared by Social › Video maker (makerpanel.js) and Social › Video templates (vtpanel.js).
    The looks and the mix live in videofx.js (pure); this file only draws the controls. */
 import { h, mediaItem, mediaUrl } from './core';
 import { VIDEO_LOOKS, applyLook, surpriseMix, snapshotMix, restoreMix } from './videofx';
 
-/** One-tap looks, Surprise me and Undo for a video's settings v. onChange runs after each change (save and redraw). */
-/* the effects before the last look or Surprise me, per video (kept when the panel redraws) */
+/** One-tap looks, Mix the effects and Undo for a video's settings v. onChange runs after each change (save and redraw). */
+/* the effects before the last look or Mix the effects, per video (kept when the panel redraws) */
 const UNDO = new WeakMap();
 function looksField(v,{ onChange=()=>{}, hint="" }={}){
   const setUndo=x=>{ if (x) UNDO.set(v,x); else UNDO.delete(v); };
@@ -15,7 +15,7 @@ function looksField(v,{ onChange=()=>{}, hint="" }={}){
     const chips=h("div",{class:"chips"});
     VIDEO_LOOKS.forEach(L=>chips.append(h("button",{type:"button",class:"chip"+(v.look===L.id?" on":""),text:L.name,title:L.hint,"aria-pressed":v.look===L.id?"true":"false",
       onclick:()=>{ setUndo(snapshotMix(v)); applyLook(v,L.id); onChange(); draw(); }})));
-    const surprise=h("button",{type:"button",class:"btn sm",text:"✨ Surprise me",title:"Gives every slide its own scene change, text effect and picture movement that go well together",
+    const surprise=h("button",{type:"button",class:"btn sm",text:"✨ Mix the effects",title:"Gives every slide its own scene change, text effect and picture movement that go well together",
       onclick:()=>{ setUndo(snapshotMix(v)); surpriseMix(v,Math.random().toString(36).slice(2,10)); onChange(); draw(); }});
     const back=UNDO.get(v)?h("button",{type:"button",class:"btn sm",text:"↶ Undo",title:"Puts back the effects from before",onclick:()=>{ restoreMix(v,UNDO.get(v)); setUndo(null); onChange(); draw(); }}):null;
     const cur=VIDEO_LOOKS.find(L=>L.id===v.look);

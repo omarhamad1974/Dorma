@@ -41,7 +41,7 @@ async function readOne(start: string, outline = false): Promise<RefPage | string
     while (n < MAX_BYTES) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); n += value.length; }
     await reader.cancel().catch(() => {});
     const raw = new TextDecoder().decode(concat(chunks).slice(0, MAX_BYTES));
-    if (outline) return { url, title: '', text: htmlOutline(raw) }; // Surprise me references: the page's structure, not its words
+    if (outline) return { url, title: '', text: htmlOutline(raw) }; // Da Vinci references: the page's structure, not its words
     const { title, text } = /text\/plain/i.test(type) ? { title: '', text: raw.slice(0, MAX_CHARS) } : htmlToText(raw);
     if (text.length < 80) return 'had almost no readable text (it may need JavaScript)';
     return { url, title, text };
@@ -58,7 +58,7 @@ export async function readRefs(urls: string[]): Promise<{ pages: RefPage[]; note
   return { pages, notes };
 }
 
-/** One page as an outline of its structure (Surprise me design references). Returns the outline, or why it couldn't be read. */
+/** One page as an outline of its structure (Da Vinci design references). Returns the outline, or why it couldn't be read. */
 export async function readOutline(url: string): Promise<{ outline: string } | { note: string }> {
   const g = await readOne(url, true).catch(() => 'could not be read');
   if (typeof g === 'string') { let host = url; try { host = new URL(url).hostname; } catch { /* keep */ } return { note: `${host} ${g}` }; }
