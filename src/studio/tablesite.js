@@ -18,6 +18,7 @@ import { galleryPhotos } from './blocks';
 import { siteContacts } from './contact';
 import { tableColours, toneOf, turnTone, spot, tidyCols, stackItems, isAction } from './tablemodel';
 import { STYLES, styleColours, styleOf } from './stylekit';
+import { luminance } from './palettes';
 import { waIcon } from './waicon';
 import { preferMarked } from './webmark';
 
@@ -212,6 +213,8 @@ export function applySkin(cfg, page) {
   const own = !!st && t.font !== 'site'; root.classList.toggle('sk-font', own); if (own) loadFonts(st.fonts);
   const c = st ? styleColours(cfg.theme, st.id) : null;
   ['pop', 'paper', 'deep', 'ground', 'extra'].forEach((k) => (c && c[k] ? root.style.setProperty('--sk-' + k, c[k]) : root.style.removeProperty('--sk-' + k)));
+  /* The words on the menu bar: the dark colour on light paper, white when the paper itself is dark */
+  if (c && luminance(c.paper) < 0.4) { root.style.setProperty('--sk-ink', '#ffffff'); root.style.setProperty('--sk-btn', c.pop); root.style.setProperty('--sk-btnfg', luminance(c.pop) > 0.4 ? c.paper : '#ffffff'); } else ['--sk-ink', '--sk-btn', '--sk-btnfg'].forEach((k) => root.style.removeProperty(k));
   /* Every style but On the table also gives ordinary sections, the menu bar and pop-ups their ground, with words you can read on it */
   let tag = document.getElementById('sk-vars'); if (!tag) { tag = document.createElement('style'); tag.id = 'sk-vars'; document.head.append(tag); }
   const css = (bg) => Object.entries(toneVars(cfg.theme, bg).vars).map(([k, v]) => k + ':' + v).join(';'), base = st && st.base ? c[st.base] : '';

@@ -276,6 +276,15 @@ One press gives **one page** a whole look, built from settings the site already 
 - Under the tiles you can set the page's own **Motion level** (or *Same as the site*) and the **Background behind this page's sections** (or *Same as the site* / *None here*).
 - A section with its own card look, background or animation keeps it.
 
+### Make a whole website (Design → Da Vinci)
+- The card on top makes a **new, separate site** from this one. This site does not change, and visitors see nothing until you publish the new site. Only the owner can make sites.
+- **The brief** has ten questions, already filled in from this site: name and line, who it is for, what a visitor should do, which services, languages, feeling, colours, how much 3D, which real things it may show, and notes. Change what is not right.
+- **Show three home pages** shows three real, moving home pages side by side. They differ in style, opening and how the services appear. Look at the phone and the Arabic too. **Three more** brings others; **Build this one** picks one.
+- **The pages:** every service gets its own page. Untick or rename any page. **Left out for now** lists the parts with nothing real to show, such as a Work page without pictures of real projects. Nothing is invented to fill them.
+- **Build** makes the site as a draft and gives you **Open its studio**. Everything in it is ordinary sections, edited as usual. **Site care → Missing texts** there finds any text still to write or translate.
+- For a Work page, give at least three pictures of real projects the same label in the Library and choose that label in question 9.
+- It is free: the studio's own rules, with no AI.
+
 ### Da Vinci: new designs made for you (Design → Da Vinci)
 Makes new things with your own colours, words and pictures, three at a time. Nothing changes on the site until you use one.
 - **What to make:** a **section**, a **carousel**, a **flow**, a **whole page** or a **page style** (a whole look for a page you have). For a section also say what it is for: **An opening**, **Services or cards**, **Words and a picture**, **Pictures**, **Get in touch** or **An offer**.
