@@ -52,6 +52,7 @@ const SECTION={
   logo:svg(`<g transform="translate(36 26)"><path d="M0 0h14c11 0 18 7 18 14s-7 14-18 14H0Z" fill="${C.bl}"/><path d="M5 5h9c6 0 10 4 10 9s-4 9-10 9H5Z" fill="#0b1528"/><path d="M5 9 L14 9 M5 14 L18 14 M5 19 L14 19" stroke="${C.mg}" stroke-width="1.6"/>`+`<text x="36" y="20" font-size="11" font-weight="700" fill="${C.fg}" font-family="sans-serif">DORMA</text></g>`+L(46,62,28)),
   article:svg(T(22,10,62,6)+L(22,20,30,C.ac)+[28,33,38,43,51,56,61,66].map((y,i)=>L(22,y,i%4===3?50:76)).join("")),
   video:svg(P(14,10,92,52)+`<rect x="14" y="10" width="92" height="52" rx="2" fill="rgba(4,9,21,.35)"/>`+cir(60,36,10,"#ed1c24")+`<path d="M56.5 30.5 L66 36 L56.5 41.5Z" fill="#fff"/>`+L(14,68,50)),
+  picks:svg(O(8,14,104,52,5)+[0,1,2].map(c=>P(15+c*25,24,20,20)+L(15+c*25,49,14,C.fg)).join("")+r(90,30,16,8,C.ac,4)+r(90,42,16,8,C.fa,4)),
   shop:svg(r(10,6,22,5,C.ac,2.5)+r(35,6,18,5,C.fa,2.5)+[0,1,2].map(c=>[0,1].map(rw=>P(10+c*34,16+rw*31,30,17)+L(10+c*34,35+rw*31,20,C.fg)+r(32+c*34,34+rw*31,8,4,C.ac,2)).join("")).join("")),
   services:svg(T(10,7,40,4)+[0,1].map(c=>T(10+c*52,18,30,4.4)+[0,1,2,3].map(rw=>r(10+c*52,27+rw*11,48,.8,C.fa,0)+cir(13+c*52,32+rw*11,1.6,c?C.mg:C.ac)+L(18+c*52,31+rw*11,26,C.fg)+`<path d="M${53+c*52} ${30+rw*11} l3 2 -3 2" stroke="${C.mu}" stroke-width="1" fill="none"/>`).join("")+B(10+c*52,72,18)).join("")),
   /* tabs, before / after, moving strip, tile grid (moresections.js) */

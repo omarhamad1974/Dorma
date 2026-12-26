@@ -24,7 +24,7 @@ import { STYLE_TYPES, STYLE_BLANK } from './styletypes';
 import { MODEL_TYPES, MODEL_BLANK, isReadyRef } from './modelsections';
 import { normalizeBranches, BRANCH_LAYOUTS, MAP_LOOKS, MAP_HEIGHTS, MAP_LOADS } from './branches';
 import { normalizePrint } from './printforms';
-import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
+import { SHOP_DEFAULTS, SHOP_SECTION_BLANK, PICKS_SECTION_BLANK, WISH_LOOKS, normalizeShop, shopTypesToCategories, LAYOUTS as SHOP_LAYOUTS, FILTER_PLACES, SOURCES as SHOP_SOURCES, SORTS as SHOP_SORTS, PRICE_MODES } from './shop';
 import { SOUND, SLIDE_SOUND } from './adcarousels';
 import { SERVICE_LOOK_DEFAULTS, moveLooksToTree } from './servicelook';
 import { SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, SHAPE_DEFAULTS, SLIDER_EFFECTS as S3_EFFECTS, SLIDER_SOURCES, SLIDER_BLANK, VIEWER_KINDS, VIEWER_DEFAULTS, LOTTIE_PLAY, LOTTIE_BLANK, HERO3D_EFFECTS, HERO3D_BLANK } from './motionlibs';
@@ -708,7 +708,10 @@ const SECTION_TYPES = {
     ["layout","select","Layout",{options:SHOP_LAYOUTS}],["filters","select","Filters",{options:FILTER_PLACES}],["search","toggle","Search box"],["cols","select","Columns (grid)",{options:[["2","2"],["3","3"],["4","4"],["5","5"]]}],
     ["ratio","select","Picture shape",{options:[["1/1","Square"],["4/3","4:3"],["3/4","Portrait 3:4"],["16/9","Wide 16:9"]]}],
     ["prices","select","Prices",{options:PRICE_MODES,hint:"A product can also hide its own price (Pages and content → Products → the product)."}],["showType","toggle","Show each product's type"],["showMoq","toggle","Show the minimum order (MOQ)"],["showText","toggle","Show the short line"],
-    ["sort","select","Order",{options:SHOP_SORTS}],["limit","number","Most products to show (0 = all)",{min:0,step:1}],["wish","toggle","Visitors can add products to their wish list"]] },
+    ["sort","select","Order",{options:SHOP_SORTS}],["limit","number","Most products to show (0 = all)",{min:0,step:1}],["wish","toggle","Visitors can add products to their wish list"],["wishLook","select","How they add one",{options:WISH_LOOKS,preview:false,when:o=>o.wish!==false&&o.layout!=="compact"}]] },
+  picks: { label:"Your picks (what visitors hearted, then ask about it)", aka:["Favourites","Favorites","My picks","Wish list on the page","Ask about my picks","Selected products"], fields:[["eyebrow","text","Small line above the title"],["title","text","Heading (once something is picked)",{wide:true,hint:"Put this under a Shop section. Each visitor sees only their own picks. The list is the same one as the wish list button."}],["text","area","Short paragraph (once something is picked, optional)",{wide:true}],
+    ["emptyTitle","text","Title when nothing is picked",{wide:true}],["emptyText","area","Text when nothing is picked",{wide:true}],["showSend","toggle","Button that opens the list to send it"],["sendLabel","text","Words on it (empty = the wish list's own)",{when:o=>o.showSend!==false}],
+    ["showWhatsapp","toggle","Button that asks on WhatsApp, with the picks written in"],["waLabel","text","Words on it (empty = \u201cAsk on WhatsApp\u201d)",{when:o=>o.showWhatsapp!==false}],["waMessage","text","First line of the WhatsApp message",{wide:true,when:o=>o.showWhatsapp!==false}]] },
   block: { label:"Saved block (linked)", fields:[["blockId","block","Saved block"]] }
 };
 addButtonSwitches(SECTION_TYPES); // "Hide the button(s)" on every card, row, chapter, item or person that has a button (hidebuttons.js)
@@ -733,7 +736,7 @@ const SECTION_BLANK = {
   division:()=>({num:"",eyebrow:"Division",title:"New division",text:"",media:"m-ridges",flip:false,button:{label:"",action:A()},items:[]}),
   cta:()=>({title:"Have a project in mind?",text:"",button:{label:"Get in touch",action:A()},size:"l",style:"site",align:"start",in:"rise",loop:"none",delay:0}),
   photo:()=>({media:"",mask:"none",maskWord:"DORMA",opacity:1,ratio:"16/9",width:"page",phoneFull:true,align:"center",fit:"cover",bg:"",blur:0,gray:false,zoom:false,parallax:0,overlay:{mode:"default"},caption:[],action:A()}),
-  shop:SHOP_SECTION_BLANK,
+  shop:SHOP_SECTION_BLANK, picks:PICKS_SECTION_BLANK,
   video:()=>({url:"",eyebrow:"",title:"",text:"",width:"page",align:"center",ratio:"16/9",cover:"",playLabel:"",start:"",muted:false,loop:false,round:true,phoneFull:true,caption:[]}),
   services:()=>({eyebrow:T2("Services","خدماتنا"),title:T2("What we do","ماذا نقدّم"),text:"",layout:"columns",showText:true,showIcons:true,showPics:false,groups:[]}),
   logo:()=>({version:"auto",size:120,phone:"",align:"center",in:"pop",loop:"none",delay:0,action:A()}),

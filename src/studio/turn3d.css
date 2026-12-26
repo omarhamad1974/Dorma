@@ -7,8 +7,10 @@
 .t3-btn{margin-top:1.6rem}
 .t3-still{aspect-ratio:1;background:none}
 .t3-still>img,.t3-still>canvas{object-fit:contain}
-/* moving: the stage stays, the words pass */
-.t3-live .t3-stage{position:sticky;top:0;height:100vh;height:100svh;margin-bottom:-100vh;margin-bottom:-100svh;overflow:hidden}
+/* moving: the stage stays, the words pass. Both share one grid cell, so the stage leaves with the last stop (a negative margin let it hang over the next section) */
+.t3-live{display:grid;grid-template-columns:minmax(0,1fr)}
+.t3-live>.t3-stage,.t3-live>.t3-stops{grid-area:1/1}
+.t3-live .t3-stage{position:sticky;top:0;align-self:start;height:100vh;height:100svh;overflow:hidden}
 .t3-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s}
 .t3-on .t3-canvas{opacity:1}
 .t3-spin{inset:auto;left:50%;top:50%;border-radius:var(--radius,12px)}

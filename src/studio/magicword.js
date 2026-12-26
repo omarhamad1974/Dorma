@@ -86,7 +86,7 @@ export function partDesigns(sec, part, opt, { n = 3, rng = Math.random, seen = n
   const keys = PART_LOOKS[part]; if (!keys || !sec) return [];
   const cur = sigOf(Object.fromEntries(keys.map(([k]) => [k, sec[k] || ''])));
   const pools = keys.map(([k, o]) => [k, ((opt && opt[o]) || []).map((x) => x[0]).filter((v) => v !== '' && v !== 'none' || k === 'headIn'), (opt && opt[o]) || []]);
-  const out = new Map(), tries = n * 12;
+  const out = new Map(), tries = n * 60; // few looks to pick from: keep trying, or the unused ones are missed by chance
   for (let i = 0; i < tries && out.size < n * 3; i++) {
     const set = {};
     pools.forEach(([k, vals], j) => { set[k] = j === 0 || rng() < 0.7 ? pickOne(vals, rng) ?? '' : sec[k] || ''; });

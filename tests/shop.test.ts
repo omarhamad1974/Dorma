@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalize } from '../src/studio/data';
-import { PRODUCT_BLANK, priceText, priceShown, autoBands, bandsFor, inBand, shopProducts, filterProducts, minQty, cleanQty, wishAdd, wishClean, productJsonLd, sampleProducts, wishCsv, typesIn } from '../src/studio/shop';
+import { PRODUCT_BLANK, priceText, priceShown, autoBands, bandsFor, inBand, shopProducts, filterProducts, minQty, cleanQty, wishAdd, wishClean, productJsonLd, sampleProducts, wishCsv, typesIn, picksNote } from '../src/studio/shop';
 import { keyArea, configAreas, AREA_IDS } from '../src/studio/roles';
 import { TEMPLATES, sectionFromTemplate } from '../src/studio/blocks';
 
@@ -32,6 +32,12 @@ describe('shop model', () => {
     expect(priceShown(cfg, { prices: 'show' }, p)).toBe(true);
     expect(priceShown({ shop: { showPrices: true } }, { prices: 'hide' }, p)).toBe(false);
     expect(priceShown(cfg, { prices: 'show' }, { ...p, hidePrice: true })).toBe(false);
+  });
+  it('writes the visitor\'s picks for a message, and leaves out products that are gone', () => {
+    const cfg: Any = { products: [prod({ id: 'a', title: { en: 'Roll-up', ar: 'رول أب' } }), prod({ id: 'b', title: 'Bag' })] };
+    expect(picksNote(cfg, [{ id: 'a', qty: 2 }, { id: 'x', qty: 1 }, { id: 'b', qty: 1 }])).toBe('2 × Roll-up\nBag');
+    expect(picksNote(cfg, [])).toBe('');
+    expect(priceShown({ shop: { showPrices: true } }, { prices: 'none' }, prod({ priceFrom: 1 }))).toBe(false);
   });
   it('makes round price ranges and matches products to them', () => {
     const list = [3, 8, 12, 40, 90, 260].map((v, i) => prod({ id: 'p' + i, priceFrom: v }));
@@ -103,10 +109,10 @@ describe('shop model', () => {
     expect(keyArea('products')).toBe('shop'); expect(keyArea('shop')).toBe('shop');
     expect(configAreas({ products: [] }, { products: [{ id: 'p' }] })).toEqual(['shop']);
   });
-  it('has five shop templates in English and Arabic', () => {
+  it('has six shop templates in English and Arabic', () => {
     const t = TEMPLATES.filter((x: Any) => x.group === 'shop');
-    expect(t.map((x) => x.id)).toEqual(['shop-grid', 'shop-side', 'shop-cards', 'shop-compact', 'shop-strip']);
-    t.forEach((x: Any) => { const s: Any = sectionFromTemplate(x.id); expect(s.type).toBe('shop'); expect(s.wish).toBe(true); expect(s.title.ar).toBeTruthy(); });
+    expect(t.map((x) => x.id)).toEqual(['shop-grid', 'shop-side', 'shop-cards', 'shop-compact', 'shop-strip', 'shop-picks']);
+    t.forEach((x: Any) => { const s: Any = sectionFromTemplate(x.id); expect(s.type).toBe(x.id === 'shop-picks' ? 'picks' : 'shop'); if (s.type === 'shop') expect(s.wish).toBe(true); expect(s.title.ar).toBeTruthy(); });
   });
 });
 
