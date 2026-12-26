@@ -350,6 +350,8 @@ export const TEMPLATES = [
     make: () => ({ eyebrow: T2("Catalogue", "الكتالوج"), title: T2("All products", "كل المنتجات"), layout: "compact", filters: "top", showText: false }) },
   { id: "shop-strip", group: "shop", type: "shop", label: "Shop: featured strip (one row)", hint: "One row of products that slides sideways, no filters. Pick the products, e.g. for the Home page.",
     make: () => ({ title: T2("Popular products", "منتجات رائجة"), layout: "strip", filters: "none", search: false, source: "all", limit: 8 }) },
+  { id: "shop-picks", group: "shop", type: "picks", label: "Your picks: what visitors hearted, then ask about it", hint: "Goes under a Shop section. Visitors see the products they picked, set how many, then send the list or ask on WhatsApp with the names written in.",
+    make: () => ({}) },
   /* ---- calls to action ---- */
   { id: "cta", group: "action", type: "cta", label: "Heading and button", hint: "A short invitation with one big button.",
     make: () => ({ fresh: "block", title: T2("Have a project in mind?", "لديك مشروع في بالك؟"), button: { label: T2("Get in touch", "تواصل معنا"), action: A() } }) },
