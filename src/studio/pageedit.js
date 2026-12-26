@@ -52,6 +52,8 @@ const X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const P = (v) => plain(v) || '';
+/** The category of a page or pop-up: a Da Vinci design added there takes its words from it. */
+const catAt = (host, id) => { const D = Store.draft, x = ((host === 'modal' ? D.modals : D.pages) || []).find((y) => y && y.id === id); return (x && x.category) || ((D.categories || []).find((c) => c && host !== 'modal' && c.page && c.page === id) || {}).id || ''; };
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const AREA = { page: 'pages', modal: 'modals', block: 'blockLib' };
 const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z" fill="currentColor"/></svg>';
@@ -228,7 +230,7 @@ export function mountPageEdit(root, api) {
         done(cap(l.name) + (hid ? ' hidden from visitors.' : ' shown again.')); again(l.item);
       } else if (a === 'addAbove' || a === 'addBelow') {
         const list = l.list, below = a === 'addBelow';
-        openQuickAdd({ inModal: loc.host === 'modal', where: (below ? 'Below “' : 'Above “') + shortName(l.sec, secTitle) + '”', onAdd: (ns, entry) => {
+        openQuickAdd({ inModal: loc.host === 'modal', where: (below ? 'Below “' : 'Above “') + shortName(l.sec, secTitle) + '”', category: catAt(loc.host, loc.hostId), onAdd: (ns, entry) => {
           beforeChange();
           const i = levelIndex(l); insertAt(list, i < 0 ? list.length : i + (below ? 1 : 0), ns); ns = Array.isArray(ns) ? ns[0] : ns;
           touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '” ' + (below ? 'below' : 'above') + '.');
@@ -264,7 +266,7 @@ export function mountPageEdit(root, api) {
     const live = () => (des && des.target === d.target ? des : null);
     const target = loc.kind === 'flow' ? { kind: 'flow', flow: loc.flow } : loc.kind === 'modal' ? { kind: 'modal', modal: loc.modal } : { kind: 'section', edit: loc.edit };
     const cur = loc.kind === 'section' ? loc.edit.type : '';
-    const list = d.list.map((o) => ({ label: o.label, sub: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : 'Saved ' + loc.kind) + (cur && o.type !== cur ? ' · changes to: ' + typeName(o.type) : '') }));
+    const list = d.list.map((o) => ({ label: o.label, sub: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : o.from === 'davinci' ? 'Made by Da Vinci' : 'Saved ' + loc.kind) + (cur && o.type !== cur ? ' · changes to: ' + typeName(o.type) : '') }));
     if (d.pick) { d.pick.update({ list }); return; }
     const name = loc.kind === 'flow' ? 'Flow · ' + (loc.flow.name || loc.flow.id) : loc.kind === 'modal' ? 'Pop-up · ' + (loc.modal.name || P(loc.modal.title) || loc.modal.id) : typeName(loc.edit.type) + ' · ' + (secTitle(loc.sec) || typeName(loc.edit.type));
     d.pick = openDesignPicker({
@@ -422,7 +424,8 @@ export function mountPageEdit(root, api) {
     }
     const seen = seenFor('s:' + sec.id), page = !d.modal && !sl.linked && sl.host === 'page' ? (D.pages || []).find((p) => p.id === sl.hostId) || null : null;
     const three = magicDesigns(D, page, sec, { make: styleMake, blank: styleBlank, seen, types: SECTION_TYPES }), was = name(sec);
-    const o = pickOne(three.filter((x) => NEWER.has(x.from))) || pickOne(three); // a newer design goes in; an older one waits under See the other 2 if (!o) return fail(noDesignsText(sl));
+    const o = pickOne(three.filter((x) => NEWER.has(x.from))) || pickOne(three); // a newer design goes in; an older one waits under See the other 2
+    if (!o) return fail(noDesignsText(sl));
     three.forEach((x) => seen.add(x.sig));
     beforeChange(); replaceInPlace(sec, restyleAt(sec, o));
     const rest = three.filter((x) => x !== o);
@@ -457,7 +460,7 @@ export function mountPageEdit(root, api) {
       const other = cur && o.type !== cur;
       const li = h('li', { class: 'pe-des-o' + (!des.stack && des.at === i ? ' on' : '') },
         h('div', { class: 'pe-des-t' }, h('b', { text: 'Design ' + (i + 1) }), h('span', { text: o.label }),
-          h('small', { text: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : 'Saved ' + loc.kind) + (other ? ' · changes to: ' + typeName(o.type) : '') })),
+          h('small', { text: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : o.from === 'davinci' ? 'Made by Da Vinci' : 'Saved ' + loc.kind) + (other ? ' · changes to: ' + typeName(o.type) : '') })),
         h('div', { class: 'pe-des-b' },
           des.stack ? null : h('button', { type: 'button', class: 'btn sm', text: des.at === i ? 'Showing' : 'Preview', disabled: des.at === i || null, onclick: () => { des.at = i; showDesigns(loc); render(last, loc); } }),
           h('button', { type: 'button', class: 'btn sm primary', text: 'Use this design', onclick: () => useDesign(loc, i + 1) })));
@@ -698,7 +701,7 @@ export function mountPageEdit(root, api) {
       if (!canShape(g.modal ? 'modals' : 'pages')) { toast('Your role can\'t add sections here.'); return; }
       const i = gapIndex(list, g), above = list[i - 1], below = list[i];
       const where = above && below ? 'Between “' + shortName(above, secTitle) + '” and “' + shortName(below, secTitle) + '”' : below ? 'Above “' + shortName(below, secTitle) + '”' : above ? 'Below “' + shortName(above, secTitle) + '”' : 'On this ' + (g.modal ? 'modal' : 'page');
-      openQuickAdd({ inModal: !!g.modal, where, onAdd: (ns, entry) => {
+      openQuickAdd({ inModal: !!g.modal, where, category: catAt(g.modal ? 'modal' : 'page', g.modal || g.page || (D.site && D.site.homePage)), onAdd: (ns, entry) => {
         beforeChange();
         insertAt(list, gapIndex(list, g), ns); ns = Array.isArray(ns) ? ns[0] : ns;
         touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '”.');

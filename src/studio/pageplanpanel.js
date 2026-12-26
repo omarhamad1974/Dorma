@@ -7,6 +7,7 @@ import { Store } from './store';
 import { Admin, toast, touch, openPanel, categorySelect, previewDraft } from './admin';
 import { sectionFromTemplate, templateById } from './blocks';
 import { PAGE_THEMES, applyPageTheme } from './pagethemes';
+import { myStyles, wearStyle } from './davincistyle';
 import { PAGE_KINDS, PAGE_GOALS, PAGE_LENGTHS, HAVE_KEYS, haveFor, haveTicks, suggestSections, moveRow, swapDesign, buildPlannedPage } from './pageplan';
 import './pageplan.css';
 
@@ -56,7 +57,7 @@ export function openPagePlan() {
         return h('label', { class: 'toggle pp-hv' }, i, h('span', { text: k.label }), h('small', { class: 'pp-n', text: n ? String(n) : 'none yet' }));
       }))),
     () => {
-      const th = h('select', { 'aria-label': 'Look of the page' }, h('option', { value: '', text: 'The site’s own style' }), ...PAGE_THEMES.map((t) => h('option', { value: t.id, text: t.label + ' · ' + t.say, selected: t.id === st.theme || null })));
+      const th = h('select', { 'aria-label': 'Look of the page' }, h('option', { value: '', text: 'The site’s own style' }), ...PAGE_THEMES.map((t) => h('option', { value: t.id, text: t.label + ' · ' + t.say, selected: t.id === st.theme || null })), ...myStyles(D).map((t) => h('option', { value: 'dv:' + t.id, text: t.name + ' · made by Da Vinci', selected: 'dv:' + t.id === st.theme || null })));
       th.addEventListener('change', () => { st.theme = th.value; });
       return h('div', {}, tiles(PAGE_LENGTHS, st.length, (v) => { st.length = v; st.rows = null; }), h('label', { class: 'mk-f pp-th' }, h('span', { text: 'Look' }), th));
     },
@@ -82,7 +83,7 @@ export function openPagePlan() {
     const c = (D.categories || []).find((x) => x.id === st.cat);
     const label = c && c.label ? (typeof c.label === 'object' ? { en: plain(c.label) || c.id, ar: c.label.ar || '' } : { en: String(c.label), ar: '' }) : null;
     const page = buildPlannedPage(D, { rows: st.rows, title: label, category: st.cat, kind: st.kind }, sectionFromTemplate);
-    if (st.theme) applyPageTheme(page, st.theme);
+    const mine = myStyles(D).find((t) => 'dv:' + t.id === st.theme); if (mine) wearStyle(page, mine); else if (st.theme) applyPageTheme(page, st.theme);
     close();
     Admin.sel.pages = page.id; touch(); openPanel('pages');
     try { previewDraft({ page: page.id }); } catch (e) { /* preview is optional */ }

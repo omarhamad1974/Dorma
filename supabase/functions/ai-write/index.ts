@@ -20,6 +20,7 @@ import { cleanCommand, commandBody, readCommand } from './command.ts';
 import { cleanDesignRef, designRefBody, readDesignRef } from './designref.ts';
 import { cleanService, serviceBody, readService } from './servicewrite.ts';
 import { cleanArticle, articleBody, readArticle, cleanTopics, topicsBody, readTopics } from './articlewrite.ts';
+import { cleanDaVinci, daVinciBody, readDaVinci } from './davinci.ts';
 import { cleanSlideIdeas, slideIdeasBody, readSlideIdeas } from './slideideas.ts';
 
 import { PROVIDER_ENV, PROVIDER_IDS, PROVIDER_NAME, CHAT_URL, WAIT_S, providerOrder, modelsFor, chatBody, fromChat, hasImage, outcomeOf, viaLine,
@@ -87,7 +88,10 @@ Deno.serve(async (req) => {
   /* slideIdeas: a few new slides for a hero carousel about the services picked (studio → a carousel → Slide ideas); one use */
   const sld = body?.action === 'slideIdeas' ? cleanSlideIdeas(body) : null;
   if (typeof sld === 'string') return fail('bad_request', sld);
-  const r = batch || cmd || fill || ref || svc || art || top || sld ? null : cleanRequest(body);
+  /* davinci: new section layouts or page styles for the templates library, from an idea or a picture the editor likes (Design → Da Vinci); places and looks only, never words; one use */
+  const dv = body?.action === 'davinci' ? cleanDaVinci(body) : null;
+  if (typeof dv === 'string') return fail('bad_request', dv);
+  const r = batch || cmd || fill || ref || svc || art || top || sld || dv ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
@@ -122,8 +126,8 @@ Deno.serve(async (req) => {
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';
   const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : [...MODELS[choice]];
   /* articles and slide ideas ask for Flash; its free uses are counted apart from Flash-Lite's, so Lite is tried before the other services */
-  if ((art || top || sld) && choice === 'flash') geminiModels.push(...MODELS.lite);
-  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : art ? articleBody(art, model) : top ? topicsBody(top, model) : sld ? slideIdeasBody(sld, model) : ref ? designRefBody(ref, model) : geminiBody(r!, model);
+  if ((art || top || sld || dv) && choice === 'flash') geminiModels.push(...MODELS.lite);
+  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : art ? articleBody(art, model) : top ? topicsBody(top, model) : sld ? slideIdeasBody(sld, model) : ref ? designRefBody(ref, model) : dv ? daVinciBody(dv, model) : geminiBody(r!, model);
   const image = hasImage(gBody('x') as Parameters<typeof hasImage>[0]);
   const order = providerOrder(body.order, have, { image });
   if (!order.length) return fail('no_key', image
@@ -151,7 +155,7 @@ Deno.serve(async (req) => {
       const raw = await res.json().catch(() => null);
       const o = outcomeOf(res.status, raw);
       if (o === 'next_model') { why = 'error'; continue; }
-      if (o === 'busy' && p === 'gemini' && (art || top || sld) && model !== models[models.length - 1]) { why = o; continue; }
+      if (o === 'busy' && p === 'gemini' && (art || top || sld || dv) && model !== models[models.length - 1]) { why = o; continue; }
       if (o !== 'ok') { why = o; console.warn(`ai-write: ${p} ${model} → ${res.status} ${o}`); break; }
       const json = p === 'gemini' ? raw : fromChat(raw);
       const who = PROVIDER_NAME[p], via = viaLine(p, skipped), extra = { provider: p, providerName: who, model, via, used: t.used, limit: dayLimit };
@@ -194,6 +198,11 @@ Deno.serve(async (req) => {
         const got = readSlideIdeas(sld, json);
         if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to write these slides. Try another service or angle.`); why = 'empty'; break; }
         return reply({ ok: true, slides: got.slides, ...extra });
+      }
+      if (dv) {
+        const got = readDaVinci(dv, json);
+        if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined this idea. Try other words or another picture.`); why = 'empty'; break; }
+        return reply({ ok: true, designs: got.designs, ...extra });
       }
       const out = readReply(r!, json);
       if ('error' in out) { if (out.error === 'blocked') return fail('blocked', `${who} declined to write this. Try rewording the brief.`); why = 'empty'; break; }

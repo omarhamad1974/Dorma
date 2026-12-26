@@ -122,6 +122,7 @@ function changeList(draft, live) {
 /* ---------- one search for the whole studio ---------- */
 /* Words people use for things that live in a settings tab. */
 const PANEL_WORDS = {
+  davinci: "da vinci davinci maker make new section designs new page style generate create templates claude paid free دافنشي تصميم جديد قالب قوالب",
   theme: "colour color colours colors palette palettes pop hover colour blind colourblind 60 30 10 tint shade dark light mode accent background text colours", logo: "logo brand mark svg",
   site: "coming soon spotlight site title brand header footer languages arabic english home page breadcrumbs numbering", motion: "page changes page transition between pages curtain ink wipe animation motion speed slide duration transition entrance timing smooth scrolling lenis paragraphs line by line split text",
   style: "global style styles saved styles look preview site style custom look reset to site style make site default custom places", text: "text fonts font type typography title titles heading headings sizes size arabic titles list items",

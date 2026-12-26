@@ -80,6 +80,7 @@ import { picSplit, videoSection, servicesSection } from './mediasections';
 import { newsSlider, newsMagazine, articleExtras } from './newsviews';
 import { SHOP_SECTIONS, shopHooks, wishMount, shopData, closeDrawer } from './shopsite';
 import { crumbTrail } from './crumbs';
+import { applyLook } from './davincistyle';
 import { crumbsNav } from './crumbsite';
 import { bannerHeight, isLight, carouselHeight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
@@ -127,7 +128,7 @@ function renderSite(cfg,pageId){
   if (!cfg.__proposal){ const rb=document.querySelector('meta[name="robots"][data-for]'); if (rb) rb.remove(); }
   let page=postPage(cfg,pageId)||pages.find(p=>p.id===pageId)||pages.find(p=>p.id===cfg.site.homePage)||pages[0];
   /* Motion level (Design → Motion, or this page's own; motionlevel.js): Static = no entrances at all, as for reduced motion */
-  if (page){ const L=applyLevel(cfg,page); cfg=L.cfg; page=L.page; Site.cfg=cfg; setReduce(L.level==="static"); }
+  if (page){ const L=applyLevel(cfg,page); cfg=L.cfg; page=L.page; Site.cfg=cfg; setReduce(L.level==="static"); page=applyLook(cfg,page); } // a Da Vinci page style: the sections take its colours in turn (davincistyle.js)
   const app=$("#app"); app.textContent=""; scrollTo(0,0); smoothTop();
   if (!page){ app.append(h("div",{class:"denied"},h("div",{},h("p",{class:"lede",text:ui("This site has no pages yet.")})))); return; }
   applySkin(cfg,page); // Pages → a page → Page theme → On the table: the page's header and pop-ups (tablesite.js)
@@ -159,7 +160,7 @@ function renderSite(cfg,pageId){
     try { applyEdges(cfg,built,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section edges",e); } // Design → Sections → Section edges (edgesite.js)
     try { Site.disposers.push(applyShapes(cfg,built,{rtl:document.documentElement.dir==="rtl",reduce,ST:ScrollTrigger})); } catch(e){ console.error("moving shapes",e); } // Design → Sections → Moving shapes and lines (shapesite.js)
   }
-  if (!heroFirst && page.layout!=="console") main.style.paddingTop=crumbs?"150px":"110px";
+  if (!heroFirst && page.layout!=="console"){ if (first&&first.dv==="open"&&!crumbs) main.classList.add("dv-first"); else main.style.paddingTop=crumbs?"150px":"110px"; } // an opening made by Da Vinci: its own background runs up behind the header (freelayout.css)
   if (crumbs) main.classList.add("has-crumbs");
   const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
   if (spot){

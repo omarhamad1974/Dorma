@@ -30,6 +30,7 @@ export const TILES = [
   { id: 'backups', label: 'Backups', panel: 'backups', icon: 'care' },
   /* more jobs, used by the workspaces (workspaces.js) and open to Choose my tiles */
   { id: 'styles', label: 'Whole look', panel: 'style', icon: 'design' },
+  { id: 'davinciTile', label: 'Da Vinci', panel: 'davinci', icon: 'design' },
   { id: 'textLook', label: 'Text', panel: 'text', icon: 'design' },
   { id: 'cardsLook', label: 'Cards', panel: 'cards', icon: 'design' },
   { id: 'buttonsLook', label: 'Buttons', panel: 'buttons', icon: 'design' },

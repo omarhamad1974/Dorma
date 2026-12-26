@@ -213,6 +213,7 @@ const STARTER = {
   /* Surprise me → "Inspired by": sites or screenshots the editor liked, read once by the free AI as a direction
      ({ id, name, summary, source ("link"|"screenshot"), url, lean (studio option ids to prefer), at }). Nothing from them is copied. */
   surpriseRefs: [],
+  davinci: { sections: [], styles: [] }, // designs kept from Design → Da Vinci (davinci.js, davincistyle.js)
   /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
   adCarousels: [],
   branches: [], // Pages and content → Site basics → Branches (branches.js): { id, title, what, address, phone, phone2, whatsapp, email, hours, map, zoom, media, hidden }

@@ -7,6 +7,7 @@
 import { styleKind, setStyleKind } from './secstyle';
 import { TEMPLATES, shownTemplates, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
 import { canon } from './navmodel';
+import { davinciEntries, keptSection } from './davincigallery';
 
 const P = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.en || v.ar || '' : String(v ?? ''));
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
@@ -32,6 +33,7 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
     out.push({ key: 'b:' + b.id, kind: 'block', id: b.id, group: 'mine', label: P(b.name) || 'Untitled block', type: b.section.type,
       hint: (types[b.section.type] || {}).label || '', words: [P(b.note), (types[b.section.type] || {}).label].join(' ') });
   });
+  if (types.freeLayout) out.push(...davinciEntries(cfg));
   shownTemplates().forEach((t) => {
     if (!types[t.type] || skipType(t.type, inModal)) return;
     out.push({ key: 't:' + t.id, kind: 'template', id: t.id, group: t.group, label: t.label, type: t.type, hint: t.hint || '', words: (types[t.type] || {}).label || '' });
@@ -46,9 +48,9 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
   return out;
 }
 /** Group names, in the order the gallery shows them. */
-export const GALLERY_GROUPS = [['recent', 'Used lately'], ['modals', 'Ready-made pop-ups'], ['mine', 'My saved blocks'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
+export const GALLERY_GROUPS = [['recent', 'Used lately'], ['modals', 'Ready-made pop-ups'], ['mine', 'My saved blocks'], ['davinci', 'Made by Da Vinci'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
 /** The filter chips over the gallery. */
-export const GALLERY_FILTERS = [['all', 'All'], ['modal', 'Ready-made pop-ups'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved blocks'], ['section', 'Plain sections']];
+export const GALLERY_FILTERS = [['all', 'All'], ['modal', 'Ready-made pop-ups'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved blocks'], ['davinci', 'Made by Da Vinci'], ['section', 'Plain sections']];
 
 const words = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** The topic chips (Intros, Photos, Services…): only topics that have entries among those given, in gallery order. */
@@ -88,8 +90,9 @@ export function pushRecentKey(list, key, max = 6) {
  * The section to insert for a gallery entry (an array of sections for a recipe). blanks = SECTION_BLANK (data.js).
  * mode "linked" (default for saved blocks) shows the saved block; "copy" adds its own copy.
  */
-export function sectionForEntry(cfg, entry, blanks, mode = 'linked') {
+export function sectionForEntry(cfg, entry, blanks, mode = 'linked', category = '') {
   if (!entry) return null;
+  if (entry.kind === 'davinci') return keptSection(cfg, entry.id, { category, uid: rid });
   if (entry.kind === 'template') return sectionFromTemplate(entry.id);
   if (entry.kind === 'recipe') { const l = recipeSections(entry.id, blanks); return l.length ? l : null; }
   if (entry.kind === 'modal') { const l = modalTemplateSections(entry.id); return l.length ? l : null; }

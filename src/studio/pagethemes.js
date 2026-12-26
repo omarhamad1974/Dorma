@@ -39,7 +39,7 @@ export const PAGE_THEMES = [
   { id: 'quiet', label: 'Quiet and still', say: 'No rhythm, flat cards, no background, nothing moves. Good for long reading.',
     set: { rhythm: '', deco: { cardLook: 'flat', cardRound: 'soft', cardSpace: '', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'static' } },
 ];
-const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme', 'skin']; // skin: a look that also dresses the header and pop-ups (tablesite.js applySkin; stylekit.js holds the site styles)
+const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme', 'skin', 'look']; // look: a Da Vinci page style (davincistyle.js); skin: a look that also dresses the header and pop-ups (tablesite.js applySkin; stylekit.js holds the site styles)
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
@@ -61,13 +61,13 @@ export function applyPageTheme(page, id) {
   page.backdrop = cleanBackdrop(t.set.backdrop) || { kind: 'none' };
   if (t.set.motionLevel && t.set.motionLevel !== 'standard') page.motionLevel = t.set.motionLevel; else delete page.motionLevel;
   if (t.set.skin) page.skin = t.set.skin; else delete page.skin;
-  page.pageTheme = t.id;
+  page.pageTheme = t.id; delete page.look;
   return snap;
 }
 /** "Back to site style": the page follows the site again for everything a theme sets. Returns the Undo snapshot. */
 export function clearPageTheme(page) {
   const snap = snapshot(page);
-  ['rhythm', 'backdrop', 'motionLevel', 'pageTheme', 'skin'].forEach((k) => delete page[k]);
+  ['rhythm', 'backdrop', 'motionLevel', 'pageTheme', 'skin', 'look'].forEach((k) => delete page[k]);
   if (isObj(page.deco)) { ['cardLook', 'cardRound', 'cardSpace', 'btnLook'].forEach((k) => delete page.deco[k]); if (!Object.values(page.deco).some((v) => v !== '' && v != null)) delete page.deco; }
   return snap;
 }
@@ -82,6 +82,6 @@ export function themeChanged(page) {
 }
 /** Words for the page's theme: its name, "(changed)" when edited by hand, or "Site style". */
 export function themeWords(page) {
-  const t = page && themeOf(page.pageTheme); if (!t) return 'Site style';
+  const t = page && themeOf(page.pageTheme); if (!t) return page && isObj(page.look) && /^dv:/.test(page.pageTheme || '') ? page.look.name + ' (made by Da Vinci)' : 'Site style';
   return t.label + (themeChanged(page) ? ' (changed)' : '');
 }

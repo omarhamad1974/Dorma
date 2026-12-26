@@ -30,6 +30,7 @@ export const TAB_SAY = {
   inbox: 'What visitors sent from the site\'s forms.',
   inboxSet: 'Where form messages go and what visitors see after sending.',
   style: 'Pick what to change, see every whole-site choice, and use ready-made styles.',
+  davinci: 'New sections and page styles made for you, kept in your templates.',
   theme: 'Your palette and the colours of backgrounds and text.',
   text: 'Fonts and text sizes in English and Arabic.',
   iconLook: 'How icons look across the site.',

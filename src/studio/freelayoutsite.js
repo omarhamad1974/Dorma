@@ -2,7 +2,7 @@
    Section "Free layout" (freelayout.js): a grid with 12 columns on computers, 6 on tablets and 4 on phones; every box
    sits where the editor put it on each screen (CSS variables --fl-d / --fl-t / --fl-p hold its grid-area), later boxes
    on top. Arabic pages mirror by themselves. */
-import { h, emphasize, eyebrowEl, buttonEl, mediaBox, mediaItem, iconSvg, hexOk, plain } from './core';
+import { h, emphasize, eyebrowEl, buttonEl, mediaBox, mediaItem, iconSvg, hexOk, plain, runAction } from './core';
 import { layoutFor, gridArea, rowsUsed, SHAPE_IDS, FRAME_IDS } from './freelayout';
 import { shapeSvg } from './frames';
 import './freelayout.css';
@@ -19,6 +19,7 @@ function boxEl(cfg, b) {
     el.append(h(tag, { class: 'fl-t fl-' + size, html: emphasize(plain(b.text)).replace(/\n/g, '<br>') }));
     if (hexOk(b.color)) el.style.setProperty('--fl-c', b.color);
     if (['panel', 'pop', 'soft'].includes(b.chip)) el.classList.add('fl-chip', 'fl-chip-' + b.chip); // a small card behind the words (badges)
+    if (b.pad) el.classList.add('fl-pad'); // a margin inside the card behind it (Da Vinci)
   } else if (b.kind === 'picture') {
     // Use the cut-out: the subject alone (Library → the picture → Cut out the subject), standing on the box's bottom edge
     const m = b.media ? mediaItem(cfg, b.media) : null, cut = b.cut && m && typeof m.cutout === 'string' && m.cutout;
@@ -33,7 +34,7 @@ function boxEl(cfg, b) {
     }
     if (b.decor) el.setAttribute('aria-hidden', 'true');
   } else if (b.kind === 'button') {
-    const btn = buttonEl(cfg, b.button, 'more fl-btn'); if (btn) el.append(btn);
+    const btn = buttonEl(cfg, b.button, 'more fl-btn'); if (btn) el.append(btn); if (b.mid) el.classList.add('fl-mid'); // under centred words: in the middle on phones
   } else if (b.kind === 'shape') {
     const sh = SHAPE_IDS.includes(b.shape) ? b.shape : 'round';
     el.classList.add('fl-sh-' + sh); el.setAttribute('aria-hidden', 'true');
@@ -45,6 +46,12 @@ function boxEl(cfg, b) {
     const svg = b.icon ? iconSvg(cfg, b.icon) : '';
     if (svg) el.append(h('span', { class: 'fl-ic', html: svg, 'aria-hidden': 'true' }));
     if (hexOk(b.color)) el.style.setProperty('--fl-c', b.color);
+  }
+  /* a picture or words that open something (Da Vinci's service names and pictures) */
+  if ((b.kind === 'text' || b.kind === 'picture') && b.action && b.action.type && b.action.type !== 'none') {
+    const go = () => runAction(cfg, b.action), t = b.kind === 'text' ? el.querySelector('.fl-t') : null;
+    el.classList.add('fl-go'); el.addEventListener('click', go);
+    if (t) { const k = h('button', { type: 'button', class: 'fl-link' }); k.append(...t.childNodes); t.append(k); } // the words are the button; the picture is an extra way in
   }
   return el;
 }
