@@ -21,7 +21,7 @@ export const WORKSPACES = [
     panels: ['socialQuick', 'campaigns', 'campaignResults', 'social', 'socialCarousel', 'socialAds', 'socialCal', 'socialTemplates', 'socialVideo', 'socialImage', 'socialSaved', 'socialSet', 'blog', 'seo', 'catalogues'] },
   { id: 'sales', label: 'Sales', say: 'Messages, clients, presentations, price requests and wish lists.',
     tiles: ['pipelineTile', 'messages', 'clients', 'presentations', 'priceRequests', 'wishLists', 'catalogues', 'products'],
-    panels: ['pipeline', 'inbox', 'clients', 'proposals', 'rfq', 'wishlists', 'catalogues', 'shop', 'printForms', 'inboxSet', 'rfqSet'] },
+    panels: ['pipeline', 'inbox', 'clients', 'proposals', 'portfolio', 'rfq', 'wishlists', 'catalogues', 'shop', 'printForms', 'inboxSet', 'rfqSet'] },
   { id: 'site', label: 'Site', say: 'Brand, health, backups, Google, other sites and the team.',
     tiles: ['health', 'backups', 'brand', 'seoTile', 'siteMap', 'translations', 'otherSites', 'team'],
     panels: ['site', 'branches', 'health', 'seo', 'backups', 'studioOpts', 'sites', 'deliver', 'team', 'roles', 'changelog', 'outline', 'connections'] }

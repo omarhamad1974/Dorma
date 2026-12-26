@@ -170,7 +170,7 @@ function normalizeProposal(d, today = "") {
   out.client = { name: txOf(c.name), logo: typeof c.logo === "string" ? c.logo : "", logoSrc: typeof c.logoSrc === "string" ? c.logoSrc : "", logoBg: c.logoBg === "none" ? "none" : "white" };
   ["title", "welcome", "closing"].forEach(k => { out[k] = txOf(src[k]); });
   out.date = typeof src.date === "string" ? src.date : today;
-  out.kind = ["proposal", "offer", "catalogue", "showcase", "other"].includes(src.kind) ? src.kind : "proposal";
+  out.kind = ["proposal", "offer", "catalogue", "showcase", "other", "portfolio"].includes(src.kind) ? src.kind : "proposal";
   out.catalogue = normalizeCatalogueData(src.catalogue);
   out.cover = typeof src.cover === "string" ? src.cover : "";
   out.services = (Array.isArray(src.services) ? src.services : [])
