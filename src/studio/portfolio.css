@@ -189,7 +189,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-l
 .st-inks .edge.m{background:var(--extra);margin-inline-start:-6mm}.st-inks .edge.y{background:var(--pop);margin-inline-start:-12mm}
 .st-inks.sq .edge{inset-inline-start:0;width:210mm;top:92mm;height:111mm;margin:0!important;clip-path:polygon(0 22%,100% 0,100% 100%,0 100%)}.st-inks.sq[dir=rtl] .edge{clip-path:polygon(0 0,100% 22%,100% 100%,0 100%)}.st-inks.sq .edge.m{transform:translateY(-4mm)}.st-inks.sq .edge.y{transform:translateY(-8mm)}
 .st-inks .k-cover .logo{top:16mm;inset-inline-start:14mm;height:20mm}
-.st-inks .k-cover .ttl{position:absolute;top:66mm;inset-inline-start:14mm;width:112mm;max-height:76mm;padding-block:3mm}.st-inks .k-cover .ttl p{font-size:12pt;margin-top:4mm;max-width:88mm}
+.st-inks .k-cover .ttl{position:absolute;top:66mm;inset-inline-start:14mm;width:92mm;max-height:76mm;padding-block:3mm}.st-inks .k-cover .ttl p{font-size:12pt;margin-top:4mm;max-width:88mm}
 .st-inks .k-cover.nopic .ttl{width:230mm}
 .st-inks .k-cover .for{bottom:22mm;inset-inline-start:14mm;width:92mm;flex-wrap:wrap}.st-inks .for span{flex-basis:100%;font-size:9pt;margin-bottom:-3mm}
 .st-inks.sq .k-cover .logo{top:14mm;height:17mm}.st-inks.sq .k-cover .ttl{top:40mm;width:150mm;max-height:52mm}.st-inks.sq .k-cover .for{bottom:auto;top:14mm;inset-inline:auto 14mm;width:70mm;justify-content:flex-end}.st-inks.sq .for span{text-align:end}
