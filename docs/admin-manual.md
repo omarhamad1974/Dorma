@@ -630,6 +630,15 @@ Works out what a print job costs you and what to charge. Only the owner sees it,
 - **Price a job:** choose cards, flyers and brochures, booklets or large prints, then the size in cm, quantity, paper or material, printing and finishing. It picks the cheapest press, or only the one you choose. Under the price: every cost line, the other presses, and the price for other quantities. A job can have its own margin.
 - **Copy for a client** copies the job and its price in English or Arabic, without your costs or margin.
 
+**Price a job by voice.** On *Price a job*, choose English or عربي, press the microphone and say the job, such as "five hundred A5 flyers, both sides, gloss 150, matte lamination" or "خمسمية فلاير A5 وشين كوشيه لامع ١٥٠ سلوفان مط".
+
+- If something is missing, it asks for it aloud, one question at a time, and listens again. You can also tap an answer or type it.
+- When the job is complete it reads the job and its price back. Without a margin it says what the job costs you. The boxes below are filled in, so you can check every line.
+- Then change one thing: "make it a thousand", "without lamination", "change the paper to 300 gsm", "خليها ألف". **New job** starts again, or just say another whole job.
+- It knows only your own papers, materials, presses and finishing. A weight that is not in your list is said, with the nearest ones to choose from. If one paper is stocked in several sheet sizes, the cheapest that works is used.
+- Turn off **Say questions and prices aloud** when a client is beside you. In Arabic, choose the accent it listens for.
+- It works best in Chrome, Edge and Safari. The browser's own speech service turns your voice into text and needs the internet; your costs are never sent to it. Some phones want a press before each answer.
+
 ### Price requests (Clients → Price requests)
 A simple request for prices (RFQ) to **one person on the team**: you describe what the client needs, they fill in the prices. Nothing here is ever on the public site.
 - **New price request**, then **Client**: pick one from Clients and leads (their name and logo fill in) or type a name. A typed name can be kept with **Save “…” as a new client**. Add or change the **client logo** from the Library.
