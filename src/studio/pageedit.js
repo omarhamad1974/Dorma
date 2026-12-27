@@ -35,7 +35,7 @@ import { askConfirm } from './confirmdlg';
 import { SVC_BUTTONS, svcButton, tidySvcButton, svcFromPick } from './svcbuttons';
 import { POP_CTA_CHOICES } from './popcta';
 import { iconSource, colourAllServices } from './iconsource';
-import { lookBadge, openLook } from './sitestylepanel';
+import { lookBadge, openLook, siteColoursButton } from './sitestylepanel';
 import { sourcesBox } from './sourcepanel';
 import { openDesignPicker } from './designpicker';
 import { designScene } from './designscene';
@@ -578,7 +578,7 @@ export function mountPageEdit(root, api) {
     /* Site style or Custom for what was tapped: the section (or pop-up), and a tapped item's own icon look */
     const again = () => { dirty = true; const nl = locatePick(Store.draft, last) || loc; render(last, nl); };
     const lookRow = (t, what) => h('div', { class: 'ls-line pe-look' }, h('span', { class: 'pe-k', text: what }), lookBadge(t, { onChange: again }),
-      h('button', { type: 'button', class: 'btn sm', text: 'Make site default or reset…', onclick: () => openLook(t, { onChange: again }) }));
+      h('button', { type: 'button', class: 'btn sm', text: 'Make site default or reset…', onclick: () => openLook(t, { onChange: again }) }), t.kind === 'item' ? null : siteColoursButton(t, again));
     const looks = [];
     if (loc.kind === 'section' && loc.edit && loc.edit.type !== 'block') looks.push(lookRow({ kind: 'section', sec: loc.edit }, loc.linked ? 'Saved section look' : 'Section look'));
     if (loc.kind === 'modal') looks.push(lookRow({ kind: 'modal', modal: loc.modal }, 'Pop-up look'));

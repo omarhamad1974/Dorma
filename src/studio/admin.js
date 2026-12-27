@@ -119,7 +119,7 @@ import { makeDraftHistory, replaceInPlace } from './history';
 import { sectionMenuItems, bulkBar, pageLookButtons, undoTools } from './sectiontools';
 import { pagesBulkButton, pagesBulkCard } from './pagebulkpanel';
 import { postsBulkButton, postsBulkCard } from './postbulkpanel';
-import { lookBadge, openLook, customPlacesCard, undoToast } from './sitestylepanel';
+import { lookBadge, openLook, siteColoursButton, customPlacesCard, undoToast } from './sitestylepanel';
 import { lookStatus } from './sitestyle';
 import { mountPageEdit } from './pageedit';
 import { askDraftConflict } from './conflictdlg';
@@ -617,8 +617,11 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       const t=h("textarea",{id,rows:3}); t.value=(obj[key]||[]).join("\n");
       t.addEventListener("input",()=>set(t.value.split("\n").map(s=>s.trim()).filter(Boolean))); wrap.append(expandable(t,opts.groupLabel?opts.groupLabel+" · "+label:label)); break; }
     case "range": {
-      const i=h("input",{id,type:"range",min:opts.min??0,max:opts.max??1,step:opts.step??.01,value:obj[key]??0}), o=h("output",{text:obj[key]});
-      i.addEventListener("input",()=>{ o.textContent=i.value; set(+i.value,opts.theme?{theme:true}:undefined); }); wrap.append(rangeRow(i,o,label)); break; }
+      /* opts.same: another setting this one follows until it is moved (the size on phones follows the size) */
+      const same=opts.same, free=()=>!!same&&!(obj[key]>0), val=()=>free()?obj[same]??1:obj[key]??0;
+      const i=h("input",{id,type:"range",min:opts.min??0,max:opts.max??1,step:opts.step??.01,value:val()}), o=h("output",{text:free()?"Same":obj[key]});
+      const back=same?h("button",{type:"button",class:"btn sm ghost",text:"Same as on computers",hidden:free()||null,onclick:()=>{ set(""); i.value=val(); o.textContent="Same"; back.hidden=true; }}):null;
+      i.addEventListener("input",()=>{ o.textContent=i.value; if (back) back.hidden=false; set(+i.value,opts.theme?{theme:true}:undefined); }); wrap.append(rangeRow(i,o,label)); if (back) wrap.append(back); break; }
     case "color": {
       /* opts.optional: the value may be empty, meaning "follow the global / site colour" (opts.fallback shows which). */
       const opt=!!opts.optional, val=()=>hexOk(obj[key])?obj[key]:"", fb=()=>{ const f=typeof opts.fallback==="function"?opts.fallback():opts.fallback; return hexOk(f)?f:"#000000"; };
@@ -1959,7 +1962,7 @@ const goStyle=text=>h("div",{class:"go-style"},h("p",{class:"adm-intro",style:"m
 const gocTab=w=>/flow/.test(w)?"flows":/modal|pop-up/.test(w)?"modals":/animation/.test(w)?"motion":/section look/.test(w)?"layout":/header/.test(w)?"headerMenu":/text/.test(w)?"text":/slide|carousel/.test(w)?"carousels":"style";
 /** "Use global" / "Custom" switch. The flag lives in holder.custom[key], or in holder[key][flag] when flag is given. */
 /** A line with the Site style / Custom badge and a Look button (pages and modals). */
-function lookLine(t,hint){ return h("div",{class:"ls-line"},lookBadge(t,{onChange:()=>openPanel(Admin.panel)}),h("button",{class:"btn sm",type:"button",text:"Make site default or reset…",onclick:()=>openLook(t,{onChange:()=>openPanel(Admin.panel)})}),h("span",{class:"hint",text:hint})); }
+function lookLine(t,hint){ return h("div",{class:"ls-line"},lookBadge(t,{onChange:()=>openPanel(Admin.panel)}),h("button",{class:"btn sm",type:"button",text:"Make site default or reset…",onclick:()=>openLook(t,{onChange:()=>openPanel(Admin.panel)})}),siteColoursButton(t,()=>openPanel(Admin.panel)),h("span",{class:"hint",text:hint})); }
 function globalOrCustom(holder,key,{what="settings",flag=null,body,onChange=()=>{}}){
   const get=()=>flag?!!(holder[key]&&holder[key][flag]):!!(holder.custom&&holder.custom[key]);
   const put=v=>{ if (flag){ if (key==="style") lookStyle(holder); else if (!holder[key]||typeof holder[key]!=="object") holder[key]={}; holder[key][flag]=v; } else { if (!holder.custom||typeof holder.custom!=="object") holder.custom={}; holder.custom[key]=v; } };
@@ -2367,7 +2370,7 @@ function panelPages(body){
       /* The page's own look sits in one closed card under the sections; its parts fold inside it. */
       const fold=(title,...kids)=>h("details",{},h("summary",{},title),...kids);
       const st=lookStatus(D,{kind:"page",page:p});
-      const lookCard=card(h("span",{class:"grow"},"This page's look"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),
+      const lookCard=card(h("span",{class:"grow"},"This page's look"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),siteColoursButton({kind:"page",page:p},()=>openPanel("pages")),
         h("details",{class:"pl-look"},h("summary",{},h("span",{class:"pl-look-sum",text:(st.custom?"Uses its own: "+st.words.join(", "):"Follows the site style")+" · open to change this page's theme, rhythm, cards, text and header"})),
           fold("Page theme (look, motion and background in one press)",...pageThemeCard(p,(t,...kids)=>kids,()=>openPanel("pages"))),
           fold("Page rhythm",h("p",{class:"adm-intro",style:"margin:0",text:"How the sections of this page follow each other, so a long page does not look like the same box repeated. A section with its own background, spacing or layout keeps it; heroes, banners, photos and videos are left alone. Heading beside the content works from 1100px wide."}),fieldsFor(p,[["rhythm","select","Rhythm",{options:RHYTHMS}]],()=>{ if (!p.rhythm) delete p.rhythm; touch({theme:true}); })),

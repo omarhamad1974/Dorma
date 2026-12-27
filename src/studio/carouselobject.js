@@ -22,7 +22,7 @@ const known = (list, v) => (list.some((x) => x[0] === v) ? v : '');
 /** The carousel's 3D settings, cleaned; null when it has no object. */
 export function objectSettings(sec) {
   const s = sec || {}, mode = known(OBJ_MODES, s.object); if (!mode) return null;
-  return { mode, move: known(OBJ_MOVES, s.objMove), side: known(OBJ_SIDES, s.objSide), size: num(s.objSize, 0.5, 1.6, 1), behind: known(OBJ_BEHIND, s.objBehind), bg: /^#[\da-f]{6}$/i.test(s.objBg || '') ? s.objBg : '', phones: s.objPhones !== false };
+  return { mode, move: known(OBJ_MOVES, s.objMove), side: known(OBJ_SIDES, s.objSide), size: num(s.objSize, 0.5, 1.6, 1), sizePhone: num(s.objSizePhone, 0.5, 1.6, 0), behind: known(OBJ_BEHIND, s.objBehind), bg: /^#[\da-f]{6}$/i.test(s.objBg || '') ? s.objBg : '', phones: s.objPhones !== false };
 }
 /* Printing services that would all get the notebook: a closer ready model for each, so a carousel doesn't repeat itself.
    Only where nobody chose a model for the service or one above it. */
@@ -81,9 +81,9 @@ export function moveAt(from, to, p, { swap = false, slide = false, move = '' } =
 /** The small drift while it stands still, `t` seconds in. */
 export const driftAt = (t, calm = false) => { const a = calm ? 0.5 : 1; return { turn: Math.sin(t * 0.9) * 5 * a, tilt: Math.sin(t * 0.7) * 2 * a, y: Math.sin(t * 1.2) * 0.012 * a }; };
 /** A pose on a stage of w × h: what turn3dgl.js draws. Arabic: mirrored. Phones: in the middle of the room above the words
-    (room: where it starts and ends, from 0 at the top to 1 at the bottom of the carousel). */
-export function onStage(pose, v, { phone = false, rtl = false, room = [0.12, 0.38] } = {}) {
+    (room: where it starts and ends, from 0 at the top to 1 at the bottom of the carousel; grow: its own size on phones ÷ the size on computers). */
+export function onStage(pose, v, { phone = false, rtl = false, room = [0.12, 0.38], grow = 1 } = {}) {
   const s = rtl ? -1 : 1;
-  if (phone) { const tall = Math.max(0.12, room[1] - room[0]); return { x: pose.x * 0.18 * s * v.w, y: (0.5 - (room[0] + room[1]) / 2 + (pose.y - 0.05) * tall) * v.h, k: Math.min(v.w * 0.42, v.h * tall * 0.6) * (pose.k / 0.34), turn: pose.turn * s, tilt: pose.tilt }; }
+  if (phone) { const tall = Math.max(0.12, room[1] - room[0]); return { x: pose.x * 0.18 * s * v.w, y: (0.5 - (room[0] + room[1]) / 2 + (pose.y - 0.05) * tall) * v.h, k: Math.min(v.w * 0.42, v.h * tall * 0.6) * (pose.k / 0.34) * grow, turn: pose.turn * s, tilt: pose.tilt }; }
   return { x: pose.x * s * v.w, y: pose.y * v.h, k: Math.min(v.h, v.w * 0.62) * pose.k, turn: pose.turn * s, tilt: pose.tilt };
 }

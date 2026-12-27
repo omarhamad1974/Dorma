@@ -93,18 +93,18 @@ function start(cfg, sec, S, root, stage, dispose) {
   /* the object follows the scroll a moment later, so it feels heavy */
   const frame = (_t, dt) => {
     if (!on || !seen && _t || !W) return;
-    const p = poseAt(S, progress, plan), k = 1 - Math.pow(0.0022, Math.min(100, dt) / 1000), rtl = document.documentElement.dir === 'rtl' ? -1 : 1, phone = W < 768;
+    const p = poseAt(S, progress, plan), k = 1 - Math.pow(0.0022, Math.min(100, dt) / 1000), rtl = document.documentElement.dir === 'rtl' ? -1 : 1, phone = W < 768, mySize = (phone && S.sizePhone) || S.size;
     at.turn += (p.turn - at.turn) * k; at.side += (p.side - at.side) * k; at.zoom += (p.zoom - at.zoom) * k; at.under += (p.under - at.under) * k; at.px += (want.x - at.px) * k; at.py += (want.y - at.py) * k; at.t += dt / 1000;
     const float = Math.sin(at.t * 1.1) * 0.018;
     if (scene) {
       const to = who[Math.round(Math.max(0, Math.min(1, progress)) * (S.stops.length - 1))];
       if (!flip && to !== shown && cast.has(to)) flip = { to, t: 0, done: false };
       let k2 = 1, extra = 0; if (flip) { flip.t = Math.min(1, flip.t + dt / 640); const s = ease3(flip.t); k2 = 1 - 0.4 * Math.sin(Math.PI * s); if (!flip.done && s >= 0.5) { flip.done = true; shown = flip.to; scene.use(cast.get(shown).o); } extra = 180 * s - (flip.done ? 180 : 0); if (flip.t >= 1) flip = null; }
-      const v = scene.view(), big = at.zoom * S.size * (phone ? Math.min(0.74, v.w * 0.42) : Math.min(1.12, v.w * 0.25));
+      const v = scene.view(), big = at.zoom * mySize * (phone ? Math.min(0.74, v.w * 0.42) : Math.min(1.12, v.w * 0.25));
       scene.draw({ turn: at.turn + extra + at.px * 10, tilt: (cast.has(shown) ? cast.get(shown).tilt : S.tilt) + at.py * 6, x: phone ? 0 : at.side * rtl * v.w * 0.235, y: phone ? v.h * 0.19 : v.h * (0.02 + 0.15 * at.under), k: big * k2 * (phone ? 1 : 1 - 0.28 * at.under), lift: float });
     } else if (spin) {
       if (frames) spin.put(frames[frameAt(at.turn, frames.length)]);
-      const hh = Math.min(phone ? H * 0.46 : H * 0.72, (phone ? W * 0.86 : W * 0.44) / spin.ratio) * S.size * at.zoom * (phone ? 1 : 1 - 0.28 * at.under);
+      const hh = Math.min(phone ? H * 0.46 : H * 0.72, (phone ? W * 0.86 : W * 0.44) / spin.ratio) * mySize * at.zoom * (phone ? 1 : 1 - 0.28 * at.under);
       spin.cv.style.height = hh + 'px'; spin.cv.style.width = hh * spin.ratio + 'px';
       spin.cv.style.transform = `translate(-50%,-50%) translate(${phone ? 0 : at.side * rtl * W * 0.235}px,${phone ? -H * 0.19 : -H * 0.15 * at.under}px)`;
     }

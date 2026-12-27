@@ -27,7 +27,7 @@ export function carouselObject(cfg, { set, first, words }) {
   let room = null, goal = null, beat = 0;
   const measure = () => { const r = el.getBoundingClientRect(), w = words ? wordsTop(words) : null, hd = document.querySelector('.site-head'), top = hd ? Math.max(0, hd.offsetHeight - 4) / (r.height || 1) : 0.1;
     goal = r.height && w != null ? [top, Math.max(top + 0.12, Math.min(0.6, (w - r.top) / r.height - 0.01))] : [0.12, 0.38]; };
-  const place = () => { if (!phone()) return { rtl: rtl() }; if (!goal || beat++ % 20 === 0) measure(); room = room ? room.map((v, i) => v + (goal[i] - v) * 0.12) : goal; return { phone: true, rtl: rtl(), room }; };
+  const place = () => { if (!phone()) return { rtl: rtl() }; if (!goal || beat++ % 20 === 0) measure(); room = room ? room.map((v, i) => v + (goal[i] - v) * 0.12) : goal; return { phone: true, rtl: rtl(), room, grow: set.sizePhone ? set.sizePhone / set.size : 1 }; };
 
   /* the still picture, where 3D can't be drawn */
   const poster = (x) => { const t = modelThumb(x.m); el.textContent = ''; if (!t) return; const at = onStage(x.pose, { w: 100, h: 100 }, place());

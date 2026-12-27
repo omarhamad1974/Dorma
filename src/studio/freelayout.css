@@ -13,6 +13,7 @@
 .fl-picture{overflow:hidden}
 .fl-picture .fl-ph,.fl-picture .fl-empty{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto!important}
 .fl-picture .fl-ph :is(img,video,canvas){width:100%;height:100%;object-fit:cover}
+.fl-model>:is(.ms,.fl-empty){position:absolute;inset:0;width:100%;height:100%}
 .fl-picture.fl-contain .fl-ph :is(img,video,canvas){object-fit:contain}
 .fl-picture.fl-round{border-radius:var(--radius,10px)}
 .fl-empty{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--fg) 6%,transparent) 0 10px,transparent 10px 20px);border:1px dashed var(--faint)}

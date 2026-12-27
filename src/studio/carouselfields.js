@@ -14,7 +14,7 @@ export const CAROUSEL_FOLDS = {
   text: ['look', 'fresh', 'freshPaint', 'freshA', 'freshB', 'freshC'],
   pictures: ['defaultMedia', 'defaultMobileMedia', 'layout', 'sideShape', 'sideColor', 'sideBg', 'sideSize', 'useCutout'],
   motion: ['change', 'dotSize', 'hallBg', 'hallGates', 'hallDots', 'hallMirror', 'steps', 'autoplay', 'timing', 'replayFlow', 'sound', 'volume'],
-  object: ['object', 'objModel', 'objSkins', 'objMove', 'objSide', 'objSize', 'objBehind', 'objBg', 'objPhones'],
+  object: ['object', 'objModel', 'objSkins', 'objMove', 'objSide', 'objSize', 'objSizePhone', 'objBehind', 'objBg', 'objPhones'],
   layout: ['height', 'heightPx', 'controls', 'arrowsPhone', 'counter', 'nextLabel', 'hud'],
   link: ['flowId'],
 };

@@ -6,6 +6,8 @@ import { h, emphasize, eyebrowEl, buttonEl, mediaBox, mediaItem, iconSvg, hexOk,
 import { layoutFor, gridArea, rowsUsed, growsTall, SHAPE_IDS, FRAME_IDS } from './freelayout';
 import { shapeSvg } from './frames';
 import { logoBlock } from './extras';
+import { modelOf, stageSettings } from './modelsections';
+import { modelStage } from './modelstage';
 import './freelayout.css';
 import './frames.css';
 
@@ -20,7 +22,7 @@ function innerSection(cfg, b, sid) {
   const s = ((cfg && cfg.__inside) || {})[b.blockId]; return s ? { ...s, id: sid + '-' + b.id } : null;
 }
 
-function boxEl(cfg, b, sid) {
+function boxEl(cfg, b, sid, dispose) {
   const align = ['start', 'center', 'end'].includes(b.align) ? b.align : 'start', valign = ['start', 'center', 'end'].includes(b.valign) ? b.valign : 'center';
   const el = h('div', { class: 'fl-box fl-' + b.kind + ' fa-' + align + ' fv-' + valign, 'data-fb': b.id || '' });
   if (b.kind === 'text') {
@@ -43,6 +45,11 @@ function boxEl(cfg, b, sid) {
       if (b.outline) el.classList.add('pf-line'); // a thin outline just outside the frame
     }
     if (b.decor) el.setAttribute('aria-hidden', 'true');
+  } else if (b.kind === 'model') {
+    // one 3D stand per box: it loads near the screen and gives its memory back when far away (modelstage.js)
+    const m = modelOf(cfg, b.model);
+    if (m) { const stage = modelStage(cfg, { ...stageSettings(b), dispose, label: plain(m.title) || plain(m.label) }); stage.show({ m, skins: b.skins }); el.append(stage.el); }
+    else el.append(h('div', { class: 'fl-empty', 'aria-hidden': 'true' }));
   } else if (b.kind === 'button') {
     const btn = buttonEl(cfg, b.button, 'more fl-btn'); if (btn) el.append(btn); if (b.mid) el.classList.add('fl-mid'); // under centred words: in the middle on phones
   } else if (b.kind === 'buttons') {
@@ -75,7 +82,8 @@ function boxEl(cfg, b, sid) {
   return el;
 }
 
-export function freeLayoutSection(cfg, sec) {
+/** @param {{ dispose?: (f: () => void) => void }} [o] */
+export function freeLayoutSection(cfg, sec, { dispose } = {}) {
   const boxes = (sec.boxes || []).filter((b) => b && !b.hidden);
   const w = h('div', { class: 'wrap' });
   const eb = eyebrowEl('', sec.eyebrow), head = h('div', { class: 'fl-head', 'data-rv': '' });
@@ -88,7 +96,7 @@ export function freeLayoutSection(cfg, sec) {
   grid.style.setProperty('--fl-rows-d', String(rowsUsed(boxes, 'desk')));
   const places = { d: new Map(layoutFor(boxes, 'desk').map((x) => [x.box, x.p])), t: new Map(layoutFor(boxes, 'tab').map((x) => [x.box, x.p])), p: new Map(layoutFor(boxes, 'phone').map((x) => [x.box, x.p])) };
   boxes.forEach((b, i) => {
-    const el = boxEl(cfg, b, sec.id); el.style.zIndex = String(i + 1);
+    const el = boxEl(cfg, b, sec.id, dispose); el.style.zIndex = String(i + 1);
     ['d', 't', 'p'].forEach((k) => { const p = places[k].get(b); if (p) el.style.setProperty('--fl-' + k, gridArea(p)); else el.classList.add('fl-off-' + k); });
     grid.append(el);
   });
