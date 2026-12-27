@@ -9,7 +9,7 @@ import { P } from './stylebits';
 const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches;
 const hidden = () => !!document.querySelector('#loader:not(.out),.pc-cover:not(.pc-out)');
 const seenInPreview = new Map(); // the studio redraws the page at every change: an effect plays there once, and again when its own settings change
-const settings = (sec) => JSON.stringify([sec.plays, sec.seconds, sec.phones, sec.printer, sec.speed, sec.stepped, sec.curve, sec.paperLook, sec.ink, sec.size]);
+const settings = (sec) => JSON.stringify([sec.plays, sec.seconds, sec.phones, sec.printer, sec.speed, sec.stepped, sec.curve, sec.paperLook, sec.ink, sec.size, sec.media, sec.arrive, sec.drift, sec.shape, sec.outline, sec.sample, sec.edge, sec.method, sec.coverTone]);
 
 /** The buttons of an effect. They keep their place from the start, so nothing jumps. */
 export function effectControls(sec) {

@@ -5,6 +5,9 @@
    Parts that do the same job in another style use the same keys, so switching a page's style keeps its words. */
 import { TONES } from './tablemodel';
 import { PRINT_REVEAL_BLANK, PRINT_REVEAL_FIELDS } from './printreveal';
+import { CMYK_BLANK, CMYK_FIELDS } from './cmykreveal';
+import { CUT_BLANK, CUT_FIELDS } from './cutreveal';
+import { BIND_BLANK, BIND_FIELDS } from './bindreveal';
 import { MODEL_BLANK, MODEL_TYPES } from './modelsections';
 
 const A = () => ({ type: 'none', target: '' }), W = { wide: true };
@@ -112,6 +115,9 @@ export const STYLE_TYPES = {
     ['draw', 'select', 'The dots first draw', { options: [['logo', 'Your logo'], ['word', 'A word']], preview: false }], ['word', 'text', 'The word (empty = your brand name; one short word is best)', { when: (o) => o.draw === 'word' }],
     ['opens', 'select', 'The dots become the video', { options: [['', 'By themselves'], ['press', 'When visitors press the button']], preview: false }], ['wait', 'range', 'Seconds the logo or word stays first', { min: .3, max: 6, step: .1, when: (o) => o.opens !== 'press' }],
     ['colour', 'select', 'Colours of the logo in dots', { options: [['', 'From the logo'], ['one', 'The text colour of the page']], preview: false, when: (o) => o.draw === 'logo' }], ['push', 'toggle', 'The dots step aside for the pointer or finger'], ['dot', 'range', 'Size of the dots', { min: 1.5, max: 5, step: .1, adv: true }], ...CLIP2, tone('the style of the page')] },
+  cmykReveal: { label: 'CMYK reveal (a picture goes on in four inks)', aka: ['CMYK', 'Four inks', 'Colour separation', 'Print effect', 'Ink reveal', 'Cyan magenta yellow black'], fields: CMYK_FIELDS({ words: TITLE, tone: tone('the style') }) },
+  cutReveal: { label: 'Print and cut (a sticker is printed, cut and applied)', aka: ['Sticker', 'Contour cutting', 'Print effect', 'Label', 'Print and cut', 'Cutter'], fields: CUT_FIELDS({ words: TITLE, tone: tone('the style') }) },
+  bindReveal: { label: 'Binding (sheets become a booklet)', aka: ['Booklet', 'Stapled', 'Glued', 'Print effect', 'Perfect binding', 'Book', 'Brochure'], fields: BIND_FIELDS({ words: TITLE, tone: tone('the style') }) },
   printReveal: { label: 'Print the webpage (a printer prints this part)', aka: ['Printer', 'Print effect', 'Printing reveal', 'Paper comes out', 'Large-format printer', 'Print in'],
     fields: PRINT_REVEAL_FIELDS({ words: TITLE, pic: ['media', 'media', 'Picture (optional)', { wide: true, allowNone: true }], tone: ['tone', 'select', 'Colour of the paper', { options: [['', 'White'], ...TONES.filter(([k]) => k && k !== 'paper')], preview: false, hint: 'The colours come from your site. Change them in Design → Whole look → Site styles.' }] }) },
   styleReveal: { label: 'Printed cards that reveal (ink clears to show the picture)', aka: ['Reveal cards', 'Ink cards', 'Halftone cards', 'Printed cards', 'Hidden cards'], fields: [...HEAD, ['how', 'select', 'The ink clears', { options: [['', 'When the card comes into view'], ['press', 'When visitors press the card']], preview: false }],
@@ -171,6 +177,9 @@ export const STYLE_BLANK = {
   styleScreens: () => ({ ...H(), button: B(), button2: B(), layout: '', flip: false, computer: '', computerOff: false, tablet: '', tabletOff: false, phone: '', phoneOff: false, categories: [], roll: true, tone: '' }),
   stylePhoneVideo: () => ({ ...H(), button: B(), button2: B(), ...clip(), layout: 'side', flip: false, phoneColor: '', turn: true, glow: true, tone: '' }),
   styleDotsVideo: () => ({ ...H(), button: B(), button2: B(), ...clip(), draw: 'logo', word: '', opens: '', wait: 1.2, colour: '', push: true, dot: 2.6, tone: '' }),
+  cmykReveal: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...CMYK_BLANK() }),
+  cutReveal: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...CUT_BLANK() }),
+  bindReveal: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...BIND_BLANK() }),
   printReveal: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), media: '', ...PRINT_REVEAL_BLANK() }),
   styleReveal: () => ({ ...H(), how: '', source: 'tree', category: '', limit: 8, items: [], moreLabel: '', tone: '' }),
   styleSlides: () => ({ ...H(), look: '', source: 'tree', category: '', categories: [], onlyTag: '', names: false, limit: 8, items: [], moreLabel: '', auto: 0, tone: '' }),
