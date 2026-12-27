@@ -455,7 +455,7 @@ const PH_RE = /(^|[^[])\[([^[\]\n]{2,120})\](?!\])/g;
 export function placeholdersIn(s) { const out = []; String(s || '').replace(PH_RE, (_, a, w) => { out.push(w.trim()); return ''; }); return out; }
 /**
  * Every placeholder word left on a site: [{ where, text, go }] (go opens the studio there: { panel, sel, section }).
- * Looks at the site settings, pages, modals, flows and saved blocks; hidden sections count too (they are still there).
+ * Looks at the site settings, pages, modals, flows and saved sections; hidden sections count too (they are still there).
  */
 export function placeholders(cfg) {
   const out = [];
@@ -471,7 +471,7 @@ export function placeholders(cfg) {
     (p.sections || []).forEach((s) => isObj(s) && walk(s, pw, { panel: 'pages', sel: p.id, section: s.id })); });
   (cfg.modals || []).forEach((m) => isObj(m) && walk(m, 'Pop-up: ' + (m.name || P(m.title) || m.id), { panel: 'modals', sel: m.id }));
   (cfg.flows || []).forEach((f) => isObj(f) && walk(f.items, 'Flow: ' + (f.name || f.id), { panel: 'flows', sel: f.id }));
-  (cfg.blocks || []).forEach((b) => isObj(b) && walk(b.section, 'Block: ' + (P(b.name) || b.id), { panel: 'blockLib', sel: b.id }));
+  (cfg.blocks || []).forEach((b) => isObj(b) && walk(b.section, 'Saved section: ' + (P(b.name) || b.id), { panel: 'blockLib', sel: b.id }));
   return out;
 }
 /** Placeholders grouped by place, for the studio list: [{ where, go, texts }] */

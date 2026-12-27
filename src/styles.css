@@ -150,6 +150,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hc-sound[hidden]{display:none}
 /* Social → Ads only carousels: the preview in an ad's shape shows only the carousel */
 html.ad-shape .site-head,html.ad-shape .site-foot,html.ad-shape .crumbs-page,html.ad-shape .bbar,html.ad-shape .studio-pill{display:none !important}
+html.blk-only :is(.site-head,.site-foot,.crumbs-page,.bbar,.wa-float){display:none !important} /* one saved section on its own (Studio → Saved sections) */
+html.blk-only #main{padding-top:0 !important}
+html.blk-only #main > .sec:first-child:not([class*="hero"],[class*="banner"],[class*="cover"],[class*="gate"]){padding-top:clamp(36px,6vw,72px)}
 html.ad-shape .hc{min-height:0}
 .hc-sound[aria-pressed="true"]{border-color:var(--accent)}
 @media (max-width:640px){.hc .tc{display:none}}
@@ -1547,6 +1550,8 @@ html.menu-open{overflow:hidden}
 .adm .lp.is-min .lp-bar{border-bottom:0}
 /* docked: the studio makes room on the right */
 .adm.lp-split{padding-right:var(--lp-w,560px)}
+/* beside the settings there is less room: the top bar's words shorten and its buttons go on a second row, so Publish is never under the preview */
+@media (min-width:901px) and (max-width:1700px){.adm.lp-split .adm-head > .adm-top{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}.adm.lp-split .adm-head > .adm-top .wf-diff .nl{display:none}}
 .adm .lp[data-layout="split"]{top:0;right:0;bottom:0;width:var(--lp-w,560px);border-radius:0;border-width:0 0 0 1px;box-shadow:none}
 .adm .lp[data-layout="split"] .lp-bar{cursor:default;padding-left:16px}
 .adm .lp[data-layout="split"] .lp-resize{display:none}
@@ -1573,6 +1578,12 @@ html.menu-open{overflow:hidden}
 html:has(.adm .lp[data-layout="sheet"]:not([hidden])){overflow:hidden}
 .dpreview{overscroll-behavior:contain}
 .adm .lp[data-layout="sheet"] .lp-resize{display:none}
+/* Saved sections on phones: the preview stays across the top, the settings scroll under it */
+.adm .lp[data-layout="top"]{top:var(--lp-at,0px);left:0;right:0;width:auto;height:40svh;border-radius:0;border-width:0 0 1px;z-index:29}
+.adm .lp[data-layout="top"] .lp-bar{cursor:default}
+.adm .lp[data-layout="top"] .lp-resize{display:none}
+.adm.lp-top .adm-body{padding-top:calc(40svh + 14px)}
+html:has(.adm.lp-top){scroll-padding-top:calc(40svh + var(--lp-at,0px))}
 @media (max-width:900px){.adm.lp-split{padding-right:0}}
 /* the site inside the preview window */
 .dpreview .studio-pill.floating{display:none}

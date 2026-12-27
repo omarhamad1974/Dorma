@@ -5,7 +5,7 @@
    - "All words and pictures in this section" lists every other box of that section, for when the tap was near but not on it.
    - Edge shapes: a page section's own top and bottom edge (wave, curve, slant…), as in its Background and edges fold.
    - Section tools: move up or down, add a section or block below (the quick-add gallery), hide, open the full editor.
-   - Linked saved blocks are edited in the block itself (every place that shows it changes), and the panel says so.
+   - Linked saved sections are edited in the block itself (every place that shows it changes), and the panel says so.
    - Add, duplicate, hide and delete at every level of what was tapped: the part itself (a heading, a button, a picture),
      the card or row it sits in, or the whole section. The same actions show on a small bar on the part in the preview,
      and "+ Add section here" lines sit between the sections there. Every change can be undone (the toast's Undo).
@@ -177,7 +177,7 @@ export function mountPageEdit(root, api) {
     const box = h('div', { class: 'pe-parts' });
     const chips = h('div', { class: 'pe-lv', role: 'radiogroup', 'aria-label': 'Change which part' }, h('span', { class: 'pe-lv-k', text: 'Change:' }));
     const acts = h('div', { class: 'pe-acts' });
-    const linkedNote = h('p', { class: 'pe-note', hidden: true, text: 'Part of a linked saved block: this changes the block on every page that shows it.' });
+    const linkedNote = h('p', { class: 'pe-note', hidden: true, text: 'Part of a linked saved section: this changes it on every page that shows it.' });
     /* Background (quickbgpanel.js) comes first on a section and on a card */
     const bgAct = (l) => (bg && l && (l.kind === 'section' ? canSectionBg(loc.edit) : l.kind === 'item' && !l.flow && canItemBg(loc.edit, l.item)) ? [['bg', 'Background', 'Colour or picture behind this ' + (l.kind === 'section' ? 'section' : l.name)]] : []);
     const actsOf = (l) => [...bgAct(l), ...levelActs(l)];
@@ -199,7 +199,7 @@ export function mountPageEdit(root, api) {
     const ask = (a) => {
       const l = levels[at];
       if (a !== 'remove' || !l || (l.kind === 'field' && l.how === 'flag')) { run(a); return; }
-      const what = l.kind === 'section' ? (l.label.startsWith('Saved block') ? 'this saved block from this page' : 'this section' + (sec ? ' “' + (secTitle(sec) || l.label) + '”' : ''))
+      const what = l.kind === 'section' ? (l.label.startsWith('Saved section') ? 'this saved section from this page' : 'this section' + (sec ? ' “' + (secTitle(sec) || l.label) + '”' : ''))
         : l.kind === 'item' ? 'this ' + l.name + ' “' + l.label + '”' : 'the ' + l.label.toLowerCase();
       askConfirm({ msg: (l.kind === 'field' ? 'Remove ' : 'Delete ') + what + '?' + (l.kind === 'section' ? '\nEverything in it goes too.' : l.kind === 'item' ? '\nEverything in it goes too.' : '') + '\nYou can undo this.',
         yesLabel: l.kind === 'field' ? 'Remove' : 'Delete', yes: () => { const i = levels.indexOf(l); if (i >= 0) at = i; run(a); } });
@@ -247,7 +247,7 @@ export function mountPageEdit(root, api) {
   const areaFor = (loc) => (loc.kind === 'flow' ? 'flows' : loc.kind === 'modal' ? 'modals' : loc.linked || loc.host === 'block' ? 'blockLib' : AREA[loc.host] || 'pages');
   /** Stops showing the designs. */
   function endDesigns() { if (!des) return; const pk = des.pick; des = null; if (pk) pk.close(true); }
-  /** The page a section is on, or null (a saved block or a pop-up). */
+  /** The page a section is on, or null (a saved section or a pop-up). */
   const pageOf = (loc) => (loc.host === 'page' && !loc.linked ? (Store.draft.pages || []).find((p) => p.id === loc.hostId) || null : null);
   /** Three (more) designs for what is in the panel now. */
   function findDesigns(loc, solo = false, done = null) {
@@ -264,12 +264,12 @@ export function mountPageEdit(root, api) {
     const live = () => (des && des.target === d.target ? des : null);
     const target = loc.kind === 'flow' ? { kind: 'flow', flow: loc.flow } : loc.kind === 'modal' ? { kind: 'modal', modal: loc.modal } : { kind: 'section', edit: loc.edit, category: (pageOf(loc) || {}).category || '' };
     const cur = loc.kind === 'section' ? loc.edit.type : '';
-    const list = d.list.map((o) => ({ label: o.label, sub: (o.from === 'block' ? 'Saved block' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : o.from === 'davinci' ? 'Made by Da Vinci' : 'Saved ' + loc.kind) + (cur && o.type !== cur ? ' · changes to: ' + typeName(o.type) : '') + (o.loses ? ' · ' + o.loses : '') }));
+    const list = d.list.map((o) => ({ label: o.label, sub: (o.from === 'block' ? 'Saved section' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : o.from === 'davinci' ? 'Made by Da Vinci' : 'Saved ' + loc.kind) + (cur && o.type !== cur ? ' · changes to: ' + typeName(o.type) : '') + (o.loses ? ' · ' + o.loses : '') }));
     if (d.pick) { d.pick.update({ list }); return; }
     const name = loc.kind === 'flow' ? 'Flow · ' + (loc.flow.name || loc.flow.id) : loc.kind === 'modal' ? 'Pop-up · ' + (loc.modal.name || P(loc.modal.title) || loc.modal.id) : typeName(loc.edit.type) + ' · ' + (secTitle(loc.sec) || typeName(loc.edit.type));
     d.pick = openDesignPicker({
       head: 'Da Vinci', title: name, moreLabel: 'Three more',
-      note: loc.linked ? 'A linked saved block: the design you use shows on every page with this block.' : '',
+      note: loc.linked ? 'A linked saved section: the design you use shows on every page with it.' : '',
       list,
       scene: (i) => designScene(Store.draft, target, i < 0 ? null : (live() || d).list[i]),
       onUse: (i) => { const x = live(); if (x) { x.pick = null; useDesign(loc, i + 1); } },
@@ -280,7 +280,7 @@ export function mountPageEdit(root, api) {
     });
   }
   function noDesignsText(loc) {
-    return loc.kind === 'flow' ? 'No other looks to show for this flow.' : loc.kind === 'modal' ? 'No other looks to show for this pop-up yet. Give another pop-up its own look (Pages and content → Pop-ups → Look) and it shows up here.' : 'No other designs saved for a ' + typeName(loc.edit.type).toLowerCase() + ' section' + (canMix(loc.edit.type) ? ' that can hold all of its words and pictures' : '') + '. Save a section like this as a block (section menu → Save as block) and it shows up here.';
+    return loc.kind === 'flow' ? 'No other looks to show for this flow.' : loc.kind === 'modal' ? 'No other looks to show for this pop-up yet. Give another pop-up its own look (Pages and content → Pop-ups → Look) and it shows up here.' : 'No other designs saved for a ' + typeName(loc.edit.type).toLowerCase() + ' section' + (canMix(loc.edit.type) ? ' that can hold all of its words and pictures' : '') + '. Save a section like this (section menu → Save to use later) and it shows up here.';
   }
   /** Uses design n (from 1): the change goes in the draft as one Undo step. */
   function useDesign(loc, n) {
@@ -293,7 +293,7 @@ export function mountPageEdit(root, api) {
     const solo = des.solo, after = des.done;
     if (solo) { const pk = des.pick; des = null; if (pk) pk.close(true); } else endDesigns();
     touch(); if (!solo) dirty = true;
-    undoToast('Design changed to “' + o.label + '”.' + (o.loses ? ' ' + o.loses + '.' : '') + (loc.linked ? ' It shows on every page with this block.' : ''), solo);
+    undoToast('Design changed to “' + o.label + '”.' + (o.loses ? ' ' + o.loses + '.' : '') + (loc.linked ? ' It shows on every page with this saved section.' : ''), solo);
     if (solo) { if (after) after(); return; }
     const nl = locatePick(Store.draft, last) || loc; render(last, nl);
   }
@@ -391,7 +391,7 @@ export function mountPageEdit(root, api) {
       sl = locatePick(D, { ...d, sec: c.id, part: 'section', flow: '' });
     }
     if (!sl) return fail('Tap a section in the preview first (Edit on page), then say it again.');
-    if (!sl.edit || sl.edit.type === 'block') return fail('This saved block is missing.');
+    if (!sl.edit || sl.edit.type === 'block') return fail('This saved section is missing.');
     if (!canShape(areaFor(sl))) return fail('Your role can\'t change the design here.');
     const sec = sl.edit;
     if (level === 'title' || level === 'cards' || level === 'buttons') {
@@ -399,7 +399,7 @@ export function mountPageEdit(root, api) {
       const o = pickOne(three); if (!o) return fail('No other looks for this ' + level.replace(/s$/, '') + '.');
       three.forEach((x) => seen.add(x.sig));
       beforeChange(); applyPartLook(sec, o.set);
-      return magicDone(levelName(level) + ' of “' + name(sec) + '”: ' + (o.label || 'as designed') + '.' + (sl.linked ? ' It shows on every page with this block.' : ''), level, null);
+      return magicDone(levelName(level) + ' of “' + name(sec) + '”: ' + (o.label || 'as designed') + '.' + (sl.linked ? ' It shows on every page with this saved section.' : ''), level, null);
     }
     const seen = seenFor('s:' + sec.id), page = d.modal ? null : pageOf(sl);
     const three = magicDesigns(D, page, sec, { make: styleMake, blank: styleBlank, seen, types: SECTION_TYPES }), was = name(sec);
@@ -408,7 +408,7 @@ export function mountPageEdit(root, api) {
     three.forEach((x) => seen.add(x.sig));
     beforeChange(); replaceInPlace(sec, restyleAt(sec, o));
     const rest = three.filter((x) => x !== o);
-    return magicDone('“' + was + '” is now “' + o.label + '”.' + (o.loses ? ' ' + o.loses + '.' : '') + (sl.linked ? ' It shows on every page with this block.' : ''), level, rest.length ? () => showOthers(sl, rest) : null);
+    return magicDone('“' + was + '” is now “' + o.label + '”.' + (o.loses ? ' ' + o.loses + '.' : '') + (sl.linked ? ' It shows on every page with this saved section.' : ''), level, rest.length ? () => showOthers(sl, rest) : null);
   }
   /** The Da Vinci button and its "i". The designs show side by side in the picker. */
   function designsBox(loc) {
@@ -531,9 +531,9 @@ export function mountPageEdit(root, api) {
       title = secTitle(sec) || T.label || 'Section';
       if (loc.host === 'page') { const p = D.pages.find((x) => x.id === loc.hostId); where = 'Page · ' + (p ? P(p.title) || p.id : loc.hostId) + ' · section ' + (loc.index + 1) + ' of ' + loc.list.length; }
       else if (loc.host === 'modal') { const m = D.modals.find((x) => x.id === loc.hostId); where = 'Pop-up · ' + (m ? m.name || P(m.title) || m.id : loc.hostId) + ' · section ' + (loc.index + 1) + ' of ' + loc.list.length; }
-      else where = 'Saved block · ' + P(loc.block && loc.block.name);
+      else where = 'Saved section · ' + P(loc.block && loc.block.name);
       slots = editSlots(edit, T.fields);
-      if (loc.linked) note = h('p', { class: 'pe-note', text: 'This is a linked saved block. Changes here change the block itself, on every page that shows it.' });
+      if (loc.linked) note = h('p', { class: 'pe-note', text: 'This is a linked saved section. Changes here change it on every page that shows it.' });
       const lv = panelLevel(Store.perms, AREA[loc.host] || 'pages');
       structure = loc.host !== 'block' && (lv === 'edit' || lv === 'publish') && !wordsOnly(Store.perms, AREA[loc.host] || 'pages');
     }
@@ -561,7 +561,7 @@ export function mountPageEdit(root, api) {
     const lookRow = (t, what) => h('div', { class: 'ls-line pe-look' }, h('span', { class: 'pe-k', text: what }), lookBadge(t, { onChange: again }),
       h('button', { type: 'button', class: 'btn sm', text: 'Make site default or reset…', onclick: () => openLook(t, { onChange: again }) }));
     const looks = [];
-    if (loc.kind === 'section' && loc.edit && loc.edit.type !== 'block') looks.push(lookRow({ kind: 'section', sec: loc.edit }, loc.linked ? 'Block look' : 'Section look'));
+    if (loc.kind === 'section' && loc.edit && loc.edit.type !== 'block') looks.push(lookRow({ kind: 'section', sec: loc.edit }, loc.linked ? 'Saved section look' : 'Section look'));
     if (loc.kind === 'modal') looks.push(lookRow({ kind: 'modal', modal: loc.modal }, 'Pop-up look'));
     if (d.part === 'icon' && loc.kind === 'section' && hit && hit.owners && hit.owners.length) { const it = hit.owners[hit.owners.length - 1].item; if (it && typeof it === 'object') looks.push(lookRow({ kind: 'item', sec: loc.edit, item: it }, 'This item\'s look')); }
 
@@ -633,7 +633,7 @@ export function mountPageEdit(root, api) {
       const loc = locatePick(D, d);
       if (!loc) { toast('That part is not there any more.'); return; }
       if (!canShape(areaFor(loc))) { toast('Your role can\'t change the design here.'); return; }
-      if (loc.kind === 'section' && (!loc.edit || loc.edit.type === 'block')) { toast('This saved block is missing.'); return; }
+      if (loc.kind === 'section' && (!loc.edit || loc.edit.type === 'block')) { toast('This saved section is missing.'); return; }
       if (panel) close(true);
       endDesigns();
       findDesigns(loc, true, onDone);

@@ -16,7 +16,7 @@ let OPEN = null;
 /**
  * @param {object} o
  * @param {string} o.title       what the designs are for ("Cards · What we print")
- * @param {string} [o.note]      a line under the title (e.g. linked block)
+ * @param {string} [o.note]      a line under the title (e.g. linked saved section)
  * @param {Array<{ label: string, sub: string }>} o.list the designs
  * @param {(i: number) => { cfg: any, page: string, modal: string }} o.scene what preview i shows (-1 = how it is now)
  * @param {(i: number) => void} o.onUse   design i (from 0) was chosen

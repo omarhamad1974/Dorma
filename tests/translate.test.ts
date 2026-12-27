@@ -101,7 +101,7 @@ describe('a batch round trip', () => {
     expect(pg.sections[0].button.label.en).toBe('Get a quote');
     expect(pg.sections[1].slides[1].lede.ar).toContain('https://dorma.ae');
     expect(pg.sections[0].title).toEqual({ en: 'We print', ar: 'نطبع' }); // existing Arabic untouched
-    expect(summaryLine({ filled: 3, kept: 1, failed: 2, linked: 1 })).toBe('3 boxes filled, 1 box already in Arabic kept, 2 boxes left for you, 1 linked block skipped (translate it under Blocks)');
+    expect(summaryLine({ filled: 3, kept: 1, failed: 2, linked: 1 })).toBe('3 boxes filled, 1 box already in Arabic kept, 2 boxes left for you, 1 linked saved section skipped (translate it under Saved sections)');
   });
 });
 
