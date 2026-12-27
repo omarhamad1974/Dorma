@@ -9,7 +9,7 @@ import { coverOf } from './servicesfill';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 export const STEP_MODES = [['', 'Open their pop-up or page'], ['stay', 'Change the slide: a picture and a line for each step']];
-export const CHANGES = [['', 'As every carousel (Design → Carousels)'], ['dots', 'Printed dots (cyan, magenta and yellow)'], ['wipe', 'Light wipe'], ['fade', 'Crossfade'], ['slide', 'Slide'], ['zoom', 'Zoom through']];
+export const CHANGES = [['', 'As every carousel (Design → Carousels)'], ['dots', 'Printed dots (cyan, magenta and yellow)'], ['walk', 'Walk through a hall of your pictures (3D)'], ['wipe', 'Light wipe'], ['fade', 'Crossfade'], ['slide', 'Slide'], ['zoom', 'Zoom through']];
 const known = (v) => typeof v === 'string' && v !== '' && CHANGES.some((c) => c[0] === v);
 /** The way pictures change on this carousel. */
 export const changeOf = (motion, sec) => (sec && known(sec.change) ? sec.change : motion && known(motion.transition) ? motion.transition : 'wipe');

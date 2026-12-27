@@ -25,3 +25,13 @@
   .hc-steps .sep{display:none}
   .hc-steps .fi:is(.k-button,.k-text){flex-direction:column;gap:8px;padding:0;width:100%;font-size:.78rem;line-height:1.25;text-align:center}
 }
+/* the walk through a hall (walkhall.js) */
+.hc-hall{position:absolute;inset:0;z-index:2;background:var(--hall,var(--ink))}
+.hc-hall>canvas{position:absolute;inset:0;width:100%;height:100%;animation:hc-hall-in .8s ease both}
+@keyframes hc-hall-in{from{opacity:0}}
+.hc.hc-walk .stage{inset:0;transform:none!important}
+.hc.hc-lighthall .shade-hero{background:linear-gradient(90deg,color-mix(in srgb,var(--hall) 88%,transparent),color-mix(in srgb,var(--hall) 62%,transparent) 36%,transparent 52%)}
+[dir=rtl] .hc.hc-lighthall .shade-hero{background:linear-gradient(-90deg,color-mix(in srgb,var(--hall) 88%,transparent),color-mix(in srgb,var(--hall) 62%,transparent) 36%,transparent 52%)}
+@media (max-width:760px){.hc.hc-lighthall .shade-hero,[dir=rtl] .hc.hc-lighthall .shade-hero{background:linear-gradient(0deg,color-mix(in srgb,var(--hall) 90%,transparent) 55%,transparent 72%)}}
+.hc.hc-lighthall .flow .fi:is(.k-button,.k-text),.hc.hc-lighthall .hc-go .more{color:var(--fg)}
+@media (min-width:761px){.hc.hc-walk .hc-say{max-width:34ch}}

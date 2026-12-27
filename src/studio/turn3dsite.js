@@ -13,14 +13,14 @@ const webgl = () => { try { return !!document.createElement('canvas').getContext
 const isPhone = () => matchMedia('(max-width: 767px)').matches;
 
 /** A Library picture ready to be put on the object: { image, ratio } or null. */
-export async function picture(cfg, id) {
+export async function picture(cfg, id, most = 2048) {
   const m = id && mediaItem(cfg, id); if (!m) return null;
   if (m.kind === 'scene') { const c = sceneCanvas(m.scene); return { image: c, ratio: c.width / c.height }; }
   const u = m.kind === 'image' && mediaUrl(m); if (!u) return null;
   const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = u;
   try { await im.decode(); } catch { return null; }
   /* very large pictures are brought down: phones refuse them as textures */
-  const k = Math.min(1, 2048 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+  const k = Math.min(1, most / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return { image: c, ratio: c.width / c.height };
 }
 

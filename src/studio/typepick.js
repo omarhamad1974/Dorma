@@ -504,6 +504,7 @@ function menuHover(v){ const p={fade:"hBright",line:"hLine",lift:"hRaise",glow:"
 const DOT_MASK="radial-gradient(circle,#000 42%,transparent 46%) 0 0/9px 9px";
 function transition(v){
   if (v==="dots") return thumb(sPic("inset:0")+["#00a0dc","#ed0677","#ffcb08"].map((c,i)=>part("tp-t",`inset:0;background:${c};mix-blend-mode:multiply;--i:${i};-webkit-mask:${DOT_MASK};mask:${DOT_MASK};mask-position:${i*3}px ${i*2}px;-webkit-mask-position:${i*3}px ${i*2}px;`+anim("zoomThrough"))).join(""));
+  if (v==="walk") return thumb(part("","inset:0;position:absolute;background:#0b1630")+sPic("inset:26% 56% 26% 8%;transform:perspective(60px) rotateY(18deg);")+sPic("inset:14% 6% 14% 46%;"+anim("zoomThrough"),"tp-pic-b"));
   const p={wipe:"wipe",fade:"fade",slide:"fromSide",zoom:"zoomThrough"}[v]; if (!p) return null;
   return thumb(sPic("inset:0")+sPic("inset:0;"+anim(p),"tp-pic-b")+(v==="wipe"?part("tp-wline",anim("fromSide")):"")); }
 function titleReveal(v){
