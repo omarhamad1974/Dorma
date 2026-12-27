@@ -24,7 +24,7 @@ export const PHONE_FOLDS = {
   sites: ['kits'],
   stock: ['set up'],
   ai: { all: true, but: ['status', 'settings', 'try it'] },
-  svcRefs: ['each service', 'house rules'],
+  svcRefs: ['your references file', 'house rules'],
   glossary: ['words to avoid', 'closing lines', 'tone and wording', 'check a text', 'add names'],
   social: ['colours and logo', 'video', 'what make everything'],
   socialSet: { all: true, but: ['connections'] },

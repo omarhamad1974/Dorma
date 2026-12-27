@@ -8,6 +8,7 @@
    the service of the section/page/pop-up being edited, else the services named in the text. */
 import { foldText } from './searchtext.js';
 import { catChain, isServiceCat, shownCategories, labelOf } from './libcats.js';
+import { offCategories } from './serviceoff.js';
 import { textLengths } from './ailengths.js';
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
@@ -273,10 +274,23 @@ export function refPrompt(cfg, ids, { maxLinks = 3 } = {}) {
   return { text, urls: urls.slice(0, maxLinks), names };
 }
 
-/** Counts for the panel. */
+/**
+ * Which services have a reference, in tree order: [{ id, state, brief, links, notes, unused, from, hidden }].
+ * state: 'none' (nothing written), 'part' (no brief or no links), 'full'. from: the service above it whose reference the AI
+ * uses meanwhile. hidden: Hidden for now (itself or a level above), so it isn't counted as missing.
+ */
+export function refStatus(cfg) {
+  const off = offCategories(cfg);
+  return serviceCats(cfg).map((c) => {
+    const r = cleanRef(c.ref), brief = !!(r && (r.brief || r.briefAr)), links = r ? r.links.length : 0;
+    const up = r ? null : catChain(cfg, c.id).slice(1).find((x) => hasRef(x) && !cleanRef(x.ref).off);
+    return { id: c.id, state: !r ? 'none' : brief && links ? 'full' : 'part', brief, links, notes: !!(r && r.notes), unused: !!(r && r.off), from: up ? up.id : '', hidden: off.has(c.id) };
+  });
+}
+/** Counts for the panel: services on the site, how many have no reference or only part of one, and entries not linked yet. */
 export function refCounts(cfg) {
-  const cats = serviceCats(cfg);
-  return { services: cats.length, withRef: cats.filter(hasRef).length, loose: refSettings(cfg).loose.length };
+  const rows = refStatus(cfg).filter((r) => !r.hidden), n = (s) => rows.filter((r) => r.state === s).length;
+  return { services: rows.length, missing: n('none'), part: n('part'), withRef: rows.length - n('none'), loose: refSettings(cfg).loose.length };
 }
 
 /* ---------- names from the file ---------- */

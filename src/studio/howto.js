@@ -48,6 +48,8 @@ export const HOWTO = [
     steps: ['In any text box press the AI button beside it.', 'Choose the style and length, read the suggestion and press Use this.', 'For bigger jobs: Writing help → AI writer.'], go: { panel: 'ai' } },
   { group: 'Words and pictures', id: 'service-texts', title: 'Rewrite the texts of a few services with AI', words: 'service services description short long reference write every overwrite',
     steps: ['Site care → Site check → Missing texts → Services.', 'Find the service, then press Again beside the text you want written again (add a note if you like).', 'Undo beside it brings the old text back. Write everything missing fills every gap at once.'], go: { panel: 'langcheck' } },
+  { group: 'Words and pictures', id: 'missing-references', title: 'See which services have no reference for the AI', words: 'service facts references brief links missing empty services categories writing',
+    steps: ['Writing help → Service facts for AI.', 'Each service opens on Missing reference: the ones with nothing written yet.', 'Open a service and write its brief or add links.'], go: { panel: 'svcRefs' } },
   { group: 'Words and pictures', id: 'missing-translation', title: 'Find and fill missing Arabic or English texts', words: 'arabic english translation missing language',
     steps: ['Site check → Missing texts.', 'Go there opens each missing box.', 'Fill the gaps with AI or type them.'], go: { panel: 'langcheck' } },
   { group: 'Words and pictures', id: 'add-photos', title: 'Add pictures or videos', words: 'photo picture image video upload library',
