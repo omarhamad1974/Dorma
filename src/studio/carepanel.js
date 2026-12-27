@@ -4,6 +4,7 @@
    It also shows whether the database is being kept awake and how big it is.
    Backups: download everything as one file, bring a file back, and the version history (publishes, snapshots and
    safety copies) with labels, pins, compare, download and "Put in draft". */
+import { phone } from './shortphone';
 import './care.css';
 import { h, clone } from './core';
 import { Store, Social, Proposals, listVersions, versionConfig, restoreVersion, siteOtherCopy, swapSiteOtherCopy, saveSnapshot, updateVersion, deleteVersion, replaceDraft, databaseSize, keepAliveLog, pingNow, backupExtras, loadProposals, saveProposal, scheduleSocialSave } from './store';
@@ -53,7 +54,7 @@ function panelHealth(body) {
     CHECKS.forEach(([ck, name]) => {
       const rows = shown.filter(x => x.check === ck); if (!rows.length) return;
       const worst = rows.some(x => x.level === "error") ? "error" : rows.some(x => x.level === "warn") ? "warn" : "info";
-      const LIMIT = 25, all = !!HV.open[ck], items = h("div", { class: "hc-list" });
+      const LIMIT = phone() ? 5 : 25, all = !!HV.open[ck], items = h("div", { class: "hc-list" });
       (all ? rows : rows.slice(0, LIMIT)).forEach(x => items.append(issueRow(x, draw)));
       if (rows.length > LIMIT) items.append(h("button", { class: "btn sm", type: "button", style: "align-self:flex-start", text: all ? "Show fewer" : "Show all " + rows.length, onclick: () => { HV.open[ck] = !all; draw(); } }));
       out.append(card(h("span", { class: "grow" }, h("i", { class: "hc-dot lv-" + worst }), name + " · " + rows.length), items));
