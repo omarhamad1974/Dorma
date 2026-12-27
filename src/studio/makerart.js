@@ -1018,5 +1018,5 @@ async function loadAudio(url){
 /** A still picture as a file: JPG (smaller) or PNG (sharpest text). */
 function canvasBlob(c,type="image/jpeg",q=.92){ return new Promise(res=>c.toBlob(b=>res(b),type,q)); }
 
-export { E, wrapLines, fitText, fillBg, cover, drawOverlay, stripes, words, drawLogo, drawCard, drawIntro, drawOutro, drawFrame, DONE,
+export { E, wrapLines, fitText, fillBg, cover, drawOverlay, stripes, words, drawLogo, drawCard, drawIntro, drawOutro, drawFrame, drawVoiceLine, DONE,
   drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, smoothOk, loadAudio, canvasBlob, svgRatio };
