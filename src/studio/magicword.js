@@ -2,11 +2,11 @@
    Say your magic word ("Da Vinci" unless you choose another) while the live preview is open, and the part you
    are on gets a new design at once: the studio makes three designs, picks one of them, swaps it in and shows Undo.
    Free: no AI. The designs are the same ones the Da Vinci button on the page offers (magicstyles.js: modern designs, the
-   seven site styles, moving and 3D parts, templates and saved blocks), and Page themes (pagethemes.js).
+   seven site styles, moving and 3D parts, templates and saved sections), and Page themes (pagethemes.js).
 
    How far it goes (say the magic word, then the level; nothing after it means the section):
-     section   the section you tapped, or the one in view            (modern designs, site styles, moving and 3D parts, templates, saved blocks)
-     block     a linked saved block: changes it on every page        (same designs as a section)
+     section   the section you tapped, or the one in view            (modern designs, site styles, moving and 3D parts, templates, saved sections)
+     block     a linked saved section: changes it on every page        (same designs as a section)
      carousel  the hero carousel you are on, else the page's first one
      flow      the flow you tapped, else the section's flow, else the page's first flow
      pop-up    the pop-up open in the preview
@@ -60,7 +60,7 @@ export const MAGIC_LEVELS = [
   ['title', 'The title', /\b(title|titles|heading|headings|headline)\b|عنوان|العنوان|العناوين/],
   ['cards', 'The cards', /\b(cards?|tiles?|boxes)\b|بطاقات|البطاقات|كروت|الكروت/],
   ['buttons', 'The buttons', /\b(buttons?)\b|ازرار|الازرار|زر|الزر/],
-  ['block', 'The saved block', /\b(block|blocks)\b|بلوك|البلوك|كتله/],
+  ['block', 'The saved section', /\b(block|blocks)\b|بلوك|البلوك|كتله/],
   ['section', 'The section', /\b(section|part|this)\b|قسم|القسم|هذا/],
 ];
 const AGAIN = /\b(again|another|more|one more)\b|مره اخري|كمان|ثاني|غيره/;
@@ -149,7 +149,7 @@ export function flowIn(cfg, sections, sec) {
 export const MAGIC_HELP = [
   ['new', 'Make a new one (or a new carousel, flow, page or page style)', 'Opens Design → Da Vinci and shows three new designs, to use or keep in your templates.'],
   ['section', 'Section (or say nothing after the word)', 'The section you tapped, or the one in view: a modern design, a site style, a moving or 3D part, or an older template.'],
-  ['block', 'Block', 'A linked saved block: the new design shows on every page that has it.'],
+  ['block', 'Saved section', 'A linked saved section: the new design shows on every page that has it.'],
   ['carousel', 'Carousel', 'The hero carousel you are on, or the page\'s first carousel.'],
   ['flow', 'Flow', 'The flow you tapped, or the section\'s flow: its size, marks, layout and animation. The buttons stay.'],
   ['popup', 'Pop-up', 'The pop-up open in the preview: its panel look and how it opens.'],

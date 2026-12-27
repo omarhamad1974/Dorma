@@ -1,5 +1,5 @@
 /* ================= MAGIC WORD · THE NEWER DESIGNS (pure) =================
-   What the magic word (magicword.js) picks from besides the older templates and saved blocks:
+   What the magic word (magicword.js) picks from besides the older templates and saved sections:
    - modern: the Modern designs of ordinary sections (fresh.js);
    - style:  the seven site styles (stylekit.js, styleall.js): an opening, the services, the closing contact, cards and a
      picture grid become the style's own part;
@@ -8,7 +8,7 @@
    Rules: every word, picture, button and card the section shows moves along, or that design is not offered. An opening is
    the one exception (as in Use one style on all pages): a carousel becomes one opening from its first slide and step
    buttons are not shown; `loses` says so. The ordinary section is kept whole in sec.std (styleall.js), so it can go back.
-   Saved blocks and pop-ups only get the modern designs: the other parts are made for a page.
+   Saved sections and pop-ups only get the modern designs: the other parts are made for a page.
    A design here is { key, label, from, type, sig, make() → section }; restyleAt (lookslevel.js) uses make().
    Tested in tests/magicstyles.test.ts. No DOM. */
 import { FRESH, freshOf } from './fresh';
@@ -136,7 +136,7 @@ export function motionDesigns(cfg, page, sec, { blank, now = '' }) {
 /** The section a design starts from: the ordinary one behind a converted part, with the words as they are now. */
 export const baseOf = (sec) => (isObj(sec) && isObj(sec.std) ? standardAgain(sec) : sec);
 
-/** Every newer design this section can take. page: null in a saved block or a pop-up. */
+/** Every newer design this section can take. page: null in a saved section or a pop-up. */
 export function newDesigns(cfg, page, sec, { make, blank, rng = Math.random }) {
   if (!isObj(sec) || sec.type === 'block') return [];
   const base = baseOf(sec), modern = modernDesigns(base);
@@ -164,12 +164,12 @@ export function magicDesigns(cfg, page, sec, { make, blank, seen = new Set(), rn
 
 /**
  * Three designs for the Da Vinci button on the page (and Site map), at a level:
- *   close  the section's own modern designs, the older templates and saved blocks, as they are
+ *   close  the section's own modern designs, the older templates and saved sections, as they are
  *   fresh  the mix the magic word picks from: two of the newer designs and one older one, livelier
  *   wild   one of the newer designs and two older ones dressed boldly
  * Every design has make() → the section, so the preview and the one used are the same. `base` is the fingerprint without
  * the dress: put it in `seen` beside `sig`, so "Three more" brings other designs and not the same one in another dress.
- * @param {any} cfg @param {any} page null in a saved block or a pop-up @param {any} sec @param {any} level @param {any} o as in magicDesigns
+ * @param {any} cfg @param {any} page null in a saved section or a pop-up @param {any} sec @param {any} level @param {any} o as in magicDesigns
  * @returns {any[]}
  */
 export function designsAt(cfg, page, sec, level, { make, blank, seen = new Set(), rng = Math.random, types = null, n = 3 }) {
@@ -201,7 +201,7 @@ export function nextLook(page, { rng = Math.random, seen = new Set(), mine = [] 
 }
 /**
  * Redesigns a page in place: a site style with its own parts, or an ordinary page theme, and a design for the other
- * sections. Hidden sections and saved blocks stay as they are. Returns { look, changed, loses }.
+ * sections. Hidden sections and saved sections stay as they are. Returns { look, changed, loses }.
  * @param {any} cfg @param {any} page @param {any} o as in magicDesigns
  */
 export function magicPage(cfg, page, { make, blank, seen = new Set(), rng = Math.random, types = null }) {

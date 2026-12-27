@@ -9,6 +9,7 @@
    - "What changed": the list of edits not live yet, each one tappable, with Publish
    - "Edit this" from the live preview: tap text, a picture or a button to open its editor
    Recent and pinned places and the phone settings are kept in this browser only. Pure logic is in navmodel.js. */
+import { openAround } from './reveal';
 import { tabHeads } from './tabcombos';
 import { changeList, searchIndex, searchFind, pushRecent, togglePin, isPinned, stillThere, goKey, CHANGE_WORD } from './navmodel';
 import { placeNow } from './carouselfields';
@@ -123,6 +124,8 @@ export function mountWayfinding(root, api) {
   /* ---------- top: the trail ---------- */
   const crumbs = h('nav', { class: 'wf-crumbs', 'aria-label': 'You are here' });
   const pinBtn = h('button', { class: 'wf-pin', type: 'button', html: I.star, onclick: () => { const p = place(); write(PIN_KEY, togglePin(read(PIN_KEY, []), p)); api.toast(isPinned(read(PIN_KEY, []), p.go) ? 'Pinned. Find it in Quick mode.' : 'Unpinned.'); drawCrumbs(); } });
+  /* phones: the tools row scrolls away, so Undo sits on the trail, always in reach */
+  const undoBtn = h('button', { class: 'wf-undo', type: 'button', title: 'Undo the last change', 'aria-label': 'Undo the last change', html: '<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>', onclick: () => A.undo && A.undo() });
   function drawCrumbs() {
     const steps = trail(); crumbs.textContent = '';
     const ol = h('ol', {});
@@ -134,7 +137,7 @@ export function mountWayfinding(root, api) {
     const p = place(), on = isPinned(read(PIN_KEY, []), p.go);
     pinBtn.classList.toggle('on', on); pinBtn.setAttribute('aria-pressed', String(on));
     pinBtn.title = on ? 'Unpin this place' : 'Pin this place to Quick mode'; pinBtn.setAttribute('aria-label', pinBtn.title);
-    crumbs.append(ol, pinBtn);
+    crumbs.append(ol, undoBtn, pinBtn);
     requestAnimationFrame(() => { ol.scrollLeft = ol.scrollWidth; });
     drawUp(steps);
     remember(p, steps);
@@ -247,7 +250,7 @@ export function mountWayfinding(root, api) {
       const b = body(); if (!b) return;
       let card = g.section ? b.querySelector('.sub-item[data-sec="' + CSS.escape(g.section) + '"]') : null;
       if (!card && g.open) card = [...b.querySelectorAll('.sub-item')].find(s => subTitle(s) === g.open) || null;
-      if (card) { if (card.classList.contains('closed') && card._open) card._open(); lastEl = card; if (phoneFocus()) setFocus(card); else { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); drawCrumbs(); } }
+      if (card) { openAround(card); if (card.classList.contains('closed') && card._open) card._open(); lastEl = card; if (phoneFocus()) setFocus(card); else { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); drawCrumbs(); } }
       else drawCrumbs();
       if (g.rename) setTimeout(() => focusRename(card || b, true), 450);
     }, 90);

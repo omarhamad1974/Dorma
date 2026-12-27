@@ -1,7 +1,7 @@
 /* ================= ARABIC FOR THE WHOLE SITE (plain helpers) =================
    Writing help → Missing translations → "Arabic for the whole site":
    - Fill all missing Arabic: every shown text with English but no Arabic yet (pages, sections, modals, flows,
-     published posts, linked blocks, the site's own words), translated from the English.
+     published posts, linked saved sections, the site's own words), translated from the English.
    - Update all Arabic: every shown text with English gets its Arabic written again, replacing what is there.
    The boxes come from Language check (langcheck.js siteTexts), so both look at exactly the same places. The
    batches, checks and writing reuse translate.js (the per page "Fill the Arabic from the English").

@@ -225,7 +225,7 @@ export function itemsWithOwnLook(sec) {
 }
 /** Slides of a carousel set to their own look. */
 const ownSlides = (sec) => (isObj(sec) && sec.type === 'heroCarousel' ? (sec.slides || []).filter((x) => isObj(x) && isObj(x.look) && x.look.custom) : []);
-/** Sections (not linked blocks) on a page or in a modal that use their own look. */
+/** Sections (not linked saved sections) on a page or in a modal that use their own look. */
 export function sectionsWithOwnLook(list) {
   return (list || []).filter((s) => isObj(s) && s.type !== 'block' && lookStatus(null, { kind: 'section', sec: s }).custom);
 }

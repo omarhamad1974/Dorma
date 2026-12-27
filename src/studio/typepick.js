@@ -622,7 +622,7 @@ const KINDS={
   photoGlow:v=>at(GLOW_T,v)?photoT(...GLOW_T[v]):null, photoGlass:v=>at(GLASS_T,v)==null?null:photoT(GLASS_T[v]),
   /* the studio's "New" menu: page templates, modal types and flows in one list */
   create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?(FLOWDESIGN[x]&&x!=="row"?KINDS.flowDesign(x):KINDS.flowDisplay(x)):k==="block"?KINDS.template(x):null; },
-  /* block templates (Building blocks → Saved blocks, Pages → Add from a template) */
+  /* block templates (Saved sections, Pages → Add from a template) */
   fresh:v=>FRESHART[v]?thumb(FRESHART[v]):null,
   template:v=>TEMPLATE[v]?thumb(TEMPLATE[v]):TPL_TYPES[v]&&SECTION[TPL_TYPES[v]]?thumb(SECTION[TPL_TYPES[v]]):null,
 };

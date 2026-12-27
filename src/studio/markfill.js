@@ -1,6 +1,6 @@
 /* ================= "ONLY MARKED FOR THE WEBSITE": PICTURES PICKED BY HAND =================
    Library → Pictures for the website → "Only marked For the website, never others" (webmark.js strictMarked) also covers
-   the pictures and videos picked by hand on pages, pop-ups, saved blocks and flows. When the site is drawn, on a copy (the
+   the pictures and videos picked by hand on pages, pop-ups, saved sections and flows. When the site is drawn, on a copy (the
    saved picks never change, so marking a file or choosing another option brings it straight back):
    - an unmarked picture is swapped for a marked one of the same kind from its own Library category (and the ones under
      it), one the site doesn't show yet when there is one; with none marked there, the place is left empty.

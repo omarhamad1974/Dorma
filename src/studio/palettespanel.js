@@ -2,6 +2,7 @@
    (page, header, section, title, text, panel, pop colour) and every colour in words. One press applies a palette,
    Undo puts the colours back. Then: lighter/darker and strength sliders, the hover colour, and matching extra
    colours. Rules and palettes: palettes.js (pure). */
+import { oneRow } from './shortphone';
 import { copyWith, tryTile } from './trypanel';
 import { h, hexOk, applyTheme, clone } from './core';
 import { Store } from './store';
@@ -111,7 +112,7 @@ export function palettesCard() {
     h('button', { class: 'btn sm primary', type: 'button', text: 'Undo: bring my colours back', onclick: undo })) : null;
   return card('Palettes',
     h('p', { class: 'adm-intro', style: 'margin:0', text: 'Ready-made colours for the whole site, dark and light mode together. One press sets the page, sections (and how strongly they show over the page), panels, header, titles, text and one pop colour. The pop colour is what used to be called Accent: buttons, links, highlighted words, icons, and the hover colour, which is worked out from it. Each palette keeps to 60-30-10: about 60% page, 30% sections and panels, 10% pop colour. Pages, sections and pop-ups set to Custom keep their own colours.' }),
-    undoBar, photoPaletteCard(), chips, grid, save);
+    undoBar, photoPaletteCard(), chips, oneRow(grid, 'palettes-' + GROUP), save);
 }
 
 /* ---------- fine-tune ---------- */

@@ -70,7 +70,7 @@ export function languageGaps(cfg, types, { hidden: withHidden = false, empty = f
 /**
  * Every visitor-facing text box of the site, once each (the same places Language check looks at), whatever its
  * languages: { obj, key, kind, label, where:[…], go, page, modal, sec, hidden, need:'ar'|'en'|'', en, ar, field }.
- * Linked blocks are read from the block itself (one box however many pages show it).
+ * Linked saved sections are read from the block itself (one box however many pages show it).
  * Used by Language check and by "Arabic for the whole site" (sitearabic.js).
  * With empty on, boxes with no words in either language are listed too (need:'both'), but only the ones a page
  * normally fills (fillmissing.js boxRole "main"; "optional" ones such as eyebrows and second buttons with optional on).
@@ -108,9 +108,9 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
   const sectionRows = (sec, base, hostEyebrows) => {
     if (!sec || typeof sec !== 'object') return;
     let s = sec, go = { ...base.go, section: sec.id }, where = base.where;
-    if (sec.type === 'block') { // a linked block: its words live in the block, shown here
+    if (sec.type === 'block') { // a linked saved section: its words live in the block, shown here
       const b = (Array.isArray(cfg.blocks) ? cfg.blocks : []).find((x) => x && x.id === sec.blockId); if (!b || !b.section) return;
-      s = b.section; go = { panel: 'blockLib', sel: b.id }; where = [...where, 'Block: ' + (P(b.name) || b.id)];
+      s = b.section; go = { panel: 'blockLib', sel: b.id }; where = [...where, 'Saved section: ' + (P(b.name) || b.id)];
     }
     const T = types[s.type]; if (!T) return;
     const name = P(s.title) || P(s.eyebrow) || T.label || s.type;

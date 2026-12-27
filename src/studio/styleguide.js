@@ -29,7 +29,7 @@ export const SG_GROUPS = [
   { key: 'pages', title: 'All your page openings will look like this', note: 'The page banner and the page header with a picture, with the header and breadcrumbs above them.', panel: 'headerMenu', change: 'Header and menu' },
   { key: 'titles', title: 'All your titles and text will look like this', note: 'Small lines, headings, highlighted words, paragraphs, lists and quotes.', panel: 'text', change: 'Text' },
   { key: 'sections', title: 'All your sections will look like this', note: 'Section spacing, width and background, heading style, icons, pictures and their entrance.', panel: 'layout', change: 'Sections' },
-  { key: 'blocks', title: 'All your blocks will look like this', note: 'Cards, picture and text, photo grids, questions and steps, as made from the block templates.', panel: 'cards', change: 'Cards and buttons' },
+  { key: 'blocks', title: 'All your saved sections will look like this', note: 'Cards, picture and text, photo grids, questions and steps, as made from the templates.', panel: 'cards', change: 'Cards and buttons' },
   { key: 'flows', title: 'All your flows will look like this', note: 'The same flow shown as a row, as tabs and as parts to reveal. Flow colours come from Step buttons (flows) → Every flow, their animation too.', panel: 'flows', change: 'Every flow' },
   { key: 'buttons', title: 'All your buttons will look like this', note: 'Big, solid and text-link buttons with the glow that invites a click.', panel: 'buttons', change: 'Buttons' },
   { key: 'modals', title: 'All your pop-ups will look like this', note: 'Tap a button to open a sample modal: its width, background, corners and opening animation.', panel: 'modals', change: 'Every pop-up' },

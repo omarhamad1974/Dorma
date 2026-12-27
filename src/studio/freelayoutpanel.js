@@ -7,9 +7,12 @@
    edited under the grid. Rules: freelayout.js. */
 import { h, plain, uid, mediaItem, mediaUrl, iconSvg, hexOk } from './core';
 import { Store } from './store';
-import { Admin, fieldsFor, touch } from './admin';
+import { Admin, fieldsFor, touch, openPanel, toast } from './admin';
+import { OPT } from './data';
+import { shownTemplates, sectionFromTemplate, blankSection, addBlock, blockById } from './blocks';
+import { fitsInside, INSIDE_NEW } from './insidebox';
 import { askConfirm } from './confirmdlg';
-import { SCREENS, COLS, BOX_KINDS, TEXT_SIZES, SHAPES, FRAMES, CHIPS, STARTS, layoutFor, rowsUsed, moveBy, resizeBy, setPlace, placeFor, resetScreen, restack, newBox, duplicateBox, snapSteps, startLayout, gridArea, layOutRest } from './freelayout';
+import { SCREENS, COLS, BOX_KINDS, TEXT_SIZES, SHAPES, FRAMES, CHIPS, STARTS, layoutFor, rowsUsed, moveBy, resizeBy, setPlace, placeFor, resetScreen, restack, newBox, duplicateBox, snapSteps, startLayout, newButton, gridArea, layOutRest } from './freelayout';
 import { LAYOUT_DESIGNS, designBoxes } from './layoutstarts';
 import { shapeSvg } from './frames';
 import './freelayoutpanel.css';
@@ -25,7 +28,19 @@ function boxLabel(b) {
   if (b.kind === 'button') return plain(b.button && b.button.label) || 'Button';
   if (b.kind === 'picture') { const m = b.media ? mediaItem(Store.draft, b.media) : null; return m ? plain(m.title) || plain(m.label) || 'Picture' : 'Picture (choose one)'; }
   if (b.kind === 'shape') return (SHAPES.find((s) => s[0] === b.shape) || ['', 'Shape'])[1];
+  if (b.kind === 'buttons') return (b.items || []).map((x) => plain(x && x.button && x.button.label)).filter(Boolean).join(' · ') || 'Buttons';
+  if (b.kind === 'logo') return 'Logo';
+  if (b.kind === 'flow') { const f = (Store.draft.flows || []).find((x) => x.id === b.flowId); return f ? 'Flow: ' + (plain(f.name) || f.id) : 'Flow (choose one)'; }
+  if (b.kind === 'saved') { const s = blockById(Store.draft, b.blockId); return s ? plain(s.name) || 'Saved section' : 'Saved section (choose one)'; }
   return 'Icon';
+}
+/** A new saved section of a kind, with sample words, made from the box editor. key can carry a style: "blog:slider". */
+function makeSaved(key, name) {
+  const [type, style] = key.split(':');
+  const t = shownTemplates().find((x) => x.type === type && (!style || x.make().style === style));
+  const section = t ? sectionFromTemplate(t.id) : { type, ...blankSection(type) }; if (style) section.style = style;
+  if (section.fresh) section.fresh = ''; // the plain design: the modern ones are drawn for the full width
+  return addBlock(Store.draft, { section, name: name.replace(/\s*\(.*$/, ''), group: t ? t.group : '' });
 }
 
 /** The editor for sec.boxes. */
@@ -126,6 +141,7 @@ export function freeLayoutEditor(sec, { onChange = () => {} } = {}) {
       const fr = b.cut ? 'cut' : b.frame || '';
       return u ? h('img', { src: u, alt: '', draggable: 'false', class: fr ? 'fr-' + fr : null }) : h('span', { class: 'fle-w' + (fr ? ' fr-' + fr : ''), text: b.cut ? 'Cut-out' : 'Picture' }); }
     if (b.kind === 'shape') { const svg = shapeSvg(b.shape), s = h('span', { class: 'fle-sh s-' + (b.shape || 'round'), html: svg || null }); s.style.setProperty('--c', hexOk(b.color) ? b.color : 'var(--accent)'); return s; }
+    if (b.kind === 'buttons') return h('span', { class: 'fle-btns' }, (b.items || []).filter((x) => x && !x.hidden).map((x) => h('span', { class: x.look === 'link' ? 'fle-w' : 'fle-btn', text: plain(x.button && x.button.label) || 'Button' })));
     if (b.kind === 'icon') { const svg = b.icon ? iconSvg(D, b.icon) : ''; return svg ? h('span', { class: 'fle-ic', html: svg }) : h('span', { class: 'fle-w', text: 'Icon' }); }
     if (b.kind === 'button') return h('span', { class: 'fle-btn', text: boxLabel(b) });
     return h('span', { class: 'fle-w sz-' + (b.size || 'l'), text: boxLabel(b) });
@@ -155,9 +171,26 @@ export function freeLayoutEditor(sec, { onChange = () => {} } = {}) {
       if (b.cut && !(m && m.cutout)) ed.append(h('p', { class: 'hint', text: m ? 'This picture has no cut-out yet: Library → the picture → Cut out the subject. Until then the whole photo shows.' : 'Pick a picture, then cut it out in Library → the picture → Cut out the subject.' }));
     }
     if (b.kind === 'button') ed.append(f([['button', 'button', 'Button'], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }]]));
+    if (b.kind === 'buttons') ed.append(f([['items', 'list', 'Buttons', { itemName: 'button', titleOf: (x) => plain(x.button && x.button.label), hideable: true, fields: [['button', 'button', 'Button'], ['look', 'select', 'Look', { options: [['', 'Button'], ['link', 'Text link with an arrow']] }]], blank: () => newButton() }],
+      ['stack', 'toggle', 'One under the other'], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }]]));
+    if (b.kind === 'flow') ed.append(f([['flowId', 'flow', 'Flow'], ['display', 'select', 'How it behaves', { options: [['', 'As set on the flow'], ...OPT.flowDisplays] }], ['valign', 'select', 'Up and down', { options: VALIGNS }]]));
+    if (b.kind === 'logo') ed.append(f([['version', 'logoVersion', 'Version'], ['size', 'number', 'Height in px', { min: 12, step: 2 }], ['phone', 'number', 'Height on phones (empty = same)', { optional: true, min: 12, step: 2 }], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }], ['loop', 'select', 'Keeps moving', { options: OPT.blockLoop, adv: true }], ['action', 'action', 'When pressed', { adv: true }]]));
+    if (b.kind === 'saved') ed.append(savedEditor(b));
     if (b.kind === 'shape') ed.append(f([['shape', 'select', 'Shape', { options: SHAPES }], ['color', 'color', 'Colour', { optional: true, placeholder: 'Pop colour' }], ['opacity', 'range', 'Strength', { min: 0.05, max: 1, step: 0.05 }], ['panel', 'toggle', 'Glass panel (the site\'s panel colour)'], ['decor', 'toggle', 'Decoration only: leave it off phones']]));
     if (b.kind === 'icon') ed.append(f([['icon', 'icon', 'Icon', { wide: true }], ['color', 'color', 'Colour', { optional: true, placeholder: 'Pop colour' }], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }]]));
     return ed;
+  }
+  /* a whole saved section in the box: pick one, or make one on the spot; its words are edited under Saved sections */
+  function savedEditor(b) {
+    const D = Store.draft, all = (D.blocks || []).filter((x) => x && fitsInside(x.section)), left = (D.blocks || []).length - all.length, cur = blockById(D, b.blockId);
+    const use = (id) => { before(); b.blockId = id; changed(); };
+    const pick = h('select', { 'aria-label': 'Saved section' }, h('option', { value: '', text: all.length ? 'Choose a saved section' : 'None saved yet' }), all.map((x) => h('option', { value: x.id, text: plain(x.name) || x.id, selected: x.id === b.blockId ? 'selected' : null })));
+    pick.addEventListener('change', () => use(pick.value));
+    const make = h('select', { 'aria-label': 'Make a new one' }, h('option', { value: '', text: '＋ Make a new one…' }), INSIDE_NEW.map(([k, l]) => h('option', { value: k, text: l })));
+    make.addEventListener('change', () => { const it = INSIDE_NEW.find((x) => x[0] === make.value); if (!it) return; before(); const s = makeSaved(it[0], it[1]); if (!s) return; b.blockId = s.id; changed(); toast('Made and placed here. Press Edit it to change its words and pictures.'); });
+    return h('div', { class: 'fle-saved' },
+      h('div', { class: 'fle-bar' }, pick, make, cur ? h('button', { type: 'button', class: 'btn sm primary', text: 'Edit it', onclick: () => { Admin.sel.blockLib = cur.id; openPanel('blockLib'); } }) : null),
+      h('p', { class: 'hint', style: 'margin:0', text: 'The box grows with what is in it, for example when a question opens. Editing the saved section changes it everywhere it is used.' + (left > 0 ? ' Saved sections drawn for the full width are not listed (' + left + ').' : '') }));
   }
   let soon = 0;
   const redrawSoon = () => { clearTimeout(soon); soon = setTimeout(() => { const g = root.querySelector('.fle-host'); if (g) drawGrid(g); }, 300); };

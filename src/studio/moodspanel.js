@@ -1,5 +1,6 @@
 /* Design → Whole look → Styles (ready-made looks): one press changes colours, fonts, shapes and motion together (moods.js), with Undo.
    Each tile shows the mood's colours in a small sample written in its own title font, and what it changes in words. */
+import { oneRow } from './shortphone';
 import { h, applyTheme, loadFonts } from './core';
 import { Store } from './store';
 import { touch, toast, openPanel } from './admin';
@@ -52,5 +53,5 @@ export function moodsParts() {
   }));
   const undoBar = UNDO ? h('div', { class: 'pq-undo', role: 'status' }, h('span', { text: '"' + UNDO.name + '" is in place.' }),
     h('button', { class: 'btn sm primary', type: 'button', text: 'Undo: bring my look back', onclick: undo })) : null;
-  return [undoBar, grid];
+  return [undoBar, oneRow(grid, 'moods')];
 }

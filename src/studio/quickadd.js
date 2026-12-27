@@ -1,6 +1,6 @@
 /* ================= STUDIO › QUICK ADD AND REORDER =================
    Pages → Sections and modals → Sections:
-   - A "+" line between any two sections (and above the first) opens one gallery: my saved blocks, ready-made
+   - A "+" line between any two sections (and above the first) opens one gallery: my saved sections, ready-made
      templates and plain section types, each with a drawing, searchable. A pick goes in at exactly that spot.
    - Each section gets a Move menu (up, down, top, bottom, to another page or modal) and keyboard moves on its handle
      (arrow up / down), next to drag and drop.
@@ -34,7 +34,7 @@ export function openQuickAdd({ inModal = false, newModal = false, filter: startF
   const D = Store.draft, all = galleryEntries(D, SECTION_TYPES, { inModal, newModal });
   let filter = startFilter, q = '', topic = 'all';
   const back = document.activeElement;
-  const search = h('input', { type: 'search', class: 'qa-q', placeholder: 'Search ' + all.length + ' sections and blocks (e.g. photos, cards, questions)', 'aria-label': 'Search sections and blocks' });
+  const search = h('input', { type: 'search', class: 'qa-q', placeholder: 'Search ' + all.length + ' sections (e.g. photos, cards, questions)', 'aria-label': 'Search sections' });
   const chips = h('div', { class: 'qa-chips', role: 'tablist', 'aria-label': 'Show' });
   const grid = h('div', { class: 'qa-grid' });
   const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey, true); OPEN = null; if (back && back.isConnected && back.focus) back.focus({ preventScroll: true }); };
@@ -52,7 +52,7 @@ export function openQuickAdd({ inModal = false, newModal = false, filter: startF
       e.hint ? h('span', { class: 'qa-hint', text: e.hint }) : null);
     if (e.kind === 'block') {
       t.append(h('span', { class: 'qa-two' },
-        h('button', { type: 'button', class: 'btn sm primary', html: LINK + 'Linked', title: 'Shows the saved block. Edit it once under Blocks and every place changes', onclick: () => pick(e, 'linked') }),
+        h('button', { type: 'button', class: 'btn sm primary', html: LINK + 'Linked', title: 'Shows the saved section. Edit it once under Saved sections and every place changes', onclick: () => pick(e, 'linked') }),
         h('button', { type: 'button', class: 'btn sm', html: COPY + 'Copy', title: 'A copy to change here only', onclick: () => pick(e, 'copy') })));
     } else {
       t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'Add ' + e.label);
@@ -91,12 +91,12 @@ export function openQuickAdd({ inModal = false, newModal = false, filter: startF
   drawTopics();
   search.addEventListener('input', () => { q = search.value; draw(); });
   search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const f = grid.querySelector('.qa-tile[role=button]'); if (f) f.click(); } if (e.key === 'ArrowDown') { e.preventDefault(); const f = grid.querySelector('.qa-tile[tabindex], .qa-tile button'); if (f) f.focus(); } });
-  const panel = h('div', { class: 'qa-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Add a section or block' },
+  const panel = h('div', { class: 'qa-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Add a section' },
     h('div', { class: 'qa-head' },
-      h('div', { class: 'qa-ttl' }, h('h2', { text: 'Add a section or block' }), where ? h('p', { class: 'qa-where', text: where }) : null),
+      h('div', { class: 'qa-ttl' }, h('h2', { text: 'Add a section' }), where ? h('p', { class: 'qa-where', text: where }) : null),
       h('button', { type: 'button', class: 'qa-x', 'aria-label': 'Close', title: 'Close (Esc)', html: X, onclick: close })),
     h('div', { class: 'qa-tools' }, search, chips, topics), grid,
-    h('p', { class: 'qa-foot', text: (Store.draft.blocks || []).length ? 'Saved blocks: Linked shows the block (edit it once, every place changes). Copy gives this page its own.' : 'Tip: any section can be saved as a block (open it → Save as block) and then added from here on other pages.' }));
+    h('p', { class: 'qa-foot', text: (Store.draft.blocks || []).length ? 'Saved sections: Linked shows the saved section itself (edit it once, every place changes). Copy gives this page its own.' : 'Tip: you can keep any section (open it → Save to use later) and then added from here on other pages.' }));
   const scrim = h('div', { class: 'qa-scrim', onclick: (e) => { if (e.target === scrim) close(); } }, panel);
   (root || document.querySelector('.adm') || document.body).append(scrim);
   document.addEventListener('keydown', onKey, true);

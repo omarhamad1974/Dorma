@@ -73,7 +73,7 @@ export function lengthLine(lens, part) {
 const SLIDE_KEYS = { title: 'slideTitle', lede: 'slideText' };
 const SVC_KEYS = { text: 'brief', desc: 'desc' };
 
-/** The sections of every page, pop-up and saved block (and the sections inside tabs and similar). */
+/** The sections of every page, pop-up and saved section (and the sections inside tabs and similar). */
 function* allSections(cfg) {
   const seen = new Set();
   function* walk(list) {

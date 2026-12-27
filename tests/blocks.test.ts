@@ -99,8 +99,8 @@ describe('saving and placing blocks', () => {
   it('pictures in blocks count as used in the Library', () => {
     const cfg = fresh(); const img = cfg.media.find((m: Any) => m.kind !== 'article');
     const b: Any = addBlock(cfg, { template: 'image-left' }); b.section.media = img.id;
-    expect(mediaSlots(cfg, { all: true }).some((x: Any) => x.where[0].startsWith('Block: ') && x.obj[x.key] === img.id)).toBe(true);
-    expect((mediaUsage(cfg).get(img.id) || []).some((w: string) => w.startsWith('Block: '))).toBe(true);
+    expect(mediaSlots(cfg, { all: true }).some((x: Any) => x.where[0].startsWith('Saved section: ') && x.obj[x.key] === img.id)).toBe(true);
+    expect((mediaUsage(cfg).get(img.id) || []).some((w: string) => w.startsWith('Saved section: '))).toBe(true);
   });
 });
 

@@ -5,6 +5,7 @@
    network, the site's or other colours, and captions written from the site or with AI.
    Saved: every finished video and picture, to open again, download, copy its caption or plan in the calendar.
    The settings and the archive are kept in the social plan (editors only, never published). */
+import { oneRow, tapRow, dockPreview } from './shortphone';
 import { h, esc, plain, mediaItem, mediaUrl } from './core';
 import { Store, Social, scheduleSocialSave } from './store';
 import { ensureCategory } from './data';
@@ -219,7 +220,7 @@ function panelVideo(body){
     /* ---- the preview ---- */
     const stage=h("div",{class:"mk-stage"}), cv=h("canvas",{class:"mk-canvas","aria-label":"Video preview"}), status=h("p",{class:"mk-status mono",role:"status"});
     const playB=h("button",{class:"btn sm primary",type:"button",text:"▶ Play"}), scrub=h("input",{type:"range",min:0,max:1,step:.01,value:0,"aria-label":"Time"}), time=h("span",{class:"mono mk-time"});
-    stage.append(cv); right.append(card(h("span",{class:"grow"},"Preview"),stage,h("div",{class:"mk-transport"},playB,scrub,time),status));
+    stage.append(cv); right.append(card(h("span",{class:"grow"},"Preview"),stage,h("div",{class:"mk-transport"},playB,scrub,time),status)); dockPreview(right,stage);
     playB.addEventListener("click",()=>{ const p=VS.player; if (!p) return; stopAt=0; if (p.playing()) p.pause(); else p.play(); });
     scrub.addEventListener("input",()=>{ stopAt=0; VS.player&&VS.player.seek(+scrub.value); });
     let tok=0, stopAt=0;
@@ -247,7 +248,8 @@ function panelVideo(body){
       const list=h("div",{class:"mk-slides"});
       v.slides.forEach((s,i)=>{ const src=sources.find(x=>x.key===s.key);
         const row=h("div",{class:"mk-slide"});
-        const head=h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),h("b",{class:"grow",text:src?(src.title[lang]||src.title.en||src.title.ar):"(no longer on the site)"}),
+        const nm=h("b",{class:"grow",text:src?(src.title[lang]||src.title.en||src.title.ar):"(no longer on the site)"}), th=s.image||(src&&src.image);
+        const head=h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),th?h("span",{class:"slide-th"},mediaThumb(th)):null,nm,
           h("button",{class:"x",type:"button",title:"Earlier","aria-label":"Move earlier",disabled:i===0,text:"↑",onclick:()=>{ v.slides.splice(i-1,0,v.slides.splice(i,1)[0]); save(); redraw(); }}),
           h("button",{class:"x",type:"button",title:"Later","aria-label":"Move later",disabled:i===v.slides.length-1,text:"↓",onclick:()=>{ v.slides.splice(i+1,0,v.slides.splice(i,1)[0]); save(); redraw(); }}),
           h("button",{class:"x",type:"button",title:"Remove","aria-label":"Remove this slide",html:IC.x,onclick:()=>{ v.slides.splice(i,1); save(); redraw(); }}));
@@ -262,7 +264,7 @@ function panelVideo(body){
             h("span",{class:"hint",text:lay==="reveal"?"Empty: this slide shows its picture only, no wipe.":lay==="duo"?"Empty: the same picture twice.":"Empty: only the big picture."})):null; })(),
           slideExtras(s,lang),
           v.auto?h("div",{class:"field"},h("label",{text:"Seconds for this slide"}),(()=>{ const n=h("input",{type:"number",min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,value:s.seconds,placeholder:String(v.perSlide)}); n.addEventListener("input",()=>{ s.seconds=n.value===""?"":+n.value; save(); refresh(); drawLength(); }); return n; })(),h("span",{class:"hint",text:"Empty: the same as the others."})):null));
-        list.append(row); });
+        list.append(tapRow(row,nm,s)); });
       if (!v.slides.length) list.append(h("p",{class:"hint",text:"No services yet. Add a few below (three to six read well)."}));
       const adder=h("div",{class:"mk-add"});
       const drawAdder=()=>{ adder.textContent=""; if (!VS.adding){ adder.append(h("button",{class:"btn primary sm",type:"button",html:IC.plus+"Add services",onclick:()=>{ VS.adding=true; drawAdder(); }})); return; }
@@ -424,7 +426,7 @@ function panelVideo(body){
         saveRow.append(name,h("button",{class:"btn sm primary",type:"button",text:"Save",onclick:ok}),h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>drawSave(false)})); name.focus(); };
       drawSave();
       queueMicrotask(()=>drawAdThumbs(thumbs,lang));
-      return card(h("span",{class:"grow"},"Ad templates"),h("p",{class:"adm-intro",style:"margin:0",text:"Ready ad layouts. Pick one, then the carousel (or Ads only carousel, flow, news slider or Testimonials) it shows: the template sets the look, the words and pictures come from your site. Change anything after."}),grid,pick,saveRow);
+      return card(h("span",{class:"grow"},"Ad templates"),h("p",{class:"adm-intro",style:"margin:0",text:"Ready ad layouts. Pick one, then the carousel (or Ads only carousel, flow, news slider or Testimonials) it shows: the template sets the look, the words and pictures come from your site. Change anything after."}),oneRow(grid,"ad-templates"),pick,saveRow);
     }
     let atok=0;
     async function drawAdThumbs(list,lang){
