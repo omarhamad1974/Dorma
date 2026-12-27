@@ -33,4 +33,12 @@ profile. One pull request per task. **Each phase stops at a gate: Omar looks on 
 - Phase 4.1: `sceneFactory` (Content factory) merged (PR #279, 27 Dec) on his OK.
 - Phases 4.2 to 4.5: `sceneHub`, `sceneEcosystem`, `scenePhysical`, `sceneUpdate` (`digistories.js`) merged (PR #280, 27 Dec) on his OK.
 - Phase 5.1: the draft site `dorma-agency` has the charcoal and champagne look, the ecosystem on its home page and four new pages (Create and Design, Digital Solutions, Beyond websites, Content workflow). The name is typed text until the Agency's own mark arrives. Selected work and Client feedback stand on the home page, hidden and empty; the numbers (years, team, clients) are hidden until he confirms them. The draft before this is in Site care → Backups of that site (`sites.other_copy`) and in project files `studio/agency-site/`. Nothing published. New for it: 3D objects in one colour (`modeltone.js`). The code for it is merged (PR #281, 27 Dec) on his OK; the draft stays unpublished.
-- Phase 6.1: company profile inside Portfolio PDF: two templates (`inks`, `agency`), square pages, new parts, both languages in one file. Waits for his look at the PDFs (Gate 6). Machine names, photos and figures are his to fill in; until then the pages say "to be added".
+- Phase 6.1: merged (PR #283, 27 Dec) on his OK, after he saw the PDFs. Company profile inside Portfolio PDF: two templates (`inks`, `agency`), square pages, new parts, both languages in one file. Machine names, photos and figures are his to fill in; until then the pages say "to be added".
+- Phase 7: **closed 27 Dec** ("Merge, then close out"). No optional section (7.1) was picked, so none is built; ask him which before starting one.
+
+## Close-out (27 Dec)
+How to turn each part on and off, for Omar: https://claude.ai/artifact/QEtDxcdZcyppYQdRZs37M7 . None of the new sections is on a live page; the Agency site is a draft.
+
+**Not tried:** a real phone, Safari and iPhone, a screen reader, the profile printed on paper or opened in Illustrator. The Arabic wording and model names have not been read by him.
+
+**Waits for him:** publishing the main site (the live print form still offers wire and hard cover until then); stapled in fours and glued in twos; visitor prices (`print_rates` is empty); machine list, photos and figures; 3 to 6 real projects; the numbers (20 or 25 years, 150+, 100+); the Agency's one-colour mark; "Make own copies" in the Agency site's Library before it is published.
