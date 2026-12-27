@@ -9,8 +9,10 @@ import './adpreview.css';
 
 /** The preview card's body for one carousel. onShape(key) saves the chosen shape. onAt(slide, step): what is on screen now
     (slide counts the shown ones). cfgOf(): the settings to show, when they are not simply the draft (a carousel not saved yet:
-    a is then read again from it). box._go(slide, { stay, step }) jumps there; stay keeps it there after its time. */
-export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true } = {}) {
+    a is then read again from it). shapeOf() and langOf(): the shape and language to show (a video
+    being set up), then call box._push(). bare: the carousel alone, without the site's header and phone menu, never pinned. box._go(slide, { stay, step }) jumps there; stay keeps it there after its time. */
+export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true, shapeOf, langOf, bare = false } = {}) {
+  const shapeNow = () => (shapeOf ? shapeOf() : adShape(a));
   let slide = 0, stay = false;
   const frame = h('iframe', { class: 'adp-frame', title: 'Preview of this carousel', tabindex: '-1' });
   const stage = h('div', { class: 'adp-stage' }, frame);
@@ -21,10 +23,10 @@ export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true } = {})
   /* Keep in view: the card stays at the top while the editor below scrolls (remembered in this browser) */
   const PIN = 'dorma.adPreviewPin', pinned = () => { try { return localStorage.getItem(PIN) !== '0'; } catch { return false; } };
   const pin = h('button', { class: 'btn sm', type: 'button', onclick: () => { try { localStorage.setItem(PIN, pinned() ? '0' : '1'); } catch { /* storage blocked */ } setPin(); } });
-  function setPin() { const on = pinned(), c = box.closest('.card-a'); if (c) c.classList.toggle('adp-pin', on);
+  function setPin() { const on = !bare && pinned(), c = box.closest('.card-a'); if (c) c.classList.toggle('adp-pin', on);
     pin.textContent = on ? 'Make it bigger' : 'Keep in view'; pin.setAttribute('aria-pressed', String(on)); pin.title = on ? 'Bigger, and it scrolls away with the page' : 'Keep the preview at the top while you edit below'; fit(); }
   const replay = h('button', { class: 'btn sm', type: 'button', text: '▶ Play all', title: 'Every slide, from the first one', onclick: () => { slide = 0; stay = false; if (onAt) onAt(0, -1, true); push(true); } });
-  if (!shapes) chips.hidden = true;
+  if (!shapes) chips.hidden = true; if (bare) pin.hidden = true;
   const box = h('div', { class: 'adp' }, h('div', { class: 'adp-bar' }, chips, h('span', { class: 'adp-acts' }, pin, replay)), stage,
     h('p', { class: 'hint', style: 'margin:0', text: note || 'Plays as visitors see it, with every change you make below.' }));
 
@@ -35,11 +37,11 @@ export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true } = {})
   function push(force) {
     if (!ready || !Store.draft) return;
     const s = sig(); if (!force && s === sent) return; sent = s;
-    send({ type: 'dorma:preview', cfg: cfgOf ? cfgOf() : Store.draft, go: { page: '_ad/' + a.id, slide, stay } });
+    send({ type: 'dorma:preview', cfg: cfgOf ? cfgOf() : Store.draft, go: { page: '_ad/' + a.id, slide, stay, lang: langOf ? langOf() : '', bare } });
   }
   function fit() {
     const c = box.closest('.card-a'), w = stage.clientWidth || 600, maxH = c && c.classList.contains('adp-pin') ? (innerWidth < 900 ? 150 : Math.max(190, Math.min(300, innerHeight * 0.31))) : Math.max(260, Math.min(620, innerHeight * 0.7));
-    const f = shapeFit(adShape(a), w, maxH);
+    const f = shapeFit(shapeNow(), w, maxH);
     Object.assign(frame.style, { width: f.width + 'px', height: f.height + 'px', transform: `scale(${f.scale})` });
     stage.style.height = f.outH + 'px'; frame.style.left = Math.max(0, Math.round((w - f.outW) / 2)) + 'px';
   }
@@ -58,6 +60,6 @@ export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true } = {})
   frame.src = location.origin + location.pathname + '?dpreview=1#_ad/' + encodeURIComponent(a.id);
   requestAnimationFrame(() => setPin());
   box._go = (i, o = {}) => { slide = Math.max(0, i); stay = !!o.stay; if (ready) send({ type: 'dorma:preview', go: { slide, stay, step: o.step } }); };
-  box._push = () => push(true);
+  box._push = () => { fit(); push(true); };
   return box;
 }

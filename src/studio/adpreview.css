@@ -17,3 +17,11 @@
 .adm .card-a.adp-pin .adp-acts{flex:none;margin-inline-start:auto}
 /* this screen has its own preview, so the floating Preview and Full page buttons step aside on phones */
 @media (max-width:900px){.adm:has(.adp) .lp-fab{display:none}}
+
+/* While a carousel is filmed (carouselfilm.js): nothing to press, nothing to edit */
+html:is(.filming,.film-look) .hc :is(.foot,.hc-swipe,.pic-lab),html.film-look :is(.site-head,.bbar,.wa-float){display:none!important}
+/* words keep clear of the edges, and in a tall video of the buttons Instagram and TikTok lay over the bottom */
+html:is(.filming,.film-look) .hc .chrome>.wrap{padding-inline:max(24px,6.5%)}
+@media (max-aspect-ratio:3/5){html:is(.filming,.film-look) .hc .chrome{padding-bottom:13vh}}
+html.filming .film-logo{position:absolute;z-index:6;top:max(24px,5%);inset-inline-start:max(24px,6.5%);width:clamp(96px,24vmin,150px)}
+html.filming .film-logo :is(img,svg){display:block;width:100%;height:auto}

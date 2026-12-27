@@ -14,7 +14,7 @@ import { carouselStarts, startSection, planCarousel, savePlan, placeOn, openingO
 import { adPreview } from './adpreview';
 import { carouselTimeline } from './carouseltimepanel';
 import { openCarousel } from './carouselpanel';
-import { videoFrom } from './makerpanel';
+import { openFilm, filmOpen, closeFilm, panelFilm } from './carouselfilmpanel';
 
 const KEY = 'carouselLib', PICKED = new Map();
 const NEW = { on: false, start: '', kind: 'service', service: '', page: '', text: '', pics: '', name: '' };
@@ -27,6 +27,7 @@ const open = (id) => { Admin.sel[KEY] = id; NEW.on = false; openPanel(KEY); };
 
 export function panelCarouselLib(body) {
   const D = Store.draft; if (!Array.isArray(D.adCarousels)) D.adCarousels = [];
+  const f = canSocial() ? filmOpen() : null; if (f && f.id === Admin.sel[KEY] && !NEW.on) { panelFilm(body, f); return; } closeFilm();
   if (NEW.on || !adCarousels(D).length) { newCarousel(body); return; }
   const site = siteCarousels(D);
   body.append(h('div', { class: 'cln-row field' }, h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New carousel', onclick: () => { NEW.on = true; openPanel(KEY); } }), fromPageRow(site)));
@@ -80,7 +81,7 @@ function useCard(D, a, redraw) {
   draw();
   return card(h('span', { class: 'grow' }, 'Use it'), uses, place.children.length ? place : null,
     canSocial() ? h('div', { class: 'cln-row field' },
-      h('button', { class: 'btn sm', type: 'button', text: 'Make a video', onclick: () => videoFrom('ad:' + a.id) }),
+      h('button', { class: 'btn sm', type: 'button', text: 'Make a video', onclick: () => openFilm(a.id) }),
       h('button', { class: 'btn sm', type: 'button', text: 'Swipe pictures and PDF', onclick: () => { openCarousel('ad:' + a.id); } })) : null,
     canSocial() ? F(a, 'linkPage', 'page', 'Page your posts link to', {}, () => redraw()) : null);
 }
