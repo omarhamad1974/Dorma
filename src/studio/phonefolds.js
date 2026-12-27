@@ -29,7 +29,7 @@ export const PHONE_FOLDS = {
   social: ['colours and logo', 'video', 'what make everything'],
   socialSet: { all: true, but: ['connections'] },
   socialTemplates: ['3. timing', 'slides', 'music', 'voiceover'],
-  socialVideo: ['start from a slider', '2. look', 'ad words', '3. logo', '4. length', '5. closing', '6. music', 'voiceover'],
+  socialVideo: ['ad templates', '2. look', 'ad words', '3. logo', '4. length', '5. closing', '6. music', 'voiceover'],
 };
 
 const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();

@@ -5,6 +5,7 @@
    4. one button that makes the wide and portrait files and saves them to the Library and Social › Saved.
    Each video is kept on its own in the social plan (maker.vt), never on the site. Logic: videotemplates.js. */
 import { servicePick } from './servicepick';
+import { putVideo } from './newvideo';
 import { depthOr, isFolder } from './servicesource';
 import { oneRow, tapRow, dockPreview } from './shortphone';
 import { h } from './core';
@@ -251,7 +252,7 @@ function panelVideoTemplates(body){
       const prog=h("div",{class:"mk-prog",hidden:true},h("i")), msg=h("p",{class:"hint",role:"status"}), out=h("div",{class:"vt-out"});
       const hint=()=>{ msg.textContent=modeHint(modeOf(p.video),type,videoTimeline(p.video).total,Math.max(1,p.sizes.length)); };
       box.append(h("div",{class:"mk-row"},name),h("div",{class:"field wide"},h("label",{text:"Sizes"}),sizesBox),recordModeField(p.video,()=>{ save(); hint(); }),h("div",{class:"mk-row"},go,stop),keepT,prog,msg,out,
-        h("div",{class:"mk-row vt-more"},h("button",{class:"btn sm",type:"button",text:"Open in Video maker for more",title:"Stickers, ad words, end card contacts and every other setting. Your video here stays as it is.",onclick:()=>{ MK().video=normalizeVideo(JSON.parse(JSON.stringify(videoForSize(p,p.sizes[0]||"vertical")))); save(); openPanel("socialVideo"); toast("Opened a copy in Video maker."); }})));
+        h("div",{class:"mk-row vt-more"},h("button",{class:"btn sm",type:"button",text:"Open in Video maker for more",title:"Stickers, ad words, end card contacts and every other setting. Your video here stays as it is.",onclick:()=>{ putVideo(MK(),videoForSize(p,p.sizes[0]||"vertical")); save(); openPanel("socialVideo"); toast("Opened a copy in Video maker."); }})));
       if (!type&&!smoothOk()){ msg.textContent="This browser can't record video. Use Chrome, Edge or Safari on a computer."; return box; }
       hint();
       (VTS.results[p.id]||[]).forEach(r=>showResult(out,r));

@@ -413,7 +413,7 @@ function normalizeMaker(m){
   m=isObj(m)?m:{};
   const recordMode=m.recordMode==="smooth"?"smooth":"live";   // the studio default for "How to make the video"
   const cats={...MAKER_DEFAULTS.categories,...(isObj(m.categories)?m.categories:{})};
-  return { video:normalizeVideo(m.video), post:normalizePost(m.post), archive:(Array.isArray(m.archive)?m.archive:[]).filter(a=>isObj(a)&&typeof a.id==="string"),
+  return { video:normalizeVideo(m.video), lastVideo:isObj(m.lastVideo)?normalizeVideo(m.lastVideo):null /* the one before (newvideo.js) */, post:normalizePost(m.post), archive:(Array.isArray(m.archive)?m.archive:[]).filter(a=>isObj(a)&&typeof a.id==="string"),
     templates:(Array.isArray(m.templates)?m.templates:[]).map(normalizeTemplate).filter(Boolean), categories:cats,
     adTemplates:(Array.isArray(m.adTemplates)?m.adTemplates:[]).map(normalizeAdTemplate).filter(Boolean),   // own ad video templates
     carousel:isObj(m.carousel)?m.carousel:{},   // Carousel posts (carousel.js normalizes it)

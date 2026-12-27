@@ -11,6 +11,7 @@ import { oneRow, phone } from './shortphone';
 import { saveNote, withSocial, LANG_NAME, PLAT_IC } from './socialpanel';
 import { PLATFORMS, PLATFORM_NAME, FORMATS } from './social';
 import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LIMITS, POST_TEMPLATES, styleColors, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, templateFrom } from './maker';
+import { putVideo } from './newvideo';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, recordVideo, loadAudio, canvasBlob } from './makerart';
 import { addToLibrary, buildVideo, MK, modeOf, line, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS } from './makerpanel';
 import { EYEBROWS, CAPTION_WAYS, VIDEO_LANGS, videoLangs } from './quickpost';
@@ -211,7 +212,7 @@ export function panelPost(body) {
         vidOut.append(h('div', { class: 'vt-res' }, h('video', { src: v.url, controls: true, playsinline: true, class: 'mk-video' }), h('small', { class: 'mono', text: (langs.length > 1 ? LANG_NAME[v.lang] + ' · ' : '') + v.w + '×' + v.h + ' · ' + fmtS(v.seconds) + (v.media ? ' · saved' : '') }),
           old ? h('p', { class: 'q-warn', text: 'Something changed since this video. Press Make everything to make it again.' }) : null,
           v.ext === 'webm' ? h('p', { class: 'hint', text: 'A WebM file: Instagram doesn’t take it. Chrome 126 or later and Safari save MP4.' }) : null,
-          h('div', { class: 'mk-row' }, h('button', { class: 'btn sm', type: 'button', html: IC.down + 'Download', onclick: () => download(v.blob, makerFileName(['dorma', P.words.title.en || 'post', 'video', v.lang === 'ar' ? 'ar' : '']) + '.' + v.ext) }), h('button', { class: 'btn sm', type: 'button', text: 'Change it in Video maker', onclick: () => { MK().video = normalizeVideo(v.settings); save(); openPanel('socialVideo'); } })))); });
+          h('div', { class: 'mk-row' }, h('button', { class: 'btn sm', type: 'button', html: IC.down + 'Download', onclick: () => download(v.blob, makerFileName(['dorma', P.words.title.en || 'post', 'video', v.lang === 'ar' ? 'ar' : '']) + '.' + v.ext) }), h('button', { class: 'btn sm', type: 'button', text: 'Change it in Video maker', onclick: () => { putVideo(MK(), v.settings); save(); openPanel('socialVideo'); } })))); });
     };
     async function saveVideo(v) {
       if (v.media) return true; const base = P.words.title.en || P.words.title.ar || 'Post';

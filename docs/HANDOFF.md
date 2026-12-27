@@ -34,6 +34,7 @@ Code notes that belong to those plans:
 
 ## Recently done (Dec 2026)
 
+- **Video maker: Start a new video** (27 Dec, Omar found it odd that it opened on a carousel): the first card says what the open video was made from; a new one starts from a service or folder, a carousel or flow, or own pictures, and the one before can be brought back (`newvideo.js`). Before it, the Content plan's Bring in a file now moves to its result on phones (PR #299).
 - **Content plan** (27 Dec, Omar's content pillars brief, Phase 1): Social → Content plan. Two divisions, 16 pillars, topics and their texts in both languages, brought in from .md files an outside AI writes, reviewed and approved piece by piece. Private tables (migration 0036). Library files carry a division and can be copied into another site (`mediadivision.js`). Next: approved texts into articles and the calendar (Phase 2).
 - **Phone menu on On show and On screen** (27 Dec): the open menu was trapped inside the blurred header; the blur moved to `.site-head::before` (`tests/headerblur.test.ts`).
 - **The documents rewritten** (27 Dec, Omar asked for complete MD files he can share with any system): `admin-manual.md` checked against the current studio, `dorma-system-full.md` (new here, written from the code) and `future-plans.md` (new). The manual's PDF was left alone, as he asked.
