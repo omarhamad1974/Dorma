@@ -49,7 +49,7 @@ const CUT_OK = new Set(['imageText', 'division', 'gallery', 'cards', 'features',
 const WOW_KINDS = new Set(['slider3d', 'hero3d', 'photo', 'marquee', 'flowStrip', 'timeline']);
 const WITH_ITEMS = new Set(['cards', 'features', 'steps', 'tabs', 'bento', 'division']);
 const HAS_CARDS = new Set(['cards', 'features', 'bento', 'tabs', 'services', 'steps']);
-const NAME = Object.fromEntries(SECTION_KINDS);
+export const NAME = Object.fromEntries(SECTION_KINDS);
 
 /* ---------- moods: effects that belong together ---------- */
 export const MOODS = [
@@ -326,7 +326,7 @@ export function siteSigs(cfg) {
 }
 
 /* ---------- what the window asks for ---------- */
-const WORDS = {
+export const WORDS = {
   flowIn: { rise: 'items rise', fade: 'items fade in', scale: 'items scale up', blur: 'items blur in', slideLeft: 'items slide in', slideRight: 'items slide in', flip: 'items flip', pop: 'items pop' },
   in: { fade: 'fades in', rise: 'rises', scale: 'scales up', zoom: 'zooms in', skew: 'skews up', stagger: 'each part in turn', wipe: 'wipes up', blur: 'blurs into focus', curtain: 'opens from the centre', iris: 'opens as a circle', tilt: 'tilts up' },
   head: { gradient: 'gradient title', marker: 'marker title', cmyk: 'CMYK title', outline: 'outline title', shimmer: 'shimmering title', glow: 'glowing title', underline: 'underlined title' },

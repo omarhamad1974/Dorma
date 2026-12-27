@@ -12,6 +12,7 @@
    Nothing is ever lost: every word, picture, link, label, Shown / Hidden switch and timing stays on the part.
    Settings the new look doesn't use are kept (not shown), so going back to the first kind brings them back as they were.
    The studio's on/off switch is cfg.site.otherDesigns = { on, mix } (mix: also offer other kinds of section). */
+import { myMixes, myPopups } from './davincikeep';
 import { TEMPLATES, blankSection } from './blocks';
 import { LOOK_KEYS } from './pagetools';
 
@@ -155,6 +156,7 @@ export function restyle(sec, type, look) {
 /** Every saved look a section could take: ready-made templates and saved sections. [{ key, label, from, type, look }] */
 export function designSources(cfg) {
   const out = [];
+  myMixes(cfg).forEach((e) => { const s = e.mix.section; if (s) out.push({ key: 'l:' + e.id, label: e.name, from: 'liked', type: s.type, look: lookOf(s) }); }); // liked with a thumbs up
   TEMPLATES.forEach((t) => { const made = { type: t.type, ...blankSection(t.type), ...clone(t.make()) }; out.push({ key: 't:' + t.id, label: t.label, from: 'template', type: t.type, look: lookOf(made) }); });
   ((cfg && cfg.blocks) || []).forEach((b) => { const s = b && b.section; if (!s || !s.type || s.type === 'block') return; out.push({ key: 'b:' + b.id, label: P(b.name) || 'Saved section', from: 'block', type: s.type, look: lookOf(s) }); });
   return out;
@@ -192,10 +194,10 @@ function pickN(list, n, seen, rng) {
  * Returns [{ key, label, from, type, look, sig, section }]: apply with restyle(sec, type, look), so words typed since still count.
  * @param {any} cfg @param {any} sec
  * types: data.js SECTION_TYPES, for variations of the section's own settings when templates run short.
- * @param {{ n?: number, seen?: Set<string>, rng?: () => number, mix?: boolean, types?: any }} [o]
+ * @param {{ n?: number, seen?: Set<string>, rng?: () => number, mix?: boolean, types?: any, ok?: any }} [o]
  * @returns {any[]}
  */
-export function sectionDesigns(cfg, sec, { n = 3, seen = new Set(), rng = Math.random, mix, types = null } = {}) {
+export function sectionDesigns(cfg, sec, { n = 3, seen = new Set(), rng = Math.random, mix, types = null, ok = null } = {}) {
   if (!sec || !sec.type || sec.type === 'block') return [];
   if (sec.type === 'freeLayout' && (sec.boxes || []).some((b) => b && (b.text || b.media))) return []; // its words live in its boxes: another layout would lose them
   const allowMix = mix === undefined ? designSettings(cfg).mix : mix;
@@ -204,13 +206,13 @@ export function sectionDesigns(cfg, sec, { n = 3, seen = new Set(), rng = Math.r
     if (src.type !== sec.type && (!allowMix || !fits(sec, src.type))) return;
     const section = restyle(sec, src.type, src.look), sig = lookSig(section);
     if (sig === cur || bySig.has(sig)) return;
-    bySig.set(sig, { key: src.key, label: src.label, from: src.from, type: src.type, look: src.look, sig, section });
+    const d = { key: src.key, label: src.label, from: src.from, type: src.type, look: src.look, sig, section }; if (!ok || ok(d, section)) bySig.set(sig, d);
   });
   /* the section's own settings, one changed at a time: they only make up the three when the templates run short */
   variations(sec, types).forEach((v) => {
     const look = { ...lookOf(sec), ...v.look }, section = restyle(sec, sec.type, look), sig = lookSig(section);
     if (sig === cur || bySig.has(sig) || extra.has(sig)) return;
-    extra.set(sig, { key: v.key, label: v.label, from: 'variation', type: sec.type, look, sig, section });
+    const d = { key: v.key, label: v.label, from: 'variation', type: sec.type, look, sig, section }; if (!ok || ok(d, section)) extra.set(sig, d);
   });
   const main = pickN([...bySig.values()], n, seen, rng);
   const fresh = main.filter((o) => !seen.has(o.sig));
@@ -242,11 +244,12 @@ export function restyleFlow(flow, look) {
   return out;
 }
 /** Up to n other looks for a flow: other saved flows first in the mix, then ready looks. [{ key, label, from, sig, flow }]
- * @param {any} cfg @param {any} flow @param {{ n?: number, seen?: Set<string>, rng?: () => number }} [o] @returns {any[]} */
-export function flowDesigns(cfg, flow, { n = 3, seen = new Set(), rng = Math.random } = {}) {
+ * @param {any} cfg @param {any} flow @param {{ n?: number, seen?: Set<string>, rng?: () => number, ok?: any }} [o] @returns {any[]} */
+export function flowDesigns(cfg, flow, { n = 3, seen = new Set(), rng = Math.random, ok = null } = {}) {
   if (!flow) return [];
   const cur = flowSig(flow), bySig = new Map();
-  const add = (key, label, from, look) => { const f = restyleFlow(flow, look), sig = flowSig(f); if (sig !== cur && !bySig.has(sig)) bySig.set(sig, { key, label, from, look, sig, flow: f }); };
+  const add = (key, label, from, look) => { const f = restyleFlow(flow, look), sig = flowSig(f); const d = { key, label, from, look, sig, flow: f }; if (sig !== cur && !bySig.has(sig) && (!ok || ok(d))) bySig.set(sig, d); };
+  myMixes(cfg).forEach((e) => { const o = e.mix.flow; if (o) add('l:' + e.id, e.name, 'liked', { size: o.size, separator: o.separator, design: o.design || 'row', look: o.look || '', anim: o.anim }); });
   ((cfg && cfg.flows) || []).forEach((o) => { if (o && o.id !== flow.id) add('f:' + o.id, 'Like “' + (o.name || o.id) + '”', 'flow', { size: o.size, separator: o.separator, design: o.design || 'row', look: o.look || '', anim: o.custom && o.custom.anim ? o.anim : null, colors: o.colors, custom: o.custom }); });
   FLOW_LOOKS.forEach((L, i) => add('fl:' + i, (L.design !== 'row' ? DESIGN[L.design] + ', ' + SIZE[L.size].toLowerCase() + (L.look === 'show' ? ', big and moving' : '') : SIZE[L.size] + ', ' + SEP[L.separator]) + ', ' + presetName(L.anim.preset) + (L.anim.mode === 'items' ? ' one by one' : ' all at once'), 'ready', L));
   return pickN([...bySig.values()], n, seen, rng);
@@ -266,13 +269,14 @@ export function restyleModal(modal, look) {
  * Up to n other looks for a modal: the panel look of other modals that have their own, mixed with opening animations.
  * opens: [[value, label]] (data.js OPT.modalOpen).
  * @param {any} cfg @param {any} modal
- * @param {{ n?: number, seen?: Set<string>, rng?: () => number, opens?: string[][] }} [o]
+ * @param {{ n?: number, seen?: Set<string>, rng?: () => number, opens?: string[][], ok?: any }} [o]
  * @returns {any[]}
  */
-export function modalDesigns(cfg, modal, { n = 3, seen = new Set(), rng = Math.random, opens = [] } = {}) {
+export function modalDesigns(cfg, modal, { n = 3, seen = new Set(), rng = Math.random, opens = [], ok = null } = {}) {
   if (!modal) return [];
   const cur = modalSig(modal), bySig = new Map();
-  const add = (key, label, from, look) => { const m = restyleModal(modal, look), sig = modalSig(m); if (sig !== cur && !bySig.has(sig)) bySig.set(sig, { key, label, from, look, sig, modal: m }); };
+  const add = (key, label, from, look) => { const m = restyleModal(modal, look), sig = modalSig(m); const d = { key, label, from, look, sig, modal: m }; if (sig !== cur && !bySig.has(sig) && (!ok || ok(d))) bySig.set(sig, d); };
+  myPopups(cfg).forEach((e) => add('l:' + e.id, e.name, 'liked', e.look));
   ((cfg && cfg.modals) || []).forEach((o) => { if (o && o.id !== modal.id && ((o.look && o.look.custom) || (o.anim && o.anim.open))) add('m:' + o.id, 'Like “' + (o.name || P(o.title) || o.id) + '”', 'modal', { look: o.look && o.look.custom ? o.look : undefined, anim: o.anim }); });
   opens.forEach(([v, label]) => add('mo:' + v, 'Opens: ' + label, 'ready', { anim: { open: v } }));
   return pickN([...bySig.values()], n, seen, rng);

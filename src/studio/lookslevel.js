@@ -18,14 +18,19 @@ export function seededRng(seed) {
 }
 
 /** Section designs at a level: each gets { dress: { level, mood, seed } } and the mood's name in its label. */
-export function atLevel(list, level, rng = Math.random) {
+/** fine(design): false for a dress like one with a thumbs down (taste.js): another mood is tried. */
+export function atLevel(list, level, rng = Math.random, fine = null) {
   const lv = lookLevel(level);
   if (lv === 'close') return list;
   const moods = lv === 'wild' ? WILD_MOODS : WOW_MOODS;
   return (list || []).map((o, i) => {
-    const md = moods[Math.floor(rng() * moods.length) % moods.length];
-    const seed = md.id + '-' + i + '-' + Math.floor(rng() * 1e9);
-    return { ...o, label: o.label + ' · ' + md.label, sig: (o.sig || o.label) + '|' + seed, dress: { level: lv, mood: md.id, seed } };
+    let made = null;
+    for (let t = 0; t < (fine ? 8 : 1) && !(made && fine(made)); t++) {
+      const md = moods[Math.floor(rng() * moods.length) % moods.length];
+      const seed = md.id + '-' + i + '-' + Math.floor(rng() * 1e9);
+      made = { ...o, label: o.label + ' · ' + md.label, sig: (o.sig || o.label) + '|' + seed, dress: { level: lv, mood: md.id, seed } };
+    }
+    return made;
   });
 }
 

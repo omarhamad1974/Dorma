@@ -27,8 +27,7 @@ let OPEN = null;
  * @param {string} [o.head]               the window's heading (default "Pick a design")
  * @param {string} [o.useLabel]          words on the main button of each design
  * @param {string} [o.moreLabel]          words on the "3 more designs" button
- * @param {{ label: string, done: string, onUse: (i: number) => boolean }} [o.alt] a second button on each design that keeps the window open
- *                                       (Design → Da Vinci: "Add to my templates"); onUse returns true when it worked
+ * @param {any} [o.rate]                 thumbs up and thumbs down on each design (tasteui.js rating()): (i, card) => { buttons, note }
  * @param {boolean} [o.tall]            computers: the designs side by side in one row, so a whole section shows
  * @param {{ list: [string, string][], value: string, say?: string, on: (v: string) => void }} [o.levels] "How far to go": chips over the previews;
  *                                       on() makes new designs and calls update()
@@ -49,7 +48,7 @@ export function openDesignPicker(o) {
   const head = h('div', { class: 'dpk-head' });
   const grid = h('div', { class: 'dpk-grid' });
   const chips = h('div', { class: 'dpk-chips', role: 'tablist', 'aria-label': 'Which design to look at' });
-  const box = h('div', { class: 'dpk', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Pick a design' }, head, chips, grid);
+  const box = h('div', { class: 'dpk', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.head || 'Pick a design' }, head, chips, grid);
   const scrim = h('div', { class: 'dpk-scrim', onclick: (e) => { if (e.target === scrim) close(); } }, box);
   (document.querySelector('.adm') || document.body).append(scrim);
 
@@ -90,11 +89,6 @@ export function openDesignPicker(o) {
 
   /* ---------- drawing ---------- */
   const useBtn = (i) => h('button', { type: 'button', class: 'btn primary', text: o.useLabel || 'Use this design', onclick: () => { if (done) return; done = true; finish(); o.onUse(i); } });
-  const altBtn = (i) => {
-    if (!o.alt) return null;
-    const b = h('button', { type: 'button', class: 'btn sm', text: o.alt.label, onclick: () => { if (b.disabled) return; if (o.alt.onUse(i)) { b.disabled = true; b.textContent = o.alt.done; } } });
-    return b;
-  };
   const keepBtn = () => h('button', { type: 'button', class: 'btn', text: 'Keep it as it is', onclick: () => close() });
   function drawHead() {
     head.textContent = '';
@@ -112,10 +106,11 @@ export function openDesignPicker(o) {
     const now = i < 0, d = list[i];
     let F = frames.find((x) => x.i === i);
     if (!F) F = frameCard(i);
+    const thumbs = !now && o.rate ? o.rate(i) : null;
     const c = h('section', { class: 'dpk-card' + (now ? ' now' : ''), 'data-i': String(i) },
       h('div', { class: 'dpk-ct' }, h('b', { text: now ? 'Now' : 'Design ' + (i + 1) }), h('span', { text: now ? 'How it looks today' : d.label }), !now && d.sub ? h('small', { text: d.sub }) : null),
-      F.stage,
-      h('div', { class: 'dpk-cb' }, h('button', { type: 'button', class: 'btn sm dpk-play', text: '↻ Play again', title: 'Show how it comes in (the animations and how a pop-up opens)', onclick: () => replay(F) }), now ? keepBtn() : altBtn(i), now ? null : useBtn(i)));
+      F.stage, thumbs ? thumbs.note : null,
+      h('div', { class: 'dpk-cb' }, h('button', { type: 'button', class: 'btn sm dpk-play', text: '↻ Play again', title: 'Show how it comes in (the animations and how a pop-up opens)', onclick: () => replay(F) }), thumbs ? thumbs.buttons : null, now ? keepBtn() : useBtn(i)));
     requestAnimationFrame(() => fit(F));
     return c;
   }

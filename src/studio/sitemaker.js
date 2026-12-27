@@ -140,16 +140,17 @@ const workPart = (M, style, title) => (M.work.length >= 3 ? S(style === 'street'
 /* ---------- three home pages ---------- */
 /**
  * Home pages that differ in style, opening and the way services are shown.
+ * @param {any} cfg @param {any} brief @param {{ seed?: number, seen?: Set<string>, count?: number, ok?: (h: any) => boolean }} [o]
  * @returns {Array<{ key: string, style: string, open: string, services: number, order: number, steps: string, seed: number, name: string, say: string }>}
  */
-export function makeHomes(cfg, brief, { seed = 1, seen = new Set(), count = 3 } = {}) {
+export function makeHomes(cfg, brief, { seed = 1, seen = new Set(), count = 3, ok = () => true } = {}) {
   const M = matter(cfg, brief), r = seeded(seed), ids = Object.keys(SERVICE_PARTS), out = [];
   const score = (st) => FITS[st].filter((f) => M.b.feel.includes(f)).length, all = [];
   ids.forEach((style) => OPENINGS.filter((o) => o.styles.includes(style) && o.ok(M) && !(o.d3 && M.b.level === 'none')).forEach((o) => SERVICE_PARTS[style].forEach((p, services) => {
     if (p[2] && (M.b.level === 'none' || M.models.filter((x) => x.model).length < 2)) return;
     if (M.b.level !== 'max' && o.d3 && p[2]) return; // "a little" = one 3D part on a page
     if (o.id === 'room' && p[2]) return; // the same objects twice in a row
-    const key = [style, o.id, services].join('.'); if (seen.has(key)) return;
+    const key = [style, o.id, services].join('.'); if (seen.has(key) || !ok({ style, open: o.id, services })) return;
     all.push({ key, style, open: o.id, services, d3: !!p[2], w: score(style) * 0.5 + (M.b.level === 'max' ? (o.d3 ? 0.6 : 0) + (p[2] ? 0.3 : 0) : 0) + r() });
   })));
   all.sort((a, b) => b.w - a.w);
@@ -157,6 +158,8 @@ export function makeHomes(cfg, brief, { seed = 1, seen = new Set(), count = 3 } 
   while (out.length < count && all.length > out.length) take((c) => !out.some((o) => o.style === c.style || o.open === c.open || (o.d3 && c.d3))) || take((c) => !out.some((o) => o.style === c.style || o.open === c.open)) || take((c) => !out.some((o) => o.style === c.style)) || take((c) => !out.some((o) => o.open === c.open)) || take(() => true);
   return out.map((c, i) => ({ key: c.key, style: c.style, open: c.open, services: c.services, order: Math.floor(r() * 3), steps: pickOne(['bignum', 'stairs'], r), seed: seed * 7 + i + 1, name: styleOf(c.style).label, say: OPENINGS.find((o) => o.id === c.open).label }));
 }
+/** Can this home page (one kept with a thumbs up) be made for this brief? */
+export const homeFits = (cfg, brief, home) => makeHomes(cfg, brief, { count: 999 }).some((x) => x.key === home.key);
 function homeSections(M, home) {
   const r = seeded(home.seed), st = home.style, [type, o] = SERVICE_PARTS[st][home.services] || SERVICE_PARTS[st][0];
   const svc = S(type, { title: pickOne(M.W.services, r), source: 'tree', category: M.b.root, limit: Math.min(12, Math.max(2, M.services.length)), ...o, ...(type === 'modelMenu' ? { flip: r() > 0.5 } : {}) });
@@ -232,7 +235,7 @@ function named(v, ids, out = new Set()) { if (typeof v === 'string') { if (ids.h
  */
 export function buildWebsite(cfg, brief, home, { pages = null, only = null, uid = null } = {}) {
   const M = matter(cfg, brief), { b } = M, plan = (pages || planPages(cfg, b)).filter((p) => p.on !== false && (p.id !== 'work' || M.work.length >= 3)), on = new Set(plan.map((p) => p.id)), st = home.style;
-  const out = clone({ ...cfg, pages: [], modals: [], flows: [], posts: [], products: [], needs: [], blocks: [], campaigns: [], adCarousels: [], catalogues: [], surpriseRefs: [], libIgnore: [], catMoved: {}, styles: [], media: [], davinci: undefined });
+  const out = clone({ ...cfg, pages: [], modals: [], flows: [], posts: [], products: [], needs: [], blocks: [], campaigns: [], adCarousels: [], catalogues: [], surpriseRefs: [], libIgnore: [], catMoved: {}, styles: [], media: [], davinci: { sections: [], styles: [], no: ((cfg.davinci || {}).no) || [] } }); // the same taste: thumbs down stay down there too
   const makePage = (p) => { const list = p.id === 'home' ? homeSections(M, home) : p.id.startsWith('svc-') ? servicePage(M, st, M.services.find((c) => 'svc-' + c.id === p.id)) : PAGES[p.id](M, st);
     const pg = { id: p.id, title: tx(p.title), nav: ['home', 'services', 'work', 'about'].includes(p.id), layout: 'cinematic', sections: list.filter(Boolean), ...(p.id.startsWith('svc-') ? { parent: 'services', category: p.id.slice(4) } : {}) };
     applyPageTheme(pg, st); pg.deco = { ...(pg.deco || {}), btnLook: 'solid' }; return pg; };
