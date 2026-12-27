@@ -1379,6 +1379,11 @@ Live effects the browser draws on your photos, so there is no need to make a new
 - **Cut-out subject**: in the Library open a picture and press **Cut out the subject**. Pick *People and portraits* (quicker) or *Any subject* (products and objects; slower). It runs free on your computer: nothing is sent anywhere, and the first time it downloads the cut-out tool, which the browser then keeps. The cut-out is saved next to the photo. Then choose a backdrop under **Cut-out subject**: plain colour, colour glows, glows with orbit rings, the photo blurred behind, or the photo behind in black and white with the subject in colour. Pictures without a cut-out show the whole photo. **Remove the cut-out** goes back to the whole photo.
 - **Arabic**: glows, rings and the glow around a picture mirror on Arabic pages.
 
+### 3D objects in one colour (Design → Pictures → 3D objects)
+- **Colours of 3D objects**: **Their own colours**, or **One colour, in light and dark shades**. The second draws every 3D model on the site, and its still picture, in shades of one colour: a calm look for a site with two or three colours.
+- **The one colour**: empty follows the pop colour of the site.
+- Artwork, logos and pictures put on a model keep their own colours, and so do the ready shapes (box, bag, mug). The Library always shows a model as it came. The same choice is in **Site at a glance**.
+
 ### Enlarged photos (Design → Pictures → Enlarged photos)
 - What opens when a visitor clicks a picture in a photo grid or a 3D slider. **Full-screen viewer with pinch and zoom** (the default): swipe between pictures, pinch or double-tap to zoom, the arrow keys and Escape, the caption and the count (3 / 12). **Simple**: one photo over the page, as before.
 - Settings: background colour and strength, **Show the count**, and (Advanced) how far a double-tap zooms. A set that holds videos or scenes opens in the simple viewer.

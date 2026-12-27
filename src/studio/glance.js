@@ -5,6 +5,7 @@
 import { OPT } from './data';
 import { PALETTES, inUse, usePalette } from './palettes';
 import { PRESETS, SCALE_DEFAULTS } from './typescale';
+import { TONE_OPTIONS } from './modeltone';
 import { MOTION_LEVELS } from './motionlevel';
 import { BACKDROP_OPTIONS, BACKDROP_DEFAULTS } from './backdrops';
 
@@ -55,6 +56,8 @@ export const GLANCE_ROWS = [
     set: (cfg, v) => { if (v === MIXED) return; const S = box(theme(cfg), 'sections'); S.edgeTop = v; S.edgeBottom = v; } },
   { id: 'level', group: 'Pictures and motion', label: 'How much the site moves', tab: 'motion', theme: true,
     options: () => MOTION_LEVELS, get: (cfg) => str(box(cfg, 'motion').level), set: (cfg, v) => { box(cfg, 'motion').level = v; } },
+  { id: 'modelTone', group: 'Pictures and motion', label: 'Colours of 3D objects', tab: 'pictures', theme: true,
+    options: () => TONE_OPTIONS, get: (cfg) => str(theme(cfg).modelTone), set: (cfg, v) => { theme(cfg).modelTone = v; } },
   { id: 'captions', group: 'Pictures and motion', label: 'Captions under pictures and videos', tab: 'pictures', ov: 'captions', theme: true,
     options: () => [['show', 'Show'], ['hide', 'Hide']],
     get: (cfg) => (theme(cfg).captions === 'hide' ? 'hide' : 'show'), set: (cfg, v) => { theme(cfg).captions = v === 'hide' ? 'hide' : 'show'; } },

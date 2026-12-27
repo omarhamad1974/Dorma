@@ -2,10 +2,11 @@
    Entrances hide words and pictures until they play. If an animation does not start (a slow phone, a tab in the
    background, a scroll trigger that never fires), the part could stay hidden. contentFirst watches each section: once it
    has been on screen for maxWait seconds (Design → Motion → Longest wait for an animation), anything in it still hidden
-   by an animation is shown. Parts hidden on purpose (closed tabs, other slides, closed menus) are left alone. */
+   by an animation is shown. Parts hidden on purpose (closed tabs, other slides, closed menus, a print effect or a
+   digital scene, which end by themselves) are left alone. */
 import { gsap } from 'gsap';
 
-const SKIP = '[hidden],[aria-hidden="true"],.hc-slide,.sfx,.sfx-host,dialog,details:not([open]) *';
+const SKIP = '[hidden],[aria-hidden="true"],.hc-slide,.sfx,.sfx-host,dialog,details:not([open]) *,[data-fxbox]';
 const hiddenByFx = (el) => {
   const st = el.style;
   return st.opacity === '0' || st.visibility === 'hidden' || /clip-path/.test(st.cssText) && /inset\(\s*(100|50)%/.test(st.clipPath || '');

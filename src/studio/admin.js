@@ -142,6 +142,7 @@ import { RHYTHMS } from './rhythm';
 import { openReplace } from './relinkdlg';
 import { scaleCard, scaleBadge } from './typescalepanel';
 import { glanceCard } from './glancepanel';
+import { TONE_OPTIONS } from './modeltone';
 import { changeMapCard } from './changemappanel';
 import { categoryDrop, DRAG_TYPE } from './catdrop';
 import { LIB_SIZES, libSize, markCounts, markWords, setLibSize, sizePx } from './libcount';
@@ -1547,6 +1548,8 @@ function panelPictures(body){
     card("Carousel filter",seeCarousels("The filter on the home carousel and any other carousel")),
     card("Captions",h("p",{class:"adm-intro",style:"margin:0",text:"The short line under a picture or video (chapters, banners, Photo only, Image and text, photo grids, the enlarged photo, pop-ups and blog posts). Hiding keeps the words saved."}),
       fieldsFor(T,[["captions","select","Captions with pictures and videos",{options:[["show","Show"],["hide","Hide"]],theme:true}]],()=>touch({theme:true})),ovHint("captions",{what:"their own caption choice"})),
+    card("3D objects",h("p",{class:"adm-intro",style:"margin:0",text:"Your 3D models as they came, or all of them in shades of one colour, for a calm site in two or three colours. Artwork and logos put on a model keep their colours. The Library always shows a model as it came."}),
+      fieldsFor(T,[["modelTone","select","Colours of 3D objects",{options:TONE_OPTIONS,theme:true,preview:false}],["modelToneColor","color","The one colour (empty = the pop colour)",{theme:true,when:o=>o.modelTone==="site"}]],()=>touch({theme:true}))),
     card("Enlarged photos",h("p",{class:"adm-intro",style:"margin:0",text:"What opens when a visitor clicks a picture in a photo grid or a 3D slider. The full-screen viewer lets them swipe, pinch or double-tap to zoom, and use the arrow keys. A set with videos opens in the simple one."}),
       fieldsFor(M,[["viewer","select","Viewer",{options:VIEWER_KINDS,preview:false}],["viewerBg","color","Background colour"],["viewerAlpha","range","Background strength",{min:.3,max:1,step:.02}],
         ["viewerCount","toggle","Show the count (3 / 12)"],["viewerZoom","range","Zoom on double-tap (2 = twice the size)",{min:1,max:4,step:.25,adv:true}]])),

@@ -39,3 +39,7 @@ html.sk-show #modalRoot .panel{background:#fff;color:var(--fg);border:0;border-r
 @media (max-width:900px){.shw-panel,.shw-talk{grid-template-columns:minmax(0,1fr)}.shw-photo,.shw-flip .shw-photo{order:0}.shw-photo .ph{height:44vh}}
 @media (max-width:760px){.shw-cards{grid-template-columns:minmax(0,1fr)}.shw-card{min-height:210px}.shw-stood{width:calc(40vw*var(--h)*min(var(--ar),1.2))}.shw-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.shw-tile{border-radius:20px}.shw-tt{padding:14px}.shw-tt p{display:none}.shw-stand{padding:10px}}
 @media (prefers-reduced-motion:reduce){.shw-tile,.shw-stood,.shw-card{transition:none}}
+/* 3D objects in one colour (modeltone.js): the stands and panels take the page's own colour too, so nothing stays white on a dark page */
+.m3-tone.sk-show{--shw-st:color-mix(in srgb,var(--fg) 9%,var(--sk-paper));--shw-lit:color-mix(in srgb,var(--fg) 20%,var(--sk-paper))}
+.m3-tone.sk-show :is(.shw-services .md3-stage,.shw-stand){background:radial-gradient(circle at 50% 38%,var(--shw-lit),var(--shw-st))}
+.m3-tone.sk-show :is(.shw-intro.md3 .md3-in,.shw-panel,.shw-tile){background:var(--shw-st)}
