@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { normalizePortfolio, pagesOf, unitsOf, moveUnit, photosFor, layPhotos, dpiAt, quality, spread, siteWords, setWords, photoScale, fileName, portfolioNotes, isPortfolio, defaultServices } from '../src/studio/portfolio';
-import { portfolioHtml, portfolioColours, contrast, placedPhotos } from '../src/studio/portfoliodoc';
+import { normalizePortfolio, pagesOf, unitsOf, moveUnit, photosFor, layPhotos, dpiAt, quality, spread, siteWords, setWords, photoScale, fileName, portfolioNotes, isPortfolio, defaultServices, newProfile, profileServices, itemsOf, setItems, sizeOf, isSquare, PARTS } from '../src/studio/portfolio';
+import { portfolioHtml, portfolioColours, contrast, placedPhotos, regionOf } from '../src/studio/portfoliodoc';
 import { normalizeProposal } from '../src/studio/proposals';
 
 const t = (en: string, ar = '') => ({ en, ar });
@@ -74,7 +74,7 @@ describe('portfoliodoc.js', () => {
   it('draws every page in all three templates and both languages, with text escaped', () => {
     ['cover', 'press', 'screen'].forEach((style) => ['en', 'ar'].forEach((lang) => {
       const c = cfg(), p = normalizePortfolio({ style, lang }), html = portfolioHtml(c, p, { name: t('<b>X</b>') }, o);
-      expect(html.match(/class="sheet"/g)).toHaveLength(pagesOf(c, p).length);
+      expect(html.match(/<section class="sheet/g)).toHaveLength(pagesOf(c, p).length);
       expect(html).toContain('dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'); expect(html).not.toContain('<b>X</b>'); expect(html).not.toContain('IMG_');
     }));
     expect(portfolioHtml(cfg(), {}, {}, { ...o, shop: true })).toContain('size:317mm 230mm');
@@ -86,5 +86,54 @@ describe('portfoliodoc.js', () => {
   it('every photo stands inside its page', () => {
     ['cover', 'press', 'screen'].forEach((style) => { const c = cfg(), p = normalizePortfolio({ style });
       placedPhotos(p, pagesOf(c, p)).forEach((q: any) => { expect(q.x + q.w).toBeLessThan(297.01); expect(q.y + q.h).toBeLessThan(210.01); expect(q.h).toBeGreaterThan(10); }); });
+  });
+});
+
+describe('company profile', () => {
+  const withAgency = () => { const c = cfg(); c.categories.push({ id: 'agency', kind: 'service', label: t('Agency Services', 'خدمات الوكالة'), desc: t('We plan and design.') }, { id: 'seo', parent: 'agency', label: t('SEO') }); return c; };
+  it('leaves portfolios made before it as they were', () => {
+    const p = normalizePortfolio({ style: 'press' });
+    expect([p.kind, p.format, p.parts, p.cases]).toEqual(['portfolio', 'a4', [], []]);
+    expect(pagesOf(cfg(), p).map((x) => x.kind)).not.toEqual(expect.arrayContaining(['machines']));
+  });
+  it('starts with its parts on, letters of appreciation off, and never invents a machine', () => {
+    const c = withAgency(), p = newProfile(c, 'inks'), pages = pagesOf(c, p) as any[];
+    expect(p.parts).not.toContain('thanks'); expect(PARTS.map((x) => x[0])).toContain('thanks');
+    expect(pages.map((x) => x.kind)).toEqual(expect.arrayContaining(['company', 'machines', 'workflow', 'contact']));
+    pages.filter((x) => x.kind === 'machines').forEach((x) => x.items.forEach((k: any) => expect([k.title, k.text, k.m]).toEqual(['', '', null])));
+    const html = portfolioHtml(c, p, {}, { css: '', src: () => 'x', logos: {} } as any);
+    expect(html).toContain('Name and model to be added'); expect(html).toContain('Photo to be added');
+    expect(portfolioNotes(pages).filter((n) => n.text.includes('still needs its photo, name and model and facts'))).toHaveLength(6);
+  });
+  it('each profile takes its own company, and the Agency one has no print colours or logo', () => {
+    const c = withAgency();
+    expect(profileServices(c, 'agency')).toEqual(['seo']); expect(profileServices(c, 'inks')).not.toContain('seo');
+    const html = portfolioHtml(c, newProfile(c, 'agency'), {}, { css: '', src: () => 'x', logos: { light: 'logo.png', dark: 'logo.png' } } as any);
+    expect(html).not.toMatch(/ed0677|0072bc|ffcb08|class="strip"|logo\.png/i); expect(html).toContain('We plan and design.');
+  });
+  it('is square only in the two profile templates, with every photo inside the page', () => {
+    expect(isSquare(normalizePortfolio({ style: 'cover', format: 'square' }))).toBe(false);
+    const c = withAgency(); ['inks', 'agency'].forEach((style) => ['a4', 'square'].forEach((format) => {
+      const p = normalizePortfolio({ ...newProfile(c, style), format, cases: ['case-1'], parts: PARTS.map((x) => x[0]), own: { 'case-1': { media: ['a', 'b'] }, thanks: { media: ['a'] }, company: { media: ['a'] }, workflow: { media: ['b'] },
+        printing: { items: [{ media: 'a' }, {}, { media: 'b' }, {}] } } }), size = sizeOf(p), pages = pagesOf(c, p);
+      expect(size.w).toBe(format === 'square' ? 210 : 297);
+      expect(portfolioHtml(c, p, {}, { css: '', src: () => 'x', logos: {} } as any)).toContain('@page{size:' + size.w + 'mm 210mm');
+      placedPhotos(p, pages).forEach((q: any) => { expect(q.x + q.w).toBeLessThanOrEqual(size.w + 0.01); expect(q.y + q.h).toBeLessThanOrEqual(210.01); });
+      expect(regionOf(style, { kind: 'cover', photos: [1] } as any, format === 'square')).toBeTruthy();
+    })); });
+  it('both languages: the English pages, then the Arabic ones, each with its own direction', () => {
+    const c = cfg(), p = normalizePortfolio({ lang: 'both', parts: ['workflow'] }), pages = pagesOf(c, p), half = pages.length / 2;
+    expect(pages.map((x) => x.no)).toEqual(pages.map((_, i) => i + 1));
+    expect([pages[0].lang, pages[half].lang, pages[half].kind]).toEqual(['en', 'ar', 'cover']);
+    const toc = pages.filter((x) => x.kind === 'contents')[1].list; toc.forEach((x: any) => expect(pages[x.no - 1].title).toBe(x.title));
+    const html = portfolioHtml(c, p, {}, { css: '', src: () => 'x', logos: {} } as any);
+    expect(html.match(/lang="ar" dir="rtl"/g)).toHaveLength(half); expect(fileName(c, p, {}, false)).toContain('EN + AR');
+  });
+  it('keeps changed lines only, and never uses a stock picture on its own', () => {
+    const c = cfg(), p = newProfile(c, 'inks'), u = unitsOf(c, p).find((x) => x.id === 'company')!, items = itemsOf(c, p, u);
+    setItems(c, p, u, items); expect((p.own as any).company.items).toBeUndefined();
+    setItems(c, p, u, [{ ...items[0], title: t('New') }]); expect(itemsOf(c, normalizePortfolio(p), u)[0].title.en).toBe('New');
+    const b = { ...pic('st', 'boxes', 3000, 2000, []), stock: { provider: 'unsplash' } }; c.media = [b];
+    expect((photosFor(c, p) as any)['svc:boxes']).toEqual([]);
   });
 });
