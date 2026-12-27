@@ -1,6 +1,6 @@
 /* ================= CONTENT PLAN (contentplanpanel.js) ================= */
 .cpl{display:grid;gap:16px;min-width:0}.cpl>*,.cpl-one>*{min-width:0;margin:0}.cpl .card-a>*{min-width:0}
-.cpl-one,.cpl-list,.cpl-out,.cpl-in,.cpl .card-a{display:grid;gap:12px;min-width:0}.cpl .card-a>*,.cpl-list>*,.cpl-in>*{margin:0}.cpl-out:empty{display:none}
+.cpl-one,.cpl-list,.cpl-out,.cpl-in,.cpl .card-a{display:grid;gap:12px;min-width:0}.cpl .card-a>*,.cpl-list>*,.cpl-in>*{margin:0}.cpl-out:empty,.cpl-say:empty{display:none}.cpl-out{scroll-margin-top:170px;outline:0}
 .cpl h3{font-size:1rem;margin:6px 0 0}.cpl .hint,.cpl-say{margin:0}.cpl-say{color:var(--muted);font-size:.9rem}
 .cpl-chips,.cpl-row,.cpl-ticks,.cpl-svcs,.cpl-side{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cpl-ticks{gap:8px 18px}.cpl .btn{justify-self:start}
 .cpl-chips .btn.on{border-color:var(--accent);background:var(--accent-soft,rgba(120,160,255,.14));color:var(--fg)}

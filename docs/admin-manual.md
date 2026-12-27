@@ -1255,7 +1255,7 @@ Each file can belong to **Print & Production**, the **Agency** or **both**. All 
 What each division writes about. Print & Production and the Agency each own their content, with their own voice, pillars and monthly targets. Nothing here changes a website: approved texts wait in the plan.
 
 1. **Bring in a file → Make the file.** Gives you a file for your AI (ChatGPT, Claude or another) with the rules, pillars, services, references, approved wording and what is already in the plan. The steps are at its top.
-2. **Bring in its answer.** Choose the .md files, or paste the text. A list shows what is new, what changes a draft and what can't come in. Untick what you don't want, then press Bring in. The same file twice makes no doubles, and approved texts are never changed.
+2. **Bring in its answer.** Choose the .md files, or paste the text. The screen moves to **What will come in**, which shows what is new, what changes a draft and what can't come in. Untick what you don't want, then press Bring in. The same file twice makes no doubles, and approved texts are never changed.
 3. **Topics.** Approve the ideas you like, then make the file again: it lists the approved topics to be written.
 4. **Open a topic** to read English beside Arabic, change words and approve each text by itself. A text with an empty language, or with "[Dorma to add: …]" still in it, can't be approved. Words to avoid are pointed out. To change an approved text, take its approval back first.
 

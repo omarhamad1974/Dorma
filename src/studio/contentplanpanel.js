@@ -12,7 +12,7 @@ import { offCategories } from './serviceoff';
 import { Plan, loadPlan, saveTopic, topicLater, setupLater, putTopics, removeTopic } from './contentstore';
 import { KINDS, kindName, GOALS, STATUSES, TARGETS, divisionOf, divisionShort, pillarOf, pillarMix, cleanTopic, pieceOf, divsOf, topicTitle, newPiece, nextId, filterTopics, flagWords, pieceIssues, parsePlanFile, planImport, countRows, applyImport, exportPlan, writeContent } from './contentplan';
 
-const V = { view: 'topics', div: '', pillar: '', status: '', q: '', waiting: false, open: '', shown: 30, rows: null, says: [], text: '', only: '', openPieces: new Set() };
+const V = { view: 'topics', div: '', pillar: '', status: '', q: '', waiting: false, open: '', shown: 30, rows: null, says: [], text: '', only: '', openPieces: new Set(), redraw: null, jump: false };
 const PAGE = 30;
 const editable = () => !Admin.readOnly, approver = () => allowed('social', 'publish');
 const avoid = () => ((Store.draft || {}).ai || {}).avoid || '';
@@ -43,6 +43,7 @@ export function panelContentPlan(body) {
   void loadPlan().then((ok) => {
     if (!el.isConnected) return;
     if (!ok) { el.textContent = ''; el.append(h('p', { class: 'cpl-say', text: Plan.missing ? 'The content plan isn\'t in the database yet. It arrives with the next update from GitHub; then reload the studio.' : 'The content plan could not be loaded, so it can\'t be shown or changed now. Reload the studio and try again.' })); return; }
+    V.redraw = draw;
     if (!Plan.topics.length && V.view === 'topics') V.view = editable() ? 'bring' : 'topics';
     draw();
   });
@@ -172,21 +173,31 @@ function pieceBox(t, p, words, redraw) {
 
 /* ---------- the file for the AI, and what it answers ---------- */
 function bringView(el, redraw) {
-  const file = h('input', { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', multiple: true, 'aria-label': 'Choose the files', class: 'cpl-file' }), area = h('textarea', { rows: 5, 'aria-label': 'Or paste the answer here', placeholder: 'Or paste the answer here', dir: 'auto' }), out = h('div', { class: 'cpl-out', 'aria-live': 'polite' });
+  const file = h('input', { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', multiple: true, 'aria-label': 'Choose the files', class: 'cpl-file' }), area = h('textarea', { rows: 5, 'aria-label': 'Or paste the answer here', placeholder: 'Or paste the answer here', dir: 'auto' }), out = h('div', { class: 'cpl-out', 'aria-live': 'polite', tabindex: '-1' }), say = h('p', { class: 'cpl-say', role: 'status' });
   area.value = V.text; area.addEventListener('input', () => { V.text = area.value; });
   const read = (texts) => {
     const all = { topics: [], contents: [] }; V.says = [];
     texts.forEach(({ name, text }) => { const p = parsePlanFile(text); all.topics.push(...p.topics); all.contents.push(...p.contents); p.problems.forEach((x) => V.says.push((name ? name + ': ' : '') + x)); });
-    V.rows = planImport(Plan.setup, Plan.topics, all, { services: services().map((c) => c.id), avoid: avoid() }); show();
+    V.rows = planImport(Plan.setup, Plan.topics, all, { services: services().map((c) => c.id), avoid: avoid() }); found();
   };
-  file.addEventListener('change', async () => { const fs = [...file.files]; file.value = ''; if (fs.some((f) => f.size > 4e6)) { toast('A file is too big. Text files of up to 4 MB can be read.'); return; } read(await Promise.all(fs.map(async (f) => ({ name: f.name, text: await f.text() })))); });
+  // the result sits below the box: go to it. A studio that drew itself again while the file was being chosen shows it on its new page
+  const found = () => { V.jump = true; if (el.isConnected || !V.redraw) show(); else V.redraw(); };
+  const trouble = (text) => { V.rows = null; V.says = [text]; found(); };
+  file.addEventListener('change', async () => {
+    const fs = [...file.files]; if (!fs.length) return; if (fs.some((f) => f.size > 4e6)) { file.value = ''; trouble('A file is too big. Text files of up to 4 MB can be read.'); return; }
+    say.textContent = 'Reading ' + fs.map((f) => f.name).join(', ') + '…';
+    try { const texts = await Promise.all(fs.map(async (f) => ({ name: f.name, text: await f.text() }))); read(texts); } catch { trouble('The file could not be read. If it is in Google Drive or a chat, save it on this device first and choose it there, or paste its text.'); }
+    say.textContent = ''; file.value = ''; // emptied last, so the same file can be chosen again
+  });
   const waiting = Plan.topics.filter((t) => t.status === 'approved' && !t.pieces.length).length;
   el.append(h('section', { class: 'card-a' }, h('h2', { text: '1. The file for your AI' }), h('p', { class: 'hint', text: 'Holds the rules, pillars, services with their references and sentences, the approved wording and what is already in the plan. Give it to ChatGPT, Claude or another AI and follow the steps at its top. Make it again after you approve topics: it then lists the ones to write.' }), waiting ? h('p', { text: many(waiting, 'approved topic') + (waiting === 1 ? ' is' : ' are') + ' waiting for content.' }) : null,
     h('div', { class: 'cpl-row' }, pick('For', V.only, [['', 'Both divisions'], ...Plan.setup.divisions.map((d) => [d.id, d.short + ' only'])], (v) => { V.only = v; }), btn('Make the file', async () => { const m = await import('./contentbrief'); save('dorma-content-generator-' + (V.only ? V.only + '-' : '') + today() + '.md', m.generatorFile(Store.draft, Plan.setup, Plan.topics, { only: V.only, today: today() })); toast('File saved'); }, 'primary'))),
   h('section', { class: 'card-a' }, h('h2', { text: '2. Bring in its answer' }), h('p', { class: 'hint', text: 'One or more .md files, or paste the text. You see what will come in before anything is saved. Everything enters as a draft, and what you approved is never changed.' }),
-    h('div', { class: 'cpl-row' }, h('label', { class: 'btn sm primary cpl-pick' }, 'Choose files', file)), area, h('div', { class: 'cpl-row' }, btn('Read the text', () => { if (area.value.trim()) read([{ name: '', text: area.value }]); else toast('Paste the answer first'); }))), out);
+    h('div', { class: 'cpl-row' }, h('label', { class: 'btn sm primary cpl-pick' }, 'Choose files', file)), say, area, h('div', { class: 'cpl-row' }, btn('Read the text', () => { if (area.value.trim()) read([{ name: '', text: area.value }]); else toast('Paste the answer first'); }))), out);
   const show = () => {
-    out.textContent = ''; V.says.forEach((s) => out.append(h('p', { class: 'cpl-bad', text: s }))); if (!V.rows || !V.rows.length) return;
+    out.textContent = ''; V.says.forEach((s) => out.append(h('p', { class: 'cpl-bad', text: s })));
+    if (V.jump) { V.jump = false; setTimeout(() => { if (out.isConnected && out.childNodes.length) { out.scrollIntoView({ block: 'start' }); out.focus({ preventScroll: true }); } }, 60); }
+    if (!V.rows || !V.rows.length) return;
     const c = countRows(V.rows), name = { new: 'New', changed: 'Changes a draft', same: 'Same as now', locked: 'Approved, left alone', problem: 'Can\'t come in' }, tick = () => V.rows.filter((r) => r.on).length;
     const go = btn('', async () => {
       const list = applyImport(Plan.topics, V.rows); go.disabled = true; go.textContent = 'Bringing in…';
