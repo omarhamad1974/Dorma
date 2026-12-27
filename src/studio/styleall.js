@@ -5,7 +5,7 @@
    - the services: Services sections that fill from the services tree, and the Solution finder;
    - the contact: a Contact form, else the Call to action that closes the page.
    Words, picture, button, name and link target move along. The standard part is kept whole in sec.std, and the page's own
-   look in page.stdLook, so backToStandard() brings them back with any words changed since. Hidden parts, linked blocks and
+   look in page.stdLook, so backToStandard() brings them back with any words changed since. Hidden parts, linked saved sections and
    every other section stay as they are and only take the style's look. Tested in tests/styleall.test.ts. No DOM. */
 import { snapshot, restore, applyPageTheme, clearPageTheme } from './pagethemes';
 import { JOB_STYLES, matchType, styleOf, styleOfType, pageStyle, switchStyle } from './stylekit';

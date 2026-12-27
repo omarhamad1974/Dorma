@@ -59,8 +59,8 @@ export function writeArabic(obj, key, kind, ar){
 export const hasWords = s => /[A-Za-z]{2,}/.test(str(s));
 
 /* ---------- finding the boxes ----------
-   Each box: { id, obj, key, kind, label, where, en, ar }. Linked blocks are shared with other pages, so they are
-   counted and left alone (translate them under Blocks). */
+   Each box: { id, obj, key, kind, label, where, en, ar }. Linked saved sections are shared with other pages, so they are
+   counted and left alone (translate them under Saved sections). */
 function sectionSlots(sec, types){
   const T = types[sec.type]; if (!T) return [];
   const out = editSlots(sec, T.fields, [T.label || sec.type]);
@@ -196,6 +196,6 @@ export function summaryLine({ filled = 0, kept = 0, failed = 0, linked = 0 }){
   const out = [p(filled, "box filled", "boxes filled")];
   if (kept) out.push(p(kept, "box already in Arabic kept", "boxes already in Arabic kept"));
   if (failed) out.push(p(failed, "box left for you", "boxes left for you"));
-  if (linked) out.push(p(linked, "linked block skipped (translate it under Blocks)", "linked blocks skipped (translate them under Blocks)"));
+  if (linked) out.push(p(linked, "linked saved section skipped (translate it under Saved sections)", "linked saved sections skipped (translate them under Saved sections)"));
   return out.join(", ");
 }

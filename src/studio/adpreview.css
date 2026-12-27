@@ -1,4 +1,4 @@
-/* Social → Ads only carousels: the preview beside the editor (adpreview.js) */
+/* My carousels: the preview beside the editor (adpreview.js) */
 .adm .adp{display:flex;flex-direction:column;gap:10px}
 .adm .adp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .adm .adp-shapes{display:flex;flex-wrap:wrap;gap:6px}
@@ -6,3 +6,14 @@
 .adm .adp-frame{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#000;border-radius:6px}
 .adm .adp-acts{display:flex;gap:6px}
 .adm .card-a.adp-pin{position:sticky;top:var(--adm-stick,0px);z-index:9;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+
+/* kept in view: only the picture and one row of buttons, so the timeline stays on screen with it */
+.adm .card-a.adp-pin{padding:8px 10px;gap:0}
+.adm .card-a.adp-pin>h2,.adm .card-a.adp-pin .adp~*,.adm .card-a.adp-pin .adp>:not(.adp-bar,.adp-stage){display:none}
+.adm .card-a.adp-pin .adp{gap:6px}
+.adm .card-a.adp-pin .adp-bar{flex-wrap:nowrap}
+.adm .card-a.adp-pin .adp-shapes{flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
+.adm .card-a.adp-pin .adp-shapes .chip{flex:none}
+.adm .card-a.adp-pin .adp-acts{flex:none;margin-inline-start:auto}
+/* this screen has its own preview, so the floating Preview and Full page buttons step aside on phones */
+@media (max-width:900px){.adm:has(.adp) .lp-fab{display:none}}

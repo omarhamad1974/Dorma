@@ -33,6 +33,7 @@ export function bootEmbed() {
     }));
     else { if (tools) tools.redrawn(); requestAnimationFrame(() => requestAnimationFrame(showMarks)); }
   };
+  Site.onHero = (slide, step) => window.parent.postMessage({ type: 'dorma:at', slide, step }, location.origin);
   const toSection = (id) => requestAnimationFrame(() => requestAnimationFrame(() => {
     const el = document.getElementById('sec-' + id); if (el) el.scrollIntoView({ block: 'start' });
   }));
@@ -43,6 +44,7 @@ export function bootEmbed() {
     const d = e.data; if (!d || d.type !== 'dorma:preview') return;
     if (d.cfg) { Store.draft = normalize(d.cfg); }
     const go = d.go || null;
+    if (go && go.slide != null) { Site.heroStart = Math.max(0, +go.slide || 0); Site.heroStay = !!go.stay; if (!d.cfg && !d.redraw && Site.heroGo) { Site.heroGo(Site.heroStart, go.step == null ? -1 : go.step); return; } } // the carousel timeline (adpreview.js)
     if (go && go.page != null && go.page !== page()) { history.replaceState(null, '', '#' + go.page); draw(false); }
     else if (d.cfg || d.redraw) draw(true);
     if (go && go.sec) toSection(go.sec);

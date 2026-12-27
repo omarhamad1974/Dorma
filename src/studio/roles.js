@@ -8,7 +8,7 @@
 export const AREAS = [
   ['words', 'Text and pictures', 'The words and picture choices on pages, sections, pop-ups, flows and site titles'],
   ['pages', 'Pages and outline', 'Add, remove and reorder pages and sections, the menu, carousels and section settings'],
-  ['blocks', 'Blocks, flows, pop-ups and icons', 'Reusable blocks and the building blocks buttons open'],
+  ['blocks', 'Saved sections, flows, pop-ups and icons', 'Sections kept for reuse, and what buttons open'],
   ['blog', 'Blog', 'Blog posts'],
   ['shop', 'Shop', 'Products, product types, prices and the wish list settings'],
   ['design', 'Design', 'Colours, fonts, logo, animation, site style and site settings'],
@@ -49,7 +49,7 @@ export const PANEL_AREA = {
   outline: 'pages', connections: 'pages', categories: 'library', services: 'pages', pages: 'words', blog: 'blog', proposals: 'proposals', portfolio: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', printCosts: 'costs', wishlists: 'clients', shop: 'shop', catalogues: 'shop', printForms: 'shop',
   import: 'pages', langcheck: 'words', replace: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', davinci: 'design', theme: 'design', text: 'design', iconLook: 'design', buttons: 'design', pictures: 'design', carousels: 'design', layout: 'design', cards: 'design', headerMenu: 'design', logo: 'design',
   motion: 'design', needs: 'design', branches: 'design', site: 'design', studioOpts: 'design', bottomBar: 'design', waButton: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library', mockups: 'library',
-  social: 'social', socialCal: 'social', socialVideo: 'social', socialTemplates: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', socialAds: 'social', campaigns: 'social', campaignResults: 'social', pipeline: 'clients', dish: 'dish',
+  social: 'social', socialCal: 'social', socialVideo: 'social', socialTemplates: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', carouselLib: 'social', campaigns: 'social', campaignResults: 'social', pipeline: 'clients', dish: 'dish',
   health: 'care', seo: 'design', deliver: 'team', sites: 'team', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
 };
 /** On these tabs, an account with only "Text and pictures" sees the words and pictures but not the structure. */

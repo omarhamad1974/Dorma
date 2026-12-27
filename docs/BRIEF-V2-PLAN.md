@@ -1,0 +1,33 @@
+# Brief v2 (27 Dec 2026): where each task goes
+
+Omar's brief "Dorma Claude brief v2, 27 Dec": print effects, 3D models, digital scenes, the Agency site and the company
+profile. One pull request per task. **Each phase stops at a gate: Omar looks on his phone, in English and Arabic, and says go.**
+
+## His answers (27 Dec)
+- **Binding:** perfect binding (glued spine) and stapling. Hard cover and wire are not confirmed, so the ready forms leave them out.
+- **Print and cut:** offered. The material is not confirmed, so 3.3 must not name one.
+- **Offset and digital:** rates are entered in the team's calculator. Visitors see no comparison for now.
+- **Knowledge base:** one short mention on the Agency page, as a private concept for companies. No technical detail, nothing built. The Phase 4 scenes only tell the story.
+- Still open: which bindings need fours (built as stapled 4, glued 2, both can be changed), machine list and photos, the Agency's one-colour mark, checking "25 years" and "150+ employees" before print, which optional sections (Phase 7).
+
+## Where each task goes
+| Task | Extends | New |
+|---|---|---|
+| 1.1 Print form gaps | `printforms.js`, `printformsite.js`, `printbuilder.js`, `printsize.js`, `printformspanel.js`, `inboxpanel.js` | `printrules.js`, migration `0035_print_rules.sql` |
+| 2.1 Models 11 to 39 | `readymodels.js`, `public/library/3d-models/`, `tests/models3d.test.ts` | 26 files from the "Models and Assets" zip (two parts, 27 Dec). 35, 36, 37 left out: `agency-laptop`, `agency-phone`, `agency-camera` do that job |
+| 3.1 Print the webpage | `styletypes.js` (fields, blank), `blocks.js` (template), `site.js` | `effectbase.js` (progress, Skip, Replay, still version), `printreveal.js` + site and CSS files. CSS/SVG printer, no 3D |
+| 3.2 CMYK reveal | base of 3.1; colour plates as in `dotschange.js` | `cmykreveal.js`, drawn by `effectart.js` |
+| 3.3 Print and cut | base of 3.1; `core.js sanitizeSvg` for an uploaded outline | `cutreveal.js`, drawn by `effectart.js`; `cutoutline.js` in the studio. Says "contour cutting" |
+| 3.4 Binding | base of 3.1 | `bindreveal.js`, drawn by `effectart.js`. Stapled and glued only |
+| 4.1 to 4.5 Digital scenes | base of 3.1; models through `modelStage` (one 3D view at a time) | `digiscenes.js` (rules) + `digiscenesite.js`. Drawn in HTML and CSS, with pictures of the agency models, no WebGL. Labelled as a concept, no promise of automatic posting |
+| 5.1 Agency site | Site care → Sites and kits. **A draft already exists:** site `dorma-agency`, 11 pages, made by Da Vinci. Change that one, don't start another | Wording and the Phase 4 scenes |
+| 6.1 Company profile | `portfolio.js`, `portfoliodoc.js`, `portfoliopanel.js` | Square format, two palettes, new page types |
+| 7 Optional sections | base of 3.1 | Only the ones he picks |
+
+## State
+- Phase 0: this note.
+- Phase 1: merged (PR #274, 27 Dec) on his OK. In his draft, wire and hard cover are hidden and the page rules, own sizes and share link are on; live follows when he publishes. The visitor forms have **no prices yet** (`print_rates` is empty): his costs are in the calculator (`print_costs`), which visitors never see.
+- Phase 2: merged (PR #276, 27 Dec) on his OK. 26 models added (44 ready ones now). The catalogue file was not in the zips, so the names and captions are ours. The automatic choice of a model by a service's name is unchanged.
+- Phase 3.1: merged (PR #275, 27 Dec) on his OK. New section type `printReveal`; shared base `effectbase.js` (rules) and `effectsite.js` (runs it). 
+- Phases 3.2 to 3.4: merged (PR #278, 27 Dec) on his OK. `cmykReveal`, `cutReveal`, `bindReveal`, all drawn by `effectart.js`.
+- Phase 4.1: `sceneFactory` (Content factory) built, waiting for his look. 4.2 to 4.5 follow in the same files.

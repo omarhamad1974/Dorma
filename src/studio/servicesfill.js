@@ -11,6 +11,7 @@
    counting everything under it) and opens, by sec.linkTo: "page" its page (c.page), else an automatic pop-up of its
    pictures; "popup" always the pop-up; "none" nothing. Automatic pop-ups are added to the copy as "_svc-<id>".
    Runs on a copy in site.js renderSite (before applySmart, so the pop-up galleries fill too, and before applyServicesOff). Pure; tests/servicesfill.test.ts. */
+import { fillObjects } from './carouselobject';
 import { preferMarked, markAllows } from './webmark';
 import { childCategories, topCategories, catFamily, catDepth, shownCategories, isServiceCat } from './libcats';
 import { bannerBlank } from './banner';
@@ -240,6 +241,25 @@ export function treeSlides(cfg, sec, ownerCat = '', force = '') {
   const byId = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c]));
   const popups = new Set(), flows = [];
   const lineFrom = ['bank', 'short', 'none'].includes(sec.lineFrom) ? sec.lineFrom : 'bank';
+  /* what a service opens from here, and the pop-up it needs */
+  const opens = (c) => {
+    const linkTo = opensFor(sectionLink, c, sec, force); if (linkTo === 'none') return null;
+    if (linkTo === 'page' && c.page && (cfg.pages || []).some((p) => p && p.id === c.page)) return { type: 'page', target: c.page };
+    if (hasContent(cfg, c)) { popups.add(c.id); return { type: 'modal', target: popupId(c) }; }
+    return c.page ? { type: 'page', target: c.page } : null;
+  };
+  /* Steps that stay on the slide (stepslides.js): one slide per group, its services are the steps */
+  if (sec.steps === 'stay') {
+    const groups = new Map(); treeServices(cfg, startOf(sec, ownerCat), levelsOf(sec)).forEach((c) => { const g = byId.get(c.parent) || c; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); });
+    const slides = [...groups].map(([g, list], k) => {
+      const up = byId.get(g.parent), fid = '_svcf-' + (sec.id || 's') + '-' + g.id, f = flowFor(cfg, fid, label, null);
+      f.name = 'Service steps'; f.separator = 'dots3';
+      f.items = list.map((c) => ({ id: fid + '-' + c.id, kind: 'button', label: has(c.short) ? c.short : c.label || c.id, icon: c.icon || '', svg: '', showIndex: false, detail: c.hideDesc ? '' : c.text || '', media: coverOf(cfg, c), action: opens(c), ctaLabel: label, anim: null }));
+      flows.push(f);
+      return { eyebrow: (up && up.label) || '', title: g.label || g.id, lede: lineFrom === 'none' ? '' : (lineFrom === 'bank' && pickLine(cfg, g.id, k, sec.id || '')) || g.text || '', media: coverOf(cfg, g), flowId: fid, hideButtons: false, _cat: g.id };
+    });
+    return { slides, popups, flows };
+  }
   const slides = treeServices(cfg, startOf(sec, ownerCat), levelsOf(sec)).map((c, k) => {
     let action = null;
     const linkTo = opensFor(sectionLink, c, sec, force);
@@ -272,10 +292,11 @@ export function applyServicesTree(cfg) {
       if (isObj(s) && TABLE_FILLED.has(s.type)) { const out = fillTable(cfg, s, treeHelp(cfg, need, ownerCat, force)); if (out === s) return s; changed = true; any = true; if (s.type === 'tableAsk') finder = true; return out; }
       if (isObj(s) && STYLE_FILLED.has(s.type)) { changed = true; any = true; return fillStyle(s, treeHelp(cfg, need, ownerCat, force), (id) => serviceModel(cfg, id)); }
       if (isObj(s) && s.type === 'modelMenu' && s.source !== 'pick') { changed = true; any = true; return fillMenu(cfg, s, treeHelp(cfg, need, ownerCat, force)); }
+      if (isObj(s) && s.type === 'heroCarousel' && s.source !== 'tree' && (s.object === 'slide' || s.object === 'step')) { changed = true; any = true; return fillObjects(cfg, s); }
       if (!isObj(s) || s.source !== 'tree' || (s.type !== 'services' && s.type !== 'heroCarousel')) return s;
       changed = true; any = true;
       if (s.type === 'heroCarousel') { const r = treeSlides(cfg, s, ownerCat, force); r.popups.forEach((id) => need.add(id)); flows.push(...r.flows);
-        return r.slides.length ? { ...s, slides: r.slides } : { ...s, hidden: true }; }
+        return r.slides.length ? fillObjects(cfg, { ...s, slides: r.slides }) : { ...s, hidden: true }; }
       const r = treeGroups(cfg, s, ownerCat, force); r.popups.forEach((id) => need.add(id)); return { ...s, groups: r.groups }; });
     return changed ? out : list;
   };

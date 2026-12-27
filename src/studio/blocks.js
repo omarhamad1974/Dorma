@@ -3,16 +3,18 @@
 
    A block is a saved section: { id:"b-xxxxxx", name, group, note, section:{ type, ...its settings }, savedAt }.
    Blocks live in cfg.blocks and are made from a template (TEMPLATES below: photo grid, cards, image and text, questions…),
-   or saved from any section on a page ("Save as block").
+   or saved from any section on a page ("Save to use later").
 
    A block goes on a page or a modal in one of two ways:
-   - Linked: the page holds { id, type:"block", blockId, anchor?, hidden? }. The site shows the saved block, so editing it
-     under Building blocks → Saved blocks changes every page that uses it. The placement keeps its own label and Shown / Hidden.
+   - Linked: the page holds { id, type:"block", blockId, anchor?, hidden? }. The site shows the saved section, so editing it
+     under Saved sections changes every page that uses it. The placement keeps its own label and Shown / Hidden.
    - Copy: the block's section is copied onto the page and edited there, on its own.
    expandBlocks() swaps every linked placement for the saved section before the site draws a page. */
 /* The section defaults (data.js SECTION_BLANK), handed over by data.js so this file imports nothing but libcats.js
    (proposals.js and seo.js use it too, and data.js imports proposals.js). */
+import { asSaved, adById, plainCarousel, deleteAd } from "./adcarousels";
 import { inCategory } from "./libcats"; // pure, imports nothing
+import { boxHosts, savedIn } from "./insidebox"; // pure, imports nothing
 import { LAYOUT_DESIGNS, designSection } from "./layoutstarts"; // pure, imports nothing
 import { A_SIZES, B_SIZES, ENVELOPE_SIZES, sizeEntry } from "./papersizes"; // pure, imports nothing
 const bothNames = (s) => ({ ...sizeEntry(s), name: T2(s.name, s.name) }); // size names read the same in both languages
@@ -390,13 +392,31 @@ export const TEMPLATES = [
 ];
 /* Ready-made Free layout designs (layoutstarts.js): heroes and sections with cut-out people, pill and arch photos, circles and sparkles. */
 LAYOUT_DESIGNS.forEach(([id, label, hint, group]) => TEMPLATES.push({ id: "fl-" + id, group, type: "freeLayout", label, hint, make: () => designSection(id, rid) }));
+/* Today's carousel style, and the same with the words in the middle: a full picture, the light wipe, the slow zoom. */
+const SAMPLE_SLIDES = () => [["Your first message", "رسالتك الأولى", "One short line that says why it matters.", "سطر قصير يوضح أهميته."], ["What you offer", "ما تقدّمه", "What people get, in plain words.", "ما يحصل عليه الناس، بكلمات بسيطة."], ["What to do next", "الخطوة التالية", "Call, message or visit.", "اتصل أو راسلنا أو تفضل بزيارتنا."]]
+  .map(([en, ar, ten, tar]) => ({ eyebrow: "", title: T2(en, ar), lede: T2(ten, tar), media: "" }));
+TEMPLATES.push(
+  { id: "hero-classic", group: "intro", type: "heroCarousel", short: "Full picture", label: "Hero carousel: full picture, words at the bottom (today's style)", hint: "The style the site uses now: a full picture with a slow zoom, a light wipe between slides, the title, a line, then the buttons one by one.",
+    make: () => ({ change: "wipe", controls: "sides", counter: "", hud: false, autoplay: true, slides: SAMPLE_SLIDES() }) },
+  { id: "hero-centre", group: "intro", type: "heroCarousel", short: "Words in the middle", label: "Hero carousel: words in the middle, soft crossfade", hint: "A calm one: the words centred on a full picture, each picture fading into the next.",
+    make: () => ({ change: "fade", controls: "bottom", counter: "bars", hud: false, autoplay: true, wordsAlign: "center", flowAlign: "center", wordsHeight: "middle", slides: SAMPLE_SLIDES() }) });
 /* Dark hero carousel: each slide's picture (its cut-out when it has one) over a big colour circle, a Swipe button and the slide bars. */
-TEMPLATES.push({ id: "hero-circle-dark", group: "intro", type: "heroCarousel", label: "Hero carousel: cut-out person over a big circle (dark)", hint: "Slides with the picture beside the words in a big colour circle, a round Swipe button and a 01 ━ ─ ─ 03 counter. Cut each photo out first (Library → the picture → Cut out the subject); without a cut-out the photo sits inside the circle.",
+TEMPLATES.push({ id: "hero-circle-dark", group: "intro", type: "heroCarousel", short: "Picture in a circle", label: "Hero carousel: cut-out person over a big circle (dark)", hint: "Slides with the picture beside the words in a big colour circle, a round Swipe button and a 01 ━ ─ ─ 03 counter. Cut each photo out first (Library → the picture → Cut out the subject); without a cut-out the photo sits inside the circle.",
   make: () => ({ layout: "side", sideShape: "circle", sideColor: "#ed0677", sideSize: "m", counter: "bars", controls: "none", hud: false, nextLabel: T2("Next", "التالي"), autoplay: true,
     slides: [["Design", "التصميم", "Brand identities, campaigns and print-ready artwork.", "هويات العلامات والحملات والتصاميم الجاهزة للطباعة."],
       ["Print", "الطباعة", "Offset and digital printing, then cutting, binding and lamination.", "طباعة أوفست ورقمية، ثم القص والتجليد والتغليف."],
       ["Production", "الإنتاج", "Signage, display units and booths, made and installed.", "اللافتات ووحدات العرض والأجنحة، تصنيعًا وتركيبًا."]]
       .map(([en, ar, ten, tar]) => ({ eyebrow: T2("Dorma Advertising", "دورما للدعاية"), title: T2(en, ar), lede: T2(ten, tar), media: "" })) }) });
+/* The showy carousel: printed dots between pictures, and flow buttons that change the slide itself (stepslides.js). */
+TEMPLATES.push({ id: "hero-steps-dots", group: "intro", type: "heroCarousel", short: "Printed dots with steps", label: "Hero carousel: printed dots, steps that change the slide", hint: "One slide per service group. Its services are the steps: each one brings its picture in as printed dots, with its short line and a button. It fills itself from your services tree.",
+  make: () => ({ change: "dots", steps: "stay", source: "tree", linkTo: "page", controls: "bottom", counter: "none", hud: false, autoplay: true, wordsHeight: "bottom", slides: [] }) });
+/* The same carousel with a 3D object that moves with it (carouselobject.js): one for all slides over the pictures, or one for each service on a plain colour. */
+const OBJECT_CAROUSEL = () => ({ steps: "stay", source: "tree", linkTo: "page", controls: "bottom", counter: "none", hud: false, autoplay: true, wordsHeight: "bottom", objSize: 1, objMove: "", objPhones: true, slides: [] });
+TEMPLATES.push(
+  { id: "hero-object-guide", group: "intro", type: "heroCarousel", short: "3D object that moves along", label: "Hero carousel: one 3D object that moves with every slide", hint: "A 3D object stands over your pictures and turns, comes closer and takes a new pose with every slide and step. The slides fill themselves from your services tree; pick any model from your Library.",
+    make: () => ({ ...OBJECT_CAROUSEL(), object: "one", objModel: "3d-models/agency-megaphone.glb", objBehind: "dim", change: "dots" }) },
+  { id: "hero-object-each", group: "intro", type: "heroCarousel", short: "3D object for each service", label: "Hero carousel: a different 3D object for each service", hint: "Every service shows its own 3D object on a plain colour: one leaves, the next arrives. The slides fill themselves from your services tree.",
+    make: () => ({ ...OBJECT_CAROUSEL(), object: "step", objBehind: "colour", objBg: "#0b3a66", change: "fade" }) });
 /* Parts for the ready-made runs, pop-ups and page starters below (service at a glance, materials, project story, campaign,
    trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
 const TBS_EN = TBS.en, TBS_AR = TBS.ar;
@@ -569,6 +589,23 @@ TEMPLATES.push(
     make: () => ({ title: T2("What we do", "ماذا نقدم") }) },
   { id: "reveal-press", group: "cards", type: "styleReveal", label: "Printed cards visitors press to reveal", hint: "Good for offers, facts or a small surprise. Fills itself from your services, or add your own cards.",
     make: () => ({ how: "press", title: T2("Press a card", "اضغط على بطاقة") }) },
+  /* Print effects over real content (printrevealsite.js) */
+  { id: "print-part", group: "intro", type: "printReveal", label: "A printer prints this part of the page", hint: "The paper comes out and your heading, picture, words and button stand behind the printed line. Afterwards it is an ordinary part of the page.",
+    make: () => ({ title: T2("From your screen to paper", "من الشاشة إلى الورق"), text: T2("One or two sentences about it.", "جملة أو جملتان عنه."), button: QUOTE_BTN() }) },
+  { id: "print-opening", group: "intro", type: "printReveal", label: "Opening that a printer prints", hint: "The first screen of a page, printed in about three seconds, with a Skip button.",
+    make: () => ({ size: "opening", title: T2("We print what you imagine", "نطبع ما تتخيله"), text: T2("One or two sentences about it.", "جملة أو جملتان عنه."), button: QUOTE_BTN() }) },
+  { id: "cmyk-part", group: "intro", type: "cmykReveal", label: "A picture goes on in four inks", hint: "Cyan, magenta, yellow and black, one after the other, and then the finished picture. Choose a photo with strong colours.",
+    make: () => ({ title: T2("Four inks, every colour", "أربعة أحبار لكل الألوان"), text: T2("One or two sentences about it.", "جملة أو جملتان عنه."), note: T2("An illustration of colour printing, not a press proof.", "رسم توضيحي للطباعة الملونة وليس بروفة طباعة."), button: QUOTE_BTN() }) },
+  { id: "cmyk-opening", group: "intro", type: "cmykReveal", label: "Opening that goes on in four inks", hint: "The first screen of a page. The four inks slide in as clear sheets.",
+    make: () => ({ size: "opening", arrive: "slide", title: T2("Colour, done properly", "ألوان كما يجب أن تكون"), text: T2("One or two sentences about it.", "جملة أو جملتان عنه."), button: QUOTE_BTN() }) },
+  { id: "cut-sticker", group: "intro", type: "cutReveal", label: "A sticker is printed, cut and applied", hint: "A cutter follows the outline, the paper around it peels away and the sticker lands on a bag, a box or a door. Five ready outlines, or your own SVG.",
+    make: () => ({ title: T2("Cut to any shape", "قص بأي شكل"), text: T2("Printed, cut along its outline and ready to apply.", "يُطبع ويُقص حول حدوده ويصبح جاهزاً للّصق."), button: QUOTE_BTN() }) },
+  { id: "bind-stapled", group: "intro", type: "bindReveal", label: "Sheets become a stapled booklet", hint: "The sheets gather, the cover joins, two staples go in, and it folds and opens.",
+    make: () => ({ title: T2("From loose sheets to a booklet", "من أوراق منفصلة إلى كتيب"), text: T2("Stapled on the fold, for booklets with fewer pages.", "تدبيس على الثنية، للكتيبات ذات الصفحات الأقل."), button: QUOTE_BTN() }) },
+  { id: "bind-glued", group: "intro", type: "bindReveal", label: "Sheets become a glued book", hint: "The pages stack up, the spine is glued, the cover goes on and the book opens.",
+    make: () => ({ method: "glued", title: T2("A flat spine that carries your title", "كعب مسطح يحمل عنوانك"), text: T2("Glued binding, for catalogues and reports with more pages.", "تجليد بالغراء، للكتالوجات والتقارير ذات الصفحات الأكثر."), button: QUOTE_BTN() }) },
+  { id: "scene-factory", group: "intro", type: "sceneFactory", label: "Content factory: one idea in every format", hint: "One idea goes into a machine and comes out as a website, a post, a story, an email, a leaflet and a banner. Visitors can try your other ideas.",
+    make: () => ({ title: T2("One idea. Every format.", "فكرة واحدة. بكل الأشكال."), text: T2("We write it, picture it and shape it for each place, online and in print. You approve it before it goes out.", "نكتبها ونصورها ونشكلها لكل مكان، رقمياً ومطبوعاً. وتعتمدها أنت قبل نشرها."), button: QUOTE_BTN() }) },
   /* The carousel that follows the page's style (slidesite.js) */
   { id: "slides-services", group: "services", type: "styleSlides", label: "Carousel of your services, in the page's style", hint: "Changes its look with the site style of the page. Fills itself from Services and categories.",
     make: () => ({ source: "tree", title: T2("Our services", "خدماتنا") }) },
@@ -581,7 +618,7 @@ TEMPLATES.push(
   { id: "slides-magazine", group: "services", type: "styleSlides", label: "Magazine carousel (picture and words side by side)", hint: "Fills itself from Services and categories.",
     make: () => ({ source: "tree", look: "spread" }) },
   { id: "print-forms", group: "action", type: "printForms", label: "Print order forms: tick boxes", hint: "Business cards, brochures, envelopes and more: visitors tick size, paper and finishing, choose a quantity and send the request. Products and prices are in Pages and content → Print order forms.",
-    make: () => ({ look: "", eyebrow: T2("Printing", "الطباعة"), title: T2("Order your printing", "اطلب مطبوعاتك"), text: T2("Choose a product, tick what you need and send it to us.", "اختر المنتج وحدد ما تحتاجه ثم أرسله إلينا."), product: "", several: true, advise: true, showPics: true, askDesign: true, askDate: true, askNotes: true, pickText: T2("", ""), thanks: T2("", ""), hint: T2("", "") }) },
+    make: () => ({ look: "", eyebrow: T2("Printing", "الطباعة"), title: T2("Order your printing", "اطلب مطبوعاتك"), text: T2("Choose a product, tick what you need and send it to us.", "اختر المنتج وحدد ما تحتاجه ثم أرسله إلينا."), product: "", several: true, share: true, advise: true, showPics: true, askDesign: true, askDate: true, askNotes: true, pickText: T2("", ""), thanks: T2("", ""), hint: T2("", "") }) },
   { id: "finder", group: "action", type: "finder", label: "Solution finder (By need · By service)", hint: "Two tabs: what the visitor wants to do, and your service groups. Fills itself from Solution finder and Services and categories.",
     make: () => ({ eyebrow: T2("", ""), title: T2("What can we help you with?", "كيف يمكننا مساعدتك؟"), text: T2("Choose what you are planning, or go straight to a service.", "اختر ما تخطط له، أو انتقل مباشرة إلى الخدمة."), show: "both", first: "needs", limit: 8, morePage: "", showPics: true, showText: true, showItems: true, showQuote: true, needLabel: T2("", ""), serviceLabel: T2("", ""), moreLabel: T2("", "") }) },
   ...[["branches-cards", "cards", "Branches: cards with a map each", "Every branch with its address, numbers, hours, a map and Directions, Call and WhatsApp buttons. Fills itself from Site basics → Branches."],
@@ -691,24 +728,24 @@ export function addBlock(cfg, { template = "", section = null, name = "", group 
 export const placement = (blockId) => ({ id: rid("s"), type: "block", blockId });
 /** A copy of a block's section, to edit on one page only (keeps the placement's id, label and Shown / Hidden). */
 export function copyOf(block, from = null) {
-  const s = clone(block.section); s.id = from && from.id ? from.id : rid("s");
+  const s = clone(block.carousel ? plainCarousel(block.section) : block.section); s.id = from && from.id ? from.id : rid("s");
   if (from) { if (from.anchor) s.anchor = from.anchor; if (from.hidden) s.hidden = true; if (from.previewOnly) s.previewOnly = true; }
   return s;
 }
-export const blockById = (cfg, id) => ((cfg && cfg.blocks) || []).find((b) => b && b.id === id) || null;
+export const blockById = (cfg, id) => ((cfg && cfg.blocks) || []).find((b) => b && b.id === id) || asSaved(adById(cfg, id)); // or a carousel of My carousels (adcarousels.js)
 
 /** The section a placement shows on the site (null when its block was deleted). */
 export function resolvePlacement(cfg, s) {
   if (!s || s.type !== "block") return s;
   const b = blockById(cfg, s.blockId); if (!b || !b.section || b.section.type === "block") return null;
-  const out = { ...b.section, id: s.id, _block: b.id };
+  const out = { ...(b.carousel ? plainCarousel(b.section) : b.section), id: s.id, _block: b.id };
   if (s.anchor) out.anchor = s.anchor;
   out.hidden = !!s.hidden || !!b.section.hidden;
   if (s.previewOnly) out.previewOnly = true;
   return out;
 }
 const expandList = (cfg, list) => (Array.isArray(list) ? list.map((s) => resolvePlacement(cfg, s)).filter(Boolean) : list);
-/** The settings with every linked block swapped for its saved section, for drawing the site. The input is not changed. */
+/** The settings with every linked placement swapped for its saved section, for drawing the site. The input is not changed. */
 export function expandBlocks(cfg) {
   if (!cfg || cfg.__blocks || !Array.isArray(cfg.pages)) return cfg;
   const has = (l) => Array.isArray(l) && l.some((s) => s && s.type === "block");
@@ -724,6 +761,7 @@ export function blockUses(cfg, blockId) {
   const out = [];
   (cfg.pages || []).forEach((p) => (p && p.sections || []).forEach((s) => { if (s && s.type === "block" && s.blockId === blockId) out.push({ kind: "page", id: p.id, title: P(p.title) || p.id, section: s.id, hidden: !!s.hidden }); }));
   (cfg.modals || []).forEach((m) => (m && m.sections || []).forEach((s) => { if (s && s.type === "block" && s.blockId === blockId) out.push({ kind: "modal", id: m.id, title: m.name || P(m.title) || m.id, section: s.id, hidden: !!s.hidden }); }));
+  boxHosts(cfg).forEach(({ sec, kind, host }) => { if (savedIn(sec).includes(blockId)) out.push({ kind, id: host.id, title: P(kind === "modal" ? host.name || host.title : host.title || host.name) || host.id, section: sec.id, hidden: !!sec.hidden, inside: true }); }); // in a Free layout box
   return out;
 }
 /** Placements whose block no longer exists (for the health check). */
@@ -732,14 +770,17 @@ export function brokenPlacements(cfg) {
   const look = (list, where, go) => (list || []).forEach((s) => { if (s && s.type === "block" && !blockById(cfg, s.blockId)) out.push({ where, go: { ...go, section: s.id }, section: s }); });
   (cfg.pages || []).forEach((p) => p && look(p.sections, "Page: " + (P(p.title) || p.id), { panel: "pages", sel: p.id }));
   (cfg.modals || []).forEach((m) => m && look(m.sections, "Pop-up: " + (m.name || P(m.title) || m.id), { panel: "modals", sel: m.id }));
+  boxHosts(cfg).forEach(({ sec, kind, host }) => { if (savedIn(sec).some((id) => !blockById(cfg, id))) out.push({ where: { page: "Page: ", modal: "Pop-up: ", saved: "Saved section: " }[kind] + (P(host.title || host.name) || host.id), go: { panel: { page: "pages", modal: "modals", saved: "blockLib" }[kind], sel: host.id, section: sec.id }, section: sec }); });
   return out;
 }
-/** Deleting a block: each linked place becomes a copy, so no page loses content. Returns how many places were copied. */
+/** Deleting a block: each linked place becomes a copy, so no page loses content. Returns how many places were copied.
+    A Free layout box can only show a saved one: while a box uses it nothing is deleted and the answer is -1. */
 export function deleteBlock(cfg, blockId) {
   const b = blockById(cfg, blockId); if (!b) return 0; let n = 0;
+  if (blockUses(cfg, blockId).some((u) => u.inside)) return -1;
   const fix = (list) => (list || []).forEach((s, i) => { if (s && s.type === "block" && s.blockId === blockId) { list[i] = copyOf(b, s); n++; } });
   (cfg.pages || []).forEach((p) => p && fix(p.sections)); (cfg.modals || []).forEach((m) => m && fix(m.sections));
-  cfg.blocks = cfg.blocks.filter((x) => x !== b);
+  if (b.carousel) deleteAd(cfg, blockId); else cfg.blocks = cfg.blocks.filter((x) => x !== b);
   return n;
 }
 /** A duplicate of a block under a new name (not linked anywhere yet). */

@@ -29,7 +29,7 @@ export const AREA_COLOURS = [
   ['clients', 'Clients', 'Teal'],
   ['inbox', 'Messages', 'Orange'],
   ['design', 'Design', 'Violet'],
-  ['blocks', 'Building blocks', 'Green'],
+  ['blocks', 'Saved sections', 'Green'],
   ['media', 'Library', 'Yellow'],
   ['dish', 'Dish of the Day', 'Gold'],
   ['social', 'Social', 'Pink'],
@@ -60,13 +60,13 @@ export function lookBox() {
   const draw = () => { box.textContent = '';
     const ls = listStyle(), co = coloursOn();
     const opt = (on, label, hint, act) => h('button', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', class: 'look-opt' + (on ? ' on' : ''), onclick: () => { act(); draw(); } }, h('b', { text: label }), h('small', { text: hint }));
-    box.append(h('p', { class: 'find-h', text: 'Lists of pages, pop-ups, flows, blocks…' }),
+    box.append(h('p', { class: 'find-h', text: 'Lists of pages, pop-ups, flows, saved sections…' }),
       h('div', { class: 'look-opts', role: 'radiogroup', 'aria-label': 'How lists are shown' },
         opt(ls === 'drop', 'Dropdown', 'One row above the editor; the editor gets the full width', () => setListStyle('drop')),
         opt(ls === 'side', 'List on the left', 'The whole list beside the editor (phones always use the dropdown)', () => setListStyle('side'))),
       h('p', { class: 'find-h', text: 'Colour for each studio area' }),
       h('div', { class: 'look-opts', role: 'radiogroup', 'aria-label': 'Area colours' },
-        opt(co, 'On', 'Content blue, Design violet, Blocks green, Library yellow…', () => setColours(true)),
+        opt(co, 'On', 'Content blue, Design violet, Saved sections green, Library yellow…', () => setColours(true)),
         opt(!co, 'Off', 'One accent colour everywhere', () => setColours(false))),
       h('div', { class: 'look-swatches', 'aria-hidden': 'true' }, ...AREA_COLOURS.map(([g, l]) => h('span', { 'data-g': g, title: l }, h('i'), l))));
   };

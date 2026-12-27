@@ -2,7 +2,7 @@
    Pure helpers (no DOM; tested in tests/designscene.test.ts) for the design picker (designpicker.js): for the current look
    and for each of the 3 designs, a copy of the draft that shows only that part, so every option can be drawn in its own
    small preview side by side. The draft itself is never changed here.
-   - A section (or a saved block on a page) is put alone on a preview page.
+   - A section (or a saved section on a page) is put alone on a preview page.
    - A flow is shown in the first section that uses it (alone on the preview page), or in a plain flow strip.
    - A modal is opened over the home page with its new look. */
 import { restyle, restyleFlow, restyleModal } from './restyle';

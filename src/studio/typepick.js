@@ -124,6 +124,11 @@ const SECTION={
   styleScreens:svg(r(16,14,72,48,"#15171c",3)+P(19,17,66,40,1)+r(10,62,84,4,C.fg,2)+r(74,34,22,32,"#15171c",3)+P(76,36,18,28,1)+r(96,44,12,22,"#15171c",3)+P(97.4,46,9.2,18,1)),
   stylePhoneVideo:svg(T(10,24,40,7)+T(10,35,28,7)+L(10,48,36)+B(10,56,22)+`<g transform="rotate(6 86 40)">`+r(70,5,34,70,"#15171c",7)+P(73,11,28,54,2)+r(81,7.4,12,2.2,"#3a3d45")+cir(87,38,7,"rgba(255,255,255,.92)")+`<path d="M85 34.6v6.8l5.4-3.4z" fill="#15171c"/></g>`),
   styleDotsVideo:svg([[0,0],[0,1],[0,2],[0,3],[1,0],[1,3],[2,0],[2,3],[3,1],[3,2]].map(([x,y],i)=>r(12+x*6,28+y*6,3.4,3.4,i%4?C.fg:C.ac,0)).join("")+[[42,24],[48,34],[46,46],[54,40],[52,56],[56,20]].map(([x,y])=>r(x,y,2.4,2.4,C.mu,0)).join("")+[0,1,2,3,4,5,6,7,8].flatMap(y=>[0,1].map(x=>r(64+x*5,11+y*6.6,3.6,3.6,(x+y)%3?C.fg:C.ac,0))).join("")+P(74,10,32,60,3)+cir(90,40,7,"rgba(255,255,255,.92)")+`<path d="M88 36.6v6.8l5.4-3.4z" fill="#15171c"/>`),
+  cmykReveal:svg(r(14,10,24,60,"#00a4e4")+r(38,10,24,60,"#ed0677")+r(62,10,22,60,"#ffd400")+r(84,10,22,60,"#1b1c20")+`<circle cx="60" cy="40" r="15" fill="#fff" opacity=".85"/>`),
+  cutReveal:svg(r(26,6,68,68,"#fff",2)+`<circle cx="60" cy="40" r="25" fill="#ed0677"/><circle cx="60" cy="40" r="25" fill="none" stroke="#1b1c20" stroke-width="2" stroke-dasharray="5 4"/><path d="M94 74V46L66 74Z" fill="#c9ccd2"/>`),
+  bindReveal:svg(`<path d="M60 16C46 8 28 8 14 12V64C28 60 46 60 60 68Z" fill="#fff"/><path d="M60 16C74 8 92 8 106 12V64C92 60 74 60 60 68Z" fill="#e7e9ee"/>`+r(59,24,2,8,"#3a3a3c")+r(59,50,2,8,"#3a3a3c")),
+  sceneFactory:svg(P(46,3,28,20,2)+r(28,18,64,18,"#2b2d33",5)+cir(44,27,4,"#ffcb08")+cir(60,27,4,"#e7e9ee")+cir(76,27,4,"#ed0677")+P(8,44,40,28,2)+P(53,44,16,30,2)+P(74,44,38,18,2)+r(74,65,38,9,C.ac,2)),
+  printReveal:svg(r(12,8,96,14,"#2b2d33",3)+r(18,11,70,6,"#0d0f12",2)+r(44,10,12,8,"#e7e9ee",1)+`<path d="M18 22h84v38q-42 14-84 0z" fill="#fff"/>`+T(26,30,44,6,"#1b1c20")+r(18,48,21,3,"#0072bc")+r(39,48,21,3,"#ed0677")+r(60,48,21,3,"#ffcb08")+r(81,48,21,3,"#3a3a3c")),
   styleReveal:svg(P(8,14,32,52,2)+r(44,14,32,52,C.ac,2)+[0,1,2,3,4].flatMap(x=>[0,1,2,3].map(y=>cir(48+x*6,38+y*7,2.2,C.pic))).join("")+r(80,14,32,52,"#0b2a52",2)+T(84,54,20,4)),
   styleSlides:svg(P(-22,16,34,44,3)+P(18,8,84,60,3)+P(108,16,34,44,3)+`<rect x="-22" y="16" width="34" height="44" fill="rgba(4,9,21,.5)"/><rect x="108" y="16" width="34" height="44" fill="rgba(4,9,21,.5)"/>`+T(26,54,40,5)+r(18,74,84,1.4,C.fa,0)+r(18,73.6,24,2.2,C.ac,0)),
   streetContact:svg(r(0,0,120,80,C.ac,0)+r(8,8,84,10,"#0b1528")+[28,44,60].map((y,i)=>r(8,y,104,1.6,"#0b1528",0)+r(8,y+4.5,[52,34,70][i],7,"#0b1528")+(i<2?r(84,y+6,28,3,"#0b1528"):"")).join("")),
@@ -496,7 +501,10 @@ function menuItems(v){ const p=MENU_ITEMS[v]; if (!p&&v!=="none") return null;
 function menuHover(v){ const p={fade:"hBright",line:"hLine",lift:"hRaise",glow:"hGlow"}[v]; if (!p) return null;
   const mid=v==="line"?`<i class="tp-lk on"><i class="tp-ul" style="${anim(p,"loop")}"></i></i>`:part("tp-lk on",anim(p,"loop"));
   return thumb(`<div class="tp-links"><i class="tp-lk"></i>${mid}<i class="tp-lk"></i></div>`+cursor()); }
-function transition(v){ const p={wipe:"wipe",fade:"fade",slide:"fromSide",zoom:"zoomThrough"}[v]; if (!p) return null;
+const DOT_MASK="radial-gradient(circle,#000 42%,transparent 46%) 0 0/9px 9px";
+function transition(v){
+  if (v==="dots") return thumb(sPic("inset:0")+["#00a0dc","#ed0677","#ffcb08"].map((c,i)=>part("tp-t",`inset:0;background:${c};mix-blend-mode:multiply;--i:${i};-webkit-mask:${DOT_MASK};mask:${DOT_MASK};mask-position:${i*3}px ${i*2}px;-webkit-mask-position:${i*3}px ${i*2}px;`+anim("zoomThrough"))).join(""));
+  const p={wipe:"wipe",fade:"fade",slide:"fromSide",zoom:"zoomThrough"}[v]; if (!p) return null;
   return thumb(sPic("inset:0")+sPic("inset:0;"+anim(p),"tp-pic-b")+(v==="wipe"?part("tp-wline",anim("fromSide")):"")); }
 function titleReveal(v){
   if (v==="chars") return thumb(`<div class="tp-title">${[...Array(8)].map((_,i)=>part("c",`--i:${i*.6};`+anim("rise"))).join("")}</div>`,"tp-light");
@@ -619,7 +627,7 @@ const KINDS={
   photoGlow:v=>at(GLOW_T,v)?photoT(...GLOW_T[v]):null, photoGlass:v=>at(GLASS_T,v)==null?null:photoT(GLASS_T[v]),
   /* the studio's "New" menu: page templates, modal types and flows in one list */
   create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?(FLOWDESIGN[x]&&x!=="row"?KINDS.flowDesign(x):KINDS.flowDisplay(x)):k==="block"?KINDS.template(x):null; },
-  /* block templates (Building blocks → Saved blocks, Pages → Add from a template) */
+  /* block templates (Saved sections, Pages → Add from a template) */
   fresh:v=>FRESHART[v]?thumb(FRESHART[v]):null,
   template:v=>TEMPLATE[v]?thumb(TEMPLATE[v]):TPL_TYPES[v]&&SECTION[TPL_TYPES[v]]?thumb(SECTION[TPL_TYPES[v]]):null,
 };

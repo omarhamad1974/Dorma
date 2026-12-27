@@ -14,7 +14,7 @@ import { applyServicesTree, autoPopupOk } from './servicesfill';
 import { applyServicesOff } from './serviceoff';
 import { CONTACT_TYPES, contactStatus } from './contact';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
-import { resolvePlacement, brokenPlacements, expandBlocks } from './blocks';
+import { resolvePlacement, brokenPlacements, expandBlocks, blockUses } from './blocks';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const blank = x => x == null || (typeof x === "string" && !x.trim()) || (Array.isArray(x) && !x.filter(s => typeof s === "string" ? s.trim() : s).length);
@@ -68,8 +68,11 @@ function locate(cfg, path) {
     if (rest[1] && rest[1].k === "sections" && rest[2]) { const s = rest[2].v || {}; words.push(sectionName(s)); hidden = hidden || !!s.hidden; rest.splice(0, 3); }
     else rest.splice(0, 1);
   } else if (k === "blocks" && rest[0]) {
-    const b = rest[0].v || {}; words.push("Block: " + (P(b.name) || b.id)); go = { panel: "blockLib", sel: b.id }; rest.splice(0, 1);
+    const b = rest[0].v || {}; words.push("Saved section: " + (P(b.name) || b.id)); go = { panel: "blockLib", sel: b.id }; rest.splice(0, 1);
     if (rest[0] && rest[0].k === "section") rest.splice(0, 1);
+  } else if (k === "adCarousels" && rest[0]) {
+    const a = rest[0].v || {}; words.push("Carousel: " + (P(a.name) || a.id)); go = { panel: "carouselLib", sel: a.id }; rest.splice(0, 1);
+    hidden = !blockUses(cfg, a.id).some((u) => !u.hidden); // on no page: visitors can't meet it
   } else if (k === "flows" && rest[0]) {
     const f = rest[0].v || {}; words.push("Flow: " + (f.name || f.id)); go = { panel: "flows", sel: f.id }; rest.splice(0, 1);
   } else if (k === "posts" && rest[0]) {
@@ -102,7 +105,7 @@ function checkLinks(cfg, add) {
   const pages = new Map((cfg.pages || []).map(p => [p && p.id, p])), modals = new Map((cfg.modals || []).map(m => [m && m.id, m]));
   const posts = new Map((cfg.posts || []).map(p => [p && p.id, p])), docs = new Set((cfg.media || []).filter(m => m && (m.kind === "article" || m.kind === "pdf")).map(m => m.id));
   const flows = new Set((cfg.flows || []).map(f => f && f.id));
-  const secs = l => (l || []).map(s => resolvePlacement(cfg, s) || s); // a linked block's label is its placement's, else the block's
+  const secs = l => (l || []).map(s => resolvePlacement(cfg, s) || s); // a linked saved section's label is its placement's, else the block's
   const pageLabels = p => new Set(secs(p.sections).map(s => labelKey(s.anchor) || s.id));
   const modalLabels = m => new Set([...secs(m.sections).map(s => labelKey(s.anchor) || s.id), ...(m.type === 4 ? (m.services || []).map(s => labelKey(s.anchor || s.title)) : [])]);
   SITE_PARTS.filter(part => part !== "bottomBar" || (cfg.bottomBar && cfg.bottomBar.show)).forEach(part => walk(cfg[part], [{ k: part, v: cfg[part] }], (o, path) => {
@@ -158,7 +161,7 @@ function checkImages(cfg, add) {
 }
 
 /** Where each picture and video shows on the site as visitors see it: hand-picked ones plus the ones Auto pictures,
-    the services tree and saved blocks put in (the same steps the site runs), minus services that are Hidden for now. */
+    the services tree and saved sections put in (the same steps the site runs), minus services that are Hidden for now. */
 function shownUsage(cfg) {
   try { const r = holdUnmarked(applySmart(applyServicesTree(expandBlocks(cfg)))); return { usage: mediaUsage(applyServicesOff(r.cfg)), held: r.held }; } catch { return { usage: mediaUsage(cfg), held: new Map() }; }
 }
@@ -247,9 +250,9 @@ function checkPages(cfg, add) {
   });
 }
 
-/* A page or modal that shows a saved block which was deleted */
+/* A page or modal that shows a saved section which was deleted */
 function checkBlocks(cfg, add) {
-  brokenPlacements(cfg).forEach(x => { if (!x.section.hidden) add({ id: "block-missing:" + x.section.id, check: "links", level: "error", title: "Shows a saved block that no longer exists", detail: "Pick another block for this place, or remove it.", go: x.go, where: x.where }); });
+  brokenPlacements(cfg).forEach(x => { if (!x.section.hidden) add({ id: "block-missing:" + x.section.id, check: "links", level: "error", title: "Shows a saved section that no longer exists", detail: "Pick another for this place, or remove it.", go: x.go, where: x.where }); });
 }
 
 function checkHidden(cfg, add) {
