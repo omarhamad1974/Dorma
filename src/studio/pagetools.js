@@ -8,6 +8,7 @@ import { styleKind, setStyleKind } from './secstyle';
 import { adCarousels, adName } from './adcarousels';
 import { TEMPLATES, shownTemplates, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
 import { canon } from './navmodel';
+import { asTemplate } from './followservice';
 import { davinciEntries, keptSection } from './davincigallery';
 
 const P = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.en || v.ar || '' : String(v ?? ''));
@@ -99,7 +100,7 @@ export function sectionForEntry(cfg, entry, blanks, mode = 'linked', category = 
   if (entry.kind === 'template') return sectionFromTemplate(entry.id);
   if (entry.kind === 'recipe') { const l = recipeSections(entry.id, blanks); return l.length ? l : null; }
   if (entry.kind === 'modal') { const l = modalTemplateSections(entry.id); return l.length ? l : null; }
-  if (entry.kind === 'block') { const b = blockById(cfg, entry.id); if (!b) return null; return mode === 'copy' ? copyOf(b) : placement(b.id); }
+  if (entry.kind === 'block') { const b = blockById(cfg, entry.id); if (!b) return null; return mode === 'copy' ? asTemplate(copyOf(b)) : placement(b.id); }
   if (entry.kind === 'section') { const mk = blanks && blanks[entry.id]; return { id: rid('s'), type: entry.id, ...(mk ? mk() : {}) }; }
   return null;
 }

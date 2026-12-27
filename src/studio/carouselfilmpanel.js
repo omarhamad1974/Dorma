@@ -22,6 +22,8 @@ import { voOf } from './voiceover';
 import { styleColors } from './maker';
 import { lookFrom, loadFontsFor, drawVoiceLine } from './makerart';
 import { fillVoices, voicesToKeep, keepVoices, slideWords } from './servicesource';
+import { applySet, readSet, filmWith } from './carouselsets';
+import { setsRow } from './carouselsetsui';
 import './maker.css';
 import './carouselfilm.css';
 
@@ -36,6 +38,10 @@ export function openFilm(id, settings = null) {
   if (!adById(Store.draft, id)) return false;
   FS.set = settings; FS.id = id; Admin.sel.carouselLib = id; openPanel('carouselLib'); return true;
 }
+/** The video choices kept for a carousel, or null (none yet, or the social plan isn't loaded). */
+export const savedFilm = (id) => { const F = Social.data && Social.data.maker && Social.data.maker.films; return (F && F[id]) || null; };
+/** Puts a saved setting's video choices on a carousel's video. */
+export function setFilm(id, set) { const F = Social.data && Social.data.maker && Social.data.maker.films; if (!F || !set.film) return; F[id] = filmWith(F[id], set); save(); }
 /** The carousel whose video is open, or null. */
 export const filmOpen = () => (FS.id ? adById(Store.draft, FS.id) : null);
 const close = () => { FS.id = ''; openPanel('carouselLib'); };
@@ -119,6 +125,7 @@ export function panelFilm(body, a) {
         playScene: (_s, _e, s) => { all = false; const i = v.slides.indexOf(s); if (i >= 0) { pv._go(i, { stay: true }); say(s); } } });
     };
     const drawSet = () => setBox.replaceChildren(
+      card('Saved settings', setsRow({ read: () => readSet(D, a, { film: f }), use: (s) => { if (!s) return; applySet(D, a, s); M.films[a.id] = filmWith(f, s); save(); touch(); openPanel('carouselLib'); toast('“' + s.name + '” is on this video.'); } })),
       card('Shape and language', h('div', { class: 'fields' },
         h('div', { class: 'field wide' }, h('label', { text: 'Shape' }), chips(f, 'shape', VIDEO_SIZES.map(([k, l, w, hh]) => [k, l.split(' · ')[0], l + ' · ' + w + '×' + hh]), changed), h('span', { class: 'hint', text: '9:16 for Reels and Stories, 4:5 for the feed, 16:9 for LinkedIn and YouTube.' })),
         langs.length > 1 ? h('div', { class: 'field wide' }, h('label', { text: 'Language' }), chips(f, 'lang', [...langs.map((l) => [l, LANG_NAME[l]]), ['both', 'Both, one video each']], () => { hush(); drawSet(); changed(); })) : null,

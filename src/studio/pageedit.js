@@ -17,7 +17,7 @@
      undone. On/off: Design → Studio options.
    Where the boxes are is found by pagetools.js (editSlots, matchText, matchMedia, locatePick). On a phone the panel is a
    sheet over the lower part of the preview: small, half or tall (pesheet.js). */
-import { h, plain } from './core';
+import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { SECTION_TYPES, OPT } from './data';
 import { isStylePage } from './styleguide';
@@ -43,6 +43,8 @@ import { partDesigns, applyPartLook, carouselIn, flowIn, pickOne, levelName } fr
 import { designsAt, magicDesigns, magicPage, NEWER } from './magicstyles';
 import { styleMake, blank as styleBlank } from './stylespanel';
 import { backgroundBox } from './quickbgpanel';
+import { serviceBox } from './followui';
+import { takesService, toFill } from './followservice';
 import { canSectionBg, canItemBg } from './quickbg';
 import { mountSheet } from './pesheet';
 
@@ -230,7 +232,7 @@ export function mountPageEdit(root, api) {
         done(cap(l.name) + (hid ? ' hidden from visitors.' : ' shown again.')); again(l.item);
       } else if (a === 'addAbove' || a === 'addBelow') {
         const list = l.list, below = a === 'addBelow';
-        openQuickAdd({ inModal: loc.host === 'modal', where: (below ? 'Below “' : 'Above “') + shortName(l.sec, secTitle) + '”', category: catAt(loc.host, loc.hostId), onAdd: (ns, entry) => {
+        openQuickAdd({ inModal: loc.host === 'modal', where: (below ? 'Below “' : 'Above “') + shortName(l.sec, secTitle) + '”', category: catAt(loc.host, loc.hostId), siblings: list, onAdd: (ns, entry) => {
           beforeChange();
           const i = levelIndex(l); insertAt(list, i < 0 ? list.length : i + (below ? 1 : 0), ns); ns = Array.isArray(ns) ? ns[0] : ns;
           touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '” ' + (below ? 'below' : 'above') + '.');
@@ -577,6 +579,8 @@ export function mountPageEdit(root, api) {
     const edges = loc.kind === 'section' && loc.host === 'page' && loc.edit && loc.edit.type !== 'block' && !wordsOnly(Store.perms, 'pages')
       ? h('details', { class: 'pe-more pe-edges' }, h('summary', {}, h('b', { text: 'Edge shapes' }), h('span', { text: ' · ' + edgeWords(edgesFor(D, loc.edit)) })), edgeFields(loc.edit, () => { dirty = true; }))
       : null;
+    /* Which service this section is about: choosing one fills it at once */
+    const svcFold = canBg && takesService(loc.edit.type) && !wordsOnly(Store.perms, 'pages') ? h('details', { class: 'pe-more' }, h('summary', {}, h('b', { text: 'Service' }), h('span', { text: ' · ' + (loc.edit.category ? plain(categoryLabel(D, loc.edit.category)) : 'fill it from a service') + (toFill(loc.edit).length ? ' · ' + toFill(loc.edit).length + ' to fill' : '') })), serviceBox(loc.edit, { onDone: () => again() })) : null;
     const main = h('div', { class: 'pe-main' });
     if (d.part === 'icon' && loc.kind === 'section') {
       const own = hit && hit.owners && hit.owners.length ? hit.owners[hit.owners.length - 1].item : null;
@@ -590,7 +594,7 @@ export function mountPageEdit(root, api) {
     const head = h('div', { class: 'pe-head' },
       h('div', { class: 'pe-ttl' }, h('span', { class: 'pe-k', text: 'Edit on page' }), h('b', { text: title }), h('small', { text: where })),
       h('button', { type: 'button', class: 'pe-x', title: 'Close (Esc). Stops Edit on page', 'aria-label': 'Close', html: X, onclick: () => close() }));
-    const body = h('div', { class: 'pe-body' }, d.part === 'section' || !hit ? bgBox : null, ...(d.part === 'section' || !hit ? [] : [main, bgBox]), ...looks, d.part === 'icon' ? null : designs, note, d.part === 'section' || !hit ? main : null, edges, sources, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null,
+    const body = h('div', { class: 'pe-body' }, d.part === 'section' || !hit ? bgBox : null, ...(d.part === 'section' || !hit ? [] : [main, bgBox]), ...looks, d.part === 'icon' ? null : designs, note, d.part === 'section' || !hit ? main : null, edges, sources, d.part === 'icon' ? designs : null, slots.length ? allBoxes(slots, !hit) : null, svcFold,
       h('p', { class: 'pe-tip', text: phone() ? 'Tap something else in the preview to change it.' : 'Tap something else in the preview to change it. The preview updates as you type.' }));
 
     const foot = h('div', { class: 'pe-foot' });
@@ -652,7 +656,7 @@ export function mountPageEdit(root, api) {
       if (!canShape(g.modal ? 'modals' : 'pages')) { toast('Your role can\'t add sections here.'); return; }
       const i = gapIndex(list, g), above = list[i - 1], below = list[i];
       const where = above && below ? 'Between “' + shortName(above, secTitle) + '” and “' + shortName(below, secTitle) + '”' : below ? 'Above “' + shortName(below, secTitle) + '”' : above ? 'Below “' + shortName(above, secTitle) + '”' : 'On this ' + (g.modal ? 'modal' : 'page');
-      openQuickAdd({ inModal: !!g.modal, where, category: catAt(g.modal ? 'modal' : 'page', g.modal || g.page || (D.site && D.site.homePage)), onAdd: (ns, entry) => {
+      openQuickAdd({ inModal: !!g.modal, where, category: catAt(g.modal ? 'modal' : 'page', g.modal || g.page || (D.site && D.site.homePage)), siblings: list, onAdd: (ns, entry) => {
         beforeChange();
         insertAt(list, gapIndex(list, g), ns); ns = Array.isArray(ns) ? ns[0] : ns;
         touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '”.');

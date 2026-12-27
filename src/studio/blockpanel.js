@@ -7,6 +7,8 @@
    Pages → Sections also gets "＋ From a template" and "＋ Saved section" next to "Add section" (blockTools below).
    The model (templates, placements, expandBlocks) is in blocks.js; the site drawing is in blocksite.js. */
 import { smartBox } from './smartpanel';
+import { asTemplate } from './followservice';
+import { serviceTop } from './followui';
 import { h, plain } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, confirmInline, masterDetail, Admin, withBackground, secTitle } from './admin';
@@ -63,7 +65,7 @@ function blockDetail(D, b, redrawList) {
   D.pages.forEach((p) => where.append(h("option", { value: "page:" + p.id, text: "Page · " + (P(p.title) || p.id) })));
   D.modals.forEach((m) => where.append(h("option", { value: "modal:" + m.id, text: "Pop-up · " + (m.name || P(m.title) || m.id) })));
   const placeIt = (linked) => { const [k, id] = where.value.split(":"); const host = k === "page" ? D.pages.find((p) => p.id === id) : D.modals.find((m) => m.id === id); if (!host) return;
-    host.sections = Array.isArray(host.sections) ? host.sections : []; host.sections.push(linked ? placement(b.id) : copyOf(b)); touch(); drawUses(); redrawList();
+    host.sections = Array.isArray(host.sections) ? host.sections : []; host.sections.push(linked ? placement(b.id) : asTemplate(copyOf(b))); touch(); drawUses(); redrawList();
     toast(linked ? "Placed at the end of " + (P(host.title) || host.name || id) + ", linked. Drag it into place under Pages." : "A copy was added at the end of " + (P(host.title) || host.name || id) + "."); };
   const place = h("div", { class: "blk-place" }, where,
     h("button", { class: "btn sm primary", type: "button", html: IC.link + "Place linked", title: "The page shows this saved section; edits here change it there too", onclick: () => placeIt(true) }),
@@ -75,7 +77,7 @@ function blockDetail(D, b, redrawList) {
       h("button", { class: "btn sm primary", type: "button", html: IC.pv + "Show the preview", onclick: () => Admin.autoLive && Admin.autoLive(true, true) }))),
     card("Used on", uses, h("p", { class: "hint", style: "margin:6px 0 0", text: "Place it on another page or a pop-up:" }), place),
     card(h("span", { class: "grow" }, "Content and look · " + T.label),
-      h("div", { class: "sec-body" }, ...withBackground(s, (ex) => [fieldsFor(s, T.fields.filter((f) => f[1] !== "timing")), ex({ smart: smartBox(s, { open: true }), deco: decoParts(s, { G: D.motion.deco }), timing: T.fields.filter((f) => f[1] === "timing") })]))),
+      h("div", { class: "sec-body" }, serviceTop(s), ...withBackground(s, (ex) => [fieldsFor(s, T.fields.filter((f) => f[1] !== "timing")), ex({ smart: smartBox(s, { open: true }), deco: decoParts(s, { G: D.motion.deco }), timing: T.fields.filter((f) => f[1] === "timing") })]))),
     h("div", { class: "blk-danger" },
       h("button", { class: "btn sm", type: "button", html: IC.copy + "Duplicate", onclick: () => { const c = duplicateBlock(D, b.id); if (!c) return; Admin.sel.blockLib = c.id; touch(); openPanel("blockLib"); toast("Duplicated. The copy isn't placed anywhere yet."); } }),
       h("button", { class: "btn danger sm", type: "button", text: "Delete", onclick: (e) => confirmInline(e.currentTarget, "Delete this saved section? Pages that show it keep a copy of it, so nothing disappears.", () => { const n = deleteBlock(D, b.id); if (n < 0) { toast("It is inside a Free layout (see Used on). Take it out of there first, then delete it here."); return; } touch(); openPanel("blockLib"); toast(n ? "Saved section deleted. " + n + (n === 1 ? " place keeps" : " places keep") + " a copy." : "Saved section deleted."); }) }))
@@ -92,7 +94,7 @@ export function blockTools(list, onAdd) {
     const s = h("select", { "aria-label": "Saved section" }, h("option", { value: "", text: "＋ Saved section…" }), ...BLOCK_GROUPS.map(([g, gl]) => { const l = blocks.filter((b) => (b.group || "mine") === g); return l.length ? h("optgroup", { label: gl }, ...l.map((b) => h("option", { value: b.id, text: blockName(b) }))) : null; }).filter(Boolean),
       ...(() => { const l = blocks.filter((b) => !BLOCK_GROUPS.some((g) => g[0] === (b.group || "mine"))); return l.map((b) => h("option", { value: b.id, text: blockName(b) })); })());
     const linkB = h("button", { class: "btn sm", type: "button", html: IC.link + "Linked", title: "Shows the saved section; edit it once under Saved sections and every place changes", disabled: true, onclick: () => { const b = blockById(D, s.value); if (b) { onAdd(placement(b.id)); s.value = ""; sync(); toast("Saved section placed, linked. Edit it under Saved sections."); } } });
-    const copyB = h("button", { class: "btn sm", type: "button", html: IC.copy + "Copy", title: "Adds a copy to edit here only", disabled: true, onclick: () => { const b = blockById(D, s.value); if (b) { onAdd(copyOf(b)); s.value = ""; sync(); toast("A copy was added. Edit it here."); } } });
+    const copyB = h("button", { class: "btn sm", type: "button", html: IC.copy + "Copy", title: "Adds a copy to edit here only", disabled: true, onclick: () => { const b = blockById(D, s.value); if (b) { onAdd(asTemplate(copyOf(b))); s.value = ""; sync(); toast("A copy was added. Edit it here."); } } });
     const sync = () => { linkB.disabled = copyB.disabled = !s.value; };
     s.addEventListener("change", sync);
     wrap.append(h("span", { class: "blk-saved" }, s, linkB, copyB));
