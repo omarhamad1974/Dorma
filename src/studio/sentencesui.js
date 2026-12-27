@@ -28,8 +28,8 @@ export function sentencesCard(D, redraw) {
     if (!m.length) { pv.append(h('p', { class: 'ai-warn', text: 'No sentences found in ' + from + '. Write them after EN: and AR: under each heading.' })); return; }
     const nameOf = (id) => labelOf((D.categories || []).find((c) => c.id === id)) || id;
     pv.append(h('p', {}, h('b', { text: `In ${from}: ${found.length} ${found.length === 1 ? 'service or folder' : 'services and folders'}, with the number of sentences beside each name.` })),
-      h('div', { class: 'sr-match' }, ...found.map((x) => h('div', { class: 'sr-mrow' }, h('span', { class: 'sr-nm' }, h('b', { text: nameOf(x.id) }), ' · ' + x.entry.lines.length)))),
-      lost.length ? h('p', { class: 'ai-warn', text: 'Not found in your services and folders, so left out: ' + lost.map((x) => x.entry.en || x.entry.ar).join(', ') + '.' }) : null,
+      h('ul', { class: 'sr-names' }, ...found.map((x) => h('li', {}, h('b', { text: nameOf(x.id) }), ' · ' + x.entry.lines.length))),
+      lost.length ? h('p', { class: 'ai-warn', text: 'Not found in your services and folders, so left out: ' + lost.map((x) => x.entry.en || x.entry.ar).join(', ') + '.' }) : '',
       h('div', { class: 'ai-row' },
         found.length ? h('button', { type: 'button', class: 'btn primary', text: 'Bring them in', onclick: () => {
           const r = addSentences(D, found, () => uid('ln'));
