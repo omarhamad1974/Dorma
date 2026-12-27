@@ -604,6 +604,8 @@ TEMPLATES.push(
     make: () => ({ title: T2("From loose sheets to a booklet", "من أوراق منفصلة إلى كتيب"), text: T2("Stapled on the fold, for booklets with fewer pages.", "تدبيس على الثنية، للكتيبات ذات الصفحات الأقل."), button: QUOTE_BTN() }) },
   { id: "bind-glued", group: "intro", type: "bindReveal", label: "Sheets become a glued book", hint: "The pages stack up, the spine is glued, the cover goes on and the book opens.",
     make: () => ({ method: "glued", title: T2("A flat spine that carries your title", "كعب مسطح يحمل عنوانك"), text: T2("Glued binding, for catalogues and reports with more pages.", "تجليد بالغراء، للكتالوجات والتقارير ذات الصفحات الأكثر."), button: QUOTE_BTN() }) },
+  { id: "scene-factory", group: "intro", type: "sceneFactory", label: "Content factory: one idea in every format", hint: "One idea goes into a machine and comes out as a website, a post, a story, an email, a leaflet and a banner. Visitors can try your other ideas.",
+    make: () => ({ title: T2("One idea. Every format.", "فكرة واحدة. بكل الأشكال."), text: T2("We write it, picture it and shape it for each place, online and in print. You approve it before it goes out.", "نكتبها ونصورها ونشكلها لكل مكان، رقمياً ومطبوعاً. وتعتمدها أنت قبل نشرها."), button: QUOTE_BTN() }) },
   /* The carousel that follows the page's style (slidesite.js) */
   { id: "slides-services", group: "services", type: "styleSlides", label: "Carousel of your services, in the page's style", hint: "Changes its look with the site style of the page. Fills itself from Services and categories.",
     make: () => ({ source: "tree", title: T2("Our services", "خدماتنا") }) },

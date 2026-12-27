@@ -714,6 +714,13 @@ Section: Binding
 Title: From loose sheets to a booklet
 
 ---
+Section: Content factory
+Title: One idea. Every format.
+Ideas:
+- New collection
+- Join our event
+
+---
 Section: I need help with
 Start of the title: I need help with
 

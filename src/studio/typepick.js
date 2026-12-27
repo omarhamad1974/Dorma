@@ -127,6 +127,7 @@ const SECTION={
   cmykReveal:svg(r(14,10,24,60,"#00a4e4")+r(38,10,24,60,"#ed0677")+r(62,10,22,60,"#ffd400")+r(84,10,22,60,"#1b1c20")+`<circle cx="60" cy="40" r="15" fill="#fff" opacity=".85"/>`),
   cutReveal:svg(r(26,6,68,68,"#fff",2)+`<circle cx="60" cy="40" r="25" fill="#ed0677"/><circle cx="60" cy="40" r="25" fill="none" stroke="#1b1c20" stroke-width="2" stroke-dasharray="5 4"/><path d="M94 74V46L66 74Z" fill="#c9ccd2"/>`),
   bindReveal:svg(`<path d="M60 16C46 8 28 8 14 12V64C28 60 46 60 60 68Z" fill="#fff"/><path d="M60 16C74 8 92 8 106 12V64C92 60 74 60 60 68Z" fill="#e7e9ee"/>`+r(59,24,2,8,"#3a3a3c")+r(59,50,2,8,"#3a3a3c")),
+  sceneFactory:svg(P(46,3,28,20,2)+r(28,18,64,18,"#2b2d33",5)+cir(44,27,4,"#ffcb08")+cir(60,27,4,"#e7e9ee")+cir(76,27,4,"#ed0677")+P(8,44,40,28,2)+P(53,44,16,30,2)+P(74,44,38,18,2)+r(74,65,38,9,C.ac,2)),
   printReveal:svg(r(12,8,96,14,"#2b2d33",3)+r(18,11,70,6,"#0d0f12",2)+r(44,10,12,8,"#e7e9ee",1)+`<path d="M18 22h84v38q-42 14-84 0z" fill="#fff"/>`+T(26,30,44,6,"#1b1c20")+r(18,48,21,3,"#0072bc")+r(39,48,21,3,"#ed0677")+r(60,48,21,3,"#ffcb08")+r(81,48,21,3,"#3a3a3c")),
   styleReveal:svg(P(8,14,32,52,2)+r(44,14,32,52,C.ac,2)+[0,1,2,3,4].flatMap(x=>[0,1,2,3].map(y=>cir(48+x*6,38+y*7,2.2,C.pic))).join("")+r(80,14,32,52,"#0b2a52",2)+T(84,54,20,4)),
   styleSlides:svg(P(-22,16,34,44,3)+P(18,8,84,60,3)+P(108,16,34,44,3)+`<rect x="-22" y="16" width="34" height="44" fill="rgba(4,9,21,.5)"/><rect x="108" y="16" width="34" height="44" fill="rgba(4,9,21,.5)"/>`+T(26,54,40,5)+r(18,74,84,1.4,C.fa,0)+r(18,73.6,24,2.2,C.ac,0)),

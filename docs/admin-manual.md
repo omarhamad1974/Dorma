@@ -348,6 +348,14 @@ Seven whole looks. Each has its own opening, services, cards, pictures, contact,
 - **Print and cut** (*A sticker is printed, cut and applied*): choose the artwork, an outline (circle, rounded square, wavy badge, shield, speech bubble) and what it lands on (bag, box, glass door or nothing). **Your own outline** takes an SVG file with one closed shape, such as the outline of your logo; a file with scripts, links or pictures in it is refused.
 - **Binding** (*Sheets become a stapled booklet*, *Sheets become a glued book*): choose the binding, the cover picture and words, and the pictures on the two open pages. Empty pages show lines of text. In Arabic the booklet opens from the right.
 
+**Content factory** (Add a section, search for *content factory*): one idea goes into a machine, is written, photographed and checked, and comes out as a website, a post, a story, an email, a printed leaflet and a banner, each with your picture and words in it. Then each one gets its tick of approval.
+
+- **Ideas**: up to four, each with a few words and a picture. Visitors press one to send it through the machine. Short words work best.
+- Switch off the places you don't want to show. The others fill the space.
+- **Objects in the machine** can keep their colours, take one colour (for a dark, quiet page) or be left out.
+- A line under it says that this is a concept and that nothing is posted by itself. You can change its words. Keep it on as long as no real connection to these places exists.
+- When it plays, Skip and Play again work as in the print effects.
+
 **Two ways to show a video** (Add a section → Video; ready designs *Your Short inside a phone*, *Your logo in dots becomes the video*, *The word Watch becomes the video*):
 - **Video in a phone**: your video plays inside a phone that turns towards visitors as they scroll. *Wide* lays the phone on its side. Choose black, silver or the site's bright colour, the soft light behind it, and where the words stand.
 - **Moving dots that become a video**: the dots form your logo or a word, then fly into place and turn into the video, by themselves or when visitors press the button. With your own cover picture the dots take its colours; YouTube does not let a page read its pictures.

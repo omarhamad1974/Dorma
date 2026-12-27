@@ -14,12 +14,12 @@ import { BIND_STEPS, LEAVES, bindAt } from './bindreveal';
 
 const skinOf = (page) => (styleOf((page && page.skin) || '') ? page.skin : 'table');
 /** The names of the steps under a drawing: done ones stay lit, so the finished part shows them all. */
-function stepList(names, inks) {
+export function stepList(names, inks) {
   const el = h('ol', { class: 'fxs' }, names.map((t, i) => h('li', { class: 'on', style: inks ? '--dot:' + inks[i] : null }, h('i', { 'aria-hidden': 'true' }), h('span', { text: ui(t) }))));
   return { el, at(k) { [...el.children].forEach((li, i) => { li.classList.toggle('on', i <= k); li.classList.toggle('now', i === k); }); } };
 }
 /** The section: words on one side, the drawing with its steps and buttons on the other. */
-function part(cfg, sec, page, cls, stage, steps, C, note = '') {
+export function part(cfg, sec, page, cls, stage, steps, C, note = '') {
   const opening = sec.size === 'opening', words = [eyebrow(sec), title(sec, page, opening ? 'display' : 'h2'), lede(sec), buttons(cfg, sec)].filter(Boolean);
   if (sec.plays === 'tap') stage.append(h('div', { class: 'fxa-start' }, C.start));
   const art = h('div', { class: 'fxa-art' }, stage, h('div', { class: 'fxa-foot' }, steps ? steps.el : null, h('div', { class: 'fxa-ctl' }, C.skip, C.again)), note ? h('p', { class: 'fxa-note', text: note }) : null);
