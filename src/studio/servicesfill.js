@@ -11,6 +11,7 @@
    counting everything under it) and opens, by sec.linkTo: "page" its page (c.page), else an automatic pop-up of its
    pictures; "popup" always the pop-up; "none" nothing. Automatic pop-ups are added to the copy as "_svc-<id>".
    Runs on a copy in site.js renderSite (before applySmart, so the pop-up galleries fill too, and before applyServicesOff). Pure; tests/servicesfill.test.ts. */
+import { fillObjects } from './carouselobject';
 import { preferMarked, markAllows } from './webmark';
 import { childCategories, topCategories, catFamily, catDepth, shownCategories, isServiceCat } from './libcats';
 import { bannerBlank } from './banner';
@@ -291,10 +292,11 @@ export function applyServicesTree(cfg) {
       if (isObj(s) && TABLE_FILLED.has(s.type)) { const out = fillTable(cfg, s, treeHelp(cfg, need, ownerCat, force)); if (out === s) return s; changed = true; any = true; if (s.type === 'tableAsk') finder = true; return out; }
       if (isObj(s) && STYLE_FILLED.has(s.type)) { changed = true; any = true; return fillStyle(s, treeHelp(cfg, need, ownerCat, force), (id) => serviceModel(cfg, id)); }
       if (isObj(s) && s.type === 'modelMenu' && s.source !== 'pick') { changed = true; any = true; return fillMenu(cfg, s, treeHelp(cfg, need, ownerCat, force)); }
+      if (isObj(s) && s.type === 'heroCarousel' && s.source !== 'tree' && (s.object === 'slide' || s.object === 'step')) { changed = true; any = true; return fillObjects(cfg, s); }
       if (!isObj(s) || s.source !== 'tree' || (s.type !== 'services' && s.type !== 'heroCarousel')) return s;
       changed = true; any = true;
       if (s.type === 'heroCarousel') { const r = treeSlides(cfg, s, ownerCat, force); r.popups.forEach((id) => need.add(id)); flows.push(...r.flows);
-        return r.slides.length ? { ...s, slides: r.slides } : { ...s, hidden: true }; }
+        return r.slides.length ? fillObjects(cfg, { ...s, slides: r.slides }) : { ...s, hidden: true }; }
       const r = treeGroups(cfg, s, ownerCat, force); r.popups.forEach((id) => need.add(id)); return { ...s, groups: r.groups }; });
     return changed ? out : list;
   };

@@ -400,6 +400,13 @@ TEMPLATES.push({ id: "hero-circle-dark", group: "intro", type: "heroCarousel", l
 /* The showy carousel: printed dots between pictures, and flow buttons that change the slide itself (stepslides.js). */
 TEMPLATES.push({ id: "hero-steps-dots", group: "intro", type: "heroCarousel", label: "Hero carousel: printed dots, steps that change the slide", hint: "One slide per service group. Its services are the steps: each one brings its picture in as printed dots, with its short line and a button. It fills itself from your services tree.",
   make: () => ({ change: "dots", steps: "stay", source: "tree", linkTo: "page", controls: "bottom", counter: "none", hud: false, autoplay: true, wordsHeight: "bottom", slides: [] }) });
+/* The same carousel with a 3D object that moves with it (carouselobject.js): one for all slides over the pictures, or one for each service on a plain colour. */
+const OBJECT_CAROUSEL = () => ({ steps: "stay", source: "tree", linkTo: "page", controls: "bottom", counter: "none", hud: false, autoplay: true, wordsHeight: "bottom", objSize: 1, objMove: "", objPhones: true, slides: [] });
+TEMPLATES.push(
+  { id: "hero-object-guide", group: "intro", type: "heroCarousel", label: "Hero carousel: one 3D object that moves with every slide", hint: "A 3D object stands over your pictures and turns, comes closer and takes a new pose with every slide and step. The slides fill themselves from your services tree; pick any model from your Library.",
+    make: () => ({ ...OBJECT_CAROUSEL(), object: "one", objModel: "3d-models/agency-megaphone.glb", objBehind: "dim", change: "dots" }) },
+  { id: "hero-object-each", group: "intro", type: "heroCarousel", label: "Hero carousel: a different 3D object for each service", hint: "Every service shows its own 3D object on a plain colour: one leaves, the next arrives. The slides fill themselves from your services tree.",
+    make: () => ({ ...OBJECT_CAROUSEL(), object: "step", objBehind: "colour", objBg: "#0b3a66", change: "fade" }) });
 /* Parts for the ready-made runs, pop-ups and page starters below (service at a glance, materials, project story, campaign,
    trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
 const TBS_EN = TBS.en, TBS_AR = TBS.ar;

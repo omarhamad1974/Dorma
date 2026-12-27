@@ -32,14 +32,14 @@ function serviceOf(cfg, action) {
   return action.type === 'page' ? cats.find((c) => c.page === t) || null : null;
 }
 /** What one step shows. Its own picture and words win; empty ones come from the service or pop-up it opens.
-    cfg is the localized copy the site draws. @returns {{ label: string, line: string, media: string, action: any, more: string }} */
+    cfg is the localized copy the site draws. @returns {{ label: string, line: string, media: string, service: string, action: any, more: string }} */
 export function stepScene(cfg, it) {
   const x = it || {}, c = serviceOf(cfg, x.action), own = words(x.detail);
   const modal = !c && isObj(x.action) && x.action.type === 'modal' ? (cfg.modals || []).find((m) => m && m.id === x.action.target) : null;
   const short = c ? words(c.text) : modal ? words(modal.text) : '';
   return { label: words(x.label), line: oneLine(own && own.length <= 150 ? own : short || own),
     media: x.media || (c ? coverOf(cfg, c) : modal && typeof modal.media === 'string' ? modal.media : ''),
-    action: isObj(x.action) && x.action.type && x.action.type !== 'none' ? x.action : null, more: words(x.ctaLabel) };
+    service: c ? c.id : '', action: isObj(x.action) && x.action.type && x.action.type !== 'none' ? x.action : null, more: words(x.ctaLabel) };
 }
 /** Where automatic play goes next: the slide's next step, else the next slide's opening. step -1 = the slide itself. */
 export function nextMoment(slide, step, counts) {
