@@ -1,6 +1,6 @@
 # Dorma handoff: read this first
 
-A short note for any new Claude session (any account) picking up Dorma work. Last updated **26 Dec 2026**. Start with **Future plans at a glance** below; the long lists after it are the detail.
+A short note for any new Claude session (any account) picking up Dorma work. Last updated **27 Dec 2026**. What the system is: [`dorma-system-full.md`](dorma-system-full.md). What comes next: [`future-plans.md`](future-plans.md), the one current list of plans; the long lists below are the detail.
 Update the "Recently done" and "Pending" lists whenever a PR merges or a plan changes, and keep the copy in the
 project files (`dorma/handoff.md`) the same as this file.
 
@@ -22,49 +22,18 @@ pictures in Supabase Storage (588 files, 228 MB of the free 1 GB), plus 20 Unspl
 served from Supabase with GitHub copies as fallback (PR #163). `public/library/` has 10 empty category folders that
 Omar wants to keep for later.
 
-## Future plans at a glance (23 Dec 2026)
+## Future plans at a glance
 
-Short list of everything still open. Nothing here is approved to build unless the row says so; ask Omar first.
+Moved to its own file on 27 Dec: [`future-plans.md`](future-plans.md) (agreed, waiting on Omar, ideas not approved, parked, decided against, still to be tested). Nothing there is approved to build unless it says so; ask Omar first.
 
-**Waiting on Omar (his side)**
-
-| Item | What he needs to do |
-| --- | --- |
-| Try the new AI tools | Write a first real article (News and articles → Create an article with AI), slide ideas and a voiceover, and say how they compare with ChatGPT. Optional: add `MISTRAL_API_KEY` in Supabase as the last free backup writer. Check his ElevenLabs plan allows commercial use. |
-| Post now to Facebook, Instagram, LinkedIn | Step 1 built (23 Dec, he chose Buffer's free plan). He makes a free Buffer account, connects the three pages, and pastes a key in Social settings → Connections. Next, approved in the plan: step 2 the calendar posts by itself (off per post unless switched on, pause-all switch), step 3 carousels, videos and the LinkedIn PDF. Not tried against the real Buffer yet. |
-| Print order forms | Draft is set up (ten products, page `order-print`). He enters his own rates, switches on "Show an instant price" per product, then Publishes. |
-| Giveaways page | Draft page `giveaways` is ready but the shop has 0 products. Once he adds products, link the need "giveaways" to the page and decide on the menu. |
-| Clean start leftovers | Group B (223 stored files not in any Library: show him the list first, storage deletes can't be undone) and group D. 18 services have no picture marked For the website. Arabic service names await his check. |
-| Two-tone service icons | Built (PR 212); he presses *Two-tone icons for your services…* after seeing the preview. |
-
-**Parked by Omar (do later, only when he says)**
-
-| Item | Note |
-| --- | --- |
-| Two versions of every picture (high-res and low-res) | Omar, 26 Dec: every Library picture keeps a small version for the site and a high-res one beside it, and the Portfolio PDF's *For the print shop* picks the high-res one by itself. Today the studio has *Keep originals* at upload, which stores one file only. Check storage first (free plan: 1 GB in total). Hook: `portfoliopanel.js savePdf` (`jpeg(abs(mediaUrl(…)))`) and `dpiAt` for the quality notes. |
-| Move Dorma's site to his cPanel hosting (dorma-adv.com) | On hold (23 Dec). Steps were given; gaps: no `.htaccess` in the build, no automatic re-upload after Publish. GitHub Pages stays as backup. |
-| Make the repo private | Only after the cPanel move works **and** he is on a paid GitHub plan (free Pages needs a public repo). Keep it public until then. |
-| Client's own database (Final build) | Separate Supabase per client with their data moved across. Free plan allows 2 projects per account. |
-| Client hosting package upgrade | Content as files on the host, "Test on my PC" launcher, leave the studio out, optional JSON history on GitHub. Offered 17 Dec, no choice yet. |
-| Preview before you pick, stage 2 | On hold (23 Dec, Omar: "put stage 2 in the plan but hold for now"). The same floating preview for header and menu styles, animations, pop-up styles and step buttons (flows). Stage 1 is built (`trymodel.js`, `trypanel.js`). |
-
-**Planned ideas, not approved yet**
-
-| Item | Note |
-| --- | --- |
-| Full security review | Offered 23 Dec, not answered. Known weak spots: public repo; published settings are readable with the public key. |
-| Solution finder phases 2 and 3 | Site search, Solutions page + menu, Health check warnings; then needs in carousels and service pages, import/export, counting. |
-| Publishing you can trust (ChatGPT brief phase 1) | T03 keep the last good static pages when pre-render fails; T04 clear Publish steps. Marked **Do** but not started. |
-| Picture editor phase 2 | Same enhance on several pictures; edit before upload with resize. |
-| Giveaways and print extras | One quote list for both, supplier price request from a list, branding method per line, date and occasion, logos from client sign-ins. |
-| AI writing recipes | One short recipe per kind of box (rules + EN + AR example). Parked. |
-| Plan a page with me, phase B | Type one sentence and free Gemini picks the answers. |
-| Studio tidy leftovers | Review 2 items 4–7 (Buttons and icons tab, Pages tab start, fewer sidebar areas, Voice control in Studio options); header button doesn't follow Button look. |
-| Media | 222 unused files (73 MB) to delete from a list he ticks; copy the 20 Unsplash hotlinks into Supabase (undecided); later an image/video server or Cloudflare R2. |
-| Service page template | One-page service template (banner, pictures/video, work gallery with hearts, favourites → WhatsApp). Mock-up only. |
-| "Later" items from the ChatGPT brief | See the table near the end (browser tests, backups with pictures, phone picture sizes, selective publishing, portfolio records, approvals, production tracking…). |
+Code notes that belong to those plans:
+- **Two versions of every picture**: *Keep originals* at upload stores one file only today. Hook: `portfoliopanel.js savePdf` (`jpeg(abs(mediaUrl(…)))`) and `dpiAt` for the quality notes.
+- **Preview before you pick, stage 2**: stage 1 is `trymodel.js`, `trypanel.js`.
+- **Move to cPanel**: no `.htaccess` in the build until PR #238 is merged, and no automatic re-upload after Publish.
+- **Clean start leftovers**: group B (223 stored files not in any Library) and group D. Storage deletes can't be undone: show Omar the list first.
 
 ## Recently done (Dec 2026)
+- **The documents rewritten** (27 Dec, Omar asked for complete MD files he can share with any system): `admin-manual.md` checked against the current studio, `dorma-system-full.md` (new here, written from the code) and `future-plans.md` (new). The manual's PDF was left alone, as he asked.
 - **Big and moving flows** (27 Dec, Omar: "Yes do this" to refreshing the older flow designs): Circle, Step path, Vertical timeline and Tabs get a large look with pictures (`flowshow.js`), beside the simple one. Merged as PR #282 after he saw the film ("Please merge pr282"). Older flows change only when he switches them (one by one or Every flow → Look of every flow). Left from the carousel review: stop offering the 3D slider's cube and flip and the Reveal flow, merge four look-alike video templates, new video endings.
 - **Brief v2: print effects, 3D models, digital scenes, Agency site, company profile** (27 Dec, **closed**, all of it merged; no optional section picked): the plan, his answers and the state are in [`BRIEF-V2-PLAN.md`](BRIEF-V2-PLAN.md). Phase 1, print order forms: pages in fours or twos for each binding, the cover counted or not, a size of their own in mm, the reason on a choice that can't be made, a link that saves or shares the choices, and each request keeps the prices and choices it was priced with (`printrules.js`, migration 0035). The ready forms offer stapled and glued only. Phase 1 merged as PR #274 and his draft forms are set (wire and hard cover hidden, not deleted). Phase 3.1, **Print the webpage** (`printReveal`), merged (PR #275): a CSS printer prints a part of a page over its real content (base: `effectbase.js`, `effectsite.js`). Phase 2 (27 Dec): 26 more ready 3D models in the Library category 3D models (products, shapes, four illustrated machines). Merged as PR #276. Phases 3.2 to 3.4 (27 Dec): CMYK reveal, Print and cut, Binding (`effectart.js`), merged as PR #278. Phase 4.1, the Content factory scene (`digiscenes.js`), merged as PR #279. The other four scenes (4.2 to 4.5, `digistories.js`) merged as PR #280. Phase 5, the Agency draft site (`dorma-agency`): new look and four new pages saved in the draft, nothing published. Phase 6, the company profile, merged as PR #283. What was not tried and what waits for him: "Close-out" in the plan file. How to turn each part on and off: https://claude.ai/artifact/QEtDxcdZcyppYQdRZs37M7
 - **The five ready site kits rebuilt** (27 Dec, Omar's tap "Update all five"): Company, Shop, Restaurant, Clinic and Portfolio each wear their own site style with a page change (`kitsready.js`). Two plain 3D models (paper bag, gift box) carry no logo, so a client's site never shows Dorma's. The Wayout (made from the old company kit) is not changed. Also fixed: the last picture of On screen "Services as scenes" stayed behind the sections under it.
