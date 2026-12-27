@@ -10,7 +10,7 @@
 
 export const SCREENS = [['desk', 'Computer', 12], ['tab', 'Tablet', 6], ['phone', 'Phone', 4]];
 export const COLS = { desk: 12, tab: 6, phone: 4 };
-export const BOX_KINDS = [['text', 'Words'], ['picture', 'Picture'], ['button', 'Button'], ['buttons', 'Buttons (a group)'], ['flow', 'Flow'], ['logo', 'Logo'], ['shape', 'Shape'], ['icon', 'Icon'], ['saved', 'Saved section (form, accordion, cards, slider…)']];
+export const BOX_KINDS = [['text', 'Words'], ['picture', 'Picture'], ['model', '3D model'], ['button', 'Button'], ['buttons', 'Buttons (a group)'], ['flow', 'Flow'], ['logo', 'Logo'], ['shape', 'Shape'], ['icon', 'Icon'], ['saved', 'Saved section (form, accordion, cards, slider…)']];
 /** Boxes whose height follows what is in them. */
 export const growsTall = (b) => !!b && (b.kind === 'saved' || b.kind === 'flow' || b.kind === 'buttons');
 export const TEXT_SIZES = [['xl', 'Very big title'], ['l', 'Title'], ['m', 'Sub-title'], ['s', 'Paragraph'], ['xs', 'Small label']];
@@ -50,8 +50,8 @@ function stacked(boxes, cols) {
   const out = new Map(); let r = 1;
   readingOrder(boxes).forEach((b) => {
     const d = clampPlace(b.at && b.at.desk, 12);
-    // text and buttons take one row that grows with the words; pictures keep up to 4 rows
-    const h = b.kind === 'picture' ? Math.max(2, Math.min(4, d.h)) : b.kind === 'shape' ? Math.min(2, d.h) : b.kind === 'icon' ? Math.min(2, d.h) : 1;
+    // text and buttons take one row that grows with the words; pictures keep up to 4 rows, 3D models 4 to 6
+    const h = b.kind === 'model' ? Math.max(4, Math.min(6, d.h)) : b.kind === 'picture' ? Math.max(2, Math.min(4, d.h)) : b.kind === 'shape' ? Math.min(2, d.h) : b.kind === 'icon' ? Math.min(2, d.h) : 1;
     if (offPhones(b)) return; // decorations and panels behind words stay off phones
     out.set(b, { c: 1, r, w: cols, h }); r += h;
   });
@@ -141,9 +141,10 @@ export function restack(boxes, box, how) {
 /** A new box of a kind, placed under everything else on computers. */
 export function newBox(kind, boxes, uid) {
   const r = (boxes && boxes.length) ? rowsUsed(boxes, 'desk') + 1 : 1;
-  const base = { id: uid('fb'), kind: BOX_KINDS.some((k) => k[0] === kind) ? kind : 'text', at: { desk: { c: 1, r, w: kind === 'button' || kind === 'logo' ? 3 : kind === 'icon' ? 1 : 6, h: kind === 'picture' || kind === 'saved' ? 4 : kind === 'icon' || kind === 'button' ? 1 : 2 } } };
+  const base = { id: uid('fb'), kind: BOX_KINDS.some((k) => k[0] === kind) ? kind : 'text', at: { desk: { c: 1, r, w: kind === 'button' || kind === 'logo' ? 3 : kind === 'icon' ? 1 : 6, h: kind === 'model' ? 6 : kind === 'picture' || kind === 'saved' ? 4 : kind === 'icon' || kind === 'button' ? 1 : 2 } } };
   if (base.kind === 'text') Object.assign(base, { text: { en: 'Your words here', ar: 'اكتب هنا' }, size: 'l', align: 'start', valign: 'center' });
   if (base.kind === 'picture') Object.assign(base, { media: '', fit: 'cover', round: true, frame: '', outline: false, cut: false });
+  if (base.kind === 'model') Object.assign(base, { model: '3d-models/roll-up-banner.glb', size: 1, spin: true, sway: false, start: -28, tilt: 10, shadow: true });
   if (base.kind === 'button') Object.assign(base, { button: { label: { en: 'Get in touch', ar: 'تواصل معنا' }, action: { type: 'none', target: '' } }, align: 'start', valign: 'center' });
   if (base.kind === 'shape') Object.assign(base, { shape: 'round', color: '', opacity: 0.25, decor: true });
   if (base.kind === 'icon') Object.assign(base, { icon: '', color: '', align: 'center', valign: 'center' });

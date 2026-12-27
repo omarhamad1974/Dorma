@@ -3,7 +3,8 @@
    "Look of …": every own look setting with what Design has now, and two buttons:
    - Make the ticked ones the site default (they go into Design; this place follows Design again),
    - Reset to site style (every own look setting goes; words and pictures stay).
-   Both are one Undo step and show a toast with Undo. Design → Whole look has "Reset every place to site style".
+   - Use my site colours (only the colours go: sitecolours.js), also a button beside the badge.
+   All are one Undo step and show a toast with Undo. Design → Whole look has "Reset every place to site style".
    The model is in sitestyle.js. */
 import { h, plain } from './core';
 import { Store } from './store';
@@ -11,6 +12,8 @@ import { OPT } from './data';
 import { Admin, toast, touch, goToSlot } from './admin';
 import { askConfirm } from './confirmdlg';
 import { ownLook, lookStatus, makeDefault, resetLook, customPlaces, resetAll, itemsWithOwnLook, sectionsWithOwnLook } from './sitestyle';
+import { toSiteColours } from './sitecolours';
+import { ownStyleColours, pageStyle, styleOf, styleOfType } from './stylekit';
 import { ITEM_POS } from './decoeditor';
 import { widthLabel } from './sectionwidth';
 import './sitestyle.css';
@@ -69,6 +72,22 @@ export function lookBadge(t, { onChange = () => {}, label = true } = {}) {
   return b;
 }
 
+/** "Use my site colours": a section, page or pop-up drops its own colours and nothing else. One Undo. */
+export function useSiteColours(t, onChange = () => {}) {
+  const D = Store.draft, name = targetName(t), st = t.kind === 'page' ? styleOf(pageStyle(t.page)) : t.kind === 'section' ? styleOf(styleOfType(t.sec.type)) : null, extra = st && ownStyleColours(D.theme, st.id) ? st : null;
+  const run = (style) => {
+    before(); const r = toSiteColours(D, t);
+    if (style) { const T = D.theme; T[style.id] = { ...(isObj(T[style.id]) ? T[style.id] : {}), site: true }; }
+    if (!r.n && !style) { toast('“' + name + '” already uses your site colours.'); return; }
+    touch({ theme: true }); onChange();
+    undoToast('“' + name + '” uses your site colours now.' + (style ? ' So does every page in ' + style.label + '.' : '') + (r.linked ? ' Linked saved sections keep theirs: change them under Saved sections.' : ''));
+  };
+  if (!extra) { run(null); return; }
+  const n = (D.pages || []).filter((p) => p && pageStyle(p) === extra.id).length;
+  askConfirm({ msg: extra.label + ' brings colours of its own.\nUse your site colours for it too? This changes every page in this style' + (n ? ' (' + n + ')' : '') + '. Undo brings them back.', yesLabel: 'Use my site colours', noLabel: 'Keep', yes: () => run(extra) });
+}
+export const siteColoursButton = (t, onChange) => h('button', { type: 'button', class: 'btn sm', text: 'Use my site colours', title: 'Only the colours change. Sizes, fonts, layout, words and pictures stay.', onclick: () => useSiteColours(t, onChange) });
+
 /** "Look of …": own settings, Make the site default, Reset to site style. */
 export function openLook(t, { onChange = () => {} } = {}) {
   const D = Store.draft, name = targetName(t), kw = kindWord(t);
@@ -118,7 +137,7 @@ export function openLook(t, { onChange = () => {} } = {}) {
     const rs = h('button', { type: 'button', class: 'btn danger', text: 'Reset to site style', disabled: !st.custom || null,
       onclick: () => askConfirm({ msg: 'Reset “' + name + '” to the site style?\nIts own colours, sizes, fonts, icons, heading style and effects go' + (t.kind === 'page' || t.kind === 'modal' ? ', also on every section in it' : '') + '. Words and pictures stay. Undo brings them back.', yesLabel: 'Reset', noLabel: 'Keep',
         yes: () => { before(); const n = resetLook(D, t); touch({ theme: true }); onChange(); draw(); undoToast(n ? '“' + name + '” follows the site style now.' : 'It already follows the site style.'); } }) });
-    foot.append(...(rows.length ? [mk] : []), rs, h('p', { class: 'ls-tip', text: 'Site default: every page and section that follows the site style changes. Places with their own look keep it. Undo puts it back.' }));
+    foot.append(...(rows.length ? [mk] : []), ...(t.kind === 'item' ? [] : [siteColoursButton(t, () => { onChange(); draw(); })]), rs, h('p', { class: 'ls-tip', text: 'Site default: every page and section that follows the site style changes. Places with their own look keep it. Undo puts it back.' }));
   };
   const scrim = h('div', { class: 'qa-scrim ls-scrim', onclick: (e) => { if (e.target === scrim) close(); } },
     h('div', { class: 'qa-box ls-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Look of ' + name },

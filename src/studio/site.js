@@ -867,7 +867,7 @@ const SECTIONS={
   lottie(cfg,sec){ return lottieSection(cfg,sec,{h,eyebrowEl,emphasize,buttonEl,mediaItem,mediaUrl,plain}); },
   hero3d(cfg,sec){ return hero3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
   /* Free layout: boxes anywhere on a grid, per screen size (freelayoutsite.js) */
-  freeLayout:freeLayoutSection,
+  freeLayout(cfg,sec){ return freeLayoutSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
   brief:briefSection,
   planner:plannerSection,
   finder:finderSection,

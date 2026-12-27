@@ -28,8 +28,8 @@ function logoSkins(m, logo) {
 
 /**
  * @param {any} cfg
- * @param {{ start?: number, tilt?: number, size?: number, shadow?: boolean, spin?: boolean, sway?: boolean, zoom?: number, tryLogo?: boolean, lean?: boolean, label?: string, enter?: boolean, fill?: number, dispose?: (f: () => void) => void, onFrame?: (s: any) => void, onTurn?: () => void }} o
- *   sway: turns from side to side instead of all the way round; lean: follows the mouse a little; enter: arrives with a turn; fill: how much of the stage it takes (1 = usual)
+ * @param {{ start?: number, tilt?: number, size?: number, sizePhone?: number, shadow?: boolean, spin?: boolean, sway?: boolean, zoom?: number, tryLogo?: boolean, lean?: boolean, label?: string, enter?: boolean, fill?: number, dispose?: (f: () => void) => void, onFrame?: (s: any) => void, onTurn?: () => void }} o
+ *   sizePhone: the size on phones (0 = as on computers); sway: turns from side to side instead of all the way round; lean: follows the mouse a little; enter: arrives with a turn; fill: how much of the stage it takes (1 = usual)
  * A thing to show: { m: Library model, skins } or { pic: Library picture } (drawn on a sheet).
  */
 export function modelStage(cfg, o = {}) {
@@ -76,7 +76,7 @@ export function modelStage(cfg, o = {}) {
     const near0 = Math.abs(want.turn - at.turn) + Math.abs(want.tilt - at.tilt) + 40 * (Math.abs(want.k - at.k) + Math.abs(want.px - at.px) + Math.abs(want.py - at.py));
     if (!dirty && near0 < 0.02) return; dirty = false;
     ['turn', 'tilt', 'k', 'px', 'py'].forEach((n) => { at[n] += (want[n] - at[n]) * e; });
-    const v = scene.view(), base = Math.min(v.h * 0.4, v.w * 0.44) * D2.size * (D2.fill || 1), k = base * at.k * k2;
+    const v = scene.view(), base = Math.min(v.h * 0.4, v.w * 0.44) * ((innerWidth < 768 && D2.sizePhone) || D2.size) * (D2.fill || 1), k = base * at.k * k2;
     let x = 0, y = 0; const tilt = at.tilt + (S0 ? S0.tilt : 0) + at.py * 5, turn = at.turn + extra + at.px * 9;
     if (want.point) { const f = offsetOf(want.point, at.turn, tilt), g = Math.max(0, Math.min(1, (at.k - 1) / Math.max(0.01, D2.zoom - 1))); x = -f[0] * k * 0.8 * g; y = -f[1] * k * 0.8 * g; }
     at.x += (x - at.x) * (want.point ? 1 : e); at.y += (y - at.y) * (want.point ? 1 : e); if (Math.abs(at.x - x) + Math.abs(at.y - y) > 0.002) dirty = true;

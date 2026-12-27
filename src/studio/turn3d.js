@@ -29,7 +29,7 @@ export function turn3dSettings(sec = {}) {
   const s = sec || {}, stops = (Array.isArray(s.stops) ? s.stops : []).filter((x) => x && !x.hidden)
     .map((x) => ({ ...x, side: pick(x.side, T3_SIDES, 'start'), face: pick(x.face, T3_FACES, ''), zoom: clamp(x.zoom, 0.5, 1.8, 1) }));
   return { kind: pick(s.kind, T3_KINDS, 'box'), color: hex(s.color) ? s.color : '#f3f1ea', turns: clamp(s.turns, 0, 5, 1), start: clamp(s.start, -180, 180, -25), tilt: clamp(s.tilt, -30, 45, 8),
-    size: clamp(s.size, 0.4, 1.8, 1), shine: clamp(s.shine, 0, 1, 0.35), shadow: s.shadow !== false, pointer: s.pointer !== false, frames: Math.round(clamp(s.frames, 12, 90, 48)), soft: !!s.soft, stands: pick(s.stands, T3_STANDS, ''), phones: s.phones !== false,
+    size: clamp(s.size, 0.4, 1.8, 1), sizePhone: clamp(s.sizePhone, 0.4, 1.8, 0), shine: clamp(s.shine, 0, 1, 0.35), shadow: s.shadow !== false, pointer: s.pointer !== false, frames: Math.round(clamp(s.frames, 12, 90, 48)), soft: !!s.soft, stands: pick(s.stands, T3_STANDS, ''), phones: s.phones !== false,
     stops: stops.length ? stops : [{ ...stopBlank(), zoom: 1 }] };
 }
 /** Is there something to show for this kind? (A shape always has its colour.) */

@@ -35,3 +35,4 @@
 .adm .fle-btns{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;pointer-events:none}
 .adm .fle-saved{display:flex;flex-direction:column;gap:8px}
 .adm .fle-saved select{flex:1 1 200px;min-width:0}
+.adm .fle-box img.fr-model{object-fit:contain}

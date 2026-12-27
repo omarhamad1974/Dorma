@@ -45,8 +45,10 @@ export const styleOfType = (type) => (/^(press|street|table|screen|show|wall|cov
 
 /** The four colours of a style: the site's own, or the ones chosen for that style. */
 export function styleColours(theme, id = 'table') {
-  const t = theme || {}, st = STYLES.find((x) => x.id === id), own = { ...((st && st.own) || {}) }, sec = isObj(t.sections) ? t.sections : {};
-  Object.entries(isObj(t[id]) ? t[id] : {}).forEach(([k, v]) => { if (hex(v)) own[k] = v; });
+  const t = theme || {}, st = STYLES.find((x) => x.id === id), mine = isObj(t[id]) ? t[id] : {}, sec = isObj(t.sections) ? t.sections : {}, L = isObj(t.light) ? t.light : {};
+  /* "My site's colours only" (theme.<style>.site): neither the style's own colours nor the ones chosen for it */
+  const own = mine.site ? (st && st.own && st.own.extra ? { extra: [L.heading, L.accent].find(hex) || '#0072bc' } : {}) : { ...((st && st.own) || {}) };
+  if (!mine.site) Object.entries(mine).forEach(([k, v]) => { if (hex(v)) own[k] = v; });
   return {
     ...(own.extra ? { extra: own.extra } : {}),
     pop: hex(own.pop) ? own.pop : hex(t.accent) ? t.accent : '#ffcb08',
@@ -55,6 +57,8 @@ export function styleColours(theme, id = 'table') {
     ground: hex(own.ground) ? own.ground : hex(sec.bg) ? sec.bg : hex(t.panel) ? t.panel : '#2a47b0',
   };
 }
+/** Does this style paint with colours that are not the site's? */
+export const ownStyleColours = (theme, id) => { const st = STYLES.find((x) => x.id === id), t = (isObj(theme) && isObj(theme[id])) ? theme[id] : {}; return !!st && !t.site && (!!st.own || ['pop', 'paper', 'deep', 'ground', 'extra'].some((k) => hex(t[k]))); };
 const AUTO = { pressHero: 'paper', pressIntro: 'paper', pressState: 'paper', pressFan: 'pop', pressSheets: 'paper', pressCards: 'pop', pressFollow: 'paper', pressContact: 'deep',
   streetGate: 'pop', streetHero: 'deep', streetRoad: 'pop', streetList: 'deep', streetFull: 'deep', streetPanels: 'deep', streetContact: 'pop',
   screenOpen: 'deep', screenIntro: 'deep', screenServices: 'deep', screenDetail: 'deep', screenWork: 'paper', screenCards: 'deep', screenContact: 'deep',

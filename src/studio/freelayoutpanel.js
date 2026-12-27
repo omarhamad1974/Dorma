@@ -5,7 +5,7 @@
    Boxes may overlap: Bring to front / Send to back. Moving a box on Tablet or Phone gives that screen its own place;
    "Follow the computer layout" takes those away again. The picked box's words, picture, button, shape or icon are
    edited under the grid. Rules: freelayout.js. */
-import { h, plain, uid, mediaItem, mediaUrl, iconSvg, hexOk } from './core';
+import { h, plain, uid, mediaItem, mediaUrl, modelThumb, iconSvg, hexOk } from './core';
 import { Store } from './store';
 import { Admin, fieldsFor, touch, openPanel, toast } from './admin';
 import { OPT } from './data';
@@ -15,6 +15,7 @@ import { askConfirm } from './confirmdlg';
 import { SCREENS, COLS, BOX_KINDS, TEXT_SIZES, SHAPES, FRAMES, CHIPS, STARTS, layoutFor, rowsUsed, moveBy, resizeBy, setPlace, placeFor, resetScreen, restack, newBox, duplicateBox, snapSteps, startLayout, newButton, gridArea, layOutRest } from './freelayout';
 import { LAYOUT_DESIGNS, designBoxes } from './layoutstarts';
 import { shapeSvg } from './frames';
+import { MODEL_BOX_FIELDS, modelOf } from './modelsections';
 import './freelayoutpanel.css';
 
 const ROW = 34, GAP = 6; // the editor's own small grid
@@ -27,6 +28,7 @@ function boxLabel(b) {
   if (b.kind === 'text') return plain(b.text) || 'Words';
   if (b.kind === 'button') return plain(b.button && b.button.label) || 'Button';
   if (b.kind === 'picture') { const m = b.media ? mediaItem(Store.draft, b.media) : null; return m ? plain(m.title) || plain(m.label) || 'Picture' : 'Picture (choose one)'; }
+  if (b.kind === 'model') { const m = modelOf(Store.draft, b.model); return m ? plain(m.title) || plain(m.label) || '3D model' : '3D model (choose one)'; }
   if (b.kind === 'shape') return (SHAPES.find((s) => s[0] === b.shape) || ['', 'Shape'])[1];
   if (b.kind === 'buttons') return (b.items || []).map((x) => plain(x && x.button && x.button.label)).filter(Boolean).join(' · ') || 'Buttons';
   if (b.kind === 'logo') return 'Logo';
@@ -140,6 +142,7 @@ export function freeLayoutEditor(sec, { onChange = () => {} } = {}) {
     if (b.kind === 'picture') { const m = b.media ? mediaItem(D, b.media) : null, u = m && m.kind === 'image' ? (b.cut && m.cutout ? m.cutout : mediaUrl(m)) : '';
       const fr = b.cut ? 'cut' : b.frame || '';
       return u ? h('img', { src: u, alt: '', draggable: 'false', class: fr ? 'fr-' + fr : null }) : h('span', { class: 'fle-w' + (fr ? ' fr-' + fr : ''), text: b.cut ? 'Cut-out' : 'Picture' }); }
+    if (b.kind === 'model') { const m = modelOf(D, b.model), t = m && modelThumb(m); return t ? h('img', { src: t, alt: '', draggable: 'false', class: 'fr-model' }) : h('span', { class: 'fle-w', text: boxLabel(b) }); }
     if (b.kind === 'shape') { const svg = shapeSvg(b.shape), s = h('span', { class: 'fle-sh s-' + (b.shape || 'round'), html: svg || null }); s.style.setProperty('--c', hexOk(b.color) ? b.color : 'var(--accent)'); return s; }
     if (b.kind === 'buttons') return h('span', { class: 'fle-btns' }, (b.items || []).filter((x) => x && !x.hidden).map((x) => h('span', { class: x.look === 'link' ? 'fle-w' : 'fle-btn', text: plain(x.button && x.button.label) || 'Button' })));
     if (b.kind === 'icon') { const svg = b.icon ? iconSvg(D, b.icon) : ''; return svg ? h('span', { class: 'fle-ic', html: svg }) : h('span', { class: 'fle-w', text: 'Icon' }); }
@@ -170,6 +173,7 @@ export function freeLayoutEditor(sec, { onChange = () => {} } = {}) {
         ['cut', 'toggle', 'Use the cut-out (the person or object alone, no background)'], ['decor', 'toggle', 'Small decoration: leave it off phones'], ['action', 'action', 'When pressed', { adv: true }]]));
       if (b.cut && !(m && m.cutout)) ed.append(h('p', { class: 'hint', text: m ? 'This picture has no cut-out yet: Library → the picture → Cut out the subject. Until then the whole photo shows.' : 'Pick a picture, then cut it out in Library → the picture → Cut out the subject.' }));
     }
+    if (b.kind === 'model') ed.append(f(MODEL_BOX_FIELDS), h('p', { class: 'hint', text: 'Drag the box’s corner to give the model more room. Choose Phone above the grid to place and size its box there.' }));
     if (b.kind === 'button') ed.append(f([['button', 'button', 'Button'], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }]]));
     if (b.kind === 'buttons') ed.append(f([['items', 'list', 'Buttons', { itemName: 'button', titleOf: (x) => plain(x.button && x.button.label), hideable: true, fields: [['button', 'button', 'Button'], ['look', 'select', 'Look', { options: [['', 'Button'], ['link', 'Text link with an arrow']] }]], blank: () => newButton() }],
       ['stack', 'toggle', 'One under the other'], ['align', 'select', 'Across', { options: ALIGNS }], ['valign', 'select', 'Up and down', { options: VALIGNS }]]));
