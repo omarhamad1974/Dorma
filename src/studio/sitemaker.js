@@ -45,10 +45,14 @@ export function leafServices(cfg, root) {
 export const isCreative = (list) => list.length > 0 && list.filter((c) => /agency-/.test(modelForWords(P(c.label)))).length * 2 >= list.length;
 const allSections = (cfg) => (cfg.pages || []).filter((p) => p && !p.spot).flatMap((p) => (p.sections || []).filter((s) => s && !s.hidden).map((s) => ({ p, s })));
 /** Figures already on the site: the longest Numbers section. */
-const factsOf = (cfg) => clone(allSections(cfg).filter((x) => x.s.type === 'stats').map((x) => (x.s.items || []).filter((i) => i && has(i.label) && Number.isFinite(+i.value))).sort((a, b) => b.length - a.length)[0] || []);
-/** Mission, vision and values, or what stands for them on the About page. */
+const factsOf = (cfg) => clone(allSections(cfg).filter((x) => x.s.type === 'stats').map((x) => (x.s.items || []).filter((i) => i && has(i.label) && +i.value)).sort((a, b) => b.length - a.length)[0] || []);
+/** Words a ready design starts with, not the company's own ("Write your mission here."). */
+const unwritten = (v) => [tx(v).en, tx(v).ar].some((x) => /^\s*(write your |اكتب (رسالت|رؤيت|قيم))|to be supplied/i.test(x));
+/** Mission, vision and values: cards of a page or the flow it shows, the About page first. */
 function valuesOf(cfg) {
-  const L = allSections(cfg).map((x) => ({ about: /about/i.test(x.p.id + ' ' + P(x.p.title)), items: (x.s.items || []).filter((i) => isObj(i) && has(i.title) && has(i.text)) })).filter((x) => x.items.length >= 2 && x.items.length <= 6);
+  const flow = (s) => ((cfg.flows || []).find((f) => f && f.id === s.flowId) || {}).items || [];
+  const L = allSections(cfg).flatMap((x) => [(x.s.items || []), flow(x.s).map((i) => (isObj(i) ? { title: i.label, text: i.detail } : null))].map((items) => ({ about: /about/i.test(x.p.id + ' ' + P(x.p.title)), items: items.filter((i) => isObj(i) && has(i.title) && has(i.text) && !unwritten(i.text)) })))
+    .filter((x) => x.items.length >= 2 && x.items.length <= 6).sort((a, b) => +b.about - +a.about);
   const hit = L.find((x) => x.items.some((i) => /mission|vision|values/i.test(P(i.title)))) || null;
   return hit ? hit.items.map((i) => ({ title: tx(i.title), text: tx(i.text) })) : [];
 }
@@ -181,20 +185,24 @@ export function leftOut(cfg, brief) {
 const paragraphs = (v) => { const a = tx(v), cut = (s) => s.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean), en = cut(a.en), ar = cut(a.ar); return Array.from({ length: Math.max(en.length, ar.length) }, (_, i) => T(en[i] || '', ar[i] || '')); };
 function servicePage(M, style, c) {
   const x = M.models.find((m) => m.c === c), O = OBJECTS[x.key], text = has(c.text) ? c.text : paragraphs(c.desc)[0] || '', body = paragraphs(c.desc)[0], out = [], pic = (M.cfg.media || []).some((m) => m && m.id === c.cover) ? c.cover : '';
+  /* pages take turns: the picture's side, the first colour, and pictures or 3D objects for the services beside it */
+  const at = M.services.indexOf(c), ink = M.b.colours.filter(Boolean), mine = ink.map((_, i) => ink[(i + at) % ink.length]);
   const ask = M.b.goal === 'brief' ? btn(UI.start, { ...go('start'), brief: { services: [c.id] } }) : M.goal;
   if (O) out.push(S('modelTour', { title: c.label, text, model: x.model, sway: true, spin: true, points: O.points.map((p) => ({ ...p, button: btn('', NONE()) })), tone: '' }));
   else if (x.model) out.push(S('modelHero', { title: c.label, text, layout: 'side', model: x.model, sway: true, button: ask }));
   else out.push(S(style + (style === 'street' ? 'Hero' : 'Intro'), { title: c.label, text, media: pic, button: ask }));
-  if (body && has(body) && P(body) !== P(text)) out.push(S('imageText', { title: '', text: body, media: pic, side: 'right', bullets: [], button: ask, fresh: pic ? 'layer' : '', freshPaint: 'own', freshA: M.b.colours[0], freshB: M.b.colours[2] || M.b.colours[0], freshC: M.b.colours[1] || M.b.colours[0] }));
-  const near = M.services.filter((o) => o !== c), at = M.services.indexOf(c), next = [...near.slice(at), ...near.slice(0, at)].slice(0, 3), pics = next.every((o) => o.cover);
-  if (next.length) out.push(S('cards', { title: M.W.others, cols: next.length, fresh: pics ? 'posters' : 'solid', freshPaint: 'own', freshA: M.b.colours[0], freshB: M.b.colours[2] || M.b.colours[0], freshC: M.b.colours[1] || M.b.colours[0], items: next.map((o) => ({ media: pics ? o.cover : '', icon: o.icon || '', kicker: '', title: o.label, text: '', tag: '', whole: true, button: btn(UI.more, go('svc-' + o.id)) })) }));
+  if (body && has(body) && P(body) !== P(text)) out.push(S('imageText', { title: '', text: body, media: pic, side: at % 2 ? 'left' : 'right', bullets: [], button: ask, fresh: pic ? 'layer' : '', freshPaint: 'own', freshA: mine[0], freshB: mine[1 % mine.length], freshC: mine[2 % mine.length] }));
+  const near = M.services.filter((o) => o !== c), next = [...near.slice(at), ...near.slice(0, at)].slice(0, 3), pics = next.every((o) => o.cover);
+  const stands = next.map((o) => M.models.find((m) => m.c === o)).filter((m) => m && m.model);
+  if (M.b.level === 'max' && at % 2 && stands.length >= 3) out.push(S('modelGallery', { title: M.W.others, text: '', layout: 'under', source: 'pick', sway: true, tone: '', items: stands.map((m) => ({ model: m.model, title: m.c.label, text: m.c.text || '', service: m.c.id, button: btn(UI.more, go('svc-' + m.c.id)) })) }));
+  else if (next.length) out.push(S('cards', { title: M.W.others, cols: next.length, fresh: pics ? 'posters' : 'solid', freshPaint: 'own', freshA: M.b.colours[0], freshB: M.b.colours[2] || M.b.colours[0], freshC: M.b.colours[1] || M.b.colours[0], items: next.map((o) => ({ media: pics ? o.cover : '', icon: o.icon || '', kicker: '', title: o.label, text: '', tag: '', whole: true, button: btn(UI.more, go('svc-' + o.id)) })) }));
   out.push(contact(M, style, M.W.svcAsk)); return out;
 }
 const PAGES = {
   services: (M, st) => [M.b.level !== 'none' && M.models.filter((x) => x.model).length >= 2 ? S('modelMenu', { title: M.W.all, text: '', source: 'tree', category: M.b.root, limit: 14 }) : S('services', { title: M.W.all, source: 'tree', category: M.b.root, layout: 'columns', levels: '1', linkTo: 'page', fresh: 'bold' }), steps(M, 'bignum'), contact(M, st)],
   work: (M, st) => [workPart(M, st, M.W.work), M.work.length >= 4 && M.b.level !== 'none' ? S('styleScreens', { title: '', computer: M.work[0].id, tablet: M.work[1].id, phone: M.work[2].id, roll: false, layout: '' }) : null, logoRow(M), contact(M, st)],
   about: (M, st) => { const L = paragraphs(M.root.desc), first = L[0] || M.b.line, booth = M.b.level !== 'none';
-    return [booth ? S('modelHero', { title: M.W.about, text: first, layout: 'side', model: file(M.creative ? 'modular-exhibition-booth' : 'curved-popup-backdrop'), sway: true, start: -20, decor: 'none', button: M.goal }) : S(st + (st === 'street' ? 'Hero' : 'Intro'), { title: M.W.about, text: first, button: M.goal }),
+    return [booth ? S('modelHero', { title: M.W.about, text: first, layout: 'side', model: file(M.creative ? 'agency-speech-bubble' : 'curved-popup-backdrop'), sway: true, start: -20, decor: 'none', button: M.goal }) : S(st + (st === 'street' ? 'Hero' : 'Intro'), { title: M.W.about, text: first, button: M.goal }),
       M.values.length ? S(st === 'street' ? 'wallCards' : st + 'Cards', { title: M.W.values, items: M.values.map((v) => ({ ...v, media: '', noPic: true, button: btn('', NONE()) })) }) : null, numbers(M), logoRow(M), M.b.own && (M.cfg.branches || []).some((x) => x && !x.hidden) ? S('branches', { title: UI.find }) : null, contact(M, st)]; },
   start: (M, st) => [S('brief', { eyebrow: '', title: M.W.ask[0], text: M.W.askText, services: M.services.map((c) => c.id), anchor: 'brief' }), S(st + 'Contact', { title: T('Or just talk to us', 'أو تحدّث معنا'), text: '', showForm: false, showWhatsapp: true, showCall: true, showEmail: false })],
 };
@@ -242,6 +250,8 @@ export function buildWebsite(cfg, brief, home, { pages = null, only = null, uid 
   const same = b.own; out.site = { ...out.site, brand: b.name, homePage: 'home', cta: M.goal, languages: b.languages, defaultLang: b.languages === 'both' ? b.defaultLang : b.languages, showNumbers: false, showStudioLink: false,
     footer: T('© ' + new Date().getFullYear() + ' ' + (b.name.en || b.name.ar), b.name.ar ? '© ' + b.name.ar + ' ' + new Date().getFullYear() : ''), seo: { ...(isObj(out.site.seo) ? out.site.seo : {}), siteUrl: '', image: '', pages: {}, description: b.line }, quoteAsk: { ...(out.site.quoteAsk || {}), page: 'start', off: false }, kit: { from: 'da-vinci', type: 'davinci', made: new Date().toISOString().slice(0, 10), placeholders: false, home: home.key } };
   if (!same) { out.branches = []; out.site.contact = { phone: '', whatsapp: '', email: '' }; out.site.quoteEmail = ''; out.site.logoMode = 'text'; out.site.logo = ''; out.site.logoLight = ''; if (isObj(out.waButton)) out.waButton = { ...out.waButton, show: false, number: '' }; }
+  /* an agency's own site leaves out the print shop's address, when it has another */
+  if (same && M.creative) { const print = (x) => /print|طباع|مطبع/i.test([tx(x.what).en, tx(x.what).ar, tx(x.title).en, tx(x.title).ar].join(' ')), L = (out.branches || []).filter((x) => x && !print(x)); if (L.some((x) => !x.hidden)) out.branches = L; }
   if (isObj(out.waButton) && same) out.waButton.message = T('Hello ' + (b.name.en || b.name.ar), b.name.ar ? 'مرحباً ' + b.name.ar : '');
   if (isObj(out.bottomBar) && Array.isArray(out.bottomBar.items)) out.bottomBar.items = out.bottomBar.items.filter((it) => !(it && it.action && (it.action.type === 'modal' || it.action.type === 'flow' || (it.action.type === 'page' && !on.has(it.action.target)) || (!same && ['call', 'whatsapp', 'email'].includes(it.action.type)))));
   out.theme = paint(out.theme || {}, b, st); out.colorMode = { ...(out.colorMode || {}), default: b.dark ? 'dark' : 'light', toggle: false };
