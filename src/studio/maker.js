@@ -135,10 +135,10 @@ function makerSources(cfg){
     });
   });
   socialSources(cfg).forEach(s=>{ if (s.type==="flow"||s.type==="item") return;
-    put({ key:s.key, type:s.type, group:s.type==="page"?"Pages":s.type==="post"?"Blog posts":s.type==="ad"?"Ads only carousels":"Sections"+(s.page?" · "+(s.page.en||s.page.ar):""),
+    put({ key:s.key, type:s.type, group:s.type==="page"?"Pages":s.type==="post"?"Blog posts":s.type==="ad"?"Your carousels":"Sections"+(s.page?" · "+(s.page.en||s.page.ar):""),
       title:{...s.title}, text:{...s.summary}, image:s.image||"" }); });
   /* each carousel slide, news slider story and flow step on its own */
-  storySources(cfg).forEach(st=>st.slides.forEach(x=>put({ key:x.key, type:st.kind==="flow"?"step":"slide", group:(st.kind==="flow"?"Flow steps · ":st.kind==="news"?"News slider · ":st.kind==="quotes"?"Testimonials · ":st.ad?"Ads only slides · ":"Carousel slides · ")+(st.label.en||st.label.ar),
+  storySources(cfg).forEach(st=>st.slides.forEach(x=>put({ key:x.key, type:st.kind==="flow"?"step":"slide", group:(st.kind==="flow"?"Flow steps · ":st.kind==="news"?"News slider · ":st.kind==="quotes"?"Testimonials · ":st.ad?"Your carousels · ":"Carousel slides · ")+(st.label.en||st.label.ar),
     title:{...x.title}, text:{...x.text}, image:x.image||"" })));
   return out;
 }

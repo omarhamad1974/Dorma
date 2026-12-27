@@ -1,7 +1,7 @@
 /* ================= LIBRARY › PRODUCT MOCKUPS: STUDIO =================
    The team's own photos of blank products (mug, t-shirt, roll-up stand…) with the print area marked once by four
    corners. Any design (this site's logo or a Library picture) is drawn onto every photo in this browser and saved as
-   a NEW Library item, ready for Post pictures, Video maker and Ads only carousels. The photos are never changed.
+   a NEW Library item, ready for Post pictures, Video maker and your carousels. The photos are never changed.
    Settings and geometry: mockup.js (no DOM, tested). Drawing: mockupdraw.js (the site's logo preview uses it too). */
 import { h, mediaItem, plain, categoryLabel } from './core';
 import { Store } from './store';
@@ -320,7 +320,7 @@ function gifCard(D, s, readyOf) {
 /* ---------- the studio panel ---------- */
 function panelMockups(body) {
   const D = Store.draft, s = mkStore(D);
-  body.append(h("p", { class: "adm-intro", text: "Put your logo or any Library picture on photos of your own products: a mug, a t-shirt, a notebook, a roll-up stand, cards, a bag, a sign. Add a photo of the blank product once and mark its print area with four corners; after that every design drops onto it in seconds. The results are saved to the Library, ready for Post pictures, Video maker and Ads only carousels." }));
+  body.append(h("p", { class: "adm-intro", text: "Put your logo or any Library picture on photos of your own products: a mug, a t-shirt, a notebook, a roll-up stand, cards, a bag, a sign. Add a photo of the blank product once and mark its print area with four corners; after that every design drops onto it in seconds. The results are saved to the Library, ready for Post pictures, Video maker and your carousels." }));
   let gifEl = null;
   const designBox = h("div"), photosBox = h("div"), editBox = h("div"), makeBox = h("div");
   body.append(designBox, photosBox, editBox, makeBox);

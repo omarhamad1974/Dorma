@@ -426,7 +426,7 @@ function panelVideo(body){
         saveRow.append(name,h("button",{class:"btn sm primary",type:"button",text:"Save",onclick:ok}),h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>drawSave(false)})); name.focus(); };
       drawSave();
       queueMicrotask(()=>drawAdThumbs(thumbs,lang));
-      return card(h("span",{class:"grow"},"Ad templates"),h("p",{class:"adm-intro",style:"margin:0",text:"Ready ad layouts. Pick one, then the carousel (or Ads only carousel, flow, news slider or Testimonials) it shows: the template sets the look, the words and pictures come from your site. Change anything after."}),grid,pick,saveRow);
+      return card(h("span",{class:"grow"},"Ad templates"),h("p",{class:"adm-intro",style:"margin:0",text:"Ready ad layouts. Pick one, then the carousel (or one of your own, flow, news slider or Testimonials) it shows: the template sets the look, the words and pictures come from your site. Change anything after."}),grid,pick,saveRow);
     }
     let atok=0;
     async function drawAdThumbs(list,lang){
