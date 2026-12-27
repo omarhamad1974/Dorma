@@ -41,6 +41,8 @@ async function pickFormat(w,h,bitrate,withAudio){
 }
 
 /** Makes the video frame by frame. drawAt(g,t) draws the frame for time t (and may wait for clips to reach it).
+    audio: the decoded track, or audio(seconds) giving { audio, volume, musicStart, fadeOut, mixed } once the length is known (mixed for a
+    video whose voices start where its slides turned out to be).
     until(): asked after each frame is drawn, true = the video ended before this one (R.tl.total is then only the longest it may be).
     Returns { blob, type, ext, seconds } or null when stopped. Throws when this browser can't do it. */
 async function renderSmooth(R,{ drawAt, audio=null, volume=.8, musicStart=0, fadeOut=true, mixed=false, bitrate, fps=30, until=null, onProgress=()=>{}, signal={aborted:false} }){
@@ -57,7 +59,7 @@ async function renderSmooth(R,{ drawAt, audio=null, volume=.8, musicStart=0, fad
   await out.start();
   let seconds=total;
   try {
-    const sound=async secs=>{ if (asrc){ await asrc.add(mixed?audio:await mixMusic(audio,secs,{ volume, musicStart, fadeOut })); asrc.close(); } };
+    const sound=async secs=>{ if (asrc){ const s=typeof audio==="function"?await audio(secs):{ audio, volume, musicStart, fadeOut, mixed }; await asrc.add(s.mixed?s.audio:await mixMusic(s.audio,secs,s)); asrc.close(); } };
     if (!until) await sound(total);
     const times=frameTimes(total,fps), dt=1/fps;
     for (let i=0;i<times.length;i++){

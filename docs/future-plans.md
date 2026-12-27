@@ -18,6 +18,17 @@ State of things on **27 December 2026** (code up to pull request #289). What the
 
 ---
 
+## The service as the source everywhere (approved 27 Dec 2026)
+
+Part 1 (carousels, videos, folders with texts) is built. Part 2, approved, still to build:
+- Choosing a service on a section (ready or saved) swaps the template's sample picture, 3D model, title and text at once; what the editor changed stays; nothing found = the place stays empty and is marked in the studio only.
+- Each card can have its own service; a flow changes as soon as its service is chosen.
+- A page passes its service to everything on it until a part gets its own.
+- Section and card backgrounds can take an unused picture from a folder, such as Backgrounds.
+- Make a whole website: style first, then the questions; pages keep following their service; the site kits get the same rule.
+- Photo grids, Make a post and Video templates ask the same two questions.
+- Questions and answers per service: parked by Omar.
+
 ## 1. Where this is going
 
 Dorma began as the website of Dorma Advertising, an agency and printing company in Egypt. It has become a **studio that makes websites**: pages, looks, pictures, 3D, social posts, videos, price forms and client documents, all controlled by people who don't write code.

@@ -105,6 +105,8 @@ function overlap(a, b) {
   return n / Math.max(A.size, B.size);
 }
 /** Service categories that can hold a reference, in tree order. */
+/** Library folders that have a writing reference (an event, the office). */
+export const foldersWithRef = (cfg) => shownCategories(cfg, '', { all: true }).filter((c) => !isServiceCat(cfg, c.id) && hasRef(c));
 export function serviceCats(cfg) { return shownCategories(cfg, '', { all: true }).filter((c) => isServiceCat(cfg, c.id)); }
 const depthOf = (cfg, c) => Math.max(0, catChain(cfg, c.id).length - 1);
 
@@ -243,7 +245,7 @@ export function servicesNamed(cfg, text) {
  */
 export function refsToUse(cfg, { pick = '', cat = '', text = '' } = {}) {
   if (!refSettings(cfg).on || pick === 'none') return [];
-  const start = pick ? [pick] : cat && isServiceCat(cfg, cat) ? [cat] : servicesNamed(cfg, text).slice(0, 2).map((c) => c.id);
+  const start = pick ? [pick] : cat && (isServiceCat(cfg, cat) || (cfg.categories || []).some((c) => isObj(c) && c.id === cat && hasRef(c))) ? [cat] : servicesNamed(cfg, text).slice(0, 2).map((c) => c.id);
   const out = [];
   start.forEach((id) => catChain(cfg, id).forEach((c) => { if (!out.includes(c.id) && hasRef(c) && !cleanRef(c.ref).off) out.push(c.id); }));
   return out.slice(0, 4);

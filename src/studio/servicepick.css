@@ -1,0 +1,6 @@
+/* Which service, and how deep (servicepick.js); a service's own voice (voicepanel.js serviceVoiceBox) */
+.src-pick,.src-deep{display:grid;gap:8px;min-width:0}
+.src-pick>select{width:100%;max-width:520px}
+.src-deep{margin-top:6px}
+.src-deep:empty{display:none}
+.src-deep .hint{overflow-wrap:anywhere}

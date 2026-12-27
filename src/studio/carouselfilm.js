@@ -15,15 +15,16 @@ import { Store } from './store';
 const post = new MessageChannel(), waiting = []; post.port1.onmessage = () => { const f = waiting.shift(); if (f) f(); };
 const later = (ms = 0) => new Promise((r) => { if (ms) setTimeout(r, ms); else { waiting.push(r); post.port2.postMessage(0); } });
 
-/** Starts filming: { W, H, length, drawAt(g, t), over(), end() }. width: the video's width in pixels. length: about how long
+/** Starts filming: { W, H, length, starts, drawAt(g, t), over(), end() }. starts: when each slide came on, filled while filming. width: the video's width in pixels. length: about how long
     one round takes. over(): the round has ended, the first slide is coming back. */
 export async function filmCarousel({ width = 1080, logo = true, lang = '' } = {}) {
   forceLang(lang); forceMotion();
   document.documentElement.classList.add('filming');
   const page = (location.hash || '').slice(1);
-  Site.filming = true; Site.heroStart = 0; Site.heroStay = false; let began = false, done = false; Site.onHero = (slide, step) => { if (slide || step >= 0) began = true; else if (began) done = true; };
+  Site.filming = true; Site.heroStart = 0; Site.heroStay = false; let at = 0, began = false, done = false; const starts = [{ slide: 0, at: 0 }]; Site.onHero = (slide, step) => { if (slide || step >= 0) began = true; else if (began) done = true;
+    if (!done && slide !== starts[starts.length - 1].slide) starts.push({ slide, at }); };
   /* everything that asks for the time or the next frame (3D objects) gets the film's own clock */
-  const real = { now: performance.now, raf: window.requestAnimationFrame, caf: window.cancelAnimationFrame }, P0 = performance.now(); let at = 0, queue = new Map(), n = 1e6;
+  const real = { now: performance.now, raf: window.requestAnimationFrame, caf: window.cancelAnimationFrame }, P0 = performance.now(); let queue = new Map(), n = 1e6;
   performance.now = () => P0 + at * 1000; window.requestAnimationFrame = (f) => { queue.set(++n, f); return n; }; window.cancelAnimationFrame = (i) => { if (!queue.delete(i)) real.caf.call(window, i); };
   const frame = () => { const q = queue; queue = new Map(); q.forEach((f) => { try { f(performance.now()); } catch (e) { console.error('film', e); } }); };
   /* stop the clock, then draw the carousel again from its first second */
@@ -58,5 +59,5 @@ export async function filmCarousel({ width = 1080, logo = true, lang = '' } = {}
   function end() { document.documentElement.classList.remove('filming'); Site.filming = false; performance.now = real.now; window.requestAnimationFrame = real.raf; window.cancelAnimationFrame = real.caf; gsap.ticker.add(gsap.updateRoot); }
   const page0 = Site.page || {}, sec = (page0.sections || []).find((s) => s && s.type === 'heroCarousel') || {}, times = carouselTimes(Site.cfg || {}, sec);
   const length = filmLength(times.rows, (Site.cfg && Site.cfg.motion) || {}, sec), alone = times.rows.filter((r) => !r.hidden).length < 2 && !times.rows.some((r) => !r.hidden && r.steps);
-  return { length, over: () => done || (alone && at >= length), W: width, H: Math.round(width * P.H / P.W), drawAt, end, count: P.count };
+  return { length, starts, over: () => done || (alone && at >= length), W: width, H: Math.round(width * P.H / P.W), drawAt, end, count: P.count };
 }

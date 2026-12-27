@@ -9,6 +9,8 @@ import { adCarousels, adName, plainCarousel, addCarousel } from './adcarousels';
 import { treeSlides } from './servicesfill';
 import { childCategories, catDepth, topCategories } from './libcats';
 import { buildEntries } from './catbuild';
+import { sentencePairs, isFolder, folderFiles, folderCount } from './servicesource';
+import { bankOf, ownLines } from './sentencebank';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
@@ -19,6 +21,8 @@ const two = (v) => (isObj(v) ? { en: v.en || '', ar: v.ar || '' } : { en: String
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 /** Most slides one press makes; more can be added on the timeline. */
 export const MAX_SLIDES = 8;
+/** The same when the editor chose how deep to go: the whole of a big tree still fits a video. */
+export const MAX_DEEP = 20;
 
 /** The templates a new carousel can start from: [{ id, label, hint, own, own words }]. Blank is last. */
 export function carouselStarts(cfg) {
@@ -42,23 +46,42 @@ const pageButton = (page) => ({ label: T2('See more', 'اعرف المزيد'), 
 const slideOf = (e) => ({ eyebrow: two(e.eyebrow), title: two(e.title), lede: two(e.text), media: e.media || '' });
 
 /** Slides about a service: one per service under it (or, with steps, one per group and its services as the steps);
-    a service with nothing under it gets one slide per picture of it. */
-function fromService(cfg, sec, id) {
+    a service with nothing under it gets one slide per picture of it. depth (servicesource.js DEPTHS): how deep to go,
+    '' = what suits the template. */
+function fromService(cfg, sec, id, depth = '') {
   const c = (cfg.categories || []).find((x) => x && x.id === id); if (!c) return { slides: [], flows: [] };
   const kids = childCategories(cfg, id).filter((k) => !k.off);
-  if (!kids.length) {
-    const E = buildEntries(cfg, id, 5, { seed: id }), slides = E.map((e, i) => slideOf(i ? { eyebrow: c.label, title: e.title, text: e.text, media: e.media } : { eyebrow: e.group, title: c.label, text: has(c.text) ? c.text : e.text, media: c.cover || e.media }));
+  if (!kids.length || depth === 'self') {
+    /* its first slide says its short line; the next ones a sentence each of its longer description, when its bank is empty */
+    const more = bankOf(cfg, id).length ? [] : sentencePairs(c.desc);
+    const E = buildEntries(cfg, id, 5, { seed: id }), slides = E.map((e, i) => slideOf(i ? { eyebrow: c.label, title: e.title, text: more[i - 1] || (more.length ? '' : e.text), media: e.media } : { eyebrow: e.group, title: c.label, text: has(c.text) ? c.text : e.text, media: c.cover || e.media }));
     const flow = c.page && (cfg.pages || []).some((p) => p && p.id === c.page) ? buttonFlow(cfg, P(c.label) + ' button', [pageButton(c.page)]) : null;
     if (flow && slides[0]) slides[0].flowId = flow.id;
     if (!slides.length) slides.push(slideOf({ title: c.label, text: c.text, media: c.cover }));
+    slides[0].category = id;
     return { slides, flows: flow && slides[0].flowId ? [flow] : [] };
   }
-  const steps = sec.steps === 'stay', R = treeSlides(cfg, { id: rid('n'), category: id, steps: sec.steps, linkTo: 'page', levels: steps ? '' : catDepth(cfg, id) <= 1 ? '1' : '' });
+  const steps = sec.steps === 'stay', R = treeSlides(cfg, { id: rid('n'), category: id, steps: sec.steps, linkTo: 'page', levels: depth === '1' ? '1' : depth === 'all' || steps ? '' : catDepth(cfg, id) <= 1 ? '1' : '' });
   const slides = [], flows = [];
-  R.slides.slice(0, MAX_SLIDES).forEach((s) => { const f = R.flows.find((x) => x.id === s.flowId), x = { ...slideOf({ eyebrow: s.eyebrow, title: s.title, text: s.lede, media: s.media }), category: s._cat };
+  R.slides.slice(0, depth ? MAX_DEEP : MAX_SLIDES).forEach((s) => { const f = R.flows.find((x) => x.id === s.flowId), k = (cfg.categories || []).find((y) => y && y.id === s._cat);
+    /* its own sentence, else its own short text: a sentence borrowed from the company would be the same on every slide */
+    const x = { ...slideOf({ eyebrow: s.eyebrow, title: s.title, text: k && !ownLines(k).length && has(k.text) ? k.text : s.lede, media: s.media }), category: s._cat };
     if (f) { const n = clone(f); n.id = rid('f'); delete n.auto; n.name = P(s.title) + (steps ? ' steps' : ' button'); (n.items || []).forEach((it) => { it.id = rid('x'); }); flows.push(n); x.flowId = n.id; }
     slides.push(x); });
   return { slides, flows };
+}
+/** Slides from a Library folder: one for each picture, clip or 3D model. The words, first found first: the lines typed
+    for it (one per slide); on the first slide its name and short description; the file's own title or caption; the
+    folder's own sentences (its bank, else those of its longer description). A folder with no texts gives none. */
+function fromFolder(cfg, sec, id, count, lines) {
+  const c = (cfg.categories || []).find((x) => x && x.id === id), { files, models } = folderFiles(cfg, id), typed = linesToSlides(lines), name = (t) => has(t) && !/\.\w{2,5}$/.test(P(t).trim());
+  const own = ownLines(c), more = own.length ? own.map((l) => l.text) : sentencePairs(c.desc), first = has(c.text), top = files.findIndex((m) => m.id === c.cover);
+  if (top > 0) files.unshift(...files.splice(top, 1)); let k = 0;
+  const slides = files.slice(0, folderCount(cfg, id, count)).map((m, i) => { const t = [m.title, m.caption].find(name) || '', w = typed[i];
+    const s = w ? { ...w, media: '' } : !i && first ? slideOf({ title: c.label, text: c.text }) : slideOf({ title: t, text: has(m.description) ? m.description : more[k++] || '' }); if (models) s.model = m.id; else s.media = m.id; return s; });
+  if (slides[0]) slides[0].category = id;
+  if (models && slides.length) { if (sec.object !== 'step') sec.object = 'slide'; if (!sec.objBehind) sec.objBehind = 'colour'; }
+  return { slides, flows: [] };
 }
 /** Slides from a page: one per section that has a title, with its picture (or one of the page's service). */
 function fromPage(cfg, id) {
@@ -91,19 +114,19 @@ function fillPictures(cfg, slides, cat) {
 
 /**
  * A new carousel from a template, filled. Nothing is saved.
- * @param {any} cfg @param {string} start @param {any} about { kind:'service', id } | { kind:'page', id } | { kind:'words', text, pics:<category id> } | { kind:'' } = the template's own words.
+ * @param {any} cfg @param {string} start @param {any} about { kind:'service', id, depth, n, lines (a folder: how many files, typed words) } | { kind:'page', id } | { kind:'words', text, pics:<category id> } | { kind:'' } = the template's own words.
  * @returns {{ section:any, flows:any[], name:string }}
  */
 export function planCarousel(cfg, start, about = { kind: '' }) {
   const sec = startSection(cfg, start), base = (sec.slides || [])[0] || {}, a = about || { kind: '' };
   const label = (carouselStarts(cfg).find((s) => s.id === start) || {}).label || 'New carousel';
   let R = null, name = label;
-  if (a.kind === 'service') { R = fromService(cfg, sec, a.id); name = P(((cfg.categories || []).find((c) => c && c.id === a.id) || {}).label) || name; }
+  if (a.kind === 'service') { R = isFolder(cfg, a.id) ? fromFolder(cfg, sec, a.id, a.n, a.lines) : fromService(cfg, sec, a.id, a.depth || ''); name = P(((cfg.categories || []).find((c) => c && c.id === a.id) || {}).label) || name; }
   else if (a.kind === 'page') { R = fromPage(cfg, a.id); name = P(((cfg.pages || []).find((p) => p && p.id === a.id) || {}).title) || name; }
   else if (a.kind === 'words') { const slides = linesToSlides(a.text); fillPictures(cfg, slides, a.pics || ''); R = { slides, flows: [] }; if (slides[0]) name = P(slides[0].title); }
   if (R && R.slides.length) {
     /* a slide keeps what the template set on its slides (places, look, timing), never its words, picture or buttons */
-    const style = clone(base) || {}; ['id', 'title', 'eyebrow', 'lede', 'media', 'mobileMedia', 'flowId', 'hidden', 'bankLine', 'category', 'icon', 'svg'].forEach((k) => delete style[k]);
+    const style = clone(base) || {}; ['id', 'title', 'eyebrow', 'lede', 'media', 'mobileMedia', 'model', 'skins', 'flowId', 'hidden', 'bankLine', 'category', 'icon', 'svg'].forEach((k) => delete style[k]);
     sec.slides = R.slides.map((s) => ({ ...clone(style), ...s })); delete sec.source; sec.flowId = '';
   } else if (sec.source === 'tree') { // a template that fills itself: with nothing picked, the first company
     const first = topCategories(cfg).find((c) => c.kind === 'service' && !c.off && childCategories(cfg, c.id).length);
