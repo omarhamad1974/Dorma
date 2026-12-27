@@ -115,7 +115,7 @@
 .md3-list li.on .md3-svc,.md3-svc:hover{opacity:1}
 .md3-list li.on .md3-svc{padding-inline-start:clamp(4px,1vw,16px)}
 .md3-ic{flex:0 0 1em;width:1em;height:1em;color:var(--icon-c,var(--accent))}
-.md3-ic svg{width:100%;height:100%;display:block}
+.md3-ic svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .md3-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s}
 .md3-more>div{overflow:hidden;min-height:0;padding-inline-start:clamp(4px,1vw,16px)}
 .md3-more p{margin:0 0 14px;max-width:34rem;color:var(--text-c,var(--muted))}
@@ -141,3 +141,6 @@
   .md3-card{min-height:7rem}
 }
 @media (prefers-reduced-motion:reduce){.md3 *,.ms *{transition:none!important}}
+
+/* 3D objects in one colour (modeltone.js): their still pictures, wherever they stand. An editor's own picture keeps its colours. */
+.m3-tone :is(.md3-pic,.shw-stand,.t3-still,.ms-still:not(.ms-pic),.dsc-tool)>img,.m3-tone .co-still,.m3-tone img.dst-pic{filter:url(#m3-shades)}

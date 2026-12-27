@@ -4,7 +4,7 @@
    loads, a still picture stands there and every word is readable. */
 import { gsap } from 'gsap';
 import './turn3d.css';
-import { h, buttonEl, deviceReduce, eyebrowEl, emphasize, mediaBox, mediaItem, mediaUrl, modelThumb, reduce, richText, sceneCanvas } from './core';
+import { h, buttonEl, deviceReduce, eyebrowEl, emphasize, mediaBox, mediaItem, mediaUrl, modelThumb, modelTone, reduce, richText, sceneCanvas } from './core';
 import { modelOf } from './modelsections';
 import { frameAt, hasObject, modelPlan, modelSkins, poseAt, stillOf, turn3dOk, turn3dSettings, turnPlan } from './turn3d';
 import { scrub } from './tablesite';
@@ -76,7 +76,7 @@ function start(cfg, sec, S, root, stage, dispose) {
         const [gl, art, back] = await Promise.all([import('./turn3dgl'), S.kind === 'model' ? null : picture(cfg, sec.art), S.kind === 'model' ? null : picture(cfg, sec.art2)]); if (!on) return;
         const m = S.kind === 'model' ? modelOf(cfg, sec.model) : null;
         const skins = m ? await skinPictures(cfg, m, sec) : {}; if (!on) return;
-        const sc = await gl.scene3d({ S, art, back, url: m ? mediaUrl(m) : '', skins }); if (!on) { sc.dispose(); return; }
+        const sc = await gl.scene3d({ S, art, back, url: m ? mediaUrl(m) : '', skins, tone: modelTone(cfg) }); if (!on) { sc.dispose(); return; }
         scene = sc; sc.canvas.className = 't3-canvas'; stage.append(sc.canvas); size(); frame(0, 16); root.classList.add('t3-on'); if (m) void more(gl, sc.current());
       }
     } catch (e) { if (on) fail(e); }

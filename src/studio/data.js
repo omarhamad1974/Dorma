@@ -120,6 +120,7 @@ const STARTER = {
     imageOverlay: { mode: "none", c1: "#0072bc", a1: 0.55, c2: "#ffcb08", a2: 0.35, angle: 135, blend: "normal" },
     /* Global style (Design). An empty colour ("") follows the site colours above. */
     heading: "",                  // headings and titles; empty = Text colour
+    modelTone: "", modelToneColor: "", // 3D objects: "" = their own colours, "site" = shades of one colour (modeltone.js)
     captions: "show",             // captions with pictures and videos: "show" or "hide" (each Library item can choose its own)
     overlayIntensity: 1,          // multiplies every colour overlay on images (0 = off)
     header: { bg: "#040915", bgAlpha: 0, text: "", link: "", accent: "" },

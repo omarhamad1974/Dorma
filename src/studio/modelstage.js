@@ -7,7 +7,7 @@
    browser when the visitor is far away (phones allow only a few 3D canvases at a time). */
 import './modelsections.css';
 import { gsap } from 'gsap';
-import { h, ui, deviceReduce, mediaBox, mediaUrl, modelThumb, reduce } from './core';
+import { h, ui, deviceReduce, mediaBox, mediaUrl, modelThumb, modelTone, reduce } from './core';
 import { turn3dSettings } from './turn3d';
 import { picture, skinPictures, standing } from './turn3dsite';
 import { angleFor, logoPlace, offsetOf, swayStep } from './modelsections';
@@ -51,7 +51,7 @@ export function modelStage(cfg, o = {}) {
   const open = async (x) => {
     const k = key(x), i = await inputs(x);
     if (gone) return null;
-    if (!scene) { const [gl] = await Promise.all([import('./turn3dgl')]), sc = await gl.scene3d(i); if (gone || !near) { sc.dispose(); return null; }
+    if (!scene) { const [gl] = await Promise.all([import('./turn3dgl')]), sc = await gl.scene3d({ ...i, tone: modelTone(cfg) }); if (gone || !near) { sc.dispose(); return null; }
       scene = sc; S0 = i.S; sc.canvas.className = 'ms-canvas'; el.append(sc.canvas); size(); made.set(k, { o: sc.current(), S: i.S, m: x.m }); }
     else if (!made.has(k)) { const sc = scene, got = await sc.add(i); if (gone || scene !== sc) return null; made.set(k, { o: got, S: i.S, m: x.m }); }
     const r = made.get(k); await dress(r); return r;
