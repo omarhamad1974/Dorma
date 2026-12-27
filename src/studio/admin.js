@@ -1,4 +1,6 @@
 import { styleKind, lookStyle } from './secstyle';
+import { showKind } from './flowshowmodel';
+import { flowShow } from './flowshow';
 import { carouselFolds, carouselPlace, placeNow } from './carouselfields';
 import { doneLine } from "./pubtime";
 import { openColourMap } from './colourmapui';
@@ -2070,6 +2072,8 @@ function panelIcons(body){
   const draw2=()=>{ const on=grid.querySelector(".icon-tile.on"), ic=D.icons.find(x=>x.id===Admin.sel.icons); if (on&&ic) on.innerHTML=sanitizeSvg(ic.svg)+`<span>${esc(ic.label)}</span>`; };
   body.append(addBox,filt,grid,det); drawFilt(); draw();
 }
+/** Can this flow be big and moving, and is it now? (flowshowmodel.js) */
+const flowCanShow=f=>!!showKind({motion:{deco:{flowLook:"show"}}},{...f,look:""}), flowIsBig=f=>!!showKind(Store.draft,f);
 function flowItemSchema(it){
   const s=[["kind","select","Type",{options:OPT.kinds}],["label","text",it.kind==="icon"||it.kind==="svg"?"Label (screen readers and hover)":it.kind==="note"?"Words written by hand (e.g. analysing, challenge accepted)":"Label"]];
   if (it.kind==="button") s.push(["showIndex","toggle","Show number"]);
@@ -2077,7 +2081,7 @@ function flowItemSchema(it){
   if (it.kind==="svg") s.push(["svg","code","SVG code",{wide:true}]);
   else s.push(["icon","icon",it.kind==="icon"?"Icon":it.kind==="note"?"Icon (draws itself; empty uses a pen)":"Icon before the text (optional)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true,hint:"When this item opens a service, it shows the service's icon and colour from Pages and content → Services. Switch this on to keep the icon set here."}]);
   s.push(["action","action","On click (in Tabs and Reveal flows, the panel's button runs this)",{wide:true}],["detail","area","Panel text (Tabs and Reveal flows, timelines, the Circle, Vertical timeline and Step path designs, and Type 3 pop-ups)",{wide:true}],
-    ["ctaLabel","text","Panel button label (when the item has an action; empty shows Explore)"],["media","media","Panel image (Tabs and Reveal flows, optional)",{wide:true,allowNone:true}]);
+    ["ctaLabel","text","Panel button label (when the item has an action; empty shows Explore)"],["media","media","Picture (Tabs and Reveal flows, and the big look; empty uses the service it opens)",{wide:true,allowNone:true}]);
   return s;
 }
 function panelFlows(body){
@@ -2088,7 +2092,8 @@ function panelFlows(body){
     onAdd:()=>makeFlow(D),
     detail:(f,redrawList)=>{
       const prev=h("div",{class:"preview-box fb-prev"}); const drawPrev=()=>{ prev.textContent=""; const show=f.display==="tabs"||f.display==="reveal";
-        const fl=show?flowBlock(D,f.id,{onAction:()=>toast("In the site this runs the item's action.")}):renderFlow(D,f.id,{onItem:(i)=>fl.setActive(i,{fill:true})});
+        const say={onAction:()=>toast("In the site this runs the item's action.")}, big=flowShow(D,f.id,say); if (big){ prev.append(big.el,h("span",{class:"lbl-a",text:"Preview · click items"})); return; }
+        const fl=show?flowBlock(D,f.id,say):renderFlow(D,f.id,{onItem:(i)=>fl.setActive(i,{fill:true})});
         if (fl){ if (!show) fl.setActive(0,{fill:true}); prev.append(fl.el); fl.play(0); } prev.append(h("span",{class:"lbl-a",text:"Preview · click items"})); };
       Admin.refresh=drawPrev; drawPrev();
       const items=h("div",{class:"sub-list"});
@@ -2114,9 +2119,11 @@ function panelFlows(body){
       return [
         card(h("span",{class:"grow"},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay animation",onclick:drawPrev})),
         card("Flow settings",fieldsFor(f,[["name","text","Name in the studio",{rename:true}],["display","select","How the items behave",{options:OPT.flowDisplays,hint:"Row: each item runs its own action. Tabs: items switch the visible panel. Reveal: each item reveals its own part of the section. A section can override this where the flow is used."}],["design","select","Design",{options:OPT.flowDesigns,hint:"Row: items side by side. Circle: items around a centre. Vertical timeline: items down a line with their panel text. Step path: steps joined by a curved line. Colours, size and animation stay the same."}],
+          ["look","select","Look",{options:OPT.flowLooks,when:o=>flowCanShow(o),aka:["big flow","flow with pictures","picture wheel","showy flow"],hint:"Big and moving: Circle becomes a turning wheel of pictures, Step path a wide road with a printed sheet travelling along it, Vertical timeline big steps with a picture that changes while scrolling, Tabs tall pictures that open wide. An item without a picture uses the one of the service it opens. Inside a Hero, a carousel, a pop-up or beside a picture, a flow stays simple."}],
+          ["auto","number","Seconds on each item (big look, 0 waits for a tap)",{min:0,max:60,step:.5,when:o=>flowIsBig(o)&&showKind({motion:{deco:{flowLook:"show"}}},o)!=="story"}],["picSide","select","Picture side on computers (big look)",{options:OPT.flowSides,when:o=>flowIsBig(o)&&["wheel","story"].includes(showKind({motion:{deco:{flowLook:"show"}}},o))}],
           ["size","select","Size",{options:OPT.sizes}],["separator","select","Separator (Row design)",{options:OPT.separators,adv:true}],
-          ["center","text","Words in the middle (Circle design; empty shows the item under the pointer)",{wide:true}],["spin","toggle","Circle turns slowly (stops when pointed at)"],
-          ["details","toggle","Show each item's panel text (Circle, Vertical timeline and Step path)"],["numbers","toggle","Number the steps (Step path)"]],(v,k)=>{ redrawList(); if (["display","size","separator","design","center","spin","details","numbers"].includes(k)) drawPrev(); })),
+          ["center","text","Words in the middle (Circle design; empty shows the item under the pointer)",{wide:true,when:o=>!flowIsBig(o)}],["spin","toggle","Circle turns slowly (stops when pointed at)",{when:o=>!flowIsBig(o)}],
+          ["details","toggle","Show each item's panel text (Circle, Vertical timeline and Step path)"],["numbers","toggle","Number the steps (Step path and the big look)"]],(v,k)=>{ redrawList(); if (["display","size","separator","design","center","spin","details","numbers","look","auto","picSide"].includes(k)) drawPrev(); })),
         card("Build from a category",flowCatBox(f)),
         card("Animation and timing",globalOrCustom(f,"anim",{what:"site default flow animation (Step buttons (flows) → Every flow)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
           h("p",{class:"adm-intro",style:"font-size:.8rem",text:"Items with their own animation keep their settings in either mode when animating item by item."})),
@@ -2302,6 +2309,7 @@ function everyFlowCard(){
   const fold=(title,...kids)=>h("details",{class:"adv ec-fold"},h("summary",{text:title}),...kids);
   return card(h("span",{class:"grow"},"Every flow"),
     h("p",{class:"adm-intro",style:"margin:0",text:cnt.flows?`Set once for every flow. ${cnt.flows} of ${D.flows.length} flows use their own colours or animation.`:`Set once for every flow. All ${D.flows.length} flows follow these.`}),
+    fieldsFor(M.deco=M.deco||{},[["flowLook","select","Look of every flow",{options:OPT.flowSiteLooks,wide:true,aka:["big flows","flows with pictures"],hint:"Big and moving works for the Circle, Vertical timeline, Step path and Tabs flows. Rows stay as they are, and a flow with its own look keeps it."}]],()=>{ touch(); $$(".adm .fields").forEach(g=>g.dispatchEvent(new Event("change"))); /* the big look's own settings show up below */ }),
     fold("Button colours",flowColorFields(T.flow,()=>touch({theme:true}),{global:true,noIcon:true}),ovHint("flowColours",{what:"their own flow colours"}),cnt.flows?resetFlows():null),
     fold("How flows arrive",flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})));
 }
@@ -3088,7 +3096,7 @@ function lookCard(){
    New flows, modals and pages can be made from the "New" menu at the top of the studio, from any flow picker,
    and from any button's action (Open modal / Go to page → New). Pages come from simple templates. */
 function makeFlow(D,name="New flow"){
-  const f={id:uid("f"),name,separator:"none",size:"m",progress:false,display:"row",design:"row",center:"",spin:false,details:true,numbers:false,anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
+  const f={id:uid("f"),name,separator:"none",size:"m",progress:false,display:"row",design:"row",center:"",spin:false,details:true,numbers:false,look:"show",auto:5,picSide:"",anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
     items:[{id:uid("x"),kind:"button",label:"First",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null},{id:uid("x"),kind:"button",label:"Second",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}]};
   D.flows.push(f); return f;
 }

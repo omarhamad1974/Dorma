@@ -144,7 +144,7 @@ const INNER = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,img,video,canvas,pic
 /** The smallest sensible thing under the finger: a heading, a paragraph, a picture or a button. */
 export function pickTarget(t) {
   if (!t || !t.closest) return null;
-  const fi = t.closest('.fi'); if (fi) return fi;
+  const fi = t.closest('.fi,.fs-it'); if (fi) return fi;
   const ic = t.closest(ICON_SEL); if (ic) return ic; // an icon: its colour opens (Edit on page)
   const btn = t.closest('button,a,.btn'), inner = t.closest(INNER);
   if (inner && btn && btn.contains(inner) && inner !== btn) return inner; // a whole card that is a link: the heading or picture tapped, not the card
@@ -164,8 +164,8 @@ export function describePick(el, pageId) {
   const sb = el.closest('[data-svcbtn]'), sv = sb || el.closest('[data-svc]');
   if (sv) { out.svc = sv.dataset.svc || ''; if (sb) out.svcBtn = sb.dataset.svcbtn || ''; }
   if (el.closest('[data-part="more"]') && modal) out.more = true;
-  const fi = el.closest('.fi'), flow = el.closest('[data-flow]');
-  if (fi && flow) { out.flow = flow.dataset.flow; out.item = [...flow.querySelectorAll('.fi')].indexOf(fi); out.part = 'flow'; out.text = clean(fi.textContent); return out; }
+  const fi = el.closest('.fi,.fs-it'), flow = el.closest('[data-flow]');
+  if (fi && flow) { out.flow = flow.dataset.flow; out.item = [...flow.querySelectorAll('.fi,.fs-it')].indexOf(fi); out.part = 'flow'; out.text = clean(fi.textContent); return out; }
   /* an icon (by a row, card, title or service): the words of the row it sits in find the item */
   const ic = el.closest(ICON_SEL);
   if (ic) {
