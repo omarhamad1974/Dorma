@@ -26,4 +26,6 @@ profile. One pull request per task. **Each phase stops at a gate: Omar looks on 
 
 ## State
 - Phase 0: this note.
-- Phase 1: built, waiting for Gate 1. The visitor forms have **no prices yet** (`print_rates` is empty): his costs are in the calculator (`print_costs`), which visitors never see.
+- Phase 1: merged (PR #274, 27 Dec) on his OK. In his draft, wire and hard cover are hidden and the page rules, own sizes and share link are on; live follows when he publishes. The visitor forms have **no prices yet** (`print_rates` is empty): his costs are in the calculator (`print_costs`), which visitors never see.
+- Phase 2: waits for the "Models and Assets" zip.
+- Phase 3.1: built, waiting for his look. New section type `printReveal`; shared base `effectbase.js` (rules) and `effectsite.js` (runs it). 3.2 to 3.4 start after his OK.
