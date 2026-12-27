@@ -21,12 +21,16 @@ import { SECTION_TYPES } from './data';
 import { surpriseScene, useSurprise } from './surprise';
 import { cleanLean } from './surprisewow';
 import { insertAt } from './pagetools';
-import { JOBS, jobLabel, keepDesign, renameKept, removeKept, myDesigns, specDrawing, specSig, pour } from './davinci';
+import { JOBS, jobLabel, myDesigns, specDrawing, specSig, pour } from './davinci';
 import { myStyles, keepStyle, styleDrawing, styleSig, wearStyle } from './davincistyle';
 import { matter, jobsFor, stylePageOf, previewCopy, PREVIEW_PAGE } from './davincigallery';
 import { askBody, leanBody, takeDesigns, wantsAi, linkOk } from './davinciask';
 import { MAKES, makeOf, isMix, DV_LEVELS, dvLevel } from './davincimix';
 import { websiteCard } from './sitemakerpanel';
+import { kindOf, partsOf, dislikes } from './taste';
+import { rating, dislikesCard } from './tasteui';
+import { myMixes, myPages, myPopups, myHomes, pourMix, renameLiked, removeLiked } from './davincikeep';
+import { previewHtml } from './typepick';
 
 const LAST = 'dorma.davinci.last';
 const recall = () => { try { return JSON.parse(localStorage.getItem(LAST) || '{}') || {}; } catch { return {}; } };
@@ -80,14 +84,13 @@ export function openDaVinci(o = {}) {
   if (o.kind) S.kind = makeOf(o.kind);
   const cur = Admin.sel && Admin.sel.pages; if (cur && pagesOf(Store.draft).some((p) => p.id === cur)) S.page = cur;
   S.idea = ''; S.image = null; S.imageName = ''; S.url = ''; start = !!o.go;
-  openPanel('davinci');
-  return { ok: true, say: 'Here are three new ' + MANY[S.kind] + '.' + (S.kind === 'section' ? ' Use one, or add it to your templates.' : '') };
+  openPanel('davinci'); if (o.kept) requestAnimationFrame(() => { const el = document.querySelector('.dvn-kept-page'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  return { ok: true, say: 'Here are three new ' + MANY[S.kind] + '.' + ' Thumbs up keeps one, thumbs down puts it away for good.' };
 }
 
 export function panelDaVinci(root) {
-  const box = h('div', { class: 'dvn' }); root.append(websiteCard(), box);
-  const draw = () => { box.replaceChildren(makerCard(draw), keptCard('section', draw), keptCard('style', draw)); };
-  draw();
+    const draw = () => { box.replaceChildren(...[makerCard(draw), keptCard('section', draw), keptCard('style', draw), ...['page', 'popup', 'home'].map((k) => keptCard(k, draw)), dislikesCard(draw)].filter(Boolean)); };
+  const box = h('div', { class: 'dvn' }); root.append(websiteCard(draw), box); draw();
   if (start) { start = false; requestAnimationFrame(() => make(draw)); }
 }
 
@@ -145,7 +148,7 @@ async function three(M, say, signal) {
     else {
       say((S.url.trim() ? 'Looking at the site…' : 'Drawing your idea…') + ' This takes up to a minute.');
       const names = [...myDesigns(D), ...myStyles(D)].map((x) => x.name);
-      const r = await askAi((b, sig) => callFunction('ai-write', b, { signal: sig }), mix ? leanBody(S) : askBody(D, S, M, { names, order: aiOrder(D.ai) }), { signal, onWait: say });
+      const r = await askAi((b, sig) => callFunction('ai-write', b, { signal: sig }), mix ? leanBody(S, D) : askBody(D, S, M, { names, order: aiOrder(D.ai) }), { signal, onWait: say });
       if (signal.aborted) return null;
       if (r && r.ok && mix) {
         lean = cleanLean(r.lean); note = String(r.summary || ''); delete lean.level;
@@ -169,7 +172,7 @@ async function make(draw, status, go, stop) {
     const kind = S.kind, isStyle = kind === 'style', M = isStyle ? null : matter(D, fromOf(S.from)), page = isStyle ? stylePageOf(D, S.page) : null;
     if (isStyle && !page) { say('Make a page first, then a style can be shown on it.'); return; }
     let got = await three(M, say, ctl.signal); if (!got) { say('Stopped. Nothing was made.'); return; }
-    if (!got.list.length) { say('No new design came out this time. Try other words or another kind.'); return; }
+    if (!got.list.length) { say('No new design came out this time. Try other words or another kind' + (dislikes(D).length ? ', or allow some of what you turned down (What you don’t like, below).' : '.')); return; }
     say(got.note);
     const items = () => got.list.map((d) => ({ label: d.name, sub: d.say }));
     let more = false;
@@ -184,20 +187,13 @@ async function make(draw, status, go, stop) {
       levels: { list: DV_LEVELS, value: S.level, say: 'How far to go', on: (v) => { S.level = dvLevel(v); remember(); draw(); again(); } },
       scene: (i) => { const d = got.list[i] || got.list[0]; return i < 0 ? { cfg: Store.draft, page: page ? page.id : '', modal: '' } : d.mix ? surpriseScene(Store.draft, d.mix) : { cfg: previewCopy(Store.draft, d, { M, page }), page: PREVIEW_PAGE, modal: '' }; },
       onMore: again,
-      alt: kind === 'flow' || kind === 'page' ? null : { label: 'Add to my templates', done: 'In your templates ✓', onUse: (i) => { toast(keep(got.list[i])); touch(); draw(); return true; } },
+      rate: rating((i) => { const d = got.list[i]; return d ? { of: d, kind: kindOf(d), name: d.name, say: d.say, by: d.by, parts: partsOf(d), keep: d.style ? { style: d.style } : d.spec ? { spec: d.spec } : { mix: d.mix } } : null; }, draw),
       onClose: () => { PICK = null; },
       onUse: (i) => { PICK = null; use(got.list[i], { M, page: pagesOf(D).find((p) => p.id === S.page) }); },
     });
   } finally { busy = null; if (go) go.disabled = false; if (stop) stop.hidden = true; }
 }
 
-/** Keeps a design: page styles and new layouts here, a mixed section or carousel as a saved section. Returns what to say. */
-function keep(d) {
-  const D = Store.draft;
-  if (d.mix) { useSurprise(D, d.mix, { asBlock: true }, uid); return 'Kept as “' + d.mix.label + '”. Find it in ＋ Add section, under Your saved sections.'; }
-  const e = d.style ? keepStyle(D, d, uid) : keepDesign(D, d, uid);
-  return 'Kept as “' + e.name + '”. ' + (d.style ? 'Find it under Page theme on any page.' : 'Find it in ＋ Add section, under Made by Da Vinci.');
-}
 /** Puts a design on a page: an opening or a carousel at the top, anything else at the end, a style on the whole page; a page is a new page. */
 function use(d, { M, page }) {
   const D = Store.draft, whole = d.mix && d.mix.kind === 'page'; if (!page && !whole) { toast('Choose a page first.'); return; }
@@ -219,20 +215,30 @@ function use(d, { M, page }) {
 
 /* ---------- the library ---------- */
 function keptCard(kind, draw) {
-  const D = Store.draft, isStyle = kind === 'style', list = isStyle ? myStyles(D) : myDesigns(D), title = isStyle ? 'Your page styles' : 'Your section designs';
-  if (!list.length) return card(title, h('p', { class: 'hint', style: 'margin:0', text: isStyle ? 'Page styles you keep show here, and under Page theme on every page.' : 'Section designs you keep show here, and in ＋ Add section under Made by Da Vinci.' }));
+  const D = Store.draft, isStyle = kind === 'style', list = { section: () => [...myDesigns(D), ...myMixes(D)], style: () => myStyles(D), page: () => myPages(D), popup: () => myPopups(D), home: () => myHomes(D) }[kind]();
+  const title = { section: 'Your section designs', style: 'Your page styles', page: 'Whole pages you liked', popup: 'Pop-up looks you liked', home: 'Website home pages you liked' }[kind];
+  if (!list.length) return kind === 'section' || isStyle ? card(title, h('p', { class: 'hint', style: 'margin:0', text: 'Press the thumbs up under a design to keep it. ' + (isStyle ? 'Page styles show here, and under Page theme on every page.' : 'Sections, carousels and flows show here, and in ＋ Add section under Made by Da Vinci, filled with the words and pictures of the page’s own service.') })) : null;
+  const hint = { page: 'Look and use… makes a new page like it, with the words and pictures chosen at the top of this tab.', popup: 'They join the looks Da Vinci offers for your pop-ups.', home: 'Make a whole website → Show the ones you liked.' }[kind];
+  const pic = (e) => (isStyle ? styleDrawing(e.style, D.theme) : e.spec ? specDrawing(e.spec, D.theme) : e.mix ? previewHtml('section', e.mix.kind === 'flow' ? 'flowStrip' : (e.mix.section || e.mix.page.sections[0]).type) : '');
+  const what = (e) => (e.spec ? jobLabel(e.spec.job) + '. ' : e.mix ? { section: 'A section. ', carousel: 'A carousel. ', flow: 'A flow. ', page: '' }[e.mix.kind] || '' : '');
   const tile = (e) => {
     const name = h('input', { type: 'text', value: e.name, maxlength: 60, 'aria-label': 'Name' });
-    name.addEventListener('change', () => { if (renameKept(D, e.id, name.value)) { touch(); toast('Renamed.'); } else name.value = e.name; });
-    return h('article', { class: 'dvn-t' }, h('span', { class: 'dvn-draw', html: isStyle ? styleDrawing(e.style, D.theme) : specDrawing(e.spec, D.theme) }), name,
-      h('small', { class: 'hint', text: (isStyle ? '' : jobLabel(e.spec.job) + '. ') + (e.say || '') + ' ' + (BY[e.by] || '') + '.' }),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn sm primary', text: 'Look and use…', onclick: () => look(e) }),
-        h('button', { type: 'button', class: 'btn sm ghost', text: 'Delete', onclick: () => askConfirm({ msg: 'Delete “' + e.name + '” from your templates? Pages that already use it stay as they are.', yes: () => { removeKept(D, e.id); touch(); draw(); toast('Deleted. Undo brings it back.'); } }) })));
+    name.addEventListener('change', () => { if (renameLiked(D, e.id, name.value)) { touch(); toast('Renamed.'); } else name.value = e.name; });
+    return h('article', { class: 'dvn-t' }, pic(e) ? h('span', { class: 'dvn-draw' + (e.mix ? ' is-mix' : ''), html: pic(e) }) : null, name,
+      h('small', { class: 'hint', text: what(e) + (e.say ? e.say.replace(/[.\s]*$/, '. ') : '') + (BY[e.by] || '') + '.' }),
+      h('div', { class: 'row' }, e.look || e.home ? null : h('button', { type: 'button', class: 'btn sm primary', text: 'Look and use…', onclick: () => look(e) }),
+        h('button', { type: 'button', class: 'btn sm ghost', text: 'Delete', onclick: () => askConfirm({ msg: 'Delete “' + e.name + '” from your templates? Pages that already use it stay as they are.', yes: () => { removeLiked(D, e.id); touch(); draw(); toast('Deleted. Undo brings it back.'); } }) })));
   };
-  return card(title, h('div', { class: 'dvn-grid' }, ...list.map(tile)));
+  const c = card(title, hint ? h('p', { class: 'hint', style: 'margin:0', text: hint }) : null, h('div', { class: 'dvn-grid' }, ...list.map(tile))); c.classList.add('dvn-kept-' + kind); return c;
 }
 /** One kept design in the picker, on the page and with the words chosen above. */
 function look(e) {
+  if (e.mix) {
+    const from = fromOf(S.from || ''), m = pourMix(e, from.category ? matter(Store.draft, from) : null, { uid, types: SECTION_TYPES }), whole = m.kind === 'page', page = pagesOf(Store.draft).find((p) => p.id === S.page);
+    PICK = openDesignPicker({ head: 'Da Vinci', title: e.name + (page && !whole ? ' · for ' + nameOf(page) : ''), note: from.category ? 'Shown with the words and pictures chosen at the top of this tab.' : 'Shown with the words it was liked with. Choose a category at the top of this tab to fill it from a service.', noNow: true, langs: true, tall: true, list: [{ label: e.name, sub: e.say || '' }], useLabel: whole ? 'Make this page' : 'Use this design',
+      scene: () => surpriseScene(Store.draft, m), onClose: () => { PICK = null; }, onUse: () => { PICK = null; use({ mix: m }, { M: null, page }); } });
+    return;
+  }
   const D = Store.draft, page = pagesOf(D).find((p) => p.id === S.page) || stylePageOf(D, ''); let M = null;
   SEEN.add(e.style ? styleSig(e.style) : specSig(e.spec));
   if (e.spec) { M = matter(D, fromOf(S.from || '')); if (!jobsFor(M).includes(e.spec.job)) M = matter(D, {}); }

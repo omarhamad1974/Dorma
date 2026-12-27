@@ -13,6 +13,8 @@ export interface DesignRefRequest {
   note: string;
   /** option ids per key, sent by the studio (surprisewow.js CHOICES), so the two never drift apart */
   choices: Record<string, string[]>;
+  /** what the editor turned down before (thumbs down), in a few words each */
+  dislikes?: string[];
   /** filled in by the function after reading the link */
   outline?: string;
 }
@@ -41,7 +43,8 @@ export function cleanDesignRef(body: unknown): DesignRefRequest | string {
     if (ids.length) choices[k] = ids;
   });
   if (!choices.kind || !choices.mood) return 'The studio did not send its options.';
-  return { action: 'designRef', url, image, note, choices };
+  const dislikes = (Array.isArray(b.dislikes) ? b.dislikes : []).map((x) => cut(x, 320).replace(/\s+/g, ' ').trim().slice(0, 160)).filter(Boolean).slice(0, 12);
+  return { action: 'designRef', url, image, note, choices, ...(dislikes.length ? { dislikes } : {}) };
 }
 
 /* ---------- a link: a short outline of the page's structure ---------- */
@@ -117,6 +120,7 @@ export function designRefBody(r: DesignRefRequest, model: string): Record<string
     r.image ? 'The screenshot of the reference site is attached.' : '',
     r.outline ? `Outline of the reference page:\n${r.outline}` : '',
     r.note ? `${r.image || r.outline ? 'What the editor likes about it' : 'There is no reference this time, only what the editor has in mind'}: ${r.note}` : '',
+    r.dislikes && r.dislikes.length ? `The editor turned these down before, so do not lead towards them:\n${r.dislikes.map((x) => '- ' + x).join('\n')}` : '',
     'Answer with the JSON object.',
   ].filter(Boolean).join('\n\n') }];
   if (r.image) parts.push({ inline_data: { mime_type: r.image.mime, data: r.image.data } });

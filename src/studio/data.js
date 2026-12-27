@@ -214,7 +214,7 @@ const STARTER = {
   /* Saved sections: saved sections (photo grid, cards, questions…) placed on any page or modal. A page holds
      {type:"block",blockId} for a linked saved section (edited in one place) or a plain copy of the section. See blocks.js. */
   blocks: [],
-  davinci: { sections: [], styles: [] }, // designs kept from Design → Da Vinci (davinci.js, davincistyle.js)
+  davinci: { sections: [], styles: [], pages: [], popups: [], homes: [], no: [] }, // designs kept with a thumbs up (davincikeep.js) and what got a thumbs down (taste.js)
   /* My carousels: carousels with a name, for pages, videos and posts (adcarousels.js) */
   adCarousels: [], carouselSets: [], // carouselSets: saved timing and video settings (carouselsets.js)
   branches: [], // Pages and content → Site basics → Branches (branches.js): { id, title, what, address, phone, phone2, whatsapp, email, hours, map, zoom, media, hidden }

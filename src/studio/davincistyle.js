@@ -101,11 +101,11 @@ export function styleFits(style, level) {
   return true;
 }
 /** n new page styles, unlike each other. level: close / fresh / wild. */
-export function makeStyles({ n = 3, rng = Math.random, seen = new Set(), level = 'fresh' } = {}) {
+export function makeStyles({ n = 3, rng = Math.random, seen = new Set(), level = 'fresh', ok = () => true } = {}) {
   const out = [], used = new Set(), any = (l) => l[Math.floor(rng() * l.length) % l.length];
   for (let t = 0; t < 400 && out.length < n; t++) {
     const [grounds, word] = any(SETS), F = any(FEEL), style = cleanStyle({ grounds, edge: any(F.edge), edgeSize: any([40, 60, 80]), head: any(F.head), hover: any(F.hover), anim: any(F.anim), rhythm: any(F.rhythm), card: any(F.card), round: any(F.round), space: any(['', 'roomy']), button: any(F.button), backdrop: { kind: any(F.bd), strength: any([20, 28, 36]) }, motion: any(F.motion) });
-    const sig = styleSig(style); if (seen.has(sig) || (t < 300 && !styleFits(style, level)) || ((used.has(word) || used.has(F.w)) && t < 200)) continue;
+    const sig = styleSig(style); if (seen.has(sig) || !ok({ style }) || (t < 300 && !styleFits(style, level)) || ((used.has(word) || used.has(F.w)) && t < 200)) continue;
     seen.add(sig); used.add(word); used.add(F.w); out.push({ name: word + ' ' + F.w, say: styleWords(style), by: 'rules', style });
   }
   return out;

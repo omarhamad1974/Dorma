@@ -37,7 +37,7 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
   });
   if (!inModal && types.heroCarousel) adCarousels(cfg).forEach((a) => { const n = (a.slides || []).filter((x) => x && !x.hidden).length; // My carousels
     out.push({ key: 'b:' + a.id, kind: 'block', id: a.id, group: 'mine', label: adName(a), type: 'heroCarousel', hint: 'Your carousel · ' + (a.source === 'tree' ? 'from your services' : n + (n === 1 ? ' slide' : ' slides')), words: 'carousel slider hero slides' }); });
-  if (types.freeLayout) out.push(...davinciEntries(cfg));
+  out.push(...davinciEntries(cfg, { types, inModal }));
   shownTemplates().forEach((t) => {
     if (!types[t.type] || skipType(t.type, inModal)) return;
     out.push({ key: 't:' + t.id, kind: 'template', id: t.id, group: t.group, label: t.label, type: t.type, hint: t.hint || '', words: (types[t.type] || {}).label || '' });

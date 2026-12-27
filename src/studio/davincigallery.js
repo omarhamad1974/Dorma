@@ -8,6 +8,7 @@ import { serviceHasContent } from './servicesfill';
 import { JOB_IDS, jobLabel, material, materialOf, myDesigns, designById, pour, redress, shows, specSig, specKey } from './davinci';
 import { makeDesigns, haveOf } from './davincirules';
 import { wearStyle } from './davincistyle';
+import { myMixes, mixById, pourMix } from './davincikeep';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const copy = (v) => JSON.parse(JSON.stringify(v));
@@ -45,11 +46,20 @@ export function previewCopy(cfg, d, { M = null, page = null } = {}) {
 }
 
 /** Kept designs as entries of the + gallery (pagetools.js). */
-export const davinciEntries = (cfg) => myDesigns(cfg).map((d) => ({ key: 'd:' + d.id, kind: 'davinci', id: d.id, group: 'davinci', label: d.name, type: 'freeLayout', hint: d.say || jobLabel(d.spec.job), words: 'da vinci davinci made by new ' + jobLabel(d.spec.job) }));
-/** A kept design as a new section, with the words of a category (the page's), or sample words. */
-export function keptSection(cfg, id, { category = '', uid } = {}) {
-  const d = designById(cfg, id); if (!d) return null;
-  const has = category && (cfg.categories || []).some((c) => c && c.id === category); let M = matter(cfg, has ? { category } : {});
+export const davinciEntries = (cfg, { types = null, inModal = false } = {}) => [...((!types || types.freeLayout) ? myDesigns(cfg) : []).map((d) => ({ key: 'd:' + d.id, kind: 'davinci', id: d.id, group: 'davinci', label: d.name, type: 'freeLayout', hint: d.say || jobLabel(d.spec.job), words: 'da vinci davinci made by new liked ' + jobLabel(d.spec.job) })),
+  /* mixes with a thumbs up: ordinary sections, carousels and flows */
+  ...myMixes(cfg).map((e) => ({ e, type: e.mix.kind === 'flow' ? 'flowStrip' : e.mix.section.type })).filter((x) => (!types || types[x.type]) && !(inModal && x.type === 'heroCarousel')).map(({ e, type }) => ({ key: 'd:' + e.id, kind: 'davinci', id: e.id, group: 'davinci', label: e.name, type, hint: e.say || (e.mix.kind === 'flow' ? 'A flow you liked' : 'A design you liked'), words: 'da vinci davinci liked thumbs up template ' + e.mix.kind }))];
+/** A kept design as a new section, with the words of a category (the page's), or sample words. A liked mix keeps its own
+    words when there is no category; the flows it needs are added to cfg.
+ * @param {any} cfg @param {string} id @param {{ category?: string, uid?: any, types?: any }} [o] @returns {any} */
+export function keptSection(cfg, id, { category = '', uid, types = null } = {}) {
+  const has = category && (cfg.categories || []).some((c) => c && c.id === category); const mixed = mixById(cfg, id);
+  if (mixed) {
+    const x = pourMix(mixed, has ? matter(cfg, { category }) : null, { uid, types }); if (x.kind === 'page') return null;
+    cfg.flows = [...(cfg.flows || []), ...x.flows];
+    return x.kind === 'flow' ? { id: uid('s'), type: 'flowStrip', num: '', eyebrow: '', title: '', flowId: x.flow.id } : x.section;
+  }
+  const d = designById(cfg, id); if (!d) return null; let M = matter(cfg, has ? { category } : {});
   if (!jobsFor(M).includes(d.spec.job)) M = matter(cfg, {});
   return pour(cfg, d.spec, M, { uid, name: d.name });
 }
@@ -59,5 +69,5 @@ export function davinciDesigns(cfg, sec, { rng = Math.random, now = sec.dvKey ||
   const M = materialOf(sec); if (!M) return [];
   const kept = myDesigns(cfg).filter((d) => (d.spec.job === M.job || (M.job === 'story' && d.spec.job === 'open')) && shows(d.spec, M));
   const made = sec.dv ? makeDesigns(sec.dv, haveOf(M), { n: 3, rng, ok: (d) => shows(d.spec, M) }) : [];
-  return [...kept, ...made].map((d) => ({ key: 'dv:' + (d.id || specSig(d.spec)), label: d.name + ' (Da Vinci)', from: 'davinci', type: 'freeLayout', sig: 'dv:' + specKey(d.spec), make: () => redress(cfg, sec, d.spec) })).filter((d) => d.sig !== 'dv:' + now);
+  return [...kept, ...made].map((d) => ({ key: 'dv:' + (d.id || specSig(d.spec)), label: d.name + ' (Da Vinci)', from: 'davinci', type: 'freeLayout', spec: d.spec, sig: 'dv:' + specKey(d.spec), make: () => redress(cfg, sec, d.spec) })).filter((d) => d.sig !== 'dv:' + now);
 }

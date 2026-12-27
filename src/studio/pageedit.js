@@ -40,7 +40,9 @@ import { sourcesBox } from './sourcepanel';
 import { openDesignPicker } from './designpicker';
 import { designScene } from './designscene';
 import { partDesigns, applyPartLook, carouselIn, flowIn, pickOne, levelName } from './magicword';
-import { designsAt, magicDesigns, magicPage, NEWER } from './magicstyles';
+import { designsAt, magicDesigns, magicPage, baseOf, NEWER } from './magicstyles';
+import { withTaste, restyleParts, flowLookParts, popupParts } from './taste';
+import { rating } from './tasteui';
 import { styleMake, blank as styleBlank } from './stylespanel';
 import { backgroundBox } from './quickbgpanel';
 import { serviceBox } from './followui';
@@ -254,10 +256,21 @@ export function mountPageEdit(root, api) {
   function endDesigns() { if (!des) return; const pk = des.pick; des = null; if (pk) pk.close(true); }
   /** The page a section is on, or null (a saved section or a pop-up). */
   const pageOf = (loc) => (loc.host === 'page' && !loc.linked ? (Store.draft.pages || []).find((p) => p.id === loc.hostId) || null : null);
+  /** Three looks for a flow or a pop-up, with nothing like a thumbs down (taste.js). */
+  const without = (have, l) => l.filter((o) => !have.some((x) => x.sig === o.sig));
+  const flowThree = (D, f, seen) => withTaste(D, 3, (n, ok, have) => without(have, flowDesigns(D, f, { n: n + have.length, seen, ok: (o) => ok('flow', flowLookParts(o)) })).slice(0, n));
+  const popupThree = (D, m, seen) => withTaste(D, 3, (n, ok, have) => without(have, modalDesigns(D, m, { n: n + have.length, seen, opens: OPT.modalOpen || [], ok: (o) => ok('popup', popupParts(o)) })).slice(0, n));
+  /** What the thumbs of the picker keep or put away: the design, its ingredients, and the template it becomes. */
+  function rated(loc, o) {
+    if (loc.kind === 'flow') return { kind: 'flow', name: o.label, parts: flowLookParts(o), keep: { mix: { kind: 'flow', flow: o.flow, flows: [o.flow] } } };
+    if (loc.kind === 'modal') return { kind: 'popup', name: o.label, parts: popupParts(o), keep: { look: o.look } };
+    const base = baseOf(loc.edit), made = restyleAt(loc.edit, o);
+    return { kind: 'restyle', name: o.label, parts: restyleParts(base, o, restyleAt(base, o)), keep: o.spec ? { spec: o.spec } : { mix: { kind: made.type === 'heroCarousel' ? 'carousel' : 'section', section: made, flows: [] } } };
+  }
   /** Three (more) designs for what is in the panel now. */
   function findDesigns(loc, solo = false, done = null) {
     const D = Store.draft, t = targetOf(loc), keep = des && des.target === t ? des : null, seen = keep ? keep.seen : new Set();
-    const base = loc.kind === 'flow' ? flowDesigns(D, loc.flow, { seen }) : loc.kind === 'modal' ? modalDesigns(D, loc.modal, { seen, opens: OPT.modalOpen || [] }) : designsAt(D, pageOf(loc), loc.edit, lookLvl, { make: styleMake, blank: styleBlank, seen, types: SECTION_TYPES }), list = base;
+    const base = loc.kind === 'flow' ? flowThree(D, loc.flow, seen) : loc.kind === 'modal' ? popupThree(D, loc.modal, seen) : designsAt(D, pageOf(loc), loc.edit, lookLvl, { make: styleMake, blank: styleBlank, seen, types: SECTION_TYPES }), list = base;
     if (list.length && list.every((o) => seen.has(o.sig))) seen.clear(); // every design was shown: start over
     list.forEach((o) => { seen.add(o.sig); if (o.base) seen.add(o.base); });
     des = { kind: loc.kind, target: t, list, seen, solo: !!(keep && keep.solo) || !!solo, done: keep ? keep.done : done, pick: keep ? keep.pick : null };
@@ -269,7 +282,7 @@ export function mountPageEdit(root, api) {
     const live = () => (des && des.target === d.target ? des : null);
     const target = loc.kind === 'flow' ? { kind: 'flow', flow: loc.flow } : loc.kind === 'modal' ? { kind: 'modal', modal: loc.modal } : { kind: 'section', edit: loc.edit, category: (pageOf(loc) || {}).category || '' };
     const cur = loc.kind === 'section' ? loc.edit.type : '';
-    const list = d.list.map((o) => ({ label: o.label, sub: (o.from === 'block' ? 'Saved section' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : o.from === 'davinci' ? 'Made by Da Vinci' : 'Saved ' + loc.kind) + (cur && o.type !== cur ? ' · changes to: ' + typeName(o.type) : '') + (o.loses ? ' · ' + o.loses : '') }));
+    const list = d.list.map((o) => ({ label: o.label, sub: (o.from === 'block' ? 'Saved section' : o.from === 'template' ? 'Template' : o.from === 'ready' ? 'Ready look' : o.from === 'variation' ? 'Its own settings, one changed' : o.from === 'modern' ? 'Modern design' : o.from === 'style' ? 'Site style' : o.from === 'motion' ? 'Moving or 3D' : o.from === 'davinci' ? 'Made by Da Vinci' : o.from === 'liked' ? 'One you liked' : 'Saved ' + loc.kind) + (cur && o.type !== cur ? ' · changes to: ' + typeName(o.type) : '') + (o.loses ? ' · ' + o.loses : '') }));
     if (d.pick) { d.pick.update({ list }); return; }
     const name = loc.kind === 'flow' ? 'Flow · ' + (loc.flow.name || loc.flow.id) : loc.kind === 'modal' ? 'Pop-up · ' + (loc.modal.name || P(loc.modal.title) || loc.modal.id) : typeName(loc.edit.type) + ' · ' + (secTitle(loc.sec) || typeName(loc.edit.type));
     d.pick = openDesignPicker({
@@ -279,6 +292,7 @@ export function mountPageEdit(root, api) {
       scene: (i) => designScene(Store.draft, target, i < 0 ? null : (live() || d).list[i]),
       onUse: (i) => { const x = live(); if (x) { x.pick = null; useDesign(loc, i + 1); } },
       onMore: () => { if (live()) findDesigns(loc); },
+      rate: canShape('design') ? rating((i) => { const o = (live() || d).list[i]; return o ? { of: o, ...rated(loc, o) } : null; }) : null,
       levels: loc.kind === 'section' ? { list: LOOK_LEVELS, value: lookLvl, on: (v) => { lookLvl = v; try { localStorage.setItem('dorma.lookLevel', v); } catch { /* storage blocked */ } if (live()) findDesigns(loc); } } : null,
       onClose: () => { const x = live(); if (!x) return; x.pick = null; if (x.solo) { des = null; return; } endDesigns(); if (panel) render(last, loc); },
       empty: noDesignsText(loc),
@@ -367,7 +381,7 @@ export function mountPageEdit(root, api) {
       const m = d.modal && (D.modals || []).find((x) => x.id === d.modal);
       if (!m) return fail('Open the pop-up in the preview first, then say it again.');
       if (!canShape('modals')) return fail('Your role can\'t change pop-ups.');
-      const seen = seenFor('m:' + m.id), three = modalDesigns(D, m, { seen, opens: OPT.modalOpen || [] });
+      const seen = seenFor('m:' + m.id), three = popupThree(D, m, seen);
       const o = pickOne(three); if (!o) return fail('No other looks for this pop-up yet.');
       three.forEach((x) => seen.add(x.sig));
       beforeChange(); replaceInPlace(m, restyleModal(m, o.look));
@@ -378,7 +392,7 @@ export function mountPageEdit(root, api) {
       const f = loc && loc.kind === 'flow' ? loc.flow : flowIn(D, list, loc && loc.kind === 'section' ? loc.edit : null);
       if (!f) return fail('No flow here. Tap a flow\'s buttons in the preview, then say it again.');
       if (!canShape('flows')) return fail('Your role can\'t change flows.');
-      const seen = seenFor('f:' + f.id), three = flowDesigns(D, f, { seen });
+      const seen = seenFor('f:' + f.id), three = flowThree(D, f, seen);
       const o = pickOne(three); if (!o) return fail('No other looks for this flow.');
       three.forEach((x) => seen.add(x.sig));
       beforeChange(); replaceInPlace(f, restyleFlow(f, o.look));
