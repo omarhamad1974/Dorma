@@ -1244,6 +1244,12 @@ Put your logo, or any Library picture, on photos of your **own products**: a mug
 - **Saved**: every video, picture and carousel you saved, newest first (filter by Videos, Pictures or Carousels). A carousel shows its first slide and has its **PDF** to download. **Open again** loads its settings to change it and make a new version; **Download**, copy the **Caption**, **Plan it** (adds it to the calendar on the next rhythm day) or **Remove** (the file stays in the Library).
 - The plan is saved in the studio database for editors only. It is never published on the site.
 
+### Whose file it is (Library, Dorma only)
+
+Each file can belong to **Print & Production**, the **Agency** or **both**. All start as not sorted, and pages that use a file never change. Set it in the file's own settings, or press **Select several**, tick files and use **Division… → Set**. The **Every division** filter shows one division's files with the shared ones, or the ones not sorted yet.
+
+**Copy to a site…** (in Select several) gives another site, such as the Agency's, its own copies in its Library. The copies go into that site's draft, nothing is published, and copying twice makes no doubles. Reload that site's studio if it is open.
+
 ### Content plan (Social → Content plan)
 
 What each division writes about. Print & Production and the Agency each own their content, with their own voice, pillars and monthly targets. Nothing here changes a website: approved texts wait in the plan.

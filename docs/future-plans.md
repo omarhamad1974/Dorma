@@ -27,7 +27,7 @@ Part 1 (carousels, videos, folders with texts) and part 2 (sections, cards, flow
 ## Content pillars and divisions (Phase 1 approved 27 Dec 2026)
 
 Built: the Content plan tab (divisions, pillars, topics, .md files in, review and approval). Texts are written outside by an AI from the file the studio makes; Omar chose this.
-- Next in Phase 1: a division (Print, Agency, both) on Library files, all starting unassigned, and copying the Agency's files into its own site's Library.
+- Also built: a division (Print, Agency, both) on Library files, all starting unsorted, and copying files into the Agency site's own Library. Sorting the files is Omar's.
 - Phase 2, not started: approved articles into News and articles, posts into the calendar; the Agency site has no articles page yet.
 - Phase 3, not started: a calendar per division, where a topic was used, results.
 
