@@ -149,7 +149,7 @@ export function profileServices(cfg, style) {
 }
 /** A new company profile, all parts filled in as far as the site can. */
 export function newProfile(cfg, style) {
-  return normalizePortfolio({ kind: 'profile', style, services: profileServices(cfg, style), numbers: false, density: 'calm', perService: '3', parts: style === 'agency' ? ['company', 'workflow'] : ['company', 'printing', 'finishing', 'workflow'] });
+  return normalizePortfolio({ kind: 'profile', style, services: profileServices(cfg, style), density: 'calm', perService: '3', parts: style === 'agency' ? ['company', 'workflow'] : ['company', 'printing', 'finishing', 'workflow'] });
 }
 
 /* ---------- lists: what we do, machines, steps, case studies ---------- */

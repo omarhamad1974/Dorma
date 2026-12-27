@@ -694,7 +694,7 @@ Makes a PDF of your work to send to a client, from your services, their texts an
 - **How we work:** steps with a small drawing each. Add, move or take out steps.
 - **Add a case study:** name, a line under it, three short texts (what was needed, what we did, the result) and up to four photos.
 - **Photos:** a service without photos labelled *Dorma work* uses another picture filed under it, never one from the stock search, and the list tells you to check it. The Agency template shows a drawn object instead.
-- The site's numbers (years, team) start switched off in a profile. Check them before you switch them on.
+- The numbers on your About page (years, team, clients) stand on the profile's About page. Switch *Show the site's numbers on the About page* off to leave them out, or change them on the site's About page.
 - The PDF from the browser is for sharing on screen and for office printing. For a press, use **For the print shop** and let them convert the colours.
 
 ### Presentations (Clients → Presentations)
