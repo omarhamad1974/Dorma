@@ -34,7 +34,8 @@ const LAYOUTS = [
   ["bold","Big words on the colour (no picture)"],
   ["quote","Quote card"],
   ["poster","Poster: big title, picture below"],
-  ["stripe","Picture with a slanted colour panel"]
+  ["stripe","Picture with a slanted colour panel"],
+  ["plain","The picture only, no words"]
 ];
 /** Video only: every slide's title listed, each one lighting up in turn (a flow told as a story). */
 const STEPS_LAYOUT = ["steps","Steps light up one by one (good for a flow)"];
@@ -378,7 +379,9 @@ const POST_TEMPLATES = [
   { id:"clean", name:"Clean and light", hint:"A framed picture on a light background.", style:"light",
     per:P3({layout:"frame",format:"landscape",logoSpot:"tl"},{layout:"frame",format:"square",logoSpot:"tl"},{layout:"frame",format:"portrait",logoSpot:"tl"}) },
   { id:"story", name:"Story", hint:"Tall 9:16 for Instagram and Facebook stories (LinkedIn gets portrait).", style:"site",
-    per:P3({layout:"split",format:"portrait",logoSpot:"tr"},{layout:"full",format:"story",logoSpot:"tc"},{layout:"full",format:"story",logoSpot:"tc"}) }
+    per:P3({layout:"split",format:"portrait",logoSpot:"tr"},{layout:"full",format:"story",logoSpot:"tc"},{layout:"full",format:"story",logoSpot:"tc"}) },
+  { id:"plain", name:"Picture only", hint:"Your picture at each network's size, no words on it.", style:"site",
+    per:P3({layout:"plain",format:"landscape",logoSpot:"none"},{layout:"plain",format:"landscape",logoSpot:"none"},{layout:"plain",format:"portrait",logoSpot:"none"}) }
 ];
 /** A design saved by the editor from the Post pictures screen. */
 function templateFrom(P,name){

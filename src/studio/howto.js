@@ -121,7 +121,7 @@ export const HOWTO = [
   { group: 'Publishing and safety', id: 'replace-everywhere', title: 'Change a word or name everywhere', words: 'replace everywhere find word name rename',
     steps: ['Writing help → Replace everywhere.', 'Type the old and new words, check the list and apply. Undo is at the top.'], go: { panel: 'replace' } },
   { group: 'Publishing and safety', id: 'social', title: 'Make social posts from a news post or page', words: 'social post video one click instagram facebook linkedin',
-    steps: ['Social → Make a post → One click.', 'Pick the news post or page and press Make everything.'], go: { panel: 'socialQuick' } },
+    steps: ['Social → Make a post.', 'Pick the news post, service or page and press Make everything.', 'Change any picture or caption, then put it in the calendar.'], go: { panel: 'social' } },
   { group: 'Publishing and safety', id: 'post-now', title: 'Post to Facebook, Instagram or LinkedIn from the studio', words: 'post now buffer connect page facebook instagram linkedin share publish social key',
     steps: ['The first time: Social → Social settings → Connections, and follow the four steps.', 'Social → Calendar and saved → Posting calendar: open the post.', 'Press Post now, check the picture and text, and press Post now again.'], go: { panel: 'socialCal' } },
   { group: 'Publishing and safety', id: 'video-voiceover', title: 'Add a voice to a video', words: 'voiceover voice over record recording microphone mic speak narration elevenlabs speech sound sentence caption timing sync background music reel',

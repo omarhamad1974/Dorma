@@ -21,7 +21,7 @@ const CC = () => { const M=MK(); if (!M.carousel||!M.carousel._ok){ M.carousel=n
 const siteLangs = () => { const l=Store.draft&&Store.draft.site.languages; return l==="ar"?["ar"]:l==="both"?["en","ar"]:["en"]; };
 const debounce = (fn,ms) => { let t=0; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
 const CS = { q:"", picking:false, cache:new Map(), saved:"", files:[], want:"", open:0 };
-/** Opens Carousel posts made from this source (Create posts' "Make the carousel pictures"). */
+/** Opens Carousel posts made from this source (Make a post's "Make it a swipe post instead"). */
 function openCarousel(key){ CS.want=key; openPanel("socialCarousel"); }
 function takeWanted(C){ const key=CS.want; CS.want=""; const src=key?carouselSources(Store.draft).find(s=>s.key===key):null; if (src&&(C.source!==key||!C.slides.length)) useSource(C,src); }
 /** Opens a planned carousel post (Campaign builder) with the slides, captions, network and day it already has. */
