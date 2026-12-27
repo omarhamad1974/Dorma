@@ -216,7 +216,7 @@ const STARTER = {
   blocks: [],
   davinci: { sections: [], styles: [], pages: [], popups: [], homes: [], no: [] }, // designs kept with a thumbs up (davincikeep.js) and what got a thumbs down (taste.js)
   /* My carousels: carousels with a name, for pages, videos and posts (adcarousels.js) */
-  adCarousels: [],
+  adCarousels: [], carouselSets: [], // carouselSets: saved timing and video settings (carouselsets.js)
   branches: [], // Pages and content → Site basics → Branches (branches.js): { id, title, what, address, phone, phone2, whatsapp, email, hours, map, zoom, media, hidden }
   needs: [],  // Pages and content → Solution finder (needs.js): { id, name, text, desc, services:[category ids], media, icon, page, hidden }
   campaigns: [],  // Social → Campaign builder (campaign.js): { id, name, brief, pieces:[{kind,ref,status}], made }

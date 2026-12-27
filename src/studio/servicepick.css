@@ -4,3 +4,7 @@
 .src-deep{margin-top:6px}
 .src-deep:empty{display:none}
 .src-deep .hint{overflow-wrap:anywhere}
+/* what a service had nothing for: seen in the studio only */
+.svc-tofill{margin:0;color:var(--warn,#ffb84d);font-size:.86rem;overflow-wrap:anywhere}
+summary .svc-tofill{margin-inline-start:8px;padding:1px 8px;border:1px solid currentColor;border-radius:999px;font-size:.74rem}
+.svc-top{padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}

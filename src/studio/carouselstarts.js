@@ -48,13 +48,13 @@ const slideOf = (e) => ({ eyebrow: two(e.eyebrow), title: two(e.title), lede: tw
 /** Slides about a service: one per service under it (or, with steps, one per group and its services as the steps);
     a service with nothing under it gets one slide per picture of it. depth (servicesource.js DEPTHS): how deep to go,
     '' = what suits the template. */
-function fromService(cfg, sec, id, depth = '') {
+function fromService(cfg, sec, id, depth = '', per = 0) {
   const c = (cfg.categories || []).find((x) => x && x.id === id); if (!c) return { slides: [], flows: [] };
   const kids = childCategories(cfg, id).filter((k) => !k.off);
   if (!kids.length || depth === 'self') {
     /* its first slide says its short line; the next ones a sentence each of its longer description, when its bank is empty */
     const more = bankOf(cfg, id).length ? [] : sentencePairs(c.desc);
-    const E = buildEntries(cfg, id, 5, { seed: id }), slides = E.map((e, i) => slideOf(i ? { eyebrow: c.label, title: e.title, text: more[i - 1] || (more.length ? '' : e.text), media: e.media } : { eyebrow: e.group, title: c.label, text: has(c.text) ? c.text : e.text, media: c.cover || e.media }));
+    const E = buildEntries(cfg, id, per > 1 ? per : 5, { seed: id }), slides = E.map((e, i) => slideOf(i ? { eyebrow: c.label, title: e.title, text: more[i - 1] || (more.length ? '' : e.text), media: e.media } : { eyebrow: e.group, title: c.label, text: has(c.text) ? c.text : e.text, media: c.cover || e.media }));
     const flow = c.page && (cfg.pages || []).some((p) => p && p.id === c.page) ? buttonFlow(cfg, P(c.label) + ' button', [pageButton(c.page)]) : null;
     if (flow && slides[0]) slides[0].flowId = flow.id;
     if (!slides.length) slides.push(slideOf({ title: c.label, text: c.text, media: c.cover }));
@@ -67,8 +67,13 @@ function fromService(cfg, sec, id, depth = '') {
     /* its own sentence, else its own short text: a sentence borrowed from the company would be the same on every slide */
     const x = { ...slideOf({ eyebrow: s.eyebrow, title: s.title, text: k && !ownLines(k).length && has(k.text) ? k.text : s.lede, media: s.media }), category: s._cat };
     if (f) { const n = clone(f); n.id = rid('f'); delete n.auto; n.name = P(s.title) + (steps ? ' steps' : ' button'); (n.items || []).forEach((it) => { it.id = rid('x'); }); flows.push(n); x.flowId = n.id; }
-    slides.push(x); });
-  return { slides, flows };
+    slides.push(x); if (k && per > 1 && !steps) slides.push(...morePictures(cfg, k, s.media, per - 1)); });
+  return { slides: slides.slice(0, MAX_DEEP * 2), flows };
+}
+/** More slides about one service: its other pictures, each with one of its own sentences (none left: no text). */
+function morePictures(cfg, c, first, n) {
+  const seen = new Set([first]), own = ownLines(c).slice(1).map((l) => l.text), words = own.length ? own : sentencePairs(c.desc);
+  return buildEntries(cfg, c.id, n + 6, { seed: c.id }).filter((e) => e.media && !seen.has(e.media) && seen.add(e.media)).slice(0, n).map((e, i) => ({ ...slideOf({ title: c.label, text: words[i] || '', media: e.media }), category: c.id }));
 }
 /** Slides from a Library folder: one for each picture, clip or 3D model. The words, first found first: the lines typed
     for it (one per slide); on the first slide its name and short description; the file's own title or caption; the
@@ -83,6 +88,8 @@ function fromFolder(cfg, sec, id, count, lines) {
   if (models && slides.length) { if (sec.object !== 'step') sec.object = 'slide'; if (!sec.objBehind) sec.objBehind = 'colour'; }
   return { slides, flows: [] };
 }
+/** Slides (and their step buttons) for a carousel that is about a service or folder (followservice.js). n: a folder's number of files, 0 = what suits. */
+export function serviceSlides(cfg, sec, id, depth = '', n = 0) { return isFolder(cfg, id) ? fromFolder(cfg, sec, id, n, '') : fromService(cfg, sec, id, depth); }
 /** Slides from a page: one per section that has a title, with its picture (or one of the page's service). */
 function fromPage(cfg, id) {
   const page = (expandBlocks(cfg).pages || []).find((p) => p && p.id === id); if (!page) return { slides: [], flows: [] };
@@ -114,14 +121,14 @@ function fillPictures(cfg, slides, cat) {
 
 /**
  * A new carousel from a template, filled. Nothing is saved.
- * @param {any} cfg @param {string} start @param {any} about { kind:'service', id, depth, n, lines (a folder: how many files, typed words) } | { kind:'page', id } | { kind:'words', text, pics:<category id> } | { kind:'' } = the template's own words.
+ * @param {any} cfg @param {string} start @param {any} about { kind:'service', id, depth, n, per (pictures for each service), lines (a folder: how many files, typed words) } | { kind:'page', id } | { kind:'words', text, pics:<category id> } | { kind:'' } = the template's own words.
  * @returns {{ section:any, flows:any[], name:string }}
  */
 export function planCarousel(cfg, start, about = { kind: '' }) {
   const sec = startSection(cfg, start), base = (sec.slides || [])[0] || {}, a = about || { kind: '' };
   const label = (carouselStarts(cfg).find((s) => s.id === start) || {}).label || 'New carousel';
   let R = null, name = label;
-  if (a.kind === 'service') { R = isFolder(cfg, a.id) ? fromFolder(cfg, sec, a.id, a.n, a.lines) : fromService(cfg, sec, a.id, a.depth || ''); name = P(((cfg.categories || []).find((c) => c && c.id === a.id) || {}).label) || name; }
+  if (a.kind === 'service') { R = isFolder(cfg, a.id) ? fromFolder(cfg, sec, a.id, a.n, a.lines) : fromService(cfg, sec, a.id, a.depth || '', a.per); name = P(((cfg.categories || []).find((c) => c && c.id === a.id) || {}).label) || name; }
   else if (a.kind === 'page') { R = fromPage(cfg, a.id); name = P(((cfg.pages || []).find((p) => p && p.id === a.id) || {}).title) || name; }
   else if (a.kind === 'words') { const slides = linesToSlides(a.text); fillPictures(cfg, slides, a.pics || ''); R = { slides, flows: [] }; if (slides[0]) name = P(slides[0].title); }
   if (R && R.slides.length) {

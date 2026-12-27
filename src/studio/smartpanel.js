@@ -20,6 +20,9 @@ import { buildWhat, suggestCount, buildFromCategory } from './catbuild';
 import { allLabels } from './labels';
 import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, findSection, ownerCategory, pageCategory, previewSection, previewModal, freezeSection, freezeModal, LOGO_TYPES, logoFill, logoCount, hasOwnItems } from './smartfill';
 import { markMany } from './webmark';
+import { takesService, toFill } from './followservice';
+import { pickedCategory } from './followui';
+import { sentencesCard } from './sentencesui';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const catName = (D, id) => (id ? plain(categoryLabel(D, id)) || id : '');
@@ -48,6 +51,7 @@ export function panelCategories(body) {
   body.append(glanceCard);
   /* every service's texts live in one place: Site care → Site check → Missing texts → Services (21 Dec, Omar) */
   if (hasServices(D)) body.append(serviceTextsLink('Service texts', 'Check, write and translate every service\'s name and descriptions in Missing texts → Services.'));
+  body.append(sentencesCard(D, redraw));
   body.append(card(h('span', { class: 'grow' }, 'Services'), tools,
     h('p', { class: 'hint', style: 'margin:0', text: 'Your services tree: company › service group › service. Each service is edited here once: its icon, colour, short line, cover and sentences (open "Icon, colour…" on its row). Make from this builds a page, a pop-up, a carousel or a section from any service, and it keeps following the tree. Sits: which one it is under; its whole branch moves with it. Its page: the page about it. The arrow on a company or group folds it; Fold all and Unfold all are at the top of the list.' }),
     svcEd));
@@ -165,22 +169,26 @@ export function smartBox(obj, { kind = 'section', open = false } = {}) {
   const box = h('details', { class: 'sec-more smart-box' }); box.open = open || !!(lastBuild && lastBuild.obj === obj);
   const sum = h('summary', {}); box.append(sum);
   const followId = () => { if (kind === 'modal') return ''; return ownerCategory(D, findSection(D, obj.id)); };
+  const follows = kind !== 'modal' && takesService(obj.type);
   const drawSum = () => { sum.textContent = ''; const own = obj.category ? catName(D, obj.category) : '', fol = followName(), a = isObj(obj.autoPics) && obj.autoPics.on;
     const dflt = !a && (own || fol) && !(isObj(obj.autoPics) && obj.autoPics.off);
-    sum.append(h('b', { text: 'Category and auto pictures' }), h('span', { text: ' · ' + (own || (fol ? 'follows the page: ' + fol : 'no category')) + (a ? ' · auto pictures on' : dflt ? ' · fills empty pictures' : '') })); };
+    sum.append(h('b', { text: follows ? 'Auto pictures' : 'Category and auto pictures' }), h('span', { text: ' · ' + (own || (fol ? 'follows the page: ' + fol : 'no category')) + (a ? ' · auto pictures on' : dflt ? ' · fills empty pictures' : '') }));
+    const L = follows ? toFill(obj) : []; if (L.length) sum.append(h('span', { class: 'svc-tofill', text: L.length + ' to fill' })); };
   const body = h('div', { class: 'smart-body' }); box.append(body);
   let justPicked = false;
   const draw = () => {
     body.textContent = ''; drawSum();
-    if (!ownField) {
+    if (follows) body.append(h('p', { class: 'hint', style: 'margin:0', text: 'Its service is at the top of the ' + (kind === 'carousel' ? 'carousel' : 'section') + '.' }));
+    else if (!ownField) {
       const fol = followName();
       body.append(h('div', { class: 'field' }, h('label', { text: 'Category' }),
-        categorySelect(obj.category || '', (v) => { if (v) obj.category = v; else delete obj.category; if (logos) obj.categories = []; justPicked = !!v; touch(); draw(); }, { allLabel: fol ? 'Follow the page (' + fol + ')' : 'No category' }),
+        categorySelect(obj.category || '', (v) => { if (v) obj.category = v; else delete obj.category; if (logos) obj.categories = []; if (kind === 'modal' && pickedCategory(obj)) return; justPicked = !!v; touch(); draw(); }, { allLabel: fol ? 'Follow the page (' + fol + ')' : 'No category' }),
         h('span', { class: 'hint', text: kind === 'modal' ? 'Sections in this pop-up follow it unless they have their own.' : 'Pictures it needs and has none of come from it by themselves. Empty follows the page.' })));
     }
     const cat = obj.category || followId();
     if (logos) { body.append(logoRow(obj, cat, { fresh: justPicked, onDone: () => { justPicked = false; draw(); } })); if (logoFill(obj, followId())) body.append(previewStrip(obj, kind, draw)); return; }
-    if (cat && obj.source !== 'tree' && buildWhat(kind, obj.type) !== null) { body.append(buildRow(obj, kind, cat, { fresh: justPicked, onDone: () => { justPicked = false; draw(); } })); }
+    if (cat && obj.source !== 'tree' && buildWhat(kind, obj.type) !== null) { const row = buildRow(obj, kind, cat, { fresh: justPicked, onDone: () => { justPicked = false; draw(); } });
+      body.append(follows ? h('details', { class: 'adv', open: !!(lastBuild && lastBuild.obj === obj) || null }, h('summary', { text: 'Replace everything here with a set number' }), row) : row); }
     obj.autoPics = isObj(obj.autoPics) ? { ...AUTO_BLANK(), ...obj.autoPics } : AUTO_BLANK();
     const a = obj.autoPics, what = kind === 'carousel' ? 'slides without a picture' : kind === 'modal' ? 'empty pictures of this pop-up' : 'empty pictures in this section';
     const schema = [['on', 'toggle', 'Fill the ' + what + ' from the category, by themselves', { hint: 'New pictures you add to the category show up after the next Publish. Pictures you picked by hand stay.' }]];

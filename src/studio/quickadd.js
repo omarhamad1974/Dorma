@@ -5,6 +5,7 @@
    - Each section gets a Move menu (up, down, top, bottom, to another page or modal) and keyboard moves on its handle
      (arrow up / down), next to drag and drop.
    The gallery also serves Edit on page ("Add a section below"). The model is pagetools.js. */
+import { asTemplate, fillNew } from './followservice';
 import { h, plain } from './core';
 import { Store } from './store';
 import { SECTION_BLANK, SECTION_TYPES } from './data';
@@ -30,7 +31,7 @@ let OPEN = null;
  *   where: a short line saying where the pick goes ("Between Hero and Services").
  *   newModal: also offers ready-made modals (a whole pop-up); filter: the chip to start on ("modal", "template"…).
  */
-export function openQuickAdd({ inModal = false, newModal = false, filter: startFilter = 'all', where = '', category = '', onAdd, root = null }) {
+export function openQuickAdd({ inModal = false, newModal = false, filter: startFilter = 'all', where = '', category = '', siblings = [], onAdd, root = null }) {
   if (OPEN) OPEN();
   const D = Store.draft, all = galleryEntries(D, SECTION_TYPES, { inModal, newModal });
   let filter = startFilter, q = '', topic = 'all';
@@ -42,6 +43,8 @@ export function openQuickAdd({ inModal = false, newModal = false, filter: startF
   const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const pick = (entry, mode) => {
     const sec = sectionForEntry(D, entry, SECTION_BLANK, mode, category); if (!sec) return;
+    if (mode !== 'linked' || entry.kind !== 'block') fillNew(D, sec, category, siblings); // the page has a service: the new part comes with it
+    if (entry.kind === 'template' && !sec.fill) asTemplate(sec); // no service yet: all of it is sample, ready to be swapped
     saveRecent(pushRecentKey(readRecent(), entry.key));
     close(); onAdd(sec, entry, mode);
   };

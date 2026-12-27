@@ -9,6 +9,7 @@ import { sectionFromTemplate, templateById } from './blocks';
 import { PAGE_THEMES, applyPageTheme } from './pagethemes';
 import { myStyles, wearStyle } from './davincistyle';
 import { PAGE_KINDS, PAGE_GOALS, PAGE_LENGTHS, HAVE_KEYS, haveFor, haveTicks, suggestSections, moveRow, swapDesign, buildPlannedPage } from './pageplan';
+import { followPage } from './followservice';
 import './pageplan.css';
 
 const STEPS = ['What is this page?', 'Which service or category?', 'What should visitors do?', 'What do you have ready?', 'How long, and which look?', 'Suggested sections'];
@@ -83,6 +84,7 @@ export function openPagePlan() {
     const c = (D.categories || []).find((x) => x.id === st.cat);
     const label = c && c.label ? (typeof c.label === 'object' ? { en: plain(c.label) || c.id, ar: c.label.ar || '' } : { en: String(c.label), ar: '' }) : null;
     const page = buildPlannedPage(D, { rows: st.rows, title: label, category: st.cat, kind: st.kind }, sectionFromTemplate);
+    if (st.cat) followPage(D, page, st.cat, { only: page.sections });
     const mine = myStyles(D).find((t) => 'dv:' + t.id === st.theme); if (mine) wearStyle(page, mine); else if (st.theme) applyPageTheme(page, st.theme);
     close();
     Admin.sel.pages = page.id; touch(); openPanel('pages');

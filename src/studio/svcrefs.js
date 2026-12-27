@@ -15,6 +15,8 @@ const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const str = (v) => (typeof v === 'string' ? v : '');
 const tx = (v, l) => (typeof v === 'string' ? (l === 'en' ? v : '') : isObj(v) ? str(v[l]) : '');
 const AR = /[؀-ۿ]/;
+/** Arabic line or English one? By the most letters: Arabic lines often hold words such as "UV DTF". */
+const mostlyArabic = (t) => (t.match(/[؀-ۿ]/g) || []).length > (t.match(/[a-z]/gi) || []).length;
 export const MAX_LINKS = 6;
 export const MAX_PROMPT = 3500;
 
@@ -71,7 +73,7 @@ export function parseRefs(md) {
       e.notes = (e.notes ? e.notes + '\n' : '') + '- ' + lm[1]; e._n = true; return;
     }
     e._n = false;
-    const k = AR.test(t) && !/[a-z]{3}/i.test(t) ? 'briefAr' : 'brief';
+    const k = mostlyArabic(t) ? 'briefAr' : 'brief';
     e[k] = e[k] ? e[k] + ' ' + t : t;
   };
   for (const raw of lines) {

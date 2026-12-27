@@ -95,6 +95,7 @@ import { panelNeeds } from './needspanel';
 import { panelBranches } from './branchpanel';
 import { panelPrintForms } from './printformspanel';
 import { addStandard } from './printforms';
+import { pickedCategory, serviceTop, watchServices } from './followui';
 import { panelCategories, smartBox, buildRow, slotAuto } from './smartpanel';
 import { typeChips, typeGroup, inTypeGroup, badgeFor, fmtDuration, needsDuration } from './libkinds.js';
 // Pages and content → Services and categories, auto pictures (smartfill.js)
@@ -242,7 +243,7 @@ let VC=null; // voice control: dictation mics and spoken commands (voice.js)
 let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What changed (phonenav.js)
 
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
-function touch(opts={}){ scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); }
+function touch(opts={}){ scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); watchServices(); }
 /* ---------- Undo and Redo (history.js): a step is taken a moment after the last change ---------- */
 let HIST=null, histT=0, UT=null;
 function noteChange(){ clearTimeout(histT);
@@ -671,7 +672,7 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       shownCategories(Store.draft,"").forEach(c=>{ const ls=(c.lines||[]).filter(l=>l&&!l.hidden&&(plain(l.text)||"").trim()); if (!ls.length) return;
         const g=h("optgroup",{label:levelMark(Store.draft,c)+plain(c.label)}); ls.forEach(l=>g.append(h("option",{value:l.id,text:(plain(l.text)||"").slice(0,90),selected:obj[key]===l.id}))); s.append(g); });
       s.value=obj[key]||""; if (s.value!==(obj[key]||"")) s.value=""; s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }
-    case "category": { const s=categorySelect(obj[key]||"",v=>set(v),{allLabel:opts.emptyLabel||(opts.allowAll?"All categories":"No category"),required:!!opts.required,services:!!opts.services}); s.id=id; wrap.append(s); break; }
+    case "category": { const s=categorySelect(obj[key]||"",v=>{ if (Admin.hist&&key==="category") Admin.hist.commit(); set(v); if (key==="category") pickedCategory(obj); },{allLabel:opts.emptyLabel||(opts.allowAll?"All categories":"No category"),required:!!opts.required,services:!!opts.services}); s.id=id; wrap.append(s); break; }
     case "date": { const i=h("input",{id,type:"date",value:obj[key]||""}); i.addEventListener("change",()=>set(i.value)); wrap.append(i); break; }
     case "prose": wrap.classList.add("wide"); wrap.append(proseField(obj,key,id,v=>set(v),opts.groupLabel?opts.groupLabel+" · "+label:label)); break;
     case "media": { /* a section's main image can also be hidden without removing it (section.mediaHidden) */
@@ -2135,7 +2136,7 @@ function panelFlows(body){
 function flowCatBox(f){
   const box=h("div",{class:"fields"}); let fresh=false;
   const draw=()=>{ box.textContent="";
-    box.append(h("div",{class:"field"},h("label",{text:"Category"}),categorySelect(f.category||"",v=>{ if (v) f.category=v; else delete f.category; fresh=!!v; touch(); draw(); },{allLabel:"No category"}),
+    box.append(h("div",{class:"field"},h("label",{text:"Category"}),categorySelect(f.category||"",v=>{ if (Admin.hist) Admin.hist.commit(); if (v) f.category=v; else delete f.category; delete f.fillDepth; if (pickedCategory(f)) return; fresh=!!v; touch(); draw(); },{allLabel:"No category"}),
       h("span",{class:"hint",text:"Each item gets the name of a category under it (or of the picture's category), one of its short sentences as panel text, and a picture as panel image. Items that open a service open its page."})));
     if (f.category) box.append(buildRow(f,"flow",f.category,{fresh,onDone:()=>{ fresh=false; }})); };
   draw(); return box;
@@ -2284,7 +2285,7 @@ function carouselBody(s,{again,onName=()=>{},top=[],actions=[],noSlides=false}){
   ].map(advFoot));
   return h("div",{class:"sec-body"},
     actions.length?h("div",{class:"sec-fill",style:"gap:8px;flex-wrap:wrap"},...actions):null,
-    tree?source:null,
+    tree?source:serviceTop(s),
     noSlides?null:h("div",{},tree?h("p",{class:"hint",style:"margin:0 0 6px",text:"Not used while the slides come from your services tree. They are kept here."}):null,F(s,"slides",slides[1],"Slides · drag to reorder",slides[3],()=>onName())),
     asFold(slideIdeasCard(s,again),"ready suggestions from your services"),
     noSlides?null:h("details",{class:"sec-more"},h("summary",{},h("b",{text:"Import slides from Markdown"}),h("span",{text:" · from a file"})),importBox("slides",{fixed:{carousel:s.id},done:again})),
@@ -3203,7 +3204,7 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   const idx=s=>list.indexOf(s);
   const where=i=>{ const a=list[i-1], b=list[i]; return a&&b?"Between “"+shortName(a,secTitle)+"” and “"+shortName(b,secTitle)+"”":b?"At the top, above “"+shortName(b,secTitle)+"”":a?"At the end, after “"+shortName(a,secTitle)+"”":"The first section"; };
   /* Something new goes in at position i: open it, bring it into view and show it in the live preview */
-  const addAt=i=>openQuickAdd({inModal,where:where(i),category:catOfHost(D,host),onAdd:(ns,entry,mode)=>{ const many=Array.isArray(ns)?ns.length:1; const at=insertAt(list,i,ns); ns=Array.isArray(ns)?ns[0]:ns; drawSecs(); touch();
+  const addAt=i=>openQuickAdd({inModal,where:where(i),category:catOfHost(D,host),siblings:list,onAdd:(ns,entry,mode)=>{ const many=Array.isArray(ns)?ns.length:1; const at=insertAt(list,i,ns); ns=Array.isArray(ns)?ns[0]:ns; drawSecs(); touch();
     const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(ns.id)+'"]'); if (el){ el._open?.(); setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60); }
     Admin.focusSec&&Admin.focusSec(ns.id);
     toast(many>1?"Added “"+entry.label.split(":")[0]+"”: "+many+" sections, from section "+(at+1)+". Change their words and pictures.":entry.kind==="block"?(mode==="copy"?"A copy was added as section "+(at+1)+". Edit it here.":"Saved section placed as section "+(at+1)+", linked. Edit it under Saved sections."):"Added “"+entry.label+"” as section "+(at+1)+". Change its words and pictures."); }});
@@ -3221,7 +3222,7 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?(savedPanel(s.blockId)==="carouselLib"?"Linked carousel":"Linked saved section"):T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
         body:()=>s.type==="block"?placementBody(s,list,()=>{ drawSecs(); touch(); }):s.type==="heroCarousel"?carouselBody(s,{again:reopen,onName:rename,top:[secNameField(s,rename)],
             actions:[...(tabOk("carouselLib")?saveFromPage(s,list,drawSecs):[]),fillButton("section",s,reopen)].filter(Boolean)}):
-          h("div",{class:"sec-body"},...withBackground(s,ex=>[h("div",{class:"sec-fill"},fillButton("section",s,reopen)),s.type==="services"&&s.source!=="tree"?oldListBanner(s,reopen):null,fieldsFor(s,secFields(T).main),
+          h("div",{class:"sec-body"},serviceTop(s),...withBackground(s,ex=>[h("div",{class:"sec-fill"},fillButton("section",s,reopen)),s.type==="services"&&s.source!=="tree"?oldListBanner(s,reopen):null,fieldsFor(s,secFields(T).main),
             ex({top:[secNameField(s,rename),saveAsBlockBar(s,list,drawSecs)],smart:smartBox(s,{open:true}),deco:decoParts(s,{G:Store.draft.motion.deco}),timing:secFields(T).timing})])),
         onRemove:()=>{ const j=idx(s); if (j>=0) list.splice(j,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
