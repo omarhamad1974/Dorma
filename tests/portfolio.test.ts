@@ -98,6 +98,7 @@ describe('company profile', () => {
   });
   it('starts with its parts on, letters of appreciation off, and never invents a machine', () => {
     const c = withAgency(), p = newProfile(c, 'inks'), pages = pagesOf(c, p) as any[];
+    expect(p.numbers).toBe(true); // the site's own figures stand on the About page
     expect(p.parts).not.toContain('thanks'); expect(PARTS.map((x) => x[0])).toContain('thanks');
     expect(pages.map((x) => x.kind)).toEqual(expect.arrayContaining(['company', 'machines', 'workflow', 'contact']));
     pages.filter((x) => x.kind === 'machines').forEach((x) => x.items.forEach((k: any) => expect([k.title, k.text, k.m]).toEqual(['', '', null])));
