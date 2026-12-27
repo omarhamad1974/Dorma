@@ -158,6 +158,7 @@ import { modelCard, artworkRows } from './modelpanel';
 import { modelShot } from './modelview';
 import { isReadyRef, settleModel } from './modelsections';
 import { modelPlaces } from './modelplaces';
+import { cutOutline } from './cutoutline';
 import { MODELS_CATEGORY, MODELS_LABEL, addReadyModels, missingReady, readyItem, readyModel } from './readymodels';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
 import { followSiteBackdrop } from './backdrops';
@@ -690,6 +691,7 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       const draw=()=>{ const id=obj[opts.from||"model"]||""; if (id===was) return; was=id; const m=id&&D.media.find(x=>x.id===id);
         slot.replaceChildren(m?artworkRows(D,m,obj,{ inherited:true, picker:modelPicker, colour:(c,cb)=>F(c,"color","color","Colour around it",{},cb), onChange:()=>{ onChange(obj[key],key); touch(); } }):h("p",{class:"hint",text:"Choose a 3D model first."})); };
       draw(); queueMicrotask(()=>{ const g=wrap.closest(".fields"); if (g) ["change","click"].forEach(n=>g.addEventListener(n,()=>setTimeout(draw))); }); break; }
+    case "cutOutline": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(cutOutline(obj,key,()=>{ onChange(obj[key],key); touch(); })); break; } // the outline of a sticker, from an SVG file (cutoutline.js)
     case "modelPlaces": { /* where the points of a 3D tour stand: tap the model (modelplaces.js) */
       lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(modelPlaces(D,obj,{ from:opts.from||"model", list:opts.list||"points", onChange:()=>{ onChange(obj[opts.list||"points"],opts.list||"points"); touch(); } })); break; }
     case "list": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(listEditor(obj,key,opts,onChange)); break; }

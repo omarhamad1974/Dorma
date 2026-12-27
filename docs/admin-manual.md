@@ -342,6 +342,12 @@ Seven whole looks. Each has its own opening, services, cards, pictures, contact,
 - The finished part shows at once for visitors who asked for less motion, on weak phones, with data saving on, and when you set *On phones* to *Show the finished part at once*.
 - In the studio it prints once, and again when you change one of its own settings. Use one on a page, not several.
 
+**Three more print effects** (Add a section, search for *print effect*). They play, Skip, Play again and rest on weak phones in the same way as the printer:
+
+- **CMYK reveal** (*A picture goes on in four inks*, *Opening that goes on in four inks*): your picture goes on in cyan, magenta, yellow and black, and ends as itself. A roller spreads each ink, or the inks slide in as clear sheets. Set how far apart the inks are before they line up. It is an illustration of colour printing, not a press proof. A video shows at once, without the inks.
+- **Print and cut** (*A sticker is printed, cut and applied*): choose the artwork, an outline (circle, rounded square, wavy badge, shield, speech bubble) and what it lands on (bag, box, glass door or nothing). **Your own outline** takes an SVG file with one closed shape, such as the outline of your logo; a file with scripts, links or pictures in it is refused.
+- **Binding** (*Sheets become a stapled booklet*, *Sheets become a glued book*): choose the binding, the cover picture and words, and the pictures on the two open pages. Empty pages show lines of text. In Arabic the booklet opens from the right.
+
 **Two ways to show a video** (Add a section → Video; ready designs *Your Short inside a phone*, *Your logo in dots becomes the video*, *The word Watch becomes the video*):
 - **Video in a phone**: your video plays inside a phone that turns towards visitors as they scroll. *Wide* lays the phone on its side. Choose black, silver or the site's bright colour, the soft light behind it, and where the words stand.
 - **Moving dots that become a video**: the dots form your logo or a word, then fly into place and turn into the video, by themselves or when visitors press the button. With your own cover picture the dots take its colours; YouTube does not let a page read its pictures.
