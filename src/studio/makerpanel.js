@@ -171,7 +171,7 @@ async function soundOf(D,v,tl,note=()=>{}){
 }
 
 /* ================= VIDEO MAKER ================= */
-const VS = { player:null, rendering:null, result:null, adding:false, story:false, adPick:"", q:"", cache:new Map(), audio:{ id:"", buf:null } };
+const VS = { player:null, rendering:null, result:null, adding:false, story:false, adPick:"", startFrom:"", q:"", cache:new Map(), audio:{ id:"", buf:null } };
 async function cachedDrawable(D,id,W,H){
   if (!id) return null; const k=id+"@"+W+"x"+H; if (VS.cache.has(k)) return VS.cache.get(k);
   const p=drawableFor(D,id,W,H); VS.cache.set(k,p); const r=await p; if (!r) VS.cache.delete(k); return r;
@@ -207,6 +207,8 @@ async function musicBuffer(D,id){
   const buf=await loadAudio(mediaUrl(m)); VS.audio={ id, buf }; return buf;
 }
 
+/** Opens Video maker with this carousel or flow (a storySources key): straight in when the video is empty, else it asks first. */
+function videoFrom(key){ VS.startFrom=key; openPanel("socialVideo"); }
 function panelVideo(body){
   withSocial(body,()=>{
     const D=Store.draft, v=MK().video, sources=makerSources(D), langs=siteLangs();
@@ -457,6 +459,7 @@ function panelVideo(body){
     function storyCard(lang){
       const stories=storySources(D), box=h("div");
       const from=v.from&&stories.find(x=>x.key===v.from.key);
+      if (VS.startFrom){ const st=stories.find(x=>x.key===VS.startFrom); VS.startFrom=""; if (st) setTimeout(()=>useStory(st,{text:"lede",timing:true})); } // from My carousels → Make a video
       const draw=()=>{ box.textContent="";
         if (v.from) box.append(h("div",{class:"mk-row mk-from"},h("span",{class:"grow"},"Made from ",h("b",{text:v.from.label[lang]||v.from.label.en||v.from.label.ar})),
           from?h("button",{class:"btn sm",type:"button",text:"Update from the site",title:"Takes the slides again from the site as they are now (your changes to these slides are replaced)",onclick:()=>useStory(from,{text:v.from.text,timing:v.from.timing})}):h("span",{class:"hint",text:"No longer on the site"})));
@@ -738,4 +741,4 @@ function savedCard(D,M,plan,a,redraw){
         h("button",{class:"btn sm danger",type:"button",text:"Remove",onclick:ev=>confirmInline(ev.currentTarget,"Remove from Saved? The file stays in the Library.",()=>{ M.archive.splice(M.archive.indexOf(a),1); save(); redraw(); },"Remove")}))));
 }
 
-export { musicCard, soundOf, audioType, modeOf, modeHint, recordModeField, panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };
+export { videoFrom, musicCard, soundOf, audioType, modeOf, modeHint, recordModeField, panelVideo, panelPostImages, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };

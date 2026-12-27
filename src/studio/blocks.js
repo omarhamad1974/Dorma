@@ -12,6 +12,7 @@
    expandBlocks() swaps every linked placement for the saved section before the site draws a page. */
 /* The section defaults (data.js SECTION_BLANK), handed over by data.js so this file imports nothing but libcats.js
    (proposals.js and seo.js use it too, and data.js imports proposals.js). */
+import { asSaved, adById, plainCarousel, deleteAd } from "./adcarousels";
 import { inCategory } from "./libcats"; // pure, imports nothing
 import { LAYOUT_DESIGNS, designSection } from "./layoutstarts"; // pure, imports nothing
 import { A_SIZES, B_SIZES, ENVELOPE_SIZES, sizeEntry } from "./papersizes"; // pure, imports nothing
@@ -390,15 +391,23 @@ export const TEMPLATES = [
 ];
 /* Ready-made Free layout designs (layoutstarts.js): heroes and sections with cut-out people, pill and arch photos, circles and sparkles. */
 LAYOUT_DESIGNS.forEach(([id, label, hint, group]) => TEMPLATES.push({ id: "fl-" + id, group, type: "freeLayout", label, hint, make: () => designSection(id, rid) }));
+/* Today's carousel style, and the same with the words in the middle: a full picture, the light wipe, the slow zoom. */
+const SAMPLE_SLIDES = () => [["Your first message", "رسالتك الأولى", "One short line that says why it matters.", "سطر قصير يوضح أهميته."], ["What you offer", "ما تقدّمه", "What people get, in plain words.", "ما يحصل عليه الناس، بكلمات بسيطة."], ["What to do next", "الخطوة التالية", "Call, message or visit.", "اتصل أو راسلنا أو تفضل بزيارتنا."]]
+  .map(([en, ar, ten, tar]) => ({ eyebrow: "", title: T2(en, ar), lede: T2(ten, tar), media: "" }));
+TEMPLATES.push(
+  { id: "hero-classic", group: "intro", type: "heroCarousel", short: "Full picture", label: "Hero carousel: full picture, words at the bottom (today's style)", hint: "The style the site uses now: a full picture with a slow zoom, a light wipe between slides, the title, a line, then the buttons one by one.",
+    make: () => ({ change: "wipe", controls: "sides", counter: "", hud: false, autoplay: true, slides: SAMPLE_SLIDES() }) },
+  { id: "hero-centre", group: "intro", type: "heroCarousel", short: "Words in the middle", label: "Hero carousel: words in the middle, soft crossfade", hint: "A calm one: the words centred on a full picture, each picture fading into the next.",
+    make: () => ({ change: "fade", controls: "bottom", counter: "bars", hud: false, autoplay: true, wordsAlign: "center", flowAlign: "center", wordsHeight: "middle", slides: SAMPLE_SLIDES() }) });
 /* Dark hero carousel: each slide's picture (its cut-out when it has one) over a big colour circle, a Swipe button and the slide bars. */
-TEMPLATES.push({ id: "hero-circle-dark", group: "intro", type: "heroCarousel", label: "Hero carousel: cut-out person over a big circle (dark)", hint: "Slides with the picture beside the words in a big colour circle, a round Swipe button and a 01 ━ ─ ─ 03 counter. Cut each photo out first (Library → the picture → Cut out the subject); without a cut-out the photo sits inside the circle.",
+TEMPLATES.push({ id: "hero-circle-dark", group: "intro", type: "heroCarousel", short: "Picture in a circle", label: "Hero carousel: cut-out person over a big circle (dark)", hint: "Slides with the picture beside the words in a big colour circle, a round Swipe button and a 01 ━ ─ ─ 03 counter. Cut each photo out first (Library → the picture → Cut out the subject); without a cut-out the photo sits inside the circle.",
   make: () => ({ layout: "side", sideShape: "circle", sideColor: "#ed0677", sideSize: "m", counter: "bars", controls: "none", hud: false, nextLabel: T2("Next", "التالي"), autoplay: true,
     slides: [["Design", "التصميم", "Brand identities, campaigns and print-ready artwork.", "هويات العلامات والحملات والتصاميم الجاهزة للطباعة."],
       ["Print", "الطباعة", "Offset and digital printing, then cutting, binding and lamination.", "طباعة أوفست ورقمية، ثم القص والتجليد والتغليف."],
       ["Production", "الإنتاج", "Signage, display units and booths, made and installed.", "اللافتات ووحدات العرض والأجنحة، تصنيعًا وتركيبًا."]]
       .map(([en, ar, ten, tar]) => ({ eyebrow: T2("Dorma Advertising", "دورما للدعاية"), title: T2(en, ar), lede: T2(ten, tar), media: "" })) }) });
 /* The showy carousel: printed dots between pictures, and flow buttons that change the slide itself (stepslides.js). */
-TEMPLATES.push({ id: "hero-steps-dots", group: "intro", type: "heroCarousel", label: "Hero carousel: printed dots, steps that change the slide", hint: "One slide per service group. Its services are the steps: each one brings its picture in as printed dots, with its short line and a button. It fills itself from your services tree.",
+TEMPLATES.push({ id: "hero-steps-dots", group: "intro", type: "heroCarousel", short: "Printed dots with steps", label: "Hero carousel: printed dots, steps that change the slide", hint: "One slide per service group. Its services are the steps: each one brings its picture in as printed dots, with its short line and a button. It fills itself from your services tree.",
   make: () => ({ change: "dots", steps: "stay", source: "tree", linkTo: "page", controls: "bottom", counter: "none", hud: false, autoplay: true, wordsHeight: "bottom", slides: [] }) });
 /* Parts for the ready-made runs, pop-ups and page starters below (service at a glance, materials, project story, campaign,
    trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
@@ -694,17 +703,17 @@ export function addBlock(cfg, { template = "", section = null, name = "", group 
 export const placement = (blockId) => ({ id: rid("s"), type: "block", blockId });
 /** A copy of a block's section, to edit on one page only (keeps the placement's id, label and Shown / Hidden). */
 export function copyOf(block, from = null) {
-  const s = clone(block.section); s.id = from && from.id ? from.id : rid("s");
+  const s = clone(block.carousel ? plainCarousel(block.section) : block.section); s.id = from && from.id ? from.id : rid("s");
   if (from) { if (from.anchor) s.anchor = from.anchor; if (from.hidden) s.hidden = true; if (from.previewOnly) s.previewOnly = true; }
   return s;
 }
-export const blockById = (cfg, id) => ((cfg && cfg.blocks) || []).find((b) => b && b.id === id) || null;
+export const blockById = (cfg, id) => ((cfg && cfg.blocks) || []).find((b) => b && b.id === id) || asSaved(adById(cfg, id)); // or a carousel of Building blocks → My carousels (adcarousels.js)
 
 /** The section a placement shows on the site (null when its block was deleted). */
 export function resolvePlacement(cfg, s) {
   if (!s || s.type !== "block") return s;
   const b = blockById(cfg, s.blockId); if (!b || !b.section || b.section.type === "block") return null;
-  const out = { ...b.section, id: s.id, _block: b.id };
+  const out = { ...(b.carousel ? plainCarousel(b.section) : b.section), id: s.id, _block: b.id };
   if (s.anchor) out.anchor = s.anchor;
   out.hidden = !!s.hidden || !!b.section.hidden;
   if (s.previewOnly) out.previewOnly = true;
@@ -742,7 +751,7 @@ export function deleteBlock(cfg, blockId) {
   const b = blockById(cfg, blockId); if (!b) return 0; let n = 0;
   const fix = (list) => (list || []).forEach((s, i) => { if (s && s.type === "block" && s.blockId === blockId) { list[i] = copyOf(b, s); n++; } });
   (cfg.pages || []).forEach((p) => p && fix(p.sections)); (cfg.modals || []).forEach((m) => m && fix(m.sections));
-  cfg.blocks = cfg.blocks.filter((x) => x !== b);
+  if (b.carousel) deleteAd(cfg, blockId); else cfg.blocks = cfg.blocks.filter((x) => x !== b);
   return n;
 }
 /** A duplicate of a block under a new name (not linked anywhere yet). */

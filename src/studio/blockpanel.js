@@ -12,6 +12,7 @@ import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, confirmInline, masterDetail, Admin, withBackground, secTitle } from './admin';
 import { SECTION_TYPES } from './data';
 import { decoParts } from './decoeditor';
+import { savedParts, savedPanel } from './adcarousels';
 import { typePicker, registerTemplates } from './typepick';
 import { shownTemplates, TEMPLATE_TYPES, BLOCK_GROUPS, groupName, addBlock, sectionFromTemplate, placement, copyOf, blockById, blockUses, deleteBlock, duplicateBlock } from './blocks';
 
@@ -102,18 +103,20 @@ export function blockTools(list, onAdd) {
 export const placementTitle = (s) => secTitle(s);
 /** The body of a linked block on a page: which block, edit it, or turn this place into its own copy. */
 export function placementBody(s, list, redraw) {
-  const D = Store.draft, b = blockById(D, s.blockId);
-  const pick = h("select", { "aria-label": "Saved block" }, h("option", { value: "", text: "Choose a saved block" }), ...(D.blocks || []).map((x) => { const o = h("option", { value: x.id, text: blockName(x) }); if (x.id === s.blockId) o.selected = true; return o; }));
+  const D = Store.draft, b = blockById(D, s.blockId), car = b ? !!b.carousel : savedPanel(s.blockId) === "carouselLib";
+  const word = car ? "carousel" : "block", place = car ? "Building blocks → My carousels" : "Building blocks → Saved blocks";
+  const all = savedParts(D).filter((x) => !!x.carousel === car);
+  const pick = h("select", { "aria-label": car ? "Carousel" : "Saved block" }, h("option", { value: "", text: car ? "Choose a carousel" : "Choose a saved block" }), ...all.map((x) => { const o = h("option", { value: x.id, text: blockName(x) }); if (x.id === s.blockId) o.selected = true; return o; }));
   pick.addEventListener("change", () => { s.blockId = pick.value; touch(); redraw(); });
-  const n = b ? blockUses(D, b.id).length : 0;
+  const n = b ? blockUses(D, b.id).length : 0, tab = savedPanel(s.blockId);
   return h("div", { class: "blk-ph" },
-    h("p", { class: "adm-intro", style: "margin:0", text: b ? "This is a linked block. Its words, pictures and look are edited in one place, under Building blocks → Saved blocks" + (n > 1 ? ", and the change shows on all " + n + " places that use it." : ".") : "The block this pointed to was deleted. Pick another, or remove this section." }),
-    h("div", { class: "field wide" }, h("label", { text: "Saved block" }), pick),
+    h("p", { class: "adm-intro", style: "margin:0", text: b ? "This is a linked " + word + ". Its words, pictures and look are edited in one place, under " + place + (n > 1 ? ", and the change shows on all " + n + " places that use it." : ".") : "The " + word + " this pointed to was deleted. Pick another, or remove this section." }),
+    h("div", { class: "field wide" }, h("label", { text: car ? "Carousel" : "Saved block" }), pick),
     b ? h("div", { class: "blk-place" },
-      h("button", { class: "btn sm primary", type: "button", html: IC.edit + "Edit the block", onclick: () => { Admin.sel.blockLib = b.id; openPanel("blockLib"); } }),
-      h("button", { class: "btn sm", type: "button", html: IC.copy + "Unlink: make it a copy here", title: "This page gets its own copy to edit; the saved block stays as it is", onclick: (e) => confirmInline(e.currentTarget, "Make this place its own copy? Later edits to the saved block won't show here.", () => { const i = list.indexOf(s); if (i >= 0) list[i] = copyOf(b, s); touch(); redraw(); toast("This place now has its own copy."); }, "Make a copy") })) : null,
+      h("button", { class: "btn sm primary", type: "button", html: IC.edit + "Edit the " + word, onclick: () => { Admin.sel[tab] = b.id; openPanel(tab); } }),
+      h("button", { class: "btn sm", type: "button", html: IC.copy + "Unlink: make it a copy here", title: "This page gets its own copy to edit; the saved one stays as it is", onclick: (e) => confirmInline(e.currentTarget, "Make this place its own copy? Later edits to the saved " + word + " won't show here.", () => { const i = list.indexOf(s); if (i >= 0) list[i] = copyOf(b, s); touch(); redraw(); toast("This place now has its own copy."); }, "Make a copy") })) : null,
     h("p", { class: "hint", style: "margin:0", text: "This place keeps its own Shown / Hidden switch and label (Name, link and category)." }),
-    fieldsFor(s, [["anchor", "text", "Label here (optional; empty uses the block's)"]]));
+    fieldsFor(s, [["anchor", "text", "Label here (optional; empty uses the " + word + "'s)"]]));
 }
 /** "Save as block" for a section on a page: keeps the section, or swaps it for the linked block. */
 export function saveAsBlockBar(s, list, redraw) {

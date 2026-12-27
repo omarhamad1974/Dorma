@@ -170,7 +170,7 @@ export function findEverywhere(cfg, from) {
   list('modals').forEach((m) => walk(m, ['Pop-up: ' + (P(m.name) || P(m.title) || m.id)], { panel: 'modals', sel: m.id }));
   list('flows').forEach((f) => walk(f, ['Flow: ' + (P(f.name) || f.id)], { panel: 'flows', sel: f.id }));
   list('posts').forEach((p) => walk(p, ['News: ' + (P(p.title) || p.slug || p.id) + (p.published ? '' : ' (draft)')], { panel: 'blog', sel: p.id }));
-  list('adCarousels').forEach((a) => walk(a, ['Ads carousel: ' + (P(a.name) || a.id)], { panel: 'socialAds', sel: a.id }));
+  list('adCarousels').forEach((a) => walk(a, ['Carousel: ' + (P(a.name) || a.id)], { panel: 'carouselLib', sel: a.id }));
   list('products').forEach((x) => walk(x, ['Product: ' + (P(x.title) || P(x.name) || x.id)], { panel: 'shop' }));
   list('categories').forEach((c) => walk(c, ['Category: ' + (P(c.label) || c.id)], { panel: 'categories' }));
   list('media').forEach((m) => walk(m, ['Library: ' + (P(m.label) || m.id)], { panel: 'media', sel: m.id }));

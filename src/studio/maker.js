@@ -158,9 +158,9 @@ function storySources(cfg){
   const carSlides=(s,pre)=>(s.slides||[]).filter(x=>x&&!x.hidden).map((x,i)=>{ const own=x.timing&&+x.timing.duration, car=s.timing&&+s.timing.duration;
     return { key:pre+":"+i, title:plainTx(x.title), text:plainTx(x.lede), eyebrow:plainTx(x.eyebrow), flowLine:flowLine(x.flowId||s.flowId),
       image:x.media||s.defaultMedia||"", seconds:own>0?own:car>0?car:(+G.duration>0?+G.duration:+M.slideDuration||7) }; }).filter(x=>hasTx(x.title)||x.image);
-  /* Social → Ads only carousels first: made for ads, never on the site (adcarousels.js) */
+  /* Building blocks → My carousels first (adcarousels.js) */
   adCarousels(cfg).forEach(a=>{ const slides=carSlides(a,"as:"+a.id);
-    if (slides.length) out.push({ key:"ad:"+a.id, kind:"carousel", group:"Ads only carousels", label:{ en:"Ads only · "+adName(a), ar:"" }, page:a.linkPage||"", ad:true, slides }); });
+    if (slides.length) out.push({ key:"ad:"+a.id, kind:"carousel", group:"Your carousels", label:{ en:adName(a), ar:"" }, page:a.linkPage||"", ad:true, slides }); });
   (cfg.pages||[]).forEach(p=>(p.sections||[]).forEach(s=>{
     if (!s||s.hidden) return;
     const page=plainTx(p.title);

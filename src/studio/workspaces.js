@@ -18,7 +18,7 @@ export const WORKSPACES = [
     panels: ['media', 'missing', 'stock', 'mockups', 'icons', 'blockLib', 'davinci', 'socialTemplates', 'socialVideo', 'socialImage', 'socialSaved'] },
   { id: 'marketing', label: 'Marketing', say: 'Social posts, the posting calendar, news and Google.',
     tiles: ['oneClick', 'campaignTile', 'campaignResultsTile', 'socialPost', 'carouselPosts', 'calendar', 'addNews', 'videoTemplates'],
-    panels: ['socialQuick', 'campaigns', 'campaignResults', 'social', 'socialCarousel', 'socialAds', 'socialCal', 'socialTemplates', 'socialVideo', 'socialImage', 'socialSaved', 'socialSet', 'blog', 'seo', 'catalogues'] },
+    panels: ['socialQuick', 'campaigns', 'campaignResults', 'social', 'carouselLib', 'socialCarousel', 'socialCal', 'socialTemplates', 'socialVideo', 'socialImage', 'socialSaved', 'socialSet', 'blog', 'seo', 'catalogues'] },
   { id: 'sales', label: 'Sales', say: 'Messages, clients, presentations, price requests and wish lists.',
     tiles: ['pipelineTile', 'messages', 'clients', 'presentations', 'priceRequests', 'wishLists', 'catalogues', 'products'],
     panels: ['pipeline', 'inbox', 'clients', 'proposals', 'portfolio', 'rfq', 'wishlists', 'catalogues', 'shop', 'printForms', 'printCosts', 'inboxSet', 'rfqSet'] },

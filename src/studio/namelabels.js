@@ -3,13 +3,15 @@
    that opens that thing in the studio. Turned on per browser (Design → Studio options),
    never shown to visitors. This file is the pure part (names and where each tag leads); namelabelsite.js draws them. */
 
+import { savedParts, savedPanel } from './adcarousels';
+
 const txt = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' ? String(v.en || v.ar || '') : v == null ? '' : String(v));
 const short = (s, n = 38) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 /** Where a tag opens the studio: { panel, sel, section? } (the same shape as the studio's wayfinding go()). */
 export function sectionGo(host, sec, cfg) {
   if (!sec) return null;
-  if (sec._block) return { panel: 'blockLib', sel: sec._block, rename: true };
+  if (sec._block) return { panel: savedPanel(sec._block), sel: sec._block, rename: true };
   if (host && host.kind === 'post') return { panel: 'blog', sel: host.id, rename: true };
   if (host && host.kind === 'modal') return { panel: 'modals', sel: host.id, section: sec.id, rename: true };
   const page = host && (((cfg && cfg.pages) || []).find((p) => p && p.id === host.id));
@@ -38,10 +40,10 @@ const typeLabel = (sec, types) => String(((types && types[sec.type]) || {}).labe
 /** What a section's tag says: kind (the section type, or Block), its studio name and its saved id. */
 export function sectionName(cfg, sec, types) {
   if (sec._block) {
-    const b = ((cfg && cfg.blocks) || []).find((x) => x && x.id === sec._block);
-    return { kind: 'Block', text: short((b && txt(b.name)) || 'Untitled block'), id: sec._block, full: ((b && txt(b.name)) || 'Untitled block') + ' · ' + typeLabel(sec, types) };
+    const b = savedParts(cfg).find((x) => x.id === sec._block);
+    return { kind: b && b.carousel ? 'Carousel' : 'Block', text: short((b && txt(b.name)) || 'Untitled block'), id: sec._block, full: ((b && txt(b.name)) || 'Untitled block') + ' · ' + typeLabel(sec, types) };
   }
-  const name = studioSectionName(sec, types, cfg && cfg.blocks);
+  const name = studioSectionName(sec, types, savedParts(cfg));
   return { kind: sec.type === 'heroCarousel' ? 'Carousel' : typeLabel(sec, types), text: short(name), id: sec.id, full: name };
 }
 export const flowName = (cfg, id) => { const f = ((cfg && cfg.flows) || []).find((x) => x && x.id === id); return short(f ? txt(f.name) || f.id : id); };

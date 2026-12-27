@@ -92,14 +92,14 @@ import { waButton } from './wabuttonsite';
 import { insteadNow, isSpot, hiddenBy, coverIn } from './spotlight'; // Spotlight pages: a temporary page instead of the site or before it
 import { spotCover, spotBars } from './spotsite';
 import { isStylePage, styleGuideCfg } from './styleguide';
-import { adById, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
+import { adById, plainCarousel, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
 
 /** A slide or hero without a picture: the dark mode page colour, so its light words stay readable in light mode too. */
 const noPicBg=cfg=>hexOk(cfg.theme.bg)&&!isLight(cfg.theme.bg)?cfg.theme.bg:"#0b1b33";
 
 /* ================= SITE RENDERER ================= */
-const Site = { cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null, /** @type {null|(() => void)} go on from a Spotlight page to the site (store.ts route) */ leaveSpot:null };
+const Site = { cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null, /** @type {null|(() => void)} go on from a Spotlight page to the site (store.ts route) */ leaveSpot:null, heroStart:0, heroStay:false, /** @type {any} */ heroGo:null, /** @type {any} */ onHero:null };
 function disposePage(){
   Site.disposers.splice(0).forEach(f=>{ try{ f(); }catch(e){} });
   if (ScrollTrigger) ScrollTrigger.getAll().forEach(t=>t.kill());
@@ -111,6 +111,9 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
+  /* Building blocks → My carousels: the studio's draft preview shows one on its own (#_ad/<id>), filled like on a page */
+  const adId=Site.preview?adPreviewId(pageId):null, ad=adId?adById(cfg,adId):null;
+  if (adId) cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:ad?adName(ad):"",nav:false,layout:"cinematic",hideCrumbs:true,sections:ad?[{...plainCarousel(ad),hidden:false}]:[]}]};
   cfg=localize(pinBranches(applyServiceLooks(applyServicesOff(applyMarkedOnly(applySmart(applyBankLines(applyServicesTree(expandBlocks(cfg))))))))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Building blocks → Saved blocks) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   smoothScroll(cfg,{preview:Site.preview}); // Design → Motion → Smooth scrolling (smoothscroll.js, Lenis)
@@ -119,11 +122,8 @@ function renderSite(cfg,pageId){
   /* Studio → Blocks: the live preview shows one saved block on its own (#_blk/<block id>, draft preview only) */
   const bm=Site.preview&&/^_blk\/(.+)$/.exec(pageId||"");
   if (bm){ const b=(cfg.blocks||[]).find(x=>x&&x.id===bm[1]); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:b?b.name:"",nav:false,layout:"cinematic",sections:b?[resolvePlacement(cfg,{id:"_bp",type:"block",blockId:b.id})].filter(Boolean):[]}]}; Site.cfg=cfg; }
-  /* Social → Ads only carousels: never on the site; the studio's draft preview shows one on its own (#_ad/<id>) */
-  const adId=Site.preview?adPreviewId(pageId):null;
   /* in an ad's shape (Preview shape) only the carousel shows: no header, menu, footer or breadcrumbs */
-  document.documentElement.classList.toggle("ad-shape",!!(adId&&adShape(adById(cfg,adId))[0]!=="site"));
-  if (adId){ const a=adById(cfg,adId); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:a?adName(a):"",nav:false,layout:"cinematic",hideCrumbs:true,sections:a?[{...a,hidden:false}]:[]}]}; Site.cfg=cfg; }
+  document.documentElement.classList.toggle("ad-shape",!!(adId&&adShape(ad)[0]!=="site"));
   const pages=cfg.pages||[];
   if (pageId && !/^post\//.test(pageId) && pageId.includes("/") && !pages.some(p=>p.id===pageId)){
     const base=pages.map(p=>p.id).filter(id=>pageId.startsWith(id+"/")).sort((a,b)=>b.length-a.length)[0];
@@ -390,7 +390,7 @@ const SECTIONS={
     const eyebrow=h("p",{class:"eyebrow",style:"--x:0"},eyeIdx,rule,eyeTxt); eyebrow.classList.add("no-after"); eyebrow.style.setProperty("gap","14px");
     const title=h("h1",{class:"title"}), lede=h("p",{class:"lede"});
     const content=h("div",{class:"content","aria-live":"polite"},h("div",{class:"hc-words"},eyebrow,title,lede));
-    let cur=0, busy=false, prog=null, t0=performance.now();
+    let cur=Site.preview&&Site.heroStart<S.length?Site.heroStart:0, busy=false, prog=null, t0=performance.now();
     // Timing: each slide can override the section's reveal times (seconds after the slide's text starts) and its duration.
     const timing=i=>{ const st=(slides[i]||{}).timing, T=sec.timing, G=M.slideTiming||{}, c=(k,d)=>cue(st,k,cue(T,k,cue(G,k,d)));
       // Slide → carousel → global slide timing (Design). Default story order: title, paragraph 0.5s later, then the flow item by item.
@@ -456,7 +456,7 @@ const SECTIONS={
     // A slide stays until the visitor moves on when the carousel does not autoplay or the slide is set to stay.
     const holds=i=>sec.autoplay===false || !!(slides[i]||{}).hold;
     const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)){ barP(1); return; } const n=scenesOf(i).length, Q=timing(i), dur=(n?(stp<0?Q.first:Q.step):Q.duration)*(reduce?1.6:1);
-      const pp={p:0}; prog=gsap.to(pp,{p:1,duration:dur,ease:"none",onUpdate:()=>barP((stp+1+pp.p)/(n+1)),onComplete:()=>{ const nx=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); go(nx.slide,1,nx.step); }});
+      const pp={p:0}; prog=gsap.to(pp,{p:1,duration:dur,ease:"none",onUpdate:()=>barP((stp+1+pp.p)/(n+1)),onComplete:()=>{ const nx=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); if (Site.preview&&Site.heroStay&&nx.slide!==cur) return; go(nx.slide,1,nx.step); }});
       if (modalIsOpen()) prog.pause(); };
     Site.pauseHero=()=>{ prog&&prog.pause(); const v=vidOf(cur); if (v&&!v.muted) v.pause(); }; Site.resumeHero=()=>{ prog&&prog.resume(); const v=vidOf(cur); if (v&&v.paused&&!reduce) v.play().catch(()=>{}); };
     /* Two columns: a title with a word wider than its column shrinks until it fits, so it never runs into the flow */
@@ -486,6 +486,9 @@ const SECTIONS={
       t.to(o,{p:1,duration:D,ease:"power1.inOut",onUpdate:()=>DOTS.draw(o.p)},0); if (oa) t.fromTo(oa,{opacity:1},{opacity:0,duration:D},0); if (ob) t.fromTo(ob,{opacity:0},{opacity:1,duration:D},0);
       return t.to(dotCv,{opacity:0,duration:.25},D); };
     let want=null;
+    /* Building blocks → My carousels: the timeline follows the preview, and a tap on it jumps here (embed.js) */
+    const told=()=>{ if (Site.preview&&Site.onHero) Site.onHero(cur,stp); };
+    if (Site.preview) Site.heroGo=(n,st=-1)=>{ if (n===cur&&st===stp){ told(); startProg(cur); } else go(n,1,st); };
     const near=()=>{ if (!STAY) return; const x=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); scene(x.slide,x.step); }; // the next picture loads while this one is on screen
     async function go(n,dir,st=-1){
       if (!S[n]||(n===cur&&st===stp)) return; if (busy){ if (STAY) want=[n,dir,st]; return; } busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
@@ -493,7 +496,7 @@ const SECTIONS={
       if (a!==b&&(dotted||STAY)&&!reduce){ await ready(b.par); if (!root.isConnected) return; }
       if (a!==b) gsap.set(b.el,{zIndex:2,visibility:"visible",clipPath:"inset(0% 0% 0% 0%)",opacity:1,scale:1,xPercent:0}); if (a!==b) gsap.set(a.el,{zIndex:1});
       a.el.setAttribute("aria-hidden","true"); b.el.setAttribute("aria-hidden","false");
-      cur=n; stp=st; if (!same) setActive(n); setSound(st<0?n:-1); const dots=a!==b&&dotted&&!reduce?dotsTween(a,b,n,st,D):null; if (a!==b) kb(n+st+1,b);
+      cur=n; stp=st; told(); if (!same) setActive(n); setSound(st<0?n:-1); const dots=a!==b&&dotted&&!reduce?dotsTween(a,b,n,st,D):null; if (a!==b) kb(n+st+1,b);
       const tl=gsap.timeline({onComplete(){ if (a!==b) gsap.set(a.el,{visibility:"hidden",zIndex:0,opacity:1,scale:1,xPercent:0}); gsap.set(a.par,{xPercent:0}); busy=false; if (want){ const w=want; want=null; if (w[0]!==cur||w[2]!==stp){ go(...w); return; } } near(); startProg(cur); }});
       if (!same) tl.add(textOut(),0);
       if (a===b) tl.to({},{duration:.5},0);
@@ -520,10 +523,11 @@ const SECTIONS={
       onWin("pointermove",e=>{ qx((e.clientX/innerWidth-.5)*-18); qy((e.clientY/innerHeight-.5)*-12); });
     }
     root._after=()=>{
-      gsap.set(S[0].el,{visibility:"visible"}); S[0].el.setAttribute("aria-hidden","false"); setActive(0); kb(0); applyLook(0); setSound(0);
-      if (!reduce) gsap.from(S[0].el,{opacity:0,duration:1.6,ease:"power2.out"});
-      showFlow(0); drawLines(0); showStep(0,-1,false); near(); playFlow(0,.35);
-      textIn(.35).eventCallback("onComplete",()=>startProg(0));
+      told();
+      gsap.set(S[cur].el,{visibility:"visible"}); S[cur].el.setAttribute("aria-hidden","false"); setActive(cur); kb(cur); applyLook(cur); setSound(cur);
+      if (!reduce) gsap.from(S[cur].el,{opacity:0,duration:1.6,ease:"power2.out"});
+      showFlow(cur); drawLines(cur); showStep(cur,-1,false); near(); playFlow(cur,.35);
+      textIn(.35).eventCallback("onComplete",()=>startProg(cur));
     };
     return root;
   },
@@ -955,6 +959,9 @@ function postPage(cfg,pageId){
 const MS={ open:false, tl:null, tweens:[], seq:[], idx:0, opener:null, cfg:null };
 const modalIsOpen=()=>MS.open;
 function openModal(cfg,id,ctx={}){
+  /* Building blocks → My carousels: the studio's draft preview shows one on its own (#_ad/<id>), filled like on a page */
+  const adId=Site.preview?adPreviewId(pageId):null, ad=adId?adById(cfg,adId):null;
+  if (adId) cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:ad?adName(ad):"",nav:false,layout:"cinematic",hideCrumbs:true,sections:ad?[{...plainCarousel(ad),hidden:false}]:[]}]};
   cfg=localize(pinBranches(expandBlocks(cfg))); NUM.on=cfg.site.showNumbers===true;
   const md=(cfg.modals||[]).find(m=>m.id===id); if (!md) return;
   MS.cfg=cfg; MS.opener=document.activeElement;
