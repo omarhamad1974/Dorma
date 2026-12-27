@@ -84,6 +84,6 @@ export const driftAt = (t, calm = false) => { const a = calm ? 0.5 : 1; return {
     (room: where it starts and ends, from 0 at the top to 1 at the bottom of the carousel). */
 export function onStage(pose, v, { phone = false, rtl = false, room = [0.12, 0.38] } = {}) {
   const s = rtl ? -1 : 1;
-  if (phone) { const tall = Math.max(0.12, room[1] - room[0]); return { x: pose.x * 0.18 * s * v.w, y: (0.5 - (room[0] + room[1]) / 2 + (pose.y - 0.05) * tall) * v.h, k: Math.min(v.w * 0.42, v.h * tall * 0.56) * (pose.k / 0.34), turn: pose.turn * s, tilt: pose.tilt }; }
+  if (phone) { const tall = Math.max(0.12, room[1] - room[0]); return { x: pose.x * 0.18 * s * v.w, y: (0.5 - (room[0] + room[1]) / 2 + (pose.y - 0.05) * tall) * v.h, k: Math.min(v.w * 0.42, v.h * tall * 0.6) * (pose.k / 0.34), turn: pose.turn * s, tilt: pose.tilt }; }
   return { x: pose.x * s * v.w, y: pose.y * v.h, k: Math.min(v.h, v.w * 0.62) * pose.k, turn: pose.turn * s, tilt: pose.tilt };
 }

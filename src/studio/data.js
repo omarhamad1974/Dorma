@@ -416,8 +416,12 @@ const ITEM_HIDE=(sub="Hide the small line above the title")=>[["hideSub","toggle
 const ACTION_FIELDS = [["action","action","Action"]];
 const SECTION_TYPES = {
   heroCarousel: { label:"Hero carousel", fields:[
-    ["change","select","How pictures change",{options:CHANGES,aka:["carousel transition","halftone","cmyk dots","printed dots"],hint:"Printed dots: the next picture arrives as cyan, magenta and yellow dots, starting from the step that was pressed."}],
+    ["change","select","How pictures change",{options:CHANGES,aka:["carousel transition","halftone","cmyk dots","printed dots"],hint:"Printed dots: the next picture arrives as cyan, magenta and yellow dots, starting from the step that was pressed. Walk: every picture hangs in one long hall, and the visitor walks from one to the next."}],
     ["dotSize","range","Size of the dots",{min:.5,max:2.5,step:.1,theme:true,when:s=>s.change==="dots"}],
+    ["hallBg","color","Colour of the hall",{optional:true,placeholder:"The dark page colour",when:s=>s.change==="walk",aka:["gallery","exhibition","walk through"]}],
+    ["hallGates","toggle","A coloured gate before every new slide",{when:s=>s.change==="walk"}],
+    ["hallDots","toggle","Printed dots on the floor",{when:s=>s.change==="walk"}],
+    ["hallMirror","toggle","Pictures mirror in the floor",{when:s=>s.change==="walk"}],
     ["steps","select","What the flow buttons do",{options:STEP_MODES,aka:["steps on the slide","carousel story","flow changes the picture"],hint:"Change the slide: the flow plays by itself, one step after another, then the next slide begins. A step uses its own picture and detail text; when it has none, they come from the service or pop-up it opens."}],
     ["object","select","3D object",{options:OBJ_MODES,aka:["3d carousel","3d model on the carousel","moving object"],hint:"It stands over the pictures, opposite the words, and takes a new pose with every slide and step. A different object for each slide or step comes from the service it shows (Services and categories → its 3D model); a slide can choose its own."}],
     ["objModel","media","The object (empty = the megaphone)",{wide:true,allowNone:true,noAuto:true,kinds:["model"],noun:"3D models",when:s=>!!s.object}],

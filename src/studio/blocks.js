@@ -407,6 +407,9 @@ TEMPLATES.push(
     make: () => ({ ...OBJECT_CAROUSEL(), object: "one", objModel: "3d-models/agency-megaphone.glb", objBehind: "dim", change: "dots" }) },
   { id: "hero-object-each", group: "intro", type: "heroCarousel", label: "Hero carousel: a different 3D object for each service", hint: "Every service shows its own 3D object on a plain colour: one leaves, the next arrives. The slides fill themselves from your services tree.",
     make: () => ({ ...OBJECT_CAROUSEL(), object: "step", objBehind: "colour", objBg: "#0b3a66", change: "fade" }) });
+/* A walk through a hall of pictures (walkhall.js). */
+TEMPLATES.push({ id: "hero-walk", group: "intro", type: "heroCarousel", label: "Hero carousel: walk through a hall of your pictures", hint: "Every picture hangs as a large print in one long 3D hall, and visitors walk from one to the next. A coloured gate opens each new slide. It fills itself from your services tree.",
+  make: () => ({ ...OBJECT_CAROUSEL(), change: "walk", hallGates: true, hallDots: true, hallMirror: true, timing: { change: 2.2 } }) });
 /* Parts for the ready-made runs, pop-ups and page starters below (service at a glance, materials, project story, campaign,
    trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
 const TBS_EN = TBS.en, TBS_AR = TBS.ar;
