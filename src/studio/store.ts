@@ -2,6 +2,7 @@
    live  = what visitors see (site_config row 'live')
    draft = what the studio is editing (row 'draft', autosaved), published to live on demand
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
+import { filesFor } from './mediadivision';
 import { FN_TIMEOUT_MS, STOPPED as AI_STOPPED, TIMED_OUT as AI_TIMED_OUT } from './aicall';
 import { jobPrice } from './printforms';
 import { cleanCosts } from './printcost';
@@ -841,6 +842,33 @@ export async function saveKit(name: string, kind: string, note: string, config: 
 export async function deleteKit(id: string): Promise<boolean> {
   if (Store.mode === 'db') { const { error } = await db().from('site_kits').delete().eq('id', id); return !error; }
   const all = localKits(); delete all[id]; LS.set(KITS_KEY, all); return true;
+}
+
+/** Copies Library items into another site's draft, each with its own stored file (mediadivision.js filesFor). Nothing is
+    published. Items already there are left out. The save only goes in if nobody changed that draft in between. */
+export async function copyFilesToSite(site: string, items: Config[]): Promise<{ added: number; failed: number; error?: string }> {
+  const none = { added: 0, failed: 0 };
+  if (Store.mode !== 'db') {
+    const all = localSites(), r = all[site]; if (!r) return { ...none, error: 'That site is not here.' };
+    const d = r.draft as Config, add = filesFor(d, items); d.media = [...(d.media || []), ...add]; LS.set(SITES_KEY, all); return { added: add.length, failed: 0 };
+  }
+  const api = media(); if (!api) return { ...none, error: 'Sign in again to copy files.' };
+  const stored: Record<string, { id: string; url: string }> = {}, bad = new Set<string>();
+  for (let turn = 0; turn < 3; turn++) {
+    const { data, error } = await db().from('sites').select('draft, rev').eq('id', site).maybeSingle();
+    if (error || !data) return { ...none, error: 'That site could not be read. Nothing was changed.' };
+    const draft = data.draft as Config, add: Config[] = [];
+    for (const m of filesFor(draft, items)) {
+      if (bad.has(m.copyOf)) continue;
+      if (m.assetId) try { const f = stored[m.copyOf] || (stored[m.copyOf] = await api.copy(m.assetId, site)); m.assetId = f.id; m.url = f.url; } catch { bad.add(m.copyOf); continue; }
+      add.push(m);
+    }
+    if (!add.length) return { added: 0, failed: bad.size };
+    const saved = await db().from('sites').update({ draft: { ...draft, media: [...(draft.media || []), ...add] } }).eq('id', site).eq('rev', data.rev).select('rev');
+    if (saved.error) return { ...none, error: 'Not saved. Your role may not change that site.' };
+    if (saved.data && saved.data.length) return { added: add.length, failed: bad.size };
+  }
+  return { ...none, error: 'That site is being edited now. Try again in a moment.' };
 }
 
 /* ---------- client hosting (studio → Site care → Client hosting, owner only) ----------
