@@ -13,17 +13,19 @@ import { newCode, normalizeProposal } from './proposals';
 import { normalizeClient, clientName } from './clients';
 import { allLabels } from './labels';
 import { inCategory } from './libcats';
-import { styleColours } from './stylekit';
-import { TEMPLATES, DENSITY, PER_SERVICE, LANG_OPTS, WORDS, isPortfolio, normalizePortfolio, portfolioNotes, pagesOf, photosFor, unitsOf, moveUnit, serviceTree, chosenServices, servicePool,
+import { TEMPLATES, DENSITY, PER_SERVICE, LANG_OPTS, FORMATS, PARTS, STEP_ICONS, WORDS, isPortfolio, newProfile, canSquare, sizeOf, itemsOf, setItems, normalizePortfolio, portfolioNotes, pagesOf, photosFor, unitsOf, moveUnit, serviceTree, chosenServices, servicePool,
   siteWords, setWords, contactOf, dpiAt, quality, fileName, photoScale } from './portfolio';
-import { portfolioHtml, placedPhotos, fitPages } from './portfoliodoc';
+import { portfolioHtml, placedPhotos, fitPages, baseColours } from './portfoliodoc';
 
 const SHOP_DPI = 0, SHARE_DPI = 220; // 0 = the photo's full size
 const V = { open: '', add: '', page: {}, fold: {} };
 const rowsOf = () => (Proposals.rows || []).filter(isPortfolio);
 const id = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
-const nameOf = (r) => { const p = r.data.portfolio || {}, c = plain(r.data.client && r.data.client.name); return p.name || c || 'Portfolio for anyone'; };
-const kindOf = (r) => { const p = normalizePortfolio(r.data.portfolio); return TEMPLATES.find((t) => t.id === p.style).label + ' · ' + (p.lang === 'ar' ? 'Arabic' : 'English'); };
+const nameOf = (r) => { const p = r.data.portfolio || {}, c = plain(r.data.client && r.data.client.name); return p.name || c || (p.kind === 'profile' ? 'Company profile' : 'Portfolio for anyone'); };
+const kindOf = (r) => { const p = normalizePortfolio(r.data.portfolio); return TEMPLATES.find((t) => t.id === p.style).label + ' · ' + ({ ar: 'Arabic', both: 'English and Arabic' }[p.lang] || 'English'); };
+const firstLang = (p) => (p.lang === 'ar' ? 'ar' : 'en');
+/** A photo's address; our drawn objects sit beside the site's own files. */
+const picUrl = (m) => (m.still ? import.meta.env.BASE_URL + m.still : mediaUrl(m));
 const again = () => openPanel('portfolio');
 
 /* ---------- list ---------- */
@@ -42,9 +44,10 @@ export async function panelPortfolio(body) {
   Clients.rows = (Clients.rows || []).map(normalizeClient);
   body.textContent = '';
   const ro = Admin.readOnly, list = rowsOf();
-  body.append(h('p', { class: 'adm-intro', text: 'A portfolio is a PDF of your work to send to a client. It starts from your services, their texts and the photos you labelled. What you change here stays in this portfolio: the site stays as it is.' }), saveNote());
-  if (!ro) body.append(h('div', { class: 'pr-tools' }, h('button', { class: 'btn primary sm', type: 'button', html: IC.plus + 'New portfolio', onclick: () => void addRow(newRow({}), 'Portfolio made from your services. Change anything you like.') })));
-  if (!list.length) { body.append(card('No portfolios yet', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Press New portfolio. All its pages are filled for you, then you pick the look, the services and the photos.' }))); return; }
+  body.append(h('p', { class: 'adm-intro', text: 'A portfolio is a PDF of your work to send to a client. It starts from your services, their texts and the photos you labelled. What you change here stays in this portfolio: the site stays as it is. A company profile is made the same way, with pages for what you do, your machines and how you work.' }), saveNote());
+  if (!ro) body.append(h('div', { class: 'pr-tools' }, h('button', { class: 'btn primary sm', type: 'button', html: IC.plus + 'New portfolio', onclick: () => void addRow(newRow({}), 'Portfolio made from your services. Change anything you like.') }),
+    ...[['inks', 'New company profile'], ['agency', 'New Agency profile']].map(([style, text]) => h('button', { class: 'btn sm', type: 'button', html: IC.plus + text, onclick: () => void addRow(newRow(newProfile(Store.draft, style)), 'Profile made. Fill in the machines and change anything you like.') }))));
+  if (!list.length) { body.append(card('No portfolios yet', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Press New portfolio, or New company profile. All its pages are filled for you, then you pick the look, the services and the photos.' }))); return; }
   masterDetail(body, { items: rowsOf, selKey: 'portfolio', label: nameOf, kind: kindOf, detail: (r, redrawList) => detail(r, redrawList) });
 }
 function saveNote() {
@@ -67,7 +70,8 @@ function detail(r, redrawList) {
       card('Who it is for', clientFields(r, p, c, changed), rowButtons(r, p)),
       card('Template and colours', lookFields(D, p, changed)),
       card('Services and photos', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Tick what this client should see. The number is how many photos each one can use.' }), services, photoFields(D, p, changed)),
-      card('Pages', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Move, hide or edit each part. Start with the cover photo: it is the first thing the client sees.' }), pages, addPage(p, changed)),
+      card('Parts of a company profile', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Switch on what this PDF needs. Each part then shows under Pages, where you fill it in.' }), partFields(p, changed)),
+      card('Pages', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Move, hide or edit each part. Start with the cover photo: it is the first thing the client sees.' }), pages, h('div', { class: 'pf-acts' }, addPage(p, changed), addCase(p, changed))),
       card('Your contact details', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Shown on the last page. Empty boxes use the ones in Site basics.' }), contactFields(D, p, changed))),
     pv.el);
 }
@@ -87,6 +91,10 @@ function clientFields(r, p, c, changed) {
     F(p, 'lang', 'select', 'Language of the PDF', { options: LANG_OPTS }, () => { changed(); }),
     F(p, 'name', 'text', 'Name in the studio (only you see it)', { noAi: true }, () => changed('words')));
 }
+function partFields(p, changed) {
+  const on = Object.fromEntries(PARTS.map(([k]) => [k, p.parts.includes(k)]));
+  return fieldsFor(on, PARTS.map(([k, l]) => [k, 'toggle', l]), () => { p.parts = PARTS.map((x) => x[0]).filter((k) => on[k]); changed(); });
+}
 function rowButtons(r, p) {
   if (Admin.readOnly) return null;
   return h('div', { class: 'pf-acts' },
@@ -95,14 +103,17 @@ function rowButtons(r, p) {
       yes: async () => { if (await deleteProposal(r)) { toast('Portfolio deleted'); again(); } else toast("Couldn't delete it. Try again."); } }) }));
 }
 function lookFields(D, p, changed) {
+  const size = h('div', {});
   const box = h('div', { class: 'pf-looks', role: 'radiogroup', 'aria-label': 'Template' }), cols = h('div', {});
   const draw = () => { box.textContent = '';
     TEMPLATES.forEach((t) => box.append(h('button', { type: 'button', role: 'radio', class: 'pf-look' + (p.style === t.id ? ' on' : ''), 'aria-checked': String(p.style === t.id), onclick: () => { p.style = t.id; draw(); changed(); } },
       h('i', { class: 'pf-art a-' + t.id, 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('b', { text: t.label }), h('span', { text: t.say }))));
-    const s = styleColours(D.theme, p.style), o = (k) => ({ optional: true, fallback: s[k], globalLabel: "Use the style's colour", placeholder: 'Style' }), done = () => changed('words');
-    cols.textContent = ''; cols.append(fieldsFor(p.colours, [['pop', 'color', 'Main colour', o('pop')], ['paper', 'color', 'Light colour (paper)', o('paper')], ['deep', 'color', 'Dark colour (words)', o('deep')]], done)); };
+    const s = baseColours(D, p.style), o = (k) => ({ optional: true, fallback: s[k], globalLabel: "Use the style's colour", placeholder: 'Style' }), done = () => changed('words');
+    cols.textContent = ''; cols.append(fieldsFor(p.colours, [['pop', 'color', 'Main colour', o('pop')], ['paper', 'color', 'Light colour (paper)', o('paper')], ['deep', 'color', 'Dark colour (words)', o('deep')]], done));
+    size.textContent = ''; size.append(canSquare(p.style) ? fieldsFor(p, [['format', 'select', 'Page size', { options: FORMATS }], p.style === 'agency' ? ['brand', 'text', "Name on the pages (empty = the site's name)", { wide: true, noAi: true }] : null], () => changed())
+      : h('p', { class: 'adm-intro', style: 'margin:0', text: 'This template is A4 landscape. Square pages come with Print and production and with Agency.' })); };
   draw();
-  return h('div', { class: 'pf-stack' }, box, cols);
+  return h('div', { class: 'pf-stack' }, box, size, cols);
 }
 function photoFields(D, p, changed) {
   const labels = allLabels(D.media).map((x) => x.label), opts = [['', 'Every photo of the service'], ...labels.map((l) => [l, 'Only photos labelled “' + l + '”'])];
@@ -128,18 +139,18 @@ function servicesList(D, p, box, changed) {
 }
 
 /* ---------- pages ---------- */
-const UNIT = { cover: 'Cover', about: 'About', contents: 'Contents', clients: 'Client logos', contact: 'Contact' };
+const UNIT = { cover: 'Cover', about: 'About', contents: 'Contents', clients: 'Client logos', contact: 'Contact', company: 'What we do', printing: 'Printing machines', finishing: 'Finishing machines', workflow: 'How we work', thanks: 'Letters of appreciation' };
 function pagesList(D, r, p, box, changed, pv) {
   const units = unitsOf(D, p), pics = photosFor(D, p), pages = pagesOf(D, p, r.data.client), placed = placedPhotos(p, pages);
   box.textContent = '';
   units.forEach((u, i) => {
-    const nos = pages.filter((x) => x.unit === u.id).map((x) => x.no), list = pics[u.id] || [], open = V.open === r.id + u.id;
-    const title = u.kind === 'service' ? plain(p.own[u.id] && p.own[u.id].title.en ? p.own[u.id].title : u.c.label) : u.kind === 'extra' ? plain(p.own[u.id] && p.own[u.id].title) || 'Page of your own' : UNIT[u.kind];
+    const nos = pages.filter((x) => x.unit === u.id && x.lang === firstLang(p)).map((x) => x.no), list = pics[u.id] || [], open = V.open === r.id + u.id;
+    const title = u.kind === 'service' ? plain(p.own[u.id] && p.own[u.id].title.en ? p.own[u.id].title : u.c.label) : u.kind === 'extra' ? plain(p.own[u.id] && p.own[u.id].title) || 'Page of your own' : u.kind === 'case' ? 'Case study: ' + (plain(p.own[u.id] && p.own[u.id].title) || 'no name yet') : UNIT[u.id];
     const act = (label, html, on, off) => h('button', { type: 'button', class: 'btn sm', title: label, 'aria-label': label + ': ' + title, html, disabled: off || null, onclick: on });
     box.append(h('div', { class: 'pf-unit' + (u.hidden ? ' off' : '') + (open ? ' open' : '') },
       h('div', { class: 'pf-row' },
         h('button', { type: 'button', class: 'pf-name', 'aria-expanded': String(open), onclick: () => { V.open = open ? '' : r.id + u.id; V.add = ''; pagesList(D, r, p, box, changed, pv); if (!open && nos[0]) pv.go(nos[0]); } },
-          h('b', { text: title }), h('small', { text: u.hidden ? 'Hidden' : (nos.length > 1 ? 'Pages ' + nos[0] + ' to ' + nos[nos.length - 1] : 'Page ' + nos[0]) + (['contact'].includes(u.kind) ? '' : list.length ? '' : ' · no photo') })),
+          h('b', { text: title }), h('small', { text: u.hidden ? 'Hidden' : (nos.length > 1 ? 'Pages ' + nos[0] + ' to ' + nos[nos.length - 1] : 'Page ' + nos[0]) + (['contact', 'machines'].includes(u.kind) ? '' : list.length ? '' : ' · no photo') })),
         act('Move up', '&#8593;', () => { if (moveUnit(D, p, u.id, -1)) changed(); }, i < 2),
         act('Move down', '&#8595;', () => { if (moveUnit(D, p, u.id, 1)) changed(); }, i < 1 || i === units.length - 1),
         h('button', { type: 'button', class: 'btn sm', text: u.hidden ? 'Show' : 'Hide', 'aria-label': (u.hidden ? 'Show: ' : 'Hide: ') + title, onclick: () => { p.hide = u.hidden ? p.hide.filter((x) => x !== u.id) : [...p.hide, u.id]; changed(); } })),
@@ -150,17 +161,41 @@ function addPage(p, changed) {
   if (Admin.readOnly) return null;
   return h('button', { type: 'button', class: 'btn sm', html: IC.plus + 'Add a page of your own', onclick: () => { const u = uid('x'); p.extra.push(u); p.own[u] = { title: { ...WORDS.extra }, text: { en: '', ar: '' }, media: [], captions: {} }; V.open = Admin.sel.portfolio + u; changed(); } });
 }
-const ONE = ['cover', 'about', 'contents'];
+function addCase(p, changed) {
+  if (Admin.readOnly) return null;
+  return h('button', { type: 'button', class: 'btn sm', html: IC.plus + 'Add a case study', onclick: () => { const u = uid('case-'); p.cases.push(u); p.own[u] = { title: { en: '', ar: '' }, text: { en: '', ar: '' }, media: [], captions: {} }; V.open = Admin.sel.portfolio + u; changed(); } });
+}
+/* the lines of a part: [what one is called, its fields, can lines be added] */
+const LINES = {
+  company: ['Service', [['title', 'text', 'Name'], ['text', 'area', 'A line about it', { wide: true, rich: false }]], true],
+  machines: ['Machine', [['what', 'text', 'What it is for'], ['title', 'text', 'Name and model'], ['text', 'area', 'Facts, one per line (for example “Largest sheet: 35 × 50 cm”)', { wide: true, rich: false, noAi: true }], ['media', 'media', 'Its photo', { wide: true }]], true],
+  workflow: ['Step', [['title', 'text', 'Name'], ['text', 'area', 'What happens', { wide: true, rich: false }], ['icon', 'select', 'Drawing', { options: STEP_ICONS }]], true],
+  case: ['Part', [['what', 'text', 'Heading'], ['text', 'area', 'Text', { wide: true, rich: false }]], false],
+};
+function linesEditor(D, p, u, changed) {
+  const [noun, fields, more] = LINES[u.kind], items = clone(itemsOf(D, p, u)), box = h('div', { class: 'pf-lines' }), own = !!(p.own[u.id] && p.own[u.id].items);
+  const keep = (what) => { setItems(D, p, u, items); changed(what); };
+  const b = (label, html, on, off) => h('button', { type: 'button', class: 'btn sm', title: label, 'aria-label': label, html, disabled: off || null, onclick: on });
+  items.forEach((x, i) => box.append(h('div', { class: 'pf-line' },
+    h('div', { class: 'pf-row' }, h('b', { text: noun + ' ' + (i + 1) }), ...(more ? [b('Earlier', '&#8593;', () => { items.splice(i - 1, 0, items.splice(i, 1)[0]); keep(); }, !i), b('Later', '&#8595;', () => { items.splice(i + 1, 0, items.splice(i, 1)[0]); keep(); }, i === items.length - 1), b('Take out', IC.x, () => { items.splice(i, 1); keep(); })] : [])),
+    fieldsFor(x, fields, () => keep('words')))));
+  const acts = [more ? h('button', { type: 'button', class: 'btn sm', html: IC.plus + 'Add a ' + noun.toLowerCase(), onclick: () => { items.push({ what: { en: '', ar: '' }, title: { en: '', ar: '' }, text: { en: '', ar: '' }, media: '', icon: '' }); keep(); } }) : null,
+    own && u.kind !== 'case' ? h('button', { type: 'button', class: 'btn sm', text: u.kind === 'company' ? 'Back to your services' : 'Back to the first list', onclick: () => { delete p.own[u.id].items; changed(); } }) : null].filter(Boolean);
+  if (u.kind === 'machines') box.prepend(h('p', { class: 'adm-intro', style: 'margin:0', text: 'Use your own photo and the figures from the machine’s papers. Anything left empty shows “to be added” on the page.' }));
+  return h('div', { class: 'pf-pics' }, box, h('div', { class: 'pf-acts' }, ...acts));
+}
+const ONE = ['cover', 'about', 'contents', 'company', 'workflow'];
 const SAY = { good: 'Prints well', fair: 'Prints fine', soft: 'Small for print' };
 function unitEditor(D, r, p, u, list, placed, changed, redraw) {
   const site = siteWords(D, u), o = p.own[u.id] || {}, now = { title: { en: '', ar: '' }, text: { en: '', ar: '' } }, box = h('div', { class: 'pf-edit' });
   ['title', 'text'].forEach((k) => { const v = o[k] || {}; now[k] = { en: v.en || site[k].en, ar: v.ar || site[k].ar }; });
   const typed = () => { setWords(p, u, site, now); changed('words'); };
   const own = !!(o.title && (o.title.en || o.title.ar || o.text.en || o.text.ar)), words = u.kind !== 'contents' && u.kind !== 'clients';
-  box.append(fieldsFor(now, [['title', 'text', 'Title', { wide: true }], words ? ['text', 'area', u.kind === 'cover' ? 'Line under the title (optional)' : 'Text', { wide: true, rich: false }] : null], typed));
-  if (own && u.kind !== 'extra') box.append(h('button', { type: 'button', class: 'btn sm', text: "Back to the site's words", onclick: () => { p.own[u.id].title = { en: '', ar: '' }; p.own[u.id].text = { en: '', ar: '' }; changed(); } }));
-  if (u.kind !== 'contact') box.append(photosEditor(D, p, u, list, placed, changed, redraw));
-  if (u.kind === 'extra') box.append(h('button', { type: 'button', class: 'btn sm', html: IC.x + 'Delete this page', onclick: () => askConfirm({ msg: 'Delete this page from the portfolio? Its photos stay in the Library.', yesLabel: 'Delete', yes: () => { p.extra = p.extra.filter((x) => x !== u.id); delete p.own[u.id]; V.open = ''; changed(); } }) }));
+  box.append(fieldsFor(now, [['title', 'text', 'Title', { wide: true }], words ? ['text', 'area', u.kind === 'cover' ? 'Line under the title (optional)' : LINES[u.kind] || u.kind === 'thanks' ? 'Opening line (optional)' : 'Text', { wide: true, rich: false }] : null], typed));
+  if (own && u.kind !== 'extra' && u.kind !== 'case') box.append(h('button', { type: 'button', class: 'btn sm', text: "Back to the site's words", onclick: () => { p.own[u.id].title = { en: '', ar: '' }; p.own[u.id].text = { en: '', ar: '' }; changed(); } }));
+  if (LINES[u.kind]) box.append(linesEditor(D, p, u, changed));
+  if (u.kind !== 'contact' && u.kind !== 'machines') box.append(photosEditor(D, p, u, list, placed, changed, redraw));
+  if (u.kind === 'extra' || u.kind === 'case') box.append(h('button', { type: 'button', class: 'btn sm', html: IC.x + (u.kind === 'case' ? 'Delete this case study' : 'Delete this page'), onclick: () => askConfirm({ msg: 'Delete this page from the portfolio? Its photos stay in the Library.', yesLabel: 'Delete', yes: () => { p.extra = p.extra.filter((x) => x !== u.id); p.cases = p.cases.filter((x) => x !== u.id); delete p.own[u.id]; V.open = ''; changed(); } }) }));
   return box;
 }
 function photosEditor(D, p, u, list, placed, changed, redraw) {
@@ -174,10 +209,10 @@ function photosEditor(D, p, u, list, placed, changed, redraw) {
     cap.x = typeof cap.x === 'string' ? { en: cap.x, ar: '' } : { en: cap.x.en || '', ar: cap.x.ar || '' };
     const swap = (d) => { const n = ids.slice(), j = i + d; [n[i], n[j]] = [n[j], n[i]]; put(n); };
     const b = (label, html, on, off) => h('button', { type: 'button', class: 'btn sm', title: label, 'aria-label': label, html, disabled: off || null, onclick: on });
-    grid.append(h('figure', { class: 'pf-photo' }, h('img', { src: mediaUrl(m), alt: plain(m.label) || '', loading: 'lazy' }),
+    grid.append(h('figure', { class: 'pf-photo' }, h('img', { src: picUrl(m), alt: plain(m.label) || '', loading: 'lazy' }),
       ql ? h('em', { class: 'q-' + ql, text: SAY[ql] }) : null,
       one || u.kind === 'clients' && !list.length ? null : h('div', { class: 'pf-pbtn' }, b('Earlier', '&#8249;', () => swap(-1), !i), b('Later', '&#8250;', () => swap(1), i === list.length - 1), b('Take out', IC.x, () => put(ids.filter((x) => x !== m.id)))),
-      one || u.kind === 'clients' ? null : F(cap.x, p.lang, 'text', p.lang === 'ar' ? 'Caption (Arabic)' : 'Caption', { noAi: true, lang: p.lang }, () => { rec().captions[m.id] = cap.x; changed('words'); })));
+      one || u.kind === 'clients' ? null : h('div', {}, ...(p.lang === 'both' ? ['en', 'ar'] : [p.lang]).map((l) => F(cap.x, l, 'text', l === 'ar' ? 'Caption (Arabic)' : 'Caption', { noAi: true, lang: l }, () => { rec().captions[m.id] = cap.x; changed('words'); })))));
   });
   const drawer = h('div', { class: 'pf-drawer' }), was = { ...PICK };
   const close = () => { Object.assign(PICK, was); V.add = ''; drawer.textContent = ''; };
@@ -189,25 +224,25 @@ function photosEditor(D, p, u, list, placed, changed, redraw) {
   return h('div', { class: 'pf-pics' }, h('b', { text: one ? 'Photo' : 'Photos' + (list.length ? ' (' + list.length + ')' : '') }), list.length ? grid : h('p', { class: 'adm-intro', style: 'margin:0', text: 'No photos yet.' }),
     h('div', { class: 'pf-acts' }, h('button', { type: 'button', class: 'btn sm primary', html: (one ? IC.media : IC.plus) + (one ? 'Choose the photo' : 'Add photos'), onclick: openPick }),
       one && list.length ? h('button', { type: 'button', class: 'btn sm', text: 'No photo', onclick: () => put([]) }) : null,
-      !auto && u.kind !== 'extra' ? h('button', { type: 'button', class: 'btn sm', text: 'Back to automatic photos', onclick: () => { delete p.own[key].media; changed(); } }) : null), drawer);
+      !auto && !['extra', 'case', 'thanks'].includes(u.kind) ? h('button', { type: 'button', class: 'btn sm', text: 'Back to automatic photos', onclick: () => { delete p.own[key].media; changed(); } }) : null), drawer);
 }
 
 /* ---------- the pages, drawn ---------- */
 const abs = (u) => { try { return u ? new URL(u, location.href).href : ''; } catch { return ''; } };
 function options(p, c, extra) {
-  const D = Store.draft, W = Object.fromEntries(['phone', 'whatsapp', 'email', 'web', 'both'].map((k) => [k, WORDS[k][p.lang]])), lg = c.logo ? mediaItem(D, c.logo) : null;
-  return { css, words: W, src: (m) => abs(mediaUrl(m)), logos: { light: abs(logoVersionUrl(D, 'colour')), dark: abs(logoVersionUrl(D, 'white')) }, clientLogo: abs((lg && mediaUrl(lg)) || c.logoSrc), clientBg: c.logoBg, ...extra };
+  const D = Store.draft, lg = c.logo ? mediaItem(D, c.logo) : null;
+  return { css, src: (m) => abs(picUrl(m)), logos: { light: abs(logoVersionUrl(D, 'colour')), dark: abs(logoVersionUrl(D, 'white')) }, clientLogo: abs((lg && mediaUrl(lg)) || c.logoSrc), clientBg: c.logoBg, ...extra };
 }
 function preview(r, p) {
   const frame = h('iframe', { class: 'pf-frame', title: 'The pages of the PDF', tabindex: '-1' }), stage = h('div', { class: 'pf-stage' }, frame), notes = h('div', { class: 'pf-notes' }), count = h('span', { class: 'pf-count', role: 'status' });
-  const PW = 297 / 25.4 * 96, PH = 210 / 25.4 * 96; let pages = [], timer = 0, last = [], long = [];
+  let PW = 0, PH = 0, pages = [], timer = 0, last = [], long = [];
   const at = () => Math.max(1, Math.min(pages.length, V.page[r.id] || 1));
-  const size = () => { const w = stage.clientWidth; if (!w) return; frame.style.width = PW + 'px'; frame.style.height = PH + 'px'; frame.style.transform = 'scale(' + w / PW + ')'; stage.style.height = Math.floor(w * PH / PW) + 'px'; };
+  const size = () => { const z = sizeOf(p); PW = z.w / 25.4 * 96; PH = z.h / 25.4 * 96; const w = stage.clientWidth; if (!w) return; frame.style.width = PW + 'px'; frame.style.height = PH + 'px'; frame.style.transform = 'scale(' + w / PW + ')'; stage.style.height = Math.floor(w * PH / PW) + 'px'; };
   const show = () => { const d = frame.contentDocument, n = at(); if (!d || !d.body) return; d.querySelectorAll('.sheet').forEach((s) => { s.style.visibility = +s.dataset.no === n ? '' : 'hidden'; s.style.position = 'absolute'; s.style.top = '0'; });
     count.textContent = 'Page ' + n + ' of ' + pages.length; prev.disabled = n <= 1; next.disabled = n >= pages.length; };
   const go = (n) => { V.page[r.id] = n; show(); };
   const prev = h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Previous page', html: '&#8249;', onclick: () => go(at() - 1) }), next = h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Next page', html: '&#8250;', onclick: () => go(at() + 1) });
-  const drawNotes = () => { const all = [...portfolioNotes(pages, placedPhotos(p, pages)), ...long.map((n) => ({ page: n, text: 'Page ' + n + ': the text is too long for the page. Shorten it.' }))]; notes.textContent = '';
+  const drawNotes = () => { const all = [...portfolioNotes(pages, placedPhotos(p, pages), p.kind === 'profile' ? p.label : ''), ...long.map((n) => ({ page: n, text: 'Page ' + n + ': the text is too long for the page. Shorten it.' }))]; notes.textContent = '';
     if (!all.length) { notes.append(h('p', { class: 'ok', text: 'Nothing to fix. Every page has its photos and texts.' })); return; }
     const d = h('details', { open: V.fold.notes || null }, h('summary', { text: all.length + (all.length === 1 ? ' thing' : ' things') + ' to look at before sending' }), h('ul', {}, ...all.map((x) => h('li', {}, h('button', { type: 'button', class: 'linkish', text: x.text, onclick: () => go(x.page) })))));
     d.addEventListener('toggle', () => { V.fold.notes = d.open; }); notes.append(d); };
@@ -216,10 +251,11 @@ function preview(r, p) {
     pages = pagesOf(Store.draft, p, r.data.client);
     const doc = new DOMParser().parseFromString(portfolioHtml(Store.draft, p, r.data.client, options(p, r.data.client, { pages })), 'text/html'), d = frame.contentDocument;
     if (!d) return;
+    const headKey = p.style + p.lang;
     /* only the pages that changed are replaced, so typing doesn't make the photos blink */
     const now = [...doc.querySelectorAll('.sheet')].map((s) => s.outerHTML);
     [...d.documentElement.attributes].forEach((a) => d.documentElement.removeAttribute(a.name)); [...doc.documentElement.attributes].forEach((a) => d.documentElement.setAttribute(a.name, a.value));
-    if (d.head.dataset.f !== p.style + p.lang) { d.head.innerHTML = doc.head.innerHTML; d.head.dataset.f = p.style + p.lang; }
+    if (d.head.dataset.f !== headKey) { d.head.innerHTML = doc.head.innerHTML; d.head.dataset.f = headKey; }
     const sheets = [...d.querySelectorAll('.sheet')];
     now.forEach((s, i) => { if (last[i] === s && sheets[i]) return; const t = d.createElement('div'); t.innerHTML = s; if (sheets[i]) sheets[i].replaceWith(t.firstChild); else d.body.append(t.firstChild); });
     sheets.slice(now.length).forEach((s) => s.remove()); last = now;
@@ -248,7 +284,7 @@ async function savePdf(r, p, shop, say) {
   const w = window.open('', '_blank'); if (!w) { toast('The browser stopped the new tab. Allow pop-ups for the studio, then press it again.'); return; }
   w.document.write('<!DOCTYPE html><title>Portfolio</title><body style="font:16px system-ui;padding:40px;background:#14181f;color:#fff">Getting the photos ready…</body>');
   const D = Store.draft, c = r.data.client, pages = pagesOf(D, p, c), need = photoScale(placedPhotos(p, pages), shop ? SHOP_DPI : SHARE_DPI), made = new Map(), jobs = [...need.values()]; let done = 0;
-  const work = async () => { for (let j = jobs.pop(); j; j = jobs.pop()) { made.set(j.m.id, await jpeg(abs(mediaUrl(j.m)), j.k, shop ? 0.95 : 0.86)); say('Getting the photos ready… ' + ++done + ' of ' + need.size); if (w.closed) return; } };
+  const work = async () => { for (let j = jobs.pop(); j; j = jobs.pop()) { if (j.m.still) continue; made.set(j.m.id, await jpeg(abs(mediaUrl(j.m)), j.k, shop ? 0.95 : 0.86)); say('Getting the photos ready… ' + ++done + ' of ' + need.size); if (w.closed) return; } };
   await Promise.all([work(), work(), work(), work()]); say('');
   const drop = () => made.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
   if (w.closed) { drop(); return; }

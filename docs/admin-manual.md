@@ -702,6 +702,17 @@ Makes a PDF of your work to send to a client, from your services, their texts an
 - **Save as PDF** opens the pages in a new tab and the print window: choose *Save as PDF* as the printer, leave margins on Default, switch *Background graphics* on. Chrome or Edge on a computer works best.
 - **For the print shop** keeps photos at full size and adds 3 mm of extra colour around the page and cut marks. Colours are RGB: the print shop converts them to CMYK. Words stay real text, so Illustrator can open the file, but it splits paragraphs into lines. Change Arabic here, not in Illustrator.
 
+**Company profile.** Next to New portfolio there are two more buttons: **New company profile** (*Print and production* template: white, brand colours, slanted photos) and **New Agency profile** (*Agency* template: charcoal, warm paper and champagne, no print colours, your name typed instead of the logo). Everything above works the same way, plus:
+- **Page size:** A4 landscape or **square, 210 × 210 mm**. Square pages come with these two templates only.
+- **Language of the PDF:** English, Arabic, or **both** (all English pages, then all Arabic pages, in one file).
+- **Parts of a company profile:** switch on *What we do* (your services in a line each), *Printing machines*, *Finishing machines*, *How we work* and *Letters of appreciation* (off until you want them). They work in every template.
+- **Machines:** under Pages, open the part. Each machine has what it is for, name and model, facts (one per line, such as “Largest sheet: 35 × 50 cm”) and a photo. Use the real figures. Anything empty prints as **to be added**, and the list beside the pages reminds you.
+- **How we work:** steps with a small drawing each. Add, move or take out steps.
+- **Add a case study:** name, a line under it, three short texts (what was needed, what we did, the result) and up to four photos.
+- **Photos:** a service without photos labelled *Dorma work* uses another picture filed under it, never one from the stock search, and the list tells you to check it. The Agency template shows a drawn object instead.
+- The site's numbers (years, team) start switched off in a profile. Check them before you switch them on.
+- The PDF from the browser is for sharing on screen and for office printing. For a press, use **For the print shop** and let them convert the colours.
+
 ### Presentations (Clients → Presentations)
 A presentation is a small website made for one client or lead: a **proposal**, a **price offer** (a quotation with items, VAT and validity, see below), a **showcase** of work, or anything else you want to show them, in the site's look. (They used to be called proposals; old links keep working.)
 - **Client or lead:** pick one from Clients and their name and logo fill in, and the presentation appears on their page and in their signed-in list. **What it is** (Proposal, Offer, Catalogue, Showcase, Other) is the label in their list.
