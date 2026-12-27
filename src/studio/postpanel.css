@@ -1,0 +1,14 @@
+/* Studio › Social › Make a post */
+.op-cols{margin-block:16px}
+.op-cols .mk-left,.op-under{display:flex;flex-direction:column;gap:16px}
+.op-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;align-items:stretch}
+.op-mini{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;min-width:84px;padding:6px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer}
+.op-mini.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.op-mini canvas{max-width:92px;max-height:76px;margin:auto;border-radius:4px;display:block}
+.op-mini span{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;white-space:nowrap}
+.op-mini svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}
+.adm .op-add{flex:0 0 auto;width:128px;align-self:center}
+.op-big{max-height:min(56vh,520px)}
+.op-one{margin-top:12px}
+.op-tpls{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+@media (max-width:980px){.op-cols .mk-right{order:-1}.op-big{max-height:48vh}}

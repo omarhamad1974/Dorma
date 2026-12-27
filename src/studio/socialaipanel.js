@@ -1,7 +1,7 @@
 /* ================= STUDIO › SOCIAL: WRITE THE CAPTIONS WITH AI =================
    Runs the AI captions of socialai.js: one ai-write request per platform (English and Arabic together), checked
-   against the Writing help → Approved wording, then finished with the call to action, link and hashtags. Used by Create posts,
-   Post pictures and One click. Nothing is posted: the captions land in the boxes for the editor to read and change. */
+   against the Writing help → Approved wording, then finished with the call to action, link and hashtags. Used by Make a post
+   and wordsday.js. Nothing is posted: the captions land in the boxes for the editor to read and change. */
 import { Store, callFunction } from './store';
 import { aiEnabled, checkAi } from './ai';
 import { requestBody, viaNote } from './aitext';

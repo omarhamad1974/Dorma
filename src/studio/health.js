@@ -14,7 +14,7 @@ import { applyServicesTree, autoPopupOk } from './servicesfill';
 import { applyServicesOff } from './serviceoff';
 import { CONTACT_TYPES, contactStatus } from './contact';
 import { SECTION_TYPES, mediaSlots, mediaUsage } from './data';
-import { resolvePlacement, brokenPlacements, expandBlocks } from './blocks';
+import { resolvePlacement, brokenPlacements, expandBlocks, blockUses } from './blocks';
 
 const isTx = v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "en" || k === "ar");
 const blank = x => x == null || (typeof x === "string" && !x.trim()) || (Array.isArray(x) && !x.filter(s => typeof s === "string" ? s.trim() : s).length);
@@ -70,6 +70,9 @@ function locate(cfg, path) {
   } else if (k === "blocks" && rest[0]) {
     const b = rest[0].v || {}; words.push("Saved section: " + (P(b.name) || b.id)); go = { panel: "blockLib", sel: b.id }; rest.splice(0, 1);
     if (rest[0] && rest[0].k === "section") rest.splice(0, 1);
+  } else if (k === "adCarousels" && rest[0]) {
+    const a = rest[0].v || {}; words.push("Carousel: " + (P(a.name) || a.id)); go = { panel: "carouselLib", sel: a.id }; rest.splice(0, 1);
+    hidden = !blockUses(cfg, a.id).some((u) => !u.hidden); // on no page: visitors can't meet it
   } else if (k === "flows" && rest[0]) {
     const f = rest[0].v || {}; words.push("Flow: " + (f.name || f.id)); go = { panel: "flows", sel: f.id }; rest.splice(0, 1);
   } else if (k === "posts" && rest[0]) {

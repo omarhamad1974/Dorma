@@ -213,7 +213,7 @@ const STARTER = {
      {type:"block",blockId} for a linked saved section (edited in one place) or a plain copy of the section. See blocks.js. */
   blocks: [],
   davinci: { sections: [], styles: [] }, // designs kept from Design → Da Vinci (davinci.js, davincistyle.js)
-  /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
+  /* My carousels: carousels with a name, for pages, videos and posts (adcarousels.js) */
   adCarousels: [],
   branches: [], // Pages and content → Site basics → Branches (branches.js): { id, title, what, address, phone, phone2, whatsapp, email, hours, map, zoom, media, hidden }
   needs: [],  // Pages and content → Solution finder (needs.js): { id, name, text, desc, services:[category ids], media, icon, page, hidden }
@@ -897,7 +897,7 @@ function mediaSlots(cfg,{all=false}={}){
       walkFields(it,o.fields,[...where,(P(it[o.title])||label+" "+(i+1))],go,hidden||!!it.hidden); }); }); };
   const walkSections=(list,where,go,hidden)=>(list||[]).forEach(s=>{ if (!s||typeof s!=="object") return; const T=SECTION_TYPES[s.type]; if (!T) return; const was=AUTO; AUTO=was||!!(s.autoPics&&s.autoPics.on);
     const name=P(s.title)||P(s.eyebrow)||T.label, g={...go,section:s.id};
-    if (s.type==="heroCarousel"){ const cg=go&&go.panel==="socialAds"?go:g;
+    if (s.type==="heroCarousel"){ const cg=go&&go.panel==="carouselLib"?go:g;
       if (s.defaultMedia) add(s,"defaultMedia",[...where,name,"Default image"],cg,{hidden:hidden||s.hidden});
       if (s.defaultMobileMedia) add(s,"defaultMobileMedia",[...where,name,"Default picture on phones"],cg,{hidden:hidden||s.hidden});
       (s.slides||[]).forEach((x,i)=>{ if (!x||typeof x!=="object") return; const sw=[...where,name,P(x.title)||"Slide "+(i+1)];
@@ -918,7 +918,7 @@ function mediaSlots(cfg,{all=false}={}){
       (m.services||[]).forEach((sv,i)=>{ if (sv&&typeof sv==="object"&&sv.image) add(sv,"image",[...w,P(sv.title)||"Service "+(i+1),"Picture under the title"],go,{optional:true,hidden:!!sv.hidden||!!sv.imageHidden}); }); } else if (m.type!==5){ const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } }
     AUTO=false; walkSections(m.sections,w,go,false); });
   (cfg.blocks||[]).forEach(b=>{ if (b&&typeof b==="object"&&b.section&&typeof b.section==="object") walkSections([b.section],["Saved section: "+(P(b.name)||b.id)],{panel:"blockLib",sel:b.id},false); });
-  (cfg.adCarousels||[]).forEach(a=>{ if (a&&typeof a==="object") walkSections([a],["Ads only carousel"],{panel:"socialAds",sel:a.id},false); });
+  (cfg.adCarousels||[]).forEach(a=>{ if (a&&typeof a==="object") walkSections([a],["Carousel: "+(P(a.name)||a.id)],{panel:"carouselLib",sel:a.id},false); });
   (cfg.flows||[]).forEach(f=>{ if (!f||typeof f!=="object") return; (f.items||[]).forEach((it,i)=>{ if (it&&typeof it==="object"&&it.media) add(it,"media",["Flow: "+(f.name||f.id),P(it.label)||"Item "+(i+1),"Panel image"],{panel:"flows",sel:f.id},{optional:true}); }); });
   (cfg.posts||[]).forEach(p=>{ if (!p||typeof p!=="object") return; add(p,"cover",["Blog: "+(P(p.title)||p.slug||p.id),"Cover image"],{panel:"blog",sel:p.id},{optional:!p.published,hidden:!p.published}); });
   (cfg.media||[]).forEach(m=>{ if (m&&(m.kind==="article"||m.kind==="pdf")&&m.cover) add(m,"cover",[(m.kind==="pdf"?"Library PDF: ":"Library article: ")+P(m.label),"Cover image"],{panel:"media",sel:m.id},{optional:true}); });
@@ -930,7 +930,7 @@ function mediaSlots(cfg,{all=false}={}){
    Starts from the image slots above (named places), then sweeps the rest of the site settings for any field that holds a
    library id (menu logo, loader, backgrounds…) and for [[id|caption]] written in text, so nothing that shows a picture is missed.
    Returns Map id → list of places (words). Hidden sections and draft posts count as used: the picture is still assigned there. */
-const USE_TOP={ needs:"Client needs", branches:"Branches", site:"Site basics", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
+const USE_TOP={ needs:"Client needs", branches:"Branches", site:"Site basics", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Carousels" };
 function mediaUsage(cfg){
   const ids=new Set((cfg.media||[]).map(m=>m&&m.id).filter(Boolean)), use=new Map(), seen=new WeakMap();
   const P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");
