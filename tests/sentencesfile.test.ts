@@ -15,7 +15,8 @@ describe('short sentences in a file', () => {
   it('lists only what is missing', () => expect(missingLines(site()).map((x) => x.c.id)).toEqual(['pp', 'digi', 'office']));
   it('an untouched template changes nothing', () => {
     const cfg = site(), was = JSON.stringify(cfg);
-    const r = addSentences(cfg, matchSentences(cfg, readSentences(sentencesTemplate(cfg))), uid);
+    const read = matchSentences(cfg, readSentences(sentencesTemplate(cfg))); expect(read.every((x: any) => x.id)).toBe(true);
+    const r = addSentences(cfg, read, uid);
     expect([r.added, r.filled]).toEqual([0, 0]); expect(JSON.stringify(cfg)).toBe(was);
   });
   it('a filled template goes to the right places, once', () => {

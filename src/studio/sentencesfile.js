@@ -60,7 +60,8 @@ export function readSentences(md) {
     line[l] = words;
   };
   for (const raw of String(md || '').replace(/\r\n?/g, '\n').split('\n')) {
-    const hm = raw.match(/^#{1,6}\s+(.*)$/);
+    if (/^#\s/.test(raw)) { cur = null; continue; } // the file's own title and what is written under it
+    const hm = raw.match(/^#{2,6}\s+(.*)$/);
     if (hm) {
       const id = (hm[1].match(/<!--\s*([\w-]+)\s*-->/) || [])[1] || '';
       const name = hm[1].replace(/<!--.*?-->/g, '').replace(/\s*#+\s*$/, '').trim(), [en, ...ar] = name.split(/\s+[|｜]\s+/);
