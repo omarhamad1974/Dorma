@@ -44,6 +44,8 @@ import { picLabel } from './piclabelsite'; // editors only: each carousel pictur
 import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; // hero carousel: picture beside the words, slide bars, swipe button
 import './heroside.css';
 import { changeOf, stepsStay, stepScene, nextMoment, STEP_TIMES } from './stepslides'; // hero carousel: steps that stay on the slide
+import { objectFor, objectSettings, poseFor } from './carouselobject';
+import { carouselObject } from './carouselobjectsite'; // hero carousel: a 3D object that moves with the slides
 import { dotsOn, readable, ready, snapshot } from './dotschange'; // printed dots between pictures
 import './stepslides.css';
 import { briefSection, plannerSection } from './briefsite';
@@ -364,14 +366,15 @@ const SECTIONS={
     /* Picture beside the words (heroside.js): a big colour circle behind each slide's picture; a cut-out stands in front of it */
     const SO=heroSideOpts(sec);
     if (SO.side){ root.classList.add("hc-side","hs-"+SO.circle,"hs-"+SO.size); if (SO.color) root.style.setProperty("--hs-c",SO.color); if (SO.bg) root.style.setProperty("--hs-bg",SO.bg); }
+    const OB=SO.side?null:objectSettings(sec), OBC=OB&&OB.behind==="colour"; if (OB) root.classList.add("hc-obj"); if (OB&&OB.behind) root.classList.add("co-"+OB.behind); if (OBC&&OB.bg) root.style.setProperty("--co-c",OB.bg);
     const T=changeOf(M,sec), dotted=T==="dots"&&!SO.side, STAY=stepsStay(sec);
-    const makeSlide=(s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||"";
+    const makeSlide=(s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=OBC?"":s.media||sec.defaultMedia||"";
       const cut=cutoutFor(mid?mediaItem(cfg,mid):null,SO);
       if (SO.side) el.append(h("span",{class:"hs-circle","aria-hidden":"true"}));
       if (cut){ el.classList.add("is-cut"); const img=h("img",{src:cut,alt:"",decoding:"async"}); par.append(img); el.append(par); stage.append(el); return {el,par,node:img,ov:null}; }
       const raw=mediaNode(cfg,mid,{w:1920,hh:1080}); if (raw) par.append(raw); const node=raw?lookForSlide(cfg,sec,mid,par)||raw:null; el.append(par);
-      if (!raw&&!SO.side) el.style.background=noPicBg(cfg);
-      const pmid=s.mobileMedia||sec.defaultMobileMedia||""; // a tall picture for phones (CSS swaps the two at the phone width)
+      if (!raw&&!SO.side&&!OBC) el.style.background=noPicBg(cfg);
+      const pmid=OBC?"":s.mobileMedia||sec.defaultMobileMedia||""; // a tall picture for phones (CSS swaps the two at the phone width)
       if (raw&&pmid&&pmid!==mid){ const pn=mediaNode(cfg,pmid,{w:1080,hh:1920}); if (pn&&pn.tagName==="IMG"){ raw.classList.add("pic-desk"); pn.classList.add("pic-phone"); par.append(pn); } }
       if (dotted) readable(par);
       const L=LK[i]; let ov=null; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
@@ -403,7 +406,10 @@ const SECTIONS={
     if (STAY){ const words=content.querySelector(".hc-words"); words.append(lines,goBox); lines.append(lede);
       Object.values(byId).forEach(c=>{ if (!c) return; c.scenes=c.flow.items.map(it=>stepScene(cfg,it)); c.el.classList.add("hc-steps");
         c.btns.forEach((b,j)=>{ const x=c.scenes[j], pic=x.media?mediaNode(cfg,x.media,{w:120,hh:120,thumb:true}):null, ic=b.querySelector(".ic"); if (b.matches(".k-button,.k-text")&&(pic||ic)){ if (pic&&pic.alt) pic.alt=""; b.prepend(h("span",{class:"th","aria-hidden":"true"},pic||h("span",{html:ic.innerHTML}))); } }); }); }
-    const scene=(i,j)=>{ const x=j>=0&&scenesOf(i)[j]; if (!x||!x.media||x.media===(slides[i].media||sec.defaultMedia)) return S[i]; const k=i+":"+j; return made[k]||(made[k]=makeSlide({...slides[i],media:x.media,mobileMedia:""},i)); };
+    const scene=(i,j)=>{ const x=j>=0&&scenesOf(i)[j]; if (OBC||!x||!x.media||x.media===(slides[i].media||sec.defaultMedia)) return S[i]; const k=i+":"+j; return made[k]||(made[k]=makeSlide({...slides[i],media:x.media,mobileMedia:""},i)); };
+    /* The 3D object over the pictures (carouselobject.js): a pose for every slide and step */
+    const thing=(i,j)=>({ ...objectFor(cfg,sec,slides[i],j>=0?scenesOf(i)[j]:null), pose:poseFor(OB,slides[i],j,slides.slice(0,i).reduce((a,_,k)=>a+1+scenesOf(k).length,0)+j+1,PL[i].words) });
+    const OBJ=OB?carouselObject(cfg,{set:OB,first:thing(0,-1),words:content.querySelector(".hc-words")}):null; if (OBJ){ root.insertBefore(OBJ.el,root.querySelector(".grain")); Site.disposers.push(OBJ.stop); }
     const drawLines=i=>{ if (!STAY) return; [...lines.children].forEach(x=>{ if (x!==lede) x.remove(); }); scenesOf(i).forEach(x=>lines.append(h("p",{class:"hc-step"},x.label?h("b",{text:x.label+(/[.!?؟]$/.test(x.label)?"":".")}):null,x.line))); goBox.style.display=scenesOf(i).some(x=>x.action)?"":"none"; };
     const showStep=(i,j,anim)=>{ if (!STAY) return; const list=scenesOf(i), x=list[j], ps=[...lines.querySelectorAll(".hc-step")]; ps.forEach((p,k)=>p.classList.toggle("on",k===j)); lede.style.visibility=x?"hidden":"";
       goBox.textContent=""; if (x&&x.action) goBox.append(h("button",{class:"more",type:"button",html:waIcon(cfg,x.action)+esc(x.more||plain(sec.linkLabel)||ui("Explore"))+ARROW_SVG,onclick:()=>runAction(cfg,x.action,{goSlide:go})}));
@@ -486,7 +492,7 @@ const SECTIONS={
       t.to(o,{p:1,duration:D,ease:"power1.inOut",onUpdate:()=>DOTS.draw(o.p)},0); if (oa) t.fromTo(oa,{opacity:1},{opacity:0,duration:D},0); if (ob) t.fromTo(ob,{opacity:0},{opacity:1,duration:D},0);
       return t.to(dotCv,{opacity:0,duration:.25},D); };
     let want=null;
-    const near=()=>{ if (!STAY) return; const x=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); scene(x.slide,x.step); }; // the next picture loads while this one is on screen
+    const near=()=>{ if (!STAY&&!OBJ) return; const x=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); if (STAY) scene(x.slide,x.step); if (OBJ) OBJ.ready(thing(x.slide,x.step)); }; // the next picture loads while this one is on screen
     async function go(n,dir,st=-1){
       if (!S[n]||(n===cur&&st===stp)) return; if (busy){ if (STAY) want=[n,dir,st]; return; } busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
       const from=cur, a=scene(cur,stp), b=scene(n,st), same=n===cur, D=timing(n).change||.01, E=ioEase(cfg);
@@ -495,6 +501,7 @@ const SECTIONS={
       a.el.setAttribute("aria-hidden","true"); b.el.setAttribute("aria-hidden","false");
       cur=n; stp=st; if (!same) setActive(n); setSound(st<0?n:-1); const dots=a!==b&&dotted&&!reduce?dotsTween(a,b,n,st,D):null; if (a!==b) kb(n+st+1,b);
       const tl=gsap.timeline({onComplete(){ if (a!==b) gsap.set(a.el,{visibility:"hidden",zIndex:0,opacity:1,scale:1,xPercent:0}); gsap.set(a.par,{xPercent:0}); busy=false; if (want){ const w=want; want=null; if (w[0]!==cur||w[2]!==stp){ go(...w); return; } } near(); startProg(cur); }});
+      if (OBJ) OBJ.show(thing(n,st),{time:Math.max(.9,D),slide:!same});
       if (!same) tl.add(textOut(),0);
       if (a===b) tl.to({},{duration:.5},0);
       else if (dots) tl.add(dots,0);

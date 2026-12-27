@@ -2249,7 +2249,7 @@ function carouselFieldSets(){
 function carouselBody(s,{again,onName=()=>{},top=[],actions=[],ad=false}){
   const K=carouselFieldSets(), tree=s.source==="tree", deco=decoParts(s,{G:Store.draft.motion.deco,carousel:true});
   if (s.autoplay===undefined) s.autoplay=true;
-  if (s.dotSize===undefined) s.dotSize=1; // the slider starts at the designed size
+  if (s.dotSize===undefined) s.dotSize=1; if (s.objSize===undefined) s.objSize=1; if (s.objPhones===undefined) s.objPhones=true; // the sliders start at the designed size
   const fold=(title,sum,...kids)=>h("details",{class:"sec-more"},h("summary",{},h("b",{text:title}),h("span",{text:" · "+sum})),...kids.filter(Boolean));
   /* a card made elsewhere (Slide ideas), as a fold */
   const asFold=(c,sum)=>c?fold(c.querySelector("h2").textContent,sum,...[...c.children].slice(1)):null;
@@ -2262,6 +2262,7 @@ function carouselBody(s,{again,onName=()=>{},top=[],actions=[],ad=false}){
     fold("Words on the slides","where the text and the flow sit, which lines show",h("p",{class:"hint",text:"For every slide. Open a slide above to change only that one."}),fieldsFor(s,K.words)),
     folds.text,folds.cards,folds.logo,
     fold("Motion","how pictures change, steps, timing, sound",fieldsFor(s,K.motion),seeCarousels("Slide transition, slow zoom and seconds per slide")),
+    fold("3D object","an object that moves with the slides and steps",fieldsFor(s,K.object)),
     fold("Layout","height, arrows, dots and counter",fieldsFor(s,K.layout)),
     fold("Name, link and category",(top.length?"name in the studio, ":"")+"default flow, category and auto pictures",...top,fieldsFor(s,K.link),smartBox(s,{kind:"carousel",open:true}))
   ].map(advFoot));
