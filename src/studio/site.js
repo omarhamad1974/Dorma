@@ -43,6 +43,7 @@ import './frames.css';
 import { picLabel } from './piclabelsite'; // editors only: each carousel picture's category (Design → Carousels)
 import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; // hero carousel: picture beside the words, slide bars, swipe button
 import './heroside.css';
+import { flowShow } from './flowshow'; // the big, moving look of a flow
 import { changeOf, stepsStay, stepScene, nextMoment, STEP_TIMES } from './stepslides'; // hero carousel: steps that stay on the slide
 import { objectFor, objectSettings, poseFor } from './carouselobject';
 import { hallSettings } from './walkhall';
@@ -330,7 +331,7 @@ function decorateSection(cfg,sec,el,page){
   if (sec.style&&sec.style.custom){ sectionVars(el.style,sec.style,{own:true}); el.classList.add("sec-own"); el.classList.toggle("sub-c",hexOk(sec.style.sub)); el.classList.toggle("tx-c",hexOk(sec.style.text)); }
   const fu=sec.flowUnder;
   if (fu&&fu.flowId&&sec.type!=="heroCarousel"){
-    const fl=flowBlock(cfg,fu.flowId,{display:fu.display||""});
+    const fo={display:fu.display||""}, fl=flowShow(cfg,fu.flowId,fo)||flowBlock(cfg,fu.flowId,fo);
     if (fl){ const host=el.querySelector(".inner")||el.querySelector(".wrap")||el; const box=h("div",{class:"flow-under al-"+(fu.align||"start")},fl.el); host.append(box); el._flow=fl; }
   }
   if (sec.type!=="heroCarousel"&&sec.type!=="hero"&&sec.type!=="forCover"){ const start=sectionFx(cfg,sec,el); if (start) el._fx=start;
@@ -732,7 +733,7 @@ const SECTIONS={
   flowStrip(cfg,sec){
     const w=h("div",{class:"wrap txt"}), eb=eyebrowEl(sec.num,sec.eyebrow); if (eb) w.append(eb);
     const t=sec.title?h("h2",{class:"h2",text:sec.title}):null; if (t) w.append(t);
-    const fl=sec.flowId?flowBlock(cfg,sec.flowId,{display:sec.display||""}):null; if (fl) w.append(fl.el);
+    const fo={display:sec.display||""}, fl=sec.flowId?flowShow(cfg,sec.flowId,fo)||flowBlock(cfg,sec.flowId,fo):null; if (fl) w.append(fl.el);
     const s=h("section",{class:"sec"},w); s._seq={timing:sec.timing,parts:[["eyebrow",eb,0],["title",t,.1],["flow",fl,.2]]}; return s;
   },
   banner(cfg,sec){

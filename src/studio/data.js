@@ -163,7 +163,7 @@ const STARTER = {
     sectionFx: { in: "none", out: "none", duration: 1 },
     modalClose: "auto",
     /* Headings, icons and cards on every section (each section can use its own: Pages → section → Cards and buttons). */
-    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardSpacePhone: "", cardDesc: "", eyebrowsOff: "", picsMarked: "", postCovers: "", galleryTitles: "", modalMore: "", popCta: "", btnLook: "", waIcon: "", iconAnim: "pop", iconSize: 0.9 }
+    deco: { headStyle: "none", headIn: "", cardHover: "none", cardLook: "", cardRound: "", cardSpace: "", cardSpacePhone: "", cardDesc: "", eyebrowsOff: "", flowLook: "", picsMarked: "", postCovers: "", galleryTitles: "", modalMore: "", popCta: "", btnLook: "", waIcon: "", iconAnim: "pop", iconSize: 0.9 }
   },
   /* Generated placeholder scenes. Replace them with real project photos in the studio (Images). */
   media: [
@@ -395,6 +395,9 @@ const OPT = {
   tileHovers: [["zoom","Picture zooms in"],["lift","Tile lifts"],["glow","Tile glows"],["none","Nothing"]],
   tileSizes: [["","Automatic (follows a pattern)"],["s","Small (1 × 1)"],["w","Wide (2 × 1)"],["t","Tall (1 × 2)"],["l","Large (2 × 2)"],["f","Full row"]],
   flowDesigns: [["row","Row (items side by side)"],["orbit","Circle (items around a centre)"],["timeline","Vertical timeline"],["path","Step path (curved line between steps)"]],
+  flowLooks: [["","Same as every flow"],["show","Big and moving, with pictures"],["plain","Simple, small buttons"]],
+  flowSiteLooks: [["","Simple, small buttons"],["show","Big and moving, with pictures"]],
+  flowSides: [["","At the start of the line (left in English)"],["end","At the end of the line"]],
   cols26: [[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6"]],
   phoneCols: [[1,"1"],[2,"2"]],
   logoPos: [["top","Above the section's content"],["bottom","Below the section's content"],["tl","Pinned to the top-left corner"],["tr","Pinned to the top-right corner"],["bl","Pinned to the bottom-left corner"],["br","Pinned to the bottom-right corner"]]
@@ -996,6 +999,9 @@ function migrateFlow(f,g={}){
   if (!f.custom || typeof f.custom!=="object") f.custom={ anim:!!f.anim && ["mode","preset","duration","stagger","delay"].some(k=>String(f.anim[k])!==String(g[k])), colors:false };
   if (!f.colors || typeof f.colors!=="object") f.colors={};
   if (f.details===undefined) f.details=true; // flow designs: show each item's panel text unless switched off
+  if (f.look===undefined) f.look=""; // '' follows the site: older flows stay simple until he switches (flowshowmodel.js)
+  if (f.auto===undefined) f.auto=5;
+  if (f.picSide===undefined) f.picSide="";
   if (!f.anim) f.anim={...g};
 }
 
