@@ -276,9 +276,10 @@ function drawCard(g,W,H,c,L,a=DONE){
   const logoTop=(c.logoSpot||"").startsWith("t"), logoBottom=(c.logoSpot||"").startsWith("b"), logoRoom=Math.max(m*.15,logoBox(W,H,L,c.logoSpot,{layout:c.layout,rtl,hasImg:!!img}).h+m*.05);
   const head=Y+(logoTop?logoRoom:0), foot=Y+Math.max(logoBottom?logoRoom:0,c.foot||0);   // where words may start and must stop
   let layout=c.layout||"full";
-  if (!img&&["full","band","split","frame","poster","stripe","reveal","duo","pip"].includes(layout)) layout="bold";
+  if (!img&&["full","band","split","frame","poster","stripe","plain","reveal","duo","pip"].includes(layout)) layout="bold";
   g.save();
-  if (layout==="full"){
+  if (layout==="plain"){ fillBg(g,W,H,L); pic(0,0,W,H); }
+  else if (layout==="full"){
     g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86);
     words(g,{x:X,y:head,w:W-2*X,h:H-head-foot,W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
   }

@@ -55,8 +55,7 @@ export const TAB_SAY = {
   missing: 'Places on the site still waiting for a picture.',
   stock: 'Search free photos on Pexels, Pixabay and Unsplash.',
   mockups: 'Put a design on a product photo: mugs, bags, signs and more.',
-  socialQuick: 'Make posts, pictures and a video in one go.',
-  social: 'Turn site text into posts for each network.',
+  social: 'Pictures, captions and a video for each network, on one screen.',
   socialCarousel: 'Swipe posts made of several slides.',
   carouselLib: 'Make a carousel, time it, then use it on pages, in videos and in posts.',
   dish: 'Your team\'s board: one plate each, every task on one plate.',
@@ -66,7 +65,6 @@ export const TAB_SAY = {
   socialCal: 'Your posting plan by day.',
   socialTemplates: 'Quick wide and portrait videos from your services.',
   socialVideo: 'A short video from a few services.',
-  socialImage: 'One design, sized for each network.',
   socialSaved: 'Everything you made, ready to reuse.',
   socialSet: 'Tone, hashtags and the weekly rhythm.',
   health: 'Everything on the site that needs attention, with Fix it.',
@@ -84,7 +82,7 @@ export const TAB_SAY = {
 export const OLD_NAMES = {
   connections: 'connections links and buttons', style: 'styles moods', layout: 'spacing and layout', cards: 'cards and corners spacing and layout', needs: 'client needs', svcRefs: 'service references', flows: 'flows', carousels: 'carousels', blog: 'blog', shop: 'shop', import: 'import',
   langcheck: 'language check missing translations empty texts', ai: 'ai writing', glossary: 'ai glossary', aiArchive: 'ai archive', rfqSet: 'request settings',
-  inbox: 'inbox', inboxSet: 'form settings', buttons: 'buttons and flows', health: 'site check', headerMenu: 'header contact buttons', socialQuick: 'make a post', socialTemplates: 'videos', campaigns: 'campaigns', site: 'site and titles brand and languages', outline: 'site outline page titles menu names', logo: 'loader loading screen',
+  inbox: 'inbox', inboxSet: 'form settings', buttons: 'buttons and flows', health: 'site check', headerMenu: 'header contact buttons', social: 'one click single post create posts post pictures', socialTemplates: 'videos', campaigns: 'campaigns', site: 'site and titles brand and languages', outline: 'site outline page titles menu names', logo: 'loader loading screen',
   blockLib: 'blocks', modals: 'modals', media: 'library', missing: 'missing images', stock: 'find photos', socialCal: 'calendar',
   socialSaved: 'saved', seo: 'search and sharing', backups: 'backup copy settings discard draft reset', sites: 'sites and kits',
   roles: 'roles', changelog: 'change log', studioOpts: 'name labels da vinci on the page other designs'

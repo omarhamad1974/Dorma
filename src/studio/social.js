@@ -86,6 +86,7 @@ function normalizeSocial(s){
   out.weeks=Math.min(12,Math.max(1,Math.round(+out.weeks)||4));
   if (isObj(s.aiCaptions)) out.aiCaptions={...out.aiCaptions,...s.aiCaptions};
   if (isObj(s.quick)) out.quick=s.quick;   // One click (quickpost.js normalizes it)
+  if (isObj(s.compose)) out.compose=s.compose;   // Make a post (onepost.js normalizes it)
   if (isObj(s.maker)) out.maker=s.maker;   // Video maker and Post images (maker.js normalizes it)
   return out;
 }

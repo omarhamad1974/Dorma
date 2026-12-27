@@ -26,6 +26,7 @@ export const PHONE_FOLDS = {
   ai: { all: true, but: ['status', 'settings', 'try it'] },
   svcRefs: ['each service', 'house rules'],
   glossary: ['words to avoid', 'closing lines', 'tone and wording', 'check a text', 'add names'],
+  social: ['colours and logo', 'video', 'what make everything'],
   socialSet: { all: true, but: ['connections'] },
   socialTemplates: ['3. timing', 'slides', 'music', 'voiceover'],
   socialVideo: ['start from a slider', '2. look', 'ad words', '3. logo', '4. length', '5. closing', '6. music', 'voiceover'],

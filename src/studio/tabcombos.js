@@ -20,8 +20,6 @@ export const COMBOS = [
     parts: [['cards', 'Cards'], ['buttons', 'Buttons']] },
   { id: 'header', label: 'Header, logo and menus', say: 'The header, its menu and button, the logo, the phone menu and WhatsApp.',
     parts: [['headerMenu', 'Header and menu'], ['logo', 'Logo'], ['bottomBar', 'Phone bottom menu'], ['waButton', 'WhatsApp button']] },
-  { id: 'post', label: 'Make a post', say: 'One click, single posts and post pictures.',
-    parts: [['socialQuick', 'One click'], ['social', 'Single post'], ['socialImage', 'Post pictures']] },
   { id: 'carousels', label: 'My carousels', say: 'Make a carousel once, then use it on pages, in videos and as swipe pictures.',
     parts: [['carouselLib', 'Carousels'], ['socialCarousel', 'Swipe pictures and PDF']] },
   { id: 'plan', label: 'Calendar and saved', say: 'When each post goes out, and everything you made, ready to reuse.',

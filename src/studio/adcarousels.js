@@ -3,8 +3,8 @@
    like: on pages (linked, or as a copy), as a video, as swipe pictures.
    Data: cfg.adCarousels = [heroCarousel section + { id:"ad-…", name, from:{page,sec}, linkPage, made, previewShape, tpl }].
    A page shows one linked with the same placement a saved block uses ({type:"block",blockId:"ad-…"}, blocks.js blockById),
-   so an edit here shows on every such page. Unplaced ones never reach visitors. Video maker, Carousel posts, Create posts
-   and One click list them all. The studio preview shows one at #_ad/<id>.
+   so an edit here shows on every such page. Unplaced ones never reach visitors. Video maker, Carousel posts, Make a post
+   and My carousels list them all. The studio preview shows one at #_ad/<id>.
    This file has no DOM code and imports nothing (tests/adcarousels.test.ts). */
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
