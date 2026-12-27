@@ -11,6 +11,7 @@ import { askConfirm } from './confirmdlg';
 import { TEMPLATES } from './blocks';
 import { V_KINDS, V_ROLES, kindOf, looksOf, roleOf, valueOf } from './printvisual';
 import { KINDS, MAX_BY, STANDARD, PRINT_BLANK, GROUP_BLANK, OPTION_BLANK, normalizePrint, addStandard, cleanQtys, cleanRates, rate, rateRows, rateGaps, shownGroups } from './printforms';
+import { COUNT, ownRange, pageRule, pageWords } from './printrules';
 
 const redraw = () => openPanel('printForms');
 const editable = () => !Admin.readOnly;
@@ -78,6 +79,33 @@ function lookBox(g) {
   box.addEventListener('toggle', () => { if (box.open) draw(); }); return box;
 }
 
+/** What goes with what: pages for a binding, choices that clash, the cover, a size of the visitor's own. Empty = no rule. */
+function rulesBox(p, g) {
+  const role = roleOf(g), chips = g.kind === 'one' || g.kind === 'many', others = p.groups.filter((x) => x !== g && (x.kind === 'one' || x.kind === 'many')), hasPages = role === 'bind' && p.groups.some((x) => roleOf(x) === 'pages');
+  if (!chips && role !== 'pages') return null; const rows = chips && role !== 'pages'; // page numbers are ruled from the binding's side
+  const box = h('details', { class: 'pfe-look' }, h('summary', { text: 'Rules: what goes with what' })), inner = h('div'), L = langs(Store.draft); box.append(inner);
+  const nums = (o, list, done) => h('div', { class: 'pfe-nums' }, ...list.map(([k, label]) => { const i = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', value: o[k] || '', placeholder: 'Any' }); i.addEventListener('input', () => { o[k] = +i.value > 0 ? Math.round(+i.value) : ''; touch(); done(); }); return h('label', {}, label, i); }));
+  const draw = () => {
+    inner.textContent = '';
+    if (role === 'pages') inner.append(fieldsFor(g, [['count', 'select', 'The number of pages', { options: COUNT, preview: false, wide: true, hint: 'Visitors read this under the question, and it is written in the request.' }]], () => touch()));
+    if (role === 'size' && g.kind === 'one') { if (!g.own || typeof g.own !== 'object') g.own = { on: false, min: '', max: '' };
+      inner.append(fieldsFor(g.own, [['on', 'toggle', 'Visitors can set their own size (you price it yourself)']], () => { touch(); draw(); }));
+      if (g.own.on) { const say = h('p', { class: 'hint' }), tell = () => { const r = ownRange(p, g); say.textContent = r ? 'Visitors can set ' + Math.round(r[0] * 10) + ' to ' + Math.round(r[1] * 10) + ' mm, for the width and the height.' : 'The largest must be larger than the smallest.'; }; inner.append(nums(g.own, [['min', 'Smallest side, mm'], ['max', 'Largest side, mm']], tell), say); tell(); } }
+    if (rows) g.options.forEach((o) => { const row = h('div', { class: 'pfe-r' }, h('b', { text: lab(o.label) || 'Choice' }));
+      if (hasPages) { if (!o.pages || typeof o.pages !== 'object') o.pages = { step: '', min: '', max: '' }; const say = h('p', { class: 'hint' }), tell = () => { const r = pageRule(o); say.textContent = r ? 'Visitors read: ' + pageWords(r, (p.groups.find((x) => roleOf(x) === 'pages') || {}).count) : 'Any number of pages.'; };
+        row.append(nums(o.pages, [['step', 'Pages in steps of'], ['min', 'Fewest pages'], ['max', 'Most pages']], tell), say); tell(); }
+      if (others.length) { const list = Array.isArray(o.not) ? o.not : [], nameOf = (key) => { const [a, b] = key.split(':'), x = p.groups.find((y) => y.id === a), z = x && x.options.find((y) => y.id === b); return z ? lab(x.label) + ': ' + lab(z.label) : ''; };
+        const add = h('select', { 'aria-label': (lab(o.label) || 'This choice') + ' can\'t go with' }, h('option', { value: '', text: 'Can\'t go with…' }), ...others.map((x) => h('optgroup', { label: lab(x.label) || 'Question' }, ...x.options.filter((y) => !list.includes(x.id + ':' + y.id)).map((y) => h('option', { value: x.id + ':' + y.id, text: lab(y.label) || 'Choice' })))));
+        add.addEventListener('change', () => { if (!add.value) return; o.not = [...list, add.value]; touch(); draw(); });
+        row.append(h('div', { class: 'pfe-nots' }, ...list.filter(nameOf).map((key) => h('button', { type: 'button', class: 'btn sm', html: IC.x, title: 'Remove', onclick: () => { o.not = list.filter((x) => x !== key); touch(); draw(); } }, ' ' + nameOf(key)))), add); }
+      if (pageRule(o) || (o.not || []).length) L.forEach((l) => { const i = h('input', { type: 'text', dir: l === 'ar' ? 'rtl' : 'ltr', value: (o.why && typeof o.why === 'object' ? o.why[l] : l === 'en' ? o.why : '') || '', placeholder: l === 'ar' ? 'السبب الذي يقرأه الزائر' : 'The reason visitors read (empty = a ready one)', 'aria-label': 'Reason for ' + (lab(o.label) || 'the choice') + (l === 'ar' ? ', Arabic' : ', English') });
+        i.addEventListener('input', () => { o.why = { en: '', ar: '', ...(o.why && typeof o.why === 'object' ? o.why : { en: o.why || '' }), [l]: i.value }; touch(); }); row.append(i); });
+      inner.append(row); });
+    if (rows) inner.append(h('p', { class: 'hint', text: 'A choice that can\'t be made stays on the form, with the reason beside it.' }));
+  };
+  box.addEventListener('toggle', () => { if (box.open) draw(); }); return box;
+}
+
 function groupBox(D, p, g, i, redrawGroups, changed) {
   const L = langs(D), el = h('div', { class: 'pfe-g' }), opts = h('div', { class: 'pfe-opts' });
   const x = (html, title, on, disabled) => h('button', { class: 'x', type: 'button', html, title, 'aria-label': title + ': ' + (lab(g.label) || 'question'), disabled: disabled || null, onclick: on });
@@ -95,7 +123,7 @@ function groupBox(D, p, g, i, redrawGroups, changed) {
   el.append(h('div', { class: 'pfe-tools' }, x('↑', 'Move up', () => move(-1), i === 0), x('↓', 'Move down', () => move(1), i === p.groups.length - 1),
     x(g.hidden ? IC.eyeOff : IC.eye, g.hidden ? 'Hidden. Show it' : 'Shown. Hide it', () => { g.hidden = !g.hidden; redrawGroups(); changed(); }),
     x(IC.x, 'Remove', () => askConfirm({ msg: 'Remove the question “' + (lab(g.label) || 'New question') + '” and its choices?', yes: () => { p.groups.splice(i, 1); redrawGroups(); changed(); } }))),
-  fieldsFor(g, [['label', 'text', g.hidden ? 'Question (hidden)' : 'Question', { wide: true }], ['kind', 'select', 'Answer', { options: KINDS, preview: false }], ['required', 'toggle', 'Must be answered'], ['help', 'text', 'Small help under the question', { wide: true, adv: true }]], (v, k) => { if (k === 'kind') drawOpts(); if (k === 'label') touch(); else changed(); }), opts, lookBox(g));
+  fieldsFor(g, [['label', 'text', g.hidden ? 'Question (hidden)' : 'Question', { wide: true }], ['kind', 'select', 'Answer', { options: KINDS, preview: false }], ['required', 'toggle', 'Must be answered'], ['help', 'text', 'Small help under the question', { wide: true, adv: true }]], (v, k) => { if (k === 'kind') drawOpts(); if (k === 'label') touch(); else changed(); }), opts, lookBox(g), rulesBox(p, g));
   return el;
 }
 
