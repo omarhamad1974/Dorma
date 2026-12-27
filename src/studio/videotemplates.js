@@ -17,6 +17,7 @@ import { childCategories, catFamily, labelOf } from './libcats';
 import { socialSources } from './social';
 import { pickLine } from './sentencebank';
 import { voNeed } from './voiceover';
+import { depthOr, servicesAt, isFolder, folderCount } from './servicesource';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
 const T = (en="",ar="") => ({en,ar});
@@ -75,7 +76,7 @@ addSampleTemplates(VT_TEMPLATES);
 const templateOf = id => VT_TEMPLATES.find(t=>t.id===id)||VT_TEMPLATES[0];
 
 /** What the video is about. */
-const SCOPES = [["general","General: all services"],["one","One service"],["several","A few services"]];
+const SCOPES = [["general","General: all services"],["one","One service or folder"],["several","A few services"]];
 /** The sizes the one button can make (wide and portrait are ticked at first). */
 const VT_SIZES = [["landscape","Wide 16:9"],["vertical","Portrait 9:16"],["portrait","Feed 4:5"],["square","Square 1:1"]];
 const KINDS = [["both","Pictures and video clips"],["image","Pictures only"],["video","Video clips only"]];
@@ -113,8 +114,9 @@ function scopeIds(cfg,p){
   if (p.scope==="several") return p.several.filter(id=>ok.has(id));
   return (Array.isArray(p.general)?p.general:generalDefault(cfg,p.kinds)).filter(id=>ok.has(id));
 }
-/** The short line under a title: the service page's opening words. */
+/** The short line under a title: the service's own short description, else its page's opening words. */
 function serviceText(cfg,c){
+  const own=tx(c.text); if (own.en||own.ar) return own;
   const byId=new Map((cfg.categories||[]).map(x=>[x&&x.id,x])), pg=c.page||(c.parent&&byId.get(c.parent)&&byId.get(c.parent).page)||"";
   if (!pg) return T(); const s=socialSources(cfg).find(x=>x.key==="page:"+pg); return s?tx(s.summary):T();
 }
@@ -146,6 +148,16 @@ function buildSlides(cfg,p,{ used }={}){
   scopeIds(cfg,p).forEach(id=>{
     const c=byId.get(id); if (!c) return;
     if (p.scope==="one"){
+      if (isFolder(cfg,id)&&(cfg.categories||[]).some(x=>x&&x.kind==="service")){ // a folder gives its files; its name only when it has words of its own
+        const own=tx(c.text), say=!!(own.en||own.ar), n=folderCount(cfg,id,p.oneCount);
+        for (let i=0;i<n;i++){ const x=slide(c,"vt:"+id+":"+i,take(id,per)); if (!say){ x.title=T(); x.text=T(); } out.push(x); }
+        return;
+      }
+      if (p.depth){ // how deep: this one alone (several pictures of it), or a slide for each service under it
+        const deep=depthOr(cfg,id,p.depth), list=servicesAt(cfg,id,deep), n=deep==="self"?p.oneCount:p.perService;
+        list.slice(0,20).forEach(k=>{ for (let i=0;i<n;i++) out.push(slide(k,"vt:"+k.id+":"+i,take(k.id,per))); });
+        return;
+      }
       const kids=childCategories(cfg,id).filter(k=>!k.hidden&&picCount(cfg,k.id,p.kinds)>0);
       for (let i=0;i<p.oneCount;i++){
         const k=kids.length?kids[i%kids.length]:c;
@@ -173,7 +185,7 @@ function normalizeProject(p){
   const sizes=strs(p.sizes).filter(s=>VT_SIZES.some(z=>z[0]===s));
   return { id:typeof p.id==="string"&&p.id?p.id:newId(), name:String(p.name||"").slice(0,80), created:typeof p.created==="string"?p.created:"",
     template:VT_TEMPLATES.some(t=>t.id===p.template)?p.template:D.template, scope:SCOPES.some(s=>s[0]===p.scope)?p.scope:D.scope,
-    one:typeof p.one==="string"?p.one:"", several:strs(p.several), general:Array.isArray(p.general)?strs(p.general):null,
+    one:typeof p.one==="string"?p.one:"", depth:["self","1","all"].includes(p.depth)?p.depth:"", several:strs(p.several), general:Array.isArray(p.general)?strs(p.general):null,
     perService:Math.round(clamp(p.perService,1,4,1)), oneCount:Math.round(clamp(p.oneCount,1,12,4)), kinds:KINDS.some(k=>k[0]===p.kinds)?p.kinds:"both",
     unusedFirst:p.unusedFirst!==false, showText:p.showText!==false, seed:typeof p.seed==="string"?p.seed:"",
     timeBy:p.timeBy==="total"?"total":"slide", total:Math.round(clamp(p.total,LIMITS.min,LIMITS.max,D.total)),

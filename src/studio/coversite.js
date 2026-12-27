@@ -10,6 +10,7 @@ import './stylebits.css';
 import './coversite.css';
 import { h, emphasize, richText, mediaBox, runAction, reduce } from './core';
 import { paint, head, btn, scrub, contactWays } from './tablesite';
+import { toneVars } from './quickbg';
 import { stylePhotos } from './presssite';
 import { onFonts } from './modelsite';
 import { P, cl, buttons, cards, eyebrow, lede, more, opens, reveal, services, shell, title } from './stylebits';
@@ -63,9 +64,12 @@ function coverCards(cfg, sec) {
 }
 
 /* ---------- the postcard ---------- */
+const CARD = '#fffdf8'; // its paper, as in coversite.css
 export function coverContact(cfg, sec, { form } = {}) {
   const ways = h('div', { class: 'cv-ways' }); contactWays(cfg, sec, form).forEach(({ el }) => ways.append(el));
-  return shell(cfg, sec, 'cv-contact', h('div', { class: 'wrap' }, paint(cfg, h('div', { class: 'cv-card' }, h('div', { class: 'cv-msg' }, head(sec)), h('div', { class: 'cv-to' }, h('span', { class: 'cv-stamp', 'aria-hidden': 'true' }), ways)), 'paper', 'table')));
+  const card = paint(cfg, h('div', { class: 'cv-card' }, h('div', { class: 'cv-msg' }, head(sec)), h('div', { class: 'cv-to' }, h('span', { class: 'cv-stamp', 'aria-hidden': 'true' }), ways)), 'paper', 'table');
+  Object.entries(toneVars(cfg.theme, CARD).vars).forEach(([k, v]) => card.style.setProperty(k, v)); // the card is always light, also on a site whose own paper is dark
+  return shell(cfg, sec, 'cv-contact', h('div', { class: 'wrap' }, card));
 }
 
 export const COVER_SECTIONS = { coverOpen, coverIntro, coverServices, coverDetail, coverWork, coverCards };

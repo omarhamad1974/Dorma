@@ -68,6 +68,12 @@ describe('video templates', () => {
     expect(t.every((x: Any) => x.title.en === 'Brand')).toBe(true);
     expect(new Set(t.map((x: Any) => x.image)).size).toBe(3);
   });
+  it('one service asks how deep; a folder gives its files without a name', () => {
+    const cfg = site(); cfg.categories.find((c: Any) => c.id === 'agency').kind = 'service';
+    const t = (o: Any) => buildSlides(cfg, normalizeProject({ scope: 'one', one: 'agency', oneCount: 3, ...o })).map((x: Any) => x.title.en);
+    expect(t({ depth: '1' })).toEqual(['Brand', 'Events']); expect(new Set(t({ depth: 'self' }))).toEqual(new Set(['Agency'])); expect(t({ depth: 'self' })).toHaveLength(3);
+    const f = buildSlides(cfg, normalizeProject({ scope: 'one', one: 'print', oneCount: 2 })); expect(f.length).toBeGreaterThan(0); expect(f.every((x: Any) => !x.title.en && x.image)).toBe(true);
+  });
   it('a few services keep the ticked order; pictures only leaves the clips out', () => {
     const cfg = site(), p = normalizeProject({ scope: 'several', several: ['print', 'events'], kinds: 'image' });
     expect(scopeIds(cfg, p)).toEqual(['print', 'events']);

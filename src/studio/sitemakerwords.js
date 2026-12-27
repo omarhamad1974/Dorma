@@ -78,5 +78,6 @@ export const words = (creative) => (creative ? BANK.creative : BANK.plain);
 export const UI = {
   start: T('Start a project', 'ابدأ مشروعك'), wa: T('WhatsApp us', 'راسلنا على واتساب'), call: T('Call us', 'اتصل بنا'), see: T('See what we do', 'شاهد ما نقدّمه'), more: T('Look closer', 'اقترب أكثر'),
   home: T('Home', 'الرئيسية'), services: T('Services', 'خدماتنا'), work: T('Work', 'أعمالنا'), about: T('About', 'من نحن'), logos: T('Some of the names we work for', 'بعض من نعمل معهم'),
+  includes: T('What it includes', 'ما الذي تشمله'),
   tap: T('Tap a point to look closer.', 'اضغط على نقطة لتقترب.'), find: T('Come and see us', 'زرنا'),
 };

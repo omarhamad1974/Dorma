@@ -10,6 +10,7 @@ import { PLATFORMS, FORMATS, socialSources, stripMd, inLang, buildCaption } from
 import { makerSources, normalizePost, applyTemplate, NETS } from './maker';
 import { normalizeQuick, quickSources, quickWords, quickPlan, quickVideo } from './quickpost';
 import { serviceChoices, coverOf } from './servicesfill';
+import { folderChoices } from './servicesource';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const tx = (v) => ({ en: isObj(v) ? String(v.en ?? '') : typeof v === 'string' ? v : '', ar: isObj(v) ? String(v.ar ?? '') : '' });
@@ -33,6 +34,14 @@ function serviceSources(cfg) {
       image: coverOf(cfg, c), link: c.page && (cfg.pages || []).some((p) => p && p.id === c.page) ? c.page : home, page: up ? plainTx(up.label) : null, draft: false };
   }).filter((s) => has(s.title));
 }
+/** Library folders with words of their own (an event, the office): their texts and pictures. */
+function folderSources(cfg) {
+  return folderChoices(cfg).filter((f) => f.n).map((f) => {
+    const c = (cfg.categories || []).find((x) => x && x.id === f.id), title = plainTx(c.label), about = plainTx(c.desc), short = plainTx(c.text);
+    return { key: 'fld:' + c.id, type: 'service', group: 'Library folders', topic: c.id, cats: [c.id], label: title.en || title.ar, title, summary: { en: about.en || short.en, ar: about.ar || short.ar }, short, points: [], slides: [],
+      image: coverOf(cfg, c), link: (cfg.site && cfg.site.homePage) || '', page: null, draft: false };
+  }).filter((s) => has(s.title) && has(s.summary));
+}
 
 /**
  * Everything on the site a post can start from, one list: news and posts, services, your carousels, pages, sections and
@@ -42,7 +51,7 @@ export function postSources(cfg) {
   const out = [], seen = new Set();
   const put = (s) => { if (!seen.has(s.key) && has(s.title)) { seen.add(s.key); out.push(s); } };
   const main = quickSources(cfg), posts = main.filter((s) => s.type === 'post'), rest = main.filter((s) => s.type !== 'post');
-  posts.forEach(put); serviceSources(cfg).forEach(put); rest.forEach(put);
+  posts.forEach(put); serviceSources(cfg).forEach(put); folderSources(cfg).forEach(put); rest.forEach(put);
   socialSources(cfg).filter((s) => s.type === 'flow' && !s.placeholder).forEach(put);
   /* a card, slide or step on its own (a product is already there under its own name) */
   const shop = new Set((cfg.pages || []).flatMap((p) => (p.sections || []).filter((s) => s && s.type === 'catalog').map((s) => 'it:' + p.id + ':' + s.id)));
