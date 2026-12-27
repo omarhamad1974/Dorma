@@ -30,4 +30,5 @@ profile. One pull request per task. **Each phase stops at a gate: Omar looks on 
 - Phase 2: merged (PR #276, 27 Dec) on his OK. 26 models added (44 ready ones now). The catalogue file was not in the zips, so the names and captions are ours. The automatic choice of a model by a service's name is unchanged.
 - Phase 3.1: merged (PR #275, 27 Dec) on his OK. New section type `printReveal`; shared base `effectbase.js` (rules) and `effectsite.js` (runs it). 
 - Phases 3.2 to 3.4: merged (PR #278, 27 Dec) on his OK. `cmykReveal`, `cutReveal`, `bindReveal`, all drawn by `effectart.js`.
-- Phase 4.1: `sceneFactory` (Content factory) built, waiting for his look. 4.2 to 4.5 follow in the same files.
+- Phase 4.1: `sceneFactory` (Content factory) merged (PR #279, 27 Dec) on his OK.
+- Phases 4.2 to 4.5: `sceneHub`, `sceneEcosystem`, `scenePhysical`, `sceneUpdate` (`digistories.js`) built together, waiting for his look (Gate 4).
