@@ -2251,6 +2251,7 @@ function carouselFieldSets(){
 function carouselBody(s,{again,onName=()=>{},top=[],actions=[],ad=false}){
   const K=carouselFieldSets(), tree=s.source==="tree", deco=decoParts(s,{G:Store.draft.motion.deco,carousel:true});
   if (s.autoplay===undefined) s.autoplay=true;
+  if (s.dotSize===undefined) s.dotSize=1; // the slider starts at the designed size
   const fold=(title,sum,...kids)=>h("details",{class:"sec-more"},h("summary",{},h("b",{text:title}),h("span",{text:" · "+sum})),...kids.filter(Boolean));
   /* a card made elsewhere (Slide ideas), as a fold */
   const asFold=(c,sum)=>c?fold(c.querySelector("h2").textContent,sum,...[...c.children].slice(1)):null;
@@ -2262,7 +2263,7 @@ function carouselBody(s,{again,onName=()=>{},top=[],actions=[],ad=false}){
   const set=h("div",{class:"sec-more-set"},...[
     fold("Words on the slides","where the text and the flow sit, which lines show",h("p",{class:"hint",text:"For every slide. Open a slide above to change only that one."}),fieldsFor(s,K.words)),
     folds.text,folds.cards,folds.logo,
-    fold("Motion","timing, automatic slides, sound",fieldsFor(s,K.motion),seeCarousels("Slide transition, slow zoom and seconds per slide")),
+    fold("Motion","how pictures change, steps, timing, sound",fieldsFor(s,K.motion),seeCarousels("Slide transition, slow zoom and seconds per slide")),
     fold("Layout","height, arrows, dots and counter",fieldsFor(s,K.layout)),
     fold("Name, link and category",(top.length?"name in the studio, ":"")+"default flow, category and auto pictures",...top,fieldsFor(s,K.link),smartBox(s,{kind:"carousel",open:true}))
   ].map(advFoot));
@@ -2306,7 +2307,7 @@ function everyCarouselCard(){
   return card(h("span",{class:"grow"},"Every carousel"),
     h("p",{class:"adm-intro",style:"margin:0",text:"Set once for the home carousel and every other carousel. A carousel or one slide can still use its own, on its page."}),
     fold("Movement and timing",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
-      F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."})),
+      F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2],["first",4],["step",5],["change",1.5]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."})),
     fold("Text colours on the pictures",h("p",{class:"hint",style:"margin:0",text:"Empty follows the site's colours (Design → Colours)."}),
       fieldsFor(T.slide,[["title","color","Titles",{optional:true,placeholder:"Headings",globalLabel:"Same as section titles",fallback:()=>hexOk(T.heading)?T.heading:T.fg}],
         ["text","color","Paragraph and small line",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
