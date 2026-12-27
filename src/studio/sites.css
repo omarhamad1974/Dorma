@@ -18,8 +18,8 @@
 .adm .sk-kit .hint{font-size:.76rem;line-height:1.4}
 .adm input.sk-plain{text-transform:none;letter-spacing:normal;font-family:var(--mono)}
 .adm .sk-kit-n{font-size:.8rem;line-height:1.45;color:var(--muted)}
-.adm .sk-thumb{border-radius:6px;overflow:hidden;line-height:0;aspect-ratio:4/3;background:var(--panel)}
-.adm .sk-thumb svg{width:100%;height:100%}
+.adm .sk-thumb{border-radius:6px;overflow:hidden;line-height:0;aspect-ratio:16/10;background:var(--panel)}
+.adm .sk-thumb img{width:100%;height:100%;object-fit:cover}
 .adm .sk-copy{display:grid;place-items:center;line-height:1;font-size:2.4rem;color:var(--accent);border:1px dashed var(--faint)}
 .adm .sk-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
 .adm .sk-steps li{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;border:1px solid var(--faint);color:var(--muted)}

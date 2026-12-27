@@ -13,7 +13,7 @@ import { card, toast, goToSlot, libBrowser, IC } from './admin';
 import { askConfirm } from './confirmdlg';
 import { catFamily } from './libcats';
 import {
-  BUILTIN_KITS, SITE_TYPES, typeName, kitById, kitSlots, kitPages, kitThumbSvg, siteIdFrom, siteIdOk, siteAddress, guessSlots, categoryCount,
+  BUILTIN_KITS, SITE_TYPES, typeName, kitById, kitSlots, kitPages, siteIdFrom, siteIdOk, siteAddress, guessSlots, categoryCount,
   buildFromKit, buildFromCopy, kitFromSite, placeholderGroups, sizeKB, siteOwnUrl, builtSite,
 } from './sitekits';
 import { rootUrl } from '../config';
@@ -32,6 +32,8 @@ const blankWizard = () => ({ step: 1, kit: null, brand: { name: '', nameAr: '', 
   keepColours: true, keepPosts: false, keepProducts: false, slots: null, id: '', idEdited: false, busy: false, error: '', made: '' });
 
 async function loadBuilt() { try { const r = await fetch(rootUrl() + 'sites.json?t=' + Date.now(), { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } }
+/** A picture of the kit's home page (with the built-in scenes). */
+const kitPicture = (k) => h('div', { class: 'sk-thumb' }, h('img', { src: `${import.meta.env.BASE_URL}templates/kits/${k.id}.webp`, alt: '', loading: 'lazy' }));
 async function refresh() { [SP.sites, SP.kits, SP.built] = await Promise.all([listSites(), listKits(), loadBuilt()]); }
 
 /* ---------- small fields (they don't touch the site draft) ---------- */
@@ -115,7 +117,7 @@ function placeholdersCard() {
 /* ---------- kits ---------- */
 function kitsCard(redraw) {
   const grid = h('div', { class: 'sk-kits' });
-  BUILTIN_KITS.forEach((k) => grid.append(h('div', { class: 'sk-kit' }, h('div', { class: 'sk-thumb', html: kitThumbSvg(k) }), h('b', { text: typeName(k.type) }), h('span', { class: 'hint', text: kitPages(k).join(' · ') }))));
+  BUILTIN_KITS.forEach((k) => grid.append(h('div', { class: 'sk-kit' }, kitPicture(k), h('b', { text: typeName(k.type) }), h('span', { class: 'hint', text: kitPages(k).join(' · ') }))));
   const saved = h('div', { class: 'sk-sites' });
   (SP.kits || []).forEach((k) => saved.append(h('div', { class: 'sk-site' }, h('div', { class: 'sk-site-t' }, h('b', { text: k.name }), h('span', { class: 'mono', text: [typeName(k.kind), when(k.created_at), k.kb + ' KB'].join(' · ') }), k.note ? h('span', { class: 'hint', text: k.note }) : null),
     h('div', { class: 'sk-site-a' }, Store.isOwner ? h('button', { class: 'btn sm danger', type: 'button', text: 'Delete', onclick: () => askConfirm({ msg: 'Delete the kit "' + k.name + '"? Sites made from it stay as they are.', yesLabel: 'Delete', yes: async () => { if (await deleteKit(k.id)) { await refresh(); redraw(); } else toast("Couldn't delete it."); } }) }) : null))));
@@ -156,7 +158,7 @@ function wizard(redraw) {
     const pick = (kit) => { W.kit = kit; W.slots = null; go(2); };
     const grid = h('div', { class: 'sk-kits pick' });
     BUILTIN_KITS.forEach((k) => grid.append(h('button', { type: 'button', class: 'sk-kit' + (W.kit && W.kit.id === k.id ? ' on' : ''), onclick: () => pick({ kind: 'builtin', id: k.id }) },
-      h('div', { class: 'sk-thumb', html: kitThumbSvg(k) }), h('b', { text: typeName(k.type) }), h('span', { class: 'sk-kit-n', text: k.hint }), h('span', { class: 'hint', text: kitPages(k).join(' · ') }))));
+      kitPicture(k), h('b', { text: typeName(k.type) }), h('span', { class: 'sk-kit-n', text: k.hint }), h('span', { class: 'hint', text: kitPages(k).join(' · ') }))));
     const others = h('div', { class: 'sk-kits pick' });
     others.append(h('button', { type: 'button', class: 'sk-kit' + (W.kit && W.kit.kind === 'copy' ? ' on' : ''), onclick: () => pick({ kind: 'copy', id: 'copy', name: 'Copy of ' + (P(D.site.brand) || 'this site') }) },
       h('div', { class: 'sk-thumb sk-copy', html: '<span>⧉</span>' }), h('b', { text: 'Copy this site' }), h('span', { class: 'sk-kit-n', text: 'Every page, pop-up, flow, colour and Library picture of ' + (P(D.site.brand) || 'this site') + ', with the new brand on it.' })));
