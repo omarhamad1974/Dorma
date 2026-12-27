@@ -52,8 +52,8 @@
 .adm .cln-about{display:flex;flex-direction:column;gap:10px}
 .adm .cln-about select,.adm .cln-about textarea{width:100%}
 .adm .cln-about textarea{min-height:110px}
-.adm .cln-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.adm .cln-row>select,.adm .cln-row>input[type=text]{flex:1 1 190px;min-width:0;width:auto}
+.adm .cln-row{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center}
+.adm .cln-row.field>select,.adm .cln-row.field>input[type=text]{flex:1 1 190px;min-width:0;width:auto}
 @media (max-width:640px){
   .adm .ctl-row{grid-template-columns:62px minmax(0,1fr) 74px;gap:6px}
   .adm .ctl-lab{font-size:.76rem}

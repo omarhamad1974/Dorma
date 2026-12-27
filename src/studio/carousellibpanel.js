@@ -3,17 +3,16 @@
    use it: on pages (linked, or as a copy), as a video, as swipe pictures. It took the place of Ads only carousels.
    Data and rules: adcarousels.js (the list, linked like a saved block), carouselstarts.js (templates and what fills them),
    carouseltime.js + carouseltimepanel.js (the timeline), adpreview.js (the preview). */
-import { h, plain } from './core';
+import { h, esc, plain } from './core';
 import { Store, Social, route } from './store';
 import { Site } from './site';
 import { IC, card, toast, touch, openPanel, masterDetail, Admin, carouselBody, categorySelect, F, confirmInline } from './admin';
 import { panelLevel } from './roles';
 import { adCarousels, siteCarousels, carouselName, adName, makeAdCopy, adFrom } from './adcarousels';
 import { blockUses, deleteBlock, placement, copyOf, blockById } from './blocks';
-import { carouselStarts, planCarousel, savePlan, placeOn, openingOf } from './carouselstarts';
+import { carouselStarts, startSection, planCarousel, savePlan, placeOn, openingOf } from './carouselstarts';
 import { adPreview } from './adpreview';
 import { carouselTimeline } from './carouseltimepanel';
-import { previewHtml } from './typepick';
 import { openCarousel } from './carouselpanel';
 import { videoFrom } from './makerpanel';
 
@@ -30,7 +29,7 @@ export function panelCarouselLib(body) {
   const D = Store.draft; if (!Array.isArray(D.adCarousels)) D.adCarousels = [];
   if (NEW.on || !adCarousels(D).length) { newCarousel(body); return; }
   const site = siteCarousels(D);
-  body.append(h('div', { class: 'cln-row' }, h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New carousel', onclick: () => { NEW.on = true; openPanel(KEY); } }), fromPageRow(site)));
+  body.append(h('div', { class: 'cln-row field' }, h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New carousel', onclick: () => { NEW.on = true; openPanel(KEY); } }), fromPageRow(site)));
   masterDetail(body, { items: () => adCarousels(D), selKey: KEY, label: (a) => adName(a), kind: (a) => slidesWords(a) + ' · ' + usesWords(a) + (a.tpl ? ' · template' : ''), detail: (a, redraw) => detail(D, a, redraw) });
 }
 /** "Save one from a page": a copy, the page keeps its own. */
@@ -57,7 +56,7 @@ function detail(D, a, redraw) {
       h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: !!a.tpl, onchange: (e) => { a.tpl = e.target.checked; if (!a.tpl) delete a.tpl; touch(); redraw(); toast(a.tpl ? 'Offered under New carousel as your own template.' : 'No longer a template.'); } }), 'Use as a template for new carousels'),
       carouselBody(a, { noSlides: true, again, onName: () => redraw() }),
       h('p', { class: 'hint', style: 'margin:0', text: adFrom(D, a) + '.' }),
-      h('div', { class: 'cln-row' },
+      h('div', { class: 'cln-row field' },
         h('button', { class: 'btn sm', type: 'button', html: IC.eye + 'Full screen', onclick: full }),
         h('button', { class: 'btn sm', type: 'button', html: IC.copy + 'Duplicate', onclick: () => { const c = makeAdCopy(D, a.id); touch(); open(c.id); toast('Duplicated. The copy isn’t on any page.'); } }),
         h('button', { class: 'btn danger sm', type: 'button', text: 'Delete', onclick: (e) => { const n = blockUses(D, a.id).length;
@@ -67,7 +66,7 @@ function detail(D, a, redraw) {
 
 /** Use it: on a page, as a video, as swipe pictures. */
 function useCard(D, a, redraw) {
-  const uses = h('div', { class: 'blk-uses' }), place = h('div', { class: 'cln-row' });
+  const uses = h('div', { class: 'blk-uses' }), place = h('div', { class: 'cln-row field' });
   const draw = () => { uses.textContent = ''; blockUses(D, a.id).forEach((u) => uses.append(h('div', { class: 'blk-use' }, h('span', { class: 'k', text: 'Page' }), h('b', { text: u.title }), u.hidden ? h('span', { class: 'warn', text: ' · hidden there' }) : null,
       h('button', { class: 'btn sm', type: 'button', text: 'Open', onclick: () => { Admin.sel.pages = u.id; Admin.openSec = u.section; openPanel('pages'); } })))); };
   if (canPage()) {
@@ -80,13 +79,24 @@ function useCard(D, a, redraw) {
   }
   draw();
   return card(h('span', { class: 'grow' }, 'Use it'), uses, place.children.length ? place : null,
-    canSocial() ? h('div', { class: 'cln-row' },
+    canSocial() ? h('div', { class: 'cln-row field' },
       h('button', { class: 'btn sm', type: 'button', text: 'Make a video', onclick: () => videoFrom('ad:' + a.id) }),
       h('button', { class: 'btn sm', type: 'button', text: 'Swipe pictures and PDF', onclick: () => { if (Social.data) openCarousel('ad:' + a.id); else openPanel('socialCarousel'); } })) : null,
     canSocial() ? F(a, 'linkPage', 'page', 'Page your posts link to', {}, () => redraw()) : null);
 }
 
 /* ---------- a new one ---------- */
+/** A drawing of a template from its own settings: where the words and the picture sit, and how pictures change. */
+function startArt(sec) {
+  const mid = sec.wordsAlign === 'center', side = sec.layout === 'side', dots = sec.change === 'dots', x = mid ? 80 : 14, y = mid ? 40 : side ? 36 : 52;
+  const line = (w, yy, hh, f, o = 1) => `<rect x="${mid ? 80 - w / 2 : x}" y="${yy}" width="${w}" height="${hh}" rx="${hh / 2}" fill="${f}" opacity="${o}"/>`;
+  const pic = side ? `<circle cx="118" cy="45" r="30" fill="${esc(sec.sideColor || '#ed0677')}"/><circle cx="118" cy="38" r="11" fill="#f4d9c6"/><path d="M98 68c2-13 10-19 20-19s18 6 20 19z" fill="#f4d9c6"/>`
+    : '<path d="M0 62 38 32l26 20 34-30 62 44v24H0z" fill="#2f6ea3"/><circle cx="126" cy="20" r="9" fill="#ffd66b"/><path d="M0 40h160v50H0z" fill="#06101f" opacity=".55"/>';
+  let ink = ''; if (dots) for (let i = 0; i < 10; i++) for (let j = 0; j < 6; j++) ink += `<circle cx="${84 + i * 8 + (j % 2) * 4}" cy="${6 + j * 8}" r="${(0.6 + i * 0.32).toFixed(2)}" fill="${['#00aeef', '#ec008c', '#ffd400'][(i + j) % 3]}"/>`;
+  const steps = sec.steps === 'stay' ? [0, 1, 2].map((i) => `<rect x="${14 + i * 30}" y="74" width="26" height="8" rx="4" fill="${i ? 'none' : '#ffd400'}" stroke="#ffd400"/>`).join('') : `<rect x="${mid ? 66 : 14}" y="${y + 22}" width="28" height="8" rx="4" fill="#ffd400"/>`;
+  return `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="#0e2440"/>${pic}${ink}${line(mid ? 84 : 64, y, 8, '#fff')}${line(mid ? 56 : 44, y + 12, 4, '#fff', 0.7)}${steps}</svg>`;
+}
+const BLANK_ART = '<svg viewBox="0 0 160 90" aria-hidden="true"><rect x="8" y="8" width="144" height="74" rx="8" fill="none" stroke="currentColor" stroke-dasharray="5 5" opacity=".5"/><path d="M80 33v24M68 45h24" stroke="currentColor" stroke-width="3" opacity=".7"/></svg>';
 function newCarousel(body) {
   const D = Store.draft, starts = carouselStarts(D), first = !adCarousels(D).length;
   if (!starts.some((s) => s.id === NEW.start)) NEW.start = starts[0].id;
@@ -103,9 +113,9 @@ function newCarousel(body) {
   let t = 0; const changed = () => { clearTimeout(t); t = setTimeout(() => { replan(); pv._push(); }, 250); };
   const tiles = h('div', { class: 'cln-tiles', role: 'radiogroup', 'aria-label': 'Template' });
   const drawTiles = () => tiles.replaceChildren(...starts.map((s) => h('button', { class: 'cln-tile' + (s.id === NEW.start ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(s.id === NEW.start), title: s.hint, onclick: () => { NEW.start = s.id; drawTiles(); changed(); } },
-    h('span', { html: previewHtml('template', s.own || s.id === 'blank' ? 'hero-classic' : s.id) }), h('b', { text: s.label }), s.own ? h('small', { text: 'Your template' }) : null)));
+    h('span', { html: s.id === 'blank' ? BLANK_ART : startArt(startSection(D, s.id)) }), h('b', { text: s.label }), s.own ? h('small', { text: 'Your template' }) : null)));
   drawTiles();
-  const box = h('div', { class: 'cln-about' }), KINDS = [['service', 'A service'], ['page', 'A page'], ['words', 'My own words'], ['', 'Sample words']];
+  const box = h('div', { class: 'cln-about field' }), KINDS = [['service', 'A service'], ['page', 'A page'], ['words', 'My own words'], ['', 'Sample words']];
   const drawAbout = () => { box.textContent = '';
     box.append(h('div', { class: 'chips' }, ...KINDS.map(([k, l]) => h('button', { type: 'button', class: 'chip' + (NEW.kind === k ? ' on' : ''), 'aria-pressed': String(NEW.kind === k), text: l, onclick: () => { NEW.kind = k; drawAbout(); changed(); } }))));
     if (NEW.kind === 'service') box.append(categorySelect(NEW.service, (v) => { NEW.service = v; changed(); }, { services: true, allLabel: 'Choose a service or a group…' }));
@@ -115,11 +125,11 @@ function newCarousel(body) {
   drawAbout();
   const make = h('button', { class: 'btn primary', type: 'button', html: IC.check + 'Make it', onclick: () => { clearTimeout(t); replan(); const a = savePlan(D, plan, NEW.name.trim()); NEW.name = ''; touch(); open(a.id); toast('“' + adName(a) + '” is ready. Its slides are on the timeline.'); } });
   body.append(
-    h('div', { class: 'cln-row' }, first ? null : h('button', { class: 'btn sm', type: 'button', text: '← Back to my carousels', onclick: () => { NEW.on = false; openPanel(KEY); } }), fromPageRow(siteCarousels(D))),
+    h('div', { class: 'cln-row field' }, first ? null : h('button', { class: 'btn sm', type: 'button', text: '← Back to my carousels', onclick: () => { NEW.on = false; openPanel(KEY); } }), fromPageRow(siteCarousels(D))),
     card(h('span', { class: 'grow' }, '1. Pick a template'), tiles),
     card(h('span', { class: 'grow' }, 'Preview'), pv),
     card(h('span', { class: 'grow' }, '2. What is it about?'), box, say),
-    card(h('span', { class: 'grow' }, '3. Name it'), h('div', { class: 'cln-row' }, name, make)));
+    card(h('span', { class: 'grow' }, '3. Name it'), h('div', { class: 'cln-row field' }, name, make)));
 }
 
 /* ---------- on a page's own carousel ---------- */
