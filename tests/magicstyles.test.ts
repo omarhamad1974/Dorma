@@ -56,8 +56,8 @@ describe('newer designs for one section', () => {
   it('offers modern designs, site styles and moving parts, each a real section type', () => {
     const c = site();
     ['h', 's', 'c'].forEach((id) => { const l = newDesigns(c, c.pages[0], sec(c, id), how); expect(froms(l), id).toEqual(['modern', 'motion', 'style']); l.forEach((d) => { const x = d.make(); expect((SECTION_TYPES as Any)[x.type], x.type).toBeTruthy(); expect(x.id).toBe(id); }); });
-    expect(newDesigns(c, c.pages[0], sec(c, 'k'), how).map((d) => d.from)).toEqual(STYLES.map(() => 'style'));
-    expect(newDesigns(c, c.pages[0], sec(c, 'q'), how)).toEqual([]);
+    expect(newDesigns(c, c.pages[0], sec(c, 'k'), how).filter((d) => d.from !== 'modern').map((d) => d.from)).toEqual(STYLES.map(() => 'style'));
+    expect(froms(newDesigns(c, c.pages[0], sec(c, 'q'), how))).toEqual(['modern']);
   });
   it('cards keep every word, picture and button in every design', () => {
     const c = site(), s = sec(c, 'c');

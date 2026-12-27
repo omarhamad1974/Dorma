@@ -79,6 +79,6 @@ describe('plan a page with me', () => {
     expect(page.sections[0].title).toEqual({ en: 'Signage', ar: 'اللافتات' });
     const svc = page.sections.find((s: any) => s.type === 'services');
     expect(svc).toMatchObject({ source: 'tree', category: 'signs' });
-    expect(page.sections[page.sections.length - 1].type).toBe('quote');
+    expect(page.sections[page.sections.length - 1].type).toBe('brief');
   });
 });

@@ -120,7 +120,7 @@ export function styleSections(cfg) {
       'فقرة أولى تمهّد للموضوع. يمكن أن تكون الكلمات **عريضة** أو *مائلة*. ويفصل سطر فارغ بين الفقرات.\n\n## عنوان داخل النص\n\n- نقطة أولى في قائمة\n- نقطة ثانية\n- نقطة ثالثة\n\n> هكذا يبرز اقتباس قصير من النص.\n\nفقرة ختامية تُنهي الجزء.') })]);
   const div = make('division-intro', { button: { label: T2('More', 'المزيد'), action: A('modal', SG.media) } });
   if (div) fillPics(div, pics, 2);
-  add('sections', [div, make('service-features'), fillPics(make('accordion') || {}, pics, 1)]);
+  add('sections', [div, make('service-features'), own('accordion', { items: [1, 2, 3].map((n) => ({ title: T2('Row ' + n, 'الصف ' + n), tags: [], text: T2('A line inside the row.', 'سطر داخل الصف.'), media: P(n), more: { label: '', action: A() } })) })]);
   add('blocks', [fillPics(make('cards-3') || {}, pics, 0), fillPics(make('image-left') || {}, pics, 3), make('gallery-masonry', { limit: 8, photos: pics.slice(0, 6).map((m, i) => ({ media: m, caption: T2('Caption ' + (i + 1), 'تعليق ' + (i + 1)), tag: '' })) }), make('steps'), make('faq'),
     make('tabs-pills', { items: (make('tabs-pills') || { items: [] }).items.map((x, i) => ({ ...x, media: P(i) })) }), make('compare', { media: P(0), image: P(1) }), make('strip-words'),
     make('bento-work', { items: (make('bento-work') || { items: [] }).items.slice(0, 5).map((x, i) => ({ ...x, media: P(i) })) })]);

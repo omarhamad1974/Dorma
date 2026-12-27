@@ -7,6 +7,7 @@ import { SplitText } from 'gsap/SplitText';
 import { lottieHolder } from './lottiesite';
 import './flowdesigns.css';
 import { openModal, Site } from './site';
+import { QUOTE_POPUP, quotePlace } from './templatefit';
 import { isMediaUrl } from './store';
 import { linkOk, embedUrl, embedPoster, mediaSeo } from './libtools';
 import { LIBRARY_BASE, BRAND_BASE, brandFallback } from '../config';
@@ -599,6 +600,7 @@ function flowBlock(cfg,flowId,{display="",onAction=null}={}){
 /* ---------- actions ---------- */
 function runAction(cfg,action,ctx={}){
   if (!action || !action.type || action.type==="none") return;
+  if (action.type==="modal"&&action.target===QUOTE_POPUP) action=quotePlace(cfg)||action; // "Request a quote" on a site without that pop-up: its quote page (templatefit.js)
   if (action.type==="modal") openModal(cfg,action.target,{...ctx,section:action.section||""});
   else if (action.type==="page"){
     if (action.brief&&handBrief(cfg,action)) return; // Request a quote: the brief form is on this page (needs.js)

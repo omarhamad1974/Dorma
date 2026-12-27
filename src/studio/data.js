@@ -21,6 +21,7 @@ import { WA_DEFAULTS } from './wabutton';
 import { WIDTHS as SEC_WIDTHS } from './sectionwidth';
 import { glossaryDefaults } from '../../supabase/functions/ai-write/glossary';
 import { normalizeNeeds } from './needs';
+import { mendQuotes } from './templatefit';
 import { TONES, HERO_SHAPES } from './tablemodel';
 import { STYLE_TYPES, STYLE_BLANK } from './styletypes';
 import { MODEL_TYPES, MODEL_BLANK, isReadyRef } from './modelsections';
@@ -536,7 +537,7 @@ const SECTION_TYPES = {
     ["categories","categories","Library categories (for \"Fills itself\", none ticked: the section's or page's category)",{hint:"A main category also takes the pictures in its sub-categories."}],["kinds","select","What it shows",{options:[["both","Photos and videos"],["image","Photos only"],["video","Videos only"]]}],["order","select","Order",{options:[["newest","Newest first"],["oldest","Oldest first"],["az","By name (A to Z)"],["shuffle","Mixed (stays the same until you change it)"]]}],
     ["unusedFirst","toggle","Pictures not used elsewhere on the site first",{hint:"With a most-photos number: the grid takes pictures nobody has placed yet, so the same photo doesn't show twice on the site."}],["onlyTag","text","Only pictures with this tag (optional)"],["limit","number","Most photos to show (0 = all)",{min:0,step:1}],
     ["photos","list","Photos I pick",{ itemName:"photo", title:"caption", hideable:true, fields:[["media","media","Photo",{wide:true}],["caption","text","Caption (optional)"],["tag","text","Filter word (optional; empty uses its Library category)"]], blank:()=>({media:"",caption:"",tag:""}) }],
-    ["filterBy","select","Filter buttons",{options:OPT.galleryFilters}],["allLabel","text","Label of the \"show everything\" button"],
+    ["filterBy","select","Filter buttons",{options:OPT.galleryFilters}],["filterMain","toggle","Buttons for the main categories only",{when:s=>s.filterBy==="category"&&s.source==="library",hint:"Fewer buttons: one for each main category, showing everything under it."}],["allLabel","text","Label of the \"show everything\" button"],
     ["layout","select","Layout",{options:OPT.galleryLayouts}],["cols","select","Columns",{options:OPT.cols26}],["phoneCols","select","Columns on phones",{options:OPT.phoneCols}],
     ["ratio","select","Photo shape (even grid)",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],["gap","number","Gap between photos in px",{min:0,step:2}],
     ["captions","select","Captions",{options:OPT.galleryCaptions}],["lightbox","toggle","Click a photo to enlarge it (with next and previous)"],["count","toggle","Show how many photos"]] },
@@ -768,7 +769,7 @@ const SECTION_BLANK = {
   catalog:()=>({anchor:"catalog",title:"Catalog",text:"",filters:["Item Type","Package Type","Price Range"],items:[]}),
   blog:()=>({title:"Latest posts",category:"",show:"all",limit:12,filters:true,style:"grid",...NEWS_BLANK}),
   article:()=>({num:"",eyebrow:"",title:"",body:"Write here. Leave an empty line between paragraphs."}),
-  gallery:()=>({eyebrow:"",title:"Our work",text:"",source:"library",categories:[],onlyTag:"",limit:0,photos:[],filterBy:"category",allLabel:T2("All","الكل"),layout:"grid",cols:4,phoneCols:2,ratio:"1/1",gap:12,captions:"hover",lightbox:true,count:false}),
+  gallery:()=>({eyebrow:"",title:"Our work",text:"",source:"library",categories:[],onlyTag:"",limit:0,photos:[],filterBy:"category",filterMain:false,allLabel:T2("All","الكل"),layout:"grid",cols:4,phoneCols:2,ratio:"1/1",gap:12,captions:"hover",lightbox:true,count:false}),
   cards:()=>({eyebrow:"",title:"What we offer",text:"",cols:3,style:"boxed",ratio:"4/3",align:"start",filters:false,items:[]}),
   imageText:()=>({eyebrow:"",title:"A heading for this part",text:"A few lines about it.",bullets:[],button:{label:"",action:A()},button2:{label:"",action:A()},media:"",side:"left",split:"50",ratio:"4/3",valign:"center",flowId:"",flowDisplay:"",flowOnly:false,phoneFirst:"media",caption:[]}),
   faq:()=>({eyebrow:T2("Questions","أسئلة"),title:"Questions and answers",text:"",items:[],open:"first",multi:false,cols:1,search:false,schema:true}),
@@ -836,6 +837,7 @@ function normalize(c){
   normalizeBranches(out);
   normalizePrint(out);
   shopTypesToCategories(out); // the Shop's own product types joined the site's one category list (Pages and content → Services and categories)
+  mendQuotes(out,out); // "Request a quote" buttons made for a pop-up this site no longer has open its quote page (templatefit.js)
   return out;
 }
 /* Blog posts sections saved before the slider and News page styles get their settings (news.js NEWS_BLANK). */

@@ -66,7 +66,7 @@ function gallerySection(cfg, sec) {
   if (by !== "none") {
     /* by category: the ticked categories, or the sub-categories of the one it fills from; each takes the pictures under it */
     const byCat = by === "category" && sec.source === "library";
-    const keys = byCat ? filterCategories(cfg, items.map((x) => x._key), { picked: Array.isArray(sec.categories) ? sec.categories : [] })
+    const keys = byCat ? filterCategories(cfg, items.map((x) => x._key), { picked: Array.isArray(sec.categories) ? sec.categories : [], main: !!sec.filterMain })
       : [...new Set(items.map((x) => x._key).filter(Boolean))];
     const hit = (x, v) => !v || x._key === v || (byCat && inCategory(cfg, x._key, v));
     if (keys.length > 1) w.append(filterBar(keys.map((k) => [k, by === "category" ? categoryLabel(cfg, k) || k : k]), sec.allLabel, (v) => applyFilter(items, (x) => hit(x, v), (on) => setCount(on.length))));

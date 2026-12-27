@@ -11,7 +11,7 @@ export const CAROUSEL_FOLDS = {
   slides: ['slides'],
   source: ['source', 'category', 'levels', 'ownChoice', 'linkTo', 'linkLabel', 'lineFrom'],
   words: WORD_KEYS_CAROUSEL,
-  text: ['look'],
+  text: ['look', 'fresh', 'freshPaint', 'freshA', 'freshB', 'freshC'],
   pictures: ['defaultMedia', 'defaultMobileMedia', 'layout', 'sideShape', 'sideColor', 'sideBg', 'sideSize', 'useCutout'],
   motion: ['change', 'dotSize', 'hallBg', 'hallGates', 'hallDots', 'hallMirror', 'steps', 'autoplay', 'timing', 'replayFlow', 'sound', 'volume'],
   object: ['object', 'objModel', 'objSkins', 'objMove', 'objSide', 'objSize', 'objBehind', 'objBg', 'objPhones'],

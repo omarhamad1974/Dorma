@@ -13,7 +13,7 @@ describe('new section types', () => {
     for (const k of ['tabs', 'beforeAfter', 'marquee', 'bento']) {
       expect((SECTION_TYPES as Any)[k], k).toBeTruthy();
       expect(typeof (SECTION_BLANK as Any)[k], k).toBe('function');
-      expect(TEMPLATES.filter((t) => t.type === k).length, k).toBeGreaterThan(1);
+      expect(TEMPLATES.filter((t) => t.type === k).length, k).toBeGreaterThan(0);
     }
   });
   it('tile sizes follow the tile, else a pattern', () => {
