@@ -15,7 +15,7 @@ describe('a new carousel', () => {
   it('offers every ready hero carousel, his own templates, and blank last', () => {
     const c = cfg(); c.adCarousels = [{ id: 'ad-1', type: 'heroCarousel', name: 'Mine', tpl: true, change: 'dots', slides: [{ title: 'a' }] }, { id: 'ad-2', type: 'heroCarousel', name: 'Other', slides: [] }];
     const l = carouselStarts(c), ids = l.map((s: any) => s.id);
-    expect(ids).toEqual(expect.arrayContaining(['hero-classic', 'hero-centre', 'hero-circle-dark', 'hero-steps-dots', 'own:ad-1'])); expect(ids).not.toContain('own:ad-2'); expect(ids[ids.length - 1]).toBe('blank');
+    expect(ids).toEqual(expect.arrayContaining(['hero-classic', 'hero-circle-dark', 'hero-steps-dots', 'own:ad-1'])); expect(ids).not.toContain('own:ad-2'); expect(ids[ids.length - 1]).toBe('blank');
     expect(startSection(c, 'own:ad-1')).toMatchObject({ change: 'dots' }); expect(startSection(c, 'own:ad-1').tpl).toBeUndefined();
     l.forEach((s: any) => expect(startSection(c, s.id).type).toBe('heroCarousel'));
   });
@@ -34,7 +34,7 @@ describe('a new carousel', () => {
     expect(planCarousel(c, 'hero-steps-dots', {} as any).section.slides.length).toBeGreaterThan(0);
   });
   it('fills with a page or typed lines, never more than fits', () => {
-    const c = cfg(), p = planCarousel(c, 'hero-centre', { kind: 'page', id: 'boxes' });
+    const c = cfg(), p = planCarousel(c, 'hero-classic', { kind: 'page', id: 'boxes' });
     expect(p.section.slides).toHaveLength(1); expect(p.section.slides[0].title.ar).toBe('حسب المقاس'); expect(p.section.slides[0].media).toBeTruthy(); expect(p.flows).toHaveLength(1);
     const w = planCarousel(c, 'hero-classic', { kind: 'words', text: 'One: first line\nTwo', pics: 'g' }); expect(w.section.slides.map((s: any) => s.title.en)).toEqual(['One', 'Two']); expect(w.section.slides.every((s: any) => s.media)).toBe(true);
     c.categories.push(...Array.from({ length: 12 }, (_, i) => ({ id: 'k' + i, label: 'K' + i, parent: 'g' }))); expect(planCarousel(c, 'hero-classic', { kind: 'service', id: 'g' }).section.slides).toHaveLength(MAX_SLIDES);

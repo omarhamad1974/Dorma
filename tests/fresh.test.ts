@@ -19,7 +19,7 @@ describe('modern designs of the ordinary sections', () => {
     expect(freshOf({ type: 'services', layout: 'tiles', fresh: 'bold' })).toBe('bold');
   });
   it('every design has a studio setting, a name and a drawing, and a ready section uses it', () => {
-    const used = new Set(TEMPLATES.map((t: Any) => t.type + ':' + (t.make().fresh || '')));
+    const used = new Set(TEMPLATES.map((t: Any) => t.type + ':' + (t.make().fresh || ''))); const q = make('@quote'); used.add(q.type + ':' + q.fresh); // the quote form is a part of ready pages and pop-ups
     for (const [t, list] of Object.entries(FRESH) as Any) {
       expect((SECTION_TYPES as Any)[t].fields.some((f: Any) => f[0] === 'fresh' && f[3].options === (FRESH_OPTIONS as Any)[t]), t).toBe(true);
       for (const [id] of list) { expect(previewHtml('fresh', id), id).toContain('<svg'); expect(used.has(t + ':' + id), t + ':' + id).toBe(true); }
@@ -31,9 +31,9 @@ describe('modern designs of the ordinary sections', () => {
     expect(freshOf(c.pages[0].sections[0])).toBe('solid');
   });
   it('Show 3 other designs brings and removes a modern design, and keeps the words', () => {
-    const old: Any = { ...make('cards-filter'), id: 'x', title: 'Mine' }; expect(freshOf(old)).toBe('');
+    const old: Any = { ...make('cards-3'), fresh: '', id: 'x', title: 'Mine' }; expect(freshOf(old)).toBe('');
     const now: Any = restyle(old, 'cards', lookOf(make('cards-3'))); expect(freshOf(now)).toBe('solid'); expect(now.title).toBe('Mine');
-    expect(freshOf(restyle(now, 'cards', lookOf(make('cards-filter'))))).toBe('');
+    expect(freshOf(restyle(now, 'cards', lookOf({ ...make('cards-3'), fresh: '' })))).toBe('');
   });
   it('always gives three different colours, with words you can read on each', () => {
     const themes: Any[] = [STARTER.theme, {}, { accent: '#ffffff' }, { accent: '#0072bc', light: { accent: '#0072bc' } }];
@@ -49,6 +49,16 @@ describe('modern designs of the ordinary sections', () => {
     expect([0, 1, 2].map((n) => turnColour('podium', n, 3))).toEqual([-1, 0, -1]);
     expect([0, 1, 2, 3, 4].map((n) => turnColour('blocks', n, 5))).toEqual([0, -1, 1, -1, 2]);
   });
+});
+describe('every kind of ready section has a modern design', () => {
+  it('questions, tabs, news, forms and the rest wear theirs', () => {
+    const want: Any = { faq: 'open', 'faq-2col': 'pads', 'tabs-services': 'stage', 'tabs-side': 'doors', 'news-cards': 'front', contact: 'desk', 'related-auto': 'next', 'planner-tiles': 'ideas', 'materials-soft': 'samples', article: 'read', 'hero-classic': 'poster' };
+    Object.entries(want).forEach(([id, f]) => expect(freshOf(make(id)), id).toBe(f));
+  });
+  it('a carousel or materials list with its own stage keeps it', () => {
+    expect(freshOf({ type: 'materials', look: '3d', fresh: 'samples' })).toBe(''); expect(freshOf({ type: 'heroCarousel', layout: 'side', fresh: 'poster' })).toBe('');
+  });
+  it('only the open question takes the colour, in the style sheet', () => expect(turnColour('open', 0, 3)).toBe(-1));
 });
 describe('fewer, better ready sections and pages', () => {
   it('near-copies leave the lists but keep working', () => {

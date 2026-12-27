@@ -15,7 +15,7 @@ function fill(theme, el, color) {
   setVar(el.style, '--frc', color); el.classList.add('fr-c', light ? 'fr-lt' : 'fr-dk');
 }
 /* the parts of each section type that take a colour, one after another */
-const PARTS = { cards: '.bk-card', features: '.ft-item', services: '.sv-col,.sv-card,.sv-tile', steps: '.bk-step', quotes: '.qt' };
+const PARTS = { cards: '.bk-card', features: '.ft-item', services: '.sv-col,.sv-card,.sv-tile', steps: '.bk-step', quotes: '.qt', faq: '.bk-qa', planner: '.pn-tile', related: '.rl-card' };
 
 export function applyFresh(cfg, sec, el, page) {
   const id = freshOf(sec); if (!id) return '';
@@ -26,6 +26,8 @@ export function applyFresh(cfg, sec, el, page) {
   if (sec.type === 'division') fill(T, el.querySelector('.chapter'), col[1]);
   else if (sec.type === 'imageText') fill(T, el.querySelector('.bk-it-txt'), col[sec.side === 'right' ? 0 : 1]);
   else if (sec.type === 'cta' && id !== 'line') fill(T, el.querySelector('.cta'), col[{ block: 1, ticket: 0, burst: 2 }[id]]);
+  else if (sec.type === 'tabs') $$('.tb-panel', el).forEach((p, i) => fill(T, p, col[id === 'doors' ? 1 : i % 3]));
+  else if (sec.type === 'contact' || sec.type === 'quote') fill(T, el.querySelector('.qf-wrap'), col[1]);
   else if (PARTS[sec.type]) {
     const all = $$(PARTS[sec.type], el);
     all.forEach((c, i) => {

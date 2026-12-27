@@ -254,13 +254,14 @@ function inCategory(cfg, itemCat, cat) {
     ticked categories (`picked`) win; else, with one category to start from (`base`, or the only ticked one), its
     sub-categories that hold items; else every category the items use, in the tree's order. Each one also takes
     everything under it, so match items with inCategory. Pure.
-    @param {any} cfg @param {string[]} itemCats @param {{base?: string, picked?: string[]}} [opts] @returns {string[]} */
-function filterCategories(cfg, itemCats, { base = "", picked = [] } = {}) {
+    @param {any} cfg @param {string[]} itemCats @param {{base?: string, picked?: string[], main?: boolean}} [opts] @returns {string[]} */
+function filterCategories(cfg, itemCats, { base = "", picked = [], main = false } = {}) {
   const used = [...new Set((itemCats || []).filter(Boolean))], ticked = (picked || []).filter(Boolean);
   const holds = id => used.some(u => inCategory(cfg, u, id));
   if (ticked.length > 1) return ticked.filter(holds);
   const root = base || ticked[0] || "";
   if (root) return childCategories(cfg, root).map(c => c.id).filter(holds);
+  if (main) return topCategories(cfg).filter(c => !c.hidden).map(c => c.id).filter(holds); // one button per main category, each taking everything under it
   const ids = shownCategories(cfg, "", { all: true }).map(c => c.id).filter(id => used.includes(id));
   used.forEach(u => { if (!ids.includes(u)) ids.push(u); });
   return ids;

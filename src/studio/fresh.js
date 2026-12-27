@@ -24,6 +24,16 @@ export const FRESH = {
   team: [['tall', 'Tall pictures, name on top']],
   quotes: [['voice', 'Giant words']],
   logoWall: [['tiles', 'White tiles']],
+  heroCarousel: [['poster', 'Pictures as a rounded stage, giant title']],
+  faq: [['open', 'Giant questions, the open one in solid colour'], ['pads', 'Colour cards']],
+  tabs: [['stage', 'Big solid panel'], ['doors', 'Giant names beside the panel']],
+  blog: [['front', 'Front page: big pictures, giant headlines']],
+  contact: [['desk', 'White form on solid colour']],
+  quote: [['desk', 'White form on solid colour']],
+  planner: [['ideas', 'Big colour tiles']],
+  related: [['next', 'Colour cards with big names']],
+  materials: [['samples', 'Large sample sheets']],
+  article: [['read', 'Giant heading, colour bars at each part']],
   cta: [['block', 'Colour block'], ['ticket', 'Ticket'], ['line', 'Giant underlined line'], ['burst', 'Sunburst']],
 };
 /** The list for the studio's Modern design field, one list per section type. */
@@ -31,9 +41,13 @@ export const FRESH_OPTIONS = Object.fromEntries(Object.entries(FRESH).map(([k, v
 
 /* Services sections have many designs of their own; the modern one is drawn for these three. */
 const SERVICE_OK = ['columns', 'cards', 'tiles'];
+/* Carousels whose look is the whole picture: a circle beside the words, a 3D object, a walk through a hall. */
+const OWN_STAGE = (s) => s.layout === 'side' || !!s.object || s.change === 'walk';
 export function freshOf(sec) {
   if (!sec || !sec.fresh || !(FRESH[sec.type] || []).some((x) => x[0] === sec.fresh)) return '';
   if (sec.type === 'services' && !SERVICE_OK.includes(sec.layout || 'columns')) return '';
+  if (sec.type === 'materials' && sec.look === '3d') return ''; // the 3D look has its own stage
+  if (sec.type === 'heroCarousel' && OWN_STAGE(sec)) return '';
   return sec.fresh;
 }
 
@@ -43,7 +57,7 @@ export const FRESH_PAINTS = [['', 'The site’s colours'], ['calm', 'One colour,
 export function freshFields(type) {
   const on = (s) => !!freshOf(s), own = (s) => on(s) && s.freshPaint === 'own', col = (k, l) => [k, 'color', l, { optional: true, placeholder: 'The site’s colours', when: own }];
   return [
-    ['fresh', 'select', 'Modern design', { options: FRESH_OPTIONS[type], when: (s) => type !== 'services' || SERVICE_OK.includes(s.layout || 'columns'), aka: ['new design', 'modern', 'bold design'],
+    ['fresh', 'select', 'Modern design', { options: FRESH_OPTIONS[type], when: (s) => (type !== 'services' || SERVICE_OK.includes(s.layout || 'columns')) && (type !== 'materials' || s.look !== '3d') && (type !== 'heroCarousel' || !OWN_STAGE(s)), aka: ['new design', 'modern', 'bold design'],
       hint: 'A bolder look for this section: bigger words, solid colour, layered pictures. The words, pictures and buttons stay as they are.' }],
     ['freshPaint', 'select', 'Colours of the modern design', { options: FRESH_PAINTS, when: on }],
     col('freshA', 'First colour'), col('freshB', 'Second colour'), col('freshC', 'Third colour')];
@@ -78,6 +92,7 @@ export function freshColours(theme, sec, skin = '') {
 export function turnColour(design, n, count = 0) {
   if (design === 'blocks') return n % 2 ? -1 : (n / 2) % 3;
   if (design === 'podium') return n === Math.floor((count - 1) / 2) ? 0 : -1;
+  if (design === 'open') return -1;
   if (design === 'icons' || design === 'posters' || design === 'bignum' || design === 'years') return -1;
   return n % 3;
 }

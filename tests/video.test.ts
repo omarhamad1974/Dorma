@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { youtubeId, youtubeStart, embedUrl, thumbUrl, videoOf, playerNews, isShort, sizeKey } from '../src/studio/video';
-import { TEMPLATES, DORMA_SERVICES } from '../src/studio/blocks';
+import { TEMPLATES, SAMPLE_SERVICES } from '../src/studio/blocks';
 import { SECTION_TYPES, SECTION_BLANK, OPT } from '../src/studio/data';
 
 describe('YouTube links', () => {
@@ -37,11 +37,8 @@ describe('new sections and templates', () => {
     expect(OPT.photoWidths.map((o) => o[0])).toEqual(['small', 'medium', 'narrow', 'page', 'full']);
     expect(OPT.splits.map((o) => o[0])).toEqual(['33', '40', '50', '60', '67']);
   });
-  it('fills the services template with both groups, in English and Arabic, without the removed demo pages', () => {
-    const g = DORMA_SERVICES();
-    expect(g.map((x) => x.title.en)).toEqual(['Dorma Agency', 'Print & Production']);
-    g.forEach((x) => x.items.forEach((it) => { expect(it.title.en && it.title.ar).toBeTruthy(); expect(it.action.type).toBe('page'); expect(it.action.target).not.toMatch(/demo/); }));
-    expect(g[1].items.filter((it) => it.sub).length).toBe(3);
+  it('sample services have both languages and no links', () => {
+    SAMPLE_SERVICES().forEach((x) => { expect(x.button.action.type).toBe('none'); x.items.forEach((it: any) => { expect(it.title.en && it.title.ar).toBeTruthy(); expect(it.action.type).toBe('none'); }); });
   });
 });
 

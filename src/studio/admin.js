@@ -108,7 +108,8 @@ import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from '.
 import { ensureIcon, packNotInSite, matchIcons } from './iconpack';
 import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
 import { FRESH_OPTIONS } from './fresh';
-import { addBlock, PAGE_STARTERS, starterSections, starterHero, shownTemplates, MODAL_TEMPLATES } from './blocks';
+import { addBlock, PAGE_STARTERS, starterSections, starterHero, shownTemplates, MODAL_TEMPLATES, setTemplateFit } from './blocks';
+import { fitTemplate } from './templatefit';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
 import { insertAt } from './pagetools';
 import { makeDraftHistory, replaceInPlace } from './history';
@@ -229,6 +230,7 @@ const lastSub={}, lastPart={}; // the last part opened in each shared tab (tabco
 const studioMode=()=>{ let v=""; try { v=localStorage.getItem("dorma.studioMode")||""; } catch { /* storage blocked */ } return v==="light"||v==="dark"?v:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"); };
 function setStudioMode(m){ try { localStorage.setItem("dorma.studioMode",m); } catch { /* storage blocked */ }
   const a=$(".adm"); if (a) a.classList.toggle("light",m==="light"); document.documentElement.style.colorScheme=m; const b=$("#admMode"); if (b) b.innerHTML=(m==="light"?IC.moon+"Dark mode":IC.sun+"Light mode"); }
+setTemplateFit((sec,tid)=>fitTemplate(Store.draft,sec,tid)); // new ready parts use this site's own services and quote page
 const Admin={ panel:"pages", sel:{}, refresh:null, dishOnly:false, liveChanged(){ updateTop(); } };
 let assetsApi=null;
 let LP=null; // the floating live preview (livepreview.js)

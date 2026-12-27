@@ -77,7 +77,7 @@ export function modernDesigns(sec) {
     if (v === now && (sec.freshPaint || '') === paint) return;
     const key = 'n:' + sec.type + ':' + v + ':' + paint;
     out.push({ key, sig: key, from: 'modern', type: sec.type, label: 'Modern: ' + label + (paint === 'calm' ? ', calm colours' : ''),
-      make: () => { const x = { ...copy(sec), fresh: v, freshPaint: paint }; if (!freshOf(x)) x.layout = 'columns'; return x; } });
+      make: () => { const x = { ...copy(sec), fresh: v, freshPaint: paint }; if (!freshOf(x) && x.type === 'services') x.layout = 'columns'; else if (!freshOf(x) && x.type === 'materials') x.look = ''; return x; } });
   }));
   return out;
 }
