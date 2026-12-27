@@ -219,7 +219,7 @@ export function panelSvcRefs(body) {
   body.append(serviceTextsLink('Write every service', 'Writing every service\'s texts from these references is in Missing texts → Services: Write everything missing, or one service at a time.'));
 }
 
-function download(text, name) {
+export function download(text, name) {
   const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' })), download: name });
   document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }

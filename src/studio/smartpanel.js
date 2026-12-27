@@ -22,6 +22,7 @@ import { AUTO_BLANK, AUTO_ORDERS, AUTO_KINDS, SLOT_RULE, isSlotRule, ruleKey, fi
 import { markMany } from './webmark';
 import { takesService, toFill } from './followservice';
 import { pickedCategory } from './followui';
+import { sentencesCard } from './sentencesui';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const catName = (D, id) => (id ? plain(categoryLabel(D, id)) || id : '');
@@ -50,6 +51,7 @@ export function panelCategories(body) {
   body.append(glanceCard);
   /* every service's texts live in one place: Site care → Site check → Missing texts → Services (21 Dec, Omar) */
   if (hasServices(D)) body.append(serviceTextsLink('Service texts', 'Check, write and translate every service\'s name and descriptions in Missing texts → Services.'));
+  body.append(sentencesCard(D, redraw));
   body.append(card(h('span', { class: 'grow' }, 'Services'), tools,
     h('p', { class: 'hint', style: 'margin:0', text: 'Your services tree: company › service group › service. Each service is edited here once: its icon, colour, short line, cover and sentences (open "Icon, colour…" on its row). Make from this builds a page, a pop-up, a carousel or a section from any service, and it keeps following the tree. Sits: which one it is under; its whole branch moves with it. Its page: the page about it. The arrow on a company or group folds it; Fold all and Unfold all are at the top of the list.' }),
     svcEd));

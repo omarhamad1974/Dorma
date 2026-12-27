@@ -228,3 +228,10 @@ describe('which services have a reference', () => {
     expect(refCounts(cfg).missing).toBe(before.missing - 3);
   });
 });
+
+describe('Arabic lines with English words in them', () => {
+  it('stay the Arabic brief', () => {
+    const e = parseRefs('#### 2.4 UV DTF | طباعة UV DTF\n\nCompare UV DTF by surface.\n\nقارن بين الطباعة والقص وUV DTF حسب السطح.').entries[0] as any;
+    expect([e.brief, e.briefAr]).toEqual(['Compare UV DTF by surface.', 'قارن بين الطباعة والقص وUV DTF حسب السطح.']);
+  });
+});

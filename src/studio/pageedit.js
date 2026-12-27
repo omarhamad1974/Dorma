@@ -140,6 +140,7 @@ export function mountPageEdit(root, api) {
       else if (innerWidth - box.right - W - 24 >= 0) panel.style.left = (box.right + 12) + 'px';
       else panel.style.right = '16px';
       panel.style.top = Math.max(76, Math.min(box.top, innerHeight - 420)) + 'px';
+      panel.style.maxHeight = (innerHeight - parseFloat(panel.style.top) - 16) + 'px'; // it starts low beside a low preview: keep its end on the screen
       return;
     }
     panel.style.right = '16px'; panel.style.top = '76px';
