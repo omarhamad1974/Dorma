@@ -18,7 +18,7 @@ export const WORKSPACES = [
     panels: ['media', 'missing', 'stock', 'mockups', 'icons', 'blockLib', 'davinci', 'socialTemplates', 'socialVideo', 'socialSaved'] },
   { id: 'marketing', label: 'Marketing', say: 'Social posts, the posting calendar, news and Google.',
     tiles: ['socialPost', 'campaignTile', 'campaignResultsTile', 'carouselPosts', 'calendar', 'addNews', 'videoTemplates'],
-    panels: ['social', 'campaigns', 'campaignResults', 'carouselLib', 'socialCarousel', 'socialCal', 'socialTemplates', 'socialVideo', 'socialSaved', 'socialSet', 'blog', 'seo', 'catalogues'] },
+    panels: ['social', 'contentPlan', 'campaigns', 'campaignResults', 'carouselLib', 'socialCarousel', 'socialCal', 'socialTemplates', 'socialVideo', 'socialSaved', 'socialSet', 'blog', 'seo', 'catalogues'] },
   { id: 'sales', label: 'Sales', say: 'Messages, clients, presentations and wish lists.',
     tiles: ['pipelineTile', 'messages', 'clients', 'presentations', 'printCostsTile', 'wishLists', 'catalogues', 'products'],
     panels: ['pipeline', 'inbox', 'clients', 'proposals', 'portfolio', 'wishlists', 'catalogues', 'shop', 'printForms', 'printCosts', 'inboxSet'] },

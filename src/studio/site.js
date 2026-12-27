@@ -216,7 +216,7 @@ function menuOverlay(cfg,page,{links}){
   const foot=h("div",{class:"menu-foot"});
   if (M.logoBottom) foot.append(logoNode(cfg,"menu","dark",{alt:cfg.site.brand||"",cls:"menu-logo"})); // its tone follows the header (toneHeader)
   if (M.note) foot.append(h("p",{class:"mono menu-note",text:M.note}));
-  ov.append(h("div",{class:"menu-top"},close),list,foot.children.length?foot:null);
+  ov.append(h("div",{class:"menu-top"},close),list); if (foot.children.length) ov.append(foot); // append(null) would print the word "null"
   return ov;
 }
 function wireMenu(cfg,head,ov,btn){

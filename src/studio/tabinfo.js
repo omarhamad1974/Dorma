@@ -54,6 +54,7 @@ export const TAB_SAY = {
   stock: 'Search free photos on Pexels, Pixabay and Unsplash.',
   mockups: 'Put a design on a product photo: mugs, bags, signs and more.',
   social: 'Pictures, captions and a video for each network, on one screen.',
+  contentPlan: 'What each division writes about, in both languages, for you to review and approve.',
   socialCarousel: 'Swipe posts made of several slides.',
   carouselLib: 'Make a carousel, time it, then use it on pages, in videos and in posts.',
   dish: 'Your team\'s board: one plate each, every task on one plate.',
