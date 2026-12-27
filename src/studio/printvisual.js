@@ -8,7 +8,7 @@
    group.shows / option.shows = what a question or a choice changes on the 3D object ('' = worked out, 'none' = nothing)
    A look = { kind, w, h (cm), pages, paper, cover, bind, fold, finish:[], shape, sides, pockets, slot, window, supply, qty } */
 import { A_SIZES, B_SIZES, ENVELOPE_SIZES } from './papersizes';
-import { ASK, shownGroups } from './printforms';
+import { ASK, OWN, shownGroups } from './printforms';
 
 const T2 = (en, ar) => ({ en, ar });
 const words = (v) => (v && typeof v === 'object' ? (v.en || '') + ' ' + (v.ar || '') : String(v ?? '')).toLowerCase();
@@ -128,6 +128,7 @@ export function lookOf(p, job) {
     const role = roleOf(g), v = picks[g.id]; if (!role) return;
     if (g.kind === 'number') { if (role === 'pages' && +v > 0) L.pages = clamp(Math.round(+v), 1, 400); return; }
     if (g.kind === 'text') { if (role === 'size') { const s = parseSize(v); if (s) Object.assign(L, s); } return; }
+    if (role === 'size' && Array.isArray(v) && v.includes(OWN)) { const s = parseSize((job.own || {})[g.id]); if (s) { Object.assign(L, s); return; } }
     const got = (Array.isArray(v) ? v : []).filter((id) => id !== ASK).map((id) => valueOf(role, (g.options || []).find((o) => o.id === id))).filter(Boolean);
     if (role === 'finish') { L.finish = [...new Set([...L.finish, ...got])]; return; }
     const x = got[0] || (role === 'slot' ? '' : (g.options || []).map((o) => valueOf(role, o)).find(Boolean)); if (!x) return;

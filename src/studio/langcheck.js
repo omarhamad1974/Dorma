@@ -177,6 +177,7 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
     (p.groups || []).forEach((g) => { const b = { ...base, hidden: base.hidden || !!g.hidden };
       add({ obj: g, key: 'label', kind: 'text', label: 'Question', path: [P(g.label), 'Question'] }, b);
       (g.options || []).forEach((o) => { if (P(o.help)) add({ obj: o, key: 'help', kind: 'text', label: 'Line under a choice', path: [P(g.label), P(o.label)] }, { ...b, hidden: b.hidden || !!o.hidden }); });
+      (g.options || []).forEach((o) => { if (P(o.why)) add({ obj: o, key: 'why', kind: 'text', label: 'Why it can\'t be chosen', path: [P(g.label), P(o.label)] }, { ...b, hidden: b.hidden || !!o.hidden }); });
       if (P(g.help)) add({ obj: g, key: 'help', kind: 'text', label: 'Help', path: [P(g.label), 'Help'] }, b);
       (g.options || []).forEach((o) => { if (/[^\d\s.,×x+-]/.test(P(o.label))) add({ obj: o, key: 'label', kind: 'text', label: 'Choice', path: [P(g.label), 'Choice'] }, { ...b, hidden: b.hidden || !!o.hidden }); }); });
   });
