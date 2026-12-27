@@ -9,6 +9,7 @@
    Pure helpers are exported for tests; the DOM parts only run in the studio. */
 import { tuckDescriptions, applyHelp, helpFull, setHelpFull, closeTip } from './infotips';
 import { lookBox } from './studiolook.js';
+import { foldedOnPhone } from './shortphone';
 import { foldText, fuzzyFind } from './searchtext';
 /* Own small element builder, so this file loads without the rest of the studio (tests run it in Node). */
 function h(tag, attrs = {}, ...kids) {
@@ -77,14 +78,17 @@ export const RARE_GROUPS = ['header on this page', 'look', 'animation', 'more bu
   'where service icons show', 'what is in each category',
   'silver logo', 'light and dark mode', 'quote requests', 'hashtag sets', 'link back to the site'];
 export const normTitle = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
-export const foldKey = (panel, title) => panel + '|' + normTitle(title).slice(0, 80);
+/* The count at the end of a title ("Alt text · 39", "Products (4)") is left out, so a group stays open when one item is fixed. */
+export const foldKey = (panel, title) => panel + '|' + normTitle(title).replace(/\s*(·\s*\d+|\(\d+\))$/, '').slice(0, 80);
 export const foldedByDefault = title => { const t = normTitle(title); return RARE_GROUPS.includes(t) || /^import\b/.test(t); };
+/** The default for one tab: the rarely used groups, and on a phone the ones listed in phonefolds.js. */
+const startFolded = (panel, title) => foldedByDefault(title) || foldedOnPhone(panel, title);
 /** Folded or open: what the editor chose last in this browser, else the default. */
-export function isFolded(map, panel, title) { const k = foldKey(panel, title); return map && k in map ? !!map[k] : foldedByDefault(title); }
+export function isFolded(map, panel, title) { const k = foldKey(panel, title); return map && k in map ? !!map[k] : startFolded(panel, title); }
 const foldMap = () => { const m = read(FOLD_KEY, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
 function saveFold(panel, title, folded) {
   const m = foldMap(), k = foldKey(panel, title);
-  if (folded === foldedByDefault(title)) delete m[k]; else m[k] = folded ? 1 : 0;
+  if (folded === startFolded(panel, title)) delete m[k]; else m[k] = folded ? 1 : 0;
   const keys = Object.keys(m); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach(x => delete m[x]); // keep it small
   write(FOLD_KEY, m);
 }
@@ -117,6 +121,7 @@ export function revealEl(el, panel) {
     if (n.classList.contains('card-a') && n.classList.contains('folded')) setFold(n, false, panel, true);
     if (n.classList.contains('sub-item') && n.classList.contains('closed') && n !== el) n._open?.();
     if (n.tagName === 'DETAILS' && !n.open) n.open = true;
+    if (n.classList.contains('is-shut')) n._unshut?.(); // a row closed to its name on a phone (shortphone.js)
   }
 }
 
@@ -279,8 +284,9 @@ export function mountComfort(root, { body, panel }) {
   mo.observe(root, { childList: true, subtree: true });
   /* Sticky group titles sit just under whatever part of the studio head stays on screen */
   const head = root.querySelector('.adm-head'), sub = root.querySelector('.adm-subtabs');
-  const measure = () => { let px = 0;
-    if (head && getComputedStyle(head).position === 'sticky') px = head.getBoundingClientRect().height; // on a phone the head scrolls away
+  const measure = () => { let px = 0; const trail = root.querySelector('.wf-crumbs');
+    if (head && getComputedStyle(head).position === 'sticky') px = head.getBoundingClientRect().height;
+    if (head && getComputedStyle(head).display === 'contents' && trail) px = trail.getBoundingClientRect().height; // on a phone only the trail stays (shortphone.css)
     root.style.setProperty('--adm-stick', Math.round(px) + 'px'); };
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null; if (ro) { if (head) ro.observe(head); if (sub) ro.observe(sub); }
   addEventListener('resize', measure); document.addEventListener('studio-text', () => requestAnimationFrame(measure));

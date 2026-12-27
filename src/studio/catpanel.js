@@ -1,6 +1,8 @@
 /* ================= LIBRARY › CATEGORIES EDITOR =================
    Add, rename (English and Arabic), reorder, hide and remove Library categories in the studio, with no GitHub step.
    The rules (ids never change, removals move everything first and can be undone) live in libcats.js. */
+import { openAround } from './reveal';
+import { phone } from './shortphone';
 import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin } from './admin';
@@ -37,8 +39,19 @@ const OPEN_DET = new Set(); // categories whose details box is open (kept while 
 const foldKey = () => "dorma.catFold." + (Store.siteId || "dorma");
 const readJ = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const writeJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } };
+const localStorageEmpty = (k) => { try { return localStorage.getItem(k) == null; } catch { return false; } };
 let FOLD = null, FOLD_SITE = null;
 const folded = () => { if (!FOLD || FOLD_SITE !== foldKey()) { FOLD_SITE = foldKey(); FOLD = new Set(readJ(FOLD_SITE, [])); } return FOLD; };
+/* The rows open for editing on a phone, where a closed row is one line: icon, name, Edit (shortphone.css) */
+const OPEN_ROWS = new Set();
+/* The parts of an open service: all open on a computer, on a phone only its look, until one is tapped */
+const PARTS_SET = new Map();
+function part(id, key, title, ...kids) {
+  const k = id + "|" + key, d = h("details", { class: "cat-ed-part" }, h("summary", { text: title }), ...kids);
+  d.open = PARTS_SET.has(k) ? PARTS_SET.get(k) : !phone() || key === "look";
+  d.addEventListener("toggle", () => PARTS_SET.set(k, d.open));
+  return d;
+}
 const saveFold = () => writeJ(foldKey(), [...folded()]);
 /* "Two-tone icons for your services": every service with its icon now and the two-tone one that fits its name (iconpack.js,
    style "duo"). Nothing changes until Use the ticked ones is pressed; Undo then sits at the top of the list. */
@@ -77,6 +90,8 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
     /* Pages and content → Services and categories shows two lists: Services (the tree) and Library folders (everything else) */
     const rows = only ? allRows.filter((c) => (only === "service") === isServiceCat(D, c.id)) : allRows;
     /* fold and unfold: a company, service group or main folder hides everything under it */
+    /* first visit on a phone: companies and service groups show, the services inside them are folded */
+    if (phone() && localStorageEmpty(foldKey())) { const all = foldToLevel(D, allRows, 1), F0 = folded(); all.forEach((id) => F0.add(id)); saveFold(); }
     const FD = folded(), canFold = new Set(foldableIds(D, rows)), gone = hiddenByFold(D, rows, FD);
     if (canFold.size) {
       const setFold = (ids, msg) => { rows.forEach((c) => FD.delete(c.id)); ids.forEach((id) => FD.add(id)); saveFold(); draw(); if (msg) toast(msg); };
@@ -89,9 +104,17 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
     rows.forEach((c) => {
       const u = catUse(D, c.id), depth = catDepth(D, c.id), sis = rows.filter(x => (x.parent || "") === (c.parent || "") && catDepth(D, x.id) === depth), si = sis.indexOf(c);
       const moveBy = d => { const o = sis.map(x => x.id), j = si + d; if (j < 0 || j >= o.length) return; o.splice(si, 1); o.splice(j, 0, c.id); if (orderSiblings(D, o)) changed(); };
-      const name = F(c, "label", "text", "Name", { noAi: true }, () => onChange()); name.classList.add("cat-ed-name");
+      const name = F(c, "label", "text", "Name", { noAi: true }, () => { nameHead(); onChange(); }); name.classList.add("cat-ed-name");
       const row = h("div", { class: "cat-ed-row" + (c.hidden ? " is-hidden" : "") + (depth ? " is-sub lv" + depth : "") + (isServiceCat(D, c.id) ? " is-service" : ""), role: "listitem", "data-id": c.id });
       if (gone.has(c.id)) row.hidden = true;
+      /* phones: the row as one line; Edit opens it and closes the one that was open */
+      const headT = h("span", { class: "ch-t" }), headE = h("span", { class: "ch-e", "aria-hidden": "true" });
+      const head = h("button", { type: "button", class: "cat-ed-head", onclick: () => { const was = OPEN_ROWS.has(c.id); OPEN_ROWS.clear(); if (!was) OPEN_ROWS.add(c.id); list.querySelectorAll(".cat-ed-row").forEach((r) => r._shut()); if (!was) row.scrollIntoView({ block: "start" }); } },
+        c.icon ? h("span", { class: "svc-sw sm", "aria-hidden": "true", html: iconSvg(D, c.icon), style: c.color ? "color:" + c.color : null }) : null, headT, headE);
+      const nameHead = () => { const ar = c.label && typeof c.label === "object" ? c.label.ar : ""; headT.textContent = ""; headT.append(h("b", { text: plain(c.label) || c.id }), ar ? h("small", { lang: "ar", dir: "rtl", text: ar }) : "", c.off ? h("small", { class: "ch-off", text: "Hidden for now" }) : c.hidden ? h("small", { text: "Not in pickers" }) : ""); };
+      row._shut = () => { const open = OPEN_ROWS.has(c.id); row.classList.toggle("is-shut", !open); head.setAttribute("aria-expanded", String(open)); headE.textContent = open ? "Close" : "Edit"; };
+      row._unshut = () => { OPEN_ROWS.add(c.id); row._shut(); };
+      nameHead(); row._shut();
       const isFolded = canFold.has(c.id) && FD.has(c.id), below = canFold.has(c.id) ? belowCount(D, c.id) : 0;
       const fold = !canFold.has(c.id) ? h("span", { class: "cat-fold-sp", "aria-hidden": "true" }) : h("button", { class: "cat-fold" + (isFolded ? " is-folded" : ""), type: "button", "aria-expanded": String(!isFolded),
         title: (isFolded ? "Unfold: show the " : "Fold: hide the ") + below + " under " + plain(c.label), "aria-label": (isFolded ? "Unfold " : "Fold ") + plain(c.label),
@@ -116,7 +139,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
       const fixed = c.id === "unclassified"; // the default home of uploads: rename it, but it can't be removed
       const rm = fixed ? h("span", { class: "cat-ed-fixed", title: "New pictures and videos go here when no other category is chosen, so it can't be removed. You can rename it.", text: "Default for uploads" })
         : h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: e => removeFlow(e.currentTarget, row, c, u) });
-      row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), fold, name,
+      row.append(h("span", { class: "handle", html: IC.grip, title: "Drag to reorder", "aria-hidden": "true" }), fold, head, name,
         h("span", { class: "cat-ed-meta" }, h("code", { title: "Its id and GitHub folder (public/library/" + c.id + "). It never changes, so pictures already on the site keep working.", text: c.id }), h("span", { text: useText(u) })),
         h("span", { class: "cat-ed-btns" }, up, dn, off, hide, rm));
       /* Pages and content → Services and categories: which main category it sits under, and the page about it (pages without a category of
@@ -145,7 +168,8 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
           const nLines = lineCount(c);
           const det = h("details", { class: "cat-ed-det" }, h("summary", {}, svc && (c.icon || c.color) ? h("span", { class: "svc-sw sm", "aria-hidden": "true", html: c.icon ? iconSvg(D, c.icon) : "", style: c.color ? "color:" + c.color : "" }) : null,
             (svc ? "Icon, colour, short line, cover, sentences" : "Sentence bank") + (nLines ? " · " + nLines + (nLines === 1 ? " sentence" : " sentences") : "")));
-          det.open = OPEN_DET.has(c.id); det.addEventListener("toggle", () => { if (det.open) OPEN_DET.add(c.id); else OPEN_DET.delete(c.id); });
+          det.open = (svc && phone()) || OPEN_DET.has(c.id); det.addEventListener("toggle", () => { if (svc && phone()) return; // on a phone Edit on the row opens it
+            if (det.open) OPEN_DET.add(c.id); else OPEN_DET.delete(c.id); });
           /* the sentence bank: short sentences for carousels and videos (sentencebank.js) */
           const bank = F(c, "lines", "list", "Sentence bank: short sentences for carousels and videos", { itemName: "sentence", title: "text", hideable: true,
             hint: "A few short sentences about it, in English and Arabic. Carousels that follow the services tree and video templates take a different one per slide; any carousel slide can pick one. A service with none borrows its group's.",
@@ -174,7 +198,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
               F(c, "guideOff", "toggle", "No helpful guide here (nor under it)", {}, () => { tidyGuide(c); onChange(); }));
             const short = F(c, "short", "text", "Short name for tight spaces (optional, e.g. SEO)", { wide: true, hint: "Shows on cards of Services sections with \"Use short names\" on." }, () => { onChange(); });
             const desc = F(c, "desc", "area", "Longer description (its pop-up, \"Opens right here\" panel and pages made from it)", { wide: true }, () => onChange());
-            const refDet = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
+            const refDet = h("details", { class: "cat-ed-part cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
             refDet.addEventListener("toggle", () => { if (refDet.open && refDet.childNodes.length < 2) refDet.append(refEditor(c), h("button", { type: "button", class: "btn sm", text: "All service references", onclick: () => openPanel("svcRefs") })); });
             const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
             const mod = F(c, "model", "media", "3D model (for the 3D service menu; empty: one that fits its name)", { wide: true, allowNone: true, noAuto: true, kinds: ["model"], noun: "3D models" }, () => { if (!c.model) delete c.model; onChange(); });
@@ -202,8 +226,8 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
             const pkDraw = () => { pkBox.textContent = ""; pkBox.append(F(c, "popKind", "select", "What its pop-up lets people do", { options: POP_KINDS, preview: false, wide: true, hint: "The automatic pop-up of this service starts with it. Its pictures, buttons and texts stay below." }, () => { tidyPop(c); pkDraw(); onChange(); }), pkNote,
               ...(PKF[c.popKind] || []).map(([k, kind, label, o]) => F(pk, k, kind, label, o || {}, pkSave))); say(); };
             pkDraw();
-            const popPage = h("details", { class: "cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn || c.guide || c.guideOff || c.popKind ? " ✓" : "") }), opens, pkBox, popCta, guide, btns);
-            det.append(look, popPage, short, line, hideDesc, desc, refDet, cover, mod, card, bank, h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
+            const popPage = h("details", { class: "cat-ed-part cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn || c.guide || c.guideOff || c.popKind ? " ✓" : "") }), opens, pkBox, popCta, guide, btns);
+            det.append(part(c.id, "look", "Icon and colour", look), part(c.id, "words", "Short name and descriptions", short, line, hideDesc, desc), part(c.id, "pics", "Cover, 3D model and card picture", cover, mod, card), popPage, refDet, part(c.id, "bank", "Sentences for carousels and videos" + (nLines ? " · " + nLines : ""), bank), h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
           } else det.append(bank);
           row.append(det);
         }
@@ -233,10 +257,10 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
   draw();
   /* the tree at a glance asks for a row: unfold what is above it, open it and bring it into view */
   box._reveal = (id) => {
-    const FD = folded(); catChain(D, id).slice(1).forEach((x) => FD.delete(x.id)); saveFold(); OPEN_DET.add(id); draw();
+    const FD = folded(); catChain(D, id).slice(1).forEach((x) => FD.delete(x.id)); saveFold(); OPEN_DET.add(id); OPEN_ROWS.clear(); OPEN_ROWS.add(id); PARTS_SET.set(id + "|words", true); draw();
     const r = list.querySelector('.cat-ed-row[data-id="' + CSS.escape(id) + '"]'); if (!r) return;
-    const d = r.querySelector(".cat-ed-det"); if (d) d.open = true;
-    r.scrollIntoView({ behavior: "smooth", block: "center" }); r.classList.add("cat-flash"); setTimeout(() => r.classList.remove("cat-flash"), 1800);
+    openAround(r); const d = r.querySelector(".cat-ed-det"); if (d) d.open = true;
+    r.scrollIntoView({ behavior: "smooth", block: phone() ? "start" : "center" }); r.classList.add("cat-flash"); setTimeout(() => r.classList.remove("cat-flash"), 1800);
   };
   /* Writing help → Missing texts → Services: "Go there" opens a service's row here */
   if (only === 'service') Admin.revealService = box._reveal;

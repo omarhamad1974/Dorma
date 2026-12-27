@@ -72,7 +72,7 @@ export function mountEmbedTools({ post, page, selected, mark }) {
     else spots.push({ y: Math.min(vh / 2, 200), before: '', after: '' });
     spots.forEach((s) => {
       if (s.y < 4 || s.y > vh - 4) return; // only lines on screen
-      const g = button('dp-gap', IC.plus + '<span>Add section here</span>', 'Add a section or block here', () => post({ type: 'dorma:addat', page: page(), modal: m, before: s.before, after: s.after }));
+      const g = button('dp-gap', IC.plus + '<span>Add section here</span>', 'Add a section here', () => post({ type: 'dorma:addat', page: page(), modal: m, before: s.before, after: s.after }));
       g.style.top = s.y + 'px';
       layer.append(g);
     });

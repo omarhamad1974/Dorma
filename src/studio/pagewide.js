@@ -68,7 +68,7 @@ function drawTranslate(box, what, host, redraw){
   const info = h("p", { class: "hint pw-hint" });
   const showInfo = () => { const p = count(), parts = batches(p.todo);
     info.textContent = p.todo.length
-      ? p.todo.length + (p.todo.length === 1 ? " English box" : " English boxes") + " will get Arabic" + (p.kept.length ? ", " + p.kept.length + " already in Arabic " + (p.kept.length === 1 ? "is" : "are") + " kept" : "") + ". This uses " + parts.length + " of today's AI requests" + (linked ? ". Linked blocks are shared with other pages, so translate them under Blocks." : ".")
+      ? p.todo.length + (p.todo.length === 1 ? " English box" : " English boxes") + " will get Arabic" + (p.kept.length ? ", " + p.kept.length + " already in Arabic " + (p.kept.length === 1 ? "is" : "are") + " kept" : "") + ". This uses " + parts.length + " of today's AI requests" + (linked ? ". Linked saved sections are shared with other pages, so translate them under Saved sections." : ".")
       : (p.kept.length ? "Every filled English box already has Arabic. Turn on the switch below to write it again." : "There is no English text on this " + word + " to translate yet."); };
   over.addEventListener("change", showInfo); showInfo();
   const go = h("button", { class: "btn primary sm", type: "button", text: "Fill the Arabic from the English", onclick: () => run(box, what, host, redraw, over.checked) });

@@ -105,7 +105,7 @@ export function previewTarget(D, panel, sel = {}, focusSec = '') {
     const a = list.find((x) => x.id === sel.carouselLib) || list[0];
     return { page: a ? '_ad/' + a.id : null, sec: null, modal: null };
   }
-  if (panel === 'blockLib') { // a saved block, shown on its own (site.js: #_blk/<id>)
+  if (panel === 'blockLib') { // a saved section, shown on its own (site.js: #_blk/<id>)
     const b = ((D && D.blocks) || []).find((x) => x && x.id === sel.blockLib) || ((D && D.blocks) || [])[0];
     return { page: b ? '_blk/' + b.id : null, sec: null, modal: null };
   }
@@ -138,13 +138,16 @@ function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {
  */
 export function mountLivePreview(root, api) {
   let S = load(), ready = false, sentCfg = '', sentGo = '', focusSec = '', timer = 0;
+  /* Saved sections open the preview by themselves (auto): what it was before, so leaving that tab puts it back; autoOff = closed by hand there */
+  let auto = null, autoOff = false;
+  const keep = () => save(auto ? { ...S, ...auto } : S);
   const phoneMq = matchMedia(`(max-width:${LP_LIMITS.phoneBelow}px)`);
-  const layout = () => (phoneMq.matches ? 'sheet' : S.mode === 'split' && innerWidth >= LP_LIMITS.splitFrom ? 'split' : 'float');
+  const layout = () => (phoneMq.matches ? (auto ? 'top' : 'sheet') : S.mode === 'split' && innerWidth >= LP_LIMITS.splitFrom ? 'split' : 'float');
 
   const frame = h('iframe', { class: 'lp-frame', title: 'Live preview of the draft site', tabindex: '0' });
   const stage = h('div', { class: 'lp-stage' }, frame);
   const btn = (cls, title, icon, onclick) => h('button', { class: 'lp-b ' + cls, type: 'button', title, 'aria-label': title, html: icon, onclick });
-  const devKey = () => (layout() === 'sheet' ? 'sheetDevice' : 'device'), dev = () => S[devKey()];
+  const devKey = () => (phoneMq.matches ? 'sheetDevice' : 'device'), dev = () => S[devKey()];
   const bDesk = btn('dev', 'Computer width', IC.desk, () => set({ [devKey()]: 'desktop' }));
   const bPhone = btn('dev', 'Phone width', IC.phone, () => set({ [devKey()]: 'phone' }));
   const bFollow = btn('fol', 'Follow what I edit', IC.follow, () => { set({ follow: !S.follow }); if (S.follow) schedule(0); });
@@ -162,7 +165,7 @@ export function mountLivePreview(root, api) {
   let scaleNow = 1;
   const title = h('span', { class: 'lp-t' }, h('i'), 'Live preview', h('small', { text: 'Draft' }));
   const bar = h('div', { class: 'lp-bar' }, title,
-    h('span', { class: 'lp-tools' }, bPick, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => set({ open: false }))));
+    h('span', { class: 'lp-tools' }, bPick, bDesk, bPhone, bFollow, btn('rel', 'Reload the preview', IC.reload, reload), bDock, bMin, btn('cls', 'Close the preview', IC.x, () => { if (auto) { autoOff = true; endAuto(false); } else set({ open: false }); })));
   const grip = h('span', { class: 'lp-resize', title: 'Drag to resize', 'aria-hidden': 'true' });
   const edge = h('span', { class: 'lp-edge', title: 'Drag to change the width', 'aria-hidden': 'true' });
   const win = h('section', { class: 'lp', 'aria-label': 'Live preview' }, bar, stage, grip, edge);
@@ -229,14 +232,18 @@ export function mountLivePreview(root, api) {
   }
   new ResizeObserver(() => fit()).observe(stage);
 
+  function endAuto(open) { if (!auto) return; const was = auto; auto = null; S = { ...S, ...was, open }; save(S); apply(); if (api.onChange) api.onChange(); }
   function apply() {
     const L = layout();
     win.dataset.layout = L; win.dataset.device = dev();
     win.hidden = !S.open; fab.hidden = S.open || L !== 'sheet';
+    bPick.hidden = L === 'top';
+    root.classList.toggle('lp-top', S.open && L === 'top');
+    if (L === 'top') { const hd = root.querySelector('.adm-head'); root.style.setProperty('--lp-at', Math.round(hd ? hd.getBoundingClientRect().height : 0) + 'px'); }
     win.classList.toggle('is-min', S.min && L !== 'sheet');
     bDesk.setAttribute('aria-pressed', String(dev() === 'desktop')); bPhone.setAttribute('aria-pressed', String(dev() === 'phone'));
     bFollow.setAttribute('aria-pressed', String(S.follow)); bFollow.title = S.follow ? 'Following what you edit. Tap to stay on this page' : 'Staying on this page. Tap to follow what you edit';
-    bDock.hidden = L === 'sheet' || innerWidth < LP_LIMITS.splitFrom;
+    bDock.hidden = phoneMq.matches || innerWidth < LP_LIMITS.splitFrom;
     bDock.innerHTML = S.mode === 'split' ? IC.float : IC.dock; bDock.title = S.mode === 'split' ? 'Float the preview' : 'Show the preview beside the studio'; bDock.setAttribute('aria-label', bDock.title);
     bMin.hidden = L === 'sheet'; bMin.innerHTML = S.min ? IC.max : IC.min; bMin.title = S.min ? 'Restore the preview' : 'Minimise the preview'; bMin.setAttribute('aria-label', bMin.title);
     root.classList.toggle('lp-split', S.open && L === 'split');
@@ -247,7 +254,7 @@ export function mountLivePreview(root, api) {
     fit();
     if (active()) schedule(0);
   }
-  function set(patch) { const was = S.open; S = { ...S, ...patch }; save(S); apply(); if (was !== S.open && api.onChange) api.onChange(); }
+  function set(patch) { const was = S.open; S = { ...S, ...patch }; if (auto && 'mode' in patch) auto.mode = patch.mode; keep(); apply(); if (was !== S.open && api.onChange) api.onChange(); }
 
   /* Dragging the bar moves the window; the corner resizes it; the left edge sets the docked width.
      The frame ignores the pointer while dragging, so the drag isn't lost over it. */
@@ -257,7 +264,7 @@ export function mountLivePreview(root, api) {
       e.preventDefault(); el.setPointerCapture(e.pointerId); win.classList.add('dragging');
       const start = { x: e.clientX, y: e.clientY, s: { ...S, ...clampBox(S, innerWidth, innerHeight) } };
       const move = (ev) => onMove(ev.clientX - start.x, ev.clientY - start.y, start.s);
-      const up = () => { el.removeEventListener('pointermove', move); win.classList.remove('dragging'); save(S); };
+      const up = () => { el.removeEventListener('pointermove', move); win.classList.remove('dragging'); keep(); };
       el.addEventListener('pointermove', move); el.addEventListener('pointerup', up, { once: true }); el.addEventListener('pointercancel', up, { once: true });
     });
   }
@@ -278,7 +285,15 @@ export function mountLivePreview(root, api) {
   apply();
 
   return {
-    toggle() { set({ open: !S.open, min: false }); },
+    toggle() { if (auto && S.open) { autoOff = true; endAuto(false); return; } set({ open: !S.open, min: false }); },
+    /** Saved sections: opens by itself (beside the studio when there is room, across the top on phones) and goes back to how it
+     *  was when that tab is left. Closed by hand, it stays closed until asked for again (force). */
+    auto(on, force) {
+      if (!on) { if (auto) endAuto(auto.open); return; }
+      if (force) autoOff = false; if (autoOff) return;
+      if (!auto) { auto = { open: S.open, mode: S.mode, min: S.min }; S = { ...S, open: true, min: false, mode: 'split' }; apply(); if (api.onChange) api.onChange(); } else if (force) set({ open: true, min: false });
+      schedule(150);
+    },
     /** Opens the preview with "Edit on page" switched on. */
     pick() { set({ open: true, min: false }); setPicking(true); },
     /** Switches Edit on page off (the side panel was closed). */

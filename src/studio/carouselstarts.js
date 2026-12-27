@@ -2,7 +2,7 @@
    A new carousel starts from a template (its look, movement and timing) and from something Dorma already has: a service,
    a page, or a few typed lines. The words and pictures are the site's own; nothing is made up.
    Templates: every ready Hero carousel in blocks.js TEMPLATES (so a new look added there is offered here and on pages),
-   then the carousels saved with "Use as a template" (tpl). Building blocks → My carousels, drawn by carousellibpanel.js.
+   then the carousels saved with "Use as a template" (tpl). My carousels, drawn by carousellibpanel.js.
    Pure, no DOM. tests/carouselstarts.test.ts. */
 import { shownTemplates, sectionFromTemplate, blankSection, expandBlocks } from './blocks';
 import { adCarousels, adName, plainCarousel, addCarousel } from './adcarousels';

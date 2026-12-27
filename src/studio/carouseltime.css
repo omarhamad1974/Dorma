@@ -1,4 +1,4 @@
-/* Building blocks → My carousels: the list, the new carousel screen and the timeline (carouseltimepanel.js, carousellibpanel.js) */
+/* My carousels: the list, the new carousel screen and the timeline (carouseltimepanel.js, carousellibpanel.js) */
 .adm .ctl{display:flex;flex-direction:column;gap:12px;min-width:0}
 .adm .ctl-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .adm .ctl-total{font-weight:600}

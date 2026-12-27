@@ -5,6 +5,7 @@
    - styleTiles(page): the same tiles for one page (Pages → a page → Page theme): one press moves the page.
    - allPages(): Use one style on all pages (styleall.js): pages to tick, parts to turn, one Undo, and the way back.
    Moving a page swaps every part for the matching part and keeps the words, pictures and buttons. One Undo takes it back. */
+import { oneRow } from './shortphone';
 import { h, plain } from './core';
 import { Admin, card, fieldsFor, makePage, openPanel, toast, touch } from './admin';
 import { undoToast } from './sitestylepanel';
@@ -89,13 +90,13 @@ export function siteStylesCard() {
   const draw = () => {
     const pages = (Store.draft.pages || []).filter((p) => !isSpot(p)); wrap.textContent = '';
     wrap.append(h('p', { class: 'adm-intro', style: 'margin:0', text: 'Seven whole looks, each with its own opening, services, cards, carousel, pictures, contact and pop-ups. Make a new page in one, or move a page you have: its words, pictures and buttons go with it. Pages can use different styles.' }), allPages(draw));
-    wrap.append(h('div', { class: 'sty-grid' }, STYLES.map((st) => {
+    wrap.append(oneRow(h('div', { class: 'sty-grid' }, STYLES.map((st) => {
       const used = pages.filter((p) => pageStyle(p) === st.id), sel = h('select', { 'aria-label': 'Page to move to ' + st.label }, h('option', { value: '', text: 'Use it on a page…' }), ...pages.map((p) => h('option', { value: p.id, disabled: pageStyle(p) === st.id || null, text: (plain(p.title) || p.id) + (pageStyle(p) === st.id ? ' (has it)' : '') })));
       sel.addEventListener('change', () => { const p = pages.find((x) => x.id === sel.value); if (p) useStyle(p, st.id, draw); });
       return h('div', { class: 'sty-t' }, ...face(st, false), h('small', { class: 'sty-used', text: used.length ? 'On: ' + used.map((p) => plain(p.title) || p.id).join(', ') : 'Not on any page yet' }),
         h('p', { class: 'sty-l', text: 'New page' }), h('div', { class: 'sty-b' }, st.pages.map(([k, l]) => h('button', { type: 'button', class: 'btn sm', text: l, onclick: () => makeStylePage(k) }))), sel,
         h('details', { class: 'sty-own' }, h('summary', { text: 'Its colours and titles' }), styleFields(st.id)));
-    })));
+    })), 'site-styles'));
   };
   draw(); return card('Site styles', wrap);
 }

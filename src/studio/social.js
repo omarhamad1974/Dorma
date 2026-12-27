@@ -183,7 +183,7 @@ function socialSources(cfg){
         image:it.media||"", link:p.id+(s.anchor?"/"+labelKey(s.anchor):""), page:both(p.title), draft:false }));
     });
   });
-  /* Building blocks → My carousels (adcarousels.js). The link goes to the page picked there. */
+  /* My carousels (adcarousels.js). The link goes to the page picked there. */
   adCarousels(cfg).forEach(a=>{
     const sl=(a.slides||[]).filter(x=>x&&!x.hidden), s0=sl[0]||{}, lp=(cfg.pages||[]).find(p=>p&&p.id===a.linkPage);
     if (!sl.length) return;

@@ -2,7 +2,7 @@
    Pure helpers (no DOM; tested in tests/restyle.test.ts) behind the button in Edit on page that shows the picked part
    in three other looks, picked at random from what is already saved, filled with the part's own words and pictures.
 
-   - A section gets the looks of the ready-made templates (blocks.js TEMPLATES) and of the saved blocks (cfg.blocks).
+   - A section gets the looks of the ready-made templates (blocks.js TEMPLATES) and of the saved sections (cfg.blocks).
      The same kind of section always fits (cards → other cards). A different kind is offered only when it can show
      everything the section shows (cards with pictures and buttons never become questions and answers).
    - A flow gets the looks of the other saved flows (size, separator, animation, own colours) and a few ready looks.
@@ -29,7 +29,7 @@ export function designSettings(cfg) {
 /** Words, pictures, links and what fills a section: never taken from a template, always kept from the part. */
 const CONTENT = new Set(['num', 'eyebrow', 'title', 'lede', 'text', 'body', 'bullets', 'button', 'button2', 'link', 'media', 'items', 'groups', 'photos',
   'slides', 'caption', 'url', 'from', 'clip', 'shape', 'cover', 'playLabel', 'start', 'quote', 'service', 'hint', 'form', 'source', 'categories', 'onlyTag', 'picks', 'types',
-  'category', 'show', 'flowId', 'maskWord', 'action', 'headIcon', 'blockId', 'version', 'image', 'kicker', 'sub', 'subtitle', 'limit']);
+  'category', 'show', 'flowId', 'flowOnly', 'flowDisplay', 'maskWord', 'action', 'headIcon', 'blockId', 'version', 'image', 'kicker', 'sub', 'subtitle', 'limit']);
 const isContent = (k, v) => CONTENT.has(k) || (k === 'filters' && Array.isArray(v)); // a catalog's filter names are words; a cards "filters" switch is look
 /** Who the section is and its own look and timing (pagetools LOOK_KEYS): always kept from the part. */
 const IDENT = new Set(['id', 'type', 'anchor', 'name', 'label', 'hidden', 'note']);
@@ -49,7 +49,7 @@ export function lookSig(sec) {
 /** Section kinds that can take content from another kind: the parts above the items, and what each item can show. */
 const HEAD = {
   cards: ['eyebrow', 'title', 'text'], features: ['num', 'eyebrow', 'title', 'text'], steps: ['eyebrow', 'title', 'text'], faq: ['eyebrow', 'title', 'text'],
-  division: ['num', 'eyebrow', 'title', 'text', 'button', 'media'], imageText: ['eyebrow', 'title', 'text', 'bullets', 'button', 'button2', 'media', 'caption'],
+  division: ['num', 'eyebrow', 'title', 'text', 'button', 'media'], imageText: ['eyebrow', 'title', 'text', 'bullets', 'button', 'button2', 'media', 'caption', 'flowId'],
   hero: ['num', 'eyebrow', 'title', 'text', 'button', 'media', 'flowId'], pageBanner: ['eyebrow', 'title', 'text', 'button', 'media'],
   about: ['num', 'eyebrow', 'text', 'button', 'media'], cta: ['title', 'text', 'button'], article: ['num', 'eyebrow', 'title', 'text'],
   tabs: ['eyebrow', 'title', 'text'], bento: ['eyebrow', 'title', 'text']
@@ -152,11 +152,11 @@ export function restyle(sec, type, look) {
 }
 
 /* ---------- the designs on offer ---------- */
-/** Every saved look a section could take: ready-made templates and saved blocks. [{ key, label, from, type, look }] */
+/** Every saved look a section could take: ready-made templates and saved sections. [{ key, label, from, type, look }] */
 export function designSources(cfg) {
   const out = [];
   TEMPLATES.forEach((t) => { const made = { type: t.type, ...blankSection(t.type), ...clone(t.make()) }; out.push({ key: 't:' + t.id, label: t.label, from: 'template', type: t.type, look: lookOf(made) }); });
-  ((cfg && cfg.blocks) || []).forEach((b) => { const s = b && b.section; if (!s || !s.type || s.type === 'block') return; out.push({ key: 'b:' + b.id, label: P(b.name) || 'Saved block', from: 'block', type: s.type, look: lookOf(s) }); });
+  ((cfg && cfg.blocks) || []).forEach((b) => { const s = b && b.section; if (!s || !s.type || s.type === 'block') return; out.push({ key: 'b:' + b.id, label: P(b.name) || 'Saved section', from: 'block', type: s.type, look: lookOf(s) }); });
   return out;
 }
 /* ---------- variations of the section's own look (when few templates fit) ---------- */
@@ -165,7 +165,7 @@ const NOT_LOOK = new Set(['levels', 'linkTo', 'lineFrom', 'order', 'kind', 'kind
 const LOOK_TOGGLES = new Set(['flip', 'round', 'gray']);
 /**
  * Looks made from the section's own settings (types: data.js SECTION_TYPES): one setting changed at a time, e.g.
- * "Card style: Overlay" or "Picture side: Right". Offered after the templates and saved blocks, to make up three.
+ * "Card style: Overlay" or "Picture side: Right". Offered after the templates and saved sections, to make up three.
  */
 export function variations(sec, types) {
   const T = types && sec && types[sec.type]; if (!T || !Array.isArray(T.fields)) return [];

@@ -3,17 +3,18 @@
 
    A block is a saved section: { id:"b-xxxxxx", name, group, note, section:{ type, ...its settings }, savedAt }.
    Blocks live in cfg.blocks and are made from a template (TEMPLATES below: photo grid, cards, image and text, questions…),
-   or saved from any section on a page ("Save as block").
+   or saved from any section on a page ("Save to use later").
 
    A block goes on a page or a modal in one of two ways:
-   - Linked: the page holds { id, type:"block", blockId, anchor?, hidden? }. The site shows the saved block, so editing it
-     under Building blocks → Saved blocks changes every page that uses it. The placement keeps its own label and Shown / Hidden.
+   - Linked: the page holds { id, type:"block", blockId, anchor?, hidden? }. The site shows the saved section, so editing it
+     under Saved sections changes every page that uses it. The placement keeps its own label and Shown / Hidden.
    - Copy: the block's section is copied onto the page and edited there, on its own.
    expandBlocks() swaps every linked placement for the saved section before the site draws a page. */
 /* The section defaults (data.js SECTION_BLANK), handed over by data.js so this file imports nothing but libcats.js
    (proposals.js and seo.js use it too, and data.js imports proposals.js). */
 import { asSaved, adById, plainCarousel, deleteAd } from "./adcarousels";
 import { inCategory } from "./libcats"; // pure, imports nothing
+import { boxHosts, savedIn } from "./insidebox"; // pure, imports nothing
 import { LAYOUT_DESIGNS, designSection } from "./layoutstarts"; // pure, imports nothing
 import { A_SIZES, B_SIZES, ENVELOPE_SIZES, sizeEntry } from "./papersizes"; // pure, imports nothing
 const bothNames = (s) => ({ ...sizeEntry(s), name: T2(s.name, s.name) }); // size names read the same in both languages
@@ -409,6 +410,13 @@ TEMPLATES.push({ id: "hero-circle-dark", group: "intro", type: "heroCarousel", s
 /* The showy carousel: printed dots between pictures, and flow buttons that change the slide itself (stepslides.js). */
 TEMPLATES.push({ id: "hero-steps-dots", group: "intro", type: "heroCarousel", short: "Printed dots with steps", label: "Hero carousel: printed dots, steps that change the slide", hint: "One slide per service group. Its services are the steps: each one brings its picture in as printed dots, with its short line and a button. It fills itself from your services tree.",
   make: () => ({ change: "dots", steps: "stay", source: "tree", linkTo: "page", controls: "bottom", counter: "none", hud: false, autoplay: true, wordsHeight: "bottom", slides: [] }) });
+/* The same carousel with a 3D object that moves with it (carouselobject.js): one for all slides over the pictures, or one for each service on a plain colour. */
+const OBJECT_CAROUSEL = () => ({ steps: "stay", source: "tree", linkTo: "page", controls: "bottom", counter: "none", hud: false, autoplay: true, wordsHeight: "bottom", objSize: 1, objMove: "", objPhones: true, slides: [] });
+TEMPLATES.push(
+  { id: "hero-object-guide", group: "intro", type: "heroCarousel", short: "3D object that moves along", label: "Hero carousel: one 3D object that moves with every slide", hint: "A 3D object stands over your pictures and turns, comes closer and takes a new pose with every slide and step. The slides fill themselves from your services tree; pick any model from your Library.",
+    make: () => ({ ...OBJECT_CAROUSEL(), object: "one", objModel: "3d-models/agency-megaphone.glb", objBehind: "dim", change: "dots" }) },
+  { id: "hero-object-each", group: "intro", type: "heroCarousel", short: "3D object for each service", label: "Hero carousel: a different 3D object for each service", hint: "Every service shows its own 3D object on a plain colour: one leaves, the next arrives. The slides fill themselves from your services tree.",
+    make: () => ({ ...OBJECT_CAROUSEL(), object: "step", objBehind: "colour", objBg: "#0b3a66", change: "fade" }) });
 /* Parts for the ready-made runs, pop-ups and page starters below (service at a glance, materials, project story, campaign,
    trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
 const TBS_EN = TBS.en, TBS_AR = TBS.ar;
@@ -707,7 +715,7 @@ export function copyOf(block, from = null) {
   if (from) { if (from.anchor) s.anchor = from.anchor; if (from.hidden) s.hidden = true; if (from.previewOnly) s.previewOnly = true; }
   return s;
 }
-export const blockById = (cfg, id) => ((cfg && cfg.blocks) || []).find((b) => b && b.id === id) || asSaved(adById(cfg, id)); // or a carousel of Building blocks → My carousels (adcarousels.js)
+export const blockById = (cfg, id) => ((cfg && cfg.blocks) || []).find((b) => b && b.id === id) || asSaved(adById(cfg, id)); // or a carousel of My carousels (adcarousels.js)
 
 /** The section a placement shows on the site (null when its block was deleted). */
 export function resolvePlacement(cfg, s) {
@@ -720,7 +728,7 @@ export function resolvePlacement(cfg, s) {
   return out;
 }
 const expandList = (cfg, list) => (Array.isArray(list) ? list.map((s) => resolvePlacement(cfg, s)).filter(Boolean) : list);
-/** The settings with every linked block swapped for its saved section, for drawing the site. The input is not changed. */
+/** The settings with every linked placement swapped for its saved section, for drawing the site. The input is not changed. */
 export function expandBlocks(cfg) {
   if (!cfg || cfg.__blocks || !Array.isArray(cfg.pages)) return cfg;
   const has = (l) => Array.isArray(l) && l.some((s) => s && s.type === "block");
@@ -736,6 +744,7 @@ export function blockUses(cfg, blockId) {
   const out = [];
   (cfg.pages || []).forEach((p) => (p && p.sections || []).forEach((s) => { if (s && s.type === "block" && s.blockId === blockId) out.push({ kind: "page", id: p.id, title: P(p.title) || p.id, section: s.id, hidden: !!s.hidden }); }));
   (cfg.modals || []).forEach((m) => (m && m.sections || []).forEach((s) => { if (s && s.type === "block" && s.blockId === blockId) out.push({ kind: "modal", id: m.id, title: m.name || P(m.title) || m.id, section: s.id, hidden: !!s.hidden }); }));
+  boxHosts(cfg).forEach(({ sec, kind, host }) => { if (savedIn(sec).includes(blockId)) out.push({ kind, id: host.id, title: P(kind === "modal" ? host.name || host.title : host.title || host.name) || host.id, section: sec.id, hidden: !!sec.hidden, inside: true }); }); // in a Free layout box
   return out;
 }
 /** Placements whose block no longer exists (for the health check). */
@@ -744,11 +753,14 @@ export function brokenPlacements(cfg) {
   const look = (list, where, go) => (list || []).forEach((s) => { if (s && s.type === "block" && !blockById(cfg, s.blockId)) out.push({ where, go: { ...go, section: s.id }, section: s }); });
   (cfg.pages || []).forEach((p) => p && look(p.sections, "Page: " + (P(p.title) || p.id), { panel: "pages", sel: p.id }));
   (cfg.modals || []).forEach((m) => m && look(m.sections, "Pop-up: " + (m.name || P(m.title) || m.id), { panel: "modals", sel: m.id }));
+  boxHosts(cfg).forEach(({ sec, kind, host }) => { if (savedIn(sec).some((id) => !blockById(cfg, id))) out.push({ where: { page: "Page: ", modal: "Pop-up: ", saved: "Saved section: " }[kind] + (P(host.title || host.name) || host.id), go: { panel: { page: "pages", modal: "modals", saved: "blockLib" }[kind], sel: host.id, section: sec.id }, section: sec }); });
   return out;
 }
-/** Deleting a block: each linked place becomes a copy, so no page loses content. Returns how many places were copied. */
+/** Deleting a block: each linked place becomes a copy, so no page loses content. Returns how many places were copied.
+    A Free layout box can only show a saved one: while a box uses it nothing is deleted and the answer is -1. */
 export function deleteBlock(cfg, blockId) {
   const b = blockById(cfg, blockId); if (!b) return 0; let n = 0;
+  if (blockUses(cfg, blockId).some((u) => u.inside)) return -1;
   const fix = (list) => (list || []).forEach((s, i) => { if (s && s.type === "block" && s.blockId === blockId) { list[i] = copyOf(b, s); n++; } });
   (cfg.pages || []).forEach((p) => p && fix(p.sections)); (cfg.modals || []).forEach((m) => m && fix(m.sections));
   if (b.carousel) deleteAd(cfg, blockId); else cfg.blocks = cfg.blocks.filter((x) => x !== b);

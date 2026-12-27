@@ -8,7 +8,7 @@
 export const AREAS = [
   ['words', 'Text and pictures', 'The words and picture choices on pages, sections, pop-ups, flows and site titles'],
   ['pages', 'Pages and outline', 'Add, remove and reorder pages and sections, the menu, carousels and section settings'],
-  ['blocks', 'Blocks, flows, pop-ups and icons', 'Reusable blocks and the building blocks buttons open'],
+  ['blocks', 'Saved sections, flows, pop-ups and icons', 'Sections kept for reuse, and what buttons open'],
   ['blog', 'Blog', 'Blog posts'],
   ['shop', 'Shop', 'Products, product types, prices and the wish list settings'],
   ['design', 'Design', 'Colours, fonts, logo, animation, site style and site settings'],

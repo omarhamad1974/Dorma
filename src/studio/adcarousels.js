@@ -1,4 +1,4 @@
-/* Carousels made on their own (Building blocks → My carousels), once called Ads only carousels.
+/* Carousels made on their own (My carousels), once called Ads only carousels.
    A carousel with a name: started from a template or from a carousel on a page, edited on a timeline, then used as you
    like: on pages (linked, or as a copy), as a video, as swipe pictures.
    Data: cfg.adCarousels = [heroCarousel section + { id:"ad-…", name, from:{page,sec}, linkPage, made, previewShape, tpl }].

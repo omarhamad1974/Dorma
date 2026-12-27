@@ -416,7 +416,7 @@ function printBlock(sec, lang) {
 }
 function proposalPrint(liveCfg, rawData, lang = "en") {
   const data = normalizeProposal(rawData), cfg0 = withFrozen(liveCfg, data), cfg = { ...cfg0, media: withCopies(cfg0.media, data.lib) }, L = v => inLang(v, lang);
-  const pages = expandBlocks(cfg).pages || []; // linked saved blocks print as their saved content
+  const pages = expandBlocks(cfg).pages || []; // linked saved sections print as their saved content
   const services = data.services.map(s => ({ s, page: pages.find(p => p.id === s.page) })).filter(x => x.page).map(({ s, page }) => {
     const blocks = (page.sections || []).filter(sec => sec && !sec.hidden && !sec.previewOnly && !s.hide.includes(sec.id) && !SKIP_PRINT.has(sec.type))
       .map(sec => printBlock(sec, lang));

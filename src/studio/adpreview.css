@@ -1,4 +1,4 @@
-/* Building blocks → My carousels: the preview beside the editor (adpreview.js) */
+/* My carousels: the preview beside the editor (adpreview.js) */
 .adm .adp{display:flex;flex-direction:column;gap:10px}
 .adm .adp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .adm .adp-shapes{display:flex;flex-wrap:wrap;gap:6px}

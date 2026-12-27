@@ -51,7 +51,7 @@ export const TILES = [
   { id: 'campaignTile', label: 'Campaign builder', panel: 'campaigns', icon: 'social' },
   { id: 'campaignResultsTile', label: 'Campaign results', panel: 'campaignResults', icon: 'social' },
   { id: 'pipelineTile', label: 'Sales pipeline', panel: 'pipeline', icon: 'clients' },
-  { id: 'blocks', label: 'Saved blocks', panel: 'blockLib', icon: 'outline' },
+  { id: 'blocks', label: 'Saved sections', panel: 'blockLib', icon: 'outline' },
   { id: 'seoTile', label: 'Google and sharing', panel: 'seo', icon: 'search' },
   { id: 'brand', label: 'Site basics', panel: 'site', icon: 'lang' },
   { id: 'otherSites', label: 'Other sites', panel: 'sites', icon: 'home' },

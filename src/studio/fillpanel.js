@@ -158,7 +158,7 @@ export function openFill(what, host, redraw){
       h("ul", {}, ...facts.map(b => h("li", {}, h("span", { class: "pw-where", text: b.where + " › " + b.label })))),
       h("p", { class: "hint", text: "Numbers, names, quotes, prices, codes and links only Dorma knows." })));
     if (hiddenLeft) notes.push(h("p", { class: "hint", text: hiddenLeft + (hiddenLeft === 1 ? " box is" : " boxes are") + " in hidden sections or cards and left alone. Go back to include them." }));
-    if (linked) notes.push(h("p", { class: "hint", text: linked + (linked === 1 ? " linked block is" : " linked blocks are") + " shared with other pages and left alone. Fill " + (linked === 1 ? "it" : "them") + " under Saved blocks." }));
+    if (linked) notes.push(h("p", { class: "hint", text: linked + (linked === 1 ? " linked saved section is" : " linked saved sections are") + " shared with other pages and left alone. Fill " + (linked === 1 ? "it" : "them") + " under Saved sections." }));
     go.onclick = () => startRun();
     body.append(...notes, info, h("div", { class: "ai-foot" }, h("span", { class: "ai-note", text: "Nothing changes until you check the new words in the next step." }),
       h("div", { class: "ai-row" }, h("button", { class: "btn", type: "button", text: "Back", onclick: drawStyle }), go)));

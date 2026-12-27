@@ -26,7 +26,7 @@ export const modalGo = (id) => ({ panel: 'modals', sel: id, rename: true });
 export function studioSectionName(sec, types, blocks) {
   if (!sec) return 'Section';
   if (txt(sec.name).trim()) return txt(sec.name).trim();
-  if (sec.type === 'block') { const b = (blocks || []).find((x) => x && x.id === sec.blockId); return '↻ ' + ((b && txt(b.name)) || 'Missing saved block'); }
+  if (sec.type === 'block') { const b = (blocks || []).find((x) => x && x.id === sec.blockId); return '↻ ' + ((b && txt(b.name)) || 'Missing saved section'); }
   return autoSectionName(sec, types);
 }
 /** The automatic name, used when no "Name in the studio" is set (also the grey hint in that box). */
@@ -41,7 +41,7 @@ const typeLabel = (sec, types) => String(((types && types[sec.type]) || {}).labe
 export function sectionName(cfg, sec, types) {
   if (sec._block) {
     const b = savedParts(cfg).find((x) => x.id === sec._block);
-    return { kind: b && b.carousel ? 'Carousel' : 'Block', text: short((b && txt(b.name)) || 'Untitled block'), id: sec._block, full: ((b && txt(b.name)) || 'Untitled block') + ' · ' + typeLabel(sec, types) };
+    return { kind: b && b.carousel ? 'Carousel' : 'Saved section', text: short((b && txt(b.name)) || 'Untitled saved section'), id: sec._block, full: ((b && txt(b.name)) || 'Untitled saved section') + ' · ' + typeLabel(sec, types) };
   }
   const name = studioSectionName(sec, types, savedParts(cfg));
   return { kind: sec.type === 'heroCarousel' ? 'Carousel' : typeLabel(sec, types), text: short(name), id: sec.id, full: name };

@@ -37,13 +37,15 @@ import { contentFirst } from './motionlevelsite';
 import { applyBackdrops } from './backdropsite';
 import { applyQuickBg } from './quickbgsite';
 import { applyFresh } from './freshsite';
-import { freeLayoutSection } from './freelayoutsite';
+import { freeLayoutSection, setInner } from './freelayoutsite';
 import { applyFrames } from './frames'; // picture frames: pill, arch, circle, blob, leaf (sec.imgfx.frame)
 import './frames.css';
 import { picLabel } from './piclabelsite'; // editors only: each carousel picture's category (Design → Carousels)
 import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; // hero carousel: picture beside the words, slide bars, swipe button
 import './heroside.css';
 import { changeOf, stepsStay, stepScene, nextMoment, STEP_TIMES } from './stepslides'; // hero carousel: steps that stay on the slide
+import { objectFor, objectSettings, poseFor } from './carouselobject';
+import { carouselObject } from './carouselobjectsite'; // hero carousel: a 3D object that moves with the slides
 import { dotsOn, readable, ready, snapshot } from './dotschange'; // printed dots between pictures
 import './stepslides.css';
 import { briefSection, plannerSection } from './briefsite';
@@ -79,6 +81,7 @@ import { decoForScale } from './typescale';
 import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
 import { MORE_SECTIONS } from './moresections';
 import { expandBlocks, resolvePlacement } from './blocks';
+import { withInside, takeInside, fitsInside } from './insidebox';
 import { picSplit, videoSection, servicesSection } from './mediasections';
 import { newsSlider, newsMagazine, articleExtras } from './newsviews';
 import { SHOP_SECTIONS, shopHooks, wishMount, shopData, closeDrawer } from './shopsite';
@@ -111,16 +114,17 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 function renderSite(cfg,pageId){
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
-  /* Building blocks → My carousels: the studio's draft preview shows one on its own (#_ad/<id>), filled like on a page */
+  /* My carousels: the studio's draft preview shows one on its own (#_ad/<id>), filled like on a page */
   const adId=Site.preview?adPreviewId(pageId):null, ad=adId?adById(cfg,adId):null;
   if (adId) cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:ad?adName(ad):"",nav:false,layout:"cinematic",hideCrumbs:true,sections:ad?[{...plainCarousel(ad),hidden:false}]:[]}]};
-  cfg=localize(pinBranches(applyServiceLooks(applyServicesOff(applyMarkedOnly(applySmart(applyBankLines(applyServicesTree(expandBlocks(cfg))))))))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Building blocks → Saved blocks) show as their saved section
+  cfg=takeInside(localize(pinBranches(applyServiceLooks(applyServicesOff(applyMarkedOnly(applySmart(applyBankLines(applyServicesTree(withInside(expandBlocks(cfg))))))))))); // saved sections inside Free layout boxes: insidebox.js
+  NUM.on=cfg.site.showNumbers===true; // linked saved sections (Saved sections) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   smoothScroll(cfg,{preview:Site.preview}); // Design → Motion → Smooth scrolling (smoothscroll.js, Lenis)
   // "#page/label" opens the page and travels to the section with that label
   // (page ids can hold "/" themselves, e.g. a proposal's "for/acme-k7p2/packaging": the longest matching page id wins)
-  /* Studio → Blocks: the live preview shows one saved block on its own (#_blk/<block id>, draft preview only) */
-  const bm=Site.preview&&/^_blk\/(.+)$/.exec(pageId||"");
+  /* Studio → Saved sections: the live preview shows one on its own (#_blk/<id>, draft preview only), without the header, menus and footer */
+  const bm=Site.preview&&/^_blk\/(.+)$/.exec(pageId||""); document.documentElement.classList.toggle("blk-only",!!bm);
   if (bm){ const b=(cfg.blocks||[]).find(x=>x&&x.id===bm[1]); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:b?b.name:"",nav:false,layout:"cinematic",sections:b?[resolvePlacement(cfg,{id:"_bp",type:"block",blockId:b.id})].filter(Boolean):[]}]}; Site.cfg=cfg; }
   /* in an ad's shape (Preview shape) only the carousel shows: no header, menu, footer or breadcrumbs */
   document.documentElement.classList.toggle("ad-shape",!!(adId&&adShape(ad)[0]!=="site"));
@@ -312,6 +316,8 @@ function buildSection(cfg,sec,page){
   if (el) el.dataset.sid=sec.id; // name labels (namelabelsite.js) find the section by it
   return el;
 }
+/* A section inside a Free layout box (freelayoutsite.js): drawn like any other, but a tap in Edit on page picks the Free layout around it. */
+setInner((cfg,sec)=>{ if (!fitsInside(sec)) return null; const el=buildSection(cfg,sec,null); if (el) delete el.dataset.sid; return el; });
 /* Things every section can have, whatever its type (Pages → section → Label, Flow under this section, Look, Background effect). */
 function decorateSection(cfg,sec,el,page){
   el.dataset.label=labelKey(sec.anchor)||sec.id; el.dataset.type=sec.type;
@@ -364,14 +370,15 @@ const SECTIONS={
     /* Picture beside the words (heroside.js): a big colour circle behind each slide's picture; a cut-out stands in front of it */
     const SO=heroSideOpts(sec);
     if (SO.side){ root.classList.add("hc-side","hs-"+SO.circle,"hs-"+SO.size); if (SO.color) root.style.setProperty("--hs-c",SO.color); if (SO.bg) root.style.setProperty("--hs-bg",SO.bg); }
+    const OB=SO.side?null:objectSettings(sec), OBC=OB&&OB.behind==="colour"; if (OB) root.classList.add("hc-obj"); if (OB&&OB.behind) root.classList.add("co-"+OB.behind); if (OBC&&OB.bg) root.style.setProperty("--co-c",OB.bg);
     const T=changeOf(M,sec), dotted=T==="dots"&&!SO.side, STAY=stepsStay(sec);
-    const makeSlide=(s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||"";
+    const makeSlide=(s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=OBC?"":s.media||sec.defaultMedia||"";
       const cut=cutoutFor(mid?mediaItem(cfg,mid):null,SO);
       if (SO.side) el.append(h("span",{class:"hs-circle","aria-hidden":"true"}));
       if (cut){ el.classList.add("is-cut"); const img=h("img",{src:cut,alt:"",decoding:"async"}); par.append(img); el.append(par); stage.append(el); return {el,par,node:img,ov:null}; }
       const raw=mediaNode(cfg,mid,{w:1920,hh:1080}); if (raw) par.append(raw); const node=raw?lookForSlide(cfg,sec,mid,par)||raw:null; el.append(par);
-      if (!raw&&!SO.side) el.style.background=noPicBg(cfg);
-      const pmid=s.mobileMedia||sec.defaultMobileMedia||""; // a tall picture for phones (CSS swaps the two at the phone width)
+      if (!raw&&!SO.side&&!OBC) el.style.background=noPicBg(cfg);
+      const pmid=OBC?"":s.mobileMedia||sec.defaultMobileMedia||""; // a tall picture for phones (CSS swaps the two at the phone width)
       if (raw&&pmid&&pmid!==mid){ const pn=mediaNode(cfg,pmid,{w:1080,hh:1920}); if (pn&&pn.tagName==="IMG"){ raw.classList.add("pic-desk"); pn.classList.add("pic-phone"); par.append(pn); } }
       if (dotted) readable(par);
       const L=LK[i]; let ov=null; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
@@ -403,7 +410,10 @@ const SECTIONS={
     if (STAY){ const words=content.querySelector(".hc-words"); words.append(lines,goBox); lines.append(lede);
       Object.values(byId).forEach(c=>{ if (!c) return; c.scenes=c.flow.items.map(it=>stepScene(cfg,it)); c.el.classList.add("hc-steps");
         c.btns.forEach((b,j)=>{ const x=c.scenes[j], pic=x.media?mediaNode(cfg,x.media,{w:120,hh:120,thumb:true}):null, ic=b.querySelector(".ic"); if (b.matches(".k-button,.k-text")&&(pic||ic)){ if (pic&&pic.alt) pic.alt=""; b.prepend(h("span",{class:"th","aria-hidden":"true"},pic||h("span",{html:ic.innerHTML}))); } }); }); }
-    const scene=(i,j)=>{ const x=j>=0&&scenesOf(i)[j]; if (!x||!x.media||x.media===(slides[i].media||sec.defaultMedia)) return S[i]; const k=i+":"+j; return made[k]||(made[k]=makeSlide({...slides[i],media:x.media,mobileMedia:""},i)); };
+    const scene=(i,j)=>{ const x=j>=0&&scenesOf(i)[j]; if (OBC||!x||!x.media||x.media===(slides[i].media||sec.defaultMedia)) return S[i]; const k=i+":"+j; return made[k]||(made[k]=makeSlide({...slides[i],media:x.media,mobileMedia:""},i)); };
+    /* The 3D object over the pictures (carouselobject.js): a pose for every slide and step */
+    const thing=(i,j)=>({ ...objectFor(cfg,sec,slides[i],j>=0?scenesOf(i)[j]:null), pose:poseFor(OB,slides[i],j,slides.slice(0,i).reduce((a,_,k)=>a+1+scenesOf(k).length,0)+j+1,PL[i].words) });
+    const OBJ=OB?carouselObject(cfg,{set:OB,first:thing(0,-1),words:content.querySelector(".hc-words")}):null; if (OBJ){ root.insertBefore(OBJ.el,root.querySelector(".grain")); Site.disposers.push(OBJ.stop); }
     const drawLines=i=>{ if (!STAY) return; [...lines.children].forEach(x=>{ if (x!==lede) x.remove(); }); scenesOf(i).forEach(x=>lines.append(h("p",{class:"hc-step"},x.label?h("b",{text:x.label+(/[.!?؟]$/.test(x.label)?"":".")}):null,x.line))); goBox.style.display=scenesOf(i).some(x=>x.action)?"":"none"; };
     const showStep=(i,j,anim)=>{ if (!STAY) return; const list=scenesOf(i), x=list[j], ps=[...lines.querySelectorAll(".hc-step")]; ps.forEach((p,k)=>p.classList.toggle("on",k===j)); lede.style.visibility=x?"hidden":"";
       goBox.textContent=""; if (x&&x.action) goBox.append(h("button",{class:"more",type:"button",html:waIcon(cfg,x.action)+esc(x.more||plain(sec.linkLabel)||ui("Explore"))+ARROW_SVG,onclick:()=>runAction(cfg,x.action,{goSlide:go})}));
@@ -486,10 +496,10 @@ const SECTIONS={
       t.to(o,{p:1,duration:D,ease:"power1.inOut",onUpdate:()=>DOTS.draw(o.p)},0); if (oa) t.fromTo(oa,{opacity:1},{opacity:0,duration:D},0); if (ob) t.fromTo(ob,{opacity:0},{opacity:1,duration:D},0);
       return t.to(dotCv,{opacity:0,duration:.25},D); };
     let want=null;
-    /* Building blocks → My carousels: the timeline follows the preview, and a tap on it jumps here (embed.js) */
+    /* My carousels: the timeline follows the preview, and a tap on it jumps here (embed.js) */
     const told=()=>{ if (Site.preview&&Site.onHero) Site.onHero(cur,stp); };
     if (Site.preview) Site.heroGo=(n,st=-1)=>{ if (n===cur&&st===stp){ told(); startProg(cur); } else go(n,1,st); };
-    const near=()=>{ if (!STAY) return; const x=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); scene(x.slide,x.step); }; // the next picture loads while this one is on screen
+    const near=()=>{ if (!STAY&&!OBJ) return; const x=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); if (STAY) scene(x.slide,x.step); if (OBJ) OBJ.ready(thing(x.slide,x.step)); }; // the next picture loads while this one is on screen
     async function go(n,dir,st=-1){
       if (!S[n]||(n===cur&&st===stp)) return; if (busy){ if (STAY) want=[n,dir,st]; return; } busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
       const from=cur, a=scene(cur,stp), b=scene(n,st), same=n===cur, D=timing(n).change||.01, E=ioEase(cfg);
@@ -498,6 +508,7 @@ const SECTIONS={
       a.el.setAttribute("aria-hidden","true"); b.el.setAttribute("aria-hidden","false");
       cur=n; stp=st; told(); if (!same) setActive(n); setSound(st<0?n:-1); const dots=a!==b&&dotted&&!reduce?dotsTween(a,b,n,st,D):null; if (a!==b) kb(n+st+1,b);
       const tl=gsap.timeline({onComplete(){ if (a!==b) gsap.set(a.el,{visibility:"hidden",zIndex:0,opacity:1,scale:1,xPercent:0}); gsap.set(a.par,{xPercent:0}); busy=false; if (want){ const w=want; want=null; if (w[0]!==cur||w[2]!==stp){ go(...w); return; } } near(); startProg(cur); }});
+      if (OBJ) OBJ.show(thing(n,st),{time:Math.max(.9,D),slide:!same});
       if (!same) tl.add(textOut(),0);
       if (a===b) tl.to({},{duration:.5},0);
       else if (dots) tl.add(dots,0);
@@ -959,7 +970,7 @@ function postPage(cfg,pageId){
 const MS={ open:false, tl:null, tweens:[], seq:[], idx:0, opener:null, cfg:null };
 const modalIsOpen=()=>MS.open;
 function openModal(cfg,id,ctx={}){
-  cfg=localize(pinBranches(expandBlocks(cfg))); NUM.on=cfg.site.showNumbers===true;
+  cfg=takeInside(localize(pinBranches(withInside(expandBlocks(cfg))))); NUM.on=cfg.site.showNumbers===true;
   const md=(cfg.modals||[]).find(m=>m.id===id); if (!md) return;
   MS.cfg=cfg; MS.opener=document.activeElement;
   MS.seq = ctx.flow ? ctx.flow.items.filter(it=>it.action&&it.action.type==="modal"&&(cfg.modals||[]).some(m=>m.id===it.action.target)).map(it=>it.action.target) : [id];

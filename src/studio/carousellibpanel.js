@@ -93,8 +93,9 @@ function startArt(sec) {
   const pic = side ? `<circle cx="118" cy="45" r="30" fill="${esc(sec.sideColor || '#ed0677')}"/><circle cx="118" cy="38" r="11" fill="#f4d9c6"/><path d="M98 68c2-13 10-19 20-19s18 6 20 19z" fill="#f4d9c6"/>`
     : '<path d="M0 62 38 32l26 20 34-30 62 44v24H0z" fill="#2f6ea3"/><circle cx="126" cy="20" r="9" fill="#ffd66b"/><path d="M0 40h160v50H0z" fill="#06101f" opacity=".55"/>';
   let ink = ''; if (dots) for (let i = 0; i < 10; i++) for (let j = 0; j < 6; j++) ink += `<circle cx="${84 + i * 8 + (j % 2) * 4}" cy="${6 + j * 8}" r="${(0.6 + i * 0.32).toFixed(2)}" fill="${['#00aeef', '#ec008c', '#ffd400'][(i + j) % 3]}"/>`;
+  const thing = sec.object ? `<g transform="translate(116 ${mid ? 22 : 42})"><path d="M0-26 24-14v26L0 26-24 12v-26z" fill="#ffd400"/><path d="M0-2 24-14v26L0 26z" fill="#c79a00"/><path d="M0-26 24-14 0-2-24-14z" fill="#ffe98a"/></g><path d="M82 70c12 10 52 12 68 0" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="m150 70-9 0m9 0-3 8" stroke="#fff" stroke-width="2" opacity=".6"/>` : '', plain = sec.object && sec.objBehind === 'colour';
   const steps = sec.steps === 'stay' ? [0, 1, 2].map((i) => `<rect x="${14 + i * 30}" y="74" width="26" height="8" rx="4" fill="${i ? 'none' : '#ffd400'}" stroke="#ffd400"/>`).join('') : `<rect x="${mid ? 66 : 14}" y="${y + 22}" width="28" height="8" rx="4" fill="#ffd400"/>`;
-  return `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="#0e2440"/>${pic}${ink}${line(mid ? 84 : 64, y, 8, '#fff')}${line(mid ? 56 : 44, y + 12, 4, '#fff', 0.7)}${steps}</svg>`;
+  return `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="${plain ? esc(sec.objBg || '#0b3a66') : '#0e2440'}"/>${plain ? '' : pic}${ink}${thing}${line(mid ? 84 : 64, y, 8, '#fff')}${line(mid ? 56 : 44, y + 12, 4, '#fff', 0.7)}${steps}</svg>`;
 }
 const BLANK_ART = '<svg viewBox="0 0 160 90" aria-hidden="true"><rect x="8" y="8" width="144" height="74" rx="8" fill="none" stroke="currentColor" stroke-dasharray="5 5" opacity=".5"/><path d="M80 33v24M68 45h24" stroke="currentColor" stroke-width="3" opacity=".7"/></svg>';
 function newCarousel(body) {
@@ -136,7 +137,7 @@ function newCarousel(body) {
 /** Two buttons for a carousel edited on its page: keep a copy in the list, or move it there and show it linked. */
 export function saveFromPage(s, list, redraw) {
   const D = Store.draft;
-  const copy = () => { const a = makeAdCopy(D, s.id); if (!a) return; touch(); toast('Saved as “' + adName(a) + '” under Building blocks → My carousels.'); };
+  const copy = () => { const a = makeAdCopy(D, s.id); if (!a) return; touch(); toast('Saved as “' + adName(a) + '” under My carousels.'); };
   const link = () => { const a = makeAdCopy(D, s.id), i = list.indexOf(s); if (!a || i < 0) return; const pl = placement(a.id); pl.id = s.id; if (s.anchor) pl.anchor = s.anchor; if (s.hidden) pl.hidden = true; if (s.previewOnly) pl.previewOnly = true; list[i] = pl; touch(); redraw(); toast('Saved as “' + adName(a) + '”. This page now shows it linked.'); };
   return [h('button', { class: 'btn sm', type: 'button', html: IC.copy + 'Save to My carousels', title: 'Keeps this one here and saves a copy you can time, place on other pages, or turn into a video', onclick: copy }),
     h('button', { class: 'btn sm', type: 'button', html: IC.link + 'Save and link here', title: 'Moves it to My carousels; this page shows it linked, so one edit changes every page that has it', onclick: link })];
