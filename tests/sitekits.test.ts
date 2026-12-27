@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+// @ts-ignore node types are not installed
+import { existsSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { normalize, mediaSlots } from '../src/studio/data';
 import { applySmart } from '../src/studio/smartfill';
