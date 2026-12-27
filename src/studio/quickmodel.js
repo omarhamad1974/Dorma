@@ -13,7 +13,6 @@ export const TILES = [
   { id: 'clients', label: 'Clients and leads', panel: 'clients', icon: 'clients' },
   { id: 'presentations', label: 'Presentations', panel: 'proposals', icon: 'present', badge: 'newOpens' },
   { id: 'portfolio', label: 'Portfolio PDF', panel: 'portfolio', icon: 'present' },
-  { id: 'priceRequests', label: 'Price requests', panel: 'rfq', icon: 'price', badge: 'rfq' },
   { id: 'socialPost', label: 'Make a post', panel: 'social', icon: 'social' },
   { id: 'heroSlides', label: 'Hero slides', panel: 'pages', first: 'heroCarousel', icon: 'slides' },
   { id: 'products', label: 'Products', panel: 'shop', icon: 'shop' },
@@ -57,7 +56,7 @@ export const TILES = [
   { id: 'dishTile', label: 'Dish of the Day', panel: 'dish', icon: 'dish', badge: 'dish' }
 ];
 export const MAX_TILES = 8;
-export const DEFAULT_TILES = ['editPage', 'addNews', 'addPhotos', 'messages', 'clients', 'presentations', 'priceRequests', 'socialPost'];
+export const DEFAULT_TILES = ['editPage', 'addNews', 'addPhotos', 'messages', 'clients', 'presentations', 'printCostsTile', 'socialPost'];
 const byId = id => TILES.find(t => t.id === id);
 
 /**

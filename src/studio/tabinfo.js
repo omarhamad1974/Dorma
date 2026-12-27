@@ -25,8 +25,6 @@ export const TAB_SAY = {
   wishlists: 'Products visitors chose and sent you.',
   proposals: 'Small private websites made for one client.',
   portfolio: 'A PDF of your work, made from your services and photos.',
-  rfq: 'Ask a team member to price a job.',
-  rfqSet: 'Defaults for new price requests and the message sent with the link.',
   printCosts: 'Work out what a print job costs and what to charge. Only people you allow see it.',
   inbox: 'What visitors sent from the site\'s forms.',
   inboxSet: 'Where form messages go and what visitors see after sending.',
@@ -81,7 +79,7 @@ export const TAB_SAY = {
 /** Names tabs and areas had before (December 2026 rename), so searching an old name still finds the tab. */
 export const OLD_NAMES = {
   connections: 'connections links and buttons', style: 'styles moods', layout: 'spacing and layout', cards: 'cards and corners spacing and layout', needs: 'client needs', svcRefs: 'service references', flows: 'flows', carousels: 'carousels', blog: 'blog', shop: 'shop', import: 'import',
-  langcheck: 'language check missing translations empty texts', ai: 'ai writing', glossary: 'ai glossary', aiArchive: 'ai archive', rfqSet: 'request settings',
+  langcheck: 'language check missing translations empty texts', ai: 'ai writing', glossary: 'ai glossary', aiArchive: 'ai archive',
   inbox: 'inbox', inboxSet: 'form settings', buttons: 'buttons and flows', health: 'site check', headerMenu: 'header contact buttons', social: 'one click single post create posts post pictures', socialTemplates: 'videos', campaigns: 'campaigns', site: 'site and titles brand and languages', outline: 'site outline page titles menu names', logo: 'loader loading screen',
   blockLib: 'blocks', modals: 'modals', media: 'library', missing: 'missing images', stock: 'find photos', socialCal: 'calendar',
   socialSaved: 'saved', seo: 'search and sharing', backups: 'backup copy settings discard draft reset', sites: 'sites and kits',

@@ -1,6 +1,6 @@
 /* ================= SALES PIPELINE · MODEL (ChatGPT brief S01) =================
    One board for every sale: a deal moves New → Talking → Priced → Quoted → Won / Lost. A deal starts from a site
-   message (Inbox), a wish list, a price request or a presentation, or by hand. Rows live in public.deals
+   message (Inbox), a wish list or a presentation, or by hand. Rows live in public.deals
    (0026_sales_pipeline.sql); deal.source + deal.source_id point at where it came from (one deal per source), and
    deal.campaign keeps the campaign tag the visitor arrived with (C09).
    A guided brief from the site (phase 2, enquiry kind 'brief') comes in like any other message.
@@ -9,14 +9,14 @@
 export const STAGES = [
   ['new', 'New', 'Just came in. Nobody has answered yet.'],
   ['talking', 'Talking', 'You are in touch and finding out what they need.'],
-  ['priced', 'Priced', 'You have the costs or the price request is answered.'],
+  ['priced', 'Priced', 'You have the costs.'],
   ['quoted', 'Quoted', 'The client has your quote or presentation.'],
   ['won', 'Won', 'They said yes.'],
   ['lost', 'Lost', 'It did not happen this time.'],
 ];
 export const STAGE_IDS = STAGES.map((s) => s[0]);
 export const OPEN_STAGES = ['new', 'talking', 'priced', 'quoted'];
-export const SOURCES = [['enquiry', 'Message'], ['wishlist', 'Wish list'], ['rfq', 'Price request'], ['proposal', 'Presentation'], ['hand', 'Added by hand']];
+export const SOURCES = [['enquiry', 'Message'], ['wishlist', 'Wish list'], ['proposal', 'Presentation'], ['hand', 'Added by hand']];
 export const SOURCE_NAME = Object.fromEntries(SOURCES);
 export const LOST_WHY = [['', 'Not said'], ['price', 'Price'], ['time', 'Timing'], ['other-supplier', 'Chose someone else'], ['no-answer', 'No answer'], ['cancelled', 'Project cancelled'], ['other', 'Other']];
 
@@ -67,14 +67,6 @@ export function fromWishlist(w) {
     source: 'wishlist', source_id: w.id, campaign: w.campaign, client_id: w.client_id, site: w.site || null,
     data: { contact: contactOf(w), notes: str(w.note, 5000) } });
 }
-/** From a price request (studio). */
-export function fromRfq(r, clientName = '') {
-  const d = isObj(r.data) ? r.data : {};
-  const c = isObj(d.client) ? d.client : {};
-  const first = Array.isArray(d.items) && d.items[0] && isObj(d.items[0]) ? str(d.items[0].desc, 80) : '';
-  return cleanDeal({ title: 'Price request' + (r.no ? ' #' + r.no : '') + ' · ' + (str(c.name) || str(c.name_ar) || str(clientName) || first || 'Untitled'),
-    source: 'rfq', source_id: r.id, client_id: r.client_id, stage: r.status === 'answered' ? 'priced' : 'talking' });
-}
 /** From a presentation. */
 export function fromProposal(p, clientName = '') {
   const d = isObj(p.data) ? p.data : {};
@@ -85,7 +77,7 @@ export function fromProposal(p, clientName = '') {
 
 /**
  * What came in that isn't on the board yet: [{ source, id, label, when, deal }] newest first.
- * src = { enquiries, wishlists, rfqs, proposals, clients }; archived messages, draft wish lists, draft price requests and
+ * src = { enquiries, wishlists, proposals, clients }; archived messages, draft wish lists, 
  * presentations that are off are left out.
  */
 export function waiting(deals, src = {}) {
@@ -95,7 +87,6 @@ export function waiting(deals, src = {}) {
   const add = (source, id, when, deal) => { if (id && !have.has(source + ':' + id)) out.push({ source, id, when: when || '', label: deal.title, deal }); };
   (src.enquiries || []).forEach((e) => { if (e && e.status !== 'archived') add('enquiry', e.id, e.created_at, fromEnquiry(e)); });
   (src.wishlists || []).forEach((w) => { if (w && w.status !== 'draft' && w.status !== 'closed') add('wishlist', w.id, w.sent_at || w.created_at, fromWishlist(w)); });
-  (src.rfqs || []).forEach((r) => { if (r && r.status !== 'draft' && r.status !== 'closed') add('rfq', r.id, r.sent_at || r.created_at, fromRfq(r, clients.get(r.client_id))); });
   (src.proposals || []).forEach((p) => { if (p && p.status === 'live') add('proposal', p.id, p.created_at, fromProposal(p, clients.get(p.client_id))); });
   return out.sort((a, b) => String(b.when).localeCompare(String(a.when)));
 }

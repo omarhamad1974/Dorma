@@ -38,7 +38,7 @@ describe('page changes', () => {
     expect(pageAt(c, '')!.id).toBe('home');
     expect(pageAt(c, 'gone')!.id).toBe('home');
     expect(pageAt(c, 'post/p1')).toEqual({ id: 'post/p1', title: 'News' });
-    ['admin', 'for/acme', 'client', 'rfq/x'].forEach((a) => expect(pageAt(c, a)).toBeNull());
+    ['admin', 'for/acme', 'client'].forEach((a) => expect(pageAt(c, a)).toBeNull());
   });
   it('covers the whole screen in the middle and nothing at the ends', () => {
     PAGE_CHANGES.filter(([k]) => k !== 'none' && k !== 'fade').forEach(([k]) => {

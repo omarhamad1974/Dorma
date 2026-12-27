@@ -15,7 +15,6 @@ export const AREAS = [
   ['library', 'Library', 'Upload, sort and remove pictures, videos and PDFs'],
   ['proposals', 'Presentations', 'Presentations, proposals and offers for clients, and their templates'],
   ['clients', 'Clients and leads', 'Client and lead details, logins for clients'],
-  ['rfq', 'Price requests', 'Requests for prices sent to a team member, and their answers'],
   ['costs', 'Print costs and prices', 'The print price calculator: what paper, presses and materials cost you, and your margin'],
   ['dish', 'Dish of the Day', 'The team board: tasks, notes, ideas, files and guest upload links. Alone, it opens only the board'],
   ['social', 'Social', 'Social posts, calendar and video maker. Publish also allows Post now'],
@@ -46,7 +45,7 @@ export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(n
 
 /** Which area each studio tab belongs to. A tab is shown when the account can at least view its area. */
 export const PANEL_AREA = {
-  outline: 'pages', connections: 'pages', categories: 'library', services: 'pages', pages: 'words', blog: 'blog', proposals: 'proposals', portfolio: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', printCosts: 'costs', wishlists: 'clients', shop: 'shop', catalogues: 'shop', printForms: 'shop',
+  outline: 'pages', connections: 'pages', categories: 'library', services: 'pages', pages: 'words', blog: 'blog', proposals: 'proposals', portfolio: 'proposals', clients: 'clients', printCosts: 'costs', wishlists: 'clients', shop: 'shop', catalogues: 'shop', printForms: 'shop',
   import: 'pages', langcheck: 'words', replace: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', davinci: 'design', theme: 'design', text: 'design', iconLook: 'design', buttons: 'design', pictures: 'design', carousels: 'design', layout: 'design', cards: 'design', headerMenu: 'design', logo: 'design',
   motion: 'design', needs: 'design', branches: 'design', site: 'design', studioOpts: 'design', bottomBar: 'design', waButton: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library', mockups: 'library',
   social: 'social', socialCal: 'social', socialVideo: 'social', socialTemplates: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', carouselLib: 'social', campaigns: 'social', campaignResults: 'social', pipeline: 'clients', dish: 'dish',
@@ -100,7 +99,7 @@ export function keyArea(k) {
   if (['media', 'categories', 'uploads', 'libIgnore', 'catMoved', 'stock', 'mockups'].includes(k)) return 'library';
   if (k === 'ai') return 'ai';
   if (k === 'proposalKit') return 'proposals';
-  if (k === 'rfqKit') return 'rfq';
+  if (k === 'rfqKit') return 'rfq'; // the removed Price requests: the database still has the area, with no tab
   if (k === 'adCarousels') return 'social';
   if (k === 'backups' || k === 'health') return 'care';
   return 'design';
