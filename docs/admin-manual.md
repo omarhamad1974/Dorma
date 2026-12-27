@@ -356,6 +356,14 @@ Seven whole looks. Each has its own opening, services, cards, pictures, contact,
 - A line under it says that this is a concept and that nothing is posted by itself. You can change its words. Keep it on as long as no real connection to these places exists.
 - When it plays, Skip and Play again work as in the print effects.
 
+**Four more digital scenes** (Add a section, search for *digital scene*). They play, Skip and Play again like the content factory, and each has the line that calls it a concept.
+
+- **Knowledge hub**: layers stack up (your brand, services, clients, voice) and the website, social media and print use them. Up to five layers, each with a line that shows when visitors press it, and up to four places.
+- **Connected ecosystem**: your brand in the middle and up to six channels on a ring around it. Visitors press a channel to read its line.
+- **Physical to digital**: a printed thing carries a code, a phone reads it, a page opens and a client writes. Up to four things to try, each with the page's title and picture and the client's words. The code is a drawing and can't be scanned.
+- **Update once**: something changes in one place, you approve it, and the website, phone, post and next print show the new one. Write the words before and after.
+- Objects come from the ready 3D models, or choose your own picture. **In one colour** suits a dark, quiet page. The printed things carry the Dorma logo, so choose your own pictures on another company's site.
+
 **Two ways to show a video** (Add a section → Video; ready designs *Your Short inside a phone*, *Your logo in dots becomes the video*, *The word Watch becomes the video*):
 - **Video in a phone**: your video plays inside a phone that turns towards visitors as they scroll. *Wide* lays the phone on its side. Choose black, silver or the site's bright colour, the soft light behind it, and where the words stand.
 - **Moving dots that become a video**: the dots form your logo or a word, then fly into place and turn into the video, by themselves or when visitors press the button. With your own cover picture the dots take its colours; YouTube does not let a page read its pictures.

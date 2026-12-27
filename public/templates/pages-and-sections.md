@@ -721,6 +721,22 @@ Ideas:
 - Join our event
 
 ---
+Section: Knowledge hub
+Title: Say it once, in one place
+
+---
+Section: Connected ecosystem
+Title: One business. One digital ecosystem.
+
+---
+Section: Physical to digital
+Title: Print that keeps talking
+
+---
+Section: Update once
+Title: Change it once
+
+---
 Section: I need help with
 Start of the title: I need help with
 

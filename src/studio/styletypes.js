@@ -8,7 +8,7 @@ import { PRINT_REVEAL_BLANK, PRINT_REVEAL_FIELDS } from './printreveal';
 import { CMYK_BLANK, CMYK_FIELDS } from './cmykreveal';
 import { CUT_BLANK, CUT_FIELDS } from './cutreveal';
 import { BIND_BLANK, BIND_FIELDS } from './bindreveal';
-import { FACTORY_BLANK, FACTORY_FIELDS } from './digiscenes';
+import { ECO_BLANK, ECO_FIELDS, FACTORY_BLANK, FACTORY_FIELDS, HUB_BLANK, HUB_FIELDS, PHYS_BLANK, PHYS_FIELDS, UPDATE_BLANK, UPDATE_FIELDS } from './digiscenes';
 import { MODEL_BLANK, MODEL_TYPES } from './modelsections';
 
 const A = () => ({ type: 'none', target: '' }), W = { wide: true };
@@ -120,6 +120,10 @@ export const STYLE_TYPES = {
   cutReveal: { label: 'Print and cut (a sticker is printed, cut and applied)', aka: ['Sticker', 'Contour cutting', 'Print effect', 'Label', 'Print and cut', 'Cutter'], fields: CUT_FIELDS({ words: TITLE, tone: tone('the style') }) },
   bindReveal: { label: 'Binding (sheets become a booklet)', aka: ['Booklet', 'Stapled', 'Glued', 'Print effect', 'Perfect binding', 'Book', 'Brochure'], fields: BIND_FIELDS({ words: TITLE, tone: tone('the style') }) },
   sceneFactory: { label: 'Content factory (one idea in every format)', aka: ['Digital scene', 'Content workflow', 'One idea', 'Social media content', 'Agency concept', 'Content machine'], fields: FACTORY_FIELDS({ words: TITLE, tone: tone('the style') }) },
+  sceneHub: { label: 'Knowledge hub (everything about you in one place)', aka: ['Digital scene', 'Knowledge base', 'Layers', 'Agency concept', 'Brand knowledge'], fields: HUB_FIELDS({ words: TITLE, tone: tone('the style') }) },
+  sceneEcosystem: { label: 'Connected ecosystem (your channels around you)', aka: ['Digital scene', 'Orbit', 'Channels', 'Agency concept', 'Digital ecosystem', 'Network'], fields: ECO_FIELDS({ words: TITLE, tone: tone('the style') }) },
+  scenePhysical: { label: 'Physical to digital (a printed code opens a page)', aka: ['Digital scene', 'QR code', 'Scan', 'Print to web', 'Agency concept', 'Phone'], fields: PHYS_FIELDS({ words: TITLE, tone: tone('the style') }) },
+  sceneUpdate: { label: 'Update once (one change, new everywhere)', aka: ['Digital scene', 'Edit once', 'Opening hours', 'Agency concept', 'Change everywhere'], fields: UPDATE_FIELDS({ words: TITLE, tone: tone('the style') }) },
   printReveal: { label: 'Print the webpage (a printer prints this part)', aka: ['Printer', 'Print effect', 'Printing reveal', 'Paper comes out', 'Large-format printer', 'Print in'],
     fields: PRINT_REVEAL_FIELDS({ words: TITLE, pic: ['media', 'media', 'Picture (optional)', { wide: true, allowNone: true }], tone: ['tone', 'select', 'Colour of the paper', { options: [['', 'White'], ...TONES.filter(([k]) => k && k !== 'paper')], preview: false, hint: 'The colours come from your site. Change them in Design → Whole look → Site styles.' }] }) },
   styleReveal: { label: 'Printed cards that reveal (ink clears to show the picture)', aka: ['Reveal cards', 'Ink cards', 'Halftone cards', 'Printed cards', 'Hidden cards'], fields: [...HEAD, ['how', 'select', 'The ink clears', { options: [['', 'When the card comes into view'], ['press', 'When visitors press the card']], preview: false }],
@@ -183,6 +187,10 @@ export const STYLE_BLANK = {
   cutReveal: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...CUT_BLANK() }),
   bindReveal: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...BIND_BLANK() }),
   sceneFactory: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...FACTORY_BLANK() }),
+  sceneHub: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...HUB_BLANK() }),
+  sceneEcosystem: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...ECO_BLANK() }),
+  scenePhysical: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...PHYS_BLANK() }),
+  sceneUpdate: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), ...UPDATE_BLANK() }),
   printReveal: () => ({ ...H(), title: 'A heading for this part', button: B(), button2: B(), media: '', ...PRINT_REVEAL_BLANK() }),
   styleReveal: () => ({ ...H(), how: '', source: 'tree', category: '', limit: 8, items: [], moreLabel: '', tone: '' }),
   styleSlides: () => ({ ...H(), look: '', source: 'tree', category: '', categories: [], onlyTag: '', names: false, limit: 8, items: [], moreLabel: '', auto: 0, tone: '' }),

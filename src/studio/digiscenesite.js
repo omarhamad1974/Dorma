@@ -10,8 +10,8 @@ import { part, stepList } from './effectart';
 import { CONCEPT_LINE, FACTORY_STEPS, MACHINE, factoryAt, ideasOf, layPieces, piecesOf, wordSize } from './digiscenes';
 
 const TOOLS = [['agency-pencil', 'Words'], ['agency-camera', 'Pictures'], ['agency-magnifier', 'Check']];
-const noteOf = (sec) => (sec.concept === false ? '' : P(sec.note) || ui(CONCEPT_LINE));
-const box = (r) => `inset-inline-start:${r.x.toFixed(2)}cqw;top:${r.y.toFixed(2)}cqw;width:${r.w.toFixed(2)}cqw;height:${r.h.toFixed(2)}cqw`;
+export const noteOf = (sec) => (sec.concept === false ? '' : P(sec.note) || ui(CONCEPT_LINE));
+export const box = (r) => `inset-inline-start:${r.x.toFixed(2)}cqw;top:${r.y.toFixed(2)}cqw;width:${r.w.toFixed(2)}cqw;height:${r.h.toFixed(2)}cqw`;
 const bars = (n) => h('div', { class: 'dsc-bars' }, Array.from({ length: n }, () => h('i')));
 
 /** One idea in the shape of one place. pic() = a new box with its picture. */
@@ -25,6 +25,12 @@ function drawPiece(key, words, pic) {
   return [h('div', { class: 'dsc-side' }, t(), btn()), h('div', { class: 'dsc-fill' }, pic())]; // banner
 }
 
+/** The choices under a drawing (none for a single one). pick(k) = what a press does. */
+export function tryRow(after, words, names, pick) {
+  if (names.length < 2) return;
+  const btns = names.map((t, k) => h('button', { type: 'button', class: 'dsc-try', 'aria-pressed': String(!k), onclick: () => { btns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); pick(k); } }, t));
+  after.after(h('div', { class: 'dsc-ideas', role: 'group', 'aria-label': words }, h('span', { text: words }), h('div', {}, btns)));
+}
 export function sceneFactory(cfg, sec, page, { preview = false } = {}) {
   const ideas = ideasOf(sec), list = piecesOf(sec), lay = layPieces(list), C = effectControls(sec), steps = sec.steps !== false ? stepList(FACTORY_STEPS) : null; if (!ideas.length || !list.length) return null;
   const picOf = (idea, res) => { const m = idea.media && (cfg.media || []).find((x) => x.id === idea.media); return m && (m.kind || 'image') === 'image' ? mediaBox(cfg, m.id, { res }) : h('div', { class: 'ph dsc-none' }); };
@@ -41,10 +47,7 @@ export function sceneFactory(cfg, sec, page, { preview = false } = {}) {
   };
   fill(0);
   const s = part(cfg, sec, page, 'dsc', stage, steps, C, noteOf(sec)); let run = null;
-  if (ideas.length > 1) {
-    const btns = ideas.map((x, k) => h('button', { type: 'button', class: 'dsc-try', 'aria-pressed': String(!k), onclick: () => { btns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); fill(k); if (run && run.mode !== 'still') run.play(); } }, P(x.title) || `${ui('Idea')} ${k + 1}`));
-    stage.after(h('div', { class: 'dsc-ideas', role: 'group', 'aria-label': ui('Try another idea') }, h('span', { text: ui('Try another idea') }), h('div', {}, btns)));
-  }
+  tryRow(stage, ui('Try another idea'), ideas.map((x, k) => P(x.title) || `${ui('Idea')} ${k + 1}`), (k) => { fill(k); if (run && run.mode !== 'still') run.play(); });
   s._after = () => {
     const dir = document.documentElement.dir === 'rtl' ? -1 : 1, exit = MACHINE.y + MACHINE.h - 3;
     run = runEffect(s, sec, { box: stage, controls: C, preview,
