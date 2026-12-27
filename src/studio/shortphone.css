@@ -1,0 +1,87 @@
+/* Shorter screens on a phone (shortphone.js). Nothing here applies to a computer, except hiding the phone-only buttons. */
+.one-row{display:contents}
+.one-row-b,.mk-dock-b,.cat-ed-head,.wf-undo,.slide-th{display:none}
+.mk-slide-head .x svg{width:13px;height:13px;stroke:currentColor;stroke-width:1.6;fill:none}
+
+@media (max-width:900px){
+  /* Only the "you are here" row stays at the top; the notice, the tab list and the tools scroll away with the page */
+  .adm .adm-head{display:contents}
+  .adm .adm-head>.wf-crumbs{position:sticky;top:0;z-index:30;border-top:3px solid var(--area,transparent)}
+  .adm .wf-undo{display:grid;place-items:center;width:40px;height:40px;flex:none;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+
+  /* tiles in one row to swipe */
+  .adm .one-row{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .adm .one-row:not(.is-all)>.one-row-g{display:flex;gap:10px;align-items:stretch;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:12px;padding:3px 3px 8px}
+  .adm .one-row:not(.is-all)>.one-row-g>*{flex:0 0 min(78%,300px);min-width:0;scroll-snap-align:start}
+  .adm .one-row:not(.is-all)>.mk-tpls>*{flex-basis:132px}
+  .adm .one-row-b{display:inline-flex;align-self:flex-start;min-height:40px}
+
+  /* a row closed to its name */
+  .adm .tap-title{cursor:pointer;padding:9px 0;min-width:0}
+  .adm .tap-title::after{content:"Edit";margin-inline-start:8px;font-size:.74rem;font-weight:500;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+  .adm :not(.is-shut)>*>.tap-title::after{content:"Close"}
+  .adm .is-shut.mk-slide{padding-block:4px}
+  .adm .is-shut.mk-slide>:not(.mk-slide-head){display:none!important}
+  .adm .is-shut>.mk-slide-head{margin:0}
+  .adm .mk-slide-head .x{min-width:36px;min-height:40px}
+  .adm .slide-th{display:block;position:relative;flex:none;width:44px;height:44px;border-radius:6px;overflow:hidden;background:#0a0b12}
+  .adm .slide-th>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+  /* the preview first, small and in view */
+  .adm .mk-cols:has(>.mk-dock){display:flex;flex-direction:column;align-items:stretch}
+  .adm .mk-cols:has(>.mk-dock)>.mk-left :is(.card-a,.mk-slide,.field){scroll-margin-top:calc(var(--adm-stick,56px) + 190px)}
+  .adm .mk-cols:has(>.mk-dock)>.mk-left .card-a>h2{position:static}
+  .adm .mk-dock{order:-1;position:sticky;top:calc(var(--adm-stick,56px) + 4px);z-index:20}
+  .adm .mk-dock>.card-a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;padding:8px;background:var(--panel);box-shadow:0 10px 26px rgba(0,0,0,.25)}
+  .adm .mk-dock>.card-a>h2,.adm .mk-dock .mk-status{display:none!important}
+  .adm .mk-dock>.card-a>*{grid-column:2;margin:0;min-width:0}
+  .adm .mk-dock>.card-a>.mk-stage{grid-column:1;grid-row:1/span 4;padding:4px;cursor:zoom-in}
+  .adm .mk-dock .mk-canvas{max-height:132px;max-width:min(46vw,200px)}
+  .adm .mk-dock .mk-transport{flex-wrap:wrap;gap:4px 8px}
+  .adm .mk-dock .mk-transport input[type=range]{order:3;flex:1 1 100%;min-width:0;min-height:28px}
+  .adm .mk-dock .chips{gap:6px;flex-wrap:nowrap;overflow-x:auto}
+  .adm .mk-dock .chips .chip{flex:none}
+  .adm .mk-dock .mk-dock-b{display:inline-flex;justify-self:start}
+  .adm .mk-dock.is-big>.card-a>.mk-stage{grid-column:1/-1;grid-row:auto;cursor:zoom-out}
+  .adm .mk-dock.is-big>.card-a>*{grid-column:1/-1}
+  .adm .mk-dock.is-big .mk-canvas{max-height:46vh;max-width:100%}
+  .adm .mk-dock.is-big .mk-status{display:block!important}
+
+  /* a picture field: a small picture with its buttons beside it, not a full-width frame */
+  .adm .mp-cur{flex-wrap:nowrap;gap:12px}
+  .adm .mp-pv{width:104px;aspect-ratio:1/1}
+  .adm .mp-pv.empty,.adm .mp-pv.auto{width:64px}
+  .adm .mp-pv.empty .mp-empty{display:none}
+  .adm .mp-pv .mp-plus{width:28px;height:28px;right:4px;bottom:4px}
+  .adm .mp-pv.empty .mp-plus{right:50%;bottom:50%}
+  .adm .mp-info{flex:1 1 0}
+  .adm .mp-pv.empty+.mp-info>small{display:none}
+
+  /* ticking categories: the list scrolls in its own box */
+  .adm .cat-checks{max-height:264px;overflow:auto;flex-direction:column;flex-wrap:nowrap;padding:6px 8px;border:1px solid var(--faint);border-radius:8px}
+  .adm .cat-checks>*{flex:none}
+
+  /* Services and categories: one line per row; Edit opens it, with its icon and texts before its place in the tree */
+  .adm .cat-ed-row{gap:8px;padding:6px 8px;align-items:center}
+  .adm .cat-ed-head{display:flex;align-items:center;gap:8px;flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+  .adm .cat-ed-head .ch-t{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.3}
+  .adm .cat-ed-head .ch-t b{font-size:.94rem;overflow-wrap:anywhere}
+  .adm .cat-ed-head .ch-t small{font-size:.78rem;color:var(--muted);align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .adm .cat-ed-head .ch-t .ch-off{color:#ff7a59}
+  .adm .cat-ed-head .ch-e{flex:none;font-size:.8rem;padding:6px 10px;border:1px solid var(--faint);border-radius:8px;background:var(--glass)}
+  .adm .cat-ed-row.is-shut>:not(.handle,.cat-fold,.cat-fold-sp,.cat-ed-head){display:none!important}
+  .adm .cat-ed-row .cat-fold-sp{display:none}
+  .adm .cat-ed-row:not(.is-shut){margin-inline-start:0!important;border-color:var(--accent)}
+  .adm .cat-ed-row:not(.is-shut)>:is(.cat-ed-name,.cat-ed-det){flex-basis:100%}
+  .adm .cat-ed-row>.cat-ed-det{order:1}
+  .adm .cat-ed-row>.cat-ed-more{order:2}
+  .adm .cat-ed-row>.cat-ed-meta{order:3;flex-basis:100%}
+  .adm .cat-ed-row>.cat-ed-btns{order:4}
+  .adm .cat-ed-row.is-service>.cat-ed-det{border:0;padding:0}
+  .adm .cat-ed-row.is-service>.cat-ed-det>summary{display:none}
+}
+/* the parts of an open service */
+.cat-ed-part{border:1px solid var(--faint);border-radius:8px;padding:0 10px}
+.cat-ed-part>summary{cursor:pointer;padding:9px 0;font-size:.9em;font-weight:600}
+.cat-ed-part[open]{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.adm .cat-ed-row{scroll-margin-top:calc(var(--adm-stick,0px) + 54px)}

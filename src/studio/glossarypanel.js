@@ -4,6 +4,7 @@
    "Arabic for this page" batch carries the entries that matter (aitext.js / translate.js → glossaryForRequest), and
    what comes back is checked (ai.js / pagewide.js → checkGlossary): safe swaps are made, the rest is listed.
    The rules and checks themselves live in supabase/functions/ai-write/glossary.ts (shared with the edge function). */
+import { phone } from './shortphone';
 import { h } from './core';
 import { Store } from './store';
 import { card, fieldsFor, toast, touch, confirmInline, openPanel } from './admin';
@@ -11,7 +12,7 @@ import { KINDS, GROUPS, CLOSING_PLACES, CLOSING_USES, SEED_TERMS, cleanGlossary,
   toCsv, importGlossary, mergeGlossary, filterTerms, newCandidates, siteNamePairs } from '../../supabase/functions/ai-write/glossary';
 import './glossary.css';
 
-const PAGE = 40;
+const PAGE = phone() ? 12 : 40;
 const optionsOf = (list, cur) => list.map(([v, l]) => { const o = h("option", { value: v, text: l }); if (v === cur) o.selected = true; return o; });
 const sel = (list, cur, label, on) => { const s = h("select", { "aria-label": label }, ...optionsOf(list, cur)); s.addEventListener("change", () => on(s.value)); return s; };
 const kindName = k => (KINDS.find(x => x[0] === k) || KINDS[0])[1];

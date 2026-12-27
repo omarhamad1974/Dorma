@@ -506,7 +506,7 @@ function backFromPreview(){
 /** The section editor on screen (Pages tab), for the phone Preview button: the preview starts there. */
 function secInView(){
   if (Admin.panel!=="pages") return "";
-  const head=$(".adm-head"), dock=$(".wf-dock"), top=Math.max(0,head?head.getBoundingClientRect().bottom:0);
+  const head=[...document.querySelectorAll(".adm-head,.wf-crumbs")].find(e=>getComputedStyle(e).position==="sticky"), dock=$(".wf-dock"), top=Math.max(0,head?head.getBoundingClientRect().bottom:0);
   const db=dock&&dock.offsetParent?dock.getBoundingClientRect().top:innerHeight;
   const cards=$$("#admBody .sub-item[data-sec]").filter(c=>!c.parentElement.closest(".sub-item[data-sec]")).map(c=>{ const r=c.getBoundingClientRect(); return {id:c.dataset.sec,top:r.top,bottom:r.bottom,open:!c.classList.contains("closed")}; });
   return sectionInView(cards,top,Math.min(innerHeight,db));
