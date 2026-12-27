@@ -10,6 +10,7 @@ import { withSocial } from './socialpanel';
 import { PLATFORMS, PLATFORM_NAME } from './social';
 import { serviceChoices } from './servicesfill';
 import { CAMPAIGN_GOALS, CAMPAIGN_PIECES, CAMPAIGN_CTAS, normalizeBrief, briefIssues, makeCampaign, keepPiece, dropPiece, dropCampaign, livePieces, campaignCounts } from './campaign';
+import { openPlannedCarousel } from './carouselpanel';
 import './campaign.css';
 import { siteUrl } from './seo';
 import { tagLink } from './campaigntags';
@@ -62,7 +63,7 @@ function briefCard(D, redraw) {
 function openPiece(D, p) {
   if (p.kind === 'page') { Admin.sel.pages = p.ref; openPanel('pages'); return; }
   if (p.kind === 'article') { Admin.sel.blog = p.ref; openPanel('blog'); return; }
-  if (p.kind === 'carousel') { openPanel('socialCarousel'); return; }
+  if (p.kind === 'carousel') { const e = posts().find((x) => x.id === p.ref); if (e) openPlannedCarousel(e, (D.campaigns || []).find((c) => (c.pieces || []).some((x) => x.ref === p.ref))?.brief?.message); else openPanel('socialCarousel'); return; }
   if (p.kind === 'video') { openPanel('socialTemplates'); return; }
   openPanel('socialCal');
 }

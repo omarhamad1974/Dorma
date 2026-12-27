@@ -1,5 +1,5 @@
 /* ================= SOCIAL › VIDEO MAKER: AD VIDEO TEMPLATES =================
-   Ready ad layouts for the Video maker: pick a template, then the carousel (or Ads only carousel, flow, news slider or
+   Ready ad layouts for the Video maker: pick a template, then the carousel (or one of your carousels, flow, news slider or
    Testimonials section) it shows, and the video is built by the Video maker as usual. A template sets the look only:
    the slide layout, how slides arrive, colours, size, the logo opening, timing, the closing words and the ad words
    (button, offer badge and end date, before/after labels). The slides' words and pictures come from the site.

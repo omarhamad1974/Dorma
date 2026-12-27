@@ -34,7 +34,7 @@ const closer = (words, ref) => { const f = ref === modelForWords(words) && CLOSE
 export function fillObjects(cfg, sec) {
   const mode = known(OBJ_MODES, sec && sec.object); if (mode !== 'slide' && mode !== 'step') return sec;
   const by = {}; ((cfg && cfg.categories) || []).forEach((c) => { if (c && c.id) { const r = serviceModel(cfg, c.id); if (r) by[c.id] = closer(en(c.label), r); } });
-  return { ...sec, _models: by, slides: (Array.isArray(sec.slides) ? sec.slides : []).map((x) => (isObj(x) ? { ...x, _model: (x._cat && by[x._cat]) || (x._cat ? '' : closer(en(x.title), modelForWords(en(x.title)))) } : x)) };
+  return { ...sec, _models: by, slides: (Array.isArray(sec.slides) ? sec.slides : []).map((x) => (isObj(x) ? { ...x, _model: by[x._cat || x.category] || (x._cat ? '' : closer(en(x.title), modelForWords(en(x.title)))) } : x)) };
 }
 /** Which model stands there: { m, skins }. scene: the step's scene (stepslides.js), or null for the slide itself. */
 export function objectFor(cfg, sec, slide, scene = null) {

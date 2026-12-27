@@ -86,6 +86,7 @@ function normalizeSocial(s){
   out.weeks=Math.min(12,Math.max(1,Math.round(+out.weeks)||4));
   if (isObj(s.aiCaptions)) out.aiCaptions={...out.aiCaptions,...s.aiCaptions};
   if (isObj(s.quick)) out.quick=s.quick;   // One click (quickpost.js normalizes it)
+  if (isObj(s.compose)) out.compose=s.compose;   // Make a post (onepost.js normalizes it)
   if (isObj(s.maker)) out.maker=s.maker;   // Video maker and Post images (maker.js normalizes it)
   return out;
 }
@@ -183,14 +184,14 @@ function socialSources(cfg){
         image:it.media||"", link:p.id+(s.anchor?"/"+labelKey(s.anchor):""), page:both(p.title), draft:false }));
     });
   });
-  /* Social → Ads only carousels: never on the site, made for ads (adcarousels.js). The link goes to the page picked there. */
+  /* My carousels (adcarousels.js). The link goes to the page picked there. */
   adCarousels(cfg).forEach(a=>{
     const sl=(a.slides||[]).filter(x=>x&&!x.hidden), s0=sl[0]||{}, lp=(cfg.pages||[]).find(p=>p&&p.id===a.linkPage);
     if (!sl.length) return;
-    push({ key:"ad:"+a.id, type:"ad", group:"Ads only carousels", topic:lp?pageTopic(lp):"service", title:both(s0.title),
+    push({ key:"ad:"+a.id, type:"ad", group:"Your carousels", topic:lp?pageTopic(lp):"service", title:both(s0.title),
       summary:both(s0.lede,stripMd), points:sl.map(x=>both(x.title)).filter(t=>!emptyTx(t)),
       slides:sl.slice(1).map(x=>({title:both(x.title),text:both(x.lede,stripMd),image:x.media||a.defaultMedia||""})).filter(x=>!emptyTx(x.title)), // the first slide is the cover
-      image:s0.media||a.defaultMedia||"", link:lp?lp.id:(cfg.site&&cfg.site.homePage)||"", label:"Ads only · "+adName(a), draft:false });
+      image:s0.media||a.defaultMedia||"", link:lp?lp.id:(cfg.site&&cfg.site.homePage)||"", label:adName(a), draft:false });
   });
   (cfg.posts||[]).forEach(po=>{
     const md=bothMd(po.body), ex=both(po.excerpt,stripMd);

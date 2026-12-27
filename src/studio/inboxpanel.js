@@ -4,8 +4,11 @@
    Messages are stored in the studio database only; visitors can send but never read them. */
 import './inbox.css';
 import { h, plain } from './core';
-import { Store, listEnquiries, updateEnquiry, deleteEnquiries, loadBadges, loadProposals } from './store';
+import { Store, listEnquiries, updateEnquiry, deleteEnquiries, loadBadges, loadProposals, loadPrintRates, loadPrintRules } from './store';
 import { IC, card, toast, openPanel, confirmInline, Admin } from './admin';
+import { fmtMoney } from './shop';
+import { jobPrice, jobQty } from './printforms';
+import { jobLink } from './printrules';
 import { KIND_NAME, STATUS_NAME, filterEnquiries, counts, subjectOf, replyLink, toCsv } from './inbox';
 
 // site: "" = Dorma's own messages (Dorma's studio starts there), "all" = every site; another site's studio only loads its own
@@ -98,6 +101,25 @@ function field(label, value, link) {
   return h("div", { class: "ib-f" }, h("span", { class: "mono", text: label }), link ? h("a", { href: link, text: value, target: /^[#?]/.test(link) ? "_blank" : null, rel: "noopener" }) : h("span", { text: value }));
 }
 
+/** The jobs of a print order form: open them in the form again, or repeat the price with the rules of that day and today's. */
+function printJobs(e) {
+  const jobs = ((e.brief && e.brief.print) || []).filter(j => j && typeof j === "object"); if (!jobs.length) return null;
+  const own = (e.site || "") === (Store.siteId || ""), cur = plain((Store.draft && Store.draft.shop && Store.draft.shop.currency) || ""), money = n => n == null ? "no price" : (cur && own ? cur + " " : "") + fmtMoney(n);
+  const asJob = j => ({ product: j.product, qty: j.qty, other: "", picks: j.picks || {}, own: j.own || {} });
+  const root = new URL(document.baseURI); if (e.site) root.searchParams.set("site", e.site);
+  const live = Store.live && (Store.live.pages || []).find(p => p && p.id === e.page && (p.sections || []).some(s => s && s.type === "printForms" && !s.hidden && s.share));
+  return h("div", { class: "ib-print" }, ...jobs.map(j => {
+    const out = h("div", { class: "hint", role: "status" }), title = plain(j.title) || j.product;
+    const check = async ev => { const b = ev.currentTarget; b.disabled = true; out.textContent = "Working it out…";
+      const kept = await loadPrintRules(j.rules, e.site || ""), rates = own ? await loadPrintRates(true) : {}, now = own && Store.live && ((Store.live.shop && Store.live.shop.print && Store.live.shop.print.products) || []).find(p => p.id === j.product);
+      const then = kept ? jobPrice(kept.product, kept.rates, asJob(j)) : null; b.disabled = false; out.textContent = "";
+      out.append(h("p", { text: "Shown to the client: " + (j.price == null ? "no price" : money(+j.price)) + "." }),
+        h("p", { text: !kept ? "The rules of that day were not kept for this request." : "Worked out again with the rules of that day (version " + j.rules + "): " + (then == null ? "no price, because something in it has no rate" : money(then) + (j.price != null && +j.price === then ? ", the same" : "")) + "." }),
+        own ? h("p", { text: "With today's prices: " + (now ? money(jobPrice(now, rates[j.product], asJob(j))) : "this product is no longer on the site") + "." }) : ""); };
+    return h("div", { class: "ib-job" }, h("b", { text: title + (j.qty ? " · " + jobQty({ qty: j.qty }) : "") }), h("span", { class: "pr-actions" }, h("button", { class: "btn sm", type: "button", text: "Work out the price again", onclick: check }),
+      live && own ? h("a", { class: "btn sm", href: jobLink(root.href, e.page, [asJob(j)]), target: "_blank", rel: "noopener", text: "Open these choices in the form" }) : null), out); }));
+}
+
 function detail(e, doUpdate, doDelete, redraw) {
   const brand = plain(Store.draft && Store.draft.site && Store.draft.site.brand) || "";
   const reply = replyLink(e, brand);
@@ -108,6 +130,7 @@ function detail(e, doUpdate, doDelete, redraw) {
       field("Language", e.lang === "ar" ? "Arabic" : e.lang === "en" ? "English" : ""), field("Site", e.site || ""), field("Sent from", e.page ? "#" + e.page : "", e.page ? (e.site ? "?site=" + encodeURIComponent(e.site) : "") + "#" + e.page : ""),
       field("Received", when(e.created_at)), field("Status", STATUS_NAME[e.status] + (e.replied_at ? " · reply started " + when(e.replied_at) : ""))),
     e.message ? h("div", { class: "ib-msg", dir: "auto", text: e.message }) : h("p", { class: "hint", text: "No message text." }),
+    printJobs(e),
     e.kind === "proposal" ? h("p", { class: "ib-prop" }, "From the proposal for ", h("b", { text: e.client || e.proposal_slug }), " ",
       h("button", { type: "button", class: "linkish", text: "Open the proposal", onclick: async ev => {
         const rows = await loadProposals(), p = rows.find(r => r.id === e.proposal_id) || rows.find(r => r.slug === e.proposal_slug);

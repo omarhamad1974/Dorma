@@ -1,10 +1,10 @@
-/* ================= SOCIAL › ONE CLICK =================
+/* ================= SOCIAL › WHAT ONE POST MAKES =================
    Pick a news post, a blog post, a project or any page or section, press one button, and get everything for it:
    a picture for each network at its own size (Instagram square and story included), a caption for each network
    in English and Arabic (written with AI, or from the site's own words), and a short video (vertical for Reels and
    Stories). Then everything is saved to the Library and Social › Saved, and can be planned in the calendar.
    The settings (which pictures, their templates, the video, the colours) are in the social plan and edited in
-   Social settings › One click. This file has no DOM code (tests/quickpost.test.ts); the screen is quickpanel.js. */
+   Make a post. This file has no DOM code (tests/socialtools.test.ts); the screen is postpanel.js, the post itself onepost.js. */
 import { socialSources, firstSentence, shorten, inLang, stripMd, postLink, FORMATS } from './social';
 import { LAYOUTS, LOGO_SPOTS, STYLES, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LIMITS, edgeSpaceOf } from './maker';
 

@@ -15,20 +15,20 @@ const cfg = () => ({
       { title: 'One', lede: 'First', media: 'm-a' }, { title: 'Two', lede: 'Second', media: 'm-v', sound: 'on' }, { title: 'Three', lede: 'Third' }] }] }],
 });
 
-describe('ads only carousels', () => {
+describe('my carousels', () => {
   it('copies a site carousel without touching it', () => {
     const c: any = cfg();
     const a: any = makeAdCopy(c, 's-hc', { now: '2026-12-08' });
-    expect(a.id).toMatch(/^ad-/); expect(a.name).toBe('Ads · Home slides');
+    expect(a.id).toMatch(/^ad-/); expect(a.name).toBe('Home slides');
     expect(a.from).toEqual({ page: 'home', sec: 's-hc' }); expect(a.linkPage).toBe('home');
     a.slides[0].title = 'Changed';
     expect(c.pages[0].sections[0].slides[0].title).toBe('One');
     expect(adCarousels(c)).toHaveLength(1);
     expect(adFrom(c, a)).toContain('Home slides');
   });
-  it('duplicates an ads only carousel and deletes one', () => {
+  it('duplicates a carousel and deletes one', () => {
     const c: any = cfg(); const a: any = makeAdCopy(c, 's-hc'); const b: any = makeAdCopy(c, a.id);
-    expect(b.name).toBe('Ads · Home slides (copy)'); expect(adCarousels(c)).toHaveLength(2);
+    expect(b.name).toBe('Home slides (copy)'); expect(adCarousels(c)).toHaveLength(2);
     expect(deleteAd(c, a.id)).toBe(true); expect(adCarousels(c).map((x: any) => x.id)).toEqual([b.id]);
     expect(makeAdCopy(c, 'nope')).toBeNull();
   });
@@ -39,7 +39,7 @@ describe('ads only carousels', () => {
   it('is listed by Video maker, Carousel posts, Create posts and One click', () => {
     const c: any = cfg(); const a: any = makeAdCopy(c, 's-hc');
     const st = storySources(c).find((x: any) => x.key === 'ad:' + a.id);
-    expect(st && st.group).toBe('Ads only carousels'); expect(st.slides).toHaveLength(3);
+    expect(st && st.group).toBe('Your carousels'); expect(st.slides).toHaveLength(3);
     expect(carouselSources(c).filter((x: any) => x.key === 'ad:' + a.id)).toHaveLength(1);
     const so = socialSources(c).find((x: any) => x.key === 'ad:' + a.id);
     expect(so.title.en).toBe('One'); expect(so.slides.map((x: any) => x.title.en)).toEqual(['Two', 'Three']); expect(so.link).toBe('home');
@@ -81,5 +81,25 @@ describe('preview shapes', () => {
     const f = shapeFit(adShape({ previewShape: 'vertical' }), 600, 480);
     expect(f.scale).toBe(0.5); expect(f.outW).toBe(270); expect(f.outH).toBe(480);
     expect(shapeFit(adShape({ previewShape: 'square' }), 2000, 2000).scale).toBe(1);
+  });
+});
+
+describe('a carousel on pages', () => {
+  it('shows linked like a saved block, keeps list-only keys to itself, and leaves copies when deleted', async () => {
+    const { placement, expandBlocks, blockUses, deleteBlock, brokenPlacements, blockById, copyOf } = await import('../src/studio/blocks.js');
+    const c: any = cfg(); c.pages.push({ id: 'about', title: 'About', sections: [] }); const a: any = makeAdCopy(c, 's-hc'); a.tpl = true;
+    const pl: any = placement(a.id); c.pages[1].sections.push(pl);
+    expect(blockUses(c, a.id)).toHaveLength(1); expect(brokenPlacements(c)).toEqual([]);
+    a.slides[0].title = 'New words';
+    const shown: any = expandBlocks(c).pages[1].sections[0];
+    expect(shown).toMatchObject({ id: pl.id, type: 'heroCarousel', _block: a.id }); expect(shown.slides[0].title).toBe('New words');
+    ['from', 'linkPage', 'made', 'tpl'].forEach((k) => { expect(k in shown).toBe(false); expect(k in copyOf(blockById(c, a.id))).toBe(false); });
+    expect(deleteBlock(c, a.id)).toBe(1); expect(adCarousels(c)).toEqual([]);
+    expect(c.pages[1].sections[0]).toMatchObject({ id: pl.id, type: 'heroCarousel' }); expect(c.pages[1].sections[0].slides[0].title).toBe('New words');
+  });
+  it('gives names nobody else has, and opens in its own tab', async () => {
+    const { savedPanel } = await import('../src/studio/adcarousels.js');
+    const c: any = cfg(); makeAdCopy(c, 's-hc'); expect(makeAdCopy(c, 's-hc')!.name).toBe('Home slides (2)');
+    expect(savedPanel('ad-x')).toBe('carouselLib'); expect(savedPanel('b-x')).toBe('blockLib');
   });
 });

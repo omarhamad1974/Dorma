@@ -2,7 +2,7 @@ import { h } from './core';
 import './sourcepick.css';
 
 /* ================= STUDIO: PICK A SOURCE FROM A DROP-DOWN =================
-   Create posts, One click, Video maker and Post maker all start from something on the site (a page, section, post, slider or flow).
+   Make a post and Video maker all start from something on the site (a page, section, post, slider or flow).
    One drop-down grouped by kind (Pages, Sections, Blog posts …) replaces the long scrolling list, so the panel stays short.
    items: [{ key, group, label, hint?, disabled? }]. onPick(key) runs when the person chooses. */
 function sourceSelect(items, { value = "", placeholder = "Choose…", label = "Pick from the site", onPick, empty = "Nothing matches." } = {}) {

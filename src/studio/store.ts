@@ -1650,6 +1650,13 @@ export async function printQuote(job: PrintJob, product: Config): Promise<number
   } catch { return null; }
 }
 
+/** The product and rates a print request was priced with (0035_print_rules.sql), or null when they weren't kept. */
+export async function loadPrintRules(version: string, site = ''): Promise<{ product: Config; rates: Config | null } | null> {
+  if (Store.mode !== 'db' || !version) return null;
+  const { data, error } = await db().from('print_rules').select('data').eq('site', site).eq('version', version).maybeSingle();
+  return error || !data ? null : (data as { data: { product: Config; rates: Config | null } }).data;
+}
+
 /* ---------- print price calculator (0034_print_costs.sql, printcost.js) ----------
    What paper, presses and materials cost, and the margin. Never in the site settings; one row per list. */
 export const PrintCosts = { data: null as Config | null, history: [] as Config[], where: 'local' as 'db' | 'local', missing: false, status: 'saved' as Status, message: '', timers: {} as Record<string, ReturnType<typeof setTimeout>>, listeners: [] as Array<() => void> };

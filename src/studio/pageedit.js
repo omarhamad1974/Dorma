@@ -53,6 +53,8 @@ const P = (v) => plain(v) || '';
 /** The category of a page or pop-up: a Da Vinci design added there takes its words from it. */
 const catAt = (host, id) => { const D = Store.draft, x = ((host === 'modal' ? D.modals : D.pages) || []).find((y) => y && y.id === id); return (x && x.category) || ((D.categories || []).find((c) => c && host !== 'modal' && c.page && c.page === id) || {}).id || ''; };
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+/** The tab (and so the permission) a linked part belongs to: a saved block, or a carousel of My carousels. */
+const linkedArea = (l) => (l && l.block && l.block.carousel ? 'carouselLib' : 'blockLib');
 const AREA = { page: 'pages', modal: 'modals', block: 'blockLib' };
 const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z" fill="currentColor"/></svg>';
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor"/></svg>';
@@ -110,7 +112,7 @@ export function mountPageEdit(root, api) {
     panel.remove(); panel = null; removeEventListener('resize', place);
     const lp = api.lp(); if (lp && lp.isPicking && lp.isPicking()) lp.stopPick();
     /* the studio screen behind may show the same boxes: draw it again so it has the new words */
-    if (dirty && !silent && root.isConnected && ['pages', 'modals', 'blockLib', 'flows', 'carousels'].includes(Admin.panel)) {
+    if (dirty && !silent && root.isConnected && ['pages', 'modals', 'blockLib', 'carouselLib', 'flows', 'carousels'].includes(Admin.panel)) {
       const y = scrollY, b = document.getElementById('admBody'), by = b ? b.scrollTop : 0;
       openPanel(Admin.panel);
       requestAnimationFrame(() => { scrollTo(0, y); const nb = document.getElementById('admBody'); if (nb) nb.scrollTop = by; });
@@ -169,7 +171,7 @@ export function mountPageEdit(root, api) {
   /* ---------- add, duplicate, hide and delete: the level chips and action buttons ---------- */
   /** The chips (Heading · Card 2 · Section) and the actions for the level picked. Also drives the bar in the preview. */
   function partsBar(d, loc, hit, sec, focus, bg = null) {
-    const areaOf = (l) => (loc.kind === 'flow' ? 'flows' : l.kind === 'section' ? AREA[loc.host] : loc.linked ? 'blockLib' : AREA[loc.host]);
+    const areaOf = (l) => (loc.kind === 'flow' ? 'flows' : l.kind === 'section' ? AREA[loc.host] : loc.linked ? linkedArea(loc) : AREA[loc.host]);
     const levels = partLevels(loc, hit).filter((l) => !(l.kind === 'section' && loc.host === 'block') && canShape(areaOf(l) || 'pages'));
     if (!levels.length) { act = null; lpLevel(null); return null; }
     let at = focus ? levels.findIndex((l) => l.item === focus) : -1;
@@ -244,7 +246,7 @@ export function mountPageEdit(root, api) {
 
   /* ---------- the Da Vinci button: three other designs for the part ---------- */
   const targetOf = (loc) => (loc.kind === 'flow' ? 'f:' + loc.flow.id : loc.kind === 'modal' ? 'm:' + loc.modal.id : 's:' + loc.sec.id);
-  const areaFor = (loc) => (loc.kind === 'flow' ? 'flows' : loc.kind === 'modal' ? 'modals' : loc.linked || loc.host === 'block' ? 'blockLib' : AREA[loc.host] || 'pages');
+  const areaFor = (loc) => (loc.kind === 'flow' ? 'flows' : loc.kind === 'modal' ? 'modals' : loc.linked || loc.host === 'block' ? linkedArea(loc) : AREA[loc.host] || 'pages');
   /** Stops showing the designs. */
   function endDesigns() { if (!des) return; const pk = des.pick; des = null; if (pk) pk.close(true); }
   /** The page a section is on, or null (a saved section or a pop-up). */
@@ -492,7 +494,7 @@ export function mountPageEdit(root, api) {
     const toggleWords = (k, label) => F(c, k, 'toggle', label, {}, () => { if (!c[k]) delete c[k]; changed(); });
     const body = h('div', { class: 'pe-body' },
       h('p', { class: 'pe-note', text: 'This fills itself from your services tree. Changes here are saved on the service “' + name + '”, so they stay after every refresh and show everywhere it appears.' }),
-      loc && loc.edit && canShape(loc.linked || loc.host === 'block' ? 'blockLib' : AREA[loc.host]) ? backgroundBox(loc.edit, { svc: d.cardSvc === c.id ? { id: c.id, name } : null, at: d.cardSvc === c.id ? 'one' : 'cards', onChange: () => { dirty = true; } }) : null,
+      loc && loc.edit && canShape(loc.linked || loc.host === 'block' ? linkedArea(loc) : AREA[loc.host]) ? backgroundBox(loc.edit, { svc: d.cardSvc === c.id ? { id: c.id, name } : null, at: d.cardSvc === c.id ? 'one' : 'cards', onChange: () => { dirty = true; } }) : null,
       h('div', { class: 'pe-svc-btns' }, ...buttons),
       h('details', { class: 'pe-more', open: !sv.btn || null }, h('summary', {}, h('b', { text: 'Its words' })),
         F(c, 'label', 'text', 'Name', { wide: true, noAi: true }, changed),
@@ -543,7 +545,7 @@ export function mountPageEdit(root, api) {
     if (focus) hit = slots.find((s) => !s.media && s.obj === focus) || slots.find((s) => !s.media && (s.owners || []).some((o) => o.item === focus)) || hit; // a card or row just added
     /* Background: the section, all its cards or the card that was tapped. Open when the section itself or the empty part of a card was tapped. */
     let bgBox = null;
-    const canBg = loc.kind === 'section' && loc.edit && loc.edit.type !== 'block' && canShape(loc.linked || loc.host === 'block' ? 'blockLib' : AREA[loc.host]);
+    const canBg = loc.kind === 'section' && loc.edit && loc.edit.type !== 'block' && canShape(loc.linked || loc.host === 'block' ? linkedArea(loc) : AREA[loc.host]);
     const drawBg = (item, at, open) => backgroundBox(loc.edit, { item, at, open, onChange: () => { dirty = true; } });
     if (canBg) {
       const own = (hit && hit.owners && hit.owners.length ? hit.owners.map((o) => o.item) : []).find((it) => canItemBg(loc.edit, it)) || (!hit && d.card >= 0 && canItemBg(loc.edit) ? loc.edit.items[d.card] : null) || null;

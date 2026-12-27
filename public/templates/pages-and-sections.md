@@ -698,6 +698,22 @@ Section: Printed cards that reveal
 Heading: Say it in one line
 
 ---
+Section: Print the webpage
+Title: From your screen to paper
+
+---
+Section: CMYK reveal
+Title: Four inks, every colour
+
+---
+Section: Print and cut
+Title: Cut to any shape
+
+---
+Section: Binding
+Title: From loose sheets to a booklet
+
+---
 Section: I need help with
 Start of the title: I need help with
 

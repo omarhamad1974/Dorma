@@ -5,6 +5,7 @@
    - Edit on page: a tap on text or a picture in the live preview finds the matching box in the settings.
    Only blocks.js is imported (it imports nothing itself). Section types come in as a parameter. */
 import { styleKind, setStyleKind } from './secstyle';
+import { adCarousels, adName } from './adcarousels';
 import { TEMPLATES, shownTemplates, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
 import { canon } from './navmodel';
 import { davinciEntries, keptSection } from './davincigallery';
@@ -33,6 +34,8 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
     out.push({ key: 'b:' + b.id, kind: 'block', id: b.id, group: 'mine', label: P(b.name) || 'Untitled saved section', type: b.section.type,
       hint: (types[b.section.type] || {}).label || '', words: [P(b.note), (types[b.section.type] || {}).label].join(' ') });
   });
+  if (!inModal && types.heroCarousel) adCarousels(cfg).forEach((a) => { const n = (a.slides || []).filter((x) => x && !x.hidden).length; // My carousels
+    out.push({ key: 'b:' + a.id, kind: 'block', id: a.id, group: 'mine', label: adName(a), type: 'heroCarousel', hint: 'Your carousel · ' + (a.source === 'tree' ? 'from your services' : n + (n === 1 ? ' slide' : ' slides')), words: 'carousel slider hero slides' }); });
   if (types.freeLayout) out.push(...davinciEntries(cfg));
   shownTemplates().forEach((t) => {
     if (!types[t.type] || skipType(t.type, inModal)) return;

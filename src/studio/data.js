@@ -213,7 +213,7 @@ const STARTER = {
      {type:"block",blockId} for a linked saved section (edited in one place) or a plain copy of the section. See blocks.js. */
   blocks: [],
   davinci: { sections: [], styles: [] }, // designs kept from Design → Da Vinci (davinci.js, davincistyle.js)
-  /* Social → Ads only carousels: carousel copies made for ads, never shown on the site (adcarousels.js) */
+  /* My carousels: carousels with a name, for pages, videos and posts (adcarousels.js) */
   adCarousels: [],
   branches: [], // Pages and content → Site basics → Branches (branches.js): { id, title, what, address, phone, phone2, whatsapp, email, hours, map, zoom, media, hidden }
   needs: [],  // Pages and content → Solution finder (needs.js): { id, name, text, desc, services:[category ids], media, icon, page, hidden }
@@ -638,7 +638,7 @@ const SECTION_TYPES = {
     ["items","list","Occasions",{ itemName:"occasion", title:"title", hideable:true, fields:[["title","text","Occasion (e.g. An exhibition)"],["text","area","A line about it",{wide:true}],["services","categories","Services for it",{services:true}],["media","media","Picture (optional)",{wide:true}],["icon","icon","Icon (when there is no picture)"],["button","text","Button text (empty = \u201cStart a brief with these\u201d)"]], blank:()=>({title:"New occasion",text:"",services:[],media:"",icon:"",button:""}) }],
     ["briefButton","toggle","Show \u201cStart a brief\u201d (opens the project brief form with these services picked)"],["briefPage","page","Page with the project brief form (empty = this page, else the first page that has one)"],["briefLabel","text","Button text for every occasion",{adv:true}]] },
   printForms: { label:"Print order forms (in 3D or tick boxes, instant price)", aka:["Print order forms (tick boxes per product, instant price)","3D booklet","Choose in 3D","Print configurator","Print order forms","Print order form","Print form","Order printing","Instant quote","Business cards","Brochures"], fields:[["eyebrow","text","Small line above the title"],["title","text","Heading",{wide:true}],["text","area","Short paragraph",{wide:true,hint:"The products, their choices and their prices are in Pages and content → Print order forms."}],
-    ["look","select","How visitors choose",{options:[["","Tick boxes"],["3d","In 3D: the print changes as they choose"]],preview:false}],["product","printProduct","Shows"],["several","toggle","Visitors can add several products to one request"],["advise","toggle","Offer \u201cNot sure, advise me\u201d on every question"],["showPics","toggle","Show product pictures"],
+    ["look","select","How visitors choose",{options:[["","Tick boxes"],["3d","In 3D: the print changes as they choose"]],preview:false}],["product","printProduct","Shows"],["several","toggle","Visitors can add several products to one request"],["share","toggle","Visitors can save or share their choices as a link"],["advise","toggle","Offer \u201cNot sure, advise me\u201d on every question"],["showPics","toggle","Show product pictures"],
     ["askDesign","toggle","Ask if the design is ready"],["askDate","toggle","Ask when they need it"],["askNotes","toggle","Ask for anything else to know"],
     ["tryLogo","toggle","Visitors can put their logo on it",{when:(x)=>x.look==="3d"}],["inks","toggle","Visitors can try other colours",{when:(x)=>x.look==="3d"}],["scale","toggle","Show a pen or a person beside it for size",{when:(x)=>x.look==="3d"}],
     ["tryTitle","text","Words over the logo button (empty = \u201cSee your logo on it\u201d)",{wide:true,adv:true,when:(x)=>x.look==="3d"}],["pickText","text","Question over the products (empty = \u201cWhat would you like to print?\u201d)",{wide:true,adv:true}],["thanks","area","Thank-you message after sending (empty = the standard one)",{wide:true,adv:true}],["hint","area","Note above the send button (optional)",{wide:true,adv:true}]] },
@@ -782,7 +782,7 @@ const SECTION_BLANK = {
   brief:()=>({anchor:"brief",eyebrow:"Start a project",title:"Tell us about your project",text:"A few short steps. We will get back to you with ideas and a price.",services:[],pickOne:false,pickText:"",questions:[],askQty:true,askDeadline:true,askPlace:false,askBudget:false,budgets:[],thanks:"",hint:""}),
   related:()=>({eyebrow:"See also",title:"You may also like",text:"",from:"",showServices:true,showPages:true,showNews:true,showProducts:true,limit:6,items:[],showText:true,kindLabels:true}),
   materials:()=>({look:"3d",eyebrow:"Materials",title:"Materials and finishes",text:"Pick what it is for to see the materials that suit it.",items:[{title:"Material name",text:"",media:"",uses:[],facts:[],services:[],action:{type:"none",target:""},buttonText:""}],filters:true,filterLabel:"",allLabel:"",buttonText:"",briefHere:true,action:{type:"none",target:""},itemWord:""}),
-  printForms:()=>({eyebrow:"",title:"Order your printing",text:"Choose a product, tick what you need and send it to us.",look:"3d",tryLogo:true,inks:true,scale:true,tryTitle:"",product:"",several:true,advise:true,showPics:true,askDesign:true,askDate:true,askNotes:true,pickText:"",thanks:"",hint:""}),
+  printForms:()=>({eyebrow:"",title:"Order your printing",text:"Choose a product, tick what you need and send it to us.",look:"3d",tryLogo:true,inks:true,scale:true,tryTitle:"",product:"",several:true,share:true,advise:true,showPics:true,askDesign:true,askDate:true,askNotes:true,pickText:"",thanks:"",hint:""}),
   ...STYLE_BLANK, ...MODEL_BLANK,
   tableAsk:()=>({eyebrow:"",lead:"",only:[],limit:8,photos:3,tone:"",showSee:true,quoteLabel:"",seeLabel:"",follow:true}),
   tableDoors:()=>({eyebrow:"",title:"",text:"",items:[],showPics:true}),
@@ -901,7 +901,7 @@ function mediaSlots(cfg,{all=false}={}){
       walkFields(it,o.fields,[...where,(P(it[o.title])||label+" "+(i+1))],go,hidden||!!it.hidden); }); }); };
   const walkSections=(list,where,go,hidden)=>(list||[]).forEach(s=>{ if (!s||typeof s!=="object") return; const T=SECTION_TYPES[s.type]; if (!T) return; const was=AUTO; AUTO=was||!!(s.autoPics&&s.autoPics.on);
     const name=P(s.title)||P(s.eyebrow)||T.label, g={...go,section:s.id};
-    if (s.type==="heroCarousel"){ const cg=go&&go.panel==="socialAds"?go:g;
+    if (s.type==="heroCarousel"){ const cg=go&&go.panel==="carouselLib"?go:g;
       if (s.defaultMedia) add(s,"defaultMedia",[...where,name,"Default image"],cg,{hidden:hidden||s.hidden});
       if (s.defaultMobileMedia) add(s,"defaultMobileMedia",[...where,name,"Default picture on phones"],cg,{hidden:hidden||s.hidden});
       (s.slides||[]).forEach((x,i)=>{ if (!x||typeof x!=="object") return; const sw=[...where,name,P(x.title)||"Slide "+(i+1)];
@@ -922,7 +922,7 @@ function mediaSlots(cfg,{all=false}={}){
       (m.services||[]).forEach((sv,i)=>{ if (sv&&typeof sv==="object"&&sv.image) add(sv,"image",[...w,P(sv.title)||"Service "+(i+1),"Picture under the title"],go,{optional:true,hidden:!!sv.hidden||!!sv.imageHidden}); }); } else if (m.type!==5){ const n=m.type===2?3:1; m.media=Array.isArray(m.media)?m.media:[]; for (let k=0;k<n;k++){ add(m.media,k,[...w,n>1?"Gallery item "+(k+1):"Image or video"],go); } }
     AUTO=false; walkSections(m.sections,w,go,false); });
   (cfg.blocks||[]).forEach(b=>{ if (b&&typeof b==="object"&&b.section&&typeof b.section==="object") walkSections([b.section],["Saved section: "+(P(b.name)||b.id)],{panel:"blockLib",sel:b.id},false); });
-  (cfg.adCarousels||[]).forEach(a=>{ if (a&&typeof a==="object") walkSections([a],["Ads only carousel"],{panel:"socialAds",sel:a.id},false); });
+  (cfg.adCarousels||[]).forEach(a=>{ if (a&&typeof a==="object") walkSections([a],["Carousel: "+(P(a.name)||a.id)],{panel:"carouselLib",sel:a.id},false); });
   (cfg.flows||[]).forEach(f=>{ if (!f||typeof f!=="object") return; (f.items||[]).forEach((it,i)=>{ if (it&&typeof it==="object"&&it.media) add(it,"media",["Flow: "+(f.name||f.id),P(it.label)||"Item "+(i+1),"Panel image"],{panel:"flows",sel:f.id},{optional:true}); }); });
   (cfg.posts||[]).forEach(p=>{ if (!p||typeof p!=="object") return; add(p,"cover",["Blog: "+(P(p.title)||p.slug||p.id),"Cover image"],{panel:"blog",sel:p.id},{optional:!p.published,hidden:!p.published}); });
   (cfg.media||[]).forEach(m=>{ if (m&&(m.kind==="article"||m.kind==="pdf")&&m.cover) add(m,"cover",[(m.kind==="pdf"?"Library PDF: ":"Library article: ")+P(m.label),"Cover image"],{panel:"media",sel:m.id},{optional:true}); });
@@ -934,7 +934,7 @@ function mediaSlots(cfg,{all=false}={}){
    Starts from the image slots above (named places), then sweeps the rest of the site settings for any field that holds a
    library id (menu logo, loader, backgrounds…) and for [[id|caption]] written in text, so nothing that shows a picture is missed.
    Returns Map id → list of places (words). Hidden sections and draft posts count as used: the picture is still assigned there. */
-const USE_TOP={ needs:"Client needs", branches:"Branches", site:"Site basics", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Ads only carousels" };
+const USE_TOP={ needs:"Client needs", branches:"Branches", site:"Site basics", theme:"Design", motion:"Motion", style:"Saved styles", loader:"Loader", colorMode:"Colours", ai:"AI writing", stock:"Find photos", proposalKit:"Proposals › Reference groups", adCarousels:"Carousels" };
 function mediaUsage(cfg){
   const ids=new Set((cfg.media||[]).map(m=>m&&m.id).filter(Boolean)), use=new Map(), seen=new WeakMap();
   const P=v=>v&&typeof v==="object"?(v.en||v.ar||""):String(v??"");
