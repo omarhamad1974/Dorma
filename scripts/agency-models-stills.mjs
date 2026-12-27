@@ -10,7 +10,7 @@ const browser = await chromium.launch(), page = await browser.newPage();
 page.on('console', (m) => m.type() === 'error' && console.log(m.text()));
 await page.route('**/__stills', (r) => r.fulfill({ contentType: 'text/html', body: '<body></body>' }));
 await page.goto(`${server.resolvedUrls.local[0]}__stills`);
-for (const f of fs.readdirSync(DIR).filter((x) => /^agency-.*\.glb$/.test(x) && (!process.argv[3] || x.includes(process.argv[3])))) {
+for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.glb') && (process.argv[3] ? process.argv[3].split(',').some((w) => x.includes(w)) : x.startsWith('agency-')))) {
   const url = 'data:model/gltf-binary;base64,' + fs.readFileSync(DIR + f).toString('base64');
   const out = await page.evaluate(async ({ url, angles, size }) => {
     const path = '/src/studio/', { scene3d } = await import(/* @vite-ignore */ path + 'turn3dgl.js'), { turn3dSettings } = await import(/* @vite-ignore */ path + 'turn3d.js');
