@@ -22,8 +22,8 @@ export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true } = {})
   const PIN = 'dorma.adPreviewPin', pinned = () => { try { return localStorage.getItem(PIN) !== '0'; } catch { return false; } };
   const pin = h('button', { class: 'btn sm', type: 'button', onclick: () => { try { localStorage.setItem(PIN, pinned() ? '0' : '1'); } catch { /* storage blocked */ } setPin(); } });
   function setPin() { const on = pinned(), c = box.closest('.card-a'); if (c) c.classList.toggle('adp-pin', on);
-    pin.textContent = on ? 'Let it scroll' : 'Keep in view'; pin.setAttribute('aria-pressed', String(on)); pin.title = on ? 'Let the preview scroll away with the page' : 'Keep the preview at the top while you edit below'; fit(); }
-  const replay = h('button', { class: 'btn sm', type: 'button', text: 'Play from the start', title: 'Every slide, from the first one', onclick: () => { slide = 0; stay = false; if (onAt) onAt(0, -1, true); push(true); } });
+    pin.textContent = on ? 'Make it bigger' : 'Keep in view'; pin.setAttribute('aria-pressed', String(on)); pin.title = on ? 'Bigger, and it scrolls away with the page' : 'Keep the preview at the top while you edit below'; fit(); }
+  const replay = h('button', { class: 'btn sm', type: 'button', text: '▶ Play all', title: 'Every slide, from the first one', onclick: () => { slide = 0; stay = false; if (onAt) onAt(0, -1, true); push(true); } });
   if (!shapes) chips.hidden = true;
   const box = h('div', { class: 'adp' }, h('div', { class: 'adp-bar' }, chips, h('span', { class: 'adp-acts' }, pin, replay)), stage,
     h('p', { class: 'hint', style: 'margin:0', text: note || 'Plays as visitors see it, with every change you make below.' }));
@@ -38,7 +38,7 @@ export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true } = {})
     send({ type: 'dorma:preview', cfg: cfgOf ? cfgOf() : Store.draft, go: { page: '_ad/' + a.id, slide, stay } });
   }
   function fit() {
-    const c = box.closest('.card-a'), w = stage.clientWidth || 600, maxH = c && c.classList.contains('adp-pin') ? Math.max(200, innerHeight * 0.38) : Math.max(260, Math.min(620, innerHeight * 0.7));
+    const c = box.closest('.card-a'), w = stage.clientWidth || 600, maxH = c && c.classList.contains('adp-pin') ? (innerWidth < 900 ? 150 : Math.max(190, Math.min(300, innerHeight * 0.31))) : Math.max(260, Math.min(620, innerHeight * 0.7));
     const f = shapeFit(adShape(a), w, maxH);
     Object.assign(frame.style, { width: f.width + 'px', height: f.height + 'px', transform: `scale(${f.scale})` });
     stage.style.height = f.outH + 'px'; frame.style.left = Math.max(0, Math.round((w - f.outW) / 2)) + 'px';

@@ -4,7 +4,7 @@
    Data and rules: adcarousels.js (the list, linked like a saved block), carouselstarts.js (templates and what fills them),
    carouseltime.js + carouseltimepanel.js (the timeline), adpreview.js (the preview). */
 import { h, esc, plain } from './core';
-import { Store, Social, route } from './store';
+import { Store, route } from './store';
 import { Site } from './site';
 import { IC, card, toast, touch, openPanel, masterDetail, Admin, carouselBody, categorySelect, F, confirmInline } from './admin';
 import { panelLevel } from './roles';
@@ -48,7 +48,7 @@ function detail(D, a, redraw) {
   const drawTime = () => { time = carouselTimeline(a, { picked: PICKED.get(a.id) || 0, onPick: (i) => PICKED.set(a.id, i), go: (i, stay) => pv._go(i, { stay }), onName: () => redraw() }); slot.replaceChildren(time); };
   drawTime();
   return [
-    card(h('span', { class: 'grow' }, 'Preview'), pv),
+    card('Preview', pv),
     card(h('span', { class: 'grow' }, 'Timeline'), h('p', { class: 'hint', style: 'margin:0', text: 'Tap a slide to work on it. Drag its right edge to keep it longer; drag a coloured line to choose when it appears.' }), slot),
     useCard(D, a, redraw),
     card(h('span', { class: 'grow' }, 'Name and settings'),
@@ -81,7 +81,7 @@ function useCard(D, a, redraw) {
   return card(h('span', { class: 'grow' }, 'Use it'), uses, place.children.length ? place : null,
     canSocial() ? h('div', { class: 'cln-row field' },
       h('button', { class: 'btn sm', type: 'button', text: 'Make a video', onclick: () => videoFrom('ad:' + a.id) }),
-      h('button', { class: 'btn sm', type: 'button', text: 'Swipe pictures and PDF', onclick: () => { if (Social.data) openCarousel('ad:' + a.id); else openPanel('socialCarousel'); } })) : null,
+      h('button', { class: 'btn sm', type: 'button', text: 'Swipe pictures and PDF', onclick: () => { openCarousel('ad:' + a.id); } })) : null,
     canSocial() ? F(a, 'linkPage', 'page', 'Page your posts link to', {}, () => redraw()) : null);
 }
 
@@ -127,7 +127,7 @@ function newCarousel(body) {
   body.append(
     h('div', { class: 'cln-row field' }, first ? null : h('button', { class: 'btn sm', type: 'button', text: '← Back to my carousels', onclick: () => { NEW.on = false; openPanel(KEY); } }), fromPageRow(siteCarousels(D))),
     card(h('span', { class: 'grow' }, '1. Pick a template'), tiles),
-    card(h('span', { class: 'grow' }, 'Preview'), pv),
+    card('Preview', pv),
     card(h('span', { class: 'grow' }, '2. What is it about?'), box, say),
     card(h('span', { class: 'grow' }, '3. Name it'), h('div', { class: 'cln-row field' }, name, make)));
 }

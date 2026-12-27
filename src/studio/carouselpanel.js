@@ -6,11 +6,13 @@
 import { h, esc, plain } from './core';
 import { Store, Social, scheduleSocialSave } from './store';
 import { IC, card, toast, openPanel, mediaPicker } from './admin';
+import { slidesText } from './social';
 import { saveNote, withSocial, LANG_NAME } from './socialpanel';
 import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, styleColors, archiveItem, makerFileName, edgeMargins } from './maker';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, canvasBlob } from './makerart';
 import { addToLibrary, MK, choice, chips, slider, colourRow, logoOptions, download } from './makerpanel';
-import { CAROUSEL_SIZES, PICTURE_USE, NUMBERS, normalizeCarousel, carouselSources, slidesFor, slideNumber, slideImage, layoutFor, jpegPdf } from './carousel';
+import { CAROUSEL_SIZES, PICTURE_USE, NUMBERS, normalizeCarousel, carouselSources, captionSource, slidesFor, slideNumber, slideImage, layoutFor, jpegPdf } from './carousel';
+import { wordsAndDay } from './wordsday';
 import { askConfirm } from './confirmdlg';
 import './maker.css';
 
@@ -18,10 +20,16 @@ const save = () => scheduleSocialSave();
 const CC = () => { const M=MK(); if (!M.carousel||!M.carousel._ok){ M.carousel=normalizeCarousel(M.carousel); Object.defineProperty(M.carousel,"_ok",{value:true,enumerable:false}); } return M.carousel; };
 const siteLangs = () => { const l=Store.draft&&Store.draft.site.languages; return l==="ar"?["ar"]:l==="both"?["en","ar"]:["en"]; };
 const debounce = (fn,ms) => { let t=0; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
-const CS = { q:"", picking:false, cache:new Map(), saved:"" };
+const CS = { q:"", picking:false, cache:new Map(), saved:"", files:[], want:"", open:0 };
 /** Opens Carousel posts made from this source (Create posts' "Make the carousel pictures"). */
-function openCarousel(key){ const C=CC(), src=carouselSources(Store.draft).find(s=>s.key===key); if (src) useSource(C,src); openPanel("socialCarousel"); }
-function useSource(C,src){ C.source=src.key; C.name=src.label.en||src.label.ar||""; C.slides=slidesFor(Social.data,src,{cover:C.cover,end:C.end}); CS.saved=""; save(); }
+function openCarousel(key){ CS.want=key; openPanel("socialCarousel"); }
+function takeWanted(C){ const key=CS.want; CS.want=""; const src=key?carouselSources(Store.draft).find(s=>s.key===key):null; if (src&&(C.source!==key||!C.slides.length)) useSource(C,src); }
+/** Opens a planned carousel post (Campaign builder) with the slides, captions, network and day it already has. */
+function openPlannedCarousel(e,title){ const C=CC(); if (Array.isArray(e.slides)&&e.slides.length&&C.source!==e.source){
+    useSource(C,{ key:e.source, label:{en:e.label||"",ar:""}, title:title||{en:e.label||"",ar:""}, summary:{en:"",ar:""}, image:e.image||"", link:"", steps:e.slides.map(s=>({ title:s.title||{}, text:s.text||{}, image:s.image||"" })) });
+    C.post={ captions:{ [e.platform]:{ en:e.en||"", ar:e.ar||"" } }, nets:{}, date:e.date||"", time:e.time||"" }; save(); }
+  openPanel("socialCarousel"); }
+function useSource(C,src){ CS.open=0; if (C.source!==src.key) C.post={ captions:{}, nets:(C.post||{}).nets||{}, date:"", time:"" }; C.source=src.key; C.name=src.label.en||src.label.ar||""; C.slides=slidesFor(Social.data,src,{cover:C.cover,end:C.end}); CS.saved=""; save(); }
 
 /** Draws one slide at full size. */
 function drawSlide(g,W,H,C,slides,i,look,img,f,D,lang){
@@ -59,12 +67,12 @@ async function renderAll(D,C,lang){
 
 function panelCarousel(body){
   withSocial(body,()=>{
-    const D=Store.draft, C=CC(), langs=siteLangs(), sources=carouselSources(D);
+    const D=Store.draft, C=CC(), langs=siteLangs(), sources=carouselSources(D); takeWanted(C);
     if (!langs.includes(C.lang)) C.lang=langs[0];
     body.append(h("p",{class:"adm-intro",text:"A swipe post made from a flow, a slider, a blog post's headings or a section's items: a cover, one slide per step and an end slide. Download the slides as pictures for an Instagram or Facebook carousel, or as one PDF for a LinkedIn document post. Change any words or pictures first; the site isn't changed."}),saveNote());
     const left=h("div",{class:"mk-left"}), right=h("div",{class:"mk-right mk-posts"});
-    body.append(h("div",{class:"mk-cols"},left,right));
-    const refresh=debounce(()=>drawRight(),250);
+    body.append(h("div",{class:"mk-cols car-cols"},left,right));
+    const draw2=debounce(()=>drawRight(),250), refresh=()=>{ CS.saved=""; draw2(); }; // changed slides are new pictures
 
     function drawLeft(){
       left.textContent=""; const lang=C.lang, src=sources.find(s=>s.key===C.source);
@@ -94,19 +102,20 @@ function panelCarousel(body){
       const list=h("div",{class:"mk-slides"});
       C.slides.forEach((s,i)=>{
         const pic={ image:s.image };
-        list.append(h("div",{class:"mk-slide"},
-          h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),h("b",{class:"grow",text:s.role==="cover"?"Cover":s.role==="end"?"End slide":"Step"}),
+        const open=CS.open===i;
+        list.append(h("div",{class:"mk-slide"+(open?"":" shut")},
+          h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),h("button",{class:"grow mk-slide-open",type:"button","aria-expanded":String(open),title:open?"Close this slide":"Open this slide",onclick:()=>{ CS.open=open?-1:i; drawLeft(); }},h("b",{text:s.role==="cover"?"Cover":s.role==="end"?"End slide":"Slide"}),h("span",{text:s.title[lang]||s.title.en||s.title.ar||""})),
             h("button",{class:"x",type:"button",title:"Earlier","aria-label":"Move earlier",disabled:i===0,text:"↑",onclick:()=>{ C.slides.splice(i-1,0,C.slides.splice(i,1)[0]); save(); drawLeft(); refresh(); }}),
             h("button",{class:"x",type:"button",title:"Later","aria-label":"Move later",disabled:i===C.slides.length-1,text:"↓",onclick:()=>{ C.slides.splice(i+1,0,C.slides.splice(i,1)[0]); save(); drawLeft(); refresh(); }}),
             h("button",{class:"x",type:"button",title:"Remove","aria-label":"Remove this slide",html:IC.x,onclick:()=>{ C.slides.splice(i,1); save(); drawLeft(); refresh(); }})),
-          h("div",{class:"fields"},
+          open?h("div",{class:"fields"},
             txt(s,"title",lang,"Title",false,refresh),
             txt(s,"text",lang,s.role==="end"?"Line under it (the site's address)":"Text",true,refresh),
-            C.pictures==="none"||(C.pictures==="cover"&&s.role==="step")?null:h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{allowNone:true},()=>{ s.image=pic.image; save(); refresh(); drawLeft(); }),s.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ s.image=""; save(); drawLeft(); refresh(); }}):null))));
+            C.pictures==="none"||(C.pictures==="cover"&&s.role==="step")?null:h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(pic,"image",{allowNone:true},()=>{ s.image=pic.image; save(); refresh(); drawLeft(); }),s.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ s.image=""; save(); drawLeft(); refresh(); }}):null)):null));
       });
       if (!C.slides.length) list.append(h("p",{class:"hint",text:"Pick a flow, slider or post above to start."}));
       left.append(card(h("span",{class:"grow"},"2. Slides"),h("span",{class:"mono",text:C.slides.length+(C.slides.length===1?" slide":" slides")}),list,
-        h("div",{class:"mk-row"},h("button",{class:"btn sm",type:"button",html:IC.plus+"Add a slide",onclick:()=>{ const at=C.slides.findIndex(x=>x.role==="end"); C.slides.splice(at<0?C.slides.length:at,0,{ role:"step", title:{en:"",ar:""}, text:{en:"",ar:""}, image:"" }); save(); drawLeft(); refresh(); }}))));
+        h("div",{class:"mk-row"},h("button",{class:"btn sm",type:"button",html:IC.plus+"Add a slide",onclick:()=>{ const at=C.slides.findIndex(x=>x.role==="end"); CS.open=at<0?C.slides.length:at; C.slides.splice(CS.open,0,{ role:"step", title:{en:"",ar:""}, text:{en:"",ar:""}, image:"" }); save(); drawLeft(); refresh(); }}))));
       /* 3. look */
       left.append(card("3. Look",h("div",{class:"fields"},
         h("div",{class:"field wide"},h("label",{text:"Size"}),chips(C,"size",CAROUSEL_SIZES.map(([k,l])=>[k,l]),refresh)),
@@ -129,9 +138,9 @@ function panelCarousel(body){
 
     let tok=0;
     async function drawRight(){
-      const my=++tok; right.textContent="";
-      if (!C.slides.length){ right.append(card("Preview",h("p",{class:"hint",text:"The slides appear here."}))); return; }
-      const msg=h("p",{class:"hint",role:"status",text:"Drawing…"}); right.append(msg);
+      const my=++tok;
+      if (!C.slides.length){ right.textContent=""; right.append(card("Preview",h("p",{class:"hint",text:"The slides appear here."}))); return; }
+      if (!right.childElementCount) right.append(h("p",{class:"hint",role:"status",text:"Drawing…"})); // the pictures already there stay until the new ones are ready
       const R=await renderAll(D,C,C.lang); if (my!==tok) return; right.textContent="";
       const strip=h("div",{class:"car-strip"});
       R.canvases.forEach((cv,i)=>{ const k=Math.min(1,260/R.W), sm=h("canvas",{class:"car-cv",width:Math.round(R.W*k),height:Math.round(R.H*k),"aria-label":"Slide "+(i+1)});
@@ -139,21 +148,29 @@ function panelCarousel(body){
       const base=()=>makerFileName(["dorma",C.name||"carousel",C.lang==="ar"?"ar":"",C.size]);
       const jpgs=async()=>Promise.all(R.canvases.map(cv=>canvasBlob(cv,"image/jpeg",.9)));
       const pdfBlob=async list=>new Blob([jpegPdf(await Promise.all(list.map(async b=>({ bytes:new Uint8Array(await b.arrayBuffer()) }))),{ title:C.name||"Carousel" })],{type:"application/pdf"});
+      const savePics=async()=>{
+        if (CS.saved&&CS.files.length) return CS.files;
+        const list=await jpgs(), M=MK(), ids=[];
+        for (let i=0;i<list.length;i++){ const m=await addToLibrary(new File([list[i]],base()+"-"+String(i+1).padStart(2,"0")+".jpg",{type:"image/jpeg"}),{kind:"image",label:(C.name||"Carousel")+" · slide "+(i+1),category:M.categories.image});
+          if (!m) return null; m.w=R.W; m.h=R.H; ids.push(m.id); }
+        const pdf=await pdfBlob(list), pm=await addToLibrary(new File([pdf],base()+".pdf",{type:"application/pdf"}),{kind:"pdf",label:(C.name||"Carousel")+" · PDF",category:M.categories.image});
+        if (pm) pm.pages=list.length;
+        M.archive.unshift(archiveItem({ kind:"carousel", name:C.name||"Carousel", media:ids[0]||"", files:ids, pdf:pm?pm.id:"", net:"instagram", format:C.size, w:R.W, h:R.H, lang:C.lang, settings:JSON.parse(JSON.stringify(C)), source:C.source }));
+        CS.saved="1"; CS.files=ids; save(); saveB.disabled=true; saveB.innerHTML=IC.up+"Saved ✓"; toast("Saved "+ids.length+" slides"+(pm?" and the PDF":"")+" to the Library and Social › Saved.");
+        return ids;
+      };
       const saveB=h("button",{class:"btn primary sm",type:"button",html:IC.up+(CS.saved?"Saved ✓":"Save pictures and PDF to the Library"),disabled:!!CS.saved});
       saveB.addEventListener("click",async()=>{ saveB.disabled=true;
-        try { const list=await jpgs(), M=MK(), ids=[];
-          for (let i=0;i<list.length;i++){ const m=await addToLibrary(new File([list[i]],base()+"-"+String(i+1).padStart(2,"0")+".jpg",{type:"image/jpeg"}),{kind:"image",label:(C.name||"Carousel")+" · slide "+(i+1),category:M.categories.image});
-            if (!m){ saveB.disabled=false; return; } m.w=R.W; m.h=R.H; ids.push(m.id); }
-          const pdf=await pdfBlob(list), pm=await addToLibrary(new File([pdf],base()+".pdf",{type:"application/pdf"}),{kind:"pdf",label:(C.name||"Carousel")+" · PDF",category:M.categories.image});
-          if (pm) pm.pages=list.length;
-          M.archive.unshift(archiveItem({ kind:"carousel", name:C.name||"Carousel", media:ids[0]||"", files:ids, pdf:pm?pm.id:"", net:"instagram", format:C.size, w:R.W, h:R.H, lang:C.lang, settings:JSON.parse(JSON.stringify(C)), source:C.source }));
-          CS.saved="1"; save(); saveB.innerHTML=IC.up+"Saved ✓"; toast("Saved "+ids.length+" slides"+(pm?" and the PDF":"")+" to the Library and Social › Saved.");
-        } catch(e){ saveB.disabled=false; toast("Couldn't save: "+(e&&e.message||"try again")); } });
+        try { if (!await savePics()) saveB.disabled=false; }
+        catch(e){ saveB.disabled=false; toast("Couldn't save: "+(e&&e.message||"try again")); } });
       right.append(card(h("span",{class:"grow"},"Preview"),h("span",{class:"mono",text:R.canvases.length+" slides · "+R.W+"×"+R.H}),strip,
         h("div",{class:"mk-row"},saveB,
           h("button",{class:"btn sm",type:"button",html:IC.down+"Pictures (JPG)",title:"Downloads each slide as its own picture, numbered in order, for Instagram or Facebook",onclick:async()=>{ const list=await jpgs(); list.forEach((b,i)=>setTimeout(()=>download(b,base()+"-"+String(i+1).padStart(2,"0")+".jpg"),i*350)); }}),
           h("button",{class:"btn sm",type:"button",html:IC.down+"PDF for LinkedIn",title:"All slides in one PDF: on LinkedIn, start a post and add it as a document",onclick:async()=>{ try { download(await pdfBlob(await jpgs()),base()+".pdf"); } catch(e){ toast("Couldn't make the PDF: "+(e&&e.message||"try again")); } }})),
-        h("p",{class:"hint",text:"Instagram and Facebook: post the pictures together as one carousel (up to 20 on Instagram). LinkedIn: add the PDF as a document; each page becomes a slide. Captions: Social › Create posts, or One click."})));
+        h("p",{class:"hint",text:"Instagram and Facebook: post the pictures together as one carousel (up to 20 on Instagram). LinkedIn: add the PDF as a document; each page becomes a slide. "})),
+        wordsAndDay({ cfg:D, src:captionSource(D,C), state:C.post, langs, save,
+          media:async()=>{ let ids; try { ids=await savePics(); } catch(e){ toast("Couldn't save the pictures: "+(e&&e.message||"try again")); return null; } if (!ids) return null;
+            return { image:ids[0]||"", slides:Object.fromEntries(langs.map(l=>[l,slidesText(C.slides.map(s=>({ title:s.title[l]||"", text:s.text[l]||"" })).filter(s=>s.title))])) }; } }));
     }
     drawLeft(); drawRight();
   });
@@ -166,4 +183,4 @@ function txt(obj,key,lang,label,area,onChange){
   return h("div",{class:"field wide"},h("label",{text:label}),el);
 }
 
-export { panelCarousel, openCarousel, renderAll };
+export { panelCarousel, openCarousel, openPlannedCarousel, renderAll };

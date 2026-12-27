@@ -959,9 +959,6 @@ function postPage(cfg,pageId){
 const MS={ open:false, tl:null, tweens:[], seq:[], idx:0, opener:null, cfg:null };
 const modalIsOpen=()=>MS.open;
 function openModal(cfg,id,ctx={}){
-  /* Building blocks → My carousels: the studio's draft preview shows one on its own (#_ad/<id>), filled like on a page */
-  const adId=Site.preview?adPreviewId(pageId):null, ad=adId?adById(cfg,adId):null;
-  if (adId) cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:ad?adName(ad):"",nav:false,layout:"cinematic",hideCrumbs:true,sections:ad?[{...plainCarousel(ad),hidden:false}]:[]}]};
   cfg=localize(pinBranches(expandBlocks(cfg))); NUM.on=cfg.site.showNumbers===true;
   const md=(cfg.modals||[]).find(m=>m.id===id); if (!md) return;
   MS.cfg=cfg; MS.opener=document.activeElement;
