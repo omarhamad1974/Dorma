@@ -45,6 +45,10 @@ import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; //
 import './heroside.css';
 import { changeOf, stepsStay, stepScene, nextMoment, STEP_TIMES } from './stepslides'; // hero carousel: steps that stay on the slide
 import { objectFor, objectSettings, poseFor } from './carouselobject';
+import { hallSettings } from './walkhall';
+import { hallWalk } from './walksite'; // hero carousel: a walk through a hall of its pictures
+import { canDraw } from './modelstage';
+import { toneVars } from './quickbg';
 import { carouselObject } from './carouselobjectsite'; // hero carousel: a 3D object that moves with the slides
 import { dotsOn, readable, ready, snapshot } from './dotschange'; // printed dots between pictures
 import './stepslides.css';
@@ -372,14 +376,14 @@ const SECTIONS={
     const SO=heroSideOpts(sec);
     if (SO.side){ root.classList.add("hc-side","hs-"+SO.circle,"hs-"+SO.size); if (SO.color) root.style.setProperty("--hs-c",SO.color); if (SO.bg) root.style.setProperty("--hs-bg",SO.bg); }
     const OB=SO.side?null:objectSettings(sec), OBC=OB&&OB.behind==="colour"; if (OB) root.classList.add("hc-obj"); if (OB&&OB.behind) root.classList.add("co-"+OB.behind); if (OBC&&OB.bg) root.style.setProperty("--co-c",OB.bg);
-    const T=changeOf(M,sec), dotted=T==="dots"&&!SO.side, STAY=stepsStay(sec);
-    const makeSlide=(s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=OBC?"":s.media||sec.defaultMedia||"";
+    const T=changeOf(M,sec), WALK=T==="walk"&&!SO.side&&!OBC&&slides.length>0&&canDraw(), dotted=T==="dots"&&!SO.side, STAY=stepsStay(sec);
+    const makeSlide=(s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=OBC||WALK?"":s.media||sec.defaultMedia||"";
       const cut=cutoutFor(mid?mediaItem(cfg,mid):null,SO);
       if (SO.side) el.append(h("span",{class:"hs-circle","aria-hidden":"true"}));
       if (cut){ el.classList.add("is-cut"); const img=h("img",{src:cut,alt:"",decoding:"async"}); par.append(img); el.append(par); stage.append(el); return {el,par,node:img,ov:null}; }
       const raw=mediaNode(cfg,mid,{w:1920,hh:1080}); if (raw) par.append(raw); const node=raw?lookForSlide(cfg,sec,mid,par)||raw:null; el.append(par);
-      if (!raw&&!SO.side&&!OBC) el.style.background=noPicBg(cfg);
-      const pmid=OBC?"":s.mobileMedia||sec.defaultMobileMedia||""; // a tall picture for phones (CSS swaps the two at the phone width)
+      if (!raw&&!SO.side&&!OBC&&!WALK) el.style.background=noPicBg(cfg);
+      const pmid=OBC||WALK?"":s.mobileMedia||sec.defaultMobileMedia||""; // a tall picture for phones (CSS swaps the two at the phone width)
       if (raw&&pmid&&pmid!==mid){ const pn=mediaNode(cfg,pmid,{w:1080,hh:1920}); if (pn&&pn.tagName==="IMG"){ raw.classList.add("pic-desk"); pn.classList.add("pic-phone"); par.append(pn); } }
       if (dotted) readable(par);
       const L=LK[i]; let ov=null; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
@@ -411,7 +415,13 @@ const SECTIONS={
     if (STAY){ const words=content.querySelector(".hc-words"); words.append(lines,goBox); lines.append(lede);
       Object.values(byId).forEach(c=>{ if (!c) return; c.scenes=c.flow.items.map(it=>stepScene(cfg,it)); c.el.classList.add("hc-steps");
         c.btns.forEach((b,j)=>{ const x=c.scenes[j], pic=x.media?mediaNode(cfg,x.media,{w:120,hh:120,thumb:true}):null, ic=b.querySelector(".ic"); if (b.matches(".k-button,.k-text")&&(pic||ic)){ if (pic&&pic.alt) pic.alt=""; b.prepend(h("span",{class:"th","aria-hidden":"true"},pic||h("span",{html:ic.innerHTML}))); } }); }); }
-    const scene=(i,j)=>{ const x=j>=0&&scenesOf(i)[j]; if (OBC||!x||!x.media||x.media===(slides[i].media||sec.defaultMedia)) return S[i]; const k=i+":"+j; return made[k]||(made[k]=makeSlide({...slides[i],media:x.media,mobileMedia:""},i)); };
+    const scene=(i,j)=>{ const x=j>=0&&scenesOf(i)[j]; if (OBC||WALK||!x||!x.media||x.media===(slides[i].media||sec.defaultMedia)) return S[i]; const k=i+":"+j; return made[k]||(made[k]=makeSlide({...slides[i],media:x.media,mobileMedia:""},i)); };
+    /* A walk through a hall (walkhall.js): every slide and step is a print, and changing slide is walking to it */
+    let HALL=null, hallVars=null; if (WALK){ const hs=hallSettings(sec), ink=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim(), bg=hs.bg||hexOk(ink)&&!isLight(ink)&&ink||hexOk(cfg.theme.ink)&&cfg.theme.ink||"#0b1630"; root.classList.add("hc-walk"); root.style.setProperty("--hall",bg);
+      if (hs.bg){ const tv=toneVars(cfg.theme,bg); root.classList.toggle("hc-lighthall",tv.light); hallVars={...tv.vars,"--slide-text":tv.vars["--fg"]}; }
+      const pm=(i,j,ph)=>{ const x=j>=0&&scenesOf(i)[j], s=slides[i]; return (x&&x.media)||(ph&&(s.mobileMedia||(!s.media&&sec.defaultMobileMedia)))||s.media||sec.defaultMedia||""; };
+      HALL=hallWalk(cfg,{set:hs,bg,counts:slides.map((_,i)=>scenesOf(i).length),pic:pm,words:i=>PL[i].words,text:content.querySelector(".hc-words"),onFail(){ HALL=null; root.classList.remove("hc-walk"); S.forEach((x,i)=>{ const n=mediaNode(cfg,pm(i,-1,false),{w:1920,hh:1080}); if (n) x.par.append(n); }); }});
+      stage.append(HALL.el); Site.disposers.push(HALL.stop); }
     /* The 3D object over the pictures (carouselobject.js): a pose for every slide and step */
     const thing=(i,j)=>({ ...objectFor(cfg,sec,slides[i],j>=0?scenesOf(i)[j]:null), pose:poseFor(OB,slides[i],j,slides.slice(0,i).reduce((a,_,k)=>a+1+scenesOf(k).length,0)+j+1,PL[i].words) });
     const OBJ=OB?carouselObject(cfg,{set:OB,first:thing(0,-1),words:content.querySelector(".hc-words")}):null; if (OBJ){ root.insertBefore(OBJ.el,root.querySelector(".grain")); Site.disposers.push(OBJ.stop); }
@@ -457,6 +467,7 @@ const SECTIONS={
     const ctl=["sides","bottom","bar","none"].includes(sec.controls)?sec.controls:"sides";
     root.classList.add("hc-ctl-"+ctl); if (sec.arrowsPhone===false) root.classList.add("hc-no-ph-arrows");
     root.append(h("div",{class:"chrome"},h("div",{class:"wrap"},content,foot)));
+    if (hallVars) Object.entries(hallVars).forEach(([k,v])=>v&&$(".chrome",root).style.setProperty(k,v)); // words that stay readable on the hall's colour
     const SRC=slides.map(s=>picLabel(cfg,s.media||sec.defaultMedia||"",{preview:Site.preview,phone:SO.side?"":s.mobileMedia||sec.defaultMobileMedia||""})); SRC.forEach(el=>{ if (el){ el.hidden=true; root.append(el); } });
     $(".eyebrow",root).style.cssText+=";";
     const style=document.createElement("style"); style.textContent=".hc .eyebrow::after{display:none}"; root.append(style);
@@ -509,9 +520,10 @@ const SECTIONS={
       a.el.setAttribute("aria-hidden","true"); b.el.setAttribute("aria-hidden","false");
       cur=n; stp=st; told(); if (!same) setActive(n); setSound(st<0?n:-1); const dots=a!==b&&dotted&&!reduce?dotsTween(a,b,n,st,D):null; if (a!==b) kb(n+st+1,b);
       const tl=gsap.timeline({onComplete(){ if (a!==b) gsap.set(a.el,{visibility:"hidden",zIndex:0,opacity:1,scale:1,xPercent:0}); gsap.set(a.par,{xPercent:0}); busy=false; if (want){ const w=want; want=null; if (w[0]!==cur||w[2]!==stp){ go(...w); return; } } near(); startProg(cur); }});
+      if (HALL) HALL.show(n,st,D);
       if (OBJ) OBJ.show(thing(n,st),{time:Math.max(.9,D),slide:!same});
       if (!same) tl.add(textOut(),0);
-      if (a===b) tl.to({},{duration:.5},0);
+      if (HALL||a===b) tl.to({},{duration:HALL?D:.5},0);
       else if (dots) tl.add(dots,0);
       else if (reduce || T==="fade" || T==="dots") tl.fromTo(b.el,{opacity:0},{opacity:1,duration:reduce?.6:D-.1>0?D-.1:D,ease:"power1.inOut"},0);
       else if (T==="slide") tl.fromTo(b.el,{xPercent:100*dir},{xPercent:0,duration:D,ease:E},0).to(a.el,{xPercent:-35*dir,duration:D,ease:E},0);

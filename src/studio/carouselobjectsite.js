@@ -10,6 +10,8 @@ import { driftAt, moveAt, onStage } from './carouselobject';
 import { turn3dSettings } from './turn3d';
 import { skinPictures, standing } from './turn3dsite';
 
+/** Where the words of a slide begin on the screen: the first line that shows (their box itself takes no room on phones). */
+export const wordsTop = (words) => { const tops = [...words.children].map((c) => c.getBoundingClientRect()).filter((r) => r.height > 1).map((r) => r.top); return tops.length ? Math.min(...tops) : null; };
 /**
  * @param {any} cfg
  * @param {{ set: any, first: any, words?: HTMLElement }} o  set: objectSettings(sec); first: what stands there at the start; words: on phones the object stays above them.
@@ -23,8 +25,8 @@ export function carouselObject(cfg, { set, first, words }) {
 
   /* the room above the words on phones, measured now and then and followed smoothly */
   let room = null, goal = null, beat = 0;
-  const measure = () => { const r = el.getBoundingClientRect(), w = words && words.getBoundingClientRect(), hd = document.querySelector('.site-head'), top = hd ? Math.max(0, hd.offsetHeight - 4) / (r.height || 1) : 0.1;
-    goal = r.height && w && w.height ? [top, Math.max(top + 0.12, Math.min(0.6, (w.top - r.top) / r.height - 0.01))] : [0.12, 0.38]; };
+  const measure = () => { const r = el.getBoundingClientRect(), w = words ? wordsTop(words) : null, hd = document.querySelector('.site-head'), top = hd ? Math.max(0, hd.offsetHeight - 4) / (r.height || 1) : 0.1;
+    goal = r.height && w != null ? [top, Math.max(top + 0.12, Math.min(0.6, (w - r.top) / r.height - 0.01))] : [0.12, 0.38]; };
   const place = () => { if (!phone()) return { rtl: rtl() }; if (!goal || beat++ % 20 === 0) measure(); room = room ? room.map((v, i) => v + (goal[i] - v) * 0.12) : goal; return { phone: true, rtl: rtl(), room }; };
 
   /* the still picture, where 3D can't be drawn */

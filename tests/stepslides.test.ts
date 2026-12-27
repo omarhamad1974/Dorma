@@ -17,7 +17,7 @@ describe('steps that stay on the slide (stepslides.js)', () => {
     expect(stepsStay({})).toBe(false); expect(changeOf({ transition: 'zoom' }, {})).toBe('zoom'); expect(changeOf({}, {})).toBe('wipe');
     expect(changeOf({ transition: 'zoom' }, { change: 'dots' })).toBe('dots'); expect(changeOf({ transition: 'zoom' }, { change: 'gone' })).toBe('zoom');
     const blank = (SECTION_BLANK as Any).heroCarousel(); expect(blank.change || '').toBe(''); expect(blank.steps || '').toBe('');
-    expect(CHANGES.slice(1).map((c) => c[0]).sort()).toEqual((OPT as Any).transition.map((c: Any) => c[0]).sort());
+    expect(CHANGES.slice(1).map((c) => c[0]).filter((c) => c !== 'walk').sort()).toEqual((OPT as Any).transition.map((c: Any) => c[0]).sort());
   });
   it('a step takes its picture and line from the service it opens, its own ones first', () => {
     expect(stepScene(cfg, { label: 'Flags', action: { type: 'modal', target: '_svc-flags' } })).toMatchObject({ line: 'Seen above the crowd.', media: 'm1' });

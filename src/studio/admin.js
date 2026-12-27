@@ -2255,7 +2255,7 @@ function carouselFieldSets(){
 function carouselBody(s,{again,onName=()=>{},top=[],actions=[],noSlides=false}){
   const K=carouselFieldSets(), tree=s.source==="tree", deco=decoParts(s,{G:Store.draft.motion.deco,carousel:true});
   if (s.autoplay===undefined) s.autoplay=true;
-  if (s.dotSize===undefined) s.dotSize=1; if (s.objSize===undefined) s.objSize=1; if (s.objPhones===undefined) s.objPhones=true; // the sliders start at the designed size
+  if (s.dotSize===undefined) s.dotSize=1; if (s.objSize===undefined) s.objSize=1; if (s.objPhones===undefined) s.objPhones=true; ["hallGates","hallDots","hallMirror"].forEach(k=>{ if (s[k]===undefined) s[k]=true; }); // the sliders start at the designed size
   const fold=(title,sum,...kids)=>h("details",{class:"sec-more"},h("summary",{},h("b",{text:title}),h("span",{text:" · "+sum})),...kids.filter(Boolean));
   /* a card made elsewhere (Slide ideas), as a fold */
   const asFold=(c,sum)=>c?fold(c.querySelector("h2").textContent,sum,...[...c.children].slice(1)):null;
