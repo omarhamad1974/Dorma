@@ -334,6 +334,14 @@ Seven whole looks. Each has its own opening, services, cards, pictures, contact,
 - **Your work on a computer, tablet and phone**: choose a picture for each screen, or let empty ones fill from the Library. A long picture, such as a whole web page, rolls inside its screen while visitors scroll. Any device can be left out.
 - **Printed cards that reveal**: cards covered in ink that clears to show the picture, when the card comes into view or when visitors press it. Filled from your services, or your own cards.
 
+**A printer that prints a part of the page** (Add a section, search for *printer*; ready designs *A printer prints this part of the page* and *Opening that a printer prints*):
+
+- A printer stands above the part. The paper comes down and your heading, picture, words and button stand behind the printed line. They are ordinary content: Google and screen readers read them, and afterwards nothing is left of the effect but the printer.
+- **It prints** when the part comes into view, with the scroll, or when visitors press a button. Set the seconds (phones never take longer than 4), the pace of the print head, the curve of the paper's end, the material (matte, glossy, canvas, banner), the colour of the paper and the ink line.
+- Visitors get **Skip** while it prints and **Play again** afterwards; you can switch either off, and the printer itself too.
+- The finished part shows at once for visitors who asked for less motion, on weak phones, with data saving on, and when you set *On phones* to *Show the finished part at once*.
+- In the studio it prints once, and again when you change one of its own settings. Use one on a page, not several.
+
 **Two ways to show a video** (Add a section → Video; ready designs *Your Short inside a phone*, *Your logo in dots becomes the video*, *The word Watch becomes the video*):
 - **Video in a phone**: your video plays inside a phone that turns towards visitors as they scroll. *Wide* lays the phone on its side. Choose black, silver or the site's bright colour, the soft light behind it, and where the words stand.
 - **Moving dots that become a video**: the dots form your logo or a word, then fly into place and turn into the video, by themselves or when visitors press the button. With your own cover picture the dots take its colours; YouTube does not let a page read its pictures.

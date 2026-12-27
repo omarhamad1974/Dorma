@@ -589,6 +589,11 @@ TEMPLATES.push(
     make: () => ({ title: T2("What we do", "ماذا نقدم") }) },
   { id: "reveal-press", group: "cards", type: "styleReveal", label: "Printed cards visitors press to reveal", hint: "Good for offers, facts or a small surprise. Fills itself from your services, or add your own cards.",
     make: () => ({ how: "press", title: T2("Press a card", "اضغط على بطاقة") }) },
+  /* Print effects over real content (printrevealsite.js) */
+  { id: "print-part", group: "intro", type: "printReveal", label: "A printer prints this part of the page", hint: "The paper comes out and your heading, picture, words and button stand behind the printed line. Afterwards it is an ordinary part of the page.",
+    make: () => ({ title: T2("From your screen to paper", "من الشاشة إلى الورق"), text: T2("One or two sentences about it.", "جملة أو جملتان عنه."), button: QUOTE_BTN() }) },
+  { id: "print-opening", group: "intro", type: "printReveal", label: "Opening that a printer prints", hint: "The first screen of a page, printed in about three seconds, with a Skip button.",
+    make: () => ({ size: "opening", title: T2("We print what you imagine", "نطبع ما تتخيله"), text: T2("One or two sentences about it.", "جملة أو جملتان عنه."), button: QUOTE_BTN() }) },
   /* The carousel that follows the page's style (slidesite.js) */
   { id: "slides-services", group: "services", type: "styleSlides", label: "Carousel of your services, in the page's style", hint: "Changes its look with the site style of the page. Fills itself from Services and categories.",
     make: () => ({ source: "tree", title: T2("Our services", "خدماتنا") }) },

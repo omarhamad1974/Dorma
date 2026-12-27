@@ -698,6 +698,10 @@ Section: Printed cards that reveal
 Heading: Say it in one line
 
 ---
+Section: Print the webpage
+Title: From your screen to paper
+
+---
 Section: I need help with
 Start of the title: I need help with
 
