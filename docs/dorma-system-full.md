@@ -146,7 +146,7 @@ Everything about a site sits in one JSON object, called `cfg` in the code. `norm
 | `campaigns[]` | Campaign builder |
 | `icons[]` | Icons the site uses |
 | `theme`, `colorMode`, `motion`, `loader` | Design for the whole site: colours, fonts, text scale, sections, dark and light mode, motion, loading screen |
-| `styles[]`, `davinci` | Saved styles; section designs and page styles made by Da Vinci |
+| `styles[]`, `davinci` | Saved styles; designs kept with a thumbs up in Da Vinci (`sections`, `styles`, `pages`, `popups`, `homes`) and what got a thumbs down (`no`) |
 | `bottomBar`, `waButton` | Phone bottom menu, floating WhatsApp button |
 | `ai`, `glossary` | AI settings, notes, lengths, service house rules; approved wording |
 | `mockups`, `proposalKit`, `stock`, `uploads`, `health`, `backups` | Settings of those tools |
@@ -548,6 +548,7 @@ The one name for new designs. Mostly the studio's **own rules**, free and withou
 - **On the page**: three new designs for the section, flow or pop-up tapped, at three levels: *Close to mine*, *Fresh*, *Wild*.
 - **Design → Da Vinci**: makes sections, carousels, flows, whole pages and page styles. Only an idea, a picture or a link uses the free AI.
 - **Make a whole website**: ten questions, three home pages to choose from, a page list, then a separate draft site.
+- **Thumbs up and down** under every design: up keeps it as a template that fills from a service, down means nothing like it again (Design → Da Vinci → What you don't like).
 - **By voice**: "Da Vinci" or «دافنشي» redesigns the part in view.
 
 The *Use Claude (paid)* box is visible but locked: nothing behind it is built.

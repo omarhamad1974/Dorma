@@ -5,6 +5,7 @@
    { …, style } (a page style) or { …, mix } (one result of surprise.js, added with useSurprise).
    Pure: no DOM. Tested in tests/davincimix.test.ts. */
 import { surprises, kindsFor } from './surprise';
+import { partsOf, kindOf } from './taste';
 
 export const DV_LEVELS = [['close', 'Close to mine', 'Calm, near how the site looks now.'], ['fresh', 'Fresh', 'New layouts and livelier motion.'], ['wild', 'Wild', 'As far as the studio can go, in your own colours and fonts.']];
 export const dvLevel = (v) => (DV_LEVELS.some((l) => l[0] === v) ? v : 'fresh');
@@ -40,13 +41,14 @@ const pick = (l, rng) => l[Math.floor(rng() * l.length) % l.length];
 export const mixLevel = (level, rng = Math.random) => ({ close: pick(['tidy', 'bold'], rng), fresh: 'wow', wild: 'wild' })[dvLevel(level)];
 
 /** n mixes, none like the site's own or the ones in `seen`. S: { kind, job, level }, from: { category } | { page } | {}. */
-export function makeMixes(cfg, S, M, { from = {}, n = 3, rng = Math.random, types = null, uid, seen = new Set(), lean = null } = {}) {
-  const out = [], section = !isMix(S.kind); let kinds = [];
+export function makeMixes(cfg, S, M, { from = {}, ok = () => true, n = 3, rng = Math.random, types = null, uid, seen = new Set(), lean = null } = {}) {
+  const out = [], section = !isMix(S.kind); let kinds = [], spare = 60; // tries that a dislike used up are given back
   for (let t = 0; t < n * 4 && out.length < n; t++) {
     if (section && !kinds.length) kinds = kindsForJob(M, S.job, S.level).slice();
     const type = section ? kinds.splice(Math.floor(rng() * kinds.length) % kinds.length, 1)[0] : '';
     const [m] = surprises(cfg, { kind: section ? 'section' : S.kind, type, from, level: mixLevel(S.level, rng), lean }, { n: 1, rng, types, uid, seen });
     if (!m) continue;
+    const d = { mix: m }; if (!ok(kindOf(d), partsOf(d))) { if (spare-- > 0) t--; continue; }
     seen.add(m.sig); out.push({ name: m.label.replace(/ · (Tidy|Wow|Wild)$/, ''), say: m.sub || '', by: 'rules', mix: m });
   }
   return out;

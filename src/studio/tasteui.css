@@ -1,0 +1,21 @@
+/* Thumbs up and down on Da Vinci's designs, and the list of dislikes (tasteui.js) */
+.tst{display:inline-flex;gap:6px;margin-inline:auto}
+.tst-b{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--faint);background:transparent;color:var(--fg);cursor:pointer}
+.tst-b svg{width:21px;height:21px}
+.tst-b.down svg{transform:rotate(180deg)}
+.tst-b:hover{border-color:var(--accent-line);background:var(--glass)}
+.tst-b[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--on-accent,#0b1630)}
+.tst-b[aria-pressed=true] svg path{fill:currentColor;fill-opacity:.28}
+.tst-note{display:grid;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--accent-line);background:var(--accent-soft)}
+.tst-note[hidden]{display:none}
+.tst-note p{margin:0;font-size:.86rem;line-height:1.4}
+.tst-why{display:flex;flex-wrap:wrap;gap:6px}
+.tst-note .tst-why{max-height:132px;overflow-y:auto}
+.tst-why .chip{white-space:normal;text-align:start;color:var(--fg)}
+.adm .tst-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.adm .tst-row{display:grid;gap:8px;padding:12px;border:1px solid var(--faint);border-radius:12px;min-width:0}
+.adm .tst-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.adm .tst-h>span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.adm .tst-h .btn{flex:none}
+.adm .tst-often{display:grid;gap:8px}
+.adm .tst-often p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}

@@ -89,6 +89,7 @@ import { panelStock } from './stock';
 import { categoryEditor, createFromServices, hasServices } from './catpanel';
 import { openPagePlan } from './pageplanpanel';
 import { panelDaVinci, openDaVinci } from './davincipanel';
+import { myPages } from './davincikeep';
 import { autoPopupOk } from './servicesfill';
 import { panelNeeds } from './needspanel';
 import { panelBranches } from './branchpanel';
@@ -3149,7 +3150,8 @@ function openNewPage(start){
     door("Ready-made starter","Service, catalogue, case study, pricing, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),
     door("Spotlight page","A temporary page instead of the site or before it: Coming soon, a greeting, a big offer.",()=>{ doors.hidden=true; spots.hidden=false; }),
     door("A Da Vinci page style","New whole-page looks nobody has yet, to keep and use on any page. Free.",()=>{ close(); openDaVinci({kind:"style"}); }),
-    door("A whole page by Da Vinci","Three new pages to pick from, with your own words and pictures. Free.",()=>{ close(); openDaVinci({kind:"page"}); }));
+    door("A whole page by Da Vinci","Three new pages to pick from, with your own words and pictures. Free.",()=>{ close(); openDaVinci({kind:"page"}); }),
+    ...(myPages(D).length?[door("A page you liked","One you kept with a thumbs up in Da Vinci, filled from a service you choose.",()=>{ close(); openDaVinci({kind:"page",kept:true}); })]:[]));
   const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,styles,starters,spots],
     yes:()=>{ const p=makePage(D,"blank"); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New blank page made. Undo takes it back."); }});
   if (start==="spot"){ doors.hidden=true; spots.hidden=false; }

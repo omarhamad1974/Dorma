@@ -11,7 +11,10 @@ import { makeOwnCopies } from './libtools';
 import { siteIdFrom, siteIdOk, sizeKB } from './sitekits';
 import { studioUrl } from './sitespanel';
 import { allLabels } from './labels';
-import { GOALS, FEELS, LEVELS_3D, rootsFor, leafServices, briefFrom, cleanBrief, makeHomes, planPages, leftOut, workPictures, buildWebsite } from './sitemaker';
+import { GOALS, FEELS, LEVELS_3D, rootsFor, leafServices, briefFrom, cleanBrief, makeHomes, planPages, leftOut, workPictures, homeFits, buildWebsite } from './sitemaker';
+import { withTaste, homeParts } from './taste';
+import { rating } from './tasteui';
+import { myHomes } from './davincikeep';
 
 /** What has been answered so far; it survives redraws while the studio is open. */
 const blank = () => ({ step: 'start', brief: null, homes: [], home: null, pages: [], id: '', idEdited: false, taken: [], made: '', madeName: '', busy: '', error: '' });
@@ -31,8 +34,11 @@ const colour = (label, value, set, optional) => { const i = h('input', { type: '
   return h('div', { class: 'stm-c' + (value ? '' : ' is-off') }, i, h('span', { text: value ? label : label + ': none' }), optional && value ? h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': 'No ' + label.toLowerCase(), text: '×', onclick: () => set('', true) }) : null); };
 const question = (num, title, ...kids) => h('section', { class: 'stm-q' }, h('h4', {}, h('i', { text: String(num) }), h('span', { text: title })), h('div', { class: 'stm-a' }, ...kids));
 
+/** What to redraw beside this card after a thumbs up or down (the lists of the tab). */
+let onTaste = () => {};
 /** The card on Design → Da Vinci. */
-export function websiteCard() {
+export function websiteCard(after = () => {}) {
+  onTaste = after;
   const box = h('div', { class: 'stm' }), draw = () => box.replaceChildren(view(draw)); draw(); return box;
 }
 function view(draw) {
@@ -67,24 +73,29 @@ function briefStep(D, draw) {
       h('div', { class: 'stm-two' }, select('Client logos', b.logos, [['', 'None'], ...logos.map((c) => [c.id, plain(c.label) || c.id])], (v) => { b.logos = v; }), select('Pictures of real work', b.workTag, [['', 'None yet'], ...labels.map((l) => [l.label, 'Labelled “' + l.label + '” (' + l.count + ')'])], (v) => set('workTag', v))),
       h('p', { class: 'stm-note', text: b.workTag ? (work >= 3 ? work + ' pictures. They get a Work page.' : 'Only ' + work + ' with this label. A Work page needs three.') : 'Give pictures of real projects a label in the Library to get a Work page. Nothing is ever invented to fill it.' })),
     question(10, 'Anything to remember or to avoid?', text('Notes', b.note, (v) => { b.note = v; }, { area: true, max: 600, hint: 'Kept in the new site for Write with AI. The three home pages follow the answers above.' })),
-    h('div', { class: 'row stm-go' }, h('button', { type: 'button', class: 'btn primary', text: 'Show three home pages', onclick: () => showHomes(draw) }), h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: () => { W = blank(); draw(); } })));
+    h('div', { class: 'row stm-go' }, h('button', { type: 'button', class: 'btn primary', text: 'Show three home pages', onclick: () => showHomes(draw) }), likedHomes(D, cleanBrief(D, b)).length ? h('button', { type: 'button', class: 'btn', text: 'Show the ones you liked', onclick: () => showHomes(draw, true) }) : null, h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: () => { W = blank(); draw(); } })));
 }
 
 /* ---------- 2. three home pages ---------- */
 function next(b) {
-  let L = makeHomes(Store.draft, b, { seed: ++SEED, seen: SEEN });
-  if (L.length < 3) { SEEN = new Set(); L = makeHomes(Store.draft, b, { seed: ++SEED }); } // every mix has been shown: start again
+  /* nothing like a home page with a thumbs down */
+  const three = (seen) => withTaste(Store.draft, 3, (count, ok, have) => makeHomes(Store.draft, b, { seed: ++SEED, seen: new Set([...seen, ...have.map((x) => x.key)]), count, ok: (o) => ok('home', homeParts(o)) }));
+  let L = three(SEEN);
+  if (L.length < 3) { SEEN = new Set(); L = three(SEEN); } // every mix has been shown: start again
   L.forEach((x) => SEEN.add(x.key)); return L;
 }
-function showHomes(draw) {
+const likedHomes = (D, b) => myHomes(D).filter((e) => homeFits(D, b, e.home));
+/** liked: the home pages kept with a thumbs up instead of three new ones. */
+function showHomes(draw, liked = false) {
   const D = Store.draft, b = (W.brief = cleanBrief(D, W.brief)); if (!SEED) SEED = Math.floor(Math.random() * 9000);
   let made = [];
-  const fresh = () => { W.homes = next(b); made = []; };
+  const kept = liked ? likedHomes(D, b).slice(-3).reverse().map((e) => e.home) : [], fresh = (first = false) => { W.homes = first && kept.length ? kept : next(b); made = []; };
   const items = () => W.homes.map((x) => ({ label: x.name, sub: x.say }));
-  fresh(); if (PICK) PICK.close();
+  fresh(true); if (PICK) PICK.close();
   PICK = openDesignPicker({
-    head: 'Da Vinci', title: 'Three home pages for ' + plain(b.name), note: 'Scroll inside each one. Look at the phone and the Arabic too. The other pages follow the one you pick.', noNow: true, langs: b.languages === 'both', tall: true, list: items(), moreLabel: 'Three more', useLabel: 'Build this one',
+    head: 'Da Vinci', title: (kept.length ? 'Home pages you liked, for ' : 'Three home pages for ') + plain(b.name), note: 'Scroll inside each one. Look at the phone and the Arabic too. The other pages follow the one you pick.', noNow: true, langs: b.languages === 'both', tall: true, list: items(), moreLabel: 'Three more', useLabel: 'Build this one',
     scene: (i) => { const k = Math.max(0, i); return { cfg: (made[k] = made[k] || normalize(buildWebsite(D, b, W.homes[k], { only: ['home'] }))), page: 'home', modal: '' }; },
+    rate: rating((i) => { const x = W.homes[i]; return x ? { of: x, kind: 'home', name: x.name + ': ' + x.say, parts: homeParts(x), keep: { home: x } } : null; }, () => { draw(); onTaste(); }),
     onMore: () => { fresh(); if (PICK) PICK.update({ list: items() }); }, onClose: () => { PICK = null; },
     onUse: async (i) => { PICK = null; W.home = W.homes[i]; W.pages = planPages(D, b); W.step = 'pages'; W.idEdited = false; W.id = siteIdFrom(b.name.en || b.name.ar, W.taken); W.error = ''; draw();
       try { W.taken = (await listSites() || []).map((s) => s.id); } catch { W.taken = []; } if (!W.idEdited && W.taken.includes(W.id)) { W.id = siteIdFrom(b.name.en || b.name.ar, W.taken); if (W.step === 'pages') draw(); } },

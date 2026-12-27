@@ -34,7 +34,7 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 |---|---|---|---|
 | **The separate agency website** (`dorma-agency`) | A full draft: 15 pages, plus a Work page with three projects | See the list below | Omar's answers, then his word to publish |
 | **Posting to Facebook, Instagram and LinkedIn from the studio** | Step 1: *Post now*, through Buffer's free plan | Step 2: the calendar posts by itself. It is off for each post until switched on, with one switch to pause everything. Step 3: carousels, videos and the LinkedIn PDF | Omar's free Buffer account with the three pages connected, and step 1 working |
-| **Da Vinci with paid Claude** | The free version works. The *Use Claude (paid)* box is on the screen, but locked | Better designs from an idea or a picture, with the cost shown before each press and a monthly limit | An Anthropic API account with credit. The key is kept in Supabase only |
+| **Da Vinci with paid Claude** | The free version works. The *Use Claude (paid)* box is on the screen, but locked | Better designs from an idea or a picture, with the cost shown before each press and a monthly limit | An Anthropic API account with credit. The key is kept in Supabase only. Send it the likes and dislikes too (`askBody` already has them) |
 | **Publishing you can trust** | Not started | Keep the last good static pages when making new ones fails, and show clear steps while publishing | Nothing |
 
 ### The agency website: what is left
