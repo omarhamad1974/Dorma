@@ -14,7 +14,7 @@ profile. One pull request per task. **Each phase stops at a gate: Omar looks on 
 | Task | Extends | New |
 |---|---|---|
 | 1.1 Print form gaps | `printforms.js`, `printformsite.js`, `printbuilder.js`, `printsize.js`, `printformspanel.js`, `inboxpanel.js` | `printrules.js`, migration `0035_print_rules.sql` |
-| 2.1 Models 11 to 39 | `readymodels.js`, `public/library/3d-models/`, `tests/models3d.test.ts` | No code. Needs the "Models and Assets" zip, which is not in the project. 35, 36, 37 = `agency-laptop`, `agency-phone`, `agency-camera` |
+| 2.1 Models 11 to 39 | `readymodels.js`, `public/library/3d-models/`, `tests/models3d.test.ts` | 26 files from the "Models and Assets" zip (two parts, 27 Dec). 35, 36, 37 left out: `agency-laptop`, `agency-phone`, `agency-camera` do that job |
 | 3.1 Print the webpage | `styletypes.js` (fields, blank), `blocks.js` (template), `site.js` | `effectbase.js` (progress, Skip, Replay, still version), `printreveal.js` + site and CSS files. CSS/SVG printer, no 3D |
 | 3.2 CMYK reveal | base of 3.1; colour plates as in `dotschange.js` | `cmykreveal.js` + site file |
 | 3.3 Print and cut | base of 3.1; `core.js sanitizeSvg` for an uploaded outline | `cutreveal.js` + site file. Says "contour cutting" |
@@ -27,5 +27,5 @@ profile. One pull request per task. **Each phase stops at a gate: Omar looks on 
 ## State
 - Phase 0: this note.
 - Phase 1: merged (PR #274, 27 Dec) on his OK. In his draft, wire and hard cover are hidden and the page rules, own sizes and share link are on; live follows when he publishes. The visitor forms have **no prices yet** (`print_rates` is empty): his costs are in the calculator (`print_costs`), which visitors never see.
-- Phase 2: waits for the "Models and Assets" zip.
-- Phase 3.1: built, waiting for his look. New section type `printReveal`; shared base `effectbase.js` (rules) and `effectsite.js` (runs it). 3.2 to 3.4 start after his OK.
+- Phase 2: built, waiting for his look. 26 models added (44 ready ones now). The catalogue file was not in the zips, so the names and captions are ours. The automatic choice of a model by a service's name is unchanged.
+- Phase 3.1: merged (PR #275, 27 Dec) on his OK. New section type `printReveal`; shared base `effectbase.js` (rules) and `effectsite.js` (runs it). 3.2 to 3.4 come next, shown together.
