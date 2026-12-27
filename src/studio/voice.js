@@ -25,12 +25,12 @@ import { magicCommand, magicWords, MAGIC_HELP } from './magicword';
 
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 export const voiceSupported = () => !!SR;
-const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>';
+export const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>';
 const INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>';
-const LANG_KEY = 'dorma.voiceLang';
+export const LANG_KEY = 'dorma.voiceLang';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TEXT_INPUT = 'input:not([type]),input[type=text],input[type=search],input[type=url],input[type=email],textarea';
-const ERR = {
+export const ERR = {
   'not-allowed': 'The browser did not allow the microphone. Allow it in the address bar (the lock or mic icon), then try again.',
   'service-not-allowed': 'This browser does not allow speech recognition here. Try Chrome or Edge.',
   'audio-capture': 'No microphone was found. Check that one is connected.',
@@ -40,7 +40,7 @@ const ERR = {
 
 /* ---------- one recogniser at a time ---------- */
 let current = null;
-function listen({ lang, continuous = false, onInterim = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {} }) {
+export function listen({ lang, continuous = false, onInterim = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {} }) {
   if (!SR) { onError('unsupported'); onEnd(); return null; }
   if (current) current.stop();
   const rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.continuous = continuous; rec.maxAlternatives = 1;

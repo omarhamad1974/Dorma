@@ -6,6 +6,7 @@ import { h } from './core';
 import { PrintCosts, loadPrintCosts, schedulePrintCosts } from './store';
 import { IC, Admin, card, toast } from './admin';
 import { askConfirm } from './confirmdlg';
+import { printVoice } from './printvoicepanel';
 import { LISTS, LIST_KEYS, PARTS, PER, RULES, OFF_FOR, JOB_KINDS, JOB_BLANK, JOB_STARTS, TABLE_QTYS, num, nums, fmt, cleanRow, cleanCosts, cleanJob, startRows, shownRows, paperName, costed, costOf,
   priceJob, priceTable, jobWords, writeCosts, readCosts, mergeCosts, costChanges, addHistory, readDate, sayDate } from './printcost';
 
@@ -27,10 +28,11 @@ export function panelPrintCosts(body) {
   const box = h('div', { class: 'pc' }, h('p', { class: 'hint', text: 'Loading your costs…' })); body.append(box);
   void loadPrintCosts().then(() => {
     if (PrintCosts.missing) { box.textContent = ''; box.append(h('p', { class: 'hint', text: 'Your costs could not be loaded, so they can\'t be shown or changed now. Reload the studio and try again.' })); return; }
-    V.job = readJob(); if (!shownRows(C().papers).length && !shownRows(C().materials).length) V.view = 'costs';
+    V.job = readJob(); V.voice = printVoice({ costs: C, job: () => V.job, use: (job) => { V.job = job; keepJob(); if (V.view === 'job') draw(); } }); if (!shownRows(C().papers).length && !shownRows(C().materials).length) V.view = 'costs';
     draw();
   });
   function draw() {
+    if (V.view !== 'job') V.voice.stop();
     box.textContent = '';
     box.append(chips('View', [['job', 'Price a job'], ['costs', 'Your costs'], ['rules', 'Margin, VAT and discounts']], V.view, (k) => { V.view = k; draw(); }), saveLine());
     (V.view === 'job' ? jobView : V.view === 'costs' ? costsView : rulesView)(box, draw);
@@ -45,14 +47,16 @@ function saveLine() {
 /* ---------- price a job ---------- */
 const INKS = [[4, 'Full colour'], [1, 'Black only'], [2, '2 colours'], [3, '3 colours'], [5, '5 colours'], [6, '6 colours'], [0, 'Not printed']];
 function jobView(box, redraw) {
+  if (shownRows(C().papers).length || shownRows(C().materials).length) box.append(V.voice.el);
   const left = h('div', { class: 'pc-ask' }), right = h('div', { class: 'pc-out', 'aria-live': 'polite' }), wrap = h('div', { class: 'pc-two' }, left, right); box.append(wrap);
   const j = V.job, go = (part, id) => { if (part === 'rules') V.view = 'rules'; else { V.view = 'costs'; V.list = part || 'papers'; V.row = id || ''; } redraw(); };
-  const set = (k, v, again) => { j[k] = v; keepJob(); if (again) redraw(); else answer(); };
+  const set = (k, v, again) => { j[k] = v; byHand(); if (again) redraw(); else answer(); };
   const first = (list, k) => { const rows = shownRows(C()[list]); if (rows.length && !rows.some((r) => r.id === j[k])) j[k] = (rows.find((r) => costed(list, r)) || rows[0]).id; return rows; };
   const missing = (words, list) => h('button', { type: 'button', class: 'btn sm', html: IC.plus + words, onclick: () => go(list) });
+  const byHand = () => { keepJob(); V.voice.edited(); };
   const starts = h('select', { 'aria-label': 'Start from a usual job' }, h('option', { value: '', text: 'Start from a usual job…' }), ...JOB_STARTS.map(([l], i) => h('option', { value: String(i), text: l })));
-  starts.addEventListener('change', () => { if (starts.value === '') return; const s = JOB_STARTS[+starts.value][1]; V.job = cleanJob({ ...JOB_BLANK(s.kind), paper: j.paper, coverPaper: j.coverPaper, bind: j.bind, material: j.material, ...s }); keepJob(); redraw(); });
-  left.append(chips('Kind of job', JOB_KINDS, j.kind, (k) => { if (k === j.kind) return; V.job = cleanJob({ ...JOB_BLANK(k), paper: j.paper, material: j.material, bind: j.bind }); keepJob(); redraw(); }), starts);
+  starts.addEventListener('change', () => { if (starts.value === '') return; const s = JOB_STARTS[+starts.value][1]; V.job = cleanJob({ ...JOB_BLANK(s.kind), paper: j.paper, coverPaper: j.coverPaper, bind: j.bind, material: j.material, ...s }); byHand(); redraw(); });
+  left.append(chips('Kind of job', JOB_KINDS, j.kind, (k) => { if (k === j.kind) return; V.job = cleanJob({ ...JOB_BLANK(k), paper: j.paper, material: j.material, bind: j.bind }); byHand(); redraw(); }), starts);
   const cm = { 'aria-describedby': 'pc-cm' };
   const grid = h('div', { class: 'pc-grid' }, field(j.kind === 'booklet' ? 'Page width (cm)' : 'Width (cm)', numBox(j.w, (v) => set('w', v), cm)), field(j.kind === 'booklet' ? 'Page height (cm)' : 'Height (cm)', numBox(j.h, (v) => set('h', v), cm)), field('Quantity', numBox(j.qty, (v) => set('qty', v))));
   left.append(grid);
@@ -69,8 +73,8 @@ function jobView(box, redraw) {
   const fl = j.kind === 'large' ? 'large' : 'finishing', fins = shownRows(C()[fl]);
   if (fins.length) left.append(h('fieldset', { class: 'pc-fin' }, h('legend', { class: 'lbl', text: j.kind === 'booklet' ? 'Cover finishing and extras' : 'Finishing' }), ...fins.map((f) => {
     const two = f.per === 'm2' || f.per === 'sheet', both = h('button', { type: 'button', class: 'btn xs' + (j.finish[f.id] === 2 ? ' on' : ''), 'aria-pressed': String(j.finish[f.id] === 2), text: 'Both sides', 'aria-label': f.name + ': both sides', hidden: !j.finish[f.id] || !two || j.kind === 'large' || null });
-    both.addEventListener('click', () => { j.finish[f.id] = j.finish[f.id] === 2 ? 1 : 2; both.classList.toggle('on', j.finish[f.id] === 2); both.setAttribute('aria-pressed', String(j.finish[f.id] === 2)); keepJob(); answer(); });
-    return h('div', { class: 'pc-tick' }, tick(j.finish[f.id], f.name, (on) => { if (on) j.finish[f.id] = 1; else delete j.finish[f.id]; both.hidden = !on || !two || j.kind === 'large'; both.classList.remove('on'); keepJob(); answer(); }), both); })));
+    both.addEventListener('click', () => { j.finish[f.id] = j.finish[f.id] === 2 ? 1 : 2; both.classList.toggle('on', j.finish[f.id] === 2); both.setAttribute('aria-pressed', String(j.finish[f.id] === 2)); byHand(); answer(); });
+    return h('div', { class: 'pc-tick' }, tick(j.finish[f.id], f.name, (on) => { if (on) j.finish[f.id] = 1; else delete j.finish[f.id]; both.hidden = !on || !two || j.kind === 'large'; both.classList.remove('on'); byHand(); answer(); }), both); })));
   left.append(h('div', { class: 'pc-grid' }, field('Margin for this job (%)', numBox(j.margin, (v) => set('margin', v), { placeholder: 'Your usual margin' }))));
   keepJob(); answer();
 
