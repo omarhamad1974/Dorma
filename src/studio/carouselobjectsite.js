@@ -4,7 +4,7 @@
    stands there. With less motion asked for, the object only changes pose. */
 import './carouselobject.css';
 import { gsap } from 'gsap';
-import { h, mediaUrl, modelThumb, reduce } from './core';
+import { h, mediaUrl, modelThumb, modelTone, reduce } from './core';
 import { canDraw } from './modelstage';
 import { driftAt, moveAt, onStage } from './carouselobject';
 import { turn3dSettings } from './turn3d';
@@ -37,7 +37,7 @@ export function carouselObject(cfg, { set, first, words }) {
   /** Makes an object ready to draw (once). */
   const prepare = (x) => { const k = keyOf(x); if (made.has(k)) return Promise.resolve(made.get(k)); if (waits.has(k)) return waits.get(k);
     const mine = run, job = (async () => { const i = await inputs(x); if (gone || mine !== run) return null; let o;
-      if (!opening) { opening = import('./turn3dgl').then((gl) => gl.scene3d(i)); const sc = await opening; if (gone || mine !== run) { sc.dispose(); return null; } scene = sc; el.append(sc.canvas); size(); o = sc.current(); }
+      if (!opening) { opening = import('./turn3dgl').then((gl) => gl.scene3d({ ...i, tone: modelTone(cfg) })); const sc = await opening; if (gone || mine !== run) { sc.dispose(); return null; } scene = sc; el.append(sc.canvas); size(); o = sc.current(); }
       else { const sc = await opening; if (gone || mine !== run) return null; o = await sc.add(i); if (gone || mine !== run) return null; }
       const r = { o, tilt: i.S.tilt }; made.set(k, r); return r; })();
     waits.set(k, job); job.finally(() => { if (waits.get(k) === job) waits.delete(k); }).catch(() => {}); return job; };

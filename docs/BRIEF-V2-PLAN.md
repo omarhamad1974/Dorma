@@ -31,4 +31,5 @@ profile. One pull request per task. **Each phase stops at a gate: Omar looks on 
 - Phase 3.1: merged (PR #275, 27 Dec) on his OK. New section type `printReveal`; shared base `effectbase.js` (rules) and `effectsite.js` (runs it). 
 - Phases 3.2 to 3.4: merged (PR #278, 27 Dec) on his OK. `cmykReveal`, `cutReveal`, `bindReveal`, all drawn by `effectart.js`.
 - Phase 4.1: `sceneFactory` (Content factory) merged (PR #279, 27 Dec) on his OK.
-- Phases 4.2 to 4.5: `sceneHub`, `sceneEcosystem`, `scenePhysical`, `sceneUpdate` (`digistories.js`) built together, waiting for his look (Gate 4).
+- Phases 4.2 to 4.5: `sceneHub`, `sceneEcosystem`, `scenePhysical`, `sceneUpdate` (`digistories.js`) merged (PR #280, 27 Dec) on his OK.
+- Phase 5.1: the draft site `dorma-agency` has the charcoal and champagne look, the ecosystem on its home page and four new pages (Create and Design, Digital Solutions, Beyond websites, Content workflow). The name is typed text until the Agency's own mark arrives. Selected work and Client feedback stand on the home page, hidden and empty; the numbers (years, team, clients) are hidden until he confirms them. The draft before this is in Site care → Backups of that site (`sites.other_copy`) and in project files `studio/agency-site/`. Nothing published. New for it: 3D objects in one colour (`modeltone.js`). Waiting for his look (Gate 5).

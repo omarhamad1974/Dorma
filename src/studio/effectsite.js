@@ -19,6 +19,7 @@ export function effectControls(sec) {
 /** Runs the effect of one section.
     o.box = the element it covers, o.controls = effectControls(sec), o.draw(p, ms) paints moment p, o.clear() leaves the plain content. → { mode, play, finish } */
 export function runEffect(s, sec, o) {
+  o.box.dataset.fxbox = ''; // what is hidden in here is hidden on purpose: motionlevelsite.js contentFirst leaves it alone
   const phone = isPhone(), C = o.controls, total = effectSeconds(sec, phone) * 1000; let mode = effectMode(sec, { reduced: reduce, weak: isWeak(navigator), phone, prerender: !!window['__DORMA_PRERENDER__'] });
   const show = (b, on) => { if (b) b.hidden = !on; }, key = sec.id + settings(sec);
   if (o.preview && mode !== 'still') { if (seenInPreview.get(sec.id) === key) mode = 'seen'; else seenInPreview.set(sec.id, key); }

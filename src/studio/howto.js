@@ -7,6 +7,8 @@
 /** group, id, title (the question), words (extra search words), steps (short sentences), go ({panel} = where "Take me there" opens). */
 export const HOWTO = [
   /* Look of the site */
+  { group: 'Look', title: 'Show all 3D objects in one colour', words: '3d models objects colour one tone champagne gold calm monochrome shades',
+    steps: ['Design → Pictures → 3D objects.', 'Set Colours of 3D objects to One colour, in light and dark shades.', 'Leave the colour empty to follow the pop colour, or choose your own. Artwork on a model keeps its colours.'], go: { panel: 'pictures' } },
   { group: 'Look', id: 'da-vinci', title: 'Make a new section, carousel, flow or page (Da Vinci)', words: 'surprise me da vinci davinci generate create invent new template templates layout style ai claude free دافنشي',
     steps: ['Design → Da Vinci: choose what to make: a section, a carousel, a flow, a whole page or a page style.', 'Pick how far to go: Close to mine, Fresh or Wild.', 'If you like, say what you have in mind, or add a picture or a link you like. Press Make three.', 'Look at the three side by side, on computer and phone, in English and Arabic.', 'Press Use this design to put one on a page, or Add to my templates to keep it for later.', 'You can also say “Da Vinci, make a new one”.'], go: { panel: 'davinci' } },
   { group: 'Look', id: 'whole-website', title: 'Make a whole new website (Da Vinci)', words: 'da vinci davinci generate create website site agency company brief home pages new separate موقع كامل',

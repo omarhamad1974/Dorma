@@ -13,13 +13,14 @@ void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vUv = uv; vN = mat3(mod
    The artwork is laid on the base colour; outside its area (uArea) the base colour shows. */
 const FRAGMENT = `
 precision highp float;
-uniform sampler2D tMap; uniform vec3 uColor; uniform vec4 uArea; uniform float uHas, uShine, uInside, uAlpha, uGlow;
+uniform sampler2D tMap; uniform vec3 uColor; uniform vec4 uArea; uniform float uHas, uShine, uInside, uAlpha, uGlow, uTone; uniform vec3 uDark, uMid, uLight;
 varying vec2 vUv; varying vec3 vN, vV;
 void main(){
   vec3 v = normalize(vV), n = length(vN) > 0.001 ? normalize(vN) : v; if (dot(n, v) < 0.0) n = -n;
   vec2 q = (vUv - uArea.xy) * uArea.zw;
   vec3 base = uColor;
   if (uHas > 0.5) { vec4 c = texture2D(tMap, q); float on = uInside > 0.5 ? step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) : 1.0; base = mix(base, c.rgb, c.a * on); }
+  if (uTone > 0.5) { float y = min(1.0, dot(base, vec3(0.2126, 0.7152, 0.0722))); base = y < 0.75 ? mix(uDark, uMid, y / 0.75) : mix(uMid, uLight, (y - 0.75) * 4.0); } // one colour in shades (modeltone.js)
   vec3 l = normalize(vec3(-0.45, 0.75, 0.85));
   float d = max(dot(n, l), 0.0), fill = max(dot(n, normalize(vec3(0.9, 0.3, 0.55))), 0.0), sky = 0.5 + 0.5 * n.y; // fill: a second, softer lamp so the artwork stays bright when its side turns away
   vec3 col = base * (0.46 + 0.14 * sky + 0.52 * d + 0.24 * fill);
@@ -37,12 +38,13 @@ const dark = (c, k) => c.map((v) => v * k);
 const R = Math.PI / 180;
 
 /** Every part is a mesh with its own colour and, when it carries the artwork, its picture. */
-function maker(gl, shine) {
+function maker(gl, shine, tone = null) {
+  const D = tone ? rgb(tone.dark) : [0, 0, 0], C = tone ? rgb(tone.mid) : [1, 1, 1], L = tone ? rgb(tone.light) : [1, 1, 1];
   const blank = new Texture(gl, { image: new Uint8Array([255, 255, 255, 255]), width: 1, height: 1, generateMipmaps: false });
   const texture = (img, flipY = true) => { const t = new Texture(gl, { image: img, flipY, generateMipmaps: true, minFilter: gl.LINEAR_MIPMAP_LINEAR, anisotropy: 8, wrapS: gl.CLAMP_TO_EDGE, wrapT: gl.CLAMP_TO_EDGE }); return t; };
-  /** @param {any} geometry @param {{ color: number[], map?: any, area?: number[], inside?: boolean, both?: boolean, gloss?: number, alpha?: number, glow?: number }} o */
-  const part = (geometry, { color, map = null, area = [0, 0, 1, 1], inside = false, both = false, gloss = shine, alpha = 1, glow = 0 }) => new Mesh(gl, { geometry, program: new Program(gl, { vertex: VERTEX, fragment: FRAGMENT, cullFace: both ? false : gl.BACK, transparent: alpha < 1, depthWrite: alpha >= 1,
-    uniforms: { tMap: { value: map || blank }, uHas: { value: map ? 1 : 0 }, uColor: { value: color }, uArea: { value: area }, uInside: { value: inside ? 1 : 0 }, uShine: { value: gloss }, uAlpha: { value: alpha }, uGlow: { value: glow } } }) });
+  /** @param {any} geometry @param {{ color: number[], map?: any, area?: number[], inside?: boolean, both?: boolean, gloss?: number, alpha?: number, glow?: number, shades?: boolean }} o  shades: may be drawn in the one colour of a tone */
+  const part = (geometry, { color, map = null, area = [0, 0, 1, 1], inside = false, both = false, gloss = shine, alpha = 1, glow = 0, shades = false }) => new Mesh(gl, { geometry, program: new Program(gl, { vertex: VERTEX, fragment: FRAGMENT, cullFace: both ? false : gl.BACK, transparent: alpha < 1, depthWrite: alpha >= 1,
+    uniforms: { tMap: { value: map || blank }, uHas: { value: map ? 1 : 0 }, uColor: { value: color }, uArea: { value: area }, uInside: { value: inside ? 1 : 0 }, uShine: { value: gloss }, uAlpha: { value: alpha }, uGlow: { value: glow }, uTone: { value: tone && shades ? 1 : 0 }, uDark: { value: D }, uMid: { value: C }, uLight: { value: L } } }) });
   return { part, texture };
 }
 /** A flat panel w × h facing out along a direction, at a distance from the middle. */
@@ -143,8 +145,8 @@ async function model(gl, M, url, S, skins = {}) {
   g.traverse((n) => { if (!n.geometry) return;
     const p = (n.program && n.program.gltfMaterial) || {}, f = p.baseColorFactor || [1, 1, 1, 1], tex = p.baseColorTexture && p.baseColorTexture.texture;
     const skin = laid[p.name], alpha = solid(p), glow = Math.min(1, 2.4 * Math.max(0, ...(p.emissiveFactor || [0]))), gloss = S.shine * (p.roughnessFactor == null ? 0.7 : 1.2 - p.roughnessFactor);
-    const q = skin ? M.part(n.geometry, { ...skin, inside: true, both: true, gloss, glow }) : M.part(n.geometry, { alpha, glow, color: tex || p.baseColorFactor ? f.slice(0, 3).map((x) => Math.pow(x, 1 / 2.2)) : rgb(S.color), map: tex || null, both: true, gloss }); n.program = q.program;
-    if (p.name) { const u = q.program.uniforms; (faces[p.name] = faces[p.name] || []).push({ u, was: Object.fromEntries(['tMap', 'uHas', 'uArea', 'uInside', 'uColor'].map((x) => [x, u[x].value])) }); }
+    const q = skin ? M.part(n.geometry, { ...skin, inside: true, both: true, gloss, glow }) : M.part(n.geometry, { shades: true, alpha, glow, color: tex || p.baseColorFactor ? f.slice(0, 3).map((x) => Math.pow(x, 1 / 2.2)) : rgb(S.color), map: tex || null, both: true, gloss }); n.program = q.program;
+    if (p.name) { const u = q.program.uniforms; (faces[p.name] = faces[p.name] || []).push({ u, was: Object.fromEntries(['tMap', 'uHas', 'uArea', 'uInside', 'uColor', 'uTone'].map((x) => [x, u[x].value])) }); }
     complete(n.geometry); });
   const measure = () => { lo.fill(1e9); hi.fill(-1e9); g.updateMatrixWorld(true); g.traverse((n) => { const b = n.geometry && n.geometry.attributes.position; if (!b || !b.min || !b.max) return;
     for (let i = 0; i < 8; i++) { v.set((i & 1 ? b.max : b.min)[0], (i & 2 ? b.max : b.min)[1], (i & 4 ? b.max : b.min)[2]).applyMatrix4(n.worldMatrix); [v.x, v.y, v.z].forEach((x, k) => { lo[k] = Math.min(lo[k], x); hi[k] = Math.max(hi[k], x); }); } }); return hi.map((x, i) => x - lo[i]); };
@@ -157,12 +159,12 @@ async function model(gl, M, url, S, skins = {}) {
 /**
  * The scene on a canvas. It holds one object, or several of which one shows (add, use).
  * Points on an object are kept as [x, y, z, nx, ny, nz]: the place and the way its surface faces, in the object's own space.
- * @param {{ S: any, art?: any, back?: any, url?: string, skins?: any }} o  art/back: pictures ready to draw ({ image, ratio }); skins: see model()
+ * @param {{ S: any, art?: any, back?: any, url?: string, skins?: any, tone?: any }} o  art/back: pictures ready to draw ({ image, ratio }); skins: see model(); tone: modeltone.js toneOf()
  */
-export async function scene3d({ S, art = null, back = null, url = '', skins = {} }) {
+export async function scene3d({ S, art = null, back = null, url = '', skins = {}, tone = null }) {
   const renderer = new Renderer({ dpr: Math.min(2, window.devicePixelRatio || 1), alpha: true, antialias: true, premultipliedAlpha: true });
   const gl = renderer.gl, camera = new Camera(gl, { fov: 26, near: 0.1, far: 40 }); camera.position.set(0, 0, 7);
-  const M = maker(gl, S.shine), ready = (a) => (a ? { map: M.texture(a.image), ratio: a.ratio } : null);
+  const M = maker(gl, S.shine, tone), ready = (a) => (a ? { map: M.texture(a.image), ratio: a.ratio } : null);
   const make = (o) => (o.S.kind === 'model' ? model(gl, M, o.url, o.S, o.skins) : Promise.resolve(shape(gl, M, o.S.kind, o.S, ready(o.art), ready(o.back))));
   const world = new Transform(), holder = new Transform(); holder.setParent(world);
   let object = await make({ S, art, back, url, skins }), floor = null; object.setParent(holder);
@@ -179,7 +181,7 @@ export async function scene3d({ S, art = null, back = null, url = '', skins = {}
     skin(o, list = {}) {
       Object.entries((o && o.faces) || {}).forEach(([name, meshes]) => { const s = list[name], l = s ? layOf(M, s) : null;
         meshes.forEach(({ u, was }) => { if (u.tMap.own) gl.deleteTexture(u.tMap.own.texture); u.tMap.own = null; Object.entries(was).forEach(([k, v]) => { u[k].value = v; });
-          if (l) { u.tMap.value = l.map; u.uHas.value = 1; u.uArea.value = l.area; u.uInside.value = 1; u.uColor.value = l.color; } });
+          if (l) { u.tMap.value = l.map; u.uHas.value = 1; u.uArea.value = l.area; u.uInside.value = 1; u.uTone.value = 0; u.uColor.value = l.color; } });
         if (l && meshes[0]) meshes[0].u.tMap.own = l.map; });
     },
     size(w, h) { renderer.setSize(w, h); camera.perspective({ aspect: w / h }); see.h = 2 * 7 * Math.tan((26 * R) / 2); see.w = see.h * (w / h); },
