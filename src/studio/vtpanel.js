@@ -4,9 +4,10 @@
    Library categories), 3. timing and look (one seconds-per-slide for all, the scene change, a start time for each clip),
    4. one button that makes the wide and portrait files and saves them to the Library and Social › Saved.
    Each video is kept on its own in the social plan (maker.vt), never on the site. Logic: videotemplates.js. */
+import { oneRow, tapRow, dockPreview } from './shortphone';
 import { h } from './core';
 import { Store, scheduleSocialSave } from './store';
-import { IC, card, toast, openPanel, mediaPicker } from './admin';
+import { IC, card, toast, openPanel, mediaPicker, mediaThumb } from './admin';
 import { withSocial, LANG_NAME } from './socialpanel';
 import { SECOND_PIC, TEXT_ANIMS, SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
 import { TIME_BY, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTotal, setTotal,
@@ -60,7 +61,7 @@ function panelVideoTemplates(body){
     const playB=h("button",{class:"btn sm primary",type:"button",text:"▶ Play"}), scrub=h("input",{type:"range",min:0,max:1,step:.01,value:0,"aria-label":"Time"}), time=h("span",{class:"mono mk-time"});
     const shapeBox=h("div",{class:"chips"}), drawShape=()=>{ shapeBox.textContent=""; [["vertical","Portrait 9:16"],["landscape","Wide 16:9"]].forEach(([k,l])=>shapeBox.append(h("button",{type:"button",class:"chip"+(VTS.shape===k?" on":""),"aria-pressed":String(VTS.shape===k),text:l,onclick:()=>{ VTS.shape=k; drawShape(); preview(); }}))); };
     drawShape();
-    stage.append(cv); right.append(card(h("span",{class:"grow"},"Preview"),shapeBox,stage,h("div",{class:"mk-transport"},playB,scrub,time),status));
+    stage.append(cv); right.append(card(h("span",{class:"grow"},"Preview"),shapeBox,stage,h("div",{class:"mk-transport"},playB,scrub,time),status)); dockPreview(right,stage);
     playB.addEventListener("click",()=>{ const pl=VTS.player; if (!pl) return; stopAt=0; if (pl.playing()) pl.pause(); else pl.play(); });
     scrub.addEventListener("input",()=>{ stopAt=0; VTS.player&&VTS.player.seek(+scrub.value); });
     let tok=0, stopAt=0;
@@ -85,7 +86,7 @@ function panelVideoTemplates(body){
 
     /* ---- the steps ---- */
     const tplCard=card(h("span",{class:"grow"},"1. Pick a template"));
-    const thumbs=h("div",{class:"mk-tpls vt-tpls"}); tplCard.append(thumbs);
+    const thumbs=h("div",{class:"mk-tpls vt-tpls"}); const tplRow=h("div"); tplCard.append(tplRow);
     function drawThumbs(force){
       thumbs.textContent="";
       const sig=p.video.slides.slice(0,2).map(s=>s.image+"|"+s.after).join(",")+"|"+p.video.lang;
@@ -101,6 +102,7 @@ function panelVideoTemplates(body){
         thumbs.append(h("div",{class:"mk-tpl-w"},b));
         thumbFor(t).then(R=>{ if (R&&c.isConnected) drawThumb(c,R,R.tl.parts[0].dur*.75); });
       });
+      tplRow.textContent=""; tplRow.append(oneRow(thumbs,"video-templates"));
     }
     /* each template's small moving picture: the first two slides of this video in that template's look, no opening */
     function thumbFor(t){
@@ -195,7 +197,8 @@ function panelVideoTemplates(body){
         if (!v.slides.length) slides.append(h("p",{class:"hint",text:"No slides yet. Pick what the video is about above."}));
         v.slides.forEach((s,i)=>{
           const row=h("div",{class:"mk-slide vt-slide"});
-          const head=h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),h("b",{class:"grow",text:(s.title[lang]||s.title.en||"(no title)")}),
+          const nm=h("b",{class:"grow",text:(s.title[lang]||s.title.en||"(no title)")});
+          const head=h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),s.image?h("span",{class:"slide-th"},mediaThumb(s.image)):null,nm,
             h("button",{class:"x",type:"button",title:"Earlier","aria-label":"Move earlier",disabled:i===0,text:"↑",onclick:()=>{ v.slides.splice(i-1,0,v.slides.splice(i,1)[0]); changed(); }}),
             h("button",{class:"x",type:"button",title:"Later","aria-label":"Move later",disabled:i===v.slides.length-1,text:"↓",onclick:()=>{ v.slides.splice(i+1,0,v.slides.splice(i,1)[0]); changed(); }}),
             h("button",{class:"x",type:"button",title:"Remove","aria-label":"Remove this slide",html:IC.x,onclick:()=>{ v.slides.splice(i,1); changed(); }}));
@@ -219,7 +222,7 @@ function panelVideoTemplates(body){
             aimField(D,s,s.image,()=>{ save(); refresh(); }),
             h("div",{class:"field"},h("label",{text:"Seconds for this slide"}),sec,h("span",{class:"hint",text:"Empty: the same as every slide."})),
             h("div",{class:"field"},h("label",{text:"Scene change into this slide"}),fx)));
-          slides.append(row); });
+          slides.append(tapRow(row,nm,s)); });
       }
       drawSlides();
 

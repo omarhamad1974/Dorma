@@ -4,6 +4,7 @@
    Calendar: plan posts on the weekly rhythm and mark them drafted, scheduled or posted.
    Social settings: tones and templates per platform, hashtag sets, carousel slides and the weekly rhythm.
    Post now (postnowpanel.js) sends one calendar entry to its page through Buffer; nothing goes out by itself. */
+import { phone } from './shortphone';
 import { $$, h, esc, plain, mediaItem, mediaUrl, mediaNode, overlayEl } from './core';
 import { Store, Social, loadSocial, scheduleSocialSave } from './store';
 import { Site } from './site';
@@ -413,15 +414,18 @@ function panelSocialSet(body){
       sBi(SS.carousel,"end","End slide (empty: no end slide)",{}))));
     /* weekly rhythm */
     const rh=h("div",{class:"soc-sets"});
+    const OPEN_DAYS=new Set();
     const drawRh=()=>{ rh.textContent="";
       SS.rhythm.slice().sort((a,b)=>a.day-b.day).forEach(r=>{ r.topics=Array.isArray(r.topics)?r.topics:[];
         const tps=h("div",{class:"chips"}); const drawT=()=>{ tps.textContent=""; allTopics().forEach(([k,l])=>{ const on=r.topics.includes(k); tps.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),text:l,onclick:()=>{ if (on) r.topics=r.topics.filter(x=>x!==k); else r.topics.push(k); save(); drawT(); }})); }); };
         drawT();
-        rh.append(h("div",{class:"soc-set"},h("div",{class:"fields"},
+        /* on a phone each day is one line until it is opened: the topics alone fill two screens */
+        const day=h("details",{class:"soc-set soc-day",open:!phone()||OPEN_DAYS.has(r.id)||null},h("summary",{text:DAYS[r.day]+(plain(r.label)?" · "+plain(r.label):"")+" · "+r.topics.length+(r.topics.length===1?" topic":" topics")}),h("div",{class:"fields"},
           sField(r,"day","Day",{kind:"select",options:DAYS.slice(1).map((d,i)=>[i+1,d]),onChange:drawRh}),
           sBi(r,"label","Name",{}),
           h("div",{class:"field wide"},h("label",{text:"Topics suggested on this day"}),tps)),
-          h("button",{class:"btn danger sm",type:"button",text:"Remove day",onclick:()=>{ SS.rhythm.splice(SS.rhythm.indexOf(r),1); save(); drawRh(); }}))); });
+          h("button",{class:"btn danger sm",type:"button",text:"Remove day",onclick:()=>{ SS.rhythm.splice(SS.rhythm.indexOf(r),1); save(); drawRh(); }}));
+        day.addEventListener("toggle",()=>{ if (day.open) OPEN_DAYS.add(r.id); else OPEN_DAYS.delete(r.id); }); rh.append(day); });
       rh.append(h("div",{class:"soc-actions"},
         h("button",{class:"btn sm",type:"button",html:IC.plus+"Add a day",onclick:()=>{ SS.rhythm.push({id:"r-"+Date.now().toString(36),day:2,label:{en:"",ar:""},topics:[]}); save(); drawRh(); }}),
         h("button",{class:"btn sm",type:"button",text:"Back to the suggested rhythm",onclick:ev=>confirmInline(ev.currentTarget,"Replace your rhythm with Monday service, Wednesday project or process, Friday gift or print idea?",()=>{ SS.rhythm=JSON.parse(JSON.stringify(SOCIAL_DEFAULTS.rhythm)); save(); drawRh(); },"Replace")})));

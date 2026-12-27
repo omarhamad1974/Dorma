@@ -3,6 +3,7 @@
    a service's short and detailed description, a carousel slide's title and short paragraph, an article's three lengths. Under them, how service
    texts are written (style, a note for every service, general knowledge: cfg.ai.svcWrite), which used to sit only in
    Missing texts → Services. lengthsLink() is the short line other tabs show, with a button that opens this card. */
+import { openAround } from './reveal';
 import { h, clone } from './core';
 import { Store } from './store';
 import { card, touch, openPanel } from './admin';
@@ -16,7 +17,7 @@ const arabicSite = () => { const l = Store.draft && Store.draft.site && Store.dr
 /** Opens Writing help → AI writer at the Lengths and style card. */
 export function openLengths() {
   openPanel('ai');
-  setTimeout(() => { const el = document.getElementById(LENGTHS_ID); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 120);
+  setTimeout(() => { const el = document.getElementById(LENGTHS_ID); if (el) { openAround(el); el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 120);
 }
 
 /** A short line naming the lengths in use, with a button to change them (Missing texts → Services, Write every service). */

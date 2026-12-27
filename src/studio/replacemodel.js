@@ -1,6 +1,6 @@
 /* ================= REPLACE EVERYWHERE (plain helpers) =================
    Studio › Writing help › Replace everywhere. Finds a word or a sentence in every text visitors can read
-   (pages and their sections and hero slides, saved blocks, pop-ups, flows, news posts, ads carousels, products,
+   (pages and their sections and hero slides, saved sections, pop-ups, flows, news posts, ads carousels, products,
    categories, the site's own words, the phone bottom menu, presentation templates and library captions),
    lists each place with the text before and after, and replaces the ticked ones in one go, with one Undo.
    Matching uses the AI glossary's rules (supabase/functions/ai-write/glossary.ts): whole words, any spacing, any
@@ -166,7 +166,7 @@ export function findEverywhere(cfg, from) {
       walk(s, [...at, secName(s)], go);
     });
   });
-  list('blocks').forEach((b) => walk(b, ['Saved block: ' + (P(b.name) || b.id)], { panel: 'blockLib', sel: b.id }));
+  list('blocks').forEach((b) => walk(b, ['Saved section: ' + (P(b.name) || b.id)], { panel: 'blockLib', sel: b.id }));
   list('modals').forEach((m) => walk(m, ['Pop-up: ' + (P(m.name) || P(m.title) || m.id)], { panel: 'modals', sel: m.id }));
   list('flows').forEach((f) => walk(f, ['Flow: ' + (P(f.name) || f.id)], { panel: 'flows', sel: f.id }));
   list('posts').forEach((p) => walk(p, ['News: ' + (P(p.title) || p.slug || p.id) + (p.published ? '' : ' (draft)')], { panel: 'blog', sel: p.id }));

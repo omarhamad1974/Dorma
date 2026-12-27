@@ -105,7 +105,7 @@ export const hasOwnItems = (sec) => (Array.isArray(sec.items) ? sec.items : []).
 /**
  * The categories a Logo wall or Moving strip fills itself from, or null when it shows the items added by hand.
  * - "What moves / Logos: from Library categories": the ticked categories, else the section's (or page's) category.
- * - "Items I add" but none added yet, and the section has its OWN category (e.g. a saved block given a category):
+ * - "Items I add" but none added yet, and the section has its OWN category (e.g. a saved section given a category):
  *   it fills from that category too, so giving an empty logo strip a category is enough.
  */
 export function logoFill(sec, pageCat = '') {
@@ -239,7 +239,7 @@ export function hasSmart(cfg) {
 }
 /**
  * The site with every rule worked out: a copy of pages, modals and blocks with the pictures filled in (cfg itself is
- * left alone). In the same order as the site: pages, then modals, then saved blocks.
+ * left alone). In the same order as the site: pages, then modals, then saved sections.
  */
 export function applySmart(site) {
   const posts = site ? withPostCovers(site) : [], cfg = site && posts !== site.posts && posts.length ? { ...site, posts } : site; // articles without a cover

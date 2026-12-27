@@ -1,6 +1,6 @@
 /* ================= PAGE TOOLS · MODEL =================
    Pure helpers (no DOM, no studio imports) behind three faster ways to build pages and modals:
-   - Quick add: the "+" between two sections opens one gallery of section types, ready-made templates and saved blocks.
+   - Quick add: the "+" between two sections opens one gallery of section types, ready-made templates and saved sections.
    - Reorder: move a section up, down, to the top or bottom, or to another page or modal.
    - Edit on page: a tap on text or a picture in the live preview finds the matching box in the settings.
    Only blocks.js is imported (it imports nothing itself). Section types come in as a parameter. */
@@ -13,12 +13,12 @@ const P = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.en || v.ar
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 
 /* ---------- quick add: the gallery ---------- */
-/** Section types that are not offered: a linked block is added from "My saved blocks"; a carousel can't go in a modal. */
+/** Section types that are not offered: a linked saved section is added from "My saved sections"; a carousel can't go in a modal. */
 const skipType = (k, inModal) => k === 'block' || (inModal && (k === 'heroCarousel' || k === 'hero3d' || k === 'turn3d' || k === 'modelHero' || k === 'modelMenu'));
 
 /**
  * Everything the "+" gallery offers, as flat entries.
- * key: "b:<block id>" (saved block), "t:<template id>" (ready-made), "s:<section type>" (plain section).
+ * key: "b:<block id>" (saved section), "t:<template id>" (ready-made), "s:<section type>" (plain section).
  * group: "mine" | a BLOCK_GROUPS id | "plain" | "modals".
  * newModal: also offers ready-made modals ("m:<id>"), for making a new modal.
  */
@@ -30,7 +30,7 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
   ((cfg && cfg.blocks) || []).forEach((b) => {
     if (!b || !b.section || b.section.type === 'block' || !types[b.section.type]) return;
     if (inModal && b.section.type === 'heroCarousel') return;
-    out.push({ key: 'b:' + b.id, kind: 'block', id: b.id, group: 'mine', label: P(b.name) || 'Untitled block', type: b.section.type,
+    out.push({ key: 'b:' + b.id, kind: 'block', id: b.id, group: 'mine', label: P(b.name) || 'Untitled saved section', type: b.section.type,
       hint: (types[b.section.type] || {}).label || '', words: [P(b.note), (types[b.section.type] || {}).label].join(' ') });
   });
   if (types.freeLayout) out.push(...davinciEntries(cfg));
@@ -48,9 +48,9 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
   return out;
 }
 /** Group names, in the order the gallery shows them. */
-export const GALLERY_GROUPS = [['recent', 'Used lately'], ['modals', 'Ready-made pop-ups'], ['mine', 'My saved blocks'], ['davinci', 'Made by Da Vinci'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
+export const GALLERY_GROUPS = [['recent', 'Used lately'], ['modals', 'Ready-made pop-ups'], ['mine', 'My saved sections'], ['davinci', 'Made by Da Vinci'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
 /** The filter chips over the gallery. */
-export const GALLERY_FILTERS = [['all', 'All'], ['modal', 'Ready-made pop-ups'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved blocks'], ['davinci', 'Made by Da Vinci'], ['section', 'Plain sections']];
+export const GALLERY_FILTERS = [['all', 'All'], ['modal', 'Ready-made pop-ups'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved sections'], ['davinci', 'Made by Da Vinci'], ['section', 'Plain sections']];
 
 const words = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** The topic chips (Intros, Photos, Services…): only topics that have entries among those given, in gallery order. */
@@ -88,7 +88,7 @@ export function pushRecentKey(list, key, max = 6) {
 }
 /**
  * The section to insert for a gallery entry (an array of sections for a recipe). blanks = SECTION_BLANK (data.js).
- * mode "linked" (default for saved blocks) shows the saved block; "copy" adds its own copy.
+ * mode "linked" (default for saved sections) shows the saved section; "copy" adds its own copy.
  */
 export function sectionForEntry(cfg, entry, blanks, mode = 'linked', category = '') {
   if (!entry) return null;
@@ -169,6 +169,7 @@ export function editSlots(obj, fields, path = [], hidden = false, owners = []) {
       const own = { ...base, path: [...path, label, 'Box ' + (i + 1)], hidden: hidden || !!b.hidden };
       if (b.kind === 'text') out.push({ ...own, obj: b, key: 'text', kind: 'area', label: 'Words', opts: {}, media: false });
       else if (b.kind === 'button' && b.button && typeof b.button === 'object') out.push({ ...own, obj: b.button, key: 'label', kind: 'text', label: 'Button · words', opts: {}, media: false, parent: b, pkey: 'button' });
+      else if (b.kind === 'buttons') (b.items || []).forEach((x, n) => { if (x && x.button && typeof x.button === 'object') out.push({ ...own, hidden: own.hidden || !!x.hidden, obj: x.button, key: 'label', kind: 'text', label: 'Button ' + (n + 1) + ' · words', opts: {}, media: false, parent: x, pkey: 'button' }); });
       else if (b.kind === 'picture') out.push({ ...own, obj: b, key: 'media', kind: 'media', label: 'Picture', opts: {}, media: true });
     });
     else if (kind === 'list' && Array.isArray(obj[key])) obj[key].forEach((it, i) => {
@@ -216,7 +217,7 @@ export function matchMedia(slots, mediaId) {
 /**
  * Where a tapped part lives in the settings, from what the preview sends (embed.js describePick):
  * { kind: "section", host: "page"|"modal", hostId, list, index, sec, edit, block, linked } for a section
- *   (edit is the section to change: a linked block's saved section),
+ *   (edit is the section to change: a linked saved section's saved section),
  * { kind: "flow", flow, item, index } for a flow item, or null (the header, menu or footer).
  */
 export function locatePick(cfg, d) {

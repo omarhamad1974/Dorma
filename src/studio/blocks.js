@@ -3,16 +3,17 @@
 
    A block is a saved section: { id:"b-xxxxxx", name, group, note, section:{ type, ...its settings }, savedAt }.
    Blocks live in cfg.blocks and are made from a template (TEMPLATES below: photo grid, cards, image and text, questions…),
-   or saved from any section on a page ("Save as block").
+   or saved from any section on a page ("Save to use later").
 
    A block goes on a page or a modal in one of two ways:
-   - Linked: the page holds { id, type:"block", blockId, anchor?, hidden? }. The site shows the saved block, so editing it
-     under Building blocks → Saved blocks changes every page that uses it. The placement keeps its own label and Shown / Hidden.
+   - Linked: the page holds { id, type:"block", blockId, anchor?, hidden? }. The site shows the saved section, so editing it
+     under Saved sections changes every page that uses it. The placement keeps its own label and Shown / Hidden.
    - Copy: the block's section is copied onto the page and edited there, on its own.
    expandBlocks() swaps every linked placement for the saved section before the site draws a page. */
 /* The section defaults (data.js SECTION_BLANK), handed over by data.js so this file imports nothing but libcats.js
    (proposals.js and seo.js use it too, and data.js imports proposals.js). */
 import { inCategory } from "./libcats"; // pure, imports nothing
+import { boxHosts, savedIn } from "./insidebox"; // pure, imports nothing
 import { LAYOUT_DESIGNS, designSection } from "./layoutstarts"; // pure, imports nothing
 import { A_SIZES, B_SIZES, ENVELOPE_SIZES, sizeEntry } from "./papersizes"; // pure, imports nothing
 const bothNames = (s) => ({ ...sizeEntry(s), name: T2(s.name, s.name) }); // size names read the same in both languages
@@ -721,7 +722,7 @@ export function resolvePlacement(cfg, s) {
   return out;
 }
 const expandList = (cfg, list) => (Array.isArray(list) ? list.map((s) => resolvePlacement(cfg, s)).filter(Boolean) : list);
-/** The settings with every linked block swapped for its saved section, for drawing the site. The input is not changed. */
+/** The settings with every linked placement swapped for its saved section, for drawing the site. The input is not changed. */
 export function expandBlocks(cfg) {
   if (!cfg || cfg.__blocks || !Array.isArray(cfg.pages)) return cfg;
   const has = (l) => Array.isArray(l) && l.some((s) => s && s.type === "block");
@@ -737,6 +738,7 @@ export function blockUses(cfg, blockId) {
   const out = [];
   (cfg.pages || []).forEach((p) => (p && p.sections || []).forEach((s) => { if (s && s.type === "block" && s.blockId === blockId) out.push({ kind: "page", id: p.id, title: P(p.title) || p.id, section: s.id, hidden: !!s.hidden }); }));
   (cfg.modals || []).forEach((m) => (m && m.sections || []).forEach((s) => { if (s && s.type === "block" && s.blockId === blockId) out.push({ kind: "modal", id: m.id, title: m.name || P(m.title) || m.id, section: s.id, hidden: !!s.hidden }); }));
+  boxHosts(cfg).forEach(({ sec, kind, host }) => { if (savedIn(sec).includes(blockId)) out.push({ kind, id: host.id, title: P(kind === "modal" ? host.name || host.title : host.title || host.name) || host.id, section: sec.id, hidden: !!sec.hidden, inside: true }); }); // in a Free layout box
   return out;
 }
 /** Placements whose block no longer exists (for the health check). */
@@ -745,11 +747,14 @@ export function brokenPlacements(cfg) {
   const look = (list, where, go) => (list || []).forEach((s) => { if (s && s.type === "block" && !blockById(cfg, s.blockId)) out.push({ where, go: { ...go, section: s.id }, section: s }); });
   (cfg.pages || []).forEach((p) => p && look(p.sections, "Page: " + (P(p.title) || p.id), { panel: "pages", sel: p.id }));
   (cfg.modals || []).forEach((m) => m && look(m.sections, "Pop-up: " + (m.name || P(m.title) || m.id), { panel: "modals", sel: m.id }));
+  boxHosts(cfg).forEach(({ sec, kind, host }) => { if (savedIn(sec).some((id) => !blockById(cfg, id))) out.push({ where: { page: "Page: ", modal: "Pop-up: ", saved: "Saved section: " }[kind] + (P(host.title || host.name) || host.id), go: { panel: { page: "pages", modal: "modals", saved: "blockLib" }[kind], sel: host.id, section: sec.id }, section: sec }); });
   return out;
 }
-/** Deleting a block: each linked place becomes a copy, so no page loses content. Returns how many places were copied. */
+/** Deleting a block: each linked place becomes a copy, so no page loses content. Returns how many places were copied.
+    A Free layout box can only show a saved one: while a box uses it nothing is deleted and the answer is -1. */
 export function deleteBlock(cfg, blockId) {
   const b = blockById(cfg, blockId); if (!b) return 0; let n = 0;
+  if (blockUses(cfg, blockId).some((u) => u.inside)) return -1;
   const fix = (list) => (list || []).forEach((s, i) => { if (s && s.type === "block" && s.blockId === blockId) { list[i] = copyOf(b, s); n++; } });
   (cfg.pages || []).forEach((p) => p && fix(p.sections)); (cfg.modals || []).forEach((m) => m && fix(m.sections));
   cfg.blocks = cfg.blocks.filter((x) => x !== b);

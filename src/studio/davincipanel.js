@@ -191,10 +191,10 @@ async function make(draw, status, go, stop) {
   } finally { busy = null; if (go) go.disabled = false; if (stop) stop.hidden = true; }
 }
 
-/** Keeps a design: page styles and new layouts here, a mixed section or carousel as a saved block. Returns what to say. */
+/** Keeps a design: page styles and new layouts here, a mixed section or carousel as a saved section. Returns what to say. */
 function keep(d) {
   const D = Store.draft;
-  if (d.mix) { useSurprise(D, d.mix, { asBlock: true }, uid); return 'Kept as “' + d.mix.label + '”. Find it in ＋ Add section, under Your saved blocks.'; }
+  if (d.mix) { useSurprise(D, d.mix, { asBlock: true }, uid); return 'Kept as “' + d.mix.label + '”. Find it in ＋ Add section, under Your saved sections.'; }
   const e = d.style ? keepStyle(D, d, uid) : keepDesign(D, d, uid);
   return 'Kept as “' + e.name + '”. ' + (d.style ? 'Find it under Page theme on any page.' : 'Find it in ＋ Add section, under Made by Da Vinci.');
 }

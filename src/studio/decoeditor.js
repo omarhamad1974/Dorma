@@ -96,7 +96,7 @@ function drawDeco(s,G,carousel,parts,upd){
         h("p",{class:"hint",text:"Each card, accordion row, chapter or item has its own switches to hide its small line, text and button."})],
       h("p",{class:"deco-h",text:carousel?"Title style":"Heading style"}),
       fieldsFor(s,[["headStyle","select",carousel?"Title style":"Heading style",{options:globalOpt(OPT.headStyles,G.headStyle)}],
-        ...(carousel?[]:[["headIn","select","Heading entrance",{options:[["","Site default ("+(nameOf(OPT.headIn,G.headIn)||"as designed")+")"],...OPT.headIn.filter(o=>o[0]!=="").concat([["keep","As designed (the block rises)"]])],adv:true}]])],()=>upd()));
+        ...(carousel?[]:[["headIn","select","Heading entrance",{options:[["","Site default ("+(nameOf(OPT.headIn,G.headIn)||"as designed")+")"],...OPT.headIn.filter(o=>o[0]!=="").concat([["keep","As designed (the section rises)"]])],adv:true}]])],()=>upd()));
     appendAll(parts.logo,h("p",{class:"deco-h",text:"Logo in this "+(carousel?"carousel":"section")}),
       F(L,"show","toggle","Show the logo here",{},()=>{ upd(); draw(); }),
       L.show?fieldsFor(L,[["version","logoVersion","Version"],["sizeName","select","Size",{options:[["","Exact height (below)"],["s","Small"],["m","Medium"],["l","Large"]]}],["size","number","Height in px (when Size is Exact)",{min:12,step:2}],["pos","select","Place",{options:OPT.logoPos,preview:false}],["align","select","Align",{options:OPT.blockAlign}],
@@ -108,7 +108,7 @@ function drawDeco(s,G,carousel,parts,upd){
         ...itemPictureFields(s,G,carousel,upd),
         h("p",{class:"deco-h",text:"Buttons"}),
         fieldsFor(s,CARD_LOOK_FIELDS(G).filter(f=>f[0]==="btnLook"),()=>upd())]),
-      fieldsFor(s,[["hideButtons","toggle",carousel?"Hide the buttons (the button block below and the buttons under every slide)":"Hide the buttons (e.g. Request a quote, Get in touch: this section's buttons, the button block below and the buttons on its cards)",{aka:["hide button","hide call to action","hide cta"]}]],()=>{ upd(); draw(); }),
+      fieldsFor(s,[["hideButtons","toggle",carousel?"Hide the buttons (the section’s own buttons and the buttons under every slide)":"Hide the buttons (e.g. Request a quote, Get in touch: this section's buttons, the section’s own buttons and the buttons on its cards)",{aka:["hide button","hide call to action","hide cta"]}]],()=>{ upd(); draw(); }),
       h("p",{class:"deco-h",text:"Button (call to action)"}),
       s.hideButtons?h("p",{class:"hint",text:"Hidden for now: Hide the buttons is on (above). Its settings stay saved."}):null,
       F(C,"show","toggle","Show a button here",{},()=>{ upd(); draw(); }),

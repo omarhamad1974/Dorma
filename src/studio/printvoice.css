@@ -1,0 +1,16 @@
+/* ================= PRINT PRICES › SAY THE JOB (printvoicepanel.js) ================= */
+.pv{display:grid;gap:12px;min-width:0}.pv>*{margin:0;min-width:0}
+.pv-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.pv-mic{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:6px 22px 6px 8px;border-radius:100px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+[dir=rtl]>.pv-top .pv-mic{padding:6px 8px 6px 22px}
+.pv-ic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--bg)}
+.pv-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pv-mic.live{border-color:#d93a4a;background:color-mix(in srgb,#d93a4a 14%,transparent)}.pv-mic.live .pv-ic{background:#d93a4a;color:#fff;animation:vc-pulse 1.4s ease-out infinite}
+.pv-langs{display:flex;gap:6px}.pv-langs .btn.on{border-color:var(--accent);background:var(--accent-soft,rgba(120,160,255,.14));color:var(--fg)}
+.pv-live{font-size:1.15rem;line-height:1.5;min-height:1.5em}
+.pv-job{line-height:1.6}.pv-q,.pv-price{margin:0;font-size:1.2rem;font-weight:700;line-height:1.45}
+.pv-ask{display:grid;gap:10px}.pv-opts{display:flex;flex-wrap:wrap;gap:8px}.pv-opts .btn{min-height:40px}
+.pv-type{display:flex;flex-wrap:wrap;gap:8px}.pv-type input{flex:1 1 200px;min-width:0;border:1px solid var(--faint);border-radius:8px;background:var(--field-bg);color:var(--fg);padding:9px 12px;font:inherit}
+.pv-set{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;color:var(--muted);font-size:.88rem}.pv-acc{display:inline-flex;align-items:center;gap:8px}.pv-acc select{border:1px solid var(--faint);border-radius:7px;background:var(--field-bg);color:var(--fg);padding:6px 8px;font:inherit}
+@media (prefers-reduced-motion:reduce){.pv-mic.live .pv-ic{animation:none}}
+@media (max-width:600px){.pv-mic{flex:1 1 100%}.pv-type input{font-size:16px}}

@@ -41,7 +41,7 @@ export function scopeFor(panel, where = '') {
     case 'carousels': return where === 'slide' ? 'Only this slide.' : 'Every carousel on the site. A carousel or slide set to its own value keeps it.';
     case 'flows': if (where === 'all') return 'Every flow on the site. A flow set to its own value keeps it.'; return 'This flow, everywhere it is used: sections, pop-ups and under carousels.';
     case 'modals': return where === 'all' ? 'Every pop-up on the site. A pop-up set to its own value keeps it.' : where === 'section' ? 'Only this section, inside this pop-up.' : 'This pop-up, from every button or link that opens it.';
-    case 'blockLib': return 'This saved block, and every linked copy of it on any page. Plain copies do not change.';
+    case 'blockLib': return 'This saved section, and every linked copy of it on any page. Plain copies do not change.';
     case 'blog': return 'Only this post.';
     case 'shop': return 'The shop items and shop sections on the site.';
     case 'media': case 'missing': case 'stock': case 'icons': return 'This Library item, everywhere it is used on the site.';

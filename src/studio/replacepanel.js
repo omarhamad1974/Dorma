@@ -16,7 +16,7 @@ const dirOf = (s) => (ar(s) ? 'rtl' : 'ltr');
 
 export function panelReplace(body) {
   const D = Store.draft;
-  body.append(h('p', { class: 'adm-intro', text: 'Change a word or a sentence everywhere on the site at once: pages, hero slides, saved blocks, pop-ups, flows, news, ads carousels, products, categories, the footer and the phone bottom menu. Type the old words and the new ones, press Find, untick any place you want to keep, then press Replace. In Arabic it also finds the word with و، ف، ب، ل، ك or ال in front (for example والانتاج, بالانتاج, للانتاج) and with أ / إ / ا, ة / ه and ى / ي written either way. Web addresses and links are never changed. Undo puts everything back. The changes go to the draft: press Publish to put them live.' }));
+  body.append(h('p', { class: 'adm-intro', text: 'Change a word or a sentence everywhere on the site at once: pages, hero slides, saved sections, pop-ups, flows, news, ads carousels, products, categories, the footer and the phone bottom menu. Type the old words and the new ones, press Find, untick any place you want to keep, then press Replace. In Arabic it also finds the word with و، ف، ب، ل، ك or ال in front (for example والانتاج, بالانتاج, للانتاج) and with أ / إ / ا, ة / ه and ى / ي written either way. Web addresses and links are never changed. Undo puts everything back. The changes go to the draft: press Publish to put them live.' }));
 
   const from = h('input', { type: 'text', value: RP.from, placeholder: 'Old words, e.g. الانتاج', 'aria-label': 'Words to find', dir: 'auto' });
   const to = h('input', { type: 'text', value: RP.to, placeholder: 'New words, e.g. التصنيع', 'aria-label': 'Replace with', dir: 'auto' });

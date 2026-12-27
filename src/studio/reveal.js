@@ -17,6 +17,17 @@ export function markField(obj, key, el) {
 /** Remembers the card of a list entry (a card, a slide, a step…). */
 export function markCard(item, card) { if (item && typeof item === 'object' && card) CARDS.set(item, card); }
 
+/** Opens whatever is closed around an element: an Advanced box, a folded group, a closed card or row. */
+export function openAround(el) {
+  if (!el) return;
+  for (let p = el.parentElement; p; p = p.parentElement) { // a closed Advanced box or folding group around it
+    if (p.tagName === 'DETAILS' && !p.open) p.open = true;
+    if (p.classList && p.classList.contains('card-a') && p.classList.contains('folded') && p._foldBtn) p._foldBtn.click(); // a folded group (comfort.js); more of them start folded on a phone
+    if (p.classList && p.classList.contains('is-shut') && p._unshut) p._unshut(); // a row closed to its name on a phone
+    if (p.classList && p.classList.contains('sub-item') && p.classList.contains('closed') && p._open) p._open();
+  }
+}
+
 const live = (el) => !!(el && el.isConnected);
 const fieldOf = (obj, key) => { const m = obj && FIELDS.get(obj); const el = m && m.get(key); return live(el) ? el : null; };
 
@@ -29,10 +40,7 @@ export function findBox(box) {
   (box.owners || []).forEach((it) => { const c = CARDS.get(it); if (live(c) && c.classList.contains('closed') && c._open) c._open(); });
   const el = fieldOf(box.obj, box.key) || (box.parent ? fieldOf(box.parent, box.pkey) : null);
   if (!el) return null;
-  for (let p = el.parentElement; p; p = p.parentElement) { // a closed Advanced box or folding group around it
-    if (p.tagName === 'DETAILS' && !p.open) p.open = true;
-    if (p.classList && p.classList.contains('sub-item') && p.classList.contains('closed') && p._open) p._open();
-  }
+  openAround(el);
   return el;
 }
 

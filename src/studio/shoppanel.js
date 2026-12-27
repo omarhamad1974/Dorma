@@ -19,7 +19,7 @@ const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const canEdit = () => !Admin.readOnly;
 
-/** Where each product shows: the shop sections on pages, in modals and in saved blocks. */
+/** Where each product shows: the shop sections on pages, in modals and in saved sections. */
 function shopPlaces(D) {
   const out = [];
   const look = (list, where, go) => (list || []).forEach((s) => {
@@ -28,7 +28,7 @@ function shopPlaces(D) {
   });
   (D.pages || []).forEach((p) => look(p.sections, 'Page: ' + (plain(p.title) || p.id), () => { Admin.sel.pages = p.id; openPanel('pages'); }));
   (D.modals || []).forEach((m) => look(m.sections, 'Pop-up: ' + (m.name || plain(m.title) || m.id), () => { Admin.sel.modals = m.id; openPanel('modals'); }));
-  (D.blocks || []).forEach((b) => { if (b.section && b.section.type === 'shop') out.push({ where: 'Block: ' + plain(b.name), go: () => { Admin.sel.blockLib = b.id; openPanel('blockLib'); }, sec: b.section, hidden: false }); });
+  (D.blocks || []).forEach((b) => { if (b.section && b.section.type === 'shop') out.push({ where: 'Saved section: ' + plain(b.name), go: () => { Admin.sel.blockLib = b.id; openPanel('blockLib'); }, sec: b.section, hidden: false }); });
   return out;
 }
 

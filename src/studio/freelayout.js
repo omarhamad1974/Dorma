@@ -10,7 +10,9 @@
 
 export const SCREENS = [['desk', 'Computer', 12], ['tab', 'Tablet', 6], ['phone', 'Phone', 4]];
 export const COLS = { desk: 12, tab: 6, phone: 4 };
-export const BOX_KINDS = [['text', 'Words'], ['picture', 'Picture'], ['button', 'Button'], ['shape', 'Shape'], ['icon', 'Icon']];
+export const BOX_KINDS = [['text', 'Words'], ['picture', 'Picture'], ['button', 'Button'], ['buttons', 'Buttons (a group)'], ['flow', 'Flow'], ['logo', 'Logo'], ['shape', 'Shape'], ['icon', 'Icon'], ['saved', 'Saved section (form, accordion, cards, slider…)']];
+/** Boxes whose height follows what is in them. */
+export const growsTall = (b) => !!b && (b.kind === 'saved' || b.kind === 'flow' || b.kind === 'buttons');
 export const TEXT_SIZES = [['xl', 'Very big title'], ['l', 'Title'], ['m', 'Sub-title'], ['s', 'Paragraph'], ['xs', 'Small label']];
 export const SHAPES = [['rect', 'Rectangle'], ['round', 'Rounded panel'], ['circle', 'Circle'], ['line', 'Line'], ['ring', 'Ring'],
   ['sparkle', 'Sparkle (four points)'], ['star', 'Star'], ['dots', 'Dot grid'], ['blob', 'Soft blob'], ['half', 'Half circle'], ['pill', 'Pill']];
@@ -139,14 +141,20 @@ export function restack(boxes, box, how) {
 /** A new box of a kind, placed under everything else on computers. */
 export function newBox(kind, boxes, uid) {
   const r = (boxes && boxes.length) ? rowsUsed(boxes, 'desk') + 1 : 1;
-  const base = { id: uid('fb'), kind: BOX_KINDS.some((k) => k[0] === kind) ? kind : 'text', at: { desk: { c: 1, r, w: kind === 'button' ? 3 : kind === 'icon' ? 1 : 6, h: kind === 'picture' ? 4 : kind === 'icon' || kind === 'button' ? 1 : 2 } } };
+  const base = { id: uid('fb'), kind: BOX_KINDS.some((k) => k[0] === kind) ? kind : 'text', at: { desk: { c: 1, r, w: kind === 'button' || kind === 'logo' ? 3 : kind === 'icon' ? 1 : 6, h: kind === 'picture' || kind === 'saved' ? 4 : kind === 'icon' || kind === 'button' ? 1 : 2 } } };
   if (base.kind === 'text') Object.assign(base, { text: { en: 'Your words here', ar: 'اكتب هنا' }, size: 'l', align: 'start', valign: 'center' });
   if (base.kind === 'picture') Object.assign(base, { media: '', fit: 'cover', round: true, frame: '', outline: false, cut: false });
   if (base.kind === 'button') Object.assign(base, { button: { label: { en: 'Get in touch', ar: 'تواصل معنا' }, action: { type: 'none', target: '' } }, align: 'start', valign: 'center' });
   if (base.kind === 'shape') Object.assign(base, { shape: 'round', color: '', opacity: 0.25, decor: true });
   if (base.kind === 'icon') Object.assign(base, { icon: '', color: '', align: 'center', valign: 'center' });
+  if (base.kind === 'buttons') Object.assign(base, { items: [newButton({ en: 'Get in touch', ar: 'تواصل معنا' }), newButton({ en: 'See more', ar: 'المزيد' }, 'link')], stack: false, align: 'start', valign: 'center' });
+  if (base.kind === 'flow') Object.assign(base, { flowId: '', display: '', valign: 'center' });
+  if (base.kind === 'logo') Object.assign(base, { version: 'auto', size: 120, phone: '', loop: 'none', align: 'start', valign: 'center' });
+  if (base.kind === 'saved') Object.assign(base, { blockId: '', valign: 'start' });
   return base;
 }
+/** One button of a group. */
+export const newButton = (label = { en: 'New button', ar: 'زر جديد' }, look = '') => ({ button: { label, action: { type: 'none', target: '' } }, look });
 /** A copy of a box, one row lower, with a new id. */
 export function duplicateBox(box, uid) {
   const b = JSON.parse(JSON.stringify(box)); b.id = uid('fb');
