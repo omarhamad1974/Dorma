@@ -3,7 +3,7 @@
    photo the editor marks the print area once with four corners (and a bend for round things like mugs); after that
    any design (this site's logo or a Library picture) is put on every photo in the browser, with the photo's folds
    and shadows showing through, and each result is saved as a NEW Library item. Post pictures, Video maker and
-   Ads only carousels then use it like any other picture. Nothing is sent to an outside service.
+   your carousels then use it like any other picture. Nothing is sent to an outside service.
    Settings and the product photos live in cfg.mockups (each site has its own, like its own logo and Library).
    This file has no DOM code (settings, geometry, names), so it is tested on its own (tests/mockup.test.ts).
    The studio screens and drawing live in mockuppanel.js. */

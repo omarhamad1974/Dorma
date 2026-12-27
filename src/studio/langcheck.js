@@ -10,6 +10,8 @@ import { siteEyebrowsHidden, galleryTitlesHidden, GALLERY_TITLE_TYPES } from './
 import { SKIP_KEYS, readBox, modalFields } from './translate';
 import { connections } from './connections';
 import { boxRole } from './fillmissing';
+import { blockById } from './blocks';
+import { savedPanel } from './adcarousels';
 
 const isTx = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => k === 'en' || k === 'ar');
 const P = (v) => (isTx(v) ? String(v.en || v.ar || '') : v == null ? '' : String(v));
@@ -109,8 +111,8 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
     if (!sec || typeof sec !== 'object') return;
     let s = sec, go = { ...base.go, section: sec.id }, where = base.where;
     if (sec.type === 'block') { // a linked saved section: its words live in the block, shown here
-      const b = (Array.isArray(cfg.blocks) ? cfg.blocks : []).find((x) => x && x.id === sec.blockId); if (!b || !b.section) return;
-      s = b.section; go = { panel: 'blockLib', sel: b.id }; where = [...where, 'Saved section: ' + (P(b.name) || b.id)];
+      const b = blockById(cfg, sec.blockId); if (!b || !b.section) return;
+      s = b.section; go = { panel: savedPanel(b.id), sel: b.id }; where = [...where, (b.carousel ? 'Carousel: ' : 'Saved section: ') + (P(b.name) || b.id)];
     }
     const T = types[s.type]; if (!T) return;
     const name = P(s.title) || P(s.eyebrow) || T.label || s.type;

@@ -100,9 +100,9 @@ export function previewTarget(D, panel, sel = {}, focusSec = '') {
     if (kind === 'modal') return { page: null, sec: null, modal: id || null };
     if (kind === 'page' && pages.some((p) => p.id === id)) return { page: id, sec: focusSec || sec || null, modal: null };
   }
-  if (panel === 'socialAds') { // an ads only carousel, shown on its own (site.js: #_ad/<id>); never on the site
+  if (panel === 'carouselLib') { // a carousel of the list, shown on its own (site.js: #_ad/<id>)
     const list = ((D && D.adCarousels) || []).filter((x) => x && x.id);
-    const a = list.find((x) => x.id === sel.socialAds) || list[0];
+    const a = list.find((x) => x.id === sel.carouselLib) || list[0];
     return { page: a ? '_ad/' + a.id : null, sec: null, modal: null };
   }
   if (panel === 'blockLib') { // a saved section, shown on its own (site.js: #_blk/<id>)

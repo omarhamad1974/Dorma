@@ -11,6 +11,7 @@ import { typePicker } from './typepick';
 import { IC, Admin, toast, touch, openPanel, confirmInline, makePage, PAGE_TEMPLATES, secTitle } from './admin';
 import { keyOf, linksTo, duplicatePage, duplicateSection, nudge, moveSection, deletePage, outlineStats, makeHistory } from './outlinemodel';
 import { designSettings } from './restyle';
+import { blockById } from './blocks';
 import './outline.css';
 
 const OIC = {
@@ -119,7 +120,7 @@ function panelOutline(body){
   }
 
   function sectionRow(p, s, si){
-    const designsOn = designSettings(D).on && !(s.type === "block" && !(D.blocks || []).some(b => b && b.id === s.blockId));
+    const designsOn = designSettings(D).on && !(s.type === "block" && !blockById(D, s.blockId));
     const T = SECTION_TYPES[s.type] || { label: s.type || "Section" }, secs = p.sections;
     const name = secTitle(s);
     const isNew = Store.live && !liveSecs.has(s.id);

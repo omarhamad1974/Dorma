@@ -58,7 +58,7 @@ export const TAB_SAY = {
   socialQuick: 'Make posts, pictures and a video in one go.',
   social: 'Turn site text into posts for each network.',
   socialCarousel: 'Swipe posts made of several slides.',
-  socialAds: 'Carousels made only for ads.',
+  carouselLib: 'Make a carousel, time it, then use it on pages, in videos and in posts.',
   dish: 'Your team\'s board: one plate each, every task on one plate.',
   pipeline: 'Every sale on one board, from the first message to won or lost.',
   campaignResults: 'Tagged links and how many visits and enquiries each campaign brought.',

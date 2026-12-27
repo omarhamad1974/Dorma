@@ -135,10 +135,10 @@ function makerSources(cfg){
     });
   });
   socialSources(cfg).forEach(s=>{ if (s.type==="flow"||s.type==="item") return;
-    put({ key:s.key, type:s.type, group:s.type==="page"?"Pages":s.type==="post"?"Blog posts":s.type==="ad"?"Ads only carousels":"Sections"+(s.page?" · "+(s.page.en||s.page.ar):""),
+    put({ key:s.key, type:s.type, group:s.type==="page"?"Pages":s.type==="post"?"Blog posts":s.type==="ad"?"Your carousels":"Sections"+(s.page?" · "+(s.page.en||s.page.ar):""),
       title:{...s.title}, text:{...s.summary}, image:s.image||"" }); });
   /* each carousel slide, news slider story and flow step on its own */
-  storySources(cfg).forEach(st=>st.slides.forEach(x=>put({ key:x.key, type:st.kind==="flow"?"step":"slide", group:(st.kind==="flow"?"Flow steps · ":st.kind==="news"?"News slider · ":st.kind==="quotes"?"Testimonials · ":st.ad?"Ads only slides · ":"Carousel slides · ")+(st.label.en||st.label.ar),
+  storySources(cfg).forEach(st=>st.slides.forEach(x=>put({ key:x.key, type:st.kind==="flow"?"step":"slide", group:(st.kind==="flow"?"Flow steps · ":st.kind==="news"?"News slider · ":st.kind==="quotes"?"Testimonials · ":st.ad?"Your carousels · ":"Carousel slides · ")+(st.label.en||st.label.ar),
     title:{...x.title}, text:{...x.text}, image:x.image||"" })));
   return out;
 }
@@ -158,9 +158,9 @@ function storySources(cfg){
   const carSlides=(s,pre)=>(s.slides||[]).filter(x=>x&&!x.hidden).map((x,i)=>{ const own=x.timing&&+x.timing.duration, car=s.timing&&+s.timing.duration;
     return { key:pre+":"+i, title:plainTx(x.title), text:plainTx(x.lede), eyebrow:plainTx(x.eyebrow), flowLine:flowLine(x.flowId||s.flowId),
       image:x.media||s.defaultMedia||"", seconds:own>0?own:car>0?car:(+G.duration>0?+G.duration:+M.slideDuration||7) }; }).filter(x=>hasTx(x.title)||x.image);
-  /* Social → Ads only carousels first: made for ads, never on the site (adcarousels.js) */
+  /* My carousels first (adcarousels.js) */
   adCarousels(cfg).forEach(a=>{ const slides=carSlides(a,"as:"+a.id);
-    if (slides.length) out.push({ key:"ad:"+a.id, kind:"carousel", group:"Ads only carousels", label:{ en:"Ads only · "+adName(a), ar:"" }, page:a.linkPage||"", ad:true, slides }); });
+    if (slides.length) out.push({ key:"ad:"+a.id, kind:"carousel", group:"Your carousels", label:{ en:adName(a), ar:"" }, page:a.linkPage||"", ad:true, slides }); });
   (cfg.pages||[]).forEach(p=>(p.sections||[]).forEach(s=>{
     if (!s||s.hidden) return;
     const page=plainTx(p.title);
