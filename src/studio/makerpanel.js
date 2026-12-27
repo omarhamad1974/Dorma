@@ -13,6 +13,7 @@ import { sourceSelect } from './sourcepick';
 import { PLATFORM_NAME, FORMATS, newEntry, nextRhythmDate } from './social';
 import { aiButton } from './ai';
 import { openSavedPost } from './postpanel';
+import { openFilm } from './carouselfilmpanel';
 import { VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_LIST, LIMITS, styleColors, makerSources, normalizeMaker, normalizeVideo, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, STORY_TEXT, storySources, slidesFromStory, SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite, RECORD_MODES, recordModeFor } from './maker';
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
@@ -567,6 +568,7 @@ function savedCard(D,M,plan,a,redraw){
   const cap=a.caption&&(a.caption.en||a.caption.ar)?a.caption:null;
   const open=()=>{ if (!a.settings){ toast("This one was saved without its settings."); return; }
     if (a.kind==="video"&&typeof a.source==="string"&&a.source.startsWith("vt:")&&Array.isArray(M.vt&&M.vt.projects)&&M.vt.projects.some(x=>x&&x.id===a.source.slice(3))){ M.vt.cur=a.source.slice(3); save(); openPanel("socialTemplates"); }
+    else if (a.kind==="video"&&a.settings.film){ if (!openFilm(a.settings.film,a.settings)) toast("The carousel this video was made from is no longer in My carousels."); }
     else if (a.kind==="video"){ M.video=normalizeVideo(a.settings); VS.result=null; save(); openPanel("socialVideo"); }
     else if (a.kind==="carousel"){ M.carousel={...a.settings}; save(); openPanel("socialCarousel"); }
     else openSavedPost(a.settings); };

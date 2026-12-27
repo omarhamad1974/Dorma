@@ -38,7 +38,10 @@ function txt(v,lang=LANG.cur){ if (!isTx(v)) return v; const a=v[lang], b=v[lang
 /** For the studio's own lists and labels: English, else Arabic. */
 const plain = v => isTx(v) ? (blank(v.en)?(v.ar??""):v.en) : v;
 function siteLangs(cfg){ const l=cfg&&cfg.site&&cfg.site.languages; return l==="ar"?["ar"]:l==="both"?["en","ar"]:["en"]; }
-function pickLang(cfg){ const ls=siteLangs(cfg); let p=null; try { p=localStorage.getItem("dorma.lang"); } catch(e){ /* blocked */ }
+/** A language for this window only (the preview of a video, a carousel being filmed): nothing is remembered, unlike setLang. */
+let ownLang="";
+function forceLang(l){ ownLang=l||""; }
+function pickLang(cfg){ const ls=siteLangs(cfg); if (ls.includes(ownLang)) return ownLang; let p=null; try { p=localStorage.getItem("dorma.lang"); } catch(e){ /* blocked */ }
   return ls.includes(p)?p:(ls.includes(cfg.site.defaultLang)?cfg.site.defaultLang:ls[0]); }
 function setLang(l){ try { localStorage.setItem("dorma.lang",l); } catch(e){ /* blocked */ } }
 function setDocLang(lang){ const d=document.documentElement; d.lang=lang; d.dir=lang==="ar"?"rtl":"ltr"; }
@@ -56,8 +59,10 @@ const esc = s => String(plain(s)??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&
 const deviceReduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* Less motion: the visitor's device asks for it, or the page's motion level is Static (motionlevel.js). A live binding:
    every module that imports it sees the change made by setReduce in renderSite. */
-let reduce = deviceReduce;
-function setReduce(on){ reduce = !!on || deviceReduce; document.documentElement.classList.toggle("ml-static", reduce); }
+let reduce = deviceReduce, filmed = false;
+/** A carousel being filmed always moves, whatever this device or the page asks for (carouselfilm.js). */
+function forceMotion(){ filmed = true; }
+function setReduce(on){ reduce = !filmed && (!!on || deviceReduce); document.documentElement.classList.toggle("ml-static", reduce); }
 function h(tag, attrs={}, ...kids){
   const el=document.createElement(tag);
   for (const [k,v] of Object.entries(attrs||{})){
@@ -700,4 +705,4 @@ function renderProse(cfg,text){
 const fmtDate=d=>{ const t=Date.parse(d); return isNaN(t)?"":new Date(t).toLocaleDateString(LANG.cur==="ar"?"ar-u-nu-latn":"en-GB",{day:"numeric",month:"short",year:"numeric"}); };
 const categoryLabel=(cfg,id)=>plain(((cfg.categories||[]).find(c=>c.id===id)||{}).label)||"";
 
-export { modelThumb, modelTone, LOGO_PLACES, SILVER_PRESETS, LOGO_DEFAULTS, LOGO_SIZES, cleanLogoSvg, svgDataUrl, versionUrl, logoVersionUrl, silverCss, logoFor, logoHtml, logoNode, siteMode, setSiteMode, storedMode, deviceMode, lightLogoUrl, BUILTIN_LOGO_COLOUR, loadFonts, sectionVars, modalVars, modalLook, flowBlock, noteIn, hexOk, accentVars, headerVars, flowColors, flowAnim, slideLook, setVar, ui, LANGS, LANG, isTx, txt, plain, siteLangs, pickLang, setLang, setDocLang, localize, NUM, pn, TIMING_PARTS, cue, BUILTIN_LOGO_WHITE, brandLogoUrl, libPathOk, libraryUrl, inlineMd, renderProse, fmtDate, categoryLabel, $, $$, pad, clone, uid, esc, reduce, setReduce, deviceReduce, h, ARROW_SVG, svgEl, SVG_TAGS, SVG_ATTRS, sanitizeSvg, iconSvg, hexRgb, rgba, applyTheme, EASES, ease, ioEase, sceneCache, sceneCanvas, mediaItem, mediaUrl, mediaNode, SHOWN, isMoving, mediaBox, OV_BLENDS, overlayFor, overlayCss, overlayEl, sepEl, captionEl, captionShown, captionFor, PRESETS, TO, presetTween, flowItemEl, renderFlow, animateFlow, runAction, buttonEl, eyebrowEl, emphasize, richText, splitTitle, revealTitle };
+export { modelThumb, modelTone, LOGO_PLACES, SILVER_PRESETS, LOGO_DEFAULTS, LOGO_SIZES, cleanLogoSvg, svgDataUrl, versionUrl, logoVersionUrl, silverCss, logoFor, logoHtml, logoNode, siteMode, setSiteMode, storedMode, deviceMode, lightLogoUrl, BUILTIN_LOGO_COLOUR, loadFonts, sectionVars, modalVars, modalLook, flowBlock, noteIn, hexOk, accentVars, headerVars, flowColors, flowAnim, slideLook, setVar, ui, LANGS, LANG, isTx, txt, plain, siteLangs, pickLang, forceLang, setLang, setDocLang, localize, NUM, pn, TIMING_PARTS, cue, BUILTIN_LOGO_WHITE, brandLogoUrl, libPathOk, libraryUrl, inlineMd, renderProse, fmtDate, categoryLabel, $, $$, pad, clone, uid, esc, reduce, setReduce, forceMotion, deviceReduce, h, ARROW_SVG, svgEl, SVG_TAGS, SVG_ATTRS, sanitizeSvg, iconSvg, hexRgb, rgba, applyTheme, EASES, ease, ioEase, sceneCache, sceneCanvas, mediaItem, mediaUrl, mediaNode, SHOWN, isMoving, mediaBox, OV_BLENDS, overlayFor, overlayCss, overlayEl, sepEl, captionEl, captionShown, captionFor, PRESETS, TO, presetTween, flowItemEl, renderFlow, animateFlow, runAction, buttonEl, eyebrowEl, emphasize, richText, splitTitle, revealTitle };

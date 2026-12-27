@@ -1,0 +1,46 @@
+/* ================= A CAROUSEL AS A VIDEO: ITS CHOICES =================
+   What My carousels › Make a video remembers for each carousel, and what is worked out from it: shapes, languages, about
+   how long one round takes. Filming: carouselfilm.js. Screen: carouselfilmpanel.js. Pure, no DOM. tests/carouselfilm.test.ts. */
+import { VIDEO_SIZES } from './maker';
+import { AD_SHAPES } from './adcarousels';
+import { timeOf } from './carouseltime';
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+/** The longest video, in seconds: beyond this a file no longer fits the Library in good quality. */
+export const FILM_MAX = 180;
+export const FILM_DEFAULTS = { shape: 'vertical', lang: 'en', logo: true, music: '', volume: 0.8, musicStart: 0, fadeOut: true };
+
+/** The choices of one carousel, with every gap filled. like: the carousel's own preview shape; langs: the site's languages. */
+export function normalizeFilm(f, { langs = ['en'], like = '' } = {}) {
+  const o = isObj(f) ? f : {}, out = { ...FILM_DEFAULTS, ...o };
+  if (!VIDEO_SIZES.some((s) => s[0] === o.shape)) out.shape = VIDEO_SIZES.some((s) => s[0] === like) ? like : FILM_DEFAULTS.shape;
+  if (!(langs.includes(out.lang) || (out.lang === 'both' && langs.length > 1))) out.lang = langs[0];
+  out.logo = out.logo !== false; out.fadeOut = out.fadeOut !== false; out.music = typeof out.music === 'string' ? out.music : '';
+  const v = +out.volume; out.volume = isFinite(v) ? Math.max(0, Math.min(1, v)) : FILM_DEFAULTS.volume; out.musicStart = Math.max(0, +out.musicStart || 0);
+  out.post = isObj(o.post) ? o.post : {};
+  return out;
+}
+/** The languages to make, one video each. */
+export const filmLangs = (f, langs) => (f.lang === 'both' ? langs : [f.lang]);
+/** A shape's video size and the size the carousel is shown at while it is filmed: { w, h, view: [key, label, width, height] }. */
+export function filmSize(shape) {
+  const s = VIDEO_SIZES.find((x) => x[0] === shape) || VIDEO_SIZES[0]; return { w: s[2], h: s[3], view: AD_SHAPES.find((x) => x[0] === s[0]) };
+}
+/** Two videos with the same signature show the same thing. */
+export const filmSig = (a, f, lang) => { const { post: _post, lang: _lang, ...look } = f; return JSON.stringify([a, look, lang]); };
+
+/** About how long one round takes. The first slide's time starts when its words are in; every change adds its own. rows: carouseltime.js carouselTimes. */
+export function filmLength(rows, motion = {}, sec = {}) {
+  let t = 0, first = true;
+  (rows || []).filter((r) => !r.hidden).forEach((r) => {
+    const change = Math.max(0.7, timeOf({ motion }, sec, r.slide, 'change').v || 0);
+    if (first) t += 0.35 + 1.1 + Math.max(0, ...r.lines.filter((l) => l.key !== 'flow').map((l) => l.at)); else t += change;
+    first = false; t += r.stay + r.steps * change;
+  });
+  return Math.round(t * 10) / 10;
+}
+/** The post format of a network that this shape fits best: the nearest in proportion. formats: social.js FORMATS[net]. */
+export function formatFor(formats, shape) {
+  const { w, h } = filmSize(shape), want = Math.log(w / h); let best = '', off = Infinity;
+  (formats || []).forEach(([k, , fw, fh]) => { const d = Math.abs(Math.log(fw / fh) - want); if (d < off) { off = d; best = k; } }); return best;
+}

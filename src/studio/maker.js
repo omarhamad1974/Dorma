@@ -417,6 +417,7 @@ function normalizeMaker(m){
     templates:(Array.isArray(m.templates)?m.templates:[]).map(normalizeTemplate).filter(Boolean), categories:cats,
     adTemplates:(Array.isArray(m.adTemplates)?m.adTemplates:[]).map(normalizeAdTemplate).filter(Boolean),   // own ad video templates
     carousel:isObj(m.carousel)?m.carousel:{},   // Carousel posts (carousel.js normalizes it)
+    films:isObj(m.films)?m.films:{},   // My carousels › Make a video: the choices per carousel (carouselfilmplan.js normalizes them)
     vt:isObj(m.vt)?m.vt:{}, recordMode };                   // Social › Video templates: the videos made there (videotemplates.js normalizes it)   // Carousel posts (carousel.js normalizes it)
 }
 let seq=0;

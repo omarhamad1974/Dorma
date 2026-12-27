@@ -19,25 +19,26 @@ async function firstFrame(m) {
 export function hallWalk(cfg, { set, bg, counts, pic, words, text, onFail }) {
   const el = h('div', { class: 'hc-hall', 'aria-hidden': 'true' }), rtl = document.documentElement.dir === 'rtl', isPhone = () => innerWidth <= 760;
   let phone = isPhone(), plan = hallPlan(counts, { phone, rtl }), scene = null, run = 0, near = false, seen = false, gone = false, was = false, W = 0, H = 0;
-  let slide = 0, step = -1, n = 0, cam = null, from = null, was0 = 0, t0 = 0, D = 0.01, far = false; const asked = new Set();
+  let slide = 0, step = -1, n = 0, cam = null, from = null, was0 = 0, t0 = 0, D = 0.01, far = false; const asked = new Set(), hung = new Set(); // hung: asked for and settled, shown or not
   /* phones: the room above the words, measured now and then and followed smoothly */
   let room = null, goal = null, beat = 0;
   const follow = () => { if (!phone || !text) { room = null; return; } if (!goal || beat++ % 15 === 0) { const r = el.getBoundingClientRect(), w = wordsTop(text), hd = document.querySelector('.site-head'); if (r.height && w != null) { const top = hd ? (hd.offsetHeight + 6) / r.height : 0.1; goal = [top, Math.max(top + 0.14, Math.min(0.6, (w - r.top) / r.height - 0.012))]; } }
     if (goal) room = room ? room.map((v, i) => v + (goal[i] - v) * 0.1) : goal; };
   const stand = (i) => standAt(plan, i, W / H || 1.6, { rtl, words: words(plan.prints[i].slide), room });
   const hang = () => { if (!scene) return; const want = new Set(picturesNear(plan, n)), mine = run; if (n > plan.prints.length - 3) [0, 1].forEach((i) => i < plan.prints.length && want.add(i));
-    plan.prints.forEach((q, i) => { if (!want.has(i)) { if (scene.has(i)) scene.hang(i, null); asked.delete(i); return; } if (asked.has(i)) return; asked.add(i);
-      const id = pic(q.slide, q.step, phone), m = id && mediaItem(cfg, id); if (!m) return;
-      (m.kind === 'video' ? firstFrame(m) : picture(cfg, id, 1400)).then((p) => { if (p && scene && mine === run && asked.has(i)) scene.hang(i, p, m.fx ?? 0.5, m.fy ?? 0.5); }).catch(() => {}); }); };
+    plan.prints.forEach((q, i) => { if (!want.has(i)) { if (scene.has(i)) scene.hang(i, null); asked.delete(i); hung.delete(i); return; } if (asked.has(i)) return; asked.add(i);
+      const id = pic(q.slide, q.step, phone), m = id && mediaItem(cfg, id); if (!m) { hung.add(i); return; }
+      (m.kind === 'video' ? firstFrame(m) : picture(cfg, id, 1400)).then((p) => { if (p && scene && mine === run && asked.has(i)) scene.hang(i, p, m.fx ?? 0.5, m.fy ?? 0.5); }).catch(() => {}).then(() => { if (mine === run && asked.has(i)) hung.add(i); }); }); };
   const size = () => { W = el.clientWidth; H = el.clientHeight; if (!W || !H) return; if (isPhone() !== phone) { phone = !phone; plan = hallPlan(counts, { phone, rtl }); from = cam = null; if (scene) { release(); load(); } } if (scene) scene.size(W, H); };
   const load = () => { if (scene || gone) return; const mine = ++run; import('./walkgl').then((gl) => { if (gone || !near || mine !== run) return; scene = gl.hallScene({ plan, set, bg }); el.append(scene.canvas); size(); hang(); }).catch((e) => { console.warn('The hall could not open', e); release(); if (!gone) onFail(); }); };
-  const release = () => { run++; asked.clear(); if (scene) { scene.dispose(); scene = null; } };
+  const release = () => { run++; asked.clear(); hung.clear(); if (scene) { scene.dispose(); scene = null; } };
   const frame = () => { if (gone) return; if (el.isConnected) was = true; else if (was) { stop(); return; } if (!scene || !seen || !W || !H) return;
     follow(); const t = performance.now(), p = (t - t0) / 1000 / D; cam = walkAt(from, stand(n), p, { far, still: reduce }); scene.draw(cam, cam.there ? n : was0, { sway: reduce ? 0 : Math.sin(t / 2600) * 0.7, quick: reduce }); };
   const farOff = new IntersectionObserver((es) => { const v = es[es.length - 1].isIntersecting; if (v === near) return; near = v; if (v) load(); else release(); }, { rootMargin: '800px 0px' });
   const eye = new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; }), ro = new ResizeObserver(size);
   const stop = () => { if (gone) return; gone = true; gsap.ticker.remove(frame); farOff.disconnect(); eye.disconnect(); ro.disconnect(); release(); };
   gsap.ticker.add(frame); farOff.observe(el); eye.observe(el); ro.observe(el);
+  /** @type {any} */ (el)._ready = () => !!scene && asked.size > 0 && [...asked].every((i) => hung.has(i)); // for a film of it (carouselfilm.js)
   return {
     el, stop,
     /** Walks to a slide (step -1) or one of its steps, in `time` seconds. */

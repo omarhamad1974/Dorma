@@ -477,7 +477,7 @@ const SECTIONS={
       gsap.fromTo(n,{scale:i%2?1.03:z,xPercent:dirs[0],yPercent:dirs[1]},{scale:i%2?z:1.03,xPercent:-dirs[0],yPercent:-dirs[1],duration:+M.kbDuration||10,ease:"sine.inOut",overwrite:true}); };
     const setActive=i=>{ SRC.forEach((el,j)=>{ if (el) el.hidden=j!==i; }); curEl.textContent=pad(i+1); if (CS==="bars") setBars(i); scn.textContent=NUM.on?"SC "+pad(i+1):"SC"; [...dots.children].forEach((d,j)=>{ d.classList.toggle("on",j===i); d.setAttribute("aria-selected",j===i?"true":"false"); }); };
     // A slide stays until the visitor moves on when the carousel does not autoplay or the slide is set to stay.
-    const holds=i=>sec.autoplay===false || !!(slides[i]||{}).hold;
+    const holds=i=>!Site.filming&&(sec.autoplay===false || !!(slides[i]||{}).hold); // a film always goes on
     const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)){ barP(1); return; } const n=scenesOf(i).length, Q=timing(i), dur=(n?(stp<0?Q.first:Q.step):Q.duration)*(reduce?1.6:1);
       const pp={p:0}; prog=gsap.to(pp,{p:1,duration:dur,ease:"none",onUpdate:()=>barP((stp+1+pp.p)/(n+1)),onComplete:()=>{ const nx=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); if (Site.preview&&Site.heroStay&&nx.slide!==cur) return; go(nx.slide,1,nx.step); }});
       if (modalIsOpen()) prog.pause(); };
@@ -516,7 +516,7 @@ const SECTIONS={
     async function go(n,dir,st=-1){
       if (!S[n]||(n===cur&&st===stp)) return; if (busy){ if (STAY) want=[n,dir,st]; return; } busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
       const from=cur, a=scene(cur,stp), b=scene(n,st), same=n===cur, D=timing(n).change||.01, E=ioEase(cfg);
-      if (a!==b&&(dotted||STAY)&&!reduce){ await ready(b.par); if (!root.isConnected) return; }
+      if (a!==b&&(dotted||STAY)&&!reduce){ Site.heroWait=true; await ready(b.par); Site.heroWait=false; if (!root.isConnected) return; }
       if (a!==b) gsap.set(b.el,{zIndex:2,visibility:"visible",clipPath:"inset(0% 0% 0% 0%)",opacity:1,scale:1,xPercent:0}); if (a!==b) gsap.set(a.el,{zIndex:1});
       a.el.setAttribute("aria-hidden","true"); b.el.setAttribute("aria-hidden","false");
       cur=n; stp=st; told(); if (!same) setActive(n); setSound(st<0?n:-1); const dots=a!==b&&dotted&&!reduce?dotsTween(a,b,n,st,D):null; if (a!==b) kb(n+st+1,b);
@@ -550,7 +550,7 @@ const SECTIONS={
     root._after=()=>{
       told();
       gsap.set(S[cur].el,{visibility:"visible"}); S[cur].el.setAttribute("aria-hidden","false"); setActive(cur); kb(cur); applyLook(cur); setSound(cur);
-      if (!reduce) gsap.from(S[cur].el,{opacity:0,duration:1.6,ease:"power2.out"});
+      if (!reduce&&!Site.filming) gsap.from(S[cur].el,{opacity:0,duration:1.6,ease:"power2.out"});
       showFlow(cur); drawLines(cur); showStep(cur,-1,false); near(); playFlow(cur,.35);
       textIn(.35).eventCallback("onComplete",()=>startProg(cur));
     };

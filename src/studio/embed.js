@@ -8,6 +8,7 @@ import { Site, renderSite, openModal } from './site';
 import { mountEmbedTools, cardAt } from './embedtools';
 import { normText } from './pagetools';
 import { goPage } from './pagechangesite';
+import { forceLang } from './core';
 
 export const isEmbed = () => { try { return new URLSearchParams(location.search).has('dpreview') && window.parent !== window; } catch { return false; } };
 
@@ -33,6 +34,12 @@ export function bootEmbed() {
     }));
     else { if (tools) tools.redrawn(); requestAnimationFrame(() => requestAnimationFrame(showMarks)); }
   };
+  /* a carousel filmed for a video (carouselfilmpanel.js): the studio then draws its frames with window.dormaFilm */
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.type !== 'dorma:film') return;
+    import('./carouselfilm').then((m) => m.filmCarousel(e.data.film)).then((F) => { /** @type {any} */ (window).dormaFilm = F; window.parent.postMessage({ type: 'dorma:film-ready' }, location.origin); })
+      .catch((x) => { console.error('film', x); window.parent.postMessage({ type: 'dorma:film-error', why: String((x && x.message) || x) }, location.origin); });
+  });
   Site.onHero = (slide, step) => window.parent.postMessage({ type: 'dorma:at', slide, step }, location.origin);
   const toSection = (id) => requestAnimationFrame(() => requestAnimationFrame(() => {
     const el = document.getElementById('sec-' + id); if (el) el.scrollIntoView({ block: 'start' });
@@ -43,7 +50,8 @@ export function bootEmbed() {
     if (e.origin !== location.origin || e.source !== window.parent) return;
     const d = e.data; if (!d || d.type !== 'dorma:preview') return;
     if (d.cfg) { Store.draft = normalize(d.cfg); }
-    const go = d.go || null;
+    const go = d.go || null; if (go && go.lang != null) forceLang(go.lang); // a video in one language (adpreview.js)
+    if (go && go.bare != null) document.documentElement.classList.toggle('film-look', !!go.bare);
     if (go && go.slide != null) { Site.heroStart = Math.max(0, +go.slide || 0); Site.heroStay = !!go.stay; if (!d.cfg && !d.redraw && Site.heroGo) { Site.heroGo(Site.heroStart, go.step == null ? -1 : go.step); return; } } // the carousel timeline (adpreview.js)
     if (go && go.page != null && go.page !== page()) { history.replaceState(null, '', '#' + go.page); draw(false); }
     else if (d.cfg || d.redraw) draw(true);
