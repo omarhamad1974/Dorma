@@ -13,7 +13,7 @@ export const CAROUSEL_FOLDS = {
   words: WORD_KEYS_CAROUSEL,
   text: ['look'],
   pictures: ['defaultMedia', 'defaultMobileMedia', 'layout', 'sideShape', 'sideColor', 'sideBg', 'sideSize', 'useCutout'],
-  motion: ['autoplay', 'timing', 'replayFlow', 'sound', 'volume'],
+  motion: ['change', 'dotSize', 'steps', 'autoplay', 'timing', 'replayFlow', 'sound', 'volume'],
   layout: ['height', 'heightPx', 'controls', 'arrowsPhone', 'counter', 'nextLabel', 'hud'],
   link: ['flowId'],
 };
