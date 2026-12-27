@@ -15,14 +15,23 @@ import { adPreview } from './adpreview';
 import { carouselTimeline } from './carouseltimepanel';
 import { openCarousel } from './carouselpanel';
 import { openFilm, filmOpen, closeFilm, panelFilm } from './carouselfilmpanel';
+import { servicePick } from './servicepick';
+import { brings, depthOr, fillVoices } from './servicesource';
+import { filmLength } from './carouselfilmplan';
+import { carouselTimes, secsWords } from './carouseltime';
+import './servicepick.css';
 
 const KEY = 'carouselLib', PICKED = new Map();
-const NEW = { on: false, start: '', kind: 'service', service: '', page: '', text: '', pics: '', name: '' };
+/* A new carousel being set up. video: it is made to become a video straight away. */
+const NEW = { on: false, start: '', kind: 'service', src: { id: '', depth: '' }, video: false, page: '', text: '', pics: '', name: '' };
 const canPage = () => ['edit', 'publish'].includes(panelLevel(Store.perms, 'outline'));
 const canSocial = () => !Store.siteId;
 const pageName = (p) => plain(p.title) || p.id;
 const slidesWords = (a) => (a.source === 'tree' ? 'from your services' : (() => { const n = (a.slides || []).filter((x) => x && !x.hidden).length; return n + (n === 1 ? ' slide' : ' slides'); })());
 const usesWords = (a) => { const n = blockUses(Store.draft, a.id).length; return n ? 'on ' + n + (n === 1 ? ' page' : ' pages') : 'not on a page'; };
+const startNew = (video) => { NEW.on = true; NEW.video = video; if (video) NEW.kind = 'service'; openPanel(KEY); };
+/** Opens "Video from a service", with this service picked when one is given. */
+export function newFrom(id, video = false) { NEW.kind = 'service'; NEW.src = { id, depth: '' }; startNew(video && canSocial()); }
 const open = (id) => { Admin.sel[KEY] = id; NEW.on = false; openPanel(KEY); };
 
 export function panelCarouselLib(body) {
@@ -30,7 +39,7 @@ export function panelCarouselLib(body) {
   const f = canSocial() ? filmOpen() : null; if (f && f.id === Admin.sel[KEY] && !NEW.on) { panelFilm(body, f); return; } closeFilm();
   if (NEW.on || !adCarousels(D).length) { newCarousel(body); return; }
   const site = siteCarousels(D);
-  body.append(h('div', { class: 'cln-row field' }, h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New carousel', onclick: () => { NEW.on = true; openPanel(KEY); } }), fromPageRow(site)));
+  body.append(h('div', { class: 'cln-row field' }, h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New carousel', onclick: () => startNew(false) }), canSocial() ? h('button', { class: 'btn', type: 'button', html: IC.plus + 'Video from a service', title: 'Pick a service: its pictures, words and voice come by themselves', onclick: () => startNew(true) }) : null, fromPageRow(site)));
   masterDetail(body, { items: () => adCarousels(D), selKey: KEY, label: (a) => adName(a), kind: (a) => slidesWords(a) + ' · ' + usesWords(a) + (a.tpl ? ' · template' : ''), detail: (a, redraw) => detail(D, a, redraw) });
 }
 /** "Save one from a page": a copy, the page keeps its own. */
@@ -99,38 +108,52 @@ function startArt(sec) {
   return `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="${plain ? esc(sec.objBg || '#0b3a66') : '#0e2440'}"/>${plain ? '' : pic}${ink}${thing}${line(mid ? 84 : 64, y, 8, '#fff')}${line(mid ? 56 : 44, y + 12, 4, '#fff', 0.7)}${steps}</svg>`;
 }
 const BLANK_ART = '<svg viewBox="0 0 160 90" aria-hidden="true"><rect x="8" y="8" width="144" height="74" rx="8" fill="none" stroke="currentColor" stroke-dasharray="5 5" opacity=".5"/><path d="M80 33v24M68 45h24" stroke="currentColor" stroke-width="3" opacity=".7"/></svg>';
+/** What a service brought, in words: "6 slides, about 48 s: 6 pictures, 6 short texts, English voice for 2." */
+function broughtWords(D, plan, video) {
+  const sec = plan.section, slides = JSON.parse(JSON.stringify(sec.slides || [])); fillVoices(D, slides); const b = brings(slides), many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const len = secsWords(Math.round(filmLength(carouselTimes({ ...D, flows: [...(D.flows || []), ...plan.flows] }, sec).rows, D.motion, sec))), v = b.voices;
+  return many(b.slides, 'slide') + (video ? ', about ' + len + ' before any voice' : '') + ': ' + many(b.pictures, 'picture') + ', ' + many(b.texts, 'short text')
+    + (video ? (v.en || v.ar ? ', a voice for ' + [v.en ? v.en + ' in English' : '', v.ar ? v.ar + ' in Arabic' : ''].filter(Boolean).join(' and ') : ', no recorded voice yet (you can record it next)') : '') + '.'
+    + (b.bare.length ? ' No picture to use for ' + b.bare.join(', ') + ': add one in the Library' + (((D.motion || {}).deco || {}).picsMarked === 'strict' ? ', marked For the website.' : '.') : '');
+}
 function newCarousel(body) {
-  const D = Store.draft, starts = carouselStarts(D), first = !adCarousels(D).length;
+  const D = Store.draft, starts = carouselStarts(D), first = !adCarousels(D).length, video = NEW.video && canSocial();
   if (!starts.some((s) => s.id === NEW.start)) NEW.start = starts[0].id;
   if (!NEW.page) NEW.page = D.site.homePage || (D.pages[0] || {}).id || '';
-  const about = () => (NEW.kind === 'service' ? { kind: NEW.service ? 'service' : '', id: NEW.service } : NEW.kind === 'page' ? { kind: 'page', id: NEW.page } : NEW.kind === 'words' ? { kind: NEW.text.trim() ? 'words' : '', text: NEW.text, pics: NEW.pics } : { kind: '' });
-  let plan = null; const say = h('p', { class: 'hint', style: 'margin:0', role: 'status' }), name = h('input', { type: 'text', value: NEW.name, 'aria-label': 'Name of the carousel' });
+  const fits = () => (startSection(D, NEW.start).steps === 'stay' ? 'all' : '1'), deepNow = () => (NEW.src.id ? depthOr(D, NEW.src.id, NEW.src.depth || fits(), 'all') : '');
+  const about = () => (NEW.kind === 'service' ? { kind: NEW.src.id ? 'service' : '', id: NEW.src.id, depth: deepNow(), n: NEW.src.n, lines: NEW.src.lines } : NEW.kind === 'page' ? { kind: 'page', id: NEW.page } : NEW.kind === 'words' ? { kind: NEW.text.trim() ? 'words' : '', text: NEW.text, pics: NEW.pics } : { kind: '' });
+  let plan = null, make = null; const say = h('p', { class: 'hint', style: 'margin:0', role: 'status' }), name = h('input', { type: 'text', value: NEW.name, 'aria-label': 'Name of the carousel' });
   name.addEventListener('input', () => { NEW.name = name.value; });
   const temp = { id: 'ad-new', type: 'heroCarousel' };
   const replan = () => { plan = planCarousel(D, NEW.start, about()); const n = (plan.section.slides || []).length; name.placeholder = plan.name;
-    say.textContent = n + (n === 1 ? ' slide' : ' slides') + (about().kind ? '' : ', with sample words to replace') + '. Everything can be changed on the timeline.'; };
+    if (about().kind === 'service') say.textContent = broughtWords(D, plan, video); else say.textContent = n + (n === 1 ? ' slide' : ' slides') + (about().kind ? '' : ', with sample words to replace') + '. Everything can be changed on the timeline.';
+    if (make) make.disabled = video && !NEW.src.id; };
   replan();
   const cfgOf = () => ({ ...D, flows: [...(D.flows || []), ...plan.flows], adCarousels: [{ ...plan.section, id: 'ad-new', name: plan.name }] });
   const pv = adPreview(temp, { cfgOf, shapes: false, note: 'A preview of what you will get. Nothing is saved until you press Make it.' });
   let t = 0; const changed = () => { clearTimeout(t); t = setTimeout(() => { replan(); pv._push(); }, 250); };
   const tiles = h('div', { class: 'cln-tiles', role: 'radiogroup', 'aria-label': 'Template' });
-  const drawTiles = () => tiles.replaceChildren(...starts.map((s) => h('button', { class: 'cln-tile' + (s.id === NEW.start ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(s.id === NEW.start), title: s.hint, onclick: () => { NEW.start = s.id; drawTiles(); changed(); } },
+  const drawTiles = () => tiles.replaceChildren(...starts.map((s) => h('button', { class: 'cln-tile' + (s.id === NEW.start ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(s.id === NEW.start), title: s.hint, onclick: () => { NEW.start = s.id; drawTiles(); drawAbout(); changed(); } },
     h('span', { html: s.id === 'blank' ? BLANK_ART : startArt(startSection(D, s.id)) }), h('b', { text: s.label }), s.own ? h('small', { text: 'Your template' }) : null)));
   drawTiles();
-  const box = h('div', { class: 'cln-about field' }), KINDS = [['service', 'A service'], ['page', 'A page'], ['words', 'My own words'], ['', 'Sample words']];
+  const box = h('div', { class: 'cln-about field' }), KINDS = [['service', 'A service or folder'], ['page', 'A page'], ['words', 'My own words'], ['', 'Sample words']];
   const drawAbout = () => { box.textContent = '';
-    box.append(h('div', { class: 'chips' }, ...KINDS.map(([k, l]) => h('button', { type: 'button', class: 'chip' + (NEW.kind === k ? ' on' : ''), 'aria-pressed': String(NEW.kind === k), text: l, onclick: () => { NEW.kind = k; drawAbout(); changed(); } }))));
-    if (NEW.kind === 'service') box.append(categorySelect(NEW.service, (v) => { NEW.service = v; changed(); }, { services: true, allLabel: 'Choose a service or a group…' }));
+    if (!video) box.append(h('div', { class: 'chips' }, ...KINDS.map(([k, l]) => h('button', { type: 'button', class: 'chip' + (NEW.kind === k ? ' on' : ''), 'aria-pressed': String(NEW.kind === k), text: l, onclick: () => { NEW.kind = k; drawAbout(); changed(); } }))));
+    if (NEW.kind === 'service') box.append(servicePick(NEW.src, { onChange: changed, fallback: fits }));
     if (NEW.kind === 'page') { const s = h('select', { 'aria-label': 'Page' }, ...D.pages.map((p) => { const o = h('option', { value: p.id, text: pageName(p) }); if (p.id === NEW.page) o.selected = true; return o; })); s.addEventListener('change', () => { NEW.page = s.value; changed(); }); box.append(s); }
     if (NEW.kind === 'words') { const x = h('textarea', { placeholder: 'One slide per line, for example:\nPacked to be noticed: boxes made to your size\nReady for the shelf: cut, folded and delivered', 'aria-label': 'Your words, one slide per line', dir: 'auto' }); x.value = NEW.text; x.addEventListener('input', () => { NEW.text = x.value; changed(); });
       box.append(x, categorySelect(NEW.pics, (v) => { NEW.pics = v; changed(); }, { allLabel: 'Pictures: I will pick them later' })); } };
   drawAbout();
-  const make = h('button', { class: 'btn primary', type: 'button', html: IC.check + 'Make it', onclick: () => { clearTimeout(t); replan(); const a = savePlan(D, plan, NEW.name.trim()); NEW.name = ''; touch(); open(a.id); toast('“' + adName(a) + '” is ready. Its slides are on the timeline.'); } });
+  make = h('button', { class: 'btn primary', type: 'button', html: IC.check + (video ? 'Go on to the video' : 'Make it'), disabled: video && !NEW.src.id, onclick: () => { clearTimeout(t); replan(); const a = savePlan(D, plan, NEW.name.trim()); NEW.name = '';
+    if (video) { fillVoices(D, a.slides); touch(); NEW.on = false; NEW.video = false; openFilm(a.id, { voice: { on: true } }); return; }
+    touch(); open(a.id); toast('“' + adName(a) + '” is ready. Its slides are on the timeline.'); } });
   body.append(
-    h('div', { class: 'cln-row field' }, first ? null : h('button', { class: 'btn sm', type: 'button', text: '← Back to my carousels', onclick: () => { NEW.on = false; openPanel(KEY); } }), fromPageRow(siteCarousels(D))),
-    card(h('span', { class: 'grow' }, '1. Pick a template'), tiles),
+    h('div', { class: 'cln-row field' }, first ? null : h('button', { class: 'btn sm', type: 'button', text: '← Back to my carousels', onclick: () => { NEW.on = false; NEW.video = false; openPanel(KEY); } }), video ? null : fromPageRow(siteCarousels(D)),
+      first && canSocial() ? h('button', { class: 'btn sm', type: 'button', text: video ? 'Make a carousel instead' : 'Video from a service', onclick: () => startNew(!video) }) : null),
+    video ? h('p', { class: 'adm-intro', text: 'Pick a service and how deep to go. Its pictures, short texts and recorded voice come by themselves. A Library folder, such as office photos, works too. Then you check it all and make the video.' }) : null,
+    card(h('span', { class: 'grow' }, '1. What is it about?'), box, say),
+    card(h('span', { class: 'grow' }, '2. Pick a template'), tiles),
     card('Preview', pv),
-    card(h('span', { class: 'grow' }, '2. What is it about?'), box, say),
     card(h('span', { class: 'grow' }, '3. Name it'), h('div', { class: 'cln-row field' }, name, make)));
 }
 

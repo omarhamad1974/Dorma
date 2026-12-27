@@ -3,7 +3,8 @@
    how long one round takes. Filming: carouselfilm.js. Screen: carouselfilmpanel.js. Pure, no DOM. tests/carouselfilm.test.ts. */
 import { VIDEO_SIZES } from './maker';
 import { AD_SHAPES } from './adcarousels';
-import { timeOf } from './carouseltime';
+import { timeOf, carouselTimes, setStay } from './carouseltime';
+import { normalizeVoice, voNeed, voOf, voScenes } from './voiceover';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 /** The longest video, in seconds: beyond this a file no longer fits the Library in good quality. */
@@ -18,6 +19,8 @@ export function normalizeFilm(f, { langs = ['en'], like = '' } = {}) {
   out.logo = out.logo !== false; out.fadeOut = out.fadeOut !== false; out.music = typeof out.music === 'string' ? out.music : '';
   const v = +out.volume; out.volume = isFinite(v) ? Math.max(0, Math.min(1, v)) : FILM_DEFAULTS.volume; out.musicStart = Math.max(0, +out.musicStart || 0);
   out.post = isObj(o.post) ? o.post : {};
+  /* the words are on the slide already, so the sentence is not shown twice unless asked for */
+  out.voice = normalizeVoice({ caption: false, at: 'top', /* the slide's own words sit lower */ ...(isObj(o.voice) ? o.voice : {}) });
   return out;
 }
 /** The languages to make, one video each. */
@@ -43,4 +46,32 @@ export function filmLength(rows, motion = {}, sec = {}) {
 export function formatFor(formats, shape) {
   const { w, h } = filmSize(shape), want = Math.log(w / h); let best = '', off = Infinity;
   (formats || []).forEach(([k, , fw, fh]) => { const d = Math.abs(Math.log(fw / fh) - want); if (d < off) { off = d; best = k; } }); return best;
+}
+
+/* ---------- the voiceover ---------- */
+const shownSlides = (sec) => ((sec && sec.slides) || []).filter((s) => isObj(s) && !s.hidden);
+/** The carousel in the shape the voiceover rules read (voiceover.js): its shown slides are the scenes; no opening, no closing. */
+export const voiceVideo = (sec, f, lang) => ({ lang: lang === 'ar' ? 'ar' : 'en', voice: f.voice, slides: shownSlides(sec), intro: null, outro: null, volume: f.volume, musicStart: f.musicStart, fadeOut: f.fadeOut });
+/** Scenes with a recording in this language, and scenes with a sentence and no recording. */
+export function voiceCount(sec, f, lang) {
+  const v = voiceVideo(sec, f, lang), L = voScenes(v).map((s) => voOf(v, s.obj)).filter(Boolean); return { files: L.filter((x) => x.file).length, lines: L.filter((x) => !x.file).length };
+}
+/** The carousel as it is filmed: every slide stays at least as long as its voice. The carousel itself is not changed. */
+export function withVoices(cfg, sec, f, lang) {
+  if (!f.voice.on || !shownSlides(sec).length) return sec;
+  const out = JSON.parse(JSON.stringify(sec)), v = voiceVideo(out, f, lang);
+  carouselTimes(cfg, out).rows.forEach((r) => { if (r.hidden) return; const need = voNeed(v, r.slide); if (need > r.stay) setStay(cfg, out, r.slide, Math.ceil(need * 10) / 10); });
+  return out;
+}
+const changeOf = (cfg, sec, slide) => Math.max(0.7, timeOf(cfg, sec, slide, 'change').v || 0);
+/** Where each slide starts, before filming: { parts:[{ type, index, start, dur }], total }. index counts the shown slides. */
+export function filmParts(cfg, sec) {
+  const rows = carouselTimes(cfg, sec).rows.filter((r) => !r.hidden), parts = [];
+  rows.forEach((r, i) => { const start = filmLength(rows.slice(0, i), cfg.motion, sec) + (i ? changeOf(cfg, sec, r.slide) : 0), end = filmLength(rows.slice(0, i + 1), cfg.motion, sec); parts.push({ type: 'slide', index: i, start: Math.round(start * 10) / 10, dur: Math.round((end - start) * 10) / 10 }); });
+  return { parts, total: filmLength(rows, cfg.motion, sec) };
+}
+/** The same after filming, from when each slide really came on: starts = [{ slide, at }]. A voice waits until its slide is in. */
+export function filmedParts(cfg, sec, starts, total) {
+  const S = shownSlides(sec), at = starts.map((x) => ({ index: x.slide, start: Math.min(total, x.at + (x.at > 0 && S[x.slide] ? changeOf(cfg, sec, S[x.slide]) : 0)) }));
+  return { parts: at.map((p, i) => ({ type: 'slide', ...p, dur: Math.max(0, (at[i + 1] ? at[i + 1].start : total) - p.start) })), total };
 }

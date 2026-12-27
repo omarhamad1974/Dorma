@@ -6,3 +6,8 @@
 .vo-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}
 .vo-time{display:grid;gap:4px;font-size:.85em}
 .vo-time input{width:100%}
+/* a service's own voice (serviceVoiceBox) */
+.vo-svc{display:grid;gap:12px}
+.vo-svc-lang{display:grid;gap:8px;min-width:0}
+.vo-svc-lang textarea{width:100%}
+.vo-svc-lang .mk-audio{width:100%;max-width:420px}

@@ -16,6 +16,7 @@ import { catUse, addCategory, setCategoryHidden, removeCategory, setCategoryPare
 import { armedSortable } from './dragarm.js';
 import { offCount } from './serviceoff';
 import { lineCount } from './sentencebank';
+import { voiceOf } from './servicesource';
 import { giveServiceIcons, planServiceIcons, packIcon } from './iconpack';
 import { refEditor } from './svcrefsui';
 import { POP_CTA_CHOICES } from './popcta';
@@ -51,6 +52,15 @@ function part(id, key, title, ...kids) {
   d.open = PARTS_SET.has(k) ? PARTS_SET.get(k) : !phone() || key === "look";
   d.addEventListener("toggle", () => PARTS_SET.set(k, d.open));
   return d;
+}
+const textOf = (c) => [c.text, c.desc].some((t) => (t && typeof t === "object" ? [t.en, t.ar] : [t]).some((x) => String(x || "").trim())) || hasRef(c);
+/* Its voice for videos: a sentence and a recording in each language (servicesource.js). Drawn when it is opened. */
+function voicePart(c, onChange) {
+  const words = () => { const v = voiceOf(c), l = ["en", "ar"].filter((k) => v.file[k]); return "Voice for videos" + (l.length ? " · " + l.map((k) => k.toUpperCase()).join(", ") : ""); };
+  const d = part(c.id, "voice", words()), fill = () => { if (!d.open || d.childNodes.length > 1) return;
+    import("./voicepanel").then(({ serviceVoiceBox }) => { if (d.childNodes.length < 2) d.append(serviceVoiceBox(c, { onChange: () => { d.firstChild.textContent = words(); onChange(); } })); }); };
+  if (!PARTS_SET.has(c.id + "|voice")) d.open = false;
+  d.addEventListener("toggle", fill); fill(); return d;
 }
 const saveFold = () => writeJ(foldKey(), [...folded()]);
 /* "Two-tone icons for your services": every service with its icon now and the two-tone one that fits its name (iconpack.js,
@@ -163,74 +173,83 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
         pg.addEventListener("change", () => { if (pg.value) c.page = pg.value; else delete c.page; touch(); onChange(); });
         row.append(h("span", { class: "cat-ed-more" }, kind ? h("label", { class: "toggle cat-ed-svc", title: "Services make the services tree (company › service group › service) and can make pages, pop-ups and carousels. Library folders (backgrounds, client logos, office photos…) only sort files and never show as services." }, kind, h("span", { text: "This is a service" })) : null,
           h("label", { text: "Sits" }), par, h("label", { text: "Its page" }), pg));
-        /* services: the one record of a service (icon, colour, short line, cover, sentences) and "Make from this" */
-        {
-          const nLines = lineCount(c);
-          const det = h("details", { class: "cat-ed-det" }, h("summary", {}, svc && (c.icon || c.color) ? h("span", { class: "svc-sw sm", "aria-hidden": "true", html: c.icon ? iconSvg(D, c.icon) : "", style: c.color ? "color:" + c.color : "" }) : null,
-            (svc ? "Icon, colour, short line, cover, sentences" : "Sentence bank") + (nLines ? " · " + nLines + (nLines === 1 ? " sentence" : " sentences") : "")));
-          det.open = (svc && phone()) || OPEN_DET.has(c.id); det.addEventListener("toggle", () => { if (svc && phone()) return; // on a phone Edit on the row opens it
-            if (det.open) OPEN_DET.add(c.id); else OPEN_DET.delete(c.id); });
-          /* the sentence bank: short sentences for carousels and videos (sentencebank.js) */
-          const bank = F(c, "lines", "list", "Sentence bank: short sentences for carousels and videos", { itemName: "sentence", title: "text", hideable: true,
-            hint: "A few short sentences about it, in English and Arabic. Carousels that follow the services tree and video templates take a different one per slide; any carousel slide can pick one. A service with none borrows its group's.",
-            fields: [["text", "area", "Sentence", { wide: true }]], blank: () => ({ id: uid("ln"), text: "" }) }, () => onChange());
-          if (svc) {
-            const look = h("div", { class: "fields" },
-              F(c, "icon", "icon", "Icon (shows everywhere this service does)", { wide: true }, () => { if (!c.icon) delete c.icon; onChange(); }),
-              F(c, "color", "color", "Colour", { optional: true, placeholder: "Site icon colour", globalLabel: "Use site icon colour" }, () => { if (!c.color) delete c.color; onChange(); }));
-            const line = F(c, "text", "area", "Short description (its card, pop-up and page banner)", { wide: true }, () => onChange());
-            const hideDesc = F(c, "hideDesc", "toggle", "Hide its short description on cards", { hint: "The description stays saved; its card, pop-up and page keep their own wording." }, () => { if (!c.hideDesc) delete c.hideDesc; onChange(); });
-            const opens = F(c, "opens", "select", "When someone taps this service", { options: SERVICE_OPENS, hint: "Its page opens the page straight away. A pop-up first shows its pictures and a button to its page. As the section says follows each Services section's \"Each service opens\". \"Right here\" and \"Nothing\" sections keep their own choice.", aka: ["opens page or pop-up", "open directly", "skip pop-up", "popup or page"] }, () => { if (!c.opens) delete c.opens; onChange(); });
-            /* the optional call to action at the bottom of its automatic pop-up (popcta.js) */
-            const own = c.popCtaOwn && typeof c.popCtaOwn === "object" ? c.popCtaOwn : { title: { en: "", ar: "" }, text: { en: "", ar: "" }, button: { label: "", action: { type: "none", target: "" } } };
-            const ownSave = () => { const t = (v) => !!v && (typeof v === "string" ? v.trim() : ((v.en || "").trim() || (v.ar || "").trim())); if (t(own.title) || t(own.text) || (own.button && t(own.button.label))) c.popCtaOwn = own; else delete c.popCtaOwn; onChange(); };
-            const popCta = h("div", { class: "fields" },
-              F(c, "popCta", "select", "Call to action at the bottom of its pop-up", { options: POP_CTA_CHOICES, wide: true, hint: "Applies to it and to everything under it, unless one of them chooses differently. Following means the category above it, then the site setting (Pages and content → Pop-ups → Service pop-ups)." }, () => { if (!c.popCta) delete c.popCta; onChange(); }),
-              F(own, "title", "text", "Its own heading (empty uses the site's)", { wide: true }, ownSave),
-              F(own, "text", "area", "Its own short line (empty uses the site's)", { wide: true }, ownSave),
-              F(own, "button", "button", "Its own button (empty uses the site's)", { wide: true }, ownSave));
-            /* a card to a helpful page in its pop-up and those of everything under it (svcguide.js) */
-            const gd = c.guide && typeof c.guide === "object" ? c.guide : { title: { en: "", ar: "" }, text: { en: "", ar: "" }, icon: "", action: { type: "none", target: "" } };
-            const gdSave = () => { c.guide = gd; tidyGuide(c); onChange(); };
-            const guide = h("div", { class: "fields" },
-              F(gd, "title", "text", "Helpful guide in its pop-up: title (e.g. Which size and paper?)", { wide: true, hint: "One card that opens a page, such as the paper guide. It also shows in the pop-ups of everything under this one, unless one has its own guide." }, gdSave),
-              F(gd, "text", "area", "Helpful guide: a short line", { wide: true }, gdSave), F(gd, "icon", "icon", "Helpful guide: icon", { wide: true }, gdSave), F(gd, "action", "action", "Helpful guide: opens", {}, gdSave),
-              F(c, "guideOff", "toggle", "No helpful guide here (nor under it)", {}, () => { tidyGuide(c); onChange(); }));
-            const short = F(c, "short", "text", "Short name for tight spaces (optional, e.g. SEO)", { wide: true, hint: "Shows on cards of Services sections with \"Use short names\" on." }, () => { onChange(); });
-            const desc = F(c, "desc", "area", "Longer description (its pop-up, \"Opens right here\" panel and pages made from it)", { wide: true }, () => onChange());
-            const refDet = h("details", { class: "cat-ed-part cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
-            refDet.addEventListener("toggle", () => { if (refDet.open && refDet.childNodes.length < 2) refDet.append(refEditor(c), h("button", { type: "button", class: "btn sm", text: "All service references", onclick: () => openPanel("svcRefs") })); });
-            const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
-            const mod = F(c, "model", "media", "3D model (for the 3D service menu; empty: one that fits its name)", { wide: true, allowNone: true, noAuto: true, kinds: ["model"], noun: "3D models" }, () => { if (!c.model) delete c.model; onChange(); });
-            const make = h("button", { class: "btn sm primary", type: "button", html: IC.plus + "<span>Make from this</span>",
-              title: "Make a page, a pop-up, a carousel or a section from " + plain(c.label) + ". It follows the tree, so new services show by themselves.", onclick: () => makeDialog(D, c) });
-            /* how it shows inside its parent's cards (servicesfill cardLook, mediasections dress) */
-            const card = h("div", { class: "fields" },
-              F(c, "cardPic", "select", "How it shows in its parent: its picture", { options: CARD_PICS, hint: "On its card in a Services section that follows the tree: a background picture behind its name, a picture before or after it, or none. Each section can switch these off (Advanced)." }, () => { if (!c.cardPic) delete c.cardPic; onChange(); }),
-              F(c, "cardMedia", "media", "Picture for its card (empty: its cover)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cardMedia) delete c.cardMedia; onChange(); }),
-              F(c, "cardShade", "number", "Darken its background picture (0 = none, 0.9 = almost black)", { min: 0, max: .9, step: .05, optional: true, placeholder: "Section's" }, () => { if (c.cardShade === "" || c.cardShade == null) delete c.cardShade; onChange(); }));
-            /* its own buttons: "More" on its group of cards, and the button to its page (svcbuttons.js) */
-            const btns = h("div", { class: "fields" }, ...Object.keys(SVC_BUTTONS).flatMap((which) => {
-              const S = SVC_BUTTONS[which], now = svcButton(c, which), o = { off: now.hidden, label: now.own ? { ...(c[S.key].label || {}) } : { en: "", ar: "" } };
-              const save = () => { c[S.key] = { off: !!o.off, label: { ...o.label } }; tidySvcButton(c, which); onChange(); };
-              return [F(o, "off", "toggle", "Hide its " + S.name, {}, save), F(o, "label", "text", "Words of its " + S.name + " (empty: " + S.def.en + ")", { wide: true, noAi: true }, save)];
-            }));
-            /* its own kind of pop-up: compare, pick one, your name on it, steps (tablemodel.js) */
-            const pk = Object.assign(popBlank(), c.pop && typeof c.pop === "object" ? c.pop : {}), pkBox = h("div", { class: "fields" });
-            const pkSave = () => { c.pop = pk; tidyPop(c); say(); onChange(); }, pkNote = h("p", { class: "hint", style: "margin:0", role: "status" });
-            const say = () => { pkNote.textContent = popKindNote(D, c, treeHelp(D, new Set())); };
-            const PKF = { compare: [["before", "media", "Before picture", { wide: true, noAuto: true }], ["after", "media", "After picture", { wide: true, noAuto: true }], ["beforeLabel", "text", "Words on the before side (empty: Before)"], ["afterLabel", "text", "Words on the after side (empty: After)"]],
-              pick: [["items", "list", "Choices (none = the services under it)", { itemName: "choice", title: "title", hideable: true, fields: [["title", "text", "Name"], ["text", "area", "A line about it", { wide: true }], ["media", "media", "Picture", { wide: true, noAuto: true }]], blank: () => ({ id: uid("pk"), title: "New choice", text: "", media: "" }) }]],
-              name: [["media", "media", "Picture to write on (empty: its cover)", { wide: true, noAuto: true, allowNone: true }], ["plate", "text", "Words shown before anyone types (empty: Your name)"], ["ask", "text", "Line over the box (empty: Type a name to see it here)"]],
-              steps: [["items", "list", "Steps", { itemName: "step", title: "title", hideable: true, fields: [["title", "text", "Step"], ["text", "area", "A line about it", { wide: true }], ["media", "media", "Picture", { wide: true, noAuto: true, allowNone: true }]], blank: () => ({ id: uid("pk"), title: "New step", text: "", media: "" }) }]] };
-            const pkDraw = () => { pkBox.textContent = ""; pkBox.append(F(c, "popKind", "select", "What its pop-up lets people do", { options: POP_KINDS, preview: false, wide: true, hint: "The automatic pop-up of this service starts with it. Its pictures, buttons and texts stay below." }, () => { tidyPop(c); pkDraw(); onChange(); }), pkNote,
-              ...(PKF[c.popKind] || []).map(([k, kind, label, o]) => F(pk, k, kind, label, o || {}, pkSave))); say(); };
-            pkDraw();
-            const popPage = h("details", { class: "cat-ed-part cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn || c.guide || c.guideOff || c.popKind ? " ✓" : "") }), opens, pkBox, popCta, guide, btns);
-            det.append(part(c.id, "look", "Icon and colour", look), part(c.id, "words", "Short name and descriptions", short, line, hideDesc, desc), part(c.id, "pics", "Cover, 3D model and card picture", cover, mod, card), popPage, refDet, part(c.id, "bank", "Sentences for carousels and videos" + (nLines ? " · " + nLines : ""), bank), h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
-          } else det.append(bank);
-          row.append(det);
+      }
+      /* services: the one record of a service (icon, colour, short line, cover, sentences) and "Make from this"; Library folders: their texts and voice */
+      if (full || only === "other") {
+        const nLines = lineCount(c);
+        const det = h("details", { class: "cat-ed-det" }, h("summary", {}, svc && (c.icon || c.color) ? h("span", { class: "svc-sw sm", "aria-hidden": "true", html: c.icon ? iconSvg(D, c.icon) : "", style: c.color ? "color:" + c.color : "" }) : null,
+          (svc ? "Icon, colour, short line, cover, sentences" : "Texts, reference, voice" + (textOf(c) ? " ✓" : "")) + (nLines ? " · " + nLines + (nLines === 1 ? " sentence" : " sentences") : "")));
+        det.open = (svc && phone()) || OPEN_DET.has(c.id); det.addEventListener("toggle", () => { if (svc && phone()) return; // on a phone Edit on the row opens it
+          if (det.open) OPEN_DET.add(c.id); else OPEN_DET.delete(c.id); });
+        /* the sentence bank: short sentences for carousels and videos (sentencebank.js) */
+        const bank = F(c, "lines", "list", "Sentence bank: short sentences for carousels and videos", { itemName: "sentence", title: "text", hideable: true,
+          hint: "A few short sentences about it, in English and Arabic. Carousels that follow the services tree and video templates take a different one per slide; any carousel slide can pick one. A service with none borrows its group's.",
+          fields: [["text", "area", "Sentence", { wide: true }]], blank: () => ({ id: uid("ln"), text: "" }) }, () => onChange());
+        if (svc) {
+          const look = h("div", { class: "fields" },
+            F(c, "icon", "icon", "Icon (shows everywhere this service does)", { wide: true }, () => { if (!c.icon) delete c.icon; onChange(); }),
+            F(c, "color", "color", "Colour", { optional: true, placeholder: "Site icon colour", globalLabel: "Use site icon colour" }, () => { if (!c.color) delete c.color; onChange(); }));
+          const line = F(c, "text", "area", "Short description (its card, pop-up and page banner)", { wide: true }, () => onChange());
+          const hideDesc = F(c, "hideDesc", "toggle", "Hide its short description on cards", { hint: "The description stays saved; its card, pop-up and page keep their own wording." }, () => { if (!c.hideDesc) delete c.hideDesc; onChange(); });
+          const opens = F(c, "opens", "select", "When someone taps this service", { options: SERVICE_OPENS, hint: "Its page opens the page straight away. A pop-up first shows its pictures and a button to its page. As the section says follows each Services section's \"Each service opens\". \"Right here\" and \"Nothing\" sections keep their own choice.", aka: ["opens page or pop-up", "open directly", "skip pop-up", "popup or page"] }, () => { if (!c.opens) delete c.opens; onChange(); });
+          /* the optional call to action at the bottom of its automatic pop-up (popcta.js) */
+          const own = c.popCtaOwn && typeof c.popCtaOwn === "object" ? c.popCtaOwn : { title: { en: "", ar: "" }, text: { en: "", ar: "" }, button: { label: "", action: { type: "none", target: "" } } };
+          const ownSave = () => { const t = (v) => !!v && (typeof v === "string" ? v.trim() : ((v.en || "").trim() || (v.ar || "").trim())); if (t(own.title) || t(own.text) || (own.button && t(own.button.label))) c.popCtaOwn = own; else delete c.popCtaOwn; onChange(); };
+          const popCta = h("div", { class: "fields" },
+            F(c, "popCta", "select", "Call to action at the bottom of its pop-up", { options: POP_CTA_CHOICES, wide: true, hint: "Applies to it and to everything under it, unless one of them chooses differently. Following means the category above it, then the site setting (Pages and content → Pop-ups → Service pop-ups)." }, () => { if (!c.popCta) delete c.popCta; onChange(); }),
+            F(own, "title", "text", "Its own heading (empty uses the site's)", { wide: true }, ownSave),
+            F(own, "text", "area", "Its own short line (empty uses the site's)", { wide: true }, ownSave),
+            F(own, "button", "button", "Its own button (empty uses the site's)", { wide: true }, ownSave));
+          /* a card to a helpful page in its pop-up and those of everything under it (svcguide.js) */
+          const gd = c.guide && typeof c.guide === "object" ? c.guide : { title: { en: "", ar: "" }, text: { en: "", ar: "" }, icon: "", action: { type: "none", target: "" } };
+          const gdSave = () => { c.guide = gd; tidyGuide(c); onChange(); };
+          const guide = h("div", { class: "fields" },
+            F(gd, "title", "text", "Helpful guide in its pop-up: title (e.g. Which size and paper?)", { wide: true, hint: "One card that opens a page, such as the paper guide. It also shows in the pop-ups of everything under this one, unless one has its own guide." }, gdSave),
+            F(gd, "text", "area", "Helpful guide: a short line", { wide: true }, gdSave), F(gd, "icon", "icon", "Helpful guide: icon", { wide: true }, gdSave), F(gd, "action", "action", "Helpful guide: opens", {}, gdSave),
+            F(c, "guideOff", "toggle", "No helpful guide here (nor under it)", {}, () => { tidyGuide(c); onChange(); }));
+          const short = F(c, "short", "text", "Short name for tight spaces (optional, e.g. SEO)", { wide: true, hint: "Shows on cards of Services sections with \"Use short names\" on." }, () => { onChange(); });
+          const desc = F(c, "desc", "area", "Longer description (its pop-up, \"Opens right here\" panel and pages made from it)", { wide: true }, () => onChange());
+          const refDet = h("details", { class: "cat-ed-part cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
+          refDet.addEventListener("toggle", () => { if (refDet.open && refDet.childNodes.length < 2) refDet.append(refEditor(c), h("button", { type: "button", class: "btn sm", text: "All service references", onclick: () => openPanel("svcRefs") })); });
+          const cover = F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); });
+          const mod = F(c, "model", "media", "3D model (for the 3D service menu; empty: one that fits its name)", { wide: true, allowNone: true, noAuto: true, kinds: ["model"], noun: "3D models" }, () => { if (!c.model) delete c.model; onChange(); });
+          const make = h("button", { class: "btn sm primary", type: "button", html: IC.plus + "<span>Make from this</span>",
+            title: "Make a page, a pop-up, a carousel or a section from " + plain(c.label) + ". It follows the tree, so new services show by themselves.", onclick: () => makeDialog(D, c) });
+          /* how it shows inside its parent's cards (servicesfill cardLook, mediasections dress) */
+          const card = h("div", { class: "fields" },
+            F(c, "cardPic", "select", "How it shows in its parent: its picture", { options: CARD_PICS, hint: "On its card in a Services section that follows the tree: a background picture behind its name, a picture before or after it, or none. Each section can switch these off (Advanced)." }, () => { if (!c.cardPic) delete c.cardPic; onChange(); }),
+            F(c, "cardMedia", "media", "Picture for its card (empty: its cover)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cardMedia) delete c.cardMedia; onChange(); }),
+            F(c, "cardShade", "number", "Darken its background picture (0 = none, 0.9 = almost black)", { min: 0, max: .9, step: .05, optional: true, placeholder: "Section's" }, () => { if (c.cardShade === "" || c.cardShade == null) delete c.cardShade; onChange(); }));
+          /* its own buttons: "More" on its group of cards, and the button to its page (svcbuttons.js) */
+          const btns = h("div", { class: "fields" }, ...Object.keys(SVC_BUTTONS).flatMap((which) => {
+            const S = SVC_BUTTONS[which], now = svcButton(c, which), o = { off: now.hidden, label: now.own ? { ...(c[S.key].label || {}) } : { en: "", ar: "" } };
+            const save = () => { c[S.key] = { off: !!o.off, label: { ...o.label } }; tidySvcButton(c, which); onChange(); };
+            return [F(o, "off", "toggle", "Hide its " + S.name, {}, save), F(o, "label", "text", "Words of its " + S.name + " (empty: " + S.def.en + ")", { wide: true, noAi: true }, save)];
+          }));
+          /* its own kind of pop-up: compare, pick one, your name on it, steps (tablemodel.js) */
+          const pk = Object.assign(popBlank(), c.pop && typeof c.pop === "object" ? c.pop : {}), pkBox = h("div", { class: "fields" });
+          const pkSave = () => { c.pop = pk; tidyPop(c); say(); onChange(); }, pkNote = h("p", { class: "hint", style: "margin:0", role: "status" });
+          const say = () => { pkNote.textContent = popKindNote(D, c, treeHelp(D, new Set())); };
+          const PKF = { compare: [["before", "media", "Before picture", { wide: true, noAuto: true }], ["after", "media", "After picture", { wide: true, noAuto: true }], ["beforeLabel", "text", "Words on the before side (empty: Before)"], ["afterLabel", "text", "Words on the after side (empty: After)"]],
+            pick: [["items", "list", "Choices (none = the services under it)", { itemName: "choice", title: "title", hideable: true, fields: [["title", "text", "Name"], ["text", "area", "A line about it", { wide: true }], ["media", "media", "Picture", { wide: true, noAuto: true }]], blank: () => ({ id: uid("pk"), title: "New choice", text: "", media: "" }) }]],
+            name: [["media", "media", "Picture to write on (empty: its cover)", { wide: true, noAuto: true, allowNone: true }], ["plate", "text", "Words shown before anyone types (empty: Your name)"], ["ask", "text", "Line over the box (empty: Type a name to see it here)"]],
+            steps: [["items", "list", "Steps", { itemName: "step", title: "title", hideable: true, fields: [["title", "text", "Step"], ["text", "area", "A line about it", { wide: true }], ["media", "media", "Picture", { wide: true, noAuto: true, allowNone: true }]], blank: () => ({ id: uid("pk"), title: "New step", text: "", media: "" }) }]] };
+          const pkDraw = () => { pkBox.textContent = ""; pkBox.append(F(c, "popKind", "select", "What its pop-up lets people do", { options: POP_KINDS, preview: false, wide: true, hint: "The automatic pop-up of this service starts with it. Its pictures, buttons and texts stay below." }, () => { tidyPop(c); pkDraw(); onChange(); }), pkNote,
+            ...(PKF[c.popKind] || []).map(([k, kind, label, o]) => F(pk, k, kind, label, o || {}, pkSave))); say(); };
+          pkDraw();
+          const popPage = h("details", { class: "cat-ed-part cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn || c.guide || c.guideOff || c.popKind ? " ✓" : "") }), opens, pkBox, popCta, guide, btns);
+          det.append(part(c.id, "look", "Icon and colour", look), part(c.id, "words", "Short name and descriptions", short, line, hideDesc, desc), part(c.id, "pics", "Cover, 3D model and card picture", cover, mod, card), popPage, refDet, voicePart(c, onChange), part(c.id, "bank", "Sentences for carousels and videos" + (nLines ? " · " + nLines : ""), bank), h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
+        } else { /* a folder about one thing (an event, the office) holds the same things as a service, without a tree */
+          const ref = h("details", { class: "cat-ed-part cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
+          ref.addEventListener("toggle", () => { if (ref.open && ref.childNodes.length < 2) ref.append(refEditor(c)); });
+          const from = (video) => import("./carousellibpanel").then((m) => m.newFrom(c.id, video));
+          det.append(h("p", { class: "hint", text: "For a folder about one thing, such as an event: its name, a short text, its photos and a voice are all a carousel or a video needs. Leave it empty for folders that only sort files." }),
+            part(c.id, "words", "Descriptions", F(c, "text", "area", "Short description (the first slide says it)", { wide: true }, () => onChange()), F(c, "desc", "area", "Longer description (a sentence on each next slide)", { wide: true }, () => onChange())),
+            part(c.id, "pics", "Cover picture", F(c, "cover", "media", "Cover picture (empty: its newest picture)", { wide: true, allowNone: true, noAuto: true }, () => { if (!c.cover) delete c.cover; onChange(); })),
+            ref, voicePart(c, onChange), part(c.id, "bank", "Sentences for carousels and videos" + (nLines ? " · " + nLines : ""), bank),
+            h("div", { class: "cat-ed-make" }, h("button", { class: "btn sm primary", type: "button", text: "Make a carousel", onclick: () => from(false) }), h("button", { class: "btn sm", type: "button", text: "Make a video", onclick: () => from(true) })));
         }
+        row.append(det);
       }
       list.append(row);
     });
@@ -264,6 +283,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
   };
   /* Writing help → Missing texts → Services: "Go there" opens a service's row here */
   if (only === 'service') Admin.revealService = box._reveal;
+  if (only === 'other') Admin.revealFolder = box._reveal;
   armedSortable(list, { handle: ".handle", draggable: ".cat-ed-row", animation: 180, ghostClass: "sortable-ghost",
     /* dragging reorders a category among its sisters (same parent); to put it under another one, use Sits */
     onEnd(e) { if (e.oldDraggableIndex === e.newDraggableIndex) return; const id = e.item && e.item.dataset.id, c = D.categories.find(x => x && x.id === id);

@@ -17,7 +17,7 @@ import { STATUS_TEXT } from './aitext';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { labelOf, catChain } from './libcats';
 import { parseRefs, matchEntries, applyImport, exportRefs, refsToUse, refPrompt, categoryOf, linkLoose, nameChanges, applyNames, namesToGlossary,
-  serviceCats, refSettings, refCounts, refStatus, cleanRef, hasRef, hostOf, writePlan, serviceRequest, applyWritten, WRITE_PARTS, MAX_LINKS } from './svcrefs';
+  serviceCats, foldersWithRef, refSettings, refCounts, refStatus, cleanRef, hasRef, hostOf, writePlan, serviceRequest, applyWritten, WRITE_PARTS, MAX_LINKS } from './svcrefs';
 import './svcrefs.css';
 import { lengthsLink } from './lengthspanel';
 
@@ -38,7 +38,7 @@ export function svcFor(D, { pick = '', obj = null, text = '' } = {}) {
 }
 /** The "Service reference" line in the AI window: automatic (names the service found), one service, or none. */
 export function svcRefRow(D, st, { obj = null, text = '' } = {}) {
-  const withRef = serviceCats(D).filter(hasRef);
+  const withRef = [...serviceCats(D).filter(hasRef), ...foldersWithRef(D)];
   if (!withRef.length || !refSettings(D).on) return null;
   const auto = svcFor(D, { obj, text });
   const sel = h('select', { 'aria-label': 'Service reference' },
