@@ -7,7 +7,7 @@ import { oneRow, tapRow, dockPreview } from './shortphone';
 import { h, plain, mediaItem, mediaUrl } from './core';
 import { Store, Social, scheduleSocialSave } from './store';
 import { ensureCategory } from './data';
-import { IC, card, toast, openPanel, mediaPicker, confirmInline, assetsApi, touch, mediaThumb, advBox } from './admin';
+import { IC, card, toast, openPanel, mediaPicker, confirmInline, assetsApi, touch, mediaThumb, advBox, libBrowser } from './admin';
 import { copyText, saveNote, withSocial, LANG_NAME } from './socialpanel';
 import { sourceSelect } from './sourcepick';
 import { PLATFORM_NAME, FORMATS, newEntry, nextRhythmDate } from './social';
@@ -21,6 +21,8 @@ import { makerSubs, subsOf, SUB_PLACES, SUB_SIZES } from './subtitles';
 import { looksField, aimField } from './videofxpanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, drawCard, smoothOk } from './makerart';
 import { VOICE_CAT, voOf } from './voiceover';
+import { servicePick } from './servicepick';
+import { emptyVideo, putVideo, bringBack, videoLabel, serviceVideo, pictureVideo } from './newvideo';
 import { videoSound } from './voicesound';
 import { voiceCard } from './voicepanel';
 import './maker.css';
@@ -168,7 +170,7 @@ async function soundOf(D,v,tl,note=()=>{}){
 }
 
 /* ================= VIDEO MAKER ================= */
-const VS = { player:null, rendering:null, result:null, adding:false, story:false, adPick:"", startFrom:"", q:"", cache:new Map(), audio:{ id:"", buf:null } };
+const VS = { player:null, rendering:null, result:null, adding:false, start:"", adPick:"", startFrom:"", q:"", cache:new Map(), audio:{ id:"", buf:null } };
 async function cachedDrawable(D,id,W,H){
   if (!id) return null; const k=id+"@"+W+"x"+H; if (VS.cache.has(k)) return VS.cache.get(k);
   const p=drawableFor(D,id,W,H); VS.cache.set(k,p); const r=await p; if (!r) VS.cache.delete(k); return r;
@@ -204,7 +206,7 @@ async function musicBuffer(D,id){
   const buf=await loadAudio(mediaUrl(m)); VS.audio={ id, buf }; return buf;
 }
 
-/** Opens Video maker with this carousel or flow (a storySources key): straight in when the video is empty, else it asks first. */
+/** Opens Video maker with this carousel or flow (a storySources key): as a new video; the one that was open can be brought back. */
 function videoFrom(key){ VS.startFrom=key; openPanel("socialVideo"); }
 function panelVideo(body){
   withSocial(body,()=>{
@@ -246,7 +248,7 @@ function panelVideo(body){
       const list=h("div",{class:"mk-slides"});
       v.slides.forEach((s,i)=>{ const src=sources.find(x=>x.key===s.key);
         const row=h("div",{class:"mk-slide"});
-        const nm=h("b",{class:"grow",text:src?(src.title[lang]||src.title.en||src.title.ar):"(no longer on the site)"}), th=s.image||(src&&src.image);
+        const nm=h("b",{class:"grow",text:src?(src.title[lang]||src.title.en||src.title.ar):s.key?"(no longer on the site)":s.title[lang]||s.title.en||s.title.ar||"Picture"}), th=s.image||(src&&src.image);
         const head=h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),th?h("span",{class:"slide-th"},mediaThumb(th)):null,nm,
           h("button",{class:"x",type:"button",title:"Earlier","aria-label":"Move earlier",disabled:i===0,text:"↑",onclick:()=>{ v.slides.splice(i-1,0,v.slides.splice(i,1)[0]); save(); redraw(); }}),
           h("button",{class:"x",type:"button",title:"Later","aria-label":"Move later",disabled:i===v.slides.length-1,text:"↓",onclick:()=>{ v.slides.splice(i+1,0,v.slides.splice(i,1)[0]); save(); redraw(); }}),
@@ -275,7 +277,7 @@ function panelVideo(body){
         q.addEventListener("input",()=>{ VS.q=q.value; fill(); });
         adder.append(h("div",{class:"mk-add-bar"},q,h("button",{class:"btn sm",type:"button",text:"Done",onclick:()=>{ VS.adding=false; drawAdder(); }})),box); fill(); };
       drawAdder();
-      left.append(adTemplatesCard(lang),storyCard(lang),card(h("span",{class:"grow"},"1. Slides"),h("span",{class:"mono",text:v.slides.length+(v.slides.length===1?" slide":" slides")}),list,adder));
+      left.append(startCard(lang),adTemplatesCard(lang),card(h("span",{class:"grow"},"1. Slides"),h("span",{class:"mono",text:v.slides.length+(v.slides.length===1?" slide":" slides")}),list,adder));
 
       /* 2. look */
       const look=h("div",{class:"fields"},
@@ -444,37 +446,56 @@ function panelVideo(body){
           beforeLabel:w(A.before||{en:"Before",ar:"قبل"}), afterLabel:w(A.after||{en:"After",ar:"بعد"}), steps, cur:1, stepsTitle:"" },lookFrom(colors,logos,S.logoSize||v.logoSize,S.edgeSpace||v.edgeSpace),{prog:.5});
       }
     }
-    /* ---- start from a slider or flow ---- */
-    function useStory(st,opts){
-      const go=()=>{ v.slides=slidesFromStory(st,opts); v.from={ key:st.key, kind:st.kind, label:{...st.label}, text:opts.text, timing:opts.timing };
+    /* ---- this video: start a new one, from a service, a slider or flow, or your own pictures ---- */
+    const newOne=()=>{ putVideo(MK(),emptyVideo(v)); VS.result=null; VS.start=""; };
+    const isNew=()=>{ save(); openPanel("socialVideo"); window.scrollTo(0,0); };
+    /** Slides of a slider or flow: into a new video, or (update) into this one again. */
+    function useStory(st,opts,update){
+      const go=()=>{ if (!update) newOne();
+        v.slides=slidesFromStory(st,opts); v.from={ key:st.key, kind:st.kind, label:{...st.label}, text:opts.text, timing:opts.timing };
         if (st.kind==="flow"&&!v.slides.some(x=>x.image)) v.layout="steps";
         if (!v.name) v.name=st.label.en||st.label.ar||"";
         if (v.layout==="steps"&&!v.stepsTitle.en&&!v.stepsTitle.ar) v.stepsTitle={...st.label};
-        VS.story=false; save(); redraw(); toast("Made "+v.slides.length+(v.slides.length===1?" slide":" slides")+" from "+(st.label.en||st.label.ar)+". Change any of them below."); };
-      if (!v.slides.length) go();
-      else askConfirm({ msg:"Replace the "+v.slides.length+" slides in this video with the "+st.slides.length+" from "+(st.label.en||st.label.ar)+"?", yes:go, yesLabel:"Replace", noLabel:"Keep mine" });
+        toast("Made "+v.slides.length+(v.slides.length===1?" slide":" slides")+" from "+(st.label.en||st.label.ar)+". Change any of them below."); isNew(); };
+      if (!update||!v.slides.length) go();
+      else askConfirm({ msg:"Take the "+st.slides.length+" slides again from "+(st.label.en||st.label.ar)+"? Your changes to the slides in this video are replaced.", yes:go, yesLabel:"Update", noLabel:"Keep mine" });
     }
-    function storyCard(lang){
-      const stories=storySources(D), box=h("div");
-      const from=v.from&&stories.find(x=>x.key===v.from.key);
+    function startCard(lang){
+      const stories=storySources(D), box=h("div",{class:"mk-start"}), M=MK();
+      const from=v.from&&stories.find(x=>x.key===v.from.key), site=v.from&&v.from.kind!=="service";
       if (VS.startFrom){ const st=stories.find(x=>x.key===VS.startFrom); VS.startFrom=""; if (st) setTimeout(()=>useStory(st,{text:"lede",timing:true})); } // from My carousels → Make a video
-      const draw=()=>{ box.textContent="";
-        if (v.from) box.append(h("div",{class:"mk-row mk-from"},h("span",{class:"grow"},"Made from ",h("b",{text:v.from.label[lang]||v.from.label.en||v.from.label.ar})),
-          from?h("button",{class:"btn sm",type:"button",text:"Update from the site",title:"Takes the slides again from the site as they are now (your changes to these slides are replaced)",onclick:()=>useStory(from,{text:v.from.text,timing:v.from.timing})}):h("span",{class:"hint",text:"No longer on the site"})));
-        if (!VS.story){ box.append(h("div",{class:"mk-row"},h("button",{class:"btn sm"+(v.slides.length?"":" primary"),type:"button",html:IC.plus+"Make it from a slider or flow",onclick:()=>{ VS.story=true; draw(); }}),
-          h("span",{class:"hint",text:stories.length+" on the site: carousels, news sliders and flows"}))); return; }
-        const opts={ text:(v.from&&v.from.text)||"lede", timing:v.from?v.from.timing:true };
-        const list=h("div",{class:"mk-src"}); let grp="";
-        if (!stories.length) list.append(h("p",{class:"hint",text:"No carousels, news sliders or flows on the site yet."}));
-        if (stories.length) list.append(sourceSelect(stories.map(st=>({ key:st.key, group:st.group, label:(st.label[lang]||st.label.en||st.label.ar)+" · "+st.slides.length+(st.kind==="flow"?" steps":" slides") })),
-          { label:"Make the video from a slider or flow", placeholder:"Pick a slider, news slider or flow…", onPick:k=>{ const st=stories.find(x=>x.key===k); if (st) useStory(st,opts); } }));
+      const cancel=()=>h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>{ VS.start=""; draw(); }});
+      const back=()=>M.lastVideo?h("button",{class:"btn sm",type:"button",text:"Bring back the video before",title:videoLabel(M.lastVideo,lang)+". The video open now takes its place.",onclick:()=>{ const n=videoLabel(M.lastVideo,lang); if (!bringBack(M)) return; VS.result=null; VS.start=""; toast("Back to “"+n+"”."); isNew(); }}):null;
+      const KINDS=[["service","A service or folder","Its pictures, words and voice"],["story","A carousel or flow","Something already on the site"],["pics","My own pictures","Pictures or clips you pick"]];
+      const ask=()=>{ box.append(h("b",{text:"What is the new video about?"}),h("div",{class:"mk-kinds"},...KINDS.map(([k,l,t])=>h("button",{type:"button",class:"mk-kind"+(VS.start===k?" on":""),"aria-pressed":String(VS.start===k),onclick:()=>{ VS.start=k; draw(); const t=box.querySelector(".mk-kind.on"); if (t) t.scrollIntoView({block:"start",behavior:"smooth"}); }},h("b",{text:l}),h("small",{text:t})))));
+        if (VS.start==="service") service(); else if (VS.start==="story") story(); else if (VS.start==="pics") pics();
+        else if (v.slides.length) box.append(h("div",{class:"mk-row"},cancel())); };
+      const service=()=>{ const S={ id:"", depth:"", n:0 }, say=h("span",{class:"hint",role:"status"}), make=h("button",{class:"btn sm primary",type:"button",text:"Make the video",disabled:true});
+        const check=()=>{ const R=S.id?serviceVideo(D,S):null, n=R?R.slides.length:0; make.disabled=!n; say.textContent=!R?"":n?n+(n===1?" slide":" slides")+(R.voices?", with its voice":""):"Nothing here can go in a video. 3D models can’t; pictures and clips can."; };
+        make.onclick=()=>{ const R=serviceVideo(D,S); if (!R.slides.length) return; newOne(); v.slides=normalizeVideo({slides:R.slides}).slides; v.from=R.from; v.name=R.name; if (R.voices) v.voice.on=true;
+          toast("Made "+R.slides.length+(R.slides.length===1?" slide":" slides")+" from "+R.name+". Change any of them below."); isNew(); };
+        box.append(servicePick(S,{ words:false, onChange:check }),h("div",{class:"mk-row"},make,cancel(),say)); };
+      const story=()=>{ const opts={ text:"lede", timing:true };
+        if (!stories.length){ box.append(h("p",{class:"hint",text:"No carousels, news sliders or flows on the site yet."}),h("div",{class:"mk-row"},cancel())); return; }
         box.append(h("div",{class:"fields"},
           h("div",{class:"field wide"},h("label",{text:"Words under each title"}),chips(opts,"text",STORY_TEXT.map(([k,l])=>[k,l]),()=>{})),
           h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:opts.timing,onchange:e=>{ opts.timing=e.target.checked; }}),"Keep each slide's seconds from the site"),h("span",{class:"hint",text:"Between "+LIMITS.slideMin+" and "+LIMITS.slideMax+" s each in a video."}))),
-          h("div",{class:"mk-add-bar"},h("span",{class:"grow hint",text:"Pick one: each slide or step becomes a video slide, in the same order."}),h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:()=>{ VS.story=false; draw(); }})),list);
+          h("div",{class:"mk-add-bar"},h("span",{class:"grow hint",text:"Pick one: each slide or step becomes a video slide, in the same order. The one on the site never changes."}),cancel()),
+          h("div",{class:"mk-src"},sourceSelect(stories.map(st=>({ key:st.key, group:st.group, label:(st.label[lang]||st.label.en||st.label.ar)+" · "+st.slides.length+(st.kind==="flow"?" steps":" slides") })),
+            { label:"Make the video from a slider or flow", placeholder:"Pick a slider, news slider or flow…", onPick:k=>{ const st=stories.find(x=>x.key===k); if (st) useStory(st,opts); } }))); };
+      const pics=()=>box.append(h("p",{class:"hint",text:"Pick them in the order you want them. Each becomes a slide; write a title on any of them after."}),
+        libBrowser({ multi:true, kinds:["image","video","scene"], noun:"pictures and clips", addLabel:"Make the video", onClose:()=>{ VS.start=""; draw(); }, onAdd:ids=>{ const S=pictureVideo(ids); if (!S.length) return; newOne(); v.slides=normalizeVideo({slides:S}).slides;
+          toast("Made "+S.length+(S.length===1?" slide":" slides")+" from your pictures."); isNew(); } }));
+      const draw=()=>{ box.textContent="";
+        if (!v.slides.length){ ask(); const b=back(); if (b) box.append(h("div",{class:"mk-row"},b)); return; }
+        if (VS.start){ ask(); return; }
+        if (v.from) box.append(h("div",{class:"mk-row mk-from"},h("span",{class:"grow"},"Made from ",h("b",{text:v.from.label[lang]||v.from.label.en||v.from.label.ar})),
+          !site?null:from?h("button",{class:"btn sm",type:"button",text:"Update from the site",title:"Takes the slides again from the site as they are now (your changes to these slides are replaced)",onclick:()=>useStory(from,{text:v.from.text,timing:v.from.timing},true)}):h("span",{class:"hint",text:"No longer on the site"})));
+        box.append(h("div",{class:"mk-row"},h("button",{class:"btn sm primary",type:"button",html:IC.plus+"Start a new video",onclick:()=>{ VS.start="ask"; draw(); }}),back()),
+          h("span",{class:"hint",text:"This is the last video you worked on. Starting a new one keeps it, so you can bring it back."}));
       };
       draw();
-      return card(h("span",{class:"grow"},"Start from a slider or flow"),h("p",{class:"adm-intro",style:"margin:0",text:"Turn a carousel, the news slider or a flow into a video in one step. Flows without pictures use the \"Steps light up one by one\" layout, which tells the flow as a story."}),box);
+      return card(h("span",{class:"grow"},"This video"),box);
     }
 
     function makeCard(){
@@ -569,7 +590,7 @@ function savedCard(D,M,plan,a,redraw){
   const open=()=>{ if (!a.settings){ toast("This one was saved without its settings."); return; }
     if (a.kind==="video"&&typeof a.source==="string"&&a.source.startsWith("vt:")&&Array.isArray(M.vt&&M.vt.projects)&&M.vt.projects.some(x=>x&&x.id===a.source.slice(3))){ M.vt.cur=a.source.slice(3); save(); openPanel("socialTemplates"); }
     else if (a.kind==="video"&&a.settings.film){ if (!openFilm(a.settings.film,a.settings)) toast("The carousel this video was made from is no longer in My carousels."); }
-    else if (a.kind==="video"){ M.video=normalizeVideo(a.settings); VS.result=null; save(); openPanel("socialVideo"); }
+    else if (a.kind==="video"){ putVideo(M,a.settings); VS.result=null; save(); openPanel("socialVideo"); }
     else if (a.kind==="carousel"){ M.carousel={...a.settings}; save(); openPanel("socialCarousel"); }
     else openSavedPost(a.settings); };
   const plan2=()=>{ const net=a.net||"instagram", date=nextRhythmDate(plan,a.kind==="video"?"service":"service");
