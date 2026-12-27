@@ -186,7 +186,7 @@ async function loadLive(sb: SupabaseClient, signedIn: boolean): Promise<void> {
     if (!row || Date.parse(row.updated_at) === Store.liveAt) return;
     use(row); Store.fromCopy = false;
     const h = location.hash.slice(1), sp = seesSite(Store) ? null : insteadNow(Store.live), hold = !!sp && !document.querySelector(`[data-spot="${sp.id}"]`); // just switched on: always switch
-    if ((hold || scrollY < 40) && (hold || !document.querySelector('#modalRoot .panel')) && h !== 'admin' && !/^(for|client|rfq|drop|dish)(\/|$)/.test(h)) route();
+    if ((hold || scrollY < 40) && (hold || !document.querySelector('#modalRoot .panel')) && h !== 'admin' && !/^(for|client|drop|dish)(\/|$)/.test(h)) route();
   });
 }
 
@@ -1120,16 +1120,16 @@ export async function markOpensSeen(id: string): Promise<boolean> {
 
 /* ---------- studio badges ----------
    Unread messages (Inbox) and proposal opens nobody has looked at yet (Clients and messages → Presentations). */
-export const Badges = { unread: 0, newOpens: 0, requests: 0, wishes: 0, rfq: 0, dish: 0, at: 0, listeners: [] as Array<() => void> };
+export const Badges = { unread: 0, newOpens: 0, requests: 0, wishes: 0, dish: 0, at: 0, listeners: [] as Array<() => void> };
 export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
     const { data, error } = await db().rpc('studio_badges');
-    if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number; wishes?: number; rfq?: number }; Badges.unread = Number(d.unread) || 0; Badges.rfq = Number(d.rfq) || 0; Badges.wishes = Number(d.wishes) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
+    if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number; wishes?: number }; Badges.unread = Number(d.unread) || 0; Badges.wishes = Number(d.wishes) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
     // each site's Inbox counts only its own unread messages (enquiries.site, empty = Dorma; 0019_enquiry_sites.sql)
     const q = db().from('enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new');
     const { count, error: ce } = await (Store.siteId ? q.eq('site', Store.siteId) : q.is('site', null));
     if (!ce && typeof count === 'number') Badges.unread = count;
-  } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; Badges.wishes = localWishlists().filter((w) => w.status === 'new').length; Badges.rfq = localRfqs().filter((r) => r.status === 'answered' && r.answer_seen === false).length; }
+  } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; Badges.wishes = localWishlists().filter((w) => w.status === 'new').length; }
   Badges.at = Date.now(); Badges.listeners.forEach((f) => f());
   return Badges;
 }
@@ -1423,83 +1423,14 @@ export const isMediaUrl = (u: unknown): u is string =>
   typeof u === 'string' && online() && u.startsWith(`${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/`);
 
 
-/* ---------- price requests (studio → Clients and messages → Price requests; site → #rfq/<id>; 0015_rfq.sql) ----------
-   The studio writes a request to one team member; that person signs in on #rfq/<id> and fills in prices.
-   The database lets the receiver read only their own requests and change only their answer (rfq_answer).
-   Files go to the private "rfq" bucket and open through signed links that last an hour. */
-export interface RfqRow { id: string; no?: number; status: 'draft' | 'sent' | 'answered' | 'closed'; client_id: string | null; assignee: string | null; data: Config; answer: Config;
-  sent_at?: string | null; answered_at?: string | null; answer_seen?: boolean; opened_at?: string | null; created_at?: string; updated_at?: string }
-export interface RfqPerson { user_id: string; name: string; email: string; role: string; role_name: string }
-export const Rfqs = {
-  rows: null as RfqRow[] | null, where: 'local' as 'db' | 'local', missing: false, people: null as RfqPerson[] | null,
-  status: 'saved' as Status, message: '', timers: {} as Record<string, ReturnType<typeof setTimeout>>, listeners: [] as Array<() => void>,
-};
-const RFQ_BUCKET = 'rfq';
-const RFQ_COLS = 'id, no, status, client_id, assignee, data, answer, sent_at, answered_at, answer_seen, opened_at, created_at, updated_at';
-function rfqStatus(s: Status, msg = ''): void { Rfqs.status = s; Rfqs.message = msg; Rfqs.listeners.forEach((f) => f()); }
-const localRfqs = (): RfqRow[] => (LS.get('dorma.rfqs') as RfqRow[]) || [];
-export async function loadRfqs(force = false): Promise<RfqRow[]> {
-  if (Rfqs.rows && !force) return Rfqs.rows;
-  if (Store.mode === 'db' && Store.canEdit) {
-    const { data, error } = await db().from('rfqs').select(RFQ_COLS).order('created_at', { ascending: false });
-    if (!error) { Rfqs.rows = (data || []) as RfqRow[]; Rfqs.where = 'db'; Rfqs.missing = false; return Rfqs.rows; }
-    Rfqs.missing = /does not exist|relation|schema cache/i.test(error.message || '');
-  }
-  Rfqs.where = 'local'; Rfqs.rows = localRfqs(); return Rfqs.rows;
-}
-export function scheduleRfqSave(row: RfqRow): void {
-  rfqStatus('pending'); clearTimeout(Rfqs.timers[row.id]);
-  Rfqs.timers[row.id] = setTimeout(() => { void saveRfq(row); }, 900);
-}
-export async function saveRfq(row: RfqRow): Promise<boolean> {
-  clearTimeout(Rfqs.timers[row.id]); rfqStatus('saving');
-  try {
-    if (Rfqs.where === 'db') {
-      const { data, error } = await db().from('rfqs').upsert({ id: row.id, status: row.status, client_id: row.client_id || null, assignee: row.assignee || null, data: clone(row.data) })
-        .select('no, sent_at, updated_at').single();
-      if (error) throw error;
-      if (data) Object.assign(row, data);
-    } else {
-      if (!row.no) row.no = Math.max(0, ...(Rfqs.rows || []).map((r) => r.no || 0)) + 1;
-      if (row.status !== 'draft' && !row.sent_at) row.sent_at = new Date().toISOString();
-      LS.set('dorma.rfqs', Rfqs.rows);
-    }
-    rfqStatus('saved'); return true;
-  } catch (e) { rfqStatus('error', saveError(e as { code?: string; message?: string })); return false; }
-}
-export async function deleteRfq(row: RfqRow): Promise<boolean> {
-  clearTimeout(Rfqs.timers[row.id]);
-  if (Rfqs.where === 'db') {
-    const paths = await rfqFolderFiles(row.id);
-    const { error } = await db().from('rfqs').delete().eq('id', row.id); if (error) return false;
-    if (paths.length) await db().storage.from(RFQ_BUCKET).remove(paths);
-  }
-  Rfqs.rows = (Rfqs.rows || []).filter((r) => r.id !== row.id);
-  if (Rfqs.where === 'local') LS.set('dorma.rfqs', Rfqs.rows);
-  return true;
-}
-async function rfqFolderFiles(id: string): Promise<string[]> {
-  const out: string[] = [];
-  for (const part of ['brief', 'reply']) {
-    const { data } = await db().storage.from(RFQ_BUCKET).list(id + '/' + part, { limit: 1000 });
-    (data || []).forEach((f) => out.push(id + '/' + part + '/' + f.name));
-  }
-  return out;
-}
-/** The studio has looked at the receiver's answer (clears the badge). */
-export async function markRfqSeen(row: RfqRow): Promise<void> {
-  row.answer_seen = true;
-  if (Rfqs.where === 'db') await db().from('rfqs').update({ answer_seen: true }).eq('id', row.id);
-  else LS.set('dorma.rfqs', Rfqs.rows);
-  void loadBadges();
-}
-/** Team members a catalogue's selections can go to (0022 team_people; everyone but "Pricing only"). */
-export const Team = { people: null as RfqPerson[] | null };
-export async function teamPeople(force = false): Promise<RfqPerson[]> {
+export interface TeamPerson { user_id: string; name: string; email: string; role: string; role_name: string }
+/** Team members a catalogue's selections can go to (0022 team_people). */
+export const Team = { people: null as TeamPerson[] | null };
+export async function teamPeople(force = false): Promise<TeamPerson[]> {
   if (Team.people && !force) return Team.people;
   if (Store.mode !== 'db') { Team.people = [{ user_id: 'local-me', name: 'You (this browser)', email: '', role: 'owner', role_name: 'Owner' }]; return Team.people; }
   const { data, error } = await db().rpc('team_people');
-  Team.people = error ? [] : ((data || []) as RfqPerson[]);
+  Team.people = error ? [] : ((data || []) as TeamPerson[]);
   return Team.people;
 }
 /** The signed-in editor's own user id ('' offline). */
@@ -1507,60 +1438,6 @@ export async function myUserId(): Promise<string> {
   if (Store.mode !== 'db') return 'local-me';
   try { const { data } = await db().auth.getUser(); return (data && data.user && data.user.id) || ''; } catch { return ''; }
 }
-/** Team members a request can go to. */
-export async function rfqPeople(force = false): Promise<RfqPerson[]> {
-  if (Rfqs.people && !force) return Rfqs.people;
-  if (Store.mode !== 'db') { Rfqs.people = [{ user_id: 'local-me', name: 'You (this browser)', email: '', role: 'owner', role_name: 'Owner' }]; return Rfqs.people; }
-  const { data, error } = await db().rpc('rfq_people');
-  Rfqs.people = error ? [] : ((data || []) as RfqPerson[]);
-  return Rfqs.people;
-}
-/** Upload one file for a request: part "brief" (studio) or "reply" (receiver). Returns the stored file. */
-export async function rfqUpload(path: string, file: File): Promise<{ path: string; name: string; type: string; size: number }> {
-  if (Store.mode !== 'db') throw new Error('Files need the online studio.');
-  const { error } = await db().storage.from(RFQ_BUCKET).upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-  if (error) throw error;
-  return { path, name: file.name.slice(0, 160), type: file.type || '', size: file.size };
-}
-export async function rfqRemoveFile(path: string): Promise<boolean> {
-  if (Store.mode !== 'db') return true;
-  const { error } = await db().storage.from(RFQ_BUCKET).remove([path]); return !error;
-}
-/** Signed links (one hour) for files in the private bucket, by path. */
-export async function rfqFileLinks(paths: string[]): Promise<Record<string, string>> {
-  const out: Record<string, string> = {}, list = [...new Set(paths.filter(Boolean))];
-  if (!list.length || Store.mode !== 'db') return out;
-  const { data } = await db().storage.from(RFQ_BUCKET).createSignedUrls(list, 3600);
-  (data || []).forEach((d) => { if (d.path && d.signedUrl) out[d.path] = d.signedUrl; });
-  return out;
-}
-/* the receiver (#rfq) */
-export interface RfqOpen { ok: boolean; code?: string; id?: string; no?: number; status?: string; data?: Config; answer?: Config; sent_at?: string; answered_at?: string; mine?: boolean; receiver?: string }
-export async function rfqOpen(id: string): Promise<RfqOpen> {
-  if (Store.mode !== 'db') {
-    const r = localRfqs().find((x) => x.id === id);
-    return r && r.status !== 'draft' ? { ok: true, id: r.id, no: r.no, status: r.status, data: r.data, answer: r.answer || {}, mine: true, receiver: '' } : { ok: false, code: 'missing' };
-  }
-  const { data, error } = await db().rpc('rfq_open', { p_id: id });
-  if (error) return { ok: false, code: /fetch|network/i.test(error.message) ? 'unreachable' : 'missing' };
-  return data as RfqOpen;
-}
-export async function rfqMine(): Promise<Array<Record<string, string>>> {
-  if (Store.mode !== 'db') return localRfqs().filter((r) => r.status !== 'draft').map((r) => ({ id: r.id, no: String(r.no || ''), status: r.status, client: r.data?.client?.name || '', title: r.data?.title || '', date: r.data?.date || '' }));
-  const { data, error } = await db().rpc('rfq_mine');
-  return error ? [] : ((data || []) as Array<Record<string, string>>);
-}
-export async function rfqSaveAnswer(id: string, answer: Config, send: boolean): Promise<{ ok: boolean; code?: string; status?: string }> {
-  if (Store.mode !== 'db') {
-    const rows = localRfqs(), r = rows.find((x) => x.id === id); if (!r) return { ok: false, code: 'missing' };
-    r.answer = { ...answer, saved_at: new Date().toISOString() }; if (send) { r.status = 'answered'; r.answered_at = new Date().toISOString(); r.answer_seen = false; }
-    LS.set('dorma.rfqs', rows); return { ok: true, status: r.status };
-  }
-  const { data, error } = await db().rpc('rfq_answer', { p_id: id, p_answer: answer, p_send: send });
-  if (error) return { ok: false, code: /fetch|network/i.test(error.message) ? 'unreachable' : 'bad' };
-  return data as { ok: boolean; code?: string; status?: string };
-}
-
 /* ---------- campaign tags and results (0026_sales_pipeline.sql, campaigntags.js) ----------
    A visitor who arrives through a link with ?c=<tag> counts once per browser session; the tag is kept in this browser
    for 30 days and a message or wish list sent later carries it (send_tagged). Nothing personal is stored. */
@@ -1753,11 +1630,10 @@ export function route(): void {
   document.querySelectorAll('.nm-bar').forEach((n) => n.remove()); // name labels' bar (namelabelsite.js): the site draws it again
   if (id === 'dish' && !Store.siteId) { Admin.panel = 'dish'; Admin.dishOnly = true; Site.preview = false; void renderAdmin(); return; } // the team board alone (dishboard.js)
   if (id === 'admin') { Admin.dishOnly = false; Site.preview = false; void renderAdmin(); return; }
-  // presentations, client sign-in and price requests are Dorma's: another site's address never opens them
+  // presentations and client sign-in are Dorma's: another site's address never opens them
   const dormaOnly = !Store.siteId;
   if (dormaOnly && /^for\//.test(id)) { leaveStudioText(); void renderProposal(id); return; }
   if (dormaOnly && (id === 'client' || /^client\//.test(id))) { leaveStudioText(); renderClientPortal(id); return; }
-  if (dormaOnly && (id === 'rfq' || /^rfq\//.test(id))) { leaveStudioText(); void import('./rfqsite').then((m) => m.renderRfq(id)); return; }
   if (dormaOnly && /^drop\//.test(id)) { leaveStudioText(); void import('./dishdrop').then((m) => m.renderDrop(id)); return; } // a guest's upload page
   leaveStudioText(); // the studio's text size is for the studio only
   /* Spotlight pages (spotlight.js): visitors see one instead of the site or before it; the team sees the site and

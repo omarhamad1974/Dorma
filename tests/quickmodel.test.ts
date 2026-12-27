@@ -7,7 +7,7 @@ describe('Quick mode tiles', () => {
     expect(DEFAULT_TILES.length).toBe(MAX_TILES);
   });
   it('leaves out tiles the role cannot open and fills the screen from the rest', () => {
-    const allowed = (p: string) => !['inbox', 'clients', 'proposals', 'rfq'].includes(p);
+    const allowed = (p: string) => !['inbox', 'clients', 'proposals'].includes(p);
     const t = tilesFor(null, allowed);
     expect(t.length).toBe(MAX_TILES);
     expect(t.some(x => x.panel === 'inbox')).toBe(false);

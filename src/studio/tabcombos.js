@@ -12,8 +12,6 @@ export const COMBOS = [
     parts: [['clients', 'People'], ['pipeline', 'Board']] },
   { id: 'messages', label: 'Messages', say: 'What visitors sent from the site\'s forms, and the form settings.',
     parts: [['inbox', 'Messages'], ['inboxSet', 'Contact form settings']] },
-  { id: 'prices', label: 'Price requests', say: 'Prices asked from your team, and who receives them.',
-    parts: [['rfq', 'Price requests'], ['rfqSet', 'Settings']] },
   { id: 'textIcons', label: 'Text and icons', say: 'Fonts, title and text sizes, and how every icon looks.',
     parts: [['text', 'Text'], ['iconLook', 'Icons']] },
   { id: 'cards', label: 'Cards and buttons', say: 'The small parts inside a section: cards, rows, linked items and buttons.',

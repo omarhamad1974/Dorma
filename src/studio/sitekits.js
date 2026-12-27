@@ -14,17 +14,14 @@
 
    Placeholder words: any "[…]" left in the site's text (not "[[picture]]" links). placeholders() lists them, and the
    studio warns before Publish while a site made from a built-in kit still has some. */
-import { sectionFromTemplate, blankSection } from './blocks';
+import { BUILTIN_KITS, CONTACT, S } from './kitsready';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 const T = (en, ar) => ({ en, ar });
-/** Placeholder words: shown on the site as written, so they are easy to spot and replace. */
-const PH = (en, ar) => T('[' + en + ']', '[' + ar + ']');
 const A = (type = 'none', target = '') => ({ type, target });
 const P = (v) => (isObj(v) ? v.en || v.ar || '' : String(v ?? ''));
-const CONTACT = A('modal', 'md-contact');
 
 /* ---------- site types ---------- */
 export const SITE_TYPES = [
@@ -37,230 +34,10 @@ export const SITE_TYPES = [
 ];
 export const typeName = (id) => (SITE_TYPES.find((t) => t[0] === id) || [id, 'Other'])[1];
 
-/* ---------- section helpers ---------- */
-/** A section from a template, with fresh words. Unknown template: a blank section of that type. */
-function S(tid, over = {}) {
-  const base = sectionFromTemplate(tid) || { id: rid('s'), type: tid, ...blankSection(tid) };
-  return Object.assign(base, over);
-}
-/** Auto pictures for a part (smartfill.js), from a kit slot. */
-const AUTO = (slot, order = 'newest') => ({ on: true, category: '@' + slot, order, unusedFirst: true, kinds: 'image', every: false });
-/** A carousel whose slides take their pictures from a slot; a scene shows while the category is empty. */
-function carousel(slot, flowId, slides) {
-  return { id: rid('s'), type: 'heroCarousel', ...blankSection('heroCarousel'), flowId, defaultMedia: 'm-nebula', autoPics: AUTO(slot, 'shuffle'),
-    slides: slides.map(([eyebrow, title, lede]) => ({ eyebrow, title, lede, media: '', flowId })) };
-}
-/** An inner page's header with a picture from a slot. */
-const pageHead = (slot, eyebrow, title, lede, button = null) => S('hero-page', { eyebrow, title, lede, media: '', autoPics: AUTO(slot, 'shuffle'), button: button || { label: T('', ''), action: A() } });
-const card = (title, text, extra = {}) => ({ media: '', icon: '', kicker: '', title, text, tag: '', button: { label: '', action: A() }, whole: false, ...extra });
-const ctaBand = (title, label = T('Get in touch', 'تواصل معنا')) => S('cta', { title, button: { label, action: CONTACT } });
-/** Three testimonials to fill in with real words from real clients (or hide). */
-const QUOTES = () => [1, 2, 3].map((n) => ({ quote: PH('The client\'s own words', 'كلمات العميل كما قالها'), name: PH('Client name ' + n, 'اسم العميل ' + n), role: PH('Company', 'الشركة') }));
 const page = (id, title, sections, nav = true) => ({ id, title, nav, layout: 'cinematic', sections });
-const flow = (id, name, labels) => ({ id, name, separator: 'dots3', size: 'm', progress: false, display: 'row',
-  items: labels.map(([en, ar, icon], i) => ({ id: id + '-' + (i + 1), kind: i === labels.length - 1 ? 'button' : 'text', label: T(en, ar), icon: icon || '', svg: '', showIndex: false, detail: '',
-    action: i === labels.length - 1 ? CONTACT : A(), anim: null })) });
-/** The contact pop-up every kit has (the site's main button opens it). */
-const contactModal = (title) => ({ id: 'md-contact', name: 'Contact', type: 5, kicker: T('', ''), title, text: T('', ''), media: [], caption: [], flowId: '',
-  sections: [{ ...S('contact', { eyebrow: T('', ''), title: T('', '') }), anchor: 'start' }], more: { label: T('', ''), action: A() } });
-/** Contact details as cards: filled from the wizard, or placeholders. */
-function contactCards(b) {
-  const items = [];
-  items.push(card(T('Phone', 'الهاتف'), b.phone ? T(b.phone, b.phone) : PH('Phone number', 'رقم الهاتف'), { icon: 'i-phone', button: b.phone ? { label: T('Call', 'اتصل'), action: A('call', b.phone) } : { label: '', action: A() } }));
-  if (b.whatsapp) items.push(card(T('WhatsApp', 'واتساب'), T(b.whatsapp, b.whatsapp), { icon: 'i-whatsapp', button: { label: T('Message us', 'راسلنا'), action: A('whatsapp', b.whatsapp) } }));
-  items.push(card(T('Email', 'البريد الإلكتروني'), b.email ? T(b.email, b.email) : PH('Email address', 'البريد الإلكتروني'), { icon: 'i-mail', button: b.email ? { label: T('Write to us', 'راسلنا'), action: A('email', b.email) } : { label: '', action: A() } }));
-  items.push(card(T('Address', 'العنوان'), b.address ? T(b.address, b.address) : PH('Street, city', 'الشارع، المدينة'), { icon: 'i-store' }));
-  return S('cards-4-icons', { eyebrow: T('Contact', 'تواصل معنا'), title: T('Find us', 'تجدنا هنا'), cols: Math.min(4, items.length), items });
-}
 
-/* ---------- built-in kits ---------- */
-/* Each kit: id, type, name, hint, colours (dark mode: ink, panel, fg; accent comes from the brand), fonts, slots
-   (picture places the wizard maps to Library categories) and build(brand) → { pages, modals, flows }.
-   Words in [brackets] are placeholders to replace. Nothing invents clients, numbers or results. */
-export const BUILTIN_KITS = [
-  { id: 'company', type: 'company', name: 'Company: Home, Services, Work, About, Contact', hint: 'A carousel home page, a services page with steps and questions, a photo grid of work, the story and the team, and a contact page.',
-    colours: { ink: '#06101f', panel: '#0e1a30', fg: '#eef2fa', accent: '#2f7df6', second: '#ffc93c' }, fonts: { display: 'Sora', body: 'Inter' },
-    slots: [['hero', 'Big pictures (carousel and page headers)'], ['work', 'Work and projects'], ['team', 'Team and workplace']],
-    build: (b) => ({
-      flows: [flow('f-kit', 'How we work', [['Listen', 'نستمع', 'i-ear'], ['Plan', 'نخطط', 'i-idea'], ['Deliver', 'ننفّذ', 'i-check'], ['Start a project', 'ابدأ مشروعك']])],
-      modals: [contactModal(T('Tell us what you need', 'أخبرنا بما تحتاجه'))],
-      pages: [
-        page('home', T('Home', 'الرئيسية'), [
-          carousel('hero', 'f-kit', [
-            [T(b.name, b.name), PH('Your main promise in one line', 'وعدك الرئيسي في سطر واحد'), PH('Who you help and how, in one sentence', 'من تخدم وكيف، في جملة واحدة')],
-            [PH('A service', 'خدمة'), PH('A problem you solve', 'مشكلة تحلّها'), PH('What the client gets', 'ما يحصل عليه العميل')],
-            [PH('Another service', 'خدمة أخرى'), PH('A second promise', 'وعد ثانٍ'), PH('One line about it', 'سطر واحد عنه')]]),
-          S('about-statement', { eyebrow: T('About us', 'من نحن'), text: PH('Two sentences about the company. Wrap key words in *stars* to colour them', 'جملتان عن الشركة. ضع الكلمات المهمة بين *نجمتين* لتلوينها'), link: { label: T('More about us', 'المزيد عنّا'), action: A('page', 'about') } }),
-          S('cards-3', { eyebrow: T('Services', 'خدماتنا'), title: PH('What you offer', 'ما تقدّمه'), autoPics: AUTO('work'),
-            items: [1, 2, 3].map((n) => card(PH('Service ' + n, 'الخدمة ' + n), PH('One or two lines about it', 'سطر أو سطران عنها'), { button: { label: T('More', 'المزيد'), action: A('page', 'services') } })) }),
-          S('bento-work', { eyebrow: T('Work', 'أعمالنا'), title: T('Recent work', 'أحدث الأعمال'), autoPics: AUTO('work'),
-            items: ['l', 's', 's', 'w', 's'].map((size, i) => ({ size, media: '', icon: '', kicker: '', title: PH('Project ' + (i + 1), 'المشروع ' + (i + 1)), text: '', action: A('page', 'work'), color: '', fg: '' })) }),
-          S('quotes-3', { items: QUOTES() }),
-          ctaBand(PH('An invitation to start', 'دعوة للبدء'))]),
-        page('services', T('Services', 'خدماتنا'), [
-          pageHead('hero', T('Services', 'خدماتنا'), PH('What you do, in one line', 'ما تقوم به في سطر واحد'), PH('Who it is for', 'لمن هذه الخدمات'), { label: T('Get in touch', 'تواصل معنا'), action: CONTACT }),
-          S('image-left', { title: PH('First service', 'الخدمة الأولى'), text: PH('What it includes and who it helps', 'ما تشمله ومن تخدم'), autoPics: AUTO('work'), bullets: [PH('A point', 'نقطة'), PH('Another point', 'نقطة أخرى')], button: { label: T('Ask about it', 'اسأل عنها'), action: CONTACT } }),
-          S('image-right', { title: PH('Second service', 'الخدمة الثانية'), text: PH('What it includes and who it helps', 'ما تشمله ومن تخدم'), autoPics: AUTO('work'), button: { label: T('Ask about it', 'اسأل عنها'), action: CONTACT } }),
-          S('steps', { title: T('How it works', 'كيف نعمل'), items: [[T('Brief', 'الموجز'), PH('What happens first', 'ما يحدث أولاً')], [T('Plan', 'التخطيط'), PH('What happens next', 'ما يحدث بعد ذلك')], [T('Make', 'التنفيذ'), PH('How the work is done', 'كيف يُنفّذ العمل')], [T('Deliver', 'التسليم'), PH('What the client receives', 'ما يستلمه العميل')]].map(([title, text]) => ({ title, text })) }),
-          S('faq', { items: [[PH('A question clients ask', 'سؤال يطرحه العملاء'), PH('The answer', 'الإجابة')], [PH('Another question', 'سؤال آخر'), PH('The answer', 'الإجابة')], [PH('How do I get a price?', 'كيف أحصل على السعر؟'), PH('The answer', 'الإجابة')]].map(([title, text]) => ({ title, text })) }),
-          ctaBand(PH('Ready to talk about your project?', 'هل أنت مستعد للحديث عن مشروعك؟'))]),
-        page('work', T('Work', 'أعمالنا'), [
-          pageHead('work', T('Work', 'أعمالنا'), PH('A line about your work', 'سطر عن أعمالك'), PH('What the visitor will see here', 'ما سيجده الزائر هنا')),
-          S('gallery-filter', { eyebrow: T('', ''), title: T('Our work', 'من أعمالنا'), categories: ['@work'], unusedFirst: false }),
-          ctaBand(PH('Want something like this?', 'تريد شيئًا كهذا؟'))]),
-        page('about', T('About', 'من نحن'), [
-          pageHead('team', T('About us', 'من نحن'), PH('Your story in one line', 'قصتك في سطر واحد'), PH('Since when, and why', 'منذ متى، ولماذا')),
-          S('image-left', { title: PH('How it started', 'كيف بدأنا'), text: PH('A short paragraph about the company', 'فقرة قصيرة عن الشركة'), autoPics: AUTO('team'), bullets: [], button: { label: T('', ''), action: A() } }),
-          S('cards-4-icons', { title: T('What we care about', 'ما يهمّنا'), items: [[PH('A value', 'قيمة'), 'i-idea'], [PH('A value', 'قيمة'), 'i-care'], [PH('A value', 'قيمة'), 'i-check'], [PH('A value', 'قيمة'), 'i-link']].map(([t, icon]) => card(t, PH('A short line', 'سطر قصير'), { icon })) }),
-          S('team', { autoPics: AUTO('team'), items: [1, 2, 3, 4].map((n) => ({ media: '', name: PH('Name ' + n, 'الاسم ' + n), role: PH('Role', 'المنصب'), text: '', link: { label: '', action: A() } })) }),
-          ctaBand(PH('Work with us', 'اعمل معنا'))]),
-        page('contact', T('Contact', 'تواصل معنا'), [
-          pageHead('hero', T('Contact', 'تواصل معنا'), T('Tell us what you need', 'أخبرنا بما تحتاجه'), PH('When you reply, and how', 'متى وكيف تردّ')),
-          contactCards(b),
-          S('contact')])] }) },
-
-  { id: 'shop', type: 'shop', name: 'Shop: Home, Products, About, Questions, Contact', hint: 'A carousel of products, a shop with filters and a wish list, the story, questions and a contact page. Add the products under Pages and content → Products.',
-    colours: { ink: '#0d0b09', panel: '#1b1713', fg: '#f6f1ea', accent: '#e0663b', second: '#f2c14e' }, fonts: { display: 'Outfit', body: 'Manrope' },
-    slots: [['hero', 'Big pictures (carousel and page headers)'], ['products', 'Product pictures'], ['place', 'The shop and the team']],
-    build: (b) => ({
-      flows: [flow('f-kit', 'How ordering works', [['Choose', 'اختر', 'i-store'], ['Ask', 'اسأل', 'i-mail'], ['Receive', 'استلم', 'i-truck'], ['Ask us', 'تواصل معنا']])],
-      modals: [contactModal(T('Ask about a product', 'اسأل عن منتج'))],
-      pages: [
-        page('home', T('Home', 'الرئيسية'), [
-          carousel('products', 'f-kit', [
-            [T(b.name, b.name), PH('What you sell, in one line', 'ما تبيعه في سطر واحد'), PH('Why people choose you', 'لماذا يختارك الناس')],
-            [PH('New in', 'وصل حديثًا'), PH('A product or a collection', 'منتج أو مجموعة'), PH('One line about it', 'سطر واحد عنه')],
-            [PH('Offer', 'عرض'), PH('A seasonal offer', 'عرض موسمي'), PH('Until when', 'حتى متى')]]),
-          S('shop-strip', { eyebrow: T('Shop', 'المتجر'), title: T('Popular products', 'منتجات مميّزة') }),
-          S('cards-overlay', { title: PH('Shop by category', 'تسوّق حسب الفئة'), autoPics: AUTO('products'),
-            items: [1, 2, 3].map((n) => card(PH('Category ' + n, 'الفئة ' + n), T('', ''), { button: { label: T('See products', 'شاهد المنتجات'), action: A('page', 'products') } })) }),
-          S('features', { title: T('Why order from us', 'لماذا تطلب منّا'), items: [[PH('A reason', 'سبب'), 'i-truck'], [PH('A reason', 'سبب'), 'i-check'], [PH('A reason', 'سبب'), 'i-care']].map(([title, icon]) => ({ title, text: '', icon })) }),
-          S('quotes-3', { items: QUOTES() }),
-          ctaBand(PH('Can\'t find what you need?', 'لم تجد ما تبحث عنه؟'), T('Ask us', 'اسألنا'))]),
-        page('products', T('Products', 'المنتجات'), [
-          pageHead('products', T('Products', 'المنتجات'), PH('A line about your products', 'سطر عن منتجاتك'), PH('How to order', 'كيف تطلب')),
-          S('shop-grid', { eyebrow: T('', ''), title: T('All products', 'جميع المنتجات') }),
-          ctaBand(PH('Need a large order?', 'تحتاج طلبًا كبيرًا؟'), T('Ask for a price', 'اطلب السعر'))]),
-        page('about', T('About', 'من نحن'), [
-          pageHead('place', T('About us', 'من نحن'), PH('Your story in one line', 'قصتك في سطر واحد'), PH('Since when, and where', 'منذ متى، وأين')),
-          S('image-left', { title: PH('Our story', 'قصتنا'), text: PH('A short paragraph about the shop', 'فقرة قصيرة عن المتجر'), autoPics: AUTO('place'), bullets: [], button: { label: T('', ''), action: A() } }),
-          S('gallery-latest', { title: T('Our shop', 'متجرنا'), categories: ['@place'] }),
-          ctaBand(PH('Visit us or order online', 'زرنا أو اطلب عبر الإنترنت'))]),
-        page('questions', T('Questions', 'أسئلة'), [
-          pageHead('hero', T('Questions', 'أسئلة'), T('Questions and answers', 'أسئلة وأجوبة'), PH('What people ask before they order', 'ما يسأله الناس قبل الطلب')),
-          S('faq', { items: [[PH('How do I order?', 'كيف أطلب؟'), PH('The answer', 'الإجابة')], [PH('How long does delivery take?', 'كم يستغرق التوصيل؟'), PH('The answer', 'الإجابة')], [PH('Can I return a product?', 'هل يمكنني إرجاع منتج؟'), PH('The answer', 'الإجابة')], [PH('How do I pay?', 'كيف أدفع؟'), PH('The answer', 'الإجابة')]].map(([title, text]) => ({ title, text })) }),
-          ctaBand(T('Still have a question?', 'لديك سؤال آخر؟'), T('Ask us', 'اسألنا'))]),
-        page('contact', T('Contact', 'تواصل معنا'), [
-          pageHead('place', T('Contact', 'تواصل معنا'), T('We are here to help', 'نحن هنا لمساعدتك'), PH('Opening hours', 'ساعات العمل')),
-          contactCards(b),
-          S('contact')])] }) },
-
-  { id: 'restaurant', type: 'restaurant', name: 'Restaurant: Home, Menu, About, Gallery, Book', hint: 'Food pictures first, menu highlights, the story, a photo gallery and a booking form.',
-    colours: { ink: '#120c08', panel: '#21170f', fg: '#f8efe4', accent: '#d9a441', second: '#b5462f' }, fonts: { display: 'Playfair Display', body: 'Manrope' },
-    slots: [['food', 'Food and drinks'], ['place', 'The place and the team']],
-    build: (b) => ({
-      flows: [flow('f-kit', 'Your visit', [['Book', 'احجز', 'i-calendar'], ['Taste', 'تذوّق', 'i-care'], ['Enjoy', 'استمتع', 'i-spark'], ['Book a table', 'احجز طاولة']])],
-      modals: [contactModal(T('Book a table', 'احجز طاولة'))],
-      pages: [
-        page('home', T('Home', 'الرئيسية'), [
-          carousel('food', 'f-kit', [
-            [T(b.name, b.name), PH('What makes your food special', 'ما يميّز طعامك'), PH('Cuisine, place, mood', 'المطبخ والمكان والأجواء')],
-            [PH('Signature dish', 'الطبق المميّز'), PH('Name of the dish', 'اسم الطبق'), PH('One line about it', 'سطر واحد عنه')],
-            [PH('Tonight', 'الليلة'), PH('An event or offer', 'فعالية أو عرض'), PH('When', 'متى')]]),
-          S('about-statement', { eyebrow: T('Welcome', 'أهلاً بك'), text: PH('Two sentences about the kitchen and the place', 'جملتان عن المطبخ والمكان'), link: { label: T('Our story', 'قصتنا'), action: A('page', 'about') } }),
-          S('cards-3', { eyebrow: T('Menu', 'القائمة'), title: T('Favourites', 'الأطباق المفضّلة'), autoPics: AUTO('food'),
-            items: [1, 2, 3].map((n) => card(PH('Dish ' + n, 'الطبق ' + n), PH('Ingredients and price', 'المكوّنات والسعر'), { button: { label: T('See the menu', 'شاهد القائمة'), action: A('page', 'menu') } })) }),
-          S('gallery-latest', { title: T('At our place', 'في مكاننا'), categories: ['@place'] }),
-          S('quotes-3', { items: QUOTES() }),
-          ctaBand(PH('Join us tonight', 'انضم إلينا الليلة'), T('Book a table', 'احجز طاولة'))]),
-        page('menu', T('Menu', 'القائمة'), [
-          pageHead('food', T('Menu', 'القائمة'), PH('A line about the menu', 'سطر عن القائمة'), PH('Served from … to …', 'نقدّم من … إلى …')),
-          ...[[T('Starters', 'المقبلات'), 3], [T('Main dishes', 'الأطباق الرئيسية'), 3], [T('Desserts and drinks', 'الحلويات والمشروبات'), 3]].map(([title, n]) =>
-            S('cards-3', { eyebrow: T('', ''), title, autoPics: AUTO('food'), items: Array.from({ length: n }, (_, i) => card(PH('Dish ' + (i + 1), 'الطبق ' + (i + 1)), PH('Ingredients · price', 'المكوّنات · السعر'))) })),
-          ctaBand(PH('Allergies or a big group?', 'حساسية أو مجموعة كبيرة؟'), T('Ask us', 'اسألنا'))]),
-        page('about', T('About', 'من نحن'), [
-          pageHead('place', T('About us', 'من نحن'), PH('Your story in one line', 'قصتك في سطر واحد'), PH('Since when, and who cooks', 'منذ متى، ومن يطبخ')),
-          S('image-left', { title: PH('How it started', 'كيف بدأنا'), text: PH('A short paragraph about the restaurant', 'فقرة قصيرة عن المطعم'), autoPics: AUTO('place'), bullets: [], button: { label: T('', ''), action: A() } }),
-          S('team-round', { autoPics: AUTO('place'), items: [1, 2, 3].map((n) => ({ media: '', name: PH('Name ' + n, 'الاسم ' + n), role: PH('Role', 'المنصب'), text: PH('One line about this person', 'سطر واحد عن هذا الشخص'), link: { label: '', action: A() } })) }),
-          ctaBand(PH('Come and meet us', 'تعال وتعرّف علينا'), T('Book a table', 'احجز طاولة'))]),
-        page('gallery', T('Gallery', 'معرض الصور'), [
-          pageHead('food', T('Gallery', 'معرض الصور'), PH('A line about the place', 'سطر عن المكان'), T('', '')),
-          S('gallery-filter', { eyebrow: T('', ''), title: T('Food and place', 'الطعام والمكان'), categories: ['@food', '@place'], unusedFirst: false })]),
-        page('book', T('Book', 'احجز'), [
-          pageHead('place', T('Book a table', 'احجز طاولة'), PH('Opening hours', 'ساعات العمل'), PH('How bookings work', 'كيف يتم الحجز')),
-          contactCards(b),
-          S('contact', { title: T('Book a table', 'احجز طاولة'), text: PH('Date, time and how many people', 'التاريخ والوقت وعدد الأشخاص') })])] }) },
-
-  { id: 'clinic', type: 'clinic', name: 'Clinic: Home, Services, Team, About, Appointments', hint: 'A calm home page, services with steps, the team, the clinic and an appointment form.',
-    colours: { ink: '#07161a', panel: '#0f2429', fg: '#eef7f7', accent: '#2bb5a6', second: '#7fc8f8' }, fonts: { display: 'Manrope', body: 'Inter' },
-    slots: [['hero', 'Big pictures (carousel and page headers)'], ['team', 'Team'], ['place', 'The clinic']],
-    build: (b) => ({
-      flows: [flow('f-kit', 'Your visit', [['Book', 'احجز', 'i-calendar'], ['Visit', 'زيارتك', 'i-care'], ['Follow-up', 'المتابعة', 'i-check'], ['Book a visit', 'احجز موعدًا']])],
-      modals: [contactModal(T('Book an appointment', 'احجز موعدًا'))],
-      pages: [
-        page('home', T('Home', 'الرئيسية'), [
-          carousel('hero', 'f-kit', [
-            [T(b.name, b.name), PH('The care you give, in one line', 'الرعاية التي تقدّمها في سطر واحد'), PH('Who you treat', 'من تعالج')],
-            [PH('A service', 'خدمة'), PH('What it helps with', 'بماذا تساعد'), PH('One line about it', 'سطر واحد عنها')],
-            [PH('Opening hours', 'ساعات العمل'), PH('When you are open', 'متى تفتح'), PH('Where you are', 'أين أنت')]]),
-          S('cards-4-icons', { eyebrow: T('Services', 'خدماتنا'), title: T('How we can help', 'كيف نساعدك'), items: [['i-care'], ['i-check'], ['i-people'], ['i-idea']].map(([icon], i) => card(PH('Service ' + (i + 1), 'الخدمة ' + (i + 1)), PH('A short line', 'سطر قصير'), { icon, button: { label: T('More', 'المزيد'), action: A('page', 'services') } })) }),
-          S('image-left', { title: PH('Why patients choose you', 'لماذا يختارك المرضى'), text: PH('A short paragraph', 'فقرة قصيرة'), autoPics: AUTO('place'), bullets: [PH('A point', 'نقطة'), PH('Another point', 'نقطة أخرى')], button: { label: T('About the clinic', 'عن العيادة'), action: A('page', 'about') } }),
-          S('steps', { title: T('Your visit', 'زيارتك'), items: [[T('Book', 'احجز'), PH('How to book', 'كيف تحجز')], [T('Arrive', 'الوصول'), PH('What to bring', 'ماذا تحضر')], [T('See the doctor', 'المعاينة'), PH('What happens', 'ما يحدث')], [T('Follow-up', 'المتابعة'), PH('What comes next', 'ما يأتي بعد ذلك')]].map(([title, text]) => ({ title, text })) }),
-          S('quotes-3', { items: QUOTES() }),
-          ctaBand(PH('An invitation to book', 'دعوة للحجز'), T('Book a visit', 'احجز موعدًا'))]),
-        page('services', T('Services', 'خدماتنا'), [
-          pageHead('hero', T('Services', 'خدماتنا'), PH('What you treat, in one line', 'ما تعالجه في سطر واحد'), PH('Who it is for', 'لمن')),
-          S('cards-3', { eyebrow: T('', ''), title: T('Our services', 'خدماتنا'), autoPics: AUTO('place'), items: [1, 2, 3].map((n) => card(PH('Service ' + n, 'الخدمة ' + n), PH('What it includes', 'ما تشمله'), { button: { label: T('Book', 'احجز'), action: CONTACT } })) }),
-          S('faq', { items: [[PH('Do I need a referral?', 'هل أحتاج إلى تحويل؟'), PH('The answer', 'الإجابة')], [PH('Which insurance do you accept?', 'ما التأمين الذي تقبلونه؟'), PH('The answer', 'الإجابة')], [PH('How long is a visit?', 'كم تستغرق الزيارة؟'), PH('The answer', 'الإجابة')]].map(([title, text]) => ({ title, text })) }),
-          ctaBand(PH('Questions about a treatment?', 'أسئلة عن علاج؟'), T('Ask us', 'اسألنا'))]),
-        page('team', T('Team', 'الفريق'), [
-          pageHead('team', T('Our team', 'فريقنا'), PH('A line about the team', 'سطر عن الفريق'), T('', '')),
-          S('team', { title: T('Doctors and staff', 'الأطباء والطاقم'), autoPics: AUTO('team'), items: [1, 2, 3, 4].map((n) => ({ media: '', name: PH('Name ' + n, 'الاسم ' + n), role: PH('Speciality', 'التخصص'), text: '', link: { label: '', action: A() } })) }),
-          ctaBand(PH('Book with one of us', 'احجز مع أحدنا'), T('Book a visit', 'احجز موعدًا'))]),
-        page('about', T('About', 'عن العيادة'), [
-          pageHead('place', T('About the clinic', 'عن العيادة'), PH('Your story in one line', 'قصتك في سطر واحد'), PH('Since when', 'منذ متى')),
-          S('image-right', { title: PH('The clinic', 'العيادة'), text: PH('A short paragraph about the clinic', 'فقرة قصيرة عن العيادة'), autoPics: AUTO('place'), button: { label: T('', ''), action: A() } }),
-          S('gallery-latest', { title: T('Inside the clinic', 'داخل العيادة'), categories: ['@place'] })]),
-        page('appointments', T('Appointments', 'المواعيد'), [
-          pageHead('place', T('Appointments', 'المواعيد'), T('Book a visit', 'احجز موعدًا'), PH('Opening hours', 'ساعات العمل')),
-          contactCards(b),
-          S('contact', { title: T('Ask for an appointment', 'اطلب موعدًا'), text: PH('Which day and time suit you', 'اليوم والوقت المناسبان لك') })])] }) },
-
-  { id: 'portfolio', type: 'portfolio', name: 'Portfolio: Home, Work, Services, About, Contact', hint: 'Work first: a full-screen carousel, a tile grid of projects, a filtered photo grid, services and the story.',
-    colours: { ink: '#0a0a0b', panel: '#161618', fg: '#f2f2f0', accent: '#c6f432', second: '#9b8cff' }, fonts: { display: 'Syne', body: 'Inter' },
-    slots: [['work', 'Work and projects'], ['me', 'Portraits and the studio']],
-    build: (b) => ({
-      flows: [flow('f-kit', 'How I work', [['Idea', 'الفكرة', 'i-idea'], ['Make', 'التنفيذ', 'i-pen'], ['Share', 'المشاركة', 'i-spark'], ['Work with me', 'اعمل معي']])],
-      modals: [contactModal(T('Let\'s talk', 'لنتحدّث'))],
-      pages: [
-        page('home', T('Home', 'الرئيسية'), [
-          carousel('work', 'f-kit', [
-            [T(b.name, b.name), PH('What you make, in one line', 'ما تصنعه في سطر واحد'), PH('For whom', 'لمن')],
-            [PH('Project', 'مشروع'), PH('A project name', 'اسم المشروع'), PH('One line about it', 'سطر واحد عنه')],
-            [PH('Project', 'مشروع'), PH('Another project', 'مشروع آخر'), PH('One line about it', 'سطر واحد عنه')]]),
-          S('bento-work', { eyebrow: T('Work', 'الأعمال'), title: T('Selected work', 'أعمال مختارة'), autoPics: AUTO('work'),
-            items: ['l', 's', 's', 'w', 's', 't', 's'].map((size, i) => ({ size, media: '', icon: '', kicker: '', title: PH('Project ' + (i + 1), 'المشروع ' + (i + 1)), text: '', action: A('page', 'work'), color: '', fg: '' })) }),
-          S('about-statement', { eyebrow: T('About', 'نبذة'), text: PH('Two sentences about you. Wrap key words in *stars*', 'جملتان عنك. ضع الكلمات المهمة بين *نجمتين*'), link: { label: T('More about me', 'المزيد عني'), action: A('page', 'about') } }),
-          S('strip-words', { items: [1, 2, 3, 4, 5].map((n) => PH('Word ' + n, 'كلمة ' + n)) }),
-          ctaBand(PH('Have a project in mind?', 'لديك مشروع في بالك؟'), T('Let\'s talk', 'لنتحدّث'))]),
-        page('work', T('Work', 'الأعمال'), [
-          pageHead('work', T('Work', 'الأعمال'), PH('A line about your work', 'سطر عن أعمالك'), T('', '')),
-          S('gallery-filter', { eyebrow: T('', ''), title: T('All work', 'كل الأعمال'), categories: ['@work'], unusedFirst: false })]),
-        page('services', T('Services', 'الخدمات'), [
-          pageHead('work', T('Services', 'الخدمات'), PH('What you can do for a client', 'ما يمكنك تقديمه للعميل'), T('', ''), { label: T('Let\'s talk', 'لنتحدّث'), action: CONTACT }),
-          S('features', { title: T('What I do', 'ما أقدّمه'), items: [1, 2, 3, 4, 5, 6].map((n) => ({ title: PH('Service ' + n, 'الخدمة ' + n), text: PH('A short line', 'سطر قصير'), icon: '' })) }),
-          S('steps', { title: T('How a project goes', 'كيف يسير المشروع'), items: [[T('Talk', 'الحديث'), PH('What happens first', 'ما يحدث أولاً')], [T('Sketch', 'المسودة'), PH('What you share', 'ما تشاركه')], [T('Make', 'التنفيذ'), PH('How it is made', 'كيف يُنفّذ')], [T('Deliver', 'التسليم'), PH('What the client receives', 'ما يستلمه العميل')]].map(([title, text]) => ({ title, text })) }),
-          ctaBand(PH('Ask for a price', 'اطلب السعر'))]),
-        page('about', T('About', 'نبذة'), [
-          pageHead('me', T('About', 'نبذة'), PH('Your story in one line', 'قصتك في سطر واحد'), T('', '')),
-          S('image-left', { title: PH('Hello, I am …', 'مرحبًا، أنا …'), text: PH('A short paragraph about you', 'فقرة قصيرة عنك'), autoPics: AUTO('me'), bullets: [], button: { label: T('', ''), action: A() } }),
-          S('logo-wall', { title: PH('Clients and partners', 'العملاء والشركاء') }),
-          S('quotes-3', { items: QUOTES() })]),
-        page('contact', T('Contact', 'تواصل'), [
-          pageHead('me', T('Contact', 'تواصل'), T('Let\'s talk', 'لنتحدّث'), PH('When you reply', 'متى تردّ')),
-          contactCards(b),
-          S('contact')])] }) },
-];
+/* ---------- built-in kits (kitsready.js) ---------- */
+export { BUILTIN_KITS };
 export const kitById = (id) => BUILTIN_KITS.find((k) => k.id === id) || null;
 /** The kit's picture slots: [{ key, label }]. */
 export const kitSlots = (kit) => ((kit && kit.slots) || []).map(([key, label]) => ({ key, label }));
@@ -396,7 +173,10 @@ export function buildFromKit(starter, source, { kit, brand, slots = {} }) {
   }
   if (isObj(out.waButton)) out.waButton = { ...out.waButton, show: false, number: '' }; // a new site never opens Dorma's WhatsApp
   out.theme = { ...out.theme, ink: K.colours.ink, panel: K.colours.panel, fg: K.colours.fg, display: K.fonts.display, body: K.fonts.body, myPalettes: [],
-    header: { ...(out.theme.header || {}), bg: K.colours.ink } };
+    header: { ...(out.theme.header || {}), bg: K.colours.ink }, [K.style]: { ...(isObj(out.theme[K.style]) ? out.theme[K.style] : {}), ...K.colours.own } };
+  out.theme.light = { ...(out.theme.light || {}), ink: K.colours.own.paper, panel: '#ffffff', fg: K.colours.ink, heading: '' };
+  out.colorMode = { ...(out.colorMode || {}), default: K.mode, toggle: false }; // the style brings its own light or dark
+  if (isObj(out.motion)) out.motion.pageChange = { ...(out.motion.pageChange || {}), style: K.change };
   applyBrand(out, { ...b, colour: b.colour || K.colours.accent, colour2: b.colour2 || K.colours.second });
   // Library: the generated scenes stay (they show while a category is empty); each slot gets its category
   const srcCats = (source && source.categories) || [], srcMedia = (source && source.media) || [];
@@ -495,21 +275,5 @@ export function notPublished(starter, id = '') {
   return out;
 }
 
-/* ---------- a small drawing of a kit's home page (wizard cards) ---------- */
-const DRAW = { heroCarousel: 34, hero: 18, about: 10, cards: 16, bento: 22, quotes: 10, cta: 8, gallery: 20, imageText: 16, steps: 10, faq: 12, team: 14, features: 12, shop: 18, contact: 14, marquee: 6, logoWall: 8 };
-export function kitThumbSvg(kit, accent = '') {
-  const c = kit.colours || { ink: '#0b1630', panel: '#16223d', fg: '#eef2fa', accent: '#ffc93c' }, ac = hexOk(accent) ? accent : c.accent;
-  const pages = kit.build ? kit.build(cleanBrand({ name: 'Brand' })).pages : [];
-  const home = (pages[0] && pages[0].sections) || [];
-  let y = 8; const bars = [];
-  home.forEach((s, i) => { const hgt = DRAW[s.type] || 12; if (y + hgt > 118) return;
-    if (s.type === 'heroCarousel' || s.type === 'hero') bars.push(`<rect x="4" y="${y}" width="152" height="${hgt}" rx="2" fill="${c.panel}"/><rect x="12" y="${y + hgt - 13}" width="60" height="4" rx="1" fill="${c.fg}" opacity=".85"/><rect x="12" y="${y + hgt - 7}" width="18" height="3" rx="1" fill="${ac}"/>`);
-    else if (s.type === 'cards' || s.type === 'features' || s.type === 'team') bars.push([0, 1, 2].map((k) => `<rect x="${8 + k * 49}" y="${y}" width="45" height="${hgt - 3}" rx="2" fill="${c.panel}"/>`).join(''));
-    else if (s.type === 'bento' || s.type === 'gallery') bars.push(`<rect x="8" y="${y}" width="70" height="${hgt - 3}" rx="2" fill="${c.panel}"/><rect x="81" y="${y}" width="33" height="${(hgt - 6) / 2}" rx="2" fill="${c.panel}"/><rect x="117" y="${y}" width="35" height="${(hgt - 6) / 2}" rx="2" fill="${c.panel}"/><rect x="81" y="${y + (hgt - 3) / 2}" width="71" height="${(hgt - 6) / 2}" rx="2" fill="${c.panel}"/>`);
-    else if (s.type === 'cta') bars.push(`<rect x="50" y="${y + 1}" width="60" height="3" rx="1" fill="${c.fg}" opacity=".7"/><rect x="66" y="${y + 6}" width="28" height="4" rx="2" fill="${ac}"/>`);
-    else bars.push(`<rect x="8" y="${y + 2}" width="${i % 2 ? 110 : 140}" height="3" rx="1" fill="${c.fg}" opacity=".5"/><rect x="8" y="${y + 7}" width="${i % 2 ? 80 : 96}" height="3" rx="1" fill="${c.fg}" opacity=".3"/>`);
-    y += hgt + 3; });
-  return `<svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${(kit.name || '').replace(/"/g, '')}"><rect width="160" height="120" rx="4" fill="${c.ink}"/><rect x="0" y="0" width="160" height="6" fill="${c.panel}"/><circle cx="7" cy="3" r="1.4" fill="${ac}"/>${bars.join('')}</svg>`;
-}
 /** Page names of a kit, for the wizard. */
 export const kitPages = (kit) => (kit && kit.build ? kit.build(cleanBrand({ name: 'Brand' })).pages.map((p) => P(p.title)) : []);

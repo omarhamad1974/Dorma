@@ -19,9 +19,9 @@ export const WORKSPACES = [
   { id: 'marketing', label: 'Marketing', say: 'Social posts, the posting calendar, news and Google.',
     tiles: ['socialPost', 'campaignTile', 'campaignResultsTile', 'carouselPosts', 'calendar', 'addNews', 'videoTemplates'],
     panels: ['social', 'campaigns', 'campaignResults', 'carouselLib', 'socialCarousel', 'socialCal', 'socialTemplates', 'socialVideo', 'socialSaved', 'socialSet', 'blog', 'seo', 'catalogues'] },
-  { id: 'sales', label: 'Sales', say: 'Messages, clients, presentations, price requests and wish lists.',
-    tiles: ['pipelineTile', 'messages', 'clients', 'presentations', 'priceRequests', 'wishLists', 'catalogues', 'products'],
-    panels: ['pipeline', 'inbox', 'clients', 'proposals', 'portfolio', 'rfq', 'wishlists', 'catalogues', 'shop', 'printForms', 'printCosts', 'inboxSet', 'rfqSet'] },
+  { id: 'sales', label: 'Sales', say: 'Messages, clients, presentations and wish lists.',
+    tiles: ['pipelineTile', 'messages', 'clients', 'presentations', 'printCostsTile', 'wishLists', 'catalogues', 'products'],
+    panels: ['pipeline', 'inbox', 'clients', 'proposals', 'portfolio', 'wishlists', 'catalogues', 'shop', 'printForms', 'printCosts', 'inboxSet'] },
   { id: 'site', label: 'Site', say: 'Brand, health, backups, Google, other sites and the team.',
     tiles: ['health', 'backups', 'brand', 'seoTile', 'siteMap', 'translations', 'otherSites', 'team'],
     panels: ['site', 'branches', 'health', 'seo', 'backups', 'studioOpts', 'sites', 'deliver', 'team', 'roles', 'changelog', 'outline', 'connections'] }

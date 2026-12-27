@@ -192,6 +192,8 @@ export function autoRule(obj, cat) { // needed: only pictures it must have (empt
   if ((a && a.off) || !cat) return null;
   return { ...AUTO_BLANK(), on: true, needed: true };
 }
+/** autoPics.stand (the ready site kits): a built-in scene for a picture place whose category is still empty. */
+function standIn(cfg, seed, n) { const L = [...placeholderIds(cfg)]; return L.length ? L[(hash(seed) + n) % L.length] : ''; }
 /** Fills one section's rules in place. cat: the category it follows when it has none of its own. */
 function fillSection(cfg, sec, cat, pick) {
   if (!isObj(sec)) return;
@@ -218,7 +220,7 @@ function fillSection(cfg, sec, cat, pick) {
       const r = sl.category ? { ...rule, cats: [sl.category] } : rule; const [id] = pick.take(r, 1); if (id) sl.media = id; } });
   } else if (a) {
     const T = SECTION_TYPES[sec.type], rule = ruleFrom(a, own, seed);
-    emptySlots(sec, T ? T.fields : [], [], !!a.needed, a.needed ? placeholderIds(cfg) : null).forEach(([o, k]) => { if (isSlotRule(o[ruleKey(k)])) return; const [id] = pick.take(rule, 1); if (id) o[k] = id; });
+    emptySlots(sec, T ? T.fields : [], [], !!a.needed, a.needed ? placeholderIds(cfg) : null).forEach(([o, k], n) => { if (isSlotRule(o[ruleKey(k)])) return; const [id] = pick.take(rule, 1); if (id) o[k] = id; else if (a.stand) o[k] = standIn(cfg, seed + k, n) || o[k]; });
   }
   slotRules(sec).forEach(([o, k, r]) => { const [id] = pick.take({ cats: [r.category || own].filter(Boolean), kinds: r.kinds || 'image', order: r.order || 'newest', unusedFirst: r.unusedFirst !== false, tag: r.tag || '', soft: true, seed: seed + k }, 1);
     if (id && (r.category || own)) o[k] = id; });

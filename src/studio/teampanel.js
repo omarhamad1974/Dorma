@@ -29,7 +29,7 @@ async function loadTeam(force) {
 }
 function roleSelect(value, onChange, { disabled = false } = {}) {
   const s = h('select', { class: 'tm-role', 'aria-label': 'Role', disabled: disabled || null });
-  (TM.roles || []).forEach(r => s.append(h('option', { value: r.id, text: r.name, selected: r.id === value || null })));
+  (TM.roles || []).filter(r => r.id !== 'pricing' || r.id === value).forEach(r => s.append(h('option', { value: r.id, text: r.name, selected: r.id === value || null })));
   s.addEventListener('change', () => onChange(s.value));
   return s;
 }
@@ -41,8 +41,6 @@ function daysSelect(value, onChange) {
 }
 function loginMessage(address, password, role = '', until = '') {
   const email = loginName(address), user = isUsername(address), word = user ? 'Username: ' : 'Email: ';
-  if (role === 'pricing') return 'Hello,\n\nDorma will send you price requests on its website.\n\nSign in: ' + siteUrl() + '#rfq\n' + word + email + '\nPassword: ' + password +
-    '\n\nYou will see only the requests sent to you. Please keep this password private.\n';
   if (role === 'guest') return 'مرحبًا،\n\nيمكنك إضافة الصور والروابط لفريق دورما من هذه الصفحة.\n\nالرابط: ' + siteUrl() + '#dish\n' + (user ? 'اسم المستخدم: ' : 'البريد الإلكتروني: ') + email + '\nكلمة المرور: ' + password +
     (until ? '\nمتاح حتى: ' + new Date(until).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : '') + '\n\nيُرجى الحفاظ على سرية كلمة المرور.\n';
   if (role === 'dish') return 'مرحبًا،\n\nأصبح لديك حساب على لوحة الفريق «طبق اليوم».\n\nالرابط: ' + siteUrl() + '#dish\n' + (user ? 'اسم المستخدم: ' : 'البريد الإلكتروني: ') + email + '\nكلمة المرور: ' + password +
@@ -110,7 +108,7 @@ function addForm(done) {
       if ((TM.members || []).some(m => String(m.email).toLowerCase() === address.toLowerCase())) { toast(user ? 'That username is taken. Pick another.' : 'That person is already on the team.'); return; }
       if (f.how === 'password' && !passwordOk(f.password)) { toast('The password needs 10 to 72 characters.'); return; }
       go.disabled = true; const until = f.role === 'guest' ? daysOn(f.days) : undefined;
-      const r = await teamCall('add', { email: address, name: f.name, role: f.role, until, password: f.how === 'password' ? f.password : undefined, invite: f.how === 'invite', redirect: siteUrl() + (f.role === 'pricing' ? '#rfq' : f.role === 'dish' || f.role === 'guest' ? '#dish' : '#admin') });
+      const r = await teamCall('add', { email: address, name: f.name, role: f.role, until, password: f.how === 'password' ? f.password : undefined, invite: f.how === 'invite', redirect: siteUrl() + (f.role === 'dish' || f.role === 'guest' ? '#dish' : '#admin') });
       go.disabled = false;
       if (!r.ok) { toast(r.message || 'That did not work.'); return; }
       if (f.how === 'password') { await copy(loginMessage(address, f.password, f.role, until), 'Added. A message with the sign-in details is copied, ready to send.'); }
@@ -135,7 +133,7 @@ function panelRoles(body) {
   if (Store.mode !== 'db') { body.append(offlineNote()); return; }
   const wrap = h('div', { class: 'cols' }); body.append(wrap);
   const draw = async () => {
-    TM.roles = await listRoles();
+    TM.roles = (await listRoles()).filter(r => r.id !== 'pricing'); // the removed Price requests had a role of its own
     wrap.textContent = '';
     const list = h('div', { class: 'list md-list' }), det = h('div', { class: 'tm-role-det' });
     if (!TM.roles.some(r => r.id === RL.sel)) RL.sel = (TM.roles[1] || TM.roles[0] || {}).id;
@@ -148,7 +146,6 @@ function panelRoles(body) {
   draw();
 }
 function roleEditor(r, redraw) {
-  if (r.id === 'pricing') return card('Pricing only', h('p', { class: 'tm-note', text: 'For people who only price requests (Clients and messages → Price requests). They sign in at #rfq and see only the requests sent to them: no studio, no site draft, no other requests, no Library. This role can\'t be changed.' }));
   if (r.id === 'dish' || r.id === 'guest') return card(r.name, h('p', { class: 'tm-note', text: r.id === 'dish' ? 'They sign in at #dish and get the team board alone: tasks, notes, ideas and files. No studio, no site draft, no Library, no messages or clients. Files stay on the task; one they add to the Library waits there until you approve it. This role can\'t be changed; for the board plus something else, make a new role.'
     : 'A temporary sign-in with an end date. They sign in at #dish and can only pick a category (or Unclassified) and add images or links. Images wait for your approval; links show on the team board under From guests. They can\'t see the board, the Library or the studio. This role can\'t be changed.' }));
   if (r.builtin) return card('Owner', h('p', { class: 'tm-note', text: 'The owner can do everything, including the team, roles and undoing other people\'s edits. This role can\'t be changed. The team always keeps at least one owner.' }));

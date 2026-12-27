@@ -19,6 +19,9 @@ export const READY_MODELS = [
   M('branded-paper-bag', 265936, 'Paper shopping bag', 'شنطة ورقية', 'About 32 × 12.5 × 36.5 cm', 'حوالي 32 × 12.5 × 36.5 سم', [P('Bag_print', 'Front and back', 0.901)]),
   M('premium-rigid-gift-box', 171992, 'Rigid gift box', 'علبة هدايا صلبة', 'About 31 × 23 × 9.5 cm', 'حوالي 31 × 23 × 9.5 سم', [P('GiftBox_lid', 'Lid', 1.333)], 'table'),
   M('hardcover-notebook', 202812, 'Hardcover notebook', 'نوت بوك بغلاف صلب', 'About A5', 'حوالي مقاس A5', [P('Notebook_cover', 'Cover', 0.7)]),
+  /* without any artwork, for sites of other companies (scripts/plain-models.py) */
+  M('plain-paper-bag', 207896, 'Plain paper bag', 'شنطة ورقية سادة', 'Put your logo on it', 'ضع شعارك عليها', [P('Bag_print', 'Front and back', 0.901)]),
+  M('plain-gift-box', 93532, 'Plain gift box', 'علبة هدايا سادة', 'Put your logo on it', 'ضع شعارك عليها', [P('GiftBox_lid', 'Lid', 1.333)], 'table'),
   /* the agency's services */
   M('agency-pencil', 92152, 'Pencil', 'قلم رصاص', 'Design and identity', 'التصميم والهوية', []),
   M('agency-speech-bubble', 82468, 'Speech bubbles', 'فقاعات حوار', 'Copy and script writing', 'كتابة المحتوى والنصوص', [P('Bubble_face', 'Bubble', 1.581)]),

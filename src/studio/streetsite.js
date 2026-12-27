@@ -55,7 +55,7 @@ function streetGate(cfg, sec, page) {
   let last = 0;
   const draw = (p) => { last = p; const e = cl(p / .74), q = 1 + e ** 3 * max; z.setAttribute('transform', `translate(${C[0]} ${C[1]}) scale(${q}) translate(${-C[0]} ${-C[1]})`); plate.style.opacity = String(Math.max(.001, 1 - cl((p - .5) / .16)));
     if (f) f.style.setProperty('--o', 1 - cl(p / .15)); const a = cl((p - .7) / .14); dk.style.setProperty('--o', a); say.style.setProperty('--o', a); say.classList.toggle('on', a > .02); };
-  s._after = () => { fit(); scrub(s, draw); const again = () => { if (s.isConnected) { fit(); draw(last); } }; if (document.fonts) document.fonts.load(face(60), word).then(again, () => {}); if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => (s.isConnected ? again() : ro.disconnect())); ro.observe(box); } };
+  s._after = () => { fit(); scrub(s, draw); const again = () => { if (s.isConnected) { fit(); draw(last); } }; if (document.fonts) { document.fonts.load(face(60), word).then(again, () => {}); const late = () => (s.isConnected ? again() : document.fonts.removeEventListener('loadingdone', late)); document.fonts.addEventListener('loadingdone', late); } /* the style's own font may arrive later: measure the word again */ if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => (s.isConnected ? again() : ro.disconnect())); ro.observe(box); } };
   return s;
 }
 
