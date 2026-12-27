@@ -20,9 +20,8 @@ State of things on **27 December 2026** (code up to pull request #289). What the
 
 ## The service as the source everywhere (approved 27 Dec 2026)
 
-Part 1 (carousels, videos, folders with texts) and part 2 (sections, cards, flows, pages, backgrounds, saved settings) are built. Approved, still to build:
-- Make a whole website: style first, then the questions; pages keep following their service; the site kits get the same rule.
-- Photo grids, Make a post and Video templates ask the same two questions.
+Part 1 (carousels, videos, folders with texts) and part 2 (sections, cards, flows, pages, photo grids, backgrounds, saved settings) and part 3 (Make a whole website: style first, how deep, About sections to tick, pages that keep following their service; Video templates ask the two questions; Make a post from a folder with its own words) are built. Still open:
+- The ready site kits start with no services tree, so they have nothing to follow yet.
 - Questions and answers per service: parked by Omar.
 
 ## 1. Where this is going

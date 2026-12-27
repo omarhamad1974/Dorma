@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { STARTER, SECTION_TYPES, normalize } from '../src/studio/data';
-import { FEELS, OPENINGS, briefFrom, buildWebsite, cleanBrief, leafServices, leftOut, makeHomes, planPages, rootsFor } from '../src/studio/sitemaker';
+import { MAKER_STYLES, hasGroups, FEELS, OPENINGS, briefFrom, buildWebsite, cleanBrief, leafServices, leftOut, makeHomes, planPages, rootsFor } from '../src/studio/sitemaker';
 import { OBJECTS } from '../src/studio/sitemakerwords';
+import { syncServices } from '../src/studio/followservice';
 import { readyModel } from '../src/studio/readymodels';
 
 const T = (en: string, ar = '') => ({ en, ar });
@@ -92,4 +93,31 @@ describe('the whole site', () => {
     const s = build(c, { ...b, own: false }); expect(s.site.contact).toMatchObject({ phone: '', whatsapp: '', email: '' }); expect(s.site.logo || '').toBe(''); expect(JSON.stringify(s)).not.toContain('+20 100');
   });
   it('every object in the word list is a ready model', () => { Object.keys(OBJECTS).forEach((k) => expect(readyModel('3d-models/' + k + '.glb'), k).toBeTruthy()); });
+});
+
+describe('the style first, and how deep', () => {
+  it('a chosen style gives three home pages in that style, each different', () => {
+    const c = site(), b = briefFrom(c, 'agency');
+    MAKER_STYLES.forEach((style) => { const L = makeHomes(c, { ...b, style }, { seed: 4 }); expect(L).toHaveLength(3); expect(L.every((x: any) => x.style === style)).toBe(true); expect(new Set(L.map((x: any) => x.key)).size).toBe(3); });
+    expect(cleanBrief(c, { ...b, style: 'nope' }).style).toBe('');
+  });
+  it('groups only, or groups with every service under them', () => {
+    const c = site(), b = { ...briefFrom(c, 'agency'), services: undefined }, ids = (depth: string) => planPages(c, { ...b, depth }).filter((p: any) => p.id.startsWith('svc-')).map((p: any) => p.id);
+    expect(hasGroups(c, 'agency')).toBe(true); expect(hasGroups(c, 'print')).toBe(false);
+    expect(ids('all')).toHaveLength(7); expect(ids('1')).toEqual(['svc-group']); expect(ids('tree')).toHaveLength(8);
+    const s = build(c, { ...b, depth: 'tree' }), page = (id: string) => s.pages.find((p: any) => p.id === id);
+    expect(page('svc-design').parent).toBe('svc-group'); expect(s.categories.find((x: any) => x.id === 'design').parent).toBe('group');
+    expect(page('svc-group').sections.some((x: any) => x.type === 'services' && x.category === 'group')).toBe(true);
+  });
+  it('About shows the sections that were ticked, in order', () => {
+    const c = site(), b = briefFrom(c, 'agency'), pages: any[] = planPages(c, b), about = pages.find((p) => p.id === 'about');
+    const types = () => build(c, b, 1, { pages }).pages.find((p: any) => p.id === 'about').sections.map((x: any) => x.type);
+    expect(types()).not.toContain('steps'); about.parts.forEach((x: any) => { x.on = x.id === 'steps'; });
+    expect(types()).toHaveLength(3); expect(types()[1]).toBe('steps');
+  });
+  it('service pages follow their service: a new name there changes the page', () => {
+    const c = site(), s = build(c, briefFrom(c, 'agency')), at = () => JSON.stringify(s.pages.find((p: any) => p.id === 'svc-design').sections[0]);
+    const was = JSON.stringify(s.pages); expect(syncServices(s)).toBe(0); expect(JSON.stringify(s.pages)).toBe(was);
+    s.categories.find((x: any) => x.id === 'design').label = T('Design studio', 'استوديو'); syncServices(s); expect(at()).toMatch(/Design studio/);
+  });
 });

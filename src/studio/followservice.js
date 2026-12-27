@@ -274,6 +274,21 @@ export function onePicture(cfg, cat, not = []) {
   const rule = { cats: [cat], kinds: 'image', order: 'newest', unusedFirst: true }, L = byId(cfg, cat) ? rulePool(cfg, rule) : []; if (!L.length) return { id: '', left: 0 };
   const all = makePicker(cfg).take(rule, L.length); return { id: all.find((id) => !not.includes(id)) || all.find((id) => id !== not[not.length - 1]) || all[0], left: L.length };
 }
+/**
+ * A page that was just written from a service (the website maker): its parts about that service follow it from now on.
+ * Only where following gives exactly what is there, so nothing on the page changes. Returns how many parts follow.
+ */
+export function adoptService(cfg, host, cat) {
+  const c = byId(cfg, cat); if (!c || !isObj(host) || !Array.isArray(host.sections)) return 0; const H = helper(cfg); let nth = 0, n = 0;
+  const bare = (s) => JSON.stringify({ ...s, fill: null }), its = new Set([c.label, c.text, c.desc, ...ownLines(c).map((l) => l.text)].filter(has).map(markOf));
+  host.sections.forEach((s) => {
+    if (!isObj(s) || isObj(s.fill) || !takesService(s.type) || (s.category && s.category !== cat)) return; const k = nth++; if (!ONE.has(s.type)) return;
+    const s1 = new Set(); eachValue(s, (v) => { const m = markOf(v), pic = typeof v === 'string' && H.media.get(v); if (its.has(m) || (pic && catFamily(cfg, cat).has(pic.category)) || v === serviceModel(cfg, cat)) s1.add(m); }); if (!s1.size) return;
+    const t = JSON.parse(JSON.stringify({ ...s, fill: { cat, s: [...s1].sort() } })); fillSection(cfg, t, cat, { nth: k, explicit: false, H });
+    if (bare(t) === bare(s)) { s.fill = t.fill; n++; }
+  });
+  return n;
+}
 /** Every part that follows a service, brought up to date (a service's words changed, it was moved, or got a page). Returns how many parts changed. */
 export function syncServices(cfg) {
   let n = 0; if (!cfg) return 0;

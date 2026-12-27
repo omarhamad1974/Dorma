@@ -4,6 +4,8 @@
    Library categories), 3. timing and look (one seconds-per-slide for all, the scene change, a start time for each clip),
    4. one button that makes the wide and portrait files and saves them to the Library and Social › Saved.
    Each video is kept on its own in the social plan (maker.vt), never on the site. Logic: videotemplates.js. */
+import { servicePick } from './servicepick';
+import { depthOr, isFolder } from './servicesource';
 import { oneRow, tapRow, dockPreview } from './shortphone';
 import { h } from './core';
 import { Store, scheduleSocialSave } from './store';
@@ -129,13 +131,13 @@ function panelVideoTemplates(body){
       /* 2. what it's about */
       const about=h("div",{class:"fields"}), pickBox=h("div",{class:"field wide vt-pick"});
       about.append(h("div",{class:"field wide"},h("label",{text:"The video is about"}),chips(p,"scope",SCOPES,()=>refill()),
-        t.scope==="one"&&p.scope!=="one"?h("span",{class:"hint",text:"This template looks best with One service."}):null));
+        t.scope==="one"&&p.scope!=="one"?h("span",{class:"hint",text:"This template looks best with one service."}):null));
       if (p.scope==="one"){
-        const s=h("select",{"aria-label":"Which service"}); s.append(h("option",{value:"",text:"Pick a service…"}));
-        svc.forEach(x=>s.append(h("option",{value:x.id,text:sub(x)+nm(x)+(x.kids.length?" (with its sub-categories)":""),selected:p.one===x.id})));
-        s.addEventListener("change",()=>{ p.one=s.value; refill(); });
-        about.append(h("div",{class:"field wide"},h("label",{text:"Which service"}),s,h("span",{class:"hint",text:"A service with sub-categories gets a slide for each one, with its name. Otherwise every slide shows another picture of the service."})),
-          slider(p,"oneCount","How many slides",{min:1,max:12,step:1,fmt:x=>String(x),onChange:debounce(()=>refill(),250)}));
+        /* the same two questions as everywhere else (servicepick.js): which one, and how deep */
+        const S={ id:p.one, depth:p.depth, n:p.oneCount }, deep=S.id&&!isFolder(D,S.id)?depthOr(D,S.id,p.depth||"1"):"";
+        about.append(h("div",{class:"field wide"},servicePick(S,{ words:false, fallback:()=>"1", onChange:()=>{ const was=p.one; p.one=S.id; p.depth=!S.id||isFolder(D,S.id)?"":depthOr(D,S.id,(was===S.id&&S.depth)||"1"); if (S.n) p.oneCount=Math.min(12,S.n); refill(); } })));
+        if (deep) about.append(deep==="self"?slider(p,"oneCount","How many slides",{min:1,max:12,step:1,fmt:x=>String(x),onChange:debounce(()=>{ p.depth=deep; refill(); },250)})
+          :slider(p,"perService","Slides for each service",{min:1,max:4,step:1,fmt:x=>String(x),onChange:debounce(()=>{ p.depth=deep; refill(); },250)}));
         if (!p.one) about.append(h("p",{class:"hint",text:"Pick a service to fill the slides."}));
       } else {
         const ids=p.scope==="several"?p.several:(Array.isArray(p.general)?p.general:generalDefault(D,p.kinds));
@@ -159,7 +161,7 @@ function panelVideoTemplates(body){
       }
       about.append(choice(p,"kinds","Use from the Library",KINDS,{onChange:()=>refill()}),
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:p.unusedFirst,onchange:e=>{ p.unusedFirst=e.target.checked; refill(); }}),"Pictures not used on the site first")),
-        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:p.showText,onchange:e=>{ p.showText=e.target.checked; refill(); }}),"A subtitle under each title"),h("span",{class:"hint",text:"From the service's page when it has one, else a sample line to change."})),
+        h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:p.showText,onchange:e=>{ p.showText=e.target.checked; refill(); }}),"A subtitle under each title"),h("span",{class:"hint",text:"One of the service's short sentences, else its short description, else a sample line to change."})),
         pickBox);
       function drawPick(){ pickBox.textContent="";
         const mine=Object.keys(p.kept||{}).length, again=all=>{ p.seed=Math.random().toString(36).slice(2,8); refill({ all }); };

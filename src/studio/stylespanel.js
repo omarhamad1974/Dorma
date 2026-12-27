@@ -38,7 +38,8 @@ export function makeStylePage(kind) {
   before(); const p = makePage(Store.draft, kind); Admin.sel.pages = p.id; touch(); openPanel('pages'); toast('New page made, not in the menu yet. Change its title and words. Undo takes it back.');
 }
 const DRAW = { press: 'pressHero', street: 'streetGate', table: 'tableAsk', screen: 'screenOpen', show: 'showOpen', wall: 'wallOpen', cover: 'coverOpen' };
-const face = (st, on) => [h('span', { class: 'sty-pic', html: sectionDrawing(DRAW[st.id]) || '' }), h('b', { text: st.label + (on ? ' · in use' : '') }), h('small', { text: st.say }), h('small', { class: 'sty-best', text: st.best })];
+/** What a style looks like, in a tile. */
+export const face = (st, on) => [h('span', { class: 'sty-pic', html: sectionDrawing(DRAW[st.id]) || '' }), h('b', { text: st.label + (on ? ' · in use' : '') }), h('small', { text: st.say }), h('small', { class: 'sty-best', text: st.best })];
 
 /** The tiles for one page. */
 export function styleTiles(page, after) {
