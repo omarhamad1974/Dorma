@@ -58,7 +58,7 @@ import { SHOW_SECTIONS, showContact } from './showsite'; // On show
 import { WALL_SECTIONS, wallContact } from './wallsite'; // On the wall
 import { COVER_SECTIONS, coverContact } from './coversite'; // On the cover
 import { VIDEO_SHOW } from './videoshow'; // a video in a phone, dots that become a video
-import { PRINT_EFFECTS } from './printrevealsite'; import { ART_EFFECTS } from './effectart'; // print effects over real content
+import { PRINT_EFFECTS } from './printrevealsite'; import { ART_EFFECTS } from './effectart'; import { SCENES } from './digiscenesite'; // print effects over real content
 import { MOTION_SECTIONS } from './motionsite'; // opening made of dots, device screens, printed cards
 import { styleSlides } from './slidesite'; // the carousel that follows the page's style
 import { TABLE_SECTIONS, tableContact, paintNumbers, applySkin } from './tablesite'; // the On the table look (tablemodel.js)
@@ -168,7 +168,7 @@ function renderSite(cfg,pageId){
     try { applyEdges(cfg,built,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section edges",e); } // Design → Sections → Section edges (edgesite.js)
     try { Site.disposers.push(applyShapes(cfg,built,{rtl:document.documentElement.dir==="rtl",reduce,ST:ScrollTrigger})); } catch(e){ console.error("moving shapes",e); } // Design → Sections → Moving shapes and lines (shapesite.js)
   }
-  if (!heroFirst && page.layout!=="console"){ if (first&&first.dv==="open"&&!crumbs) main.classList.add("dv-first"); else if (first&&first.type==="turn3d"&&!crumbs) main.classList.add("t3-first"); else if (first&&["printReveal","cmykReveal"].includes(first.type)&&first.size==="opening"&&!crumbs) main.classList.add("pw-lead"); else main.style.paddingTop=crumbs?"150px":"110px"; } // an opening made by Da Vinci: its own background runs up behind the header (freelayout.css)
+  if (!heroFirst && page.layout!=="console"){ if (first&&first.dv==="open"&&!crumbs) main.classList.add("dv-first"); else if (first&&first.type==="turn3d"&&!crumbs) main.classList.add("t3-first"); else if (first&&["printReveal","cmykReveal","sceneFactory"].includes(first.type)&&first.size==="opening"&&!crumbs) main.classList.add("pw-lead"); else main.style.paddingTop=crumbs?"150px":"110px"; } // an opening made by Da Vinci: its own background runs up behind the header (freelayout.css)
   if (crumbs) main.classList.add("has-crumbs");
   const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
   if (spot){
@@ -861,7 +861,7 @@ const SECTIONS={
   branches(cfg,sec){ return branchesSection(cfg,sec,{preview:Site.preview}); },
   /* On the table look: choices, doors, photos to move, conversation, piled cards, chat contact… (tablesite.js) */
   ...Object.fromEntries(MODEL_SECTIONS.map(t=>[t,(cfg,sec,page)=>modelSection(cfg,sec,{page,dispose:f=>Site.disposers.push(f)})])),
-  ...TABLE_SECTIONS, ...PRESS_SECTIONS, ...STREET_SECTIONS, ...SCREEN_SECTIONS, ...Object.fromEntries(Object.entries(SHOW_SECTIONS).map(([t,draw])=>[t,(cfg,sec,page)=>draw(cfg,sec,page,{dispose:f=>Site.disposers.push(f)})])), ...WALL_SECTIONS, ...COVER_SECTIONS, ...MOTION_SECTIONS, ...Object.fromEntries(Object.entries({...VIDEO_SHOW, ...PRINT_EFFECTS, ...ART_EFFECTS}).map(([t,draw])=>[t,(cfg,sec,page)=>draw(cfg,sec,page,{preview:Site.preview})])), styleSlides,
+  ...TABLE_SECTIONS, ...PRESS_SECTIONS, ...STREET_SECTIONS, ...SCREEN_SECTIONS, ...Object.fromEntries(Object.entries(SHOW_SECTIONS).map(([t,draw])=>[t,(cfg,sec,page)=>draw(cfg,sec,page,{dispose:f=>Site.disposers.push(f)})])), ...WALL_SECTIONS, ...COVER_SECTIONS, ...MOTION_SECTIONS, ...Object.fromEntries(Object.entries({...VIDEO_SHOW, ...PRINT_EFFECTS, ...ART_EFFECTS, ...SCENES}).map(([t,draw])=>[t,(cfg,sec,page)=>draw(cfg,sec,page,{preview:Site.preview})])), styleSlides,
   tableContact(cfg,sec,page){ return tableContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
   pressContact(cfg,sec,page){ return pressContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
   streetContact(cfg,sec,page){ return streetContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },

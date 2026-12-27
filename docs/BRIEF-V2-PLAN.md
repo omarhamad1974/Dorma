@@ -19,7 +19,7 @@ profile. One pull request per task. **Each phase stops at a gate: Omar looks on 
 | 3.2 CMYK reveal | base of 3.1; colour plates as in `dotschange.js` | `cmykreveal.js`, drawn by `effectart.js` |
 | 3.3 Print and cut | base of 3.1; `core.js sanitizeSvg` for an uploaded outline | `cutreveal.js`, drawn by `effectart.js`; `cutoutline.js` in the studio. Says "contour cutting" |
 | 3.4 Binding | base of 3.1 | `bindreveal.js`, drawn by `effectart.js`. Stapled and glued only |
-| 4.1 to 4.5 Digital scenes | base of 3.1; models through `modelStage` (one 3D view at a time) | `scenes.js` (what each scene shows, as data) + site file. Labelled as a concept, no promise of automatic posting |
+| 4.1 to 4.5 Digital scenes | base of 3.1; models through `modelStage` (one 3D view at a time) | `digiscenes.js` (rules) + `digiscenesite.js`. Drawn in HTML and CSS, with pictures of the agency models, no WebGL. Labelled as a concept, no promise of automatic posting |
 | 5.1 Agency site | Site care → Sites and kits. **A draft already exists:** site `dorma-agency`, 11 pages, made by Da Vinci. Change that one, don't start another | Wording and the Phase 4 scenes |
 | 6.1 Company profile | `portfolio.js`, `portfoliodoc.js`, `portfoliopanel.js` | Square format, two palettes, new page types |
 | 7 Optional sections | base of 3.1 | Only the ones he picks |
@@ -29,4 +29,5 @@ profile. One pull request per task. **Each phase stops at a gate: Omar looks on 
 - Phase 1: merged (PR #274, 27 Dec) on his OK. In his draft, wire and hard cover are hidden and the page rules, own sizes and share link are on; live follows when he publishes. The visitor forms have **no prices yet** (`print_rates` is empty): his costs are in the calculator (`print_costs`), which visitors never see.
 - Phase 2: merged (PR #276, 27 Dec) on his OK. 26 models added (44 ready ones now). The catalogue file was not in the zips, so the names and captions are ours. The automatic choice of a model by a service's name is unchanged.
 - Phase 3.1: merged (PR #275, 27 Dec) on his OK. New section type `printReveal`; shared base `effectbase.js` (rules) and `effectsite.js` (runs it). 
-- Phases 3.2 to 3.4: built together in one pull request, waiting for his look (Gate 3). `cmykReveal`, `cutReveal`, `bindReveal`, all drawn by `effectart.js`.
+- Phases 3.2 to 3.4: merged (PR #278, 27 Dec) on his OK. `cmykReveal`, `cutReveal`, `bindReveal`, all drawn by `effectart.js`.
+- Phase 4.1: `sceneFactory` (Content factory) built, waiting for his look. 4.2 to 4.5 follow in the same files.
