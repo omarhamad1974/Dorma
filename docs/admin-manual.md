@@ -1375,6 +1375,10 @@ Live effects the browser draws on your photos, so there is no need to make a new
 - **Instant price:** choose what the price depends on (one or two questions, such as size), then fill in the **total price for each quantity**. Under it, write what each other choice adds, for each piece or once per order. **Type 0 when a choice costs nothing extra.** Then switch **Show an instant price on this form** on and Publish.
 - A choice without a price, another quantity, or *Not sure, advise me* shows **We'll send you a price**. The studio lists what is still empty.
 - **Your price table is private.** Visitors only see the estimate for what they tick. Prices save at once, without Publish, and are not part of Backups and versions. The request in your Inbox shows the estimate the client saw.
+- **Rules: what goes with what** (under each question). For a binding: the **pages in steps of** (stapled 4, glued 2), the fewest and the most. For the page question: whether **the cover counts as pages**. For any choice: what it **can't go with**, and the reason visitors read. A choice that can't be made stays on the form with its reason beside it. Products you already had have no rules until you fill them in.
+- **Visitors can set their own size** (under the size question) adds *Your own size*, in millimetres, with an outline beside a sheet of A4. You set the smallest and the largest side. It always shows **We'll send you a price**.
+- **Visitors can save or share their choices as a link** (a switch on the section) opens the same choices again on any device. The link holds the choices only, never a name or a phone number.
+- In **Messages**, a print request has **Work out the price again**: the same sum with the prices of that day, and with today's prices. **Open these choices in the form** shows what the client picked.
 
 ### Choosing print in 3D (Pages → Add section, search for 3D)
 

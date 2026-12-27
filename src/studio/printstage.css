@@ -44,6 +44,10 @@
   .pb-c{flex-direction:column;align-items:flex-start;gap:6px;padding:10px}.pb-c.pb-plain{justify-content:center}.pb-art{width:52px;height:52px}
   .pb-dim{grid-template-columns:minmax(0,1fr) 112px}.pb-dim>span:first-child{grid-column:1/-1;margin-bottom:-8px}.pb-num{grid-column:2}
 }
+/* can't be chosen now, and why; a size of the visitor's own */
+.pb-c.off{border-style:dashed;cursor:not-allowed;align-items:flex-start}.pb-c.off:hover{border-color:var(--faint)}.pb-c.off .pb-art{opacity:.4}.pb-c.off b{color:var(--muted)}.pb-w .pb-why{color:var(--fg)}
+.pb-own{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:14px;border:1px solid var(--faint);border-radius:calc(var(--radius,10px) + 2px)}.pb-own .pb-size{margin-top:0}.pb-own small{color:var(--muted);font-size:.85rem}.pb-mine{margin:0}.pb-mine b{font-size:1.2rem}
+.pb-size .pb-num input{font-size:16px}.pb-outline svg{display:block;width:170px;max-width:100%;margin:0 auto}.pb-outline .mine{fill:color-mix(in srgb,var(--accent) 26%,transparent);stroke:var(--accent);stroke-width:1.5}.pb-outline .a4{fill:none;stroke:currentColor;stroke-width:1;stroke-dasharray:4 3;opacity:.75}.pb-a4{text-align:center}
 /* the drawings on the choices */
 .pi{display:block;width:100%;height:100%}svg.pi{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.95}
 svg.pi .a{stroke:var(--accent)}svg.pi .f{fill:color-mix(in srgb,var(--accent) 26%,transparent)}svg.pi .f0{fill:currentColor}svg.pi-shape>*{stroke:var(--accent);fill:color-mix(in srgb,var(--accent) 26%,transparent)}
