@@ -24,6 +24,13 @@ Part 1 (carousels, videos, folders with texts) and part 2 (sections, cards, flow
 - The ready site kits start with no services tree, so they have nothing to follow yet.
 - Questions and answers per service: parked by Omar.
 
+## Content pillars and divisions (Phase 1 approved 27 Dec 2026)
+
+Built: the Content plan tab (divisions, pillars, topics, .md files in, review and approval). Texts are written outside by an AI from the file the studio makes; Omar chose this.
+- Next in Phase 1: a division (Print, Agency, both) on Library files, all starting unassigned, and copying the Agency's files into its own site's Library.
+- Phase 2, not started: approved articles into News and articles, posts into the calendar; the Agency site has no articles page yet.
+- Phase 3, not started: a calendar per division, where a topic was used, results.
+
 ## 1. Where this is going
 
 Dorma began as the website of Dorma Advertising, an agency and printing company in Egypt. It has become a **studio that makes websites**: pages, looks, pictures, 3D, social posts, videos, price forms and client documents, all controlled by people who don't write code.
@@ -100,7 +107,6 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 - **A one-page service template**: banner, pictures or video, a gallery with hearts, and favourites sent by WhatsApp. There is a mock-up only.
 
 **Content and marketing**
-- **Content pillars**: plan daily posts and articles around a few main themes, each linked to services. Discuss with Omar first.
 - **Solution finder, phase 2**: search on the website, a Solutions page with its menu, and warnings in the Health check. **Phase 3**: needs inside carousels and service pages, import and export, and counting.
 - **Email alerts** for new messages. This needs a free account with an email service.
 

@@ -1244,6 +1244,19 @@ Put your logo, or any Library picture, on photos of your **own products**: a mug
 - **Saved**: every video, picture and carousel you saved, newest first (filter by Videos, Pictures or Carousels). A carousel shows its first slide and has its **PDF** to download. **Open again** loads its settings to change it and make a new version; **Download**, copy the **Caption**, **Plan it** (adds it to the calendar on the next rhythm day) or **Remove** (the file stays in the Library).
 - The plan is saved in the studio database for editors only. It is never published on the site.
 
+### Content plan (Social → Content plan)
+
+What each division writes about. Print & Production and the Agency each own their content, with their own voice, pillars and monthly targets. Nothing here changes a website: approved texts wait in the plan.
+
+1. **Bring in a file → Make the file.** Gives you a file for your AI (ChatGPT, Claude or another) with the rules, pillars, services, references, approved wording and what is already in the plan. The steps are at its top.
+2. **Bring in its answer.** Choose the .md files, or paste the text. A list shows what is new, what changes a draft and what can't come in. Untick what you don't want, then press Bring in. The same file twice makes no doubles, and approved texts are never changed.
+3. **Topics.** Approve the ideas you like, then make the file again: it lists the approved topics to be written.
+4. **Open a topic** to read English beside Arabic, change words and approve each text by itself. A text with an empty language, or with "[Dorma to add: …]" still in it, can't be approved. Words to avoid are pointed out. To change an approved text, take its approval back first.
+
+**The mix** shows how many topics each pillar has against its share over three months. **Divisions** holds the names, voices, what each may claim, monthly targets, pillars and rules for the AI.
+
+Approving needs the Publish level for Social (Team → Permissions). Edit can bring files in and change drafts.
+
 ### Site care (Site care)
 **Health check** lists what needs attention on the site, checked in the draft. The tiles at the top count **Broken** (visitors hit a problem), **To fix** and **Good to know**; tap a tile to see only that level. Each row says where the problem is, and **Fix it** opens that page, section, carousel, pop-up, flow, blog post or library item. **Ignore** hides a row you're happy with (it stays hidden, and **Show ignored** brings it back). The checks:
 - **Broken links and buttons**: buttons that go to a page, pop-up, blog post or article that was removed, a section label that isn't there any more, an unpublished blog post, an empty or wrong web address, and flows that were deleted.

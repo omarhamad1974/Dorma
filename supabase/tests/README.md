@@ -16,6 +16,7 @@ psql -d t -f supabase/tests/printforms.sql               # print prices: private
 psql -d t -f supabase/tests/socialpost.sql               # Post now: the Buffer key is out of reach, an entry goes out once (0029)
 psql -d t -f supabase/tests/dish.sql                     # Dish of the Day: one plate per task, roles, guest links (0031)
 psql -d t -f supabase/tests/printcosts.sql              # print costs: the owner and roles with the area only (0034)
+psql -d t -f supabase/tests/contentplan.sql              # content plan: the Social area only, approving needs Publish (0036)
 ```
 
 Each step prints its label and the result; the expected refusals show as `ERROR: not allowed: …`.
