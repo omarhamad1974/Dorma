@@ -158,6 +158,7 @@ import { applyPageTheme } from './pagethemes';
 import { STYLES } from './stylekit';
 import { starterDrawing } from './typepick';
 import { siteStylesCard, makeStylePage } from './stylespanel';
+import { readyTiles } from './readypanel';
 import { pageChangeCard } from './pagechangepanel';
 import { glbIssue, isModelName, modelParts } from './turn3d';
 import { modelCard, artworkRows } from './modelpanel';
@@ -3160,16 +3161,18 @@ function openNewPage(start){
     spotTiles(p=>{ close(); Admin.sel.pages=p.id; openPanel("pages"); toast("New Spotlight page made, switched off. Undo takes it back."); }));
   const styles=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Seven whole looks. Pick a page: it comes with its sections, look and pop-ups. Colours are in Design → Whole look."}),
     ...STYLES.map(st=>h("div",{class:"np-style"},h("b",{text:st.label}),h("small",{class:"hint",text:st.best}),h("div",{class:"pp-tiles"},...st.pages.map(([k,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); makeStylePage(k); }},h("span",{class:"sty-pic",html:starterDrawing(k)}),h("b",{text:l})))))));
+  const ready=h("div",{hidden:true});
   const doors=h("div",{class:"pp-tiles"},
     door("One of seven site styles","On press, On screen, On show, On the wall and more: a home, about or service page.",()=>{ doors.hidden=true; styles.hidden=false; }),
     door("Plan it with me","A few questions, then a list of sections to tick.",()=>{ close(); openPagePlan(); }),
     door("From a service","A page that follows a service in your tree and keeps up with it.",()=>{ close(); createFromServices(); },svc?"":"Add services in Services and categories first."),
+    door("Ready pages","Questions, Team, Clients, Testimonials, Our work, How we work, Downloads, Thank you, Page not found. In the site’s look or any style.",()=>{ doors.hidden=true; ready.replaceChildren(readyTiles(()=>close())); ready.hidden=false; }),
     door("Ready-made starter","Service, catalogue, case study, pricing, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),
     door("Spotlight page","A temporary page instead of the site or before it: Coming soon, a greeting, a big offer.",()=>{ doors.hidden=true; spots.hidden=false; }),
     door("A Da Vinci page style","New whole-page looks nobody has yet, to keep and use on any page. Free.",()=>{ close(); openDaVinci({kind:"style"}); }),
     door("A whole page by Da Vinci","Three new pages to pick from, with your own words and pictures. Free.",()=>{ close(); openDaVinci({kind:"page"}); }),
     ...(myPages(D).length?[door("A page you liked","One you kept with a thumbs up in Da Vinci, filled from a service you choose.",()=>{ close(); openDaVinci({kind:"page",kept:true}); })]:[]));
-  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,styles,starters,spots],
+  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,styles,starters,ready,spots],
     yes:()=>{ const p=makePage(D,"blank"); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New blank page made. Undo takes it back."); }});
   if (start==="spot"){ doors.hidden=true; spots.hidden=false; }
 }
