@@ -1708,3 +1708,7 @@ What visitors see on the way from one page to another: a cover closes over the s
 - **Downloads:** upload each PDF to the Library, then give its card a button that opens it.
 - **Move it to another look later:** Pages → the page → Page theme.
 - **Page not found** also exists as a stand-alone file (`404.html`) that GitHub Pages shows for any address that does not exist. It is in English and Arabic and takes the site's colours and name from the published copy. Edit its words in `public/404.html`.
+
+**Plan a page with me** also makes the standard pages: on the first question, under "Or a standard page", pick one (Questions, Team, Our work…), press Next, pick its look, Make the page.
+
+**Site default:** Design → Whole look → Site styles → a style → Its colours and titles → "Use the site default colours and title font". The style then wears your site's colours and your site's title font on every page that uses it. Turn the switch off to choose the style's own colours again.
