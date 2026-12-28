@@ -43,6 +43,14 @@ export const STYLE_OPENERS = new Set(['pressHero', 'pressIntro', 'pressFollow', 
 /** Which style a section type belongs to ('' = an ordinary section). */
 export const styleOfType = (type) => (/^(press|street|table|screen|show|wall|cover)[A-Z]/.exec(String(type || '')) || [])[1] || '';
 
+/** "Site default": the style takes the site's own colours and title font (theme.<id>.site + font 'site'); its own colour choices are cleared. Returns the object. Pure. */
+export function siteDefaultFor(theme, id) {
+  const T = theme || {}, t = isObj(T[id]) ? T[id] : (T[id] = {});
+  ['pop', 'paper', 'deep', 'ground', 'extra'].forEach((k) => { delete t[k]; });
+  t.site = true; t.font = 'site'; return t;
+}
+/** Is the style on the site default for both colours and title font? */
+export const isSiteDefault = (theme, id) => !!(theme && isObj(theme[id]) && theme[id].site && theme[id].font === 'site');
 /** The four colours of a style: the site's own, or the ones chosen for that style. */
 export function styleColours(theme, id = 'table') {
   const t = theme || {}, st = STYLES.find((x) => x.id === id), mine = isObj(t[id]) ? t[id] : {}, sec = isObj(t.sections) ? t.sections : {}, L = isObj(t.light) ? t.light : {};

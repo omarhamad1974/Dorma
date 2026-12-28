@@ -8,16 +8,19 @@ import { Admin, toast, touch, openPanel, categorySelect, previewDraft } from './
 import { sectionFromTemplate, templateById } from './blocks';
 import { PAGE_THEMES, applyPageTheme } from './pagethemes';
 import { myStyles, wearStyle } from './davincistyle';
-import { PAGE_KINDS, PAGE_GOALS, PAGE_LENGTHS, HAVE_KEYS, haveFor, haveTicks, suggestSections, moveRow, swapDesign, buildPlannedPage } from './pageplan';
+import { PAGE_KINDS, PAGE_GOALS, PAGE_LENGTHS, HAVE_KEYS, haveFor, haveTicks, suggestSections, moveRow, swapDesign, buildPlannedPage, stepsFor } from './pageplan';
+import { READY_GROUPS, READY_PAGES } from './readypages';
+import { makeReady } from './readypanel';
+import { STYLES } from './stylekit';
 import { followPage } from './followservice';
 import './pageplan.css';
 
-const STEPS = ['What is this page?', 'Which service or category?', 'What should visitors do?', 'What do you have ready?', 'How long, and which look?', 'Suggested sections'];
 const tname = (tid) => { const t = templateById(tid); return t ? t.label : tid; };
 
 export function openPagePlan() {
   const D = Store.draft;
-  const st = { step: 0, kind: 'service', cat: '', goal: 'price', have: {}, counts: {}, length: 'medium', theme: '', rows: null };
+  const st = { step: 0, kind: 'service', cat: '', goal: 'price', have: {}, counts: {}, length: 'medium', theme: '', rows: null, ready: '', readyLook: '' };
+  const STEPS = () => stepsFor(st.ready);
   const recount = () => { st.counts = haveFor(D, st.cat); st.have = haveTicks(st.counts); st.rows = null; };
   recount();
   const back = document.activeElement;
@@ -41,7 +44,10 @@ export function openPagePlan() {
     onclick: () => { set(x.id); draw(); } }, h('b', { text: x.label }), h('small', { text: x.say }))));
 
   const steps = [
-    () => tiles(PAGE_KINDS, st.kind, (v) => { st.kind = v; st.rows = null; }),
+    () => h('div', {},
+      tiles(PAGE_KINDS, st.ready ? '' : st.kind, (v) => { st.kind = v; st.ready = ''; st.rows = null; }),
+      h('p', { class: 'deco-h', text: 'Or a standard page' }), h('p', { class: 'hint', style: 'margin:0', text: 'Questions, Team, Clients, Testimonials, Our work… with the parts they need. You choose only the look.' }),
+      ...READY_GROUPS.map(([g, name]) => h('div', {}, h('b', { text: name }), tiles(READY_PAGES.filter((r) => r.group === g).map((r) => ({ id: r.id, label: r.label, say: r.say })), st.ready, (v) => { st.ready = v; })))),
     () => {
       const s = categorySelect(st.cat, (v) => { st.cat = v; recount(); draw(); }, { allLabel: 'No category (the page starts empty of pictures)' });
       s.classList.add('pp-cat');
@@ -78,9 +84,13 @@ export function openPagePlan() {
       const n = st.rows.filter((r) => r.on).length;
       return h('div', {}, h('p', { class: 'hint', text: n + ' sections ticked. Change the design of any of them, move them or untick them. Sample words and pictures are filled in for you to change.' }), list);
     },
+    () => h('div', {}, h('p', { class: 'hint', text: 'The page can be moved to another look later (Pages → the page → Page theme).' }),
+      tiles([{ id: '', label: 'The site’s own look', say: 'The ordinary opening and contact form.' }, ...STYLES.map((x) => ({ id: x.id, label: x.label, say: x.best }))], st.readyLook, (v) => { st.readyLook = v; })),
   ];
+  const stepFn = () => (st.ready && st.step === 1 ? steps[6] : steps[st.step]);
 
   const make = () => {
+    if (st.ready) { close(); makeReady(st.ready, st.readyLook); return; }
     const c = (D.categories || []).find((x) => x.id === st.cat);
     const label = c && c.label ? (typeof c.label === 'object' ? { en: plain(c.label) || c.id, ar: c.label.ar || '' } : { en: String(c.label), ar: '' }) : null;
     const page = buildPlannedPage(D, { rows: st.rows, title: label, category: st.cat, kind: st.kind }, sectionFromTemplate);
@@ -93,16 +103,17 @@ export function openPagePlan() {
   };
 
   const draw = () => {
-    title.textContent = STEPS[st.step];
-    dots.textContent = ''; STEPS.forEach((_, i) => dots.append(h('span', { class: i === st.step ? 'on' : i < st.step ? 'done' : '' })));
-    body.textContent = ''; body.append(steps[st.step]());
+    const ST = STEPS();
+    title.textContent = ST[st.step];
+    dots.textContent = ''; ST.forEach((_, i) => dots.append(h('span', { class: i === st.step ? 'on' : i < st.step ? 'done' : '' })));
+    body.textContent = ''; body.append(stepFn()());
     prev.disabled = st.step === 0;
-    const last = st.step === STEPS.length - 1;
+    const last = st.step === ST.length - 1;
     next.textContent = last ? 'Make the page' : 'Next';
-    next.disabled = last && !(st.rows || []).some((r) => r.on);
+    next.disabled = last && !st.ready && !(st.rows || []).some((r) => r.on);
   };
   prev.onclick = () => { if (st.step > 0) { st.step--; draw(); } };
-  next.onclick = () => { if (st.step < STEPS.length - 1) { st.step++; draw(); } else make(); };
+  next.onclick = () => { if (st.step < STEPS().length - 1) { st.step++; draw(); } else make(); };
 
   (document.querySelector('.adm') || document.body).append(scrim);
   document.addEventListener('keydown', onKey, true);

@@ -20,6 +20,10 @@ export const PAGE_KINDS = [
   { id: 'case', label: 'A case study (one project)', say: 'The brief, what you did, the pictures and the client’s words.' },
   { id: 'contact', label: 'Contact', say: 'Ways to reach you and the main questions.' },
 ];
+/** The questions the planner asks: the full list for a made-to-measure page, or just the page and its look for a ready (standard) page. */
+export const PLAN_STEPS = ['What is this page?', 'Which service or category?', 'What should visitors do?', 'What do you have ready?', 'How long, and which look?', 'Suggested sections'];
+export const READY_STEPS = ['What is this page?', 'Which look?'];
+export const stepsFor = (ready) => (ready ? READY_STEPS.slice() : PLAN_STEPS.slice());
 /** What visitors should do at the end. */
 export const PAGE_GOALS = [
   { id: 'price', label: 'Ask for a price', say: 'A quote request form (service, quantity, deadline).' },
