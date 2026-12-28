@@ -1699,3 +1699,12 @@ What visitors see on the way from one page to another: a cover closes over the s
 ---
 
 *Keep it storytelling: flows tell the slide's story, they are not slide navigation. When in doubt, Preview → Full page before you Publish.*
+
+## Ready pages
+
+**＋ New page → Ready pages.** Nine standard pages: Questions and answers, Thank you, Page not found, Team, Clients and partners, Testimonials, Our work, How we work, Downloads and catalogues. Pick one, then pick its look: the site's own, or any of the seven site styles. The page is made with its parts and sample words, and it starts out of the menu (turn it on in Pages → the page → Show in menu).
+
+- **Team, Clients and partners, Testimonials** have no real content yet. Add the real people, logos and quotes (only with permission). A page goes live with the next Publish, so don't publish one still showing `[To be supplied by Dorma]`: fill it in or delete it.
+- **Downloads:** upload each PDF to the Library, then give its card a button that opens it.
+- **Move it to another look later:** Pages → the page → Page theme.
+- **Page not found** also exists as a stand-alone file (`404.html`) that GitHub Pages shows for any address that does not exist. It is in English and Arabic and takes the site's colours and name from the published copy. Edit its words in `public/404.html`.
