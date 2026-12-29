@@ -1522,6 +1522,14 @@ Live effects the browser draws on your photos, so there is no need to make a new
 - Sent briefs arrive in **Inbox** as *Project brief* (all answers in the message) and show in **Clients → Sales pipeline → New from the site**. Campaign link tags (?c=) are kept with them.
 - **What are you planning?** shows occasion tiles (e.g. An exhibition, A new shop). Each tile lists the services it needs (pick them in the tile's **Services**). **Start a brief with these** opens the brief form with those services already ticked: on the same page, or on the page set in **Brief form page**. Write your own tiles; the starter ones are only examples.
 
+### Search box (Pages → Add section → News)
+
+A search field for visitors over your **articles and news, services that have a page, and the pages in your menu** (and shop products if you switch them on). Nothing is copied: a new article or page can be found as soon as you publish. It works in English and Arabic at once: a visitor typing Arabic finds an English-only title and the other way round, and a small typo (*gallary*) still finds *gallery*. Pages are found by the headings and short texts inside them too. Before anyone types it shows your latest articles (or nothing, if you choose). Results are ordinary links. **Also search pages that are not in the menu** (Advanced) adds campaign and case-study pages, never the home page. Words inside the box and the *nothing found* sentence are yours to write in both languages.
+
+### Sets and bundles (Pages → Add section → Offers and packages)
+
+Curated sets for one occasion, such as a welcome kit: each set has a **name**, a picture, a few words, **what is in it** (one line each) and, only if you want one, a **price line** in your own words (for example *Price on request*; nothing is worked out for you). The **Ask about this** button sends the set's name and a reference with the enquiry: written into the WhatsApp message or email, or into the brief form on the page. The reference is made from the name unless you type one under Advanced. A set with no name is left out of the site. The ready design starts with *[To be supplied by Dorma]* lines to replace with your real sets.
+
 ### Specifications (Pages → Add section → Numbers and steps)
 
 Rows of **label and value** for technical capabilities, sizes or what is included, such as *Maximum sheet size: 70 × 100 cm*. Two ready designs: **Specifications (label and value rows)** and **Specifications (cards)**. Press **＋ Add row**, type the label and the value; a small note under the value is optional. **Look** switches between rows and cards, and rows can be in one or two columns on computers. A row with no label or no value is left out of the site, so nothing half-finished shows. The ready designs start with the words *[To be supplied by Dorma]* as values: replace each with a figure you know for sure, or hide the row. Numbers and units keep their order in Arabic.
