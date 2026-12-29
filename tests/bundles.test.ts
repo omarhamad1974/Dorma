@@ -59,6 +59,6 @@ describe('sets and bundles section', () => {
     const s = t.make();
     expect(shownBundles(s)).toHaveLength(3);
     s.items.forEach((it: any) => expect(String(includedOf(it)[0])).toMatch(/^\[.+\]$/));
-    expect(CONCEPT_PLANS['concept:collection'].find((r: any) => r.id === 'sets').tid).toBe('bundles-cards');
+    expect(CONCEPT_PLANS['concept:collection'].find((r: any) => r.id === 'sets')!.tid).toBe('bundles-cards');
   });
 });

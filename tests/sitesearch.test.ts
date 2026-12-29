@@ -124,6 +124,6 @@ describe('site search: the section', () => {
     const t: any = TEMPLATES.find((x: any) => x.id === 'site-search');
     expect(t.type).toBe('siteSearch');
     expect(t.make().limit).toBe(9);
-    expect(CONCEPT_PLANS['concept:knowledge'].find((r: any) => r.id === 'search').tid).toBe('site-search');
+    expect(CONCEPT_PLANS['concept:knowledge'].find((r: any) => r.id === 'search')!.tid).toBe('site-search');
   });
 });
