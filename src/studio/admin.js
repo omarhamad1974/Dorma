@@ -4,6 +4,7 @@ import { showKind } from './flowshowmodel';
 import { flowShow } from './flowshow';
 import { carouselFolds, carouselPlace, placeNow } from './carouselfields';
 import { doneLine } from "./pubtime";
+import { watchPublish, publishRow } from './pubwatch';
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
 import { palettesCard, fineTuneCard, matchingCard } from './palettespanel';
@@ -430,6 +431,7 @@ function drawNotice(){
     h("button",{class:"btn sm primary",type:"button",text:"Reload now",onclick:()=>{ void reloadFresh(); }})));
   if (n) rows.push(h("div",{class:"adm-notice"+(n.kind==="published"?" info":""),role:"status"},h("span",{text:n.text}),
     h("button",{class:"btn sm",type:"button",text:"OK",onclick:()=>{ Store.notice=null; drawNotice(); }})));
+  const pr=publishRow(drawNotice); if (pr) rows.push(pr);
   const sp=insteadNow(Store.live); if (Store.live&&!sp) setSpotLineHidden(""); // switched off: the next time tells again
   if (sp&&spotLineHidden()!==sp.id) rows.push(h("div",{class:"adm-notice info spot-line",role:"status"},h("span",{text:"Visitors see “"+(plain(sp.title)||sp.id)+"” instead of the site."}),
     tabOk("pages")&&Store.draft&&Store.draft.pages.some(p=>p.id===sp.id)?h("button",{class:"btn sm",type:"button",text:"Change",onclick:()=>{ Admin.sel.pages=sp.id; openPanel("pages"); }}):null,
@@ -480,7 +482,7 @@ async function doPublish(opened=false){
 }
 /* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
 async function publishNow(){
-  const go=async()=>{ if (await publishDraft()) toast((Store.siteId?"Published. Visitors of this site now see this version.":insteadNow(Store.draft)?"Published. Visitors see “"+(plain(insteadNow(Store.draft).title)||"the Spotlight page")+"”, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site"||Admin.panel==="pages"&&Store.draft.pages.some(p=>p.id===Admin.sel.pages&&isSpot(p))) openPanel(Admin.panel); };
+  const go=async()=>{ if (await publishDraft()) { if (Store.mode==="db"&&!Store.siteId) void watchPublish(drawNotice); toast((Store.siteId?"Published. Visitors of this site now see this version.":insteadNow(Store.draft)?"Published. Visitors see “"+(plain(insteadNow(Store.draft).title)||"the Spotlight page")+"”, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site"||Admin.panel==="pages"&&Store.draft.pages.some(p=>p.id===Admin.sel.pages&&isSpot(p))) openPanel(Admin.panel); } };
   const n=publishWarning(Store.draft);
   if (!n){ await go(); return; }
   let close=null;

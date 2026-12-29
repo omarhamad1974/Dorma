@@ -394,6 +394,8 @@ async function serverLive(withConfig: boolean): Promise<{ config?: Config; at: n
   const d = data as unknown as { updated_at: string; device?: string; config?: Config };
   return { config: d.config, at: Date.parse(d.updated_at) || 0, iso: d.updated_at, device: d.device || '' };
 }
+/** The published copy's own time, as the server has it (pubwatch.js compares it with the built pages). 0 = unknown. */
+export async function publishedStamp(): Promise<number> { const l = await serverLive(false); return l ? l.at : 0; }
 /** Someone published since this window last looked: take the new live copy (so "Draft differs from live" is right) and say where it came from. */
 async function checkLiveFresh(): Promise<void> {
   const head = await serverLive(false);
