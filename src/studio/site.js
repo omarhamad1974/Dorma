@@ -71,6 +71,7 @@ import { branchesSection } from './branchsite'; // company branches (branches.js
 import { pinBranches } from './branches';
 import { printFormsSection } from './printformsite';
 import { relatedSection, materialsSection } from './relatedsite';
+import { specsSection } from './specssite';
 import { paperSizesSection } from './papersizesite'; // paper sizes guide (papersizes.js)
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { filterCategories, inCategory } from './libcats';
@@ -886,6 +887,7 @@ const SECTIONS={
   /* You may also like + Materials and finishes explorer (relatedsite.js) */
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   materials:materialsSection,
+  specs:specsSection,
   /* Paper sizes guide: to-scale drawing of A4, A5, A3… (papersizesite.js) */
   paperSizes:paperSizesSection,
   /* Spotlight pages → the cover (spotsite.js) */

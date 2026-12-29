@@ -6,6 +6,7 @@
    The window is pageplanpanel.js; buildPlannedPage makes the page in the draft (the studio's Undo takes it back). */
 import { rulePool } from './smartfill';
 import { inCategory, childCategories } from './libcats';
+import { CONCEPT_PLANS, conceptByKind, conceptStamp } from './concepts';
 
 const str = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' ? v.en || v.ar || '' : '');
 
@@ -159,7 +160,7 @@ const ACTIONS = {
  * (shown greyed with the reason, never ticked). Wish list pages always get the products section.
  */
 export function suggestSections({ kind = 'service', goal = 'price', have = {}, length = 'medium' } = {}) {
-  const base = (PLANS[kind] || PLANS.service).map((s) => ({ ...s }));
+  const base = (PLANS[kind] || CONCEPT_PLANS[kind] || PLANS.service).map((s) => ({ ...s })); // a page kind, or a page concept (concepts.js)
   if (goal === 'wishlist' && !base.some((s) => s.id === 'shop')) base.splice(1, 0, S('shop', 'shop-grid', ['shop-cards', 'shop-compact'], 1, 'Products to add to the wish list.'));
   const action = ACTIONS[goal] || ACTIONS.price;
   if (!(kind === 'contact' && goal === 'read')) base.push({ ...action });
@@ -202,9 +203,11 @@ export function pageId(cfg, title) {
  * @returns {any}
  */
 export function buildPlannedPage(cfg, { rows = [], title = null, category = '', kind = 'service' } = {}, make) {
-  const t = title && (str(title) || '').trim() ? title : { en: (PAGE_KINDS.find((k) => k.id === kind) || PAGE_KINDS[0]).label, ar: '' };
+  const named = PAGE_KINDS.find((k) => k.id === kind) || conceptByKind(kind) || PAGE_KINDS[0];
+  const t = title && (str(title) || '').trim() ? title : { en: named.label || named.name, ar: '' };
   const page = { id: pageId(cfg, t), title: { en: str(t.en ?? t) || 'New page', ar: (t && t.ar) || '' }, nav: false, layout: 'cinematic', sections: [] };
   if (category) page.category = category;
+  const stamp = conceptStamp(kind); if (stamp) page.concept = stamp; // which page concept it was made from (concepts.js)
   rows.filter((r) => r && r.on).forEach((r) => {
     const s = make(r.tid); if (!s) return;
     if (r.id === 'hero' && title && str(title)) s.title = { en: str(title.en ?? title), ar: title.ar || '' };

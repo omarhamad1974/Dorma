@@ -10,6 +10,7 @@ import { PAGE_THEMES, applyPageTheme } from './pagethemes';
 import { myStyles, wearStyle } from './davincistyle';
 import { PAGE_KINDS, PAGE_GOALS, PAGE_LENGTHS, HAVE_KEYS, haveFor, haveTicks, suggestSections, moveRow, swapDesign, buildPlannedPage, stepsFor } from './pageplan';
 import { READY_GROUPS, READY_PAGES } from './readypages';
+import { CONCEPT_FAMILIES, conceptsIn } from './concepts';
 import { makeReady } from './readypanel';
 import { STYLES } from './stylekit';
 import { followPage } from './followservice';
@@ -46,6 +47,8 @@ export function openPagePlan() {
   const steps = [
     () => h('div', {},
       tiles(PAGE_KINDS, st.ready ? '' : st.kind, (v) => { st.kind = v; st.ready = ''; st.rows = null; }),
+      h('p', { class: 'deco-h', text: 'Or a page concept' }), h('p', { class: 'hint', style: 'margin:0', text: 'A way of telling the story, from the Page concept catalogue. It suggests sections from your ready designs; you can still tick, move and swap them.' }),
+      ...CONCEPT_FAMILIES.map((f) => h('div', {}, h('b', { text: f.label }), tiles(conceptsIn(f.id).map((c) => ({ id: c.id, label: c.name, say: c.say + (c.gap ? ' For now: ' + c.gap : '') })), st.ready ? '' : st.kind, (v) => { st.kind = v; st.ready = ''; st.rows = null; }))),
       h('p', { class: 'deco-h', text: 'Or a standard page' }), h('p', { class: 'hint', style: 'margin:0', text: 'Questions, Team, Clients, Testimonials, Our work… with the parts they need. You choose only the look.' }),
       ...READY_GROUPS.map(([g, name]) => h('div', {}, h('b', { text: name }), tiles(READY_PAGES.filter((r) => r.group === g).map((r) => ({ id: r.id, label: r.label, say: r.say })), st.ready, (v) => { st.ready = v; })))),
     () => {

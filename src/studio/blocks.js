@@ -397,6 +397,12 @@ TEMPLATES.push({ id: "hero-walk", group: "intro", type: "heroCarousel", short: "
    trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
 const TBS_EN = TBS.en, TBS_AR = TBS.ar;
 TEMPLATES.push(
+  { id: "specs-rows", group: "numbers", type: "specs", label: "Specifications (label and value rows)", hint: "Technical capabilities, sizes or what is included, as rows of label and value. Fill in only values you know for sure: a row with no value is left out of the site.",
+    make: () => ({ eyebrow: T2("Specifications", "المواصفات"), title: T2("Technical capabilities", "القدرات التقنية"), text: T2("", ""), mode: "rows", columns: "2",
+      items: [[T2("Maximum sheet size", "أقصى مقاس للفرخ")], [T2("Paper and board", "الورق والكرتون")], [T2("Finishing", "التشطيب")], [T2("Typical turnaround", "مدة التنفيذ المعتادة")]].map(([label]) => ({ label, value: { ...TBS }, note: T2("", "") })) }) },
+  { id: "specs-cards", group: "numbers", type: "specs", label: "Specifications (cards)", hint: "Key facts as small cards: the value big, its label under it. Fill in only values you know for sure.",
+    make: () => ({ eyebrow: T2("At a glance", "نظرة سريعة"), title: T2("Key facts", "أهم الحقائق"), text: T2("", ""), mode: "cards", columns: "1",
+      items: [[T2("Maximum sheet size", "أقصى مقاس للفرخ")], [T2("Colours", "الألوان")], [T2("Typical turnaround", "مدة التنفيذ المعتادة")]].map(([label]) => ({ label, value: { ...TBS }, note: T2("", "") })) }) },
   { id: "materials-soft", group: "text", type: "materials", label: "Materials showcase (soft-edged photos)", hint: "Your materials and finishes with filter chips, each photo fading softly into the page. Add the real materials, with their own photos and facts.",
     make: () => ({ fresh: "samples", look: "", eyebrow: T2("Materials", "الخامات"), title: T2("Materials and finishes", "الخامات والتشطيبات"), text: T2("Pick what it is for to see the materials that suit it.", "اختر الاستخدام لترى الخامات المناسبة له."), filters: true,
       filterLabel: T2("What is it for?", "لأي استخدام؟"), allLabel: T2("All", "الكل"), imgfx: { feather: "edges", featherSize: 30 },
