@@ -1,0 +1,10 @@
+/* ================= SITE SEARCH (sitesearchsite.js) ================= */
+.ss-head{margin-bottom:clamp(16px,2.6vw,28px)}
+.ss-bar{display:flex;align-items:center;gap:10px;padding:0 16px;border:1px solid var(--faint);border-radius:999px;background:transparent;margin-bottom:18px;max-width:640px}
+.ss-bar:focus-within{border-color:var(--accent)}
+.ss-bar svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round}
+.ss-input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--fg);font:inherit;font-size:1rem;padding:14px 0;-webkit-appearance:none;appearance:none}
+.ss-input::-webkit-search-cancel-button{-webkit-appearance:none}
+.ss-out{min-height:2rem}
+.ss-none{color:var(--muted)}
+.ss-sec .mt-chips{margin-bottom:16px}

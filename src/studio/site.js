@@ -72,6 +72,8 @@ import { pinBranches } from './branches';
 import { printFormsSection } from './printformsite';
 import { relatedSection, materialsSection } from './relatedsite';
 import { specsSection } from './specssite';
+import { bundlesSection } from './bundlesite';
+import { siteSearchSection } from './sitesearchsite';
 import { paperSizesSection } from './papersizesite'; // paper sizes guide (papersizes.js)
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { filterCategories, inCategory } from './libcats';
@@ -885,9 +887,11 @@ const SECTIONS={
   coverContact(cfg,sec,page){ return coverContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
   printForms:printFormsSection,
   /* You may also like + Materials and finishes explorer (relatedsite.js) */
+  siteSearch(cfg,sec,page){ return siteSearchSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   materials:materialsSection,
   specs:specsSection,
+  bundles:bundlesSection,
   /* Paper sizes guide: to-scale drawing of A4, A5, A3… (papersizesite.js) */
   paperSizes:paperSizesSection,
   /* Spotlight pages → the cover (spotsite.js) */
