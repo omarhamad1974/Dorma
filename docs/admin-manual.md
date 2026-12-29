@@ -220,6 +220,10 @@ Next to the sub-tab names (Pages, Carousels…) there is a small toolbar. It onl
 - **The cover** (the section *Spotlight cover*): logo (silver with a passing light, the header's, or none), small line, title, text, **Pictures in the slider** (*Add from the Library*, *Pick for me*, arrows to reorder), a button, the WhatsApp button and its words, call and email buttons, the last day (from the page's End), where the words sit and a fine line around the screen. Advanced: seconds each picture stays, how dark they are, the light on the logo.
 - The Coming soon page made earlier in Site basics is now the first Spotlight page, with the same words, pictures and switch.
 
+### Company facts (Pages and content → Site basics → Company facts)
+
+Type the year founded, team members, clients and projects once, for example 2000, 150+ and 100+. In a Numbers section, open a figure and set **Take the number from** to one of them. While the fact is filled it replaces that figure's value and suffix; while it is empty the figure keeps what you typed. The ready *Numbers band (since 2000)* is linked already when you add it. Publish to apply.
+
 ### Breadcrumbs (Pages and content → Site basics → Breadcrumbs)
 - A small trail under the header on every page (**Home › Print & Production › Printing & Finishing**) and at the top of every pop-up (**Home › Agency › Creative & Design**). Each step is a link; in a pop-up, the page link closes the pop-up first. Arabic pages show it right to left.
 - Settings for the whole site: **Show breadcrumbs on the pages**, **Show breadcrumbs in pop-ups**, **Also on the home page** (off by default), **End with the name of the page or pop-up you are on**, **Name of the first link** (English and Arabic) and the mark **between the links** (chevron, slash, dot, arrow).
