@@ -83,8 +83,10 @@ describe('page concepts', () => {
 
   it('says what the catalogue asks for and Dorma does not have yet', () => {
     const gaps = CONCEPTS.filter((c: any) => c.gap).map((c: any) => c.concept);
-    expect(gaps).toEqual(expect.arrayContaining(['industry', 'configurator', 'collection', 'knowledge']));
+    expect(gaps).toEqual(expect.arrayContaining(['industry', 'configurator']));
     expect(gaps).not.toContain('industrial'); // the specifications section now fills it
+    expect(gaps).not.toContain('collection'); // the sets section now fills it
+    expect(gaps).not.toContain('knowledge'); // the search box now fills it
     expect(gaps).not.toContain('material'); // the Materials explorer already opens a large picture with its facts
   });
 });
