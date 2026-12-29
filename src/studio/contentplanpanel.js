@@ -4,8 +4,9 @@
    never in the site settings. Rules: contentplan.js; the file for the AI: contentbrief.js. */
 import './contentplan.css';
 import { h } from './core';
-import { Store, allowed, listSites } from './store';
-import { Admin, toast } from './admin';
+import { Store, allowed, listSites, scheduleSave, loadSocial, scheduleSocialSave, saveSocial, Social } from './store';
+import { sendTarget, sendKey, findPost, findEntry, postFromPiece } from './contentsend';
+import { Admin, toast, openPanel } from './admin';
 import { askConfirm } from './confirmdlg';
 import { shownCategories, isServiceCat, topCategories, labelOf, levelMark } from './libcats';
 import { offCategories } from './serviceoff';
@@ -151,7 +152,7 @@ function pieceBox(t, p, words, redraw) {
     const i = pieceIssues(p, words); issues.textContent = ''; go.textContent = '';
     if (p.status === 'draft') { i.stop.forEach((x) => issues.append(h('p', { class: 'stop', text: x }))); i.look.forEach((x) => issues.append(h('p', { text: x }))); }
     if (!editable()) return;
-    if (p.status === 'approved') go.append(btn('Take the approval back to change it', () => { p.status = 'draft'; topicLater(t); redraw(); }));
+    if (p.status === 'approved') { go.append(btn('Take the approval back to change it', () => { p.status = 'draft'; topicLater(t); redraw(); })); sendRow(t, p, go, redraw); }
     else { if (approver()) go.append(btn('Approve this ' + low(p.kind), () => void approve(t, [p], redraw), 'primary', { disabled: i.stop.length ? true : null }));
       go.append(btn('Delete', async () => { if (await askConfirm({ msg: 'Delete this ' + low(p.kind) + '? This can\'t be undone.', yesLabel: 'Delete' })) { t.pieces.splice(t.pieces.indexOf(p), 1); topicLater(t); redraw(); } }, 'ghost')); }
   };
@@ -169,6 +170,38 @@ function pieceBox(t, p, words, redraw) {
   const n = p.status === 'draft' ? pieceIssues(p, words).stop.length : 0, el = h('details', { class: 'cpl-part' }, h('summary', {}, h('b', { text: kindName(p.kind) }), h('span', { class: 'hint', text: first || '' }), n ? tag(many(n, 'thing') + ' to finish', 'stop') : null, tag(p.status === 'approved' ? 'Approved' : 'Draft', p.status)), body, issues, go);
   el.open = V.openPieces.has(key); el.addEventListener('toggle', () => { if (el.open) V.openPieces.add(key); else V.openPieces.delete(key); });
   return el;
+}
+
+/* ---------- an approved text goes on (contentsend.js) ---------- */
+function sendRow(t, p, go, redraw) {
+  const to = sendTarget(p.kind); if (!to) return;
+  if (p.sent) go.append(h('span', { class: 'hint', text: 'Sent on ' + p.sent.at }));
+  const mark = async (ref) => { p.sent = { ref, at: today() }; if (!(await saveTopic(t))) toast(Plan.message); redraw(); };
+  if (to === 'article') {
+    // News and articles here belongs to Dorma's main website; a division with its own website can't send there yet.
+    const D = divisionOf(Plan.setup, p.div);
+    if (Store.siteId || !D || D.site) { go.append(h('span', { class: 'hint', text: 'This division has its own website; sending articles there is not built yet.' })); return; }
+    go.append(btn('Make a draft article', async () => {
+      const cfg = Store.draft;
+      if (findPost(cfg.posts, t, p)) { toast('Already in News and articles.'); return; }
+      const post = postFromPiece(cfg, t, p, { id: 'p' + Date.now().toString(36), today: today() });
+      cfg.posts.push(post); scheduleSave(); await mark(post.id);
+      toast('Draft article made. Add a picture, then switch on Published in News and articles.');
+    }, 'primary'), btn('Open News and articles', () => openPanel('blog'), 'ghost'));
+    return;
+  }
+  const day = h('input', { type: 'date', value: today(), 'aria-label': 'Day in the calendar' });
+  go.append(day, btn('Add to the calendar', async () => {
+    await loadSocial();
+    const soc = await import('./social'), S = Social.data;
+    if (findEntry(S.posts, t, p)) { toast('Already in the Social calendar.'); return; }
+    const found = soc.PLATFORMS.find(([id]) => id === p.kind);
+    if (!found || !S.platforms[p.kind] || !S.platforms[p.kind].on) { toast(kindName(p.kind).replace(' post', '') + ' is switched off in Social settings.'); return; }
+    const entry = soc.newEntry({ date: day.value || today(), time: '', platform: p.kind, source: sendKey(t, p), label: topicTitle(t), topic: 'blog', image: '', format: S.platforms[p.kind].format, en: p.data.text.en, ar: p.data.text.ar });
+    S.posts.push(entry); scheduleSocialSave(); await saveSocial();
+    if (Social.status === 'error') { toast('Not saved. Check the connection and open Social to try again.'); return; }
+    await mark(entry.id); toast('Added to the Social calendar.');
+  }, 'primary'));
 }
 
 /* ---------- the file for the AI, and what it answers ---------- */

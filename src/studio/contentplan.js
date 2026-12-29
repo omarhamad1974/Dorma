@@ -113,7 +113,7 @@ const cleanData = (kind, d) => {
   if (kind === 'video') return { scenes: (Array.isArray(d.scenes) ? d.scenes : []).filter(isObj).slice(0, 30).map((s) => ({ secs: Math.min(60, Math.max(0, +s.secs || 0)), screen: two(s.screen, 300), voice: two(s.voice, 1000), picture: str(s.picture, 600) })) };
   return { text: two(d.text, 6000) };
 };
-export const cleanPiece = (p) => ({ div: str(p.div, 40), kind: p.kind, status: p.status === 'approved' ? 'approved' : 'draft', edited: !!p.edited, data: cleanData(p.kind, p.data) });
+export const cleanPiece = (p) => ({ div: str(p.div, 40), kind: p.kind, status: p.status === 'approved' ? 'approved' : 'draft', edited: !!p.edited, data: cleanData(p.kind, p.data), ...(isObj(p.sent) ? { sent: { ref: str(p.sent.ref, 80), at: str(p.sent.at, 10) } } : {}) });
 const cleanExtra = (e) => { e = isObj(e) ? e : {}; return { button: two(e.button, 200), opens: str(e.opens, 200), facts: str(e.facts), photos: str(e.photos), sources: str(e.sources) }; };
 export const ID = /^[a-z0-9][a-z0-9-]{1,79}$/;
 
