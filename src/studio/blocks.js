@@ -285,8 +285,8 @@ export const TEMPLATES = [
   { id: "stats", group: "numbers", type: "stats", label: "Numbers band", hint: "Big counting numbers with labels. Use real figures only.",
     make: () => ({ style: "giant", items: [{ label: T2("Label", "العنوان"), value: 10, suffix: "+", decimals: 0, meter: 50 }] }) },
   { id: "stats-since", group: "numbers", type: "stats", label: "Numbers band (since 2000, three to fill in)", hint: "Starts with the year Dorma was founded; the other three are empty on purpose. Put in real figures, or hide them.",
-    make: () => ({ eyebrow: T2("In numbers", "بالأرقام"), style: "giant", items: [{ label: T2("Founded", "سنة التأسيس"), value: 2000, suffix: "", decimals: 0, meter: 100, year: true },
-      ...[["Projects", "مشروع"], ["Clients", "عميل"], ["Team members", "عضو في الفريق"]].map(([en, ar]) => ({ label: T2(en + " (put the real number)", ar + " (ضع الرقم الحقيقي)"), value: 0, suffix: "+", decimals: 0, meter: 0 }))] }) },
+    make: () => ({ eyebrow: T2("In numbers", "بالأرقام"), style: "giant", items: [{ label: T2("Founded", "سنة التأسيس"), value: 2000, suffix: "", decimals: 0, meter: 100, year: true, fact: "founded" },
+      ...[["Projects", "مشروع", "projects"], ["Clients", "عميل", "clients"], ["Team members", "عضو في الفريق", "employees"]].map(([en, ar, fact]) => ({ fact, label: T2(en + " (put the real number)", ar + " (ضع الرقم الحقيقي)"), value: 0, suffix: "+", decimals: 0, meter: 0 }))] }) },
   /* ---- offers and packages ---- */
   { id: "packages-3", group: "offers", type: "cards", label: "Packages (three options)", hint: "Three boxed cards: what each package includes and a Request a quote button. Write your own prices or 'On request'.",
     make: () => ({ fresh: "podium", eyebrow: T2("Packages", "الباقات"), title: T2("Choose a package", "اختر باقة"), cols: 3, style: "boxed", align: "center",

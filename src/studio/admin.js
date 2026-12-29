@@ -1,4 +1,5 @@
 import { styleKind, lookStyle } from './secstyle';
+import { FACTS, factBlanks, linkedFigures, syncFacts } from './companyfacts';
 import { showKind } from './flowshowmodel';
 import { flowShow } from './flowshow';
 import { carouselFolds, carouselPlace, placeNow } from './carouselfields';
@@ -246,7 +247,7 @@ let VC=null; // voice control: dictation mics and spoken commands (voice.js)
 let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What changed (phonenav.js)
 
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
-function touch(opts={}){ scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); watchServices(); }
+function touch(opts={}){ syncFacts(Store.draft); scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); watchServices(); }
 /* ---------- Undo and Redo (history.js): a step is taken a moment after the last change ---------- */
 let HIST=null, histT=0, UT=null;
 function noteChange(){ clearTimeout(histT);
@@ -1125,6 +1126,15 @@ function formsCard(D){
     fieldsFor(D.site,[["quoteEmail","text","Dorma's email (email app fallback, and shown on printable proposals)",{placeholder:"name@company.com"}]]));
 }
 /* Site basics → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
+/* Site basics → Company facts (companyfacts.js): typed once, read by the Numbers sections that name them. */
+function factsCard(D){
+  if (!D.site.facts||typeof D.site.facts!=="object") D.site.facts=factBlanks();
+  const got=h("p",{class:"act-uses",style:"margin:8px 0 0;font-size:.85rem;color:var(--muted)"});
+  const say=()=>{ const n=linkedFigures(Store.draft).length; got.textContent=n?n+(n===1?" number on the site reads":" numbers on the site read")+" from here.":"No number reads from here yet. In a Numbers section, open a figure and set Take the number from."; };
+  const f=fieldsFor(D.site.facts,FACTS.map(([k,l,ex])=>[k,"text",l,{noAi:true,placeholder:ex?"For example "+ex:""}]),()=>{ syncFacts(Store.draft); say(); });
+  say();
+  return card("Company facts",h("p",{class:"adm-intro",style:"margin:0",text:"Type each number once, with a + if you like (150+). Numbers sections can read them, so one change here changes them all. Empty changes nothing. Use only numbers you can prove. Publish to apply."}),f,got);
+}
 /* Site basics → where the Coming soon page went (23 Dec): it is a Spotlight page in the Pages list */
 function spotLinkCard(D){
   const list=D.pages.filter(isSpot), open=p=>{ Admin.sel.pages=p.id; openPanel("pages"); };
@@ -1181,6 +1191,7 @@ function panelSite(body){
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
   if (tabOk("pages")) body.append(spotLinkCard(D));
   body.append(contactCard(D));
+  body.append(factsCard(D));
   if (tabOk("branches")) body.append(card("Branches",h("p",{class:"adm-intro",style:"margin:0"},"More than one place? Give each branch its own address, phone, hours and map in ",h("button",{type:"button",class:"linkish",text:"Branches"+((D.branches||[]).length?" ("+D.branches.length+")":""),onclick:()=>openPanel("branches")}),".")));
   body.append(crumbsCard(D));
   if (tabOk("seo")) body.append(shareCard(D,()=>openPanel("seo"))); // static pages and link previews are built for Dorma only

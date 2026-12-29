@@ -1,3 +1,4 @@
+import { FACT_OPTIONS, factBlanks, syncFacts } from './companyfacts';
 import { CHANGES, STEP_MODES } from './stepslides';
 import { OBJ_BEHIND, OBJ_MODES, OBJ_MOVES, OBJ_SIDES } from './carouselobject';
 import { EDGE_SHAPES } from './edges';
@@ -48,6 +49,7 @@ const STARTER = {
     /* Pages and content → Services: where each service's icon and colour show, and whether they replace icons set on items (servicelook.js) */
     serviceLook: SERVICE_LOOK_DEFAULTS(),
     brand: "Dorma Advertising",
+    facts: factBlanks(),   // Site basics → Company facts (companyfacts.js)
     homePage: "home",
     cta: { label: T2("Request a Quote","اطلب عرض سعر"), action: A("modal","md-quote") },
     contact: { phone: "", whatsapp: "", email: "" }, // Site basics → Your phone, WhatsApp and email: what empty Call / WhatsApp / email buttons use (contact.js siteContacts)
@@ -476,7 +478,7 @@ const SECTION_TYPES = {
     ["shade","range","Darken the picture (keeps the words readable)",{min:0,max:.9,step:.05}],["height","select","Height",{options:BANNER_HEIGHTS}],["heightPx","number","Exact height in px (optional, replaces Height)",{optional:true,min:160,max:1000,step:10}],["align","select","Align the words",{options:[["start","Start"],["center","Centre"],["end","End"]]}]] },
   hero: { label:"Hero", fields:[["num","text","Number"],["eyebrow","text","Small line above the title"],["title","text","Title",{wide:true}],["lede","area","Short paragraph",{wide:true}],["button","button","Button (empty label hides it)"],["height","select","Height",{options:OPT.heights}],["flowId","flow","Flow"],["media","media","Background image",{wide:true}],["timing","timing","Timing",{parts:[["eyebrow",.1],["title",.15],["text",.2],["flow",.4]],hint:"Seconds from when the page opens. Empty uses the default shown. Lower numbers come first."}]] },
   chapters: { label:"Chapters", fields:[["split","select","Picture and text widths",{options:OPT.picSplits,hint:"How much of the row the picture takes. On phones the picture and text stack."}],["items","list","Chapters",{ itemName:"chapter", title:"title", fields:[["title","text","Title"],["text","area","Text",{wide:true}],["bullets","strings","Bullet points (one per line)",{wide:true}],["caption","strings","Caption items (one per line)",{wide:true}],["more","button","More button"],["media","media","Image",{wide:true}],...ITEM_ICON,...ITEM_HIDE("Hide the caption")], blank:()=>({title:"New chapter",text:"",bullets:[],caption:[],media:"m-ridges",more:{label:"More",action:A()}}) }]] },
-  stats: { label:"Numbers", fields:[["num","text","Number"],["eyebrow","text","Small line above the title"],["style","select","Style",{options:OPT.statStyles}],["tone","select","Colour of this part (Big shapes)",{options:TONES,preview:false,adv:true}],["items","list","Figures",{ title:"label", fields:[["label","text","Label"],["value","number","Value"],["suffix","text","Suffix"],["decimals","number","Decimals"],["year","toggle","It's a year (no thousands comma, e.g. 2000)"],["meter","range","Meter %",{min:0,max:100,step:1}]], blank:()=>({label:"New figure",value:10,suffix:"",decimals:0,meter:50}) }]] },
+  stats: { label:"Numbers", fields:[["num","text","Number"],["eyebrow","text","Small line above the title"],["style","select","Style",{options:OPT.statStyles}],["tone","select","Colour of this part (Big shapes)",{options:TONES,preview:false,adv:true}],["items","list","Figures",{ title:"label", fields:[["label","text","Label"],["value","number","Value"],["suffix","text","Suffix"],["decimals","number","Decimals"],["year","toggle","It's a year (no thousands comma, e.g. 2000)"],["meter","range","Meter %",{min:0,max:100,step:1}],["fact","select","Take the number from",{options:FACT_OPTIONS,hint:"Company facts are typed once in Pages and content → Site basics. While that fact is filled, it replaces the value and suffix here."}]], blank:()=>({label:"New figure",value:10,suffix:"",decimals:0,meter:50}) }]] },
   about: { label:"About", fields:[["num","text","Number"],["eyebrow","text","Small line above the title"],["text","area","Statement (wrap words in *stars* to highlight)",{wide:true,rich:false}],["link","button","Link"],["media","media","Image (optional)",{wide:true,allowNone:true}],["split","select","Picture and text widths",{options:OPT.picSplits}]] },
   clients: { label:"Clients", fields:[["num","text","Number"],["eyebrow","text","Small line above the title"],["style","select","Style",{options:OPT.clientStyles}],["items","list","Clients",{ title:"name", fields:[["name","text","Name"],["sector","text","Sector"],["since","text","Since"],["work","text","Work"]], blank:()=>({name:"New client",sector:"",since:"",work:""}) }]] },
   grid: { label:"Card grid", fields:[["title","text","Heading"],["filters","toggle","Show tag filters as a flow"],["items","list","Cards",{ itemName:"card", title:"title", fields:[["code","text","Code"],["tag","text","Tag"],["title","text","Title"],["text","area","Text",{wide:true}],["action","action","On click"],["media","media","Image",{wide:true}],...ITEM_ICON,...ITEM_HIDE("Hide the code and tag")], blank:()=>({code:"X-00",tag:"Tag",title:"New card",text:"",media:"m-city",action:A()}) }]] },
@@ -861,6 +863,7 @@ function normalize(c){
   normalizePrint(out);
   shopTypesToCategories(out); // the Shop's own product types joined the site's one category list (Pages and content → Services and categories)
   mendQuotes(out,out); // "Request a quote" buttons made for a pop-up this site no longer has open its quote page (templatefit.js)
+  syncFacts(out);
   return out;
 }
 /* Blog posts sections saved before the slider and News page styles get their settings (news.js NEWS_BLANK). */
