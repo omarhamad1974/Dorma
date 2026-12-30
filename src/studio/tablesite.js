@@ -17,7 +17,7 @@ import { toneVars } from './quickbg';
 import { galleryPhotos } from './blocks';
 import { siteContacts } from './contact';
 import { tableColours, toneOf, turnTone, spot, tidyCols, stackItems, isAction } from './tablemodel';
-import { STYLES, styleColours, styleOf } from './stylekit';
+import { STYLES, modeColours, styleOf } from './stylekit';
 import { luminance } from './palettes';
 import { waIcon } from './waicon';
 import { preferMarked } from './webmark';
@@ -27,11 +27,12 @@ const clampN = (v, lo, hi, d) => { const n = +v; return v !== '' && v != null &&
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches;
 const isRtl = () => typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
 let N = 0;
+const lightNow = () => typeof document !== 'undefined' && document.documentElement.classList.contains('mode-light');
 
 /** Paints an element in one of the four colours and gives its words, lines and buttons readable ones. */
 export function paint(cfg, el, tone, id = 'table') {
   if (!tone) return el;
-  const col = styleColours(cfg.theme, id), c = col[tone]; if (!c) return el;
+  const M = modeColours(cfg.theme, id, lightNow()), col = M.colours, c = M.surface[tone]; if (!c) return el;
   const t = toneVars(cfg.theme, c); Object.entries(t.vars).forEach(([k, v]) => el.style.setProperty(k, v));
   /* white and yellow are light: the filled button takes the dark colour there, the pop colour elsewhere */
   const btn = t.light ? col.deep : col.pop, bt = toneVars(cfg.theme, btn);
@@ -206,19 +207,21 @@ export const TABLE_SECTIONS = { tableAsk, tableDoors, tableDesk, tableTalk, tabl
 export function paintNumbers(cfg, sec, el) {
   paint(cfg, el, toneOf(sec)); el.classList.add('tb-sec'); [...el.querySelectorAll('.st-shapes > div')].forEach((c, i) => paint(cfg, c, turnTone(i, toneOf(sec)))); return el;
 }
+/* The two dark looks paint their page, menu bar and pop-ups with the dark colour in their style sheets; in light mode those take the light one. */
+const lightSkin = (id, bg) => `html.mode-light.sk-${id} :is(body,#main,#modalRoot .panel){background:${bg}}html.mode-light.sk-${id} .site-head{background:transparent;--head-fg:var(--fg);--head-link:var(--fg)}html.mode-light.sk-${id} .site-head::before{content:"";position:absolute;inset:0;z-index:-1;background:${bg}}`;
 /** The page's skin: a class on <html>, so its header and its pop-ups take the look too (On the table, On press, On the street: stylekit.js). */
 export function applySkin(cfg, page) {
   const st = styleOf(page && page.skin), root = document.documentElement, t = (st && cfg.theme && cfg.theme[st.id]) || {};
   STYLES.forEach((x) => root.classList.toggle('sk-' + x.id, x === st));
   const own = !!st && t.font !== 'site'; root.classList.toggle('sk-font', own); if (own) loadFonts(st.fonts);
-  const c = st ? styleColours(cfg.theme, st.id) : null;
+  const M = st ? modeColours(cfg.theme, st.id, lightNow()) : null, c = M && M.colours;
   ['pop', 'paper', 'deep', 'ground', 'extra'].forEach((k) => (c && c[k] ? root.style.setProperty('--sk-' + k, c[k]) : root.style.removeProperty('--sk-' + k)));
   /* The words on the menu bar: the dark colour on light paper, white when the paper itself is dark */
   if (c && luminance(c.paper) < 0.4) { root.style.setProperty('--sk-ink', '#ffffff'); root.style.setProperty('--sk-btn', c.pop); root.style.setProperty('--sk-btnfg', luminance(c.pop) > 0.4 ? c.paper : '#ffffff'); } else ['--sk-ink', '--sk-btn', '--sk-btnfg'].forEach((k) => root.style.removeProperty(k));
   /* Every style but On the table also gives ordinary sections, the menu bar and pop-ups their ground, with words you can read on it */
   let tag = document.getElementById('sk-vars'); if (!tag) { tag = document.createElement('style'); tag.id = 'sk-vars'; document.head.append(tag); }
-  const css = (bg) => Object.entries(toneVars(cfg.theme, bg).vars).map(([k, v]) => k + ':' + v).join(';'), base = st && st.base ? c[st.base] : '';
-  tag.textContent = base ? `html.sk-${st.id} :is(#main,.crumbs-bar,.site-head,#modalRoot .panel){${css(base)}}html.sk-${st.id} #main{color:var(--fg)}html.sk-${st.id} .site-foot{${css(c.deep)};background:${c.deep};box-shadow:0 0 0 100vmax ${c.deep};clip-path:inset(0 -100vmax)}` : ''; // the foot stands on the dark colour in both
+  const css = (bg) => Object.entries(toneVars(cfg.theme, bg).vars).map(([k, v]) => k + ':' + v).join(';'), base = M ? M.base : '';
+  tag.textContent = base ? `html.sk-${st.id} :is(#main,.crumbs-bar,.site-head,#modalRoot .panel){${css(base)}}html.sk-${st.id} #main{color:var(--fg)}html.sk-${st.id} .site-foot{${css(c.deep)};background:${c.deep};box-shadow:0 0 0 100vmax ${c.deep};clip-path:inset(0 -100vmax)}` + (lightNow() && st.base === 'deep' ? lightSkin(st.id, base) : '') : ''; // the foot stands on the dark colour in both
 }
 /** Runs fn(0 to 1) while a tall section passes the screen, until the section leaves the page. */
 export function scrub(el, fn) {

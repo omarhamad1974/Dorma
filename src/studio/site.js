@@ -264,12 +264,13 @@ function toneHeader(cfg,head){
 /** Switches the site between dark and light in place (no reload) and remembers the visitor's choice. */
 function switchMode(cfg,mode){
   setSiteMode(mode); applyTheme(cfg,{mode});
+  if (skinOf()){ renderSite(cfg,Site.page.id); return; } // a page style takes its colours as it is drawn: draw it again
   const head=$(".site-head"); if (head) toneHeader(cfg,head);
   if (ScrollTrigger) ScrollTrigger.refresh();
 }
 let deviceWatch=false;
 function watchDeviceMode(){ if (deviceWatch||typeof matchMedia==="undefined") return; deviceWatch=true;
-  matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{ const cfg=Site.cfg; if (!cfg||location.hash.slice(1)==="admin") return; applyTheme(cfg,{mode:siteMode(cfg)}); const head=$(".site-head"); if (head) toneHeader(cfg,head); }); }
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{ const cfg=Site.cfg; if (!cfg||location.hash.slice(1)==="admin") return; applyTheme(cfg,{mode:siteMode(cfg)}); if (skinOf()){ renderSite(cfg,Site.page.id); return; } const head=$(".site-head"); if (head) toneHeader(cfg,head); }); }
 function siteHeader(cfg,page,{overHero=false}={}){
   const nav=h("nav",{class:"site-nav","aria-label":ui("Main")});
   (cfg.pages||[]).filter(p=>p.nav&&!isSpot(p)).forEach(p=>{ const a=h("a",{href:"#"+p.id,text:p.title}); if (p.id===page.id || (page.isPost && p.id===blogHome(cfg))) a.setAttribute("aria-current","page"); a.addEventListener("click",()=>nav.classList.remove("open")); nav.append(a); });
@@ -363,7 +364,7 @@ function itemPictureVars(row,im){
 /** The page's site style, if it has one (stylekit.js): its pop-ups stand on that style's own ground, whatever the mode. */
 const skinOf=()=>(Site.page&&Site.page.skin)||"";
 /** The logo a site style needs in its header and pop-ups: the dark-page one, or the one for white paper. */
-const skinLogo=()=>{ const st=styleOf(skinOf()); return st?(st.base==="paper"?"light":"dark"):""; };
+const skinLogo=()=>{ const st=styleOf(skinOf()); return st?(st.base==="paper"||document.documentElement.classList.contains("mode-light")?"light":"dark"):""; };
 /** The short form inside a contact part of the site styles. */
 const shortForm=(cfg,sec,page)=>SECTIONS.quote(cfg,{id:sec.id,type:"quote",form:sec.form==="contact"?"contact":"quote",eyebrow:"",title:"",text:"",service:"",hint:sec.hint||""},page);
 const SECTIONS={

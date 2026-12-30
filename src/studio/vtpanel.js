@@ -5,6 +5,7 @@
    4. one button that makes the wide and portrait files and saves them to the Library and Social › Saved.
    Each video is kept on its own in the social plan (maker.vt), never on the site. Logic: videotemplates.js. */
 import { servicePick } from './servicepick';
+import { OPEN } from './openstate';
 import { putVideo } from './newvideo';
 import { depthOr, isFolder, applySavedVoices } from './servicesource';
 import { oneRow, tapRow, dockPreview } from './shortphone';
@@ -30,12 +31,13 @@ const VT = () => { const M=MK(); if (!M.vt||!M.vt._ok){ M.vt=normalizeVt(M.vt); 
 const SIZE_SHORT = { landscape:"wide", vertical:"portrait", portrait:"4:5", square:"square" };
 
 /** Opens Video templates on one saved video (from Social › Saved). */
-function openVt(id){ const S=VT(); if (S.projects.some(p=>p.id===id)) S.cur=id; save(); openPanel("socialTemplates"); }
+function openVt(id){ const S=VT(); if (S.projects.some(p=>p.id===id)){ S.cur=id; OPEN.vt=true; } save(); openPanel("socialTemplates"); }
 
 function panelVideoTemplates(body){
   withSocial(body,()=>{
     const D=Store.draft, S=VT(), langs=siteLangs();
-    if (!S.projects.length){ const p=newProject(D,{ lang:langs[0] }); S.projects.unshift(p); S.cur=p.id; save(); }
+    if (!S.projects.length){ const p=newProject(D,{ lang:langs[0] }); S.projects.unshift(p); S.cur=p.id; OPEN.vt=true; save(); }
+    if (!OPEN.vt){ setTimeout(()=>openPanel("socialVideo")); return; } // nothing picked: the one Video screen is where videos start
     let p=S.projects.find(x=>x.id===S.cur)||S.projects[0]; S.cur=p.id;
     if (!langs.includes(p.video.lang)) p.video.lang=langs[0];
 
@@ -47,12 +49,12 @@ function panelVideoTemplates(body){
       const sel=h("select",{"aria-label":"Your template videos"});
       S.projects.forEach(x=>sel.append(h("option",{value:x.id,text:projectName(D,x),selected:x.id===p.id})));
       sel.addEventListener("change",()=>{ S.cur=sel.value; save(); openPanel("socialTemplates"); });
-      mine.append(h("label",{class:"vt-mine-l",text:"Video"}),sel,
+      mine.append(h("button",{class:"btn sm",type:"button",text:"‹ All videos",onclick:()=>openPanel("socialVideo")}),h("label",{class:"vt-mine-l",text:"Video"}),sel,
         h("button",{class:"btn sm primary",type:"button",html:IC.plus+"New video",onclick:()=>{ const n=newProject(D,{ lang:p.video.lang }); S.projects.unshift(n); S.cur=n.id; save(); openPanel("socialTemplates"); }}),
         h("button",{class:"btn sm",type:"button",text:"Duplicate",title:"A copy of this video to change",onclick:()=>{ const c=JSON.parse(JSON.stringify(p)); c.id=""; c.name=p.name?p.name+" (copy)":""; c.made=[]; c.created=new Date().toISOString();
           const n=normalizeVt({ projects:[c] }).projects[0]; S.projects.unshift(n); S.cur=n.id; save(); openPanel("socialTemplates"); }}),
         h("button",{class:"btn sm danger",type:"button",text:"Delete",onclick:()=>askConfirm({ msg:"Delete the video “"+projectName(D,p)+"” from Video templates? Files you already made stay in the Library and in Saved.", yesLabel:"Delete",
-          yes:()=>{ S.projects.splice(S.projects.indexOf(p),1); S.cur=S.projects[0]?S.projects[0].id:""; save(); openPanel("socialTemplates"); toast("Video deleted."); } })}));
+          yes:()=>{ S.projects.splice(S.projects.indexOf(p),1); S.cur=S.projects[0]?S.projects[0].id:""; OPEN.vt=false; save(); openPanel("socialTemplates"); toast("Video deleted."); } })}));
     };
     drawMine(); body.append(mine);
 
@@ -259,7 +261,7 @@ function panelVideoTemplates(body){
       const prog=h("div",{class:"mk-prog",hidden:true},h("i")), msg=h("p",{class:"hint",role:"status"}), out=h("div",{class:"vt-out"});
       const hint=()=>{ msg.textContent=modeHint(modeOf(p.video),type,videoTimeline(p.video).total,Math.max(1,p.sizes.length)); };
       box.append(h("div",{class:"mk-row"},name),h("div",{class:"field wide"},h("label",{text:"Sizes"}),sizesBox),recordModeField(p.video,()=>{ save(); hint(); }),h("div",{class:"mk-row"},go,stop),keepT,prog,msg,out,
-        h("div",{class:"mk-row vt-more"},h("button",{class:"btn sm",type:"button",text:"Open in Video maker for more",title:"Stickers, ad words, end card contacts and every other setting. Your video here stays as it is.",onclick:()=>{ putVideo(MK(),videoForSize(p,p.sizes[0]||"vertical")); save(); openPanel("socialVideo"); toast("Opened a copy in Video maker."); }})));
+        h("div",{class:"mk-row vt-more"},h("button",{class:"btn sm",type:"button",text:"More settings",title:"Stickers, ad words, end card contacts and every other setting. Your video here stays as it is.",onclick:()=>{ putVideo(MK(),videoForSize(p,p.sizes[0]||"vertical")); save(); openPanel("socialVideo"); toast("Opened a copy with every setting."); }})));
       if (!type&&!smoothOk()){ msg.textContent="This browser can't record video. Use Chrome, Edge or Safari on a computer."; return box; }
       hint();
       (VTS.results[p.id]||[]).forEach(r=>showResult(out,r));
@@ -314,4 +316,14 @@ function panelVideoTemplates(body){
   });
 }
 
-export { panelVideoTemplates, openVt };
+/** The templates part of the Video screen's start: a new one from a ready template, or a saved one. */
+function templateStart(){
+  const D=Store.draft, S=VT(), langs=siteLangs();
+  const go=id=>{ S.cur=id; OPEN.vt=true; save(); openPanel("socialTemplates"); };
+  const pick=S.projects.length?h("select",{"aria-label":"Your template videos"},h("option",{value:"",text:"Open a saved template video…"}),...S.projects.map(x=>h("option",{value:x.id,text:projectName(D,x)}))):null;
+  if (pick) pick.addEventListener("change",()=>{ if (pick.value) go(pick.value); });
+  return card("From a ready template",h("p",{class:"hint",text:"Pick a look and what it is about; the slides fill themselves."}),
+    h("div",{class:"mk-row"},h("button",{class:"btn primary",type:"button",html:IC.plus+"Choose a template",onclick:()=>{ const n=newProject(D,{ lang:langs[0] }); S.projects.unshift(n); go(n.id); }}),pick));
+}
+
+export { panelVideoTemplates, openVt, templateStart };

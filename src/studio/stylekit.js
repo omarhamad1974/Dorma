@@ -65,6 +65,20 @@ export function styleColours(theme, id = 'table') {
     ground: hex(own.ground) ? own.ground : hex(sec.bg) ? sec.bg : hex(t.panel) ? t.panel : '#2a47b0',
   };
 }
+const lum = (h) => [1, 3, 5].reduce((n, i, k) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return n + [0.2126, 0.7152, 0.0722][k] * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
+/**
+ * The style's colours for the mode on the screen. `surface` is what each tone is painted as, and `base` what the page
+ * stands on. In light mode dark grounds become the site's light colour; `deep` itself stays dark, it is also the colour
+ * of words and buttons. A style on "My site's colours" takes the site's dark colour as its paper in dark mode.
+ */
+export function modeColours(theme, id, light) {
+  const t = theme || {}, L = isObj(t.light) ? t.light : {}, c = { ...styleColours(t, id) }, st = styleOf(id);
+  const day = hex(L.ink) ? L.ink : '#f4f6fb', site = !!(isObj(t[id]) && t[id].site);
+  if (light && lum(c.paper) < 0.4) c.paper = day;
+  if (!light && site) c.paper = c.deep;
+  const surface = { ...c, ...(light ? { deep: day } : {}) };
+  return { colours: c, surface, base: st && st.base ? surface[st.base] : '' };
+}
 /** Does this style paint with colours that are not the site's? */
 export const ownStyleColours = (theme, id) => { const st = STYLES.find((x) => x.id === id), t = (isObj(theme) && isObj(theme[id])) ? theme[id] : {}; return !!st && !t.site && (!!st.own || ['pop', 'paper', 'deep', 'ground', 'extra'].some((k) => hex(t[k]))); };
 const AUTO = { pressHero: 'paper', pressIntro: 'paper', pressState: 'paper', pressFan: 'pop', pressSheets: 'paper', pressCards: 'pop', pressFollow: 'paper', pressContact: 'deep',
