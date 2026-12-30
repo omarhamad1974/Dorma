@@ -13,7 +13,7 @@ const short = (t) => ({ en: firstSentence((t && t.en) || ''), ar: firstSentence(
 
 function open(slides, extra = {}) {
   const M = MK(), next = { ...emptyVideo(M.video), ...extra };
-  next.slides = slides.slice(0, LIMITS.max ? Math.floor(LIMITS.max / LIMITS.slideMin) : 20);
+  next.slides = slides.slice(0, Math.floor(LIMITS.max / LIMITS.slideMin));
   putVideo(M, next); scheduleSocialSave(); openPanel('socialVideo');
   toast('Video ready to edit. To hear saved sentences, tick Use a voiceover.');
 }
