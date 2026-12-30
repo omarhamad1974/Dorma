@@ -103,10 +103,11 @@ function stripes(g,W,H,p,{width=.16,gap=.0,angle=.35}={}){
 /* ---------- words ---------- */
 const TYPE_CPS=.045, POP_GAP=.11, CASCADE_CHAR=.035, CASCADE_WORD=.1, COUNT_DUR=1.4, LINE_GAP=.16;
 /** The text effect the short text under a title gets: the title's own, or a gentle rise for effects made for titles. */
-const TEXT_PART = { pop:"pop", type:"type", mask:"mask", highlight:"mask", underline:"mask", cascade:"mask", count:"mask" };
+const TEXT_PART = { pop:"pop", type:"type", mask:"mask", highlight:"mask", underline:"mask", cascade:"mask", count:"mask", flip3d:"mask", outline:"mask", depth:"mask" };
 /** Seconds the title's effect takes before the text under it starts. */
 function titleTime(ta,lines){
   const all=lines.join(" "), n=lines.length;
+  if (ta==="flip3d"||ta==="outline"||ta==="depth") return n*.18+.6;
   if (ta==="type") return all.length*TYPE_CPS+.2;
   if (ta==="pop") return all.split(/\s+/).filter(Boolean).length*POP_GAP+.15;
   if (ta==="highlight"||ta==="underline") return .3+n*LINE_GAP+.45;
@@ -151,6 +152,14 @@ function animLines(g,p,{x,y,align,rtl,ta,t,W,base=1,accent="#ffcb08"}){
         if (ta==="highlight"){ g.globalAlpha=base*al*.5; g.fillRect(bx,ty+p.size*.1,ww,p.size*.9); }
         else { g.globalAlpha=base*al; g.fillRect(bx,ty+p.size*1.04,ww,Math.max(2,p.size*.075)); } }
       g.globalAlpha=base*al; g.fillStyle=ink; g.textAlign=tAlign; g.fillText(ln,x,ty); g.restore(); });
+  }
+  else if (ta==="flip3d"||ta==="outline"||ta==="depth"){
+    p.lines.forEach((ln,j)=>{ const q=E.out(step(t,j*.18,.7)), ty=top(j); if (q<=0) return;
+      g.save(); g.textAlign=tAlign; g.fillStyle=ink; g.globalAlpha=base*clamp01(q*1.5);
+      if (ta==="flip3d"){ const cy=ty+p.size/2; g.translate(x,cy); g.transform(1,0,(1-q)*(rtl?-.6:.6),Math.max(.02,q),0,0); g.translate(-x,-cy); g.fillText(ln,x,ty); }
+      else if (ta==="outline"){ g.strokeStyle=ink; g.lineWidth=Math.max(1,p.size*.03); g.strokeText(ln,x,ty); g.globalAlpha=base*E.inOut(step(t,.4+j*.18,.5)); g.fillText(ln,x,ty); }
+      else { const d=p.size*.012*q; g.fillStyle=accent; for (let i=6;i>0;i--) g.fillText(ln,x+i*d*(rtl?-1:1),ty+i*d); g.fillStyle=ink; g.fillText(ln,x,ty); }
+      g.restore(); });
   }
   else if (ta==="mask"){
     /* each line rises out of a hidden line under it, one after another */
@@ -642,9 +651,9 @@ function drawSubs(g,W,H,c,L,t){
 }
 /* ---------- scene changes ---------- */
 /** Scene changes that also lead into the closing message (the others fade into it). */
-const OUTRO_CHANGES = new Set(["wipe","stripes","logowipe","logoonly","circle","diagonal","blinds","doors","glitch","leak","burn","whip","page"]);
+const OUTRO_CHANGES = new Set(["wipe","stripes","logowipe","logoonly","circle","diagonal","blinds","doors","glitch","leak","burn","whip","page","cube","flip","push","depth"]);
 /** How long each scene change takes (seconds), never more than a third of the slide. */
-const CHANGE_TIME = { logoonly:1.1, wipe:.9, zoomthrough:.9, logowipe:1.1, page:.9, doors:.8, leak:1, burn:1, whip:.5, glitch:.55, blinds:.8, circle:.8, diagonal:.75 };
+const CHANGE_TIME = { cube:.9, flip:.9, push:.7, depth:.9, logoonly:1.1, wipe:.9, zoomthrough:.9, logowipe:1.1, page:.9, doors:.8, leak:1, burn:1, whip:.5, glitch:.55, blinds:.8, circle:.8, diagonal:.75 };
 /** A number from 0 to 1 that is always the same for the same n (so a glitch looks the same in every recording). */
 const noise = n => { const x=Math.sin(n*12.9898+78.233)*43758.5453; return x-Math.floor(x); };
 const SNAPS = new WeakMap();
@@ -753,6 +762,26 @@ function drawChange(g,W,H,R,kind,prev,part,local,q){
     const both=dx=>{ g.drawImage(A,dir*off+dx,0); g.drawImage(B,dir*(off-W)+dx,0); };
     both(0);
     g.save(); for (let i=1;i<=4;i++){ g.globalAlpha=.2*blur; both(-dir*i*W*.035*blur); both(dir*i*W*.02*blur); } g.restore();
+  }
+  else if (kind==="cube"||kind==="flip"){
+    /* 3D without a 3D engine: the frame is drawn in thin upright strips, each a little shorter the further back it is */
+    const A=snapPart(R,"a",prev,prev.dur), B=snapPart(R,"b",part,local), e=E.inOut(q);
+    const face=(img,x0,w,h0,h1,shade)=>{ if (w<1) return; const n=48, sw=img.width/n;
+      for (let i=0;i<n;i++){ const k=h0+(h1-h0)*(i+.5)/n, dx=rtl?W-x0-(i+1)*w/n:x0+i*w/n; g.drawImage(img,(rtl?n-1-i:i)*sw,0,sw,img.height,dx,H*(1-k)/2,w/n+1,H*k); }
+      if (shade>0){ g.fillStyle="rgba(0,0,0,"+shade.toFixed(3)+")"; g.fillRect(rtl?W-x0-w:x0,0,w,H); } };
+    g.fillStyle="#000"; g.fillRect(0,0,W,H);
+    if (kind==="cube"){ face(A,0,W*(1-e),1-.25*e,1,.55*e); face(B,W*(1-e),W*e,1,.75+.25*e,.55*(1-e)); }
+    else { const first=e<.5, k=first?e*2:(1-e)*2, w=Math.max(1,W*(1-k)); face(first?A:B,(W-w)/2,w,1-.18*k,1-.04*k,.5*k); }
+  }
+  else if (kind==="push"){
+    const A=snapPart(R,"a",prev,prev.dur), B=snapPart(R,"b",part,local), x=E.inOut(q)*W*(rtl?1:-1);
+    g.drawImage(A,x,0); g.drawImage(B,x+(rtl?-W:W),0);
+  }
+  else if (kind==="depth"){
+    const A=snapPart(R,"a",prev,prev.dur), B=snapPart(R,"b",part,local), e=E.inOut(q), k=1-.3*e;
+    g.fillStyle="#000"; g.fillRect(0,0,W,H);
+    g.globalAlpha=1-.6*e; g.drawImage(A,W*(1-k)/2,H*(1-k)/2,W*k,H*k); g.globalAlpha=1;
+    g.shadowColor="rgba(0,0,0,.5)"; g.shadowBlur=m*.05; g.drawImage(B,0,H*(1-e)); g.shadowColor="transparent";
   }
   else if (kind==="page"){
     /* a page turn: the old slide folds back from the far edge, showing the new one underneath */

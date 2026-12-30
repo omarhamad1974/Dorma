@@ -5,7 +5,7 @@
    Settings live in the social plan (maker.carousel). No DOM code here (tests/carousel.test.ts); the screen and the
    drawing are in carouselpanel.js. jpegPdf writes the PDF itself, so no PDF library is needed. */
 import { inLang, stripMd, socialSources, postLink, firstSentence, shorten } from './social';
-import { storySources, LAYOUTS, LOGO_SPOTS, STYLES, edgeSpaceOf } from './maker';
+import { storySources, LAYOUTS, LOGO_SPOTS, STYLES, edgeSpaceOf, TEXT_X, TEXT_Y } from './maker';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
 const T = (en="",ar="") => ({en,ar});
@@ -31,6 +31,7 @@ function normalizeCarousel(c){
   const D=CAROUSEL_DEFAULTS; c=isObj(c)?c:{};
   return { size:oneOf(c.size,CAROUSEL_SIZES,D.size), lang:c.lang==="ar"?"ar":"en", style:STYLES[c.style]?c.style:D.style, custom:{...D.custom,...(isObj(c.custom)?c.custom:{})},
     logo:typeof c.logo==="string"&&c.logo?c.logo:"auto", logoSize:clamp(c.logoSize,.4,2.5,1), edgeSpace:edgeSpaceOf(c), overlays:c.overlays!==false,
+    textX:oneOf(c.textX,TEXT_X,'auto'), textY:oneOf(c.textY,TEXT_Y,'auto'),
     coverLayout:oneOf(c.coverLayout,LAYOUTS,D.coverLayout), stepLayout:oneOf(c.stepLayout,LAYOUTS,D.stepLayout), endLayout:oneOf(c.endLayout,LAYOUTS,D.endLayout),
     pictures:oneOf(c.pictures,PICTURE_USE,D.pictures), numbers:oneOf(c.numbers,NUMBERS,D.numbers), logoSpot:oneOf(c.logoSpot,LOGO_SPOTS,D.logoSpot),
     dots:c.dots!==false, swipe:isObj(c.swipe)?tx(c.swipe):{...D.swipe}, cover:c.cover!==false, end:c.end!==false,

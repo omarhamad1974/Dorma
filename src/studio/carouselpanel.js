@@ -12,6 +12,7 @@ import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, styleColors, archiveItem, makerFileNam
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, canvasBlob } from './makerart';
 import { addToLibrary, MK, choice, chips, slider, colourRow, logoOptions, download } from './makerpanel';
 import { CAROUSEL_SIZES, PICTURE_USE, NUMBERS, normalizeCarousel, carouselSources, captionSource, slidesFor, slideNumber, slideImage, layoutFor, jpegPdf } from './carousel';
+import { TEXT_X, TEXT_Y } from './maker';
 import { wordsAndDay } from './wordsday';
 import { askConfirm } from './confirmdlg';
 import './maker.css';
@@ -53,7 +54,7 @@ function roundRectPath(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w
 async function renderAll(D,C,lang){
   const [,,W,H]=CAROUSEL_SIZES.find(s=>s[0]===C.size)||CAROUSEL_SIZES[0];
   const colors=styleColors(D,C.style,C.custom); await loadFontsFor(colors);
-  const look=lookFrom(colors,await loadLogos(D,C.logo,{accent:colors.accent}),C.logoSize,C.edgeSpace);
+  const look={ ...lookFrom(colors,await loadLogos(D,C.logo,{accent:colors.accent}),C.logoSize,C.edgeSpace), textX:C.textX, textY:C.textY };
   const out=[];
   for (let i=0;i<C.slides.length;i++){
     const id=slideImage(C,C.slides,i), key=id+"@"+W+"x"+H;
@@ -127,6 +128,8 @@ function panelCarousel(body){
         choice(C,"numbers","Step numbers",NUMBERS,{onChange:refresh}),
         choice(C,"style","Colours",STYLE_LIST,{onChange:()=>{ drawLeft(); refresh(); },hint:C.style==="site"?"From Design › Colours.":""}),
         C.style==="custom"?h("div",{class:"field wide"},colourRow(C.custom,refresh)):null,
+        choice(C,"textY","Words: up or down",TEXT_Y,{onChange:refresh}),
+        choice(C,"textX","Words: across",TEXT_X,{onChange:refresh}),
         choice(C,"logo","Logo",logoOptions(D),{onChange:refresh}),
         choice(C,"logoSpot","Logo spot",LOGO_SPOTS,{onChange:refresh}),
         slider(C,"edgeSpace","Space around the edges (logo and words)",{min:.5,max:2,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
@@ -165,6 +168,7 @@ function panelCarousel(body){
         catch(e){ saveB.disabled=false; toast("Couldn't save: "+(e&&e.message||"try again")); } });
       right.append(card(h("span",{class:"grow"},"Preview"),h("span",{class:"mono",text:R.canvases.length+" slides · "+R.W+"×"+R.H}),strip,
         h("div",{class:"mk-row"},saveB,
+          h("button",{class:"btn sm",type:"button",text:"Make a video from these slides",onclick:()=>import("./quickvideo").then(q=>q.videoFromCarousel(C))}),
           h("button",{class:"btn sm",type:"button",html:IC.down+"Pictures (JPG)",title:"Downloads each slide as its own picture, numbered in order, for Instagram or Facebook",onclick:async()=>{ const list=await jpgs(); list.forEach((b,i)=>setTimeout(()=>download(b,base()+"-"+String(i+1).padStart(2,"0")+".jpg"),i*350)); }}),
           h("button",{class:"btn sm",type:"button",html:IC.down+"PDF for LinkedIn",title:"All slides in one PDF: on LinkedIn, start a post and add it as a document",onclick:async()=>{ try { download(await pdfBlob(await jpgs()),base()+".pdf"); } catch(e){ toast("Couldn't make the PDF: "+(e&&e.message||"try again")); } }})),
         h("p",{class:"hint",text:"Instagram and Facebook: post the pictures together as one carousel (up to 20 on Instagram). LinkedIn: add the PDF as a document; each page becomes a slide. "})),

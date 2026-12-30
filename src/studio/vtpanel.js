@@ -6,7 +6,7 @@
    Each video is kept on its own in the social plan (maker.vt), never on the site. Logic: videotemplates.js. */
 import { servicePick } from './servicepick';
 import { putVideo } from './newvideo';
-import { depthOr, isFolder } from './servicesource';
+import { depthOr, isFolder, applySavedVoices } from './servicesource';
 import { oneRow, tapRow, dockPreview } from './shortphone';
 import { h } from './core';
 import { Store, scheduleSocialSave } from './store';
@@ -123,7 +123,7 @@ function panelVideoTemplates(body){
     }
     function stopThumb(id,c){ VTS.hover++; thumbFor(templateOf(id)).then(R=>{ if (R&&c.isConnected) drawThumb(c,R,R.tl.parts[0].dur*.75); }); }
 
-    function drawLeft(){
+    function drawLeft(){ if (p.video.voice.on&&applySavedVoices(D,p.video.slides,slideCat)) save();
       left.textContent="";
       const lang=p.video.lang, v=p.video, t=templateOf(p.template), svc=vtServices(D,p.kinds), byId=new Map(svc.map(s=>[s.id,s]));
       const nm=s=>(s.title[lang]||s.title.en||s.name)+(s.count?"":" (no pictures yet)");

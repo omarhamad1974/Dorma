@@ -52,14 +52,14 @@ const SECOND_PIC = { reveal:"After picture (the line wipes to it)", duo:"Second 
 const SLIDE_ANIMS = [["zoom","Slow zoom and fade"],["slide","Slide in"],["fade","Soft fade"],["stripes","CMYK stripes sweep (like the logo's D)"],["rise","Rise up"],
   ["wipe","Colour wipe (a brand colour panel sweeps across)"],["zoomthrough","Zoom through (into the next slide)"],["blur","Blur across"],
   ["logowipe","Logo wipe (the D's CMYK stripes fill the screen, then open)"],["logoonly","Logo only (the logo on your colour, no stripes)"],["circle","Circle reveal"],["diagonal","Diagonal wipe"],["blinds","Blinds"],["doors","Split doors (the old slide opens like doors)"],
-  ["glitch","Glitch"],["leak","Light leak (warm light washes across)"],["burn","Film burn"],["whip","Whip pan (a fast blurred swipe)"],["page","Page turn"]];
+  ["cube","3D cube turn"],["flip","3D card flip"],["push","Push"],["depth","Depth: the old slide falls back"],["glitch","Glitch"],["leak","Light leak (warm light washes across)"],["burn","Film burn"],["whip","Whip pan (a fast blurred swipe)"],["page","Page turn"]];
 /** How the picture moves while a slide is on. "auto" keeps the gentle move that matches the slide change. */
 const PIC_MOTIONS = [["auto","Gentle (matches how slides arrive)"],["kenburns","Ken Burns: slow zoom and pan"],["zoomout","Slow zoom out"],["pan","Slow pan across"],
   ["parallax","Parallax: picture and words drift apart"],["shine","Light shine across (good for print samples)"],["aim","Zoom to a spot (tap the picture on each slide)"],["still","Still"]];
 /** How the words arrive. Word by word and typewriter work in Arabic too (words and letters in reading order). */
 const TEXT_ANIMS = [["fade","Fade up"],["pop","Word by word pop"],["type","Typewriter"],["kinetic","Big kinetic title (lines slide in)"],
   ["highlight","Highlighter (a colour marker sweeps behind the title)"],["underline","Underline draws under the title"],["mask","Rise up from a hidden line"],
-  ["cascade","Letter cascade (Arabic: word by word, letters stay joined)"],["count","Count up the numbers in the title (25 years…)"],["none","Still (words don't move)"]];
+  ["cascade","Letter cascade (Arabic: word by word, letters stay joined)"],["count","Count up the numbers in the title (25 years…)"],["none","Still (words don't move)"],["flip3d","3D flip in"],["outline","Outline, then solid"],["depth","3D depth shadow"]];
 /** Where the words sit; "auto" leaves it to the layout. */
 const TEXT_X = [["auto","As the layout"],["center","Centre"],["start","Side"]];
 const TEXT_Y = [["auto","As the layout"],["top","Top"],["middle","Middle"],["bottom","Bottom"]];

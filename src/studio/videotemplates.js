@@ -70,7 +70,25 @@ const VT_TEMPLATES = [
       intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
   { id:"energetic", name:"Fast and bold", hint:"Whip pans, glitches and letters dropping in. Short and punchy.", scope:"general",
     set:{ layout:"full", anim:"whip", motion:"kenburns", textAnim:"cascade", style:"cmyk", logoAnim:"drop", logoSpot:"tr", perSlide:2.5, showText:false,
-      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3, title:T("All under one roof","كل ذلك تحت سقف واحد"), line:QUOTE } }, ad:{} }
+      intro:{ on:true, seconds:2 }, outro:{ on:true, seconds:3, title:T("All under one roof","كل ذلك تحت سقف واحد"), line:QUOTE } }, ad:{} },
+  { id:"cube", name:"Cube tour", hint:"Works for one service or many.", scope:"general",
+    set:{ layout:"full", anim:"cube", motion:"kenburns", textAnim:"flip3d", textX:"auto", textY:"auto", style:"site", logoAnim:"grow", logoSpot:"tr", perSlide:3, showText:true,
+      intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"cards", name:"Flip cards", hint:"Centred words. Works for one service or many.", scope:"general",
+    set:{ layout:"full", anim:"flip", motion:"zoomout", textAnim:"outline", textX:"center", textY:"middle", style:"site", logoAnim:"grow", logoSpot:"tr", perSlide:3, showText:true,
+      intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"depthlook", name:"Deep focus", hint:"Centred words. Works for one service or many.", scope:"general",
+    set:{ layout:"full", anim:"depth", motion:"parallax", textAnim:"depth", textX:"center", textY:"middle", style:"site", logoAnim:"grow", logoSpot:"tr", perSlide:3, showText:true,
+      intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"pushlook", name:"Push gallery", hint:"Works for one service or many.", scope:"general",
+    set:{ layout:"full", anim:"push", motion:"pan", textAnim:"mask", textX:"start", textY:"bottom", style:"site", logoAnim:"grow", logoSpot:"tr", perSlide:3, showText:true,
+      intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"centred", name:"Centred statement", hint:"Centred words. Works for one service or many.", scope:"general",
+    set:{ layout:"full", anim:"fade", motion:"still", textAnim:"none", textX:"center", textY:"middle", style:"site", logoAnim:"grow", logoSpot:"tr", perSlide:3, showText:true,
+      intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} },
+  { id:"spotlight3d", name:"3D spotlight", hint:"Centred words. Works for one service or many.", scope:"general",
+    set:{ layout:"full", anim:"cube", motion:"zoomout", textAnim:"depth", textX:"center", textY:"bottom", style:"site", logoAnim:"grow", logoSpot:"tr", perSlide:3, showText:true,
+      intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} }
 ];
 addSampleTemplates(VT_TEMPLATES);
 const templateOf = id => VT_TEMPLATES.find(t=>t.id===id)||VT_TEMPLATES[0];
@@ -192,7 +210,7 @@ function normalizeProject(p){
   const sizes=strs(p.sizes).filter(s=>VT_SIZES.some(z=>z[0]===s));
   return { id:typeof p.id==="string"&&p.id?p.id:newId(), name:String(p.name||"").slice(0,80), created:typeof p.created==="string"?p.created:"",
     template:VT_TEMPLATES.some(t=>t.id===p.template)?p.template:D.template, scope:SCOPES.some(s=>s[0]===p.scope)?p.scope:D.scope,
-    one:typeof p.one==="string"?p.one:"", depth:["self","1","all"].includes(p.depth)?p.depth:"", several:strs(p.several), general:Array.isArray(p.general)?strs(p.general):null,
+    one:typeof p.one==="string"?p.one:"", depth:["self","1","all","1+","all+"].includes(p.depth)?p.depth:"", several:strs(p.several), general:Array.isArray(p.general)?strs(p.general):null,
     perService:Math.round(clamp(p.perService,1,4,1)), oneCount:Math.round(clamp(p.oneCount,1,12,4)), kinds:KINDS.some(k=>k[0]===p.kinds)?p.kinds:"both",
     unusedFirst:p.unusedFirst!==false, showText:p.showText!==false, seed:typeof p.seed==="string"?p.seed:"",
     timeBy:p.timeBy==="total"?"total":"slide", total:Math.round(clamp(p.total,LIMITS.min,LIMITS.max,D.total)),
@@ -205,6 +223,7 @@ function normalizeProject(p){
 function applyVtTemplate(p,id,{ replaceWords=false }={}){
   const t=templateOf(id); p.template=t.id;
   const v=p.video; applyAdTemplate(v,t,{ replaceWords }); v.ad.template="vt:"+t.id;
+  v.textX=t.set.textX||"auto"; v.textY=t.set.textY||"auto";
   if (speedSeconds(p.speed)) v.perSlide=speedSeconds(p.speed);
   v.slides.forEach(s=>{ s.showText=p.showText; });
   return p;
