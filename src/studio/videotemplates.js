@@ -123,7 +123,7 @@ function serviceText(cfg,c){
 
 /** A slide's subtitle at first: a sentence from its category's sentence bank (sentencebank.js), else the service page's short text, else the sample line (both languages filled). */
 function subtitleFor(cfg,c,n=0,seed=""){ const b=pickLine(cfg,c&&c.id,n,seed); if (b){ const v=tx(b); if (v.en||v.ar){ const t=serviceText(cfg,c); return { en:v.en||t.en||SUB_SAMPLE.en, ar:v.ar||t.ar||SUB_SAMPLE.ar }; } }
-  const t=serviceText(cfg,c); return { en:t.en||SUB_SAMPLE.en, ar:t.ar||SUB_SAMPLE.ar }; }
+  const t=serviceText(cfg,c); return { en:firstSentence(t.en)||SUB_SAMPLE.en, ar:firstSentence(t.ar)||SUB_SAMPLE.ar }; }
 /** Is this subtitle still the sample line (in the given language)? */
 const isSampleSub = (s,lang) => !!s && !!s.text && s.text[lang]===SUB_SAMPLE[lang];
 /** The Library category a slide's pictures come from (its key is "vt:<category>:<n>"). */
@@ -173,9 +173,16 @@ function buildSlides(cfg,p,{ used }={}){
 }
 
 /* ---------- a project: one video made from a template ---------- */
+/** Ready speeds: seconds for every slide. A slide with its own seconds keeps them. */
+const SPEEDS = [["fast","Fast",2],["medium","Medium",3],["slow","Slow",4.5]];
+const speedSeconds = k => (SPEEDS.find(s=>s[0]===k)||[])[2];
+function setSpeed(p,k){ const sec=speedSeconds(k); if (!sec) return p; p.speed=k; p.timeBy="slide"; p.video.perSlide=sec; p.video.auto=true; return p; }
+/** The first sentence only: a slide has time for one. */
+const firstSentence = s => (String(s||"").trim().match(/^[\s\S]*?[.!?؟](?=\s|$)/)||[String(s||"").trim()])[0];
+
 const PROJECT_DEFAULTS = { id:"", name:"", created:"", template:"showcase", scope:"general", one:"", several:[], general:null,
   perService:1, oneCount:4, kinds:"both", unusedFirst:true, showText:true, seed:"", sizes:["landscape","vertical"], made:[], video:null,
-  timeBy:"slide", total:20, kept:{} };
+  timeBy:"slide", total:20, kept:{}, speed:"" };
 /** How the video's time is set: the same seconds for every slide, or one total length shared by the slides. */
 const TIME_BY = [["slide","Seconds for every slide"],["total","Total length"]];
 let seq=0;
@@ -189,6 +196,7 @@ function normalizeProject(p){
     perService:Math.round(clamp(p.perService,1,4,1)), oneCount:Math.round(clamp(p.oneCount,1,12,4)), kinds:KINDS.some(k=>k[0]===p.kinds)?p.kinds:"both",
     unusedFirst:p.unusedFirst!==false, showText:p.showText!==false, seed:typeof p.seed==="string"?p.seed:"",
     timeBy:p.timeBy==="total"?"total":"slide", total:Math.round(clamp(p.total,LIMITS.min,LIMITS.max,D.total)),
+    speed:speedSeconds(p.speed)?p.speed:"",
     kept:isObj(p.kept)?Object.fromEntries(Object.keys(p.kept).filter(k=>p.kept[k]===true).map(k=>[k,true])):{},
     sizes:sizes.length||Array.isArray(p.sizes)?sizes:[...D.sizes], made:strs(p.made).slice(0,12),
     video:normalizeVideo(isObj(p.video)?p.video:{}) };
@@ -197,6 +205,7 @@ function normalizeProject(p){
 function applyVtTemplate(p,id,{ replaceWords=false }={}){
   const t=templateOf(id); p.template=t.id;
   const v=p.video; applyAdTemplate(v,t,{ replaceWords }); v.ad.template="vt:"+t.id;
+  if (speedSeconds(p.speed)) v.perSlide=speedSeconds(p.speed);
   v.slides.forEach(s=>{ s.showText=p.showText; });
   return p;
 }
@@ -301,6 +310,6 @@ function normalizeVt(x){
   return { cur:typeof x.cur==="string"&&projects.some(p=>p.id===x.cur)?x.cur:(projects[0]?projects[0].id:""), projects };
 }
 
-export { SUB_SAMPLE, TIME_BY, subtitleFor, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTotal, setTotal, seeded,
+export { SPEEDS, setSpeed, firstSentence, SUB_SAMPLE, TIME_BY, subtitleFor, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTotal, setTotal, seeded,
   VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, serviceTitle, serviceText, picCount, buildSlides,
   PROJECT_DEFAULTS, normalizeProject, applyVtTemplate, fillSlides, newProject, setAllSeconds, setTransition, videoForSize, projectName, normalizeVt };

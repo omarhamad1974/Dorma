@@ -15,7 +15,7 @@ import { withSocial, LANG_NAME } from './socialpanel';
 import { SECOND_PIC, TEXT_ANIMS, SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
 import { TIME_BY, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTotal, setTotal,
   VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
-  setAllSeconds, setTransition, videoForSize, projectName } from './videotemplates';
+  setAllSeconds, SPEEDS, setSpeed, setTransition, videoForSize, projectName } from './videotemplates';
 import { looksField, aimField } from './videofxpanel';
 import { MK, modeOf, modeHint, recordModeField, buildVideo, scaledPlayer, musicCard, soundOf, clipStartField, line, chips, choice, slider, addToLibrary, download, fmtS } from './makerpanel';
 import { drawFrame, recordVideo, smoothOk } from './makerart';
@@ -170,6 +170,10 @@ function panelVideoTemplates(body){
           mine?h("button",{class:"btn sm",type:"button",text:"Also replace the "+mine+" I picked",title:"Pick other pictures for every slide, including the ones you chose by hand",onclick:()=>again(true)}):null,
           h("span",{class:"hint",text:mine?" Pictures you picked by hand ("+mine+") stay, and so do your titles and subtitles.":" Fills every slide again. Your titles and subtitles stay."})].filter(Boolean)); }
       drawPick();
+      const bare=v.slides.map((s,i)=>(!s.image||(p.showText&&(isSampleSub(s,"en")&&v.lang!=="ar"||isSampleSub(s,"ar")&&v.lang==="ar")))?i+1:0).filter(Boolean);
+      if (bare.length) about.append(h("p",{class:"hint wide",text:"Check slide "+bare.join(", ")+": it has no picture, or only the sample sentence."}));
+      about.append(h("div",{class:"field wide"},h("button",{class:"btn sm",type:"button",text:"Reset words and timing to automatic",onclick:()=>{ if (!confirm("Replace your own titles, sentences and slide seconds with the automatic ones?")) return;
+        v.slides.forEach(s=>{ s.title={en:"",ar:""}; s.text={en:"",ar:""}; s.seconds=""; }); refill(); }})));
 
       /* 3. timing and look */
       const fitHint=f=>f.exact?"Shared evenly: "+f.per+" s for each slide, after the logo opening and closing.":"Each slide can be "+LIMITS.slideMin+" to "+LIMITS.slideMax+" s, so with "+v.slides.length+(v.slides.length===1?" slide":" slides")+" the video comes to "+fmtS(f.total)+". Change the number of slides to get closer.";
@@ -178,9 +182,10 @@ function panelVideoTemplates(body){
         onChange:x=>{ const f=setTotal(p,x); save(); if (totField&&totField.lastChild) totField.lastChild.textContent=fitHint(f); drawSlides(); drawLength(); refresh(); }}); }
       const look=h("div",{class:"fields"},
         choice(p,"timeBy","Set the time by",TIME_BY,{onChange:()=>{ if (p.timeBy==="total") setTotal(p,p.total); changed(); }}),
+        h("div",{class:"field wide"},h("label",{text:"Speed"}),h("div",{class:"mk-row"},SPEEDS.map(([k,name,sec])=>h("button",{class:"btn sm"+(p.speed===k&&p.timeBy!=="total"?" primary":""),type:"button","aria-pressed":String(p.speed===k&&p.timeBy!=="total"),text:name+" · "+sec+" s",onclick:()=>{ setSpeed(p,k); changed(); }}))),h("span",{class:"hint",text:"Slides with their own seconds keep them."})),
         p.timeBy==="total"
           ? totField
-          : slider(v,"perSlide","Seconds for every slide",{min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,unit:" s",hint:"Applies to all slides. A slide can have its own below.",onChange:x=>{ setAllSeconds(p,x); save(); drawSlides(); drawLength(); refresh(); }}),
+          : slider(v,"perSlide","Seconds for every slide",{min:LIMITS.slideMin,max:LIMITS.slideMax,step:.5,unit:" s",hint:"Applies to all slides. A slide can have its own below.",onChange:x=>{ p.speed=""; setAllSeconds(p,x); save(); drawSlides(); drawLength(); refresh(); }}),
         looksField(v,{ onChange:changed }),
         choice(v,"anim","Scene change between slides",SLIDE_ANIMS,{onChange:x=>{ setTransition(p,x); save(); drawSlides(); refresh(); }}),
         choice(v,"textAnim","How words arrive",TEXT_ANIMS,{onChange:()=>{ v.slides.forEach(s=>{ s.textAnim=""; }); save(); refresh(); }}),
