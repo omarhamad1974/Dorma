@@ -186,6 +186,9 @@ function animLines(g,p,{x,y,align,rtl,ta,t,W,base=1,accent="#ffcb08"}){
 }
 /** Measures and draws eyebrow, title, text and call to action in a box. anchor: top | middle | bottom. align: start | center. */
 function words(g,box,c,L,a,{color,accent,align="start",anchor="bottom",big=1,dim=.82,draw=true,fit=1}={}){
+  if (L.textX&&L.textX!=="auto") align=L.textX;
+  if (L.textY&&L.textY!=="auto") anchor=L.textY;
+  if (a.ta==="none") a={ ...a, title:1, text:1, cta:1, titleDy:0, textDy:0, wordsDx:0, local:99 };
   const m=Math.min(box.W,box.H)*fit, rtl=!!c.rtl, fam=rtl?L.arabic:L.display, famB=rtl?L.arabic:L.body;
   const maxW=box.w, parts=[];
   const gap=m*.022;

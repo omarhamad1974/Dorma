@@ -12,7 +12,7 @@ import { h } from './core';
 import { Store, scheduleSocialSave } from './store';
 import { IC, card, toast, openPanel, mediaPicker, mediaThumb } from './admin';
 import { withSocial, LANG_NAME } from './socialpanel';
-import { SECOND_PIC, TEXT_ANIMS, SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
+import { SECOND_PIC, TEXT_ANIMS, TEXT_X, TEXT_Y, SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
 import { TIME_BY, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTotal, setTotal,
   VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
   setAllSeconds, SPEEDS, setSpeed, setTransition, videoForSize, projectName } from './videotemplates';
@@ -189,6 +189,8 @@ function panelVideoTemplates(body){
         looksField(v,{ onChange:changed }),
         choice(v,"anim","Scene change between slides",SLIDE_ANIMS,{onChange:x=>{ setTransition(p,x); save(); drawSlides(); refresh(); }}),
         choice(v,"textAnim","How words arrive",TEXT_ANIMS,{onChange:()=>{ v.slides.forEach(s=>{ s.textAnim=""; }); save(); refresh(); }}),
+        choice(v,"textY","Words: up or down",TEXT_Y,{onChange:refresh}),
+        choice(v,"textX","Words: across",TEXT_X,{onChange:refresh}),
         langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(v,"lang",langs.map(l=>[l,LANG_NAME[l]]),()=>{ changed(); drawThumbs(true); })):null,
         choice(v,"style","Colours",STYLE_LIST,{onChange:()=>{ changed(); drawThumbs(true); },hint:"The template's colours at first."}),
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.intro.on,onchange:e=>{ v.intro.on=e.target.checked; changed(); }}),"Logo opening")),

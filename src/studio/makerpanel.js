@@ -14,7 +14,7 @@ import { PLATFORM_NAME, FORMATS, newEntry, nextRhythmDate } from './social';
 import { aiButton } from './ai';
 import { openSavedPost } from './postpanel';
 import { openFilm } from './carouselfilmpanel';
-import { VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_LIST, LIMITS, styleColors, makerSources, normalizeMaker, normalizeVideo, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, STORY_TEXT, storySources, slidesFromStory, SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite, RECORD_MODES, recordModeFor } from './maker';
+import { VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_LIST, LIMITS, styleColors, makerSources, normalizeMaker, normalizeVideo, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, STORY_TEXT, storySources, slidesFromStory, SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite, RECORD_MODES, recordModeFor } from './maker';
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
 import { makerSubs, subsOf, SUB_PLACES, SUB_SIZES } from './subtitles';
@@ -181,7 +181,7 @@ async function buildVideo(D,v,sources){
   const colors=styleColors(D,v.style,v.custom);
   await loadFontsFor(colors);
   const logos=await loadLogos(D,v.logo,{frames:v.logoAnim==="draw",accent:colors.accent});
-  const look=lookFrom(colors,logos,v.logoSize,v.edgeSpace);
+  const look={ ...lookFrom(colors,logos,v.logoSize,v.edgeSpace), textX:v.textX, textY:v.textY };
   const byKey=new Map(sources.map(s=>[s.key,s]));
   const steps=v.layout==="steps"?v.slides.map(s=>({ title:(s.title[lang]||"").trim() })):null;
   const stepsTitle=v.layout==="steps"?((v.stepsTitle[lang]||"").trim()||(v.from&&v.from.label[lang])||""):"";
@@ -290,6 +290,8 @@ function panelVideo(body){
         choice(v,"anim","Scene change between slides",SLIDE_ANIMS,{onChange:refresh,hint:"For the whole video. A slide can have its own (open the slide's Effects and sticker)."}),
         choice(v,"motion","How pictures move",PIC_MOTIONS,{onChange:refresh}),
         choice(v,"textAnim","How words arrive",TEXT_ANIMS,{onChange:refresh}),
+        choice(v,"textY","Words: up or down",TEXT_Y,{onChange:refresh}),
+        choice(v,"textX","Words: across",TEXT_X,{onChange:refresh}),
         choice(v,"style","Colours",STYLE_LIST,{onChange:()=>redraw(),hint:v.style==="site"?"From Design › Colours.":""}),
         v.style==="custom"?h("div",{class:"field wide"},colourRow(v.custom,refresh)):null,
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.overlays,onchange:e=>{ v.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlays on pictures")),
