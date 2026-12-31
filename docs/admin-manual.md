@@ -367,6 +367,8 @@ Seven whole looks. Each has its own opening, services, cards, pictures, contact,
 
 **Carousel in the page's style** works on every page. It takes the look of the page's style by itself, or pick one: film, cards in a row, posters, magazine, or wide. Its slides are your services, pictures from the Library, or ones you add. Visitors drag it or use the arrows; *Moves by itself* is off until you type the seconds.
 
+**Three carousels with one chosen picture** (section **Carousel in the page's style** → **Look**, or the ready sections **Carousel of expanding panels**, **Filmstrip with stages** and **Round window carousel**). **Panels**: the chosen picture opens wide with its words, the others wait as narrow strips; on phones it is one card with small pictures under it. **Filmstrip**: a strip of film with the chosen frame outlined and a line of stages under it, named after your slides (for example Build, Install, Complete). **Round window**: one big round picture with the next ones at the sides, on the colour you pick under **Colour of this part**. Visitors press a picture, use the arrows or swipe; **Moves by itself every … seconds** works too. Slides come from your services, the Library, or the ones you add.
+
 **Three moving sections** also work on every page and take its colours:
 - **Opening made of moving dots**: hundreds of dots fly in and form your brand name, a short word, your logo or a picture, and step aside for the pointer. A cut-out or a simple shape on a plain background works best as a picture.
 - **Your work on a computer, tablet and phone**: choose a picture for each screen, or let empty ones fill from the Library. A long picture, such as a whole web page, rolls inside its screen while visitors scroll. Any device can be left out.

@@ -41,7 +41,8 @@ const N = { screen: tone('On screen'), show: tone('On show'), wall: tone('On the
 /* the parts of On show that are 3D sections keep the settings those have (modelsections.js) */
 const STAGE = MODEL_TYPES.modelHero.fields.filter(([k]) => !['eyebrow', 'title', 'text', 'button', 'button2', 'layout', 'flip'].includes(k));
 const JUST = (say) => [[...PIC.slice(0, 2), say, { wide: true, allowNone: true }]];
-export const SLIDE_LOOKS = [['', "The page's own style"], ['film', 'Film: wide frames, the middle one large'], ['shelf', 'Cards in a row: rounded, picture on top'], ['posters', 'Posters: tall, with a block of colour'], ['spread', 'Magazine: picture on one page, words on the other'], ['strip', 'Wide: edge to edge, very large titles']];
+export const SLIDE_LOOKS = [['', "The page's own style"], ['film', 'Film: wide frames, the middle one large'], ['shelf', 'Cards in a row: rounded, picture on top'], ['posters', 'Posters: tall, with a block of colour'], ['spread', 'Magazine: picture on one page, words on the other'], ['strip', 'Wide: edge to edge, very large titles'],
+  ['panels', 'Panels: the chosen picture opens wide, the others stay narrow'], ['reel', 'Filmstrip: frames on a strip of film, with a line of stages under it'], ['window', 'Round window: one big circle, the next pictures at the sides']];
 
 export const STYLE_TYPES = {
   /* On press */
@@ -95,7 +96,7 @@ export const STYLE_TYPES = {
   coverCards: { label: 'Three columns (mission, vision, values)', aka: ['Columns', 'Mission and vision', 'On the cover'], fields: [...HEAD, SHEETS('card'), N.cover] },
   coverContact: { label: 'Postcard contact (WhatsApp, call, form)', aka: ['Postcard', 'Letter', 'On the cover'], fields: [...HEAD, ...CONTACT, N.cover] },
   /* any style */
-  styleSlides: { label: "Carousel in the page's style", aka: ['Carousel', 'Slider', 'Slides', 'Film strip', 'Poster carousel', 'Magazine carousel', 'Site styles'], fields: [...HEAD, ['look', 'select', 'Look', { options: SLIDE_LOOKS, preview: false }],
+  styleSlides: { label: "Carousel in the page's style", aka: ['Carousel', 'Slider', 'Slides', 'Film strip', 'Poster carousel', 'Magazine carousel', 'Expanding panels', 'Accordion', 'Filmstrip', 'Stages', 'Circle', 'Round window', 'Site styles'], fields: [...HEAD, ['look', 'select', 'Look', { options: SLIDE_LOOKS, preview: false }],
     ['source', 'select', 'Slides', { options: [['tree', 'Your services (fills itself)'], ['library', 'Pictures from Library categories (fills itself)'], ['pick', 'Ones I add below']], preview: false }],
     ['category', 'category', "Services under (empty = the page's category, or all of them)", { services: true, emptyLabel: "The page's category, or all", when: (o) => o.source === 'tree' }],
     ['categories', 'categories', 'Library categories (none ticked = every picture)', { when: (o) => o.source === 'library' }], ['onlyTag', 'text', 'Only pictures with this label (optional)', { when: (o) => o.source === 'library' }],

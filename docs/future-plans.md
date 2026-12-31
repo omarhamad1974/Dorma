@@ -168,7 +168,7 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 6. **New PDF designs** (P5): three at most, Minimal, Full Frame and Catalogue. The other suggested ones are too close to what is there.
 7. **Small additions to what the studio already has:** the opening behaviour in plain words beside a button (S1), *Why is this hidden?* (S2), linked uses counted apart from copies (S7), favourites when adding a section (S9), *Apply to similar sections* and *Mark as reviewed* (S11).
 
-**From his ChatGPT file with 35 visuals (31 December).** Files in the project files, `dorma/chatgpt-ideas-2026-12-31/35-visuals/`; the codes are theirs. Omar chose the voice-over, the tall video rule and eight visuals (S01, S08, F02, F04, F06, C01, C04, C07). The rest waits:
+**From his ChatGPT file with 35 visuals (31 December).** Files in the project files, `dorma/chatgpt-ideas-2026-12-31/35-visuals/`; the codes are theirs. Omar chose the voice-over, the tall video rule and eight visuals (S01, S08, F02, F04, F06, C01, C04, C07). All of these are built (PR #315 to #318). The rest waits:
 
 - **To decide later** (Omar, 31 Dec): a decision tree (F01), a quiz (F07) and a page that talks like a conversation (W07). The three would share one small engine for questions and answers.
 - **The easier ones:** phone buttons (S02, mostly there), S03, S05, S07, C03, C06, a newspaper page (W06), a gallery page (W04) and a mosaic page (W08). S06 compares offset with digital printing, which Omar said is not for now.
