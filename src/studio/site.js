@@ -107,6 +107,7 @@ import { spotCover, spotBars } from './spotsite';
 import { isStylePage, styleGuideCfg } from './styleguide';
 import { adById, plainCarousel, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
+import { fitHeader } from './headfit';
 
 /** A slide or hero without a picture: the dark mode page colour, so its light words stay readable in light mode too. */
 const noPicBg=cfg=>hexOk(cfg.theme.bg)&&!isLight(cfg.theme.bg)?cfg.theme.bg:"#0b1b33";
@@ -156,7 +157,7 @@ function renderSite(cfg,pageId){
   /* Pages → a Spotlight page: no header, menu, breadcrumbs or footer; a cover needs the dark colours for its pictures and silver logo */
   const spot=isSpot(page)&&!cfg.__proposal?spotBars(cfg,page):null; if (spot&&coverIn(page)) applyTheme(cfg,{mode:"dark"});
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
-  if (!spot) app.append(siteHeader(cfg,page,{overHero:!!heroFirst&&!lightTop}));
+  if (!spot){ const hd=siteHeader(cfg,page,{overHero:!!heroFirst&&!lightTop}); app.append(hd); Site.disposers.push(fitHeader(hd)); }
   /* Breadcrumbs under the header (Pages and content → Site basics → Breadcrumbs; a page can hide them) */
   const crumbs=spot?null:crumbsNav(cfg,crumbTrail(cfg,page,{blogHome:blogHome(cfg),homeWord:ui("Home")}),{cls:"crumbs-page"});
   if (crumbs) app.append(h("div",{class:"crumbs-bar"+(heroFirst&&!lightTop?" over":"")+(page.layout==="console"?" in-console":"")},h("div",{class:"wrap"},crumbs)));
