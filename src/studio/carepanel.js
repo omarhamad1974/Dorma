@@ -16,6 +16,7 @@ import { buildBackup, backupFileName, readBackup, summaryText, missingProposals,
 import { REPO_URL } from '../config';
 import { askConfirm } from './confirmdlg';
 import { namesCard } from './namespanel';
+import { newerCard } from './newerui';
 
 const FREE_DB = 500 * 1024 * 1024; // Supabase free plan database size
 const PAUSE_DAYS = 7;               // Supabase pauses a free project after about a week without activity
@@ -39,7 +40,7 @@ function panelHealth(body) {
   const D = Store.draft;
   body.append(h("p", { class: "adm-intro", text: "Everything on the site that needs attention, checked in the draft. Each row says where it is; Fix it opens that place in the studio. Hidden sections and draft blog posts are left out of the checks, except in Hidden things. Ignore a row you're happy with and it stays out of the list." }));
   const out = h("div", { class: "hc-wrap" });
-  const names = h("div", { class: "hc-names" }), drawNames = () => names.replaceChildren(...[namesCard(drawNames)].filter(Boolean)); drawNames();
+  const names = h("div", { class: "hc-names" }), drawNames = () => names.replaceChildren(...[namesCard(drawNames), newerCard(drawNames)].filter(Boolean)); drawNames();
   body.append(siteCard(), names, out); // name labels switch: Design → Studio options only (21 Dec, Omar)
   const draw = () => {
     out.textContent = "";
