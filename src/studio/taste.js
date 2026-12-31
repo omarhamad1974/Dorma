@@ -57,7 +57,7 @@ const specParts = (s) => list([['layout', layoutOf(s)], ['frame', topFrame(s.box
 const styleParts = (s) => list([['grounds', s.grounds.join('+')], ...s.grounds.map((g) => ['ground', g]), ['edge', s.edge], ['cardlook', s.card], ['round', s.round], ['btn', s.button], ['head', s.head], ['backdrop', s.backdrop && s.backdrop.kind], ['in', s.anim], ['hover', s.hover], ['motion', s.motion === 'cinematic' ? s.motion : ''], ['rhythm', s.rhythm]]);
 
 /** The look settings of a section. */
-const LAYS = ['layout', 'look', 'split', 'controls', 'effect', 'mask', 'change', 'fresh'];
+const LAYS = ['layout', 'look', 'split', 'controls', 'effect', 'mask', 'change', 'fresh', 'object'];
 /** A section's own looks. base: the part it was made from, whose looks are not the design's. */
 export function sectionParts(s, { base = null, mood = '' } = {}) {
   if (!isObj(s)) return [];
@@ -70,7 +70,7 @@ export function sectionParts(s, { base = null, mood = '' } = {}) {
 const flowParts = (f) => list([['flow', f.design || 'row'], ['flowlook', f.look === 'show' || f.look === 'plain' ? f.look : ''], ['size', f.size], ['sep', f.design && f.design !== 'row' ? '' : f.separator], ['flowin', isObj(f.anim) ? f.anim.preset : ''], ['display', f.display === 'row' ? '' : f.display]]);
 function pageParts(m) {
   const S = (m.page && m.page.sections) || [], heads = S.flatMap((s) => sectionParts(s)).filter((p) => /^(bg|edge|head|cardlook|arrange):/.test(p));
-  return [...new Set([...list([['mood', m.mood], ['opening', S[0] && S[0].type]]), ...S.slice(1).map((s) => 'kind:' + s.type), ...heads])];
+  return [...new Set([...list([['mood', m.mood], ['site', m.page && m.page.skin], ['opening', S[0] && S[0].type]]), ...S.slice(1).map((s) => 'kind:' + s.type), ...heads])];
 }
 /** The ingredients of a design of Design → Da Vinci: { spec } | { style } | { mix }. The first is its main idea. */
 export function partsOf(d) {
@@ -130,6 +130,7 @@ export function partWords(p) {
     case 'paint': return 'a varied colour';
     case 'fresh': return 'modern “' + plain(v) + '” design';
     case 'change': return ({ walk: 'walking through a hall of pictures', dots: 'printed dots between slides' })[v] || plain(v) + ' slide change';
+    case 'object': return { one: 'one 3D object for all slides', slide: 'a 3D object on every slide', step: 'a 3D object for each service' }[v] || '';
     case 'controls': return { sides: 'arrows at the sides', bottom: 'arrows at the bottom', bar: 'a bar under the text' }[v] || '';
     case 'split': return 'heading beside the cards';
     case 'flow': return { row: 'flow in a row', orbit: 'flow in a circle', timeline: 'flow as a timeline', path: 'flow as a step path' }[v] || '';
@@ -148,7 +149,7 @@ export function choicesOf(parts, n = 8) {
 }
 
 /* ---------- alike or not ---------- */
-const WEIGHT = { frame: 2, layout: 2, fresh: 2, effect: 2, change: 2, opening: 3, edge: 1.5, arrange: 1.5, bg: 1.5, sep: 1, ground: 0.5, size: 0.5, in: 0.5, hover: 0.5, flowin: 0.5, motion: 0.5, round: 0.5, rhythm: 0.5, steps: 0.25, part: 1 };
+const WEIGHT = { frame: 2, layout: 2, fresh: 2, effect: 2, change: 2, object: 2, opening: 3, edge: 1.5, arrange: 1.5, bg: 1.5, sep: 1, ground: 0.5, size: 0.5, in: 0.5, hover: 0.5, flowin: 0.5, motion: 0.5, round: 0.5, rhythm: 0.5, steps: 0.25, part: 1 };
 /** How much of two designs must be the same. Few-part kinds need more, or one dislike would hide them all. */
 const ALIKE = { section: 0.55, carousel: 0.7, flow: 0.75, page: 0.6, style: 0.5, home: 0.6, restyle: 0.5, popup: 0.5 };
 const FREE_MAIN = new Set(['style', 'page']); // their main idea may differ: the rest says more

@@ -14,6 +14,7 @@ import { restyle, restyleFlow, lookOf } from './restyle';
 import { LOOK_KEYS } from './pagetools';
 import { keepDesign } from './davinci';
 import { keepStyle } from './davincistyle';
+import { modelForWords } from './modelsections';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -22,6 +23,8 @@ const shelf = (cfg, k) => { const o = isObj(cfg.davinci) ? cfg.davinci : (cfg.da
 const read = (cfg, k) => ((cfg && isObj(cfg.davinci) && Array.isArray(cfg.davinci[k]) && cfg.davinci[k]) || []).filter((x) => isObj(x) && x.id);
 const nameFor = (list, name) => { const all = String(name || '').replace(/\s+/g, ' ').trim(), base = (all.length > 48 ? all.slice(0, 48).replace(/[\s,.:;·-]+\S*$/, '') : all) || 'Da Vinci design'; let n = base, k = 2; while (list.some((x) => x && x.name === n)) n = base + ' ' + k++; return n; };
 
+/** What a whole page wears (its page theme, pagethemes.js). */
+const wears = (p) => Object.fromEntries(['pageTheme', 'skin', 'rhythm', 'deco', 'backdrop', 'motionLevel'].filter((k) => p[k] !== undefined).map((k) => [k, clone(p[k])]));
 const mixOk = (m) => isObj(m) && (m.kind === 'page' ? isObj(m.page) && Array.isArray(m.page.sections) && m.page.sections.length > 0 : m.kind === 'flow' ? isObj(m.flow) && Array.isArray(m.flow.items) : isObj(m.section) && !!m.section.type);
 /** Kept mixes: sections, carousels and flows. */
 export const myMixes = (cfg) => read(cfg, 'sections').filter((x) => mixOk(x.mix));
@@ -38,7 +41,7 @@ function put(cfg, k, same, e, uid) {
 /** Keeps a mix (one result of surprise.js, or a part of a page: { kind, section | flow, flows }). */
 export function keepMix(cfg, d, uid) {
   const m = clone(d.mix), mix = { kind: m.kind === 'block' ? 'section' : m.kind, flows: m.flows || [] };
-  if (mix.kind === 'page') mix.page = { title: m.page.title, category: m.page.category || '', sections: m.page.sections }; else if (mix.kind === 'flow') mix.flow = m.flow; else mix.section = m.section;
+  if (mix.kind === 'page') mix.page = { title: m.page.title, category: m.page.category || '', sections: m.page.sections, ...wears(m.page) }; else if (mix.kind === 'flow') mix.flow = m.flow; else mix.section = m.section;
   [mix.section, ...((mix.page && mix.page.sections) || [])].forEach((s) => { if (s) ['std', 'was', 'hidden', 'anchor', 'name'].forEach((k) => delete s[k]); });
   if (!mixOk(mix)) return null; const fp = lookFp(mix);
   return put(cfg, mix.kind === 'page' ? 'pages' : 'sections', (x) => mixOk(x.mix) && x.mix.kind === mix.kind && lookFp(x.mix) === fp, { ...d, data: { mix } }, uid);
@@ -60,6 +63,7 @@ export function removeLiked(cfg, id) { let gone = false; KEPT.forEach((k) => { c
 /* ---------- filled from a service ---------- */
 /** Section kinds the studio can write from a service by itself. */
 const WRITES = (t) => !!NAME[t] && t !== 'flowStrip';
+const line = (v) => (isObj(v) ? v.en || v.ar || '' : String(v ?? ''));
 const HEADS = ['eyebrow', 'title', 'text'];
 /** A kind made for a page's own look (site styles, print effects…): its words, pictures and services change, the rest stays. */
 function plainFill(s, M) {
@@ -68,7 +72,7 @@ function plainFill(s, M) {
   if (typeof x.media === 'string' && x.media) x.media = M.media[0] || '';
   if ('category' in x || x.source === 'tree') x.category = M.catId;
   if (Array.isArray(x.categories)) x.categories = [M.catId];
-  if (x.source !== 'tree' && Array.isArray(x.items) && x.items.length && M.items.length > 1) { const it = x.items[0]; x.items = M.items.slice(0, 8).map((m) => ({ ...clone(it), title: clone(m.title), text: clone(m.text || ''), ...('media' in it ? { media: m.media || '' } : {}), ...('icon' in it ? { icon: m.icon || '' } : {}), ...(isObj(it.button) ? { button: { ...clone(it.button), action: clone(m.action) } } : 'action' in it ? { action: clone(m.action) } : {}) })); }
+  if (x.source !== 'tree' && Array.isArray(x.items) && x.items.length && M.items.length > 1) { const it = x.items[0]; x.items = M.items.slice(0, 8).map((m) => ({ ...clone(it), title: clone(m.title), text: clone(m.text || ''), ...('media' in it ? { media: m.media || '' } : {}), ...('icon' in it ? { icon: m.icon || '' } : {}), ...('model' in it ? { model: modelForWords(line(m.title)) || it.model, service: '' } : {}), ...(isObj(it.button) ? { button: { ...clone(it.button), action: clone(m.action) } } : 'action' in it ? { action: clone(m.action) } : {}) })); }
   if (Array.isArray(x.photos) && x.photos.length && M.media.length) x.photos = M.media.slice(0, 12).map((media) => ({ media, caption: '' }));
   return x;
 }
@@ -79,7 +83,7 @@ function fillSection(s, M, o, flows) {
   if (made.type !== s.type) return plainFill(s, M);
   const x = restyle(made, s.type, lookOf(s)); LOOK_KEYS.forEach((k) => { if (s[k] !== undefined) x[k] = clone(s[k]); else delete x[k]; });
   if ('cols' in made) x.cols = made.cols; // as many columns as this service has things to show
-  ['flowUnder', 'ctaBlock'].forEach((k) => { if (s[k]) x[k] = clone(s[k]); else delete x[k]; });
+  ['flowUnder', 'ctaBlock', 'arrange'].forEach((k) => { if (s[k]) x[k] = clone(s[k]); else delete x[k]; });
   if (x.ctaBlock && M.button) x.ctaBlock.button = clone(M.button);
   if (s.type === 'heroCarousel' && s.flowId) x.flowId = s.flowId;
   flows.push(...got); return x;
@@ -95,7 +99,7 @@ export function pourMix(e, M, { uid, types = null, rng = Math.random }) {
   const old = [...(m.flows || [])]; if (m.kind === 'flow' && !old.some((f) => f.id === m.flow.id)) old.push(m.flow);
   const made = old.map(newFlow), one = (s) => { const x = fill ? fillSection(s, M, o, flows) : s; x.id = uid('s'); return x; };
   const out = { kind: m.kind, label: e.name, sub: e.say || '', sig: e.id, flows: [] };
-  if (m.kind === 'page') out.page = { nav: false, layout: 'cinematic', title: clone(fill ? M.title : m.page.title), category: fill ? M.catId : m.page.category || '', sections: m.page.sections.map(one) };
+  if (m.kind === 'page') out.page = { nav: false, layout: 'cinematic', title: clone(fill ? M.title : m.page.title), category: fill ? M.catId : m.page.category || '', ...wears(m.page), sections: m.page.sections.map(one) };
   else if (m.kind === 'flow') out.flow = made.find((f) => f.id === map[m.flow.id]); else out.section = one(m.section);
   /* flows it points at by their new names; the ones nothing opens are left out */
   const body = m.kind === 'page' ? 'page' : 'section', all = [...made, ...flows];

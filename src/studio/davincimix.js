@@ -1,6 +1,6 @@
 /* ================= DA VINCI · MIXES AND LEVELS (pure) =================
    What the Da Vinci tab makes beside its own layouts and page styles: carousels, flows, whole pages and ordinary sections,
-   mixed from everything the studio has by surprise.js (free, no AI). One set of levels for all of it, the same three as
+   mixed from the ordinary parts by surprise.js (free, no AI); davinciwide.js adds the rest of the studio and puts three together. One set of levels for all of it, the same three as
    the Da Vinci button on a page: Close to mine, Fresh, Wild. A design here is { name, say, by, spec } (a new layout),
    { …, style } (a page style) or { …, mix } (one result of surprise.js, added with useSurprise).
    Pure: no DOM. Tested in tests/davincimix.test.ts. */
@@ -53,5 +53,3 @@ export function makeMixes(cfg, S, M, { from = {}, ok = () => true, n = 3, rng = 
   }
   return out;
 }
-/** How many of the three are brand new layouts; the rest are mixes of what the studio has. */
-export const newLayouts = (level) => ({ close: 0, fresh: 2, wild: 1 })[dvLevel(level)];

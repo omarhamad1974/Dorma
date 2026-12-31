@@ -7,8 +7,9 @@ import { FRAME_IDS, SHAPE_IDS } from './freelayout';
 import { STYLE_CHOICES, cleanStyle, styleSig, styleWords, makeStyles } from './davincistyle';
 import { makeDesigns, haveOf } from './davincirules';
 import { CHOICES } from './surprisewow';
-import { makeMixes, newLayouts, isMix, dvLevel } from './davincimix';
-import { tasteOf, withTaste, partsOf, avoidLines, trimChoices } from './taste';
+import { makeMixes, isMix, dvLevel } from './davincimix';
+import { threeOf } from './davinciwide';
+import { tasteOf, withTaste, partsOf, kindOf, avoidLines, trimChoices } from './taste';
 
 /** What an AI design of a section may use. */
 export const SECTION_CHOICES = { slot: SLOTS, size: ['xl', 'l', 'm', 's'], align: ['start', 'center', 'end'], chip: ['', 'panel', 'pop', 'soft'], frame: FRAME_IDS, shape: SHAPE_IDS, color: TOKENS.filter(Boolean), ground: TOKENS, edge: EDGES, anim: ANIMS };
@@ -32,13 +33,16 @@ export function askBody(cfg, S, M, { names = [], order, rng = Math.random } = {}
   const examples = makeDesigns(S.job, have, { n: 2, rng, ok: (d) => tasteOf(cfg).ok('section', partsOf(d)) }).map((d) => JSON.stringify({ ...d.spec, name: d.name }));
   return { ...head, job: S.job, have: { ...have, items: Math.min(8, have.items), pics: Math.min(12, have.pics), buttons: D.buttons.length }, choices: trimChoices(cfg, SECTION_CHOICES), examples };
 }
-/** The good designs of an answer, then designs by the rules until there are n: new layouts and mixes of what the studio has,
-    by the level (davincimix.js). `made` = how many came from the AI. mix: { from, types, uid, lean } for the mixes. */
+/** The good designs of an answer, then designs by the rules until there are n: new layouts, mixes and the rest of the
+    studio (davinciwide.js), by the level. `made` = how many came from the AI. mix: { from, types, uid, lean } for the mixes. */
 export function takeDesigns(cfg, S, M, answer, { n = 3, seen = new Set(), rng = Math.random, by = 'ai', mix = null } = {}) {
-  const out = [], got = Array.isArray(answer) ? answer : [];
+  const out = [], got = Array.isArray(answer) ? answer : [], level = dvLevel(S.level);
   /* nothing like what got a thumbs down, from the AI or from the rules (taste.js) */
-  const fine = tasteOf(cfg).ok, mixes = (k) => withTaste(cfg, k, (m, ok) => makeMixes(cfg, S, M, { ...mix, n: m, seen, rng, ok }));
-  if (isMix(S.kind)) return { list: mixes(n), made: 0 };
+  const fine = tasteOf(cfg).ok;
+  /* three from everything the studio has, each led by something else (davinciwide.js) */
+  const three = (layout) => withTaste(cfg, n, (k, ok, had) => threeOf(cfg, { ...S, level }, M, { ...mix, n: k, rng, seen, have: had, ok: (d) => ok(kindOf(d), partsOf(d)), layout,
+    mix: () => makeMixes(cfg, S, M, { ...mix, n: 1, seen, rng, ok })[0] || null }));
+  if (isMix(S.kind)) return { list: three(null), made: 0 };
   if (S.kind === 'style') {
     got.forEach((d) => { const style = cleanStyle(d && d.style); if (!style || out.length >= n) return; const sig = styleSig(style); if (seen.has(sig) || !fine('style', partsOf({ style }))) return; seen.add(sig); out.push({ name: d.name || 'New style', say: d.say || styleWords(style), by, style }); });
     const made = out.length; if (made < n) out.push(...withTaste(cfg, n - made, (m, ok) => makeStyles({ n: m, rng, seen, level: dvLevel(S.level), ok: (d) => ok('style', partsOf(d)) }))); return { list: out, made };
@@ -47,6 +51,6 @@ export function takeDesigns(cfg, S, M, answer, { n = 3, seen = new Set(), rng = 
   got.forEach((d) => { const spec = cleanSpec(d && d.spec, S.job); if (!spec || out.length >= n) return; const sig = specSig(spec); if (seen.has(sig) || !fine('section', partsOf({ spec }))) return; seen.add(sig); out.push({ name: d.name || 'New design', say: d.say || '', by, spec }); });
   const made = out.length, rules = (k) => { if (k > 0) out.push(...withTaste(cfg, k, (m, ok) => makeDesigns(S.job, have, { n: m, rng, seen, ok: (d) => ok('section', partsOf(d)) }))); };
   if (!mix || made) rules(n - made);
-  else { rules(newLayouts(S.level)); out.push(...mixes(n - out.length)); rules(n - out.length); }
+  else { out.push(...three(() => makeDesigns(S.job, have, { n: 1, rng, seen, ok: (d) => fine('section', partsOf(d)) })[0] || null)); rules(n - out.length); }
   return { list: out, made };
 }
