@@ -41,7 +41,8 @@ export function scopeFor(panel, where = '') {
     case 'carousels': return where === 'slide' ? 'Only this slide.' : 'Every carousel on the site. A carousel or slide set to its own value keeps it.';
     case 'flows': if (where === 'all') return 'Every flow on the site. A flow set to its own value keeps it.'; return 'This flow, everywhere it is used: sections, pop-ups and under carousels.';
     case 'modals': return where === 'all' ? 'Every pop-up on the site. A pop-up set to its own value keeps it.' : where === 'section' ? 'Only this section, inside this pop-up.' : 'This pop-up, from every button or link that opens it.';
-    case 'blockLib': return 'This saved block, and every linked copy of it on any page. Plain copies do not change.';
+    case 'carouselLib': return 'This carousel, and every page that shows it linked. Plain copies do not change.';
+    case 'blockLib': return 'This saved section, and every linked copy of it on any page. Plain copies do not change.';
     case 'blog': return 'Only this post.';
     case 'shop': return 'The shop items and shop sections on the site.';
     case 'media': case 'missing': case 'stock': case 'icons': return 'This Library item, everywhere it is used on the site.';
@@ -49,6 +50,7 @@ export function scopeFor(panel, where = '') {
     case 'deliver': return 'Copies of the site for client hosting. This site does not change.';
     case 'proposals': case 'clients': case 'wishlists': return 'Only this presentation or client. The public site does not change.';
     case 'social': case 'socialCal': case 'socialSet': case 'socialVideo': case 'socialTemplates': case 'socialImage': case 'socialSaved': case 'socialQuick': case 'socialCarousel': return 'Your social posts only. The website does not change.';
+    case 'contentPlan': return 'Your content plan only. The website does not change.';
     case 'team': case 'roles': return 'Who can do what in the studio. The site does not change.';
     case 'inbox': case 'inboxSet': return 'The contact and quote forms, and your Inbox.';
     case 'glossary': return 'Every AI request from now on (Write with AI and Arabic for a page). Text already on the site does not change.';

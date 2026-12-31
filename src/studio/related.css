@@ -51,3 +51,16 @@ div.rl-card{cursor:default}div.rl-card:hover{transform:none}
 .mt-pp.mt-pp-duplex i::before,.mt-pp.mt-pp-sticker i::before{content:"";position:absolute;inset:0;background:var(--p);clip-path:polygon(0 0,100% 0,100% 66%,56% 100%,0 100%)}
 .mt-pp.mt-pp-duplex i::after,.mt-pp.mt-pp-sticker i::after{content:"";position:absolute;right:0;bottom:0;width:44%;height:34%;background:linear-gradient(135deg,color-mix(in srgb,var(--back) 60%,#fff),var(--back) 50%);clip-path:polygon(0 100%,100% 0,14% 8%)}
 @media (prefers-reduced-motion:reduce){.mt-sw.mt-pp i{transition:none}}
+/* the 3D look of materials (printstage.js) */
+.mt-sw.mt-sh{display:grid;place-items:center;background:color-mix(in srgb,var(--fg) 9%,transparent)}.mt-sw.mt-sh .pi-sw{width:56%;height:auto;aspect-ratio:1/1.3;transform:rotate(-7deg)}
+.mt-3d{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(18px,2.8vw,40px);align-items:start}
+.mt-view{position:sticky;top:88px;min-width:0}.mt-view .p3{aspect-ratio:auto;height:clamp(360px,62vh,640px)}.mt-view [hidden]{display:none!important}
+.mt-print{position:absolute;inset-inline-start:12px;bottom:12px;display:flex;gap:6px}.mt-print .bf-chip{background:rgba(255,255,255,.72);color:#1b2028;border-color:transparent}.mt-print .bf-chip.on{background:#1b2028;color:#fff}
+.mt-side{min-width:0;display:flex;flex-direction:column;gap:20px}.mt-side .mt-chips{margin:0}.mt-side .mt-chips:empty{display:none}
+.mt-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:12px 8px}
+.mt-pick{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 4px;border:0;border-radius:var(--radius,10px);background:none;color:var(--fg);font:inherit;font-size:.82rem;line-height:1.25;text-align:center;cursor:pointer}
+.mt-pick:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}.mt-pick.on{background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mt-chip3{display:block;width:56px;height:56px;overflow:hidden;border-radius:10px}.mt-chip3:has(.pi){overflow:visible}
+@media (max-width:899px){.mt-3d{display:flex;flex-direction:column;align-items:stretch;gap:16px}.mt-view{position:sticky;top:64px;z-index:3}.mt-view .p3{height:min(40vh,340px);box-shadow:0 14px 24px -16px rgba(0,0,0,.5)}
+  .mt-side .mt-chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--pad,16px)*-1);padding-inline:var(--pad,16px)}.mt-side .mt-chips>*{flex:none}
+  .mt-picks{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:calc(var(--pad,16px)*-1);padding-inline:var(--pad,16px)}.mt-pick{flex:0 0 84px}}

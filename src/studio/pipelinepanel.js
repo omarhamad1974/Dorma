@@ -1,12 +1,12 @@
 /* ================= STUDIO › CLIENTS › SALES PIPELINE (ChatGPT brief S01) =================
    One board for every sale: columns New, Talking, Priced, Quoted, Won, Lost. "New from the site" lists the messages,
-   wish lists, price requests and live presentations that are not on the board yet; Add puts them in. Each deal keeps
+   wish lists and live presentations that are not on the board yet; Add puts them in. Each deal keeps
    the contact, the service, notes, the next step with a date, an optional value you type, and the campaign tag the
    visitor came with. Move a deal with ← → or by dragging its grip (tap the grip first on touch screens).
    Saves on its own like Clients (no Publish). Model: pipeline.js; rows: public.deals (0026_sales_pipeline.sql). */
 import './pipeline.css';
 import { h } from './core';
-import { Store, Deals, loadDeals, saveDeal, scheduleDealSave, deleteDeal, listEnquiries, listWishlists, loadRfqs, loadProposals, Clients, loadClients } from './store';
+import { Store, Deals, loadDeals, saveDeal, scheduleDealSave, deleteDeal, listEnquiries, listWishlists, loadProposals, Clients, loadClients } from './store';
 import { card, toast, openPanel, fieldsFor, Admin } from './admin';
 import { askConfirm } from './confirmdlg';
 import { armedSortable } from './dragarm';
@@ -22,14 +22,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 const ONE = { lang: 'en', noAi: true };
 const STAGE_NAME = Object.fromEntries(STAGES.map((s) => [s[0], s[1]]));
 const shortDate = (d) => { const t = Date.parse(d || ''); return isNaN(t) ? '' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
-let SRC = { enquiries: [], wishlists: [], rfqs: [], proposals: [] };
+let SRC = { enquiries: [], wishlists: [], proposals: [] };
 
 export async function panelPipeline(body) {
   body.append(h('p', { class: 'adm-intro', text: 'Loading the sales pipeline…' }));
-  const [deals, enq, wish, rfqs, props] = await Promise.all([loadDeals(true), listEnquiries().catch(() => ({ rows: [] })), listWishlists().catch(() => ({ rows: [] })),
-    loadRfqs().catch(() => []), loadProposals().catch(() => []), loadClients().catch(() => [])]);
+  const [deals, enq, wish, props] = await Promise.all([loadDeals(true), listEnquiries().catch(() => ({ rows: [] })), listWishlists().catch(() => ({ rows: [] })),
+    loadProposals().catch(() => []), loadClients().catch(() => [])]);
   if (!body.isConnected) return;
-  SRC = { enquiries: enq.rows || [], wishlists: wish.rows || [], rfqs: rfqs || [], proposals: props || [] };
+  SRC = { enquiries: enq.rows || [], wishlists: wish.rows || [], proposals: props || [] };
   Deals.rows = (deals || []).map((d) => ({ ...d, ...cleanDeal(d), id: d.id }));
   body.textContent = '';
   draw(body);
@@ -63,7 +63,7 @@ function draw(body) {
   if (wait.length) {
     const shown = V.waitAll ? wait : wait.slice(0, 6);
     body.append(card('New from the site (' + wait.length + ')',
-      h('p', { class: 'hint', style: 'margin:0 0 8px', text: 'Messages, wish lists, price requests and live presentations that are not on the board yet.' }),
+      h('p', { class: 'hint', style: 'margin:0 0 8px', text: 'Messages, wish lists and live presentations that are not on the board yet.' }),
       h('div', { class: 'pl-wait' }, ...shown.map((w) => h('div', { class: 'pl-wait-row' },
         h('span', { class: 'pl-chip', text: SOURCE_NAME[w.source] }), w.deal.campaign ? h('span', { class: 'pl-chip tag', text: '#' + w.deal.campaign }) : null,
         h('span', { class: 'pl-w', text: w.label }), h('small', { class: 'pl-when', text: shortDate(w.when) }),
@@ -190,7 +190,6 @@ function editor(d, drawBoard, redrawAll) {
 function sourceLink(d) {
   if (d.source === 'enquiry') return ['Open the Inbox', () => openPanel('inbox')];
   if (d.source === 'wishlist') return ['Open the wish list', () => { Admin.sel.wishlists = d.source_id; openPanel('wishlists'); }];
-  if (d.source === 'rfq') return ['Open the price request', () => { Admin.sel.rfq = d.source_id; openPanel('rfq'); }];
   if (d.source === 'proposal') return ['Open the presentation', () => { Admin.sel.proposal = d.source_id; openPanel('proposals'); }];
   if (d.client_id) return ['Open the client', () => { Admin.sel.client = d.client_id; openPanel('clients'); }];
   return null;

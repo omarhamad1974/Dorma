@@ -112,6 +112,8 @@
 
 /* ---------- Quick mode: Tap to edit, big tiles for daily jobs, changes waiting (quickmodel.js) ---------- */
 .adm .wf-tapedit{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink,#fff);font:inherit;text-align:left;cursor:pointer}
+.adm .wf-tapedit.wf-dish{background:#1d3fb4;color:#fff}.adm .wf-tapedit.wf-dish .wf-tile-i{background:#ffd21f;color:#0e1b4d}.adm .wf-tapedit.wf-dish :is(small,.wf-row-i){color:#fff}
+.adm .wf-dish b{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;font-size:1.1rem}
 .adm .wf-tapedit .wf-row-t{flex:1;display:flex;flex-direction:column;gap:2px}
 .adm .wf-tapedit small{opacity:.85;font-size:.8rem}
 .adm .wf-tapedit .wf-tile-i{background:rgba(255,255,255,.18);color:inherit}

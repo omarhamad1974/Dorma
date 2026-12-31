@@ -32,3 +32,7 @@
 .adm .fle-box .fr-circle{border-radius:50%;aspect-ratio:1;width:auto!important;max-width:100%;margin:auto}
 .adm .fle-box .fr-leaf{border-radius:46% 4px 46% 4px}.adm .fle-box .fr-blob{border-radius:42% 58% 55% 45% / 48% 40% 60% 52%}
 .adm .fle-box img.fr-cut{object-fit:contain}
+.adm .fle-btns{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;pointer-events:none}
+.adm .fle-saved{display:flex;flex-direction:column;gap:8px}
+.adm .fle-saved select{flex:1 1 200px;min-width:0}
+.adm .fle-box img.fr-model{object-fit:contain}

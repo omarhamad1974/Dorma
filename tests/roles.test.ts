@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { configAreas, stripWords, can, cleanPerms, panelLevel, wordsOnly, missing, refusalText, makePassword, passwordOk, roleId, roleSummary, OWNER_PERMS } from '../src/studio/roles.js';
+import { configAreas, stripWords, can, cleanPerms, panelLevel, wordsOnly, missing, refusalText, makePassword, passwordOk, usernameOk, loginAddress, loginName, isUsername, emailOk, roleId, roleSummary, boardOnlyPerms, OWNER_PERMS } from '../src/studio/roles.js';
 
 const base = () => ({ site: { brand: 'Dorma', footer: { en: 'Hi', ar: 'x' } }, theme: { accent: '#fff' },
   pages: [{ id: 'home', title: 'Home', sections: [{ id: 's1', type: 'hero', title: 'Hi', image: 'm1', style: { pad: 'm' } }] }],
@@ -51,7 +51,17 @@ describe('levels', () => {
 });
 
 describe('people helpers', () => {
+  it('signs in with a username or an email', () => {
+    expect(loginAddress(' Shaban ')).toBe('shaban@team.invalid'); expect(emailOk(loginAddress('shaban'))).toBe(true);
+    expect(loginAddress('a@b.co')).toBe('a@b.co'); expect(loginAddress('')).toBe('');
+    expect(loginName('shaban@team.invalid')).toBe('shaban'); expect(loginName('a@b.co')).toBe('a@b.co');
+    expect(isUsername('a@b.co')).toBe(false); expect(usernameOk('ahmed.ab')).toBe(true); expect(usernameOk('ab')).toBe(false); expect(usernameOk('أحمد')).toBe(false); expect(usernameOk('a b c')).toBe(false);
+  });
   it('makes readable passwords that pass the check', () => { for (let i = 0; i < 20; i++) { const p = makePassword(); expect(passwordOk(p)).toBe(true); expect(p).toMatch(/^[a-z]{4}-\d{4}-[a-z]{4}$/); } });
   it('role ids are unique slugs', () => { expect(roleId('Sales team', [{ id: 'sales-team' }])).toBe('sales-team-2'); expect(roleId('9 lives')).toBe('r-9-lives'); });
   it('summarises a role', () => { expect(roleSummary({ words: 'publish', library: 'edit', blog: 'view', pages: 'view' })).toBe('Text and pictures: Publish · Library: Edit · 2 more to view'); });
+  it('knows an account for the team board alone', () => {
+    expect(boardOnlyPerms({ dish: 'edit' })).toBe(true); expect(boardOnlyPerms({ dish: 'view', library: 'none' })).toBe(true);
+    [null, {}, { dish: 'none' }, { library: 'edit' }, { dish: 'edit', library: 'view' }, OWNER_PERMS].forEach((p) => expect(boardOnlyPerms(p as any)).toBe(false));
+  });
 });

@@ -27,7 +27,9 @@ export const LAYOUTS = [
 export const FILTER_PLACES = [['top', 'Above the products'], ['side', 'On the side (left, right in Arabic)'], ['none', 'No filters']];
 export const SOURCES = [['all', 'Every product'], ['types', 'Only some categories'], ['pick', 'Products I pick'], ['catalogue', 'One of my catalogues']];
 export const SORTS = [['manual', 'As ordered in Pages and content → Products'], ['name', 'By name'], ['low', 'Price, lowest first'], ['high', 'Price, highest first']];
-export const PRICE_MODES = [['', 'Site setting (Pages and content → Products)'], ['show', 'Show prices'], ['hide', 'Hide prices']];
+export const PRICE_MODES = [['', 'Site setting (Pages and content → Products)'], ['show', 'Show prices'], ['hide', 'Hide prices'], ['none', 'Say nothing about prices']];
+/** How visitors add a product on its card. */
+export const WISH_LOOKS = [['', 'Quantity and a button'], ['heart', 'A heart on the picture (quantities come later, in the list)']];
 
 export const WISH_DEFAULTS = () => ({
   on: true, guests: true,
@@ -54,8 +56,16 @@ export const PRODUCT_BLANK = () => ({
 /** The section's own defaults (data.js SECTION_BLANK.shop). */
 export const SHOP_SECTION_BLANK = () => ({
   eyebrow: '', title: T2('Products', 'المنتجات'), text: '', source: 'all', types: [], picks: [], layout: 'grid', filters: 'top', search: true,
-  cols: 3, ratio: '1/1', prices: '', showType: true, showMoq: true, showText: true, sort: 'manual', limit: 0, wish: true, catalogue: ''
+  cols: 3, ratio: '1/1', prices: '', showType: true, showMoq: true, showText: true, sort: 'manual', limit: 0, wish: true, wishLook: '', catalogue: ''
 });
+/** The defaults of "Your picks" (type picks): what the visitor hearted, and a button to ask about it. */
+export const PICKS_SECTION_BLANK = () => ({
+  eyebrow: '', title: T2('Your picks', 'اختياراتك'), text: '', emptyTitle: T2('Nothing picked yet', 'لم تختر شيئاً بعد'), emptyText: T2('Tap the heart on anything you like. It waits for you here.', 'اضغط القلب على ما يعجبك، وستجده هنا.'),
+  showSend: true, sendLabel: '', showWhatsapp: true, waLabel: '', waMessage: T2('Hello, I would like to ask about:', 'مرحباً، أود الاستفسار عن:')
+});
+/** The visitor's picks in words, one per line: "2 × Roll-up banner". name(p) gives a product's name in their language. */
+export const picksNote = (cfg, lines, name = (p) => P(p.title)) => (lines || []).map((l) => ({ l, p: productById(cfg, l && l.id) })).filter((x) => x.p)
+  .map(({ l, p }) => (l.qty > 1 ? l.qty + ' × ' : '') + String(name(p)).trim()).join('\n');
 
 /** Fills gaps in older saves: the shop settings and every product's fields. Changes cfg in place. */
 export function normalizeShop(cfg) {
@@ -131,7 +141,7 @@ export function priceShown(cfg, sec, p) {
   if (p && p.hidePrice) return false;
   const m = sec && sec.prices;
   if (m === 'show') return true;
-  if (m === 'hide') return false;
+  if (m === 'hide' || m === 'none') return false;
   return !cfg.shop || cfg.shop.showPrices !== false;
 }
 /** Prices are shown somewhere in this section (so the price filter makes sense). */

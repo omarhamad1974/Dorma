@@ -111,16 +111,6 @@ const DESIGNS = {
     B.words(P(1, 1, 5, 2), P(1, 1, 4, 2), T('Our work, *up close*', 'أعمالنا *عن قرب*'), 'l', { valign: 'end' }),
     B.words(P(1, 3, 4, 2), P(1, 3, 4, 1), T('A few pieces from the studio and the press.', 'بعض القطع من الاستوديو والمطبعة.'), 's', { valign: 'start' }),
   ],
-  /* A client's words with a round photo, a ring and a sparkle. */
-  'quote-avatar': (B) => [
-    B.shape(P(9, 2, 4, 4), null, 'ring', '', 0.35),
-    B.shape(P(10, 3, 3, 3), null, 'circle', YELLOW, 0.5),
-    B.sparkle(P(12, 1, 1, 1)),
-    B.words(P(2, 1, 1, 2), P(1, 1, 1, 1), T('“', '”'), 'xl', { color: '', valign: 'end' }),
-    B.words(P(2, 3, 8, 2), P(1, 2, 4, 2), T("Paste the client's own words here, with their permission.", 'ضع كلمات العميل هنا كما قالها، بعد إذنه.'), 'm', { valign: 'start' }),
-    B.pic(P(2, 5, 1, 1), P(1, 4, 1, 1), 'circle', { outline: true }),
-    B.words(P(3, 5, 5, 1), P(2, 4, 3, 1), T('Client name · Company', 'اسم العميل · الشركة'), 's'),
-  ],
   /* Three arch photos with a name and a role under each. */
   'team-arches': (B) => [
     B.sparkle(P(12, 1, 1, 1), YELLOW, 0.9),
@@ -187,7 +177,6 @@ export const LAYOUT_DESIGNS = [
   ['cta-cutout', 'Call to action: cut-out person on a blue band', 'A blue band with a question, a line and a button; a cut-out person steps out over a light circle.', 'action', { rowH: 64, style: { custom: true, bg: BLUE, bgAlpha: 1, accent: YELLOW } }],
   ['services-orbit', 'Services around a round photo', 'One round photo in the middle with a ring, and your four main services as small cards around it.', 'services', { rowH: 64 }],
   ['gallery-collage', 'Photo collage in mixed frames', 'Your photos in a pill, an arch, a circle, a blob and a leaf, with sparkles and a dot grid.', 'photos', { rowH: 64 }],
-  ['quote-avatar', 'Client quote with a round photo', "A client's own words, their round photo and name, with a ring and a colour circle.", 'people', { rowH: 64 }],
   ['team-arches', 'Team in arch photos', 'Three arch-shaped photos with a name and a role under each.', 'people', { rowH: 64 }],
   ['poster-overlap', 'Poster: huge words over a photo', 'Very big words running over a large photo, with a colour circle and sparkles.', 'intro', { rowH: 72 }],
   ['poster-since', 'Poster: Since 2000', 'The year Dorma began, very big, beside an arch photo.', 'intro', { rowH: 64 }],

@@ -9,6 +9,7 @@
    - "What changed": the list of edits not live yet, each one tappable, with Publish
    - "Edit this" from the live preview: tap text, a picture or a button to open its editor
    Recent and pinned places and the phone settings are kept in this browser only. Pure logic is in navmodel.js. */
+import { openAround } from './reveal';
 import { tabHeads } from './tabcombos';
 import { changeList, searchIndex, searchFind, pushRecent, togglePin, isPinned, stillThere, goKey, CHANGE_WORD } from './navmodel';
 import { placeNow } from './carouselfields';
@@ -49,6 +50,7 @@ const I = {
   star: '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9-4.3-4.1 5.9-.8z"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   x: '<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',
+  dish: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>',
   pick: '<svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>',
   publish: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
@@ -122,6 +124,8 @@ export function mountWayfinding(root, api) {
   /* ---------- top: the trail ---------- */
   const crumbs = h('nav', { class: 'wf-crumbs', 'aria-label': 'You are here' });
   const pinBtn = h('button', { class: 'wf-pin', type: 'button', html: I.star, onclick: () => { const p = place(); write(PIN_KEY, togglePin(read(PIN_KEY, []), p)); api.toast(isPinned(read(PIN_KEY, []), p.go) ? 'Pinned. Find it in Quick mode.' : 'Unpinned.'); drawCrumbs(); } });
+  /* phones: the tools row scrolls away, so Undo sits on the trail, always in reach */
+  const undoBtn = h('button', { class: 'wf-undo', type: 'button', title: 'Undo the last change', 'aria-label': 'Undo the last change', html: '<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>', onclick: () => A.undo && A.undo() });
   function drawCrumbs() {
     const steps = trail(); crumbs.textContent = '';
     const ol = h('ol', {});
@@ -133,7 +137,7 @@ export function mountWayfinding(root, api) {
     const p = place(), on = isPinned(read(PIN_KEY, []), p.go);
     pinBtn.classList.toggle('on', on); pinBtn.setAttribute('aria-pressed', String(on));
     pinBtn.title = on ? 'Unpin this place' : 'Pin this place to Quick mode'; pinBtn.setAttribute('aria-label', pinBtn.title);
-    crumbs.append(ol, pinBtn);
+    crumbs.append(ol, undoBtn, pinBtn);
     requestAnimationFrame(() => { ol.scrollLeft = ol.scrollWidth; });
     drawUp(steps);
     remember(p, steps);
@@ -246,7 +250,7 @@ export function mountWayfinding(root, api) {
       const b = body(); if (!b) return;
       let card = g.section ? b.querySelector('.sub-item[data-sec="' + CSS.escape(g.section) + '"]') : null;
       if (!card && g.open) card = [...b.querySelectorAll('.sub-item')].find(s => subTitle(s) === g.open) || null;
-      if (card) { if (card.classList.contains('closed') && card._open) card._open(); lastEl = card; if (phoneFocus()) setFocus(card); else { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); drawCrumbs(); } }
+      if (card) { openAround(card); if (card.classList.contains('closed') && card._open) card._open(); lastEl = card; if (phoneFocus()) setFocus(card); else { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); drawCrumbs(); } }
       else drawCrumbs();
       if (g.rename) setTimeout(() => focusRename(card || b, true), 450);
     }, 90);
@@ -340,6 +344,10 @@ export function mountWayfinding(root, api) {
         h('span', { class: 'wf-tile-i', html: I[t.icon] || I.chev }), h('b', { text: t.label }), n ? h('span', { class: 'adm-badge', 'aria-label': n + ' new', text: n > 99 ? '99+' : String(n) }) : null); };
     const tapEdit = api.preview ? h('button', { type: 'button', class: 'wf-tapedit', onclick: () => { closeSheet(); api.preview(); } },
       h('span', { class: 'wf-tile-i', html: I.pick }), h('span', { class: 'wf-row-t' }, h('b', { text: 'Tap to edit' }), h('small', { text: 'Open the site and tap what you want to change' })), h('span', { class: 'wf-row-i', html: I.chev })) : null;
+    /* the team's board has its own button here, whatever tiles the person chose */
+    const dish = allowed('dish') ? h('button', { type: 'button', class: 'wf-tapedit wf-dish', onclick: () => { closeSheet(); setFocus(null); api.openPanel('dish'); } },
+      h('span', { class: 'wf-tile-i', html: I.dish }), h('span', { class: 'wf-row-t' }, h('b', { lang: 'ar', text: 'طبق اليوم' }), h('small', { text: 'Dish of the Day: the team\'s board' })),
+      badges.dish > 0 ? h('span', { class: 'adm-badge', 'aria-label': badges.dish + ' new', text: badges.dish > 99 ? '99+' : String(badges.dish) }) : null, h('span', { class: 'wf-row-i', html: I.chev })) : null;
     const howtoBtn = h('button', { type: 'button', class: 'wf-tapedit wf-howto', onclick: () => openHowto() },
       h('span', { class: 'wf-tile-i', html: I.search }), h('span', { class: 'wf-row-t' }, h('b', { text: 'How do I…?' }), h('small', { text: 'Common jobs in a few steps, with a button that takes you there' })), h('span', { class: 'wf-row-i', html: I.chev }));
     /* Workspaces: My tiles, or the tiles and tabs of one kind of work (workspaces.js). The same choice as the sidebar's. */
@@ -354,13 +362,13 @@ export function mountWayfinding(root, api) {
     const quick = h('div', { class: 'wf-quick' },
       W ? null : h('button', { class: 'btn', type: 'button', html: I.tune + 'Choose my tiles', onclick: () => openTiles() }),
       h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
-      h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }));
+      h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }));
     const areas = W ? h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>' + esc(W.label) + ' tabs</span>' }),
       h('div', { class: 'wf-list' }, workspacePanels(ws, allowed).map(k => row(panelLabel(k), tabSay(k), () => { closeSheet(); setFocus(null); api.openPanel(k); }))),
       h('button', { type: 'button', class: 'btn sm', text: 'Show every area', onclick: () => { api.setWorkspace(''); openStart(); } }))
       : h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>All settings</span>' }), h('div', { class: 'wf-areas' },
       api.groups.map(G => h('button', { type: 'button', 'data-g': G[0], class: 'wf-area' + (G[0] === groupOf(A.panel)[0] ? ' on' : ''), onclick: () => openGroup(G) }, h('b', { text: G[1] }), h('small', { text: G[3].map(panelLabel).join(' · ') })))));
-    home.append(...[wsRow, wsSay, tapEdit, howtoBtn, tiles, waiting,
+    home.append(...[wsRow, wsSay, dish, tapEdit, howtoBtn, tiles, waiting,
       pins.length ? sec('Pinned', I.star, pins, '') : null, recent.length ? sec('Recent', I.clock, recent.slice(0, 4), '') : null,
       areas, quick].filter(Boolean));
     openSheet('Quick mode', [h('label', { class: 'wf-search-box', html: I.search }, input), results, home], 'is-start');
@@ -433,7 +441,7 @@ export function mountWayfinding(root, api) {
       h('div', { class: 'wf-quick' },
         h('button', { class: 'btn', type: 'button', html: I.home + 'Quick mode and search', onclick: () => openStart() }),
         h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
-        h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }),
+        h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }),
         api.fresh ? h('button', { class: 'btn', type: 'button', text: 'Reload fresh', onclick: () => { closeSheet(); api.fresh(); } }) : null,
         root.querySelector('.vc-fab') ? h('button', { class: 'btn', type: 'button', html: I.mic + 'Voice commands', onclick: () => { closeSheet(); const f = root.querySelector('.vc-fab'); if (f) f.click(); } }) : null,
         h('button', { class: 'btn', type: 'button', text: api.modeLabel(), onclick: () => { api.toggleMode(); closeSheet(); } }),
@@ -457,7 +465,7 @@ export function mountWayfinding(root, api) {
       list,
       diff && api.cantPublish && api.cantPublish().length ? h('p', { class: 'wf-note', text: 'Your role can\'t publish these yet. Send them for approval: the owner is told and publishes them.' }) : null,
       diff ? h('div', { class: 'wf-pub' },
-        h('button', { class: 'btn', type: 'button', text: 'Preview draft', onclick: () => { closeSheet(); api.previewDraft(); } }),
+        h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }),
         api.fresh ? h('button', { class: 'btn', type: 'button', text: 'Reload fresh', onclick: () => { closeSheet(); api.fresh(); } }) : null,
         api.cantPublish && api.cantPublish().length
           ? h('button', { class: 'btn primary', type: 'button', html: I.publish + 'Send for approval', onclick: async () => { closeSheet(); await api.requestApproval(); } })

@@ -8,5 +8,11 @@
 .adm-notice.warn{border-color:color-mix(in srgb,var(--warn,#f5b800) 60%,transparent);background:color-mix(in srgb,var(--warn,#f5b800) 14%,transparent)}
 .adm-notice.info{border-color:color-mix(in srgb,var(--fg,#fff) 25%,transparent);background:color-mix(in srgb,var(--fg,#fff) 6%,transparent)}
 .adm-top .fresh-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* the team board's button in the top bar (dishboard.js) */
+.adm .adm-top .dish-btn{background:#1d3fb4;border-color:#1d3fb4;color:#fff}
+.adm .adm-top .dish-btn:hover{background:#17338f}
+.adm-top .dish-btn svg{width:18px;height:18px;fill:none;stroke:#ffd21f;stroke-width:2.4}
+.adm-top .dish-btn span[lang=ar]{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;letter-spacing:0}
+@media (max-width:1250px){.adm-top .dish-btn span[lang=ar]{display:none}}
 @media (max-width:1100px){.adm-top .fresh-btn span{display:none}}
 .cdlg .pub-list{margin:4px 0 0;padding-inline-start:18px;max-height:220px;overflow:auto;font-size:14px;line-height:1.5}

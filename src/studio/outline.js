@@ -9,8 +9,11 @@ import { Site } from './site';
 import { SECTION_TYPES, SECTION_BLANK, OPT } from './data';
 import { typePicker } from './typepick';
 import { IC, Admin, toast, touch, openPanel, confirmInline, makePage, PAGE_TEMPLATES, secTitle } from './admin';
+import { askName } from './askname';
+import { sectionSuggest } from './names';
 import { keyOf, linksTo, duplicatePage, duplicateSection, nudge, moveSection, deletePage, outlineStats, makeHistory } from './outlinemodel';
 import { designSettings } from './restyle';
+import { blockById } from './blocks';
 import './outline.css';
 
 const OIC = {
@@ -119,7 +122,7 @@ function panelOutline(body){
   }
 
   function sectionRow(p, s, si){
-    const designsOn = designSettings(D).on && !(s.type === "block" && !(D.blocks || []).some(b => b && b.id === s.blockId));
+    const designsOn = designSettings(D).on && !(s.type === "block" && !blockById(D, s.blockId));
     const T = SECTION_TYPES[s.type] || { label: s.type || "Section" }, secs = p.sections;
     const name = secTitle(s);
     const isNew = Store.live && !liveSecs.has(s.id);
@@ -140,7 +143,7 @@ function panelOutline(body){
       h("div", { class: "ol-acts" },
         iconBtn(OIC.upOne, "Move section up", () => change("moved " + name + " up", () => nudge(secs, s, -1)), si === 0 ? "off" : ""),
         iconBtn(OIC.downOne, "Move section down", () => change("moved " + name + " down", () => nudge(secs, s, 1)), si === secs.length - 1 ? "off" : ""),
-        designsOn && Admin.otherDesigns ? h("button", { class: "btn sm ol-des", type: "button", html: OIC.spark + "<span>3 designs</span>", title: "Show 3 other designs: this section in 3 other looks side by side, then pick one", "aria-label": "Show 3 other designs for " + name, onclick: e => { e.stopPropagation(); Admin.otherDesigns({ page: p.id, sec: s.id }, () => draw()); } }) : null,
+        designsOn && Admin.otherDesigns ? h("button", { class: "btn sm ol-des", type: "button", html: OIC.spark + "<span>Da Vinci</span>", title: "Da Vinci: this section in three other designs side by side, then pick one", "aria-label": "Da Vinci: other designs for " + name, onclick: e => { e.stopPropagation(); Admin.otherDesigns({ page: p.id, sec: s.id }, () => draw()); } }) : null,
         iconBtn(IC.copy, "Duplicate section", () => change("duplicated " + name, () => duplicateSection(p, s, () => uid("s")), "Section duplicated. The copy is right below the original.")),
         iconBtn(IC.x, "Remove section", () => { const n = s.anchor ? linksTo(D, p.id, s.anchor) : 0;
           confirmInline(li.lastElementChild, "Remove “" + name + "”?" + (n ? " " + n + (n === 1 ? " button travels" : " buttons travel") + " to it and would stop at the top of the page." : "") + " You can undo this.",
@@ -154,15 +157,15 @@ function panelOutline(body){
     const sel = h("select", { "aria-label": "Add a section to " + (plain(p.title) || p.id) }, h("option", { value: "", text: "＋ Add section…" }),
       ...Object.entries(SECTION_TYPES).filter(([k]) => k !== "block").map(([k, v]) => h("option", { value: k, text: v.label })));
     sel.addEventListener("change", () => { const t = sel.value; sel.value = ""; sel._tpSync?.(); if (!t || !SECTION_BLANK[t]) return;
-      change("added a " + SECTION_TYPES[t].label + " section to " + (plain(p.title) || p.id), () => { p.sections = p.sections || []; p.sections.push({ id: uid("s"), type: t, ...SECTION_BLANK[t]() }); },
+      change("added a " + SECTION_TYPES[t].label + " section to " + (plain(p.title) || p.id), () => { p.sections = p.sections || []; p.sections.push({ id: uid("s"), type: t, ...SECTION_BLANK[t](), name: sectionSuggest(p, SECTION_TYPES[t].label, p.sections) }); },
         SECTION_TYPES[t].label + " added at the end of " + (plain(p.title) || p.id) + ". Drag it into place or press Jump to design to fill it in."); });
     return h("div", { class: "ol-add" }, typePicker(sel, { kind: "section", action: true }));
   }
   function addPageRow(){
     const sel = h("select", { "aria-label": "Add a page" }, h("option", { value: "", text: "＋ Add page…" }), ...PAGE_TEMPLATES.map(([v, l]) => h("option", { value: v, text: l })));
     sel.addEventListener("change", () => { const v = sel.value; sel.value = ""; sel._tpSync?.(); if (!v) return;
-      const p = change("added a new page", () => makePage(D, v));
-      if (p){ OPEN.add(p.id); draw(); toast("New page #" + p.id + " added at the end. Press Jump to design to set its address and title."); } });
+      askName({ what: "page", taken: D.pages.map(x => x.title), yes: name => { const p = change("added a new page", () => makePage(D, v, name));
+      if (p){ OPEN.add(p.id); draw(); toast("New page #" + p.id + " added at the end. Press Jump to design to fill it in."); } } }); });
     return h("div", { class: "ol-add ol-add-page" }, typePicker(sel, { kind: "pageTemplate", action: true }));
   }
 

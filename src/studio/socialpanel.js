@@ -1,26 +1,22 @@
 /* ================= STUDIO › SOCIAL =================
-   Create posts: pick something on the site and get LinkedIn, Facebook and Instagram captions (English and Arabic),
-   hashtags, a link back, a picture cropped to each platform's size and carousel slide text, all ready to copy.
    Calendar: plan posts on the weekly rhythm and mark them drafted, scheduled or posted.
    Social settings: tones and templates per platform, hashtag sets, carousel slides and the weekly rhythm.
    Post now (postnowpanel.js) sends one calendar entry to its page through Buffer; nothing goes out by itself. */
+import { phone } from './shortphone';
 import { $$, h, esc, plain, mediaItem, mediaUrl, mediaNode, overlayEl } from './core';
 import { Store, Social, loadSocial, scheduleSocialSave } from './store';
 import { Site } from './site';
 import { shownCategories, levelMark } from './libcats';
-import { IC, card, toast, openPanel, mediaPicker, confirmInline } from './admin';
+import { openPanel, IC, card, toast, mediaPicker, confirmInline } from './admin';
 /* Topics: the Social ones plus the categories of the site's one list (Pages and content → Services and categories) */
 const catTopics=()=>Store.draft?shownCategories(Store.draft).map(c=>[c.id,levelMark(Store.draft,c)+plain(c.label)]):[];
 const allTopics=()=>[...TOPICS,...catTopics()];
 const topicName=k=>TOPIC_NAME[k]||(catTopics().find(x=>x[0]===k)||[])[1]||k||"";
-import { sourceSelect } from './sourcepick';
-import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, TOPICS, TOPIC_NAME, STATUSES, PLACEHOLDERS, TONES, SOCIAL_DEFAULTS,
-  inLang, socialSources, postLink, buildCaption, buildSlides, slidesText, isoDay, parseDay, weekday, calendarDays, nextRhythmDate,
-  suggestSource, newEntry, weekStart } from './social';
+import { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, TOPICS, TOPIC_NAME, STATUSES, PLACEHOLDERS, TONES, SOCIAL_DEFAULTS, inLang, socialSources, buildCaption, buildSlides, slidesText, isoDay, parseDay, weekday, calendarDays, suggestSource, newEntry, weekStart } from './social';
 
-import { SPARK, aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import { PLATFORM_AI } from './socialai';
-import { openCarousel } from './carouselpanel';
+import { openPost, openEntry } from './postpanel';
+import { openSwipeEntry, openPlannedCarousel } from './carouselpanel';
 import { connectionsCard, postNowRow } from './postnowpanel';
 
 const DAYS = ["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
@@ -76,7 +72,7 @@ function saveNote(){
 }
 async function withSocial(body,fn){
   body.append(h("p",{class:"adm-intro",text:"Loading the social plan…"}));
-  await loadSocial(); if (!body.isConnected) return; body.textContent=""; fn();
+  await loadSocial(); if (!body.isConnected) return; body.textContent=""; fn(); if (Social.watch) Social.watch("drawn");
 }
 
 /* ---------- picture cropped to a platform size ---------- */
@@ -119,152 +115,18 @@ async function downloadCrop(D,id,plat,fmtKey,name){
 }
 const slug = s => String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"post";
 
-/* ================= CREATE POSTS ================= */
-const COMP = { key:"", q:"", type:"", topic:"", sets:null, image:null, formats:{}, edits:{}, date:"", status:"drafted", time:"", aiNote:"" };
-const TYPE_FILTER = [["","Everything"],["page","Pages"],["section","Sections"],["post","Blog posts"],["item","Catalog items"],["flow","Flows (carousel posts)"]];
-function pickSource(key,{date=""}={}){ COMP.aiNote=""; COMP.key=key; COMP.sets=null; COMP.image=null; COMP.edits={}; COMP.formats={}; COMP.date=date; }
-
-function panelSocial(body){
-  withSocial(body,()=>{
-    const D=Store.draft, sources=socialSources(D);
-    body.append(h("p",{class:"adm-intro",text:"Pick a page, section, blog post, catalog item or flow. Its own words become posts for each platform, in English and Arabic, with hashtags, a link back and a picture at the right size. Edit anything before copying, or add it to the calendar and press Post now there."}),saveNote());
-    const list=h("div",{class:"soc-pick"}), det=h("div",{class:"soc-det"});
-    const q=h("input",{type:"search",placeholder:"Search","aria-label":"Search the site's content",value:COMP.q});
-    const ty=h("select",{"aria-label":"Kind"}); TYPE_FILTER.forEach(([v,l])=>ty.append(h("option",{value:v,text:l,selected:COMP.type===v})));
-    const tp=h("select",{"aria-label":"Topic"}); [["","Every topic"],...allTopics()].forEach(([v,l])=>tp.append(h("option",{value:v,text:l,selected:COMP.topic===v})));
-    const items=h("div",{class:"soc-src-items"});
-    const drawList=()=>{ items.textContent=""; const qq=COMP.q.trim().toLowerCase();
-      const found=sources.filter(s=>s.key===COMP.key||((!COMP.type||s.type===COMP.type)&&(!COMP.topic||s.topic===COMP.topic||(s.cats||[]).includes(COMP.topic))&&(!qq||(s.label+" "+(s.page?s.page.en:"")+" "+s.title.ar).toLowerCase().includes(qq))));
-      items.append(sourceSelect(found.map(s=>({ key:s.key, group:s.group, label:s.label+(s.page&&plain(s.page.en||s.page.ar)?" ("+plain(s.page.en||s.page.ar)+")":""), hint:s.placeholder?"placeholder":s.draft?"draft":"" })),
-        { value:COMP.key, label:"Pick a page, section, post, item or flow", empty:"Nothing matches.", onPick:k=>{ pickSource(k); drawDet(); } })); };
-    q.addEventListener("input",()=>{ COMP.q=q.value; drawList(); });
-    ty.addEventListener("change",()=>{ COMP.type=ty.value; drawList(); });
-    tp.addEventListener("change",()=>{ COMP.topic=tp.value; drawList(); });
-    list.append(h("div",{class:"soc-filters"},q,ty,tp),items);
-    const drawDet=()=>{ det.textContent=""; let src=sources.find(s=>s.key===COMP.key);
-      if (!src){ src=suggestSource(sources,S().posts,[])||sources[0]; if (!src){ det.append(h("p",{class:"adm-intro",text:"The site has no text to post about yet."})); return; } pickSource(src.key); drawList(); }
-      det.append(...composer(D,src,()=>{ drawDet(); }));
-    };
-    body.append(list,det); drawList(); drawDet();
-  });
-}
-
-function composer(D,src,redraw){
-  const SS=S(), L=langs();
-  const plats=PLATFORMS.filter(([p])=>SS.platforms[p].on).map(([p])=>p);
-  const sets=()=>COMP.sets||(SS.hashtags||[]).filter(x=>x.topic==="all"||x.topic===src.topic||(src.cats||[]).includes(x.topic)).map(x=>x.id);
-  if (COMP.image==null) COMP.image={image:src.image||""};
-  const out=[];
-  /* --- the source --- */
-  const warn=[];
-  if (src.placeholder) warn.push("This text is still a placeholder on the site. Write the real text there first, then come back.");
-  if (src.draft) warn.push("This blog post isn't published yet, so its link won't open for visitors.");
-  if (hasAr()&&!src.title.ar&&!src.summary.ar) warn.push("This has no Arabic text on the site yet, so the Arabic posts are empty. Add the Arabic there first.");
-  const chips=h("div",{class:"chips"});
-  const drawChips=()=>{ chips.textContent=""; (SS.hashtags||[]).forEach(x=>{ const on=sets().includes(x.id);
-    chips.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),title:inLang(x.tags,"en")+(inLang(x.tags,"ar")?"\n"+inLang(x.tags,"ar"):""),text:x.name||"Set",
-      onclick:()=>{ const cur=sets().slice(), i=cur.indexOf(x.id); if (i>=0) cur.splice(i,1); else cur.push(x.id); COMP.sets=cur; COMP.edits={}; redraw(); }})); });
-    chips.append(h("button",{type:"button",class:"btn sm",text:"Edit sets",onclick:()=>openPanel("socialSet")})); };
-  drawChips();
-  const link=postLink(SS,src.link,"");
-  out.push(card(h("span",{class:"grow"},src.label),
-    h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview on the site",onclick:()=>{ Site.preview=true; location.hash=src.link; }}),
-    h("div",{class:"soc-meta"},
-      h("span",{},h("b",{text:"Kind "}),src.group.replace(/ \(.*\)$/,"")+(src.page?" · "+plain(src.page.en||src.page.ar):"")),
-      h("span",{},h("b",{text:"Topic "}),[topicName(src.topic),...(src.cats||[]).map(topicName)].join(" · ")),
-      h("span",{class:"soc-link"},h("b",{text:"Link "}),link||"Set the site address in Social settings")),
-    ...warn.map(w=>h("p",{class:"soc-warn",text:w})),
-    h("div",{class:"field wide"},h("label",{text:"Hashtag sets"}),chips,h("span",{class:"hint",text:"Picked from the topic. Tap to add or remove a set for this post."})),
-    h("div",{class:"field wide"},h("label",{text:"Picture"}),mediaPicker(COMP.image,"image",{},()=>redraw()),h("span",{class:"hint",text:"Suggested from the page. Each platform below shows it cropped to its size and can save it as a JPG."}))));
-  if (!plats.length){ out.push(h("p",{class:"soc-warn",text:"Every platform is switched off in Social settings."})); return out; }
-  /* --- write every caption with AI --- */
-  const aiMsg=h("p",{class:"hint",role:"status",text:COMP.aiNote||""});
-  const aiB=h("button",{class:"btn primary sm",type:"button",html:SPARK+"Write every caption with AI",title:"One AI request per platform, in "+L.map(l=>LANG_NAME[l]).join(" and ")+", in each platform's own style (Social settings). The call to action, link and hashtag sets are added after."});
-  aiB.addEventListener("click",async()=>{
-    const why=await aiCaptionsReady(); if (why){ aiMsg.textContent=why; return; }
-    aiB.disabled=true; aiMsg.textContent="Writing "+plats.length+(plats.length===1?" caption":" captions")+"…";
-    const r=await writeAiCaptions(src,{ plats, langs:L, sets:sets(), S:SS });
-    Object.entries(r.caps).forEach(([p,v])=>L.forEach(l=>{ if (v[l]) COMP.edits[p+"."+l]=v[l]; }));
-    const bad=Object.entries(r.errors).map(([p,m])=>PLATFORM_NAME[p]+": "+m);
-    COMP.aiNote=[Object.keys(r.caps).length?"Written with AI: read them over before posting. \"Back to generated\" returns the site's own words.":"",...bad,...r.notes].filter(Boolean).join(" ");
-    redraw(); COMP.aiNote="";
-  });
-  out.push(h("div",{class:"soc-ai-row"},aiB,aiMsg));
-  /* --- one card per platform --- */
-  const captions={};
-  plats.forEach(p=>{
-    const P=SS.platforms[p]; COMP.formats[p]=COMP.formats[p]||P.format||FORMATS[p][0][0];
-    const cols=h("div",{class:"soc-caps"+(L.length>1?" two":"")});
-    captions[p]={};
-    L.forEach(l=>{
-      const gen=buildCaption(D,SS,src,p,l,{sets:sets()}), k=p+"."+l, edited=COMP.edits[k]!=null;
-      const t=h("textarea",{class:"soc-text",rows:12,"aria-label":PLATFORM_NAME[p]+" post in "+LANG_NAME[l]}); t.value=edited?COMP.edits[k]:gen.text;
-      if (l==="ar"){ t.dir="rtl"; t.lang="ar"; }
-      captions[p][l]=()=>t.value;
-      const count=h("span",{class:"soc-count mono"});
-      const sync=()=>{ const n=[...t.value].length; count.textContent=n+" / "+gen.max; count.classList.toggle("over",n>gen.max);
-        if (p==="instagram"){ const first=t.value.split("\n")[0]; count.title=first.length>125?"Instagram shows about the first 125 characters before “more”.":""; } };
-      t.addEventListener("input",()=>{ COMP.edits[k]=t.value; sync(); reset.hidden=false; }); sync();
-      const reset=h("button",{class:"btn sm",type:"button",text:"Back to generated",hidden:!edited,onclick:()=>{ delete COMP.edits[k]; t.value=gen.text; reset.hidden=true; sync(); }});
-      const miss=gen.missing.length?h("p",{class:"soc-warn sm",text:"No "+LANG_NAME[l]+" "+gen.missing.join(", ")+" on the site yet."}):null;
-      cols.append(h("div",{class:"soc-cap"},h("div",{class:"soc-cap-head"},h("b",{text:LANG_NAME[l]}),count,h("span",{class:"grow"}),reset,copyBtn(()=>t.value,"Copy",PLATFORM_NAME[p]+" "+LANG_NAME[l]+" post copied")),miss,t));
-    });
-    const fmts=h("div",{class:"chips"}), prev=h("div",{class:"soc-crop-wrap"});
-    const drawPic=()=>{ fmts.textContent=""; prev.textContent="";
-      FORMATS[p].forEach(([fk,fl,w,hh])=>fmts.append(h("button",{type:"button",class:"chip"+(COMP.formats[p]===fk?" on":""),title:w+"×"+hh,text:fl,onclick:()=>{ COMP.formats[p]=fk; drawPic(); }})));
-      prev.append(cropPreview(D,COMP.image.image,p,COMP.formats[p]),
-        h("button",{class:"btn sm",type:"button",html:IC.down+"Save picture "+formatOf(p,COMP.formats[p]).slice(2).join("×"),onclick:()=>downloadCrop(D,COMP.image.image,p,COMP.formats[p],slug(src.title.en||src.key))})); };
-    drawPic();
-    out.push(card(h("span",{class:"grow soc-plat",html:PLAT_IC[p]+esc(PLATFORM_NAME[p])}),h("span",{class:"mono soc-tone",text:(TONES[P.tone]||{}).label+(inLang(P.template,"en")||inLang(P.template,"ar")?" · own template":"")}),
-      cols,h("div",{class:"soc-pic"},h("div",{class:"field"},h("label",{text:"Picture size"}),fmts),prev)));
-  });
-  /* --- carousel slides --- */
-  const slides={}; L.forEach(l=>{ slides[l]=buildSlides(SS,src,l); });
-  if (L.some(l=>slides[l].length)){
-    const grid=h("div",{class:"soc-caps"+(L.length>1?" two":"")});
-    L.forEach(l=>{ const list=slides[l], col=h("div",{class:"soc-cap"},h("div",{class:"soc-cap-head"},h("b",{text:LANG_NAME[l]}),h("span",{class:"soc-count mono",text:list.length+" slides"}),h("span",{class:"grow"}),list.length?copyBtn(()=>slidesText(list),"Copy all","Slide text copied"):null));
-      const ol=h("ol",{class:"soc-slides",dir:l==="ar"?"rtl":"ltr",lang:l});
-      list.forEach((s,i)=>ol.append(h("li",{},h("div",{},h("b",{text:s.title}),s.text?h("span",{text:s.text}):null),h("button",{class:"x",type:"button",title:"Copy slide "+(i+1),"aria-label":"Copy slide "+(i+1),html:IC.copy,onclick:()=>copyText(s.title+(s.text?"\n"+s.text:""),"Slide "+(i+1)+" copied")}))));
-      if (!list.length) ol.append(h("li",{class:"hint",text:"No "+LANG_NAME[l]+" text for the slides yet."}));
-      col.append(ol); grid.append(col); });
-    out.push(card("Carousel slides",h("p",{class:"adm-intro",style:"margin:0",text:"For a LinkedIn document post or an Instagram or Facebook carousel: a cover, one slide per "+(src.type==="flow"?"step of the flow":src.type==="post"?"heading of the post":"point")+", and an end slide. Put the text on your slide designs, or make the slide pictures and a LinkedIn PDF from them."}),grid,
-      h("div",{class:"soc-actions"},h("button",{class:"btn sm",type:"button",html:IC.plus+"Make the carousel pictures and PDF",onclick:()=>openCarousel(src.key)}))));
-  }
-  /* --- add to calendar --- */
-  if (!COMP.date) COMP.date=nextRhythmDate(SS,[src.topic,...(src.cats||[])]);
-  const pick={}; plats.forEach(p=>{ pick[p]=true; });
-  const platBox=h("div",{class:"chips"}); const drawPlat=()=>{ platBox.textContent=""; plats.forEach(p=>platBox.append(h("button",{type:"button",class:"chip"+(pick[p]?" on":""),"aria-pressed":String(!!pick[p]),text:PLATFORM_NAME[p],onclick:()=>{ pick[p]=!pick[p]; drawPlat(); }}))); };
-  drawPlat();
-  const dateI=h("input",{type:"date",value:COMP.date}); dateI.addEventListener("change",()=>{ COMP.date=dateI.value; dayHint.textContent=dayName(COMP.date); });
-  const timeI=h("input",{type:"time",value:COMP.time}); timeI.addEventListener("change",()=>{ COMP.time=timeI.value; });
-  const stI=h("select",{}); STATUSES.forEach(([v,l])=>stI.append(h("option",{value:v,text:l,selected:COMP.status===v}))); stI.addEventListener("change",()=>{ COMP.status=stI.value; });
-  const dayHint=h("span",{class:"hint",text:dayName(COMP.date)});
-  out.push(card("Plan it",
-    h("div",{class:"fields"},
-      h("div",{class:"field wide"},h("label",{text:"Platforms"}),platBox),
-      h("div",{class:"field"},h("label",{text:"Day"}),dateI,dayHint),
-      h("div",{class:"field"},h("label",{text:"Time (optional)"}),timeI),
-      h("div",{class:"field"},h("label",{text:"Status"}),stI)),
-    h("div",{class:"soc-actions"},
-      h("button",{class:"btn primary",type:"button",html:IC.plus+"Add to calendar",onclick:()=>{
-        const chosen=plats.filter(p=>pick[p]); if (!chosen.length){ toast("Pick at least one platform."); return; }
-        if (!COMP.date){ toast("Pick a day."); return; }
-        chosen.forEach(p=>SS.posts.push(newEntry({ date:COMP.date, time:COMP.time, platform:p, status:COMP.status, source:src.key, label:src.label, topic:src.topic,
-          en:L.includes("en")?captions[p].en():"", ar:L.includes("ar")?captions[p].ar():"", image:COMP.image.image||"", format:COMP.formats[p],
-          slides:L.some(l=>slides[l].length)?Object.fromEntries(L.map(l=>[l,slidesText(slides[l])])):null })));
-        save(); toast(chosen.length+(chosen.length===1?" post":" posts")+" added to "+dayName(COMP.date)+".");
-      }}),
-      h("button",{class:"btn",type:"button",text:"Open the calendar",onclick:()=>openPanel("socialCal")}))));
-  return out;
-}
 const dayName = iso => { if (!iso) return ""; const d=parseDay(iso); return DAYS[weekday(d)]+" "+d.getDate()+" "+d.toLocaleString("en",{month:"short"}); };
 
 /* ================= CALENDAR ================= */
 const CAL = { offset:0, status:"", view:"weeks", open:"" };
+/** Opens the calendar on the week of this entry, with the entry open. */
+function openCalendarAt(id){ const e=S().posts.find(x=>x.id===id);
+  if (e){ CAL.open=id; CAL.view="weeks"; CAL.status=""; CAL.show=true; if (e.date) CAL.offset=Math.round((weekStart(parseDay(e.date)).getTime()-weekStart(new Date()).getTime())/6048e5); }
+  openPanel("socialCal"); }
 function panelSocialCal(body){
   withSocial(body,()=>{
     const SS=S(), D=Store.draft;
-    body.append(h("p",{class:"adm-intro",text:"Your posting plan. The weekly rhythm (Social settings) marks the days; fill them with suggestions from the site, or add posts from Create posts. Mark each post drafted, scheduled or posted as you go."}),saveNote());
+    body.append(h("p",{class:"adm-intro",text:"Your posting plan. The weekly rhythm (Social settings) marks the days; fill them with suggestions from the site, or add posts from Make a post. Mark each post drafted, scheduled or posted as you go."}),saveNote());
     const bar=h("div",{class:"soc-bar"}), wrap=h("div",{class:"soc-cal"});
     body.append(bar,wrap);
     const draw=()=>{ bar.textContent=""; wrap.textContent="";
@@ -289,7 +151,7 @@ function panelSocialCal(body){
           const head=h("div",{class:"soc-day-head"},h("b",{text:dayName(day.iso)}),
             ...day.slots.map(r=>h("span",{class:"soc-slot",text:inLang(r.label,"en")||topics.map(topicName).join(", ")})),
             day.iso===today?h("span",{class:"soc-today mono",text:"Today"}):null,h("span",{class:"grow"}),
-            h("button",{class:"btn sm",type:"button",html:IC.plus+(posts.length?"Another post":"Suggest a post"),onclick:()=>{ const s=suggestSource(socialSources(D),SS.posts,topics); pickSource(s?s.key:"",{date:day.iso}); openPanel("social"); }}));
+            h("button",{class:"btn sm",type:"button",html:IC.plus+(posts.length?"Another post":"Suggest a post"),onclick:()=>{ const s=suggestSource(socialSources(D),SS.posts,topics); openPost(s?s.key:"own",{date:day.iso}); }}));
           const box=h("div",{class:"soc-day"+(day.iso<today?" past":"")},head);
           if (!posts.length) box.append(h("p",{class:"hint",text:day.slots.length?"Nothing planned yet.":"No posts."}));
           posts.forEach(e=>box.append(entryRow(D,SS,e,draw)));
@@ -297,11 +159,11 @@ function panelSocialCal(body){
         });
       } else {
         const all=SS.posts.filter(e=>!CAL.status||e.status===CAL.status).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-        if (!all.length) wrap.append(h("p",{class:"hint",text:"No posts yet. Add them from Create posts, or use Fill empty rhythm days."}));
+        if (!all.length) wrap.append(h("p",{class:"hint",text:"No posts yet. Add them from Make a post, or use Fill empty rhythm days."}));
         let cur=""; all.forEach(e=>{ if (e.date!==cur){ cur=e.date; wrap.append(h("p",{class:"soc-grp mono",text:dayName(e.date)})); } wrap.append(entryRow(D,SS,e,draw)); });
       }
     };
-    draw();
+    draw(); if (CAL.show){ CAL.show=false; const at=$$(".soc-entry.open",wrap)[0]; if (at) at.scrollIntoView({block:"center"}); }
   });
 }
 /** Plans every empty rhythm day from today: one entry per switched-on platform, captions written from a suggested source. */
@@ -309,13 +171,19 @@ function fillRhythm(D,SS,from){
   const sources=socialSources(D), today=isoDay(new Date()), L=langs(); let n=0; const used=[];
   calendarDays(SS,from).forEach(day=>{ if (day.iso<today||day.posts.length||!day.slots.length) return;
     const topics=[...new Set(day.slots.flatMap(r=>r.topics||[]))], src=suggestSource(sources,SS.posts,topics,{skip:used}); if (!src) return;
-    used.push(src.key); n++;
+    used.push(src.key); n++; const group="g-"+Date.now().toString(36)+n;
     PLATFORMS.filter(([p])=>SS.platforms[p].on).forEach(([p])=>{ const sl=Object.fromEntries(L.map(l=>[l,slidesText(buildSlides(SS,src,l))]));
-      SS.posts.push(newEntry({ date:day.iso, platform:p, status:"planned", source:src.key, label:src.label, topic:src.topic, image:src.image||"", format:SS.platforms[p].format,
-        en:L.includes("en")?buildCaption(D,SS,src,p,"en").text:"", ar:L.includes("ar")?buildCaption(D,SS,src,p,"ar").text:"", slides:Object.values(sl).some(Boolean)?sl:null })); });
+      SS.posts.push(Object.assign(newEntry({ date:day.iso, platform:p, status:"planned", source:src.key, label:src.label, topic:src.topic, image:src.image||"", format:SS.platforms[p].format,
+        en:L.includes("en")?buildCaption(D,SS,src,p,"en").text:"", ar:L.includes("ar")?buildCaption(D,SS,src,p,"ar").text:"", slides:Object.values(sl).some(Boolean)?sl:null }),{group})); });
   });
   if (n) save();
   return n;
+}
+/** Opens the entry where it was made, with the words it has now: Make a post, or Swipe pictures. */
+function openButton(SS,e){
+  const made=e.image&&((SS.maker&&SS.maker.archive)||[]).find(a=>a&&a.media===e.image&&a.settings), planned=!made&&Array.isArray(e.slides)&&e.slides.length>0, swipe=planned||(made&&made.kind==="carousel");
+  if (!swipe&&!e.source&&!(made&&made.kind==="image")) return null;
+  return h("button",{class:"btn sm",type:"button",text:swipe?"Open in Swipe pictures":"Open in Make a post",title:"Opens with these words. Update the calendar there changes this entry, it adds no copy.",onclick:()=>planned?openPlannedCarousel(e):swipe?openSwipeEntry(e,made.settings):openEntry(e)});
 }
 function entryRow(D,SS,e,redraw){
   const open=CAL.open===e.id, row=h("div",{class:"soc-entry"+(open?" open":"")+" st-"+e.status});
@@ -347,11 +215,11 @@ function entryRow(D,SS,e,redraw){
   ed.append(caps);
   if (e.slides&&Object.values(e.slides).some(Boolean)){ const sc=h("div",{class:"soc-caps"+(L.length>1?" two":"")});
     L.forEach(l=>{ if (!e.slides[l]) return; const t=h("textarea",{class:"soc-text",rows:6}); t.value=e.slides[l]; if (l==="ar"){ t.dir="rtl"; t.lang="ar"; } t.addEventListener("input",()=>{ e.slides[l]=t.value; save(); });
-      sc.append(h("div",{class:"soc-cap"},h("div",{class:"soc-cap-head"},h("b",{text:"Carousel slides · "+LANG_NAME[l]}),h("span",{class:"grow"}),copyBtn(()=>t.value)),t)); });
+      sc.append(h("div",{class:"soc-cap"},h("div",{class:"soc-cap-head"},h("b",{text:"Swipe pictures · "+LANG_NAME[l]}),h("span",{class:"grow"}),copyBtn(()=>t.value)),t)); });
     ed.append(sc); }
   ed.append(pic,meta,postNowRow(e,{ langs:L, redraw, makePicture:x=>cropBlob(D,x.image,x.platform,x.format) }),h("div",{class:"soc-actions"},
-    e.source?h("button",{class:"btn sm",type:"button",text:"Open in Create posts",onclick:()=>{ pickSource(e.source,{date:e.date}); openPanel("social"); }}):null,
-    h("button",{class:"btn sm",type:"button",html:IC.copy+"Duplicate",onclick:()=>{ const c={...JSON.parse(JSON.stringify(e)),id:newEntry({date:e.date,platform:e.platform}).id,status:"planned",externalId:"",postedAt:"",url:"",send:null}; SS.posts.push(c); CAL.open=c.id; save(); redraw(); }}),
+    openButton(SS,e),
+    h("button",{class:"btn sm",type:"button",html:IC.copy+"Duplicate",onclick:()=>{ const c={...JSON.parse(JSON.stringify(e)),id:newEntry({date:e.date,platform:e.platform}).id,status:"planned",group:"",externalId:"",postedAt:"",url:"",send:null}; SS.posts.push(c); CAL.open=c.id; save(); redraw(); }}),
     h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:ev=>confirmInline(ev.currentTarget,"Delete this planned post?",()=>{ SS.posts.splice(SS.posts.indexOf(e),1); save(); redraw(); },"Delete")})));
   row.append(ed); return row;
 }
@@ -360,7 +228,7 @@ function entryRow(D,SS,e,redraw){
 function panelSocialSet(body){
   withSocial(body,()=>{
     const SS=S();
-    body.append(h("p",{class:"adm-intro",text:"How posts are written: the tone and template of each platform, the call to action, hashtags, carousel slides and the weekly rhythm. Arabic boxes appear when the site has Arabic (Pages and content → Site basics)."}),saveNote());
+    body.append(h("p",{class:"adm-intro",text:"How posts are written: the tone and template of each platform, the call to action, hashtags, swipe pictures and the weekly rhythm. Arabic boxes appear when the site has Arabic (Pages and content → Site basics)."}),saveNote());
     body.append(card("Link back to the site",h("div",{class:"fields"},
       sField(SS,"siteUrl","Site address",{wide:true,placeholder:SOCIAL_DEFAULTS.siteUrl,hint:"Every post links to its page on this address. Change it when the site moves to its own domain."}),
       sField(SS,"utm","Add tracking to links (utm_source = platform), to see visits from each platform in analytics",{kind:"toggle"}),
@@ -382,7 +250,7 @@ function panelSocialSet(body){
           sField(P,"format","Picture size to start with",{kind:"select",options:FORMATS[p].map(([k,l,w,hh])=>[k,l+" "+w+"×"+hh])}),
           sBi(P,"cta","Call to action",{}),
           sField(P,"ai","How the AI writes for "+name+" (empty: the suggested style)",{kind:"area",rows:3,wide:true,placeholder:PLATFORM_AI[p],
-            hint:"Used by \"Write every caption with AI\" and One click. Write it in plain English; the AI follows it in both languages."}),
+            hint:"Used wherever AI writes captions. Write it in plain English; the AI follows it in both languages."}),
           tplBox)));
       drawTpl();
     });
@@ -402,26 +270,29 @@ function panelSocialSet(body){
     drawSets();
     body.append(card("Hashtag sets",h("p",{class:"adm-intro",style:"margin:0",text:"Sets used on every post go first, then the set for the post's topic. Each platform keeps only its most hashtags. Arabic posts use the Arabic tags (or the English ones when a set has none)."}),setsBox));
     if (!SS.aiCaptions||typeof SS.aiCaptions!=="object") SS.aiCaptions={...SOCIAL_DEFAULTS.aiCaptions};
-    body.append(card("Captions with AI",h("p",{class:"adm-intro",style:"margin:0",text:"\"Write every caption with AI\" (Create posts, Post pictures and One click) asks the AI for each platform's post in English and Arabic at once, in that platform's style above. It only uses the words on the site, follows Writing help › Approved wording, and never makes up clients, results or numbers. The call to action, the link and your hashtag sets are added after its words."}),
+    body.append(card("Captions with AI",h("p",{class:"adm-intro",style:"margin:0",text:"AI captions (Make a post and Swipe pictures) ask the AI for each platform's post in English and Arabic at once, in that platform's style above. It only uses the words on the site, follows Writing help › Approved wording, and never makes up clients, results or numbers. The call to action, the link and your hashtag sets are added after its words."}),
       h("div",{class:"fields"},
         sField(SS.aiCaptions,"tags","Extra hashtags the AI may suggest (0: only your sets)",{kind:"number",min:0,max:10,step:1,hint:"Added after your hashtag sets."}),
         sField(SS.aiCaptions,"general","Use general industry knowledge (how printing or branding works)",{kind:"toggle",hint:"Facts about Dorma still come only from the site."}),
         sField(SS.aiCaptions,"words","Anything else the AI should always do (optional)",{kind:"area",rows:2,wide:true,placeholder:"For example: keep sentences short and end with a question."}))));
-    body.append(card("Carousel slides",h("div",{class:"fields"},
+    body.append(card("Swipe pictures",h("div",{class:"fields"},
       sField(SS.carousel,"cover","Start with a cover slide (title and first sentence)",{kind:"toggle"}),
       sField(SS.carousel,"max","Most slides",{kind:"number",min:2,max:20,step:1,hint:"Instagram and LinkedIn take up to 10 or more; 10 is a safe default."}),
       sBi(SS.carousel,"end","End slide (empty: no end slide)",{}))));
     /* weekly rhythm */
     const rh=h("div",{class:"soc-sets"});
+    const OPEN_DAYS=new Set();
     const drawRh=()=>{ rh.textContent="";
       SS.rhythm.slice().sort((a,b)=>a.day-b.day).forEach(r=>{ r.topics=Array.isArray(r.topics)?r.topics:[];
         const tps=h("div",{class:"chips"}); const drawT=()=>{ tps.textContent=""; allTopics().forEach(([k,l])=>{ const on=r.topics.includes(k); tps.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),text:l,onclick:()=>{ if (on) r.topics=r.topics.filter(x=>x!==k); else r.topics.push(k); save(); drawT(); }})); }); };
         drawT();
-        rh.append(h("div",{class:"soc-set"},h("div",{class:"fields"},
+        /* on a phone each day is one line until it is opened: the topics alone fill two screens */
+        const day=h("details",{class:"soc-set soc-day",open:!phone()||OPEN_DAYS.has(r.id)||null},h("summary",{text:DAYS[r.day]+(plain(r.label)?" · "+plain(r.label):"")+" · "+r.topics.length+(r.topics.length===1?" topic":" topics")}),h("div",{class:"fields"},
           sField(r,"day","Day",{kind:"select",options:DAYS.slice(1).map((d,i)=>[i+1,d]),onChange:drawRh}),
           sBi(r,"label","Name",{}),
           h("div",{class:"field wide"},h("label",{text:"Topics suggested on this day"}),tps)),
-          h("button",{class:"btn danger sm",type:"button",text:"Remove day",onclick:()=>{ SS.rhythm.splice(SS.rhythm.indexOf(r),1); save(); drawRh(); }}))); });
+          h("button",{class:"btn danger sm",type:"button",text:"Remove day",onclick:()=>{ SS.rhythm.splice(SS.rhythm.indexOf(r),1); save(); drawRh(); }}));
+        day.addEventListener("toggle",()=>{ if (day.open) OPEN_DAYS.add(r.id); else OPEN_DAYS.delete(r.id); }); rh.append(day); });
       rh.append(h("div",{class:"soc-actions"},
         h("button",{class:"btn sm",type:"button",html:IC.plus+"Add a day",onclick:()=>{ SS.rhythm.push({id:"r-"+Date.now().toString(36),day:2,label:{en:"",ar:""},topics:[]}); save(); drawRh(); }}),
         h("button",{class:"btn sm",type:"button",text:"Back to the suggested rhythm",onclick:ev=>confirmInline(ev.currentTarget,"Replace your rhythm with Monday service, Wednesday project or process, Friday gift or print idea?",()=>{ SS.rhythm=JSON.parse(JSON.stringify(SOCIAL_DEFAULTS.rhythm)); save(); drawRh(); },"Replace")})));
@@ -436,4 +307,4 @@ function panelSocialSet(body){
   });
 }
 
-export { panelSocial, panelSocialCal, panelSocialSet, PLAT_IC, sField, sBi, copyText, saveNote, withSocial, langs, LANG_NAME, dayName };
+export { panelSocialCal, openCalendarAt, panelSocialSet, PLAT_IC, sField, sBi, copyText, saveNote, withSocial, langs, LANG_NAME, dayName };

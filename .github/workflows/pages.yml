@@ -2,7 +2,7 @@ name: Test and deploy to GitHub Pages
 
 # Every build also pre-renders the static pages from the published site (scripts/prerender.mjs): one ready-made
 # HTML page per page, blog post and language, plus sitemap.xml, robots.txt and the content copy site-data.json.
-# If that step fails for any reason, the normal site is deployed without them (it works exactly as before).
+# If that step still fails after a second try, nothing is deployed: the last good version stays on the site.
 #
 # Rebuilds after a Publish: the studio asks for one straight away when the "rebuild" edge function has its
 # GitHub token (Supabase secret DORMA_GITHUB_TOKEN, optional). Without it, the check below runs every 15 minutes and
@@ -81,16 +81,22 @@ jobs:
         if: steps.sites.outcome != 'success'
         run: echo "::warning::The other sites' own addresses were not built this time. Dorma deploys as before; the sites still open with ?site=<id>."
       - name: Pre-render static pages
+        # No continue-on-error: a failure stops the deploy, so GitHub Pages keeps serving the last good version.
         id: prerender
-        continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 25
+        env:
+          PRERENDER_STRICT: '1'
         run: |
-          npm install --no-save --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps chromium
-          npx vite-node scripts/prerender.mjs
+          for try in 1 2; do
+            if npm install --no-save --no-audit --no-fund playwright@1.63.0 \
+              && npx playwright install --with-deps chromium \
+              && npx vite-node scripts/prerender.mjs; then exit 0; fi
+            if [ "$try" = 1 ]; then sleep 30; fi
+          done
+          exit 1
       - name: Report pre-render
-        if: steps.prerender.outcome != 'success'
-        run: echo "::warning::Static pages were not built this time. The site deploys without them and works as before (content loads from Supabase)."
+        if: failure() && steps.prerender.outcome == 'failure'
+        run: echo "::error::Static pages were not built, so nothing was deployed. The last good version is still on the site."
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:

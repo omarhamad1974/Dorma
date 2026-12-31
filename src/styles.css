@@ -148,8 +148,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .arrow:hover{border-color:var(--hover,var(--accent))}
 .arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
 .hc-sound[hidden]{display:none}
-/* Social → Ads only carousels: the preview in an ad's shape shows only the carousel */
+/* My carousels: the preview in an ad's shape shows only the carousel */
 html.ad-shape .site-head,html.ad-shape .site-foot,html.ad-shape .crumbs-page,html.ad-shape .bbar,html.ad-shape .studio-pill{display:none !important}
+html.blk-only :is(.site-head,.site-foot,.crumbs-page,.bbar,.wa-float){display:none !important} /* one saved section on its own (Studio → Saved sections) */
+html.blk-only #main{padding-top:0 !important}
+html.blk-only #main > .sec:first-child:not([class*="hero"],[class*="banner"],[class*="cover"],[class*="gate"]){padding-top:clamp(36px,6vw,72px)}
 html.ad-shape .hc{min-height:0}
 .hc-sound[aria-pressed="true"]{border-color:var(--accent)}
 @media (max-width:640px){.hc .tc{display:none}}
@@ -828,16 +831,6 @@ a.btn{text-decoration:none}
 .style-row .chips i:first-child{margin-left:0}
 .style-row .x{width:28px;height:28px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
 .style-row .x svg{width:13px;height:13px;stroke:currentColor;stroke-width:1.6;fill:none}
-.style-prev{position:relative;border-radius:10px;overflow:hidden}
-.sp-hc{position:relative;min-height:340px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--site-ink,#040915);color:var(--site-fg,#eef2fa);--fg:var(--site-fg);--muted:var(--site-muted);--faint:var(--site-faint);--glass:var(--site-glass)}
-.sp-hc .sp-bg{position:absolute;inset:0}
-.sp-hc .sp-bg > canvas,.sp-hc .sp-bg > img,.sp-hc .sp-bg > video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(var(--img-bright,.8))}
-.sp-hc .site-head{position:absolute}
-.sp-hc .site-head .wrap{padding:14px 18px}
-.sp-hc .site-nav{display:flex;gap:18px}
-.sp-content{position:relative;z-index:2;padding:0 18px 22px;display:flex;flex-direction:column;gap:12px}
-.sp-content .eyebrow{color:var(--slide-text,var(--muted))}
-.sp-content .lede{color:var(--slide-text,var(--muted))}
 .style-row input[type=text],.style-save input[type=text],.cpanel input[type=text]{color-scheme:inherit;padding:8px 10px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font-size:.88rem}
 .style-row input[type=text]:focus,.style-save input[type=text]:focus,.cpanel input[type=text]:focus{outline:none;border-color:var(--accent)}
 .goc > .hint{font-size:.8rem;color:var(--muted);line-height:1.5}
@@ -1193,7 +1186,7 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .mode-pill{width:38px;height:38px;padding:0;display:grid;place-items:center}
 .mode-pill svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 /* in light mode heroes, carousels and a header over a hero keep the dark colours (their text sits on pictures) */
-.mode-light .hc,.mode-light .hs,.mode-light .site-head.tone-dark,.mode-light .sp-hc{--ink:var(--dk-ink);--panel:var(--dk-panel);--fg:var(--dk-fg);--muted:var(--dk-muted);--faint:var(--dk-faint);--glass:var(--dk-glass);--heading:var(--dk-heading);--accent:var(--dk-accent);--hover:var(--dk-hover);--accent-soft:var(--dk-accent-soft);--accent-line:var(--dk-accent-line);--accent-glow:var(--dk-accent-glow);color:var(--fg)}
+.mode-light .hc,.mode-light .hs,.mode-light .site-head.tone-dark{--ink:var(--dk-ink);--panel:var(--dk-panel);--fg:var(--dk-fg);--muted:var(--dk-muted);--faint:var(--dk-faint);--glass:var(--dk-glass);--heading:var(--dk-heading);--accent:var(--dk-accent);--hover:var(--dk-hover);--accent-soft:var(--dk-accent-soft);--accent-line:var(--dk-accent-line);--accent-glow:var(--dk-accent-glow);color:var(--fg)}
 .mode-light .site-head.tone-dark{--head-bg:var(--dk-head-bg,transparent);--head-fg:var(--dk-head-fg,var(--dk-fg));--head-link:var(--dk-head-link,var(--dk-muted));--head-accent:var(--dk-head-accent,var(--dk-accent))}
 .mode-light .hs{background:var(--dk-ink)}
 .site-nav.open{background:color-mix(in srgb,var(--ink) 96%,transparent)}
@@ -1557,6 +1550,8 @@ html.menu-open{overflow:hidden}
 .adm .lp.is-min .lp-bar{border-bottom:0}
 /* docked: the studio makes room on the right */
 .adm.lp-split{padding-right:var(--lp-w,560px)}
+/* beside the settings there is less room: the top bar's words shorten and its buttons go on a second row, so Publish is never under the preview */
+@media (min-width:901px) and (max-width:1700px){.adm.lp-split .adm-head > .adm-top{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}.adm.lp-split .adm-head > .adm-top .wf-diff .nl{display:none}}
 .adm .lp[data-layout="split"]{top:0;right:0;bottom:0;width:var(--lp-w,560px);border-radius:0;border-width:0 0 0 1px;box-shadow:none}
 .adm .lp[data-layout="split"] .lp-bar{cursor:default;padding-left:16px}
 .adm .lp[data-layout="split"] .lp-resize{display:none}
@@ -1583,6 +1578,12 @@ html.menu-open{overflow:hidden}
 html:has(.adm .lp[data-layout="sheet"]:not([hidden])){overflow:hidden}
 .dpreview{overscroll-behavior:contain}
 .adm .lp[data-layout="sheet"] .lp-resize{display:none}
+/* Saved sections on phones: the preview stays across the top, the settings scroll under it */
+.adm .lp[data-layout="top"]{top:var(--lp-at,0px);left:0;right:0;width:auto;height:40svh;border-radius:0;border-width:0 0 1px;z-index:29}
+.adm .lp[data-layout="top"] .lp-bar{cursor:default}
+.adm .lp[data-layout="top"] .lp-resize{display:none}
+.adm.lp-top .adm-body{padding-top:calc(40svh + 14px)}
+html:has(.adm.lp-top){scroll-padding-top:calc(40svh + var(--lp-at,0px))}
 @media (max-width:900px){.adm.lp-split{padding-right:0}}
 /* the site inside the preview window */
 .dpreview .studio-pill.floating{display:none}
@@ -1978,12 +1979,6 @@ html:not(.ar-follow) :is([dir=rtl],[dir=rtl] *) :is(.al-center,.al-end,.cta-al-c
 .nm-bar .nm-tag{position:static;max-width:60vw}
 .nm-bar button{all:unset;cursor:pointer;padding:4px 8px;border-radius:5px;background:rgba(255,255,255,.1);font:500 11px/1.3 system-ui,sans-serif;color:#fff}
 .nm-bar button:hover,.nm-bar button:focus-visible{background:rgba(255,255,255,.22)}
-/* "Show 3 other designs" in Edit on page: the designs stacked under the section (embedtools.js drawOpts) */
-.dp-opt{outline:3px dashed #ffcb08;outline-offset:-3px;position:relative}
-.dp-optl{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6em;padding:.35em .35em .35em .9em;border-radius:100px;background:#040915;color:#fff;border:2px solid #ffcb08;box-shadow:0 .6em 2em -.5em rgba(0,0,0,.7);max-width:94vw;white-space:nowrap}
-.dp-optl>span{overflow:hidden;text-overflow:ellipsis;color:#ffcb08}
-.dp-optl-b{border:0;border-radius:100px;padding:.45em 1em;background:#ffcb08;color:#040915;font-weight:700}
-.dp-optl-b:hover,.dp-optl-b:focus-visible{background:#fff}
 
 /* Content → Categories and "Category and auto pictures" (smartpanel.js) */
 .cat-ed-row.is-sub{margin-inline-start:28px}

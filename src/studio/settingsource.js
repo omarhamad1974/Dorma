@@ -42,6 +42,7 @@ export const CHAINS = [
   C('width', 'Width on computers', 'Spacing', 'opt', 'secWidths', 'layout', [['section', 'style.width'], ['site', 'theme.sections.width']]),
   C('rhythm', 'Page rhythm', 'Spacing', 'rhythm', '', 'pages', [['page', 'rhythm']]),
   C('motionLevel', 'Motion level', 'Motion', 'level', '', 'motion', [['page', 'motionLevel'], ['site', 'motion.level']]),
+  C('pageChange', 'Page change', 'Motion', 'opt', 'pageChanges', 'motion', [['page', 'pageChange'], ['site', 'motion.pageChange.style']]),
   C('pageTheme', 'Page theme', 'Spacing', 'theme', '', 'pages', [['page', 'pageTheme']]),
   C('backdrop', 'Section background', 'Background and edges', 'backdrop', '', 'layout', [['section', 'backdrop'], ['page', 'backdrop'], ['site', 'theme.sections.backdrop']]),
   C('animIn', 'Entrance as it scrolls in', 'Motion', 'opt', 'sectionIn', 'layout', [['section', 'anim.in'], ['site', 'motion.sectionFx.in']]),

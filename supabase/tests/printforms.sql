@@ -31,3 +31,16 @@ select 'bad input', public.print_quote('[]'), public.print_quote('{"product":"pf
 select 'sent', public.submit_enquiry('{"kind":"brief","name":"Sam","email":"sam@b.co","message":"Cards","elapsed":9000,"brief":{"print":[{"product":"pf-t","title":"Cards","qty":100,"picks":{"size":["a4"],"must":["x"]},"price":1},{"product":"pf-off","title":"Other","qty":100,"picks":{"size":["a4"]},"price":2}]}}');
 select 'plain message still works', public.submit_enquiry('{"name":"Lee","email":"lee@b.co","message":"hi","elapsed":9000}');
 reset role; select message, brief from public.enquiries where name in ('Sam','Lee');
+-- the rules of the day (0035)
+set role anon; select set_config('test.uid','',false);
+select 'visitor reads the rules (refused)'; select count(*) from public.print_rules;
+select 'visitor keeps rules (refused)'; select public.keep_print_rules('', 'pf-t');
+select 'own size: null', public.print_quote('{"product":"pf-t","qty":100,"picks":{"size":["_own"],"must":["x"]},"own":{"size":"200 × 150 mm"}}');
+select 'forged version', public.submit_enquiry('{"kind":"brief","name":"Ali","email":"ali@b.co","message":"Cards","elapsed":9000,"brief":{"print":[{"product":"pf-t","title":"Cards","qty":100,"picks":{"size":["a4"],"must":["x"]},"rules":"forged"},{"product":"gone","qty":1,"picks":{}}]}}');
+reset role; update public.print_rates set data = jsonb_set(data, '{table,a4,100}', '999') where product = 'pf-t';
+set role anon; select 'after the rates changed', public.submit_enquiry('{"kind":"brief","name":"Mona","email":"mona@b.co","message":"Cards","elapsed":9000,"brief":{"print":[{"product":"pf-t","title":"Cards","qty":100,"picks":{"size":["a4"],"must":["x"]}}]}}');
+reset role; select 'a version each (3 rows: old, new, pf-off)', count(*) from public.print_rules;
+select 'the old request can still be worked out: 200 = 200, 999 = 999', name, j ->> 'price' as shown, public.print_price(r.data -> 'product', r.data -> 'rates', j -> 'qty', j -> 'picks') as again
+  from public.enquiries e, jsonb_array_elements(e.brief -> 'print') j join public.print_rules r on r.version = j ->> 'rules' where e.name in ('Ali', 'Mona') order by name;
+select 'unknown product: no version', j from public.enquiries e, jsonb_array_elements(e.brief -> 'print') j where e.name = 'Ali' and j ->> 'product' = 'gone';
+select set_config('test.uid','00000000-0000-0000-0000-000000000002',false); set role authenticated; select 'library helper sees rules (0)', count(*) from public.print_rules; reset role;

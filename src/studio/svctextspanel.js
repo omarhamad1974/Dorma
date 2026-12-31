@@ -18,8 +18,8 @@ import { checkAi, aiEnabled, tuneBlock } from './ai';
 import { STATUS_TEXT } from './aitext';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { serviceCheck, pairOf } from './servicecheck';
-import { serviceRequest, writePlan, KEY } from './svcrefs';
-import { writeServices, svcPrefs, writeCard } from './svcrefsui';
+import { serviceRequest, writePlan, refStatus, KEY } from './svcrefs';
+import { writeServices, svcPrefs, writeCard, refBadge, refEditor, refLine } from './svcrefsui';
 import { serviceCheckCard } from './servicecheckpanel';
 import { translateOne } from './missingai';
 import { wordCount, partWords, PARTS } from './svctexts';
@@ -43,16 +43,18 @@ export function servicesView(body, redrawAll) {
   if (!rows.length) { body.append(h('div', { class: 'miss-done' }, h('b', { text: 'There are no services yet.' }), h('span', { text: ' Make your services tree under Pages and content → Services and categories.' }), h('button', { class: 'btn sm', type: 'button', text: 'Open Services and categories', onclick: () => openPanel('categories') }))); return; }
   const byId = new Map((D.categories || []).filter((c) => c && c.id).map((c) => [c.id, c]));
   const list = h('div', { class: 'st-list' });
+  const refOf = (id) => refStatus(D).find((x) => x.id === id);
+  const noRef = new Set(refStatus(D).filter((x) => x.state === 'none' && !x.hidden).map((x) => x.id));
   const gapsOf = (r) => r.missingEn.length + r.missingAr.length;
   const search = h('input', { type: 'search', class: 'st-search', placeholder: 'Find a service', value: UI.q, 'aria-label': 'Find a service' });
   search.addEventListener('input', () => { UI.q = search.value; draw(); });
   const chips = h('div', { class: 'lib-kinds', role: 'group', 'aria-label': 'Show' });
   function draw() {
     const q = UI.q.trim().toLowerCase();
-    const shown = rows.filter((r) => !r.off && (UI.filter === 'all' || gapsOf(r)) && (!q || (r.en + ' ' + r.ar).toLowerCase().includes(q)));
-    chips.replaceChildren(...[['gaps', 'Something missing', rows.filter((r) => !r.off && gapsOf(r)).length], ['all', 'Every service', rows.filter((r) => !r.off).length]].map(([v, l, n]) =>
+    const shown = rows.filter((r) => !r.off && (UI.filter === 'all' || (UI.filter === 'noref' ? noRef.has(r.id) : gapsOf(r))) && (!q || (r.en + ' ' + r.ar).toLowerCase().includes(q)));
+    chips.replaceChildren(...[['gaps', 'Something missing', rows.filter((r) => !r.off && gapsOf(r)).length], ['noref', 'Missing reference', rows.filter((r) => !r.off && noRef.has(r.id)).length], ['all', 'Every service', rows.filter((r) => !r.off).length]].map(([v, l, n]) =>
       h('button', { type: 'button', class: 'chip' + (UI.filter === v ? ' on' : ''), 'aria-pressed': UI.filter === v ? 'true' : 'false', text: l + ' (' + n + ')', onclick: () => { UI.filter = v; draw(); } })));
-    list.replaceChildren(...(shown.length ? shown.map((r) => serviceCard(D, byId.get(r.id), r, two)) : [h('div', { class: 'miss-done' }, h('b', { text: UI.filter === 'gaps' ? 'Every service has its texts.' : 'No service matches.' }))]));
+    list.replaceChildren(...(shown.length ? shown.map((r) => serviceCard(D, byId.get(r.id), r, two, refOf)) : [h('div', { class: 'miss-done' }, h('b', { text: UI.q.trim() ? 'No service matches.' : UI.filter === 'gaps' ? 'Every service has its texts.' : UI.filter === 'noref' ? 'Every service has a reference.' : 'No service matches.' }))]));
   }
   body.append(h('div', { class: 'lib-filters lc-filters' }, chips, search), list);
   draw();
@@ -86,16 +88,31 @@ function allCard(D, redrawAll) {
 }
 
 /* ---------- 3. one card per service ---------- */
-function serviceCard(D, c, r, two) {
+function serviceCard(D, c, r, two, refOf) {
   const gaps = r.missingEn.length + r.missingAr.length;
   const det = h('details', { class: 'st-svc' + (gaps ? ' has-gaps' : '') });
   det.open = UI.open.has(c.id);
   let built = false;
-  det.addEventListener('toggle', () => { if (det.open) UI.open.add(c.id); else UI.open.delete(c.id); if (det.open && !built) { built = true; det.append(...PARTS.map((p) => partRow(D, c, p, two))); } });
-  det.append(h('summary', {}, h('span', { class: 'st-name' }, h('b', { text: '\u00a0'.repeat(r.depth * 2) + r.en }), r.ar ? h('span', { dir: 'rtl', lang: 'ar', text: ' · ' + r.ar }) : null),
-    gaps ? h('span', { class: 'miss-badge st-missing', text: gaps + ' missing' }) : h('span', { class: 'miss-badge st-ok', text: 'Complete' }),
+  const refMark = h('span', { class: 'st-ref' }), markRef = () => { const x = refOf(c.id); refMark.replaceChildren(...(x && x.state === 'none' ? [refBadge(x)] : [])); };
+  markRef();
+  const parts = () => [refPart(D, c, refOf, markRef), ...PARTS.map((p) => partRow(D, c, p, two))];
+  det.addEventListener('toggle', () => { if (det.open) UI.open.add(c.id); else UI.open.delete(c.id); if (det.open && !built) { built = true; det.append(...parts()); } });
+  det.append(h('summary', {}, h('span', { class: 'st-name' }, h('b', { text: '\u00a0'.repeat(r.depth * 2) + r.en }), r.ar ? ' · ' : null, r.ar ? h('span', { dir: 'rtl', lang: 'ar', text: r.ar }) : null),
+    gaps ? h('span', { class: 'miss-badge st-missing', text: gaps + (gaps === 1 ? ' text missing' : ' texts missing') }) : h('span', { class: 'miss-badge st-ok', text: 'Complete' }), refMark,
     h('button', { class: 'btn sm', type: 'button', text: 'Go there', title: 'Opens this service in Services and categories', onclick: (e) => { e.preventDefault(); goToService(c, 'text'); } })));
-  if (det.open) { built = true; det.append(...PARTS.map((p) => partRow(D, c, p, two))); }
+  if (det.open) { built = true; det.append(...parts()); }
+  return det;
+}
+
+/** The service's writing reference (svcrefs.js), written right here; open when it is the thing being looked for. */
+function refPart(D, c, refOf, onChange) {
+  const line = h('small', { class: 'hint' }), mark = h('span', {});
+  const paint = () => { const x = refOf(c.id); mark.replaceChildren(refBadge(x)); line.textContent = refLine(D, x); };
+  const det = h('details', { class: 'st-part st-refpart' }, h('summary', {}, h('b', { text: 'Reference for the AI' }), mark, line));
+  let made = false;
+  const fill = () => { if (!made) { made = true; det.append(refEditor(c, () => { paint(); onChange(); })); } };
+  det.addEventListener('toggle', () => { if (det.open) fill(); });
+  paint(); if (UI.filter === 'noref') { det.open = true; fill(); }
   return det;
 }
 

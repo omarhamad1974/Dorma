@@ -1,0 +1,8 @@
+/* ================= SITE STYLES · SHARED LOOK (stylebits.js) ================= */
+.sx .ph{border:0}.sx :is(.sc-tile,.sc-cut,.sc-face,.sc-back,.sc-port,.shw-photo,.shw-stood,.wl-sq,.wl-b,.wl-face,.wl-col figure,.cv-pic,.cv-p,.cv-peek,.cv-fig,.cv-wide)>.ph.shaped{clip-path:none!important}
+.sx .h3{color:var(--fg);margin:0}.sx:not(.md3) p{margin:0}.sec.sx :is(.md3-giant,.display,.h2){color:var(--fg)}
+.sx .ph>*{width:100%;height:100%;object-fit:cover}
+.sx .st-way{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 18px;width:100%;text-align:start;color:var(--fg);cursor:pointer;font:inherit}
+.sx .st-way b{display:inline-flex;align-items:center;gap:.45em}.sx .st-way>span{unicode-bidi:isolate}
+.sx details.st-way{display:block;cursor:default}.sx .tb-form summary{cursor:pointer}
+#main>.sx:first-child{padding-top:calc(var(--head-h,76px) + clamp(40px,7vw,96px))}

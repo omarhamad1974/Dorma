@@ -6,6 +6,7 @@
    The window is pageplanpanel.js; buildPlannedPage makes the page in the draft (the studio's Undo takes it back). */
 import { rulePool } from './smartfill';
 import { inCategory, childCategories } from './libcats';
+import { CONCEPT_PLANS, conceptByKind, conceptStamp } from './concepts';
 
 const str = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' ? v.en || v.ar || '' : '');
 
@@ -20,6 +21,10 @@ export const PAGE_KINDS = [
   { id: 'case', label: 'A case study (one project)', say: 'The brief, what you did, the pictures and the client’s words.' },
   { id: 'contact', label: 'Contact', say: 'Ways to reach you and the main questions.' },
 ];
+/** The questions the planner asks: the full list for a made-to-measure page, or just the page and its look for a ready (standard) page. */
+export const PLAN_STEPS = ['What is this page?', 'Which service or category?', 'What should visitors do?', 'What do you have ready?', 'How long, and which look?', 'Suggested sections'];
+export const READY_STEPS = ['What is this page?', 'Which look?'];
+export const stepsFor = (ready) => (ready ? READY_STEPS.slice() : PLAN_STEPS.slice());
 /** What visitors should do at the end. */
 export const PAGE_GOALS = [
   { id: 'price', label: 'Ask for a price', say: 'A quote request form (service, quantity, deadline).' },
@@ -75,15 +80,15 @@ export function haveTicks(counts) {
 /* One slot = one section. tid = template id, alts = other designs of the same kind, need = a HAVE key that must be
    ticked, rank = how important (lower first when the page is short), why = the line shown beside it. */
 const S = (id, tid, alts, rank, why, need = '') => ({ id, tid, alts, rank, why, need });
-const HERO = (tid = 'hero-page') => S('hero', tid, ['hero-page', 'hero-full', 'hero-3d-cmyk'].filter((x) => x !== tid), 0, 'Opens the page with a heading and a picture.');
+const HERO = (tid = 'hero-page') => S('hero', tid, ['hero-page', 'hero-full'].filter((x) => x !== tid), 0, 'Opens the page with a heading and a picture.');
 const PLANS = {
   service: [HERO(),
     S('intro', 'image-right', ['image-left', 'service-detail', 'about-statement'], 1, 'Says what the service is, beside a picture.'),
     S('subs', 'services-cards', ['services-tiles', 'bento-services', 'tabs-services'], 2, 'Shows the services under this one.', 'subs'),
     S('features', 'service-features', ['features', 'cards-4-icons'], 2, 'What is included, in short points.'),
     S('gallery', 'gallery-masonry', ['gallery-mosaic', 'slider-work-3d', 'bento-work'], 2, 'Shows your work in this category.', 'pictures'),
-    S('pairs', 'compare', ['compare-wide', 'before-after'], 3, 'Before and after, because you have labelled pairs.', 'pairs'),
-    S('video', 'video-head', ['video', 'video-short'], 4, 'A video of this work.', 'videos'),
+    S('pairs', 'compare', ['before-after'], 3, 'Before and after, because you have labelled pairs.', 'pairs'),
+    S('video', 'video-head', ['video-short'], 4, 'A video of this work.', 'videos'),
     S('steps', 'steps-print', ['steps', 'steps-cards', 'project-steps'], 3, 'How the job goes, step by step.'),
     S('materials', 'materials-soft', ['paper-types'], 6, 'Materials and finishes to choose from (you add them).'),
     S('quotes', 'quotes', ['quotes-3'], 5, 'Clients’ words, because you have some on the site.', 'quotes'),
@@ -117,7 +122,7 @@ const PLANS = {
     S('team', 'team', ['team-round'], 6, 'The people behind the work (you add them).')],
   guide: [HERO(),
     S('article', 'article', ['service-article'], 1, 'The explanation, with headings.'),
-    S('tabs', 'tabs-pills', ['tabs-side', 'accordion'], 3, 'Options side by side in tabs.'),
+    S('tabs', 'tabs-pills', ['tabs-side'], 3, 'Options side by side in tabs.'),
     S('gallery', 'gallery-masonry', ['gallery-mosaic'], 4, 'Pictures that show the difference.', 'pictures'),
     S('faq', 'faq-2col', ['faq', 'faq-print'], 2, 'Answers to the usual questions.'),
     S('related', 'related-auto', [], 5, 'More to read (fills itself).')],
@@ -125,14 +130,14 @@ const PLANS = {
     S('intro', 'image-right', ['image-left', 'image-big'], 1, 'What, when and where.'),
     S('steps', 'steps', ['steps-cards', 'story'], 3, 'The programme or how to take part.'),
     S('gallery', 'gallery-mosaic', ['gallery-masonry', 'slider-work-3d'], 2, 'Pictures from the event or your stand.', 'pictures'),
-    S('video', 'video-head', ['video'], 4, 'A video.', 'videos'),
+    S('video', 'video-head', ['video-short'], 4, 'A video.', 'videos'),
     S('faq', 'faq', ['faq-2col'], 4, 'Practical questions.')],
   case: [HERO(),
     S('overview', 'case-overview', ['image-right'], 1, 'The client’s need and what you made.'),
     S('story', 'case-story', ['steps', 'project-steps'], 2, 'What you did, step by step.'),
     S('gallery', 'case-gallery', ['gallery-masonry', 'bento-work'], 2, 'The project’s pictures.', 'pictures'),
-    S('pairs', 'compare', ['compare-wide'], 3, 'Before and after, because you have labelled pairs.', 'pairs'),
-    S('video', 'video-head', ['video'], 4, 'A video of the project.', 'videos'),
+    S('pairs', 'compare', ['before-after'], 3, 'Before and after, because you have labelled pairs.', 'pairs'),
+    S('video', 'video-head', ['video-short'], 4, 'A video of the project.', 'videos'),
     S('quotes', 'case-quote', ['quotes'], 3, 'The client’s words, because you have some on the site.', 'quotes'),
     S('related', 'related-auto', [], 5, 'Similar work (fills itself).')],
   contact: [HERO(),
@@ -141,8 +146,8 @@ const PLANS = {
 };
 /** The last step for each goal (contact pages end with their own form unless another goal is picked). */
 const ACTIONS = {
-  price: S('action', 'quote-form', ['brief-campaign', 'cta-quote'], 0, 'Ends with the quote request form.'),
-  brief: S('action', 'brief-campaign', ['quote-form', 'planner-tiles'], 0, 'Ends with the project brief form.'),
+  price: S('action', 'brief-campaign', ['cta-quote', 'contact'], 0, 'Ends with a form: what they need, then a price from you.'),
+  brief: S('action', 'brief-campaign', ['planner-tiles', 'contact'], 0, 'Ends with the project brief form.'),
   whatsapp: S('action', 'cta-whatsapp', ['cta-whatsapp-offer', 'cta-three'], 0, 'Ends with a WhatsApp band.'),
   call: S('action', 'cta-call', ['cta-three', 'cta-talk'], 0, 'Ends with a call band.'),
   wishlist: S('action', 'cta-talk', ['cta-quote', 'cta-three'], 0, 'Ends with a soft invitation to send the wish list or talk.'),
@@ -155,7 +160,7 @@ const ACTIONS = {
  * (shown greyed with the reason, never ticked). Wish list pages always get the products section.
  */
 export function suggestSections({ kind = 'service', goal = 'price', have = {}, length = 'medium' } = {}) {
-  const base = (PLANS[kind] || PLANS.service).map((s) => ({ ...s }));
+  const base = (PLANS[kind] || CONCEPT_PLANS[kind] || PLANS.service).map((s) => ({ ...s })); // a page kind, or a page concept (concepts.js)
   if (goal === 'wishlist' && !base.some((s) => s.id === 'shop')) base.splice(1, 0, S('shop', 'shop-grid', ['shop-cards', 'shop-compact'], 1, 'Products to add to the wish list.'));
   const action = ACTIONS[goal] || ACTIONS.price;
   if (!(kind === 'contact' && goal === 'read')) base.push({ ...action });
@@ -198,9 +203,11 @@ export function pageId(cfg, title) {
  * @returns {any}
  */
 export function buildPlannedPage(cfg, { rows = [], title = null, category = '', kind = 'service' } = {}, make) {
-  const t = title && (str(title) || '').trim() ? title : { en: (PAGE_KINDS.find((k) => k.id === kind) || PAGE_KINDS[0]).label, ar: '' };
-  const page = { id: pageId(cfg, t), title: { en: str(t.en ?? t) || 'New page', ar: (t && t.ar) || '' }, nav: false, layout: 'cinematic', sections: [] };
+  const named = PAGE_KINDS.find((k) => k.id === kind) || conceptByKind(kind) || PAGE_KINDS[0];
+  const t = title && (str(title) || '').trim() ? title : { en: named.label || named.name, ar: '' };
+  const page = { id: pageId(cfg, t), title: { en: str(t.en ?? t) || (t && t.ar ? '' : 'New page'), ar: (t && t.ar) || '' }, nav: false, layout: 'cinematic', sections: [] };
   if (category) page.category = category;
+  const stamp = conceptStamp(kind); if (stamp) page.concept = stamp; // which page concept it was made from (concepts.js)
   rows.filter((r) => r && r.on).forEach((r) => {
     const s = make(r.tid); if (!s) return;
     if (r.id === 'hero' && title && str(title)) s.title = { en: str(title.en ?? title), ar: title.ar || '' };

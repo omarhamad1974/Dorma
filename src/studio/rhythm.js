@@ -11,7 +11,7 @@ export const RHYTHMS = [
   ["bold", "Bold: strong tint on every second section, big headings, wide"],
   ["editorial", "Editorial: heading beside the content, sides alternate, soft tint"]
 ];
-const SKIP = new Set(["hero", "heroCarousel", "hero3d", "forCover", "spotCover", "pageBanner", "banner", "photo", "video", "marquee", "logoWall", "slider3d", "lottie"]);
+const SKIP = new Set(["hero", "heroCarousel", "hero3d", "modelHero", "forCover", "spotCover", "pageBanner", "banner", "photo", "video", "marquee", "logoWall", "slider3d", "lottie"]);
 const PRESET = {
   calm: { tone: "soft", pad: 1.1 },
   bold: { tone: "deep", pad: 1.25, wrap: 1440, big: true },

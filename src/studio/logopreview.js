@@ -5,7 +5,7 @@
    - The setup of a photo is its Product mockups record (cfg.mockups.photos, mockup.js), found by the photo's Library id, so
      a photo is set up once for both tools. `ready: true` = the team pressed "Use this for every logo".
    - The setup is required: such a product stays off the site until its first photo is ready (logoHeld). It shows, marked,
-     in Preview draft. Client catalogues (presentations) leave it out of new copies too.
+     in the full page preview. Client catalogues (presentations) leave it out of new copies too.
    - A visitor's logo stays in their browser (localStorage); nothing is uploaded.
    Pure: no DOM, pictures arrive as pixel arrays. Site: logopreviewsite.js. Studio: logosetup.js. tests/logopreview.test.ts. */
 import { inCategory } from './libcats';

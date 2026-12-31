@@ -5,7 +5,7 @@ const list = [{ kind: 'image' }, { kind: 'image' }, { kind: 'video', duration: 7
 
 describe('library types', () => {
   it('has Images, Videos, Music, Animations and Documents chips', () => {
-    expect(TYPE_GROUPS.map(g => g[1])).toEqual(['All', 'Images', 'Videos', 'Music', 'Animations', 'Documents', 'Scenes']);
+    expect(TYPE_GROUPS.map(g => g[1])).toEqual(['All', 'Images', 'Videos', 'Music', 'Animations', 'Documents', '3D models', 'Scenes']);
   });
   it('maps old filter values', () => {
     expect(typeGroup('pdf')).toBe('doc'); expect(typeGroup('article')).toBe('doc'); expect(typeGroup('nope')).toBe(''); expect(typeGroup('audio')).toBe('audio');

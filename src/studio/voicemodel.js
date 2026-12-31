@@ -3,8 +3,10 @@
    the quick commands the studio understands by itself (no AI use), yes / no answers, and checking and
    describing the steps Gemini plans. No DOM here, so tests/voice.test.ts runs it in Node. */
 
+import { MAGIC_DEFAULT, tidyMagic } from './magicword';
+
 /** Settings, kept in the draft under ai.voice (Writing help → AI writer → Voice control). */
-export const VOICE_DEFAULTS = { enabled: true, commands: true, confirm: 'changes', speak: false, arabic: 'ar-AE', english: 'en-US', magic: 'bingo, بينغو', magicListen: false };
+export const VOICE_DEFAULTS = { enabled: true, commands: true, confirm: 'changes', speak: false, arabic: 'ar-AE', english: 'en-US', magic: MAGIC_DEFAULT, magicListen: false };
 export const ARABIC_VOICES = [['ar-AE', 'Arabic (UAE)'], ['ar-SA', 'Arabic (Saudi Arabia)'], ['ar-EG', 'Arabic (Egypt)'], ['ar-JO', 'Arabic (Jordan)'], ['ar-LB', 'Arabic (Lebanon)'], ['ar-KW', 'Arabic (Kuwait)'], ['ar-QA', 'Arabic (Qatar)']];
 export const ENGLISH_VOICES = [['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['en-IN', 'English (India)'], ['en-AU', 'English (Australia)']];
 export const CONFIRM_OPTIONS = [['changes', 'Ask before every change (recommended)'], ['never', 'Only ask before Publish']];
@@ -13,6 +15,7 @@ export function voiceSettings(D) {
   const ai = D && D.ai; if (!ai) return { ...VOICE_DEFAULTS };
   const v = ai.voice && typeof ai.voice === 'object' && !Array.isArray(ai.voice) ? ai.voice : {};
   ai.voice = { ...VOICE_DEFAULTS, ...v };
+  ai.voice.magic = tidyMagic(ai.voice.magic);
   if (!ARABIC_VOICES.some(x => x[0] === ai.voice.arabic)) ai.voice.arabic = VOICE_DEFAULTS.arabic;
   if (!ENGLISH_VOICES.some(x => x[0] === ai.voice.english)) ai.voice.english = VOICE_DEFAULTS.english;
   if (!CONFIRM_OPTIONS.some(x => x[0] === ai.voice.confirm)) ai.voice.confirm = VOICE_DEFAULTS.confirm;
@@ -55,7 +58,7 @@ const PHRASES = [
   ['undo', /^(undo|undo that|go back|take that back|تراجع|تراجع عن ذلك|الغاء اخر تغيير)$/],
   ['redo', /^(redo|redo that|اعادة|اعد|اعادة التغيير)$/],
   ['publish', /^(publish|publish (it|now|the site|the changes|changes)|انشر|نشر|انشر الان|انشر الموقع|انشر التغييرات)$/],
-  ['preview', /^(preview|preview (the )?draft|show (the )?draft|معاينة|معاينة المسودة|اعرض المسودة)$/],
+  ['preview', /^(preview|((open|show) )?(the )?full page( preview)?|preview (the )?draft|show (the )?draft|معاينة|معاينة المسودة|الصفحة كاملة|اعرض المسودة)$/],
   ['livePreview', /^((open |show |close |hide )?(the )?live preview|المعاينة المباشرة|افتح المعاينة المباشرة)$/],
   ['outline', /^((open |show |go to )?(the )?outline|المخطط|افتح المخطط)$/],
   ['help', /^(help|what can i say|what can you do|مساعدة|ماذا اقول|ماذا يمكنني ان اقول)$/],
@@ -88,7 +91,7 @@ export function placesFrom(index, max = 300) {
 
 /* ---------- checking and describing a plan ---------- */
 const clip = (s, n = 70) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-const SIMPLE = { undo: 'Undo the last change', redo: 'Redo', preview: 'Show Preview draft', livePreview: 'Open or close the live preview', outline: 'Open Outline', publish: 'Publish the draft to the live site' };
+const SIMPLE = { undo: 'Undo the last change', redo: 'Redo', preview: 'Show the draft full page', livePreview: 'Open or close the live preview', outline: 'Open Outline', publish: 'Publish the draft to the live site' };
 /** Steps that only move around the studio, so they can run without asking. */
 export const isMove = s => ['go', 'tab', 'outline', 'livePreview', 'preview', 'find'].includes(s.do) || (s.do === 'click' && s.open === true);
 

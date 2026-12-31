@@ -1,5 +1,5 @@
 /* ================= PRINT ORDER FORMS (printformsite.js, printformspanel.js) ================= */
-.pf{border:1px solid var(--faint);border-radius:calc(var(--radius,10px) + 4px);padding:clamp(16px,3vw,32px);background:color-mix(in srgb,var(--panel,var(--bg)) 70%,transparent);scroll-margin-top:90px}
+.pf:not(.ph,.fl-picture){border:1px solid var(--faint);border-radius:calc(var(--radius,10px) + 4px);padding:clamp(16px,3vw,32px);background:color-mix(in srgb,var(--panel,var(--bg)) 70%,transparent);scroll-margin-top:90px}
 .pf h3:focus{outline:none}
 .pf-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
 .pf-card{display:flex;flex-direction:column;gap:6px;text-align:start;padding:16px;border-radius:calc(var(--radius,10px) + 2px);border:1px solid var(--faint);background:transparent;color:var(--fg);font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
@@ -19,8 +19,18 @@
 .pf-you{margin:28px 0 16px}
 .pf-basket{margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--faint)}.pf-basket h4{margin:0 0 8px;font-size:1rem}
 .pf-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:10px 0}.pf-line>div{flex:1 1 200px;min-width:0}.pf-line small{display:block;color:var(--muted)}
+.pf.pf-3d{padding:clamp(12px,2vw,24px)}.pb+.pf-price{margin-top:24px}
+/* a choice that can't be made now keeps its place, with the reason in words */
+.pf-tick.off{border-style:dashed;cursor:not-allowed;border-radius:14px}.pf-tick.off:hover{border-color:var(--faint)}.pf-tick.off>span{color:var(--muted)}.pf-tick .pf-why{flex-basis:100%;color:var(--fg);font-size:.8rem;line-height:1.4;text-align:start}.pf-tick .pf-why[hidden]{display:none}
+.pf-tick.off,.pf-tick:has(.pf-why:not([hidden])){flex-wrap:wrap;max-width:300px;border-radius:14px}
+.pf-prob{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:10px 14px;border-inline-start:3px solid #e5484d;background:color-mix(in srgb,#e5484d 10%,transparent);border-radius:var(--radius,8px)}.pf-prob[hidden]{display:none}.pf-prob p{margin:0;flex:1 1 200px}.pf-prob .bf-chip{min-height:44px}
+.pf-share{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:8px}.pf-share .bf-back{min-height:44px;padding:8px 0}.pf-share input{flex:1 1 100%;min-width:0;padding:10px 12px;border:1px solid var(--faint);border-radius:var(--radius,8px);background:transparent;color:var(--fg);font-size:16px}
 /* studio */
 .pfe-g{border:1px solid var(--faint);border-radius:8px;padding:12px;margin:0 0 10px;background:var(--field-bg)}
+.pf-thing{display:block;width:92px;height:84px;margin-bottom:4px;transition:transform .35s cubic-bezier(.2,.7,.2,1)}.pf-card:hover .pf-thing{transform:translateY(-3px) rotate(-3deg)}
+@media (prefers-reduced-motion:reduce){.pf-thing{transition:none}}
+.pf-to3d{justify-self:start;grid-column:1/-1}
+.pfe-look{margin-top:10px}.pfe-look summary{cursor:pointer;padding:8px 0;color:var(--muted);font-size:.88rem}.pfe-o.pfe-l{display:grid;grid-template-columns:minmax(110px,1fr) minmax(150px,1fr) repeat(auto-fit,minmax(150px,1.4fr));gap:6px 10px;padding:8px 0}.pfe-o.pfe-l input{grid-column:auto;grid-row:auto;width:100%}.pfe-o.pfe-l b{font-weight:600}
 .pfe-opts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .pfe-o{display:flex;align-items:center;gap:6px}.pfe-o input{flex:1;min-width:0}
 .pfe-tools{display:flex;gap:2px;justify-content:flex-end}
@@ -34,3 +44,7 @@
 @media (max-width:600px){.pf-cards{grid-template-columns:1fr 1fr;gap:10px}.pf-card{padding:12px}.pf-card small{display:none}
 .pfe-o{display:grid;grid-template-columns:1fr 32px 32px;padding-bottom:6px;border-bottom:1px solid var(--faint)}.pfe-o input{grid-column:1;width:100%}.pfe-o input:first-child{grid-row:1}.pfe-o .x{grid-row:1}
 .pfe-t :is(th[scope=row],td:first-child){position:sticky;inset-inline-start:0;z-index:1;white-space:normal;min-width:104px;max-width:128px;background:var(--panel)}.pfe-t th[scope=col]:first-child{position:sticky;inset-inline-start:0;z-index:1;background:var(--panel)}}
+@media (max-width:600px){.pfe-o.pfe-l{grid-template-columns:1fr}}
+
+.pfe-r{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--faint)}.pfe-r>b{font-weight:600}.pfe-nums{display:flex;flex-wrap:wrap;gap:8px 14px}.pfe-nums label{flex:1 1 90px;max-width:160px;justify-content:flex-end;display:flex;flex-direction:column;gap:3px;font-size:.85rem;color:var(--muted)}.adm .pfe-nums input,.pfe-nums input{width:100%;min-width:0}
+.pfe-nots{display:flex;flex-wrap:wrap;gap:6px}

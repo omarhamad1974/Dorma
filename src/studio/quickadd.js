@@ -1,16 +1,19 @@
 /* ================= STUDIO › QUICK ADD AND REORDER =================
    Pages → Sections and modals → Sections:
-   - A "+" line between any two sections (and above the first) opens one gallery: my saved blocks, ready-made
+   - A "+" line between any two sections (and above the first) opens one gallery: my saved sections, ready-made
      templates and plain section types, each with a drawing, searchable. A pick goes in at exactly that spot.
    - Each section gets a Move menu (up, down, top, bottom, to another page or modal) and keyboard moves on its handle
      (arrow up / down), next to drag and drop.
    The gallery also serves Edit on page ("Add a section below"). The model is pagetools.js. */
+import { asTemplate, fillNew } from './followservice';
 import { h, plain } from './core';
 import { Store } from './store';
 import { SECTION_BLANK, SECTION_TYPES } from './data';
 import { previewHtml } from './typepick';
 import { galleryEntries, galleryTopics, searchGallery, groupGallery, pushRecentKey, sectionForEntry, GALLERY_FILTERS, RECIPES, moveWithin, moveTargets, moveToHost } from './pagetools';
 import { MODAL_TEMPLATES } from './blocks';
+import { designById, specDrawing } from './davinci';
+import { mixById } from './davincikeep';
 import './pagetools.css';
 
 const RECENT_KEY = 'dorma.quickAddRecent';
@@ -28,30 +31,32 @@ let OPEN = null;
  *   where: a short line saying where the pick goes ("Between Hero and Services").
  *   newModal: also offers ready-made modals (a whole pop-up); filter: the chip to start on ("modal", "template"…).
  */
-export function openQuickAdd({ inModal = false, newModal = false, filter: startFilter = 'all', where = '', onAdd, root = null }) {
+export function openQuickAdd({ inModal = false, newModal = false, filter: startFilter = 'all', where = '', category = '', siblings = [], onAdd, root = null }) {
   if (OPEN) OPEN();
   const D = Store.draft, all = galleryEntries(D, SECTION_TYPES, { inModal, newModal });
   let filter = startFilter, q = '', topic = 'all';
   const back = document.activeElement;
-  const search = h('input', { type: 'search', class: 'qa-q', placeholder: 'Search ' + all.length + ' sections and blocks (e.g. photos, cards, questions)', 'aria-label': 'Search sections and blocks' });
+  const search = h('input', { type: 'search', class: 'qa-q', placeholder: 'Search ' + all.length + ' sections (e.g. photos, cards, questions)', 'aria-label': 'Search sections' });
   const chips = h('div', { class: 'qa-chips', role: 'tablist', 'aria-label': 'Show' });
   const grid = h('div', { class: 'qa-grid' });
   const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey, true); OPEN = null; if (back && back.isConnected && back.focus) back.focus({ preventScroll: true }); };
   const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const pick = (entry, mode) => {
-    const sec = sectionForEntry(D, entry, SECTION_BLANK, mode); if (!sec) return;
+    const sec = sectionForEntry(D, entry, SECTION_BLANK, mode, category); if (!sec) return;
+    if (mode !== 'linked' || entry.kind !== 'block') fillNew(D, sec, category, siblings); // the page has a service: the new part comes with it
+    if (entry.kind === 'template' && !sec.fill) asTemplate(sec); // no service yet: all of it is sample, ready to be swapped
     saveRecent(pushRecentKey(readRecent(), entry.key));
     close(); onAdd(sec, entry, mode);
   };
   const tile = (e) => {
-    const pv = e.kind === 'recipe' ? recipeThumb(e.id) : e.kind === 'modal' ? modalThumb(e.id) : previewHtml(e.kind === 'template' ? 'template' : 'section', e.kind === 'template' ? e.id : e.type);
+    const pv = e.kind === 'davinci' && mixById(D, e.id) ? previewHtml('section', e.type) : e.kind === 'davinci' ? specDrawing((designById(D, e.id) || {}).spec, D.theme) : e.kind === 'recipe' ? recipeThumb(e.id) : e.kind === 'modal' ? modalThumb(e.id) : previewHtml(e.kind === 'template' ? 'template' : 'section', e.kind === 'template' ? e.id : e.type);
     const t = h('div', { class: 'qa-tile k-' + e.kind },
       h('span', { class: 'qa-th' + (e.kind === 'recipe' ? ' qa-stack' : e.kind === 'modal' ? ' qa-stack qa-modal' : ''), html: pv || '<span class="tp-sc tp-plain"><b>' + (e.label || '?').charAt(0) + '</b></span>' }),
       h('span', { class: 'qa-lab', text: e.label }),
       e.hint ? h('span', { class: 'qa-hint', text: e.hint }) : null);
     if (e.kind === 'block') {
       t.append(h('span', { class: 'qa-two' },
-        h('button', { type: 'button', class: 'btn sm primary', html: LINK + 'Linked', title: 'Shows the saved block. Edit it once under Blocks and every place changes', onclick: () => pick(e, 'linked') }),
+        h('button', { type: 'button', class: 'btn sm primary', html: LINK + 'Linked', title: 'Shows the saved section. Edit it once under Saved sections and every place changes', onclick: () => pick(e, 'linked') }),
         h('button', { type: 'button', class: 'btn sm', html: COPY + 'Copy', title: 'A copy to change here only', onclick: () => pick(e, 'copy') })));
     } else {
       t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'Add ' + e.label);
@@ -90,12 +95,12 @@ export function openQuickAdd({ inModal = false, newModal = false, filter: startF
   drawTopics();
   search.addEventListener('input', () => { q = search.value; draw(); });
   search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const f = grid.querySelector('.qa-tile[role=button]'); if (f) f.click(); } if (e.key === 'ArrowDown') { e.preventDefault(); const f = grid.querySelector('.qa-tile[tabindex], .qa-tile button'); if (f) f.focus(); } });
-  const panel = h('div', { class: 'qa-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Add a section or block' },
+  const panel = h('div', { class: 'qa-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Add a section' },
     h('div', { class: 'qa-head' },
-      h('div', { class: 'qa-ttl' }, h('h2', { text: 'Add a section or block' }), where ? h('p', { class: 'qa-where', text: where }) : null),
+      h('div', { class: 'qa-ttl' }, h('h2', { text: 'Add a section' }), where ? h('p', { class: 'qa-where', text: where }) : null),
       h('button', { type: 'button', class: 'qa-x', 'aria-label': 'Close', title: 'Close (Esc)', html: X, onclick: close })),
     h('div', { class: 'qa-tools' }, search, chips, topics), grid,
-    h('p', { class: 'qa-foot', text: (Store.draft.blocks || []).length ? 'Saved blocks: Linked shows the block (edit it once, every place changes). Copy gives this page its own.' : 'Tip: any section can be saved as a block (open it → Save as block) and then added from here on other pages.' }));
+    h('p', { class: 'qa-foot', text: (Store.draft.blocks || []).length ? 'Saved sections: Linked shows the saved section itself (edit it once, every place changes). Copy gives this page its own.' : 'Tip: you can keep any section (open it → Save to use later) and then added from here on other pages.' }));
   const scrim = h('div', { class: 'qa-scrim', onclick: (e) => { if (e.target === scrim) close(); } }, panel);
   (root || document.querySelector('.adm') || document.body).append(scrim);
   document.addEventListener('keydown', onKey, true);

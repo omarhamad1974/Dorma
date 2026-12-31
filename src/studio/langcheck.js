@@ -10,6 +10,9 @@ import { siteEyebrowsHidden, galleryTitlesHidden, GALLERY_TITLE_TYPES } from './
 import { SKIP_KEYS, readBox, modalFields } from './translate';
 import { connections } from './connections';
 import { boxRole } from './fillmissing';
+import { blockById } from './blocks';
+import { withoutTest } from './testpage';
+import { savedPanel } from './adcarousels';
 
 const isTx = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => k === 'en' || k === 'ar');
 const P = (v) => (isTx(v) ? String(v.en || v.ar || '') : v == null ? '' : String(v));
@@ -70,7 +73,7 @@ export function languageGaps(cfg, types, { hidden: withHidden = false, empty = f
 /**
  * Every visitor-facing text box of the site, once each (the same places Language check looks at), whatever its
  * languages: { obj, key, kind, label, where:[…], go, page, modal, sec, hidden, need:'ar'|'en'|'', en, ar, field }.
- * Linked blocks are read from the block itself (one box however many pages show it).
+ * Linked saved sections are read from the block itself (one box however many pages show it).
  * Used by Language check and by "Arabic for the whole site" (sitearabic.js).
  * With empty on, boxes with no words in either language are listed too (need:'both'), but only the ones a page
  * normally fills (fillmissing.js boxRole "main"; "optional" ones such as eyebrows and second buttons with optional on).
@@ -82,6 +85,7 @@ export function languageGaps(cfg, types, { hidden: withHidden = false, empty = f
  */
 export function siteTexts(cfg, types, { empty = false, optional = false, hidden: withHidden = false } = {}) {
   if (!cfg || typeof cfg !== 'object') return [];
+  cfg = withoutTest(cfg);
   const rows = [], seen = new WeakMap();
   let reach = null;
   try { reach = connections(cfg).reverse; } catch { reach = []; }
@@ -108,9 +112,9 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
   const sectionRows = (sec, base, hostEyebrows) => {
     if (!sec || typeof sec !== 'object') return;
     let s = sec, go = { ...base.go, section: sec.id }, where = base.where;
-    if (sec.type === 'block') { // a linked block: its words live in the block, shown here
-      const b = (Array.isArray(cfg.blocks) ? cfg.blocks : []).find((x) => x && x.id === sec.blockId); if (!b || !b.section) return;
-      s = b.section; go = { panel: 'blockLib', sel: b.id }; where = [...where, 'Block: ' + (P(b.name) || b.id)];
+    if (sec.type === 'block') { // a linked saved section: its words live in the block, shown here
+      const b = blockById(cfg, sec.blockId); if (!b || !b.section) return;
+      s = b.section; go = { panel: savedPanel(b.id), sel: b.id }; where = [...where, (b.carousel ? 'Carousel: ' : 'Saved section: ') + (P(b.name) || b.id)];
     }
     const T = types[s.type]; if (!T) return;
     const name = P(s.title) || P(s.eyebrow) || T.label || s.type;
@@ -156,6 +160,13 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
     const base = { where: ['Client need: ' + (P(n.title) || n.id)], go: { panel: 'needs', sel: n.id }, hidden: !!n.hidden };
     [['title', 'text', 'Name'], ['text', 'area', 'Short line'], ['desc', 'area', 'Longer text']].forEach(([key, kind, label]) => add({ obj: n, key, kind, label, path: [label] }, base));
   });
+  (cfg.categories || []).forEach((c) => { // a service's own kind of pop-up (tablemodel.js)
+    const p = c && c.popKind && c.pop; if (!p || typeof p !== 'object') return;
+    const base = { where: ['Service: ' + (P(c.label) || c.id), 'Its pop-up'], go: { panel: 'categories', sel: c.id }, hidden: !!c.off };
+    const keys = { compare: [['beforeLabel', 'text', 'Before words'], ['afterLabel', 'text', 'After words']], name: [['plate', 'text', 'Words on the picture'], ['ask', 'text', 'Line over the box']] }[c.popKind] || [];
+    keys.forEach(([key, kind, label]) => { if (P(p[key])) add({ obj: p, key, kind, label, path: [label] }, base); }); // empty = the built-in words
+    if (c.popKind === 'pick' || c.popKind === 'steps') (p.items || []).forEach((it) => { if (!it || typeof it !== 'object') return; [['title', 'text', 'Name'], ['text', 'area', 'Line']].forEach(([key, kind, label]) => { if (P(it[key])) add({ obj: it, key, kind, label, path: [P(it.title) || label, label] }, { ...base, hidden: base.hidden || !!it.hidden }); }); });
+  });
   (cfg.branches || []).forEach((b) => { // company branches (branches.js)
     if (!b || typeof b !== 'object') return;
     const base = { where: ['Branch: ' + (P(b.title) || b.id)], go: { panel: 'branches', sel: b.id }, hidden: !!b.hidden };
@@ -164,8 +175,11 @@ export function siteTexts(cfg, types, { empty = false, optional = false, hidden:
   (((cfg.shop || {}).print || {}).products || []).forEach((p) => { // print order forms (printforms.js)
     const nm = P(p.title) || p.id, base = { where: ['Print order form: ' + nm], go: { panel: 'printForms', sel: p.id }, hidden: !!p.hidden };
     [['title', 'text', 'Name'], ['text', 'area', 'Short line']].forEach(([key, kind, label]) => add({ obj: p, key, kind, label, path: [label] }, base));
+    if (p.v3 && P(p.v3.name)) add({ obj: p.v3, key: 'name', kind: 'text', label: 'Name printed on it', path: ['In 3D'] }, base);
     (p.groups || []).forEach((g) => { const b = { ...base, hidden: base.hidden || !!g.hidden };
       add({ obj: g, key: 'label', kind: 'text', label: 'Question', path: [P(g.label), 'Question'] }, b);
+      (g.options || []).forEach((o) => { if (P(o.help)) add({ obj: o, key: 'help', kind: 'text', label: 'Line under a choice', path: [P(g.label), P(o.label)] }, { ...b, hidden: b.hidden || !!o.hidden }); });
+      (g.options || []).forEach((o) => { if (P(o.why)) add({ obj: o, key: 'why', kind: 'text', label: 'Why it can\'t be chosen', path: [P(g.label), P(o.label)] }, { ...b, hidden: b.hidden || !!o.hidden }); });
       if (P(g.help)) add({ obj: g, key: 'help', kind: 'text', label: 'Help', path: [P(g.label), 'Help'] }, b);
       (g.options || []).forEach((o) => { if (/[^\d\s.,×x+-]/.test(P(o.label))) add({ obj: o, key: 'label', kind: 'text', label: 'Choice', path: [P(g.label), 'Choice'] }, { ...b, hidden: b.hidden || !!o.hidden }); }); });
   });

@@ -1,7 +1,7 @@
-/* ================= SURPRISE ME · LEVELS, WOW AND REFERENCES =================
-   Pure helpers (no DOM; tested in tests/surprisewow.test.ts) for the "How bold" choice of Surprise me:
+/* ================= DA VINCI · LEVELS, WOW AND REFERENCES =================
+   Pure helpers (no DOM; tested in tests/surprisewow.test.ts) for the "How bold" choice of Da Vinci:
    - Tidy: calm moods, at most one eye-catching effect per section.
-   - Bold: the mixes Surprise me has always made (at most two eye-catching effects).
+   - Bold: the mixes Da Vinci has always made (at most two eye-catching effects).
    - Wow: uses much more of what the studio can do, to present services and capabilities in fresh ways:
      the 3D slider, the moving-picture 3D hero, moving strips, a picture inside a word or a halftone mask, flows you can
      explore (tabs or reveal panels with pictures), flows under a section, a timeline, tile grids with big and wide tiles,
@@ -112,7 +112,7 @@ export const WOW_MOODS = [
     bgfx: ['aurora', 'ink', 'bubbles', 'morph', 'goo', 'orbits'], moving: ['blob', 'cmyk'], line: ['wave', 'loop'], edge: ['wave', 'curveIn'], icon: ['float', 'glow'], flow: ['blur', 'rise'], cta: ['breathe', 'glow'] },
 ];
 const LOUD_HEAD = new Set(['gradient', 'shimmer', 'glow', 'cmyk', 'outline', 'marker']);
-const HEROES = new Set(['hero', 'pageBanner', 'heroCarousel', 'hero3d']);
+const HEROES = new Set(['hero', 'pageBanner', 'heroCarousel', 'hero3d', 'modelHero']);
 const ITEM_KINDS = new Set(['cards', 'features', 'steps', 'tabs', 'bento', 'division']);
 const CARD_KINDS = new Set(['cards', 'features', 'bento', 'tabs', 'services', 'steps']);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -199,7 +199,7 @@ function flowItems(M, uid, n = 5) {
 export function wowFlow(M, md, rng, uid, { display = null, name = '' } = {}) {
   const design = choose('flowDesign', ['orbit', 'path', 'timeline', 'row', 'orbit', 'path'], rng);
   const disp = display !== null ? display : any(['tabs', 'reveal', 'row', 'tabs'], rng);
-  return { id: uid('f'), name: name || (P(M.title) ? P(M.title) + ' flow' : 'Wow flow'), separator: any(['dots3', 'chevron', 'line', 'none'], rng), size: any(['m', 'l'], rng), design,
+  return { id: uid('f'), name: name || (P(M.title) ? P(M.title) + ' flow' : 'Wow flow'), separator: any(['dots3', 'chevron', 'line', 'none'], rng), size: any(['m', 'l'], rng), design, look: M.items.length >= 3 && picsFor(M).length >= 3 ? 'show' : '', // big and moving (flowshow.js) where a flow has the room
     progress: design === 'path' || design === 'timeline', display: disp, details: true,
     anim: { mode: 'items', preset: any(md.flow, rng), duration: 0.8, stagger: 0.12, delay: 0 }, custom: { anim: true, colors: false }, colors: {},
     items: flowItems(M, uid) };

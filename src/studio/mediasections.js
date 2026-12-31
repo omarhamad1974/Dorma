@@ -31,6 +31,17 @@ function head(sec, cls) {
 /* ---------- Video (YouTube) ---------- */
 const PLAY_SVG = '<svg viewBox="0 0 68 48" aria-hidden="true"><path class="vp-bg" d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3Z"/><path d="M27 34.5V13.5L45 24Z" fill="#fff"/></svg>';
 
+/** The picture before a video plays: the studio's, else YouTube's own still (lazy, so it costs nothing below the fold). Also used by videoshow.js. */
+export function videoCover(cfg, sec, id, ar) {
+  let cover = null;
+  if (sec.cover && mediaItem(cfg, sec.cover)) { cover = mediaNode(cfg, sec.cover, { w: 1600, hh: Math.round(1600 / ar) }); }
+  if (!cover) { cover = h('img', { src: thumbUrl(id, ar >= 1 ? 'max' : 'hq'), alt: '', loading: 'lazy', decoding: 'async' });
+    cover.addEventListener('error', () => { if (!cover.src.includes('hqdefault')) cover.src = thumbUrl(id, 'hq'); }, { once: true });
+    // maxresdefault is not made for every video: YouTube then sends a tiny 120px grey picture instead of an error.
+    cover.addEventListener('load', () => { if (cover.naturalWidth && cover.naturalWidth <= 120 && !cover.src.includes('hqdefault')) cover.src = thumbUrl(id, 'hq'); }); }
+  cover.classList.add('vid-cover'); return cover;
+}
+
 /**
  * opts.preview: the studio's draft preview. A video without a usable link shows a note there and nothing to visitors.
  */
@@ -50,14 +61,7 @@ export function videoSection(cfg, sec, { preview = false } = {}) {
 
   const frame = h('div', { class: 'vid-frame' + (sec.round !== false && width !== 'full' ? ' round' : '') });
   frame.style.aspectRatio = ratio; frame.style.setProperty('--ar', String(ar)); frame.style.setProperty('--vw', (FRACTION[width] * 100) + '%');
-  // Cover: the studio's picture, else YouTube's own still (lazy, so it costs nothing below the fold).
-  let cover = null;
-  if (sec.cover && mediaItem(cfg, sec.cover)) { cover = mediaNode(cfg, sec.cover, { w: 1600, hh: Math.round(1600 / ar) }); }
-  if (!cover) { cover = h('img', { src: thumbUrl(id, ar >= 1 ? 'max' : 'hq'), alt: '', loading: 'lazy', decoding: 'async' });
-    cover.addEventListener('error', () => { if (!cover.src.includes('hqdefault')) cover.src = thumbUrl(id, 'hq'); }, { once: true });
-    // maxresdefault is not made for every video: YouTube then sends a tiny 120px grey picture instead of an error.
-    cover.addEventListener('load', () => { if (cover.naturalWidth && cover.naturalWidth <= 120 && !cover.src.includes('hqdefault')) cover.src = thumbUrl(id, 'hq'); }); }
-  cover.classList.add('vid-cover');
+  const cover = videoCover(cfg, sec, id, ar);
   const btn = h('button', { type: 'button', class: 'vid-play', 'aria-label': ui('Play video') + (label !== ui('Play video') ? ': ' + label : '') },
     h('span', { class: 'vid-ic', html: PLAY_SVG }), sec.playLabel ? h('span', { class: 'vid-lbl', text: sec.playLabel }) : null);
   btn.addEventListener('click', () => {

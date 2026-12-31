@@ -10,6 +10,7 @@ const KIND = {
   video: ['.mp4', '.webm'],
   pdf: ['.pdf'],
   audio: ['.mp3', '.m4a', '.aac', '.wav', '.ogg'],
+  model: ['.glb'], // 3D models
   lottie: ['.json'], // Lottie animations (index.json itself is skipped below)
 };
 const kindOf = (f) => Object.keys(KIND).find((k) => KIND[k].includes(extname(f).toLowerCase()));
@@ -22,6 +23,7 @@ const walk = (dir) => {
     if (st.isDirectory()) { walk(p); continue; }
     const kind = kindOf(name);
     if (!kind) continue;
+    if (kind === 'image' && readdirSync(dir).includes(name.replace(/\.[^.]+$/, '.glb'))) continue; // the picture of a 3D model, not a Library picture
     const path = relative(ROOT, p).split(sep).join('/');
     files.push({ path, kind, category: path.includes('/') ? path.split('/')[0] : '', size: st.size, modified: st.mtime.toISOString().slice(0, 10) });
   }

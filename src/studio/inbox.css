@@ -38,3 +38,5 @@
   .adm .ib-meta{grid-column:2}
   .adm .ib-detail{padding-inline-start:6px}
 }
+
+.ib-print{display:grid;gap:8px;margin:10px 0}.ib-job{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:10px 12px;border:1px solid var(--faint);border-radius:8px}.ib-job .hint{flex-basis:100%}.ib-job .hint:empty{display:none}.ib-job .hint p{margin:2px 0}

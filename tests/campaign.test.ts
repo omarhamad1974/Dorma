@@ -33,7 +33,7 @@ describe('Campaign builder', () => {
     expect(post.hideAt).toBe('2027-03-31');
     expect(r.entries.length).toBe(5); // 3 networks + carousel + video
     expect(r.entries.every((e: any) => e.campaign === camp.id && e.status === 'planned')).toBe(true);
-    expect(r.entries.find((e: any) => e.label.endsWith('carousel')).date).toBe('2027-03-03');
+    expect(r.entries.find((e: any) => e.label.endsWith('swipe pictures')).date).toBe('2027-03-03');
     expect(r.entries[0].en.length).toBeGreaterThan(0);
     expect(camp.pieces.every((p: any) => p.status === 'draft')).toBe(true);
   });

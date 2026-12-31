@@ -1,0 +1,4 @@
+/* ================= PRINT EFFECTS: THE BUTTONS (effectsite.js) ================= */
+.fxb{min-height:44px;min-width:44px;padding:0 16px;border-radius:99px;border:1px solid color-mix(in srgb,var(--fg) 38%,transparent);background:none;color:var(--fg);font:600 .92rem/1.2 var(--body);cursor:pointer}
+.fxb[hidden]{display:none}.fxb:hover{background:color-mix(in srgb,var(--fg) 10%,transparent)}.fxb:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.fxb-go{background:var(--accent);color:var(--ink);border-color:transparent;padding:0 22px}.fxb-go:hover{background:var(--accent);filter:brightness(1.08)}

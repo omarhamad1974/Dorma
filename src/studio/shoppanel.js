@@ -19,7 +19,7 @@ const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const canEdit = () => !Admin.readOnly;
 
-/** Where each product shows: the shop sections on pages, in modals and in saved blocks. */
+/** Where each product shows: the shop sections on pages, in modals and in saved sections. */
 function shopPlaces(D) {
   const out = [];
   const look = (list, where, go) => (list || []).forEach((s) => {
@@ -28,7 +28,7 @@ function shopPlaces(D) {
   });
   (D.pages || []).forEach((p) => look(p.sections, 'Page: ' + (plain(p.title) || p.id), () => { Admin.sel.pages = p.id; openPanel('pages'); }));
   (D.modals || []).forEach((m) => look(m.sections, 'Pop-up: ' + (m.name || plain(m.title) || m.id), () => { Admin.sel.modals = m.id; openPanel('modals'); }));
-  (D.blocks || []).forEach((b) => { if (b.section && b.section.type === 'shop') out.push({ where: 'Block: ' + plain(b.name), go: () => { Admin.sel.blockLib = b.id; openPanel('blockLib'); }, sec: b.section, hidden: false }); });
+  (D.blocks || []).forEach((b) => { if (b.section && b.section.type === 'shop') out.push({ where: 'Saved section: ' + plain(b.name), go: () => { Admin.sel.blockLib = b.id; openPanel('blockLib'); }, sec: b.section, hidden: false }); });
   return out;
 }
 
@@ -49,8 +49,8 @@ export function panelShop(body) {
   const typeOpts = () => productTypeOptions(D);
   const wrap = h('div'); body.append(card('Products (' + D.products.length + ')', wrap));
   const tools = h('div', { class: 'pr-tools' });
-  if (canEdit()) tools.append(h('button', { class: 'btn sm', type: 'button', html: IC.plus + 'Add 4 sample products', title: 'Marked as samples: they show only in Preview draft, never to visitors. Replace their words and pictures, then untick Sample.',
-    onclick: () => { const l = sampleProducts(D); Admin.sel.products = l[0].id; touch(); toast('Added 4 sample products. They show only in Preview draft until you untick Sample.'); openPanel('shop'); } }));
+  if (canEdit()) tools.append(h('button', { class: 'btn sm', type: 'button', html: IC.plus + 'Add 4 sample products', title: 'Marked as samples: they show only in the full page preview, never to visitors. Replace their words and pictures, then untick Sample.',
+    onclick: () => { const l = sampleProducts(D); Admin.sel.products = l[0].id; touch(); toast('Added 4 sample products. They show only in the full page preview until you untick Sample.'); openPanel('shop'); } }));
   wrap.append(tools);
   if (!D.products.length) wrap.append(h('p', { class: 'adm-intro', text: 'No products yet. Press New product, or add four samples to try the layouts.' }));
   const kind = (p) => [plain(typeName(D, p.type)) || 'No category', priceText(p, D.shop.currency || ''), p.catOnly ? 'only in catalogues' : '', p.sample ? 'sample' : '', p.hidden ? 'hidden' : '', { photo: STATE_WORDS.photo, setup: STATE_WORDS.setup }[logoState(D, p)]].filter(Boolean).join(' · ');
@@ -99,7 +99,7 @@ export function productDetail(D, p, redrawList, typeOpts, { back = 'shop' } = {}
   const ch = () => { redrawList(); };
   const out = [];
   const head = h('div', { class: 'pr-tools' },
-    p.sample ? h('span', { class: 'shop-flag', text: 'Sample: shows only in Preview draft' }) : null,
+    p.sample ? h('span', { class: 'shop-flag', text: 'Sample: shows only in the full page preview' }) : null,
     p.hidden ? h('span', { class: 'shop-flag', text: 'Hidden from visitors' }) : null,
     h('span', { class: 'hint', text: 'Card: ' + priceText(p, D.shop.currency || '') + (minQty(p) > 1 ? ' · MOQ ' + minQty(p) : '') }));
   if (canEdit()) {
@@ -125,7 +125,7 @@ export function productDetail(D, p, redrawList, typeOpts, { back = 'shop' } = {}
   out.push(card('Service page', fieldsFor(p, [['page', 'select', 'Its service page (a button in the pop-up opens it)', { options: pageOpts, preview: false }]], ch),
     h('p', { class: 'hint', text: 'Products made from a service in Catalogues keep the page here. The button opens the page on the site.' })));
   out.push(card('Showing', fieldsFor(p, [['hidden', 'toggle', 'Hidden: not shown to visitors'],
-    ['catOnly', 'toggle', 'Only in catalogues: not in "Every product" or category Shop sections (it still shows where it is picked)'], ['sample', 'toggle', 'Sample: only in Preview draft (never to visitors, can\'t be sent in a wish list)']], ch)));
+    ['catOnly', 'toggle', 'Only in catalogues: not in "Every product" or category Shop sections (it still shows where it is picked)'], ['sample', 'toggle', 'Sample: only in the full page preview (never to visitors, can\'t be sent in a wish list)']], ch)));
   return out;
 }
 

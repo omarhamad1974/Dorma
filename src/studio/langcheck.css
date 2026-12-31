@@ -42,6 +42,10 @@
 .st-svc>summary::-webkit-details-marker{display:none}
 .st-name{flex:1 1 220px;min-width:0}
 .st-part{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--faint)}
+/* its reference for the AI, folded over the texts */
+.st-refpart{display:block}
+.st-refpart>summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;cursor:pointer}
+.st-ref:empty{display:none}
 .st-part:first-of-type{margin-top:8px}
 .st-count{opacity:.75}
 .st-count.off{color:var(--warn,#f0b44c);opacity:1}

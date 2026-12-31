@@ -45,6 +45,7 @@ describe('Spotlight pages: who and where', () => {
     ['', 'home', 'about', 'post/secret-post'].forEach((id) => expect(spotGate(c, { id, now: NOW })).toBe(p));
     expect(spotGate(c, { id: 'about', now: NOW, team: true })).toBe(null);
     expect(seesSite({})).toBe(false); expect(seesSite({ canEdit: false, perms: {} })).toBe(false);
+    expect(seesSite({ canEdit: false, perms: { dish: 'edit' } })).toBe(false);
     expect(seesSite({ canEdit: false, perms: { words: 'view' } })).toBe(true); expect(seesSite({ canEdit: true })).toBe(true);
   });
   it('before the site shows on the home page, until the visitor goes on', () => {

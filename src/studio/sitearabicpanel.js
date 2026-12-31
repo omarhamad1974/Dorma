@@ -64,7 +64,7 @@ function draw() {
   fillReq();
   checkAi().then((s) => { if (s && s.limit) { st.used = s.used; st.limit = s.limit; fillReq(); } });
 
-  el.append(h('p', { class: 'hint pw-hint', text: 'Translates the English of every page, section, pop-up, flow, published post, linked block and the site\'s own words (footer, menus) with Write with AI, a few boxes per request. Names, numbers, links and pictures stay as they are, and your Approved wording is followed. A safety copy is saved first, you see everything that was filled, and Undo puts it all back.' + (withHidden ? ' Hidden parts and drafts are included (the switch below).' : ' Only what visitors can see; tick "Include hidden parts and drafts" below for the rest.') }));
+  el.append(h('p', { class: 'hint pw-hint', text: 'Translates the English of every page, section, pop-up, flow, published post, linked saved section and the site\'s own words (footer, menus) with Write with AI, a few boxes per request. Names, numbers, links and pictures stay as they are, and your Approved wording is followed. A safety copy is saved first, you see everything that was filled, and Undo puts it all back.' + (withHidden ? ' Hidden parts and drafts are included (the switch below).' : ' Only what visitors can see; tick "Include hidden parts and drafts" below for the rest.') }));
 
   /* 1. fill what is missing */
   el.append(h('b', { class: 'pw-sub', text: 'Fill all missing Arabic' }),

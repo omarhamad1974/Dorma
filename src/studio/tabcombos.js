@@ -12,22 +12,21 @@ export const COMBOS = [
     parts: [['clients', 'People'], ['pipeline', 'Board']] },
   { id: 'messages', label: 'Messages', say: 'What visitors sent from the site\'s forms, and the form settings.',
     parts: [['inbox', 'Messages'], ['inboxSet', 'Contact form settings']] },
-  { id: 'prices', label: 'Price requests', say: 'Prices asked from your team, and who receives them.',
-    parts: [['rfq', 'Price requests'], ['rfqSet', 'Settings']] },
   { id: 'textIcons', label: 'Text and icons', say: 'Fonts, title and text sizes, and how every icon looks.',
     parts: [['text', 'Text'], ['iconLook', 'Icons']] },
   { id: 'cards', label: 'Cards and buttons', say: 'The small parts inside a section: cards, rows, linked items and buttons.',
     parts: [['cards', 'Cards'], ['buttons', 'Buttons']] },
   { id: 'header', label: 'Header, logo and menus', say: 'The header, its menu and button, the logo, the phone menu and WhatsApp.',
     parts: [['headerMenu', 'Header and menu'], ['logo', 'Logo'], ['bottomBar', 'Phone bottom menu'], ['waButton', 'WhatsApp button']] },
-  { id: 'post', label: 'Make a post', say: 'One click, single posts, carousel posts, ads-only carousels and post pictures.',
-    parts: [['socialQuick', 'One click'], ['social', 'Single post'], ['socialCarousel', 'Carousel post'], ['socialAds', 'Ads only carousel'], ['socialImage', 'Post pictures']] },
+  { id: 'carousels', label: 'My carousels', say: 'Make a carousel once, then use it on pages, in videos and as swipe pictures.',
+    parts: [['carouselLib', 'Carousels'], ['socialCarousel', 'Swipe pictures and PDF']] },
   { id: 'plan', label: 'Calendar and saved', say: 'When each post goes out, and everything you made, ready to reuse.',
     parts: [['socialCal', 'Posting calendar'], ['socialSaved', 'Saved work']] },
-  { id: 'basics', label: 'Site basics', say: 'The site\'s name, languages, numbers and branches, and how it looks on Google.',
-    parts: [['site', 'Name, languages and numbers'], ['branches', 'Branches'], ['seo', 'Google and sharing']] },
-  { id: 'videos', label: 'Videos', say: 'Ready video templates and the video maker.',
-    parts: [['socialTemplates', 'Video templates'], ['socialVideo', 'Video maker']] },
+  { id: 'basics', label: 'Site basics', say: 'Name, languages, numbers, branches, Google, and your print prices.',
+    parts: [['site', 'Name, languages and numbers'], ['branches', 'Branches'], ['seo', 'Google and sharing'], ['printCosts', 'Print prices']] },
+  /* quiet: one screen, no chips. It starts on a choice (a template or your own); the template editor opens from there */
+  { id: 'videos', label: 'Video', say: 'Make a video from a ready template or from your own things.', quiet: true,
+    parts: [['socialVideo', 'Video'], ['socialTemplates', 'Video template']] },
   { id: 'campaign', label: 'Campaigns', say: 'Build a campaign, then see what each one brought in.',
     parts: [['campaigns', 'Campaign builder'], ['campaignResults', 'Campaign results']] },
 ];
@@ -61,7 +60,7 @@ export function tabRow(keys, ok = (_k) => true, last = {}) {
     if (seen.has(c.id)) return;
     seen.add(c.id);
     const shown = partsShown(c, ok).map(([p]) => p).filter((p) => keys.includes(p));
-    const key = shown.includes(last[c.id]) ? last[c.id] : shown[0];
+    const key = !c.quiet && shown.includes(last[c.id]) ? last[c.id] : shown[0];
     out.push({ key, label: shown.length > 1 ? c.label : null, combo: shown.length > 1 ? c : null, keys: shown });
   });
   return out;
@@ -70,7 +69,7 @@ export function tabRow(keys, ok = (_k) => true, last = {}) {
 /** Small headings over the tabs of an area with many of them: area → [heading, its panel keys]. */
 export const TAB_HEADS = {
   content: [['Pages', ['pages', 'modals', 'flows']], ['Services', ['categories', 'needs']],
-    ['Shop', ['shop', 'printForms', 'catalogues']], ['News', ['blog']], ['Set-up', ['site', 'branches', 'seo', 'import']]],
+    ['Shop', ['shop', 'printForms', 'catalogues']], ['News', ['blog']], ['Set-up', ['site', 'branches', 'seo', 'printCosts', 'import']]],
 };
 /**
  * A tab row (or plain keys on phones) sorted under its headings. No headings for the area, or tabs under one heading

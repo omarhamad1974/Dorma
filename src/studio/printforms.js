@@ -4,7 +4,8 @@
 
    cfg.shop.print = { note, products:[{ id, title, text, media, icon, service, hidden, instant, groups, qtys, otherQty }] }
      group  = { id, label, help, kind:'one'|'many'|'number'|'text', required, hidden, options:[{ id, label, hidden }] }
-   A pick on a form = { product, qty, other, picks:{ [group id]: [option ids] | number | text } }; '_ask' = "Not sure, advise me".
+   A pick on a form = { product, qty, other, picks:{ [group id]: [option ids] | number | text }, own }; '_ask' = "Not sure, advise me", '_own' = own[group id].
+   What goes with what (pages per binding, choices that clash, a size of their own) and links to a job: printrules.js.
 
    RATES ARE PRIVATE: they are never part of the site settings (those are public). They live in the table print_rates
    (0028_print_forms.sql), one row per product:
@@ -14,6 +15,8 @@
    visitors get theirs from print_quote() in the database, which must follow the same rules (supabase/tests/printforms.sql). */
 
 export const ASK = '_ask';
+/** The pick of a visitor who sets their own size (printrules.js); the size is job.own[question id]. It never has a rate. */
+export const OWN = '_own';
 export const KINDS = [['one', 'Pick one'], ['many', 'Tick several'], ['number', 'A number (such as pages)'], ['text', 'A short answer']];
 export const MAX_BY = 2;
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -31,10 +34,12 @@ export function cleanQtys(v) {
 
 export const OPTION_BLANK = () => ({ id: rid('o'), label: T2('', ''), hidden: false });
 export const GROUP_BLANK = () => ({ id: rid('g'), label: T2('New question', 'سؤال جديد'), help: '', kind: 'one', required: false, hidden: false, options: [OPTION_BLANK()] });
-export const PRINT_BLANK = () => ({ id: rid('pf'), title: T2('New print product', 'منتج مطبوع جديد'), text: '', media: '', icon: '', service: '', hidden: false, instant: false, groups: [], qtys: [100, 250, 500, 1000], otherQty: true });
+export const PRINT_BLANK = () => ({ id: rid('pf'), title: T2('New print product', 'منتج مطبوع جديد'), text: '', media: '', icon: '', service: '', hidden: false, instant: false, v3: {}, groups: [], qtys: [100, 250, 500, 1000], otherQty: true });
 
 /** Fills gaps in older saves. Changes cfg.shop in place. */
+const SWITCHES = { share: false, look: '', tryLogo: true, inks: true, scale: true, tryTitle: '' };
 export function normalizePrint(cfg) {
+  (Array.isArray(cfg.pages) ? cfg.pages : []).forEach((q) => (Array.isArray(q && q.sections) ? q.sections : []).forEach((s) => { if (s && s.type === 'printForms') Object.keys(SWITCHES).forEach((k) => { if (s[k] === undefined) s[k] = SWITCHES[k]; }); })); // sections saved before the 3D look
   if (!isObj(cfg.shop)) cfg.shop = {};
   const p = isObj(cfg.shop.print) ? cfg.shop.print : {};
   cfg.shop.print = p;
@@ -50,9 +55,13 @@ export function normalizePrint(cfg) {
 }
 
 export const printProducts = (cfg) => (((cfg && cfg.shop) || {}).print || {}).products || [];
+/** A standard product in the page's language, like the rest of the settings (core.js localize). */
+const inLang = (v, l) => (!l ? v : Array.isArray(v) ? v.map((x) => inLang(x, l)) : isObj(v) ? ('en' in v && 'ar' in v ? v[l] || v.en : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, inLang(x, l)]))) : v);
+const standardOne = (cfg, id) => inLang(STANDARD().find((p) => p.id === id), cfg && cfg.__lang);
 /** What visitors see: products not hidden (only = one product's id), with their shown questions and choices. */
 export function shownProducts(cfg, only = '') {
-  return printProducts(cfg).filter((p) => p && !p.hidden && (!only || p.id === only)).map((p) => ({ ...p, groups: shownGroups(p) }));
+  const all = printProducts(cfg), ready = only && !all.some((p) => p && p.id === only) ? [standardOne(cfg, only)].filter(Boolean) : []; // a ready 3D section shows its standard product before it is on the list
+  return [...all, ...ready].filter((p) => p && !p.hidden && (!only || p.id === only)).map((p) => ({ ...p, groups: shownGroups(p) }));
 }
 export const shownGroups = (p) => (p.groups || []).filter((g) => g && !g.hidden).map((g) => ({ ...g, options: (g.options || []).filter((o) => o && !o.hidden) }))
   .filter((g) => (g.kind !== 'one' && g.kind !== 'many') || g.options.length);
@@ -66,7 +75,8 @@ export function tapOption(kind, now, id) {
 }
 /** Questions still open: required groups without an answer, and '_qty'. */
 export function missingOnJob(p, job) {
-  const out = shownGroups(p).filter((g) => g.required && !answered((job.picks || {})[g.id])).map((g) => g.id);
+  const no = (g) => { const v = (job.picks || {})[g.id]; return (g.required && !answered(v)) || (Array.isArray(v) && v.includes(OWN) && !str((job.own || {})[g.id])); };
+  const out = shownGroups(p).filter(no).map((g) => g.id);
   if (!(+job.qty > 0) && !str(job.other)) out.push('_qty');
   return out;
 }
@@ -112,6 +122,7 @@ export function rateGaps(product, rates, name = (x) => String(x || '')) {
   const rows = rateRows(product, R.by), empty = rows.length * product.qtys.length - rows.reduce((n, r) => n + product.qtys.filter((q) => (R.table[r.key] || {})[String(q)] != null).length, 0);
   if (!product.qtys.length) out.push('Add at least one quantity.');
   if (empty) out.push(empty + (empty === 1 ? ' box' : ' boxes') + ' in the price table still empty.');
+  groups.filter((g) => g.kind === 'one' && isObj(g.own) && g.own.on).forEach((g) => out.push('“' + name(g.label) + '”: a size the visitor sets is always priced by hand.'));
   groups.filter((g) => !R.by.includes(g.id)).forEach((g) => {
     if (g.kind === 'text') { out.push('“' + name(g.label) + '” is a typed answer, so a job that fills it in is always priced by hand.'); return; }
     if (g.kind === 'number') { if (!R.num[g.id]) out.push('“' + name(g.label) + '” has no price.'); return; }
@@ -126,14 +137,16 @@ export function jobLines(product, job, W = (s) => s) {
   const out = [];
   shownGroups(product).forEach((g) => {
     const v = (job.picks || {})[g.id]; if (!answered(v)) return;
-    out.push({ q: str(g.label), a: Array.isArray(v) ? v.map((id) => (id === ASK ? W('Not sure, advise me') : str((g.options.find((o) => o.id === id) || {}).label))).filter(Boolean).join(', ') : str(v) });
+    out.push({ q: str(g.label), a: Array.isArray(v) ? v.map((id) => (id === ASK ? W('Not sure, advise me') : id === OWN ? W('Your own size') + ' ' + str((job.own || {})[g.id], 60) : str((g.options.find((o) => o.id === id) || {}).label))).filter(Boolean).join(', ') : str(v) + (g.kind === 'number' && g.count ? ' (' + W(g.count === 'in' ? 'cover included' : 'without the cover') + ')' : '') });
   });
   return out;
 }
+/** The visitor's own sizes that are really chosen. */
+export const ownOf = (job) => Object.fromEntries(Object.entries(job.own || {}).filter(([g, v]) => str(v) && Array.isArray((job.picks || {})[g]) && job.picks[g].includes(OWN)));
 export const jobQty = (job) => str(job.other, 60) || (+job.qty > 0 ? (+job.qty).toLocaleString('en-US') : '');
 /** The Inbox message: kind 'brief', readable text, and the jobs as JSON so the database can add the price it worked out. */
 export function printPayload(cfg, jobs, state, { words = (s) => s, lang = '', page = '' } = {}) {
-  const W = words, c = state.contact || {}, find = (id) => printProducts(cfg).find((p) => p.id === id);
+  const W = words, c = state.contact || {}, find = (id) => printProducts(cfg).find((p) => p.id === id) || standardOne(cfg, id);
   const list = (jobs || []).map((j) => ({ j, p: find(j.product) })).filter((x) => x.p), lines = [], answers = [];
   list.forEach(({ j, p }, i) => {
     if (i) lines.push('');
@@ -149,17 +162,20 @@ export function printPayload(cfg, jobs, state, { words = (s) => s, lang = '', pa
     service: names.join(', ').slice(0, 300), quantity: list.map((x) => jobQty(x.j)).join(', ').slice(0, 100), deadline: str(state.date, 40),
     message: lines.join('\n').slice(0, 4500), lang, page,
     brief: { v: 1, services: [...new Set(list.map((x) => x.p.service).filter(Boolean))].map((id) => ({ id })), answers: answers.slice(0, 60), notes: str(state.notes, 2000),
-      print: list.slice(0, 10).map(({ j, p }) => ({ product: p.id, title: str(p.title, 120), qty: +j.qty > 0 && !str(j.other) ? Math.round(+j.qty) : null, picks: j.picks || {} })) },
+      print: list.slice(0, 10).map(({ j, p }) => ({ product: p.id, title: str(p.title, 120), qty: +j.qty > 0 && !str(j.other) ? Math.round(+j.qty) : null, picks: j.picks || {}, ...(Object.keys(ownOf(j)).length ? { own: ownOf(j) } : {}) })) },
   };
 }
 
 /* ---------- the standard products (general print-trade options, no prices; Omar edits them) ---------- */
 const SIZE = { a3: ['A3 (29.7 × 42 cm)', 'A3 (29.7 × 42 سم)'], a4: ['A4 (21 × 29.7 cm)', 'A4 (21 × 29.7 سم)'], a5: ['A5 (14.8 × 21 cm)', 'A5 (14.8 × 21 سم)'], a6: ['A6 (10.5 × 14.8 cm)', 'A6 (10.5 × 14.8 سم)'],
   a2: ['A2 (42 × 59.4 cm)', 'A2 (42 × 59.4 سم)'], a1: ['A1 (59.4 × 84.1 cm)', 'A1 (59.4 × 84.1 سم)'] };
-const PAPER = { gloss: ['Gloss coated', 'كوشيه لامع'], matte: ['Matte coated', 'كوشيه مط'], offset: ['Offset', 'ورق طبع (أوفست)'], ivory: ['Bristol / ivory', 'بريستول / آيفوري'], kraft: ['Kraft', 'كرافت'], sticker: ['Sticker paper', 'ورق استيكر'], vinyl: ['Sticker vinyl', 'فينيل لاصق'] };
-const FIN = { mlam: ['Matte lamination', 'سلوفان مط'], glam: ['Gloss lamination', 'سلوفان لامع'], round: ['Rounded corners', 'زوايا دائرية'], uv: ['Spot UV', 'سبوت يو في'], foil: ['Foil', 'بصمة فويل'], emboss: ['Embossing', 'طباعة بارزة'] };
+const PAPER = { gloss: ['Gloss coated', 'كوشيه لامع'], matte: ['Matte coated', 'كوشيه مط'], offset: ['Offset', 'ورق طبع (أوفست)'], ivory: ['Bristol / ivory', 'بريستول / آيفوري'], kraft: ['Kraft', 'كرافت'], sticker: ['Sticker paper', 'ورق استيكر'], vinyl: ['Sticker vinyl', 'فينيل لاصق'], banner: ['Banner', 'بانر'], mesh: ['Mesh banner', 'بانر شبكي'], canvas: ['Canvas', 'كانفاس'], foam: ['Foam board', 'فوم بورد'] };
+const FIN = { mlam: ['Matte lamination', 'سلوفان مط'], glam: ['Gloss lamination', 'سلوفان لامع'], round: ['Rounded corners', 'زوايا دائرية'], uv: ['Spot UV', 'سبوت يو في'], foil: ['Foil', 'بصمة فويل'], emboss: ['Embossing', 'طباعة بارزة'], eyelets: ['Metal eyelets', 'عيون معدنية'] };
 const SIDES = [['s1', 'One side', 'وجه واحد'], ['s2', 'Two sides', 'وجهان']];
-const BIND = [['staple', 'Stapled', 'تدبيس'], ['glue', 'Glued spine', 'تجليد بالغراء'], ['wire', 'Wire', 'تجليد سلك']];
+const BIND = [['staple', 'Stapled', 'تدبيس'], ['glue', 'Glued spine', 'تجليد بالغراء']]; // only what Dorma confirmed (27 Dec 2026): no wire, no hard cover
+/* a stapled sheet is four pages, a glued leaf is two */
+const bind = () => { const g = group('bind', 'Binding', 'التجليد', BIND, 'one', true); g.options.forEach((o) => { o.pages = { step: o.id === 'staple' ? 4 : 2, min: '', max: '' }; }); return g; };
+const own = (g) => ({ ...g, own: { on: true, min: '', max: '' } });
 const from = (map, ids) => ids.map((id) => [id, ...map[id]]);
 const group = (id, en, ar, opts, kind = 'one', required = false) => ({ id, label: T2(en, ar), help: '', kind, required, hidden: false, options: opts.map(([o, a, b]) => ({ id: o, label: T2(a, b), hidden: false })) });
 const size = (ids) => group('size', 'Size', 'المقاس', Array.isArray(ids[0]) ? ids : from(SIZE, ids), 'one', true);
@@ -171,15 +187,15 @@ export const STANDARD = () => [
   ['cards', 'Business cards', 'بطاقات العمل', 'Cards for your team, printed on thick card.', 'بطاقات لفريقك على كرتون سميك.', [100, 250, 500, 1000],
     [size([['9x5', '9 × 5 cm', '9 × 5 سم'], ['85x55', '8.5 × 5.5 cm', '8.5 × 5.5 سم']]), sides(), paper(['ivory', 'matte', 'kraft']), finish(['mlam', 'glam', 'round', 'uv', 'foil', 'emboss'])]],
   ['flyers', 'Flyers and leaflets', 'الفلايرات والمنشورات', 'Single sheets to hand out or post.', 'أوراق مفردة للتوزيع أو الإرسال.', [500, 1000, 2500, 5000, 10000],
-    [size(['a4', 'a5', 'a6']), sides(), paper(['gloss', 'matte', 'offset']), finish(['mlam', 'glam'])]],
+    [own(size(['a4', 'a5', 'a6'])), sides(), paper(['gloss', 'matte', 'offset']), finish(['mlam', 'glam'])]],
   ['brochures', 'Folded brochures', 'البروشورات المطوية', 'One sheet, folded into panels.', 'ورقة واحدة مطوية إلى أجزاء.', [250, 500, 1000, 2500, 5000],
-    [group('size', 'Open size', 'المقاس مفتوحاً', from(SIZE, ['a4', 'a3']), 'one', true), group('fold', 'Fold', 'الطي', [['half', 'Folded once', 'طية واحدة'], ['tri', 'Folded in three', 'ثلاثة أجزاء'], ['z', 'Z fold', 'طية Z']], 'one', true), paper(['gloss', 'matte']), finish(['mlam', 'glam', 'uv'])]],
+    [own(group('size', 'Open size', 'المقاس مفتوحاً', from(SIZE, ['a4', 'a3']), 'one', true)), group('fold', 'Fold', 'الطي', [['half', 'Folded once', 'طية واحدة'], ['tri', 'Folded in three', 'ثلاثة أجزاء'], ['z', 'Z fold', 'طية Z']], 'one', true), paper(['gloss', 'matte']), finish(['mlam', 'glam', 'uv'])]],
   ['booklets', 'Booklets and catalogues', 'الكتيبات والكتالوجات', 'Several pages, bound together.', 'صفحات متعددة مجلدة معاً.', [50, 100, 250, 500, 1000],
-    [size([['a4', ...SIZE.a4], ['a5', ...SIZE.a5], ['sq21', 'Square (21 × 21 cm)', 'مربع (21 × 21 سم)']]), group('pages', 'Pages, cover included', 'عدد الصفحات مع الغلاف', [8, 12, 16, 20, 24, 32, 48].map((n) => ['p' + n, String(n), String(n)]).concat([['more', 'More than 48', 'أكثر من 48']]), 'one', true),
-      paper(['gloss', 'matte', 'offset'], 'paper', 'Inside paper', 'ورق الصفحات الداخلية'), group('cover', 'Cover', 'الغلاف', [['same', 'Same paper as inside', 'نفس ورق الداخل'], ['thick', 'Thicker cover', 'غلاف أسمك']], 'one', true), group('bind', 'Binding', 'التجليد', BIND, 'one', true), finish(['mlam', 'glam', 'uv', 'foil'], 'Cover finishing', 'تشطيب الغلاف')]],
+    [own(size([['a4', ...SIZE.a4], ['a5', ...SIZE.a5], ['sq21', 'Square (21 × 21 cm)', 'مربع (21 × 21 سم)']])), { ...group('pages', 'Pages, cover included', 'عدد الصفحات مع الغلاف', [8, 12, 16, 20, 24, 32, 48].map((n) => ['p' + n, String(n), String(n)]).concat([['more', 'More than 48', 'أكثر من 48']]), 'one', true), count: 'in' },
+      paper(['gloss', 'matte', 'offset'], 'paper', 'Inside paper', 'ورق الصفحات الداخلية'), group('cover', 'Cover', 'الغلاف', [['same', 'Same paper as inside', 'نفس ورق الداخل'], ['thick', 'Thicker cover', 'غلاف أسمك']], 'one', true), bind(), finish(['mlam', 'glam', 'uv', 'foil'], 'Cover finishing', 'تشطيب الغلاف')]],
   ['reports', 'Reports', 'التقارير', 'Company reports and documents, bound and ready to share.', 'تقارير ومستندات الشركات، مجلدة وجاهزة للتوزيع.', [10, 25, 50, 100, 250],
-    [size(['a4']), { ...group('pages', 'Number of pages', 'عدد الصفحات', [], 'number', true) }, group('colour', 'Printing', 'الطباعة', LOOK, 'one', true), paper(['offset', 'matte'], 'paper', 'Inside paper', 'ورق الصفحات الداخلية'), paper(['ivory', 'matte'], 'cover', 'Cover', 'الغلاف'),
-      group('bind', 'Binding', 'التجليد', [...BIND, ['hard', 'Hard cover', 'غلاف صلب']], 'one', true), finish(['mlam', 'glam'], 'Cover finishing', 'تشطيب الغلاف')]],
+    [size(['a4']), { ...group('pages', 'Number of pages', 'عدد الصفحات', [], 'number', true), count: 'in' }, group('colour', 'Printing', 'الطباعة', LOOK, 'one', true), paper(['offset', 'matte'], 'paper', 'Inside paper', 'ورق الصفحات الداخلية'), paper(['ivory', 'matte'], 'cover', 'Cover', 'الغلاف'),
+      bind(), finish(['mlam', 'glam'], 'Cover finishing', 'تشطيب الغلاف')]],
   ['folders', 'Presentation folders', 'ملفات العروض', 'Folders that hold your papers together.', 'ملفات تجمع أوراقك معاً.', [100, 250, 500, 1000],
     [size([['holds-a4', 'Holds A4', 'يتسع لورق A4']]), group('pockets', 'Pockets', 'الجيوب', [['one', 'One pocket', 'جيب واحد'], ['two', 'Two pockets', 'جيبان']], 'one', true), group('slot', 'Extras', 'إضافات', [['card', 'Business card slot', 'فتحة لبطاقة العمل']], 'many'), paper(['ivory', 'matte']), finish(['mlam', 'glam', 'uv', 'foil', 'emboss'])]],
   ['letterheads', 'Letterheads', 'الأوراق الرسمية', 'Your letter paper, with your logo and details.', 'ورق خطاباتك بشعارك وبياناتك.', [500, 1000, 2500, 5000],
@@ -191,10 +207,12 @@ export const STANDARD = () => [
   ['stickers', 'Stickers and labels', 'الاستيكرات والملصقات', 'Any shape, on sheets, on rolls or cut one by one.', 'أي شكل، على أفرخ أو رولات أو مقصوصة قطعة قطعة.', [100, 250, 500, 1000, 5000],
     [{ ...group('size', 'Size (width × height in cm)', 'المقاس (العرض × الارتفاع بالسم)', [], 'text', true) }, group('shape', 'Shape', 'الشكل', [['round', 'Round', 'دائري'], ['square', 'Square', 'مربع'], ['rect', 'Rectangle', 'مستطيل'], ['cut', 'Cut to shape', 'قص حسب الشكل']], 'one', true), paper(['sticker', 'vinyl'], 'paper', 'Material', 'الخامة'),
       group('supply', 'Supplied as', 'التسليم', [['sheets', 'On sheets', 'على أفرخ'], ['rolls', 'On rolls', 'على رولات'], ['single', 'Cut one by one', 'قطعة قطعة']], 'one', true), finish(['mlam', 'glam'])]],
+  ['large', 'Banners and large prints', 'البانرات والمطبوعات الكبيرة', 'Made to your size, for walls, events and shop fronts.', 'بالمقاس الذي تحتاجه، للحوائط والفعاليات والواجهات.', [1, 2, 5, 10, 20],
+    [{ ...group('size', 'Size (width × height in cm)', 'المقاس (العرض × الارتفاع بالسم)', [], 'text', true) }, paper(['banner', 'mesh', 'canvas', 'vinyl', 'foam'], 'paper', 'Material', 'الخامة'), finish(['eyelets', 'mlam', 'glam'])]],
 ].map(([id, en, ar, ten, tar, qtys, groups]) => ({ ...PRINT_BLANK(), id: 'pf-' + id, title: T2(en, ar), text: T2(ten, tar), qtys, groups }));
 
 /** Which service of the tree a standard product belongs to (the first that exists on this site). */
-const SERVICE = { stickers: ['print-cut'], booklets: ['offset-printing'], reports: ['digital-printing'], posters: ['large-format-printing'] };
+const SERVICE = { stickers: ['print-cut'], booklets: ['offset-printing'], reports: ['digital-printing'], posters: ['large-format-printing'], large: ['large-format-printing'] };
 /** Adds the standard products the site doesn't have yet (ids = only these). → how many were added */
 export function addStandard(cfg, ids = null) {
   normalizePrint(cfg);

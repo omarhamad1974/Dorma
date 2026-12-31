@@ -4,6 +4,7 @@
    It also shows whether the database is being kept awake and how big it is.
    Backups: download everything as one file, bring a file back, and the version history (publishes, snapshots and
    safety copies) with labels, pins, compare, download and "Put in draft". */
+import { phone } from './shortphone';
 import './care.css';
 import { h, clone } from './core';
 import { Store, Social, Proposals, listVersions, versionConfig, restoreVersion, siteOtherCopy, swapSiteOtherCopy, saveSnapshot, updateVersion, deleteVersion, replaceDraft, databaseSize, keepAliveLog, pingNow, backupExtras, loadProposals, saveProposal, scheduleSocialSave } from './store';
@@ -14,6 +15,8 @@ import { CHECKS, LEVELS, runHealth, webLinks } from './health';
 import { buildBackup, backupFileName, readBackup, summaryText, missingProposals, KIND_NAME, fmtSize, clampKeep, compareConfigs } from './backup';
 import { REPO_URL } from '../config';
 import { askConfirm } from './confirmdlg';
+import { namesCard } from './namespanel';
+import { newerCard } from './newerui';
 
 const FREE_DB = 500 * 1024 * 1024; // Supabase free plan database size
 const PAUSE_DAYS = 7;               // Supabase pauses a free project after about a week without activity
@@ -37,7 +40,8 @@ function panelHealth(body) {
   const D = Store.draft;
   body.append(h("p", { class: "adm-intro", text: "Everything on the site that needs attention, checked in the draft. Each row says where it is; Fix it opens that place in the studio. Hidden sections and draft blog posts are left out of the checks, except in Hidden things. Ignore a row you're happy with and it stays out of the list." }));
   const out = h("div", { class: "hc-wrap" });
-  body.append(siteCard(), out); // name labels switch: Design → Studio options only (21 Dec, Omar)
+  const names = h("div", { class: "hc-names" }), drawNames = () => names.replaceChildren(...[namesCard(drawNames), newerCard(drawNames)].filter(Boolean)); drawNames();
+  body.append(siteCard(), names, out); // name labels switch: Design → Studio options only (21 Dec, Omar)
   const draw = () => {
     out.textContent = "";
     const R = runHealth(D), list = HV.showIgnored ? R.ignored : R.issues;
@@ -53,7 +57,7 @@ function panelHealth(body) {
     CHECKS.forEach(([ck, name]) => {
       const rows = shown.filter(x => x.check === ck); if (!rows.length) return;
       const worst = rows.some(x => x.level === "error") ? "error" : rows.some(x => x.level === "warn") ? "warn" : "info";
-      const LIMIT = 25, all = !!HV.open[ck], items = h("div", { class: "hc-list" });
+      const LIMIT = phone() ? 5 : 25, all = !!HV.open[ck], items = h("div", { class: "hc-list" });
       (all ? rows : rows.slice(0, LIMIT)).forEach(x => items.append(issueRow(x, draw)));
       if (rows.length > LIMIT) items.append(h("button", { class: "btn sm", type: "button", style: "align-self:flex-start", text: all ? "Show fewer" : "Show all " + rows.length, onclick: () => { HV.open[ck] = !all; draw(); } }));
       out.append(card(h("span", { class: "grow" }, h("i", { class: "hc-dot lv-" + worst }), name + " · " + rows.length), items));
@@ -185,7 +189,7 @@ function panelBackups(body) {
           if (socialBox.checked && r.social) { Social.data = normalizeSocial(r.social); scheduleSocialSave(); }
           let n = 0; if (propBox.checked) for (const p of addProps) { const row = { status: "off", expires_on: null, searchable: true, ...p, id: p.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + n) };
             (Proposals.rows = Proposals.rows || []).unshift(row); if (await saveProposal(row)) n++; }
-          touch({ theme: true }); toast("The file is now the draft" + (n ? " and " + n + " proposal" + (n === 1 ? " was" : "s were") + " added" : "") + ". Check it with Preview draft, then Publish."); openPanel("backups"); } }),
+          touch({ theme: true }); toast("The file is now the draft" + (n ? " and " + n + " proposal" + (n === 1 ? " was" : "s were") + " added" : "") + ". Check it with Preview → Full page, then Publish."); openPanel("backups"); } }),
         h("button", { class: "btn", type: "button", text: "Cancel", onclick: () => { result.textContent = ""; } }))));
   });
   body.append(card("Download and bring back",

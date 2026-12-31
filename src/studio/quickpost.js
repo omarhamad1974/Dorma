@@ -1,10 +1,10 @@
-/* ================= SOCIAL › ONE CLICK =================
+/* ================= SOCIAL › WHAT ONE POST MAKES =================
    Pick a news post, a blog post, a project or any page or section, press one button, and get everything for it:
    a picture for each network at its own size (Instagram square and story included), a caption for each network
    in English and Arabic (written with AI, or from the site's own words), and a short video (vertical for Reels and
    Stories). Then everything is saved to the Library and Social › Saved, and can be planned in the calendar.
    The settings (which pictures, their templates, the video, the colours) are in the social plan and edited in
-   Social settings › One click. This file has no DOM code (tests/quickpost.test.ts); the screen is quickpanel.js. */
+   Make a post. This file has no DOM code (tests/socialtools.test.ts); the screen is postpanel.js, the post itself onepost.js. */
 import { socialSources, firstSentence, shorten, inLang, stripMd, postLink, FORMATS } from './social';
 import { LAYOUTS, LOGO_SPOTS, STYLES, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LIMITS, edgeSpaceOf } from './maker';
 
@@ -31,7 +31,7 @@ const QUICK_DEFAULTS = {
   style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" }, logo:"auto", logoSize:1, edgeSpace:1, overlays:true,
   pictures:QUICK_PICTURES, eyebrow:"kind", textOn:true, cta:T("Read more","اقرأ المزيد"),
   captions:"ai",
-  video:{ on:true, size:"vertical", layout:"full", anim:"zoom", slides:4, perSlide:3, langs:"first", music:"", volume:.8,
+  video:{ on:true, size:"vertical", layout:"full", anim:"zoom", slides:4, perSlide:3, lowFree:true, langs:"first", music:"", volume:.8,
     intro:true, outro:T("Read more on our website","اقرأ المزيد على موقعنا") },
   save:true, plan:false
 };
@@ -50,8 +50,8 @@ function normalizeQuick(q){
     pictures:(Array.isArray(q.pictures)?q.pictures:D.pictures).map(normalizePicture).slice(0,12),
     eyebrow:oneOf(q.eyebrow,EYEBROWS,D.eyebrow), textOn:q.textOn!==false, cta:isObj(q.cta)?tx(q.cta):{...D.cta},
     captions:oneOf(q.captions,CAPTION_WAYS,D.captions),
-    video:{ on:v.on!==false, size:oneOf(v.size,VIDEO_SIZES,D.video.size), layout:oneOf(v.layout,VIDEO_LAYOUTS,D.video.layout), anim:oneOf(v.anim,SLIDE_ANIMS,D.video.anim),
-      slides:Math.round(clamp(v.slides,1,10,D.video.slides)), perSlide:clamp(v.perSlide,LIMITS.slideMin,LIMITS.slideMax,D.video.perSlide),
+    video:{ on:v.on!==false, look:typeof v.look==="string"?v.look.slice(0,60):"", size:oneOf(v.size,VIDEO_SIZES,D.video.size), layout:oneOf(v.layout,VIDEO_LAYOUTS,D.video.layout), anim:oneOf(v.anim,SLIDE_ANIMS,D.video.anim),
+      slides:Math.round(clamp(v.slides,1,10,D.video.slides)), perSlide:clamp(v.perSlide,LIMITS.slideMin,LIMITS.slideMax,D.video.perSlide), lowFree:v.lowFree!==false,
       langs:oneOf(v.langs,VIDEO_LANGS,D.video.langs), music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.video.volume),
       intro:v.intro!==false, outro:isObj(v.outro)?tx(v.outro):{...D.video.outro} },
     save:q.save!==false, plan:q.plan===true
@@ -115,7 +115,7 @@ function quickVideo(cfg,S,Q,src,lang){
   if (slides.length<V.slides) (src.points||[]).filter(p=>p&&(p.en||p.ar)).slice(0,V.slides-slides.length).forEach((p,i)=>slides.push({ key:src.key+"@"+i, title:{...p}, text:T(), showText:false, image:pic(slides.length), seconds:"" }));
   const link=postLink(S,src.link,"").replace(/^https?:\/\//,"").replace(/\/$/,"");
   return { name:(src.title.en||src.title.ar||"Post")+" · video", size:V.size, lang, layout:V.layout, anim:V.anim, style:Q.style, custom:{...Q.custom},
-    logo:Q.logo, logoAnim:"grow", logoSpot:"tr", logoSize:Q.logoSize, edgeSpace:Q.edgeSpace, overlays:Q.overlays,
+    logo:Q.logo, logoAnim:"grow", logoSpot:"tr", logoSize:Q.logoSize, edgeSpace:Q.edgeSpace, lowFree:V.lowFree, overlays:Q.overlays,
     intro:{ on:V.intro, seconds:2.5, line:T() }, slides, showText:true, auto:true, perSlide:V.perSlide, length:20,
     outro:{ on:true, seconds:3.5, title:{...V.outro}, line:{ en:link, ar:link }, image:"", showLogo:true },
     music:V.music, volume:V.volume, musicStart:0, fadeOut:true, from:null, stepsTitle:T() };

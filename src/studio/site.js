@@ -13,6 +13,9 @@ import { paragraphsIn } from './textsplit';
 import { slider3dSection } from './slider3d';
 import { lottieSection, lottieCleanup } from './lottiesite';
 import { hero3dSection } from './hero3d';
+import { turn3dSection } from './turn3dsite';
+import { modelSection } from './modelsite';
+import { MODEL_SECTIONS } from './modelsections';
 import { postLive, byNewest, sectionShows } from './schedule';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { gsap } from 'gsap';
@@ -33,18 +36,44 @@ import { applyLevel, maxWait } from './motionlevel';
 import { contentFirst } from './motionlevelsite';
 import { applyBackdrops } from './backdropsite';
 import { applyQuickBg } from './quickbgsite';
-import { freeLayoutSection } from './freelayoutsite';
+import { applyFresh } from './freshsite';
+import { freeLayoutSection, setInner } from './freelayoutsite';
 import { applyFrames } from './frames'; // picture frames: pill, arch, circle, blob, leaf (sec.imgfx.frame)
 import './frames.css';
 import { picLabel } from './piclabelsite'; // editors only: each carousel picture's category (Design → Carousels)
 import { heroSideOpts, barsPlan, cutoutFor, counterStyle } from './heroside'; // hero carousel: picture beside the words, slide bars, swipe button
 import './heroside.css';
+import { flowShow } from './flowshow'; // the big, moving look of a flow
+import { changeOf, stepsStay, stepScene, nextMoment, STEP_TIMES } from './stepslides'; // hero carousel: steps that stay on the slide
+import { objectFor, objectSettings, poseFor } from './carouselobject';
+import { hallSettings } from './walkhall';
+import { hallWalk } from './walksite'; // hero carousel: a walk through a hall of its pictures
+import { canDraw } from './modelstage';
+import { toneVars } from './quickbg';
+import { carouselObject } from './carouselobjectsite'; // hero carousel: a 3D object that moves with the slides
+import { dotsOn, readable, ready, snapshot } from './dotschange'; // printed dots between pictures
+import './stepslides.css';
 import { briefSection, plannerSection } from './briefsite';
 import { finderSection } from './findersite';
+import { PRESS_SECTIONS, pressContact } from './presssite'; // the On press look (stylekit.js)
+import { STREET_SECTIONS, streetContact } from './streetsite'; // the On the street look (stylekit.js)
+import { STYLE_OPENERS, styleOf } from './stylekit';
+import { SCREEN_SECTIONS, screenContact } from './screensite'; // On screen
+import { SHOW_SECTIONS, showContact } from './showsite'; // On show
+import { WALL_SECTIONS, wallContact } from './wallsite'; // On the wall
+import { COVER_SECTIONS, coverContact } from './coversite'; // On the cover
+import { VIDEO_SHOW } from './videoshow'; // a video in a phone, dots that become a video
+import { PRINT_EFFECTS } from './printrevealsite'; import { ART_EFFECTS } from './effectart'; import { SCENES } from './digiscenesite'; import { STORIES } from './digistories'; // print effects over real content
+import { MOTION_SECTIONS } from './motionsite'; // opening made of dots, device screens, printed cards
+import { styleSlides } from './slidesite'; // the carousel that follows the page's style
+import { TABLE_SECTIONS, tableContact, paintNumbers, applySkin } from './tablesite'; // the On the table look (tablemodel.js)
 import { branchesSection } from './branchsite'; // company branches (branches.js)
 import { pinBranches } from './branches';
 import { printFormsSection } from './printformsite';
 import { relatedSection, materialsSection } from './relatedsite';
+import { specsSection } from './specssite';
+import { bundlesSection } from './bundlesite';
+import { siteSearchSection } from './sitesearchsite';
 import { paperSizesSection } from './papersizesite'; // paper sizes guide (papersizes.js)
 import { flowBlock, sectionVars, modalLook, loadFonts, mediaItem, plain } from './core';
 import { filterCategories, inCategory } from './libcats';
@@ -61,26 +90,29 @@ import { decoForScale } from './typescale';
 import { BLOCK_SECTIONS, faqJsonLd } from './blocksite';
 import { MORE_SECTIONS } from './moresections';
 import { expandBlocks, resolvePlacement } from './blocks';
+import { withInside, takeInside, fitsInside } from './insidebox';
 import { picSplit, videoSection, servicesSection } from './mediasections';
 import { newsSlider, newsMagazine, articleExtras } from './newsviews';
 import { SHOP_SECTIONS, shopHooks, wishMount, shopData, closeDrawer } from './shopsite';
 import { crumbTrail } from './crumbs';
+import { applyLook } from './davincistyle';
 import { crumbsNav } from './crumbsite';
 import { bannerHeight, isLight, carouselHeight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
 import { waButton } from './wabuttonsite';
+import { isTest, withoutTest } from './testpage';
 import { insteadNow, isSpot, hiddenBy, coverIn } from './spotlight'; // Spotlight pages: a temporary page instead of the site or before it
 import { spotCover, spotBars } from './spotsite';
 import { isStylePage, styleGuideCfg } from './styleguide';
-import { adById, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
+import { adById, plainCarousel, adPreviewId, adName, adShape, slideSound, slideVolume } from './adcarousels';
 import { SG_SECTIONS, sgLabel } from './styleguidesite';
 
 /** A slide or hero without a picture: the dark mode page colour, so its light words stay readable in light mode too. */
 const noPicBg=cfg=>hexOk(cfg.theme.bg)&&!isLight(cfg.theme.bg)?cfg.theme.bg:"#0b1b33";
 
 /* ================= SITE RENDERER ================= */
-const Site = { cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null, /** @type {null|(() => void)} go on from a Spotlight page to the site (store.ts route) */ leaveSpot:null };
+const Site = { cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null, /** @type {null|(() => void)} go on from a Spotlight page to the site (store.ts route) */ leaveSpot:null, heroStart:0, heroStay:false, /** @type {any} */ heroGo:null, /** @type {any} */ onHero:null };
 function disposePage(){
   Site.disposers.splice(0).forEach(f=>{ try{ f(); }catch(e){} });
   if (ScrollTrigger) ScrollTrigger.getAll().forEach(t=>t.kill());
@@ -90,21 +122,23 @@ function disposePage(){
 function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.push(()=>removeEventListener(type,fn,opts)); }
 
 function renderSite(cfg,pageId){
+  if (!Site.preview) cfg=withoutTest(cfg); // the Test page is for the studio's previews only (testpage.js)
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
-  cfg=localize(pinBranches(applyServiceLooks(applyServicesOff(applyMarkedOnly(applySmart(applyBankLines(applyServicesTree(expandBlocks(cfg))))))))); NUM.on=cfg.site.showNumbers===true; // linked saved blocks (Building blocks → Saved blocks) show as their saved section
+  /* My carousels: the studio's draft preview shows one on its own (#_ad/<id>), filled like on a page */
+  const adId=Site.preview?adPreviewId(pageId):null, ad=adId?adById(cfg,adId):null;
+  if (adId) cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:ad?adName(ad):"",nav:false,layout:"cinematic",hideCrumbs:true,sections:ad?[{...plainCarousel(ad),hidden:false}]:[]}]};
+  cfg=takeInside(localize(pinBranches(applyServiceLooks(applyServicesOff(applyMarkedOnly(applySmart(applyBankLines(applyServicesTree(withInside(expandBlocks(cfg))))))))))); // saved sections inside Free layout boxes: insidebox.js
+  NUM.on=cfg.site.showNumbers===true; // linked saved sections (Saved sections) show as their saved section
   Site.cfg=cfg; applyTheme(cfg,{mode:siteMode(cfg)}); gsap.globalTimeline.timeScale(+cfg.motion.speed||1); watchDeviceMode();
   smoothScroll(cfg,{preview:Site.preview}); // Design → Motion → Smooth scrolling (smoothscroll.js, Lenis)
   // "#page/label" opens the page and travels to the section with that label
   // (page ids can hold "/" themselves, e.g. a proposal's "for/acme-k7p2/packaging": the longest matching page id wins)
-  /* Studio → Blocks: the live preview shows one saved block on its own (#_blk/<block id>, draft preview only) */
-  const bm=Site.preview&&/^_blk\/(.+)$/.exec(pageId||"");
+  /* Studio → Saved sections: the live preview shows one on its own (#_blk/<id>, draft preview only), without the header, menus and footer */
+  const bm=Site.preview&&/^_blk\/(.+)$/.exec(pageId||""); document.documentElement.classList.toggle("blk-only",!!bm);
   if (bm){ const b=(cfg.blocks||[]).find(x=>x&&x.id===bm[1]); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:b?b.name:"",nav:false,layout:"cinematic",sections:b?[resolvePlacement(cfg,{id:"_bp",type:"block",blockId:b.id})].filter(Boolean):[]}]}; Site.cfg=cfg; }
-  /* Social → Ads only carousels: never on the site; the studio's draft preview shows one on its own (#_ad/<id>) */
-  const adId=Site.preview?adPreviewId(pageId):null;
   /* in an ad's shape (Preview shape) only the carousel shows: no header, menu, footer or breadcrumbs */
-  document.documentElement.classList.toggle("ad-shape",!!(adId&&adShape(adById(cfg,adId))[0]!=="site"));
-  if (adId){ const a=adById(cfg,adId); cfg={...cfg,pages:[...(cfg.pages||[]),{id:pageId,title:a?adName(a):"",nav:false,layout:"cinematic",hideCrumbs:true,sections:a?[{...a,hidden:false}]:[]}]}; Site.cfg=cfg; }
+  document.documentElement.classList.toggle("ad-shape",!!(adId&&adShape(ad)[0]!=="site"));
   const pages=cfg.pages||[];
   if (pageId && !/^post\//.test(pageId) && pageId.includes("/") && !pages.some(p=>p.id===pageId)){
     const base=pages.map(p=>p.id).filter(id=>pageId.startsWith(id+"/")).sort((a,b)=>b.length-a.length)[0];
@@ -112,12 +146,13 @@ function renderSite(cfg,pageId){
   if (!cfg.__proposal){ const rb=document.querySelector('meta[name="robots"][data-for]'); if (rb) rb.remove(); }
   let page=postPage(cfg,pageId)||pages.find(p=>p.id===pageId)||pages.find(p=>p.id===cfg.site.homePage)||pages[0];
   /* Motion level (Design → Motion, or this page's own; motionlevel.js): Static = no entrances at all, as for reduced motion */
-  if (page){ const L=applyLevel(cfg,page); cfg=L.cfg; page=L.page; Site.cfg=cfg; setReduce(L.level==="static"); }
+  if (page){ const L=applyLevel(cfg,page); cfg=L.cfg; page=L.page; Site.cfg=cfg; setReduce(L.level==="static"); page=applyLook(cfg,page); } // a Da Vinci page style: the sections take its colours in turn (davincistyle.js)
   const app=$("#app"); app.textContent=""; scrollTo(0,0); smoothTop();
   if (!page){ app.append(h("div",{class:"denied"},h("div",{},h("p",{class:"lede",text:ui("This site has no pages yet.")})))); return; }
+  applySkin(cfg,page); // Pages → a page → Page theme → On the table: the page's header and pop-ups (tablesite.js)
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
   const sections=page.sections.filter(s=>!s.hidden && (!s.previewOnly || Site.preview)); // hidden in the studio = not shown to visitors; preview-only = draft preview only
-  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover");
+  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover"||first.type==="tableHero"||first.type==="tableAsk"||first.type==="modelHero"||STYLE_OPENERS.has(first.type));
   /* Pages → a Spotlight page: no header, menu, breadcrumbs or footer; a cover needs the dark colours for its pictures and silver logo */
   const spot=isSpot(page)&&!cfg.__proposal?spotBars(cfg,page):null; if (spot&&coverIn(page)) applyTheme(cfg,{mode:"dark"});
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
@@ -143,7 +178,7 @@ function renderSite(cfg,pageId){
     try { applyEdges(cfg,built,{rtl:document.documentElement.dir==="rtl"}); } catch(e){ console.error("section edges",e); } // Design → Sections → Section edges (edgesite.js)
     try { Site.disposers.push(applyShapes(cfg,built,{rtl:document.documentElement.dir==="rtl",reduce,ST:ScrollTrigger})); } catch(e){ console.error("moving shapes",e); } // Design → Sections → Moving shapes and lines (shapesite.js)
   }
-  if (!heroFirst && page.layout!=="console") main.style.paddingTop=crumbs?"150px":"110px";
+  if (!heroFirst && page.layout!=="console"){ if (first&&first.dv==="open"&&!crumbs) main.classList.add("dv-first"); else if (first&&first.type==="turn3d"&&!crumbs) main.classList.add("t3-first"); else if (first&&["printReveal","cmykReveal","sceneFactory","sceneHub","sceneEcosystem","scenePhysical","sceneUpdate"].includes(first.type)&&first.size==="opening"&&!crumbs) main.classList.add("pw-lead"); else main.style.paddingTop=crumbs?"150px":"110px"; } // an opening made by Da Vinci: its own background runs up behind the header (freelayout.css)
   if (crumbs) main.classList.add("has-crumbs");
   const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
   if (spot){
@@ -155,6 +190,7 @@ function renderSite(cfg,pageId){
     waButton(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Header, logo and menus → WhatsApp button (wabuttonsite.js)
   }
   if (Site.preview) app.append(studioPill(cfg));
+  if (Site.preview&&isTest(page)&&Site.testBar&&!document.documentElement.classList.contains("dpreview")) Site.disposers.push(Site.testBar(app)); // testpagebar.js, set by the studio
   if (cfg.__proposal && Site.forDecorate) Site.forDecorate(cfg,app,page); // client proposal: header band and footer link (proposalsite.js)
   requestAnimationFrame(()=>{ afterRender(cfg,page); goToSection(); });
   Site.disposers.push(contentFirst(main,maxWait(cfg))); // never let words or pictures wait for an animation (motionlevelsite.js)
@@ -186,7 +222,7 @@ function menuOverlay(cfg,page,{links}){
   const foot=h("div",{class:"menu-foot"});
   if (M.logoBottom) foot.append(logoNode(cfg,"menu","dark",{alt:cfg.site.brand||"",cls:"menu-logo"})); // its tone follows the header (toneHeader)
   if (M.note) foot.append(h("p",{class:"mono menu-note",text:M.note}));
-  ov.append(h("div",{class:"menu-top"},close),list,foot.children.length?foot:null);
+  ov.append(h("div",{class:"menu-top"},close),list); if (foot.children.length) ov.append(foot); // append(null) would print the word "null"
   return ov;
 }
 function wireMenu(cfg,head,ov,btn){
@@ -223,7 +259,7 @@ function toneHeader(cfg,head){
   const light=siteMode(cfg)==="light", heroLight=((cfg.theme||{}).light||{}).heroHeader!=="dark", overDark=head._overHero&&!(light&&heroLight), dark=!light||overDark;
   head.classList.toggle("tone-dark",light&&dark); head.classList.toggle("tone-light",!dark);
   /* Design → Header, logo and menus → Logo: each place has its own version for dark pages, light pages and (header) over a hero */
-  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
+  const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",skinLogo()?skinLogo():!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
   const ml=head.querySelector(".menu-logo"); if (ml) ml.replaceWith(logoNode(cfg,"menu",dark?"dark":"light",{alt:cfg.site.brand||"",cls:"menu-logo"}));
   const fl=$(".site-foot .foot-logo"); if (fl) fl.replaceWith(logoNode(cfg,"footer",light?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}));
   const b=head.querySelector(".mode-pill"); if (b){ const l=ui(light?"Switch to dark mode":"Switch to light mode"); b.innerHTML=light?MOON:SUN; b.setAttribute("aria-label",l); b.title=l; }
@@ -231,12 +267,13 @@ function toneHeader(cfg,head){
 /** Switches the site between dark and light in place (no reload) and remembers the visitor's choice. */
 function switchMode(cfg,mode){
   setSiteMode(mode); applyTheme(cfg,{mode});
+  if (skinOf()){ renderSite(cfg,Site.page.id); return; } // a page style takes its colours as it is drawn: draw it again
   const head=$(".site-head"); if (head) toneHeader(cfg,head);
   if (ScrollTrigger) ScrollTrigger.refresh();
 }
 let deviceWatch=false;
 function watchDeviceMode(){ if (deviceWatch||typeof matchMedia==="undefined") return; deviceWatch=true;
-  matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{ const cfg=Site.cfg; if (!cfg||location.hash.slice(1)==="admin") return; applyTheme(cfg,{mode:siteMode(cfg)}); const head=$(".site-head"); if (head) toneHeader(cfg,head); }); }
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{ const cfg=Site.cfg; if (!cfg||location.hash.slice(1)==="admin") return; applyTheme(cfg,{mode:siteMode(cfg)}); if (skinOf()){ renderSite(cfg,Site.page.id); return; } const head=$(".site-head"); if (head) toneHeader(cfg,head); }); }
 function siteHeader(cfg,page,{overHero=false}={}){
   const nav=h("nav",{class:"site-nav","aria-label":ui("Main")});
   (cfg.pages||[]).filter(p=>p.nav&&!isSpot(p)).forEach(p=>{ const a=h("a",{href:"#"+p.id,text:p.title}); if (p.id===page.id || (page.isPost && p.id===blogHome(cfg))) a.setAttribute("aria-current","page"); a.addEventListener("click",()=>nav.classList.remove("open")); nav.append(a); });
@@ -292,6 +329,8 @@ function buildSection(cfg,sec,page){
   if (el) el.dataset.sid=sec.id; // name labels (namelabelsite.js) find the section by it
   return el;
 }
+/* A section inside a Free layout box (freelayoutsite.js): drawn like any other, but a tap in Edit on page picks the Free layout around it. */
+setInner((cfg,sec)=>{ if (!fitsInside(sec)) return null; const el=buildSection(cfg,sec,null); if (el) delete el.dataset.sid; return el; });
 /* Things every section can have, whatever its type (Pages → section → Label, Flow under this section, Look, Background effect). */
 function decorateSection(cfg,sec,el,page){
   el.dataset.label=labelKey(sec.anchor)||sec.id; el.dataset.type=sec.type;
@@ -299,7 +338,7 @@ function decorateSection(cfg,sec,el,page){
   if (sec.style&&sec.style.custom){ sectionVars(el.style,sec.style,{own:true}); el.classList.add("sec-own"); el.classList.toggle("sub-c",hexOk(sec.style.sub)); el.classList.toggle("tx-c",hexOk(sec.style.text)); }
   const fu=sec.flowUnder;
   if (fu&&fu.flowId&&sec.type!=="heroCarousel"){
-    const fl=flowBlock(cfg,fu.flowId,{display:fu.display||""});
+    const fo={display:fu.display||""}, fl=flowShow(cfg,fu.flowId,fo)||flowBlock(cfg,fu.flowId,fo);
     if (fl){ const host=el.querySelector(".inner")||el.querySelector(".wrap")||el; const box=h("div",{class:"flow-under al-"+(fu.align||"start")},fl.el); host.append(box); el._flow=fl; }
   }
   if (sec.type!=="heroCarousel"&&sec.type!=="hero"&&sec.type!=="forCover"){ const start=sectionFx(cfg,sec,el); if (start) el._fx=start;
@@ -308,6 +347,7 @@ function decorateSection(cfg,sec,el,page){
   try { applyCardGroup(sec,el); } catch(e){ console.error("card group",sec.type,e); } // where several cards sit and how tall they are (cardgroup.js)
   try { applyFrames(sec,el); } catch(e){ console.error("frames",sec.type,e); }
   applyPhotoLooks(cfg,sec,el); // Library picture → section → Design → Pictures (heroes and banners: picture and section only)
+  try { applyFresh(cfg,sec,el,page); } catch(e){ console.error("modern design",sec.type,e); } // sec.fresh: the modern design of an ordinary section (freshsite.js)
   try { applyQuickBg(cfg,sec,el); } catch(e){ console.error("background",sec.type,e); } // the Background box: section picture, card colours and pictures (quickbgsite.js)
   applyDeskLayout(sec,el,page&&page.sections); // Pages → section → Layout (split, bento, tablet columns)
   if (sec.previewOnly) el.prepend(h("p",{class:"preview-only mono",text:ui("Preview only: fictional sample, not shown to visitors")}));
@@ -324,11 +364,18 @@ function itemPictureVars(row,im){
   row.style.setProperty("--dv-w",im.size+"px"); if (im.phone) row.style.setProperty("--dv-wp",im.phone+"px");
   if (im.pos==="bg") row.style.setProperty("--dv-shade",String(im.shade));
 }
+/** The page's site style, if it has one (stylekit.js): its pop-ups stand on that style's own ground, whatever the mode. */
+const skinOf=()=>(Site.page&&Site.page.skin)||"";
+/** The logo a site style needs in its header and pop-ups: the dark-page one, or the one for white paper. */
+const skinLogo=()=>{ const st=styleOf(skinOf()); return st?(st.base==="paper"||document.documentElement.classList.contains("mode-light")?"light":"dark"):""; };
+/** The short form inside a contact part of the site styles. */
+const shortForm=(cfg,sec,page)=>SECTIONS.quote(cfg,{id:sec.id,type:"quote",form:sec.form==="contact"?"contact":"quote",eyebrow:"",title:"",text:"",service:"",hint:sec.hint||""},page);
 const SECTIONS={
   heroCarousel(cfg,sec){
     const slides=(sec.slides||[]).filter(s=>s&&!s.hidden); if (!slides.length) return null; // hidden slides are skipped
     const M=cfg.motion, root=h("section",{class:"hc","aria-roledescription":"carousel","aria-label":ui("Featured")});
     { const ch=carouselHeight(sec); if (ch){ root.style.height=ch; root.style.minHeight="0"; root.classList.add("hc-short"); } } // Pages → hero carousel → Height
+    if (sec._low===false) root.classList.add("hc-lowfull"); // a video that uses its whole height (carouselfilmplan.js filmedCarousel)
     const stage=h("div",{class:"stage"}), wipe=h("div",{class:"wipe"});
     root.append(stage,wipe,h("div",{class:"shade-hero"}));
     if (cfg.theme.grain) root.append(h("div",{class:"grain"}));
@@ -337,16 +384,20 @@ const SECTIONS={
     /* Picture beside the words (heroside.js): a big colour circle behind each slide's picture; a cut-out stands in front of it */
     const SO=heroSideOpts(sec);
     if (SO.side){ root.classList.add("hc-side","hs-"+SO.circle,"hs-"+SO.size); if (SO.color) root.style.setProperty("--hs-c",SO.color); if (SO.bg) root.style.setProperty("--hs-bg",SO.bg); }
-    const S=slides.map((s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=s.media||sec.defaultMedia||"";
+    const OB=SO.side?null:objectSettings(sec), OBC=OB&&OB.behind==="colour"; if (OB) root.classList.add("hc-obj"); if (OB&&OB.behind) root.classList.add("co-"+OB.behind); if (OBC&&OB.bg) root.style.setProperty("--co-c",OB.bg);
+    const T=changeOf(M,sec), WALK=T==="walk"&&!SO.side&&!OBC&&slides.length>0&&canDraw(), dotted=T==="dots"&&!SO.side, STAY=stepsStay(sec);
+    const makeSlide=(s,i)=>{ const el=h("div",{class:"slide","aria-hidden":"true"}), par=h("div",{class:"par"}); const mid=OBC||WALK?"":s.media||sec.defaultMedia||"";
       const cut=cutoutFor(mid?mediaItem(cfg,mid):null,SO);
       if (SO.side) el.append(h("span",{class:"hs-circle","aria-hidden":"true"}));
-      if (cut){ el.classList.add("is-cut"); const img=h("img",{src:cut,alt:"",decoding:"async"}); par.append(img); el.append(par); stage.append(el); return {el,par,node:img}; }
+      if (cut){ el.classList.add("is-cut"); const img=h("img",{src:cut,alt:"",decoding:"async"}); par.append(img); el.append(par); stage.append(el); return {el,par,node:img,ov:null}; }
       const raw=mediaNode(cfg,mid,{w:1920,hh:1080}); if (raw) par.append(raw); const node=raw?lookForSlide(cfg,sec,mid,par)||raw:null; el.append(par);
-      if (!raw&&!SO.side) el.style.background=noPicBg(cfg);
-      const pmid=s.mobileMedia||sec.defaultMobileMedia||""; // a tall picture for phones (CSS swaps the two at the phone width)
+      if (!raw&&!SO.side&&!OBC&&!WALK) el.style.background=noPicBg(cfg);
+      const pmid=OBC||WALK?"":s.mobileMedia||sec.defaultMobileMedia||""; // a tall picture for phones (CSS swaps the two at the phone width)
       if (raw&&pmid&&pmid!==mid){ const pn=mediaNode(cfg,pmid,{w:1080,hh:1920}); if (pn&&pn.tagName==="IMG"){ raw.classList.add("pic-desk"); pn.classList.add("pic-phone"); par.append(pn); } }
-      const L=LK[i]; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
-      if (node&&!SO.side){ const ov=L.overlay?(L.overlay.mode==="none"?null:overlayEl(cfg,mid,L.overlay)):overlayEl(cfg,mid); if (ov) el.append(ov); } stage.append(el); return {el,par,node}; });
+      if (dotted) readable(par);
+      const L=LK[i]; let ov=null; if (L.intensity!=null) el.style.setProperty("--ov-int",String(L.intensity));
+      if (node&&!SO.side){ ov=L.overlay?(L.overlay.mode==="none"?null:overlayEl(cfg,mid,L.overlay)):overlayEl(cfg,mid); if (ov) el.append(ov); } stage.append(el); return {el,par,node,ov}; };
+    const S=slides.map(makeSlide);
     const head=()=>$(".site-head");
     /* Where the words and the flow sit (herowords.js): the slide's own choice, else the carousel's */
     const PL=slides.map(s=>{ const id=s.flowId||sec.flowId; return slidePlaces(sec,s,{hasFlow:!slideFlowHidden(sec,s)&&!!id&&(cfg.flows||[]).some(f=>f.id===id),hasWords:!!(plain(s.eyebrow)||plain(s.lede)||(plain(s.title)&&!titleHidden(sec,s)))}); });
@@ -360,14 +411,34 @@ const SECTIONS={
     const eyebrow=h("p",{class:"eyebrow",style:"--x:0"},eyeIdx,rule,eyeTxt); eyebrow.classList.add("no-after"); eyebrow.style.setProperty("gap","14px");
     const title=h("h1",{class:"title"}), lede=h("p",{class:"lede"});
     const content=h("div",{class:"content","aria-live":"polite"},h("div",{class:"hc-words"},eyebrow,title,lede));
-    let cur=0, busy=false, prog=null, t0=performance.now();
+    let cur=Site.preview&&Site.heroStart<S.length?Site.heroStart:0, busy=false, prog=null, t0=performance.now();
     // Timing: each slide can override the section's reveal times (seconds after the slide's text starts) and its duration.
     const timing=i=>{ const st=(slides[i]||{}).timing, T=sec.timing, G=M.slideTiming||{}, c=(k,d)=>cue(st,k,cue(T,k,cue(G,k,d)));
       // Slide → carousel → global slide timing (Design). Default story order: title, paragraph 0.5s later, then the flow item by item.
-      return { eyebrow:c("eyebrow",.05), title:c("title",0), text:c("text",.5), flow:c("flow",1.5), stagger:c("stagger",.2), duration:cue(st,"duration",0)||(+M.slideDuration||7) }; };
+      return { eyebrow:c("eyebrow",.05), title:c("title",0), text:c("text",.5), flow:c("flow",1.5), stagger:c("stagger",.2), duration:cue(st,"duration",0)||(+M.slideDuration||7), first:c("first",STEP_TIMES.first), step:c("step",STEP_TIMES.step), change:c("change",STEP_TIMES.change) }; };
     // Each slide has its own flow (or the section's default flow). Flows open modals, pages or links; they never move the slides.
     const byId={}, FL=slides.map(s=>{ const id=slideFlowHidden(sec,s)?"":s.flowId||sec.flowId||""; if (!id) return null; if (byId[id]!==undefined) return byId[id];
-      const c=renderFlow(cfg,id,{onItem:(j,it)=>runAction(cfg,it.action,{flow:c.flow,index:j,goSlide:go})}); return byId[id]=c; });
+      const c=renderFlow(cfg,id,{onItem:(j,it)=>{ if (STAY&&c.scenes.length&&stp!==j) go(cur,1,j); else runAction(cfg,it.action,{flow:c.flow,index:j,goSlide:go}); }}); return byId[id]=c; });
+    /* Steps that stay on the slide (stepslides.js): each flow button has a picture, a line and a button of its own. Their big pictures load when their turn is near. */
+    let stp=-1; const lines=h("div",{class:"hc-say"}), goBox=h("div",{class:"hc-go"}), scenesOf=i=>(STAY&&FL[i]&&FL[i].scenes)||[], made={};
+    if (STAY){ const words=content.querySelector(".hc-words"); words.append(lines,goBox); lines.append(lede);
+      Object.values(byId).forEach(c=>{ if (!c) return; c.scenes=c.flow.items.map(it=>stepScene(cfg,it)); c.el.classList.add("hc-steps");
+        c.btns.forEach((b,j)=>{ const x=c.scenes[j], pic=x.media?mediaNode(cfg,x.media,{w:120,hh:120,thumb:true}):null, ic=b.querySelector(".ic"); if (b.matches(".k-button,.k-text")&&(pic||ic)){ if (pic&&pic.alt) pic.alt=""; b.prepend(h("span",{class:"th","aria-hidden":"true"},pic||h("span",{html:ic.innerHTML}))); } }); }); }
+    const scene=(i,j)=>{ const x=j>=0&&scenesOf(i)[j]; if (OBC||WALK||!x||!x.media||x.media===(slides[i].media||sec.defaultMedia)) return S[i]; const k=i+":"+j; return made[k]||(made[k]=makeSlide({...slides[i],media:x.media,mobileMedia:""},i)); };
+    /* A walk through a hall (walkhall.js): every slide and step is a print, and changing slide is walking to it */
+    let HALL=null, hallVars=null; if (WALK){ const hs=hallSettings(sec), ink=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim(), bg=hs.bg||hexOk(ink)&&!isLight(ink)&&ink||hexOk(cfg.theme.ink)&&cfg.theme.ink||"#0b1630"; root.classList.add("hc-walk"); root.style.setProperty("--hall",bg);
+      if (hs.bg){ const tv=toneVars(cfg.theme,bg); root.classList.toggle("hc-lighthall",tv.light); hallVars={...tv.vars,"--slide-text":tv.vars["--fg"]}; }
+      const pm=(i,j,ph)=>{ const x=j>=0&&scenesOf(i)[j], s=slides[i]; return (x&&x.media)||(ph&&(s.mobileMedia||(!s.media&&sec.defaultMobileMedia)))||s.media||sec.defaultMedia||""; };
+      HALL=hallWalk(cfg,{set:hs,bg,counts:slides.map((_,i)=>scenesOf(i).length),pic:pm,words:i=>PL[i].words,text:content.querySelector(".hc-words"),onFail(){ HALL=null; root.classList.remove("hc-walk"); S.forEach((x,i)=>{ const n=mediaNode(cfg,pm(i,-1,false),{w:1920,hh:1080}); if (n) x.par.append(n); }); }});
+      stage.append(HALL.el); Site.disposers.push(HALL.stop); }
+    /* The 3D object over the pictures (carouselobject.js): a pose for every slide and step */
+    const thing=(i,j)=>({ ...objectFor(cfg,sec,slides[i],j>=0?scenesOf(i)[j]:null), pose:poseFor(OB,slides[i],j,slides.slice(0,i).reduce((a,_,k)=>a+1+scenesOf(k).length,0)+j+1,PL[i].words) });
+    const OBJ=OB?carouselObject(cfg,{set:OB,first:thing(0,-1),words:content.querySelector(".hc-words")}):null; if (OBJ){ root.insertBefore(OBJ.el,root.querySelector(".grain")); Site.disposers.push(OBJ.stop); }
+    const drawLines=i=>{ if (!STAY) return; [...lines.children].forEach(x=>{ if (x!==lede) x.remove(); }); scenesOf(i).forEach(x=>lines.append(h("p",{class:"hc-step"},x.label?h("b",{text:x.label+(/[.!?؟]$/.test(x.label)?"":".")}):null,x.line))); goBox.style.display=scenesOf(i).some(x=>x.action)?"":"none"; };
+    const showStep=(i,j,anim)=>{ if (!STAY) return; const list=scenesOf(i), x=list[j], ps=[...lines.querySelectorAll(".hc-step")]; ps.forEach((p,k)=>p.classList.toggle("on",k===j)); lede.style.visibility=x?"hidden":"";
+      goBox.textContent=""; if (x&&x.action) goBox.append(h("button",{class:"more",type:"button",html:waIcon(cfg,x.action)+esc(x.more||plain(sec.linkLabel)||ui("Explore"))+ARROW_SVG,onclick:()=>runAction(cfg,x.action,{goSlide:go})}));
+      if (FL[i]){ FL[i].setActive(j); const b=FL[i].btns[j], box=FL[i].el; if (b&&box.scrollWidth>box.clientWidth+4){ const B=b.getBoundingClientRect(), R=box.getBoundingClientRect(); box.scrollBy({left:B.left+B.width/2-R.left-R.width/2,behavior:reduce?"auto":"smooth"}); } }
+      if (x&&anim&&!reduce) gsap.fromTo([ps[j],goBox.firstChild].filter(Boolean),{y:12,opacity:0},{y:0,opacity:1,duration:.5,ease:"power3.out",stagger:.08,clearProps:"transform,opacity"}); };
     const flowBox=h("div",{class:"hc-flow"}); content.append(flowBox);
     if (plain(sec.nextLabel)) content.append(h("button",{class:"hc-swipe",type:"button",onclick:()=>next.click()},h("span",{class:"hs-ar",html:ARROW_SVG}),h("span",{text:plain(sec.nextLabel)})));
     const showFlow=i=>{ flowBox.textContent=""; const c=FL[i]; if (c) flowBox.append(c.el); };
@@ -405,17 +476,18 @@ const SECTIONS={
     const ctl=["sides","bottom","bar","none"].includes(sec.controls)?sec.controls:"sides";
     root.classList.add("hc-ctl-"+ctl); if (sec.arrowsPhone===false) root.classList.add("hc-no-ph-arrows");
     root.append(h("div",{class:"chrome"},h("div",{class:"wrap"},content,foot)));
+    if (hallVars) Object.entries(hallVars).forEach(([k,v])=>v&&$(".chrome",root).style.setProperty(k,v)); // words that stay readable on the hall's colour
     const SRC=slides.map(s=>picLabel(cfg,s.media||sec.defaultMedia||"",{preview:Site.preview,phone:SO.side?"":s.mobileMedia||sec.defaultMobileMedia||""})); SRC.forEach(el=>{ if (el){ el.hidden=true; root.append(el); } });
     $(".eyebrow",root).style.cssText+=";";
     const style=document.createElement("style"); style.textContent=".hc .eyebrow::after{display:none}"; root.append(style);
 
-    const kb=i=>{ const n=S[i].node; if (!n || reduce || !M.kenBurns || SO.side) return; const z=+M.kbZoom||1.18, dirs=[[-1.5,1],[1.5,0],[1,-1],[0,1]][i%4];
+    const kb=(i,sc=S[i])=>{ const n=sc.node; if (!n || reduce || !M.kenBurns || SO.side) return; const z=+M.kbZoom||1.18, dirs=[[-1.5,1],[1.5,0],[1,-1],[0,1]][i%4];
       gsap.fromTo(n,{scale:i%2?1.03:z,xPercent:dirs[0],yPercent:dirs[1]},{scale:i%2?z:1.03,xPercent:-dirs[0],yPercent:-dirs[1],duration:+M.kbDuration||10,ease:"sine.inOut",overwrite:true}); };
     const setActive=i=>{ SRC.forEach((el,j)=>{ if (el) el.hidden=j!==i; }); curEl.textContent=pad(i+1); if (CS==="bars") setBars(i); scn.textContent=NUM.on?"SC "+pad(i+1):"SC"; [...dots.children].forEach((d,j)=>{ d.classList.toggle("on",j===i); d.setAttribute("aria-selected",j===i?"true":"false"); }); };
     // A slide stays until the visitor moves on when the carousel does not autoplay or the slide is set to stay.
-    const holds=i=>sec.autoplay===false || !!(slides[i]||{}).hold;
-    const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)){ barP(1); return; } const dur=timing(i).duration*(reduce?1.6:1);
-      const pp={p:0}; prog=gsap.to(pp,{p:1,duration:dur,ease:"none",onUpdate:()=>barP(pp.p),onComplete:()=>go((cur+1)%S.length,1)});
+    const holds=i=>!Site.filming&&(sec.autoplay===false || !!(slides[i]||{}).hold); // a film always goes on
+    const startProg=i=>{ prog&&prog.kill(); prog=null; if (holds(i)){ barP(1); return; } const n=scenesOf(i).length, Q=timing(i), dur=(n?(stp<0?Q.first:Q.step):Q.duration)*(reduce?1.6:1);
+      const pp={p:0}; prog=gsap.to(pp,{p:1,duration:dur,ease:"none",onUpdate:()=>barP((stp+1+pp.p)/(n+1)),onComplete:()=>{ const nx=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); if (Site.preview&&Site.heroStay&&nx.slide!==cur) return; go(nx.slide,1,nx.step); }});
       if (modalIsOpen()) prog.pause(); };
     Site.pauseHero=()=>{ prog&&prog.pause(); const v=vidOf(cur); if (v&&!v.muted) v.pause(); }; Site.resumeHero=()=>{ prog&&prog.resume(); const v=vidOf(cur); if (v&&v.paused&&!reduce) v.play().catch(()=>{}); };
     /* Two columns: a title with a word wider than its column shrinks until it fits, so it never runs into the flow */
@@ -433,23 +505,44 @@ const SECTIONS={
       tl.to({},{duration:reduce?0:1.1},Math.max(T.title,T.text,T.eyebrow));
       return tl; };
     const textOut=()=>reduce?gsap.timeline():gsap.timeline().to(title.children.length?$$(".c,.wi,.ln",title):title,{yPercent:-115,autoAlpha:title.classList.contains("split-chars")?1:0,duration:.55,ease:"power3.in",stagger:.01})
-      .to([eyeIdx,eyeTxt],{yPercent:-100,autoAlpha:0,duration:.4,ease:"power2.in"},0).to(lede,{y:-12,autoAlpha:0,duration:.45,ease:"power2.in"},.05);
-    function go(n,dir){
-      if (busy||n===cur||!S[n]) return; busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
-      const from=cur, a=S[cur], b=S[n], T=M.transition, D=1.5, E=ioEase(cfg);
-      gsap.set(b.el,{zIndex:2,visibility:"visible",clipPath:"inset(0% 0% 0% 0%)",opacity:1,scale:1,xPercent:0}); gsap.set(a.el,{zIndex:1});
-      b.el.setAttribute("aria-hidden","false"); a.el.setAttribute("aria-hidden","true");
-      kb(n); cur=n; setActive(n); setSound(n);
-      const tl=gsap.timeline({onComplete(){ gsap.set(a.el,{visibility:"hidden",zIndex:0,opacity:1,scale:1,xPercent:0}); gsap.set(a.par,{xPercent:0}); busy=false; startProg(cur); }});
-      tl.add(textOut(),0);
-      if (reduce || T==="fade") tl.fromTo(b.el,{opacity:0},{opacity:1,duration:reduce?.6:1.4,ease:"power1.inOut"},0);
+      .to([eyeIdx,eyeTxt],{yPercent:-100,autoAlpha:0,duration:.4,ease:"power2.in"},0).to(lede.style.visibility==="hidden"?[...lines.querySelectorAll(".hc-step.on"),...goBox.children]:lede,{y:-12,autoAlpha:0,duration:.45,ease:"power2.in"},.05); // a step on screen: its line leaves, not the hidden paragraph
+    /* The printed dots: both pictures are painted as they stand, the dots run between them, and the real slide is under them at the end. */
+    let DOTS=null, dotCv=null;
+    const dotsTween=(a,b,n,j,D)=>{ if (!dotCv){ dotCv=h("canvas",{class:"hc-dotcv","aria-hidden":"true"}); stage.append(dotCv); DOTS=dotsOn(dotCv,{size:+sec.dotSize||1}); Site.disposers.push(()=>DOTS&&DOTS.end()); }
+      if (!DOTS||DOTS.lost) return null; const A=snapshot(a.par,stage), B=A&&snapshot(b.par,stage); if (!B) return null;
+      let at=[.5,.5]; const bt=j>=0&&FL[n]&&FL[n].btns[j]; if (bt&&bt.isConnected){ const R=bt.getBoundingClientRect(), F=stage.getBoundingClientRect(), w=Math.min(R.width/2,30); at=[((document.documentElement.dir==="rtl"?R.right-w:R.left+w)-F.left)/F.width,(R.top+Math.min(R.height/2,30)-F.top)/F.height]; }
+      try { DOTS.set(A,B,at); DOTS.draw(0); } catch { return null; }
+      dotCv.style.filter=b.node?getComputedStyle(b.node).filter:""; const ovs=h("div",{class:"hc-ovs"}), oa=a.ov&&a.ov.cloneNode(), ob=b.ov&&b.ov.cloneNode(); if (oa) ovs.append(oa); if (ob) ovs.append(ob); stage.append(ovs);
+      gsap.set(dotCv,{visibility:"visible",opacity:1}); gsap.set(b.el,{opacity:1}); const o={p:0}, t=gsap.timeline({onComplete(){ gsap.set(dotCv,{visibility:"hidden"}); ovs.remove(); }});
+      t.to(o,{p:1,duration:D,ease:"power1.inOut",onUpdate:()=>DOTS.draw(o.p)},0); if (oa) t.fromTo(oa,{opacity:1},{opacity:0,duration:D},0); if (ob) t.fromTo(ob,{opacity:0},{opacity:1,duration:D},0);
+      return t.to(dotCv,{opacity:0,duration:.25},D); };
+    let want=null;
+    /* My carousels: the timeline follows the preview, and a tap on it jumps here (embed.js) */
+    const told=()=>{ if (Site.preview&&Site.onHero) Site.onHero(cur,stp); };
+    if (Site.preview) Site.heroGo=(n,st=-1)=>{ if (n===cur&&st===stp){ told(); startProg(cur); } else go(n,1,st); };
+    const near=()=>{ if (!STAY&&!OBJ) return; const x=nextMoment(cur,stp,S.map((_,k)=>scenesOf(k).length)); if (STAY) scene(x.slide,x.step); if (OBJ) OBJ.ready(thing(x.slide,x.step)); }; // the next picture loads while this one is on screen
+    async function go(n,dir,st=-1){
+      if (!S[n]||(n===cur&&st===stp)) return; if (busy){ if (STAY) want=[n,dir,st]; return; } busy=true; prog&&prog.kill(); dir=dir??(n>cur?1:-1);
+      const from=cur, a=scene(cur,stp), b=scene(n,st), same=n===cur, D=timing(n).change||.01, E=ioEase(cfg);
+      if (a!==b&&(dotted||STAY)&&!reduce){ Site.heroWait=true; await ready(b.par); Site.heroWait=false; if (!root.isConnected) return; }
+      if (a!==b) gsap.set(b.el,{zIndex:2,visibility:"visible",clipPath:"inset(0% 0% 0% 0%)",opacity:1,scale:1,xPercent:0}); if (a!==b) gsap.set(a.el,{zIndex:1});
+      a.el.setAttribute("aria-hidden","true"); b.el.setAttribute("aria-hidden","false");
+      cur=n; stp=st; told(); if (!same) setActive(n); setSound(st<0?n:-1); const dots=a!==b&&dotted&&!reduce?dotsTween(a,b,n,st,D):null; if (a!==b) kb(n+st+1,b);
+      const tl=gsap.timeline({onComplete(){ if (a!==b) gsap.set(a.el,{visibility:"hidden",zIndex:0,opacity:1,scale:1,xPercent:0}); gsap.set(a.par,{xPercent:0}); busy=false; if (want){ const w=want; want=null; if (w[0]!==cur||w[2]!==stp){ go(...w); return; } } near(); startProg(cur); }});
+      if (HALL) HALL.show(n,st,D);
+      if (OBJ) OBJ.show(thing(n,st),{time:Math.max(.9,D),slide:!same});
+      if (!same) tl.add(textOut(),0);
+      if (HALL||a===b) tl.to({},{duration:HALL?D:.5},0);
+      else if (dots) tl.add(dots,0);
+      else if (reduce || T==="fade" || T==="dots") tl.fromTo(b.el,{opacity:0},{opacity:1,duration:reduce?.6:D-.1>0?D-.1:D,ease:"power1.inOut"},0);
       else if (T==="slide") tl.fromTo(b.el,{xPercent:100*dir},{xPercent:0,duration:D,ease:E},0).to(a.el,{xPercent:-35*dir,duration:D,ease:E},0);
       else if (T==="zoom") tl.fromTo(b.el,{opacity:0,scale:1.25},{opacity:1,scale:1,duration:D,ease:E},0).to(a.el,{scale:.9,opacity:0,duration:D,ease:E},0);
       else tl.fromTo(b.el,{clipPath:dir>0?"inset(0% 0% 0% 100%)":"inset(0% 100% 0% 0%)"},{clipPath:"inset(0% 0% 0% 0%)",duration:D,ease:E},0)
             .fromTo(b.par,{xPercent:12*dir},{xPercent:0,duration:D,ease:E},0).to(a.par,{xPercent:-8*dir,duration:D,ease:E},0)
-            .fromTo(wipe,{left:dir>0?"100%":"0%",opacity:1},{left:dir>0?"0%":"100%",duration:D,ease:E},0).to(wipe,{opacity:0,duration:.3},1.25);
+            .fromTo(wipe,{left:dir>0?"100%":"0%",opacity:1},{left:dir>0?"0%":"100%",duration:D,ease:E},0).to(wipe,{opacity:0,duration:.3},Math.max(0,D-.25));
+      if (same){ showStep(n,st,true); return; }
       if ((FL[from]!==FL[n]||PL[from].flow!==PL[n].flow||PL[from].height!==PL[n].height||PL[from].beside!==PL[n].beside) && !reduce) tl.to(flowBox,{autoAlpha:0,y:-8,duration:.35,ease:"power2.in"},0);
-      tl.add(()=>{ const changed=FL[from]!==FL[n]; applyLook(n); showFlow(n); gsap.set(flowBox,{autoAlpha:1,y:0}); textIn(); t0=performance.now(); if (changed||sec.replayFlow) playFlow(n,0); },.75);
+      tl.add(()=>{ const changed=FL[from]!==FL[n]; applyLook(n); showFlow(n); drawLines(n); showStep(n,st,false); gsap.set(flowBox,{autoAlpha:1,y:0}); textIn(); t0=performance.now(); if (changed||sec.replayFlow) playFlow(n,0); },Math.min(.75,D/2));
     }
     prev.addEventListener("click",()=>go((cur-1+S.length)%S.length,-1));
     next.addEventListener("click",()=>go((cur+1)%S.length,1));
@@ -463,10 +556,11 @@ const SECTIONS={
       onWin("pointermove",e=>{ qx((e.clientX/innerWidth-.5)*-18); qy((e.clientY/innerHeight-.5)*-12); });
     }
     root._after=()=>{
-      gsap.set(S[0].el,{visibility:"visible"}); S[0].el.setAttribute("aria-hidden","false"); setActive(0); kb(0); applyLook(0); setSound(0);
-      if (!reduce) gsap.from(S[0].el,{opacity:0,duration:1.6,ease:"power2.out"});
-      showFlow(0); playFlow(0,.35);
-      textIn(.35).eventCallback("onComplete",()=>startProg(0));
+      told();
+      gsap.set(S[cur].el,{visibility:"visible"}); S[cur].el.setAttribute("aria-hidden","false"); setActive(cur); kb(cur); applyLook(cur); setSound(cur);
+      if (!reduce&&!Site.filming) gsap.from(S[cur].el,{opacity:0,duration:1.6,ease:"power2.out"});
+      showFlow(cur); drawLines(cur); showStep(cur,-1,false); near(); playFlow(cur,.35);
+      textIn(.35).eventCallback("onComplete",()=>startProg(cur));
     };
     return root;
   },
@@ -534,7 +628,7 @@ const SECTIONS={
       if (style==="meters"){ const segs=h("div",{class:"segs"}); const on=Math.round((+it.meter||0)/5); for (let k=0;k<20;k++) segs.append(h("i",{class:k<on?"on":""})); cell.append(segs); }
       grid.append(cell);
     });
-    w.append(grid); return h("section",{class:"sec"},w);
+    w.append(grid); const s=h("section",{class:"sec"},w); return style==="shapes"?paintNumbers(cfg,sec,s):s;
   },
   blog(cfg,sec){
     if (styleKind(sec)==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page),preview:Site.preview});
@@ -647,7 +741,7 @@ const SECTIONS={
   flowStrip(cfg,sec){
     const w=h("div",{class:"wrap txt"}), eb=eyebrowEl(sec.num,sec.eyebrow); if (eb) w.append(eb);
     const t=sec.title?h("h2",{class:"h2",text:sec.title}):null; if (t) w.append(t);
-    const fl=sec.flowId?flowBlock(cfg,sec.flowId,{display:sec.display||""}):null; if (fl) w.append(fl.el);
+    const fo={display:sec.display||""}, fl=sec.flowId?flowShow(cfg,sec.flowId,fo)||flowBlock(cfg,sec.flowId,fo):null; if (fl) w.append(fl.el);
     const s=h("section",{class:"sec"},w); s._seq={timing:sec.timing,parts:[["eyebrow",eb,0],["title",t,.1],["flow",fl,.2]]}; return s;
   },
   banner(cfg,sec){
@@ -777,18 +871,32 @@ const SECTIONS={
   ...MORE_SECTIONS,
   /* 3D slider (Swiper), Lottie animation, 3D hero (OGL): their libraries load only on pages that use them */
   slider3d(cfg,sec){ return slider3dSection(cfg,sec,{posts:visiblePosts(cfg),dispose:f=>Site.disposers.push(f),preview:Site.preview}); },
+  turn3d(cfg,sec){ return turn3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
   lottie(cfg,sec){ return lottieSection(cfg,sec,{h,eyebrowEl,emphasize,buttonEl,mediaItem,mediaUrl,plain}); },
   hero3d(cfg,sec){ return hero3dSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
   /* Free layout: boxes anywhere on a grid, per screen size (freelayoutsite.js) */
-  freeLayout:freeLayoutSection,
+  freeLayout(cfg,sec){ return freeLayoutSection(cfg,sec,{dispose:f=>Site.disposers.push(f)}); },
   brief:briefSection,
   planner:plannerSection,
   finder:finderSection,
   branches(cfg,sec){ return branchesSection(cfg,sec,{preview:Site.preview}); },
+  /* On the table look: choices, doors, photos to move, conversation, piled cards, chat contact… (tablesite.js) */
+  ...Object.fromEntries(MODEL_SECTIONS.map(t=>[t,(cfg,sec,page)=>modelSection(cfg,sec,{page,dispose:f=>Site.disposers.push(f)})])),
+  ...TABLE_SECTIONS, ...PRESS_SECTIONS, ...STREET_SECTIONS, ...SCREEN_SECTIONS, ...Object.fromEntries(Object.entries(SHOW_SECTIONS).map(([t,draw])=>[t,(cfg,sec,page)=>draw(cfg,sec,page,{dispose:f=>Site.disposers.push(f)})])), ...WALL_SECTIONS, ...COVER_SECTIONS, ...MOTION_SECTIONS, ...Object.fromEntries(Object.entries({...VIDEO_SHOW, ...PRINT_EFFECTS, ...ART_EFFECTS, ...SCENES, ...STORIES}).map(([t,draw])=>[t,(cfg,sec,page)=>draw(cfg,sec,page,{preview:Site.preview})])), styleSlides,
+  tableContact(cfg,sec,page){ return tableContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  pressContact(cfg,sec,page){ return pressContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  streetContact(cfg,sec,page){ return streetContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  screenContact(cfg,sec,page){ return screenContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  showContact(cfg,sec,page){ return showContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  wallContact(cfg,sec,page){ return wallContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
+  coverContact(cfg,sec,page){ return coverContact(cfg,sec,{form:()=>shortForm(cfg,sec,page)}); },
   printForms:printFormsSection,
   /* You may also like + Materials and finishes explorer (relatedsite.js) */
+  siteSearch(cfg,sec,page){ return siteSearchSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   materials:materialsSection,
+  specs:specsSection,
+  bundles:bundlesSection,
   /* Paper sizes guide: to-scale drawing of A4, A5, A3… (papersizesite.js) */
   paperSizes:paperSizesSection,
   /* Spotlight pages → the cover (spotsite.js) */
@@ -856,7 +964,7 @@ function afterRender(cfg,page){
 
 /* ================= MODALS ================= */
 /* ---------- blog routes: #post/<slug> ---------- */
-/* Preview draft shows every post; visitors see published posts whose time has come (and not passed: schedule.js). */
+/* the full page preview shows every post; visitors see published posts whose time has come (and not passed: schedule.js). */
 function visiblePosts(cfg){ return (cfg.posts||[]).filter(p=>p&&(Site.preview||postLive(p))).slice().sort(byNewest); }
 /** The Blog posts section of the news page (the one a visitor goes back to), for its article settings. */
 function blogSection(cfg){ const pg=(cfg.pages||[]).find(p=>p.id===blogHome(cfg)); return pg?pg.sections.find(s=>s.type==="blog"&&!s.hidden&&styleKind(s)!=="slider")||pg.sections.find(s=>s.type==="blog"):null; }
@@ -887,7 +995,7 @@ function postPage(cfg,pageId){
 const MS={ open:false, tl:null, tweens:[], seq:[], idx:0, opener:null, cfg:null };
 const modalIsOpen=()=>MS.open;
 function openModal(cfg,id,ctx={}){
-  cfg=localize(pinBranches(expandBlocks(cfg))); NUM.on=cfg.site.showNumbers===true;
+  cfg=takeInside(localize(pinBranches(withInside(expandBlocks(cfg))))); NUM.on=cfg.site.showNumbers===true;
   const md=(cfg.modals||[]).find(m=>m.id===id); if (!md) return;
   MS.cfg=cfg; MS.opener=document.activeElement;
   MS.seq = ctx.flow ? ctx.flow.items.filter(it=>it.action&&it.action.type==="modal"&&(cfg.modals||[]).some(m=>m.id===it.action.target)).map(it=>it.action.target) : [id];
@@ -918,7 +1026,7 @@ function fillModal(md,panel){
   panel.append(h("span",{class:"scan"}),...["a","b","c","d"].map(c=>h("span",{class:"corner "+c})));
   const multi=MS.seq.length>1;
   /* The Dorma logo in every modal header (Design → Header, logo and menus → Logo → Modal header); a modal can switch it off for itself */
-  const mlp=((cfg.site.logos||{}).places||{}).modal, mLogo=(!mlp||mlp.show!==false)&&!md.hideLogo?logoNode(cfg,"modal",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"m-logo"}):null;
+  const mlp=((cfg.site.logos||{}).places||{}).modal, mLogo=(!mlp||mlp.show!==false)&&!md.hideLogo?logoNode(cfg,"modal",skinOf()!=="table"&&skinLogo()?skinLogo():siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"m-logo"}):null;
   panel.append(h("header",{class:"m-head","data-anim":""},h("span",{class:"m-brand"},mLogo,h("span",{html:multi&&NUM.on?`${ui("Step")} <b>${pad(MS.idx+1)}</b> / ${pad(MS.seq.length)}`:`<b>${esc(md.kicker||"")}</b>`})),
     h("span",{class:"m-kind",text:ui(["","Media","Gallery","Flow","Services"][md.type]||"")}),
     h("button",{class:"m-close",type:"button","aria-label":ui("Close"),html:'<svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg>',onclick:()=>closeModal()})));

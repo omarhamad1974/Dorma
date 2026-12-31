@@ -7,6 +7,8 @@ import { Store, normalize } from './store';
 import { Site, renderSite, openModal } from './site';
 import { mountEmbedTools, cardAt } from './embedtools';
 import { normText } from './pagetools';
+import { goPage } from './pagechangesite';
+import { forceLang } from './core';
 
 export const isEmbed = () => { try { return new URLSearchParams(location.search).has('dpreview') && window.parent !== window; } catch { return false; } };
 
@@ -32,16 +34,25 @@ export function bootEmbed() {
     }));
     else { if (tools) tools.redrawn(); requestAnimationFrame(() => requestAnimationFrame(showMarks)); }
   };
+  /* a carousel filmed for a video (carouselfilmpanel.js): the studio then draws its frames with window.dormaFilm */
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.type !== 'dorma:film') return;
+    import('./carouselfilm').then((m) => m.filmCarousel(e.data.film)).then((F) => { /** @type {any} */ (window).dormaFilm = F; window.parent.postMessage({ type: 'dorma:film-ready' }, location.origin); })
+      .catch((x) => { console.error('film', x); window.parent.postMessage({ type: 'dorma:film-error', why: String((x && x.message) || x) }, location.origin); });
+  });
+  Site.onHero = (slide, step) => window.parent.postMessage({ type: 'dorma:at', slide, step }, location.origin);
   const toSection = (id) => requestAnimationFrame(() => requestAnimationFrame(() => {
     const el = document.getElementById('sec-' + id); if (el) el.scrollIntoView({ block: 'start' });
   }));
   addEventListener('dorma:replay', () => draw(true)); // style preview (styleguidesite.js): play the animations again where you are
-  addEventListener('hashchange', () => { if ((location.hash || '').slice(1) === 'admin') { history.replaceState(null, '', '#'); } draw(false); });
+  addEventListener('hashchange', () => { if ((location.hash || '').slice(1) === 'admin') { history.replaceState(null, '', '#'); } goPage({ cfg: Store.draft, now: Site.page, draw: () => draw(false) }); });
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
     const d = e.data; if (!d || d.type !== 'dorma:preview') return;
-    if (d.cfg) { Store.draft = normalize(d.cfg); if (tools) tools.opts(d.opts || null, d.at || ''); }
-    const go = d.go || null;
+    if (d.cfg) { Store.draft = normalize(d.cfg); }
+    const go = d.go || null; if (go && go.lang != null) forceLang(go.lang); // a video in one language (adpreview.js)
+    if (go && go.bare != null) document.documentElement.classList.toggle('film-look', !!go.bare);
+    if (go && go.slide != null) { Site.heroStart = Math.max(0, +go.slide || 0); Site.heroStay = !!go.stay; if (!d.cfg && !d.redraw && Site.heroGo) { Site.heroGo(Site.heroStart, go.step == null ? -1 : go.step); return; } } // the carousel timeline (adpreview.js)
     if (go && go.page != null && go.page !== page()) { history.replaceState(null, '', '#' + go.page); draw(false); }
     else if (d.cfg || d.redraw) draw(true);
     if (go && go.sec) toSection(go.sec);
@@ -100,7 +111,6 @@ export function bootEmbed() {
   addEventListener('submit', swallow, true);
   addEventListener('click', (e) => {
     if (!picking || ours(e)) return; e.preventDefault(); e.stopPropagation();
-    if (e.target.closest && e.target.closest('.dp-opt')) return; // one of the "other designs" shown under the section: chosen with its own button
     const el = pickTarget(e.target); light(null); mark(el); tapEl = el; tapPath = pathOf(el); tools.tapped();
     window.parent.postMessage({ type: 'dorma:pick', ...describePick(el || e.target, page()), ...cardAt(e.target) }, location.origin);
   }, true);
@@ -142,7 +152,7 @@ const INNER = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,img,video,canvas,pic
 /** The smallest sensible thing under the finger: a heading, a paragraph, a picture or a button. */
 export function pickTarget(t) {
   if (!t || !t.closest) return null;
-  const fi = t.closest('.fi'); if (fi) return fi;
+  const fi = t.closest('.fi,.fs-it'); if (fi) return fi;
   const ic = t.closest(ICON_SEL); if (ic) return ic; // an icon: its colour opens (Edit on page)
   const btn = t.closest('button,a,.btn'), inner = t.closest(INNER);
   if (inner && btn && btn.contains(inner) && inner !== btn) return inner; // a whole card that is a link: the heading or picture tapped, not the card
@@ -162,8 +172,8 @@ export function describePick(el, pageId) {
   const sb = el.closest('[data-svcbtn]'), sv = sb || el.closest('[data-svc]');
   if (sv) { out.svc = sv.dataset.svc || ''; if (sb) out.svcBtn = sb.dataset.svcbtn || ''; }
   if (el.closest('[data-part="more"]') && modal) out.more = true;
-  const fi = el.closest('.fi'), flow = el.closest('[data-flow]');
-  if (fi && flow) { out.flow = flow.dataset.flow; out.item = [...flow.querySelectorAll('.fi')].indexOf(fi); out.part = 'flow'; out.text = clean(fi.textContent); return out; }
+  const fi = el.closest('.fi,.fs-it'), flow = el.closest('[data-flow]');
+  if (fi && flow) { out.flow = flow.dataset.flow; out.item = [...flow.querySelectorAll('.fi,.fs-it')].indexOf(fi); out.part = 'flow'; out.text = clean(fi.textContent); return out; }
   /* an icon (by a row, card, title or service): the words of the row it sits in find the item */
   const ic = el.closest(ICON_SEL);
   if (ic) {

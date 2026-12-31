@@ -1,0 +1,35 @@
+/* Give it a name (askname.js), Names to fix (namespanel.js), the bar on the Test page (testpagebar.js) */
+.an-box{display:flex;flex-direction:column;gap:6px;width:100%}
+.an-box input{width:100%;padding:11px 12px;border-radius:8px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font:inherit;font-size:16px}
+.an-box input.bad{border-color:var(--bad,#e5484d)}
+.an-why{margin:0;color:var(--bad,#e5484d);font-size:.92em;line-height:1.4}
+.an-try{align-self:flex-start;margin-top:10px}
+.nm-list{display:flex;flex-direction:column;gap:14px}
+.nm-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 8px;align-items:center}
+.nm-row .nm-what{grid-column:1/-1;font-size:.92em;overflow-wrap:anywhere}
+.nm-row .nm-what small{opacity:.75}
+.nm-row input{min-width:0;padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font:inherit}
+.nm-row input.bad{border-color:var(--bad,#e5484d)}
+.nm-row .an-why{grid-column:1/-1}
+@media (max-width:900px){.nm-row input{font-size:16px}}
+
+.tp-bar{position:fixed;z-index:61;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:620px;padding:10px 12px;border-radius:16px;background:rgba(12,13,20,.94);color:#fff;
+  border:1px solid rgba(255,255,255,.22);box-shadow:0 12px 40px rgba(0,0,0,.45);font:500 14px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
+.tp-bar .tp-top{display:flex;align-items:center;gap:8px}
+.tp-bar .tp-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+.tp-bar .tp-name small{display:block;opacity:.72;font-weight:400}
+.tp-bar .tp-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tp-bar button{min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font:inherit;cursor:pointer}
+.tp-bar button.main{background:#fff;color:#0c0d14;border-color:#fff}
+.tp-bar .tp-fold{min-width:42px;padding:8px}
+.tp-bar.small .tp-acts{display:none}
+.tp-bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (min-width:700px){.tp-bar .tp-acts{grid-template-columns:repeat(4,auto)}}
+html.on-test .studio-pill.floating{display:none}
+html.on-test #main{padding-bottom:150px}
+.tp-empty{padding:30vh 24px 40vh;text-align:center;max-width:560px;margin:0 auto}
+.cdlg-x .tp-pick{display:grid;gap:10px;width:100%}
+.cdlg-x .tp-pick label{display:grid;gap:4px;font-size:.92em}
+.cdlg-x .tp-pick select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg);font:inherit;font-size:16px}
+/* the bar needs the bottom of the screen: the menu and the WhatsApp button rest on the Test page */
+html.on-test :is(.bbar,.wa-float){display:none!important}

@@ -1,5 +1,6 @@
 /* ================= SITE: RELATED ITEMS + MATERIALS EXPLORER (related.js, materials.js) =================
    related:   "You may also like": hand picks, then services, pages, news and products sharing the page's category.
+   materials with look '3d': a sheet of the chosen one turns in the light (printstage.js, printvisual.js sampleOf).
    materials: material cards with "good for" filter chips; one opens a panel with its own facts, the services that
               use it and a button (the editor's own words only). */
 import './brief.css';
@@ -12,6 +13,12 @@ import { relatedItems } from './related';
 import { shownMaterials, materialFilters, filterMaterials, factPairs, paperLook, materialAction } from './materials';
 import { askTarget, askAbout } from './asksite';
 import { briefServices } from './brief';
+import { canPrint3d, printStage } from './printstage';
+import { sampleOf } from './printvisual';
+import { swatch as sheet } from './printicons';
+
+/** The looks related.css draws itself; the others use the small sheets of the 3D form. */
+const OLD = ['gloss', 'matte', 'offset', 'duplex', 'ivory', 'board', 'kraft', 'sticker', 'news'];
 
 const P = (v) => plain(v == null ? '' : v);
 const KIND_WORD = { services: 'Service', pages: 'Page', news: 'News', products: 'Product', pick: '' };
@@ -48,9 +55,27 @@ export function relatedSection(cfg, sec, page, { posts = null, preview = false }
 
 /* ---------- materials and finishes explorer ---------- */
 /** No picture: a drawn sheet of the paper (item.paper), or the plain tint. */
-const swatch = (it) => { const k = paperLook(it); return h('span', { class: 'mt-sw' + (k ? ' mt-pp mt-pp-' + k : ''), 'aria-hidden': 'true' }, k ? h('i') : null); };
+const swatch = (it) => { const k = paperLook(it); if (k && !OLD.includes(k)) return h('span', { class: 'mt-sw mt-sh', html: sheet(k), 'aria-hidden': 'true' }); return h('span', { class: 'mt-sw' + (k ? ' mt-pp mt-pp-' + k : ''), 'aria-hidden': 'true' }, k ? h('i') : null); };
 export function materialsSection(cfg, sec) {
   const items = shownMaterials(sec);
+  if (sec.look === '3d' && items.some(sampleOf) && canPrint3d()) return h('section', { class: 'sec materials-sec' }, materials3d(cfg, sec, items));
+  return h('section', { class: 'sec materials-sec' }, materialCards(cfg, sec, items));
+}
+/** What a material's button does, and its words. */
+function materialInfo(cfg, sec, it) {
+  const facts = factPairs(it.facts);
+  const svc = Array.isArray(it.services) && it.services.length ? briefServices(cfg, it.services) : [];
+  const act = materialAction(sec, it), go = askTarget(act, sec.briefHere !== false && act !== it.action);
+  return h('div', { class: 'mt-info' },
+      h('h3', { class: 'h3', text: P(it.title) }),
+      P(it.text) ? richText('p', { class: 'lede' }, P(it.text)) : null,
+      facts.length ? h('dl', { class: 'mt-facts' }, ...facts.flatMap((f) => [h('dt', { text: P(f.label) }), h('dd', { text: P(f.value) })])) : null,
+      (it.uses || []).length ? h('p', { class: 'mt-good' }, h('b', { text: ui('Good for') + ': ' }), (it.uses || []).map(P).filter(Boolean).join(', ')) : null,
+      svc.length ? h('div', { class: 'mt-svcs' }, h('small', { text: ui('Used in') }), ...svc.map((s) => s.page ? h('a', { class: 'bf-chip sm', href: '#' + s.page }, P(s.label)) : h('span', { class: 'bf-chip sm' }, P(s.label)))) : null,
+      go ? h('button', { type: 'button', class: 'more', html: (go === 'action' ? waIcon(cfg, act) : '') + esc(P(it.buttonText) || P(sec.buttonText) || ui('Ask about this')) + ARROW_SVG,
+        onclick: () => askAbout(cfg, { action: act, briefHere: sec.briefHere !== false && act !== it.action, note: (P(sec.itemWord) || ui('Material')) + ': ' + P(it.title), services: it.services }) }) : null);
+}
+function materialCards(cfg, sec, items) {
   const filters = materialFilters(items);
   const st = { use: '', open: -1 };
   const chips = h('div', { class: 'mt-chips', role: 'group', 'aria-label': P(sec.filterLabel) || ui('Good for') });
@@ -78,25 +103,30 @@ export function materialsSection(cfg, sec) {
   };
   const drawPanel = () => {
     panel.textContent = ''; const it = items[st.open]; if (!it) return;
-    const facts = factPairs(it.facts);
-    const svc = Array.isArray(it.services) && it.services.length ? briefServices(cfg, it.services) : [];
     if (it.media) panel.append(h('div', { class: 'mt-pic' }, mediaBox(cfg, it.media, { ratio: 4 / 3, res: 900 })));
     else if (paperLook(it)) panel.append(h('div', { class: 'mt-pic' }, swatch(it)));
-    const act = materialAction(sec, it), go = askTarget(act, sec.briefHere !== false && act !== it.action);
-    panel.append(
-      h('div', { class: 'mt-info' },
-        h('h3', { class: 'h3', text: P(it.title) }),
-        P(it.text) ? richText('p', { class: 'lede' }, P(it.text)) : null,
-        facts.length ? h('dl', { class: 'mt-facts' }, ...facts.flatMap((f) => [h('dt', { text: P(f.label) }), h('dd', { text: P(f.value) })])) : null,
-        (it.uses || []).length ? h('p', { class: 'mt-good' }, h('b', { text: ui('Good for') + ': ' }), (it.uses || []).map(P).filter(Boolean).join(', ')) : null,
-        svc.length ? h('div', { class: 'mt-svcs' }, h('small', { text: ui('Used in') }), ...svc.map((s) => s.page ? h('a', { class: 'bf-chip sm', href: '#' + s.page }, P(s.label)) : h('span', { class: 'bf-chip sm' }, P(s.label)))) : null,
-        go ? h('button', { type: 'button', class: 'more', html: (go === 'action' ? waIcon(cfg, act) : '') + esc(P(it.buttonText) || P(sec.buttonText) || ui('Ask about this')) + ARROW_SVG,
-          onclick: () => askAbout(cfg, { action: act, briefHere: sec.briefHere !== false && act !== it.action, note: (P(sec.itemWord) || ui('Material')) + ': ' + P(it.title), services: it.services }) }) : null));
+    panel.append(materialInfo(cfg, sec, it));
     if (!reduce) gsap.fromTo(panel.children, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.45, stagger: 0.06, ease: 'power3.out' });
     if (typeof panel.scrollIntoView === 'function' && matchMedia('(max-width: 767px)').matches) panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
   };
   drawChips(); drawGrid();
   const w = h('div', { class: 'wrap mt-wrap' }, head(sec, 'mt-head'), chips, grid, panel);
   if (!items.length) w.append(h('p', { class: 'lede', text: ui('Ideas are on the way.') }));
-  return h('section', { class: 'sec materials-sec' }, w);
+  return w;
+}
+/** The 3D look: one sheet in the light, small sheets to pick from, and the words of the picked one. Printed or blank. */
+function materials3d(cfg, sec, items) {
+  const filters = sec.filters === false ? [] : materialFilters(items), stage = printStage(cfg, { tryLogo: !!sec.tryLogo, label: P(sec.title) || ui('Material') });
+  let use = '', at = 0, blank = false; const chips = h('div', { class: 'mt-chips', role: 'group', 'aria-label': P(sec.filterLabel) || ui('Good for') }), picks = h('div', { class: 'mt-picks', role: 'group', 'aria-label': P(sec.itemWord) || ui('Material') }), panel = h('div', { class: 'mt-3info', 'aria-live': 'polite' }), pic = h('div', { class: 'mt-3pic', hidden: true });
+  const print = h('div', { class: 'mt-print', role: 'group', 'aria-label': ui('Printed') + ' / ' + ui('Blank') }), view = h('div', { class: 'mt-view' }, stage.el, pic, print), w = h('div', { class: 'wrap mt-wrap' }, head(sec, 'mt-head'), h('div', { class: 'mt-3d' }, view, h('div', { class: 'mt-side' }, chips, picks, panel)));
+  const show = () => { const it = items[at], L = sampleOf(it); stage.el.hidden = print.hidden = !L; pic.hidden = !!L || !it.media; pic.textContent = ''; if (L) stage.show({ ...L, art: blank ? 'blank' : '' }, L.finish.length ? 'finish' : 'paper', { friend: 'none', view: { turn: -28, lean: 24, near: 1.08 } }); else if (it.media) pic.append(mediaBox(cfg, it.media, { ratio: 5 / 4, res: 1000 })); };
+  const drawPrint = () => { print.textContent = ''; [[false, ui('Printed')], [true, ui('Blank')]].forEach(([v, l]) => print.append(h('button', { type: 'button', class: 'bf-chip sm' + (blank === v ? ' on' : ''), 'aria-pressed': String(blank === v), onclick: () => { blank = v; drawPrint(); show(); } }, l))); };
+  const drawChips = () => { chips.textContent = ''; if (filters.length < 2) return; [{ key: '', label: P(sec.allLabel) || ui('All'), count: items.length }, ...filters].forEach((f) => chips.append(h('button', { type: 'button', class: 'bf-chip sm' + (use === f.key ? ' on' : ''), 'aria-pressed': String(use === f.key),
+    onclick: () => { use = f.key; const l = filterMaterials(items, use); if (!l.includes(items[at])) { at = items.indexOf(l[0]); show(); drawPanel(true); } drawChips(); drawPicks(); } }, P(f.label), h('small', { class: 'mt-n', text: String(f.count) })))); };
+  const drawPicks = () => { picks.textContent = ''; filterMaterials(items, use).forEach((it) => { const i = items.indexOf(it), L = sampleOf(it);
+    picks.append(h('button', { type: 'button', class: 'mt-pick' + (i === at ? ' on' : ''), 'aria-pressed': String(i === at), onclick: () => { at = i; [...picks.children].forEach((b, n) => { const on = items.indexOf(filterMaterials(items, use)[n]) === at; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); show(); drawPanel(true); } },
+      L ? h('span', { class: 'mt-chip3', html: sheet(L.finish[0] || L.paper), 'aria-hidden': 'true' }) : it.media ? h('span', { class: 'mt-chip3' }, mediaBox(cfg, it.media, { ratio: 1, res: 160 })) : h('span', { class: 'mt-chip3 mt-sw' }), h('span', { text: P(it.title) }))); }); };
+  const drawPanel = (moved) => { panel.textContent = ''; const box = materialInfo(cfg, sec, items[at]); panel.append(box); if (moved && !reduce) gsap.fromTo(box.children, { y: 10, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.35, stagger: 0.04, ease: 'power3.out', clearProps: 'transform,opacity,visibility' }); };
+  stage.onFail = () => { stage.stop(); w.replaceWith(materialCards(cfg, sec, items)); };
+  drawChips(); drawPicks(); drawPrint(); drawPanel(false); show(); return w;
 }

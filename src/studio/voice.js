@@ -20,16 +20,17 @@ import { aiOrder } from './aitext';
 import { searchIndex, searchFind } from './navmodel';
 import { voiceSettings, speechLang, punctuate, joinDictation, quickCommand, isYes, isNo, placesFrom, checkPlan, needsConfirm, isMove,
   ARABIC_VOICES, ENGLISH_VOICES, CONFIRM_OPTIONS } from './voicemodel';
+import { recording } from './recorder';
 import { magicCommand, magicWords, MAGIC_HELP } from './magicword';
 
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 export const voiceSupported = () => !!SR;
-const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>';
+export const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>';
 const INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>';
-const LANG_KEY = 'dorma.voiceLang';
+export const LANG_KEY = 'dorma.voiceLang';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TEXT_INPUT = 'input:not([type]),input[type=text],input[type=search],input[type=url],input[type=email],textarea';
-const ERR = {
+export const ERR = {
   'not-allowed': 'The browser did not allow the microphone. Allow it in the address bar (the lock or mic icon), then try again.',
   'service-not-allowed': 'This browser does not allow speech recognition here. Try Chrome or Edge.',
   'audio-capture': 'No microphone was found. Check that one is connected.',
@@ -39,7 +40,7 @@ const ERR = {
 
 /* ---------- one recogniser at a time ---------- */
 let current = null;
-function listen({ lang, continuous = false, onInterim = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {} }) {
+export function listen({ lang, continuous = false, onInterim = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {} }) {
   if (!SR) { onError('unsupported'); onEnd(); return null; }
   if (current) current.stop();
   const rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.continuous = continuous; rec.maxAlternatives = 1;
@@ -62,6 +63,8 @@ function listen({ lang, continuous = false, onInterim = () => {}, onFinal = () =
   try { rec.start(); } catch { onError('start'); onEnd(); return null; }
   current = me; return me;
 }
+/* the Record button (recorder.js) needs the microphone for itself */
+if (typeof window !== 'undefined') window.addEventListener('dorma:mic', () => { if (current) current.stop(); });
 
 /* ---------- typing into a box like a keyboard would (keeps the box's own undo and save) ---------- */
 function typeInto(el, text) {
@@ -222,7 +225,7 @@ export function mountVoice(root, api) {
       if (isNo(said)) { st.pending = null; st.steps = []; st.phase = 'idle'; st.say = lang === 'ar' ? 'تم الإلغاء. لم يتغير شيء.' : 'Cancelled. Nothing changed.'; drawBar(); return; }
       st.pending = null; st.steps = [];
     }
-    /* the magic word ("Bingo", "Bingo page", "Bingo title"…): a new design for the part at once, Undo to take it back */
+    /* the magic word ("Da Vinci", "Da Vinci page", "Da Vinci title"…): a new design for the part at once, Undo to take it back */
     const mg = magicCommand(said, magicWords(S()));
     if (mg) { const r = doMagic(mg); st.phase = 'done'; st.steps = []; st.say = r.say; st.changed = r.ok; drawBar(); sayAloud(r.say); return; }
     const q = quickCommand(said);
@@ -239,14 +242,14 @@ export function mountVoice(root, api) {
     }
     await askGemini(said);
   }
-  function doMagic(mg) { return api.magic ? api.magic(mg.level, { again: mg.again }) : { ok: false, say: 'The magic word works with the live preview.' }; }
+  function doMagic(mg) { if (mg.level === 'new') return api.maker ? api.maker({ kind: mg.kind, go: true }) : { ok: false, say: 'The Da Vinci maker is not ready yet.' }; return api.magic ? api.magic(mg.level, { again: mg.again }) : { ok: false, say: 'The magic word works with the live preview.' }; }
 
   /* ---------- the magic word, heard without pressing anything (while Edit on page is on) ----------
      Only when switched on (ai.voice.magicListen): the browser listens while the preview's Edit on page is on and the
      studio is on screen. Dictation and the Voice button take the microphone first; it carries on after them. */
   let ear = null, earOff = false;
   const picking = () => { const lp = api.lp && api.lp(); return !!(lp && lp.isPicking && lp.isPicking()); };
-  const earWanted = () => !!SR && !earOff && S().enabled && S().magicListen && !dict && !cmdRec && picking() && document.visibilityState === 'visible';
+  const earWanted = () => !!SR && !earOff && S().enabled && S().magicListen && !dict && !cmdRec && !recording() && picking() && document.visibilityState === 'visible';
   function earSync() {
     const want = earWanted();
     fab.classList.toggle('ear', !!ear);
@@ -357,7 +360,7 @@ export function mountVoice(root, api) {
     const rows = [
       ['Dictate', 'Click in any text box and press its mic (or Alt+M). Say “comma”, “full stop”, “new line”. Arabic boxes listen in Arabic: «فاصلة»، «نقطة»، «سطر جديد».'],
       ['Move around', '“Open the About page” · “Go to Colours” · “Open outline” · «افتح صفحة من نحن»'],
-      ['Undo and more', '“Undo” · “Redo” · “Preview draft” · “Live preview” · “Publish” · «تراجع» · «انشر»'],
+      ['Undo and more', '“Undo” · “Redo” · “Full page” · “Live preview” · “Publish” · «تراجع» · «انشر»'],
       ['Change things (AI)', '“Change the title to Print that sells” · “Turn off autoplay” · “Hide the third section” · “Translate the intro into Arabic” · «غيّر العنوان إلى…»'],
       ['Magic word', '“' + magicWords(S()).join('”, “') + '” gives the part you are on a new design at once (3 made, 1 picked, Undo takes it back). Add a level: ' + MAGIC_HELP.map(x => x[1].replace(/ \(.*\)$/, '').toLowerCase()).join(', ') + '. Change the word under Writing help → AI writer → Voice control.'],
       ['Safety', 'You see every change before it happens: say “yes” or “no”, or tap. Publish always asks. Undo and Site care → Backups and versions bring things back.'],
@@ -413,7 +416,7 @@ export function voiceCard() {
       ['confirm', 'select', 'Before a change', { options: CONFIRM_OPTIONS, preview: false }],
       ['speak', 'toggle', 'Read the answers aloud'],
       ['english', 'select', 'English voice', { options: ENGLISH_VOICES, preview: false }],
-      ['magic', 'text', 'Magic word (one or more, with commas)', { placeholder: 'bingo, بينغو', hint: 'Say it while the live preview is open and the part you are on (the one you tapped in Edit on page, or the section in view) gets a new design at once: three are made, one is picked and swapped in, and Undo takes it back. Free, no AI. Add a level after the word: page, title, flow, carousel, pop-up, cards, buttons, block. Add a second spelling if the browser mishears it (for example “bingo, bing go”).' }],
+      ['magic', 'text', 'Magic word (one or more, with commas)', { placeholder: 'da vinci, دافنشي', hint: 'Say it while the live preview is open and the part you are on (the one you tapped in Edit on page, or the section in view) gets a new design at once: three are made, one is picked and swapped in, and Undo takes it back. Free, no AI. Add a level after the word: page, title, flow, carousel, pop-up, cards, buttons, block. Add a second spelling if the browser mishears it (for example “hoppa, hopper”). Stretching the word (“daviiinci”) is fine.' }],
       ['magicListen', 'toggle', 'Listen for the magic word while Edit on page is on (no need to press Voice)', { hint: 'The browser keeps the microphone on while Edit on page is on and the studio is on screen; the Voice button shows a dot. Off: press Voice (Alt+V) and say the word.' }],
       ['arabic', 'select', 'Arabic voice', { options: ARABIC_VOICES, preview: false, hint: 'Pick the accent you speak; all of them write Modern Standard Arabic.' }],
     ], () => VOICE.me && VOICE.me.refresh()),

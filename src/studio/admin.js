@@ -1,6 +1,11 @@
+import { OPEN } from './openstate';
 import { styleKind, lookStyle } from './secstyle';
+import { FACTS, factBlanks, linkedFigures, syncFacts } from './companyfacts';
+import { showKind } from './flowshowmodel';
+import { flowShow } from './flowshow';
 import { carouselFolds, carouselPlace, placeNow } from './carouselfields';
 import { doneLine } from "./pubtime";
+import { watchPublish, publishRow } from './pubwatch';
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
 import { palettesCard, fineTuneCard, matchingCard } from './palettespanel';
@@ -8,12 +13,14 @@ import { backgroundBox } from './quickbgpanel';
 import { moodsParts } from './moodspanel';
 import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
-import { libraryUrl, mediaUrl, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
+import { setSiteMode, libraryUrl, mediaUrl, modelThumb, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
 import { hiddenBy, insteadNow, isSpot } from './spotlight';
 import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotlight pages: a temporary page instead of the site or before it
-import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval } from './store';
-import { panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
+import { Store, Social, loadSocial, scheduleSocialSave, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval, listSites, copyFilesToSite, filesOnOtherSites, DormaLib } from './store';
+import { takeFile, takenFrom, fromDorma, storedFiles } from './sharedlib';
+import { sharing, dormaView, readDorma, dormaFoldersCard, sourceSwitch, dormaWait } from './sharedlibpanel';
+import { boardOnlyPerms, loginName, panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
 import { IMPORTERS, buildIcons } from './mdimport';
@@ -29,7 +36,7 @@ import Sortable from 'sortablejs';
 import { armedSortable } from './dragarm.js';
 import { loaderLogo, markHtml, previewLoader } from '../loader';
 import { optimizeImage, uploadSettings, fmtBytes, UPLOAD_FORMATS, MAX_UPLOAD_BYTES } from './optimize';
-import { uploadAccept, uploadKind, videoUploadType, uploadCategory, uploadDoneText } from './deviceupload';
+import { LIBRARY_ACCEPT, isModelFile, libraryRefuses, modelAccept, uploadAccept, uploadKind, videoUploadType, uploadCategory, uploadDoneText } from './deviceupload';
 import { labelKey } from './jump';
 import { PDF_MAX_BYTES, PDF_BIG_BYTES, pdfPages } from './proposalrefs';
 import { borrowedMedia, makeOwnCopies, SORTS, sortMedia, findDuplicates, bytesOf, fileNameOf, extOf, seoSlug, renamedAssetPath, parseMediaLink, linkOk, planFill } from './libtools';
@@ -39,12 +46,12 @@ import { featherFor } from './feather';
 import { photoLookSiteCard, photoLookSectionFields, photoLookCard } from './photolookpanel'; // photo looks: blend, glow, black and white, duotone, frosted frame, cut-out
 import { photoLookFor, PHOTO_TONES, PHOTO_BLENDS, PHOTO_GLOWS, PHOTO_GLASS } from './photolook';
 import { paintLook } from './photolooksite';
-import { panelSocial, panelSocialCal, panelSocialSet } from './socialpanel';
-import { panelQuick, openQuick } from './quickpanel';
+import { panelSocialCal, panelSocialSet } from './socialpanel';
+import { panelPost, openPost } from './postpanel';
 import { panelCarousel, openCarousel } from './carouselpanel';
-import { adPreview } from './adpreview';
-import { adCarousels, siteCarousels, carouselName, adName, makeAdCopy, deleteAd, adFrom } from './adcarousels';
-import { panelVideo, panelPostImages, panelSaved } from './makerpanel';
+import { savedParts, savedPanel } from './adcarousels';
+import { panelCarouselLib, saveFromPage } from './carousellibpanel';
+import { panelVideo, panelSaved } from './makerpanel';
 import { panelVideoTemplates } from './vtpanel';
 import { watermarkCard, watermarkMany } from './watermarkpanel';
 import { canWatermark } from './watermark';
@@ -71,12 +78,13 @@ import { articleCard, articleSectionsCard } from './articlepanel';
 import { mountVoice } from './voice';
 import { DESCRIBE_KEYS } from './aitext';
 import { panelProposals } from './proposalpanel';
+import { panelPortfolio } from './portfoliopanel';
 import { panelClients } from './clientpanel';
 import { panelShop } from './shoppanel';
 import { panelCatalogues } from './cataloguepanel';
 import { catalogueName } from './shop';
 import { panelWishlists } from './wishpanel';
-import { panelRfq, panelRfqSettings } from './rfqpanel';
+import { panelPrintCosts } from './printcostpanel';
 import { panelHealth, panelBackups } from './carepanel';
 import { panelSeo, shareCard } from './seopanel';
 import { panelDeliver } from './deliverpanel';
@@ -85,10 +93,14 @@ import { publishWarning } from './sitekits';
 import { panelStock } from './stock';
 import { categoryEditor, createFromServices, hasServices } from './catpanel';
 import { openPagePlan } from './pageplanpanel';
-import { openSurprise } from './surprisepanel';
+import { panelDaVinci, openDaVinci } from './davincipanel';
+import { myPages } from './davincikeep';
+import { autoPopupOk } from './servicesfill';
 import { panelNeeds } from './needspanel';
 import { panelBranches } from './branchpanel';
 import { panelPrintForms } from './printformspanel';
+import { addStandard } from './printforms';
+import { pickedCategory, serviceTop, watchServices } from './followui';
 import { panelCategories, smartBox, buildRow, slotAuto } from './smartpanel';
 import { typeChips, typeGroup, inTypeGroup, badgeFor, fmtDuration, needsDuration } from './libkinds.js';
 // Pages and content → Services and categories, auto pictures (smartfill.js)
@@ -102,15 +114,17 @@ import { panelWaButton } from './wapanel';
 import { isLottieName, looksLottie, SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, VIEWER_KINDS, SHAPE_DEFAULTS } from './motionlibs';
 import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from './iconpanel';
 import { ensureIcon, packNotInSite, matchIcons } from './iconpack';
-import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
-import { addBlock, PAGE_STARTERS, starterSections, starterHero, TEMPLATES, MODAL_TEMPLATES } from './blocks';
+import { panelBlocks, placementBody, placementTitle, saveAsBlockBar, newSaved } from './blockpanel';
+import { FRESH_OPTIONS } from './fresh';
+import { addBlock, PAGE_STARTERS, starterSections, starterHero, shownTemplates, MODAL_TEMPLATES, setTemplateFit } from './blocks';
+import { fitTemplate } from './templatefit';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
 import { insertAt } from './pagetools';
-import { makeDraftHistory, replaceInPlace } from './history';
+import { makeDraftHistory, replaceInPlace, undoScope, undoTargets, planBefore } from './history';
 import { sectionMenuItems, bulkBar, pageLookButtons, undoTools } from './sectiontools';
 import { pagesBulkButton, pagesBulkCard } from './pagebulkpanel';
 import { postsBulkButton, postsBulkCard } from './postbulkpanel';
-import { lookBadge, openLook, customPlacesCard, undoToast } from './sitestylepanel';
+import { lookBadge, openLook, siteColoursButton, customPlacesCard, undoToast } from './sitestylepanel';
 import { lookStatus } from './sitestyle';
 import { mountPageEdit } from './pageedit';
 import { askDraftConflict } from './conflictdlg';
@@ -130,6 +144,7 @@ import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName
 import { askConfirm } from './confirmdlg';
 import { allLabels, addLabel, labelMany } from './labels';
 import { picLabelsOn, setPicLabels } from './piclabels'; // Design → Carousels → Show each picture's category
+import { DIVISIONS, divisionFilter, setDivision } from './mediadivision';
 import { isMarked, markMany, markFilter, strictMarked } from './webmark';
 import { postCovers } from './smartfill';
 import { withoutSocial, countSocial, isSocialFile, socialCats } from './socialfiles';
@@ -137,18 +152,42 @@ import { RHYTHMS } from './rhythm';
 import { openReplace } from './relinkdlg';
 import { scaleCard, scaleBadge } from './typescalepanel';
 import { glanceCard } from './glancepanel';
+import { TONE_OPTIONS } from './modeltone';
 import { changeMapCard } from './changemappanel';
 import { categoryDrop, DRAG_TYPE } from './catdrop';
-import { LIB_SIZES, libSize, markCounts, markWords, setLibSize, sizePx } from './libcount';
+import { LIB_SIZES, clearFilters, filtersOn, libSize, markCounts, markWords, setLibSize, sizePx } from './libcount';
 import { tabRow, comboOf, partsShown, tabHeads } from './tabcombos';
 import { scaleOn } from './typescale';
 import { WORKSPACES, workspaceOf, groupsForWorkspace } from './workspaces';
+import { applyPageTheme } from './pagethemes';
+import { STYLES } from './stylekit';
+import { starterDrawing } from './typepick';
+import { siteStylesCard, makeStylePage } from './stylespanel';
+import { askName } from './askname'; // real names for everything new (names.js)
+import { nameIssue, addressFrom, titleWith, sectionSuggest, setAddress, uniqueName } from './names';
+import { isTest } from './testpage'; // the Test page: try something new full screen
+import { openTest, testBar, tryIt } from './testpagebar';
+import { namesToFix } from './namespanel';
+import { newerLine, newerMark } from './newerui'; // sections with a newer design (newerdesign.js)
+import { readyTiles } from './readypanel';
+import { mainTiles, openMain } from './maintemplatespanel'; // the seven complete templates (maintemplates.js)
+import { MAIN_TEMPLATES } from './maintemplates';
+import { pageChangeCard } from './pagechangepanel';
+import { glbIssue, isModelName, modelParts } from './turn3d';
+import { modelCard, artworkRows } from './modelpanel';
+import { modelShot } from './modelview';
+import { isReadyRef, settleModel } from './modelsections';
+import { modelPlaces } from './modelplaces';
+import { cutOutline } from './cutoutline';
+import { MODELS_CATEGORY, MODELS_LABEL, addReadyModels, missingReady, readyItem, readyModel } from './readymodels';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
 import { followSiteBackdrop } from './backdrops';
 import { freeLayoutEditor } from './freelayoutpanel';
 import { FRAMES, NO_FRAME_TYPES } from './frames';
 import { panelCampaigns } from './campaignpanel';
 import { panelPipeline } from './pipelinepanel';
+import { panelContentPlan } from './contentplanpanel';
+import { panelDish, boardOnly, dishBadge } from './dishboard';
 import { panelCampaignResults } from './campaignresultspanel';
 import { markField, markCard, revealBox } from './reveal';
 
@@ -185,15 +224,16 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Whole look"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons"],["pictures","Pictures"],["layout","Sections"],["cards","Cards"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site basics"],["branches","Branches"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved blocks"],["flows","Step buttons (flows)"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["needs","Solution finder"],["printForms","Print order forms"],["carousels","Carousels"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service facts for AI"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["clients","Clients and leads"],["wishlists","Wish lists"],["rfq","Price requests"],["rfqSet","Price request settings"],["shop","Products"],["catalogues","Catalogues"],["socialQuick","One click"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Create posts"],["socialCarousel","Carousel posts"],["socialAds","Ads only carousels"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialImage","Post pictures"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
+const PANELS=[["style","Whole look"],["davinci","Da Vinci"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons"],["pictures","Pictures"],["layout","Sections"],["cards","Cards"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site basics"],["branches","Branches"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved sections"],["flows","Step buttons (flows)"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["needs","Solution finder"],["printForms","Print order forms"],["carousels","Carousels"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service facts for AI"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["portfolio","Portfolio PDF"],["clients","Clients and leads"],["wishlists","Wish lists"],["printCosts","Print price calculator"],["shop","Products"],["catalogues","Catalogues"],["contentPlan","Content plan"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Make a post"],["carouselLib","My carousels"],["socialCarousel","Swipe pictures and PDF"],["socialCal","Posting calendar"],["socialTemplates","Video template"],["socialVideo","Video"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
-const GROUPS=[["content","Pages and content","pages",["pages","modals","flows","categories","needs","shop","printForms","catalogues","blog","site","branches","seo","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","aiArchive"]],["clients","Clients and messages","clients",["clients","pipeline","inbox","inboxSet","wishlists","proposals","rfq","rfqSet"]],["design","Design","theme",["style","theme","text","iconLook","layout","cards","buttons","pictures","carousels","headerMenu","logo","bottomBar","waButton","motion","studioOpts"]],["blocks","Building blocks","flows",["blockLib"]],["media","Library","media",["media","stock","mockups","icons"]],["social","Social","social",["socialQuick","social","socialCarousel","socialAds","socialImage","socialTemplates","socialVideo","socialCal","socialSaved","campaigns","campaignResults","socialSet"]],["care","Site care","care",["health","langcheck","missing","backups","sites","deliver"]]]; // 21 Dec (Omar): Icon library in Library, Sites and hosting in Site care, Google and sharing with Site basics, Studio options in Design
+const GROUPS=[["content","Pages and content","pages",["pages","modals","flows","categories","needs","shop","printForms","catalogues","blog","site","branches","seo","printCosts","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","aiArchive"]],["clients","Clients and messages","clients",["clients","pipeline","inbox","inboxSet","wishlists","proposals","portfolio"]],["design","Design","theme",["style","davinci","theme","text","iconLook","layout","cards","buttons","pictures","carousels","headerMenu","logo","bottomBar","waButton","motion","studioOpts"]],["blocks","Saved sections and carousels","flows",["blockLib","carouselLib","socialCarousel"]],["media","Library","media",["media","stock","mockups","icons"]],["social","Social","social",["social","contentPlan","socialTemplates","socialVideo","socialCal","socialSaved","campaigns","campaignResults","socialSet"]],["care","Site care","care",["health","langcheck","missing","backups","sites","deliver"]]]; // 21 Dec (Omar): Icon library in Library, Sites and hosting in Site care, Google and sharing with Site basics, Studio options in Design
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
 PANELS.push(["outline","Site map"],["connections","What opens what"]); GROUPS.unshift(["outline","Site map","outline",["outline","connections"]]); IC.outline=OIC.outline;
+PANELS.push(["dish","Dish of the Day"]); GROUPS.push(["dish","Dish of the Day","dish",["dish"]]); IC.dish='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>'; // the team board (dishboard.js)
 PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed what"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
 /* What the signed-in account may see: a tab is shown when its area is at least View (roles.js, enforced by the database). */
 /* Another site (?site=…): the tabs that belong to Dorma's business or to Dorma's own address stay with Dorma. */
-const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","clients","wishlists","rfq","rfqSet","pipeline","social","socialQuick","campaigns","campaignResults","socialCarousel","socialAds","socialCal","socialTemplates","socialVideo","socialImage","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
+const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","portfolio","clients","wishlists","pipeline","dish","social","contentPlan","campaigns","campaignResults","socialCarousel","socialCal","socialTemplates","socialVideo","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
 const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(Store.siteId&&DORMA_ONLY.has(k));
 const groupsShown=()=>GROUPS.map(g=>[g[0],g[1],g[2],g[3].filter(tabOk)]).filter(g=>g[3].length);
 /* Workspaces (workspaces.js): the sidebar and the tabs can show one kind of work only. Per person, in this browser. */
@@ -209,7 +249,8 @@ const lastSub={}, lastPart={}; // the last part opened in each shared tab (tabco
 const studioMode=()=>{ let v=""; try { v=localStorage.getItem("dorma.studioMode")||""; } catch { /* storage blocked */ } return v==="light"||v==="dark"?v:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"); };
 function setStudioMode(m){ try { localStorage.setItem("dorma.studioMode",m); } catch { /* storage blocked */ }
   const a=$(".adm"); if (a) a.classList.toggle("light",m==="light"); document.documentElement.style.colorScheme=m; const b=$("#admMode"); if (b) b.innerHTML=(m==="light"?IC.moon+"Dark mode":IC.sun+"Light mode"); }
-const Admin={ panel:"pages", sel:{}, refresh:null, liveChanged(){ updateTop(); } };
+setTemplateFit((sec,tid)=>fitTemplate(Store.draft,sec,tid)); // new ready parts use this site's own services and quote page
+const Admin={ panel:"pages", sel:{}, refresh:null, dishOnly:false, liveChanged(){ updateTop(); } };
 let assetsApi=null;
 let LP=null; // the floating live preview (livepreview.js)
 let CF=null; // reading comfort: folding groups, Find, text size (comfort.js)
@@ -218,19 +259,35 @@ let VC=null; // voice control: dictation mics and spoken commands (voice.js)
 let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What changed (phonenav.js)
 
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
-function touch(opts={}){ scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); }
+function touch(opts={}){ syncFacts(Store.draft); scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); watchServices(); }
 /* ---------- Undo and Redo (history.js): a step is taken a moment after the last change ---------- */
-let HIST=null, histT=0, UT=null;
+/* The site draft and the social plan each have their own history; undoScope (history.js) says which one the open tab uses. */
+let HIST=null, histT=0, UT=null, PLAN=null, planT=0, planQuiet=false, tabSince=0;
 function noteChange(){ clearTimeout(histT);
   const step=()=>{ if (HIST) HIST.commit(); if (UT) UT._sync(); };
   if (typing(document.activeElement)) histT=setTimeout(step,700); else step(); } // typing groups into one step; a click is a step of its own
-function stepHistory(dir){
-  if (!HIST) return; clearTimeout(histT);
-  const moved=dir<0?HIST.undo():HIST.redo();
-  if (!moved){ toast(dir<0?"Nothing to undo.":"Nothing to redo."); if (UT) UT._sync(); return; }
+/* the social plan: changes are steps too, but what a screen fills in while it is drawn is not */
+function notePlan(what){
+  if (what==="elsewhere"){ clearTimeout(planT); if (PLAN) PLAN.reset(); if (UT) UT._sync(); return; } // another device's posts are never undone from here
+  if (!PLAN) return;
+  if (what==="drawn"){ clearTimeout(planT); planQuiet=false; PLAN.settle(); if (UT) UT._sync(); return; }
+  if (planQuiet) return; clearTimeout(planT);
+  const step=()=>{ PLAN.commit(); if (UT) UT._sync(); };
+  if (typing(document.activeElement)) planT=setTimeout(step,700); else step(); }
+function watchPlan(){ Social.watch=notePlan; void loadSocial().then(()=>{ if (PLAN&&PLAN._for===Social.data) return;
+  PLAN=makeDraftHistory({read:()=>Social.data,write:v=>replaceInPlace(Social.data,planBefore(v,Social.data))},{limit:30}); PLAN._for=Social.data; PLAN.reset(); if (UT) UT._sync(); }).catch(()=>{ /* Social says so itself */ }); }
+/** scope: what the press is for; an open Edit on page panel is always about the site. */
+const undoNow=(dir,scope=PE&&PE.isOpen()?"site":undoScope(Admin.panel))=>undoTargets(scope,{site:HIST,plan:PLAN},dir,tabSince);
+function stepHistory(dir,scope){
+  if (!HIST) return; clearTimeout(histT); clearTimeout(planT); HIST.commit(); if (PLAN&&!planQuiet) PLAN.commit();
+  const list=undoNow(dir,scope), moved=list.map(x=>dir<0?x.undo():x.redo()).some(Boolean);
+  if (!moved){ toast(dir<0?"Nothing to undo here.":"Nothing to redo here."); if (UT) UT._sync(); return; }
   if (PE) PE.close(true);
-  applyTheme(Store.draft); scheduleSave();
-  const y=scrollY; openPanel(Admin.panel); requestAnimationFrame(()=>scrollTo(0,y));
+  const site=list.includes(HIST), plan=list.includes(PLAN);
+  if (site){ applyTheme(Store.draft); scheduleSave(); }
+  if (plan){ planQuiet=true; scheduleSocialSave(); }
+  const y=scrollY; openPanel(Admin.panel); if (plan) planQuiet=undoScope(Admin.panel)!=="site"; // until the tab is drawn again
+  requestAnimationFrame(()=>scrollTo(0,y));
   clearTimeout(histT); HIST.settle(); if (UT) UT._sync();
   updateTop(); toast(dir<0?"Undone.":"Redone.");
 }
@@ -242,16 +299,27 @@ function watchUndoKeys(){ if (undoKeys) return; undoKeys=true;
     e.preventDefault(); stepHistory(k==="y"||e.shiftKey?1:-1); }); }
 
 let renderTok=0;
+/* An account for the team board alone: the board, sound, news and Sign out. No draft is loaded and no studio is built. */
+function renderBoard(app){
+  const cfg=Store.live||normalize(null); app.textContent=""; Store.draft=null; Store.listeners=[]; clearInterval(badgeTimer);
+  applyTheme(cfg); setDocLang("ar"); document.title="طبق اليوم";
+  const body=h("div",{class:"adm-body",id:"admBody"});
+  app.append(h("div",{class:"adm dsh-only dsh-app"},h("main",{class:"adm-main",id:"main"},body)));
+  panelDish(body,{signOut:async()=>{ await signOut(); route(); }});
+}
 async function renderAdmin(){
   const tok=++renderTok; setDocLang("en");
   disposePage(); closeModal(true);
   const app=$("#app");
   applyStudioText();
+  if (Store.mode==="db"&&boardOnlyPerms(Store.perms)){ Admin.dishOnly=true; Admin.panel="dish"; renderBoard(app); return; } // an account for the team board alone (roles.js)
+  if (Store.guest){ void import("./dishdrop").then(m=>m.renderGuest()); return; } // a temporary guest: only the upload page
   if (!Store.canEdit){ app.textContent=""; app.append(Store.session?notEditor():signInForm()); return; }
   try { await loadDraft(); }
   catch(e){ app.textContent=""; app.append(h("div",{class:"adm-missing-site",style:"padding:40px;max-width:640px"},h("h1",{text:"This site isn't here"}),
     h("p",{text:(e&&e.message)||"The site couldn't be opened."}),h("p",{},h("a",{class:"btn primary",href:location.pathname+"#admin",text:"Open Dorma's studio"})))); return; }
   if (!HIST||HIST._for!==Store.draft){ HIST=makeDraftHistory({read:()=>Store.draft,write:v=>replaceInPlace(Store.draft,v)}); HIST._for=Store.draft; HIST.reset(); Admin.hist=HIST; }
+  if (tabOk("social")) watchPlan();
   watchUndoKeys();
   if (tok!==renderTok) return; // a newer render started while the draft was loading
   app.textContent="";
@@ -272,7 +340,7 @@ async function renderAdmin(){
   groupsShown().forEach(([g,l,,subs])=>{
     mnav.append(h("button",{type:"button","data-g":g,text:l,onclick:()=>openPanel(lastSub[g]||subs[0])}));
   });
-  side.append(h("div",{class:"grow"}),h("p",{class:"mono",style:"padding:0 10px;line-height:1.6;overflow-wrap:anywhere",html:Store.mode==="db"?"Signed in as<br>"+esc(signedInEmail())+(Store.isOwner?"":"<br><span class=\"role-tag\">Limited role</span>"):"Saved in this<br>browser only"}),
+  side.append(h("div",{class:"grow"}),h("p",{class:"mono",style:"padding:0 10px;line-height:1.6;overflow-wrap:anywhere",html:Store.mode==="db"?"Signed in as<br>"+esc(loginName(signedInEmail()))+(Store.isOwner?"":"<br><span class=\"role-tag\">Limited role</span>"):"Saved in this<br>browser only"}),
     h("button",{type:"button",id:"admMode",onclick:()=>setStudioMode(studioMode()==="light"?"dark":"light")}),
     Store.mode==="db"?h("button",{type:"button",html:IC.x+"Sign out",onclick:async()=>{ await signOut(); route(); }}):"");
   const top=h("div",{class:"adm-top",id:"admTop"});
@@ -285,10 +353,10 @@ async function renderAdmin(){
   if (PE) PE.close(true);
   /* Edit on page: a tap in the live preview opens a side panel with that text or picture (pageedit.js); "Open full editor" there uses Wayfinding's goPick */
   PE=mountPageEdit($(".adm"),{lp:()=>LP,goPick:d=>WF&&WF.goPick(d),flowFields:flowItemSchema});
-  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),onOptUse:n=>PE.useOpt(n),pickGaps:()=>PE.gaps(),onLook:()=>showLook(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
-  Admin.undo=()=>stepHistory(-1); // Edit on page: the Undo on its toasts
+  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),pickGaps:()=>PE.gaps(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
+  Admin.undo=scope=>stepHistory(-1,scope); // Edit on page: the Undo on its toasts
   Admin.focusSec=id=>LP&&LP.focus(id);
-  Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Outline: "3 other designs" on a section row (pageedit.js picker)
+  Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Site map: Da Vinci on a section row (pageedit.js picker)
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
   Admin.tryLive=build=>{ if (!LP||!LP.isOpen()) return; if (build) LP.override({build}); else if (Admin.tryOn) LP.override(null); Admin.tryOn=!!build; }; // a choice being tried (trypanel.js) also shows in the open Live preview
   if (WF) WF.stop();
@@ -300,12 +368,14 @@ async function renderAdmin(){
     toggleMode:()=>setStudioMode(studioMode()==="light"?"dark":"light"),modeLabel:()=>studioMode()==="light"?"Dark studio":"Light studio",
     signOut:Store.mode==="db"?async()=>{ await signOut(); route(); }:null});
   if (VC) VC.stop();
-  VC=mountVoice($(".adm"),{openPanel,magic:(l,o)=>PE&&PE.magic?PE.magic(l,o):{ok:false,say:"Edit on page is not ready yet."},admin:Admin,wf:()=>WF,lp:()=>LP,undo:()=>stepHistory(-1),redo:()=>stepHistory(1),preview:previewDraft,toast,panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),
+  VC=mountVoice($(".adm"),{openPanel,magic:(l,o)=>PE&&PE.magic?PE.magic(l,o):{ok:false,say:"Edit on page is not ready yet."},maker:o=>openDaVinci(o),admin:Admin,wf:()=>WF,lp:()=>LP,undo:()=>stepHistory(-1),redo:()=>stepHistory(1),preview:previewDraft,toast,panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),
     publish:async()=>{ if (cantPublish().length){ await askApproval(""); return; } await doPublish(); }});
   Store.listeners=[updateTop,()=>LP&&LP.changed()];
+  Admin.autoLive=(on,force)=>LP&&LP.auto(on,force); // Saved sections: the preview opens by itself (livepreview.js auto)
   Admin.openLive=()=>{ if (!LP) return; if (!LP.isOpen()) LP.toggle(); else LP.panelChanged(); }; // Blocks → Preview
+  Admin.preview=previewDraft; Admin.tryNew=tryNew; Site.testBar=testBar; // the Test page (testpagebar.js)
   openPanel(Admin.panel);
-  WF.firstOpen();
+  if (location.hash!=="#dish") WF.firstOpen(); // #dish opens on the team board, nothing over it
   backFromPreview();
   { const g=takeStudioGo(); if (g) setTimeout(()=>WF&&WF.go(g),60); } // a name label on the site was tapped (namelabelsite.js)
   watchBadges();
@@ -335,6 +405,7 @@ function updateTop(){
     Store.siteId?h("span",{class:"sk-tag",title:"You are editing another site, not Dorma. Switch sites at the top of the side bar.",text:"Site: "+((Store.siteInfo&&Store.siteInfo.name)||Store.siteId)}):null,
     h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"||st==="conflict"?"err":Store.mode==="local"?"local":""),role:st==="conflict"?"button":"status",tabindex:st==="conflict"?"0":null,style:st==="conflict"?"cursor:pointer":null,title:st==="conflict"?"Choose what to do with the draft from another device":null,onclick:st==="conflict"?()=>Store.onConflict&&Store.onConflict():null},h("i"),label),
     diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"The draft differs from the live site. See what changed since the last Publish",html:"<span class=\"nl\">Not live yet · </span>What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
+    tabOk("dish")&&Admin.panel!=="dish"?h("button",{class:"btn dish-btn",type:"button",title:"Dish of the Day: the team's board","aria-label":"Dish of the Day",html:IC.dish+'<span lang="ar">طبق اليوم</span>',onclick:()=>openPanel("dish")}):null, // the team board, one press away
     canMake()?newMenu():null,
     previewMenu(),
     diff&&cantPublish().length?h("button",{class:"btn primary",type:"button",html:IC.up+"Send for approval",title:"Your role can't publish "+cantPublish().map(areaName).join(", ")+". The owner is told and publishes it.",onclick:()=>askApproval()}):
@@ -342,6 +413,7 @@ function updateTop(){
     WF?h("button",{class:"btn",type:"button",title:"How do I…? Common jobs in a few steps","aria-label":"How do I…?",text:"?",onclick:()=>WF.openHowto()}):null,
     moreMenu()].filter(Boolean)); // an empty slot (null) would show as the word "null"
   if (WF) WF.statusChanged();
+  drawBadges();
 }
 /* The top bar keeps one row: Preview and More open small menus with the less used buttons (Site map is in the side bar,
    Create from services in New…). */
@@ -364,9 +436,10 @@ function tabStrip(tabs){
 }
 function previewMenu(){
   const on=!!(LP&&LP.isOpen());
-  return topMenu(h("button",{class:"btn top-pv"+(on?" on":""),type:"button",title:"Live preview window, the whole draft, or the live site",html:IC.pv+"<span>Preview</span>"}),()=>[
+  return topMenu(h("button",{class:"btn top-pv"+(on?" on":""),type:"button",title:"Live preview window, the full page, how your site looks, or the live site",html:IC.pv+"<span>Preview</span>"}),()=>[
     [IC.pv,on?"Close the live preview":"Live preview","A small window with the draft that updates as you edit",()=>{ if (LP) LP.toggle(); updateTop(); },on],
-    [IC.eye,"Preview the whole draft","Opens the draft site in a new tab",previewDraft],
+    [IC.eye,"Full page","The draft site over the whole window. Back to studio brings you back",()=>previewDraft()],
+    [IC.pv,"How your site looks","Every default at work on one sample page",showLook],
     [IC.site,"View the live site","Back to the live site, on the page you came from",viewSite]]);
 }
 function moreMenu(){
@@ -387,6 +460,7 @@ function drawNotice(){
     h("button",{class:"btn sm primary",type:"button",text:"Reload now",onclick:()=>{ void reloadFresh(); }})));
   if (n) rows.push(h("div",{class:"adm-notice"+(n.kind==="published"?" info":""),role:"status"},h("span",{text:n.text}),
     h("button",{class:"btn sm",type:"button",text:"OK",onclick:()=>{ Store.notice=null; drawNotice(); }})));
+  const pr=publishRow(drawNotice); if (pr) rows.push(pr);
   const sp=insteadNow(Store.live); if (Store.live&&!sp) setSpotLineHidden(""); // switched off: the next time tells again
   if (sp&&spotLineHidden()!==sp.id) rows.push(h("div",{class:"adm-notice info spot-line",role:"status"},h("span",{text:"Visitors see “"+(plain(sp.title)||sp.id)+"” instead of the site."}),
     tabOk("pages")&&Store.draft&&Store.draft.pages.some(p=>p.id===sp.id)?h("button",{class:"btn sm",type:"button",text:"Change",onclick:()=>{ Admin.sel.pages=sp.id; openPanel("pages"); }}):null,
@@ -437,10 +511,13 @@ async function doPublish(opened=false){
 }
 /* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
 async function publishNow(){
-  const go=async()=>{ if (await publishDraft()) toast((Store.siteId?"Published. Visitors of this site now see this version.":insteadNow(Store.draft)?"Published. Visitors see “"+(plain(insteadNow(Store.draft).title)||"the Spotlight page")+"”, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site"||Admin.panel==="pages"&&Store.draft.pages.some(p=>p.id===Admin.sel.pages&&isSpot(p))) openPanel(Admin.panel); };
-  const n=publishWarning(Store.draft);
-  if (!n){ await go(); return; }
+  const go=async()=>{ if (await publishDraft()) { if (Store.mode==="db"&&!Store.siteId) void watchPublish(drawNotice); toast((Store.siteId?"Published. Visitors of this site now see this version.":insteadNow(Store.draft)?"Published. Visitors see “"+(plain(insteadNow(Store.draft).title)||"the Spotlight page")+"”, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site"||Admin.panel==="pages"&&Store.draft.pages.some(p=>p.id===Admin.sel.pages&&isSpot(p))) openPanel(Admin.panel); } };
+  const n=publishWarning(Store.draft), nn=namesToFix().length;
+  if (!n&&!nn){ await go(); return; }
   let close=null;
+  if (!n){ /* parts without a real name: a reminder only, Publish still goes ahead */
+    close=askConfirm({title:"Some names are missing",titleAr:"أسماء ناقصة",msg:nn+(nn===1?" part of the site has":" parts of the site have")+" no real name, so "+(nn===1?"it is":"they are")+" easy to lose. Visitors don’t see this. You can publish now and fix it later.",yesLabel:"Publish",noLabel:"Not yet",
+      extra:h("button",{type:"button",class:"btn sm",text:"See the list",onclick:()=>{ if (close) close(); openPanel(tabOk("health")?"health":"pages"); }}),yes:()=>{ void go(); }}); return; }
   close=askConfirm({msg:n+(n===1?" placeholder word in [brackets] is":" placeholder words in [brackets] are")+" still on this site. Visitors would see them as written.",yesLabel:"Publish anyway",noLabel:"Not yet",
     extra:h("button",{type:"button",class:"btn sm",text:"See the list",onclick:()=>{ if (close) close(); openPanel(tabOk("sites")?"sites":"pages"); }}),yes:()=>{ void go(); }});
 }
@@ -475,18 +552,25 @@ function backFromPreview(){
 /** The section editor on screen (Pages tab), for the phone Preview button: the preview starts there. */
 function secInView(){
   if (Admin.panel!=="pages") return "";
-  const head=$(".adm-head"), dock=$(".wf-dock"), top=Math.max(0,head?head.getBoundingClientRect().bottom:0);
+  const head=[...document.querySelectorAll(".adm-head,.wf-crumbs")].find(e=>getComputedStyle(e).position==="sticky"), dock=$(".wf-dock"), top=Math.max(0,head?head.getBoundingClientRect().bottom:0);
   const db=dock&&dock.offsetParent?dock.getBoundingClientRect().top:innerHeight;
   const cards=$$("#admBody .sub-item[data-sec]").filter(c=>!c.parentElement.closest(".sub-item[data-sec]")).map(c=>{ const r=c.getBoundingClientRect(); return {id:c.dataset.sec,top:r.top,bottom:r.bottom,open:!c.classList.contains("closed")}; });
   return sectionInView(cards,top,Math.min(innerHeight,db));
 }
 function openPanel(k){
   if (k==="services") k="categories"; // the services are the tree in Categories now (one record per service)
+  if (k==="socialAds"){ k="carouselLib"; if (Admin.sel.socialAds) Admin.sel.carouselLib=Admin.sel.socialAds; } // Ads only carousels became My carousels
+  if (k==="socialQuick"||k==="socialImage") k="social"; // One click, Single post and Post pictures are one screen: Make a post
   /* a carousel is edited on its page; "carousels" alone is Design → Carousels */
   if (k==="carousels"&&Admin.sel.carousels){ const at=carouselPlace(Store.draft,Admin.sel.carousels); Admin.sel.carousels=null; if (at){ k=at.panel; Admin.sel.pages=at.sel; Admin.openSec=at.section; } }
   if (!PANELS.some(p=>p[0]===k)) k="pages";
   if (!tabOk(k)) k=firstTab();
-  if (cpClose) cpClose(); stopPreviews(); stopTry(); setTileLook(tileLook(Store.draft)); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); Admin.panel=k; Admin.refresh=null; const G=groupOf(k); lastSub[G[0]]=k;
+  const left=Admin.panel!==k;
+  if (left){ // leaving a screen: it starts clean next time (a link that picks something sets it after this, or for another screen)
+    if (Admin.panel==="blockLib"||Admin.panel==="carouselLib") delete Admin.sel[Admin.panel];
+    if (Admin.panel==="socialVideo") OPEN.video=false;
+    if (Admin.panel==="socialTemplates") OPEN.vt=false; }
+  if (cpClose) cpClose(); stopPreviews(); stopTry(); setTileLook(tileLook(Store.draft)); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); if (left||!tabSince) tabSince=Date.now(); if (PLAN&&!planQuiet) PLAN.commit(); Admin.panel=k; Admin.refresh=null; if (k!=="dish") boardOnly(false); else if (Admin.dishOnly){ Admin.dishOnly=false; boardOnly(true); } const G=groupOf(k); lastSub[G[0]]=k;
   $$(".adm-side button[data-g],.adm-mobile-nav button[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g===G[0]));
   applyStudioLook($(".adm"),G[0]); // area colour and list style (studiolook.js)
   closePop();
@@ -501,10 +585,10 @@ function openPanel(k){
     tabStrip(tabs);
     /* the parts of a shared tab, as chips under the tab row (outside the body, which some panels redraw) */
     const combo=comboOf(k), parts=partsShown(combo,tabOk);
-    if (combo&&parts.length>1){ lastPart[combo.id]=k;
+    if (combo&&!combo.quiet&&parts.length>1){ lastPart[combo.id]=k;
       sub.append(h("div",{class:"tab-parts",role:"group","aria-label":combo.label},...parts.map(([p,l])=>h("button",{type:"button",class:"chip"+(p===k?" on":""),"aria-pressed":String(p===k),text:l,onclick:()=>openPanel(p)})))); }
     sub.append(comfortTools({body:()=>$("#admBody"),panel:()=>Admin.panel}));
-    UT=undoTools({undo:()=>stepHistory(-1),redo:()=>stepHistory(1),can:()=>({undo:!!HIST&&(HIST.canUndo()||false),redo:!!HIST&&HIST.canRedo()})}); sub.append(UT); }
+    UT=undoTools({undo:()=>stepHistory(-1),redo:()=>stepHistory(1),can:()=>({undo:!!undoNow(-1).length,redo:!!undoNow(1).length})}); sub.append(UT); }
   const body=$("#admBody"); if (!body) return; body.textContent=""; body.className="adm-body p-"+k; disposePage();
   /* Limited roles: View only, or words and pictures only, on this tab. The database refuses anything else anyway. */
   const lv=panelLevel(Store.perms,k), wo=wordsOnly(Store.perms,k); Admin.wordsOnly=wo; Admin.readOnly=lv==="view";
@@ -512,9 +596,10 @@ function openPanel(k){
   if (Admin.readOnly) body.append(h("p",{class:"role-note",html:IC.eye+"<span>Your role can look at this but not change it.</span>"}));
   else if (wo) body.append(h("p",{class:"role-note",html:IC.pages+"<span>You can change the words and pictures here. Adding, removing, moving or restyling sections is for the owner.</span>"}));
   if (tabSay(k)) body.append(h("p",{class:"tab-say",text:tabSay(k)})); // what this tab is for, in one line (tabinfo.js)
+  if (Admin.autoLive) Admin.autoLive(k==="blockLib"&&!!Admin.sel.blockLib);
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
-  if (G[0]==="design"&&LOOK_TABS.includes(k)) body.append(lookCard());
-  ({campaigns:panelCampaigns,pipeline:panelPipeline,campaignResults:panelCampaignResults,style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,cards:panelCards,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,waButton:panelWaButton,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,needs:panelNeeds,branches:panelBranches,printForms:panelPrintForms,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,svcRefs:panelSvcRefs,replace:panelReplace,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,rfq:panelRfq,rfqSet:panelRfqSettings,wishlists:panelWishlists,shop:panelShop,catalogues:panelCatalogues,social:panelSocial,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialImage:panelPostImages,socialSaved:panelSaved,socialQuick:panelQuick,socialCarousel:panelCarousel,socialAds:panelAdCarousels,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:body=>{ panelBackups(body); body.append(draftToolsCard("backups")); },studioOpts:panelStudioOpts,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
+  if (k==="style") body.append(lookCard());
+  ({dish:panelDish,davinci:panelDaVinci,portfolio:panelPortfolio,contentPlan:panelContentPlan,campaigns:panelCampaigns,pipeline:panelPipeline,campaignResults:panelCampaignResults,style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,cards:panelCards,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,waButton:panelWaButton,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,needs:panelNeeds,branches:panelBranches,printForms:panelPrintForms,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,svcRefs:panelSvcRefs,replace:panelReplace,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,printCosts:panelPrintCosts,wishlists:panelWishlists,shop:panelShop,catalogues:panelCatalogues,social:panelPost,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialSaved:panelSaved,socialCarousel:panelCarousel,carouselLib:panelCarouselLib,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:body=>{ panelBackups(body); body.append(draftToolsCard("backups")); },studioOpts:panelStudioOpts,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
   updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged();
 }
 /* Badges: unread messages on Inbox, proposal opens nobody has looked at on Content and Proposals.
@@ -522,15 +607,17 @@ function openPanel(k){
 function drawBadges(){
   const put=(el,n,what)=>{ if (!el) return; const old=el.querySelector(".adm-badge"); if (old) old.replaceWith(); if (n>0) el.append(h("span",{class:"adm-badge","aria-label":n+" "+what,title:n+" "+what,text:n>99?"99+":String(n)})); };
   $$(".adm-side button[data-g=inbox],.adm-mobile-nav button[data-g=inbox]").forEach(b=>put(b,Badges.unread,"unread"));
-  $$(".adm-side button[data-g=clients],.adm-mobile-nav button[data-g=clients]").forEach(b=>put(b,Badges.unread+Badges.newOpens+Badges.wishes+Badges.rfq,Badges.unread?"new messages, prices, wish lists and presentation opens":Badges.rfq?"new prices, wish lists and presentation opens":Badges.wishes?"new wish lists and presentation opens":"new presentation opens"));
+  $$(".adm-side button[data-g=clients],.adm-mobile-nav button[data-g=clients]").forEach(b=>put(b,Badges.unread+Badges.newOpens+Badges.wishes,Badges.unread?"new messages, wish lists and presentation opens":Badges.wishes?"new wish lists and presentation opens":"new presentation opens"));
+  $$(".adm-top .dish-btn,.adm-side button[data-g=dish],.adm-mobile-nav button[data-g=dish]").forEach(b=>put(b,Badges.dish,"new on the team board"));
   $$(".adm-side button[data-g=team],.adm-mobile-nav button[data-g=team]").forEach(b=>put(b,Badges.requests,"waiting for approval"));
-  $$("#admSub .tabs button").forEach(b=>{ const t=b.dataset.k; if (t==="inbox") put(b,Badges.unread,"unread"); else if (t==="proposals") put(b,Badges.newOpens,"new opens"); else if (t==="wishlists") put(b,Badges.wishes,"new wish lists"); else if (t==="rfq") put(b,Badges.rfq,"new prices received"); else if (t==="changelog") put(b,Badges.requests,"waiting for approval"); });
+  $$("#admSub .tabs button").forEach(b=>{ const t=b.dataset.k; if (t==="inbox") put(b,Badges.unread,"unread"); else if (t==="proposals") put(b,Badges.newOpens,"new opens"); else if (t==="wishlists") put(b,Badges.wishes,"new wish lists"); else if (t==="changelog") put(b,Badges.requests,"waiting for approval"); });
 }
 let badgeTimer=0;
 function watchBadges(){
   Badges.listeners=[drawBadges]; void loadBadges();
+  const dishNews=()=>{ if (Admin.panel!=="dish") void dishBadge().then(n=>{ Badges.dish=n; drawBadges(); }); else { Badges.dish=0; drawBadges(); } }; setTimeout(dishNews,4000);
   clearInterval(badgeTimer);
-  badgeTimer=setInterval(()=>{ if (!$(".adm")) { clearInterval(badgeTimer); return; } if (document.visibilityState==="visible") void loadBadges(); },120e3);
+  badgeTimer=setInterval(()=>{ if (!$(".adm")) { clearInterval(badgeTimer); return; } if (document.visibilityState==="visible") void loadBadges(); dishNews(); },120e3);
 }
 
 /* ---------- generic field engine ---------- */
@@ -550,7 +637,15 @@ function drawNamed(el,hex){ el.textContent=""; const v=String(hex||"").toLowerCa
   const s=((Store.draft&&Store.draft.theme.swatches)||[]).find(x=>String(x.hex||"").toLowerCase()===v&&(x.name||x.note)); if (!s) return;
   el.append(h("i",{style:"background:"+v}),h("b",{text:s.name||"My colour"})); if (s.note) el.append(h("span",{text:" · "+s.note})); }
 /** One field for obj[key]. Marked for "Go there" (reveal.js), so Missing texts can open this exact box. */
-function F(obj,key,kind,label,opts={},onChange=()=>{}){ const el=F0(obj,key,kind,label,opts,onChange); if (!opts.lang) markField(obj,key,el); return el; }
+function F(obj,key,kind,label,opts={},onChange=()=>{}){ const el=F0(obj,key,kind,label,opts,onChange); if (!opts.lang) markField(obj,key,el); if (opts.rename) keepRealName(el,obj,key); return el; }
+/* A good name can't be changed into one that says nothing: leaving the box brings the old one back (names.js). A section may be left without a name of its own. */
+function keepRealName(el,obj,key){
+  let was="", good=false;
+  el.addEventListener("focusin",e=>{ if (e.target.matches("input[type=text],textarea")){ was=e.target.value; good=!nameIssue(obj[key]); } });
+  el.addEventListener("change",e=>{ const t=e.target; if (!t.matches("input[type=text],textarea")) return; const bad=nameIssue(obj[key]); if (!bad||(mayBeEmpty(obj)&&!plain(obj[key]).trim())) return;
+    if (good&&was!==t.value){ t.value=was; t.dispatchEvent(new Event("input",{bubbles:true})); toast(bad+" The old name is back."); } else toast(bad); });
+}
+const mayBeEmpty=obj=>!!obj&&!!SECTION_TYPES[obj.type]&&!(Store.draft.adCarousels||[]).includes(obj);
 function F0(obj,key,kind,label,opts={},onChange=()=>{}){
   if (key==="style"&&kind==="select"&&obj.style&&typeof obj.style==="object"){ obj=obj.style; key="kind"; } // a section's Style word, kept inside its own Look (secstyle.js)
   if (Admin.wordsOnly&&!opts.lang&&!WORD_KEYS.has(key)&&!MEDIA_KINDS.has(kind)) return h("div",{class:"field",hidden:true});
@@ -573,8 +668,11 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       const t=h("textarea",{id,rows:3}); t.value=(obj[key]||[]).join("\n");
       t.addEventListener("input",()=>set(t.value.split("\n").map(s=>s.trim()).filter(Boolean))); wrap.append(expandable(t,opts.groupLabel?opts.groupLabel+" · "+label:label)); break; }
     case "range": {
-      const i=h("input",{id,type:"range",min:opts.min??0,max:opts.max??1,step:opts.step??.01,value:obj[key]??0}), o=h("output",{text:obj[key]});
-      i.addEventListener("input",()=>{ o.textContent=i.value; set(+i.value,opts.theme?{theme:true}:undefined); }); wrap.append(rangeRow(i,o,label)); break; }
+      /* opts.same: another setting this one follows until it is moved (the size on phones follows the size) */
+      const same=opts.same, free=()=>!!same&&!(obj[key]>0), val=()=>free()?obj[same]??1:obj[key]??0;
+      const i=h("input",{id,type:"range",min:opts.min??0,max:opts.max??1,step:opts.step??.01,value:val()}), o=h("output",{text:free()?"Same":obj[key]});
+      const back=same?h("button",{type:"button",class:"btn sm ghost",text:"Same as on computers",hidden:free()||null,onclick:()=>{ set(""); i.value=val(); o.textContent="Same"; back.hidden=true; }}):null;
+      i.addEventListener("input",()=>{ o.textContent=i.value; if (back) back.hidden=false; set(+i.value,opts.theme?{theme:true}:undefined); }); wrap.append(rangeRow(i,o,label)); if (back) wrap.append(back); break; }
     case "color": {
       /* opts.optional: the value may be empty, meaning "follow the global / site colour" (opts.fallback shows which). */
       const opt=!!opts.optional, val=()=>hexOk(obj[key])?obj[key]:"", fb=()=>{ const f=typeof opts.fallback==="function"?opts.fallback():opts.fallback; return hexOk(f)?f:"#000000"; };
@@ -604,12 +702,12 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       wrap.textContent=""; const i=h("input",{id,type:"checkbox"}); i.checked=!!obj[key];
       i.addEventListener("change",()=>set(i.checked,opts.theme?{theme:true}:undefined)); wrap.append(h("label",{class:"toggle",for:id},i,label)); break; }
     case "flow": case "modal": case "page": {
-      const list=kind==="flow"?D.flows:kind==="modal"?D.modals:D.pages;
+      const list=kind==="flow"?D.flows:kind==="modal"?D.modals:D.pages.filter(p=>!isTest(p));
       const s=h("select",{id},h("option",{value:"",text:"None"})); list.forEach(x=>{ const op=h("option",{value:x.id,text:plain(x.name)||plain(x.title)||x.id}); if (obj[key]===x.id) op.selected=true; s.append(op); });
       s.addEventListener("change",()=>set(s.value));
       if (kind==="flow" && !opts.noCreate){
         /* make a flow right here, or jump to the one picked */
-        const mk=h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new flow and use it here",onclick:()=>{ const f=makeFlow(D); s.append(h("option",{value:f.id,text:f.name})); s.value=f.id; set(f.id); toast("New flow made and picked. Add its items under Flows (Edit)."); }});
+        const mk=h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new flow and use it here",onclick:()=>askName({what:"flow",suggest:(plain(obj.title)||plain(obj.name)||"")&&(plain(obj.name)||plain(obj.title)).slice(0,48)+" steps",taken:D.flows.map(x=>x.name),yes:name=>{ const f=makeFlow(D,name); s.append(h("option",{value:f.id,text:f.name})); s.value=f.id; set(f.id); toast("“"+name+"” made and picked. Add its items under Flows (Edit)."); }})});
         const ed=h("button",{class:"btn sm",type:"button",text:"Edit",title:"Open this flow under Flows",onclick:()=>{ if (!obj[key]){ toast("Pick a flow first."); return; } Admin.sel.flows=obj[key]; openPanel("flows"); }});
         wrap.append(h("div",{class:"pick-row"},s,mk,ed));
       } else wrap.append(s); break; }
@@ -621,18 +719,19 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
         const d=catDepth(D,c.id); box.append(h("label",{class:"toggle cat-check"+(d?" is-sub":""),style:d>1?"margin-inline-start:"+(18*d)+"px":""},i,(d?"› ":"")+plain(c.label)+(n<0?"":" ("+n+")"))); });
       if (opts.services&&!box.children.length) box.append(h("span",{class:"hint",text:"No services yet: add them in Pages and content → Services and categories."}));
       wrap.append(box,opts.services||opts.noHint?"":h("span",{class:"hint",text:"None ticked: the section's category (or its page's), else every picture in the Library."})); break; }
-    /* a saved block (Building blocks → Saved blocks) */
-    case "block": { const s=h("select",{id},h("option",{value:"",text:"Choose a saved block"})); (D.blocks||[]).forEach(b=>{ const o=h("option",{value:b.id,text:plain(b.name)||b.id}); if (obj[key]===b.id) o.selected=true; s.append(o); });
+    /* a saved section (Saved sections) */
+    case "block": { const s=h("select",{id},h("option",{value:"",text:"Choose a saved section"})); (D.blocks||[]).forEach(b=>{ const o=h("option",{value:b.id,text:plain(b.name)||b.id}); if (obj[key]===b.id) o.selected=true; s.append(o); });
       s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }
     case "bankLine": { const s=h("select",{id}); s.append(h("option",{value:"",text:"No: the paragraph typed above"}),h("option",{value:"auto",text:"Automatic: a different sentence per slide"}));
       shownCategories(Store.draft,"").forEach(c=>{ const ls=(c.lines||[]).filter(l=>l&&!l.hidden&&(plain(l.text)||"").trim()); if (!ls.length) return;
         const g=h("optgroup",{label:levelMark(Store.draft,c)+plain(c.label)}); ls.forEach(l=>g.append(h("option",{value:l.id,text:(plain(l.text)||"").slice(0,90),selected:obj[key]===l.id}))); s.append(g); });
       s.value=obj[key]||""; if (s.value!==(obj[key]||"")) s.value=""; s.addEventListener("change",()=>set(s.value)); wrap.append(s); break; }
-    case "category": { const s=categorySelect(obj[key]||"",v=>set(v),{allLabel:opts.emptyLabel||(opts.allowAll?"All categories":"No category"),required:!!opts.required,services:!!opts.services}); s.id=id; wrap.append(s); break; }
+    case "category": { const s=categorySelect(obj[key]||"",v=>{ if (Admin.hist&&key==="category") Admin.hist.commit(); set(v); if (key==="category") pickedCategory(obj); },{allLabel:opts.emptyLabel||(opts.allowAll?"All categories":"No category"),required:!!opts.required,services:!!opts.services}); s.id=id; wrap.append(s); break; }
     case "date": { const i=h("input",{id,type:"date",value:obj[key]||""}); i.addEventListener("change",()=>set(i.value)); wrap.append(i); break; }
     case "prose": wrap.classList.add("wide"); wrap.append(proseField(obj,key,id,v=>set(v),opts.groupLabel?opts.groupLabel+" · "+label:label)); break;
     case "media": { /* a section's main image can also be hidden without removing it (section.mediaHidden) */
       const secImg=key==="media"&&obj&&typeof obj.type==="string"&&SECTION_TYPES[obj.type]?{hideKey:"mediaHidden"}:{};
+      if (isReadyRef(obj[key])){ obj[key]=settleModel(D,obj[key],()=>uid("m")); touch(); } // a ready design names a 3D model by its file: from here on it is the Library's
       wrap.append(mediaPicker(obj,key,{...opts,...secImg},()=>{ onChange(obj[key]); touch(); })); lab.removeAttribute("for"); break; }
     case "icon": wrap.append(iconPicker(obj,key,()=>{ onChange(obj[key]); touch(); })); lab.removeAttribute("for"); break;
     case "action": { obj[key]=obj[key]||A(); wrap.append(actionEditor(obj[key],()=>{ onChange(obj[key]); touch(); })); lab.removeAttribute("for"); break; }
@@ -647,6 +746,14 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       wrap.append(g); if (!opts.hint) wrap.append(h("span",{class:"hint",text:"Seconds from when this comes into view. Empty uses the default shown. Lower numbers come first, so you can change the order."})); break; }
     case "spotPics": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(spotPics(obj,key,()=>{ onChange(obj[key],key); touch(); })); break; }
     case "freeLayout": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[]; wrap.append(freeLayoutEditor(obj,{onChange:()=>{ onChange(obj[key],key); touch(); }})); break; }
+    case "modelArt": { /* pictures on the chosen 3D model, for this section only (modelpanel.js) */
+      lab.removeAttribute("for"); wrap.classList.add("wide"); const slot=h("div"); wrap.append(slot); let was=null;
+      const draw=()=>{ const id=obj[opts.from||"model"]||""; if (id===was) return; was=id; const m=id&&D.media.find(x=>x.id===id);
+        slot.replaceChildren(m?artworkRows(D,m,obj,{ inherited:true, picker:modelPicker, colour:(c,cb)=>F(c,"color","color","Colour around it",{},cb), onChange:()=>{ onChange(obj[key],key); touch(); } }):h("p",{class:"hint",text:"Choose a 3D model first."})); };
+      draw(); queueMicrotask(()=>{ const g=wrap.closest(".fields"); if (g) ["change","click"].forEach(n=>g.addEventListener(n,()=>setTimeout(draw))); }); break; }
+    case "cutOutline": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(cutOutline(obj,key,()=>{ onChange(obj[key],key); touch(); })); break; } // the outline of a sticker, from an SVG file (cutoutline.js)
+    case "modelPlaces": { /* where the points of a 3D tour stand: tap the model (modelplaces.js) */
+      lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(modelPlaces(D,obj,{ from:opts.from||"model", list:opts.list||"points", onChange:()=>{ onChange(obj[opts.list||"points"],opts.list||"points"); touch(); } })); break; }
     case "list": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(listEditor(obj,key,opts,onChange)); break; }
     case "look": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(lookEditor(obj,key,opts,onChange)); break; }
     /* a colour filter of its own, or "as set in the Library" (Photo only sections) */
@@ -663,7 +770,8 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       wrap.append(box,h("span",{class:"hint"},list.length?"":(kind==="productTypes"?"No categories yet. ":"No products yet. "),h("button",{type:"button",class:"linkish",text:kind==="productTypes"?"Open Pages and content → Services and categories":"Open Pages and content → Products",onclick:()=>openPanel(kind==="productTypes"?"categories":"shop")})));
       break; }
     /* Print order forms: every product, or one (Pages and content → Print order forms) */
-    case "printProduct": { const s=h("select",{id}); s.append(h("option",{value:"",text:"Every product, as cards to choose from"}));
+    case "printProduct": { if (obj[key]&&!Admin.readOnly&&!(((D.shop||{}).print||{}).products||[]).some(p=>p.id===obj[key])&&addStandard(D,[obj[key]])) touch(); // a ready section that names a standard product adds it
+      const s=h("select",{id}); s.append(h("option",{value:"",text:"Every product, as cards to choose from"}));
       (((D.shop||{}).print||{}).products||[]).forEach(p=>{ const o=h("option",{value:p.id,text:"Only "+(plain(p.title)||p.id)+(p.hidden?" (hidden)":"")}); if (obj[key]===p.id) o.selected=true; s.append(o); });
       s.addEventListener("change",()=>set(s.value)); wrap.append(s,h("span",{class:"hint"},h("button",{type:"button",class:"linkish",text:"Open Print order forms",onclick:()=>openPanel("printForms")}))); break; }
     /* Branches section: every branch, or the ticked ones (Site basics → Branches) */
@@ -673,6 +781,13 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
         i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==b.id); if (i.checked) a.push(b.id); set(a); });
         box.append(h("label",{class:"toggle cat-check"},i,(plain(b.title)||"New branch")+(b.hidden?" (hidden)":""))); });
       wrap.append(box,h("span",{class:"hint"},(D.branches||[]).length?"None ticked: every branch. ":"No branches yet. ",h("button",{type:"button",class:"linkish",text:"Open Site basics → Branches",onclick:()=>openPanel("branches")}))); break; }
+    /* I need help with…: which client needs (Pages and content → Solution finder) */
+    case "needs": { lab.removeAttribute("for"); wrap.classList.add("wide"); obj[key]=Array.isArray(obj[key])?obj[key]:[];
+      const box=h("div",{class:"cat-checks",role:"group","aria-label":label});
+      (D.needs||[]).forEach(n=>{ const i=h("input",{type:"checkbox"}); i.checked=obj[key].includes(n.id);
+        i.addEventListener("change",()=>{ const a=obj[key].filter(x=>x!==n.id); if (i.checked) a.push(n.id); set(a); });
+        box.append(h("label",{class:"toggle cat-check"},i,(plain(n.title)||"New need")+(n.hidden?" (hidden)":""))); });
+      wrap.append(box,h("span",{class:"hint"},(D.needs||[]).length?"None ticked: every need. ":"No needs yet. ",h("button",{type:"button",class:"linkish",text:"Open Solution finder",onclick:()=>openPanel("needs")}))); break; }
     /* Shop sections: which catalogue (Pages and content → Catalogues) */
     case "catalogue": { const s=h("select",{id}); s.append(h("option",{value:"",text:(D.catalogues||[]).length?"Choose a catalogue":"No catalogues yet"}));
       (D.catalogues||[]).forEach(c=>{ const o=h("option",{value:c.id,text:catalogueName(c)+" ("+(c.items||[]).length+")"}); if (obj[key]===c.id) o.selected=true; s.append(o); });
@@ -759,9 +874,10 @@ function biField(obj,key,kind,label,opts,onChange){
   return withAi(wrap,obj,key,kind,label,opts,onChange,["en","ar"]);
 }
 /* Fields marked {adv:true} go into a closed "Advanced" box at the end of the group (Main and Advanced; the toolbar switch opens them all). */
-function fieldsFor(obj,schema,onChange){ const g=h("div",{class:"fields"}), adv=[];
-  schema.filter(Boolean).forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); if (o&&o.rename) el.dataset.rename="1"; if (o&&o.adv) adv.push([el,l]); else g.append(el); });
+function fieldsFor(obj,schema,onChange){ const g=h("div",{class:"fields"}), adv=[], whens=[]; // o.when(obj): the setting only shows while it applies
+  schema.filter(Boolean).forEach(([k,kind,l,o])=>{ const el=F(obj,k,kind,l,o||{},onChange); if (o&&o.rename) el.dataset.rename="1"; if (o&&o.when) whens.push([el,o.when]); if (o&&o.adv) adv.push([el,l]); else g.append(el); });
   if (adv.length) g.append(advBox(adv.map(a=>a[1]),h("div",{class:"fields"},...adv.map(a=>a[0]))));
+  if (whens.length){ const show=()=>whens.forEach(([el,when])=>{ el.style.display=when(obj)?"":"none"; }); show(); g.addEventListener("change",()=>queueMicrotask(show)); }
   return g; }
 /** A closed box of advanced settings (labels: the setting names shown in its summary). */
 function advBox(labels,...kids){ const d=h("details",{class:"adv"},h("summary",{},h("span",{text:advSummary(labels)})),...kids); d.open=advOn(); return d; }
@@ -783,7 +899,8 @@ function actionEditor(a,onChange){
     s.addEventListener("change",()=>{ if (s.value) a.section=s.value; else delete a.section; onChange(); }); secSel.append(s); styleIn(secSel); };
   const styleIn=el=>$$("select,input",el).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)");
   const drawTarget=()=>{ tgt.textContent=""; secSel.textContent=""; if (a.type!=="page"&&a.type!=="modal") delete a.section;
-    if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages,post:D.posts,doc:D.media.filter(m=>m.kind==="article"||m.kind==="pdf")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:(plain(x.name)||plain(x.title)||plain(x.label)||x.id)+(a.type==="modal"?" · Type "+x.type+((x.sections||[]).length?" · "+x.sections.length+" sections":""):"")}); if (a.target===x.id) o.selected=true; s.append(o); });
+    if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages.filter(p=>!isTest(p)),post:D.posts,doc:D.media.filter(m=>m.kind==="article"||m.kind==="pdf")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:(plain(x.name)||plain(x.title)||plain(x.label)||x.id)+(a.type==="modal"?" · Type "+x.type+((x.sections||[]).length?" · "+x.sections.length+" sections":""):"")}); if (a.target===x.id) o.selected=true; s.append(o); });
+      if (a.type==="modal"&&autoPopupOk(D,a.target)) s.prepend(h("option",{value:a.target,selected:true,text:"Automatic pop-up of “"+(plain((D.categories.find(c=>"_svc-"+c.id===a.target)||{}).label)||"the service")+"”"}));
       if (!a.target && s.options[0]){ a.target=s.options[0].value; } s.addEventListener("change",()=>{ a.target=s.value; delete a.section; drawSec(); onChange(); }); tgt.append(s);
       const made=n=>{ a.target=n.id; delete a.section; drawTarget(); onChange(); touch(); };
       if (a.type==="modal"){
@@ -791,7 +908,7 @@ function actionEditor(a,onChange){
         tgt.append(newModalMenu(D,m=>{ made(m); toast("New pop-up made and attached: "+(plain(m.name)||plain(m.title))+". Edit it with ✎ or under Pop-ups."); }));
         if (a.target && D.modals.some(m=>m.id===a.target)) tgt.append(h("button",{class:"btn sm",type:"button",html:IC.edit,"aria-label":"Edit this pop-up",title:"Edit this pop-up (under Pop-ups)",onclick:()=>{ Admin.sel.modals=a.target; openPanel("modals"); }}));
       } else if (a.type==="page") tgt.append(h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new page and open it from here",onclick:()=>{
-        const n=makePage(D,"blank"); made(n); toast("New page made: "+plain(n.title)+". Edit it under Pages."); }}));
+        askPage(D,"blank",n=>{ made(n); toast("New page made: "+plain(n.title)+". Edit it under Pages."); }); }}));
       drawSec(); }
     else if (a.type==="call"||a.type==="whatsapp"||a.type==="email"){ /* contact.js: a number or address, and an optional message or subject */
       const em=a.type==="email", own=siteTarget(D,a.type), i=h("input",{type:em?"email":"tel",value:a.target||"",placeholder:own?(em?"Site's email: ":"Site's number: ")+own:(em?"name@company.com":"+971 50 123 4567"),title:"Empty uses the site's own "+(em?"email":"number")+" (Site basics → Your phone, WhatsApp and email). Type one here for this button only.","aria-label":em?"Email address":"Phone number with country code",style:"width:100%"});
@@ -825,36 +942,53 @@ function mediaThumb(id){ const n=mediaNode(Store.draft,id,{w:240,hh:180,thumb:tr
 /* Image picker. The field shows the current image large and clear, with a + that opens the library on the same category
    as that image (filters and search still work). Thumbnail size is remembered per browser; filters are shared by every picker. */
 /* Every picker opens on "Not used yet" so each library picture tends to be used once; the admin can switch to Used or All. */
-const PICK={ cat:"", q:"", use:"unused", kind:"", social:false };
+const PICK={ cat:"", q:"", use:"unused", kind:"", social:false, src:"" }; // src "dorma" = Dorma's folders (sharedlib.js)
 const PICK_USE=[["unused","Not used yet"],["used","Already used"],["all","All images"]];
+/* Library download: the file is read first, because a plain link to another address (Supabase) only opens it. */
+const canDownload=m=>!!(m&&!m.embed&&m.kind!=="article"&&m.kind!=="scene"&&mediaUrl(m));
+async function downloadItem(m){
+  const url=mediaUrl(m);
+  try {
+    const res=await fetch(url); if (!res.ok) throw new Error(String(res.status)); const blob=await res.blob();
+    let name=url.split(/[?#]/)[0].split("/").pop()||"file"; try { name=decodeURIComponent(name); } catch { /* keep */ }
+    if (!/\.[a-z0-9]{2,5}$/i.test(name)){ const x=(blob.type.split("/")[1]||"").split(/[+;]/)[0]; if (x) name+="."+(x==="jpeg"?"jpg":x); }
+    const a=h("a",{href:URL.createObjectURL(blob),download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  } catch { window.open(url,"_blank","noopener"); toast("This file is on another site that doesn't allow downloading from here. It opened in a new tab: save it from there."); }
+}
 const usedText=places=>"Used in "+places.length+(places.length===1?" place":" places")+":\n"+places.slice(0,8).join("\n")+(places.length>8?"\n…":"");
 const PICK_SIZES=[["s","Small",56],["m","Medium",84],["l","Large",130]];
 const pickSize=()=>{ try { const v=localStorage.getItem("dorma.pickSize"); return PICK_SIZES.some(z=>z[0]===v)?v:"m"; } catch { return "m"; } };
 function setPickSize(v){ try { localStorage.setItem("dorma.pickSize",v); } catch { /* storage blocked */ } }
-const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", article:"Article", pdf:"PDF", audio:"Music", lottie:"Animation (Lottie)" };
+const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", article:"Article", pdf:"PDF", audio:"Music", lottie:"Animation (Lottie)", model:"3D model" };
 /** What is wrong with the image a field points at, in words ("" when it is fine). */
 function mediaState(id){ const D=Store.draft; if (!id) return "empty"; const m=D.media.find(x=>x.id===id); if (!m) return "missing"; if (m.kind==="scene") return "placeholder"; if (libMissing(m)) return "file"; return ""; }
 const STATE_TEXT={ empty:"No image yet", missing:"Picked image was removed from the library", placeholder:"Placeholder: replace with a real photo", file:"File not found on GitHub" };
 /** Library browser: filters, thumbnails, and either one pick (onPick) or several (multi, onAdd). */
-function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add", kinds=["image","video","scene","lottie"], noun="images", upload=true, itemName="" }={}){
-  const D=Store.draft, outer=h("div",{class:"media-pick-wrap"}), g=h("div",{class:"media-pick"}), countEl=h("span",{class:"media-pick-count"}), chosen=[];
+function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add", kinds=["image","video","scene","lottie"], noun="images", upload=true, itemName="", only="" }={}){
+  /* S = whose files show: this site's own, or the folders of Dorma's Library it uses (view only; a pick gets its record here) */
+  const D=Store.draft, shared=only==="dorma"||(!only&&sharing()), none={media:[],categories:[]}, inDorma=()=>only==="dorma"||(shared&&PICK.src==="dorma");
+  let S=D; const curHere=D.media.find(m=>m.id===current); if (fromDorma(curHere)){ PICK.cat=""; if (shared) PICK.src="dorma"; }
+  const setSource=()=>{ S=inDorma()?dormaView()||none:D; if (PICK.cat&&!S.categories.some(c=>c&&c.id===PICK.cat)) PICK.cat=""; };
+  const outer=h("div",{class:"media-pick-wrap"}), g=h("div",{class:"media-pick"}), countEl=h("span",{class:"media-pick-count"}), chosen=[];
   let usage=mediaUsage(D);
-  const byUse=list=>PICK.use==="all"?list:list.filter(m=>(PICK.use==="used")===usage.has(m.id)||(multi?false:m.id===current)); // the current picture always stays in view
-  const pool=()=>byUse(libFilter(D.media,{kinds,social:PICK.social,look:PICK.cat}));
+  const readUsage=()=>{ usage=mediaUsage(D); if (S!==D){ const own=usage; usage=new Map(); takenFrom(D).forEach((m,id)=>{ if (own.has(m.id)) usage.set(id,own.get(m.id)); }); } };
+  const isCur=m=>S===D?m.id===current:fromDorma(curHere)&&curHere.from.id===m.id;
+  const byUse=list=>PICK.use==="all"?list:list.filter(m=>(PICK.use==="used")===usage.has(m.id)||(multi?false:isCur(m))); // the current picture always stays in view
+  const pool=()=>byUse(libFilter(S.media,{kinds,social:PICK.social,look:PICK.cat,cfg:S}));
   const use=h("div",{class:"media-pick-use",role:"group","aria-label":"Show"});
-  const drawUse=()=>{ use.textContent=""; const all=libFilter(D.media,{kinds,social:PICK.social,look:PICK.cat}), nUsed=all.filter(m=>usage.has(m.id)).length;
+  const drawUse=()=>{ use.textContent=""; const all=libFilter(S.media,{kinds,social:PICK.social,look:PICK.cat,cfg:S}), nUsed=all.filter(m=>usage.has(m.id)).length;
     const n={unused:all.length-nUsed,used:nUsed,all:all.length};
     PICK_USE.forEach(([v,l])=>use.append(h("button",{type:"button",class:PICK.use===v?"on":"","aria-pressed":String(PICK.use===v),title:{unused:"Pictures not on any page, section, carousel, flow, pop-up or post yet",used:"Pictures already placed somewhere on the site",all:"Everything in the library"}[v],onclick:()=>{ PICK.use=v; draw(); }},l+" ",h("b",{text:String(n[v])})))); };
   const applySize=v=>{ const z=PICK_SIZES.find(x=>x[0]===v)||PICK_SIZES[0]; g.style.setProperty("--pick",z[2]+"px"); g.dataset.size=z[0]; };
   const cats=h("select",{"aria-label":"Category"});
-  const fillCats=()=>{ cats.textContent=""; const every=byUse(libFilter(D.media,{kinds,social:true})); cats.append(h("option",{value:"",text:"All categories ("+withoutSocial(D,every,{show:PICK.social}).length+")"}));
-    shownCategories(D,PICK.cat).forEach(c=>{ const n=withoutSocial(D,every,{show:PICK.social,cat:c.id}).filter(m=>inCategory(D,m.category,c.id)).length; /* the social category still lists, so it can be opened on purpose */ if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:levelMark(D,c)+plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
+  const fillCats=()=>{ cats.textContent=""; const every=byUse(libFilter(S.media,{kinds,social:true,cfg:S})); cats.append(h("option",{value:"",text:"All categories ("+withoutSocial(S,every,{show:PICK.social}).length+")"}));
+    shownCategories(S,PICK.cat).forEach(c=>{ const n=withoutSocial(S,every,{show:PICK.social,cat:c.id}).filter(m=>inCategory(S,m.category,c.id)).length; /* the social category still lists, so it can be opened on purpose */ if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:levelMark(S,c)+plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
     if (cats.value!==PICK.cat) PICK.cat=cats.value; };
   cats.addEventListener("change",()=>{ PICK.cat=cats.value; draw(); });
   const q=h("input",{type:"search",placeholder:"Search name or tag","aria-label":"Search images",value:PICK.q}); q.addEventListener("input",()=>{ PICK.q=q.value; draw(); });
   const sizes=h("div",{class:"media-pick-size",role:"group","aria-label":"Thumbnail size"});
   const drawSizes=()=>{ sizes.textContent=""; const cur=pickSize(); PICK_SIZES.forEach(([v,l])=>sizes.append(h("button",{type:"button",class:cur===v?"on":"",text:v.toUpperCase(),title:l+" thumbnails","aria-label":l+" thumbnails","aria-pressed":String(cur===v),onclick:()=>{ setPickSize(v); applySize(v); drawSizes(); }}))); };
-  const addBtn=multi?h("button",{class:"btn sm primary",type:"button",disabled:true,onclick:()=>{ if (chosen.length) onAdd(chosen.slice()); }}):null;
+  const addBtn=multi?h("button",{class:"btn sm primary",type:"button",disabled:true,onclick:()=>{ if (chosen.length) onAdd(chosen.map(id=>typeof id==="string"?id:takeFile(D,id).id)); }}):null; // chosen holds this site's ids, or Dorma's own items
   const syncAdd=()=>{ if (!addBtn) return; addBtn.disabled=!chosen.length; addBtn.innerHTML=IC.plus+(chosen.length?addLabel+" ("+chosen.length+")":"Pick one or more "+noun); };
   const types=h("div",{class:"lib-kinds media-pick-types",role:"group","aria-label":"Type"});
   const drawTypes=()=>{ types.textContent=""; const chips=typeChips(pool(),PICK.kind);
@@ -869,21 +1003,26 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
       h("span",{class:"mono",text:"into"}),sel)); }
   /* Social's own files are left out until asked for (or the social category is opened) */
   const nSocial=countSocial(D,libFilter(D.media,{kinds,social:true}));
-  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and carousels made in Social. They're kept out of the pickers so they don't end up on the site by mistake."},h("input",{type:"checkbox",checked:PICK.social,onchange:e=>{ PICK.social=e.target.checked; draw(); }}),"Show social files ("+nSocial+")"):null;
-  outer.append(use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,socialT,countEl));
-  const draw=()=>{ g.textContent=""; usage=mediaUsage(D); drawUse(); fillCats(); PICK.kind=typeGroup(PICK.kind); drawTypes();
-    const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q,social:true}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
+  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and swipe pictures made in Social. They're kept out of the pickers so they don't end up on the site by mistake."},h("input",{type:"checkbox",checked:PICK.social,onchange:e=>{ PICK.social=e.target.checked; draw(); }}),"Show social files ("+nSocial+")"):null;
+  const srcBox=shared&&!only?h("div"):null;
+  const drawSrc=()=>{ if (!srcBox) return; const v=dormaView(); srcBox.replaceChildren(sourceSwitch(PICK.src,{site:libFilter(D.media,{kinds}).length,dorma:v?libFilter(v.media,{kinds,cfg:v}).length:null},v2=>{ PICK.src=v2; PICK.cat=""; draw(); })); };
+  const fromDormaNow=async force=>{ if (force){ DormaLib.error=""; draw(); } await readDorma(force); if (outer.isConnected||force) draw(); };
+  outer.append(...(srcBox?[srcBox]:[]),use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,socialT,countEl));
+  const draw=()=>{ g.textContent=""; setSource(); readUsage(); drawSrc(); drawUse(); fillCats(); PICK.kind=typeGroup(PICK.kind); drawTypes();
+    const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q,social:true,cfg:S}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
     countEl.textContent=list.length===all.length?all.length+" items":list.length+" of "+all.length;
-    list.forEach(m=>{ const n=chosen.indexOf(m.id), on=multi?n>=0:current===m.id, places=usage.get(m.id)||[];
-      const b=h("button",{type:"button",class:(on?"on":"")+(m.kind==="scene"?" is-ph":"")+(places.length?" is-used":" is-free"),title:plain(m.label)+(m.kind==="scene"?" (placeholder)":"")+"\n"+(places.length?usedText(places):"Not used anywhere yet"),"aria-label":plain(m.label)+(places.length?", used in "+places.length+(places.length===1?" place":" places"):", not used yet"),"aria-pressed":String(on)},isDoc(m)?docThumb(m):mediaThumb(m.id),h("span",{text:plain(m.label)}),kindBadge(m),
-        places.length?h("em",{class:"pick-used",text:places.length>1?"Used ×"+places.length:"Used"}):h("em",{class:"pick-free",text:"New"}),multi&&on?h("i",{class:"pick-n",text:String(n+1)}):null);
-      b.addEventListener("click",()=>{ if (!multi){ onPick(m); return; } const k=chosen.indexOf(m.id); if (k>=0) chosen.splice(k,1); else chosen.push(m.id); syncAdd(); draw(); }); g.append(b); });
-    if (!list.filter(m=>m.id!==current).length) g.append(h("p",{class:"media-pick-empty"},PICK.use==="unused"?"Every picture here is already used somewhere. ":"Nothing matches. Try another category or clear the search. ",
+    list.forEach(m=>{ const key=S===D?m.id:m, n=S===D?chosen.indexOf(m.id):chosen.findIndex(x=>typeof x!=="string"&&x.id===m.id), on=multi?n>=0:isCur(m), places=usage.get(m.id)||[];
+      const b=h("button",{type:"button",class:(on?"on":"")+(m.kind==="scene"?" is-ph":"")+(places.length?" is-used":" is-free"),title:plain(m.label)+(m.kind==="scene"?" (placeholder)":"")+"\n"+(places.length?usedText(places):"Not used anywhere yet"),"aria-label":plain(m.label)+(places.length?", used in "+places.length+(places.length===1?" place":" places"):", not used yet"),"aria-pressed":String(on)},isDoc(m)?docThumb(m):S===D?mediaThumb(m.id):mediaNode(S,m.id,{w:240,hh:180,thumb:true})||h("span",{text:"Missing"}),h("span",{text:plain(m.label)}),kindBadge(m),
+        S===D&&shared&&fromDorma(m)?h("em",{class:"shl-tag",text:"Dorma"}):null,places.length?h("em",{class:"pick-used",text:places.length>1?"Used ×"+places.length:"Used"}):h("em",{class:"pick-free",text:"New"}),multi&&on?h("i",{class:"pick-n",text:String(n+1)}):null);
+      b.addEventListener("click",()=>{ if (!multi){ onPick(S===D?m:takeFile(D,m)); return; } if (n>=0) chosen.splice(n,1); else chosen.push(key); syncAdd(); draw(); }); g.append(b); });
+    if (!list.filter(m=>!isCur(m)).length) g.append(inDorma()&&!dormaView()?dormaWait(()=>{ void fromDormaNow(true); }):h("p",{class:"media-pick-empty"},PICK.use==="unused"?"Every picture here is already used somewhere. ":"Nothing matches. Try another category or clear the search. ",
       PICK.use!=="all"?h("button",{class:"btn sm",type:"button",text:"Show all images",onclick:()=>{ PICK.use="all"; draw(); }}):null)); };
-  applySize(pickSize()); drawSizes(); syncAdd(); draw(); outer.append(h("div",{class:"media-pick-scroll"},g));
+  applySize(pickSize()); drawSizes(); syncAdd(); draw(); if (shared) void fromDormaNow(false); outer.append(h("div",{class:"media-pick-scroll"},g));
   outer.append(h("div",{class:"mp-foot"},addBtn,onClose?h("button",{class:"btn sm",type:"button",text:multi?"Cancel":"Close",onclick:onClose}):null));
   return outer;
 }
+/** The picker for one surface of a 3D model: slot.media, pictures only. */
+const modelPicker=(slot,cb)=>mediaPicker(slot,"media",{kinds:["image"],noun:"pictures",allowNone:true,noAuto:true},cb);
 function mediaPicker(obj,key,opts,onChange){
   const D=Store.draft, outer=h("div",{class:"mp"}), cur=h("div",{class:"mp-cur"}), drawer=h("div",{class:"mp-drawer",hidden:true});
   let open=false;
@@ -901,7 +1040,7 @@ function mediaPicker(obj,key,opts,onChange){
       h("div",{class:"mp-actions"},h("button",{class:"btn sm",type:"button",html:IC.plus+"Pick one by hand instead",onclick:toggle}),upBtn()))); return; }
     const pv=h("button",{type:"button",class:"mp-pv"+(m?"":" empty")+(st?" st-"+st:""),title:"Choose from the library","aria-label":(m?"Change "+plain(m.label):"Choose an image")+" from the library","aria-expanded":String(open)});
     pv.addEventListener("click",toggle); if (opts.hideKey&&obj[opts.hideKey]) pv.classList.add("is-hidden");
-    if (m){ pv.append(m.kind==="article"?docThumb(m):(mediaNode(D,m.id,{w:640,hh:360})||h("span",{class:"mp-empty",text:"Can't show this file"}))); const ov=m.kind==="article"?null:overlayEl(D,m.id); if (ov) pv.append(ov); }
+    if (m){ pv.append(m.kind==="article"||m.kind==="model"?docThumb(m):(mediaNode(D,m.id,{w:640,hh:360})||h("span",{class:"mp-empty",text:"Can't show this file"}))); const ov=m.kind==="article"||m.kind==="model"?null:overlayEl(D,m.id); if (ov) pv.append(ov); }
     else pv.append(h("span",{class:"mp-empty",text:id?"Missing":"No image"}));
     pv.append(h("span",{class:"mp-plus",html:open?IC.x:IC.plus,"aria-hidden":"true"}));
     const info=h("div",{class:"mp-info"},
@@ -949,14 +1088,14 @@ function listEditor(obj,key,opts,onChange){
   const mf=(opts.fields||[]).find(f=>f[1]==="media"), mk=mf&&mf[0];
   const thumb=mk?it=>{ const st=mediaState(it[mk]); return it[mk]&&st!=="missing"?h("span",{class:"sub-thumb"+(st?" st-"+st:""),title:st?STATE_TEXT[st]:""},mediaThumb(it[mk])):h("span",{class:"sub-thumb st-"+(st||"empty"),title:STATE_TEXT[st||"empty"],html:IC.plus}); }:null;
   const addFromLib=()=>{ const tray=h("div",{class:"lib-tray"});
-    const c=slotCategory(Store.draft,(arr.find(it=>it&&slotCategory(Store.draft,it[mk]))||{})[mk]); if (c) PICK.cat=c; PICK.q=""; PICK.use="unused"; PICK.kind=""; PICK.social=false;
+    const c=slotCategory(Store.draft,(arr.find(it=>it&&slotCategory(Store.draft,it[mk]))||{})[mk]); if (c) PICK.cat=c; PICK.q=""; PICK.use="unused"; PICK.kind=""; PICK.social=false; const mo=(mf&&mf[3])||{}; if (mo.kinds) PICK.use="";
     tray.append(h("p",{class:"hint",style:"margin:0",text:"Pick the pictures in the order you want them. Each one becomes a new "+(opts.itemName||"item")+" at the end of the list."}),
-      libBrowser({ multi:true, itemName:opts.itemName||"item", addLabel:"Add as "+(opts.itemName||"item")+"s", onClose:()=>tray.remove(), onAdd:ids=>{
+      libBrowser({ multi:true, ...(mo.kinds?{kinds:mo.kinds,noun:mo.noun}:{}), itemName:opts.itemName||"item", addLabel:"Add as "+(opts.itemName||"item")+"s", onClose:()=>tray.remove(), onAdd:ids=>{
         ids.forEach(id=>{ const it=opts.blank?opts.blank():{}; it[mk]=id; arr.push(it); }); draw(); onChange(); touch();
         toast(ids.length===1?"Added 1 "+(opts.itemName||"item")+" from the library.":"Added "+ids.length+" "+(opts.itemName||"item")+"s from the library."); } }));
     return tray; };
   const draw=()=>{ box.textContent="";
-    arr.forEach((it,i)=>box.append(subCard(it,{title:()=>plain(it[opts.title])||"Item "+(i+1),kind:opts.kindLabel?opts.kindLabel(it):"",open:false,thumb:thumb?()=>thumb(it):null,
+    arr.forEach((it,i)=>box.append(subCard(it,{title:()=>(opts.titleOf?opts.titleOf(it):plain(it[opts.title]))||"Item "+(i+1),kind:opts.kindLabel?opts.kindLabel(it):"",open:false,thumb:thumb?()=>thumb(it):null,
       onToggleHidden:opts.hideable?()=>{ it.hidden=!it.hidden; onChange(); touch(); }:null,
       body:()=>fieldsFor(it,opts.fields,onChange),onRemove:()=>{ arr.splice(i,1); draw(); onChange(); touch(); },
       onDuplicate:()=>{ arr.splice(i+1,0,clone(it)); draw(); box.children[i+1]?._open?.(); onChange(); touch(); }})));
@@ -999,7 +1138,7 @@ function card(title,...kids){ return h("section",{class:"card-a"},h("h2",{},titl
    On a phone the list folds into one row showing the item being edited; tap it to choose another. */
 const LIST_PAGE=12, MD={};
 const textOf=x=>x==null?"":typeof x==="object"&&x.nodeType?x.textContent:plain(x);
-function masterDetail(body,{items,selKey,label,kind,group,onAdd,addLabel,detail}){
+function masterDetail(body,{items,selKey,label,kind,group,onAdd,addLabel,detail,blank=false}){
   const st=MD[selKey]=MD[selKey]||{page:0,q:"",all:false};
   /* The list is a dropdown (studiolook.js): one row with the item being edited, ‹ › to step through, and the list opens below it.
      With "List on the left" chosen (wide screens only) it shows as before, beside the editor. */
@@ -1033,10 +1172,10 @@ function masterDetail(body,{items,selKey,label,kind,group,onAdd,addLabel,detail}
     (st.all?sh:sh.slice(I.start,I.end)).forEach(x=>{ const g=group?group(x):""; if (g!==grp){ grp=g; if (g) rows.append(h("p",{class:"md-group",text:g})); } rows.append(h("button",{class:"li"+(x.id===Admin.sel[selKey]?" on":""),type:"button","aria-current":x.id===Admin.sel[selKey]?"true":null,onclick:()=>choose(x.id)},label(x),kind?h("small",{text:kind(x)}):null)); });
     if (!sh.length) rows.append(h("p",{class:"md-none",text:"Nothing matches “"+st.q+"”."}));
     const p=pager({total:sh.length,size:LIST_PAGE,page:st.page,all:st.all,compact:true,noun:"items",onPage:n=>{ st.page=n; drawList(); },onAll:v=>{ st.all=v; drawList(); }}); if (p) pg.append(p);
-    if (onAdd) addSlot.append(h("button",{class:"btn sm",type:"button",style:"margin-top:6px",html:IC.plus+esc(addLabel),onclick:()=>{ const n=onAdd(); st.q=""; find.value=""; touch(); choose(n.id); }}));
+    if (onAdd) addSlot.append(h("button",{class:"btn sm",type:"button",style:"margin-top:6px",html:IC.plus+esc(addLabel),onclick:()=>{ const done=n=>{ if (!n) return; st.q=""; find.value=""; touch(); choose(n.id); }; done(onAdd(done)); }}));
   };
   const draw=()=>{
-    if (!items().some(x=>x.id===Admin.sel[selKey])) Admin.sel[selKey]=items()[0]?.id;
+    if (!items().some(x=>x.id===Admin.sel[selKey])) Admin.sel[selKey]=blank?undefined:items()[0]?.id; // blank: nothing is open until it is picked
     const i=shown().findIndex(x=>x.id===Admin.sel[selKey]); if (i>=0) st.page=Math.floor(i/LIST_PAGE); // keep the item being edited in view
     drawList(); det.textContent=""; const cur=items().find(x=>x.id===Admin.sel[selKey]); if (cur) det.append(...[].concat(detail(cur,drawList)).filter(Boolean));
   };
@@ -1054,6 +1193,15 @@ function formsCard(D){
     fieldsFor(D.site,[["quoteEmail","text","Dorma's email (email app fallback, and shown on printable proposals)",{placeholder:"name@company.com"}]]));
 }
 /* Site basics → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
+/* Site basics → Company facts (companyfacts.js): typed once, read by the Numbers sections that name them. */
+function factsCard(D){
+  if (!D.site.facts||typeof D.site.facts!=="object") D.site.facts=factBlanks();
+  const got=h("p",{class:"act-uses",style:"margin:8px 0 0;font-size:.85rem;color:var(--muted)"});
+  const say=()=>{ const n=linkedFigures(Store.draft).length; got.textContent=n?n+(n===1?" number on the site reads":" numbers on the site read")+" from here.":"No number reads from here yet. In a Numbers section, open a figure and set Take the number from."; };
+  const f=fieldsFor(D.site.facts,FACTS.map(([k,l,ex])=>[k,"text",l,{noAi:true,placeholder:ex?"For example "+ex:""}]),()=>{ syncFacts(Store.draft); say(); });
+  say();
+  return card("Company facts",h("p",{class:"adm-intro",style:"margin:0",text:"Type each number once, with a + if you like (150+). Numbers sections can read them, so one change here changes them all. Empty changes nothing. Use only numbers you can prove. Publish to apply."}),f,got);
+}
 /* Site basics → where the Coming soon page went (23 Dec): it is a Spotlight page in the Pages list */
 function spotLinkCard(D){
   const list=D.pages.filter(isSpot), open=p=>{ Admin.sel.pages=p.id; openPanel("pages"); };
@@ -1082,16 +1230,16 @@ function crumbsCard(D){
 function nameLabelsCard(){
   const i=h("input",{type:"checkbox",id:uid("f")}); i.checked=labelsOn();
   i.addEventListener("change",()=>{ setLabelsOn(i.checked); toast(i.checked?"Name labels on. Open the site to see them.":"Name labels off."); });
-  return card("Name labels on the site (for finding things)",h("p",{class:"adm-intro",style:"margin:0",text:"Shows a small tag on the live site with the name of the page and of every section, block, flow and pop-up. Tap a tag to open that thing here in the studio. Only you see them: they appear on this browser, while you are signed in, and never for visitors. Nothing is published."}),
+  return card("Name labels on the site (for finding things)",h("p",{class:"adm-intro",style:"margin:0",text:"Shows a small tag on the live site with the name of the page and of every section, saved section, flow and pop-up. Tap a tag to open that thing here in the studio. Only you see them: they appear on this browser, while you are signed in, and never for visitors. Nothing is published."}),
     h("div",{class:"fields"},h("div",{class:"field"},h("label",{class:"toggle",for:i.id},i,"Show name labels on the site (this browser only)"))),
     h("div",{},h("button",{class:"btn sm",type:"button",html:IC.site+"Open the site with labels",onclick:()=>{ setLabelsOn(true); i.checked=true; viewSite(); }})));
 }
-/* Edit on page → "Show 3 other designs" (pageedit.js, restyle.js): on/off for everyone who edits, and whether a section may become another kind */
+/* The Da Vinci button on the page (pageedit.js, magicstyles.js designsAt): on/off for everyone who edits, and whether a section may become another kind */
 function otherDesignsCard(D){
   const o=D.site.otherDesigns=D.site.otherDesigns&&typeof D.site.otherDesigns==="object"?D.site.otherDesigns:{};
   if (o.on===undefined) o.on=true; if (o.mix===undefined) o.mix=true;
-  return card("Edit on page: Show 3 other designs",h("p",{class:"adm-intro",style:"margin:0",text:"In the live preview's Edit on page, tap a section, block, flow or pop-up and press Show 3 other designs. It shows three other looks for it, picked at random from the ready-made templates and your saved blocks (for a flow or pop-up: your other flows or pop-ups and a few ready looks), filled with the same words in English and Arabic, pictures, links and timing. Use one, or press 3 more. Nothing changes until you use one, and Undo puts it back. Visitors never see this."}),
-    fieldsFor(o,[["on","toggle","Show 3 other designs button in Edit on page"],["mix","toggle","Also offer other kinds of section",{hint:"Only kinds that can show all its words and pictures, for example cards to steps, or a picture with text to a page header. Off: cards stay cards."}]]));
+  return card("Da Vinci on the page",h("p",{class:"adm-intro",style:"margin:0",text:"In the live preview's Edit on page, tap a section, flow or pop-up and press Da Vinci (also on every section in Site map). It shows three other designs for it, with the same words in English and Arabic, pictures and links. Use one, or press Three more. Saying “Da Vinci” picks one for you at once. Nothing changes until you use one, and Undo puts it back. Visitors never see this."}),
+    fieldsFor(o,[["on","toggle","Da Vinci button in Edit on page and Site map"],["mix","toggle","Also offer other kinds of section",{hint:"Only kinds that can show all its words and pictures, for example cards to steps, or a picture with text to a page header. Off: cards stay cards."}]]));
 }
 /* Pages → a page → Top of the page: the full hero, a shorter banner, or nothing (banner.js switchTop hides the other one, never deletes it) */
 function topOfPage(p){
@@ -1110,16 +1258,17 @@ function panelSite(body){
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
   if (tabOk("pages")) body.append(spotLinkCard(D));
   body.append(contactCard(D));
+  body.append(factsCard(D));
   if (tabOk("branches")) body.append(card("Branches",h("p",{class:"adm-intro",style:"margin:0"},"More than one place? Give each branch its own address, phone, hours and map in ",h("button",{type:"button",class:"linkish",text:"Branches"+((D.branches||[]).length?" ("+D.branches.length+")":""),onclick:()=>openPanel("branches")}),".")));
   body.append(crumbsCard(D));
   if (tabOk("seo")) body.append(shareCard(D,()=>openPanel("seo"))); // static pages and link previews are built for Dorma only
   /* Other sites have no Backups tab, so the draft tools stay here for them. */
   if (Store.siteId) body.append(draftToolsCard("site"));
   body.append(card("Moved from this tab",h("p",{class:"adm-intro",style:"margin:0"},"Looking for something that used to be here? ",
-    ...[["Header button","headerMenu"],["Logo and loading screen","logo"],["Forms and enquiries","inboxSet"],["Name labels and Show 3 other designs","studioOpts"],["Page names in the menu","outline"]].filter(([,k])=>tabOk(k)).flatMap(([t,k],i)=>[i?" · ":"",h("button",{type:"button",class:"linkish",text:t,onclick:()=>openPanel(k)})]),
+    ...[["Header button","headerMenu"],["Logo and loading screen","logo"],["Forms and enquiries","inboxSet"],["Name labels and Da Vinci on the page","studioOpts"],["Page names in the menu","outline"]].filter(([,k])=>tabOk(k)).flatMap(([t,k],i)=>[i?" · ":"",h("button",{type:"button",class:"linkish",text:t,onclick:()=>openPanel(k)})]),
     !Store.siteId&&tabOk("backups")?[" · ",h("button",{type:"button",class:"linkish",text:"Copy settings and reset",onclick:()=>openPanel("backups")})]:null)));
 }
-/* Design → Studio options: helpers that change only the studio (name labels on the site, Show 3 other designs). */
+/* Design → Studio options: helpers that change only the studio (name labels on the site, Da Vinci on the page). */
 function panelStudioOpts(body){
   body.append(nameLabelsCard());
   body.append(otherDesignsCard(Store.draft));
@@ -1214,7 +1363,7 @@ function panelLogo(body){
   L.mono=L.mono||{from:"white"};
   const wPrev=h("div"), wDraw=()=>wPrev.replaceChildren(versionPreview(D,"allwhite"));
   wDraw();
-  body.append(card("All-white logo",h("p",{class:"adm-intro",style:"margin:0",text:"Every part of the logo in plain white, the coloured stripes too, for photos and strong colours. It is painted through the shape of another version, so it works with the PNG logo now and stays sharp once you add the SVG. Pick it in any place above or in a logo block."}),wPrev,
+  body.append(card("All-white logo",h("p",{class:"adm-intro",style:"margin:0",text:"Every part of the logo in plain white, the coloured stripes too, for photos and strong colours. It is painted through the shape of another version, so it works with the PNG logo now and stays sharp once you add the SVG. Pick it in any place above or in a section’s logo."}),wPrev,
     fieldsFor(L.mono,[["from","select","Made from",{options:logoVersionOptions(D,{auto:false,silver:false})}]],wDraw)));
 
   /* --- added versions --- */
@@ -1265,20 +1414,19 @@ function loaderCard(){
   redraw(); return c;
 }
 function signInForm(){
-  const email=h("input",{type:"email",autocomplete:"username",required:true,id:"si-email"}), pw=h("input",{type:"password",autocomplete:"current-password",required:true,id:"si-pw"});
-  const msg=h("p",{class:"mono",role:"alert",style:"color:var(--bad);min-height:1.2em"}), go=h("button",{class:"btn primary",type:"submit",html:"Sign in"+ARROW_SVG});
-  const form=h("form",{class:"signin"},h("span",{class:"mark"}),h("h1",{class:"h3",text:"Studio sign-in"}),h("p",{class:"lede",text:"Only editors can open the studio."}),
-    h("label",{for:"si-email",text:"Email"}),email,h("label",{for:"si-pw",text:"Password"}),pw,msg,go,
-    h("a",{class:"more",href:"#"+(Store.live?.site.homePage||"home"),html:"Back to the site"+ARROW_SVG}));
-  form.addEventListener("submit",async e=>{ e.preventDefault(); go.disabled=true; msg.textContent=""; const err=await signIn(email.value.trim(),pw.value); go.disabled=false; if (err){ msg.textContent=err; return; } route(); });
+  const ar=Admin.dishOnly, t=(en,a)=>ar?a:en; // #dish, the team board, is in Arabic
+  const email=h("input",{type:"text",autocomplete:"username",autocapitalize:"none",spellcheck:"false",dir:"ltr",required:true,id:"si-email"}), pw=h("input",{type:"password",autocomplete:"current-password",required:true,id:"si-pw"});
+  const msg=h("p",{class:"mono",role:"alert",style:"color:var(--bad);min-height:1.2em"}), go=h("button",{class:"btn primary",type:"submit",html:t("Sign in","دخول")+(ar?"":ARROW_SVG)});
+  const form=h("form",{class:"signin",dir:ar?"rtl":null,lang:ar?"ar":null},h("span",{class:"mark"}),h("h1",{class:"h3",text:t("Studio sign-in","طبق اليوم")}),h("p",{class:"lede",text:t("Only editors can open the studio.","سجّل الدخول بحسابك في فريق دورما.")}),
+    h("label",{for:"si-email",text:t("Email or username","اسم المستخدم أو البريد الإلكتروني")}),email,h("label",{for:"si-pw",text:t("Password","كلمة المرور")}),pw,msg,go,
+    h("a",{class:"more",href:"#"+(Store.live?.site.homePage||"home"),html:t("Back to the site"+ARROW_SVG,"العودة إلى الموقع")}));
+  form.addEventListener("submit",async e=>{ e.preventDefault(); go.disabled=true; msg.textContent=""; const err=await signIn(email.value.trim(),pw.value); go.disabled=false; if (err){ msg.textContent=t(err,/match an account/.test(err)?"اسم المستخدم أو كلمة المرور غير صحيحة.":"تعذّر الدخول. تحقّق من الاتصال وحاول مرة أخرى."); return; } route(); });
   return h("div",{class:"denied"},form);
 }
 function notEditor(){
   return h("div",{class:"denied"},h("div",{},h("span",{class:"mark"}),h("h1",{class:"h3",text:"This account isn't an editor"}),
-    h("p",{class:"lede",text:"You're signed in as "+signedInEmail()+". Ask the site owner to add you as an editor, then reload this page."}),
-    h("p",{class:"lede",text:"Were you sent a price request? Open it from the link you were sent, or see all of yours here."}),
+    h("p",{class:"lede",text:"You're signed in as "+loginName(signedInEmail())+". Ask the site owner to add you as an editor, then reload this page."}),
     h("div",{style:"display:flex;gap:12px;flex-wrap:wrap;justify-content:center"},
-      h("a",{class:"btn primary",href:"#rfq",text:"My price requests"}),
       h("button",{class:"btn",type:"button",text:"Sign out",onclick:async()=>{ await signOut(); route(); }}),
       h("a",{class:"more",href:"#"+(Store.live?.site.homePage||"home"),html:"Back to the site"+ARROW_SVG}))));
 }
@@ -1349,7 +1497,6 @@ const sub=t=>h("p",{class:"deco-h",style:"margin:6px 0 0",text:t});
 /* ---------- Styles: preview and saved styles ---------- */
 function panelStyle(body){
   const D=Store.draft; styleDefaults(D);
-  const pv=stylePreview(D); Admin.refresh=pv.draw;
   const list=h("div",{class:"styles-list"});
   const drawList=()=>{ list.textContent="";
     if (!D.styles.length) list.append(h("p",{class:"hint",style:"margin:0",text:"No saved styles yet."}));
@@ -1367,13 +1514,13 @@ function panelStyle(body){
     D.styles.push(snapshotStyle(D,nmNew.value.trim()||"My style "+(D.styles.length+1))); nmNew.value=""; scheduleSave(); drawList(); toast("Style saved."); }}));
   body.append(
     h("p",{class:"adm-intro",text:"The look of the whole site, one topic per tab. Every page, section, flow, carousel and pop-up follows these settings unless it uses its own; each tab says where that happens."}),
+    siteStylesCard(),
     changeMapCard(),
     glanceCard(ovHint),
     card("Styles",h("p",{class:"adm-intro",style:"margin:0",text:"A style changes the whole look in one press: colours for dark and light mode, fonts for English and Arabic, card and button looks, corners, section edges and how things move. Your words and pictures stay as they are, and pages, sections and items set to their own look keep it. Afterwards you can still change any part in the other Design tabs."}),
       sub("Ready-made styles"),...moodsParts(),
       sub("Your saved styles"),h("p",{class:"hint",style:"margin:0",text:"Save the look you have now to come back to it later. A saved style keeps every Design setting (colours, text, icons, buttons, pictures, spacing, header, motion)."}),list,saveRow),
     palettesCard(),
-    card("Preview",pv.el),
     (()=>{ const wrap=h("div",{}), draw=()=>{ wrap.textContent=""; wrap.append(customPlacesCard(draw)); }; draw(); return card("Site style or custom",h("p",{class:"adm-intro",style:"margin:0",text:"Pages, pop-ups and sections show a Site style or Custom badge in the studio. Here is every place that uses its own look."}),wrap); })());
 }
 
@@ -1401,7 +1548,7 @@ function coloursCards(D){
         onclick:e=>confirmInline(e.currentTarget.parentNode,"Replace the light mode colours with Dorma's?",()=>{ Object.assign(T.light,clone(LIGHT_DORMA)); touch({theme:true}); toast("Dorma light colours in place."); const y=scrollY; openPanel(Admin.panel); requestAnimationFrame(()=>scrollTo(0,y)); },"Replace")})),
       seeTab("The icon colour in light mode is under","iconLook","Icons"),
       h("p",{class:"hint",style:"margin:0"},"Not sure what a colour changes? ",h("button",{type:"button",class:"linkish",text:"See where each colour goes",onclick:()=>openColourMap()}),"."),
-      h("p",{class:"hint",style:"margin:0"},h("button",{type:"button",class:"linkish",text:"Preview the site in light mode",onclick:()=>{ try { localStorage.setItem("dorma.siteMode","light"); } catch(e){ /* storage blocked */ } previewDraft(); }}),"."))];
+      h("p",{class:"hint",style:"margin:0"},h("button",{type:"button",class:"linkish",text:"Preview the site in light mode",onclick:()=>{ setSiteMode("light"); previewDraft(); }}),"."))];
 }
 
 /* ---------- Text ---------- */
@@ -1488,6 +1635,8 @@ function panelPictures(body){
     card("Carousel filter",seeCarousels("The filter on the home carousel and any other carousel")),
     card("Captions",h("p",{class:"adm-intro",style:"margin:0",text:"The short line under a picture or video (chapters, banners, Photo only, Image and text, photo grids, the enlarged photo, pop-ups and blog posts). Hiding keeps the words saved."}),
       fieldsFor(T,[["captions","select","Captions with pictures and videos",{options:[["show","Show"],["hide","Hide"]],theme:true}]],()=>touch({theme:true})),ovHint("captions",{what:"their own caption choice"})),
+    card("3D objects",h("p",{class:"adm-intro",style:"margin:0",text:"Your 3D models as they came, or all of them in shades of one colour, for a calm site in two or three colours. Artwork and logos put on a model keep their colours. The Library always shows a model as it came."}),
+      fieldsFor(T,[["modelTone","select","Colours of 3D objects",{options:TONE_OPTIONS,theme:true,preview:false}],["modelToneColor","color","The one colour (empty = the pop colour)",{theme:true,when:o=>o.modelTone==="site"}]],()=>touch({theme:true}))),
     card("Enlarged photos",h("p",{class:"adm-intro",style:"margin:0",text:"What opens when a visitor clicks a picture in a photo grid or a 3D slider. The full-screen viewer lets them swipe, pinch or double-tap to zoom, and use the arrow keys. A set with videos opens in the simple one."}),
       fieldsFor(M,[["viewer","select","Viewer",{options:VIEWER_KINDS,preview:false}],["viewerBg","color","Background colour"],["viewerAlpha","range","Background strength",{min:.3,max:1,step:.02}],
         ["viewerCount","toggle","Show the count (3 / 12)"],["viewerZoom","range","Zoom on double-tap (2 = twice the size)",{min:1,max:4,step:.25,adv:true}]])),
@@ -1603,7 +1752,7 @@ function panelHeaderMenu(body){
     card("Full-screen menu",fieldsFor(T.menu,[["open","select","Opening",{options:OPT.menuOpen}],["items","select","Links arrive",{options:OPT.menuItems}],["align","select","Align",{options:[["start","Start"],["center","Centre"]]}],["itemSize","range","Link size",{min:.6,max:1.8,step:.05}],["numbers","toggle","Numbers before links"],
         ["bg","color","Background",{optional:true,placeholder:"Page",globalLabel:"Use page background",fallback:()=>T.ink}],["bgAlpha","range","Background strength",{min:0,max:1,step:.02}],["blur","range","Blur behind (px)",{min:0,max:30,step:1}],
         ["fx","select","Animated background",{options:FX_OPTIONS}],["logoBottom","toggle","Logo at the bottom (version and size: Design → Header, logo and menus → Logo)"],["note","text","Line at the bottom (e.g. phone or tagline)"]]),
-      h("p",{class:"hint",style:"margin:0",text:"Preview draft and press the menu button to see it (make the window narrow, or choose Menu button on every screen)."})));
+      h("p",{class:"hint",style:"margin:0",text:"Open Preview → Full page and press the menu button to see it (make the window narrow, or choose Menu button on every screen)."})));
 }
 
 /* ---------- Motion: every animation and timing ---------- */
@@ -1614,7 +1763,7 @@ function panelMotion(body){
     const fl=renderFlow(D,(D.flows[0]||{}).id); if (fl){ prev.append(fl.el); fl.play(.3); } };
   Admin.refresh=play; play();
   body.append(h("p",{class:"adm-intro",text:"Every animation on the site in one place, from the overall speed to how pop-ups open."}),
-    motionLevelCard(M,card),
+    motionLevelCard(M,card), pageChangeCard(M,card),
     card(h("span",{},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay",onclick:play})),
     card("Overall",fieldsFor(M,[["speed","range","Overall speed",{min:.4,max:2,step:.05}],["ease","select","Easing",{options:OPT.ease}],["counters","toggle","Count numbers up"],["parallax","toggle","Mouse parallax on heroes"]])),
     card("Smooth scrolling",h("p",{class:"adm-intro",style:"margin:0",text:"Makes scrolling with a mouse wheel or trackpad glide softly to a stop, so storytelling sections feel calm and premium. Phones keep their own natural scrolling unless you turn it on for them too. Off for visitors who ask for less motion."}),
@@ -1776,7 +1925,7 @@ const debounce=(fn,ms=160)=>{ let t; return (...a)=>{ clearTimeout(t); t=setTime
 const ownOnly=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>v!==""&&v!=null&&v!=="default"));
 const fxName=v=>v==="none"?"None":(FX[v]||{}).label||v;
 OPT.bgfx=FX_OPTIONS;
-registerList(FRAMES,"frame"); registerList(RHYTHMS,"rhythm"); registerList(PHOTO_TONES,"photoTone"); registerList(PHOTO_BLENDS,"photoBlend"); registerList(PHOTO_GLOWS,"photoGlow"); registerList(PHOTO_GLASS,"photoGlass");
+registerList(FRAMES,"frame"); Object.values(FRESH_OPTIONS).forEach(l=>registerList(l,"fresh")); registerList(RHYTHMS,"rhythm"); registerList(PHOTO_TONES,"photoTone"); registerList(PHOTO_BLENDS,"photoBlend"); registerList(PHOTO_GLOWS,"photoGlow"); registerList(PHOTO_GLASS,"photoGlass");
 registerLists(OPT,{fxGroups:Object.fromEntries(Object.entries(FX).map(([k,v])=>[k,v.group]))});
 /** Plays a background effect inside a picker tile. */
 const fxTile=(box,type)=>fxPreview(box,{...FX_DEFAULTS,type,opacity:.85},{eyebrow:"Dorma"});
@@ -1894,7 +2043,7 @@ const goStyle=text=>h("div",{class:"go-style"},h("p",{class:"adm-intro",style:"m
 const gocTab=w=>/flow/.test(w)?"flows":/modal|pop-up/.test(w)?"modals":/animation/.test(w)?"motion":/section look/.test(w)?"layout":/header/.test(w)?"headerMenu":/text/.test(w)?"text":/slide|carousel/.test(w)?"carousels":"style";
 /** "Use global" / "Custom" switch. The flag lives in holder.custom[key], or in holder[key][flag] when flag is given. */
 /** A line with the Site style / Custom badge and a Look button (pages and modals). */
-function lookLine(t,hint){ return h("div",{class:"ls-line"},lookBadge(t,{onChange:()=>openPanel(Admin.panel)}),h("button",{class:"btn sm",type:"button",text:"Make site default or reset…",onclick:()=>openLook(t,{onChange:()=>openPanel(Admin.panel)})}),h("span",{class:"hint",text:hint})); }
+function lookLine(t,hint){ return h("div",{class:"ls-line"},lookBadge(t,{onChange:()=>openPanel(Admin.panel)}),h("button",{class:"btn sm",type:"button",text:"Make site default or reset…",onclick:()=>openLook(t,{onChange:()=>openPanel(Admin.panel)})}),siteColoursButton(t,()=>openPanel(Admin.panel)),h("span",{class:"hint",text:hint})); }
 function globalOrCustom(holder,key,{what="settings",flag=null,body,onChange=()=>{}}){
   const get=()=>flag?!!(holder[key]&&holder[key][flag]):!!(holder.custom&&holder.custom[key]);
   const put=v=>{ if (flag){ if (key==="style") lookStyle(holder); else if (!holder[key]||typeof holder[key]!=="object") holder[key]={}; holder[key][flag]=v; } else { if (!holder.custom||typeof holder.custom!=="object") holder.custom={}; holder.custom[key]=v; } };
@@ -1964,21 +2113,6 @@ function styleCounts(D){
   let slides=0; (D.pages||[]).forEach(p=>(p.sections||[]).forEach(s=>{ if (s.type!=="heroCarousel") return; if (s.look&&s.look.custom) slides++; (s.slides||[]).forEach(x=>{ if (x&&x.look&&x.look.custom) slides++; }); }));
   return {flows,slides};
 }
-function stylePreview(D){
-  const box=h("div",{class:"style-prev"});
-  const draw=()=>{ box.textContent=""; const T=D.theme, S=T.slide||{};
-    const id=(()=>{ for (const p of D.pages) for (const s of p.sections||[]) for (const x of [...(s.slides||[]),s]) { const m=x&&x.media&&D.media.find(y=>y.id===x.media); if (m&&m.kind!=="article") return m.id; } return (D.media.find(m=>m.kind!=="article")||{}).id; })();
-    const bg=h("div",{class:"sp-bg"}); const n=id?mediaNode(D,id,{w:960,hh:540}):null; if (n) bg.append(n); const so=S.overlay&&S.overlay.mode&&S.overlay.mode!=="default"?S.overlay:null, ov=id?(so?(so.mode==="none"?null:overlayEl(D,id,so)):overlayEl(D,id)):null; if (ov) bg.append(ov); bg.append(h("div",{class:"shade-hero"}));
-    const nav=h("nav",{class:"site-nav"},h("a",{href:"#",onclick:e=>e.preventDefault(),"aria-current":"page",text:"Home"}),h("a",{href:"#",onclick:e=>e.preventDefault(),text:"Agency"}),h("a",{href:"#",onclick:e=>e.preventDefault(),text:"Contact"}));
-    const head=h("header",{class:"site-head"},h("div",{class:"wrap"},h("span",{class:"brand"},h("span",{class:"mark"}),plain(D.site.brand)||"Dorma"),nav));
-    const content=h("div",{class:"sp-content"},h("p",{class:"eyebrow sp-eb",text:"Your style"}),h("h3",{class:"display",style:"font-size:clamp(1.8rem,3.4vw,2.8rem)",text:"Every slide, one look"}),h("p",{class:"lede",text:"Paragraph text in the slide colour. Change anything on the left and it shows here."}));
-    const fl=renderFlow(D,(D.flows.find(f=>!(f.custom&&f.custom.colors))||D.flows[0]||{}).id); if (fl){ fl.setActive(0,{fill:true}); content.append(fl.el); }
-    const hc=h("div",{class:"sp-hc"},bg,head,content);
-    const st=hc.style; if (hexOk(S.title)) st.setProperty("--heading",S.title); if (hexOk(S.text)) st.setProperty("--slide-text",S.text);
-    if (hexOk(S.accent)){ st.setProperty("--accent",S.accent); }
-    box.append(hc,h("span",{class:"lbl-a",text:"Live preview"})); };
-  draw(); return {el:box,draw};
-}
 /** The image filter for every carousel (the home carousel and any other). Slides and carousels set to Custom can use their own. */
 function carouselFilterFields(){
   const T=Store.draft.theme; T.slide=T.slide&&typeof T.slide==="object"?T.slide:{};
@@ -2021,6 +2155,8 @@ function panelIcons(body){
   const draw2=()=>{ const on=grid.querySelector(".icon-tile.on"), ic=D.icons.find(x=>x.id===Admin.sel.icons); if (on&&ic) on.innerHTML=sanitizeSvg(ic.svg)+`<span>${esc(ic.label)}</span>`; };
   body.append(addBox,filt,grid,det); drawFilt(); draw();
 }
+/** Can this flow be big and moving, and is it now? (flowshowmodel.js) */
+const flowCanShow=f=>!!showKind({motion:{deco:{flowLook:"show"}}},{...f,look:""}), flowIsBig=f=>!!showKind(Store.draft,f);
 function flowItemSchema(it){
   const s=[["kind","select","Type",{options:OPT.kinds}],["label","text",it.kind==="icon"||it.kind==="svg"?"Label (screen readers and hover)":it.kind==="note"?"Words written by hand (e.g. analysing, challenge accepted)":"Label"]];
   if (it.kind==="button") s.push(["showIndex","toggle","Show number"]);
@@ -2028,7 +2164,7 @@ function flowItemSchema(it){
   if (it.kind==="svg") s.push(["svg","code","SVG code",{wide:true}]);
   else s.push(["icon","icon",it.kind==="icon"?"Icon":it.kind==="note"?"Icon (draws itself; empty uses a pen)":"Icon before the text (optional)",{wide:true}],["ownIcon","toggle","Keep this icon here (not its service's icon)",{adv:true,hint:"When this item opens a service, it shows the service's icon and colour from Pages and content → Services. Switch this on to keep the icon set here."}]);
   s.push(["action","action","On click (in Tabs and Reveal flows, the panel's button runs this)",{wide:true}],["detail","area","Panel text (Tabs and Reveal flows, timelines, the Circle, Vertical timeline and Step path designs, and Type 3 pop-ups)",{wide:true}],
-    ["ctaLabel","text","Panel button label (when the item has an action; empty shows Explore)"],["media","media","Panel image (Tabs and Reveal flows, optional)",{wide:true,allowNone:true}]);
+    ["ctaLabel","text","Panel button label (when the item has an action; empty shows Explore)"],["media","media","Picture (Tabs and Reveal flows, and the big look; empty uses the service it opens)",{wide:true,allowNone:true}]);
   return s;
 }
 function panelFlows(body){
@@ -2036,10 +2172,11 @@ function panelFlows(body){
   body.append(h("p",{class:"adm-intro",text:"A flow is a row of items separated by small marks. Draw it from buttons, plain text, icons or your own SVG, then choose its design (a row, a circle, a vertical timeline or a step path) and how it animates: as one piece or item by item, with optional settings per item. Any page section or Type 3 pop-up can use a flow."}),h("div",{class:"imp-links"},importLink("flows","Import flows from a file")));
   body.append(everyFlowCard());
   masterDetail(body,{items:()=>D.flows,selKey:"flows",label:f=>f.name||f.id,kind:f=>f.items.length+" items",addLabel:"New flow",
-    onAdd:()=>makeFlow(D),
+    onAdd:done=>{ askName({what:"flow",taken:D.flows.map(x=>x.name),yes:n=>done(makeFlow(D,n))}); },
     detail:(f,redrawList)=>{
       const prev=h("div",{class:"preview-box fb-prev"}); const drawPrev=()=>{ prev.textContent=""; const show=f.display==="tabs"||f.display==="reveal";
-        const fl=show?flowBlock(D,f.id,{onAction:()=>toast("In the site this runs the item's action.")}):renderFlow(D,f.id,{onItem:(i)=>fl.setActive(i,{fill:true})});
+        const say={onAction:()=>toast("In the site this runs the item's action.")}, big=flowShow(D,f.id,say); if (big){ prev.append(big.el,h("span",{class:"lbl-a",text:"Preview · click items"})); return; }
+        const fl=show?flowBlock(D,f.id,say):renderFlow(D,f.id,{onItem:(i)=>fl.setActive(i,{fill:true})});
         if (fl){ if (!show) fl.setActive(0,{fill:true}); prev.append(fl.el); fl.play(0); } prev.append(h("span",{class:"lbl-a",text:"Preview · click items"})); };
       Admin.refresh=drawPrev; drawPrev();
       const items=h("div",{class:"sub-list"});
@@ -2065,9 +2202,11 @@ function panelFlows(body){
       return [
         card(h("span",{class:"grow"},"Preview"),prev,h("button",{class:"btn sm",type:"button",style:"align-self:flex-start",html:IC.replay+"Replay animation",onclick:drawPrev})),
         card("Flow settings",fieldsFor(f,[["name","text","Name in the studio",{rename:true}],["display","select","How the items behave",{options:OPT.flowDisplays,hint:"Row: each item runs its own action. Tabs: items switch the visible panel. Reveal: each item reveals its own part of the section. A section can override this where the flow is used."}],["design","select","Design",{options:OPT.flowDesigns,hint:"Row: items side by side. Circle: items around a centre. Vertical timeline: items down a line with their panel text. Step path: steps joined by a curved line. Colours, size and animation stay the same."}],
+          ["look","select","Look",{options:OPT.flowLooks,when:o=>flowCanShow(o),aka:["big flow","flow with pictures","picture wheel","showy flow"],hint:"Big and moving: Circle becomes a turning wheel of pictures, Step path a wide road with a printed sheet travelling along it, Vertical timeline big steps with a picture that changes while scrolling, Tabs tall pictures that open wide. An item without a picture uses the one of the service it opens. Inside a Hero, a carousel, a pop-up or beside a picture, a flow stays simple."}],
+          ["auto","number","Seconds on each item (big look, 0 waits for a tap)",{min:0,max:60,step:.5,when:o=>flowIsBig(o)&&showKind({motion:{deco:{flowLook:"show"}}},o)!=="story"}],["picSide","select","Picture side on computers (big look)",{options:OPT.flowSides,when:o=>flowIsBig(o)&&["wheel","story"].includes(showKind({motion:{deco:{flowLook:"show"}}},o))}],
           ["size","select","Size",{options:OPT.sizes}],["separator","select","Separator (Row design)",{options:OPT.separators,adv:true}],
-          ["center","text","Words in the middle (Circle design; empty shows the item under the pointer)",{wide:true}],["spin","toggle","Circle turns slowly (stops when pointed at)"],
-          ["details","toggle","Show each item's panel text (Circle, Vertical timeline and Step path)"],["numbers","toggle","Number the steps (Step path)"]],(v,k)=>{ redrawList(); if (["display","size","separator","design","center","spin","details","numbers"].includes(k)) drawPrev(); })),
+          ["center","text","Words in the middle (Circle design; empty shows the item under the pointer)",{wide:true,when:o=>!flowIsBig(o)}],["spin","toggle","Circle turns slowly (stops when pointed at)",{when:o=>!flowIsBig(o)}],
+          ["details","toggle","Show each item's panel text (Circle, Vertical timeline and Step path)"],["numbers","toggle","Number the steps (Step path and the big look)"]],(v,k)=>{ redrawList(); if (["display","size","separator","design","center","spin","details","numbers","look","auto","picSide"].includes(k)) drawPrev(); })),
         card("Build from a category",flowCatBox(f)),
         card("Animation and timing",globalOrCustom(f,"anim",{what:"site default flow animation (Step buttons (flows) → Every flow)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
           h("p",{class:"adm-intro",style:"font-size:.8rem",text:"Items with their own animation keep their settings in either mode when animating item by item."})),
@@ -2081,18 +2220,18 @@ function panelFlows(body){
 function flowCatBox(f){
   const box=h("div",{class:"fields"}); let fresh=false;
   const draw=()=>{ box.textContent="";
-    box.append(h("div",{class:"field"},h("label",{text:"Category"}),categorySelect(f.category||"",v=>{ if (v) f.category=v; else delete f.category; fresh=!!v; touch(); draw(); },{allLabel:"No category"}),
+    box.append(h("div",{class:"field"},h("label",{text:"Category"}),categorySelect(f.category||"",v=>{ if (Admin.hist) Admin.hist.commit(); if (v) f.category=v; else delete f.category; delete f.fillDepth; if (pickedCategory(f)) return; fresh=!!v; touch(); draw(); },{allLabel:"No category"}),
       h("span",{class:"hint",text:"Each item gets the name of a category under it (or of the picture's category), one of its short sentences as panel text, and a picture as panel image. Items that open a service open its page."})));
     if (f.category) box.append(buildRow(f,"flow",f.category,{fresh,onDone:()=>{ fresh=false; }})); };
   draw(); return box;
 }
 function panelModals(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"Type 1 shows one image or video with a caption. Type 2 shows a gallery of three. Type 3 adds a flow whose items reveal detail text. Type 4 lists services, each with a short brief and a link to its page. Type 5 is made only of sections. Every type can also hold sections and blocks below its own content (＋ adds them), and every type has a More button. Open a pop-up from any flow item, card or button with the action \"Open pop-up\", where you can also make a new one."}),
-    h("div",{class:"imp-links"},newModalMenu(D,m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New pop-up made. Attach it to any button: action Open pop-up."); },{label:"＋ New pop-up from blocks or a type…"}),importLink("modals","Import pop-ups from a file")));
+  body.append(h("p",{class:"adm-intro",text:"Type 1 shows one image or video with a caption. Type 2 shows a gallery of three. Type 3 adds a flow whose items reveal detail text. Type 4 lists services, each with a short brief and a link to its page. Type 5 is made only of sections. Every type can also hold sections below its own content (＋ adds them), and every type has a More button. Open a pop-up from any flow item, card or button with the action \"Open pop-up\", where you can also make a new one."}),
+    h("div",{class:"imp-links"},newModalMenu(D,m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New pop-up made. Attach it to any button: action Open pop-up."); },{label:"＋ New pop-up from sections or a type…"}),importLink("modals","Import pop-ups from a file")));
   body.append(everyPopupCard(), servicePopupsCard(D));
   masterDetail(body,{items:()=>D.modals,selKey:"modals",label:m=>m.name||m.title,kind:m=>"Type "+m.type+(m.type!==5&&(m.sections||[]).length?" + "+m.sections.length+" sections":"")+(lookStatus(D,{kind:"modal",modal:m}).custom?" · custom look":""),addLabel:"New pop-up",
-    onAdd:()=>makeModal(D,1),
+    onAdd:done=>{ askPopup(D,1,done); },
     detail:(m,redrawList)=>{
       const mediaBoxEl=h("div");
       const drawMedia=()=>{ mediaBoxEl.textContent=""; const n=m.type===2?3:1; m.media=m.media||[]; while (m.media.length<n) m.media.push(D.media[m.media.length%D.media.length]?.id||"");
@@ -2115,9 +2254,9 @@ function panelModals(body){
         pageOpensCard("modal",m),
         m.type!==5?card("Media",mediaBoxEl):null,
         card("Category and auto pictures",smartBox(m,{kind:"modal",open:true})),
-        card(h("span",{class:"grow"},m.type===5?"Sections inside this pop-up · ＋ to add anywhere, drag or Move to reorder":"Sections below the "+(["","picture","gallery","flow","services"][m.type]||"content")+" · ＋ to add blocks, drag or Move to reorder"),
-          h("p",{class:"adm-intro",style:"margin:0",text:m.type===5?"Any page section or saved block can go in a pop-up. Give a section a label (Name, link and category) and any button can open this pop-up straight at it.":"Optional. Any page section or saved block can follow this pop-up's own content: a form, questions, logos, a call to action. Give one a label (Name, link and category) and a button can open the pop-up straight at it."}),
-          ...(sx=>[sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))),
+        card(h("span",{class:"grow"},m.type===5?"Sections inside this pop-up · ＋ to add anywhere, drag or Move to reorder":"Sections below the "+(["","picture","gallery","flow","services"][m.type]||"content")+" · ＋ to add sections, drag or Move to reorder"),
+          h("p",{class:"adm-intro",style:"margin:0",text:m.type===5?"Any page section or saved section can go in a pop-up. Give a section a label (Name, link and category) and any button can open this pop-up straight at it.":"Optional. Any page section or saved section can follow this pop-up's own content: a form, questions, logos, a call to action. Give one a label (Name, link and category) and a button can open the pop-up straight at it."}),
+          ...(sx=>[sx.newer,sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))),
         card("Look",lookLine({kind:"modal",modal:m},"Site style when this pop-up and its sections follow Design."),globalOrCustom(m,"look",{flag:"custom",what:"site default pop-up look (Pop-ups → Every pop-up)",body:lookFields})),
         card("Animation",h("p",{class:"adm-intro",style:"margin:0",text:"How this pop-up opens and closes. Site default follows Pop-ups → Every pop-up."}),modalAnimEditor(m.anim=m.anim&&typeof m.anim==="object"?m.anim:{open:"",close:""})),
         card("More button",h("div",{class:"fields"},F(m,"more","button","More button"))),
@@ -2125,9 +2264,9 @@ function panelModals(body){
       ];
     }});
 }
-const secTitle=s=>studioSectionName(s,SECTION_TYPES,Store.draft&&Store.draft.blocks); // same words as the name labels on the site (namelabels.js)
+const secTitle=s=>studioSectionName(s,SECTION_TYPES,savedParts(Store.draft)); // same words as the name labels on the site (namelabels.js)
 /** "Name in the studio" for a section or carousel: the grey hint is the automatic name; the card title follows as you type. */
-const secNameField=(s,onName)=>{ const f=F(s,"name","text","Name in the studio",{placeholder:autoSectionName(s,SECTION_TYPES),hint:"Only editors see this name: in these lists, in Outline and on the name labels. Empty uses the title."},()=>onName&&onName()); f.dataset.rename="1"; f.classList.add("sec-name"); return f; };
+const secNameField=(s,onName)=>{ const f=F(s,"name","text","Name in the studio",{placeholder:autoSectionName(s,SECTION_TYPES),rename:true,hint:"Only editors see this name: in these lists, in Outline and on the name labels. Empty uses the title."},()=>onName&&onName()); f.dataset.rename="1"; f.classList.add("sec-name"); return f; };
 /* ---------- importing content from Markdown files ----------
    Every content type has a template in public/templates/. Pick or paste a file, check the preview, then import.
    The preview runs the import on a copy of the draft, so it shows exactly what will change. */
@@ -2206,11 +2345,12 @@ function carouselFieldSets(){
   const G=M.slideTiming||{}, withGlobal=f=>f[1]!=="timing"?f:[f[0],f[1],f[2],{...f[3],parts:f[3].parts.map(([k,d])=>[k,k==="duration"?(+M.slideDuration||7):(G[k]??d)])}];
   return carouselFolds(SECTION_TYPES.heroCarousel.fields.map(f=>f[0]==="slides"?[f[0],f[1],f[2],{...f[3],fields:f[3].fields.map(withGlobal)}]:withGlobal(f)));
 }
-/** Everything about one carousel: on its page (Pages → the section) and in Social → Ads only carousels.
+/** Everything about one carousel: on its page (Pages → the section) and in My carousels, where the timeline shows the slides (noSlides).
     again: draws it anew and leaves it open. onName: its name or first title changed. top: more rows for the last fold. */
-function carouselBody(s,{again,onName=()=>{},top=[],actions=[],ad=false}){
+function carouselBody(s,{again,onName=()=>{},top=[],actions=[],noSlides=false}){
   const K=carouselFieldSets(), tree=s.source==="tree", deco=decoParts(s,{G:Store.draft.motion.deco,carousel:true});
   if (s.autoplay===undefined) s.autoplay=true;
+  if (s.dotSize===undefined) s.dotSize=1; if (s.objSize===undefined) s.objSize=1; if (s.objPhones===undefined) s.objPhones=true; ["hallGates","hallDots","hallMirror"].forEach(k=>{ if (s[k]===undefined) s[k]=true; }); // the sliders start at the designed size
   const fold=(title,sum,...kids)=>h("details",{class:"sec-more"},h("summary",{},h("b",{text:title}),h("span",{text:" · "+sum})),...kids.filter(Boolean));
   /* a card made elsewhere (Slide ideas), as a fold */
   const asFold=(c,sum)=>c?fold(c.querySelector("h2").textContent,sum,...[...c.children].slice(1)):null;
@@ -2222,22 +2362,18 @@ function carouselBody(s,{again,onName=()=>{},top=[],actions=[],ad=false}){
   const set=h("div",{class:"sec-more-set"},...[
     fold("Words on the slides","where the text and the flow sit, which lines show",h("p",{class:"hint",text:"For every slide. Open a slide above to change only that one."}),fieldsFor(s,K.words)),
     folds.text,folds.cards,folds.logo,
-    fold("Motion","timing, automatic slides, sound",fieldsFor(s,K.motion),seeCarousels("Slide transition, slow zoom and seconds per slide")),
+    fold("Motion","how pictures change, steps, timing, sound",fieldsFor(s,K.motion),seeCarousels("Slide transition, slow zoom and seconds per slide")),
+    fold("3D object","an object that moves with the slides and steps",fieldsFor(s,K.object)),
     fold("Layout","height, arrows, dots and counter",fieldsFor(s,K.layout)),
     fold("Name, link and category",(top.length?"name in the studio, ":"")+"default flow, category and auto pictures",...top,fieldsFor(s,K.link),smartBox(s,{kind:"carousel",open:true}))
   ].map(advFoot));
   return h("div",{class:"sec-body"},
     actions.length?h("div",{class:"sec-fill",style:"gap:8px;flex-wrap:wrap"},...actions):null,
-    tree?source:null,
-    h("div",{},tree?h("p",{class:"hint",style:"margin:0 0 6px",text:"Not used while the slides come from your services tree. They are kept here."}):null,F(s,"slides",slides[1],"Slides · drag to reorder",slides[3],()=>onName())),
+    tree?source:serviceTop(s),
+    noSlides?null:h("div",{},tree?h("p",{class:"hint",style:"margin:0 0 6px",text:"Not used while the slides come from your services tree. They are kept here."}):null,F(s,"slides",slides[1],"Slides · drag to reorder",slides[3],()=>onName())),
     asFold(slideIdeasCard(s,again),"ready suggestions from your services"),
-    ad?null:h("details",{class:"sec-more"},h("summary",{},h("b",{text:"Import slides from Markdown"}),h("span",{text:" · from a file"})),importBox("slides",{fixed:{carousel:s.id},done:again})),
+    noSlides?null:h("details",{class:"sec-more"},h("summary",{},h("b",{text:"Import slides from Markdown"}),h("span",{text:" · from a file"})),importBox("slides",{fixed:{carousel:s.id},done:again})),
     tree?null:source,set);
-}
-/** Makes an ads only copy of a carousel and opens it under Social → Ads only carousels. */
-function copyForAds(secId){
-  const a=makeAdCopy(Store.draft,secId); if (!a) return;
-  Admin.sel.socialAds=a.id; touch(); openPanel("socialAds"); toast("Ads only copy made. Edit it freely: it never shows on the site.");
 }
 /** Pop-ups → Every pop-up: the look and the opening and closing of every pop-up, in one card. */
 function everyPopupCard(){
@@ -2256,6 +2392,7 @@ function everyFlowCard(){
   const fold=(title,...kids)=>h("details",{class:"adv ec-fold"},h("summary",{text:title}),...kids);
   return card(h("span",{class:"grow"},"Every flow"),
     h("p",{class:"adm-intro",style:"margin:0",text:cnt.flows?`Set once for every flow. ${cnt.flows} of ${D.flows.length} flows use their own colours or animation.`:`Set once for every flow. All ${D.flows.length} flows follow these.`}),
+    fieldsFor(M.deco=M.deco||{},[["flowLook","select","Look of every flow",{options:OPT.flowSiteLooks,wide:true,aka:["big flows","flows with pictures"],hint:"Big and moving works for the Circle, Vertical timeline, Step path and Tabs flows. Rows stay as they are, and a flow with its own look keeps it."}]],()=>{ touch(); $$(".adm .fields").forEach(g=>g.dispatchEvent(new Event("change"))); /* the big look's own settings show up below */ }),
     fold("Button colours",flowColorFields(T.flow,()=>touch({theme:true}),{global:true,noIcon:true}),ovHint("flowColours",{what:"their own flow colours"}),cnt.flows?resetFlows():null),
     fold("How flows arrive",flowAnimFields(M.flow),ovHint("flowAnim",{what:"their own animation"})));
 }
@@ -2266,7 +2403,7 @@ function everyCarouselCard(){
   return card(h("span",{class:"grow"},"Every carousel"),
     h("p",{class:"adm-intro",style:"margin:0",text:"Set once for the home carousel and every other carousel. A carousel or one slide can still use its own, on its page."}),
     fold("Movement and timing",fieldsFor(M,[["transition","select","Slide transition",{options:OPT.transition}],["slideDuration","number","Seconds per slide (any length)",{min:1,step:.5}],["kenBurns","toggle","Slow cinematic zoom"],["kbZoom","range","Zoom amount",{min:1,max:1.4,step:.01,adv:true}],["kbDuration","range","Zoom duration (s)",{min:4,max:24,step:1,adv:true}]]),
-      F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."})),
+      F(M,"slideTiming","timing","Timing for every slide",{parts:[["eyebrow",.05],["title",0],["text",.5],["flow",1.5],["stagger",.2],["first",4],["step",5],["change",1.5]],hint:"Seconds from when each slide starts. A carousel or a slide can override any of these where you edit it."})),
     fold("Text colours on the pictures",h("p",{class:"hint",style:"margin:0",text:"Empty follows the site's colours (Design → Colours)."}),
       fieldsFor(T.slide,[["title","color","Titles",{optional:true,placeholder:"Headings",globalLabel:"Same as section titles",fallback:()=>hexOk(T.heading)?T.heading:T.fg}],
         ["text","color","Paragraph and small line",{optional:true,placeholder:"Site",globalLabel:"Use site",fallback:()=>T.fg}],
@@ -2287,49 +2424,23 @@ function panelCarousels(body){
     h("label",{class:"toggle"},h("input",{type:"checkbox",checked:picLabelsOn(),onchange:e=>setPicLabels(e.target.checked)}),"Show each picture's category on the slides"),
     h("p",{class:"hint",style:"margin:0",text:"A yellow label on every slide with the picture's Library category, its name, and whether it is marked For the website. Hero carousels, 3D sliders and the news slider show it, in the previews and on the live site while you are signed in. Visitors never see it. It is remembered on this device only, so there is nothing to publish."})));
 }
-/* Social → Ads only carousels: copies of site carousels made for ads (adcarousels.js). They are never shown on the site;
-   Video maker, Carousel posts, Create posts and One click can start from them. */
-function panelAdCarousels(body){
-  const D=Store.draft; if (!Array.isArray(D.adCarousels)) D.adCarousels=[];
-  const site=siteCarousels(D);
-  body.append(h("p",{class:"adm-intro",text:"Carousels made only for ads. Start from a copy of a carousel on your site, then change the slides, words, pictures and video sound freely. They never show on the site, so you can try anything. Video maker, Carousel posts, Create posts and One click list them under \"Ads only carousels\"."}));
-  const pick=h("select",{"aria-label":"Carousel to copy"}); site.forEach(({s,p})=>pick.append(h("option",{value:s.id,text:carouselName(s,p)+" · "+(plain(p.title)||p.id)+(s.hidden?" (hidden)":"")})));
-  body.append(card("Make a new one",site.length?h("div",{class:"row",style:"gap:8px;flex-wrap:wrap;align-items:center"},pick,
-    h("button",{class:"btn sm primary",type:"button",html:IC.copy+"Copy it for ads",onclick:()=>copyForAds(pick.value)})):h("p",{class:"hint",style:"margin:0",text:"No carousels on the site to copy yet. Add a Hero carousel under Pages first."}),
-    h("p",{class:"hint",style:"margin:0",text:"Everything is copied: slides, timing, colours, flows and sound. The carousel on the site stays as it is."})));
-  if (!adCarousels(D).length){ body.append(h("p",{class:"adm-intro",text:"No ads only carousels yet. Pick a carousel above and press Copy it for ads."})); return; }
-  const preview=a=>{ Site.preview=true; const k="_ad/"+a.id; if (location.hash.slice(1)===k) route(); else location.hash=k; };
-  masterDetail(body,{items:()=>adCarousels(D),selKey:"socialAds",label:a=>adName(a),kind:a=>(a.slides||[]).filter(x=>x&&!x.hidden).length+" slides · not on the site",
-    detail:(a,redraw)=>[card("Ads only carousel",h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},...[
-      h("button",{class:"btn sm",type:"button",html:IC.eye+"Full screen",title:"Shows this carousel on its own, full screen, in the draft preview. Visitors never see it.",onclick:()=>preview(a)}),
-      h("button",{class:"btn sm",type:"button",html:IC.copy+"Duplicate",onclick:()=>copyForAds(a.id)}),
-      h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:()=>askConfirm({msg:"Delete the ads only carousel “"+adName(a)+"”? Videos and pictures you already made from it stay in Saved.",yesLabel:"Delete",yes:()=>{ deleteAd(D,a.id); touch(); openPanel("socialAds"); toast("Ads only carousel deleted."); }})})]),
-        secNameField(a,()=>redraw()),h("p",{class:"hint",style:"margin:0",text:adFrom(D,a)+". Changes here never touch the site."}),
-        F(a,"linkPage","page","Page your posts link to (and where One click and captions send people)",{},()=>redraw())),
-      card("Preview while you build",adPreview(a,{onShape:()=>touch()})),
-      card("Slides and settings",carouselBody(a,{ad:true,again:()=>openPanel("socialAds"),onName:()=>redraw()})),
-      card("Use it",h("p",{class:"hint",style:"margin:0",text:"Each tool lists it under Ads only carousels. In Video maker press \"Make it from a slider or flow\" and pick it."}),
-        h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},
-          h("button",{class:"btn sm",type:"button",text:"Make a video",onclick:()=>{ openPanel("socialVideo"); toast("Press \"Make it from a slider or flow\" and pick “Ads only · "+adName(a)+"”."); }}),
-          h("button",{class:"btn sm",type:"button",text:"Make carousel posts",onclick:()=>{ if (Social.data) openCarousel("ad:"+a.id); else openPanel("socialCarousel"); }}),
-          h("button",{class:"btn sm",type:"button",text:"One click posts",onclick:()=>openQuick("ad:"+a.id)})))]});
-}
 function panelPages(body){
   const D=Store.draft;
-  body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview draft shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
+  body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview → Full page shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
   body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>New page</span>",onclick:()=>openNewPage()}),
-    h("span",{class:"hint",text:"Five ways in one window: plan it with me, from a service, a ready-made starter, a Spotlight page, or Surprise me."})));
+    h("span",{class:"hint",text:"Six ways in one window: one of the seven site styles, plan it with me, from a service, a ready-made starter, a Spotlight page, or Da Vinci."})));
+  body.append(h("div",{class:"mk-cta"},h("button",{class:"btn",type:"button",html:IC.eye+"<span>Try something new</span>",onclick:()=>tryNew()}),h("button",{class:"btn sm",type:"button",text:"Open the Test page",onclick:()=>openTest()}),
+    h("span",{class:"hint",text:"Pick any section or carousel and see it full screen, on your phone too, on a page only you see. Then put it on a page, save it for later, or throw it away."})));
   const several=pagesBulkButton(()=>openPanel("pages"));
   if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many pages to delete, duplicate, or put in or out of the menu in one go."})));
   const bulk=pagesBulkCard(()=>openPanel("pages")); if (bulk){ body.append(bulk); return; }
   if (!D.pages.some(p=>p.id===Admin.sel.pages)) Admin.sel.pages=(D.pages.find(p=>p.id===D.site.homePage)||D.pages[0]||{}).id; // Spotlight pages come first in the list, the home page is what opens
-  masterDetail(body,{items:()=>[...D.pages.filter(isSpot),...D.pages.filter(p=>!isSpot(p))],group:p=>isSpot(p)?"Spotlight pages (temporary)":D.pages.some(isSpot)?"Pages of the site":"",selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ if (isSpot(p)) return "Spotlight · "+spotWord(p); const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":"")+(lookStatus(D,{kind:"page",page:p}).custom?" · custom look":""); },addLabel:"New page",
-    onAdd:()=>makePage(D,"blank"),
+  masterDetail(body,{items:()=>[...D.pages.filter(isTest),...D.pages.filter(isSpot),...D.pages.filter(p=>!isSpot(p)&&!isTest(p))],group:p=>isTest(p)?"Only you see it":isSpot(p)?"Spotlight pages (temporary)":D.pages.some(p=>isSpot(p)||isTest(p))?"Pages of the site":"",selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ if (isTest(p)) return "To try new sections, never published"; if (isSpot(p)) return "Spotlight · "+spotWord(p); const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":"")+(lookStatus(D,{kind:"page",page:p}).custom?" · custom look":""); },addLabel:"New page",
+    onAdd:done=>{ askPage(D,"blank",done); },
     detail:(p,redrawList)=>{
       const slug=h("input",{type:"text",value:p.id,id:uid("f")}), slugHint=h("span",{class:"hint",text:"Used in the address after #. Lowercase letters, numbers and hyphens."});
       slug.addEventListener("change",()=>{ const v=slug.value.trim(); if (!idOk(v,D.pages,p)){ slugHint.textContent="That address is taken or not allowed."; slugHint.style.color="var(--bad)"; slug.value=p.id; return; }
-        const old=p.id; p.id=v; if (D.site.homePage===old) D.site.homePage=v;
-        const fix=a=>{ if (a&&a.type==="page"&&a.target===old) a.target=v; }; JSON.stringify(D,(k,val)=>{ if (val&&typeof val==="object"&&val.type==="page") fix(val); return val; });
+        if (!setAddress(D,p,v)){ slug.value=p.id; return; }
         Admin.sel.pages=v; slugHint.style.color=""; slugHint.textContent="Address updated."; touch(); redrawList(); });
       const titleF=fieldsFor(p,[["title","text","Title",{rename:true}]],()=>redrawList());
       const meta=isSpot(p)?h("div",{class:"fields"}):fieldsFor(p,[["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
@@ -2337,22 +2448,25 @@ function panelPages(body){
         ["category","category","Category (its sections follow it; pictures set to Auto pick from it)",{hint:"Pages and content → Services and categories holds the list."}]],()=>redrawList());
       if (!isSpot(p)) meta.prepend(topOfPage(p));
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
+      if (isTest(p)) return [card(h("span",{class:"grow"},"Test page"),h("p",{class:"adm-intro",style:"margin:0",text:"A page only you see. Visitors never get it, even after Publish. What you try sits here until you put it on a page, save it for later or throw it away. It wears the look of your home page."}),
+          h("div",{class:"row-btns",style:"display:flex;gap:8px;flex-wrap:wrap"},h("button",{class:"btn primary",type:"button",html:IC.eye+"See it full screen",onclick:()=>openTest()}),h("button",{class:"btn sm",type:"button",html:IC.plus+"Try something new",onclick:()=>tryNew()}))),
+        card(h("span",{class:"grow"},"What you are trying · Move sends one to a page"),...(sx=>[sx.visBar,sx.el])(sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id})))];
       const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
       /* The page's own look sits in one closed card under the sections; its parts fold inside it. */
       const fold=(title,...kids)=>h("details",{},h("summary",{},title),...kids);
       const st=lookStatus(D,{kind:"page",page:p});
-      const lookCard=card(h("span",{class:"grow"},"This page's look"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),
+      const lookCard=card(h("span",{class:"grow"},"This page's look"),lookBadge({kind:"page",page:p},{onChange:()=>openPanel("pages")}),pageLookButtons(p,()=>openPanel("pages")),siteColoursButton({kind:"page",page:p},()=>openPanel("pages")),
         h("details",{class:"pl-look"},h("summary",{},h("span",{class:"pl-look-sum",text:(st.custom?"Uses its own: "+st.words.join(", "):"Follows the site style")+" · open to change this page's theme, rhythm, cards, text and header"})),
           fold("Page theme (look, motion and background in one press)",...pageThemeCard(p,(t,...kids)=>kids,()=>openPanel("pages"))),
           fold("Page rhythm",h("p",{class:"adm-intro",style:"margin:0",text:"How the sections of this page follow each other, so a long page does not look like the same box repeated. A section with its own background, spacing or layout keeps it; heroes, banners, photos and videos are left alone. Heading beside the content works from 1100px wide."}),fieldsFor(p,[["rhythm","select","Rhythm",{options:RHYTHMS}]],()=>{ if (!p.rhythm) delete p.rhythm; touch({theme:true}); })),
-          fold("Cards on this page",h("p",{class:"adm-intro",style:"margin:0",text:"Surface, corners and padding for every card on this page. A section or block can still choose its own."}),pageCardLook(p,D.motion&&D.motion.deco,()=>touch({theme:true}))),
+          fold("Cards on this page",h("p",{class:"adm-intro",style:"margin:0",text:"Surface, corners and padding for every card on this page. A section can still choose its own."}),pageCardLook(p,D.motion&&D.motion.deco,()=>touch({theme:true}))),
           fold("Text and icons on this page",lookLine({kind:"page",page:p},"Badge on the page: Site style when this page and all its sections follow Design."),globalOrCustom(p,"text",{what:"site default text and icons (Design → Colours, and Text and icons)",flag:"custom",body:()=>[h("p",{class:"hint",style:"margin:0",text:"Headings, small lines, paragraph text and icons on this page. Empty values follow the site default. A section can still use its own (Text and icons)."}),textLookFields(p.text),scaleBadge(p,"page")]})),
           fold("Header on this page",globalOrCustom(p,"header",{what:"site default header colours",flag:"custom",body:()=>[headerFields(p.header,{optional:true})]}))));
       return [
-        card(h("span",{class:"grow"},"Page"),h("button",{class:"btn sm",type:"button",html:IC.eye+"Preview page",onclick:previewDraft}),titleF,
+        card(h("span",{class:"grow"},"Page"),titleF,
           h("details",{class:"pl-look"},h("summary",{},isSpot(p)?"Address":"Address, menu, breadcrumbs, top of the page and category"),meta)),
         isSpot(p)?spotCard(p,redrawList):null,
-        card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
+        card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),sx.newer,visBar,secs),
         lookCard,
         fillCard("page",p,()=>openPanel("pages"),card),
         pageWideCard("page",p,()=>openPanel("pages")),
@@ -2374,7 +2488,7 @@ IC.blocks='<svg viewBox="0 0 24 24"><path d="M12 3 3 7.5 12 12l9-4.5z"/><path d=
 IC.edit='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 IC.link='<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 IC.check='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>';
-const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, social:false, use:"", mark:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
+const LIB={ editCats:false, cat:"", kind:"", q:"", hidden:false, social:false, use:"", mark:"", div:"", sort:"newest", dupes:false, selecting:false, sel:new Set(), page:0, all:false, sig:"" };
 const LIB_PAGE=48; // library cards per page
 const NEWCAT={ id:"" }; // category for new uploads, articles and scenes, chosen in the Library
 let libIndex=null;
@@ -2383,7 +2497,7 @@ const slugify=s=>String(plain(s)||"").toLowerCase().normalize("NFKD").replace(/[
 const ghUpload=cat=>`${REPO_URL}/upload/${REPO_BRANCH}/public/library/${encodeURIComponent(cat)}`;
 const ghNewFolder=cat=>`${REPO_URL}/new/${REPO_BRANCH}/public/library/${encodeURIComponent(cat)}?filename=.gitkeep`;
 const ghFile=path=>`${REPO_URL}/blob/${REPO_BRANCH}/public/library/${path.split("/").map(encodeURIComponent).join("/")}`;
-const libMissing=m=>!!(m.path&&libIndex&&!libIndex.files.some(f=>f.path===m.path));
+const libMissing=m=>!!(m.path&&!readyModel(m.path)&&libIndex&&!libIndex.files.some(f=>f.path===m.path));
 
 /* Adds files and folders found on GitHub that the library doesn't know yet. Returns how many were added. */
 async function syncLibrary(quiet){
@@ -2394,9 +2508,10 @@ async function syncLibrary(quiet){
   catch(e){ if (!quiet) toast("Couldn't read the library list from the site."); return 0; }
   let files=0;
   // A folder removed as a category in the studio stays removed; its new files go where its items were moved
-  (libIndex.folders||[]).forEach(f=>{ if (/^[a-z0-9][a-z0-9-]{0,40}$/.test(f) && folderWanted(D,f) && !D.categories.some(c=>c.id===f)) D.categories.push({id:f,label:prettyName(f)}); });
+  (libIndex.folders||[]).forEach(f=>{ if (/^[a-z0-9][a-z0-9-]{0,40}$/.test(f) && folderWanted(D,f) && !D.categories.some(c=>c.id===f)) D.categories.push({id:f,label:f===MODELS_CATEGORY?MODELS_LABEL:prettyName(f)}); });
   const ignore=new Set(Array.isArray(D.libIgnore)?D.libIgnore:[]);
   (libIndex.files||[]).forEach(f=>{ if (!libPathOk(f.path) || ignore.has(f.path) || D.media.some(m=>m.path===f.path||m.fromPath===f.path)) return;
+    const ready=readyModel(f.path); if (ready){ D.media.push(readyItem(ready,uid("m"),ensureCategory(D,folderCategory(D,f.category,f.kind)),f.modified)); files++; return; } // the ready 3D models come with their names and surfaces
     D.media.push({id:uid("m"),label:prettyName(f.path),kind:f.kind,path:f.path,category:ensureCategory(D,f.category?folderCategory(D,f.category,f.kind):defaultCategory({kind:f.kind})),tags:[],alt:"",summary:"",link:"",cover:"",bytes:+f.size||undefined,added:f.modified||undefined}); files++; });
   if (files){ scheduleSave(); toast(files===1?"1 new file from GitHub added to the library":files+" new files from GitHub added to the library"); }
   else if (!quiet) toast("The library is up to date with GitHub.");
@@ -2404,29 +2519,30 @@ async function syncLibrary(quiet){
 }
 /** Library items that match. Social's own files (videos, post pictures, carousels) stay out unless social is on
     or the category being looked at (look, else cat) is the social category. */
-function libFilter(list,{kinds,cat,q,hidden,social=false,look}){
+function libFilter(list,{kinds,cat,q,hidden,social=false,look,cfg=Store.draft}){
   const qq=(q||"").trim().toLowerCase();
-  return withoutSocial(Store.draft,list,{show:social,cat:look===undefined?cat:look}).filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(Store.draft,m.category,cat))&&(hidden||!m.hidden)
+  return withoutSocial(cfg,list,{show:social,cat:look===undefined?cat:look}).filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(cfg,m.category,cat))&&(hidden||!m.hidden)
     &&(!qq||[m.label,m.alt,m.summary,m.path,...(m.tags||[])].join(" ").toLowerCase().includes(qq)));
 }
-function categorySelect(value,onChange,{allLabel="All categories",style="",required=false,placeholder="Choose a category…",services=false}={}){
+function categorySelect(value,onChange,{cfg=Store.draft,allLabel="All categories",style="",required=false,placeholder="Choose a category…",services=false}={}){
   const s=h("select",{"aria-label":"Category",style});
   if (!required) s.append(h("option",{value:"",text:allLabel}));
   else if (!value) s.append(h("option",{value:"",text:placeholder,disabled:true,selected:true}));
-  shownCategories(Store.draft,value).filter(c=>!services||isServiceCat(Store.draft,c.id)).forEach(c=>{ const o=h("option",{value:c.id,text:levelMark(Store.draft,c)+plain(c.label)+(c.hidden?" (hidden)":"")}); if (c.id===value) o.selected=true; s.append(o); });
+  shownCategories(cfg,value).filter(c=>!services||isServiceCat(cfg,c.id)).forEach(c=>{ const o=h("option",{value:c.id,text:levelMark(cfg,c)+plain(c.label)+(c.hidden?" (hidden)":"")}); if (c.id===value) o.selected=true; s.append(o); });
   s.addEventListener("change",()=>onChange(s.value)); return s;
 }
 const DOC_ICON='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';
 const AUDIO_TYPES={ mp3:"audio/mpeg", m4a:"audio/mp4", aac:"audio/aac", wav:"audio/wav", ogg:"audio/ogg", oga:"audio/ogg", weba:"audio/webm" };
 const isAudioFile=f=>/^audio\//.test(f.type||"")||/\.(mp3|m4a|aac|wav|ogg|oga|weba)$/i.test(f.name||"");
 const MUSIC_ICON='<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
-function docThumb(m){ const D=Store.draft; if (m.kind==="audio") return h("span",{class:"doc-thumb is-audio",html:MUSIC_ICON},h("b",{text:"Music"})); if (m.cover){ const n=mediaNode(D,m.cover,{w:240,hh:180}); if (n) return n; } return h("span",{class:"doc-thumb"+(m.kind==="pdf"?" is-pdf":""),html:DOC_ICON},m.kind==="pdf"?h("b",{text:"PDF"}):null); }
-const isDoc=m=>!!m&&(m.kind==="article"||m.kind==="pdf"||m.kind==="audio");
+const MODEL_ICON='<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>';
+function docThumb(m){ const D=Store.draft; if (m.kind==="model"&&modelThumb(m)) return h("span",{class:"doc-thumb is-model has-pic"},h("img",{src:modelThumb(m),alt:"",loading:"lazy",decoding:"async"})); if (m.kind==="model") return h("span",{class:"doc-thumb is-model",html:MODEL_ICON},h("b",{text:"3D"})); if (m.kind==="audio") return h("span",{class:"doc-thumb is-audio",html:MUSIC_ICON},h("b",{text:"Music"})); if (m.cover){ const n=mediaNode(D,m.cover,{w:240,hh:180}); if (n) return n; } return h("span",{class:"doc-thumb"+(m.kind==="pdf"?" is-pdf":""),html:DOC_ICON},m.kind==="pdf"?h("b",{text:"PDF"}):null); }
+const isDoc=m=>!!m&&(m.kind==="article"||m.kind==="pdf"||m.kind==="audio"||m.kind==="model");
 /* Type badge on every Library and picker thumbnail: picture, video (with its length), music (with its length), PDF, article, scene. */
 const KIND_ICON={
   image:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/></svg>',
   video:'<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
-  audio:MUSIC_ICON, doc:DOC_ICON, pdf:DOC_ICON, article:DOC_ICON,
+  audio:MUSIC_ICON, model:MODEL_ICON, doc:DOC_ICON, pdf:DOC_ICON, article:DOC_ICON,
   scene:'<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>' };
 const DUR_WAIT=[], DUR_TRIED=new Set(); let durBusy=0; // tried once per visit, even when the file can't say
 /** Reads a video's or song's length from the file once (only the header is fetched), keeps it on the item and fills every badge for it. */
@@ -2463,10 +2579,11 @@ async function uploadImagesToLibrary(files,opts={}){
   const kinds=opts.kinds||["image"];
   const cat=uploadCategory({slotCat:opts.category||"",newCat:NEWCAT.id,categories:D.categories});
   const out=[];
-  for (const f of files){ const kind=uploadKind(f,kinds);
-    if (!kind){ toast(f.name+(kinds.includes("video")?" isn't a picture or a video this place can show.":" isn't a picture.")); continue; }
+  for (const f of files){ const kind=kinds.includes("model")&&await isModelFile(f)?"model":uploadKind(f,kinds);
+    if (!kind){ toast(f.name+(kinds.includes("model")&&!kinds.includes("image")?" "+(libraryRefuses(f)||"isn't a 3D model. Pick a .glb file."):kinds.includes("video")?" isn't a picture or a video this place can show.":" isn't a picture.")); continue; }
     try { const label=prettyName(f.name); let m=null;
-      if (kind==="lottie"){
+      if (kind==="model"){ m=await uploadModel(f,cat); if (!m) continue; }
+      else if (kind==="lottie"){
         if (f.size>MAX_UPLOAD_BYTES){ toast(f.name+" is over the 25 MB limit."); continue; }
         let j=null; try { j=JSON.parse(await f.text()); } catch { /* not JSON */ }
         if (!looksLottie(j)){ toast(f.name+" is not a Lottie animation. On LottieFiles, download the \"Lottie JSON\" file."); continue; }
@@ -2488,10 +2605,23 @@ async function uploadImagesToLibrary(files,opts={}){
     } catch(e){ toast("Upload failed: "+(e&&e.message||"try a smaller file")); } }
   return out;
 }
+/** A 3D model (.glb, for the "3D object on scroll" section) goes up as it is, after a check that the site can open it. */
+async function uploadModel(f,cat){
+  if (!isModelName(f.name)) f=new File([f],(f.name||"model").replace(/\.[^.]*$/,"")+".glb");
+  if (f.size>MAX_UPLOAD_BYTES){ toast(f.name+" is "+fmtBytes(f.size)+", over the 25 MB limit. Ask for a lighter version of the model."); return null; }
+  const buf=await f.arrayBuffer(), bad=glbIssue(buf); if (bad){ toast(f.name+" "+bad); return null; }
+  toast("Uploading "+f.name+(f.size>5*1024*1024?" ("+fmtBytes(f.size)+": visitors on phones will wait for it, so a lighter one is better)":""));
+  const r=await (assetsApi||media()).upload(new File([f],f.name,{type:"model/gltf-binary"}),prettyName(f.name));
+  const m={id:uid("m"),label:prettyName(f.name),kind:"model",assetId:r.id,url:r.url,category:cat,tags:[],bytes:f.size,parts:modelParts(buf),added:new Date().toISOString()};
+  /* a still picture of it for its tile and for visitors without 3D (it can be taken again in the Library) */
+  try { const p=await (assetsApi||media()).upload(shotFile(await modelShot(Store.draft,m),m.label+" 3d"),m.label+" 3d"); m.thumb=p.url; m.thumbId=p.id; } catch(e){ console.warn("No picture of the model",e); }
+  return m;
+}
+const shotFile=(b,name)=>new File([b],slugify(name)+(b.type==="image/png"?".png":".webp"),{type:b.type});
 /** "Upload from this device" button: opens the phone's photo library / camera or the computer's files, uploads into
     the Library and hands the new items back (onDone). getCategory is read at press time so a nearby category choice counts. */
 function deviceUploadButton({ kinds=["image"], multi=false, getCategory=()=>"", onDone, label="Upload from this device", cls="btn sm" }={}){
-  const input=h("input",{type:"file",accept:uploadAccept(kinds),multiple:multi,hidden:true,"aria-hidden":"true",tabindex:"-1"});
+  const input=h("input",{type:"file",accept:uploadAccept(kinds,coarse())||null,multiple:multi,hidden:true,"aria-hidden":"true",tabindex:"-1"});
   const btn=h("button",{class:cls+" up-device",type:"button",html:IC.up+label,title:"Pick "+(multi?"one or more files":"a file")+" from this phone or computer. "+(multi?"They go":"It goes")+" into the Library"+(kinds.includes("image")?" (pictures optimized first)":"")+" and straight in here."});
   btn.addEventListener("click",()=>{ if (!(assetsApi||media())){ toast("Sign in online to upload from this device."); return; } input.click(); });
   input.addEventListener("change",async()=>{ const files=[...input.files]; input.value=""; if (!files.length) return;
@@ -2516,12 +2646,14 @@ function panelMedia(body){
   const drawNewCat=()=>{ newCat.textContent=""; const sel=categorySelect(NEWCAT.id,v=>{ NEWCAT.id=v; },{required:true}); sel.setAttribute("aria-label","Category for new items"); newCat.append(h("span",{class:"mono",text:"New items go into"}),sel); };
   if (!NEWCAT.id || !D.categories.some(c=>c.id===NEWCAT.id)) NEWCAT.id=uploadCategory({categories:D.categories}); // nothing chosen: Unclassified
   const needCat=()=>{ if (NEWCAT.id && D.categories.some(c=>c.id===NEWCAT.id)) return NEWCAT.id; toast("Choose a category for the new item first."); const s=$("select",newCat); if (s){ s.focus(); s.classList.add("need"); setTimeout(()=>s.classList.toggle("need",false),1600); } return ""; };
-  const up=h("input",{type:"file",accept:"image/*,video/mp4,video/webm,application/pdf,.pdf,audio/*,.mp3,.m4a,.aac,.wav,.ogg,.json,application/json",multiple:true,hidden:true});
+  const up=h("input",{type:"file",accept:modelAccept(LIBRARY_ACCEPT,coarse())||null,multiple:true,hidden:true});
   up.addEventListener("change",async()=>{ const cat=needCat(); if (!cat){ up.value=""; return; }
     const files=[...up.files]; up.value=""; const keep=UPL.original; UPL.original=false; const results=[];
     for (const f of files){ try {
       if (isAudioFile(f)){ const m=await uploadAudio(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
+      if (await isModelFile(f)){ const m=await uploadModel(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
       if (isLottieName(f.name)){ const m=await uploadLottie(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not a Lottie animation"}); continue; }
+      { const no=libraryRefuses(f); if (no){ toast(f.name+" "+no); results.push({name:f.name,error:"not uploaded"}); continue; } }
       if (/\.pdf$/i.test(f.name)||f.type==="application/pdf"){ const m=await uploadPdf(f,cat); if (m){ D.media.push(m); Admin.sel.media=m.id; touch(); draw(); } results.push(m?{name:f.name,o:{file:f,after:f.size,before:f.size}}:{name:f.name,error:"not uploaded"}); continue; }
       toast((keep?"Uploading ":"Optimizing ")+f.name);
       const o=await optimizeImage(f,D.uploads,{keepOriginal:keep});
@@ -2563,6 +2695,7 @@ function panelMedia(body){
     assetsApi?h("label",{class:"toggle",title:"Skip optimizing for the next upload only"},h("input",{type:"checkbox",checked:UPL.original,onchange:e=>{ UPL.original=e.target.checked; }}),"Keep originals"):null,
     h("button",{class:"btn",type:"button",html:IC.link+"Add by link",title:"Use a picture, video or PDF that lives on another site (a direct image, video or PDF link, YouTube or Vimeo) without uploading it",onclick:()=>{ if (linkSlot.firstChild){ linkSlot.textContent=""; return; } if (needCat()) linkSlot.append(linkForm()); }}),
     h("button",{class:"btn",type:"button",html:IC.plus+"Add article",onclick:()=>{ const cat=needCat(); if (!cat) return; const m={id:uid("m"),label:"New article",kind:"article",category:cat,tags:[],summary:"",link:"",cover:"",added:new Date().toISOString()}; D.media.push(m); Admin.sel.media=m.id; LIB.kind=""; touch(); draw(); }}),
+    missingReady(D).length?h("button",{class:"btn add-ready",type:"button",html:MODEL_ICON+"Add the ready 3D models",title:"Products with Dorma’s artwork on them (roll-up, booth, sign, van, brochure, T-shirt, mug and more), objects for agency services (pencil, camera, phone, laptop and more), shapes for openings and four illustrated machines. You can put your own pictures on each one.",onclick:e=>{ const made=addReadyModels(D,()=>uid("m"),new Date().toISOString()); e.currentTarget.remove(); if (!made.length) return; LIB.cat=made[0].category; LIB.kind="model"; touch(); draw(); toast(made.length+" 3D models added to "+categoryLabel(D,made[0].category)+"."); }}):null,
     importLink("library","Import names and tags from a file"),h("button",{class:"btn",type:"button",html:IC.plus+"Add generated scene",onclick:()=>{ const cat=needCat(); if (!cat) return; const m={id:uid("m"),label:"New scene",kind:"scene",scene:"nebula",fx:.5,fy:.5,zoom:1,category:cat,tags:[]}; D.media.push(m); Admin.sel.media=m.id; touch(); draw(); }}),up,newCat);
   /* ---------- add by link ---------- */
   function linkForm(){
@@ -2596,6 +2729,8 @@ function panelMedia(body){
   useSel.addEventListener("change",()=>{ LIB.use=useSel.value; drawGrid(); });
   const markSel=h("select",{"aria-label":"For the website mark",title:"Pictures and videos you have marked as approved for the website"},...[["","Marked or not"],["marked","Marked For the website"],["unmarked","Not marked yet"]].map(([v,l])=>h("option",{value:v,text:l,selected:LIB.mark===v})));
   markSel.addEventListener("change",()=>{ LIB.mark=markSel.value; drawGrid(); });
+  const divSel=h("select",{"aria-label":"Division",title:"Whose files: Print & Production, the Agency, or both"},...[["","Every division"],["print","Print & Production"],["agency","Agency"],["both","Shared by both"],["none","Not sorted yet"]].map(([v,l])=>h("option",{value:v,text:l,selected:LIB.div===v})));
+  divSel.addEventListener("change",()=>{ LIB.div=divSel.value; drawGrid(); });
   const sortSel=h("select",{"aria-label":"Sort by",title:"Sort by"},...SORTS.map(([v,l])=>h("option",{value:v,text:"Sort: "+l,selected:LIB.sort===v})));
   sortSel.addEventListener("change",()=>{ LIB.sort=sortSel.value; drawGrid(); });
   const dupBtn=h("button",{type:"button",class:"chip",title:"Pictures and videos with exactly the same file size, the same file name or the same link"});
@@ -2608,10 +2743,13 @@ function panelMedia(body){
       try { const r=await fetch(mediaUrl(m),{method:"HEAD",cache:"no-store"}); const b=+r.headers.get("content-length"); if (r.ok&&b>0) m.bytes=b; } catch { /* the other site doesn't allow it */ } }
     sizeBtn.disabled=false; sizeBtn.textContent="Read missing sizes"; const got=todo.filter(m=>m.bytes).length; touch(); drawGrid(); toast(got===todo.length?"Read "+got+" sizes.":"Read "+got+" of "+todo.length+" sizes. Some linked sites don't say."); });
   const nSocial=countSocial(D,D.media);
-  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and carousels made in Social. They're kept out of this view and the pickers so they don't end up on the site by mistake. Opening the social media category shows them too, and Social → Saved always lists them."},h("input",{type:"checkbox",checked:LIB.social,onchange:e=>{ LIB.social=e.target.checked; drawKinds(); drawGrid(); }}),"Show social files ("+nSocial+")"):null;
-  const filters=h("div",{class:"lib-filters"},useSel,markSel,sortSel,search,hiddenT,socialT);
+  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and swipe pictures made in Social. They're kept out of this view and the pickers so they don't end up on the site by mistake. Opening the social media category shows them too, and Social → Saved always lists them."},h("input",{type:"checkbox",checked:LIB.social,onchange:e=>{ LIB.social=e.target.checked; drawKinds(); drawGrid(); }}),"Show social files ("+nSocial+")"):null;
+  const filters=h("div",{class:"lib-filters"},useSel,markSel,Store.siteId?"":divSel,sortSel,search,hiddenT,socialT);
   const sizes=h("div",{class:"media-pick-size",role:"group","aria-label":"Picture size"});
-  const tools=h("div",{class:"lib-filters lib-tools"},selBtn,dupBtn,sizeBtn,h("span",{class:"lib-sizes"},"Picture size",sizes));
+  /* the filters stay on when you leave the Library and come back, so what is on is said and cleared in one press */
+  const clearAll=()=>{ clearFilters(LIB); if (LIB.sort==="dupes") LIB.sort="newest"; openPanel("media"); };
+  const clearBtn=h("button",{type:"button",class:"btn sm lib-clear",hidden:true,onclick:clearAll});
+  const tools=h("div",{class:"lib-filters lib-tools"},clearBtn,selBtn,dupBtn,sizeBtn,h("span",{class:"lib-sizes"},"Picture size",sizes));
   /* Category drop-down (catdrop.js): every category with its files and how many are marked For the website; pictures can be dropped on it */
   const countsOf=id=>markCounts(libFilter(D.media,{cat:id,hidden:LIB.hidden,social:LIB.social}));
   const catDrop=categoryDrop({ cfg:D, value:()=>LIB.cat, hidden:()=>LIB.hidden, count:countsOf, onPick:id=>{ LIB.cat=id; drawFilters(); drawGrid(); },
@@ -2639,20 +2777,30 @@ function panelMedia(body){
       categoryEditor(()=>{ drawStrip(); drawFilters(); drawGrid(); drawDetail(); },{only:"other"}));
     c.classList.add("fold","cat-ed-card"); catEd.append(c); }; // opened on purpose, so never folded
   let usage=mediaUsage(D), dupes=new Map();
-  const shownList=()=>{ let list=libFilter(D.media,{cat:LIB.cat,q:LIB.q,hidden:LIB.hidden,social:LIB.social}).filter(m=>inTypeGroup(m,LIB.kind)).filter(m=>!LIB.use||(LIB.use==="used")===usage.has(m.id)).filter(m=>markFilter(m,LIB.mark));
+  const shownList=()=>{ let list=libFilter(D.media,{cat:LIB.cat,q:LIB.q,hidden:LIB.hidden,social:LIB.social}).filter(m=>inTypeGroup(m,LIB.kind)).filter(m=>!LIB.use||(LIB.use==="used")===usage.has(m.id)).filter(m=>markFilter(m,LIB.mark)).filter(m=>Store.siteId||divisionFilter(m,LIB.div));
     if (LIB.dupes) list=list.filter(m=>dupes.has(m.id));
     return sortMedia(list,LIB.sort,{index:libIndex,dupes,catLabel:c=>categoryLabel(D,c)}); };
+  /* Copies the ticked files into another site's own Library (its draft). The list of sites is read once, when first needed. */
+  const copyToSite=ids=>{ if (!LIB.sites){ LIB.sites=[]; void listSites().then(l=>{ LIB.sites=l; if (l.length&&bulk.isConnected) drawBulk(); }); } if (!LIB.sites.length) return null;
+    const s=h("select",{"aria-label":"Copy the selected items to another site"},h("option",{value:"",text:"Copy to a site…"}),...LIB.sites.map(x=>h("option",{value:x.id,text:x.name})));
+    return h("span",{class:"bulk-move"},s,h("button",{class:"btn sm primary",type:"button",text:"Copy",title:"The other site gets its own copy in its draft. Nothing is published, and the files here stay.",onclick:async e=>{ const b=e.currentTarget, site=LIB.sites.find(x=>x.id===s.value); if (!site){ toast("Pick a site first."); s.focus(); return; }
+      b.disabled=true; b.textContent="Copying…"; const r=await copyFilesToSite(site.id,ids.map(id=>D.media.find(m=>m.id===id)).filter(Boolean)); b.disabled=false; b.textContent="Copy";
+      toast(r.error||(r.added?r.added+(r.added===1?" file":" files")+" copied to "+site.name+"."+(r.failed?" "+r.failed+" could not be copied.":""):r.failed?"None could be copied. Try again.":"They are already in "+site.name+".")); }})); };
   const drawBulk=()=>{ bulk.textContent=""; bulk.hidden=!LIB.selecting; if (!LIB.selecting) return;
     const ids=[...LIB.sel].filter(id=>D.media.some(m=>m.id===id)), n=ids.length, shown=shownList();
     const to=categorySelect("",()=>{},{required:true,placeholder:"Move to…"}); to.setAttribute("aria-label","Move the selected items to");
     bulk.append(...[h("b",{text:n?n+" selected":"Tick items below"}),
       h("button",{class:"btn sm",type:"button",text:"Select all shown ("+shown.length+")",onclick:()=>{ shown.forEach(m=>LIB.sel.add(m.id)); drawGrid(); }}),
+      n&&ids.some(id=>canDownload(D.media.find(x=>x.id===id)))?h("button",{class:"btn sm",type:"button",html:IC.down+"Download",onclick:async e=>{ const b=e.currentTarget; b.disabled=true; for (const id of ids){ const m=D.media.find(x=>x.id===id); if (canDownload(m)){ await downloadItem(m); await new Promise(r=>setTimeout(r,400)); } } b.disabled=false; }}):null,
       n?h("button",{class:"btn sm",type:"button",text:"Clear",onclick:()=>{ LIB.sel.clear(); drawGrid(); }}):null,
       n?h("span",{class:"bulk-move"},to,h("button",{class:"btn sm primary",type:"button",text:"Move",onclick:()=>{ if (!to.value){ toast("Pick a category to move to."); to.focus(); return; } const k=moveTo(ids,to.value); toast(k?"Moved "+k+" to "+categoryLabel(D,to.value)+".":"They're already there."); LIB.sel.clear(); drawGrid(); drawDetail(); }})):null,
       n?(()=>{ const ls=allLabels(D.media), s=h("select",{"aria-label":"Label the selected items"},h("option",{value:"",text:"Label…"}),...ls.map(l=>h("option",{value:l.label,text:l.label})),h("option",{value:"\u0000new",text:"＋ New label…"}));
         const apply=(on)=>{ let w=s.value; if (!w){ toast("Pick a label first."); s.focus(); return; } if (w==="\u0000new"){ w=(prompt("New label (e.g. Hero, Team, Office)")||"").trim(); if (!w) return; } const k=labelMany(D.media,ids,w,on); touch(); drawGrid(); toast((on?"Labelled ":"Label removed from ")+k+(k===1?" item":" items")+" · "+w); };
         return h("span",{class:"bulk-move"},s,h("button",{class:"btn sm primary",type:"button",text:"Add label",onclick:()=>apply(true)}),h("button",{class:"btn sm",type:"button",text:"Remove",onclick:()=>apply(false)})); })():null,
       n?h("span",{class:"bulk-move"},h("button",{class:"btn sm primary",type:"button",text:"For the website",title:"Marks the ticked pictures and videos as approved for the website",onclick:()=>{ const k=markMany(D.media,ids,true); touch(); drawGrid(); toast(k?"Marked "+k+(k===1?" item":" items")+" For the website.":"Already marked."); }}),h("button",{class:"btn sm",type:"button",text:"Remove mark",onclick:()=>{ const k=markMany(D.media,ids,false); touch(); drawGrid(); toast(k?"Mark removed from "+k+(k===1?" item":" items")+".":"None were marked."); }})):null,
+      n&&!Store.siteId?(()=>{ const s=h("select",{"aria-label":"Division of the selected items"},h("option",{value:"",text:"Division…"}),...DIVISIONS.map(([v,l])=>h("option",{value:v,text:l})),h("option",{value:"none",text:"Not sorted"}));
+        return h("span",{class:"bulk-move"},s,h("button",{class:"btn sm primary",type:"button",text:"Set",onclick:()=>{ if (!s.value){ toast("Pick a division first."); s.focus(); return; } const k=setDivision(D.media,ids,s.value); touch(); drawGrid(); drawDetail(); toast(k?"Division set on "+k+(k===1?" item.":" items."):"Already set."); }})); })():null,
+      n&&!Store.siteId?copyToSite(ids):null,
       n&&ids.some(id=>canWatermark(D.media.find(x=>x.id===id)))?h("button",{class:"btn sm",type:"button",text:"Add the logo",title:"Makes a copy of each ticked picture with this site's logo on it (settings: open one picture → Add the logo). The originals stay as they are.",onclick:async e=>{ e.currentTarget.disabled=true; await watermarkMany(ids,{onDone:()=>{ LIB.sel.clear(); drawGrid(); }}); }}):null,
       n?h("button",{class:"btn sm",type:"button",text:"Hide",title:"Hidden items stay where they're used but leave the pickers",onclick:()=>{ ids.forEach(id=>{ const m=D.media.find(x=>x.id===id); if (m) m.hidden=true; }); touch(); LIB.sel.clear(); drawGrid(); toast("Hidden. Tick Show hidden to see them again."); }}):null,
       n?h("button",{class:"btn sm danger",type:"button",text:"Delete",onclick:e=>deleteItems(e.currentTarget,ids)}):null,
@@ -2661,13 +2809,14 @@ function panelMedia(body){
     const nd=new Set([...dupes.values()].map(g=>g.key)).size;
     dupBtn.className="chip"+(LIB.dupes?" on":""); dupBtn.textContent=(LIB.dupes?"Showing possible duplicates":"Possible duplicates")+" ("+dupes.size+(nd?" in "+nd+" groups":"")+")";
     selBtn.className="chip"+(LIB.selecting?" on":""); selBtn.textContent=LIB.selecting?"Done selecting":"Select several";
+    const nOn=filtersOn(LIB); clearBtn.hidden=!nOn; clearBtn.innerHTML=IC.x+"Clear filters ("+nOn+")";
     drawStrip(); drawBulk();
     const list=shownList();
     const free=D.media.filter(m=>!isDoc(m)&&!m.hidden&&!usage.has(m.id)).length;
     countEl.textContent=list.length+" of "+D.media.length+" items · "+free+" pictures not used on the site yet · "+markWords(countsOf(LIB.cat));
-    if (!list.length) grid.append(h("p",{class:"adm-intro",text:LIB.dupes?"No duplicates found here.":"Nothing matches. Add files on GitHub (below), or change the filters."}));
+    if (!list.length) grid.append(h("p",{class:"adm-intro"},LIB.dupes?"No duplicates found here. ":nOn?"Nothing matches the filters that are on. ":"Nothing here yet. Add files on GitHub (below). ",nOn?h("button",{type:"button",class:"btn sm",text:"Clear filters",onclick:clearAll}):null));
     /* Pages of 48: a new filter starts at page 1; picking an item keeps its page */
-    const sig=[LIB.cat,LIB.kind,LIB.q,LIB.hidden,LIB.social,LIB.use,LIB.mark,LIB.sort,LIB.dupes].join("|"); if (sig!==LIB.sig){ LIB.sig=sig; LIB.page=0; }
+    const sig=[LIB.cat,LIB.kind,LIB.q,LIB.hidden,LIB.social,LIB.use,LIB.mark,LIB.div,LIB.sort,LIB.dupes].join("|"); if (sig!==LIB.sig){ LIB.sig=sig; LIB.page=0; }
     const I=pageInfo(list.length,LIB_PAGE,LIB.page); LIB.page=I.page; libPager.textContent="";
     const lp=pager({total:list.length,size:LIB_PAGE,page:LIB.page,all:LIB.all,noun:"items",onPage:n=>{ LIB.page=n; drawGrid(); countEl.scrollIntoView({behavior:"smooth",block:"start"}); },onAll:v=>{ LIB.all=v; drawGrid(); }});
     if (lp){ libPager.append(lp); countEl.append(" · page "+(I.page+1)+" of "+I.pages); }
@@ -2685,13 +2834,18 @@ function panelMedia(body){
   /* another Library item of this site on the same stored file (a duplicate): the file stays while one still uses it */
   const sharedHere=m=>D.media.some(x=>x!==m&&x.assetId&&x.assetId===m.assetId);
   /* ---------- delete ---------- */
-  function deleteItems(anchor,ids){
+  async function deleteItems(anchor,ids){
     const items=ids.map(id=>D.media.find(m=>m.id===id)).filter(Boolean), used=items.filter(m=>usage.has(m.id)).length, gh=items.filter(m=>m.path).length;
-    confirmInline(anchor,(items.length===1?"Delete "+plain(items[0].label)+"?":"Delete "+items.length+" items?")+(used?" "+used+" "+(used===1?"is":"are")+" used on the site: those places will show in Missing images, ready to fill.":"")+(gh?" GitHub files leave the library; delete them on GitHub too to free the space.":""),async()=>{
+    /* Dorma only: a file another site shows leaves this Library, but its stored file stays (sharedlib.js) */
+    const files=items.flatMap(storedFiles), others=await filesOnOtherSites(files), keep=f=>!others||others.has(f);
+    const shown=others?items.filter(m=>storedFiles(m).some(f=>others.has(f))).length:0, names=others?[...new Set([...others.values()].flat())]:[];
+    const elsewhere=!others?" It could not be checked whether another site uses "+(items.length===1?"it, so its file stays":"them, so their files stay")+" in storage.":shown?" "+(items.length===1?"It is":shown+(shown===1?" is":" are"))+" also used by "+names.join(", ")+": "+(shown===1?"the file stays":"those files stay")+", so nothing disappears there.":"";
+    confirmInline(anchor,(items.length===1?"Delete "+plain(items[0].label)+"?":"Delete "+items.length+" items?")+(used?" "+used+" "+(used===1?"is":"are")+" used on the site: those places will show in Missing images, ready to fill.":"")+(gh&&others&&!shown?" GitHub files leave the library; delete them on GitHub too to free the space.":"")+elsewhere,async()=>{
       let failed=0;
       for (const m of items){
-        if (m.assetId && assetsApi && assetsApi.owns(m.assetId) && !sharedHere(m)){ try { await assetsApi.delete(m.assetId); } catch { failed++; } } // another site's file stays: only this Library lets go of it
-        if (m.path && !D.libIgnore.includes(m.path)) D.libIgnore.push(m.path); // so Check GitHub doesn't bring it back
+        if (m.assetId && assetsApi && assetsApi.owns(m.assetId) && !sharedHere(m) && !keep(m.assetId)){ try { await assetsApi.delete(m.assetId); } catch { failed++; } } // another site's file stays: only this Library lets go of it
+        if (m.thumbId && assetsApi && assetsApi.owns(m.thumbId) && !keep(m.thumbId) && !D.media.some(x=>x!==m&&x.thumbId===m.thumbId)) assetsApi.delete(m.thumbId).catch(()=>{}); // a 3D model's still picture goes with it
+        if (m.path && !D.libIgnore.includes(m.path) && !D.media.some(x=>x!==m&&x.path===m.path)) D.libIgnore.push(m.path); // so Check GitHub doesn't bring it back
         if (m.fromPath && !D.libIgnore.includes(m.fromPath)) D.libIgnore.push(m.fromPath);
         const i=D.media.indexOf(m); if (i>=0) D.media.splice(i,1); LIB.sel.delete(m.id); }
       touch(); drawGrid(); drawDetail();
@@ -2709,7 +2863,8 @@ function panelMedia(body){
     if (m.assetId && assetsApi){
       action=h("button",{class:"btn sm primary",type:"button",text:"Rename file",onclick:async e=>{ const s=seoSlug(nameIn.value); if (!s){ toast("Type a name with letters or numbers."); return; }
         const to=renamedAssetPath(m.assetId,s); if (to===m.assetId){ toast("That's already its name."); return; }
-        e.currentTarget.disabled=true; try { const own=assetsApi.owns(m.assetId)&&!sharedHere(m)?{id:m.assetId}:await assetsApi.copy(m.assetId); // another site's file: rename this site's own copy
+        e.currentTarget.disabled=true; try { const others=await filesOnOtherSites([m.assetId]); // a site that shows it keeps the file under its old name
+          const own=assetsApi.owns(m.assetId)&&!sharedHere(m)&&others&&!others.has(m.assetId)?{id:m.assetId}:await assetsApi.copy(m.assetId); // another site's file: rename this site's own copy
           const r=await assetsApi.rename(own.id,renamedAssetPath(own.id,s)); m.assetId=r.id; m.url=r.url; touch(); drawGrid(); drawDetail(); toast("Renamed to "+r.id.split("/").pop()+". Every place that shows it keeps working."); }
         catch(err){ e.currentTarget.disabled=false; toast("Couldn't rename: "+(err&&err.message||"try again")); } }});
     } else if (m.path && assetsApi){
@@ -2738,7 +2893,7 @@ function panelMedia(body){
   }
   const drawDetail=()=>{ det.textContent=""; const m=D.media.find(x=>x.id===Admin.sel.media); if (!m) return;
     const pv=h("div",{class:"ph"+(isSocialFile(m,socialCats(D))?" whole":""),style:"aspect-ratio:16/9;max-width:560px"}); const redraw=()=>{ pv.textContent=""; const n=m.kind==="audio"&&mediaUrl(m)?h("div",{class:"lib-audio"},docThumb(m),h("audio",{controls:true,preload:"none",src:mediaUrl(m)})):isDoc(m)?docThumb(m):mediaNode(D,m.id,{w:960,hh:540}); if (n) pv.append(n); const ov=isDoc(m)?null:overlayEl(D,m.id); if (ov) pv.append(ov); if (!isDoc(m)) paintLook(pv,photoLookFor(D,null,m.id),{mid:m.id,cfg:D}); };
-    const common=[["label","text",m.kind==="article"?"Title":"Name"],["category","category","Category (required)",{required:true}],["forSite","toggle","For the website (approved to appear on the site)"],["tags","strings","Labels (one per line): Auto pictures can use only the ones you label"]];
+    const common=[["label","text",m.kind==="article"?"Title":"Name"],["category","category","Category (required)",{required:true}],["forSite","toggle","For the website (approved to appear on the site)"],!Store.siteId?["division","select","Division (whose file it is; pages don't change)",{options:[["","Not sorted"],...DIVISIONS]}]:null,["tags","strings","Labels (one per line): Auto pictures can use only the ones you label"]];
     let schema=common;
     if (m.kind==="scene") schema=common.concat([["scene","select","Scene",{options:OPT.scenes}],["fx","range","Focus left–right",{min:0,max:1,step:.01}],["fy","range","Focus top–bottom",{min:0,max:1,step:.01}],["zoom","range","Crop zoom",{min:1,max:3,step:.05}],["animate","toggle","Plays as a video (slow motion loop)"]]);
     else if (m.kind==="pdf") schema=common.concat([["pages","number","Pages (read from the file; correct it if it's wrong)",{optional:true}],["cover","media","Cover picture (optional: shown on its tile in proposals instead of the PDF icon)",{wide:true,allowNone:true}]]);
@@ -2756,10 +2911,11 @@ function panelMedia(body){
       h("p",{class:"hint",style:"margin:0",text:"Keep the one that's used, and delete the other."})):null;
     const actions=h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},
       h("button",{class:"btn sm",type:"button",text:m.hidden?"Show in library again":"Hide from library",title:"Hidden items stay where they're used but leave the pickers",onclick:()=>{ m.hidden=!m.hidden; touch(); drawGrid(); drawDetail(); }}),
+      canDownload(m)?h("button",{class:"btn sm primary",type:"button",html:IC.down+"Download",onclick:async e=>{ const b=e.currentTarget; b.disabled=true; await downloadItem(m); b.disabled=false; }}):null,
       h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:e=>deleteItems(e.currentTarget,[m.id])}));
     const cr=m.credit&&typeof m.credit==="object"?m.credit:null; // stock photo (Library › Free stock photos)
     const credit=cr?h("p",{class:"hint",style:"margin:0;overflow-wrap:anywhere"},(cr.line||"Stock photo")+" · "+(cr.licence||"")+" · ",cr.pageUrl?h("a",{href:linkOk(cr.pageUrl),target:"_blank",rel:"noopener noreferrer",text:"original page"}):null):null;
-    det.append(card(h("span",{class:"grow"},"Edit "+({article:"article",scene:"scene",video:"video",pdf:"PDF"}[m.kind]||"image")),pv,src,credit,
+    det.append(card(h("span",{class:"grow"},"Edit "+({article:"article",scene:"scene",video:"video",pdf:"PDF",model:"3D model"}[m.kind]||"image")),pv,src,credit,
       fieldsFor(m,schema,(v,k)=>{ redraw(); drawGrid(); if (k==="category") toast("Moved to "+categoryLabel(D,m.category)+"."); }),
       (()=>{ const ls=allLabels(D.media).filter(l=>!(m.tags||[]).some(t=>String(t).toLowerCase()===l.label.toLowerCase())); if (!ls.length) return null; const s=h("select",{"aria-label":"Add an existing label"},h("option",{value:"",text:"Add an existing label…"}),...ls.map(l=>h("option",{value:l.label,text:l.label+" ("+l.count+")"}))); s.addEventListener("change",()=>{ if (s.value&&addLabel(m,s.value)){ touch(); drawDetail(); drawGrid(); } }); return h("div",{class:"field"},s); })(),
       h("p",{class:"hint",text:"Use it in a blog post by writing [["+m.id+"|caption]] on its own line."}),
@@ -2767,6 +2923,9 @@ function panelMedia(body){
       usage.has(m.id)?h("div",{class:"lib-used"},h("b",{text:"Used in "+usage.get(m.id).length+(usage.get(m.id).length===1?" place":" places")}),h("ul",{},...usage.get(m.id).map(w=>h("li",{text:w}))))
         :h("p",{class:"lib-used is-free",text:"Not used anywhere on the site yet. Image pickers show it first."}),
       actions));
+    if (m.kind==="model") det.append(modelCard(D,m,{ card, toast, picker:modelPicker, colour:(c,cb)=>F(c,"color","color","Colour around it",{},cb),
+      upload:assetsApi?(b,name)=>assetsApi.upload(shotFile(b,name),name):null, drop:async id=>{ if (!assetsApi.owns(id)||D.media.some(x=>x.thumbId===id)) return; const others=await filesOnOtherSites([id]); if (others&&!others.has(id)) await assetsApi.delete(id); },
+      onChange:()=>{ touch(); redraw(); drawGrid(); }, onCopy:()=>{ const c=clone(m); c.id=uid("m"); c.label=(plain(m.label)||"3D model")+" (copy)"; c.added=new Date().toISOString(); D.media.push(c); Admin.sel.media=c.id; touch(); draw(); toast("Copy made. Name it and put its artwork on."); } }));
     if (m.kind==="image"||m.kind==="video") det.append(seoCard(m));
     if (m.kind==="pdf"&&!+m.pages&&mediaUrl(m)&&!PDF_READ.has(m.id)){ PDF_READ.add(m.id); // GitHub and linked PDFs: read the page count once
       fetch(mediaUrl(m)).then(r=>r.ok?r.arrayBuffer():null).then(buf=>{ if (!buf) return; const n=pdfPages(buf); if (n){ m.pages=n; if (!m.bytes) m.bytes=buf.byteLength; touch(); if (Admin.sel.media===m.id) drawDetail(); drawGrid(); } }).catch(()=>{ /* the other site doesn't allow it */ }); }
@@ -2787,9 +2946,9 @@ function panelMedia(body){
   const optSlot=h("div"); const drawOpt=()=>optSlot.replaceChildren(optimizeCard(drawOpt));
   const draw0=draw; draw=()=>{ draw0(); drawOpt(); };
   drawCatEd();
-  body.append(...(Store.siteId?[ownCopiesCard(()=>{ drawGrid(); drawDetail(); })]:[]),bar,linkSlot,h("div",{class:"lib-filters"},catDrop.el,catBtn),catEd,kinds,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
+  body.append(...(Store.siteId?[dormaFoldersCard(()=>{ usage=mediaUsage(D); drawStrip(); drawFilters(); drawGrid(); drawDetail(); }),ownCopiesCard(()=>{ drawGrid(); drawDetail(); })]:[]),bar,linkSlot,h("div",{class:"lib-filters"},catDrop.el,catBtn),catEd,kinds,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
   draw();
-  syncLibrary(true).then(n=>{ if (n){ touch(); } draw(); });
+  syncLibrary(true).then(n=>{ if (n){ touch(); } if (!missingReady(D).length) bar.querySelector(".add-ready")?.remove(); draw(); });
 }
 /* ================= MISSING IMAGES =================
    One list of every place on the site whose picture still needs attention: nothing picked, a placeholder scene,
@@ -2904,8 +3063,8 @@ function ownCopiesCard(redraw){
   const go=h("button",{class:"btn sm primary",type:"button",text:"Make own copies ("+n+")",onclick:async()=>{ go.disabled=true;
     const r=await makeOwnCopies(D,api.owns,id=>api.copy(id),(i,t)=>{ msg.textContent="Copying "+i+" of "+t+"…"; });
     touch(); redraw(); msg.textContent=r.failed?r.done+" copied, "+r.failed+" couldn't be copied. Try again.":"Done. This site now has its own copy of every picture."; if (r.failed) go.disabled=false; else go.remove(); }});
-  return card("Pictures in the shared folder",
-    h("p",{class:"adm-intro",text:n+(n===1?" picture in this Library is":" pictures in this Library are")+" stored outside this site's own folder, so Dorma or another site may use the same file. Deleting or renaming them here leaves that file alone. Make own copies to give this site its own files, so the sites never depend on each other."}),
+  return card("Files shared with Dorma",
+    h("p",{class:"adm-intro",text:n+(n===1?" file in this Library uses":" files in this Library use")+" Dorma's stored file. That saves space, and changing or deleting them here never touches Dorma. When this site should stand on its own, make its own copies."}),
     h("div",{class:"row"},go,msg));
 }
 function githubCard(){
@@ -2929,7 +3088,7 @@ function blankPost(D,kind="article"){ let n=1; while (D.posts.some(p=>p.slug==="
 function panelBlog(body){
   const D=Store.draft; styleDefaults(D);
   const onPage=D.pages.find(p=>p.sections.some(s=>s.type==="blog"&&!s.hidden&&styleKind(s)!=="slider"))||D.pages.find(p=>p.sections.some(s=>s.type==="blog"));
-  body.append(h("p",{class:"adm-intro",text:"Write posts here. Published posts appear on every page that has a Blog posts section"+(onPage?" (now: "+plain(onPage.title)+")":"; add one under Pages")+", newest first, each at its own address. Drafts are only visible in Preview draft."}),h("div",{class:"imp-links"},importLink("posts","Import posts from a file")));
+  body.append(h("p",{class:"adm-intro",text:"Write posts here. Published posts appear on every page that has a Blog posts section"+(onPage?" (now: "+plain(onPage.title)+")":"; add one under Pages")+", newest first, each at its own address. Drafts are only visible in Preview → Full page."}),h("div",{class:"imp-links"},importLink("posts","Import posts from a file")));
   const several=postsBulkButton(()=>openPanel("blog"));
   if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many posts to delete, duplicate, publish or unpublish in one go."})));
   const bulk=postsBulkCard(()=>openPanel("blog")); if (bulk){ body.append(bulk); return; }
@@ -3007,7 +3166,7 @@ function scheduleCard(p,redrawList){
   return card("When it shows",h("div",{class:"fields"},
     whenField(p,"publishAt","Show from (empty: as soon as it's published)","Before this time visitors don't see it; it appears by itself.",change),
     whenField(p,"hideAt","Hide after (optional)","For news that goes out of date: it comes down by itself.",change)),note,h("div",{style:"margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"},plan,
-    Store.siteId?null:h("button",{class:"btn sm",type:"button",html:IC.plus+"Make social posts (one click)",title:"Pictures for each network, captions and a short video from this post, in Social › One click",onclick:()=>{ if (!(p.id||p.slug)){ toast("Save the post first."); return; } openQuick("post:"+(p.id||p.slug)); }})));
+    Store.siteId?null:h("button",{class:"btn sm",type:"button",html:IC.plus+"Make social posts",title:"Pictures for each network, captions and a short video from this post, in Social › Make a post",onclick:()=>{ if (!(p.id||p.slug)){ toast("Save the post first."); return; } openPost("post:"+(p.id||p.slug)); }})));
 }
 function comingUp(D){
   const list=upcoming(D.posts); if (!list.length) return h("span");
@@ -3029,7 +3188,6 @@ function proseField(obj,key,id,set,label="Text"){
 /* ================= HOW YOUR SITE LOOKS =================
    One sample page in the live preview with every default at work: carousels, page openings, titles, sections, blocks,
    flows, buttons, modals, colours and type (styleguide.js). It lives only in the preview: never saved, never published. */
-const LOOK_TABS=["style","theme","motion","site"];
 function showLook(){ if (LP) LP.showPage(STYLE_PAGE); }
 /** Design → Colours: opens "Where each colour goes" (colourmapui.js), dark and light side by side, each colour changeable there. */
 function colourMapCard(){
@@ -3039,7 +3197,7 @@ function colourMapCard(){
 }
 function lookCard(){
   return h("div",{class:"look-card"},
-    h("div",{},h("strong",{text:"How your site looks"}),h("span",{class:"look-sub",text:"See every default on one sample page: all your carousels, sections, blocks, flows, buttons, pop-ups, colours and text. It follows your draft as you change settings here. Only you see it."})),
+    h("div",{},h("strong",{text:"How your site looks"}),h("span",{class:"look-sub",text:"See every default on one sample page: all your carousels, sections, saved sections, flows, buttons, pop-ups, colours and text. It follows your draft as you change settings here. Only you see it."})),
     h("button",{class:"btn sm primary",type:"button",html:IC.eye+"Show me",onclick:showLook}));
 }
 
@@ -3047,7 +3205,7 @@ function lookCard(){
    New flows, modals and pages can be made from the "New" menu at the top of the studio, from any flow picker,
    and from any button's action (Open modal / Go to page → New). Pages come from simple templates. */
 function makeFlow(D,name="New flow"){
-  const f={id:uid("f"),name,separator:"none",size:"m",progress:false,display:"row",design:"row",center:"",spin:false,details:true,numbers:false,anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
+  const f={id:uid("f"),name,separator:"none",size:"m",progress:false,display:"row",design:"row",center:"",spin:false,details:true,numbers:false,look:"show",auto:5,picSide:"",anim:{...D.motion.flow},custom:{anim:false,colors:false},colors:{},
     items:[{id:uid("x"),kind:"button",label:"First",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null},{id:uid("x"),kind:"button",label:"Second",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}]};
   D.flows.push(f); return f;
 }
@@ -3056,27 +3214,31 @@ function makeModal(D,type=1){
   if (type===5) m.sections=[{id:uid("s"),type:"article",anchor:"start",...SECTION_BLANK.article()}];
   D.modals.push(m); return m;
 }
-/** A new modal holding what is picked in the ＋ gallery (a saved block, a ready-made part, a recipe or a plain section). */
+/** Asks for a real name, then makes a pop-up / a page and hands it on. */
+function askPopup(D,type,done){ askName({what:"pop-up",taken:D.modals.map(x=>x.name),yes:n=>{ const m=makeModal(D,type); m.name=n; m.title=n; done(m); }}); }
+function askPage(D,kind,done,suggest=""){ askName({what:"page",suggest,taken:D.pages.map(p=>p.title),note:"It shows in the menu, in the web address and in every list.",yes:n=>done(makePage(D,kind,n))}); }
+/** A new modal holding what is picked in the ＋ gallery (a saved section, a ready-made part, a recipe or a plain section). */
 function modalFromGallery(D,done,filter="all"){
   openQuickAdd({inModal:true,newModal:true,filter,where:"Starts a new pop-up with what you pick: a ready-made pop-up, or any part. Add more to it later under Pop-ups, with ＋.",onAdd:(sec,entry)=>{
-    const m=makeModal(D,5); m.sections=Array.isArray(sec)?sec:[sec];
     const mt=entry&&entry.kind==="modal"?MODAL_TEMPLATES.find(x=>x.id===entry.id):null;
-    m.name=mt?mt.name+" (pop-up)":(entry&&entry.label?String(entry.label).split(":")[0]:"New pop-up")+" (pop-up)"; m.title="";
-    if (m.sections[0] && !m.sections[0].anchor) m.sections[0].anchor="start";
-    done(m); }});
+    askName({what:"pop-up",suggest:mt?mt.name:entry&&entry.label?String(entry.label).replace(/\s*\(.*$/,"").split(":")[0]:"",taken:D.modals.map(x=>x.name),yes:name=>{
+      const m=makeModal(D,5); m.sections=Array.isArray(sec)?sec:[sec]; m.name=name; m.title="";
+      if (m.sections[0] && !m.sections[0].anchor) m.sections[0].anchor="start";
+      done(m); }}); }});
 }
 /** "＋ New modal" menu: one of the five types, or built from blocks. done(modal) runs after it is made. */
 function newModalMenu(D,done,{label="＋ New"}={}){
   const s=h("select",{"aria-label":"Make a new pop-up",title:"Make a new pop-up"},h("option",{value:"",text:label}),
-    h("optgroup",{label:"Build from blocks"},h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"From a block, ready-made part or recipe…"})),
+    h("optgroup",{label:"Build from sections"},h("option",{value:"modal:main",text:"Service pop-up (complete, from a service)…"}),h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"From a saved section, ready-made part or recipe…"})),
     h("optgroup",{label:"Start from a type"},...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))));
   s.addEventListener("change",()=>{ const v=s.value.split(":")[1]; s.value=""; s._tpSync?.(); if (!v) return;
-    if (v==="gallery") modalFromGallery(D,done); else if (v==="ready") modalFromGallery(D,done,"modal"); else done(makeModal(D,+v)); });
+    if (v==="main") openMain("popup",done); else if (v==="gallery") modalFromGallery(D,done); else if (v==="ready") modalFromGallery(D,done,"modal"); else askPopup(D,+v,done); });
   const w=typePicker(s,{kind:"create",action:true}); w.classList.add("new-modal"); return w;
 }
 const PAGE_TEMPLATES=[["blank","Page (hero)"],["service","Service page (hero, services list, quote form)"],["catalog","Catalog page (hero, catalog, quote form)"],["article","Article page (hero and text)"],...PAGE_STARTERS.map(p=>[p.id,p.label])];
-function makePage(D,kind="blank"){
-  let n=1; while (D.pages.some(p=>p.id==="page-"+n)) n++; const id="page-"+n;
+function makePage(D,kind="blank",name=""){
+  const title=name?titleWith(null,name):"New page";
+  let n=1; while (D.pages.some(p=>p.id==="page-"+n)) n++; const id=name&&addressFrom(title,D.pages.map(p=>p.id))||"page-"+n;
   const hero={id:uid("s"),type:"hero",...SECTION_BLANK.hero(),height:kind==="blank"?"tall":"compact"};
   const quote=()=>({id:uid("s"),type:"quote",...SECTION_BLANK.quote()});
   if (kind==="service"||kind==="catalog"||kind==="services2") hero.button={label:"Request a Quote",action:{type:"page",target:id,section:"quote"}};
@@ -3084,46 +3246,59 @@ function makePage(D,kind="blank"){
     :kind==="catalog"?[hero,{id:uid("s"),type:"catalog",...SECTION_BLANK.catalog()},quote()]
     :kind==="article"?[hero,{id:uid("s"),type:"article",...SECTION_BLANK.article()}]
     :PAGE_STARTERS.some(x=>x.id===kind)?(PAGE_STARTERS.find(x=>x.id===kind).noHero?starterSections(kind):[Object.assign(hero,starterHero(kind)),...starterSections(kind)]):[hero]; // page starters made of block templates (blocks.js); noHero = it starts with its own hero
-  const p={id,title:"New page",nav:kind==="blank",layout:"cinematic",sections}; D.pages.push(p); return p;
+  const p={id,title,nav:kind==="blank",layout:"cinematic",sections}; const st=PAGE_STARTERS.find(x=>x.id===kind); if (st&&st.theme) applyPageTheme(p,st.theme); D.pages.push(p); return p;
 }
-/** ＋ New page: one window (Omar 21 Dec): plan it with me, from a service, a ready-made starter, Surprise me. */
+/** ＋ New page: one window (Omar 21 Dec): plan it with me, from a service, a ready-made starter, Da Vinci. */
 function openNewPage(start){
   const D=Store.draft, svc=hasServices(D);
   const door=(t,say,fn,off)=>h("button",{type:"button",class:"pp-tile np-door",disabled:off||null,onclick:fn},h("b",{text:t}),h("small",{text:off||say}));
   const starters=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Pick a starter. It is made with sample words for you to change."}),
-    h("div",{class:"pp-tiles"},...PAGE_TEMPLATES.map(([v,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top. Undo takes it back."); }},h("b",{text:l.replace(/ \(.*$/,"")}),/\(/.test(l)?h("small",{text:l.replace(/^[^(]*\(/,"").replace(/\)$/,"")}):null))));
+    h("div",{class:"pp-tiles"},...PAGE_TEMPLATES.map(([v,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); askPage(D,v,p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made. Undo takes it back."); }); }},h("b",{text:l.replace(/ \(.*$/,"")}),/\(/.test(l)?h("small",{text:l.replace(/^[^(]*\(/,"").replace(/\)$/,"")}):null))));
   const spots=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"It starts switched off. Set its dates and words, then turn it on and Publish."}),
     spotTiles(p=>{ close(); Admin.sel.pages=p.id; openPanel("pages"); toast("New Spotlight page made, switched off. Undo takes it back."); }));
+  const styles=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Seven whole looks. Pick a page: it comes with its sections, look and pop-ups. Colours are in Design → Whole look."}),
+    ...STYLES.map(st=>h("div",{class:"np-style"},h("b",{text:st.label}),h("small",{class:"hint",text:st.best}),h("div",{class:"pp-tiles"},...st.pages.map(([k,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); makeStylePage(k); }},h("span",{class:"sty-pic",html:starterDrawing(k)}),h("b",{text:l})))))));
+  const ready=h("div",{hidden:true});
+  const main=mainTiles(()=>close());
   const doors=h("div",{class:"pp-tiles"},
+    door("One of seven site styles","On press, On screen, On show, On the wall and more: a home, about or service page.",()=>{ doors.hidden=true; styles.hidden=false; }),
     door("Plan it with me","A few questions, then a list of sections to tick.",()=>{ close(); openPagePlan(); }),
     door("From a service","A page that follows a service in your tree and keeps up with it.",()=>{ close(); createFromServices(); },svc?"":"Add services in Services and categories first."),
+    door("Ready pages","Questions, Team, Clients, Testimonials, Our work, How we work, Downloads, Thank you, Page not found. In the site’s look or any style.",()=>{ doors.hidden=true; ready.replaceChildren(readyTiles(()=>close())); ready.hidden=false; }),
     door("Ready-made starter","Service, catalogue, case study, pricing, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),
     door("Spotlight page","A temporary page instead of the site or before it: Coming soon, a greeting, a big offer.",()=>{ doors.hidden=true; spots.hidden=false; }),
-    door("Surprise me","Three fresh page designs to pick from. Free, no AI.",()=>{ close(); openSurprise({kind:"page",pageId:Admin.sel&&Admin.sel.pages}); }));
-  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,starters,spots],
-    yes:()=>{ const p=makePage(D,"blank"); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New blank page made. Undo takes it back."); }});
-  if (start==="spot"){ doors.hidden=true; spots.hidden=false; }
+    door("A Da Vinci page style","New whole-page looks nobody has yet, to keep and use on any page. Free.",()=>{ close(); openDaVinci({kind:"style"}); }),
+    door("A whole page by Da Vinci","Three new pages to pick from, with your own words and pictures. Free.",()=>{ close(); openDaVinci({kind:"page"}); }),
+    ...(myPages(D).length?[door("A page you liked","One you kept with a thumbs up in Da Vinci, filled from a service you choose.",()=>{ close(); openDaVinci({kind:"page",kept:true}); })]:[]));
+  const more=h("details",{class:"mt-more"},h("summary",{text:"More ways to start (plan with me, site styles, ready pages, starters, Spotlight, Da Vinci)"}),doors,styles,starters,ready,spots);
+  more.addEventListener("toggle",()=>{ if (!more.open){ doors.hidden=false; [styles,starters,ready,spots].forEach(x=>{ x.hidden=true; }); } });
+  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"Pick a complete page. You see it with your own words and pictures before it is made.",yesLabel:"Blank page",noLabel:"Cancel",extra:[main,more],
+    yes:()=>{ setTimeout(()=>askPage(D,"blank",p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made. Undo takes it back."); }),0); }});
+  if (start==="spot"){ more.open=true; main.hidden=true; doors.hidden=true; spots.hidden=false; }
 }
-const TEMPLATES_NEW=()=>TEMPLATES.map(t=>h("option",{value:"block:"+t.id,text:t.label}));
+const TEMPLATES_NEW=()=>shownTemplates().map(t=>h("option",{value:"block:"+t.id,text:t.label}));
 /** The "New" menu in the studio's top bar. */
 const D0=()=>Store.draft;
 function newMenu(){
   const s=h("select",{class:"new-menu","aria-label":"Make something new"},h("option",{value:"",text:"＋ New…"}),
+    h("optgroup",{label:"Try first (only you see it)"},h("option",{value:"try:new",text:"Try a section or carousel on the Test page…"})),
     hasServices(D0())?h("optgroup",{label:"From your services"},h("option",{value:"svc:pick",text:"Create from services (page, pop-up, carousel, tabs, section)…"})):null,
-    h("optgroup",{label:"Surprise me (new mixes of designs, free)"},...[["section","A section"],["block","A saved block"],["carousel","A carousel"],["flow","A flow"]].map(([v,l])=>h("option",{value:"sur:"+v,text:"Surprise me: "+l.toLowerCase()+"…"}))),
-    h("optgroup",{label:"Page"},h("option",{value:"newpage:open",text:"New page… (plan it with me, from a service, a starter, Surprise me)"})),
-    h("optgroup",{label:"Block (reusable part of a page)"},...TEMPLATES_NEW()),
-    h("optgroup",{label:"Pop-up"},h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Pop-up built from blocks…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
+    h("optgroup",{label:"Da Vinci (new designs, free)"},...[["section","A new section…"],["carousel","A new carousel…"],["flow","A new flow…"],["page","A whole new page…"],["style","A new page style…"]].map(([v,l])=>h("option",{value:"dv:"+v,text:l}))),
+    h("optgroup",{label:"Page"},...MAIN_TEMPLATES.filter(t=>t.kind==="page").map(t=>h("option",{value:"main:"+t.id,text:t.label})),h("option",{value:"newpage:open",text:"More page starts… (plan it with me, starters, Da Vinci)"})),
+    h("optgroup",{label:"Saved section (use it on any page)"},...TEMPLATES_NEW()),
+    h("optgroup",{label:"Pop-up"},h("option",{value:"main:popup",text:"Service pop-up (complete, from a service)…"}),h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Pop-up built from sections…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
     h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"}),
       h("option",{value:"flow:orbit",text:"Flow in a circle"}),h("option",{value:"flow:timeline",text:"Flow as a vertical timeline"}),h("option",{value:"flow:path",text:"Flow as a step path"})));
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="svc"){ createFromServices(); return; }
     if (k==="newpage"){ openNewPage(); return; }
-    if (k==="sur"){ openSurprise({kind:v}); return; }
-    if (k==="page"){ const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top."); }
-    else if (k==="block"){ const b=addBlock(D,{template:v}); if (!b) return; Admin.sel.blockLib=b.id; touch(); openPanel("blockLib"); toast("New block made. Change its words and pictures, then place it on any page."); }
-    else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New pop-up made. Attach it to any button: action Open pop-up."); }; if (v==="gallery") modalFromGallery(D,go); else if (v==="ready") modalFromGallery(D,go,"modal"); else go(makeModal(D,+v)); }
-    else { const dz=["orbit","timeline","path"].includes(v); const f=makeFlow(D,v==="tabs"?"New tabs":v==="reveal"?"New reveal flow":v==="orbit"?"New circle flow":v==="timeline"?"New timeline flow":v==="path"?"New step path":"New flow"); f.display=dz?"row":v; if (dz){ f.design=v; f.items.push({id:uid("x"),kind:"button",label:"Third",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}); f.items.forEach(x=>{ x.kind="button"; }); } Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (Name, link and category → Flow under this section)."); } });
+    if (k==="try"){ tryNew(); return; }
+    if (k==="main"){ openMain(v); return; }
+    if (k==="dv"){ openDaVinci({kind:v}); return; }
+    if (k==="page")askPage(D,v,p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made."); });
+    else if (k==="block")newSaved(v);
+    else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New pop-up made. Attach it to any button: action Open pop-up."); }; if (v==="gallery") modalFromGallery(D,go); else if (v==="ready") modalFromGallery(D,go,"modal"); else askPopup(D,+v,go); }
+    else { const dz=["orbit","timeline","path"].includes(v); askName({what:"flow",taken:D.flows.map(x=>x.name),yes:name=>{ const f=makeFlow(D,name); f.display=dz?"row":v; if (dz){ f.design=v; f.items.push({id:uid("x"),kind:"button",label:"Third",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}); f.items.forEach(x=>{ x.kind="button"; }); } Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (Name, link and category → Flow under this section)."); }}); } });
   return typePicker(s,{kind:"create",action:true});
 }
 /** Labelled sections a button can travel to: a page's sections, a modal's sections or its services (Type 4). */
@@ -3136,10 +3311,26 @@ function sectionLabels(D,type,id){
 /* ================= SECTION LIST =================
    Pages and modals share one editor: sections in order, each with Shown / Hidden, duplicate and remove,
    its own settings, and the same folds for what every section can have. */
+/** The category of the page ("page:<id>") or pop-up a section goes on: a Da Vinci design takes its words from it. */
+const catOfHost=(D,host)=>{ const [k,id]=String(host).split(":"), x=(k==="modal"?D.modals:D.pages).find(y=>y&&y.id===id); return x&&x.category||(D.categories.find(c=>k==="page"&&c.page===id)||{}).id||""; };
+const savedOf=id=>{ const D=Store.draft, b=(D.blocks||[]).find(x=>x&&x.id===id); return b?b.section:(D.adCarousels||[]).find(x=>x&&x.id===id)||null; };
+const hostOf=(D,host)=>{ const [k,id]=String(host).split(":"); return (k==="modal"?D.modals:D.pages).find(y=>y&&y.id===id)||null; };
+/** A new section gets a real name before it goes in (one tap keeps the suggestion). Linked saved sections have theirs; a set of
+    sections is named by itself. On a page it can go to the Test page first. */
+function nameSection(ns,entry,host,list,done){
+  const what=s=>(SECTION_TYPES[s.type]||{}).label||"section";
+  if (Array.isArray(ns)){ const had=[...list]; ns.forEach(s=>{ if (s.type!=="block"&&!plain(s.name)){ s.name=sectionSuggest(host,what(s),had); had.push(s); } }); done(ns); return; }
+  if (ns.type==="block"||isTest(host)){ done(ns); return; }
+  askName({what:ns.type==="heroCarousel"?"carousel":"section",suggest:plain(ns.name)&&!nameIssue(ns.name)?plain(ns.name):sectionSuggest(host,entry&&entry.kind!=="block"&&entry.label||what(ns),list),taken:list.map(s=>s.name||""),yesLabel:"Add it",note:"Only you see this name. It helps you find the section in the lists.",
+    onTry:host&&D0().pages.includes(host)?n=>tryIt(ns,n):null,yes:n=>{ ns.name=n; done(ns); }});
+}
+/** Pick anything new and see it on the Test page, full screen. */
+function tryNew(){ openQuickAdd({where:"Goes on the Test page, which only you see",category:catOfHost(D0(),"page:"+(D0().site.homePage||"")),onAdd:ns=>tryIt(ns)}); }
 function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   const D=Store.draft, secs=h("div",{class:"sub-list qa-list"}), visBar=h("div",{class:"vis-bar",role:"status"});
+  const newer=h("div",{class:"nw-top"});
   let selecting=false; const picked=new Set(); // Select several
-  const drawVis=()=>{ visBar.textContent=""; onVis(); const hid=list.filter(s=>s.hidden).length, all=list.length;
+  const drawVis=()=>{ visBar.textContent=""; onVis(); newer.replaceChildren(...[newerLine(hostOf(D,host),()=>drawSecs())].filter(Boolean)); const hid=list.filter(s=>s.hidden).length, all=list.length;
     visBar.append(...[h("span",{class:"vis-count"},h("b",{text:String(all-hid)})," shown",hid?h("span",{class:"warn"}," · ",h("b",{text:String(hid)})," hidden"):" · none hidden"),
       hid?h("button",{class:"btn sm",type:"button",html:IC.eye+"Show all",onclick:()=>{ list.forEach(s=>{ s.hidden=false; }); drawSecs(); touch(); toast("Every section is shown."); }}):null,
       list.length>1?h("button",{class:"btn sm"+(selecting?" primary":""),type:"button",html:IC.check+(selecting?"Selecting…":"Select several"),"aria-pressed":String(selecting),title:"Tick several sections to hide, move, duplicate, restyle, save or remove them together",onclick:()=>{ selecting=!selecting; if (!selecting) picked.clear(); drawSecs(); }}):null,
@@ -3149,10 +3340,10 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   const idx=s=>list.indexOf(s);
   const where=i=>{ const a=list[i-1], b=list[i]; return a&&b?"Between “"+shortName(a,secTitle)+"” and “"+shortName(b,secTitle)+"”":b?"At the top, above “"+shortName(b,secTitle)+"”":a?"At the end, after “"+shortName(a,secTitle)+"”":"The first section"; };
   /* Something new goes in at position i: open it, bring it into view and show it in the live preview */
-  const addAt=i=>openQuickAdd({inModal,where:where(i),onAdd:(ns,entry,mode)=>{ const many=Array.isArray(ns)?ns.length:1; const at=insertAt(list,i,ns); ns=Array.isArray(ns)?ns[0]:ns; drawSecs(); touch();
+  const addAt=i=>openQuickAdd({inModal,where:where(i),category:catOfHost(D,host),siblings:list,onAdd:(ns,entry,mode)=>nameSection(ns,entry,hostOf(D,host),list,ns=>{ const many=Array.isArray(ns)?ns.length:1; const at=insertAt(list,i,ns); ns=Array.isArray(ns)?ns[0]:ns; drawSecs(); touch();
     const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(ns.id)+'"]'); if (el){ el._open?.(); setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60); }
     Admin.focusSec&&Admin.focusSec(ns.id);
-    toast(many>1?"Added “"+entry.label.split(":")[0]+"”: "+many+" sections, from section "+(at+1)+". Change their words and pictures.":entry.kind==="block"?(mode==="copy"?"A copy of the block was added as section "+(at+1)+". Edit it here.":"Saved block placed as section "+(at+1)+", linked. Edit it under Blocks."):"Added “"+entry.label+"” as section "+(at+1)+". Change its words and pictures."); }});
+    toast(many>1?"Added “"+entry.label.split(":")[0]+"”: "+many+" sections, from section "+(at+1)+". Change their words and pictures.":entry.kind==="block"?(mode==="copy"?"A copy was added as section "+(at+1)+". Edit it here.":"Saved section placed as section "+(at+1)+", linked. Edit it under Saved sections."):"Added “"+entry.label+"” as section "+(at+1)+". Change its words and pictures."); })});
   const moved=(s,t,info)=>{ drawSecs(); touch();
     if (t<0){ toast("Moved to "+(info.label||"the other place")+", at the end. Open it there to put it in place."); return; }
     const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (!el) return;
@@ -3164,18 +3355,20 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       secs.append(gapButton("Add a section here: "+where(i).toLowerCase(),()=>addAt(idx(s))));
       const reopen=()=>{ drawSecs(); const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); };
       const rename=()=>{ const t=c.querySelector(":scope > .sub-head .t"); if (t) t.textContent=(s.previewOnly?"[Preview only] ":"")+secTitle(s); };
-      const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?"Linked block":T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
+      const c=subCard(s,{title:()=>(s.previewOnly?"[Preview only] ":"")+(s.type==="block"?placementTitle(s):secTitle(s)),kind:(s.type==="block"?(savedPanel(s.blockId)==="carouselLib"?"Linked carousel":"Linked saved section"):T.label)+(s.anchor?" · #"+plain(s.anchor):""),open:false,
         body:()=>s.type==="block"?placementBody(s,list,()=>{ drawSecs(); touch(); }):s.type==="heroCarousel"?carouselBody(s,{again:reopen,onName:rename,top:[secNameField(s,rename)],
-            actions:[tabOk("socialAds")?h("button",{class:"btn sm",type:"button",html:IC.copy+"Copy for ads only",title:"A copy you can change freely for ads (Social → Ads only carousels). It never shows on the site.",onclick:()=>copyForAds(s.id)}):null,fillButton("section",s,reopen)].filter(Boolean)}):
-          h("div",{class:"sec-body"},...withBackground(s,ex=>[h("div",{class:"sec-fill"},fillButton("section",s,reopen)),s.type==="services"&&s.source!=="tree"?oldListBanner(s,reopen):null,fieldsFor(s,secFields(T).main),
+            actions:[...(tabOk("carouselLib")?saveFromPage(s,list,drawSecs):[]),fillButton("section",s,reopen)].filter(Boolean)}):
+          h("div",{class:"sec-body"},serviceTop(s),...withBackground(s,ex=>[h("div",{class:"sec-fill"},fillButton("section",s,reopen)),s.type==="services"&&s.source!=="tree"?oldListBanner(s,reopen):null,fieldsFor(s,secFields(T).main),
             ex({top:[secNameField(s,rename),saveAsBlockBar(s,list,drawSecs)],smart:smartBox(s,{open:true}),deco:decoParts(s,{G:Store.draft.motion.deco}),timing:secFields(T).timing})])),
         onRemove:()=>{ const j=idx(s); if (j>=0) list.splice(j,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
-        onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});
+        onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.type!=="block") c2.name=uniqueName(plain(secTitle(s)),list.map(x=>x.name||"").concat(plain(secTitle(s)))); if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});
       c.dataset.sec=s.id;
       /* Site style or Custom: a badge on the bar; it updates as the section's settings change */
       if (s.type!=="block"){ const hd0=c.querySelector(".sub-head"), bd=lookBadge({kind:"section",sec:s},{onChange:()=>{ const open=!c.classList.contains("closed"); drawSecs(); if (open){ const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); } }}); bd.classList.add("ls-sec");
         if (hd0) hd0.insertBefore(bd,hd0.querySelector(".vis-pill")||null); const rs=()=>setTimeout(()=>bd._sync(),0); c.addEventListener("change",rs); c.addEventListener("click",rs); }
+      /* "Newer design": this section, or the saved one it shows, still wears an older look */
+      { const src=s.type==="block"?savedOf(s.blockId):s, mk=src&&newerMark({sec:src,saved:s.type==="block"?s.blockId:"",at:s.id},hostOf(D,host),drawSecs), hd1=c.querySelector(".sub-head"); if (mk&&hd1) hd1.insertBefore(mk,hd1.querySelector(".ls-sec,.vis-pill")||null); }
       /* Move menu (up, down, top, bottom, another page or modal) and arrow keys on the handle */
       const hd=c.querySelector(".sub-head"), rm=hd&&hd.querySelector(".x:last-of-type");
       if (hd) hd.insertBefore(moveButton({list,index:()=>idx(s),here:host,onMoved:(t,info)=>moved(s,t,info),extra:()=>sectionMenuItems(s,list,drawSecs)}),rm||null);
@@ -3188,8 +3381,8 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       secs.append(c); });
     if (selecting) secs.append(bulkBar(list,picked,{host,redraw:drawSecs,done:()=>{ selecting=false; picked.clear(); drawSecs(); }}));
     secs.append(h("div",{class:"sec-add qa-end"},
-      h("button",{class:"btn primary",type:"button",html:IC.plus+"Add a section or block",title:"Pick from saved blocks, ready-made templates and every section type",onclick:()=>addAt(list.length)}),
-      h("span",{class:"hint",text:list.length?"Goes in at the end. To add between two sections, use the ＋ line between them.":"Pick a ready-made template, a saved block or a plain section."})));
+      h("button",{class:"btn primary",type:"button",html:IC.plus+"Add a section",title:"Pick from saved sections, ready-made templates and every section type",onclick:()=>addAt(list.length)}),
+      h("span",{class:"hint",text:list.length?"Goes in at the end. To add between two sections, use the ＋ line between them.":"Pick a ready-made template, a saved section or a plain section."})));
     /* drag and drop: count only the section cards (the ＋ lines between them don't move) */
     if (Sortable) armedSortable(secs,{handle:".handle",draggable:".sub-item",animation:180,ghostClass:"sortable-ghost",
       onStart(){ secs.classList.add("qa-dragging"); }, onEnd(e){ secs.classList.remove("qa-dragging"); const a=e.oldDraggableIndex, b=e.newDraggableIndex; if (a==null||b==null||a===b) return; const [m]=list.splice(a,1); list.splice(b,0,m); drawSecs(); touch(); Admin.focusSec&&Admin.focusSec(m.id); }});
@@ -3198,7 +3391,7 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   /* Arriving from Missing images: open that section and bring it into view */
   if (Admin.openSec){ const i=list.findIndex(s=>s.id===Admin.openSec); Admin.openSec=""; const el=i>=0?secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(list[i].id)+'"]'):null;
     if (el){ el._open?.(); setTimeout(()=>{ revealEl(el,Admin.panel); el.scrollIntoView({behavior:"smooth",block:"start"}); },60); } }
-  return {el:secs,visBar,draw:drawSecs};
+  return {el:secs,visBar,newer,draw:drawSecs};
 }
 /** Pages → section → Background and edges: the section's own top and bottom edge (empty follows Design → Sections → Section edges). Also in Edit on page. */
 function edgeFields(s,onChange=()=>{}){
@@ -3284,7 +3477,7 @@ function sectionExtras(s,{onLook=()=>{},top=[],smart=null,deco=null,timing=[]}={
   const layoutBox=fold("sec-layout","Layout","spacing, width, desktop and tablet layout",
     h("p",{class:"hint",text:"Spacing and width for this section. Empty follows Design → Sections. Picking one gives this section its own look (Text and icons switches to Custom)."}),
     spaceBox,
-    h("p",{class:"hint",text:"Desktop and tablet layout: put the heading beside the cards, make a bento grid, and set tablet columns. Phones are never changed. The split and the bento work on card grids, features, services, team, news and blocks (cards, team, steps)."}),
+    h("p",{class:"hint",text:"Desktop and tablet layout: put the heading beside the cards, make a bento grid, and set tablet columns. Phones are never changed. The split and the bento work on card grids, features, services, team, news, and sections made from templates (cards, team, steps)."}),
     fieldsFor(s.desk,[["split","select","Heading and content on wide screens (1100px and up)",{options:[["","Heading above the content (as now)"],["start","Heading on the start side, content beside it"],["end","Heading on the other side, content beside it"],["alt","Alternate sides: this section starts on one, the next one on the other"]]}],
       ["ratio","select","Width of the heading column",{options:[["35","About a third (35%)"],["30","Narrow (30%)"],["40","Wider (40%)"]],adv:true}],
       ["bento","toggle","Bento grid: one big tile and smaller ones around it (1100px and up)"],
@@ -3328,4 +3521,4 @@ function sectionExtras(s,{onLook=()=>{},top=[],smart=null,deco=null,timing=[]}={
   return set;
 }
 export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, withBackground, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
-export { whenField, fmtWhen, openLibraryFolders, edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };
+export { askPage, nameSection, carouselBody, carouselFieldSets, whenField, fmtWhen, openLibraryFolders, edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

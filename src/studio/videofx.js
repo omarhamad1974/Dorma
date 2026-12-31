@@ -1,4 +1,4 @@
-/* ================= VIDEO EFFECTS: LOOKS, SURPRISE ME, COUNTING NUMBERS =================
+/* ================= VIDEO EFFECTS: LOOKS, MIX THE EFFECTS, COUNTING NUMBERS =================
    Pure helpers for the Video maker and Video templates (no DOM, tested in tests/videofx.test.ts):
    - VIDEO_LOOKS: one-tap looks (Energetic, Elegant, Corporate, Playful, Calm) that set the scene change, the text
      effect, the picture motion, the pace and the logo opening together. applyLook puts one on a video.
@@ -9,7 +9,7 @@
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
 
-/** [id, name, hint, settings, pools for Surprise me]. Every key named here is one the Video maker already has. */
+/** [id, name, hint, settings, pools for Mix the effects]. Every key named here is one the Video maker already has. */
 const VIDEO_LOOKS = [
   { id:"energetic", name:"Energetic", hint:"Fast cuts, whip pans and words that pop.",
     set:{ anim:"whip", motion:"kenburns", textAnim:"pop", perSlide:2.5, logoAnim:"drop" },
@@ -44,7 +44,7 @@ function rng(seed){
   let a=0; const s=String(seed||"dorma"); for (let i=0;i<s.length;i++) a=(Math.imul(a^s.charCodeAt(i),2654435761)+i)>>>0;
   return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
 }
-/** Surprise me: each slide gets a scene change, text effect and picture motion from one look's choices (the video's own
+/** Mix the effects: each slide gets a scene change, text effect and picture motion from one look's choices (the video's own
     look, else one picked by the seed), never the same scene change twice in a row. Returns the look used.
     A slide aimed with "zoom ends here" keeps its aimed zoom. */
 function surpriseMix(v,seed){
@@ -58,7 +58,7 @@ function surpriseMix(v,seed){
     if (s.motion!=="aim") s.motion=pick(L.pool.motion); });
   return L.id;
 }
-/** The effect settings of every slide, to put back with restoreMix (Undo after Surprise me or a look). */
+/** The effect settings of every slide, to put back with restoreMix (Undo after Mix the effects or a look). */
 function snapshotMix(v){
   return { look:v&&v.look||"", top:v?{ anim:v.anim, motion:v.motion, textAnim:v.textAnim, perSlide:v.perSlide, logoAnim:v.logoAnim }:{},
     slides:(v&&Array.isArray(v.slides)?v.slides:[]).map(s=>({ anim:s.anim||"", motion:s.motion||"", textAnim:s.textAnim||"" })) };

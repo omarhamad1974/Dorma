@@ -8,12 +8,15 @@
    the service of the section/page/pop-up being edited, else the services named in the text. */
 import { foldText } from './searchtext.js';
 import { catChain, isServiceCat, shownCategories, labelOf } from './libcats.js';
+import { offCategories } from './serviceoff.js';
 import { textLengths } from './ailengths.js';
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const str = (v) => (typeof v === 'string' ? v : '');
 const tx = (v, l) => (typeof v === 'string' ? (l === 'en' ? v : '') : isObj(v) ? str(v[l]) : '');
 const AR = /[؀-ۿ]/;
+/** Arabic line or English one? By the most letters: Arabic lines often hold words such as "UV DTF". */
+const mostlyArabic = (t) => (t.match(/[؀-ۿ]/g) || []).length > (t.match(/[a-z]/gi) || []).length;
 export const MAX_LINKS = 6;
 export const MAX_PROMPT = 3500;
 
@@ -70,7 +73,7 @@ export function parseRefs(md) {
       e.notes = (e.notes ? e.notes + '\n' : '') + '- ' + lm[1]; e._n = true; return;
     }
     e._n = false;
-    const k = AR.test(t) && !/[a-z]{3}/i.test(t) ? 'briefAr' : 'brief';
+    const k = mostlyArabic(t) ? 'briefAr' : 'brief';
     e[k] = e[k] ? e[k] + ' ' + t : t;
   };
   for (const raw of lines) {
@@ -104,6 +107,8 @@ function overlap(a, b) {
   return n / Math.max(A.size, B.size);
 }
 /** Service categories that can hold a reference, in tree order. */
+/** Library folders that have a writing reference (an event, the office). */
+export const foldersWithRef = (cfg) => shownCategories(cfg, '', { all: true }).filter((c) => !isServiceCat(cfg, c.id) && hasRef(c));
 export function serviceCats(cfg) { return shownCategories(cfg, '', { all: true }).filter((c) => isServiceCat(cfg, c.id)); }
 const depthOf = (cfg, c) => Math.max(0, catChain(cfg, c.id).length - 1);
 
@@ -242,7 +247,7 @@ export function servicesNamed(cfg, text) {
  */
 export function refsToUse(cfg, { pick = '', cat = '', text = '' } = {}) {
   if (!refSettings(cfg).on || pick === 'none') return [];
-  const start = pick ? [pick] : cat && isServiceCat(cfg, cat) ? [cat] : servicesNamed(cfg, text).slice(0, 2).map((c) => c.id);
+  const start = pick ? [pick] : cat && (isServiceCat(cfg, cat) || (cfg.categories || []).some((c) => isObj(c) && c.id === cat && hasRef(c))) ? [cat] : servicesNamed(cfg, text).slice(0, 2).map((c) => c.id);
   const out = [];
   start.forEach((id) => catChain(cfg, id).forEach((c) => { if (!out.includes(c.id) && hasRef(c) && !cleanRef(c.ref).off) out.push(c.id); }));
   return out.slice(0, 4);
@@ -273,10 +278,23 @@ export function refPrompt(cfg, ids, { maxLinks = 3 } = {}) {
   return { text, urls: urls.slice(0, maxLinks), names };
 }
 
-/** Counts for the panel. */
+/**
+ * Which services have a reference, in tree order: [{ id, state, brief, links, notes, unused, from, hidden }].
+ * state: 'none' (nothing written), 'part' (no brief or no links), 'full'. from: the service above it whose reference the AI
+ * uses meanwhile. hidden: Hidden for now (itself or a level above), so it isn't counted as missing.
+ */
+export function refStatus(cfg) {
+  const off = offCategories(cfg);
+  return serviceCats(cfg).map((c) => {
+    const r = cleanRef(c.ref), brief = !!(r && (r.brief || r.briefAr)), links = r ? r.links.length : 0;
+    const up = r ? null : catChain(cfg, c.id).slice(1).find((x) => hasRef(x) && !cleanRef(x.ref).off);
+    return { id: c.id, state: !r ? 'none' : brief && links ? 'full' : 'part', brief, links, notes: !!(r && r.notes), unused: !!(r && r.off), from: up ? up.id : '', hidden: off.has(c.id) };
+  });
+}
+/** Counts for the panel: services on the site, how many have no reference or only part of one, and entries not linked yet. */
 export function refCounts(cfg) {
-  const cats = serviceCats(cfg);
-  return { services: cats.length, withRef: cats.filter(hasRef).length, loose: refSettings(cfg).loose.length };
+  const rows = refStatus(cfg).filter((r) => !r.hidden), n = (s) => rows.filter((r) => r.state === s).length;
+  return { services: rows.length, missing: n('none'), part: n('part'), withRef: rows.length - n('none'), loose: refSettings(cfg).loose.length };
 }
 
 /* ---------- names from the file ---------- */

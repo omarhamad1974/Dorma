@@ -52,6 +52,7 @@ const SECTION={
   logo:svg(`<g transform="translate(36 26)"><path d="M0 0h14c11 0 18 7 18 14s-7 14-18 14H0Z" fill="${C.bl}"/><path d="M5 5h9c6 0 10 4 10 9s-4 9-10 9H5Z" fill="#0b1528"/><path d="M5 9 L14 9 M5 14 L18 14 M5 19 L14 19" stroke="${C.mg}" stroke-width="1.6"/>`+`<text x="36" y="20" font-size="11" font-weight="700" fill="${C.fg}" font-family="sans-serif">DORMA</text></g>`+L(46,62,28)),
   article:svg(T(22,10,62,6)+L(22,20,30,C.ac)+[28,33,38,43,51,56,61,66].map((y,i)=>L(22,y,i%4===3?50:76)).join("")),
   video:svg(P(14,10,92,52)+`<rect x="14" y="10" width="92" height="52" rx="2" fill="rgba(4,9,21,.35)"/>`+cir(60,36,10,"#ed1c24")+`<path d="M56.5 30.5 L66 36 L56.5 41.5Z" fill="#fff"/>`+L(14,68,50)),
+  picks:svg(O(8,14,104,52,5)+[0,1,2].map(c=>P(15+c*25,24,20,20)+L(15+c*25,49,14,C.fg)).join("")+r(90,30,16,8,C.ac,4)+r(90,42,16,8,C.fa,4)),
   shop:svg(r(10,6,22,5,C.ac,2.5)+r(35,6,18,5,C.fa,2.5)+[0,1,2].map(c=>[0,1].map(rw=>P(10+c*34,16+rw*31,30,17)+L(10+c*34,35+rw*31,20,C.fg)+r(32+c*34,34+rw*31,8,4,C.ac,2)).join("")).join("")),
   services:svg(T(10,7,40,4)+[0,1].map(c=>T(10+c*52,18,30,4.4)+[0,1,2,3].map(rw=>r(10+c*52,27+rw*11,48,.8,C.fa,0)+cir(13+c*52,32+rw*11,1.6,c?C.mg:C.ac)+L(18+c*52,31+rw*11,26,C.fg)+`<path d="M${53+c*52} ${30+rw*11} l3 2 -3 2" stroke="${C.mu}" stroke-width="1" fill="none"/>`).join("")+B(10+c*52,72,18)).join("")),
   /* tabs, before / after, moving strip, tile grid (moresections.js) */
@@ -63,11 +64,89 @@ const SECTION={
   slider3d:svg(T(38,6,44,4)+`<g opacity=".55"><path d="M10 22 L34 28 L34 62 L10 68Z" fill="${C.pic2}"/><path d="M110 22 L86 28 L86 62 L110 68Z" fill="${C.pic2}"/></g>`+P(36,18,48,52)+cir(54,76,1.6,C.mu)+cir(60,76,1.8,C.ac)+cir(66,76,1.6,C.mu)),
   lottie:svg(`<circle cx="60" cy="36" r="22" fill="rgba(42,143,224,.18)"/><path d="M44 40 q8 -18 16 0 t16 0" stroke="${C.ac}" stroke-width="3" fill="none" stroke-linecap="round"/>`+cir(52,28,3,C.mg)+cir(70,26,2.4,C.cy)+L(40,66,40,C.fg)+L(46,72,28)),
   hero3d:svg(`<defs><linearGradient id="tpH3" x1="0" x2="1"><stop offset="0" stop-color="${C.pic2}"/><stop offset=".5" stop-color="${C.pic}"/><stop offset="1" stop-color="${C.pic2}"/></linearGradient></defs><path d="M0 8 Q30 0 60 8 T120 8 V80 H0Z" fill="url(#tpH3)"/>`+`<path d="M0 60 Q30 50 60 60 T120 58 V80 H0Z" fill="${C.pic2}"/>`+dim+nav(12)+T(12,34,70,8)+L(12,48,52)+B(12,58,26)),
+  /* 3D object on scroll (turn3dsite.js) */
+  turn3d:svg(`<path d="M66 24 l22 -8 20 8 v32 l-20 9 -22 -9z" fill="${C.pic2}"/><path d="M66 24 l22 9 v32 l-22 -9z" fill="${C.ac}"/><path d="M88 33 l20 -9 v32 l-20 9z" fill="${C.pic}"/><path d="M70 72 q18 6 36 -1 m-5 -3 l5 3 -3 5" stroke="${C.ac}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`+T(10,26,40,5)+L(10,37,40)+L(10,43,34)+B(10,53,22)),
+  /* sections with 3D models (modelsite.js) */
+  modelHero:svg(`<g transform="rotate(16 86 40)" opacity=".85">`+r(66,-10,11,100,C.bl)+r(80,-10,11,100,C.mg)+r(94,-10,11,100,C.ac)+`</g>`+`<g transform="translate(66 18) scale(1.1)"><path d="M0 6 l18 -6 18 6 v28 l-18 7 -18 -7z" fill="${C.pic2}"/><path d="M0 6 l18 7 v28 l-18 -7z" fill="${C.ac}"/><path d="M18 13 l18 -7 v28 l-18 7z" fill="${C.pic}"/></g>`+T(10,24,42,7)+T(10,34,30,7)+L(10,47,38)+B(10,56,24)),
+  modelGallery:svg(r(8,8,66,44,C.fa,3)+`<g transform="translate(26 12) scale(0.86)"><path d="M0 6 l18 -6 18 6 v28 l-18 7 -18 -7z" fill="${C.pic2}"/><path d="M0 6 l18 7 v28 l-18 -7z" fill="${C.ac}"/><path d="M18 13 l18 -7 v28 l-18 7z" fill="${C.pic}"/></g>`+T(80,16,30,5)+L(80,26,30)+L(80,31,22)+[0,1,2,3,4].map(i=>O(8+i*21,58,18,15,2)+`<path d="M${13+i*21} 63 h8 v6 h-8z" fill="${i?C.mu:C.ac}"/>`).join("")),
+  modelTour:svg(r(8,10,68,60,C.fa,3)+`<g transform="translate(22 18) scale(1.05)"><path d="M0 6 l18 -6 18 6 v28 l-18 7 -18 -7z" fill="${C.pic2}"/><path d="M0 6 l18 7 v28 l-18 -7z" fill="${C.ac}"/><path d="M18 13 l18 -7 v28 l-18 7z" fill="${C.pic}"/></g>`+cir(34,32,4,C.fg)+cir(52,44,4,C.mg)+cir(44,22,4,C.fg)+[0,1,2].map(i=>cir(86,22+i*14,3.4,i===1?C.mg:C.mu)+L(93,20.6+i*14,20,i===1?C.fg:C.mu)).join("")+L(82,62,30)),
+  modelMenu:svg([0,1,2,3].map(i=>T(10,12+i*15,i===1?50:40-i*3,i===1?8:6)).join("")+`<rect x="8" y="9" width="58" height="16" fill="rgba(4,9,21,.45)"/><rect x="8" y="40" width="58" height="34" fill="rgba(4,9,21,.45)"/>`+`<g transform="translate(76 20) scale(1.0)"><path d="M0 6 l18 -6 18 6 v28 l-18 7 -18 -7z" fill="${C.pic2}"/><path d="M0 6 l18 7 v28 l-18 -7z" fill="${C.ac}"/><path d="M18 13 l18 -7 v28 l-18 7z" fill="${C.pic}"/></g>`),
   /* free layout (freelayoutsite.js): boxes placed on a grid, overlapping */
   freeLayout:svg([0,1,2,3,4,5].map(i=>r(8+i*17.5,6,.6,68,C.fa,0)).join("")+P(10,14,58,46)+r(50,26,56,34,"rgba(238,242,251,.14)",3)+T(56,32,40,5)+L(56,42,34)+B(56,50,20)+`<circle cx="100" cy="66" r="8" fill="none" stroke="${C.mg}" stroke-width="1.6"/>`),
   /* project brief form, what are you planning (briefsite.js) */
   brief:svg(T(10,6,44,4)+[0,1,2,3].map(i=>cir(16+i*16,20,4,i<2?C.ac:C.fa)).join("")+r(16,19.4,48,1.2,C.fa,0)+[0,1,2].map(i=>r(10+i*34,32,30,10,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",5)).join("")+L(10,50,60)+O(10,55,100,10,3)+B(88,69,22)),
   printForms:svg(T(10,6,44,4)+[0,1,2,3].map(i=>O(10+i*18,18,6,6,1.5)+L(18+i*18,20,8)).join("")+[0,1,2].map(i=>O(10+i*24,32,6,6,1.5)+L(18+i*24,34,13)).join("")+O(10,46,100,12,3)+T(16,50,30,4)+B(88,69,22)),
+  /* On press (presssite.js) and On the street (streetsite.js) */
+  pressHero:svg(r(0,0,120,80,"#fff",0)+`<g style="mix-blend-mode:multiply"><rect x="14" y="10" width="74" height="46" fill="#19b5e8"/><rect x="24" y="15" width="74" height="46" fill="#ee2a8a" style="mix-blend-mode:multiply"/><rect x="34" y="20" width="74" height="46" fill="#ffd21f" style="mix-blend-mode:multiply"/></g>`+r(8,58,56,8,"#0b1528")+r(8,69,34,5,"#0b1528")),
+  pressIntro:svg(r(0,0,120,80,"#fff",0)+r(8,10,86,9,"#0b1528")+r(8,22,66,9,"#0b1528")+r(8,36,24,6,"#0b1528",3)+P(0,48,120,32,0)),
+  pressState:svg(r(0,0,120,80,"#fff",0)+[[8,14,40],[52,14,46],[8,30,58],[70,30,34],[8,46,30],[42,46,52],[8,62,44]].map(([x,y,w],i)=>`<rect x="${x}" y="${y}" width="${w}" height="9" fill="#0b1528" opacity="${i<3?1:i===3?.55:.16}"/>`).join("")),
+  pressFan:svg(r(0,0,120,80,C.ac,0)+r(8,8,40,6,"#0b1528")+r(72,8,34,3,"#0b1528")+[-3,-2,-1,1,2,3,0].map(i=>`<g transform="rotate(${i*13} 60 104) translate(0 ${i===0?-5:0})"><rect x="49" y="30" width="22" height="54" fill="#fff" stroke="rgba(11,21,40,.25)" stroke-width=".6"/><rect x="51" y="32" width="18" height="26" fill="${i%2?C.pic:C.bl}"/></g>`).join("")),
+  pressSheets:svg(r(0,0,120,80,"#fff",0)+[[-5,6],[4,12],[-2,20]].map(([a,y])=>`<g transform="rotate(${a} 60 ${y+26})">`+r(18,y,84,52,"#fff",1)+`<rect x="18" y="${y}" width="84" height="52" fill="none" stroke="rgba(11,21,40,.35)" stroke-width=".7"/>`+P(21,y+3,78,46,0)+`</g>`).join("")),
+  pressCards:svg(r(0,0,120,80,C.ac,0)+[[8,-4],[44,3],[80,6]].map(([x,a])=>`<g transform="rotate(${a} ${x+16} 40)">`+r(x,14,33,52,"#fff",0)+P(x+2.5,16.5,28,22,0)+r(x+3,43,20,4,"#0b1528")+r(x+3,51,26,2,"rgba(11,21,40,.5)")+r(x+3,56,22,2,"rgba(11,21,40,.5)")+`</g>`).join("")),
+  pressFollow:svg(r(0,0,120,80,"#fff",0)+P(0,0,56,80,0)+r(64,10,46,6,"#0b1528")+r(64,20,38,2.4,"rgba(11,21,40,.5)")+r(64,42,36,5,"#0b1528")+r(64,51,44,2.4,"rgba(11,21,40,.5)")+r(64,58,20,6,"#0b1528",3)),
+  pressContact:svg(r(0,0,120,80,"#0b2a52",0)+r(10,10,100,60,"#fff",0)+[0,1,2,3,4].map(i=>cir(10,16+i*12,3,"#0b2a52")+cir(110,16+i*12,3,"#0b2a52")).join("")+r(20,18,60,6,"#0b1528")+r(20,34,36,14,C.ac)+`<rect x="62" y="34" width="36" height="14" fill="none" stroke="#0b1528"/><rect x="20" y="53" width="78" height="10" fill="none" stroke="#0b1528"/>`),
+  streetGate:svg(r(0,0,120,80,C.ac,0)+`<text x="60" y="52" text-anchor="middle" font-size="36" font-weight="900" textLength="100" lengthAdjust="spacingAndGlyphs" fill="${C.pic}" font-family="sans-serif">NAME</text>`+r(10,64,34,3,"#0b1528")),
+  streetHero:svg(P(0,0,120,80,0)+dim+r(8,34,92,13,C.fg)+r(8,50,58,13,C.fg)+r(8,68,26,6,C.ac)),
+  streetRoad:svg(r(0,0,120,80,C.ac,0)+r(6,28,20,8,"#0b1528")+r(6,39,16,8,"#0b1528")+P(34,20,28,44,0)+P(68,10,34,34,0)+P(108,24,28,40,0)+`<path d="M100 72h12m-4-4 4 4-4 4" stroke="#0b1528" stroke-width="1.6" fill="none"/>`),
+  streetList:svg([[8,72],[23,92],[38,60],[53,84],[68,50]].map(([y,w],i)=>r(8,y,w,10,i===1?C.ac:C.fg)).join("")+`<g transform="rotate(5 90 36)">`+P(72,22,36,27,0)+`</g>`),
+  streetFull:svg(P(0,0,120,48,0)+`<rect width="120" height="48" fill="rgba(4,9,21,.45)"/>`+r(8,24,60,9,C.fg)+L(8,38,46)+P(0,50,120,30,0)+`<rect y="50" width="120" height="30" fill="rgba(4,9,21,.55)"/>`+r(8,62,44,9,C.fg)),
+  streetPanels:svg(P(0,0,18,80,0)+P(20,0,58,80,0)+P(80,0,18,80,0)+P(100,0,20,80,0)+r(26,52,38,7,C.fg)+L(26,63,42,C.fg)+r(26,69,18,5,C.ac)),
+  /* On screen, On show, On the wall, On the cover (screensite.js, showsite.js, wallsite.js, coversite.js) and their carousel (slidesite.js) */
+  screenOpen:svg(r(0,0,120,80,"#121413",0)+T(8,24,40,7)+T(8,35,30,7)+B(8,50)+`<g transform="translate(66 14)"><path d="M0 12 l20 -10 20 10 -20 10z" fill="#4e8fd0"/><path d="M0 12 l20 10 v28 l-20 -10z" fill="${C.ac}"/><path d="M20 22 l20 -10 v28 l-20 10z" fill="${C.pic}"/></g>`),
+  screenIntro:svg(r(0,0,120,80,"#121413",0)+P(38,16,44,48,3)+`<rect x="22" y="8" width="76" height="64" rx="3" fill="none" stroke="${C.mu}" stroke-dasharray="3 3"/>`+T(26,34,68,10)),
+  screenServices:svg(r(0,0,120,80,"#121413",0)+[[6,6,53,32],[61,6,53,32],[6,41,34,33],[43,41,34,33],[80,41,34,33]].map(([x,y,w,hh],i)=>P(x,y,w,hh,1)+T(x+4,y+hh-8,w*.4,3)+cir(x+w-6,y+hh-6,2.6,i===1?C.ac:"rgba(255,255,255,.4)")).join("")),
+  screenDetail:svg(P(0,0,120,80,0)+dim+T(8,46,58,10)+L(8,60,46)+r(114,20,2,40,C.fa,1)+r(114,30,2,12,C.ac,1)),
+  screenWork:svg(r(0,0,120,80,"#f3efe6",0)+P(6,6,64,32,0)+P(74,6,40,32,0)+P(6,42,40,32,0)+P(50,42,64,32,0)),
+  screenCards:svg(r(0,0,120,80,"#121413",0)+[6,44,82].map((x,i)=>`<rect x="${x}" y="14" width="33" height="52" rx="2" fill="${i===1?"rgba(255,203,8,.28)":"rgba(255,255,255,.06)"}" stroke="${C.fa}"/>`+T(x+4,42,20,4)+L(x+4,50,24)+L(x+4,55,18)).join("")),
+  screenContact:svg(r(0,0,120,80,"#121413",0)+T(8,14,44,8)+[34,46,58].map(y=>r(8,y,46,1,C.fa,0)+L(8,y+5,24,C.fg)).join("")+O(64,10,48,60,3)+[18,30].map(y=>r(69,y,38,8,C.fa)).join("")+r(69,42,38,12,C.fa)+B(69,59,38)),
+  showOpen:svg(r(0,0,120,80,"#f5f6f8",0)+r(8,14,104,22,"#101828",3)+`<g transform="translate(40 24)"><path d="M0 4 h40 v32 h-40z" fill="#fff" stroke="rgba(16,24,40,.2)"/><path d="M24 4 h16 v32 h-28z" fill="${C.ac}"/><path d="M14 36 h26 v-10z" fill="${C.mg}"/></g>`+`<ellipse cx="60" cy="64" rx="28" ry="4" fill="rgba(16,24,40,.18)"/>`),
+  showIntro:svg(r(0,0,120,80,"#f5f6f8",0)+r(6,10,108,60,"#dfeaf5",10)+r(16,26,40,7,"#101828")+r(16,36,30,7,"#101828")+r(16,52,22,7,C.ac,3.5)+r(70,20,30,38,"#fff",2)+r(70,44,30,14,C.bl,2)),
+  showServices:svg(r(0,0,120,80,"#f5f6f8",0)+[14,28,42,56].map((y,i)=>r(8,y,[42,50,36,44][i],7,i===1?"#101828":"rgba(16,24,40,.3)")).join("")+r(68,10,44,60,"#fff",9)+r(80,22,20,34,C.bl,1)+`<ellipse cx="90" cy="60" rx="15" ry="3" fill="rgba(16,24,40,.15)"/>`),
+  showDetail:svg(r(0,0,120,80,"#f5f6f8",0)+[[6],[44],[82]].map(([x],i)=>r(x,10,33,60,"#fff",6)+r(x+10,18,13,20,[C.bl,C.ac,C.mg][i],1)+r(x+5,48,18,3.4,"#101828")+r(x+5,55,23,2.4,"rgba(16,24,40,.35)")).join("")),
+  showWork:svg(r(0,0,120,80,"#f5f6f8",0)+P(12,8,20,24,1)+P(38,14,28,18,1)+P(72,6,18,26,1)+r(6,32,108,3,"#fff",0)+r(6,35,108,1,"rgba(16,24,40,.2)",0)+P(18,48,30,20,1)+P(56,42,20,26,1)+P(82,50,24,18,1)+r(6,68,108,3,"#fff",0)+r(6,71,108,1,"rgba(16,24,40,.2)",0)),
+  showCards:svg(r(0,0,120,80,"#f5f6f8",0)+[["#101828",C.fg],[C.ac,"#101828"],[C.bl,"#fff"]].map(([a,b],i)=>r(6+i*38,12,33,56,a,8)+r(12+i*38,20,20,5,b)+r(12+i*38,52,22,2.4,b)+r(12+i*38,57,16,2.4,b)).join("")),
+  showContact:svg(r(0,0,120,80,"#f5f6f8",0)+r(6,10,108,60,"#101828",12)+T(16,28,34,7)+T(16,39,26,7)+[20,34,48].map(y=>r(64,y,42,10,"rgba(255,255,255,.18)",5)+L(69,y+3.8,18,C.fg)).join("")),
+  wallOpen:svg([["#0072bc",0,0],[C.ac,41,0],[C.mg,82,0],["#14171c",0,41],["#0072bc",41,41],[C.ac,82,41]].map(([c,x,y],i)=>`<g transform="rotate(${[-3,2,4,3,-2,-4][i]} ${x+19} ${y+19})">`+r(x+1,y+1,37,37,c,0)+cir(x+27,y+13,8,i%2?"#14171c":"#fff")+r(x+5,y+30,18,4,i===1||i===5?"#14171c":"#fff")+`</g>`).join("")),
+  wallIntro:svg(r(0,0,78,52,"#0072bc",0)+T(8,24,52,9)+T(8,36,38,9)+P(78,0,42,52,0)+r(0,52,58,28,C.ac,0)+r(8,62,30,3,"#14171c")+r(58,52,31,28,"#14171c",0)+`<path d="M58 80a28 28 0 0 1 28-28h3v28z" fill="${C.mg}"/>`+r(89,52,31,28,C.mg,0)+cir(104.5,66,9,"#fff")),
+  wallServices:svg(r(0,0,120,80,C.ac,0)+[["#0072bc",10,54,44,-3],[C.mg,58,52,50,3],["#14171c",20,34,38,4],["#0072bc",62,31,42,-4],[C.mg,34,12,48,8]].map(([c,x,y,w,a])=>`<g transform="rotate(${a} ${x+w/2} ${y+8})">`+r(x,y,w,17,c,0)+r(x+5,y+6,w*.6,5,"#fff")+`</g>`).join("")),
+  wallDetail:svg(P(0,0,30,40,0)+r(30,0,30,40,"#0072bc",0)+P(60,0,30,40,0)+r(90,0,30,40,C.mg,0)+r(0,40,30,40,C.ac,0)+P(30,40,30,40,0)+r(60,40,30,40,"#14171c",0)+P(90,40,30,40,0)+T(34,26,18,4)+T(94,26,18,4)+r(4,66,18,4,"#14171c")+T(64,66,18,4)),
+  wallWork:svg(r(0,0,120,80,"#14171c",0)+[0,1,2,3].map(c=>[-14,24,62].map(y=>P(4+c*29,y+(c%2?12:0),25,34,0)).join("")).join("")),
+  wallCards:svg(r(0,0,120,80,"#fff",0)+[["#0072bc",C.ac],[C.mg,"#fff"],[C.ac,"#14171c"]].map(([a,b],i)=>r(6+i*38,8,33,64,a,0)+cir(22.5+i*38,26,11,b)+r(11+i*38,48,20,5,i===2?"#14171c":"#fff")+r(11+i*38,58,22,2.4,i===2?"#14171c":"#fff")).join("")),
+  wallContact:svg(r(0,0,120,80,"#fff",0)+r(6,8,70,9,"#14171c")+[["#0072bc"],[C.mg],["#14171c"]].map(([a],i)=>r(6+i*38,28,33,44,a,0)+T(11+i*38,34,22,5)+L(11+i*38,62,18,C.fg)).join("")),
+  coverOpen:svg(r(0,0,120,80,"#f7f2e8",0)+P(5,5,110,70,0)+`<rect x="5" y="5" width="110" height="70" fill="rgba(20,14,8,.35)"/><text x="60" y="25" text-anchor="middle" font-size="22" textLength="98" lengthAdjust="spacingAndGlyphs" fill="#fff" font-family="serif">Name</text>`+r(11,54,46,6,"#fff")+r(11,63,32,6,"#fff")+[50,58,66].map(y=>r(84,y,25,.8,"#fff",0)+r(84,y+2.6,18,2.4,"#fff")).join("")),
+  coverIntro:svg(r(0,0,120,80,"#f7f2e8",0)+r(8,8,104,.8,"#211c17",0)+r(8,14,78,9,"#211c17")+r(8,26,54,9,"#211c17")+[42,46,50].map(y=>r(52,y,27,1.8,"rgba(33,28,23,.5)")+r(84,y,27,1.8,"rgba(33,28,23,.5)")).join("")+P(8,58,104,22,0)),
+  coverServices:svg(r(0,0,120,80,"#f7f2e8",0)+P(8,12,34,56,0)+[14,27,40,53,66].map((y,i)=>r(52,y,[30,22,34,26,20][i],4,"#211c17")+`<path d="M${86} ${y+3.4}h22" stroke="#211c17" stroke-width="1" stroke-dasharray="1 2"/>`).join("")),
+  coverDetail:svg(r(0,0,120,80,"#f7f2e8",0)+P(6,6,62,31,0)+r(76,12,32,6,"#211c17")+[23,27,31].map(y=>r(76,y,34,1.8,"rgba(33,28,23,.5)")).join("")+P(52,43,62,31,0)+r(6,49,32,6,"#211c17")+[60,64,68].map(y=>r(6,y,36,1.8,"rgba(33,28,23,.5)")).join("")),
+  coverWork:svg(r(0,0,120,80,"#f7f2e8",0)+P(6,6,58,34,0)+P(80,4,30,38,0)+P(6,48,30,26,0)+P(44,46,68,30,0)),
+  coverCards:svg(r(0,0,120,80,"#211c17",0)+[8,46,84].map((x,i)=>(i?r(x-6,14,.8,52,C.mu,0):"")+r(x,16,24,6,"#f7f2e8")+[32,37,42,47].map(y=>L(x,y,28)).join("")).join("")),
+  coverContact:svg(r(0,0,120,80,"#f7f2e8",0)+`<g transform="rotate(-2 60 40)">`+r(10,12,100,56,"#fffdf8",0)+r(60,18,.8,44,"rgba(33,28,23,.4)",0)+r(17,24,32,6,"#211c17")+r(17,34,24,6,"#211c17")+r(93,17,11,14,C.bl,0)+[38,48,58].map(y=>r(67,y,36,.8,"rgba(33,28,23,.5)",0)).join("")+`</g>`),
+  styleDots:svg([[0,0,1],[0,1,1],[0,2,1],[0,3,1],[0,4,1],[1,0,1],[1,4,1],[2,0,1],[2,4,1],[3,1,1],[3,2,1],[3,3,1],[6,0,1],[7,0,1],[8,0,1],[6,1,1],[6,2,1],[7,2,1],[8,2,1],[6,3,1],[6,4,1],[7,4,1],[8,4,1],[11,0,1],[11,1,1],[11,2,1],[11,3,1],[11,4,1],[12,4,1],[13,4,1]].map(([x,y],i)=>r(18+x*6,14+y*6,3,3,i%6?C.fg:C.ac,0)).join("")+[[8,8],[108,12],[102,40],[12,44],[60,8],[96,24]].map(([x,y])=>r(x,y,2,2,C.mu,0)).join("")+T(18,56,46,5)+B(18,66,24)),
+  styleScreens:svg(r(16,14,72,48,"#15171c",3)+P(19,17,66,40,1)+r(10,62,84,4,C.fg,2)+r(74,34,22,32,"#15171c",3)+P(76,36,18,28,1)+r(96,44,12,22,"#15171c",3)+P(97.4,46,9.2,18,1)),
+  stylePhoneVideo:svg(T(10,24,40,7)+T(10,35,28,7)+L(10,48,36)+B(10,56,22)+`<g transform="rotate(6 86 40)">`+r(70,5,34,70,"#15171c",7)+P(73,11,28,54,2)+r(81,7.4,12,2.2,"#3a3d45")+cir(87,38,7,"rgba(255,255,255,.92)")+`<path d="M85 34.6v6.8l5.4-3.4z" fill="#15171c"/></g>`),
+  styleDotsVideo:svg([[0,0],[0,1],[0,2],[0,3],[1,0],[1,3],[2,0],[2,3],[3,1],[3,2]].map(([x,y],i)=>r(12+x*6,28+y*6,3.4,3.4,i%4?C.fg:C.ac,0)).join("")+[[42,24],[48,34],[46,46],[54,40],[52,56],[56,20]].map(([x,y])=>r(x,y,2.4,2.4,C.mu,0)).join("")+[0,1,2,3,4,5,6,7,8].flatMap(y=>[0,1].map(x=>r(64+x*5,11+y*6.6,3.6,3.6,(x+y)%3?C.fg:C.ac,0))).join("")+P(74,10,32,60,3)+cir(90,40,7,"rgba(255,255,255,.92)")+`<path d="M88 36.6v6.8l5.4-3.4z" fill="#15171c"/>`),
+  cmykReveal:svg(r(14,10,24,60,"#00a4e4")+r(38,10,24,60,"#ed0677")+r(62,10,22,60,"#ffd400")+r(84,10,22,60,"#1b1c20")+`<circle cx="60" cy="40" r="15" fill="#fff" opacity=".85"/>`),
+  cutReveal:svg(r(26,6,68,68,"#fff",2)+`<circle cx="60" cy="40" r="25" fill="#ed0677"/><circle cx="60" cy="40" r="25" fill="none" stroke="#1b1c20" stroke-width="2" stroke-dasharray="5 4"/><path d="M94 74V46L66 74Z" fill="#c9ccd2"/>`),
+  bindReveal:svg(`<path d="M60 16C46 8 28 8 14 12V64C28 60 46 60 60 68Z" fill="#fff"/><path d="M60 16C74 8 92 8 106 12V64C92 60 74 60 60 68Z" fill="#e7e9ee"/>`+r(59,24,2,8,"#3a3a3c")+r(59,50,2,8,"#3a3a3c")),
+  sceneFactory:svg(P(46,3,28,20,2)+r(28,18,64,18,"#2b2d33",5)+cir(44,27,4,"#ffcb08")+cir(60,27,4,"#e7e9ee")+cir(76,27,4,"#ed0677")+P(8,44,40,28,2)+P(53,44,16,30,2)+P(74,44,38,18,2)+r(74,65,38,9,C.ac,2)),
+  sceneHub:svg([52,40,28].map((y,i)=>`<path d="M40 ${y-14}L72 ${y}L40 ${y+14}L8 ${y}Z" fill="${["#0b2a52",C.ac,"#fff"][i]}" opacity=".92"/>`).join("")+[28,40,52].map(y=>r(76,y-1,8,1.6,C.mu,0)+T(87,y-2,24,4)).join("")),
+  sceneEcosystem:svg(`<ellipse cx="60" cy="40" rx="42" ry="28" fill="none" stroke="${C.ac}" stroke-width="1.6"/>`+cir(60,40,12,C.ac)+[[60,12],[96,26],[96,54],[60,68],[24,54],[24,26]].map(([x,y])=>cir(x,y,6.5,"#fff")).join("")),
+  scenePhysical:svg(P(8,18,48,40,2)+r(40,42,20,20,"#fff",2)+r(43,45,5,5,"#15171c",0)+r(52,45,5,5,"#15171c",0)+r(43,54,5,5,"#15171c",0)+r(53,55,4,4,"#15171c",0)+r(76,6,34,66,"#15171c",6)+P(79,10,28,30,2)+r(79,40,28,28,"#fff",0)+r(82,44,18,4,"#15171c",1)+r(82,58,22,6,C.ac,3)),
+  sceneUpdate:svg(r(24,6,72,20,"#fff",3)+r(30,11,28,3,"#a9aeb9",1)+r(30,17,40,5,C.ac,1)+cir(94,8,6,"#1f8a4c")+[[10,34,56,36],[72,34,26,36]].map(([x,y,w,h])=>r(x,y,w,h,"#fff",2)+r(x+4,y+13,w*.6,5,C.ac,1)+r(x+4,y+24,w-10,2.4,"#a9aeb9",1)).join("")),
+  printReveal:svg(r(12,8,96,14,"#2b2d33",3)+r(18,11,70,6,"#0d0f12",2)+r(44,10,12,8,"#e7e9ee",1)+`<path d="M18 22h84v38q-42 14-84 0z" fill="#fff"/>`+T(26,30,44,6,"#1b1c20")+r(18,48,21,3,"#0072bc")+r(39,48,21,3,"#ed0677")+r(60,48,21,3,"#ffcb08")+r(81,48,21,3,"#3a3a3c")),
+  styleReveal:svg(P(8,14,32,52,2)+r(44,14,32,52,C.ac,2)+[0,1,2,3,4].flatMap(x=>[0,1,2,3].map(y=>cir(48+x*6,38+y*7,2.2,C.pic))).join("")+r(80,14,32,52,"#0b2a52",2)+T(84,54,20,4)),
+  styleSlides:svg(P(-22,16,34,44,3)+P(18,8,84,60,3)+P(108,16,34,44,3)+`<rect x="-22" y="16" width="34" height="44" fill="rgba(4,9,21,.5)"/><rect x="108" y="16" width="34" height="44" fill="rgba(4,9,21,.5)"/>`+T(26,54,40,5)+r(18,74,84,1.4,C.fa,0)+r(18,73.6,24,2.2,C.ac,0)),
+  streetContact:svg(r(0,0,120,80,C.ac,0)+r(8,8,84,10,"#0b1528")+[28,44,60].map((y,i)=>r(8,y,104,1.6,"#0b1528",0)+r(8,y+4.5,[52,34,70][i],7,"#0b1528")+(i<2?r(84,y+6,28,3,"#0b1528"):"")).join("")),
+  /* On the table look (tablesite.js) */
+  tableAsk:svg(T(8,14,40,7)+r(8,25,50,7,C.ac)+[0,1,2,3].map(i=>r(8+(i%2)*27,40+(i>>1)*10,24,7,i===0?C.ac:C.fg,3.5)).join("")+`<g transform="rotate(4 90 26)">`+P(68,10,44,30,6)+`</g>`+cir(76,56,12,C.pic)+`<g transform="rotate(-5 100 60)">`+P(86,48,28,20,5)+`</g>`),
+  tableDoors:svg(r(0,0,62,80,C.ac,0)+r(62,0,58,80,C.fg,0)+r(8,14,36,7,"#0b1528")+r(70,14,32,7,"#0b1528")+[0,1,2,3].map(i=>r(8+(i%2)*24,46+(i>>1)*13,21,9,"#0b1528",4.5)).join("")+[0,1].map(i=>r(70,46+i*13,30,9,"#0b1528",4.5)).join("")),
+  tableDesk:svg(T(8,6,44,4)+B(90,5,22)+[[10,20,-7],[44,16,5],[80,22,-4],[24,46,6],[62,46,-6]].map(([x,y,a])=>`<g transform="rotate(${a} ${x+15} ${y+12})">`+r(x-1.5,y-1.5,33,27,C.fg,1)+P(x,y,30,20,0)+`</g>`).join("")),
+  tableTalk:svg(r(8,8,62,16,C.fg,7)+r(40,29,72,18,C.ac,7)+r(8,52,54,16,C.fg,7)+r(14,14,40,4,"#0b1528")+r(48,35,54,3,"#0b1528")+r(48,41,38,3,"#0b1528")+r(14,58,34,4,"#0b1528")),
+  tableStack:svg(r(8,6,104,60,C.ac,8)+r(8,14,104,60,C.bl,8)+r(8,22,104,54,C.fg,8)+r(16,34,34,6,"#0b1528")+r(16,45,28,3,"#0b1528")+r(16,56,20,8,C.ac,4)+P(62,22,50,54,8)),
+  tableHero:svg(T(10,20,44,7)+T(10,31,34,7)+L(10,46,42)+B(10,56,26)+`<path d="M88 12c18 0 24 14 22 30s-12 28-28 26-22-14-20-30 10-26 26-26Z" fill="${C.pic}"/>`+cir(96,28,5,C.ac)),
+  tableContact:svg(r(0,0,120,80,"rgba(255,203,8,.25)",0)+r(8,8,66,18,C.fg,8)+r(15,14,46,5,"#0b1528")+r(62,32,50,13,C.bl,6)+r(72,48,40,13,"#0b1528",6)+r(56,64,56,12,C.fg,6)),
+  tableTry:svg(P(12,8,96,50,6)+`<g transform="rotate(-3 60 44)">`+r(34,36,52,14,C.fg,4)+`<text x="60" y="46.5" text-anchor="middle" font-size="9" font-weight="700" fill="#0b1528" font-family="sans-serif">Name</text></g>`+O(12,64,60,10,5)),
+  tablePick:svg(P(12,6,96,46,6)+[0,1,2].map(i=>r(12+i*30,58,26,10,i===1?C.ac:C.fa,5)).join("")),
+  tableLine:svg([0,1,2].map(i=>P(8+i*36,12+(i%2)*8,32,26,6)+L(8+i*36,44+(i%2)*8,24,C.fg)+L(8+i*36,50+(i%2)*8,28)).join("")),
   branches:svg(T(36,6,48,4)+[0,1,2].map(i=>O(10+i*34.5,16,31,56)+r(13+i*34.5,21,18,3,C.fg)+L(13+i*34.5,28,24)+L(13+i*34.5,33,20)+r(10.6+i*34.5,42,29.8,29.4,"rgba(42,143,224,.28)",1.5)+cir(25.5+i*34.5,55,3.4,C.ac)).join("")),
   finder:svg(T(36,6,48,4)+r(34,15,25,8,C.ac,4)+r(61,15,25,8,C.fa,4)+[0,1,2,3].map(i=>P(10+i*25.5,28,22.5,18)+r(10+i*25.5,46,22.5,24,"rgba(238,242,251,.1)",2)+L(13+i*25.5,51,15,C.fg)+L(13+i*25.5,57,12)+L(13+i*25.5,62,12)).join("")),
   planner:svg(T(10,6,52,4)+[0,1,2,3].map(i=>r(10+i*25.5,15,22.5,22,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)+L(13+i*25.5,31,14,i===1?C.fg:C.mu)).join("")+O(10,42,100,32,3)+[0,1].map(i=>cir(18+i*48,52,3,C.ac)+L(24+i*48,51,30,C.fg)).join("")+B(14,63,30)),
@@ -76,6 +155,9 @@ const SECTION={
   spotCover:svg(P(0,0,120,80,0)+dim+r(44,20,32,7,C.fg,2)+T(34,35,52,6)+L(42,46,36)+B(46,55,28)),
   paperSizes:svg(T(10,6,40,4)+[[60,44],[42,31],[30,22],[21,15.5]].map(([hh,w],i)=>`<rect x="10" y="${74-hh}" width="${w}" height="${hh}" rx="1" fill="${i===2?"rgba(255,203,8,.3)":"none"}" stroke="${i===2?C.ac:C.mu}" stroke-width="1.1"/>`).join("")+T(70,30,30,6)+L(70,42,40,C.fg)+L(70,49,34)+B(70,58)),
   materials:svg(T(10,6,48,4)+[0,1,2].map(i=>r(10+i*20,14,17,6,i===0?C.ac:"rgba(238,242,251,.1)",3)).join("")+[0,1,2,3].map(i=>r(10+i*25.5,25,22.5,22,i===2?"rgba(255,203,8,.3)":"rgba(238,242,251,.1)",3)).join("")+O(10,52,100,22,3)+L(16,58,30,C.fg)+L(16,64,50,C.mu)),
+  specs:svg(T(10,6,48,4)+[0,1,2,3,4].map(i=>L(10,18+i*11,34,C.mu)+L(66,18+i*11,44,C.fg)+r(10,23.4+i*11,100,.6,C.fa,.3)).join("")),
+  bundles:svg(T(10,6,48,4)+[0,1,2].map(i=>r(10+i*34.5,16,31,22,"rgba(238,242,251,.1)",3)+L(13+i*34.5,43,22,C.fg)+L(13+i*34.5,49,18)+L(13+i*34.5,54,24)+L(13+i*34.5,59,16)+r(13+i*34.5,65,16,5,C.ac,2.5)).join("")),
+  siteSearch:svg(T(10,6,40,4)+r(10,14,100,10,"rgba(238,242,251,.1)",5)+cir(18,19,2.2,C.mu)+L(24,18,40,C.fg)+[0,1,2].map(i=>r(10+i*34.5,30,31,40,"rgba(238,242,251,.1)",3)+L(13+i*34.5,56,24,C.fg)+L(13+i*34.5,62,18)).join("")),
   /* reusable block types (blocksite.js) */
   gallery:svg([0,1,2].map(i=>r(10+i*20,8,17,5,i===0?C.ac:C.fa,2.5)).join("")+[0,1,2,3].map(c=>[0,1].map(rw=>P(10+c*25.5,18+rw*28,22.5,25)).join("")).join("")),
   cards:svg(T(10,8,40,4)+[0,1,2].map(i=>r(10+i*35,18,31,56,"rgba(238,242,251,.07)",3)+P(12+i*35,20,27,20)+L(13+i*35,45,22,C.fg)+L(13+i*35,51,24)+L(13+i*35,56,18)+B(13+i*35,63,16)).join("")),
@@ -86,10 +168,64 @@ const SECTION={
   steps:svg(T(10,10,44,4)+r(18,36,84,1,C.fa,0)+[0,1,2,3].map(i=>cir(18+i*28,36.5,6,"#0b1528")+`<circle cx="${18+i*28}" cy="36.5" r="6" fill="none" stroke="${C.ac}" stroke-width="1.2"/><text x="${15.6+i*28}" y="39" font-size="6" fill="${C.ac}" font-family="monospace">${i+1}</text>`+L(10+i*28,50,18,C.fg)+L(10+i*28,56,14)).join("")),
   block:svg(`<path d="M30 28 l30 -14 l30 14 l-30 14 z" fill="rgba(255,203,8,.25)" stroke="${C.ac}" stroke-width="1.2"/><path d="M30 40 l30 14 l30 -14 M30 52 l30 14 l30 -14" fill="none" stroke="${C.mu}" stroke-width="1.2"/>`),
 };
+/* Modern designs of the ordinary sections (fresh.js), by design; the ready sections that use one show the same drawing. */
+const DK="#0b1528", COL=[C.ac,"#0072bc",C.mg], onCol=i=>i?"#fff":DK;
+const FRESHART={
+  split:svg(r(78,0,42,80,C.ac,0)+P(56,10,56,60,6)+T(8,24,40,7)+T(8,34,30,7)+L(8,46,34)+B(8,55,24)),
+  frame:svg(P(4,4,112,72,8)+`<rect x="4" y="4" width="112" height="72" rx="8" fill="rgba(4,9,21,.35)"/>`+r(12,36,92,11,C.fg)+r(12,50,64,11,C.fg)+L(12,67,34)+B(82,64,24)),
+  giant:svg(T(8,12,40,9)+r(51,11,26,11,C.ac,2)+T(80,12,30,9)+T(8,27,58,9)+r(69,26,43,11,"#0072bc",2)+T(8,42,46,9)+P(8,57,104,17,4)),
+  panel:svg(r(6,8,108,64,"#0072bc",7)+P(6,8,50,64,7)+T(64,18,40,7)+[36,47,58].map(y=>r(64,y-4,44,.8,"rgba(255,255,255,.4)",0)+r(64,y,30,4,"#fff",2)).join("")),
+  bold:svg([0,1].map(i=>r(6+i*56,8,52,64,COL[i],7)+r(12+i*56,16,34,8,onCol(i),2)+[36,46,56].map(y=>r(12+i*56,y-4,40,.7,onCol(i),0)+r(12+i*56,y,24,3.4,onCol(i),1.7)).join("")).join("")),
+  layer:svg(P(6,8,76,64,7)+r(56,20,58,42,"#0072bc",7)+r(63,28,38,6,"#fff",2)+r(63,39,40,2.4,"rgba(255,255,255,.7)")+r(63,44,32,2.4,"rgba(255,255,255,.7)")+r(63,51,18,6,"#fff",3)),
+  blocks:svg([0,1,2,3,4,5].map(i=>{ const c=i%2?null:(i/2)%3, x=6+(i%3)*37, y=8+(i>2?33:0); return r(x,y,34,30,c==null?"rgba(238,242,251,.12)":COL[c],5)+`<circle cx="${x+9}" cy="${y+9}" r="4" fill="none" stroke="${c==null?C.ac:onCol(c)}" stroke-width="1.5"/>`+r(x+5,y+21,20,3.6,c==null?C.fg:onCol(c),1.8); }).join("")),
+  solid:svg([0,1,2].map(i=>r(6+i*37,8,34,64,COL[i],6)+P(9+i*37,11,28,28,4)+r(10+i*37,48,22,5,onCol(i),2)+r(10+i*37,58,24,2.4,onCol(i))).join("")),
+  icons:svg([0,1,2,3].map(i=>r(5+i*28,12,26,56,"rgba(238,242,251,.12)",5)+cir(18+i*28,29,8.5,COL[i%3])+L(9+i*28,49,18,C.fg)+L(9+i*28,56,15)).join("")),
+  posters:svg([0,1,2].map(i=>P(6+i*37,i===1?14:6,34,60,5)+r(10+i*37,i===1?58:50,24,7,"#fff",2)).join("")),
+  podium:svg([0,1,2].map(i=>r(6+i*37,i===1?6:15,34,i===1?68:50,i===1?C.ac:"rgba(238,242,251,.12)",6)+r(12+i*37,i===1?26:28,22,6,i===1?DK:C.fg,2)+r(12+i*37,40,22,2.4,i===1?DK:C.mu)+r(13+i*37,52,20,6,i===1?DK:C.mu,3)).join("")),
+  tags:svg([0,1,2].map(i=>`<path d="M${6+i*37} 20l10-12h14l10 12v52h-34z" fill="${COL[i]}"/>`+cir(23+i*37,16,2.6,onCol(i))+P(10+i*37,26,26,20,2)+r(10+i*37,52,20,5,onCol(i),2)+r(10+i*37,62,16,2.4,onCol(i))).join("")),
+  stagger:svg([0,1,2].map(c=>[0,1].map(k=>P(6+c*37,(c===1?14:4)+k*33,34,30,4)).join("")).join("")),
+  wall:svg(r(0,0,120,80,"#040915",0)+[[6,6,34,40],[43,6,34,24],[80,6,34,34],[6,49,34,25],[43,33,34,41],[80,43,34,31]].map(([x,y,w,k])=>P(x,y,w,k,3)).join("")),
+  lead:svg(P(6,6,108,42,5)+[0,1,2,3].map(i=>P(6+i*27.6,52,25.2,22,4)).join("")),
+  bignum:svg([0,1,2,3].map(i=>r(6+i*28,14,24,1.4,C.fg,0)+`<text x="${5+i*28}" y="44" font-size="24" font-weight="800" textLength="24" lengthAdjust="spacingAndGlyphs" fill="${C.ac}" font-family="sans-serif">0${i+1}</text>`+L(6+i*28,54,18,C.fg)+L(6+i*28,61,20)).join("")),
+  stairs:svg([0,1,2].map(i=>r(6+i*36,38-i*14,36,34+i*14,COL[i],0)+cir(14+i*36,47-i*14,4,onCol(i))+r(11+i*36,62,20,5,onCol(i),2)).join("")),
+  years:svg(r(8,20,104,1.6,C.fg,0)+[0,1,2].map(i=>cir(11+i*36,20.8,4,COL[i])+`<text x="${7+i*36}" y="46" font-size="15" font-weight="700" fill="${C.fg}" font-family="sans-serif">${["2000","20··","now"][i]}</text>`+L(7+i*36,54,26)+L(7+i*36,60,20)).join("")),
+  tall:svg([0,1,2,3].map(i=>P(5+i*28,8,26,64,5)+cir(18+i*28,30,7,"rgba(255,255,255,.35)")+r(9+i*28,58,16,4,"#fff",2)+r(9+i*28,65,11,2.4,"rgba(255,255,255,.7)")).join("")),
+  voice:svg(`<text x="6" y="38" font-size="42" fill="${C.ac}" font-family="serif">“</text>`+T(8,32,100,8)+T(8,44,78,8)+L(8,62,26,C.fg)+L(8,68,18)),
+  tiles:svg([0,1,2,3,4,5,6,7].map(i=>r(6+(i%4)*27.6,14+(i>3?28:0),25,24,"#fff",4)+r(12+(i%4)*27.6,23+(i>3?28:0),13,6,["#0072bc",C.mg,"#3a3a3c",C.ac][i%4],2)).join("")),
+  block:svg(`<svg x="5" y="12" width="110" height="56" viewBox="0 0 110 56"><rect width="110" height="56" rx="8" fill="#0072bc"/><clipPath id="frb"><rect width="110" height="56" rx="8"/></clipPath><g clip-path="url(#frb)"><circle cx="92" cy="50" r="28" fill="${C.ac}"/><circle cx="66" cy="2" r="10" fill="${C.mg}"/></g></svg>`+T(13,28,44,7)+T(13,39,30,7)+r(84,48,22,8,"#fff",4)),
+  ticket:svg(`<path d="M4 16h112v18a7 7 0 0 0 0 14v18H4V48a7 7 0 0 0 0-14z" fill="${C.ac}"/><rect x="15" y="20" width="90" height="42" fill="none" stroke="${DK}" stroke-dasharray="3 2.4"/>`+r(32,29,56,8,DK,2)+r(45,46,30,9,DK,4.5)),
+  line:svg(r(6,10,108,1.6,C.fg,0)+T(8,22,70,11)+r(8,36,70,3,C.ac,0)+T(8,43,92,11)+r(8,57,92,3,C.ac,0)+L(88,68,22,C.fg)),
+  burst:svg(`<svg x="5" y="10" width="110" height="60" viewBox="-55 -30 110 60"><rect x="-55" y="-30" width="110" height="60" rx="8" fill="${C.mg}"/><g fill="rgba(255,255,255,.16)">`+[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>`<path d="M0 0L-7 -28L7 -28z" transform="rotate(${i*30}) scale(1.05)"/>`).join("")+`</g></svg>`+r(28,28,64,8,"#fff",2)+r(46,46,28,9,"#fff",4.5)),
+  poster:svg(P(4,4,112,72,8)+`<rect x="4" y="4" width="112" height="72" rx="8" fill="rgba(4,9,21,.38)"/>`+r(12,30,88,11,C.fg)+r(12,44,56,11,C.fg)+B(12,62,24)+[0,1,2].map(i=>cir(96+i*6,65,1.8,i?C.mu:C.ac)).join("")),
+  open:svg(r(6,6,108,34,C.ac,6)+r(12,12,62,6,DK,2)+r(12,24,80,2.6,DK)+r(12,30,64,2.6,DK)+[48,60,72].map((y,i)=>T(8,y-3,[66,54,60][i],6)+`<path d="M106 ${y-3}v6M103 ${y}h6" stroke="${C.fg}" stroke-width="1.6"/>`+(i<2?r(8,y+5.4,104,.8,C.fa,0):"")).join("")),
+  pads:svg([0,1,2,3].map(i=>{ const x=6+(i%2)*55, y=7+(i>1?34:0), k=i%3; return r(x,y,52,31,COL[k],6)+r(x+6,y+7,30,5,onCol(k),2)+r(x+6,y+17,22,2.4,onCol(k))+`<path d="M${x+43} ${y+20}v7M${x+39.5} ${y+23.5}h7" stroke="${onCol(k)}" stroke-width="1.6"/>`; }).join("")),
+  stage:svg([0,1,2].map(i=>r(6+i*37,6,34,10,i?"rgba(238,242,251,.12)":C.ac,5)+r(13+i*37,9.6,20,3,i?C.fg:DK)).join("")+r(6,21,108,53,C.ac,7)+r(13,31,36,8,DK,2)+r(13,45,34,2.4,DK)+r(13,50,28,2.4,DK)+r(13,59,18,7,DK,3.5)+P(58,26,51,43,5)),
+  doors:svg([0,1,2].map(i=>r(6,10+i*22,[42,34,38][i],9,i?C.mu:C.fg,2)+r(6,25+i*22,46,.8,C.fa,0)).join("")+r(58,6,56,68,"#0072bc",7)+P(62,10,48,30,5)+r(64,47,32,6,"#fff",2)+r(64,58,40,2.4,"rgba(255,255,255,.75)")+r(64,64,30,2.4,"rgba(255,255,255,.75)")),
+  front:svg(P(6,6,66,68,6)+`<rect x="6" y="6" width="66" height="68" rx="6" fill="rgba(4,9,21,.28)"/>`+r(12,46,50,8,"#fff",2)+r(12,58,36,8,"#fff",2)+[0,1,2].map(i=>P(77,6+i*23.5,37,13,3)+T(77,21.5+i*23.5,28,3.4)).join("")),
+  desk:svg(r(4,6,112,68,"#0072bc",8)+r(11,16,34,8,"#fff",2)+r(11,28,26,8,"#fff",2)+r(11,44,30,2.4,"rgba(255,255,255,.7)")+r(55,12,55,56,"#fff",6)+[0,1,2].map(i=>r(60,19+i*11,45,1.2,"rgba(11,22,48,.35)",0)+r(60,14.6+i*11,16,2.2,"rgba(11,22,48,.55)")).join("")+r(60,53,24,9,C.ac,4.5)),
+  ideas:svg([0,1,2,3].map(i=>{ const x=6+(i%2)*55, y=6+(i>1?35:0), k=i%3; return r(x,y,52,32,COL[k],6)+cir(x+10,y+10,5,onCol(k))+r(x+6,y+21,32,6,onCol(k),2); }).join("")),
+  next:svg([0,1,2].map(i=>r(6+i*37,10,34,60,COL[i],6)+P(6+i*37,10,34,28,6)+r(11+i*37,46,24,6,onCol(i),2)+r(11+i*37,57,18,2.4,onCol(i))).join("")),
+  samples:svg([0,1,2].map(i=>`<g transform="rotate(${[-4,0,4][i]} ${23+i*37} 34)">`+r(7+i*37,8,32,46,["#f7f6f1","#b98a57","#dfe9f3"][i],2)+`</g>`+T(8+i*37,63,24,5)+L(8+i*37,72,18)).join("")),
+  read:svg(T(6,8,70,10)+T(6,22,48,10)+r(46,42,5,8,C.ac,1)+T(55,43,34,5)+L(55,54,58)+L(55,60,52)+r(46,68,5,8,C.mg,1)+T(55,69,28,5)),
+};
 /* Block templates (blocks.js): a few get their own drawing; the rest use their section type's. */
+const man3=x=>`<g fill="#6d7788"><circle cx="${x+5}" cy="27" r="3.6"/><path d="M${x} 33 q5 -3 10 0 v14 h-2 v18 h-2.4 v-16 h-1.2 v16 h-2.4 v-18 h-2z"/></g>`; // a person, for scale
 const TEMPLATE={
+  /* print in 3D (printstage.js): the object on a light table, with its questions beside it */
+  ...Object.fromEntries(Object.entries({
+    "print-3d":`<path d="M18 26 l24 -8 v38 l-24 8z" fill="${C.pic}"/><path d="M42 18 l24 8 v38 l-24 -8z" fill="#fff"/><path d="M46 28 l15 5 M46 34 l15 5 M46 40 l15 5" stroke="#8b93a3" stroke-width="1.4"/>`,
+    "print-3d-booklet":`<path d="M14 24 q14 -8 28 0 v38 q-14 -8 -28 0z" fill="${C.pic}"/><path d="M42 24 q14 -8 28 0 v38 q-14 -8 -28 0z" fill="#fff"/><path d="M47 30 q9 -4 18 0 M47 36 q9 -4 18 0 M47 42 q9 -4 18 0" stroke="#8b93a3" stroke-width="1.4" fill="none"/>`,
+    "print-3d-brochure":`<path d="M10 28 l20 -8 v36 l-20 8z" fill="${C.pic}"/><path d="M30 20 l20 8 v36 l-20 -8z" fill="#fff"/><path d="M50 28 l20 -8 v36 l-20 8z" fill="${C.ac}"/>`,
+    "print-3d-cards":`<path d="M14 40 l40 -12 14 22 -40 13z" fill="#fff"/><path d="M12 32 l40 -12 14 22 -40 13z" fill="${C.pic}"/>`+cir(54,38,4,C.ac),
+    "print-3d-folder":`<path d="M10 22 l30 -5 v44 l-30 5z" fill="${C.pic2}"/><path d="M40 17 l30 5 v44 l-30 -5z" fill="#eef2f8"/><path d="M40 45 l30 5 v16 l-30 -5z" fill="${C.pic}"/>`,
+    "print-3d-stickers":cir(28,40,18,"#f0e2b4")+cir(28,40,8,"#cdd3dc")+cir(58,32,9,C.mg)+cir(60,54,9,C.pic),
+    "print-3d-poster":man3(16)+`<rect x="42" y="18" width="24" height="34" fill="${C.pic}"/>`+cir(54,40,6,C.ac),
+    "print-3d-large":man3(10)+`<rect x="28" y="22" width="44" height="26" fill="${C.pic}"/>`+cir(60,35,7,C.ac),
+  }).map(([id,art])=>[id,svg(r(6,8,70,64,"#cfd6df",4)+art+T(82,14,30,5)+[0,1,2].map(i=>r(82,26+i*13,30,10,i===1?"rgba(255,203,8,.3)":"rgba(238,242,251,.12)",3)).join("")+B(82,66,18))])),
+  "paper-sizes-3d":svg(r(6,8,70,64,"#cfd6df",4)+`<rect x="24" y="14" width="38" height="52" fill="none" stroke="${C.pic}" stroke-width="1"/><rect x="24" y="29" width="27" height="37" fill="${C.pic}"/><path d="M15 30 v32" stroke="#14233f" stroke-width="3" stroke-linecap="round"/>`+[0,1,2].map(i=>r(82+(i%2)*16,14+(i>>1)*11,13,8,i===1?C.ac:C.fa,4)).join("")+T(82,42,22,8)+L(82,56,30)+B(82,64,20)),
+  "print-sizes-3d":svg(r(6,8,70,64,"#cfd6df",4)+man3(10)+`<rect x="28" y="18" width="44" height="30" fill="${C.pic}"/><path d="M28 53 h44 M28 51 v4 M72 51 v4" stroke="#14233f" stroke-width="1.2"/>`+[0,1,2].map(i=>r(82,14+i*11,i===1?30:24,8,i===1?C.ac:C.fa,4)).join("")+T(82,50,26,6)+B(82,62,20)),
+  ...Object.fromEntries([["paper-types-3d",["#f7f6f2","#bd9160","#fffdf6","#d9d4c7"],"#bd9160"],["finishes-3d",["#ffcb3a","#e6ebf2","#14233f","#e8e4db"],"#14233f"],["large-materials-3d",["#ffffff","#f4f4f4","#f5f1e6","#a9dbe0"],"#ffffff"]].map(([id,cs,big],n)=>[id,svg(r(6,8,70,64,"#cfd6df",4)+`<path d="M26 20 l30 -5 6 46 -32 5z" fill="${big}"/>`+(n===1?`<path d="M34 30 l16 -3 2 14 -16 3z" fill="#ffcb3a"/>`:`<path d="M46 17 l6 -1 6 45 -6 1z" fill="#fff" opacity=".45"/>`)+cs.map((c,i)=>r(82+(i%2)*16,14+(i>>1)*17,13,14,c,2)).join("")+L(82,54,30,C.fg)+L(82,60,24)+B(82,66,18))])),
   "news-slider":svg(P(8,6,104,58)+r(8,6,104,58,"rgba(5,6,10,.45)",3)+r(8,6,46,1.4,C.ac,0)+r(16,30,22,4,C.ac,2)+T(16,38,60,5)+L(16,47,44)+B(16,52,22)+[0,1,2,3].map(i=>r(8+i*26,66,24,6,i?C.fa:"rgba(255,203,8,.35)",1)).join("")),
-  "news-slider-featured":svg(P(8,10,104,48)+r(8,10,104,48,"rgba(5,6,10,.4)",3)+`<path d="M60 10v48" stroke="${C.ac}" stroke-width="1.2"/>`+T(16,34,50,5)+B(16,44,22)+[0,1,2].map(i=>r(8+i*35,62,33,6,i?C.fa:"rgba(255,203,8,.35)",1)).join("")),
   "news-page":svg(T(10,6,40,4)+P(10,14,64,40)+T(14,42,40,4)+[0,1,2,3].map(i=>P(78,14+i*10,10,8)+L(91,17+i*10,20,C.fg)).join("")+[0,1,2].map(i=>P(10+i*34,60,31,14)).join("")),
   "gallery-masonry":svg([0,1,2].map(c=>[[0,30],[34,18],[56,20]].map(([y,hh],k)=>P(10+c*34,6+((y+c*9)%60),30,Math.min(hh+((c+k)%2)*8,74-((y+c*9)%60)))).join("")).join("")),
   "gallery-mosaic":svg(P(10,8,48,64)+[0,1].map(c=>[0,1].map(rw=>P(62+c*25,8+rw*33,22,31)).join("")).join("")),
@@ -128,6 +264,8 @@ const TEMPLATE={
   "gallery-latest":svg(T(10,6,40,4)+[0,1,2].map(c=>[0,1].map(rw=>P(10+c*34,16+rw*28,30,24)).join("")).join("")),
   "news-latest":svg(T(10,6,40,4)+[0,1,2].map(i=>P(10+i*35,16,31,24)+L(10+i*35,45,14,C.ac)+L(10+i*35,51,28,C.fg)+L(10+i*35,57,24)+L(10+i*35,62,20)).join("")),
 };
+const FRESH_OF={"hero-page":"split", "hero-full":"frame", "about-statement":"giant", "division-intro":"panel", "gallery-latest":"stagger", "gallery-masonry":"wall", "gallery-mosaic":"lead", "services-columns":"bold", "services-cards":"bold", "services-tiles":"bold", "service-detail":"layer", "service-features":"blocks", "cards-3":"solid", "cards-4-icons":"icons", "cards-overlay":"posters", "features":"blocks", "image-left":"layer", "image-right":"layer", "team":"tall", "logo-wall":"tiles", "quotes":"voice", "steps":"bignum", "steps-cards":"stairs", "story":"years", "packages-3":"podium", "offer-band":"burst", "offer-cards":"tags", "cta":"block", "cta-quote":"ticket", "cta-talk":"line", "steps-print":"stairs", "steps-agency":"bignum", "project-steps":"bignum", "pricing-how":"stairs", "cta-whatsapp":"ticket", "cta-call":"block", "cta-whatsapp-offer":"burst", "cta-similar":"line", "cta-three":"solid", "cards-filter":"solid", "case-overview":"layer", "case-story":"blocks", "case-gallery":"lead", "case-quote":"voice", "pricing-included":"blocks", "gallery-filter":"wall", "faq":"open", "faq-print":"open", "faq-agency":"open", "faq-pricing":"open", "faq-2col":"pads", "tabs-services":"stage", "tabs-pills":"stage", "tabs-cards":"doors", "tabs-side":"doors", "news-slider":"poster", "news-page":"front", "news-cards":"front", "hero-classic":"poster", "contact":"desk", "related-auto":"next", "planner-tiles":"ideas", "materials-soft":"samples", "article":"read", "service-article":"read", "case-results":"read"};
+Object.entries(FRESH_OF).forEach(([id,design])=>{ TEMPLATE[id]=FRESHART[design]; });
 let TPL_TYPES={};
 /** Tells the pickers which section type each block template makes (blocks.js TEMPLATE_TYPES). */
 function registerTemplates(map){ TPL_TYPES=map||{}; }
@@ -166,7 +304,14 @@ const PAGE={
   teampage:svg(P(0,0,120,24,0)+nav()+T(12,12,40,5)+[0,1,2,3].map(i=>cir(22+i*25,38,7,C.pic)+L(14+i*25,49,16,C.fg)).join("")+[0,1,2].map(i=>T(14+i*34,58,16,6)).join("")+L(10,70,60,C.mu)),
 };
 /* Page starters added with the hero templates (blocks.js): drawn from the nearest existing drawing */
-Object.assign(PAGE,{papersizespage:PAGE.catalog,papertypespage:PAGE.catalog,glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage});
+Object.assign(PAGE,{papersizespage:PAGE.catalog,papertypespage:PAGE.catalog,glancepage:PAGE.service,materialspage:PAGE.catalog,projectpage:PAGE.eventpage,campaignpage:PAGE.landing,offerpage:PAGE.landing,thankspage:PAGE.contactpage,soonpage:PAGE.blank,eventpage2:PAGE.eventpage,tablehome:SECTION.tableAsk,tableabout:SECTION.tableTalk,tableservice:SECTION.tableHero,presshome:SECTION.pressHero,pressabout:SECTION.pressCards,pressservice:SECTION.pressFollow,streethome:SECTION.streetGate,streetabout:SECTION.streetFull,streetservice:SECTION.streetHero,...Object.fromEntries(["screen","show","wall","cover"].flatMap(k=>[[k+"home",SECTION[k+"Open"]],[k+"about",SECTION[k+"Cards"]],[k+"service",SECTION[k+"Detail"]]]))});
+/* The rebuilt page starters: their opening above two of their parts. */
+const inner=(x)=>x.slice(x.indexOf(">")+1,x.lastIndexOf("</svg>")), mini=(art,x,y,w,hh)=>`<svg x="${x}" y="${y}" width="${w}" height="${hh}" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice">${inner(art)}</svg>`;
+Object.entries({ portfolio:["frame",SECTION.styleSlides,"stagger"], about:["split","giant","years"], services2:["split","bold","bignum"], faqpage:["split",SECTION.faq,SECTION.quote||SECTION.faq], landing:["frame","giant","posters"], eventpage:["frame","stairs","lead"],
+  print3dpage:["split",TEMPLATE["print-3d"],TEMPLATE["paper-types-3d"]], largepage:["split",TEMPLATE["print-sizes-3d"],TEMPLATE["print-3d-large"]],
+  contactpage:["split",SECTION.contact||SECTION.faq,"layer"], newspage:["split",TEMPLATE["news-page"],"line"], shoppage:["split","burst",TEMPLATE["shop-grid"]], teampage:["split","tall","voice"],
+  printhome:["frame",SECTION.styleReveal,"wall"], agencyhome:[SECTION.styleDots,"bold",SECTION.styleScreens], exhibitionpage:[SECTION.modelHero,SECTION.modelTour,"stairs"], productpage:[SECTION.modelHero,SECTION.modelGallery,"podium"], campaignbold:["frame","burst","posters"] })
+  .forEach(([id,parts])=>{ const [a,b,c]=parts.map(x=>FRESHART[x]||x); PAGE[id]=svg(mini(a,0,0,120,42)+mini(b,0,44,59,36)+mini(c,61,44,59,36)); });
 const FLOWDISP={
   row:svg(T(10,14,44,4)+[0,1,2].map(i=>B(10+i*36,36,24,i===0?C.ac:"rgba(238,242,251,.22)")+(i<2?dots3(38+i*36,39.3):"")).join("")+`<path d="M22 46 v10 h12" stroke="${C.ac}" fill="none" stroke-width="1.1"/>`+O(36,52,30,12)+L(40,57,18)),
   reveal:svg(T(10,10,44,4)+[0,1,2].map(i=>r(10+i*36,22,26,6,i===1?C.ac:"rgba(238,242,251,.22)",3)+(i<2?dots3(40+i*36,25):"")).join("")+r(10,38,30,30,C.fa,2)+P(45,38,30,30)+r(80,38,30,30,C.fa,2)),
@@ -373,7 +518,11 @@ function menuItems(v){ const p=MENU_ITEMS[v]; if (!p&&v!=="none") return null;
 function menuHover(v){ const p={fade:"hBright",line:"hLine",lift:"hRaise",glow:"hGlow"}[v]; if (!p) return null;
   const mid=v==="line"?`<i class="tp-lk on"><i class="tp-ul" style="${anim(p,"loop")}"></i></i>`:part("tp-lk on",anim(p,"loop"));
   return thumb(`<div class="tp-links"><i class="tp-lk"></i>${mid}<i class="tp-lk"></i></div>`+cursor()); }
-function transition(v){ const p={wipe:"wipe",fade:"fade",slide:"fromSide",zoom:"zoomThrough"}[v]; if (!p) return null;
+const DOT_MASK="radial-gradient(circle,#000 42%,transparent 46%) 0 0/9px 9px";
+function transition(v){
+  if (v==="dots") return thumb(sPic("inset:0")+["#00a0dc","#ed0677","#ffcb08"].map((c,i)=>part("tp-t",`inset:0;background:${c};mix-blend-mode:multiply;--i:${i};-webkit-mask:${DOT_MASK};mask:${DOT_MASK};mask-position:${i*3}px ${i*2}px;-webkit-mask-position:${i*3}px ${i*2}px;`+anim("zoomThrough"))).join(""));
+  if (v==="walk") return thumb(part("","inset:0;position:absolute;background:#0b1630")+sPic("inset:26% 56% 26% 8%;transform:perspective(60px) rotateY(18deg);")+sPic("inset:14% 6% 14% 46%;"+anim("zoomThrough"),"tp-pic-b"));
+  const p={wipe:"wipe",fade:"fade",slide:"fromSide",zoom:"zoomThrough"}[v]; if (!p) return null;
   return thumb(sPic("inset:0")+sPic("inset:0;"+anim(p),"tp-pic-b")+(v==="wipe"?part("tp-wline",anim("fromSide")):"")); }
 function titleReveal(v){
   if (v==="chars") return thumb(`<div class="tp-title">${[...Array(8)].map((_,i)=>part("c",`--i:${i*.6};`+anim("rise"))).join("")}</div>`,"tp-light");
@@ -496,7 +645,8 @@ const KINDS={
   photoGlow:v=>at(GLOW_T,v)?photoT(...GLOW_T[v]):null, photoGlass:v=>at(GLASS_T,v)==null?null:photoT(GLASS_T[v]),
   /* the studio's "New" menu: page templates, modal types and flows in one list */
   create:v=>{ const [k,x]=String(v).split(":"); return k==="page"?KINDS.pageTemplate(x):k==="modal"?KINDS.modalType(x):k==="flow"?(FLOWDESIGN[x]&&x!=="row"?KINDS.flowDesign(x):KINDS.flowDisplay(x)):k==="block"?KINDS.template(x):null; },
-  /* block templates (Building blocks → Saved blocks, Pages → Add from a template) */
+  /* block templates (Saved sections, Pages → Add from a template) */
+  fresh:v=>FRESHART[v]?thumb(FRESHART[v]):null,
   template:v=>TEMPLATE[v]?thumb(TEMPLATE[v]):TPL_TYPES[v]&&SECTION[TPL_TYPES[v]]?thumb(SECTION[TPL_TYPES[v]]):null,
 };
 /* In these lists the empty choice is a look of its own ("As designed"), unless its words say it follows the site. */
@@ -637,4 +787,8 @@ function typePicker(sel,{kind,fx=null,action=false,live=null,draw=null}={}){
   return wrap;
 }
 
+/** The drawing of a section type, as markup ('' when there is none). */
+export const sectionDrawing=(type)=>SECTION[type]||'';
+/** The drawing of a ready page (page starter). */
+export const starterDrawing=(id)=>PAGE[id]||'';
 export { typePicker, previewHtml, kindOf, registerLists, registerList, setTileLook, registerTemplates, KINDS };

@@ -17,7 +17,7 @@ import { STATUS_TEXT } from './aitext';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { labelOf, catChain } from './libcats';
 import { parseRefs, matchEntries, applyImport, exportRefs, refsToUse, refPrompt, categoryOf, linkLoose, nameChanges, applyNames, namesToGlossary,
-  serviceCats, refSettings, refCounts, cleanRef, hasRef, hostOf, writePlan, serviceRequest, applyWritten, WRITE_PARTS, MAX_LINKS } from './svcrefs';
+  serviceCats, foldersWithRef, refSettings, refCounts, refStatus, cleanRef, hasRef, hostOf, writePlan, serviceRequest, applyWritten, WRITE_PARTS, MAX_LINKS } from './svcrefs';
 import './svcrefs.css';
 import { lengthsLink } from './lengthspanel';
 
@@ -38,7 +38,7 @@ export function svcFor(D, { pick = '', obj = null, text = '' } = {}) {
 }
 /** The "Service reference" line in the AI window: automatic (names the service found), one service, or none. */
 export function svcRefRow(D, st, { obj = null, text = '' } = {}) {
-  const withRef = serviceCats(D).filter(hasRef);
+  const withRef = [...serviceCats(D).filter(hasRef), ...foldersWithRef(D)];
   if (!withRef.length || !refSettings(D).on) return null;
   const auto = svcFor(D, { obj, text });
   const sel = h('select', { 'aria-label': 'Service reference' },
@@ -85,6 +85,49 @@ export function refEditor(c, onChange = () => {}) {
   return box;
 }
 
+/* ---------- which services have one ---------- */
+/** The badge of a service's reference: Missing reference, what is still missing, or Has a reference. */
+export function refBadge(r) {
+  if (r.state === 'none') return r.hidden ? h('span', { class: 'miss-badge', text: 'No reference' }) : h('span', { class: 'miss-badge st-missing', text: 'Missing reference' });
+  if (r.state === 'part') return h('span', { class: 'miss-badge sr-part', text: r.brief ? 'No links' : 'No brief' });
+  return h('span', { class: 'miss-badge st-ok', text: 'Has a reference' });
+}
+/** A line about it: what is written, or whose reference the AI uses meanwhile. */
+export function refLine(D, r) {
+  const up = r.from && (D.categories || []).find((c) => c && c.id === r.from);
+  return [r.brief ? 'brief' : '', r.links ? r.links + ' link' + (r.links > 1 ? 's' : '') : '', r.notes ? 'notes' : '',
+    r.unused ? 'not used now' : '', up ? 'the AI uses the reference of ' + nameOf(up) + ' for now' : '', r.hidden ? 'hidden for now' : ''].filter(Boolean).join(' · ');
+}
+const LIST = { filter: '', q: '' }; // what Each service shows (kept for this visit only)
+function refList(D) {
+  const count = h('p', { class: 'sr-count', role: 'status' }), chips = h('div', { class: 'lib-kinds', role: 'group', 'aria-label': 'Show' }), list = h('div', { class: 'st-list' });
+  const search = h('input', { type: 'search', class: 'st-search', placeholder: 'Find a service', value: LIST.q, 'aria-label': 'Find a service' });
+  const row = (c, r) => {
+    const mark = h('span', { class: 'sr-mark' }), line = h('small', { class: 'sr-line' });
+    const det = h('details', { class: 'st-svc' }, h('summary', {}, h('span', { class: 'st-name' }, h('b', { text: indent(D, c) + (c.ref && c.ref.num ? c.ref.num + ' ' : '') + nameOf(c) }), ar(c) ? ' · ' : null, ar(c) ? h('span', { dir: 'rtl', lang: 'ar', text: ar(c) }) : null, line), mark));
+    const paint = (x) => { mark.replaceChildren(refBadge(x)); line.textContent = refLine(D, x); det.classList.toggle('has-gaps', x.state === 'none' && !x.hidden); };
+    /* the row stays where it is while it is being written; the list follows the next time a choice above it is pressed */
+    det.addEventListener('toggle', () => { if (det.open && det.childNodes.length < 2) det.append(refEditor(c, () => { paint(refStatus(D).find((x) => x.id === c.id)); head(); })); });
+    paint(r); return det;
+  };
+  const head = () => {
+    const n = refCounts(D);
+    count.textContent = n.missing ? `${n.missing} of ${n.services} services have no reference yet. Open one to write its brief and add links.` : `Every service has a reference (${n.services}).`;
+    chips.replaceChildren(...[['none', 'Missing reference', n.missing], ['part', 'No brief or no links', n.part], ['all', 'Every service', refStatus(D).length]].map(([v, l, k]) =>
+      h('button', { type: 'button', class: 'chip' + (LIST.filter === v ? ' on' : ''), 'aria-pressed': LIST.filter === v ? 'true' : 'false', text: l + ' (' + k + ')', onclick: () => { LIST.filter = v; draw(); } })));
+  };
+  const draw = () => {
+    head();
+    const byId = new Map(serviceCats(D).map((c) => [c.id, c])), q = LIST.q.trim().toLowerCase();
+    const rows = refStatus(D).filter((r) => (LIST.filter === 'all' || (r.state === LIST.filter && !r.hidden)) && (!q || (nameOf(byId.get(r.id)) + ' ' + ar(byId.get(r.id))).toLowerCase().includes(q)));
+    list.replaceChildren(...(rows.length ? rows.map((r) => row(byId.get(r.id), r)) : [h('p', { class: 'hint', text: q ? 'No service matches.' : LIST.filter === 'none' ? 'No service is missing its reference.' : 'Nothing here.' })]));
+  };
+  if (!LIST.filter) LIST.filter = refCounts(D).missing ? 'none' : 'all';
+  search.addEventListener('input', () => { LIST.q = search.value; draw(); });
+  draw();
+  return [count, h('div', { class: 'lib-filters lc-filters' }, chips, search), list];
+}
+
 /* ---------- the panel ---------- */
 let lastUndo = null; // { what, undo }
 export function panelSvcRefs(body) {
@@ -96,6 +139,9 @@ export function panelSvcRefs(body) {
   const n = refCounts(D);
   body.append(h('p', { class: 'adm-intro', text: 'A writing reference for each service: what to explain, links to read for terms and examples, and notes for you. Write with AI and Fill missing content use the reference of the service they are writing about, and "Write every service" fills the services\' names and descriptions from them. Keep it as a Markdown file: bring it in, edit it here, download it again.' }));
   if (lastUndo) body.append(h('div', { class: 'sr-undo' }, h('span', { text: lastUndo.what }), h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { lastUndo.undo(); lastUndo = null; touch(); toast('Put back as it was.'); redraw(); } })));
+
+  /* every service's reference, the missing ones first */
+  body.append(card('Each service', ...(serviceCats(D).length ? refList(D) : [h('p', { class: 'hint', text: 'There are no services yet. Make the services tree under Pages and content → Services and categories.' })])));
 
   /* 1. the file */
   const fileCard = card('Your references file', h('p', { class: 'hint', text: `${n.withRef} of ${n.services} services have a reference` + (n.loose ? ` · ${n.loose} from the file not linked yet` : '') + '.' }));
@@ -168,24 +214,12 @@ export function panelSvcRefs(body) {
     h('label', { class: 'toggle' }, lk, h('span', { text: 'Let the AI read the reference links (up to 3 per request)' })),
     h('label', { class: 'field wide' }, h('span', { text: 'Rules for every service text (from "How to use this file")' }), rules)));
 
-  /* 4. every service's reference */
-  const all = card('Each service');
-  serviceCats(D).forEach((c) => {
-    const r = cleanRef(c.ref);
-    const det = h('details', { class: 'sr-svc' }, h('summary', {}, h('span', { text: indent(D, c) + (r && r.num ? r.num + ' ' : '') + nameOf(c) }),
-      h('small', { text: r ? [r.brief || r.briefAr ? 'brief' : '', r.links.length ? r.links.length + ' link' + (r.links.length > 1 ? 's' : '') : '', r.notes ? 'notes' : '', r.off ? 'not used now' : ''].filter(Boolean).join(' · ') : 'no reference yet' })));
-    det.addEventListener('toggle', () => { if (det.open && det.childNodes.length < 2) det.append(refEditor(c)); }, { once: false });
-    all.append(det);
-  });
-  if (!serviceCats(D).length) all.append(h('p', { class: 'hint', text: 'There are no services yet. Make the services tree under Pages and content → Services and categories.' }));
-  body.append(all);
-
-  /* 5. write every service */
+  /* 4. write every service */
   /* writing every service now lives in Missing texts → Services (21 Dec, Omar); writeCard is shown there */
   body.append(serviceTextsLink('Write every service', 'Writing every service\'s texts from these references is in Missing texts → Services: Write everything missing, or one service at a time.'));
 }
 
-function download(text, name) {
+export function download(text, name) {
   const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' })), download: name });
   document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }

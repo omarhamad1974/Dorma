@@ -9,6 +9,7 @@ export const TYPE_GROUPS = [
   ["audio", "Music", ["audio"]],
   ["lottie", "Animations", ["lottie"]],
   ["doc", "Documents", ["article", "pdf"]],
+  ["model", "3D models", ["model"]],
   ["scene", "Scenes", ["scene"]],
 ];
 const OLD = { article: "doc", pdf: "doc" }; // older saved filter values
@@ -53,6 +54,7 @@ export function badgeFor(m) {
     case "pdf": return { kind: "pdf", icon: "doc", text: "PDF", title: "PDF document" };
     case "article": return { kind: "article", icon: "doc", text: "Article", title: "Article" };
     case "lottie": return { kind: "lottie", icon: "video", text: "Lottie", title: "Lottie animation" + (len ? ", " + len : "") };
+    case "model": return { kind: "model", icon: "model", text: "3D", title: "3D model" };
     case "scene": return { kind: "scene", icon: "scene", text: "Scene", title: "Generated scene (placeholder)" };
     default: return null;
   }

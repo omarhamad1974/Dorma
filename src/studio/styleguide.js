@@ -29,7 +29,7 @@ export const SG_GROUPS = [
   { key: 'pages', title: 'All your page openings will look like this', note: 'The page banner and the page header with a picture, with the header and breadcrumbs above them.', panel: 'headerMenu', change: 'Header and menu' },
   { key: 'titles', title: 'All your titles and text will look like this', note: 'Small lines, headings, highlighted words, paragraphs, lists and quotes.', panel: 'text', change: 'Text' },
   { key: 'sections', title: 'All your sections will look like this', note: 'Section spacing, width and background, heading style, icons, pictures and their entrance.', panel: 'layout', change: 'Sections' },
-  { key: 'blocks', title: 'All your blocks will look like this', note: 'Cards, picture and text, photo grids, questions and steps, as made from the block templates.', panel: 'cards', change: 'Cards and buttons' },
+  { key: 'blocks', title: 'All your saved sections will look like this', note: 'Cards, picture and text, photo grids, questions and steps, as made from the templates.', panel: 'cards', change: 'Cards and buttons' },
   { key: 'flows', title: 'All your flows will look like this', note: 'The same flow shown as a row, as tabs and as parts to reveal. Flow colours come from Step buttons (flows) → Every flow, their animation too.', panel: 'flows', change: 'Every flow' },
   { key: 'buttons', title: 'All your buttons will look like this', note: 'Big, solid and text-link buttons with the glow that invites a click.', panel: 'buttons', change: 'Buttons' },
   { key: 'modals', title: 'All your pop-ups will look like this', note: 'Tap a button to open a sample modal: its width, background, corners and opening animation.', panel: 'modals', change: 'Every pop-up' },
@@ -120,7 +120,7 @@ export function styleSections(cfg) {
       'فقرة أولى تمهّد للموضوع. يمكن أن تكون الكلمات **عريضة** أو *مائلة*. ويفصل سطر فارغ بين الفقرات.\n\n## عنوان داخل النص\n\n- نقطة أولى في قائمة\n- نقطة ثانية\n- نقطة ثالثة\n\n> هكذا يبرز اقتباس قصير من النص.\n\nفقرة ختامية تُنهي الجزء.') })]);
   const div = make('division-intro', { button: { label: T2('More', 'المزيد'), action: A('modal', SG.media) } });
   if (div) fillPics(div, pics, 2);
-  add('sections', [div, make('service-features'), fillPics(make('accordion') || {}, pics, 1)]);
+  add('sections', [div, make('service-features'), own('accordion', { items: [1, 2, 3].map((n) => ({ title: T2('Row ' + n, 'الصف ' + n), tags: [], text: T2('A line inside the row.', 'سطر داخل الصف.'), media: P(n), more: { label: '', action: A() } })) })]);
   add('blocks', [fillPics(make('cards-3') || {}, pics, 0), fillPics(make('image-left') || {}, pics, 3), make('gallery-masonry', { limit: 8, photos: pics.slice(0, 6).map((m, i) => ({ media: m, caption: T2('Caption ' + (i + 1), 'تعليق ' + (i + 1)), tag: '' })) }), make('steps'), make('faq'),
     make('tabs-pills', { items: (make('tabs-pills') || { items: [] }).items.map((x, i) => ({ ...x, media: P(i) })) }), make('compare', { media: P(0), image: P(1) }), make('strip-words'),
     make('bento-work', { items: (make('bento-work') || { items: [] }).items.slice(0, 5).map((x, i) => ({ ...x, media: P(i) })) })]);

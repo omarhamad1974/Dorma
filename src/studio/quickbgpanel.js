@@ -9,6 +9,8 @@ import { Admin, IC, F, touch, colorPanel } from './admin';
 import { backdropPicker } from './designphase5panel';
 import { paletteFromTheme, colourWords, hexOk, sectionShade } from './palettes';
 import { canSectionBg, canCardBg, photoCards, canItemBg, cleanBg, sectionColour, setSectionColour, clearSectionColour, shadeOf, bgStore, bgSummary, clearAllBg, DARK_SHADE, LIGHT_SHADE } from './quickbg';
+import { shownCategories, isServiceCat, levelMark } from './libcats';
+import { onePicture } from './followservice';
 import './quickbg.css';
 
 const WHEEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -22,6 +24,17 @@ function choices() {
   add('Light page', p.light && p.light.page); add('White', '#ffffff'); add('Light pop', p.light && p.light.pop);
   (T.swatches || []).slice(0, 8).forEach((s) => s && add(s.name || colourWords(s.hex), s.hex));
   return out;
+}
+
+const shown = new Map(); // the pictures "Another one" already offered, per folder, until the studio reloads
+/** "Take one from a folder": picks a picture nothing else uses; Another one brings the next. */
+function fromFolder(now, put) {
+  const D = Store.draft, from = now.from || '', groups = [['Library folders', false], ['Services', true]];
+  const sel = h('select', { 'aria-label': 'Take one from a folder' }, h('option', { value: '', text: 'Take one from a folder…' }), ...groups.map(([label, svc]) => h('optgroup', { label }, ...shownCategories(D, '').filter((c) => isServiceCat(D, c.id) === svc).map((c) => { const n = onePicture(D, c.id).left; return n ? h('option', { value: c.id, selected: c.id === from || null, text: levelMark(D, c) + plain(c.label) + ' (' + n + ')' }) : null; }).filter(Boolean))));
+  const take = (cat) => { const seen = shown.get(cat) || [], r = onePicture(D, cat, now.media ? [...seen.filter((x) => x !== now.media), now.media] : seen); if (!r.id) return; shown.set(cat, seen.length + 1 >= r.left ? [r.id] : [...seen, r.id]); put(r.id, cat); };
+  sel.addEventListener('change', () => { if (sel.value) take(sel.value); });
+  return h('div', { class: 'qb-from field' }, sel, from && now.media && onePicture(D, from).left > 1 ? h('button', { type: 'button', class: 'btn sm', text: 'Another one', onclick: () => take(from) }) : null,
+    h('span', { class: 'hint', text: 'Takes one that nothing on the site uses yet. Change it whenever you like.' }));
 }
 
 /**
@@ -92,7 +105,8 @@ export function backgroundBox(sec, { item = null, svc = null, at = '', open = fa
     /* picture */
     const hold = { media: now.media || '' };
     body.append(h('p', { class: 'qb-h' }, 'Picture or video ', h('span', { text: 'covers the colour' })),
-      F(hold, 'media', 'media', '', { allowNone: true, noAuto: true, wide: true, kinds: ['image', 'video', 'scene'] }, () => { before(); store.write({ media: hold.media || '' }); changed(); }));
+      F(hold, 'media', 'media', '', { allowNone: true, noAuto: true, wide: true, kinds: ['image', 'video', 'scene'] }, () => { before(); store.write({ media: hold.media || '', from: '' }); changed(); }));
+    body.append(fromFolder(now, (media, from) => { before(); store.write({ media, from }); changed(); }));
     if (now.media) {
       const b = cleanBg(now) || {};
       const tint = (name, hex) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(same(b.shadeColor, hex)), class: same(b.shadeColor, hex) ? 'on' : '', text: name, onclick: () => { before(); store.write({ shadeColor: hex }); changed(); } });

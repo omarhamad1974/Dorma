@@ -8,14 +8,15 @@
 export const AREAS = [
   ['words', 'Text and pictures', 'The words and picture choices on pages, sections, pop-ups, flows and site titles'],
   ['pages', 'Pages and outline', 'Add, remove and reorder pages and sections, the menu, carousels and section settings'],
-  ['blocks', 'Blocks, flows, pop-ups and icons', 'Reusable blocks and the building blocks buttons open'],
+  ['blocks', 'Saved sections, flows, pop-ups and icons', 'Sections kept for reuse, and what buttons open'],
   ['blog', 'Blog', 'Blog posts'],
   ['shop', 'Shop', 'Products, product types, prices and the wish list settings'],
   ['design', 'Design', 'Colours, fonts, logo, animation, site style and site settings'],
   ['library', 'Library', 'Upload, sort and remove pictures, videos and PDFs'],
   ['proposals', 'Presentations', 'Presentations, proposals and offers for clients, and their templates'],
   ['clients', 'Clients and leads', 'Client and lead details, logins for clients'],
-  ['rfq', 'Price requests', 'Requests for prices sent to a team member, and their answers'],
+  ['costs', 'Print costs and prices', 'The print price calculator: what paper, presses and materials cost you, and your margin'],
+  ['dish', 'Dish of the Day', 'The team board: tasks, notes, ideas, files and guest upload links. Alone, it opens only the board'],
   ['social', 'Social', 'Social posts, calendar and video maker. Publish also allows Post now'],
   ['inbox', 'Inbox', 'Messages from the site forms'],
   ['ai', 'AI writing', 'Write with AI and its archive'],
@@ -38,14 +39,16 @@ export function cleanPerms(p) {
   for (const a of AREA_IDS) { const v = p && p[a]; if (v && RANK[v]) out[a] = v; }
   return out;
 }
+/** The team board and nothing else: such an account never sees the studio (mirrors board_only_perms, 0032). */
+export const boardOnlyPerms = (p) => !!p && rank(p.dish) > 0 && Object.keys(p).every(a => a === 'dish' || !rank(p[a]));
 export const can = (perms, area, need) => !!perms && rank(perms[area]) >= rank(need) && rank(need) > 0;
 
 /** Which area each studio tab belongs to. A tab is shown when the account can at least view its area. */
 export const PANEL_AREA = {
-  outline: 'pages', connections: 'pages', categories: 'library', services: 'pages', pages: 'words', blog: 'blog', proposals: 'proposals', clients: 'clients', rfq: 'rfq', rfqSet: 'rfq', wishlists: 'clients', shop: 'shop', catalogues: 'shop', printForms: 'shop',
-  import: 'pages', langcheck: 'words', replace: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', theme: 'design', text: 'design', iconLook: 'design', buttons: 'design', pictures: 'design', carousels: 'design', layout: 'design', cards: 'design', headerMenu: 'design', logo: 'design',
+  outline: 'pages', connections: 'pages', categories: 'library', services: 'pages', pages: 'words', blog: 'blog', proposals: 'proposals', portfolio: 'proposals', clients: 'clients', printCosts: 'costs', wishlists: 'clients', shop: 'shop', catalogues: 'shop', printForms: 'shop',
+  import: 'pages', langcheck: 'words', replace: 'words', ai: 'ai', glossary: 'ai', aiArchive: 'ai', inbox: 'inbox', inboxSet: 'design', style: 'design', davinci: 'design', theme: 'design', text: 'design', iconLook: 'design', buttons: 'design', pictures: 'design', carousels: 'design', layout: 'design', cards: 'design', headerMenu: 'design', logo: 'design',
   motion: 'design', needs: 'design', branches: 'design', site: 'design', studioOpts: 'design', bottomBar: 'design', waButton: 'design', blockLib: 'blocks', flows: 'blocks', modals: 'blocks', icons: 'blocks', media: 'library', missing: 'library', stock: 'library', mockups: 'library',
-  social: 'social', socialCal: 'social', socialVideo: 'social', socialTemplates: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', socialAds: 'social', campaigns: 'social', campaignResults: 'social', pipeline: 'clients',
+  social: 'social', contentPlan: 'social', socialCal: 'social', socialVideo: 'social', socialTemplates: 'social', socialImage: 'social', socialSaved: 'social', socialSet: 'social', socialQuick: 'social', socialCarousel: 'social', carouselLib: 'social', campaigns: 'social', campaignResults: 'social', pipeline: 'clients', dish: 'dish',
   health: 'care', seo: 'design', deliver: 'team', sites: 'team', backups: 'care', team: 'team', roles: 'team', changelog: 'team'
 };
 /** On these tabs, an account with only "Text and pictures" sees the words and pictures but not the structure. */
@@ -93,10 +96,10 @@ export function keyArea(k) {
   if (k === 'modals' || k === 'flows' || k === 'icons' || k === 'blocks') return 'blocks';
   if (k === 'posts') return 'blog';
   if (k === 'products' || k === 'shop' || k === 'catalogues') return 'shop';
-  if (['media', 'categories', 'uploads', 'libIgnore', 'catMoved', 'stock', 'mockups'].includes(k)) return 'library';
+  if (['media', 'categories', 'uploads', 'libIgnore', 'libLinks', 'catMoved', 'stock', 'mockups'].includes(k)) return 'library';
   if (k === 'ai') return 'ai';
   if (k === 'proposalKit') return 'proposals';
-  if (k === 'rfqKit') return 'rfq';
+  if (k === 'rfqKit') return 'rfq'; // the removed Price requests: the database still has the area, with no tab
   if (k === 'adCarousels') return 'social';
   if (k === 'backups' || k === 'health') return 'care';
   return 'design';
@@ -127,14 +130,27 @@ export function refusalText(msg) {
 }
 
 /* ---------- people ---------- */
+/** A guest's sign-in works for one of these many days. */
+export const GUEST_DAYS = [1, 3, 7, 14, 30, 90];
+export const daysOn = (d, now = Date.now()) => new Date(now + d * 864e5).toISOString();
 /** A password people can read out and type: three short words of letters and digits, 14+ characters. */
-export function makePassword(rand = Math.random) {
+export function makePassword(rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) {
   const a = 'abcdefghjkmnpqrstuvwxyz', d = '23456789';
   const part = n => Array.from({ length: n }, () => a[Math.floor(rand() * a.length)]).join('');
   return part(4) + '-' + Array.from({ length: 4 }, () => d[Math.floor(rand() * d.length)]).join('') + '-' + part(4);
 }
 export const passwordOk = p => typeof p === 'string' && p.length >= 10 && p.length <= 72;
 export const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
+/* A username instead of an email. Supabase needs an address for every account, so a username is kept as
+   <username>@team.invalid: ".invalid" can never receive mail, so nobody can ask for a new password by email.
+   The owner sets a new one in Team → People. */
+const USER_AT = '@team.invalid';
+export const usernameOk = u => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(String(u || '').trim().toLowerCase());
+/** What was typed at sign-in (an email or a username) as the account's address. */
+export const loginAddress = v => { const s = String(v || '').trim(); return !s || s.includes('@') ? s : s.toLowerCase() + USER_AT; };
+/** The account's address as people know it: a username without the hidden ending, an email as it is. */
+export const loginName = a => { const s = String(a || ''); return s.endsWith(USER_AT) ? s.slice(0, -USER_AT.length) : s; };
+export const isUsername = a => String(a || '').endsWith(USER_AT);
 /** A role id from its name: "Sales team" → "sales-team" (unique against the list). */
 export function roleId(name, list = []) {
   let b = String(name || 'role').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'role';

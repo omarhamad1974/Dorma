@@ -1,14 +1,14 @@
-/* ================= OTHER LOOKS · HOW FAR TO GO =================
-   One "Other looks" button (Edit on page) gives three looks for a part with the same words and pictures. The level
-   says how far they go: "close" = the ready designs (restyle.js, as Show 3 other designs always did); "surprise" and
-   "wild" dress each of them with a Surprise me mood (surprisewow.js wowDress / surprisewild.js wildDress): motion,
+/* ================= DA VINCI · HOW FAR TO GO =================
+   The Da Vinci button on the page gives three designs for a part with the same words and pictures (designsAt in
+   magicstyles.js). The level says how far they go: "close" = as they are; "fresh" and "wild" dress the ordinary ones
+   with a mood (surprisewow.js wowDress / surprisewild.js wildDress): motion,
    heading styles, card hovers, edges, backgrounds. Colours and fonts are never changed. Pure; tests/lookslevel.test.ts. */
 import { restyle } from './restyle';
 import { WOW_MOODS, wowDress } from './surprisewow';
 import { WILD_MOODS, wildDress } from './surprisewild';
 
-export const LOOK_LEVELS = [['close', 'Close to mine'], ['surprise', 'Surprise'], ['wild', 'Wild']];
-export const lookLevel = (v) => (v === 'surprise' || v === 'wild' ? v : 'close');
+export const LOOK_LEVELS = [['close', 'Close to mine'], ['fresh', 'Fresh'], ['wild', 'Wild']];
+export const lookLevel = (v) => (v === 'surprise' ? 'fresh' : v === 'fresh' || v === 'wild' ? v : 'close');
 
 /** The same seed, the same numbers (so the preview and "Use this look" match). */
 export function seededRng(seed) {
@@ -18,20 +18,26 @@ export function seededRng(seed) {
 }
 
 /** Section designs at a level: each gets { dress: { level, mood, seed } } and the mood's name in its label. */
-export function atLevel(list, level, rng = Math.random) {
+/** fine(design): false for a dress like one with a thumbs down (taste.js): another mood is tried. */
+export function atLevel(list, level, rng = Math.random, fine = null) {
   const lv = lookLevel(level);
   if (lv === 'close') return list;
   const moods = lv === 'wild' ? WILD_MOODS : WOW_MOODS;
   return (list || []).map((o, i) => {
-    const md = moods[Math.floor(rng() * moods.length) % moods.length];
-    const seed = md.id + '-' + i + '-' + Math.floor(rng() * 1e9);
-    return { ...o, label: o.label + ' · ' + md.label, sig: (o.sig || o.label) + '|' + seed, dress: { level: lv, mood: md.id, seed } };
+    let made = null;
+    for (let t = 0; t < (fine ? 8 : 1) && !(made && fine(made)); t++) {
+      const md = moods[Math.floor(rng() * moods.length) % moods.length];
+      const seed = md.id + '-' + i + '-' + Math.floor(rng() * 1e9);
+      made = { ...o, label: o.label + ' · ' + md.label, sig: (o.sig || o.label) + '|' + seed, dress: { level: lv, mood: md.id, seed } };
+    }
+    return made;
   });
 }
 
 // The section with a design (and its level dressing) applied: a new object, the saved one untouched.
 /** @param {any} sec @param {any} o @returns {any} */
 export function restyleAt(sec, o) {
+  if (o && typeof o.make === 'function') return o.make(); // a design that builds its own section (magicstyles.js)
   const x = restyle(sec, o.type, o.look);
   const d = o && o.dress;
   if (!d) return x;

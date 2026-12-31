@@ -11,9 +11,9 @@ describe('tabs that share one place (tabcombos.js)', () => {
   });
 
   it('shows a shared tab once, where its first part stands, opening the last part used', () => {
-    const keys = ['proposals', 'inbox', 'inboxSet', 'wishlists', 'rfq', 'rfqSet'];
+    const keys = ['proposals', 'inbox', 'inboxSet', 'wishlists', 'site', 'branches'];
     const row = tabRow(keys);
-    expect(row.map((r) => r.key)).toEqual(['proposals', 'inbox', 'wishlists', 'rfq']);
+    expect(row.map((r) => r.key)).toEqual(['proposals', 'inbox', 'wishlists', 'site']);
     expect(row[1].label).toBe('Messages');
     expect(tabRow(keys, () => true, { messages: 'inboxSet' })[1].key).toBe('inboxSet');
   });
@@ -25,10 +25,10 @@ describe('tabs that share one place (tabcombos.js)', () => {
   });
 
   it('leaves out parts a person cannot open, and a lone part keeps its own name', () => {
-    const ok = (k: string) => k !== 'rfqSet';
-    const row = tabRow(['rfq', 'rfqSet'], ok);
-    expect(row).toEqual([{ key: 'rfq', label: null, combo: null, keys: ['rfq'] }]);
-    expect(partsShown(comboOf('rfq'), ok).map((p) => p[0])).toEqual(['rfq']);
+    const ok = (k: string) => k !== 'inboxSet';
+    const row = tabRow(['inbox', 'inboxSet'], ok);
+    expect(row).toEqual([{ key: 'inbox', label: null, combo: null, keys: ['inbox'] }]);
+    expect(partsShown(comboOf('inbox'), ok).map((p) => p[0])).toEqual(['inbox']);
   });
 
   it('only counts parts that are in the list (a workspace may show fewer)', () => {

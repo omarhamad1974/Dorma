@@ -22,10 +22,24 @@ export const PAGE_THEMES = [
     set: { rhythm: 'calm', deco: { cardLook: 'outline', cardRound: 'sharp', cardSpace: 'compact', btnLook: 'outline' }, backdrop: { kind: 'grid', strength: 18 }, motionLevel: 'standard' } },
   { id: 'warm', label: 'Warm glow', say: 'Soft shadows, rounded cards, a glow of the pop colour, gentle motion.',
     set: { rhythm: 'calm', deco: { cardLook: 'shadow', cardRound: 'round', cardSpace: 'roomy', btnLook: 'lifted' }, backdrop: { kind: 'glow', strength: 35 }, motionLevel: 'subtle' } },
+  { id: 'press', label: 'On press', say: 'White paper, ink colours, big bold titles, pictures that print in. Made for print and production pages.',
+    set: { rhythm: '', deco: { cardLook: 'print', cardRound: 'sharp', cardSpace: 'roomy', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'press' } },
+  { id: 'street', label: 'On the street', say: 'Dark, huge and wide: giant titles, full-screen pictures and pop-ups. Made for signage, outdoor and events.',
+    set: { rhythm: '', deco: { cardLook: 'flat', cardRound: 'sharp', cardSpace: 'roomy', btnLook: '' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'street' } },
+  { id: 'table', label: 'On the table', say: 'Friendly and hands-on: big round titles, solid colour parts, soft pop-ups. Made for agency and client need pages.',
+    set: { rhythm: '', deco: { cardLook: 'solid', cardRound: 'pill', cardSpace: 'roomy', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'table' } },
+  { id: 'screen', label: 'On screen', say: 'Dark and cinematic: a turning cube of pictures, scenes, spotlights. Made for the agency, film and photography.',
+    set: { rhythm: '', deco: { cardLook: 'glass', cardRound: 'soft', cardSpace: 'roomy', btnLook: '' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'screen' } },
+  { id: 'show', label: 'On show', say: 'Light and spacious like a product launch, with 3D models. Made for exhibitions, displays and packaging.',
+    set: { rhythm: '', deco: { cardLook: 'solid', cardRound: 'round', cardSpace: 'roomy', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'show' } },
+  { id: 'wall', label: 'On the wall', say: 'Loud print colours, simple shapes, posters that break and slide. Made for campaigns, offers and events.',
+    set: { rhythm: '', deco: { cardLook: 'solid', cardRound: 'sharp', cardSpace: 'roomy', btnLook: '' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'wall' } },
+  { id: 'cover', label: 'On the cover', say: 'Calm and elegant like a printed magazine. Made for corporate clients, case studies and news.',
+    set: { rhythm: '', deco: { cardLook: 'line', cardRound: 'sharp', cardSpace: 'roomy', btnLook: 'outline' }, backdrop: { kind: 'none' }, motionLevel: 'standard', skin: 'cover' } },
   { id: 'quiet', label: 'Quiet and still', say: 'No rhythm, flat cards, no background, nothing moves. Good for long reading.',
     set: { rhythm: '', deco: { cardLook: 'flat', cardRound: 'soft', cardSpace: '', btnLook: 'pill' }, backdrop: { kind: 'none' }, motionLevel: 'static' } },
 ];
-const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme'];
+const KEYS = ['rhythm', 'deco', 'backdrop', 'motionLevel', 'pageTheme', 'skin', 'look']; // look: a Da Vinci page style (davincistyle.js); skin: a look that also dresses the header and pop-ups (tablesite.js applySkin; stylekit.js holds the site styles)
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
@@ -46,13 +60,14 @@ export function applyPageTheme(page, id) {
   if (Object.keys(deco).length) page.deco = deco; else delete page.deco;
   page.backdrop = cleanBackdrop(t.set.backdrop) || { kind: 'none' };
   if (t.set.motionLevel && t.set.motionLevel !== 'standard') page.motionLevel = t.set.motionLevel; else delete page.motionLevel;
-  page.pageTheme = t.id;
+  if (t.set.skin) page.skin = t.set.skin; else delete page.skin;
+  page.pageTheme = t.id; delete page.look;
   return snap;
 }
 /** "Back to site style": the page follows the site again for everything a theme sets. Returns the Undo snapshot. */
 export function clearPageTheme(page) {
   const snap = snapshot(page);
-  ['rhythm', 'backdrop', 'motionLevel', 'pageTheme'].forEach((k) => delete page[k]);
+  ['rhythm', 'backdrop', 'motionLevel', 'pageTheme', 'skin', 'look'].forEach((k) => delete page[k]);
   if (isObj(page.deco)) { ['cardLook', 'cardRound', 'cardSpace', 'btnLook'].forEach((k) => delete page.deco[k]); if (!Object.values(page.deco).some((v) => v !== '' && v != null)) delete page.deco; }
   return snap;
 }
@@ -67,6 +82,6 @@ export function themeChanged(page) {
 }
 /** Words for the page's theme: its name, "(changed)" when edited by hand, or "Site style". */
 export function themeWords(page) {
-  const t = page && themeOf(page.pageTheme); if (!t) return 'Site style';
+  const t = page && themeOf(page.pageTheme); if (!t) return page && isObj(page.look) && /^dv:/.test(page.pageTheme || '') ? page.look.name + ' (made by Da Vinci)' : 'Site style';
   return t.label + (themeChanged(page) ? ' (changed)' : '');
 }

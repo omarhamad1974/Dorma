@@ -1,10 +1,12 @@
+// @ts-ignore node types are not installed
+import { existsSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { normalize, mediaSlots } from '../src/studio/data';
 import { applySmart } from '../src/studio/smartfill';
 import { brokenPlacements } from '../src/studio/blocks';
 import {
   BUILTIN_KITS, SITE_TYPES, kitById, kitSlots, siteIdFrom, siteIdOk, siteAddress, guessSlots, categoryCount, buildFromKit, buildFromCopy, kitFromSite,
-  placeholders, placeholdersIn, placeholderGroups, publishWarning, notPublished, kitThumbSvg, kitPages, cleanBrand,
+  placeholders, placeholdersIn, placeholderGroups, publishWarning, notPublished, kitPages, cleanBrand,
   siteOwnUrl, siteMarker, sitesChanged, builtSite,
 } from '../src/studio/sitekits';
 
@@ -30,7 +32,7 @@ describe('site kits', () => {
       expect(made.pages[0].id).toBe('home');
       expect(made.modals.some((m: Any) => m.id === 'md-contact')).toBe(true);
       expect(kitPages(k)).toHaveLength(made.pages.length);
-      expect(kitThumbSvg(k)).toMatch(/^<svg/);
+      expect(existsSync('public/templates/kits/' + k.id + '.webp')).toBe(true);
     });
   });
 
@@ -62,6 +64,34 @@ describe('site kits', () => {
       // placeholders are there, and Publish warns about them
       expect(publishWarning(cfg)).toBeGreaterThan(5);
     });
+  });
+
+  it('gives every kit its own site style, its own opening and a page change, on every page', () => {
+    const src = source(), looks = BUILTIN_KITS.map((k) => {
+      const cfg: Any = normalize(buildFromKit(normalize(null), src, { kit: k.id, brand, slots: {} }));
+      expect(new Set(cfg.pages.map((p: Any) => p.skin))).toEqual(new Set([k.style]));
+      expect(cfg.theme[k.style].paper).toBe(k.colours.own.paper); expect(cfg.colorMode).toMatchObject({ default: k.mode, toggle: true });
+      expect(cfg.motion.pageChange.style).toBe(k.change); expect(k.change).not.toBe('none');
+      return [k.style, cfg.pages[0].sections[0].type, k.change];
+    });
+    [0, 1, 2].forEach((i) => expect(new Set(looks.map((l) => l[i])).size).toBe(5));
+  });
+
+  it('shows built-in scenes while a category is empty, and real pictures as soon as there are any', () => {
+    const cfg: Any = normalize(buildFromKit(normalize(null), source(), { kit: 'restaurant', brand, slots: {} })), dish = (c: Any) => applySmart(c).pages[0].sections[1].items[0].media;
+    expect(cfg.media.find((m: Any) => m.id === dish(cfg)).kind).toBe('scene');
+    cfg.media.push(img('soup', cfg.categories.find((c: Any) => c.id.startsWith('food')).id)); expect(dish(cfg)).toBe('soup');
+  });
+
+  it('never puts another company on the 3D objects: plain ones, with the new logo when there is one', () => {
+    const open = (logo: string): Any => kitById('shop')!.build(cleanBrand({ ...brand, logo })).pages[0].sections[0];
+    expect(open('').model).toContain('plain-paper-bag'); expect(open('').skins).toEqual({}); expect(open('logo1').skins.ARTWORK_Bag_print.media).toBe('logo1');
+    expect(open('').c1).toBe('#1188aa');
+  });
+
+  it('writes one short word where the name stands very large', () => {
+    const word = (name: string, nameAr: string): Any => (kitById('company')!.build(cleanBrand({ name, nameAr })).pages[0].sections[0] as Any).word;
+    expect(word('Northline Group', 'مجموعة نورث لاين')).toEqual({ en: 'Northline', ar: 'نورث' }); expect(word('Casa', '')).toEqual({ en: 'Casa', ar: 'Casa' });
   });
 
   it('puts the brand on the site: name, Arabic name, contact, logo, languages', () => {

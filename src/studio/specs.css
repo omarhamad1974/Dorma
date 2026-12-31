@@ -1,0 +1,20 @@
+/* ================= SPECIFICATIONS (specssite.js) ================= */
+.sp-head{margin-bottom:clamp(18px,3vw,32px)}
+.sp-list{margin:0;display:grid}
+.sp-row{min-width:0}
+.sp-row dt,.sp-row dd{margin:0}
+.sp-rows{column-gap:clamp(24px,4vw,56px)}
+.sp-rows.sp-c1{grid-template-columns:minmax(0,1fr)}
+.sp-rows.sp-c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sp-rows .sp-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px 20px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--faint)}
+.sp-rows dt{color:var(--muted);font-size:.95rem}
+.sp-rows dd{font-family:var(--display);font-weight:600;font-size:1.05rem;overflow-wrap:anywhere}
+.sp-cards{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.sp-cards .sp-row{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--faint);border-radius:calc(var(--radius,10px) + 4px)}
+.sp-cards dd{order:-1;font-family:var(--display);font-weight:700;font-size:1.35rem;line-height:1.2;overflow-wrap:anywhere}
+.sp-cards dt{color:var(--muted);font-size:.92rem}
+.sp-note{display:block;margin-top:2px;color:var(--muted);font-weight:400;font-size:.85rem;font-family:inherit}
+@media (max-width:640px){
+  .sp-rows.sp-c2{grid-template-columns:minmax(0,1fr)}
+  .sp-rows .sp-row{grid-template-columns:minmax(0,1fr)}
+}

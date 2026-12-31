@@ -9,6 +9,7 @@
      add      { email, name, role, password?, invite? }   new studio member (or an existing account gets studio access)
      update   { user_id, role?, name?, disabled? }         change a member; disabled also blocks their sign-in
      password { user_id, password }                        set a new password
+     login    { user_id, email }                           change what they sign in with (a username is <name>@team.invalid)
      remove   { user_id }                                  takes studio access away (the sign-in account stays, turned off)
    Deployed by the "Supabase" GitHub workflow on merge to main. */
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -25,6 +26,7 @@ const emailOk = (e: unknown) => typeof e === 'string' && /^[^\s@]+@[^\s@]+\.[^\s
 const passOk = (p: unknown) => typeof p === 'string' && p.length >= 10 && p.length <= 72;
 const idOk = (v: unknown) => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v);
 const roleOk = (v: unknown) => typeof v === 'string' && /^[a-z][a-z0-9-]{1,30}$/.test(v);
+const untilOk = (v: unknown) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v); // a guest's end date (the database keeps it to guests)
 const FOREVER = '876000h'; // 100 years: how Supabase turns a sign-in off
 
 Deno.serve(async (req) => {
@@ -48,7 +50,7 @@ Deno.serve(async (req) => {
   const action = String(body.action || '');
 
   if (action === 'list') {
-    const { data: rows, error } = await admin.from('editors').select('user_id, email, name, role, disabled, added_at').order('added_at');
+    const { data: rows, error } = await admin.from('editors').select('user_id, email, name, role, disabled, added_at, expires_at').order('added_at');
     if (error) return fail('db', error.message);
     const out = [];
     for (const r of rows || []) {
@@ -90,7 +92,7 @@ Deno.serve(async (req) => {
       if (!invite && passOk(password)) patch.password = password;
       await admin.auth.admin.updateUserById(userId, patch);
     }
-    const { error: ie } = await admin.from('editors').upsert({ user_id: userId, role, email, name, disabled: false, added_by: myId });
+    const { error: ie } = await admin.from('editors').upsert({ user_id: userId, role, email, name, disabled: false, added_by: myId, ...(untilOk(body.until) ? { expires_at: body.until } : {}) });
     if (ie) return fail('db', ie.message);
     return reply({ ok: true, user_id: userId, invited: invite });
   }
@@ -108,6 +110,7 @@ Deno.serve(async (req) => {
     const patch: Record<string, unknown> = {};
     if (body.role !== undefined) { if (!roleOk(body.role)) return fail('bad_role', 'Pick a role.'); patch.role = body.role; }
     if (body.name !== undefined) patch.name = String(body.name).trim().slice(0, 80);
+    if (untilOk(body.until)) patch.expires_at = body.until;
     if (body.disabled !== undefined) patch.disabled = body.disabled === true;
     if (target === myId && (patch.disabled === true || (patch.role && patch.role !== 'owner'))) return fail('self', 'You can\'t turn off or demote your own account.');
     if (row.role === 'owner' && (patch.disabled === true || (patch.role && patch.role !== 'owner')) && !(await otherOwners())) return fail('last_owner', 'The team needs at least one owner.');
@@ -121,6 +124,16 @@ Deno.serve(async (req) => {
     if (!passOk(body.password)) return fail('bad_password', 'The password needs 10 to 72 characters.');
     const { error } = await admin.auth.admin.updateUserById(target as string, { password: body.password as string });
     return error ? fail('auth', error.message) : reply({ ok: true });
+  }
+
+  if (action === 'login') {
+    if (target === myId) return fail('self', 'You can\'t change your own sign-in here.');
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!emailOk(email)) return fail('bad_email', 'That email or username doesn\'t look right.');
+    const { error } = await admin.auth.admin.updateUserById(target as string, { email, email_confirm: true });
+    if (error) return fail('auth', /already|exists|registered/i.test(error.message) ? 'Another account already uses that email or username.' : error.message);
+    const { error: de } = await admin.from('editors').update({ email }).eq('user_id', target);
+    return de ? fail('db', de.message) : reply({ ok: true });
   }
 
   if (action === 'remove') {

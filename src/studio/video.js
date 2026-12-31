@@ -34,7 +34,7 @@ export function youtubeStart(input) {
 /** True for a link YouTube can play as a Short (portrait). Used to suggest the tall shape. */
 export const isShort = (input) => /youtube\.com\/shorts\//i.test(String(input ?? ''));
 
-/** The player address on youtube-nocookie.com. opts: start (s), autoplay, mute, loop, controls (default on), lang. */
+/** The player address on youtube-nocookie.com. opts: start (s), autoplay, mute, loop, controls (default on), lang, api + origin (steered from the page). */
 export function embedUrl(id, opts = {}) {
   if (!ID.test(String(id || ''))) return '';
   const q = new URLSearchParams();
@@ -44,6 +44,7 @@ export function embedUrl(id, opts = {}) {
   if (opts.controls === false) q.set('controls', '0');
   const st = Math.max(0, Math.floor(+opts.start || 0)); if (st) q.set('start', String(st));
   q.set('rel', '0'); q.set('playsinline', '1'); q.set('modestbranding', '1');
+  if (opts.api) { q.set('enablejsapi', '1'); if (/^https?:/.test(opts.origin || '')) q.set('origin', opts.origin); } // lets our own buttons pause it and switch the sound
   if (opts.lang) { q.set('hl', opts.lang); q.set('cc_lang_pref', opts.lang); }
   return 'https://www.youtube-nocookie.com/embed/' + id + '?' + q.toString();
 }
@@ -54,3 +55,23 @@ export const thumbUrl = (id, size = 'hq') => (ID.test(String(id || '')) ? 'https
 /** Width choices shared by the Image (Photo only) and Video sections. Keys kept from earlier saves (narrow = large). */
 export const SIZE_KEYS = ['small', 'medium', 'narrow', 'page', 'full'];
 export const sizeKey = (v, d = 'page') => (SIZE_KEYS.includes(v) ? v : d);
+
+/** The video of a section with a choice of source: { kind: 'youtube', id, start }, { kind: 'file', media, start } or null (nothing to play yet).
+    `from` "file" = a video from the Library (`clip`); a YouTube video saved in the Library plays as YouTube. */
+export function videoOf(cfg, sec) {
+  const own = sec.start !== '' && sec.start != null && +sec.start > 0 ? +sec.start : 0;
+  if (sec.from === 'file') {
+    const m = ((cfg && cfg.media) || []).find((x) => x && x.id === sec.clip); if (!m || m.kind !== 'video') return null;
+    if (m.embed) return m.embed.provider === 'youtube' && ID.test(m.embed.id || '') ? { kind: 'youtube', id: m.embed.id, start: own } : null;
+    return { kind: 'file', media: m, start: own };
+  }
+  const id = youtubeId(sec.url); return id ? { kind: 'youtube', id, start: own || youtubeStart(sec.url) } : null;
+}
+/** What YouTube's player says about itself in a window message: { state, muted } (state 0 ended, 1 playing, 2 paused), or null for anything else. */
+export function playerNews(data) {
+  let d = data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return null; } }
+  if (!d || typeof d !== 'object' || !/^(initialDelivery|infoDelivery|onStateChange)$/.test(d.event)) return null;
+  const i = d.info, out = {}; if (typeof i === 'number') out.state = i;
+  if (i && typeof i === 'object') { if (typeof i.playerState === 'number') out.state = i.playerState; if (typeof i.muted === 'boolean') out.muted = i.muted; }
+  return 'state' in out || 'muted' in out ? out : null;
+}

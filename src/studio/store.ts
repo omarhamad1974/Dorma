@@ -2,8 +2,11 @@
    live  = what visitors see (site_config row 'live')
    draft = what the studio is editing (row 'draft', autosaved), published to live on demand
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
+import { filesFor } from './mediadivision';
+import { usedElsewhere } from './sharedlib';
 import { FN_TIMEOUT_MS, STOPPED as AI_STOPPED, TIMED_OUT as AI_TIMED_OUT } from './aicall';
 import { jobPrice } from './printforms';
+import { cleanCosts } from './printcost';
 import { syncAction, isDraftChanged, CONFLICT_MSG, deviceKind, makeStamp, fromText, fromElsewhere, publishPlan, needsTimeout, REST_TIMEOUT_MS, makeLoopGuard, LOOP_MSG } from './draftsync';
 import { merge3, patchInPlace, same } from './draftmerge';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
@@ -16,13 +19,14 @@ export { normalize };
 import { clone } from './core';
 import { currentTag, rememberTag, tagFromUrl, withoutTag } from './campaigntags';
 import { Site, renderSite } from './site';
-import { renderAdmin } from './admin';
+import { Admin, renderAdmin } from './admin';
 import { leaveStudioText } from './comfort';
 import { renderProposal } from './proposalsite';
 import { dataBytes, addRecord } from './pubtime';
 import { renderClientPortal } from './clientsite';
+import { withoutTest } from './testpage';
 import { insteadNow, isSpot, seenKey, seesSite, spotDue, spotGate, spotOf, spotState } from './spotlight';
-import { OWNER_PERMS, cleanPerms, configAreas, missing, refusalText } from './roles';
+import { OWNER_PERMS, loginAddress, cleanPerms, configAreas, missing, refusalText } from './roles';
 
 // The settings object is free-form JSON shaped like STARTER.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -40,6 +44,8 @@ export const Store = {
   /** Levels per area for the signed-in account (roles.js). The owner has everything; offline counts as owner. */
   perms: null as Record<string, string> | null,
   isOwner: false,
+  /** A temporary guest account (0032): the only thing it opens is its upload page (dishdrop.js renderGuest). */
+  guest: null as null | { ok: boolean; name: string; until: string },
   /** The draft as last saved, to tell which areas an unsaved change touches. */
   savedDraft: null as Config,
   /** Called when the database refused a save (role not allowed): the studio reloads the draft. */
@@ -121,7 +127,7 @@ const timedFetch: typeof fetch = (input, init) => {
   return fetch(input, { ...init, signal: ctl.signal }).finally(() => clearTimeout(t));
 };
 let client: SupabaseClient | null = null;
-function db(): SupabaseClient {
+export function db(): SupabaseClient {
   if (!client) client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     global: { fetch: timedFetch },
@@ -134,12 +140,14 @@ function setStatus(s: Status, msg = ''): void {
 }
 
 async function checkEditor(): Promise<void> {
+  Store.guest = null;
   if (!Store.session) { Store.canEdit = false; Store.perms = null; Store.isOwner = false; return; }
   const [ed, pm] = await Promise.all([db().rpc('is_editor'), db().rpc('my_perms')]);
   Store.canEdit = !ed.error && ed.data === true;
   if (pm.error) { Store.perms = Store.canEdit ? { ...OWNER_PERMS } : null; Store.isOwner = Store.canEdit; return; } // before migration 0010: every editor is an owner
   const p = pm.data as Record<string, string> | null;
   Store.isOwner = !!p && p.team === 'publish';
+  if (!Store.canEdit && (!p || !Object.keys(p).length)) { const g = await db().rpc('dish_guest_me'); Store.guest = g.error ? null : (g.data as typeof Store.guest); }
   Store.perms = p ? (Store.isOwner ? { ...OWNER_PERMS } : cleanPerms(p)) : null;
 }
 /** May the signed-in account do this? (offline: yes) */
@@ -181,7 +189,7 @@ async function loadLive(sb: SupabaseClient, signedIn: boolean): Promise<void> {
     if (!row || Date.parse(row.updated_at) === Store.liveAt) return;
     use(row); Store.fromCopy = false;
     const h = location.hash.slice(1), sp = seesSite(Store) ? null : insteadNow(Store.live), hold = !!sp && !document.querySelector(`[data-spot="${sp.id}"]`); // just switched on: always switch
-    if ((hold || scrollY < 40) && (hold || !document.querySelector('#modalRoot .panel')) && h !== 'admin' && !/^(for|client|rfq)(\/|$)/.test(h)) route();
+    if ((hold || scrollY < 40) && (hold || !document.querySelector('#modalRoot .panel')) && h !== 'admin' && !/^(for|client|drop|dish)(\/|$)/.test(h)) route();
   });
 }
 
@@ -350,7 +358,7 @@ export async function publishCheck(): Promise<PublishCheck | null> {
   Store.liveAt = live.at; Store.liveDevice = live.device;
   const mine = myStamp();
   const liveElsewhere = live.at > was + 1000 && fromElsewhere(live.device, mine);
-  const plan = publishPlan({ draftIsLive: same(Store.draft, Store.live), draftStamp: Store.draftDevice, liveChangedElsewhere: liveElsewhere, tookOthers: Store.tookOthers, mine });
+  const plan = publishPlan({ draftIsLive: same(withoutTest(Store.draft), withoutTest(Store.live)), draftStamp: Store.draftDevice, liveChangedElsewhere: liveElsewhere, tookOthers: Store.tookOthers, mine });
   const took = Store.tookOthers;
   if (plan === 'nothing') { Store.tookOthers = false; Store.listeners.forEach((f) => f()); }
   return { tookOthers: took, plan, draftFrom: fromText(Store.draftDevice, mine, Store.draftAt ? new Date(Store.draftAt).toISOString() : ''), liveFrom: live.at ? fromText(live.device, mine, live.iso) : '', liveElsewhere };
@@ -388,6 +396,8 @@ async function serverLive(withConfig: boolean): Promise<{ config?: Config; at: n
   const d = data as unknown as { updated_at: string; device?: string; config?: Config };
   return { config: d.config, at: Date.parse(d.updated_at) || 0, iso: d.updated_at, device: d.device || '' };
 }
+/** The published copy's own time, as the server has it (pubwatch.js compares it with the built pages). 0 = unknown. */
+export async function publishedStamp(): Promise<number> { const l = await serverLive(false); return l ? l.at : 0; }
 /** Someone published since this window last looked: take the new live copy (so "Draft differs from live" is right) and say where it came from. */
 async function checkLiveFresh(): Promise<void> {
   const head = await serverLive(false);
@@ -496,7 +506,7 @@ export async function requestApproval(note: string): Promise<boolean> {
 /* ---------- team: members, roles, change log (studio → Team, owner only) ----------
    Accounts are made by the edge function "team" (it holds the service key); roles and the log are plain tables
    guarded by row level security (migration 0010). */
-export interface Member { user_id: string; email: string; name: string; role: string; disabled: boolean; last_sign_in_at?: string | null; created_at?: string | null; me?: boolean }
+export interface Member { user_id: string; expires_at?: string | null; email: string; name: string; role: string; disabled: boolean; last_sign_in_at?: string | null; created_at?: string | null; me?: boolean }
 export interface Role { id: string; name: string; note: string; perms: Record<string, string>; builtin: boolean }
 export interface LogRow { id: number; at: string; started_at: string; email: string; kind: 'edit' | 'publish' | 'request' | 'restore'; areas: string[]; saves: number; note: string; version_id: number | null; done: boolean }
 export async function teamCall(action: string, body: Record<string, unknown> = {}): Promise<FnReply> {
@@ -538,7 +548,7 @@ export async function markRequestDone(id: number): Promise<boolean> {
   return !error;
 }
 
-export const draftDiffers = (): boolean => !same(Store.draft, Store.live);
+export const draftDiffers = (): boolean => !same(withoutTest(Store.draft), withoutTest(Store.live)); // the Test page is nothing to publish
 
 /* ---------- published versions and backups (studio → Site care → Backups and versions) ----------
    site_versions holds every publish, hand-saved snapshots and the automatic "before restore / import" copies
@@ -638,6 +648,8 @@ export const Social = {
   saving: false,
   queued: false,
   listeners: [] as Array<() => void>,
+  /** The studio's Undo listens here (admin.js): the plan changed, was redrawn, or came from another device. */
+  watch: null as null | ((what: 'change' | 'drawn' | 'elsewhere') => void),
   /** Revision of the plan this studio holds (migration 0025); null = no check. base = the plan as last saved or loaded. */
   rev: null as number | null,
   base: null as Config,
@@ -663,6 +675,7 @@ export async function loadSocial(): Promise<Config> {
   return Social.data;
 }
 export function scheduleSocialSave(): void {
+  if (Social.watch) Social.watch('change');
   socialStatus('pending'); clearTimeout(Social.timer); Social.timer = setTimeout(saveSocial, 700);
 }
 export async function saveSocial(): Promise<void> {
@@ -706,9 +719,9 @@ async function socialFromElsewhere(): Promise<boolean> {
   if (error || !data) { socialStatus('error'); return false; }
   const theirs = normalizeSocial((data as { data: Config }).data), rev = Number((data as { rev: number }).rev) || 0;
   const { value, clashes } = merge3(Social.base ? normalizeSocial(clone(Social.base)) : {}, clone(Social.data), theirs);
-  if (!clashes.length) { patchInPlace(Social.data, value); Social.rev = rev; Social.base = clone(theirs); return true; }
+  if (!clashes.length) { patchInPlace(Social.data, value); Social.rev = rev; Social.base = clone(theirs); if (Social.watch) Social.watch('elsewhere'); return true; }
   LS.set('dorma.socialMine', Social.data);
-  patchInPlace(Social.data, theirs); Social.rev = rev; Social.base = clone(theirs); Social.queued = false;
+  patchInPlace(Social.data, theirs); Social.rev = rev; Social.base = clone(theirs); Social.queued = false; if (Social.watch) Social.watch('elsewhere');
   LS.set('dorma.social', Social.data);
   socialStatus('error', 'The plan was changed on another device at the same place, so the newer plan is loaded. Your version is kept in this browser.');
   return false;
@@ -836,6 +849,69 @@ export async function saveKit(name: string, kind: string, note: string, config: 
 export async function deleteKit(id: string): Promise<boolean> {
   if (Store.mode === 'db') { const { error } = await db().from('site_kits').delete().eq('id', id); return !error; }
   const all = localKits(); delete all[id]; LS.set(KITS_KEY, all); return true;
+}
+
+/** Copies Library items into another site's draft, each with its own stored file (mediadivision.js filesFor). Nothing is
+    published. Items already there are left out. The save only goes in if nobody changed that draft in between. */
+export async function copyFilesToSite(site: string, items: Config[]): Promise<{ added: number; failed: number; error?: string }> {
+  const none = { added: 0, failed: 0 };
+  if (Store.mode !== 'db') {
+    const all = localSites(), r = all[site]; if (!r) return { ...none, error: 'That site is not here.' };
+    const d = r.draft as Config, add = filesFor(d, items); d.media = [...(d.media || []), ...add]; LS.set(SITES_KEY, all); return { added: add.length, failed: 0 };
+  }
+  const api = media(); if (!api) return { ...none, error: 'Sign in again to copy files.' };
+  const stored: Record<string, { id: string; url: string }> = {}, bad = new Set<string>();
+  for (let turn = 0; turn < 3; turn++) {
+    const { data, error } = await db().from('sites').select('draft, rev').eq('id', site).maybeSingle();
+    if (error || !data) return { ...none, error: 'That site could not be read. Nothing was changed.' };
+    const draft = data.draft as Config, add: Config[] = [];
+    for (const m of filesFor(draft, items)) {
+      if (bad.has(m.copyOf)) continue;
+      if (m.assetId) try { const f = stored[m.copyOf] || (stored[m.copyOf] = await api.copy(m.assetId, site)); m.assetId = f.id; m.url = f.url; } catch { bad.add(m.copyOf); continue; }
+      add.push(m);
+    }
+    if (!add.length) return { added: 0, failed: bad.size };
+    const saved = await db().from('sites').update({ draft: { ...draft, media: [...(draft.media || []), ...add] } }).eq('id', site).eq('rev', data.rev).select('rev');
+    if (saved.error) return { ...none, error: 'Not saved. Your role may not change that site.' };
+    if (saved.data && saved.data.length) return { added: add.length, failed: bad.size };
+  }
+  return { ...none, error: 'That site is being edited now. Try again in a moment.' };
+}
+
+/* ---------- Dorma's folders on another site (sharedlib.js) ----------
+   Read only: the Library and its folders from Dorma's draft, kept for a minute. Editors may already read that draft. */
+export const DormaLib = { src: null as { media: Config[]; categories: Config[] } | null, at: 0, error: '' };
+let dormaLibRun: Promise<boolean> | null = null;
+/** True when Dorma's Library is here. On a failure the last copy stays and DormaLib.error says why. */
+export function loadDormaLib(force = false): Promise<boolean> {
+  if (!Store.siteId) return Promise.resolve(false);
+  if (dormaLibRun) return dormaLibRun;
+  if (!force && DormaLib.src && Date.now() - DormaLib.at < 60000) return Promise.resolve(true);
+  const run = async (): Promise<boolean> => {
+    let row = null as { media?: Config[]; categories?: Config[] } | null;
+    try {
+      if (Store.mode === 'db') {
+        const { data, error } = await db().from('site_config').select('media:config->media, categories:config->categories').eq('id', 'draft').maybeSingle();
+        if (error) throw error;
+        row = data as unknown as typeof row;
+      } else row = normalize(LS.get('dorma.draft')) as typeof row;
+    } catch { row = null; }
+    if (!row || !Array.isArray(row.media) || !Array.isArray(row.categories)) { DormaLib.error = 'Dorma’s Library can’t be reached now.'; return false; }
+    DormaLib.src = { media: row.media, categories: row.categories }; DormaLib.at = Date.now(); DormaLib.error = '';
+    return true;
+  };
+  dormaLibRun = run().finally(() => { dormaLibRun = null; });
+  return dormaLibRun;
+}
+/** Which of Dorma's stored files other sites show, in their draft, their live copy or the one before it. null = it could not be checked. */
+export async function filesOnOtherSites(files: string[]): Promise<Map<string, string[]> | null> {
+  if (Store.siteId || !files.length) return new Map();
+  if (Store.mode !== 'db') return usedElsewhere(files, Object.values(localSites()).map((r) => ({ name: r.name, media: [r.draft, r.live, r.prev].map((c) => (c as Config | null)?.media) })));
+  try {
+    const { data, error } = await db().from('sites').select('id, name, draft:draft->media, live:live->media, prev:prev_live->media');
+    if (error) return null;
+    return usedElsewhere(files, ((data || []) as unknown as Record<string, unknown>[]).map((r) => ({ name: String(r.name || r.id), media: [r.draft, r.live, r.prev] })));
+  } catch { return null; }
 }
 
 /* ---------- client hosting (studio → Site care → Client hosting, owner only) ----------
@@ -1115,16 +1191,16 @@ export async function markOpensSeen(id: string): Promise<boolean> {
 
 /* ---------- studio badges ----------
    Unread messages (Inbox) and proposal opens nobody has looked at yet (Clients and messages → Presentations). */
-export const Badges = { unread: 0, newOpens: 0, requests: 0, wishes: 0, rfq: 0, at: 0, listeners: [] as Array<() => void> };
+export const Badges = { unread: 0, newOpens: 0, requests: 0, wishes: 0, dish: 0, at: 0, listeners: [] as Array<() => void> };
 export async function loadBadges(): Promise<typeof Badges> {
   if (Store.mode === 'db' && Store.canEdit) {
     const { data, error } = await db().rpc('studio_badges');
-    if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number; wishes?: number; rfq?: number }; Badges.unread = Number(d.unread) || 0; Badges.rfq = Number(d.rfq) || 0; Badges.wishes = Number(d.wishes) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
+    if (!error && data) { const d = data as { unread?: number; new_opens?: number; requests?: number; wishes?: number }; Badges.unread = Number(d.unread) || 0; Badges.wishes = Number(d.wishes) || 0; Badges.newOpens = Number(d.new_opens) || 0; Badges.requests = Number(d.requests) || 0; }
     // each site's Inbox counts only its own unread messages (enquiries.site, empty = Dorma; 0019_enquiry_sites.sql)
     const q = db().from('enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new');
     const { count, error: ce } = await (Store.siteId ? q.eq('site', Store.siteId) : q.is('site', null));
     if (!ce && typeof count === 'number') Badges.unread = count;
-  } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; Badges.wishes = localWishlists().filter((w) => w.status === 'new').length; Badges.rfq = localRfqs().filter((r) => r.status === 'answered' && r.answer_seen === false).length; }
+  } else { Badges.unread = localEnquiries().filter((e) => e.status === 'new').length; Badges.newOpens = 0; Badges.wishes = localWishlists().filter((w) => w.status === 'new').length; }
   Badges.at = Date.now(); Badges.listeners.forEach((f) => f());
   return Badges;
 }
@@ -1329,9 +1405,9 @@ export async function deleteArchive(id: string): Promise<boolean> {
 
 /* ---------- sign-in (editors) ---------- */
 export async function signIn(email: string, password: string): Promise<string | null> {
-  const { error } = await db().auth.signInWithPassword({ email, password });
+  const { error } = await db().auth.signInWithPassword({ email: loginAddress(email), password }); // an email or a username
   if (error) {
-    if (/invalid/i.test(error.message)) return 'That email and password don\'t match an account.';
+    if (/invalid/i.test(error.message)) return 'That sign-in and password don\'t match an account.';
     if (/fetch|network/i.test(error.message)) return 'Couldn\'t reach the server. Check your connection and try again.';
     return error.message;
   }
@@ -1341,7 +1417,7 @@ export async function signIn(email: string, password: string): Promise<string | 
   return null;
 }
 export async function signOut(): Promise<void> {
-  await db().auth.signOut(); Store.session = null; Store.canEdit = false; Store.perms = null; Store.isOwner = false; Store.draft = null; Social.data = null; Proposals.rows = null;
+  await db().auth.signOut(); Store.session = null; Store.guest = null; Store.canEdit = false; Store.perms = null; Store.isOwner = false; Store.draft = null; Social.data = null; Proposals.rows = null;
 }
 export const signedInEmail = (): string => Store.session?.user?.email || '';
 
@@ -1418,83 +1494,14 @@ export const isMediaUrl = (u: unknown): u is string =>
   typeof u === 'string' && online() && u.startsWith(`${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/`);
 
 
-/* ---------- price requests (studio → Clients and messages → Price requests; site → #rfq/<id>; 0015_rfq.sql) ----------
-   The studio writes a request to one team member; that person signs in on #rfq/<id> and fills in prices.
-   The database lets the receiver read only their own requests and change only their answer (rfq_answer).
-   Files go to the private "rfq" bucket and open through signed links that last an hour. */
-export interface RfqRow { id: string; no?: number; status: 'draft' | 'sent' | 'answered' | 'closed'; client_id: string | null; assignee: string | null; data: Config; answer: Config;
-  sent_at?: string | null; answered_at?: string | null; answer_seen?: boolean; opened_at?: string | null; created_at?: string; updated_at?: string }
-export interface RfqPerson { user_id: string; name: string; email: string; role: string; role_name: string }
-export const Rfqs = {
-  rows: null as RfqRow[] | null, where: 'local' as 'db' | 'local', missing: false, people: null as RfqPerson[] | null,
-  status: 'saved' as Status, message: '', timers: {} as Record<string, ReturnType<typeof setTimeout>>, listeners: [] as Array<() => void>,
-};
-const RFQ_BUCKET = 'rfq';
-const RFQ_COLS = 'id, no, status, client_id, assignee, data, answer, sent_at, answered_at, answer_seen, opened_at, created_at, updated_at';
-function rfqStatus(s: Status, msg = ''): void { Rfqs.status = s; Rfqs.message = msg; Rfqs.listeners.forEach((f) => f()); }
-const localRfqs = (): RfqRow[] => (LS.get('dorma.rfqs') as RfqRow[]) || [];
-export async function loadRfqs(force = false): Promise<RfqRow[]> {
-  if (Rfqs.rows && !force) return Rfqs.rows;
-  if (Store.mode === 'db' && Store.canEdit) {
-    const { data, error } = await db().from('rfqs').select(RFQ_COLS).order('created_at', { ascending: false });
-    if (!error) { Rfqs.rows = (data || []) as RfqRow[]; Rfqs.where = 'db'; Rfqs.missing = false; return Rfqs.rows; }
-    Rfqs.missing = /does not exist|relation|schema cache/i.test(error.message || '');
-  }
-  Rfqs.where = 'local'; Rfqs.rows = localRfqs(); return Rfqs.rows;
-}
-export function scheduleRfqSave(row: RfqRow): void {
-  rfqStatus('pending'); clearTimeout(Rfqs.timers[row.id]);
-  Rfqs.timers[row.id] = setTimeout(() => { void saveRfq(row); }, 900);
-}
-export async function saveRfq(row: RfqRow): Promise<boolean> {
-  clearTimeout(Rfqs.timers[row.id]); rfqStatus('saving');
-  try {
-    if (Rfqs.where === 'db') {
-      const { data, error } = await db().from('rfqs').upsert({ id: row.id, status: row.status, client_id: row.client_id || null, assignee: row.assignee || null, data: clone(row.data) })
-        .select('no, sent_at, updated_at').single();
-      if (error) throw error;
-      if (data) Object.assign(row, data);
-    } else {
-      if (!row.no) row.no = Math.max(0, ...(Rfqs.rows || []).map((r) => r.no || 0)) + 1;
-      if (row.status !== 'draft' && !row.sent_at) row.sent_at = new Date().toISOString();
-      LS.set('dorma.rfqs', Rfqs.rows);
-    }
-    rfqStatus('saved'); return true;
-  } catch (e) { rfqStatus('error', saveError(e as { code?: string; message?: string })); return false; }
-}
-export async function deleteRfq(row: RfqRow): Promise<boolean> {
-  clearTimeout(Rfqs.timers[row.id]);
-  if (Rfqs.where === 'db') {
-    const paths = await rfqFolderFiles(row.id);
-    const { error } = await db().from('rfqs').delete().eq('id', row.id); if (error) return false;
-    if (paths.length) await db().storage.from(RFQ_BUCKET).remove(paths);
-  }
-  Rfqs.rows = (Rfqs.rows || []).filter((r) => r.id !== row.id);
-  if (Rfqs.where === 'local') LS.set('dorma.rfqs', Rfqs.rows);
-  return true;
-}
-async function rfqFolderFiles(id: string): Promise<string[]> {
-  const out: string[] = [];
-  for (const part of ['brief', 'reply']) {
-    const { data } = await db().storage.from(RFQ_BUCKET).list(id + '/' + part, { limit: 1000 });
-    (data || []).forEach((f) => out.push(id + '/' + part + '/' + f.name));
-  }
-  return out;
-}
-/** The studio has looked at the receiver's answer (clears the badge). */
-export async function markRfqSeen(row: RfqRow): Promise<void> {
-  row.answer_seen = true;
-  if (Rfqs.where === 'db') await db().from('rfqs').update({ answer_seen: true }).eq('id', row.id);
-  else LS.set('dorma.rfqs', Rfqs.rows);
-  void loadBadges();
-}
-/** Team members a catalogue's selections can go to (0022 team_people; everyone but "Pricing only"). */
-export const Team = { people: null as RfqPerson[] | null };
-export async function teamPeople(force = false): Promise<RfqPerson[]> {
+export interface TeamPerson { user_id: string; name: string; email: string; role: string; role_name: string }
+/** Team members a catalogue's selections can go to (0022 team_people). */
+export const Team = { people: null as TeamPerson[] | null };
+export async function teamPeople(force = false): Promise<TeamPerson[]> {
   if (Team.people && !force) return Team.people;
   if (Store.mode !== 'db') { Team.people = [{ user_id: 'local-me', name: 'You (this browser)', email: '', role: 'owner', role_name: 'Owner' }]; return Team.people; }
   const { data, error } = await db().rpc('team_people');
-  Team.people = error ? [] : ((data || []) as RfqPerson[]);
+  Team.people = error ? [] : ((data || []) as TeamPerson[]);
   return Team.people;
 }
 /** The signed-in editor's own user id ('' offline). */
@@ -1502,60 +1509,6 @@ export async function myUserId(): Promise<string> {
   if (Store.mode !== 'db') return 'local-me';
   try { const { data } = await db().auth.getUser(); return (data && data.user && data.user.id) || ''; } catch { return ''; }
 }
-/** Team members a request can go to. */
-export async function rfqPeople(force = false): Promise<RfqPerson[]> {
-  if (Rfqs.people && !force) return Rfqs.people;
-  if (Store.mode !== 'db') { Rfqs.people = [{ user_id: 'local-me', name: 'You (this browser)', email: '', role: 'owner', role_name: 'Owner' }]; return Rfqs.people; }
-  const { data, error } = await db().rpc('rfq_people');
-  Rfqs.people = error ? [] : ((data || []) as RfqPerson[]);
-  return Rfqs.people;
-}
-/** Upload one file for a request: part "brief" (studio) or "reply" (receiver). Returns the stored file. */
-export async function rfqUpload(path: string, file: File): Promise<{ path: string; name: string; type: string; size: number }> {
-  if (Store.mode !== 'db') throw new Error('Files need the online studio.');
-  const { error } = await db().storage.from(RFQ_BUCKET).upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-  if (error) throw error;
-  return { path, name: file.name.slice(0, 160), type: file.type || '', size: file.size };
-}
-export async function rfqRemoveFile(path: string): Promise<boolean> {
-  if (Store.mode !== 'db') return true;
-  const { error } = await db().storage.from(RFQ_BUCKET).remove([path]); return !error;
-}
-/** Signed links (one hour) for files in the private bucket, by path. */
-export async function rfqFileLinks(paths: string[]): Promise<Record<string, string>> {
-  const out: Record<string, string> = {}, list = [...new Set(paths.filter(Boolean))];
-  if (!list.length || Store.mode !== 'db') return out;
-  const { data } = await db().storage.from(RFQ_BUCKET).createSignedUrls(list, 3600);
-  (data || []).forEach((d) => { if (d.path && d.signedUrl) out[d.path] = d.signedUrl; });
-  return out;
-}
-/* the receiver (#rfq) */
-export interface RfqOpen { ok: boolean; code?: string; id?: string; no?: number; status?: string; data?: Config; answer?: Config; sent_at?: string; answered_at?: string; mine?: boolean; receiver?: string }
-export async function rfqOpen(id: string): Promise<RfqOpen> {
-  if (Store.mode !== 'db') {
-    const r = localRfqs().find((x) => x.id === id);
-    return r && r.status !== 'draft' ? { ok: true, id: r.id, no: r.no, status: r.status, data: r.data, answer: r.answer || {}, mine: true, receiver: '' } : { ok: false, code: 'missing' };
-  }
-  const { data, error } = await db().rpc('rfq_open', { p_id: id });
-  if (error) return { ok: false, code: /fetch|network/i.test(error.message) ? 'unreachable' : 'missing' };
-  return data as RfqOpen;
-}
-export async function rfqMine(): Promise<Array<Record<string, string>>> {
-  if (Store.mode !== 'db') return localRfqs().filter((r) => r.status !== 'draft').map((r) => ({ id: r.id, no: String(r.no || ''), status: r.status, client: r.data?.client?.name || '', title: r.data?.title || '', date: r.data?.date || '' }));
-  const { data, error } = await db().rpc('rfq_mine');
-  return error ? [] : ((data || []) as Array<Record<string, string>>);
-}
-export async function rfqSaveAnswer(id: string, answer: Config, send: boolean): Promise<{ ok: boolean; code?: string; status?: string }> {
-  if (Store.mode !== 'db') {
-    const rows = localRfqs(), r = rows.find((x) => x.id === id); if (!r) return { ok: false, code: 'missing' };
-    r.answer = { ...answer, saved_at: new Date().toISOString() }; if (send) { r.status = 'answered'; r.answered_at = new Date().toISOString(); r.answer_seen = false; }
-    LS.set('dorma.rfqs', rows); return { ok: true, status: r.status };
-  }
-  const { data, error } = await db().rpc('rfq_answer', { p_id: id, p_answer: answer, p_send: send });
-  if (error) return { ok: false, code: /fetch|network/i.test(error.message) ? 'unreachable' : 'bad' };
-  return data as { ok: boolean; code?: string; status?: string };
-}
-
 /* ---------- campaign tags and results (0026_sales_pipeline.sql, campaigntags.js) ----------
    A visitor who arrives through a link with ?c=<tag> counts once per browser session; the tag is kept in this browser
    for 30 days and a message or wish list sent later carries it (send_tagged). Nothing personal is stored. */
@@ -1645,6 +1598,47 @@ export async function printQuote(job: PrintJob, product: Config): Promise<number
   } catch { return null; }
 }
 
+/** The product and rates a print request was priced with (0035_print_rules.sql), or null when they weren't kept. */
+export async function loadPrintRules(version: string, site = ''): Promise<{ product: Config; rates: Config | null } | null> {
+  if (Store.mode !== 'db' || !version) return null;
+  const { data, error } = await db().from('print_rules').select('data').eq('site', site).eq('version', version).maybeSingle();
+  return error || !data ? null : (data as { data: { product: Config; rates: Config | null } }).data;
+}
+
+/* ---------- print price calculator (0034_print_costs.sql, printcost.js) ----------
+   What paper, presses and materials cost, and the margin. Never in the site settings; one row per list. */
+export const PrintCosts = { data: null as Config | null, history: [] as Config[], where: 'local' as 'db' | 'local', missing: false, status: 'saved' as Status, message: '', timers: {} as Record<string, ReturnType<typeof setTimeout>>, listeners: [] as Array<() => void> };
+const localCosts = (): Config => (LS.get('dorma.printCosts') as Config) || {};
+function costStatus(st: Status, msg = ''): void { PrintCosts.status = st; PrintCosts.message = msg; PrintCosts.listeners.forEach((f) => f()); }
+/** Loads the lists, fresh each time the tab opens unless a change is still being saved. */
+export async function loadPrintCosts(): Promise<Config> {
+  if (PrintCosts.data && PrintCosts.status !== 'saved') return PrintCosts.data;
+  PrintCosts.missing = false; let parts: Config = {};
+  if (Store.mode === 'db' && Store.canEdit) {
+    const { data, error } = await db().from('print_costs').select('part, data').eq('site', Store.siteId || '');
+    PrintCosts.where = 'db'; PrintCosts.missing = !!error;
+    parts = Object.fromEntries(((data || []) as { part: string; data: unknown }[]).map((r) => [r.part, r.data]));
+  } else { PrintCosts.where = 'local'; parts = localCosts(); }
+  PrintCosts.history = Array.isArray(parts.history) ? (parts.history as Config[]) : [];
+  PrintCosts.data = cleanCosts(parts); return PrintCosts.data!;
+}
+/** Saves one list (or 'history') a moment after its last change. */
+export function schedulePrintCosts(part: string, wait = 700): void {
+  costStatus('pending'); clearTimeout(PrintCosts.timers[part]);
+  PrintCosts.timers[part] = setTimeout(() => { delete PrintCosts.timers[part]; void savePrintCosts(part); }, wait);
+}
+async function savePrintCosts(part: string): Promise<void> {
+  costStatus('saving');
+  try {
+    const data = clone(part === 'history' ? PrintCosts.history : (PrintCosts.data as Config)[part]);
+    if (PrintCosts.where === 'db') {
+      const { error } = await db().from('print_costs').upsert({ site: Store.siteId || '', part, data, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    } else LS.set('dorma.printCosts', { ...localCosts(), [part]: data });
+    if (!Object.keys(PrintCosts.timers).length) costStatus('saved');
+  } catch (e) { costStatus('error', saveError(e as { code?: string; message?: string })); }
+}
+
 /* ---------- sales pipeline (studio → Clients and messages → Sales pipeline; 0026_sales_pipeline.sql, pipeline.js) ---------- */
 export interface DealRow { id: string; site: string | null; stage: string; title: string; client_id: string | null; source: string; source_id: string; campaign: string | null;
   value: number | null; currency: string; pos: number; data: Config; closed_at: string | null; created_at?: string | null; updated_at?: string | null }
@@ -1705,12 +1699,13 @@ function markSeen(p: { id: string }): void {
 export function route(): void {
   const id = (location.hash || '').slice(1) || staticRoute();
   document.querySelectorAll('.nm-bar').forEach((n) => n.remove()); // name labels' bar (namelabelsite.js): the site draws it again
-  if (id === 'admin') { Site.preview = false; void renderAdmin(); return; }
-  // presentations, client sign-in and price requests are Dorma's: another site's address never opens them
+  if (id === 'dish' && !Store.siteId) { Admin.panel = 'dish'; Admin.dishOnly = true; Site.preview = false; void renderAdmin(); return; } // the team board alone (dishboard.js)
+  if (id === 'admin') { Admin.dishOnly = false; Site.preview = false; void renderAdmin(); return; }
+  // presentations and client sign-in are Dorma's: another site's address never opens them
   const dormaOnly = !Store.siteId;
   if (dormaOnly && /^for\//.test(id)) { leaveStudioText(); void renderProposal(id); return; }
   if (dormaOnly && (id === 'client' || /^client\//.test(id))) { leaveStudioText(); renderClientPortal(id); return; }
-  if (dormaOnly && (id === 'rfq' || /^rfq\//.test(id))) { leaveStudioText(); void import('./rfqsite').then((m) => m.renderRfq(id)); return; }
+  if (dormaOnly && /^drop\//.test(id)) { leaveStudioText(); void import('./dishdrop').then((m) => m.renderDrop(id)); return; } // a guest's upload page
   leaveStudioText(); // the studio's text size is for the studio only
   /* Spotlight pages (spotlight.js): visitors see one instead of the site or before it; the team sees the site and
      opens the page itself as a preview */

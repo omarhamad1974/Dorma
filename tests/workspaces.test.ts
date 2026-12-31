@@ -4,7 +4,7 @@ import { TILES, MAX_TILES } from '../src/studio/quickmodel.js';
 
 const GROUPS: [string, string, string, string[]][] = [
   ['content', 'Pages and content', 'pages', ['pages', 'carousels', 'blog', 'shop']],
-  ['clients', 'Clients', 'clients', ['clients', 'proposals', 'rfq']],
+  ['clients', 'Clients', 'clients', ['clients', 'proposals', 'wishlists']],
   ['design', 'Design', 'theme', ['style', 'theme', 'text', 'motion']],
 ];
 
@@ -31,7 +31,7 @@ describe('Workspaces', () => {
   it('shows only the areas and tabs of the workspace, and keeps the open tab', () => {
     const g = groupsForWorkspace(GROUPS, 'sales');
     expect(g.map(x => x[0])).toEqual(['clients', 'content']);
-    expect(g[0][3]).toEqual(['clients', 'proposals', 'rfq']);
+    expect(g[0][3]).toEqual(['clients', 'proposals', 'wishlists']);
     expect(g[1][3]).toEqual(['shop']);
     const kept = groupsForWorkspace(GROUPS, 'sales', 'theme');
     expect(kept.find(x => x[0] === 'design')![3]).toEqual(['theme']);

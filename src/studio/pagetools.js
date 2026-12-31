@@ -1,23 +1,26 @@
 /* ================= PAGE TOOLS · MODEL =================
    Pure helpers (no DOM, no studio imports) behind three faster ways to build pages and modals:
-   - Quick add: the "+" between two sections opens one gallery of section types, ready-made templates and saved blocks.
+   - Quick add: the "+" between two sections opens one gallery of section types, ready-made templates and saved sections.
    - Reorder: move a section up, down, to the top or bottom, or to another page or modal.
    - Edit on page: a tap on text or a picture in the live preview finds the matching box in the settings.
    Only blocks.js is imported (it imports nothing itself). Section types come in as a parameter. */
 import { styleKind, setStyleKind } from './secstyle';
-import { TEMPLATES, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
+import { adCarousels, adName } from './adcarousels';
+import { TEMPLATES, shownTemplates, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
 import { canon } from './navmodel';
+import { asTemplate } from './followservice';
+import { davinciEntries, keptSection } from './davincigallery';
 
 const P = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.en || v.ar || '' : String(v ?? ''));
 const rid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
 
 /* ---------- quick add: the gallery ---------- */
-/** Section types that are not offered: a linked block is added from "My saved blocks"; a carousel can't go in a modal. */
-const skipType = (k, inModal) => k === 'block' || (inModal && (k === 'heroCarousel' || k === 'hero3d'));
+/** Section types that are not offered: a linked saved section is added from "My saved sections"; a carousel can't go in a modal. */
+const skipType = (k, inModal) => k === 'block' || (inModal && (k === 'heroCarousel' || k === 'hero3d' || k === 'turn3d' || k === 'modelHero' || k === 'modelMenu'));
 
 /**
  * Everything the "+" gallery offers, as flat entries.
- * key: "b:<block id>" (saved block), "t:<template id>" (ready-made), "s:<section type>" (plain section).
+ * key: "b:<block id>" (saved section), "t:<template id>" (ready-made), "s:<section type>" (plain section).
  * group: "mine" | a BLOCK_GROUPS id | "plain" | "modals".
  * newModal: also offers ready-made modals ("m:<id>"), for making a new modal.
  */
@@ -29,10 +32,13 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
   ((cfg && cfg.blocks) || []).forEach((b) => {
     if (!b || !b.section || b.section.type === 'block' || !types[b.section.type]) return;
     if (inModal && b.section.type === 'heroCarousel') return;
-    out.push({ key: 'b:' + b.id, kind: 'block', id: b.id, group: 'mine', label: P(b.name) || 'Untitled block', type: b.section.type,
+    out.push({ key: 'b:' + b.id, kind: 'block', id: b.id, group: 'mine', label: P(b.name) || 'Untitled saved section', type: b.section.type,
       hint: (types[b.section.type] || {}).label || '', words: [P(b.note), (types[b.section.type] || {}).label].join(' ') });
   });
-  TEMPLATES.forEach((t) => {
+  if (!inModal && types.heroCarousel) adCarousels(cfg).forEach((a) => { const n = (a.slides || []).filter((x) => x && !x.hidden).length; // My carousels
+    out.push({ key: 'b:' + a.id, kind: 'block', id: a.id, group: 'mine', label: adName(a), type: 'heroCarousel', hint: 'Your carousel · ' + (a.source === 'tree' ? 'from your services' : n + (n === 1 ? ' slide' : ' slides')), words: 'carousel slider hero slides' }); });
+  out.push(...davinciEntries(cfg, { types, inModal }));
+  shownTemplates().forEach((t) => {
     if (!types[t.type] || skipType(t.type, inModal)) return;
     out.push({ key: 't:' + t.id, kind: 'template', id: t.id, group: t.group, label: t.label, type: t.type, hint: t.hint || '', words: (types[t.type] || {}).label || '' });
   });
@@ -46,9 +52,9 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
   return out;
 }
 /** Group names, in the order the gallery shows them. */
-export const GALLERY_GROUPS = [['recent', 'Used lately'], ['modals', 'Ready-made pop-ups'], ['mine', 'My saved blocks'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
+export const GALLERY_GROUPS = [['recent', 'Used lately'], ['modals', 'Ready-made pop-ups'], ['mine', 'My saved sections'], ['davinci', 'Made by Da Vinci'], ...BLOCK_GROUPS.filter((g) => g[0] !== 'mine'), ['recipes', 'Recipes: several sections in one go'], ['plain', 'Plain sections']];
 /** The filter chips over the gallery. */
-export const GALLERY_FILTERS = [['all', 'All'], ['modal', 'Ready-made pop-ups'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved blocks'], ['section', 'Plain sections']];
+export const GALLERY_FILTERS = [['all', 'All'], ['modal', 'Ready-made pop-ups'], ['template', 'Ready-made'], ['recipe', 'Recipes'], ['block', 'My saved sections'], ['davinci', 'Made by Da Vinci'], ['section', 'Plain sections']];
 
 const words = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** The topic chips (Intros, Photos, Services…): only topics that have entries among those given, in gallery order. */
@@ -86,14 +92,15 @@ export function pushRecentKey(list, key, max = 6) {
 }
 /**
  * The section to insert for a gallery entry (an array of sections for a recipe). blanks = SECTION_BLANK (data.js).
- * mode "linked" (default for saved blocks) shows the saved block; "copy" adds its own copy.
+ * mode "linked" (default for saved sections) shows the saved section; "copy" adds its own copy.
  */
-export function sectionForEntry(cfg, entry, blanks, mode = 'linked') {
+export function sectionForEntry(cfg, entry, blanks, mode = 'linked', category = '') {
   if (!entry) return null;
+  if (entry.kind === 'davinci') return keptSection(cfg, entry.id, { category, uid: rid });
   if (entry.kind === 'template') return sectionFromTemplate(entry.id);
   if (entry.kind === 'recipe') { const l = recipeSections(entry.id, blanks); return l.length ? l : null; }
   if (entry.kind === 'modal') { const l = modalTemplateSections(entry.id); return l.length ? l : null; }
-  if (entry.kind === 'block') { const b = blockById(cfg, entry.id); if (!b) return null; return mode === 'copy' ? copyOf(b) : placement(b.id); }
+  if (entry.kind === 'block') { const b = blockById(cfg, entry.id); if (!b) return null; return mode === 'copy' ? asTemplate(copyOf(b)) : placement(b.id); }
   if (entry.kind === 'section') { const mk = blanks && blanks[entry.id]; return { id: rid('s'), type: entry.id, ...(mk ? mk() : {}) }; }
   return null;
 }
@@ -116,7 +123,7 @@ export function moveWithin(list, from, to) {
 /** Places a section can be moved to: every page, and every modal (which can't take a carousel). */
 export function moveTargets(cfg, sec) {
   const out = [];
-  ((cfg && cfg.pages) || []).forEach((p) => { if (p && typeof p === 'object') out.push({ key: 'page:' + p.id, kind: 'page', id: p.id, label: 'Page · ' + (P(p.title) || p.id) }); });
+  ((cfg && cfg.pages) || []).forEach((p) => { if (p && typeof p === 'object') out.push({ key: 'page:' + p.id, kind: 'page', id: p.id, label: 'Page · ' + (P(p.title) || p.id) + (p.tryout ? ' (only you see it)' : '') }); });
   if (!(sec && sec.type === 'heroCarousel'))
     ((cfg && cfg.modals) || []).forEach((m) => { if (m && typeof m === 'object') out.push({ key: 'modal:' + m.id, kind: 'modal', id: m.id, label: 'Pop-up · ' + (m.name || P(m.title) || m.id) }); });
   return out;
@@ -166,6 +173,7 @@ export function editSlots(obj, fields, path = [], hidden = false, owners = []) {
       const own = { ...base, path: [...path, label, 'Box ' + (i + 1)], hidden: hidden || !!b.hidden };
       if (b.kind === 'text') out.push({ ...own, obj: b, key: 'text', kind: 'area', label: 'Words', opts: {}, media: false });
       else if (b.kind === 'button' && b.button && typeof b.button === 'object') out.push({ ...own, obj: b.button, key: 'label', kind: 'text', label: 'Button · words', opts: {}, media: false, parent: b, pkey: 'button' });
+      else if (b.kind === 'buttons') (b.items || []).forEach((x, n) => { if (x && x.button && typeof x.button === 'object') out.push({ ...own, hidden: own.hidden || !!x.hidden, obj: x.button, key: 'label', kind: 'text', label: 'Button ' + (n + 1) + ' · words', opts: {}, media: false, parent: x, pkey: 'button' }); });
       else if (b.kind === 'picture') out.push({ ...own, obj: b, key: 'media', kind: 'media', label: 'Picture', opts: {}, media: true });
     });
     else if (kind === 'list' && Array.isArray(obj[key])) obj[key].forEach((it, i) => {
@@ -213,7 +221,7 @@ export function matchMedia(slots, mediaId) {
 /**
  * Where a tapped part lives in the settings, from what the preview sends (embed.js describePick):
  * { kind: "section", host: "page"|"modal", hostId, list, index, sec, edit, block, linked } for a section
- *   (edit is the section to change: a linked block's saved section),
+ *   (edit is the section to change: a linked saved section's saved section),
  * { kind: "flow", flow, item, index } for a flow item, or null (the header, menu or footer).
  */
 export function locatePick(cfg, d) {
@@ -317,8 +325,8 @@ export const RECIPES = [
   { id: 'r-contact', label: 'Contact run: questions, contact form', hint: 'Answer the common questions before the form.', parts: ['faq', 'contact'] },
   { id: 'r-quote', label: 'Quote run: steps, quote request form', hint: 'How ordering works, then the quote form.', parts: ['steps', '@quote'] },
   { id: 'r-glance', label: 'Service at a glance: details, before and after, related, WhatsApp', hint: 'One service: picture and what is included, a before and after, related items and a WhatsApp band. For a page that fills itself from the services tree, use Create from services → A service page at a glance.', parts: ['service-detail', 'compare', 'related-auto', 'cta-whatsapp'] },
-  { id: 'r-papersizes', label: 'Paper sizes guide: A sizes, envelopes, Ask about a size', hint: 'The A sizes drawn to scale, the envelope sizes, then a short brief form with the picked size written in.', parts: ['paper-sizes', 'paper-sizes-envelopes', 'brief-size'] },
-  { id: 'r-papertypes', label: 'Paper types: nine common papers, Ask about a paper', hint: 'Coated, offset, duplex, kraft and more with filter chips, then a short brief form.', parts: ['paper-types', 'brief-paper'] },
+  { id: 'r-papersizes', label: 'Paper sizes guide: A sizes, envelopes, Ask about a size', hint: 'The A sizes drawn to scale, the envelope sizes, then a short brief form with the picked size written in.', parts: ['paper-sizes-3d', 'paper-sizes-envelopes', 'brief-size'] },
+  { id: 'r-papertypes', label: 'Paper types: nine common papers, Ask about a paper', hint: 'Coated, offset, duplex, kraft and more with filter chips, then a short brief form.', parts: ['paper-types-3d', 'brief-paper'] },
   { id: 'r-materials', label: 'Materials showcase: materials, Ask about this finish', hint: 'Materials with filter chips and soft-edged photos, then a short brief form.', parts: ['materials-soft', 'brief-finish'] },
   { id: 'r-project', label: 'Project story strip: before and after, steps, photos, quote', hint: 'Before and after, how it went, the photos (set the gallery to the project\'s Library category) and the client\'s words.', parts: ['compare', 'project-steps', 'gallery-latest', 'quotes'] },
   { id: 'r-campaign', label: 'Campaign landing: cut-out hero, planner, brief form, WhatsApp', hint: 'Everything a campaign page needs, top to bottom.', parts: ['fl-hero-cutout', 'planner-tiles', 'brief-campaign', 'cta-whatsapp'] },

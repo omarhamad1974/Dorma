@@ -19,6 +19,11 @@ export const markState = (n) => (!n || !n.pics ? '' : !n.marked ? 'none' : n.mar
 /** The same in words: "6 of 24 for the website". */
 export const markWords = (n) => (!n || !n.pics ? 'no pictures' : n.marked + ' of ' + n.pics + ' for the website');
 
+/** The filters of the Library that are on, and how to switch them off. How the list is sorted is not a filter. */
+const FILTERS = { cat: '', kind: '', q: '', use: '', mark: '', div: '', hidden: false, social: false, dupes: false };
+export const filtersOn = (lib) => Object.keys(FILTERS).filter((k) => (lib[k] || FILTERS[k]) !== FILTERS[k]).length;
+export const clearFilters = (lib) => Object.assign(lib, FILTERS);
+
 /** The Library grid's sizes: [id, name, narrowest card in px]. */
 export const LIB_SIZES = [['s', 'Small', 104], ['m', 'Medium', 180], ['l', 'Large', 290]];
 const SIZE_KEY = 'dorma.libSize';

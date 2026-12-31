@@ -6,6 +6,8 @@
    4. Address and check, then Create. The new site opens in its own studio at ?site=<id>#admin.
    Dorma is the default site and is never changed by any of this. Model: sitekits.js. */
 import { makeOwnCopies } from './libtools';
+import { markShared } from './sharedlib';
+import { filesChoice } from './sharedlibpanel';
 import './sites.css';
 import { h, esc, clone, mediaNode } from './core';
 import { Store, media, ownsMediaPath, normalize, listSites, createSite, renameSite, deleteSite, unpublishSite, listKits, kitConfig, saveKit, deleteKit, sitesWhere } from './store';
@@ -13,7 +15,7 @@ import { card, toast, goToSlot, libBrowser, IC } from './admin';
 import { askConfirm } from './confirmdlg';
 import { catFamily } from './libcats';
 import {
-  BUILTIN_KITS, SITE_TYPES, typeName, kitById, kitSlots, kitPages, kitThumbSvg, siteIdFrom, siteIdOk, siteAddress, guessSlots, categoryCount,
+  BUILTIN_KITS, SITE_TYPES, typeName, kitById, kitSlots, kitPages, siteIdFrom, siteIdOk, siteAddress, guessSlots, categoryCount,
   buildFromKit, buildFromCopy, kitFromSite, placeholderGroups, sizeKB, siteOwnUrl, builtSite,
 } from './sitekits';
 import { rootUrl } from '../config';
@@ -32,6 +34,8 @@ const blankWizard = () => ({ step: 1, kit: null, brand: { name: '', nameAr: '', 
   keepColours: true, keepPosts: false, keepProducts: false, slots: null, id: '', idEdited: false, busy: false, error: '', made: '' });
 
 async function loadBuilt() { try { const r = await fetch(rootUrl() + 'sites.json?t=' + Date.now(), { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } }
+/** A picture of the kit's home page (with the built-in scenes). */
+const kitPicture = (k) => h('div', { class: 'sk-thumb' }, h('img', { src: `${import.meta.env.BASE_URL}templates/kits/${k.id}.webp`, alt: '', loading: 'lazy' }));
 async function refresh() { [SP.sites, SP.kits, SP.built] = await Promise.all([listSites(), listKits(), loadBuilt()]); }
 
 /* ---------- small fields (they don't touch the site draft) ---------- */
@@ -115,7 +119,7 @@ function placeholdersCard() {
 /* ---------- kits ---------- */
 function kitsCard(redraw) {
   const grid = h('div', { class: 'sk-kits' });
-  BUILTIN_KITS.forEach((k) => grid.append(h('div', { class: 'sk-kit' }, h('div', { class: 'sk-thumb', html: kitThumbSvg(k) }), h('b', { text: typeName(k.type) }), h('span', { class: 'hint', text: kitPages(k).join(' · ') }))));
+  BUILTIN_KITS.forEach((k) => grid.append(h('div', { class: 'sk-kit' }, kitPicture(k), h('b', { text: typeName(k.type) }), h('span', { class: 'hint', text: kitPages(k).join(' · ') }))));
   const saved = h('div', { class: 'sk-sites' });
   (SP.kits || []).forEach((k) => saved.append(h('div', { class: 'sk-site' }, h('div', { class: 'sk-site-t' }, h('b', { text: k.name }), h('span', { class: 'mono', text: [typeName(k.kind), when(k.created_at), k.kb + ' KB'].join(' · ') }), k.note ? h('span', { class: 'hint', text: k.note }) : null),
     h('div', { class: 'sk-site-a' }, Store.isOwner ? h('button', { class: 'btn sm danger', type: 'button', text: 'Delete', onclick: () => askConfirm({ msg: 'Delete the kit "' + k.name + '"? Sites made from it stay as they are.', yesLabel: 'Delete', yes: async () => { if (await deleteKit(k.id)) { await refresh(); redraw(); } else toast("Couldn't delete it."); } }) }) : null))));
@@ -156,7 +160,7 @@ function wizard(redraw) {
     const pick = (kit) => { W.kit = kit; W.slots = null; go(2); };
     const grid = h('div', { class: 'sk-kits pick' });
     BUILTIN_KITS.forEach((k) => grid.append(h('button', { type: 'button', class: 'sk-kit' + (W.kit && W.kit.id === k.id ? ' on' : ''), onclick: () => pick({ kind: 'builtin', id: k.id }) },
-      h('div', { class: 'sk-thumb', html: kitThumbSvg(k) }), h('b', { text: typeName(k.type) }), h('span', { class: 'sk-kit-n', text: k.hint }), h('span', { class: 'hint', text: kitPages(k).join(' · ') }))));
+      kitPicture(k), h('b', { text: typeName(k.type) }), h('span', { class: 'sk-kit-n', text: k.hint }), h('span', { class: 'hint', text: kitPages(k).join(' · ') }))));
     const others = h('div', { class: 'sk-kits pick' });
     others.append(h('button', { type: 'button', class: 'sk-kit' + (W.kit && W.kit.kind === 'copy' ? ' on' : ''), onclick: () => pick({ kind: 'copy', id: 'copy', name: 'Copy of ' + (P(D.site.brand) || 'this site') }) },
       h('div', { class: 'sk-thumb sk-copy', html: '<span>⧉</span>' }), h('b', { text: 'Copy this site' }), h('span', { class: 'sk-kit-n', text: 'Every page, pop-up, flow, colour and Library picture of ' + (P(D.site.brand) || 'this site') + ', with the new brand on it.' })));
@@ -224,6 +228,7 @@ function wizard(redraw) {
         h('dt', { text: 'Languages' }), h('dd', { text: { both: 'English and Arabic', en: 'English', ar: 'Arabic' }[W.brand.languages] }),
         pages.length ? h('dt', { text: 'Pages' }) : null, pages.length ? h('dd', { text: pages.join(' · ') }) : null,
         builtin ? h('dt', { text: 'Pictures' }) : null, builtin ? h('dd', { text: kitSlots(builtin).map((s) => s.label + ': ' + (W.slots[s.key] ? P(((D.categories || []).find((c) => c.id === W.slots[s.key]) || {}).label) || W.slots[s.key] : 'empty for now')).join(' · ') }) : null),
+      Store.siteId ? null : filesChoice(W.share !== false, (v) => { W.share = v; }, !!W.busy),
       h('p', { class: 'hint', text: 'The site is made as a draft. Nothing is public until you press Publish in its studio. Dorma does not change.' }));
     W._okId = okId;
   }
@@ -247,10 +252,11 @@ function wizard(redraw) {
         }
         cfg = normalize(cfg);
         if (sizeKB(cfg) > 4000) throw new Error('This site is very large (' + sizeKB(cfg) + ' KB). Leave out the blog posts or products and try again.');
-        // pictures brought in from this site or the kit get their own copies in the new site's folder, so no file is shared
-        const api = media();
-        if (api) { const id = W.id, r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id), (p) => api.copy(p, id));
+        // pictures brought in from this site or the kit: Dorma's stored files, or their own copies in the new site's folder
+        const api = media(), share = W.share !== false && !Store.siteId;
+        if (api) { const id = W.id, r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id) || (share && ownsMediaPath(p, '')), (p) => api.copy(p, id));
           if (r.failed) throw new Error(r.failed + " pictures couldn't be copied into the new site's folder. Check the connection and try again."); }
+        if (share) markShared(cfg);
         const err = await createSite(W.id, W.brand.name.trim(), builtin ? builtin.type : 'saved', builtin ? builtin.id : W.kit.kind === 'copy' ? 'copy' : W.kit.id, cfg);
         if (err) throw new Error(err);
         W.made = W.id; W.busy = false; await refresh(); redraw();

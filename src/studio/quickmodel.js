@@ -12,8 +12,8 @@ export const TILES = [
   { id: 'messages', label: 'Messages', panel: 'inbox', icon: 'inbox', badge: 'unread' },
   { id: 'clients', label: 'Clients and leads', panel: 'clients', icon: 'clients' },
   { id: 'presentations', label: 'Presentations', panel: 'proposals', icon: 'present', badge: 'newOpens' },
-  { id: 'priceRequests', label: 'Price requests', panel: 'rfq', icon: 'price', badge: 'rfq' },
-  { id: 'socialPost', label: 'Social post', panel: 'social', icon: 'social' },
+  { id: 'portfolio', label: 'Portfolio PDF', panel: 'portfolio', icon: 'present' },
+  { id: 'socialPost', label: 'Make a post', panel: 'social', icon: 'social' },
   { id: 'heroSlides', label: 'Hero slides', panel: 'pages', first: 'heroCarousel', icon: 'slides' },
   { id: 'products', label: 'Products', panel: 'shop', icon: 'shop' },
   { id: 'catalogues', label: 'Catalogues', panel: 'catalogues', icon: 'shop' },
@@ -23,12 +23,12 @@ export const TILES = [
   { id: 'logo', label: 'Logo', panel: 'logo', icon: 'design' },
   { id: 'translations', label: 'Missing texts', panel: 'langcheck', icon: 'lang' },
   { id: 'calendar', label: 'Posting calendar', panel: 'socialCal', icon: 'clock' },
-  { id: 'oneClick', label: 'One click social', panel: 'socialQuick', icon: 'social' },
   { id: 'wishLists', label: 'Wish lists', panel: 'wishlists', icon: 'clients', badge: 'wishes' },
   { id: 'health', label: 'Health check', panel: 'health', icon: 'care' },
   { id: 'backups', label: 'Backups', panel: 'backups', icon: 'care' },
   /* more jobs, used by the workspaces (workspaces.js) and open to Choose my tiles */
   { id: 'styles', label: 'Whole look', panel: 'style', icon: 'design' },
+  { id: 'davinciTile', label: 'Da Vinci', panel: 'davinci', icon: 'design' },
   { id: 'textLook', label: 'Text', panel: 'text', icon: 'design' },
   { id: 'cardsLook', label: 'Cards', panel: 'cards', icon: 'design' },
   { id: 'buttonsLook', label: 'Buttons', panel: 'buttons', icon: 'design' },
@@ -36,26 +36,28 @@ export const TILES = [
   { id: 'motionLook', label: 'Motion', panel: 'motion', icon: 'design' },
   { id: 'services', label: 'Services', panel: 'categories', icon: 'content' },
   { id: 'printFormsTile', label: 'Print order forms', panel: 'printForms', icon: 'content' },
+  { id: 'printCostsTile', label: 'Print price calculator', panel: 'printCosts', icon: 'clients' },
   { id: 'needsTile', label: 'Solution finder', panel: 'needs', icon: 'content' },
   { id: 'popups', label: 'Pop-ups', panel: 'modals', icon: 'content' },
   { id: 'library', label: 'Library', panel: 'media', icon: 'library' },
   { id: 'stock', label: 'Free stock photos', panel: 'stock', icon: 'search' },
   { id: 'mockupsTile', label: 'Product mockups', panel: 'mockups', icon: 'library' },
-  { id: 'videoTemplates', label: 'Video templates', panel: 'socialTemplates', icon: 'slides' },
-  { id: 'videoMaker', label: 'Video maker', panel: 'socialVideo', icon: 'slides' },
-  { id: 'postPictures', label: 'Post pictures', panel: 'socialImage', icon: 'social' },
-  { id: 'carouselPosts', label: 'Carousel posts', panel: 'socialCarousel', icon: 'social' },
+  { id: 'videoTemplates', label: 'Video from a template', panel: 'socialTemplates', icon: 'slides' },
+  { id: 'videoMaker', label: 'Video', panel: 'socialVideo', icon: 'slides' },
+  { id: 'carouselPosts', label: 'My carousels', panel: 'carouselLib', icon: 'social' },
+  { id: 'contentPlanTile', label: 'Content plan', panel: 'contentPlan', icon: 'social' },
   { id: 'campaignTile', label: 'Campaign builder', panel: 'campaigns', icon: 'social' },
   { id: 'campaignResultsTile', label: 'Campaign results', panel: 'campaignResults', icon: 'social' },
   { id: 'pipelineTile', label: 'Sales pipeline', panel: 'pipeline', icon: 'clients' },
-  { id: 'blocks', label: 'Saved blocks', panel: 'blockLib', icon: 'outline' },
+  { id: 'blocks', label: 'Saved sections', panel: 'blockLib', icon: 'outline' },
   { id: 'seoTile', label: 'Google and sharing', panel: 'seo', icon: 'search' },
   { id: 'brand', label: 'Site basics', panel: 'site', icon: 'lang' },
   { id: 'otherSites', label: 'Other sites', panel: 'sites', icon: 'home' },
-  { id: 'team', label: 'Team', panel: 'team', icon: 'clients' }
+  { id: 'team', label: 'Team', panel: 'team', icon: 'clients' },
+  { id: 'dishTile', label: 'Dish of the Day', panel: 'dish', icon: 'dish', badge: 'dish' }
 ];
 export const MAX_TILES = 8;
-export const DEFAULT_TILES = ['editPage', 'addNews', 'addPhotos', 'messages', 'clients', 'presentations', 'priceRequests', 'socialPost'];
+export const DEFAULT_TILES = ['editPage', 'addNews', 'addPhotos', 'messages', 'clients', 'presentations', 'printCostsTile', 'socialPost'];
 const byId = id => TILES.find(t => t.id === id);
 
 /**

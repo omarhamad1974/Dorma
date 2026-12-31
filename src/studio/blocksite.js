@@ -1,12 +1,12 @@
 /* ================= REUSABLE BLOCK SECTIONS · SITE =================
    How the block section types look on the site: Photo grid (filters, click to enlarge), Cards, Image and text,
    Questions and answers, Team, Logo wall and Steps. Their settings are in data.js (SECTION_TYPES); templates and
-   linked blocks are in blocks.js. Everything here works the same on a page, in a modal and in a saved block. */
+   linked saved sections are in blocks.js. Everything here works the same on a page, in a modal and in a saved section. */
 import { styleKind } from './secstyle';
 import './blocks.css';
 import { gsap } from 'gsap';
 import { galleryPhotos, photoKey, faqJsonLd } from './blocks';
-import { $, $$, h, esc, ui, richText, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, captionFor, captionShown, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
+import { $, $$, h, esc, ui, richText, reduce, ease, mediaBox, mediaNode, mediaItem, mediaUrl, overlayEl, captionEl, captionFor, captionShown, eyebrowEl, emphasize, buttonEl, flowBlock, runAction, iconSvg, categoryLabel, plain, pad, ARROW_SVG } from './core';
 import { waIcon } from './waicon';
 import { viewerWanted, openViewer } from './viewer';
 import { arrangeOf } from './cardarrange';
@@ -66,7 +66,7 @@ function gallerySection(cfg, sec) {
   if (by !== "none") {
     /* by category: the ticked categories, or the sub-categories of the one it fills from; each takes the pictures under it */
     const byCat = by === "category" && sec.source === "library";
-    const keys = byCat ? filterCategories(cfg, items.map((x) => x._key), { picked: Array.isArray(sec.categories) ? sec.categories : [] })
+    const keys = byCat ? filterCategories(cfg, items.map((x) => x._key), { picked: Array.isArray(sec.categories) ? sec.categories : [], main: !!sec.filterMain })
       : [...new Set(items.map((x) => x._key).filter(Boolean))];
     const hit = (x, v) => !v || x._key === v || (byCat && inCategory(cfg, x._key, v));
     if (keys.length > 1) w.append(filterBar(keys.map((k) => [k, by === "category" ? categoryLabel(cfg, k) || k : k]), sec.allLabel, (v) => applyFilter(items, (x) => hit(x, v), (on) => setCount(on.length))));
@@ -130,17 +130,20 @@ function cardsSection(cfg, sec) {
 
 /* ---------- Image and text ---------- */
 function imageTextSection(cfg, sec) {
+  const fl = sec.flowId ? flowBlock(cfg, sec.flowId, { display: sec.flowDisplay || "" }) : null; // a flow beside the picture
+  if (fl && sec.flowOnly) sec = { ...sec, eyebrow: "", title: "", text: "", bullets: [], button: null, button2: null };
   const txt = h("div", { class: "bk-it-txt" }), eb = eyebrowEl("", sec.eyebrow); if (eb) txt.append(eb);
   if (sec.title) txt.append(h("h2", { class: "h2", text: sec.title }));
   if (sec.text) txt.append(richText("p",{class: "lede"},sec.text,{emph:true}));
   if ((sec.bullets || []).length) txt.append(h("ul", { class: "bk-bul" }, ...sec.bullets.map((b) => h("li", { text: b }))));
   const btns = [buttonEl(cfg, sec.button), buttonEl(cfg, sec.button2, "arrow-link")].filter(Boolean); if (btns.length) txt.append(h("div", { class: "bk-btns" }, ...btns));
+  if (fl) txt.append(h("div", { class: "bk-it-flow" }, fl.el));
   const pic = sec.media ? mediaBox(cfg, sec.media, { ratio: ratioNum(sec.ratio), res: 1400, cls: "kb-scrub" }) : null; if (pic) pic.style.aspectRatio = ratioCss(sec.ratio);
   const fig = pic ? h("figure", { class: "bk-it-pic" }, pic, (sec.caption || []).length ? captionFor(cfg, sec.media, sec.caption) : null) : null;
   const split = ["33", "40", "50", "60", "67"].includes(String(sec.split)) ? String(sec.split) : "50";
   const row = h("div", { class: "bk-it side-" + (sec.side === "right" ? "right" : "left") + " sp-" + split + " va-" + (sec.valign === "start" ? "start" : "center") + " ph-" + (sec.phoneFirst === "text" ? "text" : "media") + (fig ? "" : " no-pic") }, fig, txt);
   const s = h("section", { class: "sec bk-sec it-sec" }, h("div", { class: "wrap" }, row));
-  s._seq = { timing: sec.timing, parts: [["eyebrow", eb, 0], ["title", $(".h2", txt), .1], ["text", $(".lede", txt), .2], ["more", $(".bk-btns", txt), .35], ["media", fig, .05]] };
+  s._seq = { timing: sec.timing, parts: [["eyebrow", eb, 0], ["title", $(".h2", txt), .1], ["text", $(".lede", txt), .2], ["more", $(".bk-btns", txt), .35], ["media", fig, .05], ["flow", fl, .45]] };
   return s;
 }
 

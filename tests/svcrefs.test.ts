@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 // @ts-ignore plain JS module
-import { parseRefs, matchEntries, applyImport, exportRefs, refsToUse, refPrompt, categoryOf, servicesNamed, linkLoose, nameChanges, applyNames, namesToGlossary, writePlan, serviceRequest, applyWritten, cleanRef } from '../src/studio/svcrefs.js';
+import { parseRefs, matchEntries, applyImport, exportRefs, refsToUse, refPrompt, categoryOf, servicesNamed, linkLoose, nameChanges, applyNames, namesToGlossary, writePlan, serviceRequest, applyWritten, cleanRef, refStatus, refCounts } from '../src/studio/svcrefs.js';
 import { cleanService, serviceUser, serviceSystem, readService } from '../supabase/functions/ai-write/servicewrite';
 import { cleanRequest, systemPrompt, cleanFill, fillSystem } from '../supabase/functions/ai-write/prompt';
 
@@ -203,5 +203,35 @@ describe('writePlan: only the services I pick', () => {
     expect(none.length).toBe(0);
     const p: any[] = writePlan(cfg, { parts: ['short'], only: 'all', which: 'pick', ids: ['b'] as string[] });
     expect(p.map((x) => x.id)).toEqual(['b']);
+  });
+});
+
+describe('which services have a reference', () => {
+  it('tells none, part and full apart, and whose reference is used meanwhile', () => {
+    const cfg = tree();
+    const get = (id: string) => refStatus(cfg).find((r: any) => r.id === id)!;
+    const set = (id: string, ref: any) => { cfg.categories.find((c: any) => c.id === id).ref = ref; };
+    set('design', { brief: 'Explain it', links: [{ url: 'https://example.com' }] });
+    set('graphic', { brief: 'Only a brief', links: [{ url: '' }] });
+    expect(get('design').state).toBe('full');
+    expect(get('graphic')).toMatchObject({ state: 'part', brief: true, links: 0 });
+    expect(get('pres')).toMatchObject({ state: 'none', from: 'design' });
+    expect(get('agency')).toMatchObject({ state: 'none', from: '' });
+    set('design', { brief: 'Explain it', off: true });
+    expect(get('pres').from).toBe('');
+  });
+  it('leaves services hidden for now out of the missing count', () => {
+    const cfg = tree(), before = refCounts(cfg);
+    expect(before.missing).toBe(before.services);
+    cfg.categories.find((c: any) => c.id === 'design').off = true;
+    expect(refStatus(cfg).find((r: any) => r.id === 'graphic')!.hidden).toBe(true);
+    expect(refCounts(cfg).missing).toBe(before.missing - 3);
+  });
+});
+
+describe('Arabic lines with English words in them', () => {
+  it('stay the Arabic brief', () => {
+    const e = parseRefs('#### 2.4 UV DTF | طباعة UV DTF\n\nCompare UV DTF by surface.\n\nقارن بين الطباعة والقص وUV DTF حسب السطح.').entries[0] as any;
+    expect([e.brief, e.briefAr]).toEqual(['Compare UV DTF by surface.', 'قارن بين الطباعة والقص وUV DTF حسب السطح.']);
   });
 });

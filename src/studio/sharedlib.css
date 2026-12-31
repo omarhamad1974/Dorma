@@ -1,0 +1,30 @@
+/* Library › Dorma's folders (sharedlibpanel.js) */
+.shl{display:grid;gap:12px;min-width:0}
+.shl .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.shl p{margin:0}
+.shl-err{color:var(--bad)}
+.shl-tree,.shl-chips{list-style:none;margin:0;padding:0}
+.shl-tree{max-height:min(56vh,460px);overflow:auto;border:1px solid var(--faint);border-radius:10px}
+.shl-tree li{padding-inline-start:calc(var(--d,0)*22px + 6px)}
+.shl-tree li+li{border-top:1px solid var(--faint)}
+.shl-tree li.hint{padding:12px}
+.shl-row{display:flex;align-items:center;min-height:44px}
+.shl-row label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:8px 10px 8px 0;cursor:pointer}
+.shl-row label span{flex:1;min-width:0;overflow-wrap:anywhere}
+.shl-row small{color:var(--muted);white-space:nowrap}
+.shl-row input{width:18px;height:18px;flex:none}
+.shl-fold{flex:none;width:36px;height:40px;border:0;background:none;color:var(--fg);font-size:1.2rem;line-height:1}
+button.shl-fold{cursor:pointer}
+.shl-fold.on{transform:rotate(90deg)}
+.shl-chips{display:flex;flex-wrap:wrap;gap:6px}
+.shl-chips li{border:1px solid var(--faint);border-radius:999px;padding:4px 12px;font-size:.82rem}
+.shl-look{display:grid;gap:8px;min-width:0}
+.shl-tag{position:absolute;top:4px;inset-inline-start:4px;background:var(--accent);color:#06070b;border-radius:6px;padding:1px 6px;font-size:.62rem;font-style:normal;font-weight:700}
+.shl-files{border:1px solid var(--faint);border-radius:10px;padding:10px 14px;margin:12px 0;display:grid;gap:6px;min-width:0}
+.shl-files legend{padding:0 6px;font-weight:600}
+.shl-opt{display:flex;gap:10px;align-items:flex-start;min-height:44px;cursor:pointer}
+.shl-opt input{margin-top:4px;flex:none}
+.shl-opt small{display:block;color:var(--muted)}
+.shl-q{width:100%;min-height:44px;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--faint);border-radius:10px;padding:8px 12px}
+.shl input[type=checkbox],.shl-opt input{accent-color:var(--accent)}
+.shl-src{width:fit-content}

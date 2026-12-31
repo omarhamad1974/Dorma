@@ -21,7 +21,10 @@ import { quickOfferCard, offerData, priceCard, offerKitPanel, offerSummary } fro
 import { offerMedia } from './offer';
 import { catalogueCard } from './catalogueoffer';
 import { snapshotMedia } from './shop';
+import { isPortfolio } from './portfolio';
 
+/** The presentations: portfolios sit in the same table and have their own tab (portfoliopanel.js). */
+const presentations = () => (Proposals.rows || []).filter(r => !isPortfolio(r));
 const today = () => new Date().toISOString().slice(0, 10);
 const VIEW = { show: "active", quick: false };
 const linkOf = slug => location.origin + location.pathname + location.search + "#for/" + slug;
@@ -58,7 +61,7 @@ function newRow(data, extra = {}) {
 
 function drawPanel(body) {
   const rows = Proposals.rows, T0 = today();
-  const archived = rows.filter(r => r.status === "archived"), active = rows.filter(r => r.status !== "archived");
+  const archived = presentations().filter(r => r.status === "archived"), active = presentations().filter(r => r.status !== "archived");
   body.append(h("p", { class: "adm-intro" },
     "A presentation is a small website made for one client or lead: a proposal, a specific offer, a showcase of work, or anything you want to show them. It has their name and logo, the date, your brief (a short letter to them), the service pages you pick and your signature, in the site's look. ",
     "Send them its link, or link it to a client in Clients and only their sign-ins can open it. Changes save straight away, and service pages follow what you publish on the main site."));
@@ -93,7 +96,7 @@ function drawPanel(body) {
   }
   const stateText = r => { const s = proposalState(r, T0), st = Proposals.stats[r.id];
     return KIND_SHORT[(r.data && r.data.kind) || "proposal"] + " · " + STATUS_NAME[s] + (r.access === "account" ? " · sign-in only" : "") + (r.data && r.data.frozen ? " · frozen" : "") + (st && st.opens ? " · opened " + st.opens + "×" : "") + (st && st.fresh ? " · " + st.fresh + " new" : "") + (offerSummary(r.data) ? " · " + offerSummary(r.data) : ""); };
-  masterDetail(body, { items: () => (VIEW.show === "archived" ? Proposals.rows.filter(r => r.status === "archived") : Proposals.rows.filter(r => r.status !== "archived")),
+  masterDetail(body, { items: () => (VIEW.show === "archived" ? presentations().filter(r => r.status === "archived") : presentations().filter(r => r.status !== "archived")),
     selKey: "proposal", label: nameOf, kind: stateText, detail: (r, redrawList) => detail(r, redrawList) });
 }
 
@@ -429,7 +432,7 @@ function kitPanel(body) {
   const K = kit(), touchKit = () => scheduleSave();
   body.append(h("p", { class: "adm-intro" }, "Templates are ready-made briefs. A new proposal starts with the default one, and any proposal can switch to another under Brief → Use template, then edit its own copy. Changing a template here doesn't change proposals that already used it. Templates are saved with the site settings, like the AI writing presets."));
   /* preview with a real client */
-  const rows = (Proposals.rows || []).filter(x => x.status !== "archived");
+  const rows = presentations().filter(x => x.status !== "archived");
   const SAMPLE = { client: { name: { en: "Sample client", ar: "عميل تجريبي" } }, date: today(), services: [], sign: { name: K.sender, company: K.company } };
   const pv = { id: rows[0] ? rows[0].id : "" };
   const sampleData = () => { const x = rows.find(y => y.id === pv.id); return x ? { ...normalizeProposal(x.data), sign: { ...normalizeProposal(x.data).sign, name: (x.data.sign && x.data.sign.name && (x.data.sign.name.en || x.data.sign.name.ar)) ? x.data.sign.name : K.sender } } : SAMPLE; };

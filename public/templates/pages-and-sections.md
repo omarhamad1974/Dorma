@@ -21,7 +21,7 @@ Section lines:
 
 - Section: the section type. One of: Hero carousel, Hero, Banner, Division, Chapters, Numbers, About, Clients,
   Card grid, Accordion, Timeline, Flow strip, Wide banner, Call to action, Blog posts, Text article,
-  Feature list, Testimonials, Quote request form, Contact form, Catalog, Image (Photo only), Video, Services, Shop, Logo, Photo grid,
+  Feature list, Testimonials, Quote request form, Contact form, Catalog, Image (Photo only), Video, Services, Shop, Your picks, Logo, Photo grid,
   Cards, Image and text, Questions and answers, Team, Logo wall, Steps, Saved block.
 - Saved block: the name of a block made in the studio (Blocks, flows and modals → Blocks). It is placed linked:
   edit it once under Blocks and every page that shows it changes.
@@ -295,6 +295,12 @@ Layout: Grid of cards
 Filters: Above the products
 
 ---
+Section: Your picks
+Heading: Your picks
+Title when nothing is picked: Nothing picked yet
+Text when nothing is picked: Tap the heart on anything you like.
+
+---
 Section: Services
 Eyebrow: Services
 Heading: What we do
@@ -428,6 +434,27 @@ Effect: Coverflow (pictures turn towards you)
 Slides: Pictures from Library categories (fills itself)
 
 ---
+Section: 3D object on scroll
+The object: Product box
+
+---
+Section: 3D opening (one large model)
+Title: Built to be noticed
+Layout: A very large title behind the model
+
+---
+Section: 3D model gallery (pick one to turn it)
+Heading: Our products in 3D
+
+---
+Section: 3D tour (points to tap on a model)
+Heading: Look around the booth
+
+---
+Section: 3D service menu (your services, each with a model)
+Heading: What we make
+
+---
 Section: Animation
 Heading: Ideas that move
 Words: Beside it, animation at the end
@@ -483,6 +510,283 @@ Section: Branches
 Heading: Our branches
 
 ---
+Section: Prints itself
+Title at the end: It ends in your hands
+
+---
+Section: Very big title with a wide picture
+Title: Say it in one line
+
+---
+Section: One sentence that inks in while scrolling
+The sentence: One team, one roof
+
+---
+Section: Swatch book
+Heading: Say it in one line
+
+---
+Section: Prints that pile up
+Heading: Say it in one line
+
+---
+Section: Loose sheets
+Heading: Say it in one line
+
+---
+Section: Words beside a picture that follows them
+Title at the top: Say it in one line
+
+---
+Section: Tear-off ticket contact
+Heading: Say it in one line
+
+---
+Section: Walk in through your name
+Title at the end: Be seen
+
+---
+Section: Full-screen picture with a giant title
+Title: Say it in one line
+
+---
+Section: Pictures along a road
+Heading: Say it in one line
+
+---
+Section: Giant list of services
+Heading: Say it in one line
+
+---
+Section: Full screens, one after the other
+Heading: Say it in one line
+
+---
+Section: Tall panels that open wide
+Heading: Say it in one line
+
+---
+Section: Giant contact lines
+Heading: Say it in one line
+
+---
+Section: Turning cube of your pictures
+Title: Say it in one line
+
+---
+Section: A frame that opens into a full scene
+Title: Say it in one line
+
+---
+Section: Picture tiles that open
+Heading: Say it in one line
+
+---
+Section: Services as scenes of a film
+Heading: Say it in one line
+
+---
+Section: Frames that open like curtains
+Heading: Say it in one line
+
+---
+Section: Cards in a spotlight
+Heading: Say it in one line
+
+---
+Section: Contact beside an open form
+Heading: Say it in one line
+
+---
+Section: Giant title behind a 3D model
+Title: Say it in one line
+
+---
+Section: Title in a soft panel with a model or picture
+Title: Say it in one line
+
+---
+Section: Services with a 3D model beside them
+Heading: Say it in one line
+
+---
+Section: Product tiles
+Heading: Say it in one line
+
+---
+Section: Pictures standing on shelves
+Heading: Say it in one line
+
+---
+Section: Rounded colour cards
+Heading: Say it in one line
+
+---
+Section: Soft contact panel
+Heading: Say it in one line
+
+---
+Section: A poster that breaks into your services
+Title: Say it in one line
+
+---
+Section: Title among blocks of colour
+Title: Say it in one line
+
+---
+Section: Services that fall into place
+Heading: Say it in one line
+
+---
+Section: Chequerboard of pictures and words
+Heading: Say it in one line
+
+---
+Section: Posters sliding past each other
+Heading: Say it in one line
+
+---
+Section: Three posters
+Heading: Say it in one line
+
+---
+Section: Contact as big colour blocks
+Heading: Say it in one line
+
+---
+Section: Magazine cover
+Title: Say it in one line
+
+---
+Section: Article opening
+Title: Say it in one line
+
+---
+Section: Contents page of your services
+Heading: Say it in one line
+
+---
+Section: Services as magazine spreads
+Heading: Say it in one line
+
+---
+Section: Pictures laid out like a magazine
+Heading: Say it in one line
+
+---
+Section: Three columns
+Heading: Say it in one line
+
+---
+Section: Postcard contact
+Heading: Say it in one line
+
+---
+Section: Carousel in the page's style
+Heading: Say it in one line
+
+---
+Section: Opening made of moving dots
+Title: Say it in one line
+
+---
+Section: Your work on a computer, tablet and phone
+Title: Say it in one line
+
+---
+Section: Printed cards that reveal
+Heading: Say it in one line
+
+---
+Section: Print the webpage
+Title: From your screen to paper
+
+---
+Section: CMYK reveal
+Title: Four inks, every colour
+
+---
+Section: Print and cut
+Title: Cut to any shape
+
+---
+Section: Binding
+Title: From loose sheets to a booklet
+
+---
+Section: Content factory
+Title: One idea. Every format.
+Ideas:
+- New collection
+- Join our event
+
+---
+Section: Knowledge hub
+Title: Say it once, in one place
+
+---
+Section: Connected ecosystem
+Title: One business. One digital ecosystem.
+
+---
+Section: Physical to digital
+Title: Print that keeps talking
+
+---
+Section: Update once
+Title: Change it once
+
+---
+Section: I need help with
+Start of the title: I need help with
+
+---
+Section: Two doors
+Heading over the doors: Two teams, one roof
+
+---
+Section: Photos on the table
+Heading: Go on, move things around
+
+---
+Section: Conversation
+Heading: Who are we?
+
+---
+Section: Piled cards
+Heading: What we do
+
+---
+Section: Soft shape
+Title: Say it in one line
+
+---
+Section: Chat contact
+Heading: So, what are you planning?
+
+---
+Section: Your name on it
+Heading: Your name on it
+
+---
+Section: Pick one
+Heading: Which one suits you?
+
+---
+Section: Photo steps
+Heading: How it is made
+
+---
+Section: Video in a phone
+Title: See us at work
+YouTube link: https://www.youtube.com/shorts/dQw4w9WgXcQ
+
+---
+Section: Moving dots that become a video
+Title: Watch how it is made
+YouTube link: https://www.youtube.com/shorts/dQw4w9WgXcQ
+
+---
 Section: Paper sizes guide
 Eyebrow: Paper sizes
 Heading: Which size do you need?
@@ -503,3 +807,15 @@ Steps:
   Text: We share ideas and samples.
 - Title: Deliver
   Text: On site, on time.
+
+---
+Section: Specifications
+Heading: Specifications
+
+---
+Section: Sets and bundles
+Heading: Sets
+
+---
+Section: Search box
+Heading: Search

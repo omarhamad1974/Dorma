@@ -11,7 +11,9 @@ import './shop.css';
 import { gsap } from 'gsap';
 import { $, $$, h, esc, richText, LANG, reduce, mediaBox, mediaItem, mediaNode, eyebrowEl, emphasize, renderProse, plain, ARROW_SVG, runAction } from './core';
 import { Store, wishGet, wishSave, wishSend } from './store';
-import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, photoBackdrop, productPictures, MAX_QTY } from './shop';
+import { shopProducts, typesIn, bandsFor, bandLabel, filterProducts, priceShown, priceText, sectionShowsPrices, minQty, cleanQty, wishAdd, wishClean, productById, typeName, productJsonLd, productLink, photoBackdrop, productPictures, picksNote, MAX_QTY } from './shop';
+import { withNote } from './asknote';
+import { waIcon } from './waicon';
 import { youtubeId, embedUrl, thumbUrl } from './video';
 import { needsLogo, readySetup, logoHeld, logoState } from './logopreview';
 import { paintLogo, logoBar, hasLogo } from './logopreviewsite';
@@ -42,6 +44,7 @@ const W = {
   st: { new: T('Sent', 'أُرسلت'), seen: T('Seen by Dorma', 'اطّلعت عليها دورما'), quoted: T('Quoted', 'أُرسل عرض السعر'), closed: T('Closed', 'مغلقة') },
   sample: T('Sample (preview only)', 'نموذج (للمعاينة فقط)'), waiting: T('Waiting for its logo setup (preview only)', 'بانتظار إعداد الشعار (للمعاينة فقط)'), previewNote: T('Shop: no products yet. Add them in Pages and content → Products.', 'Shop: no products yet. Add them in Pages and content → Products.'),
   previewSend: T('Draft preview: products that are not published yet can\'t be sent.', 'Draft preview: products that are not published yet can\'t be sent.'),
+  askList: T('Ask for a quote', 'اطلب عرض السعر'), askWa: T('Ask on WhatsApp', 'اسأل على واتساب'), pick: T('Add to your picks', 'أضف إلى اختياراتك'), unpick: T('Remove from your picks', 'أزل من اختياراتك'),
   photo: T('Photo', 'صورة'), video: T('Video', 'فيديو'), count: T('items in your wish list', 'منتجات في قائمة رغباتك')
 };
 const w = (v) => (v && typeof v === 'object' ? (LANG.cur === 'ar' ? v.ar || v.en : v.en || v.ar) : v) || '';
@@ -158,7 +161,7 @@ export function shopSection(cfg, sec) {
   const types = typesIn(cfg, list), prices = sectionShowsPrices(cfg, sec, list), bands = prices ? bandsFor(cfg, list.filter((p) => priceShown(cfg, sec, p))) : [];
   const count = h('p', { class: 'sh-count mono', role: 'status', 'aria-live': 'polite' });
   const body = h('div', { class: 'sh-body f-' + where });
-  const grid = h('div', { class: 'sh-list l-' + layout + (sec.showText === false ? ' no-text' : '') }); grid.style.setProperty('--cols', String(cols));
+  const grid = h('div', { class: 'sh-list l-' + layout + (sec.showText === false ? ' no-text' : '') + (sec.wish !== false && sec.wishLook === 'heart' ? ' has-hearts' : '') }); grid.style.setProperty('--cols', String(cols));
   const noneMsg = h('div', { class: 'sh-none', hidden: true }, h('p', { text: w(W.none) }), h('button', { type: 'button', class: 'arrow-link', html: esc(w(W.clear)) + ARROW_SVG, onclick: () => clearAll() }));
   /* filters */
   let bar = null, chipsType = null, selBand = null, q = null;
@@ -201,6 +204,41 @@ export function shopSection(cfg, sec) {
   return s;
 }
 
+/** The heart on a product's picture: one tap adds it, another takes it out. */
+function heartButton(cfg, p) {
+  const b = h('button', { type: 'button', class: 'sh-heart', html: HEART });
+  const draw = () => { const on = !!lineOf(p.id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', w(on ? W.unpick : W.pick) + ': ' + plain(p.title)); };
+  const follow = () => { if (!b.isConnected) { WL.listeners.delete(follow); return; } draw(); };
+  b.addEventListener('click', (e) => { e.stopPropagation(); if (lineOf(p.id)) wishRemove(p.id); else { wishSet(p, minQty(p)); bump(); if (!reduce) gsap.fromTo(b, { scale: 0.7 }, { scale: 1, duration: 0.5, ease: 'back.out(3)', clearProps: 'transform' }); } });
+  draw(); setTimeout(() => WL.listeners.add(follow), 0); return b;
+}
+/** "Your picks": the products this visitor chose, right on the page, then the buttons to ask about them. */
+export function picksSection(cfg, sec) {
+  if (cfg.__proposal || !wishOn(cfg)) { const s = h('section', { class: 'sec pk-sec' }); s.hidden = true; return s; }
+  const s = withBackdrop(cfg, h('section', { class: 'sec pk-sec' })), box = h('div', { class: 'pk' }), head = h('div', { class: 'pk-head' }), list = h('ul', { class: 'pk-list' }), ask = h('div', { class: 'pk-ask' });
+  s.append(h('div', { class: 'wrap' }, box)); box.append(head, list, ask);
+  let was = null;
+  const draw = () => {
+    const lines = wishClean(cfg, WL.lines, { preview: preview() }), any = !!lines.length, title = w(any ? sec.title : sec.emptyTitle || sec.title), text = any ? sec.text : sec.emptyText;
+    if (was !== any) { was = any; s.classList.toggle('pk-none', !any); head.textContent = '';
+      const eb = eyebrowEl('', sec.eyebrow); if (eb) head.append(eb);
+      if (title) head.append(h('h2', { class: 'h2', text: title })); if (plain(text)) head.append(richText('p', { class: 'lede' }, text)); }
+    list.textContent = ''; ask.textContent = '';
+    lines.forEach((l) => { const p = productById(cfg, l.id); if (!p) return;
+      const pic = picture(cfg, p, 1, 320); pic.classList.add('sh-go'); pic.addEventListener('click', () => openProduct(cfg, p.id));
+      list.append(h('li', {}, pic, h('b', { class: 'pk-name', text: plain(p.title) }), qtyBox(p, l.qty, (n) => wishSet(p, n, { replace: true })),
+        h('button', { type: 'button', class: 'pk-x', 'aria-label': w(W.unpick) + ': ' + plain(p.title), html: X_SVG, onclick: () => wishRemove(p.id) }))); });
+    if (!any) return;
+    if (sec.showSend !== false) ask.append(h('button', { type: 'button', class: 'more', html: '<span>' + esc(w(sec.sendLabel) || wl(cfg, 'sendLabel', W.askList)) + '</span>' + ARROW_SVG, onclick: () => openDrawer(cfg) }));
+    if (sec.showWhatsapp !== false) { const wa = { type: 'whatsapp', target: '', message: w(sec.waMessage) };
+      ask.append(h('button', { type: 'button', class: 'more pk-wa', html: waIcon(cfg, wa) + '<span>' + esc(w(sec.waLabel) || w(W.askWa)) + '</span>', onclick: () => runAction(cfg, withNote(wa, picksNote(cfg, lines, (p) => plain(p.title)))) })); }
+  };
+  const follow = () => { if (!s.isConnected) { WL.listeners.delete(follow); return; } if (!list.contains(document.activeElement) || lineCount() !== list.children.length) draw(); };
+  const lineCount = () => wishClean(cfg, WL.lines, { preview: preview() }).length;
+  draw(); setTimeout(() => WL.listeners.add(follow), 0); void pullOnce(cfg);
+  return s;
+}
+
 function productCard(cfg, sec, p, { layout, ratio, cur }) {
   const open = () => openProduct(cfg, p.id, sec);
   const tn = sec.showType !== false ? plain(typeName(cfg, p.type)) : '';
@@ -209,7 +247,8 @@ function productCard(cfg, sec, p, { layout, ratio, cur }) {
   const title = h('h3', { class: 'h3 sh-title' }, h('button', { type: 'button', class: 'sh-open', text: plain(p.title), onclick: open }));
   const meta = tn ? h('p', { class: 'sh-type mono', text: tn }) : null;
   const text = sec.showText !== false && plain(p.text) ? h('p', { class: 'sh-text', text: plain(p.text) }) : null;
-  const priceEl = h('p', { class: 'sh-price' }, price);
+  const priceEl = sec.prices === 'none' ? null : h('p', { class: 'sh-price' }, price);
+  const hearts = sec.wish !== false && wishOn(cfg) && sec.wishLook === 'heart' && layout !== 'compact';
   const sample = p.sample ? h('span', { class: 'sh-sample mono', text: w(W.sample) }) : preview() && !cfg.__proposal && logoHeld(cfg, p) ? h('span', { class: 'sh-sample mono', text: w(W.waiting) }) : null;
   const add = sec.wish !== false && wishOn(cfg) ? addRow(cfg, p) : h('button', { type: 'button', class: 'arrow-link', html: esc(w(W.details)) + ARROW_SVG, onclick: open });
   if (layout === 'compact') {
@@ -218,7 +257,7 @@ function productCard(cfg, sec, p, { layout, ratio, cur }) {
   }
   const pic = picture(cfg, p, layout === 'list' ? Math.max(1, ratio) : ratio, layout === 'cards' ? 1100 : 700); pic.classList.add('sh-go'); pic.addEventListener('click', open);
   if (sample) pic.append(sample);
-  return h('article', { class: 'sh-card', 'data-rv': '' }, pic, h('div', { class: 'sh-info' }, meta, title, text, h('div', { class: 'sh-meta' }, priceEl, moq), add));
+  return h('article', { class: 'sh-card' + (hearts ? ' has-heart' : ''), 'data-rv': '' }, pic, hearts ? heartButton(cfg, p) : null, h('div', { class: 'sh-info' }, meta, title, text, priceEl || moq ? h('div', { class: 'sh-meta' }, priceEl, moq) : null, hearts ? null : add));
 }
 const wishOn = (cfg) => !cfg.shop || !cfg.shop.wish || cfg.shop.wish.on !== false;
 
@@ -264,7 +303,7 @@ export function productDetail(cfg, sec) {
   if (plain(p.text)) info.append(h('p', { class: 'lede pd-lede', text: plain(p.text) }));
   const facts = h('dl', { class: 'pd-facts' });
   const fact = (k, v) => { if (v) facts.append(h('div', {}, h('dt', { class: 'mono', text: k }), h('dd', { text: v }))); };
-  fact(w(W.price), shown ? priceText(p, cur, tr) : w(W.onRequest));
+  if (sec.prices !== 'none') fact(w(W.price), shown ? priceText(p, cur, tr) : w(W.onRequest));
   if (sec.showMoq !== false && minQty(p) > 1) fact(w(W.moq), minQty(p).toLocaleString('en-US') + (plain(p.unit) ? ' ' + plain(p.unit) : ''));
   fact(w(W.type), plain(typeName(cfg, p.type)));
   fact(w(W.code), plain(p.sku));
@@ -287,7 +326,7 @@ const D = { btn: null, panel: null, cfg: null };
 /** After each page draw (site.js): shows the wish list button when this page has a shop, or the list has products. */
 export function wishMount(cfg, page) {
   D.cfg = cfg;
-  const hasShop = !!(page && (page.sections || []).some((s) => s && s.type === 'shop' && !s.hidden && s.wish !== false));
+  const hasShop = !!(page && (page.sections || []).some((s) => s && (s.type === 'picks' || (s.type === 'shop' && s.wish !== false)) && !s.hidden));
   if (!wishOn(cfg) || (cfg.__proposal && !forCatalogue(cfg))) { if (D.btn) D.btn.hidden = true; return; }
   useScope(forCatalogue(cfg) ? cfg.__proposal.slug : '');
   WL.lines = wishClean(cfg, WL.lines, { preview: preview() });
@@ -413,4 +452,4 @@ export function shopData(cfg, page, imgUrl) {
   if (!el) { el = document.createElement('script'); el.type = 'application/ld+json'; el.id = 'shop-ld'; document.head.append(el); }
   el.textContent = JSON.stringify(ld).replace(/</g, '\\u003c');
 }
-export const SHOP_SECTIONS = { shop: shopSection, productDetail };
+export const SHOP_SECTIONS = { shop: shopSection, picks: picksSection, productDetail };

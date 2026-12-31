@@ -1,0 +1,195 @@
+# Dorma: future plans
+
+What we are doing next, and what we decided not to do. Written so that a person or another AI system can read it without knowing the history.
+
+State of things on **27 December 2026** (code up to pull request #289). What the system is today is in [`dorma-system-full.md`](dorma-system-full.md). How to use it is in [`admin-manual.md`](admin-manual.md).
+
+**How to read this file**
+
+| Group | Meaning |
+|---|---|
+| [1. Where this is going](#1-where-this-is-going) | The long-term goal |
+| [2. Agreed, still to build](#2-agreed-still-to-build) | Omar agreed to it. Each merge and each publish still needs his word |
+| [3. Waiting on Omar](#3-waiting-on-omar) | Built. It needs information, a test or a decision from him |
+| [4. Ideas, not approved](#4-ideas-not-approved) | Do not build before he says yes |
+| [5. Parked](#5-parked) | He wants it, but later. Do not start it by yourself |
+| [6. Decided against, or removed](#6-decided-against-or-removed) | Do not suggest these again without a new reason |
+| [7. Still to be tested](#7-still-to-be-tested) | Built, but not proven on real devices or accounts |
+
+---
+
+## The service as the source everywhere (approved 27 Dec 2026)
+
+Part 1 (carousels, videos, folders with texts) and part 2 (sections, cards, flows, pages, photo grids, backgrounds, saved settings) and part 3 (Make a whole website: style first, how deep, About sections to tick, pages that keep following their service; Video templates ask the two questions; Make a post from a folder with its own words) are built. Still open:
+- The ready site kits start with no services tree, so they have nothing to follow yet.
+- Questions and answers per service: parked by Omar.
+
+## Content pillars and divisions (Phase 1 approved 27 Dec 2026)
+
+Built: the Content plan tab (divisions, pillars, topics, .md files in, review and approval). Texts are written outside by an AI from the file the studio makes; Omar chose this.
+- Also built: a division (Print, Agency, both) on Library files, all starting unsorted, and copying files into the Agency site's own Library. Sorting the files is Omar's.
+- Phase 2, not started: approved articles into News and articles, posts into the calendar; the Agency site has no articles page yet.
+- Phase 3, not started: a calendar per division, where a topic was used, results.
+
+## Sharing Dorma's Library with other sites (first version approved 31 Dec 2026)
+
+Omar: "Eventually every site will keep its own library but for now let's make it shared upon choice to save space." So sharing is a choice per site and temporary; the long-term rule stays that every site has its own Library and folders.
+
+- **First version** (`sharedlib.js`): the owner of another site picks Dorma folders, view only, and the normal pickers show them; new sites can start on Dorma's files; Dorma never deletes a file another site uses.
+- **Not in it, only if he asks:** connected folders filling sections by themselves, suggested folders in Make a whole website, sharing between two other sites, access per folder in the database (every studio editor can already read Dorma's draft).
+- **To end it for a site:** its Library → Make own copies.
+- Waits for his OK: clearing the files left behind by six deleted sites (about 106 MB on 31 Dec), and Koko's copies that equal Dorma's (113 MB).
+
+## 1. Where this is going
+
+Dorma began as the website of Dorma Advertising, an agency and printing company in Egypt. It has become a **studio that makes websites**: pages, looks, pictures, 3D, social posts, videos, price forms and client documents, all controlled by people who don't write code.
+
+- **The focus since 25 December is the studio itself**, more than the content of Dorma's own website.
+- **The long-term goal:** a client fills in one form, the studio makes a first version of their website, the client comments, and the studio makes the second version, with as little hand work as possible. *Make a whole website* (Design → Da Vinci) is the first part. It works from a brief of ten questions, without AI.
+- **What stays true:** free services only, light static pages, English and Arabic, and nothing invented about clients, results or numbers.
+
+---
+
+## 2. Agreed, still to build
+
+| Plan | What is done | What comes next | What it needs |
+|---|---|---|---|
+| **The separate agency website** (`dorma-agency`) | A full draft: 15 pages, plus a Work page with three projects | See the list below | Omar's answers, then his word to publish |
+| **Posting to Facebook, Instagram and LinkedIn from the studio** | Step 1: *Post now*, through Buffer's free plan | Step 2: the calendar posts by itself. It is off for each post until switched on, with one switch to pause everything. Step 3: carousels, videos and the LinkedIn PDF | Omar's free Buffer account with the three pages connected, and step 1 working |
+| **A wider free Da Vinci** (three steps, approved 31 Dec) | Step 1, every look the studio has, is live (PR 306). Built and waiting: a collection of 29 designs Omar chose, kept designs offered again, and videos with one shared list of looks, tall videos with a free bottom, and the flows of a carousel in its video | Merge on Omar's OK | Nothing |
+| **Da Vinci with paid Claude** | The free version works. The *Use Claude (paid)* box is on the screen, but locked | Better designs from an idea or a picture, with the cost shown before each press and a monthly limit | An Anthropic API account with credit. The key is kept in Supabase only. Send it the likes and dislikes too (`askBody` already has them) |
+| **Publishing you can trust** | Not started | Keep the last good static pages when making new ones fails, and show clear steps while publishing | Nothing |
+
+### The agency website: what is left
+
+- **Websites on the Work page.** There is **one website for now** (www.adamshearman.org). It goes on by itself, and **Omar will send the other links later**. Each new one gets its pictures and a short line.
+- Settle the "made by" and credit wording on the three projects, and get permission to show them. **This must be done before publishing.**
+- Choose the final name (it is "Dorma Agency" for now) and add the agency's one-colour logo.
+- Titles for the five videos, and sharper originals of some project photos.
+- Press *Make own copies* in its Library, so its pictures no longer depend on Dorma's folder.
+
+---
+
+## 3. Waiting on Omar
+
+**Printing and prices**
+
+| Item | What is needed |
+|---|---|
+| Rules on the order form | Confirm that stapled booklets go up in 4 pages and glued ones in 2. This was assumed |
+| Instant prices for visitors | Enter the selling rates and switch on the instant price for each product. Until then the forms take requests without a price |
+| Print price calculator | Replace the estimated costs with real ones, set the margin and VAT, and check it against a few past jobs |
+| Price by voice | Try it on a phone |
+| 3D order forms | Decide whether the live order page and the Paper guide change to the 3D look |
+| *Print request form* (a saved section) | It is on the Paper guide only. Omar will say when to use it on the printing services |
+
+**Content**
+
+| Item | What is needed |
+|---|---|
+| Company profile (PDF) | The list of machines with photos and facts, and three to six real projects |
+| Giveaways page | The page is ready but has no products. Add them, link the page to the client need, and decide on the menu |
+| Branches | The real addresses, phone numbers and map links |
+| Services | Pictures for the services that have none marked *For the website*, and a check of the Arabic service names |
+| 3D models | A check of the Arabic names |
+| Two-tone service icons | Press *Two-tone icons for your services…* if he likes the look |
+| Photos labelled "Dorma work" | Sort them under the right services |
+
+**Decisions and reviews**
+
+| Item | What is needed |
+|---|---|
+| Trial website `dorma-da-vinci` | Publish it, move some of its pages into the main site, or leave it |
+| Studio map | He has a list of every screen with a code and may send a new order for them |
+| AI articles, slide ideas and voiceover | Try them and say how they compare with ChatGPT. A free Mistral key can be added as one more backup writer |
+| Clean start | A list of stored files that no Library uses. He sees the list first, because deleting them can't be undone |
+| New print effects and digital scenes | They are ready but not on any live page. He chooses where they go |
+| Optional extra sections of the brief of 27 December | None was picked, so none is built. Ask him which before starting one |
+
+---
+
+## 4. Ideas, not approved
+
+**Websites made with less hand work**
+- **Website maker, next** (testing notes of 31 Dec): headlines taken from the services and saved sentences, and more openings for On screen and On the street.
+- **16 motion templates** for carousels and videos: try Booth Assembly first.
+- **Client brief form to a finished site**: the client fills in the form, version 1 is made, the client comments, version 2 follows.
+- **AI fills a ready kit** from the client's own text, in place of the [square brackets].
+- **Plan a page with me, phase B**: type one sentence and the free AI picks the answers.
+- **A one-page service template**: banner, pictures or video, a gallery with hearts, and favourites sent by WhatsApp. There is a mock-up only.
+
+**Content and marketing**
+- **Solution finder, phase 2**: search on the website, a Solutions page with its menu, and warnings in the Health check. **Phase 3**: needs inside carousels and service pages, import and export, and counting.
+- **Email alerts** for new messages. This needs a free account with an email service.
+
+**Ordering and pricing**
+- One quote list for giveaways and print, with the branding method on each line, the date and the occasion.
+- Use the price calculator to fill the visitors' instant prices, giveaways and price offers.
+
+**The studio**
+- **A full security review.**
+- **Picture editor, phase 2**: the same correction on several pictures at once, and edit before upload.
+- **Tidying left from the reviews**: fewer areas in the side menu, buttons and icons together, and the header button following the Button look.
+- Ask a question in *How do I…?* and get an answer from the AI.
+
+**Design and motion**
+- Effects while scrolling for one element, and a library of hover effects.
+- Free layout: movement for each box, and use inside pop-ups.
+- Page rhythm and layout settings for the whole site, not only for one page or section.
+- Carousels: remove the weakest 3D slider styles, merge four video templates that look alike, and add new endings.
+
+**Files**
+- Delete about 220 unused files (73 MB) from a list that Omar ticks.
+- Copy the 20 pictures that still load from Unsplash into our own storage.
+
+---
+
+## 5. Parked
+
+| Plan | Why it waits |
+|---|---|
+| **Two versions of every picture**, small for the website and high quality for print. The print PDF would pick the high one by itself | Check the storage first: the free plan has 1 GB for everything |
+| **Move Dorma's website to its own hosting** (dorma-adv.com) | On hold. The build must also be sent to the host automatically after each Publish. GitHub Pages stays as a backup |
+| **Make the code private** | Only after that move, and with a paid GitHub plan |
+| **A separate database for a client** | Comes with the first client who needs it. The free plan allows two projects |
+| **Better package for client hosting**: content as files on the host, a test on your own computer, and a version without the studio | Offered, not chosen yet |
+| **Preview before you pick, stage 2**: menus, animations, pop-ups and flows | On hold |
+| **AI writing recipes**: rules and an approved example for each kind of text box | Build only when asked |
+| **A video and image server**, or Cloudflare R2 | When storage or traffic asks for it |
+
+**From the ChatGPT brief of 17 December, marked "later":** automatic browser tests, backups that include pictures, picture sizes for phones, private storage for financial PDFs, publishing one page alone, comparing the draft with the live site, search for visitors, project records, client approvals, and production tracking. The codes and details are in [`HANDOFF.md`](HANDOFF.md).
+
+---
+
+## 6. Decided against, or removed
+
+- **Price requests** (sending a request to one team member for a price): removed on 27 December, never used.
+- **Font pairings**, and a few other items of the ChatGPT brief that are marked *Don't do* in [`HANDOFF.md`](HANDOFF.md).
+- **The "Bingo" magic word and the Surprise me window**: replaced by Da Vinci.
+- **Comparing offset with digital** in front of visitors: not for now.
+- **Wire binding and hard covers** on the order form: not confirmed as offered, so they are hidden.
+- **Cutting videos to the beat of the music**: not built.
+- **Paid services**: none, except paid Claude for Da Vinci if Omar opens the account.
+
+**Looked at and kept:** client sign-ins, the Campaign builder and its results, the five ready site kits, and the empty Library folders.
+
+---
+
+## 7. Still to be tested
+
+- Real iPhones and Android phones, and Safari: the 3D forms, print effects, digital scenes, price by voice and the studio on a phone.
+- A screen reader.
+- Post now with a real Buffer account, and client hosting on a real host.
+- Saving a carousel video to the Library while signed in.
+- The newest AI jobs with the real AI service.
+- The PDFs on paper and opened in Illustrator.
+
+---
+
+## Rules for whoever continues
+
+1. Ask Omar before a big new idea. Merge and publish only when he says so.
+2. Nothing is deleted without his yes, one item at a time.
+3. When something unused may still be useful, offer to update it before offering to delete it.
+4. Never put costs, passwords, keys or private client details in the code or in these files: they are public.
+5. When a plan is finished or changes, update this file and [`HANDOFF.md`](HANDOFF.md), and keep the copies in the project files the same.

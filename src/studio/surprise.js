@@ -1,10 +1,10 @@
-/* ================= SURPRISE ME · MODEL =================
-   Pure helpers (no DOM; tested in tests/surprise.test.ts) behind the studio's "Surprise me" window. No AI and no cost:
+/* ================= DA VINCI · MODEL =================
+   Pure helpers (no DOM; tested in tests/surprise.test.ts) behind Design → Da Vinci's mixes (davincimix.js). No AI and no cost:
    it mixes what the studio already has (section kinds, ready-made template looks, flow designs, section entrances,
    title styles, picture reveals and shapes, soft edges, background effects, edge shapes) with a few simple rules so the
    mix always looks tidy, and leaves out mixes the site already uses.
 
-   What can be made (KINDS): a section of a chosen kind (or any), a saved block, a carousel, a flow, or a whole page.
+   What can be made (KINDS): a section of a chosen kind (or any), a saved section, a carousel, a flow, or a whole page.
    The words and pictures come from a category (its name, short line, sentence bank, the services or folders under it
    and their cover pictures), from a page's own words, or from sample words to replace. Nothing is ever invented.
 
@@ -36,7 +36,7 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const filled = (v) => (isObj(v) ? !!(String(v.en || '').trim() || String(v.ar || '').trim()) : String(v ?? '').trim() !== '');
 
 /** What the editor can ask for. */
-export const KINDS = [['section', 'A section'], ['block', 'A saved block (reusable)'], ['carousel', 'A carousel'], ['flow', 'A flow'], ['page', 'A whole page']];
+export const KINDS = [['section', 'A section'], ['block', 'A saved section'], ['carousel', 'A carousel'], ['flow', 'A flow'], ['page', 'A whole page']];
 /** Section kinds the mixer knows how to dress well, with their studio names. '' = any of them. */
 export const SECTION_KINDS = [['', 'Any kind (surprise me)'], ['cards', 'Cards'], ['features', 'Feature list'], ['steps', 'Steps'], ['tabs', 'Tabs'], ['bento', 'Tile grid'],
   ['division', 'Division (picture, text and linked items)'], ['imageText', 'Image and text'], ['hero', 'Hero'], ['pageBanner', 'Banner'], ['about', 'Short statement'], ['cta', 'Call to action'],
@@ -49,7 +49,7 @@ const CUT_OK = new Set(['imageText', 'division', 'gallery', 'cards', 'features',
 const WOW_KINDS = new Set(['slider3d', 'hero3d', 'photo', 'marquee', 'flowStrip', 'timeline']);
 const WITH_ITEMS = new Set(['cards', 'features', 'steps', 'tabs', 'bento', 'division']);
 const HAS_CARDS = new Set(['cards', 'features', 'bento', 'tabs', 'services', 'steps']);
-const NAME = Object.fromEntries(SECTION_KINDS);
+export const NAME = Object.fromEntries(SECTION_KINDS);
 
 /* ---------- moods: effects that belong together ---------- */
 export const MOODS = [
@@ -232,7 +232,7 @@ export function makeFlow(M, { rng = Math.random, uid = (p) => p + '-' + Math.ran
   const pat = any(KIND_PATTERNS, rng), look = clone(any(FLOW_LOOKS, rng)), md = mood || moodFor(level, rng);
   look.anim.preset = any(md.flow, rng);
   const kindAt = (i) => { const k = i === 0 ? pat[0] : i === items.length - 1 ? pat[2] : pat[1]; return (k === 'icon' || k === 'note') && !items[i].icon ? 'text' : k; };
-  const f = { id: uid('f'), name: name || (P(M.title) ? P(M.title) + ' flow' : 'Surprise flow'), separator: look.separator || 'dots3', size: look.size, design: look.design || 'row', progress: false, display: 'row', details: true,
+  const f = { id: uid('f'), name: name || (P(M.title) ? P(M.title) + ' flow' : 'Da Vinci flow'), separator: look.separator || 'dots3', size: look.size, design: look.design || 'row', progress: false, display: 'row', details: true,
     anim: look.anim, custom: { anim: true, colors: false }, colors: {},
     items: items.map((it, i) => ({ id: uid('x'), kind: kindAt(i), label: clone(it.title), icon: it.icon || '', svg: '', showIndex: false, detail: clone(it.text || ''), action: clone(it.action || A()), anim: null, ...(kindAt(i) === 'note' ? { dots: true } : {}) })) };
   Object.defineProperty(f, 'pattern', { value: PATTERN_WORDS[pat.join(',')] || '', enumerable: false }); // words for the picker, never saved
@@ -245,10 +245,10 @@ export function makeCarousel(M, { rng = Math.random, uid = (p) => p + '-' + Math
   /* Wow: half the time a 3D slider (coverflow, cards, cube…) when there are pictures enough */
   if (isBig(lv) && picsFor(M).length >= 3 && rng() < 0.5) {
     const sl = makeSection(M, 'slider3d', { rng, uid, mood: md, level: lv, flows });
-    sl.name = (P(M.title) || 'Surprise') + ' 3D slider';
+    sl.name = (P(M.title) || 'Da Vinci') + ' 3D slider';
     return { section: sl, flows };
   }
-  const s = { ...blankSection('heroCarousel'), id: uid('s'), type: 'heroCarousel', name: (P(M.title) || 'Surprise') + ' carousel', hud: rng() < 0.4, autoplay: true, controls: any(['sides', 'bottom', 'bar'], rng), arrowsPhone: rng() < 0.7, timing: {} };
+  const s = { ...blankSection('heroCarousel'), id: uid('s'), type: 'heroCarousel', name: (P(M.title) || 'Da Vinci') + ' carousel', hud: rng() < 0.4, autoplay: true, controls: any(['sides', 'bottom', 'bar'], rng), arrowsPhone: rng() < 0.7, timing: {} };
   if (M.from === 'category' && M.service && M.kids > 0) Object.assign(s, { source: 'tree', category: M.catId, linkTo: 'page', levels: '', lineFrom: 'bank', linkLabel: T2('See the service', 'عرض الخدمة'), slides: [] });
   else {
     const list = M.items.length >= 2 ? M.items.slice(0, 6) : (M.media.length ? M.media.slice(0, 4).map(() => ({ title: M.title, text: M.text })) : M.items);
@@ -315,7 +315,7 @@ export function mixSig(s) {
   const lay = LAYOUT_KEYS.map((k) => (k === 'style' ? styleKind(s) : typeof s[k] === 'string' || typeof s[k] === 'number' ? s[k] : '')).join(',');
   return [s.type, lay, (s.anim && s.anim.in) || '', s.headStyle || '', (s.bgfx && s.bgfx.type) || '', s.edgeTop || '', s.edgeBottom || '', (s.imgfx && (s.imgfx.reveal || '') + (s.imgfx.shape || '') + (s.imgfx.feather || '')) || ''].join('|');
 }
-/** Fingerprints of every section on the site (pages, modals, saved blocks). */
+/** Fingerprints of every section on the site (pages, modals, saved sections). */
 export function siteSigs(cfg) {
   const out = new Set();
   const each = (list) => (list || []).forEach((s) => { if (s) out.add(mixSig(s)); });
@@ -326,7 +326,7 @@ export function siteSigs(cfg) {
 }
 
 /* ---------- what the window asks for ---------- */
-const WORDS = {
+export const WORDS = {
   flowIn: { rise: 'items rise', fade: 'items fade in', scale: 'items scale up', blur: 'items blur in', slideLeft: 'items slide in', slideRight: 'items slide in', flip: 'items flip', pop: 'items pop' },
   in: { fade: 'fades in', rise: 'rises', scale: 'scales up', zoom: 'zooms in', skew: 'skews up', stagger: 'each part in turn', wipe: 'wipes up', blur: 'blurs into focus', curtain: 'opens from the centre', iris: 'opens as a circle', tilt: 'tilts up' },
   head: { gradient: 'gradient title', marker: 'marker title', cmyk: 'CMYK title', outline: 'outline title', shimmer: 'shimmering title', glow: 'glowing title', underline: 'underlined title' },
@@ -431,9 +431,9 @@ export const SURPRISE_PAGE = 'design-preview';
 export function surpriseScene(draft, s) {
   const cfg = clone(draft || {});
   cfg.flows = [...(cfg.flows || []), ...clone(s.flows || [])];
-  const secs = s.kind === 'page' ? clone(s.page.sections) : s.kind === 'flow' ? [{ id: 'sp-flow', type: 'flowStrip', num: '', eyebrow: '', title: '', flowId: s.flow.id }] : [clone(s.section)];
+  const secs = s.kind === 'page' ? clone(s.page.sections) : s.kind === 'flow' ? [{ num: '', eyebrow: '', title: '', ...clone(s.strip || {}), id: 'sp-flow', type: 'flowStrip', flowId: s.flow.id }] : [clone(s.section)];
   cfg.pages = (cfg.pages || []).filter((p) => p && p.id !== SURPRISE_PAGE);
-  cfg.pages.push({ id: SURPRISE_PAGE, title: T2('Design preview', 'معاينة التصميم'), nav: false, layout: 'cinematic', hideCrumbs: true, category: s.kind === 'page' ? s.page.category : '', sections: secs });
+  cfg.pages.push({ ...(s.kind === 'page' ? clone(s.page) : {}), id: SURPRISE_PAGE, title: T2('Design preview', 'معاينة التصميم'), nav: false, layout: 'cinematic', hideCrumbs: true, category: s.kind === 'page' ? s.page.category : '', sections: secs });
   return { cfg, page: SURPRISE_PAGE, modal: '' };
 }
 /**
@@ -452,16 +452,16 @@ export function useSurprise(cfg, s, where = {}, uid = (p) => p + '-' + Math.rand
   }
   if (s.kind === 'block' || (where.asBlock && s.section && (s.kind === 'section' || s.kind === 'carousel'))) {
     const id = 'b-' + Math.random().toString(36).slice(2, 8), sec = clone(s.section);
-    (cfg.blocks = cfg.blocks || []).push({ id, name: 'Surprise: ' + s.label, group: 'mine', note: s.sub || '', section: sec, savedAt: new Date().toISOString() });
-    return { ok: true, panel: 'blockLib', sel: id, msg: 'Saved as a block. Place it on any page from Building blocks.' };
+    (cfg.blocks = cfg.blocks || []).push({ id, name: s.label, group: 'mine', note: s.sub || '', section: sec, savedAt: new Date().toISOString() });
+    return { ok: true, panel: 'blockLib', sel: id, msg: 'Saved to use later. Place it on any page from Saved sections.' };
   }
   const pg = (cfg.pages || []).find((p) => p && p.id === where.pageId);
   if (!pg) return { ok: false, msg: 'Pick the page it goes on.' };
   pg.sections = pg.sections || [];
   if (s.kind === 'flow') {
-    const sec = { id: uid('s'), type: 'flowStrip', num: '', eyebrow: '', title: '', flowId: s.flow.id };
+    const sec = { num: '', eyebrow: '', title: '', ...clone(s.strip || {}), id: uid('s'), type: 'flowStrip', flowId: s.flow.id };
     pg.sections.push(sec);
-    return { ok: true, panel: 'pages', sel: pg.id, section: sec.id, msg: 'Added the flow at the end of "' + (P(pg.title) || pg.id) + '". Edit its items under Flows.' };
+    return { ok: true, panel: 'pages', sel: pg.id, section: sec.id, msg: 'Added the flow at the end of "' + (P(pg.title) || pg.id) + '". Edit its items under Step buttons (flows).' };
   }
   const sec = clone(s.section);
   if (s.kind === 'carousel') pg.sections.unshift(sec); else pg.sections.push(sec);

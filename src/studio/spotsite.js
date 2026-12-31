@@ -12,15 +12,15 @@ import { waIcon } from './waicon';
 const W = {
   cont: { en: 'Continue to the site', ar: 'المتابعة إلى الموقع' },
   call: { en: 'Call us', ar: 'اتصل بنا' }, whatsapp: { en: 'WhatsApp', ar: 'واتساب' }, email: { en: 'Email us', ar: 'راسلنا' },
-  team: { en: 'Team sign in', ar: 'دخول الفريق' }, mail: { en: 'Email', ar: 'البريد الإلكتروني' }, pass: { en: 'Password', ar: 'كلمة المرور' },
+  team: { en: 'Team sign in', ar: 'دخول الفريق' }, mail: { en: 'Email or username', ar: 'البريد الإلكتروني أو اسم المستخدم' }, pass: { en: 'Password', ar: 'كلمة المرور' },
   go: { en: 'Sign in', ar: 'تسجيل الدخول' }, wait: { en: 'Signing in…', ar: 'جارٍ تسجيل الدخول…' },
-  wrong: { en: "That email and password don't match an account.", ar: 'البريد وكلمة المرور لا يطابقان أي حساب.' },
+  wrong: { en: "That sign-in and password don't match an account.", ar: 'بيانات الدخول وكلمة المرور لا يطابقان أي حساب.' },
   down: { en: "Couldn't connect. Check your connection and try again.", ar: 'تعذّر الاتصال. تحقّق من الاتصال وحاول مرة أخرى.' },
 };
 const w = (k) => W[k][LANG.cur === 'ar' ? 'ar' : 'en'];
 
 function signInBox() {
-  const email = h('input', { type: 'email', name: 'email', autocomplete: 'username', required: true, maxlength: '200' });
+  const email = h('input', { type: 'text', name: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: '200' });
   const pass = h('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true, maxlength: '72' });
   const msg = h('p', { class: 'hold-msg', role: 'alert' }), go = h('button', { type: 'submit', class: 'more', text: w('go') });
   const form = h('form', { class: 'hold-form' }, h('label', {}, h('span', { text: w('mail') }), email), h('label', {}, h('span', { text: w('pass') }), pass), go, msg);

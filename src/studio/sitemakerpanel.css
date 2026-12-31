@@ -1,0 +1,38 @@
+/* Design → Da Vinci → Make a whole website (sitemakerpanel.js) */
+.adm .stm{min-width:0}
+.adm .stm-body{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.adm .stm-body>*{margin-block:0}
+.adm .stm-steps{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;font-size:.86rem;color:var(--muted)}
+.adm .stm-steps li{display:flex;align-items:center;gap:8px}.adm .stm-steps li::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box}
+.adm .stm-steps .on{color:var(--fg);font-weight:600}.adm .stm-steps :is(.on,.done)::before{background:var(--accent);border-color:var(--accent)}
+.adm .stm-q{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-top:16px;border-top:1px solid var(--faint)}
+.adm .stm-q h4{display:flex;align-items:baseline;gap:10px;margin:0;font:600 1rem/1.35 var(--body)}
+.adm .stm-q h4 i{font-style:normal;color:var(--accent);min-width:1.4em}
+.adm .stm-a{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.adm .stm-a>*{margin-block:0}
+.adm .stm-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;align-items:start}
+.adm .stm-f{display:grid;gap:6px;min-width:0}.adm .stm-f label{font-size:.86rem;color:var(--muted)}.adm .stm-f .hint{margin:0}
+.adm .stm :is(input[type=text],textarea,select){width:100%;box-sizing:border-box}
+.adm .stm-chips,.adm .stm-cs{display:flex;flex-wrap:wrap;gap:8px}.adm .stm-cs{gap:18px}
+.adm .stm-c{display:flex;align-items:center;gap:8px;font-size:.9rem}.adm .stm-c input{width:44px;height:36px;padding:2px;border-radius:8px}.adm .stm-c.is-off input{opacity:.35}
+.adm .stm-tick{align-items:flex-start}
+.adm .stm-pages{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.adm .stm-pages li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--faint)}
+.adm .stm-pages li>small{grid-column:2}.adm .stm-pages li>input[type=checkbox]{width:20px;height:20px;margin:0}.adm .stm-pages .is-off .stm-names{opacity:.5}
+.adm .stm-names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.adm .stm-left{padding:12px 16px;border-radius:12px;background:var(--faint)}.adm .stm-left ul{margin:6px 0 0;padding-inline-start:18px}
+.adm .stm-err{color:var(--danger,#ff8a8a)}
+.adm .stm-go{display:flex;flex-wrap:wrap;gap:8px}
+.adm .stm-note{margin:0;font-size:.86rem;line-height:1.45;color:var(--muted)}
+.adm .stm-pages .stm-parts{grid-column:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 16px;padding-top:6px}
+.adm .stm-pages .is-under{padding-inline-start:26px}
+.adm .stm-styles .sty-t{text-align:start}
+
+.adm .stm-pages .stm-ph{display:block;padding-top:18px}
+.adm .stm-group{display:grid;gap:8px}.adm .stm-gh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.adm .stm-gh .btn{margin-inline-start:auto}
+.adm .stm-work{gap:10px}.adm .stm-tray:empty{display:none}
+.adm .stm-pics{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.adm .stm-pics li{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--faint)}
+.adm .stm-pics li>:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.adm .stm-pics button{position:absolute;top:0;inset-inline-end:0;width:36px;height:36px;border:0;border-radius:0 0 0 10px;background:rgba(2,4,10,.72);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+[dir=rtl] .adm .stm-pics button{border-radius:0 0 10px 0}
+/* the floating Preview button shows the site you are in, not the one being made: it steps aside on phones */
+@media (max-width:900px){.adm:has(.stm-body) .lp-fab{display:none}}

@@ -1,0 +1,15 @@
+/* My carousels › Make a video (carouselfilmpanel.js) */
+.adm .flm-res{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--faint);min-width:0}
+.adm .flm-res .mk-video{max-height:60vh;max-width:100%}
+.adm .flm-under:empty{display:none}
+.flm-over{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:rgba(4,8,16,.9);color:#fff;font:500 15px/1.45 system-ui,sans-serif}
+.flm-box{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;text-align:center}
+.flm-box p{margin:0}
+.flm-box .flm-hint{max-width:46ch;font-size:13px;opacity:.75}
+.flm-box .mk-prog{width:min(100%,420px);height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.18)}
+.flm-box .mk-prog i{display:block;height:100%;width:0;background:#ffd400}
+.flm-box .btn{min-height:44px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:none;color:#fff;font:inherit;cursor:pointer}
+.flm-stage{position:relative;overflow:hidden;border-radius:10px;background:#000}
+.flm-stage iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+.adm .flm-msg{margin:0;font-size:.88rem;opacity:.8}
+@media (max-width:980px){.flm-cols .mk-right{order:-1}}

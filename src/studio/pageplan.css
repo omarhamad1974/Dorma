@@ -39,3 +39,4 @@
 .cdlg:has(.np-door){width:min(640px,100%)}
 .np-door:disabled{opacity:.5;cursor:default}
 .np-starters .pp-tiles{margin-top:8px}
+.np-style{margin-top:14px;display:flex;flex-direction:column;gap:2px}.np-style .pp-tile .sty-pic{margin-bottom:6px}

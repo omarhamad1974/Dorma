@@ -1,0 +1,195 @@
+/* Makes the eight 3D objects of the agency's services (public/library/3d-models/*.glb): pencil, camera, phone, laptop,
+   clapperboard, megaphone, magnifier and speech bubble. Dorma's own shapes, drawn here from numbers: nothing to license.
+   Run:  node scripts/agency-models.mjs          (needs Playwright's Chromium once, for the pictures on the screens)
+   Then: node scripts/agency-models-stills.mjs   (the .webp picture beside each model, drawn by the site's own 3D code)
+   Units are about 10 cm. Front = +z, up = +y. A material called ARTWORK_… can carry another picture (turn3d.js modelParts). */
+import fs from 'fs';
+import { createRequire } from 'module';
+const OUT = new URL('../public/library/3d-models/', import.meta.url).pathname;
+
+/* ---------- colours: the print's blue, magenta and yellow, with ink and paper ---------- */
+const MAT = {
+  blue: ['#0072bc', .35], pink: ['#ed0677', .35], sun: ['#ffcb08', .38], ink: ['#1d2027', .5], soft: ['#2c313b', .6], paper: ['#f6f3ec', .55], white: ['#ffffff', .45],
+  metal: ['#c9ced6', .15], steel: ['#8d949f', .2], wood: ['#ecc795', .8], glass: ['#123a63', .02], clear: ['#cfe9fb', .02, .22], keys: ['#3a404c', .7],
+};
+
+/* ---------- small vector help ---------- */
+const sub = (a, b) => a.map((x, i) => x - b[i]), norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const D = Math.PI / 180;
+const rot = (p, [rx = 0, ry = 0, rz = 0]) => { let [x, y, z] = p; const X = rx * D, Y = ry * D, Z = rz * D;
+  [y, z] = [y * Math.cos(X) - z * Math.sin(X), y * Math.sin(X) + z * Math.cos(X)]; [x, z] = [x * Math.cos(Y) + z * Math.sin(Y), -x * Math.sin(Y) + z * Math.cos(Y)];
+  [x, y] = [x * Math.cos(Z) - y * Math.sin(Z), x * Math.sin(Z) + y * Math.cos(Z)]; return [x, y, z]; };
+
+/* ---------- shapes: lists of { p, n, uv } corners, three to a triangle ---------- */
+/** Turns or moves a shape: first turned (degrees, x then y then z), then moved. */
+const put = (tris, at = [0, 0, 0], r = [0, 0, 0], k = 1) => tris.map((v) => ({ p: rot(v.p.map((x) => x * k), r).map((x, i) => x + at[i]), n: rot(v.n, r), uv: v.uv }));
+const quad = (out, a, b, c, d) => out.push(a, b, c, a, c, d);
+
+/** A round body: profile = [radius, height] from bottom to top. Corners sharper than 40° stay sharp. */
+function lathe(profile, seg = 48) {
+  const out = [], segs = profile.slice(1).map((q, i) => { const [r0, y0] = profile[i], [r1, y1] = q; return norm([y1 - y0, r0 - r1]); });
+  const nAt = (i, s) => { const a = segs[i - 1], b = segs[i], own = segs[s]; if (!a || !b) return own; return a[0] * b[0] + a[1] * b[1] > .766 ? norm([a[0] + b[0], a[1] + b[1]]) : own; };
+  for (let s = 0; s < segs.length; s++) { const A = profile[s], B = profile[s + 1], na = nAt(s, s), nb = nAt(s + 1, s);
+    for (let k = 0; k < seg; k++) { const c = (q, n, t) => ({ p: [q[0] * Math.sin(t), q[1], q[0] * Math.cos(t)], n: [n[0] * Math.sin(t), n[1], n[0] * Math.cos(t)], uv: [0, 0] }), t0 = (k / seg) * 2 * Math.PI, t1 = ((k + 1) / seg) * 2 * Math.PI;
+      quad(out, c(A, na, t0), c(A, na, t1), c(B, nb, t1), c(B, nb, t0)); } }
+  return out;
+}
+const ball = (r, sy = 1, seg = 32) => lathe(Array.from({ length: 17 }, (_, i) => { const a = -Math.PI / 2 + (i / 16) * Math.PI; return [Math.max(0, r * Math.cos(a)), r * sy * Math.sin(a)]; }), seg);
+/** A disc or short cylinder with a soft edge, standing on y = 0. */
+const puck = (r, height, b = .02, seg = 48) => lathe([[0, 0], [r - b, 0], ...arc(r - b, b, b, -90, 0), ...arc(r - b, height - b, b, 0, 90), [0, height]], seg);
+function arc(cx, cy, r, a0, a1, n = 5) { return Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + ((a1 - a0) * i) / n) * D; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }); }
+/** A pipe along a path. */
+function pipe(path, r, seg = 14, round = true) {
+  const out = [], T = path.map((p, i) => norm(sub(path[Math.min(path.length - 1, i + 1)], path[Math.max(0, i - 1)]))); let up = Math.abs(T[0][1]) > .9 ? [1, 0, 0] : [0, 1, 0];
+  const rings = path.map((p, i) => { const x = norm(cross(up, T[i])), y = norm(cross(T[i], x)); up = y; return Array.from({ length: seg + 1 }, (_, k) => { const a = (k / seg) * 2 * Math.PI, n = x.map((q, j) => q * Math.cos(a) + y[j] * Math.sin(a)); return { p: p.map((q, j) => q + n[j] * r), n, uv: [0, 0] }; }); });
+  for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < seg; k++) quad(out, rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]);
+  if (round) [path[0], path[path.length - 1]].forEach((p) => out.push(...put(ball(r, 1, 16), p)));
+  return out;
+}
+/** Cuts a flat outline (counter-clockwise) into triangles. */
+function ears(P) {
+  const ix = P.map((_, i) => i), out = [], area = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let guard = 0; ix.length > 3 && guard < 9999; guard++) { let cut = false;
+    for (let i = 0; i < ix.length; i++) { const a = ix[(i + ix.length - 1) % ix.length], b = ix[i], c = ix[(i + 1) % ix.length]; if (area(P[a], P[b], P[c]) <= 1e-12) continue;
+      if (ix.some((q) => q !== a && q !== b && q !== c && area(P[a], P[b], P[q]) >= 0 && area(P[b], P[c], P[q]) >= 0 && area(P[c], P[a], P[q]) >= 0)) continue;
+      out.push([a, b, c]); ix.splice(i, 1); cut = true; break; }
+    if (!cut) ix.splice(0, 1); }
+  if (ix.length === 3) out.push([...ix]); return out;
+}
+/** A flat outline made thick (d), with rounded edges (b). The middle is z = 0. shrink: the edges close in on the middle (for outlines with a sharp tip). */
+function slab(P, d, b = .03, steps = 4, shrink = false) {
+  const n = P.length, en = P.map((p, i) => { const q = P[(i + 1) % n]; return norm([q[1] - p[1], p[0] - q[0]]); }), out = [];
+  const vn = P.map((_, i) => norm([en[i][0] + en[(i + n - 1) % n][0], en[i][1] + en[(i + n - 1) % n][1]])), miter = P.map((_, i) => 1 / Math.max(.5, vn[i][0] * en[i][0] + vn[i][1] * en[i][1]));
+  const sharp = P.map((_, i) => { const a = en[i], c = en[(i + n - 1) % n]; return a[0] * c[0] + a[1] * c[1] < .8; });
+  const levels = []; for (let i = 0; i <= steps; i++) { const a = -90 + (90 * i) / steps; levels.push([b * (1 - Math.cos(a * D)), -d / 2 + b + b * Math.sin(a * D), Math.cos(a * D), Math.sin(a * D)]); }
+  for (let i = 0; i <= steps; i++) { const a = (90 * i) / steps; levels.push([b * (1 - Math.cos(a * D)), d / 2 - b + b * Math.sin(a * D), Math.cos(a * D), Math.sin(a * D)]); }
+  const big = Math.max(...P.map((p) => Math.hypot(...p))), inset = (i, o) => (shrink ? P[i].map((x) => x * (1 - o / big)) : P[i].map((x, j) => x - vn[i][j] * miter[i] * o));
+  const at = (i, L, e) => { const N = sharp[i] ? en[e] : vn[i]; return { p: [...inset(i, L[0]), L[1]], n: norm([N[0] * L[2], N[1] * L[2], L[3]]), uv: [0, 0] }; };
+  for (let l = 0; l < levels.length - 1; l++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(out, at(i, levels[l], i), at(j, levels[l], i), at(j, levels[l + 1], i), at(i, levels[l + 1], i)); }
+  const cap = P.map((_, i) => inset(i, b));
+  ears(cap).forEach(([a, c, e]) => { [a, c, e].forEach((k) => out.push({ p: [...cap[k], d / 2], n: [0, 0, 1], uv: [0, 0] })); [a, e, c].forEach((k) => out.push({ p: [...cap[k], -d / 2], n: [0, 0, -1], uv: [0, 0] })); });
+  return out;
+}
+const roundRect = (w, h, r, n = 7) => [...arc(w / 2 - r, -h / 2 + r, r, -90, 0, n), ...arc(w / 2 - r, h / 2 - r, r, 0, 90, n), ...arc(-w / 2 + r, h / 2 - r, r, 90, 180, n), ...arc(-w / 2 + r, -h / 2 + r, r, 180, 270, n)];
+const block = (w, h, d, r = .08, b = .03) => slab(roundRect(w, h, r), d, b);
+/** A flat face for a picture, front side only; the picture fills it, its first row at the top. */
+function face(P) { const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return ears(P).flat().map((k) => ({ p: [P[k][0], P[k][1], 0], n: [0, 0, 1], uv: [(P[k][0] - x0) / (x1 - x0), (y1 - P[k][1]) / (y1 - y0)] })); }
+
+/* ---------- the pictures on the screens (abstract: no names, no words of anyone) ---------- */
+const svg = (w, h, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${inner}</svg>`;
+const r = (x, y, w, h, f, q = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}"/>`, c = (x, y, q, f) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${f}"/>`;
+const B = '#0072bc', K = '#ed0677', Y = '#ffcb08', I = '#14171d', W = '#ffffff', L = '#e4e7ec';
+const heart = (x, y, s, f) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 8C-14-2-9-12-3-10-1-9 0-7 0-6 0-7 1-9 3-10 9-12 14-2 0 8Z" fill="${f}"/>`;
+const ART = {
+  phone: [460, 960, r(0, 0, 460, 960, W) + r(150, 22, 160, 34, I, 17) + c(62, 118, 32, Y) + r(110, 98, 150, 16, I, 8) + r(110, 124, 90, 12, L, 6) + r(0, 172, 460, 470, B) + c(330, 330, 190, K) + c(130, 560, 170, Y) + r(120, 292, 210, 210, W, 105) + `<path d="M200 350l90 47-90 47z" fill="${I}"/>` + r(0, 642, 460, 318, W)
+    + heart(56, 700, 2.3, K) + c(130, 696, 21, 'none') + `<circle cx="130" cy="696" r="19" fill="none" stroke="${I}" stroke-width="6"/><path d="M182 678l44 18-44 20 8-20z" fill="${I}"/>` + r(34, 748, 300, 16, I, 8) + r(34, 780, 390, 12, L, 6) + r(34, 804, 340, 12, L, 6) + r(34, 850, 186, 66, L, 16) + r(240, 850, 186, 66, Y, 16)],
+  laptop: [1200, 760, r(0, 0, 1200, 760, '#0d1b2e') + c(960, 330, 330, B) + c(1080, 520, 210, K) + c(790, 520, 120, Y) + r(48, 40, 120, 26, W, 13) + [640, 760, 880].map((x) => r(x, 46, 78, 13, 'rgba(255,255,255,.75)', 7)).join('') + r(1030, 34, 122, 38, Y, 19)
+    + r(48, 210, 480, 56, W, 10) + r(48, 286, 380, 56, W, 10) + r(48, 376, 420, 14, 'rgba(255,255,255,.55)', 7) + r(48, 404, 350, 14, 'rgba(255,255,255,.55)', 7) + r(48, 456, 176, 54, K, 27) + [0, 1, 2].map((i) => r(48 + i * 376, 610, 352, 150, W, 18) + r(72 + i * 376, 640, 60, 60, [B, K, Y][i], 16) + r(150 + i * 376, 648, 170, 14, I, 7) + r(150 + i * 376, 676, 120, 12, L, 6)).join('')],
+  camera: [600, 400, r(0, 0, 600, 400, '#bfe3f7') + c(450, 110, 52, Y) + `<path d="M0 330L170 150 290 270 400 180 600 350V400H0z" fill="${B}"/><path d="M0 400L120 290 250 370 360 300 600 400z" fill="#0b3f69"/>` + `<path d="M40 90V40H90M510 40h50v50M560 310v50h-50M90 360H40v-50" fill="none" stroke="#fff" stroke-width="8"/>` + r(240, 150, 120, 90, 'none') + `<rect x="240" y="155" width="120" height="90" fill="none" stroke="${Y}" stroke-width="6"/>` + c(70, 66, 10, K)],
+  board: [900, 620, r(0, 0, 900, 620, I) + [206, 412].map((y) => r(36, y, 828, 5, '#5d6472')).join('') + r(448, 212, 5, 200, '#5d6472') + `<g font-family="Arial, sans-serif" font-weight="700" font-size="42" fill="#c9ced6"><text x="40" y="70">PROD.</text><text x="40" y="268">SCENE</text><text x="484" y="268">TAKE</text><text x="40" y="474">DATE</text></g>` + r(220, 88, 560, 58, B, 29) + `<g font-family="Arial, sans-serif" font-weight="700" font-size="118" fill="#fff"><text x="230" y="380">1</text><text x="690" y="380" fill="${Y}">1</text></g>` + r(220, 492, 380, 48, K, 24)],
+  bubble: [900, 620, r(0, 0, 900, 620, B) + [250, 450, 650].map((x, i) => c(x, 310, 62, [W, W, Y][i])).join('')],
+};
+
+/* ---------- the objects ---------- */
+const heartShape = (s) => { const P = []; for (let i = 0; i < 48; i++) { const t = -(i / 48) * 2 * Math.PI; P.push([(16 * Math.sin(t) ** 3) * s, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * s]); } return P; };
+const love = (k, d, b) => slab(heartShape(k), d, b, 4, true);
+/** A speech bubble: a rounded box with a tail under it. side -1 = tail on the left. */
+const bubble = (w, h, q, d, b, side = -1) => { const x = side * w * .24, t = h * .19, tail = [[x + t, -h / 2 + b * 2], [x - t, -h / 2 + b * 2], [x + side * t * 1.5, -h / 2 - t * 1.5]]; if ((tail[1][0] - tail[0][0]) * (tail[2][1] - tail[0][1]) - (tail[1][1] - tail[0][1]) * (tail[2][0] - tail[0][0]) < 0) tail.reverse(); return [...slab(roundRect(w, h, q, 9), d, b, 5), ...slab(tail, d * .62, .02, 2)]; };
+const hex = (R0, q = .09) => { const V = Array.from({ length: 6 }, (_, i) => [R0 * Math.cos((60 * i + 30) * D), R0 * Math.sin((60 * i + 30) * D)]), P = []; V.forEach((v, i) => { const a = V[(i + 5) % 6], b = V[(i + 1) % 6], u = norm(sub(a, v)), w = norm(sub(b, v)); for (let k = 0; k <= 4; k++) { const t = k / 4, A = v.map((x, j) => x + u[j] * q), C = v.map((x, j) => x + w[j] * q); P.push(v.map((x, j) => (1 - t) ** 2 * A[j] + 2 * t * (1 - t) * x + t * t * C[j])); } }); return P; };
+
+const OBJECTS = {
+  pencil() {
+    const R0 = .4, lean = (t) => put(t, [0, 0, 0], [0, 0, -24]);
+    /* the painted body ends in scallops where the sharpened wood starts: the cone cuts the six flat sides */
+    const H = hex(R0), len = 3.1, cone = (rad) => -len / 2 + (rad - R0) * 1.9, body = [];
+    H.forEach((p, i) => { const q = H[(i + 1) % H.length], n = norm([q[1] - p[1], p[0] - q[0]]), m = 6; for (let k = 0; k < m; k++) { const A = p.map((x, j) => x + ((q[j] - x) * k) / m), C = p.map((x, j) => x + ((q[j] - x) * (k + 1)) / m);
+      const v = (s, y) => ({ p: [s[0], y, -s[1]], n: [n[0], 0, -n[1]], uv: [0, 0] }); quad(body, v(A, cone(Math.hypot(...A))), v(C, cone(Math.hypot(...C))), v(C, len / 2), v(A, len / 2)); } });
+    const wood = lathe([[.105, cone(R0) - 1.02 * (R0 - .105) / R0 * 1.02], [R0 * .999, cone(R0) + .0]], 48), y0 = wood.reduce((a, v) => Math.min(a, v.p[1]), 9);
+    return { sun: lean(body), wood: lean(wood), ink: lean(lathe([[0, y0 - .36], [.02, y0 - .35], [.105, y0]], 32)),
+      metal: lean(lathe([[R0 * .93, len / 2 - .02], [R0 * .99, len / 2], ...[0, 1, 2, 3].flatMap((i) => [[R0 * .99, len / 2 + .06 + i * .12], [R0 * .92, len / 2 + .09 + i * .12], [R0 * .92, len / 2 + .13 + i * .12], [R0 * .99, len / 2 + .16 + i * .12]]), [R0 * .99, len / 2 + .6], [R0 * .88, len / 2 + .61]], 48)),
+      pink: lean(put(lathe([[R0 * .88, 0], [R0 * .88, .26], ...arc(R0 * .88 - .16, .26, .16, 0, 90, 6), [0, .42]], 48), [0, len / 2 + .58, 0])) };
+  },
+  camera() {
+    const lens = (t) => put(t, [0, -.05, .42], [90, 0, 0]), top = (x, t, z = 0) => put(t, [x, .72, z]);
+    return { paper: [...block(3, 1.44, .84, .26, .07), ...put(slab([[-.56, 0], [.56, 0], [.38, .36], [-.38, .36]], .78, .05), [0, .7, 0])],
+      ink: [...put(block(3.015, .86, .855, .04, .02), [0, -.08, 0]), ...lens(lathe([[.74, 0], [.74, .2], [.7, .24], [.7, .62], [.66, .66], [.56, .66], [.5, .4], [0, .36]], 64)), ...put(block(1.9, 1.16, .05, .08, .02), [-.1, -.04, -.44])],
+      metal: [...lens(lathe([[.82, -.02], [.82, .09], [.76, .12]], 64)), ...lens(lathe([[.705, .3], [.725, .32], [.725, .36], [.705, .38]], 64)), ...top(-1.08, puck(.2, .14, .03)), ...put(block(.5, .06, .4, .02, .015), [0, 1.08, 0]), ...put(pipe(Array.from({ length: 13 }, (_, i) => [0, .1 * Math.sin((i / 12) * 2 * Math.PI), .1 * Math.cos((i / 12) * 2 * Math.PI)]), .02, 8, false), [-1.56, .38, 0]), ...put(pipe(Array.from({ length: 13 }, (_, i) => [0, .1 * Math.sin((i / 12) * 2 * Math.PI), .1 * Math.cos((i / 12) * 2 * Math.PI)]), .02, 8, false), [1.56, .38, 0])],
+      pink: [...top(-1.08, put(puck(.13, .1, .03), [0, .12, 0]))], blue: [...top(1.02, puck(.24, .16, .03)), ...lens(lathe([[.703, .5], [.708, .51], [.708, .56], [.703, .57]], 64))], sun: put(ball(.07, 1, 20), [-1.15, .48, .4]),
+      glass: lens(lathe([[.5, .42], [.42, .5], [.3, .56], [.15, .595], [0, .605]], 48)), white: [...put(ball(.075, .3, 20), [-.17, .13, 1], [80, 0, 0]), ...put(block(.36, .2, .03, .05, .01), [0, .9, .395])],
+      ['ARTWORK_Camera_screen|camera']: put(face(roundRect(1.5, 1, .04)), [-.1, -.04, -.47], [0, 180, 0]) };
+  },
+  phone() {
+    const P = roundRect(1.6, 3.3, .26, 9), S = roundRect(1.48, 3.18, .21, 9);
+    const cams = [[.42, 1.26], [.42, .86], [.08, 1.06]], back = (x, y, t, z = -.13) => put(t, [x, y, z], [-90, 0, 0]);
+    return { blue: slab(P, .24, .06, 5), ink: [...put(slab(roundRect(1.53, 3.23, .235, 9), .02, .005, 2), [0, 0, .113]), ...cams.flatMap(([x, y]) => back(x, y, puck(.15, .07, .02), -.15))], soft: put(block(.86, .9, .06, .22, .02), [.27, 1.06, -.14]),
+      metal: [...put(block(.04, .4, .08, .015, .01), [.805, .7, 0]), ...put(block(.04, .22, .08, .015, .01), [-.805, .9, 0]), ...put(block(.04, .22, .08, .015, .01), [-.805, .58, 0])], glass: cams.flatMap(([x, y]) => back(x, y, put(ball(.085, .35, 24), [0, .06, 0]), -.155)),
+      pink: put(love(.023, .2, .06), [1.12, .98, .42], [0, -14, 10]), sun: put(bubble(.86, .56, .2, .18, .05, 1), [-1.06, -.62, .46], [0, 16, -6]), white: [-.2, 0, .2].flatMap((x) => put(ball(.055, 1, 16), [-1.06 + x * .95, -.62 - x * .1, .57 - x * .28])),
+      ['ARTWORK_Phone_screen|phone']: put(face(S), [0, 0, .126]) };
+  },
+  laptop() {
+    const lid = (t) => put(put(t, [0, 1.13, 0]), [0, .07, -1.02], [-14, 0, 0]), flat = (t, at) => put(t, at, [-90, 0, 0]), keys = [];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) keys.push(...flat(slab(roundRect(.2, .2, .03, 2), .05, .012, 1), [-1.32 + i * .24, .075, -.72 + j * .25]));
+    keys.push(...flat(slab(roundRect(1.3, .18, .03, 2), .05, .012, 1), [0, .075, .28]), ...[-1, 1].flatMap((s) => [0, 1].flatMap((i) => flat(slab(roundRect(.22, .18, .03, 2), .05, .012, 1), [s * (.86 + i * .32), .075, .28]))));
+    return { metal: [...flat(block(3.4, 2.2, .14, .16, .045), [0, 0, 0]), ...lid(block(3.4, 2.2, .1, .16, .035))], ink: lid(put(slab(roundRect(3.3, 2.1, .12), .02, .005, 2), [0, 0, .046])), steel: [...flat(slab(roundRect(3.02, 1.42, .06), .02, .004, 1), [0, .064, -.3]), ...flat(slab(roundRect(1.1, .5, .06), .012, .004, 1), [0, .07, .74]), ...put(pipe([[-1.3, 0, 0], [1.3, 0, 0]], .07, 16), [0, .06, -1.05])], soft: keys,
+      pink: lid(put(love(.018, .03, .01), [0, .02, -.055], [0, 180, 0])), ['ARTWORK_Laptop_screen|laptop']: lid(put(face(roundRect(3.1, 1.94, .05)), [0, .01, .058])) };
+  },
+  clapperboard() {
+    const W0 = 3.2, sw = .42, stripes = (n) => Array.from({ length: n }, (_, i) => i).filter((i) => i % 2 === 0), stick = (up) => stripes(9).map((i) => { const x = -W0 / 2 + .1 + i * .345, s = up ? .16 : -.16; return [[x, -sw / 2 + .035], [x + .33, -sw / 2 + .035], [x + .33 + s, sw / 2 - .035], [x + s, sw / 2 - .035]].map(([a, b]) => [Math.max(-W0 / 2 + .04, Math.min(W0 / 2 - .04, a)), b]); });
+    const paint = (up) => stick(up).map((P, i) => [['white', 'sun', 'white', 'pink', 'white'][i], [1, -1].flatMap((z) => put(slab(P, .02, .004, 1), [0, 0, z * .115]))]);
+    const low = (t) => put(t, [0, .98, 0]), high = (t) => put(put(t, [W0 / 2, .22, 0]), [-W0 / 2, 1.2, 0], [0, 0, 17]), out = { ink: [...put(block(W0, 1.96, .2, .1, .035), [0, -.24, 0]), ...low(block(W0, sw, .22, .05, .025)), ...high(block(W0, sw, .22, .05, .025))], white: [], sun: [], pink: [],
+      metal: [...put(block(.34, .5, .27, .05, .02), [-W0 / 2 + .18, 1, 0]), ...[1, -1].flatMap((z) => put(puck(.09, .06, .015, 28), [-W0 / 2 + .16, 1.2, z * .13], [z * 90, 0, 0]))] };
+    paint(false).forEach(([m, t]) => out[m].push(...low(t))); paint(true).forEach(([m, t]) => out[m].push(...high(t)));
+    out['ARTWORK_Clapper_board|board'] = put(face(roundRect(3.02, 1.8, .06)), [0, -.25, .104]); return out;
+  },
+  megaphone() {
+    const aim = (t) => put(put(t, [0, 0, 0], [0, 0, -90]), [-.1, .1, 0], [0, -6, 14]), wave = (q, a = 34) => pipe(Array.from({ length: 21 }, (_, i) => { const t = (-a + (2 * a * i) / 20) * D; return [q * Math.sin(t), q * Math.cos(t), 0]; }), .065, 14);
+    const horn = []; for (let i = 0; i <= 12; i++) { const t = i / 12; horn.push([.36 + .86 * t ** 1.9, -.4 + 1.75 * t]); }
+    const inside = horn.slice().reverse().map(([q, y]) => [Math.max(.05, q - .06), y]);
+    return { pink: aim(lathe(horn, 72)), paper: aim(lathe(inside, 72)), white: aim(lathe([[1.12, 1.33], [1.2, 1.27], [1.28, 1.31], [1.3, 1.36], [1.28, 1.41], [1.2, 1.42], [1.12, 1.36]], 72)),
+      blue: aim(lathe([[0, -1.18], [.28, -1.18], ...arc(.28, -1.08, .1, -90, 0, 5), [.38, -.44], [.36, -.38]], 56)), metal: aim(lathe([[.385, -.56], [.405, -.54], [.405, -.44], [.385, -.42]], 56)),
+      ink: [...aim(put(lathe([[0, -1.3], [.2, -1.3], [.24, -1.26], [.24, -1.17]], 40))), ...aim(put(block(.34, 1.05, .3, .12, .06), [.78, -.76, 0], [0, 0, 78])), ...aim(put(ball(.16, 1, 24), [0, .95, 0]))], steel: aim(lathe([[.09, -.2], [.1, .85]], 24)),
+      sun: [...aim(wave(2.05, 24)), ...aim(wave(2.45, 28)), ...aim(wave(2.85, 31))] };
+  },
+  magnifier() {
+    const tip = (t) => put(put(t, [0, 0, 0], [90, 0, 0]), [.1, .28, .62], [0, 0, 0]), handle = (t) => put(t, [.1, .28, .62], [0, 0, 180 + 38]), q = .92;
+    const bar = (x, h0, w = .5) => put(block(w, h0, .5, .1, .05), [x, -1.5 + h0 / 2, -.1]);
+    return { blue: bar(-1.1, 1.05), pink: bar(-.42, 1.65), sun: bar(.26, 2.25), paper: put(block(3.1, .16, 1.5, .07, .04), [-.1, -1.58, .1]), metal: [...tip(lathe([[q - .02, -.1], [q + .06, -.13], [q + .13, -.08], [q + .15, 0], [q + .13, .08], [q + .06, .13], [q - .02, .1], [q - .05, 0], [q - .02, -.1]], 72)), ...handle(lathe([[.1, q + .1], [.1, q + .34]], 28))],
+      ink: handle(lathe([[.1, q + .3], [.17, q + .34], [.17, q + 1.25], [.13, q + 1.33], [0, q + 1.35]], 36)), white: bar(.94, .75), clear: tip(lathe([[0, .05], [.4, .045], [q - .03, .01]], 56)) };
+  },
+  'speech-bubble'() {
+    const A = roundRect(2.72, 1.72, .5, 9);
+    return { blue: bubble(3, 2, .62, .42, .12), sun: put(bubble(1.75, 1.15, .42, .36, .1, 1), [1.1, -1.05, -.62], [0, -8, 0]), pink: put(love(.03, .28, .09), [1.55, 1.02, .16], [0, -14, 12]), ink: [.5, 0, -.5].flatMap((y, i) => (i === 1 ? put(block(1.02, .13, .05, .06, .015), [1.1, -1.05, -.43], [0, -8, 0]) : [])),
+      ['ARTWORK_Bubble_face|bubble']: put(face(A), [0, 0, .213]) };
+  },
+};
+
+/* ---------- writing a .glb ---------- */
+const lin = (hx) => [1, 3, 5].map((i) => Math.round((parseInt(hx.slice(i, i + 2), 16) / 255) ** 2.2 * 1e4) / 1e4);
+function glb(parts, art) {
+  const chunks = [], views = [], acc = [], mats = [], prims = [], images = [], textures = []; let at = 0;
+  const add = (buf, target) => { const pad = (4 - (at % 4)) % 4; if (pad) { chunks.push(Buffer.alloc(pad)); at += pad; } views.push({ buffer: 0, byteOffset: at, byteLength: buf.length, ...(target ? { target } : {}) }); chunks.push(buf); at += buf.length; return views.length - 1; };
+  Object.entries(parts).filter(([, t]) => t.length).forEach(([key, tris]) => {
+    const [name, pic] = key.split('|'), m = MAT[name], seen = new Map(), pos = [], nor = [], uv = [], ix = [];
+    for (let i = 0; i < tris.length; i += 3) { const T = tris.slice(i, i + 3), k = T.map((v) => [...v.p, ...norm(v.n), ...v.uv].map((x) => Math.round(x * 1e4)).join()); 
+      const a = cross(sub(T[1].p, T[0].p), sub(T[2].p, T[0].p)); if (Math.hypot(...a) < 1e-9) continue; const turn = a[0] * T[0].n[0] + a[1] * T[0].n[1] + a[2] * T[0].n[2] + a[0] * T[1].n[0] + a[1] * T[1].n[1] + a[2] * T[1].n[2] < 0;
+      (turn ? [0, 2, 1] : [0, 1, 2]).forEach((q) => { if (!seen.has(k[q])) { seen.set(k[q], pos.length / 3); pos.push(...T[q].p); nor.push(...norm(T[q].n)); uv.push(...T[q].uv); } ix.push(seen.get(k[q])); }); }
+    const n = pos.length / 3, mm = (f) => [0, 1, 2].map((c0) => { let v = pos[c0]; for (let i = c0; i < pos.length; i += 3) v = f(v, pos[i]); return Math.fround(v); });
+    const wide = n > 65535, A = [{ bufferView: add(Buffer.from(new Float32Array(pos).buffer), 34962), componentType: 5126, count: n, type: 'VEC3', min: mm(Math.min), max: mm(Math.max) }, { bufferView: add(Buffer.from(new Float32Array(nor).buffer), 34962), componentType: 5126, count: n, type: 'VEC3' }, ...(pic ? [{ bufferView: add(Buffer.from(new Float32Array(uv).buffer), 34962), componentType: 5126, count: n, type: 'VEC2' }] : []),
+      { bufferView: add(Buffer.from(wide ? new Uint32Array(ix).buffer : new Uint16Array(ix).buffer), 34963), componentType: wide ? 5125 : 5123, count: ix.length, type: 'SCALAR' }], b = acc.length; acc.push(...A);
+    if (pic) { images.push({ bufferView: add(art[pic]), mimeType: 'image/jpeg' }); textures.push({ source: images.length - 1 }); }
+    mats.push(pic ? { name, pbrMetallicRoughness: { baseColorTexture: { index: textures.length - 1 }, metallicFactor: 0, roughnessFactor: .35 } } : { name, pbrMetallicRoughness: { baseColorFactor: [...lin(m[0]), m[2] || 1], metallicFactor: 0, roughnessFactor: m[1] }, ...(m[2] ? { alphaMode: 'BLEND', doubleSided: true } : {}) });
+    prims.push({ attributes: { POSITION: b, NORMAL: b + 1, ...(pic ? { TEXCOORD_0: b + 2 } : {}) }, indices: b + A.length - 1, material: mats.length - 1 });
+  });
+  const pad = Buffer.alloc((4 - (at % 4)) % 4), bin = Buffer.concat([...chunks, pad]);
+  let j = Buffer.from(JSON.stringify({ asset: { version: '2.0', generator: 'Dorma scripts/agency-models.mjs' }, scene: 0, scenes: [{ nodes: prims.map((_, i) => i) }], nodes: prims.map((_, i) => ({ mesh: i })), meshes: prims.map((p) => ({ primitives: [p] })), materials: mats, accessors: acc, bufferViews: views, buffers: [{ byteLength: bin.length }], ...(images.length ? { images, textures } : {}) }));
+  j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 32)]);
+  const head = (n, t) => { const b = Buffer.alloc(8); b.writeUInt32LE(n, 0); b.writeUInt32LE(t, 4); return b; }, top = Buffer.alloc(12); top.writeUInt32LE(0x46546c67, 0); top.writeUInt32LE(2, 4); top.writeUInt32LE(12 + 8 + j.length + 8 + bin.length, 8);
+  return Buffer.concat([top, head(j.length, 0x4e4f534a), j, head(bin.length, 0x004e4942), bin]);
+}
+
+const { chromium } = createRequire(import.meta.url)('playwright'), browser = await chromium.launch(), page = await browser.newPage(), art = {};
+for (const [k, [w, h, inner]] of Object.entries(ART)) { await page.setViewportSize({ width: w, height: h }); await page.setContent(`<style>body{margin:0}svg{display:block}</style>${svg(w, h, inner)}`); art[k] = await page.screenshot({ type: 'jpeg', quality: 86 }); }
+await browser.close();
+for (const [name, make] of Object.entries(OBJECTS)) { const b = glb(make(), art), f = `${OUT}agency-${name}.glb`; fs.writeFileSync(f, b); console.log(`agency-${name}.glb`, b.length); }

@@ -1,0 +1,62 @@
+/* My carousels: the list, the new carousel screen and the timeline (carouseltimepanel.js, carousellibpanel.js) */
+.adm .ctl{display:flex;flex-direction:column;gap:12px;min-width:0}
+.adm .ctl-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.adm .ctl-total{font-weight:600}
+.adm .ctl-zoom{display:flex;gap:6px;align-items:center}
+.adm .ctl-scroll{overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:6px}
+.adm .ctl-bars{position:relative;display:flex;gap:0;width:max-content;min-width:100%;align-items:stretch}
+.adm .ctl-bar{position:relative;box-sizing:border-box;height:74px;flex:none;border-radius:10px;overflow:hidden;cursor:pointer;color:#fff;background:#1d2636;border:2px solid transparent;background-clip:padding-box;display:flex;flex-direction:column;justify-content:flex-end;padding:6px 18px 6px 8px;text-align:start}
+.adm .ctl-bar .ctl-pic{position:absolute;inset:0}
+.adm .ctl-bar .ctl-pic :is(img,video,canvas,svg){width:100%;height:100%;object-fit:cover;display:block}
+.adm .ctl-bar .ctl-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,16,.15),rgba(5,8,16,.86))}
+.adm .ctl-bar b,.adm .ctl-bar small{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.8rem;line-height:1.3;unicode-bidi:plaintext}
+.adm .ctl-bar small{opacity:.85;font-size:.72rem}
+.adm .ctl-bar.on{border-color:var(--accent)}
+.adm .ctl-bar.off{opacity:.45}
+.adm .ctl-bar:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.adm .ctl-grip{position:absolute;inset-block:0;right:0;width:16px;cursor:ew-resize;touch-action:none;background:rgba(255,255,255,.14)}
+.adm .ctl-grip::after{content:"";position:absolute;left:6px;top:50%;width:4px;height:26px;margin-top:-13px;border-radius:4px;background:#fff}
+.adm .ctl-grip:hover,.adm .ctl-grip:focus-visible{background:var(--accent);outline:0}
+.adm .ctl-add{flex:none;width:92px;margin-inline-start:6px;border:1px dashed var(--faint);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:.78rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.adm .ctl-add svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.adm .ctl-head{position:absolute;left:0;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffd400;opacity:0;pointer-events:none;box-shadow:0 0 6px rgba(0,0,0,.6);z-index:2}
+.adm .ctl-in{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--faint);padding-top:12px}
+.adm .ctl-row{display:grid;grid-template-columns:96px minmax(0,1fr) 88px;gap:10px;align-items:center}
+.adm .ctl-lab{font-size:.84rem;line-height:1.2}
+.adm .ctl-lab small{display:block;opacity:.6;font-size:.72rem}
+.adm .ctl-track{position:relative;height:34px;border-radius:8px;background:color-mix(in srgb,currentColor 7%,transparent);overflow:hidden;direction:ltr}
+.adm .ctl-track.rule{height:16px;background:none;overflow:visible}
+.adm .ctl-rule i{position:absolute;top:0;font-style:normal;font-size:.68rem;opacity:.65;padding-left:3px;border-left:1px solid currentColor;height:14px;line-height:14px;white-space:nowrap}
+.adm .ctl-it{position:absolute;top:3px;bottom:3px;right:0;border-radius:7px;cursor:ew-resize;touch-action:none;display:flex;align-items:center;padding:0 8px;color:#071018;background:var(--ctl-c,#7cc4ff);min-width:18px}
+.adm .ctl-it b{font-size:.76rem;white-space:nowrap;overflow:hidden}
+.adm .ctl-it.k-eyebrow{--ctl-c:#9fd3c7}.adm .ctl-it.k-title{--ctl-c:#ffd66b}.adm .ctl-it.k-text{--ctl-c:#8ec5ff}.adm .ctl-it.k-flow{--ctl-c:#f5a3c7}
+.adm .ctl-it.off{opacity:.3}
+.adm .ctl-it:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.adm .ctl-pip{position:absolute;top:8px;bottom:8px;width:2px;background:rgba(7,16,24,.55);pointer-events:none}
+.adm .ctl-num{display:flex;align-items:center;gap:4px;font-size:.8rem}
+.adm .ctl-num input{width:64px;min-width:0;padding:6px 6px}
+.adm .ctl-more{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:6px}
+.adm .ctl-one{display:flex;align-items:center;gap:8px;font-size:.84rem}
+.adm .ctl-acts{display:flex;flex-wrap:wrap;gap:8px}
+.adm .ctl-edit{border-top:1px solid var(--faint);padding-top:12px;display:flex;flex-direction:column;gap:12px}
+.adm .ctl-edit:empty{display:none}
+.adm .ctl-ehead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.adm .ctl-eacts{display:flex;flex-wrap:wrap;gap:6px}
+/* the new carousel screen */
+.adm .cln-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.adm .cln-tile{display:flex;flex-direction:column;gap:6px;text-align:start;padding:8px;border-radius:10px;border:1px solid var(--faint);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.adm .cln-tile>span:first-child{display:block;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:color-mix(in srgb,currentColor 8%,transparent)}
+.adm .cln-tile>span:first-child :is(svg,img,video){width:100%;height:100%;display:block;object-fit:cover}
+.adm .cln-tile b{font-size:.84rem;line-height:1.25}
+.adm .cln-tile.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.adm .cln-about{display:flex;flex-direction:column;gap:10px}
+.adm .cln-about select,.adm .cln-about textarea{width:100%}
+.adm .cln-about textarea{min-height:110px}
+.adm .cln-row{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center}
+.adm .cln-row.field>select,.adm .cln-row.field>input[type=text]{flex:1 1 190px;min-width:0;width:auto}
+@media (max-width:640px){
+  .adm .ctl-row{grid-template-columns:62px minmax(0,1fr) 74px;gap:6px}
+  .adm .ctl-lab{font-size:.76rem}
+  .adm .ctl-num input{width:62px;padding-inline:4px;font-size:16px;-moz-appearance:textfield;appearance:textfield}
+  .adm .cln-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -9,6 +9,7 @@
    Missing images use, plus `open`, the title of a card to open once the tab is drawn). */
 
 import { SECTION_TYPES } from './data';
+import { withoutTest } from './testpage';
 import { foldText, fuzzyFind } from './searchtext';
 import { OLD_NAMES } from './tabinfo';
 
@@ -51,7 +52,7 @@ const KEY_PANEL = {
   loader: ["logo", "Loading screen"], bottomBar: ["bottomBar", "Phone bottom menu"], waButton: ["waButton", "WhatsApp button"], icons: ["icons", "Icon library"], categories: ["media", "Library categories"], styles: ["style", "Saved styles"],
   uploads: ["media", "Picture optimizing"], stock: ["stock", "Free stock photos settings"], mockups: ["mockups", "Product mockups"], ai: ["ai", "AI writer settings"], glossary: ["glossary", "Approved wording"],
   proposalKit: ["proposals", "Proposal templates"], backups: ["backups", "Backup settings"], health: ["health", "Health check settings"],
-  libIgnore: ["media", "Library"], catMoved: ["media", "Library"]
+  libIgnore: ["media", "Library"], catMoved: ["media", "Library"], libLinks: ["media", "Dorma’s folders"]
 };
 const SKIP_KEYS = new Set(["version", "contentVersion"]);
 
@@ -70,7 +71,7 @@ function diffList(a = [], b = []) {
  * [{ kind: "added"|"removed"|"changed"|"moved", what, where, go }]. `where` is the studio area in words.
  */
 function changeList(draft, live) {
-  const D = draft || {}, L = live || {}, out = [];
+  const D = withoutTest(draft) || {}, L = withoutTest(live) || {}, out = [];
   const add = (kind, what, where, go) => out.push({ kind, what, where, go });
   if (!live) { add("changed", "Everything (nothing has been published yet)", "Whole site", { panel: "pages" }); return out; }
 
@@ -122,21 +123,23 @@ function changeList(draft, live) {
 /* ---------- one search for the whole studio ---------- */
 /* Words people use for things that live in a settings tab. */
 const PANEL_WORDS = {
+  davinci: "thumbs up thumbs down like dislike what you don't like never again da vinci davinci maker make new section designs new page style new carousel new flow whole page surprise me idea link generate create templates claude paid free دافنشي تصميم جديد قالب قوالب",
   theme: "colour color colours colors palette palettes pop hover colour blind colourblind 60 30 10 tint shade dark light mode accent background text colours", logo: "logo brand mark svg",
-  site: "coming soon spotlight site title brand header footer languages arabic english home page breadcrumbs numbering", motion: "animation motion speed slide duration transition entrance timing smooth scrolling lenis paragraphs line by line split text",
+  site: "coming soon spotlight site title brand header footer languages arabic english home page breadcrumbs numbering", motion: "page changes page transition between pages curtain ink wipe animation motion speed slide duration transition entrance timing smooth scrolling lenis paragraphs line by line split text",
   style: "global style styles saved styles look preview site style custom look reset to site style make site default custom places", text: "text fonts font type typography title titles heading headings sizes size arabic titles list items",
   iconLook: "icons icon colour color colours icon size service icons title icons أيقونات", buttons: "buttons button glow flow buttons flow colours",
   pictures: "pictures images photos filter overlay captions caption masks reveal hover brightness grain enlarge viewer zoom pinch photoswipe lightbox", layout: "spacing layout width padding sections background effect section moving shapes blob morph line draws",
   cards: "cards card corners radius padding shadow look hover short descriptions list items linked pictures",
   headerMenu: "header button call to action header menu navigation links full-screen menu burger",  media: "library pictures images photos videos upload pdf music categories",
   missing: "missing images placeholders", stock: "find photos stock unsplash pexels", mockups: "product mockups mockup mug t-shirt tshirt notebook roll-up rollup stand business cards flyer brochure bag sign billboard put logo on product photo نموذج كوب", icons: "icons svg upload import free icon sets logos", bottomBar: "phone bottom menu bar sticky tab bar dock mobile buttons call whatsapp quick links", waButton: "whatsapp button floating round green chat bubble corner wa.me واتساب زر", flows: "flows steps strip items",
-  printForms: "print order forms business cards brochures flyers booklets envelopes instant quote price rates quantity finishing paper size نماذج طلب الطباعة أسعار بطاقات بروشورات",
+  printCosts: "print price calculator costs cost estimate estimator offset digital click plate pulls paper price per square metre large format margin vat profit quote job حساب سعر الطباعة تكلفة أوفست ديجيتال هامش الربح",
+  printForms: "3d order form booklet configurator print order forms business cards brochures flyers booklets envelopes instant quote price rates quantity finishing paper size نماذج طلب الطباعة أسعار بطاقات بروشورات",
   branches: "branches branch locations location offices address addresses map google maps pin directions opening working hours find us فروع الفروع العنوان الخريطة",
   needs: "client needs solutions solution finder by need by service situations what clients want request a quote button حلول احتياجات العملاء",
   categories: "categories category services service tree sub-services sub services service icons icon colours colour color each service library folders make from this خدمات فئات أيقونات", modals: "modals popup popups window", pages: "pages sections", carousels: "every carousel slides hero slides slider timing transition slow zoom", blog: "blog posts news articles",
   import: "import markdown file", ai: "ai write writing gemini", replace: "replace everywhere find and replace change word sentence rename wording whole site all pages استبدال تغيير كلمة",
-  glossary: "glossary dictionary terms wording service names closing lines sign-off avoid words tone قاموس مصطلحات", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", clients: "clients leads customers contacts logins sign-in companies",
-  social: "social posts linkedin facebook instagram captions", socialCal: "calendar plan", socialVideo: "video reel maker", socialTemplates: "video templates reel wide portrait landscape vertical services quick make video", socialImage: "post pictures", socialQuick: "one click quick make everything news post pictures captions video ai", socialCarousel: "carousel swipe slides pdf linkedin document instagram", pipeline: "sales pipeline deals board leads won lost quote follow up next step crm", campaignResults: "campaign results tagged link utm visits tracking analytics qr code statistics", campaigns: "campaign builder brief launch offer landing page promotion season marketing plan",
+  glossary: "glossary dictionary terms wording service names closing lines sign-off avoid words tone قاموس مصطلحات", aiArchive: "ai archive", proposals: "presentations proposals offers showcase clients", portfolio: "portfolio pdf company profile brochure booklet print bleed crop marks illustrator client work بورتفوليو سابقة أعمال ملف الشركة", clients: "clients leads customers contacts logins sign-in companies",
+  dish: "dish of the day plates team tasks to do board notes ideas chat assign guest upload link طبق اليوم مهام أفكار ملاحظات", social: "social posts linkedin facebook instagram captions one click quick make everything news post pictures designs video ai", socialCal: "calendar plan", socialVideo: "video reel maker", socialTemplates: "video templates reel wide portrait landscape vertical services quick make video", carouselLib: "carousel carousels hero slider slides timeline template ads only linked reuse saved carousel شرائح كاروسيل", socialCarousel: "carousel swipe slides pdf linkedin document instagram", pipeline: "sales pipeline deals board leads won lost quote follow up next step crm", campaignResults: "campaign results tagged link utm visits tracking analytics qr code statistics", contentPlan: "content plan pillars topics divisions print agency articles posts generator file md import approve review calendar chatgpt خطة المحتوى محاور موضوعات", campaigns: "campaign builder brief launch offer landing page promotion season marketing plan",
   socialSaved: "saved", socialSet: "social settings hashtags", health: "health check broken links problems", seo: "seo search google sharing static pages pre-render sitemap description share picture", backups: "backups versions restore history",
   inbox: "inbox messages enquiries contact", inboxSet: "form settings email thanks", outline: "outline tree structure", connections: "connections links buttons what opens"
 };

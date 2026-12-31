@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cleanDeal, fromEnquiry, fromWishlist, fromRfq, fromProposal, waiting, moveDeal, nextStage, boardColumns, pipelineTotals, valueWords, dueSteps } from '../src/studio/pipeline.js';
+import { cleanDeal, fromEnquiry, fromWishlist, fromProposal, waiting, moveDeal, nextStage, boardColumns, pipelineTotals, valueWords, dueSteps } from '../src/studio/pipeline.js';
 
 describe('sales pipeline', () => {
   it('cleans a deal', () => {
@@ -14,12 +14,11 @@ describe('sales pipeline', () => {
     expect(e.data.notes).toBe('Need 3 signs');
     expect(fromEnquiry({ id: 'b', kind: 'brief', name: 'Lee' }).title).toBe('Project brief · Lee');
     expect(fromWishlist({ id: 'w', items: [{}, {}], name: 'Ali' }).title).toBe('Wish list (2 items) · Ali');
-    expect(fromRfq({ id: 'r', no: 4, status: 'answered', data: { client: { name: 'Acme' } } })).toMatchObject({ title: 'Price request #4 · Acme', stage: 'priced' });
     expect(fromProposal({ id: 'p', slug: 'acme', status: 'live', data: { client: { name: { en: 'Acme' } } } })).toMatchObject({ title: 'Presentation · Acme', stage: 'quoted' });
   });
   it('lists what is not on the board yet', () => {
     const src = { enquiries: [{ id: 'e1', status: 'new', created_at: '2026-12-01' }, { id: 'e2', status: 'archived' }, { id: 'e3', status: 'read', created_at: '2026-12-05' }],
-      wishlists: [{ id: 'w1', status: 'draft' }, { id: 'w2', status: 'new', sent_at: '2026-12-03', items: [] }], rfqs: [{ id: 'r1', status: 'draft' }], proposals: [{ id: 'p1', status: 'off' }, { id: 'p2', status: 'live', created_at: '2026-12-02' }] };
+      wishlists: [{ id: 'w1', status: 'draft' }, { id: 'w2', status: 'new', sent_at: '2026-12-03', items: [] }], proposals: [{ id: 'p1', status: 'off' }, { id: 'p2', status: 'live', created_at: '2026-12-02' }] };
     const w = waiting([{ source: 'enquiry', source_id: 'e3' }], src);
     expect(w.map((x: any) => x.id)).toEqual(['w2', 'p2', 'e1']);
   });

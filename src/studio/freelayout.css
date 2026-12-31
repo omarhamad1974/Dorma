@@ -13,6 +13,7 @@
 .fl-picture{overflow:hidden}
 .fl-picture .fl-ph,.fl-picture .fl-empty{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto!important}
 .fl-picture .fl-ph :is(img,video,canvas){width:100%;height:100%;object-fit:cover}
+.fl-model>:is(.ms,.fl-empty){position:absolute;inset:0;width:100%;height:100%}
 .fl-picture.fl-contain .fl-ph :is(img,video,canvas){object-fit:contain}
 .fl-picture.fl-round{border-radius:var(--radius,10px)}
 .fl-empty{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--fg) 6%,transparent) 0 10px,transparent 10px 20px);border:1px dashed var(--faint)}
@@ -46,3 +47,45 @@
 @media (min-width:1100px){.fl-off-d{display:none}}
 @media (min-width:768px) and (max-width:1099px){.fl-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.fl-box{grid-area:var(--fl-t)}.fl-off-t{display:none}}
 @media (max-width:767px){.fl-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(var(--fl-row-p,56px),auto)}.fl-box{grid-area:var(--fl-p)}.fl-off-p{display:none}}
+/* words and pictures that open something */
+.fl-go{cursor:pointer}
+.fl-link{all:unset;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;box-decoration-break:clone}
+.fl-link:hover{text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.16em}
+.fl-link:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+.fl-picture.fl-go .fl-ph :is(img,video){transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.fl-picture.fl-go:hover .fl-ph :is(img,video){transform:scale(1.04)}
+@media (prefers-reduced-motion:reduce){.fl-picture.fl-go .fl-ph :is(img,video){transition:none}}
+/* words that stand on a card as wide as they are (davinci.js); on phones the card is left off */
+@media (min-width:768px){.fl-box.fl-pad{padding-inline:18px}.fl-button .fl-btn{white-space:nowrap}}
+@media (max-width:767px){.fl-box.fl-mid{align-items:center}}
+/* an opening made by Da Vinci stands first on its page: its background runs up behind the header */
+#main.dv-first>.fl-sec:first-of-type{border-top:110px solid transparent}
+/* ---------- a flow, a group of buttons, a logo, or a whole saved section in a box (insidebox.js) ---------- */
+.fl-grid.fl-grow{grid-auto-rows:minmax(var(--fl-row,64px),auto)}
+.fl-btns{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center}
+.fl-btns.is-stack{flex-direction:column;align-items:stretch}
+.fa-center .fl-btns{justify-content:center}.fa-end .fl-btns{justify-content:flex-end}
+.fl-lb{margin:0;width:100%}
+.fl-flow,.fl-saved{container-type:inline-size;text-align:start}
+.fl-box.fl-flow,.fl-box.fl-saved{align-items:stretch}
+.sec.fl-in{padding:0;margin:0;width:100%;min-width:0;border:0;min-height:0}
+.sec.fl-in.sec-own{padding:clamp(16px,5cqw,40px);border-radius:var(--radius,10px);overflow:hidden}
+.fl-in .wrap{width:100%;max-width:none;padding-inline:0;margin-inline:0}
+/* A saved section in a box follows the width of its box, not of the screen */
+.fl-in .h2{font-size:min(2.6rem,9cqw)}
+.fl-in .nw-txt{bottom:112px}
+@container (max-width:860px){
+  .fl-in .qf-wrap{grid-template-columns:1fr;gap:22px}
+  .fl-in .bk-cards,.fl-in .bk-team,.fl-in .bk-steps{grid-template-columns:repeat(min(var(--cols,3),2),minmax(0,1fr))}
+  .fl-in .bk-gal{grid-template-columns:repeat(min(var(--cols,4),3),minmax(0,1fr))}
+  .fl-in .bk-gal.g-masonry{columns:min(var(--cols,3),3)}
+  .fl-in .bk-lw.st-grid{grid-template-columns:repeat(min(var(--cols,5),4),minmax(0,1fr))}
+}
+@container (max-width:480px){
+  .fl-in .bk-cards,.fl-in .bk-team,.fl-in .bk-steps,.fl-in .qf{grid-template-columns:1fr}
+  .fl-in .bk-gal{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fl-in .bk-gal.g-masonry{columns:2}
+  .fl-in .tb-panel.pic-end,.fl-in .tb-panel.pic-start{grid-template-columns:1fr}
+  .fl-in .nw-txt{bottom:84px}
+}
+.m-extra .fl-sec{width:100%} /* in a pop-up a layout takes the whole width, not the width of its words */

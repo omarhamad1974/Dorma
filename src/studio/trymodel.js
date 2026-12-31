@@ -3,7 +3,7 @@
    floating preview shows the choice under the pointer on a real part of the site. The draft is never changed here.
 
    - FAMILIES: which lists get a preview, and what kind of section shows that choice best (cards, buttons, titles…).
-   - locate(cfg, obj): where the setting being changed lives: a section, a page, a pop-up, a saved block or the site.
+   - locate(cfg, obj): where the setting being changed lives: a section, a page, a pop-up, a saved section or the site.
    - tryCopy(cfg, change, undo): a copy of the draft with the choice in it (the change is made, copied and taken back).
    - tryScene(cfg, where, family): that copy with one extra page holding only the part that shows the choice. */
 import { sectionFromTemplate } from './blocks';
@@ -40,7 +40,7 @@ const SAMPLES = {
 /** Own look keys taken off a borrowed section, so a site or page choice shows on it (a section's own look would hide it). */
 const OWN = ['cardLook', 'cardRound', 'cardSpace', 'cardSpacePhone', 'cardDesc', 'cardHover', 'btnLook', 'headStyle', 'headIn', 'imgfx', 'backdrop', 'edgeTop', 'edgeBottom', 'edgeSize', 'edgeFlip', 'cardOwn', 'cardBg', 'bgPic', 'arrange'];
 
-const OPENERS = new Set(['hero', 'heroCarousel', 'hero3d', 'forCover', 'spotCover', 'pageBanner']);
+const OPENERS = new Set(['hero', 'heroCarousel', 'hero3d', 'modelHero', 'forCover', 'spotCover', 'pageBanner']);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const words = (v) => (isObj(v) ? v.en || v.ar || '' : v || '');

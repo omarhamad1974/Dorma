@@ -36,6 +36,7 @@
 .tb-side .tb-tab.on{border-inline-start-color:var(--accent);background:linear-gradient(to right,var(--accent-soft),transparent)}
 [dir="rtl"] .tb-side .tb-tab.on{background:linear-gradient(to left,var(--accent-soft),transparent)}
 .tb-stage{position:relative}
+.tb>.tb-stage{overflow:visible;border-radius:0} /* table.css has a stage of the same name with round, clipped corners */
 .tb-panel{display:grid;gap:clamp(20px,3.5vw,48px);align-items:center;outline:none}
 .tb-panel.pic-end{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
 .tb-panel.pic-end .tb-pic{order:2}
