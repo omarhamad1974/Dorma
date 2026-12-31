@@ -2,7 +2,7 @@
 
 What we are doing next, and what we decided not to do. Written so that a person or another AI system can read it without knowing the history.
 
-State of things on **31 December 2026** (code up to pull request #313, and debug mode). What the system is today is in [`dorma-system-full.md`](dorma-system-full.md). How to use it is in [`admin-manual.md`](admin-manual.md).
+State of things on **31 December 2026** (code up to pull request #323). What the system is today is in [`dorma-system-full.md`](dorma-system-full.md). How to use it is in [`admin-manual.md`](admin-manual.md).
 
 **How to read this file**
 
@@ -28,7 +28,7 @@ Part 1 (carousels, videos, folders with texts) and part 2 (sections, cards, flow
 
 Built: the Content plan tab (divisions, pillars, topics, .md files in, review and approval). Texts are written outside by an AI from the file the studio makes; Omar chose this.
 - Also built: a division (Print, Agency, both) on Library files, all starting unsorted, and copying files into the Agency site's own Library. Sorting the files is Omar's.
-- Phase 2, not started: approved articles into News and articles, posts into the calendar; the Agency site has no articles page yet.
+- Phase 2, built 29 Dec (`contentsend.js`): an approved article becomes an unpublished draft in News and articles, an approved social text goes to the calendar. Not yet tried with a real approved text. The Agency site has no articles page yet.
 - Phase 3, not started: a calendar per division, where a topic was used, results.
 
 ## Sharing Dorma's Library with other sites (first version approved 31 Dec 2026)
@@ -58,7 +58,7 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 | **Posting to Facebook, Instagram and LinkedIn from the studio** | Step 1: *Post now*, through Buffer's free plan | Step 2: the calendar posts by itself. It is off for each post until switched on, with one switch to pause everything. Step 3: carousels, videos and the LinkedIn PDF | Omar's free Buffer account with the three pages connected, and step 1 working |
 | **Da Vinci with paid Claude** | The free version works. The *Use Claude (paid)* box is on the screen, but locked | Better designs from an idea or a picture, with the cost shown before each press and a monthly limit | An Anthropic API account with credit. The key is kept in Supabase only. Send it the likes and dislikes too (`askBody` already has them) |
 | **ChatGPT batch 3** (order approved 31 Dec: *Build all, show me each stage*) | Stage 1: the website openings (W09 to W12) and picture or video inside giant words (S09), `openings.js`. Stage 2: a post layout with the title on top of a full picture (P01 to P03), and the Card dealer carousel (C12). Stage 3: the Puzzle look of the checklist (F12) and the Gearbox flow (F11). Stage 4: Rolling billboard (C10) and Scratch to reveal (S12) | Nothing of the four stages. For later, only on his word: S10, S11, C11, F09, F10, P04 | All four built and merged on his card tap of 31 Dec. Everything generic: words, steps and pieces come from the site's own services |
-| **Publishing you can trust** | Not started | Keep the last good static pages when making new ones fails, and show clear steps while publishing | Nothing |
+| **Publishing you can trust** | Built 29 and 30 Dec: the last good static pages stay when making new ones fails, and the studio shows Saved, Published, Building, Live | Only a check: watch one real Publish reach *Live* | Omar's next Publish |
 
 ### The agency website: what is left
 

@@ -2,7 +2,7 @@
 
 This document explains the whole Dorma system to someone who has never seen it: a developer, another AI assistant or a new team member. It says what the system is, how it is built, what every part does, how the data is shaped, how work gets live, and what the limits are.
 
-It follows the code on `main` as of **31 December 2026** (up to pull request #313, and debug mode).
+It follows the code on `main` as of **31 December 2026** (up to pull request #323).
 
 **The other documents**
 - [`admin-manual.md`](admin-manual.md): how to use every screen, step by step.
@@ -88,7 +88,7 @@ It follows the code on `main` as of **31 December 2026** (up to pull request #31
 | **GitHub Actions** | Four workflows, below. |
 | **Supabase** (free plan, Frankfurt, project `uhytsroauemdkuanwdoh`) | Postgres database, sign-in, file storage, edge functions. |
 
-**Size:** about 86,000 lines in `src/`, about 2,360 tests, 36 database migrations, 7 edge functions, 129 section types and more than 220 ready-made sections.
+**Size:** about 88,000 lines in `src/`, about 2,410 tests, 36 database migrations, 7 edge functions, 136 section types and more than 220 ready-made sections.
 
 ### Libraries (all free)
 
@@ -572,6 +572,7 @@ Dictation in any text box; spoken commands in English and Arabic; print prices b
 ## 11. Social, carousels and video
 
 - **Make a post**: one screen. Pick what it is about; it makes pictures at every network's size, captions in both languages, an optional short video, and a calendar entry.
+- **Greetings for occasions** (in Make a post): New Year, the Eids, Ramadan, Christmas and more, as pictures and a short video, with a message to send to clients and no website link. The big number can count up, for example 2000 to 2027.
 - **My carousels**: a carousel made on its own from a template, with a **timeline** (drag how long each slide stays, when words appear). Use it on pages (linked or copied), as a video, or as swipe pictures and a PDF.
 - **Make a video of a carousel**: films it exactly as it plays, frame by frame, with 3D and timing. Chrome or Edge only, up to 3 minutes.
 - **Video templates** (four steps, wide and portrait in one press) and **Video maker** (ad templates, looks, stickers, logo opening, closing message, music, **voiceover** recorded or uploaded for each slide, or one recording over several slides, subtitles). Music comes only from the user's own uploads.
