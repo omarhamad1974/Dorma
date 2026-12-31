@@ -291,7 +291,7 @@ Start each phase only after Omar says go. Phases 2–6 merged 17 Dec (#170–#17
 - **Colours named in words** next to swatches; simple one-press palettes.
 - Each site has its **own** categories and Library; never share them.
 - Never invent clients, results or numbers in site content.
-- **Admin manual:** keep `docs/admin-manual.md` updated; do **not** rebuild the PDF unless Omar asks.
+- **Admin manual:** keep `docs/admin-manual.md` updated, MD only. The PDF is out of the repo (31 Dec); do **not** generate it until Omar asks.
 - An open studio tab can save over changes made elsewhere: after any direct data change, tell Omar to reload.
 - Never commit secrets; the key in `src/config.ts` is the public publishable key.
 

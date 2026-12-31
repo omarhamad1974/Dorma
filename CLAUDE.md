@@ -175,7 +175,7 @@ Static animated site plus an editing studio (`/#admin`). Vite + plain TS/JS, GSA
 | `scripts/` | `prerender.mjs` (static pages on Publish), `library-index.mjs` (lists `public/library/`), `sites.mjs`. |
 | `public/library/` | Media library files (categorised). `public/templates/`. |
 | `public/brand/` | Built-in Dorma logos. Served from Supabase Storage `media/brand/` (`config.ts` `BRAND_BASE`, `seo.js` `BRAND_LOGO_URL`, loader `<img>` in `index.html`); `supabase.yml` uploads this folder there on merge, and these copies are the fallback when Supabase can't be reached (`brandFallback`). |
-| `docs/admin-manual.md` | Editor manual. Update the MD when a studio feature changes; do NOT rebuild the PDF unless asked. |
+| `docs/admin-manual.md` | Editor manual. Update the MD when a studio feature changes; MD only: do NOT generate the PDF until Omar asks, and never put it in the repo. |
 
 ## Rules for new work
 - Studio words: **saved section** (never block; data keys stay `blocks`), **pop-up** (never modal), **small line above the title** (never eyebrow), **site default** (never global), **step buttons (flows)**. Section folds (`sectionExtras`) use the Design tab names.
