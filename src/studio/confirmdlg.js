@@ -45,7 +45,7 @@ export function askConfirm({ msg, yes, yesLabel = 'Remove', noLabel = 'Keep', ex
     onclick: async () => { if (done) return; let r; try { r = yes && yes(); } catch (e) { console.error(e); } if (r === false) return; close(true); if (r && r.then) r.catch((e) => console.error(e)); } });
   const noBtn = h('button', { type: 'button', class: 'btn', text: noLabel, onclick: () => close(false) });
   const lines = String(msg || '').split('\n').filter(Boolean);
-  const box = h('div', { class: 'cdlg', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': id + '-t', 'aria-describedby': id + '-m' },
+  const box = h('div', { class: 'cdlg', dir: 'ltr', lang: 'en', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': id + '-t', 'aria-describedby': id + '-m' },
     h('div', { class: 'cdlg-head' },
       h('span', { class: 'cdlg-ic' + (danger ? ' danger' : ''), 'aria-hidden': 'true', text: danger ? '!' : title ? '+' : '?' }),
       h('div', { class: 'cdlg-t', id: id + '-t' }, h('b', { text: title || (danger ? 'Delete or keep?' : 'Are you sure?') }), title && !titleAr ? null : h('span', { class: 'cdlg-ar', lang: 'ar', dir: 'rtl', text: title ? titleAr : danger ? 'حذف أم إبقاء؟' : 'هل أنت متأكد؟' }))),
