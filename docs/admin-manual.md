@@ -369,6 +369,8 @@ Seven whole looks. Each has its own opening, services, cards, pictures, contact,
 
 **Three carousels with one chosen picture** (section **Carousel in the page's style** → **Look**, or the ready sections **Carousel of expanding panels**, **Filmstrip with stages** and **Round window carousel**). **Panels**: the chosen picture opens wide with its words, the others wait as narrow strips; on phones it is one card with small pictures under it. **Filmstrip**: a strip of film with the chosen frame outlined and a line of stages under it, named after your slides (for example Build, Install, Complete). **Round window**: one big round picture with the next ones at the sides, on the colour you pick under **Colour of this part**. Visitors press a picture, use the arrows or swipe; **Moves by itself every … seconds** works too. Slides come from your services, the Library, or the ones you add.
 
+**Card dealer** (Look → **Card dealer**, or the ready section **Card dealer (a fan of cards)**): your services as cards in a hand. The chosen card stands upright in front; pressing it opens the service, pressing another brings it forward. Set how far the cards fan out, the cloth texture behind them, and the colour under **Colour of this part**.
+
 **Three moving sections** also work on every page and take its colours:
 - **Opening made of moving dots**: hundreds of dots fly in and form your brand name, a short word, your logo or a picture, and step aside for the pointer. A cut-out or a simple shape on a plain background works best as a picture.
 - **Your work on a computer, tablet and phone**: choose a picture for each screen, or let empty ones fill from the Library. A long picture, such as a whole web page, rolls inside its screen while visitors scroll. Any device can be left out.
@@ -1442,6 +1444,10 @@ Add them as sections from **＋**, or start a whole page: **＋ New page → Pag
 - **Picture or video inside giant words**: two or three short lines work best, press Enter for a new line. Around the letters: white, black, or the page's light or dark mode. A video plays without sound and has a pause button. *No picture* gives plain solid letters. *Your services as links at the bottom* lists them under the words.
 - **Tunnel of posters**: visitors press *Enter* (you can change the word), then *Next*, *Back* or *Skip*. Phones get a row to swipe. Visitors who asked for less motion see the posters flat.
 - **Glass cards over a soft scene**: frosted cards that open your services. Choose a tint, or your own picture behind the glass.
+
+### Posts with a big title at the top
+
+**Make a post → Full picture, big title at the top** (or the ready design **Big idea**) shows the whole picture with two or three big words over its top. It suits pictures with a calm sky or wall up there. The letters turn dark by themselves when that part of the picture is light. A text or a button, when you add one, stands at the bottom. Swipe pictures and videos have the same layout.
 
 ## 2. What you cannot edit in the studio
 

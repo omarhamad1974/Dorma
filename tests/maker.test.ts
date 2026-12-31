@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalize } from '../src/studio/data';
 import { normalizeSocial } from '../src/studio/social';
-import { makerSources, normalizeVideo, normalizeMaker, normalizePost, videoTimeline, partAt, videoBitrate, pickVideoType, musicLevel, styleColors, slideFrom, archiveItem, makerFileName, LIMITS, edgeMargins } from '../src/studio/maker';
+import { makerSources, normalizeVideo, normalizeMaker, normalizePost, videoTimeline, partAt, videoBitrate, pickVideoType, musicLevel, styleColors, slideFrom, archiveItem, makerFileName, LIMITS, edgeMargins, topIsLight } from '../src/studio/maker';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -181,5 +181,9 @@ describe('space around the edges', () => {
   it('is kept in a saved design', () => {
     const t = templateFrom(normalizePost({ edgeSpace: 1.4 }), 'Roomy');
     expect((applyTemplate(normalizePost({}), t) as Any).edgeSpace).toBe(1.4);
+  });
+  it('knows a light part of a picture from a dark one', () => {
+    const px = (v: number[]) => Array.from({ length: 20 }, () => [...v, 255]).flat();
+    expect([px([240, 240, 235]), px([20, 90, 200]), px([170, 20, 20]), []].map((p) => topIsLight(p))).toEqual([true, false, false, false]);
   });
 });

@@ -5,7 +5,7 @@
    music mixed with Web Audio. Settings and timing come from maker.js. */
 import { cueAt, cueText, SUB_SCALE } from './subtitles';
 import { mediaItem, mediaUrl, mediaNode, overlayFor, logoVersionUrl, versionUrl, hexRgb } from './core';
-import { CMYK, partAt, musicLevel, edgeMargins, lowRoom } from './maker';
+import { CMYK, partAt, musicLevel, edgeMargins, lowRoom, topIsLight } from './maker';
 import { shownLetters } from './voiceover';
 import { brandFallback } from '../config';
 import { countText } from './videofx';
@@ -93,6 +93,16 @@ function scrim(g,x,y,w,h,from=.25,amount=.82,up=0){
   from=Math.max(.05,from-up*1.4);
   const gr=g.createLinearGradient(0,y,0,y+h); gr.addColorStop(0,"rgba(3,7,18,0)"); gr.addColorStop(from,"rgba(3,7,18,0)"); if (up) gr.addColorStop(1-up*1.3,`rgba(3,7,18,${amount})`); gr.addColorStop(1,`rgba(3,7,18,${amount})`);
   g.fillStyle=gr; g.fillRect(x,y,w,h);
+}
+/** Is the top of a picture, as it is cropped here, light? Then the words and logo on it are dark. Kept per picture and crop; a picture that can't be read counts as dark. */
+const TOPS = new WeakMap();
+function lightTop(img,W,H,fx=.5,fy=.5){
+  if (!img||typeof img!=="object") return false;
+  const key=[(W/H).toFixed(2),fx,fy].join(), had=TOPS.get(img)||{}; if (key in had) return had[key];
+  let light=false;
+  try { const c=document.createElement("canvas"); c.width=24; c.height=Math.max(8,Math.round(24*H/W)); const x=c.getContext("2d"); cover(x,img,0,0,c.width,c.height,{fx,fy});
+    light=topIsLight(x.getImageData(0,0,24,Math.max(2,Math.round(c.height*.34))).data); } catch { /* another host's picture */ }
+  if (!img.videoWidth) TOPS.set(img,{ ...had,[key]:light }); return light;
 }
 /** A band of light sweeping across a box (like light on a printed sample): q 0→1. */
 function shine(g,x,y,w,h,q,rtl){
@@ -258,7 +268,7 @@ const logoFor = (L,onLight) => L.logoFixed || (onLight?L.logoColour:L.logoWhite)
 /** Is a spot over the picture or over the colour panel? Decides white or colour logo. */
 function behind(layout,spot,W,H,rtl,hasImg){
   if (!hasImg) return "panel";
-  if (layout==="full"||layout==="duo"||layout==="pip"||layout==="greeting") return "photo";
+  if (layout==="full"||layout==="top"||layout==="greeting"||layout==="duo"||layout==="pip") return "photo";
   if (onFrame(layout,spot,W,H,rtl,hasImg)) return "photo";
   if (layout==="poster"||layout==="bold"||layout==="quote"||layout==="frame"||layout==="steps"||layout==="spotlight") return "panel";
   if (layout==="reveal"||layout==="offer") return "photo";
@@ -269,9 +279,9 @@ function behind(layout,spot,W,H,rtl,hasImg){
   return "panel";
 }
 /** Which logo goes in the corner and its size. */
-function logoBox(W,H,L,spot,{layout="full",rtl=false,hasImg=true,scale=1}={}){
+function logoBox(W,H,L,spot,{layout="full",rtl=false,hasImg=true,scale=1,light=false}={}){
   if (!spot||spot==="none") return { w:0, h:0 };
-  const onLight=behind(layout,spot,W,H,rtl,hasImg)==="panel"&&L.light;
+  const onLight=behind(layout,spot,W,H,rtl,hasImg)==="panel"?L.light:light;
   const lg=logoFor(L,onLight); if (!lg||!lg.img) return { w:0, h:0 };
   const m=Math.min(W,H), k=(L.logoSize||1)*scale, maxW=m*.26*k, maxH=m*.1*k;
   let w=maxW, h=w/lg.ratio; if (h>maxH){ h=maxH; w=h*lg.ratio; }
@@ -279,8 +289,8 @@ function logoBox(W,H,L,spot,{layout="full",rtl=false,hasImg=true,scale=1}={}){
 }
 /** In the wide frame design the corner on the picture's side lies on the picture itself. */
 const onFrame = (layout,spot,W,H,rtl,hasImg) => layout==="frame"&&hasImg&&W>H*1.1&&spot[1]===(rtl?"l":"r");
-function drawLogo(g,W,H,L,spot,{alpha=1,layout="full",rtl=false,hasImg=true,scale=1}={}){
-  const { img, w, h }=logoBox(W,H,L,spot,{layout,rtl,hasImg,scale}); if (!img) return;
+function drawLogo(g,W,H,L,spot,{alpha=1,layout="full",rtl=false,hasImg=true,scale=1,light=false}={}){
+  const { img, w, h }=logoBox(W,H,L,spot,{layout,rtl,hasImg,scale,light}); if (!img) return;
   const e=edgeMargins(W,H,L.edgeSpace), inset=onFrame(layout,spot,W,H,rtl,hasImg)?Math.min(W,H)*.04:0, px=e.x+inset, py=e.y+inset, low=spot[0]==="b"?Math.max(py,lowRoom(W,H,L.lowFree)):py;
   const x=spot[1]==="l"?px:spot[1]==="r"?W-px-w:(W-w)/2, y=spot[0]==="t"?py:H-low-h;
   g.save(); g.globalAlpha=clamp01(alpha); try { g.drawImage(img,x,y,w,h); } catch { /* not ready */ } g.restore();
@@ -299,12 +309,21 @@ function drawCard(g,W,H,c,L,a=DONE){
   const logoTop=(c.logoSpot||"").startsWith("t"), logoBottom=(c.logoSpot||"").startsWith("b"), logoRoom=Math.max(m*.15,logoBox(W,H,L,c.logoSpot,{layout:c.layout,rtl,hasImg:!!img}).h+m*.05);
   const head=Y+(logoTop?logoRoom:0), low=Math.max(Y,lowRoom(W,H,L.lowFree)), foot=low+Math.max(logoBottom?logoRoom:0,c.foot||0), more=(low-Y)/H;   // where words may start and must stop
   let layout=c.layout||"full";
-  if (!img&&["full","band","split","frame","poster","stripe","plain","reveal","duo","pip"].includes(layout)) layout="bold";
+  if (!img&&["full","top","band","split","frame","poster","stripe","plain","reveal","duo","pip"].includes(layout)) layout="bold";
   g.save();
   if (layout==="plain"){ fillBg(g,W,H,L); pic(0,0,W,H); }
   else if (layout==="full"){
     g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86,more);
     words(g,{x:X,y:head,w:W-2*X,h:H-head-foot,W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
+  }
+  else if (layout==="top"){
+    /* the whole picture, the title big over its top: white letters over a soft shade, dark ones when that part is light; the text and button, when there are any, at the bottom */
+    g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H);
+    const light=lightTop(img,W,H,c.fx,c.fy), LT={ ...L, textY:"auto" }, rest=!!(c.text||c.cta), says=!!(c.title||c.eyebrow);
+    if (says&&!light){ const gr=g.createLinearGradient(0,0,0,H*.5); gr.addColorStop(0,"rgba(3,7,18,.6)"); gr.addColorStop(.45,"rgba(3,7,18,.34)"); gr.addColorStop(1,"rgba(3,7,18,0)"); g.fillStyle=gr; g.fillRect(0,0,W,H*.5); }
+    if (rest) scrim(g,0,0,W,H,.62,.8,more);
+    if (says) words(g,{x:X,y:head,w:W-2*X,h:H*(rest?.36:.44)-(logoTop?logoRoom*.3:0),W,H},{ ...c,text:"",cta:"",bar:false },LT,a,{color:light?"#10131a":"#ffffff",accent:light?"#10131a":L.accent,anchor:"top",big:wide?1.2:1.45});
+    if (rest) words(g,{x:X,y:H*.6,w:W-2*X,h:H*.4-foot,W,H},{ ...c,eyebrow:"",title:"",bar:false },LT,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.92});
   }
   else if (layout==="band"){
     const tw=W-2*X, need=words(g,{x:X,y:0,w:tw,h:H,W,H},c,L,a,{draw:false})+M+foot;
@@ -511,7 +530,7 @@ function drawCard(g,W,H,c,L,a=DONE){
   }
   g.restore();
   if (c.sticker&&c.sticker.on&&c.sticker.text) drawSticker(g,W,H,c.sticker,L,a,rtl);
-  if (c.logoSpot&&c.logoSpot!=="none") drawLogo(g,W,H,L,c.logoSpot,{alpha:a.logo,layout,rtl,hasImg:!!img});
+  if (c.logoSpot&&c.logoSpot!=="none") drawLogo(g,W,H,L,c.logoSpot,{alpha:a.logo,layout,rtl,hasImg:!!img,light:layout==="top"&&c.logoSpot[0]==="t"&&lightTop(img,W,H,c.fx,c.fy)});
 }
 
 /* ---------- offer stickers ---------- */
