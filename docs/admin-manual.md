@@ -2,7 +2,7 @@
 
 The studio is at **/#admin** on the site (for example `https://omarhamad1974.github.io/Dorma/#admin`). Sign in with your editor account.
 
-**This file is the complete and current manual** (updated 27 December 2026). An older illustrated, large-print edition is `docs/admin-manual.pdf` (4 December 2026): it is only rebuilt on request, so it does not show anything newer. Its sources and rebuild steps are in `docs/manual/`.
+**This file is the complete and current manual** (updated 27 December 2026). An older illustrated, large-print PDF (4 December 2026) is kept in the project files, not in the repository: it is only rebuilt on request, so it does not show anything newer. Its sources and rebuild steps are in `docs/manual/`.
 
 Two documents go with this one: [`dorma-system-full.md`](dorma-system-full.md) explains what the whole system is and how its parts fit together, and [`future-plans.md`](future-plans.md) lists what is planned, parked or waiting.
 
