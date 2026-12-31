@@ -26,6 +26,7 @@ import { voiceGroups, groupAt, voiceEvents } from './voicerange';
 import { servicePick } from './servicepick';
 import { OPEN } from './openstate';
 import { templateStart } from './vtpanel';
+import { ARTS } from './occasions';
 import { emptyVideo, putVideo, bringBack, videoLabel, serviceVideo, pictureVideo } from './newvideo';
 import { videoSound } from './voicesound';
 import { voiceCard } from './voicepanel';
@@ -244,7 +245,7 @@ function panelVideo(body){
         if (my!==tok) return;
         const off=document.createElement("canvas"); off.width=R.w; off.height=R.h;   // drawn full size, copied smaller
         VS.player=scaledPlayer(cv,off,R,{ ...sound, onTime:t=>{ if (stopAt&&t>=stopAt&&VS.player&&VS.player.playing()){ stopAt=0; VS.player.pause(); } scrub.max=String(R.tl.total); scrub.value=String(t); time.textContent=fmtS(t)+" / "+fmtS(R.tl.total); playB.textContent=VS.player&&VS.player.playing()?"❚❚ Pause":"▶ Play"; } });
-        const miss=["steps","bold"].includes(v.layout)?0:R.cards.filter(c=>!c.img).length;
+        const miss=["steps","bold"].includes(v.layout)?0:R.cards.filter(c=>!c.img&&c.layout!=="greeting").length;
         status.textContent=[VIDEO_SIZES.find(s=>s[0]===v.size)[1].split(" · ")[0]+" · "+R.w+"×"+R.h, fmtS(R.tl.total), miss?miss+(miss===1?" slide has":" slides have")+" no picture that can go in a video (big words instead)":"",...notes].filter(Boolean).join(" · ");
       } catch(e){ status.textContent="Couldn't draw the preview: "+(e&&e.message||"try again"); }
     }
@@ -258,7 +259,7 @@ function panelVideo(body){
       const list=h("div",{class:"mk-slides"});
       v.slides.forEach((s,i)=>{ const src=sources.find(x=>x.key===s.key);
         const row=h("div",{class:"mk-slide"});
-        const nm=h("b",{class:"grow",text:src?(src.title[lang]||src.title.en||src.title.ar):s.key?"(no longer on the site)":s.title[lang]||s.title.en||s.title.ar||"Picture"}), th=s.image||(src&&src.image);
+        const nm=h("b",{class:"grow",text:src?(src.title[lang]||src.title.en||src.title.ar):s.key&&!s.key.startsWith("occ:")?"(no longer on the site)":s.title[lang]||s.title.en||s.title.ar||"Picture"}), th=s.image||(src&&src.image);
         const head=h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:String(i+1).padStart(2,"0")}),th?h("span",{class:"slide-th"},mediaThumb(th)):null,nm,
           h("button",{class:"x",type:"button",title:"Earlier","aria-label":"Move earlier",disabled:i===0,text:"↑",onclick:()=>{ v.slides.splice(i-1,0,v.slides.splice(i,1)[0]); save(); redraw(); }}),
           h("button",{class:"x",type:"button",title:"Later","aria-label":"Move later",disabled:i===v.slides.length-1,text:"↓",onclick:()=>{ v.slides.splice(i+1,0,v.slides.splice(i,1)[0]); save(); redraw(); }}),
@@ -355,6 +356,8 @@ function panelVideo(body){
     }
 
     /* ---- one slide's own effects and its sticker ---- */
+    /** Is this slide a greeting (greetingart.js)? Then its decoration and big number are chosen here. */
+    const greets=s=>{ if (v.layout==="steps"||(s.layout||v.layout)!=="greeting") return false; if (!s.art) s.art="confetti"; if (!s.big||typeof s.big!=="object") s.big={en:"",ar:""}; return true; };
     function slideExtras(s,lang){
       if (!s.sticker||typeof s.sticker.on!=="boolean") s.sticker=normalizeSticker(s.sticker); ["anim","motion","textAnim","layout"].forEach(k=>{ if (typeof s[k]!=="string") s[k]=""; });
       const st=s.sticker, own=!!(s.anim||s.motion||s.textAnim||s.layout||st.on);
@@ -374,6 +377,7 @@ function panelVideo(body){
       const src=sources.find(x=>x.key===s.key), picId=s.image||(src&&src.image)||"";
       d.append(h("div",{class:"fields"},
         v.layout!=="steps"?choice(s,"layout","Layout of this slide",same(SLIDE_LAYOUTS),{onChange:()=>{ refresh(); drawLeft(); },hint:"For example one split screen or picture in picture slide in the middle of the video."}):null,
+        ...greets(s)?[choice(s,"art","Decoration",ARTS,{onChange:refresh}),line(s,"big",lang,"Big number or word (empty: the decoration alone)",{onChange:refresh,ai:false,group:"Video greeting",placeholder:"2027"})]:[],
         choice(s,"anim","Scene change into this slide",same(SLIDE_ANIMS),{onChange:refresh}),
         choice(s,"motion","How the picture moves",same(PIC_MOTIONS),{onChange:()=>{ refresh(); drawLeft(); }}),
         choice(s,"textAnim","How the words arrive",same(TEXT_ANIMS),{onChange:refresh}),
