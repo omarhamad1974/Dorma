@@ -306,7 +306,7 @@ const OPT = {
   fxDirs: [["","Effect default"],["right","Right"],["left","Left"],["up","Up"],["down","Down"],["diag","Diagonal up"],["diag2","Diagonal down"]],
   fxPos: [["","Effect default"],["left","Left"],["center","Centre"],["right","Right"]],
   fxSoften: [["","Effect default"],["side","Fade behind the text side"],["even","Even veil"],["none","No veil (full effect)"]],
-  menuModes: [["auto","Links on computers, menu button on phones"],["overlay","Menu button on every screen"]],
+  menuModes: [["auto","Links on computers (those that don't fit go to the menu button), menu button on phones"],["overlay","Menu button on every screen"]],
   menuLinkStyles: [["underline","Underline"],["overline","Line above"],["dot","Dot"],["pill","Pill"],["bracket","[ Brackets ]"],["glow","Glow"],["none","No mark"]],
   menuHover: [["fade","Brighten"],["line","Line grows"],["lift","Lift"],["glow","Glow"]],
   menuOpen: [["fade","Fade"],["slide","Slide in from the side"],["drop","Drop from the top"],["circle","Circle from the button"],["curtain","Open from the centre"],["wipe","Wipe down"],["cmyk","CMYK print pass"]],

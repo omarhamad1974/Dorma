@@ -1309,6 +1309,10 @@ html.ta-lock,html.ta-lock body{overflow:hidden}
 .menu-note{margin:0;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 html.menu-open{overflow:hidden}
 .site-nav a,.site-head .pill{white-space:nowrap}
+/* links that don't fit in the row wait in the full-screen menu (headfit.js); the buttons on the side are never pushed off */
+.site-head.nav-more .menu-btn{display:grid}
+.site-nav a.nav-off,.site-head.nav-none .site-nav{display:none}
+.site-head .head-tools{flex:none}
 .mp-pv.is-hidden{opacity:.4;filter:grayscale(1)}
 
 /* Image pickers: Not used yet / Already used / All, with a tag on each thumbnail */
