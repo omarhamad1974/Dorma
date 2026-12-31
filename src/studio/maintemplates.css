@@ -1,0 +1,11 @@
+/* The seven main templates (maintemplatespanel.js) */
+.mt-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:100%}
+.mt-tile{display:grid;grid-template-rows:auto auto 1fr;gap:4px;padding:8px 8px 10px;border-radius:12px;border:1px solid var(--faint);background:rgba(127,127,127,.08);color:inherit;font:inherit;text-align:start;cursor:pointer}
+.mt-tile:hover,.mt-tile:focus-visible{border-color:var(--accent)}
+.mt-tile img{width:100%;height:auto;aspect-ratio:5/8;object-fit:cover;object-position:top;border-radius:7px;background:rgba(127,127,127,.18);margin-bottom:4px}
+.mt-tile small{color:var(--muted);line-height:1.35}
+.mt-pick{width:100%}
+.mt-more{width:100%}
+.mt-more>summary{cursor:pointer;padding:10px 2px;font-weight:600}
+@media (max-width:560px){.mt-tiles{grid-template-columns:1fr 1fr;gap:9px}}
+.cdlg:has(.mt-tiles){width:min(900px,100%)}

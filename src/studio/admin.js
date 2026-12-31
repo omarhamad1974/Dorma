@@ -168,6 +168,8 @@ import { openTest, testBar, tryIt } from './testpagebar';
 import { namesToFix } from './namespanel';
 import { newerLine, newerMark } from './newerui'; // sections with a newer design (newerdesign.js)
 import { readyTiles } from './readypanel';
+import { mainTiles, openMain } from './maintemplatespanel'; // the seven complete templates (maintemplates.js)
+import { MAIN_TEMPLATES } from './maintemplates';
 import { pageChangeCard } from './pagechangepanel';
 import { glbIssue, isModelName, modelParts } from './turn3d';
 import { modelCard, artworkRows } from './modelpanel';
@@ -3211,10 +3213,10 @@ function modalFromGallery(D,done,filter="all"){
 /** "＋ New modal" menu: one of the five types, or built from blocks. done(modal) runs after it is made. */
 function newModalMenu(D,done,{label="＋ New"}={}){
   const s=h("select",{"aria-label":"Make a new pop-up",title:"Make a new pop-up"},h("option",{value:"",text:label}),
-    h("optgroup",{label:"Build from sections"},h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"From a saved section, ready-made part or recipe…"})),
+    h("optgroup",{label:"Build from sections"},h("option",{value:"modal:main",text:"Service pop-up (complete, from a service)…"}),h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"From a saved section, ready-made part or recipe…"})),
     h("optgroup",{label:"Start from a type"},...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))));
   s.addEventListener("change",()=>{ const v=s.value.split(":")[1]; s.value=""; s._tpSync?.(); if (!v) return;
-    if (v==="gallery") modalFromGallery(D,done); else if (v==="ready") modalFromGallery(D,done,"modal"); else askPopup(D,+v,done); });
+    if (v==="main") openMain("popup",done); else if (v==="gallery") modalFromGallery(D,done); else if (v==="ready") modalFromGallery(D,done,"modal"); else askPopup(D,+v,done); });
   const w=typePicker(s,{kind:"create",action:true}); w.classList.add("new-modal"); return w;
 }
 const PAGE_TEMPLATES=[["blank","Page (hero)"],["service","Service page (hero, services list, quote form)"],["catalog","Catalog page (hero, catalog, quote form)"],["article","Article page (hero and text)"],...PAGE_STARTERS.map(p=>[p.id,p.label])];
@@ -3241,6 +3243,7 @@ function openNewPage(start){
   const styles=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Seven whole looks. Pick a page: it comes with its sections, look and pop-ups. Colours are in Design → Whole look."}),
     ...STYLES.map(st=>h("div",{class:"np-style"},h("b",{text:st.label}),h("small",{class:"hint",text:st.best}),h("div",{class:"pp-tiles"},...st.pages.map(([k,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); makeStylePage(k); }},h("span",{class:"sty-pic",html:starterDrawing(k)}),h("b",{text:l})))))));
   const ready=h("div",{hidden:true});
+  const main=mainTiles(()=>close());
   const doors=h("div",{class:"pp-tiles"},
     door("One of seven site styles","On press, On screen, On show, On the wall and more: a home, about or service page.",()=>{ doors.hidden=true; styles.hidden=false; }),
     door("Plan it with me","A few questions, then a list of sections to tick.",()=>{ close(); openPagePlan(); }),
@@ -3251,9 +3254,11 @@ function openNewPage(start){
     door("A Da Vinci page style","New whole-page looks nobody has yet, to keep and use on any page. Free.",()=>{ close(); openDaVinci({kind:"style"}); }),
     door("A whole page by Da Vinci","Three new pages to pick from, with your own words and pictures. Free.",()=>{ close(); openDaVinci({kind:"page"}); }),
     ...(myPages(D).length?[door("A page you liked","One you kept with a thumbs up in Da Vinci, filled from a service you choose.",()=>{ close(); openDaVinci({kind:"page",kept:true}); })]:[]));
-  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,styles,starters,ready,spots],
+  const more=h("details",{class:"mt-more"},h("summary",{text:"More ways to start (plan with me, site styles, ready pages, starters, Spotlight, Da Vinci)"}),doors,styles,starters,ready,spots);
+  more.addEventListener("toggle",()=>{ if (!more.open){ doors.hidden=false; [styles,starters,ready,spots].forEach(x=>{ x.hidden=true; }); } });
+  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"Pick a complete page. You see it with your own words and pictures before it is made.",yesLabel:"Blank page",noLabel:"Cancel",extra:[main,more],
     yes:()=>{ setTimeout(()=>askPage(D,"blank",p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made. Undo takes it back."); }),0); }});
-  if (start==="spot"){ doors.hidden=true; spots.hidden=false; }
+  if (start==="spot"){ more.open=true; main.hidden=true; doors.hidden=true; spots.hidden=false; }
 }
 const TEMPLATES_NEW=()=>shownTemplates().map(t=>h("option",{value:"block:"+t.id,text:t.label}));
 /** The "New" menu in the studio's top bar. */
@@ -3263,15 +3268,16 @@ function newMenu(){
     h("optgroup",{label:"Try first (only you see it)"},h("option",{value:"try:new",text:"Try a section or carousel on the Test page…"})),
     hasServices(D0())?h("optgroup",{label:"From your services"},h("option",{value:"svc:pick",text:"Create from services (page, pop-up, carousel, tabs, section)…"})):null,
     h("optgroup",{label:"Da Vinci (new designs, free)"},...[["section","A new section…"],["carousel","A new carousel…"],["flow","A new flow…"],["page","A whole new page…"],["style","A new page style…"]].map(([v,l])=>h("option",{value:"dv:"+v,text:l}))),
-    h("optgroup",{label:"Page"},h("option",{value:"newpage:open",text:"New page… (plan it with me, from a service, a starter, Da Vinci)"})),
+    h("optgroup",{label:"Page"},...MAIN_TEMPLATES.filter(t=>t.kind==="page").map(t=>h("option",{value:"main:"+t.id,text:t.label})),h("option",{value:"newpage:open",text:"More page starts… (plan it with me, starters, Da Vinci)"})),
     h("optgroup",{label:"Saved section (use it on any page)"},...TEMPLATES_NEW()),
-    h("optgroup",{label:"Pop-up"},h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Pop-up built from sections…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
+    h("optgroup",{label:"Pop-up"},h("option",{value:"main:popup",text:"Service pop-up (complete, from a service)…"}),h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Pop-up built from sections…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
     h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"}),
       h("option",{value:"flow:orbit",text:"Flow in a circle"}),h("option",{value:"flow:timeline",text:"Flow as a vertical timeline"}),h("option",{value:"flow:path",text:"Flow as a step path"})));
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="svc"){ createFromServices(); return; }
     if (k==="newpage"){ openNewPage(); return; }
     if (k==="try"){ tryNew(); return; }
+    if (k==="main"){ openMain(v); return; }
     if (k==="dv"){ openDaVinci({kind:v}); return; }
     if (k==="page")askPage(D,v,p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made."); });
     else if (k==="block")newSaved(v);

@@ -1565,8 +1565,17 @@ Rows of **label and value** for technical capabilities, sizes or what is include
 - **You may also like** fills itself: services (that have their own page), other pages, news posts and products that share the page's category, nearest first (same category, then the ones under or over it, then the same service group). Pick another category in **Related to this category**, switch kinds on or off, set **How many at most**, and add **Hand picks** (shown first, each with its own On click). The page itself, hidden services, old page copies and sample products stay out. With nothing to show, visitors don't see the section.
 - **Materials and finishes explorer:** add each material or finish with a picture or swatch, a line about it in your own words, **Good for** (one per line: these become the filter chips, e.g. Outdoor, Shop windows), **Facts** (one per line as *Label: value*; only what you know for sure), the **services that use it** and a button (e.g. open the brief form page). Visitors tap a chip to filter, then a material to see its facts. Nothing is filled in for you: the starter has one empty "Material name" to replace.
 
-### New page: four ways in one window (Pages → New page, or ＋ New… → New page…)
-One window offers **Plan it with me** (below), **From a service** (a page that follows a service in your tree), **Ready-made starter** (service, catalogue, article, case study, pricing, paper guides…), **A whole page by Da Vinci** (three new pages to pick from) or a **Blank page**.
+### New page: seven complete pages (Pages → New page, or ＋ New… → New page…)
+The window opens on seven complete starts: **Home**, **Service page**, **Service pop-up**, **About**, **Contact and quote**, **Offer or campaign** and **Project story**.
+1. Press one. For a service page or pop-up, choose the service. For the others the service is optional.
+2. Compare three looks side by side, already filled with your own words and pictures. The first is the look of your home page. **Other looks** shows two more; switch between Computer and Phone, English and Arabic.
+3. Press **Make this page** (or **Make this pop-up**), check the name and press **Make it**. Nothing is made before that, and a new page stays out of the menu until you put it there.
+
+- A service that had no page is linked to its new page by itself.
+- Words in [square brackets] are yours to write: the offer, the project's name and facts, mission and values. The studio never invents them.
+- The page keeps following its service, like any other page.
+
+**More ways to start** in the same window has the rest: **Plan it with me** (below), **From a service**, **Ready-made starter**, **Ready pages**, **A whole page by Da Vinci** or a **Blank page**.
 
 ### Plan a page with me (New page → Plan it with me)
 A short window that asks a few questions and suggests the sections for a new page. No AI: the same answers always give the same list, made only from the studio's own ready designs.
