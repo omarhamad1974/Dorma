@@ -57,7 +57,7 @@ export function wearStyle(page, e) {
 }
 
 /** Full pictures and moving parts stand as they are. */
-const ALONE = new Set(['photo', 'video', 'marquee', 'logoWall', 'slider3d', 'lottie', 'turn3d', 'hero3d', 'modelHero', 'modelGallery', 'modelTour', 'modelMenu', 'styleDots', 'styleDotsVideo']);
+const ALONE = new Set(['photo', 'hotspots', 'magnifier', 'video', 'marquee', 'logoWall', 'slider3d', 'lottie', 'turn3d', 'hero3d', 'modelHero', 'modelGallery', 'modelTour', 'modelMenu', 'styleDots', 'styleDotsVideo']);
 const takes = (s) => isObj(s) && !s.hidden && canSectionBg(s) && !ALONE.has(s.type) && !styleOfType(s.type);
 /** The page as it is drawn: its sections (copies) wear the page's look where they have no choice of their own. */
 export function applyLook(cfg, page) {

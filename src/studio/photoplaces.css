@@ -1,0 +1,6 @@
+.php{display:grid;gap:10px}
+.php-chips{display:flex;flex-wrap:wrap;gap:6px}
+.php-pad{position:relative;display:block;padding:0;border:0;background:none;cursor:crosshair;direction:ltr;max-width:100%;border-radius:8px;overflow:hidden;width:fit-content}
+.php-pad>img,.php-pad>canvas{display:block;max-width:100%;max-height:min(62vh,520px);width:auto;height:auto}
+.php-pin{position:absolute;display:grid;place-items:center;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid #fff;background:rgba(8,14,28,.75);color:#fff;font:700 12px/1 sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.5);pointer-events:none}
+.php-pin.on{background:#ffcb08;color:#0b1630}

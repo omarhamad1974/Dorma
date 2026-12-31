@@ -809,6 +809,15 @@ Steps:
   Text: On site, on time.
 
 ---
+Section: Photo with points to tap
+Heading: Look closer
+Text: Tap a point to see what we design and make.
+
+---
+Section: Magnifying glass over a photo
+Heading: The finish up close
+
+---
 Section: Specifications
 Heading: Specifications
 

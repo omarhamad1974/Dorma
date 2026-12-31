@@ -179,6 +179,7 @@ import { modelCard, artworkRows } from './modelpanel';
 import { modelShot } from './modelview';
 import { isReadyRef, settleModel } from './modelsections';
 import { modelPlaces } from './modelplaces';
+import { photoPlaces } from './photoplaces';
 import { cutOutline } from './cutoutline';
 import { MODELS_CATEGORY, MODELS_LABEL, addReadyModels, missingReady, readyItem, readyModel } from './readymodels';
 import { motionLevelCard, backdropPicker, pageThemeCard } from './designphase5panel';
@@ -756,6 +757,7 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
     case "cutOutline": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(cutOutline(obj,key,()=>{ onChange(obj[key],key); touch(); })); break; } // the outline of a sticker, from an SVG file (cutoutline.js)
     case "modelPlaces": { /* where the points of a 3D tour stand: tap the model (modelplaces.js) */
       lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(modelPlaces(D,obj,{ from:opts.from||"model", list:opts.list||"points", onChange:()=>{ onChange(obj[opts.list||"points"],opts.list||"points"); touch(); } })); break; }
+    case "photoPlaces": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(photoPlaces(D,obj,{ from:opts.from, list:opts.list, own:!!opts.own, onChange:()=>{ onChange(obj[opts.list],opts.list); touch(); } })); break; } // points on a photo: tap the place (photoplaces.js)
     case "list": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(listEditor(obj,key,opts,onChange)); break; }
     case "look": { lab.removeAttribute("for"); wrap.classList.add("wide"); wrap.append(lookEditor(obj,key,opts,onChange)); break; }
     /* a colour filter of its own, or "as set in the Library" (Photo only sections) */

@@ -312,6 +312,8 @@ Undo and Redo during a visit, **Earlier versions…** on one section, and **Site
 - `logoWall`: Logo wall (client or partner logos)
 - `steps`: Steps (how it works)
 - `tabs`: Tabs
+- `hotspots`: Photo with points to tap
+- `magnifier`: Magnifying glass over a photo
 - `beforeAfter`: Before and after slider
 - `marquee`: Moving strip (logos, words)
 - `bento`: Tile grid (mixed sizes)
