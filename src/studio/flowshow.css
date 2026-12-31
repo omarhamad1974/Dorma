@@ -161,3 +161,53 @@
 }
 @media (prefers-reduced-motion:reduce){.fshow *{animation:none!important;transition:none!important}}
 html.ml-static .fshow *{animation:none!important;transition:none!important}
+
+/* ---------- Gearbox: gears that drive each other ---------- */
+.fs-gears{--steel:conic-gradient(from 20deg,#f4f6f8,#9ea6b0 11%,#e9edf0 22%,#858d98 36%,#dfe4e8 50%,#a4acb6 63%,#f1f4f6 74%,#878f9a 87%,#f4f6f8);--brass:conic-gradient(from 20deg,#ffe9a8,#c58a22 11%,#ffdc7c 22%,#a66d12 36%,#f8cd63 50%,#bd8420 63%,#ffe59b 74%,#a87016 87%,#ffe9a8);--edge:#8d96a2;--hot:#d99a27;--rim:rgba(0,0,0,.42)}
+.fs-gears.fs-tint{--brass:conic-gradient(from 20deg,color-mix(in srgb,var(--accent) 60%,#fff),color-mix(in srgb,var(--accent) 80%,#000) 11%,color-mix(in srgb,var(--accent) 72%,#fff) 22%,color-mix(in srgb,var(--accent) 72%,#000) 36%,var(--accent) 50%,color-mix(in srgb,var(--accent) 80%,#000) 63%,color-mix(in srgb,var(--accent) 60%,#fff) 74%,color-mix(in srgb,var(--accent) 74%,#000) 87%,color-mix(in srgb,var(--accent) 60%,#fff));--hot:color-mix(in srgb,var(--accent) 84%,#000)}
+.fs-gears .fs-box{position:relative;display:grid;gap:clamp(20px,3cqi,40px);padding:clamp(22px,4cqi,56px) clamp(16px,4cqi,60px) clamp(20px,3cqi,40px);border-radius:calc(var(--radius,10px) + 12px);color:#eef2f7;
+  background:radial-gradient(circle at 18px 18px,#76808e 0 4px,#10151d 4.5px 6.5px,transparent 7px),radial-gradient(circle at calc(100% - 18px) 18px,#76808e 0 4px,#10151d 4.5px 6.5px,transparent 7px),radial-gradient(circle at 18px calc(100% - 18px),#76808e 0 4px,#10151d 4.5px 6.5px,transparent 7px),radial-gradient(circle at calc(100% - 18px) calc(100% - 18px),#76808e 0 4px,#10151d 4.5px 6.5px,transparent 7px),linear-gradient(160deg,#2a323f,#161c26 55%,#1e2530);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.06),0 24px 60px -30px rgba(0,0,0,.7)}
+.fs-train{position:relative;width:100%}
+.fs-gear{position:absolute;border-radius:50%}
+.fs-gear .fs-in{position:absolute;inset:0;display:block;filter:drop-shadow(0 9px 9px rgba(0,0,0,.5))}
+.fs-gear .fs-teeth{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fs-teeth path{fill:var(--edge);stroke:rgba(255,255,255,.5);stroke-width:1.2;transition:fill .6s}
+.fs-gear .fs-disc,.fs-gear .fs-bolts,.fs-gear .fs-hub{position:absolute;left:50%;top:50%;border-radius:50%;width:calc(var(--d) * var(--r));height:calc(var(--d) * var(--r));margin:calc(var(--d) * var(--r) / -2)}
+.fs-gear .fs-disc{--d:1.78;background:var(--steel);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),inset 0 0 0 calc(var(--r) * .07) rgba(255,255,255,.08),inset 0 0 calc(var(--r) * .3) rgba(0,0,0,.35)}
+.fs-gear .fs-bolts{--d:1.78}.fs-bolts circle{fill:#59616d;stroke:rgba(0,0,0,.5);stroke-width:.8}.fs-bolts path{stroke:#12161d;stroke-width:1.1;stroke-linecap:round}
+.fs-gear .fs-hub{--d:1.3;display:grid;justify-items:center;align-content:center;gap:calc(var(--r) * .07);padding:calc(var(--r) * .13);background:var(--steel);color:#10151d;text-align:center;box-shadow:0 0 0 calc(var(--r) * .05) var(--rim),0 4px 12px 4px rgba(0,0,0,.4),inset 0 1.5px 1px rgba(255,255,255,.8)}
+.fs-hub::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.34)}
+.fs-hub>*{position:relative}
+.fs-hub .fs-ic{width:calc(var(--r) * .42);height:calc(var(--r) * .42);color:inherit}.fs-hub .fs-ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fs-hub .fs-no{font-size:calc(var(--r) * .46);color:inherit}
+.fs-hub .fs-lbl{max-width:100%;font:700 clamp(11.5px,calc(var(--r) * .165),21px)/1.12 var(--display);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+[dir="rtl"] .fs-hub .fs-lbl{line-height:1.3}
+.fs-gear.on .fs-teeth path{fill:var(--hot)}.fs-gear.on :is(.fs-disc,.fs-hub){background:var(--brass)}
+.fs-gear.on .fs-in{filter:drop-shadow(0 9px 9px rgba(0,0,0,.5)) drop-shadow(0 0 16px color-mix(in srgb,var(--hot) 45%,transparent))}
+.fs-gear:not(.on):hover .fs-hub::before{background:rgba(255,255,255,.55)}
+.fs-gears .fs-it:focus-visible{outline-color:#fff}
+.fs-gears .fs-txt .fs-t{color:#fff!important}
+.fs-gears .fs-foot{display:grid;gap:22px}
+.fs-gears .fs-count,.fs-gears .more{color:color-mix(in srgb,var(--hot) 70%,#fff)}
+.fs-ctl{display:flex;align-items:center;gap:24px}
+.fs-rail{position:relative;flex:1;display:flex;justify-content:space-between;align-items:center;min-width:0}
+.fs-rail::before,.fs-rail i{content:"";position:absolute;inset-inline:6px;height:3px;border-radius:3px;background:rgba(255,255,255,.22)}
+.fs-rail i{background:var(--hot);inset-inline-end:auto;width:calc((100% - 12px) * var(--at,0));transition:width .9s var(--e)}
+.fs-rail b{position:relative;width:14px;height:14px;border-radius:50%;background:#6b7482;transition:background .5s .3s,box-shadow .5s .3s}
+.fs-rail b.on{background:var(--hot);box-shadow:0 0 12px 2px color-mix(in srgb,var(--hot) 55%,transparent)}
+.fs-runbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:50px;min-width:128px;padding:8px 24px;border:2px solid var(--hot);border-radius:var(--btn-radius,99px);background:rgba(0,0,0,.35);color:#fff;font:600 1.02rem/1.1 var(--display);cursor:pointer}
+.fs-runbtn:hover{background:rgba(0,0,0,.6)}.fs-runbtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.fs-runbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .fs-runbtn svg{transform:scaleX(-1)}
+.fs-gears:not(.across) .fs-hub .fs-lbl,.fs-gears:not(.across) .fs-side{display:none}
+.fs-gears:not(.across) .fs-hub .fs-ic{width:calc(var(--r) * .7);height:calc(var(--r) * .7)}
+.fs-gears:not(.across) .fs-txt{position:absolute;inset-inline-end:0;transform:translateY(-50%);gap:5px}
+.fs-gears:not(.across) .fs-t{font-size:clamp(1rem,4.6cqi,1.5rem);line-height:1.15}
+.fs-gears:not(.across) .fs-txt:not(.on){opacity:.72}
+.fs-gears:not(.across) .fs-count{display:none}
+.fs-gears:not(.across) .fs-d{font-size:.88rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fs-gears.across .fs-foot{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(30px,5cqi,80px);align-items:center}
+.fs-gears.across .fs-side .fs-txt{align-items:flex-start;text-align:start;gap:8px}
+.fs-gears.across .fs-t{font-size:clamp(1.4rem,2.6cqi,2.2rem)}
+.fs-gears:not(.across) .more{min-height:32px;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}

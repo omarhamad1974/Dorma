@@ -53,6 +53,6 @@ describe('flow designs', () => {
     expect(r.design).toBe('path'); expect(r.display).toBe('tabs'); expect(r.items).toEqual(flow.items);
   });
   it('every flow design has a name in the studio', () => {
-    expect(OPT.flowDesigns.map((x: Any) => x[0])).toEqual(['row', 'orbit', 'timeline', 'path', 'comb']);
+    expect(OPT.flowDesigns.map((x: Any) => x[0])).toEqual(['row', 'orbit', 'timeline', 'path', 'comb', 'gears']);
   });
 });

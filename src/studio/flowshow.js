@@ -2,14 +2,15 @@
    - wheel  (Circle): a turning ring of pictures, the chosen one opens in the middle with its words beside it;
    - road   (Step path): a wide line across the page, a printed sheet travels along it from step to step;
    - story  (Vertical timeline): big steps down the page, the picture stays in view and changes as the visitor scrolls;
-   - panels (Tabs): tall pictures side by side, the chosen one opens wide.
+   - panels (Tabs): tall pictures side by side, the chosen one opens wide;
+   - gears  (Gearbox): gears that drive each other, one per step; Run goes through the steps, on phones the words stand beside.
    An item without its own picture takes the one of the service or pop-up it opens; without any, its icon or number stands in.
    Everything is on the page from the start (search engines, screen readers); less motion = no turning by itself. */
 import { gsap } from 'gsap';
 import { h, flowAnim, presetTween, flowColors, accentVars, setVar, mediaBox, iconSvg, sanitizeSvg, richText, plain, esc, ui, ARROW_SVG, runAction, reduce, svgEl } from './core';
 import { stepScene } from './stepslides';
 import { waIcon } from './waicon';
-import { showKind, autoSecs, wheelTurn, roadPath, roadAcross } from './flowshowmodel';
+import { showKind, autoSecs, wheelTurn, roadPath, roadAcross, gearTrain, gearTurn, gearPath } from './flowshowmodel';
 import { combEl } from './honeycombsite';
 import './flowshow.css';
 
@@ -43,10 +44,10 @@ export function flowShow(cfg, flowId, { display = '', onAction = null } = {}) {
   }
 
   let cur = -1, timer = 0, held = false, over = false, seen = false; const btns = [], units = [], draws = [];
-  const secs = reduce ? 0 : autoSecs(flow, kind); el.style.setProperty('--auto', secs + 's');
-  function hold() { held = true; clearTimeout(timer); el.classList.remove('fs-run'); }
+  const alone = autoSecs(flow, kind), once = kind === 'gears' && !alone, secs = reduce ? 0 : once ? 3 : alone; let onHold = null; held = once; /* gears that wait: Run goes through them once */ el.style.setProperty('--auto', secs + 's');
+  function hold() { held = true; clearTimeout(timer); el.classList.remove('fs-run'); if (onHold) onHold(); }
   function wait() { clearTimeout(timer); el.classList.remove('fs-run'); if (!secs || held || over || !seen || n < 2) return; void el.offsetWidth; el.classList.add('fs-run');
-    timer = setTimeout(() => { if (!el.isConnected) return; if (document.hidden) return wait(); go((cur + 1) % n); }, secs * 1000); }
+    timer = setTimeout(() => { if (!el.isConnected) return; if (document.hidden) return wait(); if (once && cur === n - 1) return hold(); go((cur + 1) % n); }, secs * 1000); }
   function go(i, now = false) { if (!items[i] || i === cur) return; const was = cur; cur = i;
     btns.forEach((b, j) => { b.classList.toggle('on', j === i); b.classList.toggle('past', j < i); b.setAttribute('aria-pressed', String(j === i)); }); draws.forEach((f) => f(i, was, now)); wait(); }
   /** One of several layers on top of each other: the chosen one shows, the others are out of reach. */
@@ -62,6 +63,21 @@ export function flowShow(cfg, flowId, { display = '', onAction = null } = {}) {
     items.forEach((it, i) => { const p = h('div', { class: 'fs-panel' }), b = pick(i, 'fs-tab', h('span', { class: 'fs-lbl', text: name(i) })); btns.push(b); const t = words(i);
       const inn = h('div', { class: 'fs-in' }, pic(i, 1200), h('span', { class: 'fs-shade', 'aria-hidden': 'true' }), t, b, h('i', { class: 'fs-bar', 'aria-hidden': 'true' })); p.append(inn); units.push(inn); box.append(p);
       draws.push((c) => { p.classList.toggle('on', c === i); t.toggleAttribute('inert', c !== i); }); });
+  } else if (kind === 'gears') {
+    const train = h('div', { class: 'fs-train' }), side = h('div', { class: 'fs-side' }), rail = h('div', { class: 'fs-rail', 'aria-hidden': 'true' }, h('i'), ...items.map(() => h('b'))), turns = [], texts = items.map((it, i) => words(i));
+    const run = secs && n > 1 ? h('button', { class: 'fs-runbtn', type: 'button', onclick: () => { if (!held) return hold(); held = false; over = false; if (cur === n - 1) go(0); else go(cur + 1); onHold(); } }) : null;
+    if (run) { onHold = () => { run.innerHTML = esc(ui(held ? 'Run' : 'Pause')) + (held ? ARROW_SVG : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6v12"/></svg>'); }; onHold(); }
+    items.forEach((it, i) => { const a = svgEl('<svg class="fs-teeth" aria-hidden="true"><path/></svg>'), b = svgEl('<svg class="fs-bolts" viewBox="-50 -50 100 100" aria-hidden="true">' + [0, 120, 240].map((d) => `<g transform="rotate(${d}) translate(41.5 0)"><circle r="3.6"/><path d="M-2 0H2M0-2V2"/></g>`).join('') + '</svg>');
+      const g = pick(i, 'fs-gear', h('span', { class: 'fs-in' }, a, h('span', { class: 'fs-disc' }), b, h('span', { class: 'fs-hub' }, mark(it, i), h('span', { class: 'fs-lbl', text: name(i) })))); turns.push([a, b]); btns.push(g); units.push(g.firstChild); train.append(g); });
+    box.append(train, h('div', { class: 'fs-foot' }, side, h('div', { class: 'fs-ctl' }, rail, run)));
+    let T = null, was = 0; const spin = { v: 0 }, paint = () => { if (T) T.gears.forEach((_, i) => turns[i].forEach((s) => { s.style.transform = `rotate(${gearTurn(T.gears, i, spin.v).toFixed(2)}deg)`; })); };
+    const reach = () => texts.forEach((t, i) => { t.classList.toggle('on', i === cur); t.toggleAttribute('inert', !!T && T.across && i !== cur); });
+    const measure = () => { const W = train.clientWidth; if (!W || W === was) return; was = W; const flip = getComputedStyle(el).direction === 'rtl', k = { s: .82, l: 1.15 }[flow.size] || 1, wide = gearTrain(n, W, { flip, most: 17 * k });
+      T = wide.across ? wide : gearTrain(n, Math.min(W * .5, 224 * k), { flip, across: false }); const x0 = T.across ? (W - T.w) / 2 : flip ? W - T.w : 0; el.classList.toggle('across', T.across); train.style.height = T.h + 'px';
+      T.gears.forEach((g, i) => { const R = g.r + g.m, b = btns[i], [a] = turns[i]; b.style.cssText = `left:${x0 + g.x - R}px;top:${g.y - R}px;width:${R * 2}px;height:${R * 2}px;--r:${g.r}px`; a.setAttribute('viewBox', `${-R} ${-R} ${R * 2} ${R * 2}`); a.firstChild.setAttribute('d', gearPath(g.z, g.m));
+        const t = texts[i]; t.style.top = T.across ? '' : g.y + 'px'; t.style.width = T.across ? '' : W - T.w - 16 + 'px'; if (t.parentNode !== (T.across ? side : train)) (T.across ? side : train).append(t); }); reach(); paint(); };
+    draws.push((i, before, now) => { reach(); rail.style.setProperty('--at', String(n > 1 ? i / (n - 1) : 0)); [...rail.querySelectorAll('b')].forEach((d, j) => d.classList.toggle('on', j <= i)); if (!now && !reduce) gsap.to(spin, { v: spin.v + 90, duration: Math.min(2.2, Math.max(1.2, secs * .8)), ease: 'power2.inOut', onUpdate: paint, overwrite: true }); });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(measure).observe(train); requestAnimationFrame(measure);
   } else if (kind === 'road') {
     const svg = svgEl('<svg class="fs-way" aria-hidden="true"><path class="fs-r1"/><path class="fs-r2" pathLength="1"/>' + SHEET + '</svg>'), [p1, p2] = svg.querySelectorAll('.fs-r1,.fs-r2'), sheet = svg.querySelector('.fs-sheet'); box.append(svg);
     const steps = items.map((it, i) => { const b = pick(i, 'fs-node', h('span', { class: 'fs-in' }, pic(i, 480))), t = words(i), s = h('div', { class: 'fs-step' + (i % 2 ? ' low' : '') }, b, t); btns.push(b); units.push(b.firstChild); box.append(s);
@@ -86,7 +102,7 @@ export function flowShow(cfg, flowId, { display = '', onAction = null } = {}) {
     draws.push((i) => { rows.forEach((r, j) => { r.classList.toggle('on', j === i); r.classList.toggle('past', j < i); }); const a = rows[i]; if (a.offsetHeight) line.style.setProperty('--to', ((btns[i].offsetTop + a.offsetTop + btns[i].offsetHeight / 2 - line.offsetTop) / Math.max(1, line.offsetHeight)).toFixed(3)); });
     if (typeof IntersectionObserver !== 'undefined') { const io = new IntersectionObserver((es) => { if (!el.isConnected) return io.disconnect(); es.forEach((e) => { if (e.isIntersecting) go(rows.indexOf(e.target)); }); }, { rootMargin: '-46% 0px -46% 0px' }); rows.forEach((r) => io.observe(r)); }
   }
-  go(0, true);
+  go(0, true); if (kind === 'gears') el.classList.add(flow.gearLook === 'site' ? 'fs-tint' : 'fs-metal');
   if (secs) { el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { over = true; wait(); } }); el.addEventListener('pointerleave', () => { over = false; wait(); }); el.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) hold(); });
     if (typeof IntersectionObserver !== 'undefined') { const io = new IntersectionObserver((es) => { if (!el.isConnected) { clearTimeout(timer); return io.disconnect(); } const was = seen; seen = es[es.length - 1].isIntersecting; if (was !== seen) wait(); }, { threshold: .35 }); io.observe(el); } }
 
