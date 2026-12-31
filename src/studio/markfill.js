@@ -15,7 +15,7 @@ import { isMarked, strictMarked } from './webmark';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 /** Sections whose pictures can't stand in for one another. */
-const NO_SWAP = ['team', 'beforeAfter', 'materials', 'quotes', 'gallery'];
+const NO_SWAP = ['hotspots', 'team', 'beforeAfter', 'materials', 'quotes', 'gallery'];
 const NO_SWAP_KEYS = ['mobileMedia', 'defaultMobileMedia', 'cover', 'poster'];
 const SKIP_KEYS = ['id', 'action', 'autoPics', 'smartIds', 'type', 'target'];
 const LISTS = ['pages', 'modals', 'blocks', 'flows'];

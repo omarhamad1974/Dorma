@@ -60,7 +60,8 @@ Code notes that belong to those plans:
 | #312 | Portfolio PDF: purposes, kinds of business, white label (`portfoliopurpose.js`, `portfoliotrades.js`, `portfoliowhite.js`) |
 | #238 | Client hosting ZIP carries `.htaccess` (`htaccess.js`) |
 | #313 | The remaining ChatGPT ideas parked in `future-plans.md` |
-| next | One recording over several slides (`voicerange.js`); tall videos keep the lowest **third** free, shaded on the preview (was a fifth). Step 1 of the ChatGPT "35 visuals"; step 2 = eight visuals in three merges: hotspots + magnifying glass, then checklist + honeycomb + folders, then expanding panels + filmstrip + circular window |
+| #315 | One recording over several slides (`voicerange.js`); tall videos keep the lowest **third** free, shaded on the preview (was a fifth). Step 1 of the ChatGPT "35 visuals"; step 2 = eight visuals in three merges (Omar, 31 Dec: merge each when done, and update this file and `CLAUDE.md` with every merge) |
+| #316 | Two new sections: Photo with points to tap, Magnifying glass (`photodetail.js`). Next: checklist + honeycomb + folders, then expanding panels + filmstrip + circular window |
 | Debug mode | One switch that shows where everything on a page comes from (`debugmode.js`) |
 
 - **Debug mode** (31 Dec, Omar: a check in the general settings that shows the admin where things come from and helps fix issues; "Ok please do and merge"): Site basics → Debug mode, or ⋯ → Debug mode. Tags on every section; a tap shows where its words, pictures and look come from, what to fix and what is hidden in it, each with a button to its place. The bar at the bottom counts the page's problems and the sections not shown, with the reason. This browser only, editors only. It brings together the name labels, the carousel picture labels, Where each setting comes from, What opens what and the Health check; each still works alone. Not in the small live preview: Edit on page is there.

@@ -195,6 +195,11 @@ export const TEMPLATES = [
     make: () => ({ fresh: "doors", title: T2("Questions clients ask", "أسئلة يطرحها العملاء"), style: "side", picSide: "none", effect: "fade",
       items: [T2("How long does a print job take?", "كم تستغرق مهمة الطباعة؟"), T2("Can you design it for us?", "هل يمكنكم تصميمه لنا؟"), T2("Do you deliver?", "هل توفرون التوصيل؟")]
         .map((t) => ({ title: t, kicker: "", icon: "", subtitle: "", text: T2("Write the answer here.", "اكتب الإجابة هنا."), bullets: [], media: "", button: { label: "", action: A() } })) }) },
+  { id: "photo-points", group: "photos", type: "hotspots", label: "Photo with points to tap", hint: "A shop front, a booth or a product with + signs on it. Each opens a few words and a button. Choose the photo, then tap where each point stands.",
+    make: () => ({ eyebrow: T2("Look closer", "انظر عن قرب"), title: T2("Every part, made by us", "كل جزء من تنفيذنا"), text: T2("Tap a point to see what we design and make.", "اضغط على نقطة لترى ما نصمّمه وننفّذه."),
+      points: [[T2("Sign", "اللافتة"), T2("Say what it is made of and how it is lit.", "اذكر خامتها وطريقة إضاءتها.")], [T2("Window graphics", "رسومات الواجهة الزجاجية"), T2("Say how it was printed and applied.", "اذكر كيف طُبعت ورُكّبت.")], [T2("Menu board", "لوحة القائمة"), T2("Say what makes this part special.", "اذكر ما يميّز هذا الجزء.")]].map(([title, text]) => ({ title, text, at: null, on: "", button: { label: "", action: A() } })) }) },
+  { id: "photo-lens", group: "photos", type: "magnifier", label: "Magnifying glass over a photo", hint: "Visitors move a magnifying glass over foil, embossing or fine print. On phones a tap opens the photo full screen to zoom in. Use large, sharp photos.",
+    make: () => ({ eyebrow: T2("The details", "التفاصيل"), title: T2("Look at the finish up close", "شاهد التشطيب عن قرب") }) },
   { id: "compare", group: "photos", type: "beforeAfter", label: "Before and after slider", hint: "Two pictures on top of each other with a handle to drag. For a shop front, a booth or a rebrand.",
     make: () => ({ eyebrow: T2("Before and after", "قبل وبعد"), title: T2("What changed", "ما الذي تغيّر"), align: "center", width: "narrow", ratio: "4/3" }) },
   /* 3D slider, Lottie animation and 3D hero (slider3d.js, lottiesite.js, hero3d.js) */

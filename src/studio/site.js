@@ -71,6 +71,7 @@ import { branchesSection } from './branchsite'; // company branches (branches.js
 import { pinBranches } from './branches';
 import { printFormsSection } from './printformsite';
 import { relatedSection, materialsSection } from './relatedsite';
+import { hotspotsSection, magnifierSection } from './photodetailsite';
 import { specsSection } from './specssite';
 import { bundlesSection } from './bundlesite';
 import { siteSearchSection } from './sitesearchsite';
@@ -897,6 +898,8 @@ const SECTIONS={
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   materials:materialsSection,
   specs:specsSection,
+  /* Look closer at a photo: points to tap, magnifying glass (photodetailsite.js) */
+  hotspots:hotspotsSection, magnifier:magnifierSection,
   bundles:bundlesSection,
   /* Paper sizes guide: to-scale drawing of A4, A5, A3… (papersizesite.js) */
   paperSizes:paperSizesSection,
