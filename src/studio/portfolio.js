@@ -7,11 +7,15 @@
    Units are the parts Omar orders and hides: cover, about, contents, one per service (svc:<category id>), pages of his own
    (x-…), clients, contact, and the parts in p.parts (PARTS) and p.cases (case-…). pagesOf() turns them into pages; a service takes one page plus as many as its photos need.
    Words and pictures he changes sit in own[unit id] and win; everything else follows the services tree and the Library.
+   p.purpose (portfoliopurpose.js) and p.trade (portfoliotrades.js) only remember what it was started from; '' = made before them.
+   p.white = another agency's PDF: every function here then reads guest(cfg, p) (portfoliowhite.js), never the settings themselves.
    Tested in tests/portfolio.test.ts. No DOM. */
 import { rulePool } from './smartfill';
 import { catFamily, childCategories, isServiceCat, topCategories, catDepth, catChain } from './libcats';
 import { offCategories } from './serviceoff';
 import { serviceModel } from './modelsections';
+import { tradeById, tradeNeeds, tradeTitle } from './portfoliotrades';
+import { WHITE, normalizeWhite, isWhite, guest, notForGuests } from './portfoliowhite';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const has = (v) => (isObj(v) ? !!(String(v.en || '').trim() || String(v.ar || '').trim()) : typeof v === 'string' && !!v.trim());
@@ -51,12 +55,12 @@ export const WORDS = {
   title: T('Portfolio', 'سابقة أعمالنا'), forClient: T('Prepared for', 'أُعدّ خصيصاً لـ'), contents: T('Contents', 'المحتويات'), about: T('About us', 'من نحن'),
   clients: T('Some of our clients', 'من عملائنا'), contact: T("Let's talk about your project", 'لنتحدث عن مشروعك'),
   phone: T('Phone', 'الهاتف'), whatsapp: T('WhatsApp', 'واتساب'), email: T('Email', 'البريد الإلكتروني'), web: T('Website', 'الموقع'), both: T('Phone and WhatsApp', 'الهاتف وواتساب'), extra: T('Your title', 'العنوان'),
-  profile: T('Company profile', 'الملف التعريفي'), company: T('What we do', 'مجالات عملنا'), printing: T('Printing machines', 'ماكينات الطباعة'), finishing: T('Finishing machines', 'ماكينات التشطيب'),
+  profile: T('Company profile', 'الملف التعريفي'), asked: T('What you asked for', 'ما طلبته'), company: T('What we do', 'مجالات عملنا'), printing: T('Printing machines', 'ماكينات الطباعة'), finishing: T('Finishing machines', 'ماكينات التشطيب'),
   workflow: T('From brief to delivery', 'من الفكرة إلى التسليم'), case: T('Project name', 'اسم المشروع'), thanks: T('Letters of appreciation', 'خطابات الشكر والتقدير'),
   noPhoto: T('Photo to be added', 'تُضاف الصورة لاحقاً'), noName: T('Name and model to be added', 'يُضاف الاسم والطراز لاحقاً'), noText: T('To be added', 'يُضاف لاحقاً'),
 };
 /** Parts that can be switched on, in their natural order. Letters of appreciation stay off until someone wants them. */
-export const PARTS = [['company', 'What we do: your services in a few lines each'], ['printing', 'Printing machines'], ['finishing', 'Finishing machines'], ['workflow', 'How we work, step by step'], ['thanks', 'Letters of appreciation']];
+export const PARTS = [['company', 'What we do: your services in a few lines each'], ['printing', 'Printing machines'], ['finishing', 'Finishing machines'], ['workflow', 'How we work, step by step'], ['thanks', 'Letters of appreciation'], ['asked', 'What the client asked for (you write it)'], ['trade', 'What this kind of business needs (from the kind of business you picked)']];
 const PART_IDS = PARTS.map((x) => x[0]);
 export const MACHINES = ['printing', 'finishing'];
 /** The pictures a step can have; '' = its number. */
@@ -79,6 +83,8 @@ const itemOf = (x) => ({ what: txOf(x.what), title: txOf(x.title), text: txOf(x.
 export function portfolioDefaults() {
   return {
     kind: 'portfolio',   // portfolio or profile (a company profile)
+    purpose: '', trade: '', // what it was started from
+    white: WHITE(),      // another agency's PDF
     name: '',            // name in the studio
     format: 'a4',        // FORMATS; square only in the profile templates
     brand: T(),          // the name written on the Agency template instead of a logo; empty = the site's name
@@ -109,7 +115,7 @@ export function normalizePortfolio(raw) {
     own[k] = o; });
   return { ...d,
     name: typeof s.name === 'string' ? s.name : '', style: TEMPLATES.some((t) => t.id === s.style) ? s.style : d.style, lang: ['ar', 'both'].includes(s.lang) ? s.lang : 'en',
-    kind: s.kind === 'profile' ? 'profile' : 'portfolio', format: s.format === 'square' ? 'square' : 'a4', brand: txOf(s.brand), parts: strs(s.parts).filter((x) => PART_IDS.includes(x)), cases: strs(s.cases),
+    kind: s.kind === 'profile' ? 'profile' : 'portfolio', purpose: typeof s.purpose === 'string' ? s.purpose : '', trade: typeof s.trade === 'string' ? s.trade : '', white: normalizeWhite(s.white), format: s.format === 'square' ? 'square' : 'a4', brand: txOf(s.brand), parts: strs(s.parts).filter((x) => PART_IDS.includes(x)), cases: strs(s.cases),
     colours: Object.fromEntries(['pop', 'paper', 'deep'].map((k) => [k, hex(col[k]) ? col[k] : ''])),
     services: Array.isArray(s.services) ? strs(s.services) : null, label: typeof s.label === 'string' ? s.label : d.label,
     perService: pickOf(PER_SERVICE, String(s.perService), d.perService), density: pickOf(DENSITY, s.density, d.density),
@@ -157,6 +163,9 @@ export function newProfile(cfg, style) {
 const firstLine = (t) => { const s = String(t || '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim(), m = s.match(/^.{20,}?[.!?؟](?=\s|$)/); return m ? m[0] : s; };
 /** The lines of a unit nobody has changed here. */
 export function firstItems(cfg, p, u) {
+  cfg = guest(cfg, p);
+  if (u.id === 'asked') return [];
+  if (u.id === 'trade') return tradeNeeds(cfg, tradeById(cfg, p.trade)).slice(0, 9).map((n) => line(txOf(n.title), T(n.services.map((c) => say(c.label, 'en')).join(', '), n.services.map((c) => say(c.label, 'ar')).join('، '))));
   if (u.kind === 'company') return chosenServices(cfg, p).slice(0, 8).map((c) => { const t = txOf(has(c.text) ? c.text : c.desc); return line(txOf(c.label), T(firstLine(t.en), firstLine(t.ar))); });
   if (u.kind === 'machines') return FIRST[u.id].map((what) => line(T(), T(), { what }));
   if (u.kind === 'workflow') return clone1(STEPS[p.style === 'agency' ? 'agency' : 'inks']);
@@ -175,10 +184,11 @@ export function setItems(cfg, p, u, items) {
 const area = (m) => (+m.w || 0) * (+m.h || 0);
 /** Photos a service can use: carry the label, filed under it or below it, but not under another chosen service below it. */
 export function servicePool(cfg, p, id, chosen) {
+  cfg = guest(cfg, p); const first = (tradeById(cfg, p.trade) || {}).label || '', mark = (m) => !!first && (m.tags || []).includes(first);
   const fam = catFamily(cfg, id), other = new Set();
   chosen.forEach((k) => { if (k !== id && fam.has(k)) catFamily(cfg, k).forEach((x) => other.add(x)); });
   return rulePool(cfg, { cats: [id], tag: p.label }).filter((m) => !other.has(m.category))
-    .map((m, i) => ({ m, i })).sort((a, b) => (b.m.forSite === true) - (a.m.forSite === true) || (area(b.m) >= 1.4e6) - (area(a.m) >= 1.4e6) || a.i - b.i).map((x) => x.m);
+    .map((m, i) => ({ m, i })).sort((a, b) => mark(b.m) - mark(a.m) || (b.m.forSite === true) - (a.m.forSite === true) || (area(b.m) >= 1.4e6) - (area(a.m) >= 1.4e6) || a.i - b.i).map((x) => x.m);
 }
 const wide = (m) => (+m.w || 4) / (+m.h || 3);
 /** A picture for the cover: a wide one, as large as there is. */
@@ -188,6 +198,7 @@ const still = (name) => ({ id: 'still-' + name, kind: 'image', w: 760, h: 760, s
 const objectFor = (cfg, id) => { const m = String(serviceModel(cfg, id)).match(/(agency-[a-z-]+)\.glb$/); return m ? [still(m[1])] : []; };
 /** Every unit's photos: { unit id: [library items] }. The cover and the About page don't repeat a service's photo when that service has others. */
 export function photosFor(cfg, p) {
+  cfg = guest(cfg, p);
   const byId = new Map((cfg.media || []).filter((m) => m && m.id).map((m) => [m.id, m]));
   const mine = (u) => (p.own[u] && p.own[u].media ? p.own[u].media.map((id) => byId.get(id)).filter((m) => m && m.kind === 'image') : null);
   const chosen = chosenServices(cfg, p).map((c) => c.id), out = {}, used = new Set(), auto = {};
@@ -208,8 +219,8 @@ export function photosFor(cfg, p) {
   const shown = new Set(Object.values(out).flat().map((m) => m.id)), left = Object.values(auto).flat().filter((m) => !shown.has(m.id));
   const tall = (l) => l.find((m) => wide(m) < 1), inside = Object.entries(out).filter(([k]) => k !== 'cover' && k !== 'about').flatMap(([, l]) => l).reverse();
   const c = mine('contents') ? mine('contents')[0] : tall(left) || left[0] || (drawn ? null : tall(inside) || inside[0]); out.contents = c ? [c] : [];
-  ['company', 'workflow', 'thanks'].filter((u) => p.parts.includes(u)).forEach((u) => { const own = mine(u); if (own) { out[u] = u === 'thanks' ? own : own.slice(0, 1); return; }
-    const m = u === 'thanks' ? null : left.filter((x) => !shown.has(x.id) && wide(x) >= 1.2)[0]; out[u] = m ? [m] : []; if (m) shown.add(m.id); });
+  ['company', 'trade', 'asked', 'workflow', 'thanks'].filter((u) => p.parts.includes(u)).forEach((u) => { const own = mine(u); if (own) { out[u] = u === 'thanks' ? own : own.slice(0, 1); return; }
+    const m = u === 'thanks' || u === 'asked' ? null : left.filter((x) => !shown.has(x.id) && wide(x) >= 1.2)[0]; out[u] = m ? [m] : []; if (m) shown.add(m.id); });
   if (p.clients) out.clients = mine('clients') || (cfg.media || []).filter((m) => m && m.kind === 'image' && !m.hidden && m.category === p.clientsCat);
   return out;
 }
@@ -219,11 +230,13 @@ export function photosFor(cfg, p) {
 const topOf = (cfg, p) => { const c = chosenServices(cfg, p)[0], ch = c ? catChain(cfg, c.id) : []; return ch[ch.length - 1] || null; };
 /** All units in order: [{ id, kind, hidden, c }]. The cover always comes first. New ones join at their natural place. */
 export function unitsOf(cfg, p) {
+  cfg = guest(cfg, p); const trade = p.parts.includes('trade') && tradeById(cfg, p.trade);
   const on = (id, kind = id) => (p.parts.includes(id) ? [{ id, kind }] : []), profile = p.kind === 'profile';
-  const base = [{ id: 'cover', kind: 'cover', profile }, { id: 'about', kind: 'about', top: profile ? topOf(cfg, p) : null }, { id: 'contents', kind: 'contents' }, ...on('company'),
+  const base = [{ id: 'cover', kind: 'cover', profile }, { id: 'about', kind: 'about', top: profile ? topOf(cfg, p) : null }, { id: 'contents', kind: 'contents' }, ...on('asked', 'company'), ...(trade ? [{ id: 'trade', kind: 'company', trade }] : []), ...on('company'),
     ...chosenServices(cfg, p).map((c) => ({ id: 'svc:' + c.id, kind: 'service', c })), ...on('printing', 'machines'), ...on('finishing', 'machines'), ...on('workflow'),
     ...p.cases.map((id) => ({ id, kind: 'case' })), ...p.extra.map((id) => ({ id, kind: 'extra' })), ...on('thanks'),
     ...(p.clients ? [{ id: 'clients', kind: 'clients' }] : []), { id: 'contact', kind: 'contact' }];
+  if (isWhite(p)) base.splice(0, base.length, ...base.filter((u) => !notForGuests(u, has((p.own[u.id] || {}).text))));
   const m = new Map(base.map((u) => [u.id, u])), out = p.order.filter((id, i, a) => m.has(id) && a.indexOf(id) === i).map((id) => m.get(id));
   base.forEach((u, i) => { if (out.includes(u)) return; const before = base.slice(0, i).reverse().find((x) => out.includes(x)); out.splice(before ? out.indexOf(before) + 1 : 0, 0, u); });
   return [...out.filter((u) => u.kind === 'cover'), ...out.filter((u) => u.kind !== 'cover')].map((u) => ({ ...u, hidden: p.hide.includes(u.id) }));
@@ -279,11 +292,13 @@ export function photoScale(placed, dpi) {
 }
 /** The name on the pages: the Agency template writes it where the others show the logo. */
 export function brandOf(cfg, p, lang) {
-  if (p.style === 'agency' && has(p.brand)) return say(p.brand, lang);
+  cfg = guest(cfg, p);
+  if (!isWhite(p) && p.style === 'agency' && has(p.brand)) return say(p.brand, lang);
   return say((cfg.site || {}).brand, lang);
 }
 /** The name the browser suggests for the file: "Dorma Portfolio - Client - EN". */
 export function fileName(cfg, p, client, shop) {
+  p = normalizePortfolio(p);
   const c = say(client && client.name, 'en').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
   return [(brandOf(cfg, p, 'en') + (p.kind === 'profile' ? ' Company Profile' : ' Portfolio')).trim(), c, p.lang === 'both' ? 'EN + AR' : p.lang.toUpperCase(), shop ? 'print' : ''].filter(Boolean).join(' - ');
 }
@@ -304,6 +319,7 @@ export function aboutOf(cfg) {
     stats: ((st && st.items) || []).filter((x) => x && !x.hidden && x.value != null && x.value !== '').slice(0, 4).map((x) => ({ value: String(x.value) + String(x.suffix || ''), label: x.label })) };
 }
 export function contactOf(cfg, p) {
+  cfg = guest(cfg, p);
   const c = ((cfg.site || {}).contact) || {}, o = p.contact;
   return { person: o.person, phone: o.phone || c.phone || '', whatsapp: o.whatsapp || c.whatsapp || '', email: o.email || c.email || '', web: o.web || ((cfg.site || {}).seo || {}).siteUrl || '',
     branches: (cfg.branches || []).filter((b) => b && !b.hidden && has(b.address)).slice(0, 3) };
@@ -317,6 +333,8 @@ export function captionOf(p, unit, m, lang) {
 /** The words a unit has before anyone changes them here, in both languages: { title, text }. u: { id, kind, c }. */
 export function siteWords(cfg, u) {
   const a = u.kind === 'about' ? aboutOf(cfg) : null, c = u.c || {};
+  if (u.trade) return { title: tradeTitle(u.trade), text: T() };
+  if (u.id === 'asked') return { title: txOf(WORDS.asked), text: T() };
   if (a) return { title: txOf(has(a.title) ? a.title : WORDS.about), text: txOf(u.top && has(u.top.desc) ? u.top.desc : a.text) };
   if (u.kind === 'service') return { title: txOf(c.label), text: txOf(has(c.desc) ? c.desc : c.text) };
   return { title: txOf({ cover: u.profile ? WORDS.profile : WORDS.title, company: WORDS.company, machines: WORDS[u.id], workflow: WORDS.workflow, case: WORDS.case, thanks: WORDS.thanks, contents: WORDS.contents, clients: WORDS.clients, contact: WORDS.contact }[u.kind]), text: T() };
@@ -334,7 +352,7 @@ export function setWords(p, u, site, now) {
  * Every page carries its language: both languages = the whole set twice.
  */
 export function pagesOf(cfg, raw, client = {}) {
-  const p = normalizePortfolio(raw); if (p.lang !== 'both') return pagesIn(cfg, p, client, 0);
+  const p = normalizePortfolio(raw); cfg = guest(cfg, p); if (p.lang !== 'both') return pagesIn(cfg, p, client, 0);
   const en = pagesIn(cfg, { ...p, lang: 'en' }, client, 0); return [...en, ...pagesIn(cfg, { ...p, lang: 'ar' }, client, en.length)];
 }
 function pagesIn(cfg, p, client, before) {
@@ -344,7 +362,9 @@ function pagesIn(cfg, p, client, before) {
   const units = unitsOf(cfg, p).filter((u) => !u.hidden);
   let n = 0;
   units.forEach((u) => {
-    const photos = pics[u.id] || [];
+    const photos = pics[u.id] || [], own = p.own[u.id] || {};
+    if (u.id === 'asked' && !has(own.text) && !itemsOf(cfg, p, u).some((x) => has(x.title) || has(x.text))) return; // nobody wrote it yet
+    if (u.kind === 'contact' && isWhite(p) && !has(own.text)) { const c = contactOf(cfg, p); if (![c.phone, c.whatsapp, c.email, c.web, c.person].some(has)) return; }
     const add = (o) => out.push({ unit: u.id, id: u.id, lang: L, photos: [], title: '', text: '', ...o });
     if (u.kind === 'cover') add({ kind: 'cover', brand, title: mine(u, 'title'), text: mine(u, 'text'), photos, client: say(client.name, L), forWord: say(WORDS.forClient, L) });
     else if (u.kind === 'about') { const a = aboutOf(cfg); add({ kind: 'about', title: mine(u, 'title'), text: mine(u, 'text'), stats: p.numbers ? a.stats.map((s) => ({ value: s.value, label: say(s.label, L) })) : [], photos }); }

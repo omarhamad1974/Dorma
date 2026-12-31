@@ -56,7 +56,6 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 |---|---|---|---|
 | **The separate agency website** (`dorma-agency`) | A full draft: 15 pages, plus a Work page with three projects | See the list below | Omar's answers, then his word to publish |
 | **Posting to Facebook, Instagram and LinkedIn from the studio** | Step 1: *Post now*, through Buffer's free plan | Step 2: the calendar posts by itself. It is off for each post until switched on, with one switch to pause everything. Step 3: carousels, videos and the LinkedIn PDF | Omar's free Buffer account with the three pages connected, and step 1 working |
-| **A wider free Da Vinci** (three steps, approved 31 Dec) | Step 1, every look the studio has, is live (PR 306). Built and waiting: a collection of 29 designs Omar chose, kept designs offered again, and videos with one shared list of looks, tall videos with a free bottom, and the flows of a carousel in its video | Merge on Omar's OK | Nothing |
 | **Da Vinci with paid Claude** | The free version works. The *Use Claude (paid)* box is on the screen, but locked | Better designs from an idea or a picture, with the cost shown before each press and a monthly limit | An Anthropic API account with credit. The key is kept in Supabase only. Send it the likes and dislikes too (`askBody` already has them) |
 | **Publishing you can trust** | Not started | Keep the last good static pages when making new ones fails, and show clear steps while publishing | Nothing |
 
@@ -133,6 +132,11 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 - **Tidying left from the reviews**: fewer areas in the side menu, buttons and icons together, and the header button following the Button look.
 - Ask a question in *How do I…?* and get an answer from the AI.
 
+**From his ChatGPT files of 31 December** (copies in the project files, `dorma/chatgpt-ideas-2026-12-31/`; reviewed, he chose the two repairs, the purposes, white label and kinds of business)
+- **Site map as a checklist**: how ready each page is (S3), with the checks we already have (S6).
+- **Portfolio PDF: pages for the phone (9:16) and for a screen (16:9)**, and a few more looks (P3, P6).
+- **Portfolio PDF: a layout for each page** (P4).
+
 **Design and motion**
 - Effects while scrolling for one element, and a library of hover effects.
 - Free layout: movement for each box, and use inside pop-ups.
@@ -154,6 +158,8 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 | **Make the code private** | Only after that move, and with a paid GitHub plan |
 | **A separate database for a client** | Comes with the first client who needs it. The free plan allows two projects |
 | **Better package for client hosting**: content as files on the host, a test on your own computer, and a version without the studio | Offered, not chosen yet |
+| **Three ways of editing in the studio** (Simple, Design, Expert) | From his ChatGPT files of 31 Dec (S5). Omar, 31 Dec: skip for now, consider later. Quick mode, workspaces and the Advanced boxes cover part of it |
+| **A dashboard for each project**: one screen with what is ready, waiting and missing | From the same files (S10). Omar, 31 Dec: skip for now, consider later |
 | **Preview before you pick, stage 2**: menus, animations, pop-ups and flows | On hold |
 | **AI writing recipes**: rules and an approved example for each kind of text box | Build only when asked |
 | **A video and image server**, or Cloudflare R2 | When storage or traffic asks for it |
