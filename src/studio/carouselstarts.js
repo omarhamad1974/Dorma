@@ -61,6 +61,7 @@ function fromService(cfg, sec, id, depth = '', per = 0) {
     slides[0].category = id;
     return { slides, flows: flow && slides[0].flowId ? [flow] : [] };
   }
+  const plus = depth.endsWith('+'); depth = depth.replace('+', '');
   const steps = sec.steps === 'stay', R = treeSlides(cfg, { id: rid('n'), category: id, steps: sec.steps, linkTo: 'page', levels: depth === '1' ? '1' : depth === 'all' || steps ? '' : catDepth(cfg, id) <= 1 ? '1' : '' });
   const slides = [], flows = [];
   R.slides.slice(0, depth ? MAX_DEEP : MAX_SLIDES).forEach((s) => { const f = R.flows.find((x) => x.id === s.flowId), k = (cfg.categories || []).find((y) => y && y.id === s._cat);
@@ -68,6 +69,7 @@ function fromService(cfg, sec, id, depth = '', per = 0) {
     const x = { ...slideOf({ eyebrow: s.eyebrow, title: s.title, text: k && !ownLines(k).length && has(k.text) ? k.text : s.lede, media: s.media }), category: s._cat };
     if (f) { const n = clone(f); n.id = rid('f'); delete n.auto; n.name = P(s.title) + (steps ? ' steps' : ' button'); (n.items || []).forEach((it) => { it.id = rid('x'); }); flows.push(n); x.flowId = n.id; }
     slides.push(x); if (k && per > 1 && !steps) slides.push(...morePictures(cfg, k, s.media, per - 1)); });
+  if (plus) slides.unshift({ ...slideOf({ title: c.label, text: c.text, media: (buildEntries(cfg, id, 1, { seed: id })[0] || {}).media }), category: id });
   return { slides: slides.slice(0, MAX_DEEP * 2), flows };
 }
 /** More slides about one service: its other pictures, each with one of its own sentences (none left: no text). */

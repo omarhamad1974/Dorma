@@ -15,7 +15,9 @@
    search, and site-data.json holds only what that page needs.
 
    Safe: everything is written to a separate folder first and copied into dist/ only when the whole run worked. If
-   anything fails, dist/ is left exactly as the normal build made it, and the workflow deploys that.
+   anything fails, dist/ is left exactly as the normal build made it. A page that fails is tried a second time.
+   PRERENDER_STRICT=1 (pages.yml): one page still failing fails the run, the workflow does not deploy, and the
+   last good version stays on the site.
 
    Run: npx vite-node scripts/prerender.mjs   (needs the playwright package and its Chromium)
    Local test with a saved settings file: PRERENDER_DATA=live.json npx vite-node scripts/prerender.mjs
@@ -124,7 +126,7 @@ async function main() {
       await page.waitForFunction(() => window.__dormaReady === true, null, { timeout: 30000 });
       const multi = (cfg.site && cfg.site.languages) === 'both';
       for (const row of plan.rows) {
-        try {
+        for (let attempt = 1; attempt <= 2; attempt++) try {
           errs.length = 0;
           await page.evaluate(([id, lang]) => window.__dormaRender(id, lang), [row.route, row.lang]);
           await page.waitForTimeout(SETTLE);
@@ -136,13 +138,16 @@ async function main() {
           write(row.path + 'index.html', compose(tpl, row, got, origin, prefixed, paths, hold));
           manifest.pages.push({ path: row.path, id: row.id, lang: row.lang, include: row.include, title: row.meta.title, bytes: got.app.length });
           console.log('✓ /' + row.path + (row.include ? '' : '  (not in search)'));
+          break;
         } catch (e) {
+          if (attempt === 1) { console.warn('… /' + row.path + ': trying again (' + (e.message || e) + ')'); continue; }
           manifest.errors.push({ path: row.path, error: String(e.message || e).slice(0, 300) });
           console.warn('✗ /' + row.path + ': ' + (e.message || e));
         }
       }
     } finally { await browser.close(); srv.close(); }
-    if (!manifest.pages.length || manifest.errors.length > manifest.pages.length) throw new Error('Too many pages failed: ' + JSON.stringify(manifest.errors.slice(0, 3)));
+    const strict = process.env.PRERENDER_STRICT === '1';
+    if (!manifest.pages.length || manifest.errors.length > (strict ? 0 : manifest.pages.length)) throw new Error('Too many pages failed: ' + JSON.stringify(manifest.errors.slice(0, 3)));
     write('sitemap.xml', hold ? spotSitemap(cfg) : sitemapXml(cfg, plan.entries, data.updated_at));
     write('robots.txt', hold ? spotRobots() : robotsTxt(cfg));
   }
@@ -153,4 +158,4 @@ async function main() {
   console.log(`Pre-rendered ${manifest.pages.length} page(s) from ${source} (published ${data.updated_at}) in ${manifest.seconds}s, ${manifest.errors.length} skipped.`);
 }
 
-main().catch((e) => { console.error('::warning::Static pages were not built, the site ships without them: ' + (e && e.message || e)); process.exit(1); });
+main().catch((e) => { console.error('::warning::Static pages were not built: ' + (e && e.message || e)); process.exit(1); });

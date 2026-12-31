@@ -52,14 +52,17 @@ const SECOND_PIC = { reveal:"After picture (the line wipes to it)", duo:"Second 
 const SLIDE_ANIMS = [["zoom","Slow zoom and fade"],["slide","Slide in"],["fade","Soft fade"],["stripes","CMYK stripes sweep (like the logo's D)"],["rise","Rise up"],
   ["wipe","Colour wipe (a brand colour panel sweeps across)"],["zoomthrough","Zoom through (into the next slide)"],["blur","Blur across"],
   ["logowipe","Logo wipe (the D's CMYK stripes fill the screen, then open)"],["logoonly","Logo only (the logo on your colour, no stripes)"],["circle","Circle reveal"],["diagonal","Diagonal wipe"],["blinds","Blinds"],["doors","Split doors (the old slide opens like doors)"],
-  ["glitch","Glitch"],["leak","Light leak (warm light washes across)"],["burn","Film burn"],["whip","Whip pan (a fast blurred swipe)"],["page","Page turn"]];
+  ["cube","3D cube turn"],["flip","3D card flip"],["push","Push"],["depth","Depth: the old slide falls back"],["glitch","Glitch"],["leak","Light leak (warm light washes across)"],["burn","Film burn"],["whip","Whip pan (a fast blurred swipe)"],["page","Page turn"]];
 /** How the picture moves while a slide is on. "auto" keeps the gentle move that matches the slide change. */
 const PIC_MOTIONS = [["auto","Gentle (matches how slides arrive)"],["kenburns","Ken Burns: slow zoom and pan"],["zoomout","Slow zoom out"],["pan","Slow pan across"],
   ["parallax","Parallax: picture and words drift apart"],["shine","Light shine across (good for print samples)"],["aim","Zoom to a spot (tap the picture on each slide)"],["still","Still"]];
 /** How the words arrive. Word by word and typewriter work in Arabic too (words and letters in reading order). */
 const TEXT_ANIMS = [["fade","Fade up"],["pop","Word by word pop"],["type","Typewriter"],["kinetic","Big kinetic title (lines slide in)"],
   ["highlight","Highlighter (a colour marker sweeps behind the title)"],["underline","Underline draws under the title"],["mask","Rise up from a hidden line"],
-  ["cascade","Letter cascade (Arabic: word by word, letters stay joined)"],["count","Count up the numbers in the title (25 years…)"]];
+  ["cascade","Letter cascade (Arabic: word by word, letters stay joined)"],["count","Count up the numbers in the title (25 years…)"],["none","Still (words don't move)"],["flip3d","3D flip in"],["outline","Outline, then solid"],["depth","3D depth shadow"]];
+/** Where the words sit; "auto" leaves it to the layout. */
+const TEXT_X = [["auto","As the layout"],["center","Centre"],["start","Side"]];
+const TEXT_Y = [["auto","As the layout"],["top","Top"],["middle","Middle"],["bottom","Bottom"]];
 /** Offer stickers on a slide: shape, where, colour. */
 const STICKER_SHAPES = [["burst","Star burst"],["circle","Circle"],["tag","Price tag"],["ribbon","Corner ribbon"]];
 const STICKER_SPOTS = [["tr","Top right"],["tl","Top left"],["mr","Middle right"],["ml","Middle left"],["br","Bottom right"],["bl","Bottom left"]];
@@ -197,7 +200,7 @@ function slidesFromStory(story,{ text="lede", timing=true }={}){
 
 /* ---------- video settings ---------- */
 const VIDEO_DEFAULTS = {
-  name:"", size:"vertical", lang:"en", layout:"full", anim:"zoom", motion:"auto", textAnim:"fade", look:"", stepLine:true, style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" },
+  name:"", size:"vertical", lang:"en", layout:"full", anim:"zoom", motion:"auto", textAnim:"fade", textX:"auto", textY:"auto", look:"", stepLine:true, style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" },
   logo:"auto", logoAnim:"grow", logoSpot:"tr", logoSize:1, edgeSpace:1, overlays:true,
   intro:{ on:true, seconds:2.5, line:T("","") },
   slides:[],                                // [{key, title{en,ar}, text{en,ar}, showText, image}]
@@ -227,7 +230,7 @@ function normalizeVideo(v){
   const D=VIDEO_DEFAULTS; v=isObj(v)?v:{};
   const o={
     name:String(v.name||""), size:oneOf(v.size,VIDEO_SIZES,D.size), lang:v.lang==="ar"?"ar":"en",
-    layout:oneOf(v.layout,VIDEO_LAYOUTS,D.layout), anim:oneOf(v.anim,SLIDE_ANIMS,D.anim), motion:oneOf(v.motion,PIC_MOTIONS,"auto"), textAnim:oneOf(v.textAnim,TEXT_ANIMS,"fade"),
+    layout:oneOf(v.layout,VIDEO_LAYOUTS,D.layout), anim:oneOf(v.anim,SLIDE_ANIMS,D.anim), motion:oneOf(v.motion,PIC_MOTIONS,"auto"), textAnim:oneOf(v.textAnim,TEXT_ANIMS,"fade"), textX:oneOf(v.textX,TEXT_X,"auto"), textY:oneOf(v.textY,TEXT_Y,"auto"),
     look:lookOf(v.look)?v.look:"", stepLine:v.stepLine!==false,
     style:STYLES[v.style]?v.style:D.style, custom:{...D.custom,...(isObj(v.custom)?v.custom:{})},
     logo:typeof v.logo==="string"&&v.logo?v.logo:"auto", logoAnim:oneOf(v.logoAnim,LOGO_ANIMS,D.logoAnim), logoSpot:oneOf(v.logoSpot,LOGO_SPOTS,D.logoSpot),
@@ -436,7 +439,7 @@ function makerFileName(parts){
   return parts.map(p=>String(p||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")).filter(Boolean).join("-").slice(0,80)||"dorma-social";
 }
 
-export { edgeSpaceOf, edgeMargins, DUO_LAYOUTS, SLIDE_LAYOUTS, SECOND_PIC, PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
+export { edgeSpaceOf, edgeMargins, DUO_LAYOUTS, SLIDE_LAYOUTS, SECOND_PIC, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
   VIDEO_SIZES, LAYOUTS, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, CMYK, LIMITS, isLight, styleColors,
   makerSources, VIDEO_DEFAULTS, normalizeVideo, slideFrom, videoTimeline, partAt, videoBitrate, VIDEO_TYPES, pickVideoType, musicLevel, RECORD_MODES, recordModeFor, frameTimes,
   NETS, POST_DEFAULTS, normalizePost, MAKER_DEFAULTS, normalizeMaker, archiveItem, makerFileName };

@@ -34,11 +34,15 @@ export function servicesAt(cfg, id, depth) {
   const c = byId(cfg, id); if (!c) return [];
   if (depth === 'self') return [c];
   const next = childCategories(cfg, id).filter((k) => !k.off); if (!next.length) return [c];
-  return depth === '1' ? next : treeServices(cfg, id);
+  // A "+" (as in "all+") puts the main service itself first, before the ones under it.
+  const list = String(depth).startsWith('1') ? next : treeServices(cfg, id);
+  return String(depth).endsWith('+') ? [c, ...list.filter((k) => k.id !== c.id)] : list;
 }
 /** The depth to use: the one asked for when this service has it, else the nearest it has. */
 export function depthOr(cfg, id, want, fallback = '1') {
-  const keys = depthChoices(cfg, id).map((x) => x.key); return [want, fallback, 'all', '1', 'self'].find((k) => keys.includes(k)) || 'self';
+  const keys = depthChoices(cfg, id).map((x) => x.key), base = String(want || '').replace('+', '');
+  const k = [base, fallback, 'all', '1', 'self'].find((x) => keys.includes(x)) || 'self';
+  return k !== 'self' && String(want || '').endsWith('+') ? k + '+' : k;
 }
 
 /* ---------- a folder instead of a service ---------- */
@@ -110,4 +114,19 @@ export function sentencePairs(text) {
   const t = two(text), cut = (s) => (s.replace(/\s+/g, ' ').trim().match(/[^.!?؟]+[.!?؟]*/g) || []).map((x) => x.trim()).filter((x) => x.length > 12);
   const en = cut(t.en), ar = cut(t.ar); if (en.length && ar.length && en.length !== ar.length) return [];
   return Array.from({ length: Math.max(en.length, ar.length) }, (_, i) => ({ en: en[i] || '', ar: ar[i] || '' }));
+}
+
+/** Gives slides their service's saved voice, and shows the saved sentence on screen so both say the same thing.
+    A slide with its own recording or sentence is left alone. One voice per service. */
+export function applySavedVoices(cfg, slides, catOf) {
+  const said = new Set(); let n = 0;
+  (slides || []).forEach((s) => {
+    const id = catOf(s); if (!id || said.has(id)) return; said.add(id);
+    const v = voiceOf(byId(cfg, id)), own = s.vo && ['en', 'ar'].some((l) => (s.vo.file && s.vo.file[l]) || (s.vo.line && s.vo.line[l]));
+    if (own || !['en', 'ar'].some((l) => v.file[l] || v.line[l].trim())) return;
+    const o = normalizeVo(null);
+    ['en', 'ar'].forEach((l) => { o.line[l] = v.line[l]; o.file[l] = v.file[l]; o.secs[l] = v.secs[l]; if (v.line[l].trim()) s.text = { ...s.text, [l]: v.line[l] }; });
+    s.vo = o; s.showText = true; n++;
+  });
+  return n;
 }

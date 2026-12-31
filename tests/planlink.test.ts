@@ -6,7 +6,7 @@ import { normalizeCarousel, keepSwipe, putSwipe, emptySwipe, bringBackSwipe } fr
 import { normalizeMaker } from '../src/studio/maker';
 import { makeDraftHistory, replaceInPlace, undoScope, undoTargets, planBefore } from '../src/studio/history';
 import { filtersOn, clearFilters } from '../src/studio/libcount';
-import { isBlankJob, JOB_BLANK } from '../src/studio/printcost';
+import { isBlankJob, JOB_BLANK, usualMargin } from '../src/studio/printcost';
 import { campaignVideo, briefEmpty } from '../src/studio/campaign';
 
 type Any = any;
@@ -24,7 +24,7 @@ describe('a post and its calendar entries', () => {
   });
   it('opens with the calendar words and changes the same entry when planned again', () => {
     const posts = [entry(), entry({ platform: 'facebook', en: 'FB' })];
-    const P: Any = fromEntries(normalizeCompose(null), cfg, src('a', 'A'), posts, { nets: ['linkedin', 'facebook', 'instagram'], picture: 'pic' });
+    const P: Any = fromEntries(normalizeCompose(null), cfg, src('a', 'A'), posts, { nets: ['linkedin', 'facebook', 'instagram'], picture: 'pic' } as Any);
     expect([P.captions.instagram.en, P.captions.facebook.en, P.image, P.date, P.nets]).toEqual(['Mine', 'FB', 'pic', '2027-01-04', { linkedin: false, facebook: true, instagram: true }]);
     const again: Any = normalizeCompose(JSON.parse(JSON.stringify(P))); expect(again.links).toEqual(P.links); // kept when the plan is saved and loaded
     const r = putEntry(again, posts, 'instagram', { en: 'New', ar: 'لي', date: '2027-01-04', time: '', status: 'planned', source: 'a', label: 'A', topic: 'x', image: 'made', format: 'square' }, () => entry());
@@ -88,6 +88,7 @@ describe('what Undo takes back', () => {
 
 describe('smaller ones', () => {
   it('counts and clears the Library filters', () => { const L: Any = { cat: 'x', q: 'a', hidden: true, kind: '', sort: 'size', sel: 1 }; expect(filtersOn(L)).toBe(3); clearFilters(L); expect([filtersOn(L), L.sort, L.sel]).toEqual([0, 'size', 1]); });
+  it('knows the usual margin of a kind of job, also while costs are missing', () => { const c: Any = { rules: { margin: 40, mLarge: 55 } }; expect([usualMargin(c, 'sheet'), usualMargin(c, 'large'), usualMargin({} as Any, 'sheet')]).toEqual([40, 55, null]); });
   it('knows a job nobody typed into', () => { expect(isBlankJob({ ...JOB_BLANK(), paper: 'p1' })).toBe(true); expect(isBlankJob({ ...JOB_BLANK(), margin: 5 })).toBe(false); });
   it('makes a campaign video about its own service', () => {
     const c: Any = { categories: [{ id: 'co', kind: 'service', label: T('Print') }, { id: 'sg', parent: 'co', label: T('Signs') }], media: [], pages: [] };

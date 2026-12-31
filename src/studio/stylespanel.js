@@ -12,7 +12,7 @@ import { undoToast } from './sitestylepanel';
 import { SECTION_BLANK } from './data';
 import { TEMPLATES } from './blocks';
 import { isSpot } from './spotlight';
-import { STYLES, styleOf, styleFonts, styleColours, pageStyle } from './stylekit';
+import { STYLES, styleOf, styleFonts, styleColours, pageStyle, siteDefaultFor, isSiteDefault } from './stylekit';
 import { PARTS, stylePage, styleMany, planPages, backToStandard, canGoBack } from './styleall';
 import { sectionDrawing } from './typepick';
 import { Store } from './store';
@@ -48,11 +48,20 @@ export function styleTiles(page, after) {
 }
 /** The style's four colours and its title font, for every page in that style. */
 export function styleFields(id, after = () => {}) {
+  const wrap = h('div', { class: 'sty-fields' }), draw = () => wrap.replaceChildren(styleFieldRows(id, () => { after(); }), siteDefaultButton(id, () => { before(); siteDefaultFor(Store.draft.theme, id); touch({ theme: true }); after(); draw(); }));
+  draw(); return wrap;
+}
+/** One press: this style uses the site's own colours and title font. */
+function siteDefaultButton(id, go) {
+  const on = isSiteDefault(Store.draft.theme, id);
+  return h('button', { type: 'button', class: 'btn sm', disabled: on || null, text: on ? 'Using the site default colours and title font' : 'Use the site default colours and title font', onclick: go });
+}
+function styleFieldRows(id, after) {
   const T = Store.draft.theme, t = T[id] && typeof T[id] === 'object' ? T[id] : (T[id] = {}), now = styleColours({ ...T, [id]: {} }, id), own = (o) => !o.site;
-  return fieldsFor(t, [['site', 'toggle', 'Use my site’s colours only', { hint: 'Off: this style may bring a paper, dark or fourth colour of its own, and you can choose others here. On every page with this style.' }], ['pop', 'color', 'Pop colour', { optional: true, placeholder: 'Site pop colour ' + now.pop, when: own }], ['paper', 'color', ['press', 'show', 'wall', 'cover'].includes(id) ? 'Paper (the page)' : 'White parts', { optional: true, placeholder: now.paper, when: own }],
+  return fieldsFor(t, [['site', 'toggle', 'Site default colours (turn off to choose this style’s own)', { hint: 'Off: this style may bring a paper, dark or fourth colour of its own, and you can choose others here. On every page with this style.' }], ['pop', 'color', 'Pop colour', { optional: true, placeholder: 'Site pop colour ' + now.pop, when: own }], ['paper', 'color', ['press', 'show', 'wall', 'cover'].includes(id) ? 'Paper (the page)' : 'White parts', { optional: true, placeholder: now.paper, when: own }],
     ['deep', 'color', 'Dark colour', { optional: true, placeholder: (id === 'screen' || id === 'cover' ? '' : 'Site page colour ') + now.deep, when: own }], ['ground', 'color', 'Section colour', { optional: true, placeholder: 'Site section colour ' + now.ground, when: own }],
     ...(now.extra ? [['extra', 'color', 'Fourth colour (blocks and shapes)', { optional: true, placeholder: now.extra, when: own }]] : []),
-    ['font', 'select', 'Titles', { options: styleFonts(id), preview: false }]], () => { touch({ theme: true }); after(); });
+    ['font', 'select', 'Titles font', { options: styleFonts(id), preview: false }]], () => { touch({ theme: true }); after(); });
 }
 const ALL = { open: false, id: '', off: new Set(), parts: new Set(PARTS.map(([k]) => k)) };
 /** Use one style on all pages: which style, which pages, which parts; one press, one Undo. */

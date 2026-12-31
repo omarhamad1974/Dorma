@@ -7,7 +7,7 @@ import { PrintCosts, loadPrintCosts, schedulePrintCosts } from './store';
 import { IC, Admin, card, toast } from './admin';
 import { askConfirm } from './confirmdlg';
 import { printVoice } from './printvoicepanel';
-import { LISTS, LIST_KEYS, PARTS, PER, RULES, OFF_FOR, JOB_KINDS, JOB_BLANK, isBlankJob, JOB_STARTS, TABLE_QTYS, num, nums, fmt, cleanRow, cleanCosts, cleanJob, startRows, shownRows, paperName, costed, costOf,
+import { LISTS, LIST_KEYS, PARTS, PER, RULES, OFF_FOR, JOB_KINDS, JOB_BLANK, isBlankJob, usualMargin, JOB_STARTS, TABLE_QTYS, num, nums, fmt, cleanRow, cleanCosts, cleanJob, startRows, shownRows, paperName, costed, costOf,
   priceJob, priceTable, jobWords, writeCosts, readCosts, mergeCosts, costChanges, addHistory, readDate, sayDate } from './printcost';
 
 const KEY = 'dorma.printJob', V = { view: 'job', list: 'papers', job: null };
@@ -83,7 +83,7 @@ function jobView(box, redraw) {
   function answer() {
     const p = priceJob(C(), j), money = (n) => fmt(n) + cur(); right.textContent = '';
     /* a margin typed for one job stays with it, so it is said out loud and is one press to drop */
-    if (num(j.margin) != null) { const own = priceJob(C(), { ...j, margin: '' }).pct;
+    if (num(j.margin) != null) { const own = usualMargin(C(), j.kind);
       if (own !== num(j.margin)) right.append(h('div', { class: 'pc-own', role: 'note' }, h('span', { text: 'This job has its own margin of ' + fmt(num(j.margin)) + '%' + (own == null ? '.' : ', not your usual ' + fmt(own) + '%.') }), h('button', { type: 'button', class: 'btn sm', text: own == null ? 'Remove it' : 'Use my usual margin', onclick: () => { j.margin = ''; byHand(); redraw(); } }))); }
     if (p.ok) {
       right.append(h('div', { class: 'pc-price' }, h('small', { text: p.withVat ? 'Price with VAT' : 'Price before VAT' }), h('b', { text: money(p.total) }),

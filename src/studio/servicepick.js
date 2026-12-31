@@ -22,7 +22,9 @@ export function servicePick(S, { onChange, fallback = () => '1', perOn = () => f
   const pictures = (one) => deep.append(h('b', { text: one ? 'How many pictures?' : 'How many pictures for each service?' }), h('div', { class: 'chips', role: 'group', 'aria-label': 'How many pictures' }, ...PER_SERVICE.filter((n) => !one || n > 1).map((n) => chip(n === (S.per || (one ? 5 : 1)), String(n), () => { S.per = n; }))));
   const depth = (list) => {
     const now = depthOr(D, S.id, S.depth || fallback()), names = servicesAt(D, S.id, now).map((c) => plain(c.label) || c.id);
-    deep.append(h('b', { text: 'How deep?' }), h('div', { class: 'chips', role: 'group', 'aria-label': 'How deep' }, ...list.map((x) => chip(x.key === now, x.label + (x.key === DEPTHS[0][0] ? '' : ' (' + x.n + ')'), () => { S.depth = x.key; }))),
+    const base = now.replace('+', ''), plus = now.endsWith('+');
+    deep.append(h('b', { text: 'How deep?' }), h('div', { class: 'chips', role: 'group', 'aria-label': 'How deep' }, ...list.map((x) => chip(x.key === base, x.label + (x.key === DEPTHS[0][0] ? '' : ' (' + x.n + ')'), () => { S.depth = x.key === 'self' || !plus ? x.key : x.key + '+'; }))),
+      ...(base === 'self' ? [] : [h('div', { class: 'chips', role: 'group', 'aria-label': 'Include the main service' }, chip(!plus, 'Sub-services only', () => { S.depth = base; }), chip(plus, 'Main service + sub-services', () => { S.depth = base + '+'; }))]),
       h('span', { class: 'hint', text: now === 'self' ? 'A slide for each of its pictures, everything under it included.' : names.join(' · ') })); };
   const sel = categorySelect(isFolder(D, S.id) ? '' : S.id, (v) => { S.id = v; S.depth = ''; S.n = 0; S.lines = ''; draw(); onChange(); }, { services: true, allLabel: 'Choose a service or a folder…' });
   const all = [...sel.options].slice(1), folders = folderChoices(D); // two lists in one: services first, then folders

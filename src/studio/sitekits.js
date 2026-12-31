@@ -175,7 +175,7 @@ export function buildFromKit(starter, source, { kit, brand, slots = {} }) {
   out.theme = { ...out.theme, ink: K.colours.ink, panel: K.colours.panel, fg: K.colours.fg, display: K.fonts.display, body: K.fonts.body, myPalettes: [],
     header: { ...(out.theme.header || {}), bg: K.colours.ink }, [K.style]: { ...(isObj(out.theme[K.style]) ? out.theme[K.style] : {}), ...K.colours.own } };
   out.theme.light = { ...(out.theme.light || {}), ink: K.colours.own.paper, panel: '#ffffff', fg: K.colours.ink, heading: '' };
-  out.colorMode = { ...(out.colorMode || {}), default: K.mode, toggle: false }; // the style brings its own light or dark
+  out.colorMode = { ...(out.colorMode || {}), default: K.mode, toggle: true }; // opens in the kit's own mode; visitors can switch
   if (isObj(out.motion)) out.motion.pageChange = { ...(out.motion.pageChange || {}), style: K.change };
   applyBrand(out, { ...b, colour: b.colour || K.colours.accent, colour2: b.colour2 || K.colours.second });
   // Library: the generated scenes stay (they show while a category is empty); each slot gets its category

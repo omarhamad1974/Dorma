@@ -12,6 +12,7 @@ import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, styleColors, archiveItem, makerFileNam
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, canvasBlob } from './makerart';
 import { addToLibrary, MK, choice, chips, slider, colourRow, logoOptions, download } from './makerpanel';
 import { CAROUSEL_SIZES, PICTURE_USE, NUMBERS, normalizeCarousel, keepSwipe, putSwipe, emptySwipe, bringBackSwipe, swipeLabel, carouselSources, captionSource, slidesFor, slideNumber, slideImage, layoutFor, jpegPdf } from './carousel';
+import { TEXT_X, TEXT_Y } from './maker';
 import { wordsAndDay } from './wordsday';
 import { linkTo, unlink } from './planlink';
 import { askConfirm } from './confirmdlg';
@@ -32,8 +33,8 @@ function openSavedSwipe(settings,entry=null){ const C=CC(); keep(C); CS.open=0; 
 function openSwipeEntry(e,settings){ if (Object.values((CC().post||{}).links||{}).some(l=>l.id===e.id)){ openPanel("socialCarousel"); return; } openSavedSwipe(settings,e); }
 function takeWanted(C){ const key=CS.want; CS.want=""; const src=key?carouselSources(Store.draft).find(s=>s.key===key):null; if (src&&(C.source!==key||!C.slides.length)) useSource(C,src); }
 /** Opens planned swipe pictures (Campaign builder) with the slides, captions, network and day it already has. */
-function openPlannedCarousel(e,title){ const C=CC(); if (Array.isArray(e.slides)&&e.slides.length&&C.source!==e.source){
-    useSource(C,{ key:e.source, label:{en:e.label||"",ar:""}, title:title||{en:e.label||"",ar:""}, summary:{en:"",ar:""}, image:e.image||"", link:"", steps:e.slides.map(s=>({ title:s.title||{}, text:s.text||{}, image:s.image||"" })) });
+function openPlannedCarousel(e,title){ const C=CC(), steps=Array.isArray(e.slides)?e.slides:[]; if (C.source!==e.source){
+    useSource(C,{ key:e.source, label:{en:e.label||"",ar:""}, title:title||{en:e.label||"",ar:""}, summary:{en:"",ar:""}, image:e.image||"", link:"", steps:steps.map(s=>({ title:s.title||{}, text:s.text||{}, image:s.image||"" })) });
     linkTo(C.post,[e],PLATFORMS.map(p=>p[0])); save(); }
   openPanel("socialCarousel"); }
 function useSource(C,src){ CS.open=0; if (C.source!==src.key){ keep(C); C.post={ captions:{}, nets:(C.post||{}).nets||{}, date:"", time:"" }; unlink(C.post); } C.source=src.key; C.name=src.label.en||src.label.ar||""; C.slides=slidesFor(Social.data,src,{cover:C.cover,end:C.end}); CS.saved=""; save(); }
@@ -60,7 +61,7 @@ function roundRectPath(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w
 async function renderAll(D,C,lang){
   const [,,W,H]=CAROUSEL_SIZES.find(s=>s[0]===C.size)||CAROUSEL_SIZES[0];
   const colors=styleColors(D,C.style,C.custom); await loadFontsFor(colors);
-  const look=lookFrom(colors,await loadLogos(D,C.logo,{accent:colors.accent}),C.logoSize,C.edgeSpace);
+  const look={ ...lookFrom(colors,await loadLogos(D,C.logo,{accent:colors.accent}),C.logoSize,C.edgeSpace), textX:C.textX, textY:C.textY };
   const out=[];
   for (let i=0;i<C.slides.length;i++){
     const id=slideImage(C,C.slides,i), key=id+"@"+W+"x"+H;
@@ -136,6 +137,8 @@ function panelCarousel(body){
         choice(C,"numbers","Step numbers",NUMBERS,{onChange:refresh}),
         choice(C,"style","Colours",STYLE_LIST,{onChange:()=>{ drawLeft(); refresh(); },hint:C.style==="site"?"From Design › Colours.":""}),
         C.style==="custom"?h("div",{class:"field wide"},colourRow(C.custom,refresh)):null,
+        choice(C,"textY","Words: up or down",TEXT_Y,{onChange:refresh}),
+        choice(C,"textX","Words: across",TEXT_X,{onChange:refresh}),
         choice(C,"logo","Logo",logoOptions(D),{onChange:refresh}),
         choice(C,"logoSpot","Logo spot",LOGO_SPOTS,{onChange:refresh}),
         slider(C,"edgeSpace","Space around the edges (logo and words)",{min:.5,max:2,step:.1,fmt:x=>Math.round(x*100)+"%",onChange:refresh}),
@@ -174,6 +177,7 @@ function panelCarousel(body){
         catch(e){ saveB.disabled=false; toast("Couldn't save: "+(e&&e.message||"try again")); } });
       right.append(card(h("span",{class:"grow"},"Preview"),h("span",{class:"mono",text:R.canvases.length+" slides · "+R.W+"×"+R.H}),strip,
         h("div",{class:"mk-row"},saveB,
+          h("button",{class:"btn sm",type:"button",text:"Make a video from these slides",onclick:()=>import("./quickvideo").then(q=>q.videoFromCarousel(C))}),
           h("button",{class:"btn sm",type:"button",html:IC.down+"Pictures (JPG)",title:"Downloads each slide as its own picture, numbered in order, for Instagram or Facebook",onclick:async()=>{ const list=await jpgs(); list.forEach((b,i)=>setTimeout(()=>download(b,base()+"-"+String(i+1).padStart(2,"0")+".jpg"),i*350)); }}),
           h("button",{class:"btn sm",type:"button",html:IC.down+"PDF for LinkedIn",title:"All slides in one PDF: on LinkedIn, start a post and add it as a document",onclick:async()=>{ try { download(await pdfBlob(await jpgs()),base()+".pdf"); } catch(e){ toast("Couldn't make the PDF: "+(e&&e.message||"try again")); } }})),
         h("p",{class:"hint",text:"Instagram and Facebook: post the pictures together in one post (Instagram calls it a carousel, up to 20 pictures). LinkedIn: add the PDF as a document; each page becomes a slide. "})),

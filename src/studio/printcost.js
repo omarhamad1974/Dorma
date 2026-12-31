@@ -283,10 +283,12 @@ function finishCost(C, S) {
   return { ...S, ok: !S.gaps.length };
 }
 
+/** The margin a kind of job gets when it has none of its own; null when none is set. */
+export const usualMargin = (costs, kind) => { const R = cleanCosts(costs).rules; return num(R[MARGIN[kind]]) ?? num(R.margin); };
 /** The price of a job. costOk = every cost is known, ok = the margin (and VAT, when shown) too. price is before VAT; total = what is shown (with VAT when rules.showVat). */
 export function priceJob(costs, job) {
   const C = cleanCosts(costs), j = cleanJob(job), S = jobCost(C, j), R = C.rules;
-  const pct = num(j.margin) ?? num(R[MARGIN[j.kind]]) ?? num(R.margin), gaps = [...S.gaps], costOk = S.ok;
+  const pct = num(j.margin) ?? usualMargin(C, j.kind), gaps = [...S.gaps], costOk = S.ok;
   if (pct == null && S.lines.length) gaps.push({ words: 'Your margin', where: ['rules'] });
   const vat = num(R.vat); if (R.showVat && vat == null && S.lines.length) gaps.push({ words: 'VAT (%)', where: ['rules'] });
   const base = { ...S, gaps, costOk, ok: !gaps.length, job: j, currency: R.currency || '', cost: r2(S.lines.reduce((n, l) => n + l.amount, 0)) };
