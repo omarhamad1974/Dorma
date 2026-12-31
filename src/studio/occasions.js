@@ -71,15 +71,32 @@ export function occasionSources(cfg, now = new Date()) {
   });
 }
 
+/* ---------- a big number that counts up (2000 to 2027) ----------
+   count { from: the number it starts at ('' = no counting), secs, line: the words under it while it counts }. Videos only:
+   a picture shows the finished number. The other words and the fireworks wait until it lands. */
+export const COUNT_SECS = [1, 8, 3];
+const HOLD = 0.8; // the first number stands still for a moment
+const west = (s) => String(s ?? '').trim().replace(/[٠-٩]/g, (c) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+/** @param {any} c */
+export const normalizeCount = (c) => ({ from: isObj(c) && c.from != null ? String(c.from).slice(0, 7) : '', secs: isObj(c) && c.secs !== '' && +c.secs >= COUNT_SECS[0] ? Math.min(COUNT_SECS[1], +c.secs) : COUNT_SECS[2], line: tx(isObj(c) ? c.line : null) });
+/** The number at t seconds: { text, p 0 to 1 = how far, speed 0 to 1, land = the second it arrives, n, of }, or null when these two can't be counted. */
+export function countAt(count, big, t) {
+  const c = normalizeCount(count), a = west(c.from), b = west(big); if (!/^\d{1,7}$/.test(a) || !/^\d{1,7}$/.test(b) || +a === +b) return null;
+  const land = HOLD + c.secs, x = Math.max(0, Math.min(1, (t - HOLD) / c.secs)), p = x * x * (3 - 2 * x), of = Math.abs(+b - +a), n = Math.round(of * p), v = String(+a + Math.sign(+b - +a) * n);
+  return { text: /[٠-٩]/.test(String(big)) ? v.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) : v, p, speed: 4 * x * (1 - x), land, n, of };
+}
+/** The shortest a slide may be, so the words can still be read after the number lands. */
+export const countNeeds = (count, big) => { const k = countAt(count, big, 0); return k ? k.land + 5 : 0; };
+
 /* ---------- on a post (onepost.js) ----------
    P.art, P.big: the decoration and the big number or word (any post with the Greeting template).
    P.greet { close, msg, before }: only on a greeting; before = the look the post had, put back when another thing is picked. */
-const LOOK = ['style', 'custom', 'logo', 'logoSize', 'edgeSpace', 'overlays', 'template', 'pictures', 'video', 'art', 'big'];
+const LOOK = ['style', 'custom', 'logo', 'logoSize', 'edgeSpace', 'overlays', 'template', 'pictures', 'video', 'art', 'big', 'count'];
 /** @param {any} p */
 export function normalizeGreeting(p) {
   const g = isObj(p.greet) ? p.greet : null, msg = {};
   if (g && isObj(g.msg)) ['en', 'ar'].forEach((l) => { if (typeof g.msg[l] === 'string') msg[l] = g.msg[l]; });
-  return { art: artOk(p.art), big: tx(p.big), greet: g ? { close: tx(g.close), msg, before: isObj(g.before) ? g.before : null } : null };
+  return { art: artOk(p.art), big: tx(p.big), count: normalizeCount(p.count), greet: g ? { close: tx(g.close), msg, before: isObj(g.before) ? g.before : null } : null };
 }
 /** The four pictures of a greeting: square for LinkedIn and Facebook, tall for Instagram and for sending to clients, and a story or status. */
 const PICTURES = [['q-li', 'linkedin', 'square'], ['q-fb', 'facebook', 'square'], ['q-ig', 'instagram', 'portrait'], ['q-igs', 'instagram', 'story']];
@@ -87,7 +104,7 @@ const PICTURES = [['q-li', 'linkedin', 'square'], ['q-fb', 'facebook', 'square']
 export function wearGreeting(P, src) {
   const before = P.greet ? P.greet.before : copy(Object.fromEntries(LOOK.map((k) => [k, P[k]])));
   P.greet = { close: { ...src.close }, msg: {}, before };
-  P.style = src.style; P.art = src.art; P.big = { ...src.big }; P.template = 'greeting';
+  P.style = src.style; P.art = src.art; P.big = { ...src.big }; P.count = normalizeCount(null); P.template = 'greeting';
   P.pictures = PICTURES.map(([id, net, format]) => ({ id, on: true, net, format, layout: 'greeting', logoSpot: 'bc' }));
   P.video = { ...P.video, on: true, look: '', size: 'vertical', layout: 'greeting', anim: 'fade', slides: 1, perSlide: 6, langs: 'each', intro: true };
   return P;

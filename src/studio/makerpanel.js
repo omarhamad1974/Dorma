@@ -26,7 +26,7 @@ import { voiceGroups, groupAt, voiceEvents } from './voicerange';
 import { servicePick } from './servicepick';
 import { OPEN } from './openstate';
 import { templateStart } from './vtpanel';
-import { ARTS } from './occasions';
+import { ARTS, COUNT_SECS, normalizeCount } from './occasions';
 import { emptyVideo, putVideo, bringBack, videoLabel, serviceVideo, pictureVideo } from './newvideo';
 import { videoSound } from './voicesound';
 import { voiceCard } from './voicepanel';
@@ -84,6 +84,13 @@ function modeHint(mode,type,seconds,count=1){
 function chips(obj,key,options,onChange=()=>{}){
   const box=h("div",{class:"chips"}), draw=()=>{ box.textContent=""; options.forEach(([v,l,title])=>box.append(h("button",{type:"button",class:"chip"+(obj[key]===v?" on":""),"aria-pressed":String(obj[key]===v),title:title||null,text:l,onclick:()=>{ obj[key]=v; save(); draw(); onChange(v); }}))); };
   draw(); return box;
+}
+/** A big number that counts up in the video (occasions.js countAt): from which number, how long, the words meanwhile. */
+function countFields(c,langs,onChange){
+  const from=h("input",{type:"text",inputmode:"numeric",maxlength:7,value:c.from,placeholder:"2000","aria-label":"Count up from"}); from.addEventListener("input",()=>{ c.from=from.value.trim(); save(); onChange(); });
+  return [h("div",{class:"field"},h("label",{text:"Count up from"}),from,h("span",{class:"hint",text:"For example the year you started: the video counts from it to the big number. Empty: no counting. Pictures show the big number. In Video maker, give the slide about 9 seconds."})),
+    slider(c,"secs","Counting time",{ min:COUNT_SECS[0], max:COUNT_SECS[1], step:.5, unit:" s", onChange }),
+    ...langs.map(l=>line(c,"line",l,"Words while it counts"+(langs.length>1?" · "+LANG_NAME[l]:""),{ onChange, ai:false, wide:false, group:"Video greeting", placeholder:l==="ar"?"منذ عام 2000":"Since 2000" }))];
 }
 function slider(obj,key,label,{min,max,step=.1,unit="",onChange=()=>{},hint="",fmt=v=>v+unit}){
   const id="mk-"+(++fid), out=h("output",{class:"mono",for:id,text:fmt(+obj[key])});
@@ -197,7 +204,7 @@ async function buildVideo(D,v,sources){
     const A=v.ad, w=k=>(A[k]&&A[k][lang]||"").trim(), st=s.sticker;
     /* no picture = big words in the middle: they move up when a sentence is shown under them on a tall video */
     const run=groupAt(runs,i), said=run?run.x:voOf(v,s), foot=!img&&said&&said.line&&v.voice.caption&&v.voice.at==="bottom"&&lowRoom(W,H,v.lowFree)?W*.45:0;
-    return { layout, img, foot, art:s.art||"", big:(s.big&&s.big[lang]||"").trim(), aim:s.aim||null, stepLine:v.stepLine, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"",
+    return { layout, img, foot, art:s.art||"", big:(s.big&&s.big[lang]||"").trim(), count:s.count, countLine:(s.count&&s.count.line&&s.count.line[lang]||"").trim(), aim:s.aim||null, stepLine:v.stepLine, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"",
       cta:["steps","reveal"].includes(layout)?"":w("cta"), rtl, logoSpot:v.logoSpot, steps, cur:i, stepsTitle,
       after, afx:af.fx, afy:af.fy, afterOverlay:after?overlayOf(D,s.after,v.overlays):null, beforeLabel:w("before"), afterLabel:w("after"),
       badge:layout==="offer"?w("badge"):"", ends:layout==="offer"?fmtEnds(A.ends,lang):"", endsLabel:w("endsLabel"),
@@ -377,7 +384,7 @@ function panelVideo(body){
       const src=sources.find(x=>x.key===s.key), picId=s.image||(src&&src.image)||"";
       d.append(h("div",{class:"fields"},
         v.layout!=="steps"?choice(s,"layout","Layout of this slide",same(SLIDE_LAYOUTS),{onChange:()=>{ refresh(); drawLeft(); },hint:"For example one split screen or picture in picture slide in the middle of the video."}):null,
-        ...greets(s)?[choice(s,"art","Decoration",ARTS,{onChange:refresh}),line(s,"big",lang,"Big number or word (empty: the decoration alone)",{onChange:refresh,ai:false,group:"Video greeting",placeholder:"2027"})]:[],
+        ...greets(s)?[choice(s,"art","Decoration",ARTS,{onChange:refresh}),line(s,"big",lang,"Big number or word (empty: the decoration alone)",{onChange:refresh,ai:false,group:"Video greeting",placeholder:"2027"}),...countFields(s.count||(s.count=normalizeCount(null)),[lang],refresh)]:[],
         choice(s,"anim","Scene change into this slide",same(SLIDE_ANIMS),{onChange:refresh}),
         choice(s,"motion","How the picture moves",same(PIC_MOTIONS),{onChange:()=>{ refresh(); drawLeft(); }}),
         choice(s,"textAnim","How the words arrive",same(TEXT_ANIMS),{onChange:refresh}),
@@ -632,4 +639,4 @@ function savedCard(D,M,plan,a,redraw){
         h("button",{class:"btn sm danger",type:"button",text:"Remove",onclick:ev=>confirmInline(ev.currentTarget,"Remove from Saved? The file stays in the Library.",()=>{ M.archive.splice(M.archive.indexOf(a),1); save(); redraw(); },"Remove")}))));
 }
 
-export { videoFrom, musicCard, soundOf, audioType, modeOf, modeHint, recordModeField, panelVideo, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };
+export { videoFrom, countFields, musicCard, soundOf, audioType, modeOf, modeHint, recordModeField, panelVideo, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };

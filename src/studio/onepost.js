@@ -8,11 +8,11 @@
    The screen: postpanel.js. */
 import { videoLook, wearVideoLook } from './videolooks';
 import { PLATFORMS, FORMATS, socialSources, stripMd, inLang, buildCaption } from './social';
-import { makerSources, normalizePost, applyTemplate, NETS } from './maker';
+import { LIMITS, makerSources, normalizePost, applyTemplate, NETS } from './maker';
 import { normalizeQuick, quickSources, quickWords, quickPlan, quickVideo } from './quickpost';
 import { serviceChoices, coverOf } from './servicesfill';
 import { folderChoices } from './servicesource';
-import { occasionSources, isGreeting, normalizeGreeting, wearGreeting, dropGreeting, postDay } from './occasions';
+import { occasionSources, isGreeting, normalizeGreeting, wearGreeting, dropGreeting, postDay, normalizeCount, countNeeds } from './occasions';
 import { cleanLinks, isLinked, linkTo, unlink } from './planlink';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -191,7 +191,9 @@ export function captionOf(P, cfg, S, src, net, lang) {
 export function videoOf(P, cfg, S, src, lang) {
   const v = quickVideo(cfg, S, asQuick(P), src, lang);
   if (v.slides[0]) { v.slides[0].title = { ...src.title }; if ((P.words.text[lang] || '').trim()) v.slides[0].text = { ...P.words.text }; }
-  if (v.layout === 'greeting') { v.slides.forEach((s) => { s.art = P.art; s.big = { ...P.big }; }); v.textAnim = 'mask'; v.logoSpot = 'bc'; }
+  if (v.layout === 'greeting') { v.slides.forEach((s) => { s.art = P.art; s.big = { ...P.big }; s.count = normalizeCount(P.count); });
+    const need = Math.max(countNeeds(P.count, P.big.en), countNeeds(P.count, P.big.ar)); if (need) v.slides.forEach((s) => { s.seconds = Math.min(LIMITS.slideMax, Math.max(v.perSlide, need)); });
+    v.textAnim = 'mask'; v.logoSpot = 'bc'; }
   if (P.greet) v.outro = { ...v.outro, title: { ...P.greet.close }, line: tx() }; // no website line
   /* a video look chosen for this post (videolooks.js): its layout, changes, movement and colours; the size, times and closing words stay the post's */
   const L = P.video.look && videoLook(cfg, P.video.look);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { OCCASIONS, ARTS, occasionDay, postDay, occasionSources, clientMessage, normalizeGreeting } from '../src/studio/occasions';
+import { OCCASIONS, ARTS, occasionDay, postDay, occasionSources, clientMessage, normalizeGreeting, countAt, countNeeds } from '../src/studio/occasions';
 import { normalizeCompose, startFrom, captionOf, videoOf, sourceNow, picturesOf, postSources, emptyPost, isEdited } from '../src/studio/onepost';
 import { normalizeSocial } from '../src/studio/social';
 import { finishCaption } from '../src/studio/socialai';
@@ -39,5 +39,13 @@ describe('greetings for occasions', () => {
   it('is kept through a save', () => {
     const P: Any = startFrom(normalizeCompose(null), cfg, get('newyear')); P.greet.msg.en = 'Hello'; const again: Any = normalizeCompose(JSON.parse(JSON.stringify(P)));
     expect(again.greet).toEqual(P.greet); expect([again.art, again.big]).toEqual([P.art, P.big]); expect(clientMessage(again, 'en')).toBe('Hello'); expect(normalizeGreeting({ art: 'x' })).toMatchObject({ art: 'confetti', greet: null });
+  });
+  it('counts up to the big number and gives the words time after it lands', () => {
+    const c = { from: '2000', secs: 3 }, at = (t: number) => countAt(c, '2027', t) as Any;
+    expect(at(0).text).toBe('2000'); expect(at(at(0).land).text).toBe('2027'); expect(+at(2).text > 2000 && +at(2).text < 2027).toBe(true); expect(at(9)).toMatchObject({ text: '2027', p: 1, speed: 0 });
+    expect(countAt({ from: '٢٠٠٠' }, '٢٠٢٧', 9)?.text).toBe('٢٠٢٧'); [['', '2027'], ['2000', ''], ['2000', 'Offer'], ['2027', '2027']].forEach(([a, b]) => expect(countAt({ from: a }, b, 1)).toBe(null)); expect(countNeeds({}, '2027')).toBe(0);
+    const src = get('newyear'), P: Any = startFrom(normalizeCompose(null), cfg, src); P.count = { from: '2000', secs: 3, line: { en: 'Since 2000', ar: '' } };
+    const v: Any = normalizeVideo(videoOf(P, cfg, S, sourceNow(P, cfg, src), 'en')); expect(v.slides[0].count).toMatchObject({ from: '2000', line: { en: 'Since 2000' } }); expect(videoTimeline(v).parts[1].dur).toBeGreaterThanOrEqual(8.8);
+    startFrom(P, cfg, get('ramadan')); expect(P.count.from).toBe('');
   });
 });

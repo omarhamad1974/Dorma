@@ -10,6 +10,7 @@ import { shownLetters } from './voiceover';
 import { brandFallback } from '../config';
 import { countText } from './videofx';
 import { greeting, hasHero } from './greetingart';
+import { countAt } from './occasions';
 
 /* ---------- small helpers ---------- */
 const clamp01 = x => Math.max(0,Math.min(1,x));
@@ -347,8 +348,10 @@ function drawCard(g,W,H,c,L,a=DONE){
     if (img){ g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); g.fillStyle="rgba(3,7,18,.66)"; g.fillRect(0,0,W,H); } else fillBg(g,W,H,L);
     const G=img?{...L,bg:"#05070d",text:"#ffffff",light:false}:L, card={...c,bar:false,even:true}, opt={color:G.text,accent:L.accent,align:"center",big:!hasHero({art:c.art||"confetti",big:c.big})?1.75:wide?1.5:1.08,dim:.92}, still=(a.local??99)>=90;
     const lb=logoBox(W,H,L,c.logoSpot,{layout,rtl,hasImg:!!img}), s2=c.logoSpot||"", lx=s2[1]==="l"?X:s2[1]==="r"?W-X-lb.w:(W-lb.w)/2, ly=logoTop?Y:H-low-lb.h;
-    const b=greeting(g,W,H,{logo:lb.w?{x:lx,y:ly,w:lb.w,h:lb.h}:null,art:c.art||"confetti",big:c.big||"",t:still?null:a.local,x:X,y:head,w:W-2*X,h:H-head-foot,L:G,rtl,font:s=>fontOf(800,s,L.display),need:bx=>words(g,{...bx,W,H},card,L,a,{...opt,draw:false})});
-    words(g,{...b,W,H},card,L,a,{...opt,anchor:b.top?"top":"middle"});
+    const b=greeting(g,W,H,{logo:lb.w?{x:lx,y:ly,w:lb.w,h:lb.h}:null,art:c.art||"confetti",big:c.big||"",count:c.count,line:c.countLine||"",lineFont:s=>fontOf(600,s,rtl?L.arabic:L.display),t:still?null:a.local,x:X,y:head,w:W-2*X,h:H-head-foot,L:G,rtl,font:s=>fontOf(800,s,L.display),need:bx=>words(g,{...bx,W,H},card,L,a,{...opt,draw:false})});
+    /* a number that counts up: the words wait until it lands */
+    const land=still||!c.big?null:countAt(c.count,c.big,a.local), l=land?a.local-land.land:0; 
+    if (l>=0) words(g,{...b,W,H},card,L,land?{ ...a, title:E.out(step(l,.25,.7)), text:E.out(step(l,.55,.7)), cta:E.out(step(l,.8,.6)), local:l }:a,{...opt,anchor:b.top?"top":"middle"});
   }
   else if (layout==="frame"){
     fillBg(g,W,H,L);

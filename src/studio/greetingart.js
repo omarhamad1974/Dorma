@@ -3,6 +3,7 @@
    on its own screen angle, and the big number (2027) is three ink plates that slide into place. t = seconds since the
    slide came on; null = the finished picture. Used by makerart.js drawCard for the layout "greeting". */
 import { CMYK } from './maker';
+import { countAt } from './occasions';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x)), out = (x) => 1 - Math.pow(1 - clamp01(x), 3), TAU = Math.PI * 2;
 /** Always the same number from 0 to 1 for the same n, so every recording looks the same. */
@@ -105,9 +106,32 @@ function plates(g, text, box, t, L, font) {
   g.drawImage(plate, box.x + (box.w - cw) / 2, box.y + (box.h - ch) / 2);
 }
 
+/** The number while it counts: every figure in a place of its own, so nothing jumps sideways, the plates apart while it runs. */
+function counting(g, k, box, t, L, font) {
+  const wide = (s) => { g.font = font(s); return Math.max(...[...'0123456789', ...k.text].map((c) => g.measureText(c).width)) * 0.97; }, figs = [...k.text], at0 = box.h * 0.98, s = Math.min(at0, (at0 * box.w) / (wide(at0) * figs.length)), cell = wide(s);
+  const on = out((t - 0.1) / 0.6), hit = t >= k.land ? 1 - clamp01((t - k.land) / 0.7) : 0, off = s * (0.022 + 0.4 * (1 - on) + 0.05 * k.speed + 0.16 * hit * hit), cw = Math.ceil(cell * figs.length + s), ch = Math.ceil(s * 1.8);
+  plate = plate || document.createElement('canvas'); plate.width = cw; plate.height = ch;
+  const c = plate.getContext('2d'); c.font = font(s); c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalAlpha = clamp01(on * 2); c.globalCompositeOperation = L.light ? 'multiply' : 'screen';
+  /* once it has landed the figures close up, as in the finished picture */
+  const close = out((t - k.land) / 0.8), ws = figs.map((f) => c.measureText(f).width), all = ws.reduce((x, y) => x + y, 0); let left = -all / 2;
+  const at = ws.map((w, j) => { const own = left + w / 2; left += w; return (j - (figs.length - 1) / 2) * cell * (1 - close) + own * close; });
+  CMYK.forEach((ink, i) => { const a = -Math.PI / 2 + (i * TAU) / 3; c.fillStyle = ink; figs.forEach((f, j) => c.fillText(f, cw / 2 + at[j] + Math.cos(a) * off, ch / 2 + Math.sin(a) * off)); });
+  const z = 1 + 0.07 * hit * hit; g.drawImage(plate, box.x + box.w / 2 - (cw * z) / 2, box.y + box.h / 2 - (ch * z) / 2, cw * z, ch * z);
+}
+/** Under it while it counts: a short line and one ink dot for every step (forty at most). They go when it lands. */
+function track(g, k, box, t, L, line, font, rtl) {
+  const q = clamp01((t - 0.3) / 0.5) * (1 - clamp01((t - k.land + 0.1) / 0.35)); if (q <= 0) return;
+  const n = Math.min(40, k.of + 1), on = Math.round(k.p * (n - 1)), step = box.w / n, r = Math.min(step * 0.3, box.m * 0.011), s = box.m * 0.05;
+  g.save(); g.globalAlpha *= q;
+  if (line) { g.font = font(s); g.fillStyle = L.text; g.textAlign = 'center'; g.textBaseline = 'top'; g.direction = rtl ? 'rtl' : 'ltr'; g.fillText(line, box.x + box.w / 2, box.y, box.w); }
+  const y = box.y + (line ? s * 2.1 : s * 0.5); for (let i = 0; i < n; i++) { const lit = i <= on; g.fillStyle = lit ? CMYK[i % 3] : L.text; g.globalAlpha = q * (lit ? 1 : 0.22); g.beginPath(); g.arc(box.x + step * ((rtl ? n - 1 - i : i) + 0.5), y, lit ? r * (i === on ? 1.7 : 1.15) : r * 0.7, 0, TAU); g.fill(); }
+  g.restore();
+}
+
 /**
  * The decoration, the big number and where the words go.
- * o: { art, big, t, x, y, w, h = the part that is free for words and logo, L, font(size), need(box) = how tall the words are, logo = the logo's box or null }
+ * o: { art, big, t, x, y, w, h = the part that is free for words and logo, L, font(size), need(box) = how tall the words are, logo = the logo's box or null,
+ *      count = the number it counts up from (occasions.js countAt), line = the words while it counts }
  * Gives the box for the words.
  */
 export const hasHero = (o) => !!(o.big || SHAPES[o.art]);
@@ -122,9 +146,11 @@ if (wide) { const aw = o.w * 0.44; art = { x: o.rtl ? o.x + o.w - aw : o.x, y: o
   /* nothing flies through the words or the logo */
   const tall = Math.min(words.h, o.need(words)), clear = [{ x: words.x, y: wide || !hero ? words.y + (words.h - tall) / 2 : words.y, w: words.w, h: tall }, o.logo].filter(Boolean), soft = m * 0.06;
   const quiet = (x, y) => Math.min(1, ...clear.map((b) => Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h)) / soft));
-  if (o.art === 'fireworks') fireworks(g, W, H, t, L, quiet); else if (o.art === 'confetti') confetti(g, W, H, t, L, quiet); else if (shape) dust(g, W, H, t, L, quiet);
+  const k = o.big && t != null ? countAt(o.count, o.big, t) : null, ft = k ? t - k.land + 0.25 : t; // the party starts when the number lands
+  if (o.art === 'fireworks') fireworks(g, W, H, ft, L, quiet); else if (o.art === 'confetti') confetti(g, W, H, k ? Math.max(0, ft) : t, L, quiet); else if (shape) dust(g, W, H, t, L, quiet);
   if (!hero) return words;
-  if (o.big) plates(g, o.big, art, t, L, o.font);
+  if (k) { counting(g, k, art, t, L, o.font); track(g, k, { x: words.x, y: wide ? words.y + words.h * 0.4 : words.y, w: words.w, m }, t, L, o.line, o.lineFont || o.font, o.rtl); }
+  else if (o.big) plates(g, o.big, art, t, L, o.font);
   else { const R = Math.min(art.w, art.h) / 2, swing = o.art === 'lantern' && t != null ? Math.sin(t * 1.5) * 0.07 : 0; print(g, shape, art.x + art.w / 2, art.y + art.h / 2, R, t == null ? 1 : clamp01((t - 0.1) / 1.6), swing); }
   return { ...words, top: !wide };
 }
