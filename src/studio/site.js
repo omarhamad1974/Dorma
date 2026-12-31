@@ -113,7 +113,7 @@ import { fitHeader } from './headfit';
 const noPicBg=cfg=>hexOk(cfg.theme.bg)&&!isLight(cfg.theme.bg)?cfg.theme.bg:"#0b1b33";
 
 /* ================= SITE RENDERER ================= */
-const Site = { cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null, /** @type {null|(() => void)} go on from a Spotlight page to the site (store.ts route) */ leaveSpot:null, heroStart:0, heroStay:false, /** @type {any} */ heroGo:null, /** @type {any} */ onHero:null };
+const Site = { /** @type {{id:string,msg:string}[]} sections that could not be drawn (debug mode tells the editor) */ faults:[], cfg:null, page:null, preview:false, goSec:"", disposers:[], triggers:[], forDecorate:null, forOpen:null, /** @type {null|(() => void)} go on from a Spotlight page to the site (store.ts route) */ leaveSpot:null, heroStart:0, heroStay:false, /** @type {any} */ heroGo:null, /** @type {any} */ onHero:null };
 function disposePage(){
   Site.disposers.splice(0).forEach(f=>{ try{ f(); }catch(e){} });
   if (ScrollTrigger) ScrollTrigger.getAll().forEach(t=>t.kill());
@@ -124,7 +124,7 @@ function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.pus
 
 function renderSite(cfg,pageId){
   if (!Site.preview) cfg=withoutTest(cfg); // the Test page is for the studio's previews only (testpage.js)
-  disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
+  disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear(); Site.faults=[];
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
   /* My carousels: the studio's draft preview shows one on its own (#_ad/<id>), filled like on a page */
   const adId=Site.preview?adPreviewId(pageId):null, ad=adId?adById(cfg,adId):null;
@@ -324,7 +324,7 @@ function buildSection(cfg,sec,page){
   sec=hideButtons(sec,SECTION_TYPES); // Icon, text, logo and button → Hide the buttons (section, each card or item, each slide): the words stay saved
   sec=withoutGalleryTitle(cfg,sec); // Design → Sections → "Titles of photo galleries"
   sec=hideParts(sec,{eyebrows:!!(page&&page.hideEyebrows)||siteEyebrowsHidden(cfg),cardDesc:cardDescHidden(cfg,sec,page)}); // Pages → section → Cards and buttons → Hide the subtitle / title / text (also per card, row and slide); the page's or modal's "Hide all eyebrows"
-  let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); return null; }
+  let el; try { el=f(cfg,sec,page); } catch(e){ console.error("section",sec.type,e); Site.faults.push({id:sec.id,msg:String(e&&e.message||e)}); return null; }
   if (el) try { decorateSection(cfg,sec,el,page); } catch(e){ console.error("section extras",sec.type,e); }
   if (el&&page){ const rl=rhythmLook(page,rhythmBase); rl.classes.forEach(c=>el.classList.add(c)); Object.entries(rl.vars).forEach(([k,v])=>el.style.setProperty(k,v)); }
   if (el) el.dataset.sid=sec.id; // name labels (namelabelsite.js) find the section by it
@@ -959,7 +959,7 @@ function afterRender(cfg,page){
     ST.create({trigger:s,start:"top 45%",end:"bottom 45%",onToggle:self=>{ if (self.isActive){ $$(".rail a.on").forEach(x=>x.classList.remove("on")); a.classList.add("on"); } }}); });
   if (ST) ST.refresh();
   try { mountSubs(cfg,main); } catch(e){ console.error("subtitles",e); } // Library video → Subtitles from speech (subsite.js)
-  try { pageLabels(cfg,page,main); } catch(e){ console.error("name labels",e); } // signed-in editors who switched on name labels
+  try { pageLabels(cfg,page,main,{preview:Site.preview,faults:Site.faults}); } catch(e){ console.error("name labels",e); } // signed-in editors who switched on name labels
   arrive();
 }
 
@@ -1097,7 +1097,7 @@ function fillModal(md,panel){
       h("button",{class:"m-nav",type:"button","aria-label":ui("Previous"),html:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg><span class="lbl">'+esc(ui("Previous"))+'</span>',onclick:()=>stepModal(-1)}),track,
       h("button",{class:"m-nav",type:"button","aria-label":ui("Next"),html:'<span class="lbl">'+esc(ui("Next"))+'</span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>',onclick:()=>stepModal(1)})));
   }
-  try { modalLabels(cfg,md,panel); } catch(e){ console.error("name labels",e); }
+  try { modalLabels(cfg,md,panel,{preview:Site.preview,faults:Site.faults}); } catch(e){ console.error("name labels",e); }
   setTimeout(()=>{ const c=$(".m-close",panel); c&&c.focus({preventScroll:true}); },reduce?30:700);
 }
 /** A modal's own sections (any page section or block), stacked in order. */

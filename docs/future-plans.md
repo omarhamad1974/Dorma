@@ -2,7 +2,7 @@
 
 What we are doing next, and what we decided not to do. Written so that a person or another AI system can read it without knowing the history.
 
-State of things on **27 December 2026** (code up to pull request #289). What the system is today is in [`dorma-system-full.md`](dorma-system-full.md). How to use it is in [`admin-manual.md`](admin-manual.md).
+State of things on **31 December 2026** (code up to pull request #313, and debug mode). What the system is today is in [`dorma-system-full.md`](dorma-system-full.md). How to use it is in [`admin-manual.md`](admin-manual.md).
 
 **How to read this file**
 

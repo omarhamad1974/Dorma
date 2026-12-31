@@ -141,6 +141,7 @@ import './studiofresh.css';
 import { CRUMB_SEPS } from './crumbs';
 import { topKind, switchTop } from './banner';
 import { labelsOn, setLabelsOn, takeStudioGo, studioSectionName, autoSectionName } from './namelabels';
+import { debugOn, setDebug } from './debugswitch'; // debug mode: debugmode.js, debugsite.js
 import { askConfirm } from './confirmdlg';
 import { allLabels, addLabel, labelMany } from './labels';
 import { picLabelsOn, setPicLabels } from './piclabels'; // Design → Carousels → Show each picture's category
@@ -377,7 +378,7 @@ async function renderAdmin(){
   openPanel(Admin.panel);
   if (location.hash!=="#dish") WF.firstOpen(); // #dish opens on the team board, nothing over it
   backFromPreview();
-  { const g=takeStudioGo(); if (g) setTimeout(()=>WF&&WF.go(g),60); } // a name label on the site was tapped (namelabelsite.js)
+  { const g=takeStudioGo(); if (g) setTimeout(()=>{ if (WF) WF.go(g); if (g.service) setTimeout(()=>Admin.revealService&&Admin.revealService(g.service),200); },60); } // a name label on the site was tapped (namelabelsite.js)
   watchBadges();
 }
 /* The sidebar's areas, for the workspace chosen (or every area), and the Workspace picker above them. */
@@ -445,7 +446,8 @@ function previewMenu(){
 function moreMenu(){
   return topMenu(h("button",{class:"btn top-more",type:"button",title:"More: reload fresh, site map","aria-label":"More",html:"<span aria-hidden=\"true\">⋯</span>"}),()=>[
     [IC.fresh,"Reload fresh","Load the studio or the live site straight from the server",()=>freshMenu()],
-    [IC.outline,"Site map","The whole site as pages and sections",()=>openPanel("outline")]]);
+    [IC.outline,"Site map","The whole site as pages and sections",()=>openPanel("outline")],
+    [IC.pv,debugOn()?"Turn debug mode off":"Debug mode",debugOn()?"The site shows without the debug cards again":"See on the page where everything comes from and what to fix. Only you see it",()=>{ if (debugOn()){ setDebug(false); toast("Debug mode off."); if (Admin.panel==="site") openPanel("site"); } else { setDebug(true); previewDraft(); } }]]);
 }
 /* The "Visitors see …" line can be hidden, per site and Spotlight page, on this device. */
 const spotLineKey=()=>"dorma.spotLine"+(Store.siteId?"."+Store.siteId:"");
@@ -1233,8 +1235,18 @@ function nameLabelsCard(){
   const i=h("input",{type:"checkbox",id:uid("f")}); i.checked=labelsOn();
   i.addEventListener("change",()=>{ setLabelsOn(i.checked); toast(i.checked?"Name labels on. Open the site to see them.":"Name labels off."); });
   return card("Name labels on the site (for finding things)",h("p",{class:"adm-intro",style:"margin:0",text:"Shows a small tag on the live site with the name of the page and of every section, saved section, flow and pop-up. Tap a tag to open that thing here in the studio. Only you see them: they appear on this browser, while you are signed in, and never for visitors. Nothing is published."}),
+    seeTab("To also see where words, pictures and settings come from, use Debug mode in","site","Site basics"),
     h("div",{class:"fields"},h("div",{class:"field"},h("label",{class:"toggle",for:i.id},i,"Show name labels on the site (this browser only)"))),
     h("div",{},h("button",{class:"btn sm",type:"button",html:IC.site+"Open the site with labels",onclick:()=>{ setLabelsOn(true); i.checked=true; viewSite(); }})));
+}
+/* Debug mode: one switch for this browser (debugmode.js has what it finds, debugsite.js draws it on the site). */
+function debugCard(){
+  const i=h("input",{type:"checkbox",id:uid("f")}); i.checked=debugOn();
+  i.addEventListener("change",()=>{ setDebug(i.checked); toast(i.checked?"Debug mode on. Open the draft or the live site to use it.":"Debug mode off."); });
+  const open=(go)=>()=>{ setDebug(true); go(); };
+  return card("Debug mode",h("p",{class:"adm-intro",style:"margin:0",text:"Puts a tag on every section of the site. Tap a tag to see where its words, pictures and look come from, what needs fixing, and a button to each place in the studio. The bar at the bottom lists the page's problems and the sections visitors don't see, and why. Only you see it: on this browser, while you are signed in. Nothing is published."}),
+    h("div",{class:"fields"},h("div",{class:"field"},h("label",{class:"toggle",for:i.id},i,"Debug mode (this browser only)"))),
+    h("div",{class:"row-tools"},h("button",{class:"btn sm",type:"button",html:IC.eye+"Open the draft",onclick:open(()=>previewDraft())}),h("button",{class:"btn sm",type:"button",html:IC.site+"Open the live site",onclick:open(viewSite)})));
 }
 /* The Da Vinci button on the page (pageedit.js, magicstyles.js designsAt): on/off for everyone who edits, and whether a section may become another kind */
 function otherDesignsCard(D){
@@ -1258,6 +1270,7 @@ function panelSite(body){
     seeTab("The header button's words and link are under","headerMenu","Design → Header, logo and menus")));
   body.append(card("Languages and numbering",h("p",{class:"adm-intro",text:"Choose the languages visitors can read. With both, a switch in the header lets them change language. When Arabic is on, every text box in the studio shows English and Arabic side by side. A language left empty shows the other language's text."}),
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
+  body.append(debugCard());
   if (tabOk("pages")) body.append(spotLinkCard(D));
   body.append(contactCard(D));
   body.append(factsCard(D));

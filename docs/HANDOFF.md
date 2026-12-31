@@ -8,7 +8,7 @@ For how the code is laid out, see [`CLAUDE.md`](../CLAUDE.md). For the editor's 
 
 ## Start here (state on 31 Dec 2026)
 
-**On `main` and deployed:** everything up to PR #308, checks green. That includes what came in by upload on 30 Dec (`dorma-fixes.zip`): Video, My carousels and Saved sections start with nothing picked (`openstate.js`), one Video screen, Library Download, light and dark for the website maker, kits and page styles (`modeColours` in `stylekit.js`).
+**On `main` and deployed:** everything merged on 31 Dec, PR #301 to #313, PR #238 and debug mode. That includes what came in by upload on 30 Dec (`dorma-fixes.zip`): Video, My carousels and Saved sections start with nothing picked (`openstate.js`), one Video screen, Library Download, light and dark for the website maker, kits and page styles (`modeColours` in `stylekit.js`).
 
 **Still to try by hand:** each start screen; template → editor → ‹ All videos; Download an image and a video on the phone; each of the seven page styles in light and dark, English and Arabic.
 
@@ -42,6 +42,27 @@ Code notes that belong to those plans:
 
 ## Recently done (Dec 2026)
 
+**31 December in one list** (each has its own line below or a row in `CLAUDE.md`):
+
+| PR | What |
+| --- | --- |
+| #301 | Test page to try new sections; real names for everything new (`testpage.js`, `names.js`) |
+| #302 | "Newer design" mark (`newerdesign.js`) |
+| #303 | Eight confusing parts made clear (`history.js`, `planlink.js`) |
+| #304 | Seven complete page templates (`maintemplates.js`) |
+| #305 | Website maker: every company on one site, typed words stay, phone fixes, choice of work pictures (`sitemaker.js`) |
+| #306 | Da Vinci uses everything the studio has (`davinciwide.js`) |
+| #307 | Find photos adds no labels (`stocktext.js`) |
+| #308 | Dorma's Library folders on other sites, by choice (`sharedlib.js`) |
+| #309 | Old files removed, README short |
+| #310 | Da Vinci collection and videos (`davincishelf.js`, `videolooks.js`); tall videos keep the bottom free (`maker.js lowRoom`); a carousel's flows in its video (`carouselfilmplan.js`) |
+| #311 | Header links that don't fit go to the menu button; language and light/dark always visible (`headfit.js`) |
+| #312 | Portfolio PDF: purposes, kinds of business, white label (`portfoliopurpose.js`, `portfoliotrades.js`, `portfoliowhite.js`) |
+| #238 | Client hosting ZIP carries `.htaccess` (`htaccess.js`) |
+| #313 | The remaining ChatGPT ideas parked in `future-plans.md` |
+| Debug mode | One switch that shows where everything on a page comes from (`debugmode.js`) |
+
+- **Debug mode** (31 Dec, Omar: a check in the general settings that shows the admin where things come from and helps fix issues; "Ok please do and merge"): Site basics → Debug mode, or ⋯ → Debug mode. Tags on every section; a tap shows where its words, pictures and look come from, what to fix and what is hidden in it, each with a button to its place. The bar at the bottom counts the page's problems and the sections not shown, with the reason. This browser only, editors only. It brings together the name labels, the carousel picture labels, Where each setting comes from, What opens what and the Health check; each still works alone. Not in the small live preview: Edit on page is there.
 - **Old files removed** (31 Dec, on Omar's tap): two finished plan files, 28 screenshot scripts and 9 pictures the manual never used, `rfq.sql`, `wrangler.jsonc`, and the manual PDF of 4 Dec (kept in the project files). README rewritten short. 203 merged branches may go too (Omar agreed), but a cloud session is not allowed to delete branches: the script is in the project files, `dorma/backups/delete-merged-branches.sh`.
 - **Dorma's Library on other sites, by choice** (31 Dec, to save space): `cfg.libLinks` = chosen folders, read live from Dorma's draft; a picked file gets a small record with `m.from`, no copy. New sites: Use Dorma's files or Make own copies. Before a delete or rename in Dorma, `filesOnOtherSites` checks the other sites and keeps the stored file. Omar's long-term rule stays: every site its own Library. No migration.
 
