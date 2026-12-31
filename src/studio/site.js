@@ -74,6 +74,7 @@ import { printFormsSection } from './printformsite';
 import { relatedSection, materialsSection } from './relatedsite';
 import { checklistSection } from './checklistsite';
 import { hotspotsSection, magnifierSection } from './photodetailsite';
+import { scratchSection } from './scratchsite';
 import { canvasSection, bigTypeSection, tunnelSection, glassSection } from './openingsite';
 import { specsSection } from './specssite';
 import { bundlesSection } from './bundlesite';
@@ -903,7 +904,7 @@ const SECTIONS={
   checklist:checklistSection, // services to tick, then an enquiry (checklistsite.js)
   specs:specsSection,
   /* Look closer at a photo: points to tap, magnifying glass (photodetailsite.js) */
-  hotspots:hotspotsSection, magnifier:magnifierSection,
+  hotspots:hotspotsSection, magnifier:magnifierSection, scratch:scratchSection,
   /* The four website openings (openingsite.js) */
   infiniteCanvas:canvasSection, bigType:bigTypeSection, tunnel:tunnelSection, glassNav:glassSection,
   bundles:bundlesSection,

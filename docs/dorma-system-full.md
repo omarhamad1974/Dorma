@@ -322,6 +322,7 @@ Undo and Redo during a visit, **Earlier versions…** on one section, and **Site
 
 **Services, needs and forms** (9)
 - `services`: Services (groups with their services)
+- `scratch`: Scratch to reveal (a picture under a layer to scratch off)
 - `checklist`: Checklist to an enquiry (tick, review, send), as a list or as puzzle pieces
 - `quote`: Quote request form
 - `contact`: Contact form (messages go to Clients and messages → Messages)
@@ -364,7 +365,7 @@ Undo and Redo during a visit, **Earlier versions…** on one section, and **Site
 
 **Moving parts that follow the page style** (6)
 - `infiniteCanvas`, `bigType`, `tunnel`, `glassNav`: the four website openings (open board, picture inside giant words, tunnel of posters, glass cards)
-- `styleSlides`: Carousel in the page's style (film, cards, posters, magazine, wide, expanding panels, filmstrip with stages, round window, card dealer)
+- `styleSlides`: Carousel in the page's style (film, cards, posters, magazine, wide, expanding panels, filmstrip with stages, round window, card dealer, rolling billboard)
 - `styleDots`: Opening made of moving dots
 - `styleScreens`: Your work on a computer, tablet and phone
 - `stylePhoneVideo`: Video in a phone

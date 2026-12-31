@@ -206,6 +206,8 @@ export const TEMPLATES = [
       points: [[T2("Sign", "اللافتة"), T2("Say what it is made of and how it is lit.", "اذكر خامتها وطريقة إضاءتها.")], [T2("Window graphics", "رسومات الواجهة الزجاجية"), T2("Say how it was printed and applied.", "اذكر كيف طُبعت ورُكّبت.")], [T2("Menu board", "لوحة القائمة"), T2("Say what makes this part special.", "اذكر ما يميّز هذا الجزء.")]].map(([title, text]) => ({ title, text, at: null, on: "", button: { label: "", action: A() } })) }) },
   { id: "photo-lens", group: "photos", type: "magnifier", label: "Magnifying glass over a photo", hint: "Visitors move a magnifying glass over foil, embossing or fine print. On phones a tap opens the photo full screen to zoom in. Use large, sharp photos.",
     make: () => ({ eyebrow: T2("The details", "التفاصيل"), title: T2("Look at the finish up close", "شاهد التشطيب عن قرب") }) },
+  { id: "scratch-card", group: "photos", type: "scratch", label: "Scratch to reveal", hint: "Visitors scratch a foil layer off with a coin and find your picture under it. A Reveal button does the same for the keyboard. The layer can be silver, gold, paper, a colour or another picture.",
+    make: () => ({ title: T2("Scratch and see", "اكشط واكتشف"), text: T2("Something is waiting under the foil.", "شيء ما ينتظرك تحت الطبقة.") }) },
   { id: "compare", group: "photos", type: "beforeAfter", label: "Before and after slider", hint: "Two pictures on top of each other with a handle to drag. For a shop front, a booth or a rebrand.",
     make: () => ({ eyebrow: T2("Before and after", "قبل وبعد"), title: T2("What changed", "ما الذي تغيّر"), align: "center", width: "narrow", ratio: "4/3" }) },
   /* 3D slider, Lottie animation and 3D hero (slider3d.js, lottiesite.js, hero3d.js) */
@@ -630,6 +632,8 @@ TEMPLATES.push(
     make: () => ({ source: "pick", look: "reel", title: T2("From start to finish", "من البداية إلى النهاية"), items: [T2("Build", "البناء"), T2("Install", "التركيب"), T2("Complete", "التسليم")].map((title) => ({ title, text: "", media: "", button: { label: "", action: { type: "none" } } })) }) },
   { id: "slides-window", group: "services", type: "styleSlides", label: "Round window carousel", hint: "One big round picture with the next ones at the sides, on a colour of your choice. Fills itself from Services and categories.",
     make: () => ({ source: "tree", look: "window", tone: "pop" }) },
+  { id: "slides-billboard", group: "services", type: "styleSlides", label: "Rolling billboard", hint: "Your services on a lit billboard over a street. The board is made of slats that turn one after the other to the next picture. Fills itself from Services and categories.",
+    make: () => ({ source: "tree", look: "billboard", auto: 6, title: T2("", "") }) },
   { id: "slides-dealer", group: "services", type: "styleSlides", label: "Card dealer (a fan of cards)", hint: "Your services as cards in a hand. The chosen card stands upright in front and opens the service; the others lie behind it. Fills itself from Services and categories.",
     make: () => ({ source: "tree", look: "dealer", tone: "ground", title: T2("Pick a card", "اختر بطاقة") }) },
   { id: "print-forms", group: "action", type: "printForms", label: "Print order forms: tick boxes", hint: "Business cards, brochures, envelopes and more: visitors tick size, paper and finishing, choose a quantity and send the request. Products and prices are in Pages and content → Print order forms.",
