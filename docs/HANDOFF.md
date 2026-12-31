@@ -42,7 +42,7 @@ Code notes that belong to those plans:
 
 ## Recently done (Dec 2026)
 
-- **Old files removed** (31 Dec, on Omar's tap): two finished plan files, 28 screenshot scripts and 9 pictures the manual never used, `rfq.sql`, `wrangler.jsonc`, and the manual PDF of 4 Dec (kept in the project files). README rewritten short. Merged branches deleted; their names and commits are in the project files, `dorma/backups/`.
+- **Old files removed** (31 Dec, on Omar's tap): two finished plan files, 28 screenshot scripts and 9 pictures the manual never used, `rfq.sql`, `wrangler.jsonc`, and the manual PDF of 4 Dec (kept in the project files). README rewritten short. 203 merged branches may go too (Omar agreed), but a cloud session is not allowed to delete branches: the script is in the project files, `dorma/backups/delete-merged-branches.sh`.
 - **Dorma's Library on other sites, by choice** (31 Dec, to save space): `cfg.libLinks` = chosen folders, read live from Dorma's draft; a picked file gets a small record with `m.from`, no copy. New sites: Use Dorma's files or Make own copies. Before a delete or rename in Dorma, `filesOnOtherSites` checks the other sites and keeps the stored file. Omar's long-term rule stays: every site its own Library. No migration.
 
 - **Test page and real names** (31 Dec, Omar: "All four, Publish only reminds"): `testpage.js`, `names.js` (PR 301). **"Newer design" mark** (31 Dec): `newerdesign.js`, `newerui.js` (PR 302). **Seven complete page templates** on top of New page (31 Dec): `maintemplates.js`; the older starters are under More ways to start.
