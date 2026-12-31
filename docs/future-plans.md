@@ -101,6 +101,8 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 ## 4. Ideas, not approved
 
 **Websites made with less hand work**
+- **Website maker, next** (testing notes of 31 Dec): headlines taken from the services and saved sentences, and more openings for On screen and On the street.
+- **Live Library connections**: the agency site chooses from selected Dorma folders without copying. Omar's rule today is that each site has its own Library. **16 motion templates** for carousels and videos: try Booth Assembly first.
 - **Client brief form to a finished site**: the client fills in the form, version 1 is made, the client comments, version 2 follows.
 - **AI fills a ready kit** from the client's own text, in place of the [square brackets].
 - **Plan a page with me, phase B**: type one sentence and the free AI picks the answers.

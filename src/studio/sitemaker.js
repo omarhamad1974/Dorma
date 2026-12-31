@@ -6,6 +6,8 @@
    3. planPages(cfg, brief) the pages, each with a tick; the first ones can't be left out.
    4. buildWebsite(…)       the settings of a new site: every page in the chosen look, its own services tree and Library.
    Everything is ordinary sections, so all of it is edited in the studio as usual. The site it is made from never changes.
+   brief.root ALL = every company of the tree on one site (Print and the agency together): each keeps its own place in the
+   new tree and its own part on the home, Services and About pages.
    Never invents: names, texts, figures, values, logos and work come from the site and the brief; a part with nothing real
    is left out (leftOut says which). Ready words: sitemakerwords.js. Tests: tests/sitemaker.test.ts. */
 import { blankSection } from './blocks';
@@ -38,8 +40,20 @@ export const LEVELS_3D = [['max', 'As much as possible'], ['some', 'A little'], 
 /** How well each style fits a feeling. */
 const FITS = { street: ['bold', 'cinematic'], screen: ['cinematic', 'bold', 'precise'], show: ['precise', 'calm', 'friendly', 'playful'], wall: ['playful', 'bold', 'friendly'], cover: ['elegant', 'calm', 'precise'], press: ['bold', 'precise'] };
 
+/** The answer "every company": brief.root when one site shows them all. */
+export const ALL = '*';
+/** The companies at the top of the services tree. */
+const companies = (cfg) => (cfg.categories || []).filter((c) => c && !c.parent && c.kind === 'service' && !c.off);
+/** Can one site show several companies? */
+export const canJoin = (cfg) => companies(cfg).length > 1;
+/** The company a service belongs to. */
+export const companyOf = (cfg, id) => { const by = new Map((cfg.categories || []).filter(Boolean).map((c) => [c.id, c])); let c = by.get(id); for (let n = 0; c && c.parent && by.has(c.parent) && n < 9; n++) c = by.get(c.parent); return c || null; };
+/** One from each list in turn. */
+const inTurn = (lists) => { const out = []; for (let i = 0; lists.some((l) => i < l.length); i++) lists.forEach((l) => { if (i < l.length) out.push(l[i]); }); return out; };
+
 /** The services under a root that have no services of their own (a root with none is its own service). */
 export function leafServices(cfg, root) {
+  if (root === ALL) return companies(cfg).flatMap((c) => leafServices(cfg, c.id));
   const out = [], down = (id) => { const k = childCategories(cfg, id).filter((c) => !c.off); if (!k.length) return void out.push((cfg.categories || []).find((c) => c.id === id)); k.forEach((c) => down(c.id)); };
   if (root) down(root); return out.filter(Boolean);
 }
@@ -47,9 +61,9 @@ export function leafServices(cfg, root) {
 export const PAGE_DEPTHS = [['all', 'Every service'], ['1', 'The groups only'], ['tree', 'The groups and every service under them']];
 const below = (cfg, c) => childCategories(cfg, c.id).filter((k) => !k.off);
 /** Does the question make sense: does a group under this root have services of its own? */
-export const hasGroups = (cfg, root) => below(cfg, { id: root }).some((g) => below(cfg, g).length);
+export const hasGroups = (cfg, root) => (root === ALL ? companies(cfg).some((c) => hasGroups(cfg, c.id)) : below(cfg, { id: root }).some((g) => below(cfg, g).length));
 /** The services to choose from: those at the bottom of the tree, or the level straight under the root. */
-export function mainServices(cfg, root, depth = 'all') { const L = depth === 'all' ? [] : below(cfg, { id: root }); return L.length ? L : leafServices(cfg, root); }
+export function mainServices(cfg, root, depth = 'all') { if (root === ALL) return companies(cfg).flatMap((c) => mainServices(cfg, c.id, depth)); const L = depth === 'all' ? [] : below(cfg, { id: root }); return L.length ? L : leafServices(cfg, root); }
 /** Is this the agency's kind of work? Most of its services are shown by an agency object. */
 export const isCreative = (list) => list.length > 0 && list.filter((c) => /agency-/.test(modelForWords(P(c.label)))).length * 2 >= list.length;
 const allSections = (cfg) => (cfg.pages || []).filter((p) => p && !p.spot).flatMap((p) => (p.sections || []).filter((s) => s && !s.hidden).map((s) => ({ p, s })));
@@ -71,25 +85,50 @@ export function rootsFor(cfg) { const tops = (cfg.categories || []).filter((c) =
 
 /** The ten answers, from what the studio knows. */
 export function briefFrom(cfg, root = '') {
-  const c = (cfg.categories || []).find((x) => x && x.id === root) || rootsFor(cfg)[0] || null, list = c ? leafServices(cfg, c.id) : [], creative = isCreative(list), site = cfg.site || {}, brand = tx(site.brand);
+  const every = root === ALL && canJoin(cfg), c = every ? { id: ALL } : (cfg.categories || []).find((x) => x && x.id === root) || rootsFor(cfg)[0] || null, list = c ? leafServices(cfg, c.id) : [], creative = isCreative(list), site = cfg.site || {}, brand = tx(site.brand);
   const first = T(brand.en.split(/\s+/)[0] || 'New site', brand.ar.split(/\s+/)[0] || '');
   return cleanBrief(cfg, {
     root: c ? c.id : '', name: creative && !/agency/i.test(brand.en) ? T(first.en + ' Agency', first.ar ? 'وكالة ' + first.ar : '') : brand, own: true,
     audience: creative ? T('Marketing managers and business owners') : T(''), goal: 'brief', services: list.map((x) => x.id), line: creative && list.length > 3 ? T('Design, words, film, websites and social media, from one team.', 'تصميم وكلمات وأفلام ومواقع وتواصل اجتماعي، من فريق واحد.') : tx(c && has(c.text) ? c.text : (site.seo || {}).description),
     feel: creative ? ['bold', 'playful', 'precise'] : ['friendly', 'precise'], colours: creative ? ['#0072bc', '#ed0677', '#ffcb08'] : [((cfg.theme || {}).accent) || '#0072bc', '', ''], dark: true,
-    style: '', depth: 'all', level: 'max', languages: site.languages || 'both', defaultLang: site.defaultLang === 'ar' ? 'ar' : 'en', facts: true, values: true, logos: (logoCats(cfg)[0] || {}).id || '', workTag: '', note: '',
+    style: '', depth: 'all', level: 'max', languages: site.languages || 'both', defaultLang: site.defaultLang === 'ar' ? 'ar' : 'en', facts: true, values: true, logos: (logoCats(cfg)[0] || {}).id || '', workTag: '', workTags: [], workCats: [], workIds: [], workOff: [], note: '',
   });
 }
-/** Answers that can be used, whatever was typed. */
+/** The brief for another company (or all of them): what was typed stays, words nobody touched change with it.
+    auto = the words as they were filled in; picks = the services ticked before, per company and depth (changed in place). */
+export function switchRoot(cfg, b, auto, root, picks = {}) {
+  const fresh = briefFrom(cfg, root), out = { ...b, root: fresh.root }, was = auto || {};
+  ['name', 'line', 'audience'].forEach((k) => { out[k] = { ...tx(b[k]) }; ['en', 'ar'].forEach((l) => { if (out[k][l] === tx(was[k])[l]) out[k][l] = fresh[k][l]; }); });
+  picks[b.root + '|' + b.depth] = [...(b.services || [])];
+  if (!hasGroups(cfg, out.root)) out.depth = 'all';
+  out.services = [...(picks[out.root + '|' + out.depth] || mainServices(cfg, out.root, out.depth).map((c) => c.id))];
+  return { brief: out, auto: { name: fresh.name, line: fresh.line, audience: fresh.audience } };
+}
+/** Another depth for the same company; the services ticked at each depth are remembered too. */
+export function switchDepth(cfg, b, depth, picks = {}) {
+  picks[b.root + '|' + b.depth] = [...(b.services || [])];
+  return { ...b, depth, services: [...(picks[b.root + '|' + depth] || mainServices(cfg, b.root, depth).map((c) => c.id))] };
+}
+const strings = (v) => [...new Set((Array.isArray(v) ? v : []).map((x) => String(x || '').trim()).filter(Boolean))];
+/** Answers that can be used, whatever was typed. (workTag = the one label of older briefs.) */
 export function cleanBrief(cfg, b) {
   const depth = PAGE_DEPTHS.some((x) => x[0] === b.depth) && hasGroups(cfg, b.root) ? b.depth : 'all', list = mainServices(cfg, b.root, depth), ids = list.map((c) => c.id), C = (Array.isArray(b.colours) ? b.colours : []).map((x) => (hex(x) ? x.toLowerCase() : '')), name = tx(b.name);
   const one = (v, L, d) => (L.some((x) => x[0] === v) ? v : d), services = (Array.isArray(b.services) ? b.services : ids).filter((x) => ids.includes(x));
   return { root: b.root || '', style: MAKER_STYLES.includes(b.style) ? b.style : '', depth, name: has(name) ? name : T('New site'), own: b.own !== false, audience: tx(b.audience), goal: one(b.goal, GOALS, 'brief'), services: services.length ? services : ids, line: tx(b.line),
     feel: (Array.isArray(b.feel) ? b.feel : []).filter((x) => FEELS.some((f) => f[0] === x)).slice(0, 3), colours: [C[0] || '#0072bc', C[1] || '', C[2] || ''], dark: b.dark !== false, level: one(b.level, LEVELS_3D, 'max'),
-    languages: ['en', 'ar', 'both'].includes(b.languages) ? b.languages : 'both', defaultLang: b.defaultLang === 'ar' ? 'ar' : 'en', facts: b.facts !== false, values: b.values !== false, logos: b.logos || '', workTag: String(b.workTag || '').trim(), note: String(b.note || '').slice(0, 600) };
+    languages: ['en', 'ar', 'both'].includes(b.languages) ? b.languages : 'both', defaultLang: b.defaultLang === 'ar' ? 'ar' : 'en', facts: b.facts !== false, values: b.values !== false, logos: b.logos || '',
+    workTag: '', workTags: strings([...(Array.isArray(b.workTags) ? b.workTags : []), b.workTag]), workCats: strings(b.workCats), workIds: strings(b.workIds), workOff: strings(b.workOff), note: String(b.note || '').slice(0, 600) };
 }
-/** Pictures of real work: those with the label the editor named, never guessed. */
-export const workPictures = (cfg, b) => (b.workTag ? (cfg.media || []).filter((m) => m && m.kind === 'image' && !m.hidden && (m.tags || []).some((t) => String(t).toLowerCase() === b.workTag.toLowerCase())) : []);
+/** How many pictures a Work page needs, and how many it shows. */
+export const WORK_MIN = 3, WORK_MAX = 12;
+/** Pictures of real work: the ones picked by hand, then those with the labels and in the folders the editor named. Never
+    guessed, each once, without the ones taken out. */
+export function workPictures(cfg, b) {
+  const L = (cfg.media || []).filter((m) => m && m.kind === 'image' && !m.hidden), by = new Map(L.map((m) => [m.id, m])), off = new Set(b.workOff || []);
+  const tags = new Set([...(b.workTags || []), b.workTag].filter(Boolean).map((t) => String(t).toLowerCase())), cats = new Set((b.workCats || []).flatMap((c) => [...catFamily(cfg, c)]));
+  const all = [...(b.workIds || []).map((id) => by.get(id)).filter(Boolean), ...L.filter((m) => cats.has(m.category) || (tags.size && (m.tags || []).some((t) => tags.has(String(t).toLowerCase()))))];
+  return [...new Set(all)].filter((m) => !off.has(m.id));
+}
 
 /** A service's picture: its own, else one from its Library category (marked For the website first), else none. */
 function coverOf(cfg, c) {
@@ -107,8 +146,12 @@ function matter(cfg, brief) {
   /* every service with a page: the ones chosen, and with 'tree' all those under them */
   const all = b.depth === 'tree' ? services.flatMap((c) => [c, ...descend(cfg, c).map(dress)]) : services;
   const models = all.map((c) => { const ref = b.level === 'none' ? '' : serviceModel(cfg, c.id), own = (cfg.media || []).find((m) => m && m.id === ref); return { c, model: ref, key: name(own ? own.path || '' : ref) }; });
+  /* several companies: each with its services; one: nothing to split */
+  const divs = b.root === ALL ? companies(cfg).map((root) => ({ root, services: services.filter((c) => (companyOf(cfg, c.id) || {}).id === root.id) })).filter((d) => d.services.length) : [];
+  const first = [T(b.line.en, b.line.ar), ...divs.map((d) => tx(d.root.desc))], root = b.root === ALL ? { desc: T(first.map((x) => x.en).filter(Boolean).join('\n\n'), first.map((x) => x.ar).filter(Boolean).join('\n\n')) } : (cfg.categories || []).find((c) => c.id === b.root) || {};
+  const mine = models.filter((x) => services.includes(x.c)), mixed = divs.length ? inTurn(divs.map((d) => mine.filter((x) => d.services.includes(x.c)))) : mine;
   const goal = { brief: btn(UI.start, go('start')), whatsapp: btn(UI.wa, { type: 'whatsapp', target: '' }), call: btn(UI.call, { type: 'call', target: '' }) }[b.goal];
-  return { cfg, b, services, all, creative, W, models, mine: models.filter((x) => services.includes(x.c)), goal, work: workPictures(cfg, b), facts: b.facts ? factsOf(cfg) : [], values: b.values ? valuesOf(cfg) : [], root: (cfg.categories || []).find((c) => c.id === b.root) || {} };
+  return { cfg, b, services, all, creative, W, models, mine: mixed, divs, goal, work: workPictures(cfg, b), facts: b.facts ? factsOf(cfg) : [], values: b.values ? valuesOf(cfg) : [], root };
 }
 const file = (n) => '3d-models/' + n + '.glb';
 let N = 0;
@@ -117,8 +160,8 @@ const S = (type, o = {}) => ({ id: 'dvs-' + (++N).toString(36), ...clone(blankSe
 /* ---------- parts of a home page ---------- */
 /** Openings: each needs something (3D, enough objects) and suits some styles. */
 export const OPENINGS = [
-  { id: 'change', label: 'One object that changes as you scroll', d3: true, styles: ['screen', 'show', 'street', 'press'], ok: (M) => story(M).length >= 3 },
-  { id: 'dots', label: 'Dots that gather into a word', d3: false, styles: ['screen', 'street', 'wall', 'cover', 'show'], ok: () => true },
+  { id: 'change', label: 'One object that changes as you scroll', d3: true, styles: ['screen', 'show', 'street', 'press'], ok: (M) => story(M).length >= 3 && (!M.divs.length || M.creative) },
+  { id: 'dots', label: 'Dots that gather into a word', d3: false, styles: ['screen', 'street', 'wall', 'cover', 'show', 'press'], ok: () => true },
   { id: 'room', label: 'A showroom you can turn', d3: true, styles: ['show', 'wall', 'cover', 'press'], ok: (M) => M.mine.filter((x) => x.model).length >= 3 },
   { id: 'giant', label: 'Giant words behind a 3D object', d3: true, styles: ['wall', 'street', 'press', 'show'], ok: (M) => M.mine.some((x) => x.model) },
   { id: 'cube', label: 'A turning cube of your services', d3: false, styles: ['screen'], ok: (M) => M.services.length >= 3 },
@@ -138,7 +181,7 @@ function opening(M, id, r) {
   if (id === 'room') return S('modelGallery', { title: pickOne(W.room, r), text: line, layout: 'under', source: 'pick', sway: true, tone: '', items: M.mine.filter((x) => x.model).slice(0, 10).map((x) => ({ model: x.model, title: x.c.label, text: x.c.text || '', service: x.c.id, button: btn(UI.more, go('svc-' + x.c.id)) })) });
   if (id === 'giant') { const x = M.creative ? { model: file('agency-megaphone') } : M.mine.find((m) => m.model); return S('modelHero', { title: pickOne(W.giant, r), text: line, layout: 'behind', decor: pickOne(['ribbons', 'rings'], r), model: x.model, sway: true, start: 10, size: 1.1, c1: b.colours[0], c2: b.colours[1], c3: b.colours[2], button: goal, button2: see }); }
   const type = { cube: 'screenOpen', poster: 'wallOpen', magazine: 'coverOpen' }[id];
-  return S(type, { title: pickOne(W.open, r), text: line, ...(id === 'magazine' ? { word: b.name } : {}), button: goal, button2: see, limit: id === 'magazine' ? 5 : 6 });
+  return S(type, { title: pickOne(W.open, r), text: line, ...(id === 'magazine' ? { word: b.name } : {}), ...(M.divs.length ? { mix: true } : {}), button: goal, button2: see, limit: id === 'magazine' ? 5 : 6 });
 }
 /** Ways to show the services: [type, settings, needs 3D]. */
 const SERVICE_PARTS = {
@@ -151,7 +194,7 @@ const steps = (M, fresh) => S('steps', { title: M.W.steps[0], text: '', items: M
 const numbers = (M) => (M.facts.length ? S('stats', { style: 'giant', items: M.facts }) : null);
 const logoRow = (M) => (M.b.logos ? S('logoWall', { title: UI.logos, source: 'library', categories: [M.b.logos], cols: 5, height: 52, gray: false, fresh: 'tiles' }) : null);
 const contact = (M, style, title = null, r = () => 0) => S(style + 'Contact', { title: title || pickOne(M.W.ask, r), text: M.W.askText, showWhatsapp: true, showCall: true, showEmail: false, showForm: true, form: 'contact' });
-const workPart = (M, style, title) => (M.work.length >= 3 ? S(style === 'street' ? 'streetRoad' : style === 'press' ? 'pressSheets' : style + 'Work', { title, source: 'pick', names: false, photos: M.work.slice(0, 12).map((m) => ({ media: m.id, caption: '' })) }) : null);
+const workPart = (M, style, title) => (M.work.length >= WORK_MIN ? S(style === 'street' ? 'streetRoad' : style === 'press' ? 'pressSheets' : style + 'Work', { title, source: 'pick', names: false, photos: M.work.slice(0, WORK_MAX).map((m) => ({ media: m.id, caption: '' })) }) : null);
 
 /* ---------- three home pages ---------- */
 /**
@@ -176,36 +219,41 @@ export function makeHomes(cfg, brief, { seed = 1, seen = new Set(), count = 3, o
 }
 /** Can this home page (one kept with a thumbs up) be made for this brief? */
 export const homeFits = (cfg, brief, home) => makeHomes(cfg, brief, { count: 999 }).some((x) => x.key === home.key);
-/** The services as one part, in one of the style's ways. */
-function servicePart(M, st, n, title, r = () => 0) {
+/** The services as one part, in one of the style's ways; several companies: a part each, under its own name. */
+function serviceParts(M, st, n, title, r = () => 0) {
+  if (M.divs.length < 2) return [servicePart(M, st, n, title, r, M.divs[0])];
+  return M.divs.map((d) => servicePart(M, st, n, d.root.label, r, d));
+}
+function servicePart(M, st, n, title, r, d = { root: { id: M.b.root }, services: M.services }) {
   const [type, o] = SERVICE_PARTS[st][n] || SERVICE_PARTS[st][0];
-  return S(type, { title, source: 'tree', category: M.b.root, limit: Math.min(12, Math.max(2, M.services.length)), ...o, ...(type === 'modelMenu' ? { flip: r() > 0.5 } : {}) });
+  return S(type, { title, source: 'tree', category: d.root.id, limit: Math.min(12, Math.max(2, d.services.length)), ...o, ...(type === 'modelMenu' ? { flip: r() > 0.5 } : {}) });
 }
 function homeSections(M, home) {
-  const r = seeded(home.seed), st = home.style, svc = servicePart(M, st, home.services, pickOne(M.W.services, r), r);
+  const r = seeded(home.seed), st = home.style, svc = serviceParts(M, st, home.services, pickOne(M.W.services, r), r);
   const mid = { work: workPart(M, st, M.W.work), steps: steps(M, home.steps), facts: numbers(M), logos: logoRow(M) };
   const order = [['work', 'steps', 'facts', 'logos'], ['facts', 'work', 'logos', 'steps'], ['steps', 'work', 'logos', 'facts']][home.order] || ['work', 'steps', 'facts', 'logos'];
-  return [opening(M, home.open, r), svc, ...order.map((k) => mid[k]), contact(M, st, null, r)].filter(Boolean);
+  return [opening(M, home.open, r), ...svc, ...order.map((k) => mid[k]), contact(M, st, null, r)].filter(Boolean);
 }
 
 /* ---------- the pages ---------- */
 /** What the About page can show between its opening and the contact part: { id, label, on, off (nothing real to show yet) }. */
 const ABOUT = [['story', 'The longer story', true, (M) => paragraphs(M.root.desc).length > 1], ['values', 'Mission, vision and values', true, (M) => M.values.length > 0], ['numbers', 'Your numbers', true, (M) => M.facts.length > 0], ['services', 'What you do', false, () => true],
-  ['steps', 'How you work, step by step', false, () => true], ['work', 'Pictures of your work', false, (M) => M.work.length >= 3], ['logos', 'Client logos', true, (M) => !!M.b.logos], ['find', 'Where to find you', true, (M) => M.b.own && (M.cfg.branches || []).some((x) => x && !x.hidden)]];
+  ['steps', 'How you work, step by step', false, () => true], ['work', 'Pictures of your work', false, (M) => M.work.length >= WORK_MIN], ['logos', 'Client logos', true, (M) => !!M.b.logos], ['find', 'Where to find you', true, (M) => M.b.own && (M.cfg.branches || []).some((x) => x && !x.hidden)]];
 const aboutParts = (M) => ABOUT.map(([id, label, on, ok]) => ({ id, label, on: on && ok(M), off: !ok(M) }));
 /** The pages the site will have: { id, title, on, must, note }. */
 export function planPages(cfg, brief) {
   const M = matter(cfg, brief);
   return [{ id: 'home', title: UI.home, on: true, must: true, note: 'The home page you picked.' }, { id: 'services', title: UI.services, on: true, must: true, note: 'All your services on one page.' },
-    ...M.all.map((c) => ({ id: 'svc-' + c.id, title: tx(c.label), on: true, must: false, under: M.services.includes(c) ? '' : 'svc-' + c.parent, note: M.models.find((x) => x.c === c && OBJECTS[x.key]) ? 'Its own page, with an object to turn and points to tap.' : 'Its own page.' })),
-    { id: 'work', title: UI.work, on: M.work.length >= 3, must: false, off: M.work.length < 3, note: M.work.length >= 3 ? M.work.length + ' pictures of real work.' : 'Left out until there are at least three pictures of real work.' },
+    ...M.all.map((c) => ({ id: 'svc-' + c.id, title: tx(c.label), on: true, must: false, under: M.services.includes(c) ? '' : 'svc-' + c.parent, group: M.divs.length > 1 ? P((companyOf(cfg, c.id) || {}).label) : '', note: M.models.find((x) => x.c === c && OBJECTS[x.key]) ? 'Its own page, with an object to turn and points to tap.' : 'Its own page.' })),
+    { id: 'work', title: UI.work, on: M.work.length >= WORK_MIN, must: false, off: M.work.length < WORK_MIN, note: M.work.length >= WORK_MIN ? M.work.length + ' pictures of real work.' : 'Left out until there are at least three pictures of real work.' },
     { id: 'about', title: UI.about, on: true, must: false, note: 'Opens with who you are and ends with how to reach you. Choose what comes between.', parts: aboutParts(M) },
     { id: 'start', title: UI.start, on: true, must: true, note: 'The project brief form, WhatsApp and call.' }];
 }
 /** Parts that were left out because there is nothing real to put in them yet. */
 export function leftOut(cfg, brief) {
   const M = matter(cfg, brief), out = [];
-  if (M.work.length < 3) out.push('Work: no pictures of real work were named.'); if (!M.facts.length) out.push('Numbers: the site has no figures to use.'); if (!M.values.length) out.push('Mission and values: none written on the site.'); if (!M.b.logos) out.push('Client logos: none chosen.');
+  if (!has(M.b.line)) out.push('The line about the site: it is empty, so the home and About pages open without it. Write it in question 1.');
+  if (M.work.length < WORK_MIN) out.push('Work: no pictures of real work were named.'); if (!M.facts.length) out.push('Numbers: the site has no figures to use.'); if (!M.values.length) out.push('Mission and values: none written on the site.'); if (!M.b.logos) out.push('Client logos: none chosen.');
   const bare = M.all.filter((c) => !has(c.text) && !has(c.desc)); if (bare.length) out.push('No text yet for: ' + bare.map((c) => P(c.label)).join(', ') + '.');
   return out;
 }
@@ -213,7 +261,7 @@ const paragraphs = (v) => { const a = tx(v), cut = (s) => s.split(/\n\s*\n/).map
 function servicePage(M, style, c) {
   const x = M.models.find((m) => m.c === c), O = OBJECTS[x.key], text = has(c.text) ? c.text : paragraphs(c.desc)[0] || '', body = paragraphs(c.desc)[0], out = [], pic = (M.cfg.media || []).some((m) => m && m.id === c.cover) ? c.cover : '';
   /* pages take turns: the picture's side, the first colour, and pictures or 3D objects for the services beside it */
-  const row = M.services.includes(c) ? M.services : M.all.filter((x) => x.parent === c.parent), at = row.indexOf(c), kids = M.b.depth === 'all' ? [] : below(M.cfg, c), ink = M.b.colours.filter(Boolean), mine = ink.map((_, i) => ink[(i + at) % ink.length]);
+  const div = M.divs.find((d) => d.services.includes(c)), row = M.services.includes(c) ? (div ? div.services : M.services) : M.all.filter((x) => x.parent === c.parent), at = row.indexOf(c), kids = M.b.depth === 'all' ? [] : below(M.cfg, c), ink = M.b.colours.filter(Boolean), mine = ink.map((_, i) => ink[(i + at) % ink.length]);
   const ask = M.b.goal === 'brief' ? btn(UI.start, { ...go('start'), brief: { services: [c.id] } }) : M.goal;
   if (O) out.push(S('modelTour', { title: c.label, text, model: x.model, sway: true, spin: true, points: O.points.map((p) => ({ ...p, button: btn('', NONE()) })), tone: '' }));
   else if (x.model) out.push(S('modelHero', { title: c.label, text, layout: 'side', model: x.model, sway: true, button: ask }));
@@ -226,15 +274,18 @@ function servicePage(M, style, c) {
   else if (next.length > 1 || (next.length && M.b.depth === 'all')) out.push(S('cards', { title: M.W.others, cols: next.length, fresh: pics ? 'posters' : 'solid', freshPaint: 'own', freshA: M.b.colours[0], freshB: M.b.colours[2] || M.b.colours[0], freshC: M.b.colours[1] || M.b.colours[0], items: next.map((o) => ({ media: pics ? o.cover : '', icon: o.icon || '', kicker: '', title: o.label, text: '', tag: '', whole: true, button: btn(UI.more, go('svc-' + o.id)) })) }));
   out.push(contact(M, style, M.W.svcAsk)); return out;
 }
+const MENU_MAX = 14;
 const PAGES = {
-  services: (M, st) => [M.b.level !== 'none' && M.mine.filter((x) => x.model).length >= 2 ? S('modelMenu', { title: M.W.all, text: '', source: 'tree', category: M.b.root, limit: 14 }) : S('services', { title: M.W.all, source: 'tree', category: M.b.root, layout: 'columns', levels: '1', linkTo: 'page', fresh: 'bold' }), steps(M, 'bignum'), contact(M, st)],
+  services: (M, st) => [...(M.divs.length > 1 ? M.divs : [M.divs[0] || { root: { id: M.b.root }, services: M.services }]).map((d, i, L) => { const title = L.length > 1 ? d.root.label : M.W.all;
+    /* the list of objects holds MENU_MAX; with more services a plain list shows them all */
+    return M.b.level !== 'none' && d.services.length <= MENU_MAX && M.mine.filter((x) => x.model && d.services.includes(x.c)).length >= 2 ? S('modelMenu', { title, text: '', source: 'tree', category: d.root.id, limit: MENU_MAX, flip: i % 2 === 1 }) : S('services', { title, source: 'tree', category: d.root.id, layout: 'columns', levels: '1', linkTo: 'page', fresh: 'bold' }); }), steps(M, 'bignum'), contact(M, st)],
   work: (M, st) => [workPart(M, st, M.W.work), M.work.length >= 4 && M.b.level !== 'none' ? S('styleScreens', { title: '', computer: M.work[0].id, tablet: M.work[1].id, phone: M.work[2].id, roll: false, layout: '' }) : null, logoRow(M), contact(M, st)],
   about: (M, st, plan) => { const L = paragraphs(M.root.desc), first = L[0] || M.b.line, booth = M.b.level !== 'none', on = new Set(((plan && plan.parts) || aboutParts(M)).filter((x) => x.on && !x.off).map((x) => x.id));
     const own = { story: () => (L.length > 1 ? S('imageText', { title: '', text: T(L.slice(1).map((x) => x.en).filter(Boolean).join('\n\n'), L.slice(1).map((x) => x.ar).filter(Boolean).join('\n\n')), media: '', bullets: [], button: btn('', NONE()) }) : null),
       values: () => (M.values.length ? S(st === 'street' ? 'wallCards' : st + 'Cards', { title: M.W.values, items: M.values.map((v) => ({ ...v, media: '', noPic: true, button: btn('', NONE()) })) }) : null), numbers: () => numbers(M),
-      services: () => servicePart(M, st, 0, M.W.all), steps: () => steps(M, 'bignum'), work: () => workPart(M, st, M.W.work), logos: () => logoRow(M), find: () => (M.b.own && (M.cfg.branches || []).some((x) => x && !x.hidden) ? S('branches', { title: UI.find }) : null) };
+      services: () => serviceParts(M, st, 0, M.W.all), steps: () => steps(M, 'bignum'), work: () => workPart(M, st, M.W.work), logos: () => logoRow(M), find: () => (M.b.own && (M.cfg.branches || []).some((x) => x && !x.hidden) ? S('branches', { title: UI.find }) : null) };
     return [booth ? S('modelHero', { title: M.W.about, text: first, layout: 'side', model: file(M.creative ? 'agency-speech-bubble' : 'curved-popup-backdrop'), sway: true, start: -20, decor: 'none', button: M.goal }) : S(st + (st === 'street' ? 'Hero' : 'Intro'), { title: M.W.about, text: first, button: M.goal }),
-      ...ABOUT.filter(([id]) => on.has(id)).map(([id]) => own[id]()), contact(M, st)]; },
+      ...ABOUT.filter(([id]) => on.has(id)).flatMap(([id]) => own[id]()), contact(M, st)]; },
   start: (M, st) => [S('brief', { eyebrow: '', title: M.W.ask[0], text: M.W.askText, services: M.services.map((c) => c.id), anchor: 'brief' }), S(st + 'Contact', { title: T('Or just talk to us', 'أو تحدّث معنا'), text: '', showForm: false, showWhatsapp: true, showCall: true, showEmail: false })],
 };
 
@@ -262,17 +313,18 @@ function named(v, ids, out = new Set()) { if (typeof v === 'string') { if (ids.h
  * @param {{ pages?: Array<{ id: string, title?: any, on?: boolean }>, only?: string[], uid?: () => string }} [o] pages: planPages() with the editor's ticks and names; only: just these pages (previews)
  */
 export function buildWebsite(cfg, brief, home, { pages = null, only = null, uid = null } = {}) {
-  const M = matter(cfg, brief), { b } = M, plan = (pages || planPages(cfg, b)).filter((p) => p.on !== false && (p.id !== 'work' || M.work.length >= 3)), on = new Set(plan.map((p) => p.id)), st = home.style;
+  const M = matter(cfg, brief), { b } = M, plan = (pages || planPages(cfg, b)).filter((p) => p.on !== false && (p.id !== 'work' || M.work.length >= WORK_MIN)), on = new Set(plan.map((p) => p.id)), st = home.style;
   const out = clone({ ...cfg, pages: [], modals: [], flows: [], posts: [], products: [], needs: [], blocks: [], campaigns: [], adCarousels: [], catalogues: [], surpriseRefs: [], libIgnore: [], catMoved: {}, styles: [], media: [], davinci: { sections: [], styles: [], no: ((cfg.davinci || {}).no) || [] } }); // the same taste: thumbs down stay down there too
   const makePage = (p) => { const list = p.id === 'home' ? homeSections(M, home) : p.id.startsWith('svc-') ? servicePage(M, st, M.all.find((c) => 'svc-' + c.id === p.id)) : PAGES[p.id](M, st, p);
     const pg = { id: p.id, title: tx(p.title), nav: ['home', 'services', 'work', 'about'].includes(p.id), layout: 'cinematic', sections: list.filter(Boolean), ...(p.id.startsWith('svc-') ? { parent: p.under && on.has(p.under) ? p.under : 'services', category: p.id.slice(4) } : {}) };
     applyPageTheme(pg, st); pg.deco = { ...(pg.deco || {}), btnLook: 'solid' }; return pg; };
   out.pages = plan.filter((p) => !only || only.includes(p.id)).map(makePage);
   /* its own services tree: the company, then its services straight under it */
-  const root = { ...clone(M.root), parent: undefined, kind: 'service', page: 'services' }; delete root.parent;
-  const mineCat = (c, up = root.id) => { const x = { ...clone(c), parent: up }; delete x.hideDesc; delete x.page; delete x.opens; if (on.has('svc-' + c.id)) { x.page = 'svc-' + c.id; x.opens = 'page'; } return x; };
+  const asRoot = (c) => { const x = { ...clone(c), parent: undefined, kind: 'service', page: 'services' }; delete x.parent; return x; };
+  const roots = M.divs.length ? M.divs.map((d) => asRoot(d.root)) : [asRoot(M.root)], root = roots[0], rootOf = (id) => (M.divs.length ? (companyOf(cfg, id) || root).id : root.id);
+  const mineCat = (c, up = rootOf(c.id)) => { const x = { ...clone(c), parent: up }; delete x.hideDesc; delete x.page; delete x.opens; if (on.has('svc-' + c.id)) { x.page = 'svc-' + c.id; x.opens = 'page'; } return x; };
   const lone = M.services.length === 1 && M.services[0].id === b.root;
-  out.categories = [root, ...(lone ? [] : M.services.flatMap((c) => [mineCat(c), ...(b.depth === 'all' ? [] : descend(cfg, c).map((k) => mineCat(k, k.parent)))])), ...clone((cfg.categories || []).filter((c) => c && c.kind !== 'service' && !c.parent && (['backgrounds', '3d-models', 'unclassified', 'voiceover', b.logos].includes(c.id))))];
+  out.categories = [...roots, ...(lone ? [] : M.services.flatMap((c) => [mineCat(c), ...(b.depth === 'all' ? [] : descend(cfg, c).map((k) => mineCat(k, k.parent)))])), ...clone((cfg.categories || []).filter((c) => c && c.kind !== 'service' && !c.parent && (['backgrounds', '3d-models', 'unclassified', 'voiceover', b.logos].includes(c.id))))];
   if (!out.categories.some((c) => c.id === '3d-models') && b.level !== 'none') out.categories.push({ id: '3d-models', label: '3D models' });
   /* links to pages that were left out: the service opens as a pop-up, any other goes to the services page */
   const fix = (v) => { if (Array.isArray(v)) v.forEach(fix); else if (isObj(v)) { if (v.type === 'page' && v.target && !on.has(v.target)) { if (String(v.target).startsWith('svc-')) { v.type = 'modal'; v.target = '_svc-' + v.target.slice(4); } else v.target = 'services'; } Object.values(v).forEach(fix); } };
@@ -291,8 +343,8 @@ export function buildWebsite(cfg, brief, home, { pages = null, only = null, uid 
   if (isObj(out.ai)) out.ai = { ...out.ai, brand: [P(b.name) + '. ' + P(b.line), has(b.audience) ? 'For: ' + P(b.audience) + '.' : '', b.note].filter(Boolean).join('\n'), refs: [] };
   /* its own Library: what the pages show, the pictures of its services, its logos and the scenes */
   const cats = new Set(out.categories.map((c) => c.id)), src = (cfg.media || []).filter(Boolean), byId = new Set(src.map((m) => m.id)), used = named([out.pages, out.categories, out.site, out.theme, out.loader], byId);
-  const inside = new Set(b.root ? [...catFamily(cfg, b.root)] : []);
-  out.media = clone(src.filter((m) => used.has(m.id) || m.kind === 'scene' || (cats.has(m.category) && (inside.has(m.category) || m.category === b.logos)))).map((m) => (cats.has(m.category) ? m : { ...m, category: inside.has(m.category) ? root.id : 'unclassified' }));
+  const inside = new Set(b.root === ALL ? roots.flatMap((c) => [...catFamily(cfg, c.id)]) : b.root ? [...catFamily(cfg, b.root)] : []);
+  out.media = clone(src.filter((m) => used.has(m.id) || m.kind === 'scene' || (cats.has(m.category) && (inside.has(m.category) || m.category === b.logos)))).map((m) => (cats.has(m.category) ? m : { ...m, category: inside.has(m.category) ? rootOf(m.category) : 'unclassified' }));
   if (!cats.has('unclassified')) out.categories.push({ id: 'unclassified', label: 'Unclassified' });
   /* the 3D models it uses become items of its Library, so their artwork can be changed there */
   if (uid) { const settle = (v) => { if (Array.isArray(v)) v.forEach(settle); else if (isObj(v)) { if (typeof v.model === 'string' && readyModel(v.model)) { let m = out.media.find((x) => x.path === v.model); if (!m) { m = readyItem(readyModel(v.model), uid()); out.media.push(m); } v.model = m.id; } Object.values(v).forEach(settle); } }; settle(out.pages); }

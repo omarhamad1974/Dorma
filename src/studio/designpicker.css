@@ -46,4 +46,13 @@
   .dpk-card{flex:1}
   .dpk.is-phone .dpk-stage{flex:1;aspect-ratio:auto;min-height:240px}
   .dpk-cb .btn:not(.dpk-play){flex:1;justify-content:center;text-align:center}
+  /* the main button has a line of its own, and what doesn't fit scrolls instead of lying on top of something else */
+  .dpk{overflow-y:auto;overscroll-behavior:contain}
+  .dpk-grid,.dpk.is-phone .dpk-grid{flex:1 0 auto}
+  .dpk-card{flex:1 0 auto}
+  .dpk-cb{flex:none;justify-content:flex-start}
+  .dpk-cb .btn.primary{flex:1 0 100%;min-height:44px}
+  .dpk-pn .btn{min-height:40px}
 }
+/* a short screen (the browser's bars are open): the numbers 1 2 3 do the work of Back and Next */
+@media (max-width:760px) and (max-height:720px){.dpk-pn{display:none}.dpk-ttl small{display:none}.dpk{gap:8px}.dpk.is-phone .dpk-stage{min-height:200px}}

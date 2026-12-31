@@ -8,7 +8,7 @@ import { lottieHolder } from './lottiesite';
 import './flowdesigns.css';
 import { openModal, Site } from './site';
 import { QUOTE_POPUP, quotePlace } from './templatefit';
-import { isMediaUrl } from './store';
+import { isMediaUrl, Store } from './store';
 import { linkOk, embedUrl, embedPoster, mediaSeo } from './libtools';
 import { LIBRARY_BASE, BRAND_BASE, brandFallback } from '../config';
 import { applyModelTone, toneOf } from './modeltone';
@@ -125,9 +125,10 @@ const fontStack=(n,fb)=>n?`"${n}",${fb}`:null;
    The theme colours above are the dark mode; theme.light holds the light mode. Visitors start in cfg.colorMode.default
    (auto follows their device) and, when the header switch is on, their own choice is kept in this browser.
    Heroes and carousels stay dark in light mode (their text sits on darkened pictures). */
-const MODE_KEY="dorma.siteMode";
-function storedMode(){ try { const v=localStorage.getItem(MODE_KEY); return v==="light"||v==="dark"?v:""; } catch { return ""; } }
-function setSiteMode(m){ try { if (m) localStorage.setItem(MODE_KEY,m); else localStorage.removeItem(MODE_KEY); } catch { /* storage blocked */ } }
+/* each site remembers its own: light picked on one never changes another that opens in the same browser */
+const modeKey=()=>"dorma.siteMode"+(Store.siteId?"."+Store.siteId:"");
+function storedMode(){ try { const v=localStorage.getItem(modeKey()); return v==="light"||v==="dark"?v:""; } catch { return ""; } }
+function setSiteMode(m){ try { if (m) localStorage.setItem(modeKey(),m); else localStorage.removeItem(modeKey()); } catch { /* storage blocked */ } }
 const deviceMode=()=>typeof matchMedia!=="undefined"&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
 function siteMode(cfg){
   const M=(cfg&&cfg.colorMode)||{}, own=M.toggle!==false?storedMode():"";
