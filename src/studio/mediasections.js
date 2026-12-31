@@ -6,9 +6,11 @@
    - Services: groups (e.g. Agency, Print & Production), each with its services. Three layouts: columns, cards, tiles.
      A service can be a sub-service of the one above it. Saved as a block, it shows the same list anywhere.
    Settings: data.js SECTION_TYPES (video, services); templates: blocks.js; studio previews: typepick.js. */
+import { combEl } from './honeycombsite';
+import { folderList } from './honeycomb';
 import './mediasections.css';
 import { gsap } from 'gsap';
-import { h, ui, richText, ease, mediaNode, mediaItem, mediaBox, captionFor, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, ARROW_SVG, plain, pad } from './core';
+import { h, ui, richText, ease, mediaNode, mediaItem, mediaBox, captionFor, eyebrowEl, emphasize, buttonEl, runAction, iconSvg, ARROW_SVG, plain, pad, esc } from './core';
 import { waIcon } from './waicon';
 import { youtubeId, youtubeStart, isShort, embedUrl, thumbUrl, sizeKey } from './video';
 
@@ -93,11 +95,11 @@ export function serviceTree(items) {
 /* a service's own colour (its tree entry, or servicelook.js sets it.iconColor) */
 const svcColor = (it) => (/^#[\da-f]{3,8}$/i.test((it && it.iconColor) || '') ? 'color:' + it.iconColor : null);
 /** The Services designs (sec.layout). Exported for tests and the studio. */
-export const SERVICE_LAYOUTS = ['columns', 'cards', 'tiles', 'accordion', 'tabs', 'hub', 'mosaic', 'index', 'wide', 'zigzag', 'feature', 'panels', 'numbers'];
+export const SERVICE_LAYOUTS = ['columns', 'cards', 'tiles', 'accordion', 'tabs', 'hub', 'mosaic', 'index', 'wide', 'zigzag', 'feature', 'panels', 'numbers', 'honeycomb', 'folders'];
 let svTabN = 0;
 export function servicesSection(cfg, sec) {
   const layout = SERVICE_LAYOUTS.includes(sec.layout) ? sec.layout : 'columns';
-  const picsFirst = ['mosaic', 'index', 'wide', 'zigzag', 'feature', 'panels'].includes(layout); // designs built on pictures show them unless switched off
+  const picsFirst = ['mosaic', 'index', 'wide', 'zigzag', 'feature', 'panels', 'honeycomb', 'folders'].includes(layout); // designs built on pictures show them unless switched off
   const showText = sec.showText !== false, showIcons = sec.showIcons !== false, showPics = picsFirst ? sec.showPics !== false : !!sec.showPics;
   const groups = (sec.groups || []).filter((g) => g && typeof g === 'object' && !g.hidden);
   const w = h('div', { class: 'wrap' }), top = head(sec, 'sv-head'); if (top) w.append(top);
@@ -162,7 +164,31 @@ export function servicesSection(cfg, sec) {
     pick(0); box.append(h('div', { 'data-rv': '' }, bar), panes);
   }
 
-  if (layout !== 'tabs') groups.forEach((g, gi) => {
+  if (layout === 'folders') { /* coloured folders on top of each other; the chosen one comes to the front with its cards */
+    const id = 'svd' + (++svTabN), list = folderList(groups.map((group) => ({ group, tree: serviceTree(group.items) })), { colours: sec.folderColours }), key = 'dorma.folder.' + sec.id;
+    const bar = h('div', { class: 'svf-tabs', role: 'tablist', 'aria-label': plain(sec.title) || ui('Services') }), body = h('div', { class: 'svf-body' }), root = h('div', { class: 'svf', 'data-rv': '' }, bar, body), tabs = [];
+    const pick = (k, focus, keep = true) => { tabs.forEach((t, j) => { const on = j === k; t.b.setAttribute('aria-selected', String(on)); t.b.tabIndex = on ? 0 : -1; t.b.style.zIndex = on ? '' : String(9 - Math.min(8, Math.abs(j - k))); t.p.hidden = !on; });
+      const f = list[k]; body.style.setProperty('--fc', f.color || null); body.style.setProperty('--fi', f.ink || null); if (!f.color) { body.style.removeProperty('--fc'); body.style.removeProperty('--fi'); }
+      if (focus) tabs[k].b.focus(); if (keep) { try { sessionStorage.setItem(key, String(k)); } catch { /* storage blocked */ } gsap.fromTo(tabs[k].p.querySelectorAll('.sv-card'), { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .45, stagger: .04, ease: ease(cfg) }); } };
+    list.forEach((f, k) => { const g = f.of, more = tagSvc(g, buttonEl(cfg, g.button), 'more') || (isAct(g.action) && plain(g.title) ? tagSvc(g, h('button', { type: 'button', class: 'more', html: esc(plain(g.title)) + ARROW_SVG, onclick: (e) => fire(g.action, e.currentTarget) }), 'more') : null);
+      const b = h('button', { type: 'button', role: 'tab', id: id + '-t' + k, 'aria-controls': id + '-p' + k, class: 'svf-tab' }, ic({ ...g, iconColor: '' }, 'sv-gic'), h('span', { text: plain(g.title) || ui('More') })); if (f.color) { b.style.setProperty('--fc', f.color); b.style.setProperty('--fi', f.ink); }
+      const grid = h('div', { class: 'sv-cgrid' }, ...f.tree.map(({ item, subs }) => { const ph = pic(item, 4 / 3, 600); return h('div', { class: 'sv-card card' + (ph ? ' has-pic' : '') }, tagSvc(item, go('div', item.action, 'sv-cardmain', ph, !ph ? ic(item) : null, words(item), arrow(item.action))), chips(subs)); }));
+      const p = h('div', { class: 'svf-paper', role: 'tabpanel', id: id + '-p' + k, 'aria-labelledby': b.id }, showText && g.text ? richText('p', { class: 'sv-pane-t' }, g.text) : null, grid, more ? h('div', { class: 'sv-more' }, more) : null);
+      b.addEventListener('click', () => { pick(k); if (bar.scrollWidth > bar.clientWidth) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
+      b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const rtl = getComputedStyle(b).direction === 'rtl'; pick((k + (rtl ? -d : d) + list.length) % list.length, true); });
+      tabs.push({ b, p }); bar.append(b); body.append(p); });
+    let first = 0; try { first = Math.min(list.length - 1, Math.max(0, +sessionStorage.getItem(key) || 0)); } catch { /* storage blocked */ }
+    if (list.length) { pick(first, false, false); box.append(root); }
+  }
+  if (layout === 'honeycomb') { /* hexagons around a middle one: the group (one honeycomb each), or the section's own middle (one for all) */
+    const own = plain(sec.centre && sec.centre.label) ? sec.centre : null, sets = own ? [{ g: { title: own.label, action: own.action }, tree: groups.flatMap((g) => serviceTree(g.items)) }] : groups.map((g) => ({ g, tree: serviceTree(g.items) }));
+    const cell = (tag, a, ...kids) => go(tag, a, '', h('span', { class: 'hxc-in' }, ...kids));
+    sets.filter((s) => s.tree.length).forEach(({ g, tree }) => { const act = g.action || (g.button && g.button.action), mid = plain(g.title) ? tagSvc(g, cell('div', act, h('span', { class: 'hxc-t' }, ic({ ...g, iconColor: '' }, 'hxc-ic'), h('b', { text: g.title }), isAct(act) ? h('span', { class: 'hxc-go', html: ARROW_SVG }) : null))) : null;
+      const cells = tree.map(({ item }) => { const ph = pic(item, 1.15, 700); return tagSvc(item, cell('div', item.action, ph, h('span', { class: 'hxc-t' }, !ph ? ic({ ...item, iconColor: '' }, 'hxc-ic') : null, h('b', { text: item.title || '' }), showText && item.text ? h('small', { text: plain(item.text) }) : null))); });
+      box.append(h('article', { 'data-rv': '' }, combEl(cells, mid), !own && g.text && showText ? richText('p', { class: 'sv-hub-t' }, g.text) : null)); });
+  }
+
+  if (!['tabs', 'folders', 'honeycomb'].includes(layout)) groups.forEach((g, gi) => {
     const tree = serviceTree(g.items), more = tagSvc(g, buttonEl(cfg, g.button), 'more');
     if (layout === 'columns') {
       const ul = h('ul', { class: 'sv-rows' });

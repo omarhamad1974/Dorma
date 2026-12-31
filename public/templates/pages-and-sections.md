@@ -809,6 +809,10 @@ Steps:
   Text: On site, on time.
 
 ---
+Section: Checklist to an enquiry
+Heading: What do you need?
+
+---
 Section: Photo with points to tap
 Heading: Look closer
 Text: Tap a point to see what we design and make.

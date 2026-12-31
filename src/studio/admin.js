@@ -251,7 +251,7 @@ const lastSub={}, lastPart={}; // the last part opened in each shared tab (tabco
 const studioMode=()=>{ let v=""; try { v=localStorage.getItem("dorma.studioMode")||""; } catch { /* storage blocked */ } return v==="light"||v==="dark"?v:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"); };
 function setStudioMode(m){ try { localStorage.setItem("dorma.studioMode",m); } catch { /* storage blocked */ }
   const a=$(".adm"); if (a) a.classList.toggle("light",m==="light"); document.documentElement.style.colorScheme=m; const b=$("#admMode"); if (b) b.innerHTML=(m==="light"?IC.moon+"Dark mode":IC.sun+"Light mode"); }
-setTemplateFit((sec,tid)=>fitTemplate(Store.draft,sec,tid)); // new ready parts use this site's own services and quote page
+setTemplateFit((sec,tid)=>{ ((sec&&sec.items)||[]).forEach(x=>{ if (x&&/^d2?-/.test(x.icon||"")) ensureIcon(Store.draft,x.icon); }); return fitTemplate(Store.draft,sec,tid); }); // its built-in icons join the site's icons; new ready parts use this site's own services and quote page
 const Admin={ panel:"pages", sel:{}, refresh:null, dishOnly:false, liveChanged(){ updateTop(); } };
 let assetsApi=null;
 let LP=null; // the floating live preview (livepreview.js)
@@ -2222,7 +2222,7 @@ function panelFlows(body){
           ["look","select","Look",{options:OPT.flowLooks,when:o=>flowCanShow(o),aka:["big flow","flow with pictures","picture wheel","showy flow"],hint:"Big and moving: Circle becomes a turning wheel of pictures, Step path a wide road with a printed sheet travelling along it, Vertical timeline big steps with a picture that changes while scrolling, Tabs tall pictures that open wide. An item without a picture uses the one of the service it opens. Inside a Hero, a carousel, a pop-up or beside a picture, a flow stays simple."}],
           ["auto","number","Seconds on each item (big look, 0 waits for a tap)",{min:0,max:60,step:.5,when:o=>flowIsBig(o)&&showKind({motion:{deco:{flowLook:"show"}}},o)!=="story"}],["picSide","select","Picture side on computers (big look)",{options:OPT.flowSides,when:o=>flowIsBig(o)&&["wheel","story"].includes(showKind({motion:{deco:{flowLook:"show"}}},o))}],
           ["size","select","Size",{options:OPT.sizes}],["separator","select","Separator (Row design)",{options:OPT.separators,adv:true}],
-          ["center","text","Words in the middle (Circle design; empty shows the item under the pointer)",{wide:true,when:o=>!flowIsBig(o)}],["spin","toggle","Circle turns slowly (stops when pointed at)",{when:o=>!flowIsBig(o)}],
+          ["center","text","Words in the middle (Circle: empty shows the item under the pointer; Honeycomb: empty leaves the middle out)",{wide:true,when:o=>!flowIsBig(o)||o.design==="comb"}],["spin","toggle","Circle turns slowly (stops when pointed at)",{when:o=>!flowIsBig(o)}],
           ["details","toggle","Show each item's panel text (Circle, Vertical timeline and Step path)"],["numbers","toggle","Number the steps (Step path and the big look)"]],(v,k)=>{ redrawList(); if (["display","size","separator","design","center","spin","details","numbers","look","auto","picSide"].includes(k)) drawPrev(); })),
         card("Build from a category",flowCatBox(f)),
         card("Animation and timing",globalOrCustom(f,"anim",{what:"site default flow animation (Step buttons (flows) → Every flow)",onChange:drawPrev,body:()=>[flowAnimFields(f.anim=f.anim||{...D.motion.flow})]}),
@@ -3305,7 +3305,7 @@ function newMenu(){
     h("optgroup",{label:"Saved section (use it on any page)"},...TEMPLATES_NEW()),
     h("optgroup",{label:"Pop-up"},h("option",{value:"main:popup",text:"Service pop-up (complete, from a service)…"}),h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"Pop-up built from sections…"}),...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))),
     h("optgroup",{label:"Flow"},h("option",{value:"flow:row",text:"Flow (row of items)"}),h("option",{value:"flow:tabs",text:"Flow as tabs"}),h("option",{value:"flow:reveal",text:"Flow that reveals parts of a section"}),
-      h("option",{value:"flow:orbit",text:"Flow in a circle"}),h("option",{value:"flow:timeline",text:"Flow as a vertical timeline"}),h("option",{value:"flow:path",text:"Flow as a step path"})));
+      h("option",{value:"flow:orbit",text:"Flow in a circle"}),h("option",{value:"flow:timeline",text:"Flow as a vertical timeline"}),h("option",{value:"flow:path",text:"Flow as a step path"}),h("option",{value:"flow:comb",text:"Flow as a honeycomb"})));
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="svc"){ createFromServices(); return; }
     if (k==="newpage"){ openNewPage(); return; }
@@ -3315,7 +3315,7 @@ function newMenu(){
     if (k==="page")askPage(D,v,p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made."); });
     else if (k==="block")newSaved(v);
     else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New pop-up made. Attach it to any button: action Open pop-up."); }; if (v==="gallery") modalFromGallery(D,go); else if (v==="ready") modalFromGallery(D,go,"modal"); else askPopup(D,+v,go); }
-    else { const dz=["orbit","timeline","path"].includes(v); askName({what:"flow",taken:D.flows.map(x=>x.name),yes:name=>{ const f=makeFlow(D,name); f.display=dz?"row":v; if (dz){ f.design=v; f.items.push({id:uid("x"),kind:"button",label:"Third",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}); f.items.forEach(x=>{ x.kind="button"; }); } Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (Name, link and category → Flow under this section)."); }}); } });
+    else { const dz=["orbit","timeline","path","comb"].includes(v); askName({what:"flow",taken:D.flows.map(x=>x.name),yes:name=>{ const f=makeFlow(D,name); f.display=dz?"row":v; if (dz){ f.design=v; f.items.push({id:uid("x"),kind:"button",label:"Third",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}); f.items.forEach(x=>{ x.kind="button"; }); } Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (Name, link and category → Flow under this section)."); }}); } });
   return typePicker(s,{kind:"create",action:true});
 }
 /** Labelled sections a button can travel to: a page's sections, a modal's sections or its services (Type 4). */

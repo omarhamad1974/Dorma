@@ -71,6 +71,7 @@ import { branchesSection } from './branchsite'; // company branches (branches.js
 import { pinBranches } from './branches';
 import { printFormsSection } from './printformsite';
 import { relatedSection, materialsSection } from './relatedsite';
+import { checklistSection } from './checklistsite';
 import { hotspotsSection, magnifierSection } from './photodetailsite';
 import { specsSection } from './specssite';
 import { bundlesSection } from './bundlesite';
@@ -897,6 +898,7 @@ const SECTIONS={
   siteSearch(cfg,sec,page){ return siteSearchSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   related(cfg,sec,page){ return relatedSection(cfg,sec,page,{posts:visiblePosts(cfg),preview:Site.preview}); },
   materials:materialsSection,
+  checklist:checklistSection, // services to tick, then an enquiry (checklistsite.js)
   specs:specsSection,
   /* Look closer at a photo: points to tap, magnifying glass (photodetailsite.js) */
   hotspots:hotspotsSection, magnifier:magnifierSection,

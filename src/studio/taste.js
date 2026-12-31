@@ -134,7 +134,7 @@ export function partWords(p) {
     case 'object': return { one: 'one 3D object for all slides', slide: 'a 3D object on every slide', step: 'a 3D object for each service' }[v] || '';
     case 'controls': return { sides: 'arrows at the sides', bottom: 'arrows at the bottom', bar: 'a bar under the text' }[v] || '';
     case 'split': return 'heading beside the cards';
-    case 'flow': return { row: 'flow in a row', orbit: 'flow in a circle', timeline: 'flow as a timeline', path: 'flow as a step path' }[v] || '';
+    case 'flow': return { row: 'flow in a row', orbit: 'flow in a circle', timeline: 'flow as a timeline', path: 'flow as a step path', comb: 'flow as a honeycomb' }[v] || '';
     case 'flowlook': return v === 'show' ? 'big and moving flow' : 'simple flow';
     case 'sep': return { dots3: 'three dots between', dot: 'a dot between', line: 'lines between', chevron: 'arrows between' }[v] || '';
     case 'size': return { s: 'small', m: 'medium', l: 'large' }[v] + ' size';

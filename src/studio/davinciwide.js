@@ -150,7 +150,7 @@ const JOBS = {
 };
 
 /* ---------- flows ---------- */
-const FLOW_WORDS = { wheel: ['Big wheel', 'the pictures turn to the pointer'], road: ['Step path as a road', 'the steps stand along a road that draws itself'], story: ['Story down the page', 'each step comes forward as you scroll'], panels: ['Picture panels', 'tap a name and its picture opens'], orbit: ['Circle', 'small buttons in a circle'], path: ['Step path', 'small steps on a line'], timeline: ['Timeline', 'steps on a line, one under the other'], row: ['Row', 'small buttons in a row'], reveal: ['Row that opens', 'each item opens its own panel'] };
+const FLOW_WORDS = { comb: ['Honeycomb', 'picture hexagons around a middle one'], wheel: ['Big wheel', 'the pictures turn to the pointer'], road: ['Step path as a road', 'the steps stand along a road that draws itself'], story: ['Story down the page', 'each step comes forward as you scroll'], panels: ['Picture panels', 'tap a name and its picture opens'], orbit: ['Circle', 'small buttons in a circle'], path: ['Step path', 'small steps on a line'], timeline: ['Timeline', 'steps on a line, one under the other'], row: ['Row', 'small buttons in a row'], reveal: ['Row that opens', 'each item opens its own panel'] };
 /** The family of a flow: the big look it gets, or how the simple one stands. */
 export const flowFam = (cfg, f) => showKind(cfg, f, '') || (f.display === 'reveal' ? 'reveal' : f.display === 'tabs' ? 'tabs' : f.design || 'row');
 const flowOf = (design, display, look) => (X) => {
@@ -160,7 +160,7 @@ const flowOf = (design, display, look) => (X) => {
   return f;
 };
 const FLOWS = [
-  ...[['wheel', 'motion', 'orbit', 'row'], ['road', 'layout', 'path', 'row'], ['story', 'picture', 'timeline', 'row'], ['panels', 'colour', 'row', 'tabs']].map(([fam, idea, d, disp]) => E(fam, idea, '', LIVELY, (X) => listed(X) && X.items.length > 2 && photos(X), flowOf(d, disp, 'show'))),
+  ...[['wheel', 'motion', 'orbit', 'row'], ['road', 'layout', 'path', 'row'], ['story', 'picture', 'timeline', 'row'], ['panels', 'colour', 'row', 'tabs'], ['comb', 'layout', 'comb', 'row']].map(([fam, idea, d, disp]) => E(fam, idea, '', LIVELY, (X) => listed(X) && X.items.length > 2 && photos(X), flowOf(d, disp, 'show'))),
   ...['orbit', 'path', 'timeline', 'row'].map((d) => E(d, 'list', '', ['close'], () => true, flowOf(d, 'row', 'plain'))),
   E('reveal', 'words', '', LIVELY, (X) => X.items.length > 2, flowOf('row', 'reveal', 'plain')),
 ];

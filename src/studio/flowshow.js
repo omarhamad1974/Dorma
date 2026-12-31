@@ -10,6 +10,7 @@ import { h, flowAnim, presetTween, flowColors, accentVars, setVar, mediaBox, ico
 import { stepScene } from './stepslides';
 import { waIcon } from './waicon';
 import { showKind, autoSecs, wheelTurn, roadPath, roadAcross } from './flowshowmodel';
+import { combEl } from './honeycombsite';
 import './flowshow.css';
 
 const SHEET = '<g class="fs-sheet"><path d="M-15-19H9l7 7V19H-15Z"/><path class="fs-fold" d="M9-19v7h7"/><rect x="-9" y="8" width="5" height="5" fill="#00a4e4"/><rect x="-3" y="8" width="5" height="5" fill="#ed0677"/><rect x="3" y="8" width="5" height="5" fill="#ffcb08"/><path class="fs-lines" d="M-9-9H3M-9-3H9M-9 3H5"/></g>';
@@ -30,6 +31,16 @@ export function flowShow(cfg, flowId, { display = '', onAction = null } = {}) {
     return h('div', { class: 'fs-txt' }, flow.numbers ? h('span', { class: 'fs-count', text: `${i + 1} / ${n}` }) : null, h('h3', { class: 'fs-t', text: name(i) }), flow.details !== false && plain(own) ? richText('p', { class: 'fs-d' }, own) : null,
       act ? h('button', { class: 'more', type: 'button', html: waIcon(cfg, act) + esc(plain(it.ctaLabel) || ui('Explore')) + ARROW_SVG, onclick: (e) => { e.stopPropagation(); hold(); if (onAction) onAction(it); else runAction(cfg, it.action, { flow, index: i }); } }) : null); };
   const pick = (i, cls, ...kids) => h('button', { class: 'fs-it ' + cls, type: 'button', 'aria-label': name(i), onclick: () => { hold(); go(i); } }, ...kids);
+
+  if (kind === 'comb') { /* hexagons around the flow's own words; each runs its own action (honeycombsite.js) */
+    const cells = items.map((it, i) => { const act = scenes[i].action, on = [h('span', { class: 'hxc-in' }, pic(i, 700), h('span', { class: 'hxc-t' }, flow.numbers ? h('small', { text: String(i + 1) }) : null, h('b', { text: name(i) }), flow.details !== false && plain(it.detail) ? h('small', { text: plain(it.detail) }) : null))];
+      return act ? h('button', { class: 'fs-it', type: 'button', onclick: () => (onAction ? onAction(it) : runAction(cfg, it.action, { flow, index: i })) }, ...on) : h('div', { class: 'fs-it' }, ...on); });
+    cells.forEach((c, i) => { if (!scenes[i].media) { const p = c.querySelector('.fs-none'); if (p) { const ic = p.firstChild; p.remove(); ic.classList.add('hxc-ic'); c.querySelector('.hxc-t').prepend(ic); } } });
+    const mid = plain(flow.center) ? h('div', {}, h('span', { class: 'hxc-in' }, h('span', { class: 'hxc-t' }, h('b', { text: plain(flow.center) })))) : null, comb = combEl(cells, mid); box.append(comb);
+    const play = (extra = 0, at = null, stagger = null) => { if (reduce) return; const a = flowAnim(cfg, flow), d = (at != null ? at : (+a.delay || 0)) + (at != null ? 0 : extra), gap = stagger != null ? stagger : a.mode === 'group' ? 0 : Math.max(+a.stagger || 0, .08);
+      [mid, ...cells].filter(Boolean).forEach((c, i) => presetTween(c.firstChild, 'scale', { duration: Math.max(.5, +a.duration || .7), delay: d + i * gap, cfg })); };
+    return { flow, el, flowEl: el, btns: cells, pairs: [], seps: [], design: flow.design, show: () => {}, setActive: () => {}, play };
+  }
 
   let cur = -1, timer = 0, held = false, over = false, seen = false; const btns = [], units = [], draws = [];
   const secs = reduce ? 0 : autoSecs(flow, kind); el.style.setProperty('--auto', secs + 's');
