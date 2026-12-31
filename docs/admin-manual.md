@@ -939,6 +939,13 @@ Your dictionary for everything the AI writes or translates: service names, brand
 - The bar at the bottom is about the section on screen: **Put it on a page…** (choose the page and the place), **Edit**, **Save for later…** (Saved sections or My carousels) and **Throw it away**. The arrow folds the bar.
 - The same **Try it** is in the naming window when you add a section to a page, on every saved section, in My carousels and in Da Vinci (page: *Test page*).
 
+### Newer designs for older sections
+
+- A section that still wears an older look, when the studio has a newer one for it, shows **Newer design** on its bar (✦ on a phone). Tap it to see your section now and in the newer designs, with your own words and pictures. **Use this design**, or **Keep it as it is** and the mark goes away.
+- Over the sections of a page, **Update several…** lists them all: tick what to update, pick a design for each, press **Show me** and compare the whole page before and after. Undo takes it all back in one step.
+- **Site care → Health check → Newer designs** lists the whole site, saved sections included. A saved section changes on every page that uses it.
+- When a new design is added to the studio later, the mark appears by itself on the sections it fits.
+
 ### Real names for everything
 
 - The studio asks for a name before it makes a page, section, pop-up, carousel, flow or saved section. It suggests one, such as *Digital Printing: photo grid*. Names like *New page*, *test* or *asdf* are refused, and a good name can't be changed into one of these.
