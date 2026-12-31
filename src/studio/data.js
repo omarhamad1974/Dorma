@@ -857,6 +857,7 @@ function normalize(c){
   migrateNews(out);
   moveHolding(out); // the first Coming soon page is now a Spotlight page (spotlight.js)
   if (c.mockups&&typeof c.mockups==="object"&&!Array.isArray(c.mockups)) out.mockups=c.mockups; // product photos and their print areas (mockup.js, logopreview.js)
+  if (c.libLinks&&typeof c.libLinks==="object"&&!Array.isArray(c.libLinks)) out.libLinks=c.libLinks; // another site's choice of Dorma's folders (sharedlib.js); never on Dorma itself
   normalizeShop(out);
   normalizeNeeds(out);
   normalizeBranches(out);

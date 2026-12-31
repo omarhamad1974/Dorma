@@ -96,7 +96,7 @@ export function keyArea(k) {
   if (k === 'modals' || k === 'flows' || k === 'icons' || k === 'blocks') return 'blocks';
   if (k === 'posts') return 'blog';
   if (k === 'products' || k === 'shop' || k === 'catalogues') return 'shop';
-  if (['media', 'categories', 'uploads', 'libIgnore', 'catMoved', 'stock', 'mockups'].includes(k)) return 'library';
+  if (['media', 'categories', 'uploads', 'libIgnore', 'libLinks', 'catMoved', 'stock', 'mockups'].includes(k)) return 'library';
   if (k === 'ai') return 'ai';
   if (k === 'proposalKit') return 'proposals';
   if (k === 'rfqKit') return 'rfq'; // the removed Price requests: the database still has the area, with no tab

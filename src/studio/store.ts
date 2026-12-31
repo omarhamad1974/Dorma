@@ -3,6 +3,7 @@
    draft = what the studio is editing (row 'draft', autosaved), published to live on demand
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
 import { filesFor } from './mediadivision';
+import { usedElsewhere } from './sharedlib';
 import { FN_TIMEOUT_MS, STOPPED as AI_STOPPED, TIMED_OUT as AI_TIMED_OUT } from './aicall';
 import { jobPrice } from './printforms';
 import { cleanCosts } from './printcost';
@@ -875,6 +876,42 @@ export async function copyFilesToSite(site: string, items: Config[]): Promise<{ 
     if (saved.data && saved.data.length) return { added: add.length, failed: bad.size };
   }
   return { ...none, error: 'That site is being edited now. Try again in a moment.' };
+}
+
+/* ---------- Dorma's folders on another site (sharedlib.js) ----------
+   Read only: the Library and its folders from Dorma's draft, kept for a minute. Editors may already read that draft. */
+export const DormaLib = { src: null as { media: Config[]; categories: Config[] } | null, at: 0, error: '' };
+let dormaLibRun: Promise<boolean> | null = null;
+/** True when Dorma's Library is here. On a failure the last copy stays and DormaLib.error says why. */
+export function loadDormaLib(force = false): Promise<boolean> {
+  if (!Store.siteId) return Promise.resolve(false);
+  if (dormaLibRun) return dormaLibRun;
+  if (!force && DormaLib.src && Date.now() - DormaLib.at < 60000) return Promise.resolve(true);
+  const run = async (): Promise<boolean> => {
+    let row = null as { media?: Config[]; categories?: Config[] } | null;
+    try {
+      if (Store.mode === 'db') {
+        const { data, error } = await db().from('site_config').select('media:config->media, categories:config->categories').eq('id', 'draft').maybeSingle();
+        if (error) throw error;
+        row = data as unknown as typeof row;
+      } else row = normalize(LS.get('dorma.draft')) as typeof row;
+    } catch { row = null; }
+    if (!row || !Array.isArray(row.media) || !Array.isArray(row.categories)) { DormaLib.error = 'Dorma’s Library can’t be reached now.'; return false; }
+    DormaLib.src = { media: row.media, categories: row.categories }; DormaLib.at = Date.now(); DormaLib.error = '';
+    return true;
+  };
+  dormaLibRun = run().finally(() => { dormaLibRun = null; });
+  return dormaLibRun;
+}
+/** Which of Dorma's stored files other sites show, in their draft, their live copy or the one before it. null = it could not be checked. */
+export async function filesOnOtherSites(files: string[]): Promise<Map<string, string[]> | null> {
+  if (Store.siteId || !files.length) return new Map();
+  if (Store.mode !== 'db') return usedElsewhere(files, Object.values(localSites()).map((r) => ({ name: r.name, media: [r.draft, r.live, r.prev].map((c) => (c as Config | null)?.media) })));
+  try {
+    const { data, error } = await db().from('sites').select('id, name, draft:draft->media, live:live->media, prev:prev_live->media');
+    if (error) return null;
+    return usedElsewhere(files, ((data || []) as unknown as Record<string, unknown>[]).map((r) => ({ name: String(r.name || r.id), media: [r.draft, r.live, r.prev] })));
+  } catch { return null; }
 }
 
 /* ---------- client hosting (studio → Site care → Client hosting, owner only) ----------

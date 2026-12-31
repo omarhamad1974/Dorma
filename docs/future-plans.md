@@ -31,6 +31,15 @@ Built: the Content plan tab (divisions, pillars, topics, .md files in, review an
 - Phase 2, not started: approved articles into News and articles, posts into the calendar; the Agency site has no articles page yet.
 - Phase 3, not started: a calendar per division, where a topic was used, results.
 
+## Sharing Dorma's Library with other sites (first version approved 31 Dec 2026)
+
+Omar: "Eventually every site will keep its own library but for now let's make it shared upon choice to save space." So sharing is a choice per site and temporary; the long-term rule stays that every site has its own Library and folders.
+
+- **First version** (`sharedlib.js`): the owner of another site picks Dorma folders, view only, and the normal pickers show them; new sites can start on Dorma's files; Dorma never deletes a file another site uses.
+- **Not in it, only if he asks:** connected folders filling sections by themselves, suggested folders in Make a whole website, sharing between two other sites, access per folder in the database (every studio editor can already read Dorma's draft).
+- **To end it for a site:** its Library → Make own copies.
+- Waits for his OK: clearing the files left behind by six deleted sites (about 106 MB on 31 Dec), and Koko's copies that equal Dorma's (113 MB).
+
 ## 1. Where this is going
 
 Dorma began as the website of Dorma Advertising, an agency and printing company in Egypt. It has become a **studio that makes websites**: pages, looks, pictures, 3D, social posts, videos, price forms and client documents, all controlled by people who don't write code.
@@ -102,7 +111,7 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 
 **Websites made with less hand work**
 - **Website maker, next** (testing notes of 31 Dec): headlines taken from the services and saved sentences, and more openings for On screen and On the street.
-- **Live Library connections**: the agency site chooses from selected Dorma folders without copying. Omar's rule today is that each site has its own Library. **16 motion templates** for carousels and videos: try Booth Assembly first.
+- **16 motion templates** for carousels and videos: try Booth Assembly first.
 - **Client brief form to a finished site**: the client fills in the form, version 1 is made, the client comments, version 2 follows.
 - **AI fills a ready kit** from the client's own text, in place of the [square brackets].
 - **Plan a page with me, phase B**: type one sentence and the free AI picks the answers.

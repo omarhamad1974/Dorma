@@ -6,6 +6,8 @@
    4. Address and check, then Create. The new site opens in its own studio at ?site=<id>#admin.
    Dorma is the default site and is never changed by any of this. Model: sitekits.js. */
 import { makeOwnCopies } from './libtools';
+import { markShared } from './sharedlib';
+import { filesChoice } from './sharedlibpanel';
 import './sites.css';
 import { h, esc, clone, mediaNode } from './core';
 import { Store, media, ownsMediaPath, normalize, listSites, createSite, renameSite, deleteSite, unpublishSite, listKits, kitConfig, saveKit, deleteKit, sitesWhere } from './store';
@@ -226,6 +228,7 @@ function wizard(redraw) {
         h('dt', { text: 'Languages' }), h('dd', { text: { both: 'English and Arabic', en: 'English', ar: 'Arabic' }[W.brand.languages] }),
         pages.length ? h('dt', { text: 'Pages' }) : null, pages.length ? h('dd', { text: pages.join(' · ') }) : null,
         builtin ? h('dt', { text: 'Pictures' }) : null, builtin ? h('dd', { text: kitSlots(builtin).map((s) => s.label + ': ' + (W.slots[s.key] ? P(((D.categories || []).find((c) => c.id === W.slots[s.key]) || {}).label) || W.slots[s.key] : 'empty for now')).join(' · ') }) : null),
+      Store.siteId ? null : filesChoice(W.share !== false, (v) => { W.share = v; }, !!W.busy),
       h('p', { class: 'hint', text: 'The site is made as a draft. Nothing is public until you press Publish in its studio. Dorma does not change.' }));
     W._okId = okId;
   }
@@ -249,10 +252,11 @@ function wizard(redraw) {
         }
         cfg = normalize(cfg);
         if (sizeKB(cfg) > 4000) throw new Error('This site is very large (' + sizeKB(cfg) + ' KB). Leave out the blog posts or products and try again.');
-        // pictures brought in from this site or the kit get their own copies in the new site's folder, so no file is shared
-        const api = media();
-        if (api) { const id = W.id, r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id), (p) => api.copy(p, id));
+        // pictures brought in from this site or the kit: Dorma's stored files, or their own copies in the new site's folder
+        const api = media(), share = W.share !== false && !Store.siteId;
+        if (api) { const id = W.id, r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id) || (share && ownsMediaPath(p, '')), (p) => api.copy(p, id));
           if (r.failed) throw new Error(r.failed + " pictures couldn't be copied into the new site's folder. Check the connection and try again."); }
+        if (share) markShared(cfg);
         const err = await createSite(W.id, W.brand.name.trim(), builtin ? builtin.type : 'saved', builtin ? builtin.id : W.kit.kind === 'copy' ? 'copy' : W.kit.id, cfg);
         if (err) throw new Error(err);
         W.made = W.id; W.busy = false; await refresh(); redraw();

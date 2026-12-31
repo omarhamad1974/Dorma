@@ -8,6 +8,8 @@ import { Store, media, ownsMediaPath, normalize, listSites, createSite } from '.
 import { card, toast, libBrowser, mediaThumb, IC } from './admin';
 import { openDesignPicker } from './designpicker';
 import { makeOwnCopies } from './libtools';
+import { markShared } from './sharedlib';
+import { filesChoice } from './sharedlibpanel';
 import { siteIdFrom, siteIdOk, sizeKB } from './sitekits';
 import { studioUrl } from './sitespanel';
 import { face } from './stylespanel';
@@ -20,7 +22,7 @@ import { rating } from './tasteui';
 import { myHomes } from './davincikeep';
 
 /** What has been answered so far; it survives redraws while the studio is open. */
-const blank = () => ({ step: 'start', brief: null, homes: [], home: null, pages: [], id: '', idEdited: false, taken: [], made: '', madeName: '', busy: '', error: '', auto: null, picks: {}, picking: false });
+const blank = () => ({ step: 'start', brief: null, homes: [], home: null, pages: [], id: '', idEdited: false, taken: [], made: '', madeName: '', busy: '', error: '', auto: null, picks: {}, picking: false, share: true });
 let W = blank(), SEEN = new Set(), SEED = 0, PICK = null;
 const may = () => Store.isOwner || Store.mode === 'local';
 const STEPS = [['style', 'The style'], ['brief', 'The brief'], ['pages', 'The pages'], ['done', 'Your site']];
@@ -157,7 +159,7 @@ function pagesStep(D, draw) {
   id.addEventListener('input', () => { W.id = id.value.trim().toLowerCase(); W.idEdited = true; check(); }); check();
   return h('div', { class: 'stm-body' }, h('p', { class: 'stm-note', text: 'Home page: ' + W.home.name + ', ' + W.home.say[0].toLowerCase() + W.home.say.slice(1) + '.' }), h('ul', { class: 'stm-pages' }, ...W.pages.flatMap((p, i) => [p.group && p.group !== (W.pages[i - 1] || {}).group ? h('li', { class: 'stm-ph' }, h('b', { text: p.group })) : null, row(p)].filter(Boolean))),
     left.length ? h('div', { class: 'stm-left' }, h('b', { text: 'Left out for now' }), h('ul', {}, ...left.map((x) => h('li', { text: x })))) : null,
-    field('Address of the new site', id), say, W.error ? h('p', { class: 'stm-err', role: 'alert', text: W.error }) : null, W.busy ? h('p', { class: 'stm-note', role: 'status', id: 'stmBusy', text: W.busy }) : null,
+    field('Address of the new site', id), say, Store.siteId ? null : filesChoice(W.share, (v) => { W.share = v; }, !!W.busy), W.error ? h('p', { class: 'stm-err', role: 'alert', text: W.error }) : null, W.busy ? h('p', { class: 'stm-note', role: 'status', id: 'stmBusy', text: W.busy }) : null,
     h('div', { class: 'row stm-go' }, go, h('button', { type: 'button', class: 'btn', disabled: W.busy ? true : null, text: 'Other home pages', onclick: () => showHomes(draw) }), h('button', { type: 'button', class: 'btn', disabled: W.busy ? true : null, text: 'Back to the brief', onclick: () => { W.step = 'brief'; draw(); } })));
 }
 async function build(draw) {
@@ -167,8 +169,9 @@ async function build(draw) {
   try {
     const id = W.id, cfg = normalize(buildWebsite(Store.draft, W.brief, W.home, { pages: W.pages }));
     if (sizeKB(cfg) > 4000) throw new Error('This site is very large (' + sizeKB(cfg) + ' KB). Choose fewer services and try again.');
-    const api = media(); // its pictures get their own copies in the new site's folder, so no file is shared
-    if (api) { const r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id), (p) => api.copy(p, id), (i, t) => say('Copying picture ' + i + ' of ' + t + '…')); if (r.failed) throw new Error(r.failed + ' pictures couldn’t be copied for the new site. Check the connection and try again.'); }
+    const share = W.share && !Store.siteId, api = media(); // share: it shows Dorma's stored files; else its files get their own copies in the new site's folder
+    if (api) { const r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id) || (share && ownsMediaPath(p, '')), (p) => api.copy(p, id), (i, t) => say('Copying picture ' + i + ' of ' + t + '…')); if (r.failed) throw new Error(r.failed + ' pictures couldn’t be copied for the new site. Check the connection and try again.'); }
+    if (share) markShared(cfg);
     say('Saving the new site…');
     const err = await createSite(id, plain(W.brief.name).trim(), 'davinci', 'da-vinci', cfg); if (err) throw new Error(err);
     W.made = id; W.madeName = plain(W.brief.name); W.step = 'done';
