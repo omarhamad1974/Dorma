@@ -114,6 +114,7 @@ const CAROUSELS = [
   E('panels', 'picture', 'Panels that open wide', ALL, (X) => photos(X), slides('panels')),
   E('reel', 'picture', 'Filmstrip with stages', LIVELY, (X) => photos(X), slides('reel')),
   E('window', 'layout', 'A big round window', ALL, (X) => photos(X), (X) => ({ ...slides('window')(X), tone: pick(['pop', 'deep', ''], X.rng) })),
+  E('billboard', 'picture', 'Rolling billboard', LIVELY, (X) => photos(X) && listed(X), (X) => ({ ...slides('billboard')(X), boardBack: pick(['', '', 'day'], X.rng), auto: 6 })),
   E('dealer', 'layout', 'Cards in a fan', LIVELY, (X) => photos(X) && listed(X), (X) => ({ ...slides('dealer')(X), tone: pick(['deep', 'pop', 'ground'], X.rng) })),
   E('shelf', 'list', 'A calm row of cards', ['close'], (X) => photos(X), slides('shelf')),
   E('stage', 'words', 'Rounded stage, giant title', ALL, () => true, carousel('', (X) => ({ fresh: 'poster', freshPaint: X.level === 'close' ? 'calm' : '' }))),
@@ -165,7 +166,7 @@ const flowOf = (design, display, look) => (X) => {
 };
 /* the website openings (openings.js) */
 JOBS.services.push(E('board', 'space', 'Open board of projects', LIVELY, (X) => tree(X) && photos(X), one('canvas-board')), E('tunnel', 'space', 'Tunnel of posters', LIVELY, tree, one('tunnel-walk')), E('glass', 'colour', 'Glass cards', LIVELY, tree, one('glass-cards')));
-JOBS.open.push(E('giant', 'words', 'Picture inside giant words', LIVELY, anyPic, one('type-fill')), E('giantdark', 'words', 'Giant words on black', LIVELY, anyPic, one('type-video')));
+JOBS.open.push(E('giant', 'words', 'Picture inside giant words', LIVELY, anyPic, one('type-fill')), E('giantdark', 'words', 'Giant words on black', LIVELY, anyPic, one('type-video')), E('scratch', 'motion', 'Scratch to reveal', LIVELY, anyPic, one('scratch-card')));
 
 const FLOWS = [
   ...[['wheel', 'motion', 'orbit', 'row'], ['road', 'layout', 'path', 'row'], ['story', 'picture', 'timeline', 'row'], ['panels', 'colour', 'row', 'tabs'], ['comb', 'layout', 'comb', 'row']].map(([fam, idea, d, disp]) => E(fam, idea, '', LIVELY, (X) => listed(X) && X.items.length > 2 && photos(X), flowOf(d, disp, 'show'))),
