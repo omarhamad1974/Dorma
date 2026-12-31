@@ -901,7 +901,9 @@ function actionEditor(a,onChange){
   const drawTarget=()=>{ tgt.textContent=""; secSel.textContent=""; if (a.type!=="page"&&a.type!=="modal") delete a.section;
     if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages.filter(p=>!isTest(p)),post:D.posts,doc:D.media.filter(m=>m.kind==="article"||m.kind==="pdf")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:(plain(x.name)||plain(x.title)||plain(x.label)||x.id)+(a.type==="modal"?" · Type "+x.type+((x.sections||[]).length?" · "+x.sections.length+" sections":""):"")}); if (a.target===x.id) o.selected=true; s.append(o); });
       if (a.type==="modal"&&autoPopupOk(D,a.target)) s.prepend(h("option",{value:a.target,selected:true,text:"Automatic pop-up of “"+(plain((D.categories.find(c=>"_svc-"+c.id===a.target)||{}).label)||"the service")+"”"}));
-      if (!a.target && s.options[0]){ a.target=s.options[0].value; } s.addEventListener("change",()=>{ a.target=s.value; delete a.section; drawSec(); onChange(); }); tgt.append(s);
+      /* nothing chosen, or it was deleted: say so. The first of the list is never shown (or saved) as if someone chose it */
+      if (![...s.options].some(o=>o.selected&&o.value===a.target)||!a.target){ const w={modal:"pop-up",page:"page",post:"article",doc:"document"}[a.type]; s.prepend(h("option",{value:"",selected:true,disabled:true,text:a.target?"Deleted "+w+" (“"+a.target+"”): choose another":"Choose a "+w.replace("article","news article")+"…"})); s.selectedIndex=0; s.classList.add("act-none"); }
+      s.addEventListener("change",()=>{ s.classList.remove("act-none"); a.target=s.value; delete a.section; drawSec(); onChange(); }); tgt.append(s);
       const made=n=>{ a.target=n.id; delete a.section; drawTarget(); onChange(); touch(); };
       if (a.type==="modal"){
         /* a new modal for this button, of any type or built from the ＋ gallery of blocks, attached right away */

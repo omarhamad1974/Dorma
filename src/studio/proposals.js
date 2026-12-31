@@ -74,7 +74,8 @@ function normalizeKit(k) {
     .map(t => ({ id: t.id, name: typeof t.name === "string" ? t.name : "", body: txOf(t.body) })) : base.templates;
   return { templates, defaultTemplate: typeof src.defaultTemplate === "string" ? src.defaultTemplate : base.defaultTemplate,
     sender: src.sender == null ? base.sender : txOf(src.sender), company: COMPANY_KEYS.includes(src.company) ? src.company : base.company,
-    place: src.place === "brief" ? "brief" : "end", refGroups: normalizeGroups(src.refGroups), offer: normalizeOfferKit(src.offer) };
+    place: src.place === "brief" ? "brief" : "end", refGroups: normalizeGroups(src.refGroups), offer: normalizeOfferKit(src.offer),
+    ...(Array.isArray(src.trades) ? { trades: src.trades } : {}) }; // the kinds of business of Portfolio PDF (portfoliotrades.js), only when changed
 }
 
 const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];

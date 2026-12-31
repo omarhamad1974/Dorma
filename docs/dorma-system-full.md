@@ -591,7 +591,7 @@ Two separate things, with separate prices.
 - **Presentations** (`#for/<code>`): a small private site for one client, open to anyone with the link or only to that client's sign-in. Kinds: proposal, price offer (quotation with VAT and PDF), catalogue, showcase, other. An open counter shows interest.
 - **Catalogues and wish lists**: chosen products for a page or a client; picks come back as a list. No payments anywhere.
 - **Your logo on the products**: visitors see their logo on giveaways, in their own browser.
-- **Portfolio PDF and company profile**: made from the services and photos marked as Dorma's own work. A4 or square, English, Arabic or both, for screen or for the print shop (bleed and cut marks). A machine or project without real facts prints *to be added*.
+- **Portfolio PDF and company profile**: made from the services and photos marked as Dorma's own work. A4 or square, English, Arabic or both, for screen or for the print shop (bleed and cut marks). A machine or project without real facts prints *to be added*. Each PDF has a purpose (quick introduction, selected works, one service, sales presentation, full, company profile), can start from a kind of business, and can be white label for a partner agency.
 - **Client sign-ins** (`#client`): a client sees only the presentations shared with them.
 
 ---

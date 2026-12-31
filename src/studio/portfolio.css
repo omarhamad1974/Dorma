@@ -19,6 +19,7 @@ h1,h2{line-height:1.05;text-wrap:balance;overflow-wrap:anywhere;hyphens:none}
 .txt p+p{margin-top:2.6mm}.txt{font-size:calc(10pt*var(--z,1))}.lead{font-size:calc(13pt*var(--z,1));line-height:1.55}
 .no{position:absolute;bottom:6.5mm;inset-inline-end:14mm;font-size:8pt;line-height:1;opacity:.75;font-variant-numeric:tabular-nums}
 .logo{position:absolute;height:17mm;width:auto;max-width:70mm;font-size:18pt}
+.logo.tile{background:#fff;padding:2.5mm 3.5mm;border-radius:1mm;object-fit:contain}
 .for{position:absolute;display:flex;align-items:center;gap:4mm;font-size:10pt}
 .for b{font-size:15pt;font-weight:600;line-height:1.2}.for img{max-height:16mm;max-width:42mm;display:block}.for img.tile{background:#fff;padding:2mm;border-radius:1mm}
 .toc{position:absolute}.toc li{display:flex;align-items:baseline;gap:3mm}.toc li>i{flex:1}.toc b{font-weight:600;font-variant-numeric:tabular-nums}
@@ -242,6 +243,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-l
 .st-agency .k-contact .col{position:absolute;inset:28mm auto 20mm;inset-inline-start:14mm;width:160mm}.st-agency .k-contact .lead{margin-top:6mm}.st-agency .con dd{font-family:var(--ft),serif;font-weight:400;font-size:17pt}.st-agency .con dt{color:var(--ac);opacity:1}
 .st-agency .k-contact .end{position:absolute;inset:28mm 14mm 20mm;inset-inline-start:196mm;display:flex;flex-direction:column;justify-content:flex-end;gap:6mm}.st-agency.sq .k-contact .col{width:182mm;bottom:62mm}.st-agency.sq .k-contact .end{inset-inline-start:14mm;top:150mm;display:grid;grid-template-columns:1fr 1fr;align-content:end;align-items:start}.st-agency .con{gap:7mm;margin-top:14mm}.st-agency .con dd{font-size:22pt}.st-agency .con dt{font-size:10pt}.st-agency .k-about .txt{font-size:calc(14pt*var(--z,1))}.st-agency.sq .k-about .txt{font-size:calc(12.5pt*var(--z,1))}
 .st-agency .k-contact .no,.st-agency .k-workflow:not(.nopic) .no{display:none}.st-agency .k-company:not(.nopic) .no,.st-agency .k-case:not(.nopic) .no{inset-inline:14mm auto}.st-agency.sq .k-company:not(.nopic) .no{display:none}
+
+.st-agency .k-cover .logo{top:28mm;inset-inline-start:14mm;height:20mm}.st-agency .k-contact .end .logo{position:static;height:20mm;margin-bottom:auto;align-self:flex-start}
 
 /* the bar over the pages in their own tab (never printed) */
 .pf-bar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 18px;background:#14181f;color:#fff;font:14px/1.45 system-ui,sans-serif;direction:ltr;text-align:left}

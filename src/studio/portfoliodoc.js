@@ -6,6 +6,7 @@
 import { BLEED, layPhotos, normalizePortfolio, captionOf, pagesOf, sizeOf, isSquare, brandOf, WORDS, say } from './portfolio';
 import { styleColours } from './stylekit';
 import { focusCss } from './focus';
+import { guest, isWhite } from './portfoliowhite';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[\u2010\u2011]/g, '-').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const mm = (n) => Math.round(n * 100) / 100 + 'mm';
@@ -18,9 +19,12 @@ const first = (list, on, min) => list.find((c) => contrast(c, on) >= min);
 const OWN = { inks: { pop: '#ffcb08', paper: '#ffffff', deep: '#1e1e20', ground: '#0072bc', extra: '#ed0677' }, agency: { pop: '#d8c3a0', paper: '#f4efe6', deep: '#1c1b1a', ground: '#7d5f3a', extra: '#7d5f3a' } };
 export const baseColours = (cfg, style) => OWN[style] || styleColours(cfg.theme, style);
 /** The colours of the pages: the style's, with the portfolio's own on top, and words that stay readable on each. */
+/* another agency's PDF: quiet greys, and the partner's main colour in the places of the inks */
+const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const quiet = (s, p) => { const pop = p.colours.pop; return { ...s, pop: pop || '#c9ced6', ground: pop || '#3a4250', extra: pop ? mix(pop, '#14181f', 0.35) : '#6b7482' }; };
 export function portfolioColours(cfg, p) {
-  const s = baseColours(cfg, p.style), own = Object.fromEntries(Object.entries(p.colours).filter(([, v]) => v));
-  const c = { pop: s.pop, paper: s.paper, deep: s.deep, ground: s.ground, extra: OWN[p.style] ? s.extra : '#ed0677', ...own };
+  const w = isWhite(p), s = w ? quiet(baseColours(cfg, p.style), p) : baseColours(cfg, p.style), own = Object.fromEntries(Object.entries(p.colours).filter(([, v]) => v));
+  const c = { pop: s.pop, paper: s.paper, deep: s.deep, ground: s.ground, extra: OWN[p.style] || w ? s.extra : '#ed0677', ...own };
   if (contrast(c.deep, c.paper) < 4.5) c.deep = lum(c.paper) > 0.4 ? '#14181f' : '#ffffff'; // two colours too close: words must stay readable
   const on = (bg) => first([c.deep, c.paper, '#ffffff', '#111111'], bg, 4.5) || '#111111';
   return { ...c, onPop: on(c.pop), onGround: on(c.ground), onExtra: first(['#ffffff', c.deep], c.extra, 3) || '#111111',
@@ -113,7 +117,7 @@ function photosHtml(p, x, o) {
     const f = focusCss(q.m);
     return `<figure class="ph ph${i + 1}${q.cut ? ' cut-' + q.cut : ''}${q.m.still ? ' obj' : ''}" style="inset-inline-start:${mm(q.x - l)};top:${mm(q.y - t)};width:${mm(q.w + l + r)};height:${mm(q.h + t + d)}"><img src="${esc(o.src(q.m, q.w, q.h))}" alt="${esc(q.cap)}"${f ? ` style="${esc(f)}"` : ''}>${q.cap ? `<figcaption>${esc(q.cap)}</figcaption>` : ''}</figure>`; }).join('');
 }
-const logo = (o, tone, cls = '') => (o.logos[tone] ? `<img class="logo ${cls}" src="${esc(o.logos[tone])}" alt="${esc(o.brand)}">` : `<b class="logo ${cls}">${esc(o.brand)}</b>`);
+const logo = (o, tone, cls = '') => (o.logos[tone] ? `<img class="logo ${cls}${o.logoTile ? ' tile' : ''}" src="${esc(o.logos[tone])}" alt="${esc(o.brand)}">` : !o.brand ? '' : `<b class="logo ${cls}">${esc(o.brand)}</b>`);
 /** A title in two colours: its last word stands out (the two profile templates). */
 const duo = (p, t) => { const w = String(t).trim().split(/\s+/); return p.style !== 'inks' && p.style !== 'agency' || w.length < 2 ? esc(t) : esc(w.slice(0, -1).join(' ')) + ' <em>' + esc(w[w.length - 1]) + '</em>'; };
 const pt = (p, list) => (isSquare(p) ? list.map((n) => Math.round(n * 0.78 * 2) / 2) : list);
@@ -138,7 +142,7 @@ const D = {
     const t = `<h1 style="font-size:${step(x.title, p.style === 'cover' ? [64, 54, 42, 32] : p.style === 'press' ? [60, 48, 36, 28] : p.style === 'inks' ? pt(p, [46, 40, 32, 26]) : p.style === 'agency' ? pt(p, [54, 46, 36, 28]) : [66, 52, 40, 30])}pt">${duo(p, x.title)}</h1>`;
     const list = p.style === 'cover' && x.list.length ? `<ul class="teaser">${x.list.slice(0, 5).map((s) => `<li>${esc(s.title)}</li>`).join('')}</ul>` : '';
     return `${p.style === 'inks' && ph ? '<i class="edge y"></i><i class="edge m"></i>' : ''}${p.style === 'press' && ph ? '<i class="plate c"></i><i class="plate m"></i><i class="plate y"></i>' : ''}${ph}${ph && p.style !== 'press' && p.style !== 'inks' ? '<i class="shade"></i>' : ''}${p.style === 'press' ? inks : ''}${p.style === 'screen' ? '<i class="bar t"></i><i class="bar b"></i>' : ''}
-      ${p.style === 'agency' ? '' : logo(o, tone)}<div class="ttl fit">${t}${x.text ? para(x.text) : ''}</div>${list}${clientHtml(x, o)}`;
+      ${p.style === 'agency' && !(isWhite(p) && o.logos.dark) ? '' : logo(o, tone)}<div class="ttl fit">${t}${x.text ? para(x.text) : ''}</div>${list}${clientHtml(x, o)}`;
   },
   about(p, x, o) {
     return `${photosHtml(p, x, o)}<div class="col fit"><h2 style="font-size:${step(x.title, pt(p, [40, 34, 28, 24]))}pt">${duo(p, x.title)}</h2><div class="txt lead">${para(x.text)}</div>${x.stats.length ? `<dl class="stats">${x.stats.map((s) => `<div><dt>${ltr(s.value)}</dt><dd>${esc(s.label)}</dd></div>`).join('')}</dl>` : ''}</div>`;
@@ -182,7 +186,7 @@ const D = {
     const web = String(c.web || '').replace(/^https?:\/\//, '').replace(/\/$/, ''), pers = o.say(c.person);
     return `${p.style === 'press' ? inks : ''}<div class="col fit"><h2 style="font-size:${step(x.title, p.style === 'inks' ? pt(p, [38, 32, 27, 23]) : pt(p, [46, 38, 32, 26]))}pt">${duo(p, x.title)}</h2>${x.text ? `<div class="txt lead">${para(x.text)}</div>` : ''}
       <dl class="con">${pers ? `<div class="who"><dd>${esc(pers)}</dd></div>` : ''}${row(same ? 'both' : 'phone', c.phone, 'tel:' + c.phone.replace(/[^\d+]/g, ''))}${same ? '' : row('whatsapp', c.whatsapp, 'https://wa.me/' + c.whatsapp.replace(/\D/g, ''))}${row('email', c.email, 'mailto:' + c.email)}${web ? row('web', web, 'https://' + web) : ''}</dl></div>
-      <div class="end">${p.style === 'agency' ? '' : logo(o, 'dark')}${c.branches.map((b) => `<p><b>${esc(o.say(b.title) || o.say(b.what))}</b>${esc(o.say(b.address)).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+      <div class="end">${p.style === 'agency' && !(isWhite(p) && o.logos.dark) ? '' : logo(o, 'dark')}${c.branches.map((b) => `<p><b>${esc(o.say(b.title) || o.say(b.what))}</b>${esc(o.say(b.address)).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
   },
 };
 const marks = '<i class="mk a"></i><i class="mk b"></i><i class="mk c"></i><i class="mk d"></i><i class="mk e"></i><i class="mk f"></i><i class="mk g"></i><i class="mk h"></i>';
@@ -193,7 +197,8 @@ const marks = '<i class="mk a"></i><i class="mk b"></i><i class="mk c"></i><i cl
  * shop (true = bleed and crop marks), title (file name), pages (when already worked out).
  */
 export function portfolioHtml(cfg, raw, client, o) {
-  const p = normalizePortfolio(raw), pages = o.pages || pagesOf(cfg, p, client), c = portfolioColours(cfg, p), size = sizeOf(p), first = p.lang === 'ar' ? 'ar' : 'en';
+  const p = normalizePortfolio(raw); cfg = guest(cfg, p);
+  const pages = o.pages || pagesOf(cfg, p, client), c = portfolioColours(cfg, p), size = sizeOf(p), first = p.lang === 'ar' ? 'ar' : 'en';
   const b = o.shop ? BLEED.bleed : 0, s = o.shop ? BLEED.slug : 0, langs = p.lang === 'both' ? ['en', 'ar'] : [p.lang], fonts = Object.fromEntries(langs.map((l) => [l, portfolioFonts(cfg, { ...p, lang: l })]));
   const vars = Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(';') + `;--b:${mm(b)};--s:${mm(s)};--w:${size.w}mm;--h:${size.h}mm`;
   /* language, direction and fonts sit on each page, so one PDF can hold both */
