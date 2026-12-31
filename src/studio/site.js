@@ -98,6 +98,7 @@ import { bannerHeight, isLight, carouselHeight } from './banner';
 import { pageLabels, modalLabels } from './namelabelsite';
 import { bottomBar } from './bottombarsite';
 import { waButton } from './wabuttonsite';
+import { isTest, withoutTest } from './testpage';
 import { insteadNow, isSpot, hiddenBy, coverIn } from './spotlight'; // Spotlight pages: a temporary page instead of the site or before it
 import { spotCover, spotBars } from './spotsite';
 import { isStylePage, styleGuideCfg } from './styleguide';
@@ -118,6 +119,7 @@ function disposePage(){
 function onWin(type,fn,opts){ addEventListener(type,fn,opts); Site.disposers.push(()=>removeEventListener(type,fn,opts)); }
 
 function renderSite(cfg,pageId){
+  if (!Site.preview) cfg=withoutTest(cfg); // the Test page is for the studio's previews only (testpage.js)
   disposePage(); closeModal(true); closeDrawer(true); SHOWN.clear();
   if (Site.preview&&isStylePage(pageId)) cfg=styleGuideCfg(cfg); // Studio → "How your site looks": sample page, draft preview only (styleguide.js)
   /* My carousels: the studio's draft preview shows one on its own (#_ad/<id>), filled like on a page */
@@ -185,6 +187,7 @@ function renderSite(cfg,pageId){
     waButton(cfg,page,app,{proposal:!!cfg.__proposal,disposers:Site.disposers}); // Design → Header, logo and menus → WhatsApp button (wabuttonsite.js)
   }
   if (Site.preview) app.append(studioPill(cfg));
+  if (Site.preview&&isTest(page)&&Site.testBar&&!document.documentElement.classList.contains("dpreview")) Site.disposers.push(Site.testBar(app)); // testpagebar.js, set by the studio
   if (cfg.__proposal && Site.forDecorate) Site.forDecorate(cfg,app,page); // client proposal: header band and footer link (proposalsite.js)
   requestAnimationFrame(()=>{ afterRender(cfg,page); goToSection(); });
   Site.disposers.push(contentFirst(main,maxWait(cfg))); // never let words or pictures wait for an animation (motionlevelsite.js)

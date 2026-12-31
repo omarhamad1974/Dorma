@@ -8,7 +8,7 @@ const KINDS = { page: 'pages', modal: 'modals' };
 const listOf = (cfg, kind) => (cfg[KINDS[kind]] = cfg[KINDS[kind]] || []);
 
 /** Every {type:"page"|"modal", target} action in the settings. */
-function eachAction(cfg, fn) {
+export function eachAction(cfg, fn) {
   const seen = new Set();
   const walk = (v) => {
     if (!v || typeof v !== 'object' || seen.has(v)) return; seen.add(v);

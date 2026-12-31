@@ -27,6 +27,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, cpSync, sta
 import { join, extname, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fromSupabase, fromSite } from './livedata.mjs';
+import { withoutTest } from '../src/studio/testpage.js';
 import { hiddenBy, spotCopy, moveHolding } from '../src/studio/spotlight.js';
 import { spotPlan, spotSitemap, spotRobots } from '../src/studio/spotbuild.js';
 import { buildPlan, sitemapXml, robotsTxt, seoOf, withSiteUrl } from '../src/studio/seo.js';
@@ -98,7 +99,7 @@ async function main() {
   // PRERENDER_DEFAULT_URL (scripts/sites.mjs): a site's own address, used when its Search and sharing has none of its own
   data.config = withSiteUrl(data.config, process.env.PRERENDER_SITE_URL || (seoOf(data.config).siteUrl ? '' : process.env.PRERENDER_DEFAULT_URL || ''));
   data.config = moveHolding(structuredClone(data.config)); // published before Spotlight pages
-  const spot = hiddenBy(data.config), hold = !!spot, cfg = hold ? spotCopy(data.config, spot) : data.config, S = seoOf(cfg), built_at = new Date().toISOString();
+  const spot = hiddenBy(data.config), hold = !!spot, cfg = hold ? spotCopy(data.config, spot) : withoutTest(data.config), S = seoOf(cfg), built_at = new Date().toISOString();
   const plan = hold ? spotPlan(data.config, spot) : buildPlan(cfg);
   const stage = join(tmpdir(), 'dorma-prerender-' + process.pid);
   rmSync(stage, { recursive: true, force: true }); mkdirSync(stage, { recursive: true });

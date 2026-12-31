@@ -9,6 +9,7 @@
    Missing images use, plus `open`, the title of a card to open once the tab is drawn). */
 
 import { SECTION_TYPES } from './data';
+import { withoutTest } from './testpage';
 import { foldText, fuzzyFind } from './searchtext';
 import { OLD_NAMES } from './tabinfo';
 
@@ -70,7 +71,7 @@ function diffList(a = [], b = []) {
  * [{ kind: "added"|"removed"|"changed"|"moved", what, where, go }]. `where` is the studio area in words.
  */
 function changeList(draft, live) {
-  const D = draft || {}, L = live || {}, out = [];
+  const D = withoutTest(draft) || {}, L = withoutTest(live) || {}, out = [];
   const add = (kind, what, where, go) => out.push({ kind, what, where, go });
   if (!live) { add("changed", "Everything (nothing has been published yet)", "Whole site", { panel: "pages" }); return out; }
 

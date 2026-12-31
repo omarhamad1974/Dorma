@@ -9,6 +9,8 @@ import { Site } from './site';
 import { SECTION_TYPES, SECTION_BLANK, OPT } from './data';
 import { typePicker } from './typepick';
 import { IC, Admin, toast, touch, openPanel, confirmInline, makePage, PAGE_TEMPLATES, secTitle } from './admin';
+import { askName } from './askname';
+import { sectionSuggest } from './names';
 import { keyOf, linksTo, duplicatePage, duplicateSection, nudge, moveSection, deletePage, outlineStats, makeHistory } from './outlinemodel';
 import { designSettings } from './restyle';
 import { blockById } from './blocks';
@@ -155,15 +157,15 @@ function panelOutline(body){
     const sel = h("select", { "aria-label": "Add a section to " + (plain(p.title) || p.id) }, h("option", { value: "", text: "＋ Add section…" }),
       ...Object.entries(SECTION_TYPES).filter(([k]) => k !== "block").map(([k, v]) => h("option", { value: k, text: v.label })));
     sel.addEventListener("change", () => { const t = sel.value; sel.value = ""; sel._tpSync?.(); if (!t || !SECTION_BLANK[t]) return;
-      change("added a " + SECTION_TYPES[t].label + " section to " + (plain(p.title) || p.id), () => { p.sections = p.sections || []; p.sections.push({ id: uid("s"), type: t, ...SECTION_BLANK[t]() }); },
+      change("added a " + SECTION_TYPES[t].label + " section to " + (plain(p.title) || p.id), () => { p.sections = p.sections || []; p.sections.push({ id: uid("s"), type: t, ...SECTION_BLANK[t](), name: sectionSuggest(p, SECTION_TYPES[t].label, p.sections) }); },
         SECTION_TYPES[t].label + " added at the end of " + (plain(p.title) || p.id) + ". Drag it into place or press Jump to design to fill it in."); });
     return h("div", { class: "ol-add" }, typePicker(sel, { kind: "section", action: true }));
   }
   function addPageRow(){
     const sel = h("select", { "aria-label": "Add a page" }, h("option", { value: "", text: "＋ Add page…" }), ...PAGE_TEMPLATES.map(([v, l]) => h("option", { value: v, text: l })));
     sel.addEventListener("change", () => { const v = sel.value; sel.value = ""; sel._tpSync?.(); if (!v) return;
-      const p = change("added a new page", () => makePage(D, v));
-      if (p){ OPEN.add(p.id); draw(); toast("New page #" + p.id + " added at the end. Press Jump to design to set its address and title."); } });
+      askName({ what: "page", taken: D.pages.map(x => x.title), yes: name => { const p = change("added a new page", () => makePage(D, v, name));
+      if (p){ OPEN.add(p.id); draw(); toast("New page #" + p.id + " added at the end. Press Jump to design to fill it in."); } } }); });
     return h("div", { class: "ol-add ol-add-page" }, typePicker(sel, { kind: "pageTemplate", action: true }));
   }
 

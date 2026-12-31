@@ -199,7 +199,7 @@ export function pageId(cfg, title) {
  */
 export function buildPlannedPage(cfg, { rows = [], title = null, category = '', kind = 'service' } = {}, make) {
   const t = title && (str(title) || '').trim() ? title : { en: (PAGE_KINDS.find((k) => k.id === kind) || PAGE_KINDS[0]).label, ar: '' };
-  const page = { id: pageId(cfg, t), title: { en: str(t.en ?? t) || 'New page', ar: (t && t.ar) || '' }, nav: false, layout: 'cinematic', sections: [] };
+  const page = { id: pageId(cfg, t), title: { en: str(t.en ?? t) || (t && t.ar ? '' : 'New page'), ar: (t && t.ar) || '' }, nav: false, layout: 'cinematic', sections: [] };
   if (category) page.category = category;
   rows.filter((r) => r && r.on).forEach((r) => {
     const s = make(r.tid); if (!s) return;

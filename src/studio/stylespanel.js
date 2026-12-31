@@ -7,7 +7,7 @@
    Moving a page swaps every part for the matching part and keeps the words, pictures and buttons. One Undo takes it back. */
 import { oneRow } from './shortphone';
 import { h, plain } from './core';
-import { Admin, card, fieldsFor, makePage, openPanel, toast, touch } from './admin';
+import { Admin, card, fieldsFor, askPage, openPanel, toast, touch } from './admin';
 import { undoToast } from './sitestylepanel';
 import { SECTION_BLANK } from './data';
 import { TEMPLATES } from './blocks';
@@ -35,7 +35,7 @@ export function leaveStyle(page, after = () => {}) {
 }
 /** Makes a new page from one of a style's ready pages and opens it. */
 export function makeStylePage(kind) {
-  before(); const p = makePage(Store.draft, kind); Admin.sel.pages = p.id; touch(); openPanel('pages'); toast('New page made, not in the menu yet. Change its title and words. Undo takes it back.');
+  before(); askPage(Store.draft, kind, (p) => { Admin.sel.pages = p.id; touch(); openPanel('pages'); toast('“' + plain(p.title) + '” made, not in the menu yet. Undo takes it back.'); });
 }
 const DRAW = { press: 'pressHero', street: 'streetGate', table: 'tableAsk', screen: 'screenOpen', show: 'showOpen', wall: 'wallOpen', cover: 'coverOpen' };
 /** What a style looks like, in a tile. */
