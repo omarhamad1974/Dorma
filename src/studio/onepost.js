@@ -11,6 +11,7 @@ import { makerSources, normalizePost, applyTemplate, NETS } from './maker';
 import { normalizeQuick, quickSources, quickWords, quickPlan, quickVideo } from './quickpost';
 import { serviceChoices, coverOf } from './servicesfill';
 import { folderChoices } from './servicesource';
+import { cleanLinks, isLinked, linkTo, unlink } from './planlink';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const tx = (v) => ({ en: isObj(v) ? String(v.en ?? '') : typeof v === 'string' ? v : '', ar: isObj(v) ? String(v.ar ?? '') : '' });
@@ -81,19 +82,56 @@ export function normalizeCompose(p, from = {}) {
     style: q.style, custom: q.custom, logo: q.logo, logoSize: q.logoSize, edgeSpace: q.edgeSpace, overlays: q.overlays, pictures: q.pictures, video: q.video,
     line: q.eyebrow, textOn: q.textOn, button: q.cta, capWay: fresh ? q.captions : p.capWay === 'site' ? 'site' : 'ai', save: q.save, plan: q.plan,
     captions: caps, nets: isObj(p.nets) ? { ...p.nets } : {}, sets: Array.isArray(p.sets) ? p.sets.filter((x) => typeof x === 'string') : null,
-    date: str(p.date), time: str(p.time), status: ['planned', 'drafted', 'scheduled', 'posted'].includes(p.status) ? p.status : 'drafted' };
+    ...cleanLinks(p), date: str(p.date), time: str(p.time), status: ['planned', 'drafted', 'scheduled', 'posted'].includes(p.status) ? p.status : 'drafted' };
 }
 /** The post, as the settings quickpost.js reads. */
 export const asQuick = (P) => ({ ...P, eyebrow: P.line, cta: P.button, captions: P.capWay });
 
 /** Starts the post again from this source: its words, picture and captions. The look, the sizes and the video choices stay. */
 export function startFrom(P, cfg, src) {
-  const Q = asQuick(P);
+  const Q = asQuick(P); if (isLinked(P)) { P.status = 'drafted'; P.nets = {}; } unlink(P); // another post: the calendar entries of the one before stay as they are
   if (!src || src.key === OWN) { P.source = OWN; P.captions = {}; P.sets = null; return P; } // the words stay, to change
   const en = quickWords(cfg, Q, src, 'en'), ar = quickWords(cfg, Q, src, 'ar');
   P.source = src.key; P.name = src.title.en || src.title.ar || '';
   WORDS.forEach((k) => { P.words[k] = { en: en[k] || '', ar: ar[k] || '' }; });
   P.image = src.image || ''; P.captions = {}; P.sets = null; P.date = ''; P.time = '';
+  return P;
+}
+
+/* ---------- starting another post without losing this one ---------- */
+/** True when somebody worked on this post: its words, picture or captions are not simply what its source gives. */
+export function isEdited(P, cfg, src) {
+  if (Object.values(P.captions || {}).some((c) => c && (c.en || c.ar))) return true;
+  if (!src) return WORDS.some((k) => has(P.words[k])) || !!P.image;
+  const Q = asQuick(P), was = { en: quickWords(cfg, Q, src, 'en'), ar: quickWords(cfg, Q, src, 'ar') };
+  return (P.image || '') !== (src.image || '') || ['title', 'text'].some((k) => ['en', 'ar'].some((l) => (P.words[k][l] || '').trim() !== (was[l][k] || '').trim()));
+}
+/** What a post is called on the screen. */
+export const postLabel = (P, lang = 'en') => (P && P.words && P.words.title && (P.words.title[lang] || P.words.title.en || P.words.title.ar)) || (P && P.name) || 'Post';
+/** Keeps the post that is open before another takes its place (plan.lastPost). Untouched ones are not worth keeping. */
+export function keepPost(plan, P, cfg, src) { if (!isEdited(P, cfg, src)) return false; plan.lastPost = copy(P); return true; }
+/** An empty post: the look, the sizes and the video choices stay. */
+export function emptyPost(P) {
+  unlink(P); P.source = OWN; P.name = ''; WORDS.forEach((k) => { P.words[k] = tx(); }); P.image = ''; P.captions = {}; P.sets = null; P.nets = {}; P.date = ''; P.time = ''; P.status = 'drafted';
+  return P;
+}
+/** The post before, to open again; the one open now takes its place when it has something in it. Null when there is none. */
+export function bringBackPost(plan, P, cfg, src) {
+  if (!isObj(plan.lastPost)) return null; const back = normalizeCompose(copy(plan.lastPost)); plan.lastPost = null; keepPost(plan, P, cfg, src); return back;
+}
+/**
+ * A calendar entry opened in Make a post, with the entry's own captions, day and status, tied to every entry of the same post.
+ * made = the settings of the picture on it, when it was made here; src = what it is about, when that is still on the site.
+ */
+export function fromEntries(P, cfg, src, entries, { made = null, picture = '', nets = [] } = {}) {
+  const out = made ? fromSaved(P, made) : startFrom(normalizeCompose(copy(P)), cfg, src);
+  if (!made) { if (!src) { emptyPost(out); out.words.title = { en: entries[0].label || '', ar: '' }; out.name = entries[0].label || ''; } if (picture) out.image = picture; }
+  return linkTo(out, entries, nets);
+}
+/** Captions that are simply the site's words are not the editor's: they keep following the words, and AI may still write them. */
+export function dropSiteCaptions(P, cfg, S, src) {
+  const now = sourceNow(P, cfg, src), bare = { ...P, captions: {} };
+  Object.entries(P.captions).forEach(([n, c]) => ['en', 'ar'].forEach((l) => { if (c[l] != null && c[l] === captionOf(bare, cfg, S, now, n, l)) delete c[l]; }));
   return P;
 }
 
@@ -157,9 +195,9 @@ export const videoSig = (v) => JSON.stringify(v);
 
 /** A picture saved from Post pictures or from this screen, opened again. */
 export function fromSaved(P, s) {
-  if (isObj(s) && isObj(s.words)) return normalizeCompose({ ...copy(s), date: '', time: '' });
+  if (isObj(s) && isObj(s.words)) return normalizeCompose({ ...copy(s), date: '', time: '', links: {}, linked: null });
   const o = normalizePost(s), out = normalizeCompose({ ...copy(P), source: o.source || OWN, name: o.name, words: { eyebrow: o.eyebrow, title: o.title, text: o.text, cta: o.cta }, image: o.image, lang: o.lang, template: o.template,
-    style: o.style, custom: o.custom, logo: o.logo, logoSize: o.logoSize, edgeSpace: o.edgeSpace, overlays: o.overlays, sets: null, date: '', time: '',
+    style: o.style, custom: o.custom, logo: o.logo, logoSize: o.logoSize, edgeSpace: o.edgeSpace, overlays: o.overlays, sets: null, date: '', time: '', links: {}, linked: null,
     captions: Object.fromEntries(Object.entries(o.captions).map(([n, c]) => [n, Object.fromEntries(Object.entries(c).filter(([, v]) => v))])),
     pictures: o.nets.map((n) => ({ id: 'q-' + n, on: true, net: n, ...o.per[n] })) });
   return out;

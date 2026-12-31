@@ -14,7 +14,7 @@ import { libraryUrl, mediaUrl, modelThumb, flowBlock, hexOk, iconSvg, LANGS, isT
 import { gsap } from 'gsap';
 import { hiddenBy, insteadNow, isSpot } from './spotlight';
 import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotlight pages: a temporary page instead of the site or before it
-import { Store, Social, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval, listSites, copyFilesToSite } from './store';
+import { Store, Social, loadSocial, scheduleSocialSave, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval, listSites, copyFilesToSite } from './store';
 import { boardOnlyPerms, loginName, panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
@@ -115,7 +115,7 @@ import { addBlock, PAGE_STARTERS, starterSections, starterHero, shownTemplates, 
 import { fitTemplate } from './templatefit';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
 import { insertAt } from './pagetools';
-import { makeDraftHistory, replaceInPlace } from './history';
+import { makeDraftHistory, replaceInPlace, undoScope, undoTargets, planBefore } from './history';
 import { sectionMenuItems, bulkBar, pageLookButtons, undoTools } from './sectiontools';
 import { pagesBulkButton, pagesBulkCard } from './pagebulkpanel';
 import { postsBulkButton, postsBulkCard } from './postbulkpanel';
@@ -150,7 +150,7 @@ import { glanceCard } from './glancepanel';
 import { TONE_OPTIONS } from './modeltone';
 import { changeMapCard } from './changemappanel';
 import { categoryDrop, DRAG_TYPE } from './catdrop';
-import { LIB_SIZES, libSize, markCounts, markWords, setLibSize, sizePx } from './libcount';
+import { LIB_SIZES, clearFilters, filtersOn, libSize, markCounts, markWords, setLibSize, sizePx } from './libcount';
 import { tabRow, comboOf, partsShown, tabHeads } from './tabcombos';
 import { scaleOn } from './typescale';
 import { WORKSPACES, workspaceOf, groupsForWorkspace } from './workspaces';
@@ -247,17 +247,33 @@ let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What ch
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
 function touch(opts={}){ scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); watchServices(); }
 /* ---------- Undo and Redo (history.js): a step is taken a moment after the last change ---------- */
-let HIST=null, histT=0, UT=null;
+/* The site draft and the social plan each have their own history; undoScope (history.js) says which one the open tab uses. */
+let HIST=null, histT=0, UT=null, PLAN=null, planT=0, planQuiet=false, tabSince=0;
 function noteChange(){ clearTimeout(histT);
   const step=()=>{ if (HIST) HIST.commit(); if (UT) UT._sync(); };
   if (typing(document.activeElement)) histT=setTimeout(step,700); else step(); } // typing groups into one step; a click is a step of its own
-function stepHistory(dir){
-  if (!HIST) return; clearTimeout(histT);
-  const moved=dir<0?HIST.undo():HIST.redo();
-  if (!moved){ toast(dir<0?"Nothing to undo.":"Nothing to redo."); if (UT) UT._sync(); return; }
+/* the social plan: changes are steps too, but what a screen fills in while it is drawn is not */
+function notePlan(what){
+  if (what==="elsewhere"){ clearTimeout(planT); if (PLAN) PLAN.reset(); if (UT) UT._sync(); return; } // another device's posts are never undone from here
+  if (!PLAN) return;
+  if (what==="drawn"){ clearTimeout(planT); planQuiet=false; PLAN.settle(); if (UT) UT._sync(); return; }
+  if (planQuiet) return; clearTimeout(planT);
+  const step=()=>{ PLAN.commit(); if (UT) UT._sync(); };
+  if (typing(document.activeElement)) planT=setTimeout(step,700); else step(); }
+function watchPlan(){ Social.watch=notePlan; void loadSocial().then(()=>{ if (PLAN&&PLAN._for===Social.data) return;
+  PLAN=makeDraftHistory({read:()=>Social.data,write:v=>replaceInPlace(Social.data,planBefore(v,Social.data))},{limit:30}); PLAN._for=Social.data; PLAN.reset(); if (UT) UT._sync(); }).catch(()=>{ /* Social says so itself */ }); }
+/** scope: what the press is for; an open Edit on page panel is always about the site. */
+const undoNow=(dir,scope=PE&&PE.isOpen()?"site":undoScope(Admin.panel))=>undoTargets(scope,{site:HIST,plan:PLAN},dir,tabSince);
+function stepHistory(dir,scope){
+  if (!HIST) return; clearTimeout(histT); clearTimeout(planT); HIST.commit(); if (PLAN&&!planQuiet) PLAN.commit();
+  const list=undoNow(dir,scope), moved=list.map(x=>dir<0?x.undo():x.redo()).some(Boolean);
+  if (!moved){ toast(dir<0?"Nothing to undo here.":"Nothing to redo here."); if (UT) UT._sync(); return; }
   if (PE) PE.close(true);
-  applyTheme(Store.draft); scheduleSave();
-  const y=scrollY; openPanel(Admin.panel); requestAnimationFrame(()=>scrollTo(0,y));
+  const site=list.includes(HIST), plan=list.includes(PLAN);
+  if (site){ applyTheme(Store.draft); scheduleSave(); }
+  if (plan){ planQuiet=true; scheduleSocialSave(); }
+  const y=scrollY; openPanel(Admin.panel); if (plan) planQuiet=undoScope(Admin.panel)!=="site"; // until the tab is drawn again
+  requestAnimationFrame(()=>scrollTo(0,y));
   clearTimeout(histT); HIST.settle(); if (UT) UT._sync();
   updateTop(); toast(dir<0?"Undone.":"Redone.");
 }
@@ -289,6 +305,7 @@ async function renderAdmin(){
   catch(e){ app.textContent=""; app.append(h("div",{class:"adm-missing-site",style:"padding:40px;max-width:640px"},h("h1",{text:"This site isn't here"}),
     h("p",{text:(e&&e.message)||"The site couldn't be opened."}),h("p",{},h("a",{class:"btn primary",href:location.pathname+"#admin",text:"Open Dorma's studio"})))); return; }
   if (!HIST||HIST._for!==Store.draft){ HIST=makeDraftHistory({read:()=>Store.draft,write:v=>replaceInPlace(Store.draft,v)}); HIST._for=Store.draft; HIST.reset(); Admin.hist=HIST; }
+  if (tabOk("social")) watchPlan();
   watchUndoKeys();
   if (tok!==renderTok) return; // a newer render started while the draft was loading
   app.textContent="";
@@ -323,7 +340,7 @@ async function renderAdmin(){
   /* Edit on page: a tap in the live preview opens a side panel with that text or picture (pageedit.js); "Open full editor" there uses Wayfinding's goPick */
   PE=mountPageEdit($(".adm"),{lp:()=>LP,goPick:d=>WF&&WF.goPick(d),flowFields:flowItemSchema});
   LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),pickGaps:()=>PE.gaps(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
-  Admin.undo=()=>stepHistory(-1); // Edit on page: the Undo on its toasts
+  Admin.undo=scope=>stepHistory(-1,scope); // Edit on page: the Undo on its toasts
   Admin.focusSec=id=>LP&&LP.focus(id);
   Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Site map: Da Vinci on a section row (pageedit.js picker)
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
@@ -529,7 +546,7 @@ function openPanel(k){
   if (k==="carousels"&&Admin.sel.carousels){ const at=carouselPlace(Store.draft,Admin.sel.carousels); Admin.sel.carousels=null; if (at){ k=at.panel; Admin.sel.pages=at.sel; Admin.openSec=at.section; } }
   if (!PANELS.some(p=>p[0]===k)) k="pages";
   if (!tabOk(k)) k=firstTab();
-  if (cpClose) cpClose(); stopPreviews(); stopTry(); setTileLook(tileLook(Store.draft)); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); Admin.panel=k; Admin.refresh=null; if (k!=="dish") boardOnly(false); else if (Admin.dishOnly){ Admin.dishOnly=false; boardOnly(true); } const G=groupOf(k); lastSub[G[0]]=k;
+  if (cpClose) cpClose(); stopPreviews(); stopTry(); setTileLook(tileLook(Store.draft)); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); if (Admin.panel!==k||!tabSince) tabSince=Date.now(); if (PLAN&&!planQuiet) PLAN.commit(); Admin.panel=k; Admin.refresh=null; if (k!=="dish") boardOnly(false); else if (Admin.dishOnly){ Admin.dishOnly=false; boardOnly(true); } const G=groupOf(k); lastSub[G[0]]=k;
   $$(".adm-side button[data-g],.adm-mobile-nav button[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g===G[0]));
   applyStudioLook($(".adm"),G[0]); // area colour and list style (studiolook.js)
   closePop();
@@ -547,7 +564,7 @@ function openPanel(k){
     if (combo&&parts.length>1){ lastPart[combo.id]=k;
       sub.append(h("div",{class:"tab-parts",role:"group","aria-label":combo.label},...parts.map(([p,l])=>h("button",{type:"button",class:"chip"+(p===k?" on":""),"aria-pressed":String(p===k),text:l,onclick:()=>openPanel(p)})))); }
     sub.append(comfortTools({body:()=>$("#admBody"),panel:()=>Admin.panel}));
-    UT=undoTools({undo:()=>stepHistory(-1),redo:()=>stepHistory(1),can:()=>({undo:!!HIST&&(HIST.canUndo()||false),redo:!!HIST&&HIST.canRedo()})}); sub.append(UT); }
+    UT=undoTools({undo:()=>stepHistory(-1),redo:()=>stepHistory(1),can:()=>({undo:!!undoNow(-1).length,redo:!!undoNow(1).length})}); sub.append(UT); }
   const body=$("#admBody"); if (!body) return; body.textContent=""; body.className="adm-body p-"+k; disposePage();
   /* Limited roles: View only, or words and pictures only, on this tab. The database refuses anything else anyway. */
   const lv=panelLevel(Store.perms,k), wo=wordsOnly(Store.perms,k); Admin.wordsOnly=wo; Admin.readOnly=lv==="view";
@@ -937,7 +954,7 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
       h("span",{class:"mono",text:"into"}),sel)); }
   /* Social's own files are left out until asked for (or the social category is opened) */
   const nSocial=countSocial(D,libFilter(D.media,{kinds,social:true}));
-  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and carousels made in Social. They're kept out of the pickers so they don't end up on the site by mistake."},h("input",{type:"checkbox",checked:PICK.social,onchange:e=>{ PICK.social=e.target.checked; draw(); }}),"Show social files ("+nSocial+")"):null;
+  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and swipe pictures made in Social. They're kept out of the pickers so they don't end up on the site by mistake."},h("input",{type:"checkbox",checked:PICK.social,onchange:e=>{ PICK.social=e.target.checked; draw(); }}),"Show social files ("+nSocial+")"):null;
   outer.append(use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,socialT,countEl));
   const draw=()=>{ g.textContent=""; usage=mediaUsage(D); drawUse(); fillCats(); PICK.kind=typeGroup(PICK.kind); drawTypes();
     const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q,social:true}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
@@ -2660,10 +2677,13 @@ function panelMedia(body){
       try { const r=await fetch(mediaUrl(m),{method:"HEAD",cache:"no-store"}); const b=+r.headers.get("content-length"); if (r.ok&&b>0) m.bytes=b; } catch { /* the other site doesn't allow it */ } }
     sizeBtn.disabled=false; sizeBtn.textContent="Read missing sizes"; const got=todo.filter(m=>m.bytes).length; touch(); drawGrid(); toast(got===todo.length?"Read "+got+" sizes.":"Read "+got+" of "+todo.length+" sizes. Some linked sites don't say."); });
   const nSocial=countSocial(D,D.media);
-  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and carousels made in Social. They're kept out of this view and the pickers so they don't end up on the site by mistake. Opening the social media category shows them too, and Social → Saved always lists them."},h("input",{type:"checkbox",checked:LIB.social,onchange:e=>{ LIB.social=e.target.checked; drawKinds(); drawGrid(); }}),"Show social files ("+nSocial+")"):null;
+  const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and swipe pictures made in Social. They're kept out of this view and the pickers so they don't end up on the site by mistake. Opening the social media category shows them too, and Social → Saved always lists them."},h("input",{type:"checkbox",checked:LIB.social,onchange:e=>{ LIB.social=e.target.checked; drawKinds(); drawGrid(); }}),"Show social files ("+nSocial+")"):null;
   const filters=h("div",{class:"lib-filters"},useSel,markSel,Store.siteId?"":divSel,sortSel,search,hiddenT,socialT);
   const sizes=h("div",{class:"media-pick-size",role:"group","aria-label":"Picture size"});
-  const tools=h("div",{class:"lib-filters lib-tools"},selBtn,dupBtn,sizeBtn,h("span",{class:"lib-sizes"},"Picture size",sizes));
+  /* the filters stay on when you leave the Library and come back, so what is on is said and cleared in one press */
+  const clearAll=()=>{ clearFilters(LIB); if (LIB.sort==="dupes") LIB.sort="newest"; openPanel("media"); };
+  const clearBtn=h("button",{type:"button",class:"btn sm lib-clear",hidden:true,onclick:clearAll});
+  const tools=h("div",{class:"lib-filters lib-tools"},clearBtn,selBtn,dupBtn,sizeBtn,h("span",{class:"lib-sizes"},"Picture size",sizes));
   /* Category drop-down (catdrop.js): every category with its files and how many are marked For the website; pictures can be dropped on it */
   const countsOf=id=>markCounts(libFilter(D.media,{cat:id,hidden:LIB.hidden,social:LIB.social}));
   const catDrop=categoryDrop({ cfg:D, value:()=>LIB.cat, hidden:()=>LIB.hidden, count:countsOf, onPick:id=>{ LIB.cat=id; drawFilters(); drawGrid(); },
@@ -2722,11 +2742,12 @@ function panelMedia(body){
     const nd=new Set([...dupes.values()].map(g=>g.key)).size;
     dupBtn.className="chip"+(LIB.dupes?" on":""); dupBtn.textContent=(LIB.dupes?"Showing possible duplicates":"Possible duplicates")+" ("+dupes.size+(nd?" in "+nd+" groups":"")+")";
     selBtn.className="chip"+(LIB.selecting?" on":""); selBtn.textContent=LIB.selecting?"Done selecting":"Select several";
+    const nOn=filtersOn(LIB); clearBtn.hidden=!nOn; clearBtn.innerHTML=IC.x+"Clear filters ("+nOn+")";
     drawStrip(); drawBulk();
     const list=shownList();
     const free=D.media.filter(m=>!isDoc(m)&&!m.hidden&&!usage.has(m.id)).length;
     countEl.textContent=list.length+" of "+D.media.length+" items · "+free+" pictures not used on the site yet · "+markWords(countsOf(LIB.cat));
-    if (!list.length) grid.append(h("p",{class:"adm-intro",text:LIB.dupes?"No duplicates found here.":"Nothing matches. Add files on GitHub (below), or change the filters."}));
+    if (!list.length) grid.append(h("p",{class:"adm-intro"},LIB.dupes?"No duplicates found here. ":nOn?"Nothing matches the filters that are on. ":"Nothing here yet. Add files on GitHub (below). ",nOn?h("button",{type:"button",class:"btn sm",text:"Clear filters",onclick:clearAll}):null));
     /* Pages of 48: a new filter starts at page 1; picking an item keeps its page */
     const sig=[LIB.cat,LIB.kind,LIB.q,LIB.hidden,LIB.social,LIB.use,LIB.mark,LIB.div,LIB.sort,LIB.dupes].join("|"); if (sig!==LIB.sig){ LIB.sig=sig; LIB.page=0; }
     const I=pageInfo(list.length,LIB_PAGE,LIB.page); LIB.page=I.page; libPager.textContent="";

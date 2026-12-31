@@ -7,7 +7,7 @@ import { PrintCosts, loadPrintCosts, schedulePrintCosts } from './store';
 import { IC, Admin, card, toast } from './admin';
 import { askConfirm } from './confirmdlg';
 import { printVoice } from './printvoicepanel';
-import { LISTS, LIST_KEYS, PARTS, PER, RULES, OFF_FOR, JOB_KINDS, JOB_BLANK, JOB_STARTS, TABLE_QTYS, num, nums, fmt, cleanRow, cleanCosts, cleanJob, startRows, shownRows, paperName, costed, costOf,
+import { LISTS, LIST_KEYS, PARTS, PER, RULES, OFF_FOR, JOB_KINDS, JOB_BLANK, isBlankJob, JOB_STARTS, TABLE_QTYS, num, nums, fmt, cleanRow, cleanCosts, cleanJob, startRows, shownRows, paperName, costed, costOf,
   priceJob, priceTable, jobWords, writeCosts, readCosts, mergeCosts, costChanges, addHistory, readDate, sayDate } from './printcost';
 
 const KEY = 'dorma.printJob', V = { view: 'job', list: 'papers', job: null };
@@ -28,7 +28,7 @@ export function panelPrintCosts(body) {
   const box = h('div', { class: 'pc' }, h('p', { class: 'hint', text: 'Loading your costs…' })); body.append(box);
   void loadPrintCosts().then(() => {
     if (PrintCosts.missing) { box.textContent = ''; box.append(h('p', { class: 'hint', text: 'Your costs could not be loaded, so they can\'t be shown or changed now. Reload the studio and try again.' })); return; }
-    V.job = readJob(); V.voice = printVoice({ costs: C, job: () => V.job, use: (job) => { V.job = job; keepJob(); if (V.view === 'job') draw(); } }); if (!shownRows(C().papers).length && !shownRows(C().materials).length) V.view = 'costs';
+    V.job = readJob(); V.again = !isBlankJob(V.job); V.voice = printVoice({ costs: C, job: () => V.job, use: (job) => { V.job = job; keepJob(); if (V.view === 'job') draw(); } }); if (!shownRows(C().papers).length && !shownRows(C().materials).length) V.view = 'costs';
     draw();
   });
   function draw() {
@@ -53,9 +53,11 @@ function jobView(box, redraw) {
   const set = (k, v, again) => { j[k] = v; byHand(); if (again) redraw(); else answer(); };
   const first = (list, k) => { const rows = shownRows(C()[list]); if (rows.length && !rows.some((r) => r.id === j[k])) j[k] = (rows.find((r) => costed(list, r)) || rows[0]).id; return rows; };
   const missing = (words, list) => h('button', { type: 'button', class: 'btn sm', html: IC.plus + words, onclick: () => go(list) });
-  const byHand = () => { keepJob(); V.voice.edited(); };
+  const byHand = () => { V.again = false; keepJob(); V.voice.edited(); };
   const starts = h('select', { 'aria-label': 'Start from a usual job' }, h('option', { value: '', text: 'Start from a usual job…' }), ...JOB_STARTS.map(([l], i) => h('option', { value: String(i), text: l })));
   starts.addEventListener('change', () => { if (starts.value === '') return; const s = JOB_STARTS[+starts.value][1]; V.job = cleanJob({ ...JOB_BLANK(s.kind), paper: j.paper, coverPaper: j.coverPaper, bind: j.bind, material: j.material, ...s }); byHand(); redraw(); });
+  left.append(h('div', { class: 'pc-row pc-new' }, h('button', { type: 'button', class: 'btn sm primary', html: IC.plus + 'New job', title: 'Clears the sizes, the quantity, the finishing and any special margin', onclick: () => { V.job = JOB_BLANK(j.kind); keepJob(); V.voice.fresh(); redraw(); } }),
+    V.again ? h('span', { class: 'hint', text: 'This is the last job you priced on this device.' }) : null));
   left.append(chips('Kind of job', JOB_KINDS, j.kind, (k) => { if (k === j.kind) return; V.job = cleanJob({ ...JOB_BLANK(k), paper: j.paper, material: j.material, bind: j.bind }); byHand(); redraw(); }), starts);
   const cm = { 'aria-describedby': 'pc-cm' };
   const grid = h('div', { class: 'pc-grid' }, field(j.kind === 'booklet' ? 'Page width (cm)' : 'Width (cm)', numBox(j.w, (v) => set('w', v), cm)), field(j.kind === 'booklet' ? 'Page height (cm)' : 'Height (cm)', numBox(j.h, (v) => set('h', v), cm)), field('Quantity', numBox(j.qty, (v) => set('qty', v))));
@@ -80,6 +82,9 @@ function jobView(box, redraw) {
 
   function answer() {
     const p = priceJob(C(), j), money = (n) => fmt(n) + cur(); right.textContent = '';
+    /* a margin typed for one job stays with it, so it is said out loud and is one press to drop */
+    if (num(j.margin) != null) { const own = priceJob(C(), { ...j, margin: '' }).pct;
+      if (own !== num(j.margin)) right.append(h('div', { class: 'pc-own', role: 'note' }, h('span', { text: 'This job has its own margin of ' + fmt(num(j.margin)) + '%' + (own == null ? '.' : ', not your usual ' + fmt(own) + '%.') }), h('button', { type: 'button', class: 'btn sm', text: own == null ? 'Remove it' : 'Use my usual margin', onclick: () => { j.margin = ''; byHand(); redraw(); } }))); }
     if (p.ok) {
       right.append(h('div', { class: 'pc-price' }, h('small', { text: p.withVat ? 'Price with VAT' : 'Price before VAT' }), h('b', { text: money(p.total) }),
         h('span', { text: p.m2 ? money(Math.round(p.total / p.m2 * 100) / 100) + ' for each m²' : fmt(p.each, p.each < 1 ? 3 : 2) + cur() + ' each' })));

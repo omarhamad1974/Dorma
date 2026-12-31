@@ -16,13 +16,13 @@ const list = (v, max = 40) => (Array.isArray(v) ? [...new Set(v.map((x) => str(x
 const whole = (v, d) => { const n = Math.round(+v); return v !== '' && v != null && isFinite(n) && n >= 0 ? Math.min(n, 999) : d; };
 
 /** What a topic can become: key, name, the marks used for it in the file. */
-export const KINDS = [['article', 'Article'], ['linkedin', 'LinkedIn post'], ['facebook', 'Facebook post'], ['instagram', 'Instagram post'], ['carousel', 'Carousel'], ['video', 'Short video']];
+export const KINDS = [['article', 'Article'], ['linkedin', 'LinkedIn post'], ['facebook', 'Facebook post'], ['instagram', 'Instagram post'], ['carousel', 'Swipe pictures'], ['video', 'Short video']];
 export const KIND_IDS = KINDS.map((k) => k[0]);
 export const kindName = (k) => (KINDS.find((x) => x[0] === k) || ['', k])[1];
 export const GOALS = ['Awareness', 'Trust', 'Enquiries'];
 export const STATUSES = [['idea', 'Idea'], ['approved', 'Approved'], ['parked', 'Set aside']];
 /** Monthly targets of a division. */
-export const TARGETS = [['topics', 'New topics'], ['articles', 'Articles'], ['linkedin', 'LinkedIn posts'], ['social', 'Facebook and Instagram posts'], ['carousels', 'Carousels'], ['videos', 'Short videos'], ['projects', 'Project showcases']];
+export const TARGETS = [['topics', 'New topics'], ['articles', 'Articles'], ['linkedin', 'LinkedIn posts'], ['social', 'Facebook and Instagram posts'], ['carousels', 'Swipe pictures'], ['videos', 'Short videos'], ['projects', 'Project showcases']];
 
 /* ---------- divisions and pillars ---------- */
 const P = (id, en, ar, share, about, series) => ({ id, name: { en, ar }, share, about, series: series.split('; '), hidden: false });

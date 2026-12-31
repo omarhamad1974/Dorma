@@ -32,6 +32,10 @@ const SIZE_SHORT = { landscape:"wide", vertical:"portrait", portrait:"4:5", squa
 /** Opens Video templates on one saved video (from Social › Saved). */
 function openVt(id){ const S=VT(); if (S.projects.some(p=>p.id===id)) S.cur=id; save(); openPanel("socialTemplates"); }
 
+/** Is this video still there? Adds one made elsewhere (Campaign builder) and gives its id. */
+const hasVt = id => !!id&&VT().projects.some(p=>p.id===id);
+function addVt(p){ VT().projects.unshift(p); save(); return p.id; }
+
 function panelVideoTemplates(body){
   withSocial(body,()=>{
     const D=Store.draft, S=VT(), langs=siteLangs();
@@ -307,4 +311,4 @@ function panelVideoTemplates(body){
   });
 }
 
-export { panelVideoTemplates, openVt };
+export { panelVideoTemplates, openVt, addVt, hasVt };

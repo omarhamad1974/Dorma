@@ -92,7 +92,7 @@ export function mountPageEdit(root, api) {
   function undoToast(msg, stay = false) {
     document.querySelectorAll('.pe-undo').forEach((t) => t.remove());
     const t = h('div', { class: 'pe-undo', role: 'status' }, h('span', { text: msg }),
-      h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo(); const lp = api.lp(); if (!stay && lp && lp.pick) lp.pick(); } }));
+      h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo('site'); const lp = api.lp(); if (!stay && lp && lp.pick) lp.pick(); } }));
     document.body.append(t);
     setTimeout(() => t.remove(), 7000);
   }
@@ -105,7 +105,7 @@ export function mountPageEdit(root, api) {
     const body = panel.querySelector('.pe-body'), parts = panel.querySelector('.pe-parts'), foot = panel.querySelector('.pe-foot');
     if (parts) parts.remove(); if (foot) foot.textContent = '';
     if (body) { body.textContent = ''; body.append(h('p', { class: 'pe-gone', text: msg }), h('p', { class: 'pe-tip', text: 'Tap any part in the preview to carry on, or use + Add section here between sections.' })); }
-    if (foot) foot.append(h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { if (Admin.undo) Admin.undo(); const lp = api.lp(); if (lp && lp.pick) lp.pick(); } }));
+    if (foot) foot.append(h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { if (Admin.undo) Admin.undo('site'); const lp = api.lp(); if (lp && lp.pick) lp.pick(); } }));
     act = null;
   }
 
@@ -324,7 +324,7 @@ export function mountPageEdit(root, api) {
   function magicToast(msg, { again, others }) {
     document.querySelectorAll('.pe-undo').forEach((t) => t.remove());
     const t = h('div', { class: 'pe-undo pe-magic', role: 'status' }, h('span', { text: msg }),
-      h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo(); } }),
+      h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo('site'); } }),
       h('button', { type: 'button', class: 'btn sm', text: 'Another', title: 'Three new designs, one picked (or say the magic word again)', onclick: () => { t.remove(); again(); } }),
       others ? h('button', { type: 'button', class: 'btn sm', text: 'See the other 2', title: 'The two designs that were not picked, side by side', onclick: () => { t.remove(); others(); } }) : null);
     document.body.append(t);
