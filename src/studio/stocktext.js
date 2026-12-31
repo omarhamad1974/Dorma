@@ -46,7 +46,7 @@ export function stockMedia(p, { id, category, query="", file=null, now=new Date(
   /** @type {Record<string, any>} */
   const credit={ provider:p.provider, site:PROVIDER_NAME[p.provider], author:p.author||"", authorUrl:p.authorUrl||"", pageUrl:p.pageUrl||"",
     licence:LICENCE[p.provider], licenceUrl:LICENCE_URL[p.provider], line:creditLine(p.provider,p.author) };
-  const m={ id, label:stockLabel(p,query), kind:"image", category, tags:(p.tags||[]).map(t=>String(t).toLowerCase()).filter(Boolean).slice(0,8),
+  const m={ id, label:stockLabel(p,query), kind:"image", category, tags:[], // the photo site's own search words never become labels: labels are the editor's
     alt:String(p.alt||"").trim().slice(0,200), caption:credit.line, added:now, credit, stock:{ provider:p.provider, id:String(p.id) } };
   if (file){ m.assetId=file.assetId; m.url=file.url; if (file.bytes) m.bytes=file.bytes; if (file.w){ m.w=file.w; m.h=file.h; } }
   else { m.ext=p.full; if (p.width){ m.w=p.width; m.h=p.height; } }
