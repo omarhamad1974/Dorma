@@ -68,7 +68,7 @@ Code notes that belong to those plans:
 | #315 | One recording over several slides (`voicerange.js`); tall videos keep the lowest **third** free, shaded on the preview (was a fifth). Step 1 of the ChatGPT "35 visuals"; step 2 = eight visuals in three merges (Omar, 31 Dec: merge each when done, and update this file and `CLAUDE.md` with every merge) |
 | #316 | Two new sections: Photo with points to tap, Magnifying glass (`photodetail.js`) |
 | #317 | Checklist to an enquiry (`checklist.js`); Honeycomb and Folders as Services designs, Honeycomb as a flow design (`honeycomb.js`) |
-| #322 | Rolling billboard carousel (`billboardsite.js`), Scratch to reveal (`scratch.js`) (ChatGPT batch 3, stage 4) |
+| #323 | Rolling billboard carousel (`billboardsite.js`), Scratch to reveal (`scratch.js`) (ChatGPT batch 3, stage 4) |
 | #321 | Puzzle look of the checklist (`puzzle.js`), Gearbox flow (ChatGPT batch 3, stage 3) |
 | #320 | Card dealer carousel and the post layout with the big title on top (ChatGPT batch 3, stage 2) |
 | #319 | Website openings from ChatGPT batch 3 (`openings.js`) |
