@@ -51,6 +51,8 @@ export const FROM_TREE = {
   'services-columns': (cfg, sec) => listed(sec),
   'services-cards': (cfg, sec) => listed(sec),
   'services-tiles': (cfg, sec) => listed(sec),
+  'services-honeycomb': (cfg, sec) => listed(sec),
+  'services-folders': (cfg, sec) => listed(sec),
   'division-intro': (cfg, sec, [co]) => {
     Object.assign(sec, { title: co.label || co.id, text: co.text || sec.text, media: pic(cfg, co), button: explore(cfg, co) });
     sec.items = under(cfg, co, 6).map((c) => ({ title: c.label || c.id, text: '', action: serviceAction(cfg, c).action, icon: c.icon || '' }));

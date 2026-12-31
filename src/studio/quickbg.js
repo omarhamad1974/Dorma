@@ -29,7 +29,7 @@ const CARDS = new Set(['grid', 'cards', 'features', 'quotes', 'catalog', 'blog',
 const ITEMS = new Set(['grid', 'cards', 'features', 'quotes', 'catalog', 'team', 'steps', 'bento']);
 
 export const canSectionBg = (sec) => !!sec && !FULL.has(sec.type);
-export const canCardBg = (sec) => !!sec && CARDS.has(sec.type) && !(sec.type === 'services' && ['hub', 'index', 'zigzag', 'numbers'].includes(sec.layout)); // those Services designs are rows or a map, not cards
+export const canCardBg = (sec) => !!sec && CARDS.has(sec.type) && !(sec.type === 'services' && ['hub', 'index', 'zigzag', 'numbers', 'honeycomb', 'folders'].includes(sec.layout)); // those Services designs are rows or a map, not cards
 /** Designs where a card can be one full photo with white words on it: that photo stays the card's background. */
 export const photoCards = (sec) => !!sec && ((sec.type === 'services' && ['tiles', 'mosaic', 'feature', 'panels'].includes(sec.layout)) || (sec.type === 'bento' && !['below', 'panel'].includes(sec.look)) || (sec.type === 'cards' && styleKind(sec) === 'overlay'));
 export const canItemBg = (sec, item) => !!sec && ITEMS.has(sec.type) && Array.isArray(sec.items) && (item === undefined || sec.items.includes(item));

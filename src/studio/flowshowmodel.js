@@ -5,10 +5,11 @@
                 'plain' simple: small buttons, as always
    flow.auto = seconds each item stays before the next one (0 = waits for a tap); flow.picSide = '' start / 'end'. */
 
-export const FLOW_SHOW = { orbit: 'wheel', path: 'road', timeline: 'story', tabs: 'panels' };
+export const FLOW_SHOW = { orbit: 'wheel', path: 'road', timeline: 'story', tabs: 'panels', comb: 'comb' };
 /** What a flow is drawn as: 'wheel' | 'road' | 'story' | 'panels', or '' for the simple look. */
 export function showKind(cfg, flow, display = '') {
   if (!flow || !(flow.items || []).length) return '';
+  if (flow.design === 'comb' && flow.look !== 'plain' && !['tabs', 'reveal'].includes(display || flow.display || 'row')) return 'comb'; // a honeycomb has no small look of its own
   const site = cfg && cfg.motion && cfg.motion.deco && cfg.motion.deco.flowLook, look = flow.look || site || '';
   if (look !== 'show') return '';
   const mode = display || flow.display || 'row';
@@ -16,7 +17,7 @@ export function showKind(cfg, flow, display = '') {
 }
 /** Seconds an item stays; 0 = it waits. The story follows the scroll, so it has none. */
 export function autoSecs(flow, kind) {
-  if (kind === 'story') return 0;
+  if (kind === 'story' || kind === 'comb') return 0;
   const v = flow && flow.auto; if (v === '' || v == null || isNaN(+v)) return 5;
   return +v <= 0 ? 0 : Math.min(60, Math.max(1.5, +v));
 }
