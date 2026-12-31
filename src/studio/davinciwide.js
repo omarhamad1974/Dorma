@@ -87,7 +87,7 @@ const carousel = (id, set = () => ({}), slide = {}) => (X) => {
   }
   s.headIn = choose('headIn', X.mood.headIn, X.rng); return s;
 };
-/** The carousel that follows the page's style, in one of its five looks. */
+/** The carousel that follows the page's style, in one of its looks. */
 const slides = (look) => (X) => {
   const s = { ...blankSection('styleSlides'), id: X.uid('s'), type: 'styleSlides', look, eyebrow: clone(X.M.eyebrow || ''), title: clone(X.M.title || ''), auto: pick([0, 5, 7], X.rng), tone: '', limit: 8 };
   if (tree(X) && look !== 'strip') return { ...s, source: 'tree', category: X.cat };
@@ -111,6 +111,9 @@ const CAROUSELS = [
   E('posters', 'colour', 'Posters', LIVELY, (X) => photos(X), slides('posters')),
   E('strip', 'picture', 'Wide pictures in a strip', LIVELY, (X) => photos(X), slides('strip')),
   E('spread', 'words', 'Magazine pages', ALL, (X) => photos(X) && listed(X), slides('spread')),
+  E('panels', 'picture', 'Panels that open wide', ALL, (X) => photos(X), slides('panels')),
+  E('reel', 'picture', 'Filmstrip with stages', LIVELY, (X) => photos(X), slides('reel')),
+  E('window', 'layout', 'A big round window', ALL, (X) => photos(X), (X) => ({ ...slides('window')(X), tone: pick(['pop', 'deep', ''], X.rng) })),
   E('shelf', 'list', 'A calm row of cards', ['close'], (X) => photos(X), slides('shelf')),
   E('stage', 'words', 'Rounded stage, giant title', ALL, () => true, carousel('', (X) => ({ fresh: 'poster', freshPaint: X.level === 'close' ? 'calm' : '' }))),
   E('circle', 'layout', 'Words beside a round picture', ALL, () => true, carousel('', (X) => ({ layout: 'side', sideShape: pick(['circle', 'ring'], X.rng) }))),
