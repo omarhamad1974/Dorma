@@ -199,7 +199,7 @@ function flowItems(M, uid, n = 5) {
 export function wowFlow(M, md, rng, uid, { display = null, name = '' } = {}) {
   const design = choose('flowDesign', ['orbit', 'path', 'timeline', 'row', 'orbit', 'path'], rng);
   const disp = display !== null ? display : any(['tabs', 'reveal', 'row', 'tabs'], rng);
-  return { id: uid('f'), name: name || (P(M.title) ? P(M.title) + ' flow' : 'Wow flow'), separator: any(['dots3', 'chevron', 'line', 'none'], rng), size: any(['m', 'l'], rng), design,
+  return { id: uid('f'), name: name || (P(M.title) ? P(M.title) + ' flow' : 'Wow flow'), separator: any(['dots3', 'chevron', 'line', 'none'], rng), size: any(['m', 'l'], rng), design, look: M.items.length >= 3 && picsFor(M).length >= 3 ? 'show' : '', // big and moving (flowshow.js) where a flow has the room
     progress: design === 'path' || design === 'timeline', display: disp, details: true,
     anim: { mode: 'items', preset: any(md.flow, rng), duration: 0.8, stagger: 0.12, delay: 0 }, custom: { anim: true, colors: false }, colors: {},
     items: flowItems(M, uid) };

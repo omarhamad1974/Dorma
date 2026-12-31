@@ -433,7 +433,7 @@ export function surpriseScene(draft, s) {
   cfg.flows = [...(cfg.flows || []), ...clone(s.flows || [])];
   const secs = s.kind === 'page' ? clone(s.page.sections) : s.kind === 'flow' ? [{ id: 'sp-flow', type: 'flowStrip', num: '', eyebrow: '', title: '', flowId: s.flow.id }] : [clone(s.section)];
   cfg.pages = (cfg.pages || []).filter((p) => p && p.id !== SURPRISE_PAGE);
-  cfg.pages.push({ id: SURPRISE_PAGE, title: T2('Design preview', 'معاينة التصميم'), nav: false, layout: 'cinematic', hideCrumbs: true, category: s.kind === 'page' ? s.page.category : '', sections: secs });
+  cfg.pages.push({ ...(s.kind === 'page' ? clone(s.page) : {}), id: SURPRISE_PAGE, title: T2('Design preview', 'معاينة التصميم'), nav: false, layout: 'cinematic', hideCrumbs: true, category: s.kind === 'page' ? s.page.category : '', sections: secs });
   return { cfg, page: SURPRISE_PAGE, modal: '' };
 }
 /**

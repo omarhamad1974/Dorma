@@ -59,7 +59,7 @@
   .fs-wheel .fs-node{--p:90deg}
   [dir="rtl"] .fs-wheel .fs-node{--p:-90deg}
   .fs-side .fs-txt{align-items:flex-start;text-align:start;align-self:center}
-  .fs-end .fs-wheelbox{order:2}.fs-end .fs-node.fs-node{--p:-90deg}
+  .fs-wheel.fs-end .fs-box{grid-template-columns:minmax(0,1fr) auto}.fs-end .fs-wheelbox{order:2}.fs-end .fs-node.fs-node{--p:-90deg}
   [dir="rtl"] .fs-end .fs-node.fs-node{--p:90deg}
 }
 
