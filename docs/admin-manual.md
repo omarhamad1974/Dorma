@@ -1283,6 +1283,20 @@ Each file can belong to **Print & Production**, the **Agency** or **both**. All 
 
 **Copy to a site…** (in Select several) gives another site, such as the Agency's, its own copies in its Library. The copies go into that site's draft, nothing is published, and copying twice makes no doubles. Reload that site's studio if it is open.
 
+### Dorma's folders on another site (Library, other sites only)
+
+Another site can use Dorma's files without copying them, to save space.
+
+1. Open that site's studio → **Library → All files → Dorma's folders → Use Dorma's folders**. Only the owner can choose.
+2. Tick folders. A folder brings everything under it, new files and new folders too. Untick one inside it to leave it out. Press **Use these folders**.
+3. In every picture picker, press **Dorma** (beside **This site**) to see them. Dorma's own Library never changes.
+
+What you pick shows in that site's Library in **From Dorma**. Name, alt text and focus are that site's own. **Refresh** reads Dorma again. **Stop using them** takes the folders out of the pickers; files already in use stay. Connected folders do not fill sections by themselves.
+
+**A new site** (Make a whole website, or Site care → Other sites → New site) asks: **Use Dorma's files** (no extra space) or **Make own copies**. To give a site its own files later: its Library → **Files shared with Dorma → Make own copies**.
+
+**Deleting or renaming in Dorma:** when another site uses the file, the studio says which one, and the stored file stays, so nothing disappears there.
+
 ### Content plan (Social → Content plan)
 
 What each division writes about. Print & Production and the Agency each own their content, with their own voice, pillars and monthly targets. Nothing here changes a website: approved texts wait in the plan.

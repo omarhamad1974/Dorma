@@ -17,7 +17,9 @@ import { setSiteMode, libraryUrl, mediaUrl, modelThumb, flowBlock, hexOk, iconSv
 import { gsap } from 'gsap';
 import { hiddenBy, insteadNow, isSpot } from './spotlight';
 import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotlight pages: a temporary page instead of the site or before it
-import { Store, Social, loadSocial, scheduleSocialSave, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval, listSites, copyFilesToSite } from './store';
+import { Store, Social, loadSocial, scheduleSocialSave, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval, listSites, copyFilesToSite, filesOnOtherSites, DormaLib } from './store';
+import { takeFile, takenFrom, fromDorma, storedFiles } from './sharedlib';
+import { sharing, dormaView, readDorma, dormaFoldersCard, sourceSwitch, dormaWait } from './sharedlibpanel';
 import { boardOnlyPerms, loginName, panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
 import { Site, closeModal, disposePage, openModal } from './site';
@@ -940,7 +942,7 @@ function mediaThumb(id){ const n=mediaNode(Store.draft,id,{w:240,hh:180,thumb:tr
 /* Image picker. The field shows the current image large and clear, with a + that opens the library on the same category
    as that image (filters and search still work). Thumbnail size is remembered per browser; filters are shared by every picker. */
 /* Every picker opens on "Not used yet" so each library picture tends to be used once; the admin can switch to Used or All. */
-const PICK={ cat:"", q:"", use:"unused", kind:"", social:false };
+const PICK={ cat:"", q:"", use:"unused", kind:"", social:false, src:"" }; // src "dorma" = Dorma's folders (sharedlib.js)
 const PICK_USE=[["unused","Not used yet"],["used","Already used"],["all","All images"]];
 /* Library download: the file is read first, because a plain link to another address (Supabase) only opens it. */
 const canDownload=m=>!!(m&&!m.embed&&m.kind!=="article"&&m.kind!=="scene"&&mediaUrl(m));
@@ -962,25 +964,31 @@ const KIND_NAME={ image:"Image", video:"Video", scene:"Placeholder scene", artic
 function mediaState(id){ const D=Store.draft; if (!id) return "empty"; const m=D.media.find(x=>x.id===id); if (!m) return "missing"; if (m.kind==="scene") return "placeholder"; if (libMissing(m)) return "file"; return ""; }
 const STATE_TEXT={ empty:"No image yet", missing:"Picked image was removed from the library", placeholder:"Placeholder: replace with a real photo", file:"File not found on GitHub" };
 /** Library browser: filters, thumbnails, and either one pick (onPick) or several (multi, onAdd). */
-function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add", kinds=["image","video","scene","lottie"], noun="images", upload=true, itemName="" }={}){
-  const D=Store.draft, outer=h("div",{class:"media-pick-wrap"}), g=h("div",{class:"media-pick"}), countEl=h("span",{class:"media-pick-count"}), chosen=[];
+function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel="Add", kinds=["image","video","scene","lottie"], noun="images", upload=true, itemName="", only="" }={}){
+  /* S = whose files show: this site's own, or the folders of Dorma's Library it uses (view only; a pick gets its record here) */
+  const D=Store.draft, shared=only==="dorma"||(!only&&sharing()), none={media:[],categories:[]}, inDorma=()=>only==="dorma"||(shared&&PICK.src==="dorma");
+  let S=D; const curHere=D.media.find(m=>m.id===current); if (fromDorma(curHere)){ PICK.cat=""; if (shared) PICK.src="dorma"; }
+  const setSource=()=>{ S=inDorma()?dormaView()||none:D; if (PICK.cat&&!S.categories.some(c=>c&&c.id===PICK.cat)) PICK.cat=""; };
+  const outer=h("div",{class:"media-pick-wrap"}), g=h("div",{class:"media-pick"}), countEl=h("span",{class:"media-pick-count"}), chosen=[];
   let usage=mediaUsage(D);
-  const byUse=list=>PICK.use==="all"?list:list.filter(m=>(PICK.use==="used")===usage.has(m.id)||(multi?false:m.id===current)); // the current picture always stays in view
-  const pool=()=>byUse(libFilter(D.media,{kinds,social:PICK.social,look:PICK.cat}));
+  const readUsage=()=>{ usage=mediaUsage(D); if (S!==D){ const own=usage; usage=new Map(); takenFrom(D).forEach((m,id)=>{ if (own.has(m.id)) usage.set(id,own.get(m.id)); }); } };
+  const isCur=m=>S===D?m.id===current:fromDorma(curHere)&&curHere.from.id===m.id;
+  const byUse=list=>PICK.use==="all"?list:list.filter(m=>(PICK.use==="used")===usage.has(m.id)||(multi?false:isCur(m))); // the current picture always stays in view
+  const pool=()=>byUse(libFilter(S.media,{kinds,social:PICK.social,look:PICK.cat,cfg:S}));
   const use=h("div",{class:"media-pick-use",role:"group","aria-label":"Show"});
-  const drawUse=()=>{ use.textContent=""; const all=libFilter(D.media,{kinds,social:PICK.social,look:PICK.cat}), nUsed=all.filter(m=>usage.has(m.id)).length;
+  const drawUse=()=>{ use.textContent=""; const all=libFilter(S.media,{kinds,social:PICK.social,look:PICK.cat,cfg:S}), nUsed=all.filter(m=>usage.has(m.id)).length;
     const n={unused:all.length-nUsed,used:nUsed,all:all.length};
     PICK_USE.forEach(([v,l])=>use.append(h("button",{type:"button",class:PICK.use===v?"on":"","aria-pressed":String(PICK.use===v),title:{unused:"Pictures not on any page, section, carousel, flow, pop-up or post yet",used:"Pictures already placed somewhere on the site",all:"Everything in the library"}[v],onclick:()=>{ PICK.use=v; draw(); }},l+" ",h("b",{text:String(n[v])})))); };
   const applySize=v=>{ const z=PICK_SIZES.find(x=>x[0]===v)||PICK_SIZES[0]; g.style.setProperty("--pick",z[2]+"px"); g.dataset.size=z[0]; };
   const cats=h("select",{"aria-label":"Category"});
-  const fillCats=()=>{ cats.textContent=""; const every=byUse(libFilter(D.media,{kinds,social:true})); cats.append(h("option",{value:"",text:"All categories ("+withoutSocial(D,every,{show:PICK.social}).length+")"}));
-    shownCategories(D,PICK.cat).forEach(c=>{ const n=withoutSocial(D,every,{show:PICK.social,cat:c.id}).filter(m=>inCategory(D,m.category,c.id)).length; /* the social category still lists, so it can be opened on purpose */ if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:levelMark(D,c)+plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
+  const fillCats=()=>{ cats.textContent=""; const every=byUse(libFilter(S.media,{kinds,social:true,cfg:S})); cats.append(h("option",{value:"",text:"All categories ("+withoutSocial(S,every,{show:PICK.social}).length+")"}));
+    shownCategories(S,PICK.cat).forEach(c=>{ const n=withoutSocial(S,every,{show:PICK.social,cat:c.id}).filter(m=>inCategory(S,m.category,c.id)).length; /* the social category still lists, so it can be opened on purpose */ if (!n && PICK.cat!==c.id) return; const o=h("option",{value:c.id,text:levelMark(S,c)+plain(c.label)+" ("+n+")"}); if (c.id===PICK.cat) o.selected=true; cats.append(o); });
     if (cats.value!==PICK.cat) PICK.cat=cats.value; };
   cats.addEventListener("change",()=>{ PICK.cat=cats.value; draw(); });
   const q=h("input",{type:"search",placeholder:"Search name or tag","aria-label":"Search images",value:PICK.q}); q.addEventListener("input",()=>{ PICK.q=q.value; draw(); });
   const sizes=h("div",{class:"media-pick-size",role:"group","aria-label":"Thumbnail size"});
   const drawSizes=()=>{ sizes.textContent=""; const cur=pickSize(); PICK_SIZES.forEach(([v,l])=>sizes.append(h("button",{type:"button",class:cur===v?"on":"",text:v.toUpperCase(),title:l+" thumbnails","aria-label":l+" thumbnails","aria-pressed":String(cur===v),onclick:()=>{ setPickSize(v); applySize(v); drawSizes(); }}))); };
-  const addBtn=multi?h("button",{class:"btn sm primary",type:"button",disabled:true,onclick:()=>{ if (chosen.length) onAdd(chosen.slice()); }}):null;
+  const addBtn=multi?h("button",{class:"btn sm primary",type:"button",disabled:true,onclick:()=>{ if (chosen.length) onAdd(chosen.map(id=>typeof id==="string"?id:takeFile(D,id).id)); }}):null; // chosen holds this site's ids, or Dorma's own items
   const syncAdd=()=>{ if (!addBtn) return; addBtn.disabled=!chosen.length; addBtn.innerHTML=IC.plus+(chosen.length?addLabel+" ("+chosen.length+")":"Pick one or more "+noun); };
   const types=h("div",{class:"lib-kinds media-pick-types",role:"group","aria-label":"Type"});
   const drawTypes=()=>{ types.textContent=""; const chips=typeChips(pool(),PICK.kind);
@@ -996,17 +1004,20 @@ function libBrowser({ current="", multi=false, onPick, onAdd, onClose, addLabel=
   /* Social's own files are left out until asked for (or the social category is opened) */
   const nSocial=countSocial(D,libFilter(D.media,{kinds,social:true}));
   const socialT=nSocial?h("label",{class:"toggle",title:"Videos, post pictures and swipe pictures made in Social. They're kept out of the pickers so they don't end up on the site by mistake."},h("input",{type:"checkbox",checked:PICK.social,onchange:e=>{ PICK.social=e.target.checked; draw(); }}),"Show social files ("+nSocial+")"):null;
-  outer.append(use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,socialT,countEl));
-  const draw=()=>{ g.textContent=""; usage=mediaUsage(D); drawUse(); fillCats(); PICK.kind=typeGroup(PICK.kind); drawTypes();
-    const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q,social:true}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
+  const srcBox=shared&&!only?h("div"):null;
+  const drawSrc=()=>{ if (!srcBox) return; const v=dormaView(); srcBox.replaceChildren(sourceSwitch(PICK.src,{site:libFilter(D.media,{kinds}).length,dorma:v?libFilter(v.media,{kinds,cfg:v}).length:null},v2=>{ PICK.src=v2; PICK.cat=""; draw(); })); };
+  const fromDormaNow=async force=>{ if (force){ DormaLib.error=""; draw(); } await readDorma(force); if (outer.isConnected||force) draw(); };
+  outer.append(...(srcBox?[srcBox]:[]),use,types,h("div",{class:"media-pick-filters"},cats,q,sizes,socialT,countEl));
+  const draw=()=>{ g.textContent=""; setSource(); readUsage(); drawSrc(); drawUse(); fillCats(); PICK.kind=typeGroup(PICK.kind); drawTypes();
+    const all=pool(), found=sortMedia(libFilter(all,{cat:PICK.cat,q:PICK.q,social:true,cfg:S}).filter(m=>inTypeGroup(m,PICK.kind)),"newest",{index:libIndex}), list=[...found.filter(m=>m.kind!=="scene"),...found.filter(m=>m.kind==="scene")]; // newest first; real photos first, placeholders last
     countEl.textContent=list.length===all.length?all.length+" items":list.length+" of "+all.length;
-    list.forEach(m=>{ const n=chosen.indexOf(m.id), on=multi?n>=0:current===m.id, places=usage.get(m.id)||[];
-      const b=h("button",{type:"button",class:(on?"on":"")+(m.kind==="scene"?" is-ph":"")+(places.length?" is-used":" is-free"),title:plain(m.label)+(m.kind==="scene"?" (placeholder)":"")+"\n"+(places.length?usedText(places):"Not used anywhere yet"),"aria-label":plain(m.label)+(places.length?", used in "+places.length+(places.length===1?" place":" places"):", not used yet"),"aria-pressed":String(on)},isDoc(m)?docThumb(m):mediaThumb(m.id),h("span",{text:plain(m.label)}),kindBadge(m),
-        places.length?h("em",{class:"pick-used",text:places.length>1?"Used ×"+places.length:"Used"}):h("em",{class:"pick-free",text:"New"}),multi&&on?h("i",{class:"pick-n",text:String(n+1)}):null);
-      b.addEventListener("click",()=>{ if (!multi){ onPick(m); return; } const k=chosen.indexOf(m.id); if (k>=0) chosen.splice(k,1); else chosen.push(m.id); syncAdd(); draw(); }); g.append(b); });
-    if (!list.filter(m=>m.id!==current).length) g.append(h("p",{class:"media-pick-empty"},PICK.use==="unused"?"Every picture here is already used somewhere. ":"Nothing matches. Try another category or clear the search. ",
+    list.forEach(m=>{ const key=S===D?m.id:m, n=S===D?chosen.indexOf(m.id):chosen.findIndex(x=>typeof x!=="string"&&x.id===m.id), on=multi?n>=0:isCur(m), places=usage.get(m.id)||[];
+      const b=h("button",{type:"button",class:(on?"on":"")+(m.kind==="scene"?" is-ph":"")+(places.length?" is-used":" is-free"),title:plain(m.label)+(m.kind==="scene"?" (placeholder)":"")+"\n"+(places.length?usedText(places):"Not used anywhere yet"),"aria-label":plain(m.label)+(places.length?", used in "+places.length+(places.length===1?" place":" places"):", not used yet"),"aria-pressed":String(on)},isDoc(m)?docThumb(m):S===D?mediaThumb(m.id):mediaNode(S,m.id,{w:240,hh:180,thumb:true})||h("span",{text:"Missing"}),h("span",{text:plain(m.label)}),kindBadge(m),
+        S===D&&shared&&fromDorma(m)?h("em",{class:"shl-tag",text:"Dorma"}):null,places.length?h("em",{class:"pick-used",text:places.length>1?"Used ×"+places.length:"Used"}):h("em",{class:"pick-free",text:"New"}),multi&&on?h("i",{class:"pick-n",text:String(n+1)}):null);
+      b.addEventListener("click",()=>{ if (!multi){ onPick(S===D?m:takeFile(D,m)); return; } if (n>=0) chosen.splice(n,1); else chosen.push(key); syncAdd(); draw(); }); g.append(b); });
+    if (!list.filter(m=>!isCur(m)).length) g.append(inDorma()&&!dormaView()?dormaWait(()=>{ void fromDormaNow(true); }):h("p",{class:"media-pick-empty"},PICK.use==="unused"?"Every picture here is already used somewhere. ":"Nothing matches. Try another category or clear the search. ",
       PICK.use!=="all"?h("button",{class:"btn sm",type:"button",text:"Show all images",onclick:()=>{ PICK.use="all"; draw(); }}):null)); };
-  applySize(pickSize()); drawSizes(); syncAdd(); draw(); outer.append(h("div",{class:"media-pick-scroll"},g));
+  applySize(pickSize()); drawSizes(); syncAdd(); draw(); if (shared) void fromDormaNow(false); outer.append(h("div",{class:"media-pick-scroll"},g));
   outer.append(h("div",{class:"mp-foot"},addBtn,onClose?h("button",{class:"btn sm",type:"button",text:multi?"Cancel":"Close",onclick:onClose}):null));
   return outer;
 }
@@ -2508,9 +2519,9 @@ async function syncLibrary(quiet){
 }
 /** Library items that match. Social's own files (videos, post pictures, carousels) stay out unless social is on
     or the category being looked at (look, else cat) is the social category. */
-function libFilter(list,{kinds,cat,q,hidden,social=false,look}){
+function libFilter(list,{kinds,cat,q,hidden,social=false,look,cfg=Store.draft}){
   const qq=(q||"").trim().toLowerCase();
-  return withoutSocial(Store.draft,list,{show:social,cat:look===undefined?cat:look}).filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(Store.draft,m.category,cat))&&(hidden||!m.hidden)
+  return withoutSocial(cfg,list,{show:social,cat:look===undefined?cat:look}).filter(m=>(!kinds||kinds.includes(m.kind))&&(!cat||inCategory(cfg,m.category,cat))&&(hidden||!m.hidden)
     &&(!qq||[m.label,m.alt,m.summary,m.path,...(m.tags||[])].join(" ").toLowerCase().includes(qq)));
 }
 function categorySelect(value,onChange,{cfg=Store.draft,allLabel="All categories",style="",required=false,placeholder="Choose a category…",services=false}={}){
@@ -2823,13 +2834,17 @@ function panelMedia(body){
   /* another Library item of this site on the same stored file (a duplicate): the file stays while one still uses it */
   const sharedHere=m=>D.media.some(x=>x!==m&&x.assetId&&x.assetId===m.assetId);
   /* ---------- delete ---------- */
-  function deleteItems(anchor,ids){
+  async function deleteItems(anchor,ids){
     const items=ids.map(id=>D.media.find(m=>m.id===id)).filter(Boolean), used=items.filter(m=>usage.has(m.id)).length, gh=items.filter(m=>m.path).length;
-    confirmInline(anchor,(items.length===1?"Delete "+plain(items[0].label)+"?":"Delete "+items.length+" items?")+(used?" "+used+" "+(used===1?"is":"are")+" used on the site: those places will show in Missing images, ready to fill.":"")+(gh?" GitHub files leave the library; delete them on GitHub too to free the space.":""),async()=>{
+    /* Dorma only: a file another site shows leaves this Library, but its stored file stays (sharedlib.js) */
+    const files=items.flatMap(storedFiles), others=await filesOnOtherSites(files), keep=f=>!others||others.has(f);
+    const shown=others?items.filter(m=>storedFiles(m).some(f=>others.has(f))).length:0, names=others?[...new Set([...others.values()].flat())]:[];
+    const elsewhere=!others?" It could not be checked whether another site uses "+(items.length===1?"it, so its file stays":"them, so their files stay")+" in storage.":shown?" "+(items.length===1?"It is":shown+(shown===1?" is":" are"))+" also used by "+names.join(", ")+": "+(shown===1?"the file stays":"those files stay")+", so nothing disappears there.":"";
+    confirmInline(anchor,(items.length===1?"Delete "+plain(items[0].label)+"?":"Delete "+items.length+" items?")+(used?" "+used+" "+(used===1?"is":"are")+" used on the site: those places will show in Missing images, ready to fill.":"")+(gh&&others&&!shown?" GitHub files leave the library; delete them on GitHub too to free the space.":"")+elsewhere,async()=>{
       let failed=0;
       for (const m of items){
-        if (m.assetId && assetsApi && assetsApi.owns(m.assetId) && !sharedHere(m)){ try { await assetsApi.delete(m.assetId); } catch { failed++; } } // another site's file stays: only this Library lets go of it
-        if (m.thumbId && assetsApi && assetsApi.owns(m.thumbId) && !D.media.some(x=>x!==m&&x.thumbId===m.thumbId)) assetsApi.delete(m.thumbId).catch(()=>{}); // a 3D model's still picture goes with it
+        if (m.assetId && assetsApi && assetsApi.owns(m.assetId) && !sharedHere(m) && !keep(m.assetId)){ try { await assetsApi.delete(m.assetId); } catch { failed++; } } // another site's file stays: only this Library lets go of it
+        if (m.thumbId && assetsApi && assetsApi.owns(m.thumbId) && !keep(m.thumbId) && !D.media.some(x=>x!==m&&x.thumbId===m.thumbId)) assetsApi.delete(m.thumbId).catch(()=>{}); // a 3D model's still picture goes with it
         if (m.path && !D.libIgnore.includes(m.path) && !D.media.some(x=>x!==m&&x.path===m.path)) D.libIgnore.push(m.path); // so Check GitHub doesn't bring it back
         if (m.fromPath && !D.libIgnore.includes(m.fromPath)) D.libIgnore.push(m.fromPath);
         const i=D.media.indexOf(m); if (i>=0) D.media.splice(i,1); LIB.sel.delete(m.id); }
@@ -2848,7 +2863,8 @@ function panelMedia(body){
     if (m.assetId && assetsApi){
       action=h("button",{class:"btn sm primary",type:"button",text:"Rename file",onclick:async e=>{ const s=seoSlug(nameIn.value); if (!s){ toast("Type a name with letters or numbers."); return; }
         const to=renamedAssetPath(m.assetId,s); if (to===m.assetId){ toast("That's already its name."); return; }
-        e.currentTarget.disabled=true; try { const own=assetsApi.owns(m.assetId)&&!sharedHere(m)?{id:m.assetId}:await assetsApi.copy(m.assetId); // another site's file: rename this site's own copy
+        e.currentTarget.disabled=true; try { const others=await filesOnOtherSites([m.assetId]); // a site that shows it keeps the file under its old name
+          const own=assetsApi.owns(m.assetId)&&!sharedHere(m)&&others&&!others.has(m.assetId)?{id:m.assetId}:await assetsApi.copy(m.assetId); // another site's file: rename this site's own copy
           const r=await assetsApi.rename(own.id,renamedAssetPath(own.id,s)); m.assetId=r.id; m.url=r.url; touch(); drawGrid(); drawDetail(); toast("Renamed to "+r.id.split("/").pop()+". Every place that shows it keeps working."); }
         catch(err){ e.currentTarget.disabled=false; toast("Couldn't rename: "+(err&&err.message||"try again")); } }});
     } else if (m.path && assetsApi){
@@ -2908,7 +2924,7 @@ function panelMedia(body){
         :h("p",{class:"lib-used is-free",text:"Not used anywhere on the site yet. Image pickers show it first."}),
       actions));
     if (m.kind==="model") det.append(modelCard(D,m,{ card, toast, picker:modelPicker, colour:(c,cb)=>F(c,"color","color","Colour around it",{},cb),
-      upload:assetsApi?(b,name)=>assetsApi.upload(shotFile(b,name),name):null, drop:async id=>{ if (assetsApi.owns(id)&&!D.media.some(x=>x.thumbId===id)) await assetsApi.delete(id); },
+      upload:assetsApi?(b,name)=>assetsApi.upload(shotFile(b,name),name):null, drop:async id=>{ if (!assetsApi.owns(id)||D.media.some(x=>x.thumbId===id)) return; const others=await filesOnOtherSites([id]); if (others&&!others.has(id)) await assetsApi.delete(id); },
       onChange:()=>{ touch(); redraw(); drawGrid(); }, onCopy:()=>{ const c=clone(m); c.id=uid("m"); c.label=(plain(m.label)||"3D model")+" (copy)"; c.added=new Date().toISOString(); D.media.push(c); Admin.sel.media=c.id; touch(); draw(); toast("Copy made. Name it and put its artwork on."); } }));
     if (m.kind==="image"||m.kind==="video") det.append(seoCard(m));
     if (m.kind==="pdf"&&!+m.pages&&mediaUrl(m)&&!PDF_READ.has(m.id)){ PDF_READ.add(m.id); // GitHub and linked PDFs: read the page count once
@@ -2930,7 +2946,7 @@ function panelMedia(body){
   const optSlot=h("div"); const drawOpt=()=>optSlot.replaceChildren(optimizeCard(drawOpt));
   const draw0=draw; draw=()=>{ draw0(); drawOpt(); };
   drawCatEd();
-  body.append(...(Store.siteId?[ownCopiesCard(()=>{ drawGrid(); drawDetail(); })]:[]),bar,linkSlot,h("div",{class:"lib-filters"},catDrop.el,catBtn),catEd,kinds,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
+  body.append(...(Store.siteId?[dormaFoldersCard(()=>{ usage=mediaUsage(D); drawStrip(); drawFilters(); drawGrid(); drawDetail(); }),ownCopiesCard(()=>{ drawGrid(); drawDetail(); })]:[]),bar,linkSlot,h("div",{class:"lib-filters"},catDrop.el,catBtn),catEd,kinds,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
   draw();
   syncLibrary(true).then(n=>{ if (n){ touch(); } if (!missingReady(D).length) bar.querySelector(".add-ready")?.remove(); draw(); });
 }
@@ -3047,8 +3063,8 @@ function ownCopiesCard(redraw){
   const go=h("button",{class:"btn sm primary",type:"button",text:"Make own copies ("+n+")",onclick:async()=>{ go.disabled=true;
     const r=await makeOwnCopies(D,api.owns,id=>api.copy(id),(i,t)=>{ msg.textContent="Copying "+i+" of "+t+"…"; });
     touch(); redraw(); msg.textContent=r.failed?r.done+" copied, "+r.failed+" couldn't be copied. Try again.":"Done. This site now has its own copy of every picture."; if (r.failed) go.disabled=false; else go.remove(); }});
-  return card("Pictures in the shared folder",
-    h("p",{class:"adm-intro",text:n+(n===1?" picture in this Library is":" pictures in this Library are")+" stored outside this site's own folder, so Dorma or another site may use the same file. Deleting or renaming them here leaves that file alone. Make own copies to give this site its own files, so the sites never depend on each other."}),
+  return card("Files shared with Dorma",
+    h("p",{class:"adm-intro",text:n+(n===1?" file in this Library uses":" files in this Library use")+" Dorma's stored file. That saves space, and changing or deleting them here never touches Dorma. When this site should stand on its own, make its own copies."}),
     h("div",{class:"row"},go,msg));
 }
 function githubCard(){

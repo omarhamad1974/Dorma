@@ -39,6 +39,11 @@ async function makeOwnCopies(cfg,owns,copy,onStep){
     try { const r=await copy(b.assetId); b.items.forEach(m=>{ m.assetId=r.id; m.url=r.url; }); done++; } catch { failed++; }
     if (onStep) onStep(done+failed,list.length);
   }
+  /* a 3D model's still picture and a cut-out are files too */
+  for (const m of (cfg&&cfg.media)||[]) for (const [id,url] of [["thumbId","thumb"],["cutoutId","cutout"]]){
+    if (!m||!m[id]||owns(m[id])) continue;
+    try { const r=await copy(m[id]); m[id]=r.id; m[url]=r.url; } catch { failed++; }
+  }
   return {done,failed};
 }
 /** Adds -2, -3… before the extension until taken(path) is false. */
