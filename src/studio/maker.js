@@ -419,6 +419,7 @@ function normalizeMaker(m){
   return { video:normalizeVideo(m.video), lastVideo:isObj(m.lastVideo)?normalizeVideo(m.lastVideo):null /* the one before (newvideo.js) */, post:normalizePost(m.post), archive:(Array.isArray(m.archive)?m.archive:[]).filter(a=>isObj(a)&&typeof a.id==="string"),
     templates:(Array.isArray(m.templates)?m.templates:[]).map(normalizeTemplate).filter(Boolean), categories:cats,
     adTemplates:(Array.isArray(m.adTemplates)?m.adTemplates:[]).map(normalizeAdTemplate).filter(Boolean),   // own ad video templates
+    lastCarousel:isObj(m.lastCarousel)?m.lastCarousel:null,   // the swipe pictures before (carousel.js bringBackSwipe)
     carousel:isObj(m.carousel)?m.carousel:{},   // Carousel posts (carousel.js normalizes it)
     films:isObj(m.films)?m.films:{},   // My carousels › Make a video: the choices per carousel (carouselfilmplan.js normalizes them)
     vt:isObj(m.vt)?m.vt:{}, recordMode };                   // Social › Video templates: the videos made there (videotemplates.js normalizes it)   // Carousel posts (carousel.js normalizes it)

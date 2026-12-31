@@ -13,6 +13,7 @@ import { sourceSelect } from './sourcepick';
 import { PLATFORM_NAME, FORMATS, newEntry, nextRhythmDate } from './social';
 import { aiButton } from './ai';
 import { openSavedPost } from './postpanel';
+import { openSavedSwipe } from './carouselpanel';
 import { openFilm } from './carouselfilmpanel';
 import { VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_LIST, LIMITS, styleColors, makerSources, normalizeMaker, normalizeVideo, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, STORY_TEXT, storySources, slidesFromStory, SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite, RECORD_MODES, recordModeFor } from './maker';
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
@@ -578,7 +579,7 @@ function panelSaved(body){
     const bar=h("div",{class:"soc-bar"}), grid=h("div",{class:"mk-arch"});
     body.append(bar,grid);
     const draw=()=>{ bar.textContent=""; grid.textContent="";
-      const k=h("div",{class:"chips"}); [["","All",M.archive.length],["video","Videos",M.archive.filter(a=>a.kind==="video").length],["image","Pictures",M.archive.filter(a=>a.kind==="image").length],["carousel","Carousels",M.archive.filter(a=>a.kind==="carousel").length]].forEach(([v,l,n])=>k.append(h("button",{type:"button",class:"chip"+(AR.kind===v?" on":""),onclick:()=>{ AR.kind=v; draw(); }},l+" ",h("b",{text:String(n)}))));
+      const k=h("div",{class:"chips"}); [["","All",M.archive.length],["video","Videos",M.archive.filter(a=>a.kind==="video").length],["image","Pictures",M.archive.filter(a=>a.kind==="image").length],["carousel","Swipe pictures",M.archive.filter(a=>a.kind==="carousel").length]].forEach(([v,l,n])=>k.append(h("button",{type:"button",class:"chip"+(AR.kind===v?" on":""),onclick:()=>{ AR.kind=v; draw(); }},l+" ",h("b",{text:String(n)}))));
       const q=h("input",{type:"search",placeholder:"Search",value:AR.q,"aria-label":"Search saved"}); q.addEventListener("input",()=>{ AR.q=q.value; drawGrid(); });
       bar.append(k,q); drawGrid(); };
     const drawGrid=()=>{ grid.textContent=""; const qq=AR.q.trim().toLowerCase();
@@ -595,13 +596,13 @@ function savedCard(D,M,plan,a,redraw){
   else if (m&&a.kind==="video"&&url) thumb.append(h("video",{src:url+"#t=0.5",preload:"metadata",muted:true,playsinline:true,controls:true}));
   else if (m) thumb.append(mediaThumb(m.id)); else if (a.kind!=="carousel") thumb.append(h("span",{class:"hint",text:"File no longer in the Library"}));
   const pdf=a.kind==="carousel"&&a.pdf?mediaItem(D,a.pdf):null;
-  const when=new Date(a.created), meta=[a.kind==="video"?"Video · "+fmtS(a.seconds||0):a.kind==="carousel"?"Carousel · "+((a.files||[]).length)+" slides":"Picture"+(a.net?" · "+PLATFORM_NAME[a.net]:""),a.w&&a.h?a.w+"×"+a.h:"",a.lang==="ar"?"العربية":"",when.toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
+  const when=new Date(a.created), meta=[a.kind==="video"?"Video · "+fmtS(a.seconds||0):a.kind==="carousel"?"Swipe pictures · "+((a.files||[]).length)+" slides":"Picture"+(a.net?" · "+PLATFORM_NAME[a.net]:""),a.w&&a.h?a.w+"×"+a.h:"",a.lang==="ar"?"العربية":"",when.toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
   const cap=a.caption&&(a.caption.en||a.caption.ar)?a.caption:null;
   const open=()=>{ if (!a.settings){ toast("This one was saved without its settings."); return; }
     if (a.kind==="video"&&typeof a.source==="string"&&a.source.startsWith("vt:")&&Array.isArray(M.vt&&M.vt.projects)&&M.vt.projects.some(x=>x&&x.id===a.source.slice(3))){ M.vt.cur=a.source.slice(3); OPEN.vt=true; save(); openPanel("socialTemplates"); }
     else if (a.kind==="video"&&a.settings.film){ if (!openFilm(a.settings.film,a.settings)) toast("The carousel this video was made from is no longer in My carousels."); }
     else if (a.kind==="video"){ putVideo(M,a.settings); VS.result=null; save(); openPanel("socialVideo"); }
-    else if (a.kind==="carousel"){ M.carousel={...a.settings}; save(); openPanel("socialCarousel"); }
+    else if (a.kind==="carousel") openSavedSwipe(a.settings);
     else openSavedPost(a.settings); };
   const plan2=()=>{ const net=a.net||"instagram", date=nextRhythmDate(plan,a.kind==="video"?"service":"service");
     plan.posts.push(newEntry({ date, platform:net, label:a.name, topic:"service", en:cap?cap.en:"", ar:cap?cap.ar:"", image:a.media||"", format:a.format&&FORMATS[net]&&FORMATS[net].some(f=>f[0]===a.format)?a.format:"" }));

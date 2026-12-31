@@ -119,6 +119,8 @@ export const JOB_BLANK = (kind = 'sheet') => ({ kind, w: kind === 'large' ? 200 
 export const JOB_STARTS = [['Business card', { kind: 'sheet', w: 9, h: 5, front: 4, back: 4, qty: 500 }], ['Flyer A5', { kind: 'sheet', w: 14.8, h: 21, front: 4, back: 0, qty: 1000 }], ['Flyer A4', { kind: 'sheet', w: 21, h: 29.7, front: 4, back: 0, qty: 1000 }],
   ['Brochure, A4 open', { kind: 'sheet', w: 29.7, h: 21, front: 4, back: 4, qty: 1000 }], ['Letterhead', { kind: 'sheet', w: 21, h: 29.7, front: 1, back: 0, qty: 1000 }], ['Poster A3', { kind: 'sheet', w: 29.7, h: 42, front: 4, back: 0, qty: 100 }],
   ['Booklet A4', { kind: 'booklet', w: 21, h: 29.7, pages: 16, qty: 500 }], ['Booklet A5', { kind: 'booklet', w: 14.8, h: 21, pages: 16, qty: 500 }], ['Banner', { kind: 'large', w: 300, h: 100, qty: 1 }], ['Roll-up', { kind: 'large', w: 85, h: 200, qty: 1 }]];
+/** A job nobody typed anything into yet (the paper, press and material are filled in by the screen). */
+export const isBlankJob = (j) => { const a = cleanJob(j), b = cleanJob(JOB_BLANK(a.kind)); ['paper', 'coverPaper', 'press', 'bind', 'material'].forEach((k) => { a[k] = b[k]; }); return JSON.stringify(a) === JSON.stringify(b); };
 export function cleanJob(j) {
   const o = isObj(j) ? j : {}, kind = JOB_KINDS.some((k) => k[0] === o.kind) ? o.kind : 'sheet', b = JOB_BLANK(kind), out = { ...b, ...o, kind };
   ['w', 'h', 'qty', 'pages'].forEach((k) => { out[k] = num(out[k]) ?? ''; });
@@ -281,10 +283,12 @@ function finishCost(C, S) {
   return { ...S, ok: !S.gaps.length };
 }
 
+/** The margin a kind of job gets when it has none of its own; null when none is set. */
+export const usualMargin = (costs, kind) => { const R = cleanCosts(costs).rules; return num(R[MARGIN[kind]]) ?? num(R.margin); };
 /** The price of a job. costOk = every cost is known, ok = the margin (and VAT, when shown) too. price is before VAT; total = what is shown (with VAT when rules.showVat). */
 export function priceJob(costs, job) {
   const C = cleanCosts(costs), j = cleanJob(job), S = jobCost(C, j), R = C.rules;
-  const pct = num(j.margin) ?? num(R[MARGIN[j.kind]]) ?? num(R.margin), gaps = [...S.gaps], costOk = S.ok;
+  const pct = num(j.margin) ?? usualMargin(C, j.kind), gaps = [...S.gaps], costOk = S.ok;
   if (pct == null && S.lines.length) gaps.push({ words: 'Your margin', where: ['rules'] });
   const vat = num(R.vat); if (R.showVat && vat == null && S.lines.length) gaps.push({ words: 'VAT (%)', where: ['rules'] });
   const base = { ...S, gaps, costOk, ok: !gaps.length, job: j, currency: R.currency || '', cost: r2(S.lines.reduce((n, l) => n + l.amount, 0)) };

@@ -48,7 +48,7 @@ function valueEl(v, row, emptyText) {
 export function undoToast(msg) {
   document.querySelectorAll('.pe-undo').forEach((t) => t.remove());
   const t = h('div', { class: 'pe-undo ls-undo', role: 'status' }, h('span', { text: msg }),
-    h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo(); } }));
+    h('button', { type: 'button', class: 'btn sm', text: 'Undo', onclick: () => { t.remove(); if (Admin.undo) Admin.undo('site'); } }));
   document.body.append(t);
   setTimeout(() => t.remove(), 9000);
 }

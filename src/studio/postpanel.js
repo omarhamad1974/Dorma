@@ -15,7 +15,10 @@ import { putVideo } from './newvideo';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, recordVideo, loadAudio, canvasBlob } from './makerart';
 import { addToLibrary, buildVideo, MK, modeOf, line, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS } from './makerpanel';
 import { EYEBROWS, CAPTION_WAYS, VIDEO_LANGS, videoLangs } from './quickpost';
-import { OWN, postSources, normalizeCompose, startFrom, sourceNow, wordsOn, picturesOf, wearDesign, designOf, captionOf, videoOf, pictureSig, videoSig, fromSaved } from './onepost';
+import { OWN, postSources, normalizeCompose, startFrom, sourceNow, wordsOn, picturesOf, wearDesign, designOf, captionOf, videoOf, pictureSig, videoSig, fromEntries, dropSiteCaptions, fromSaved, keepPost, bringBackPost, emptyPost, postLabel } from './onepost';
+import { entryGroup, isOut } from './planlink';
+import { campaignSource, normalizeBrief } from './campaign';
+import { isSocialFile, socialCats } from './socialfiles';
 import { aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import { wordsAndDay } from './wordsday';
 import { carouselSources } from './carousel';
@@ -33,22 +36,39 @@ const post = () => { const S = Social.data; if (!S.compose || !S.compose._ok) se
 const setPost = (p) => { Social.data.compose = p; Object.defineProperty(p, '_ok', { value: true, enumerable: false, configurable: true }); return p; };
 
 /** While the studio is open: what is on screen and what was made for this post (the files themselves are in the Library). */
-const PS = { q: '', want: null, pic: '', busy: false, signal: null, made: new Map(), videos: [], planned: false, imgs: new Map() };
-const forget = () => { PS.made.clear(); PS.videos.forEach((v) => v.url && URL.revokeObjectURL(v.url)); PS.videos = []; PS.planned = false; };
+const PS = { q: '', want: null, pic: '', busy: false, signal: null, made: new Map(), videos: [], imgs: new Map() };
+const forget = () => { PS.made.clear(); PS.videos.forEach((v) => v.url && URL.revokeObjectURL(v.url)); PS.videos = []; };
 
 /** Opens Make a post on this source; date: the day it is for (from the calendar). */
 export function openPost(key, { date = '' } = {}) { PS.want = { key, date }; openPanel('social'); }
+/** What a post is about: a thing on the site, or the campaign it was made for. */
+const aboutOf = (key) => { const D = Store.draft, id = String(key || '').startsWith('campaign:') ? key.slice(9) : '', c = id && (D.campaigns || []).find((x) => x.id === id);
+  return c ? campaignSource(D, normalizeBrief(c.brief), c) : postSources(D).find((s) => s.key === key) || null; };
+/** Keeps the post that is open, so it can be brought back, and says so. */
+const keep = () => { const P = post(), kept = keepPost(Social.data, P, Store.draft, aboutOf(P.source)); if (kept) toast('“' + postLabel(P) + '” is kept: Bring back the post before.'); return kept; };
 /** Opens a saved picture's post again (Social › Saved work). */
-export function openSavedPost(settings) { forget(); setPost(fromSaved(post(), settings)); save(); openPanel('social'); }
+export function openSavedPost(settings) { keep(); forget(); setPost(fromSaved(post(), settings)); save(); openPanel('social'); }
+/** Opens a calendar entry with its own words; planning it again changes that entry and the ones planned with it. */
+export function openEntry(e) {
+  const S = Social.data, D = Store.draft, P = post();
+  if (Object.values(P.links).some((l) => l.id === e.id)) { openPanel('social'); return; } // this post is the one that is open: the words changed in the calendar come in there
+  const archive = (S.maker && S.maker.archive) || [], list = entryGroup(S.posts, e), was = archive.find((a) => a && a.kind === 'image' && a.media && a.media === e.image && a.settings);
+  const m = e.image ? mediaItem(D, e.image) : null; // a finished picture already has its words on it: the post starts from the source's own picture instead
+  keep(); forget();
+  setPost(fromEntries(P, D, aboutOf(e.source), list, { made: was ? was.settings : null, picture: m && !isSocialFile(m, socialCats(D)) ? e.image : '', nets: PLATFORMS.map((p) => p[0]) }));
+  dropSiteCaptions(post(), D, S, aboutOf(post().source));
+  if (isOut(e)) toast('This one went out already, so its entry stays as it is. Planning it makes a new one.');
+  save(); openPanel('social');
+}
 
 export function panelPost(body) {
   withSocial(body, () => {
     const D = Store.draft, S = Social.data, langs = siteLangs(), sources = postSources(D), find = (k) => sources.find((s) => s.key === k) || null;
     let P = post(); if (!langs.includes(P.lang)) P.lang = langs[0];
-    const begin = (src) => { forget(); startFrom(P, D, src); save(); };
+    const begin = (src) => { keep(); forget(); startFrom(P, D, src); save(); };
     if (PS.want) { const w = PS.want, src = find(w.key); PS.want = null; if (src && (P.source !== src.key || w.date)) begin(src); if (w.date) { P.date = w.date; save(); } }
-    if (!P.source || (P.source !== OWN && !find(P.source))) { if (P.source && P.words.title[langs[0]]) P.source = OWN; else if (sources[0]) begin(sources[0]); else P.source = OWN; }
-    const src = () => find(P.source), now = () => sourceNow(P, D, src());
+    if (!P.source || (P.source !== OWN && !find(P.source) && !aboutOf(P.source))) { if (P.source && P.words.title[langs[0]]) P.source = OWN; else if (sources[0]) begin(sources[0]); else P.source = OWN; }
+    const src = () => (P.source === OWN ? null : find(P.source) || aboutOf(P.source)), now = () => sourceNow(P, D, src());
 
     body.append(h('p', { class: 'adm-intro', text: 'Pick something on the site, or write your own words, then press Make everything: a picture for each network, a caption for each network and a short video. Change any part below, then put it in the calendar. Nothing is posted for you.' }), saveNote());
     const top = h('div'), left = h('div', { class: 'mk-left' }), right = h('div', { class: 'mk-right' }), under = h('div', { class: 'op-under' });
@@ -76,9 +96,13 @@ export function panelPost(body) {
       const q = h('input', { type: 'search', placeholder: 'Search news, services, pages…', 'aria-label': 'Search the site', value: PS.q });
       const fill = () => { list.textContent = ''; const qq = PS.q.trim().toLowerCase();
         const got = sources.filter((x) => x.key === P.source || !qq || [x.label, x.title.ar, x.group, x.page && (x.page.en || x.page.ar)].filter(Boolean).join(' ').toLowerCase().includes(qq));
+        const here = src(); if (here && !got.includes(here) && !got.some((x) => x.key === here.key)) got.unshift(here);
         list.append(sourceSelect([{ key: OWN, group: '', label: 'My own words' }, ...got.map((x) => ({ key: x.key, group: x.group, label: x.label + (x.page && plain(x.page.en || x.page.ar) ? ' (' + plain(x.page.en || x.page.ar) + ')' : ''), hint: [x.date ? String(x.date).slice(0, 10) : '', x.draft ? 'draft' : ''].filter(Boolean).join(' · ') }))],
           { value: P.source, label: 'What is the post about?', onPick: (k) => { if (PS.busy) { fill(); return; } begin(k === OWN ? null : find(k)); drawAll(); } })); };
       q.addEventListener('input', () => { PS.q = q.value; fill(); }); fill();
+      const startNew = h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'Start a new post', title: 'Empties the words, the picture and the captions. Your design, sizes and video choices stay.', onclick: () => { if (PS.busy) return; keep(); forget(); emptyPost(P); save(); drawAll(); } });
+      const last = S.lastPost, back = last ? h('button', { class: 'btn sm', type: 'button', text: 'Bring back the post before', title: postLabel(last, P.lang) + '. The post open now takes its place.', onclick: () => { if (PS.busy) return; const p = bringBackPost(S, P, D, src()); if (!p) return; forget(); setPost(p); save(); toast('Back to “' + postLabel(p, p.lang) + '”.'); openPanel('social'); } }) : null;
+      about.append(h('div', { class: 'mk-row' }, startNew, back), h('p', { class: 'hint', style: 'margin:0', text: 'This is the last post you worked on. Picking something else below, or starting a new one, keeps it, so you can bring it back.' }));
       const warn = [];
       if (s && s.draft) warn.push('This post isn’t published yet, so its link won’t open for visitors until it is.');
       if (langs.includes('ar') && !P.words.title.ar.trim()) warn.push('It has no Arabic title yet, so the Arabic picture and caption are empty. Write it under Words below.');
@@ -260,7 +284,7 @@ export function panelPost(body) {
           PS.videos = PS.videos.filter((x) => x.lang !== lang); const one = { ...rec, w: RV.w, h: RV.h, seconds: RV.tl.total, lang, settings: v, sig: videoSig(v), media: '' }; PS.videos.push(one);
           const kept = P.save ? await saveVideo(one) : false; d2('Video of ' + fmtS(RV.tl.total) + (kept ? ', saved to the Library' : ''));
         }
-        if (P.plan && !PS.planned && !sig.aborted && same() && words) { const n = await words.plan(); PS.planned = n > 0; if (n) step('')(n + (n === 1 ? ' post' : ' posts') + ' in the calendar'); }
+        if (P.plan && !sig.aborted && same() && words) { const n = await words.plan(); if (n) step('')(n + (n === 1 ? ' post' : ' posts') + ' in the calendar'); }
         if (sig.aborted) step('')('Stopped. What was made is kept.', 'warn');
       } catch (e) { step('')('Stopped: ' + ((e && e.message) || 'something went wrong. Try again.'), 'warn'); }
       finally { PS.busy = false; prog.hidden = true; drawMake(); drawVideo(); }
