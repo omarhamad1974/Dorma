@@ -37,7 +37,7 @@ Moved to its own file on 27 Dec: [`future-plans.md`](future-plans.md) (agreed, w
 Code notes that belong to those plans:
 - **Two versions of every picture**: *Keep originals* at upload stores one file only today. Hook: `portfoliopanel.js savePdf` (`jpeg(abs(mediaUrl(…)))`) and `dpiAt` for the quality notes.
 - **Preview before you pick, stage 2**: stage 1 is `trymodel.js`, `trypanel.js`.
-- **Move to cPanel**: no `.htaccess` in the build until PR #238 is merged, and no automatic re-upload after Publish.
+- **Move to cPanel**: the Client hosting ZIP carries `.htaccess` (https, one address, fresh pages; `src/studio/htaccess.js`, `scripts/htaccess.mjs`, PR #238). Gap: no automatic re-upload after Publish.
 - **Clean start leftovers**: group B (223 stored files not in any Library) and group D. Storage deletes can't be undone: show Omar the list first.
 
 ## Recently done (Dec 2026)

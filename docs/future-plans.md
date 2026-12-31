@@ -99,7 +99,6 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 | Item | What is needed |
 |---|---|
 | Trial website `dorma-da-vinci` | Publish it, move some of its pages into the main site, or leave it |
-| Pull request #238 | Better support for clients' own hosting (cPanel). Built and open, waiting for his OK |
 | Studio map | He has a list of every screen with a code and may send a new order for them |
 | AI articles, slide ideas and voiceover | Try them and say how they compare with ChatGPT. A free Mistral key can be added as one more backup writer |
 | Clean start | A list of stored files that no Library uses. He sees the list first, because deleting them can't be undone |
