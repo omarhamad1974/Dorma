@@ -80,8 +80,10 @@ function drawOverlay(g,o,x,y,w,h,rtl){
   g.save(); g.globalCompositeOperation=BLEND[o.blend]||"source-over"; g.fillStyle=fill; g.fillRect(x,y,w,h); g.restore();
 }
 /** Darkens the bottom of a picture so white words read on it. */
-function scrim(g,x,y,w,h,from=.25,amount=.82){
-  const gr=g.createLinearGradient(0,y,0,y+h); gr.addColorStop(0,"rgba(3,7,18,0)"); gr.addColorStop(from,"rgba(3,7,18,0)"); gr.addColorStop(1,`rgba(3,7,18,${amount})`);
+/* up = how much higher the words sit (part of the height): the shade is full by then, so they stay easy to read */
+function scrim(g,x,y,w,h,from=.25,amount=.82,up=0){
+  from=Math.max(.05,from-up*1.4);
+  const gr=g.createLinearGradient(0,y,0,y+h); gr.addColorStop(0,"rgba(3,7,18,0)"); gr.addColorStop(from,"rgba(3,7,18,0)"); if (up) gr.addColorStop(1-up*1.3,`rgba(3,7,18,${amount})`); gr.addColorStop(1,`rgba(3,7,18,${amount})`);
   g.fillStyle=gr; g.fillRect(x,y,w,h);
 }
 /** A band of light sweeping across a box (like light on a printed sample): q 0→1. */
@@ -292,7 +294,7 @@ function drawCard(g,W,H,c,L,a=DONE){
   g.save();
   if (layout==="plain"){ fillBg(g,W,H,L); pic(0,0,W,H); }
   else if (layout==="full"){
-    g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86);
+    g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86,more);
     words(g,{x:X,y:head,w:W-2*X,h:H-head-foot,W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
   }
   else if (layout==="band"){
@@ -428,7 +430,7 @@ function drawCard(g,W,H,c,L,a=DONE){
     if (c.after&&q>0&&q<1){ g.save(); g.fillStyle="#ffffff"; g.fillRect(xd-m*.004,0,m*.008,H);
       const hy=H*.42, hr=m*.045; g.beginPath(); g.arc(xd,hy,hr,0,Math.PI*2); g.fillStyle=L.accent; g.fill();
       g.fillStyle=L.onAccent; g.font=fontOf(700,hr*.9,L.body); g.textAlign="center"; g.textBaseline="middle"; g.fillText("‹ ›",xd,hy); g.restore(); }
-    scrim(g,0,0,W,H,.45,.85);
+    scrim(g,0,0,W,H,.45,.85,more);
     /* labels: before (fading out as it goes) and after (fading in) */
     const lab=(text,side,alpha)=>{ if (!text||alpha<=0) return; g.save(); g.globalAlpha=clamp01(alpha); g.font=fontOf(700,m*.032,rtl?L.arabic:L.body); g.textBaseline="middle"; g.direction=rtl?"rtl":"ltr";
       const tw=g.measureText(text).width, ph=m*.065, pw=tw+m*.06, y=head, x=side==="start"?(rtl?W-X-pw:X):(rtl?X:W-X-pw);
@@ -439,7 +441,7 @@ function drawCard(g,W,H,c,L,a=DONE){
   else if (layout==="offer"){
     /* the picture behind (or the colour), CMYK bands across a corner, the badge over a big title, the end date in a
        turning stamp, and the button */
-    if (img){ g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); g.fillStyle="rgba(3,7,18,.55)"; g.fillRect(0,0,W,H); scrim(g,0,0,W,H,.2,.7); } else fillBg(g,W,H,L);
+    if (img){ g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); g.fillStyle="rgba(3,7,18,.55)"; g.fillRect(0,0,W,H); scrim(g,0,0,W,H,.2,.7,more); } else fillBg(g,W,H,L);
     const e=E.out(a.panel), bw=m*.045, col=img||!L.light?"#ffffff":L.text;
     g.save(); g.translate(rtl?W:0,0); g.rotate(rtl?Math.PI/4:-Math.PI/4); g.translate(0,-(1-e)*m*.4);
     CMYK.forEach((cc,i)=>{ g.fillStyle=cc; g.fillRect(-W*2,m*.2+i*bw*1.35,W*4,bw); }); g.restore();
@@ -472,12 +474,12 @@ function drawCard(g,W,H,c,L,a=DONE){
       g.fillStyle=L.accent; g.fillRect(W/2-gap/2,H*(1-e)/2,gap,H*e); }
     else { const hh=(H-gap)/2; pic(0,0,W,hh); two2(0,H-hh+(1-e)*hh,W,hh);
       g.fillStyle=L.accent; const lw=W*e; g.fillRect(rtl?W-lw:0,H/2-gap/2,lw,gap); }
-    scrim(g,0,0,W,H,.4,.88);
+    scrim(g,0,0,W,H,.4,.88,more);
     words(g,{x:X,y:head,w:W-2*X,h:H-head-foot,W,H},c,L,a,{color:"#ffffff",accent:L.accent,anchor:"bottom",dim:.9});
   }
   else if (layout==="pip"){
     /* picture in picture: the big picture fills it; the small one pops in, framed, in a top corner away from the logo */
-    g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86);
+    g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); scrim(g,0,0,W,H,.3,.86,more);
     let wordsTop=head;
     if (c.after){
       const pw=wide?W*.3:W*.46, ph=Math.min(pw*(wide?.68:1.15),H*.36), ls=(c.logoSpot||"")[1], side=ls==="r"?"l":ls==="l"?"r":(rtl?"l":"r");
