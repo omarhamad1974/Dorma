@@ -1,8 +1,11 @@
+import { OPEN } from './openstate';
 import { styleKind, lookStyle } from './secstyle';
+import { FACTS, factBlanks, linkedFigures, syncFacts } from './companyfacts';
 import { showKind } from './flowshowmodel';
 import { flowShow } from './flowshow';
 import { carouselFolds, carouselPlace, placeNow } from './carouselfields';
 import { doneLine } from "./pubtime";
+import { watchPublish, publishRow } from './pubwatch';
 import { openColourMap } from './colourmapui';
 import { subtitlesCard } from './subspanel';
 import { palettesCard, fineTuneCard, matchingCard } from './palettespanel';
@@ -163,6 +166,7 @@ import { nameIssue, addressFrom, titleWith, sectionSuggest, setAddress, uniqueNa
 import { isTest } from './testpage'; // the Test page: try something new full screen
 import { openTest, testBar, tryIt } from './testpagebar';
 import { namesToFix } from './namespanel';
+import { readyTiles } from './readypanel';
 import { pageChangeCard } from './pagechangepanel';
 import { glbIssue, isModelName, modelParts } from './turn3d';
 import { modelCard, artworkRows } from './modelpanel';
@@ -215,7 +219,7 @@ const IC={
   clients:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></svg>',
   team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.3 4 2 4.5 4.9"/></svg>'
 };
-const PANELS=[["style","Whole look"],["davinci","Da Vinci"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons"],["pictures","Pictures"],["layout","Sections"],["cards","Cards"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site basics"],["branches","Branches"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved sections"],["flows","Step buttons (flows)"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["needs","Solution finder"],["printForms","Print order forms"],["carousels","Carousels"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service facts for AI"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["portfolio","Portfolio PDF"],["clients","Clients and leads"],["wishlists","Wish lists"],["printCosts","Print price calculator"],["shop","Products"],["catalogues","Catalogues"],["contentPlan","Content plan"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Make a post"],["carouselLib","My carousels"],["socialCarousel","Swipe pictures and PDF"],["socialCal","Posting calendar"],["socialTemplates","Video templates"],["socialVideo","Video maker"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
+const PANELS=[["style","Whole look"],["davinci","Da Vinci"],["theme","Colours"],["text","Text"],["iconLook","Icons"],["buttons","Buttons"],["pictures","Pictures"],["layout","Sections"],["cards","Cards"],["headerMenu","Header and menu"],["motion","Motion"],["site","Site basics"],["branches","Branches"],["bottomBar","Phone bottom menu"],["waButton","WhatsApp button"],["logo","Logo"],["media","All files"],["missing","Missing pictures"],["stock","Free stock photos"],["mockups","Product mockups"],["icons","Icon library"],["blockLib","Saved sections"],["flows","Step buttons (flows)"],["modals","Pop-ups"],["pages","Pages"],["categories","Services and categories"],["needs","Solution finder"],["printForms","Print order forms"],["carousels","Carousels"],["blog","News and articles"],["import","Import from a file"],["ai","AI writer"],["glossary","Approved wording"],["svcRefs","Service facts for AI"],["replace","Replace everywhere"],["langcheck","Missing texts"],["aiArchive","Saved AI texts"],["pipeline","Sales pipeline"],["proposals","Presentations"],["portfolio","Portfolio PDF"],["clients","Clients and leads"],["wishlists","Wish lists"],["printCosts","Print price calculator"],["shop","Products"],["catalogues","Catalogues"],["contentPlan","Content plan"],["campaigns","Campaign builder"],["campaignResults","Campaign results"],["social","Make a post"],["carouselLib","My carousels"],["socialCarousel","Swipe pictures and PDF"],["socialCal","Posting calendar"],["socialTemplates","Video template"],["socialVideo","Video"],["socialSaved","Saved work"],["socialSet","Social settings"],["health","Health check"],["seo","Google and sharing"],["deliver","Client hosting"],["sites","Other sites"],["backups","Backups and versions"],["inbox","Messages"],["inboxSet","Contact form settings"],["studioOpts","Studio options"]];
 /* Four main tabs; each holds related sub-tabs. The studio remembers the last sub-tab of each group. */
 const GROUPS=[["content","Pages and content","pages",["pages","modals","flows","categories","needs","shop","printForms","catalogues","blog","site","branches","seo","printCosts","import"]],["writing","Writing help","writing",["ai","svcRefs","glossary","replace","aiArchive"]],["clients","Clients and messages","clients",["clients","pipeline","inbox","inboxSet","wishlists","proposals","portfolio"]],["design","Design","theme",["style","davinci","theme","text","iconLook","layout","cards","buttons","pictures","carousels","headerMenu","logo","bottomBar","waButton","motion","studioOpts"]],["blocks","Saved sections and carousels","flows",["blockLib","carouselLib","socialCarousel"]],["media","Library","media",["media","stock","mockups","icons"]],["social","Social","social",["social","contentPlan","socialTemplates","socialVideo","socialCal","socialSaved","campaigns","campaignResults","socialSet"]],["care","Site care","care",["health","langcheck","missing","backups","sites","deliver"]]]; // 21 Dec (Omar): Icon library in Library, Sites and hosting in Site care, Google and sharing with Site basics, Studio options in Design
 /* Outline: the whole site as a tree of pages and sections (src/studio/outline.js), and Connections: what opens what (connpanel.js). First in the sidebar, and a button just before Live preview. */
@@ -250,7 +254,7 @@ let VC=null; // voice control: dictation mics and spoken commands (voice.js)
 let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What changed (phonenav.js)
 
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
-function touch(opts={}){ scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); watchServices(); }
+function touch(opts={}){ syncFacts(Store.draft); scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); watchServices(); }
 /* ---------- Undo and Redo (history.js): a step is taken a moment after the last change ---------- */
 let HIST=null, histT=0, UT=null;
 function noteChange(){ clearTimeout(histT);
@@ -434,6 +438,7 @@ function drawNotice(){
     h("button",{class:"btn sm primary",type:"button",text:"Reload now",onclick:()=>{ void reloadFresh(); }})));
   if (n) rows.push(h("div",{class:"adm-notice"+(n.kind==="published"?" info":""),role:"status"},h("span",{text:n.text}),
     h("button",{class:"btn sm",type:"button",text:"OK",onclick:()=>{ Store.notice=null; drawNotice(); }})));
+  const pr=publishRow(drawNotice); if (pr) rows.push(pr);
   const sp=insteadNow(Store.live); if (Store.live&&!sp) setSpotLineHidden(""); // switched off: the next time tells again
   if (sp&&spotLineHidden()!==sp.id) rows.push(h("div",{class:"adm-notice info spot-line",role:"status"},h("span",{text:"Visitors see “"+(plain(sp.title)||sp.id)+"” instead of the site."}),
     tabOk("pages")&&Store.draft&&Store.draft.pages.some(p=>p.id===sp.id)?h("button",{class:"btn sm",type:"button",text:"Change",onclick:()=>{ Admin.sel.pages=sp.id; openPanel("pages"); }}):null,
@@ -484,7 +489,7 @@ async function doPublish(opened=false){
 }
 /* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
 async function publishNow(){
-  const go=async()=>{ if (await publishDraft()) toast((Store.siteId?"Published. Visitors of this site now see this version.":insteadNow(Store.draft)?"Published. Visitors see “"+(plain(insteadNow(Store.draft).title)||"the Spotlight page")+"”, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site"||Admin.panel==="pages"&&Store.draft.pages.some(p=>p.id===Admin.sel.pages&&isSpot(p))) openPanel(Admin.panel); };
+  const go=async()=>{ if (await publishDraft()) { if (Store.mode==="db"&&!Store.siteId) void watchPublish(drawNotice); toast((Store.siteId?"Published. Visitors of this site now see this version.":insteadNow(Store.draft)?"Published. Visitors see “"+(plain(insteadNow(Store.draft).title)||"the Spotlight page")+"”, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site"||Admin.panel==="pages"&&Store.draft.pages.some(p=>p.id===Admin.sel.pages&&isSpot(p))) openPanel(Admin.panel); } };
   const n=publishWarning(Store.draft), nn=namesToFix().length;
   if (!n&&!nn){ await go(); return; }
   let close=null;
@@ -538,6 +543,10 @@ function openPanel(k){
   if (k==="carousels"&&Admin.sel.carousels){ const at=carouselPlace(Store.draft,Admin.sel.carousels); Admin.sel.carousels=null; if (at){ k=at.panel; Admin.sel.pages=at.sel; Admin.openSec=at.section; } }
   if (!PANELS.some(p=>p[0]===k)) k="pages";
   if (!tabOk(k)) k=firstTab();
+  if (Admin.panel!==k){ // leaving a screen: it starts clean next time (a link that picks something sets it after this, or for another screen)
+    if (Admin.panel==="blockLib"||Admin.panel==="carouselLib") delete Admin.sel[Admin.panel];
+    if (Admin.panel==="socialVideo") OPEN.video=false;
+    if (Admin.panel==="socialTemplates") OPEN.vt=false; }
   if (cpClose) cpClose(); stopPreviews(); stopTry(); setTileLook(tileLook(Store.draft)); if (k!=="langcheck"&&Admin.lpMarks) Admin.lpMarks(null); Admin.panel=k; Admin.refresh=null; if (k!=="dish") boardOnly(false); else if (Admin.dishOnly){ Admin.dishOnly=false; boardOnly(true); } const G=groupOf(k); lastSub[G[0]]=k;
   $$(".adm-side button[data-g],.adm-mobile-nav button[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g===G[0]));
   applyStudioLook($(".adm"),G[0]); // area colour and list style (studiolook.js)
@@ -553,7 +562,7 @@ function openPanel(k){
     tabStrip(tabs);
     /* the parts of a shared tab, as chips under the tab row (outside the body, which some panels redraw) */
     const combo=comboOf(k), parts=partsShown(combo,tabOk);
-    if (combo&&parts.length>1){ lastPart[combo.id]=k;
+    if (combo&&!combo.quiet&&parts.length>1){ lastPart[combo.id]=k;
       sub.append(h("div",{class:"tab-parts",role:"group","aria-label":combo.label},...parts.map(([p,l])=>h("button",{type:"button",class:"chip"+(p===k?" on":""),"aria-pressed":String(p===k),text:l,onclick:()=>openPanel(p)})))); }
     sub.append(comfortTools({body:()=>$("#admBody"),panel:()=>Admin.panel}));
     UT=undoTools({undo:()=>stepHistory(-1),redo:()=>stepHistory(1),can:()=>({undo:!!HIST&&(HIST.canUndo()||false),redo:!!HIST&&HIST.canRedo()})}); sub.append(UT); }
@@ -564,7 +573,7 @@ function openPanel(k){
   if (Admin.readOnly) body.append(h("p",{class:"role-note",html:IC.eye+"<span>Your role can look at this but not change it.</span>"}));
   else if (wo) body.append(h("p",{class:"role-note",html:IC.pages+"<span>You can change the words and pictures here. Adding, removing, moving or restyling sections is for the owner.</span>"}));
   if (tabSay(k)) body.append(h("p",{class:"tab-say",text:tabSay(k)})); // what this tab is for, in one line (tabinfo.js)
-  if (Admin.autoLive) Admin.autoLive(k==="blockLib"&&(Store.draft.blocks||[]).length>0);
+  if (Admin.autoLive) Admin.autoLive(k==="blockLib"&&!!Admin.sel.blockLib);
   if (k==="outline"||k==="connections"){ (k==="outline"?panelOutline:panelConnections)(body); updateTop(); scrollTo(0,0); if (LP) LP.panelChanged(); drawBadges(); if (WF) WF.panelChanged(); return; }
   if (k==="style") body.append(lookCard());
   ({dish:panelDish,davinci:panelDaVinci,portfolio:panelPortfolio,contentPlan:panelContentPlan,campaigns:panelCampaigns,pipeline:panelPipeline,campaignResults:panelCampaignResults,style:panelStyle,text:panelText,iconLook:panelIconLook,buttons:panelButtons,pictures:panelPictures,layout:panelLayout,cards:panelCards,headerMenu:panelHeaderMenu,logo:panelLogo,site:panelSite,bottomBar:panelBottomBar,waButton:panelWaButton,theme:panelTheme,motion:panelMotion,media:panelMedia,missing:panelMissing,stock:panelStock,mockups:panelMockups,icons:panelIcons,blockLib:panelBlocks,flows:panelFlows,modals:panelModals,pages:panelPages,categories:panelCategories,needs:panelNeeds,branches:panelBranches,printForms:panelPrintForms,carousels:panelCarousels,blog:panelBlog,import:panelImport,ai:panelAI,glossary:panelGlossary,svcRefs:panelSvcRefs,replace:panelReplace,langcheck:panelLangCheck,aiArchive:panelArchive,proposals:panelProposals,clients:panelClients,printCosts:panelPrintCosts,wishlists:panelWishlists,shop:panelShop,catalogues:panelCatalogues,social:panelPost,socialCal:panelSocialCal,socialSet:panelSocialSet,socialTemplates:panelVideoTemplates,socialVideo:panelVideo,socialSaved:panelSaved,socialCarousel:panelCarousel,carouselLib:panelCarouselLib,team:panelTeam,roles:panelRoles,changelog:panelChangeLog,health:panelHealth,seo:panelSeo,deliver:panelDeliver,sites:panelSites,backups:body=>{ panelBackups(body); body.append(draftToolsCard("backups")); },studioOpts:panelStudioOpts,inbox:panelInbox,inboxSet:b=>panelInboxSettings(b,formsCard)})[k](body);
@@ -912,6 +921,17 @@ function mediaThumb(id){ const n=mediaNode(Store.draft,id,{w:240,hh:180,thumb:tr
 /* Every picker opens on "Not used yet" so each library picture tends to be used once; the admin can switch to Used or All. */
 const PICK={ cat:"", q:"", use:"unused", kind:"", social:false };
 const PICK_USE=[["unused","Not used yet"],["used","Already used"],["all","All images"]];
+/* Library download: the file is read first, because a plain link to another address (Supabase) only opens it. */
+const canDownload=m=>!!(m&&!m.embed&&m.kind!=="article"&&m.kind!=="scene"&&mediaUrl(m));
+async function downloadItem(m){
+  const url=mediaUrl(m);
+  try {
+    const res=await fetch(url); if (!res.ok) throw new Error(String(res.status)); const blob=await res.blob();
+    let name=url.split(/[?#]/)[0].split("/").pop()||"file"; try { name=decodeURIComponent(name); } catch { /* keep */ }
+    if (!/\.[a-z0-9]{2,5}$/i.test(name)){ const x=(blob.type.split("/")[1]||"").split(/[+;]/)[0]; if (x) name+="."+(x==="jpeg"?"jpg":x); }
+    const a=h("a",{href:URL.createObjectURL(blob),download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  } catch { window.open(url,"_blank","noopener"); toast("This file is on another site that doesn't allow downloading from here. It opened in a new tab: save it from there."); }
+}
 const usedText=places=>"Used in "+places.length+(places.length===1?" place":" places")+":\n"+places.slice(0,8).join("\n")+(places.length>8?"\n…":"");
 const PICK_SIZES=[["s","Small",56],["m","Medium",84],["l","Large",130]];
 const pickSize=()=>{ try { const v=localStorage.getItem("dorma.pickSize"); return PICK_SIZES.some(z=>z[0]===v)?v:"m"; } catch { return "m"; } };
@@ -1086,7 +1106,7 @@ function card(title,...kids){ return h("section",{class:"card-a"},h("h2",{},titl
    On a phone the list folds into one row showing the item being edited; tap it to choose another. */
 const LIST_PAGE=12, MD={};
 const textOf=x=>x==null?"":typeof x==="object"&&x.nodeType?x.textContent:plain(x);
-function masterDetail(body,{items,selKey,label,kind,group,onAdd,addLabel,detail}){
+function masterDetail(body,{items,selKey,label,kind,group,onAdd,addLabel,detail,blank=false}){
   const st=MD[selKey]=MD[selKey]||{page:0,q:"",all:false};
   /* The list is a dropdown (studiolook.js): one row with the item being edited, ‹ › to step through, and the list opens below it.
      With "List on the left" chosen (wide screens only) it shows as before, beside the editor. */
@@ -1123,7 +1143,7 @@ function masterDetail(body,{items,selKey,label,kind,group,onAdd,addLabel,detail}
     if (onAdd) addSlot.append(h("button",{class:"btn sm",type:"button",style:"margin-top:6px",html:IC.plus+esc(addLabel),onclick:()=>{ const done=n=>{ if (!n) return; st.q=""; find.value=""; touch(); choose(n.id); }; done(onAdd(done)); }}));
   };
   const draw=()=>{
-    if (!items().some(x=>x.id===Admin.sel[selKey])) Admin.sel[selKey]=items()[0]?.id;
+    if (!items().some(x=>x.id===Admin.sel[selKey])) Admin.sel[selKey]=blank?undefined:items()[0]?.id; // blank: nothing is open until it is picked
     const i=shown().findIndex(x=>x.id===Admin.sel[selKey]); if (i>=0) st.page=Math.floor(i/LIST_PAGE); // keep the item being edited in view
     drawList(); det.textContent=""; const cur=items().find(x=>x.id===Admin.sel[selKey]); if (cur) det.append(...[].concat(detail(cur,drawList)).filter(Boolean));
   };
@@ -1141,6 +1161,15 @@ function formsCard(D){
     fieldsFor(D.site,[["quoteEmail","text","Dorma's email (email app fallback, and shown on printable proposals)",{placeholder:"name@company.com"}]]));
 }
 /* Site basics → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
+/* Site basics → Company facts (companyfacts.js): typed once, read by the Numbers sections that name them. */
+function factsCard(D){
+  if (!D.site.facts||typeof D.site.facts!=="object") D.site.facts=factBlanks();
+  const got=h("p",{class:"act-uses",style:"margin:8px 0 0;font-size:.85rem;color:var(--muted)"});
+  const say=()=>{ const n=linkedFigures(Store.draft).length; got.textContent=n?n+(n===1?" number on the site reads":" numbers on the site read")+" from here.":"No number reads from here yet. In a Numbers section, open a figure and set Take the number from."; };
+  const f=fieldsFor(D.site.facts,FACTS.map(([k,l,ex])=>[k,"text",l,{noAi:true,placeholder:ex?"For example "+ex:""}]),()=>{ syncFacts(Store.draft); say(); });
+  say();
+  return card("Company facts",h("p",{class:"adm-intro",style:"margin:0",text:"Type each number once, with a + if you like (150+). Numbers sections can read them, so one change here changes them all. Empty changes nothing. Use only numbers you can prove. Publish to apply."}),f,got);
+}
 /* Site basics → where the Coming soon page went (23 Dec): it is a Spotlight page in the Pages list */
 function spotLinkCard(D){
   const list=D.pages.filter(isSpot), open=p=>{ Admin.sel.pages=p.id; openPanel("pages"); };
@@ -1197,6 +1226,7 @@ function panelSite(body){
     fieldsFor(D.site,[["languages","select","Site languages",{options:[["en","English only"],["ar","Arabic only"],["both","English and Arabic"]]}],["defaultLang","select","Language for first-time visitors",{options:[["en","English"],["ar","العربية"]]}],["showNumbers","toggle","Show numbering (01, 02… counters, steps and badges)"]],(v,k)=>{ if (k==="languages") openPanel("site"); })));
   if (tabOk("pages")) body.append(spotLinkCard(D));
   body.append(contactCard(D));
+  body.append(factsCard(D));
   if (tabOk("branches")) body.append(card("Branches",h("p",{class:"adm-intro",style:"margin:0"},"More than one place? Give each branch its own address, phone, hours and map in ",h("button",{type:"button",class:"linkish",text:"Branches"+((D.branches||[]).length?" ("+D.branches.length+")":""),onclick:()=>openPanel("branches")}),".")));
   body.append(crumbsCard(D));
   if (tabOk("seo")) body.append(shareCard(D,()=>openPanel("seo"))); // static pages and link previews are built for Dorma only
@@ -2726,6 +2756,7 @@ function panelMedia(body){
     const to=categorySelect("",()=>{},{required:true,placeholder:"Move to…"}); to.setAttribute("aria-label","Move the selected items to");
     bulk.append(...[h("b",{text:n?n+" selected":"Tick items below"}),
       h("button",{class:"btn sm",type:"button",text:"Select all shown ("+shown.length+")",onclick:()=>{ shown.forEach(m=>LIB.sel.add(m.id)); drawGrid(); }}),
+      n&&ids.some(id=>canDownload(D.media.find(x=>x.id===id)))?h("button",{class:"btn sm",type:"button",html:IC.down+"Download",onclick:async e=>{ const b=e.currentTarget; b.disabled=true; for (const id of ids){ const m=D.media.find(x=>x.id===id); if (canDownload(m)){ await downloadItem(m); await new Promise(r=>setTimeout(r,400)); } } b.disabled=false; }}):null,
       n?h("button",{class:"btn sm",type:"button",text:"Clear",onclick:()=>{ LIB.sel.clear(); drawGrid(); }}):null,
       n?h("span",{class:"bulk-move"},to,h("button",{class:"btn sm primary",type:"button",text:"Move",onclick:()=>{ if (!to.value){ toast("Pick a category to move to."); to.focus(); return; } const k=moveTo(ids,to.value); toast(k?"Moved "+k+" to "+categoryLabel(D,to.value)+".":"They're already there."); LIB.sel.clear(); drawGrid(); drawDetail(); }})):null,
       n?(()=>{ const ls=allLabels(D.media), s=h("select",{"aria-label":"Label the selected items"},h("option",{value:"",text:"Label…"}),...ls.map(l=>h("option",{value:l.label,text:l.label})),h("option",{value:"\u0000new",text:"＋ New label…"}));
@@ -2839,6 +2870,7 @@ function panelMedia(body){
       h("p",{class:"hint",style:"margin:0",text:"Keep the one that's used, and delete the other."})):null;
     const actions=h("div",{style:"display:flex;gap:10px;flex-wrap:wrap"},
       h("button",{class:"btn sm",type:"button",text:m.hidden?"Show in library again":"Hide from library",title:"Hidden items stay where they're used but leave the pickers",onclick:()=>{ m.hidden=!m.hidden; touch(); drawGrid(); drawDetail(); }}),
+      canDownload(m)?h("button",{class:"btn sm primary",type:"button",html:IC.down+"Download",onclick:async e=>{ const b=e.currentTarget; b.disabled=true; await downloadItem(m); b.disabled=false; }}):null,
       h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:e=>deleteItems(e.currentTarget,[m.id])}));
     const cr=m.credit&&typeof m.credit==="object"?m.credit:null; // stock photo (Library › Free stock photos)
     const credit=cr?h("p",{class:"hint",style:"margin:0;overflow-wrap:anywhere"},(cr.line||"Stock photo")+" · "+(cr.licence||"")+" · ",cr.pageUrl?h("a",{href:linkOk(cr.pageUrl),target:"_blank",rel:"noopener noreferrer",text:"original page"}):null):null;
@@ -3185,16 +3217,18 @@ function openNewPage(start){
     spotTiles(p=>{ close(); Admin.sel.pages=p.id; openPanel("pages"); toast("New Spotlight page made, switched off. Undo takes it back."); }));
   const styles=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Seven whole looks. Pick a page: it comes with its sections, look and pop-ups. Colours are in Design → Whole look."}),
     ...STYLES.map(st=>h("div",{class:"np-style"},h("b",{text:st.label}),h("small",{class:"hint",text:st.best}),h("div",{class:"pp-tiles"},...st.pages.map(([k,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); makeStylePage(k); }},h("span",{class:"sty-pic",html:starterDrawing(k)}),h("b",{text:l})))))));
+  const ready=h("div",{hidden:true});
   const doors=h("div",{class:"pp-tiles"},
     door("One of seven site styles","On press, On screen, On show, On the wall and more: a home, about or service page.",()=>{ doors.hidden=true; styles.hidden=false; }),
     door("Plan it with me","A few questions, then a list of sections to tick.",()=>{ close(); openPagePlan(); }),
     door("From a service","A page that follows a service in your tree and keeps up with it.",()=>{ close(); createFromServices(); },svc?"":"Add services in Services and categories first."),
+    door("Ready pages","Questions, Team, Clients, Testimonials, Our work, How we work, Downloads, Thank you, Page not found. In the site’s look or any style.",()=>{ doors.hidden=true; ready.replaceChildren(readyTiles(()=>close())); ready.hidden=false; }),
     door("Ready-made starter","Service, catalogue, case study, pricing, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),
     door("Spotlight page","A temporary page instead of the site or before it: Coming soon, a greeting, a big offer.",()=>{ doors.hidden=true; spots.hidden=false; }),
     door("A Da Vinci page style","New whole-page looks nobody has yet, to keep and use on any page. Free.",()=>{ close(); openDaVinci({kind:"style"}); }),
     door("A whole page by Da Vinci","Three new pages to pick from, with your own words and pictures. Free.",()=>{ close(); openDaVinci({kind:"page"}); }),
     ...(myPages(D).length?[door("A page you liked","One you kept with a thumbs up in Da Vinci, filled from a service you choose.",()=>{ close(); openDaVinci({kind:"page",kept:true}); })]:[]));
-  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,styles,starters,spots],
+  const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,styles,starters,ready,spots],
     yes:()=>{ setTimeout(()=>askPage(D,"blank",p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made. Undo takes it back."); }),0); }});
   if (start==="spot"){ doors.hidden=true; spots.hidden=false; }
 }

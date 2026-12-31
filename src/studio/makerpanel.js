@@ -14,7 +14,7 @@ import { PLATFORM_NAME, FORMATS, newEntry, nextRhythmDate } from './social';
 import { aiButton } from './ai';
 import { openSavedPost } from './postpanel';
 import { openFilm } from './carouselfilmpanel';
-import { VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_LIST, LIMITS, styleColors, makerSources, normalizeMaker, normalizeVideo, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, STORY_TEXT, storySources, slidesFromStory, SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite, RECORD_MODES, recordModeFor } from './maker';
+import { VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_LIST, LIMITS, styleColors, makerSources, normalizeMaker, normalizeVideo, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, STORY_TEXT, storySources, slidesFromStory, SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite, RECORD_MODES, recordModeFor } from './maker';
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
 import { makerSubs, subsOf, SUB_PLACES, SUB_SIZES } from './subtitles';
@@ -22,6 +22,8 @@ import { looksField, aimField } from './videofxpanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, drawCard, smoothOk } from './makerart';
 import { VOICE_CAT, voOf } from './voiceover';
 import { servicePick } from './servicepick';
+import { OPEN } from './openstate';
+import { templateStart } from './vtpanel';
 import { emptyVideo, putVideo, bringBack, videoLabel, serviceVideo, pictureVideo } from './newvideo';
 import { videoSound } from './voicesound';
 import { voiceCard } from './voicepanel';
@@ -181,7 +183,7 @@ async function buildVideo(D,v,sources){
   const colors=styleColors(D,v.style,v.custom);
   await loadFontsFor(colors);
   const logos=await loadLogos(D,v.logo,{frames:v.logoAnim==="draw",accent:colors.accent});
-  const look=lookFrom(colors,logos,v.logoSize,v.edgeSpace);
+  const look={ ...lookFrom(colors,logos,v.logoSize,v.edgeSpace), textX:v.textX, textY:v.textY };
   const byKey=new Map(sources.map(s=>[s.key,s]));
   const steps=v.layout==="steps"?v.slides.map(s=>({ title:(s.title[lang]||"").trim() })):null;
   const stepsTitle=v.layout==="steps"?((v.stepsTitle[lang]||"").trim()||(v.from&&v.from.label[lang])||""):"";
@@ -212,6 +214,8 @@ function panelVideo(body){
   withSocial(body,()=>{
     const D=Store.draft, v=MK().video, sources=makerSources(D), langs=siteLangs();
     if (!langs.includes(v.lang)) v.lang=langs[0];
+    /* coming to the screen: ask what to make, instead of opening on the last video */
+    const landing=!OPEN.video&&!VS.startFrom; if (!landing) OPEN.video=true;
     body.append(h("p",{class:"adm-intro",text:"Make a short video from a few services: the logo opens it, each service gets a slide with its picture and title, and a closing message ends it. Music comes only from files you upload to the Library. The video is drawn in this browser and saved to the Library, ready to post."}),saveNote());
     const left=h("div",{class:"mk-left"}), right=h("div",{class:"mk-right"});
     body.append(h("div",{class:"mk-cols"},left,right));
@@ -226,6 +230,7 @@ function panelVideo(body){
     let tok=0, stopAt=0;
     const playScene=(a,b)=>{ const p=VS.player; if (!p) return; p.pause(); p.seek(a); stopAt=b-.03; p.play(); stage.scrollIntoView({block:"nearest",behavior:"smooth"}); };
     async function preview(){
+      if (landing) return;
       const my=++tok; status.textContent="Getting the pictures ready…";
       try {
         const R=await buildVideo(D,normalizeVideo(v),sources); if (my!==tok) return;
@@ -244,6 +249,7 @@ function panelVideo(body){
     function drawLeft(){
       left.textContent="";
       const lang=v.lang, tl=videoTimeline(v);
+      if (landing){ right.style.display="none"; left.append(templateStart(),startCard(lang,true)); return; }
       /* 1. services */
       const list=h("div",{class:"mk-slides"});
       v.slides.forEach((s,i)=>{ const src=sources.find(x=>x.key===s.key);
@@ -290,6 +296,8 @@ function panelVideo(body){
         choice(v,"anim","Scene change between slides",SLIDE_ANIMS,{onChange:refresh,hint:"For the whole video. A slide can have its own (open the slide's Effects and sticker)."}),
         choice(v,"motion","How pictures move",PIC_MOTIONS,{onChange:refresh}),
         choice(v,"textAnim","How words arrive",TEXT_ANIMS,{onChange:refresh}),
+        choice(v,"textY","Words: up or down",TEXT_Y,{onChange:refresh}),
+        choice(v,"textX","Words: across",TEXT_X,{onChange:refresh}),
         choice(v,"style","Colours",STYLE_LIST,{onChange:()=>redraw(),hint:v.style==="site"?"From Design › Colours.":""}),
         v.style==="custom"?h("div",{class:"field wide"},colourRow(v.custom,refresh)):null,
         h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.overlays,onchange:e=>{ v.overlays=e.target.checked; save(); refresh(); }}),"Use the Library's colour overlays on pictures")),
@@ -460,7 +468,7 @@ function panelVideo(body){
       if (!update||!v.slides.length) go();
       else askConfirm({ msg:"Take the "+st.slides.length+" slides again from "+(st.label.en||st.label.ar)+"? Your changes to the slides in this video are replaced.", yes:go, yesLabel:"Update", noLabel:"Keep mine" });
     }
-    function startCard(lang){
+    function startCard(lang,landing=false){
       const stories=storySources(D), box=h("div",{class:"mk-start"}), M=MK();
       const from=v.from&&stories.find(x=>x.key===v.from.key), site=v.from&&v.from.kind!=="service";
       if (VS.startFrom){ const st=stories.find(x=>x.key===VS.startFrom); VS.startFrom=""; if (st) setTimeout(()=>useStory(st,{text:"lede",timing:true})); } // from My carousels → Make a video
@@ -469,7 +477,7 @@ function panelVideo(body){
       const KINDS=[["service","A service or folder","Its pictures, words and voice"],["story","A carousel or flow","Something already on the site"],["pics","My own pictures","Pictures or clips you pick"]];
       const ask=()=>{ box.append(h("b",{text:"What is the new video about?"}),h("div",{class:"mk-kinds"},...KINDS.map(([k,l,t])=>h("button",{type:"button",class:"mk-kind"+(VS.start===k?" on":""),"aria-pressed":String(VS.start===k),onclick:()=>{ VS.start=k; draw(); const t=box.querySelector(".mk-kind.on"); if (t) t.scrollIntoView({block:"start",behavior:"smooth"}); }},h("b",{text:l}),h("small",{text:t})))));
         if (VS.start==="service") service(); else if (VS.start==="story") story(); else if (VS.start==="pics") pics();
-        else if (v.slides.length) box.append(h("div",{class:"mk-row"},cancel())); };
+        else if (v.slides.length&&!landing) box.append(h("div",{class:"mk-row"},cancel())); };
       const service=()=>{ const S={ id:"", depth:"", n:0 }, say=h("span",{class:"hint",role:"status"}), make=h("button",{class:"btn sm primary",type:"button",text:"Make the video",disabled:true});
         const check=()=>{ const R=S.id?serviceVideo(D,S):null, n=R?R.slides.length:0; make.disabled=!n; say.textContent=!R?"":n?n+(n===1?" slide":" slides")+(R.voices?", with its voice":""):"Nothing here can go in a video. 3D models can’t; pictures and clips can."; };
         make.onclick=()=>{ const R=serviceVideo(D,S); if (!R.slides.length) return; newOne(); v.slides=normalizeVideo({slides:R.slides}).slides; v.from=R.from; v.name=R.name; if (R.voices) v.voice.on=true;
@@ -487,12 +495,14 @@ function panelVideo(body){
         libBrowser({ multi:true, kinds:["image","video","scene"], noun:"pictures and clips", addLabel:"Make the video", onClose:()=>{ VS.start=""; draw(); }, onAdd:ids=>{ const S=pictureVideo(ids); if (!S.length) return; newOne(); v.slides=normalizeVideo({slides:S}).slides;
           toast("Made "+S.length+(S.length===1?" slide":" slides")+" from your pictures."); isNew(); } }));
       const draw=()=>{ box.textContent="";
+        if (landing){ ask(); box.append(h("div",{class:"mk-row"},h("button",{class:"btn sm",type:"button",text:v.slides.length?"Open the last video: "+videoLabel(v,lang):"Start with an empty video",onclick:()=>{ OPEN.video=true; VS.start=""; openPanel("socialVideo"); }}),back())); return; }
+        box.append(h("div",{class:"mk-row"},h("button",{class:"btn sm",type:"button",text:"‹ All videos",onclick:()=>{ OPEN.video=false; VS.start=""; openPanel("socialVideo"); }})));
         if (!v.slides.length){ ask(); const b=back(); if (b) box.append(h("div",{class:"mk-row"},b)); return; }
         if (VS.start){ ask(); return; }
         if (v.from) box.append(h("div",{class:"mk-row mk-from"},h("span",{class:"grow"},"Made from ",h("b",{text:v.from.label[lang]||v.from.label.en||v.from.label.ar})),
           !site?null:from?h("button",{class:"btn sm",type:"button",text:"Update from the site",title:"Takes the slides again from the site as they are now (your changes to these slides are replaced)",onclick:()=>useStory(from,{text:v.from.text,timing:v.from.timing},true)}):h("span",{class:"hint",text:"No longer on the site"})));
         box.append(h("div",{class:"mk-row"},h("button",{class:"btn sm primary",type:"button",html:IC.plus+"Start a new video",onclick:()=>{ VS.start="ask"; draw(); }}),back()),
-          h("span",{class:"hint",text:"This is the last video you worked on. Starting a new one keeps it, so you can bring it back."}));
+          h("span",{class:"hint",text:"Starting a new one keeps this video, so you can bring it back."}));
       };
       draw();
       return card(h("span",{class:"grow"},"This video"),box);
@@ -588,7 +598,7 @@ function savedCard(D,M,plan,a,redraw){
   const when=new Date(a.created), meta=[a.kind==="video"?"Video · "+fmtS(a.seconds||0):a.kind==="carousel"?"Carousel · "+((a.files||[]).length)+" slides":"Picture"+(a.net?" · "+PLATFORM_NAME[a.net]:""),a.w&&a.h?a.w+"×"+a.h:"",a.lang==="ar"?"العربية":"",when.toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
   const cap=a.caption&&(a.caption.en||a.caption.ar)?a.caption:null;
   const open=()=>{ if (!a.settings){ toast("This one was saved without its settings."); return; }
-    if (a.kind==="video"&&typeof a.source==="string"&&a.source.startsWith("vt:")&&Array.isArray(M.vt&&M.vt.projects)&&M.vt.projects.some(x=>x&&x.id===a.source.slice(3))){ M.vt.cur=a.source.slice(3); save(); openPanel("socialTemplates"); }
+    if (a.kind==="video"&&typeof a.source==="string"&&a.source.startsWith("vt:")&&Array.isArray(M.vt&&M.vt.projects)&&M.vt.projects.some(x=>x&&x.id===a.source.slice(3))){ M.vt.cur=a.source.slice(3); OPEN.vt=true; save(); openPanel("socialTemplates"); }
     else if (a.kind==="video"&&a.settings.film){ if (!openFilm(a.settings.film,a.settings)) toast("The carousel this video was made from is no longer in My carousels."); }
     else if (a.kind==="video"){ putVideo(M,a.settings); VS.result=null; save(); openPanel("socialVideo"); }
     else if (a.kind==="carousel"){ M.carousel={...a.settings}; save(); openPanel("socialCarousel"); }

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found · الصفحة غير موجودة</title>
+<!-- Shown by GitHub Pages for an address that does not exist. A stand-alone file: no site script, nothing from outside.
+     It finds the site's front door from the address (project sites live under /<name>/, own domains at /), then tries
+     to read the published copy of the site (site-data.json) for its name and colours. Without it, the Dorma colours stay.
+     The same words, as a page you can edit in the studio, are in ＋ New page → Ready pages → Page not found. -->
+<style>
+:root{--ink:#040915;--panel:#0b1630;--fg:#eef2fa;--accent:#ffcb08}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{display:grid;place-items:center;min-height:100vh;padding:28px 18px;background:var(--ink);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,sans-serif}
+main{width:min(560px,100%);background:var(--panel);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:34px 26px;text-align:center}
+.code{margin:0;font-size:64px;line-height:1;font-weight:800;color:var(--accent);letter-spacing:.02em}
+h1{margin:14px 0 6px;font-size:24px;line-height:1.25}
+p{margin:0 0 6px;opacity:.82}
+.ar{margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.14)}
+.ar h1{font-size:25px;line-height:1.5}
+.go{display:inline-block;margin:18px 6px 0;padding:11px 22px;border-radius:999px;background:var(--accent);color:var(--ink);font-weight:700;text-decoration:none}
+.go:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.brand{margin:0 0 14px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+</style>
+</head>
+<body>
+<main>
+  <p class="brand" id="brand">Dorma</p>
+  <p class="code">404</p>
+  <h1>We could not find that page</h1>
+  <p>The link may be old or mistyped. You can start again from the home page.</p>
+  <a class="go" id="home" href="/">Go to the home page</a>
+  <div class="ar" dir="rtl" lang="ar">
+    <h1>لم نجد هذه الصفحة</h1>
+    <p>ربما الرابط قديم أو به خطأ. يمكنك البدء من جديد من الصفحة الرئيسية.</p>
+    <a class="go" id="homeAr" href="/">الصفحة الرئيسية</a>
+  </div>
+</main>
+<script>
+(function () {
+  var seg = location.pathname.split('/').filter(Boolean)[0] || '';
+  var root = /\.github\.io$/i.test(location.hostname) && seg ? '/' + seg + '/' : '/';
+  ['home', 'homeAr'].forEach(function (id) { document.getElementById(id).href = root; });
+  var hex = function (v) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : ''; };
+  fetch(root + 'site-data.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    var c = d && d.config; if (!c) return;
+    var t = c.theme || {}, st = document.documentElement.style;
+    if (hex(t.ink)) st.setProperty('--ink', t.ink);
+    if (hex(t.panel)) st.setProperty('--panel', t.panel);
+    if (hex(t.fg)) st.setProperty('--fg', t.fg);
+    if (hex(t.accent)) st.setProperty('--accent', t.accent);
+    var b = c.site && c.site.brand; if (typeof b === 'string' && b.trim()) document.getElementById('brand').textContent = b.trim();
+  }).catch(function () {});
+  if (/^\/(?:[^/]+\/)?ar(\/|$)/.test(location.pathname) || (navigator.language || '').toLowerCase().indexOf('ar') === 0) {
+    document.documentElement.lang = 'ar'; // the page shows both; this only tells screen readers which comes first
+  }
+})();
+</script>
+</body>
+</html>

@@ -807,3 +807,15 @@ Steps:
   Text: We share ideas and samples.
 - Title: Deliver
   Text: On site, on time.
+
+---
+Section: Specifications
+Heading: Specifications
+
+---
+Section: Sets and bundles
+Heading: Sets
+
+---
+Section: Search box
+Heading: Search

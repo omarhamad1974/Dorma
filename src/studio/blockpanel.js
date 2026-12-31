@@ -57,11 +57,12 @@ export function panelBlocks(body) {
     h("div", { class: "blk-start" }, templatePicker({ label: "＋ New saved section from a template…", onPick: (tid) => newSaved(tid) })));
   body.append(start);
   if (!D.blocks.length) { body.append(h("p", { class: "adm-intro", text: "No saved sections yet. Pick a template above to make the first one." })); return; }
-  masterDetail(body, { items: () => D.blocks, selKey: "blockLib", label: (b) => blockName(b), kind: (b) => groupName(b.group) + " · " + ((SECTION_TYPES[b.section && b.section.type] || {}).label || "") + " · " + usesText(D, b),
+  masterDetail(body, { items: () => D.blocks, selKey: "blockLib", blank: true, label: (b) => blockName(b), kind: (b) => groupName(b.group) + " · " + ((SECTION_TYPES[b.section && b.section.type] || {}).label || "") + " · " + usesText(D, b),
     detail: (b, redrawList) => blockDetail(D, b, redrawList) });
 }
 function blockDetail(D, b, redrawList) {
   const s = b.section, T = SECTION_TYPES[s.type];
+  if (Admin.autoLive) setTimeout(() => { if (Admin.panel === "blockLib" && Admin.sel.blockLib === b.id) Admin.autoLive(true); });
   if (!T) return [h("p", { class: "adm-intro", text: "This saved section's type isn't known to this studio version." })];
   const uses = h("div", { class: "blk-uses" });
   const drawUses = () => { uses.textContent = ""; const u = blockUses(D, b.id);

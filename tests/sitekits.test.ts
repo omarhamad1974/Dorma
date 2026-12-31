@@ -70,7 +70,7 @@ describe('site kits', () => {
     const src = source(), looks = BUILTIN_KITS.map((k) => {
       const cfg: Any = normalize(buildFromKit(normalize(null), src, { kit: k.id, brand, slots: {} }));
       expect(new Set(cfg.pages.map((p: Any) => p.skin))).toEqual(new Set([k.style]));
-      expect(cfg.theme[k.style].paper).toBe(k.colours.own.paper); expect(cfg.colorMode).toMatchObject({ default: k.mode, toggle: false });
+      expect(cfg.theme[k.style].paper).toBe(k.colours.own.paper); expect(cfg.colorMode).toMatchObject({ default: k.mode, toggle: true });
       expect(cfg.motion.pageChange.style).toBe(k.change); expect(k.change).not.toBe('none');
       return [k.style, cfg.pages[0].sections[0].type, k.change];
     });

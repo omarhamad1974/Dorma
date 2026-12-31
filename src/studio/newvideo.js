@@ -4,6 +4,7 @@ import { VIDEO_DEFAULTS, normalizeVideo, LIMITS } from './maker';
 import { serviceSlides } from './carouselstarts';
 import { fillVoices, isFolder } from './servicesource';
 import { inLang, stripMd } from './social';
+import { OPEN } from './openstate';
 
 const words = (v) => ({ en: stripMd(inLang(v, 'en')), ar: stripMd(inLang(v, 'ar')) });
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -21,6 +22,7 @@ export function emptyVideo(v) {
 /** Puts another video in the maker and keeps the one that was open, when it had slides. The video object stays the same one. */
 export function putVideo(maker, next) {
   const was = clone(maker.video), v = maker.video;
+  OPEN.video = true; // put there on purpose: the maker opens straight on it
   Object.keys(v).forEach((k) => delete v[k]); Object.assign(v, normalizeVideo(clone(next)));
   if (was.slides && was.slides.length) maker.lastVideo = was;
   return v;

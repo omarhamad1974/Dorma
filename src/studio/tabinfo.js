@@ -63,7 +63,7 @@ export const TAB_SAY = {
   campaigns: 'One brief makes a landing page, a news article and social posts as drafts to review.',
   socialCal: 'Your posting plan by day.',
   socialTemplates: 'Quick wide and portrait videos from your services.',
-  socialVideo: 'A short video from a few services.',
+  socialVideo: 'Make a video from a ready template or your own things.',
   socialSaved: 'Everything you made, ready to reuse.',
   socialSet: 'Tone, hashtags and the weekly rhythm.',
   health: 'Everything on the site that needs attention, with Fix it.',

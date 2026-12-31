@@ -1,10 +1,29 @@
 # Dorma handoff: read this first
 
-A short note for any new Claude session (any account) picking up Dorma work. Last updated **27 Dec 2026**. What the system is: [`dorma-system-full.md`](dorma-system-full.md). What comes next: [`future-plans.md`](future-plans.md), the one current list of plans; the long lists below are the detail.
+A short note for any new Claude session (any account) picking up Dorma work. Last updated **30 Dec 2026**. What the system is: [`dorma-system-full.md`](dorma-system-full.md). What comes next: [`future-plans.md`](future-plans.md), the one current list of plans; the long lists below are the detail.
 Update the "Recently done" and "Pending" lists whenever a PR merges or a plan changes, and keep the copy in the
 project files (`dorma/handoff.md`) the same as this file.
 
 For how the code is laid out, see [`CLAUDE.md`](../CLAUDE.md). For the editor's view, see [`docs/admin-manual.md`](admin-manual.md).
+
+## Start here (state on 30 Dec 2026, afternoon)
+
+**On `main`:** the video and carousel update and the new `pages.yml` (nothing deploys if static pages fail twice). The result of that GitHub Actions run has **not been checked**.
+
+**In `dorma-fixes.zip`, not yet uploaded or merged:**
+
+1. **Nothing opens by itself:** Video, My carousels and Saved sections start with nothing picked; a new carousel starts with an empty form (`openstate.js`, `admin.js openPanel`, `masterDetail blank`).
+2. **One Video screen:** Social → Video starts with a ready template, your own things, or a saved video. The template editor opens from there; "‹ All videos" goes back. The two editors are still separate underneath.
+3. **Library Download:** on each file, and under Select several.
+4. **Light and dark:** the website maker and ready kits now show the light/dark switch; page styles get a light ground in light mode (`modeColours` in `stylekit.js`); a style on "My site's colours" follows the site in both modes.
+
+**Not tested:** only JavaScript syntax checks and a check of the colour values. No `npm test`, no build, no browser look.
+
+**Next:**
+
+1. Upload the zip's folders on a new branch, open a PR, merge on green checks only when Omar says so.
+2. Try: each start screen; template → editor → ‹ All videos; Download an image and a video on the phone; each of the seven page styles in light and dark, English and Arabic.
+3. Existing pages change: light-mode visitors now see On screen and On the street pages as light. Sites already made need **Design → Colours → Show the switch in the header**, then Publish.
 
 ## How the system fits together
 
@@ -34,6 +53,12 @@ Code notes that belong to those plans:
 
 ## Recently done (Dec 2026)
 
+- **Video and carousel update** (30 Dec; on `main` since 30 Dec): Video templates get Fast/Medium/Slow, first-sentence captions, a missing-picture note and reset; words can sit top/middle/bottom and centre/side (videos and carousels), or stay **Still**; transitions cube, flip, push, depth; text effects flip in, outline, depth; six new templates; **Make a video from these slides** (carousel) and **Make video** (category row), `quickvideo.js`; saved service voices now reach Video templates and carousel videos, the screen shows the saved sentence, voiceover stays off until ticked (`applySavedVoices`). Service pickers for carousels and videos offer **Sub-services only** or **Main service + sub-services** (depth `1+`/`all+`). `tests/videoupdate.test.ts` covers the new rules (not yet run under vitest). Round check 30 Dec: with a stand-in runner the old and new code fail the same 4 tests (stubbed packages) and 4 files cannot load; type check adds no new errors. Still to do: CLAUDE.md and the admin manual do not describe the new features. Only syntax checks and small smoke tests so far: `npm test`, build and a look in a browser are still needed. Ideas left: floating 3D objects.
+- **`pages.yml` replaced** (30 Dec, commit 2a26599, matches the v3 zip).
+- **Publishing you can trust** (29 Dec, T03 + T04): the studio and script files are in the repo; the workflow file followed on 30 Dec. Checks and a Publish reaching Live not yet confirmed.
+- **Content plan, Phase 2** (29 Dec): files are in the repo. Approved articles → unpublished drafts; approved social texts → Posting calendar. Checks and a trial not yet confirmed.
+- **Company facts** (29 Dec, Omar: "Yes build"; the company record from the page concept gaps): Site basics → Company facts (`site.facts`), a Numbers figure reads one with `item.fact` (`companyfacts.js`, synced in `normalize` and `touch`). Existing figures are not linked until chosen. `tests/companyfacts.test.ts` written, not run here (no vitest): run `npm test` and `npm run build` before merging. Next gaps: sector record, then a configurator beyond print.
+- **Page concepts, phase 1** (28 Dec, Omar's Page Concept catalogue + technical specification; **thin layer on the existing planner confirmed by Omar as the way to build it**, not the spec's separate engine): New page → Plan it with me → first question → **Or a page concept**: 17 recipes (Corporate Story in three voices) made only of ready sections, same ticking, moving, swapping and Undo as any planned page; the page keeps `page.concept {id, version}`. A concept tile says in one line what the catalogue asks for that Dorma does not have yet (`gap`). Files: `concepts.js`, small changes to `pageplan.js` and `pageplanpanel.js`, `tests/concepts.test.ts`. Audit against the code: before/after slider (`beforeAfter`), bento, case study, flows, 3D tour, shop filters, finder, print forms **and the Materials explorer's large picture with facts** already exist. **First gap built: the Specifications section** (`specs`, `specs.js`, `specssite.js`, templates `specs-rows` and `specs-cards`): label and value rows or cards, only finished rows are shown. **Second gap built: Sets and bundles** (`bundles`, `bundles.js`, `bundlesite.js`, template `bundles-cards`): a curated set with what is in it, an optional price line in the editor's own words, and a button that sends the set's name and reference with the enquiry (`Set: Welcome kit (welcome-kit)`). **Third gap built: the public Search box** (`siteSearch`, `sitesearch.js`, `sitesearchsite.js`, template `site-search`): one box over articles, services with a page and menu pages (products optional), English and Arabic at once with a typo-tolerant second pass; the index is built from the settings, nothing is copied, and Fuse loads only when a visitor types. Still missing and marked `gap`: a sector record (Industry), a configurator beyond print (Build your product); one shared company record (Corporate Story) is unverified. Note for the search box: a page is found by its title and the headings and short texts of its sections, so thin pages are hard to find. Not built: the spec's registry, JSON import/export, Arabic concept names. Tests written but not run here (no network to install vitest): run `npm test` and `npm run build` before merging. Next gaps, in this order: shared company record (first check whether it is really missing), sector record, a configurator beyond print.
 - **Video maker: Start a new video** (27 Dec, Omar found it odd that it opened on a carousel): the first card says what the open video was made from; a new one starts from a service or folder, a carousel or flow, or own pictures, and the one before can be brought back (`newvideo.js`). Before it, the Content plan's Bring in a file now moves to its result on phones (PR #299).
 - **Content plan** (27 Dec, Omar's content pillars brief, Phase 1): Social → Content plan. Two divisions, 16 pillars, topics and their texts in both languages, brought in from .md files an outside AI writes, reviewed and approved piece by piece. Private tables (migration 0036). Library files carry a division and can be copied into another site (`mediadivision.js`). Next: approved texts into articles and the calendar (Phase 2).
 - **Phone menu on On show and On screen** (27 Dec): the open menu was trapped inside the blurred header; the blur moved to `.site-head::before` (`tests/headerblur.test.ts`).
@@ -184,7 +209,7 @@ Then (17 Dec evening) Omar asked for phase 3, then phase 2, merged after each.
 | **2a** V02 brief form (no uploads) · V01 what are you planning | **Merged** (#175) | Migration `0027_project_briefs.sql` (`enquiries.kind` adds `brief`, column `brief jsonb`, `submit_enquiry` stores it). `brief.js` (pure: services offered, questions per service, `briefPayload`), `briefsite.js` (sections `brief` and `planner`), `brief.css`. Planner tiles hand picked services to the brief form (sessionStorage `dorma.briefPick` / event `dorma:brief`). Briefs arrive in Inbox (filter Project briefs) and go to the Sales pipeline as "Project brief". |
 | **2b** C04 related items · V04 materials explorer | **Merged** (#176) | Sections `related` (You may also like: hand picks, then services/pages/news/products sharing the page's category, `related.js`) and `materials` (filter chips from "Good for", facts as Label: value, services, button; `materials.js`); site `relatedsite.js` + `related.css`. Content is Omar's own: the starter has one empty material. |
 
-Phase 1 (T03, T04) is not asked for yet.
+Phase 1 (T03, T04) was written on 29 Dec; see Recently done.
 
 | Phase | State | Files (see CLAUDE.md for details) |
 | --- | --- | --- |
@@ -249,7 +274,7 @@ Omar decides item by item; build nothing until the item says **Do**.
 
 ### Build plan for the "Do" items (Omar asked for phases, 17 Dec)
 
-Start each phase only after Omar says go. Phases 2–6 merged 17 Dec (#170–#176, see the table above); phase 1 not started. Each phase = one or two small PRs.
+Start each phase only after Omar says go. Phases 2–6 merged 17 Dec (#170–#176, see the table above); phase 1 written 29 Dec (see Recently done). Each phase = one or two small PRs.
 
 | Phase | Items | Why this order |
 | --- | --- | --- |
@@ -273,3 +298,7 @@ Start each phase only after Omar says go. Phases 2–6 merged 17 Dec (#170–#17
 - **Admin manual:** keep `docs/admin-manual.md` updated; do **not** rebuild the PDF unless Omar asks.
 - An open studio tab can save over changes made elsewhere: after any direct data change, tell Omar to reload.
 - Never commit secrets; the key in `src/config.ts` is the public publishable key.
+
+- **Ready pages, Phase A** (28 Dec): `readypages.js` (recipes, pure), `readypanel.js` (＋ New page → Ready pages: pick a page, then the site's own look or one of the seven styles), `public/404.html`. Nine pages: Questions and answers, Thank you, Page not found, Team, Clients and partners, Testimonials, Our work, How we work, Downloads. Dropped on purpose: Careers, Privacy, Terms, Certificates and awards. Pages start out of the menu; the three trust pages keep `[To be supplied by Dorma]` and the studio says what to add. A page cannot be kept out of Publish: it goes live with the next Publish, so leave the trust pages alone until they are filled or delete them. The 404 file uses system fonts (it is stand-alone); colours and the brand name come from the published `site-data.json` when it exists. Not tried in a real browser or on GitHub Pages. Plan: Dorma pages and styles plan - 28 Dec.
+
+- **Ready pages, Phase B** (28 Dec): most of it already existed (page tiles in Page theme = Change style; Use one style on all pages; per-style `site` colours + `font:'site'`). Added: `PLAN_STEPS/READY_STEPS/stepsFor` in `pageplan.js` and the Plan a page window offers the 9 ready pages under "Or a standard page" (then only a look step, then `makeReady`); `siteDefaultFor/isSiteDefault` in `stylekit.js` and a button "Use the site default colours and title font" in every style's colours and titles (`stylespanel.js styleFields`). `tests/phaseb.test.ts`. Not tried in a real browser.

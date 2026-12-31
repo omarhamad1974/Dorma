@@ -1,0 +1,16 @@
+/* ================= SETS / BUNDLES (bundlesite.js) ================= */
+.bd-head{margin-bottom:clamp(18px,3vw,32px)}
+.bd-grid{display:grid;gap:clamp(14px,2vw,24px);grid-template-columns:minmax(0,1fr)}
+.bd-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--faint);border-radius:calc(var(--radius,10px) + 6px);overflow:hidden}
+.bd-pic{display:block}.bd-pic img,.bd-pic video{display:block;width:100%;height:100%;object-fit:cover}
+.bd-body{display:flex;flex-direction:column;gap:10px;padding:clamp(14px,2vw,22px);flex:1}
+.bd-body .h3{margin:0}.bd-body .lede{margin:0}
+.bd-inc{display:flex;flex-direction:column;gap:6px}
+.bd-inc b{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.bd-inc ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.bd-inc li{position:relative;padding-inline-start:18px;color:var(--fg);font-size:.95rem}
+.bd-inc li::before{content:"";position:absolute;inset-inline-start:0;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.bd-price{margin:0;font-family:var(--display);font-weight:700;font-size:1.1rem}
+.bd-body .more{margin-top:auto;align-self:flex-start}
+@media (min-width:640px){.bd-c2,.bd-c3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:980px){.bd-c3{grid-template-columns:repeat(3,minmax(0,1fr))}}

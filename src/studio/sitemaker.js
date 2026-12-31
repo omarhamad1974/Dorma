@@ -285,7 +285,7 @@ export function buildWebsite(cfg, brief, home, { pages = null, only = null, uid 
   if (same && M.creative) { const print = (x) => /print|طباع|مطبع/i.test([tx(x.what).en, tx(x.what).ar, tx(x.title).en, tx(x.title).ar].join(' ')), L = (out.branches || []).filter((x) => x && !print(x)); if (L.some((x) => !x.hidden)) out.branches = L; }
   if (isObj(out.waButton) && same) out.waButton.message = T('Hello ' + (b.name.en || b.name.ar), b.name.ar ? 'مرحباً ' + b.name.ar : '');
   if (isObj(out.bottomBar) && Array.isArray(out.bottomBar.items)) out.bottomBar.items = out.bottomBar.items.filter((it) => !(it && it.action && (it.action.type === 'modal' || it.action.type === 'flow' || (it.action.type === 'page' && !on.has(it.action.target)) || (!same && ['call', 'whatsapp', 'email'].includes(it.action.type)))));
-  out.theme = paint(out.theme || {}, b, st); out.colorMode = { ...(out.colorMode || {}), default: b.dark ? 'dark' : 'light', toggle: false };
+  out.theme = paint(out.theme || {}, b, st); out.colorMode = { ...(out.colorMode || {}), default: b.dark ? 'dark' : 'light', toggle: true };
   if (isObj(out.motion)) out.motion = { ...out.motion, level: 'standard', pageChange: { ...(out.motion.pageChange || {}), plate1: b.colours[0], plate2: b.colours[1] || b.colours[0] } };
   if (isObj(out.loader)) out.loader = { ...out.loader, text: P(b.name).toUpperCase().slice(0, 24) };
   if (isObj(out.ai)) out.ai = { ...out.ai, brand: [P(b.name) + '. ' + P(b.line), has(b.audience) ? 'For: ' + P(b.audience) + '.' : '', b.note].filter(Boolean).join('\n'), refs: [] };

@@ -285,8 +285,8 @@ export const TEMPLATES = [
   { id: "stats", group: "numbers", type: "stats", label: "Numbers band", hint: "Big counting numbers with labels. Use real figures only.",
     make: () => ({ style: "giant", items: [{ label: T2("Label", "العنوان"), value: 10, suffix: "+", decimals: 0, meter: 50 }] }) },
   { id: "stats-since", group: "numbers", type: "stats", label: "Numbers band (since 2000, three to fill in)", hint: "Starts with the year Dorma was founded; the other three are empty on purpose. Put in real figures, or hide them.",
-    make: () => ({ eyebrow: T2("In numbers", "بالأرقام"), style: "giant", items: [{ label: T2("Founded", "سنة التأسيس"), value: 2000, suffix: "", decimals: 0, meter: 100, year: true },
-      ...[["Projects", "مشروع"], ["Clients", "عميل"], ["Team members", "عضو في الفريق"]].map(([en, ar]) => ({ label: T2(en + " (put the real number)", ar + " (ضع الرقم الحقيقي)"), value: 0, suffix: "+", decimals: 0, meter: 0 }))] }) },
+    make: () => ({ eyebrow: T2("In numbers", "بالأرقام"), style: "giant", items: [{ label: T2("Founded", "سنة التأسيس"), value: 2000, suffix: "", decimals: 0, meter: 100, year: true, fact: "founded" },
+      ...[["Projects", "مشروع", "projects"], ["Clients", "عميل", "clients"], ["Team members", "عضو في الفريق", "employees"]].map(([en, ar, fact]) => ({ fact, label: T2(en + " (put the real number)", ar + " (ضع الرقم الحقيقي)"), value: 0, suffix: "+", decimals: 0, meter: 0 }))] }) },
   /* ---- offers and packages ---- */
   { id: "packages-3", group: "offers", type: "cards", label: "Packages (three options)", hint: "Three boxed cards: what each package includes and a Request a quote button. Write your own prices or 'On request'.",
     make: () => ({ fresh: "podium", eyebrow: T2("Packages", "الباقات"), title: T2("Choose a package", "اختر باقة"), cols: 3, style: "boxed", align: "center",
@@ -397,6 +397,18 @@ TEMPLATES.push({ id: "hero-walk", group: "intro", type: "heroCarousel", short: "
    trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
 const TBS_EN = TBS.en, TBS_AR = TBS.ar;
 TEMPLATES.push(
+  { id: "site-search", group: "news", type: "siteSearch", label: "Search box (articles, services, pages)", hint: "A search field over your articles, services and pages. Visitors find things in English or Arabic, even with a small typo. Before they type it shows the latest articles.",
+    make: () => ({ eyebrow: T2("Search", "بحث"), title: T2("Find a guide, a service or a page", "ابحث عن دليل أو خدمة أو صفحة"), text: T2("", ""), placeholder: T2("Search…", "ابحث…"), noneText: T2("Nothing found. Try another word.", "لا توجد نتائج. جرّب كلمة أخرى."),
+      showNews: true, showServices: true, showPages: true, showProducts: false, hiddenPages: false, startWith: "latest", limit: 9, allLabel: T2("", "") }) },
+  { id: "bundles-cards", group: "offers", type: "bundles", label: "Sets and bundles (cards with what is in each)", hint: "Curated sets for one occasion, each with a picture, what is in it and an Ask about this button that sends the set's name with the enquiry. Replace the placeholders with your real sets; a set with no name is left out of the site, and no price is shown unless you type one.",
+    make: () => ({ eyebrow: T2("Sets", "المجموعات"), title: T2("Curated sets", "مجموعات مختارة"), text: T2("", ""), includedLabel: T2("What is in it", "ما تحتويه"), columns: "3", mediaRatio: "portrait", buttonText: T2("Ask about this set", "اسأل عن هذه المجموعة"), briefHere: true, action: A(), itemWord: T2("", ""),
+      items: [[T2("Set one", "المجموعة الأولى")], [T2("Set two", "المجموعة الثانية")], [T2("Set three", "المجموعة الثالثة")]].map(([title]) => ({ title, text: T2("", ""), media: "", includes: [TBS.en, TBS.en], priceText: T2("", ""), key: "", services: [], action: A(), buttonText: T2("", "") })) }) },
+  { id: "specs-rows", group: "numbers", type: "specs", label: "Specifications (label and value rows)", hint: "Technical capabilities, sizes or what is included, as rows of label and value. Fill in only values you know for sure: a row with no value is left out of the site.",
+    make: () => ({ eyebrow: T2("Specifications", "المواصفات"), title: T2("Technical capabilities", "القدرات التقنية"), text: T2("", ""), mode: "rows", columns: "2",
+      items: [[T2("Maximum sheet size", "أقصى مقاس للفرخ")], [T2("Paper and board", "الورق والكرتون")], [T2("Finishing", "التشطيب")], [T2("Typical turnaround", "مدة التنفيذ المعتادة")]].map(([label]) => ({ label, value: { ...TBS }, note: T2("", "") })) }) },
+  { id: "specs-cards", group: "numbers", type: "specs", label: "Specifications (cards)", hint: "Key facts as small cards: the value big, its label under it. Fill in only values you know for sure.",
+    make: () => ({ eyebrow: T2("At a glance", "نظرة سريعة"), title: T2("Key facts", "أهم الحقائق"), text: T2("", ""), mode: "cards", columns: "1",
+      items: [[T2("Maximum sheet size", "أقصى مقاس للفرخ")], [T2("Colours", "الألوان")], [T2("Typical turnaround", "مدة التنفيذ المعتادة")]].map(([label]) => ({ label, value: { ...TBS }, note: T2("", "") })) }) },
   { id: "materials-soft", group: "text", type: "materials", label: "Materials showcase (soft-edged photos)", hint: "Your materials and finishes with filter chips, each photo fading softly into the page. Add the real materials, with their own photos and facts.",
     make: () => ({ fresh: "samples", look: "", eyebrow: T2("Materials", "الخامات"), title: T2("Materials and finishes", "الخامات والتشطيبات"), text: T2("Pick what it is for to see the materials that suit it.", "اختر الاستخدام لترى الخامات المناسبة له."), filters: true,
       filterLabel: T2("What is it for?", "لأي استخدام؟"), allLabel: T2("All", "الكل"), imgfx: { feather: "edges", featherSize: 30 },

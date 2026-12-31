@@ -35,7 +35,8 @@ const slidesWords = (a) => (a.source === 'tree' ? 'from your services' : (() => 
 const usesWords = (a) => { const n = blockUses(Store.draft, a.id).length; return n ? 'on ' + n + (n === 1 ? ' page' : ' pages') : 'not on a page'; };
 const startNew = (video) => { NEW.on = true; NEW.video = video; if (video) NEW.kind = 'service'; openPanel(KEY); };
 /** Opens "Video from a service", with this service picked when one is given. */
-export function newFrom(id, video = false) { NEW.kind = 'service'; NEW.src = { id, depth: '' }; startNew(video && canSocial()); }
+const fresh = () => Object.assign(NEW, { start: '', kind: 'service', src: { id: '', depth: '' }, text: '', pics: '', name: '', set: '' }); // nothing left over from the last one
+export function newFrom(id, video = false) { fresh(); NEW.kind = 'service'; NEW.src = { id, depth: '' }; startNew(video && canSocial()); }
 const open = (id) => { Admin.sel[KEY] = id; NEW.on = false; openPanel(KEY); };
 
 export function panelCarouselLib(body) {
@@ -43,8 +44,8 @@ export function panelCarouselLib(body) {
   const f = canSocial() ? filmOpen() : null; if (f && f.id === Admin.sel[KEY] && !NEW.on) { panelFilm(body, f); return; } closeFilm();
   if (NEW.on || !adCarousels(D).length) { newCarousel(body); return; }
   const site = siteCarousels(D);
-  body.append(h('div', { class: 'cln-row field' }, h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New carousel', onclick: () => startNew(false) }), canSocial() ? h('button', { class: 'btn', type: 'button', html: IC.plus + 'Video from a service', title: 'Pick a service: its pictures, words and voice come by themselves', onclick: () => startNew(true) }) : null, fromPageRow(site)));
-  masterDetail(body, { items: () => adCarousels(D), selKey: KEY, label: (a) => adName(a), kind: (a) => slidesWords(a) + ' · ' + usesWords(a) + (a.tpl ? ' · template' : ''), detail: (a, redraw) => detail(D, a, redraw) });
+  body.append(h('div', { class: 'cln-row field' }, h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New carousel', onclick: () => { fresh(); startNew(false); } }), canSocial() ? h('button', { class: 'btn', type: 'button', html: IC.plus + 'Video from a service', title: 'Pick a service: its pictures, words and voice come by themselves', onclick: () => { fresh(); startNew(true); } }) : null, fromPageRow(site)));
+  masterDetail(body, { items: () => adCarousels(D), selKey: KEY, blank: true, label: (a) => adName(a), kind: (a) => slidesWords(a) + ' · ' + usesWords(a) + (a.tpl ? ' · template' : ''), detail: (a, redraw) => detail(D, a, redraw) });
 }
 /** "Save one from a page": a copy, the page keeps its own. */
 function fromPageRow(site) {

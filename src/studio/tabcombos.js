@@ -24,8 +24,9 @@ export const COMBOS = [
     parts: [['socialCal', 'Posting calendar'], ['socialSaved', 'Saved work']] },
   { id: 'basics', label: 'Site basics', say: 'Name, languages, numbers, branches, Google, and your print prices.',
     parts: [['site', 'Name, languages and numbers'], ['branches', 'Branches'], ['seo', 'Google and sharing'], ['printCosts', 'Print prices']] },
-  { id: 'videos', label: 'Videos', say: 'Ready video templates and the video maker.',
-    parts: [['socialTemplates', 'Video templates'], ['socialVideo', 'Video maker']] },
+  /* quiet: one screen, no chips. It starts on a choice (a template or your own); the template editor opens from there */
+  { id: 'videos', label: 'Video', say: 'Make a video from a ready template or from your own things.', quiet: true,
+    parts: [['socialVideo', 'Video'], ['socialTemplates', 'Video template']] },
   { id: 'campaign', label: 'Campaigns', say: 'Build a campaign, then see what each one brought in.',
     parts: [['campaigns', 'Campaign builder'], ['campaignResults', 'Campaign results']] },
 ];
@@ -59,7 +60,7 @@ export function tabRow(keys, ok = (_k) => true, last = {}) {
     if (seen.has(c.id)) return;
     seen.add(c.id);
     const shown = partsShown(c, ok).map(([p]) => p).filter((p) => keys.includes(p));
-    const key = shown.includes(last[c.id]) ? last[c.id] : shown[0];
+    const key = !c.quiet && shown.includes(last[c.id]) ? last[c.id] : shown[0];
     out.push({ key, label: shown.length > 1 ? c.label : null, combo: shown.length > 1 ? c : null, keys: shown });
   });
   return out;
