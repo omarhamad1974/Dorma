@@ -2,6 +2,7 @@
    Shared by Social › Video maker (makerpanel.js) and Social › Video templates (vtpanel.js).
    The looks and the mix live in videofx.js (pure); this file only draws the controls. */
 import { h, mediaItem, mediaUrl } from './core';
+import { LOW_ROOM } from './maker';
 import { lookGroups, videoLook, wearVideoLook } from './videolooks';
 import { VIDEO_LOOKS, applyLook, surpriseMix, snapshotMix, restoreMix } from './videofx';
 
@@ -58,9 +59,17 @@ function aimField(D,s,imageId,onChange=()=>{}){
 }
 
 /** The switch for a tall video: nothing written where Shorts, Reels and TikTok lay their own words and buttons. o.lowFree. */
-function lowField(o,changed){
+function lowField(o,changed,{ guide=true }={}){
   return h("div",{class:"field wide"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:o.lowFree!==false,onchange:e=>{ o.lowFree=e.target.checked; changed(); }}),"Keep the bottom free for Shorts and Reels"),
-    h("span",{class:"hint",text:"Words, logo, stickers and subtitles stay above the lowest fifth of a 9:16 video, where the apps put the account name, the caption and their buttons."}));
+    h("span",{class:"hint",text:"Words, logo, stickers, buttons and subtitles stay above the lowest third of a 9:16 video, where the apps put the account name, the caption and their buttons. Words that are part of a photo or a clip can't be moved: check those yourself."}),
+    guide&&o.lowFree!==false?h("label",{class:"toggle"},h("input",{type:"checkbox",checked:guideOn(),onchange:e=>{ try { localStorage.setItem(GUIDE,e.target.checked?"":"off"); } catch { /* not kept */ } dispatchEvent(new CustomEvent("dorma:lowguide")); }}),"Show the free part on the preview (never in the video)"):null);
+}
+const GUIDE="dorma.lowGuide", guideOn=()=>{ try { return localStorage.getItem(GUIDE)!=="off"; } catch { return true; } };
+const lowShade=()=>h("span",{class:"low-guide","aria-hidden":"true",style:"height:"+LOW_ROOM*100+"%"},h("i",{text:"Kept free"}));
+/** Shades the free part over a preview canvas, for the editor only. on(): is this preview a tall video that keeps it free? Returns the function that draws it again. */
+function lowGuide(cv,on){
+  const g=lowShade(), box=h("span",{class:"low-box"}); cv.replaceWith(box); box.append(cv,g);
+  const draw=()=>{ g.hidden=!(guideOn()&&on()); }; const hear=()=>{ if (box.isConnected) draw(); else removeEventListener("dorma:lowguide",hear); }; addEventListener("dorma:lowguide",hear); draw(); return draw;
 }
 
-export { lowField, looksField, aimField, lookSelect, videoLookField };
+export { lowField, lowGuide, lowShade, guideOn, looksField, aimField, lookSelect, videoLookField };

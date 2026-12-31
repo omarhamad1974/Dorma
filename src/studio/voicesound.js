@@ -3,7 +3,8 @@
 import { mediaItem, mediaUrl } from './core';
 import { loadAudio } from './makerart';
 import { musicLevel } from './maker';
-import { voScenes, voOf, speaking, duckAt, stretch } from './voiceover';
+import { speaking, duckAt, stretch } from './voiceover';
+import { voiceEvents } from './voicerange';
 
 const OAC = () => window.OfflineAudioContext||window.webkitOfflineAudioContext;
 const files = new Map();   // decoded voice files, by Library id (and speed)
@@ -28,10 +29,9 @@ export async function voiceBuffer(D,id,rate=1){
  */
 export async function videoSound(D,v,tl,music,{ onMissing=()=>{}, rate=48000 }={}){
   const plain={ audio:music, volume:v.volume, musicStart:v.musicStart, fadeOut:v.fadeOut, mixed:false };
-  const parts=new Map(tl.parts.map(p=>[p.type==="slide"?p.index:p.type,p]));
-  const want=voScenes(v).map(s=>({ x:voOf(v,s.obj), part:parts.get(s.key) })).filter(s=>s.x&&s.x.file&&s.part);
+  const want=voiceEvents(v,tl).filter(e=>e.x.file);   // one start each, also for a voice over several slides
   if (!want.length) return plain;
-  const got=await Promise.all(want.map(async s=>({ at:s.part.start+s.x.delay, buf:await voiceBuffer(D,s.x.file,s.x.rate) })));
+  const got=await Promise.all(want.map(async s=>({ at:s.start+s.x.delay, buf:await voiceBuffer(D,s.x.file,s.x.rate) })));
   const voices=got.filter(s=>s.buf).map(s=>({ ...s, secs:s.buf.duration }));
   if (voices.length<want.length) onMissing(want.length-voices.length);
   if (!voices.length) return plain;

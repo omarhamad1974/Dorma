@@ -18,6 +18,7 @@ import { socialSources } from './social';
 import { pickLine } from './sentencebank';
 import { SHELF_VIDEOS } from './davincishelf';
 import { voNeed } from './voiceover';
+import { voiceUnits } from './voicerange';
 import { ownVideoLooks } from './videoown';
 import { depthOr, servicesAt, isFolder, folderCount } from './servicesource';
 
@@ -249,7 +250,7 @@ function fillSlides(cfg,p,o={}){
     const was=old.get(s.key); if (!was||!s.key) return;
     if (was.title.en||was.title.ar) s.title={...was.title};
     if (p.showText&&(was.text.en||was.text.ar)) s.text={...was.text};
-    ["seconds","anim","motion","textAnim","layout","sticker","vo"].forEach(k=>{ s[k]=was[k]; });
+    ["seconds","anim","motion","textAnim","layout","sticker","vo"].forEach(k=>{ s[k]=was[k]; }); if (was.vid) s.vid=was.vid;
     if (p.kept[s.key]){ s.image=was.image; s.after=was.after; s.clipStart=was.clipStart; s.aim=was.aim; kept.add(s.key); }
   });
   /* forget hand picks of slides that are gone */
@@ -299,8 +300,7 @@ function fitTotal(p){
   if (!on) return { on, per:v.perSlide, total:videoTimeline(v).total, exact:true };
   /* scenes with a voice last as long as the voice; only the others share the time */
   const ends=(v.intro.on?Math.max(v.intro.seconds,voNeed(v,v.intro)):0)+(v.outro.on?Math.max(v.outro.seconds,voNeed(v,v.outro)):0);
-  const set=s=>s.seconds!==""||voNeed(v,s)>0;
-  const own=v.slides.filter(set).reduce((a,s)=>a+Math.max(+s.seconds||0,voNeed(v,s)),0), free=v.slides.filter(s=>!set(s)).length;
+  const units=voiceUnits(v,LIMITS.slideMin), own=units.filter(u=>u.set).reduce((a,u)=>a+u.secs,0), free=units.filter(u=>!u.set).length;
   if (free){ const per=(p.total-ends-own)/free; v.perSlide=Math.round(clamp(per,LIMITS.slideMin,LIMITS.slideMax,v.perSlide)*10)/10; }
   v.auto=true;
   const total=videoTimeline(v).total;

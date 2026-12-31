@@ -109,7 +109,7 @@ export function panelFilm(body, a) {
     const say = (s) => { hush(); const lang = shown(), x = voOf(voiceVideo(a, f, lang), s), m = x && x.file && mediaItem(D, x.file); if (!m) return; wait = setTimeout(() => { if (!pv.isConnected) return; heard = new Audio(mediaUrl(m)); heard.volume = Math.min(1, f.voice.volume); heard.playbackRate = x.rate; heard.play().catch(() => {}); }, (0.7 + x.delay) * 1000); };
     const slidesOf = () => voiceVideo(a, f, shown()).slides;
     const onAt = (i, step, again) => { if (again) { all = true; last = -1; } if (!all || i === last) return; if (i < last) { all = false; return; } last = i; say(slidesOf()[i]); };
-    const pv = adPreview(a, { onAt, cfgOf: () => withCarousel(D, filmedCarousel(D, a, f, shown())), shapes: false, bare: true, shapeOf: () => filmSize(f.shape).view, langOf: shown, note: 'Plays as the video will. Press Play all to hear the voices too. The logo and the music are added when it is made.' });
+    const pv = adPreview(a, { onAt, cfgOf: () => withCarousel(D, filmedCarousel(D, a, f, shown())), shapes: false, bare: true, low: () => f.shape === 'vertical' && f.lowFree, shapeOf: () => filmSize(f.shape).view, langOf: shown, note: 'Plays as the video will. Press Play all to hear the voices too. The logo and the music are added when it is made.' });
     right.append(card('Preview', pv));
 
     const setBox = h('div'), makeBox = h('div'), outBox = h('div');

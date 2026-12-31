@@ -5,17 +5,18 @@
 import { h } from './core';
 import { Store } from './store';
 import { AD_SHAPES, adShape, shapeFit } from './adcarousels';
+import { lowShade, guideOn } from './videofxpanel';
 import './adpreview.css';
 
 /** The preview card's body for one carousel. onShape(key) saves the chosen shape. onAt(slide, step): what is on screen now
     (slide counts the shown ones). cfgOf(): the settings to show, when they are not simply the draft (a carousel not saved yet:
     a is then read again from it). shapeOf() and langOf(): the shape and language to show (a video
-    being set up), then call box._push(). bare: the carousel alone, without the site's header and phone menu, never pinned. box._go(slide, { stay, step }) jumps there; stay keeps it there after its time. */
-export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true, shapeOf, langOf, bare = false } = {}) {
+    being set up), then call box._push(). low(): shade the part of a tall video that stays free (videofxpanel.js lowGuide). bare: the carousel alone, without the site's header and phone menu, never pinned. box._go(slide, { stay, step }) jumps there; stay keeps it there after its time. */
+export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true, shapeOf, langOf, bare = false, low = null } = {}) {
   const shapeNow = () => (shapeOf ? shapeOf() : adShape(a));
   let slide = 0, stay = false;
   const frame = h('iframe', { class: 'adp-frame', title: 'Preview of this carousel', tabindex: '-1' });
-  const stage = h('div', { class: 'adp-stage' }, frame);
+  const shade = low ? lowShade() : null, stage = h('div', { class: 'adp-stage' }, frame, shade);
   const chips = h('div', { class: 'adp-shapes', role: 'group', 'aria-label': 'Preview shape' });
   const drawChips = () => { chips.textContent = ''; const cur = adShape(a)[0];
     AD_SHAPES.forEach(([k, l]) => chips.append(h('button', { type: 'button', class: 'chip' + (k === cur ? ' on' : ''), 'aria-pressed': String(k === cur), text: l,
@@ -44,6 +45,7 @@ export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true, shapeO
     const f = shapeFit(shapeNow(), w, maxH);
     Object.assign(frame.style, { width: f.width + 'px', height: f.height + 'px', transform: `scale(${f.scale})` });
     stage.style.height = f.outH + 'px'; frame.style.left = Math.max(0, Math.round((w - f.outW) / 2)) + 'px';
+    if (shade) { Object.assign(shade.style, { left: frame.style.left, width: f.outW + 'px', right: 'auto' }); shade.hidden = !(guideOn() && low()); }
   }
   const onMsg = (e) => {
     if (!box.isConnected) { stop(); return; }
@@ -52,8 +54,8 @@ export function adPreview(a, { onShape, onAt, cfgOf, note, shapes = true, shapeO
     if (e.data.type !== 'dorma:ready') return;
     ready = true; sent = ''; push(true);
   };
-  function stop() { removeEventListener('message', onMsg); clearInterval(timer); }
-  addEventListener('message', onMsg);
+  function stop() { removeEventListener('message', onMsg); removeEventListener('dorma:lowguide', fit); clearInterval(timer); }
+  addEventListener('message', onMsg); if (shade) addEventListener('dorma:lowguide', fit);
   timer = setInterval(() => { if (!box.isConnected) { stop(); return; } push(false); }, 700);
   new ResizeObserver(() => fit()).observe(stage);
   drawChips();

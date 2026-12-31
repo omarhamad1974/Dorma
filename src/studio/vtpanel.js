@@ -18,7 +18,7 @@ import { TIME_BY, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTot
   SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
   setAllSeconds, SPEEDS, setSpeed, setTransition, videoForSize, projectName } from './videotemplates';
 import { videoLooks } from './videolooks';
-import { looksField, aimField, lowField } from './videofxpanel';
+import { looksField, aimField, lowField, lowGuide } from './videofxpanel';
 import { MK, modeOf, modeHint, recordModeField, buildVideo, scaledPlayer, musicCard, soundOf, clipStartField, line, chips, choice, slider, addToLibrary, download, fmtS } from './makerpanel';
 import { drawFrame, recordVideo, smoothOk } from './makerart';
 import { voiceCard } from './voicepanel';
@@ -71,13 +71,13 @@ function panelVideoTemplates(body){
     const playB=h("button",{class:"btn sm primary",type:"button",text:"▶ Play"}), scrub=h("input",{type:"range",min:0,max:1,step:.01,value:0,"aria-label":"Time"}), time=h("span",{class:"mono mk-time"});
     const shapeBox=h("div",{class:"chips"}), drawShape=()=>{ shapeBox.textContent=""; [["vertical","Portrait 9:16"],["landscape","Wide 16:9"]].forEach(([k,l])=>shapeBox.append(h("button",{type:"button",class:"chip"+(VTS.shape===k?" on":""),"aria-pressed":String(VTS.shape===k),text:l,onclick:()=>{ VTS.shape=k; drawShape(); preview(); }}))); };
     drawShape();
-    stage.append(cv); right.append(card(h("span",{class:"grow"},"Preview"),shapeBox,stage,h("div",{class:"mk-transport"},playB,scrub,time),status)); dockPreview(right,stage);
+    stage.append(cv); const guide=lowGuide(cv,()=>VTS.shape==="vertical"&&p.video.lowFree!==false); right.append(card(h("span",{class:"grow"},"Preview"),shapeBox,stage,h("div",{class:"mk-transport"},playB,scrub,time),status)); dockPreview(right,stage);
     playB.addEventListener("click",()=>{ const pl=VTS.player; if (!pl) return; stopAt=0; if (pl.playing()) pl.pause(); else pl.play(); });
     scrub.addEventListener("input",()=>{ stopAt=0; VTS.player&&VTS.player.seek(+scrub.value); });
     let tok=0, stopAt=0;
     const playScene=(a,b)=>{ const pl=VTS.player; if (!pl) return; pl.pause(); pl.seek(a); stopAt=b-.03; pl.play(); stage.scrollIntoView({block:"nearest",behavior:"smooth"}); };
     async function preview(){
-      const my=++tok; status.textContent="Getting the pictures ready…";
+      const my=++tok; guide(); status.textContent="Getting the pictures ready…";
       try {
         const v=videoForSize(p,VTS.shape), R=await buildVideo(D,v,[]); if (my!==tok) return;
         const scale=Math.min(1,720/Math.max(R.w,R.h)); cv.width=Math.round(R.w*scale); cv.height=Math.round(R.h*scale);
@@ -247,7 +247,7 @@ function panelVideoTemplates(body){
         card(h("span",{class:"grow"},"2. What is it about"),about),
         card(h("span",{class:"grow"},"3. Timing and look"),len,look),
         card(h("span",{class:"grow"},"Slides"),h("span",{class:"mono",text:v.slides.length+(v.slides.length===1?" slide":" slides")}),h("p",{class:"hint",style:"margin:0 0 8px",text:"Change any title, picture, clip start or seconds. These stay until you pick other pictures or change what the video is about."}),slides),
-        musicCard(v,{ refresh, redraw:changed }), voiceCard(v,{ refresh, redraw:changed, playScene, pause:()=>{ if (VTS.player) VTS.player.pause(); }, onLength:drawLength }),
+        musicCard(v,{ refresh, redraw:changed }), voiceCard(v,{ refresh, redraw:changed, playScene, pause:()=>{ if (VTS.player) VTS.player.pause(); }, onLength:drawLength, ranges:true }),
         makeCard());
     }
 
@@ -261,7 +261,7 @@ function panelVideoTemplates(body){
       const label=()=>{ const n=p.sizes.map(s=>SIZE_SHORT[s]); go.textContent="● Make "+(n.length===2&&n.includes("wide")&&n.includes("portrait")?"wide and portrait videos":n.length?n.join(", ")+(n.length===1?" video":" videos"):"videos"); go.disabled=(!type&&!smoothOk())||!p.sizes.length||VTS.busy; };
       const drawSizes=()=>{ sizesBox.textContent=""; VT_SIZES.forEach(([k,l])=>{ const on=p.sizes.includes(k); const [,full,w,hh]=VIDEO_SIZES.find(z=>z[0]===k);
         sizesBox.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),title:full+" · "+w+"×"+hh,text:l,onclick:()=>{ p.sizes=on?p.sizes.filter(x=>x!==k):VT_SIZES.map(z=>z[0]).filter(x=>x===k||p.sizes.includes(x)); save(); drawSizes(); label(); drawLow(); }})); }); };
-      const lowBox=h("div"), drawLow=()=>lowBox.replaceChildren(...(p.sizes.includes("vertical")?[lowField(p.video,()=>{ save(); drawThumbs(true); refresh(); })]:[]));
+      const lowBox=h("div"), drawLow=()=>lowBox.replaceChildren(...(p.sizes.includes("vertical")?[lowField(p.video,()=>{ save(); drawLow(); drawThumbs(true); refresh(); })]:[]));
       drawSizes(); label(); drawLow();
       const keep={ on:true }, keepT=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:true,onchange:e=>{ keep.on=e.target.checked; }}),"Save to the Library and Social › Saved when done");
       const prog=h("div",{class:"mk-prog",hidden:true},h("i")), msg=h("p",{class:"hint",role:"status"}), out=h("div",{class:"vt-out"});
