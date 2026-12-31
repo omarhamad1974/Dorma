@@ -3,7 +3,8 @@
 import './voicepanel.css';
 import { h, plain, mediaItem, mediaUrl } from './core';
 import { Store, scheduleSocialSave } from './store';
-import { IC, card, toast, touch } from './admin';
+import { IC, card, toast, touch, mediaThumb } from './admin';
+import { askConfirm } from './confirmdlg';
 import { copyText, LANG_NAME } from './socialpanel';
 import { addToLibrary, audioType, choice, slider, line, fmtS } from './makerpanel';
 import { voiceBuffer } from './voicesound';
@@ -11,6 +12,7 @@ import { recordButton, canRecord } from './recorder';
 import { voiceWav, takeName, VOICE_RATE, VOICE_SECS } from './recordmodel';
 import { videoTimeline } from './maker';
 import { VOICE_CAT, VO_TIMING, VO_REVEAL, VO_PLACES, VO_LOOKS, VO_SIZES, VOICE_DEFAULTS, normalizeVo, normalizeVoice, hasOwnTiming, autoTiming, voScenes, voOf, spokenText, matchFiles, allLines } from './voiceover';
+import { rangeState, voiceGroups, groupAt, rangeIssue, addRange, setRange, dropRange } from './voicerange';
 import { voiceOf, setServiceVoice } from './servicesource';
 
 const socialSave = () => scheduleSocialSave();
@@ -40,12 +42,13 @@ function filePick({ multiple=false, onFiles }){
 }
 
 /**
- * @param {any} v the video  @param {{ refresh:()=>void, redraw:()=>void, playScene:(start:number,end:number,scene?:any)=>void, pause?:()=>void, onLength?:()=>void, onSave?:()=>void, timeline?:()=>any, wordsOf?:((o:any)=>string)|null, more?:any }} o
+ * @param {any} v the video  @param {{ refresh:()=>void, redraw:()=>void, playScene:(start:number,end:number,scene?:any)=>void, pause?:()=>void, onLength?:()=>void, onSave?:()=>void, timeline?:()=>any, wordsOf?:((o:any)=>string)|null, more?:any, ranges?:boolean, picOf?:(s:any)=>string }} o
  * pause: stops the preview while the microphone is on.
  * onSave: how a change is kept (the social plan). timeline: the scenes with their times. wordsOf(scene): its words, for "Fill the empty ones". more: what goes under the buttons.
+ * ranges: offer one recording over several slides (voicerange.js); picOf(slide): the picture a slide shows.
  * refresh: draw the preview again; redraw: draw the settings and the preview again; onLength: the video's length changed.
  */
-export function voiceCard(v,{ refresh, redraw, playScene, pause=()=>{}, onLength=()=>{}, onSave=socialSave, timeline=()=>videoTimeline(v), wordsOf=null, more=null }){
+export function voiceCard(v,{ refresh, redraw, playScene, pause=()=>{}, onLength=()=>{}, onSave=socialSave, timeline=()=>videoTimeline(v), wordsOf=null, more=null, ranges=false, picOf=s=>s.image }){
   const save=onSave;
   const D=Store.draft, lang=v.lang==="ar"?"ar":"en";
   if (!v.voice||typeof v.voice.delay!=="number") v.voice=normalizeVoice(v.voice);
@@ -77,43 +80,87 @@ export function voiceCard(v,{ refresh, redraw, playScene, pause=()=>{}, onLength
   const list=h("div",{class:"mk-slides"}), lib=voiceItems(D);
   const slots=[];
   const lengths=()=>{ const tl=timeline(); slots.forEach(f=>f(tl)); };
-  scenes.forEach(s=>{
-    const vo=s.obj.vo, id=vo.file[lang], item=id?mediaItem(D,id):null;
-    const name=s.key==="intro"?"Opening":s.key==="outro"?"Closing":((s.obj.title&&s.obj.title[lang])||"Slide "+s.n);
-    const long=h("span",{class:"mono vo-secs"});
-    const part=tl=>tl.parts.find(p=>s.key===p.type||(p.type==="slide"&&p.index===s.key));
-    slots.push(tl=>{ const x=voOf(v,s.obj), p=part(tl); long.textContent=(x&&x.file?"voice "+fmtS(x.secs)+" · ":x?"no voice yet, about "+fmtS(x.secs)+" · ":"")+(p?"scene "+fmtS(p.dur):""); });
-    const up=filePick({ onFiles:async f=>{ msg.textContent="Uploading "+f[0].name+"…"; try { const it=await uploadVoice(f[0]); if (!it){ msg.textContent=""; return; } const ok=await setVoice(D,vo,lang,it.id); save(); redraw(); toast(ok?"Voice added to scene "+nn(s.n)+".":"The file was added, but this browser can't read its sound."); } catch(e){ msg.textContent="Upload failed: "+(e&&e.message||"try again"); } } });
-    const pick=h("select",{"aria-label":"Voice file of scene "+s.n},h("option",{value:"",text:"No voice file"}),
+  const nameOf=s=>(s.title&&s.title[lang]&&s.title[lang].trim())||"";
+  /** The voice file of one sentence: choose it, record it, upload it. who: "scene 02" or "slides 2 to 4". */
+  const voiceTools=(vo,who,recName,play)=>{
+    const id=vo.file[lang], item=id?mediaItem(D,id):null;
+    const up=filePick({ onFiles:async f=>{ msg.textContent="Uploading "+f[0].name+"…"; try { const it=await uploadVoice(f[0]); if (!it){ msg.textContent=""; return; } const ok=await setVoice(D,vo,lang,it.id); save(); redraw(); toast(ok?"Voice added to "+who+".":"The file was added, but this browser can't read its sound."); } catch(e){ msg.textContent="Upload failed: "+(e&&e.message||"try again"); } } });
+    const pick=h("select",{"aria-label":"Voice file of "+who},h("option",{value:"",text:"No voice file"}),
       id&&!item?h("option",{value:id,text:"(no longer in the Library)",selected:true}):null,
       ...lib.map(m=>h("option",{value:m.id,text:plain(m.label),selected:m.id===id||null})));
     pick.addEventListener("change",async()=>{ await setVoice(D,vo,lang,pick.value); save(); redraw(); });
-    const rec=canRecord()?recordButton({ name:"scene "+nn(s.n), maxSecs:VOICE_SECS, before:pause, make:makeTake, use:async take=>{
-      const name=takeName(s.n,lang,spokenText(vo.line[lang])), it=await uploadVoice(new File([take.blob],"recording.wav",{type:"audio/wav"}),name); if (!it) return false;
+    const rec=canRecord()?recordButton({ name:who, maxSecs:VOICE_SECS, before:pause, make:makeTake, use:async take=>{
+      const it=await uploadVoice(new File([take.blob],"recording.wav",{type:"audio/wav"}),recName()); if (!it) return false;
       await setVoice(D,vo,lang,it.id); if (!vo.secs[lang]) vo.secs[lang]=Math.round(take.secs*100)/100;
-      save(); redraw(); toast("Your recording is on scene "+nn(s.n)+"."); } }):null;
-    const own=hasOwnTiming(vo), box=h("div",{class:"vo-times"});
+      save(); redraw(); toast("Your recording is on "+who+"."); } }):null;
+    return [h("div",{class:"mk-row"},pick,rec&&rec.button,h("button",{class:"btn sm",type:"button",html:IC.up+(id?"Another file":"Add the voice"),onclick:()=>up.click()}),up,
+      h("button",{class:"btn sm",type:"button",text:"Copy",title:"Copy this sentence",onclick:()=>{ const t=vo.line[lang].trim(); if (t) copyText(t); else toast("Write the sentence first."); }}),play),rec&&rec.box];
+  };
+  const timing=(vo,what)=>{ const own=hasOwnTiming(vo), box=h("div",{class:"vo-times"});
     const drawTimes=()=>box.replaceChildren(...VO_TIMING.map(([k,label,lo,hi,step,unit])=>{ const i=h("input",{type:"number",min:lo,max:hi,step,value:vo[k],placeholder:String(G[k]),"aria-label":label});
       i.addEventListener("input",()=>{ vo[k]=i.value===""?"":Math.max(lo,Math.min(hi,+i.value)); soft(); lengths(); }); return h("label",{class:"vo-time"},h("span",{text:label+" ("+unit.trim()+")"}),i); }));
     drawTimes();
+    return h("details",{class:"mk-fx vo-own",open:own||null},h("summary",{text:"Timing of "+what+(own?" · its own":"")}),
+      h("p",{class:"hint",style:"margin:0 0 8px",text:"Empty: the same as the whole video."}),box,
+      h("button",{class:"btn sm",type:"button",text:"Back to automatic",onclick:()=>{ autoTiming(vo); drawTimes(); soft(); lengths(); }})); };
+  const runs=ranges?voiceGroups(v):[];
+  scenes.forEach(s=>{
+    const vo=s.obj.vo, run=typeof s.key==="number"?groupAt(runs,s.key):null;
+    const name=s.key==="intro"?"Opening":s.key==="outro"?"Closing":((s.obj.title&&s.obj.title[lang])||"Slide "+s.n);
+    const long=h("span",{class:"mono vo-secs"});
+    const part=tl=>tl.parts.find(p=>s.key===p.type||(p.type==="slide"&&p.index===s.key));
+    slots.push(tl=>{ const x=run?null:voOf(v,s.obj), p=part(tl); long.textContent=(x&&x.file?"voice "+fmtS(x.secs)+" · ":x?"no voice yet, about "+fmtS(x.secs)+" · ":"")+(p?"scene "+fmtS(p.dur):""); });
     const row=h("div",{class:"mk-slide"},h("div",{class:"mk-slide-head"},h("span",{class:"mk-n mono",text:nn(s.n)}),h("b",{class:"grow",text:name}),long),
+      run?h("p",{class:"hint vo-covered",text:"The recording over slides "+(run.from+1)+" to "+(run.from+run.n)+" plays here. This slide's own sentence and voice are kept, and come back when you remove it."}):null,
       line(vo,"line",lang,"Sentence",{ area:true, rows:2, group:"Video voiceover", onChange:()=>{ soft(); lengths(); } }),
-      h("div",{class:"mk-row"},pick,rec&&rec.button,h("button",{class:"btn sm",type:"button",html:IC.up+(id?"Another file":"Add the voice"),onclick:()=>up.click()}),up,
-        h("button",{class:"btn sm",type:"button",text:"Copy",title:"Copy this sentence",onclick:()=>{ const t=vo.line[lang].trim(); if (t) copyText(t); else toast("Write the sentence first."); }}),
-        h("button",{class:"btn sm",type:"button",text:"▶ This scene",title:"Play only this scene, with its voice",onclick:()=>{ const p=part(timeline()); if (p) playScene(p.start,p.start+p.dur,s.obj); }})),rec&&rec.box,
-      h("details",{class:"mk-fx vo-own",open:own||null},h("summary",{text:"Timing of this scene"+(own?" · its own":"")}),
-        h("p",{class:"hint",style:"margin:0 0 8px",text:"Empty: the same as the whole video."}),box,
-        h("button",{class:"btn sm",type:"button",text:"Back to automatic",onclick:()=>{ autoTiming(vo); drawTimes(); soft(); lengths(); }})));
+      ...voiceTools(vo,"scene "+nn(s.n),()=>takeName(s.n,lang,spokenText(vo.line[lang])),h("button",{class:"btn sm",type:"button",text:"▶ This scene",title:"Play only this scene, with its voice",onclick:()=>{ const p=part(timeline()); if (p) playScene(p.start,p.start+p.dur,s.obj); }})),
+      timing(vo,"this scene"));
     list.append(row);
   });
+  const over=ranges&&v.slides.length>1?rangesBox():null;
   if (!scenes.length) list.append(h("p",{class:"hint",text:"Add a slide first."}));
   lengths();
+
+  /* ----- one recording over several slides ----- */
+  function rangesBox(){
+    const box=h("div",{class:"vo-runs"}), states=rangeState(v);
+    const strip=(from,n)=>h("div",{class:"vo-strip"},...v.slides.slice(from,from+n).map((s,i)=>{ const pic=picOf(s); return h("span",{class:"vo-th"},pic&&mediaItem(D,pic)?mediaThumb(pic):null,h("small",{class:"mono",text:String(from+i+1)})); }));
+    const ends=(from,to)=>{ const sel=(val,label)=>h("select",{"aria-label":label},...v.slides.map((s,i)=>h("option",{value:i,text:(i+1)+(nameOf(s)?" · "+nameOf(s):""),selected:i===val||null}))); return [sel(from,"First slide"),sel(to,"Last slide")]; };
+    states.forEach(({ r, from, n, why, fix })=>{
+      const vo=r.vo, long=h("span",{class:"mono vo-secs"}), who="slides "+(from+1)+" to "+(from+n);
+      const span=tl=>{ const a=tl.parts.find(p=>p.type==="slide"&&p.index===from), b=tl.parts.find(p=>p.type==="slide"&&p.index===from+n-1); return a&&b?{ start:a.start, end:b.start+b.dur }:null; };
+      const drop=h("button",{class:"btn sm danger",type:"button",text:"Remove",title:"The slides use their own voices again. The recording stays in the Library.",onclick:()=>askConfirm({ msg:"Remove this recording from the slides? They go back to their own voices, and the file stays in the Library.", yes:()=>{ dropRange(v,r.id); save(); redraw(); } })});
+      if (why){
+        const say={ gone:"A slide it covered is gone", moved:"Its slides were moved apart or put in another order", overlap:"Another recording covers one of its slides" }[why];
+        box.append(h("div",{class:"mk-slide vo-run is-off"},h("b",{text:vo.line[lang].trim()||"A recording over several slides"}),h("p",{class:"q-warn",text:say+", so it is silent for now and the slides use their own voices."}),
+          h("div",{class:"mk-row"},fix?h("button",{class:"btn sm primary",type:"button",text:"Repair: play it over slides "+(fix.from+1)+" to "+(fix.from+fix.n),onclick:()=>{ setRange(v,r.id,fix.from,fix.from+fix.n-1); save(); redraw(); }}):null,drop)));
+        return;
+      }
+      const [a,b]=ends(from,from+n-1), moved=()=>{ const no=rangeIssue(v,+a.value,+b.value,r.id); if (no){ toast(no); a.value=String(from); b.value=String(from+n-1); return; } setRange(v,r.id,+a.value,+b.value); save(); redraw(); };
+      a.addEventListener("change",moved); b.addEventListener("change",moved);
+      slots.push(tl=>{ const x=voOf(v,{ vo }), p=span(tl); long.textContent=(x&&x.file?"voice "+fmtS(x.secs)+" · ":x?"no voice yet, about "+fmtS(x.secs)+" · ":"")+(p?"slides "+fmtS(p.end-p.start):""); });
+      box.append(h("div",{class:"mk-slide vo-run"},h("div",{class:"mk-slide-head"},h("b",{class:"grow",text:"Slides "+(from+1)+" to "+(from+n)}),long),strip(from,n),
+        h("div",{class:"mk-row vo-ends"},h("span",{text:"From"}),a,h("span",{text:"to"}),b),
+        line(vo,"line",lang,"What it says (shown on screen when the sentence is on)",{ area:true, rows:3, group:"Video voiceover", onChange:()=>{ soft(); lengths(); } }),
+        vo.line[lang].trim()||vo.file[lang]?null:h("p",{class:"hint",text:"Until it has a sentence or a recording, the slides use their own voices."}),
+        ...voiceTools(vo,who,()=>takeName(from+1,lang,spokenText(vo.line[lang])||who),h("button",{class:"btn sm",type:"button",text:"▶ These slides",onclick:()=>{ const p=span(timeline()); if (p) playScene(p.start,p.end); }})),
+        timing(vo,"this recording"),h("div",{class:"mk-row"},drop)));
+    });
+    const add=h("div",{class:"vo-run-add"});
+    const start=()=>{ const used=new Set(states.filter(s=>!s.why).flatMap(s=>Array.from({length:s.n},(_,i)=>s.from+i))); let f=v.slides.findIndex((_,i)=>i+1<v.slides.length&&!used.has(i)&&!used.has(i+1)); if (f<0) f=0;
+      const [a,b]=ends(f,f+1), show=h("div"), why=h("p",{class:"hint",role:"status"}), go=h("button",{class:"btn sm primary",type:"button",text:"Use these slides",onclick:()=>{ if (addRange(v,+a.value,+b.value)){ save(); redraw(); } }});
+      const upd=()=>{ const no=rangeIssue(v,+a.value,+b.value); why.textContent=no; go.disabled=!!no; show.replaceChildren(+b.value>+a.value?strip(+a.value,+b.value-+a.value+1):""); };
+      a.addEventListener("change",upd); b.addEventListener("change",upd); upd();
+      add.replaceChildren(h("div",{class:"mk-row vo-ends"},h("span",{text:"From"}),a,h("span",{text:"to"}),b),show,why,h("div",{class:"mk-row"},go,h("button",{class:"btn sm",type:"button",text:"Cancel",onclick:rest}))); };
+    const rest=()=>add.replaceChildren(h("button",{class:"btn sm",type:"button",html:IC.plus+"One recording over several slides",onclick:start}),h("span",{class:"hint",text:"The voice goes on while the pictures change. For "+LANG_NAME[lang]+" only."}));
+    rest(); box.append(add); return box;
+  }
 
   const times=h("div",{class:"fields"}); const drawAll=()=>times.replaceChildren(...VO_TIMING.map(([k,label,lo,hi,step,unit,hint])=>slider(G,k,label,{ min:lo, max:hi, step, unit, hint, onChange:()=>{ soft(); lengths(); } })),
     h("div",{class:"field wide"},h("button",{class:"btn sm",type:"button",text:"Back to automatic",title:"The usual timing for the whole video",onclick:()=>{ autoTiming(G,true); drawAll(); soft(); lengths(); }})));
   drawAll();
   return card("Voiceover",head,on,tools,
-    h("p",{class:"hint",style:"margin:0",text:"In "+LANG_NAME[lang]+": the other language keeps its own sentences and voices. To add many files at once, start each name with its scene number (01, 02…)."}),more,msg,list,
+    h("p",{class:"hint",style:"margin:0",text:"In "+LANG_NAME[lang]+": the other language keeps its own sentences and voices. To add many files at once, start each name with its scene number (01, 02…)."}),more,msg,over,list,
     h("details",{class:"mk-fx",open:VO_TIMING.some(([k])=>G[k]!==VOICE_DEFAULTS[k])||null},h("summary",{text:"Timing and speed of every scene"}),times),
     h("details",{class:"mk-fx"},h("summary",{text:"Sound and the sentence on screen"}),h("div",{class:"fields"},
       slider(G,"volume","Voice volume",{ min:0, max:1.5, step:.05, fmt:x=>Math.round(x*100)+"%", onChange:refresh }),

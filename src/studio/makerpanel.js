@@ -15,13 +15,14 @@ import { aiButton } from './ai';
 import { openSavedPost } from './postpanel';
 import { openSavedSwipe } from './carouselpanel';
 import { openFilm } from './carouselfilmpanel';
-import { VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_LIST, LIMITS, styleColors, makerSources, normalizeMaker, normalizeVideo, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, STORY_TEXT, storySources, slidesFromStory, SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite, RECORD_MODES, recordModeFor } from './maker';
+import { VIDEO_SIZES, lowRoom, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_LIST, LIMITS, styleColors, makerSources, normalizeMaker, normalizeVideo, slideFrom, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, STORY_TEXT, storySources, slidesFromStory, SECOND_PIC, SLIDE_LAYOUTS, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, normalizeSticker, contactFromSite, RECORD_MODES, recordModeFor } from './maker';
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
 import { makerSubs, subsOf, SUB_PLACES, SUB_SIZES } from './subtitles';
-import { looksField, aimField, videoLookField, lowField } from './videofxpanel';
+import { looksField, aimField, videoLookField, lowField, lowGuide } from './videofxpanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, drawCard, smoothOk } from './makerart';
 import { VOICE_CAT, voOf } from './voiceover';
+import { voiceGroups, groupAt, voiceEvents } from './voicerange';
 import { servicePick } from './servicepick';
 import { OPEN } from './openstate';
 import { templateStart } from './vtpanel';
@@ -185,7 +186,7 @@ async function buildVideo(D,v,sources){
   await loadFontsFor(colors);
   const logos=await loadLogos(D,v.logo,{frames:v.logoAnim==="draw",accent:colors.accent});
   const look={ ...lookFrom(colors,logos,v.logoSize,v.edgeSpace,v.lowFree), textX:v.textX, textY:v.textY };
-  const byKey=new Map(sources.map(s=>[s.key,s]));
+  const byKey=new Map(sources.map(s=>[s.key,s])), tl=videoTimeline(v), runs=voiceGroups(v);
   const steps=v.layout==="steps"?v.slides.map(s=>({ title:(s.title[lang]||"").trim() })):null;
   const stepsTitle=v.layout==="steps"?((v.stepsTitle[lang]||"").trim()||(v.from&&v.from.label[lang])||""):"";
   const cards=await Promise.all(v.slides.map(async (s,i)=>{ const src=byKey.get(s.key)||{}, id=s.image||src.image||"";
@@ -193,13 +194,15 @@ async function buildVideo(D,v,sources){
     const layout=s.layout&&v.layout!=="steps"?s.layout:v.layout;
     const after=SECOND_PIC[layout]&&s.after?await cachedDrawable(D,s.after,W,H):null, af=focusOf(D,s.after);
     const A=v.ad, w=k=>(A[k]&&A[k][lang]||"").trim(), st=s.sticker;
-    return { layout, img, aim:s.aim||null, stepLine:v.stepLine, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"",
+    /* no picture = big words in the middle: they move up when a sentence is shown under them on a tall video */
+    const run=groupAt(runs,i), said=run?run.x:voOf(v,s), foot=!img&&said&&said.line&&v.voice.caption&&v.voice.at==="bottom"&&lowRoom(W,H,v.lowFree)?W*.45:0;
+    return { layout, img, foot, aim:s.aim||null, stepLine:v.stepLine, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"",
       cta:["steps","reveal"].includes(layout)?"":w("cta"), rtl, logoSpot:v.logoSpot, steps, cur:i, stepsTitle,
       after, afx:af.fx, afy:af.fy, afterOverlay:after?overlayOf(D,s.after,v.overlays):null, beforeLabel:w("before"), afterLabel:w("after"),
       badge:layout==="offer"?w("badge"):"", ends:layout==="offer"?fmtEnds(A.ends,lang):"", endsLabel:w("endsLabel"),
-      anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", clipStart:+s.clipStart||0, subs:makerSubs(D,id,v), vo:voOf(v,s), sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
+      anim:s.anim||"", motion:s.motion||"", ta:s.textAnim||"", clipStart:+s.clipStart||0, subs:makerSubs(D,id,v), vo:run?null:said, sticker:st&&st.on?{...st,text:(st.text[lang]||"").trim()}:null }; }));
   const oImg=v.outro.image?await cachedDrawable(D,v.outro.image,W,H):null, of=focusOf(D,v.outro.image);
-  return { w:W, h:H, tl:videoTimeline(v), look, cards, rtl, anim:v.anim, motion:v.motion, ta:v.textAnim, logoAnim:v.logoAnim, count:v.ad.count, voice:v.voice.on&&v.voice.caption?v.voice:null, intro:{ line:(v.intro.line[lang]||"").trim(), vo:voOf(v,v.intro) },
+  return { w:W, h:H, tl, lines:voiceEvents(v,tl).filter(e=>e.group).map(e=>({ ...e, low:tl.parts.every(p=>p.type!=="slide"||p.start<e.start-.01||p.start>=e.end||!!(cards[p.index]||{}).foot) })), look, cards, rtl, anim:v.anim, motion:v.motion, ta:v.textAnim, logoAnim:v.logoAnim, count:v.ad.count, voice:v.voice.on&&v.voice.caption?v.voice:null, intro:{ line:(v.intro.line[lang]||"").trim(), vo:voOf(v,v.intro) },
     outro:{ title:(v.outro.title[lang]||"").trim(), line:(v.outro.line[lang]||"").trim(), img:oImg, fx:of.fx, fy:of.fy, showLogo:v.outro.showLogo,
       cta:(v.outro.cta[lang]||"").trim(), contact:{...v.outro.contact}, vo:voOf(v,v.outro) } };
 }
@@ -225,13 +228,13 @@ function panelVideo(body){
     /* ---- the preview ---- */
     const stage=h("div",{class:"mk-stage"}), cv=h("canvas",{class:"mk-canvas","aria-label":"Video preview"}), status=h("p",{class:"mk-status mono",role:"status"});
     const playB=h("button",{class:"btn sm primary",type:"button",text:"▶ Play"}), scrub=h("input",{type:"range",min:0,max:1,step:.01,value:0,"aria-label":"Time"}), time=h("span",{class:"mono mk-time"});
-    stage.append(cv); right.append(card(h("span",{class:"grow"},"Preview"),stage,h("div",{class:"mk-transport"},playB,scrub,time),status)); dockPreview(right,stage);
+    stage.append(cv); const guide=lowGuide(cv,()=>v.size==="vertical"&&v.lowFree!==false); right.append(card(h("span",{class:"grow"},"Preview"),stage,h("div",{class:"mk-transport"},playB,scrub,time),status)); dockPreview(right,stage);
     playB.addEventListener("click",()=>{ const p=VS.player; if (!p) return; stopAt=0; if (p.playing()) p.pause(); else p.play(); });
     scrub.addEventListener("input",()=>{ stopAt=0; VS.player&&VS.player.seek(+scrub.value); });
     let tok=0, stopAt=0;
     const playScene=(a,b)=>{ const p=VS.player; if (!p) return; p.pause(); p.seek(a); stopAt=b-.03; p.play(); stage.scrollIntoView({block:"nearest",behavior:"smooth"}); };
     async function preview(){
-      if (landing) return;
+      if (landing) return; guide();
       const my=++tok; status.textContent="Getting the pictures ready…";
       try {
         const R=await buildVideo(D,normalizeVideo(v),sources); if (my!==tok) return;
@@ -291,7 +294,7 @@ function panelVideo(body){
         videoLookField(D,v,v.slides.map(s=>s.image).filter(Boolean),()=>{ save(); redraw(); }),
         looksField(v,{ onChange:()=>{ save(); redraw(); } }),
         h("div",{class:"field wide"},h("label",{text:"Size"}),chips(v,"size",VIDEO_SIZES.map(([k,l,w,hh])=>[k,l.split(" · ")[0],l+" · "+w+"×"+hh]),redraw)),
-        v.size==="vertical"?lowField(v,()=>{ save(); refresh(); }):null,
+        v.size==="vertical"?lowField(v,()=>{ save(); redraw(); }):null,
         langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(v,"lang",langs.map(l=>[l,LANG_NAME[l]]),redraw)):null,
         choice(v,"layout","Slide layout",VIDEO_LAYOUTS,{onChange:()=>redraw()}),
         v.layout==="steps"?h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.stepLine,onchange:e=>{ v.stepLine=e.target.checked; save(); refresh(); }}),"A line joins the steps as each one lights up")):null,
@@ -324,7 +327,8 @@ function panelVideo(body){
       const lenBox=h("div");
       function drawLength(){ lenBox.textContent=""; const t=videoTimeline(v), n=t.parts.filter(p=>p.type==="slide");
         const parts=[t.parts.find(p=>p.type==="intro")?"Opening "+fmtS(t.parts.find(p=>p.type==="intro").dur):"", n.length?n.length+(n.length===1?" slide":" slides")+(new Set(n.map(p=>p.dur)).size===1?" × "+fmtS(n[0].dur):" ("+n.map(p=>fmtS(p.dur)).join(", ")+")"):"", t.parts.find(p=>p.type==="outro")?"Closing "+fmtS(t.parts.find(p=>p.type==="outro").dur):""].filter(Boolean);
-        lenBox.append(h("p",{class:"mk-sum"},h("b",{text:fmtS(t.total)}),h("span",{text:" · "+parts.join(" · ")}))); }
+        lenBox.append(h("p",{class:"mk-sum"},h("b",{text:fmtS(t.total)}),h("span",{text:" · "+parts.join(" · ")})));
+        const need=Math.ceil(t.total); if (!v.auto&&t.total>v.length+.3) lenBox.append(h("p",{class:"q-warn",text:"The voices don't fit in "+fmtS(v.length)+", so the video is "+fmtS(t.total)+". Nothing is cut or sped up."}),need<=LIMITS.max?h("button",{class:"btn sm",type:"button",text:"Set the length to "+need+" s",onclick:()=>{ v.length=need; save(); redraw(); }}):""); }
       drawLength();
       left.append(card("4. Length",h("div",{class:"fields"},
         h("div",{class:"field wide"},h("label",{text:"How long"}),chips(v,"auto",[[true,"From the slides"],[false,"Set the length"]],redraw)),
@@ -344,7 +348,7 @@ function panelVideo(body){
         o.on?h("div",{class:"field wide"},h("label",{text:"Picture behind it (optional)"}),mediaPicker(o,"image",{allowNone:true},()=>{ save(); refresh(); drawLeft(); }),o.image?h("button",{class:"btn sm",type:"button",text:"No picture",onclick:()=>{ o.image=""; save(); redraw(); }}):null):null)));
 
       /* 6. music, 7. voiceover */
-      left.append(musicCard(v,{ title:"6. Music", refresh, redraw }), voiceCard(v,{ refresh, redraw, playScene, pause:()=>{ if (VS.player) VS.player.pause(); }, onLength:drawLength }));
+      left.append(musicCard(v,{ title:"6. Music", refresh, redraw }), voiceCard(v,{ refresh, redraw, playScene, pause:()=>{ if (VS.player) VS.player.pause(); }, onLength:drawLength, ranges:true, picOf:s=>s.image||(sources.find(x=>x.key===s.key)||{}).image||"" }));
 
       /* 8. make it */
       left.append(makeCard());

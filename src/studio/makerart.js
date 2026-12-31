@@ -346,7 +346,7 @@ function drawCard(g,W,H,c,L,a=DONE){
     fillBg(g,W,H,L);
     const top=head, px=X, pw=W-2*X, r=m*.03, bot=foot;
     const need=words(g,{x:X,y:top,w:W-2*X,h:H,W,H},c,L,a,{draw:false,big:1.15});
-    const py=Math.max(H*(wide?.45:.4),Math.min(H*.66,top+need+m*.08)), ph=H-py-bot;
+    const py=Math.max(H*(wide?.45:.4),Math.min(H*.66,H-bot-H*.24,top+need+m*.08)), ph=H-py-bot;
     const e=E.out(a.panel);
     g.save(); g.globalAlpha=e; roundRect(g,px,py+(1-e)*m*.05,pw,ph,r); g.clip(); pic(px,py+(1-e)*m*.05,pw,ph); g.restore();
     const sw=pw*.36*e, sh=m*.014, ins=m*.035; CMYK.forEach((col,i)=>{ const w2=sw*(1-i*.18); g.fillStyle=col; g.fillRect(rtl?px+pw-ins-w2:px+ins,py+ins+i*sh*1.6,w2,sh); });
@@ -506,7 +506,7 @@ function drawSticker(g,W,H,st,L,a,rtl){
   const wob=st.spin===false?0:Math.sin(local*2.4)*.07, fam=rtl?L.arabic:L.display;
   const right=spot[1]==="r", row=spot[0];
   g.save();
-  if (st.shape==="ribbon"&&row!=="m"){
+  if (st.shape==="ribbon"&&row!=="m"&&!(row==="b"&&lowRoom(W,H,L.lowFree))){   // a band across a bottom corner would sit where a tall video stays free: a round sticker above it instead
     /* a band across the corner */
     const bw=m*.62, bh=m*.085*(st.size||1);
     g.translate(right?W:0,row==="t"?0:H); g.rotate((right?1:-1)*(row==="t"?1:-1)*Math.PI/4); g.scale(1,k);
@@ -619,19 +619,19 @@ function drawPart(g,W,H,R,part,local){
   const c=R.cards[part.index]; if (!c){ fillBg(g,W,H,R.look); return; }
   drawCard(g,W,H,c,R.look,cardAnim(R,c,part,local));
   if (c.subs&&isVideoEl(c.img)) drawSubs(g,W,H,c,R.look,c.img.currentTime||0);
-  drawVoiceLine(g,W,H,R,c.vo,local);
+  drawVoiceLine(g,W,H,R,c.vo,local,!!c.foot);
 }
 /** How much higher words over the slide's title sit when the bottom of a tall video is kept free. */
 const lowShift = (W,H,L) => Math.max(0,lowRoom(W,H,L.lowFree)-edgeMargins(W,H,L.edgeSpace).y);
-/** The voiceover's sentence (R.voice = where, look, size, how it arrives; vo = voOf the scene). The lines keep their place while the words arrive. */
-function drawVoiceLine(g,W,H,R,vo,local){
+/** The voiceover's sentence (R.voice = where, look, size, how it arrives; vo = voOf the scene; under = below words that stand in the middle, just above the free part). The lines keep their place while the words arrive. */
+function drawVoiceLine(g,W,H,R,vo,local,under=false){
   const V=R.voice; if (!V||!vo||!vo.line) return;
   let left=shownLetters(vo,local,V.reveal); if (!left) return;
   const L=R.look, m=Math.min(W,H), ar=/[\u0600-\u06FF]/.test(vo.line), fam=ar?L.arabic:L.body, M=edgeMargins(W,H,L.edgeSpace);
   const f=fitText(g,vo.line,{maxW:Math.min(W-2*M.x,m*1.35),size:m*(SUB_SCALE[V.size]||SUB_SCALE.m)*1.25,min:m*.03,lines:4,weight:600,fam});
   g.save(); g.font=fontOf(600,f.size,fam); g.textBaseline="middle"; g.direction=ar?"rtl":"ltr"; g.textAlign=ar?"right":"left";
   g.globalAlpha*=clamp01((local-Math.max(0,vo.delay+vo.show))/.25);
-  const lh=f.size*(ar?1.6:1.4), pad=f.size*.45, bh=f.lines.length*lh, y0=V.at==="top"?Math.max(M.y*1.9,H*.12):V.at==="middle"?(H-bh)/2:H*(W>H?.63:.74)-lowShift(W,H,L)-bh;   // the lower part stays above the slide title
+  const lh=f.size*(ar?1.6:1.4), pad=f.size*.45, bh=f.lines.length*lh, y0=V.at==="top"?Math.max(M.y*1.9,H*.12):V.at==="middle"?(H-bh)/2:under?H-lowRoom(W,H,L.lowFree)-m*.05-bh:H*(W>H?.63:.74)-lowShift(W,H,L)-bh;   // the lower part stays above the slide title
   f.lines.forEach((ln,i)=>{ if (left<=0) return;
     const now=ln.slice(0,left).trimEnd(); left-=ln.length+1;
     const full=g.measureText(ln).width, w=g.measureText(now).width, x=ar?W/2+full/2:W/2-full/2, y=y0+i*lh+lh/2;
@@ -639,6 +639,11 @@ function drawVoiceLine(g,W,H,R,vo,local){
     else { g.shadowColor="rgba(0,0,0,.95)"; g.shadowBlur=f.size*.35; g.shadowOffsetY=f.size*.06; }
     g.fillStyle=V.look==="accent"?(L.onAccent||"#0b1630"):"#ffffff"; g.fillText(now,x,y); g.shadowColor="transparent"; });
   g.restore();
+}
+/** The sentence of a voice over several slides (R.lines: { x, start, end }): drawn once over the whole frame, so it stays still while the pictures change under it. */
+function groupLine(g,W,H,R,t){
+  const l=(R.lines||[]).find(x=>t>=x.start&&t<x.end); if (!l) return;
+  g.save(); g.globalAlpha=clamp01((l.end-t)/.25); drawVoiceLine(g,W,H,R,l.x,t-l.start,l.low); g.restore();
 }
 /** Spoken-word subtitles of a slide clip (Library → the video → Subtitles from speech), at the clip's own time. */
 function drawSubs(g,W,H,c,L,t){
@@ -832,10 +837,10 @@ function drawFrame(g,R,t){
   const kind=part.type==="slide"?(own||R.anim):(part.type==="outro"?(OUTRO_CHANGES.has(R.anim)?R.anim:"fade"):R.anim);
   const TR=Math.min(CHANGE_TIME[kind]||.7,part.dur*.35);
   g.save(); g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.globalCompositeOperation="source-over";
-  if (!prev||local>=TR){ drawPart(g,W,H,R,part,local); g.restore(); return; }
+  if (!prev||local>=TR){ drawPart(g,W,H,R,part,local); groupLine(g,W,H,R,t); g.restore(); return; }
   drawPart(g,W,H,R,prev,prev.dur);           // the part before, as it ended
   g.save(); drawChange(g,W,H,R,kind,prev,part,local,local/TR); g.restore();
-  g.restore();
+  groupLine(g,W,H,R,t); g.restore();
 }
 
 /* ---------- loading what a video or picture needs ---------- */

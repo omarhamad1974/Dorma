@@ -569,8 +569,8 @@ Dictation in any text box; spoken commands in English and Arabic; print prices b
 - **Make a post**: one screen. Pick what it is about; it makes pictures at every network's size, captions in both languages, an optional short video, and a calendar entry.
 - **My carousels**: a carousel made on its own from a template, with a **timeline** (drag how long each slide stays, when words appear). Use it on pages (linked or copied), as a video, or as swipe pictures and a PDF.
 - **Make a video of a carousel**: films it exactly as it plays, frame by frame, with 3D and timing. Chrome or Edge only, up to 3 minutes.
-- **Video templates** (four steps, wide and portrait in one press) and **Video maker** (ad templates, looks, stickers, logo opening, closing message, music, **voiceover** recorded or uploaded, subtitles). Music comes only from the user's own uploads.
-- **Tall videos** keep the lowest fifth free of words and logo, where Shorts and Reels put their own buttons (can be switched off).
+- **Video templates** (four steps, wide and portrait in one press) and **Video maker** (ad templates, looks, stickers, logo opening, closing message, music, **voiceover** recorded or uploaded for each slide, or one recording over several slides, subtitles). Music comes only from the user's own uploads.
+- **Tall videos** keep the lowest third free of words and logo, where Shorts and Reels put their own buttons (can be switched off).
 - **Calendar**: plan, rhythm days, status.
 - **Post now**: sends one entry to Facebook, Instagram or LinkedIn through a free Buffer account. The calendar does not post by itself.
 - **Campaign builder** makes a landing page, a news post and calendar entries from one brief, all as drafts. **Campaign results** counts visits and enquiries for tagged links.
