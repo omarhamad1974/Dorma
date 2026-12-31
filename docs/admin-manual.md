@@ -1711,6 +1711,7 @@ What visitors see on the way from one page to another: a cover closes over the s
 - **Design → Header and menu** and **Menu**.
 - Header link style (Underline, Line above, Dot, Pill, Brackets, Glow) and hover (Brighten, Line grows, Lift, Glow).
 - Full-screen menu **Opening** (Fade, Slide in, Drop, Circle from the button, Curtain, Wipe down, CMYK print pass), how **links arrive** (Rise, Fade, Slide, Grow, Blur, All at once), an animated background, logo and a line at the bottom.
+- On computers, the header shows as many page links as fit. When some don't fit, a menu button appears beside the language and light/dark buttons, and it opens the full menu with every page. The first pages in the list are the ones that stay in the header.
 - Tip: preview with a narrow window, or set the menu button to show on every screen.
 
 ### Logo and loader
