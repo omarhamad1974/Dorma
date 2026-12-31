@@ -87,6 +87,8 @@ function normalizeSocial(s){
   if (isObj(s.aiCaptions)) out.aiCaptions={...out.aiCaptions,...s.aiCaptions};
   if (isObj(s.quick)) out.quick=s.quick;   // One click (quickpost.js normalizes it)
   if (isObj(s.compose)) out.compose=s.compose;   // Make a post (onepost.js normalizes it)
+  if (isObj(s.brief)) out.brief=s.brief;   // the campaign being written (campaignpanel.js)
+  if (isObj(s.lastPost)) out.lastPost=s.lastPost;   // the post before (onepost.js bringBackPost)
   if (isObj(s.maker)) out.maker=s.maker;   // Video maker and Post images (maker.js normalizes it)
   return out;
 }
@@ -207,7 +209,7 @@ function socialSources(cfg){
     (cfg.pages||[]).some(p=>(p.sections||[]).some(s=>{ const ids=[s.flowId,s.flowUnder&&s.flowUnder.flowId,...(s.slides||[]).map(x=>x.flowId)];
       if (ids.includes(f.id)){ where={p,s}; return true; } return false; }));
     const sl0=where&&where.s.type==="heroCarousel"?(where.s.slides||[]).find(x=>x.flowId===f.id)||(where.s.slides||[])[0]||{}:where?where.s:{};
-    push({ key:"flow:"+f.id, type:"flow", group:"Flows (carousel posts)", topic:"process",
+    push({ key:"flow:"+f.id, type:"flow", group:"Flows", topic:"process",
       title:emptyTx(both(sl0.title))?both(f.name):both(sl0.title), summary:both(sl0.lede||sl0.text,stripMd),
       points:slides.map(x=>x.title), slides, image:sl0.media||"", link:where?where.p.id:(cfg.site&&cfg.site.homePage)||"", draft:false, flowName:typeof f.name==="string"?f.name:inLang(f.name,"en") });
   });

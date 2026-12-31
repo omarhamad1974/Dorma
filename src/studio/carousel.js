@@ -5,6 +5,7 @@
    Settings live in the social plan (maker.carousel). No DOM code here (tests/carousel.test.ts); the screen and the
    drawing are in carouselpanel.js. jpegPdf writes the PDF itself, so no PDF library is needed. */
 import { inLang, stripMd, socialSources, postLink, firstSentence, shorten } from './social';
+import { cleanLinks } from './planlink';
 import { storySources, LAYOUTS, LOGO_SPOTS, STYLES, edgeSpaceOf, TEXT_X, TEXT_Y } from './maker';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
@@ -27,6 +28,8 @@ const CAROUSEL_DEFAULTS = {
 };
 
 function normalizeSlide(s){ s=isObj(s)?s:{}; return { role:["cover","step","end"].includes(s.role)?s.role:"step", title:tx(s.title), text:tx(s.text), image:typeof s.image==="string"?s.image:"" }; }
+/** The captions, networks and day of these slides, with the calendar entries they were planned as (planlink.js). */
+function postOf(p){ p=isObj(p)?p:{}; const str=v=>typeof v==="string"?v:""; return { captions:isObj(p.captions)?p.captions:{}, nets:isObj(p.nets)?p.nets:{}, date:str(p.date), time:str(p.time), ...cleanLinks(p) }; }
 function normalizeCarousel(c){
   const D=CAROUSEL_DEFAULTS; c=isObj(c)?c:{};
   return { size:oneOf(c.size,CAROUSEL_SIZES,D.size), lang:c.lang==="ar"?"ar":"en", style:STYLES[c.style]?c.style:D.style, custom:{...D.custom,...(isObj(c.custom)?c.custom:{})},
@@ -36,13 +39,32 @@ function normalizeCarousel(c){
     pictures:oneOf(c.pictures,PICTURE_USE,D.pictures), numbers:oneOf(c.numbers,NUMBERS,D.numbers), logoSpot:oneOf(c.logoSpot,LOGO_SPOTS,D.logoSpot),
     dots:c.dots!==false, swipe:isObj(c.swipe)?tx(c.swipe):{...D.swipe}, cover:c.cover!==false, end:c.end!==false,
     source:typeof c.source==="string"?c.source:"", name:String(c.name||""), slides:(Array.isArray(c.slides)?c.slides:[]).map(normalizeSlide).slice(0,20),
-    post:{ captions:isObj(c.post)&&isObj(c.post.captions)?c.post.captions:{}, nets:isObj(c.post)&&isObj(c.post.nets)?c.post.nets:{}, date:isObj(c.post)&&typeof c.post.date==="string"?c.post.date:"", time:isObj(c.post)&&typeof c.post.time==="string"?c.post.time:"" } };
+    post:postOf(c.post) };
 }
+/* ---------- other swipe pictures without losing these ---------- */
+const clone=v=>JSON.parse(JSON.stringify(v));
+/** True when these slides are somebody's work: not simply what their source gives, or with captions of their own. */
+function swipeEdited(plan,C,src){
+  if (!C||!C.slides||!C.slides.length) return false;
+  if (Object.values((C.post||{}).captions||{}).some(c=>c&&(c.en||c.ar))) return true;
+  return !src||JSON.stringify(C.slides.map(normalizeSlide))!==JSON.stringify(slidesFor(plan,src,{cover:C.cover,end:C.end}).map(normalizeSlide));
+}
+/** Keeps the slides that are open before others take their place (maker.lastCarousel). Untouched ones never push out a kept set. */
+function keepSwipe(maker,plan,C,src){ if (!swipeEdited(plan,C,src)) return false; maker.lastCarousel=clone(C); return true; }
+/** Other slides in the same object, since the screen holds on to it. */
+function putSwipe(C,next){ const n=normalizeCarousel(clone(next)); Object.keys(C).forEach(k=>delete C[k]); return Object.assign(C,n); }
+/** No slides yet; the look stays. */
+const emptySwipe=C=>putSwipe(C,{ ...C, source:"", name:"", slides:[], post:{} });
+/** The slides before; the ones open now take their place when they are worth keeping. */
+function bringBackSwipe(maker,plan,C,src){ if (!isObj(maker.lastCarousel)) return false; const back=maker.lastCarousel; maker.lastCarousel=null; keepSwipe(maker,plan,C,src); putSwipe(C,back); return true; }
+/** What a set of slides is called on the screen. */
+const swipeLabel=(C,lang="en")=>{ const t=C&&C.slides&&C.slides[0]&&C.slides[0].title||{}; return (C&&C.name)||t[lang]||t.en||t.ar||"Swipe pictures"; };
+
 /** What the captions of these slides are about: the thing they came from, or the slides' own words when it is gone or was made by hand. */
 function captionSource(cfg,C){
   const found=C.source?socialSources(cfg).find(s=>s.key===C.source):null; if (found) return found;
   const cover=C.slides.find(s=>s.role==="cover")||C.slides[0]||{}, src=carouselSources(cfg).find(s=>s.key===C.source);
-  return { key:C.source||"", type:"carousel", label:C.name||"Carousel", topic:"service", cats:[], title:tx(cover.title), summary:tx(cover.text), image:cover.image||"", link:src?src.link:"",
+  return { key:C.source||"", type:"carousel", label:C.name||"Swipe pictures", topic:"service", cats:[], title:tx(cover.title), summary:tx(cover.text), image:cover.image||"", link:src?src.link:"",
     points:C.slides.filter(s=>s.role==="step").map(s=>tx(s.title)).filter(t=>t.en||t.ar) };
 }
 
@@ -140,4 +162,4 @@ function jpegPdf(pages,{ title="" }={}){
   const out=new Uint8Array(len); let k=0; parts.forEach(b=>{ out.set(b,k); k+=b.length; }); return out;
 }
 
-export { CAROUSEL_SIZES, PICTURE_USE, NUMBERS, CAROUSEL_DEFAULTS, normalizeCarousel, carouselSources, captionSource, slidesFor, slideNumber, slideImage, layoutFor, jpegSize, jpegPdf };
+export { CAROUSEL_SIZES, PICTURE_USE, NUMBERS, CAROUSEL_DEFAULTS, normalizeCarousel, swipeEdited, keepSwipe, putSwipe, emptySwipe, bringBackSwipe, swipeLabel, carouselSources, captionSource, slidesFor, slideNumber, slideImage, layoutFor, jpegSize, jpegPdf };

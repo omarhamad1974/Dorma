@@ -5,7 +5,7 @@
                call-to-action band, out of the menu
      article   a news post with the message and the service's long description, not published
      posts     one planned post per network on the start date, captions from the site's own words (social.js buildCaption)
-     carousel  a planned carousel post two days later, slides from the page's services
+     carousel  a planned post of swipe pictures two days later, slides from the page's services
      video     a planned video post four days later (made in Social → Video templates)
    Nothing is invented: every word comes from the brief or the service record. Each piece is a draft on a review list:
    Keep it or Drop it. The campaign (cfg.campaigns) remembers its pieces, so every page, post and social entry carries
@@ -15,9 +15,10 @@ import { pageFromCategory } from './servicesfill';
 import { applyQuick, formPlaces } from './ctaquick';
 import { newEntry, buildCaption, PLATFORMS, SOCIAL_DEFAULTS } from './social';
 import { cleanTag } from './campaigntags';
+import { newProject, fillSlides } from './videotemplates';
 
 export const CAMPAIGN_GOALS = [['enquiries', 'More enquiries'], ['launch', 'Launch a service'], ['season', 'An event or a season'], ['known', 'Be known for this service']];
-export const CAMPAIGN_PIECES = [['page', 'A landing page'], ['article', 'A news article'], ['posts', 'A post for each network'], ['carousel', 'A carousel post'], ['video', 'A short video post']];
+export const CAMPAIGN_PIECES = [['page', 'A landing page'], ['article', 'A news article'], ['posts', 'A post for each network'], ['carousel', 'Swipe pictures'], ['video', 'A short video post']];
 export const CAMPAIGN_CTAS = [['form', 'Quote form'], ['whatsapp', 'WhatsApp'], ['call', 'Call'], ['page', 'The service page']];
 export const PIECE_DAYS = { posts: 0, carousel: 2, video: 4 };
 
@@ -128,7 +129,7 @@ export function makeCampaign(cfg, brief, { uid, today = isoDay(new Date()), soci
   const start = b.start || today;
   const cap = (plat, lang) => { try { return buildCaption(cfg, S, src, plat, lang).text; } catch { return lang === 'en' ? src.title.en : src.title.ar; } };
   const entry = (kind, plat, format, slides) => {
-    const e = newEntry({ date: addDays(start, PIECE_DAYS[kind]), platform: plat, source: src.key, label: b.name + ' · ' + kind, topic: 'services', status: 'planned', en: cap(plat, 'en'), ar: cap(plat, 'ar'), image: src.image, format, slides });
+    const e = newEntry({ date: addDays(start, PIECE_DAYS[kind]), platform: plat, source: src.key, label: b.name + ' · ' + (kind === 'carousel' ? 'swipe pictures' : kind), topic: 'services', status: 'planned', en: cap(plat, 'en'), ar: cap(plat, 'ar'), image: src.image, format, slides });
     e.campaign = id; entries.push(e); return e;
   };
   if (want.has('posts')) b.platforms.forEach((p) => { const e = entry('posts', p, ''); camp.pieces.push({ kind: 'posts', ref: e.id, status: 'draft' }); });
@@ -145,6 +146,15 @@ export function makeCampaign(cfg, brief, { uid, today = isoDay(new Date()), soci
   (cfg.campaigns = cfg.campaigns || []).push(camp);
   return { campaign: camp, entries, issues: [] };
 }
+
+/** The video of a campaign as a video in Social → Video templates: about its service, with the campaign's name. */
+export function campaignVideo(cfg, camp) {
+  const b = normalizeBrief(camp && camp.brief), p = newProject(cfg, { name: (camp && camp.name) || b.name });
+  if ((cfg.categories || []).some((c) => c && c.id === b.service)) { p.scope = 'one'; p.one = b.service; fillSlides(cfg, p); }
+  return p;
+}
+/** True when nothing has been written in the brief yet. */
+export const briefEmpty = (b) => { const x = normalizeBrief(b); return !x.name && !x.service && !x.end && ![x.message, x.offer, x.audience].some(has); };
 
 /** Keep one piece (it stays as made: the page out of the menu, the post unpublished, the social entry planned). */
 export function keepPiece(camp, ref) { const p = camp && camp.pieces.find((x) => x.ref === ref); if (p) p.status = 'kept'; return !!p; }

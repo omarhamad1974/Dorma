@@ -17,7 +17,7 @@ const T = { en: { idle: 'Say the job', listening: 'Listening…', stop: 'Stop', 
 /** The Arabic accent to listen for: chosen here, else Egyptian when this device is on Cairo time, else the studio's own setting. */
 const accent = () => { const own = get(ACCENT); if (own) return own; let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* not known */ } return zone === 'Africa/Cairo' ? 'ar-EG' : speechLang('ar', voiceSettings(Store.draft)); };
 
-/** @param {{ costs: () => any, job: () => any, use: (job: any) => void }} o → { el, stop, edited } */
+/** @param {{ costs: () => any, job: () => any, use: (job: any) => void }} o → { el, stop, edited, fresh } */
 export function printVoice({ costs, job, use }) {
   let lang = get(LANG_KEY) === 'ar' ? 'ar' : 'en', quiet = get(QUIET) === '1', talk = newTalk(), q = null, last = '', note = '', price = null, rec = null, live = '', turn = 0, started = false;
   const el = h('section', { class: 'card-a pv', 'aria-label': 'Price a job by voice' });
@@ -86,5 +86,5 @@ export function printVoice({ costs, job, use }) {
   draw();
   /** A box under the card was changed by hand: the talk goes on from there. */
   const edited = () => { if (!talk.kind) return; const old = talk; talk = talkAbout(costs(), job()); if (old.kind === talk.kind) { talk.known = { ...old.known }; if (talk.job.paper === old.job.paper) talk.papers = old.papers; if (talk.job.coverPaper === old.job.coverPaper) talk.covers = old.covers; } q = nextQuestion(costs(), talk); price = q ? null : priceTalk(costs(), { ...talk, papers: [], covers: [] }); if (!rec) draw(); };
-  return { el, stop, edited };
+  return { el, stop, edited, fresh };
 }

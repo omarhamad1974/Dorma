@@ -41,3 +41,6 @@
 }
 /* someone who may only look can still price a job and look through the lists */
 .adm.ro #admBody :is(.pc>.pc-chips button,.pc-two :is(input,select,button)){pointer-events:auto;opacity:1}
+.pc-new{align-items:center}
+.pc-own{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 12px;margin-bottom:12px;border:1px solid var(--warn,#b7791f);border-radius:10px;font-size:.86rem}
+.pc-own span{flex:1 1 180px}

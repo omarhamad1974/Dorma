@@ -647,6 +647,8 @@ export const Social = {
   saving: false,
   queued: false,
   listeners: [] as Array<() => void>,
+  /** The studio's Undo listens here (admin.js): the plan changed, was redrawn, or came from another device. */
+  watch: null as null | ((what: 'change' | 'drawn' | 'elsewhere') => void),
   /** Revision of the plan this studio holds (migration 0025); null = no check. base = the plan as last saved or loaded. */
   rev: null as number | null,
   base: null as Config,
@@ -672,6 +674,7 @@ export async function loadSocial(): Promise<Config> {
   return Social.data;
 }
 export function scheduleSocialSave(): void {
+  if (Social.watch) Social.watch('change');
   socialStatus('pending'); clearTimeout(Social.timer); Social.timer = setTimeout(saveSocial, 700);
 }
 export async function saveSocial(): Promise<void> {
@@ -715,9 +718,9 @@ async function socialFromElsewhere(): Promise<boolean> {
   if (error || !data) { socialStatus('error'); return false; }
   const theirs = normalizeSocial((data as { data: Config }).data), rev = Number((data as { rev: number }).rev) || 0;
   const { value, clashes } = merge3(Social.base ? normalizeSocial(clone(Social.base)) : {}, clone(Social.data), theirs);
-  if (!clashes.length) { patchInPlace(Social.data, value); Social.rev = rev; Social.base = clone(theirs); return true; }
+  if (!clashes.length) { patchInPlace(Social.data, value); Social.rev = rev; Social.base = clone(theirs); if (Social.watch) Social.watch('elsewhere'); return true; }
   LS.set('dorma.socialMine', Social.data);
-  patchInPlace(Social.data, theirs); Social.rev = rev; Social.base = clone(theirs); Social.queued = false;
+  patchInPlace(Social.data, theirs); Social.rev = rev; Social.base = clone(theirs); Social.queued = false; if (Social.watch) Social.watch('elsewhere');
   LS.set('dorma.social', Social.data);
   socialStatus('error', 'The plan was changed on another device at the same place, so the newer plan is loaded. Your version is kept in this browser.');
   return false;

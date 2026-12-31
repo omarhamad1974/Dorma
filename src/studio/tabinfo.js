@@ -55,7 +55,7 @@ export const TAB_SAY = {
   mockups: 'Put a design on a product photo: mugs, bags, signs and more.',
   social: 'Pictures, captions and a video for each network, on one screen.',
   contentPlan: 'What each division writes about, in both languages, for you to review and approve.',
-  socialCarousel: 'Swipe posts made of several slides.',
+  socialCarousel: 'Swipe pictures: several slides people swipe through.',
   carouselLib: 'Make a carousel, time it, then use it on pages, in videos and in posts.',
   dish: 'Your team\'s board: one plate each, every task on one plate.',
   pipeline: 'Every sale on one board, from the first message to won or lost.',
