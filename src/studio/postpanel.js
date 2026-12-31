@@ -8,7 +8,7 @@ import { Store, Social, scheduleSocialSave } from './store';
 import { Site } from './site';
 import { IC, card, toast, openPanel, mediaPicker } from './admin';
 import { oneRow, phone } from './shortphone';
-import { saveNote, withSocial, LANG_NAME, PLAT_IC } from './socialpanel';
+import { saveNote, withSocial, copyText, LANG_NAME, PLAT_IC } from './socialpanel';
 import { PLATFORMS, PLATFORM_NAME, FORMATS } from './social';
 import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LIMITS, POST_TEMPLATES, styleColors, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, templateFrom } from './maker';
 import { putVideo } from './newvideo';
@@ -19,6 +19,7 @@ import { EYEBROWS, CAPTION_WAYS, VIDEO_LANGS, videoLangs } from './quickpost';
 import { OWN, postSources, normalizeCompose, startFrom, sourceNow, wordsOn, picturesOf, wearDesign, designOf, captionOf, videoOf, pictureSig, videoSig, fromEntries, dropSiteCaptions, fromSaved, keepPost, bringBackPost, emptyPost, postLabel } from './onepost';
 import { entryGroup, isOut } from './planlink';
 import { campaignSource, normalizeBrief } from './campaign';
+import { ARTS, GROUP as OCCASION_GROUP, clientMessage } from './occasions';
 import { isSocialFile, socialCats } from './socialfiles';
 import { aiCaptionsReady, writeAiCaptions } from './socialaipanel';
 import { wordsAndDay } from './wordsday';
@@ -82,13 +83,13 @@ export function panelPost(body) {
       const colors = styleColors(D, look.style, look.custom || P.custom); await loadFontsFor(colors);
       const logos = await loadLogos(D, look.logo || P.logo, { accent: colors.accent }), img = await picture(P.image), f = focusOf(D, P.image);
       const w = Math.round(pic.w * k), hh = Math.round(pic.h * k), g = cv.getContext('2d'); cv.width = w; cv.height = hh; g.scale(k, k);
-      drawCard(g, pic.w, pic.h, { layout: pic.layout, img, fx: f.fx, fy: f.fy, overlay: overlayOf(D, P.image, look.overlays !== false && P.overlays), ...words, rtl: pic.lang === 'ar', logoSpot: pic.logoSpot }, lookFrom(colors, logos, look.logoSize || P.logoSize, look.edgeSpace || P.edgeSpace));
+      drawCard(g, pic.w, pic.h, { layout: pic.layout, img, fx: f.fx, fy: f.fy, overlay: overlayOf(D, P.image, look.overlays !== false && P.overlays), ...words, art: P.art, big: (P.big[pic.lang] || '').trim(), rtl: pic.lang === 'ar', logoSpot: pic.logoSpot }, lookFrom(colors, logos, look.logoSize || P.logoSize, look.edgeSpace || P.edgeSpace));
       return cv;
     }
     const plan = () => picturesOf(P, langs), shown = () => { const all = picturesOf(P, [P.lang]); return all.find((p) => p.pic === PS.pic) || all[0] || null; };
     let tok = 0;
     const refresh = debounce(() => { void drawPictures(); drawVideo(); drawMake(); }, 250);
-    const refreshAll = debounce(() => { void drawPictures(); drawTiles(); drawCaptions(); drawVideo(); drawMake(); }, 350); // the words or the picture changed
+    const refreshAll = debounce(() => { void drawPictures(); drawTiles(); drawCaptions(); drawClients(); drawVideo(); drawMake(); }, 350); // the words or the picture changed
 
     /* ---------- 1. what it is about, and the one button ---------- */
     const about = h('div'), make = h('div');
@@ -101,13 +102,16 @@ export function panelPost(body) {
         list.append(sourceSelect([{ key: OWN, group: '', label: 'My own words' }, ...got.map((x) => ({ key: x.key, group: x.group, label: x.label + (x.page && plain(x.page.en || x.page.ar) ? ' (' + plain(x.page.en || x.page.ar) + ')' : ''), hint: [x.date ? String(x.date).slice(0, 10) : '', x.draft ? 'draft' : ''].filter(Boolean).join(' · ') }))],
           { value: P.source, label: 'What is the post about?', onPick: (k) => { if (PS.busy) { fill(); return; } begin(k === OWN ? null : find(k)); drawAll(); } })); };
       q.addEventListener('input', () => { PS.q = q.value; fill(); }); fill();
+      const pickOne = (x) => { if (PS.busy) return; begin(x); drawAll(); }, greets = h('div', { class: 'chips', role: 'group', 'aria-label': 'Greetings for occasions' });
+      sources.filter((x) => x.group === OCCASION_GROUP).forEach((x) => greets.append(h('button', { type: 'button', class: 'chip' + (P.source === x.key ? ' on' : ''), 'aria-pressed': String(P.source === x.key), text: x.label, title: x.day ? 'Suggested day: ' + x.day : 'Any day', onclick: () => pickOne(x) })));
       const startNew = h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'Start a new post', title: 'Empties the words, the picture and the captions. Your design, sizes and video choices stay.', onclick: () => { if (PS.busy) return; keep(); forget(); emptyPost(P); save(); drawAll(); } });
       const last = S.lastPost, back = last ? h('button', { class: 'btn sm', type: 'button', text: 'Bring back the post before', title: postLabel(last, P.lang) + '. The post open now takes its place.', onclick: () => { if (PS.busy) return; const p = bringBackPost(S, P, D, src()); if (!p) return; forget(); setPost(p); save(); toast('Back to “' + postLabel(p, p.lang) + '”.'); openPanel('social'); } }) : null;
       about.append(h('div', { class: 'mk-row' }, startNew, back), h('p', { class: 'hint', style: 'margin:0', text: 'This is the last post you worked on. Picking something else below, or starting a new one, keeps it, so you can bring it back.' }));
       const warn = [];
+      if (s && s.moon && P.greet) warn.push('The day under Captions and day is worked out. This occasion follows the moon, so check it before you post.');
       if (s && s.draft) warn.push('This post isn’t published yet, so its link won’t open for visitors until it is.');
       if (langs.includes('ar') && !P.words.title.ar.trim()) warn.push('It has no Arabic title yet, so the Arabic picture and caption are empty. Write it under Words below.');
-      about.append(h('div', { class: 'soc-filters' }, q), list, ...warn.map((w) => h('p', { class: 'q-warn', text: w })));
+      about.append(h('div', { class: 'soc-filters' }, q), list, h('div', { class: 'field wide' }, h('label', { text: 'Or a greeting for an occasion' }), greets), ...warn.map((w) => h('p', { class: 'q-warn', text: w })));
     };
     const vType = typeof MediaRecorder !== 'undefined' ? pickVideoType((t) => MediaRecorder.isTypeSupported(t)) : null;
     const wantVideos = () => (P.video.on && vType ? videoLangs(P, langs) : []);
@@ -118,11 +122,11 @@ export function panelPost(body) {
     const what = h('p', { class: 'q-what' }), see = h('div', { class: 'mk-row' });
     const drawMake = () => {
       const n = plan().length, plats = PLATFORMS.filter(([p]) => S.platforms[p].on).length, v = wantVideos();
-      what.textContent = 'Makes ' + [n + (n === 1 ? ' picture' : ' pictures'), plats ? plats * langs.length + ' captions' + (P.capWay === 'ai' ? ' written with AI' : ' from the site’s words') : '',
+      what.textContent = 'Makes ' + [n + (n === 1 ? ' picture' : ' pictures'), plats ? plats * langs.length + ' captions' + (P.greet ? ' from the greeting’s words' : P.capWay === 'ai' ? ' written with AI' : ' from the site’s words') : '',
         v.length ? v.length + (v.length === 1 ? ' video' : ' videos') + ' of about ' + fmtS(videoTimeline(videoNow(v[0])).total) : P.video.on ? 'no video (this browser can’t record: use Chrome, Edge or Safari on a computer)' : ''].filter(Boolean).join(', ')
         + (P.save ? ', saved to the Library and Saved work' : '') + (P.plan ? ', and put in the calendar' : '') + '.';
       go.disabled = PS.busy; stop.hidden = !PS.busy; const s = src();
-      see.textContent = ''; see.append(go, stop, s ? h('button', { class: 'btn sm', type: 'button', html: IC.eye + 'See it on the site', onclick: () => { Site.preview = true; location.hash = s.link; } }) : '');
+      see.textContent = ''; see.append(go, stop, s && !P.greet ? h('button', { class: 'btn sm', type: 'button', html: IC.eye + 'See it on the site', onclick: () => { Site.preview = true; location.hash = s.link; } }) : '');
     };
     go.addEventListener('click', () => { void makeAll(); });
     top.append(card('1. What is the post about?', about, what, see, prog, steps));
@@ -135,7 +139,8 @@ export function panelPost(body) {
         langs.length > 1 ? h('div', { class: 'field wide' }, h('label', { text: 'Language' }), chips(P, 'lang', langs.map((x) => [x, LANG_NAME[x]]), () => { drawWords(); void drawPictures(); drawTiles(); })) : null,
         line(W, 'title', l, 'Title', o), line(W, 'text', l, 'Text', { ...o, area: true, rows: 3 }),
         line(W, 'eyebrow', l, 'Small line above the title', { ...o, ai: false, wide: false }), line(W, 'cta', l, 'Button on the picture', { ...o, wide: false, placeholder: l === 'ar' ? 'اطلب عرض سعر' : 'Request a quote' }),
-        h('div', { class: 'field wide' }, h('label', { text: 'Picture' }), mediaPicker(pic, 'image', { allowNone: true }, () => { P.image = pic.image; save(); drawWords(); refreshAll(); })))));
+        ...(P.greet || P.pictures.some((x) => x.layout === 'greeting') ? [choice(P, 'art', 'Decoration (Greeting template)', ARTS, { onChange: refreshAll }), line(P, 'big', l, 'Big number or word (empty: the decoration alone)', { ...o, ai: false, wide: false, placeholder: '2027' })] : []),
+        h('div', { class: 'field wide' }, h('label', { text: P.greet ? 'Picture behind it (optional)' : 'Picture' }), mediaPicker(pic, 'image', { allowNone: true }, () => { P.image = pic.image; save(); drawWords(); refreshAll(); })))));
     };
 
     /* ---------- 3. ready designs ---------- */
@@ -221,6 +226,17 @@ export function panelPost(body) {
       capBox.replaceChildren(words);
     };
 
+    /* ---------- the message to clients (a greeting) ---------- */
+    const cliBox = h('div');
+    const drawClients = () => {
+      cliBox.textContent = ''; if (!P.greet) return; const G = P.greet;
+      const one = (l) => { const t = h('textarea', { class: 'soc-text', rows: 6, 'aria-label': 'Message to clients ' + LANG_NAME[l] }); t.value = clientMessage(P, l); if (l === 'ar') { t.dir = 'rtl'; t.lang = 'ar'; }
+        t.addEventListener('input', () => { G.msg[l] = t.value; save(); });
+        return h('div', { class: 'soc-cap' }, h('div', { class: 'soc-cap-head' }, h('b', { text: LANG_NAME[l] }), h('span', { class: 'grow' }), h('button', { class: 'btn sm', type: 'button', html: IC.copy + 'Copy', onclick: () => copyText(t.value, 'Message copied') })), t); };
+      cliBox.append(card('Message to your clients', h('p', { class: 'hint', style: 'margin:0', text: 'For WhatsApp or email, sent by you with the portrait picture or the video. No link and no hashtags.' }), h('div', { class: 'soc-caps' + (langs.length > 1 ? ' two' : '') }, ...langs.map(one)),
+        h('div', { class: 'mk-row' }, h('button', { class: 'btn sm', type: 'button', text: 'Back to the greeting’s words', onclick: () => { G.msg = {}; save(); drawClients(); } }))));
+    };
+
     /* ---------- the video ---------- */
     const vidBox = h('div'), vidOut = h('div', { class: 'vt-out' });
     const drawVideoCard = () => {
@@ -229,7 +245,7 @@ export function panelPost(body) {
         V.on ? h('div', { class: 'fields' }, choice(V, 'size', 'Size', VIDEO_SIZES.map(([k, l]) => [k, l]), { onChange: () => { drawVideoCard(); re(); } }), V.size === 'vertical' ? lowField(V, () => { save(); re(); }, { guide: false }) : null, lookSelect(D, { value: V.look, own: 'My own choices, in the post’s colours', hint: 'The same looks as in Video maker and Video templates.', onPick: (L) => { V.look = L ? L.id : ''; save(); drawVideoCard(); re(); } }), V.look ? null : choice(V, 'layout', 'Slide layout', VIDEO_LAYOUTS, { onChange: re }), V.look ? null : choice(V, 'anim', 'How slides arrive', SLIDE_ANIMS, { onChange: re }),
           slider(V, 'slides', 'Most slides', { min: 1, max: 10, step: 1, fmt: String, onChange: re, hint: 'The title first, then the headings or points of what you picked.' }), slider(V, 'perSlide', 'Seconds per slide', { min: LIMITS.slideMin, max: LIMITS.slideMax, step: 0.5, unit: ' s', onChange: re }),
           langs.length > 1 ? choice(V, 'langs', 'Language', VIDEO_LANGS, { onChange: re }) : null, choice(V, 'music', 'Music', [['', 'No music'], ...tracks.map((m) => [m.id, plain(m.label)])], { onChange: re, hint: tracks.length ? 'Only music you uploaded to the Library.' : 'No music in the Library yet: add it in Video maker.' }),
-          tick(V, 'intro', 'Open with the logo', re), ...langs.map((l) => line(V, 'outro', l, 'Closing message' + (langs.length > 1 ? ' · ' + LANG_NAME[l] : ''), { onChange: re, ai: false, wide: false }))) : null, vidOut)); drawVideo();
+          tick(V, 'intro', 'Open with the logo', re), ...langs.map((l) => line(P.greet || V, P.greet ? 'close' : 'outro', l, 'Closing message' + (langs.length > 1 ? ' · ' + LANG_NAME[l] : ''), { onChange: () => { re(); drawClients(); }, ai: false, wide: false }))) : null, vidOut)); drawVideo();
     };
     const drawVideo = () => {
       vidOut.textContent = '';
@@ -262,14 +278,14 @@ export function panelPost(body) {
       try {
         /* captions: AI fills the ones nobody changed */
         const plats = PLATFORMS.map((p) => p[0]).filter((p) => S.platforms[p].on), open = plats.filter((p) => langs.some((l) => (P.captions[p] || {})[l] == null));
-        if (P.capWay === 'ai' && open.length) {
+        if (P.capWay === 'ai' && open.length && !P.greet) {
           const done = step('Writing the captions with AI…'), why = await aiCaptionsReady().catch((e) => String((e && e.message) || 'AI didn’t answer'));
           if (why) done('Captions from the site’s words (' + why.replace(/\.$/, '') + ')', 'warn');
           else { const r = await writeAiCaptions(now(), { plats: open, langs, S, sets: P.sets });
             Object.entries(r.caps).forEach(([p, v]) => langs.forEach((l) => { const c = (P.captions[p] = P.captions[p] || {}); if (v[l] && c[l] == null) c[l] = v[l]; })); save();
             const n = Object.keys(r.caps).length, bad = Object.entries(r.errors).map(([p, m]) => PLATFORM_NAME[p] + ': ' + m);
             done(n ? 'Captions written with AI. Read them before you post.' + (bad.length ? ' ' + bad.join(' ') : '') : 'Captions from the site’s words (AI didn’t answer)', bad.length ? 'warn' : 'ok'); }
-        } else step('')(P.capWay === 'ai' ? 'Your captions are kept' : 'Captions from the site’s words');
+        } else step('')(P.greet ? 'Captions from the greeting’s words, with no link' : P.capWay === 'ai' ? 'Your captions are kept' : 'Captions from the site’s words');
         drawCaptions();
         /* pictures */
         const pics = plan().length, d1 = step('Drawing the pictures…'); await drawPictures();
@@ -291,8 +307,8 @@ export function panelPost(body) {
       finally { PS.busy = false; prog.hidden = true; drawMake(); drawVideo(); }
     }
 
-    const drawAll = () => { steps.textContent = ''; drawAbout(); drawWords(); drawDesigns(); drawLook(); void drawPictures(); drawCaptions(); drawVideoCard(); drawSettings(); drawMake(); };
-    left.append(wordsBox, designBox, lookBox); under.append(capBox, vidBox, setBox);
+    const drawAll = () => { steps.textContent = ''; drawAbout(); drawWords(); drawDesigns(); drawLook(); void drawPictures(); drawCaptions(); drawClients(); drawVideoCard(); drawSettings(); drawMake(); };
+    left.append(wordsBox, designBox, lookBox); under.append(capBox, cliBox, vidBox, setBox);
     P = post(); drawAll();
   });
 }

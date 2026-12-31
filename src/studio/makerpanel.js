@@ -196,7 +196,7 @@ async function buildVideo(D,v,sources){
     const A=v.ad, w=k=>(A[k]&&A[k][lang]||"").trim(), st=s.sticker;
     /* no picture = big words in the middle: they move up when a sentence is shown under them on a tall video */
     const run=groupAt(runs,i), said=run?run.x:voOf(v,s), foot=!img&&said&&said.line&&v.voice.caption&&v.voice.at==="bottom"&&lowRoom(W,H,v.lowFree)?W*.45:0;
-    return { layout, img, foot, aim:s.aim||null, stepLine:v.stepLine, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"",
+    return { layout, img, foot, art:s.art||"", big:(s.big&&s.big[lang]||"").trim(), aim:s.aim||null, stepLine:v.stepLine, fx:f.fx, fy:f.fy, overlay:overlayOf(D,id,v.overlays), eyebrow:"", title:(s.title[lang]||"").trim(), text:s.showText&&v.showText?(s.text[lang]||"").trim():"",
       cta:["steps","reveal"].includes(layout)?"":w("cta"), rtl, logoSpot:v.logoSpot, steps, cur:i, stepsTitle,
       after, afx:af.fx, afy:af.fy, afterOverlay:after?overlayOf(D,s.after,v.overlays):null, beforeLabel:w("before"), afterLabel:w("after"),
       badge:layout==="offer"?w("badge"):"", ends:layout==="offer"?fmtEnds(A.ends,lang):"", endsLabel:w("endsLabel"),

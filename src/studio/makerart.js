@@ -9,6 +9,7 @@ import { CMYK, partAt, musicLevel, edgeMargins, lowRoom } from './maker';
 import { shownLetters } from './voiceover';
 import { brandFallback } from '../config';
 import { countText } from './videofx';
+import { greeting, hasHero } from './greetingart';
 
 /* ---------- small helpers ---------- */
 const clamp01 = x => Math.max(0,Math.min(1,x));
@@ -50,6 +51,13 @@ function fitText(g,text,{maxW,size,min,lines:maxLines,weight=600,fam}){
   for (let k=0;k<14;k++){ g.font=fontOf(weight,s,fam); lines=wrapLines(g,text,maxW); if (s<=min) break; if (lines.length<=maxLines&&!String(text||"").split(/\s+/).some(w=>g.measureText(w).width>maxW)) break; /* never cut a word when a smaller size fits it */ s=Math.max(min,s*.9); }
   if (lines.length>maxLines){ lines=lines.slice(0,maxLines); let l=lines[maxLines-1]; while (l.length>1&&g.measureText(l+"…").width>maxW) l=l.slice(0,-1); lines[maxLines-1]=l.replace(/\s+$/,"")+"…"; }
   return { size:s, lines, weight, fam };
+}
+
+/** The same words in as many lines, but lines of about the same length, so no word is left alone at the end. */
+function evenLines(g,text,p,maxW){
+  if (p.lines.length<2||p.lines[p.lines.length-1].endsWith("…")) return p; g.font=fontOf(p.weight,p.size,p.fam);
+  for (let w=maxW*.96;w>maxW*.5;w*=.96){ const l=wrapLines(g,text,w); if (l.length>p.lines.length||l.some(x=>g.measureText(x).width>w)) break; p.lines=l; }
+  return p;
 }
 
 /* ---------- pictures, colours and overlays ---------- */
@@ -208,6 +216,7 @@ function words(g,box,c,L,a,{color,accent,align="start",anchor="bottom",big=1,dim
   if (c.title) parts.push({ k:"title", ...fitText(g,kin?(rtl?c.title:c.title.toUpperCase()):c.title,{maxW,size:m*.083*big*(kin?1.22:1),min:m*.045,lines:c.quote?2:kin?4:3,weight:kin?800:700,fam}), lh:kin?1.04:1.12, color, alpha:a.title, dy:a.titleDy||0 });
   if (c.text) parts.push({ k:"text", ...fitText(g,c.text,{maxW,size:m*(c.quote?.058:.04)*Math.min(1.2,big),min:m*.028,lines:c.quote?6:4,weight:c.quote?500:400,fam:famB}), lh:1.38, color, alpha:a.text*(c.quote?1:dim), dy:a.textDy||0 });
   if (c.cta) parts.push({ k:"cta", ...fitText(g,c.cta,{maxW:maxW*.9,size:m*.034,min:m*.024,lines:1,weight:600,fam:famB}), lh:1, color:accent, alpha:a.cta, pill:true });
+  if (c.even) parts.forEach(p=>{ if (p.k==="text"||p.k==="title") evenLines(g,c[p.k],p,maxW); });
   const bar=c.bar!==false&&parts.some(p=>p.k==="title")?m*.008:0;
   const heightOf=p=>p.pill?p.size*2.1:p.lines.length*p.size*p.lh;
   const total=parts.reduce((s,p,i)=>s+heightOf(p)+(i?gap*(p.k==="cta"?1.6:1):0),0)+(bar?bar+gap*1.6:0);
@@ -249,7 +258,7 @@ const logoFor = (L,onLight) => L.logoFixed || (onLight?L.logoColour:L.logoWhite)
 /** Is a spot over the picture or over the colour panel? Decides white or colour logo. */
 function behind(layout,spot,W,H,rtl,hasImg){
   if (!hasImg) return "panel";
-  if (layout==="full"||layout==="duo"||layout==="pip") return "photo";
+  if (layout==="full"||layout==="duo"||layout==="pip"||layout==="greeting") return "photo";
   if (onFrame(layout,spot,W,H,rtl,hasImg)) return "photo";
   if (layout==="poster"||layout==="bold"||layout==="quote"||layout==="frame"||layout==="steps"||layout==="spotlight") return "panel";
   if (layout==="reveal"||layout==="offer") return "photo";
@@ -313,6 +322,14 @@ function drawCard(g,W,H,c,L,a=DONE){
     else { const need=words(g,{x:X,y:0,w:W-2*X,h:H,W,H},c,L,a,{draw:false})+M+foot, ih=H-Math.max(H*.48,Math.min(H*(.64+more*.5),need)); pic(0,0,W,ih); const ph=(H-ih)*E.out(a.panel); g.fillStyle=L.bg; g.fillRect(0,ih,W,ph);
       g.fillStyle=L.accent; g.fillRect(rtl?W-W*E.out(a.panel)*.3:0,ih,W*E.out(a.panel)*.3,m*.012);
       words(g,{x:X,y:ih+M,w:W-2*X,h:H-ih-M-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
+  }
+  else if (layout==="greeting"){
+    /* an occasion: the decoration and the big number (greetingart.js), the words centred under or beside it */
+    if (img){ g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H); g.fillStyle="rgba(3,7,18,.66)"; g.fillRect(0,0,W,H); } else fillBg(g,W,H,L);
+    const G=img?{...L,bg:"#05070d",text:"#ffffff",light:false}:L, card={...c,bar:false,even:true}, opt={color:G.text,accent:L.accent,align:"center",big:!hasHero({art:c.art||"confetti",big:c.big})?1.75:wide?1.5:1.08,dim:.92}, still=(a.local??99)>=90;
+    const lb=logoBox(W,H,L,c.logoSpot,{layout,rtl,hasImg:!!img}), s2=c.logoSpot||"", lx=s2[1]==="l"?X:s2[1]==="r"?W-X-lb.w:(W-lb.w)/2, ly=logoTop?Y:H-low-lb.h;
+    const b=greeting(g,W,H,{logo:lb.w?{x:lx,y:ly,w:lb.w,h:lb.h}:null,art:c.art||"confetti",big:c.big||"",t:still?null:a.local,x:X,y:head,w:W-2*X,h:H-head-foot,L:G,rtl,font:s=>fontOf(800,s,L.display),need:bx=>words(g,{...bx,W,H},card,L,a,{...opt,draw:false})});
+    words(g,{...b,W,H},card,L,a,{...opt,anchor:b.top?"top":"middle"});
   }
   else if (layout==="frame"){
     fillBg(g,W,H,L);

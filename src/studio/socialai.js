@@ -94,7 +94,7 @@ function finishCaption(cfg,S,src,plat,lang,aiText,{sets=null}={}){
   const own=hashtagsFor(S,{ topic:src.topic, cats:src.cats||[], sets, lang, limit:+P.tags });
   const seen=new Set(own.map(t=>t.toLowerCase())), more=[];
   tags.forEach(t=>{ if (more.length<A.tags&&!seen.has(t.toLowerCase())&&!body.toLowerCase().includes(t.toLowerCase())){ seen.add(t.toLowerCase()); more.push(t); } });
-  const cta=inLang(P.cta,lang), link=P.link?postLink(S,src.link,plat):"";
+  const bare=src.type==="greeting", cta=bare?"":inLang(P.cta,lang), link=P.link&&!bare?postLink(S,src.link,plat):"";   // an occasion has no link
   const tail=[[cta,link].filter(Boolean).join(plat==="facebook"?" ":"\n"),[...own,...more].join(" ")].filter(Boolean);
   const join=b=>[b,...tail].filter(Boolean).join("\n\n");
   let text=join(body);

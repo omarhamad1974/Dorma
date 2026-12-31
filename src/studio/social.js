@@ -267,6 +267,10 @@ const templateFor = (S,plat,lang) => { const P=S.platforms[plat]||{}; return inL
  */
 function buildCaption(cfg,S,src,plat,lang,{sets=null}={}){
   const P=S.platforms[plat]||SOCIAL_DEFAULTS.platforms[plat], max=+P.max||2200;
+  if (src.type==="greeting"){   // an occasion (occasions.js): its words and the hashtags that go on every post, never a link or a call to action
+    const w=[src.title[lang]||"",src.summary[lang]||""], text=shorten([...w,hashtagsFor(S,{topic:src.topic,sets,lang,limit:+P.tags}).join(" ")].filter(Boolean).join("\n\n"),max);
+    return { text, length:text.length, max, over:false, missing:["title","summary"].filter((_,i)=>!w[i]) };
+  }
   const title=src.title[lang]||"", summary0=src.summary[lang]||"";
   const pts=P.points?src.points.map(x=>x[lang]).filter(Boolean):[];
   const missing=[]; if (!title) missing.push("title"); if (!summary0) missing.push("summary");
