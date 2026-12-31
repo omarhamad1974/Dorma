@@ -19,7 +19,7 @@ const PIC = ['media', 'media', 'Picture (none = the cover of your service, fills
 const CARD = ['items', 'list', 'Services (for “Ones I add below”)', { itemName: 'service', title: 'title', hideable: true, fields: [['title', 'text', 'Name', W], ['text', 'area', 'A line about it', W], ['media', 'media', 'Picture', W], ['label', 'text', "Button text (empty = the section's)"], ['action', 'action', 'It opens (nothing = no button)']],
   blank: () => ({ title: 'New service', text: '', media: '', label: '', action: A() }) }];
 const LIST = (max) => [['source', 'select', 'Services', { options: [['tree', 'From Services and categories (fills itself)'], ['pick', 'Ones I add below']] }], ['category', 'category', "Services under (empty = the page's category, or all of them)", { services: true, emptyLabel: "The page's category, or all" }],
-  ['limit', 'number', 'How many at most (fills itself)', { min: 1, max, step: 1 }], CARD];
+  ['limit', 'number', 'How many at most (fills itself)', { min: 1, max, step: 1 }], ['mix', 'toggle', 'Take turns between your companies (when “Services under” is empty)', { adv: true, when: (o) => o.source === 'tree' && !o.category }], CARD];
 const MORE = ['moreLabel', 'text', 'Button text (empty = “See more”)'];
 /* a video: a YouTube link or a Library video (video.js videoOf, videoshow.js) */
 const CLIP = [['from', 'select', 'The video', { options: [['', 'From YouTube'], ['file', 'From the Library']], preview: false }], ['url', 'text', 'YouTube link (paste the address of the video, a Short or its Share link)', { wide: true, placeholder: 'https://www.youtube.com/shorts/…', when: (o) => o.from !== 'file' }],
@@ -132,7 +132,7 @@ export const STYLE_TYPES = {
 };
 
 const B = () => ({ label: '', action: A() }), H = () => ({ eyebrow: '', title: '', text: '' });
-const list = (limit) => ({ source: 'tree', category: '', limit, items: [], tone: '' }), photos = (limit) => ({ source: 'library', categories: [], onlyTag: '', limit, photos: [], names: false, tone: '' });
+const list = (limit) => ({ source: 'tree', category: '', limit, mix: false, items: [], tone: '' }), photos = (limit) => ({ source: 'library', categories: [], onlyTag: '', limit, photos: [], names: false, tone: '' });
 const contact = () => ({ anchor: 'contact', showWhatsapp: true, showCall: true, showEmail: false, showForm: true, formOpen: false, form: 'contact', hint: '', waLabel: '', callLabel: '', emailLabel: '', formLabel: '', tone: '' });
 const clip = () => ({ from: '', url: '', clip: '', shape: '', cover: '', plays: '', playLabel: '', loop: false, start: '', controls: false });
 export const STYLE_BLANK = {

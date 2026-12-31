@@ -103,7 +103,9 @@ export const STYLE_FILLED = new Set([...CARDS, ...LEAD, ...TURNS]);
 /** The services a list section shows: those under its category, else under the page's, else every group of every company. */
 export function styleServices(sec, H) {
   const c = H.byId(sec.category || H.ownerCat), own = c ? H.kids(c.id) : [];
-  return own.length ? own : c && sec.category ? [c] : H.companies().flatMap((x) => { const k = H.kids(x.id); return k.length ? k : [x]; });
+  if (own.length) return own; if (c && sec.category) return [c];
+  const L = H.companies().map((x) => { const k = H.kids(x.id); return k.length ? k : [x]; });
+  return sec.mix ? L.flatMap((l, i) => l.map((x, n) => ({ x, n, i }))).sort((a, b) => a.n - b.n || a.i - b.i).map((o) => o.x) : L.flat(); // mix = one of each company in turn
 }
 /**
  * One section with its services and, where no picture was chosen, a picture of your services.

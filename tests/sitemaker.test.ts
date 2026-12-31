@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { STARTER, SECTION_TYPES, normalize } from '../src/studio/data';
-import { MAKER_STYLES, hasGroups, FEELS, OPENINGS, briefFrom, buildWebsite, cleanBrief, leafServices, leftOut, makeHomes, planPages, rootsFor } from '../src/studio/sitemaker';
+import { ALL, canJoin, switchDepth, switchRoot, workPictures, MAKER_STYLES, hasGroups, FEELS, OPENINGS, briefFrom, buildWebsite, cleanBrief, leafServices, leftOut, makeHomes, planPages, rootsFor } from '../src/studio/sitemaker';
 import { OBJECTS } from '../src/studio/sitemakerwords';
+import { styleServices } from '../src/studio/stylekit';
 import { syncServices } from '../src/studio/followservice';
 import { readyModel } from '../src/studio/readymodels';
 
@@ -119,5 +120,53 @@ describe('the style first, and how deep', () => {
     const c = site(), s = build(c, briefFrom(c, 'agency')), at = () => JSON.stringify(s.pages.find((p: any) => p.id === 'svc-design').sections[0]);
     const was = JSON.stringify(s.pages); expect(syncServices(s)).toBe(0); expect(JSON.stringify(s.pages)).toBe(was);
     s.categories.find((x: any) => x.id === 'design').label = T('Design studio', 'استوديو'); syncServices(s); expect(at()).toMatch(/Design studio/);
+  });
+});
+
+describe('every company on one site', () => {
+  const c = site(), all = briefFrom(c, ALL), ids = (b: any) => planPages(c, b).filter((p: any) => p.id.startsWith('svc-')).map((p: any) => p.id.slice(4));
+  it('is offered only when there are several companies', () => {
+    expect(canJoin(c)).toBe(true); const one = site(); one.categories = one.categories.filter((x: any) => !['print', 'cards'].includes(x.id)); expect(canJoin(one)).toBe(false); expect(briefFrom(one, ALL).root).toBe('agency');
+  });
+  it('has the services of both, once each, at every depth', () => {
+    expect(ids(all)).toEqual([...NAMES.map((x) => x[0]), 'cards']);
+    ['all', '1', 'tree'].forEach((depth) => { const L = ids({ ...all, depth, services: undefined }); expect(new Set(L).size).toBe(L.length); expect(L).toContain('cards'); });
+  });
+  it('keeps each service under its own company, and every link leads somewhere', () => {
+    MAKER_STYLES.forEach((style) => ['all', 'tree'].forEach((depth) => { const b = { ...all, style, depth, services: undefined }, s = build(c, b, 3), pages = new Set(s.pages.map((p: any) => p.id)), cat = (id: string) => s.categories.find((x: any) => x.id === id);
+      expect(cat('cards').parent).toBe('print'); expect(cat('print').parent).toBeUndefined(); expect(cat('design').parent).toBe(depth === 'all' ? 'agency' : 'group'); if (depth === 'tree') expect(cat('group').parent).toBe('agency');
+      const walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.type === 'page' && v.target) expect(pages.has(v.target), v.target).toBe(true); Object.values(v).forEach(walk); } }; walk(s.pages);
+      const at = (id: string) => s.pages.find((p: any) => p.id === id).sections.filter((x: any) => x.source === 'tree').map((x: any) => x.category);
+      ['home', 'services'].forEach((id) => { expect(at(id)).toContain('agency'); expect(at(id)).toContain('print'); }); }));
+  });
+  it('one company with nothing ticked leaves it out', () => {
+    const s = build(c, { ...all, services: ['cards'] }); expect(s.categories.some((x: any) => x.id === 'agency')).toBe(false); expect(s.pages.some((p: any) => p.id === 'svc-cards')).toBe(true);
+  });
+  it('an opening takes the companies in turn', () => {
+    const cats: any = { a: ['a1', 'a2', 'a3'], b: ['b1'] }, H: any = { ownerCat: '', byId: () => null, kids: (id: string) => (cats[id] || []).map((x: string) => ({ id: x })), companies: () => [{ id: 'a' }, { id: 'b' }] };
+    expect(styleServices({ mix: true }, H).map((x: any) => x.id)).toEqual(['a1', 'b1', 'a2', 'a3']); expect(styleServices({}, H).map((x: any) => x.id)).toEqual(['a1', 'a2', 'a3', 'b1']);
+  });
+  it('a company with many services shows all of them on the Services page', () => {
+    const big = site(); for (let i = 0; i < 16; i++) big.categories.push({ id: 'x' + i, label: T('Service ' + i), parent: 'print' });
+    expect(build(big, briefFrom(big, 'print')).pages.find((p: any) => p.id === 'services').sections[0].type).toBe('services');
+  });
+});
+
+describe('changing the company', () => {
+  it('keeps what was typed and the services ticked, and changes only untouched words', () => {
+    const c = site(), first = briefFrom(c, 'print'), auto = { name: first.name, line: first.line, audience: first.audience }, picks = {};
+    const typed = { ...first, name: { en: 'Dormax', ar: first.name.ar }, services: ['cards'] };
+    const there = switchRoot(c, typed, auto, 'agency', picks); expect(there.brief.name.en).toBe('Dormax'); expect(there.brief.line).toEqual(briefFrom(c, 'agency').line);
+    const some = { ...there.brief, services: ['design', 'copy'] }, deep = switchDepth(c, some, '1', picks); expect(deep.services).toEqual(['group']); expect(switchDepth(c, deep, 'all', picks).services).toEqual(['design', 'copy']);
+    const back = switchRoot(c, some, there.auto, 'print', picks); expect(back.brief.name).toEqual(typed.name); expect(back.brief.services).toEqual(['cards']); expect(back.brief.line).toEqual(first.line);
+    expect(switchRoot(c, back.brief, back.auto, 'agency', picks).brief.services).toEqual(['design', 'copy']);
+  });
+});
+
+describe('pictures of real work', () => {
+  it('come from labels, folders and single picks, each once, without the ones taken out', () => {
+    const c = site(), got = (o: any) => workPictures(c, cleanBrief(c, { ...briefFrom(c, 'agency'), ...o })).map((m: any) => m.id);
+    expect(got({})).toEqual([]); expect(got({ workTag: 'agency work' })).toEqual(['w1', 'w2', 'w3']);
+    expect(got({ workTags: ['Agency Work'], workCats: ['print'], workIds: ['w3', 'gone'], workOff: ['w1'] })).toEqual(['w3', 'p1', 'w2']);
   });
 });

@@ -13,7 +13,7 @@ import { backgroundBox } from './quickbgpanel';
 import { moodsParts } from './moodspanel';
 import { PALETTES as OLD_PALETTES } from './palettes';
 import { LIBRARY_BASE, REPO_BRANCH, REPO_URL } from '../config';
-import { libraryUrl, mediaUrl, modelThumb, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
+import { setSiteMode, libraryUrl, mediaUrl, modelThumb, flowBlock, hexOk, iconSvg, LANGS, isTx, plain, setDocLang, TIMING_PARTS, $, $$, ARROW_SVG, applyTheme, categoryLabel, clone, esc, fmtDate, h, libPathOk, mediaBox, mediaNode, overlayCss, overlayEl, renderFlow, revealTitle, sanitizeSvg, uid, LOGO_PLACES, cleanLogoSvg, logoNode, logoFor } from './core';
 import { gsap } from 'gsap';
 import { hiddenBy, insteadNow, isSpot } from './spotlight';
 import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotlight pages: a temporary page instead of the site or before it
@@ -1537,7 +1537,7 @@ function coloursCards(D){
         onclick:e=>confirmInline(e.currentTarget.parentNode,"Replace the light mode colours with Dorma's?",()=>{ Object.assign(T.light,clone(LIGHT_DORMA)); touch({theme:true}); toast("Dorma light colours in place."); const y=scrollY; openPanel(Admin.panel); requestAnimationFrame(()=>scrollTo(0,y)); },"Replace")})),
       seeTab("The icon colour in light mode is under","iconLook","Icons"),
       h("p",{class:"hint",style:"margin:0"},"Not sure what a colour changes? ",h("button",{type:"button",class:"linkish",text:"See where each colour goes",onclick:()=>openColourMap()}),"."),
-      h("p",{class:"hint",style:"margin:0"},h("button",{type:"button",class:"linkish",text:"Preview the site in light mode",onclick:()=>{ try { localStorage.setItem("dorma.siteMode","light"); } catch(e){ /* storage blocked */ } previewDraft(); }}),"."))];
+      h("p",{class:"hint",style:"margin:0"},h("button",{type:"button",class:"linkish",text:"Preview the site in light mode",onclick:()=>{ setSiteMode("light"); previewDraft(); }}),"."))];
 }
 
 /* ---------- Text ---------- */

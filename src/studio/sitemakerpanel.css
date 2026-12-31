@@ -25,3 +25,14 @@
 .adm .stm-pages .stm-parts{grid-column:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 16px;padding-top:6px}
 .adm .stm-pages .is-under{padding-inline-start:26px}
 .adm .stm-styles .sty-t{text-align:start}
+
+.adm .stm-pages .stm-ph{display:block;padding-top:18px}
+.adm .stm-group{display:grid;gap:8px}.adm .stm-gh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.adm .stm-gh .btn{margin-inline-start:auto}
+.adm .stm-work{gap:10px}.adm .stm-tray:empty{display:none}
+.adm .stm-pics{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.adm .stm-pics li{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--faint)}
+.adm .stm-pics li>:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.adm .stm-pics button{position:absolute;top:0;inset-inline-end:0;width:36px;height:36px;border:0;border-radius:0 0 0 10px;background:rgba(2,4,10,.72);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+[dir=rtl] .adm .stm-pics button{border-radius:0 0 10px 0}
+/* the floating Preview button shows the site you are in, not the one being made: it steps aside on phones */
+@media (max-width:900px){.adm:has(.stm-body) .lp-fab{display:none}}

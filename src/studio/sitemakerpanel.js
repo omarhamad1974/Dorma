@@ -5,7 +5,7 @@
 import './sitemakerpanel.css';
 import { h, plain } from './core';
 import { Store, media, ownsMediaPath, normalize, listSites, createSite } from './store';
-import { card, toast } from './admin';
+import { card, toast, libBrowser, mediaThumb, IC } from './admin';
 import { openDesignPicker } from './designpicker';
 import { makeOwnCopies } from './libtools';
 import { siteIdFrom, siteIdOk, sizeKB } from './sitekits';
@@ -13,13 +13,14 @@ import { studioUrl } from './sitespanel';
 import { face } from './stylespanel';
 import { styleOf } from './stylekit';
 import { allLabels } from './labels';
-import { GOALS, FEELS, LEVELS_3D, rootsFor, mainServices, hasGroups, PAGE_DEPTHS, MAKER_STYLES, briefFrom, cleanBrief, makeHomes, planPages, leftOut, workPictures, homeFits, buildWebsite } from './sitemaker';
+import { shownCategories, catFamily } from './libcats';
+import { ALL, canJoin, companyOf, switchRoot, switchDepth, WORK_MIN, WORK_MAX, GOALS, FEELS, LEVELS_3D, rootsFor, mainServices, hasGroups, PAGE_DEPTHS, MAKER_STYLES, briefFrom, cleanBrief, makeHomes, planPages, leftOut, workPictures, homeFits, buildWebsite } from './sitemaker';
 import { withTaste, homeParts } from './taste';
 import { rating } from './tasteui';
 import { myHomes } from './davincikeep';
 
 /** What has been answered so far; it survives redraws while the studio is open. */
-const blank = () => ({ step: 'start', brief: null, homes: [], home: null, pages: [], id: '', idEdited: false, taken: [], made: '', madeName: '', busy: '', error: '' });
+const blank = () => ({ step: 'start', brief: null, homes: [], home: null, pages: [], id: '', idEdited: false, taken: [], made: '', madeName: '', busy: '', error: '', auto: null, picks: {}, picking: false });
 let W = blank(), SEEN = new Set(), SEED = 0, PICK = null;
 const may = () => Store.isOwner || Store.mode === 'local';
 const STEPS = [['style', 'The style'], ['brief', 'The brief'], ['pages', 'The pages'], ['done', 'Your site']];
@@ -48,7 +49,7 @@ function view(draw) {
   if (W.step === 'start') {
     const roots = rootsFor(D);
     return card('Make a whole website', h('p', { class: 'adm-intro', text: 'Choose a style, answer a short brief, pick one of three home pages, and Da Vinci builds every page in that look, in English and Arabic. It becomes a separate site, as a draft: this site does not change, and nobody sees the new one until you publish it.' }),
-      may() ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', disabled: roots.length ? null : true, text: 'Choose the style', onclick: () => { W = { ...blank(), step: 'style', brief: briefFrom(D, (roots.find((r) => /agency/.test(r.id)) || roots[0]).id) }; draw(); } })) : h('p', { class: 'hint', text: 'Only the owner can make new sites.' }),
+      may() ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', disabled: roots.length ? null : true, text: 'Choose the style', onclick: () => { const brief = briefFrom(D, (roots.find((r) => /agency/.test(r.id)) || roots[0]).id); W = { ...blank(), step: 'style', brief, auto: { name: { ...brief.name }, line: { ...brief.line }, audience: { ...brief.audience } } }; draw(); } })) : h('p', { class: 'hint', text: 'Only the owner can make new sites.' }),
       may() && !roots.length ? h('p', { class: 'hint', text: 'Add your services first (Pages and content → Services and categories): the pages are made from them.' }) : null);
   }
   const at = STEPS.findIndex((s) => s[0] === W.step), bar = h('ol', { class: 'stm-steps' }, ...STEPS.map(([, l], i) => h('li', { class: i === at ? 'on' : i < at ? 'done' : '', 'aria-current': i === at ? 'step' : null, text: l })));
@@ -65,26 +66,55 @@ function styleStep(D, draw) {
 
 /* ---------- 2. the brief ---------- */
 function briefStep(D, draw) {
-  const b = W.brief, roots = rootsFor(D), list = mainServices(D, b.root, b.depth), st = styleOf(b.style), labels = allLabels(D.media), logos = (D.categories || []).filter((c) => c && !c.parent && c.kind !== 'service' && (D.media || []).some((m) => m && m.category === c.id && m.kind === 'image'));
+  const b = W.brief, roots = rootsFor(D), list = mainServices(D, b.root, b.depth), st = styleOf(b.style), logos = (D.categories || []).filter((c) => c && !c.parent && c.kind !== 'service' && (D.media || []).some((m) => m && m.category === c.id && m.kind === 'image'));
   const set = (k, v) => { b[k] = v; draw(); }, flip = (k, v, max = 99) => set(k, b[k].includes(v) ? b[k].filter((x) => x !== v) : [...b[k], v].slice(-max));
-  const work = workPictures(D, b).length;
+  const typed = ['name', 'line', 'audience'].some((k) => ['en', 'ar'].some((l) => (b[k][l] || '') !== (((W.auto || {})[k] || {})[l] || '')));
+  /* the words follow the company chosen in question 4 until someone types in them */
+  const again = h('button', { type: 'button', class: 'btn sm', text: 'Put back the words from this site', hidden: !typed, onclick: () => { const f = briefFrom(D, b.root); ['name', 'line', 'audience'].forEach((k) => { b[k] = { ...f[k] }; }); W.auto = { name: { ...f.name }, line: { ...f.line }, audience: { ...f.audience } }; draw(); } });
+  const one = (c) => [c.id, plain(c.label)], pick = (v) => { if (b.services.length === 1 && b.services[0] === v) { toast('Keep at least one service.'); return; } flip('services', v); };
+  /** With several companies: each one's services under its name, all or none in one press. */
+  const groups = () => { const by = new Map(); list.forEach((c) => { const g = companyOf(D, c.id); by.set(g, [...(by.get(g) || []), c]); });
+    return [...by].map(([g, L]) => { const ids = L.map((c) => c.id), n = ids.filter((x) => b.services.includes(x)).length, rest = b.services.filter((x) => !ids.includes(x));
+      return h('div', { class: 'stm-group' }, h('div', { class: 'stm-gh' }, h('b', { text: plain(g.label) }), h('span', { class: 'stm-note', text: n + ' of ' + ids.length }),
+        h('button', { type: 'button', class: 'btn sm', 'aria-label': (n === ids.length ? 'None of ' : 'All of ') + plain(g.label), text: n === ids.length ? 'None' : 'All', onclick: () => { if (n === ids.length && !rest.length) { toast('Keep at least one service.'); return; } set('services', n === ids.length ? rest : [...rest, ...ids]); } })), chips(plain(g.label), L.map(one), (v) => b.services.includes(v), pick)); }); };
   return h('div', { class: 'stm-body' }, h('p', { class: 'stm-note' }, h('b', { text: st ? 'Style: ' + st.label + '. ' : 'Three different styles to choose from. ' }), 'Everything below is filled in from this site. Change what is not right.'),
     question(1, 'What is the site called, and whose is it?', both('Name', b.name, { max: 60 }), both('One line about it', b.line, { max: 160 }),
-      tick('It is part of this company: use the same logo, phone, WhatsApp and addresses', b.own, (v) => set('own', v)), b.own ? null : h('p', { class: 'hint', text: 'The new site starts with its name as the logo and no phone numbers. Add its own in Site basics.' })),
+      again, tick('It is part of this company: use the same logo, phone, WhatsApp and addresses', b.own, (v) => set('own', v)), b.own ? null : h('p', { class: 'hint', text: 'The new site starts with its name as the logo and no phone numbers. Add its own in Site basics.' })),
     question(2, 'Who is it for?', text('The people you want to reach', b.audience.en, (v) => { b.audience.en = v; }, { max: 160, hint: 'Kept in the new site for Write with AI.' })),
     question(3, 'What should a visitor do?', chips('What should a visitor do?', GOALS, (v) => b.goal === v, (v) => set('goal', v))),
-    question(4, 'Which services does it show?', select('From', b.root, roots.map((r) => [r.id, (r.parent ? '— ' : '') + plain(r.label)]), (v) => { const f = briefFrom(D, v); W.brief = { ...b, root: v, depth: 'all', services: f.services, line: f.line, name: f.name }; draw(); }),
-      hasGroups(D, b.root) ? h('div', { class: 'field stm-f' }, h('b', { text: 'How deep? These get a page of their own' }), chips('How deep', PAGE_DEPTHS, (v) => b.depth === v, (v) => { b.services = mainServices(D, b.root, v).map((c) => c.id); set('depth', v); })) : null,
-      chips('Services', list.map((c) => [c.id, plain(c.label)]), (v) => b.services.includes(v), (v) => { if (b.services.length === 1 && b.services[0] === v) { toast('Keep at least one service.'); return; } flip('services', v); })),
+    question(4, 'Which services does it show?', select('From', b.root, [...(canJoin(D) ? [[ALL, 'All of them, on one site']] : []), ...roots.map((r) => [r.id, (r.parent ? '— ' : '') + plain(r.label)])], (v) => { const r = switchRoot(D, b, W.auto, v, W.picks); W.brief = r.brief; W.auto = r.auto; draw(); }),
+      hasGroups(D, b.root) ? h('div', { class: 'field stm-f' }, h('b', { text: 'How deep? These get a page of their own' }), chips('How deep', PAGE_DEPTHS, (v) => b.depth === v, (v) => { W.brief = switchDepth(D, b, v, W.picks); draw(); })) : null,
+      ...(b.root === ALL ? groups() : [chips('Services', list.map(one), (v) => b.services.includes(v), pick)]),
+      h('p', { class: 'stm-note', role: 'status', text: pageCount(D, b) })),
     question(5, 'Which languages?', h('div', { class: 'stm-two' }, select('Languages', b.languages, [['both', 'English and Arabic'], ['en', 'English only'], ['ar', 'Arabic only']], (v) => set('languages', v)), b.languages === 'both' ? select('First language', b.defaultLang, [['en', 'English'], ['ar', 'Arabic']], (v) => set('defaultLang', v)) : null)),
     st ? null : question(6, 'How should it feel?', chips('How should it feel?', FEELS, (v) => b.feel.includes(v), (v) => flip('feel', v, 3)), h('p', { class: 'hint', text: 'Up to three. They decide which site styles come first.' })),
     question(6 + +!st, 'Which colours?', h('div', { class: 'stm-cs' }, ...['Main colour', 'Second colour', 'Third colour'].map((l, i) => colour(l, b.colours[i], (v, end) => { b.colours[i] = v; if (end) draw(); }, i > 0))), chips('Background', [['dark', 'On a dark background'], ['light', 'On a light background']], (v) => (v === 'dark') === b.dark, (v) => set('dark', v === 'dark'))),
     question(7 + +!st, 'How much 3D?', chips('How much 3D?', LEVELS_3D, (v) => b.level === v, (v) => set('level', v)), h('p', { class: 'hint', text: '3D loads only when a visitor gets near it. Older phones see still pictures.' })),
     question(8 + +!st, 'What real things may it show?', tick('The numbers already on this site', b.facts, (v) => { b.facts = v; }), tick('Mission, vision and values from this site', b.values, (v) => { b.values = v; }),
-      h('div', { class: 'stm-two' }, select('Client logos', b.logos, [['', 'None'], ...logos.map((c) => [c.id, plain(c.label) || c.id])], (v) => { b.logos = v; }), select('Pictures of real work', b.workTag, [['', 'None yet'], ...labels.map((l) => [l.label, 'Labelled “' + l.label + '” (' + l.count + ')'])], (v) => set('workTag', v))),
-      h('p', { class: 'stm-note', text: b.workTag ? (work >= 3 ? work + ' pictures. They get a Work page.' : 'Only ' + work + ' with this label. A Work page needs three.') : 'Give pictures of real projects a label in the Library to get a Work page. Nothing is ever invented to fill it.' })),
+      select('Client logos', b.logos, [['', 'None'], ...logos.map((c) => [c.id, plain(c.label) || c.id])], (v) => { b.logos = v; }), workBox(D, b, set, draw)),
     question(9 + +!st, 'Anything to remember or to avoid?', text('Notes', b.note, (v) => { b.note = v; }, { area: true, max: 600, hint: 'Kept in the new site for Write with AI. The three home pages follow the answers above.' })),
     h('div', { class: 'row stm-go' }, h('button', { type: 'button', class: 'btn primary', text: 'Show three home pages', onclick: () => showHomes(draw) }), likedHomes(D, cleanBrief(D, b)).length ? h('button', { type: 'button', class: 'btn', text: 'Show the ones you liked', onclick: () => showHomes(draw, true) }) : null, h('button', { type: 'button', class: 'btn', text: 'Back to the style', onclick: () => { W.step = 'style'; draw(); } }), h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: () => { W = blank(); draw(); } })));
+}
+
+/** How many pages the answers make. */
+function pageCount(D, b) { const n = planPages(D, b).filter((p) => p.on).length; return n + ' pages in all: one for each service, and Home, Services, About and Start a project' + (workPictures(D, b).length >= WORK_MIN ? ', and Work' : '') + '. You can leave some out later.'; }
+/** Pictures of real work: labels, folders and single pictures together, with the ones that will show. */
+function workBox(D, b, set, draw) {
+  const L = workPictures(D, b), shown = L.slice(0, WORK_MAX), pics = (D.media || []).filter((m) => m && m.kind === 'image' && !m.hidden);
+  const any = b.workTags.length || b.workCats.length || b.workIds.length, count = (id) => { const f = catFamily(D, id); return pics.filter((m) => f.has(m.category)).length; };
+  const adder = (words, options, key) => { const s = h('select', { 'aria-label': words }, h('option', { value: '', text: words }), ...options.map(([v, l]) => h('option', { value: v, text: l }))); s.addEventListener('change', () => { if (s.value) set(key, [...b[key], s.value]); }); return s; };
+  const labels = allLabels(pics).filter((l) => !b.workTags.some((t) => t.toLowerCase() === l.label.toLowerCase())).sort((x, y) => y.count - x.count).map((l) => [l.label, l.label + ' (' + l.count + ')']);
+  const folders = shownCategories(D).filter((c) => !b.workCats.includes(c.id)).map((c) => [c.id, (c.parent ? '— ' : '') + plain(c.label), count(c.id)]).filter((x) => x[2]).map(([id, l, n]) => [id, l + ' (' + n + ')']);
+  const chosen = [...b.workTags.map((t) => ['workTags', t, 'Label: ' + t]), ...b.workCats.map((c) => ['workCats', c, 'Folder: ' + (plain((D.categories.find((x) => x.id === c) || {}).label) || c)]), ...(b.workIds.length ? [['workIds', '', b.workIds.length + ' picked one by one']] : [])];
+  const tray = h('div', { class: 'stm-tray' });
+  if (W.picking) tray.append(libBrowser({ multi: true, kinds: ['image'], noun: 'pictures', addLabel: 'Use as real work', onClose: () => { W.picking = false; draw(); }, onAdd: (ids) => { W.picking = false; b.workOff = b.workOff.filter((x) => !ids.includes(x)); set('workIds', [...new Set([...b.workIds, ...ids])]); } }));
+  return h('div', { class: 'field stm-f stm-work' }, h('b', { text: 'Pictures of real work' }),
+    chosen.length ? h('div', { class: 'stm-chips' }, ...chosen.map(([key, v, l]) => h('button', { type: 'button', class: 'chip b on', 'aria-label': 'Remove ' + l, text: l + ' ×', onclick: () => set(key, v ? b[key].filter((x) => x !== v) : []) }))) : null,
+    h('div', { class: 'stm-two' }, adder('Add a label…', labels, 'workTags'), adder('Add a folder…', folders, 'workCats')),
+    W.picking ? null : h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn sm', html: IC.plus + 'Pick pictures one by one', onclick: () => { W.picking = true; draw(); } })), tray,
+    h('p', { class: 'stm-note', role: 'status', text: !any ? 'None yet, so there is no Work page. Choose at least ' + WORK_MIN + ' pictures of real projects. Nothing is ever invented to fill it.' : L.length < WORK_MIN ? (L.length === 1 ? 'Only 1 picture' : 'Only ' + L.length + ' pictures') + '. A Work page needs ' + WORK_MIN + ', so it is left out for now.' : L.length > WORK_MAX ? L.length + ' pictures. The Work page shows these ' + WORK_MAX + '. Take out any that is not a real project and the next one comes in.' : L.length + ' pictures. They get a Work page. Take out any that is not a real project.' }),
+    shown.length ? h('ul', { class: 'stm-pics' }, ...shown.map((m) => h('li', {}, mediaThumb(m.id), h('button', { type: 'button', 'aria-label': 'Take out ' + (plain(m.title) || plain(m.label) || 'this picture'), title: 'Take out', text: '×', onclick: () => { b.workIds = b.workIds.filter((x) => x !== m.id); set('workOff', [...b.workOff, m.id]); } })))) : null,
+    b.workOff.length ? h('button', { type: 'button', class: 'btn sm ghost', text: 'Bring back the ' + b.workOff.length + ' taken out', onclick: () => set('workOff', []) }) : null);
 }
 
 /* ---------- 3. three home pages ---------- */
@@ -105,7 +135,8 @@ function showHomes(draw, liked = false) {
   fresh(true); if (PICK) PICK.close();
   PICK = openDesignPicker({
     head: 'Da Vinci', title: (kept.length ? 'Home pages you liked, for ' : 'Three home pages for ') + plain(b.name), note: 'Scroll inside each one. Look at the phone and the Arabic too. The other pages follow the one you pick.', noNow: true, langs: b.languages === 'both', tall: true, list: items(), moreLabel: 'Three more', useLabel: 'Build this one',
-    scene: (i) => { const k = Math.max(0, i); return { cfg: (made[k] = made[k] || normalize(buildWebsite(D, b, W.homes[k], { only: ['home'] }))), page: 'home', modal: '' }; },
+    scene: (i) => { const k = Math.max(0, i); /* no switch: light or dark picked on this device for the site itself never changes what the brief says */
+      if (!made[k]) { made[k] = normalize(buildWebsite(D, b, W.homes[k], { only: ['home'] })); made[k].colorMode = { ...made[k].colorMode, toggle: false }; } return { cfg: made[k], page: 'home', modal: '' }; },
     rate: rating((i) => { const x = W.homes[i]; return x ? { of: x, kind: 'home', name: x.name + ': ' + x.say, parts: homeParts(x), keep: { home: x } } : null; }, () => { draw(); onTaste(); }),
     onMore: () => { fresh(); if (PICK) PICK.update({ list: items() }); }, onClose: () => { PICK = null; },
     onUse: async (i) => { PICK = null; W.home = W.homes[i]; W.pages = planPages(D, b); W.step = 'pages'; W.idEdited = false; W.id = siteIdFrom(b.name.en || b.name.ar, W.taken); W.error = ''; draw();
@@ -124,7 +155,7 @@ function pagesStep(D, draw) {
   const go = h('button', { type: 'button', class: 'btn primary', text: 'Build ' + on + ' pages', onclick: () => build(draw) });
   const check = () => { say.textContent = good() ? 'Small letters, numbers and dashes. It can’t be changed later.' : W.taken.includes(W.id) ? 'There is already a site with this address.' : 'Use at least three small letters, numbers or dashes.'; go.disabled = !!W.busy || !good(); };
   id.addEventListener('input', () => { W.id = id.value.trim().toLowerCase(); W.idEdited = true; check(); }); check();
-  return h('div', { class: 'stm-body' }, h('p', { class: 'stm-note', text: 'Home page: ' + W.home.name + ', ' + W.home.say[0].toLowerCase() + W.home.say.slice(1) + '.' }), h('ul', { class: 'stm-pages' }, ...W.pages.map(row)),
+  return h('div', { class: 'stm-body' }, h('p', { class: 'stm-note', text: 'Home page: ' + W.home.name + ', ' + W.home.say[0].toLowerCase() + W.home.say.slice(1) + '.' }), h('ul', { class: 'stm-pages' }, ...W.pages.flatMap((p, i) => [p.group && p.group !== (W.pages[i - 1] || {}).group ? h('li', { class: 'stm-ph' }, h('b', { text: p.group })) : null, row(p)].filter(Boolean))),
     left.length ? h('div', { class: 'stm-left' }, h('b', { text: 'Left out for now' }), h('ul', {}, ...left.map((x) => h('li', { text: x })))) : null,
     field('Address of the new site', id), say, W.error ? h('p', { class: 'stm-err', role: 'alert', text: W.error }) : null, W.busy ? h('p', { class: 'stm-note', role: 'status', id: 'stmBusy', text: W.busy }) : null,
     h('div', { class: 'row stm-go' }, go, h('button', { type: 'button', class: 'btn', disabled: W.busy ? true : null, text: 'Other home pages', onclick: () => showHomes(draw) }), h('button', { type: 'button', class: 'btn', disabled: W.busy ? true : null, text: 'Back to the brief', onclick: () => { W.step = 'brief'; draw(); } })));
