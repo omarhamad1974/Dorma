@@ -42,6 +42,7 @@ Code notes that belong to those plans:
 
 ## Recently done (Dec 2026)
 
+- **Puzzle and Gearbox** (31 Dec, stage 3 of ChatGPT batch 3): the checklist drawn as puzzle pieces (`look:'puzzle'`, `puzzle.js`), flow design `gears` with gears that really mesh (`flowshowmodel.js gearTrain`).
 - **Big title on top, and Card dealer** (31 Dec, stage 2 of ChatGPT batch 3): post, swipe picture and video layout `top` (`makerart.js`), carousel look `dealer` (`stagemodel.js fanPlace`). ChatGPT's three clean pictures for it are AI samples, in the project files only, never shown as real work.
 - **Website openings** (31 Dec, stage 1 of ChatGPT batch 3): open board, giant words (white, or black with a video inside), tunnel, glass cards, and 12 whole pages under New page (`openings.js`). Omar's order for the rest is in `future-plans.md`, *Agreed, still to build*. His card tap of 31 Dec: merge each of the four stages when its checks pass, and show him pictures.
 
@@ -66,6 +67,7 @@ Code notes that belong to those plans:
 | #315 | One recording over several slides (`voicerange.js`); tall videos keep the lowest **third** free, shaded on the preview (was a fifth). Step 1 of the ChatGPT "35 visuals"; step 2 = eight visuals in three merges (Omar, 31 Dec: merge each when done, and update this file and `CLAUDE.md` with every merge) |
 | #316 | Two new sections: Photo with points to tap, Magnifying glass (`photodetail.js`) |
 | #317 | Checklist to an enquiry (`checklist.js`); Honeycomb and Folders as Services designs, Honeycomb as a flow design (`honeycomb.js`) |
+| #321 | Puzzle look of the checklist (`puzzle.js`), Gearbox flow (ChatGPT batch 3, stage 3) |
 | #320 | Card dealer carousel and the post layout with the big title on top (ChatGPT batch 3, stage 2) |
 | #319 | Website openings from ChatGPT batch 3 (`openings.js`) |
 | #318 | Three carousel looks: Expanding panels, Filmstrip with stages, Round window (`stagesite.js`). The eight visuals Omar chose are done; the other ChatGPT ideas wait in `future-plans.md` |

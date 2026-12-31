@@ -254,7 +254,7 @@ Undo and Redo during a visit, **Earlier versions…** on one section, and **Site
 
 **Hero carousels.** A section whose slides act like small pages. A slide has its own picture or video, words, colours, timing and **its own flow**, with no maximum time on screen. The flow buttons can open things, or be **steps** that change the slide itself. A slide change can be a wipe, fade, zoom, **printed dots**, or a **walk through a 3D hall**, and a **3D object** can move with every slide and step.
 
-**Flows (step buttons).** A row of buttons or items that tells a story. They are not slide navigation. Designs: row, circle, vertical timeline, step path, honeycomb, tabs and more, each *simple* or *big and moving*.
+**Flows (step buttons).** A row of buttons or items that tells a story. They are not slide navigation. Designs: row, circle, vertical timeline, step path, honeycomb, gearbox, tabs and more, each *simple* or *big and moving*.
 
 **Pop-ups.** Five types: media, gallery, flow, service list, and built from sections. A service can have an automatic pop-up.
 
@@ -322,7 +322,7 @@ Undo and Redo during a visit, **Earlier versions…** on one section, and **Site
 
 **Services, needs and forms** (9)
 - `services`: Services (groups with their services)
-- `checklist`: Checklist to an enquiry (tick, review, send)
+- `checklist`: Checklist to an enquiry (tick, review, send), as a list or as puzzle pieces
 - `quote`: Quote request form
 - `contact`: Contact form (messages go to Clients and messages → Messages)
 - `brief`: Project brief form (step by step, to the Inbox)

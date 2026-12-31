@@ -5,6 +5,7 @@ import { h, ui, plain, esc, eyebrowEl, emphasize, richText, mediaBox, iconSvg, r
 import { checkRows, checkNote, briefPick } from './checklist';
 import { askAbout, askTarget } from './asksite';
 import { waIcon } from './waicon';
+import { puzzleBoard } from './puzzlesite';
 
 const P = (v) => plain(v == null ? '' : v);
 let seq = 0;
@@ -15,14 +16,14 @@ export function checklistSection(cfg, sec, page) {
   const chosen = () => rows.filter((r) => picked.has(r.key)), keep = () => { try { sessionStorage.setItem(key, JSON.stringify([...picked])); } catch { /* storage blocked */ } };
   const head = h('div', { class: 'ck-head' }), eb = eyebrowEl('', sec.eyebrow); if (eb) head.append(eb);
   if (P(sec.title)) head.append(h('h2', { class: 'h2', html: emphasize(esc(P(sec.title))) })); if (P(sec.text)) head.append(richText('p', { class: 'lede' }, P(sec.text)));
-  const body = h('div', { class: 'ck-body' }), pic = sec.media ? mediaBox(cfg, sec.media, { ratio: 1, res: 1400 }) : null;
+  const puzzle = sec.look === 'puzzle', body = h('div', { class: 'ck-body' }), pic = sec.media && !puzzle ? mediaBox(cfg, sec.media, { ratio: 1, res: 1400 }) : null;
   const icon = (r) => { const svg = r.icon && sec.showIcons !== false ? iconSvg(cfg, r.icon) : ''; return svg ? h('span', { class: 'ck-ic', html: svg, 'aria-hidden': 'true' }) : null; };
   const main = (label, on, cls = '') => h('button', { type: 'button', class: 'btn-main ck-go' + cls, html: label, onclick: on });
   const say = h('p', { class: 'ck-say', role: 'status' });
   const draw = (move) => {
-    say.textContent = '';
+    say.textContent = ''; body.classList.toggle('ck-rev', review);
     if (!review) {
-      const list = h('div', { class: 'ck-list', role: 'group', 'aria-label': P(sec.title) || ui('Services') }, rows.map((r, i) => { const box = h('input', { type: 'checkbox', id: `${id}-${i}` }); box.checked = picked.has(r.key);
+      const list = puzzle ? puzzleBoard(rows, sec, { id, icon, label: P(sec.title) || ui('Services'), picked: (k) => picked.has(k), change: (k, on) => { if (on) picked.add(k); else picked.delete(k); say.textContent = ''; keep(); } }) : h('div', { class: 'ck-list', role: 'group', 'aria-label': P(sec.title) || ui('Services') }, rows.map((r, i) => { const box = h('input', { type: 'checkbox', id: `${id}-${i}` }); box.checked = picked.has(r.key);
         const row = h('label', { class: 'ck-row' + (box.checked ? ' on' : ''), for: `${id}-${i}` }, box, h('span', { class: 'ck-box', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>' }), h('span', { class: 'ck-t' }, h('b', { text: r.title }), sec.showText !== false && r.text ? h('small', { text: r.text }) : null), icon(r));
         box.addEventListener('change', () => { if (box.checked) picked.add(r.key); else picked.delete(r.key); row.classList.toggle('on', box.checked); say.textContent = ''; keep(); }); return row; }));
       body.replaceChildren(list, say, main(esc(P(sec.reviewLabel) || ui('Review your choices')) + ARROW_SVG, () => { if (!chosen().length) { say.textContent = ui('Please pick at least one.'); return; } review = true; draw(true); }));
@@ -41,6 +42,6 @@ export function checklistSection(cfg, sec, page) {
     if (move && !reduce) gsap.fromTo([...body.children], { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .4, stagger: .05, ease: 'power3.out', clearProps: 'transform' });
   };
   draw(false);
-  const root = h('section', { class: 'sec ck-sec' + (pic ? '' : ' ck-none') + (sec.side === 'end' ? ' ck-end' : '') }, h('div', { class: 'wrap' }, h('div', { class: 'ck-in' }, pic ? h('div', { class: 'ck-pic', 'data-rv': '' }, pic) : null, h('div', { class: 'ck-side', 'data-rv': '' }, head, body))));
+  const root = h('section', { class: 'sec ck-sec' + (puzzle ? ' ck-pz' : pic ? '' : ' ck-none') + (sec.side === 'end' ? ' ck-end' : '') }, h('div', { class: 'wrap' }, h('div', { class: 'ck-in' }, pic ? h('div', { class: 'ck-pic', 'data-rv': '' }, pic) : null, h('div', { class: 'ck-side', 'data-rv': '' }, head, body))));
   if (!rows.length && !P(sec.title)) root.hidden = true; return root;
 }
