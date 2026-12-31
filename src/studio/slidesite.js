@@ -22,7 +22,8 @@ export function styleSlides(cfg, sec, page) {
   const wordsOf = (it) => [P(it.title) ? h('h3', { class: 'h3', html: emphasize(P(it.title)) }) : null, P(it.text) ? richText('p', {}, P(it.text)) : null, sec.source === 'pick' ? (sec.hideButtons ? null : btn(cfg, it.button)) : more(cfg, sec, it)].filter(Boolean);
   const colour = (s) => { if (['pop', 'paper', 'deep', 'ground'].includes(sec.tone)) paint(cfg, s, sec.tone, skin || 'table'); else s.classList.add('tb-bare'); return s; };
   if (STAGE_LOOKS.includes(look)) {
-    const st = stage(cfg, look, list, wordsOf, P(sec.title)), top = head(sec), el = colour(h('section', { class: `sec tb-sec sl sl-stage${skin ? ' sl-in' : ''}` }, top ? h('div', { class: 'wrap' }, top) : null, st.el));
+    const st = stage(cfg, look, list, wordsOf, P(sec.title), sec), top = head(sec), el = colour(h('section', { class: `sec tb-sec sl sl-stage${skin ? ' sl-in' : ''}${look === 'dealer' && sec.felt !== false ? ' sl-felt' : ''}` }, top ? h('div', { class: 'wrap' }, top) : null, st.el));
+    if (look === 'dealer') el.style.setProperty('--fan-r', Math.max(0, Math.min(60, +(sec.fanRound ?? 28))) + 'px');
     el._after = () => { st.ready(); if (st.count > 1) moveAlone(el, sec.auto, () => st.go(1)); }; return el;
   }
   const slides = list.map((it, i) => { const words = wordsOf(it);

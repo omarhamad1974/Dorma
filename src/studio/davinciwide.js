@@ -114,6 +114,7 @@ const CAROUSELS = [
   E('panels', 'picture', 'Panels that open wide', ALL, (X) => photos(X), slides('panels')),
   E('reel', 'picture', 'Filmstrip with stages', LIVELY, (X) => photos(X), slides('reel')),
   E('window', 'layout', 'A big round window', ALL, (X) => photos(X), (X) => ({ ...slides('window')(X), tone: pick(['pop', 'deep', ''], X.rng) })),
+  E('dealer', 'layout', 'Cards in a fan', LIVELY, (X) => photos(X) && listed(X), (X) => ({ ...slides('dealer')(X), tone: pick(['deep', 'pop', 'ground'], X.rng) })),
   E('shelf', 'list', 'A calm row of cards', ['close'], (X) => photos(X), slides('shelf')),
   E('stage', 'words', 'Rounded stage, giant title', ALL, () => true, carousel('', (X) => ({ fresh: 'poster', freshPaint: X.level === 'close' ? 'calm' : '' }))),
   E('circle', 'layout', 'Words beside a round picture', ALL, () => true, carousel('', (X) => ({ layout: 'side', sideShape: pick(['circle', 'ring'], X.rng) }))),
