@@ -11,6 +11,7 @@ import { SKIP_KEYS, readBox, modalFields } from './translate';
 import { connections } from './connections';
 import { boxRole } from './fillmissing';
 import { blockById } from './blocks';
+import { withoutTest } from './testpage';
 import { savedPanel } from './adcarousels';
 
 const isTx = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => k === 'en' || k === 'ar');
@@ -84,6 +85,7 @@ export function languageGaps(cfg, types, { hidden: withHidden = false, empty = f
  */
 export function siteTexts(cfg, types, { empty = false, optional = false, hidden: withHidden = false } = {}) {
   if (!cfg || typeof cfg !== 'object') return [];
+  cfg = withoutTest(cfg);
   const rows = [], seen = new WeakMap();
   let reach = null;
   try { reach = connections(cfg).reverse; } catch { reach = []; }

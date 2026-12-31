@@ -205,7 +205,7 @@ export function pageId(cfg, title) {
 export function buildPlannedPage(cfg, { rows = [], title = null, category = '', kind = 'service' } = {}, make) {
   const named = PAGE_KINDS.find((k) => k.id === kind) || conceptByKind(kind) || PAGE_KINDS[0];
   const t = title && (str(title) || '').trim() ? title : { en: named.label || named.name, ar: '' };
-  const page = { id: pageId(cfg, t), title: { en: str(t.en ?? t) || 'New page', ar: (t && t.ar) || '' }, nav: false, layout: 'cinematic', sections: [] };
+  const page = { id: pageId(cfg, t), title: { en: str(t.en ?? t) || (t && t.ar ? '' : 'New page'), ar: (t && t.ar) || '' }, nav: false, layout: 'cinematic', sections: [] };
   if (category) page.category = category;
   const stamp = conceptStamp(kind); if (stamp) page.concept = stamp; // which page concept it was made from (concepts.js)
   rows.filter((r) => r && r.on).forEach((r) => {

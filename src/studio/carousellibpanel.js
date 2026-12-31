@@ -20,6 +20,8 @@ import { brings, depthOr, fillVoices } from './servicesource';
 import { filmLength } from './carouselfilmplan';
 import { carouselTimes, secsWords } from './carouseltime';
 import { carouselSets, setById, applySet, readSet, filmWith } from './carouselsets';
+import { nameIssue } from './names';
+import { trySaved } from './testpagebar';
 import { setsRow } from './carouselsetsui';
 import './servicepick.css';
 
@@ -72,6 +74,7 @@ function detail(D, a, redraw) {
       h('p', { class: 'hint', style: 'margin:0', text: adFrom(D, a) + '.' }),
       h('div', { class: 'cln-row field' },
         h('button', { class: 'btn sm', type: 'button', html: IC.eye + 'Full screen', onclick: full }),
+        h('button', { class: 'btn sm', type: 'button', html: IC.eye + 'Try it on the Test page', title: 'A page only you see: check it there on your phone, then put it on a real page', onclick: () => trySaved(a.id) }),
         h('button', { class: 'btn sm', type: 'button', html: IC.copy + 'Duplicate', onclick: () => { const c = makeAdCopy(D, a.id); touch(); open(c.id); toast('Duplicated. The copy isn’t on any page.'); } }),
         h('button', { class: 'btn danger sm', type: 'button', text: 'Delete', onclick: (e) => { const n = blockUses(D, a.id).length;
           confirmInline(e.currentTarget, 'Delete “' + adName(a) + '”?' + (n ? ' ' + (n === 1 ? 'The page' : 'The ' + n + ' pages') + ' showing it keep a copy, so nothing disappears.' : '') + ' Videos and pictures already made from it stay in Saved work.', () => { deleteBlock(D, a.id); touch(); openPanel(KEY); toast('Carousel deleted.'); }); } })))
@@ -148,7 +151,7 @@ function newCarousel(body) {
     if (NEW.kind === 'words') { const x = h('textarea', { placeholder: 'One slide per line, for example:\nPacked to be noticed: boxes made to your size\nReady for the shelf: cut, folded and delivered', 'aria-label': 'Your words, one slide per line', dir: 'auto' }); x.value = NEW.text; x.addEventListener('input', () => { NEW.text = x.value; changed(); });
       box.append(x, categorySelect(NEW.pics, (v) => { NEW.pics = v; changed(); }, { allLabel: 'Pictures: I will pick them later' })); } };
   drawAbout();
-  make = h('button', { class: 'btn primary', type: 'button', html: IC.check + (video ? 'Go on to the video' : 'Make it'), disabled: video && !NEW.src.id, onclick: () => { clearTimeout(t); replan(); const a = savePlan(D, plan, NEW.name.trim()); NEW.name = '';
+  make = h('button', { class: 'btn primary', type: 'button', html: IC.check + (video ? 'Go on to the video' : 'Make it'), disabled: video && !NEW.src.id, onclick: () => { clearTimeout(t); replan(); const bad = nameIssue(NEW.name.trim() || (about().kind ? plan.name : '')); if (bad) { toast(bad); name.focus(); return; } const a = savePlan(D, plan, NEW.name.trim()); NEW.name = '';
     if (video) { fillVoices(D, a.slides); touch(); NEW.on = false; NEW.video = false; const film = filmWith({}, setById(D, NEW.set)); openFilm(a.id, { ...film, voice: { ...(film.voice || {}), on: true } }); return; }
     touch(); open(a.id); toast('“' + adName(a) + '” is ready. Its slides are on the timeline.'); } });
   body.append(...[

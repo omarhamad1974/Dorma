@@ -23,6 +23,7 @@ import { leaveStudioText } from './comfort';
 import { renderProposal } from './proposalsite';
 import { dataBytes, addRecord } from './pubtime';
 import { renderClientPortal } from './clientsite';
+import { withoutTest } from './testpage';
 import { insteadNow, isSpot, seenKey, seesSite, spotDue, spotGate, spotOf, spotState } from './spotlight';
 import { OWNER_PERMS, loginAddress, cleanPerms, configAreas, missing, refusalText } from './roles';
 
@@ -356,7 +357,7 @@ export async function publishCheck(): Promise<PublishCheck | null> {
   Store.liveAt = live.at; Store.liveDevice = live.device;
   const mine = myStamp();
   const liveElsewhere = live.at > was + 1000 && fromElsewhere(live.device, mine);
-  const plan = publishPlan({ draftIsLive: same(Store.draft, Store.live), draftStamp: Store.draftDevice, liveChangedElsewhere: liveElsewhere, tookOthers: Store.tookOthers, mine });
+  const plan = publishPlan({ draftIsLive: same(withoutTest(Store.draft), withoutTest(Store.live)), draftStamp: Store.draftDevice, liveChangedElsewhere: liveElsewhere, tookOthers: Store.tookOthers, mine });
   const took = Store.tookOthers;
   if (plan === 'nothing') { Store.tookOthers = false; Store.listeners.forEach((f) => f()); }
   return { tookOthers: took, plan, draftFrom: fromText(Store.draftDevice, mine, Store.draftAt ? new Date(Store.draftAt).toISOString() : ''), liveFrom: live.at ? fromText(live.device, mine, live.iso) : '', liveElsewhere };
@@ -546,7 +547,7 @@ export async function markRequestDone(id: number): Promise<boolean> {
   return !error;
 }
 
-export const draftDiffers = (): boolean => !same(Store.draft, Store.live);
+export const draftDiffers = (): boolean => !same(withoutTest(Store.draft), withoutTest(Store.live)); // the Test page is nothing to publish
 
 /* ---------- published versions and backups (studio → Site care → Backups and versions) ----------
    site_versions holds every publish, hand-saved snapshots and the automatic "before restore / import" copies

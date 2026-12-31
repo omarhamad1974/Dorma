@@ -9,6 +9,7 @@
 import { connections } from './connections';
 import { postLive } from './schedule';
 import { branchPlaces } from './branches';
+import { isTest } from './testpage';
 import { isSpot, spotOf, spotPages } from './spotlight';
 import { markAllows } from './webmark';
 import { withPostCovers } from './smartfill';
@@ -82,7 +83,7 @@ export function seoPages(cfg, now = Date.now()) {
   const S = seoOf(cfg), home = (cfg.site && cfg.site.homePage) || 'home', out = [];
   let reach = null;
   try { const c = connections(cfg); reach = new Map(c.reverse.filter(x => x.type === 'page').map(x => [x.id, x])); } catch { reach = new Map(); }
-  const pages = (cfg.pages || []).filter(p => p && !isSpot(p) && pageIdOk(p.id) && Array.isArray(p.sections)); // Spotlight pages (spotlight.js) come and go: no static page
+  const pages = (cfg.pages || []).filter(p => p && !isSpot(p) && !isTest(p) && pageIdOk(p.id) && Array.isArray(p.sections)); // Spotlight pages (spotlight.js) come and go: no static page
   const homeId = pages.some(p => p.id === home) ? home : pages[0] && pages[0].id;
   pages.forEach(p => {
     const o = S.pages[p.id] || {}, r = reach.get(p.id), isHome = p.id === homeId;

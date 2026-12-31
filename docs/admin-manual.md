@@ -933,6 +933,18 @@ Your dictionary for everything the AI writes or translates: service names, brand
 - **Not possible on their own:** one card or item inside a section (cards share their section's design), one word, one picture (use Photo looks), the whole site (use Design → Whole look → Moods).
 - **Settings** (Writing help → AI writer → Voice control): **Magic word** (one or more, with commas; add a second spelling if the browser mishears it) and **Listen for the magic word while Edit on page is on**. With that on you don't need to press Voice: the Voice button shows a red dot while it listens. Off (the default): press **Voice** (Alt+V) and say the word, or type it.
 
+### The Test page: try something new before it goes on a page
+
+- **Pages → Try something new** (also in **＋ New…**): pick any section or carousel. It opens full screen on the **Test page**, on your phone or computer, in the look of your home page. Only you see this page. Visitors never get it, even after Publish.
+- The bar at the bottom is about the section on screen: **Put it on a page…** (choose the page and the place), **Edit**, **Save for later…** (Saved sections or My carousels) and **Throw it away**. The arrow folds the bar.
+- The same **Try it** is in the naming window when you add a section to a page, on every saved section, in My carousels and in Da Vinci (page: *Test page*).
+
+### Real names for everything
+
+- The studio asks for a name before it makes a page, section, pop-up, carousel, flow or saved section. It suggests one, such as *Digital Printing: photo grid*. Names like *New page*, *test* or *asdf* are refused, and a good name can't be changed into one of these.
+- Older parts without a real name are listed in **Site care → Health check → Names to fix**, each with a suggestion: Save, or **Use all suggestions**. Web addresses such as *page-1* are listed too; every link on the site follows the new address.
+- Publish reminds you when names are missing. It never stops you.
+
 ### Saved sections: parts of a page you use again
 A **saved section** (called a *block* before 27 December 2026) is a section you make once and use on any page or pop-up. The names go like this: a **page** is a stack of **sections**, and a section holds **elements** (words, a picture, a flow, a group of buttons, a logo). Every saved section starts from a **template** with sample words, or from a section already on a page.
 - **Make one**: **＋ New saved section from a template…** (or **＋ New…** in the top bar), pick a template from the visual picker, give it a name, a group and an optional note, then change the words (English and Arabic), pictures and look under **Content and look**. **The preview opens by itself** and shows the section on its own while you make it, with no page needed: beside the settings on a computer, above them on a phone. **×** closes it until you press **Show the preview**; it also closes when you go to another tab.

@@ -112,7 +112,7 @@ import { panelWaButton } from './wapanel';
 import { isLottieName, looksLottie, SMOOTH_FEELS, TEXT_IN, SHAPE_KINDS, LINE_KINDS, SHAPE_SIDES, VIEWER_KINDS, SHAPE_DEFAULTS } from './motionlibs';
 import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from './iconpanel';
 import { ensureIcon, packNotInSite, matchIcons } from './iconpack';
-import { panelBlocks, placementBody, placementTitle, saveAsBlockBar } from './blockpanel';
+import { panelBlocks, placementBody, placementTitle, saveAsBlockBar, newSaved } from './blockpanel';
 import { FRESH_OPTIONS } from './fresh';
 import { addBlock, PAGE_STARTERS, starterSections, starterHero, shownTemplates, MODAL_TEMPLATES, setTemplateFit } from './blocks';
 import { fitTemplate } from './templatefit';
@@ -161,6 +161,11 @@ import { applyPageTheme } from './pagethemes';
 import { STYLES } from './stylekit';
 import { starterDrawing } from './typepick';
 import { siteStylesCard, makeStylePage } from './stylespanel';
+import { askName } from './askname'; // real names for everything new (names.js)
+import { nameIssue, addressFrom, titleWith, sectionSuggest, setAddress, uniqueName } from './names';
+import { isTest } from './testpage'; // the Test page: try something new full screen
+import { openTest, testBar, tryIt } from './testpagebar';
+import { namesToFix } from './namespanel';
 import { readyTiles } from './readypanel';
 import { pageChangeCard } from './pagechangepanel';
 import { glbIssue, isModelName, modelParts } from './turn3d';
@@ -346,6 +351,7 @@ async function renderAdmin(){
   Store.listeners=[updateTop,()=>LP&&LP.changed()];
   Admin.autoLive=(on,force)=>LP&&LP.auto(on,force); // Saved sections: the preview opens by itself (livepreview.js auto)
   Admin.openLive=()=>{ if (!LP) return; if (!LP.isOpen()) LP.toggle(); else LP.panelChanged(); }; // Blocks → Preview
+  Admin.preview=previewDraft; Admin.tryNew=tryNew; Site.testBar=testBar; // the Test page (testpagebar.js)
   openPanel(Admin.panel);
   if (location.hash!=="#dish") WF.firstOpen(); // #dish opens on the team board, nothing over it
   backFromPreview();
@@ -484,9 +490,12 @@ async function doPublish(opened=false){
 /* Publish, after a reminder when a site made from a kit still has words in [brackets] (sitekits.js). */
 async function publishNow(){
   const go=async()=>{ if (await publishDraft()) { if (Store.mode==="db"&&!Store.siteId) void watchPublish(drawNotice); toast((Store.siteId?"Published. Visitors of this site now see this version.":insteadNow(Store.draft)?"Published. Visitors see “"+(plain(insteadNow(Store.draft).title)||"the Spotlight page")+"”, the signed-in team sees this version.":"Published. Visitors now see this version.")+" "+doneLine(Store.pubLog[Store.pubLog.length-1])); updateTop(); drawNotice(); if (Admin.panel==="site"||Admin.panel==="pages"&&Store.draft.pages.some(p=>p.id===Admin.sel.pages&&isSpot(p))) openPanel(Admin.panel); } };
-  const n=publishWarning(Store.draft);
-  if (!n){ await go(); return; }
+  const n=publishWarning(Store.draft), nn=namesToFix().length;
+  if (!n&&!nn){ await go(); return; }
   let close=null;
+  if (!n){ /* parts without a real name: a reminder only, Publish still goes ahead */
+    close=askConfirm({title:"Some names are missing",titleAr:"أسماء ناقصة",msg:nn+(nn===1?" part of the site has":" parts of the site have")+" no real name, so "+(nn===1?"it is":"they are")+" easy to lose. Visitors don’t see this. You can publish now and fix it later.",yesLabel:"Publish",noLabel:"Not yet",
+      extra:h("button",{type:"button",class:"btn sm",text:"See the list",onclick:()=>{ if (close) close(); openPanel(tabOk("health")?"health":"pages"); }}),yes:()=>{ void go(); }}); return; }
   close=askConfirm({msg:n+(n===1?" placeholder word in [brackets] is":" placeholder words in [brackets] are")+" still on this site. Visitors would see them as written.",yesLabel:"Publish anyway",noLabel:"Not yet",
     extra:h("button",{type:"button",class:"btn sm",text:"See the list",onclick:()=>{ if (close) close(); openPanel(tabOk("sites")?"sites":"pages"); }}),yes:()=>{ void go(); }});
 }
@@ -605,7 +614,15 @@ function drawNamed(el,hex){ el.textContent=""; const v=String(hex||"").toLowerCa
   const s=((Store.draft&&Store.draft.theme.swatches)||[]).find(x=>String(x.hex||"").toLowerCase()===v&&(x.name||x.note)); if (!s) return;
   el.append(h("i",{style:"background:"+v}),h("b",{text:s.name||"My colour"})); if (s.note) el.append(h("span",{text:" · "+s.note})); }
 /** One field for obj[key]. Marked for "Go there" (reveal.js), so Missing texts can open this exact box. */
-function F(obj,key,kind,label,opts={},onChange=()=>{}){ const el=F0(obj,key,kind,label,opts,onChange); if (!opts.lang) markField(obj,key,el); return el; }
+function F(obj,key,kind,label,opts={},onChange=()=>{}){ const el=F0(obj,key,kind,label,opts,onChange); if (!opts.lang) markField(obj,key,el); if (opts.rename) keepRealName(el,obj,key); return el; }
+/* A good name can't be changed into one that says nothing: leaving the box brings the old one back (names.js). A section may be left without a name of its own. */
+function keepRealName(el,obj,key){
+  let was="", good=false;
+  el.addEventListener("focusin",e=>{ if (e.target.matches("input[type=text],textarea")){ was=e.target.value; good=!nameIssue(obj[key]); } });
+  el.addEventListener("change",e=>{ const t=e.target; if (!t.matches("input[type=text],textarea")) return; const bad=nameIssue(obj[key]); if (!bad||(mayBeEmpty(obj)&&!plain(obj[key]).trim())) return;
+    if (good&&was!==t.value){ t.value=was; t.dispatchEvent(new Event("input",{bubbles:true})); toast(bad+" The old name is back."); } else toast(bad); });
+}
+const mayBeEmpty=obj=>!!obj&&!!SECTION_TYPES[obj.type]&&!(Store.draft.adCarousels||[]).includes(obj);
 function F0(obj,key,kind,label,opts={},onChange=()=>{}){
   if (key==="style"&&kind==="select"&&obj.style&&typeof obj.style==="object"){ obj=obj.style; key="kind"; } // a section's Style word, kept inside its own Look (secstyle.js)
   if (Admin.wordsOnly&&!opts.lang&&!WORD_KEYS.has(key)&&!MEDIA_KINDS.has(kind)) return h("div",{class:"field",hidden:true});
@@ -662,12 +679,12 @@ function F0(obj,key,kind,label,opts={},onChange=()=>{}){
       wrap.textContent=""; const i=h("input",{id,type:"checkbox"}); i.checked=!!obj[key];
       i.addEventListener("change",()=>set(i.checked,opts.theme?{theme:true}:undefined)); wrap.append(h("label",{class:"toggle",for:id},i,label)); break; }
     case "flow": case "modal": case "page": {
-      const list=kind==="flow"?D.flows:kind==="modal"?D.modals:D.pages;
+      const list=kind==="flow"?D.flows:kind==="modal"?D.modals:D.pages.filter(p=>!isTest(p));
       const s=h("select",{id},h("option",{value:"",text:"None"})); list.forEach(x=>{ const op=h("option",{value:x.id,text:plain(x.name)||plain(x.title)||x.id}); if (obj[key]===x.id) op.selected=true; s.append(op); });
       s.addEventListener("change",()=>set(s.value));
       if (kind==="flow" && !opts.noCreate){
         /* make a flow right here, or jump to the one picked */
-        const mk=h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new flow and use it here",onclick:()=>{ const f=makeFlow(D); s.append(h("option",{value:f.id,text:f.name})); s.value=f.id; set(f.id); toast("New flow made and picked. Add its items under Flows (Edit)."); }});
+        const mk=h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new flow and use it here",onclick:()=>askName({what:"flow",suggest:(plain(obj.title)||plain(obj.name)||"")&&(plain(obj.name)||plain(obj.title)).slice(0,48)+" steps",taken:D.flows.map(x=>x.name),yes:name=>{ const f=makeFlow(D,name); s.append(h("option",{value:f.id,text:f.name})); s.value=f.id; set(f.id); toast("“"+name+"” made and picked. Add its items under Flows (Edit)."); }})});
         const ed=h("button",{class:"btn sm",type:"button",text:"Edit",title:"Open this flow under Flows",onclick:()=>{ if (!obj[key]){ toast("Pick a flow first."); return; } Admin.sel.flows=obj[key]; openPanel("flows"); }});
         wrap.append(h("div",{class:"pick-row"},s,mk,ed));
       } else wrap.append(s); break; }
@@ -859,7 +876,7 @@ function actionEditor(a,onChange){
     s.addEventListener("change",()=>{ if (s.value) a.section=s.value; else delete a.section; onChange(); }); secSel.append(s); styleIn(secSel); };
   const styleIn=el=>$$("select,input",el).forEach(x=>x.style.cssText+=";padding:9px 11px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)");
   const drawTarget=()=>{ tgt.textContent=""; secSel.textContent=""; if (a.type!=="page"&&a.type!=="modal") delete a.section;
-    if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages,post:D.posts,doc:D.media.filter(m=>m.kind==="article"||m.kind==="pdf")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:(plain(x.name)||plain(x.title)||plain(x.label)||x.id)+(a.type==="modal"?" · Type "+x.type+((x.sections||[]).length?" · "+x.sections.length+" sections":""):"")}); if (a.target===x.id) o.selected=true; s.append(o); });
+    if (a.type==="modal"||a.type==="page"||a.type==="post"||a.type==="doc"){ const s=h("select",{"aria-label":"Target",style:"width:100%"}); const opts={modal:D.modals,page:D.pages.filter(p=>!isTest(p)),post:D.posts,doc:D.media.filter(m=>m.kind==="article"||m.kind==="pdf")}[a.type]; opts.forEach(x=>{ const o=h("option",{value:x.id,text:(plain(x.name)||plain(x.title)||plain(x.label)||x.id)+(a.type==="modal"?" · Type "+x.type+((x.sections||[]).length?" · "+x.sections.length+" sections":""):"")}); if (a.target===x.id) o.selected=true; s.append(o); });
       if (a.type==="modal"&&autoPopupOk(D,a.target)) s.prepend(h("option",{value:a.target,selected:true,text:"Automatic pop-up of “"+(plain((D.categories.find(c=>"_svc-"+c.id===a.target)||{}).label)||"the service")+"”"}));
       if (!a.target && s.options[0]){ a.target=s.options[0].value; } s.addEventListener("change",()=>{ a.target=s.value; delete a.section; drawSec(); onChange(); }); tgt.append(s);
       const made=n=>{ a.target=n.id; delete a.section; drawTarget(); onChange(); touch(); };
@@ -868,7 +885,7 @@ function actionEditor(a,onChange){
         tgt.append(newModalMenu(D,m=>{ made(m); toast("New pop-up made and attached: "+(plain(m.name)||plain(m.title))+". Edit it with ✎ or under Pop-ups."); }));
         if (a.target && D.modals.some(m=>m.id===a.target)) tgt.append(h("button",{class:"btn sm",type:"button",html:IC.edit,"aria-label":"Edit this pop-up",title:"Edit this pop-up (under Pop-ups)",onclick:()=>{ Admin.sel.modals=a.target; openPanel("modals"); }}));
       } else if (a.type==="page") tgt.append(h("button",{class:"btn sm",type:"button",html:IC.plus+"New",title:"Make a new page and open it from here",onclick:()=>{
-        const n=makePage(D,"blank"); made(n); toast("New page made: "+plain(n.title)+". Edit it under Pages."); }}));
+        askPage(D,"blank",n=>{ made(n); toast("New page made: "+plain(n.title)+". Edit it under Pages."); }); }}));
       drawSec(); }
     else if (a.type==="call"||a.type==="whatsapp"||a.type==="email"){ /* contact.js: a number or address, and an optional message or subject */
       const em=a.type==="email", own=siteTarget(D,a.type), i=h("input",{type:em?"email":"tel",value:a.target||"",placeholder:own?(em?"Site's email: ":"Site's number: ")+own:(em?"name@company.com":"+971 50 123 4567"),title:"Empty uses the site's own "+(em?"email":"number")+" (Site basics → Your phone, WhatsApp and email). Type one here for this button only.","aria-label":em?"Email address":"Phone number with country code",style:"width:100%"});
@@ -1123,7 +1140,7 @@ function masterDetail(body,{items,selKey,label,kind,group,onAdd,addLabel,detail,
     (st.all?sh:sh.slice(I.start,I.end)).forEach(x=>{ const g=group?group(x):""; if (g!==grp){ grp=g; if (g) rows.append(h("p",{class:"md-group",text:g})); } rows.append(h("button",{class:"li"+(x.id===Admin.sel[selKey]?" on":""),type:"button","aria-current":x.id===Admin.sel[selKey]?"true":null,onclick:()=>choose(x.id)},label(x),kind?h("small",{text:kind(x)}):null)); });
     if (!sh.length) rows.append(h("p",{class:"md-none",text:"Nothing matches “"+st.q+"”."}));
     const p=pager({total:sh.length,size:LIST_PAGE,page:st.page,all:st.all,compact:true,noun:"items",onPage:n=>{ st.page=n; drawList(); },onAll:v=>{ st.all=v; drawList(); }}); if (p) pg.append(p);
-    if (onAdd) addSlot.append(h("button",{class:"btn sm",type:"button",style:"margin-top:6px",html:IC.plus+esc(addLabel),onclick:()=>{ const n=onAdd(); st.q=""; find.value=""; touch(); choose(n.id); }}));
+    if (onAdd) addSlot.append(h("button",{class:"btn sm",type:"button",style:"margin-top:6px",html:IC.plus+esc(addLabel),onclick:()=>{ const done=n=>{ if (!n) return; st.q=""; find.value=""; touch(); choose(n.id); }; done(onAdd(done)); }}));
   };
   const draw=()=>{
     if (!items().some(x=>x.id===Admin.sel[selKey])) Admin.sel[selKey]=blank?undefined:items()[0]?.id; // blank: nothing is open until it is picked
@@ -2123,7 +2140,7 @@ function panelFlows(body){
   body.append(h("p",{class:"adm-intro",text:"A flow is a row of items separated by small marks. Draw it from buttons, plain text, icons or your own SVG, then choose its design (a row, a circle, a vertical timeline or a step path) and how it animates: as one piece or item by item, with optional settings per item. Any page section or Type 3 pop-up can use a flow."}),h("div",{class:"imp-links"},importLink("flows","Import flows from a file")));
   body.append(everyFlowCard());
   masterDetail(body,{items:()=>D.flows,selKey:"flows",label:f=>f.name||f.id,kind:f=>f.items.length+" items",addLabel:"New flow",
-    onAdd:()=>makeFlow(D),
+    onAdd:done=>{ askName({what:"flow",taken:D.flows.map(x=>x.name),yes:n=>done(makeFlow(D,n))}); },
     detail:(f,redrawList)=>{
       const prev=h("div",{class:"preview-box fb-prev"}); const drawPrev=()=>{ prev.textContent=""; const show=f.display==="tabs"||f.display==="reveal";
         const say={onAction:()=>toast("In the site this runs the item's action.")}, big=flowShow(D,f.id,say); if (big){ prev.append(big.el,h("span",{class:"lbl-a",text:"Preview · click items"})); return; }
@@ -2182,7 +2199,7 @@ function panelModals(body){
     h("div",{class:"imp-links"},newModalMenu(D,m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New pop-up made. Attach it to any button: action Open pop-up."); },{label:"＋ New pop-up from sections or a type…"}),importLink("modals","Import pop-ups from a file")));
   body.append(everyPopupCard(), servicePopupsCard(D));
   masterDetail(body,{items:()=>D.modals,selKey:"modals",label:m=>m.name||m.title,kind:m=>"Type "+m.type+(m.type!==5&&(m.sections||[]).length?" + "+m.sections.length+" sections":"")+(lookStatus(D,{kind:"modal",modal:m}).custom?" · custom look":""),addLabel:"New pop-up",
-    onAdd:()=>makeModal(D,1),
+    onAdd:done=>{ askPopup(D,1,done); },
     detail:(m,redrawList)=>{
       const mediaBoxEl=h("div");
       const drawMedia=()=>{ mediaBoxEl.textContent=""; const n=m.type===2?3:1; m.media=m.media||[]; while (m.media.length<n) m.media.push(D.media[m.media.length%D.media.length]?.id||"");
@@ -2217,7 +2234,7 @@ function panelModals(body){
 }
 const secTitle=s=>studioSectionName(s,SECTION_TYPES,savedParts(Store.draft)); // same words as the name labels on the site (namelabels.js)
 /** "Name in the studio" for a section or carousel: the grey hint is the automatic name; the card title follows as you type. */
-const secNameField=(s,onName)=>{ const f=F(s,"name","text","Name in the studio",{placeholder:autoSectionName(s,SECTION_TYPES),hint:"Only editors see this name: in these lists, in Outline and on the name labels. Empty uses the title."},()=>onName&&onName()); f.dataset.rename="1"; f.classList.add("sec-name"); return f; };
+const secNameField=(s,onName)=>{ const f=F(s,"name","text","Name in the studio",{placeholder:autoSectionName(s,SECTION_TYPES),rename:true,hint:"Only editors see this name: in these lists, in Outline and on the name labels. Empty uses the title."},()=>onName&&onName()); f.dataset.rename="1"; f.classList.add("sec-name"); return f; };
 /* ---------- importing content from Markdown files ----------
    Every content type has a template in public/templates/. Pick or paste a file, check the preview, then import.
    The preview runs the import on a copy of the draft, so it shows exactly what will change. */
@@ -2380,17 +2397,18 @@ function panelPages(body){
   body.append(h("p",{class:"adm-intro",text:"Each page is a stack of sections. Pick a layout, add sections and drag them into order. Preview → Full page shows the page you have selected."}),h("div",{class:"imp-links"},importLink("pages","Import pages and sections from a file")));
   body.append(h("div",{class:"mk-cta"},h("button",{class:"btn primary",type:"button",html:IC.plus+"<span>New page</span>",onclick:()=>openNewPage()}),
     h("span",{class:"hint",text:"Six ways in one window: one of the seven site styles, plan it with me, from a service, a ready-made starter, a Spotlight page, or Da Vinci."})));
+  body.append(h("div",{class:"mk-cta"},h("button",{class:"btn",type:"button",html:IC.eye+"<span>Try something new</span>",onclick:()=>tryNew()}),h("button",{class:"btn sm",type:"button",text:"Open the Test page",onclick:()=>openTest()}),
+    h("span",{class:"hint",text:"Pick any section or carousel and see it full screen, on your phone too, on a page only you see. Then put it on a page, save it for later, or throw it away."})));
   const several=pagesBulkButton(()=>openPanel("pages"));
   if (several) body.append(h("div",{class:"mk-cta"},several,h("span",{class:"hint",text:"Tick many pages to delete, duplicate, or put in or out of the menu in one go."})));
   const bulk=pagesBulkCard(()=>openPanel("pages")); if (bulk){ body.append(bulk); return; }
   if (!D.pages.some(p=>p.id===Admin.sel.pages)) Admin.sel.pages=(D.pages.find(p=>p.id===D.site.homePage)||D.pages[0]||{}).id; // Spotlight pages come first in the list, the home page is what opens
-  masterDetail(body,{items:()=>[...D.pages.filter(isSpot),...D.pages.filter(p=>!isSpot(p))],group:p=>isSpot(p)?"Spotlight pages (temporary)":D.pages.some(isSpot)?"Pages of the site":"",selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ if (isSpot(p)) return "Spotlight · "+spotWord(p); const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":"")+(lookStatus(D,{kind:"page",page:p}).custom?" · custom look":""); },addLabel:"New page",
-    onAdd:()=>makePage(D,"blank"),
+  masterDetail(body,{items:()=>[...D.pages.filter(isTest),...D.pages.filter(isSpot),...D.pages.filter(p=>!isSpot(p)&&!isTest(p))],group:p=>isTest(p)?"Only you see it":isSpot(p)?"Spotlight pages (temporary)":D.pages.some(p=>isSpot(p)||isTest(p))?"Pages of the site":"",selKey:"pages",label:p=>plain(p.title)||p.id,kind:p=>{ if (isTest(p)) return "To try new sections, never published"; if (isSpot(p)) return "Spotlight · "+spotWord(p); const hid=(p.sections||[]).filter(s=>s.hidden).length; return (p.id===D.site.homePage?"Home":(OPT.layouts.find(l=>l[0]===p.layout)||[])[1])+(hid?" · "+hid+" hidden":"")+(lookStatus(D,{kind:"page",page:p}).custom?" · custom look":""); },addLabel:"New page",
+    onAdd:done=>{ askPage(D,"blank",done); },
     detail:(p,redrawList)=>{
       const slug=h("input",{type:"text",value:p.id,id:uid("f")}), slugHint=h("span",{class:"hint",text:"Used in the address after #. Lowercase letters, numbers and hyphens."});
       slug.addEventListener("change",()=>{ const v=slug.value.trim(); if (!idOk(v,D.pages,p)){ slugHint.textContent="That address is taken or not allowed."; slugHint.style.color="var(--bad)"; slug.value=p.id; return; }
-        const old=p.id; p.id=v; if (D.site.homePage===old) D.site.homePage=v;
-        const fix=a=>{ if (a&&a.type==="page"&&a.target===old) a.target=v; }; JSON.stringify(D,(k,val)=>{ if (val&&typeof val==="object"&&val.type==="page") fix(val); return val; });
+        if (!setAddress(D,p,v)){ slug.value=p.id; return; }
         Admin.sel.pages=v; slugHint.style.color=""; slugHint.textContent="Address updated."; touch(); redrawList(); });
       const titleF=fieldsFor(p,[["title","text","Title",{rename:true}]],()=>redrawList());
       const meta=isSpot(p)?h("div",{class:"fields"}):fieldsFor(p,[["layout","select","Layout",{options:OPT.layouts}],["nav","toggle","Show in menu"],
@@ -2398,6 +2416,9 @@ function panelPages(body){
         ["category","category","Category (its sections follow it; pictures set to Auto pick from it)",{hint:"Pages and content → Services and categories holds the list."}]],()=>redrawList());
       if (!isSpot(p)) meta.prepend(topOfPage(p));
       meta.prepend(h("div",{class:"field"},h("label",{for:slug.id,text:"Address"}),slug,slugHint));
+      if (isTest(p)) return [card(h("span",{class:"grow"},"Test page"),h("p",{class:"adm-intro",style:"margin:0",text:"A page only you see. Visitors never get it, even after Publish. What you try sits here until you put it on a page, save it for later or throw it away. It wears the look of your home page."}),
+          h("div",{class:"row-btns",style:"display:flex;gap:8px;flex-wrap:wrap"},h("button",{class:"btn primary",type:"button",html:IC.eye+"See it full screen",onclick:()=>openTest()}),h("button",{class:"btn sm",type:"button",html:IC.plus+"Try something new",onclick:()=>tryNew()}))),
+        card(h("span",{class:"grow"},"What you are trying · Move sends one to a page"),...(sx=>[sx.visBar,sx.el])(sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id})))];
       const sx=sectionsEditor(p.sections,{onVis:()=>redrawList(),host:"page:"+p.id}), visBar=sx.visBar, secs=sx.el;
       /* The page's own look sits in one closed card under the sections; its parts fold inside it. */
       const fold=(title,...kids)=>h("details",{},h("summary",{},title),...kids);
@@ -3152,14 +3173,17 @@ function makeModal(D,type=1){
   if (type===5) m.sections=[{id:uid("s"),type:"article",anchor:"start",...SECTION_BLANK.article()}];
   D.modals.push(m); return m;
 }
+/** Asks for a real name, then makes a pop-up / a page and hands it on. */
+function askPopup(D,type,done){ askName({what:"pop-up",taken:D.modals.map(x=>x.name),yes:n=>{ const m=makeModal(D,type); m.name=n; m.title=n; done(m); }}); }
+function askPage(D,kind,done,suggest=""){ askName({what:"page",suggest,taken:D.pages.map(p=>p.title),note:"It shows in the menu, in the web address and in every list.",yes:n=>done(makePage(D,kind,n))}); }
 /** A new modal holding what is picked in the ＋ gallery (a saved section, a ready-made part, a recipe or a plain section). */
 function modalFromGallery(D,done,filter="all"){
   openQuickAdd({inModal:true,newModal:true,filter,where:"Starts a new pop-up with what you pick: a ready-made pop-up, or any part. Add more to it later under Pop-ups, with ＋.",onAdd:(sec,entry)=>{
-    const m=makeModal(D,5); m.sections=Array.isArray(sec)?sec:[sec];
     const mt=entry&&entry.kind==="modal"?MODAL_TEMPLATES.find(x=>x.id===entry.id):null;
-    m.name=mt?mt.name+" (pop-up)":(entry&&entry.label?String(entry.label).split(":")[0]:"New pop-up")+" (pop-up)"; m.title="";
-    if (m.sections[0] && !m.sections[0].anchor) m.sections[0].anchor="start";
-    done(m); }});
+    askName({what:"pop-up",suggest:mt?mt.name:entry&&entry.label?String(entry.label).replace(/\s*\(.*$/,"").split(":")[0]:"",taken:D.modals.map(x=>x.name),yes:name=>{
+      const m=makeModal(D,5); m.sections=Array.isArray(sec)?sec:[sec]; m.name=name; m.title="";
+      if (m.sections[0] && !m.sections[0].anchor) m.sections[0].anchor="start";
+      done(m); }}); }});
 }
 /** "＋ New modal" menu: one of the five types, or built from blocks. done(modal) runs after it is made. */
 function newModalMenu(D,done,{label="＋ New"}={}){
@@ -3167,12 +3191,13 @@ function newModalMenu(D,done,{label="＋ New"}={}){
     h("optgroup",{label:"Build from sections"},h("option",{value:"modal:ready",text:"Ready-made pop-up (service, gallery, video, quote…)…"}),h("option",{value:"modal:gallery",text:"From a saved section, ready-made part or recipe…"})),
     h("optgroup",{label:"Start from a type"},...OPT.modalTypes.map(([v,l])=>h("option",{value:"modal:"+v,text:l}))));
   s.addEventListener("change",()=>{ const v=s.value.split(":")[1]; s.value=""; s._tpSync?.(); if (!v) return;
-    if (v==="gallery") modalFromGallery(D,done); else if (v==="ready") modalFromGallery(D,done,"modal"); else done(makeModal(D,+v)); });
+    if (v==="gallery") modalFromGallery(D,done); else if (v==="ready") modalFromGallery(D,done,"modal"); else askPopup(D,+v,done); });
   const w=typePicker(s,{kind:"create",action:true}); w.classList.add("new-modal"); return w;
 }
 const PAGE_TEMPLATES=[["blank","Page (hero)"],["service","Service page (hero, services list, quote form)"],["catalog","Catalog page (hero, catalog, quote form)"],["article","Article page (hero and text)"],...PAGE_STARTERS.map(p=>[p.id,p.label])];
-function makePage(D,kind="blank"){
-  let n=1; while (D.pages.some(p=>p.id==="page-"+n)) n++; const id="page-"+n;
+function makePage(D,kind="blank",name=""){
+  const title=name?titleWith(null,name):"New page";
+  let n=1; while (D.pages.some(p=>p.id==="page-"+n)) n++; const id=name&&addressFrom(title,D.pages.map(p=>p.id))||"page-"+n;
   const hero={id:uid("s"),type:"hero",...SECTION_BLANK.hero(),height:kind==="blank"?"tall":"compact"};
   const quote=()=>({id:uid("s"),type:"quote",...SECTION_BLANK.quote()});
   if (kind==="service"||kind==="catalog"||kind==="services2") hero.button={label:"Request a Quote",action:{type:"page",target:id,section:"quote"}};
@@ -3180,14 +3205,14 @@ function makePage(D,kind="blank"){
     :kind==="catalog"?[hero,{id:uid("s"),type:"catalog",...SECTION_BLANK.catalog()},quote()]
     :kind==="article"?[hero,{id:uid("s"),type:"article",...SECTION_BLANK.article()}]
     :PAGE_STARTERS.some(x=>x.id===kind)?(PAGE_STARTERS.find(x=>x.id===kind).noHero?starterSections(kind):[Object.assign(hero,starterHero(kind)),...starterSections(kind)]):[hero]; // page starters made of block templates (blocks.js); noHero = it starts with its own hero
-  const p={id,title:"New page",nav:kind==="blank",layout:"cinematic",sections}; const st=PAGE_STARTERS.find(x=>x.id===kind); if (st&&st.theme) applyPageTheme(p,st.theme); D.pages.push(p); return p;
+  const p={id,title,nav:kind==="blank",layout:"cinematic",sections}; const st=PAGE_STARTERS.find(x=>x.id===kind); if (st&&st.theme) applyPageTheme(p,st.theme); D.pages.push(p); return p;
 }
 /** ＋ New page: one window (Omar 21 Dec): plan it with me, from a service, a ready-made starter, Da Vinci. */
 function openNewPage(start){
   const D=Store.draft, svc=hasServices(D);
   const door=(t,say,fn,off)=>h("button",{type:"button",class:"pp-tile np-door",disabled:off||null,onclick:fn},h("b",{text:t}),h("small",{text:off||say}));
   const starters=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Pick a starter. It is made with sample words for you to change."}),
-    h("div",{class:"pp-tiles"},...PAGE_TEMPLATES.map(([v,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top. Undo takes it back."); }},h("b",{text:l.replace(/ \(.*$/,"")}),/\(/.test(l)?h("small",{text:l.replace(/^[^(]*\(/,"").replace(/\)$/,"")}):null))));
+    h("div",{class:"pp-tiles"},...PAGE_TEMPLATES.map(([v,l])=>h("button",{type:"button",class:"pp-tile",onclick:()=>{ close(); askPage(D,v,p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made. Undo takes it back."); }); }},h("b",{text:l.replace(/ \(.*$/,"")}),/\(/.test(l)?h("small",{text:l.replace(/^[^(]*\(/,"").replace(/\)$/,"")}):null))));
   const spots=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"It starts switched off. Set its dates and words, then turn it on and Publish."}),
     spotTiles(p=>{ close(); Admin.sel.pages=p.id; openPanel("pages"); toast("New Spotlight page made, switched off. Undo takes it back."); }));
   const styles=h("div",{class:"np-starters",hidden:true},h("p",{class:"hint",text:"Seven whole looks. Pick a page: it comes with its sections, look and pop-ups. Colours are in Design → Whole look."}),
@@ -3204,7 +3229,7 @@ function openNewPage(start){
     door("A whole page by Da Vinci","Three new pages to pick from, with your own words and pictures. Free.",()=>{ close(); openDaVinci({kind:"page"}); }),
     ...(myPages(D).length?[door("A page you liked","One you kept with a thumbs up in Da Vinci, filled from a service you choose.",()=>{ close(); openDaVinci({kind:"page",kept:true}); })]:[]));
   const close=askConfirm({title:"New page",titleAr:"صفحة جديدة",msg:"How would you like to start?",yesLabel:"Blank page",noLabel:"Cancel",extra:[doors,styles,starters,ready,spots],
-    yes:()=>{ const p=makePage(D,"blank"); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New blank page made. Undo takes it back."); }});
+    yes:()=>{ setTimeout(()=>askPage(D,"blank",p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made. Undo takes it back."); }),0); }});
   if (start==="spot"){ doors.hidden=true; spots.hidden=false; }
 }
 const TEMPLATES_NEW=()=>shownTemplates().map(t=>h("option",{value:"block:"+t.id,text:t.label}));
@@ -3212,6 +3237,7 @@ const TEMPLATES_NEW=()=>shownTemplates().map(t=>h("option",{value:"block:"+t.id,
 const D0=()=>Store.draft;
 function newMenu(){
   const s=h("select",{class:"new-menu","aria-label":"Make something new"},h("option",{value:"",text:"＋ New…"}),
+    h("optgroup",{label:"Try first (only you see it)"},h("option",{value:"try:new",text:"Try a section or carousel on the Test page…"})),
     hasServices(D0())?h("optgroup",{label:"From your services"},h("option",{value:"svc:pick",text:"Create from services (page, pop-up, carousel, tabs, section)…"})):null,
     h("optgroup",{label:"Da Vinci (new designs, free)"},...[["section","A new section…"],["carousel","A new carousel…"],["flow","A new flow…"],["page","A whole new page…"],["style","A new page style…"]].map(([v,l])=>h("option",{value:"dv:"+v,text:l}))),
     h("optgroup",{label:"Page"},h("option",{value:"newpage:open",text:"New page… (plan it with me, from a service, a starter, Da Vinci)"})),
@@ -3222,11 +3248,12 @@ function newMenu(){
   s.addEventListener("change",()=>{ const [k,v]=s.value.split(":"); s.value=""; s._tpSync?.(); const D=Store.draft; if (!k) return;
     if (k==="svc"){ createFromServices(); return; }
     if (k==="newpage"){ openNewPage(); return; }
+    if (k==="try"){ tryNew(); return; }
     if (k==="dv"){ openDaVinci({kind:v}); return; }
-    if (k==="page"){ const p=makePage(D,v); Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("New page made. Change its address and title at the top."); }
-    else if (k==="block"){ const b=addBlock(D,{template:v}); if (!b) return; Admin.sel.blockLib=b.id; touch(); openPanel("blockLib"); toast("New saved section made. Change its words and pictures, then place it on any page."); }
-    else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New pop-up made. Attach it to any button: action Open pop-up."); }; if (v==="gallery") modalFromGallery(D,go); else if (v==="ready") modalFromGallery(D,go,"modal"); else go(makeModal(D,+v)); }
-    else { const dz=["orbit","timeline","path"].includes(v); const f=makeFlow(D,v==="tabs"?"New tabs":v==="reveal"?"New reveal flow":v==="orbit"?"New circle flow":v==="timeline"?"New timeline flow":v==="path"?"New step path":"New flow"); f.display=dz?"row":v; if (dz){ f.design=v; f.items.push({id:uid("x"),kind:"button",label:"Third",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}); f.items.forEach(x=>{ x.kind="button"; }); } Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (Name, link and category → Flow under this section)."); } });
+    if (k==="page")askPage(D,v,p=>{ Admin.sel.pages=p.id; touch(); openPanel("pages"); toast("“"+plain(p.title)+"” made."); });
+    else if (k==="block")newSaved(v);
+    else if (k==="modal"){ const go=m=>{ Admin.sel.modals=m.id; touch(); openPanel("modals"); toast("New pop-up made. Attach it to any button: action Open pop-up."); }; if (v==="gallery") modalFromGallery(D,go); else if (v==="ready") modalFromGallery(D,go,"modal"); else askPopup(D,+v,go); }
+    else { const dz=["orbit","timeline","path"].includes(v); askName({what:"flow",taken:D.flows.map(x=>x.name),yes:name=>{ const f=makeFlow(D,name); f.display=dz?"row":v; if (dz){ f.design=v; f.items.push({id:uid("x"),kind:"button",label:"Third",icon:"",svg:"",showIndex:false,detail:"",action:A(),anim:null}); f.items.forEach(x=>{ x.kind="button"; }); } Admin.sel.flows=f.id; touch(); openPanel("flows"); toast("New flow made. Use it from any section (Name, link and category → Flow under this section)."); }}); } });
   return typePicker(s,{kind:"create",action:true});
 }
 /** Labelled sections a button can travel to: a page's sections, a modal's sections or its services (Type 4). */
@@ -3241,6 +3268,18 @@ function sectionLabels(D,type,id){
    its own settings, and the same folds for what every section can have. */
 /** The category of the page ("page:<id>") or pop-up a section goes on: a Da Vinci design takes its words from it. */
 const catOfHost=(D,host)=>{ const [k,id]=String(host).split(":"), x=(k==="modal"?D.modals:D.pages).find(y=>y&&y.id===id); return x&&x.category||(D.categories.find(c=>k==="page"&&c.page===id)||{}).id||""; };
+const hostOf=(D,host)=>{ const [k,id]=String(host).split(":"); return (k==="modal"?D.modals:D.pages).find(y=>y&&y.id===id)||null; };
+/** A new section gets a real name before it goes in (one tap keeps the suggestion). Linked saved sections have theirs; a set of
+    sections is named by itself. On a page it can go to the Test page first. */
+function nameSection(ns,entry,host,list,done){
+  const what=s=>(SECTION_TYPES[s.type]||{}).label||"section";
+  if (Array.isArray(ns)){ const had=[...list]; ns.forEach(s=>{ if (s.type!=="block"&&!plain(s.name)){ s.name=sectionSuggest(host,what(s),had); had.push(s); } }); done(ns); return; }
+  if (ns.type==="block"||isTest(host)){ done(ns); return; }
+  askName({what:ns.type==="heroCarousel"?"carousel":"section",suggest:plain(ns.name)&&!nameIssue(ns.name)?plain(ns.name):sectionSuggest(host,entry&&entry.kind!=="block"&&entry.label||what(ns),list),taken:list.map(s=>s.name||""),yesLabel:"Add it",note:"Only you see this name. It helps you find the section in the lists.",
+    onTry:host&&D0().pages.includes(host)?n=>tryIt(ns,n):null,yes:n=>{ ns.name=n; done(ns); }});
+}
+/** Pick anything new and see it on the Test page, full screen. */
+function tryNew(){ openQuickAdd({where:"Goes on the Test page, which only you see",category:catOfHost(D0(),"page:"+(D0().site.homePage||"")),onAdd:ns=>tryIt(ns)}); }
 function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   const D=Store.draft, secs=h("div",{class:"sub-list qa-list"}), visBar=h("div",{class:"vis-bar",role:"status"});
   let selecting=false; const picked=new Set(); // Select several
@@ -3254,10 +3293,10 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   const idx=s=>list.indexOf(s);
   const where=i=>{ const a=list[i-1], b=list[i]; return a&&b?"Between “"+shortName(a,secTitle)+"” and “"+shortName(b,secTitle)+"”":b?"At the top, above “"+shortName(b,secTitle)+"”":a?"At the end, after “"+shortName(a,secTitle)+"”":"The first section"; };
   /* Something new goes in at position i: open it, bring it into view and show it in the live preview */
-  const addAt=i=>openQuickAdd({inModal,where:where(i),category:catOfHost(D,host),siblings:list,onAdd:(ns,entry,mode)=>{ const many=Array.isArray(ns)?ns.length:1; const at=insertAt(list,i,ns); ns=Array.isArray(ns)?ns[0]:ns; drawSecs(); touch();
+  const addAt=i=>openQuickAdd({inModal,where:where(i),category:catOfHost(D,host),siblings:list,onAdd:(ns,entry,mode)=>nameSection(ns,entry,hostOf(D,host),list,ns=>{ const many=Array.isArray(ns)?ns.length:1; const at=insertAt(list,i,ns); ns=Array.isArray(ns)?ns[0]:ns; drawSecs(); touch();
     const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(ns.id)+'"]'); if (el){ el._open?.(); setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60); }
     Admin.focusSec&&Admin.focusSec(ns.id);
-    toast(many>1?"Added “"+entry.label.split(":")[0]+"”: "+many+" sections, from section "+(at+1)+". Change their words and pictures.":entry.kind==="block"?(mode==="copy"?"A copy was added as section "+(at+1)+". Edit it here.":"Saved section placed as section "+(at+1)+", linked. Edit it under Saved sections."):"Added “"+entry.label+"” as section "+(at+1)+". Change its words and pictures."); }});
+    toast(many>1?"Added “"+entry.label.split(":")[0]+"”: "+many+" sections, from section "+(at+1)+". Change their words and pictures.":entry.kind==="block"?(mode==="copy"?"A copy was added as section "+(at+1)+". Edit it here.":"Saved section placed as section "+(at+1)+", linked. Edit it under Saved sections."):"Added “"+entry.label+"” as section "+(at+1)+". Change its words and pictures."); })});
   const moved=(s,t,info)=>{ drawSecs(); touch();
     if (t<0){ toast("Moved to "+(info.label||"the other place")+", at the end. Open it there to put it in place."); return; }
     const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (!el) return;
@@ -3276,7 +3315,7 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
             ex({top:[secNameField(s,rename),saveAsBlockBar(s,list,drawSecs)],smart:smartBox(s,{open:true}),deco:decoParts(s,{G:Store.draft.motion.deco}),timing:secFields(T).timing})])),
         onRemove:()=>{ const j=idx(s); if (j>=0) list.splice(j,1); drawSecs(); touch(); },
         onToggleHidden:()=>{ s.hidden=!s.hidden; touch(); drawVis(); },
-        onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});
+        onDuplicate:()=>{ const j=idx(s), c2=clone(s); c2.id=uid("s"); c2.hidden=!!s.hidden; if (c2.type!=="block") c2.name=uniqueName(plain(secTitle(s)),list.map(x=>x.name||"").concat(plain(secTitle(s)))); if (c2.anchor) c2.anchor=plain(c2.anchor)+"-copy"; list.splice(j+1,0,c2); drawSecs(); touch(); toast("Section duplicated. The copy is right below the original."); }});
       c.dataset.sec=s.id;
       /* Site style or Custom: a badge on the bar; it updates as the section's settings change */
       if (s.type!=="block"){ const hd0=c.querySelector(".sub-head"), bd=lookBadge({kind:"section",sec:s},{onChange:()=>{ const open=!c.classList.contains("closed"); drawSecs(); if (open){ const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); } }}); bd.classList.add("ls-sec");
@@ -3433,4 +3472,4 @@ function sectionExtras(s,{onLook=()=>{},top=[],smart=null,deco=null,timing=[]}={
   return set;
 }
 export { colorPanel, expandable, PICK, NEWCAT, advBox, advGroup, panelMissing, missingSlots, libBrowser, mediaState, makeFlow, makeModal, makePage, sectionsEditor, sectionExtras, withBackground, sectionLabels, overlayEditor, LIB, syncLibrary, libFilter, categorySelect, githubCard, categoriesCard, panelBlog, proseField, panelMedia, slugify, prettyName, goToSlot, signInForm, notEditor, IC, PANELS, Admin, assetsApi, toast, touch, renderAdmin, updateTop, previewDraft, openPanel, F, fieldsFor, actionEditor, mediaThumb, mediaPicker, iconPicker, listEditor, subCard, confirmInline, sortable, card, masterDetail, idOk, panelSite, PALETTES, panelTheme, panelMotion, panelIcons, flowItemSchema, panelFlows, panelModals, panelPages };
-export { carouselBody, carouselFieldSets, whenField, fmtWhen, openLibraryFolders, edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };
+export { askPage, nameSection, carouselBody, carouselFieldSets, whenField, fmtWhen, openLibraryFolders, edgeFields, shapeFields, nameLabelsCard, PAGE_TEMPLATES, secTitle, docThumb, isDoc, uploadPdfFile, uploadImagesToLibrary };

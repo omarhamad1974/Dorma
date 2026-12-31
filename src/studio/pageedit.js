@@ -22,7 +22,7 @@ import { Store } from './store';
 import { SECTION_TYPES, OPT } from './data';
 import { isStylePage } from './styleguide';
 import { panelLevel, wordsOnly } from './roles';
-import { F, fieldsFor, Admin, IC, toast, touch, openPanel, secTitle, edgeFields } from './admin';
+import { F, fieldsFor, Admin, IC, toast, touch, openPanel, secTitle, edgeFields, nameSection } from './admin';
 import { edgesFor, edgeWords } from './edges';
 import { editSlots, matchText, matchMedia as matchPicture, locatePick, moveWithin, insertAt } from './pagetools';
 import { openQuickAdd, shortName } from './quickadd';
@@ -235,12 +235,12 @@ export function mountPageEdit(root, api) {
         done(cap(l.name) + (hid ? ' hidden from visitors.' : ' shown again.')); again(l.item);
       } else if (a === 'addAbove' || a === 'addBelow') {
         const list = l.list, below = a === 'addBelow';
-        openQuickAdd({ inModal: loc.host === 'modal', where: (below ? 'Below “' : 'Above “') + shortName(l.sec, secTitle) + '”', category: catAt(loc.host, loc.hostId), siblings: list, onAdd: (ns, entry) => {
+        openQuickAdd({ inModal: loc.host === 'modal', where: (below ? 'Below “' : 'Above “') + shortName(l.sec, secTitle) + '”', category: catAt(loc.host, loc.hostId), siblings: list, onAdd: (picked, entry) => nameSection(picked, entry, loc.host === 'modal' ? Store.draft.modals.find((m) => m.id === loc.hostId) : Store.draft.pages.find((p) => p.id === loc.hostId), list, (ns) => {
           beforeChange();
           const i = levelIndex(l); insertAt(list, i < 0 ? list.length : i + (below ? 1 : 0), ns); ns = Array.isArray(ns) ? ns[0] : ns;
           touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '” ' + (below ? 'below' : 'above') + '.');
           last = { ...last, sec: ns.id, part: 'section', text: '', mid: '', card: -1 }; again();
-        } });
+        }) });
       }
     };
     act = (a) => { if (actsOf(levels[at]).some((x) => x[0] === a)) ask(a); };
@@ -671,13 +671,13 @@ export function mountPageEdit(root, api) {
       if (!canShape(g.modal ? 'modals' : 'pages')) { toast('Your role can\'t add sections here.'); return; }
       const i = gapIndex(list, g), above = list[i - 1], below = list[i];
       const where = above && below ? 'Between “' + shortName(above, secTitle) + '” and “' + shortName(below, secTitle) + '”' : below ? 'Above “' + shortName(below, secTitle) + '”' : above ? 'Below “' + shortName(above, secTitle) + '”' : 'On this ' + (g.modal ? 'modal' : 'page');
-      openQuickAdd({ inModal: !!g.modal, where, category: catAt(g.modal ? 'modal' : 'page', g.modal || g.page || (D.site && D.site.homePage)), siblings: list, onAdd: (ns, entry) => {
+      openQuickAdd({ inModal: !!g.modal, where, category: catAt(g.modal ? 'modal' : 'page', g.modal || g.page || (D.site && D.site.homePage)), siblings: list, onAdd: (picked, entry) => nameSection(picked, entry, g.modal ? D.modals.find((m) => m.id === g.modal) : D.pages.find((p) => p.id === (g.page || (D.site && D.site.homePage))), list, (ns) => {
         beforeChange();
         insertAt(list, gapIndex(list, g), ns); ns = Array.isArray(ns) ? ns[0] : ns;
         touch(); dirty = true; Admin.focusSec && Admin.focusSec(ns.id); undoToast('Added “' + entry.label + '”.');
         last = { page: g.page || '', modal: g.modal || '', sec: ns.id, flow: '', item: -1, part: 'section', text: '', mid: '', card: -1 };
         const nl = locatePick(Store.draft, last); if (nl) render(last, nl);
-      } });
+      }) });
     },
     /** Who may add sections from the preview: on pages, in modals. */
     gaps: () => ({ page: canShape('pages'), modal: canShape('modals') }),

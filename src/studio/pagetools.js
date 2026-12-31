@@ -123,7 +123,7 @@ export function moveWithin(list, from, to) {
 /** Places a section can be moved to: every page, and every modal (which can't take a carousel). */
 export function moveTargets(cfg, sec) {
   const out = [];
-  ((cfg && cfg.pages) || []).forEach((p) => { if (p && typeof p === 'object') out.push({ key: 'page:' + p.id, kind: 'page', id: p.id, label: 'Page · ' + (P(p.title) || p.id) }); });
+  ((cfg && cfg.pages) || []).forEach((p) => { if (p && typeof p === 'object') out.push({ key: 'page:' + p.id, kind: 'page', id: p.id, label: 'Page · ' + (P(p.title) || p.id) + (p.tryout ? ' (only you see it)' : '') }); });
   if (!(sec && sec.type === 'heroCarousel'))
     ((cfg && cfg.modals) || []).forEach((m) => { if (m && typeof m === 'object') out.push({ key: 'modal:' + m.id, kind: 'modal', id: m.id, label: 'Pop-up · ' + (m.name || P(m.title) || m.id) }); });
   return out;
