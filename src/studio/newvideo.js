@@ -14,7 +14,7 @@ const MOST = 20;
     how it is made; the closing message too, unless an ad template wrote it (its phone, WhatsApp and website always stay). */
 export function emptyVideo(v) {
   const o = normalizeVideo(clone(v || {})), out = normalizeVideo(clone(VIDEO_DEFAULTS));
-  ['size', 'lang', 'style', 'custom', 'logo', 'logoAnim', 'logoSpot', 'logoSize', 'edgeSpace', 'overlays', 'music', 'volume', 'musicStart', 'fadeOut', 'record', 'subs', 'subsAt', 'subsSize', 'voice'].forEach((k) => { out[k] = o[k]; });
+  ['size', 'lang', 'style', 'custom', 'logo', 'logoAnim', 'logoSpot', 'logoSize', 'edgeSpace', 'lowFree', 'overlays', 'music', 'volume', 'musicStart', 'fadeOut', 'record', 'subs', 'subsAt', 'subsSize', 'voice'].forEach((k) => { out[k] = o[k]; });
   out.voice = { ...o.voice, on: false };
   if (o.ad.template) out.outro.contact = o.outro.contact; else out.outro = { ...o.outro, vo: out.outro.vo };
   return out;

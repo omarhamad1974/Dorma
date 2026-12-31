@@ -57,4 +57,10 @@ function aimField(D,s,imageId,onChange=()=>{}){
     h("div",{class:"mk-row"},clear,h("span",{class:"hint",text:s.aim?"The picture zooms in slowly towards the dot.":"Tap the picture where the zoom should end, for example on a logo or a detail."})));
 }
 
-export { looksField, aimField, lookSelect, videoLookField };
+/** The switch for a tall video: nothing written where Shorts, Reels and TikTok lay their own words and buttons. o.lowFree. */
+function lowField(o,changed){
+  return h("div",{class:"field wide"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:o.lowFree!==false,onchange:e=>{ o.lowFree=e.target.checked; changed(); }}),"Keep the bottom free for Shorts and Reels"),
+    h("span",{class:"hint",text:"Words, logo, stickers and subtitles stay above the lowest fifth of a 9:16 video, where the apps put the account name, the caption and their buttons."}));
+}
+
+export { lowField, looksField, aimField, lookSelect, videoLookField };

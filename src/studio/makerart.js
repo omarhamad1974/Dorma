@@ -5,7 +5,7 @@
    music mixed with Web Audio. Settings and timing come from maker.js. */
 import { cueAt, cueText, SUB_SCALE } from './subtitles';
 import { mediaItem, mediaUrl, mediaNode, overlayFor, logoVersionUrl, versionUrl, hexRgb } from './core';
-import { CMYK, partAt, musicLevel, edgeMargins } from './maker';
+import { CMYK, partAt, musicLevel, edgeMargins, lowRoom } from './maker';
 import { shownLetters } from './voiceover';
 import { brandFallback } from '../config';
 import { countText } from './videofx';
@@ -270,8 +270,8 @@ function logoBox(W,H,L,spot,{layout="full",rtl=false,hasImg=true,scale=1}={}){
 const onFrame = (layout,spot,W,H,rtl,hasImg) => layout==="frame"&&hasImg&&W>H*1.1&&spot[1]===(rtl?"l":"r");
 function drawLogo(g,W,H,L,spot,{alpha=1,layout="full",rtl=false,hasImg=true,scale=1}={}){
   const { img, w, h }=logoBox(W,H,L,spot,{layout,rtl,hasImg,scale}); if (!img) return;
-  const e=edgeMargins(W,H,L.edgeSpace), inset=onFrame(layout,spot,W,H,rtl,hasImg)?Math.min(W,H)*.04:0, px=e.x+inset, py=e.y+inset;
-  const x=spot[1]==="l"?px:spot[1]==="r"?W-px-w:(W-w)/2, y=spot[0]==="t"?py:H-py-h;
+  const e=edgeMargins(W,H,L.edgeSpace), inset=onFrame(layout,spot,W,H,rtl,hasImg)?Math.min(W,H)*.04:0, px=e.x+inset, py=e.y+inset, low=spot[0]==="b"?Math.max(py,lowRoom(W,H,L.lowFree)):py;
+  const x=spot[1]==="l"?px:spot[1]==="r"?W-px-w:(W-w)/2, y=spot[0]==="t"?py:H-low-h;
   g.save(); g.globalAlpha=clamp01(alpha); try { g.drawImage(img,x,y,w,h); } catch { /* not ready */ } g.restore();
 }
 
@@ -286,7 +286,7 @@ function drawCard(g,W,H,c,L,a=DONE){
   const pic=(x,y,w,h)=>{ cover(g,img,x,y,w,h,{scale:a.img,fx:clamp01((c.fx??.5)+(a.fxd||0)),fy:clamp01((c.fy??.5)+(a.fyd||0)),dx:a.imgDx*w,dy:(a.imgDy||0)*h,alpha:a.imgAlpha,to}); if (c.overlay) drawOverlay(g,c.overlay,x,y,w,h,rtl);
     if (a.shine>0&&a.shine<1) shine(g,x,y,w,h,a.shine,rtl); };
   const logoTop=(c.logoSpot||"").startsWith("t"), logoBottom=(c.logoSpot||"").startsWith("b"), logoRoom=Math.max(m*.15,logoBox(W,H,L,c.logoSpot,{layout:c.layout,rtl,hasImg:!!img}).h+m*.05);
-  const head=Y+(logoTop?logoRoom:0), foot=Y+Math.max(logoBottom?logoRoom:0,c.foot||0);   // where words may start and must stop
+  const head=Y+(logoTop?logoRoom:0), low=Math.max(Y,lowRoom(W,H,L.lowFree)), foot=low+Math.max(logoBottom?logoRoom:0,c.foot||0), more=(low-Y)/H;   // where words may start and must stop
   let layout=c.layout||"full";
   if (!img&&["full","band","split","frame","poster","stripe","plain","reveal","duo","pip"].includes(layout)) layout="bold";
   g.save();
@@ -297,7 +297,7 @@ function drawCard(g,W,H,c,L,a=DONE){
   }
   else if (layout==="band"){
     const tw=W-2*X, need=words(g,{x:X,y:0,w:tw,h:H,W,H},c,L,a,{draw:false})+M+foot;
-    const bh=Math.max(H*.3,Math.min(H*.62,need)), off=(1-E.out(a.panel))*bh;
+    const bh=Math.max(H*.3,Math.min(H*(.62+more*.6),need)), off=(1-E.out(a.panel))*bh;
     fillBg(g,W,H,L); pic(0,0,W,H-bh+off+2);
     g.fillStyle=L.bg; g.fillRect(0,H-bh+off,W,bh);
     g.fillStyle=L.accent; const sw=W*E.out(a.panel); g.fillRect(rtl?W-sw:0,H-bh+off-m*.012,sw,m*.012);
@@ -308,7 +308,7 @@ function drawCard(g,W,H,c,L,a=DONE){
     if (wide){ const iw=W*.5, ix=rtl?W-iw:0, tx=rtl?0:iw; pic(ix,0,iw,H);
       const pw=(W-iw)*E.out(a.panel); g.fillStyle=L.bg; g.fillRect(rtl?tx+(W-iw)-pw:tx,0,pw,H);
       words(g,{x:rtl?X:tx+M,y:head,w:W-iw-M-X,h:H-head-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
-    else { const need=words(g,{x:X,y:0,w:W-2*X,h:H,W,H},c,L,a,{draw:false})+M+foot, ih=H-Math.max(H*.48,Math.min(H*.64,need)); pic(0,0,W,ih); const ph=(H-ih)*E.out(a.panel); g.fillStyle=L.bg; g.fillRect(0,ih,W,ph);
+    else { const need=words(g,{x:X,y:0,w:W-2*X,h:H,W,H},c,L,a,{draw:false})+M+foot, ih=H-Math.max(H*.48,Math.min(H*(.64+more*.5),need)); pic(0,0,W,ih); const ph=(H-ih)*E.out(a.panel); g.fillStyle=L.bg; g.fillRect(0,ih,W,ph);
       g.fillStyle=L.accent; g.fillRect(rtl?W-W*E.out(a.panel)*.3:0,ih,W*E.out(a.panel)*.3,m*.012);
       words(g,{x:X,y:ih+M,w:W-2*X,h:H-ih-M-foot,W,H},c,L,a,{color:L.text,accent:L.accent,anchor:"middle"}); }
   }
@@ -353,7 +353,7 @@ function drawCard(g,W,H,c,L,a=DONE){
   else if (layout==="stripe"){
     /* the picture fills it; a slanted colour panel comes in from the bottom (or the side on wide pictures) with three CMYK stripes on its edge */
     g.fillStyle="#05070d"; g.fillRect(0,0,W,H); pic(0,0,W,H);
-    const e=E.out(a.panel), k=m*.22, tall=wide?0:Math.max(H*.46,Math.min(H*.64,words(g,{x:X,y:0,w:W-2*X,h:H,W,H},c,L,a,{draw:false})+m*.12+foot));
+    const e=E.out(a.panel), k=m*.22, tall=wide?0:Math.max(H*.46,Math.min(H*(.64+more*.5),words(g,{x:X,y:0,w:W-2*X,h:H,W,H},c,L,a,{draw:false})+m*.12+foot));
     g.save(); if (rtl){ g.translate(W,0); g.scale(-1,1); }
     if (wide){ const pw=W*.55*e, x0=W-pw;
       g.fillStyle=L.bg; g.beginPath(); g.moveTo(x0+k,0); g.lineTo(W,0); g.lineTo(W,H); g.lineTo(x0-k*.2,H); g.closePath(); g.fill();
@@ -513,7 +513,7 @@ function drawSticker(g,W,H,st,L,a,rtl){
     const ft=fitText(g,rtl?st.text:st.text.toUpperCase(),{maxW:bw*.5,size:bh*.55,min:bh*.3,lines:1,weight:800,fam}); g.font=fontOf(800,ft.size,fam); g.fillText(ft.lines[0]||"",0,cy+bh*.03);
     g.restore(); return;
   }
-  const x=right?W-X-r:X+r, y=row==="t"?Y+r+m*.02:row==="m"?H*.42:H-Y-r-m*.14;
+  const x=right?W-X-r:X+r, y=row==="t"?Y+r+m*.02:row==="m"?H*.42:H-Math.max(Y+m*.14,lowRoom(W,H,L.lowFree))-r;
   g.translate(x,y); g.rotate((right?.18:-.18)+wob); g.scale(k,k);
   g.shadowColor="rgba(0,0,0,.32)"; g.shadowBlur=m*.025; g.shadowOffsetY=m*.008; g.fillStyle=fill;
   if (st.shape==="burst"){ const n=16; g.beginPath(); for (let i=0;i<n*2;i++){ const rr=i%2?r*.8:r, an=i*Math.PI/n; g.lineTo(Math.cos(an)*rr,Math.sin(an)*rr); } g.closePath(); g.fill(); }
@@ -576,7 +576,7 @@ function drawOutro(g,W,H,R,local,dur){
   const C=o.contact||{}, LBL=rtl?{ phone:"اتصل", whatsapp:"واتساب", web:"" }:{ phone:"Call", whatsapp:"WhatsApp", web:"" };
   const rows=["phone","whatsapp","web"].filter(k=>(C[k]||"").trim()).map(k=>({ k, label:LBL[k], value:C[k].trim() }));
   const rowH=m*.058, cH=rows.length?m*.06+rows.length*rowH:0;
-  const block=lh+(lh?m*.07:0)+tH+cH, y0=(H-block)/2;
+  const block=lh+(lh?m*.07:0)+tH+cH, y0=Math.max(m*.06,Math.min((H-block)/2,H-lowRoom(W,H,L.lowFree)-block));
   if (lg&&lg.img){ const q=E.out(step(local,0,.7)); g.save(); g.globalAlpha=q; g.drawImage(lg.img,(W-lw)/2,y0+(1-q)*m*.03,lw,lh); g.restore(); }
   const a={ panel:E.out(step(local,.3,.8)), title:E.out(step(local,.35,.7)), text:E.out(step(local,.65,.7)), cta:E.out(step(local,.9,.6)) };
   words(g,{x:edgeMargins(W,H,L.edgeSpace).x,y:y0+lh+(lh?m*.07:0),w:W-2*edgeMargins(W,H,L.edgeSpace).x,h:tH,W,H},card,L,{...DONE,...a,ta:R.ta||"fade",local:local-.1},{color,accent:L.accent,align:"center",anchor:"top",big:1.05,dim:.92});
@@ -619,6 +619,8 @@ function drawPart(g,W,H,R,part,local){
   if (c.subs&&isVideoEl(c.img)) drawSubs(g,W,H,c,R.look,c.img.currentTime||0);
   drawVoiceLine(g,W,H,R,c.vo,local);
 }
+/** How much higher words over the slide's title sit when the bottom of a tall video is kept free. */
+const lowShift = (W,H,L) => Math.max(0,lowRoom(W,H,L.lowFree)-edgeMargins(W,H,L.edgeSpace).y);
 /** The voiceover's sentence (R.voice = where, look, size, how it arrives; vo = voOf the scene). The lines keep their place while the words arrive. */
 function drawVoiceLine(g,W,H,R,vo,local){
   const V=R.voice; if (!V||!vo||!vo.line) return;
@@ -627,7 +629,7 @@ function drawVoiceLine(g,W,H,R,vo,local){
   const f=fitText(g,vo.line,{maxW:Math.min(W-2*M.x,m*1.35),size:m*(SUB_SCALE[V.size]||SUB_SCALE.m)*1.25,min:m*.03,lines:4,weight:600,fam});
   g.save(); g.font=fontOf(600,f.size,fam); g.textBaseline="middle"; g.direction=ar?"rtl":"ltr"; g.textAlign=ar?"right":"left";
   g.globalAlpha*=clamp01((local-Math.max(0,vo.delay+vo.show))/.25);
-  const lh=f.size*(ar?1.6:1.4), pad=f.size*.45, bh=f.lines.length*lh, y0=V.at==="top"?Math.max(M.y*1.9,H*.12):V.at==="middle"?(H-bh)/2:H*(W>H?.63:.74)-bh;   // the lower part stays above the slide title
+  const lh=f.size*(ar?1.6:1.4), pad=f.size*.45, bh=f.lines.length*lh, y0=V.at==="top"?Math.max(M.y*1.9,H*.12):V.at==="middle"?(H-bh)/2:H*(W>H?.63:.74)-lowShift(W,H,L)-bh;   // the lower part stays above the slide title
   f.lines.forEach((ln,i)=>{ if (left<=0) return;
     const now=ln.slice(0,left).trimEnd(); left-=ln.length+1;
     const full=g.measureText(ln).width, w=g.measureText(now).width, x=ar?W/2+full/2:W/2-full/2, y=y0+i*lh+lh/2;
@@ -642,7 +644,7 @@ function drawSubs(g,W,H,c,L,t){
   const m=Math.min(W,H), ar=/[\u0600-\u06FF]/.test(text), fam=ar?L.arabic:L.body, maxW=W*.86;
   const f=fitText(g,text,{maxW,size:m*(SUB_SCALE[S.size]||SUB_SCALE.m)*1.15,min:m*.03,lines:3,weight:600,fam});
   g.save(); g.font=fontOf(600,f.size,fam); g.textAlign="center"; g.textBaseline="middle"; g.direction=ar?"rtl":"ltr";
-  const lh=f.size*(ar?1.55:1.32), pad=f.size*.45, bh=f.lines.length*lh, y0=S.at==="top"?H*.1:S.at==="middle"?(H-bh)/2:H*.74-bh; // bottom stays above the slide title
+  const lh=f.size*(ar?1.55:1.32), pad=f.size*.45, bh=f.lines.length*lh, y0=S.at==="top"?H*.1:S.at==="middle"?(H-bh)/2:H*.74-lowShift(W,H,L)-bh; // bottom stays above the slide title
   f.lines.forEach((ln,i)=>{ const y=y0+i*lh+lh/2, w=g.measureText(ln).width;
     if (S.look!=="shadow"){ g.fillStyle=S.look==="accent"?(L.accent||"#ffcb08"):"rgba(0,0,0,.72)"; roundRect(g,W/2-w/2-pad,y-lh/2,w+pad*2,lh,f.size*.25); g.fill(); }
     if (S.look==="shadow"){ g.shadowColor="rgba(0,0,0,.95)"; g.shadowBlur=f.size*.35; g.shadowOffsetY=f.size*.06; }
@@ -959,8 +961,8 @@ async function loadFontsFor(look){
   await Promise.all(fams.flatMap(f=>[400,500,600,700].map(w=>document.fonts.load(fontOf(w,40,f),"Aa أب").catch(()=>null))));
 }
 /** The look for drawing: colours, fonts, logos. */
-function lookFrom(colors,logos,logoSize,edgeSpace=1){
-  return { ...colors, onAccent:colors.accent&&isLightHex(colors.accent)?"#0b1630":"#ffffff", logoSize, edgeSpace,
+function lookFrom(colors,logos,logoSize,edgeSpace=1,lowFree=false){
+  return { ...colors, onAccent:colors.accent&&isLightHex(colors.accent)?"#0b1630":"#ffffff", logoSize, edgeSpace, lowFree,
     logoFixed:logos.fixed||null, logoWhite:logos.white||null, logoColour:logos.colour||null };
 }
 const isLightHex = hex => { const c=hexRgb(hex); return !!c && (0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255>.6; };

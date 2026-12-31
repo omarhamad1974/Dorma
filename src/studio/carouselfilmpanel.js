@@ -15,7 +15,8 @@ import { captionSource } from './carousel';
 import { wordsAndDay } from './wordsday';
 import { adName, adById, shapeFit } from './adcarousels';
 import { adPreview } from './adpreview';
-import { FILM_MAX, normalizeFilm, filmLangs, filmSize, filmSig, formatFor, withVoices, filmParts, filmedParts, voiceVideo, voiceCount } from './carouselfilmplan';
+import { lowField } from './videofxpanel';
+import { FILM_MAX, normalizeFilm, filmLangs, filmSize, filmSig, formatFor, filmedCarousel, filmParts, filmedParts, FILM_FLOWS, hasFlows, voiceVideo, voiceCount } from './carouselfilmplan';
 import { voiceCard } from './voicepanel';
 import { videoSound } from './voicesound';
 import { voOf } from './voiceover';
@@ -58,7 +59,7 @@ function cannot() {
 const withCarousel = (D, a) => ({ ...D, adCarousels: (D.adCarousels || []).map((x) => (x && x.id === a.id ? a : x)) });
 /** Films the carousel once. on(seconds, about) tells how far it is. Gives the video, or null when stopped. */
 async function film(a0, f, lang, { signal, on, note }) {
-  const D = Store.draft, a = withVoices(D, a0, f, lang), { w, h: hh, view } = filmSize(f.shape), src = location.origin + location.pathname + '?dpreview=1#_ad/' + encodeURIComponent(a.id);
+  const D = Store.draft, a = filmedCarousel(D, a0, f, lang), { w, h: hh, view } = filmSize(f.shape), src = location.origin + location.pathname + '?dpreview=1#_ad/' + encodeURIComponent(a.id);
   /* The carousel being filmed has to be on screen: a 3D object rests when nobody can see it. */
   const frame = h('iframe', { title: 'The carousel being filmed', tabindex: '-1' }), stage = h('div', { class: 'flm-stage' }, frame), say = h('p', { role: 'status', text: 'Getting the pictures and fonts ready…' }), bar = h('div', { class: 'mk-prog' }, h('i'));
   const over = h('div', { class: 'flm-over', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Making the video' }, h('div', { class: 'flm-box' }, h('b', { text: 'Making the video' + (siteLangs().length > 1 ? ' · ' + LANG_NAME[lang] : '') }), stage, bar, say,
@@ -84,7 +85,7 @@ async function film(a0, f, lang, { signal, on, note }) {
       return s.audio ? s : { ...s, audio: new AudioBuffer({ numberOfChannels: 2, length: Math.max(1, Math.ceil(secs * 48000)), sampleRate: 48000 }), mixed: true }; };
     /* the sentence on screen, when it is asked for */
     let drawAt = F.drawAt;
-    if (f.voice.on && f.voice.caption) { const colors = styleColors(D, 'site'); await loadFontsFor(colors); const R = { voice: f.voice, look: lookFrom(colors, {}, 1) };
+    if (f.voice.on && f.voice.caption) { const colors = styleColors(D, 'site'); await loadFontsFor(colors); const R = { voice: f.voice, look: lookFrom(colors, {}, 1, 1, f.shape === 'vertical' && f.lowFree) };
       drawAt = async (g, t) => { await F.drawAt(g, t); if (!g) return; const p = filmedParts(D, a, F.starts, longest).parts.pop(), x = p && voOf(V, S[p.index]); if (x) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); drawVoiceLine(g, w, hh, R, x, t - p.start); g.restore(); } }; }
     const about = Math.min(FILM_MAX, F.length), longest = Math.min(FILM_MAX, F.length * 1.6 + 10), { renderSmooth } = await import('./smoothvideo');
     const r = await renderSmooth({ w, h: hh, tl: { total: longest } }, { drawAt, until: F.over, audio, volume: f.volume, musicStart: f.musicStart, fadeOut: f.fadeOut, bitrate: videoBitrate(about * 1.1, { audio: !!audio }), signal,
@@ -108,7 +109,7 @@ export function panelFilm(body, a) {
     const say = (s) => { hush(); const lang = shown(), x = voOf(voiceVideo(a, f, lang), s), m = x && x.file && mediaItem(D, x.file); if (!m) return; wait = setTimeout(() => { if (!pv.isConnected) return; heard = new Audio(mediaUrl(m)); heard.volume = Math.min(1, f.voice.volume); heard.playbackRate = x.rate; heard.play().catch(() => {}); }, (0.7 + x.delay) * 1000); };
     const slidesOf = () => voiceVideo(a, f, shown()).slides;
     const onAt = (i, step, again) => { if (again) { all = true; last = -1; } if (!all || i === last) return; if (i < last) { all = false; return; } last = i; say(slidesOf()[i]); };
-    const pv = adPreview(a, { onAt, cfgOf: () => withCarousel(D, withVoices(D, a, f, shown())), shapes: false, bare: true, shapeOf: () => filmSize(f.shape).view, langOf: shown, note: 'Plays as the video will. Press Play all to hear the voices too. The logo and the music are added when it is made.' });
+    const pv = adPreview(a, { onAt, cfgOf: () => withCarousel(D, filmedCarousel(D, a, f, shown())), shapes: false, bare: true, shapeOf: () => filmSize(f.shape).view, langOf: shown, note: 'Plays as the video will. Press Play all to hear the voices too. The logo and the music are added when it is made.' });
     right.append(card('Preview', pv));
 
     const setBox = h('div'), makeBox = h('div'), outBox = h('div');
@@ -121,14 +122,16 @@ export function panelFilm(body, a) {
         f.lang === 'both' ? h('span', { class: 'chips', role: 'group', 'aria-label': 'Language of the voices below' }, ...langs.map((l) => h('button', { type: 'button', class: 'chip' + (l === shown() ? ' on' : ''), 'aria-pressed': String(l === shown()), text: LANG_NAME[l], onclick: () => { FS.lang = l; hush(); drawSet(); changed(); } }))) : null,
         n ? h('button', { class: 'btn sm', type: 'button', text: n === 1 ? 'Keep this voice with its service' : 'Keep these ' + n + ' voices with their services', title: 'The next video about them then has these recordings', onclick: () => { const k = keepVoices(D, a.slides); touch(); drawMore(); toast(k === 1 ? 'Kept. The next video about that service has it.' : 'Kept with ' + k + ' services. The next video about them has these voices.'); } }) : null].filter(Boolean)); };
       drawMore();
-      return voiceCard(v, { refresh: () => { drawOut(); drawMake(); }, redraw: again, more, onSave: () => { touch(); save(); drawMore(); }, timeline: () => filmParts(D, withVoices(D, a, f, shown())), wordsOf: (s) => slideWords(s, shown()), pause: () => { hush(); all = false; },
+      return voiceCard(v, { refresh: () => { drawOut(); drawMake(); }, redraw: again, more, onSave: () => { touch(); save(); drawMore(); }, timeline: () => filmParts(D, filmedCarousel(D, a, f, shown())), wordsOf: (s) => slideWords(s, shown()), pause: () => { hush(); all = false; },
         playScene: (_s, _e, s) => { all = false; const i = v.slides.indexOf(s); if (i >= 0) { pv._go(i, { stay: true }); say(s); } } });
     };
     const drawSet = () => setBox.replaceChildren(
       card('Saved settings', setsRow({ read: () => readSet(D, a, { film: f }), use: (s) => { if (!s) return; applySet(D, a, s); M.films[a.id] = filmWith(f, s); save(); touch(); openPanel('carouselLib'); toast('“' + s.name + '” is on this video.'); } })),
       card('Shape and language', h('div', { class: 'fields' },
-        h('div', { class: 'field wide' }, h('label', { text: 'Shape' }), chips(f, 'shape', VIDEO_SIZES.map(([k, l, w, hh]) => [k, l.split(' · ')[0], l + ' · ' + w + '×' + hh]), changed), h('span', { class: 'hint', text: '9:16 for Reels and Stories, 4:5 for the feed, 16:9 for LinkedIn and YouTube.' })),
+        h('div', { class: 'field wide' }, h('label', { text: 'Shape' }), chips(f, 'shape', VIDEO_SIZES.map(([k, l, w, hh]) => [k, l.split(' · ')[0], l + ' · ' + w + '×' + hh]), () => { drawSet(); changed(); }), h('span', { class: 'hint', text: '9:16 for Reels and Stories, 4:5 for the feed, 16:9 for LinkedIn and YouTube.' })),
         langs.length > 1 ? h('div', { class: 'field wide' }, h('label', { text: 'Language' }), chips(f, 'lang', [...langs.map((l) => [l, LANG_NAME[l]]), ['both', 'Both, one video each']], () => { hush(); drawSet(); changed(); })) : null,
+        hasFlows(D, a) ? h('div', { class: 'field wide' }, h('label', { text: 'The flows of this carousel' }), chips(f, 'flows', FILM_FLOWS.filter((x) => x[0] !== 'steps' || a.source !== 'tree').map(([k, l, t]) => [k, l, t]), () => { hush(); drawSet(); changed(); }), h('span', { class: 'hint', text: (FILM_FLOWS.find((x) => x[0] === f.flows) || FILM_FLOWS[0])[2] })) : null,
+        f.shape === 'vertical' ? lowField(f, () => { save(); changed(); }) : null,
         h('div', { class: 'field' }, h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: f.logo, onchange: (e) => { f.logo = e.target.checked; save(); changed(); } }), 'Show the logo in the corner')))),
       drawVoice(), musicCard(f, { refresh: () => { drawOut(); }, redraw: () => { drawSet(); drawOut(); } }));
 

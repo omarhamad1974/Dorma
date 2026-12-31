@@ -19,7 +19,7 @@ import { VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
 import { makerSubs, subsOf, SUB_PLACES, SUB_SIZES } from './subtitles';
-import { looksField, aimField, videoLookField } from './videofxpanel';
+import { looksField, aimField, videoLookField, lowField } from './videofxpanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, drawCard, smoothOk } from './makerart';
 import { VOICE_CAT, voOf } from './voiceover';
 import { servicePick } from './servicepick';
@@ -184,7 +184,7 @@ async function buildVideo(D,v,sources){
   const colors=styleColors(D,v.style,v.custom);
   await loadFontsFor(colors);
   const logos=await loadLogos(D,v.logo,{frames:v.logoAnim==="draw",accent:colors.accent});
-  const look={ ...lookFrom(colors,logos,v.logoSize,v.edgeSpace), textX:v.textX, textY:v.textY };
+  const look={ ...lookFrom(colors,logos,v.logoSize,v.edgeSpace,v.lowFree), textX:v.textX, textY:v.textY };
   const byKey=new Map(sources.map(s=>[s.key,s]));
   const steps=v.layout==="steps"?v.slides.map(s=>({ title:(s.title[lang]||"").trim() })):null;
   const stepsTitle=v.layout==="steps"?((v.stepsTitle[lang]||"").trim()||(v.from&&v.from.label[lang])||""):"";
@@ -291,6 +291,7 @@ function panelVideo(body){
         videoLookField(D,v,v.slides.map(s=>s.image).filter(Boolean),()=>{ save(); redraw(); }),
         looksField(v,{ onChange:()=>{ save(); redraw(); } }),
         h("div",{class:"field wide"},h("label",{text:"Size"}),chips(v,"size",VIDEO_SIZES.map(([k,l,w,hh])=>[k,l.split(" · ")[0],l+" · "+w+"×"+hh]),redraw)),
+        v.size==="vertical"?lowField(v,()=>{ save(); refresh(); }):null,
         langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(v,"lang",langs.map(l=>[l,LANG_NAME[l]]),redraw)):null,
         choice(v,"layout","Slide layout",VIDEO_LAYOUTS,{onChange:()=>redraw()}),
         v.layout==="steps"?h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:v.stepLine,onchange:e=>{ v.stepLine=e.target.checked; save(); refresh(); }}),"A line joins the steps as each one lights up")):null,
@@ -453,7 +454,7 @@ function panelVideo(body){
         const titles=v.slides.map(x=>(x.title[lang]||"").trim()).filter(Boolean), steps=(titles.length>1?titles:[1,2,3,4].map(n=>(rtl?"شريحة ":"Slide ")+n)).slice(0,6).map(x=>({title:x}));
         drawCard(g,W,H,{ layout, img, after:img2, fx:.5, fy:.5, rtl, logoSpot:S.logoSpot||"tr", title:layout==="quote"?(rtl?"اسم العميل":"Client's name"):(titles[0]||(rtl?"العنوان هنا":"Your title here")),
           text:layout==="quote"?(rtl?"كلمات العميل الحقيقية تظهر هنا.":"Your client's real words appear here."):"", cta:["steps","reveal"].includes(layout)?"":w(A.cta), badge:layout==="offer"?w(A.badge):"",
-          beforeLabel:w(A.before||{en:"Before",ar:"قبل"}), afterLabel:w(A.after||{en:"After",ar:"بعد"}), steps, cur:1, stepsTitle:"" },lookFrom(colors,logos,S.logoSize||v.logoSize,S.edgeSpace||v.edgeSpace),{prog:.5});
+          beforeLabel:w(A.before||{en:"Before",ar:"قبل"}), afterLabel:w(A.after||{en:"After",ar:"بعد"}), steps, cur:1, stepsTitle:"" },lookFrom(colors,logos,S.logoSize||v.logoSize,S.edgeSpace||v.edgeSpace,v.lowFree),{prog:.5});
       }
     }
     /* ---- this video: start a new one, from a service, a slider or flow, or your own pictures ---- */
@@ -462,7 +463,7 @@ function panelVideo(body){
     /** Slides of a slider or flow: into a new video, or (update) into this one again. */
     function useStory(st,opts,update){
       const go=()=>{ if (!update) newOne();
-        v.slides=slidesFromStory(st,opts); v.from={ key:st.key, kind:st.kind, label:{...st.label}, text:opts.text, timing:opts.timing };
+        v.slides=slidesFromStory(st,opts); v.from={ key:st.key, kind:st.kind, label:{...st.label}, text:opts.text, timing:opts.timing, flows:!!opts.flows };
         if (st.kind==="flow"&&!v.slides.some(x=>x.image)) v.layout="steps";
         if (!v.name) v.name=st.label.en||st.label.ar||"";
         if (v.layout==="steps"&&!v.stepsTitle.en&&!v.stepsTitle.ar) v.stepsTitle={...st.label};
@@ -485,10 +486,11 @@ function panelVideo(body){
         make.onclick=()=>{ const R=serviceVideo(D,S); if (!R.slides.length) return; newOne(); v.slides=normalizeVideo({slides:R.slides}).slides; v.from=R.from; v.name=R.name; if (R.voices) v.voice.on=true;
           toast("Made "+R.slides.length+(R.slides.length===1?" slide":" slides")+" from "+R.name+". Change any of them below."); isNew(); };
         box.append(servicePick(S,{ words:false, onChange:check }),h("div",{class:"mk-row"},make,cancel(),say)); };
-      const story=()=>{ const opts={ text:"lede", timing:true };
+      const story=()=>{ const opts={ text:"lede", timing:true, flows:!!VS.flows };
         if (!stories.length){ box.append(h("p",{class:"hint",text:"No carousels, news sliders or flows on the site yet."}),h("div",{class:"mk-row"},cancel())); return; }
         box.append(h("div",{class:"fields"},
           h("div",{class:"field wide"},h("label",{text:"Words under each title"}),chips(opts,"text",STORY_TEXT.map(([k,l])=>[k,l]),()=>{})),
+          stories.some(st=>st.slides.some(x=>(x.steps||[]).length))?h("div",{class:"field wide"},h("label",{text:"The flows of a carousel"}),chips(opts,"flows",[[false,"Leave them out"],[true,"Show them"]],()=>{ VS.flows=opts.flows; }),h("span",{class:"hint",text:"Show them: each button of a slide’s flow becomes a slide of its own, with its picture and words, right after the slide it belongs to."})):null,
           h("div",{class:"field"},h("label",{class:"toggle"},h("input",{type:"checkbox",checked:opts.timing,onchange:e=>{ opts.timing=e.target.checked; }}),"Keep each slide's seconds from the site"),h("span",{class:"hint",text:"Between "+LIMITS.slideMin+" and "+LIMITS.slideMax+" s each in a video."}))),
           h("div",{class:"mk-add-bar"},h("span",{class:"grow hint",text:"Pick one: each slide or step becomes a video slide, in the same order. The one on the site never changes."}),cancel()),
           h("div",{class:"mk-src"},sourceSelect(stories.map(st=>({ key:st.key, group:st.group, label:(st.label[lang]||st.label.en||st.label.ar)+" · "+st.slides.length+(st.kind==="flow"?" steps":" slides") })),
@@ -502,7 +504,7 @@ function panelVideo(body){
         if (!v.slides.length){ ask(); const b=back(); if (b) box.append(h("div",{class:"mk-row"},b)); return; }
         if (VS.start){ ask(); return; }
         if (v.from) box.append(h("div",{class:"mk-row mk-from"},h("span",{class:"grow"},"Made from ",h("b",{text:v.from.label[lang]||v.from.label.en||v.from.label.ar})),
-          !site?null:from?h("button",{class:"btn sm",type:"button",text:"Update from the site",title:"Takes the slides again from the site as they are now (your changes to these slides are replaced)",onclick:()=>useStory(from,{text:v.from.text,timing:v.from.timing},true)}):h("span",{class:"hint",text:"No longer on the site"})));
+          !site?null:from?h("button",{class:"btn sm",type:"button",text:"Update from the site",title:"Takes the slides again from the site as they are now (your changes to these slides are replaced)",onclick:()=>useStory(from,{text:v.from.text,timing:v.from.timing,flows:v.from.flows},true)}):h("span",{class:"hint",text:"No longer on the site"})));
         box.append(h("div",{class:"mk-row"},h("button",{class:"btn sm primary",type:"button",html:IC.plus+"Start a new video",onclick:()=>{ VS.start="ask"; draw(); }}),back()),
           h("span",{class:"hint",text:"Starting a new one keeps this video, so you can bring it back."}));
       };

@@ -9,6 +9,8 @@ import { inLang, stripMd, socialSources, FORMATS, PLATFORMS } from './social';
 import { adCarousels, adName } from './adcarousels';
 import { AD_DEFAULTS, normalizeAd, normalizeAdTemplate } from './adtemplates';
 import { lookOf, aimOf } from './videofx';
+import { stepScene } from './stepslides';
+import { slideFlowHidden } from './hidebuttons';
 import { VOICE_DEFAULTS, normalizeVoice, normalizeVo, voNeed } from './voiceover';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
@@ -154,14 +156,20 @@ const flowName = f => typeof f.name==="string"?{en:f.name,ar:""}:plainTx(f.name)
 /** What text goes under each slide's title when a slider becomes a video. */
 const STORY_TEXT = [["lede","The slide's short paragraph"],["flow","The slide's flow buttons, as one line"],["none","No text"]];
 /** Every slider and flow on the site that can become a video: hero carousels (each slide), flows (each step) and the
-    news slider (its newest posts). { key, kind, group, label{en,ar}, slides:[{key, title, text, flowLine, image, seconds}] } */
+    news slider (its newest posts). { key, kind, group, label{en,ar}, slides:[{key, title, text, flowLine, steps, image, seconds}] }
+    steps = the buttons of a carousel slide's flow, each with its words and picture, for "its flows as slides". */
 function storySources(cfg){
   const out=[], flows=new Map((cfg.flows||[]).map(f=>[f.id,f])), M=cfg.motion||{}, G=M.slideTiming||{};
   const flowLine=id=>{ const f=flows.get(id||""); if (!f) return {en:"",ar:""}; const items=(f.items||[]).filter(it=>it&&!it.hidden&&it.kind!=="icon"&&it.kind!=="svg"&&it.kind!=="note");
     return { en:items.map(it=>plainTx(it.label).en).filter(Boolean).join(" · "), ar:items.map(it=>plainTx(it.label).ar).filter(Boolean).join(" · ") }; };
-  const carSlides=(s,pre)=>(s.slides||[]).filter(x=>x&&!x.hidden).map((x,i)=>{ const own=x.timing&&+x.timing.duration, car=s.timing&&+s.timing.duration;
-    return { key:pre+":"+i, title:plainTx(x.title), text:plainTx(x.lede), eyebrow:plainTx(x.eyebrow), flowLine:flowLine(x.flowId||s.flowId),
-      image:x.media||s.defaultMedia||"", seconds:own>0?own:car>0?car:(+G.duration>0?+G.duration:+M.slideDuration||7) }; }).filter(x=>hasTx(x.title)||x.image);
+  const inTongue=l=>({ ...cfg, categories:(cfg.categories||[]).map(c=>c&&({...c,text:inLang(c.text,l)})), modals:(cfg.modals||[]).map(m=>m&&({...m,text:inLang(m.text,l)})) }), EN=inTongue("en"), AR=inTongue("ar");
+  const stepWords=(it,pic)=>{ const say=(C,l)=>stepScene(C,{...it,label:inLang(it.label,l),detail:inLang(it.detail,l),ctaLabel:""}), en=say(EN,"en"), ar=say(AR,"ar"); return { title:{en:en.label,ar:ar.label}, text:{en:en.line,ar:ar.line}, image:en.media||pic }; };
+  /* a flow the whole carousel shares is told once, after the first slide that has it */
+  const stepsOf=(s,x,told)=>{ const id=slideFlowHidden(s,x)?"":x.flowId||s.flowId||"", f=flows.get(id); if (!f||told.has(id)) return []; told.add(id);
+    return (f.items||[]).filter(it=>it&&!it.hidden&&it.kind!=="note").map((it,i)=>({ key:"fs:"+f.id+":"+(it.id||i), ...stepWords(it,x.media||s.defaultMedia||"") })).filter(q=>hasTx(q.title)); };
+  const carSlides=(s,pre)=>{ const told=new Set(); return (s.slides||[]).filter(x=>x&&!x.hidden).map((x,i)=>{ const own=x.timing&&+x.timing.duration, car=s.timing&&+s.timing.duration;
+    return { key:pre+":"+i, title:plainTx(x.title), text:plainTx(x.lede), eyebrow:plainTx(x.eyebrow), flowLine:flowLine(x.flowId||s.flowId), steps:stepsOf(s,x,told),
+      image:x.media||s.defaultMedia||"", seconds:own>0?own:car>0?car:(+G.duration>0?+G.duration:+M.slideDuration||7) }; }).filter(x=>hasTx(x.title)||x.image); };
   /* My carousels first (adcarousels.js) */
   adCarousels(cfg).forEach(a=>{ const slides=carSlides(a,"as:"+a.id);
     if (slides.length) out.push({ key:"ad:"+a.id, kind:"carousel", group:"Your carousels", label:{ en:adName(a), ar:"" }, page:a.linkPage||"", ad:true, slides }); });
@@ -191,9 +199,10 @@ function storySources(cfg){
   });
   return out;
 }
-/** Video slides from a slider or flow. text: lede | flow | none. timing: keep each slide's own seconds from the site. */
-function slidesFromStory(story,{ text="lede", timing=true }={}){
-  return (story&&story.slides||[]).map(x=>({ key:x.key, title:{...x.title},
+/** Video slides from a slider or flow. text: lede | flow | none. timing: keep each slide's own seconds from the site.
+    flows: a carousel's flow buttons become slides of their own, after the slide they belong to. */
+function slidesFromStory(story,{ text="lede", timing=true, flows=false }={}){
+  return (story&&story.slides||[]).flatMap(x=>[x,...(flows?x.steps||[]:[])]).map(x=>({ key:x.key, title:{...x.title},
     text:text==="none"?{en:"",ar:""}:text==="flow"&&hasTx(x.flowLine)?{...x.flowLine}:{...x.text},
     showText:text!=="none", image:x.image||"", seconds:timing&&+x.seconds>0?Math.max(LIMITS.slideMin,Math.min(LIMITS.slideMax,+x.seconds)):"" }));
 }
@@ -201,7 +210,7 @@ function slidesFromStory(story,{ text="lede", timing=true }={}){
 /* ---------- video settings ---------- */
 const VIDEO_DEFAULTS = {
   name:"", size:"vertical", lang:"en", layout:"full", anim:"zoom", motion:"auto", textAnim:"fade", textX:"auto", textY:"auto", look:"", stepLine:true, style:"site", custom:{ bg:"#0b1630", bg2:"#16224a", text:"#ffffff", accent:"#ffcb08" },
-  logo:"auto", logoAnim:"grow", logoSpot:"tr", logoSize:1, edgeSpace:1, overlays:true,
+  logo:"auto", logoAnim:"grow", logoSpot:"tr", logoSize:1, edgeSpace:1, lowFree:true, overlays:true,
   intro:{ on:true, seconds:2.5, line:T("","") },
   slides:[],                                // [{key, title{en,ar}, text{en,ar}, showText, image}]
   showText:true, auto:true, perSlide:3.5, length:20,
@@ -226,6 +235,10 @@ function edgeMargins(W,H,space=1){
   const m=Math.min(W,H), k=edgeSpaceOf({edgeSpace:space});
   return { x:Math.max(m*.1,W*.08)*k, y:Math.max(m*.095,H*.065)*k };
 }
+/** The part of a tall video that Shorts, Reels and TikTok cover with their name, caption and buttons. */
+const LOW_ROOM = .21;
+/** Pixels at the bottom of a W×H video that stay free of words and logos: only on tall 9:16 videos, and only while on is true. */
+const lowRoom = (W,H,on=true) => on&&H>W*1.6 ? Math.round(H*LOW_ROOM) : 0;
 function normalizeVideo(v){
   const D=VIDEO_DEFAULTS; v=isObj(v)?v:{};
   const o={
@@ -234,7 +247,7 @@ function normalizeVideo(v){
     look:lookOf(v.look)?v.look:"", stepLine:v.stepLine!==false,
     style:STYLES[v.style]?v.style:D.style, custom:{...D.custom,...(isObj(v.custom)?v.custom:{})},
     logo:typeof v.logo==="string"&&v.logo?v.logo:"auto", logoAnim:oneOf(v.logoAnim,LOGO_ANIMS,D.logoAnim), logoSpot:oneOf(v.logoSpot,LOGO_SPOTS,D.logoSpot),
-    logoSize:clamp(v.logoSize,.4,2.5,1), edgeSpace:edgeSpaceOf(v), overlays:v.overlays!==false,
+    logoSize:clamp(v.logoSize,.4,2.5,1), edgeSpace:edgeSpaceOf(v), lowFree:v.lowFree!==false, overlays:v.overlays!==false,
     subs:v.subs==="off"?"off":"auto", subsAt:["bottom","top","middle"].includes(v.subsAt)?v.subsAt:"bottom", subsSize:["s","m","l"].includes(v.subsSize)?v.subsSize:"",
     intro:{ on:!(isObj(v.intro)&&v.intro.on===false), seconds:clamp(isObj(v.intro)?v.intro.seconds:null,LIMITS.introMin,LIMITS.introMax,D.intro.seconds), line:tx(isObj(v.intro)?v.intro.line:""), vo:normalizeVo(isObj(v.intro)?v.intro.vo:null) },
     slides:(Array.isArray(v.slides)?v.slides:[]).filter(isObj).map(s=>({ key:String(s.key||""), title:tx(s.title), text:tx(s.text), showText:s.showText!==false, image:typeof s.image==="string"?s.image:"", after:typeof s.after==="string"?s.after:"",
@@ -243,7 +256,7 @@ function normalizeVideo(v){
     outro:{ ...D.outro, ...(isObj(v.outro)?v.outro:{}) },
     music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.volume), musicStart:clamp(v.musicStart,0,3600,0), fadeOut:v.fadeOut!==false, voice:normalizeVoice(v.voice),
     record:oneOf(v.record,RECORD_MODES,""),
-    from:isObj(v.from)&&typeof v.from.key==="string"?{ key:v.from.key, kind:String(v.from.kind||""), label:tx(v.from.label), text:oneOf(v.from.text,STORY_TEXT,"lede"), timing:v.from.timing!==false }:null,
+    from:isObj(v.from)&&typeof v.from.key==="string"?{ key:v.from.key, kind:String(v.from.kind||""), label:tx(v.from.label), text:oneOf(v.from.text,STORY_TEXT,"lede"), timing:v.from.timing!==false, flows:v.from.flows===true }:null,
     stepsTitle:tx(v.stepsTitle), ad:normalizeAd(v.ad)
   };
   const oc=isObj(o.outro.contact)?o.outro.contact:{}, str=x=>typeof x==="string"?x.slice(0,120):"";
@@ -439,7 +452,7 @@ function makerFileName(parts){
   return parts.map(p=>String(p||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")).filter(Boolean).join("-").slice(0,80)||"dorma-social";
 }
 
-export { edgeSpaceOf, edgeMargins, DUO_LAYOUTS, SLIDE_LAYOUTS, SECOND_PIC, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
+export { edgeSpaceOf, edgeMargins, LOW_ROOM, lowRoom, DUO_LAYOUTS, SLIDE_LAYOUTS, SECOND_PIC, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
   VIDEO_SIZES, LAYOUTS, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, CMYK, LIMITS, isLight, styleColors,
   makerSources, VIDEO_DEFAULTS, normalizeVideo, slideFrom, videoTimeline, partAt, videoBitrate, VIDEO_TYPES, pickVideoType, musicLevel, RECORD_MODES, recordModeFor, frameTimes,
   NETS, POST_DEFAULTS, normalizePost, MAKER_DEFAULTS, normalizeMaker, archiveItem, makerFileName };

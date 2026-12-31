@@ -375,6 +375,7 @@ const SECTIONS={
     const slides=(sec.slides||[]).filter(s=>s&&!s.hidden); if (!slides.length) return null; // hidden slides are skipped
     const M=cfg.motion, root=h("section",{class:"hc","aria-roledescription":"carousel","aria-label":ui("Featured")});
     { const ch=carouselHeight(sec); if (ch){ root.style.height=ch; root.style.minHeight="0"; root.classList.add("hc-short"); } } // Pages → hero carousel → Height
+    if (sec._low===false) root.classList.add("hc-lowfull"); // a video that uses its whole height (carouselfilmplan.js filmedCarousel)
     const stage=h("div",{class:"stage"}), wipe=h("div",{class:"wipe"});
     root.append(stage,wipe,h("div",{class:"shade-hero"}));
     if (cfg.theme.grain) root.append(h("div",{class:"grain"}));
