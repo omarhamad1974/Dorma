@@ -31,6 +31,7 @@ const VIDEO_SIZES = [
 /** How each service slide is laid out (also the post picture templates, with a few more for still pictures). */
 const LAYOUTS = [
   ["full","Full picture, words on it"],
+  ["top","Full picture, big title at the top"],
   ["band","Picture with a colour band"],
   ["split","Split: picture and words side by side"],
   ["frame","Framed picture on the colour"],
@@ -103,6 +104,11 @@ const STYLE_LIST = Object.entries(STYLES).map(([k,v])=>[k,v.label]);
 const CMYK = ["#00aeef","#ed0677","#ffcb08"];
 
 const hexOk = v => typeof v==="string" && /^#[0-9a-f]{6}$/i.test(v.trim());
+/** Is this part of a picture (canvas pixels, r g b a in a row) so light that words on it must be dark? */
+function topIsLight(px){
+  let sum=0,n=0; const lin=v=>(v/255)**2.2; for (let i=0;i+3<px.length;i+=4){ if (px[i+3]<128) continue; sum+=.2126*lin(px[i])+.7152*lin(px[i+1])+.0722*lin(px[i+2]); n++; }
+  return n>0&&sum/n>.42;
+}
 /** Light or dark colour (for picking the white or colour logo). */
 function isLight(hex){
   if (!hexOk(hex)) return false;
@@ -388,6 +394,8 @@ const POST_TEMPLATES = [
     per:P3({layout:"band",format:"landscape",logoSpot:"tr"},{layout:"band",format:"landscape",logoSpot:"tr"},{layout:"split",format:"portrait",logoSpot:"bc"}) },
   { id:"photo", name:"Big photo", hint:"The picture fills it, words at the bottom.", style:"night",
     per:P3({layout:"full",format:"landscape",logoSpot:"tr"},{layout:"full",format:"square",logoSpot:"tr"},{layout:"full",format:"square",logoSpot:"tr"}) },
+  { id:"bigidea", name:"Big idea", hint:"The whole picture, two or three big words over its top. Best with a calm sky or wall up there.", style:"site",
+    per:P3({layout:"top",format:"square",logoSpot:"tr"},{layout:"top",format:"square",logoSpot:"tr"},{layout:"top",format:"square",logoSpot:"tr"}) },
   { id:"announce", name:"Announcement", hint:"A big title on Dorma blue, the picture below.", style:"blue", eyebrow:T("News","جديد"),
     per:P3({layout:"poster",format:"square",logoSpot:"tr"},{layout:"poster",format:"portrait",logoSpot:"tr"},{layout:"poster",format:"portrait",logoSpot:"tr"}) },
   { id:"offer", name:"Offer", hint:"A slanted colour panel with CMYK stripes and a button.", style:"cmyk", cta:T("Request a quote","اطلب عرض سعر"),
@@ -456,7 +464,7 @@ function makerFileName(parts){
   return parts.map(p=>String(p||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")).filter(Boolean).join("-").slice(0,80)||"dorma-social";
 }
 
-export { edgeSpaceOf, edgeMargins, LOW_ROOM, lowRoom, DUO_LAYOUTS, SLIDE_LAYOUTS, SECOND_PIC, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
+export { topIsLight, edgeSpaceOf, edgeMargins, LOW_ROOM, lowRoom, DUO_LAYOUTS, SLIDE_LAYOUTS, SECOND_PIC, PIC_MOTIONS, TEXT_ANIMS, TEXT_X, TEXT_Y, STICKER_SHAPES, STICKER_SPOTS, STICKER_COLOURS, STICKER_WORDS, STICKER_DEFAULTS, normalizeSticker, contactFromSite, AD_LAYOUTS, STEPS_LAYOUT, STORY_TEXT, storySources, slidesFromStory, POST_TEMPLATES, templateFrom, normalizeTemplate, applyTemplate,
   VIDEO_SIZES, LAYOUTS, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLES, STYLE_LIST, CMYK, LIMITS, isLight, styleColors,
   makerSources, VIDEO_DEFAULTS, normalizeVideo, slideFrom, videoTimeline, partAt, videoBitrate, VIDEO_TYPES, pickVideoType, musicLevel, RECORD_MODES, recordModeFor, frameTimes,
   NETS, POST_DEFAULTS, normalizePost, MAKER_DEFAULTS, normalizeMaker, archiveItem, makerFileName };

@@ -34,7 +34,7 @@ describe('Da Vinci uses everything the studio has', () => {
         const m = l.find((d) => d.mix); if (m) expect((useSurprise(site(), m.mix, { pageId: 'home' }, uid) as any).ok).toBe(true); } })));
   });
   it('carousels and flows reach the newer kinds, and Close to mine stays calm', () => {
-    const cfg = site(), rng = seededRng('reach'), fams = (S: any) => { const seen = new Set<string>(), all = new Set<string>(); for (let i = 0; i < 6; i++) three(cfg, S, rng, undefined, seen).forEach((d) => all.add(whatIs(cfg, d).fam)); return all; };
+    const cfg = site(), rng = seededRng('reach'), fams = (S: any) => { const seen = new Set<string>(), all = new Set<string>(); for (let i = 0; i < 8; i++) three(cfg, S, rng, undefined, seen).forEach((d) => all.add(whatIs(cfg, d).fam)); return all; };
     const c = fams({ kind: 'carousel', level: 'wild' }); ['dots', 'walk', 'guide', 'film', 'posters'].forEach((x) => expect(c, x).toContain(x));
     const f = fams({ kind: 'flow', level: 'fresh' }); ['wheel', 'road', 'story', 'panels'].forEach((x) => expect(f, x).toContain(x));
     three(cfg, { kind: 'flow', level: 'fresh' }, rng).filter((d) => d.mix.fam !== 'reveal' && !d.mix.fam.startsWith('c-')).forEach((d) => expect(showKind(cfg, d.mix.flow, ''), d.name).toBe(d.mix.fam));

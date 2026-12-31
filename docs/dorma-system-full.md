@@ -364,7 +364,7 @@ Undo and Redo during a visit, **Earlier versions…** on one section, and **Site
 
 **Moving parts that follow the page style** (6)
 - `infiniteCanvas`, `bigType`, `tunnel`, `glassNav`: the four website openings (open board, picture inside giant words, tunnel of posters, glass cards)
-- `styleSlides`: Carousel in the page's style (film, cards, posters, magazine, wide, expanding panels, filmstrip with stages, round window)
+- `styleSlides`: Carousel in the page's style (film, cards, posters, magazine, wide, expanding panels, filmstrip with stages, round window, card dealer)
 - `styleDots`: Opening made of moving dots
 - `styleScreens`: Your work on a computer, tablet and phone
 - `stylePhoneVideo`: Video in a phone
