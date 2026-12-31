@@ -17,6 +17,7 @@ import { inCategory } from "./libcats"; // pure, imports nothing
 import { boxHosts, savedIn } from "./insidebox"; // pure, imports nothing
 import { LAYOUT_DESIGNS, designSection } from "./layoutstarts"; // pure, imports nothing
 import { A_SIZES, B_SIZES, ENVELOPE_SIZES, sizeEntry } from "./papersizes"; // pure, imports nothing
+import { OPENING_TEMPLATES } from './openings';
 const bothNames = (s) => ({ ...sizeEntry(s), name: T2(s.name, s.name) }); // size names read the same in both languages
 let SECTION_BLANK = {};
 export function setSectionBlanks(b) { SECTION_BLANK = b || {}; }
@@ -199,6 +200,7 @@ export const TEMPLATES = [
     make: () => ({ fresh: "doors", title: T2("Questions clients ask", "أسئلة يطرحها العملاء"), style: "side", picSide: "none", effect: "fade",
       items: [T2("How long does a print job take?", "كم تستغرق مهمة الطباعة؟"), T2("Can you design it for us?", "هل يمكنكم تصميمه لنا؟"), T2("Do you deliver?", "هل توفرون التوصيل؟")]
         .map((t) => ({ title: t, kicker: "", icon: "", subtitle: "", text: T2("Write the answer here.", "اكتب الإجابة هنا."), bullets: [], media: "", button: { label: "", action: A() } })) }) },
+  ...OPENING_TEMPLATES, // the website openings (openings.js)
   { id: "photo-points", group: "photos", type: "hotspots", label: "Photo with points to tap", hint: "A shop front, a booth or a product with + signs on it. Each opens a few words and a button. Choose the photo, then tap where each point stands.",
     make: () => ({ eyebrow: T2("Look closer", "انظر عن قرب"), title: T2("Every part, made by us", "كل جزء من تنفيذنا"), text: T2("Tap a point to see what we design and make.", "اضغط على نقطة لترى ما نصمّمه وننفّذه."),
       points: [[T2("Sign", "اللافتة"), T2("Say what it is made of and how it is lit.", "اذكر خامتها وطريقة إضاءتها.")], [T2("Window graphics", "رسومات الواجهة الزجاجية"), T2("Say how it was printed and applied.", "اذكر كيف طُبعت ورُكّبت.")], [T2("Menu board", "لوحة القائمة"), T2("Say what makes this part special.", "اذكر ما يميّز هذا الجزء.")]].map(([title, text]) => ({ title, text, at: null, on: "", button: { label: "", action: A() } })) }) },

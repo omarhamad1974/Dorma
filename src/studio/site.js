@@ -57,6 +57,7 @@ import { briefSection, plannerSection } from './briefsite';
 import { finderSection } from './findersite';
 import { PRESS_SECTIONS, pressContact } from './presssite'; // the On press look (stylekit.js)
 import { STREET_SECTIONS, streetContact } from './streetsite'; // the On the street look (stylekit.js)
+import { darkOpening } from './openings';
 import { STYLE_OPENERS, styleOf } from './stylekit';
 import { SCREEN_SECTIONS, screenContact } from './screensite'; // On screen
 import { SHOW_SECTIONS, showContact } from './showsite'; // On show
@@ -73,6 +74,7 @@ import { printFormsSection } from './printformsite';
 import { relatedSection, materialsSection } from './relatedsite';
 import { checklistSection } from './checklistsite';
 import { hotspotsSection, magnifierSection } from './photodetailsite';
+import { canvasSection, bigTypeSection, tunnelSection, glassSection } from './openingsite';
 import { specsSection } from './specssite';
 import { bundlesSection } from './bundlesite';
 import { siteSearchSection } from './sitesearchsite';
@@ -155,7 +157,7 @@ function renderSite(cfg,pageId){
   applySkin(cfg,page); // Pages → a page → Page theme → On the table: the page's header and pop-ups (tablesite.js)
   Site.page=page; document.title=(page.title?page.title+" · ":"")+(cfg.site.brand||"Site");
   const sections=page.sections.filter(s=>!s.hidden && (!s.previewOnly || Site.preview)); // hidden in the studio = not shown to visitors; preview-only = draft preview only
-  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover"||first.type==="tableHero"||first.type==="tableAsk"||first.type==="modelHero"||STYLE_OPENERS.has(first.type));
+  const first=sections[0], heroFirst=first && (first.type==="heroCarousel"||first.type==="hero"||first.type==="hero3d"||first.type==="forCover"||first.type==="pageBanner"||first.type==="spotCover"||first.type==="tableHero"||first.type==="tableAsk"||first.type==="modelHero"||STYLE_OPENERS.has(first.type)||darkOpening(first));
   /* Pages → a Spotlight page: no header, menu, breadcrumbs or footer; a cover needs the dark colours for its pictures and silver logo */
   const spot=isSpot(page)&&!cfg.__proposal?spotBars(cfg,page):null; if (spot&&coverIn(page)) applyTheme(cfg,{mode:"dark"});
   const lightTop=!!first&&first.type==="pageBanner"&&!first.media&&isLight(first.bg); // a banner in a light colour: dark header and breadcrumbs over it
@@ -902,6 +904,8 @@ const SECTIONS={
   specs:specsSection,
   /* Look closer at a photo: points to tap, magnifying glass (photodetailsite.js) */
   hotspots:hotspotsSection, magnifier:magnifierSection,
+  /* The four website openings (openingsite.js) */
+  infiniteCanvas:canvasSection, bigType:bigTypeSection, tunnel:tunnelSection, glassNav:glassSection,
   bundles:bundlesSection,
   /* Paper sizes guide: to-scale drawing of A4, A5, A3… (papersizesite.js) */
   paperSizes:paperSizesSection,

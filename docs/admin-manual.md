@@ -1433,6 +1433,15 @@ Press the blue **طبق اليوم** button in the studio's top bar, or in Quick
 
 The board saves by itself. It has nothing to do with Publish and visitors never see it.
 
+### Four striking openings for a page
+
+Add them as sections from **＋**, or start a whole page: **＋ New page → Pages with a striking opening** (Home, About and Service for each). Their cards come **From Services and categories (fills itself)**, and each opens its service; or choose **Ones I add below**.
+
+- **Open board of projects**: pictures of different sizes on a dotted board. Visitors drag it, zoom with + and − (or Ctrl or ⌘ with the wheel), or press *Grid*. Phones start on the grid. Every card finds its own place; you can also type a place and width for one.
+- **Picture or video inside giant words**: two or three short lines work best, press Enter for a new line. Around the letters: white, black, or the page's light or dark mode. A video plays without sound and has a pause button. *No picture* gives plain solid letters. *Your services as links at the bottom* lists them under the words.
+- **Tunnel of posters**: visitors press *Enter* (you can change the word), then *Next*, *Back* or *Skip*. Phones get a row to swipe. Visitors who asked for less motion see the posters flat.
+- **Glass cards over a soft scene**: frosted cards that open your services. Choose a tint, or your own picture behind the glass.
+
 ## 2. What you cannot edit in the studio
 
 These need a code change or a change in GitHub or Supabase. Ask for them as a new task.

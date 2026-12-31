@@ -10,6 +10,7 @@
    - switchStyle(): moves a page from one style to another: every part becomes the matching part of the other style and
      keeps its words, pictures, buttons and lists. Going back brings the first style's own settings back.
    Tested in tests/sitestyles.test.ts. No DOM. */
+import { OPENING_KINDS } from './openings';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const hex = (v) => typeof v === 'string' && /^#[\da-f]{6}$/i.test(v);
@@ -96,8 +97,8 @@ export function styleTone(sec) {
 }
 
 /* ---------- sections that fill themselves ---------- */
-const CARDS = new Set(['pressFan', 'pressFollow', 'streetList', 'streetPanels', ...jobs('Services', 'Detail'), 'screenOpen', 'wallOpen', 'coverOpen', 'styleSlides', 'styleReveal']);
-const LEAD = new Set(['pressHero', 'pressIntro', 'pressFollow', 'streetGate', 'streetHero', 'screenIntro', 'wallIntro', 'coverOpen', 'coverIntro']);
+const CARDS = new Set(['pressFan', 'pressFollow', 'streetList', 'streetPanels', ...jobs('Services', 'Detail'), 'screenOpen', 'wallOpen', 'coverOpen', 'styleSlides', 'styleReveal', ...OPENING_KINDS]);
+const LEAD = new Set(['bigType', 'pressHero', 'pressIntro', 'pressFollow', 'streetGate', 'streetHero', 'screenIntro', 'wallIntro', 'coverOpen', 'coverIntro']);
 const TURNS = new Set(['pressCards', 'streetFull']);
 export const STYLE_FILLED = new Set([...CARDS, ...LEAD, ...TURNS]);
 /** The services a list section shows: those under its category, else under the page's, else every group of every company. */

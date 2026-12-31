@@ -57,6 +57,7 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 | **The separate agency website** (`dorma-agency`) | A full draft: 15 pages, plus a Work page with three projects | See the list below | Omar's answers, then his word to publish |
 | **Posting to Facebook, Instagram and LinkedIn from the studio** | Step 1: *Post now*, through Buffer's free plan | Step 2: the calendar posts by itself. It is off for each post until switched on, with one switch to pause everything. Step 3: carousels, videos and the LinkedIn PDF | Omar's free Buffer account with the three pages connected, and step 1 working |
 | **Da Vinci with paid Claude** | The free version works. The *Use Claude (paid)* box is on the screen, but locked | Better designs from an idea or a picture, with the cost shown before each press and a monthly limit | An Anthropic API account with credit. The key is kept in Supabase only. Send it the likes and dislikes too (`askBody` already has them) |
+| **ChatGPT batch 3** (order approved 31 Dec: *Build all, show me each stage*) | Stage 1: the website openings (W09 to W12) and picture or video inside giant words (S09), `openings.js` | Stage 2: a post layout with the title and logo on top of a full picture (P01 to P03), and the Card dealer carousel (C12). Stage 3: the Puzzle look of the checklist (F12) and the Gearbox flow (F11). Stage 4: Rolling billboard (C10) and Scratch to reveal (S12) | Omar sees each stage before the next. Everything generic: words, steps and pieces come from the site's own services |
 | **Publishing you can trust** | Not started | Keep the last good static pages when making new ones fails, and show clear steps while publishing | Nothing |
 
 ### The agency website: what is left
@@ -167,6 +168,8 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 5. **Section navigator** (S8): the page's sections always in view, with small pictures.
 6. **New PDF designs** (P5): three at most, Minimal, Full Frame and Catalogue. The other suggested ones are too close to what is there.
 7. **Small additions to what the studio already has:** the opening behaviour in plain words beside a button (S1), *Why is this hidden?* (S2), linked uses counted apart from copies (S7), favourites when adding a section (S9), *Apply to similar sections* and *Mark as reviewed* (S11).
+
+**From his ChatGPT batch 3 (31 December).** Files in the project files, `dorma/chatgpt-ideas-2026-12-31/batch-3/`. Not in the four approved stages, to decide later: S10, S11, C11, F09, F10 and P04 (needs a matching line drawing). C09, the vinyl record, was rejected. Also to do for a generic system: some older ready sections still start with words about Dorma (the *about* sentence, for example).
 
 **From his ChatGPT file with 35 visuals (31 December).** Files in the project files, `dorma/chatgpt-ideas-2026-12-31/35-visuals/`; the codes are theirs. Omar chose the voice-over, the tall video rule and eight visuals (S01, S08, F02, F04, F06, C01, C04, C07). All of these are built (PR #315 to #318). The rest waits:
 

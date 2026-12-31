@@ -32,10 +32,10 @@ export const markOf = (v) => { const t = two(v); return hash(t.en.trim() + '\u00
 
 /* ---------- which parts take a service ---------- */
 /** Sections about one thing: their own title, text, picture and 3D model come from the service. */
-const ONE = new Set(['checklist', 'hotspots', 'pageBanner', 'hero', 'hero3d', 'about', 'photo', 'banner', 'video', 'imageText', 'division', 'turn3d', 'modelHero', 'modelTour', 'styleScreens', 'tableTry', 'printReveal', 'cmykReveal', 'cutReveal', 'bindReveal', 'freeLayout', 'streetGate',
+const ONE = new Set(['bigType', 'checklist', 'hotspots', 'pageBanner', 'hero', 'hero3d', 'about', 'photo', 'banner', 'video', 'imageText', 'division', 'turn3d', 'modelHero', 'modelTour', 'styleScreens', 'tableTry', 'printReveal', 'cmykReveal', 'cutReveal', 'bindReveal', 'freeLayout', 'streetGate',
   ...['press', 'street', 'table', 'screen', 'show', 'wall', 'cover'].flatMap((s) => [s + 'Hero', s + 'Intro', s + 'Open'])]);
 /** Sections with a list: one card, tab or tile for each service under the one chosen. */
-const MANY = new Set(['magnifier', 'cards', 'grid', 'division', 'accordion', 'chapters', 'features', 'tabs', 'bento', 'slider3d', 'pressFan', 'tableLine', 'tablePick', 'tableTalk', 'styleSlides', 'styleReveal',
+const MANY = new Set(['infiniteCanvas', 'tunnel', 'glassNav', 'magnifier', 'cards', 'grid', 'division', 'accordion', 'chapters', 'features', 'tabs', 'bento', 'slider3d', 'pressFan', 'tableLine', 'tablePick', 'tableTalk', 'styleSlides', 'styleReveal',
   ...['press', 'street', 'table', 'screen', 'show', 'wall', 'cover'].flatMap((s) => [s + 'Cards', s + 'Full', s + 'Services', s + 'Detail', s + 'List', s + 'Panels', s + 'Follow', s + 'Stack'])]);
 /** Lists that already fill themselves while the page is drawn. */
 const FILLS_ITSELF = new Set(['tree', 'library', 'news']);

@@ -162,6 +162,10 @@ const flowOf = (design, display, look) => (X) => {
   if (look === 'show') { f.auto = pick(['', 4, 7, 0], X.rng); f.picSide = pick(['', 'end'], X.rng); f.items.forEach((it, i) => { if (!it.media) it.media = X.pics[i % X.pics.length] || ''; }); }
   return f;
 };
+/* the website openings (openings.js) */
+JOBS.services.push(E('board', 'space', 'Open board of projects', LIVELY, (X) => tree(X) && photos(X), one('canvas-board')), E('tunnel', 'space', 'Tunnel of posters', LIVELY, tree, one('tunnel-walk')), E('glass', 'colour', 'Glass cards', LIVELY, tree, one('glass-cards')));
+JOBS.open.push(E('giant', 'words', 'Picture inside giant words', LIVELY, anyPic, one('type-fill')), E('giantdark', 'words', 'Giant words on black', LIVELY, anyPic, one('type-video')));
+
 const FLOWS = [
   ...[['wheel', 'motion', 'orbit', 'row'], ['road', 'layout', 'path', 'row'], ['story', 'picture', 'timeline', 'row'], ['panels', 'colour', 'row', 'tabs'], ['comb', 'layout', 'comb', 'row']].map(([fam, idea, d, disp]) => E(fam, idea, '', LIVELY, (X) => listed(X) && X.items.length > 2 && photos(X), flowOf(d, disp, 'show'))),
   ...['orbit', 'path', 'timeline', 'row'].map((d) => E(d, 'list', '', ['close'], () => true, flowOf(d, 'row', 'plain'))),
