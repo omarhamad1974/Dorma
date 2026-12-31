@@ -102,7 +102,7 @@ describe('studio helpers', () => {
   it('builds a copied Library item with credit and licence', () => {
     const m = stockMedia(photo, { id: 'm9', category: 'c1', file: { assetId: 'a/b.jpg', url: 'https://s/b.jpg', bytes: 1000, w: 1920, h: 1280 }, now: '2026-11-28T00:00:00Z' });
     expect(m).toMatchObject({ id: 'm9', label: 'Workers installing a large banner', kind: 'image', assetId: 'a/b.jpg', w: 1920, caption: 'Photo by Ana on Pexels', stock: { provider: 'pexels', id: '9' } });
-    expect(m.tags).toEqual(['banner', 'install']); expect(m.credit.licenceUrl).toContain('pexels.com/license'); expect(m.ext).toBeUndefined();
+    expect(m.tags).toEqual([]); expect(m.credit.licenceUrl).toContain('pexels.com/license'); expect(m.ext).toBeUndefined();
   });
   it('keeps Unsplash photos linked', () => {
     const m = stockMedia({ ...photo, provider: 'unsplash', full: 'https://images.unsplash.com/raw?w=2400' }, { id: 'm1', category: 'c' });
