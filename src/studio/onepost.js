@@ -8,10 +8,11 @@
    The screen: postpanel.js. */
 import { videoLook, wearVideoLook } from './videolooks';
 import { PLATFORMS, FORMATS, socialSources, stripMd, inLang, buildCaption } from './social';
-import { makerSources, normalizePost, applyTemplate, NETS } from './maker';
+import { LIMITS, makerSources, normalizePost, applyTemplate, NETS } from './maker';
 import { normalizeQuick, quickSources, quickWords, quickPlan, quickVideo } from './quickpost';
 import { serviceChoices, coverOf } from './servicesfill';
 import { folderChoices } from './servicesource';
+import { occasionSources, isGreeting, normalizeGreeting, wearGreeting, dropGreeting, postDay, normalizeCount, countNeeds } from './occasions';
 import { cleanLinks, isLinked, linkTo, unlink } from './planlink';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -63,6 +64,7 @@ export function postSources(cfg) {
     put({ key: s.key, type: s.type, group: s.type === 'service' ? 'Cards on a page' : s.type === 'step' ? 'Steps of a flow' : 'Slides', topic: 'service', cats: [], label: s.title.en || s.title.ar, title: { ...s.title }, summary: { ...s.text },
       points: [], slides: [], image: s.image || '', link: page ? page.id : (cfg.site && cfg.site.homePage) || '', page: page ? plainTx(page.title) : { en: s.group.split(' · ').slice(1).join(' · ').replace(/^Slide: /, ''), ar: '' }, draft: false });
   });
+  occasionSources(cfg).forEach(put);
   /* the drop-down shows one heading per group, so a group stays together */
   const at = new Map(); out.forEach((s) => { if (!at.has(s.group)) at.set(s.group, at.size); });
   return out.map((s, i) => ({ s, i })).sort((a, b) => at.get(a.s.group) - at.get(b.s.group) || a.i - b.i).map((x) => x.s);
@@ -83,19 +85,20 @@ export function normalizeCompose(p, from = {}) {
     style: q.style, custom: q.custom, logo: q.logo, logoSize: q.logoSize, edgeSpace: q.edgeSpace, overlays: q.overlays, pictures: q.pictures, video: q.video,
     line: q.eyebrow, textOn: q.textOn, button: q.cta, capWay: fresh ? q.captions : p.capWay === 'site' ? 'site' : 'ai', save: q.save, plan: q.plan,
     captions: caps, nets: isObj(p.nets) ? { ...p.nets } : {}, sets: Array.isArray(p.sets) ? p.sets.filter((x) => typeof x === 'string') : null,
-    ...cleanLinks(p), date: str(p.date), time: str(p.time), status: ['planned', 'drafted', 'scheduled', 'posted'].includes(p.status) ? p.status : 'drafted' };
+    ...normalizeGreeting(p), ...cleanLinks(p), date: str(p.date), time: str(p.time), status: ['planned', 'drafted', 'scheduled', 'posted'].includes(p.status) ? p.status : 'drafted' };
 }
 /** The post, as the settings quickpost.js reads. */
 export const asQuick = (P) => ({ ...P, eyebrow: P.line, cta: P.button, captions: P.capWay });
 
 /** Starts the post again from this source: its words, picture and captions. The look, the sizes and the video choices stay. */
 export function startFrom(P, cfg, src) {
+  if (P.greet && !isGreeting(src)) dropGreeting(P); if (isGreeting(src)) wearGreeting(P, src);
   const Q = asQuick(P); if (isLinked(P)) { P.status = 'drafted'; P.nets = {}; } unlink(P); // another post: the calendar entries of the one before stay as they are
   if (!src || src.key === OWN) { P.source = OWN; P.captions = {}; P.sets = null; return P; } // the words stay, to change
   const en = quickWords(cfg, Q, src, 'en'), ar = quickWords(cfg, Q, src, 'ar');
   P.source = src.key; P.name = src.title.en || src.title.ar || '';
   WORDS.forEach((k) => { P.words[k] = { en: en[k] || '', ar: ar[k] || '' }; });
-  P.image = src.image || ''; P.captions = {}; P.sets = null; P.date = ''; P.time = '';
+  P.image = src.image || ''; P.captions = {}; P.sets = null; P.date = isGreeting(src) ? postDay(src.day) : ''; P.time = '';
   return P;
 }
 
@@ -113,7 +116,7 @@ export const postLabel = (P, lang = 'en') => (P && P.words && P.words.title && (
 export function keepPost(plan, P, cfg, src) { if (!isEdited(P, cfg, src)) return false; plan.lastPost = copy(P); return true; }
 /** An empty post: the look, the sizes and the video choices stay. */
 export function emptyPost(P) {
-  unlink(P); P.source = OWN; P.name = ''; WORDS.forEach((k) => { P.words[k] = tx(); }); P.image = ''; P.captions = {}; P.sets = null; P.nets = {}; P.date = ''; P.time = ''; P.status = 'drafted';
+  dropGreeting(P); unlink(P); P.source = OWN; P.name = ''; WORDS.forEach((k) => { P.words[k] = tx(); }); P.image = ''; P.captions = {}; P.sets = null; P.nets = {}; P.date = ''; P.time = ''; P.status = 'drafted';
   return P;
 }
 /** The post before, to open again; the one open now takes its place when it has something in it. Null when there is none. */
@@ -188,13 +191,17 @@ export function captionOf(P, cfg, S, src, net, lang) {
 export function videoOf(P, cfg, S, src, lang) {
   const v = quickVideo(cfg, S, asQuick(P), src, lang);
   if (v.slides[0]) { v.slides[0].title = { ...src.title }; if ((P.words.text[lang] || '').trim()) v.slides[0].text = { ...P.words.text }; }
+  if (v.layout === 'greeting') { v.slides.forEach((s) => { s.art = P.art; s.big = { ...P.big }; s.count = normalizeCount(P.count); });
+    const need = Math.max(countNeeds(P.count, P.big.en), countNeeds(P.count, P.big.ar)); if (need) v.slides.forEach((s) => { s.seconds = Math.min(LIMITS.slideMax, Math.max(v.perSlide, need)); });
+    v.textAnim = 'mask'; v.logoSpot = 'bc'; }
+  if (P.greet) v.outro = { ...v.outro, title: { ...P.greet.close }, line: tx() }; // no website line
   /* a video look chosen for this post (videolooks.js): its layout, changes, movement and colours; the size, times and closing words stay the post's */
   const L = P.video.look && videoLook(cfg, P.video.look);
   if (L) { const { perSlide, outro, intro } = v; wearVideoLook(v, { ...L, ad: {}, set: { ...L.set, perSlide, intro, outro } }, { pics: [...new Set(v.slides.map((s) => s.image))].filter(Boolean) }); }
   return v;
 }
 /** What a made file depends on, as one text: when it differs from now, the file is out of date. */
-export const pictureSig = (P, pic) => JSON.stringify([pic.net, pic.format, pic.layout, pic.logoSpot, pic.lang, wordsOn(P, pic.lang), P.image, P.style, P.style === 'custom' ? P.custom : 0, P.logo, P.logoSize, P.edgeSpace, P.overlays]);
+export const pictureSig = (P, pic) => JSON.stringify([pic.net, pic.format, pic.layout, pic.logoSpot, pic.lang, wordsOn(P, pic.lang), P.image, ...(pic.layout === 'greeting' ? [P.art, P.big[pic.lang]] : []), P.style, P.style === 'custom' ? P.custom : 0, P.logo, P.logoSize, P.edgeSpace, P.overlays]);
 export const videoSig = (v) => JSON.stringify(v);
 
 /** A picture saved from Post pictures or from this screen, opened again. */

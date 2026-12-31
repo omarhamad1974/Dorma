@@ -12,6 +12,7 @@ import { lookOf, aimOf } from './videofx';
 import { stepScene } from './stepslides';
 import { slideFlowHidden } from './hidebuttons';
 import { VOICE_DEFAULTS, normalizeVoice, normalizeVo, voNeed } from './voiceover';
+import { ARTS, normalizeCount } from './occasions';
 import { normalizeRanges, voiceUnits, unitSlides } from './voicerange';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
@@ -39,7 +40,8 @@ const LAYOUTS = [
   ["quote","Quote card"],
   ["poster","Poster: big title, picture below"],
   ["stripe","Picture with a slanted colour panel"],
-  ["plain","The picture only, no words"]
+  ["plain","The picture only, no words"],
+  ["greeting","Greeting: a decoration in ink dots, words in the middle"]
 ];
 /** Video only: every slide's title listed, each one lighting up in turn (a flow told as a story). */
 const STEPS_LAYOUT = ["steps","Steps light up one by one (good for a flow)"];
@@ -259,7 +261,7 @@ function normalizeVideo(v){
     subs:v.subs==="off"?"off":"auto", subsAt:["bottom","top","middle"].includes(v.subsAt)?v.subsAt:"bottom", subsSize:["s","m","l"].includes(v.subsSize)?v.subsSize:"",
     intro:{ on:!(isObj(v.intro)&&v.intro.on===false), seconds:clamp(isObj(v.intro)?v.intro.seconds:null,LIMITS.introMin,LIMITS.introMax,D.intro.seconds), line:tx(isObj(v.intro)?v.intro.line:""), vo:normalizeVo(isObj(v.intro)?v.intro.vo:null) },
     slides:(Array.isArray(v.slides)?v.slides:[]).filter(isObj).map(s=>({ key:String(s.key||""), ...(typeof s.vid==="string"&&s.vid?{ vid:s.vid }:{}), title:tx(s.title), text:tx(s.text), showText:s.showText!==false, image:typeof s.image==="string"?s.image:"", after:typeof s.after==="string"?s.after:"",
-      anim:s.anim?oneOf(s.anim,SLIDE_ANIMS,""):"", motion:s.motion?oneOf(s.motion,PIC_MOTIONS,""):"", textAnim:s.textAnim?oneOf(s.textAnim,TEXT_ANIMS,""):"", layout:s.layout?oneOf(s.layout,SLIDE_LAYOUTS,""):"", aim:aimOf(s), sticker:normalizeSticker(s.sticker), clipStart:clamp(s.clipStart,0,3600,0), seconds:s.seconds===""||s.seconds==null?"":clamp(s.seconds,LIMITS.slideMin,LIMITS.slideMax,""), vo:normalizeVo(s.vo) })),
+      anim:s.anim?oneOf(s.anim,SLIDE_ANIMS,""):"", motion:s.motion?oneOf(s.motion,PIC_MOTIONS,""):"", textAnim:s.textAnim?oneOf(s.textAnim,TEXT_ANIMS,""):"", layout:s.layout?oneOf(s.layout,SLIDE_LAYOUTS,""):"", aim:aimOf(s), sticker:normalizeSticker(s.sticker), clipStart:clamp(s.clipStart,0,3600,0), ...(ARTS.some(a=>a[0]===s.art)?{ art:s.art, big:tx(s.big), ...(isObj(s.count)?{ count:normalizeCount(s.count) }:{}) }:{}), seconds:s.seconds===""||s.seconds==null?"":clamp(s.seconds,LIMITS.slideMin,LIMITS.slideMax,""), vo:normalizeVo(s.vo) })),
     showText:v.showText!==false, auto:v.auto!==false, perSlide:clamp(v.perSlide,LIMITS.slideMin,LIMITS.slideMax,D.perSlide), length:clamp(v.length,LIMITS.min,LIMITS.max,D.length),
     outro:{ ...D.outro, ...(isObj(v.outro)?v.outro:{}) },
     music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.volume), musicStart:clamp(v.musicStart,0,3600,0), fadeOut:v.fadeOut!==false, voice:normalizeVoice(v.voice), voiceRanges:normalizeRanges(v.voiceRanges),
@@ -409,7 +411,9 @@ const POST_TEMPLATES = [
   { id:"story", name:"Story", hint:"Tall 9:16 for Instagram and Facebook stories (LinkedIn gets portrait).", style:"site",
     per:P3({layout:"split",format:"portrait",logoSpot:"tr"},{layout:"full",format:"story",logoSpot:"tc"},{layout:"full",format:"story",logoSpot:"tc"}) },
   { id:"plain", name:"Picture only", hint:"Your picture at each network's size, no words on it.", style:"site",
-    per:P3({layout:"plain",format:"landscape",logoSpot:"none"},{layout:"plain",format:"landscape",logoSpot:"none"},{layout:"plain",format:"portrait",logoSpot:"none"}) }
+    per:P3({layout:"plain",format:"landscape",logoSpot:"none"},{layout:"plain",format:"landscape",logoSpot:"none"},{layout:"plain",format:"portrait",logoSpot:"none"}) },
+  { id:"greeting", name:"Greeting", hint:"A decoration in ink dots and centred words, for an occasion. No picture needed.", style:"night",
+    per:P3({layout:"greeting",format:"square",logoSpot:"bc"},{layout:"greeting",format:"square",logoSpot:"bc"},{layout:"greeting",format:"portrait",logoSpot:"bc"}) }
 ];
 /** A design saved by the editor from the Post pictures screen. */
 function templateFrom(P,name){

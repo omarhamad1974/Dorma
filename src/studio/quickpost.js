@@ -6,6 +6,7 @@
    The settings (which pictures, their templates, the video, the colours) are in the social plan and edited in
    Make a post. This file has no DOM code (tests/socialtools.test.ts); the screen is postpanel.js, the post itself onepost.js. */
 import { socialSources, firstSentence, shorten, inLang, stripMd, postLink, FORMATS } from './social';
+import { isGreeting } from './occasions';
 import { LAYOUTS, LOGO_SPOTS, STYLES, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LIMITS, edgeSpaceOf } from './maker';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
@@ -93,6 +94,7 @@ function eyebrowFor(cfg,src,lang){
 /** The words on one picture, in one language. */
 function quickWords(cfg,Q,src,lang){
   const sum=stripMd(src.summary[lang]||"");
+  if (isGreeting(src)) return { eyebrow:"", title:src.title[lang]||"", text:sum, cta:"" };   // an occasion: its words as they are, never a button
   return { eyebrow:Q.eyebrow==="kind"?eyebrowFor(cfg,src,lang):"", title:src.title[lang]||"",
     text:Q.textOn?shorten(firstSentence(sum)||sum,150):"", cta:(Q.cta[lang]||"").trim() };
 }
