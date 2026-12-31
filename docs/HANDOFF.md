@@ -42,6 +42,8 @@ Code notes that belong to those plans:
 
 ## Recently done (Dec 2026)
 
+- **Website openings** (31 Dec, stage 1 of ChatGPT batch 3): open board, giant words (white, or black with a video inside), tunnel, glass cards, and 12 whole pages under New page (`openings.js`). Omar's order for the rest is in `future-plans.md`, *Agreed, still to build*. He sees every stage; what may be merged is on his decision card in the thread.
+
 **31 December in one list** (each has its own line below or a row in `CLAUDE.md`):
 
 | PR | What |
@@ -63,6 +65,7 @@ Code notes that belong to those plans:
 | #315 | One recording over several slides (`voicerange.js`); tall videos keep the lowest **third** free, shaded on the preview (was a fifth). Step 1 of the ChatGPT "35 visuals"; step 2 = eight visuals in three merges (Omar, 31 Dec: merge each when done, and update this file and `CLAUDE.md` with every merge) |
 | #316 | Two new sections: Photo with points to tap, Magnifying glass (`photodetail.js`) |
 | #317 | Checklist to an enquiry (`checklist.js`); Honeycomb and Folders as Services designs, Honeycomb as a flow design (`honeycomb.js`) |
+| #319 | Website openings from ChatGPT batch 3 (`openings.js`) |
 | #318 | Three carousel looks: Expanding panels, Filmstrip with stages, Round window (`stagesite.js`). The eight visuals Omar chose are done; the other ChatGPT ideas wait in `future-plans.md` |
 | Debug mode | One switch that shows where everything on a page comes from (`debugmode.js`) |
 

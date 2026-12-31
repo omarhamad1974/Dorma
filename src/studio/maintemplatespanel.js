@@ -2,6 +2,7 @@
    At the top of ＋ New page: a picture for each. Pick one, choose the service it is about, and see it complete in three looks
    (the site's own first) with your words and pictures, before anything is made. Then it asks for the name. Rules:
    maintemplates.js. The pictures: public/templates/pages/<id>.webp. */
+import { KIT_TEMPLATES } from './openings';
 import { h, plain, uid } from './core';
 import { Store } from './store';
 import { Admin, categorySelect, openPanel, previewDraft, toast, touch } from './admin';
@@ -20,8 +21,9 @@ const services = () => (Store.draft.categories || []).some((c) => c && c.kind ==
 
 /** The seven tiles. close() shuts the window they are in. */
 export function mainTiles(close) {
-  return h('div', { class: 'mt-tiles' }, ...MAIN_TEMPLATES.map((t) => h('button', { type: 'button', class: 'mt-tile', onclick: () => { close(); openMain(t.id); } },
+  const tiles = (list) => h('div', { class: 'mt-tiles' }, ...list.map((t) => h('button', { type: 'button', class: 'mt-tile', onclick: () => { close(); openMain(t.id); } },
     h('img', { src: import.meta.env.BASE_URL + 'templates/pages/' + t.id + '.webp', alt: '', loading: 'lazy', width: 320, height: 512 }), h('b', { text: t.label }), h('small', { text: t.say }))));
+  return h('div', {}, tiles(MAIN_TEMPLATES), h('details', { class: 'mt-more' }, h('summary', { text: 'Pages with a striking opening: open board, giant words, tunnel, glass' }), tiles(KIT_TEMPLATES)));
 }
 
 /** One template: its service, then the looks. done(part) = what to do with a pop-up made from somewhere else. */

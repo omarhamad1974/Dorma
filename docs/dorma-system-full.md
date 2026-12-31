@@ -88,7 +88,7 @@ It follows the code on `main` as of **31 December 2026** (up to pull request #31
 | **GitHub Actions** | Four workflows, below. |
 | **Supabase** (free plan, Frankfurt, project `uhytsroauemdkuanwdoh`) | Postgres database, sign-in, file storage, edge functions. |
 
-**Size:** about 86,000 lines in `src/`, about 2,360 tests, 36 database migrations, 7 edge functions, 125 section types and more than 220 ready-made sections.
+**Size:** about 86,000 lines in `src/`, about 2,360 tests, 36 database migrations, 7 edge functions, 129 section types and more than 220 ready-made sections.
 
 ### Libraries (all free)
 
@@ -363,6 +363,7 @@ Undo and Redo during a visit, **Earlier versions…** on one section, and **Site
 - `sceneUpdate`: Update once (one change, new everywhere)
 
 **Moving parts that follow the page style** (6)
+- `infiniteCanvas`, `bigType`, `tunnel`, `glassNav`: the four website openings (open board, picture inside giant words, tunnel of posters, glass cards)
 - `styleSlides`: Carousel in the page's style (film, cards, posters, magazine, wide, expanding panels, filmstrip with stages, round window)
 - `styleDots`: Opening made of moving dots
 - `styleScreens`: Your work on a computer, tablet and phone

@@ -9,6 +9,7 @@
    - buildMain(cfg, id, …): makes it and puts it in the settings given (a copy for the previews, the draft for real).
    Nothing is invented: facts only the company can give stay as [To be supplied…] or are left out. Pure: no DOM.
    Tested in tests/maintemplates.test.ts. */
+import { KIT_TEMPLATES } from './openings';
 import { STYLES } from './stylekit';
 import { applyPageTheme } from './pagethemes';
 import { followPage, onePicture } from './followservice';
@@ -54,7 +55,7 @@ export const MAIN_TEMPLATES = [
     words: { eyebrow: T2('Project', 'مشروع'), title: T2('[Project name]', '[اسم المشروع]'), text: T2('[One line about the project]', '[سطر واحد عن المشروع]') },
     own: ['case-overview', 'case-story', 'steps-agency', 'case-gallery', 'case-quote', 'cta-similar'], parts: ['@intro', 'case-overview', 'case-story', 'steps-agency', 'case-gallery', 'case-quote', 'cta-similar'] },
 ];
-export const mainById = (id) => MAIN_TEMPLATES.find((t) => t.id === id) || null;
+export const mainById = (id) => [...MAIN_TEMPLATES, ...KIT_TEMPLATES].find((t) => t.id === id) || null;
 
 /** The look a new page starts in: the home page's site style, or '' for the ordinary sections. */
 export function siteLook(cfg) {
@@ -76,7 +77,7 @@ export function mainParts(cfg, id, look = '') {
 }
 
 /** Pictures only: every empty place takes one of the service's pictures, each picture once. The words stay. */
-const ONE_PIC = new Set(['hero', 'imageText']), CARD_PICS = new Set(['cards']);
+const ONE_PIC = new Set(['hero', 'imageText', 'bigType']), CARD_PICS = new Set(['cards']);
 export function givePictures(cfg, sections, cat) {
   const used = [], next = () => { const id = onePicture(cfg, cat, used).id; if (id) used.push(id); return id; };
   sections.forEach((s) => {

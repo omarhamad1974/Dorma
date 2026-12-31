@@ -1,4 +1,5 @@
 import { HOT_LAYOUTS, PIN_LOOKS, LENS_SIZES } from './photodetail';
+import { OPENING_BLANK, OPENING_TYPES } from './openings';
 import { FACT_OPTIONS, factBlanks, syncFacts } from './companyfacts';
 import { CHANGES, STEP_MODES } from './stepslides';
 import { OBJ_BEHIND, OBJ_MODES, OBJ_MOVES, OBJ_SIDES } from './carouselobject';
@@ -717,6 +718,7 @@ const SECTION_TYPES = {
     ["items","list","Photos (large and sharp: at least 2000 pixels wide shows the detail best)",{itemName:"photo",title:"title",hideable:true,fields:[["media","media","Photo",{wide:true}],["title","text","Name",{wide:true}],["tag","text","Small label, such as Foil and emboss (optional)"],["text","area","A line about it (optional)",{wide:true}],["button","button","Button (empty label hides it)"]],blank:()=>({media:"",title:"",tag:"",text:"",at:null,button:{label:"",action:{type:"none",target:""}}})}],
     ["places","photoPlaces","Where the magnifying glass stands at first",{wide:true,own:true,list:"items"}],["zoom","range","How much it enlarges (a small photo takes less by itself)",{min:1.5,max:6,step:.5}],["lens","select","Size of the glass",{options:LENS_SIZES}],
     ["handle","toggle","Show the handle"],["slider","toggle","Visitors can change the zoom"],["ratio","select","Shape",{options:OPT.photoRatios.filter(r=>r[0]!=="screen")}],["round","toggle","Rounded corners"]] },
+  ...OPENING_TYPES, // the four website openings (openings.js)
   specs: { label:"Specifications (label and value rows)", aka:["Specs","Specifications","Technical specifications","Technical details","Capabilities","Data sheet","Spec sheet","Facts and figures"], fields:[["eyebrow","text","Small line above the title"],["title","text","Heading",{wide:true}],["text","area","Short paragraph (optional)",{wide:true}],
     ["items","list","Rows",{ itemName:"row", title:"label", hideable:true, fields:[["label","text","Label (e.g. Maximum sheet size)"],["value","text","Value (e.g. 70 \u00d7 100 cm). A row with no value is left out of the site."],["note","text","Small note under the value (optional)",{wide:true}]], blank:()=>({label:"",value:"",note:""}) }],
     ["mode","select","Look",{options:[["rows","Rows: the label on one side, the value on the other"],["cards","Cards: the value big, its label under it"]]}],["columns","select","Columns on computers (rows)",{options:[["1","One column"],["2","Two columns"]]}]] },
@@ -826,6 +828,7 @@ const SECTION_BLANK = {
   related:()=>({eyebrow:"See also",title:"You may also like",text:"",from:"",showServices:true,showPages:true,showNews:true,showProducts:true,limit:6,items:[],showText:true,kindLabels:true}),
   hotspots:()=>({eyebrow:"",title:"",text:"",media:"",points:[],layout:"side",pins:"plus",pinColor:"",closer:1.3,openFirst:false,ratio:"16/9",round:true}),
   magnifier:()=>({eyebrow:"",title:"",text:"",items:[{media:"",title:"",tag:"",text:"",at:null,button:{label:"",action:{type:"none",target:""}}}],zoom:3,lens:"m",handle:true,slider:true,ratio:"16/9",round:true}),
+  ...OPENING_BLANK,
   specs:()=>({eyebrow:"",title:"Specifications",text:"",items:[{label:"",value:"",note:""}],mode:"rows",columns:"1"}),
   bundles:()=>({eyebrow:"",title:"Sets",text:"",items:[{title:"",text:"",media:"",includes:[],priceText:"",key:"",services:[],action:{type:"none",target:""},buttonText:""}],includedLabel:"",columns:"3",mediaRatio:"portrait",buttonText:"",action:{type:"none",target:""},briefHere:true,itemWord:""}),
   siteSearch:()=>({eyebrow:"",title:"Search",text:"",placeholder:"",noneText:"",showNews:true,showServices:true,showPages:true,showProducts:false,hiddenPages:false,startWith:"latest",limit:9,allLabel:""}),

@@ -832,3 +832,18 @@ Heading: Sets
 ---
 Section: Search box
 Heading: Search
+
+---
+Section: Open board of projects
+Heading: Our work, spread out
+
+---
+Section: Picture or video inside giant words
+
+---
+Section: Tunnel of posters
+Heading: Walk through what we do
+
+---
+Section: Glass cards over a soft scene
+Heading: What can we do for you?
