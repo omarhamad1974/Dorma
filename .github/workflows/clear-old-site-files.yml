@@ -27,6 +27,6 @@ jobs:
         run: |
           for id in dorma-agency dorma-agency-2 dorma-agency-3 dorma-advertising omar-hamad "new-site test" koko; do
             echo "== $id"
-            supabase storage rm -r "ss:///media/sites/$id/" --experimental --linked --yes > out.txt 2>&1 || { tail -5 out.txt; exit 1; }
+            supabase storage rm -r "ss:///media/sites/$id" --experimental --linked --yes > out.txt 2>&1 || { tail -5 out.txt; exit 1; }
             wc -l < out.txt; tail -2 out.txt
           done
