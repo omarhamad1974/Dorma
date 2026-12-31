@@ -166,6 +166,7 @@ import { nameIssue, addressFrom, titleWith, sectionSuggest, setAddress, uniqueNa
 import { isTest } from './testpage'; // the Test page: try something new full screen
 import { openTest, testBar, tryIt } from './testpagebar';
 import { namesToFix } from './namespanel';
+import { newerLine, newerMark } from './newerui'; // sections with a newer design (newerdesign.js)
 import { readyTiles } from './readypanel';
 import { pageChangeCard } from './pagechangepanel';
 import { glbIssue, isModelName, modelParts } from './turn3d';
@@ -2242,7 +2243,7 @@ function panelModals(body){
         card("Category and auto pictures",smartBox(m,{kind:"modal",open:true})),
         card(h("span",{class:"grow"},m.type===5?"Sections inside this pop-up · ＋ to add anywhere, drag or Move to reorder":"Sections below the "+(["","picture","gallery","flow","services"][m.type]||"content")+" · ＋ to add sections, drag or Move to reorder"),
           h("p",{class:"adm-intro",style:"margin:0",text:m.type===5?"Any page section or saved section can go in a pop-up. Give a section a label (Name, link and category) and any button can open this pop-up straight at it.":"Optional. Any page section or saved section can follow this pop-up's own content: a form, questions, logos, a call to action. Give one a label (Name, link and category) and a button can open the pop-up straight at it."}),
-          ...(sx=>[sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))),
+          ...(sx=>[sx.newer,sx.visBar,sx.el])(sectionsEditor(m.sections=Array.isArray(m.sections)?m.sections:[],{inModal:true,host:"modal:"+m.id}))),
         card("Look",lookLine({kind:"modal",modal:m},"Site style when this pop-up and its sections follow Design."),globalOrCustom(m,"look",{flag:"custom",what:"site default pop-up look (Pop-ups → Every pop-up)",body:lookFields})),
         card("Animation",h("p",{class:"adm-intro",style:"margin:0",text:"How this pop-up opens and closes. Site default follows Pop-ups → Every pop-up."}),modalAnimEditor(m.anim=m.anim&&typeof m.anim==="object"?m.anim:{open:"",close:""})),
         card("More button",h("div",{class:"fields"},F(m,"more","button","More button"))),
@@ -2452,7 +2453,7 @@ function panelPages(body){
         card(h("span",{class:"grow"},"Page"),titleF,
           h("details",{class:"pl-look"},h("summary",{},isSpot(p)?"Address":"Address, menu, breadcrumbs, top of the page and category"),meta)),
         isSpot(p)?spotCard(p,redrawList):null,
-        card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),visBar,secs),
+        card(h("span",{class:"grow"},"Sections · ＋ to add anywhere, drag or Move to reorder"),importLink("pages","Import sections"),sx.newer,visBar,secs),
         lookCard,
         fillCard("page",p,()=>openPanel("pages"),card),
         pageWideCard("page",p,()=>openPanel("pages")),
@@ -3290,6 +3291,7 @@ function sectionLabels(D,type,id){
    its own settings, and the same folds for what every section can have. */
 /** The category of the page ("page:<id>") or pop-up a section goes on: a Da Vinci design takes its words from it. */
 const catOfHost=(D,host)=>{ const [k,id]=String(host).split(":"), x=(k==="modal"?D.modals:D.pages).find(y=>y&&y.id===id); return x&&x.category||(D.categories.find(c=>k==="page"&&c.page===id)||{}).id||""; };
+const savedOf=id=>{ const D=Store.draft, b=(D.blocks||[]).find(x=>x&&x.id===id); return b?b.section:(D.adCarousels||[]).find(x=>x&&x.id===id)||null; };
 const hostOf=(D,host)=>{ const [k,id]=String(host).split(":"); return (k==="modal"?D.modals:D.pages).find(y=>y&&y.id===id)||null; };
 /** A new section gets a real name before it goes in (one tap keeps the suggestion). Linked saved sections have theirs; a set of
     sections is named by itself. On a page it can go to the Test page first. */
@@ -3304,8 +3306,9 @@ function nameSection(ns,entry,host,list,done){
 function tryNew(){ openQuickAdd({where:"Goes on the Test page, which only you see",category:catOfHost(D0(),"page:"+(D0().site.homePage||"")),onAdd:ns=>tryIt(ns)}); }
 function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   const D=Store.draft, secs=h("div",{class:"sub-list qa-list"}), visBar=h("div",{class:"vis-bar",role:"status"});
+  const newer=h("div",{class:"nw-top"});
   let selecting=false; const picked=new Set(); // Select several
-  const drawVis=()=>{ visBar.textContent=""; onVis(); const hid=list.filter(s=>s.hidden).length, all=list.length;
+  const drawVis=()=>{ visBar.textContent=""; onVis(); newer.replaceChildren(...[newerLine(hostOf(D,host),()=>drawSecs())].filter(Boolean)); const hid=list.filter(s=>s.hidden).length, all=list.length;
     visBar.append(...[h("span",{class:"vis-count"},h("b",{text:String(all-hid)})," shown",hid?h("span",{class:"warn"}," · ",h("b",{text:String(hid)})," hidden"):" · none hidden"),
       hid?h("button",{class:"btn sm",type:"button",html:IC.eye+"Show all",onclick:()=>{ list.forEach(s=>{ s.hidden=false; }); drawSecs(); touch(); toast("Every section is shown."); }}):null,
       list.length>1?h("button",{class:"btn sm"+(selecting?" primary":""),type:"button",html:IC.check+(selecting?"Selecting…":"Select several"),"aria-pressed":String(selecting),title:"Tick several sections to hide, move, duplicate, restyle, save or remove them together",onclick:()=>{ selecting=!selecting; if (!selecting) picked.clear(); drawSecs(); }}):null,
@@ -3342,6 +3345,8 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
       /* Site style or Custom: a badge on the bar; it updates as the section's settings change */
       if (s.type!=="block"){ const hd0=c.querySelector(".sub-head"), bd=lookBadge({kind:"section",sec:s},{onChange:()=>{ const open=!c.classList.contains("closed"); drawSecs(); if (open){ const el=secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(s.id)+'"]'); if (el) el._open?.(); } }}); bd.classList.add("ls-sec");
         if (hd0) hd0.insertBefore(bd,hd0.querySelector(".vis-pill")||null); const rs=()=>setTimeout(()=>bd._sync(),0); c.addEventListener("change",rs); c.addEventListener("click",rs); }
+      /* "Newer design": this section, or the saved one it shows, still wears an older look */
+      { const src=s.type==="block"?savedOf(s.blockId):s, mk=src&&newerMark({sec:src,saved:s.type==="block"?s.blockId:"",at:s.id},hostOf(D,host),drawSecs), hd1=c.querySelector(".sub-head"); if (mk&&hd1) hd1.insertBefore(mk,hd1.querySelector(".ls-sec,.vis-pill")||null); }
       /* Move menu (up, down, top, bottom, another page or modal) and arrow keys on the handle */
       const hd=c.querySelector(".sub-head"), rm=hd&&hd.querySelector(".x:last-of-type");
       if (hd) hd.insertBefore(moveButton({list,index:()=>idx(s),here:host,onMoved:(t,info)=>moved(s,t,info),extra:()=>sectionMenuItems(s,list,drawSecs)}),rm||null);
@@ -3364,7 +3369,7 @@ function sectionsEditor(list,{inModal=false,onVis=()=>{},host=""}={}){
   /* Arriving from Missing images: open that section and bring it into view */
   if (Admin.openSec){ const i=list.findIndex(s=>s.id===Admin.openSec); Admin.openSec=""; const el=i>=0?secs.querySelector(':scope > .sub-item[data-sec="'+CSS.escape(list[i].id)+'"]'):null;
     if (el){ el._open?.(); setTimeout(()=>{ revealEl(el,Admin.panel); el.scrollIntoView({behavior:"smooth",block:"start"}); },60); } }
-  return {el:secs,visBar,draw:drawSecs};
+  return {el:secs,visBar,newer,draw:drawSecs};
 }
 /** Pages → section → Background and edges: the section's own top and bottom edge (empty follows Design → Sections → Section edges). Also in Edit on page. */
 function edgeFields(s,onChange=()=>{}){

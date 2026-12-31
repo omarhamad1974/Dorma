@@ -21,6 +21,7 @@ let OPEN = null;
  * @param {(i: number) => { cfg: any, page: string, modal: string }} o.scene what preview i shows (-1 = how it is now)
  * @param {(i: number) => void} o.onUse   design i (from 0) was chosen
  * @param {() => void} [o.onMore]         "3 more designs"
+ * @param {() => void} [o.onKeep]         "Keep it as it is" was pressed (without it, the same as closing)
  * @param {() => void} [o.onClose]        closed without choosing
  * @param {string} [o.empty]              shown when there are no designs
  * @param {boolean} [o.noNow]            no "Now" card (Design → Da Vinci: something new, nothing to compare with)
@@ -89,7 +90,7 @@ export function openDesignPicker(o) {
 
   /* ---------- drawing ---------- */
   const useBtn = (i) => h('button', { type: 'button', class: 'btn primary', text: o.useLabel || 'Use this design', onclick: () => { if (done) return; done = true; finish(); o.onUse(i); } });
-  const keepBtn = () => h('button', { type: 'button', class: 'btn', text: 'Keep it as it is', onclick: () => close() });
+  const keepBtn = () => h('button', { type: 'button', class: 'btn', text: 'Keep it as it is', onclick: () => { if (o.onKeep && !done) { done = true; finish(); o.onKeep(); return; } close(); } });
   function drawHead() {
     head.textContent = '';
     const devBtn = (d, label) => h('button', { type: 'button', class: 'btn sm' + (device === d ? ' on' : ''), 'aria-pressed': String(device === d), text: label, onclick: () => setDevice(d) });
