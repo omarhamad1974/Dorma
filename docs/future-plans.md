@@ -131,11 +131,6 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 - **Tidying left from the reviews**: fewer areas in the side menu, buttons and icons together, and the header button following the Button look.
 - Ask a question in *How do I…?* and get an answer from the AI.
 
-**From his ChatGPT files of 31 December** (copies in the project files, `dorma/chatgpt-ideas-2026-12-31/`; reviewed, he chose the two repairs, the purposes, white label and kinds of business)
-- **Site map as a checklist**: how ready each page is (S3), with the checks we already have (S6).
-- **Portfolio PDF: pages for the phone (9:16) and for a screen (16:9)**, and a few more looks (P3, P6).
-- **Portfolio PDF: a layout for each page** (P4).
-
 **Design and motion**
 - Effects while scrolling for one element, and a library of hover effects.
 - Free layout: movement for each box, and use inside pop-ups.
@@ -162,6 +157,16 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 | **Preview before you pick, stage 2**: menus, animations, pop-ups and flows | On hold |
 | **AI writing recipes**: rules and an approved example for each kind of text box | Build only when asked |
 | **A video and image server**, or Cloudflare R2 | When storage or traffic asks for it |
+
+**From his ChatGPT files of 31 December.** Omar, 31 Dec: put these in the future plans for now. The files are in the project files, `dorma/chatgpt-ideas-2026-12-31/`; the codes are theirs. S5 and S10 are in the table above. Built already (PR 312): PDF purposes, kinds of business, white label (P1, P2) and two repairs. Suggested order:
+
+1. **Site map as a checklist** (S3), with the same checks shown before Publish (S6): how ready each page is, and every warning opens the exact place.
+2. **Portfolio PDF for the phone (9:16) and for a screen (16:9)** (P3), with a choice of file size and quality (P6).
+3. **Portfolio PDF: a layout for each page**, and Da Vinci for its pages (P4).
+4. **Building assistant** (S4): a short list for the page being made, with *Fix next issue*.
+5. **Section navigator** (S8): the page's sections always in view, with small pictures.
+6. **New PDF designs** (P5): three at most, Minimal, Full Frame and Catalogue. The other suggested ones are too close to what is there.
+7. **Small additions to what the studio already has:** the opening behaviour in plain words beside a button (S1), *Why is this hidden?* (S2), linked uses counted apart from copies (S7), favourites when adding a section (S9), *Apply to similar sections* and *Mark as reviewed* (S11).
 
 **From the ChatGPT brief of 17 December, marked "later":** automatic browser tests, backups that include pictures, picture sizes for phones, private storage for financial PDFs, publishing one page alone, comparing the draft with the live site, search for visitors, project records, client approvals, and production tracking. The codes and details are in [`HANDOFF.md`](HANDOFF.md).
 
