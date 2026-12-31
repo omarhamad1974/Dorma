@@ -2,7 +2,7 @@
 
 This document explains the whole Dorma system to someone who has never seen it: a developer, another AI assistant or a new team member. It says what the system is, how it is built, what every part does, how the data is shaped, how work gets live, and what the limits are.
 
-It follows the code on `main` as of **27 December 2026** (up to pull request #289).
+It follows the code on `main` as of **31 December 2026** (up to pull request #313, and debug mode).
 
 **The other documents**
 - [`admin-manual.md`](admin-manual.md): how to use every screen, step by step.
@@ -88,7 +88,7 @@ It follows the code on `main` as of **27 December 2026** (up to pull request #28
 | **GitHub Actions** | Four workflows, below. |
 | **Supabase** (free plan, Frankfurt, project `uhytsroauemdkuanwdoh`) | Postgres database, sign-in, file storage, edge functions. |
 
-**Size:** about 69,000 lines in `src/`, about 2,100 tests, 35 database migrations, 7 edge functions, 125 section types and more than 220 ready-made sections.
+**Size:** about 86,000 lines in `src/`, about 2,360 tests, 36 database migrations, 7 edge functions, 125 section types and more than 220 ready-made sections.
 
 ### Libraries (all free)
 
@@ -179,7 +179,7 @@ The live document can be read by anyone. Private things are therefore in their o
 
 ## 4. The database, storage and server functions
 
-Schema changes are numbered SQL files in `supabase/migrations/` (latest `0035`). Never edit one that is live: add a new one. Every table has row level security.
+Schema changes are numbered SQL files in `supabase/migrations/` (latest `0036`). Never edit one that is live: add a new one. Every table has row level security.
 
 ### Tables
 
@@ -472,6 +472,9 @@ Undo and Redo during a visit, **Earlier versions…** on one section, and **Site
 - **Background box**: colour, picture or pattern for a section, all its cards or one card.
 - **Try before you pick**: lists of looks show a floating preview first.
 - **Four ways to a new page**: plan it with me (guided, no AI), from a service, a ready starter, a page by Da Vinci. Or blank.
+- **Complete page templates** on top of New page: home, service, pop-up, about, contact, offer and project, in the look the site already has.
+- **Test page**: try a new section or carousel on a page only the studio sees, then put it on a real page or throw it away. **Real names**: everything new is asked for a proper name.
+- **"Newer design" mark**: an older section that could wear a newer design says so; compare, then update one or several at once.
 - **Bulk work**: several sections, pages or posts at once. **Replace with another…** swaps a page or pop-up and every link to it.
 
 ### Building from the services
@@ -483,6 +486,7 @@ Undo and Redo during a visit, **Earlier versions…** on one section, and **Site
 Upload from any picker, folders and labels, duplicates, picture editor (crop, turn, enhance), photo looks, cut-outs, watermark copies, subtitles, mock-ups on the user's own product photos, free stock search, and an icon set of 367 (255 line icons, 112 two-tone) with search in English and Arabic.
 
 ### Site care
+- **Debug mode** (switched on in Site basics or the ⋯ menu, for one browser): on the site itself, every section says where its words, pictures and look come from and what to fix, with a button to each place; a bar lists the page's problems and the sections not shown, with the reason. Visitors never see it.
 - **Health check**: broken links, missing pictures, alt text and Arabic, unreachable pages, big files, unmarked pictures.
 - **Missing texts**: every visitor text that lacks a language, with *Write with AI* and *Go there*.
 - **Backups**: versions, snapshots, one-file download.
@@ -547,7 +551,9 @@ Jobs: write, improve, shorten, lengthen, translate, describe a picture; fill eve
 The one name for new designs. Mostly the studio's **own rules**, free and without limits:
 - **On the page**: three new designs for the section, flow or pop-up tapped, at three levels: *Close to mine*, *Fresh*, *Wild*.
 - **Design → Da Vinci**: makes sections, carousels, flows, whole pages and page styles. Only an idea, a picture or a link uses the free AI.
+- It draws on everything the studio has, plus a **collection** of 29 designs Omar chose, and shows three of different kinds each time. It also makes video looks.
 - **Make a whole website**: ten questions, three home pages to choose from, a page list, then a separate draft site.
+  One company, or every company on one site.
 - **Thumbs up and down** under every design: up keeps it as a template that fills from a service, down means nothing like it again (Design → Da Vinci → What you don't like).
 - **By voice**: "Da Vinci" or «دافنشي» redesigns the part in view.
 
@@ -564,6 +570,7 @@ Dictation in any text box; spoken commands in English and Arabic; print prices b
 - **My carousels**: a carousel made on its own from a template, with a **timeline** (drag how long each slide stays, when words appear). Use it on pages (linked or copied), as a video, or as swipe pictures and a PDF.
 - **Make a video of a carousel**: films it exactly as it plays, frame by frame, with 3D and timing. Chrome or Edge only, up to 3 minutes.
 - **Video templates** (four steps, wide and portrait in one press) and **Video maker** (ad templates, looks, stickers, logo opening, closing message, music, **voiceover** recorded or uploaded, subtitles). Music comes only from the user's own uploads.
+- **Tall videos** keep the lowest fifth free of words and logo, where Shorts and Reels put their own buttons (can be switched off).
 - **Calendar**: plan, rhythm days, status.
 - **Post now**: sends one entry to Facebook, Instagram or LinkedIn through a free Buffer account. The calendar does not post by itself.
 - **Campaign builder** makes a landing page, a news post and calendar entries from one brief, all as drafts. **Campaign results** counts visits and enquiries for tagged links.
@@ -598,7 +605,7 @@ Two separate things, with separate prices.
 
 ## 14. More than one website
 
-Each other site is a row in `sites` with its **own** document: pages, look, categories, Library list and Publish. Categories and Libraries are never shared between sites. The team, the Inbox and the stored files are shared.
+Each other site is a row in `sites` with its **own** document: pages, look, categories, Library list and Publish. Categories and Libraries are separate; an owner can choose to show some of Dorma's folders on another site without copying the files (for now, to save space). The team, the Inbox and the stored files are shared.
 
 Ways to make one:
 1. **Five ready kits**, each in its own site style: company (On the street), shop (On show), restaurant (On the cover), clinic (On the table), portfolio (On screen).
@@ -607,7 +614,7 @@ Ways to make one:
 
 Kit text to replace is in [square brackets]; Publish warns while any is left. A published site gets `…/Dorma/site/<id>/` with its own static pages.
 
-**Client hosting** builds a site for a client's own hosting (a ZIP, or an FTP or SFTP upload). It still reads its content from this Supabase project. A build with the client's own database is planned, not built.
+**Client hosting** builds a site for a client's own hosting (a ZIP, or an FTP or SFTP upload; it carries an `.htaccess` for cPanel hosting). It still reads its content from this Supabase project. A build with the client's own database is planned, not built.
 
 **Sites that exist now**
 

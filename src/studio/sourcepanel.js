@@ -5,29 +5,15 @@
    The model is settingsource.js. */
 import { h } from './core';
 import { Store } from './store';
-import { OPT } from './data';
 import { Admin, touch, openPanel } from './admin';
 import { undoToast } from './sitestylepanel';
-import { widthLabel } from './sectionwidth';
-import { settingSources, groupRows, sourceCounts, useInherited, specialWords, FROM_WORDS } from './settingsource';
+import { settingSources, groupRows, sourceCounts, useInherited, FROM_WORDS } from './settingsource';
+import { hexOk, valueWords } from './sourcewords';
 import './sourcepanel.css';
 
-const hexOk = (v) => typeof v === 'string' && /^#[\da-f]{3,8}$/i.test(v);
 const ONLY_KEY = 'dorma.sourcesAll';
 const showAll = () => { try { return localStorage.getItem(ONLY_KEY) === '1'; } catch { return false; } };
 
-/** A value in words, with a swatch for a colour. */
-function valueWords(r, v) {
-  if (v === undefined) return r.how === 'rhythm' ? 'Off' : r.how === 'look' ? 'Natural photo' : r.how === 'level' ? 'Standard' : r.how === 'backdrop' || r.how === 'theme' ? 'None' : 'As designed';
-  if (r.how === 'color') return hexOk(v) ? v : 'As designed';
-  const special = specialWords(r, v); if (special) return special;
-  if (r.how === 'opt') {
-    if (v === 'none' && !(OPT[r.opts] || []).some((o) => o[0] === 'none')) return 'Off here';
-    if (r.opts === 'secWidths') return widthLabel(v);
-    const o = (OPT[r.opts] || []).find((x) => String(x[0]) === String(v)); return o ? o[1] : String(v);
-  }
-  return String(v);
-}
 const valueEl = (r, v) => h('span', { class: 'src-v' }, r.how === 'color' && hexOk(v) ? h('i', { class: 'src-sw', style: 'background:' + v }) : null, valueWords(r, v));
 
 /**

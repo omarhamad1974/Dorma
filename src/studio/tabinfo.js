@@ -81,7 +81,7 @@ export const TAB_SAY = {
 export const OLD_NAMES = {
   connections: 'connections links and buttons', style: 'styles moods', layout: 'spacing and layout', cards: 'cards and corners spacing and layout', needs: 'client needs', svcRefs: 'service references', flows: 'flows', carousels: 'carousels', blog: 'blog', shop: 'shop', import: 'import',
   langcheck: 'language check missing translations empty texts', ai: 'ai writing', glossary: 'ai glossary', aiArchive: 'ai archive',
-  inbox: 'inbox', inboxSet: 'form settings', buttons: 'buttons and flows', health: 'site check', headerMenu: 'header contact buttons', social: 'one click single post create posts post pictures', socialTemplates: 'videos', campaigns: 'campaigns', site: 'site and titles brand and languages', outline: 'site outline page titles menu names', logo: 'loader loading screen',
+  inbox: 'inbox', inboxSet: 'form settings', buttons: 'buttons and flows', health: 'site check', headerMenu: 'header contact buttons', social: 'one click single post create posts post pictures', socialTemplates: 'videos', campaigns: 'campaigns', site: 'debug mode site and titles brand and languages', outline: 'site outline page titles menu names', logo: 'loader loading screen',
   blockLib: 'blocks', modals: 'modals', media: 'library', missing: 'missing images', stock: 'find photos', socialCal: 'calendar',
   socialSaved: 'saved', seo: 'search and sharing', backups: 'backup copy settings discard draft reset', sites: 'sites and kits',
   roles: 'roles', changelog: 'change log', studioOpts: 'name labels da vinci on the page other designs'

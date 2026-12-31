@@ -5,11 +5,12 @@ import { h, $$ } from './core';
 import { Store } from './store';
 import { SECTION_TYPES } from './data';
 import { labelsOn, setLabelsOn, rememberStudioGo, sectionGo, pageGo, flowGo, modalGo, sectionName, flowName, modalName } from './namelabels';
+import { debugOn } from './debugswitch';
 
 const inFrame = () => { try { return window.self !== window.top; } catch { return true; } };
-export const labelsWanted = () => !!Store.canEdit && labelsOn() && !inFrame();
+export const labelsWanted = () => !!Store.canEdit && (labelsOn() || debugOn()) && !inFrame();
 
-function openStudio(go) { rememberStudioGo(go); if (location.hash.slice(1) === 'admin') dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = 'admin'; }
+export function openStudio(go) { rememberStudioGo(go); if (location.hash.slice(1) === 'admin') dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = 'admin'; }
 function tag(kind, text, go, cls = '', id = '', full = '') {
   return h('a', { class: 'nm-tag nm-' + kind.toLowerCase().replace(/[^a-z]+/g, '-') + (cls ? ' ' + cls : ''), href: '#admin', 'data-nm': '',
     title: kind + ' · ' + (full || text) + (id ? ' (saved as ' + id + ')' : '') + '\nClick to open it in the studio: rename, change or edit it.',
@@ -32,13 +33,17 @@ function sectionTags(cfg, list, host, root, { firstTop = false } = {}) {
     pin(el, tag('Flow', flowName(cfg, id), flowGo(id), '', id)); });
 }
 
+/* Debug mode loads its own part only when it is on; el gone meanwhile = another page was drawn. */
+function debug(run, el) { import('./debugsite').then((m) => { if (el.isConnected) run(m); }).catch((e) => console.error('debug mode', e)); }
+
 /** Tags for the page just drawn, and the bar at the bottom with the page's name and "Hide names". */
-export function pageLabels(cfg, page, main) {
-  document.querySelectorAll('.nm-bar').forEach((n) => n.remove());
+export function pageLabels(cfg, page, main, state = {}) {
+  document.querySelectorAll('.nm-bar,.dbg-card').forEach((n) => n.remove());
   if (!main || !labelsWanted()) return;
   clear(main);
   const host = page.isPost ? { kind: 'post', id: page.postId } : { kind: 'page', id: page.id };
   sectionTags(cfg, page.sections, host, main, { firstTop: true });
+  if (debugOn() && !cfg.__proposal) { debug((m) => m.debugPage(page, main, state), main); return; } // debug mode has its own bar and cards (debugsite.js)
   const bar = h('div', { class: 'nm-bar', role: 'region', 'aria-label': 'Name labels (only you see them)' },
     tag(page.isPost ? 'Post' : 'Page', (typeof page.title === 'string' ? page.title : '') || page.id, pageGo(page), '', page.isPost ? page.postId || page.id : page.id),
     h('button', { type: 'button', text: 'Hide names', title: 'Turn the name labels off on this browser (Site care → Health check turns them back on)',
@@ -46,9 +51,10 @@ export function pageLabels(cfg, page, main) {
   document.body.append(bar);
 }
 /** Tags inside an open modal: the modal itself, its sections and flows. */
-export function modalLabels(cfg, md, panel) {
+export function modalLabels(cfg, md, panel, state = {}) {
   if (!panel || !labelsWanted()) return;
   clear(panel);
   panel.append(tag('Pop-up', modalName(md), modalGo(md.id), '', md.id));
   sectionTags(cfg, md.sections, { kind: 'modal', id: md.id }, panel);
+  if (debugOn() && !cfg.__proposal) debug((m) => m.debugModal(md, panel, state), panel);
 }

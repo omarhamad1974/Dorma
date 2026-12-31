@@ -234,6 +234,19 @@ Type the year founded, team members, clients and projects once, for example 2000
 - **Top of the page**: **Hero** (full picture or carousel), **Banner** (a shorter band) or **Nothing**. Switching hides the other one, never deletes it: switching back brings the same hero or banner back. A new banner takes the hero's words and picture.
 - The banner (the first section) has a title, an optional eyebrow, subtitle and button, a background picture or (when empty) a background colour, a text colour, **Darken the picture**, a **height** (small, medium, large, or an exact height in px) and **Align the words**. It is also in the ＋ gallery as **Banner**, so it can go anywhere. In a light colour the header and breadcrumbs over it turn dark.
 
+### Debug mode: where things come from, and what to fix
+- **Turn it on:** Pages and content → **Site basics** → **Debug mode**, then **Open the draft** or **Open the live site**. Or the **⋯** menu at the top → **Debug mode**, which opens the draft straight away.
+- **Every section has a tag.** A red number on it says how many things need fixing. Tap the tag for a card with:
+  - **To fix**: broken links, missing Arabic, missing alt text and the other findings of the Health check for that section, each with **Fix it**.
+  - **Words and content**: typed there, a saved section, filled from the services tree, the Library or News, or following a service.
+  - **Pictures**: the category and name of each, whether it is marked For the website, and how it got there: chosen by hand, automatic from its category, the service's own, or used instead of a picture that isn't marked.
+  - **Look settings changed here**: what was changed on the section or its page. **From the site style** lists the rest.
+  - **Hidden inside it**: cards and slides that are hidden.
+- **The bar at the bottom** counts what needs fixing on the whole page and the sections that are not shown. Tap it to see them with the reason (hidden, its service is hidden, its saved section is gone, nothing to show yet), and everything that opens this page.
+- In a pop-up, tap its **Pop-up** tag for the same about the pop-up.
+- **Open** and **Fix it** go to that place in the studio, which is always the draft. On the live site, something may already be fixed and only waiting for Publish.
+- Only you see it: on this browser, while you are signed in. **Turn off** in the bar ends it. Nothing is published.
+
 ### Name labels for finding things (Design → Studio options)
 - **Show name labels on the site (this browser only)**: the live site shows a tag on every section, saved section, flow and pop-up, and a bar at the bottom with the page. **Open the site with labels** switches them on and goes to the site.
 - Each tag shows the **kind** (section type, Carousel, Saved section, Flow, Pop-up, Page), the **name it is saved with in the studio** (the same name as in the studio's lists and in Site map) and, in small grey letters, its **saved id** (for example *h-about*).

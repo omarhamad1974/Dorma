@@ -1698,7 +1698,7 @@ function markSeen(p: { id: string }): void {
 }
 export function route(): void {
   const id = (location.hash || '').slice(1) || staticRoute();
-  document.querySelectorAll('.nm-bar').forEach((n) => n.remove()); // name labels' bar (namelabelsite.js): the site draws it again
+  document.querySelectorAll('.nm-bar,.dbg-card').forEach((n) => n.remove()); // the bar of the name labels and debug mode (namelabelsite.js, debugsite.js): the site draws it again
   if (id === 'dish' && !Store.siteId) { Admin.panel = 'dish'; Admin.dishOnly = true; Site.preview = false; void renderAdmin(); return; } // the team board alone (dishboard.js)
   if (id === 'admin') { Admin.dishOnly = false; Site.preview = false; void renderAdmin(); return; }
   // presentations and client sign-in are Dorma's: another site's address never opens them

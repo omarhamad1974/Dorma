@@ -3,9 +3,12 @@
 import './piclabels.css';
 import { h } from './core';
 import { Store } from './store';
+import { debugOn } from './debugswitch';
 import { isPicLabelKey, picLabelsOn, pictureSource } from './piclabels';
 
-const show = () => document.documentElement.classList.toggle('pic-labels', picLabelsOn());
+const inFrame = () => { try { return window.self !== window.top; } catch { return true; } };
+/* debug mode shows them too, on the site itself: never in the studio's preview frames, where videos are filmed */
+const show = () => document.documentElement.classList.toggle('pic-labels', picLabelsOn() || (debugOn() && !inFrame()));
 let watching = false;
 function watch() {
   show(); if (watching) return; watching = true;
