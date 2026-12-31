@@ -818,6 +818,11 @@ Heading: Look closer
 Text: Tap a point to see what we design and make.
 
 ---
+Section: Scratch to reveal
+Heading: Scratch and see
+Text: Something is waiting under the foil.
+
+---
 Section: Magnifying glass over a photo
 Heading: The finish up close
 
