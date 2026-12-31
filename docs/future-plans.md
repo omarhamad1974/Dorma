@@ -105,6 +105,7 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 | AI articles, slide ideas and voiceover | Try them and say how they compare with ChatGPT. A free Mistral key can be added as one more backup writer |
 | Clean start | A list of stored files that no Library uses. He sees the list first, because deleting them can't be undone |
 | New print effects and digital scenes | They are ready but not on any live page. He chooses where they go |
+| Optional extra sections of the brief of 27 December | None was picked, so none is built. Ask him which before starting one |
 
 ---
 

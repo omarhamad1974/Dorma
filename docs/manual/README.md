@@ -1,9 +1,9 @@
 # Illustrated admin manual (PDF)
 
-The large-print, illustrated studio manual is built from these files. The finished PDF is
-`docs/admin-manual.pdf`, next to `docs/admin-manual.md` (the plain-text version of the same content).
-Both are also copied to the project files as `dorma/admin-manual.pdf` and `dorma/admin-manual.md`.
-**Whenever the manual changes, update both and keep them in step.**
+The large-print, illustrated studio manual is built from these files. The last finished PDF (4 December 2026) is out of
+date and is no longer in the repository; it stays in the project files as `dorma/admin-manual.pdf`. The current manual is
+[`docs/admin-manual.md`](../admin-manual.md).
+**Rebuild the PDF only when Omar asks.** `content.py` stops at the features of 4 December: bring it up to `admin-manual.md` first.
 
 ## Rebuild
 
@@ -13,10 +13,6 @@ Both are also copied to the project files as `dorma/admin-manual.pdf` and `dorma
    with every right, sample team members, roles and change log, two sample Inbox messages, sample versions
    and keep-alive pings, the AI and Find photos services as "ready"), so no real data is read or changed.
    Pictures go to `screenshots/shots/` (not kept in the repository).
-   - `c40cfg.mjs` and `c40.cjs` (run `npx vite-node c40cfg.mjs`, then `node c40.cjs`; first put a few pictures at `public/library/print|gifts|brand/zz-sample-*.jpg` and delete them afterwards): Content → Categories (the list with main and sub-categories, What is in each category), a section's Category and auto pictures, Auto from category on one picture, and the Print page with its auto-filled cards.
-   - `c45cfg.mjs` and `c45.cjs` (run `npx vite-node c45cfg.mjs`, then `node c45.cjs`; first put a few pictures at `public/library/events|content|brand/zz-sample-*.jpg` and delete them afterwards): Site care → Sites and kits (the list, the New site wizard's four steps, the new site's studio with Live preview, Words to replace, the Publish reminder) and the new site on a computer and an Arabic phone. Shots 290-299.
-   - `c44.cjs`: the *Delete or keep?* pop-up (a section's Remove on a computer and a phone, and removing a category that is still used). Shots 280-282.
-   - `c41.cjs`: Content → Language check (the list, a filled row, the yellow outlines in the live preview) and the large editor's formatting bar and preview on a computer and a phone (it empties some Arabic and one English in the sample draft first; nothing is saved). Shots 240-244.
    - `c30.cjs`: Content → AI glossary (terms, names from the site, closing lines, Check a text) and the glossary notes in the AI window (the sample AI answer uses another spelling of Booth Production and a never-use word; the sample entries are not saved).
    - `c28cfg.mjs` and `c28.cjs` (run `npx vite-node c28cfg.mjs`, then `node c28.cjs`): breadcrumbs (computer, phone and Arabic, in a page and a modal), the page banner (picture and colour), name labels on the site and the studio cards for all three.
    - `c27cfg.mjs`, `c27.cjs` and `c27s.cjs` (run `npx vite-node c27cfg.mjs`, then `node c27.cjs` and `node c27s.cjs`): the Shop sections and wish list on the site (computer, phone, Arabic, with eight placeholder "Sample product" items) and Content → Shop, a Shop section's settings and Clients → Wish lists; copy its site shots to `extra/p-shop-*.jpg`.
@@ -31,4 +27,4 @@ Both are also copied to the project files as `dorma/admin-manual.pdf` and `dorma
 4. Edit the text in `content.py` (helpers: `ch`, `sec`, `sub`, `p`, `steps`, `bullets`, `tip`, `warn`, `fig`, `table`, `gloss`).
    Update the edition date in `build.py`.
 5. Build: `python3 build.py && node pdf.cjs && python3 pages.py && python3 build.py final && node pdf.cjs`.
-   The second pass fills the page numbers in the contents. Copy `manual.pdf` to `docs/admin-manual.pdf`.
+   The second pass fills the page numbers in the contents. Put `manual.pdf` in the project files as `dorma/admin-manual.pdf`, not in the repository (33 MB).
