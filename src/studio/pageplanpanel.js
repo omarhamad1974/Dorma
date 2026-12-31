@@ -9,6 +9,8 @@ import { sectionFromTemplate, templateById } from './blocks';
 import { PAGE_THEMES, applyPageTheme } from './pagethemes';
 import { myStyles, wearStyle } from './davincistyle';
 import { PAGE_KINDS, PAGE_GOALS, PAGE_LENGTHS, HAVE_KEYS, haveFor, haveTicks, suggestSections, moveRow, swapDesign, buildPlannedPage, stepsFor } from './pageplan';
+import { askName } from './askname';
+import { titleWith } from './names';
 import { READY_GROUPS, READY_PAGES } from './readypages';
 import { CONCEPT_FAMILIES, conceptsIn } from './concepts';
 import { makeReady } from './readypanel';
@@ -94,8 +96,13 @@ export function openPagePlan() {
 
   const make = () => {
     if (st.ready) { close(); makeReady(st.ready, st.readyLook); return; }
+    const c0 = (D.categories || []).find((x) => x.id === st.cat);
+    askName({ what: 'page', suggest: c0 ? plain(c0.label) : '', taken: D.pages.map((p) => p.title), note: 'It shows in the menu and in the web address.', yes: build });
+  };
+  const build = (called) => {
     const c = (D.categories || []).find((x) => x.id === st.cat);
-    const label = c && c.label ? (typeof c.label === 'object' ? { en: plain(c.label) || c.id, ar: c.label.ar || '' } : { en: String(c.label), ar: '' }) : null;
+    const label0 = c && c.label ? (typeof c.label === 'object' ? { en: plain(c.label) || c.id, ar: c.label.ar || '' } : { en: String(c.label), ar: '' }) : null;
+    const label = label0 && plain(label0) === called ? label0 : titleWith(null, called);
     const page = buildPlannedPage(D, { rows: st.rows, title: label, category: st.cat, kind: st.kind }, sectionFromTemplate);
     if (st.cat) followPage(D, page, st.cat, { only: page.sections });
     const mine = myStyles(D).find((t) => 'dv:' + t.id === st.theme); if (mine) wearStyle(page, mine); else if (st.theme) applyPageTheme(page, st.theme);

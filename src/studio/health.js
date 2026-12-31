@@ -7,6 +7,7 @@
    Every issue has a stable id, so the editor can ignore it (cfg.health.ignore) and it stays ignored. */
 import { buttonHiddenAt } from './hidebuttons';
 import { postLive } from './schedule';
+import { withoutTest } from './testpage';
 import { unmarkedInUse, onlyMarkedOn, strictMarked, isMarked } from './webmark';
 import { applySmart, postCovers } from './smartfill';
 import { holdUnmarked } from './markfill';
@@ -275,6 +276,7 @@ function checkSettings(cfg, add) {
 
 /** All issues, newest rules first in each check. ignored = issues the editor chose to ignore. */
 function runHealth(cfg) {
+  cfg = withoutTest(cfg);
   const all = [], seen = new Set();
   const add = x => { if (seen.has(x.id)) { const o = all.find(y => y.id === x.id); if (o) o.count = (o.count || 1) + 1; return; } seen.add(x.id); all.push({ hidden: false, ...x }); };
   const l = cfg && cfg.site && cfg.site.languages, langs = l === "ar" ? ["ar"] : l === "both" ? ["en", "ar"] : ["en"];

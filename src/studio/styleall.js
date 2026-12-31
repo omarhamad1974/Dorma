@@ -11,6 +11,7 @@ import { snapshot, restore, applyPageTheme, clearPageTheme } from './pagethemes'
 import { JOB_STYLES, matchType, styleOf, styleOfType, pageStyle, switchStyle } from './stylekit';
 import { quoteButton } from './needs';
 import { isSpot } from './spotlight';
+import { isTest } from './testpage';
 import { plainAgain } from './davinci';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -139,7 +140,7 @@ export const canGoBack = (page) => isObj(page) && (isObj(page.stdLook) || (page.
 
 /** What the list of pages says: [{ id, title, now, parts:[…], has }]. */
 export function planPages(cfg, id) {
-  return (cfg.pages || []).filter((p) => isObj(p) && !isSpot(p)).map((p) => ({ id: p.id, title: p.title, now: pageStyle(p), has: pageStyle(p) === id,
+  return (cfg.pages || []).filter((p) => isObj(p) && !isSpot(p) && !isTest(p)).map((p) => ({ id: p.id, title: p.title, now: pageStyle(p), has: pageStyle(p) === id,
     parts: [...new Set(standardParts(cfg, p).map((x) => x.part))], home: p.id === (cfg.site || {}).homePage }));
 }
 /** Puts the style on the ticked pages. Returns { pages, parts }. */

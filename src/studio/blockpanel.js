@@ -9,6 +9,8 @@
 import { smartBox } from './smartpanel';
 import { asTemplate } from './followservice';
 import { serviceTop } from './followui';
+import { askName } from './askname';
+import { trySaved } from './testpagebar';
 import { h, plain } from './core';
 import { Store } from './store';
 import { IC, card, toast, touch, openPanel, fieldsFor, confirmInline, masterDetail, Admin, withBackground, secTitle } from './admin';
@@ -39,13 +41,20 @@ export function templatePicker({ label = "＋ From a template…", onPick, only 
 /** One line about where a block is used. */
 const usesText = (D, b) => { const u = blockUses(D, b.id); return u.length ? "On " + u.length + (u.length === 1 ? " place" : " places") : "Not placed yet"; };
 
+/** A new saved section from a template, once it has a real name. */
+export function newSaved(tid) {
+  const D = Store.draft, t = shownTemplates().find((x) => x.id === tid);
+  askName({ what: "saved section", suggest: t ? String(t.label).replace(/\s*\(.*$/, "") : "", taken: (D.blocks || []).map((b) => b && b.name), yes: (name) => { const b = addBlock(D, { template: tid, name }); if (!b) return;
+    Admin.sel.blockLib = b.id; touch(); openPanel("blockLib"); toast("“" + blockName(b) + "” made. Change its words and pictures, then place it on a page."); } });
+}
+
 /* ---------- the Blocks tab ---------- */
 export function panelBlocks(body) {
   const D = Store.draft; D.blocks = Array.isArray(D.blocks) ? D.blocks : [];
   body.append(h("p", { class: "adm-intro", text: "A saved section is a section you make once and use on any page: a photo grid, a row of cards, a picture with text, questions and answers, a team, a logo wall and more. Start from a template, change the words and pictures, then place it on any page or pop-up. Placed linked, it changes everywhere when you edit it here. Placed as a copy, each page keeps its own." }));
   const start = card(h("span", { class: "grow" }, "Make a new saved section from a template"),
     h("p", { class: "adm-intro", style: "margin:0", text: "Each template comes with sample words to replace, and a sensible look you can change. Tip: on a page, you can also keep any section (open it → Save to use later)." }),
-    h("div", { class: "blk-start" }, templatePicker({ label: "＋ New saved section from a template…", onPick: (tid) => { const b = addBlock(D, { template: tid }); if (!b) return; Admin.sel.blockLib = b.id; touch(); openPanel("blockLib"); toast("New saved section made. Change its words and pictures, then place it on a page."); } })));
+    h("div", { class: "blk-start" }, templatePicker({ label: "＋ New saved section from a template…", onPick: (tid) => newSaved(tid) })));
   body.append(start);
   if (!D.blocks.length) { body.append(h("p", { class: "adm-intro", text: "No saved sections yet. Pick a template above to make the first one." })); return; }
   masterDetail(body, { items: () => D.blocks, selKey: "blockLib", blank: true, label: (b) => blockName(b), kind: (b) => groupName(b.group) + " · " + ((SECTION_TYPES[b.section && b.section.type] || {}).label || "") + " · " + usesText(D, b),
@@ -75,7 +84,8 @@ function blockDetail(D, b, redrawList) {
   return [
     card(h("span", { class: "grow" }, "Saved section"), fieldsFor(b, [["name", "text", "Name in the studio", { rename: true }], ["group", "select", "Group", { options: groups, preview: false }], ["note", "text", "Note for the team (optional)", { wide: true }]], () => redrawList())),
     card("Preview", h("div", { class: "blk-place" }, h("p", { class: "hint", style: "margin:0;flex:1 1 260px", text: "The preview opens by itself and shows this saved section on its own, exactly as visitors will see it, while you edit. No page is needed. Switch it to phone width to check phones." }),
-      h("button", { class: "btn sm primary", type: "button", html: IC.pv + "Show the preview", onclick: () => Admin.autoLive && Admin.autoLive(true, true) }))),
+      h("button", { class: "btn sm primary", type: "button", html: IC.pv + "Show the preview", onclick: () => Admin.autoLive && Admin.autoLive(true, true) }),
+      h("button", { class: "btn sm", type: "button", html: IC.eye + "Try it full screen", title: "Shows it on the Test page, which only you see. On your phone it fills the screen.", onclick: () => trySaved(b.id) }))),
     card("Used on", uses, h("p", { class: "hint", style: "margin:6px 0 0", text: "Place it on another page or a pop-up:" }), place),
     card(h("span", { class: "grow" }, "Content and look · " + T.label),
       h("div", { class: "sec-body" }, serviceTop(s), ...withBackground(s, (ex) => [fieldsFor(s, T.fields.filter((f) => f[1] !== "timing")), ex({ smart: smartBox(s, { open: true }), deco: decoParts(s, { G: D.motion.deco }), timing: T.fields.filter((f) => f[1] === "timing") })]))),
@@ -125,9 +135,9 @@ export function placementBody(s, list, redraw) {
 export function saveAsBlockBar(s, list, redraw) {
   if (!canBeBlock(s)) return null;
   const D = Store.draft;
-  const save = (link) => { const b = addBlock(D, { section: s, name: secTitle(s) }); if (!b) return;
+  const save = (link) => askName({ what: "saved section", suggest: P(s.name) || P(secTitle(s)), taken: (D.blocks || []).map((b) => b && b.name), yesLabel: "Save it", yes: (name) => { const b = addBlock(D, { section: s, name }); if (!b) return;
     if (link) { const i = list.indexOf(s); if (i >= 0) { const pl = placement(b.id); pl.id = s.id; if (s.anchor) pl.anchor = s.anchor; if (s.hidden) pl.hidden = true; list[i] = pl; } }
-    touch(); redraw(); toast(link ? "Saved as “" + blockName(b) + "”. This place now shows it linked." : "Saved as “" + blockName(b) + "”. Find it under Saved sections."); };
+    touch(); redraw(); toast(link ? "Saved as “" + blockName(b) + "”. This place now shows it linked." : "Saved as “" + blockName(b) + "”. Find it under Saved sections."); } });
   return h("div", { class: "blk-save" }, h("span", { class: "hint", text: "Reuse this section on other pages:" }),
     h("button", { class: "btn sm", type: "button", html: IC.blocks + "Save to use later", title: "Keeps this section here as it is, and saves a copy to use on other pages", onclick: () => save(false) }),
     h("button", { class: "btn sm", type: "button", html: IC.link + "Save and link here", title: "Saves it and links this place to it, so edits under Saved sections show here too", onclick: () => save(true) }));

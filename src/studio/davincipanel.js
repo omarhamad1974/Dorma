@@ -26,6 +26,8 @@ import { myStyles, keepStyle, styleDrawing, styleSig, wearStyle } from './davinc
 import { matter, jobsFor, stylePageOf, previewCopy, PREVIEW_PAGE } from './davincigallery';
 import { askBody, leanBody, takeDesigns, wantsAi, linkOk } from './davinciask';
 import { MAKES, makeOf, isMix, DV_LEVELS, dvLevel } from './davincimix';
+import { isTest, testPage } from './testpage';
+import { openTest } from './testpagebar';
 import { websiteCard } from './sitemakerpanel';
 import { kindOf, partsOf, dislikes } from './taste';
 import { rating, dislikesCard } from './tasteui';
@@ -45,6 +47,8 @@ let busy = null, PICK = null, start = false;
 let LEAN = null;
 const leanKey = () => JSON.stringify([S.idea.trim(), S.url.trim(), S.image ? S.image.data.length + S.imageName : '']);
 
+/** "Use this design" on the Test page (testpage.js), made when it is needed. */
+const TRY = '@test';
 const pagesOf = (D) => (D.pages || []).filter((p) => p && p.id && !p.spot && p.id !== PREVIEW_PAGE);
 /** A picture shrunk for sending (at most 1000 px wide and 2800 px tall, JPEG), as base64. */
 function shotData(file) {
@@ -97,7 +101,7 @@ export function panelDaVinci(root) {
 /* ---------- making three ---------- */
 function makerCard(draw) {
   const D = Store.draft, pages = pagesOf(D), cats = shownCategories(D, '', { all: false });
-  if (!pages.some((p) => p.id === S.page)) S.page = (stylePageOf(D, '') || {}).id || '';
+  if (!(S.page === TRY && S.kind !== 'style') && !pages.some((p) => p.id === S.page)) S.page = (stylePageOf(D, '') || {}).id || '';
   if (S.from === null || (S.from.startsWith('cat:') && !cats.some((c) => 'cat:' + c.id === S.from)) || (S.from.startsWith('page:') && !pages.some((p) => 'page:' + p.id === S.from))) {
     const c = catOf(D, pages.find((p) => p.id === S.page)) || (cats.find((x) => isServiceCat(D, x.id)) || {}).id || ''; S.from = c ? 'cat:' + c : '';
   }
@@ -110,7 +114,7 @@ function makerCard(draw) {
   const words = !styl ? select('Words and pictures from', [['', 'Sample words to replace'],
     ...(cats.length ? [{ group: 'A category', list: cats.map((c) => ['cat:' + c.id, levelMark(D, c) + (plain(c.label) || c.id) + (isServiceCat(D, c.id) ? '' : ' (folder)')]) }] : []),
     ...(pages.length ? [{ group: 'A page', list: pages.map((p) => ['page:' + p.id, nameOf(p)]) }] : [])], S.from, (v) => set('from', v)) : null;
-  const page = S.kind === 'page' ? null : select(styl ? 'Show it on' : 'Page for “Use this design”', pages.map((p) => [p.id, nameOf(p)]), S.page, (v) => set('page', v));
+  const page = S.kind === 'page' ? null : select(styl ? 'Show it on' : 'Page for “Use this design”', [...(styl ? [] : [[TRY, 'Test page (only you see it)']]), ...pages.filter((p) => !isTest(p)).map((p) => [p.id, nameOf(p)])], S.page, (v) => set('page', v));
 
   const idea = h('textarea', { rows: 2, maxlength: 400, value: S.idea, placeholder: isMix(S.kind) ? 'e.g. big pictures, calm motion, round shapes' : sec ? 'e.g. tall arches that step down, lots of white, one big number' : 'e.g. calm and light, like a printed catalogue', 'aria-label': 'What do you have in mind?' });
   idea.addEventListener('input', () => { S.idea = idea.value; });
@@ -196,11 +200,13 @@ async function make(draw, status, go, stop) {
 
 /** Puts a design on a page: an opening or a carousel at the top, anything else at the end, a style on the whole page; a page is a new page. */
 function use(d, { M, page }) {
-  const D = Store.draft, whole = d.mix && d.mix.kind === 'page'; if (!page && !whole) { toast('Choose a page first.'); return; }
+  const D = Store.draft, trial = S.page === TRY; if (trial && !(d.mix && d.mix.kind === 'page') && !d.style) page = testPage(D);
+  const whole = d.mix && d.mix.kind === 'page'; if (!page && !whole) { toast('Choose a page first.'); return; }
   Admin.sel = Admin.sel || {}; if (page) Admin.sel.pages = page.id;
   if (whole || (d.mix && d.mix.kind === 'flow')) {
-    const r = useSurprise(D, d.mix, { pageId: S.page }, uid); if (!r.ok) { toast(r.msg); return; }
-    touch(); Admin.sel[r.panel] = r.sel; if (r.section) Admin.openSec = r.section; openPanel(r.panel); toast(r.msg + ' Undo takes it back.'); return;
+    const r = useSurprise(D, d.mix, { pageId: page ? page.id : S.page }, uid); if (!r.ok) { toast(r.msg); return; }
+    touch(); if (trial && !whole) { openTest(r.section); return; }
+    Admin.sel[r.panel] = r.sel; if (r.section) Admin.openSec = r.section; openPanel(r.panel); toast(r.msg + ' Undo takes it back.'); return;
   }
   if (d.style) {
     const e = keepStyle(D, d, uid); wearStyle(page, e); touch({ theme: true }); openPanel('pages');
@@ -208,8 +214,8 @@ function use(d, { M, page }) {
   }
   const top = d.mix ? d.mix.kind === 'carousel' || S.job === 'open' : d.spec.job === 'open'; let s;
   if (d.mix) { s = JSON.parse(JSON.stringify(d.mix.section)); D.flows = D.flows || []; D.flows.push(...JSON.parse(JSON.stringify(d.mix.flows || []))); } else s = pour(D, d.spec, M, { uid, name: d.name });
-  page.sections = page.sections || []; insertAt(page.sections, top ? 0 : page.sections.length, s);
-  touch(); Admin.openSec = s.id; openPanel('pages');
+  page.sections = page.sections || []; insertAt(page.sections, top || trial ? 0 : page.sections.length, s);
+  touch(); if (trial) { openTest(s.id); return; } Admin.openSec = s.id; openPanel('pages');
   toast('Added to “' + nameOf(page) + '”, ' + (top ? 'at the top' : 'at the end') + '. Drag it where you want it. Undo takes it back.');
 }
 
