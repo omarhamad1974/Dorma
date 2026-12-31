@@ -6,6 +6,7 @@
    choices already made in One click (Social.data.quick) and Post pictures (maker.post); those two are left as they were.
    The post has the shape quickpost.js reads (pictures, video, colours), so quickPlan and quickVideo work on it as they are.
    The screen: postpanel.js. */
+import { videoLook, wearVideoLook } from './videolooks';
 import { PLATFORMS, FORMATS, socialSources, stripMd, inLang, buildCaption } from './social';
 import { makerSources, normalizePost, applyTemplate, NETS } from './maker';
 import { normalizeQuick, quickSources, quickWords, quickPlan, quickVideo } from './quickpost';
@@ -187,6 +188,9 @@ export function captionOf(P, cfg, S, src, net, lang) {
 export function videoOf(P, cfg, S, src, lang) {
   const v = quickVideo(cfg, S, asQuick(P), src, lang);
   if (v.slides[0]) { v.slides[0].title = { ...src.title }; if ((P.words.text[lang] || '').trim()) v.slides[0].text = { ...P.words.text }; }
+  /* a video look chosen for this post (videolooks.js): its layout, changes, movement and colours; the size, times and closing words stay the post's */
+  const L = P.video.look && videoLook(cfg, P.video.look);
+  if (L) { const { perSlide, outro, intro } = v; wearVideoLook(v, { ...L, ad: {}, set: { ...L.set, perSlide, intro, outro } }, { pics: [...new Set(v.slides.map((s) => s.image))].filter(Boolean) }); }
   return v;
 }
 /** What a made file depends on, as one text: when it differs from now, the file is out of date. */

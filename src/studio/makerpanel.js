@@ -19,7 +19,7 @@ import { VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LOGO_ANIMS, LOGO_SPOTS, STYLE_
 import { AD_TEMPLATES, applyAdTemplate, adTemplateFrom, pairSlides, storiesFor, fmtEnds } from './adtemplates';
 import { askConfirm } from './confirmdlg';
 import { makerSubs, subsOf, SUB_PLACES, SUB_SIZES } from './subtitles';
-import { looksField, aimField } from './videofxpanel';
+import { looksField, aimField, videoLookField } from './videofxpanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, player, recordVideo, loadAudio, drawCard, smoothOk } from './makerart';
 import { VOICE_CAT, voOf } from './voiceover';
 import { servicePick } from './servicepick';
@@ -288,6 +288,7 @@ function panelVideo(body){
 
       /* 2. look */
       const look=h("div",{class:"fields"},
+        videoLookField(D,v,v.slides.map(s=>s.image).filter(Boolean),()=>{ save(); redraw(); }),
         looksField(v,{ onChange:()=>{ save(); redraw(); } }),
         h("div",{class:"field wide"},h("label",{text:"Size"}),chips(v,"size",VIDEO_SIZES.map(([k,l,w,hh])=>[k,l.split(" · ")[0],l+" · "+w+"×"+hh]),redraw)),
         langs.length>1?h("div",{class:"field"},h("label",{text:"Language"}),chips(v,"lang",langs.map(l=>[l,LANG_NAME[l]]),redraw)):null,

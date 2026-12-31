@@ -16,6 +16,7 @@ export const MAKES = [
   ['carousel', 'A carousel', 'One slide for each service or picture, at the top of a page.'],
   ['flow', 'A flow', 'Step buttons in a row, a circle, a timeline or a path.'],
   ['page', 'A whole page', 'An opening, a middle and an ending in one mood, as a new page.'],
+  ['video', 'A video', 'Three looks of a short video about a service: how slides look, move and change.'],
   ['style', 'A page style', 'A whole look for a page: backgrounds, edges, cards, buttons and motion.'],
 ];
 export const makeOf = (v) => (MAKES.some((m) => m[0] === v) ? v : 'section');

@@ -431,7 +431,7 @@ export const SURPRISE_PAGE = 'design-preview';
 export function surpriseScene(draft, s) {
   const cfg = clone(draft || {});
   cfg.flows = [...(cfg.flows || []), ...clone(s.flows || [])];
-  const secs = s.kind === 'page' ? clone(s.page.sections) : s.kind === 'flow' ? [{ id: 'sp-flow', type: 'flowStrip', num: '', eyebrow: '', title: '', flowId: s.flow.id }] : [clone(s.section)];
+  const secs = s.kind === 'page' ? clone(s.page.sections) : s.kind === 'flow' ? [{ num: '', eyebrow: '', title: '', ...clone(s.strip || {}), id: 'sp-flow', type: 'flowStrip', flowId: s.flow.id }] : [clone(s.section)];
   cfg.pages = (cfg.pages || []).filter((p) => p && p.id !== SURPRISE_PAGE);
   cfg.pages.push({ ...(s.kind === 'page' ? clone(s.page) : {}), id: SURPRISE_PAGE, title: T2('Design preview', 'معاينة التصميم'), nav: false, layout: 'cinematic', hideCrumbs: true, category: s.kind === 'page' ? s.page.category : '', sections: secs });
   return { cfg, page: SURPRISE_PAGE, modal: '' };
@@ -459,7 +459,7 @@ export function useSurprise(cfg, s, where = {}, uid = (p) => p + '-' + Math.rand
   if (!pg) return { ok: false, msg: 'Pick the page it goes on.' };
   pg.sections = pg.sections || [];
   if (s.kind === 'flow') {
-    const sec = { id: uid('s'), type: 'flowStrip', num: '', eyebrow: '', title: '', flowId: s.flow.id };
+    const sec = { num: '', eyebrow: '', title: '', ...clone(s.strip || {}), id: uid('s'), type: 'flowStrip', flowId: s.flow.id };
     pg.sections.push(sec);
     return { ok: true, panel: 'pages', sel: pg.id, section: sec.id, msg: 'Added the flow at the end of "' + (P(pg.title) || pg.id) + '". Edit its items under Step buttons (flows).' };
   }

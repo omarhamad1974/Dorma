@@ -85,7 +85,7 @@ export function toneVars(theme, bg) {
   return { light, vars: {
     '--ink': bg, '--panel': D.panel, '--fg': fg, '--heading': best(bg, 4.5, [D.heading]) || fg,
     '--muted': rgba(fg, soft), '--faint': rgba(fg, 0.2), '--glass': rgba(fg, 0.07),
-    '--accent': accent, '--hover': accent, '--accent-soft': rgba(accent, 0.14), '--accent-line': rgba(accent, 0.55), '--accent-glow': rgba(accent, 0.4),
+    '--accent': accent, '--on-accent': best(accent, 4.5, ['#0b1630', '#ffffff']) || '#000000', '--hover': accent, '--accent-soft': rgba(accent, 0.14), '--accent-line': rgba(accent, 0.55), '--accent-glow': rgba(accent, 0.4),
     '--sub-c': sub || rgba(fg, soft), '--text-c': text || rgba(fg, soft), '--icon-c': icon || accent } };
 }
 /** Leaves out what the section sets itself (its Look's colours and its icon colour). */

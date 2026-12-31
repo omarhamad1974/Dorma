@@ -50,7 +50,7 @@ function normalizeQuick(q){
     pictures:(Array.isArray(q.pictures)?q.pictures:D.pictures).map(normalizePicture).slice(0,12),
     eyebrow:oneOf(q.eyebrow,EYEBROWS,D.eyebrow), textOn:q.textOn!==false, cta:isObj(q.cta)?tx(q.cta):{...D.cta},
     captions:oneOf(q.captions,CAPTION_WAYS,D.captions),
-    video:{ on:v.on!==false, size:oneOf(v.size,VIDEO_SIZES,D.video.size), layout:oneOf(v.layout,VIDEO_LAYOUTS,D.video.layout), anim:oneOf(v.anim,SLIDE_ANIMS,D.video.anim),
+    video:{ on:v.on!==false, look:typeof v.look==="string"?v.look.slice(0,60):"", size:oneOf(v.size,VIDEO_SIZES,D.video.size), layout:oneOf(v.layout,VIDEO_LAYOUTS,D.video.layout), anim:oneOf(v.anim,SLIDE_ANIMS,D.video.anim),
       slides:Math.round(clamp(v.slides,1,10,D.video.slides)), perSlide:clamp(v.perSlide,LIMITS.slideMin,LIMITS.slideMax,D.video.perSlide),
       langs:oneOf(v.langs,VIDEO_LANGS,D.video.langs), music:typeof v.music==="string"?v.music:"", volume:clamp(v.volume,0,1,D.video.volume),
       intro:v.intro!==false, outro:isObj(v.outro)?tx(v.outro):{...D.video.outro} },

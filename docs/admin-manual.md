@@ -318,6 +318,10 @@ Makes new things with your own colours, words and pictures, three at a time. Not
 - **What do you have in mind?** is optional. Leave it empty and the studio mixes by its own rules, free and with no limit. Write an idea, **Add a picture you like…** or paste **a link to a site you like**, and the free AI follows it; this uses one of the day's free AI requests. Only the layout and feeling are taken, never words, logo or colours.
 - **Use Claude (paid)** is off and locked until the site has its own Claude key.
 - A new layout made here is a **Free layout**: every box can be moved and edited like any other.
+- **What you kept comes back:** when you press **Make three**, one of the three can be a design you kept with the thumbs up, filled with the service you chose. It says *One you kept*. Each one shows once per visit. With an idea, a picture or a link you always get new ones.
+- **A collection of 29 ready designs** (closings, offers, services, carousels, flows and whole pages) also takes part in Fresh and Wild.
+- **A video** (31 December 2026): choose **A video**, a service (or all your services) and how far to go, then **Make three**. Three video looks play side by side with your own words and pictures: **Portrait** or **Wide**, English or Arabic. **Make this video** opens the whole video in **Social → Video**, where every part can be changed. **Thumbs up** keeps the look. It is free.
+- **One list of video looks:** the ready looks and the ones you kept are the same in **Video templates**, in **Video maker** (*2. Look → Video look*) and in **Make a post** (*Video → Video look*). A look changes the slide layout, the changes between slides, the movement and the colours. Your words, pictures and music stay.
 - By voice: **"Da Vinci, make a new section"**, **"a new carousel"**, **"a new flow"**, **"a new page"** or **"a new page style"** (Arabic: «دافنشي قسم جديد»).
 
 ### Site styles: seven whole looks

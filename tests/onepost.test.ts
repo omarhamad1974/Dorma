@@ -12,6 +12,14 @@ cfg.categories.push({ id: 'co', label: { en: 'Company', ar: 'الشركة' }, ki
 const S: Any = normalizeSocial(null);
 const list: Any[] = postSources(cfg), uv = list.find((s) => s.key === 'svc:uv');
 
+describe('a video look on a post', () => {
+  it('gives the video its layout and changes; size, seconds and closing words stay the post’s', () => {
+    const cfg: any = { site: {}, theme: {}, media: [], pages: [], posts: [], categories: [] }, P: any = normalizeCompose({ video: { look: 'dv-press', perSlide: 5, size: 'square' } } as any, {} as any); expect(P.video.look).toBe('dv-press');
+    const src: any = { key: 'x', title: { en: 'Hello', ar: 'أهلا' }, summary: { en: 'Hi.', ar: '' }, slides: [], points: [], image: '', link: '' }, v: any = videoOf(P, cfg, { site: '' } as any, src, 'en');
+    expect(v.layout).toBe('stripe'); expect(v.anim).toBe('stripes'); expect(v.perSlide).toBe(5); expect(v.size).toBe('square'); expect(v.outro.title).toEqual(P.video.outro); P.video.look = 'gone'; expect((videoOf(P, cfg, { site: '' } as any, src, 'en') as any).layout).toBe(P.video.layout);
+  });
+});
+
 describe('What a post can start from', () => {
   it('lists the services on the tree, never the company itself or a hidden one', () => {
     expect(uv).toMatchObject({ group: 'Services', topic: 'uv' });

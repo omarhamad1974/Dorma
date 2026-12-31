@@ -16,7 +16,9 @@ import { makePicker } from './smartfill';
 import { childCategories, catFamily, labelOf } from './libcats';
 import { socialSources } from './social';
 import { pickLine } from './sentencebank';
+import { SHELF_VIDEOS } from './davincishelf';
 import { voNeed } from './voiceover';
+import { ownVideoLooks } from './videoown';
 import { depthOr, servicesAt, isFolder, folderCount } from './servicesource';
 
 const isObj = v => v && typeof v==="object" && !Array.isArray(v);
@@ -90,8 +92,12 @@ const VT_TEMPLATES = [
     set:{ layout:"full", anim:"cube", motion:"zoomout", textAnim:"depth", textX:"center", textY:"bottom", style:"site", logoAnim:"grow", logoSpot:"tr", perSlide:3, showText:true,
       intro:{ on:true, seconds:2.5 }, outro:{ on:true, seconds:3.5, title:T("Let's make it happen","لنصنعها معاً"), line:QUOTE } }, ad:{} }
 ];
+VT_TEMPLATES.push(...SHELF_VIDEOS); // the Da Vinci collection
 addSampleTemplates(VT_TEMPLATES);
-const templateOf = id => VT_TEMPLATES.find(t=>t.id===id)||VT_TEMPLATES[0];
+/** A ready look, or one kept with Da Vinci (cfg.davinci.videos). */
+const templateOf = (id,cfg) => VT_TEMPLATES.find(t=>t.id===id)||ownVideoLooks(cfg).find(t=>t.id===id)||VT_TEMPLATES[0];
+/** The look of one video. p.tpl: a look that is not in the list yet (Da Vinci's previews). */
+const lookOfProject = (cfg,p) => p.tpl||templateOf(p.template,cfg);
 
 /** What the video is about. */
 const SCOPES = [["general","General: all services"],["one","One service or folder"],["several","A few services"]];
@@ -155,7 +161,7 @@ function slideCat(s){ const m=/^vt:(.+):\d+$/.exec(String(s&&s.key||"")); return
  * @param {any} cfg  @param {any} p a project (normalizeProject)  @param {{used?: Set<string>}} [o]
  */
 function buildSlides(cfg,p,{ used }={}){
-  const pick=makePicker(cfg,{ used }), t=templateOf(p.template), per=t.pair?2:1;
+  const pick=makePicker(cfg,{ used }), t=lookOfProject(cfg,p), per=t.pair?2:1;
   const byId=new Map((cfg.categories||[]).map(c=>[c&&c.id,c]));
   const rule=id=>({ cats:[id], kinds:p.kinds==="both"?"both":p.kinds, order:p.seed?"shuffle":"newest", seed:p.seed, unusedFirst:p.unusedFirst });
   const take=(id,n)=>{ if (!picCount(cfg,id,p.kinds)) return []; const ids=pick.take(rule(id),n);
@@ -209,7 +215,7 @@ function normalizeProject(p){
   p=isObj(p)?p:{}; const D=PROJECT_DEFAULTS, strs=a=>(Array.isArray(a)?a:[]).filter(x=>typeof x==="string"&&x);
   const sizes=strs(p.sizes).filter(s=>VT_SIZES.some(z=>z[0]===s));
   return { id:typeof p.id==="string"&&p.id?p.id:newId(), name:String(p.name||"").slice(0,80), created:typeof p.created==="string"?p.created:"",
-    template:VT_TEMPLATES.some(t=>t.id===p.template)?p.template:D.template, scope:SCOPES.some(s=>s[0]===p.scope)?p.scope:D.scope,
+    template:VT_TEMPLATES.some(t=>t.id===p.template)||/^dv[-\w]+$/.test(p.template||"")?p.template:D.template, scope:SCOPES.some(s=>s[0]===p.scope)?p.scope:D.scope,
     one:typeof p.one==="string"?p.one:"", depth:["self","1","all","1+","all+"].includes(p.depth)?p.depth:"", several:strs(p.several), general:Array.isArray(p.general)?strs(p.general):null,
     perService:Math.round(clamp(p.perService,1,4,1)), oneCount:Math.round(clamp(p.oneCount,1,12,4)), kinds:KINDS.some(k=>k[0]===p.kinds)?p.kinds:"both",
     unusedFirst:p.unusedFirst!==false, showText:p.showText!==false, seed:typeof p.seed==="string"?p.seed:"",
@@ -220,8 +226,8 @@ function normalizeProject(p){
     video:normalizeVideo(isObj(p.video)?p.video:{}) };
 }
 /** Puts a template's look on the project's video. Sample words switch with the template; the editor's own stay. */
-function applyVtTemplate(p,id,{ replaceWords=false }={}){
-  const t=templateOf(id); p.template=t.id;
+function applyVtTemplate(p,id,{ replaceWords=false, cfg=null }={}){
+  const t=p.tpl||templateOf(id,cfg); p.template=t.id;
   const v=p.video; applyAdTemplate(v,t,{ replaceWords }); v.ad.template="vt:"+t.id;
   v.textX=t.set.textX||"auto"; v.textY=t.set.textY||"auto";
   if (speedSeconds(p.speed)) v.perSlide=speedSeconds(p.speed);
@@ -266,7 +272,7 @@ function seeded(str){ let h=2166136261; for (const ch of String(str)) h=Math.imu
 function swapSlide(cfg,p,i,{ rnd=Math.random, mark=true }={}){
   const s=p.video.slides[i]; if (!s) return false;
   const cat=slideCat(s); if (!cat) return false;
-  const fam=catFamily(cfg,cat), t=templateOf(p.template);
+  const fam=catFamily(cfg,cat), t=lookOfProject(cfg,p);
   const pool=(cfg.media||[]).filter(m=>m&&!m.hidden&&fam.has(m.category)&&kindOk(m,p.kinds));
   const others=new Set(p.video.slides.filter((x,j)=>j!==i).flatMap(x=>[x.image,x.after]).filter(Boolean));
   const mineNow=new Set([s.image,s.after].filter(Boolean));
@@ -304,7 +310,7 @@ function fitTotal(p){
 function newProject(cfg,{ template="showcase", lang="en", name="" }={}){
   const p=normalizeProject({ template, name, created:new Date().toISOString() });
   p.video=normalizeVideo({ ...JSON.parse(JSON.stringify(VIDEO_DEFAULTS)), lang });
-  applyVtTemplate(p,template,{ replaceWords:true });
+  applyVtTemplate(p,template,{ replaceWords:true, cfg });
   return fillSlides(cfg,p);
 }
 /** Sets every slide to the same seconds (and clears their own). */
@@ -318,7 +324,7 @@ function videoForSize(p,size){ const v=normalizeVideo(p.video); v.size=VIDEO_SIZ
 /** A name that reads well: "Services showcase · Printing" */
 function projectName(cfg,p){
   if (p.name) return p.name;
-  const t=templateOf(p.template), ids=scopeIds(cfg,p), byId=new Map((cfg.categories||[]).map(c=>[c&&c.id,c]));
+  const t=lookOfProject(cfg,p), ids=scopeIds(cfg,p), byId=new Map((cfg.categories||[]).map(c=>[c&&c.id,c]));
   const first=ids[0]&&byId.get(ids[0]), lang=p.video&&p.video.lang||"en", nm=first?serviceTitle(cfg,first)[lang]||serviceTitle(cfg,first).en:"";
   return t.name+(p.scope==="general"?" · All services":nm?" · "+nm+(ids.length>1?" +"+(ids.length-1):""):"");
 }
