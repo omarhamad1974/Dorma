@@ -33,6 +33,8 @@ let OPEN = null;
  * @param {{ list: [string, string][], value: string, say?: string, on: (v: string) => void }} [o.levels] "How far to go": chips over the previews;
  *                                       on() makes new designs and calls update()
  * @param {boolean} [o.langs]           shows an English / Arabic switch over the previews
+ * @param {(i: number, o: { lang: string, device: string }) => { el: HTMLElement, stop: () => void }} [o.paint] draws design i itself (a video) instead of a live preview of the site
+ * @param {[string, string]} [o.widths]  words on the two width buttons (default Computer, Phone)
  * @returns {{ update(o: { list: any[] }): void, close(): void }}
  */
 export function openDesignPicker(o) {
@@ -43,7 +45,8 @@ export function openDesignPicker(o) {
   const sceneOf = (i) => { const s = o.scene(i); return o.langs ? { ...s, cfg: { ...s.cfg, site: { ...s.cfg.site, languages: lang } } } : s; };
   const narrow = () => matchMedia('(max-width:760px)').matches;
   let device = narrow() ? 'phone' : 'desktop'; // on a phone the designs show at phone width unless computer width was picked
-  try { const k = localStorage.getItem(MODE_KEY); if (k === 'phone' || k === 'desktop') device = k; } catch { /* storage blocked */ }
+  if (o.paint) device = 'phone'; // a video starts upright
+  else try { const k = localStorage.getItem(MODE_KEY); if (k === 'phone' || k === 'desktop') device = k; } catch { /* storage blocked */ }
   const back = document.activeElement;
 
   const head = h('div', { class: 'dpk-head' });
@@ -54,8 +57,14 @@ export function openDesignPicker(o) {
   (document.querySelector('.adm') || document.body).append(scrim);
 
   /* ---------- one small live preview ---------- */
-  const frames = [];
+  const frames = []; let turn = 0; // turn: new designs, for the painted ones
+  function paintCard(i) {
+    const stage = h('div', { class: 'dpk-stage is-own' }), F = { i, stage, own: null, sent: '' };
+    F.send = () => { const key = JSON.stringify([lang, device, turn]); if (key === F.sent) return; F.sent = key; if (F.own) F.own.stop(); F.own = o.paint(i, { lang, device }); stage.replaceChildren(F.own.el); };
+    F.send(); frames.push(F); return F;
+  }
   function frameCard(i) {
+    if (o.paint) return paintCard(i);
     const iframe = h('iframe', { class: 'dpk-frame', title: i < 0 ? 'How it looks now' : 'Design ' + (i + 1), tabindex: '-1', loading: 'eager' });
     const stage = h('div', { class: 'dpk-stage' }, iframe, h('div', { class: 'dpk-wait', text: 'Drawing…' }));
     const F = { i, iframe, stage, ready: false, sent: '' };
@@ -75,8 +84,9 @@ export function openDesignPicker(o) {
     return F;
   }
   /** Loads the preview again, so its entrance (and a pop-up's opening) plays once more. */
-  function replay(F) { F.ready = false; F.sent = ''; F.stage.classList.remove('is-ready'); const s = o.scene(F.i); F.iframe.src = location.origin + location.pathname + '?dpreview=1&r=' + Date.now() + '#' + (s.page || ''); }
+  function replay(F) { if (o.paint) { F.sent = ''; F.send(); return; } F.ready = false; F.sent = ''; F.stage.classList.remove('is-ready'); const s = o.scene(F.i); F.iframe.src = location.origin + location.pathname + '?dpreview=1&r=' + Date.now() + '#' + (s.page || ''); }
   function fit(F) {
+    if (o.paint) return;
     const r = F.stage.getBoundingClientRect(); if (!r.width) return;
     const V = W[device], scale = Math.min(1, r.width / V);
     Object.assign(F.iframe.style, { width: V + 'px', height: Math.ceil(r.height / scale) + 'px', transform: 'scale(' + scale + ')', left: Math.max(0, Math.round((r.width - V * scale) / 2)) + 'px' });
@@ -97,7 +107,7 @@ export function openDesignPicker(o) {
     head.append(
       h('div', { class: 'dpk-ttl' }, h('b', { text: o.head || 'Pick a design' }), h('span', { text: o.title }), o.note ? h('small', { text: o.note }) : null),
       h('div', { class: 'dpk-tools' },
-        h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'Preview width' }, devBtn('desktop', 'Computer'), devBtn('phone', 'Phone')),
+        h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'Preview width' }, devBtn('desktop', (o.widths || ['Computer', 'Phone'])[0]), devBtn('phone', (o.widths || ['Computer', 'Phone'])[1])),
         o.levels ? h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'How far to go' }, ...o.levels.list.map(([v, l]) => h('button', { type: 'button', class: 'btn sm' + (o.levels.value === v ? ' on' : ''), 'aria-pressed': String(o.levels.value === v), text: l, onclick: () => { if (o.levels.value === v) return; o.levels.value = v; drawHead(); o.levels.on(v); } }))) : null,
         o.langs ? h('span', { class: 'dpk-dev', role: 'group', 'aria-label': 'Preview language' }, ...[['en', 'English'], ['ar', 'العربية']].map(([v, l]) => h('button', { type: 'button', class: 'btn sm' + (lang === v ? ' on' : ''), 'aria-pressed': String(lang === v), text: l, onclick: () => { lang = v; drawHead(); frames.forEach((F) => F.send()); } }))) : null,
         o.onMore && list.length ? h('button', { type: 'button', class: 'btn sm', text: o.moreLabel || '3 more designs', onclick: () => o.onMore() }) : null,
@@ -117,7 +127,7 @@ export function openDesignPicker(o) {
   }
   function draw() {
     grid.textContent = ''; chips.textContent = '';
-    box.classList.toggle('is-phone', device === 'phone'); box.classList.toggle('is-tall', !!o.tall); box.style.setProperty('--n', String(list.length + (o.noNow ? 0 : 1)));
+    box.classList.toggle('is-phone', device === 'phone' && !o.paint); box.classList.toggle('is-tall', !!o.tall); box.style.setProperty('--n', String(list.length + (o.noNow ? 0 : 1)));
     if (!list.length) { grid.append(h('p', { class: 'dpk-empty', text: o.empty || 'No other designs to show for this yet.' })); return; }
     const all = o.noNow ? list.map((_, i) => i) : [-1, ...list.map((_, i) => i)];
     if (narrow()) {
@@ -131,7 +141,7 @@ export function openDesignPicker(o) {
       grid.append(nav);
     } else all.forEach((i) => grid.append(card(i)));
   }
-  function setDevice(d) { device = d; try { localStorage.setItem(MODE_KEY, d); } catch { /* storage blocked */ } drawHead(); draw(); frames.forEach(fit); }
+  function setDevice(d) { device = d; if (!o.paint) try { localStorage.setItem(MODE_KEY, d); } catch { /* storage blocked */ } drawHead(); draw(); frames.forEach(o.paint ? (F) => F.send() : fit); }
 
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
   document.addEventListener('keydown', onKey, true);
@@ -139,6 +149,7 @@ export function openDesignPicker(o) {
   mq.addEventListener('change', onMq);
 
   function finish() {
+    frames.forEach((F) => { if (F.own) F.own.stop(); });
     removeEventListener('message', onMsg); document.removeEventListener('keydown', onKey, true); mq.removeEventListener('change', onMq);
     scrim.remove(); OPEN = null;
     if (back && back.isConnected && back.focus) try { back.focus({ preventScroll: true }); } catch { /* gone */ }
@@ -150,7 +161,8 @@ export function openDesignPicker(o) {
   const api = {
     /** New designs ("3 more"): the previews of the designs are drawn again; Now stays. */
     update(n) {
-      list = n.list || [];
+      list = n.list || []; turn++;
+      if (o.paint) { frames.splice(0).forEach((F) => F.own && F.own.stop()); drawHead(); draw(); return; }
       frames.filter((F) => F.i >= 0).forEach((F) => { F.sent = ''; F.stage.classList.remove('is-ready'); F.send(); });
       drawHead(); draw();
     },

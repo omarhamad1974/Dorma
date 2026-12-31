@@ -9,7 +9,7 @@
    theme, Plan a page with me and the magic word. */
 import './davincipanel.css';
 import { h, plain, uid } from './core';
-import { Store, callFunction } from './store';
+import { Store, callFunction, loadSocial } from './store';
 import { Admin, card, toast, touch, openPanel } from './admin';
 import { askConfirm } from './confirmdlg';
 import { openDesignPicker } from './designpicker';
@@ -33,6 +33,11 @@ import { kindOf, partsOf, dislikes } from './taste';
 import { rating, dislikesCard } from './tasteui';
 import { myMixes, myPages, myPopups, myHomes, pourMix, renameLiked, removeLiked } from './davincikeep';
 import { previewHtml } from './typepick';
+import { videoFromLook, videoLook, lookSay } from './videolooks';
+import { ownVideoLooks } from './videoown';
+import { videoStage } from './videostage';
+import { addVt, openVt } from './vtpanel';
+import { keepLiked } from './davincikeep';
 
 const LAST = 'dorma.davinci.last';
 const recall = () => { try { return JSON.parse(localStorage.getItem(LAST) || '{}') || {}; } catch { return {}; } };
@@ -82,7 +87,7 @@ const select = (label, opts, val, on) => {
 };
 
 /** Opens Design → Da Vinci. { kind: 'section' | 'carousel' | 'flow' | 'page' | 'style', go: true } also makes three at once (the voice word). */
-const MANY = { section: 'sections', carousel: 'carousels', flow: 'flows', page: 'pages', style: 'page styles' };
+const MANY = { section: 'sections', carousel: 'carousels', flow: 'flows', page: 'pages', style: 'page styles', video: 'video looks' };
 export function openDaVinci(o = {}) {
   if (!Store.draft) return { ok: false, say: 'The studio is still loading.' };
   if (o.kind) S.kind = makeOf(o.kind);
@@ -93,7 +98,7 @@ export function openDaVinci(o = {}) {
 }
 
 export function panelDaVinci(root) {
-    const draw = () => { box.replaceChildren(...[makerCard(draw), keptCard('section', draw), keptCard('style', draw), ...['page', 'popup', 'home'].map((k) => keptCard(k, draw)), dislikesCard(draw)].filter(Boolean)); };
+    const draw = () => { box.replaceChildren(...[makerCard(draw), keptCard('section', draw), keptCard('style', draw), ...['video', 'page', 'popup', 'home'].map((k) => keptCard(k, draw)), dislikesCard(draw)].filter(Boolean)); };
   const box = h('div', { class: 'dvn' }); root.append(websiteCard(draw), box); draw();
   if (start) { start = false; requestAnimationFrame(() => make(draw)); }
 }
@@ -105,16 +110,17 @@ function makerCard(draw) {
   if (S.from === null || (S.from.startsWith('cat:') && !cats.some((c) => 'cat:' + c.id === S.from)) || (S.from.startsWith('page:') && !pages.some((p) => 'page:' + p.id === S.from))) {
     const c = catOf(D, pages.find((p) => p.id === S.page)) || (cats.find((x) => isServiceCat(D, x.id)) || {}).id || ''; S.from = c ? 'cat:' + c : '';
   }
-  const set = (k, v) => { S[k] = v; remember(); draw(); }, sec = S.kind === 'section', styl = S.kind === 'style';
+  const set = (k, v) => { S[k] = v; remember(); draw(); }, sec = S.kind === 'section', styl = S.kind === 'style', vid = S.kind === 'video';
+  if (vid && !S.from.startsWith('cat:')) S.from = '';
   const kinds = h('div', { class: 'dvn-kinds', role: 'radiogroup', 'aria-label': 'What to make' }, ...MAKES.map(([v, l, say]) =>
     h('button', { type: 'button', role: 'radio', class: 'dvn-kind' + (S.kind === v ? ' on' : ''), 'aria-checked': String(S.kind === v), onclick: () => set('kind', v) }, h('b', { text: l }), h('small', { text: say }))));
   const ok = sec ? jobsFor(matter(D, fromOf(S.from))) : []; if (sec && !ok.includes(S.job)) S.job = ok[0];
   const jobs = sec ? h('div', { class: 'dvn-jobs', role: 'radiogroup', 'aria-label': 'What the section is for' }, ...JOBS.map(([v, l, say]) => h('button', { type: 'button', role: 'radio', class: 'chip b' + (S.job === v ? ' on' : ''), 'aria-checked': String(S.job === v), disabled: ok.includes(v) ? null : true, title: ok.includes(v) ? say : 'These words have too few ' + (v === 'pictures' ? 'pictures' : 'items') + ' for it. Choose other words below.', text: l, onclick: () => set('job', v) }))) : null;
   const levels = h('div', { class: 'dvn-jobs', role: 'radiogroup', 'aria-label': 'How far to go' }, ...DV_LEVELS.map(([v, l, say]) => h('button', { type: 'button', role: 'radio', class: 'chip b' + (S.level === v ? ' on' : ''), 'aria-checked': String(S.level === v), title: say || l, text: l, onclick: () => set('level', v) })));
-  const words = !styl ? select('Words and pictures from', [['', 'Sample words to replace'],
+  const words = !styl ? select('Words and pictures from', [['', vid ? 'All your services' : 'Sample words to replace'],
     ...(cats.length ? [{ group: 'A category', list: cats.map((c) => ['cat:' + c.id, levelMark(D, c) + (plain(c.label) || c.id) + (isServiceCat(D, c.id) ? '' : ' (folder)')]) }] : []),
-    ...(pages.length ? [{ group: 'A page', list: pages.map((p) => ['page:' + p.id, nameOf(p)]) }] : [])], S.from, (v) => set('from', v)) : null;
-  const page = S.kind === 'page' ? null : select(styl ? 'Show it on' : 'Page for “Use this design”', [...(styl ? [] : [[TRY, 'Test page (only you see it)']]), ...pages.filter((p) => !isTest(p)).map((p) => [p.id, nameOf(p)])], S.page, (v) => set('page', v));
+    ...(pages.length && !vid ? [{ group: 'A page', list: pages.map((p) => ['page:' + p.id, nameOf(p)]) }] : [])], S.from, (v) => set('from', v)) : null;
+  const page = S.kind === 'page' || vid ? null : select(styl ? 'Show it on' : 'Page for “Use this design”', [...(styl ? [] : [[TRY, 'Test page (only you see it)']]), ...pages.filter((p) => !isTest(p)).map((p) => [p.id, nameOf(p)])], S.page, (v) => set('page', v));
 
   const idea = h('textarea', { rows: 2, maxlength: 400, value: S.idea, placeholder: isMix(S.kind) ? 'e.g. big pictures, calm motion, round shapes' : sec ? 'e.g. tall arches that step down, lots of white, one big number' : 'e.g. calm and light, like a printed catalogue', 'aria-label': 'What do you have in mind?' });
   idea.addEventListener('input', () => { S.idea = idea.value; });
@@ -134,7 +140,7 @@ function makerCard(draw) {
   const stop = h('button', { type: 'button', class: 'btn sm', text: 'Stop', hidden: !busy, onclick: () => { if (busy) busy.abort(); } });
   return card('Make something new', h('p', { class: 'adm-intro', style: 'margin:0', text: 'Da Vinci makes three at a time, with your own colours, words and pictures. Nothing changes until you use one.' }),
     kinds, jobs ? h('div', { class: 'dvn-part' }, h('span', { class: 'dvn-l', text: 'What is it for?' }), jobs) : null, h('div', { class: 'dvn-part' }, h('span', { class: 'dvn-l', text: 'How far to go' }), levels), h('div', { class: 'dvn-two' }, words, page),
-    h('div', { class: 'dvn-part' }, h('label', { class: 'mk-f' }, h('span', { text: 'What do you have in mind? (optional)' }), idea), pic, h('label', { class: 'mk-f' }, h('span', { text: 'A link to a site you like (optional)' }), link),
+    vid ? h('p', { class: 'hint', text: 'Free, by the studio’s own rules. A look you keep also shows in Video templates, Video maker and Make a post.' }) : h('div', { class: 'dvn-part' }, h('label', { class: 'mk-f' }, h('span', { text: 'What do you have in mind? (optional)' }), idea), pic, h('label', { class: 'mk-f' }, h('span', { text: 'A link to a site you like (optional)' }), link),
       h('p', { class: 'hint', style: 'margin:0', text: 'Leave these empty and the studio mixes by its own rules, with no AI and no limit. An idea, a picture or a link uses one of your free daily AI requests. Only the layout and feeling are taken from a picture or a site: no words, logos or colours.' })),
     h('div', { class: 'dvn-part' }, claude, h('p', { class: 'hint', style: 'margin:0', text: 'Not connected yet. Claude needs your own Anthropic API key with credit; it will then show the expected cost before each press. Until then everything here is free.' })),
     h('div', { class: 'row dvn-go' }, go, stop), status);
@@ -173,7 +179,7 @@ async function make(draw, status, go, stop) {
   try {
     remember(); say('');
     if (S.url.trim() && !linkOk(S.url)) { say('That link does not look right. It should start with https://'); return; }
-    const kind = S.kind, isStyle = kind === 'style', M = isStyle ? null : matter(D, fromOf(S.from)), page = isStyle ? stylePageOf(D, S.page) : null;
+    const kind = S.kind, isStyle = kind === 'style', isVideo = kind === 'video', M = isStyle || isVideo ? null : matter(D, fromOf(S.from)), page = isStyle ? stylePageOf(D, S.page) : null;
     if (isStyle && !page) { say('Make a page first, then a style can be shown on it.'); return; }
     let got = await three(M, say, ctl.signal); if (!got) { say('Stopped. Nothing was made.'); return; }
     if (!got.list.length) { say('No new design came out this time. Try other words or another kind' + (dislikes(D).length ? ', or allow some of what you turned down (What you don’t like, below).' : '.')); return; }
@@ -185,21 +191,36 @@ async function make(draw, status, go, stop) {
       try { const n = await three(M, say, stopper().signal); if (n && n.list.length && PICK) { got = n; say(n.note); if (slow && n.note) toast(n.note); PICK.update({ list: items() }); } } finally { more = false; }
     };
     if (PICK) PICK.close();
+    if (isVideo && !(await socialReady())) return;
     PICK = openDesignPicker({
-      head: 'Da Vinci', title: isStyle ? 'Three new page styles on ' + nameOf(page) : 'Three new ' + MANY[kind] + (kind === 'section' ? ': ' + jobLabel(S.job).toLowerCase() : ''), note: got.note || 'Your own words, pictures and colours. Look at the phone and the Arabic too.',
-      noNow: !isStyle, langs: true, tall: true, list: items(), moreLabel: 'Three more', useLabel: isStyle ? 'Use on this page' : kind === 'page' ? 'Make this page' : 'Use this design',
+      ...(isVideo ? videoPaint((i) => got.list[i] || got.list[0]) : {}),
+      head: 'Da Vinci', title: isStyle ? 'Three new page styles on ' + nameOf(page) : 'Three new ' + MANY[kind] + (kind === 'section' ? ': ' + jobLabel(S.job).toLowerCase() : ''), note: got.note || (isVideo ? 'The first slides, with your own words and pictures. Use makes the whole video, and every part stays open to change.' : '') || 'Your own words, pictures and colours. Look at the phone and the Arabic too.',
+      noNow: !isStyle, langs: true, tall: true, list: items(), moreLabel: 'Three more', useLabel: isVideo ? 'Make this video' : isStyle ? 'Use on this page' : kind === 'page' ? 'Make this page' : 'Use this design',
       levels: { list: DV_LEVELS, value: S.level, say: 'How far to go', on: (v) => { S.level = dvLevel(v); remember(); draw(); again(); } },
       scene: (i) => { const d = got.list[i] || got.list[0]; return i < 0 ? { cfg: Store.draft, page: page ? page.id : '', modal: '' } : d.mix ? surpriseScene(Store.draft, d.mix) : { cfg: previewCopy(Store.draft, d, { M, page }), page: PREVIEW_PAGE, modal: '' }; },
       onMore: again,
-      rate: rating((i) => { const d = got.list[i]; return d ? { of: d, kind: kindOf(d), name: d.name, say: d.say, by: d.by, parts: partsOf(d), keep: d.style ? { style: d.style } : d.spec ? { spec: d.spec } : { mix: d.mix } } : null; }, draw),
+      rate: rating((i) => { const d = got.list[i]; return d ? { of: d, kind: kindOf(d), name: d.name, say: d.say, by: d.by, parts: partsOf(d), keep: d.video ? { video: d.video } : d.style ? { style: d.style } : d.spec ? { spec: d.spec } : { mix: d.mix } } : null; }, draw),
       onClose: () => { PICK = null; },
       onUse: (i) => { PICK = null; use(got.list[i], { M, page: pagesOf(D).find((p) => p.id === S.page) }); },
     });
   } finally { busy = null; if (go) go.disabled = false; if (stop) stop.hidden = true; }
 }
 
+/* ---------- a video ---------- */
+const socialReady = async () => { try { await loadSocial(); return true; } catch { toast('The social plan could not be loaded. Try again.'); return false; } };
+const videoFrom = () => fromOf(S.from || '').category || '';
+/** The picker's previews for videos: portrait or wide, English or Arabic. */
+const videoPaint = (of) => ({ widths: ['Wide', 'Portrait'], paint: (i, { lang, device }) => videoStage(Store.draft, videoFromLook(Store.draft, of(i).video, { category: videoFrom(), lang }), { size: device === 'phone' ? 'vertical' : 'landscape', lang }) });
+/** Makes the video: the look joins the list, and the whole video opens in Video templates. */
+function useVideo(d) {
+  const D = Store.draft, e = (d.video.id && videoLook(D, d.video.id)) || keepLiked(D, { name: d.name, say: d.say, by: d.by, video: d.video }, uid), langs = D.site && D.site.languages;
+  touch(); const p = videoFromLook(D, { ...d.video, id: e.id }, { category: videoFrom(), lang: langs === 'ar' ? 'ar' : 'en', keepId: true });
+  openVt(addVt(p)); toast('Your video is ready to change. The look “' + e.name + '” is in your list.');
+}
+
 /** Puts a design on a page: an opening or a carousel at the top, anything else at the end, a style on the whole page; a page is a new page. */
 function use(d, { M, page }) {
+  if (d.video) { useVideo(d); return; }
   const D = Store.draft, trial = S.page === TRY; if (trial && !(d.mix && d.mix.kind === 'page') && !d.style) page = testPage(D);
   const whole = d.mix && d.mix.kind === 'page'; if (!page && !whole) { toast('Choose a page first.'); return; }
   Admin.sel = Admin.sel || {}; if (page) Admin.sel.pages = page.id;
@@ -221,17 +242,17 @@ function use(d, { M, page }) {
 
 /* ---------- the library ---------- */
 function keptCard(kind, draw) {
-  const D = Store.draft, isStyle = kind === 'style', list = { section: () => [...myDesigns(D), ...myMixes(D)], style: () => myStyles(D), page: () => myPages(D), popup: () => myPopups(D), home: () => myHomes(D) }[kind]();
-  const title = { section: 'Your section designs', style: 'Your page styles', page: 'Whole pages you liked', popup: 'Pop-up looks you liked', home: 'Website home pages you liked' }[kind];
+  const D = Store.draft, isStyle = kind === 'style', list = { section: () => [...myDesigns(D), ...myMixes(D)], style: () => myStyles(D), page: () => myPages(D), popup: () => myPopups(D), home: () => myHomes(D), video: () => ownVideoLooks(D) }[kind]();
+  const title = { section: 'Your section designs', style: 'Your page styles', page: 'Whole pages you liked', popup: 'Pop-up looks you liked', home: 'Website home pages you liked', video: 'Video looks you liked' }[kind];
   if (!list.length) return kind === 'section' || isStyle ? card(title, h('p', { class: 'hint', style: 'margin:0', text: 'Press the thumbs up under a design to keep it. ' + (isStyle ? 'Page styles show here, and under Page theme on every page.' : 'Sections, carousels and flows show here, and in ＋ Add section under Made by Da Vinci, filled with the words and pictures of the page’s own service.') })) : null;
-  const hint = { page: 'Look and use… makes a new page like it, with the words and pictures chosen at the top of this tab.', popup: 'They join the looks Da Vinci offers for your pop-ups.', home: 'Make a whole website → Show the ones you liked.' }[kind];
+  const hint = { page: 'Look and use… makes a new page like it, with the words and pictures chosen at the top of this tab.', popup: 'They join the looks Da Vinci offers for your pop-ups.', home: 'Make a whole website → Show the ones you liked.', video: 'They are in the list of video looks in Video templates, Video maker and Make a post.' }[kind];
   const pic = (e) => (isStyle ? styleDrawing(e.style, D.theme) : e.spec ? specDrawing(e.spec, D.theme) : e.mix ? previewHtml('section', e.mix.kind === 'flow' ? 'flowStrip' : (e.mix.section || e.mix.page.sections[0]).type) : '');
-  const what = (e) => (e.spec ? jobLabel(e.spec.job) + '. ' : e.mix ? { section: 'A section. ', carousel: 'A carousel. ', flow: 'A flow. ', page: '' }[e.mix.kind] || '' : '');
+  const what = (e) => (e.mine ? lookSay(e) + '. ' : e.spec ? jobLabel(e.spec.job) + '. ' : e.mix ? { section: 'A section. ', carousel: 'A carousel. ', flow: 'A flow. ', page: '' }[e.mix.kind] || '' : '');
   const tile = (e) => {
     const name = h('input', { type: 'text', value: e.name, maxlength: 60, 'aria-label': 'Name' });
     name.addEventListener('change', () => { if (renameLiked(D, e.id, name.value)) { touch(); toast('Renamed.'); } else name.value = e.name; });
     return h('article', { class: 'dvn-t' }, pic(e) ? h('span', { class: 'dvn-draw' + (e.mix ? ' is-mix' : ''), html: pic(e) }) : null, name,
-      h('small', { class: 'hint', text: what(e) + (e.say ? e.say.replace(/[.\s]*$/, '. ') : '') + (BY[e.by] || '') + '.' }),
+      h('small', { class: 'hint', text: what(e) + (e.say && !e.mine ? e.say.replace(/[.\s]*$/, '. ') : '') + (BY[e.by] || '') + '.' }),
       h('div', { class: 'row' }, e.look || e.home ? null : h('button', { type: 'button', class: 'btn sm primary', text: 'Look and use…', onclick: () => look(e) }),
         h('button', { type: 'button', class: 'btn sm ghost', text: 'Delete', onclick: () => askConfirm({ msg: 'Delete “' + e.name + '” from your templates? Pages that already use it stay as they are.', yes: () => { removeLiked(D, e.id); touch(); draw(); toast('Deleted. Undo brings it back.'); } }) })));
   };
@@ -239,6 +260,8 @@ function keptCard(kind, draw) {
 }
 /** One kept design in the picker, on the page and with the words chosen above. */
 function look(e) {
+  if (e.mine) { socialReady().then((ok) => { if (!ok) return; const d = { name: e.name, say: lookSay(e), video: e };
+    PICK = openDesignPicker({ head: 'Da Vinci', title: e.name, note: 'Shown with the service chosen at the top of this tab.', noNow: true, langs: true, tall: true, list: [{ label: e.name, sub: lookSay(e) }], useLabel: 'Make this video', ...videoPaint(() => d), onClose: () => { PICK = null; }, onUse: () => { PICK = null; useVideo(d); } }); }); return; }
   if (e.mix) {
     const from = fromOf(S.from || ''), m = pourMix(e, from.category ? matter(Store.draft, from) : null, { uid, types: SECTION_TYPES }), whole = m.kind === 'page', page = pagesOf(Store.draft).find((p) => p.id === S.page);
     PICK = openDesignPicker({ head: 'Da Vinci', title: e.name + (page && !whole ? ' · for ' + nameOf(page) : ''), note: from.category ? 'Shown with the words and pictures chosen at the top of this tab.' : 'Shown with the words it was liked with. Choose a category at the top of this tab to fill it from a service.', noNow: true, langs: true, tall: true, list: [{ label: e.name, sub: e.say || '' }], useLabel: whole ? 'Make this page' : 'Use this design',

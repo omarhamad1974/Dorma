@@ -12,6 +12,7 @@ import { saveNote, withSocial, LANG_NAME, PLAT_IC } from './socialpanel';
 import { PLATFORMS, PLATFORM_NAME, FORMATS } from './social';
 import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIMS, LIMITS, POST_TEMPLATES, styleColors, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName, templateFrom } from './maker';
 import { putVideo } from './newvideo';
+import { lookSelect, lowField } from './videofxpanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, recordVideo, loadAudio, canvasBlob } from './makerart';
 import { addToLibrary, buildVideo, MK, modeOf, line, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS } from './makerpanel';
 import { EYEBROWS, CAPTION_WAYS, VIDEO_LANGS, videoLangs } from './quickpost';
@@ -225,7 +226,7 @@ export function panelPost(body) {
     const drawVideoCard = () => {
       const V = P.video, tracks = audioItems(D), re = () => { drawVideo(); drawMake(); };
       vidBox.replaceChildren(card('Video', tick(V, 'on', 'Make a short video too', () => { drawVideoCard(); re(); }),
-        V.on ? h('div', { class: 'fields' }, choice(V, 'size', 'Size', VIDEO_SIZES.map(([k, l]) => [k, l]), { onChange: re }), choice(V, 'layout', 'Slide layout', VIDEO_LAYOUTS, { onChange: re }), choice(V, 'anim', 'How slides arrive', SLIDE_ANIMS, { onChange: re }),
+        V.on ? h('div', { class: 'fields' }, choice(V, 'size', 'Size', VIDEO_SIZES.map(([k, l]) => [k, l]), { onChange: () => { drawVideoCard(); re(); } }), V.size === 'vertical' ? lowField(V, () => { save(); re(); }) : null, lookSelect(D, { value: V.look, own: 'My own choices, in the post’s colours', hint: 'The same looks as in Video maker and Video templates.', onPick: (L) => { V.look = L ? L.id : ''; save(); drawVideoCard(); re(); } }), V.look ? null : choice(V, 'layout', 'Slide layout', VIDEO_LAYOUTS, { onChange: re }), V.look ? null : choice(V, 'anim', 'How slides arrive', SLIDE_ANIMS, { onChange: re }),
           slider(V, 'slides', 'Most slides', { min: 1, max: 10, step: 1, fmt: String, onChange: re, hint: 'The title first, then the headings or points of what you picked.' }), slider(V, 'perSlide', 'Seconds per slide', { min: LIMITS.slideMin, max: LIMITS.slideMax, step: 0.5, unit: ' s', onChange: re }),
           langs.length > 1 ? choice(V, 'langs', 'Language', VIDEO_LANGS, { onChange: re }) : null, choice(V, 'music', 'Music', [['', 'No music'], ...tracks.map((m) => [m.id, plain(m.label)])], { onChange: re, hint: tracks.length ? 'Only music you uploaded to the Library.' : 'No music in the Library yet: add it in Video maker.' }),
           tick(V, 'intro', 'Open with the logo', re), ...langs.map((l) => line(V, 'outro', l, 'Closing message' + (langs.length > 1 ? ' · ' + LANG_NAME[l] : ''), { onChange: re, ai: false, wide: false }))) : null, vidOut)); drawVideo();

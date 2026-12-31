@@ -11,7 +11,7 @@ const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))
 /** The carousel's own keys a saved setting holds (Motion on a carousel); an empty one goes back to the site's. */
 export const SET_KEYS = ['change', 'dotSize', 'hallBg', 'hallGates', 'hallDots', 'hallMirror', 'autoplay', 'replayFlow'];
 /** The choices of a video it holds. Its captions and calendar day (post) belong to one video only. */
-export const FILM_KEYS = ['shape', 'lang', 'logo', 'music', 'volume', 'musicStart', 'fadeOut', 'voice'];
+export const FILM_KEYS = ['shape', 'lang', 'logo', 'flows', 'lowFree', 'music', 'volume', 'musicStart', 'fadeOut', 'voice'];
 /** How many pictures each service can give. */
 export const PER_SERVICE = [1, 2, 3, 5];
 

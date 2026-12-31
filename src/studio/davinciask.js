@@ -9,6 +9,7 @@ import { makeDesigns, haveOf } from './davincirules';
 import { CHOICES } from './surprisewow';
 import { makeMixes, isMix, dvLevel } from './davincimix';
 import { threeOf } from './davinciwide';
+import { makeVideoLooks } from './videolooks';
 import { tasteOf, withTaste, partsOf, kindOf, avoidLines, trimChoices } from './taste';
 
 /** What an AI design of a section may use. */
@@ -21,7 +22,7 @@ const ideaOf = (S) => [String(S.idea || '').trim().slice(0, 320), String(S.idea 
 const disliked = (cfg, kind) => { const l = avoidLines(cfg, kind); return l.length ? { dislikes: l } : {}; };
 /** Is that a link the studio can look at? */
 export const linkOk = (u) => /^https?:\/\/[^\s]+\.[^\s]+$/i.test(String(u || '').trim());
-export const wantsAi = (S) => !!(String(S.idea || '').trim() || S.image || String(S.url || '').trim());
+export const wantsAi = (S) => S.kind !== 'video' && !!(String(S.idea || '').trim() || S.image || String(S.url || '').trim());
 /** The request for a direction (carousels, flows, pages): the answer is a "lean", lists of the studio's own options. */
 export const leanBody = (S, cfg = {}) => ({ action: 'designRef', url: String(S.url || '').trim(), image: S.image || null, note: String(S.idea || '').trim().slice(0, 300), choices: trimChoices(cfg, CHOICES), ...disliked(cfg, S.kind) });
 
@@ -42,6 +43,7 @@ export function takeDesigns(cfg, S, M, answer, { n = 3, seen = new Set(), rng = 
   /* three from everything the studio has, each led by something else (davinciwide.js) */
   const three = (layout) => withTaste(cfg, n, (k, ok, had) => threeOf(cfg, { ...S, level }, M, { ...mix, n: k, rng, seen, have: had, ok: (d) => ok(kindOf(d), partsOf(d)), layout,
     mix: () => makeMixes(cfg, S, M, { ...mix, n: 1, seen, rng, ok })[0] || null }));
+  if (S.kind === 'video') return { list: withTaste(cfg, n, (k, ok, had) => makeVideoLooks(cfg, { level, n: k, rng, seen, have: had, ok })), made: 0 };
   if (isMix(S.kind)) return { list: three(null), made: 0 };
   if (S.kind === 'style') {
     got.forEach((d) => { const style = cleanStyle(d && d.style); if (!style || out.length >= n) return; const sig = styleSig(style); if (seen.has(sig) || !fine('style', partsOf({ style }))) return; seen.add(sig); out.push({ name: d.name || 'New style', say: d.say || styleWords(style), by, style }); });

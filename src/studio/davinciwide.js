@@ -19,6 +19,10 @@ import { applyPageTheme } from './pagethemes';
 import { STYLES, styleOfType, styleOf } from './stylekit';
 import { FRESH } from './fresh';
 import { showKind, FLOW_SHOW } from './flowshowmodel';
+import { cleanSpec, pour, siteColours, material } from './davinci';
+import { setSectionColour } from './quickbg';
+import { myMixes, myPages, pourMix } from './davincikeep';
+import { SHELF_SECTIONS, SHELF_CAROUSELS, SHELF_FLOWS, SHELF_PAGES, PART_TITLES } from './davincishelf';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -171,6 +175,45 @@ const PAGES = starters.map((p) => E(p.theme, WHAT[p.theme], p.theme, LIVELY, (X)
   const page = { sections: ready(X, partsOf(p)) }; applyPageTheme(page, p.theme); return page;
 }));
 
+/* ---------- the collection (davincishelf.js) ---------- */
+const shelfPic = (X) => X.M.media.length || X.items.filter((i) => i.media).length;
+const ofShelf = (kind, id) => ({ carousel: SHELF_CAROUSELS, flow: SHELF_FLOWS }[kind] || SHELF_SECTIONS).find((e) => e.id === id);
+const ground = (X, sec, token) => { if (token && token !== 'none') setSectionColour(sec, siteColours(X.cfg.theme)[token]); return sec; };
+function shelfCarousel(e, X) {
+  const pop = siteColours(X.cfg.theme).pop;
+  if (e.slides) return ground(X, { ...slides(e.slides.look)(X), auto: e.slides.auto }, e.slides.tone);
+  const set = { ...clone(e.set) }; if (set.objBg === 'pop') set.objBg = pop; if (set.objModel === 'own') set.objModel = X.model; const s = carousel(e.base, () => set)(X); if (set.levels && s.source === 'tree') s.levels = set.levels; return s;
+}
+/** The strip a flow of the collection stands in: its ground, title, edges and backdrop. */
+const shelfFlow = (e, X) => {
+  const f = flowOf(e.flow.design, e.flow.display, e.flow.look)(X); Object.assign(f, clone(e.flow));
+  const { ground: g, title, big, ...rest } = e.strip, strip = ground(X, { num: '', eyebrow: '', title: title ? clone(X.M.title || '') : '', ...clone(rest) }, g);
+  if (big) strip.style = { ...(strip.style || {}), custom: true, titleSize: 1.6 };
+  return { flow: f, strip };
+};
+const shelfSpec = (e) => cleanSpec({ rowH: 28, gap: 16, ...e.spec, job: e.job }, e.job);
+const shelfOk = { carousel: (e) => (X) => (e.need === 'objects' ? tree(X) && varied(X) > 1 && X.models.filter(Boolean).length * 2 >= X.kids.length : photos(X)), flow: (e) => (X) => X.items.length > 2 && (!e.big || photos(X)) };
+const sectionOk = (e) => (X) => shelfPic(X) >= (e.pics || 0) && X.items.length >= (e.items || 0) && (!e.items || X.items.some((i) => i.media));
+SHELF_CAROUSELS.forEach((e) => CAROUSELS.push({ ...E('c-' + e.id, e.idea, e.name, LIVELY, shelfOk.carousel(e), (X) => shelfCarousel(e, X)), say: e.say }));
+SHELF_FLOWS.forEach((e) => FLOWS.push({ ...E('c-' + e.id, e.idea, e.name, LIVELY, shelfOk.flow(e), (X) => shelfFlow(e, X)), say: e.say }));
+SHELF_SECTIONS.forEach((e) => JOBS[e.job].push({ ...E('c-' + e.id, e.idea, e.name, LIVELY, sectionOk(e), (X) => pour(X.cfg, shelfSpec(e), X.M, { uid: X.uid, name: e.name })), say: e.say, spec: () => shelfSpec(e) }));
+/** A page of the collection: every part from the same material, its flows with it. */
+function shelfPage(e, X0) {
+  const flows = [], sections = e.parts.map((part, i) => {
+    const [k, id] = part.includes(':') ? part.split(':') : ['', part];
+    /* the opening carries the service's name; later parts have their own heading and start from other pictures */
+    const m = X0.M.media || [], at = m.length ? (i * 3) % m.length : 0, X = !i ? X0 : { ...X0, M: { ...X0.M, title: clone(PART_TITLES[k || 'part'] || X0.M.title), media: [...m.slice(at), ...m.slice(0, at)] } };
+    if (k === 'contact' || k === 'offer') X.M = { ...X.M, title: X0.M.title }; X.pics = picsFor(X.M);
+    if (!k) { const s = one(id)(X); if (i && s) { s.title = clone(PART_TITLES.part); if (X.pics[0]) s.media = X.pics[0]; } return s; }
+    const x = ofShelf(k, id); if (!x) return null;
+    if (k === 'carousel') return shelfCarousel(x, X);
+    if (k === 'flow') { const r = shelfFlow(x, X); flows.push(r.flow); return { ...r.strip, id: X.uid('s'), type: 'flowStrip', flowId: r.flow.id }; }
+    return pour(X.cfg, shelfSpec(x), X.M, { uid: X.uid, name: x.name });
+  }).filter(Boolean);
+  return { sections, flows };
+}
+SHELF_PAGES.forEach((e) => PAGES.push({ ...E('c-' + e.id, e.idea, e.name, LIVELY, (X) => tree(X) && photos(X) && shelfPic(X) > 5 && X.items.length > 2, (X) => shelfPage(e, X)), say: e.say }));
+
 const poolOf = (S) => (S.kind === 'carousel' ? CAROUSELS : S.kind === 'flow' ? FLOWS : S.kind === 'page' ? PAGES : JOBS[S.job] || JOBS.open);
 /** Every design there is for a question (the tests walk through it). */
 export const POOL = { carousel: CAROUSELS, flow: FLOWS, page: PAGES, ...JOBS };
@@ -183,16 +226,34 @@ export function wide(cfg, S, M0, entry, { rng = Math.random, uid, lean = null } 
   try {
     const X = about(cfg, M0, rng, uid, S.level); if (!entry.ok(X)) return null; const got = entry.make(X); if (!got) return null;
     const say = (more) => [ideaWords(entry.idea), more].filter(Boolean).join(' · '), base = { kind: S.kind || 'section', level: S.level, idea: entry.idea, fam: entry.fam, sig: 'w:' + entry.fam, flows: [] };
+    if (S.kind === 'flow' && got.flow) return { ...base, label: entry.name, sub: say(entry.say), flow: got.flow, flows: [got.flow], strip: got.strip };
     if (S.kind === 'flow') { const w = FLOW_WORDS[entry.fam]; return { ...base, label: w[0], sub: say(w[1]), flow: got, flows: [got] }; }
+    if (S.kind === 'page' && entry.say) { const { flows, ...page } = got; return { ...base, label: entry.name, sub: say(entry.say), flows, page: { nav: false, layout: 'cinematic', title: has(M0.title) ? clone(M0.title) : { en: 'New page', ar: 'صفحة جديدة' }, category: X.cat, ...page } }; }
     if (S.kind === 'page') { const st = styleOf(entry.fam); return { ...base, label: st.label, sub: 'A whole page in this site style · ' + got.sections.length + ' parts', page: { nav: false, layout: 'cinematic', title: has(M0.title) ? clone(M0.title) : { en: 'New page', ar: 'صفحة جديدة' }, category: X.cat, ...got } }; }
-    const st = styleOf(styleOfType(got.type)); return { ...base, label: nameOf(entry), sub: say(st ? 'from the style “' + st.label + '”' : ''), section: got };
+    const st = styleOf(styleOfType(got.type)); return { ...base, label: nameOf(entry), sub: say(entry.say || (st ? 'from the style “' + st.label + '”' : '')), section: got };
   } finally { setLean(null); }
+}
+
+/* ---------- what the editor kept with thumbs up ---------- */
+const JOB_OF = [['contact', /Contact$|^(cta|contact|brief)$/], ['pictures', /^(gallery|marquee|\w+Work|pressSheets|streetRoad)$/], ['open', /^(hero|hero3d|pageBanner|modelHero|\w+(Hero|Open|Gate))$/], ['services', /^(services|cards|features|tabs|bento|steps|model(Menu|Gallery)|\w+(Services|List|Panels|Stack|Fan|Follow|Detail))$/], ['story', /^(about|imageText|division|timeline|\w+Intro)$/]];
+/** What a kept section is for: said when it was kept, else read from its type. */
+export const jobOfKept = (e) => (e.spec ? e.spec.job : e.mix.job || (JOB_OF.find(([, re]) => re.test(e.mix.section.type)) || [''])[0]) || '';
+/** The kept designs that fit a question, as designs filled with this material. An idea, a picture or a link asks for something new. */
+export function keptFor(cfg, S, M0, { uid, rng = Math.random, types = null }) {
+  if (String(S.idea || '').trim() || S.image || String(S.url || '').trim()) return [];
+  const pics = picsFor(M0).length, own = (cfg.davinci && cfg.davinci.sections) || [], fromCat = M0.from === 'category';
+  const mixes = !fromCat ? [] : S.kind === 'page' ? myPages(cfg) : myMixes(cfg).filter((e) => e.mix.kind === S.kind && (S.kind !== 'section' || jobOfKept(e) === S.job));
+  const specs = S.kind !== 'section' ? [] : own.filter((e) => e && isObj(e.spec) && jobOfKept(e) === S.job && (e.spec.boxes || []).filter((b) => b.slot === 'pic').length <= pics && (e.spec.boxes || []).filter((b) => b.slot === 'itemTitle').length <= (M0.items || []).length);
+  const say = 'One you kept';
+  return [...specs.map((e) => ({ key: 'k-' + e.id, make: () => ({ name: e.name, say, by: e.by || 'rules', spec: clone(e.spec) }) })),
+    ...mixes.map((e) => ({ key: 'k-' + e.id, make: () => ({ name: e.name, say, by: e.by || 'rules', mix: { ...pourMix(e, M0, { uid, types, rng }), sub: say } }) }))];
 }
 
 /* ---------- three that differ ---------- */
 const MIX_IDEA = { slider3d: 'space', hero3d: 'space', photo: 'picture', pageBanner: 'picture', hero: 'picture', heroCarousel: 'picture', gallery: 'picture', imageText: 'picture', bento: 'layout', marquee: 'motion', flowStrip: 'motion', timeline: 'list', cta: 'words', about: 'words', cards: 'list', features: 'list', steps: 'list', tabs: 'layout', services: 'list', division: 'layout' };
 /** What a design is, for telling it from the next: its family and what leads it. d: { spec } | { mix }. */
 export function whatIs(cfg, d) {
+  if (d.fam) return { fam: d.fam, idea: d.idea };
   if (d.spec) return { fam: 'new:' + String(d.name || '').split(',')[0], idea: 'layout' };
   const m = d.mix; if (m.fam) return { fam: m.fam, idea: m.idea };
   if (m.kind === 'flow') { const fam = flowFam(cfg, m.flow); return { fam, idea: (FLOWS.find((e) => e.fam === fam) || {}).idea || 'list' }; }
@@ -214,7 +275,7 @@ export function planFor(S) {
  * @param {any} cfg @param {any} S @param {any} M0
  * @param {{ n?: number, rng?: () => number, uid?: any, seen?: Set<string>, have?: any[], ok?: (d: any) => boolean, lean?: any, layout?: null | (() => any), mix: () => any }} o
  */
-export function threeOf(cfg, S, M0, { n = 3, rng = Math.random, uid, seen = new Set(), have = [], ok = () => true, lean = null, layout = null, mix }) {
+export function threeOf(cfg, S, M0, { n = 3, rng = Math.random, uid, seen = new Set(), have = [], ok = () => true, lean = null, layout = null, types = null, mix }) {
   const out = [], known = have.map((d) => whatIs(cfg, d)), fams = new Set(known.map((x) => x.fam)), ideas = new Set(known.map((x) => x.idea));
   const key = (e) => 'fam:' + S.kind + (S.job || '') + ':' + (e.fam || e), X = about(cfg, M0, rng, uid, S.level), all = poolOf(S).filter((e) => e.at.includes(S.level) && e.ok(X));
   const take = (d, w) => { fams.add(w.fam); ideas.add(w.idea); out.push(d); };
@@ -225,7 +286,7 @@ export function threeOf(cfg, S, M0, { n = 3, rng = Math.random, uid, seen = new 
     const like = lean && Array.isArray(lean.flowDesign) && S.kind === 'flow' ? new Set(lean.flowDesign.map((d) => FLOW_SHOW[d] || 'panels')) : null; // the AI read a direction from an idea or a picture
     const rank = (e) => (like && like.has(e.fam) ? -4 : 0) + (seen.has(key(e)) ? 2 : 0) + (ideas.has(e.idea) ? 1 : 0);
     for (const e of free.sort((a, b) => rank(a) - rank(b))) {
-      const m = wide(cfg, S, M0, e, { rng, uid, lean }); if (!m) continue; const d = { name: m.label, say: m.sub, by: 'rules', mix: m }; if (!ok(d)) continue;
+      const m = wide(cfg, S, M0, e, { rng, uid, lean }); if (!m) continue; const d = e.spec ? { name: e.name, say: ideaWords(e.idea) + ' · ' + e.say, by: 'rules', spec: e.spec(), fam: e.fam, idea: e.idea } : { name: m.label, say: m.sub, by: 'rules', mix: m }; if (!ok(d)) continue;
       seen.add(key(e)); take(d, e); return true;
     }
     return false;
@@ -234,8 +295,13 @@ export function threeOf(cfg, S, M0, { n = 3, rng = Math.random, uid, seen = new 
     for (let t = 0; t < 24; t++) { const d = make && make(); if (!d) break; const w = whatIs(cfg, d); if (fams.has(w.fam) || !ok(d)) continue; if (!ideas.has(w.idea)) { take(d, w); return true; } last = last || [d, w]; if (t > 11) break; }
     if (last) { take(last[0], last[1]); return true; } return false; };
   const by = { wide: wideOne, layout: () => other(layout), mix: () => other(mix) };
-  const plan = planFor(S).slice(0, n); for (const p of plan) { if (out.length < n && !by[p]()) for (const q of ['wide', 'mix', 'layout']) if (q !== p && by[q]()) break; }
+  /* one of the three is a design you kept, each of them once, while there are any not shown yet */
+  if (!lean && n > 1 && !known.some((w) => /^k-/.test(w.fam))) for (const k of shuffle(keptFor(cfg, S, M0, { uid, rng, types }).filter((x) => !seen.has('fam:' + x.key)), rng)) {
+    const d = k.make(), w = d && whatIs(cfg, d); if (!d || !ok(d)) continue; fams.add(w.fam); d.fam = k.key; d.idea = w.idea; seen.add('fam:' + k.key); take(d, d); break;
+  }
+  const plan = planFor(S).slice(0, n - out.length); for (const p of plan) { if (out.length < n && !by[p]()) for (const q of ['wide', 'mix', 'layout']) if (q !== p && by[q]()) break; }
   /* too little to choose from (sample words, no pictures): ordinary mixes, different ones, make up the number */
   for (let t = 0; t < 12 && out.length < n; t++) { const d = mix && mix(); if (!d) break; if (ok(d)) out.push(d); }
+  if (S.kind === 'section') out.forEach((d) => { if (d.mix) d.mix.job = S.job; });
   return out;
 }

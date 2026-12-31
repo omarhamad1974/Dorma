@@ -18,8 +18,8 @@ const copy = (v) => JSON.parse(JSON.stringify(v));
 const line = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const plain = (v) => String(v).replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/[-_]+/g, ' ').toLowerCase();
 /** What a design can be. restyle = another look for a part that is already on a page. */
-export const TASTE_KINDS = ['section', 'carousel', 'flow', 'page', 'style', 'home', 'restyle', 'popup'];
-export const KIND_WORDS = { section: 'Section', carousel: 'Carousel', flow: 'Flow', page: 'Whole page', style: 'Page style', home: 'Website home page', restyle: 'Look of a part', popup: 'Pop-up look', any: 'Everywhere' };
+export const TASTE_KINDS = ['section', 'carousel', 'flow', 'page', 'style', 'home', 'restyle', 'popup', 'video'];
+export const KIND_WORDS = { section: 'Section', carousel: 'Carousel', flow: 'Flow', page: 'Whole page', style: 'Page style', home: 'Website home page', restyle: 'Look of a part', popup: 'Pop-up look', video: 'Video look', any: 'Everywhere' };
 /** Dislikes kept at most (the oldest go first). */
 export const MOST_NO = 200;
 
@@ -74,13 +74,14 @@ function pageParts(m) {
 }
 /** The ingredients of a design of Design → Da Vinci: { spec } | { style } | { mix }. The first is its main idea. */
 export function partsOf(d) {
+  if (d.video) { const s = d.video.set; return ['vlayout:' + s.layout, 'vchange:' + s.anim, 'vtext:' + s.textAnim, 'vpic:' + s.motion, 'vcolour:' + s.style]; }
   if (d.spec) return specParts(d.spec); if (d.style) return styleParts(d.style);
   const m = d.mix; if (!m) return [];
   if (m.kind === 'page') return pageParts(m);
   if (m.kind === 'flow') return [...flowParts(m.flow), ...list([['mood', m.mood]])];
   return [...sectionParts(m.section, { mood: m.mood }), ...(m.kind === 'carousel' ? (m.flows || []).slice(0, 1).map((f) => 'flow:' + (f.design || 'row')) : [])];
 }
-export const kindOf = (d) => (d.style ? 'style' : d.mix ? (d.mix.kind === 'block' ? 'section' : d.mix.kind) : 'section');
+export const kindOf = (d) => (d.video ? 'video' : d.style ? 'style' : d.mix ? (d.mix.kind === 'block' ? 'section' : d.mix.kind) : 'section');
 /** A home page of the website maker. */
 export const homeParts = (o) => list([['site', o.style], ['opening', o.open], ['part', o.style + '-' + o.services], ['steps', o.steps]]);
 /** Another look for a part on a page (o = a design of designsAt, magicDesigns): which design it is, then what it changes. */
@@ -138,6 +139,10 @@ export function partWords(p) {
     case 'sep': return { dots3: 'three dots between', dot: 'a dot between', line: 'lines between', chevron: 'arrows between' }[v] || '';
     case 'size': return { s: 'small', m: 'medium', l: 'large' }[v] + ' size';
     case 'opens': return 'opens with ' + plain(v);
+    case 'vlayout': return ({ full: 'full screen pictures', band: 'a colour band', split: 'picture and words side by side', frame: 'a framed picture', stripe: 'a slanted panel', poster: 'a poster layout', spotlight: 'a picture that grows in a frame', duo: 'two pictures side by side', pip: 'a small picture over a big one' }[v] || plain(v) + ' layout') + ' (video)';
+    case 'vchange': return plain(v) + ' between slides';
+    case 'vtext': return v === 'none' ? '' : 'words: ' + plain(v);
+    case 'vcolour': return plain(v) + ' colours (video)';
     default: return ''; // grounds, hover, design, part, steps, display: they help to compare, not to choose
   }
 }
@@ -149,9 +154,9 @@ export function choicesOf(parts, n = 8) {
 }
 
 /* ---------- alike or not ---------- */
-const WEIGHT = { frame: 2, layout: 2, fresh: 2, effect: 2, change: 2, object: 2, opening: 3, edge: 1.5, arrange: 1.5, bg: 1.5, sep: 1, ground: 0.5, size: 0.5, in: 0.5, hover: 0.5, flowin: 0.5, motion: 0.5, round: 0.5, rhythm: 0.5, steps: 0.25, part: 1 };
+const WEIGHT = { frame: 2, layout: 2, fresh: 2, effect: 2, change: 2, object: 2, opening: 3, edge: 1.5, arrange: 1.5, bg: 1.5, sep: 1, ground: 0.5, size: 0.5, in: 0.5, hover: 0.5, flowin: 0.5, motion: 0.5, round: 0.5, rhythm: 0.5, steps: 0.25, part: 1, vchange: 2, vtext: 1, vcolour: 1, vpic: 0.5 };
 /** How much of two designs must be the same. Few-part kinds need more, or one dislike would hide them all. */
-const ALIKE = { section: 0.55, carousel: 0.7, flow: 0.75, page: 0.6, style: 0.5, home: 0.6, restyle: 0.5, popup: 0.5 };
+const ALIKE = { section: 0.55, carousel: 0.7, flow: 0.75, page: 0.6, style: 0.5, home: 0.6, restyle: 0.5, popup: 0.5, video: 0.65 };
 const FREE_MAIN = new Set(['style', 'page']); // their main idea may differ: the rest says more
 const mainWeight = (kind) => (kind === 'restyle' || kind === 'popup' ? 6 : 3);
 const weigh = (kind, parts, main) => parts.reduce((n, p) => n + (p === main ? mainWeight(kind) : WEIGHT[p.slice(0, p.indexOf(':'))] || 1), 0);

@@ -15,9 +15,10 @@ import { IC, card, toast, openPanel, mediaPicker, mediaThumb } from './admin';
 import { withSocial, LANG_NAME } from './socialpanel';
 import { SECOND_PIC, TEXT_ANIMS, TEXT_X, TEXT_Y, SLIDE_ANIMS, STYLE_LIST, LIMITS, VIDEO_SIZES, normalizeVideo, videoTimeline, videoBitrate, pickVideoType, archiveItem, makerFileName } from './maker';
 import { TIME_BY, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTotal, setTotal,
-  VT_TEMPLATES, SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
+  SCOPES, VT_SIZES, KINDS, templateOf, vtServices, generalDefault, scopeIds, normalizeVt, newProject, applyVtTemplate, fillSlides,
   setAllSeconds, SPEEDS, setSpeed, setTransition, videoForSize, projectName } from './videotemplates';
-import { looksField, aimField } from './videofxpanel';
+import { videoLooks } from './videolooks';
+import { looksField, aimField, lowField } from './videofxpanel';
 import { MK, modeOf, modeHint, recordModeField, buildVideo, scaledPlayer, musicCard, soundOf, clipStartField, line, chips, choice, slider, addToLibrary, download, fmtS } from './makerpanel';
 import { drawFrame, recordVideo, smoothOk } from './makerart';
 import { voiceCard } from './voicepanel';
@@ -100,10 +101,10 @@ function panelVideoTemplates(body){
       thumbs.textContent="";
       const sig=p.video.slides.slice(0,2).map(s=>s.image+"|"+s.after).join(",")+"|"+p.video.lang;
       if (force||VTS.thumbs.sig!==sig){ VTS.thumbs.sig=sig; VTS.thumbs.list=new Map(); }
-      VT_TEMPLATES.forEach(t=>{
+      videoLooks(D).forEach(t=>{
         const c=h("canvas",{class:"mk-tpl-cv",width:108,height:192});
         const b=h("button",{type:"button",class:"mk-tpl"+(p.template===t.id?" on":""),"aria-pressed":String(p.template===t.id),title:t.hint},h("span",{class:"mk-tpl-pv vt-tpl-pv"},c),h("b",{text:t.name}),h("small",{class:"vt-tpl-hint",text:t.hint}));
-        b.addEventListener("click",()=>{ const wasPair=!!templateOf(p.template).pair; applyVtTemplate(p,t.id);
+        b.addEventListener("click",()=>{ const wasPair=!!templateOf(p.template,D).pair; applyVtTemplate(p,t.id,{ cfg:D });
           if (!!t.pair!==wasPair) fillSlides(D,p);
           changed(); drawThumbs(); });
         b.addEventListener("mouseenter",()=>playThumb(t.id,c)); b.addEventListener("focus",()=>playThumb(t.id,c));
@@ -116,7 +117,7 @@ function panelVideoTemplates(body){
     /* each template's small moving picture: the first two slides of this video in that template's look, no opening */
     function thumbFor(t){
       const L=VTS.thumbs.list; if (L.has(t.id)) return L.get(t.id);
-      const q=JSON.parse(JSON.stringify(p)); q.video=normalizeVideo(q.video); applyVtTemplate(q,t.id);
+      const q=JSON.parse(JSON.stringify(p)); q.video=normalizeVideo(q.video); applyVtTemplate(q,t.id,{ cfg:D });
       const v=videoForSize(q,"vertical"); v.slides=v.slides.slice(0,2).map(s=>({...s,seconds:""})); v.intro.on=false; v.outro.on=false; v.voice.on=false; v.perSlide=1.8; v.auto=true;
       if (!v.slides.length) v.outro.on=true;
       const pr=buildVideo(D,v,[]).catch(()=>null); L.set(t.id,pr); return pr;
@@ -124,14 +125,14 @@ function panelVideoTemplates(body){
     const off=document.createElement("canvas"); off.width=1080; off.height=1920;
     function drawThumb(c,R,t){ const g=off.getContext("2d"); try { drawFrame(g,R,Math.min(t,R.tl.total-.01)); } catch { return; } const cg=c.getContext("2d"); cg.clearRect(0,0,c.width,c.height); cg.drawImage(off,0,0,c.width,c.height); }
     function playThumb(id,c){
-      const my=++VTS.hover; thumbFor(templateOf(id)).then(R=>{ if (!R||my!==VTS.hover) return; const t0=performance.now();
+      const my=++VTS.hover; thumbFor(templateOf(id,D)).then(R=>{ if (!R||my!==VTS.hover) return; const t0=performance.now();
         const loop=now=>{ if (my!==VTS.hover||!c.isConnected) return; drawThumb(c,R,((now-t0)/1000)%R.tl.total); requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
     }
-    function stopThumb(id,c){ VTS.hover++; thumbFor(templateOf(id)).then(R=>{ if (R&&c.isConnected) drawThumb(c,R,R.tl.parts[0].dur*.75); }); }
+    function stopThumb(id,c){ VTS.hover++; thumbFor(templateOf(id,D)).then(R=>{ if (R&&c.isConnected) drawThumb(c,R,R.tl.parts[0].dur*.75); }); }
 
     function drawLeft(){ if (p.video.voice.on&&applySavedVoices(D,p.video.slides,slideCat)) save();
       left.textContent="";
-      const lang=p.video.lang, v=p.video, t=templateOf(p.template), svc=vtServices(D,p.kinds), byId=new Map(svc.map(s=>[s.id,s]));
+      const lang=p.video.lang, v=p.video, t=templateOf(p.template,D), svc=vtServices(D,p.kinds), byId=new Map(svc.map(s=>[s.id,s]));
       const nm=s=>(s.title[lang]||s.title.en||s.name)+(s.count?"":" (no pictures yet)");
       const sub=s=>s.parent?"  · ":"";
 
@@ -259,12 +260,13 @@ function panelVideoTemplates(body){
       const go=h("button",{class:"btn primary",type:"button"}), stop=h("button",{class:"btn sm",type:"button",text:"Stop",hidden:true});
       const label=()=>{ const n=p.sizes.map(s=>SIZE_SHORT[s]); go.textContent="● Make "+(n.length===2&&n.includes("wide")&&n.includes("portrait")?"wide and portrait videos":n.length?n.join(", ")+(n.length===1?" video":" videos"):"videos"); go.disabled=(!type&&!smoothOk())||!p.sizes.length||VTS.busy; };
       const drawSizes=()=>{ sizesBox.textContent=""; VT_SIZES.forEach(([k,l])=>{ const on=p.sizes.includes(k); const [,full,w,hh]=VIDEO_SIZES.find(z=>z[0]===k);
-        sizesBox.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),title:full+" · "+w+"×"+hh,text:l,onclick:()=>{ p.sizes=on?p.sizes.filter(x=>x!==k):VT_SIZES.map(z=>z[0]).filter(x=>x===k||p.sizes.includes(x)); save(); drawSizes(); label(); }})); }); };
-      drawSizes(); label();
+        sizesBox.append(h("button",{type:"button",class:"chip"+(on?" on":""),"aria-pressed":String(on),title:full+" · "+w+"×"+hh,text:l,onclick:()=>{ p.sizes=on?p.sizes.filter(x=>x!==k):VT_SIZES.map(z=>z[0]).filter(x=>x===k||p.sizes.includes(x)); save(); drawSizes(); label(); drawLow(); }})); }); };
+      const lowBox=h("div"), drawLow=()=>lowBox.replaceChildren(...(p.sizes.includes("vertical")?[lowField(p.video,()=>{ save(); drawThumbs(true); refresh(); })]:[]));
+      drawSizes(); label(); drawLow();
       const keep={ on:true }, keepT=h("label",{class:"toggle"},h("input",{type:"checkbox",checked:true,onchange:e=>{ keep.on=e.target.checked; }}),"Save to the Library and Social › Saved when done");
       const prog=h("div",{class:"mk-prog",hidden:true},h("i")), msg=h("p",{class:"hint",role:"status"}), out=h("div",{class:"vt-out"});
       const hint=()=>{ msg.textContent=modeHint(modeOf(p.video),type,videoTimeline(p.video).total,Math.max(1,p.sizes.length)); };
-      box.append(h("div",{class:"mk-row"},name),h("div",{class:"field wide"},h("label",{text:"Sizes"}),sizesBox),recordModeField(p.video,()=>{ save(); hint(); }),h("div",{class:"mk-row"},go,stop),keepT,prog,msg,out,
+      box.append(h("div",{class:"mk-row"},name),h("div",{class:"field wide"},h("label",{text:"Sizes"}),sizesBox),lowBox,recordModeField(p.video,()=>{ save(); hint(); }),h("div",{class:"mk-row"},go,stop),keepT,prog,msg,out,
         h("div",{class:"mk-row vt-more"},h("button",{class:"btn sm",type:"button",text:"More settings",title:"Stickers, ad words, end card contacts and every other setting. Your video here stays as it is.",onclick:()=>{ putVideo(MK(),videoForSize(p,p.sizes[0]||"vertical")); save(); openPanel("socialVideo"); toast("Opened a copy with every setting."); }})));
       if (!type&&!smoothOk()){ msg.textContent="This browser can't record video. Use Chrome, Edge or Safari on a computer."; return box; }
       hint();

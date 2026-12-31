@@ -18,7 +18,7 @@ const SHEET = '<g class="fs-sheet"><path d="M-15-19H9l7 7V19H-15Z"/><path class=
 export function flowShow(cfg, flowId, { display = '', onAction = null } = {}) {
   const flow = (cfg.flows || []).find((f) => f.id === flowId), kind = showKind(cfg, flow, display); if (!kind) return null;
   const items = flow.items, n = items.length, scenes = items.map((it) => stepScene(cfg, it)), fc = flowColors(cfg, flow);
-  const el = h('div', { class: `fshow fs-${kind} sz-${flow.size || 'm'}${flow.picSide === 'end' ? ' fs-end' : ''}`, role: 'group', 'aria-label': plain(flow.name) || 'Flow', 'data-flow': flow.id }); el.style.setProperty('--n', String(n));
+  const el = h('div', { class: `fshow fs-${kind} sz-${flow.size || 'm'}${flow.picSide === 'end' ? ' fs-end' : ''}${flow.custom && flow.custom.colors ? ' fs-own' : ''}`, role: 'group', 'aria-label': plain(flow.name) || 'Flow', 'data-flow': flow.id }); el.style.setProperty('--n', String(n));
   setVar(el.style, '--flow-fg', fc.text || null); setVar(el.style, '--flow-sep', fc.sep || null); accentVars(el.style, fc.accent); setVar(el.style, '--fs-ic', fc.icon || null);
   const box = h('div', { class: 'fs-box' }); el.append(box);
 

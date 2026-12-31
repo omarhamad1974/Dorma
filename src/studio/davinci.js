@@ -84,7 +84,7 @@ function cleanBox(o) {
   if (isWords(b)) { b.size = one(o.size, SIZE[b.slot], SIZE[b.slot][0]); b.align = one(o.align, SIDES, 'start'); b.valign = one(o.valign, SIDES, 'start'); const chip = one(o.chip, CHIP_IDS, ''); if (chip) b.chip = chip; }
   if (isBtn(b)) b.align = one(o.align, SIDES, 'start');
   if (isPic(b)) { const f = one(o.frame, FRAME_IDS, ''); if (f) b.frame = f; if (o.outline === true) b.outline = true; if (b.slot === 'pic' && b.i > 0 && o.decor === true) b.decor = true; }
-  if (b.slot === 'shape') { b.shape = one(o.shape, SHAPE_IDS, 'circle'); b.color = one(o.color, TOKENS, 'pop'); b.opacity = clamp(o.opacity, 0.05, 1, 0.5); }
+  if (b.slot === 'shape') { if (o.keep === true) b.keep = true; b.shape = one(o.shape, SHAPE_IDS, 'circle'); b.color = one(o.color, TOKENS, 'pop'); b.opacity = clamp(o.opacity, 0.05, 1, 0.5); }
   if (b.slot === 'panel' || b.slot === 'card') b.opacity = clamp(o.opacity, 0.5, 1, 0.94);
   return b;
 }
@@ -133,7 +133,14 @@ export function cleanSpec(o, job = '') {
   const spec = { job: J, ground: one(o.ground, TOKENS, ''), rowH: Math.round(clamp(o.rowH, 20, 48, 28)), gap: Math.round(clamp(o.gap, 8, 32, 16)), boxes };
   const anim = one(o.anim, ANIMS, ''), edge = one(o.edge, EDGES, 'none');
   if (anim) spec.anim = anim; if (edge !== 'none') spec.edge = edge;
+  const words = cleanWords(o.words); if (words) spec.words = words;
   return spec;
+}
+/** Words a design brings itself (davincishelf.js): a closing says its own thing, not the name of the service. small: '@title' = that name. */
+function cleanWords(o) {
+  if (!isObj(o)) return null; const out = {};
+  ['small', 'title', 'text'].forEach((k) => { if (o[k] === '@title') out[k] = o[k]; else if (isObj(o[k]) && filled(o[k])) out[k] = { en: String(o[k].en || '').slice(0, 200), ar: String(o[k].ar || '').slice(0, 200) }; });
+  if (o.close === true) out.close = true; return Object.keys(out).length ? out : null;
 }
 const covers = (b, words) => !isWords(b) && !isBtn(b) && b.d[1] <= words.d[1] && b.d[1] + b.d[3] >= words.d[1] + words.d[3];
 /** Everything starting at row r or below moves down; what stands across that row grows. */
@@ -214,7 +221,7 @@ function fitItems(boxes, have) {
 function closeGaps(boxes) {
   const last = Math.max(0, ...boxes.map((b) => b.d[1] + b.d[3] - 1));
   for (let r = last; r >= 1; r--) {
-    if (boxes.some((b) => b.slot !== 'shape' && b.d[1] <= r && b.d[1] + b.d[3] > r)) continue;
+    if (boxes.some((b) => (b.slot !== 'shape' || b.keep) && b.d[1] <= r && b.d[1] + b.d[3] > r)) continue;
     boxes.forEach((b) => { if (b.d[1] > r) b.d[1]--; else if (b.d[1] + b.d[3] > r && b.d[3] > 1) b.d[3]--; });
   }
   return boxes;
@@ -284,7 +291,7 @@ function stack(list, cols, at = 1) {
 }
 /** Phones, 4 columns: words, buttons, pictures, then item after item; a closing button stays at the end. */
 function phoneBoxes(boxes) {
-  const P = boxes.map(copy), items = P.filter(isItem); if (!items.length) return stack(P, 4);
+  const P = boxes.map(copy), items = P.filter(isItem); if (!items.length) { stack(P, 4); const sign = P.find((b) => b.slot === 'shape' && b.keep && b.shape !== 'line'); if (sign) { P.forEach((b) => { if (b.d) b.d[1] += 3; }); sign.d = [2, 1, 2, 3]; } return P; } // a drawing the design is about (keep) stands on top
   const end = Math.max(...items.map((b) => b.d[1] + b.d[3])), late = P.filter((b) => isBtn(b) && b.d[1] >= end - 1), early = P.filter((b) => !isItem(b) && !late.includes(b));
   stack(early, 4); let r = 1 + Math.max(0, ...early.filter((b) => b.d).map((b) => b.d[1] + b.d[3] - 1));
   const K = { itemPic: 0, itemNo: 1, itemTitle: 2, itemText: 3 };
@@ -301,6 +308,8 @@ const place = (d) => ({ c: d[0], r: d[1], w: d[2], h: d[3] });
  */
 export function pour(cfg, spec, M, { uid = (p) => p + '-' + Math.random().toString(36).slice(2, 8), id = '', name = '' } = {}) {
   const S = copy(spec), D = material(cfg, M, S.job), C = siteColours(cfg && cfg.theme), o = { gap: S.gap, rowH: S.rowH };
+  /* the design's own words, unless these words are the editor's already */
+  if (S.words && !M.own) { const w = S.words, name = D.title, say = (k, was) => (w[k] === '@title' ? name : w[k] || was); D.eyebrow = say('small', D.eyebrow); D.text = say('text', D.text); D.title = say('title', D.title); if (w.close) { const l = closingButtons(cfg).slice(0, 2); if (l.length) D.buttons = l; } }
   let boxes = fitItems(S.boxes, D.items.length);
   /* only what there is something for: no empty words, buttons or picture boxes (the main picture stays, so it can be chosen) */
   const wantPics = boxes.filter((b) => b.slot === 'pic').length, itemPics = boxes.some((b) => b.slot === 'itemPic');
@@ -325,7 +334,7 @@ export function pour(cfg, spec, M, { uid = (p) => p + '-' + Math.random().toStri
     if (isWords(b)) { Object.assign(x, { text: copy(textOf(b)), size: b.size, align: b.align, valign: b.valign }); if (b.chip) x.chip = b.chip; if (b.pad) x.pad = true; if (open && b.slot === 'itemTitle') x.action = open; }
     else if (isBtn(b)) Object.assign(x, { kind: 'button', button: copy(D.buttons[b.slot === 'button' ? 0 : 1]), align: b.align, valign: 'center' }, boxes.some((t) => t.slot === 'title' && t.align === 'center') ? { mid: true } : null);
     else if (isPic(b)) { Object.assign(x, { kind: 'picture', media: b.slot === 'pic' ? pics[b.i] || '' : it.media || '', fit: 'cover', round: true, frame: b.frame || '', outline: !!b.outline, cut: false }); if (open) x.action = open; }
-    else if (b.slot === 'shape') Object.assign(x, { kind: 'shape', shape: b.shape, color: shapeColour(C, b.color, S.ground), opacity: b.opacity, decor: true });
+    else if (b.slot === 'shape') Object.assign(x, { kind: 'shape', shape: b.shape, color: shapeColour(C, b.color, S.ground), opacity: b.opacity, decor: true }, b.keep && b.shape !== 'line' ? { phoneHide: false } : null);
     else Object.assign(x, { kind: 'shape', shape: 'round', color: '', opacity: b.opacity, decor: false, panel: true });
     return x;
   });
