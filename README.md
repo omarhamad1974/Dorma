@@ -15,7 +15,7 @@ There is no server of our own: the build is a folder of static files.
 | [docs/future-plans.md](docs/future-plans.md) | What comes next, and what was decided against |
 | [docs/dorma-system-full.md](docs/dorma-system-full.md) | The whole system explained |
 | [docs/admin-manual.md](docs/admin-manual.md) | How to use every screen of the studio |
-| [CLAUDE.md](CLAUDE.md) | Code map: which file does what |
+| [CLAUDE.md](CLAUDE.md) | Short guide to the code; which file does what is in [docs/map](docs/map) |
 | [docs/supabase-deploy.md](docs/supabase-deploy.md) | How database changes go live |
 
 ## Run it
