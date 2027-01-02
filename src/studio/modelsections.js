@@ -48,7 +48,7 @@ const FITS = [
   [/\bseo\b|search engine/i, 'agency-magnifier'], [/social media/i, 'agency-phone'], [/video edit|montage|motion graphic|animation/i, 'agency-clapperboard'], [/photograph|videograph|\bfilming\b|photo shoot/i, 'agency-camera'],
   [/copy\s?writ|script|content writ/i, 'agency-speech-bubble'], [/website|web design|\bapps?\b|e-?commerce/i, 'agency-laptop'], [/digital marketing|media buying|advertising campaign/i, 'agency-megaphone'], [/graphic design|visual identity|design & identity|logo design|brand identity|creative/i, 'agency-pencil'],
   [/roll[\s-]?up|pull[\s-]?up|banner/i, 'roll-up-banner'], [/backdrop|pop[\s-]?up|event|conference|stage|media wall/i, 'curved-popup-backdrop'], [/booth|exhibition|expo|trade show/i, 'modular-exhibition-booth'],
-  [/counter|promot(er|ion)|activation|sampling/i, 'promotional-counter'], [/acrylic|plexi|menu stand|table[\s-]?top/i, 'acrylic-counter-display'], [/sign|light\s?box|letters|totem|illuminat/i, 'illuminated-lightbox-sign'],
+  [/counter|promot(er|ion)|activation|sampling/i, 'promotional-counter'], [/plaque|name\s?plate/i, 'acrylic-wall-plaque'], [/acrylic|plexi|menu stand|table[\s-]?top/i, 'acrylic-counter-display'], [/sign|light\s?box|letters|totem|illuminat/i, 'illuminated-lightbox-sign'],
   [/retail|point of sale|\bpos\b|gondola|display|shelf|stand/i, 'retail-floor-display'], [/bag/i, 'branded-paper-bag'], [/box|packag|carton|gift|giveaway/i, 'premium-rigid-gift-box'], [/note\s?book|diary|agenda|book|brochure|catalogue|print|stationery|offset|digital printing/i, 'hardcover-notebook'],
 ];
 export const modelForWords = (words) => { const f = FITS.find(([re]) => re.test(String(words || ''))); return f ? file(f[1]) : ''; };
