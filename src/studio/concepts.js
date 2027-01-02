@@ -88,7 +88,7 @@ const LIST = [
   { id: 'interactive', num: 11, family: 'portfolio', name: 'The Interactive Showcase', say: 'One object to turn and inspect: the 3D model, its materials and views, its details.', also: 'Industrial products, architecture, exhibitions',
     plan: [HERO(),
       S('model', 'model-hero', ['turn-box', 'turn-models', 'turn-mug'], 1, 'A 3D object to turn and look at.'),
-      S('views', 'model-gallery', ['model-gallery-list', 'model-try-logo'], 2, 'More models and views.'),
+      S('views', 'model-gallery', ['model-gallery-list', 'model-try-logo', 'model-logo-wall'], 2, 'More models and views.'),
       S('materials', 'materials-soft', ['paper-types'], 3, 'Materials and finishes (you add them).'),
       S('details', 'model-tour', ['model-menu'], 4, 'Points on the object, one tap each.'),
       S('dims', 'specs-cards', ['specs-rows'], 5, 'Dimensions and key facts (you add the values).')] },
