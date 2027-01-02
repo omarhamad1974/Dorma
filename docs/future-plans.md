@@ -178,6 +178,7 @@ Dorma began as the website of Dorma Advertising, an agency and printing company 
 | **Three ways of editing in the studio** (Simple, Design, Expert) | From his ChatGPT files of 31 Dec (S5). Omar, 31 Dec: skip for now, consider later. Quick mode, workspaces and the Advanced boxes cover part of it |
 | **A dashboard for each project**: one screen with what is ready, waiting and missing | From the same files (S10). Omar, 31 Dec: skip for now, consider later |
 | **Preview before you pick, stage 2**: menus, animations, pop-ups and flows | On hold |
+| **Skills from GitHub for Claude** (ready instructions it follows while working on Dorma) | Omar, 2 Jan: on hold. When he asks: read the popular ones for web design, Arabic and English writing, SEO and accessibility, and code review and testing; say what each could do for Dorma and whether it is needed ("none" is a fine answer). Read the files and the licence first, and add nothing before he chooses |
 | **AI writing recipes**: rules and an approved example for each kind of text box | Build only when asked |
 | **A video and image server**, or Cloudflare R2 | When storage or traffic asks for it |
 
