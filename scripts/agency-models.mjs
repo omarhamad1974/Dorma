@@ -1,5 +1,5 @@
-/* Makes the eight 3D objects of the agency's services (public/library/3d-models/*.glb): pencil, camera, phone, laptop,
-   clapperboard, megaphone, magnifier and speech bubble. Dorma's own shapes, drawn here from numbers: nothing to license.
+/* Makes the 14 3D objects of the agency's services (public/library/3d-models/*.glb): pencil, camera, phone, laptop,
+   clapperboard, megaphone, magnifier, speech bubble, ring light, video editor, post calendar, post cards, microphone and light bulb. Dorma's own shapes, drawn here from numbers: nothing to license.
    Also the acrylic wall plaque (acrylic-wall-plaque.glb), a product with room for any company's logo.
    Run:  node scripts/agency-models.mjs          (add names, such as plaque, to make only those; needs Playwright's Chromium once, for the pictures on the screens)
    Then: node scripts/agency-models-stills.mjs   (the .webp picture beside each model, drawn by the site's own 3D code)
@@ -11,7 +11,7 @@ const OUT = new URL('../public/library/3d-models/', import.meta.url).pathname;
 /* ---------- colours: the print's blue, magenta and yellow, with ink and paper ---------- */
 const MAT = {
   blue: ['#0072bc', .35], pink: ['#ed0677', .35], sun: ['#ffcb08', .38], ink: ['#1d2027', .5], soft: ['#2c313b', .6], paper: ['#f6f3ec', .55], white: ['#ffffff', .45],
-  metal: ['#c9ced6', .15], steel: ['#8d949f', .2], wood: ['#ecc795', .8], glass: ['#123a63', .02], clear: ['#cfe9fb', .02, .22], keys: ['#3a404c', .7], plate: ['#e4f2f8', .08, .13], rim: ['#9fd0e4', .08, .5],
+  metal: ['#c9ced6', .15], steel: ['#8d949f', .2], wood: ['#ecc795', .8], glass: ['#123a63', .02], clear: ['#cfe9fb', .02, .22], keys: ['#3a404c', .7], tint: ['#dde2ea', .6], lamp: ['#fff3cf', .3, 0, .3], idea: ['#ffcb08', .2, 0, .12], plate: ['#e4f2f8', .08, .13], rim: ['#9fd0e4', .08, .5],
 };
 
 /* ---------- small vector help ---------- */
@@ -91,6 +91,12 @@ const ART = {
   camera: [600, 400, r(0, 0, 600, 400, '#bfe3f7') + c(450, 110, 52, Y) + `<path d="M0 330L170 150 290 270 400 180 600 350V400H0z" fill="${B}"/><path d="M0 400L120 290 250 370 360 300 600 400z" fill="#0b3f69"/>` + `<path d="M40 90V40H90M510 40h50v50M560 310v50h-50M90 360H40v-50" fill="none" stroke="#fff" stroke-width="8"/>` + r(240, 150, 120, 90, 'none') + `<rect x="240" y="155" width="120" height="90" fill="none" stroke="${Y}" stroke-width="6"/>` + c(70, 66, 10, K)],
   board: [900, 620, r(0, 0, 900, 620, I) + [206, 412].map((y) => r(36, y, 828, 5, '#5d6472')).join('') + r(448, 212, 5, 200, '#5d6472') + `<g font-family="Arial, sans-serif" font-weight="700" font-size="42" fill="#c9ced6"><text x="40" y="70">PROD.</text><text x="40" y="268">SCENE</text><text x="484" y="268">TAKE</text><text x="40" y="474">DATE</text></g>` + r(220, 88, 560, 58, B, 29) + `<g font-family="Arial, sans-serif" font-weight="700" font-size="118" fill="#fff"><text x="230" y="380">1</text><text x="690" y="380" fill="${Y}">1</text></g>` + r(220, 492, 380, 48, K, 24)],
   bubble: [900, 620, r(0, 0, 900, 620, B) + [250, 450, 650].map((x, i) => c(x, 310, 62, [W, W, Y][i])).join('')],
+  ring: [460, 900, r(0, 0, 460, 900, K) + c(110, 190, 240, Y) + c(400, 740, 250, B) + c(230, 400, 74, '#f3c9a5') + `<path d="M90 690c0-120 50-190 140-190s140 70 140 190v210H90z" fill="${W}"/><path d="M150 400c-14-96 40-128 84-126 58 2 92 44 76 126-14-44-34-62-76-62-44 0-70 20-84 62z" fill="${I}"/>` + r(40, 46, 104, 42, W, 21) + c(66, 67, 10, K) + r(84, 61, 42, 12, I, 6) + `<circle cx="230" cy="808" r="46" fill="none" stroke="${W}" stroke-width="10"/>` + c(230, 808, 30, W)],
+  editor: [1000, 600, r(0, 0, 1000, 600, '#161b25') + r(24, 24, 196, 330, '#232a38', 12) + [0, 1, 2, 3, 4, 5].map((i) => r(42 + (i % 2) * 84, 44 + Math.floor(i / 2) * 100, 74, 84, [B, Y, K, '#4a5468', K, B][i], 8)).join('') + r(240, 24, 540, 330, B, 12) + `<clipPath id="v"><rect x="240" y="24" width="540" height="330" rx="12"/></clipPath><g clip-path="url(#v)">` + c(640, 120, 190, K) + c(360, 340, 150, Y) + '</g>' + c(510, 189, 52, W) + `<path d="M494 160l50 29-50 29z" fill="${I}"/>`
+    + r(800, 24, 176, 330, '#232a38', 12) + [0, 1, 2, 3, 4].map((i) => r(820, 54 + i * 58, 136, 8, '#4a5468', 4) + c(840 + ((i * 47) % 100), 58 + i * 58, 11, [Y, W, K, W, Y][i])).join('') + r(24, 374, 952, 202, '#232a38', 12)
+    + [[44, 392, 210, B], [262, 392, 300, K], [570, 392, 170, B], [748, 392, 200, Y], [120, 438, 180, Y], [420, 438, 240, W], [44, 484, 420, '#2d8a6e'], [472, 484, 380, '#2d8a6e']].map(([x, y, w, f]) => r(x, y, w, 36, f, 7)).join('') + Array.from({ length: 60 }, (_, i) => r(54 + i * 13.2, 502 - (4 + ((i * 7) % 11)), 5, 2 * (4 + ((i * 7) % 11)), 'rgba(255,255,255,.7)', 2)).join('') + r(498, 380, 5, 190, W) + c(500, 384, 11, W)],
+  month: [1000, 190, r(0, 0, 1000, 190, B) + r(70, 76, 330, 38, W, 19) + r(70, 76, 330, 38, 'none') + c(840, 95, 34, Y) + c(920, 95, 34, K)],
+  post: [800, 800, r(0, 0, 800, 800, Y) + c(610, 210, 240, B) + c(200, 650, 290, K) + `<path d="M400 190l62 128 141 20-102 99 24 141-125-66-125 66 24-141-102-99 141-20z" fill="${W}"/>`],
   plaque: [650, 400, '<g transform="scale(.5)">' + r(0, 0, 1300, 800, W) + `<g transform="translate(650 262)"><circle cx="-62" r="118" fill="${B}"/><circle cx="62" r="118" fill="${Y}"/><path d="M0-100.4a118 118 0 0 1 0 200.8a118 118 0 0 1 0-200.8z" fill="${K}"/></g>`
     + `<g text-anchor="middle" font-family="Arial, 'DejaVu Sans', sans-serif" font-weight="700" fill="${I}"><text x="650" y="546" font-size="116" letter-spacing="5">YOUR LOGO</text><text x="650" y="690" font-size="96">شعارك</text></g></g>`], // about the size it shows at, so the letters stay smooth
 };
@@ -166,6 +172,55 @@ const OBJECTS = {
     return { blue: bubble(3, 2, .62, .42, .12), sun: put(bubble(1.75, 1.15, .42, .36, .1, 1), [1.1, -1.05, -.62], [0, -8, 0]), pink: put(love(.03, .28, .09), [1.55, 1.02, .16], [0, -14, 12]), ink: [.5, 0, -.5].flatMap((y, i) => (i === 1 ? put(block(1.02, .13, .05, .06, .015), [1.1, -1.05, -.43], [0, -8, 0]) : [])),
       ['ARTWORK_Bubble_face|bubble']: put(face(A), [0, 0, .213]) };
   },
+  /* content creation: a phone in a ring light on its stand */
+  'ring-light'() {
+    const C = [0, 1.25, 0], flat = (t) => put(t, C, [90, 0, 0]), tri = (y, q) => [90, 210, 330].map((a) => [q * Math.cos(a * D), y, q * Math.sin(a * D)]), feet = tri(-1.98, 1.05), P = roundRect(.96, 1.9, .16, 7);
+    return { paper: flat(lathe([[1.16, -.1], [1.2, -.14], [1.6, -.14], [1.66, -.08], [1.66, .05], [1.6, .1], [1.57, .1], [1.57, .05], [1.19, .05], [1.19, .1], [1.16, .08], [1.16, -.1]], 84)), lamp: flat(lathe([[1.19, .04], [1.24, .13], [1.38, .17], [1.52, .13], [1.57, .04]], 84)),
+      blue: put(slab(P, .14, .035, 4), C), ink: [...put(slab(roundRect(.91, 1.85, .14), .02, .005, 2), [0, C[1], .063]), ...put(block(.5, .16, .16, .05, .02), [0, .22, -.04]), ...pipe([[0, .2, -.06], [0, -.45, -.06]], .05, 16), ...feet.flatMap((f) => put(ball(.085, 1, 16), f))],
+      metal: [...pipe([[0, -.42, -.06], [0, -1.62, -.06]], .065, 20), ...feet.flatMap((f) => pipe([[0, -1.12, -.06], f], .055, 14))], pink: [...put(puck(.13, .2, .03, 32), [0, -.72, -.06]), ...put(puck(.15, .24, .03, 32), [0, -1.24, -.06]), ...put(love(.02, .18, .05), [1.42, 2.55, .25], [0, -14, 10])],
+      ['ARTWORK_Light_phone|ring']: put(face(roundRect(.87, 1.81, .12)), [0, C[1], .076]) };
+  },
+  /* video editing: the screen, with the film's clips coming out as blocks */
+  'video-editor'() {
+    const desk = (t, x, z, y = 0) => put(t, [x, -1.42 + y, z], [-90, 0, 0]), rows = { blue: [], pink: [], sun: [], white: [] };
+    [[-1.4, .62, 'blue'], [-.5, 1.06, 'pink'], [.52, .86, 'sun'], [1.34, .66, 'blue']].forEach(([x, w, m]) => rows[m].push(...desk(block(w, .3, .2, .05, .03), x, 1.02, .14)));
+    [[-1.1, .96, 'sun'], [.06, 1.2, 'blue'], [1.16, .88, 'pink']].forEach(([x, w, m]) => rows[m].push(...desk(block(w, .3, .2, .05, .03), x, 1.42, .14)));
+    return { ink: [...put(block(3.7, 2.3, .14, .12, .035), [0, .42, 0]), ...desk(block(3.6, 1, .1, .1, .03), 0, 1.22)], metal: [...put(block(.5, .9, .12, .05, .03), [0, -.95, -.14]), ...desk(block(1.4, .8, .08, .12, .03), 0, -.05, -.01)],
+      ...rows, white: [...pipe([[.26, -1.06, .8], [.26, -1.06, 1.62]], .035, 12), ...put(ball(.09, 1, 20), [.26, -1.06, .8]), ...put(slab([[-.12, -.2], [.22, 0], [-.12, .2]], .09, .025, 3), [1.72, 1.42, .47])], pink: [...rows.pink, ...put(puck(.5, .2, .07, 56), [1.75, 1.42, .22], [90, 0, 0])],
+      ['ARTWORK_Editing_screen|editor']: put(face(roundRect(3.5, 2.1, .06)), [0, .42, .074]) };
+  },
+  /* social media management: the month's posts on a desk calendar */
+  'post-calendar'() {
+    const lean = (t) => put(t, [0, 0, 0], [-10, 0, 0]), out = { blue: [], pink: [], sun: [], keyline: [] }, W0 = 3.3, tile = (i, j) => [-1.2 + i * .6, .42 - j * .56], plan = { '1,0': 'pink', '3,0': 'blue', '0,1': 'sun', '2,1': 'pink', '4,1': 'blue', '1,2': 'blue', '3,2': 'sun' };
+    const play = slab([[-.07, -.11], [.13, 0], [-.07, .11]], .05, .012, 2), white = [];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { const m = plan[`${i},${j}`], [x, y] = tile(i, j); (m ? out[m] : out.keyline).push(...put(block(.48, .44, m ? .16 : .05, .07, .02), [x, y - .02, m ? .2 : .14])); }
+    [['1,0', 'love'], ['3,0', 'play'], ['2,1', 'play'], ['4,1', 'love'], ['1,2', 'dots']].forEach(([k, s0]) => { const [x, y] = tile(...k.split(',').map(Number)), at = [x, y - .02, .3]; white.push(...(s0 === 'love' ? put(love(.0085, .05, .012), at) : s0 === 'play' ? put(play, at) : [-.11, 0, .11].flatMap((d) => put(ball(.035, 1, 12), [x + d, y - .02, .29])))); });
+    const ring = pipe(Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * 2 * Math.PI; return [0, .17 * Math.sin(a), .17 * Math.cos(a)]; }), .032, 10, false);
+    return { paper: lean(block(W0, 2.7, .2, .12, .04)), tint: lean(out.keyline), blue: lean([...put(block(W0 + .05, .62, .25, .1, .03), [0, 1.06, 0]), ...out.blue]), pink: lean(out.pink), sun: lean(out.sun), white: lean(white), metal: lean([-1.2, -.72, -.24, .24, .72, 1.2].flatMap((x) => put(ring, [x, 1.36, 0]))),
+      ink: put(block(W0 * .96, 2.6, .1, .1, .03), [0, -.06, -.62], [14, 0, 0]), ['ARTWORK_Calendar_top|month']: lean(put(face(roundRect(3.1, .54, .06)), [0, 1.05, .129])) };
+  },
+  /* social posts: one card in front, two waiting behind it, and the reactions */
+  'post-cards'() {
+    const card = (w = 2.1, h = 2.75) => block(w, h, .12, .16, .035), A = (t) => put(t, [0, 0, .3]);
+    return { paper: A(card()), blue: put(card(), [-.62, .1, -.15], [0, 0, 11]), sun: put(card(), [.62, .06, -.5], [0, 0, -11]), pink: [...put(slab([...roundRect(1.25, .68, .3, 9)], .24, .07, 5), [1.12, 1.2, .62], [0, -8, 0]), ...A(put(love(.0095, .05, .012), [-.76, -.91, .08]))],
+      white: [...put(love(.0145, .1, .03), [.86, 1.2, .79], [0, -8, 0]), ...put(block(.1, .32, .08, .04, .02), [1.34, 1.2, .74], [0, -8, 0]), ...put(block(.32, .1, .08, .04, .02), [1.34, 1.2, .74], [0, -8, 0])],
+      ink: A([...put(slab(roundRect(.9, .1, .045, 4), .04, .01, 2), [.12, -.89, .07]), ...put(slab(roundRect(1.5, .07, .03, 4), .04, .01, 2), [0, -1.17, .07])]), ['ARTWORK_Post_picture|post']: A(put(face(roundRect(1.86, 1.86, .09)), [0, .32, .064])) };
+  },
+  /* voice-over and podcasts */
+  microphone() {
+    const T = (t) => put(t, [0, .55, 0], [0, 0, -14]), mesh = []; for (let i = 0; i <= 9; i++) { const y = .1 + i * .11; mesh.push([.56, y], [.56, y + .06], [.52, y + .072], [.52, y + .098]); }
+    const arm = Array.from({ length: 25 }, (_, i) => { const a = (-180 + (180 * i) / 24) * D; return [.84 * Math.cos(a), -.1 + .84 * Math.sin(a), 0]; });
+    return { metal: T(lathe([[.52, .08], ...mesh, [.56, 1.22], ...arc(.06, 1.22, .5, 0, 90, 10), [0, 1.72]], 48)), blue: T(lathe([[0, -1.16], [.36, -1.16], ...arc(.4, -1.02, .14, -90, 0, 6), [.56, -.08]], 64)), pink: T(lathe([[.5, -.1], [.6, -.08], [.62, 0], [.6, .09], [.5, .11]], 64)), white: T(put(puck(.1, .06, .015, 28), [0, -.5, .535], [90, 0, 0])),
+      ink: [...T([...pipe(arm, .07, 16), ...[-1, 1].flatMap((x) => put(puck(.15, .32, .04, 28), [x * .55, -.1, 0], [0, 0, x * -90]))]), ...pipe([[-.2, -.4, 0], [0, -.7, 0], [0, -1.75, 0]], .075, 18), ...put(puck(.95, .17, .06, 64), [0, -1.9, 0])],
+      sun: [-1, 1].flatMap((d) => [[1.15, 26], [1.5, 30]].flatMap(([q, a]) => T(put(pipe(Array.from({ length: 19 }, (_, i) => { const t = (-a + (2 * a * i) / 18) * D; return [d * q * Math.cos(t), q * Math.sin(t), 0]; }), .055, 12), [0, .78, 0])))) };
+  },
+  /* ideas and strategy */
+  'light-bulb'() {
+    const T = (t) => put(t, [0, 0, 0], [0, 0, -12]), glass = [[.42, -.86], [.45, -.62], [.55, -.4], [.7, -.17], [.85, .02], [.95, .16], ...Array.from({ length: 13 }, (_, i) => { const a = (-12 + (102 * i) / 12) * D; return [1.02 * Math.cos(a), .48 + 1.02 * Math.sin(a)]; })];
+    const ray = (a, q = 1.42, l = .36) => pipe([[q * Math.cos(a * D), .48 + q * Math.sin(a * D), 0], [(q + l) * Math.cos(a * D), .48 + (q + l) * Math.sin(a * D), 0]], .07, 14), some = (L) => L.flatMap((a) => ray(a));
+    return { idea: T(lathe(glass, 72)), metal: T(lathe([[.3, -1.56], ...[0, 1, 2, 3].flatMap((i) => arc(.38, -1.47 + i * .16, .075, -80, 80, 5)), [.43, -.86]], 56)), ink: T(lathe([[0, -1.74], [.16, -1.73], [.31, -1.56], [.3, -1.54]], 40)),
+      blue: T(some([0, 90, 180])), pink: T(some([30, 120, 210])), sun: T(some([-30, 60, 150])) };
+  },
   /* 60 x 40 cm: a white printed panel on a clear sheet, held off the wall by four metal fixings */
   plaque() {
     const sheet = slab(roundRect(6, 4, .14), .1, .016, 3), side = (v) => Math.abs(v.n[2]) < .9, plate = [], rim = [];
@@ -190,7 +245,7 @@ function glb(parts, art) {
     const wide = n > 65535, A = [{ bufferView: add(Buffer.from(new Float32Array(pos).buffer), 34962), componentType: 5126, count: n, type: 'VEC3', min: mm(Math.min), max: mm(Math.max) }, { bufferView: add(Buffer.from(new Float32Array(nor).buffer), 34962), componentType: 5126, count: n, type: 'VEC3' }, ...(pic ? [{ bufferView: add(Buffer.from(new Float32Array(uv).buffer), 34962), componentType: 5126, count: n, type: 'VEC2' }] : []),
       { bufferView: add(Buffer.from(wide ? new Uint32Array(ix).buffer : new Uint16Array(ix).buffer), 34963), componentType: wide ? 5125 : 5123, count: ix.length, type: 'SCALAR' }], b = acc.length; acc.push(...A);
     if (pic) { images.push({ bufferView: add(art[pic]), mimeType: 'image/jpeg' }); textures.push({ source: images.length - 1 }); }
-    mats.push(pic ? { name, pbrMetallicRoughness: { baseColorTexture: { index: textures.length - 1 }, metallicFactor: 0, roughnessFactor: .35 } } : { name, pbrMetallicRoughness: { baseColorFactor: [...lin(m[0]), m[2] || 1], metallicFactor: 0, roughnessFactor: m[1] }, ...(m[2] ? { alphaMode: 'BLEND', doubleSided: true } : {}) });
+    mats.push(pic ? { name, pbrMetallicRoughness: { baseColorTexture: { index: textures.length - 1 }, metallicFactor: 0, roughnessFactor: .35 } } : { name, pbrMetallicRoughness: { baseColorFactor: [...lin(m[0]), m[2] || 1], metallicFactor: 0, roughnessFactor: m[1] }, ...(m[3] ? { emissiveFactor: lin(m[0]).map((x) => x * m[3]) } : {}), ...(m[2] ? { alphaMode: 'BLEND', doubleSided: true } : {}) });
     prims.push({ attributes: { POSITION: b, NORMAL: b + 1, ...(pic ? { TEXCOORD_0: b + 2 } : {}) }, indices: b + A.length - 1, material: mats.length - 1 });
   });
   const pad = Buffer.alloc((4 - (at % 4)) % 4), bin = Buffer.concat([...chunks, pad]);

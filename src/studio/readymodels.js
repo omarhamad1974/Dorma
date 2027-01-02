@@ -1,5 +1,5 @@
 /* ================= READY 3D MODELS (pure) =================
-   Products Dorma makes, eight objects for the agency's services (made by scripts/agency-models.mjs, like the acrylic wall plaque), shapes and machines, as .glb files in public/library/3d-models/ (each with a .webp picture of itself beside it).
+   Products Dorma makes, 14 objects for the agency's services (made by scripts/agency-models.mjs, like the acrylic wall plaque), shapes and machines, as .glb files in public/library/3d-models/ (each with a .webp picture of itself beside it).
    They reach a Library in the category "3D models": by themselves on Dorma's own site (syncLibrary), or with one press of
    "Add the ready 3D models" on any site. Sizes are approximate: the models are for showing, not production drawings.
    parts: what turn3d.js modelParts() reads from each file (tests/models3d.test.ts checks they still agree). On the surfaces in CURVED the shape is measured along the curve, so a picture is not squeezed there. */
@@ -31,6 +31,12 @@ export const READY_MODELS = [
   M('agency-phone', 275676, 'Phone', 'هاتف', 'Social media', 'التواصل الاجتماعي', [P('Phone_screen', 'Screen', 0.465)]),
   M('agency-clapperboard', 115780, 'Clapperboard', 'كلاكيت', 'Video editing and motion graphics', 'المونتاج والموشن جرافيك', [P('Clapper_board', 'Board', 1.678)]),
   M('agency-magnifier', 108984, 'Magnifier and results', 'عدسة مكبّرة ونتائج', 'Search engines (SEO)', 'محركات البحث', []),
+  M('agency-ring-light', 284916, 'Ring light and phone', 'إضاءة حلقية وهاتف', 'Content creation', 'صناعة المحتوى', [P('Light_phone', 'Phone screen', 0.481)]),
+  M('agency-video-editor', 229276, 'Video editing screen', 'شاشة مونتاج', 'Video editing', 'المونتاج وتحرير الفيديو', [P('Editing_screen', 'Screen', 1.667)]),
+  M('agency-post-calendar', 332752, 'Post calendar', 'تقويم المنشورات', 'Social media management', 'إدارة التواصل الاجتماعي', [P('Calendar_top', 'Top of the calendar', 5.829)]),
+  M('agency-post-cards', 145200, 'Social posts', 'منشورات', 'Social media posts', 'منشورات التواصل الاجتماعي', [P('Post_picture', 'Picture on the post', 1)]),
+  M('agency-microphone', 403936, 'Microphone', 'ميكروفون', 'Voice-over and podcasts', 'التعليق الصوتي والبودكاست', []),
+  M('agency-light-bulb', 296884, 'Light bulb', 'لمبة أفكار', 'Ideas and strategy', 'الأفكار والاستراتيجية', []),
   /* more products */
   M('open-brochure', 268704, 'Open brochure', 'بروشور مفتوح', 'About A4 pages', 'صفحات حوالي مقاس A4', [P('Brochure_Left', 'Left page', 0.7), P('Brochure_Right', 'Right page', 0.7)]),
   M('trifold-leaflet', 161984, 'Tri-fold leaflet', 'مطوية ثلاثية', 'About A4, opened', 'حوالي مقاس A4 وهي مفتوحة', [P('Leaflet_Left', 'Left panel', 0.474), P('Leaflet_Centre', 'Middle panel', 0.474), P('Leaflet_Right', 'Right panel', 0.474)]),
