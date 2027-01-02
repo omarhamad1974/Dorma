@@ -9,6 +9,7 @@ html.sk-show .sec .tb-head:not(.shw-talk .tb-head){text-align:center;margin-inli
 /* soft panel */
 .shw-intro.md3 .md3-in,.shw-panel{border-radius:clamp(24px,3vw,44px);background:color-mix(in srgb,var(--sk-ground,var(--accent)) 12%,#fff);padding:clamp(24px,4vw,64px)}
 .shw-intro.md3 .wrap.md3-in{width:min(100% - 32px,1400px);max-width:none;margin-inline:auto}
+.shw-intro.md3-none .md3-stage{display:none}.shw-intro.md3-none .md3-in{min-height:0;padding-block:clamp(56px,8vw,120px)}.sec.shw-intro.md3-none{min-height:0}
 .sec.shw-intro :is(.display,.h2){font-size:calc(clamp(2.3rem,5vw,5rem)*var(--ts-title,1));line-height:1.04;font-weight:700}[dir=rtl] .sec.shw-intro :is(.display,.h2){line-height:1.32}
 .shw-panel{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,60px);align-items:center}.shw-words{display:flex;flex-direction:column;align-items:flex-start;gap:20px}.shw-words .h2{margin:0}.shw-flip .shw-photo{order:-1}.shw-photo .ph{width:100%;aspect-ratio:auto;height:min(60vh,580px);border-radius:28px}
 /* services with a model */

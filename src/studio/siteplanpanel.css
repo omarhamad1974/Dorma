@@ -1,0 +1,19 @@
+/* Design → Da Vinci → Make a whole website → Start from a plan (siteplanpanel.js) */
+.adm .stm-door{display:grid;gap:8px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.adm .spl-file,.adm .spl-parts,.adm .spl-in{display:grid;gap:12px;min-width:0}
+.adm .spl-file textarea{width:100%}
+.adm .spl-parts{gap:0;border-top:1px solid var(--line)}
+.adm .spl-part{border-bottom:1px solid var(--line)}
+.adm .spl summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}
+.adm .spl summary::-webkit-details-marker{display:none}
+.adm .spl summary::before{content:"";flex:none;width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.adm .spl details[open]>summary::before{transform:rotate(45deg)}
+.adm .spl summary>b,.adm .spl summary>span{min-width:0;overflow-wrap:anywhere}
+.adm .spl-n{margin-inline-start:auto;color:var(--muted);white-space:nowrap}
+.adm .spl-in{padding:4px 0 18px}
+.adm .spl-in .hint,.adm .spl-got p{margin:0}
+.adm .spl-rec{border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.adm .spl-check{display:grid;gap:10px}
+.adm .spl-check ul,.adm .spl-got ul{margin:4px 0 0;padding-inline-start:18px}
+.adm .spl-check .is-must b{color:var(--danger,#ff8a8a)}
+.adm .spl-got{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px}
