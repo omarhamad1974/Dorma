@@ -24,6 +24,7 @@ import { takesService, toFill } from './followservice';
 import { pickedCategory } from './followui';
 import { sentencesCard } from './sentencesui';
 import { isSystem } from './dormax';
+import { fromSystemCard, whoUsesCard } from './fromsystempanel';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const catName = (D, id) => (id ? plain(categoryLabel(D, id)) || id : '');
@@ -42,6 +43,7 @@ export function panelCategories(body) {
     title: 'Adds the two divisions as main categories and puts Brand, Photo & Video, Digital and Events under Agency, and Print, Signage, Gifts and Exhibitions under Printing & Production. You can change any of them after.',
     onclick: () => { const r = groupByDivision(D); lastGroup = r; touch(); redraw(); toast('Grouped ' + r.moved.length + ' categories under the two divisions. Undo is at the top.'); } }));
   if (!Store.siteId) body.append(treeCard(D, redraw));
+  else body.append(isSystem(Store.siteId) ? whoUsesCard() : fromSystemCard(redraw)); // taking from Dorma X, or who took what
   /* the tree at a glance follows every change made in the list below */
   const glanceSlot = h('div', { class: 'svc-gl-slot' });
   let glanceT = 0;

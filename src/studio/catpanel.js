@@ -26,6 +26,7 @@ import { tidyGuide } from "./svcguide";
 import { POP_KINDS, popBlank, popKindNote, tidyPop } from "./tablemodel";
 import { treeHelp } from "./servicesfill";
 import { hasRef } from './svcrefs';
+import { systemPart, usersLine } from './fromsystempanel';
 import { foldableIds, hiddenByFold, belowCount, foldToLevel, serviceOutline, outlineCounts, outlineText, outlineMatch, levelName } from './servicefold';
 
 let lastRemoval = null; // { label, undo } for the Undo button
@@ -250,6 +251,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
             ref, voicePart(c, onChange), part(c.id, "bank", "Sentences for carousels and videos" + (nLines ? " · " + nLines : ""), bank),
             h("div", { class: "cat-ed-make" }, h("button", { class: "btn sm primary", type: "button", text: "Make a carousel", onclick: () => from(false) }), h("button", { class: "btn sm", type: "button", text: "Make a video", onclick: () => from(true) })));
         }
+        if (c.sys) det.prepend(systemPart(c, () => { changed(); }));
         row.append(det);
       }
       list.append(row);
@@ -264,14 +266,15 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
   };
   /* Remove: an empty category goes after a confirm; one in use first moves its items, posts and settings to another. */
   const removeFlow = (btn, row, c, u) => {
+    const used = usersLine(c.id);
     const done = (r, to) => { lastRemoval = { label: plain(c.label), undo: r.undo };
       if (NEWCAT.id === c.id) NEWCAT.id = to || ""; if (LIB.cat === c.id) LIB.cat = ""; if (PICK.cat === c.id) PICK.cat = to || "";
       changed(); toast(to ? "Moved " + r.moved + " to " + categoryLabel(D, to) + " and removed " + plain(c.label) + ". Undo is at the top." : "Removed " + plain(c.label) + ". Undo is at the top."); };
-    if (!u.total) { confirmInline(row, "Remove the empty category " + plain(c.label) + "?", () => done(removeCategory(D, c.id), "")); return; }
+    if (!u.total) { confirmInline(row, "Remove the empty category " + plain(c.label) + "?" + used, () => done(removeCategory(D, c.id), "")); return; }
     const others = shownCategories(D, "", { all: true }).filter(x => x !== c).sort((a, b) => (a.id === "unclassified" ? -1 : 0) - (b.id === "unclassified" ? -1 : 0) || (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0)); // Unclassified first, then shown ones
     if (!others.length) { toast("Add another category first, so its items have somewhere to go."); return; }
     const to = h("select", { "aria-label": "Move them to" }); others.forEach(x => to.append(h("option", { value: x.id, text: levelMark(D, x) + plain(x.label) + (x.hidden ? " (hidden)" : "") })));
-    askConfirm({ msg: "Remove the category " + plain(c.label) + "?\nIt is still used. Move its " + useText(u).replace(/ · /g, ", ") + " to:", extra: to, yesLabel: "Move and remove",
+    askConfirm({ msg: "Remove the category " + plain(c.label) + "?" + used + "\nIt is still used. Move its " + useText(u).replace(/ · /g, ", ") + " to:", extra: to, yesLabel: "Move and remove",
       yes: () => { const r = removeCategory(D, c.id, to.value); if (!r.ok) { toast("Pick where they go."); return false; } done(r, to.value); } });
   };
   draw();

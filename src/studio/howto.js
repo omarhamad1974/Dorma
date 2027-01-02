@@ -111,6 +111,8 @@ export const HOWTO = [
     steps: ['Pages and content → Solution finder → Add a need.', 'Write what the client wants to do and one short line.', 'Add the services that help and drag them into order. The first three show on the card.'], go: { panel: 'needs' } },
   { group: 'Pages and links', id: 'services', title: 'Edit services and categories', words: 'services category group company tree',
     steps: ['Pages and content → Services and categories.', 'Open a service to change its name, descriptions, picture and reference.'], go: { panel: 'categories' } },
+  { group: 'Pages and links', id: 'take-dorma-x', title: 'Take services from Dorma X', words: 'dorma x shared system take copy services library folders sentences wording own version follow new site',
+    steps: ['Open the studio of the site (not Dorma), then Pages and content → Services and categories → From Dorma X.', 'Press Choose what to take, tick services and folders, then Take them.', 'Change any text here and it is this site\'s own. What you leave alone follows Dorma X.'], go: { panel: 'categories' } },
   { group: 'Pages and links', id: 'hero-slides', title: 'Change the hero slides', words: 'hero carousel slides slider',
     steps: ['Pages and content → Pages, open the page, then its Hero carousel section.', 'Open a slide to change it, add one at the end, or drag to reorder.'], go: { panel: 'pages', first: 'heroCarousel' } },
   { group: 'Pages and links', id: 'carousel-video', title: 'Make a video of a carousel', words: 'carousel film movie video reel story export record mp4 music arabic social hero slides',
